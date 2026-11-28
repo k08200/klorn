@@ -1,0 +1,304 @@
+/**
+ * Plans: a server-side dry run of a mail action over a selector
+ * (docs/design/mail-cleanup-actions.md, PR2, design §3). The selector is resolved
+ * here, over the caller's own mail only; the resolved ids are pinned (idsHash) in
+ * a MailActionPlan that confirm runs exactly once, within 15 minutes. A selector
+ * from chat (PR6) goes through the same rules, so a prompt-injected "everything"
+ * is refused here, not trusted there.
+ *
+ * Rules: at least one narrowing filter (an account alone narrows nothing);
+ * starred mail is excluded unless asked for; at most MAX_PLAN_IDS mails; a domain
+ * filter is exact and never a public mailbox domain (gmail.com would be "everyone").
+ * Every value is a bound parameter.
+ */
+
+import { createHash } from "node:crypto";
+import type { LiveTier } from "@klorn/contract";
+import { Prisma } from "@prisma/client";
+import { prisma } from "../db.js";
+import { lanesSql, resolveInboxScope } from "../judge/email-lanes.js";
+import { senderEmail } from "../notify/notification-format.js";
+import type { MailAction, MailActionSource } from "./mail-action-ledger.js";
+import { isPublicMailboxDomain } from "./public-mailbox-domains.js";
+
+export const MAX_PLAN_IDS = 1000;
+export const PLAN_TTL_MS = 15 * 60_000;
+const SAMPLE_SIZE = 5;
+const TOP_SENDERS = 5;
+const DAY_MS = 86_400_000;
+
+export interface MailSelector {
+  lanes?: LiveTier[];
+  from?: string;
+  fromDomain?: string;
+  olderThanDays?: number;
+  receivedAfter?: string;
+  receivedBefore?: string;
+  listMail?: boolean;
+  promotional?: boolean;
+  /** "primary", "all", or one of the caller's linked inbox ids. Not a narrowing filter. */
+  account?: string;
+  includeStarred?: boolean;
+}
+
+export type PlanRefusal =
+  | "NOT_NARROWED"
+  | "PUBLIC_DOMAIN"
+  | "INVALID_SELECTOR"
+  | "UNKNOWN_ACCOUNT"
+  | "TOO_MANY";
+
+export const PLAN_REFUSAL_MESSAGE: Record<PlanRefusal, string> = {
+  NOT_NARROWED: "Narrow it down: add a lane, a sender, a date or a mail kind.",
+  PUBLIC_DOMAIN: "A whole public mailbox domain cannot be selected. Pick the sender instead.",
+  INVALID_SELECTOR: "The selection is not valid.",
+  UNKNOWN_ACCOUNT: "That account is not connected.",
+  TOO_MANY: `More than ${MAX_PLAN_IDS} mails match. Narrow it down.`,
+};
+
+function isNarrowed(selector: MailSelector): boolean {
+  return Boolean(
+    selector.lanes?.length ||
+      selector.from ||
+      selector.fromDomain ||
+      selector.olderThanDays ||
+      selector.receivedAfter ||
+      selector.receivedBefore ||
+      selector.listMail ||
+      selector.promotional,
+  );
+}
+
+const parseDate = (value: string | undefined): Date | null | undefined => {
+  if (value === undefined) return undefined;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+};
+
+/** The WHERE fragments of a selector, or why it is refused. */
+function selectorSql(
+  selector: MailSelector,
+  action: MailAction,
+  now: Date,
+): { sql: Prisma.Sql[] } | { refused: PlanRefusal } {
+  if (!isNarrowed(selector)) return { refused: "NOT_NARROWED" };
+  const parts: Prisma.Sql[] = [];
+  const from = selector.from?.trim().toLowerCase();
+  if (selector.from !== undefined) {
+    if (!from || !senderEmail(from)) return { refused: "INVALID_SELECTOR" };
+    parts.push(Prisma.sql`AND lower(e."fromAddress") = ${from}`);
+  }
+  const domain = selector.fromDomain?.trim().toLowerCase().replace(/^@/, "");
+  if (selector.fromDomain !== undefined) {
+    if (!domain || !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain)) return { refused: "INVALID_SELECTOR" };
+    if (isPublicMailboxDomain(domain)) return { refused: "PUBLIC_DOMAIN" };
+    parts.push(Prisma.sql`AND lower(split_part(e."fromAddress", '@', 2)) = ${domain}`);
+  }
+  if (selector.olderThanDays !== undefined) {
+    parts.push(
+      Prisma.sql`AND e."receivedAt" < ${new Date(now.getTime() - selector.olderThanDays * DAY_MS)}`,
+    );
+  }
+  const after = parseDate(selector.receivedAfter);
+  const before = parseDate(selector.receivedBefore);
+  if (after === null || before === null) return { refused: "INVALID_SELECTOR" };
+  if (after) parts.push(Prisma.sql`AND e."receivedAt" >= ${after}`);
+  if (before) parts.push(Prisma.sql`AND e."receivedAt" < ${before}`);
+  if (selector.listMail) {
+    parts.push(
+      Prisma.sql`AND (e."listUnsubscribeUrl" IS NOT NULL OR e."listUnsubscribeMailto" IS NOT NULL)`,
+    );
+  }
+  if (selector.promotional) parts.push(Prisma.sql`AND 'CATEGORY_PROMOTIONS' = ANY(e."labels")`);
+  if (!selector.includeStarred) parts.push(Prisma.sql`AND e."isStarred" = false`);
+  // Not spam acts on spam-lane mail only; every other action never on it.
+  parts.push(
+    action === "not_spam"
+      ? Prisma.sql`AND 'SPAM' = ANY(e."labels")`
+      : Prisma.sql`AND NOT ('SPAM' = ANY(e."labels"))`,
+  );
+  return { sql: parts };
+}
+
+export type ResolvedSelection =
+  | { ok: true; ids: string[] }
+  | { ok: false; refused: PlanRefusal; matched?: number };
+
+/** The caller's mail the selector names, newest first, at most MAX_PLAN_IDS. */
+export async function resolveSelector(
+  userId: string,
+  selector: MailSelector,
+  action: MailAction,
+  now = new Date(),
+): Promise<ResolvedSelection> {
+  const where = selectorSql(selector, action, now);
+  if ("refused" in where) return { ok: false, refused: where.refused };
+  const scope = await resolveInboxScope(userId, selector.account);
+  if (scope.kind === "unknown") return { ok: false, refused: "UNKNOWN_ACCOUNT" };
+  const lanes = lanesSql(selector.lanes ?? []);
+  const rows = await prisma.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+    SELECT e."id" AS id
+    FROM "EmailMessage" e
+    ${lanes.join}
+    WHERE e."userId" = ${userId}
+      ${lanes.predicate}
+      ${scopeSql(scope)}
+      ${Prisma.join(where.sql, " ")}
+    ORDER BY e."receivedAt" DESC, e."id" DESC
+    LIMIT ${MAX_PLAN_IDS + 1}`);
+  if (rows.length > MAX_PLAN_IDS) return { ok: false, refused: "TOO_MANY", matched: rows.length };
+  return { ok: true, ids: rows.map((row) => row.id) };
+}
+
+function scopeSql(scope: Awaited<ReturnType<typeof resolveInboxScope>>): Prisma.Sql {
+  if (scope.kind === "primary") return Prisma.sql`AND e."linkedInboxAccountId" IS NULL`;
+  if (scope.kind === "linked") return Prisma.sql`AND e."linkedInboxAccountId" = ${scope.id}`;
+  return Prisma.empty;
+}
+
+/** The hash a plan pins: the action and its sorted ids. */
+export function planIdsHash(action: MailAction, ids: readonly string[]): string {
+  return createHash("sha256")
+    .update(`${action}\n${[...ids].sort().join("\n")}`)
+    .digest("hex");
+}
+
+export interface PlanSummary {
+  planId: string;
+  action: MailAction;
+  count: number;
+  idsHash: string;
+  expiresAt: string;
+  topSenders: Array<{ address: string; count: number }>;
+  sample: Array<{ id: string; from: string; subject: string; receivedAt: string }>;
+}
+
+async function summarize(userId: string, ids: readonly string[]) {
+  if (ids.length === 0) return { topSenders: [], sample: [] };
+  const [senders, sample] = await Promise.all([
+    prisma.emailMessage.groupBy({
+      by: ["fromAddress"],
+      where: { userId, id: { in: [...ids] } },
+      _count: { _all: true },
+      orderBy: { _count: { fromAddress: "desc" } },
+      take: TOP_SENDERS,
+    }),
+    prisma.emailMessage.findMany({
+      where: { userId, id: { in: [...ids] } },
+      select: { id: true, from: true, subject: true, receivedAt: true },
+      orderBy: { receivedAt: "desc" },
+      take: SAMPLE_SIZE,
+    }),
+  ]);
+  return {
+    topSenders: senders.flatMap((row) =>
+      row.fromAddress ? [{ address: row.fromAddress, count: row._count._all }] : [],
+    ),
+    sample: sample.map((row) => ({ ...row, receivedAt: row.receivedAt.toISOString() })),
+  };
+}
+
+export async function createPlan(input: {
+  userId: string;
+  action: MailAction;
+  source: MailActionSource;
+  selector: MailSelector;
+  ids: string[];
+  conversationId?: string | null;
+  now?: Date;
+}): Promise<PlanSummary> {
+  const now = input.now ?? new Date();
+  const idsHash = planIdsHash(input.action, input.ids);
+  const expiresAt = new Date(now.getTime() + PLAN_TTL_MS);
+  const plan = await prisma.mailActionPlan.create({
+    data: {
+      userId: input.userId,
+      action: input.action,
+      selector: input.selector as Prisma.InputJsonValue,
+      emailIds: input.ids,
+      idsHash,
+      count: input.ids.length,
+      source: input.source,
+      conversationId: input.conversationId ?? null,
+      expiresAt,
+    },
+    select: { id: true },
+  });
+  const summary = await summarize(input.userId, input.ids);
+  return {
+    planId: plan.id,
+    action: input.action,
+    count: input.ids.length,
+    idsHash,
+    expiresAt: expiresAt.toISOString(),
+    ...summary,
+  };
+}
+
+export type PlanClaim =
+  | { ok: true; action: MailAction; ids: string[] }
+  | {
+      ok: false;
+      code: "NOT_FOUND" | "PLAN_USED" | "PLAN_CANCELLED" | "PLAN_EXPIRED" | "PLAN_MISMATCH";
+    };
+
+/**
+ * Take a plan for execution, once: atomically marks it consumed. A plan of
+ * another user is NOT_FOUND, exactly like a missing one.
+ */
+export async function consumePlan(
+  userId: string,
+  planId: string,
+  idsHash: string,
+  now = new Date(),
+): Promise<PlanClaim> {
+  const plan = await prisma.mailActionPlan.findFirst({
+    where: { id: planId, userId },
+    select: {
+      action: true,
+      emailIds: true,
+      idsHash: true,
+      expiresAt: true,
+      consumedAt: true,
+      cancelledAt: true,
+    },
+  });
+  if (!plan) return { ok: false, code: "NOT_FOUND" };
+  if (plan.cancelledAt) return { ok: false, code: "PLAN_CANCELLED" };
+  if (plan.consumedAt) return { ok: false, code: "PLAN_USED" };
+  if (plan.expiresAt <= now) return { ok: false, code: "PLAN_EXPIRED" };
+  if (plan.idsHash !== idsHash) return { ok: false, code: "PLAN_MISMATCH" };
+  const taken = await prisma.mailActionPlan.updateMany({
+    where: { id: planId, userId, consumedAt: null, cancelledAt: null, expiresAt: { gt: now } },
+    data: { consumedAt: now },
+  });
+  if (taken.count !== 1) return { ok: false, code: "PLAN_USED" };
+  return { ok: true, action: plan.action as MailAction, ids: plan.emailIds };
+}
+
+export async function linkPlanBatch(
+  userId: string,
+  planId: string,
+  batchId: string,
+): Promise<void> {
+  await prisma.mailActionPlan.updateMany({ where: { id: planId, userId }, data: { batchId } });
+}
+
+/** Cancel an unused plan. NOT_FOUND for a missing or foreign one; PLAN_USED once it ran. */
+export async function cancelPlan(
+  userId: string,
+  planId: string,
+  now = new Date(),
+): Promise<{ ok: true } | { ok: false; code: "NOT_FOUND" | "PLAN_USED" }> {
+  const plan = await prisma.mailActionPlan.findFirst({
+    where: { id: planId, userId },
+    select: { consumedAt: true },
+  });
+  if (!plan) return { ok: false, code: "NOT_FOUND" };
+  if (plan.consumedAt) return { ok: false, code: "PLAN_USED" };
+  await prisma.mailActionPlan.updateMany({
+    where: { id: planId, userId, consumedAt: null },
+    data: { cancelledAt: now },
+  });
+  return { ok: true };
+}

@@ -166,4 +166,20 @@ export interface MailProviderActions {
     messageId: string,
     linkedInboxAccountId?: string | null,
   ): Promise<SimpleMailActionResult>;
+  /**
+   * Report spam: the message leaves the inbox for the provider's spam folder
+   * (Gmail: +SPAM −INBOX; Outlook: Junk Email; IMAP: the \Junk folder). Never a
+   * delete. docs/design/mail-cleanup-actions.md (PR2).
+   */
+  markSpam(
+    userId: string,
+    messageId: string,
+    linkedInboxAccountId?: string | null,
+  ): Promise<SimpleMailActionResult>;
+  /** Not spam: back from the spam folder into the inbox. */
+  unmarkSpam(
+    userId: string,
+    messageId: string,
+    linkedInboxAccountId?: string | null,
+  ): Promise<SimpleMailActionResult>;
 }

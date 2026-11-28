@@ -1,0 +1,237 @@
+/**
+ * docs/design/mail-cleanup-actions.md (PR2, design §1, §5, §7): the action service.
+ *   - acts only on the caller's own rows, each in its stored account; foreign ids
+ *     come back NOT_FOUND;
+ *   - mail that left the inbox loses its row and closes its attention items; not
+ *     spam keeps the row and moves its labels;
+ *   - the learning ledger is stamped only for an explicit selection;
+ *   - the ledger answers the spam-lane suppression.
+ */
+
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const m = vi.hoisted(() => ({
+  run: vi.fn(),
+  emailFindMany: vi.fn(),
+  emailDeleteMany: vi.fn(async () => ({ count: 1 })),
+  emailUpdateMany: vi.fn(async () => ({ count: 1 })),
+  linkedFindMany: vi.fn(async () => [{ id: "acc-ol", provider: "OUTLOOK" }]),
+  attentionFindMany: vi.fn(async () => [{ sourceId: "e1", tier: "INFO" }]),
+  resolve: vi.fn(async () => {}),
+  stamp: vi.fn(),
+  batchCreate: vi.fn(async () => ({ id: "b1" })),
+  batchUpdateMany: vi.fn(async () => ({ count: 1 })),
+  batchDeleteMany: vi.fn(async () => ({ count: 0 })),
+  itemCreateMany: vi.fn(async () => ({ count: 2 })),
+  itemUpdateMany: vi.fn(async () => ({ count: 1 })),
+  itemDeleteMany: vi.fn(async () => ({ count: 0 })),
+  itemGroupBy: vi.fn(async () => [{ status: "DONE", _count: { _all: 2 } }]),
+  itemFindMany: vi.fn(async () => []),
+  planDeleteMany: vi.fn(async () => ({ count: 0 })),
+}));
+
+vi.mock("../mail/mail-action-runners.js", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../mail/mail-action-runners.js")>();
+  return { ...original, runProviderStep: m.run };
+});
+vi.mock("../judge/attention-resolve.js", () => ({ resolveAttentionForEmails: m.resolve }));
+vi.mock("../judge/user-outcome.js", () => ({ noteEmailOutcomes: m.stamp }));
+vi.mock("../db.js", () => {
+  const prisma = {
+    emailMessage: {
+      findMany: m.emailFindMany,
+      deleteMany: m.emailDeleteMany,
+      updateMany: m.emailUpdateMany,
+    },
+    linkedInboxAccount: { findMany: m.linkedFindMany },
+    attentionItem: { findMany: m.attentionFindMany },
+    mailActionBatch: {
+      create: m.batchCreate,
+      updateMany: m.batchUpdateMany,
+      deleteMany: m.batchDeleteMany,
+    },
+    mailActionItem: {
+      createMany: m.itemCreateMany,
+      updateMany: m.itemUpdateMany,
+      deleteMany: m.itemDeleteMany,
+      groupBy: m.itemGroupBy,
+      findMany: m.itemFindMany,
+    },
+    mailActionPlan: { deleteMany: m.planDeleteMany },
+  };
+  return { prisma, db: prisma };
+});
+vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
+
+const { executeMailAction } = await import("../mail/mail-actions.js");
+const { suppressedProviderIds } = await import("../mail/mail-action-ledger.js");
+
+const ROWS = [
+  { id: "e1", gmailId: "gm-1", linkedInboxAccountId: null, labels: ["INBOX"] },
+  {
+    id: "e2",
+    gmailId: "outlook:me@outlook.com:AAMk-2",
+    linkedInboxAccountId: "acc-ol",
+    labels: ["SPAM"],
+  },
+];
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  m.emailFindMany.mockResolvedValue(ROWS);
+  m.run.mockImplementation(
+    async (_u: string, _s: string, targets: Array<{ emailId: string }>) =>
+      new Map(targets.map((t) => [t.emailId, { ok: true }])),
+  );
+});
+
+describe("executeMailAction", () => {
+  it("acts in each row's own account and reports foreign ids as NOT_FOUND", async () => {
+    const result = await executeMailAction({
+      userId: "u1",
+      action: "archive",
+      source: "UI",
+      emailIds: ["e1", "e2", "someone-elses"],
+      explicit: true,
+    });
+    expect(m.emailFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId: "u1", id: { in: ["e1", "e2", "someone-elses"] } },
+      }),
+    );
+    const [, step, targets] = m.run.mock.calls[0];
+    expect(step).toBe("archive");
+    expect(targets).toEqual([
+      expect.objectContaining({
+        emailId: "e1",
+        providerMessageId: "gm-1",
+        linkedInboxAccountId: null,
+        provider: "GOOGLE",
+      }),
+      expect.objectContaining({
+        emailId: "e2",
+        linkedInboxAccountId: "acc-ol",
+        provider: "OUTLOOK",
+      }),
+    ]);
+    expect(m.itemCreateMany).toHaveBeenCalledWith({
+      data: [
+        expect.objectContaining({
+          userId: "u1",
+          emailId: "e1",
+          priorTier: "INFO",
+          provider: "GOOGLE",
+        }),
+        expect.objectContaining({
+          userId: "u1",
+          emailId: "e2",
+          priorTier: null,
+          provider: "OUTLOOK",
+        }),
+      ],
+    });
+    expect(result).toEqual({
+      batchId: "b1",
+      status: "PARTIAL",
+      requested: 2,
+      succeeded: 2,
+      failed: [{ id: "someone-elses", code: "NOT_FOUND" }],
+    });
+  });
+
+  it("removes the rows that left the inbox and closes their attention items; stamps an explicit pick", async () => {
+    m.run.mockResolvedValueOnce(
+      new Map([
+        ["e1", { ok: true }],
+        ["e2", { ok: false, code: "PROVIDER_RATE_LIMITED" }],
+      ]),
+    );
+    const result = await executeMailAction({
+      userId: "u1",
+      action: "trash",
+      source: "UI",
+      emailIds: ["e1", "e2"],
+      explicit: true,
+    });
+    expect(m.emailDeleteMany).toHaveBeenCalledWith({ where: { userId: "u1", id: { in: ["e1"] } } });
+    expect(m.resolve).toHaveBeenCalledWith("u1", ["e1"]);
+    expect(m.stamp).toHaveBeenCalledWith("u1", ["e1"], "ARCHIVED");
+    expect(result.failed).toEqual([{ id: "e2", code: "PROVIDER_RATE_LIMITED" }]);
+    expect(m.itemUpdateMany).toHaveBeenCalledWith({
+      where: { userId: "u1", batchId: "b1", emailId: { in: ["e2"] } },
+      data: { status: "FAILED", failureCode: "PROVIDER_RATE_LIMITED" },
+    });
+  });
+
+  it("never stamps a selector clean-up, and never stamps spam", async () => {
+    await executeMailAction({
+      userId: "u1",
+      action: "archive",
+      source: "UI",
+      emailIds: ["e1"],
+      explicit: false,
+    });
+    await executeMailAction({
+      userId: "u1",
+      action: "spam",
+      source: "UI",
+      emailIds: ["e1"],
+      explicit: true,
+    });
+    expect(m.stamp).not.toHaveBeenCalled();
+  });
+
+  it("not spam keeps the row and moves its labels back to the inbox", async () => {
+    m.emailFindMany.mockResolvedValueOnce([ROWS[1]]).mockResolvedValueOnce([ROWS[1]]);
+    await executeMailAction({
+      userId: "u1",
+      action: "not_spam",
+      source: "UI",
+      emailIds: ["e2"],
+      explicit: true,
+    });
+    expect(m.emailDeleteMany).not.toHaveBeenCalled();
+    expect(m.resolve).not.toHaveBeenCalled();
+    expect(m.emailUpdateMany).toHaveBeenCalledWith({
+      where: { userId: "u1", id: "e2" },
+      data: { labels: ["INBOX"] },
+    });
+  });
+
+  it("still answers when the local clean-up fails after the provider moved the mail", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    m.emailDeleteMany.mockRejectedValueOnce(new Error("pooler dropped"));
+    const result = await executeMailAction({
+      userId: "u1",
+      action: "archive",
+      source: "UI",
+      emailIds: ["e1"],
+      explicit: true,
+    });
+    expect(result.status).toBe("DONE");
+  });
+});
+
+describe("suppressedProviderIds", () => {
+  it("asks only for live (not undone) leave-the-inbox actions of the last 30 days, owner-scoped", async () => {
+    m.itemFindMany.mockResolvedValueOnce([{ providerMessageId: "gm-1" }] as never);
+    const now = new Date("2026-11-28T00:00:00Z");
+    const ids = await suppressedProviderIds("u1", ["gm-1", "gm-2"], now);
+    expect(ids).toEqual(new Set(["gm-1"]));
+    expect(m.itemFindMany).toHaveBeenCalledWith({
+      where: {
+        userId: "u1",
+        providerMessageId: { in: ["gm-1", "gm-2"] },
+        status: "DONE",
+        createdAt: { gte: new Date("2026-10-29T00:00:00Z") },
+        batch: { action: { in: ["trash", "archive", "spam"] }, undoneAt: null },
+      },
+      select: { providerMessageId: true },
+    });
+  });
+
+  it("makes no query for no ids", async () => {
+    expect(await suppressedProviderIds("u1", [])).toEqual(new Set());
+    expect(m.itemFindMany).not.toHaveBeenCalled();
+  });
+});

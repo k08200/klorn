@@ -16,6 +16,7 @@ import {
   unarchiveEmail,
   untrashEmail,
 } from "../gmail.js";
+import { markSpamGmail, unmarkSpamGmail } from "../gmail-label-actions.js";
 import type { MailProviderActions } from "./types.js";
 
 export const googleMailActions: MailProviderActions = {
@@ -39,4 +40,9 @@ export const googleMailActions: MailProviderActions = {
     archiveEmail(userId, messageId, linkedInboxAccountId),
   unarchive: (userId, messageId, linkedInboxAccountId) =>
     unarchiveEmail(userId, messageId, linkedInboxAccountId),
+  // Label changes only (inside gmail.modify); no local row is touched here.
+  markSpam: (userId, messageId, linkedInboxAccountId) =>
+    markSpamGmail(userId, messageId, linkedInboxAccountId),
+  unmarkSpam: (userId, messageId, linkedInboxAccountId) =>
+    unmarkSpamGmail(userId, messageId, linkedInboxAccountId),
 };

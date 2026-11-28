@@ -83,6 +83,11 @@ export async function persistGmailEmail(
     /// it: rows stored as raw MIME before decoding pick up the decoded text.
     /// Gmail never sets it, so its stored body is never touched on re-sync.
     refreshBody?: boolean;
+    /// The undo of a mail cleanup action (docs/design/mail-cleanup-actions.md,
+    /// PR2): re-create the row under the id it had, so its attention item and
+    /// lane come back with it, and run no judge, commitment mining or attachment
+    /// analysis — the mail was judged when it first arrived. Never set by a sync.
+    restoreEmailId?: string;
   } = {},
 ): Promise<{ emailId: string; isNew: boolean }> {
   const existing = await prisma.emailMessage.findUnique({
@@ -166,6 +171,7 @@ export async function persistGmailEmail(
 
   const createdEmail = await prisma.emailMessage.create({
     data: {
+      ...(options.restoreEmailId ? { id: options.restoreEmailId } : {}),
       userId,
       gmailId: email.gmailId,
       linkedInboxAccountId: options.linkedInboxAccountId ?? null,
@@ -205,14 +211,18 @@ export async function persistGmailEmail(
       emailId: createdEmail.id,
       attachments: email.attachments,
     });
-    analyzePendingEmailAttachments(userId, email.attachments.length).catch((err) => {
-      logLlmFailure("[FIREWALL] attachment analysis failed", err);
-      captureLlmFailure("[FIREWALL] attachment analysis failed", err, {
-        tags: { scope: "email_attachment.analysis" },
-        extra: { userId, emailId: createdEmail.id, gmailId: email.gmailId },
+    if (!options.restoreEmailId) {
+      analyzePendingEmailAttachments(userId, email.attachments.length).catch((err) => {
+        logLlmFailure("[FIREWALL] attachment analysis failed", err);
+        captureLlmFailure("[FIREWALL] attachment analysis failed", err, {
+          tags: { scope: "email_attachment.analysis" },
+          extra: { userId, emailId: createdEmail.id, gmailId: email.gmailId },
+        });
       });
-    });
+    }
   }
+  // A restored mail keeps what it had: no fresh judge, mining or interrupt.
+  if (options.restoreEmailId) return { emailId: createdEmail.id, isNew: true };
   const commitmentText = [email.subject, email.body || email.snippet].filter(Boolean).join("\n\n");
   // Skip commitment mining for promotional/marketing mail: it never carries a
   // personal promise, and its "X will …" copy otherwise becomes a fake ledger

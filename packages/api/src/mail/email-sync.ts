@@ -36,6 +36,7 @@ import {
   fetchGmailHistory,
   type GmailRawEmail,
 } from "./gmail-fetch.js";
+import { suppressedProviderIds } from "./mail-action-ledger.js";
 import { noteProviderArchives, type RemovedMail } from "./provider-archives.js";
 
 // Reconcile refreshes read/star status with one messages.get per stored email.
@@ -105,6 +106,9 @@ export async function syncEmailByGmailId(
   // (undo after untrash/unarchive). Fetch + self-detection + the stored tag all
   // use that account; omitted = primary (unchanged behavior).
   linkedInboxAccountId?: string | null,
+  // The undo of a mail cleanup action: re-create the row under its old id with
+  // no fresh judge (persistGmailEmail `restoreEmailId`). Omitted = unchanged.
+  options: { restoreEmailId?: string } = {},
 ): Promise<{ synced: number; newCount: number; emailId: string; source: "gmail" }> {
   const linked = linkedInboxAccountId
     ? await getAuthedInboxAccount(userId, linkedInboxAccountId)
@@ -122,6 +126,7 @@ export async function syncEmailByGmailId(
   const persisted = await persistGmailEmail(userId, rawEmail, {
     userEmail: linked?.email ?? null,
     linkedInboxAccountId: linked?.id ?? null,
+    ...(options.restoreEmailId ? { restoreEmailId: options.restoreEmailId } : {}),
   });
   return {
     synced: 1,
@@ -357,14 +362,39 @@ async function syncEmailsOnce(
 export async function syncSpamLane(userId: string): Promise<number> {
   if (!spamIntakeEnabled()) return 0;
   try {
-    const result = await syncEmails(userId, SPAM_FETCH_CAP, "in:spam");
-    return result.newCount;
+    // The snapshot path, as syncEmails(userId, cap, "in:spam") ran it (a query
+    // fetch never touches the INBOX watermark), with one filter before persist.
+    const raw = await fetchGmailEmails(userId, SPAM_FETCH_CAP, "in:spam");
+    if (!raw) throw new Error("Gmail not connected");
+    const kept = await withoutSuppressed(userId, raw);
+    return await persistEmailBatch(userId, kept, await resolveUserEmail(userId), null);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     if (!/not connected/i.test(msg)) {
       logDbFailure("[MAIL-SYNC] spam lane failed", err, { ids: { userId } });
     }
     return 0;
+  }
+}
+
+/**
+ * The spam-lane messages a live mail action took out of the inbox in the last
+ * 30 days are not read back in (docs/design/mail-cleanup-actions.md, design §5):
+ * a mail the user archived, trashed or reported as spam stays gone, where before
+ * the next sweep re-ingested an archived spam row. An undone action no longer
+ * suppresses. Fail-open: a failed ledger read keeps the sweep as it was.
+ */
+async function withoutSuppressed(userId: string, raw: GmailRawEmail[]): Promise<GmailRawEmail[]> {
+  if (raw.length === 0) return raw;
+  try {
+    const suppressed = await suppressedProviderIds(
+      userId,
+      raw.map((email) => email.gmailId),
+    );
+    return suppressed.size === 0 ? raw : raw.filter((email) => !suppressed.has(email.gmailId));
+  } catch (err) {
+    logDbFailure("[MAIL-SYNC] spam-lane suppression read failed", err, { ids: { userId } });
+    return raw;
   }
 }
 

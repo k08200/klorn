@@ -5,6 +5,7 @@
  *   trash / archive      ->  UID MOVE out of INBOX into the account's flagged
  *                            \Trash / \Archive folder (imap-folders.ts)
  *   untrash / unarchive  ->  UID MOVE back from where it was parked into INBOX
+ *   markSpam / unmarkSpam -> the same with the flagged \Junk folder (mail cleanup PR2)
  *
  * Never `\Deleted` + EXPUNGE: that is delete_permanent, on the deterministic floor
  * (docs/doctrine/deterministic-floor.md). A server with no MOVE, or an account with
@@ -55,11 +56,17 @@ import {
 import { submitMoveOp } from "./imap-session.js";
 import type { MailProviderActions, SimpleMailActionResult } from "./types.js";
 
-export type MoveSurface = Pick<MailProviderActions, "trash" | "untrash" | "archive" | "unarchive">;
+export type MoveSurface = Pick<
+  MailProviderActions,
+  "trash" | "untrash" | "archive" | "unarchive" | "markSpam" | "unmarkSpam"
+>;
 
 const ROLE_FOLDER: Readonly<Record<MoveRoleName, MoveRole>> = {
   TRASH: "\\Trash",
   ARCHIVE: "\\Archive",
+  // Report spam (mail cleanup PR2): parked in the \Junk folder, recorded and
+  // undone exactly like a trash or archive.
+  JUNK: "\\Junk",
 };
 
 interface Scope {
@@ -307,6 +314,14 @@ export function imapMoveActions(providerKey: ImapProviderKey): MoveSurface {
     unarchive: (userId, messageId, linkedInboxAccountId) =>
       neverThrow(provider, "restore the message from Archive", () =>
         moveBack(provider, "ARCHIVE", userId, messageId, linkedInboxAccountId),
+      ),
+    markSpam: (userId, messageId, linkedInboxAccountId) =>
+      neverThrow(provider, "move the message to Junk", () =>
+        moveOut(provider, "JUNK", userId, messageId, linkedInboxAccountId),
+      ),
+    unmarkSpam: (userId, messageId, linkedInboxAccountId) =>
+      neverThrow(provider, "restore the message from Junk", () =>
+        moveBack(provider, "JUNK", userId, messageId, linkedInboxAccountId),
       ),
   };
 }

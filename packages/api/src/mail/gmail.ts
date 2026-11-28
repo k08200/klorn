@@ -912,7 +912,7 @@ export async function markLinkedCalendarForReconnect(
  * primary token. Used by every mail action so a revoked account of either kind
  * surfaces a reconnect prompt instead of failing silently.
  */
-async function markInboxForReconnect(
+export async function markInboxForReconnect(
   userId: string,
   linkedInboxAccountId?: string | null,
 ): Promise<void> {

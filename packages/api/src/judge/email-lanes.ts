@@ -185,6 +185,24 @@ function laneSql(lane: LiveTier): { join: Prisma.Sql; predicate: Prisma.Sql } {
   };
 }
 
+/**
+ * Join and predicate for ANY of several lanes (the mail cleanup selector,
+ * docs/design/mail-cleanup-actions.md PR2): the same stored-tier rules as
+ * laneSql, OR-ed. No lanes is no restriction.
+ */
+export function lanesSql(lanes: readonly LiveTier[]): { join: Prisma.Sql; predicate: Prisma.Sql } {
+  if (lanes.length === 0) return { join: Prisma.empty, predicate: Prisma.empty };
+  const each = [...new Set(lanes)].map((lane) =>
+    lane === "QUEUE"
+      ? Prisma.sql`(a."id" IS NULL OR a."tier" IS NULL OR a."tier" NOT IN (${Prisma.join(NON_QUEUE_STORED_TIERS)}))`
+      : Prisma.sql`a."tier" IN (${Prisma.join([...STORED_TIERS[lane]])})`,
+  );
+  return {
+    join: Prisma.sql`LEFT JOIN "AttentionItem" a ON ${LANE_JOIN_ON}`,
+    predicate: Prisma.sql`AND (${Prisma.join(each, " OR ")})`,
+  };
+}
+
 /** The legacy `filter` values a lane page can be narrowed by. */
 // A Map, not an object: `filter` comes from the query string, and an object
 // lookup would also answer for inherited keys ("constructor", "__proto__").
