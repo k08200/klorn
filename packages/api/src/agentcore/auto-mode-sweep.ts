@@ -113,6 +113,8 @@ export interface AutoModeEmail {
   body: string | null;
   listUnsubscribeUrl?: string | null;
   listUnsubscribeMailto?: string | null;
+  /** EmailMessage.dmarcPass. Required so a select that forgets it fails to compile. */
+  dmarcPass: boolean | null;
 }
 
 export interface AutoModeSweepDeps {
@@ -212,6 +214,16 @@ export async function runAutoModeSweep(
       const blocked = await deps.replyBlocked(userId, email);
       if (blocked) {
         deps.warn(`[AUTOMATION] auto-mode skip (${blocked}): ${item.id}`);
+        continue;
+      }
+      // The receiving server must have authenticated the sender (DMARC pass
+      // for the From domain). Otherwise a spoofed known contact on a domain
+      // without DMARC enforcement gets an LLM draft sent from the user's
+      // address to the real contact. Unknown (null) is a refusal too.
+      if (email.dmarcPass !== true) {
+        deps.warn(`[AUTOMATION] auto-mode skip (sender-not-authenticated): ${item.id}`);
+        // Fixed per row (written once at ingest): do not re-read it every tick.
+        noGrantUntil.set(item.id, deps.now() + AUTO_MODE_LOOKBACK_MS);
         continue;
       }
       // The history key and the send address must be the same string: a

@@ -136,6 +136,8 @@ describe("a Klorn mailbox message in the shared store", () => {
       listUnsubscribeUrl: "https://example.com/u?id=1",
       listUnsubscribeOneClick: true,
       authentication: { spf: "pass", dkim: "pass", dmarc: "fail" },
+      // The mailbox's DMARC verdict, stored for the unattended-reply gate.
+      dmarcPass: false,
     });
   });
 });
