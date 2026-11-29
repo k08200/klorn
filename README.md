@@ -267,7 +267,7 @@ OPENAI_COMPAT_BASE_URL="http://localhost:11434/v1"  # Ollama default
 OPENAI_COMPAT_MODEL="qwen3:8b"
 ```
 
-With no cloud keys set, Klorn is fully local. See `.env.example` for `OPENAI_COMPAT_PRIORITY` and the other knobs.
+With no cloud keys set, Klorn is fully local. See the [API environment example](packages/api/.env.example) for `OPENAI_COMPAT_PRIORITY` and other local LLM settings.
 
 ### Database
 
