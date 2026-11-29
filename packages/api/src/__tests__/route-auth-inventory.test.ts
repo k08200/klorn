@@ -22,6 +22,12 @@ import {
 // the guard (declared before it, or on an instance that does not inherit it).
 
 const VALID_KINDS: ReadonlySet<string> = new Set(ROUTE_AUTH_EXEMPTION_KINDS);
+/** The only exempt routes allowed outside /api (step A7 discovery documents). */
+const WELL_KNOWN_EXEMPTIONS: ReadonlySet<string> = new Set([
+  "GET /.well-known/oauth-authorization-server",
+  "GET /.well-known/oauth-protected-resource",
+  "GET /.well-known/oauth-protected-resource/api/mcp",
+]);
 
 // The routes found serving on a bare JWT signature check (getUserId without
 // requireAuth) or with no check at all when the guard was introduced.
@@ -91,7 +97,17 @@ describe("route-auth inventory — the real route set", () => {
     for (const [key, exemption] of Object.entries(ROUTE_AUTH_EXEMPTIONS)) {
       expect(VALID_KINDS.has(exemption.kind), key).toBe(true);
       expect(exemption.why.trim().length, key).toBeGreaterThan(20);
+      if (WELL_KNOWN_EXEMPTIONS.has(key)) continue;
       expect(key, key).toMatch(/^(GET|POST|PUT|PATCH|DELETE) \/api\//);
+    }
+  });
+
+  it("allows outside /api only the OAuth discovery GETs, all public", () => {
+    // RFC 8414 / RFC 9728 fix these at the host root; they cannot live under /api.
+    const outsideApi = Object.keys(ROUTE_AUTH_EXEMPTIONS).filter((key) => !/ \/api\//.test(key));
+    expect(outsideApi.sort()).toEqual([...WELL_KNOWN_EXEMPTIONS].sort());
+    for (const key of WELL_KNOWN_EXEMPTIONS) {
+      expect(ROUTE_AUTH_EXEMPTIONS[key]?.kind, key).toBe("public");
     }
   });
 });

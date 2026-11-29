@@ -198,6 +198,20 @@ export const ROUTE_AUTH_EXEMPTIONS: Readonly<Record<string, RouteAuthExemption>>
     kind: "public",
     why: "A static 405 (POST-only transport) for MCP clients, which hold an API key, never a session.",
   },
+  // --- MCP OAuth discovery (step A7). Dark until MCP_OAUTH_ENABLED; public
+  // by definition: a client reads them before it holds any credential.
+  "GET /.well-known/oauth-authorization-server": {
+    kind: "public",
+    why: "RFC 8414 metadata for the MCP OAuth server; static config, no user data.",
+  },
+  "GET /.well-known/oauth-protected-resource": {
+    kind: "public",
+    why: "RFC 9728 metadata for POST /api/mcp (root form); static config, no user data.",
+  },
+  "GET /.well-known/oauth-protected-resource/api/mcp": {
+    kind: "public",
+    why: "RFC 9728 metadata for POST /api/mcp (path-suffixed form); static config, no user data.",
+  },
 
   // --- Login-free marketing demo.
   "POST /api/playground/classify": {

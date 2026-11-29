@@ -42,6 +42,7 @@ import { klornDriveRoutes, klornDriveRoutesEnabled } from "./routes/klorn-drive.
 import { klornMailboxInboundRoutes } from "./routes/klorn-mailbox-inbound.js";
 import { linkCompleteRoutes } from "./routes/link-complete.js";
 import { mcpRoutes } from "./routes/mcp.js";
+import { mcpOAuthMetadataRoutes } from "./routes/mcp-oauth-metadata.js";
 import { memoryRoutes } from "./routes/memory.js";
 import { notificationRoutes } from "./routes/notifications.js";
 import { opsRoutes } from "./routes/ops.js";
@@ -114,6 +115,9 @@ export async function registerApiRoutes(app: FastifyInstance): Promise<void> {
   await app.register(emailRoutes, { prefix: "/api/email" });
   await app.register(apiKeyRoutes, { prefix: "/api/keys" });
   await app.register(mcpRoutes, { prefix: "/api/mcp" });
+  // Step A7: OAuth discovery documents at the API root (/.well-known/*), dark until
+  // MCP_OAUTH_ENABLED and a valid MCP_OAUTH_ISSUER (docs/mcp/oauth-authorization-server.md).
+  await app.register(mcpOAuthMetadataRoutes);
   await app.register(gmailPushRoutes, { prefix: "/api/gmail" });
   await app.register(automationRoutes, { prefix: "/api/automations" });
   await app.register(pmfRoutes, { prefix: "/api/pmf" });
