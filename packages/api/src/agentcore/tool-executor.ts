@@ -22,6 +22,7 @@ import { findUserEmail } from "../mail/email-lookup.js";
 import { classifyEmails, GMAIL_TOOLS, listEmails, readEmail } from "../mail/gmail.js";
 import { mailActionsFor } from "../mail/providers/dispatch.js";
 import { markEmailReplied } from "../mail/reply-state.js";
+import { resolveReplyThreading } from "../mail/reply-threading.js";
 import { getSenderDossier } from "../mail/sender-dossier.js";
 import { recordSentMessage, type SentOrigin } from "../mail/sent-messages.js";
 import { BRIEFING_TOOLS } from "../pim/briefing.js";
@@ -328,16 +329,35 @@ async function executeToolCallInternal(
         // matches; a missing/unknown id falls back to the primary as before.
         const inReplyToId =
           typeof args.in_reply_to_email_id === "string" ? args.in_reply_to_email_id : undefined;
-        let linkedInboxAccountId: string | null | undefined;
-        if (inReplyToId) {
-          const source = await prisma.emailMessage.findFirst({
-            where: { userId, OR: [{ id: inReplyToId }, { gmailId: inReplyToId }] },
-            select: { linkedInboxAccountId: true },
-          });
-          linkedInboxAccountId = source?.linkedInboxAccountId ?? undefined;
+        const source = inReplyToId
+          ? await prisma.emailMessage.findFirst({
+              where: { userId, OR: [{ id: inReplyToId }, { gmailId: inReplyToId }] },
+              select: { linkedInboxAccountId: true, gmailId: true, threadId: true },
+            })
+          : null;
+        const linkedInboxAccountId = source?.linkedInboxAccountId ?? undefined;
+        // An unattended reply (sentOrigin is set by the trusted caller, never by
+        // tool args) answers the user's own source mail or nothing.
+        const unattended = opts.sentOrigin === "auto_reply";
+        if (unattended && !source) {
+          return JSON.stringify({ error: "The mail being answered no longer exists." });
         }
         const actions = await mailActionsFor(userId, linkedInboxAccountId ?? null);
+        // Only an unattended reply threads here: its source id comes from the
+        // server's own sweep, not from a model, so it is no agent-supplied reply
+        // context (A4 rule, docs/providers/unified-platform-plan.md) and the v1
+        // receipt hash stays {to, subject, body}. RFC 3834 §3.1.5 wants the
+        // reply in the original conversation, and §5 wants it marked.
+        // An agent's send stays unthreaded and unmarked (outlook-reply-floor.test.ts).
+        const unattendedOptions =
+          unattended && source
+            ? {
+                ...(await resolveReplyThreading(actions, userId, source)),
+                autoSubmitted: "auto-replied" as const,
+              }
+            : {};
         const sent = await actions.sendEmail(userId, to, subject, body, [], {
+          ...unattendedOptions,
           linkedInboxAccountId,
         });
         // A reply that went out (agent or auto mode) flips the source row's

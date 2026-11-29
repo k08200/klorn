@@ -1,7 +1,16 @@
 import { mintReceipt, sendEmailPayloadHash } from "../judge/attention-floor.js";
 import { AutoReplyBlockedByOrgError, orgCeilingsFor } from "../org/ceilings.js";
+import { logDbFailure } from "../report-db-failure.js";
+import { AutoReplyConsentWithdrawnError, AutoReplyThreadSlotError } from "./auto-reply-refusals.js";
 import { executeToolCall } from "./tool-executor.js";
 import { type Consent, consentStillHolds } from "./unattended-consent.js";
+import { claimThreadSlotForEmail, releaseThreadSlotForEmail } from "./unattended-thread-slot.js";
+
+export {
+  AutoReplyConsentWithdrawnError,
+  AutoReplyRefusedError,
+  AutoReplyThreadSlotError,
+} from "./auto-reply-refusals.js";
 
 // A single RFC-ish email address: no whitespace, comma, semicolon, or angle
 // brackets, exactly one "@", and a dotted domain. Rejects a crafted From header
@@ -17,18 +26,6 @@ const SINGLE_EMAIL_RE = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/;
  *    wrong shape, truncated) — unproven is treated as not sent.
  */
 export type AutoReplyNotSentReason = "error" | "unsupported" | "unrecognized";
-
-/**
- * The consent an unattended send relied on no longer holds at the floor
- * (revoked, expired, account swapped, rule edited or disabled during the
- * draft). Certainly not sent.
- */
-export class AutoReplyConsentWithdrawnError extends Error {
-  constructor() {
-    super("auto-reply consent no longer holds");
-    this.name = "AutoReplyConsentWithdrawnError";
-  }
-}
 
 /**
  * Thrown by sendAutoReplyViaFloor when the send did not provably succeed.
@@ -101,8 +98,10 @@ export async function sendAutoReplyViaFloor(
   subject: string,
   body: string,
   // The EmailMessage id being replied to. The executor resolves the source row
-  // server-side and sends from THAT account (per-account routing, Phase 1) —
-  // routing metadata only, deliberately outside the hashed payload bytes.
+  // server-side, sends from THAT account (per-account routing, Phase 1), and,
+  // because this caller is an unattended reply, threads the reply into the
+  // original conversation and marks it Auto-Submitted (RFC 3834). Routing and
+  // threading metadata only, deliberately outside the hashed payload bytes.
   inReplyToEmailId: string,
   // The per-contact consent this send relies on (epic #1844, unattended-consent.ts):
   // re-checked below, last, and its grant id stamped on the SentMessage.
@@ -124,6 +123,46 @@ export async function sendAutoReplyViaFloor(
   if (!(await consentStillHolds(userId, consent, { inReplyToEmailId, recipient }))) {
     throw new AutoReplyConsentWithdrawnError();
   }
+  // The reply-loop guard (epic #1844, decision 6): this conversation's one
+  // unattended reply for 24h, taken atomically here, after every other check,
+  // so a refused send never spends it. Kept even if the send then fails.
+  const claimedAt = new Date();
+  const slot = await claimThreadSlotForEmail(userId, inReplyToEmailId, claimedAt);
+  if (slot !== "claimed") throw new AutoReplyThreadSlotError(slot);
+  try {
+    await sendClaimed(userId, recipient, subject, body, inReplyToEmailId, consent);
+  } catch (err) {
+    // Give the conversation's slot back only when nothing can have left: an
+    // `unsupported` answer, or a refusal the executor threw before any
+    // provider call (it folds provider throws into { error }). Gmail can
+    // accept a send and still answer { error }, so that keeps the slot.
+    const certainlyNotSent =
+      !(err instanceof AutoReplyNotSentError) || err.reason === "unsupported";
+    if (certainlyNotSent) await giveSlotBack(userId, inReplyToEmailId, claimedAt);
+    throw err;
+  }
+}
+
+/** Best effort: a slot that stays taken only holds the thread for 24h (safe). */
+async function giveSlotBack(userId: string, inReplyToEmailId: string, claimedAt: Date) {
+  try {
+    await releaseThreadSlotForEmail(userId, inReplyToEmailId, claimedAt);
+  } catch (err) {
+    logDbFailure("[AUTO-REPLY] thread slot give-back failed", err, {
+      ids: { userId, inReplyToEmailId },
+    });
+  }
+}
+
+/** Mint the receipt and send through the executor; resolves only on a proven send. */
+async function sendClaimed(
+  userId: string,
+  recipient: string,
+  subject: string,
+  body: string,
+  inReplyToEmailId: string,
+  consent: Consent,
+): Promise<void> {
   const receipt = mintReceipt({
     action: "send_email",
     // Metadata-only for autonomous sends — verifyReceipt checks payloadHash,

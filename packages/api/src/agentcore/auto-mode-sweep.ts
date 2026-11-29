@@ -19,6 +19,7 @@
 
 import { captureLlmFailure } from "../llm/report-llm-failure.js";
 import { parseAddress } from "../mail/email-address.js";
+import { AutoReplyThreadSlotError } from "./auto-reply-refusals.js";
 import type { Consent, ConsentQuery } from "./unattended-consent.js";
 
 /// Sweep bounds: only items judged within the lookback are candidates (older
@@ -99,6 +100,18 @@ export interface AutoModeCandidate {
   sourceId: string;
 }
 
+/**
+ * unattendedReplyBlock reasons that depend only on the stored row (written at
+ * ingest), so they cannot lift during the lookback. The others (daily cap,
+ * thread cap, org policy, own address) can, and are re-read every tick.
+ */
+const BLOCKS_FIXED_AT_INGEST: ReadonlySet<string> = new Set([
+  "machine-or-list",
+  "headers-unknown",
+  "auto-submitted",
+  "thread-unknown",
+]);
+
 export interface AutoModeEmail {
   id: string;
   gmailId: string;
@@ -111,6 +124,10 @@ export interface AutoModeEmail {
   dmarcPass: boolean | null;
   /** EmailMessage.linkedInboxAccountId (null = primary): consent is per inbox. Required. */
   linkedInboxAccountId: string | null;
+  /** EmailMessage.threadId: one unattended reply per thread per 24h. Required. */
+  threadId: string | null;
+  /** EmailMessage.autoResponseHeaders (RFC 3834; null = not captured, refused). Required. */
+  autoResponseHeaders: unknown;
 }
 
 export interface AutoModeSweepDeps {
@@ -229,6 +246,10 @@ export async function runAutoModeSweep(
       const blocked = await deps.replyBlocked(userId, email);
       if (blocked) {
         deps.warn(`[AUTOMATION] auto-mode skip (${blocked}): ${item.id}`);
+        // Fixed when the row was written: do not re-read it every tick.
+        if (BLOCKS_FIXED_AT_INGEST.has(blocked)) {
+          skipUntil.set(item.id, deps.now() + AUTO_MODE_LOOKBACK_MS);
+        }
         continue;
       }
       // The receiving server must have authenticated the sender (DMARC pass
@@ -294,6 +315,12 @@ export async function runAutoModeSweep(
         // user is never told a reply went out when it didn't. No retry
         // (at-most-once holds); the item stays OPEN for the human lane.
         await deps.markLedgerFailed(ledger.id, toAddr, email.gmailId, sendErr);
+        // The conversation's one reply for 24h was taken meanwhile (another
+        // mail in the same thread, this tick): an expected skip, not an error.
+        if (sendErr instanceof AutoReplyThreadSlotError) {
+          deps.warn(`[AUTOMATION] auto-mode skip (thread-slot ${sendErr.reason}): ${item.id}`);
+          continue;
+        }
         throw sendErr;
       }
       // Klorn handled it — resolve the item so the queue stays clean.

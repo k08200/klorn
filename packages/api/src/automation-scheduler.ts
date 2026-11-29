@@ -24,6 +24,8 @@ import {
 } from "./agentcore/auto-reply-ledger-keys.js";
 import {
   AutoReplyNotSentError,
+  AutoReplyRefusedError,
+  AutoReplyThreadSlotError,
   isSingleRecipient,
   sendAutoReplyViaFloor,
 } from "./agentcore/auto-reply-send.js";
@@ -640,6 +642,8 @@ async function rewriteLedgerAsFailed(
 function deliveryUnknown(sendErr: unknown): boolean {
   // The organization's auto-reply ceiling refused it before anything left.
   if (sendErr instanceof AutoReplyBlockedByOrgError) return false;
+  // The floor refused it (consent withdrawn, thread slot taken): nothing left.
+  if (sendErr instanceof AutoReplyRefusedError) return false;
   return !(sendErr instanceof AutoReplyNotSentError && sendErr.reason === "unsupported");
 }
 
@@ -650,6 +654,22 @@ export async function markAutoModeLedgerFailed(
   gmailId: string,
   sendErr?: unknown,
 ): Promise<void> {
+  // Another reply in this conversation went out in the last 24h (or it has no
+  // conversation id): an expected skip, not a failure. Hidden, like a mail the
+  // guards skipped before the draft; the item stays in the queue.
+  if (sendErr instanceof AutoReplyThreadSlotError) {
+    await rewriteLedgerAsFailed(
+      ledgerId,
+      {
+        title: "Auto-mode reply skipped",
+        message: `Auto-mode did not reply to ${toAddr}: this conversation already had an automatic reply in the last 24 hours. The mail is still in your queue [${gmailId}]`,
+        type: HIDDEN_CLAIM_TYPE,
+        isRead: true,
+      },
+      "automation.auto-mode-ledger-skipped",
+    );
+    return;
+  }
   const unknown = deliveryUnknown(sendErr);
   await rewriteLedgerAsFailed(
     ledgerId,
@@ -712,6 +732,25 @@ export async function deliverRuleAutoReply(
       consent,
     );
   } catch (sendErr) {
+    // Another reply in this conversation went out in the last 24h: an expected
+    // skip. Hidden record (the key keeps this mail from being retried), no
+    // bell, nothing reported; the mail is still in the inbox.
+    if (sendErr instanceof AutoReplyThreadSlotError) {
+      await rewriteLedgerAsFailed(
+        ledger.id,
+        {
+          title: "Auto-reply skipped",
+          message: `Auto-reply to ${toAddr} (rule: "${ruleName}") was not sent: this conversation already had an automatic reply in the last 24 hours [${email.gmailId}]`,
+          type: HIDDEN_CLAIM_TYPE,
+          isRead: true,
+        },
+        "automation.auto-reply-ledger-skipped",
+      );
+      console.log(
+        `[AUTOMATION] auto-reply skipped (thread-slot) — ${email.gmailId} (user ${userId})`,
+      );
+      return;
+    }
     await rewriteLedgerAsFailed(
       ledger.id,
       deliveryUnknown(sendErr)
@@ -778,6 +817,10 @@ export async function runRuleAutoReply(
     dmarcPass: boolean | null;
     /** EmailMessage.linkedInboxAccountId (null = primary): consent is per inbox. */
     linkedInboxAccountId: string | null;
+    /** EmailMessage.threadId: at most one unattended reply per thread per 24h. */
+    threadId: string | null;
+    /** EmailMessage.autoResponseHeaders: RFC 3834; null (not captured) refuses. */
+    autoResponseHeaders: unknown;
   },
   rule: { ruleId: string; ruleName: string; namesSenderExactly: boolean },
   deps: {
@@ -2071,6 +2114,10 @@ async function runUserCycle(
                   dmarcPass: true,
                   // Consent is per inbox (epic #1844).
                   linkedInboxAccountId: true,
+                  // The reply-loop guard: one reply per thread per 24h, and
+                  // RFC 3834 headers (epic #1844, PR1b).
+                  threadId: true,
+                  autoResponseHeaders: true,
                 },
               }),
             alreadyReplied: hasAutoReplyClaim,

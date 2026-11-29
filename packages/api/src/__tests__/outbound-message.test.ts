@@ -207,6 +207,46 @@ describe("buildPlainTextMime — standalone message (SMTP / APPEND)", () => {
     for (const line of bodyLines) expect(line.length).toBeLessThanOrEqual(76);
   });
 
+  it("marks an unattended reply: Auto-Submitted, then X-Auto-Response-Suppress, after the reply headers", () => {
+    const mime = buildPlainTextMime(
+      "bob@example.com",
+      SUBJECT,
+      "hi",
+      [],
+      { inReplyTo: ORIGINAL, autoSubmitted: "auto-replied" },
+      standalone,
+    );
+    const head = mime.split(`${CRLF}${CRLF}`)[0].split(CRLF);
+    const at = head.indexOf(`In-Reply-To: ${ORIGINAL}`);
+    expect(head.slice(at, at + 4)).toEqual([
+      `In-Reply-To: ${ORIGINAL}`,
+      "Auto-Submitted: auto-replied",
+      "X-Auto-Response-Suppress: All",
+      "MIME-Version: 1.0",
+    ]);
+  });
+
+  it("never marks a message the user sends, and ignores any other marker value", () => {
+    for (const threading of [
+      undefined,
+      {},
+      { autoSubmitted: "auto-generated" },
+      { autoSubmitted: true },
+    ]) {
+      const mime = buildPlainTextMime(
+        "bob@example.com",
+        SUBJECT,
+        "hi",
+        [],
+        threading as never,
+        standalone,
+      );
+      expect(mime, JSON.stringify(threading)).not.toMatch(
+        /Auto-Submitted|X-Auto-Response-Suppress/i,
+      );
+    }
+  });
+
   it("puts In-Reply-To and References (parsed ids only) after Message-ID", () => {
     const mime = buildPlainTextMime(
       "bob@example.com",

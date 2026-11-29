@@ -79,6 +79,7 @@ import {
   withImapClient,
 } from "./imap-session.js";
 import type {
+  AutoResponseMarking,
   CreateDraftInput,
   CreateDraftResult,
   MailActionFailure,
@@ -135,7 +136,7 @@ function compose(
   subject: string,
   body: string,
   attachments: readonly MailAttachment[],
-  threading: ReplyThreadingHeaders,
+  threading: ReplyThreadingHeaders & AutoResponseMarking,
 ): OutboundMessage {
   const messageId = newMessageId(from);
   const date = new Date();
@@ -394,6 +395,7 @@ async function sendMessage(
   const message = compose(account.email, recipient, subject, body, attachments, {
     inReplyTo: options?.inReplyTo,
     references: options?.references,
+    autoSubmitted: options?.autoSubmitted,
   });
   return runAccountTask<SendMailResult>(
     provider,

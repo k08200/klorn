@@ -13,6 +13,7 @@ import {
   resetAutoModeDraftAttempts,
   runAutoModeSweep,
 } from "../agentcore/auto-mode-sweep.js";
+import { AutoReplyThreadSlotError } from "../agentcore/auto-reply-refusals.js";
 import { captureError } from "../sentry.js";
 import { callText, exhaustedOverQuotingError, LLM_CANARY } from "./helpers/canary.js";
 
@@ -37,6 +38,8 @@ function makeDeps(overrides: Partial<AutoModeSweepDeps> = {}) {
         body: "hi",
         dmarcPass: true,
         linkedInboxAccountId: null,
+        threadId: "t-1",
+        autoResponseHeaders: null,
       };
     },
     alreadyReplied: async () => {
@@ -173,6 +176,59 @@ describe("runAutoModeSweep ordering contracts (security review 2026-08-16)", () 
     expect(calls).toContain("markLedgerFailed");
     expect(calls.indexOf("markLedgerFailed")).toBeGreaterThan(calls.indexOf("send"));
     expect(calls).not.toContain("resolveItem");
+  });
+
+  it("a thread whose slot was taken at the floor is a quiet skip: recorded, never reported", async () => {
+    const reported: string[] = [];
+    const { deps, calls } = makeDeps({
+      findCandidates: async () => [{ id: "slot-lost", sourceId: "row-1" }],
+      send: async () => {
+        calls.push("send");
+        throw new AutoReplyThreadSlotError("held");
+      },
+      reportError: (_err, itemId) => reported.push(itemId),
+    });
+    await runAutoModeSweep("u1", "g", deps);
+    expect(calls).toContain("markLedgerFailed");
+    expect(calls).not.toContain("resolveItem");
+    expect(reported).toEqual([]);
+  });
+
+  it("remembers a block fixed at ingest for the lookback; re-reads one that can lift", async () => {
+    let now = 1_755_600_000_000;
+    const asked: string[] = [];
+    const reasons: Record<string, string> = {
+      "fixed-hdr": "headers-unknown",
+      "fixed-auto": "auto-submitted",
+      "fixed-thread": "thread-unknown",
+      "fixed-list": "machine-or-list",
+      lifts: "thread-cap",
+    };
+    const { deps } = makeDeps({
+      findCandidates: async () => Object.keys(reasons).map((id) => ({ id, sourceId: `row-${id}` })),
+      findEmail: async (_u, rowId) => ({
+        id: rowId,
+        gmailId: `g-${rowId}`,
+        from: "Jane <jane@example.com>",
+        subject: "Hello",
+        body: "hi",
+        dmarcPass: true,
+        linkedInboxAccountId: null,
+        threadId: `t-${rowId}`,
+        autoResponseHeaders: null,
+      }),
+      replyBlocked: async (_u, email) => {
+        const id = email.id.replace(/^row-/, "");
+        asked.push(id);
+        return reasons[id] ?? null;
+      },
+      now: () => now,
+    });
+    await runAutoModeSweep("u1", "g", deps);
+    now += 60_000;
+    asked.length = 0;
+    await runAutoModeSweep("u1", "g", deps);
+    expect(asked).toEqual(["lifts"]);
   });
 
   it("empty drafts are capped, and the counter clears on success", async () => {
