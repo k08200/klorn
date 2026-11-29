@@ -127,7 +127,7 @@ readable after one permission grant.
 | # | Decision | Value |
 |---|---|---|
 | L24 | Target clients | CLI-class clients first |
-| L25 | OAuth 2.1 authorisation server | deferred past v1 |
+| L25 | OAuth 2.1 authorisation server | deferred past v1; lifted 2026-11-29, see A7 |
 | L26 | Write tools v1 | `mark_read`, `set_tier`, `create_draft` |
 | L27 | Agent sending | drafts only. `send_email` stays excluded |
 | L28 | Key permission model | two levels: read, read-write |
@@ -632,7 +632,8 @@ dual-era mode. Recommended, not urgent: start when a target client ships
 without the legacy fallback, or before A8. Auth, paywall, rate limit and
 `cache-control` handling in `routes/mcp.ts` stay.
 
-**A7 — OAuth 2.1 authorisation server** (*outline*, deferred by L25).
+**A7 — OAuth 2.1 authorisation server** (*in progress*; L25 lifted 2026-11-29).
+Design and PR plan: `docs/mcp/oauth-authorization-server.md`.
 **A8 — public registry listing** (*outline*). Depends on: A2, A4, A5. Needs
 founder approval per listing; outward-facing.
 
