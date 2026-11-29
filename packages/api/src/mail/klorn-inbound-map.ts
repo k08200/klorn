@@ -16,6 +16,7 @@
  */
 
 import type { EmailReceivedEvent, GetReceivingEmailResponseSuccess } from "resend";
+import { readAutoResponseHeaders } from "./auto-response-headers.js";
 import { decodedAddressList, decodedMailbox, MAX_HEADER_CHARS } from "./decoded-address-header.js";
 import { htmlToPlainText } from "./email-text.js";
 import type { GmailRawEmail } from "./gmail-fetch.js";
@@ -106,7 +107,20 @@ function addressHeader(value: string, kind: "mailbox" | "list"): string {
 }
 
 /** The header names the mapper reads; nothing else in `headers` is looked at. */
-const NEEDED_HEADERS = ["from", "to", "cc", "list-unsubscribe", "list-unsubscribe-post"] as const;
+const NEEDED_HEADERS = [
+  "from",
+  "to",
+  "cc",
+  "list-unsubscribe",
+  "list-unsubscribe-post",
+  // RFC 3834 (auto-response-headers.ts), for the unattended reply guards.
+  "auto-submitted",
+  "precedence",
+  "list-id",
+  "x-autoreply",
+  "x-autorespond",
+  "x-auto-response-suppress",
+] as const;
 type NeededHeader = (typeof NEEDED_HEADERS)[number];
 const NEEDED: ReadonlySet<string> = new Set(NEEDED_HEADERS);
 const LONGEST_NEEDED = Math.max(...NEEDED_HEADERS.map((name) => name.length));
@@ -248,5 +262,8 @@ export function resendToRawEmail(
     listUnsubscribeUrl: nulFree(listUnsubscribe.url),
     listUnsubscribeOneClick: listUnsubscribe.oneClick,
     authentication: whitelistAuthentication(content.authentication),
+    autoResponseHeaders: readAutoResponseHeaders((name) =>
+      nulFree(bounded(headers[name.toLowerCase() as NeededHeader] ?? null)),
+    ),
   };
 }

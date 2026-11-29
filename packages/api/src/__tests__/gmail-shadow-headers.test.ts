@@ -22,6 +22,35 @@ describe("readShadowHeaders", () => {
       dateHeader: "Fri, 30 Oct 2026 09:12:00 +0900",
       hasCalendarInvite: false,
       dmarcPass: null,
+      autoResponseHeaders: {
+        autoSubmitted: "auto-generated",
+        precedence: "bulk",
+        listId: "<announce.example.com>",
+        xAutoreply: null,
+        xAutorespond: null,
+        xAutoResponseSuppress: null,
+      },
+    });
+  });
+
+  it("captures the RFC 3834 headers for the unattended guards, even when all are absent", () => {
+    const r = readShadowHeaders(h({ "X-Auto-Response-Suppress": "OOF", "x-autoreply": "yes" }), {});
+    expect(r.autoResponseHeaders).toEqual({
+      autoSubmitted: null,
+      precedence: null,
+      listId: null,
+      xAutoreply: "yes",
+      xAutorespond: null,
+      xAutoResponseSuppress: "OOF",
+    });
+    // Captured-but-empty is NOT unknown: a Gmail row always has the object.
+    expect(readShadowHeaders([], {}).autoResponseHeaders).toEqual({
+      autoSubmitted: null,
+      precedence: null,
+      listId: null,
+      xAutoreply: null,
+      xAutorespond: null,
+      xAutoResponseSuppress: null,
     });
   });
 

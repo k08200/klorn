@@ -175,6 +175,16 @@ const email = {
   subject: "Hello",
   dmarcPass: true as boolean | null,
   linkedInboxAccountId: null as string | null,
+  threadId: "t-1" as string | null,
+  // RFC 3834 headers captured at ingest, none forbidding a reply (PR1b).
+  autoResponseHeaders: {
+    autoSubmitted: null,
+    precedence: null,
+    listId: null,
+    xAutoreply: null,
+    xAutorespond: null,
+    xAutoResponseSuppress: null,
+  } as unknown,
 };
 const SENT = JSON.stringify({ success: true, messageId: "m-1" });
 

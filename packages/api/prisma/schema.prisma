@@ -1875,6 +1875,12 @@ model EmailMessage {
   /// older mail, or a Gmail row where Gmail left no usable verdict). Every
   /// unattended reply (auto-mode and EmailRule) is refused unless it is true.
   dmarcPass               Boolean?
+  /// The RFC 3834 headers of the mail as received (mail/auto-response-headers.ts:
+  /// Auto-Submitted, Precedence, List-Id, X-Autoreply, X-Autorespond,
+  /// X-Auto-Response-Suppress), set on create by the producers that read headers
+  /// (Gmail, the Klorn mailbox). Null = not captured (IMAP, Outlook, older
+  /// mail): every unattended reply is refused for it, as for machine mail.
+  autoResponseHeaders     Json?
   needsReply              Boolean           @default(false)
   needsReplyReason        String?
   needsReplyConfidence    Float             @default(0.0)

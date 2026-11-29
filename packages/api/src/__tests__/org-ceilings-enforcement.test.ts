@@ -61,7 +61,19 @@ afterEach(() => {
 });
 
 describe("auto-reply off (org ceiling)", () => {
-  const email = { from: "Partner <partner@external.test>" };
+  const email = {
+    from: "Partner <partner@external.test>",
+    threadId: "t-1",
+    linkedInboxAccountId: null,
+    autoResponseHeaders: {
+      autoSubmitted: null,
+      precedence: null,
+      listId: null,
+      xAutoreply: null,
+      xAutorespond: null,
+      xAutoResponseSuppress: null,
+    },
+  };
 
   it("blocks both unattended reply paths before any LLM or ledger work", async () => {
     ceilings.value = { autoReplyDisabled: true, agentModeCap: null };

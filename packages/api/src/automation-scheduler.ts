@@ -778,6 +778,10 @@ export async function runRuleAutoReply(
     dmarcPass: boolean | null;
     /** EmailMessage.linkedInboxAccountId (null = primary): consent is per inbox. */
     linkedInboxAccountId: string | null;
+    /** EmailMessage.threadId: at most one unattended reply per thread per 24h. */
+    threadId: string | null;
+    /** EmailMessage.autoResponseHeaders: RFC 3834; null (not captured) refuses. */
+    autoResponseHeaders: unknown;
   },
   rule: { ruleId: string; ruleName: string; namesSenderExactly: boolean },
   deps: {
@@ -2071,6 +2075,10 @@ async function runUserCycle(
                   dmarcPass: true,
                   // Consent is per inbox (epic #1844).
                   linkedInboxAccountId: true,
+                  // The reply-loop guard: one reply per thread per 24h, and
+                  // RFC 3834 headers (epic #1844, PR1b).
+                  threadId: true,
+                  autoResponseHeaders: true,
                 },
               }),
             alreadyReplied: hasAutoReplyClaim,

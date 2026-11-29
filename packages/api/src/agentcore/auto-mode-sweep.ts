@@ -111,6 +111,10 @@ export interface AutoModeEmail {
   dmarcPass: boolean | null;
   /** EmailMessage.linkedInboxAccountId (null = primary): consent is per inbox. Required. */
   linkedInboxAccountId: string | null;
+  /** EmailMessage.threadId: one unattended reply per thread per 24h. Required. */
+  threadId: string | null;
+  /** EmailMessage.autoResponseHeaders (RFC 3834; null = not captured, refused). Required. */
+  autoResponseHeaders: unknown;
 }
 
 export interface AutoModeSweepDeps {
