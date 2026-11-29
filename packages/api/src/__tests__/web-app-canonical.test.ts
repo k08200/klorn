@@ -34,18 +34,27 @@ const PUBLIC_PAGES: ReadonlyArray<readonly [file: string, canonical: string]> = 
   ["playground/layout.tsx", "/playground"],
 ];
 
+/** Every canonical a file declares, read without depending on its formatting. */
+function canonicalsIn(file: string): string[] {
+  return [...read(file).matchAll(/canonical:\s*"([^"]*)"/g)].map((m) => m[1]);
+}
+
 describe("app host canonical URLs", () => {
+  // Matched by pattern rather than by an exact source line: reflowing the
+  // object or dropping a trailing comma is not a regression, and failing on it
+  // would train people to edit the test instead of reading it.
   it.each(PUBLIC_PAGES)("%s declares the canonical %s", (file, canonical) => {
-    expect(read(file)).toContain(`alternates: { canonical: "${canonical}" },`);
+    expect(canonicalsIn(file)).toContain(canonical);
   });
 
-  it("canonicals are absolute paths, never relative", () => {
-    // A relative canonical ("./" or ".") resolves through Next's metadataBase
-    // join, whose result depends on the framework version rather than on
-    // anything stated here. An absolute path is unambiguous.
+  it("every canonical is an absolute path, never relative", () => {
+    // This is the invariant the pairs above cannot express on their own: a
+    // second, relative canonical added to the same file would still leave the
+    // expected one present. A relative value ("./" or ".") resolves through
+    // Next's metadataBase join, whose result depends on the framework version
+    // rather than on anything stated here.
     for (const [file] of PUBLIC_PAGES) {
-      const source = read(file);
-      const found = [...source.matchAll(/canonical:\s*"([^"]*)"/g)].map((m) => m[1]);
+      const found = canonicalsIn(file);
       expect(found.length).toBeGreaterThan(0);
       for (const value of found) expect(value.startsWith("/")).toBe(true);
     }
@@ -68,5 +77,17 @@ describe("app host noindex", () => {
     // export from a "use client" module.
     expect(read("login/page.tsx")).toContain('"use client"');
     expect(read("login/page.tsx")).not.toContain("export const metadata");
+  });
+
+  it("the sign-in layout is a server component, or its metadata would be ignored", () => {
+    // The failure this guards is silent in exactly the same way: adding
+    // "use client" to the layout keeps the file compiling and the route
+    // rendering, and Next drops the noindex without a word. Checked on the
+    // first non-comment line, where the directive has to be to take effect.
+    const first = read("login/layout.tsx")
+      .split("\n")
+      .map((l) => l.trim())
+      .find((l) => l && !l.startsWith("//") && !l.startsWith("/*") && !l.startsWith("*"));
+    expect(first).not.toMatch(/^["']use client["']/);
   });
 });

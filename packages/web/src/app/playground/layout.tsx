@@ -12,14 +12,8 @@ const DESCRIPTION = `Try Klorn's ${TIER_COUNT}-lane email firewall without signi
 // (not the generic homepage it would inherit from the root layout). metadataBase
 // + the og image come from the root layout; this just overrides the copy.
 export const metadata: Metadata = {
-  // Self-referencing canonical. klorn.ai decorates every app link with the
-  // first-touch attribution params (?lp= / ?utm_* / ?ref=, lib/attribution.ts),
-  // so Google crawled hundreds of query variants of this one page and filed them
-  // as "Duplicate without user-selected canonical" (237 URLs in Search Console on
-  // 2026-11-29, first seen 2026-09-04). An absolute path resolves against
-  // metadataBase (https://app.klorn.ai) and drops the query, so every variant
-  // points at the one indexable URL. Attribution still works: the params are read
-  // client-side, the canonical only tells crawlers which URL is the page.
+  // Self-canonical: collapses the ?lp= / ?utm_* / ?ref= variants klorn.ai
+  // appends to every app link. See web-app-canonical.test.ts for why.
   alternates: { canonical: "/playground" },
   title: TITLE,
   description: DESCRIPTION,

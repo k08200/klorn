@@ -161,10 +161,12 @@ export function DataSection() {
           </p>
           <p className="text-role-body text-ink-dim mt-1">{t("settings.about.desc")}</p>
           {/* The support address lived only inside the privacy, terms and
-                refund pages — all three on a noindex subdomain a signed-in user
-                has no reason to open. A paying account needs a way to reach a
-                human from the app itself. k0820086@gmail.com is the pinned
-                contact: klorn.ai has no MX record, so a @klorn.ai address would
+                refund pages — policy pages a signed-in user has no reason to
+                open. (They are indexable and self-canonical, not noindex as an
+                earlier version of this comment claimed; Search Console lists
+                all three.) A paying account needs a way to reach a human from
+                the app itself. k0820086@gmail.com is the pinned contact:
+                klorn.ai has no MX record, so a @klorn.ai address would
                 bounce. */}
           <p className="text-role-caption text-ink-mid mt-2">
             {t("settings.about.support")}{" "}
