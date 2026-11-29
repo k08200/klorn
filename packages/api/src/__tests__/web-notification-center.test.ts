@@ -533,9 +533,7 @@ describe("isAgentTitle / stripAgentPrefix — agent-authored bell titles", () =>
 
   it("does not match a prefix that appears mid-string", () => {
     expect(isAgentTitle("Re: [Klorn] Morning brief")).toBe(false);
-    expect(stripAgentPrefix("Re: [Klorn] Morning brief")).toBe(
-      "Re: [Klorn] Morning brief",
-    );
+    expect(stripAgentPrefix("Re: [Klorn] Morning brief")).toBe("Re: [Klorn] Morning brief");
   });
 
   it("leaves titles without a prefix, and the empty string, unchanged", () => {
