@@ -2028,6 +2028,30 @@ const zh: Record<string, string> = {
   "onboardingV2.finish.openToday": "打开“今天”",
   "onboardingV2.finish.openHome": "打开 Klorn",
   // Account-link completion (/link/complete)
+  "mcpConsent.working": "正在检查连接请求...",
+  "mcpConsent.title": "将 {client} 连接到 Klorn",
+  "mcpConsent.account": "已使用 {email} 登录 Klorn",
+  "mcpConsent.access.read":
+    "{client} 将能读取你在 Klorn 中的邮件和日历：列出和打开邮件、查看你与谁通信、查看你的日程。它不能发送、归档或删除邮件。此访问会一直有效，直到你在 Klorn 中断开连接。",
+  "mcpConsent.permission.legend": "权限",
+  "mcpConsent.permission.read": "仅读取",
+  "mcpConsent.permission.readWrite":
+    "同时允许在你的邮箱中标记已读和创建回复草稿，并在 Klorn 中更改分类",
+  "mcpConsent.disclosure":
+    "{client} 读取的邮件和日历内容会发送给 {operator}，并按其条款处理，而不是 Klorn 的条款。",
+  "mcpConsent.warning": "只有在你本人从 {client} 发起时才继续。如果是别人发给你的链接，请取消。",
+  "mcpConsent.returnTo": "完成后将返回 {host}。",
+  "mcpConsent.allow": "允许",
+  "mcpConsent.cancel": "取消",
+  "mcpConsent.leaving": "正在返回 {client}...",
+  "mcpConsent.signIn": "请在此浏览器中登录 Klorn 以继续。",
+  "mcpConsent.signInToContinue": "登录",
+  "mcpConsent.wrongBrowser": "请在你开始连接的浏览器中，从 Claude 或 ChatGPT 重新开始。",
+  "mcpConsent.needsPro": "将 AI 应用连接到 Klorn 需要 Klorn Pro。",
+  "mcpConsent.seePlans": "查看套餐",
+  "mcpConsent.expired": "此连接请求已过期。请从要连接的应用重新开始。",
+  "mcpConsent.unavailable": "暂时还不能将 AI 应用连接到 Klorn。",
+  "mcpConsent.failed": "出了点问题。请从要连接的应用重新开始。",
   "linkComplete.working": "正在完成连接...",
   "linkComplete.signIn": "请在此浏览器中登录 Klorn，或从应用中重新开始。",
   "linkComplete.mismatch":

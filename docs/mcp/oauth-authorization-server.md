@@ -166,8 +166,10 @@ the PR named.
   from a build switch (`NEXT_PUBLIC_MCP_OAUTH_API_URL`), never from the URL
   (a forged link would receive the session token); the switch adds exactly
   that origin to `connect-src`, and unset the CSP stays byte for byte
-  (`scripts/check-csp.mjs`, Picker precedent). Calls with `credentials: "include"`;
-  `Referrer-Policy: no-referrer` and `frame-ancestors 'none'`; navigates with
+  (`scripts/check-csp.mjs`, Picker precedent). Calls with `credentials: "include"`
+  and `redirect: "error"`; the handle rides in the fragment, so the global
+  `strict-origin-when-cross-origin` referrer policy never carries it, and the
+  global `frame-ancestors 'none'` covers clickjacking; navigates with
   `location.replace` so the handle leaves history; explains `WRONG_BROWSER`
   as "start again from Claude/ChatGPT"; a browser smoke test of the cookie
   across a real cross-site redirect, Safari included (local dev needs https
@@ -247,7 +249,8 @@ In the database (PR 3):
   and `WEB_URL` pointing at the web app in Render.
 - Web: `NEXT_PUBLIC_MCP_OAUTH_API_URL=https://api.klorn.ai` in the Cloudflare
   Pages build, landing together with the `public/_headers` CSP that includes
-  it (`check-static-export.mjs` fails a build where the two disagree).
+  it (`check-static-export.mjs` fails a build where the two disagree), and the
+  CSP regex in `scripts/cloudflare-pages.test.mjs` updated in the same change.
 - Security review of the whole flow (code replay, refresh reuse, open
   redirect, consent CSRF, token leakage in logs and Sentry).
 - End to end with a real claude.ai account and a ChatGPT plan that has
