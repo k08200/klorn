@@ -126,6 +126,10 @@ const SEES_CLEARED: Record<string, { reads: number; why: string }> = {
   "judge/v3/push-budget-gate.ts#interruptBudgetStatus": { reads: 1, why: "interrupt budget" },
   "mail/sent-origin-classifier.ts#loadClaimEvidence": { reads: 1, why: "reply-claim ledger" },
   "notify/quiet-hours-summary.ts#windowClaimed": { reads: 1, why: "summary at-most-once claim" },
+  "notify/autonomy-notices.ts#consentRolloutNoted": {
+    reads: 1,
+    why: "consent rollout notice at-most-once claim",
+  },
   // Facts about delivery, not bell views: a cleared row was still sent.
   "notify/channel-delivery-log.ts#ownsSubject": {
     reads: 1,

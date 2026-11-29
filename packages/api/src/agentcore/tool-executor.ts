@@ -240,6 +240,11 @@ export interface ExecuteToolCallOptions {
    * passes "auto_reply".
    */
   sentOrigin?: Extract<SentOrigin, "approved" | "auto_reply">;
+  /**
+   * The per-contact consent an unattended send relied on (epic #1844),
+   * stamped on its SentMessage. Server-side only, like sentOrigin.
+   */
+  autonomyGrantId?: string;
 }
 
 export async function executeToolCall(
@@ -355,6 +360,7 @@ async function executeToolCallInternal(
               sentAt: new Date(),
               inbox: linkedInboxAccountId ?? "primary",
               origin: opts.sentOrigin ?? "approved",
+              ...(opts.autonomyGrantId ? { autonomyGrantId: opts.autonomyGrantId } : {}),
             });
           } catch (err) {
             captureDbFailure("[TOOL-EXECUTOR] sent-record failed", err, {

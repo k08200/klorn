@@ -9,6 +9,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const executeToolCall = vi.fn(async (..._args: unknown[]) => "");
+// The floor's consent re-check is tested in auto-reply-send / autonomy-grants.
+vi.mock("../agentcore/unattended-consent.js", () => ({ consentStillHolds: async () => true }));
 vi.mock("../agentcore/tool-executor.js", () => ({
   executeToolCall: (...args: unknown[]) => executeToolCall(...args),
 }));
@@ -35,12 +37,16 @@ function makeDeps() {
       subject: "Hello",
       body: "hi",
       dmarcPass: true,
+      linkedInboxAccountId: null,
     }),
     alreadyReplied: async () => false,
     isSingleRecipient,
     replyBlocked: async () => null,
     // The user has written to this sender (the #678 grant), so the send runs.
-    sentEvidence: async () => ({ sends: 2, authored: 1 }),
+    // The user approved this contact (per-contact consent), so the send runs.
+    hasAnyConsent: async () => true,
+    onNoConsent: async () => {},
+    consent: async () => ({ kind: "grant" as const, grantId: "g-1" }),
     draftReply: async () => "a fine reply",
     emailStillExists: async () => true,
     writeLedger: async () => {
@@ -48,9 +54,9 @@ function makeDeps() {
       return { id: "ledger-1" };
     },
     // The production wiring (automation-scheduler): the REAL floor send.
-    send: (userId, toAddr, subject, body, inReplyToEmailId) => {
+    send: (userId, toAddr, subject, body, inReplyToEmailId, consent) => {
       calls.push("send");
-      return sendAutoReplyViaFloor(userId, toAddr, subject, body, inReplyToEmailId);
+      return sendAutoReplyViaFloor(userId, toAddr, subject, body, inReplyToEmailId, consent);
     },
     markLedgerFailed: async (ledgerId, _to, _gmailId, sendErr) => {
       calls.push(`markLedgerFailed:${ledgerId}`);

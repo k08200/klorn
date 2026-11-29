@@ -12,7 +12,6 @@
 import type { DesktopMailToast, NotificationPresentation } from "@klorn/contract";
 import { drainActionOutbox } from "./agentcore/action-outbox.js";
 import { findAutoModeCandidates } from "./agentcore/auto-mode-candidates.js";
-import { countUserSendsTo } from "./agentcore/auto-mode-sent-evidence.js";
 import {
   autoModeReplyFailureReporter,
   recipientFromHeader,
@@ -28,7 +27,9 @@ import {
   isSingleRecipient,
   sendAutoReplyViaFloor,
 } from "./agentcore/auto-reply-send.js";
+import { hasActiveReplyGrant } from "./agentcore/autonomy-grants.js";
 import { runProactiveActions } from "./agentcore/proactive-actions.js";
+import { type Consent, type ConsentQuery, consentFor } from "./agentcore/unattended-consent.js";
 import { unattendedReplyBlock } from "./agentcore/unattended-reply-guards.js";
 import { syncsEveryLinkedInbox } from "./billing/mail-sync-scope.js";
 import { isEntitled, planHasFeature } from "./billing/stripe.js";
@@ -586,6 +587,9 @@ export async function claimAutoReplyLedger(
   gmailId: string,
   toAddr: string,
   ruleName: string,
+  // The ContactAutonomyGrant the reply relies on, if any (epic #1844); a rule
+  // naming the exact address is its own consent and stamps none.
+  autonomyGrantId?: string,
 ): Promise<{ id: string } | null> {
   try {
     return await prisma.notification.create({
@@ -594,6 +598,7 @@ export async function claimAutoReplyLedger(
         type: HIDDEN_CLAIM_TYPE,
         isRead: true,
         dedupeKey: replyLedgerKey(gmailId),
+        ...(autonomyGrantId ? { autonomyGrantId } : {}),
         title: "Auto-reply pending",
         message: `Auto-reply to ${toAddr} (rule: "${ruleName}") is being sent [${gmailId}]`,
       },
@@ -680,16 +685,32 @@ export async function deliverRuleAutoReply(
   email: { id: string; gmailId: string; from: string; subject: string },
   replyBody: string,
   ruleName: string,
+  // The consent this reply relies on (unattended-consent.ts consentFor):
+  // stamped on the ledger and re-checked at the floor.
+  consent: Consent,
 ): Promise<void> {
   const toAddr = recipientFromHeader(email.from);
   // Defence in depth — runRuleAutoReply already refused this before the LLM.
   if (!isSingleRecipient(toAddr)) {
     throw new Error("auto-reply recipient is not a single valid address");
   }
-  const ledger = await claimAutoReplyLedger(userId, email.gmailId, toAddr, ruleName);
+  const ledger = await claimAutoReplyLedger(
+    userId,
+    email.gmailId,
+    toAddr,
+    ruleName,
+    consent.kind === "grant" ? consent.grantId : undefined,
+  );
   if (!ledger) return;
   try {
-    await sendAutoReplyViaFloor(userId, toAddr, `Re: ${email.subject}`, replyBody, email.id);
+    await sendAutoReplyViaFloor(
+      userId,
+      toAddr,
+      `Re: ${email.subject}`,
+      replyBody,
+      email.id,
+      consent,
+    );
   } catch (sendErr) {
     await rewriteLedgerAsFailed(
       ledger.id,
@@ -755,11 +776,15 @@ export async function runRuleAutoReply(
     listUnsubscribeMailto?: string | null;
     /** EmailMessage.dmarcPass: required so a caller cannot forget it. */
     dmarcPass: boolean | null;
+    /** EmailMessage.linkedInboxAccountId (null = primary): consent is per inbox. */
+    linkedInboxAccountId: string | null;
   },
-  rule: { ruleName: string },
+  rule: { ruleId: string; ruleName: string; namesSenderExactly: boolean },
   deps: {
     draftReply: () => Promise<string>;
     emailStillExists: (emailRowId: string) => Promise<boolean>;
+    /** unattended-consent.ts consentFor in production. */
+    consent: (userId: string, query: ConsentQuery) => Promise<Consent | null>;
   },
 ): Promise<void> {
   if (!isSingleRecipient(recipientFromHeader(email.from))) {
@@ -782,6 +807,24 @@ export async function runRuleAutoReply(
     );
     return;
   }
+  // Consent (epic #1844): a grant for this person on this inbox, or the rule
+  // naming this exact address. A domain rule alone is not consent. Fail closed.
+  let consent: Consent | null = null;
+  try {
+    consent = await deps.consent(userId, {
+      linkedInboxAccountId: email.linkedInboxAccountId,
+      recipient: recipientFromHeader(email.from),
+      rule: { ruleId: rule.ruleId, namesSenderExactly: rule.namesSenderExactly },
+    });
+  } catch (err) {
+    logDbFailure("[AUTOMATION] auto-reply consent lookup failed", err, {
+      ids: { userId, gmailId: email.gmailId },
+    });
+  }
+  if (!consent) {
+    console.log(`[AUTOMATION] auto-reply skipped (no-consent) — ${email.gmailId} (user ${userId})`);
+    return;
+  }
   const replyBody = await deps.draftReply();
   if (!(await deps.emailStillExists(email.id))) {
     console.log(
@@ -789,7 +832,7 @@ export async function runRuleAutoReply(
     );
     return;
   }
-  await deliverRuleAutoReply(userId, email, replyBody, rule.ruleName);
+  await deliverRuleAutoReply(userId, email, replyBody, rule.ruleName, consent);
 }
 
 /**
@@ -806,6 +849,8 @@ export async function ensureAutoModeReplyNotification(
   userId: string,
   gmailId: string,
   toAddr: string,
+  // The consent the reply relies on (epic #1844): its grant id is stamped.
+  consent: Consent,
 ): Promise<{ id: string; createdAt: Date } | null> {
   try {
     return await prisma.notification.create({
@@ -813,6 +858,7 @@ export async function ensureAutoModeReplyNotification(
         userId,
         type: "email",
         dedupeKey: replyLedgerKey(gmailId),
+        ...(consent.kind === "grant" ? { autonomyGrantId: consent.grantId } : {}),
         title: "Klorn replied for you",
         message: `Auto-mode replied to ${toAddr} [${gmailId}]`,
       },
@@ -1967,6 +2013,8 @@ async function runUserCycle(
                         where: { id: emailRowId, userId: config.userId },
                         select: { id: true },
                       })) !== null,
+                    // A grant for this person, or the rule naming the exact address.
+                    consent: (userId, query) => consentFor(userId, query),
                   });
                 } else {
                   await draftReply();
@@ -2021,13 +2069,20 @@ async function runUserCycle(
                   listUnsubscribeMailto: true,
                   // The sweep refuses unless the sender passed DMARC.
                   dmarcPass: true,
+                  // Consent is per inbox (epic #1844).
+                  linkedInboxAccountId: true,
                 },
               }),
             alreadyReplied: hasAutoReplyClaim,
             isSingleRecipient,
             replyBlocked: unattendedReplyBlock,
-            // The grant: the user wrote to this address themselves (#678).
-            sentEvidence: countUserSendsTo,
+            // Per-contact consent (epic #1844): only people the user approved.
+            hasAnyConsent: (userId) => hasActiveReplyGrant(userId),
+            // Nobody approved yet: nothing to send. The one-time "choose who
+            // Klorn may reply to" notice is wired with the approvals screen
+            // (PR2), so it never points at a screen that does not exist yet.
+            onNoConsent: async () => {},
+            consent: (userId, query) => consentFor(userId, query),
             draftReply: generateGuidelineReply,
             emailStillExists: async (emailRowId) =>
               (await prisma.emailMessage.findFirst({
@@ -2035,8 +2090,8 @@ async function runUserCycle(
                 select: { id: true },
               })) !== null,
             writeLedger: ensureAutoModeReplyNotification,
-            send: (userId, toAddr, subject, body, inReplyToEmailId) =>
-              sendAutoReplyViaFloor(userId, toAddr, subject, body, inReplyToEmailId),
+            send: (userId, toAddr, subject, body, inReplyToEmailId, consent) =>
+              sendAutoReplyViaFloor(userId, toAddr, subject, body, inReplyToEmailId, consent),
             markLedgerFailed: markAutoModeLedgerFailed,
             resolveItem: async (itemId) => {
               await prisma.attentionItem

@@ -27,6 +27,7 @@
  */
 
 import type { FastifyInstance } from "fastify";
+import { revokeGrantsBeforeUnlink } from "../agentcore/autonomy-unlink.js";
 import { getUserId, requireAuth, signToken, verifyToken } from "../auth.js";
 import {
   canConnectNewMailAccount,
@@ -331,6 +332,8 @@ export function outlookAuthRoutes(opts: {
     app.delete("/linked-inboxes/:id", { preHandler: requireAuth }, async (request, reply) => {
       const userId = getUserId(request);
       const { id } = request.params as { id: string };
+      // Approvals on this inbox end first (epic #1844); a failure stops the unlink.
+      await revokeGrantsBeforeUnlink(userId, [id]);
       const result = await prisma.linkedInboxAccount.deleteMany({
         // provider-scoped so this endpoint can never remove a GOOGLE or
         // IMAP-provider row by id.

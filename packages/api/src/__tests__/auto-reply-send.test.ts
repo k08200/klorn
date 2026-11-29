@@ -6,18 +6,25 @@ import { sendEmailPayloadHash } from "../judge/attention-floor.js";
 // Default = the send_email SUCCESS arm of the provider result union.
 const SENT = JSON.stringify({ success: true, messageId: "m-1", threadId: "t-1" });
 const executeToolCall = vi.fn(async (..._args: unknown[]) => SENT);
+// The floor re-checks consent right before the send (epic #1844).
+const consentStillHolds = vi.fn(async (..._args: unknown[]) => true);
+vi.mock("../agentcore/unattended-consent.js", () => ({
+  consentStillHolds: (...args: unknown[]) => consentStillHolds(...args),
+}));
+const GRANT = { kind: "grant" as const, grantId: "g-1" };
 vi.mock("../agentcore/tool-executor.js", () => ({
   executeToolCall: (...args: unknown[]) => executeToolCall(...args),
 }));
 
-const { AutoReplyNotSentError, sendAutoReplyViaFloor } = await import(
-  "../agentcore/auto-reply-send.js"
-);
+const { AutoReplyConsentWithdrawnError, AutoReplyNotSentError, sendAutoReplyViaFloor } =
+  await import("../agentcore/auto-reply-send.js");
 
 describe("sendAutoReplyViaFloor — autonomous AUTO_REPLY routes through the floor (W1)", () => {
   beforeEach(() => {
     executeToolCall.mockReset();
     executeToolCall.mockImplementation(async () => SENT);
+    consentStillHolds.mockReset();
+    consentStillHolds.mockImplementation(async () => true);
   });
 
   it("sends via executeToolCall(send_email) with a receipt that binds the exact bytes", async () => {
@@ -26,7 +33,7 @@ describe("sendAutoReplyViaFloor — autonomous AUTO_REPLY routes through the flo
     const body = "Sure — see you at noon.";
     const trimmed = "Bob@Example.com";
 
-    await sendAutoReplyViaFloor("user-1", to, subject, body);
+    await sendAutoReplyViaFloor("user-1", to, subject, body, "email-1", GRANT);
 
     expect(executeToolCall).toHaveBeenCalledTimes(1);
     const [userId, tool, args, receipt] = executeToolCall.mock.calls[0] as [
@@ -37,7 +44,7 @@ describe("sendAutoReplyViaFloor — autonomous AUTO_REPLY routes through the flo
     ];
     expect(userId).toBe("user-1");
     expect(tool).toBe("send_email");
-    expect(args).toEqual({ to: trimmed, subject, body });
+    expect(args).toEqual({ to: trimmed, subject, body, in_reply_to_email_id: "email-1" });
     // The minted receipt must hash the SAME bytes the executor will re-hash,
     // otherwise the floor's verifyReceipt would refuse the send.
     expect(receipt.action).toBe("send_email");
@@ -47,12 +54,15 @@ describe("sendAutoReplyViaFloor — autonomous AUTO_REPLY routes through the flo
   });
 
   it("asks the executor to record the send as an auto reply, never as the user's", async () => {
-    await sendAutoReplyViaFloor("user-1", "bob@example.com", "Re: x", "hi");
-    expect(executeToolCall.mock.calls[0]?.[4]).toEqual({ sentOrigin: "auto_reply" });
+    await sendAutoReplyViaFloor("user-1", "bob@example.com", "Re: x", "hi", "email-1", GRANT);
+    expect(executeToolCall.mock.calls[0]?.[4]).toEqual({
+      sentOrigin: "auto_reply",
+      autonomyGrantId: "g-1",
+    });
   });
 
   it("threads in_reply_to_email_id through to the executor for per-account routing, without touching the hashed bytes", async () => {
-    await sendAutoReplyViaFloor("user-1", "bob@example.com", "Re: x", "hi", "email-42");
+    await sendAutoReplyViaFloor("user-1", "bob@example.com", "Re: x", "hi", "email-42", GRANT);
 
     const [, , args, receipt] = executeToolCall.mock.calls[0] as [
       string,
@@ -76,7 +86,14 @@ describe("sendAutoReplyViaFloor — autonomous AUTO_REPLY routes through the flo
 
   it("refuses a multi-recipient / crafted address and never sends", async () => {
     await expect(
-      sendAutoReplyViaFloor("user-1", "victim@real.com, attacker@evil.com", "Re: x", "hi"),
+      sendAutoReplyViaFloor(
+        "user-1",
+        "victim@real.com, attacker@evil.com",
+        "Re: x",
+        "hi",
+        "email-1",
+        GRANT,
+      ),
     ).rejects.toThrow(/^(?!.*(?:evil\.com|victim@)).*single valid address/s);
     expect(executeToolCall).not.toHaveBeenCalled();
   });
@@ -95,7 +112,7 @@ describe("sendAutoReplyViaFloor — only a proven send resolves", () => {
 
   async function sendWithResult(raw: string) {
     executeToolCall.mockResolvedValueOnce(raw);
-    return sendAutoReplyViaFloor("user-1", "bob@example.com", "Re: x", "hi", "email-42");
+    return sendAutoReplyViaFloor("user-1", "bob@example.com", "Re: x", "hi", "email-42", GRANT);
   }
 
   it("resolves when the executor reports { success: true }", async () => {
@@ -166,8 +183,45 @@ describe("sendAutoReplyViaFloor — only a proven send resolves", () => {
   it("lets a floor refusal thrown by the executor propagate unchanged", async () => {
     const floor = new Error("floor refused");
     executeToolCall.mockRejectedValueOnce(floor);
-    await expect(sendAutoReplyViaFloor("user-1", "bob@example.com", "Re: x", "hi")).rejects.toBe(
-      floor,
-    );
+    await expect(
+      sendAutoReplyViaFloor("user-1", "bob@example.com", "Re: x", "hi", "email-1", GRANT),
+    ).rejects.toBe(floor);
+  });
+});
+
+// Epic #1844: the LLM draft takes seconds; a revoke (or an account swap)
+// during it must stop the send. The floor re-checks the exact consent.
+describe("sendAutoReplyViaFloor — consent re-checked at the floor", () => {
+  beforeEach(() => {
+    executeToolCall.mockReset();
+    executeToolCall.mockImplementation(async () => SENT);
+    consentStillHolds.mockReset();
+  });
+
+  it("re-checks the exact consent for this recipient and source mail before minting", async () => {
+    consentStillHolds.mockResolvedValue(true);
+    await sendAutoReplyViaFloor("u1", " bob@example.com ", "Re: x", "hi", "email-9", GRANT);
+    expect(consentStillHolds).toHaveBeenCalledWith("u1", GRANT, {
+      inReplyToEmailId: "email-9",
+      recipient: "bob@example.com",
+    });
+    expect(executeToolCall).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses the send when consent no longer holds", async () => {
+    consentStillHolds.mockResolvedValue(false);
+    await expect(
+      sendAutoReplyViaFloor("u1", "bob@example.com", "Re: x", "hi", "email-9", GRANT),
+    ).rejects.toBeInstanceOf(AutoReplyConsentWithdrawnError);
+    expect(executeToolCall).not.toHaveBeenCalled();
+  });
+
+  it("stamps no grant id on a send that a rule's exact address allowed", async () => {
+    consentStillHolds.mockResolvedValue(true);
+    await sendAutoReplyViaFloor("u1", "bob@example.com", "Re: x", "hi", "email-9", {
+      kind: "rule",
+      ruleId: "r-1",
+    });
+    expect(executeToolCall.mock.calls[0]?.[4]).toEqual({ sentOrigin: "auto_reply" });
   });
 });

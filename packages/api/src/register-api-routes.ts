@@ -16,6 +16,7 @@ import { analyticsRoutes } from "./routes/analytics.js";
 import { apiKeyRoutes } from "./routes/api-keys.js";
 import { authRoutes } from "./routes/auth.js";
 import { automationRoutes } from "./routes/automations.js";
+import { autonomyGrantRoutes } from "./routes/autonomy-grants.js";
 import { billingRoutes } from "./routes/billing.js";
 import { caldavCalendarRoutes } from "./routes/caldav-calendar.js";
 import { calendarRoutes } from "./routes/calendar.js";
@@ -120,6 +121,8 @@ export async function registerApiRoutes(app: FastifyInstance): Promise<void> {
   await app.register(mcpOAuthMetadataRoutes);
   await app.register(gmailPushRoutes, { prefix: "/api/gmail" });
   await app.register(automationRoutes, { prefix: "/api/automations" });
+  // Per-contact consent for unattended replies (epic #1844): session-only writes.
+  await app.register(autonomyGrantRoutes, { prefix: "/api/autonomy" });
   await app.register(pmfRoutes, { prefix: "/api/pmf" });
   await app.register(screenerRoutes, { prefix: "/api/screener" });
   await app.register(playgroundRoutes, { prefix: "/api/playground" });

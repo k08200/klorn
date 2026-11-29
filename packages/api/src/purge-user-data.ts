@@ -202,4 +202,8 @@ export async function purgeUserData(tx: PurgeTx, userId: string): Promise<void> 
   // The free/busy consent goes back to its default (not shared). Membership
   // itself stays: it is the account's seat, not data obtained from a provider.
   await tx.availabilityGrant.deleteMany(scope);
+  // Per-contact consent for unattended actions (addresses the user approved):
+  // a wipe returns to "nobody approved", so nothing is answered unattended
+  // until the user approves again.
+  await tx.contactAutonomyGrant.deleteMany(scope);
 }

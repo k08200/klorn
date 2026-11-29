@@ -161,6 +161,7 @@ model User {
   teams                      Team[]
   orgMembership              OrgMembership?
   availabilityGrant          AvailabilityGrant?
+  contactAutonomyGrants      ContactAutonomyGrant[]
   commitments                Commitment[]
   feedbackEvents             FeedbackEvent[]
   decisionLabels             DecisionLabel[]
@@ -1433,6 +1434,10 @@ model Notification {
   // NULLs are DISTINCT in the unique index, so ordinary notifications never
   // collide — the winner of the create is the only caller that sends the push.
   dedupeKey       String?
+  /// The ContactAutonomyGrant an unattended reply relied on (ledger rows of the
+  /// auto-mode and rule sweeps); null on every other notification. Written
+  /// with the ledger, before the send, so a failed send names it too.
+  autonomyGrantId String?
   // When the user cleared this row from the bell ("Clear all"); null = shown.
   // A cleared row is kept, read, out of the bell, so the "already notified?"
   // reads that look back over bell rows (urgent mail, the day's briefing,
@@ -2486,12 +2491,12 @@ model SentMessage {
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  gmailId  String
-  threadId String?
-  to       String
-  subject  String
-  sentAt   DateTime
-  inbox    String // "primary" | LinkedInboxAccount id — where a live read must go
+  gmailId         String
+  threadId        String?
+  to              String
+  subject         String
+  sentAt          DateTime
+  inbox           String // "primary" | LinkedInboxAccount id — where a live read must go
   /// Who sent it (2026-10-31): "user" (a manual send through Klorn),
   /// "approved" (agent-drafted, the user approved the exact bytes),
   /// "auto_reply" (an autonomous reply), "unsubscribe" (a mailto unsubscribe).
@@ -2499,7 +2504,10 @@ model SentMessage {
   /// (counted as the user's own mail). Legacy rows were labelled from send-time records by
   /// migration 20261101000000_sent_message_origin_backfill. See SentOrigin in
   /// sent-messages.ts.
-  origin   String?
+  origin          String?
+  /// The ContactAutonomyGrant an unattended reply relied on (origin
+  /// "auto_reply"); null otherwise. Best-effort, like the row itself.
+  autonomyGrantId String?
 
   createdAt DateTime @default(now())
 
@@ -3069,6 +3077,57 @@ enum AvailabilityScope {
 
 /// A member's consent to share free/busy (start and end times only) with
 /// their organization. Default NONE; revocable; read on every query.
+/// The user's explicit consent, per contact and per action, for Klorn to act
+/// unattended toward that person (epic #1844, "per-contact consent"). Only the
+/// user writes it (session-authenticated routes; guard test
+/// autonomy-grant-write-guard.test.ts). Append-only: a (re)grant inserts a new
+/// row and a revoke only sets revokedAt, so the id stamped on an unattended
+/// action names the exact consent episode it relied on. At most one active row
+/// per (userId, inbox, address, action) is enforced by the partial unique index
+/// "ContactAutonomyGrant_one_active" (raw SQL in the migration).
+model ContactAutonomyGrant {
+  id            String                @id @default(uuid())
+  userId        String
+  user          User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Who granted it: the user today; a delegated assistant later.
+  grantedBy     String
+  /// "primary" or a LinkedInboxAccount id: consent covers mail that arrived
+  /// on that inbox only (EmailMessage.linkedInboxAccountId, null = primary).
+  inbox         String
+  /// The user's own address on that inbox when the grant was made (primary:
+  /// UserToken.googleEmail; linked: LinkedInboxAccount.email), lowercased.
+  /// Consent counts only while the inbox still has this address, so a grant
+  /// can never carry over to a different account reconnected as "primary".
+  inboxAddress  String
+  /// Exact mailbox, lowercase, plain ASCII (senderMailbox). Never a domain.
+  address       String
+  action        AutonomyAction
+  grantedVia    AutonomyGrantVia
+  grantedAt     DateTime              @default(now())
+  /// Honoured by the read predicate; no UI sets it yet.
+  expiresAt     DateTime?
+  revokedAt     DateTime?
+  revokedReason AutonomyRevokeReason?
+
+  @@index([userId, inbox, inboxAddress, address, action], map: "ContactAutonomyGrant_lookup_idx")
+}
+
+/// Unattended actions a contact can be granted. New actions add values here.
+enum AutonomyAction {
+  REPLY
+}
+
+enum AutonomyGrantVia {
+  SETTINGS
+  SUGGESTION
+}
+
+enum AutonomyRevokeReason {
+  USER
+  INBOX_UNLINKED
+  EXPIRED
+}
+
 model AvailabilityGrant {
   userId    String            @id
   user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
