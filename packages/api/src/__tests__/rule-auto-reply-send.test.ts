@@ -169,6 +169,7 @@ const email = {
   gmailId: "g-1",
   from: "Jane <jane@example.com>",
   subject: "Hello",
+  dmarcPass: true as boolean | null,
 };
 const SENT = JSON.stringify({ success: true, messageId: "m-1" });
 
@@ -342,7 +343,7 @@ describe("hasAutoReplyClaim — the one dedupe lookup both sweeps share", () => 
     const draftReply = vi.fn(async () => "draft");
     await runAutoModeSweep(USER, "guideline", {
       findCandidates: async () => [{ id: "item-1", sourceId: "row-1" }],
-      findEmail: async () => ({ ...email, body: "hi" }),
+      findEmail: async () => ({ ...email, body: "hi", dmarcPass: true }),
       alreadyReplied: hasAutoReplyClaim, // the production wiring
       isSingleRecipient: () => true,
       sentEvidence: async () => ({ sends: 2, authored: 1 }),
@@ -483,7 +484,7 @@ describe("one lock for both paths: auto-mode and the rule sweep claim the SAME k
     const resolveItem = vi.fn(async () => {});
     const deps: Parameters<typeof runAutoModeSweep>[2] = {
       findCandidates: async () => [{ id: "item-1", sourceId: "row-1" }],
-      findEmail: async () => ({ ...email, body: "hi" }),
+      findEmail: async () => ({ ...email, body: "hi", dmarcPass: true }),
       alreadyReplied: hasAutoReplyClaim, // production wiring
       isSingleRecipient: () => true,
       replyBlocked: async () => null,
@@ -664,7 +665,12 @@ describe("clearNotifications keeps reply claims (they are at-most-once locks, no
 describe("runRuleAutoReply — validate before any LLM spend", () => {
   const rule = { ruleName: "vip rule", actionValue: "be brief" };
   const setup = (
-    over: { from?: string; exists?: boolean; listUnsubscribeUrl?: string | null } = {},
+    over: {
+      from?: string;
+      exists?: boolean;
+      listUnsubscribeUrl?: string | null;
+      dmarcPass?: boolean | null;
+    } = {},
   ) => {
     const draftReply = vi.fn(async () => {
       store.log.push("draft");
@@ -677,7 +683,12 @@ describe("runRuleAutoReply — validate before any LLM spend", () => {
     const run = () =>
       runRuleAutoReply(
         USER,
-        { ...email, from: over.from ?? email.from, listUnsubscribeUrl: over.listUnsubscribeUrl },
+        {
+          ...email,
+          from: over.from ?? email.from,
+          listUnsubscribeUrl: over.listUnsubscribeUrl,
+          dmarcPass: "dmarcPass" in over ? (over.dmarcPass ?? null) : email.dmarcPass,
+        },
         rule,
         {
           draftReply,
@@ -686,6 +697,21 @@ describe("runRuleAutoReply — validate before any LLM spend", () => {
       );
     return { draftReply, emailStillExists, run };
   };
+
+  // #678 residual (epic #1844): every unattended reply, rule or auto-mode,
+  // needs an authenticated sender. A rule reply is LLM-drafted from the mail.
+  for (const dmarcPass of [false, null]) {
+    it(`a sender without DMARC pass (${String(dmarcPass)}) never reaches the LLM, the claim or the send`, async () => {
+      vi.spyOn(console, "log").mockImplementation(() => {});
+      const { draftReply, run } = setup({ dmarcPass });
+
+      await expect(run()).resolves.toBeUndefined();
+
+      expect(draftReply).not.toHaveBeenCalled();
+      expect(store.rows).toHaveLength(0);
+      expect(executeToolCall).not.toHaveBeenCalled();
+    });
+  }
 
   it("a crafted multi-recipient From never reaches the LLM, the claim or the send", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
