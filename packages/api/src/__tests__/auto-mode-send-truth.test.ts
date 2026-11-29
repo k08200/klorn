@@ -11,6 +11,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const executeToolCall = vi.fn(async (..._args: unknown[]) => "");
 // The floor's consent re-check is tested in auto-reply-send / autonomy-grants.
 vi.mock("../agentcore/unattended-consent.js", () => ({ consentStillHolds: async () => true }));
+// The floor's thread slot is tested in unattended-thread-slot / auto-reply-send.
+vi.mock("../agentcore/unattended-thread-slot.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../agentcore/unattended-thread-slot.js")>()),
+  claimThreadSlotForEmail: async () => "claimed",
+}));
 vi.mock("../agentcore/tool-executor.js", () => ({
   executeToolCall: (...args: unknown[]) => executeToolCall(...args),
 }));

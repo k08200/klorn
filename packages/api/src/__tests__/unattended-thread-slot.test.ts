@@ -12,11 +12,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const notification = vi.hoisted(() => ({ create: vi.fn(), updateMany: vi.fn() }));
-vi.mock("../db.js", () => ({ prisma: { notification } }));
+const emailMessage = vi.hoisted(() => ({ findFirst: vi.fn() }));
+vi.mock("../db.js", () => ({ prisma: { notification, emailMessage } }));
 
 import { HIDDEN_CLAIM_TYPE, REPLY_LEDGER_PREFIX } from "../agentcore/auto-reply-ledger-keys.js";
 import {
   claimThreadSlot,
+  claimThreadSlotForEmail,
   THREAD_SLOT_PREFIX,
   THREAD_SLOT_WINDOW_MS,
   threadSlotKey,
@@ -28,6 +30,7 @@ const unique = () => Object.assign(new Error("unique"), { code: "P2002" });
 beforeEach(() => {
   notification.create.mockReset();
   notification.updateMany.mockReset();
+  emailMessage.findFirst.mockReset();
 });
 
 describe("threadSlotKey", () => {
@@ -94,5 +97,26 @@ describe("claimThreadSlot", () => {
     await expect(
       claimThreadSlot("u1", { threadId: "t1", linkedInboxAccountId: null }, NOW),
     ).rejects.toThrow("db down");
+  });
+});
+
+describe("claimThreadSlotForEmail", () => {
+  it("claims the thread of the user's own source row (by row id or provider id)", async () => {
+    emailMessage.findFirst.mockResolvedValue({ threadId: "t9", linkedInboxAccountId: "lia-2" });
+    notification.create.mockResolvedValue({ id: "n1" });
+    await expect(claimThreadSlotForEmail("u1", "email-1", NOW)).resolves.toBe("claimed");
+    expect(emailMessage.findFirst).toHaveBeenCalledWith({
+      where: { userId: "u1", OR: [{ id: "email-1" }, { gmailId: "email-1" }] },
+      select: { threadId: true, linkedInboxAccountId: true },
+    });
+    expect(notification.create.mock.calls[0]?.[0].data.dedupeKey).toBe(
+      threadSlotKey("lia-2", "t9"),
+    );
+  });
+
+  it("is thread-unknown when the source row is gone", async () => {
+    emailMessage.findFirst.mockResolvedValue(null);
+    await expect(claimThreadSlotForEmail("u1", "email-1", NOW)).resolves.toBe("thread-unknown");
+    expect(notification.create).not.toHaveBeenCalled();
   });
 });

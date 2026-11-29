@@ -16,6 +16,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const executeToolCall = vi.fn(async (..._args: unknown[]) => "");
 // The floor's consent re-check is tested in auto-reply-send / autonomy-grants.
 vi.mock("../agentcore/unattended-consent.js", () => ({ consentStillHolds: async () => true }));
+// The floor's atomic thread slot is tested in unattended-thread-slot; the
+// guard's read pre-check stays real.
+const threadSlot = vi.hoisted(() => ({
+  claim: "claimed" as "claimed" | "held" | "thread-unknown",
+}));
+vi.mock("../agentcore/unattended-thread-slot.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../agentcore/unattended-thread-slot.js")>()),
+  claimThreadSlotForEmail: async () => threadSlot.claim,
+}));
 vi.mock("../agentcore/tool-executor.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../agentcore/tool-executor.js")>()),
   executeToolCall: (...args: unknown[]) => executeToolCall(...args),
@@ -150,7 +159,11 @@ vi.mock("../sentry.js", async (importOriginal) => ({
 }));
 
 import { runAutoModeSweep } from "../agentcore/auto-mode-sweep.js";
-import { AutoReplyNotSentError } from "../agentcore/auto-reply-send.js";
+import {
+  AutoReplyConsentWithdrawnError,
+  AutoReplyNotSentError,
+  AutoReplyThreadSlotError,
+} from "../agentcore/auto-reply-send.js";
 import { MAX_UNATTENDED_REPLIES_PER_DAY } from "../agentcore/unattended-reply-guards.js";
 import {
   claimAutoReplyLedger,
@@ -264,6 +277,19 @@ describe("deliverRuleAutoReply — claim, send, then settle the ledger", () => {
     expect(ledgerRow().title).toBe("Auto-reply failed");
     expect(ledgerRow().type).toBe("email");
     expect(pushNotification).not.toHaveBeenCalled();
+  });
+
+  it("the thread already had its reply -> nothing is sent and the row says 'Auto-reply failed' (certain)", async () => {
+    threadSlot.claim = "held";
+    try {
+      await expect(
+        deliverRuleAutoReply(USER, email, "thanks!", "vip rule", RULE_CONSENT),
+      ).rejects.toBeInstanceOf(AutoReplyThreadSlotError);
+    } finally {
+      threadSlot.claim = "claimed";
+    }
+    expect(executeToolCall).not.toHaveBeenCalled();
+    expect(ledgerRow().title).toBe("Auto-reply failed");
   });
 
   it.each([
@@ -470,6 +496,22 @@ describe("markAutoModeLedgerFailed — a failed rewrite leaves 'Klorn replied fo
     const row = store.rows[0] as unknown as Row;
     expect(row.title).toBe("Auto-mode reply failed");
     expect(row.dedupeKey).toBe("auto-reply:g-1");
+  });
+
+  it.each([
+    ["consent withdrawn", new AutoReplyConsentWithdrawnError()],
+    ["thread slot held", new AutoReplyThreadSlotError("held")],
+  ])("a floor refusal (%s) is certain: 'failed', never 'check Sent'", async (_label, err) => {
+    const ledger = await ensureAutoModeReplyNotification(
+      USER,
+      "g-1",
+      "jane@example.com",
+      RULE_CONSENT,
+    );
+    await markAutoModeLedgerFailed(ledger?.id ?? "", "jane@example.com", "g-1", err);
+    const row = store.rows[0] as unknown as Row;
+    expect(row.title).toBe("Auto-mode reply failed");
+    expect(row.message).not.toMatch(/Sent folder/);
   });
 
   it.each([

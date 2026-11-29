@@ -109,3 +109,21 @@ export async function claimThreadSlot(
   });
   return count === 1 ? "claimed" : "held";
 }
+
+/**
+ * Take the slot of the thread `inReplyToEmailId` (the user's own source row, by
+ * row id or provider id, as the executor resolves it) belongs to. A missing row
+ * is thread-unknown: there is nothing to reply to.
+ */
+export async function claimThreadSlotForEmail(
+  userId: string,
+  inReplyToEmailId: string,
+  now: Date = new Date(),
+): Promise<ThreadSlotClaim> {
+  const source = await prisma.emailMessage.findFirst({
+    where: { userId, OR: [{ id: inReplyToEmailId }, { gmailId: inReplyToEmailId }] },
+    select: { threadId: true, linkedInboxAccountId: true },
+  });
+  if (!source) return "thread-unknown";
+  return claimThreadSlot(userId, source, now);
+}

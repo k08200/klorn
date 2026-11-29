@@ -12,12 +12,27 @@ vi.mock("../agentcore/unattended-consent.js", () => ({
   consentStillHolds: (...args: unknown[]) => consentStillHolds(...args),
 }));
 const GRANT = { kind: "grant" as const, grantId: "g-1" };
+// One unattended reply per thread per 24h, claimed at the floor (PR1b).
+const claimThreadSlotForEmail = vi.fn(async (..._args: unknown[]) => "claimed");
+vi.mock("../agentcore/unattended-thread-slot.js", () => ({
+  claimThreadSlotForEmail: (...args: unknown[]) => claimThreadSlotForEmail(...args),
+}));
 vi.mock("../agentcore/tool-executor.js", () => ({
   executeToolCall: (...args: unknown[]) => executeToolCall(...args),
 }));
 
-const { AutoReplyConsentWithdrawnError, AutoReplyNotSentError, sendAutoReplyViaFloor } =
-  await import("../agentcore/auto-reply-send.js");
+const {
+  AutoReplyConsentWithdrawnError,
+  AutoReplyNotSentError,
+  AutoReplyRefusedError,
+  AutoReplyThreadSlotError,
+  sendAutoReplyViaFloor,
+} = await import("../agentcore/auto-reply-send.js");
+
+beforeEach(() => {
+  claimThreadSlotForEmail.mockReset();
+  claimThreadSlotForEmail.mockImplementation(async () => "claimed");
+});
 
 describe("sendAutoReplyViaFloor — autonomous AUTO_REPLY routes through the floor (W1)", () => {
   beforeEach(() => {
@@ -223,5 +238,58 @@ describe("sendAutoReplyViaFloor — consent re-checked at the floor", () => {
       ruleId: "r-1",
     });
     expect(executeToolCall.mock.calls[0]?.[4]).toEqual({ sentOrigin: "auto_reply" });
+  });
+
+  it("claims the thread's one reply for 24h after consent holds, right before the send", async () => {
+    const order: string[] = [];
+    consentStillHolds.mockImplementation(async () => {
+      order.push("consent");
+      return true;
+    });
+    claimThreadSlotForEmail.mockImplementation(async () => {
+      order.push("slot");
+      return "claimed";
+    });
+    executeToolCall.mockImplementation(async () => {
+      order.push("send");
+      return SENT;
+    });
+    await sendAutoReplyViaFloor("user-1", "bob@example.com", "Re: x", "hi", "email-7", GRANT);
+    expect(order).toEqual(["consent", "slot", "send"]);
+    expect(claimThreadSlotForEmail.mock.calls[0]?.slice(0, 2)).toEqual(["user-1", "email-7"]);
+  });
+
+  it("never sends when the thread already had its reply, or has no conversation id", async () => {
+    for (const outcome of ["held", "thread-unknown"] as const) {
+      executeToolCall.mockClear();
+      claimThreadSlotForEmail.mockImplementation(async () => outcome);
+      const err = await sendAutoReplyViaFloor(
+        "user-1",
+        "bob@example.com",
+        "Re: x",
+        "hi",
+        "e",
+        GRANT,
+      )
+        .then(() => null)
+        .catch((e: unknown) => e);
+      expect(err, outcome).toBeInstanceOf(AutoReplyThreadSlotError);
+      expect((err as { reason: string }).reason).toBe(outcome);
+      expect(executeToolCall).not.toHaveBeenCalled();
+    }
+  });
+
+  it("does not take the thread's slot when consent no longer holds", async () => {
+    consentStillHolds.mockImplementation(async () => false);
+    await expect(
+      sendAutoReplyViaFloor("user-1", "bob@example.com", "Re: x", "hi", "e", GRANT),
+    ).rejects.toBeInstanceOf(AutoReplyConsentWithdrawnError);
+    expect(claimThreadSlotForEmail).not.toHaveBeenCalled();
+  });
+
+  it("classes every certain refusal as AutoReplyRefusedError (nothing left the mailbox)", () => {
+    expect(new AutoReplyConsentWithdrawnError()).toBeInstanceOf(AutoReplyRefusedError);
+    expect(new AutoReplyThreadSlotError("held")).toBeInstanceOf(AutoReplyRefusedError);
+    expect(new AutoReplyNotSentError("error")).not.toBeInstanceOf(AutoReplyRefusedError);
   });
 });

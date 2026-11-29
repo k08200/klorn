@@ -38,6 +38,11 @@ vi.mock("../db.js", () => ({ prisma: prismaSpy.prisma, db: prismaSpy.prisma }));
 const executeToolCall = vi.hoisted(() => vi.fn(async () => JSON.stringify({ success: true })));
 // Consent is held: this test is about the org ceiling (epic #1844 re-check is tested elsewhere).
 vi.mock("../agentcore/unattended-consent.js", () => ({ consentStillHolds: async () => true }));
+// The floor's thread slot is tested in unattended-thread-slot / auto-reply-send.
+vi.mock("../agentcore/unattended-thread-slot.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../agentcore/unattended-thread-slot.js")>()),
+  claimThreadSlotForEmail: async () => "claimed",
+}));
 vi.mock("../agentcore/tool-executor.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../agentcore/tool-executor.js")>()),
   executeToolCall,

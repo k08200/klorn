@@ -2,6 +2,7 @@ import { mintReceipt, sendEmailPayloadHash } from "../judge/attention-floor.js";
 import { AutoReplyBlockedByOrgError, orgCeilingsFor } from "../org/ceilings.js";
 import { executeToolCall } from "./tool-executor.js";
 import { type Consent, consentStillHolds } from "./unattended-consent.js";
+import { claimThreadSlotForEmail } from "./unattended-thread-slot.js";
 
 // A single RFC-ish email address: no whitespace, comma, semicolon, or angle
 // brackets, exactly one "@", and a dotted domain. Rejects a crafted From header
@@ -19,14 +20,33 @@ const SINGLE_EMAIL_RE = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/;
 export type AutoReplyNotSentReason = "error" | "unsupported" | "unrecognized";
 
 /**
+ * The floor refused the send before anything reached a provider: certainly
+ * not sent. A caller's failure record must say "failed", never "could not be
+ * confirmed" (that would send the user to their Sent folder for nothing).
+ */
+export class AutoReplyRefusedError extends Error {}
+
+/**
  * The consent an unattended send relied on no longer holds at the floor
  * (revoked, expired, account swapped, rule edited or disabled during the
  * draft). Certainly not sent.
  */
-export class AutoReplyConsentWithdrawnError extends Error {
+export class AutoReplyConsentWithdrawnError extends AutoReplyRefusedError {
   constructor() {
     super("auto-reply consent no longer holds");
     this.name = "AutoReplyConsentWithdrawnError";
+  }
+}
+
+/**
+ * The conversation already had its one unattended reply in the last 24h, or
+ * has no conversation id to limit by (unattended-thread-slot.ts). Certainly
+ * not sent.
+ */
+export class AutoReplyThreadSlotError extends AutoReplyRefusedError {
+  constructor(public readonly reason: "held" | "thread-unknown") {
+    super(`auto-reply thread slot not available (${reason})`);
+    this.name = "AutoReplyThreadSlotError";
   }
 }
 
@@ -124,6 +144,11 @@ export async function sendAutoReplyViaFloor(
   if (!(await consentStillHolds(userId, consent, { inReplyToEmailId, recipient }))) {
     throw new AutoReplyConsentWithdrawnError();
   }
+  // The reply-loop guard (epic #1844, decision 6): this conversation's one
+  // unattended reply for 24h, taken atomically here, after every other check,
+  // so a refused send never spends it. Kept even if the send then fails.
+  const slot = await claimThreadSlotForEmail(userId, inReplyToEmailId);
+  if (slot !== "claimed") throw new AutoReplyThreadSlotError(slot);
   const receipt = mintReceipt({
     action: "send_email",
     // Metadata-only for autonomous sends — verifyReceipt checks payloadHash,

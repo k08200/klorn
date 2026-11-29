@@ -24,6 +24,7 @@ import {
 } from "./agentcore/auto-reply-ledger-keys.js";
 import {
   AutoReplyNotSentError,
+  AutoReplyRefusedError,
   isSingleRecipient,
   sendAutoReplyViaFloor,
 } from "./agentcore/auto-reply-send.js";
@@ -640,6 +641,8 @@ async function rewriteLedgerAsFailed(
 function deliveryUnknown(sendErr: unknown): boolean {
   // The organization's auto-reply ceiling refused it before anything left.
   if (sendErr instanceof AutoReplyBlockedByOrgError) return false;
+  // The floor refused it (consent withdrawn, thread slot taken): nothing left.
+  if (sendErr instanceof AutoReplyRefusedError) return false;
   return !(sendErr instanceof AutoReplyNotSentError && sendErr.reason === "unsupported");
 }
 
