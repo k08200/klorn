@@ -34,10 +34,13 @@ function makeDeps() {
       from: "Jane <jane@example.com>",
       subject: "Hello",
       body: "hi",
+      dmarcPass: true,
     }),
     alreadyReplied: async () => false,
     isSingleRecipient,
     replyBlocked: async () => null,
+    // The user has written to this sender (the #678 grant), so the send runs.
+    sentEvidence: async () => ({ sends: 2, authored: 1 }),
     draftReply: async () => "a fine reply",
     emailStillExists: async () => true,
     writeLedger: async () => {

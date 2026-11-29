@@ -55,8 +55,18 @@ eval floors, keyword fallback, prompt wording).
 | INFO (기록) | transactional record — receipts, alerts, confirmations; no reply ever expected | ❌ | ❌ | 14d |
 | SILENT (차단) | bulk marketing; auto-mark-read | ❌ | ❌ | 14d |
 
-- **`autoEligible` flag** (the old AUTO rule: reversibility ≥.85 ∧ confidence
-  ≥.85 ∧ senderTrust ≥.5) computed on QUEUE and MEETING items.
+- **`autoEligible` flag** computed on QUEUE and MEETING items: reversibility
+  ≥.85 ∧ urgency <.5. Model scores only *veto*; since #678 (epic #1844)
+  confidence and senderTrust are not inputs (they inverted on polished
+  impersonation). An unattended reply additionally needs the world-anchored
+  grant at send time (`agentcore/auto-mode-sent-evidence.ts`): the user sent
+  the recipient at least two mails with that address as the sole To
+  (`AUTO_MODE_MIN_SENT_EVIDENCE`), at least one provably human-written
+  (`AUTO_MODE_MIN_AUTHORED_SENDS`: Klorn saw the user send or approve it, or it
+  started its own Gmail thread), so an out-of-Klorn auto-responder cannot
+  manufacture the evidence.
+  Until #678 it was reversibility ≥.85 ∧ confidence ≥.85 ∧ urgency <.5 ∧
+  senderTrust ≥.5.
 - **Account mode** `attentionMode: BASIC | AUTO` (new, desktop-settable):
   - BASIC: current behavior — autoEligible items show a one-click "보내기"
     suggested reply (draft pre-generated).

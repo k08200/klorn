@@ -236,8 +236,7 @@ No email content leaves the box. This is the reason most people self-host, so
 here is the whole path rather than the two env vars.
 
 ```bash
-# 1. Pull the model the API defaults to when OPENAI_COMPAT_MODEL is unset
-#    (packages/api/src/providers/index.ts:161).
+# 1. Pull the model the API defaults to when OPENAI_COMPAT_MODEL is unset.
 ollama pull qwen3:8b
 
 # 2. Ollama has to listen on more than loopback, or the container cannot reach
@@ -256,8 +255,7 @@ Then in `.env.selfhost`:
 OPENAI_COMPAT_BASE_URL=http://host.docker.internal:11434/v1
 OPENAI_COMPAT_MODEL=qwen3:8b
 # Optional. Local servers usually ignore auth and the API already substitutes
-# "local" when this is unset (providers/index.ts:160) — set it only if your
-# endpoint checks it.
+# "local" when this is unset. Set it if your endpoint checks it.
 OPENAI_COMPAT_API_KEY=
 
 # This is the line that makes it local-ONLY. A configured local endpoint runs
@@ -278,6 +276,50 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
 ```
+
+### Tools, timeouts, and local embeddings
+
+The base Compose file forwards a fixed list of environment variables. To use
+the options below from `.env.selfhost`, add a Compose override for the API:
+
+```yaml
+services:
+  api:
+    environment:
+      OPENAI_COMPAT_SUPPORTS_TOOLS: ${OPENAI_COMPAT_SUPPORTS_TOOLS:-}
+      LLM_REQUEST_TIMEOUT_MS: ${LLM_REQUEST_TIMEOUT_MS:-}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
+      EMBEDDING_BASE_URL: ${EMBEDDING_BASE_URL:-}
+      EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
+```
+
+If you already have a Linux host-gateway override, add the `environment`
+mapping to its existing `api` service. Pass the override explicitly with
+`-f docker-compose.selfhost.yml -f docker-compose.override.yml` alongside
+`--env-file .env.selfhost`.
+
+- Set `OPENAI_COMPAT_SUPPORTS_TOOLS=true` to opt into tool calls for a model
+  and server that support them. Leave it unset for ordinary completions.
+- The defaults are 300,000 ms for local LLM requests, 60,000 ms for hosted
+  LLM requests, and 30,000 ms for embeddings. `LLM_REQUEST_TIMEOUT_MS`
+  overrides all three. The API clamps a valid value to at least 1,000 ms.
+  Client retries and provider fallback can extend the total call duration.
+- Embeddings are off until `EMBEDDING_MODEL` is set. For Docker with Ollama
+  on the host, pull the embedding model and point the embedding client at
+  the host explicitly. Its default URL uses the API container's loopback.
+
+  ```bash
+  ollama pull nomic-embed-text
+  ```
+
+  ```dotenv
+  EMBEDDING_MODEL=nomic-embed-text
+  EMBEDDING_BASE_URL=http://host.docker.internal:11434/v1
+  EMBEDDING_API_KEY=ollama
+  ```
+
+  The key defaults to `ollama`. Keeping both the chat and embedding URLs on
+  your local server keeps those requests within the self-hosted setup.
 
 Verify the API is actually using it, not silently failing over:
 

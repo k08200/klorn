@@ -86,13 +86,46 @@ describe("tierFromFeaturesV2", () => {
       tierFromFeaturesV2({ ...eligible, senderTrust: 0.3 }, { ...noSignals, transactional: true })
         .autoEligible,
     ).toBe(false);
-    // Below any AUTO floor → not eligible.
+    // A model veto (not reversible enough) → not eligible.
     expect(tierFromFeaturesV2({ ...eligible, reversibility: 0.5 }, noSignals).autoEligible).toBe(
       false,
     );
-    expect(tierFromFeaturesV2({ ...eligible, senderTrust: 0.3 }, noSignals).autoEligible).toBe(
-      false,
+  });
+
+  // #678 / epic #1844: confidence and senderTrust are the model grading itself
+  // and its own read of the sender. Neither may grant (nor, on the default
+  // lane, deny) unattended-reply eligibility: the grant is the user's own sent
+  // history, checked at send time (agentcore/auto-mode-sweep.ts).
+  it("never reads model confidence or senderTrust to decide autoEligible", () => {
+    // Above the low-confidence floor, below the old 0.85 confidence floor, and
+    // reversibility not high enough for the promotional branch.
+    const profile = { reversibility: 0.88, urgency: 0.1 };
+    for (const confidence of [0.55, 0.85, 0.99]) {
+      for (const senderTrust of [0.25, 0.5, 1]) {
+        const decision = tierFromFeaturesV2({ ...profile, confidence, senderTrust }, noSignals);
+        expect(decision.tier).toBe("QUEUE");
+        expect(decision.autoEligible).toBe(true);
+      }
+    }
+  });
+
+  it("lets model scores only veto: urgent or irreversible-looking mail is never eligible", () => {
+    const sure = { confidence: 0.99, senderTrust: 1 };
+    expect(
+      tierFromFeaturesV2({ ...sure, reversibility: 0.88, urgency: 0.6 }, noSignals).autoEligible,
+    ).toBe(false);
+    expect(
+      tierFromFeaturesV2({ ...sure, reversibility: 0.84, urgency: 0.1 }, noSignals).autoEligible,
+    ).toBe(false);
+  });
+
+  it("keeps low-confidence mail visible and not eligible (the floor only denies)", () => {
+    const decision = tierFromFeaturesV2(
+      { confidence: 0.3, senderTrust: 1, reversibility: 0.99, urgency: 0.1 },
+      noSignals,
     );
+    expect(decision.tier).toBe("QUEUE");
+    expect(decision.autoEligible).toBe(false);
   });
 
   it("keeps thresholds shared with v1 (no fork)", () => {

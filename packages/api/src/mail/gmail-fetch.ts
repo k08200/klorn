@@ -123,8 +123,25 @@ const DMARC_SEGMENT_RE = /^dmarc=(\w+)(?:\s*\([^()]*\))?\s+header\.from=([a-z0-9
  * sender-written) with authserv-id mx.google.com, exactly one result segment
  * that is a whole `dmarc=… header.from=…`, and header.from equal to the From
  * mailbox's domain. null when Gmail left no usable verdict.
+ *
+ * A pass is trusted only when it is the ONLY mx.google.com verdict: mail that
+ * never crossed Gmail's MX (an API import) has no Gmail verdict, so a
+ * sender-written one would be first. A fail stays a fail. A From longer than
+ * the parsed limit has no verdict (the domain checked must be the one the
+ * sweep replies to).
  */
 export function gmailDmarcPass(headers: HeaderList): boolean | null {
+  const verdict = firstGmailDmarcVerdict(headers);
+  if (verdict !== true) return verdict;
+  const gmailVerdicts = headers.filter(
+    (h) =>
+      h.name?.toLowerCase() === "authentication-results" &&
+      (h.value ?? "").split(";")[0]?.trim().toLowerCase() === GMAIL_AUTHSERV_ID,
+  );
+  return gmailVerdicts.length === 1 ? true : null;
+}
+
+function firstGmailDmarcVerdict(headers: HeaderList): boolean | null {
   const first = headers.find((h) => h.name?.toLowerCase() === "authentication-results");
   const value = (first?.value ?? "").slice(0, 2000).toLowerCase();
   const [authserv, ...segments] = value.split(";").map((seg) => seg.replace(/\s+/g, " ").trim());
@@ -134,6 +151,7 @@ export function gmailDmarcPass(headers: HeaderList): boolean | null {
   const m = DMARC_SEGMENT_RE.exec(dmarc[0] ?? "");
   if (!m) return null;
   const from = headers.find((h) => h.name?.toLowerCase() === "from")?.value ?? "";
+  if (from.length > SHADOW_HEADER_MAX_CHARS) return null;
   const domain = fromMailboxDomain(from);
   if (!domain) return null;
   return m[1] === "pass" && m[2] === domain;
