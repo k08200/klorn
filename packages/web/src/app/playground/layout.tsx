@@ -12,6 +12,9 @@ const DESCRIPTION = `Try Klorn's ${TIER_COUNT}-lane email firewall without signi
 // (not the generic homepage it would inherit from the root layout). metadataBase
 // + the og image come from the root layout; this just overrides the copy.
 export const metadata: Metadata = {
+  // Self-canonical: collapses the ?lp= / ?utm_* / ?ref= variants klorn.ai
+  // appends to every app link. See web-app-canonical.test.ts for why.
+  alternates: { canonical: "/playground" },
   title: TITLE,
   description: DESCRIPTION,
   openGraph: {
