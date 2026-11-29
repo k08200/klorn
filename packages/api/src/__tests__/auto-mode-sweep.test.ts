@@ -37,6 +37,7 @@ function makeDeps(overrides: Partial<AutoModeSweepDeps> = {}) {
         from: "Jane <jane@example.com>",
         subject: "Hello",
         body: "hi",
+        dmarcPass: true,
       };
     },
     alreadyReplied: async () => {
@@ -135,6 +136,7 @@ describe("runAutoModeSweep ordering contracts (security review 2026-08-16)", () 
           from: "a@x.com, b@evil.com",
           subject: "s",
           body: "b",
+          dmarcPass: true,
         };
       },
     });
@@ -207,6 +209,7 @@ describe("runAutoModeSweep ordering contracts (security review 2026-08-16)", () 
           from: "Jane <jane@example.com>",
           subject: "s",
           body: "b",
+          dmarcPass: true,
         };
       },
     });
@@ -344,6 +347,7 @@ describe("runAutoModeSweep — sent-history grant (world-anchored, fail-closed)"
         from: "Jane Doe <Jane@Example.com>",
         subject: "Hello",
         body: "hi",
+        dmarcPass: true,
       }),
       sentEvidence: async (_userId, address) => {
         asked = address;
@@ -366,6 +370,7 @@ describe("runAutoModeSweep — sent-history grant (world-anchored, fail-closed)"
           from: `${id}@example.com`,
           subject: "s",
           body: "b",
+          dmarcPass: true,
         };
       },
     };
@@ -467,6 +472,7 @@ describe("runAutoModeSweep — sent-history grant (world-anchored, fail-closed)"
         from: "Kate@example.com",
         subject: "s",
         body: "b",
+        dmarcPass: true,
       }),
     });
     await runAutoModeSweep("u1", "g", deps);
@@ -493,6 +499,61 @@ describe("runAutoModeSweep — sent-history grant (world-anchored, fail-closed)"
         return ev(AUTO_MODE_MIN_SENT_EVIDENCE, 1);
       },
     });
+    await runAutoModeSweep("u1", "g", deps);
+    expect(calls).toContain("send");
+  });
+});
+
+// #678 residual (epic #1844): an unattended reply only answers mail whose
+// sender the receiving server authenticated (DMARC pass for the From domain).
+// A spoofed known contact on a domain without DMARC enforcement would
+// otherwise get an LLM draft sent from the user's address to the real contact.
+describe("runAutoModeSweep — authenticated sender (DMARC, fail-closed)", () => {
+  for (const dmarcPass of [false, null, undefined]) {
+    it(`refuses dmarcPass=${String(dmarcPass)} before the history lookup and any LLM spend`, async () => {
+      const warnings: string[] = [];
+      const { deps, calls } = makeDeps({
+        findEmail: async () => ({
+          id: "row-1",
+          gmailId: "g-1",
+          from: "Jane <jane@example.com>",
+          subject: "Hello",
+          body: "hi",
+          dmarcPass: dmarcPass as boolean | null,
+        }),
+        warn: (m) => warnings.push(m),
+      });
+      await runAutoModeSweep("u1", "g", deps);
+      expect(calls).not.toContain("sentEvidence");
+      expect(calls).not.toContain("draftReply");
+      expect(calls).not.toContain("writeLedger");
+      expect(calls).not.toContain("send");
+      expect(warnings.join("\n")).toContain("sender-not-authenticated");
+    });
+  }
+
+  it("remembers a refusal for the lookback instead of re-reading the mail every tick", async () => {
+    let reads = 0;
+    const { deps } = makeDeps({
+      findEmail: async () => {
+        reads += 1;
+        return {
+          id: "row-1",
+          gmailId: "g-1",
+          from: "jane@example.com",
+          subject: "s",
+          body: "b",
+          dmarcPass: null,
+        };
+      },
+    });
+    await runAutoModeSweep("u1", "g", deps);
+    await runAutoModeSweep("u1", "g", deps);
+    expect(reads).toBe(1);
+  });
+
+  it("sends when the sender passed DMARC and the grant holds", async () => {
+    const { deps, calls } = makeDeps();
     await runAutoModeSweep("u1", "g", deps);
     expect(calls).toContain("send");
   });

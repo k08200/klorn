@@ -1864,6 +1864,12 @@ model EmailMessage {
   // (step E1a). Set only for mail Klorn receives itself (KLORN); null for every
   // other provider. Shown and acted on in E4 (L13).
   authentication          Json?
+  /// The receiving server's DMARC verdict for the From domain, set on create:
+  /// Gmail's own Authentication-Results (gmail-fetch.ts gmailDmarcPass) or the
+  /// Klorn mailbox's `authentication.dmarc`. Null = no verdict (Outlook, IMAP,
+  /// older mail, or a Gmail row where Gmail left no usable verdict). Every
+  /// unattended reply (auto-mode and EmailRule) is refused unless it is true.
+  dmarcPass               Boolean?
   needsReply              Boolean           @default(false)
   needsReplyReason        String?
   needsReplyConfidence    Float             @default(0.0)
