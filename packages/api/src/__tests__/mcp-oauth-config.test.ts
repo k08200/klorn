@@ -8,12 +8,18 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 import { mcpOAuthEnabled } from "../config.js";
-import { MCP_RESOURCE_PATH, mcpOAuthSettings, parseIssuer } from "../mcp-oauth/config.js";
+import {
+  consentPageUrl,
+  MCP_RESOURCE_PATH,
+  mcpOAuthSettings,
+  parseIssuer,
+} from "../mcp-oauth/config.js";
 
 const ORIGINAL = {
   flag: process.env.MCP_OAUTH_ENABLED,
   issuer: process.env.MCP_OAUTH_ISSUER,
   nodeEnv: process.env.NODE_ENV,
+  webUrl: process.env.WEB_URL,
 };
 
 function restore(name: string, value: string | undefined): void {
@@ -25,6 +31,46 @@ afterEach(() => {
   restore("MCP_OAUTH_ENABLED", ORIGINAL.flag);
   restore("MCP_OAUTH_ISSUER", ORIGINAL.issuer);
   restore("NODE_ENV", ORIGINAL.nodeEnv);
+  restore("WEB_URL", ORIGINAL.webUrl);
+});
+
+describe("consentPageUrl", () => {
+  const strict = { allowLoopbackHttp: false };
+  const dev = { allowLoopbackHttp: true };
+
+  it("puts /oauth/consent under the web app base, with or without a trailing slash", () => {
+    expect(consentPageUrl("https://app.klorn.ai", strict)).toBe(
+      "https://app.klorn.ai/oauth/consent",
+    );
+    expect(consentPageUrl("https://app.klorn.ai/", strict)).toBe(
+      "https://app.klorn.ai/oauth/consent",
+    );
+    expect(consentPageUrl("https://klorn.ai/app", strict)).toBe(
+      "https://klorn.ai/app/oauth/consent",
+    );
+  });
+
+  it("defaults to the dev web app only in development and test", () => {
+    expect(consentPageUrl(undefined, dev)).toBe("http://localhost:8001/oauth/consent");
+    expect(consentPageUrl(undefined, strict)).toBeNull();
+    expect(consentPageUrl("  ", strict)).toBeNull();
+  });
+
+  it("refuses non-https, credentials, a query or a fragment", () => {
+    for (const raw of [
+      "http://app.klorn.ai",
+      "http://localhost:8001",
+      "https://u:p@app.klorn.ai",
+      "https://app.klorn.ai?x=1",
+      "https://app.klorn.ai#x",
+      "not a url",
+    ]) {
+      expect(consentPageUrl(raw, strict), raw).toBeNull();
+    }
+    expect(consentPageUrl("http://localhost:8001", dev)).toBe(
+      "http://localhost:8001/oauth/consent",
+    );
+  });
 });
 
 describe("mcpOAuthEnabled", () => {
@@ -122,11 +168,20 @@ describe("mcpOAuthSettings", () => {
     expect(mcpOAuthSettings()?.issuer).toBe("http://localhost:3001");
   });
 
+  it("is null when WEB_URL is unusable, so GET /authorize has nowhere safe to send the browser", () => {
+    process.env.MCP_OAUTH_ENABLED = "true";
+    process.env.MCP_OAUTH_ISSUER = "https://api.klorn.ai";
+    process.env.WEB_URL = "http://app.klorn.ai";
+    expect(mcpOAuthSettings()).toBeNull();
+  });
+
   it("derives every URL from the one issuer string", () => {
     process.env.MCP_OAUTH_ENABLED = "true";
     process.env.MCP_OAUTH_ISSUER = "https://api.klorn.ai";
+    process.env.WEB_URL = "https://app.klorn.ai";
     expect(MCP_RESOURCE_PATH).toBe("/api/mcp");
     expect(mcpOAuthSettings()).toEqual({
+      consentPageUrl: "https://app.klorn.ai/oauth/consent",
       issuer: "https://api.klorn.ai",
       resource: "https://api.klorn.ai/api/mcp",
       protectedResourceMetadataUrl:

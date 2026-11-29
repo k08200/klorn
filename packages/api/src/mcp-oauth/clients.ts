@@ -87,7 +87,17 @@ const MAX_REDIRECT_URIS_READ = 20;
 const MAX_REDIRECT_URI_LENGTH = 2048;
 const MAX_CLIENT_NAME_LENGTH = 200;
 
-const cache = new Map<string, { readonly client: OAuthClient; readonly expiresAt: number }>();
+/**
+ * A failed fetch or a refused document is remembered briefly too: GET
+ * /authorize is unauthenticated, and without this every request while the
+ * client's host is down (or slow) would be one more outbound fetch.
+ */
+const FAILURE_CACHE_MS = 30_000;
+
+const cache = new Map<
+  string,
+  { readonly result: ResolveOAuthClientResult; readonly expiresAt: number }
+>();
 const inflight = new Map<string, Promise<ResolveOAuthClientResult>>();
 
 /** Test hook: forget cached documents and pending fetches. */
@@ -106,7 +116,7 @@ export async function resolveOAuthClient(
 
   const now = deps.now ?? Date.now;
   const cached = cache.get(clientId);
-  if (cached && cached.expiresAt > now()) return { ok: true, client: cached.client };
+  if (cached && cached.expiresAt > now()) return cached.result;
 
   const pending = inflight.get(clientId);
   if (pending) return pending;
@@ -124,6 +134,10 @@ async function fetchAndValidate(
   fetchDocument: (url: string) => Promise<ClientDocumentResponse>,
   now: () => number,
 ): Promise<ResolveOAuthClientResult> {
+  const remember = (result: ResolveOAuthClientResult, lifetimeMs: number) => {
+    if (lifetimeMs > 0) cache.set(allowed.clientId, { result, expiresAt: now() + lifetimeMs });
+    return result;
+  };
   let response: ClientDocumentResponse;
   try {
     response = await fetchDocument(allowed.clientId);
@@ -134,19 +148,16 @@ async function fetchAndValidate(
       level: "warn",
       ids: { client: allowed.label },
     });
-    return { ok: false, error: "client_metadata_unavailable" };
+    return remember({ ok: false, error: "client_metadata_unavailable" }, FAILURE_CACHE_MS);
   }
   const client = response.status === 200 ? parseClientDocument(allowed, response.body) : null;
   if (!client) {
     console.warn(
       `[MCP-OAUTH] client metadata rejected for ${allowed.clientId} (HTTP ${response.status})`,
     );
-    return { ok: false, error: "invalid_client_metadata" };
+    return remember({ ok: false, error: "invalid_client_metadata" }, FAILURE_CACHE_MS);
   }
-
-  const lifetime = cacheLifetimeMs(response.cacheControl);
-  if (lifetime > 0) cache.set(allowed.clientId, { client, expiresAt: now() + lifetime });
-  return { ok: true, client };
+  return remember({ ok: true, client }, cacheLifetimeMs(response.cacheControl));
 }
 
 /** The validated client, or null when the document breaks a rule. */
