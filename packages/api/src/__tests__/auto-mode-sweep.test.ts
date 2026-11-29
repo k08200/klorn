@@ -3,7 +3,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 
 import {
+  AUTO_MODE_CANDIDATES_PER_TICK,
+  AUTO_MODE_LOOKBACK_MS,
   AUTO_MODE_MAX_DRAFT_ATTEMPTS,
+  AUTO_MODE_MAX_PER_TICK,
+  AUTO_MODE_MIN_AUTHORED_SENDS,
+  AUTO_MODE_MIN_SENT_EVIDENCE,
   type AutoModeSweepDeps,
   autoModeReplyFailureReporter,
   recipientFromHeader,
@@ -12,6 +17,9 @@ import {
 } from "../agentcore/auto-mode-sweep.js";
 import { captureError } from "../sentry.js";
 import { callText, exhaustedOverQuotingError, LLM_CANARY } from "./helpers/canary.js";
+
+/** Sent-history evidence: `sends` direct sends, `authored` of them human-written. */
+const ev = (sends: number, authored = sends) => ({ sends, authored });
 
 /** Fake deps that record every call in order and can be steered per test. */
 function makeDeps(overrides: Partial<AutoModeSweepDeps> = {}) {
@@ -42,6 +50,10 @@ function makeDeps(overrides: Partial<AutoModeSweepDeps> = {}) {
     replyBlocked: async () => {
       calls.push("replyBlocked");
       return null;
+    },
+    sentEvidence: async () => {
+      calls.push("sentEvidence");
+      return ev(3);
     },
     draftReply: async () => {
       calls.push("draftReply");
@@ -91,6 +103,7 @@ describe("runAutoModeSweep ordering contracts (security review 2026-08-16)", () 
       "alreadyReplied",
       "isSingleRecipient",
       "replyBlocked",
+      "sentEvidence",
       "draftReply",
       "emailStillExists",
       "writeLedger",
@@ -219,6 +232,269 @@ describe("runAutoModeSweep — shared unattended-reply guards", () => {
     expect(calls).not.toContain("draftReply");
     expect(calls).not.toContain("writeLedger");
     expect(calls).not.toContain("send");
+  });
+});
+
+// #678 / epic #1844: the model's own scores must never be what lets an
+// unattended reply leave. The grant comes from the user's own history: they
+// have written to this sender at least AUTO_MODE_MIN_SENT_EVIDENCE times.
+describe("runAutoModeSweep — sent-history grant (world-anchored, fail-closed)", () => {
+  const notSent = (calls: string[]) => {
+    expect(calls).not.toContain("draftReply");
+    expect(calls).not.toContain("writeLedger");
+    expect(calls).not.toContain("send");
+    expect(calls).not.toContain("resolveItem");
+  };
+
+  it("requires at least two sends by the user to the sender", () => {
+    expect(AUTO_MODE_MIN_SENT_EVIDENCE).toBe(2);
+  });
+
+  it("skips a sender the user wrote to fewer than the minimum times, before any LLM spend", async () => {
+    const warnings: string[] = [];
+    const { deps, calls } = makeDeps({
+      sentEvidence: async () => {
+        calls.push("sentEvidence");
+        return ev(AUTO_MODE_MIN_SENT_EVIDENCE - 1);
+      },
+      warn: (m) => warnings.push(m),
+    });
+    await runAutoModeSweep("u1", "g", deps);
+    notSent(calls);
+    expect(warnings.join("\n")).toContain("no-sent-history");
+  });
+
+  it("skips a sender the user never wrote to", async () => {
+    const { deps, calls } = makeDeps({
+      sentEvidence: async () => {
+        calls.push("sentEvidence");
+        return ev(0);
+      },
+    });
+    await runAutoModeSweep("u1", "g", deps);
+    notSent(calls);
+  });
+
+  it("refuses enough sends with no human-written one (auto-responder replies only)", async () => {
+    const warnings: string[] = [];
+    const { deps, calls } = makeDeps({
+      sentEvidence: async () => {
+        calls.push("sentEvidence");
+        return ev(5, 0);
+      },
+      warn: (m) => warnings.push(m),
+    });
+    await runAutoModeSweep("u1", "g", deps);
+    notSent(calls);
+    expect(warnings.join("\n")).toContain("no-authored-send");
+  });
+
+  it("needs only one human-written send among the minimum", async () => {
+    const { deps, calls } = makeDeps({
+      sentEvidence: async () => {
+        calls.push("sentEvidence");
+        return ev(AUTO_MODE_MIN_SENT_EVIDENCE, AUTO_MODE_MIN_AUTHORED_SENDS);
+      },
+    });
+    await runAutoModeSweep("u1", "g", deps);
+    expect(calls).toContain("send");
+    expect(AUTO_MODE_MIN_AUTHORED_SENDS).toBe(1);
+  });
+
+  it("fails closed when the history is unknown", async () => {
+    const { deps, calls } = makeDeps({
+      sentEvidence: async () => {
+        calls.push("sentEvidence");
+        return null;
+      },
+    });
+    await runAutoModeSweep("u1", "g", deps);
+    notSent(calls);
+  });
+
+  it("fails closed when the history lookup throws, and keeps going with the next item", async () => {
+    const warnings: string[] = [];
+    let n = 0;
+    const { deps, calls } = makeDeps({
+      findCandidates: async () => [
+        { id: "item-1", sourceId: "row-1" },
+        { id: "item-2", sourceId: "row-2" },
+      ],
+      sentEvidence: async () => {
+        calls.push("sentEvidence");
+        n += 1;
+        if (n === 1) throw new Error("db down");
+        return ev(2);
+      },
+      warn: (m) => warnings.push(m),
+    });
+    await runAutoModeSweep("u1", "g", deps);
+    // Item 1 never reached the model; item 2 (evidence 2) did.
+    expect(calls.filter((c) => c === "draftReply")).toHaveLength(1);
+    expect(calls.filter((c) => c === "send")).toHaveLength(1);
+    expect(warnings.join("\n")).toContain("sent-history-unavailable");
+  });
+
+  it("looks up the history of the address the reply will go to", async () => {
+    let asked = "";
+    const { deps } = makeDeps({
+      findEmail: async () => ({
+        id: "row-1",
+        gmailId: "g-1",
+        from: "Jane Doe <Jane@Example.com>",
+        subject: "Hello",
+        body: "hi",
+      }),
+      sentEvidence: async (_userId, address) => {
+        asked = address;
+        return ev(2);
+      },
+    });
+    await runAutoModeSweep("u1", "g", deps);
+    expect(asked).toBe("Jane@Example.com");
+  });
+
+  /** N candidates whose From addresses are `${id}@example.com`. */
+  function itemsFrom(ids: string[]) {
+    return {
+      findCandidates: async () => ids.map((id) => ({ id, sourceId: `row-${id}` })),
+      findEmail: async (_u: string, rowId: string) => {
+        const id = rowId.replace(/^row-/, "");
+        return {
+          id: rowId,
+          gmailId: `g-${id}`,
+          from: `${id}@example.com`,
+          subject: "s",
+          body: "b",
+        };
+      },
+    };
+  }
+
+  it("does not let strangers starve a sender the user writes to (skips cost no slot)", async () => {
+    const strangers = ["s1", "s2", "s3", "s4", "s5", "s6"];
+    const sentTo: string[] = [];
+    const { deps } = makeDeps({
+      ...itemsFrom([...strangers, "friend"]),
+      sentEvidence: async (_u, address) => (address.startsWith("friend@") ? ev(4) : ev(0)),
+      send: async (_u, toAddr) => {
+        sentTo.push(toAddr);
+      },
+    });
+    await runAutoModeSweep("u1", "g", deps);
+    expect(sentTo).toEqual(["friend@example.com"]);
+  });
+
+  it("asks the candidate source for the whole scan window, not just the LLM budget", async () => {
+    let asked = 0;
+    const { deps } = makeDeps({
+      findCandidates: async (_u, _since, take) => {
+        asked = take;
+        return [];
+      },
+    });
+    await runAutoModeSweep("u1", "g", deps);
+    expect(asked).toBe(AUTO_MODE_CANDIDATES_PER_TICK);
+    expect(AUTO_MODE_CANDIDATES_PER_TICK).toBeGreaterThan(AUTO_MODE_MAX_PER_TICK);
+  });
+
+  it("still spends at most AUTO_MODE_MAX_PER_TICK model drafts per tick", async () => {
+    const ids = Array.from({ length: AUTO_MODE_MAX_PER_TICK + 3 }, (_, i) => `k${i}`);
+    let drafts = 0;
+    const { deps } = makeDeps({
+      ...itemsFrom(ids),
+      draftReply: async () => {
+        drafts += 1;
+        return "reply";
+      },
+    });
+    await runAutoModeSweep("u1", "g", deps);
+    expect(drafts).toBe(AUTO_MODE_MAX_PER_TICK);
+  });
+
+  it("remembers a no-history sender for the lookback window instead of re-querying every tick", async () => {
+    let now = 1_755_500_000_000;
+    let lookups = 0;
+    const { deps } = makeDeps({
+      ...itemsFrom(["stranger"]),
+      sentEvidence: async () => {
+        lookups += 1;
+        return ev(0);
+      },
+      now: () => now,
+    });
+    await runAutoModeSweep("u1", "g", deps);
+    now += 60_000;
+    await runAutoModeSweep("u1", "g", deps);
+    expect(lookups).toBe(1);
+    now += AUTO_MODE_LOOKBACK_MS;
+    await runAutoModeSweep("u1", "g", deps);
+    expect(lookups).toBe(2);
+  });
+
+  it("does not remember an unavailable lookup: the next tick asks again", async () => {
+    let lookups = 0;
+    const { deps } = makeDeps({
+      ...itemsFrom(["maybe"]),
+      sentEvidence: async () => {
+        lookups += 1;
+        return null;
+      },
+    });
+    await runAutoModeSweep("u1", "g", deps);
+    await runAutoModeSweep("u1", "g", deps);
+    expect(lookups).toBe(2);
+  });
+
+  it("treats anything but a number as no grant", async () => {
+    const { deps, calls } = makeDeps({
+      sentEvidence: async () => {
+        calls.push("sentEvidence");
+        return { sends: undefined, authored: 3 } as unknown as { sends: number; authored: number };
+      },
+    });
+    await runAutoModeSweep("u1", "g", deps);
+    notSent(calls);
+  });
+
+  it("refuses a non-ASCII recipient: the history key and the send address must be the same string", async () => {
+    // U+212A KELVIN SIGN lower-cases to "k": the lookup would match a real
+    // contact while the send went to a different mailbox string.
+    const { deps, calls } = makeDeps({
+      findEmail: async () => ({
+        id: "row-1",
+        gmailId: "g-1",
+        from: "Kate@example.com",
+        subject: "s",
+        body: "b",
+      }),
+    });
+    await runAutoModeSweep("u1", "g", deps);
+    expect(calls).not.toContain("sentEvidence");
+    notSent(calls);
+  });
+
+  it("reports a failed history lookup (facts only) so a broken grant is not silent", async () => {
+    const reported: string[] = [];
+    const { deps } = makeDeps({
+      sentEvidence: async () => {
+        throw new Error("db down");
+      },
+      reportError: (_err, itemId) => reported.push(itemId),
+    });
+    await runAutoModeSweep("u1", "g", deps);
+    expect(reported).toEqual(["item-1"]);
+  });
+
+  it("sends at exactly the minimum", async () => {
+    const { deps, calls } = makeDeps({
+      sentEvidence: async () => {
+        calls.push("sentEvidence");
+        return ev(AUTO_MODE_MIN_SENT_EVIDENCE, 1);
+      },
+    });
+    await runAutoModeSweep("u1", "g", deps);
+    expect(calls).toContain("send");
   });
 });
 
