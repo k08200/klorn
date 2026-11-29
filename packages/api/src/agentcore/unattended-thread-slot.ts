@@ -16,10 +16,11 @@
  *     only the caller whose update matched holds the slot (Postgres re-checks
  *     the WHERE after a concurrent update commits);
  *   - a row inside the window: held.
- * The row is never cleared from the bell (it is never in it) and is only
- * deleted with the account, so the window cannot be reset by the user's
- * "Clear all". It is kept even when the send then fails: a reply that may have
- * left counts.
+ * The row is hidden (never in the bell). "Clear all" deletes it only once it
+ * is older than 7 days and the log retention after 30, both far past the 24h
+ * window, so the user cannot reset the window. It is kept when the send then
+ * fails in a way that may have delivered; the floor gives it back
+ * (releaseThreadSlotForEmail) only when nothing can have left.
  *
  * A mail without a conversation id (IMAP, Outlook and Klorn mailbox rows today)
  * cannot be limited per thread, so it gets no unattended reply at all.
@@ -126,4 +127,29 @@ export async function claimThreadSlotForEmail(
   });
   if (!source) return "thread-unknown";
   return claimThreadSlot(userId, source, now);
+}
+
+/**
+ * Give back the slot a claim at `claimedAt` took, when the send certainly did
+ * not leave. Deletes only that row at that instant, so a later claim is never
+ * released by mistake.
+ */
+export async function releaseThreadSlotForEmail(
+  userId: string,
+  inReplyToEmailId: string,
+  claimedAt: Date,
+): Promise<void> {
+  const source = await prisma.emailMessage.findFirst({
+    where: { userId, OR: [{ id: inReplyToEmailId }, { gmailId: inReplyToEmailId }] },
+    select: { threadId: true, linkedInboxAccountId: true },
+  });
+  const threadId = source ? knownThreadId(source) : null;
+  if (!source || !threadId) return;
+  await prisma.notification.deleteMany({
+    where: {
+      userId,
+      dedupeKey: threadSlotKey(source.linkedInboxAccountId, threadId),
+      createdAt: claimedAt,
+    },
+  });
 }

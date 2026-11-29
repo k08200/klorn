@@ -25,6 +25,7 @@ import {
 import {
   AutoReplyNotSentError,
   AutoReplyRefusedError,
+  AutoReplyThreadSlotError,
   isSingleRecipient,
   sendAutoReplyViaFloor,
 } from "./agentcore/auto-reply-send.js";
@@ -653,6 +654,22 @@ export async function markAutoModeLedgerFailed(
   gmailId: string,
   sendErr?: unknown,
 ): Promise<void> {
+  // Another reply in this conversation went out in the last 24h (or it has no
+  // conversation id): an expected skip, not a failure. Hidden, like a mail the
+  // guards skipped before the draft; the item stays in the queue.
+  if (sendErr instanceof AutoReplyThreadSlotError) {
+    await rewriteLedgerAsFailed(
+      ledgerId,
+      {
+        title: "Auto-mode reply skipped",
+        message: `Auto-mode did not reply to ${toAddr}: this conversation already had an automatic reply in the last 24 hours. The mail is still in your queue [${gmailId}]`,
+        type: HIDDEN_CLAIM_TYPE,
+        isRead: true,
+      },
+      "automation.auto-mode-ledger-skipped",
+    );
+    return;
+  }
   const unknown = deliveryUnknown(sendErr);
   await rewriteLedgerAsFailed(
     ledgerId,
@@ -715,6 +732,25 @@ export async function deliverRuleAutoReply(
       consent,
     );
   } catch (sendErr) {
+    // Another reply in this conversation went out in the last 24h: an expected
+    // skip. Hidden record (the key keeps this mail from being retried), no
+    // bell, nothing reported; the mail is still in the inbox.
+    if (sendErr instanceof AutoReplyThreadSlotError) {
+      await rewriteLedgerAsFailed(
+        ledger.id,
+        {
+          title: "Auto-reply skipped",
+          message: `Auto-reply to ${toAddr} (rule: "${ruleName}") was not sent: this conversation already had an automatic reply in the last 24 hours [${email.gmailId}]`,
+          type: HIDDEN_CLAIM_TYPE,
+          isRead: true,
+        },
+        "automation.auto-reply-ledger-skipped",
+      );
+      console.log(
+        `[AUTOMATION] auto-reply skipped (thread-slot) — ${email.gmailId} (user ${userId})`,
+      );
+      return;
+    }
     await rewriteLedgerAsFailed(
       ledger.id,
       deliveryUnknown(sendErr)

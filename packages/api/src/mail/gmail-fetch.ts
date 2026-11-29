@@ -171,6 +171,12 @@ export function readShadowHeaders(headers: HeaderList, payload: MimePart) {
     const value = headers.find((h) => h.name?.toLowerCase() === name.toLowerCase())?.value;
     return value ? value.slice(0, SHADOW_HEADER_MAX_CHARS) : null;
   };
+  const getAll = (name: string): string | null => {
+    const values = headers
+      .filter((h) => h.name?.toLowerCase() === name.toLowerCase() && h.value)
+      .map((h) => h.value as string);
+    return values.length > 0 ? values.join("\n") : null;
+  };
   return {
     listId: get("List-Id"),
     precedence: get("Precedence"),
@@ -178,7 +184,8 @@ export function readShadowHeaders(headers: HeaderList, payload: MimePart) {
     dateHeader: get("Date"),
     hasCalendarInvite: hasCalendarPart(payload, 0),
     dmarcPass: gmailDmarcPass(headers),
-    autoResponseHeaders: readAutoResponseHeaders(get),
+    // Every value of a repeated header, one per line (auto-response-headers.ts).
+    autoResponseHeaders: readAutoResponseHeaders(getAll),
   };
 }
 

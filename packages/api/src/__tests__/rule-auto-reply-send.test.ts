@@ -279,17 +279,20 @@ describe("deliverRuleAutoReply — claim, send, then settle the ledger", () => {
     expect(pushNotification).not.toHaveBeenCalled();
   });
 
-  it("the thread already had its reply -> nothing is sent and the row says 'Auto-reply failed' (certain)", async () => {
+  it("the thread already had its reply -> nothing is sent, a hidden record, no bell, no error", async () => {
     threadSlot.claim = "held";
     try {
       await expect(
         deliverRuleAutoReply(USER, email, "thanks!", "vip rule", RULE_CONSENT),
-      ).rejects.toBeInstanceOf(AutoReplyThreadSlotError);
+      ).resolves.toBeUndefined();
     } finally {
       threadSlot.claim = "claimed";
     }
     expect(executeToolCall).not.toHaveBeenCalled();
-    expect(ledgerRow().title).toBe("Auto-reply failed");
+    expect(ledgerRow()).toMatchObject({ type: "claim", isRead: true, dedupeKey: "auto-reply:g-1" });
+    expect(ledgerRow().title).toBe("Auto-reply skipped");
+    expect(await getNotifications(USER)).toHaveLength(0);
+    expect(pushNotification).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -498,9 +501,25 @@ describe("markAutoModeLedgerFailed — a failed rewrite leaves 'Klorn replied fo
     expect(row.dedupeKey).toBe("auto-reply:g-1");
   });
 
+  it("a thread slot lost at the floor is recorded hidden: the mail stays in the queue, no bell", async () => {
+    const ledger = await ensureAutoModeReplyNotification(
+      USER,
+      "g-1",
+      "jane@example.com",
+      RULE_CONSENT,
+    );
+    await markAutoModeLedgerFailed(
+      ledger?.id ?? "",
+      "jane@example.com",
+      "g-1",
+      new AutoReplyThreadSlotError("held"),
+    );
+    const row = store.rows[0] as unknown as Row;
+    expect(row).toMatchObject({ type: "claim", isRead: true, title: "Auto-mode reply skipped" });
+  });
+
   it.each([
     ["consent withdrawn", new AutoReplyConsentWithdrawnError()],
-    ["thread slot held", new AutoReplyThreadSlotError("held")],
   ])("a floor refusal (%s) is certain: 'failed', never 'check Sent'", async (_label, err) => {
     const ledger = await ensureAutoModeReplyNotification(
       USER,

@@ -82,6 +82,20 @@ describe("forbidsAutoResponse", () => {
     expect(forbidsAutoResponse(withHeader({ xAutorespond: "1" }))).toBe(true);
   });
 
+  it("judges every value of a repeated header: one forbidding value is enough", () => {
+    // A relay or responder that appends its own marker after the original's.
+    expect(forbidsAutoResponse(withHeader({ autoSubmitted: "no\nauto-replied" }))).toBe(true);
+    expect(forbidsAutoResponse(withHeader({ precedence: "first-class\nbulk" }))).toBe(true);
+    expect(forbidsAutoResponse(withHeader({ xAutoResponseSuppress: "DR\nOOF" }))).toBe(true);
+    expect(forbidsAutoResponse(withHeader({ autoSubmitted: "no\nNo" }))).toBe(false);
+  });
+
+  it("treats a present but blank marker as machine mail, not as absent", () => {
+    expect(forbidsAutoResponse(withHeader({ autoSubmitted: "   " }))).toBe(true);
+    expect(forbidsAutoResponse(withHeader({ listId: " " }))).toBe(true);
+    expect(forbidsAutoResponse(withHeader({ xAutoreply: " " }))).toBe(true);
+  });
+
   it("honours a sender's X-Auto-Response-Suppress for auto-replies, not for receipts", () => {
     for (const value of ["All", "OOF", "dr, AutoReply", " oof "]) {
       expect(forbidsAutoResponse(withHeader({ xAutoResponseSuppress: value })), value).toBe(true);

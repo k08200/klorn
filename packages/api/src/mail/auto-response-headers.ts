@@ -82,20 +82,34 @@ export function parseStoredAutoResponseHeaders(value: unknown): AutoResponseHead
   };
 }
 
-/** The first token of a structured header value, lowercased ("Auto-Replied; x" → "auto-replied"). */
-function firstToken(value: string | null): string {
-  return (value ?? "").split(";")[0]?.trim().toLowerCase() ?? "";
+/**
+ * Every value of one header: a producer that saw the header more than once
+ * (a relay or another responder appending its marker) stores them one per line.
+ */
+function valuesOf(field: string | null): string[] {
+  return field === null ? [] : field.split("\n");
 }
 
-/** True when RFC 3834 (or the sender) says this mail must not get an automatic reply. */
+/** The first token of a structured header value, lowercased ("Auto-Replied; x" → "auto-replied"). */
+function firstToken(value: string): string {
+  return value.split(";")[0]?.trim().toLowerCase() ?? "";
+}
+
+/**
+ * True when RFC 3834 (or the sender) says this mail must not get an automatic
+ * reply. Every value of a repeated header counts, and a marker that is present
+ * but blank is machine mail, not "absent": only a clear person-to-person mail
+ * may be answered unattended.
+ */
 export function forbidsAutoResponse(headers: AutoResponseHeaders): boolean {
-  const autoSubmitted = firstToken(headers.autoSubmitted);
-  if (autoSubmitted !== "" && autoSubmitted !== "no") return true;
-  if (BULK_PRECEDENCE.has(firstToken(headers.precedence))) return true;
-  if (headers.listId?.trim()) return true;
-  if (headers.xAutoreply?.trim() || headers.xAutorespond?.trim()) return true;
-  const suppressed = (headers.xAutoResponseSuppress ?? "")
-    .split(",")
-    .map((token) => token.trim().toLowerCase());
-  return suppressed.some((token) => SUPPRESSES_AUTO_REPLY.has(token));
+  if (valuesOf(headers.autoSubmitted).some((value) => firstToken(value) !== "no")) return true;
+  if (valuesOf(headers.precedence).some((value) => BULK_PRECEDENCE.has(firstToken(value)))) {
+    return true;
+  }
+  if (headers.listId !== null || headers.xAutoreply !== null || headers.xAutorespond !== null) {
+    return true;
+  }
+  return valuesOf(headers.xAutoResponseSuppress)
+    .flatMap((value) => value.split(","))
+    .some((token) => SUPPRESSES_AUTO_REPLY.has(token.trim().toLowerCase()));
 }

@@ -11,7 +11,11 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const notification = vi.hoisted(() => ({ create: vi.fn(), updateMany: vi.fn() }));
+const notification = vi.hoisted(() => ({
+  create: vi.fn(),
+  updateMany: vi.fn(),
+  deleteMany: vi.fn(),
+}));
 const emailMessage = vi.hoisted(() => ({ findFirst: vi.fn() }));
 vi.mock("../db.js", () => ({ prisma: { notification, emailMessage } }));
 
@@ -19,6 +23,7 @@ import { HIDDEN_CLAIM_TYPE, REPLY_LEDGER_PREFIX } from "../agentcore/auto-reply-
 import {
   claimThreadSlot,
   claimThreadSlotForEmail,
+  releaseThreadSlotForEmail,
   THREAD_SLOT_PREFIX,
   THREAD_SLOT_WINDOW_MS,
   threadSlotKey,
@@ -30,6 +35,7 @@ const unique = () => Object.assign(new Error("unique"), { code: "P2002" });
 beforeEach(() => {
   notification.create.mockReset();
   notification.updateMany.mockReset();
+  notification.deleteMany.mockReset();
   emailMessage.findFirst.mockReset();
 });
 
@@ -118,5 +124,24 @@ describe("claimThreadSlotForEmail", () => {
     emailMessage.findFirst.mockResolvedValue(null);
     await expect(claimThreadSlotForEmail("u1", "email-1", NOW)).resolves.toBe("thread-unknown");
     expect(notification.create).not.toHaveBeenCalled();
+  });
+});
+
+describe("releaseThreadSlotForEmail", () => {
+  it("deletes only the row this claim wrote (same key, same instant)", async () => {
+    emailMessage.findFirst.mockResolvedValue({ threadId: "t9", linkedInboxAccountId: null });
+    notification.deleteMany.mockResolvedValue({ count: 1 });
+    await releaseThreadSlotForEmail("u1", "email-1", NOW);
+    expect(notification.deleteMany).toHaveBeenCalledWith({
+      where: { userId: "u1", dedupeKey: threadSlotKey(null, "t9"), createdAt: NOW },
+    });
+  });
+
+  it("does nothing for a source row that is gone or has no thread", async () => {
+    emailMessage.findFirst.mockResolvedValueOnce(null);
+    await releaseThreadSlotForEmail("u1", "email-1", NOW);
+    emailMessage.findFirst.mockResolvedValueOnce({ threadId: null, linkedInboxAccountId: null });
+    await releaseThreadSlotForEmail("u1", "email-1", NOW);
+    expect(notification.deleteMany).not.toHaveBeenCalled();
   });
 });

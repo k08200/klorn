@@ -14,8 +14,10 @@ vi.mock("../agentcore/unattended-consent.js", () => ({
 const GRANT = { kind: "grant" as const, grantId: "g-1" };
 // One unattended reply per thread per 24h, claimed at the floor (PR1b).
 const claimThreadSlotForEmail = vi.fn(async (..._args: unknown[]) => "claimed");
+const releaseThreadSlotForEmail = vi.fn(async (..._args: unknown[]) => {});
 vi.mock("../agentcore/unattended-thread-slot.js", () => ({
   claimThreadSlotForEmail: (...args: unknown[]) => claimThreadSlotForEmail(...args),
+  releaseThreadSlotForEmail: (...args: unknown[]) => releaseThreadSlotForEmail(...args),
 }));
 vi.mock("../agentcore/tool-executor.js", () => ({
   executeToolCall: (...args: unknown[]) => executeToolCall(...args),
@@ -32,6 +34,8 @@ const {
 beforeEach(() => {
   claimThreadSlotForEmail.mockReset();
   claimThreadSlotForEmail.mockImplementation(async () => "claimed");
+  releaseThreadSlotForEmail.mockReset();
+  releaseThreadSlotForEmail.mockImplementation(async () => {});
 });
 
 describe("sendAutoReplyViaFloor — autonomous AUTO_REPLY routes through the floor (W1)", () => {
@@ -291,5 +295,45 @@ describe("sendAutoReplyViaFloor — consent re-checked at the floor", () => {
     expect(new AutoReplyConsentWithdrawnError()).toBeInstanceOf(AutoReplyRefusedError);
     expect(new AutoReplyThreadSlotError("held")).toBeInstanceOf(AutoReplyRefusedError);
     expect(new AutoReplyNotSentError("error")).not.toBeInstanceOf(AutoReplyRefusedError);
+  });
+
+  it("gives the thread's slot back only when nothing can have left: unsupported, or a refusal thrown before the provider", async () => {
+    executeToolCall.mockImplementation(async () =>
+      JSON.stringify({ unsupported: true, error: "no send surface" }),
+    );
+    await expect(
+      sendAutoReplyViaFloor("user-1", "bob@example.com", "Re: x", "hi", "email-1", GRANT),
+    ).rejects.toBeInstanceOf(AutoReplyNotSentError);
+    const claimedAt = claimThreadSlotForEmail.mock.calls[0]?.[2];
+    expect(claimedAt).toBeInstanceOf(Date);
+    expect(releaseThreadSlotForEmail).toHaveBeenCalledWith("user-1", "email-1", claimedAt);
+
+    releaseThreadSlotForEmail.mockClear();
+    executeToolCall.mockRejectedValueOnce(new Error("floor refused"));
+    await expect(
+      sendAutoReplyViaFloor("user-1", "bob@example.com", "Re: x", "hi", "email-1", GRANT),
+    ).rejects.toThrow("floor refused");
+    expect(releaseThreadSlotForEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the slot when the reply may have left ({ error } or an unrecognized answer)", async () => {
+    for (const raw of [JSON.stringify({ error: "429" }), "not json"]) {
+      executeToolCall.mockImplementation(async () => raw);
+      await expect(
+        sendAutoReplyViaFloor("user-1", "bob@example.com", "Re: x", "hi", "email-1", GRANT),
+      ).rejects.toBeInstanceOf(AutoReplyNotSentError);
+    }
+    expect(releaseThreadSlotForEmail).not.toHaveBeenCalled();
+  });
+
+  it("a failed give-back never hides the send's own error", async () => {
+    executeToolCall.mockImplementation(async () =>
+      JSON.stringify({ unsupported: true, error: "x" }),
+    );
+    releaseThreadSlotForEmail.mockRejectedValueOnce(new Error("db down"));
+    const err = await sendAutoReplyViaFloor("user-1", "bob@example.com", "Re: x", "hi", "e", GRANT)
+      .then(() => null)
+      .catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(AutoReplyNotSentError);
   });
 });

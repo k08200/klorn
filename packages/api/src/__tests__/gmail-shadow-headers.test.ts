@@ -33,6 +33,19 @@ describe("readShadowHeaders", () => {
     });
   });
 
+  it("keeps every value of a repeated RFC 3834 header, one per line", () => {
+    const r = readShadowHeaders(
+      [
+        { name: "Auto-Submitted", value: "no" },
+        { name: "auto-submitted", value: "auto-replied" },
+      ],
+      {},
+    );
+    expect(r.autoResponseHeaders?.autoSubmitted).toBe("no\nauto-replied");
+    // The judge shadow keeps reading the first value, as before.
+    expect(r.autoSubmitted).toBe("no");
+  });
+
   it("captures the RFC 3834 headers for the unattended guards, even when all are absent", () => {
     const r = readShadowHeaders(h({ "X-Auto-Response-Suppress": "OOF", "x-autoreply": "yes" }), {});
     expect(r.autoResponseHeaders).toEqual({
