@@ -30,6 +30,7 @@ const SETTINGS: McpOAuthSettings = {
 const CLIENT: OAuthClient = {
   clientId: "https://claude.ai/oauth/mcp-oauth-client-metadata",
   label: "Claude",
+  operator: "Anthropic",
   redirectHost: "claude.ai",
   redirectUris: ["https://claude.ai/api/mcp/auth_callback"],
 };
@@ -92,6 +93,7 @@ describe("validateAuthorizationParams", () => {
       request: {
         clientId: CLIENT.clientId,
         clientLabel: "Claude",
+        clientOperator: "Anthropic",
         redirectHost: "claude.ai",
         redirectUri: CLIENT.redirectUris[0],
         state: "abc",

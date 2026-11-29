@@ -37,6 +37,7 @@ import {
 const REQUEST: AuthorizationRequest = {
   clientId: "https://claude.ai/oauth/mcp-oauth-client-metadata",
   clientLabel: "Claude",
+  clientOperator: "Anthropic",
   redirectHost: "claude.ai",
   redirectUri: "https://claude.ai/api/mcp/auth_callback",
   state: "st-1",

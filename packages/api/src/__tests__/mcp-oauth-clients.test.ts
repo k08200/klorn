@@ -42,9 +42,11 @@ beforeEach(() => {
 
 describe("ALLOWED_OAUTH_CLIENTS", () => {
   it("names exactly Claude and ChatGPT, each pinned to its own redirect host", () => {
-    expect(ALLOWED_OAUTH_CLIENTS.map((c) => [c.clientId, c.redirectHost, c.label])).toEqual([
-      [CLAUDE, "claude.ai", "Claude"],
-      [CHATGPT, "chatgpt.com", "ChatGPT"],
+    expect(
+      ALLOWED_OAUTH_CLIENTS.map((c) => [c.clientId, c.redirectHost, c.label, c.operator]),
+    ).toEqual([
+      [CLAUDE, "claude.ai", "Claude", "Anthropic"],
+      [CHATGPT, "chatgpt.com", "ChatGPT", "OpenAI"],
     ]);
   });
 });
@@ -74,6 +76,7 @@ describe("resolveOAuthClient", () => {
       client: {
         clientId: CLAUDE,
         label: "Claude",
+        operator: "Anthropic",
         redirectHost: "claude.ai",
         redirectUris: ["https://claude.ai/api/mcp/auth_callback"],
       },

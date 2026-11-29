@@ -141,7 +141,9 @@ async function handleAuthorize(
   const parked = parkAuthorization(result.request, clientAddressBucket(request));
   if (!parked) return back({ error: "temporarily_unavailable", state: result.request.state });
   const consent = new URL(settings.consentPageUrl);
-  consent.searchParams.set("request", parked.handle);
+  // In the fragment: never sent to the web host, never in a Referer; the page
+  // strips it from history once read.
+  consent.hash = new URLSearchParams({ request: parked.handle }).toString();
   reply.header("set-cookie", setBindingCookie(parked.binding));
   return reply.redirect(consent.href, 302);
 }
@@ -169,7 +171,11 @@ async function handleView(request: FastifyRequest, reply: FastifyReply): Promise
   const found = viewAuthorization(handle, userId, readBindingCookie(request.headers.cookie));
   if (!found.ok) return replyLookupFailure(reply, found.error);
   return reply.send({
-    client: { label: found.request.clientLabel, redirectHost: found.request.redirectHost },
+    client: {
+      label: found.request.clientLabel,
+      operator: found.request.clientOperator,
+      redirectHost: found.request.redirectHost,
+    },
     permissionRequested: grantablePermission(found.request),
     account: { email: user.email },
     consentVersion: CONSENT_VERSION,

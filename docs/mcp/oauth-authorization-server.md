@@ -66,7 +66,8 @@ Both follow the MCP authorisation spec (revision 2026-07-28, unchanged from
    cannot see who is signed in. It validates the request, parks it in memory
    for 10 minutes (like `auth/pending-links.ts`: one API instance, a restart
    means "start again"), sets a browser binding cookie, and redirects to
-   `<WEB_URL>/oauth/consent?request=<handle>`. That page signs the user in if
+   `<WEB_URL>/oauth/consent#request=<handle>` (fragment: never sent to the
+   web host or in a Referer). That page signs the user in if
    needed (`/login?next=`), shows the client and the redirect host from our
    allowlist (never the self-asserted `client_name`), and posts the decision
    to the API with the session JWT. The API answers with the redirect URL,
@@ -159,7 +160,13 @@ the PR named.
   or validate is remembered for 30 seconds, so a flood cannot turn into
   outbound fetches. The binding cookie is `__Host-` (Path=/, no Domain), so a
   sibling host under klorn.ai cannot plant one.
-- **Consent page (PR 2b).** Calls the API with `credentials: "include"`;
+- **Consent page (PR 2b).** Calls the issuer host (`api.klorn.ai`), not
+  `NEXT_PUBLIC_API_URL`: production's API base is `klorn-api.onrender.com`,
+  another site, where the binding cookie would never be sent. The host comes
+  from a build switch (`NEXT_PUBLIC_MCP_OAUTH_API_URL`), never from the URL
+  (a forged link would receive the session token); the switch adds exactly
+  that origin to `connect-src`, and unset the CSP stays byte for byte
+  (`scripts/check-csp.mjs`, Picker precedent). Calls with `credentials: "include"`;
   `Referrer-Policy: no-referrer` and `frame-ancestors 'none'`; navigates with
   `location.replace` so the handle leaves history; explains `WRONG_BROWSER`
   as "start again from Claude/ChatGPT"; a browser smoke test of the cookie
@@ -238,6 +245,9 @@ In the database (PR 3):
 
 - All five PRs merged and deployed; `MCP_OAUTH_ISSUER=https://api.klorn.ai`
   and `WEB_URL` pointing at the web app in Render.
+- Web: `NEXT_PUBLIC_MCP_OAUTH_API_URL=https://api.klorn.ai` in the Cloudflare
+  Pages build, landing together with the `public/_headers` CSP that includes
+  it (`check-static-export.mjs` fails a build where the two disagree).
 - Security review of the whole flow (code replay, refresh reuse, open
   redirect, consent CSRF, token leakage in logs and Sentry).
 - End to end with a real claude.ai account and a ChatGPT plan that has

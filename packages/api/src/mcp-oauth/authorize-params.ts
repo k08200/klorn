@@ -98,6 +98,7 @@ export function validateAuthorizationParams(
     request: {
       clientId: ctx.client.clientId,
       clientLabel: ctx.client.label,
+      clientOperator: ctx.client.operator,
       redirectHost: ctx.client.redirectHost,
       redirectUri: ctx.redirectUri,
       state,

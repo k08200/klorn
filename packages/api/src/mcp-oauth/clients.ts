@@ -33,6 +33,8 @@ export interface AllowedOAuthClient {
   readonly redirectHost: string;
   /** What the consent screen and the connected-apps list call it. */
   readonly label: string;
+  /** Who runs the client. The consent screen names them as the recipient of the data. */
+  readonly operator: string;
 }
 
 // Sources (2026-11-29): claude.com/docs/connectors/building/authentication and
@@ -45,11 +47,13 @@ export const ALLOWED_OAUTH_CLIENTS: readonly AllowedOAuthClient[] = [
     clientId: "https://claude.ai/oauth/mcp-oauth-client-metadata",
     redirectHost: "claude.ai",
     label: "Claude",
+    operator: "Anthropic",
   },
   {
     clientId: "https://chatgpt.com/oauth/client.json",
     redirectHost: "chatgpt.com",
     label: "ChatGPT",
+    operator: "OpenAI",
   },
 ];
 

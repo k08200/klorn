@@ -60,6 +60,7 @@ const CHALLENGE = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
 const CLIENT = {
   clientId: CLAUDE_ID,
   label: "Claude",
+  operator: "Anthropic",
   redirectHost: "claude.ai",
   redirectUris: [CALLBACK],
 };
@@ -111,7 +112,7 @@ async function startFlow(app: FastifyInstance, overrides: Record<string, string 
   const res = await app.inject({ method: "GET", url: authorizeUrl(overrides) });
   expect(res.statusCode).toBe(302);
   const location = new URL(String(res.headers.location));
-  const handle = location.searchParams.get("request") ?? "";
+  const handle = new URLSearchParams(location.hash.slice(1)).get("request") ?? "";
   const setCookie = String(res.headers["set-cookie"]);
   const cookie = setCookie.split(";")[0];
   return { handle, cookie, location, setCookie };
@@ -220,7 +221,9 @@ describe("GET /authorize — after the redirect target is proven", () => {
   it("parks a valid request and sends the browser to the consent page with a binding cookie", async () => {
     const { handle, location, setCookie } = await startFlow(await buildApp());
     expect(location.origin + location.pathname).toBe("https://app.klorn.ai/oauth/consent");
-    expect([...location.searchParams.keys()]).toEqual(["request"]);
+    // The handle rides in the fragment: no query string, nothing for the web host to log.
+    expect(location.search).toBe("");
+    expect([...new URLSearchParams(location.hash.slice(1)).keys()]).toEqual(["request"]);
     expect(handle).toMatch(/^[0-9a-f]{64}$/);
     expect(setCookie).toMatch(/^__Host-klorn-mcp-oauth=[0-9a-f]{64}; /);
     for (const attribute of ["Max-Age=600", "Path=/;", "HttpOnly", "Secure", "SameSite=Strict"]) {
@@ -268,7 +271,7 @@ describe("GET /requests/:handle — the consent screen's data", () => {
     });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({
-      client: { label: "Claude", redirectHost: "claude.ai" },
+      client: { label: "Claude", operator: "Anthropic", redirectHost: "claude.ai" },
       permissionRequested: "read",
       account: { email: "me@example.com" },
       consentVersion: CONSENT_VERSION,

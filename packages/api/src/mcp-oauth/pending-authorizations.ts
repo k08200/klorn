@@ -35,6 +35,7 @@ const SWEEP_MS = 60_000;
 export interface AuthorizationRequest {
   readonly clientId: string;
   readonly clientLabel: string;
+  readonly clientOperator: string;
   readonly redirectHost: string;
   readonly redirectUri: string;
   readonly state: string | null;
