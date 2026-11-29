@@ -20,6 +20,7 @@ import {
   deliveryFailureKind,
   deliveryPath,
   groupForCenter,
+  isAgentTitle,
   isMissingRoute,
   mailRowParts,
   monogram,
@@ -27,6 +28,7 @@ import {
   parseNotifBudget,
   reasonLine,
   rowLane,
+  stripAgentPrefix,
 } from "../../../web/src/lib/notification-center";
 
 // A fixed "now" for the fallback rules: 2026-11-13 12:00 UTC.
@@ -511,5 +513,35 @@ describe("delivery lookup memo — a 404 disables only that row", () => {
     memo.recordFailure("a", new Error("API 503: busy"));
     expect(memo.shouldLookup("a")).toBe(true);
     expect(memo.routeMissing()).toBe(false);
+  });
+});
+
+describe("isAgentTitle / stripAgentPrefix — agent-authored bell titles", () => {
+  it("recognises each agent prefix at the start of the title", () => {
+    expect(isAgentTitle("[Klorn] Morning brief")).toBe(true);
+    expect(isAgentTitle("[Eve] Morning brief")).toBe(true);
+    expect(isAgentTitle("[EVE] Morning brief")).toBe(true);
+  });
+
+  it("strips each agent prefix and trims the remainder", () => {
+    expect(stripAgentPrefix("[Klorn] Morning brief")).toBe("Morning brief");
+    expect(stripAgentPrefix("[Eve] Morning brief")).toBe("Morning brief");
+    expect(stripAgentPrefix("[EVE] Morning brief")).toBe("Morning brief");
+    expect(stripAgentPrefix("[Klorn]   Morning brief")).toBe("Morning brief");
+    expect(stripAgentPrefix("[Klorn]")).toBe("");
+  });
+
+  it("does not match a prefix that appears mid-string", () => {
+    expect(isAgentTitle("Re: [Klorn] Morning brief")).toBe(false);
+    expect(stripAgentPrefix("Re: [Klorn] Morning brief")).toBe(
+      "Re: [Klorn] Morning brief",
+    );
+  });
+
+  it("leaves titles without a prefix, and the empty string, unchanged", () => {
+    expect(isAgentTitle("Morning brief")).toBe(false);
+    expect(stripAgentPrefix("Morning brief")).toBe("Morning brief");
+    expect(isAgentTitle("")).toBe(false);
+    expect(stripAgentPrefix("")).toBe("");
   });
 });
