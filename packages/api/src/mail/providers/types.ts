@@ -83,7 +83,20 @@ export interface ReplyTarget {
   replyToProviderMessageId?: string;
 }
 
-export interface SendMailOptions extends ReplyThreadingHeaders, ReplyTarget {
+/**
+ * Marks a message no person wrote or approved (an unattended reply) the way
+ * RFC 3834 §5 asks: `Auto-Submitted: auto-replied`, plus
+ * `X-Auto-Response-Suppress: All` so an Exchange out-of-office does not answer
+ * it back. Set only by the executor for a trusted caller's `sentOrigin:
+ * "auto_reply"`, never from a request or a model. A provider that cannot put
+ * these headers on the wire must refuse the send (unsupported), never send it
+ * unmarked.
+ */
+export interface AutoResponseMarking {
+  autoSubmitted?: "auto-replied";
+}
+
+export interface SendMailOptions extends ReplyThreadingHeaders, ReplyTarget, AutoResponseMarking {
   threadId?: string | null;
   linkedInboxAccountId?: string | null;
 }

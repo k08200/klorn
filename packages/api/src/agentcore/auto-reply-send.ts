@@ -121,8 +121,10 @@ export async function sendAutoReplyViaFloor(
   subject: string,
   body: string,
   // The EmailMessage id being replied to. The executor resolves the source row
-  // server-side and sends from THAT account (per-account routing, Phase 1) —
-  // routing metadata only, deliberately outside the hashed payload bytes.
+  // server-side, sends from THAT account (per-account routing, Phase 1), and,
+  // because this caller is an unattended reply, threads the reply into the
+  // original conversation and marks it Auto-Submitted (RFC 3834). Routing and
+  // threading metadata only, deliberately outside the hashed payload bytes.
   inReplyToEmailId: string,
   // The per-contact consent this send relies on (epic #1844, unattended-consent.ts):
   // re-checked below, last, and its grant id stamped on the SentMessage.

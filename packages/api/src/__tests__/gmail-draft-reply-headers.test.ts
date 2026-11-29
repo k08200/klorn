@@ -364,4 +364,21 @@ describe("sendEmail reply headers", () => {
     await sendEmail("u1", BASE.to, BASE.subject, BASE.body, [], { threadId: "t1" });
     expect(sentMime()).toBe(PRE_B0_PLAIN_MIME);
   });
+
+  it("marks an unattended reply (RFC 3834): Auto-Submitted and X-Auto-Response-Suppress after the reply headers", async () => {
+    await sendEmail("u1", BASE.to, BASE.subject, BASE.body, [], {
+      threadId: "t1",
+      inReplyTo: "<orig@x.example>",
+      autoSubmitted: "auto-replied",
+    });
+    const lines = headerLines(sentMime());
+    const at = lines.indexOf("In-Reply-To: <orig@x.example>");
+    expect(at).toBeGreaterThan(-1);
+    expect(lines.slice(at, at + 4)).toEqual([
+      "In-Reply-To: <orig@x.example>",
+      "Auto-Submitted: auto-replied",
+      "X-Auto-Response-Suppress: All",
+      "MIME-Version: 1.0",
+    ]);
+  });
 });
