@@ -34,6 +34,7 @@ function makeDeps() {
       from: "Jane <jane@example.com>",
       subject: "Hello",
       body: "hi",
+      dmarcPass: true,
     }),
     alreadyReplied: async () => false,
     isSingleRecipient,

@@ -105,4 +105,21 @@ describe("gmailDmarcPass", () => {
     expect(gmailDmarcPass([ar("evil.example; dmarc=pass header.from=acme.com"), from])).toBeNull();
     expect(gmailDmarcPass([from])).toBeNull();
   });
+
+  // Mail that never crossed Gmail's MX (an API import) carries no Gmail
+  // verdict, so a sender-written "mx.google.com" one would come first. A pass
+  // is trusted only when it is the ONLY mx.google.com verdict; a fail stays a
+  // fail (the v3 policy reads it as an authentication failure).
+  it("does not trust a pass when another mx.google.com verdict is present", () => {
+    const forged = ar("mx.google.com; dmarc=pass header.from=acme.com");
+    expect(gmailDmarcPass([ar(google), forged, from])).toBeNull();
+    expect(gmailDmarcPass([forged, ar(google), from])).toBeNull();
+    // Any other authserv-id below Gmail's does not count against it.
+    expect(gmailDmarcPass([ar(google), ar("evil.example; dmarc=fail"), from])).toBe(true);
+  });
+
+  it("has no verdict for a From header longer than the parsed limit", () => {
+    const long = { name: "From", value: `${"x".repeat(600)} <kim@acme.com>` };
+    expect(gmailDmarcPass([ar(google), long])).toBeNull();
+  });
 });

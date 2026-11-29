@@ -753,6 +753,8 @@ export async function runRuleAutoReply(
     subject: string;
     listUnsubscribeUrl?: string | null;
     listUnsubscribeMailto?: string | null;
+    /** EmailMessage.dmarcPass: required so a caller cannot forget it. */
+    dmarcPass: boolean | null;
   },
   rule: { ruleName: string },
   deps: {
@@ -769,6 +771,15 @@ export async function runRuleAutoReply(
   const blocked = await unattendedReplyBlock(userId, email);
   if (blocked) {
     console.log(`[AUTOMATION] auto-reply skipped (${blocked}) — ${email.gmailId} (user ${userId})`);
+    return;
+  }
+  // Same boundary as auto-mode (#678 residual): an unattended, LLM-drafted
+  // reply only answers a sender the receiving server authenticated (DMARC
+  // pass). A spoofed contact on a domain without enforcement gets nothing.
+  if (email.dmarcPass !== true) {
+    console.log(
+      `[AUTOMATION] auto-reply skipped (sender-not-authenticated) — ${email.gmailId} (user ${userId})`,
+    );
     return;
   }
   const replyBody = await deps.draftReply();
@@ -2008,6 +2019,8 @@ async function runUserCycle(
                   body: true,
                   listUnsubscribeUrl: true,
                   listUnsubscribeMailto: true,
+                  // The sweep refuses unless the sender passed DMARC.
+                  dmarcPass: true,
                 },
               }),
             alreadyReplied: hasAutoReplyClaim,
