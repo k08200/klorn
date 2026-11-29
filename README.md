@@ -30,7 +30,7 @@ Klorn does the opposite. Each inbound email gets exactly **one** classification 
 | **`INFO`** | Calm transactional record | Receipts, confirmations, status notices — filed, no reply ever expected. |
 | **`SILENT`** | Recorded, never rendered | The row exists for ground-truth feedback; you never see it. (marketing, noise) |
 
-Automation is deliberately **not** a lane. Each answerable email carries an `autoEligible` flag (reversible, high-confidence, trusted, calm), and the account has a mode: **BASIC** (only important mail and calendar events notify; you choose every reply) or **AUTO** (Klorn replies on its own — but only to eligible mail, under guidelines you set and can edit, and every send writes a receipt pinning a hash of exactly what went out). Classification and delegation stay separate decisions.
+Automation is deliberately **not** a lane. Each answerable email carries an `autoEligible` flag (calm and easy to walk back), and the account has a mode: **BASIC** (only important mail and calendar events notify; you choose every reply) or **AUTO** (Klorn replies on its own — but only to eligible mail from people you have written to directly at least twice yourself (at least one of them a message you provably wrote, not an automatic reply), under guidelines you set and can edit, and every send writes a receipt pinning a hash of exactly what went out). The model's scores can only hold a reply back; whether it may go out at all rests on your own sent mail. Classification and delegation stay separate decisions.
 
 ## How Klorn compares
 

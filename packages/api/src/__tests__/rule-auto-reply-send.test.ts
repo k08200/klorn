@@ -345,6 +345,7 @@ describe("hasAutoReplyClaim — the one dedupe lookup both sweeps share", () => 
       findEmail: async () => ({ ...email, body: "hi" }),
       alreadyReplied: hasAutoReplyClaim, // the production wiring
       isSingleRecipient: () => true,
+      sentEvidence: async () => ({ sends: 2, authored: 1 }),
       draftReply,
       emailStillExists: async () => true,
       writeLedger: async () => ({ id: "l" }),
@@ -486,6 +487,8 @@ describe("one lock for both paths: auto-mode and the rule sweep claim the SAME k
       alreadyReplied: hasAutoReplyClaim, // production wiring
       isSingleRecipient: () => true,
       replyBlocked: async () => null,
+      // The #678 grant: the user writes to this sender, so the send runs.
+      sentEvidence: async () => ({ sends: 2, authored: 1 }),
       draftReply: async () => "a fine reply",
       emailStillExists: async () => true,
       writeLedger: ensureAutoModeReplyNotification, // production wiring
