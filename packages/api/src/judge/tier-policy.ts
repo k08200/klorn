@@ -200,14 +200,18 @@ export function tierFromFeaturesV2(
     urgency: CLAMP(features.urgency),
   };
   const t = thresholds;
-  // The old AUTO branch, demoted to a per-item flag: reversible, very sure,
-  // not urgent, trusted. Only meaningful on the human-answerable lanes
-  // (QUEUE/MEETING) — enforced at the return sites below.
-  const eligible =
-    f.reversibility >= t.auto.reversibility &&
-    f.confidence >= t.auto.confidence &&
-    f.urgency < t.auto.urgency &&
-    f.senderTrust >= t.auto.senderTrust;
+  // The old AUTO branch, demoted to a per-item flag. Model scores may only
+  // VETO an unattended reply, never grant one (#678, epic #1844):
+  //  - urgency / reversibility stay as vetoes: mail the model reads as urgent
+  //    or hard to walk back goes to the human.
+  //  - confidence (the model grading itself) and senderTrust (the model's own
+  //    read of the sender) are no longer inputs. They inverted on polished
+  //    impersonation. The grant is the user's own sent history, checked at
+  //    send time (agentcore/auto-mode-sweep.ts AUTO_MODE_MIN_SENT_EVIDENCE).
+  //    t.auto.confidence / t.auto.senderTrust remain for the v1 rule only.
+  // Only meaningful on the human-answerable lanes (QUEUE/MEETING), enforced at
+  // the return sites below; the low-confidence floor (branch 2) still denies.
+  const eligible = f.reversibility >= t.auto.reversibility && f.urgency < t.auto.urgency;
 
   // 1. Scheduling mail → MEETING (own lane: structured accept/decline +
   //    calendar cross-check; notifies like PUSH regardless of scored urgency).

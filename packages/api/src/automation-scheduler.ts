@@ -12,6 +12,7 @@
 import type { DesktopMailToast, NotificationPresentation } from "@klorn/contract";
 import { drainActionOutbox } from "./agentcore/action-outbox.js";
 import { findAutoModeCandidates } from "./agentcore/auto-mode-candidates.js";
+import { countUserSendsTo } from "./agentcore/auto-mode-sent-evidence.js";
 import {
   autoModeReplyFailureReporter,
   recipientFromHeader,
@@ -2012,6 +2013,8 @@ async function runUserCycle(
             alreadyReplied: hasAutoReplyClaim,
             isSingleRecipient,
             replyBlocked: unattendedReplyBlock,
+            // The grant: the user wrote to this address themselves (#678).
+            sentEvidence: countUserSendsTo,
             draftReply: generateGuidelineReply,
             emailStillExists: async (emailRowId) =>
               (await prisma.emailMessage.findFirst({
