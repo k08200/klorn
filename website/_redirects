@@ -1,0 +1,16 @@
+# Cloudflare Pages redirects for klorn.ai
+#
+# Retired interface languages (founder decision 2026-11-17: Klorn ships en/ko/zh).
+# The 60 pages under /ja/ /de/ /es/ /fr/ were turned into meta-refresh stubs
+# because GitHub Pages cannot issue a server-side redirect. On Pages they can be
+# real 301s, which is what a search engine needs to fold them into the English
+# page instead of indexing a near-empty document.
+#
+# Every stub's canonical is its English twin with the language prefix removed --
+# checked for all 60 -- so four wildcard rules express the whole rule. The stub
+# files stay in the tree: they are the fallback if this file is ever lost, and
+# check-website-lockstep.sh asserts they exist and point at a real English page.
+/ja/*  /:splat  301
+/de/*  /:splat  301
+/es/*  /:splat  301
+/fr/*  /:splat  301
