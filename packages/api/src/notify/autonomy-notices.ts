@@ -1,0 +1,128 @@
+/**
+ * Bell notices for per-contact consent (epic #1844), in the user's notification
+ * language (en / ko / zh; notification-strings.ts).
+ *
+ *  - noteGrantCreated: every new approval rings the bell, so an approval made
+ *    from a stolen session is visible to the user right away.
+ *  - noteConsentRollout: once per user, when auto mode is on but nobody is
+ *    approved yet: auto mode answers only approved people, nothing is sent
+ *    until the user approves someone.
+ *
+ * Fail-soft: a notice that cannot be written is logged, never thrown, so it
+ * can never undo the approval or break the sweep.
+ */
+
+import { loadSuggestions } from "../agentcore/autonomy-suggestions.js";
+import { prisma } from "../db.js";
+import { logDbFailure } from "../report-db-failure.js";
+import type { NotificationLanguage } from "./notification-strings.js";
+import { getUserNotificationLanguage } from "./notification-strings.js";
+
+/** Where the user manages approvals (web settings → Assistant, the replies panel). */
+export const AUTONOMY_SETTINGS_LINK = "/settings/assistant";
+/** One rollout notice per user, ever. */
+export const CONSENT_ROLLOUT_DEDUPE_KEY = "autonomy-consent-rollout";
+
+interface AutonomyCopy {
+  grantTitle: (address: string) => string;
+  grantBody: (address: string, inboxAddress: string) => string;
+  rolloutTitle: string;
+  rolloutBody: (suggested: number) => string;
+}
+
+export const AUTONOMY_COPY: Record<NotificationLanguage, AutonomyCopy> = {
+  en: {
+    grantTitle: (address) => `Klorn may now reply to ${address}`,
+    grantBody: (address, inboxAddress) =>
+      `You approved automatic replies to ${address} for mail on ${inboxAddress}. If this wasn't you, revoke it in Settings → Assistant.`,
+    rolloutTitle: "Choose who Klorn may reply to",
+    rolloutBody: (suggested) =>
+      suggested > 0
+        ? `Auto mode now replies only to people you approve. ${suggested} suggested from your sent mail. Nothing is sent until you approve them in Settings → Assistant.`
+        : "Auto mode now replies only to people you approve. Nothing is sent until you approve someone in Settings → Assistant.",
+  },
+  ko: {
+    grantTitle: (address) => `이제 Klorn이 ${address}에게 답장할 수 있어요`,
+    grantBody: (address, inboxAddress) =>
+      `${address}에게 자동 답장을 허락했어요(받은 메일함: ${inboxAddress}). 직접 하신 게 아니라면 설정 → 어시스턴트에서 취소하세요.`,
+    rolloutTitle: "Klorn이 답장할 사람을 골라 주세요",
+    rolloutBody: (suggested) =>
+      suggested > 0
+        ? `이제 자동 모드는 허락한 사람에게만 답장해요. 보낸 메일을 바탕으로 ${suggested}명을 추천했어요. 설정 → 어시스턴트에서 허락하기 전까지는 아무것도 보내지 않아요.`
+        : "이제 자동 모드는 허락한 사람에게만 답장해요. 설정 → 어시스턴트에서 누군가를 허락하기 전까지는 아무것도 보내지 않아요.",
+  },
+  zh: {
+    grantTitle: (address) => `Klorn 现在可以回复 ${address}`,
+    grantBody: (address, inboxAddress) =>
+      `你已允许对 ${inboxAddress} 收到的来自 ${address} 的邮件自动回复。如果不是你本人操作，请在“设置 → 助理”中撤销。`,
+    rolloutTitle: "请选择 Klorn 可以回复的人",
+    rolloutBody: (suggested) =>
+      suggested > 0
+        ? `自动模式现在只回复你允许的人。我们根据你发过的邮件推荐了 ${suggested} 人。在“设置 → 助理”中允许之前，不会发送任何邮件。`
+        : "自动模式现在只回复你允许的人。在“设置 → 助理”中允许某人之前，不会发送任何邮件。",
+  },
+};
+
+export async function noteGrantCreated(
+  userId: string,
+  grant: { address: string; inboxAddress: string },
+): Promise<void> {
+  try {
+    const copy = AUTONOMY_COPY[await getUserNotificationLanguage(userId)];
+    await prisma.notification.create({
+      data: {
+        userId,
+        type: "email",
+        isRead: false,
+        title: copy.grantTitle(grant.address),
+        message: copy.grantBody(grant.address, grant.inboxAddress),
+        link: AUTONOMY_SETTINGS_LINK,
+      },
+    });
+  } catch (err) {
+    logDbFailure("[AUTONOMY] grant notice failed", err);
+  }
+}
+
+/** Already posted? (cheap check before computing suggestions). */
+export async function consentRolloutNoted(userId: string): Promise<boolean> {
+  const row = await prisma.notification.findFirst({
+    where: { userId, dedupeKey: CONSENT_ROLLOUT_DEDUPE_KEY },
+    select: { id: true },
+  });
+  return row !== null;
+}
+
+export async function noteConsentRollout(userId: string, suggested: number): Promise<void> {
+  try {
+    const copy = AUTONOMY_COPY[await getUserNotificationLanguage(userId)];
+    await prisma.notification.create({
+      data: {
+        userId,
+        type: "email",
+        isRead: false,
+        dedupeKey: CONSENT_ROLLOUT_DEDUPE_KEY,
+        title: copy.rolloutTitle,
+        message: copy.rolloutBody(suggested),
+        link: AUTONOMY_SETTINGS_LINK,
+      },
+    });
+  } catch (err) {
+    const code = (err as { code?: unknown } | null)?.code;
+    if (code !== "P2002") logDbFailure("[AUTONOMY] consent rollout notice failed", err);
+  }
+}
+
+/**
+ * Auto mode is on but nobody is approved: tell the user once, with how many
+ * contacts their sent mail suggests. Fail-soft (logged, never thrown).
+ */
+export async function announceConsentRolloutOnce(userId: string): Promise<void> {
+  try {
+    if (await consentRolloutNoted(userId)) return;
+    const suggested = (await loadSuggestions(userId)).length;
+    await noteConsentRollout(userId, suggested);
+  } catch (err) {
+    logDbFailure("[AUTONOMY] consent rollout check failed", err);
+  }
+}

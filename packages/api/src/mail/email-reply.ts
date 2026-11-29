@@ -17,6 +17,12 @@ interface MatchedRule {
   ruleName: string;
   actionType: string;
   actionValue: string;
+  /**
+   * The rule's `from` names this sender's exact address (not a domain or
+   * suffix). Only then is the rule itself the user's consent to answer this
+   * person unattended (epic #1844, unattended-consent.ts).
+   */
+  namesSenderExactly: boolean;
 }
 
 /**
@@ -47,6 +53,22 @@ export function ruleSenderMatches(patterns: readonly string[], fromHeader: strin
     // A bare pattern is a domain; a dotless word ("com", a name) is not one.
     if (!pattern.includes(".")) return false;
     return domain === pattern || domain.endsWith(`.${pattern}`);
+  });
+}
+
+/**
+ * Does a rule's `from` name this sender's exact address? Exact address
+ * patterns only (an "@domain" or bare-domain pattern never counts), compared
+ * like ruleSenderMatches: one plain ASCII mailbox, lowercased. A rule naming
+ * the exact address is the user's own consent for that person (epic #1844).
+ */
+export function ruleNamesSenderExactly(patterns: readonly string[], fromHeader: string): boolean {
+  const written = parseAddress(fromHeader);
+  if (!isPlainAddress(written) || !ASCII_ONLY.test(written)) return false;
+  const address = written.toLowerCase();
+  return patterns.some((raw) => {
+    const pattern = raw.trim().toLowerCase();
+    return pattern.includes("@") && !pattern.startsWith("@") && pattern === address;
   });
 }
 
@@ -116,6 +138,7 @@ export async function checkAutoReplyRules(
         ruleName: rule.name,
         actionType: rule.actionType,
         actionValue: rule.actionValue,
+        namesSenderExactly: ruleNamesSenderExactly(conditions.from ?? [], email.from),
       };
     }
   }

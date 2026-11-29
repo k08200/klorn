@@ -58,13 +58,13 @@ eval floors, keyword fallback, prompt wording).
 - **`autoEligible` flag** computed on QUEUE and MEETING items: reversibility
   ≥.85 ∧ urgency <.5. Model scores only *veto*; since #678 (epic #1844)
   confidence and senderTrust are not inputs (they inverted on polished
-  impersonation). An unattended reply additionally needs the world-anchored
-  grant at send time (`agentcore/auto-mode-sent-evidence.ts`): the user sent
-  the recipient at least two mails with that address as the sole To
-  (`AUTO_MODE_MIN_SENT_EVIDENCE`), at least one provably human-written
-  (`AUTO_MODE_MIN_AUTHORED_SENDS`: Klorn saw the user send or approve it, or it
-  started its own Gmail thread), so an out-of-Klorn auto-responder cannot
-  manufacture the evidence.
+  impersonation). An unattended reply additionally needs the user's explicit
+  **per-contact consent** (epic #1844; `agentcore/unattended-consent.ts`): an
+  active `ContactAutonomyGrant` for exactly that mailbox on the inbox (and
+  account) the mail arrived on, or an AUTO_REPLY rule naming the exact address.
+  It is re-checked at the floor right before the send, and the grant id is
+  stamped on the ledger and the SentMessage. The sent history only *suggests*
+  whom to approve (`agentcore/autonomy-suggestions.ts`); it never grants.
   Until #678 it was reversibility ≥.85 ∧ confidence ≥.85 ∧ urgency <.5 ∧
   senderTrust ≥.5.
 - **Account mode** `attentionMode: BASIC | AUTO` (new, desktop-settable):

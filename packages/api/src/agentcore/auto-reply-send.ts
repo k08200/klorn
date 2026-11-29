@@ -1,6 +1,7 @@
 import { mintReceipt, sendEmailPayloadHash } from "../judge/attention-floor.js";
 import { AutoReplyBlockedByOrgError, orgCeilingsFor } from "../org/ceilings.js";
 import { executeToolCall } from "./tool-executor.js";
+import { type Consent, consentStillHolds } from "./unattended-consent.js";
 
 // A single RFC-ish email address: no whitespace, comma, semicolon, or angle
 // brackets, exactly one "@", and a dotted domain. Rejects a crafted From header
@@ -16,6 +17,18 @@ const SINGLE_EMAIL_RE = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/;
  *    wrong shape, truncated) — unproven is treated as not sent.
  */
 export type AutoReplyNotSentReason = "error" | "unsupported" | "unrecognized";
+
+/**
+ * The consent an unattended send relied on no longer holds at the floor
+ * (revoked, expired, account swapped, rule edited or disabled during the
+ * draft). Certainly not sent.
+ */
+export class AutoReplyConsentWithdrawnError extends Error {
+  constructor() {
+    super("auto-reply consent no longer holds");
+    this.name = "AutoReplyConsentWithdrawnError";
+  }
+}
 
 /**
  * Thrown by sendAutoReplyViaFloor when the send did not provably succeed.
@@ -90,7 +103,10 @@ export async function sendAutoReplyViaFloor(
   // The EmailMessage id being replied to. The executor resolves the source row
   // server-side and sends from THAT account (per-account routing, Phase 1) —
   // routing metadata only, deliberately outside the hashed payload bytes.
-  inReplyToEmailId?: string,
+  inReplyToEmailId: string,
+  // The per-contact consent this send relies on (epic #1844, unattended-consent.ts):
+  // re-checked below, last, and its grant id stamped on the SentMessage.
+  consent: Consent,
 ): Promise<void> {
   // An organization ceiling (org/ceilings.ts) is re-checked at the floor: the
   // pre-LLM guard already skipped this reply, unless the owner turned
@@ -102,6 +118,11 @@ export async function sendAutoReplyViaFloor(
     // header it was derived from is malformed or crafted (multi-recipient
     // smuggling). The caller's try/catch logs the skip.
     throw new Error("auto-reply recipient is not a single valid address");
+  }
+  // Consent re-checked here, last, after the seconds-long draft: a revoke, an
+  // expiry, an account swap or an edited rule in that window stops the send.
+  if (!(await consentStillHolds(userId, consent, { inReplyToEmailId, recipient }))) {
+    throw new AutoReplyConsentWithdrawnError();
   }
   const receipt = mintReceipt({
     action: "send_email",
@@ -120,12 +141,16 @@ export async function sendAutoReplyViaFloor(
       to: recipient,
       subject,
       body,
-      ...(inReplyToEmailId ? { in_reply_to_email_id: inReplyToEmailId } : {}),
+      in_reply_to_email_id: inReplyToEmailId,
     },
     receipt,
     // The user never saw this reply before it left: the executor records it
-    // as an auto reply, never as mail the user wrote (sent-messages.ts).
-    { sentOrigin: "auto_reply" },
+    // as an auto reply, never as mail the user wrote (sent-messages.ts), and
+    // stamps the grant it relied on.
+    {
+      sentOrigin: "auto_reply",
+      ...(consent.kind === "grant" ? { autonomyGrantId: consent.grantId } : {}),
+    },
   );
   assertSendSucceeded(result);
 }
