@@ -357,18 +357,21 @@ export function buildWelcomeEmail(
   const intro = hasFounder
     ? `I'm ${founder.name}, and I build Klorn.`
     : "I'm on the team that builds Klorn.";
-  const why =
-    "I made it because most inboxes interrupt you for everything. Klorn only interrupts you for what's actually worth it, and quietly handles the rest.";
+  // The signoff is either the founder or "The Klorn team", so the body's
+  // pronouns follow it — a team signoff under "I made it" reads as a mistake.
+  const why = `${hasFounder ? "I" : "We"} made it because most inboxes interrupt you for everything. Klorn only interrupts you for what's actually worth it, and sorts the rest so it's there when you're ready.`;
+  const ask = `${hasFounder ? "I'd" : "We'd"} really like to know. Just hit reply; it comes straight to ${hasFounder ? "me" : "us"}.`;
+  const opener = "Thanks for signing up — glad you're here.";
   const community = founder.communityUrl;
 
   const textLines = [
     `Hey ${first},`,
     "",
-    "I saw you just got set up — that's genuinely good to see.",
+    opener,
     `${intro} ${why}`,
     "",
     "Quick question — what's the one thing you want Klorn to get right for you?",
-    "I'd really like to know. Just hit reply; it comes straight to me.",
+    ask,
   ];
   if (community) {
     textLines.push("", `Want to talk it through? Come say hi here: ${community}`);
@@ -390,9 +393,9 @@ export function buildWelcomeEmail(
   const html = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 520px; margin: 0 auto; padding: 32px 20px; color: #1f2937; font-size: 16px; line-height: 1.6;">
       <p>Hey ${escapeHtml(first)},</p>
-      <p>I saw you just got set up — that's genuinely good to see.</p>
+      <p>${escapeHtml(opener)}</p>
       <p>${escapeHtml(intro)} ${escapeHtml(why)}</p>
-      <p><strong>Quick question — what's the one thing you want Klorn to get right for you?</strong><br />I'd really like to know. Just hit reply; it comes straight to me.</p>
+      <p><strong>Quick question — what's the one thing you want Klorn to get right for you?</strong><br />${escapeHtml(ask)}</p>
       ${communityHtml}
       <p>Thanks for giving it a try.</p>
       <p style="color: #6b7280;">${signoffHtml}</p>

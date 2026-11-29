@@ -88,6 +88,37 @@ describe("buildWelcomeEmail", () => {
     expect(text).not.toContain("Founder, Klorn");
   });
 
+  it("keeps the team voice consistent: no first-person 'I made it' / 'to me' under a team signoff", () => {
+    const { text, html } = buildWelcomeEmail("jane@acme.com", "Jane", TEAM);
+    expect(text).toContain("We made it because");
+    expect(text).toContain("it comes straight to us.");
+    expect(text).not.toContain("I made it because");
+    expect(text).not.toContain("straight to me");
+    expect(html).toContain("it comes straight to us.");
+  });
+
+  it("speaks in the founder's first person when a founder name is configured", () => {
+    const { text } = buildWelcomeEmail("jane@acme.com", "Jane", FOUNDER);
+    expect(text).toContain("I made it because");
+    expect(text).toContain("it comes straight to me.");
+  });
+
+  it("thanks the user for signing up instead of claiming to have watched their setup", () => {
+    for (const who of [FOUNDER, TEAM]) {
+      const { text, html } = buildWelcomeEmail("jane@acme.com", "Jane", who);
+      expect(text).toContain("Thanks for signing up — glad you're here.");
+      expect(html).toContain("Thanks for signing up — glad you're here.");
+      expect(text).not.toContain("got set up");
+    }
+  });
+
+  it("does not imply Klorn acts on the user's mail on its own", () => {
+    const { text, html } = buildWelcomeEmail("jane@acme.com", "Jane", FOUNDER);
+    expect(text).toContain("sorts the rest so it's there when you're ready");
+    expect(html).toContain("sorts the rest so it's there when you're ready");
+    expect(text).not.toContain("handles the rest");
+  });
+
   it("includes the community line only when a community URL is set", () => {
     const without = buildWelcomeEmail("jane@acme.com", "Jane", FOUNDER);
     expect(without.text).not.toContain("Come say hi");
