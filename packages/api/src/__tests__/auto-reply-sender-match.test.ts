@@ -69,3 +69,15 @@ describe("ruleSenderMatches — review hardening", () => {
     expect(ruleSenderMatches(["boss@company.com"], "boss+x@company.com")).toBe(false);
   });
 });
+
+describe("ruleNamesSenderExactly — a rule's exact address is consent, a domain is not (epic #1844)", () => {
+  it("is true only for an exact address pattern equal to the sender's mailbox", async () => {
+    const { ruleNamesSenderExactly } = await import("../mail/email-reply.js");
+    expect(ruleNamesSenderExactly(["Boss@Company.com"], "Boss <boss@company.com>")).toBe(true);
+    expect(ruleNamesSenderExactly(["@company.com"], "boss@company.com")).toBe(false);
+    expect(ruleNamesSenderExactly(["company.com"], "boss@company.com")).toBe(false);
+    expect(ruleNamesSenderExactly(["other@company.com"], "boss@company.com")).toBe(false);
+    expect(ruleNamesSenderExactly(["kate@company.com"], "Kate@company.com")).toBe(false);
+    expect(ruleNamesSenderExactly(["boss@company.com"], "a@x.com, boss@company.com")).toBe(false);
+  });
+});

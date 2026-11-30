@@ -184,6 +184,15 @@ describe("sendEmail / createDraft / getReplyHeaders", () => {
     ]);
   });
 
+  it("refuses an unattended reply: Graph's JSON send cannot carry Auto-Submitted (RFC 3834)", async () => {
+    const result = await outlookMailActions.sendEmail("u1", "to@x.com", "S", "B", [], {
+      linkedInboxAccountId: ROW,
+      autoSubmitted: "auto-replied",
+    });
+    expect(result).toMatchObject({ unsupported: true, error: expect.any(String) });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("sendEmail without a linked inbox id soft-fails (never falls back to primary)", async () => {
     const result = await outlookMailActions.sendEmail("u1", "to@x.com", "S", "B");
     expect(result).toMatchObject({ error: expect.any(String) });

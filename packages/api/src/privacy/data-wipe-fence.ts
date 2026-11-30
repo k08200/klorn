@@ -159,6 +159,8 @@ export const UNFENCED_MODELS: Record<string, string> = {
     "an in-flight Send's claim (mail id + payload hash), released once its receipt is written; that receipt insert is fenced",
   OrgMembership: "organization membership, an account relationship with no mail data",
   AvailabilityGrant: "the free/busy consent the user sets, no mail data; the wipe resets it",
+  ContactAutonomyGrant:
+    "per-contact consent the user sets (an address they approved), no mail data; the wipe deletes it",
 };
 
 /** Fenced tables without a userId: the owner is the parent row's. */

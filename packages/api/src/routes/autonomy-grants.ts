@@ -1,0 +1,120 @@
+/**
+ * Per-contact consent routes (epic #1844, "per-contact consent"): the user
+ * approves, per inbox and per address, that Klorn may answer that person
+ * unattended, and revokes it. Session-authenticated only (requireAuth; API
+ * keys never pass it), rate limited. These are the ONLY routes that write a
+ * ContactAutonomyGrant (autonomy-grant-write-guard.test.ts).
+ *
+ * Registered at /api/autonomy.
+ */
+
+import type { FastifyInstance } from "fastify";
+import {
+  currentInboxAddress,
+  grantContact,
+  InboxAddressUnknownError,
+  InvalidGrantAddressError,
+  listActiveReplyGrants,
+  normalizeGrantAddress,
+  PRIMARY_INBOX,
+  revokeGrant,
+} from "../agentcore/autonomy-grants.js";
+import { loadSuggestions } from "../agentcore/autonomy-suggestions.js";
+import { getUserId, requireAuth } from "../auth.js";
+import { noteGrantCreated } from "../notify/autonomy-notices.js";
+
+/** Approvals and revokes per user per minute: a person, not a script. */
+const WRITE_RATE_LIMIT = { max: 30, timeWindow: "1 minute" } as const;
+
+const GRANT_BODY = {
+  type: "object",
+  additionalProperties: false,
+  required: ["address"],
+  properties: {
+    address: { type: "string", minLength: 3, maxLength: 320 },
+    inbox: { type: "string", minLength: 1, maxLength: 64 },
+    via: { type: "string", enum: ["SETTINGS", "SUGGESTION"] },
+  },
+} as const;
+
+export async function autonomyGrantRoutes(app: FastifyInstance) {
+  app.get("/contacts", { preHandler: requireAuth }, async (request) => {
+    const userId = getUserId(request);
+    const [grants, suggestions] = await Promise.all([
+      listActiveReplyGrants(userId),
+      loadSuggestions(userId),
+    ]);
+    return {
+      grants: grants.map((g) => ({
+        id: g.id,
+        inbox: g.inbox,
+        inboxAddress: g.inboxAddress,
+        address: g.address,
+        grantedAt: g.grantedAt.toISOString(),
+        grantedVia: g.grantedVia,
+        expiresAt: g.expiresAt ? g.expiresAt.toISOString() : null,
+      })),
+      suggestions,
+    };
+  });
+
+  app.post(
+    "/contacts",
+    {
+      preHandler: requireAuth,
+      schema: { body: GRANT_BODY },
+      config: { rateLimit: WRITE_RATE_LIMIT },
+    },
+    async (request, reply) => {
+      const userId = getUserId(request);
+      const body = request.body as { address: string; inbox?: string; via?: string };
+      const inbox = body.inbox ?? PRIMARY_INBOX;
+      const via = body.via === "SUGGESTION" ? "SUGGESTION" : "SETTINGS";
+      try {
+        const result = await grantContact({
+          userId,
+          grantedBy: userId,
+          inbox,
+          address: body.address,
+          via,
+        });
+        if (result.created) {
+          const address = normalizeGrantAddress(body.address) ?? body.address;
+          const inboxAddress =
+            (await currentInboxAddress(userId, inbox === PRIMARY_INBOX ? null : inbox)) ?? inbox;
+          await noteGrantCreated(userId, { address, inboxAddress });
+        }
+        return reply.code(result.created ? 201 : 200).send({
+          success: true,
+          grantId: result.id,
+          created: result.created,
+        });
+      } catch (err) {
+        if (err instanceof InvalidGrantAddressError) {
+          return reply
+            .code(400)
+            .send({ success: false, error: "Enter one email address (not a domain)." });
+        }
+        if (err instanceof InboxAddressUnknownError) {
+          return reply.code(400).send({
+            success: false,
+            error: "That inbox is not connected, or its address is unknown.",
+          });
+        }
+        throw err;
+      }
+    },
+  );
+
+  app.delete(
+    "/contacts/:id",
+    { preHandler: requireAuth, config: { rateLimit: WRITE_RATE_LIMIT } },
+    async (request, reply) => {
+      const userId = getUserId(request);
+      const { id } = request.params as { id: string };
+      const revoked = await revokeGrant({ userId, grantId: id });
+      if (!revoked) return reply.code(404).send({ success: false, error: "No such approval" });
+      return { success: true };
+    },
+  );
+}

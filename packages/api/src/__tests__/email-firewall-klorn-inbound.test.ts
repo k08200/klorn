@@ -138,6 +138,16 @@ describe("a Klorn mailbox message in the shared store", () => {
       authentication: { spf: "pass", dkim: "pass", dmarc: "fail" },
       // The mailbox's DMARC verdict, stored for the unattended-reply gate.
       dmarcPass: false,
+      // The RFC 3834 headers as received (none on this mail), for the
+      // unattended-reply guards: captured, so known, not null.
+      autoResponseHeaders: {
+        autoSubmitted: null,
+        precedence: null,
+        listId: null,
+        xAutoreply: null,
+        xAutorespond: null,
+        xAutoResponseSuppress: null,
+      },
     });
   });
 });

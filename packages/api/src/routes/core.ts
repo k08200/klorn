@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { FastifyInstance } from "fastify";
+import { listGrants } from "../agentcore/autonomy-grants.js";
 import { getUserId, requireAdmin, requireAuth } from "../auth.js";
 import { db, prisma } from "../db.js";
 import { exportDriveFiles } from "../drive/drive-export.js";
@@ -98,6 +99,7 @@ export function registerCoreRoutes(app: FastifyInstance): void {
       notifications,
       automationConfig,
       agentLogs,
+      contactAutonomyGrants,
     ] = await Promise.all([
       prisma.task.findMany({ where: { userId } }),
       prisma.note.findMany({ where: { userId } }),
@@ -120,6 +122,8 @@ export function registerCoreRoutes(app: FastifyInstance): void {
         orderBy: { createdAt: "desc" },
         take: 200,
       }),
+      // Every approval for unattended replies, revoked ones included (epic #1844).
+      listGrants(userId),
     ]);
     return {
       tasks,
@@ -132,6 +136,7 @@ export function registerCoreRoutes(app: FastifyInstance): void {
       notifications,
       automationConfig,
       agentLogs,
+      contactAutonomyGrants,
       exportedAt: new Date().toISOString(),
     };
   });

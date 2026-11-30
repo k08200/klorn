@@ -462,6 +462,15 @@ export const outlookMailActions: MailProviderActions = {
     attachments = [],
     options,
   ): Promise<SendMailResult> => {
+    // Graph's JSON send only takes x- headers (internetMessageHeaders), so an
+    // unattended reply could not carry Auto-Submitted (RFC 3834). Refuse it
+    // rather than send it unmarked; a MIME send would be the way to support it.
+    if (options?.autoSubmitted) {
+      return {
+        unsupported: true,
+        error: "Automatic replies are not available for this mailbox yet.",
+      };
+    }
     const ctx = await ctxFor(userId, options?.linkedInboxAccountId);
     if ("error" in ctx) return ctx;
     if (options?.replyToProviderMessageId) {
