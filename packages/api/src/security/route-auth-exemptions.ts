@@ -212,6 +212,10 @@ export const ROUTE_AUTH_EXEMPTIONS: Readonly<Record<string, RouteAuthExemption>>
     kind: "public",
     why: "RFC 9728 metadata for POST /api/mcp (path-suffixed form); static config, no user data.",
   },
+  "GET /api/mcp-oauth/authorize": {
+    kind: "oauth-flow",
+    why: "MCP OAuth authorize: the browser arrives from Claude or ChatGPT before any session; the request is parked and the decision needs a session.",
+  },
 
   // --- Login-free marketing demo.
   "POST /api/playground/classify": {

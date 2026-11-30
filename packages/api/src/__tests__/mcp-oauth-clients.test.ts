@@ -42,9 +42,11 @@ beforeEach(() => {
 
 describe("ALLOWED_OAUTH_CLIENTS", () => {
   it("names exactly Claude and ChatGPT, each pinned to its own redirect host", () => {
-    expect(ALLOWED_OAUTH_CLIENTS.map((c) => [c.clientId, c.redirectHost, c.label])).toEqual([
-      [CLAUDE, "claude.ai", "Claude"],
-      [CHATGPT, "chatgpt.com", "ChatGPT"],
+    expect(
+      ALLOWED_OAUTH_CLIENTS.map((c) => [c.clientId, c.redirectHost, c.label, c.operator]),
+    ).toEqual([
+      [CLAUDE, "claude.ai", "Claude", "Anthropic"],
+      [CHATGPT, "chatgpt.com", "ChatGPT", "OpenAI"],
     ]);
   });
 });
@@ -74,6 +76,7 @@ describe("resolveOAuthClient", () => {
       client: {
         clientId: CLAUDE,
         label: "Claude",
+        operator: "Anthropic",
         redirectHost: "claude.ai",
         redirectUris: ["https://claude.ai/api/mcp/auth_callback"],
       },
@@ -125,6 +128,7 @@ describe("resolveOAuthClient", () => {
       { redirect_uris: [] },
       { redirect_uris: "https://claude.ai/api/mcp/auth_callback" },
     ]) {
+      clearOAuthClientCache();
       const body = claudeDocument(overrides);
       const result = await resolveOAuthClient(CLAUDE, { fetchDocument: async () => ok(body) });
       expect(result, JSON.stringify(overrides)).toEqual({
@@ -192,6 +196,7 @@ describe("resolveOAuthClient", () => {
       { status: 302, body: claudeDocument() },
       { status: 500, body: claudeDocument() },
     ]) {
+      clearOAuthClientCache();
       const result = await resolveOAuthClient(CLAUDE, { fetchDocument: async () => response });
       expect(result, JSON.stringify(response.status)).toEqual({
         ok: false,
@@ -258,13 +263,38 @@ describe("resolveOAuthClient — caching", () => {
     }
   });
 
-  it("does not cache failures", async () => {
+  it("remembers a refused document for 30 seconds, then fetches again", async () => {
+    let now = 0;
     const fetchDocument = vi
       .fn<() => Promise<ClientDocumentResponse>>()
       .mockResolvedValueOnce({ status: 503, body: "" })
       .mockResolvedValueOnce(ok(claudeDocument()));
-    expect((await resolveOAuthClient(CLAUDE, { fetchDocument })).ok).toBe(false);
-    expect((await resolveOAuthClient(CLAUDE, { fetchDocument })).ok).toBe(true);
+    const deps = { fetchDocument, now: () => now };
+    expect((await resolveOAuthClient(CLAUDE, deps)).ok).toBe(false);
+    now = 29_999;
+    expect(await resolveOAuthClient(CLAUDE, deps)).toEqual({
+      ok: false,
+      error: "invalid_client_metadata",
+    });
+    expect(fetchDocument).toHaveBeenCalledTimes(1);
+    now = 30_000;
+    expect((await resolveOAuthClient(CLAUDE, deps)).ok).toBe(true);
+    expect(fetchDocument).toHaveBeenCalledTimes(2);
+  });
+
+  it("remembers a failed fetch for 30 seconds too", async () => {
+    let now = 0;
+    const fetchDocument = vi.fn(async (): Promise<ClientDocumentResponse> => {
+      throw new Error("ECONNRESET");
+    });
+    const deps = { fetchDocument, now: () => now };
+    await resolveOAuthClient(CLAUDE, deps);
+    now = 10_000;
+    expect(await resolveOAuthClient(CLAUDE, deps)).toEqual({
+      ok: false,
+      error: "client_metadata_unavailable",
+    });
+    expect(fetchDocument).toHaveBeenCalledTimes(1);
   });
 
   it("shares one in-flight fetch between concurrent lookups", async () => {

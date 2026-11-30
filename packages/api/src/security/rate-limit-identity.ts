@@ -15,8 +15,9 @@ import { type CidrRule, isRateLimitAllowedIp } from "./scanner-allowlist.js";
  * is request.ip: under trustProxy, the leftmost X-Forwarded-For entry.
  */
 
-const GLOBAL_MAX_PER_WINDOW = 100;
-const GLOBAL_WINDOW = "1 minute";
+/** Exported so a dark route's own limit can fall back to it (routes/mcp-oauth.ts). */
+export const GLOBAL_MAX_PER_WINDOW = 100;
+export const GLOBAL_WINDOW = "1 minute";
 
 interface AllowListRequest extends ClientAddressRequest {
   readonly url?: string;

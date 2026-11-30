@@ -32,6 +32,36 @@ export interface McpOAuthSettings {
   readonly authorizationEndpoint: string;
   readonly tokenEndpoint: string;
   readonly revocationEndpoint: string;
+  /** The web app's consent page; GET /authorize sends the browser there. */
+  readonly consentPageUrl: string;
+}
+
+/** Where the web app runs when WEB_URL is unset in development and test (other flows agree). */
+const DEV_WEB_URL = "http://localhost:8001";
+export const CONSENT_PAGE_PATH = "/oauth/consent";
+
+/**
+ * The consent page URL under WEB_URL (the web app's base, as the login and
+ * link flows use it), or null when WEB_URL is missing outside development and
+ * test, unparsable, or not https (loopback http allowed in development).
+ */
+export function consentPageUrl(
+  raw: string | undefined,
+  opts: { allowLoopbackHttp: boolean },
+): string | null {
+  const value = (raw ?? "").trim() || (opts.allowLoopbackHttp ? DEV_WEB_URL : "");
+  if (!value) return null;
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return null;
+  }
+  if (url.username || url.password || url.search || url.hash) return null;
+  const loopbackHttp =
+    url.protocol === "http:" && opts.allowLoopbackHttp && LOOPBACK_HOSTS.has(url.hostname);
+  if (url.protocol !== "https:" && !loopbackHttp) return null;
+  return `${url.origin}${url.pathname.replace(/\/+$/, "")}${CONSENT_PAGE_PATH}`;
 }
 
 /**
@@ -63,14 +93,18 @@ export function parseIssuer(
 
 /**
  * The live settings, or null while the server must stay dark (flag off, or
- * MCP_OAUTH_ISSUER unusable). Read per request so a flip needs no redeploy.
+ * MCP_OAUTH_ISSUER or WEB_URL unusable). Read per request so a flip needs no
+ * redeploy.
  */
 export function mcpOAuthSettings(): McpOAuthSettings | null {
   if (!mcpOAuthEnabled()) return null;
   // Fails closed: an unset or unexpected NODE_ENV counts as a real deployment.
-  const issuer = parseIssuer(process.env.MCP_OAUTH_ISSUER, { allowLoopbackHttp: isDevOrTestEnv() });
-  if (!issuer) return null;
+  const allowLoopbackHttp = isDevOrTestEnv();
+  const issuer = parseIssuer(process.env.MCP_OAUTH_ISSUER, { allowLoopbackHttp });
+  const consent = consentPageUrl(process.env.WEB_URL, { allowLoopbackHttp });
+  if (!issuer || !consent) return null;
   return {
+    consentPageUrl: consent,
     issuer,
     resource: `${issuer}${MCP_RESOURCE_PATH}`,
     protectedResourceMetadataUrl: `${issuer}${PROTECTED_RESOURCE_METADATA_PATH}${MCP_RESOURCE_PATH}`,

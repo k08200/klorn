@@ -63,9 +63,11 @@ Both follow the MCP authorisation spec (revision 2026-07-28, unchanged from
 
 7. **Consent lives on the web app, not the API host.** The web session is a
    JWT in localStorage, never a cookie, so `GET /authorize` on `api.klorn.ai`
-   cannot see who is signed in. It validates the request, stores it as a
-   pending request (10 minutes), and redirects to
-   `<WEB_URL>/oauth/consent?request=<id>`. That page signs the user in if
+   cannot see who is signed in. It validates the request, parks it in memory
+   for 10 minutes (like `auth/pending-links.ts`: one API instance, a restart
+   means "start again"), sets a browser binding cookie, and redirects to
+   `<WEB_URL>/oauth/consent#request=<handle>` (fragment: never sent to the
+   web host or in a Referer). That page signs the user in if
    needed (`/login?next=`), shows the client and the redirect host from our
    allowlist (never the self-asserted `client_name`), and posts the decision
    to the API with the session JWT. The API answers with the redirect URL,
@@ -96,9 +98,10 @@ invalid.
 | `GET /.well-known/oauth-authorization-server` | public | 1 |
 | `GET /.well-known/oauth-protected-resource` | public | 1 |
 | `GET /.well-known/oauth-protected-resource/api/mcp` | public | 1 |
-| `GET /api/mcp-oauth/authorize` | public (validates client) | 2 |
-| `GET /api/mcp-oauth/requests/:id` | session | 2 |
-| `POST /api/mcp-oauth/requests/:id/decision` | session | 2 |
+| `GET /api/mcp-oauth/authorize` | public (validates client) | 2a |
+| `GET /api/mcp-oauth/requests/:handle` | session + binding cookie + entitlement | 2a |
+| `POST /api/mcp-oauth/requests/:handle/decision` | session + binding cookie + entitlement | 2a |
+| `<WEB_URL>/oauth/consent` (web page) | session | 2b |
 | `POST /api/mcp-oauth/token` (form-encoded) | PKCE / refresh token | 3 |
 | `POST /api/mcp-oauth/revoke` (RFC 7009) | the token itself | 3 |
 | `POST /api/mcp` (accepts `klorn_oat_`) | access token | 4 |
@@ -127,7 +130,7 @@ Failures are not cached.
 From the security review of PR 1 (2026-11-29). Each is a merge blocker for
 the PR named.
 
-- **Consent phishing (PR 2).** The pending request, not the user, is the
+- **Consent phishing (PR 2a binding and claim, done; PR 2b screen).** The pending request, not the user, is the
   untrusted party: an attacker can start a flow in their own Claude or
   ChatGPT account and send the victim the consent link.
   - `GET /authorize` sets a same-site, `HttpOnly`, `Secure` binding cookie on
@@ -149,8 +152,32 @@ the PR named.
   the stored canonical URIs exactly. An unknown client or a bad
   `redirect_uri` renders an error and never redirects. `resource` must equal
   the one resource value. `/login?next=` keeps using `safeRelativePath`.
-- **Unauthenticated writes (PR 2).** Per-address rate limit on
-  `GET /authorize`, a cap on pending rows, and a TTL sweep.
+- **Unauthenticated writes (PR 2a, done).** `GET /authorize` allows 10
+  requests a minute per address and parks at most 5 live requests per address
+  (IPv6 by /64, `clientAddressBucket`) out of 1000 in all; a sweep drops
+  expired ones. While dark the route keeps the global limit, so a burst sees
+  the same 404s as an unknown route. A client document that failed to fetch
+  or validate is remembered for 30 seconds, so a flood cannot turn into
+  outbound fetches. The binding cookie is `__Host-` (Path=/, no Domain), so a
+  sibling host under klorn.ai cannot plant one.
+- **Consent page (PR 2b).** Calls the issuer host (`api.klorn.ai`), not
+  `NEXT_PUBLIC_API_URL`: production's API base is `klorn-api.onrender.com`,
+  another site, where the binding cookie would never be sent. The host comes
+  from a build switch (`NEXT_PUBLIC_MCP_OAUTH_API_URL`), never from the URL
+  (a forged link would receive the session token); the switch adds exactly
+  that origin to `connect-src`, and unset the CSP stays byte for byte
+  (`scripts/check-csp.mjs`, Picker precedent). Calls with `credentials: "include"`;
+  `Referrer-Policy: no-referrer` and `frame-ancestors 'none'`; navigates with
+  `location.replace` so the handle leaves history; explains `WRONG_BROWSER`
+  as "start again from Claude/ChatGPT"; a browser smoke test of the cookie
+  across a real cross-site redirect, Safari included (local dev needs https
+  or a Chromium browser: `__Host-` requires Secure).
+- **Entitlement (PR 3, 4).** Approval needs entitlement today; the token
+  endpoint checks it again at redemption and refresh, and `/api/mcp` on
+  every call, so a lapsed subscription stops a connected client.
+- **One instance.** Pending requests and codes live in process memory, like
+  login handoff codes. A second API instance would need them in the
+  database first.
 - **Code replay (PR 3).** Consume with a conditional update
   (`WHERE consumedAt IS NULL`); a wrong verifier burns the code; a replay
   revokes the grant and every token minted from it.
@@ -177,15 +204,26 @@ the PR named.
   and the privacy policy names this flow. Founder check on the verification
   impact before the flip.
 
-## Data (PR 2 and 3)
+## Data
 
-- `McpOAuthRequest`: pending authorisation request. No `userId` (nobody is
-  known yet), so system-only under RLS. Deleted when decided or expired.
-- `McpOAuthGrant`: one per approval. `userId`, `clientId`, `permission`,
-  `scope`, `resource`, the authorisation code hash, challenge, redirect URI,
-  code expiry and consumption, `lastUsedAt`, `revokedAt`. Tenant RLS. In
-  `UNFENCED_MODELS` (an account action, like `ApiKey`). `purgeUserData`
-  revokes it.
+In memory (PR 2a), keyed by SHA-256 of the value handed out and bounded at
+1000 entries each; a full store refuses rather than evicting a live flow:
+
+- Pending authorisation requests (`mcp-oauth/pending-authorizations.ts`),
+  10 minutes: the validated request, the binding cookie's digest, and the
+  user who claimed it.
+- Authorisation codes (`mcp-oauth/authorization-codes.ts`), 2 minutes,
+  single use; a redeemed code stays as a tombstone until it would have
+  expired, so a replay is recognised. Each carries `consentedAt` and
+  `consentVersion` for the grant.
+
+In the database (PR 3):
+
+- `McpOAuthGrant`: created at the first token exchange, not at approval, so
+  an abandoned flow leaves no row. `userId`, `clientId`, client label,
+  `permission`, `resource`, `consentedAt`, `consentVersion`, `lastUsedAt`,
+  `revokedAt`. Tenant RLS. In `UNFENCED_MODELS` (an account action, like
+  `ApiKey`). `purgeUserData` revokes it.
 - `McpOAuthToken`: `tokenHash` (unique), `kind` (access or refresh),
   `grantId`, `expiresAt`, `rotatedAt`, `revokedAt`. Parent-scoped through the
   grant. A sweep deletes expired rows.
@@ -194,7 +232,9 @@ the PR named.
 
 1. Design doc, flag and issuer config, client allowlist and metadata
    resolver, the three metadata routes.
-2. Schema, `GET /authorize`, the consent API, the consent page.
+2. a. `GET /authorize`, the consent API, in-memory requests and codes, the
+   binding cookie (no schema change). b. The web consent page and its
+   en/ko/zh strings, including the Limited Use disclosure.
 3. Token and revoke endpoints, rotation, replay handling, expiry sweep.
 4. `POST /api/mcp` accepts access tokens; `WWW-Authenticate`; rate-limit key
    for tokens; `purgeUserData`.
@@ -205,6 +245,9 @@ the PR named.
 
 - All five PRs merged and deployed; `MCP_OAUTH_ISSUER=https://api.klorn.ai`
   and `WEB_URL` pointing at the web app in Render.
+- Web: `NEXT_PUBLIC_MCP_OAUTH_API_URL=https://api.klorn.ai` in the Cloudflare
+  Pages build, landing together with the `public/_headers` CSP that includes
+  it (`check-static-export.mjs` fails a build where the two disagree).
 - Security review of the whole flow (code replay, refresh reuse, open
   redirect, consent CSRF, token leakage in logs and Sentry).
 - End to end with a real claude.ai account and a ChatGPT plan that has
