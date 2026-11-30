@@ -39,6 +39,7 @@
  */
 
 import type { FastifyInstance } from "fastify";
+import { revokeGrantsBeforeUnlink } from "../agentcore/autonomy-unlink.js";
 import { getUserId, requireAuth } from "../auth.js";
 import {
   canConnectNewMailAccount,
@@ -410,9 +411,14 @@ function wayOutRoutes(
       }
       // No email (the legacy client shape) removes every account for this
       // provider — exactly what the old single-account disconnect did.
-      await prisma.linkedInboxAccount.deleteMany({
-        where: { userId, provider: cfg.provider, ...(email ? { email } : {}) },
-      });
+      const where = { userId, provider: cfg.provider, ...(email ? { email } : {}) };
+      const unlinked = await prisma.linkedInboxAccount.findMany({ where, select: { id: true } });
+      // Approvals on these inboxes end first (epic #1844); a failure stops the unlink.
+      await revokeGrantsBeforeUnlink(
+        userId,
+        unlinked.map((row) => row.id),
+      );
+      await prisma.linkedInboxAccount.deleteMany({ where });
       return { ok: true };
     });
   };

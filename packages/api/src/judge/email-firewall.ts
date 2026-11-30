@@ -216,6 +216,11 @@ export async function persistGmailEmail(
       // DMARC for the From domain (Gmail's own verdict, or the Klorn
       // mailbox's); null when the producer has none. Gates auto-mode replies.
       ...dmarcPassColumn(email),
+      // The RFC 3834 headers, as received (Gmail, the Klorn mailbox); null =
+      // not captured, which every unattended reply refuses.
+      ...(email.autoResponseHeaders
+        ? { autoResponseHeaders: { ...email.autoResponseHeaders } }
+        : {}),
       // Only IMAP producers have it (imap-sync.ts); every other row stays null.
       ...(email.messageIdHeader ? { messageIdHeader: email.messageIdHeader } : {}),
     },

@@ -22,7 +22,11 @@
 
 import { randomUUID } from "node:crypto";
 
-import type { MailAttachment, ReplyThreadingHeaders } from "./providers/types.js";
+import type {
+  AutoResponseMarking,
+  MailAttachment,
+  ReplyThreadingHeaders,
+} from "./providers/types.js";
 import { replyHeaderLines } from "./reply-headers.js";
 
 /** RFC 5321 hard limit — reject before any parsing to keep validation O(1). */
@@ -374,11 +378,22 @@ function attachmentLines(
   });
 }
 
-/** From, To, Subject, then (standalone only) Date and Message-ID, then reply headers. */
+/** RFC 3834 §5 marking of an unattended reply: exact literal only, nothing caller-written. */
+function autoResponseLines(marking: unknown): string[] {
+  const value = (marking as AutoResponseMarking | null | undefined)?.autoSubmitted;
+  return value === "auto-replied"
+    ? ["Auto-Submitted: auto-replied", "X-Auto-Response-Suppress: All"]
+    : [];
+}
+
+/**
+ * From, To, Subject, then (standalone only) Date and Message-ID, then reply
+ * headers, then the unattended-reply marking.
+ */
 function addressingLines(
   to: string,
   subject: string,
-  threading: ReplyThreadingHeaders | undefined,
+  threading: (ReplyThreadingHeaders & AutoResponseMarking) | undefined,
   standalone: StandaloneHeaders | undefined,
 ): string[] {
   return [
@@ -394,6 +409,7 @@ function addressingLines(
         ]
       : []),
     ...replyHeaderLines(threading),
+    ...autoResponseLines(threading),
   ];
 }
 
@@ -407,7 +423,7 @@ export function buildPlainTextMime(
   subject: string,
   body: string,
   attachments: readonly MailAttachment[] = [],
-  threading?: ReplyThreadingHeaders,
+  threading?: ReplyThreadingHeaders & AutoResponseMarking,
   standalone?: StandaloneHeaders,
 ): string {
   const head = addressingLines(to, subject, threading, standalone);
@@ -438,7 +454,7 @@ export function buildPlainTextRawEmail(
   subject: string,
   body: string,
   attachments: readonly MailAttachment[] = [],
-  threading?: ReplyThreadingHeaders,
+  threading?: ReplyThreadingHeaders & AutoResponseMarking,
 ): string {
   return Buffer.from(buildPlainTextMime(to, subject, body, attachments, threading)).toString(
     "base64url",

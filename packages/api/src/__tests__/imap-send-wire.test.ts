@@ -348,6 +348,21 @@ describe.each<Security>([
     expect(h.append).toHaveBeenCalledTimes(1);
     await until(() => server.closed(), "the server to see the connection end");
   });
+
+  it("an unattended reply goes on the wire marked Auto-Submitted (RFC 3834)", async () => {
+    const server = await startServer("ok", security);
+    pointRegistryAt(server.port, security);
+    const result = await naver.sendEmail("u1", "bob@example.com", "Hi", "Hello", [], {
+      linkedInboxAccountId: "row-1",
+      autoSubmitted: "auto-replied",
+    });
+    expect(result).toMatchObject({ success: true });
+    await settle();
+    const head = (server.data() ?? "").split("\r\n\r\n")[0].split("\r\n");
+    expect(head).toContain("Auto-Submitted: auto-replied");
+    expect(head).toContain("X-Auto-Response-Suppress: All");
+    await until(() => server.closed(), "the server to see the connection end");
+  });
 });
 
 describe("a connection that never came up", () => {

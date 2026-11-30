@@ -9,6 +9,7 @@ import { type gmail_v1, google } from "googleapis";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { Semaphore } from "../semaphore.js";
 import { extractAttachmentContentIsolated } from "./attachment-extract-isolated.js";
+import { type AutoResponseHeaders, readAutoResponseHeaders } from "./auto-response-headers.js";
 import { isPlainAddress, parseAddress } from "./email-address.js";
 import { isReadableEmailAttachment } from "./email-attachment-text.js";
 import type { RawEmailAttachment } from "./email-attachments.js";
@@ -75,6 +76,13 @@ export interface GmailRawEmail {
   hasCalendarInvite?: boolean;
   /** Gmail's DMARC verdict for the From domain (gmailDmarcPass); null = none. */
   dmarcPass?: boolean | null;
+  /**
+   * The RFC 3834 headers as received, persisted on create into
+   * EmailMessage.autoResponseHeaders for the unattended reply guards. Set by
+   * the producers that read headers (Gmail, the Klorn mailbox); absent (IMAP,
+   * Outlook) stays null, which the guards read as unknown and refuse.
+   */
+  autoResponseHeaders?: AutoResponseHeaders | null;
 }
 
 /** Longest header value kept for the shadow signals. */
@@ -163,6 +171,12 @@ export function readShadowHeaders(headers: HeaderList, payload: MimePart) {
     const value = headers.find((h) => h.name?.toLowerCase() === name.toLowerCase())?.value;
     return value ? value.slice(0, SHADOW_HEADER_MAX_CHARS) : null;
   };
+  const getAll = (name: string): string | null => {
+    const values = headers
+      .filter((h) => h.name?.toLowerCase() === name.toLowerCase() && h.value)
+      .map((h) => h.value as string);
+    return values.length > 0 ? values.join("\n") : null;
+  };
   return {
     listId: get("List-Id"),
     precedence: get("Precedence"),
@@ -170,6 +184,8 @@ export function readShadowHeaders(headers: HeaderList, payload: MimePart) {
     dateHeader: get("Date"),
     hasCalendarInvite: hasCalendarPart(payload, 0),
     dmarcPass: gmailDmarcPass(headers),
+    // Every value of a repeated header, one per line (auto-response-headers.ts).
+    autoResponseHeaders: readAutoResponseHeaders(getAll),
   };
 }
 

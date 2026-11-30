@@ -63,6 +63,11 @@ export interface SentMessageInput {
    * update, so it cannot overwrite a label recorded at send time.
    */
   inferredOrigin?: SentOrigin;
+  /**
+   * The per-contact consent an unattended reply relied on (epic #1844).
+   * Written whenever given (create or update); the scan never gives it.
+   */
+  autonomyGrantId?: string;
 }
 
 /**
@@ -90,6 +95,9 @@ export async function recordSentMessage(userId: string, input: SentMessageInput)
         sentAt: fields.sentAt,
         inbox: fields.inbox,
         ...originField,
+        // Only Klorn's unattended send passes it; the scan never does, so a
+        // scan that won the insert cannot erase it.
+        ...(fields.autonomyGrantId ? { autonomyGrantId: fields.autonomyGrantId } : {}),
       },
     });
   try {

@@ -36,6 +36,13 @@ const prismaSpy = vi.hoisted(() => {
 
 vi.mock("../db.js", () => ({ prisma: prismaSpy.prisma, db: prismaSpy.prisma }));
 const executeToolCall = vi.hoisted(() => vi.fn(async () => JSON.stringify({ success: true })));
+// Consent is held: this test is about the org ceiling (epic #1844 re-check is tested elsewhere).
+vi.mock("../agentcore/unattended-consent.js", () => ({ consentStillHolds: async () => true }));
+// The floor's thread slot is tested in unattended-thread-slot / auto-reply-send.
+vi.mock("../agentcore/unattended-thread-slot.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../agentcore/unattended-thread-slot.js")>()),
+  claimThreadSlotForEmail: async () => "claimed",
+}));
 vi.mock("../agentcore/tool-executor.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../agentcore/tool-executor.js")>()),
   executeToolCall,
@@ -59,7 +66,19 @@ afterEach(() => {
 });
 
 describe("auto-reply off (org ceiling)", () => {
-  const email = { from: "Partner <partner@external.test>" };
+  const email = {
+    from: "Partner <partner@external.test>",
+    threadId: "t-1",
+    linkedInboxAccountId: null,
+    autoResponseHeaders: {
+      autoSubmitted: null,
+      precedence: null,
+      listId: null,
+      xAutoreply: null,
+      xAutorespond: null,
+      xAutoResponseSuppress: null,
+    },
+  };
 
   it("blocks both unattended reply paths before any LLM or ledger work", async () => {
     ceilings.value = { autoReplyDisabled: true, agentModeCap: null };
@@ -74,7 +93,10 @@ describe("auto-reply off (org ceiling)", () => {
   it("refuses at the send floor, so nothing leaves even if a draft raced the switch", async () => {
     ceilings.value = { autoReplyDisabled: true, agentModeCap: null };
     await expect(
-      sendAutoReplyViaFloor("u1", "partner@external.test", "Re: hi", "body"),
+      sendAutoReplyViaFloor("u1", "partner@external.test", "Re: hi", "body", "email-1", {
+        kind: "grant",
+        grantId: "g-1",
+      }),
     ).rejects.toBeInstanceOf(AutoReplyBlockedByOrgError);
     expect(executeToolCall).not.toHaveBeenCalled();
   });
@@ -87,7 +109,10 @@ describe("auto-reply off (org ceiling)", () => {
   });
 
   it("sends through the floor as before when no ceiling applies", async () => {
-    await sendAutoReplyViaFloor("u1", "partner@external.test", "Re: hi", "body");
+    await sendAutoReplyViaFloor("u1", "partner@external.test", "Re: hi", "body", "email-1", {
+      kind: "grant",
+      grantId: "g-1",
+    });
     expect(executeToolCall).toHaveBeenCalledTimes(1);
   });
 });

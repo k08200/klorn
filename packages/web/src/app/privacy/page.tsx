@@ -3,6 +3,9 @@ import Link from "next/link";
 import { TIER_NAMES } from "@/lib/tiers";
 
 export const metadata: Metadata = {
+  // Self-canonical: collapses the ?lp= / ?utm_* / ?ref= variants klorn.ai
+  // appends to every app link. See web-app-canonical.test.ts for why.
+  alternates: { canonical: "/privacy" },
   title: "Privacy Policy - Klorn",
   description: "How Klorn handles Gmail, Calendar, and account data during beta.",
 };

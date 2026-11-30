@@ -3,6 +3,9 @@ import Link from "next/link";
 import RefundPolicy from "../../components/refund-policy";
 
 export const metadata: Metadata = {
+  // Self-canonical: collapses the ?lp= / ?utm_* / ?ref= variants klorn.ai
+  // appends to every app link. See web-app-canonical.test.ts for why.
+  alternates: { canonical: "/terms" },
   title: "Terms of Service - Klorn",
   description: "Klorn beta terms of service.",
 };

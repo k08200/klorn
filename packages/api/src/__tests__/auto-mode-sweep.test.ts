@@ -7,19 +7,18 @@ import {
   AUTO_MODE_LOOKBACK_MS,
   AUTO_MODE_MAX_DRAFT_ATTEMPTS,
   AUTO_MODE_MAX_PER_TICK,
-  AUTO_MODE_MIN_AUTHORED_SENDS,
-  AUTO_MODE_MIN_SENT_EVIDENCE,
   type AutoModeSweepDeps,
   autoModeReplyFailureReporter,
   recipientFromHeader,
   resetAutoModeDraftAttempts,
   runAutoModeSweep,
 } from "../agentcore/auto-mode-sweep.js";
+import { AutoReplyThreadSlotError } from "../agentcore/auto-reply-refusals.js";
 import { captureError } from "../sentry.js";
 import { callText, exhaustedOverQuotingError, LLM_CANARY } from "./helpers/canary.js";
 
-/** Sent-history evidence: `sends` direct sends, `authored` of them human-written. */
-const ev = (sends: number, authored = sends) => ({ sends, authored });
+/** The consent the default fake grants: an active per-contact approval. */
+const GRANT = { kind: "grant" as const, grantId: "g-1" };
 
 /** Fake deps that record every call in order and can be steered per test. */
 function makeDeps(overrides: Partial<AutoModeSweepDeps> = {}) {
@@ -38,6 +37,9 @@ function makeDeps(overrides: Partial<AutoModeSweepDeps> = {}) {
         subject: "Hello",
         body: "hi",
         dmarcPass: true,
+        linkedInboxAccountId: null,
+        threadId: "t-1",
+        autoResponseHeaders: null,
       };
     },
     alreadyReplied: async () => {
@@ -52,9 +54,13 @@ function makeDeps(overrides: Partial<AutoModeSweepDeps> = {}) {
       calls.push("replyBlocked");
       return null;
     },
-    sentEvidence: async () => {
-      calls.push("sentEvidence");
-      return ev(3);
+    hasAnyConsent: async () => true,
+    onNoConsent: async () => {
+      calls.push("onNoConsent");
+    },
+    consent: async () => {
+      calls.push("consent");
+      return GRANT;
     },
     draftReply: async () => {
       calls.push("draftReply");
@@ -104,7 +110,7 @@ describe("runAutoModeSweep ordering contracts (security review 2026-08-16)", () 
       "alreadyReplied",
       "isSingleRecipient",
       "replyBlocked",
-      "sentEvidence",
+      "consent",
       "draftReply",
       "emailStillExists",
       "writeLedger",
@@ -137,6 +143,7 @@ describe("runAutoModeSweep ordering contracts (security review 2026-08-16)", () 
           subject: "s",
           body: "b",
           dmarcPass: true,
+          linkedInboxAccountId: null,
         };
       },
     });
@@ -169,6 +176,59 @@ describe("runAutoModeSweep ordering contracts (security review 2026-08-16)", () 
     expect(calls).toContain("markLedgerFailed");
     expect(calls.indexOf("markLedgerFailed")).toBeGreaterThan(calls.indexOf("send"));
     expect(calls).not.toContain("resolveItem");
+  });
+
+  it("a thread whose slot was taken at the floor is a quiet skip: recorded, never reported", async () => {
+    const reported: string[] = [];
+    const { deps, calls } = makeDeps({
+      findCandidates: async () => [{ id: "slot-lost", sourceId: "row-1" }],
+      send: async () => {
+        calls.push("send");
+        throw new AutoReplyThreadSlotError("held");
+      },
+      reportError: (_err, itemId) => reported.push(itemId),
+    });
+    await runAutoModeSweep("u1", "g", deps);
+    expect(calls).toContain("markLedgerFailed");
+    expect(calls).not.toContain("resolveItem");
+    expect(reported).toEqual([]);
+  });
+
+  it("remembers a block fixed at ingest for the lookback; re-reads one that can lift", async () => {
+    let now = 1_755_600_000_000;
+    const asked: string[] = [];
+    const reasons: Record<string, string> = {
+      "fixed-hdr": "headers-unknown",
+      "fixed-auto": "auto-submitted",
+      "fixed-thread": "thread-unknown",
+      "fixed-list": "machine-or-list",
+      lifts: "thread-cap",
+    };
+    const { deps } = makeDeps({
+      findCandidates: async () => Object.keys(reasons).map((id) => ({ id, sourceId: `row-${id}` })),
+      findEmail: async (_u, rowId) => ({
+        id: rowId,
+        gmailId: `g-${rowId}`,
+        from: "Jane <jane@example.com>",
+        subject: "Hello",
+        body: "hi",
+        dmarcPass: true,
+        linkedInboxAccountId: null,
+        threadId: `t-${rowId}`,
+        autoResponseHeaders: null,
+      }),
+      replyBlocked: async (_u, email) => {
+        const id = email.id.replace(/^row-/, "");
+        asked.push(id);
+        return reasons[id] ?? null;
+      },
+      now: () => now,
+    });
+    await runAutoModeSweep("u1", "g", deps);
+    now += 60_000;
+    asked.length = 0;
+    await runAutoModeSweep("u1", "g", deps);
+    expect(asked).toEqual(["lifts"]);
   });
 
   it("empty drafts are capped, and the counter clears on success", async () => {
@@ -210,6 +270,7 @@ describe("runAutoModeSweep ordering contracts (security review 2026-08-16)", () 
           subject: "s",
           body: "b",
           dmarcPass: true,
+          linkedInboxAccountId: null,
         };
       },
     });
@@ -238,125 +299,16 @@ describe("runAutoModeSweep — shared unattended-reply guards", () => {
   });
 });
 
-// #678 / epic #1844: the model's own scores must never be what lets an
-// unattended reply leave. The grant comes from the user's own history: they
-// have written to this sender at least AUTO_MODE_MIN_SENT_EVIDENCE times.
-describe("runAutoModeSweep — sent-history grant (world-anchored, fail-closed)", () => {
+// Epic #1844, "per-contact consent": an unattended reply leaves only with the
+// user's explicit consent for exactly that recipient (consentFor). The model's
+// scores and the sent history can never grant it.
+describe("runAutoModeSweep — per-contact consent (fail-closed)", () => {
   const notSent = (calls: string[]) => {
     expect(calls).not.toContain("draftReply");
     expect(calls).not.toContain("writeLedger");
     expect(calls).not.toContain("send");
     expect(calls).not.toContain("resolveItem");
   };
-
-  it("requires at least two sends by the user to the sender", () => {
-    expect(AUTO_MODE_MIN_SENT_EVIDENCE).toBe(2);
-  });
-
-  it("skips a sender the user wrote to fewer than the minimum times, before any LLM spend", async () => {
-    const warnings: string[] = [];
-    const { deps, calls } = makeDeps({
-      sentEvidence: async () => {
-        calls.push("sentEvidence");
-        return ev(AUTO_MODE_MIN_SENT_EVIDENCE - 1);
-      },
-      warn: (m) => warnings.push(m),
-    });
-    await runAutoModeSweep("u1", "g", deps);
-    notSent(calls);
-    expect(warnings.join("\n")).toContain("no-sent-history");
-  });
-
-  it("skips a sender the user never wrote to", async () => {
-    const { deps, calls } = makeDeps({
-      sentEvidence: async () => {
-        calls.push("sentEvidence");
-        return ev(0);
-      },
-    });
-    await runAutoModeSweep("u1", "g", deps);
-    notSent(calls);
-  });
-
-  it("refuses enough sends with no human-written one (auto-responder replies only)", async () => {
-    const warnings: string[] = [];
-    const { deps, calls } = makeDeps({
-      sentEvidence: async () => {
-        calls.push("sentEvidence");
-        return ev(5, 0);
-      },
-      warn: (m) => warnings.push(m),
-    });
-    await runAutoModeSweep("u1", "g", deps);
-    notSent(calls);
-    expect(warnings.join("\n")).toContain("no-authored-send");
-  });
-
-  it("needs only one human-written send among the minimum", async () => {
-    const { deps, calls } = makeDeps({
-      sentEvidence: async () => {
-        calls.push("sentEvidence");
-        return ev(AUTO_MODE_MIN_SENT_EVIDENCE, AUTO_MODE_MIN_AUTHORED_SENDS);
-      },
-    });
-    await runAutoModeSweep("u1", "g", deps);
-    expect(calls).toContain("send");
-    expect(AUTO_MODE_MIN_AUTHORED_SENDS).toBe(1);
-  });
-
-  it("fails closed when the history is unknown", async () => {
-    const { deps, calls } = makeDeps({
-      sentEvidence: async () => {
-        calls.push("sentEvidence");
-        return null;
-      },
-    });
-    await runAutoModeSweep("u1", "g", deps);
-    notSent(calls);
-  });
-
-  it("fails closed when the history lookup throws, and keeps going with the next item", async () => {
-    const warnings: string[] = [];
-    let n = 0;
-    const { deps, calls } = makeDeps({
-      findCandidates: async () => [
-        { id: "item-1", sourceId: "row-1" },
-        { id: "item-2", sourceId: "row-2" },
-      ],
-      sentEvidence: async () => {
-        calls.push("sentEvidence");
-        n += 1;
-        if (n === 1) throw new Error("db down");
-        return ev(2);
-      },
-      warn: (m) => warnings.push(m),
-    });
-    await runAutoModeSweep("u1", "g", deps);
-    // Item 1 never reached the model; item 2 (evidence 2) did.
-    expect(calls.filter((c) => c === "draftReply")).toHaveLength(1);
-    expect(calls.filter((c) => c === "send")).toHaveLength(1);
-    expect(warnings.join("\n")).toContain("sent-history-unavailable");
-  });
-
-  it("looks up the history of the address the reply will go to", async () => {
-    let asked = "";
-    const { deps } = makeDeps({
-      findEmail: async () => ({
-        id: "row-1",
-        gmailId: "g-1",
-        from: "Jane Doe <Jane@Example.com>",
-        subject: "Hello",
-        body: "hi",
-        dmarcPass: true,
-      }),
-      sentEvidence: async (_userId, address) => {
-        asked = address;
-        return ev(2);
-      },
-    });
-    await runAutoModeSweep("u1", "g", deps);
-    expect(asked).toBe("Jane@Example.com");
-  });
 
   /** N candidates whose From addresses are `${id}@example.com`. */
   function itemsFrom(ids: string[]) {
@@ -371,17 +323,122 @@ describe("runAutoModeSweep — sent-history grant (world-anchored, fail-closed)"
           subject: "s",
           body: "b",
           dmarcPass: true,
+          linkedInboxAccountId: null,
         };
       },
     };
   }
 
-  it("does not let strangers starve a sender the user writes to (skips cost no slot)", async () => {
+  it("with no consent at all, skips before reading any candidate and says so once", async () => {
+    const { deps, calls } = makeDeps({ hasAnyConsent: async () => false });
+    await runAutoModeSweep("u1", "g", deps);
+    expect(calls).toEqual(["onNoConsent"]);
+  });
+
+  it("skips a recipient without consent, before any LLM spend, logging a fixed code", async () => {
+    const warnings: string[] = [];
+    const { deps, calls } = makeDeps({
+      consent: async () => {
+        calls.push("consent");
+        return null;
+      },
+      warn: (m) => warnings.push(m),
+    });
+    await runAutoModeSweep("u1", "g", deps);
+    notSent(calls);
+    expect(warnings.join("\n")).toContain("no-consent");
+    expect(warnings.join("\n")).not.toContain("jane@example.com");
+  });
+
+  it("asks for consent for the reply's recipient on the inbox the mail arrived on", async () => {
+    let asked: unknown = null;
+    const { deps } = makeDeps({
+      findEmail: async () => ({
+        id: "row-1",
+        gmailId: "g-1",
+        from: "Jane Doe <Jane@Example.com>",
+        subject: "Hello",
+        body: "hi",
+        dmarcPass: true,
+        linkedInboxAccountId: "lia-1",
+      }),
+      consent: async (_userId, query) => {
+        asked = query;
+        return GRANT;
+      },
+    });
+    await runAutoModeSweep("u1", "g", deps);
+    expect(asked).toEqual({ linkedInboxAccountId: "lia-1", recipient: "Jane@Example.com" });
+  });
+
+  it("hands the consent to the ledger and the send (stamped, and re-checked at the floor)", async () => {
+    const ledgerArgs: unknown[] = [];
+    const sendArgs: unknown[] = [];
+    const { deps } = makeDeps({
+      writeLedger: async (...args) => {
+        ledgerArgs.push(...args);
+        return { id: "ledger-1" };
+      },
+      send: async (...args) => {
+        sendArgs.push(...args);
+      },
+    });
+    await runAutoModeSweep("u1", "g", deps);
+    expect(ledgerArgs).toEqual(["u1", "g-1", "jane@example.com", GRANT]);
+    expect(sendArgs).toEqual([
+      "u1",
+      "jane@example.com",
+      "Re: Hello",
+      "a fine reply",
+      "row-1",
+      GRANT,
+    ]);
+  });
+
+  it("fails closed when the consent lookup throws: reported (facts only), retried next tick", async () => {
+    const reported: string[] = [];
+    let lookups = 0;
+    const { deps, calls } = makeDeps({
+      consent: async () => {
+        calls.push("consent");
+        lookups += 1;
+        throw new Error("db down");
+      },
+      reportError: (_err, itemId) => reported.push(itemId),
+    });
+    await runAutoModeSweep("u1", "g", deps);
+    await runAutoModeSweep("u1", "g", deps);
+    notSent(calls);
+    expect(reported).toEqual(["item-1", "item-1"]);
+    expect(lookups).toBe(2);
+  });
+
+  it("remembers a definite 'no consent' for the lookback instead of re-asking every tick", async () => {
+    let now = 1_755_500_000_000;
+    let lookups = 0;
+    const { deps } = makeDeps({
+      ...itemsFrom(["stranger"]),
+      consent: async () => {
+        lookups += 1;
+        return null;
+      },
+      now: () => now,
+    });
+    await runAutoModeSweep("u1", "g", deps);
+    now += 60_000;
+    await runAutoModeSweep("u1", "g", deps);
+    expect(lookups).toBe(1);
+    now += AUTO_MODE_LOOKBACK_MS;
+    await runAutoModeSweep("u1", "g", deps);
+    expect(lookups).toBe(2);
+  });
+
+  it("does not let strangers starve an approved contact (skips cost no slot)", async () => {
     const strangers = ["s1", "s2", "s3", "s4", "s5", "s6"];
     const sentTo: string[] = [];
     const { deps } = makeDeps({
       ...itemsFrom([...strangers, "friend"]),
-      sentEvidence: async (_u, address) => (address.startsWith("friend@") ? ev(4) : ev(0)),
+      consent: async (_u, query) => (query.recipient.startsWith("friend@") ? GRANT : null),
       send: async (_u, toAddr) => {
         sentTo.push(toAddr);
       },
@@ -417,90 +474,32 @@ describe("runAutoModeSweep — sent-history grant (world-anchored, fail-closed)"
     expect(drafts).toBe(AUTO_MODE_MAX_PER_TICK);
   });
 
-  it("remembers a no-history sender for the lookback window instead of re-querying every tick", async () => {
-    let now = 1_755_500_000_000;
-    let lookups = 0;
-    const { deps } = makeDeps({
-      ...itemsFrom(["stranger"]),
-      sentEvidence: async () => {
-        lookups += 1;
-        return ev(0);
-      },
-      now: () => now,
-    });
-    await runAutoModeSweep("u1", "g", deps);
-    now += 60_000;
-    await runAutoModeSweep("u1", "g", deps);
-    expect(lookups).toBe(1);
-    now += AUTO_MODE_LOOKBACK_MS;
-    await runAutoModeSweep("u1", "g", deps);
-    expect(lookups).toBe(2);
-  });
-
-  it("does not remember an unavailable lookup: the next tick asks again", async () => {
-    let lookups = 0;
-    const { deps } = makeDeps({
-      ...itemsFrom(["maybe"]),
-      sentEvidence: async () => {
-        lookups += 1;
-        return null;
-      },
-    });
-    await runAutoModeSweep("u1", "g", deps);
-    await runAutoModeSweep("u1", "g", deps);
-    expect(lookups).toBe(2);
-  });
-
-  it("treats anything but a number as no grant", async () => {
-    const { deps, calls } = makeDeps({
-      sentEvidence: async () => {
-        calls.push("sentEvidence");
-        return { sends: undefined, authored: 3 } as unknown as { sends: number; authored: number };
-      },
-    });
-    await runAutoModeSweep("u1", "g", deps);
-    notSent(calls);
-  });
-
-  it("refuses a non-ASCII recipient: the history key and the send address must be the same string", async () => {
-    // U+212A KELVIN SIGN lower-cases to "k": the lookup would match a real
-    // contact while the send went to a different mailbox string.
+  it("refuses a non-ASCII recipient before asking for consent", async () => {
     const { deps, calls } = makeDeps({
       findEmail: async () => ({
         id: "row-1",
         gmailId: "g-1",
-        from: "Kate@example.com",
+        from: "\u212Aate@example.com",
         subject: "s",
         body: "b",
         dmarcPass: true,
+        linkedInboxAccountId: null,
       }),
     });
     await runAutoModeSweep("u1", "g", deps);
-    expect(calls).not.toContain("sentEvidence");
+    expect(calls).not.toContain("consent");
     notSent(calls);
   });
 
-  it("reports a failed history lookup (facts only) so a broken grant is not silent", async () => {
-    const reported: string[] = [];
-    const { deps } = makeDeps({
-      sentEvidence: async () => {
-        throw new Error("db down");
-      },
-      reportError: (_err, itemId) => reported.push(itemId),
-    });
-    await runAutoModeSweep("u1", "g", deps);
-    expect(reported).toEqual(["item-1"]);
-  });
-
-  it("sends at exactly the minimum", async () => {
+  it("treats a malformed consent answer as none", async () => {
     const { deps, calls } = makeDeps({
-      sentEvidence: async () => {
-        calls.push("sentEvidence");
-        return ev(AUTO_MODE_MIN_SENT_EVIDENCE, 1);
+      consent: async () => {
+        calls.push("consent");
+        return { kind: "grant" } as unknown as typeof GRANT;
       },
     });
     await runAutoModeSweep("u1", "g", deps);
-    expect(calls).toContain("send");
+    notSent(calls);
   });
 });
 
@@ -520,11 +519,12 @@ describe("runAutoModeSweep — authenticated sender (DMARC, fail-closed)", () =>
           subject: "Hello",
           body: "hi",
           dmarcPass: dmarcPass as boolean | null,
+          linkedInboxAccountId: null,
         }),
         warn: (m) => warnings.push(m),
       });
       await runAutoModeSweep("u1", "g", deps);
-      expect(calls).not.toContain("sentEvidence");
+      expect(calls).not.toContain("consent");
       expect(calls).not.toContain("draftReply");
       expect(calls).not.toContain("writeLedger");
       expect(calls).not.toContain("send");
@@ -544,6 +544,7 @@ describe("runAutoModeSweep — authenticated sender (DMARC, fail-closed)", () =>
           subject: "s",
           body: "b",
           dmarcPass: null,
+          linkedInboxAccountId: null,
         };
       },
     });
@@ -552,7 +553,7 @@ describe("runAutoModeSweep — authenticated sender (DMARC, fail-closed)", () =>
     expect(reads).toBe(1);
   });
 
-  it("sends when the sender passed DMARC and the grant holds", async () => {
+  it("sends when the sender passed DMARC and consent holds", async () => {
     const { deps, calls } = makeDeps();
     await runAutoModeSweep("u1", "g", deps);
     expect(calls).toContain("send");

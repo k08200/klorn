@@ -16,6 +16,10 @@ const db = vi.hoisted(() => ({
   deleteMany: vi.fn(async () => ({ count: 0 })),
 }));
 
+// Unlinking revokes the inbox's approvals first (epic #1844); the store and its
+// guard are tested in autonomy-*.test.ts.
+const revokeGrantsBeforeUnlink = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("../agentcore/autonomy-unlink.js", () => ({ revokeGrantsBeforeUnlink }));
 vi.mock("../db.js", () => {
   const prisma = {
     user: {
