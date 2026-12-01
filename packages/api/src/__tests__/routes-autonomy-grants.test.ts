@@ -60,7 +60,7 @@ beforeEach(async () => {
   }
   store.currentInboxAddress.mockResolvedValue("me@mine.test");
   listReplyInboxes.mockResolvedValue([
-    { inbox: "primary", address: "me@mine.test", status: "ready" },
+    { inbox: "primary", address: "me@mine.test", status: "ready", connections: ["primary"] },
   ]);
   autoSendStatus.mockResolvedValue("on");
   app = await build();
@@ -139,7 +139,7 @@ describe("GET /api/autonomy/contacts: what is really in effect", () => {
 
   it("marks nothing in effect on an inbox that needs reconnecting (it cannot send)", async () => {
     listReplyInboxes.mockResolvedValue([
-      { inbox: "primary", address: "me@mine.test", status: "reconnect" },
+      { inbox: "primary", address: "me@mine.test", status: "reconnect", connections: ["primary"] },
     ]);
     store.listActiveReplyGrants.mockResolvedValue([grant({})]);
     loadSuggestions.mockResolvedValue([]);

@@ -16,12 +16,8 @@
 
 import { prisma } from "../db.js";
 import { ruleNamesSenderExactly } from "../mail/email-reply.js";
-import {
-  currentInboxAddress,
-  findActiveGrant,
-  inboxKey,
-  normalizeGrantAddress,
-} from "./autonomy-grants.js";
+import { findActiveGrant, normalizeGrantAddress } from "./autonomy-grants.js";
+import { mailboxFor } from "./autonomy-inboxes.js";
 
 export type Consent = { kind: "grant"; grantId: string } | { kind: "rule"; ruleId: string };
 
@@ -44,10 +40,16 @@ export async function consentFor(
   // Consent is pinned to the account it was given on: if the inbox's own
   // address is unknown or changed (another account reconnected as primary),
   // no grant matches.
-  const inboxAddress = await currentInboxAddress(userId, query.linkedInboxAccountId);
-  const grant = inboxAddress
+  // It is for the mailbox, whichever of its connections this mail came through.
+  const mailbox = await mailboxFor(userId, query.linkedInboxAccountId);
+  const grant = mailbox
     ? await findActiveGrant(
-        { userId, inbox: inboxKey(query.linkedInboxAccountId), inboxAddress, address },
+        {
+          userId,
+          connections: mailbox.connections,
+          inboxAddress: mailbox.address,
+          address,
+        },
         now,
       )
     : null;

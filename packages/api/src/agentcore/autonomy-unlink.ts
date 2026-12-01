@@ -8,6 +8,11 @@
  * a disconnect (and revive if the same account is reconnected as primary).
  * Revoking an inbox that then fails to delete is the safe direction: the user
  * can approve again.
+ *
+ * By connection, not by mailbox: when the same mailbox is also connected
+ * another way (autonomy-inboxes.ts), the approvals given there stay, because
+ * the user still has that inbox in Klorn. Removing a person is per mailbox
+ * (revokeGrant).
  */
 
 import { revokeInboxGrants } from "./autonomy-grants.js";
