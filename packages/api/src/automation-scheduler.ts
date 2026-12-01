@@ -80,6 +80,7 @@ import { runProactiveDrafts } from "./mail/proactive-drafts.js";
 import { startDetachedReconcile } from "./mail/reconcile-job.js";
 import { importSentHistory } from "./mail/sent-history-import.js";
 import { syncSentMessages } from "./mail/sent-messages.js";
+import { announceConsentRolloutOnce } from "./notify/autonomy-notices.js";
 import { notifyConversationsUpdated } from "./notify/conversations-updated.js";
 import { desktopAlertTag } from "./notify/desktop-alert.js";
 import { mailOpenPath } from "./notify/mail-path.js";
@@ -2125,10 +2126,9 @@ async function runUserCycle(
             replyBlocked: unattendedReplyBlock,
             // Per-contact consent (epic #1844): only people the user approved.
             hasAnyConsent: (userId) => hasActiveReplyGrant(userId),
-            // Nobody approved yet: nothing to send. The one-time "choose who
-            // Klorn may reply to" notice is wired with the approvals screen
-            // (PR2), so it never points at a screen that does not exist yet.
-            onNoConsent: async () => {},
+            // Nobody approved yet: nothing to send. Ask once, ever, whom Klorn
+            // may reply to (a bell notice that links to the approvals screen).
+            onNoConsent: announceConsentRolloutOnce,
             consent: (userId, query) => consentFor(userId, query),
             draftReply: generateGuidelineReply,
             emailStillExists: async (emailRowId) =>

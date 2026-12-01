@@ -4,6 +4,9 @@
  * is told once. Both are fail-soft.
  */
 
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const notification = vi.hoisted(() => ({ create: vi.fn(), findFirst: vi.fn() }));
@@ -12,6 +15,10 @@ const language = vi.hoisted(() => vi.fn());
 vi.mock("../notify/notification-strings.js", () => ({ getUserNotificationLanguage: language }));
 const loadSuggestions = vi.hoisted(() => vi.fn());
 vi.mock("../agentcore/autonomy-suggestions.js", () => ({ loadSuggestions }));
+const autoSendStatus = vi.hoisted(() => vi.fn());
+vi.mock("../agentcore/auto-send-status.js", () => ({ autoSendStatus }));
+const listReplyInboxes = vi.hoisted(() => vi.fn());
+vi.mock("../agentcore/autonomy-inboxes.js", () => ({ listReplyInboxes }));
 const logDbFailure = vi.hoisted(() => vi.fn());
 vi.mock("../report-db-failure.js", () => ({ logDbFailure }));
 
@@ -29,10 +36,16 @@ beforeEach(() => {
     notification.findFirst,
     language,
     loadSuggestions,
+    autoSendStatus,
+    listReplyInboxes,
     logDbFailure,
   ]) {
     fn.mockReset();
   }
+  autoSendStatus.mockResolvedValue("on");
+  listReplyInboxes.mockResolvedValue([
+    { inbox: "primary", address: "me@mine.test", status: "ready" },
+  ]);
   language.mockResolvedValue("ko");
   notification.create.mockResolvedValue({ id: "n-1" });
 });
@@ -72,6 +85,41 @@ describe("announceConsentRolloutOnce", () => {
     expect(notification.create).not.toHaveBeenCalled();
   });
 
+  it("is not spent on someone who cannot act on it yet: asked again once they can", async () => {
+    notification.findFirst.mockResolvedValue(null);
+    loadSuggestions.mockResolvedValue([]);
+    for (const status of ["org", "plan", "paused"]) {
+      autoSendStatus.mockResolvedValue(status);
+      await announceConsentRolloutOnce("u1");
+    }
+    autoSendStatus.mockResolvedValue("on");
+    for (const status of ["reconnect", "pending"]) {
+      listReplyInboxes.mockResolvedValue([{ inbox: "primary", address: null, status }]);
+      await announceConsentRolloutOnce("u1");
+    }
+    listReplyInboxes.mockResolvedValue([]);
+    await announceConsentRolloutOnce("u1");
+    expect(notification.create).not.toHaveBeenCalled();
+    // Nothing was worth the sent-mail scan either.
+    expect(loadSuggestions).not.toHaveBeenCalled();
+
+    listReplyInboxes.mockResolvedValue([
+      { inbox: "primary", address: null, status: "reconnect" },
+      { inbox: "lia-1", address: "work@corp.test", status: "ready" },
+    ]);
+    await announceConsentRolloutOnce("u1");
+    expect(notification.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("posts nothing, and never throws, when that cannot be read", async () => {
+    notification.findFirst.mockResolvedValue(null);
+    loadSuggestions.mockResolvedValue([]);
+    autoSendStatus.mockRejectedValue(new Error("db down"));
+    await expect(announceConsentRolloutOnce("u1")).resolves.toBeUndefined();
+    expect(notification.create).not.toHaveBeenCalled();
+    expect(logDbFailure).toHaveBeenCalled();
+  });
+
   it("treats a concurrent duplicate as done, and never throws", async () => {
     notification.findFirst.mockResolvedValue(null);
     loadSuggestions.mockResolvedValue([]);
@@ -87,5 +135,43 @@ describe("copy", () => {
     for (const copy of Object.values(AUTONOMY_COPY)) {
       expect(copy.rolloutBody(0)).not.toBe(copy.rolloutBody(2));
     }
+  });
+
+  it("says where the setting is: the web app (the Mac app has no approvals screen)", () => {
+    const where = {
+      en: "Klorn web app, under Settings → Assistant",
+      ko: "Klorn 웹 앱의 설정 → 어시스턴트",
+      zh: "Klorn 网页版的“设置 → 助理”",
+    } as const;
+    for (const [language, place] of Object.entries(where)) {
+      const copy = AUTONOMY_COPY[language as keyof typeof where];
+      for (const text of [
+        copy.grantBody("a@x.com", "me@x.com"),
+        copy.rolloutBody(0),
+        copy.rolloutBody(2),
+      ]) {
+        expect(text, language).toContain(place);
+      }
+    }
+  });
+
+  it("says only auto mode waits for approval: a reply rule that names an address may still reply", () => {
+    for (const suggested of [0, 2]) {
+      expect(AUTONOMY_COPY.en.rolloutBody(suggested)).toContain("Auto mode sends nothing until");
+      expect(AUTONOMY_COPY.ko.rolloutBody(suggested)).toContain(
+        "자동 모드는 아무것도 보내지 않아요",
+      );
+      expect(AUTONOMY_COPY.zh.rolloutBody(suggested)).toContain("自动模式不会发送任何邮件");
+    }
+  });
+});
+
+describe("wiring", () => {
+  it("the auto-mode sweep announces it when nobody is approved", () => {
+    const scheduler = readFileSync(
+      join(dirname(fileURLToPath(import.meta.url)), "..", "automation-scheduler.ts"),
+      "utf8",
+    );
+    expect(scheduler).toMatch(/onNoConsent: announceConsentRolloutOnce,/);
   });
 });
