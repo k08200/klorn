@@ -1,7 +1,13 @@
-import { mintReceipt, sendEmailPayloadHash } from "../judge/attention-floor.js";
+import {
+  ActionReceiptMismatchError,
+  ActionReceiptSchemaError,
+  mintReceipt,
+  sendEmailPayloadHash,
+} from "../judge/attention-floor.js";
 import { AutoReplyBlockedByOrgError, orgCeilingsFor } from "../org/ceilings.js";
 import { logDbFailure } from "../report-db-failure.js";
 import { AutoReplyConsentWithdrawnError, AutoReplyThreadSlotError } from "./auto-reply-refusals.js";
+import { FloorReceiptRequiredError } from "./floor-receipt-error.js";
 import { executeToolCall } from "./tool-executor.js";
 import { type Consent, consentStillHolds } from "./unattended-consent.js";
 import { claimThreadSlotForEmail, releaseThreadSlotForEmail } from "./unattended-thread-slot.js";
@@ -132,15 +138,25 @@ export async function sendAutoReplyViaFloor(
   try {
     await sendClaimed(userId, recipient, subject, body, inReplyToEmailId, consent);
   } catch (err) {
-    // Give the conversation's slot back only when nothing can have left: an
-    // `unsupported` answer, or a refusal the executor threw before any
-    // provider call (it folds provider throws into { error }). Gmail can
-    // accept a send and still answer { error }, so that keeps the slot.
-    const certainlyNotSent =
-      !(err instanceof AutoReplyNotSentError) || err.reason === "unsupported";
-    if (certainlyNotSent) await giveSlotBack(userId, inReplyToEmailId, claimedAt);
+    if (certainlyNotSent(err)) await giveSlotBack(userId, inReplyToEmailId, claimedAt);
     throw err;
   }
+}
+
+/**
+ * Errors known to come before any provider call, so nothing can have left: an
+ * `unsupported` answer, or one of the floor's receipt refusals (the only
+ * errors the executor throws; it folds the rest into { error }). An allowlist
+ * on purpose: Gmail can accept a send and still answer { error }, and an error
+ * this does not know may come after the send, so both keep the slot.
+ */
+function certainlyNotSent(err: unknown): boolean {
+  if (err instanceof AutoReplyNotSentError) return err.reason === "unsupported";
+  return (
+    err instanceof FloorReceiptRequiredError ||
+    err instanceof ActionReceiptMismatchError ||
+    err instanceof ActionReceiptSchemaError
+  );
 }
 
 /** Best effort: a slot that stays taken only holds the thread for 24h (safe). */

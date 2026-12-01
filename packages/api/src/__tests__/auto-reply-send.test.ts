@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { FloorReceiptRequiredError } from "../agentcore/floor-receipt-error.js";
 import { sendEmailPayloadHash } from "../judge/attention-floor.js";
 
 // Capture executeToolCall calls; the helper must route the send through it
@@ -309,11 +310,22 @@ describe("sendAutoReplyViaFloor — consent re-checked at the floor", () => {
     expect(releaseThreadSlotForEmail).toHaveBeenCalledWith("user-1", "email-1", claimedAt);
 
     releaseThreadSlotForEmail.mockClear();
-    executeToolCall.mockRejectedValueOnce(new Error("floor refused"));
+    const refusal = new FloorReceiptRequiredError("send_email");
+    executeToolCall.mockRejectedValueOnce(refusal);
     await expect(
       sendAutoReplyViaFloor("user-1", "bob@example.com", "Re: x", "hi", "email-1", GRANT),
-    ).rejects.toThrow("floor refused");
+    ).rejects.toBe(refusal);
     expect(releaseThreadSlotForEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the slot for any error it does not know to be before the send", async () => {
+    // The executor throws only floor refusals today. If it ever throws after a
+    // provider call, the reply may have left: a second one must not follow it.
+    executeToolCall.mockRejectedValueOnce(new Error("socket hang up"));
+    await expect(
+      sendAutoReplyViaFloor("user-1", "bob@example.com", "Re: x", "hi", "email-1", GRANT),
+    ).rejects.toThrow("socket hang up");
+    expect(releaseThreadSlotForEmail).not.toHaveBeenCalled();
   });
 
   it("keeps the slot when the reply may have left ({ error } or an unrecognized answer)", async () => {
