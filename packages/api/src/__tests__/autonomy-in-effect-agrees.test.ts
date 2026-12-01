@@ -36,7 +36,12 @@ vi.mock("../db.js", () => ({
       findFirst: async ({ where }: { where: Record<string, unknown> }) => {
         const stored = row() as Record<string, unknown>;
         const keys = ["userId", "inbox", "inboxAddress", "address", "action"];
-        return keys.every((key) => where[key] === stored[key]) ? stored : null;
+        const matches = (key: string) => {
+          const wanted = where[key];
+          const inList = (wanted as { in?: unknown[] } | undefined)?.in;
+          return inList ? inList.includes(stored[key]) : wanted === stored[key];
+        };
+        return keys.every(matches) ? stored : null;
       },
     },
   },
@@ -96,4 +101,84 @@ describe("inEffect agrees with consentFor", () => {
       expect(res.json().grants[0].inEffect, "the screen").toBe(expected);
     });
   }
+});
+
+describe("one mailbox connected twice (the primary account is also a linked inbox)", () => {
+  // Either connection can ingest a mail, so consent belongs to the mailbox.
+  const same = (over = {}) => linked({ email: "ME@mine.test", ...over });
+  for (const [name, accounts, grant, mailOn, expected] of [
+    ["allowed on the primary, mail via the linked one", same(), onPrimary, "lia-1", true],
+    [
+      "allowed on the linked one, mail via the primary",
+      same(),
+      { inbox: "lia-1", inboxAddress: ME },
+      null,
+      true,
+    ],
+    [
+      "allowed on the linked one, which now needs reconnecting, mail via the primary",
+      same({ needsReconnect: true }),
+      { inbox: "lia-1", inboxAddress: ME },
+      null,
+      true,
+    ],
+    ["allowed on the primary, mail via another mailbox", linked(), onPrimary, "lia-1", false],
+    ["allowed on another mailbox, mail via the primary", linked(), onLinked, null, false],
+    [
+      "allowed on a connection that is gone, same address",
+      [],
+      { inbox: "lia-gone", inboxAddress: ME },
+      null,
+      false,
+    ],
+    [
+      "allowed on a Naver connection with the same address",
+      same({ provider: "NAVER" }),
+      { inbox: "lia-1", inboxAddress: ME },
+      null,
+      false,
+    ],
+    [
+      "allowed while that connection was another account",
+      same(),
+      { inbox: "lia-1", inboxAddress: "old@x.test" },
+      null,
+      false,
+    ],
+  ] as const) {
+    it(`${name}: ${expected}`, async () => {
+      db.token = live;
+      db.linked = [...accounts];
+      db.grant = grant;
+      const consent = await consentFor("u1", {
+        linkedInboxAccountId: mailOn,
+        recipient: "Jane <jane@example.com>",
+      });
+      expect(consent !== null).toBe(expected);
+    });
+  }
+
+  it("the screen agrees: one inbox, and an approval on either connection is in effect", async () => {
+    db.token = live;
+    db.linked = [...same(), { ...same()[0], id: "lia-2", email: WORK }] as typeof db.linked;
+    for (const grant of [onPrimary, { inbox: "lia-1", inboxAddress: ME }]) {
+      db.grant = grant;
+      const body = (await app.inject({ method: "GET", url: "/api/autonomy/contacts" })).json();
+      expect(body.inboxes).toEqual([
+        { inbox: "primary", address: ME, status: "ready" },
+        { inbox: "lia-2", address: WORK, status: "ready" },
+      ]);
+      expect(body.grants[0]).toMatchObject({ inEffect: true, inbox: "primary" });
+    }
+  });
+
+  it("an approval is named by the inbox the screen lists, unless its connection is gone", async () => {
+    // The screen explains an approval by its inbox id. A gone connection must
+    // read as gone ("allow this person again"), never as one that will be back.
+    db.token = live;
+    db.linked = [...same()];
+    db.grant = { inbox: "lia-gone", inboxAddress: ME };
+    const body = (await app.inject({ method: "GET", url: "/api/autonomy/contacts" })).json();
+    expect(body.grants[0]).toMatchObject({ inEffect: false, inbox: "lia-gone" });
+  });
 });

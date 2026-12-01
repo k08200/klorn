@@ -42,9 +42,7 @@ describePg("thread slot under concurrent claims (real Postgres)", () => {
 
   const race = (now: Date) =>
     Promise.all(
-      Array.from({ length: RACERS }, () =>
-        claimThreadSlot(userId, { threadId: "t-race", linkedInboxAccountId: null }, now),
-      ),
+      Array.from({ length: RACERS }, () => claimThreadSlot(userId, { threadId: "t-race" }, now)),
     );
 
   it("a free thread: exactly one claimer wins", async () => {
@@ -55,11 +53,9 @@ describePg("thread slot under concurrent claims (real Postgres)", () => {
 
   it("a thread whose last reply is past the window: exactly one claimer re-takes it", async () => {
     const now = new Date();
-    expect(
-      await claimThreadSlot(userId, { threadId: "t-race", linkedInboxAccountId: null }, now),
-    ).toBe("claimed");
+    expect(await claimThreadSlot(userId, { threadId: "t-race" }, now)).toBe("claimed");
     await prisma.notification.updateMany({
-      where: { userId, dedupeKey: threadSlotKey(null, "t-race") },
+      where: { userId, dedupeKey: threadSlotKey("t-race") },
       data: { createdAt: new Date(now.getTime() - THREAD_SLOT_WINDOW_MS - 60_000) },
     });
     const results = await race(new Date());
@@ -80,9 +76,7 @@ describePg("thread slot under concurrent claims (real Postgres)", () => {
       },
     });
     const claimedAt = new Date();
-    expect(
-      await claimThreadSlot(userId, { threadId: "t-race", linkedInboxAccountId: null }, claimedAt),
-    ).toBe("claimed");
+    expect(await claimThreadSlot(userId, { threadId: "t-race" }, claimedAt)).toBe("claimed");
     await releaseThreadSlotForEmail(userId, email.id, new Date(claimedAt.getTime() + 1));
     expect(await prisma.notification.count({ where: { userId } })).toBe(1);
     await releaseThreadSlotForEmail(userId, email.id, claimedAt);

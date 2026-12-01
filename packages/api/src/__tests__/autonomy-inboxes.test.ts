@@ -12,7 +12,7 @@ const userToken = vi.hoisted(() => ({ findUnique: vi.fn() }));
 const linkedInboxAccount = vi.hoisted(() => ({ findMany: vi.fn() }));
 vi.mock("../db.js", () => ({ prisma: { userToken, linkedInboxAccount }, db: {} }));
 
-import { listReplyInboxes } from "../agentcore/autonomy-inboxes.js";
+import { listReplyInboxes, mailboxFor } from "../agentcore/autonomy-inboxes.js";
 
 beforeEach(() => {
   userToken.findUnique.mockReset();
@@ -28,9 +28,9 @@ describe("listReplyInboxes", () => {
       { id: "lia-2", email: "old@corp.test", needsReconnect: true },
     ]);
     await expect(listReplyInboxes("u1")).resolves.toEqual([
-      { inbox: "primary", address: "me@mine.test", status: "ready" },
-      { inbox: "lia-1", address: "work@corp.test", status: "ready" },
-      { inbox: "lia-2", address: "old@corp.test", status: "reconnect" },
+      { inbox: "primary", address: "me@mine.test", status: "ready", connections: ["primary"] },
+      { inbox: "lia-1", address: "work@corp.test", status: "ready", connections: ["lia-1"] },
+      { inbox: "lia-2", address: "old@corp.test", status: "reconnect", connections: ["lia-2"] },
     ]);
   });
 
@@ -45,11 +45,11 @@ describe("listReplyInboxes", () => {
   it("tells a primary address Google refuses (empty) from one not read yet (null)", async () => {
     userToken.findUnique.mockResolvedValue({ googleEmail: "", refreshToken: "enc" });
     await expect(listReplyInboxes("u1")).resolves.toEqual([
-      { inbox: "primary", address: null, status: "reconnect" },
+      { inbox: "primary", address: null, status: "reconnect", connections: ["primary"] },
     ]);
     userToken.findUnique.mockResolvedValue({ googleEmail: null, refreshToken: "enc" });
     await expect(listReplyInboxes("u1")).resolves.toEqual([
-      { inbox: "primary", address: null, status: "pending" },
+      { inbox: "primary", address: null, status: "pending", connections: ["primary"] },
     ]);
   });
 
@@ -57,11 +57,11 @@ describe("listReplyInboxes", () => {
     // gmail.ts invalidateGoogleToken clears the tokens and keeps googleEmail.
     userToken.findUnique.mockResolvedValue({ googleEmail: "me@mine.test", refreshToken: null });
     await expect(listReplyInboxes("u1")).resolves.toEqual([
-      { inbox: "primary", address: "me@mine.test", status: "reconnect" },
+      { inbox: "primary", address: "me@mine.test", status: "reconnect", connections: ["primary"] },
     ]);
     userToken.findUnique.mockResolvedValue({ googleEmail: null, refreshToken: null });
     await expect(listReplyInboxes("u1")).resolves.toEqual([
-      { inbox: "primary", address: null, status: "reconnect" },
+      { inbox: "primary", address: null, status: "reconnect", connections: ["primary"] },
     ]);
   });
 
@@ -73,11 +73,68 @@ describe("listReplyInboxes", () => {
       inbox: "lia-1",
       address: null,
       status: "reconnect",
+      connections: ["lia-1"],
     });
   });
 
   it("has no primary inbox for a user without a Google account", async () => {
     userToken.findUnique.mockResolvedValue(null);
     await expect(listReplyInboxes("u1")).resolves.toEqual([]);
+  });
+});
+
+describe("one mailbox connected twice", () => {
+  const twice = (over = {}) => [
+    { id: "lia-1", email: "ME@Mine.test", needsReconnect: false, ...over },
+    { id: "lia-2", email: "work@corp.test", needsReconnect: false },
+  ];
+
+  it("is listed once, with every connection it arrives through", async () => {
+    linkedInboxAccount.findMany.mockResolvedValue(twice());
+    await expect(listReplyInboxes("u1")).resolves.toEqual([
+      {
+        inbox: "primary",
+        address: "me@mine.test",
+        status: "ready",
+        connections: ["primary", "lia-1"],
+      },
+      { inbox: "lia-2", address: "work@corp.test", status: "ready", connections: ["lia-2"] },
+    ]);
+  });
+
+  it("is usable through any connection that works, and named by one that does", async () => {
+    userToken.findUnique.mockResolvedValue({ googleEmail: "me@mine.test", refreshToken: null });
+    linkedInboxAccount.findMany.mockResolvedValue(twice());
+    expect((await listReplyInboxes("u1"))[0]).toEqual({
+      inbox: "lia-1",
+      address: "me@mine.test",
+      status: "ready",
+      connections: ["primary", "lia-1"],
+    });
+  });
+
+  it("never merges connections whose address is unknown", async () => {
+    userToken.findUnique.mockResolvedValue({ googleEmail: null, refreshToken: "enc" });
+    linkedInboxAccount.findMany.mockResolvedValue(twice({ email: " " }));
+    expect((await listReplyInboxes("u1")).map((i) => i.connections)).toEqual([
+      ["primary"],
+      ["lia-1"],
+      ["lia-2"],
+    ]);
+  });
+});
+
+describe("mailboxFor", () => {
+  it("is the mailbox a connection belongs to, only while that connection works", async () => {
+    linkedInboxAccount.findMany.mockResolvedValue([
+      { id: "lia-1", email: "me@mine.test", needsReconnect: true },
+    ]);
+    // The primary works; a mail sent back through lia-1 could not be.
+    await expect(mailboxFor("u1", null)).resolves.toEqual({
+      address: "me@mine.test",
+      connections: ["primary", "lia-1"],
+    });
+    await expect(mailboxFor("u1", "lia-1")).resolves.toBeNull();
+    await expect(mailboxFor("u1", "someone-elses")).resolves.toBeNull();
   });
 });

@@ -91,15 +91,25 @@ export async function loadSuggestions(userId: string): Promise<Suggestion[]> {
     }),
     prisma.contactAutonomyGrant.findMany({
       where: { userId },
-      select: { inbox: true, address: true },
+      select: { inbox: true, inboxAddress: true, address: true },
     }),
     listReplyInboxes(userId),
     loadNeverAnswered(userId),
   ]);
-  const excluded = new Set(grants.map((g) => suggestionKey(g.inbox, g.address)));
+  // Everything below is per mailbox, however many times it is connected.
+  const named = new Map(inboxes.flatMap((i) => i.connections.map((c) => [c, i.inbox] as const)));
+  const byAddress = new Map(inboxes.map((i) => [i.address, i.inbox] as const));
+  const excluded = new Set(
+    grants.flatMap((g) =>
+      // Its connection, and its mailbox if that connection is gone since.
+      [named.get(g.inbox) ?? g.inbox, byAddress.get(g.inboxAddress)]
+        .filter((inbox) => inbox !== undefined)
+        .map((inbox) => suggestionKey(inbox, g.address)),
+    ),
+  );
   const ready = new Set(inboxes.filter((i) => i.status === "ready").map((i) => i.inbox));
   return suggestionsFromSentRows(
-    rows,
+    rows.map((row) => ({ ...row, inbox: named.get(row.inbox) ?? row.inbox })),
     excluded,
     (inbox, address) => ready.has(inbox) && !neverAnswered(address),
   );
