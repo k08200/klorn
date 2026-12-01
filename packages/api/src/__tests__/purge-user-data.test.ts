@@ -110,6 +110,8 @@ describe("revokeUserAccess (what lets a sync, a job or an agent act for the user
       "linkedCalendarAccount",
       "linkedDriveAccount",
       "linkedInboxAccount",
+      "mcpOAuthGrant",
+      "mcpOAuthToken",
       "userToken",
     ]);
     // The Klorn address's mailbox (KLORN, step E1a) is no grant: it holds no

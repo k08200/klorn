@@ -6,8 +6,9 @@
  *    handle, bound to the browser that started them (a binding secret whose
  *    hash is stored), claimed by the first signed-in user who views them,
  *    taken once by the decision.
- *  - Authorisation codes: issued on approval, redeemable once, and a second
- *    redemption is reported as a replay.
+ *  - Authorisation codes: issued on approval with the id of the one grant they
+ *    may create, redeemable once; a second redemption names that grant, and
+ *    the first can ask whether one happened meanwhile (PR 3).
  *
  * Both are keyed by SHA-256 of the value handed out, so the stores never hold
  * a redeemable string, and both are bounded.
@@ -17,6 +18,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   AUTHORIZATION_CODE_TTL_MS,
   type AuthorizationCodeGrant,
+  authorizationCodeReplayed,
   clearAuthorizationCodes,
   issueAuthorizationCode,
   MAX_AUTHORIZATION_CODES,
@@ -208,20 +210,56 @@ describe("pending authorisation requests", () => {
 });
 
 describe("authorisation codes", () => {
-  it("issues a 64-hex code that redeems once to the stored grant", () => {
-    const code = issueAuthorizationCode(GRANT, 0);
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+  it("issues a 64-hex code that redeems once to the stored grant and its own grant id", () => {
+    const code = issueAuthorizationCode(GRANT, 0) ?? "";
     expect(code).toMatch(/^[0-9a-f]{64}$/);
-    expect(redeemAuthorizationCode(code ?? "", 1)).toEqual({ ok: true, grant: GRANT });
+    const redeemed = redeemAuthorizationCode(code, 1);
+    expect(redeemed).toEqual({ ok: true, grantId: expect.stringMatching(UUID), grant: GRANT });
   });
 
-  it("reports a second redemption as a replay of that grant", () => {
+  it("gives every code a different grant id", () => {
+    const ids = [0, 1].map(() => {
+      const redeemed = redeemAuthorizationCode(issueAuthorizationCode(GRANT, 0) ?? "", 1);
+      return redeemed.ok ? redeemed.grantId : null;
+    });
+    expect(new Set(ids).size).toBe(2);
+  });
+
+  it("reports a second redemption as a replay of exactly the grant the first one creates", () => {
+    const other = redeemAuthorizationCode(issueAuthorizationCode(GRANT, 0) ?? "", 1);
     const code = issueAuthorizationCode(GRANT, 0) ?? "";
-    redeemAuthorizationCode(code, 1);
-    expect(redeemAuthorizationCode(code, 2)).toEqual({
+    const first = redeemAuthorizationCode(code, 1);
+    const second = redeemAuthorizationCode(code, 2);
+    expect(first.ok && second).toEqual({
       ok: false,
       error: "invalid_grant",
-      replayOf: { userId: "user-1", clientId: GRANT.clientId },
+      replayedGrantId: first.ok ? first.grantId : "unreachable",
     });
+    expect(other.ok && !second.ok && second.replayedGrantId !== other.grantId).toBe(true);
+  });
+
+  it("tells the first redemption that a replay arrived while it was still writing the grant", () => {
+    const code = issueAuthorizationCode(GRANT, 0) ?? "";
+    expect(authorizationCodeReplayed(code, 1)).toBe(false);
+    redeemAuthorizationCode(code, 1);
+    expect(authorizationCodeReplayed(code, 1)).toBe(false);
+    redeemAuthorizationCode(code, 2);
+    expect(authorizationCodeReplayed(code, 2)).toBe(true);
+    expect(authorizationCodeReplayed("c".repeat(64), 2)).toBe(false);
+  });
+
+  it("remembers a code redeemed at the last moment for a full two minutes more", () => {
+    const code = issueAuthorizationCode(GRANT, 0) ?? "";
+    const redeemedAt = AUTHORIZATION_CODE_TTL_MS - 1;
+    expect(redeemAuthorizationCode(code, redeemedAt).ok).toBe(true);
+    const replay = redeemAuthorizationCode(code, redeemedAt + 10);
+    expect(!replay.ok && replay.replayedGrantId).toBeTruthy();
+    // The first redemption can still be writing its grant well after the code's own expiry.
+    const lastMoment = redeemedAt + AUTHORIZATION_CODE_TTL_MS - 1;
+    expect(authorizationCodeReplayed(code, lastMoment)).toBe(true);
+    expect(authorizationCodeReplayed(code, lastMoment + 1)).toBe(false);
   });
 
   it("expires after two minutes", () => {
@@ -229,7 +267,7 @@ describe("authorisation codes", () => {
     expect(redeemAuthorizationCode(code, AUTHORIZATION_CODE_TTL_MS)).toEqual({
       ok: false,
       error: "invalid_grant",
-      replayOf: null,
+      replayedGrantId: null,
     });
   });
 
@@ -237,7 +275,7 @@ describe("authorisation codes", () => {
     expect(redeemAuthorizationCode("c".repeat(64), 0)).toEqual({
       ok: false,
       error: "invalid_grant",
-      replayOf: null,
+      replayedGrantId: null,
     });
   });
 

@@ -14,7 +14,8 @@
  *    with a code or access_denied, plus state and iss).
  *
  * Every route is dark (an unregistered route's 404) until mcpOAuthSettings()
- * returns settings. The two session routes also need entitlement: with the
+ * returns settings. The token and revocation endpoints are in
+ * mcp-oauth-token.ts. The two session routes also need entitlement: with the
  * paywall on, MCP is a paid surface on every path (routes/mcp.ts).
  */
 
@@ -44,8 +45,8 @@ import {
   viewAuthorization,
 } from "../mcp-oauth/pending-authorizations.js";
 import { clientAddressBucket } from "../security/client-address.js";
-import { GLOBAL_MAX_PER_WINDOW, GLOBAL_WINDOW } from "../security/rate-limit-identity.js";
-import { darkRouteGate, replyRouteNotFound } from "./dark-route-gate.js";
+import { darkRouteGate } from "./dark-route-gate.js";
+import { liveLimit, withSettings } from "./mcp-oauth-live.js";
 
 /**
  * The consent wording the web page shows, recorded with every approval (Google
@@ -56,18 +57,6 @@ export const CONSENT_VERSION = "2026-11-29";
 
 const HANDLE = /^[0-9a-f]{64}$/;
 
-/**
- * A per-route limit that applies only while the server is live. While dark the
- * route keeps the global limit, like every other dark route: a tighter limit
- * would answer 429 where an unknown route answers 404, which tells a prober the
- * route exists.
- */
-function liveLimit(max: number) {
-  return {
-    max: () => (mcpOAuthSettings() ? max : GLOBAL_MAX_PER_WINDOW),
-    timeWindow: GLOBAL_WINDOW,
-  };
-}
 /** Unauthenticated and parks state: tight. A person connecting needs one or two. */
 const AUTHORIZE_RATE_LIMIT = liveLimit(10);
 const CONSENT_RATE_LIMIT = liveLimit(30);
@@ -87,21 +76,6 @@ const CLIENT_FAILURES: Record<ResolveOAuthClientError, { status: number; error: 
   invalid_client_metadata: { status: 400, error: "invalid_client" },
   client_metadata_unavailable: { status: 503, error: "temporarily_unavailable" },
 };
-
-type Handler = (
-  request: FastifyRequest,
-  reply: FastifyReply,
-  settings: McpOAuthSettings,
-) => Promise<FastifyReply>;
-
-/** Re-reads the settings for the handler; the onRequest gate already ran. */
-function withSettings(handler: Handler) {
-  return async (request: FastifyRequest, reply: FastifyReply) => {
-    const settings = mcpOAuthSettings();
-    if (!settings) return replyRouteNotFound(request, reply);
-    return handler(request, reply, settings);
-  };
-}
 
 async function handleAuthorize(
   request: FastifyRequest,

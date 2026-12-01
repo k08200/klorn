@@ -42,6 +42,7 @@ vi.mock("../db.js", () => {
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 
 const { mcpOAuthRoutes } = await import("../routes/mcp-oauth.js");
+const { mcpOAuthTokenRoutes } = await import("../routes/mcp-oauth-token.js");
 const { answerRouteNotFound } = await import("../security/request-log.js");
 const { clearPendingAuthorizations } = await import("../mcp-oauth/pending-authorizations.js");
 const {
@@ -466,6 +467,30 @@ describe("bounds", () => {
     const redirectTo = new URL(res.json().redirectTo);
     expect(redirectTo.searchParams.get("error")).toBe("temporarily_unavailable");
     expect(redirectTo.searchParams.has("code")).toBe(false);
+  });
+});
+
+describe("beside the token endpoint (registered as in register-api-routes.ts)", () => {
+  it("still refuses a form-encoded decision, which a cross-site page could post", async () => {
+    const app = Fastify();
+    await app.register(mcpOAuthRoutes, { prefix: "/api/mcp-oauth" });
+    await app.register(mcpOAuthTokenRoutes, { prefix: "/api/mcp-oauth" });
+    const form = { "content-type": "application/x-www-form-urlencoded" };
+    const { handle, cookie } = await startFlow(app);
+    const decision = await app.inject({
+      method: "POST",
+      url: `/api/mcp-oauth/requests/${handle}/decision`,
+      headers: { ...form, ...sessionFor("user-1"), cookie },
+      payload: "approve=true",
+    });
+    expect(decision.statusCode).toBe(415);
+    const token = await app.inject({
+      method: "POST",
+      url: "/api/mcp-oauth/token",
+      headers: form,
+      payload: "grant_type=password&client_id=x",
+    });
+    expect(token.json()).toEqual({ error: "unsupported_grant_type" });
   });
 });
 

@@ -29,8 +29,8 @@ function utcDayKey(): string {
 
 /**
  * Remove what lets a sync, a scheduled job or an agent act for the user: the
- * primary and linked grants, the automation config, the API keys (revoked) and
- * the credentials kept on the account row. No background path re-creates a
+ * primary and linked grants, the automation config, the apps connected over MCP
+ * OAuth, the API keys (revoked) and the credentials kept on the account row. No background path re-creates a
  * grant (token refreshes are updates; only a consent flow the user starts
  * upserts one), so once this commits no new mail, calendar or drive sync starts
  * for the user. The one exception is pushed, not synced: the Klorn address's
@@ -71,6 +71,11 @@ export async function revokeUserAccess(tx: PurgeTx, userId: string): Promise<voi
     where: { userId, revokedAt: null },
     data: { revokedAt: new Date() },
   });
+  // Apps connected over MCP OAuth (Claude, ChatGPT): deleted, so every access
+  // and refresh token stops at once. Nothing kept names them; a code the user
+  // approved before the wipe cannot bring one back (McpOAuthGrant is fenced).
+  await tx.mcpOAuthToken.deleteMany(scope);
+  await tx.mcpOAuthGrant.deleteMany(scope);
   // Credentials the user gave Klorn, kept on the account row: the retired Naver
   // IMAP and GitHub tokens, the user's own (BYOK) LLM keys, the Telegram link.
   // The account and its sign-in stay; these are re-entered after a wipe.

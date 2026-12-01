@@ -216,6 +216,14 @@ export const ROUTE_AUTH_EXEMPTIONS: Readonly<Record<string, RouteAuthExemption>>
     kind: "oauth-flow",
     why: "MCP OAuth authorize: the browser arrives from Claude or ChatGPT before any session; the request is parked and the decision needs a session.",
   },
+  "POST /api/mcp-oauth/token": {
+    kind: "own-token",
+    why: "MCP OAuth token endpoint: Claude's and ChatGPT's servers present a single-use code with its PKCE verifier, or a refresh token.",
+  },
+  "POST /api/mcp-oauth/revoke": {
+    kind: "own-token",
+    why: "MCP OAuth revocation (RFC 7009): holding the token is the authority to revoke it.",
+  },
 
   // --- Login-free marketing demo.
   "POST /api/playground/classify": {
