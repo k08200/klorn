@@ -70,8 +70,28 @@ async function connect(userId: string): Promise<Connection> {
   return { grantId, refreshToken, presented: await storedToken(refreshToken) };
 }
 
-/** Long enough for a refresh started beside a transaction to reach its first lock. */
-const letTheRefreshBlock = () => new Promise((resolve) => setTimeout(resolve, 300));
+type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
+const LOCK_POLL_MS = 25;
+const MAX_LOCK_POLLS = 200; // 5 s, inside the transaction's 15 s
+
+/**
+ * Resolves once another session waits for a lock this transaction holds, and
+ * throws if none ever does, so a deadlock test cannot pass without the two
+ * having met. pg_locks, not pg_stat_activity: that view is a snapshot for the
+ * whole transaction.
+ */
+async function untilSomeoneWaitsFor(tx: Tx): Promise<void> {
+  for (let poll = 0; poll < MAX_LOCK_POLLS; poll++) {
+    const [row] = await tx.$queryRaw<Array<{ waiting: boolean }>>`
+      SELECT EXISTS (
+        SELECT 1 FROM pg_locks
+        WHERE NOT granted AND pg_backend_pid() = ANY(pg_blocking_pids(pid))
+      ) AS "waiting"`;
+    if (row?.waiting) return;
+    await new Promise((resolve) => setTimeout(resolve, LOCK_POLL_MS));
+  }
+  throw new Error("no session ever waited for this transaction's locks");
+}
 
 const unspentRefreshTokens = (grantId: string) =>
   prisma.mcpOAuthToken.count({ where: { grantId, kind: "refresh", rotatedAt: null } });
@@ -117,7 +137,7 @@ describePg("MCP OAuth grants (Postgres)", () => {
     await prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT 1 FROM "User" WHERE "id" = ${userId} FOR UPDATE`;
       refresh = rotateRefreshToken(presented, new Date()).catch((err: unknown) => err);
-      await letTheRefreshBlock();
+      await untilSomeoneWaitsFor(tx);
       await tx.mcpOAuthToken.deleteMany({ where: { userId } });
     }, INTERACTIVE_TX_OPTIONS);
     expect(await refresh).toBeNull();
@@ -130,7 +150,7 @@ describePg("MCP OAuth grants (Postgres)", () => {
     await prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT 1 FROM "User" WHERE "id" = ${userId} FOR UPDATE`;
       refresh = rotateRefreshToken(presented, new Date()).catch((err: unknown) => err);
-      await letTheRefreshBlock();
+      await untilSomeoneWaitsFor(tx);
       await tx.user.delete({ where: { id: userId } });
     }, INTERACTIVE_TX_OPTIONS);
     expect(await refresh).toBeNull();

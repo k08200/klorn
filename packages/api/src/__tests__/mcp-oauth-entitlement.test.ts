@@ -2,7 +2,8 @@
  * Step A7 PR 3 — who may hold MCP OAuth tokens (mcp-oauth/entitlement.ts). The
  * same rule as POST /api/mcp: with the paywall on, a paid plan, an admin or a
  * Klorn Teams seat. A seat never shows in User.plan, so the effective plan
- * decides, not the stored one.
+ * decides, not the stored one. How a seat becomes that plan is mocked here: the
+ * effective-tier tests cover it.
  */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -27,6 +28,8 @@ vi.mock("../org/effective-tier.js", () => ({
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 
 const { mayUseMcp } = await import("../mcp-oauth/entitlement.js");
+const { prisma } = await import("../db.js");
+const { effectivePlan } = await import("../org/effective-tier.js");
 
 beforeEach(() => {
   state.paywall = true;
@@ -49,6 +52,20 @@ describe("mayUseMcp", () => {
   it("allows a free user who holds a Klorn Teams seat", async () => {
     state.seatPlan = "TEAM";
     expect(await mayUseMcp("user-1")).toBe(true);
+  });
+
+  it("refuses a free user whose role is not set", async () => {
+    state.user = { plan: "FREE", role: null };
+    expect(await mayUseMcp("user-1")).toBe(false);
+  });
+
+  it("fails, and so allows nobody, when the user or the plan cannot be read", async () => {
+    state.user = { plan: "PRO", role: "ADMIN" };
+    const down = new Error("connection lost");
+    vi.mocked(prisma.user.findUnique).mockRejectedValueOnce(down);
+    await expect(mayUseMcp("user-1")).rejects.toBe(down);
+    vi.mocked(effectivePlan).mockRejectedValueOnce(down);
+    await expect(mayUseMcp("user-1")).rejects.toBe(down);
   });
 
   it("allows a free user while the paywall is off", async () => {
