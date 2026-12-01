@@ -13,10 +13,10 @@
  * mcp/create-draft.ts).
  *
  * Write tools are visible and callable only when the key's permission is
- * read_write AND MCP_WRITE_TOOLS_ENABLED is on. `authenticateApiKey` already
- * folds the flag into the permission it returns; the gate reads the flag itself
- * as well, so a caller that hands it a stale or hand-built permission still
- * cannot get a write tool while the flag is off.
+ * read_write AND MCP_WRITE_TOOLS_ENABLED is on. Authentication already folds
+ * the flag into the permission (`effectivePermission`); the gate reads the flag
+ * itself as well, so a caller that hands it a stale or hand-built permission
+ * still cannot get a write tool while the flag is off.
  */
 
 import type { ApiKeyPermissionWire } from "@klorn/contract";
