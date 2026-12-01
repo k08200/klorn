@@ -504,6 +504,11 @@ export async function fetchGmailEmailById(
   // account. Required for undo-after-untrash/unarchive on a linked inbox: the id
   // only exists in that account, so a primary fetch would 404.
   authClient?: InstanceType<typeof google.auth.OAuth2> | null,
+  // The htmlBody rehydrate (mail/html-body-prune.ts) wants the body alone:
+  // downloading the mail's attachment bytes to render its text would cost a
+  // multiple of the fetch and feed nothing. Defaults to the full fetch, so
+  // every existing caller is unchanged.
+  opts?: { skipAttachments?: boolean },
 ): Promise<GmailRawEmail | null> {
   const auth = authClient ?? (await getAuthedClient(userId));
   if (!auth) return null;
@@ -516,7 +521,7 @@ export async function fetchGmailEmailById(
       id: gmailId,
       format: "full",
     });
-    return parseGmailMessageDetail(gmail, gmailId, detail.data);
+    return parseGmailMessageDetail(gmail, gmailId, detail.data, opts);
   } catch (err) {
     if (isGoogleAuthError(err)) {
       if (authClient) {

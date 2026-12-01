@@ -33,6 +33,7 @@ export const EXPECTED_SCHEDULERS = [
   "autonomous-agent",
   "pattern-learner",
   "log-retention",
+  "html-body-prune",
   "storage-purge",
   "drive-summary",
   "drive-google-refresh",

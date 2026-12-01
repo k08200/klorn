@@ -435,6 +435,23 @@ try {
       });
   }
 
+  // Clear stored HTML bodies past their window (6h cycle; no-op + disabled
+  // heartbeat report unless HTML_BODY_PRUNE_ENABLED is set). Separate from the
+  // log retention sweep above: that one DELETES rows from log tables, this one
+  // clears one column on mail the user still has (mail/html-body-prune.ts).
+  if (!BG_DISABLED) {
+    import("./mail/html-body-prune.js")
+      .then(({ startHtmlBodyPruneScheduler }) => {
+        startHtmlBodyPruneScheduler();
+      })
+      .catch((err) => {
+        logDbFailure("[STARTUP] html-body-prune failed to start", err, { level: "error" });
+        captureDbFailure("[STARTUP] html-body-prune failed to start", err, {
+          tags: { context: "startup:html-body-prune" },
+        });
+      });
+  }
+
   // Organization audit log retention (daily, under the "org-audit-retention"
   // scheduler lease). Not behind TEAMS_ENABLED: rows written while Teams was
   // open must still age out (org/audit-retention.ts).

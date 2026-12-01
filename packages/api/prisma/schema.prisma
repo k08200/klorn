@@ -1893,6 +1893,12 @@ model EmailMessage {
   snippet                 String? // Gmail snippet (preview text)
   body                    String? // Full plain-text body
   htmlBody                String? // Full HTML body (for rich rendering)
+  /// When the retention sweep cleared `htmlBody` to reclaim storage
+  /// (mail/html-body-prune.ts). The column is the ONLY way to tell a pruned
+  /// row from genuinely-plain mail that never had HTML: without it the reader
+  /// would re-fetch every text-only mail on every open. Set = the reader may
+  /// rehydrate from the provider; null = `htmlBody` is the whole truth.
+  htmlBodyPrunedAt        DateTime?
   labels                  String[] // Gmail labels: ["INBOX", "UNREAD", "IMPORTANT"]
   // List-Unsubscribe (RFC 2369) parsed at Gmail sync; IMAP/Outlook don't
   // fetch the header yet, so their rows stay NULL — same "NULL until synced
