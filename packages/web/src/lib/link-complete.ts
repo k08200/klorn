@@ -3,6 +3,11 @@
 // Next imports so packages/api can test it (the web package has no unit-test
 // runner).
 
+import {
+  browserSessionStorage,
+  createPendingHandleStore,
+  type HandleStorage,
+} from "./pending-handle-store";
 import { safeRelativePath } from "./safe-path";
 
 const HANDLE_FRAGMENT = /^#h=([0-9a-f]{64})$/;
@@ -72,70 +77,28 @@ export const PENDING_LINK_MAX_AGE_MS = 5 * 60 * 1000;
 /** The existing web sign-in, told to return here (login's own `?next=`). */
 export const LINK_COMPLETE_SIGN_IN_HREF = `/login?next=${encodeURIComponent("/link/complete")}`;
 
-const HANDLE_ONLY = /^[0-9a-f]{64}$/;
+const linkHandles = createPendingHandleStore(PENDING_LINK_STORAGE_KEY, PENDING_LINK_MAX_AGE_MS);
 
-export type HandleStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
-
-/** This tab's sessionStorage, or null outside a browser or when it is blocked. */
-export function browserSessionStorage(): HandleStorage | null {
-  try {
-    return typeof window !== "undefined" ? window.sessionStorage : null;
-  } catch {
-    return null;
-  }
-}
+export { browserSessionStorage, type HandleStorage };
 
 export function storePendingHandle(
   storage: HandleStorage | null,
   handle: string,
   now: number,
 ): boolean {
-  if (!storage || !HANDLE_ONLY.test(handle)) return false;
-  try {
-    storage.setItem(PENDING_LINK_STORAGE_KEY, JSON.stringify({ h: handle, at: now }));
-    return true;
-  } catch {
-    return false;
-  }
+  return linkHandles.store(storage, handle, now);
 }
 
 export function clearPendingHandle(storage: HandleStorage | null): void {
-  try {
-    storage?.removeItem(PENDING_LINK_STORAGE_KEY);
-  } catch {
-    // Storage blocked: nothing was stored either.
-  }
-}
-
-/** The stored handle when it is well formed and fresh; null otherwise. Never removes. */
-function readFresh(storage: HandleStorage | null, now: number): string | null {
-  if (!storage) return null;
-  try {
-    const raw = storage.getItem(PENDING_LINK_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed: unknown = JSON.parse(raw);
-    const handle = fieldOf(parsed, "h");
-    const at = fieldOf(parsed, "at");
-    if (typeof handle !== "string" || !HANDLE_ONLY.test(handle) || typeof at !== "number") {
-      return null;
-    }
-    const age = now - at;
-    return age >= 0 && age <= PENDING_LINK_MAX_AGE_MS ? handle : null;
-  } catch {
-    return null;
-  }
+  linkHandles.clear(storage);
 }
 
 /** Is a fresh handle waiting for this tab to sign in? Leaves it stored. */
 export function hasPendingHandle(storage: HandleStorage | null, now: number): boolean {
-  const fresh = readFresh(storage, now) !== null;
-  if (!fresh) clearPendingHandle(storage);
-  return fresh;
+  return linkHandles.has(storage, now);
 }
 
 /** Remove the stored handle and return it if it was fresh: it is redeemed at most once. */
 export function takePendingHandle(storage: HandleStorage | null, now: number): string | null {
-  const handle = readFresh(storage, now);
-  clearPendingHandle(storage);
-  return handle;
+  return linkHandles.take(storage, now);
 }

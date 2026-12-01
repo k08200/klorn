@@ -2142,6 +2142,31 @@ const ko: Record<string, string> = {
   "onboardingV2.finish.openToday": "오늘 열기",
   "onboardingV2.finish.openHome": "Klorn 열기",
   // Account-link completion (/link/complete)
+  "mcpConsent.working": "연결 요청을 확인하는 중...",
+  "mcpConsent.title": "Klorn에 {client} 연결",
+  "mcpConsent.account": "{email} 계정으로 Klorn에 로그인되어 있습니다",
+  "mcpConsent.access.read":
+    "{client}가 Klorn의 메일과 캘린더를 읽을 수 있게 됩니다. 메일 목록과 내용, 주고받는 사람, 일정을 볼 수 있습니다. 메일을 보내거나 보관하거나 삭제할 수는 없습니다. Klorn에서 연결을 끊을 때까지 유지됩니다.",
+  "mcpConsent.permission.legend": "권한",
+  "mcpConsent.permission.read": "읽기만",
+  "mcpConsent.permission.readWrite":
+    "메일함의 읽음 표시와 답장 초안 만들기, Klorn의 레인 변경도 허용",
+  "mcpConsent.disclosure":
+    "{client}가 읽는 메일과 캘린더 내용은 {operator}에 전송되며, Klorn이 아닌 해당 회사의 약관에 따라 처리됩니다.",
+  "mcpConsent.warning":
+    "직접 {client}에서 시작한 경우에만 계속하세요. 누군가 이 링크를 보냈다면 취소하세요.",
+  "mcpConsent.returnTo": "완료되면 {host} 페이지로 돌아갑니다.",
+  "mcpConsent.allow": "허용",
+  "mcpConsent.cancel": "취소",
+  "mcpConsent.leaving": "{client} 페이지로 돌아가는 중...",
+  "mcpConsent.signIn": "계속하려면 이 브라우저에서 Klorn에 로그인하세요.",
+  "mcpConsent.signInToContinue": "로그인",
+  "mcpConsent.wrongBrowser": "연결을 시작한 브라우저에서 Claude나 ChatGPT로 다시 시작하세요.",
+  "mcpConsent.needsPro": "AI 앱을 Klorn에 연결하려면 Klorn Pro가 필요합니다.",
+  "mcpConsent.seePlans": "요금제 보기",
+  "mcpConsent.expired": "연결 요청이 만료되었습니다. 연결하려는 앱에서 다시 시작하세요.",
+  "mcpConsent.unavailable": "아직 AI 앱을 Klorn에 연결할 수 없습니다.",
+  "mcpConsent.failed": "문제가 발생했습니다. 연결하려는 앱에서 다시 시작하세요.",
   "linkComplete.working": "연결을 마무리하는 중...",
   "linkComplete.signIn": "이 브라우저에서 Klorn에 로그인하거나, 앱에서 다시 시작하세요.",
   "linkComplete.mismatch":

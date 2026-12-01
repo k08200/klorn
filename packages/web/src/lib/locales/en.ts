@@ -2154,6 +2154,35 @@ const en: Record<string, string> = {
   "onboardingV2.finish.openToday": "Open Today",
   "onboardingV2.finish.openHome": "Open Klorn",
   // Account-link completion (/link/complete)
+  // MCP OAuth consent (step A7). Changing the access, disclosure or warning wording
+  // must bump CONSENT_VERSION in packages/api/src/routes/mcp-oauth.ts.
+  "mcpConsent.working": "Checking the connection request...",
+  "mcpConsent.title": "Connect {client} to Klorn",
+  "mcpConsent.account": "Signed in to Klorn as {email}",
+  "mcpConsent.access.read":
+    "{client} will be able to read your mail and calendar in Klorn: list and open messages, see who you write with, and see your schedule. It cannot send, archive or delete mail. Access lasts until you disconnect it in Klorn.",
+  "mcpConsent.permission.legend": "Access",
+  "mcpConsent.permission.read": "Read only",
+  "mcpConsent.permission.readWrite":
+    "Also mark mail read and create reply drafts in your mailbox, and change lanes in Klorn",
+  "mcpConsent.disclosure":
+    "Mail and calendar content that {client} reads is sent to {operator} and handled under their terms, not Klorn's.",
+  "mcpConsent.warning":
+    "Only continue if you started this from {client} yourself. If someone sent you this link, cancel.",
+  "mcpConsent.returnTo": "You'll return to {host}.",
+  "mcpConsent.allow": "Allow",
+  "mcpConsent.cancel": "Cancel",
+  "mcpConsent.leaving": "Returning to {client}...",
+  "mcpConsent.signIn": "Sign in to Klorn in this browser to continue.",
+  "mcpConsent.signInToContinue": "Sign in",
+  "mcpConsent.wrongBrowser":
+    "Start again from Claude or ChatGPT, in the browser where you started connecting.",
+  "mcpConsent.needsPro": "Connecting AI apps to Klorn needs Klorn Pro.",
+  "mcpConsent.seePlans": "See plans",
+  "mcpConsent.expired":
+    "This connection request has expired. Start again from the app you're connecting.",
+  "mcpConsent.unavailable": "Connecting AI apps to Klorn isn't available yet.",
+  "mcpConsent.failed": "Something went wrong. Start again from the app you're connecting.",
   "linkComplete.working": "Finishing the connection...",
   "linkComplete.signIn": "Sign in to Klorn in this browser, or start again from the app.",
   "linkComplete.mismatch":

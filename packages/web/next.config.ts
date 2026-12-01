@@ -14,6 +14,24 @@ const googleDrivePicker = process.env.NEXT_PUBLIC_GOOGLE_DRIVE_PICKER === "on";
 const pickerScriptSrc = googleDrivePicker ? " https://apis.google.com" : "";
 const pickerFrameSrc = googleDrivePicker ? " https://docs.google.com" : "";
 
+// MCP OAuth consent (step A7, docs/mcp/oauth-authorization-server.md): the
+// consent page calls the OAuth issuer host, which in production is not the API
+// base above. The browser binding cookie lives on the issuer host and travels
+// only same-site, so the page cannot use the onrender.com base. Compiled in only
+// when NEXT_PUBLIC_MCP_OAUTH_API_URL is set; unset, the policy is byte for byte
+// what it was (scripts/check-csp.mjs pins both). The value is spliced into the
+// policy, so anything but a bare origin fails the build (loopback http only
+// outside production builds, where the page itself refuses it too).
+const mcpOAuthApiUrl = (process.env.NEXT_PUBLIC_MCP_OAUTH_API_URL ?? "").trim();
+const mcpOAuthOrigin =
+  process.env.NODE_ENV === "production"
+    ? /^https:\/\/[a-z0-9.-]+(:\d{1,5})?$/
+    : /^(https:\/\/[a-z0-9.-]+|http:\/\/(localhost|127\.0\.0\.1))(:\d{1,5})?$/;
+if (mcpOAuthApiUrl && !mcpOAuthOrigin.test(mcpOAuthApiUrl)) {
+  throw new Error("NEXT_PUBLIC_MCP_OAUTH_API_URL must be a bare origin, e.g. https://api.klorn.ai");
+}
+const mcpOAuthConnectSrc = mcpOAuthApiUrl && mcpOAuthApiUrl !== apiUrl ? ` ${mcpOAuthApiUrl}` : "";
+
 // CSP only makes sense against the production API origin; in dev the API host
 // varies (localhost/127.0.2.x) and React Refresh needs eval, so we skip it there.
 const apiWsUrl = apiUrl?.replace("https://", "wss://").replace("http://", "ws://");
@@ -34,7 +52,7 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline' https://*.paddle.com",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  `connect-src 'self' ${apiUrl ?? ""} ${apiWsUrl ?? ""} https://*.sentry.io https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.paddle.com`,
+  `connect-src 'self' ${apiUrl ?? ""} ${apiWsUrl ?? ""}${mcpOAuthConnectSrc} https://*.sentry.io https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.paddle.com`,
   "media-src 'self'",
   "worker-src 'self'",
   "manifest-src 'self'",
@@ -102,7 +120,7 @@ async function headers() {
   // their own immutable caching (this only matches these page prefixes).
   const noStore = [{ key: "Cache-Control", value: "private, no-store" }];
   const authedPrefixes =
-    "inbox|briefing|calendar|chat|email|graph|settings|billing|admin|onboarding|playground";
+    "inbox|briefing|calendar|chat|email|graph|settings|billing|admin|onboarding|playground|oauth";
   // Hashed build assets never change under the same URL. Next and Vercel
   // already send this value for /_next/static; it is spelled out so the
   // static export's _headers carries it too (Cloudflare Pages otherwise
@@ -152,6 +170,8 @@ const nextConfig: NextConfig = {
   env: {
     ...(apiUrl ? { NEXT_PUBLIC_API_URL: apiUrl } : {}),
     NEXT_PUBLIC_GOOGLE_DRIVE_PICKER: googleDrivePicker ? "on" : "",
+    // The MCP OAuth consent page's API origin (validated above); "" when off.
+    NEXT_PUBLIC_MCP_OAUTH_API_URL: mcpOAuthApiUrl,
   },
   images: {
     formats: ["image/avif", "image/webp"],
