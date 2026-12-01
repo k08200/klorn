@@ -62,6 +62,13 @@ export function createFakeMcpOAuthDb() {
         users.find((user) => matches(user, where)) ?? null,
     },
     mcpOAuthGrant: {
+      /** A grant by its own fields and, through `tokens.some`, one of its tokens'. */
+      findFirst: async ({ where }: { where: Where & { tokens?: { some: Where } } }) => {
+        const { tokens: relation, ...own } = where;
+        const holdsToken = (grant: Row) =>
+          !relation || tokens.some((t) => t.grantId === grant.id && matches(t, relation.some));
+        return grants.find((grant) => matches(grant, own) && holdsToken(grant)) ?? null;
+      },
       create: async ({ data }: { data: Row & { tokens?: { createMany: { data: Row[] } } } }) => {
         await beforeGrantInsert();
         const { tokens: nested, ...grant } = data;

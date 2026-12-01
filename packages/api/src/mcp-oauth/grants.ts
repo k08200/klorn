@@ -44,6 +44,37 @@ export async function findToken(token: string) {
 
 export type StoredToken = NonNullable<Awaited<ReturnType<typeof findToken>>>;
 
+/**
+ * The live grant behind an unexpired access token; null for anything else. One
+ * query, because POST /api/mcp runs it on every call. Reading the token and
+ * then its grant, as findToken does, takes two, and fails with an error rather
+ * than a refusal if the grant is deleted between them.
+ */
+export async function findGrantByAccessToken(token: string, now: Date) {
+  if (tokenKindOf(token) !== "access") return null;
+  return prisma.mcpOAuthGrant.findFirst({
+    where: {
+      revokedAt: null,
+      tokens: {
+        some: { tokenHash: secretDigest(token), kind: "access", expiresAt: { gt: now } },
+      },
+    },
+    select: {
+      id: true,
+      userId: true,
+      clientId: true,
+      permission: true,
+      resource: true,
+      lastUsedAt: true,
+    },
+  });
+}
+
+/** Note that a grant was used. A grant deleted meanwhile is no error. */
+export async function recordGrantUse(grantId: string, now: Date): Promise<void> {
+  await prisma.mcpOAuthGrant.updateMany({ where: { id: grantId }, data: { lastUsedAt: now } });
+}
+
 const rowsFor = (tokens: readonly MintedToken[], userId: string) =>
   tokens.map(({ row }) => ({ ...row, userId }));
 

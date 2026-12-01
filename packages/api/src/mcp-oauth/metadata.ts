@@ -48,6 +48,17 @@ export function authorizationServerMetadata(
   };
 }
 
+/**
+ * The WWW-Authenticate value of a 401 from POST /api/mcp: where a client finds
+ * the server to sign in with (RFC 9728 §5.1). `error` only when a token was
+ * presented (RFC 6750 §3.1). No `scope`, so clients ask for the
+ * `scopes_supported` below.
+ */
+export function bearerChallenge(settings: McpOAuthSettings, tokenPresented: boolean): string {
+  const metadata = `Bearer resource_metadata="${settings.protectedResourceMetadataUrl}"`;
+  return tokenPresented ? `${metadata}, error="invalid_token"` : metadata;
+}
+
 /** RFC 9728 protected resource metadata for POST /api/mcp. */
 export function protectedResourceMetadata(
   settings: McpOAuthSettings,

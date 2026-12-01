@@ -108,10 +108,28 @@ invalid.
 | `POST /api/mcp` (accepts `klorn_oat_`) | access token | 4 |
 | `GET /api/mcp-oauth/grants`, `DELETE /api/mcp-oauth/grants/:id` | session | 5 |
 
-With the flag on, a 401 from `POST /api/mcp` carries
+While live, a 401 from `POST /api/mcp` carries
 `WWW-Authenticate: Bearer resource_metadata="<issuer>/.well-known/oauth-protected-resource/api/mcp"`
-(plus `error="invalid_token"` when a token was presented). The body does not
-change. No `scope` parameter, so clients request the PRM `scopes_supported`.
+(plus `error="invalid_token"` when a bearer token was presented). The body does
+not change. No `scope` parameter, so clients request the PRM
+`scopes_supported`. A lapsed subscription is a 403 with no challenge: signing in
+again would not help.
+
+### Access tokens at `POST /api/mcp`
+
+- Each call checks that the token is an unexpired access token, its grant is not
+  revoked, the client is still on the allowlist, and the grant's resource is the
+  one this server serves now. The entitlement check follows, as for API keys.
+- An API key and an access token are told apart by shape, so a request makes one
+  credential lookup at most; a refresh token makes none. The token and its grant
+  are read in one query: reading one and then the other fails with an error if
+  the grant is deleted between the two.
+- 60 requests a minute per token, as per API key. The bucket is keyed on the
+  token's hash, so a refresh starts a new one; refreshes have their own limit.
+- `lastUsedAt` is updated about every five minutes, without the request waiting
+  for it.
+- While dark, a token is treated as any junk bearer: no lookup, no challenge,
+  and the bucket of the caller's address.
 
 ### Token and revocation requests
 
@@ -198,7 +216,7 @@ the PR named.
   as "start again from Claude/ChatGPT"; a browser smoke test of the cookie
   across a real cross-site redirect, Safari included (local dev needs https
   or a Chromium browser: `__Host-` requires Secure).
-- **Entitlement (PR 3 done, PR 4).** Approval needs entitlement; the token
+- **Entitlement (PRs 3 and 4, done).** Approval needs entitlement; the token
   endpoint checks it again at redemption and refresh (a refused refresh does
   not spend the token), and `/api/mcp` on every call, so a lapsed subscription
   stops a connected client. The token endpoint's check
@@ -228,14 +246,16 @@ the PR named.
   if real clients drop the connector on that `invalid_grant`.
 - **Replay reports (PR 3, done).** A replayed code or refresh token that ends a
   grant is logged and sent to Sentry once, with the grant id only.
-- **Token leakage (PR 3 done, PR 4).** Pino redaction for the token request
+- **Token leakage (PRs 3 and 4, done).** Pino redaction for the token request
   fields and the `authorization` and `cookie` headers (`LOG_REDACTION`; nothing
   logs a body or headers today, so it is a backstop). The shared redactor knows
   `klorn_oat_`, `klorn_ort_` and `klorn_sk_`, which covers Sentry text; Sentry
   already drops string bodies. Request and 404 logs keep the path only.
-  Token and revocation answers are `no-store`, as every API response is. PR 4:
-  nothing on the `/api/mcp` path logs a presented token.
-- **Purge (PR 3 done, PR 4 test).** The data wipe deletes grants and tokens in
+  Token and revocation answers are `no-store`, as every API response is.
+  Nothing on the `/api/mcp` path logs a presented token or its digest, not even
+  when a failed lookup's error quotes it (tested with the API's logger settings
+  at trace level, the console and Sentry).
+- **Purge (PRs 3 and 4, done).** The data wipe deletes grants and tokens in
   its first step, which cuts off access. `McpOAuthGrant` is data-wipe fenced: the
   client's server, not the user, redeems the code, so a code approved just
   before a wipe could otherwise reconnect the app after it. The fence (five
@@ -244,17 +264,23 @@ the PR named.
   the user's device rows, which ends every session, so approving one afterwards
   takes a new sign-in, a new decision. One approved while the wipe is still
   running yields a code the fence outlasts. It expires in ten minutes either
-  way. PR 4 proves a purged user's access token gets a 401 at `/api/mcp`.
+  way. A wiped user's access token gets a 401 at `/api/mcp`
+  (`mcp-oauth-access-pg.test.ts`).
 - **Grant notification (PR 5).** Tell the user when an app is connected, with a
   link to the connected-apps list. With that list it is the backstop for the
   remaining phishing case above.
-- **Principal id (PR 4).** Before reusing `apiKeyId` for `oauth:<grantId>`,
-  check every reader of `McpWriteAudit.apiKeyId` and `agentTierKeyId` for a
-  join to `ApiKey`.
+- **Principal id (PR 4, done).** `McpWriteAudit.apiKeyId` and
+  `agentTierKeyId` hold `oauth:<grantId>` for a connected app. Every reader was
+  checked: none joins to `ApiKey` or parses the id. The lane undo stores and
+  restores it as is; the wipe goes by user and log retention by date; the
+  refused-write throttle uses it as an opaque key. The API-key activity page
+  looks the key up in `ApiKey` first, and its id pattern excludes `:`, so a
+  connected app's writes are not shown there. PR 5 shows them. The write cap is
+  per user, so a key and an app share it.
 - **Revocation (PR 3, done).** RFC 7009: an empty 200 for any token, never
   revealing whether one existed; rate limited.
-- **Allowlist at use (PR 4).** `/api/mcp` refuses a token whose grant's client
-  is no longer on the allowlist, as the token endpoint already does.
+- **Allowlist at use (PR 4, done).** `/api/mcp` refuses a token whose grant's
+  client is no longer on the allowlist, as the token endpoint does.
 - **Google Limited Use (PR 2, before the flip).** Connecting a client sends
   Gmail-derived data to Anthropic or OpenAI. The consent screen says so in
   plain words, the grant records when the user agreed and to which wording,
@@ -286,7 +312,8 @@ In the database (PR 3, migration `20261201020000_mcp_oauth_grants`), both with
   `userId`, `expiresAt`, `rotatedAt`. Deleted with its grant. Not fenced: an
   insert needs the grant row. A spent refresh token stays until it expires, for
   reuse detection. Each refresh deletes its grant's expired rows; log retention
-  clears what an idle grant leaves, 30 days after expiry. An app that refreshes
+  clears what an idle grant leaves, 30 days after expiry (so up to 60 days after
+  its last refresh). An app that refreshes
   every hour around the clock holds about 720 rows, roughly 0.4 MB with indexes
   (an estimate). Keeping spent tokens for less time would miss a reuse by a
   client that was idle for longer.
@@ -302,9 +329,9 @@ In the database (PR 3, migration `20261201020000_mcp_oauth_grants`), both with
    handling, expiry sweep, data wipe, log and Sentry redaction.
 4. `POST /api/mcp` accepts access tokens; `WWW-Authenticate`; rate-limit key
    for tokens; entitlement and allowlist checks on every call.
-5. Settings → Connected apps (list, revoke), the notification when an app is
-   connected, en/ko/zh strings, client docs (claude.ai and ChatGPT), and the
-   "Not supported yet" section.
+5. Settings → Connected apps (list, revoke, what the app changed), the
+   notification when an app is connected, en/ko/zh strings, client docs
+   (claude.ai and ChatGPT), and the "Not supported yet" section.
 
 ## Before the flip
 
@@ -316,6 +343,8 @@ In the database (PR 3, migration `20261201020000_mcp_oauth_grants`), both with
   CSP regex in `scripts/cloudflare-pages.test.mjs` updated in the same change.
 - Security review of the whole flow (code replay, refresh reuse, open
   redirect, consent CSRF, token leakage in logs and Sentry).
+- Review the rate limits of `POST /api/mcp` for traffic that arrives from the
+  apps' servers, whose addresses their users share.
 - End to end with a real claude.ai account and a ChatGPT plan that has
   developer mode. Known risk: on 2026-04-16 OpenAI support said ChatGPT was
   not detecting CIMD correctly; unconfirmed whether that is fixed.

@@ -8,17 +8,20 @@
 
 import crypto from "node:crypto";
 import type { ApiKeyPermissionWire } from "@klorn/contract";
-import { mcpWriteToolsEnabled } from "../config.js";
 import { prisma } from "../db.js";
 import { captureDbFailure } from "../report-db-failure.js";
+import {
+  bearerToken,
+  effectivePermission,
+  lastUsedNeedsBump,
+  type McpPrincipal,
+} from "./principal.js";
 
 const KEY_PREFIX = "klorn_sk_";
 /** Chars of the raw key kept for display ("klorn_sk_ab12cd"). */
 const DISPLAY_PREFIX_CHARS = 15;
 /** Active (unrevoked) keys per user — a bound, not a product tier. */
 export const MAX_ACTIVE_KEYS = 5;
-/** lastUsedAt bump throttle — see authenticateApiKey. */
-const LAST_USED_BUMP_MS = 5 * 60_000;
 
 /**
  * Runtime members of the wire type — @klorn/contract is type-only, so they
@@ -50,29 +53,21 @@ export function mintApiKey(): { token: string; tokenHash: string; prefix: string
  * anything that is not a live key — including JWTs and junk, which are
  * rejected by shape before any DB read. lastUsedAt is bumped fire-and-forget:
  * it is display metadata, and a write failure must never fail the request.
- *
- * `permission` is the EFFECTIVE permission, not the stored one: read_write only
- * when the stored value is exactly read_write AND MCP_WRITE_TOOLS_ENABLED is on
- * right now. With the flag off, every key acts as read, so turning the flag off
- * revokes write use as well as write minting. Anything unexpected is read.
  */
 export async function authenticateApiKey(
   authHeader: string | undefined,
-): Promise<{ userId: string; keyId: string; permission: ApiKeyPermissionWire } | null> {
-  if (!authHeader?.startsWith("Bearer ")) return null;
-  const token = authHeader.slice("Bearer ".length).trim();
-  if (!token.startsWith(KEY_PREFIX)) return null;
+): Promise<McpPrincipal | null> {
+  const token = bearerToken(authHeader);
+  if (!token?.startsWith(KEY_PREFIX)) return null;
   const key = await prisma.apiKey.findUnique({
     where: { keyHash: hashApiKey(token) },
     select: { id: true, userId: true, permission: true, revokedAt: true, lastUsedAt: true },
   });
   if (!key || key.revokedAt) return null;
-  // lastUsedAt is display metadata at minute granularity — throttled so an
-  // MCP client polling every few seconds doesn't turn auth into one DB
-  // write per request.
-  if (!key.lastUsedAt || Date.now() - key.lastUsedAt.getTime() > LAST_USED_BUMP_MS) {
+  const now = new Date();
+  if (lastUsedNeedsBump(key.lastUsedAt, now)) {
     void prisma.apiKey
-      .update({ where: { id: key.id }, data: { lastUsedAt: new Date() } })
+      .update({ where: { id: key.id }, data: { lastUsedAt: now } })
       .catch((err: unknown) =>
         captureDbFailure("[MCP] API key last-used bump failed", err, {
           tags: { scope: "api-key.last-used" },
@@ -83,6 +78,6 @@ export async function authenticateApiKey(
   return {
     userId: key.userId,
     keyId: key.id,
-    permission: key.permission === "read_write" && mcpWriteToolsEnabled() ? "read_write" : "read",
+    permission: effectivePermission(key.permission),
   };
 }
