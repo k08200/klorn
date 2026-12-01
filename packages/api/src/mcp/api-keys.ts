@@ -10,6 +10,7 @@ import crypto from "node:crypto";
 import type { ApiKeyPermissionWire } from "@klorn/contract";
 import { prisma } from "../db.js";
 import { captureDbFailure } from "../report-db-failure.js";
+import { type CredentialPrefix, mintCredential } from "./credential-mark.js";
 import {
   bearerToken,
   effectivePermission,
@@ -17,7 +18,7 @@ import {
   type McpPrincipal,
 } from "./principal.js";
 
-const KEY_PREFIX = "klorn_sk_";
+const KEY_PREFIX = "klorn_sk_" satisfies CredentialPrefix;
 /** Chars of the raw key kept for display ("klorn_sk_ab12cd"). */
 const DISPLAY_PREFIX_CHARS = 15;
 /** Active (unrevoked) keys per user — a bound, not a product tier. */
@@ -44,7 +45,7 @@ export function hashApiKey(token: string): string {
 }
 
 export function mintApiKey(): { token: string; tokenHash: string; prefix: string } {
-  const token = `${KEY_PREFIX}${crypto.randomBytes(32).toString("hex")}`;
+  const token = mintCredential(KEY_PREFIX);
   return { token, tokenHash: hashApiKey(token), prefix: token.slice(0, DISPLAY_PREFIX_CHARS) };
 }
 

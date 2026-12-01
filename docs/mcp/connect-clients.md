@@ -223,6 +223,11 @@ today. Nothing over MCP can send, delete or archive mail.
 ## Limits and errors
 
 - 60 requests per minute per key. Over the limit, the server answers 429.
+- Requests with an unrecognized key share 60 per minute per network address.
+- Self-hosted servers: a key created by an older server version, or before
+  `JWT_SECRET` last changed, still works, but it counts toward that shared
+  limit. If several clients at one address use such keys, they share 60 per
+  minute. Create a new key to give a client its own limit.
 - One request can carry a JSON-RPC batch of up to 100 messages. A larger batch
   is rejected with 400 before any tool runs.
 - 401: the key is missing, malformed or revoked.

@@ -1,8 +1,13 @@
 /**
- * In-process fixed-window counters for the public Slack webhook
- * (docs/providers/slack.md §12). The route turns off the global per-address
- * limiter (Slack delivers every workspace's events from shared addresses) and
- * uses two of these instead:
+ * In-process fixed-window counters, for limits that depend on how a request
+ * turned out, which a limiter that runs before the request cannot see.
+ *
+ * POST /api/mcp counts authenticated requests per API key or connected app
+ * (routes/mcp.ts).
+ *
+ * The public Slack webhook (docs/providers/slack.md §12) turns off the global
+ * per-address limiter (Slack delivers every workspace's events from shared
+ * addresses) and uses two of these instead:
  *
  * - per client address, counting only FAILED requests (unknown hook, bad or
  *   missing signature), checked before any database lookup — a prober is cut
