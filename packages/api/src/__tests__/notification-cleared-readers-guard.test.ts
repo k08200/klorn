@@ -125,6 +125,10 @@ const SEES_CLEARED: Record<string, { reads: number; why: string }> = {
     reads: 1,
     why: "one unattended reply per thread per 24h",
   },
+  "mail/automatic-replies.ts#threadsWithAutomaticReply": {
+    reads: 1,
+    why: "which conversations Klorn answered: a cleared slot still counts",
+  },
   "automation-scheduler.ts#hasAutoReplyClaim": { reads: 2, why: "unattended-reply lock" },
   "judge/v3/push-budget-gate.ts#usedSlots": { reads: 1, why: "interrupt budget slots" },
   "judge/v3/push-budget-gate.ts#interruptBudgetStatus": { reads: 1, why: "interrupt budget" },

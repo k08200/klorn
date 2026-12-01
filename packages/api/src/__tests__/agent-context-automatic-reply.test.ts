@@ -116,6 +116,23 @@ describe("gatherAgentContext — who wrote the earlier messages", () => {
     expect(text).not.toContain(UNKNOWN);
   });
 
+  it("never credits a quote in a marked conversation to either of them", async () => {
+    const { text } = await gatherAgentContext("u1");
+
+    expect(text).toContain("either the user or Klorn may have written it");
+    expect(text).toContain("no mark is not proof");
+    expect(text).not.toContain("say that Klorn's automatic reply said it");
+  });
+
+  it("gives the rule without any mail too, and covers the agent's own earlier claims", async () => {
+    emailFindMany.mockResolvedValue([]);
+
+    const { text } = await gatherAgentContext("u1");
+
+    expect(text).toContain(RULE);
+    expect(text).toContain("Your previous decisions and notes may have got this wrong");
+  });
+
   it("says it could not check when the lookup fails, and keeps the mail", async () => {
     sentFindMany.mockRejectedValue(new Error("db down"));
 

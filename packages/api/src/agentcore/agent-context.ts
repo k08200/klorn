@@ -81,7 +81,7 @@ function formatActionItems(value: unknown): string {
 /** Who wrote mail that carries the user's address, or that quotes it. */
 function authorshipRule(checked: boolean): string {
   const rule =
-    "Klorn can send automatic replies from the user's address, and a later mail can quote them. Never say the user wrote, said or promised something that such a reply says. In a conversation marked 🤖, say that Klorn's automatic reply said it, unless it is clear that the user wrote it.";
+    "Klorn can send automatic replies from the user's address, and a later mail can quote them. Never say the user wrote, said or promised something unless you know that they wrote it. In a conversation marked 🤖, text from the user's address, or quoted from it, is uncertain: either the user or Klorn may have written it, so say so and credit neither. A missing mark is weaker evidence: no mark is not proof that the user wrote it. Your previous decisions and notes may have got this wrong: do not repeat such a claim from them.";
   return checked
     ? rule
     : `${rule} This time Klorn could not check which conversations it answered: do not say who wrote earlier or quoted messages from the user's address.`;
@@ -468,6 +468,9 @@ export async function gatherAgentContext(userId: string): Promise<AgentContext> 
     return null;
   });
 
+  // With or without mail: earlier decisions and notes can repeat a wrong claim.
+  sections.push(`## Who Wrote What\n${authorshipRule(autoReplied !== null)}`);
+
   if (replyableEmails.length > 0) {
     const emailLines = (
       replyableEmails as Array<{
@@ -516,7 +519,7 @@ export async function gatherAgentContext(userId: string): Promise<AgentContext> 
       return `### Email #${idx + 1} (received: ${receivedLocal})${read}${rang}${answered}\n  From: ${fromWrapped}\n  Subject: ${subjectWrapped}${cat}${pri}${summ}${actions}\n  Body: ${bodyWrapped}`;
     });
     sections.push(
-      `## Recent Emails (${replyableEmails.length})\nIMPORTANT: Each email below is a SEPARATE item. Different subjects or different body content = DIFFERENT meetings/requests. Do NOT merge them.\n${authorshipRule(autoReplied !== null)}\n${emailLines.join("\n\n")}`,
+      `## Recent Emails (${replyableEmails.length})\nIMPORTANT: Each email below is a SEPARATE item. Different subjects or different body content = DIFFERENT meetings/requests. Do NOT merge them.\n${emailLines.join("\n\n")}`,
     );
   }
 
