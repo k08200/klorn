@@ -55,7 +55,7 @@ beforeEach(() => {
   grantFindMany.mockResolvedValue([]);
   listReplyInboxes.mockReset();
   listReplyInboxes.mockResolvedValue([
-    { inbox: "primary", address: "me@mine.test", status: "ready" },
+    { inbox: "primary", address: "me@mine.test", status: "ready", connections: ["primary"] },
   ]);
   neverAnswered.mockReset();
   neverAnswered.mockImplementation(
@@ -137,13 +137,15 @@ describe("loadSuggestions", () => {
       started("bob@example.com"),
       reply("bob@example.com"),
     ]);
-    grantFindMany.mockResolvedValue([{ inbox: "primary", address: "jane@example.com" }]);
+    grantFindMany.mockResolvedValue([
+      { inbox: "primary", inboxAddress: "me@mine.test", address: "jane@example.com" },
+    ]);
     await expect(loadSuggestions("u1")).resolves.toEqual([
       { inbox: "primary", address: "bob@example.com", sends: 2, authored: 1 },
     ]);
     expect(grantFindMany.mock.calls[0]?.[0]).toEqual({
       where: { userId: "u1" },
-      select: { inbox: true, address: true },
+      select: { inbox: true, inboxAddress: true, address: true },
     });
   });
 
@@ -160,8 +162,8 @@ describe("loadSuggestions", () => {
 
   it("suggests only on an inbox an approval can be given on now", async () => {
     listReplyInboxes.mockResolvedValue([
-      { inbox: "primary", address: null, status: "reconnect" },
-      { inbox: "lia-1", address: "work@corp.test", status: "ready" },
+      { inbox: "primary", address: null, status: "reconnect", connections: ["primary"] },
+      { inbox: "lia-1", address: "work@corp.test", status: "ready", connections: ["lia-1"] },
     ]);
     const on = (inbox: string) => [
       started(`${inbox}@example.com`, { inbox }),
@@ -180,5 +182,33 @@ describe("loadSuggestions", () => {
       reply("jane@example.com"),
     ]);
     expect((await loadSuggestions("u1")).map((s) => s.address)).toEqual(["jane@example.com"]);
+  });
+
+  it("counts and excludes by mailbox when it is connected twice", async () => {
+    listReplyInboxes.mockResolvedValue([
+      {
+        inbox: "primary",
+        address: "me@mine.test",
+        status: "ready",
+        connections: ["primary", "lia-1"],
+      },
+    ]);
+    sentFindMany.mockResolvedValue([
+      // One mail recorded on each connection: together, a correspondence.
+      started("jane@example.com"),
+      reply("jane@example.com", { inbox: "lia-1" }),
+      // Removed by the user: on the other connection, or one that is gone now.
+      started("bob@example.com"),
+      reply("bob@example.com"),
+      started("dan@example.com"),
+      reply("dan@example.com"),
+    ]);
+    grantFindMany.mockResolvedValue([
+      { inbox: "lia-1", inboxAddress: "me@mine.test", address: "bob@example.com" },
+      { inbox: "lia-gone", inboxAddress: "me@mine.test", address: "dan@example.com" },
+    ]);
+    await expect(loadSuggestions("u1")).resolves.toEqual([
+      { inbox: "primary", address: "jane@example.com", sends: 2, authored: 1 },
+    ]);
   });
 });

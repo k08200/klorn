@@ -157,16 +157,21 @@ describe("activeGrantWhere / findActiveGrant", () => {
       findActiveGrant(
         {
           userId: "u1",
-          inbox: "primary",
+          connections: ["primary", "lia-9"],
           inboxAddress: "me@mine.test",
           address: "jane@example.com",
         },
         NOW,
       ),
     ).resolves.toEqual({ id: "g-1" });
+    // The oldest wins, so two lookups never name different grants.
+    expect(grant.findFirst.mock.calls[0]?.[0].orderBy).toEqual([
+      { grantedAt: "asc" },
+      { id: "asc" },
+    ]);
     expect(grant.findFirst.mock.calls[0]?.[0].where).toEqual({
       userId: "u1",
-      inbox: "primary",
+      inbox: { in: ["primary", "lia-9"] },
       inboxAddress: "me@mine.test",
       address: "jane@example.com",
       action: "REPLY",
@@ -212,7 +217,7 @@ describe("grantContact — append-only, idempotent while active", () => {
     expect(grant.updateMany.mock.calls[0]?.[0]).toEqual({
       where: {
         userId: "u1",
-        inbox: "primary",
+        inbox: { in: ["primary"] },
         inboxAddress: "me@mine.test",
         address: "jane@example.com",
         action: "REPLY",
@@ -282,19 +287,60 @@ describe("grantContact — append-only, idempotent while active", () => {
   });
 });
 
+describe("grantContact — one mailbox connected twice", () => {
+  it("returns the approval given on the other connection instead of a second one", async () => {
+    linkedInboxAccount.findMany.mockResolvedValue([
+      { id: "lia-1", email: "me@mine.test", needsReconnect: false },
+    ]);
+    grant.findFirst.mockResolvedValue({ id: "g-linked" });
+    await expect(
+      grantContact({
+        userId: "u1",
+        grantedBy: "u1",
+        inbox: "primary",
+        address: "jane@example.com",
+        via: "SETTINGS",
+      }),
+    ).resolves.toEqual({ id: "g-linked", created: false });
+    expect(grant.findFirst.mock.calls[0]?.[0].where).toMatchObject({
+      inbox: { in: ["primary", "lia-1"] },
+      inboxAddress: "me@mine.test",
+    });
+    expect(grant.create).not.toHaveBeenCalled();
+  });
+});
+
 describe("revokeGrant / revokeInboxGrants — keep the row, stamp why", () => {
-  it("revokes only this user's active grant by id", async () => {
-    grant.updateMany.mockResolvedValue({ count: 1 });
+  it("revokes every active approval of that person on that mailbox, whichever connection holds it", async () => {
+    grant.findFirst.mockResolvedValue({
+      inboxAddress: "me@mine.test",
+      address: "jane@example.com",
+      action: "REPLY",
+    });
+    grant.updateMany.mockResolvedValue({ count: 2 });
     await expect(revokeGrant({ userId: "u1", grantId: "g-1" }, NOW)).resolves.toBe(true);
+    expect(grant.findFirst.mock.calls[0]?.[0].where).toEqual({
+      id: "g-1",
+      userId: "u1",
+      revokedAt: null,
+    });
+    // Leaving one behind would keep Klorn replying after the user said stop.
     expect(grant.updateMany.mock.calls[0]?.[0]).toEqual({
-      where: { id: "g-1", userId: "u1", revokedAt: null },
+      where: {
+        userId: "u1",
+        inboxAddress: "me@mine.test",
+        address: "jane@example.com",
+        action: "REPLY",
+        revokedAt: null,
+      },
       data: { revokedAt: NOW, revokedReason: "USER" },
     });
   });
 
   it("answers false when nothing active matched (already revoked, or not this user's)", async () => {
-    grant.updateMany.mockResolvedValue({ count: 0 });
+    grant.findFirst.mockResolvedValue(null);
     await expect(revokeGrant({ userId: "u1", grantId: "g-x" }, NOW)).resolves.toBe(false);
+    expect(grant.updateMany).not.toHaveBeenCalled();
   });
 
   it("revokes several unlinked inboxes at once, and nothing for none", async () => {
@@ -327,7 +373,7 @@ describe("consentFor — the one predicate both unattended send paths use", () =
     await expect(consentFor("u1", mail, NOW)).resolves.toEqual({ kind: "grant", grantId: "g-1" });
     expect(grant.findFirst.mock.calls[0]?.[0].where).toMatchObject({
       userId: "u1",
-      inbox: "primary",
+      inbox: { in: ["primary"] },
       inboxAddress: "me@mine.test",
       address: "jane@example.com",
     });
@@ -346,7 +392,9 @@ describe("consentFor — the one predicate both unattended send paths use", () =
   it("uses the linked inbox the mail arrived on", async () => {
     grant.findFirst.mockResolvedValue(null);
     await consentFor("u1", { ...mail, linkedInboxAccountId: "lia-1" }, NOW);
-    expect(grant.findFirst.mock.calls[0]?.[0].where).toMatchObject({ inbox: "lia-1" });
+    expect(grant.findFirst.mock.calls[0]?.[0].where).toMatchObject({
+      inbox: { in: ["lia-1"] },
+    });
   });
 
   it("accepts a rule that names this exact address, with the rule as provenance", async () => {

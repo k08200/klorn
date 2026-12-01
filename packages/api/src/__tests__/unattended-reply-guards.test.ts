@@ -81,7 +81,6 @@ const CLEAN_HEADERS = {
 const mail = (from: string, over: Partial<GuardEmail> = {}): GuardEmail => ({
   from,
   threadId: "t1",
-  linkedInboxAccountId: null,
   autoResponseHeaders: CLEAN_HEADERS,
   ...over,
 });
@@ -246,20 +245,14 @@ describe("unattendedReplyBlock", () => {
   it("refuses a second unattended reply in the same thread within 24h", async () => {
     db.slots.push({
       userId: "u1",
-      dedupeKey: threadSlotKey(null, "t1"),
+      dedupeKey: threadSlotKey("t1"),
       createdAt: new Date(NOW.getTime() - 23 * HOUR),
     });
     expect(await unattendedReplyBlock("u1", mail("ann@example.com"), NOW)).toBe("thread-cap");
-    // Another thread, the same thread id on another inbox, or another user: free.
+    // Another thread, or another user: free. Which connection it arrived through
+    // does not matter: the same mailbox can be connected twice.
     expect(
       await unattendedReplyBlock("u1", mail("ann@example.com", { threadId: "t2" }), NOW),
-    ).toBeNull();
-    expect(
-      await unattendedReplyBlock(
-        "u1",
-        mail("ann@example.com", { linkedInboxAccountId: "lia-1" }),
-        NOW,
-      ),
     ).toBeNull();
     expect(await unattendedReplyBlock("u2", mail("ann@example.com"), NOW)).toBeNull();
   });
@@ -267,7 +260,7 @@ describe("unattendedReplyBlock", () => {
   it("frees the thread once its last unattended reply is more than 24h old", async () => {
     db.slots.push({
       userId: "u1",
-      dedupeKey: threadSlotKey(null, "t1"),
+      dedupeKey: threadSlotKey("t1"),
       createdAt: new Date(NOW.getTime() - 25 * HOUR),
     });
     expect(await unattendedReplyBlock("u1", mail("ann@example.com"), NOW)).toBeNull();
