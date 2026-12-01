@@ -50,32 +50,32 @@ describe("engagementKindOf", () => {
 });
 
 describe("PRIOR_SHORTCIRCUIT_TIERS", () => {
+  it("has one kind, the user's own corrections: never the model's verdicts (#712)", () => {
+    expect(Object.keys(PRIOR_SHORTCIRCUIT_TIERS)).toEqual(["override"]);
+  });
+
   it("never lets a prior short-circuit to SILENT (no silent one-way door)", () => {
     expect(PRIOR_SHORTCIRCUIT_TIERS.override.has("SILENT")).toBe(false);
-    expect(PRIOR_SHORTCIRCUIT_TIERS.history.has("SILENT")).toBe(false);
   });
 
   it("never lets a prior short-circuit to AUTO (floors are the LLM's job)", () => {
     expect(PRIOR_SHORTCIRCUIT_TIERS.override.has("AUTO")).toBe(false);
-    expect(PRIOR_SHORTCIRCUIT_TIERS.history.has("AUTO")).toBe(false);
   });
 
-  it("only an override prior (not history) may short-circuit to PUSH", () => {
-    expect(PRIOR_SHORTCIRCUIT_TIERS.override.has("PUSH")).toBe(true);
-    expect(PRIOR_SHORTCIRCUIT_TIERS.history.has("PUSH")).toBe(false);
-  });
-
-  it("both kinds may short-circuit to QUEUE", () => {
-    expect(PRIOR_SHORTCIRCUIT_TIERS.override.has("QUEUE")).toBe(true);
-    expect(PRIOR_SHORTCIRCUIT_TIERS.history.has("QUEUE")).toBe(true);
+  it("lets the user's corrections short-circuit to PUSH or QUEUE, and nothing else", () => {
+    expect([...PRIOR_SHORTCIRCUIT_TIERS.override].sort()).toEqual(["PUSH", "QUEUE"]);
   });
 });
 
 describe("SENDER_PRIOR_POLICY", () => {
-  it("requires a stronger signal for history than for overrides", () => {
-    // A user correction is worth more than passive history, so the history bar
-    // (count) must be at least as high as the override bar.
-    expect(SENDER_PRIOR_POLICY.historyMin).toBeGreaterThanOrEqual(SENDER_PRIOR_POLICY.overrideMin);
+  it("never skips the LLM on a single correction, or on old ones", () => {
+    expect(SENDER_PRIOR_POLICY.overrideMin).toBeGreaterThanOrEqual(2);
+    expect(SENDER_PRIOR_POLICY.overrideMaxAgeDays).toBeLessThanOrEqual(60);
+  });
+
+  it("has no bar for the model's own verdicts: they never build a prior (#712)", () => {
+    expect(Object.keys(SENDER_PRIOR_POLICY)).not.toContain("historyMin");
+    expect(Object.keys(SENDER_PRIOR_POLICY)).not.toContain("historyMaxAgeDays");
   });
 
   it("keeps the few-shot cap within the correction pool it samples from", () => {

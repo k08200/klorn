@@ -147,7 +147,7 @@ afterEach(() => {
 describe("judge-context: sender priors, tier history and correction examples", () => {
   const ctxFor = (from: string) => buildJudgeContext(USER, { from, subject: "New one" });
 
-  it("three agent moves to QUEUE do not build the unanimous-history prior that skips the LLM", async () => {
+  it("three agent moves to QUEUE do not build a prior that skips the LLM", async () => {
     world(tee(["SILENT", "INFO", "PUSH"]));
     expect((await ctxFor(TEE)).senderPrior).toBeNull();
     await agentMoves(["t1", "t2", "t3"], "QUEUE");
@@ -156,9 +156,12 @@ describe("judge-context: sender priors, tier history and correction examples", (
     expect(ctx.senderFacts?.tierHistory?.QUEUE ?? 0).toBe(0);
   });
 
-  it("control: the SAME three QUEUE tiers decided by the judge DO build that prior", async () => {
+  it("control: the same QUEUE tiers set by the USER do build a prior (the judge's own do not)", async () => {
     world(tee(["QUEUE", "QUEUE", "QUEUE"]));
-    expect((await ctxFor(TEE)).senderPrior).toEqual({ tier: "QUEUE", count: 3, kind: "history" });
+    expect((await ctxFor(TEE)).senderPrior).toBeNull();
+    // humanOverridden rows land on PUSH in this world.
+    world(tee(["QUEUE", "QUEUE", "QUEUE"]), { humanOverridden: ["t1", "t2", "t3"] });
+    expect((await ctxFor(TEE)).senderPrior).toEqual({ tier: "PUSH", count: 3, kind: "override" });
   });
 
   it("two agent moves to PUSH do not create the 2-override prior, a correction example or an override count", async () => {

@@ -220,11 +220,10 @@ export function buildSenderFactsBlock(facts?: SenderFacts | null): string {
     .map(([tier, n]) => `${tier}×${n}`)
     .join(", ");
   if (tierCounts) {
-    const overrides =
-      facts.manualOverrides > 0
-        ? ` (${facts.manualOverrides} were manual corrections by the recipient)`
-        : "";
-    lines.push(`- Recipient's recent tiering of this sender's mail: ${tierCounts}${overrides}`);
+    // Only the user's own choices reach here (judge-context.ts, #712).
+    lines.push(
+      `- Lanes the recipient moved this sender's recent mail to themselves: ${tierCounts}`,
+    );
   }
 
   if (facts.interaction) {
@@ -699,22 +698,14 @@ function priorFeatures(tier: PocTier): PocFeatures {
  * Whether a sender prior is allowed to bypass the LLM for THIS email.
  *
  * Guards (in addition to the construction thresholds in judge-context.ts):
- *  - tier allowlist per prior kind (PRIOR_SHORTCIRCUIT_TIERS in sender-policy.ts)
+ *  - tier allowlist (PRIOR_SHORTCIRCUIT_TIERS in sender-policy.ts)
  *  - urgency guard: a sender we normally QUEUE/SILENT can still send a
  *    time-critical email. Any urgency vocabulary in the content sends the
  *    email to the LLM instead. A PUSH override prior skips the guard —
  *    urgent content and "always interrupt" agree.
  */
 export function canShortCircuit(prior: SenderPrior, email: ClassifiableEmail): boolean {
-  const allowed = PRIOR_SHORTCIRCUIT_TIERS[prior.kind];
-  if (!allowed.has(prior.tier)) return false;
-  // A HISTORY prior is model-authored (unanimous past classifications, never a
-  // human decision) and exists to save LLM cost on repetitive automated mail.
-  // A real person's mail is heterogeneous by nature — one urgent message with
-  // no trigger vocabulary would be buried by the bypass (#654 leak #5), and a
-  // missed PUSH is the worst failure. Override priors are explicit human
-  // ground truth (≥2 manual corrections) and keep their reach.
-  if (prior.kind === "history" && !isAutomatedSender(email.from)) return false;
+  if (!PRIOR_SHORTCIRCUIT_TIERS.override.has(prior.tier)) return false;
   if (prior.tier !== "PUSH" && looksUrgent(email)) return false;
   return true;
 }
@@ -868,13 +859,9 @@ function shortCircuitJudgement(
 
   const prior = context.senderPrior;
   if (prior && canShortCircuit(prior, email)) {
-    const basis =
-      prior.kind === "override"
-        ? `${prior.count} manual corrections`
-        : `${prior.count} consistent past classifications`;
     return {
       tier: prior.tier,
-      reason: `Sender pattern — ${basis} → ${prior.tier}`,
+      reason: `Sender pattern — ${prior.count} manual corrections → ${prior.tier}`,
       features: priorFeatures(prior.tier),
       source: "sender-prior",
     };
@@ -906,7 +893,7 @@ function shortCircuitJudgement(
  *     Narrowed from "any automated sender" so system notifications keep
  *     getting LLM evaluation.
  *  2. Sender prior (context) — a stable per-sender pattern from manual
- *     overrides / consistent history skips the LLM (see canShortCircuit).
+ *     overrides skips the LLM (see canShortCircuit).
  *  3. LLM 4-feature extraction (with correction few-shots) → tier rule.
  *  4. LLM down → keyword feature fallback → tier rule.
  *

@@ -60,6 +60,10 @@ beforeEach(() => {
  * Helpers below wire the mocks by call-site filter shape instead of order,
  * so Promise.all interleaving can't break the test.
  */
+/** Both queries read only the user's overrides; this one is for one sender's mail. */
+const isSenderItemsQuery = (where: Record<string, unknown>) =>
+  Array.isArray((where.sourceId as { in?: unknown } | undefined)?.in);
+
 function wireMocks(opts: {
   corrections?: Array<{ sourceId: string; tier: string }>;
   correctionEmails?: Array<{ id: string; from: string; subject: string }>;
@@ -73,8 +77,14 @@ function wireMocks(opts: {
   }>;
 }) {
   attentionFindMany.mockImplementation((args: { where: Record<string, unknown> }) => {
-    if ("isManualOverride" in args.where) return Promise.resolve(opts.corrections ?? []);
-    return Promise.resolve(opts.senderItems ?? []);
+    if (!isSenderItemsQuery(args.where)) return Promise.resolve(opts.corrections ?? []);
+    // Applies the filter the query really asks for.
+    const wanted = args.where.isManualOverride;
+    return Promise.resolve(
+      (opts.senderItems ?? []).filter(
+        (item) => wanted === undefined || item.isManualOverride === wanted,
+      ),
+    );
   });
   emailFindMany.mockImplementation((args: { where: Record<string, unknown> }) => {
     if ("from" in args.where) {
@@ -127,7 +137,7 @@ describe("buildJudgeContext", () => {
     // independent history queries. This locks down that a corrections-only
     // failure no longer costs the sender-prior/history context.
     attentionFindMany.mockImplementation((args: { where: Record<string, unknown> }) => {
-      if ("isManualOverride" in args.where) throw new Error("corrections query down");
+      if (!isSenderItemsQuery(args.where)) throw new Error("corrections query down");
       return Promise.resolve([
         {
           sourceId: "m1",
@@ -158,7 +168,7 @@ describe("buildJudgeContext", () => {
 
   it("a sender-items-query failure degrades only sender history, not corrections (#677)", async () => {
     attentionFindMany.mockImplementation((args: { where: Record<string, unknown> }) => {
-      if ("isManualOverride" in args.where) {
+      if (!isSenderItemsQuery(args.where)) {
         return Promise.resolve([{ sourceId: "e1", tier: "QUEUE" }]);
       }
       throw new Error("sender-items query down");
@@ -331,7 +341,7 @@ describe("buildJudgeContext", () => {
     expect(ctx.senderPrior).toBeNull();
   });
 
-  it("builds a history prior from ≥3 unanimous recent classifications", async () => {
+  it("never builds a prior from the model's own verdicts, however many agree", async () => {
     wireMocks({
       senderEmailIds: ["m1", "m2", "m3"],
       senderItems: [
@@ -359,31 +369,8 @@ describe("buildJudgeContext", () => {
       ],
     });
     const ctx = await buildJudgeContext("u1", { from: "News <news@letter.com>" });
-    expect(ctx.senderPrior).toEqual({ tier: "SILENT", count: 3, kind: "history" });
-  });
-
-  it("does not build a history prior from only 2 classifications", async () => {
-    wireMocks({
-      senderEmailIds: ["m1", "m2"],
-      senderItems: [
-        {
-          sourceId: "m1",
-          tier: "SILENT",
-          tierReason: "Promotional",
-          isManualOverride: false,
-          updatedAt: DAYS(2),
-        },
-        {
-          sourceId: "m2",
-          tier: "SILENT",
-          tierReason: "Promotional",
-          isManualOverride: false,
-          updatedAt: DAYS(9),
-        },
-      ],
-    });
-    const ctx = await buildJudgeContext("u1", { from: "News <news@letter.com>" });
     expect(ctx.senderPrior).toBeNull();
+    expect(ctx.senderFacts).toBeNull();
   });
 
   it("does not build a history prior when one classification disagrees", async () => {
@@ -459,7 +446,7 @@ describe("buildJudgeContext", () => {
     wireMocks({});
     await buildJudgeContext("u1", { from: "A <a@b.com>", excludeEmailId: "self-id" });
     const correctionsCall = attentionFindMany.mock.calls.find(
-      (c) => "isManualOverride" in c[0].where,
+      (c) => !isSenderItemsQuery(c[0].where),
     );
     expect(correctionsCall?.[0].where.sourceId).toBeUndefined();
   });
@@ -472,7 +459,7 @@ describe("buildJudgeContext", () => {
       excludeOwnCorrection: true,
     });
     const correctionsCall = attentionFindMany.mock.calls.find(
-      (c) => "isManualOverride" in c[0].where,
+      (c) => !isSenderItemsQuery(c[0].where),
     );
     expect(correctionsCall?.[0].where.sourceId).toEqual({ not: "self-id" });
   });
@@ -493,15 +480,13 @@ describe("buildJudgeContext", () => {
 
     await buildJudgeContext("u1", { from: "Alice <alice@corp.com>" });
 
-    const historyCall = attentionFindMany.mock.calls.find(
-      (c) => !("isManualOverride" in c[0].where),
-    );
+    const historyCall = attentionFindMany.mock.calls.find((c) => isSenderItemsQuery(c[0].where));
     expect(historyCall?.[0].where.sourceId.in).toEqual(["real1"]);
   });
 });
 
 describe("buildJudgeContext — sender facts", () => {
-  it("assembles tier history + manual override count from sender items", async () => {
+  it("assembles the lanes the user chose for this sender, and nothing else", async () => {
     wireMocks({
       senderEmailIds: ["m1", "m2", "m3", "m4"],
       senderItems: [
@@ -536,10 +521,10 @@ describe("buildJudgeContext — sender facts", () => {
       ],
     });
     const ctx = await buildJudgeContext("u1", { from: "Mixed <mixed@corp.com>" });
-    // Mixed tiers → no prior, but the distribution itself is a fact.
+    // One override is no prior, but it is a fact. The model's rows are neither.
     expect(ctx.senderPrior).toBeNull();
     expect(ctx.senderFacts).toEqual({
-      tierHistory: { QUEUE: 2, SILENT: 1 },
+      tierHistory: { QUEUE: 1 },
       manualOverrides: 1,
       interaction: null,
       commitments: null,
@@ -562,14 +547,8 @@ describe("buildJudgeContext — sender facts", () => {
       ],
     });
     const ctx = await buildJudgeContext("u1", { from: "Mixed <mixed@corp.com>" });
-    expect(ctx.senderFacts).toEqual({
-      tierHistory: { QUEUE: 1 },
-      manualOverrides: 0,
-      interaction: null,
-      commitments: null,
-      engagement: null,
-      readBehavior: null,
-    });
+    // Not an override, and not history either: the user decided nothing here.
+    expect(ctx.senderFacts).toBeNull();
   });
 
   it("returns senderFacts null when there is no signal at all", async () => {
