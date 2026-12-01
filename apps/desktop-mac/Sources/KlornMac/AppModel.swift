@@ -384,6 +384,7 @@ final class AppModel {
         self.driveImport = DriveImporter(api: api)
         self.files = FilesStore(api: api)
         self.freeTime = FreeTimeStore(api: api)
+        self.replyApprovals = ReplyApprovalsStore(api: api)
         self.notificationCenter = NotificationCenterStore(api: api)
         self.phase = tokenStore.load() != nil ? .signedIn : .signedOut
         self.selectedInbox =
@@ -446,6 +447,8 @@ final class AppModel {
     let files: FilesStore
     /// Today's "When is everyone free?".
     let freeTime: FreeTimeStore
+    /// Settings ▸ Assistant's "Who Klorn may answer" (read only).
+    let replyApprovals: ReplyApprovalsStore
     /// The toolbar bell's rows and panel (NC2-A).
     let notificationCenter: NotificationCenterStore
     /// `user.files` / `user.teamMode` from GET /api/auth/me; both false until read.
@@ -507,6 +510,7 @@ final class AppModel {
         files.reset()
         notificationCenter.reset()
         freeTime.reset()
+        replyApprovals.reset()
         clientFlagsFetchedAt = nil
     }
 

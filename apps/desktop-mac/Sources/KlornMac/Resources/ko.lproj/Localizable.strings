@@ -448,7 +448,7 @@
 "mode.basic" = "기본";
 "mode.basic.detail" = "중요한 메일과 미팅만 알리고, 답장은 직접 고릅니다. 나머지는 조용히.";
 "mode.auto" = "자동 답장";
-"mode.auto.detail" = "안전한 일상 메일은 아래 지침에 따라 Klorn이 답장까지 대신합니다. 알림은 미팅과 꼭 답해야 할 메일만.";
+"mode.auto.detail" = "허락한 사람이 보낸 안전한 일상 메일은 아래 지침에 따라 Klorn이 답장까지 대신합니다. 알림은 미팅과 꼭 답해야 할 메일만.";
 "mode.guideline" = "답장 지침";
 "mode.guideline.detail" = "무인 답장이 항상 따르는 지침입니다. 기본값을 수정하거나 추가하세요.";
 "mode.guideline.save" = "지침 저장";
@@ -909,3 +909,25 @@
 "nc.budget" = "오늘 알림 %d/%d";
 /* A mail banner with an empty subject: the server's mailPushContent stand-in (notification-strings.ts noSubject) */
 "banner.noSubject" = "(제목 없음)";
+
+/* Settings > Assistant: whom Klorn may answer (epic #1844, read only). The web says the same: settings.approvals.* */
+"approvals.section" = "Klorn이 대신 답장해도 되는 사람";
+"approvals.detail" = "자동 답장은 한 명씩 허락한 사람에게만 나갑니다. 허락은 허락할 때 고른 편지함 하나에만 적용됩니다.";
+"approvals.rules" = "직접 만든 답장 규칙에 정확한 주소 하나가 적혀 있으면, 그 규칙은 그 사람에게도 답장할 수 있습니다. 도메인 전체에 대한 규칙은 그 사람을 따로 허락해야 답장합니다.";
+"approvals.empty" = "아직 허락한 사람이 없습니다.";
+"approvals.grant" = "%1$@ 편지함 · 허락한 날: %2$@";
+"approvals.until" = "만료일: %@";
+"approvals.inactive.unavailable" = "%@ 편지함을 쓸 수 없는 동안에는 적용되지 않습니다.";
+"approvals.inactive.changed" = "적용되지 않습니다. %@ 편지함이 더 이상 연결되어 있지 않습니다. 다른 계정을 연결했다면 웹에서 이 사람을 다시 허락하세요.";
+"approvals.notice.plan" = "현재 요금제에는 자동 답장이 포함되어 있지 않아 답장이 나가지 않습니다. 사람은 웹에서 미리 고를 수 있습니다.";
+"approvals.notice.org" = "소속 조직에서 자동 답장을 꺼 두어 답장이 나가지 않습니다. 사람은 웹에서 미리 고를 수 있습니다.";
+"approvals.notice.paused" = "지금은 모든 사용자의 자동 답장 모드 발송이 멈춰 있습니다. 직접 만든 답장 규칙은 계속 답장할 수 있습니다. 고른 내용은 그대로 유지됩니다.";
+"approvals.notice.nobody" = "자동 답장 모드가 켜져 있지만, 지금 적용되는 허락이 없어 아무 답장도 보내지 않습니다.";
+"approvals.error" = "허락한 사람을 불러오지 못했습니다";
+"approvals.error.detail" = "허락한 내용은 바뀌지 않았습니다.";
+"approvals.retry" = "다시 시도";
+"approvals.loading" = "허락한 사람을 불러오는 중…";
+"approvals.manage" = "웹에서 관리";
+"approvals.manage.a11yHint" = "브라우저에서 Klorn의 어시스턴트 설정을 엽니다.";
+"approvals.allowed" = "허락한 사람";
+"approvals.checking" = "바뀐 내용을 확인하는 중…";
