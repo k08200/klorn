@@ -76,8 +76,8 @@ describe("fetchSenderItems query shape — SENDER_ADDRESS_INDEX_ENABLED off (def
 
     await buildJudgeContext("u1", { from: "Alice <alice@corp.com>" });
 
-    const historyCall = attentionFindMany.mock.calls.find(
-      (c) => !("isManualOverride" in (c[0].where as Record<string, unknown>)),
+    const historyCall = attentionFindMany.mock.calls.find((c) =>
+      Array.isArray((c[0].where.sourceId as { in?: unknown } | undefined)?.in),
     );
     expect((historyCall?.[0].where.sourceId as { in: string[] }).in).toEqual(["real1"]);
   });
@@ -104,8 +104,8 @@ describe("fetchSenderItems query shape — SENDER_ADDRESS_INDEX_ENABLED on", () 
     const call = senderHistoryCall();
     expect(call?.[0].select).toEqual({ id: true });
 
-    const historyCall = attentionFindMany.mock.calls.find(
-      (c) => !("isManualOverride" in (c[0].where as Record<string, unknown>)),
+    const historyCall = attentionFindMany.mock.calls.find((c) =>
+      Array.isArray((c[0].where.sourceId as { in?: unknown } | undefined)?.in),
     );
     expect((historyCall?.[0].where.sourceId as { in: string[] }).in).toEqual(["real1", "real2"]);
   });

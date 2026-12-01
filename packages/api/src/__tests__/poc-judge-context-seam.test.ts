@@ -53,7 +53,7 @@ describe("judgeEmails contextFor seam", () => {
   it("feeds the per-item context to the judge (sender-prior short-circuits)", async () => {
     const context: JudgeContext = {
       ...EMPTY_JUDGE_CONTEXT,
-      senderPrior: { tier: "QUEUE", count: 3, kind: "history" },
+      senderPrior: { tier: "QUEUE", count: 3, kind: "override" },
     };
 
     const [judgement] = await judgeEmails([neutralEmail(0)], {
@@ -89,7 +89,7 @@ describe("judgeEmails contextFor seam", () => {
         seen.push({ id: email.id, index });
         // Give only item 2 a short-circuiting prior; the rest stay empty.
         return index === 2
-          ? { ...EMPTY_JUDGE_CONTEXT, senderPrior: { tier: "QUEUE", count: 3, kind: "history" } }
+          ? { ...EMPTY_JUDGE_CONTEXT, senderPrior: { tier: "QUEUE", count: 3, kind: "override" } }
           : EMPTY_JUDGE_CONTEXT;
       },
     });
@@ -111,7 +111,7 @@ describe("judgeEmails contextFor seam", () => {
     const [judgement] = await judgeEmails([neutralEmail(0)], {
       contextFor: async () => ({
         ...EMPTY_JUDGE_CONTEXT,
-        senderPrior: { tier: "QUEUE", count: 3, kind: "history" },
+        senderPrior: { tier: "QUEUE", count: 3, kind: "override" },
       }),
     });
     expect(judgement.source).toBe("sender-prior");

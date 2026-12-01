@@ -48,7 +48,6 @@ describe("describePolicy", () => {
   it("renders prior short-circuit Sets as arrays", () => {
     const snap = describePolicy();
     expect(snap.entity.shortCircuitTiers.override).toEqual([...PRIOR_SHORTCIRCUIT_TIERS.override]);
-    expect(snap.entity.shortCircuitTiers.history).toEqual([...PRIOR_SHORTCIRCUIT_TIERS.history]);
   });
 
   it("includes the keyword-fallback pattern scores (the LLM-down safety net)", () => {

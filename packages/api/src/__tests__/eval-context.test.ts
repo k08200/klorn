@@ -26,7 +26,7 @@ describe("fixtureToJudgeContext", () => {
     const context = fixtureToJudgeContext(
       {
         corrections: [{ from: "a@x.com", subject: "Invoice", tier: "QUEUE" }],
-        senderPrior: { tier: "QUEUE", count: 3, kind: "history" },
+        senderPrior: { tier: "QUEUE", count: 3, kind: "override" },
         senderFacts: {
           tierHistory: { QUEUE: 6, SILENT: 3 },
           manualOverrides: 2,
@@ -42,7 +42,7 @@ describe("fixtureToJudgeContext", () => {
       "item-1",
     );
 
-    expect(context.senderPrior).toEqual({ tier: "QUEUE", count: 3, kind: "history" });
+    expect(context.senderPrior).toEqual({ tier: "QUEUE", count: 3, kind: "override" });
     expect(context.corrections).toHaveLength(1);
     expect(context.senderFacts?.tierHistory).toEqual({ QUEUE: 6, SILENT: 3 });
     expect(context.senderFacts?.engagement).toEqual({ importance: 0.8, outboundCount: 7 });
@@ -89,11 +89,16 @@ describe("fixtureToJudgeContext", () => {
 
   it("rejects an invalid senderPrior", () => {
     expect(() =>
-      fixtureToJudgeContext({ senderPrior: { tier: "URGENT", count: 3, kind: "history" } }, "i"),
+      fixtureToJudgeContext({ senderPrior: { tier: "URGENT", count: 3, kind: "override" } }, "i"),
     ).toThrow(/tier/);
     expect(() =>
-      fixtureToJudgeContext({ senderPrior: { tier: "QUEUE", count: 0, kind: "history" } }, "i"),
+      fixtureToJudgeContext({ senderPrior: { tier: "QUEUE", count: 0, kind: "override" } }, "i"),
     ).toThrow(/count/);
+    // The kind that let the model's own verdicts skip the model is gone (#712):
+    // a fixture that still has it would measure something production cannot do.
+    expect(() =>
+      fixtureToJudgeContext({ senderPrior: { tier: "QUEUE", count: 3, kind: "history" } }, "i"),
+    ).toThrow(/senderPrior\.kind/);
     expect(() =>
       fixtureToJudgeContext({ senderPrior: { tier: "QUEUE", count: 3, kind: "vibes" } }, "i"),
     ).toThrow(/kind/);

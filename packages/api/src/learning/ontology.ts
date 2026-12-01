@@ -64,7 +64,6 @@ export function describePolicy() {
       priorThresholds: { ...SENDER_PRIOR_POLICY },
       shortCircuitTiers: {
         override: [...PRIOR_SHORTCIRCUIT_TIERS.override],
-        history: [...PRIOR_SHORTCIRCUIT_TIERS.history],
       },
     },
     pattern: {

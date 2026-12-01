@@ -33,18 +33,18 @@ export interface CorrectionExample {
 }
 
 /**
- * A stable per-sender tier pattern strong enough to skip the LLM entirely.
- *  - "override": the user manually corrected this sender ≥OVERRIDE_PRIOR_MIN
- *    times to the same tier — the strongest possible signal.
- *  - "history": ≥HISTORY_PRIOR_MIN consecutive past classifications agreed.
- * Thresholds are enforced where the prior is constructed (judge-context.ts);
- * the short-circuit guard (poc-judge.ts) re-checks only the tier allowlist and
- * the urgency guard.
+ * A per-sender pattern strong enough to skip the LLM entirely: the user
+ * corrected this sender's mail to the same tier at least
+ * SENDER_PRIOR_POLICY.overrideMin times. It is only ever the user's decision
+ * (`kind` says so). The model's own verdicts used to build one too, which let
+ * one mistake confirm itself (#712). Thresholds are enforced where the prior
+ * is constructed (judge-context.ts); the short-circuit guard (poc-judge.ts)
+ * re-checks only the tier allowlist and the urgency guard.
  */
 export interface SenderPrior {
   tier: Tier;
   count: number;
-  kind: "override" | "history";
+  kind: "override";
 }
 
 /**
@@ -55,9 +55,12 @@ export interface SenderPrior {
  * by classification). Assembled in judge-context.ts; the judge stays pure.
  */
 export interface SenderFacts {
-  /** Recent tier counts for this sender's mail, e.g. { QUEUE: 6, SILENT: 3 }. */
+  /**
+   * How often the USER moved this sender's recent mail to each lane, e.g.
+   * { QUEUE: 2, INFO: 1 }. Never the model's own verdicts (#712).
+   */
   tierHistory: Partial<Record<Tier, number>>;
-  /** How many of those classifications were manual user corrections. */
+  /** The total of tierHistory. */
   manualOverrides: number;
   /**
    * Interaction-graph node from the top-contacts cache. null means "not a
@@ -143,13 +146,9 @@ export function engagementKindOf(facts: SenderFacts | null | undefined): Engagem
 export const SENDER_PRIOR_POLICY = {
   /** ≥ this many identical manual overrides → an "override" prior. */
   overrideMin: 2,
-  /** ≥ this many unanimous recent classifications → a "history" prior. */
-  historyMin: 3,
   /** Override priors older than this (days) are ignored — tastes drift. */
   overrideMaxAgeDays: 60,
-  /** History priors older than this (days) are ignored. */
-  historyMaxAgeDays: 30,
-  /** How many of the sender's most recent emails to sample for a prior. */
+  /** How many of the sender's most recent emails are searched for the user's corrections. */
   historySample: 10,
   /** How many past overrides to pull before ranking the few-shot pool. */
   correctionPoolSize: 50,
@@ -158,19 +157,14 @@ export const SENDER_PRIOR_POLICY = {
 } as const;
 
 /**
- * Which tiers a prior may short-circuit the LLM to, per prior kind.
+ * Which tiers a prior may short-circuit the LLM to.
  *
- * SILENT is deliberately excluded from both: a stale or wrong prior must not
- * be able to fully mute a sender with no LLM look — that is a silent one-way
- * door (the user never sees the suppressed mail, so they never override it to
- * correct the prior). A would-be-SILENT sender instead falls through to the
- * LLM on every email. AUTO is excluded because floors are the LLM's job, and
- * PUSH is override-only because urgency is content-dependent, not per-sender.
+ * SILENT is deliberately excluded: a stale or wrong prior must not be able to
+ * fully mute a sender with no LLM look — that is a silent one-way door (the
+ * user never sees the suppressed mail, so they never override it to correct
+ * the prior). A would-be-SILENT sender instead falls through to the LLM on
+ * every email. AUTO is excluded because floors are the LLM's job.
  */
-export const PRIOR_SHORTCIRCUIT_TIERS: {
-  readonly override: ReadonlySet<Tier>;
-  readonly history: ReadonlySet<Tier>;
-} = {
+export const PRIOR_SHORTCIRCUIT_TIERS: { readonly override: ReadonlySet<Tier> } = {
   override: new Set(["PUSH", "QUEUE"]),
-  history: new Set(["QUEUE"]),
 };
