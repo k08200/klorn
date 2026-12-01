@@ -73,10 +73,12 @@ Both follow the MCP authorisation spec (revision 2026-07-28, unchanged from
    to the API with the session JWT. The API answers with the redirect URL,
    and the page navigates to it.
 
-8. **Tokens are opaque and hashed**, like API keys. Access token
-   `klorn_oat_<64 hex>`, one hour. Refresh token `klorn_ort_<64 hex>`,
-   30 days, rotated on every use (the spec requires rotation for public
-   clients). Reuse of a rotated refresh token more than 30 seconds after its
+8. **Tokens are opaque and hashed**, like API keys, and minted the same way
+   (`mcp/credential-mark.ts`): 40 random hex characters, then a 24-character
+   server mark. The mark tells the rate limit that this server minted the
+   string. It never authenticates. Access token `klorn_oat_<64 hex>`, one
+   hour. Refresh token `klorn_ort_<64 hex>`, 30 days, rotated on every use (the
+   spec requires rotation for public clients). Reuse of a rotated refresh token more than 30 seconds after its
    rotation revokes the whole grant; within 30 seconds it gets `invalid_grant`
    and nothing else, so two racing refreshes do not kill a connector.
    Authorisation codes live two minutes and are single use; a replayed code
@@ -124,8 +126,20 @@ again would not help.
   credential lookup at most; a refresh token makes none. The token and its grant
   are read in one query: reading one and then the other fails with an error if
   the grant is deleted between the two.
-- 60 requests a minute per token, as per API key. The bucket is keyed on the
-  token's hash, so a refresh starts a new one; refreshes have their own limit.
+- Rate limits (API keys included), each in memory:
+  - Before authentication, a credential with a server mark has its own 60 a
+    minute, even on a first use after a restart. So nothing other callers send
+    from the same address can use it up. A mark only says that this server
+    minted the credential: an expired or revoked one keeps its bucket, and its
+    lookups count against it.
+  - Tokens without a mark (made up, or minted before marks or under an earlier
+    `JWT_SECRET`), refresh tokens and, while dark, access tokens share 60 a
+    minute per client address.
+  - Requests without a token share a separate 300 a minute per address. A
+    client's first request has no token, and an app's users share its servers'
+    addresses. An IPv6 client counts by its /64.
+  - After authentication, 60 a minute per API key or connected app, across the
+    app's tokens, so a refresh does not start a new allowance.
 - `lastUsedAt` is updated about every five minutes, without the request waiting
   for it.
 - While dark, a token is treated as any junk bearer: no lookup, no challenge,
@@ -343,8 +357,6 @@ In the database (PR 3, migration `20261201020000_mcp_oauth_grants`), both with
   CSP regex in `scripts/cloudflare-pages.test.mjs` updated in the same change.
 - Security review of the whole flow (code replay, refresh reuse, open
   redirect, consent CSRF, token leakage in logs and Sentry).
-- Review the rate limits of `POST /api/mcp` for traffic that arrives from the
-  apps' servers, whose addresses their users share.
 - End to end with a real claude.ai account and a ChatGPT plan that has
   developer mode. Known risk: on 2026-04-16 OpenAI support said ChatGPT was
   not detecting CIMD correctly; unconfirmed whether that is fixed.

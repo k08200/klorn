@@ -7,7 +7,7 @@
  * - This plugin's own body parser keeps the raw bytes and parses nothing; the
  *   v0 signature is verified over them with the connection's signing secret
  *   (constant time, ±5 minutes) before JSON.parse ever runs.
- * - 256 KiB body cap (413). Rate limits (slack/limits.ts) replace the global
+ * - 256 KiB body cap (413). Rate limits (security/window-counter.ts) replace the global
  *   per-address one, which would throttle Slack's shared delivery addresses:
  *   30 failed requests a minute per client address (checked before any
  *   database lookup), and 600 verified requests a minute per hook, i.e. per
@@ -25,6 +25,7 @@ import { slackLive, slackOpenTo } from "../config.js";
 import { decryptToken } from "../crypto-tokens.js";
 import { captureDbFailure } from "../report-db-failure.js";
 import { clientAddressBucket } from "../security/client-address.js";
+import { WindowCounter } from "../security/window-counter.js";
 import { findSlackHook, type SlackHook, touchSlackHook } from "../slack/connection-store.js";
 import { parseSlackEnvelope, type SlackEventCallback } from "../slack/envelope.js";
 import {
@@ -33,7 +34,6 @@ import {
   markSlackConversationAnswered,
 } from "../slack/episodes.js";
 import { decideSlackEvent, type SlackDropReason } from "../slack/event-filter.js";
-import { WindowCounter } from "../slack/limits.js";
 import { type SlackSignatureFailure, verifySlackSignature } from "../slack/signature.js";
 import { darkRouteGate, replyRouteNotFound } from "./dark-route-gate.js";
 

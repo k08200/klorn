@@ -408,7 +408,7 @@ https://docs.slack.dev/developer-policy).
   secret, constant-time (`timing-safe-equal.ts`), and rejects a timestamp more
   than 5 minutes from now — before `JSON.parse`
   (https://docs.slack.dev/authentication/verifying-requests-from-slack).
-- **Body cap** 256 KiB (`413` past it). **Rate limits** (`slack/limits.ts`)
+- **Body cap** 256 KiB (`413` past it). **Rate limits** (`security/window-counter.ts`)
   replace the global per-address limiter, which would throttle Slack's shared
   delivery addresses: 30 *failed* requests (unknown hook, bad or missing
   signature) per client address per minute, checked before any database

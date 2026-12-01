@@ -9,9 +9,12 @@
  *  - A 401 says where to sign in; its body is the one API keys have always had.
  *  - The grant is the principal: `oauth:<grantId>` in the write audit.
  *  - No presented token, nor its digest, reaches a log, Sentry or a response.
+ *  - Made-up tokens share their address's rate limit, lookups included, and
+ *    filling it refuses no credential this server minted.
  */
 
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
+import rateLimit from "@fastify/rate-limit";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -52,9 +55,11 @@ const { handleError } = await import("../error-handler.js");
 const { hashApiKey, mintApiKey } = await import("../mcp/api-keys.js");
 const { authenticateAccessToken } = await import("../mcp-oauth/access-token.js");
 const { mcpOAuthSettings } = await import("../mcp-oauth/config.js");
-const { createGrant } = await import("../mcp-oauth/grants.js");
-const { mcpRateLimitKey, mcpRoutes } = await import("../routes/mcp.js");
+const { createGrant, findToken, rotateRefreshToken } = await import("../mcp-oauth/grants.js");
+const { mintCredential } = await import("../mcp/credential-mark.js");
+const { callsByCaller, mcpRateLimitKey, mcpRoutes } = await import("../routes/mcp.js");
 const { mcpOAuthTokenRoutes } = await import("../routes/mcp-oauth-token.js");
+const { rateLimitOptions } = await import("../security/rate-limit-identity.js");
 const { LOG_REDACTION, serializeRequestForLog } = await import("../security/request-log.js");
 
 const ISSUER = "https://api.klorn.ai";
@@ -117,10 +122,16 @@ const callTool = (name: string, args: Rpc = {}): Rpc => ({
 });
 
 /** One request with this exact Authorization header, or none. */
-const post = (app: FastifyInstance, authorization: string | null, rpc: Rpc = LIST) =>
+const post = (
+  app: FastifyInstance,
+  authorization: string | null,
+  rpc: Rpc = LIST,
+  remoteAddress = ADDRESS,
+) =>
   app.inject({
     method: "POST",
     url: "/api/mcp",
+    remoteAddress,
     headers: {
       ...(authorization === null ? {} : { authorization }),
       accept: "application/json, text/event-stream",
@@ -173,6 +184,7 @@ afterEach(() => {
     if (ORIGINAL[name] === undefined) delete process.env[name];
     else process.env[name] = ORIGINAL[name];
   }
+  callsByCaller.reset();
   vi.useRealTimers();
   vi.restoreAllMocks();
   for (const mock of Object.values(mocks)) mock.mockReset();
@@ -265,6 +277,12 @@ describe("a refused token", () => {
     expect((await sendToken(accessToken)).statusCode).toBe(200);
     advance(1);
     await expectRefused(accessToken);
+  });
+
+  it("has a server mark but is not stored: a mark never authenticates", async () => {
+    for (const prefix of ["klorn_oat_", "klorn_sk_"] as const) {
+      await expectRefused(mintCredential(prefix));
+    }
   });
 
   it("belongs to a revoked grant", async () => {
@@ -478,10 +496,113 @@ describe("mcpRateLimitKey", () => {
   it("puts everything else in its address's bucket", async () => {
     const { accessToken, refreshToken } = await connect();
     const shared = `mcp:invalid:${ADDRESS}`;
-    for (const token of [null, refreshToken, `${accessToken}0`, "klorn_oat_junk"]) {
+    for (const token of [UNKNOWN_TOKEN, refreshToken, `${accessToken}0`, "klorn_oat_junk"]) {
       expect(keyFor(token)).toBe(shared);
     }
     delete process.env.MCP_OAUTH_ENABLED;
     expect(keyFor(accessToken)).toBe(shared);
+  });
+});
+
+describe("rate limits", () => {
+  const PER_BUCKET = 60;
+  const WITHOUT_TOKEN = 300;
+  const madeUp = (prefix: string) => `${prefix}${randomBytes(32).toString("hex")}`;
+
+  async function limitedApp() {
+    const app = Fastify();
+    app.setErrorHandler(handleError);
+    await app.register(rateLimit, rateLimitOptions([]));
+    await app.register(mcpRoutes, { prefix: "/api/mcp" });
+    return app;
+  }
+
+  const status = async (app: FastifyInstance, token: string | null, address?: string) =>
+    (await post(app, token === null ? null : `Bearer ${token}`, LIST, address)).statusCode;
+
+  it("holds made-up tokens, of either kind, to one bucket and as many lookups per address", async () => {
+    const app = await limitedApp();
+    const lookups = grantLookups();
+    for (let i = 0; i < PER_BUCKET; i++) {
+      expect(await status(app, madeUp(i % 2 ? "klorn_oat_" : "klorn_sk_"))).toBe(401);
+    }
+    for (const prefix of ["klorn_oat_", "klorn_sk_"]) {
+      expect(await status(app, madeUp(prefix))).toBe(429);
+    }
+    expect(lookups.mock.calls.length + mocks.keyFindUnique.mock.calls.length).toBe(PER_BUCKET);
+    expect(await status(app, madeUp("klorn_oat_"), "198.51.100.7")).toBe(401);
+    await app.close();
+  });
+
+  // Nothing is remembered between requests, so a first use right after a
+  // restart is the same case.
+  it("refuses no credential on its first use because its address's bucket is full", async () => {
+    const app = await limitedApp();
+    const { accessToken } = await connect();
+    for (let i = 0; i < PER_BUCKET; i++) await status(app, madeUp("klorn_sk_"));
+    expect(await status(app, madeUp("klorn_sk_"))).toBe(429);
+
+    expect(await status(app, accessToken)).toBe(200);
+    expect(await status(app, API_KEY.token)).toBe(200);
+    // Nor a client asking where to sign in.
+    const probe = await post(app, null);
+    expect(probe.statusCode).toBe(401);
+    expect(probe.headers["www-authenticate"]).toBe(CHALLENGE);
+    await app.close();
+  });
+
+  it("counts requests without a token on their own", async () => {
+    const app = await limitedApp();
+    for (let i = 0; i < WITHOUT_TOKEN; i++) expect(await status(app, null)).toBe(401);
+    expect(await status(app, null)).toBe(429);
+    expect(mocks.keyFindUnique).not.toHaveBeenCalled();
+    expect(await status(app, madeUp("klorn_oat_"))).toBe(401);
+    expect(await status(app, API_KEY.token)).toBe(200);
+    await app.close();
+  });
+
+  it("counts each credential on its own", async () => {
+    const app = await limitedApp();
+    const [first, second] = [await connect(), await connect({}, "grant-2")];
+    for (const token of [first.accessToken, API_KEY.token]) {
+      for (let i = 0; i < PER_BUCKET; i++) expect(await status(app, token)).toBe(200);
+      expect(await status(app, token)).toBe(429);
+    }
+    expect(await status(app, second.accessToken)).toBe(200);
+    await app.close();
+  });
+
+  it("counts a connection's requests across its tokens, so a refresh starts no new allowance", async () => {
+    const app = await limitedApp();
+    const { accessToken, refreshToken } = await connect();
+    const presented = await findToken(refreshToken);
+    const rotated = presented && (await rotateRefreshToken(presented, new Date()));
+    for (let i = 0; i < PER_BUCKET; i++) expect(await status(app, accessToken)).toBe(200);
+
+    const refused = await post(app, `Bearer ${rotated?.accessToken}`);
+    expect(refused.statusCode).toBe(429);
+    expect(refused.headers["retry-after"]).toBe("60");
+    expect(refused.json()).toEqual({ error: "Too many requests" });
+    const other = await connect({}, "grant-2");
+    expect(await status(app, other.accessToken)).toBe(200);
+    expect(await status(app, API_KEY.token)).toBe(200);
+
+    advance(MINUTE_MS);
+    expect(await status(app, rotated?.accessToken ?? "")).toBe(200);
+    await app.close();
+  });
+
+  it("still accepts a key minted before marks, in its address's bucket", async () => {
+    const app = await limitedApp();
+    const old = madeUp("klorn_sk_");
+    mocks.keyFindUnique.mockImplementation(async ({ where }: { where: { keyHash: string } }) =>
+      where.keyHash === hashApiKey(old)
+        ? { id: "k0", userId: "user-1", permission: "read", revokedAt: null, lastUsedAt: START }
+        : null,
+    );
+    expect(await status(app, old)).toBe(200);
+    for (let i = 1; i < PER_BUCKET; i++) await status(app, madeUp("klorn_sk_"));
+    expect(await status(app, old)).toBe(429);
+    await app.close();
   });
 });

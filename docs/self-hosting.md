@@ -107,7 +107,7 @@ Required — the API won't boot, or won't log in, without these:
 | Env var | Purpose | Read in |
 | --- | --- | --- |
 | `DATABASE_URL` | Postgres connection string | `packages/api/src/db.ts` |
-| `JWT_SECRET` | Session JWT signing; boot **fails closed** if unset outside dev/test | `packages/api/src/auth.ts` |
+| `JWT_SECRET` | Session JWT signing; boot **fails closed** if unset outside dev/test. Changing it signs everyone out and affects the rate limit of existing MCP API keys ([limits](mcp/connect-clients.md#limits-and-errors)) | `packages/api/src/auth.ts` |
 | `TOKEN_ENCRYPTION_KEY` | AES-256-GCM key (base64, exactly 32 bytes) for OAuth tokens at rest; boot **fails closed** if unset outside dev/test | `packages/api/src/crypto-tokens.ts` |
 | `GOOGLE_CLIENT_ID` | Your OAuth client | `packages/api/src/mail/gmail.ts` |
 | `GOOGLE_CLIENT_SECRET` | Your OAuth client | `packages/api/src/mail/gmail.ts` |

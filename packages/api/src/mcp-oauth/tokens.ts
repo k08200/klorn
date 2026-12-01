@@ -1,15 +1,17 @@
 /**
- * MCP OAuth token format and lifetimes (step A7 PR 3). Opaque random strings,
- * like API keys: only the SHA-256 digest is stored, so the database never
- * holds a usable token. The prefixes are distinct from `klorn_sk_`, so each
- * credential is told apart by shape before any database read.
+ * MCP OAuth token format and lifetimes (step A7 PR 3). Opaque strings, minted
+ * like API keys (mcp/credential-mark.ts): only the SHA-256 digest is stored, so
+ * the database never holds a usable token. The prefixes are distinct from
+ * `klorn_sk_`, so each credential is told apart by shape before any database
+ * read.
  */
 
-import { newSecret, secretDigest } from "./secrets.js";
+import { type CredentialPrefix, mintCredential } from "../mcp/credential-mark.js";
+import { secretDigest } from "./secrets.js";
 
 export type McpOAuthTokenKind = "access" | "refresh";
 
-const PREFIX: Record<McpOAuthTokenKind, string> = {
+const PREFIX: Record<McpOAuthTokenKind, CredentialPrefix> = {
   access: "klorn_oat_",
   refresh: "klorn_ort_",
 };
@@ -35,7 +37,7 @@ export interface MintedToken {
 }
 
 export function mintToken(kind: McpOAuthTokenKind, now: Date): MintedToken {
-  const token = `${PREFIX[kind]}${newSecret()}`;
+  const token = mintCredential(PREFIX[kind]);
   const ttl = kind === "access" ? ACCESS_TOKEN_TTL_SECONDS * 1000 : REFRESH_TOKEN_TTL_MS;
   return {
     token,
