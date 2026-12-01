@@ -9,16 +9,19 @@
  */
 
 import type { FastifyInstance } from "fastify";
+import { autoSendStatus } from "../agentcore/auto-send-status.js";
 import {
   currentInboxAddress,
   grantContact,
   InboxAddressUnknownError,
   InvalidGrantAddressError,
   listActiveReplyGrants,
+  NeverAnsweredAddressError,
   normalizeGrantAddress,
   PRIMARY_INBOX,
   revokeGrant,
 } from "../agentcore/autonomy-grants.js";
+import { listReplyInboxes } from "../agentcore/autonomy-inboxes.js";
 import { loadSuggestions } from "../agentcore/autonomy-suggestions.js";
 import { getUserId, requireAuth } from "../auth.js";
 import { noteGrantCreated } from "../notify/autonomy-notices.js";
@@ -40,10 +43,17 @@ const GRANT_BODY = {
 export async function autonomyGrantRoutes(app: FastifyInstance) {
   app.get("/contacts", { preHandler: requireAuth }, async (request) => {
     const userId = getUserId(request);
-    const [grants, suggestions] = await Promise.all([
+    const [grants, suggestions, inboxes, autoSend] = await Promise.all([
       listActiveReplyGrants(userId),
       loadSuggestions(userId),
+      listReplyInboxes(userId),
+      autoSendStatus(userId),
     ]);
+    // What consentFor() will honour: the inbox can be used now, as the account
+    // the approval was given on (the same list currentInboxAddress() reads).
+    const usable = new Map(
+      inboxes.filter((i) => i.status === "ready").map((i) => [i.inbox, i.address]),
+    );
     return {
       grants: grants.map((g) => ({
         id: g.id,
@@ -53,8 +63,11 @@ export async function autonomyGrantRoutes(app: FastifyInstance) {
         grantedAt: g.grantedAt.toISOString(),
         grantedVia: g.grantedVia,
         expiresAt: g.expiresAt ? g.expiresAt.toISOString() : null,
+        inEffect: usable.get(g.inbox) === g.inboxAddress,
       })),
       suggestions,
+      inboxes,
+      autoSend,
     };
   });
 
@@ -69,6 +82,7 @@ export async function autonomyGrantRoutes(app: FastifyInstance) {
       const userId = getUserId(request);
       const body = request.body as { address: string; inbox?: string; via?: string };
       const inbox = body.inbox ?? PRIMARY_INBOX;
+      // Client-asserted: where the click was, never evidence for anything.
       const via = body.via === "SUGGESTION" ? "SUGGESTION" : "SETTINGS";
       try {
         const result = await grantContact({
@@ -91,14 +105,25 @@ export async function autonomyGrantRoutes(app: FastifyInstance) {
         });
       } catch (err) {
         if (err instanceof InvalidGrantAddressError) {
-          return reply
-            .code(400)
-            .send({ success: false, error: "Enter one email address (not a domain)." });
+          return reply.code(400).send({
+            success: false,
+            code: "INVALID_ADDRESS",
+            error: "Enter one email address (not a domain).",
+          });
+        }
+        if (err instanceof NeverAnsweredAddressError) {
+          return reply.code(400).send({
+            success: false,
+            code: "NEVER_ANSWERED",
+            error: "Klorn never replies automatically to your own addresses or automated ones.",
+          });
         }
         if (err instanceof InboxAddressUnknownError) {
           return reply.code(400).send({
             success: false,
-            error: "That inbox is not connected, or its address is unknown.",
+            code: "INBOX_UNAVAILABLE",
+            error:
+              "Klorn cannot reply from that inbox: it is not a connected Google inbox, or its address is unknown.",
           });
         }
         throw err;
@@ -113,7 +138,12 @@ export async function autonomyGrantRoutes(app: FastifyInstance) {
       const userId = getUserId(request);
       const { id } = request.params as { id: string };
       const revoked = await revokeGrant({ userId, grantId: id });
-      if (!revoked) return reply.code(404).send({ success: false, error: "No such approval" });
+      if (!revoked) {
+        // The app reads this code, never a bare 404, as "already removed".
+        return reply
+          .code(404)
+          .send({ success: false, code: "NOT_FOUND", error: "No such approval" });
+      }
       return { success: true };
     },
   );

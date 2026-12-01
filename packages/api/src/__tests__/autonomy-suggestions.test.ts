@@ -17,6 +17,12 @@ vi.mock("../db.js", () => ({
   prisma: { contactAutonomyGrant: { findMany: grantFindMany } },
 }));
 
+const listReplyInboxes = vi.hoisted(() => vi.fn());
+vi.mock("../agentcore/autonomy-inboxes.js", () => ({ listReplyInboxes }));
+const neverAnswered = vi.hoisted(() => vi.fn());
+const loadNeverAnswered = vi.hoisted(() => vi.fn());
+vi.mock("../agentcore/autonomy-answerable.js", () => ({ loadNeverAnswered }));
+
 import {
   loadSuggestions,
   SUGGESTION_SCAN_LIMIT,
@@ -47,6 +53,16 @@ beforeEach(() => {
   sentFindMany.mockReset();
   grantFindMany.mockReset();
   grantFindMany.mockResolvedValue([]);
+  listReplyInboxes.mockReset();
+  listReplyInboxes.mockResolvedValue([
+    { inbox: "primary", address: "me@mine.test", status: "ready" },
+  ]);
+  neverAnswered.mockReset();
+  neverAnswered.mockImplementation(
+    (address: string) => address === "me@mine.test" || address.startsWith("no-reply@"),
+  );
+  loadNeverAnswered.mockReset();
+  loadNeverAnswered.mockResolvedValue(neverAnswered);
 });
 
 describe("suggestionsFromSentRows", () => {
@@ -129,5 +145,40 @@ describe("loadSuggestions", () => {
       where: { userId: "u1" },
       select: { inbox: true, address: true },
     });
+  });
+
+  it("never suggests someone the unattended guards would always refuse", async () => {
+    const pair = (to: string) => [started(to), reply(to)];
+    sentFindMany.mockResolvedValue([
+      ...pair("me@mine.test"), // the user's own address: a self-send loop
+      ...pair("no-reply@shop.example"), // a machine
+      ...pair("jane@example.com"),
+    ]);
+    expect((await loadSuggestions("u1")).map((s) => s.address)).toEqual(["jane@example.com"]);
+    expect(loadNeverAnswered).toHaveBeenCalledWith("u1");
+  });
+
+  it("suggests only on an inbox an approval can be given on now", async () => {
+    listReplyInboxes.mockResolvedValue([
+      { inbox: "primary", address: null, status: "reconnect" },
+      { inbox: "lia-1", address: "work@corp.test", status: "ready" },
+    ]);
+    const on = (inbox: string) => [
+      started(`${inbox}@example.com`, { inbox }),
+      reply(`${inbox}@example.com`, { inbox }),
+    ];
+    // "lia-naver" is not a reply inbox at all.
+    sentFindMany.mockResolvedValue([...on("primary"), ...on("lia-1"), ...on("lia-naver")]);
+    expect((await loadSuggestions("u1")).map((s) => s.inbox)).toEqual(["lia-1"]);
+  });
+
+  it("drops the unsuggestable before the cap, so they cannot crowd out real contacts", async () => {
+    const machines = Array.from({ length: 60 }, (_, i) => `no-reply@shop${i}.example`);
+    sentFindMany.mockResolvedValue([
+      ...machines.flatMap((to) => [started(to), reply(to), reply(to)]),
+      started("jane@example.com"),
+      reply("jane@example.com"),
+    ]);
+    expect((await loadSuggestions("u1")).map((s) => s.address)).toEqual(["jane@example.com"]);
   });
 });

@@ -9,11 +9,17 @@
  * (auto-mode-sent-evidence.ts humanAuthored). A contact with any grant row on
  * that inbox, active or revoked, is never suggested again: an approved one is
  * listed as approved, and a revoked one stays revoked until the user adds it.
+ *
+ * Nobody the unattended guards would always refuse is suggested (the user's
+ * own addresses, machine senders), and only on an inbox an approval can be
+ * given on now (autonomy-inboxes.ts): approving them would do nothing.
  */
 
 import { db, prisma } from "../db.js";
 import { SENT_EVIDENCE_WHERE } from "../judge/v3/relationship-loader.js";
 import { humanAuthored, soleRecipientMailbox } from "./auto-mode-sent-evidence.js";
+import { loadNeverAnswered } from "./autonomy-answerable.js";
+import { listReplyInboxes } from "./autonomy-inboxes.js";
 
 /// A contact is suggested after at least this many sends with it as the sole
 /// To: one send can be a one-off (a cold reply), two is a correspondence.
@@ -47,10 +53,14 @@ export function suggestionKey(inbox: string, address: string): string {
   return `${inbox}\u0000${address}`;
 }
 
-/** Pure: suggestions from sent rows, minus any (inbox, address) in `excluded`. */
+/**
+ * Pure: suggestions from sent rows, minus any (inbox, address) in `excluded`
+ * and any `canSuggest` refuses (before the cap, so they crowd nobody out).
+ */
 export function suggestionsFromSentRows(
   rows: readonly SuggestionRow[],
   excluded: ReadonlySet<string>,
+  canSuggest: (inbox: string, address: string) => boolean = () => true,
 ): Suggestion[] {
   const byKey = new Map<string, Suggestion>();
   for (const row of rows) {
@@ -65,13 +75,14 @@ export function suggestionsFromSentRows(
   }
   return [...byKey.values()]
     .filter((s) => s.sends >= SUGGEST_MIN_SENDS && s.authored >= SUGGEST_MIN_AUTHORED)
+    .filter((s) => canSuggest(s.inbox, s.address))
     .sort((a, b) => b.sends - a.sends || a.address.localeCompare(b.address))
     .slice(0, SUGGESTION_MAX);
 }
 
 /** The user's suggestions. Read-only. */
 export async function loadSuggestions(userId: string): Promise<Suggestion[]> {
-  const [rows, grants] = await Promise.all([
+  const [rows, grants, inboxes, neverAnswered] = await Promise.all([
     db.sentMessage.findMany({
       where: { userId, ...SENT_EVIDENCE_WHERE },
       select: { gmailId: true, threadId: true, to: true, origin: true, inbox: true },
@@ -82,7 +93,14 @@ export async function loadSuggestions(userId: string): Promise<Suggestion[]> {
       where: { userId },
       select: { inbox: true, address: true },
     }),
+    listReplyInboxes(userId),
+    loadNeverAnswered(userId),
   ]);
   const excluded = new Set(grants.map((g) => suggestionKey(g.inbox, g.address)));
-  return suggestionsFromSentRows(rows, excluded);
+  const ready = new Set(inboxes.filter((i) => i.status === "ready").map((i) => i.inbox));
+  return suggestionsFromSentRows(
+    rows,
+    excluded,
+    (inbox, address) => ready.has(inbox) && !neverAnswered(address),
+  );
 }

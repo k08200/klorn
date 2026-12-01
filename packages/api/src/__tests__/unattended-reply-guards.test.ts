@@ -12,6 +12,7 @@ const db = vi.hoisted(() => ({
   notices: [] as Array<Record<string, unknown>>,
   userEmail: "me@example.com" as string | null,
   linked: [] as Array<{ email: string }>,
+  google: [] as Array<{ googleEmail: string | null }>,
   slots: [] as Array<{ userId: string; dedupeKey: string; createdAt: Date }>,
 }));
 
@@ -54,6 +55,7 @@ vi.mock("../db.js", () => ({
     },
     user: { findUnique: vi.fn(async () => (db.userEmail ? { email: db.userEmail } : null)) },
     linkedInboxAccount: { findMany: vi.fn(async () => db.linked) },
+    userToken: { findMany: vi.fn(async () => db.google) },
   },
 }));
 
@@ -90,6 +92,7 @@ beforeEach(() => {
   db.notices = [];
   db.userEmail = "me@example.com";
   db.linked = [];
+  db.google = [];
   db.slots = [];
 });
 
@@ -137,6 +140,19 @@ describe("unattendedReplyBlock", () => {
     db.linked = [{ email: "Me@Linked.example" }];
     expect(await unattendedReplyBlock("u1", mail("Me <me@example.com>"), NOW)).toBe("own-address");
     expect(await unattendedReplyBlock("u1", mail("me@linked.example"), NOW)).toBe("own-address");
+    expect(await unattendedReplyBlock("u1", mail("ann@example.com"), NOW)).toBeNull();
+  });
+
+  it("blocks a reply to the primary Google address when it is not the account email", async () => {
+    // Signed up with Apple or another address: the Gmail address is still theirs.
+    db.google = [
+      { googleEmail: "Gmail.Me@example.org" },
+      { googleEmail: null },
+      { googleEmail: "" },
+    ];
+    expect(await unattendedReplyBlock("u1", mail("Me <gmail.me@example.org>"), NOW)).toBe(
+      "own-address",
+    );
     expect(await unattendedReplyBlock("u1", mail("ann@example.com"), NOW)).toBeNull();
   });
 

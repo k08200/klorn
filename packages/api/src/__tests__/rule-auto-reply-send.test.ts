@@ -144,6 +144,7 @@ vi.mock("../db.js", () => ({
       ),
     },
     user: { findUnique: vi.fn(async () => ({ email: "owner@klorn.example" })) },
+    userToken: { findMany: vi.fn(async () => []) },
     linkedInboxAccount: { findMany: vi.fn(async () => []) },
     attentionItem: {
       deleteMany: vi.fn(async () => ({ count: 0 })),

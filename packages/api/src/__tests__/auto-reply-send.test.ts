@@ -1,4 +1,8 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { FloorReceiptRequiredError } from "../agentcore/floor-receipt-error.js";
 import { sendEmailPayloadHash } from "../judge/attention-floor.js";
 
 // Capture executeToolCall calls; the helper must route the send through it
@@ -309,11 +313,22 @@ describe("sendAutoReplyViaFloor — consent re-checked at the floor", () => {
     expect(releaseThreadSlotForEmail).toHaveBeenCalledWith("user-1", "email-1", claimedAt);
 
     releaseThreadSlotForEmail.mockClear();
-    executeToolCall.mockRejectedValueOnce(new Error("floor refused"));
+    const refusal = new FloorReceiptRequiredError("send_email");
+    executeToolCall.mockRejectedValueOnce(refusal);
     await expect(
       sendAutoReplyViaFloor("user-1", "bob@example.com", "Re: x", "hi", "email-1", GRANT),
-    ).rejects.toThrow("floor refused");
+    ).rejects.toBe(refusal);
     expect(releaseThreadSlotForEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the slot for any error it does not know to be before the send", async () => {
+    // The executor throws only floor refusals today. If it ever throws after a
+    // provider call, the reply may have left: a second one must not follow it.
+    executeToolCall.mockRejectedValueOnce(new Error("socket hang up"));
+    await expect(
+      sendAutoReplyViaFloor("user-1", "bob@example.com", "Re: x", "hi", "email-1", GRANT),
+    ).rejects.toThrow("socket hang up");
+    expect(releaseThreadSlotForEmail).not.toHaveBeenCalled();
   });
 
   it("keeps the slot when the reply may have left ({ error } or an unrecognized answer)", async () => {
@@ -335,5 +350,27 @@ describe("sendAutoReplyViaFloor — consent re-checked at the floor", () => {
       .then(() => null)
       .catch((e: unknown) => e);
     expect(err).toBeInstanceOf(AutoReplyNotSentError);
+  });
+});
+
+describe("the slot give-back allowlist", () => {
+  it("is exactly the errors the executor rethrows, all raised before any provider call", () => {
+    const read = (file: string) =>
+      readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "agentcore", file), "utf8");
+    const classesIn = (code: string) =>
+      [...code.matchAll(/err instanceof (\w+)/g)].map((match) => match[1]).sort();
+    const executor = read("tool-executor.ts");
+    const rethrown = executor.slice(
+      executor.indexOf("// Floor refusals bubble up to the caller"),
+      executor.indexOf("throw err;", executor.indexOf("// Floor refusals bubble up")),
+    );
+    const floor = read("auto-reply-send.ts");
+    const allow = floor.slice(
+      floor.indexOf("function certainlyNotSent"),
+      floor.indexOf("async function giveSlotBack"),
+    );
+    const refusals = classesIn(rethrown);
+    expect(refusals).toHaveLength(3);
+    expect(classesIn(allow).filter((name) => name !== "AutoReplyNotSentError")).toEqual(refusals);
   });
 });
