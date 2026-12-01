@@ -61,6 +61,9 @@ const CREDENTIAL_SHAPES: ReadonlyArray<readonly [RegExp, string]> = [
   // because a dot mid-key otherwise ends the match and leaks the rest.
   [/AIza[A-Za-z0-9_-]{10,}/g, "AIza***"],
   [/AQ\.[A-Za-z0-9_.-]{10,}/g, "AQ.***"],
+  // Klorn's own: MCP API keys (mcp/api-keys.ts) and MCP OAuth access and
+  // refresh tokens (mcp-oauth/tokens.ts). The `sk-` rules above want a hyphen.
+  [/klorn_(sk|oat|ort)_[A-Za-z0-9]{4,}/g, "klorn_$1_***"],
   // Keep the scheme readable; drop the token. `%20` because an encoded URL is
   // exactly where this shows up.
   [/(bearer)(?:\s|%20)+[A-Za-z0-9._*-]{8,}/gi, "$1 ***"],

@@ -6,11 +6,13 @@
  * states, unsubscribe tokens and addresses.
  */
 
+import { readFileSync } from "node:fs";
 import { Writable } from "node:stream";
 import Fastify from "fastify";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   answerRouteNotFound,
+  LOG_REDACTION,
   pathOfRequestTarget,
   serializeRequestForLog,
 } from "../security/request-log.js";
@@ -152,4 +154,56 @@ describe("pathOfRequestTarget", () => {
   ])("%j -> %j", (target, path) => {
     expect(pathOfRequestTarget(target)).toBe(path);
   });
+});
+
+describe("log redaction (the backstop if a line ever carries a request's body or headers)", () => {
+  const SECRET = "do-not-log-me";
+
+  it.each([
+    "apiKey",
+    "anthropicApiKey",
+    "geminiApiKey",
+    "password",
+    "token",
+    "code",
+    "code_verifier",
+    "refresh_token",
+    "client_secret",
+    "client_assertion",
+  ])("censors req.body.%s", (field) => {
+    expect(loggedWith({ body: { [field]: SECRET, kept: "visible" } })).not.toContain(SECRET);
+    expect(loggedWith({ body: { [field]: SECRET, kept: "visible" } })).toContain("visible");
+  });
+
+  it("censors the raw body and the Authorization and Cookie headers", () => {
+    expect(loggedWith({ rawBody: SECRET })).not.toContain(SECRET);
+    for (const header of ["authorization", "cookie"]) {
+      expect(loggedWith({ headers: { [header]: SECRET } })).not.toContain(SECRET);
+    }
+  });
+
+  it("is what index.ts configures", () => {
+    const index = readFileSync(new URL("../index.ts", import.meta.url), "utf8");
+    expect(index).toContain("redact: LOG_REDACTION");
+  });
+
+  function loggedWith(req: Record<string, unknown>): string {
+    const lines: string[] = [];
+    const stream = new Writable({
+      write(chunk, _encoding, done) {
+        lines.push(String(chunk));
+        done();
+      },
+    });
+    // No `req` serializer: the case this backstops is one that lets these through.
+    const app = Fastify({
+      logger: {
+        stream,
+        redact: { ...LOG_REDACTION, paths: [...LOG_REDACTION.paths] },
+        serializers: { req: (value) => value },
+      },
+    });
+    app.log.info({ req }, "probe");
+    return lines.join("");
+  }
 });

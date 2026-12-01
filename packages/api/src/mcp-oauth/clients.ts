@@ -57,6 +57,11 @@ export const ALLOWED_OAUTH_CLIENTS: readonly AllowedOAuthClient[] = [
   },
 ];
 
+/** Whether a client_id is on the allowlist, by exact string. */
+export function isAllowedOAuthClient(clientId: string): boolean {
+  return ALLOWED_OAUTH_CLIENTS.some((client) => client.clientId === clientId);
+}
+
 export interface OAuthClient extends AllowedOAuthClient {
   readonly redirectUris: readonly string[];
 }

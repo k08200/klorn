@@ -33,9 +33,9 @@ const readStatements = () =>
     .filter((statement) => statement.length > 0);
 
 describe("EmailMessage autoResponseHeaders migration", () => {
-  it("exists as the newest migration directory", () => {
+  it("exists as a migration directory, after the contact autonomy grant one", () => {
     expect(migrationNames).toContain(MIGRATION);
-    expect(migrationNames.filter((name) => name > MIGRATION)).toEqual([]);
+    expect(MIGRATION > "20261129150000_contact_autonomy_grant").toBe(true);
   });
 
   it("adds one nullable JSONB column under a lock timeout, and nothing else", () => {

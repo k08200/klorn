@@ -45,6 +45,7 @@ import { linkCompleteRoutes } from "./routes/link-complete.js";
 import { mcpRoutes } from "./routes/mcp.js";
 import { mcpOAuthRoutes } from "./routes/mcp-oauth.js";
 import { mcpOAuthMetadataRoutes } from "./routes/mcp-oauth-metadata.js";
+import { mcpOAuthTokenRoutes } from "./routes/mcp-oauth-token.js";
 import { memoryRoutes } from "./routes/memory.js";
 import { notificationRoutes } from "./routes/notifications.js";
 import { opsRoutes } from "./routes/ops.js";
@@ -121,6 +122,7 @@ export async function registerApiRoutes(app: FastifyInstance): Promise<void> {
   // MCP_OAUTH_ENABLED and a valid MCP_OAUTH_ISSUER (docs/mcp/oauth-authorization-server.md).
   await app.register(mcpOAuthMetadataRoutes);
   await app.register(mcpOAuthRoutes, { prefix: "/api/mcp-oauth" });
+  await app.register(mcpOAuthTokenRoutes, { prefix: "/api/mcp-oauth" });
   await app.register(gmailPushRoutes, { prefix: "/api/gmail" });
   await app.register(automationRoutes, { prefix: "/api/automations" });
   // Per-contact consent for unattended replies (epic #1844): session-only writes.
