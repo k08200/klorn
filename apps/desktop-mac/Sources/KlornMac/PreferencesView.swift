@@ -161,6 +161,8 @@ struct PreferencesView: View {
     private func sectionView(_ kind: PrefsSection) -> some View {
         switch kind {
         case .mode: AutomationPreferences(parts: [.mode])
+        case .approvals:
+            section(L("approvals.section")) { ReplyApprovalsSection() }
         case .behaviour: AutomationPreferences(parts: [.behaviour])
         case .replies: AutomationPreferences(parts: [.replies])
         case .interrupts: AutomationPreferences(parts: [.interrupts])
