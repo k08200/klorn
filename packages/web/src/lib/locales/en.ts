@@ -598,8 +598,10 @@ const en: Record<string, string> = {
   "settings.approvals.inbox.accounts": "Open account settings",
   "settings.approvals.notice.plan":
     "Automatic replies aren't part of your plan, so none are sent. You can still choose people now.",
+  "settings.approvals.notice.org":
+    "Your organization turned automatic replies off, so none are sent. You can still choose people now.",
   "settings.approvals.notice.paused":
-    "Auto mode's sending is paused for everyone right now. Your choices are kept.",
+    "Auto mode's sending is paused for everyone right now. Your own reply rules can still reply. Your choices are kept.",
   "settings.approvals.notice.nobody":
     "Auto mode is on, but nobody you allowed is in effect, so it sends nothing.",
   "settings.approvals.toast.allowed": "Allowed.",
@@ -612,6 +614,8 @@ const en: Record<string, string> = {
     "Couldn't remove this permission, so it still applies. Try again.",
   "settings.approvals.error.invalidAddress":
     "Enter one email address, like name@example.com. A domain isn't enough.",
+  "settings.approvals.error.neverAnswered":
+    "Klorn never replies automatically to your own addresses or to automated ones, like no-reply.",
   "settings.approvals.error.inboxUnavailable":
     "Klorn can't reply from that inbox right now. Check its connection.",
   "settings.toast.attentionModeFailed": "Couldn't change the mode. Try again.",

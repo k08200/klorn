@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FloorReceiptRequiredError } from "../agentcore/floor-receipt-error.js";
 import { sendEmailPayloadHash } from "../judge/attention-floor.js";
@@ -347,5 +350,27 @@ describe("sendAutoReplyViaFloor — consent re-checked at the floor", () => {
       .then(() => null)
       .catch((e: unknown) => e);
     expect(err).toBeInstanceOf(AutoReplyNotSentError);
+  });
+});
+
+describe("the slot give-back allowlist", () => {
+  it("is exactly the errors the executor rethrows, all raised before any provider call", () => {
+    const read = (file: string) =>
+      readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "agentcore", file), "utf8");
+    const classesIn = (code: string) =>
+      [...code.matchAll(/err instanceof (\w+)/g)].map((match) => match[1]).sort();
+    const executor = read("tool-executor.ts");
+    const rethrown = executor.slice(
+      executor.indexOf("// Floor refusals bubble up to the caller"),
+      executor.indexOf("throw err;", executor.indexOf("// Floor refusals bubble up")),
+    );
+    const floor = read("auto-reply-send.ts");
+    const allow = floor.slice(
+      floor.indexOf("function certainlyNotSent"),
+      floor.indexOf("async function giveSlotBack"),
+    );
+    const refusals = classesIn(rethrown);
+    expect(refusals).toHaveLength(3);
+    expect(classesIn(allow).filter((name) => name !== "AutoReplyNotSentError")).toEqual(refusals);
   });
 });

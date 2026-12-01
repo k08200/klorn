@@ -49,6 +49,8 @@ function useReplyApprovals() {
   const [failed, setFailed] = useState(false);
   /** One write at a time: which row (or the form) it is for. */
   const [busy, setBusy] = useState<string | null>(null);
+  /** The same lock, closed at once: a second click can come before the render. */
+  const writing = useRef(false);
   /** Only the newest read may land, so a slow old one cannot undo a write. */
   const latestRead = useRef(0);
 
@@ -74,8 +76,19 @@ function useReplyApprovals() {
     };
   }, [load]);
 
-  const allow = async (input: AllowInput, key: string): Promise<boolean> => {
+  const exclusively = async (key: string, write: () => Promise<boolean>): Promise<boolean> => {
+    if (writing.current) return false;
+    writing.current = true;
     setBusy(key);
+    try {
+      return await write();
+    } finally {
+      writing.current = false;
+      setBusy(null);
+    }
+  };
+
+  const saveApproval = async (input: AllowInput): Promise<boolean> => {
     try {
       await apiFetch("/api/autonomy/contacts", { method: "POST", body: JSON.stringify(input) });
       toast(t("settings.approvals.toast.allowed"), "success");
@@ -85,13 +98,10 @@ function useReplyApprovals() {
       captureClientError(err, { scope: "settings.reply-approvals.allow" });
       toast(t(approvalFailureKey(err)), "error");
       return false;
-    } finally {
-      setBusy(null);
     }
   };
 
-  const remove = async (grant: ReplyGrant): Promise<boolean> => {
-    setBusy(grant.id);
+  const removeApproval = async (grant: ReplyGrant): Promise<boolean> => {
     try {
       await apiFetch(`/api/autonomy/contacts/${encodeURIComponent(grant.id)}`, {
         method: "DELETE",
@@ -100,7 +110,6 @@ function useReplyApprovals() {
       if (!isMissingApproval(err)) {
         captureClientError(err, { scope: "settings.reply-approvals.remove" });
         toast(t("settings.approvals.error.remove"), "error");
-        setBusy(null);
         return false;
       }
     }
@@ -108,11 +117,17 @@ function useReplyApprovals() {
     setView((current) => (current ? withoutGrant(current, grant.id) : current));
     toast(t("settings.approvals.toast.removed"), "success");
     await load();
-    setBusy(null);
     return true;
   };
 
-  return { view, failed, busy, load, allow, remove };
+  return {
+    view,
+    failed,
+    busy,
+    load,
+    allow: (input: AllowInput, key: string) => exclusively(key, () => saveApproval(input)),
+    remove: (grant: ReplyGrant) => exclusively(grant.id, () => removeApproval(grant)),
+  };
 }
 
 function ApprovalRow({
@@ -286,7 +301,8 @@ function GrantDetails({ grant, inboxes }: { grant: ReplyGrant; inboxes: readonly
   );
 }
 
-export function ReplyApprovals({ mode }: { mode: "BASIC" | "AUTO" }) {
+/** `mode` is null while the saved mode is not known (loading, or it failed). */
+export function ReplyApprovals({ mode }: { mode: "BASIC" | "AUTO" | null }) {
   const { t } = useT();
   const { view, failed, busy, load, allow, remove } = useReplyApprovals();
   const title = useRef<HTMLHeadingElement>(null);
@@ -335,11 +351,7 @@ export function ReplyApprovals({ mode }: { mode: "BASIC" | "AUTO" }) {
               role="status"
               className="rounded-control border border-state-warn-line bg-state-warn-bg px-3 py-2 text-role-body text-state-warn-ink"
             >
-              {notice === "plan"
-                ? t("settings.approvals.notice.plan")
-                : notice === "paused"
-                  ? t("settings.approvals.notice.paused")
-                  : t("settings.approvals.notice.nobody")}
+              {t(`settings.approvals.notice.${notice}`)}
             </p>
           )}
 

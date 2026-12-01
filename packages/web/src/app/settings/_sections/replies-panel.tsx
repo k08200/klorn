@@ -247,7 +247,7 @@ export function RepliesPanel({ config }: { config: AutomationConfig | null }) {
             </div>
           )}
         </div>
-        <ReplyApprovals mode={attentionMode} />
+        <ReplyApprovals mode={config ? attentionMode : null} />
       </div>
     </section>
   );

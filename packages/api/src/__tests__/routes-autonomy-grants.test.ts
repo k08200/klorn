@@ -24,7 +24,10 @@ vi.mock("../agentcore/autonomy-grants.js", async (importOriginal) => ({
 const loadSuggestions = vi.hoisted(() => vi.fn());
 vi.mock("../agentcore/autonomy-suggestions.js", () => ({ loadSuggestions }));
 const listReplyInboxes = vi.hoisted(() => vi.fn());
-vi.mock("../agentcore/autonomy-inboxes.js", () => ({ listReplyInboxes }));
+vi.mock("../agentcore/autonomy-inboxes.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../agentcore/autonomy-inboxes.js")>()),
+  listReplyInboxes,
+}));
 const autoSendStatus = vi.hoisted(() => vi.fn());
 vi.mock("../agentcore/auto-send-status.js", () => ({ autoSendStatus }));
 const noteGrantCreated = vi.hoisted(() => vi.fn());
@@ -34,6 +37,7 @@ vi.mock("../db.js", () => ({ prisma: {}, db: {} }));
 import {
   InboxAddressUnknownError,
   InvalidGrantAddressError,
+  NeverAnsweredAddressError,
 } from "../agentcore/autonomy-grants.js";
 
 async function build() {
@@ -146,7 +150,7 @@ describe("GET /api/autonomy/contacts: what is really in effect", () => {
   it("says whether automatic sending is on, paused, or not in the plan", async () => {
     store.listActiveReplyGrants.mockResolvedValue([]);
     loadSuggestions.mockResolvedValue([]);
-    for (const status of ["on", "paused", "plan"]) {
+    for (const status of ["on", "paused", "plan", "org"]) {
       autoSendStatus.mockResolvedValue(status);
       const res = await app.inject({ method: "GET", url: "/api/autonomy/contacts" });
       expect(res.json().autoSend).toBe(status);
@@ -205,6 +209,18 @@ describe("POST /api/autonomy/contacts", () => {
     expect(res.json()).toMatchObject({ success: false, code: "INVALID_ADDRESS" });
   });
 
+  it("rejects an address Klorn never answers", async () => {
+    store.grantContact.mockRejectedValue(new NeverAnsweredAddressError());
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/autonomy/contacts",
+      payload: { address: "me@mine.test" },
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toMatchObject({ success: false, code: "NEVER_ANSWERED" });
+    expect(noteGrantCreated).not.toHaveBeenCalled();
+  });
+
   it("rejects an inbox that is not the user's or has no known address", async () => {
     store.grantContact.mockRejectedValue(new InboxAddressUnknownError());
     const res = await app.inject({
@@ -248,5 +264,7 @@ describe("DELETE /api/autonomy/contacts/:id", () => {
     store.revokeGrant.mockResolvedValue(false);
     const res = await app.inject({ method: "DELETE", url: "/api/autonomy/contacts/g-x" });
     expect(res.statusCode).toBe(404);
+    // The app reads only this code as "already removed", never a bare 404.
+    expect(res.json()).toMatchObject({ code: "NOT_FOUND" });
   });
 });

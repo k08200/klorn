@@ -139,6 +139,18 @@ describe("sendNotice", () => {
     expect(sendNotice(view({ autoSend: "paused" }), "BASIC")).toBeNull();
   });
 
+  it("says in either mode when the organization turned automatic replies off", () => {
+    expect(sendNotice(view({ autoSend: "org" }), "AUTO")).toBe("org");
+    expect(sendNotice(view({ autoSend: "org" }), "BASIC")).toBe("org");
+  });
+
+  it("says nothing about auto mode while the mode is unknown (not loaded, or failed)", () => {
+    expect(sendNotice(view({ grants: [] }), null)).toBeNull();
+    expect(sendNotice(view({ autoSend: "paused" }), null)).toBeNull();
+    expect(sendNotice(view({ autoSend: "plan" }), null)).toBe("plan");
+    expect(sendNotice(view({ autoSend: "org" }), null)).toBe("org");
+  });
+
   it("says when auto mode's sending is paused, before anything about approvals", () => {
     expect(sendNotice(view({ grants: [], autoSend: "paused" }), "AUTO")).toBe("paused");
   });
@@ -166,14 +178,21 @@ describe("failures", () => {
     expect(approvalFailureKey(api({ code: "INBOX_UNAVAILABLE", error: "x" }))).toBe(
       "settings.approvals.error.inboxUnavailable",
     );
+    expect(approvalFailureKey(api({ code: "NEVER_ANSWERED", error: "x" }))).toBe(
+      "settings.approvals.error.neverAnswered",
+    );
     for (const err of [api({ code: "toString" }), new Error("API 500: {"), "offline", null]) {
       expect(approvalFailureKey(err)).toBe("settings.approvals.error.save");
     }
   });
 
-  it("reads a 404 on removal as already removed, and nothing else", () => {
-    expect(isMissingApproval(new Error('API 404: {"success":false}'))).toBe(true);
-    expect(isMissingApproval(new Error("API 500: 404"))).toBe(false);
+  it("reads only the API's own NOT_FOUND as already removed, never a bare 404", () => {
+    const answer = (status: number, body: string) => new Error(`API ${status}: ${body}`);
+    expect(isMissingApproval(answer(404, '{"success":false,"code":"NOT_FOUND"}'))).toBe(true);
+    // A proxy, a missing route or an older API: the approval may still be live.
+    expect(isMissingApproval(answer(404, "{}"))).toBe(false);
+    expect(isMissingApproval(answer(404, "<html>Not Found</html>"))).toBe(false);
+    expect(isMissingApproval(answer(500, '{"code":"NOT_FOUND"}'))).toBe(false);
     expect(isMissingApproval("API 404")).toBe(false);
   });
 });
@@ -188,7 +207,7 @@ describe("the screen", () => {
 
   it("is part of the replies panel, next to the mode", () => {
     expect(read("app/settings/_sections/replies-panel.tsx")).toContain(
-      "<ReplyApprovals mode={attentionMode} />",
+      "<ReplyApprovals mode={config ? attentionMode : null} />",
     );
   });
 
@@ -208,6 +227,9 @@ describe("the screen", () => {
         expect(table[key], `${name} ${key}`).toBeTruthy();
         expect(slots(table[key]), `${name} ${key}`).toEqual(slots(en[key]));
       }
+    }
+    for (const notice of ["plan", "org", "paused", "nobody"]) {
+      expect(keys).toContain(`settings.approvals.notice.${notice}`);
     }
     for (const used of component.matchAll(/t\(\s*"(settings\.approvals\.[\w.]+)"/g)) {
       expect(keys, used[1]).toContain(used[1]);

@@ -17,10 +17,9 @@
 
 import { db, prisma } from "../db.js";
 import { SENT_EVIDENCE_WHERE } from "../judge/v3/relationship-loader.js";
-import { loadOwnAddresses } from "../pim/coattendance/coattendance-store.js";
 import { humanAuthored, soleRecipientMailbox } from "./auto-mode-sent-evidence.js";
+import { loadNeverAnswered } from "./autonomy-answerable.js";
 import { listReplyInboxes } from "./autonomy-inboxes.js";
-import { isMachineOrListMail } from "./unattended-reply-guards.js";
 
 /// A contact is suggested after at least this many sends with it as the sole
 /// To: one send can be a one-off (a cold reply), two is a correspondence.
@@ -83,7 +82,7 @@ export function suggestionsFromSentRows(
 
 /** The user's suggestions. Read-only. */
 export async function loadSuggestions(userId: string): Promise<Suggestion[]> {
-  const [rows, grants, inboxes, own] = await Promise.all([
+  const [rows, grants, inboxes, neverAnswered] = await Promise.all([
     db.sentMessage.findMany({
       where: { userId, ...SENT_EVIDENCE_WHERE },
       select: { gmailId: true, threadId: true, to: true, origin: true, inbox: true },
@@ -95,14 +94,13 @@ export async function loadSuggestions(userId: string): Promise<Suggestion[]> {
       select: { inbox: true, address: true },
     }),
     listReplyInboxes(userId),
-    loadOwnAddresses(userId),
+    loadNeverAnswered(userId),
   ]);
   const excluded = new Set(grants.map((g) => suggestionKey(g.inbox, g.address)));
   const ready = new Set(inboxes.filter((i) => i.status === "ready").map((i) => i.inbox));
   return suggestionsFromSentRows(
     rows,
     excluded,
-    (inbox, address) =>
-      ready.has(inbox) && !own.has(address) && !isMachineOrListMail({ from: address }),
+    (inbox, address) => ready.has(inbox) && !neverAnswered(address),
   );
 }

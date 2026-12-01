@@ -15,7 +15,11 @@ const grant = vi.hoisted(() => ({
   updateMany: vi.fn(),
 }));
 const userToken = vi.hoisted(() => ({ findUnique: vi.fn() }));
-const linkedInboxAccount = vi.hoisted(() => ({ findFirst: vi.fn() }));
+const linkedInboxAccount = vi.hoisted(() => ({ findMany: vi.fn() }));
+const neverAnswered = vi.hoisted(() => vi.fn());
+vi.mock("../agentcore/autonomy-answerable.js", () => ({
+  loadNeverAnswered: async () => neverAnswered,
+}));
 vi.mock("../db.js", () => ({
   prisma: { contactAutonomyGrant: grant, userToken, linkedInboxAccount },
   db: {},
@@ -29,6 +33,7 @@ import {
   InboxAddressUnknownError,
   InvalidGrantAddressError,
   inboxKey,
+  NeverAnsweredAddressError,
   normalizeGrantAddress,
   revokeGrant,
   revokeInboxGrants,
@@ -38,13 +43,21 @@ import { consentFor } from "../agentcore/unattended-consent.js";
 const NOW = new Date("2026-11-29T12:00:00Z");
 
 beforeEach(() => {
-  for (const fn of [...Object.values(grant), userToken.findUnique, linkedInboxAccount.findFirst]) {
+  for (const fn of [
+    ...Object.values(grant),
+    userToken.findUnique,
+    linkedInboxAccount.findMany,
+    neverAnswered,
+  ]) {
     fn.mockReset();
   }
   // The user's own address on each inbox, the identity a grant is pinned to.
-  userToken.findUnique.mockResolvedValue({ googleEmail: "me@mine.test" });
+  userToken.findUnique.mockResolvedValue({ googleEmail: "me@mine.test", refreshToken: "enc" });
+  neverAnswered.mockReturnValue(false);
   grant.updateMany.mockResolvedValue({ count: 0 });
-  linkedInboxAccount.findFirst.mockResolvedValue({ email: "Work@Corp.test" });
+  linkedInboxAccount.findMany.mockResolvedValue([
+    { id: "lia-1", email: "Work@Corp.test", needsReconnect: false },
+  ]);
 });
 
 describe("currentInboxAddress — the account a grant is pinned to", () => {
@@ -57,18 +70,43 @@ describe("currentInboxAddress — the account a grant is pinned to", () => {
 
   it("is the linked account's address, lowercased, scoped to the user", async () => {
     await expect(currentInboxAddress("u1", "lia-1")).resolves.toBe("work@corp.test");
-    expect(linkedInboxAccount.findFirst.mock.calls[0]?.[0].where).toEqual({
-      id: "lia-1",
+    expect(linkedInboxAccount.findMany.mock.calls[0]?.[0].where).toEqual({
       userId: "u1",
       provider: "GOOGLE",
     });
   });
 
   it("is unknown (null) for an empty or missing address", async () => {
-    userToken.findUnique.mockResolvedValue({ googleEmail: "" });
+    userToken.findUnique.mockResolvedValue({ googleEmail: "", refreshToken: "enc" });
     await expect(currentInboxAddress("u1", null)).resolves.toBeNull();
-    linkedInboxAccount.findFirst.mockResolvedValue(null);
     await expect(currentInboxAddress("u1", "lia-gone")).resolves.toBeNull();
+  });
+
+  it("is unknown (null) while the inbox needs reconnecting: no consent, no new approval", async () => {
+    userToken.findUnique.mockResolvedValue({ googleEmail: "me@mine.test", refreshToken: null });
+    await expect(currentInboxAddress("u1", null)).resolves.toBeNull();
+    linkedInboxAccount.findMany.mockResolvedValue([
+      { id: "lia-1", email: "work@corp.test", needsReconnect: true },
+    ]);
+    await expect(currentInboxAddress("u1", "lia-1")).resolves.toBeNull();
+  });
+});
+
+describe("grantContact — people Klorn never answers", () => {
+  it("refuses an approval that could never do anything, and writes nothing", async () => {
+    neverAnswered.mockReturnValue(true);
+    await expect(
+      grantContact({
+        userId: "u1",
+        grantedBy: "u1",
+        inbox: "primary",
+        address: "No-Reply@Shop.example",
+        via: "SETTINGS",
+      }),
+    ).rejects.toBeInstanceOf(NeverAnsweredAddressError);
+    expect(neverAnswered).toHaveBeenCalledWith("no-reply@shop.example");
+    expect(grant.create).not.toHaveBeenCalled();
+    expect(grant.updateMany).not.toHaveBeenCalled();
   });
 });
 
@@ -217,7 +255,7 @@ describe("grantContact — append-only, idempotent while active", () => {
   });
 
   it("refuses when the inbox's own address is unknown (nothing to pin consent to)", async () => {
-    userToken.findUnique.mockResolvedValue({ googleEmail: "" });
+    userToken.findUnique.mockResolvedValue({ googleEmail: "", refreshToken: "enc" });
     await expect(
       grantContact({
         userId: "u1",

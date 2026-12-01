@@ -572,7 +572,10 @@ const zh: Record<string, string> = {
   "settings.approvals.inbox.accounts": "打开账户设置",
   "settings.approvals.notice.plan":
     "你的套餐不包含自动回复，因此不会发送。你现在仍可以先选好允许的人。",
-  "settings.approvals.notice.paused": "目前所有用户的自动模式发送都已暂停。你的选择会保留。",
+  "settings.approvals.notice.org":
+    "你所在的组织已关闭自动回复，因此不会发送。你现在仍可以先选好允许的人。",
+  "settings.approvals.notice.paused":
+    "目前所有用户的自动模式发送都已暂停。你自己的回复规则仍可以回复。你的选择会保留。",
   "settings.approvals.notice.nobody":
     "自动模式已开启，但目前没有生效的允许，因此不会发送任何回复。",
   "settings.approvals.toast.allowed": "已允许。",
@@ -583,6 +586,8 @@ const zh: Record<string, string> = {
   "settings.approvals.error.remove": "无法取消，此允许仍然有效。请重试。",
   "settings.approvals.error.invalidAddress":
     "请输入一个邮箱地址，例如 name@example.com。只填域名不行。",
+  "settings.approvals.error.neverAnswered":
+    "Klorn 不会自动回复你自己的地址，也不会自动回复 no-reply 之类的自动发信地址。",
   "settings.approvals.error.inboxUnavailable": "目前无法从该邮箱回复。请检查它的连接状态。",
   "settings.toast.attentionModeFailed": "无法切换模式。请重试。",
   "settings.toast.guidelineSaved": "方针已保存。",

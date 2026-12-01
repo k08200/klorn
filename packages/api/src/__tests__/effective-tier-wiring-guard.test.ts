@@ -276,6 +276,9 @@ describe("plan gates read the effective plan", () => {
       "learning/pattern-learner.ts",
       "routes/devices.ts",
       "routes/billing.ts",
+      // Display only: what Settings says about sending. The scheduler, which
+      // decides, resolves the plan the same way.
+      "agentcore/auto-send-status.ts",
     ]);
     const users = sources
       .filter(

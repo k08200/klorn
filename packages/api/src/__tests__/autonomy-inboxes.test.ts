@@ -17,7 +17,7 @@ import { listReplyInboxes } from "../agentcore/autonomy-inboxes.js";
 beforeEach(() => {
   userToken.findUnique.mockReset();
   linkedInboxAccount.findMany.mockReset();
-  userToken.findUnique.mockResolvedValue({ googleEmail: "Me@Mine.test " });
+  userToken.findUnique.mockResolvedValue({ googleEmail: "Me@Mine.test ", refreshToken: "enc" });
   linkedInboxAccount.findMany.mockResolvedValue([]);
 });
 
@@ -43,14 +43,37 @@ describe("listReplyInboxes", () => {
   });
 
   it("tells a primary address Google refuses (empty) from one not read yet (null)", async () => {
-    userToken.findUnique.mockResolvedValue({ googleEmail: "" });
+    userToken.findUnique.mockResolvedValue({ googleEmail: "", refreshToken: "enc" });
     await expect(listReplyInboxes("u1")).resolves.toEqual([
       { inbox: "primary", address: null, status: "reconnect" },
     ]);
-    userToken.findUnique.mockResolvedValue({ googleEmail: null });
+    userToken.findUnique.mockResolvedValue({ googleEmail: null, refreshToken: "enc" });
     await expect(listReplyInboxes("u1")).resolves.toEqual([
       { inbox: "primary", address: null, status: "pending" },
     ]);
+  });
+
+  it("needs reconnecting once the primary refresh token is gone, address kept or not", async () => {
+    // gmail.ts invalidateGoogleToken clears the tokens and keeps googleEmail.
+    userToken.findUnique.mockResolvedValue({ googleEmail: "me@mine.test", refreshToken: null });
+    await expect(listReplyInboxes("u1")).resolves.toEqual([
+      { inbox: "primary", address: "me@mine.test", status: "reconnect" },
+    ]);
+    userToken.findUnique.mockResolvedValue({ googleEmail: null, refreshToken: null });
+    await expect(listReplyInboxes("u1")).resolves.toEqual([
+      { inbox: "primary", address: null, status: "reconnect" },
+    ]);
+  });
+
+  it("never returns an empty address: a linked inbox without one is not usable", async () => {
+    linkedInboxAccount.findMany.mockResolvedValue([
+      { id: "lia-1", email: " ", needsReconnect: false },
+    ]);
+    expect((await listReplyInboxes("u1"))[1]).toEqual({
+      inbox: "lia-1",
+      address: null,
+      status: "reconnect",
+    });
   });
 
   it("has no primary inbox for a user without a Google account", async () => {

@@ -596,8 +596,10 @@ const ko: Record<string, string> = {
   "settings.approvals.inbox.accounts": "계정 설정 열기",
   "settings.approvals.notice.plan":
     "현재 요금제에는 자동 답장이 포함되어 있지 않아 답장이 나가지 않습니다. 사람은 지금 미리 고를 수 있습니다.",
+  "settings.approvals.notice.org":
+    "소속 조직에서 자동 답장을 꺼 두어 답장이 나가지 않습니다. 사람은 지금 미리 고를 수 있습니다.",
   "settings.approvals.notice.paused":
-    "지금은 모든 사용자의 자동 모드 발송이 멈춰 있습니다. 고른 내용은 그대로 유지됩니다.",
+    "지금은 모든 사용자의 자동 모드 발송이 멈춰 있습니다. 직접 만든 답장 규칙은 계속 답장할 수 있습니다. 고른 내용은 그대로 유지됩니다.",
   "settings.approvals.notice.nobody":
     "자동 모드가 켜져 있지만, 지금 적용되는 허락이 없어 아무 답장도 보내지 않습니다.",
   "settings.approvals.toast.allowed": "허락했습니다.",
@@ -609,6 +611,8 @@ const ko: Record<string, string> = {
   "settings.approvals.error.remove": "해제하지 못해 허락이 아직 적용됩니다. 다시 시도하세요.",
   "settings.approvals.error.invalidAddress":
     "name@example.com처럼 이메일 주소 하나를 입력하세요. 도메인만으로는 안 됩니다.",
+  "settings.approvals.error.neverAnswered":
+    "본인 주소나 no-reply 같은 자동 발송 주소에는 Klorn이 자동으로 답장하지 않습니다.",
   "settings.approvals.error.inboxUnavailable":
     "지금은 그 편지함에서 답장할 수 없습니다. 연결 상태를 확인하세요.",
   "settings.toast.attentionModeFailed": "모드를 변경하지 못했습니다. 다시 시도하세요.",

@@ -7,7 +7,7 @@
  */
 
 const INBOX_STATUSES = ["ready", "pending", "reconnect"] as const;
-const AUTO_SEND_STATES = ["on", "paused", "plan"] as const;
+const AUTO_SEND_STATES = ["on", "paused", "plan", "org"] as const;
 
 export interface ReplyInbox {
   /** "primary" or a linked inbox id. */
@@ -39,7 +39,11 @@ export interface ApprovalsView {
   grants: ReplyGrant[];
   suggestions: ReplySuggestion[];
   inboxes: ReplyInbox[];
-  /** Auto mode's sending: on, paused for everyone, or not in the user's plan. */
+  /**
+   * "plan" (not in the user's plan) and "org" (their organization turned it
+   * off) stop every automatic reply, rules included. "paused" stops auto mode
+   * only, for everyone.
+   */
   autoSend: (typeof AUTO_SEND_STATES)[number];
 }
 
@@ -114,14 +118,15 @@ export function inactiveReason(
 }
 
 /**
- * The one thing to know about sending, if any. "plan" applies in both modes
- * (reply rules need the plan too); the rest is about auto mode only.
+ * The one thing to know about sending, if any. "plan" and "org" hold in every
+ * mode (they stop reply rules too); the rest is about auto mode only, so it is
+ * not said while the mode is unknown (null: not loaded, or it failed to load).
  */
 export function sendNotice(
   view: ApprovalsView,
-  mode: "BASIC" | "AUTO",
-): "plan" | "paused" | "nobody" | null {
-  if (view.autoSend === "plan") return "plan";
+  mode: "BASIC" | "AUTO" | null,
+): "plan" | "org" | "paused" | "nobody" | null {
+  if (view.autoSend === "plan" || view.autoSend === "org") return view.autoSend;
   if (mode !== "AUTO") return null;
   if (view.autoSend === "paused") return "paused";
   return view.grants.some((grant) => grant.inEffect) ? null : "nobody";
@@ -134,22 +139,34 @@ export function withoutGrant(view: ApprovalsView, grantId: string): ApprovalsVie
 
 const FAILURE_KEYS = new Map([
   ["INVALID_ADDRESS", "settings.approvals.error.invalidAddress"],
+  ["NEVER_ANSWERED", "settings.approvals.error.neverAnswered"],
   ["INBOX_UNAVAILABLE", "settings.approvals.error.inboxUnavailable"],
 ]);
 const GENERIC_FAILURE = "settings.approvals.error.save";
 
-/** The i18n key for a failed approval, from apiFetch's `API <status>: <body>`. */
-export function approvalFailureKey(err: unknown): string {
+/** The API's fixed `code` in apiFetch's `API <status>: <body>` message, or null. */
+function failureCode(err: unknown): string | null {
   const message = err instanceof Error ? err.message : "";
   try {
     const body = JSON.parse(message.slice(message.indexOf("{"))) as { code?: unknown };
-    return (typeof body.code === "string" && FAILURE_KEYS.get(body.code)) || GENERIC_FAILURE;
+    return typeof body.code === "string" ? body.code : null;
   } catch {
-    return GENERIC_FAILURE;
+    return null;
   }
 }
 
-/** A 404 on removal: it was already removed (another tab, an unlinked inbox). */
+/** The i18n key for a failed approval. */
+export function approvalFailureKey(err: unknown): string {
+  return FAILURE_KEYS.get(failureCode(err) ?? "") ?? GENERIC_FAILURE;
+}
+
+/**
+ * The API says there is no such approval: already removed (another tab, an
+ * unlinked inbox). Its own code is required: a bare 404 (a proxy, a missing
+ * route) says nothing about the approval, which may still be in effect.
+ */
 export function isMissingApproval(err: unknown): boolean {
-  return err instanceof Error && err.message.startsWith("API 404:");
+  return (
+    err instanceof Error && err.message.startsWith("API 404:") && failureCode(err) === "NOT_FOUND"
+  );
 }

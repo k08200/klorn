@@ -47,6 +47,8 @@ interface MockState {
   inboxes: { inbox: string; address: string | null; status: string }[];
   autoSend: string;
   mode: "BASIC" | "AUTO";
+  /** The settings read (which carries the mode) fails. */
+  failMode: boolean;
   language: LocaleCode;
   /** Answers the read with this instead of the state. */
   readOverride: { status: number; json: unknown } | null;
@@ -64,6 +66,7 @@ async function open(page: Page, over: Partial<MockState> = {}): Promise<MockStat
     inboxes: [PRIMARY],
     autoSend: "on",
     mode: "AUTO",
+    failMode: false,
     language: "en",
     readOverride: null,
     writeOverride: null,
@@ -96,7 +99,11 @@ async function open(page: Page, over: Partial<MockState> = {}): Promise<MockStat
   );
   await page.route("**/api/notifications**", (route) => route.fulfill({ json: { items: [] } }));
   await page.route("**/api/automations", (route) =>
-    route.fulfill({ json: { attentionMode: state.mode, replyTone: "MATCH_ME" } }),
+    route.fulfill(
+      state.failMode
+        ? { status: 500, json: {} }
+        : { json: { attentionMode: state.mode, replyTone: "MATCH_ME" } },
+    ),
   );
   await page.route("**/api/autonomy/contacts", (route) => {
     if (route.request().method() === "GET") {
@@ -191,6 +198,43 @@ test("a failed removal says it still applies and keeps showing it", async ({ pag
   await expect(root.getByText("jane@example.com")).toBeVisible();
 });
 
+test("a 404 that is not the API's own keeps the approval: it may still be in effect", async ({
+  page,
+}) => {
+  const state = await open(page, { grants: [grant()] });
+  const root = section(page);
+  const remove = root.getByRole("button", { name: removeName("jane@example.com") });
+  state.writeOverride = { status: 404, json: {} };
+  await remove.click();
+  await expect(page.getByText(en["settings.approvals.error.remove"])).toBeVisible();
+  await expect(remove).toBeVisible();
+
+  state.writeOverride = { status: 404, json: { success: false, code: "NOT_FOUND" } };
+  state.grants = [];
+  await remove.click();
+  await expect(root.getByText(en["settings.approvals.empty"])).toBeVisible();
+});
+
+test("two clicks in the same instant send one approval", async ({ page }) => {
+  const state = await open(page, { suggestions: [BOB] });
+  const root = section(page);
+  const allow = root.getByRole("button", { name: allowName(BOB.address, PRIMARY.address) });
+  // Both before React can render the button disabled.
+  await allow.evaluate((button: HTMLButtonElement) => {
+    button.click();
+    button.click();
+  });
+  await expect(root.getByRole("button", { name: removeName(BOB.address) })).toBeVisible();
+  expect(state.posts).toHaveLength(1);
+});
+
+test("says nothing about auto mode when the saved mode could not be loaded", async ({ page }) => {
+  await open(page, { failMode: true });
+  const root = section(page);
+  await expect(root.getByText(en["settings.approvals.empty"])).toBeVisible();
+  await expect(root.getByText(en["settings.approvals.notice.nobody"])).toHaveCount(0);
+});
+
 test("a confirmed removal never reappears, even when the re-read fails", async ({ page }) => {
   const state = await open(page, { grants: [grant()] });
   const root = section(page);
@@ -273,6 +317,7 @@ test.describe("in a browser set to Los Angeles", () => {
 for (const [autoSend, key] of [
   ["paused", "settings.approvals.notice.paused"],
   ["plan", "settings.approvals.notice.plan"],
+  ["org", "settings.approvals.notice.org"],
 ] as const) {
   test(`states the real sending status: ${autoSend}`, async ({ page }) => {
     await open(page, { autoSend, grants: [grant()] });

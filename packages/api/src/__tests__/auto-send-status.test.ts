@@ -21,6 +21,9 @@ vi.mock("../ops/feature-flags.js", async (importOriginal) => ({
 const effectivePlanOrOwn = vi.hoisted(() => vi.fn());
 vi.mock("../org/effective-tier.js", () => ({ effectivePlanOrOwn }));
 
+const orgCeilingsFor = vi.hoisted(() => vi.fn());
+vi.mock("../org/ceilings.js", () => ({ orgCeilingsFor }));
+
 import { autoSendStatus } from "../agentcore/auto-send-status.js";
 
 beforeEach(() => {
@@ -30,6 +33,8 @@ beforeEach(() => {
   findUnique.mockResolvedValue({ plan: "FREE", role: "USER" });
   effectivePlanOrOwn.mockReset();
   effectivePlanOrOwn.mockResolvedValue("PRO");
+  orgCeilingsFor.mockReset();
+  orgCeilingsFor.mockResolvedValue({ autoReplyDisabled: false, agentModeCap: null });
 });
 
 describe("autoSendStatus", () => {
@@ -46,7 +51,27 @@ describe("autoSendStatus", () => {
     await expect(autoSendStatus("u1")).resolves.toBe("plan");
   });
 
-  it("is paused while either flag is off, whatever the plan", async () => {
+  it("is org when the organization turned auto-reply off, even while auto mode is paused", async () => {
+    // It stops the reply rules too; the pause only stops auto mode.
+    orgCeilingsFor.mockResolvedValue({ autoReplyDisabled: true, agentModeCap: null });
+    await expect(autoSendStatus("u1")).resolves.toBe("org");
+    expect(orgCeilingsFor).toHaveBeenCalledWith("u1");
+    flags.send = false;
+    await expect(autoSendStatus("u1")).resolves.toBe("org");
+  });
+
+  it("never guesses: a failed organization lookup fails the read", async () => {
+    orgCeilingsFor.mockRejectedValue(new Error("db down"));
+    await expect(autoSendStatus("u1")).rejects.toThrow("db down");
+  });
+
+  it("is plan before paused: without the plan nothing sends, rules included", async () => {
+    effectivePlanOrOwn.mockResolvedValue("FREE");
+    flags.send = false;
+    await expect(autoSendStatus("u1")).resolves.toBe("plan");
+  });
+
+  it("is paused while either flag is off", async () => {
     flags.send = false;
     await expect(autoSendStatus("u1")).resolves.toBe("paused");
     flags.send = true;

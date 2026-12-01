@@ -19,8 +19,9 @@ vi.mock("../db.js", () => ({
 
 const listReplyInboxes = vi.hoisted(() => vi.fn());
 vi.mock("../agentcore/autonomy-inboxes.js", () => ({ listReplyInboxes }));
-const loadOwnAddresses = vi.hoisted(() => vi.fn());
-vi.mock("../pim/coattendance/coattendance-store.js", () => ({ loadOwnAddresses }));
+const neverAnswered = vi.hoisted(() => vi.fn());
+const loadNeverAnswered = vi.hoisted(() => vi.fn());
+vi.mock("../agentcore/autonomy-answerable.js", () => ({ loadNeverAnswered }));
 
 import {
   loadSuggestions,
@@ -56,8 +57,12 @@ beforeEach(() => {
   listReplyInboxes.mockResolvedValue([
     { inbox: "primary", address: "me@mine.test", status: "ready" },
   ]);
-  loadOwnAddresses.mockReset();
-  loadOwnAddresses.mockResolvedValue(new Set(["me@mine.test"]));
+  neverAnswered.mockReset();
+  neverAnswered.mockImplementation(
+    (address: string) => address === "me@mine.test" || address.startsWith("no-reply@"),
+  );
+  loadNeverAnswered.mockReset();
+  loadNeverAnswered.mockResolvedValue(neverAnswered);
 });
 
 describe("suggestionsFromSentRows", () => {
@@ -150,7 +155,7 @@ describe("loadSuggestions", () => {
       ...pair("jane@example.com"),
     ]);
     expect((await loadSuggestions("u1")).map((s) => s.address)).toEqual(["jane@example.com"]);
-    expect(loadOwnAddresses).toHaveBeenCalledWith("u1");
+    expect(loadNeverAnswered).toHaveBeenCalledWith("u1");
   });
 
   it("suggests only on an inbox an approval can be given on now", async () => {

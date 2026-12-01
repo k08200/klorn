@@ -23,21 +23,14 @@ import type {
 } from "@prisma/client";
 import { prisma } from "../db.js";
 import { isPlainAddress, parseAddress } from "../mail/email-address.js";
+import { loadNeverAnswered } from "./autonomy-answerable.js";
+import { currentInboxAddress, PRIMARY_INBOX } from "./autonomy-inboxes.js";
 
-/** The inbox key for mail that arrived on the primary account. */
-export const PRIMARY_INBOX = "primary";
-
-/**
- * The only linked-inbox provider Klorn sends unattended replies from. Consent
- * exists only there: an approval on another provider's inbox would do nothing
- * now and come alive by itself if sending from it were switched on later.
- * Changing this means deciding that for the approvals, too.
- */
-export const REPLY_INBOX_PROVIDER = "GOOGLE" as const;
+export { currentInboxAddress, PRIMARY_INBOX };
 
 const ASCII_ONLY = /^[\x21-\x7e]+$/;
 
-/** Thrown when the inbox's own address is unknown, so a grant has nothing to be pinned to. */
+/** Thrown when the inbox cannot be used, so a grant has no address to be pinned to. */
 export class InboxAddressUnknownError extends Error {
   constructor() {
     super("the inbox's own address is unknown");
@@ -45,33 +38,12 @@ export class InboxAddressUnknownError extends Error {
   }
 }
 
-/**
- * The user's own address on an inbox, lowercased: the primary Google account
- * (UserToken.googleEmail) or the linked account (LinkedInboxAccount.email,
- * scoped to the user, REPLY_INBOX_PROVIDER only). null when it is unknown,
- * empty (an empty googleEmail is a grant Google already refuses), or an inbox
- * Klorn never sends unattended replies from. A grant is pinned to this address, and
- * consent counts only while the inbox still has it. Read-only.
- */
-export async function currentInboxAddress(
-  userId: string,
-  linkedInboxAccountId: string | null | undefined,
-): Promise<string | null> {
-  const raw = linkedInboxAccountId
-    ? (
-        await prisma.linkedInboxAccount.findFirst({
-          where: { id: linkedInboxAccountId, userId, provider: REPLY_INBOX_PROVIDER },
-          select: { email: true },
-        })
-      )?.email
-    : (
-        await prisma.userToken.findUnique({
-          where: { userId_provider: { userId, provider: "google" } },
-          select: { googleEmail: true },
-        })
-      )?.googleEmail;
-  const address = (raw ?? "").trim().toLowerCase();
-  return address ? address : null;
+/** Thrown for an address the unattended guards always refuse (autonomy-answerable.ts). */
+export class NeverAnsweredAddressError extends Error {
+  constructor() {
+    super("Klorn never replies to this address unattended");
+    this.name = "NeverAnsweredAddressError";
+  }
 }
 
 /** Thrown when a grant is asked for something that is not one plain ASCII mailbox. */
@@ -190,6 +162,7 @@ function isUniqueConflict(err: unknown): boolean {
 export async function grantContact(input: GrantInput): Promise<{ id: string; created: boolean }> {
   const address = normalizeGrantAddress(input.address);
   if (!address) throw new InvalidGrantAddressError();
+  if ((await loadNeverAnswered(input.userId))(address)) throw new NeverAnsweredAddressError();
   const inboxAddress = await currentInboxAddress(
     input.userId,
     input.inbox === PRIMARY_INBOX ? null : input.inbox,

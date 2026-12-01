@@ -16,6 +16,7 @@ import {
   InboxAddressUnknownError,
   InvalidGrantAddressError,
   listActiveReplyGrants,
+  NeverAnsweredAddressError,
   normalizeGrantAddress,
   PRIMARY_INBOX,
   revokeGrant,
@@ -48,8 +49,8 @@ export async function autonomyGrantRoutes(app: FastifyInstance) {
       listReplyInboxes(userId),
       autoSendStatus(userId),
     ]);
-    // What consentFor() will honour: the inbox is still connected as the
-    // account the approval was given on.
+    // What consentFor() will honour: the inbox can be used now, as the account
+    // the approval was given on (the same list currentInboxAddress() reads).
     const usable = new Map(
       inboxes.filter((i) => i.status === "ready").map((i) => [i.inbox, i.address]),
     );
@@ -81,6 +82,7 @@ export async function autonomyGrantRoutes(app: FastifyInstance) {
       const userId = getUserId(request);
       const body = request.body as { address: string; inbox?: string; via?: string };
       const inbox = body.inbox ?? PRIMARY_INBOX;
+      // Client-asserted: where the click was, never evidence for anything.
       const via = body.via === "SUGGESTION" ? "SUGGESTION" : "SETTINGS";
       try {
         const result = await grantContact({
@@ -109,6 +111,13 @@ export async function autonomyGrantRoutes(app: FastifyInstance) {
             error: "Enter one email address (not a domain).",
           });
         }
+        if (err instanceof NeverAnsweredAddressError) {
+          return reply.code(400).send({
+            success: false,
+            code: "NEVER_ANSWERED",
+            error: "Klorn never replies automatically to your own addresses or automated ones.",
+          });
+        }
         if (err instanceof InboxAddressUnknownError) {
           return reply.code(400).send({
             success: false,
@@ -129,7 +138,12 @@ export async function autonomyGrantRoutes(app: FastifyInstance) {
       const userId = getUserId(request);
       const { id } = request.params as { id: string };
       const revoked = await revokeGrant({ userId, grantId: id });
-      if (!revoked) return reply.code(404).send({ success: false, error: "No such approval" });
+      if (!revoked) {
+        // The app reads this code, never a bare 404, as "already removed".
+        return reply
+          .code(404)
+          .send({ success: false, code: "NOT_FOUND", error: "No such approval" });
+      }
       return { success: true };
     },
   );
