@@ -29,6 +29,7 @@ import { getUserLlmCredentials } from "../llm/llm-credentials.js";
 import { parseLlmJson } from "../llm/llm-json.js";
 import { createCompletion, MODEL } from "../llm/openai.js";
 import { logLlmFailure } from "../llm/report-llm-failure.js";
+import { isAutoSubmitted, readGmailAutoResponseHeaders } from "../mail/auto-response-headers.js";
 import { logDbFailure } from "../report-db-failure.js";
 import { remember } from "./memory.js";
 
@@ -206,6 +207,10 @@ async function fetchSentMailBodies(userId: string): Promise<string[]> {
   const bodies = await Promise.allSettled(
     messageIds.slice(0, SAMPLE_SIZE).map(async (id) => {
       const detail = await gmail.users.messages.get({ userId: "me", id, format: "full" });
+      // Sent by a machine (Klorn's unattended replies are in this folder too):
+      // not how the user writes.
+      const headers = readGmailAutoResponseHeaders(detail.data.payload?.headers ?? []);
+      if (isAutoSubmitted(headers)) return null;
       return extractPlainTextBody(
         detail.data as unknown as Parameters<typeof extractPlainTextBody>[0],
       );

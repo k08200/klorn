@@ -36,6 +36,7 @@ import {
   fetchGmailHistory,
   type GmailRawEmail,
 } from "./gmail-fetch.js";
+import { neverArrived } from "./outgoing-mail.js";
 import { noteProviderArchives, type RemovedMail } from "./provider-archives.js";
 
 // Reconcile refreshes read/star status with one messages.get per stored email.
@@ -195,6 +196,7 @@ async function persistEmailBatch(
 ): Promise<number> {
   let newCount = 0;
   for (const email of emails) {
+    if (neverArrived(email.labels)) continue;
     try {
       const persisted = await persistGmailEmail(userId, email, { userEmail, linkedInboxAccountId });
       if (persisted.isNew) newCount++;
