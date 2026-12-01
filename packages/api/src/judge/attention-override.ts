@@ -142,10 +142,10 @@ async function applyOverride(
   await prisma.$transaction([
     prisma.attentionItem.update({
       where,
-      // manualOverrideReason keeps the MANUAL_OVERRIDE_PREFIX marker that
-      // judge-context.ts mines from ever drifting. isManualOverride is the
-      // actual trust boundary (GHSA-cxc5-fmqv-pxv6) — this is the only call
-      // site in the codebase allowed to set it true.
+      // manualOverrideReason is display text only: nothing learns from it
+      // (#712). isManualOverride is the actual trust boundary
+      // (GHSA-cxc5-fmqv-pxv6) — this is the only call site in the codebase
+      // allowed to set it true.
       // CLEAR_AGENT_TIER: the tier is now human-authored, so an MCP agent's stamp
       // (step A2b) must not survive on it.
       data: {

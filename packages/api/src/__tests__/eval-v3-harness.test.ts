@@ -453,9 +453,9 @@ describe("review fixes", () => {
 });
 
 describe("front parity extras", () => {
-  it("a history prior never short-circuits a human sender, and urgent mail skips a non-PUSH prior", () => {
-    const history = { tier: "SILENT" as const, kind: "history" as const, count: 9 };
-    expect(deterministicFront(EMAIL, { ...EMPTY_JUDGE_CONTEXT, senderPrior: history })).toBeNull();
+  it("a SILENT prior never short-circuits, and urgent mail skips a non-PUSH prior", () => {
+    const silent = { tier: "SILENT" as const, kind: "override" as const, count: 9 };
+    expect(deterministicFront(EMAIL, { ...EMPTY_JUDGE_CONTEXT, senderPrior: silent })).toBeNull();
     const bot = {
       from: "Bot <noreply@svc.example>",
       subject: "URGENT: action required today",

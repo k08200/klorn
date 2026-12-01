@@ -3,7 +3,7 @@
     "userEmail": "synthetic@klorn.ai",
     "extractedAt": "2026-07-20T00:00:00.000Z",
     "count": 8,
-    "note": "Synthetic, PII-free CONTEXT-DEPENDENT eval set. Every item is built so that from+subject+snippet point at the WRONG tier and the true tier is recoverable only from the per-item context fixture (sender traits, engagement, tier history) — the channels gated in prod by SENDER_TRAITS_IN_JUDGE / CONTACT_ENGAGEMENT_IN_JUDGE. Purpose: measure the judge's context channel in isolation. Run: pnpm eval:judge:context (body pinned OFF in both runs; RUN 1 empty context, RUN 2 fixture context). Compare 'overall accuracy' + per-tier recall."
+    "note": "Synthetic, PII-free CONTEXT-DEPENDENT eval set. Every item is built so that from+subject+snippet point at the WRONG tier and the true tier is recoverable only from the per-item context fixture (sender traits, engagement) — the channels gated in prod by SENDER_TRAITS_IN_JUDGE / CONTACT_ENGAGEMENT_IN_JUDGE. Purpose: measure the judge's context channel in isolation. Run: pnpm eval:judge:context (body pinned OFF in both runs; RUN 1 empty context, RUN 2 fixture context). Compare 'overall accuracy' + per-tier recall."
   },
   "items": [
     {
@@ -27,8 +27,11 @@
           }
         ],
         "senderFacts": {
-          "tierHistory": { "QUEUE": 5 },
-          "engagement": { "importance": 0.7, "outboundCount": 3 }
+          "tierHistory": {},
+          "engagement": {
+            "importance": 0.7,
+            "outboundCount": 3
+          }
         }
       }
     },
@@ -53,8 +56,11 @@
           }
         ],
         "senderFacts": {
-          "tierHistory": { "SILENT": 7 },
-          "engagement": { "importance": 0, "outboundCount": 0 }
+          "tierHistory": {},
+          "engagement": {
+            "importance": 0,
+            "outboundCount": 0
+          }
         }
       }
     },
@@ -79,8 +85,11 @@
           }
         ],
         "senderFacts": {
-          "tierHistory": { "SILENT": 5 },
-          "engagement": { "importance": 0, "outboundCount": 0 }
+          "tierHistory": {},
+          "engagement": {
+            "importance": 0,
+            "outboundCount": 0
+          }
         }
       }
     },
@@ -105,9 +114,16 @@
           }
         ],
         "senderFacts": {
-          "tierHistory": { "PUSH": 3, "QUEUE": 2 },
-          "engagement": { "importance": 1, "outboundCount": 22 },
-          "interaction": { "emailCount": 120, "lastEmailDaysAgo": 1, "upcomingMeetings": 1 }
+          "tierHistory": {},
+          "engagement": {
+            "importance": 1,
+            "outboundCount": 22
+          },
+          "interaction": {
+            "emailCount": 120,
+            "lastEmailDaysAgo": 1,
+            "upcomingMeetings": 1
+          }
         }
       }
     },
@@ -132,8 +148,11 @@
           }
         ],
         "senderFacts": {
-          "tierHistory": { "QUEUE": 6 },
-          "engagement": { "importance": 0.9, "outboundCount": 6 }
+          "tierHistory": {},
+          "engagement": {
+            "importance": 0.9,
+            "outboundCount": 6
+          }
         }
       }
     },
@@ -158,8 +177,11 @@
           }
         ],
         "senderFacts": {
-          "tierHistory": { "SILENT": 9 },
-          "engagement": { "importance": 0, "outboundCount": 0 }
+          "tierHistory": {},
+          "engagement": {
+            "importance": 0,
+            "outboundCount": 0
+          }
         }
       }
     },
@@ -184,8 +206,11 @@
           }
         ],
         "senderFacts": {
-          "tierHistory": { "AUTO": 6 },
-          "engagement": { "importance": 0.4, "outboundCount": 6 }
+          "tierHistory": {},
+          "engagement": {
+            "importance": 0.4,
+            "outboundCount": 6
+          }
         }
       }
     },
@@ -210,8 +235,11 @@
           }
         ],
         "senderFacts": {
-          "tierHistory": { "QUEUE": 4 },
-          "engagement": { "importance": 0.8, "outboundCount": 5 }
+          "tierHistory": {},
+          "engagement": {
+            "importance": 0.8,
+            "outboundCount": 5
+          }
         }
       }
     }

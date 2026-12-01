@@ -24,7 +24,6 @@ const FIXTURE_KEYS = new Set([
   "learnedRules",
 ]);
 
-const PRIOR_KINDS = new Set(["override", "history"]);
 const RULE_PATTERNS = new Set<RulePattern>(["sender-domain", "subject-keyword"]);
 
 class FixtureError extends Error {
@@ -75,13 +74,14 @@ function parseCorrections(raw: unknown, itemId: string): CorrectionExample[] {
 function parseSenderPrior(raw: unknown, itemId: string): SenderPrior | null {
   if (raw === undefined || raw === null) return null;
   if (!isPlainObject(raw)) throw new FixtureError(itemId, "senderPrior must be an object");
-  if (typeof raw.kind !== "string" || !PRIOR_KINDS.has(raw.kind)) {
-    throw new FixtureError(itemId, `senderPrior.kind must be "override" or "history"`);
+  // The only kind production builds: the user's own corrections (#712).
+  if (raw.kind !== "override") {
+    throw new FixtureError(itemId, `senderPrior.kind must be "override"`);
   }
   return {
     tier: asTier(raw.tier, itemId, "senderPrior"),
     count: asCount(raw.count, itemId, "senderPrior.count", 1),
-    kind: raw.kind as SenderPrior["kind"],
+    kind: raw.kind,
   };
 }
 
