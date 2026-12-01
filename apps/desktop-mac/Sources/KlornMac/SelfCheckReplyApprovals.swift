@@ -289,9 +289,9 @@ private func replyApprovalsWiringChecks(sourceDir: URL) -> [(String, Bool)] {
           SettingsTab.assistant.sections.prefix(2) == [.mode, .approvals]
               && PrefsSection.approvals.requiresSignIn)
     check("the link opens <web base>/settings/assistant",
-          ReplyApprovalsLink.url(webBase: "https://app.klorn.ai")?.absoluteString
+          ReplyApprovalsPage.url(webBase: "https://app.klorn.ai")?.absoluteString
               == "https://app.klorn.ai/settings/assistant"
-              && ReplyApprovalsLink.url()?.absoluteString == Config.webBaseURL + "/settings/assistant")
+              && ReplyApprovalsPage.url()?.absoluteString == Config.webBaseURL + "/settings/assistant")
     let link = text("ReplyApprovalsLink.swift")
     func count(_ needle: String, in source: String) -> Int { source.components(separatedBy: needle).count - 1 }
     check("and nothing else on the web",
