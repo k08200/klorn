@@ -559,19 +559,65 @@ const en: Record<string, string> = {
     "How Klorn's drafts sound. It changes the wording, not what the reply says — and never the language: a reply is always written in the language of the mail it answers.",
   "settings.field.attentionMode": "Attention mode",
   "settings.field.attentionModeDesc":
-    "How much Klorn handles on its own. Basic notifies you for important mail and meetings and leaves replies to you; Auto also answers safe, routine mail for you, following your guideline.",
+    "Basic notifies you about important mail and meetings and leaves replies to you. Auto also answers safe, routine mail, following your guideline and only to people you allow below.",
   "settings.attentionMode.basic.label": "Basic",
   "settings.attentionMode.basic.desc": "Notify important mail & meetings — I reply myself",
   "settings.attentionMode.auto.label": "Auto",
-  "settings.attentionMode.auto.desc": "Klorn also answers safe, routine mail for me",
+  "settings.attentionMode.auto.desc": "Klorn also answers routine mail from people I allow",
   "settings.field.autoGuideline": "Reply guideline",
   "settings.field.autoGuidelineDesc":
     "Standing instructions every unattended reply follows. Edit or add to the default; saving an empty box restores it.",
   "settings.action.saveGuideline": "Save guideline",
   "settings.action.guidelineAdvice": "Get AI feedback",
   "settings.action.guidelineAdviceLoading": "Reviewing…",
-  "settings.autoMode.flagNote":
-    "Auto-sending isn't switched on yet. Your mode and guideline are saved now and take effect once it is.",
+  "settings.approvals.title": "Who Klorn may answer for you",
+  "settings.approvals.desc":
+    "Automatic replies go only to the people you allow here, one by one. Allowing someone covers one inbox: the one you allow them on.",
+  "settings.approvals.rules":
+    "A reply rule of yours that names one exact address may also answer that person. A rule for a whole domain may not, unless you allow the person here.",
+  "settings.approvals.allowed": "Allowed",
+  "settings.approvals.suggested": "Suggested from mail you sent",
+  "settings.approvals.empty": "Nobody is allowed yet.",
+  "settings.approvals.grant.detail": "On {inbox} · allowed {date}",
+  "settings.approvals.grant.until": "Until {date}",
+  "settings.approvals.grant.unavailable": "Not in effect while {inbox} is unavailable.",
+  "settings.approvals.grant.changed":
+    "Not in effect: {inbox} is no longer connected here. If you connect another account, allow this person again.",
+  "settings.approvals.suggestion.detail": "You wrote to them {count} times · on {inbox}",
+  "settings.approvals.action.allow": "Allow",
+  "settings.approvals.action.remove": "Remove",
+  "settings.approvals.action.allowFor": "Allow automatic replies to {address} from {inbox}",
+  "settings.approvals.action.removeFor": "Stop automatic replies to {address} from {inbox}",
+  "settings.approvals.add.label": "Allow someone else (one email address)",
+  "settings.approvals.add.inbox": "On which inbox",
+  "settings.approvals.inbox.primary": "Your main Google account",
+  "settings.approvals.inbox.none": "Automatic replies need a connected Google account.",
+  "settings.approvals.inbox.reconnect": "Klorn can't reply from {inbox} until you reconnect it.",
+  "settings.approvals.inbox.pending":
+    "Klorn hasn't read the address of {inbox} yet. Check again in a few minutes.",
+  "settings.approvals.inbox.accounts": "Open account settings",
+  "settings.approvals.notice.plan":
+    "Automatic replies aren't part of your plan, so none are sent. You can still choose people now.",
+  "settings.approvals.notice.org":
+    "Your organization turned automatic replies off, so none are sent. You can still choose people now.",
+  "settings.approvals.notice.paused":
+    "Auto mode's sending is paused for everyone right now. Your own reply rules can still reply. Your choices are kept.",
+  "settings.approvals.notice.nobody":
+    "Auto mode is on, but nobody you allowed is in effect, so it sends nothing.",
+  "settings.approvals.toast.allowed": "Allowed.",
+  "settings.approvals.toast.removed":
+    "Removed. Klorn no longer replies to them automatically because of this permission.",
+  "settings.approvals.error.loadTitle": "Couldn't load who is allowed",
+  "settings.approvals.error.load": "This doesn't change who is allowed.",
+  "settings.approvals.error.save": "Couldn't save this permission. Try again.",
+  "settings.approvals.error.remove":
+    "Couldn't remove this permission, so it still applies. Try again.",
+  "settings.approvals.error.invalidAddress":
+    "Enter one email address, like name@example.com. A domain isn't enough.",
+  "settings.approvals.error.neverAnswered":
+    "Klorn never replies automatically to your own addresses or to automated ones, like no-reply.",
+  "settings.approvals.error.inboxUnavailable":
+    "Klorn can't reply from that inbox right now. Check its connection.",
   "settings.toast.attentionModeFailed": "Couldn't change the mode. Try again.",
   "settings.toast.guidelineSaved": "Guideline saved.",
   "settings.toast.guidelineFailed": "Couldn't save the guideline. Try again.",

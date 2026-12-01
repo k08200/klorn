@@ -77,11 +77,18 @@ export function isMachineOrListMail(email: ListSignals): boolean {
 }
 
 async function isOwnAddress(userId: string, address: string): Promise<boolean> {
-  const [user, linked] = await Promise.all([
+  // The primary Google address can differ from the account email (signed up
+  // with Apple, or another address): it is the user's own just the same.
+  const [user, linked, tokens] = await Promise.all([
     prisma.user.findUnique({ where: { id: userId }, select: { email: true } }),
     prisma.linkedInboxAccount.findMany({ where: { userId }, select: { email: true } }),
+    prisma.userToken.findMany({ where: { userId }, select: { googleEmail: true } }),
   ]);
-  const own = [user?.email, ...linked.map((account) => account.email)];
+  const own = [
+    user?.email,
+    ...linked.map((account) => account.email),
+    ...tokens.map((token) => token.googleEmail),
+  ];
   return own.some((mine) => typeof mine === "string" && mine.toLowerCase() === address);
 }
 
