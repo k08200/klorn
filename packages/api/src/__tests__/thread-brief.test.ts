@@ -86,6 +86,59 @@ beforeEach(() => {
   state.completions = [];
 });
 
+describe("getThreadBrief — Klorn's automatic replies are not the user's words", () => {
+  const automatic = {
+    autoSubmitted: "auto-replied",
+    precedence: null,
+    listId: null,
+    xAutoreply: null,
+    xAutorespond: null,
+    xAutoResponseSuppress: "All",
+  };
+  const promptOf = () => {
+    const [request] = state.completions as { messages: { content: string }[] }[];
+    return {
+      rules: request?.messages[0]?.content ?? "",
+      thread: request?.messages[1]?.content ?? "",
+    };
+  };
+
+  it("labels an automatic reply from the user's address, and only that one", async () => {
+    state.thread = [
+      msg("Terry <terry@acme.com>", "Any book to recommend?", "2026-12-01"),
+      {
+        ...msg("Me <me@klorn.ai>", "I'll pick one and send it.", "2026-12-02"),
+        autoResponseHeaders: automatic,
+      },
+      msg("Me <me@klorn.ai>", "Try this one.", "2026-12-03"),
+    ];
+
+    await getThreadBrief("u1", "t1");
+
+    const { rules, thread } = promptOf();
+    expect(thread).toContain("[2026-12-02] ← AUTOMATIC REPLY");
+    expect(thread).not.toContain("[2026-12-02] ← USER");
+    expect(thread).toContain("[2026-12-03] ← USER");
+    expect(rules).toContain("AUTOMATIC REPLY");
+    expect(rules).toMatch(/never say the user wrote, said or promised/i);
+  });
+
+  it("still calls the other side's automatic mail theirs", async () => {
+    state.thread = [
+      msg("Me <me@klorn.ai>", "Are you in?", "2026-12-01"),
+      {
+        ...msg("Terry <terry@acme.com>", "I am on leave.", "2026-12-02"),
+        autoResponseHeaders: automatic,
+      },
+    ];
+
+    await getThreadBrief("u1", "t1");
+
+    expect(promptOf().thread).toContain("[2026-12-02] THEM →");
+    expect(promptOf().thread).not.toContain("[2026-12-02] ← AUTOMATIC REPLY");
+  });
+});
+
 describe("getThreadBrief", () => {
   const THREAD = [
     msg("Sarah <sarah@acme.com>", "Can you send the redline?", "2026-08-18"),

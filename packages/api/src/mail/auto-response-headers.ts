@@ -61,6 +61,21 @@ export function readAutoResponseHeaders(
 }
 
 /**
+ * The same headers from a Gmail payload. Every value of a repeated header is
+ * kept, one per line.
+ */
+export function readGmailAutoResponseHeaders(
+  headers: readonly { name?: string | null; value?: string | null }[],
+): AutoResponseHeaders {
+  return readAutoResponseHeaders((name) => {
+    const values = headers
+      .filter((h) => h.name?.toLowerCase() === name.toLowerCase() && h.value)
+      .map((h) => h.value as string);
+    return values.length > 0 ? values.join("\n") : null;
+  });
+}
+
+/**
  * The stored column back as headers, or null (unknown) when nothing was
  * captured or the value is not exactly what readAutoResponseHeaders writes.
  */
@@ -96,13 +111,25 @@ function firstToken(value: string): string {
 }
 
 /**
+ * True when a machine sent this mail (RFC 3834 Auto-Submitted), whoever's
+ * address it carries: on mail from the user's own address, the user did not
+ * write it (Klorn's unattended reply, a vacation responder). Every value of a
+ * repeated header counts. A stored blank value counts too, but the readers
+ * here keep none: a header with no value reads as absent. Narrower than
+ * forbidsAutoResponse: mail to a list is written by a person.
+ */
+export function isAutoSubmitted(headers: AutoResponseHeaders): boolean {
+  return valuesOf(headers.autoSubmitted).some((value) => firstToken(value) !== "no");
+}
+
+/**
  * True when RFC 3834 (or the sender) says this mail must not get an automatic
  * reply. Every value of a repeated header counts, and a marker that is present
  * but blank is machine mail, not "absent": only a clear person-to-person mail
  * may be answered unattended.
  */
 export function forbidsAutoResponse(headers: AutoResponseHeaders): boolean {
-  if (valuesOf(headers.autoSubmitted).some((value) => firstToken(value) !== "no")) return true;
+  if (isAutoSubmitted(headers)) return true;
   if (valuesOf(headers.precedence).some((value) => BULK_PRECEDENCE.has(firstToken(value)))) {
     return true;
   }
