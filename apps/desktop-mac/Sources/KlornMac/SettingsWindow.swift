@@ -8,14 +8,14 @@ enum PrefsSection: CaseIterable, Hashable, Sendable {
     /// app chrome that was already there.
     case startup, appearance, dock, updates, keyboard, support, about
     case account, inboxes, deviceCalendars, driveImport
-    case mode, behaviour, replies
+    case mode, approvals, behaviour, replies
     case banners, interrupts
     case mail
 
     /// Server-backed sections only make sense with an account behind them.
     var requiresSignIn: Bool {
         switch self {
-        case .inboxes, .deviceCalendars, .driveImport, .mode, .behaviour, .replies, .interrupts: true
+        case .inboxes, .deviceCalendars, .driveImport, .mode, .approvals, .behaviour, .replies, .interrupts: true
         default: false
         }
     }
@@ -54,7 +54,7 @@ enum SettingsTab: String, CaseIterable, Identifiable, Sendable {
         case .general: [.startup, .appearance, .dock, .updates, .keyboard, .support, .about]
         case .accounts: [.account, .inboxes, .deviceCalendars, .driveImport]
         case .notifications: [.banners, .interrupts]
-        case .assistant: [.mode, .behaviour, .replies]
+        case .assistant: [.mode, .approvals, .behaviour, .replies]
         case .privacy: [.mail]
         }
     }

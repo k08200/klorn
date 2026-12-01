@@ -33,13 +33,9 @@ const readStatements = () =>
     .filter((statement) => statement.length > 0);
 
 describe("EmailMessage autoResponseHeaders migration", () => {
-  // "and nothing sorts after it" was here until 2026-12-01. That assertion
-  // could only ever hold until the next migration landed — any migration —
-  // so it was a tripwire on unrelated work rather than a guard on this
-  // column. What matters is that the migration is present and says what the
-  // schema says, which the rest of this file checks.
-  it("exists", () => {
+  it("exists as a migration directory, after the contact autonomy grant one", () => {
     expect(migrationNames).toContain(MIGRATION);
+    expect(MIGRATION > "20261129150000_contact_autonomy_grant").toBe(true);
   });
 
   it("adds one nullable JSONB column under a lock timeout, and nothing else", () => {

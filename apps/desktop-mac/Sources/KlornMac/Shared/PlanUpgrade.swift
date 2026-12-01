@@ -6,8 +6,8 @@ import SwiftUI
 /// Every signup starts on FREE; Pro is bought on the web (founder decision
 /// 2026-10-24). The Mac app has no billing screen, so a needs-Pro notice
 /// without a link is a dead end: each one carries `UpgradeToProLink`, which
-/// opens the web billing page in the default browser. This is the only place
-/// the app links into the Klorn web app outside sign-in.
+/// opens the web billing page in the default browser. Outside sign-in, the app
+/// links into the Klorn web app only here and in `ReplyApprovalsLink`.
 enum PlanUpgrade {
     static let billingPath = "/billing"
 

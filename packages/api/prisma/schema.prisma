@@ -189,6 +189,8 @@ model User {
   sendClaims                 SendClaim[]
   learnedRules               LearnedRule[]
   apiKeys                    ApiKey[]
+  mcpOAuthGrants             McpOAuthGrant[]
+  mcpOAuthTokens             McpOAuthToken[]
   mcpWriteAudits             McpWriteAudit[]
   dataExportAudits           DataExportAudit[]
   ruleChangeAudits           RuleChangeAudit[]
@@ -226,6 +228,59 @@ model ApiKey {
   revokedAt  DateTime?
 
   @@index([userId])
+}
+
+enum McpOAuthTokenKind {
+  access
+  refresh
+}
+
+/// One app (Claude, ChatGPT) the user connected to POST /api/mcp on the
+/// consent page (step A7, docs/mcp/oauth-authorization-server.md). Created by
+/// the first token exchange, never at approval, under the id its authorisation
+/// code was issued with. Revoking it ends every token minted from it.
+model McpOAuthGrant {
+  id             String           @id
+  userId         String
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The allowlisted client metadata URL (mcp-oauth/clients.ts).
+  clientId       String
+  /// Our allowlist's name for it at consent, never the client's own.
+  clientLabel    String
+  /// What the user allowed. As for ApiKey, read_write is honoured only while
+  /// MCP_WRITE_TOOLS_ENABLED is on.
+  permission     ApiKeyPermission
+  resource       String
+  /// When the user approved, and which consent wording (Google Limited Use).
+  consentedAt    DateTime
+  consentVersion String
+  createdAt      DateTime         @default(now())
+  lastUsedAt     DateTime?
+  revokedAt      DateTime?
+  tokens         McpOAuthToken[]
+
+  @@index([userId])
+}
+
+/// An access or refresh token of a grant, stored only as its SHA-256 digest. A
+/// rotated refresh token stays until it expires, so a replay is recognised.
+model McpOAuthToken {
+  id        String            @id @default(uuid())
+  grantId   String
+  grant     McpOAuthGrant     @relation(fields: [grantId], references: [id], onDelete: Cascade)
+  /// The grant's user.
+  userId    String
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      McpOAuthTokenKind
+  tokenHash String            @unique
+  createdAt DateTime          @default(now())
+  expiresAt DateTime
+  /// Refresh tokens only: when it was exchanged for the next pair.
+  rotatedAt DateTime?
+
+  @@index([grantId, expiresAt])
+  @@index([userId])
+  @@index([expiresAt])
 }
 
 /// One row per MCP write-tool call (step A2a of

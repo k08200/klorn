@@ -448,7 +448,7 @@
 "mode.basic" = "基础";
 "mode.basic.detail" = "只通知重要邮件和会议 — 由你挑选、由你回复。其余保持安静。";
 "mode.auto" = "自动回复";
-"mode.auto.detail" = "Klorn 还会按下面的方针替你回复安全的日常邮件。提醒仍限于会议和必须回复的邮件。";
+"mode.auto.detail" = "对于你允许的人发来的安全日常邮件，Klorn 还会按下面的方针替你回复。提醒仍限于会议和必须回复的邮件。";
 "mode.guideline" = "回复方针";
 "mode.guideline.detail" = "每一封无人值守的回复都遵循这条方针。可编辑或在默认内容上补充。";
 "mode.guideline.save" = "保存方针";
@@ -909,3 +909,25 @@
 "nc.budget" = "今日通知 %d/%d";
 /* A mail banner with an empty subject: the server's mailPushContent stand-in (notification-strings.ts noSubject) */
 "banner.noSubject" = "（无主题）";
+
+/* Settings > Assistant: whom Klorn may answer (epic #1844, read only). The web says the same: settings.approvals.* */
+"approvals.section" = "允许 Klorn 代你回复的人";
+"approvals.detail" = "自动回复只会发给你逐一允许的人。每次允许只适用于你所选的那一个邮箱。";
+"approvals.rules" = "如果你的回复规则写明了一个确切的地址，该规则也可以回复这个人。针对整个域名的规则，只有在你允许了对方之后才会回复。";
+"approvals.empty" = "还没有允许任何人。";
+"approvals.grant" = "邮箱 %1$@ · %2$@ 允许";
+"approvals.until" = "有效期至 %@";
+"approvals.inactive.unavailable" = "%@ 不可用期间，此允许不生效。";
+"approvals.inactive.changed" = "未生效：%@ 已不再连接。如果你连接了其他账户，请在网页上重新允许此人。";
+"approvals.notice.plan" = "你的套餐不包含自动回复，因此不会发送。你仍可以在网页上先选好允许的人。";
+"approvals.notice.org" = "你所在的组织已关闭自动回复，因此不会发送。你仍可以在网页上先选好允许的人。";
+"approvals.notice.paused" = "目前所有用户的自动回复模式发送都已暂停。你自己的回复规则仍可以回复。你的选择会保留。";
+"approvals.notice.nobody" = "自动回复模式已开启，但目前没有生效的允许，因此不会发送任何回复。";
+"approvals.error" = "无法加载已允许的人";
+"approvals.error.detail" = "已允许的人没有任何变化。";
+"approvals.retry" = "重试";
+"approvals.loading" = "正在加载已允许的人…";
+"approvals.manage" = "在网页上管理";
+"approvals.manage.a11yHint" = "在浏览器中打开 Klorn 的助手设置。";
+"approvals.allowed" = "已允许";
+"approvals.checking" = "正在检查是否有变化…";

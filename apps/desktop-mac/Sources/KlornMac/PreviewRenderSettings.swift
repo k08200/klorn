@@ -20,6 +20,48 @@ extension PreviewRender {
                     .environment(\.colorScheme, dark ? .dark : .light)
             } && ok
         }
+        return renderReplyApprovals(dir: dir, dark: dark) && ok
+    }
+
+    /// "Who Klorn may answer" in each state, at the pane's text width: the
+    /// signed-out panes above never show it.
+    private static func renderReplyApprovals(dir: URL, dark: Bool) -> Bool {
+        let given = ISO8601DateFormatter().date(from: "2026-12-01T03:00:00Z") ?? .distantPast
+        func grant(_ address: String, inbox: String, on own: String, inEffect: Bool) -> ReplyApprovals.Grant {
+            .init(
+                id: address, inbox: inbox, inboxAddress: own, address: address,
+                grantedAt: given, expiresAt: nil, inEffect: inEffect)
+        }
+        let inboxes: [ReplyApprovals.Inbox] = [
+            .init(inbox: "primary", address: "me@example.com", status: .ready),
+            .init(inbox: "work", address: "me@work.example", status: .reconnect),
+        ]
+        let people = ReplyApprovals(
+            grants: [
+                grant("pat@example.com", inbox: "primary", on: "me@example.com", inEffect: true),
+                grant("sam@example.com", inbox: "work", on: "me@work.example", inEffect: false),
+                grant(
+                    "a-very-long-address-that-has-to-wrap-and-never-be-cut-off@a-very-long-mail-host.department.example.com",
+                    inbox: "gone", on: "old@example.com", inEffect: false),
+            ],
+            inboxes: inboxes, autoSend: .on)
+        let nobody = ReplyApprovals(grants: [], inboxes: inboxes, autoSend: .on)
+        let plan = ReplyApprovals(grants: [], inboxes: inboxes, autoSend: .plan)
+        let states: [(String, ReplyApprovals?, Bool)] = [
+            ("people", people, false), ("checking", people, false), ("nobody", nobody, false), ("plan", plan, false),
+            ("failed", nil, true), ("loading", nil, false),
+        ]
+        var ok = true
+        for (name, approvals, failed) in states {
+            ok = writeHostedShot("settings-approvals-\(name)", dir: dir, dark: dark) {
+                ReplyApprovalsContent(
+                    approvals: approvals, failed: failed, loading: name == "checking", mode: .auto, retry: {})
+                    .frame(width: SettingsMetrics.width - 48)
+                    .padding(24)
+                    .background(Theme.bg)
+                    .environment(\.colorScheme, dark ? .dark : .light)
+            } && ok
+        }
         return ok
     }
 

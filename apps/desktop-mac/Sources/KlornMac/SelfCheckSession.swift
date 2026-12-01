@@ -48,6 +48,10 @@ final class SessionStubProtocol: URLProtocol, @unchecked Sendable {
     static func calls(_ key: String) -> [Call] { calls.filter { "\($0.method) \($0.path)" == key } }
     static func parked(_ key: String) -> Int { state.withLock { $0.parked[key]?.count ?? 0 } }
 
+    /// Let new requests through while the parked ones stay parked, so a newer
+    /// request can be answered before an older one.
+    static func stopHolding(_ key: String) { state.withLock { _ = $0.held.remove(key) } }
+
     /// Answer every request parked under `key`, and stop holding it.
     static func release(_ key: String) {
         let waiting: [@Sendable () -> Void] = state.withLock { state in

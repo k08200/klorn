@@ -68,6 +68,10 @@ export const FENCED_MODELS = [
   "LinkedInboxAccount",
   "LinkedCalendarAccount",
   "LinkedDriveAccount",
+  // An app connected over MCP OAuth. The app's server redeems the code, up to
+  // two minutes after the user approved; a code approved before a wipe must not
+  // connect the app after it.
+  "McpOAuthGrant",
   // Mail and what is derived from it.
   "EmailMessage",
   "EmailAttachment",
@@ -144,6 +148,8 @@ export const UNFENCED_MODELS: Record<string, string> = {
   DevicePushToken: "device registration at sign-in, no mail data",
   PushSubscription: "browser push registration, no mail data",
   ApiKey: "revoked by the wipe; a key created afterwards is an account action",
+  McpOAuthToken:
+    "digests only; the wipe deletes them, and a new one needs its grant row, whose insert is fenced",
   TokenUsage: "usage counts, no content; the wipe deletes them, new usage must still be recorded",
   LlmCostLedger: "the daily spend cap itself",
   LlmUsageLog: "usage counts, no content; the wipe deletes them, new usage must still be recorded",

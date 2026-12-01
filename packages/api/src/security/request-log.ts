@@ -37,6 +37,32 @@ export function serializeRequestForLog(req: FastifyRequest) {
 }
 
 /**
+ * Pino redaction (index.ts). serializeRequestForLog logs no body and no
+ * headers, so nothing here fires today: it is the backstop for a serializer
+ * change or a line that logs a request whole. `code`, `code_verifier`,
+ * `refresh_token` and `token` are what the MCP OAuth token and revocation
+ * endpoints receive (routes/mcp-oauth-token.ts).
+ */
+export const LOG_REDACTION = {
+  paths: [
+    "req.body.apiKey",
+    "req.body.anthropicApiKey",
+    "req.body.geminiApiKey",
+    "req.body.password",
+    "req.body.token",
+    "req.body.code",
+    "req.body.code_verifier",
+    "req.body.refresh_token",
+    "req.body.client_secret",
+    "req.body.client_assertion",
+    "req.rawBody",
+    "req.headers.authorization",
+    "req.headers.cookie",
+  ],
+  censor: "[REDACTED]",
+};
+
+/**
  * The not-found handler (index.ts). Fastify's default (fastify/lib/four-oh-four.js
  * basic404) logs `Route GET:<url> not found` with the raw URL, query included,
  * past the `req` serializer. This logs that line with the path only, and

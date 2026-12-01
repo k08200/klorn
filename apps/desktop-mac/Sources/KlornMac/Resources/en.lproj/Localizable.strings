@@ -448,7 +448,7 @@
 "mode.basic" = "Basic";
 "mode.basic.detail" = "Notify only important mail and meetings — you pick and reply. Everything else stays quiet.";
 "mode.auto" = "Auto-reply";
-"mode.auto.detail" = "Klorn also answers safe, routine mail for you, following the guideline below. Alerts stay limited to meetings and must-answer mail.";
+"mode.auto.detail" = "Klorn also answers safe, routine mail from people you allow, following the guideline below. Alerts stay limited to meetings and must-answer mail.";
 "mode.guideline" = "Reply guideline";
 "mode.guideline.detail" = "Every unattended reply follows this. Edit or add to the default.";
 "mode.guideline.save" = "Save guideline";
@@ -909,3 +909,25 @@
 "nc.budget" = "Alerts today %d/%d";
 /* A mail banner with an empty subject: the server's mailPushContent stand-in (notification-strings.ts noSubject) */
 "banner.noSubject" = "(no subject)";
+
+/* Settings > Assistant: whom Klorn may answer (epic #1844, read only). The web says the same: settings.approvals.* */
+"approvals.section" = "WHO KLORN MAY ANSWER FOR YOU";
+"approvals.detail" = "Automatic replies go only to the people you allow, one by one. Allowing someone covers one inbox: the one you allow them on.";
+"approvals.rules" = "A reply rule of yours that names one exact address may also answer that person. A rule for a whole domain answers someone only if you allow them.";
+"approvals.empty" = "Nobody is allowed yet.";
+"approvals.grant" = "On %1$@ · allowed %2$@";
+"approvals.until" = "Until %@";
+"approvals.inactive.unavailable" = "Not in effect while %@ is unavailable.";
+"approvals.inactive.changed" = "Not in effect: %@ is no longer connected here. If you connect another account, allow this person again on the web.";
+"approvals.notice.plan" = "Automatic replies aren't part of your plan, so none are sent. You can still choose people on the web.";
+"approvals.notice.org" = "Your organization turned automatic replies off, so none are sent. You can still choose people on the web.";
+"approvals.notice.paused" = "Auto-reply's sending is paused for everyone right now. Your own reply rules can still reply. Your choices are kept.";
+"approvals.notice.nobody" = "Auto-reply is on, but nobody you allowed is in effect, so it sends nothing.";
+"approvals.error" = "Couldn't load who is allowed";
+"approvals.error.detail" = "This doesn't change who is allowed.";
+"approvals.retry" = "Try again";
+"approvals.loading" = "Loading who is allowed…";
+"approvals.manage" = "Manage on the web";
+"approvals.manage.a11yHint" = "Opens Klorn's assistant settings in your browser.";
+"approvals.allowed" = "Allowed";
+"approvals.checking" = "Checking for changes…";

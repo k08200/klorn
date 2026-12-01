@@ -17,6 +17,7 @@ const TABLES = [
   "dataExportAudit",
   "ruleChangeAudit",
   "imapMovedMessage",
+  "mcpOAuthToken",
   "notification",
 ] as const;
 
@@ -37,6 +38,7 @@ const prismaMock = vi.hoisted(() => {
     dataExportAudit: make(),
     ruleChangeAudit: make(),
     imapMovedMessage: make(),
+    mcpOAuthToken: make(),
     notification: make(),
   };
 });
@@ -46,6 +48,7 @@ vi.mock("../db.js", () => ({ prisma: prismaMock }));
 import {
   isLogRetentionEnabled,
   LOG_RETENTION_POLICIES,
+  MCP_OAUTH_TOKEN_RETENTION_DAYS,
   MCP_WRITE_AUDIT_RETENTION_DAYS,
   retentionCutoff,
   runLogRetentionSweep,
@@ -182,6 +185,21 @@ describe("log-retention", () => {
     });
     expect(moved.deleteMany).toHaveBeenCalledWith({ where: { id: { in: ["r0", "r1"] } } });
     expect(result.imapMovedMessage).toBe(2);
+  });
+
+  it("sweeps MCP OAuth tokens 30 days after they expire, never a live one (step A7)", async () => {
+    const policy = LOG_RETENTION_POLICIES.find((p) => p.name === "mcpOAuthToken");
+    expect(policy).toMatchObject({
+      column: "expiresAt",
+      days: MCP_OAUTH_TOKEN_RETENTION_DAYS,
+    });
+    const tokens = tableMock("mcpOAuthToken");
+    tokens.findMany.mockResolvedValueOnce([{ id: "t1" }]);
+    await runLogRetentionSweep(NOW);
+    expect(tokens.findMany.mock.calls[0]?.[0]).toMatchObject({
+      where: { expiresAt: { lt: retentionCutoff(30, NOW) } },
+    });
+    expect(tokens.deleteMany.mock.calls[0]?.[0]).toEqual({ where: { id: { in: ["t1"] } } });
   });
 
   it("skips the delete entirely when a table has nothing expired", async () => {
