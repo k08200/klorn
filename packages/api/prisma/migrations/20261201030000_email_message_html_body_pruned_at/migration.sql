@@ -1,0 +1,42 @@
+-- Reclaim the single largest thing in the database: EmailMessage.htmlBody.
+--
+-- Measured on prod 2026-11-30: the database held 246 MB of its 500 MB, and
+-- htmlBody alone was 107 MB of it (44%) across 7,406 rows — more than every
+-- other table combined. It grows ~15-19 MB per month per actively-synced
+-- account and nothing ever removes it: the log retention sweep covers
+-- operational log tables only, and a mail row is deleted just when the mail
+-- leaves the provider's INBOX (mail/email-sync.ts reconcile). So retention
+-- for the biggest column in the schema was the user's own inbox hygiene.
+--
+-- EmailMessage.htmlBodyPrunedAt records when the sweep cleared htmlBody.
+-- It exists because "htmlBody IS NULL" is ambiguous: plain-text mail never
+-- had HTML. Without the marker the reader would try to re-fetch every
+-- text-only mail on every open. Set = the reader may rehydrate from the
+-- provider (mail/html-body-prune.ts); null = htmlBody is the whole truth.
+--
+-- EXPAND ONLY. A nullable column with no default adds without a table
+-- rewrite. No backfill: existing rows stay NULL, which means "not pruned" —
+-- exactly right for every row that still has its HTML. The previous instance
+-- keeps writing rows without it during the swap.
+--
+-- No index. The sweep is a 6-hourly background job whose predicate is
+-- "createdAt < cutoff AND htmlBody IS NOT NULL"; a sequential scan of a table
+-- this size is cheaper than carrying another index forever, and an index is
+-- storage — the thing this change exists to reclaim.
+--
+-- WHAT THIS DOES NOT DO: shrink the database on disk. Clearing a TOASTed
+-- column leaves dead TOAST tuples. Autovacuum makes that space reusable, so
+-- growth stalls until the freed pages refill, but pg_database_size — which is
+-- what the 500 MB cap is measured against — does not fall until a VACUUM FULL
+-- or a table rewrite. Reclaiming the reported size is a separate, deliberate
+-- maintenance step (it takes an exclusive lock; at this table's size that is
+-- seconds, but it is the founder's call, not this migration's).
+--
+-- No new table, so no new RLS policy: the table already has RLS enabled.
+--
+-- If it fails on lock_timeout, Prisma records the migration as failed: run
+-- `prisma migrate resolve --rolled-back 20261201030000_email_message_html_body_pruned_at`
+-- and redeploy.
+SET LOCAL lock_timeout = '5s';
+
+ALTER TABLE "EmailMessage" ADD COLUMN "htmlBodyPrunedAt" TIMESTAMP(3);
