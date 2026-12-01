@@ -2581,6 +2581,7 @@ model SentMessage {
 
   @@unique([userId, gmailId])
   @@index([userId, sentAt])
+  @@index([userId, threadId])
 }
 
 /// Deterministic floor for USER-INITIATED sends (POST /api/email/send and

@@ -114,7 +114,8 @@ function firstToken(value: string): string {
  * True when a machine sent this mail (RFC 3834 Auto-Submitted), whoever's
  * address it carries: on mail from the user's own address, the user did not
  * write it (Klorn's unattended reply, a vacation responder). Every value of a
- * repeated header counts, and a blank marker is still a marker. Narrower than
+ * repeated header counts. A stored blank value counts too, but the readers
+ * here keep none: a header with no value reads as absent. Narrower than
  * forbidsAutoResponse: mail to a list is written by a person.
  */
 export function isAutoSubmitted(headers: AutoResponseHeaders): boolean {

@@ -138,6 +138,21 @@ describe("syncEmails — only mail that arrived is stored", () => {
     expect(watermarkWrites()).toHaveLength(1);
   });
 
+  it("moves the watermark even when every message is left out, so none is fetched again", async () => {
+    userTokenFindFirst.mockResolvedValue({ historyId: "1000" });
+    fetchGmailHistory.mockResolvedValue({
+      emails: [sentCopy(), draft()],
+      newHistoryId: "1040",
+      expired: false,
+    });
+
+    const result = await syncEmails("user-1", 30);
+
+    expect(stored()).toEqual([]);
+    expect(result.newCount).toBe(0);
+    expect(watermarkWrites()).toEqual([[expect.objectContaining({ data: { historyId: "1040" } })]]);
+  });
+
   it("does the same for a snapshot and for an ad-hoc search", async () => {
     fetchGmailEmails.mockResolvedValue([sentCopy(), selfMail()]);
     fetchCurrentHistoryId.mockResolvedValue("9000");

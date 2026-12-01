@@ -54,12 +54,15 @@ beforeEach(() => {
 });
 
 describe("extractVoiceProfile — only what the user wrote", () => {
-  it("leaves out automatic replies, whatever the header's case", async () => {
+  it("leaves out automatic replies, whatever the header's case or repeats", async () => {
     const ids = Array.from({ length: 12 }, (_, i) => `m${i}`);
     list.mockResolvedValue({ data: { messages: ids.map((id) => ({ id })) } });
     get.mockImplementation(async ({ id }: { id: string }) =>
       id === "m1"
-        ? message(KLORN, [{ name: "auto-submitted", value: "auto-replied" }])
+        ? message(KLORN, [
+            { name: "Auto-Submitted", value: "no" },
+            { name: "auto-submitted", value: "auto-replied" },
+          ])
         : message(`${HUMAN} ${id}`),
     );
 
