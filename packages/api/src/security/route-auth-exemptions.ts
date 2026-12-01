@@ -19,7 +19,7 @@ export const ROUTE_AUTH_EXEMPTION_KINDS = [
   "webhook-signature",
   /** Requires the cron secret header (machine-to-machine). */
   "cron-secret",
-  /** Authenticates with a Klorn API key, never a session JWT. */
+  /** Authenticates with a Klorn API key (or, for MCP, an OAuth access token), never a session JWT. */
   "api-key",
   /** Authenticates with its own single-purpose token (link, reset, capability). */
   "own-token",
@@ -188,7 +188,7 @@ export const ROUTE_AUTH_EXEMPTIONS: Readonly<Record<string, RouteAuthExemption>>
   },
   "POST /api/mcp": {
     kind: "api-key",
-    why: "MCP server; authenticates a Klorn API key, which a session guard would reject.",
+    why: "MCP server; authenticates a Klorn API key or, while MCP OAuth is live, an OAuth access token, which a session guard would reject.",
   },
   "GET /api/mcp": {
     kind: "public",

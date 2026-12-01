@@ -13,21 +13,18 @@
  * audited whether or not it is allowed (write-audit.ts, write-call.ts).
  */
 
-import type { ApiKeyPermissionWire } from "@klorn/contract";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import { executeToolCall } from "../agentcore/tool-executor.js";
 import { toolFailure } from "../agentcore/tool-failure.js";
+import type { McpPrincipal } from "./principal.js";
 import { isMcpWriteTool, mcpToolDefs } from "./tool-gate.js";
 import { errorResult, type McpToolResult, textResult, unknownToolResult } from "./tool-result.js";
 import { recordRefusedWrite } from "./write-audit.js";
 import { runMcpWriteCall } from "./write-call.js";
 
-/** The authenticated key behind a request, as `authenticateApiKey` resolved it. */
-export interface McpKeyContext {
-  keyId: string;
-  permission: ApiKeyPermissionWire;
-}
+/** The credential behind a request: an API key or an OAuth grant (principal.ts). */
+export type McpKeyContext = Pick<McpPrincipal, "keyId" | "permission">;
 
 async function runReadTool(
   userId: string,

@@ -301,8 +301,9 @@ model McpOAuthToken {
 /// SHA-256 over the canonical JSON of the arguments. Rows are swept after 90
 /// days by log-retention.ts, removed with the User (cascade) and by purgeUserData.
 ///
-/// apiKeyId is deliberately NOT a foreign key: the history must outlive the key
-/// (revoke today, row removal tomorrow) and a read of "writes per key" only
+/// apiKeyId is the ApiKey id, or `oauth:<grantId>` for an app connected through
+/// MCP OAuth. It is deliberately NOT a foreign key: the history must outlive the
+/// key (revoke today, row removal tomorrow) and a read of "writes per key" only
 /// needs the id.
 model McpWriteAudit {
   id       String @id @default(uuid())
@@ -2191,8 +2192,8 @@ model AttentionItem {
   // overrideAttentionTier sets it. Every learning reader (sender priors, tier
   // history, correction examples, calibration) skips a row with this stamp, and
   // anything that replaces the tier with a judge or human decision clears it.
-  // agentTierKeyId is the ApiKey id, deliberately not a foreign key so the
-  // history outlives the key (same as McpWriteAudit.apiKeyId).
+  // agentTierKeyId holds the same id as McpWriteAudit.apiKeyId (an ApiKey id or
+  // `oauth:<grantId>`), and is not a foreign key for the same reason.
   agentTierSetAt DateTime?
   agentTierKeyId String?
 
