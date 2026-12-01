@@ -762,6 +762,27 @@ describe("clearNotifications keeps reply claims (they are at-most-once locks, no
     expect(await getNotifications(USER)).toHaveLength(0);
   });
 
+  it("keeps the once-ever consent notice at any age, hidden, so clearing never posts it again", async () => {
+    store.rows.push({
+      id: "rollout",
+      userId: USER,
+      type: "email",
+      dedupeKey: "autonomy-consent-rollout",
+      title: "Choose who Klorn may reply to",
+      message: "m",
+      isRead: false,
+      createdAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000),
+    });
+
+    await clearNotifications(USER);
+
+    expect(store.rows.map((r) => r.id)).toEqual(["rollout"]);
+    expect(store.rows[0]).toMatchObject({ type: "claim", isRead: true });
+    // Never marked cleared: the log retention deletes cleared rows after 30 days.
+    expect(store.rows[0]?.clearedAt).toBeUndefined();
+    expect(await getNotifications(USER)).toHaveLength(0);
+  });
+
   it("a second clear is idempotent", async () => {
     await ensureAutoModeReplyNotification(USER, "g-1", "jane@example.com", RULE_CONSENT);
     await clearNotifications(USER);

@@ -4,6 +4,9 @@
  * is told once. Both are fail-soft.
  */
 
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const notification = vi.hoisted(() => ({ create: vi.fn(), findFirst: vi.fn() }));
@@ -87,5 +90,43 @@ describe("copy", () => {
     for (const copy of Object.values(AUTONOMY_COPY)) {
       expect(copy.rolloutBody(0)).not.toBe(copy.rolloutBody(2));
     }
+  });
+
+  it("says where the setting is: the web app (the Mac app has no approvals screen)", () => {
+    const where = {
+      en: "Klorn web app, under Settings → Assistant",
+      ko: "Klorn 웹 앱의 설정 → 어시스턴트",
+      zh: "Klorn 网页版的“设置 → 助理”",
+    } as const;
+    for (const [language, place] of Object.entries(where)) {
+      const copy = AUTONOMY_COPY[language as keyof typeof where];
+      for (const text of [
+        copy.grantBody("a@x.com", "me@x.com"),
+        copy.rolloutBody(0),
+        copy.rolloutBody(2),
+      ]) {
+        expect(text, language).toContain(place);
+      }
+    }
+  });
+
+  it("says only auto mode waits for approval: a reply rule that names an address may still reply", () => {
+    for (const suggested of [0, 2]) {
+      expect(AUTONOMY_COPY.en.rolloutBody(suggested)).toContain("Auto mode sends nothing until");
+      expect(AUTONOMY_COPY.ko.rolloutBody(suggested)).toContain(
+        "자동 모드는 아무것도 보내지 않아요",
+      );
+      expect(AUTONOMY_COPY.zh.rolloutBody(suggested)).toContain("自动模式不会发送任何邮件");
+    }
+  });
+});
+
+describe("wiring", () => {
+  it("the auto-mode sweep announces it when nobody is approved", () => {
+    const scheduler = readFileSync(
+      join(dirname(fileURLToPath(import.meta.url)), "..", "automation-scheduler.ts"),
+      "utf8",
+    );
+    expect(scheduler).toMatch(/onNoConsent: announceConsentRolloutOnce,/);
   });
 });
