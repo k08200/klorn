@@ -103,13 +103,16 @@ export async function autonomyGrantRoutes(app: FastifyInstance) {
         });
       } catch (err) {
         if (err instanceof InvalidGrantAddressError) {
-          return reply
-            .code(400)
-            .send({ success: false, error: "Enter one email address (not a domain)." });
+          return reply.code(400).send({
+            success: false,
+            code: "INVALID_ADDRESS",
+            error: "Enter one email address (not a domain).",
+          });
         }
         if (err instanceof InboxAddressUnknownError) {
           return reply.code(400).send({
             success: false,
+            code: "INBOX_UNAVAILABLE",
             error:
               "Klorn cannot reply from that inbox: it is not a connected Google inbox, or its address is unknown.",
           });

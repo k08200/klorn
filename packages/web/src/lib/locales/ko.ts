@@ -556,19 +556,61 @@ const ko: Record<string, string> = {
     "Klorn 초안의 어투를 정합니다. 표현만 달라질 뿐 내용은 바뀌지 않으며, 언어는 절대 바뀌지 않습니다 — 답장은 항상 원본 메일의 언어로 작성됩니다.",
   "settings.field.attentionMode": "동작 모드",
   "settings.field.attentionModeDesc":
-    "Klorn이 알아서 처리하는 범위입니다. 기본 모드는 중요한 메일과 미팅만 알리고 답장은 직접, auto 모드는 안전한 일상 메일에 한해 지침에 따라 답장까지 대신합니다.",
+    "Klorn이 알아서 처리하는 범위입니다. 기본 모드는 중요한 메일과 미팅만 알리고 답장은 직접 합니다. Auto 모드는 안전한 일상 메일에 지침에 따라 답장까지 대신하되, 아래에서 허락한 사람에게만 보냅니다.",
   "settings.attentionMode.basic.label": "기본",
   "settings.attentionMode.basic.desc": "중요 메일·미팅만 알림 — 답장은 내가",
   "settings.attentionMode.auto.label": "Auto",
-  "settings.attentionMode.auto.desc": "안전한 일상 메일은 Klorn이 답장까지",
+  "settings.attentionMode.auto.desc": "허락한 사람의 일상 메일은 Klorn이 답장까지",
   "settings.field.autoGuideline": "답장 지침",
   "settings.field.autoGuidelineDesc":
     "무인 답장이 항상 따르는 지침입니다. 기본값을 수정하거나 추가하세요. 비워서 저장하면 기본값으로 돌아갑니다.",
   "settings.action.saveGuideline": "지침 저장",
   "settings.action.guidelineAdvice": "AI 조언 받기",
   "settings.action.guidelineAdviceLoading": "검토 중…",
-  "settings.autoMode.flagNote":
-    "자동 발송은 아직 켜져 있지 않습니다. 모드와 지침은 지금 저장되며, 켜지는 시점부터 동작합니다.",
+  "settings.approvals.title": "Klorn이 대신 답장해도 되는 사람",
+  "settings.approvals.desc":
+    "자동 답장은 여기에서 한 명씩 허락한 사람에게만 나갑니다. 허락은 허락할 때 고른 편지함 하나에만 적용됩니다.",
+  "settings.approvals.rules":
+    "직접 만든 답장 규칙에 정확한 주소 하나가 적혀 있으면, 그 규칙은 그 사람에게도 답장할 수 있습니다. 도메인 전체에 대한 규칙은 여기에서 그 사람을 허락해야 답장합니다.",
+  "settings.approvals.allowed": "허락한 사람",
+  "settings.approvals.suggested": "보낸 메일에서 찾은 추천",
+  "settings.approvals.empty": "아직 허락한 사람이 없습니다.",
+  "settings.approvals.grant.detail": "{inbox} 편지함 · 허락한 날: {date}",
+  "settings.approvals.grant.until": "만료일: {date}",
+  "settings.approvals.grant.unavailable": "{inbox} 편지함을 쓸 수 없는 동안에는 적용되지 않습니다.",
+  "settings.approvals.grant.changed":
+    "적용되지 않습니다. {inbox} 편지함이 더 이상 연결되어 있지 않습니다. 다른 계정을 연결했다면 이 사람을 다시 허락하세요.",
+  "settings.approvals.suggestion.detail": "메일을 {count}번 보냄 · {inbox} 편지함",
+  "settings.approvals.action.allow": "허락",
+  "settings.approvals.action.remove": "해제",
+  "settings.approvals.action.allowFor": "{inbox} 편지함에서 {address}에게 자동 답장 허락",
+  "settings.approvals.action.removeFor": "{inbox} 편지함에서 {address}에게 자동 답장 해제",
+  "settings.approvals.add.label": "다른 사람 허락하기 (이메일 주소 하나)",
+  "settings.approvals.add.inbox": "적용할 편지함",
+  "settings.approvals.inbox.primary": "기본 Google 계정",
+  "settings.approvals.inbox.none": "자동 답장을 쓰려면 Google 계정을 연결해야 합니다.",
+  "settings.approvals.inbox.reconnect":
+    "다시 연결할 때까지 이 편지함에서는 답장할 수 없습니다: {inbox}",
+  "settings.approvals.inbox.pending":
+    "아직 주소를 확인하지 못했습니다: {inbox}. 몇 분 뒤 다시 확인하세요.",
+  "settings.approvals.inbox.accounts": "계정 설정 열기",
+  "settings.approvals.notice.plan":
+    "현재 요금제에는 자동 답장이 포함되어 있지 않아 답장이 나가지 않습니다. 사람은 지금 미리 고를 수 있습니다.",
+  "settings.approvals.notice.paused":
+    "지금은 모든 사용자의 자동 모드 발송이 멈춰 있습니다. 고른 내용은 그대로 유지됩니다.",
+  "settings.approvals.notice.nobody":
+    "자동 모드가 켜져 있지만, 지금 적용되는 허락이 없어 아무 답장도 보내지 않습니다.",
+  "settings.approvals.toast.allowed": "허락했습니다.",
+  "settings.approvals.toast.removed":
+    "해제했습니다. 이 허락으로는 더 이상 자동 답장이 나가지 않습니다.",
+  "settings.approvals.error.loadTitle": "허락한 사람을 불러오지 못했습니다",
+  "settings.approvals.error.load": "허락한 내용은 바뀌지 않았습니다.",
+  "settings.approvals.error.save": "허락을 저장하지 못했습니다. 다시 시도하세요.",
+  "settings.approvals.error.remove": "해제하지 못해 허락이 아직 적용됩니다. 다시 시도하세요.",
+  "settings.approvals.error.invalidAddress":
+    "name@example.com처럼 이메일 주소 하나를 입력하세요. 도메인만으로는 안 됩니다.",
+  "settings.approvals.error.inboxUnavailable":
+    "지금은 그 편지함에서 답장할 수 없습니다. 연결 상태를 확인하세요.",
   "settings.toast.attentionModeFailed": "모드를 변경하지 못했습니다. 다시 시도하세요.",
   "settings.toast.guidelineSaved": "지침을 저장했습니다.",
   "settings.toast.guidelineFailed": "지침을 저장하지 못했습니다. 다시 시도하세요.",

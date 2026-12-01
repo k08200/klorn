@@ -201,7 +201,8 @@ describe("POST /api/autonomy/contacts", () => {
       payload: { address: "@example.com" },
     });
     expect(res.statusCode).toBe(400);
-    expect(res.json().success).toBe(false);
+    // A fixed code: the web app translates it.
+    expect(res.json()).toMatchObject({ success: false, code: "INVALID_ADDRESS" });
   });
 
   it("rejects an inbox that is not the user's or has no known address", async () => {
@@ -212,6 +213,7 @@ describe("POST /api/autonomy/contacts", () => {
       payload: { address: "jane@example.com", inbox: "someone-elses" },
     });
     expect(res.statusCode).toBe(400);
+    expect(res.json()).toMatchObject({ success: false, code: "INBOX_UNAVAILABLE" });
   });
 
   it("never lets the client choose who granted it, and refuses unknown sources", async () => {

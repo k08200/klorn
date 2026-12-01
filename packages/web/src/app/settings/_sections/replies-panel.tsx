@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useToast } from "../../../components/toast";
 import { apiFetch } from "../../../lib/api";
 import { useT } from "../../../lib/i18n";
+import { ReplyApprovals } from "./reply-approvals";
 import { PANEL, SECTION_TITLE } from "./shared";
 import type { AutomationConfig } from "./use-automation-config";
 
@@ -25,8 +26,9 @@ export function RepliesPanel({ config }: { config: AutomationConfig | null }) {
     Array<{ tone: string; label: string; description: string }>
   >([]);
   // Ontology v2 auto mode: BASIC = notify important+meetings only, human
-  // answers; AUTO = Klorn answers eligible mail per the guideline (send is
-  // additionally server-flag-gated — the UI is honest about that below).
+  // answers; AUTO = Klorn answers eligible mail per the guideline, and only
+  // to people allowed in ReplyApprovals, which also says when sending is
+  // paused or not in the plan.
   const [attentionMode, setAttentionMode] = useState<"BASIC" | "AUTO">("BASIC");
   const [guidelineDraft, setGuidelineDraft] = useState("");
   const [guidelineDefault, setGuidelineDefault] = useState("");
@@ -242,10 +244,10 @@ export function RepliesPanel({ config }: { config: AutomationConfig | null }) {
                   {guidelineAdvice}
                 </div>
               )}
-              <p className="text-role-caption text-ink-dim">{t("settings.autoMode.flagNote")}</p>
             </div>
           )}
         </div>
+        <ReplyApprovals mode={attentionMode} />
       </div>
     </section>
   );
