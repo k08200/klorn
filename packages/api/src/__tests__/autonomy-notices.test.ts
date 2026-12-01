@@ -15,6 +15,10 @@ const language = vi.hoisted(() => vi.fn());
 vi.mock("../notify/notification-strings.js", () => ({ getUserNotificationLanguage: language }));
 const loadSuggestions = vi.hoisted(() => vi.fn());
 vi.mock("../agentcore/autonomy-suggestions.js", () => ({ loadSuggestions }));
+const autoSendStatus = vi.hoisted(() => vi.fn());
+vi.mock("../agentcore/auto-send-status.js", () => ({ autoSendStatus }));
+const listReplyInboxes = vi.hoisted(() => vi.fn());
+vi.mock("../agentcore/autonomy-inboxes.js", () => ({ listReplyInboxes }));
 const logDbFailure = vi.hoisted(() => vi.fn());
 vi.mock("../report-db-failure.js", () => ({ logDbFailure }));
 
@@ -32,10 +36,16 @@ beforeEach(() => {
     notification.findFirst,
     language,
     loadSuggestions,
+    autoSendStatus,
+    listReplyInboxes,
     logDbFailure,
   ]) {
     fn.mockReset();
   }
+  autoSendStatus.mockResolvedValue("on");
+  listReplyInboxes.mockResolvedValue([
+    { inbox: "primary", address: "me@mine.test", status: "ready" },
+  ]);
   language.mockResolvedValue("ko");
   notification.create.mockResolvedValue({ id: "n-1" });
 });
@@ -73,6 +83,41 @@ describe("announceConsentRolloutOnce", () => {
     await announceConsentRolloutOnce("u1");
     expect(loadSuggestions).not.toHaveBeenCalled();
     expect(notification.create).not.toHaveBeenCalled();
+  });
+
+  it("is not spent on someone who cannot act on it yet: asked again once they can", async () => {
+    notification.findFirst.mockResolvedValue(null);
+    loadSuggestions.mockResolvedValue([]);
+    for (const status of ["org", "plan", "paused"]) {
+      autoSendStatus.mockResolvedValue(status);
+      await announceConsentRolloutOnce("u1");
+    }
+    autoSendStatus.mockResolvedValue("on");
+    for (const status of ["reconnect", "pending"]) {
+      listReplyInboxes.mockResolvedValue([{ inbox: "primary", address: null, status }]);
+      await announceConsentRolloutOnce("u1");
+    }
+    listReplyInboxes.mockResolvedValue([]);
+    await announceConsentRolloutOnce("u1");
+    expect(notification.create).not.toHaveBeenCalled();
+    // Nothing was worth the sent-mail scan either.
+    expect(loadSuggestions).not.toHaveBeenCalled();
+
+    listReplyInboxes.mockResolvedValue([
+      { inbox: "primary", address: null, status: "reconnect" },
+      { inbox: "lia-1", address: "work@corp.test", status: "ready" },
+    ]);
+    await announceConsentRolloutOnce("u1");
+    expect(notification.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("posts nothing, and never throws, when that cannot be read", async () => {
+    notification.findFirst.mockResolvedValue(null);
+    loadSuggestions.mockResolvedValue([]);
+    autoSendStatus.mockRejectedValue(new Error("db down"));
+    await expect(announceConsentRolloutOnce("u1")).resolves.toBeUndefined();
+    expect(notification.create).not.toHaveBeenCalled();
+    expect(logDbFailure).toHaveBeenCalled();
   });
 
   it("treats a concurrent duplicate as done, and never throws", async () => {

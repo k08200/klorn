@@ -4,9 +4,11 @@
  *
  *  - noteGrantCreated: every new approval rings the bell, so an approval made
  *    from a stolen session is visible to the user right away.
- *  - noteConsentRollout: once per user, ever, when auto mode is on but nobody
- *    is approved yet: auto mode sends nothing until the user approves someone.
- *    "Clear all" keeps the row (hidden), or the next sweep would post it again.
+ *  - noteConsentRollout: once per user (only a full data wipe, which starts
+ *    the account over, resets it), when auto mode is on, nobody is approved
+ *    yet and the user can act on it: auto mode sends nothing until the user
+ *    approves someone. "Clear all" keeps the row (hidden), or the next sweep
+ *    would post it again.
  *
  * The text names the web app: the Mac app shows these too, opens no link from
  * them and has no approvals screen.
@@ -15,6 +17,8 @@
  * can never undo the approval or break the sweep.
  */
 
+import { autoSendStatus } from "../agentcore/auto-send-status.js";
+import { listReplyInboxes } from "../agentcore/autonomy-inboxes.js";
 import { loadSuggestions } from "../agentcore/autonomy-suggestions.js";
 import { prisma } from "../db.js";
 import { logDbFailure } from "../report-db-failure.js";
@@ -118,12 +122,25 @@ export async function noteConsentRollout(userId: string, suggested: number): Pro
 }
 
 /**
+ * Can the user act on the notice now: automatic replies can be sent for them
+ * (not stopped by their organization, their plan or the pause), and there is
+ * an inbox to approve someone on? What the approvals screen shows.
+ */
+async function canChooseNow(userId: string): Promise<boolean> {
+  if ((await autoSendStatus(userId)) !== "on") return false;
+  return (await listReplyInboxes(userId)).some((inbox) => inbox.status === "ready");
+}
+
+/**
  * Auto mode is on but nobody is approved: tell the user once, with how many
- * contacts their sent mail suggests. Fail-soft (logged, never thrown).
+ * contacts their sent mail suggests. Posted only when they can act on it, so
+ * the one notice is never spent on someone who cannot; the next sweep asks
+ * again. Fail-soft (logged, never thrown).
  */
 export async function announceConsentRolloutOnce(userId: string): Promise<void> {
   try {
     if (await consentRolloutNoted(userId)) return;
+    if (!(await canChooseNow(userId))) return;
     const suggested = (await loadSuggestions(userId)).length;
     await noteConsentRollout(userId, suggested);
   } catch (err) {

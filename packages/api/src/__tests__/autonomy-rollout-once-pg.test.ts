@@ -29,9 +29,20 @@ describePg("the consent rollout notice (real Postgres)", () => {
   let userId = "";
 
   beforeEach(async () => {
-    const user = await prisma.user.create({ data: { email: `notice-${randomUUID()}@test.local` } });
+    // Someone who can act on it: a plan with auto-reply and a connected inbox.
+    const email = `notice-${randomUUID()}@test.local`;
+    const user = await prisma.user.create({ data: { email, plan: "PRO" } });
     userId = user.id;
     userIds.push(userId);
+    await prisma.userToken.create({
+      data: {
+        userId,
+        provider: "google",
+        accessToken: "enc",
+        refreshToken: "enc",
+        googleEmail: email,
+      },
+    });
   });
 
   afterAll(async () => {
