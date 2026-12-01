@@ -27,6 +27,14 @@ import { isPlainAddress, parseAddress } from "../mail/email-address.js";
 /** The inbox key for mail that arrived on the primary account. */
 export const PRIMARY_INBOX = "primary";
 
+/**
+ * The only linked-inbox provider Klorn sends unattended replies from. Consent
+ * exists only there: an approval on another provider's inbox would do nothing
+ * now and come alive by itself if sending from it were switched on later.
+ * Changing this means deciding that for the approvals, too.
+ */
+export const REPLY_INBOX_PROVIDER = "GOOGLE" as const;
+
 const ASCII_ONLY = /^[\x21-\x7e]+$/;
 
 /** Thrown when the inbox's own address is unknown, so a grant has nothing to be pinned to. */
@@ -40,8 +48,9 @@ export class InboxAddressUnknownError extends Error {
 /**
  * The user's own address on an inbox, lowercased: the primary Google account
  * (UserToken.googleEmail) or the linked account (LinkedInboxAccount.email,
- * scoped to the user). null when it is unknown or empty (an empty googleEmail
- * is a grant Google already refuses). A grant is pinned to this address, and
+ * scoped to the user, REPLY_INBOX_PROVIDER only). null when it is unknown,
+ * empty (an empty googleEmail is a grant Google already refuses), or an inbox
+ * Klorn never sends unattended replies from. A grant is pinned to this address, and
  * consent counts only while the inbox still has it. Read-only.
  */
 export async function currentInboxAddress(
@@ -51,7 +60,7 @@ export async function currentInboxAddress(
   const raw = linkedInboxAccountId
     ? (
         await prisma.linkedInboxAccount.findFirst({
-          where: { id: linkedInboxAccountId, userId },
+          where: { id: linkedInboxAccountId, userId, provider: REPLY_INBOX_PROVIDER },
           select: { email: true },
         })
       )?.email

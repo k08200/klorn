@@ -9,6 +9,7 @@
  */
 
 import type { FastifyInstance } from "fastify";
+import { autoSendStatus } from "../agentcore/auto-send-status.js";
 import {
   currentInboxAddress,
   grantContact,
@@ -19,6 +20,7 @@ import {
   PRIMARY_INBOX,
   revokeGrant,
 } from "../agentcore/autonomy-grants.js";
+import { listReplyInboxes } from "../agentcore/autonomy-inboxes.js";
 import { loadSuggestions } from "../agentcore/autonomy-suggestions.js";
 import { getUserId, requireAuth } from "../auth.js";
 import { noteGrantCreated } from "../notify/autonomy-notices.js";
@@ -40,10 +42,17 @@ const GRANT_BODY = {
 export async function autonomyGrantRoutes(app: FastifyInstance) {
   app.get("/contacts", { preHandler: requireAuth }, async (request) => {
     const userId = getUserId(request);
-    const [grants, suggestions] = await Promise.all([
+    const [grants, suggestions, inboxes, autoSend] = await Promise.all([
       listActiveReplyGrants(userId),
       loadSuggestions(userId),
+      listReplyInboxes(userId),
+      autoSendStatus(userId),
     ]);
+    // What consentFor() will honour: the inbox is still connected as the
+    // account the approval was given on.
+    const usable = new Map(
+      inboxes.filter((i) => i.status === "ready").map((i) => [i.inbox, i.address]),
+    );
     return {
       grants: grants.map((g) => ({
         id: g.id,
@@ -53,8 +62,11 @@ export async function autonomyGrantRoutes(app: FastifyInstance) {
         grantedAt: g.grantedAt.toISOString(),
         grantedVia: g.grantedVia,
         expiresAt: g.expiresAt ? g.expiresAt.toISOString() : null,
+        inEffect: usable.get(g.inbox) === g.inboxAddress,
       })),
       suggestions,
+      inboxes,
+      autoSend,
     };
   });
 
@@ -98,7 +110,8 @@ export async function autonomyGrantRoutes(app: FastifyInstance) {
         if (err instanceof InboxAddressUnknownError) {
           return reply.code(400).send({
             success: false,
-            error: "That inbox is not connected, or its address is unknown.",
+            error:
+              "Klorn cannot reply from that inbox: it is not a connected Google inbox, or its address is unknown.",
           });
         }
         throw err;

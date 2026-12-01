@@ -60,6 +60,7 @@ describe("currentInboxAddress — the account a grant is pinned to", () => {
     expect(linkedInboxAccount.findFirst.mock.calls[0]?.[0].where).toEqual({
       id: "lia-1",
       userId: "u1",
+      provider: "GOOGLE",
     });
   });
 
