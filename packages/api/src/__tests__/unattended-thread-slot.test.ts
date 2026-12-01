@@ -40,25 +40,26 @@ beforeEach(() => {
 });
 
 describe("threadSlotKey", () => {
-  it("names the inbox and the thread, never the ledger prefix (the daily cap must not count it)", () => {
-    expect(threadSlotKey(null, "t1")).toBe(`${THREAD_SLOT_PREFIX}primary:t1`);
-    expect(threadSlotKey("lia-1", "t1")).toBe(`${THREAD_SLOT_PREFIX}lia-1:t1`);
-    expect(threadSlotKey(null, "t1").startsWith(REPLY_LEDGER_PREFIX)).toBe(false);
+  it("names only the conversation: a mailbox connected twice cannot have two slots for it", () => {
+    expect(threadSlotKey("t1")).toBe(`${THREAD_SLOT_PREFIX}t1`);
+    expect(threadSlotKey("t1")).not.toBe(threadSlotKey("t2"));
+  });
+
+  it("never has the ledger prefix (the daily cap must not count it)", () => {
+    expect(threadSlotKey("t1").startsWith(REPLY_LEDGER_PREFIX)).toBe(false);
   });
 });
 
 describe("claimThreadSlot", () => {
   it("takes a free thread with one hidden, read claim row", async () => {
     notification.create.mockResolvedValue({ id: "n1" });
-    await expect(
-      claimThreadSlot("u1", { threadId: "t1", linkedInboxAccountId: null }, NOW),
-    ).resolves.toBe("claimed");
+    await expect(claimThreadSlot("u1", { threadId: "t1" }, NOW)).resolves.toBe("claimed");
     const data = notification.create.mock.calls[0]?.[0].data;
     expect(data).toMatchObject({
       userId: "u1",
       type: HIDDEN_CLAIM_TYPE,
       isRead: true,
-      dedupeKey: threadSlotKey(null, "t1"),
+      dedupeKey: threadSlotKey("t1"),
       createdAt: NOW,
     });
     expect(notification.updateMany).not.toHaveBeenCalled();
@@ -67,13 +68,11 @@ describe("claimThreadSlot", () => {
   it("re-takes a thread whose last reply is older than 24h, atomically", async () => {
     notification.create.mockRejectedValue(unique());
     notification.updateMany.mockResolvedValue({ count: 1 });
-    await expect(
-      claimThreadSlot("u1", { threadId: "t1", linkedInboxAccountId: "lia-1" }, NOW),
-    ).resolves.toBe("claimed");
+    await expect(claimThreadSlot("u1", { threadId: "t1" }, NOW)).resolves.toBe("claimed");
     expect(notification.updateMany).toHaveBeenCalledWith({
       where: {
         userId: "u1",
-        dedupeKey: threadSlotKey("lia-1", "t1"),
+        dedupeKey: threadSlotKey("t1"),
         createdAt: { lt: new Date(NOW.getTime() - THREAD_SLOT_WINDOW_MS) },
       },
       data: { createdAt: NOW },
@@ -83,41 +82,31 @@ describe("claimThreadSlot", () => {
   it("is held when the thread had an unattended reply within 24h (or a racer just took it)", async () => {
     notification.create.mockRejectedValue(unique());
     notification.updateMany.mockResolvedValue({ count: 0 });
-    await expect(
-      claimThreadSlot("u1", { threadId: "t1", linkedInboxAccountId: null }, NOW),
-    ).resolves.toBe("held");
+    await expect(claimThreadSlot("u1", { threadId: "t1" }, NOW)).resolves.toBe("held");
   });
 
   it("is thread-unknown for a mail without a conversation id, and writes nothing", async () => {
-    await expect(
-      claimThreadSlot("u1", { threadId: null, linkedInboxAccountId: null }, NOW),
-    ).resolves.toBe("thread-unknown");
-    await expect(
-      claimThreadSlot("u1", { threadId: "  ", linkedInboxAccountId: null }, NOW),
-    ).resolves.toBe("thread-unknown");
+    await expect(claimThreadSlot("u1", { threadId: null }, NOW)).resolves.toBe("thread-unknown");
+    await expect(claimThreadSlot("u1", { threadId: "  " }, NOW)).resolves.toBe("thread-unknown");
     expect(notification.create).not.toHaveBeenCalled();
   });
 
   it("propagates any other database error (the caller must not send)", async () => {
     notification.create.mockRejectedValue(new Error("db down"));
-    await expect(
-      claimThreadSlot("u1", { threadId: "t1", linkedInboxAccountId: null }, NOW),
-    ).rejects.toThrow("db down");
+    await expect(claimThreadSlot("u1", { threadId: "t1" }, NOW)).rejects.toThrow("db down");
   });
 });
 
 describe("claimThreadSlotForEmail", () => {
   it("claims the thread of the user's own source row (by row id or provider id)", async () => {
-    emailMessage.findFirst.mockResolvedValue({ threadId: "t9", linkedInboxAccountId: "lia-2" });
+    emailMessage.findFirst.mockResolvedValue({ threadId: "t9" });
     notification.create.mockResolvedValue({ id: "n1" });
     await expect(claimThreadSlotForEmail("u1", "email-1", NOW)).resolves.toBe("claimed");
     expect(emailMessage.findFirst).toHaveBeenCalledWith({
       where: { userId: "u1", OR: [{ id: "email-1" }, { gmailId: "email-1" }] },
-      select: { threadId: true, linkedInboxAccountId: true },
+      select: { threadId: true },
     });
-    expect(notification.create.mock.calls[0]?.[0].data.dedupeKey).toBe(
-      threadSlotKey("lia-2", "t9"),
-    );
+    expect(notification.create.mock.calls[0]?.[0].data.dedupeKey).toBe(threadSlotKey("t9"));
   });
 
   it("is thread-unknown when the source row is gone", async () => {
@@ -129,18 +118,18 @@ describe("claimThreadSlotForEmail", () => {
 
 describe("releaseThreadSlotForEmail", () => {
   it("deletes only the row this claim wrote (same key, same instant)", async () => {
-    emailMessage.findFirst.mockResolvedValue({ threadId: "t9", linkedInboxAccountId: null });
+    emailMessage.findFirst.mockResolvedValue({ threadId: "t9" });
     notification.deleteMany.mockResolvedValue({ count: 1 });
     await releaseThreadSlotForEmail("u1", "email-1", NOW);
     expect(notification.deleteMany).toHaveBeenCalledWith({
-      where: { userId: "u1", dedupeKey: threadSlotKey(null, "t9"), createdAt: NOW },
+      where: { userId: "u1", dedupeKey: threadSlotKey("t9"), createdAt: NOW },
     });
   });
 
   it("does nothing for a source row that is gone or has no thread", async () => {
     emailMessage.findFirst.mockResolvedValueOnce(null);
     await releaseThreadSlotForEmail("u1", "email-1", NOW);
-    emailMessage.findFirst.mockResolvedValueOnce({ threadId: null, linkedInboxAccountId: null });
+    emailMessage.findFirst.mockResolvedValueOnce({ threadId: null });
     await releaseThreadSlotForEmail("u1", "email-1", NOW);
     expect(notification.deleteMany).not.toHaveBeenCalled();
   });

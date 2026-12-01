@@ -8,8 +8,10 @@
  * (auto-reply-ledger-keys.ts) stops a second reply to the SAME mail; this stops
  * a second reply in the same conversation.
  *
- * The slot is one hidden claim row per (inbox, thread), unique on
- * (userId, dedupeKey), claimed at the floor right before the send
+ * The slot is one hidden claim row per thread, whichever connection the mail
+ * came through: the same mailbox can be connected twice (autonomy-inboxes.ts),
+ * and a slot per connection would allow two replies in one conversation. It is
+ * unique on (userId, dedupeKey), claimed at the floor right before the send
  * (auto-reply-send.ts), so both send paths and overlapping ticks share it:
  *   - no row: the create wins, a racer gets P2002;
  *   - a row older than the window: a conditional update moves it to now, and
@@ -32,18 +34,19 @@ import { HIDDEN_CLAIM_TYPE } from "./auto-reply-ledger-keys.js";
 /** Must not start with REPLY_LEDGER_PREFIX ("auto-reply:"): the daily cap counts those. */
 export const THREAD_SLOT_PREFIX = "auto-reply-thread:";
 export const THREAD_SLOT_WINDOW_MS = 24 * 60 * 60 * 1000;
-const PRIMARY_INBOX = "primary";
 
 export interface ThreadRef {
   threadId: string | null;
-  /** EmailMessage.linkedInboxAccountId (null = primary): thread ids are per account. */
-  linkedInboxAccountId: string | null;
 }
 
 export type ThreadSlotClaim = "claimed" | "held" | "thread-unknown";
 
-export function threadSlotKey(linkedInboxAccountId: string | null, threadId: string): string {
-  return `${THREAD_SLOT_PREFIX}${linkedInboxAccountId ?? PRIMARY_INBOX}:${threadId}`;
+/**
+ * By thread id alone. Two different mailboxes sharing one would only hold back
+ * one reply for 24h, which is the safe direction.
+ */
+export function threadSlotKey(threadId: string): string {
+  return `${THREAD_SLOT_PREFIX}${threadId}`;
 }
 
 function knownThreadId(ref: ThreadRef): string | null {
@@ -66,7 +69,7 @@ export async function threadSlotHeld(
   const row = await prisma.notification.findFirst({
     where: {
       userId,
-      dedupeKey: threadSlotKey(ref.linkedInboxAccountId, threadId),
+      dedupeKey: threadSlotKey(threadId),
       createdAt: { gte: new Date(now.getTime() - THREAD_SLOT_WINDOW_MS) },
     },
     select: { id: true },
@@ -82,7 +85,7 @@ export async function claimThreadSlot(
 ): Promise<ThreadSlotClaim> {
   const threadId = knownThreadId(ref);
   if (!threadId) return "thread-unknown";
-  const dedupeKey = threadSlotKey(ref.linkedInboxAccountId, threadId);
+  const dedupeKey = threadSlotKey(threadId);
   try {
     await prisma.notification.create({
       data: {
@@ -123,7 +126,7 @@ export async function claimThreadSlotForEmail(
 ): Promise<ThreadSlotClaim> {
   const source = await prisma.emailMessage.findFirst({
     where: { userId, OR: [{ id: inReplyToEmailId }, { gmailId: inReplyToEmailId }] },
-    select: { threadId: true, linkedInboxAccountId: true },
+    select: { threadId: true },
   });
   if (!source) return "thread-unknown";
   return claimThreadSlot(userId, source, now);
@@ -141,14 +144,14 @@ export async function releaseThreadSlotForEmail(
 ): Promise<void> {
   const source = await prisma.emailMessage.findFirst({
     where: { userId, OR: [{ id: inReplyToEmailId }, { gmailId: inReplyToEmailId }] },
-    select: { threadId: true, linkedInboxAccountId: true },
+    select: { threadId: true },
   });
   const threadId = source ? knownThreadId(source) : null;
   if (!source || !threadId) return;
   await prisma.notification.deleteMany({
     where: {
       userId,
-      dedupeKey: threadSlotKey(source.linkedInboxAccountId, threadId),
+      dedupeKey: threadSlotKey(threadId),
       createdAt: claimedAt,
     },
   });

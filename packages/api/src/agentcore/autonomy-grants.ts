@@ -24,7 +24,7 @@ import type {
 import { prisma } from "../db.js";
 import { isPlainAddress, parseAddress } from "../mail/email-address.js";
 import { loadNeverAnswered } from "./autonomy-answerable.js";
-import { currentInboxAddress, PRIMARY_INBOX } from "./autonomy-inboxes.js";
+import { currentInboxAddress, mailboxFor, PRIMARY_INBOX } from "./autonomy-inboxes.js";
 
 export { currentInboxAddress, PRIMARY_INBOX };
 
@@ -81,15 +81,20 @@ export function activeGrantWhere(now: Date) {
 
 export interface GrantKey {
   userId: string;
-  inbox: string;
-  /** currentInboxAddress() of that inbox. */
+  /** Every connection to the mailbox (mailboxFor): a grant on any of them counts. */
+  connections: string[];
+  /** The mailbox's own address: a grant pinned to another one never counts. */
   inboxAddress: string;
   /** Already normalized (normalizeGrantAddress). */
   address: string;
   action?: AutonomyAction;
 }
 
-/** The active grant for exactly this key, or null. Read-only. */
+/**
+ * The active grant for exactly this mailbox, address and action, or null. The
+ * oldest if there are several (one per connection), so the floor's re-check
+ * finds the same one. Read-only.
+ */
 export async function findActiveGrant(
   key: GrantKey,
   now: Date = new Date(),
@@ -97,12 +102,13 @@ export async function findActiveGrant(
   return prisma.contactAutonomyGrant.findFirst({
     where: {
       userId: key.userId,
-      inbox: key.inbox,
+      inbox: { in: key.connections },
       inboxAddress: key.inboxAddress,
       address: key.address,
       action: key.action ?? "REPLY",
       ...activeGrantWhere(now),
     },
+    orderBy: [{ grantedAt: "asc" }, { id: "asc" }],
     select: { id: true },
   });
 }
@@ -163,14 +169,15 @@ export async function grantContact(input: GrantInput): Promise<{ id: string; cre
   const address = normalizeGrantAddress(input.address);
   if (!address) throw new InvalidGrantAddressError();
   if ((await loadNeverAnswered(input.userId))(address)) throw new NeverAnsweredAddressError();
-  const inboxAddress = await currentInboxAddress(
+  const mailbox = await mailboxFor(
     input.userId,
     input.inbox === PRIMARY_INBOX ? null : input.inbox,
   );
-  if (!inboxAddress) throw new InboxAddressUnknownError();
+  if (!mailbox) throw new InboxAddressUnknownError();
+  const inboxAddress = mailbox.address;
   const key = {
     userId: input.userId,
-    inbox: input.inbox,
+    connections: mailbox.connections,
     inboxAddress,
     address,
     action: input.action,
@@ -181,7 +188,7 @@ export async function grantContact(input: GrantInput): Promise<{ id: string; cre
   await prisma.contactAutonomyGrant.updateMany({
     where: {
       userId: key.userId,
-      inbox: key.inbox,
+      inbox: { in: key.connections },
       inboxAddress: key.inboxAddress,
       address: key.address,
       action: key.action ?? "REPLY",
@@ -215,15 +222,29 @@ export async function grantContact(input: GrantInput): Promise<{ id: string; cre
 }
 
 /**
- * Revoke one of the user's active grants. false when nothing active matched
- * (already revoked, or not this user's). WRITE PATH: user routes only.
+ * Revoke the user's permission that this grant stands for: every active grant
+ * for the same person on the same mailbox, whichever connection holds it. One
+ * left behind would keep Klorn replying after the user said stop. false when
+ * the grant is not active (already revoked, or not this user's). WRITE PATH:
+ * user routes only.
  */
 export async function revokeGrant(
   input: { userId: string; grantId: string },
   now: Date = new Date(),
 ): Promise<boolean> {
-  const { count } = await prisma.contactAutonomyGrant.updateMany({
+  const grant = await prisma.contactAutonomyGrant.findFirst({
     where: { id: input.grantId, userId: input.userId, revokedAt: null },
+    select: { inboxAddress: true, address: true, action: true },
+  });
+  if (!grant) return false;
+  const { count } = await prisma.contactAutonomyGrant.updateMany({
+    where: {
+      userId: input.userId,
+      inboxAddress: grant.inboxAddress,
+      address: grant.address,
+      action: grant.action,
+      revokedAt: null,
+    },
     data: { revokedAt: now, revokedReason: "USER" },
   });
   return count > 0;

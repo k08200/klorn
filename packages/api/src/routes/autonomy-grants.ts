@@ -50,14 +50,21 @@ export async function autonomyGrantRoutes(app: FastifyInstance) {
       autoSendStatus(userId),
     ]);
     // What consentFor() will honour: the inbox can be used now, as the account
-    // the approval was given on (the same list currentInboxAddress() reads).
+    // the approval was given on (the same connections mailboxFor() reads).
     const usable = new Map(
-      inboxes.filter((i) => i.status === "ready").map((i) => [i.inbox, i.address]),
+      inboxes
+        .filter((i) => i.status === "ready")
+        .flatMap((i) => i.connections.map((connection) => [connection, i.address] as const)),
+    );
+    // An approval on any connection to a mailbox is listed under that mailbox.
+    // One on a connection that is gone keeps its own id, so it reads as gone.
+    const listedAs = new Map(
+      inboxes.flatMap((i) => i.connections.map((connection) => [connection, i.inbox] as const)),
     );
     return {
       grants: grants.map((g) => ({
         id: g.id,
-        inbox: g.inbox,
+        inbox: listedAs.get(g.inbox) ?? g.inbox,
         inboxAddress: g.inboxAddress,
         address: g.address,
         grantedAt: g.grantedAt.toISOString(),
@@ -66,7 +73,7 @@ export async function autonomyGrantRoutes(app: FastifyInstance) {
         inEffect: usable.get(g.inbox) === g.inboxAddress,
       })),
       suggestions,
-      inboxes,
+      inboxes: inboxes.map(({ inbox, address, status }) => ({ inbox, address, status })),
       autoSend,
     };
   });
