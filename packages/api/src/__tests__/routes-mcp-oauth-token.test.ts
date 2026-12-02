@@ -25,6 +25,7 @@ const fake = vi.hoisted(() => ({
 }));
 const entitlement = vi.hoisted(() => ({ mayUseMcp: vi.fn() }));
 const sentry = vi.hoisted(() => ({ captureError: vi.fn() }));
+const notice = vi.hoisted(() => ({ noteAppConnected: vi.fn() }));
 
 vi.mock("../db.js", async () => {
   const { createFakeMcpOAuthDb } = await import("./helpers/fake-mcp-oauth-db.js");
@@ -33,6 +34,7 @@ vi.mock("../db.js", async () => {
 });
 vi.mock("../mcp-oauth/entitlement.js", () => entitlement);
 vi.mock("../sentry.js", () => sentry);
+vi.mock("../notify/app-connected-notice.js", () => notice);
 
 const { mcpOAuthTokenRoutes } = await import("../routes/mcp-oauth-token.js");
 const { answerRouteNotFound } = await import("../security/request-log.js");
@@ -175,6 +177,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   sentry.captureError.mockClear();
+  notice.noteAppConnected.mockClear();
 });
 
 describe("dark while off", () => {
@@ -382,6 +385,48 @@ describe("a replayed code", () => {
     expect(replay?.statusCode).toBe(400);
     expectOAuthError(first, "invalid_grant");
     expect(fake.db.grants()).toEqual([expect.objectContaining({ revokedAt: START })]);
+  });
+});
+
+describe("telling the user an app was connected", () => {
+  it("happens once, when the app first gets its tokens, and not on a refresh", async () => {
+    const app = await buildApp();
+    const res = await redeem(app, issueCode({ clientLabel: "ChatGPT", permission: "read_write" }));
+    expect(res.statusCode).toBe(200);
+    const told = {
+      userId: "user-1",
+      grantId: fake.db.grants()[0]?.id,
+      name: "ChatGPT",
+      permission: "read_write",
+    };
+    expect(notice.noteAppConnected).toHaveBeenCalledExactlyOnceWith(told);
+    expect((await refresh(app, res.json().refresh_token)).statusCode).toBe(200);
+    expect(notice.noteAppConnected).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not happen when nothing is connected", async () => {
+    const app = await buildApp();
+    await redeem(app, "unknown-code");
+    await redeem(app, issueCode(), { code_verifier: "x".repeat(43) });
+    entitlement.mayUseMcp.mockResolvedValue(false);
+    await redeem(app, issueCode());
+    entitlement.mayUseMcp.mockResolvedValue(true);
+    fake.db.onGrantInsert(async () => {
+      throw new DataWipeFenceError();
+    });
+    await redeem(app, issueCode());
+    expect(notice.noteAppConnected).not.toHaveBeenCalled();
+  });
+
+  it("does not happen when a replay ends the connection while it is being made", async () => {
+    const app = await buildApp();
+    const code = issueCode();
+    fake.db.onGrantInsert(async () => {
+      await redeem(app, code);
+    });
+    expectOAuthError(await redeem(app, code), "invalid_grant");
+    expect(fake.db.grants()[0]?.revokedAt).not.toBeNull();
+    expect(notice.noteAppConnected).not.toHaveBeenCalled();
   });
 });
 

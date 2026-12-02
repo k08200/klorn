@@ -812,6 +812,29 @@ const ko: Record<string, string> = {
   "settings.apiKeys.activity.tool.unknown": "기타 작업",
   "settings.apiKeys.activity.limitNote": "최근 {count}건만 표시됩니다.",
   "settings.apiKeys.activity.retry": "다시 시도",
+  "settings.connectedApps.title": "연결된 앱",
+  "settings.connectedApps.intro":
+    "연결된 앱은 Klorn을 통해 메일과 캘린더를 읽을 수 있습니다. Klorn의 연결 화면에서 ‘허용’을 누르면 Claude나 ChatGPT 같은 앱이 연결됩니다. 모르는 연결이 있으면 해제하세요. MCP API 키는 따로 ‘MCP API 키’에서 관리합니다.",
+  "settings.connectedApps.empty": "연결된 앱이 없습니다.",
+  "settings.connectedApps.connected": "{date}에 연결",
+  "settings.connectedApps.lastUsed": "{date}에 마지막으로 사용",
+  "settings.connectedApps.neverUsed": "아직 사용하지 않음",
+  "settings.connectedApps.activityFor": "{date}에 연결한 {name}의 에이전트 활동",
+  "settings.connectedApps.notAllowed": "이 앱에는 허용되지 않음",
+  "settings.connectedApps.disconnectFor": "{date}에 연결한 {name} 연결 해제",
+  "settings.connectedApps.confirm.title": "{name} 연결을 해제할까요?",
+  "settings.connectedApps.confirm.message":
+    "{date}에 연결한 것만 해제됩니다. 다시 연결하기 전까지 이 연결로는 Klorn을 사용할 수 없습니다. 이미 읽은 내용은 삭제되지 않습니다.",
+  "settings.connectedApps.disconnected": "{date}에 연결한 {name} 연결을 해제했습니다.",
+  "settings.connectedApps.error.disconnect":
+    "{date}에 연결한 {name} 연결을 해제하지 못했습니다. 아직 접근 권한이 남아 있을 수 있으니 다시 시도하세요.",
+  "settings.connectedApps.error.loadTitle": "연결된 앱을 불러오지 못했습니다",
+  "settings.connectedApps.error.load": "연결된 앱이 있다면 아직 메일과 캘린더를 읽을 수 있습니다.",
+  "settings.connectedApps.error.refresh":
+    "해제한 연결은 해제된 상태로 유지됩니다. 다른 연결이 있다면 아직 접근할 수 있습니다.",
+  "settings.connectedApps.error.refreshTitle": "연결된 앱 목록을 새로 고치지 못했습니다",
+  "settings.connectedApps.canWrite":
+    "메일을 읽음으로 표시하고, 답장 초안을 만들고, 레인을 바꿀 수도 있습니다.",
   "settings.section.rules": "규칙",
   "settings.rules.intro":
     "내 말로 규칙을 쓰면 Klorn이 발신자/도메인 핀으로 컴파일합니다. 저장 전 직접 확인합니다.",

@@ -3,7 +3,12 @@
  * A7 PR 4). It is never a session: requireAuth accepts only session JWTs.
  */
 
-import { effectivePermission, lastUsedNeedsBump, type McpPrincipal } from "../mcp/principal.js";
+import {
+  effectivePermission,
+  grantKeyId,
+  lastUsedNeedsBump,
+  type McpPrincipal,
+} from "../mcp/principal.js";
 import { captureDbFailure } from "../report-db-failure.js";
 import { isAllowedOAuthClient } from "./clients.js";
 import type { McpOAuthSettings } from "./config.js";
@@ -34,7 +39,7 @@ export async function authenticateAccessToken(
   }
   return {
     userId: grant.userId,
-    keyId: `oauth:${grant.id}`,
+    keyId: grantKeyId(grant.id),
     permission: effectivePermission(grant.permission),
   };
 }

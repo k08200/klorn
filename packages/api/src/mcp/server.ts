@@ -18,7 +18,7 @@ import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprot
 import { executeToolCall } from "../agentcore/tool-executor.js";
 import { toolFailure } from "../agentcore/tool-failure.js";
 import type { McpPrincipal } from "./principal.js";
-import { isMcpWriteTool, mcpToolDefs } from "./tool-gate.js";
+import { isMcpWriteTool, isReadOnlyTool, mcpToolDefs } from "./tool-gate.js";
 import { errorResult, type McpToolResult, textResult, unknownToolResult } from "./tool-result.js";
 import { recordRefusedWrite } from "./write-audit.js";
 import { runMcpWriteCall } from "./write-call.js";
@@ -53,6 +53,7 @@ export function buildMcpServer(userId: string, plan: string, key: McpKeyContext)
       name: tool.function.name,
       description: tool.function.description,
       inputSchema: tool.function.parameters as { type: "object" },
+      ...(isReadOnlyTool(tool.function.name) ? { annotations: { readOnlyHint: true } } : {}),
     })),
   }));
 

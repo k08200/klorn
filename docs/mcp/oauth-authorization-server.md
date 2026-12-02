@@ -13,7 +13,8 @@ send a static header:
 
 - claude.ai custom connectors (web, Desktop, mobile) take a server URL and run
   OAuth. Their dialog offers CIMD, DCR or a client ID typed by the user.
-- ChatGPT developer mode and Apps take OAuth, no auth, or mixed.
+- ChatGPT custom MCP servers (added under Plugins) and Apps take OAuth, no
+  auth, or mixed.
 
 Both follow the MCP authorisation spec (revision 2026-07-28, unchanged from
 2025-11-25 for what we use). One authorisation server opens both.
@@ -109,6 +110,7 @@ invalid.
 | `POST /api/mcp-oauth/revoke` (RFC 7009) | the token itself | 3 |
 | `POST /api/mcp` (accepts `klorn_oat_`) | access token | 4 |
 | `GET /api/mcp-oauth/grants`, `DELETE /api/mcp-oauth/grants/:id` | session | 5 |
+| `GET /api/mcp-oauth/grants/:id/activity` (also dark while write tools are off) | session | 5 |
 
 While live, a 401 from `POST /api/mcp` carries
 `WWW-Authenticate: Bearer resource_metadata="<issuer>/.well-known/oauth-protected-resource/api/mcp"`
@@ -280,16 +282,29 @@ the PR named.
   running yields a code the fence outlasts. It expires in ten minutes either
   way. A wiped user's access token gets a 401 at `/api/mcp`
   (`mcp-oauth-access-pg.test.ts`).
-- **Grant notification (PR 5).** Tell the user when an app is connected, with a
-  link to the connected-apps list. With that list it is the backstop for the
-  remaining phishing case above.
+- **Grant notification (PR 5, done).** When an app is connected, the user gets a
+  notice in the bell, in open clients and on their devices (quiet hours apply),
+  with a link to the connected-apps list (`notify/app-connected-notice.ts`). It
+  is sent once, after the replay check, and never on a refresh. The app's tokens
+  do not wait for it. Storing it is retried after 1 second and again 30 seconds
+  later, and a notice that is still not stored is reported to Sentry. With that
+  list it is the backstop for the remaining phishing case above.
+- **Connected apps (PR 5, done).** These routes need a session but no active
+  plan, so a lapsed user can still disconnect an app. Every query is limited to
+  the signed-in user: `revokeGrant`, which the token endpoints use, does not
+  check who asks. The list has every connection that can still be used (not
+  revoked, with an access token or an unspent refresh token that has not
+  expired), so connecting an app twice lists it twice. Disconnecting always gets
+  the same answer. Activity answers 404 with a `code` for any id that is not the
+  user's. The web hides the section only on a dark route's own 404. Any other
+  failure is shown as an error, never as an empty list.
 - **Principal id (PR 4, done).** `McpWriteAudit.apiKeyId` and
   `agentTierKeyId` hold `oauth:<grantId>` for a connected app. Every reader was
   checked: none joins to `ApiKey` or parses the id. The lane undo stores and
   restores it as is; the wipe goes by user and log retention by date; the
   refused-write throttle uses it as an opaque key. The API-key activity page
   looks the key up in `ApiKey` first, and its id pattern excludes `:`, so a
-  connected app's writes are not shown there. PR 5 shows them. The write cap is
+  connected app's writes are not shown there but under Connected apps (PR 5). The write cap is
   per user, so a key and an app share it.
 - **Revocation (PR 3, done).** RFC 7009: an empty 200 for any token, never
   revealing whether one existed; rate limited.
@@ -343,9 +358,11 @@ In the database (PR 3, migration `20261201020000_mcp_oauth_grants`), both with
    handling, expiry sweep, data wipe, log and Sentry redaction.
 4. `POST /api/mcp` accepts access tokens; `WWW-Authenticate`; rate-limit key
    for tokens; entitlement and allowlist checks on every call.
-5. Settings → Connected apps (list, revoke, what the app changed), the
-   notification when an app is connected, en/ko/zh strings, client docs
-   (claude.ai and ChatGPT), and the "Not supported yet" section.
+5. Settings → Integrations → Connected apps (list, disconnect, what the app
+   changed), the notification when an app is connected, en/ko/zh strings, client
+   docs (Claude and ChatGPT), the "Not supported yet" section, and
+   `readOnlyHint` on the MCP tools that change nothing (ChatGPT treats a tool
+   without it as a write).
 
 ## Before the flip
 
@@ -357,19 +374,34 @@ In the database (PR 3, migration `20261201020000_mcp_oauth_grants`), both with
   CSP regex in `scripts/cloudflare-pages.test.mjs` updated in the same change.
 - Security review of the whole flow (code replay, refresh reuse, open
   redirect, consent CSRF, token leakage in logs and Sentry).
-- End to end with a real claude.ai account and a ChatGPT plan that has
-  developer mode. Known risk: on 2026-04-16 OpenAI support said ChatGPT was
-  not detecting CIMD correctly; unconfirmed whether that is fixed.
+- End to end with a real claude.ai account and a ChatGPT plan that can add a
+  custom MCP server (Business, Enterprise or Edu; OpenAI says Pro is read-only).
+  Follow the steps in `connect-clients.md` exactly, the notice and the
+  connected-apps list included. Known risk: on 2026-04-16 OpenAI support said
+  ChatGPT was not detecting CIMD correctly; unconfirmed whether that is fixed.
+- Confirm that the API host the web app calls and `api.klorn.ai` are the same
+  service, since the connected-apps list uses the first.
+- `docs/mcp/connect-clients.md`, `README.md`, `docs/comparisons.md` and
+  `website/llms.txt`: say that hosted Klorn offers this.
+- Founder: decide whether the device push for a newly connected app should
+  ignore quiet hours. Today it respects them. The push is dropped, not delayed,
+  and only the bell and open clients show the notice.
+- Founder: decide what turning the flag off later should do. Today it stops
+  every token and hides the list, but a connection that has not expired works
+  again if the flag is turned back on.
 - Founder: decide whether a connection needs a maximum age (for example, approve
   again after a year). Today one lasts as long as the app keeps refreshing at
   least every 30 days, unless it is revoked or the subscription lapses.
 - Founder: privacy policy wording for mail data reaching a client the user
   connected, from the Google Limited Use angle as well.
 
-## Sources (checked 2026-11-29)
+## Sources (checked 2026-11-29; the OpenAI and Claude pages again 2026-12-01)
 
 - https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization
 - https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration
 - https://claude.com/docs/connectors/building/authentication
 - https://developers.openai.com/apps-sdk/build/auth
-- https://developers.openai.com/api/docs/guides/developer-mode
+- https://developers.openai.com/api/docs/guides/developer-mode (now "Add custom
+  MCP server")
+- https://help.openai.com/en/articles/12584461-developer-mode-and-full-mcp-connectors-in-chatgpt-beta
+- https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp

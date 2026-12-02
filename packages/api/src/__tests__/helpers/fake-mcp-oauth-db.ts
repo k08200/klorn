@@ -8,6 +8,7 @@
 
 type Row = Record<string, unknown>;
 type Where = Record<string, unknown>;
+type GrantWhere = Where & { tokens?: { some: Where } };
 
 function matchesField(value: unknown, condition: unknown): boolean {
   if (condition instanceof Date || condition === null || typeof condition !== "object") {
@@ -43,6 +44,13 @@ export function createFakeMcpOAuthDb() {
     }
     return { count: rows.length };
   };
+  /** Grants by their own fields and, through `tokens.some`, one of their tokens'. */
+  const findGrants = ({ tokens: relation, ...own }: GrantWhere): Row[] =>
+    grants.filter(
+      (grant) =>
+        matches(grant, own) &&
+        (!relation || tokens.some((t) => t.grantId === grant.id && matches(t, relation.some))),
+    );
   const updateWhere = (rows: Row[], where: Where, data: Row) => {
     const hit = rows.filter((row) => matches(row, where));
     return {
@@ -62,17 +70,17 @@ export function createFakeMcpOAuthDb() {
         users.find((user) => matches(user, where)) ?? null,
     },
     mcpOAuthGrant: {
-      /** A grant by its own fields and, through `tokens.some`, one of its tokens'. */
-      findFirst: async ({ where }: { where: Where & { tokens?: { some: Where } } }) => {
-        const { tokens: relation, ...own } = where;
-        const holdsToken = (grant: Row) =>
-          !relation || tokens.some((t) => t.grantId === grant.id && matches(t, relation.some));
-        return grants.find((grant) => matches(grant, own) && holdsToken(grant)) ?? null;
-      },
+      findFirst: async ({ where }: { where: GrantWhere }) => findGrants(where)[0] ?? null,
+      /** Newest first, as every caller asks. */
+      findMany: async ({ where }: { where: GrantWhere }) =>
+        [...findGrants(where)].sort((a, b) => Number(b.createdAt) - Number(a.createdAt)),
       create: async ({ data }: { data: Row & { tokens?: { createMany: { data: Row[] } } } }) => {
         await beforeGrantInsert();
         const { tokens: nested, ...grant } = data;
-        grants = [...grants, { lastUsedAt: null, revokedAt: null, ...grant }];
+        grants = [
+          ...grants,
+          { createdAt: new Date(), lastUsedAt: null, revokedAt: null, ...grant },
+        ];
         if (nested) addTokens(nested.createMany.data, grant.id);
         return grant;
       },
