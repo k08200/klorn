@@ -95,6 +95,8 @@ export async function openCommitmentForCandidateTransition(
       description: `Auto-opened when candidate moved to ${nextStatus}.`,
       kind: "DELIVERABLE",
       owner: spec.owner,
+      // The user's own status change opens it, not words anyone wrote.
+      madeBy: "USER",
       counterpartyName: candidate.name,
       counterpartyEmail: candidate.contactEmail,
       dueAt,

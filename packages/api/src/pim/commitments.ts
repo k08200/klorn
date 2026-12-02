@@ -6,7 +6,13 @@
  * commitments via the producer in attention-mirror.ts.
  */
 
-import type { Commitment, CommitmentKind, CommitmentOwner, CommitmentSource } from "@prisma/client";
+import type {
+  Commitment,
+  CommitmentAuthor,
+  CommitmentKind,
+  CommitmentOwner,
+  CommitmentSource,
+} from "@prisma/client";
 import { prisma } from "../db.js";
 import {
   deleteAttentionForCommitments,
@@ -18,6 +24,11 @@ export interface CommitmentInput {
   description?: string | null;
   kind?: CommitmentKind;
   owner?: CommitmentOwner;
+  /**
+   * Who wrote the message the promise was read from (Commitment.madeBy).
+   * Required, so no new writer can leave it unknown; recorded on create only.
+   */
+  madeBy: CommitmentAuthor;
   counterpartyName?: string | null;
   counterpartyEmail?: string | null;
   contactId?: string | null;
@@ -101,6 +112,7 @@ export async function upsertCommitment(
       description: input.description ?? null,
       kind: input.kind ?? "DELIVERABLE",
       owner: input.owner ?? "USER",
+      madeBy: input.madeBy,
       counterpartyName: input.counterpartyName ?? null,
       counterpartyEmail: input.counterpartyEmail ?? null,
       contactId: input.contactId ?? null,

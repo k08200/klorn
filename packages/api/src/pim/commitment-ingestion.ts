@@ -11,7 +11,7 @@
  */
 
 import { createHash } from "node:crypto";
-import type { CommitmentKind, CommitmentSource } from "@prisma/client";
+import type { CommitmentAuthor, CommitmentKind, CommitmentSource } from "@prisma/client";
 import { prisma } from "../db.js";
 import { isAutomatedSender } from "../judge/keyword-policy.js";
 import type { ProviderCredentials } from "../providers/index.js";
@@ -116,6 +116,17 @@ function ownerForCandidate(
   return candidate.owner;
 }
 
+/**
+ * Who wrote the message (Commitment.madeBy). The same reading of the source
+ * as ownerForCandidate: a message in another person's voice is theirs unless
+ * the caller says the user wrote it, and chat or notes are the user's own.
+ * Never KLORN: Klorn's own sends are not ingested here (mail/outgoing-mail.ts).
+ */
+function madeByFor(input: CommitmentIngestionInput): CommitmentAuthor {
+  if (!SENDERS_VOICE_SOURCES.has(input.sourceType)) return "USER";
+  return input.senderIsUser === true ? "USER" : "COUNTERPARTY";
+}
+
 /** Below the 0.7 confirmation line (pim/commitment-confirmation.ts). */
 const SUGGESTED_MAX_CONFIDENCE = 0.69;
 
@@ -155,6 +166,7 @@ function buildCommitmentInput(
     description: input.contextTitle ? compactText(input.contextTitle, 180) : null,
     kind: refinement?.kind ?? kindForCandidate(candidate),
     owner,
+    madeBy: madeByFor(input),
     counterpartyName: refinement?.counterpartyName ?? null,
     // Set counterpartyEmail from the email sender when the counterparty owns the commitment
     counterpartyEmail: owner === "COUNTERPARTY" ? (input.senderEmail ?? null) : null,

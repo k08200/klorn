@@ -2732,6 +2732,13 @@ model Commitment {
   // Who owes the action. USER = "I will send X" (we owe), COUNTERPARTY = "Sarah
   // will send X" (they owe), TEAM = shared, UNKNOWN = couldn't tell.
   owner       CommitmentOwner  @default(USER)
+  /// Who wrote the message the promise was read from, which is not who has to
+  /// act (`owner`): "I'll send it" in a received mail is the counterparty's,
+  /// and a to-do Klorn opens after writing to someone for the user is KLORN's.
+  /// Set when the row is created and never changed by re-ingestion (a reply
+  /// quoting the promise is written by someone else). UNKNOWN for rows from
+  /// before it was recorded (migration 20261202020000_commitment_made_by).
+  madeBy      CommitmentAuthor @default(UNKNOWN)
 
   counterpartyName  String?
   counterpartyEmail String? // lowercased sender email; set by ingestion pipeline
@@ -2814,6 +2821,14 @@ enum CommitmentOwner {
   USER
   COUNTERPARTY
   TEAM
+  UNKNOWN
+}
+
+/// Who wrote the words a commitment was read from (Commitment.madeBy).
+enum CommitmentAuthor {
+  USER
+  KLORN
+  COUNTERPARTY
   UNKNOWN
 }
 

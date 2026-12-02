@@ -82,4 +82,39 @@ describe("upsertCommitment — re-ingesting the same promise", () => {
 
     expect(mocks.update.mock.calls[0][0].data.dueAt).toBe(LATER_DUE);
   });
+
+  it("never changes who wrote the promise: a reply quoting it is written by someone else", async () => {
+    mocks.findUnique.mockResolvedValueOnce(existingRow(FIRST_DUE));
+
+    await upsertCommitment("u-1", {
+      title: "내일 보내드릴게요",
+      madeBy: "COUNTERPARTY",
+      dedupKey: "email:t-1:abc",
+    });
+
+    expect(mocks.update.mock.calls[0][0].data).not.toHaveProperty("madeBy");
+  });
+});
+
+describe("upsertCommitment — a new promise", () => {
+  beforeEach(() => {
+    mocks.findUnique.mockReset();
+    mocks.create.mockReset();
+    mocks.create.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
+      id: "c-2",
+      ...data,
+    }));
+  });
+
+  it("records who wrote it", async () => {
+    mocks.findUnique.mockResolvedValueOnce(null);
+
+    await upsertCommitment("u-1", {
+      title: "I will send the deck",
+      madeBy: "USER",
+      dedupKey: "email:t-2:def",
+    });
+
+    expect(mocks.create.mock.calls[0][0].data.madeBy).toBe("USER");
+  });
 });

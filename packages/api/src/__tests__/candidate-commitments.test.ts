@@ -50,6 +50,8 @@ describe("openCommitmentForCandidateTransition", () => {
     const call = upsertCalls[0] as { userId: string; input: Record<string, unknown> };
     expect(call.userId).toBe("user-1");
     expect(call.input.owner).toBe("USER");
+    // The user's own status change made it, not anything someone wrote.
+    expect(call.input.madeBy).toBe("USER");
     expect(call.input.title).toBe("Send interview request to Jaewoo Kim");
     expect(call.input.dedupKey).toBe("candidate_intake:intake-1:SHORTLISTED");
     expect(call.input.sourceId).toBe("email-1");
