@@ -83,12 +83,40 @@ describe("upsertCommitment — re-ingesting the same promise", () => {
     expect(mocks.update.mock.calls[0][0].data.dueAt).toBe(LATER_DUE);
   });
 
-  it("never changes who wrote the promise: a reply quoting it is written by someone else", async () => {
-    mocks.findUnique.mockResolvedValueOnce(existingRow(FIRST_DUE));
+  it("keeps the author when the same promise is read again from the same author", async () => {
+    mocks.findUnique.mockResolvedValueOnce({ ...existingRow(FIRST_DUE), madeBy: "USER" });
 
     await upsertCommitment("u-1", {
       title: "내일 보내드릴게요",
-      madeBy: "COUNTERPARTY",
+      madeBy: "USER",
+      dedupKey: "email:t-1:abc",
+    });
+
+    expect(mocks.update.mock.calls[0][0].data).not.toHaveProperty("madeBy");
+  });
+
+  it.each([
+    ["USER", "COUNTERPARTY"],
+    ["COUNTERPARTY", "USER"],
+    ["KLORN", "USER"],
+  ] as const)("a %s promise read again as %s no longer has a known author (UNKNOWN)", async (first, again) => {
+    mocks.findUnique.mockResolvedValueOnce({ ...existingRow(FIRST_DUE), madeBy: first });
+
+    await upsertCommitment("u-1", {
+      title: "내일 보내드릴게요",
+      madeBy: again,
+      dedupKey: "email:t-1:abc",
+    });
+
+    expect(mocks.update.mock.calls[0][0].data.madeBy).toBe("UNKNOWN");
+  });
+
+  it("never upgrades an UNKNOWN author: a later reading cannot vouch for an earlier one", async () => {
+    mocks.findUnique.mockResolvedValueOnce({ ...existingRow(FIRST_DUE), madeBy: "UNKNOWN" });
+
+    await upsertCommitment("u-1", {
+      title: "내일 보내드릴게요",
+      madeBy: "USER",
       dedupKey: "email:t-1:abc",
     });
 

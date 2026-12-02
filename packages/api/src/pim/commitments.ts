@@ -97,6 +97,12 @@ export async function upsertCommitment(
           dueText: input.dueText ?? existing.dueText,
           confidence: input.confidence ?? existing.confidence,
           evidenceText: input.evidenceText ?? existing.evidenceText,
+          // The author is recorded once. A reading by someone else (a reply
+          // quoting the promise, or a forged copy) means nobody can vouch for
+          // it any more: UNKNOWN, and never back up again.
+          ...(existing.madeBy !== "UNKNOWN" && existing.madeBy !== input.madeBy
+            ? { madeBy: "UNKNOWN" as const }
+            : {}),
         },
       });
       await upsertAttentionForCommitment(commitment);

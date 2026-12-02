@@ -450,7 +450,6 @@ describe("extractAndUpsertCommitmentsFromText", () => {
 
     it.each([
       ["EMAIL", false, "COUNTERPARTY"],
-      ["EMAIL", true, "USER"],
       ["KAKAO", false, "COUNTERPARTY"],
       ["KAKAO", true, "USER"],
       // Klorn stores only other people's Slack messages.
@@ -465,6 +464,25 @@ describe("extractAndUpsertCommitmentsFromText", () => {
         sourceId: `${sourceType}-1`,
         text: PROMISE,
         ...(senderIsUser === undefined ? {} : { senderIsUser }),
+      });
+
+      expect(madeByOfLastRow()).toBe(madeBy);
+    });
+
+    it.each([
+      [true, "USER"],
+      // A From header naming the user proves nothing without the domain's
+      // DMARC pass: anyone can write it. Unknown, never the user's.
+      [false, "UNKNOWN"],
+      [undefined, "UNKNOWN"],
+    ] as const)("mail from the user's own address with authentication %s is written by %s", async (senderAuthenticated, madeBy) => {
+      await extractAndUpsertCommitmentsFromText({
+        userId: "user-1",
+        sourceType: "EMAIL",
+        sourceId: "email-self",
+        text: PROMISE,
+        senderIsUser: true,
+        ...(senderAuthenticated === undefined ? {} : { senderAuthenticated }),
       });
 
       expect(madeByOfLastRow()).toBe(madeBy);

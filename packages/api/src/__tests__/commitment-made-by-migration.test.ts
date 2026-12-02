@@ -29,9 +29,9 @@ const sql = () =>
 const schema = () => readFileSync(join(prismaDir, "schema.prisma"), "utf8");
 
 describe("Commitment.madeBy migration", () => {
-  it("is the newest migration when it lands", () => {
+  it("exists as a migration directory, after the SentMessage thread index", () => {
     expect(migrationNames).toContain(MIGRATION);
-    expect(migrationNames.filter((name) => name > MIGRATION)).toEqual([]);
+    expect(MIGRATION > "20261201120000_sent_message_thread_index").toBe(true);
   });
 
   it("creates the four authors, with UNKNOWN for rows no one can vouch for", () => {
