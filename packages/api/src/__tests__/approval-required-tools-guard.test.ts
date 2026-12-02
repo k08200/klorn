@@ -84,21 +84,37 @@ describe("calendar changes need per-action approval", () => {
     }
   });
 
-  it("only pim/calendar.ts and the providers write to a calendar provider", () => {
-    // A session's write methods, and the Google API's own event writes.
-    const providerWrites = filesCalling(
-      /\bsession\.(?:createEvent|updateEvent|deleteEvent)\(|\bevents\.(?:insert|patch|update|delete|move|import|quickAdd)\(/,
+  it("only pim/calendar.ts and the Google provider write calendar events", () => {
+    // Google is the only provider Klorn writes to; the others refuse every write.
+    // A session's write methods, under any receiver name:
+    expect(filesCalling(/\.\s*(?:createEvent|updateEvent|deleteEvent)\(/)).toEqual([
+      "pim/calendar.ts",
+    ]);
+    // The Google API's own event writes:
+    expect(filesCalling(/\bevents\.(?:insert|patch|update|delete|move|import|quickAdd)\(/)).toEqual(
+      ["pim/calendar-providers/google.ts"],
     );
-
-    expect(providerWrites).toEqual(["pim/calendar-providers/google.ts", "pim/calendar.ts"]);
+    // Building a Google Calendar client at all (meeting.ts only reads with it):
+    expect(filesCalling(/\bgoogle\.calendar\(/)).toEqual([
+      "pim/calendar-providers/google.ts",
+      "pim/meeting.ts",
+    ]);
   });
 
-  it("pim/calendar.ts's writers are called only by the executor (approval checked) and the user's own routes", () => {
-    // A new caller must either go through the executor's approval check or be
-    // a route where the user acts on that one event. Add it here only then.
-    const callers = filesCalling(
-      /import\s*\{[^}]*\b(?:createEvent|updateEvent|deleteEvent)\b[^}]*\}\s*from\s*"[./]*\/?pim\/calendar\.js"/,
-    );
+  it("pim/calendar.ts's writers reach only the executor (approval checked) and the user's own routes", () => {
+    // Any file that refers to a calendar.js module and names one of its
+    // writers: a named, renamed, namespace or dynamic import, or a re-export.
+    // A new one must either go through the executor's approval check or be a
+    // route where the user acts on that one event. Add it here only then.
+    const callers = sourceFiles()
+      .filter(
+        ([path, text]) =>
+          path !== "pim/calendar.ts" &&
+          /calendar\.js["']/.test(text) &&
+          /\b(?:createEvent|updateEvent|deleteEvent)\b/.test(text),
+      )
+      .map(([path]) => path)
+      .sort();
 
     expect(callers).toEqual(["agentcore/tool-executor.ts", "routes/calendar.ts"]);
   });
