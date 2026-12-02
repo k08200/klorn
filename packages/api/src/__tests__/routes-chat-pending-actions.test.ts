@@ -277,7 +277,33 @@ describe("POST /api/chat/pending-actions/:actionId/approve — execution idempot
       "create_event",
       { summary: "Standup", start_time: "2026-06-13T09:00:00Z" },
       null,
+      // The executor checks this approval itself before it changes the calendar.
+      { approvedActionId: "pa-1" },
     );
+    await app.close();
+  });
+
+  it.each([
+    ["create_event", false],
+    ["delete_event", false],
+    ["send_email", false],
+    ["create_note", true],
+  ])('"always allow" on an approved %s is saved only for a pre-approvable tool (saved: %s)', async (toolName, saved) => {
+    row = makeRow({ toolName, toolArgs: {} });
+    const { prisma } = (await import("../db.js")) as unknown as {
+      prisma: { automationConfig: { upsert: ReturnType<typeof vi.fn> } };
+    };
+    prisma.automationConfig.upsert.mockClear();
+
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/chat/pending-actions/pa-1/approve",
+      payload: { autoAllow: true },
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(prisma.automationConfig.upsert).toHaveBeenCalledTimes(saved ? 1 : 0);
     await app.close();
   });
 

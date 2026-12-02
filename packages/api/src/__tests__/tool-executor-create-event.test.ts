@@ -16,10 +16,12 @@ const createEventMock = vi.fn();
 const checkConflictsMock = vi.fn();
 const calendarEventFindFirst = vi.fn();
 const calendarEventCreate = vi.fn();
+const pendingActionFindFirst = vi.fn();
 
 vi.mock("../db.js", () => ({
   prisma: {
     calendarEvent: { findFirst: calendarEventFindFirst, create: calendarEventCreate },
+    pendingAction: { findFirst: pendingActionFindFirst },
   },
   db: {},
 }));
@@ -90,8 +92,17 @@ const args = {
   end_time: "2026-08-01T11:00:00+09:00",
 };
 
+/** The outbox's call for an action the user approved (APPROVED_ACTION below). */
+function approvedCreate(input: Record<string, unknown>) {
+  return executeToolCall(userId, "create_event", input, null, { approvedActionId: "pa-1" });
+}
+
+/** The approve route's claim: this user's create_event, approved with exactly these arguments. */
+const APPROVED_ACTION = { toolArgs: args };
+
 beforeEach(() => {
   vi.clearAllMocks();
+  pendingActionFindFirst.mockResolvedValue(APPROVED_ACTION);
   calendarEventFindFirst.mockResolvedValue(null); // no ±30min dup by default
   checkConflictsMock.mockResolvedValue({
     hasConflicts: false,
@@ -106,7 +117,7 @@ beforeEach(() => {
 
 describe("create_event — conflict enforcement (#743)", () => {
   it("checks for conflicts before creating the event", async () => {
-    await executeToolCall(userId, "create_event", args);
+    await approvedCreate(args);
     expect(checkConflictsMock).toHaveBeenCalledWith(userId, args.start_time, args.end_time);
     expect(createEventMock).toHaveBeenCalled();
   });
@@ -120,7 +131,7 @@ describe("create_event — conflict enforcement (#743)", () => {
       message: "Found 1 conflicting event(s) in this time range.",
     });
 
-    const result = JSON.parse(await executeToolCall(userId, "create_event", args));
+    const result = JSON.parse(await approvedCreate(args));
 
     expect(createEventMock).not.toHaveBeenCalled();
     expect(calendarEventCreate).not.toHaveBeenCalled();
@@ -147,7 +158,7 @@ describe("create_event — conflict enforcement (#743)", () => {
       message: "Found 2 conflicting event(s) in this time range.",
     });
 
-    const result = JSON.parse(await executeToolCall(userId, "create_event", args));
+    const result = JSON.parse(await approvedCreate(args));
 
     expect(JSON.stringify(result)).not.toContain("Layoff planning");
     expect(result.conflicts[0]).toMatchObject({ calendar: "linked", readOnly: true });
@@ -155,19 +166,19 @@ describe("create_event — conflict enforcement (#743)", () => {
   });
 
   it("books normally when the checker finds no conflicts", async () => {
-    const result = JSON.parse(await executeToolCall(userId, "create_event", args));
+    const result = JSON.parse(await approvedCreate(args));
     expect(createEventMock).toHaveBeenCalled();
     expect(result.eventId).toBe("g-event-1");
   });
 
   it("fails open (still books) when checkConflicts itself errors out, e.g. Google not connected", async () => {
     checkConflictsMock.mockResolvedValue({ error: "Google Calendar not connected." });
-    await executeToolCall(userId, "create_event", args);
+    await approvedCreate(args);
     expect(createEventMock).toHaveBeenCalled();
   });
 
   it("C1 dual-write: a booked Google event is stored as GOOGLE with externalId = its Google id", async () => {
-    await executeToolCall(userId, "create_event", args);
+    await approvedCreate(args);
     const data = (calendarEventCreate.mock.calls[0]?.[0] as { data: Record<string, unknown> }).data;
     expect(data).toMatchObject({
       googleId: "g-event-1",
@@ -179,7 +190,7 @@ describe("create_event — conflict enforcement (#743)", () => {
 
   it("C1 dual-write: a success result with no event id is stored as LOCAL with no externalId", async () => {
     createEventMock.mockResolvedValue({ success: true });
-    await executeToolCall(userId, "create_event", args);
+    await approvedCreate(args);
     const data = (calendarEventCreate.mock.calls[0]?.[0] as { data: Record<string, unknown> }).data;
     expect(data).toMatchObject({
       googleId: null,
@@ -195,7 +206,7 @@ describe("create_event — conflict enforcement (#743)", () => {
       title: "Piano lesson",
       startTime: new Date(args.start_time),
     });
-    const result = JSON.parse(await executeToolCall(userId, "create_event", args));
+    const result = JSON.parse(await approvedCreate(args));
     expect(result.skipped).toBe(true);
     expect(result.existingEventId).toBe("dup-1");
     expect(checkConflictsMock).not.toHaveBeenCalled();
@@ -228,7 +239,7 @@ describe("create_event — the ±30 min duplicate check and linked calendars (C2
     if (flag === undefined) delete process.env.LINKED_CALENDAR_SYNC_ENABLED;
     else process.env.LINKED_CALENDAR_SYNC_ENABLED = flag;
 
-    await executeToolCall(userId, "create_event", args);
+    await approvedCreate(args);
 
     expect(dupWhere().sourceAccountId).toBeNull();
   });
@@ -237,7 +248,7 @@ describe("create_event — the ±30 min duplicate check and linked calendars (C2
     process.env.LINKED_CALENDAR_SYNC_ENABLED = "true";
     slotHoldsOnly({ id: "linked-ev", title: "Work standup", sourceAccountId: "acct-1" });
 
-    const result = JSON.parse(await executeToolCall(userId, "create_event", args));
+    const result = JSON.parse(await approvedCreate(args));
 
     expect(result.existingEventId).toBeUndefined();
     expect(result.skipped).not.toBe(true);
@@ -250,7 +261,7 @@ describe("create_event — the ±30 min duplicate check and linked calendars (C2
     process.env.LINKED_CALENDAR_SYNC_ENABLED = "true";
     slotHoldsOnly({ id: "primary-ev", title: "Piano lesson", sourceAccountId: null });
 
-    const result = JSON.parse(await executeToolCall(userId, "create_event", args));
+    const result = JSON.parse(await approvedCreate(args));
 
     expect(result.skipped).toBe(true);
     expect(result.existingEventId).toBe("primary-ev");
@@ -267,9 +278,86 @@ describe("create_event — the ±30 min duplicate check and linked calendars (C2
       message: "Found 1 conflicting event(s) in this time range.",
     });
 
-    const result = JSON.parse(await executeToolCall(userId, "create_event", args));
+    const result = JSON.parse(await approvedCreate(args));
 
     expect(result.skipped).toBe(true);
     expect(createEventMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("calendar changes run only for an action the user approved", () => {
+  /** Nothing about the calendar was read or written. */
+  function expectUntouched() {
+    expect(calendarEventFindFirst).not.toHaveBeenCalled();
+    expect(checkConflictsMock).not.toHaveBeenCalled();
+    expect(createEventMock).not.toHaveBeenCalled();
+    expect(calendarEventCreate).not.toHaveBeenCalled();
+  }
+
+  it("refuses create_event with no approved action, before reading or writing anything", async () => {
+    const result = JSON.parse(await executeToolCall(userId, "create_event", args));
+
+    expect(result).toMatchObject({ code: "ACTION_REFUSED" });
+    expect(result.error).toMatch(/approves/);
+    expect(pendingActionFindFirst).not.toHaveBeenCalled();
+    expectUntouched();
+  });
+
+  it("refuses delete_event with no approved action", async () => {
+    const result = JSON.parse(await executeToolCall(userId, "delete_event", { event_id: "evt-1" }));
+
+    expect(result).toMatchObject({ code: "ACTION_REFUSED" });
+  });
+
+  it("looks the approval up by this user, this tool and the approve route's claim", async () => {
+    await approvedCreate(args);
+
+    expect(pendingActionFindFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "pa-1", userId, toolName: "create_event", status: "EXECUTED" },
+      }),
+    );
+    expect(createEventMock).toHaveBeenCalled();
+  });
+
+  it("refuses when no such approved action exists (another user's, another tool's, or never approved)", async () => {
+    pendingActionFindFirst.mockResolvedValue(null);
+
+    const result = JSON.parse(await approvedCreate(args));
+
+    expect(result).toMatchObject({ code: "ACTION_REFUSED" });
+    expectUntouched();
+  });
+
+  it("refuses arguments that differ from the ones the user approved", async () => {
+    const result = JSON.parse(
+      await approvedCreate({ ...args, start_time: "2026-08-01T22:00:00+09:00" }),
+    );
+
+    expect(result).toMatchObject({ code: "ACTION_REFUSED" });
+    expectUntouched();
+  });
+
+  it("accepts the approved arguments in any key order, and a legacy row stored as a JSON string", async () => {
+    pendingActionFindFirst.mockResolvedValue({
+      toolArgs: JSON.stringify({
+        end_time: args.end_time,
+        summary: args.summary,
+        start_time: args.start_time,
+      }),
+    });
+
+    await approvedCreate(args);
+
+    expect(createEventMock).toHaveBeenCalled();
+  });
+
+  it("refuses a stored approval it cannot read", async () => {
+    pendingActionFindFirst.mockResolvedValue({ toolArgs: "{not json" });
+
+    const result = JSON.parse(await approvedCreate(args));
+
+    expect(result).toMatchObject({ code: "ACTION_REFUSED" });
+    expectUntouched();
   });
 });

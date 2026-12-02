@@ -72,15 +72,15 @@ describe("PATCH /api/automations alwaysAllowedTools validation", () => {
     const res = await app.inject({
       method: "PATCH",
       url: "/api/automations",
-      payload: { alwaysAllowedTools: ["create_event", "create_note"] },
+      payload: { alwaysAllowedTools: ["create_contact", "create_note"] },
     });
 
     expect(res.statusCode).toBe(200);
     const body = res.json();
-    expect(body.alwaysAllowedTools).toEqual(["create_event", "create_note"]);
+    expect(body.alwaysAllowedTools).toEqual(["create_contact", "create_note"]);
 
     const call = upsertSpy.mock.calls[0][0];
-    expect(call.update.alwaysAllowedTools).toEqual(["create_event", "create_note"]);
+    expect(call.update.alwaysAllowedTools).toEqual(["create_contact", "create_note"]);
     await app.close();
   });
 
@@ -89,15 +89,30 @@ describe("PATCH /api/automations alwaysAllowedTools validation", () => {
     const res = await app.inject({
       method: "PATCH",
       url: "/api/automations",
-      payload: { alwaysAllowedTools: ["send_email", "create_event"] },
+      payload: { alwaysAllowedTools: ["send_email", "create_note"] },
     });
 
     expect(res.statusCode).toBe(200);
     const body = res.json();
-    expect(body.alwaysAllowedTools).toEqual(["create_event"]);
+    expect(body.alwaysAllowedTools).toEqual(["create_note"]);
 
     const call = upsertSpy.mock.calls[0][0];
-    expect(call.update.alwaysAllowedTools).toEqual(["create_event"]);
+    expect(call.update.alwaysAllowedTools).toEqual(["create_note"]);
+    await app.close();
+  });
+
+  it("does not allow a calendar change to be pre-approved: each event is approved on its own", async () => {
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "PATCH",
+      url: "/api/automations",
+      payload: { alwaysAllowedTools: ["create_event", "delete_event", "create_note"] },
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json().alwaysAllowedTools).toEqual(["create_note"]);
+    const call = upsertSpy.mock.calls[0][0];
+    expect(call.update.alwaysAllowedTools).toEqual(["create_note"]);
     await app.close();
   });
 
@@ -157,16 +172,16 @@ describe("PATCH /api/automations alwaysAllowedTools validation", () => {
       method: "PATCH",
       url: "/api/automations",
       payload: {
-        alwaysAllowedTools: ["create_event", "delete_email", "archive_email", "delete_task"],
+        alwaysAllowedTools: ["create_note", "delete_email", "archive_email", "delete_task"],
       },
     });
 
     expect(res.statusCode).toBe(200);
     const body = res.json();
-    expect(body.alwaysAllowedTools).toEqual(["create_event"]);
+    expect(body.alwaysAllowedTools).toEqual(["create_note"]);
 
     const call = upsertSpy.mock.calls[0][0];
-    expect(call.update.alwaysAllowedTools).toEqual(["create_event"]);
+    expect(call.update.alwaysAllowedTools).toEqual(["create_note"]);
     await app.close();
   });
 
@@ -175,12 +190,12 @@ describe("PATCH /api/automations alwaysAllowedTools validation", () => {
     const res = await app.inject({
       method: "PATCH",
       url: "/api/automations",
-      payload: { alwaysAllowedTools: ["create_event", "hack_the_planet", "rm_rf_slash"] },
+      payload: { alwaysAllowedTools: ["create_note", "hack_the_planet", "rm_rf_slash"] },
     });
 
     expect(res.statusCode).toBe(200);
     const body = res.json();
-    expect(body.alwaysAllowedTools).toEqual(["create_event"]);
+    expect(body.alwaysAllowedTools).toEqual(["create_note"]);
     await app.close();
   });
 
@@ -189,12 +204,12 @@ describe("PATCH /api/automations alwaysAllowedTools validation", () => {
     const res = await app.inject({
       method: "PATCH",
       url: "/api/automations",
-      payload: { alwaysAllowedTools: ["create_event", "create_event", "create_note"] },
+      payload: { alwaysAllowedTools: ["create_contact", "create_contact", "create_note"] },
     });
 
     expect(res.statusCode).toBe(200);
     const body = res.json();
-    expect(body.alwaysAllowedTools).toEqual(["create_event", "create_note"]);
+    expect(body.alwaysAllowedTools).toEqual(["create_contact", "create_note"]);
     await app.close();
   });
 
@@ -234,7 +249,7 @@ describe("PATCH /api/automations alwaysAllowedTools validation", () => {
       method: "PATCH",
       url: "/api/automations",
       payload: {
-        alwaysAllowedTools: ["send_email", "create_event"],
+        alwaysAllowedTools: ["send_email", "create_note"],
         forbidden_field: "should not reach upsert",
         userId: "other-user-id",
       },
@@ -267,7 +282,8 @@ describe("GET /api/automations", () => {
       autonomousAgent: true,
       agentMode: "AUTO",
       agentIntervalMin: 5,
-      alwaysAllowedTools: ["send_email", "create_event"],
+      // create_event was pre-approvable before calendar changes needed their own approval.
+      alwaysAllowedTools: ["send_email", "create_event", "create_note"],
     });
 
     const app = await buildApp();
@@ -275,7 +291,7 @@ describe("GET /api/automations", () => {
 
     expect(res.statusCode).toBe(200);
     const body = res.json();
-    expect(body.alwaysAllowedTools).toEqual(["create_event"]);
+    expect(body.alwaysAllowedTools).toEqual(["create_note"]);
     expect(body.agentModes.map((m: { mode: string }) => m.mode)).toEqual([
       "SHADOW",
       "SUGGEST",
@@ -288,9 +304,12 @@ describe("GET /api/automations", () => {
     });
     // The whitelist must only contain MEDIUM-risk tools the user may pre-approve.
     expect(body.preApprovableTools).toEqual(
-      expect.arrayContaining(["create_event", "create_note", "update_contact", "create_contact"]),
+      expect.arrayContaining(["create_note", "update_contact", "create_contact"]),
     );
     expect(body.preApprovableTools).not.toContain("send_email");
+    // A calendar change is approved event by event, never in advance.
+    expect(body.preApprovableTools).not.toContain("create_event");
+    expect(body.preApprovableTools).not.toContain("delete_event");
     // HIGH-risk tools must never appear in the whitelist.
     expect(body.preApprovableTools).not.toContain("delete_email");
     expect(body.preApprovableTools).not.toContain("archive_email");
