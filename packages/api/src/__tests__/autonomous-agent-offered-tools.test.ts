@@ -169,6 +169,52 @@ describe("the agent runs only the tools it offered", () => {
   });
 });
 
+describe("one refused call does not stop the rest", () => {
+  it("a refused call and an offered call in one turn: the offered one still runs", async () => {
+    const reply = toolCallReply("create_event", EVENT_ARGS);
+    reply.choices[0].message.tool_calls.push({
+      id: "call-2",
+      type: "function",
+      function: { name: "list_events", arguments: JSON.stringify({ max_results: 3 }) },
+    });
+    mocks.createCompletion.mockResolvedValueOnce(reply).mockResolvedValueOnce(DONE);
+
+    await runAgentForUser(`user-offered-${run}`, "SUGGEST");
+
+    expect(mocks.executeToolCall).toHaveBeenCalledTimes(1);
+    expect(mocks.executeToolCall).toHaveBeenCalledWith(expect.any(String), "list_events", {
+      max_results: 3,
+    });
+    expect(answerToCall1()).toMatch(/not available/i);
+  });
+});
+
+describe("AUTO calls tools directly", () => {
+  it("propose_action, which AUTO does not offer, is refused and creates no proposal", async () => {
+    let proposals = 0;
+    mocks.overrides.set("pendingAction.create", (args) => {
+      proposals += 1;
+      return { id: "pa-row", ...((args as { data?: object })?.data ?? {}) };
+    });
+    mocks.createCompletion
+      .mockResolvedValueOnce(
+        toolCallReply("propose_action", {
+          message: "Book a review with Minsu",
+          toolName: "create_event",
+          toolArgs: EVENT_ARGS,
+        }),
+      )
+      .mockResolvedValueOnce(DONE);
+
+    await runAgentForUser(`user-auto-${run}`, "AUTO");
+
+    expect(offeredOnFirstCall()).not.toContain("propose_action");
+    expect(proposals).toBe(0);
+    expect(mocks.executeToolCall).not.toHaveBeenCalled();
+    expect(answerToCall1()).toMatch(/not available/i);
+  });
+});
+
 describe("AUTO never pre-approves a calendar change", () => {
   it("create_event saved as always-allowed before this change still becomes an approval request", async () => {
     mocks.overrides.set("automationConfig.findUnique", () => ({

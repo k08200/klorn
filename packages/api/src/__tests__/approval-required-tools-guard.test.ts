@@ -5,7 +5,9 @@
  * a tool needing per-action approval becomes pre-approvable.
  */
 
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   APPROVAL_REQUIRED_TOOLS,
@@ -15,8 +17,32 @@ import {
 import { isFloorAction } from "../judge/attention-floor.js";
 
 const EXECUTOR = readFileSync(new URL("../agentcore/tool-executor.ts", import.meta.url), "utf8");
+const SRC = fileURLToPath(new URL("..", import.meta.url));
 
-/** Calls in the executor that change a calendar (pim/calendar.ts writers). */
+/** Every non-test source file under src/, as [path relative to src, text]. */
+function sourceFiles(dir: string = SRC): [string, string][] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry): [string, string][] => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return entry.name === "__tests__" ? [] : sourceFiles(path);
+    if (!entry.name.endsWith(".ts") || entry.name.endsWith(".test.ts")) return [];
+    return [[relative(SRC, path), readFileSync(path, "utf8")]];
+  });
+}
+
+/** Files that call `pattern`, by path relative to src. */
+function filesCalling(pattern: RegExp): string[] {
+  return sourceFiles()
+    .filter(([, text]) => pattern.test(text))
+    .map(([path]) => path)
+    .sort();
+}
+
+/**
+ * Calls in the executor that change a calendar (pim/calendar.ts writers). A
+ * tripwire, not a parser: a call is credited to the nearest `case` above it, so
+ * a nested switch or fall-through labels can mislead it. The two source-wide
+ * guards below catch a write that does not go through these names at all.
+ */
 const CALENDAR_WRITE_CALL = /\b(?:createEvent|updateEvent|deleteEvent)\(/g;
 const CASE_LABEL = /case "([a-z_]+)":/g;
 
@@ -43,10 +69,10 @@ describe("calendar changes need per-action approval", () => {
 
   it("the executor checks the approval before its switch, for every member", () => {
     const check = EXECUTOR.indexOf("APPROVAL_REQUIRED_TOOLS.has(functionName)");
-    const firstCase = EXECUTOR.search(CASE_LABEL);
+    const dispatch = EXECUTOR.indexOf("switch (functionName)");
 
     expect(check).toBeGreaterThan(0);
-    expect(check).toBeLessThan(firstCase);
+    expect(dispatch).toBeGreaterThan(check);
   });
 
   it("no tool needing per-action approval, no send and no HIGH-risk tool is pre-approvable", () => {
@@ -56,5 +82,24 @@ describe("calendar changes need per-action approval", () => {
       expect(tool).not.toBe("send_email");
       expect(TOOL_RISK_LEVELS.get(tool)).not.toBe("HIGH");
     }
+  });
+
+  it("only pim/calendar.ts and the providers write to a calendar provider", () => {
+    // A session's write methods, and the Google API's own event writes.
+    const providerWrites = filesCalling(
+      /\bsession\.(?:createEvent|updateEvent|deleteEvent)\(|\bevents\.(?:insert|patch|update|delete|move|import|quickAdd)\(/,
+    );
+
+    expect(providerWrites).toEqual(["pim/calendar-providers/google.ts", "pim/calendar.ts"]);
+  });
+
+  it("pim/calendar.ts's writers are called only by the executor (approval checked) and the user's own routes", () => {
+    // A new caller must either go through the executor's approval check or be
+    // a route where the user acts on that one event. Add it here only then.
+    const callers = filesCalling(
+      /import\s*\{[^}]*\b(?:createEvent|updateEvent|deleteEvent)\b[^}]*\}\s*from\s*"[./]*\/?pim\/calendar\.js"/,
+    );
+
+    expect(callers).toEqual(["agentcore/tool-executor.ts", "routes/calendar.ts"]);
   });
 });

@@ -75,6 +75,8 @@ import { proposalPushContent } from "./proposal-push-target.js";
 import { ALL_TOOLS, executeToolCall, isToolAllowedForPlan } from "./tool-executor.js";
 
 const MAX_TOOL_CALLS = AGENT_MAX_TOOLS_PER_LOOP;
+/** A tool id as the product names them; anything else is not logged verbatim. */
+const TOOL_NAME_SHAPE = /^[a-z][a-z0-9_]{0,63}$/;
 const MAX_CONTEXT_ITEMS = AGENT_MAX_CONTEXT_ITEMS;
 
 /**
@@ -640,8 +642,14 @@ Silently ignore. The user does not want a push every time a newsletter arrives o
         ).function;
         const fnName = fn.name;
         if (!offeredToolNames.has(fnName)) {
-          // Ids only in the log: the name is model output.
-          await logAgentAction(userId, "skip", "Refused a tool that was not offered in this run");
+          // The name is model output: logged only when it reads as a tool id.
+          const loggedName = TOOL_NAME_SHAPE.test(fnName) ? fnName : "unrecognized";
+          await logAgentAction(
+            userId,
+            "skip",
+            `Refused ${loggedName}: not offered in this run`,
+            loggedName,
+          );
           // Answer the tool_call: an unanswered one 400s the next request.
           messages.push({
             role: "tool",
@@ -894,141 +902,127 @@ Silently ignore. The user does not want a push every time a newsletter arrives o
             }
           }
         } else if (fnName === "notify_user") {
-          if (isShadowMode) {
+          // SHADOW never reaches here: it does not offer notify_user, so the
+          // offered-tool check above refuses the call.
+          // Server-side guards — see notificationSuppressionReason()
+          // for the rule. Two categories: marketing/promo "noise" and
+          // mark_read/classify_emails "housekeeping" the user reviews
+          // in the daily receipt page. Drop both before they hit push.
+          const suppression = notificationSuppressionReason({
+            title: args.title,
+            message: args.message,
+          });
+          if (suppression) {
             result = JSON.stringify({
               skipped: true,
-              reason: "shadow mode suppresses notifications",
+              reason:
+                suppression === "noise"
+                  ? "noise notification suppressed"
+                  : "housekeeping notification suppressed — user reviews these in the receipt",
             });
             await logAgentAction(
               userId,
               "skip",
-              `Shadow suppressed notification: "${args.title}"`,
+              `${suppression === "noise" ? "Noise" : "Housekeeping"} suppressed: "${args.title}"`,
+              "notify_user",
+              args.category,
+            );
+            // Answer the tool_call before continuing — an unanswered tool_call
+            // 400s the next createCompletion and aborts the agent cycle.
+            messages.push({ role: "tool", content: result, tool_call_id: toolCall.id });
+            continue;
+          }
+
+          // Lightweight notification — no approval needed
+          const dedupKey = typeof args.dedupKey === "string" ? args.dedupKey : "";
+          const dedupKeyHit = dedupKey && wasRecentlyDeduped(userId, dedupKey);
+          const key = getNotifKey(args.title);
+          const alreadyNotified = await hasRecentNotification(userId, key);
+          // One urgent mail rings once: the firewall / urgent sweep already
+          // rang this mail, so a second (ambient) ring and bell row for it
+          // only repeat that alert (agent-urgent-overlap.ts).
+          const repeatsUrgentMail =
+            !dedupKeyHit &&
+            !alreadyNotified &&
+            (await notifyRepeatsUrgentMail(userId, args, contextEmails));
+
+          if (dedupKeyHit || alreadyNotified) {
+            result = JSON.stringify({
+              skipped: true,
+              reason: dedupKeyHit ? "duplicate notification (dedupKey)" : "duplicate notification",
+            });
+            await logAgentAction(userId, "skip", `Dedup: "${args.title}" already sent`);
+          } else if (repeatsUrgentMail) {
+            result = JSON.stringify({
+              skipped: true,
+              reason: "the user was already alerted to this email as urgent mail",
+            });
+            await logAgentAction(
+              userId,
+              "skip",
+              `Already rang as urgent mail: "${args.title}"`,
               "notify_user",
               args.category,
             );
           } else {
-            // Server-side guards — see notificationSuppressionReason()
-            // for the rule. Two categories: marketing/promo "noise" and
-            // mark_read/classify_emails "housekeeping" the user reviews
-            // in the daily receipt page. Drop both before they hit push.
-            const suppression = notificationSuppressionReason({
-              title: args.title,
-              message: args.message,
-            });
-            if (suppression) {
-              result = JSON.stringify({
-                skipped: true,
-                reason:
-                  suppression === "noise"
-                    ? "noise notification suppressed"
-                    : "housekeeping notification suppressed — user reviews these in the receipt",
-              });
-              await logAgentAction(
+            // Mark as agent-generated notification
+            const agentTitle = `${AGENT_NOTIFICATION_PREFIX} ${args.title}`;
+
+            // /tasks was removed in week 1; /email and /calendar are back.
+            // Everything else taps back into /briefing (the primary surface).
+            const notifyLink =
+              args.category === "calendar"
+                ? "/calendar"
+                : args.category === "email"
+                  ? "/email"
+                  : "/briefing";
+            const notification = await (prisma.notification.create as Function)({
+              data: {
                 userId,
-                "skip",
-                `${suppression === "noise" ? "Noise" : "Housekeeping"} suppressed: "${args.title}"`,
-                "notify_user",
-                args.category,
-              );
-              // Answer the tool_call before continuing — an unanswered tool_call
-              // 400s the next createCompletion and aborts the agent cycle.
-              messages.push({ role: "tool", content: result, tool_call_id: toolCall.id });
-              continue;
-            }
-
-            // Lightweight notification — no approval needed
-            const dedupKey = typeof args.dedupKey === "string" ? args.dedupKey : "";
-            const dedupKeyHit = dedupKey && wasRecentlyDeduped(userId, dedupKey);
-            const key = getNotifKey(args.title);
-            const alreadyNotified = await hasRecentNotification(userId, key);
-            // One urgent mail rings once: the firewall / urgent sweep already
-            // rang this mail, so a second (ambient) ring and bell row for it
-            // only repeat that alert (agent-urgent-overlap.ts).
-            const repeatsUrgentMail =
-              !dedupKeyHit &&
-              !alreadyNotified &&
-              (await notifyRepeatsUrgentMail(userId, args, contextEmails));
-
-            if (dedupKeyHit || alreadyNotified) {
-              result = JSON.stringify({
-                skipped: true,
-                reason: dedupKeyHit
-                  ? "duplicate notification (dedupKey)"
-                  : "duplicate notification",
-              });
-              await logAgentAction(userId, "skip", `Dedup: "${args.title}" already sent`);
-            } else if (repeatsUrgentMail) {
-              result = JSON.stringify({
-                skipped: true,
-                reason: "the user was already alerted to this email as urgent mail",
-              });
-              await logAgentAction(
-                userId,
-                "skip",
-                `Already rang as urgent mail: "${args.title}"`,
-                "notify_user",
-                args.category,
-              );
-            } else {
-              // Mark as agent-generated notification
-              const agentTitle = `${AGENT_NOTIFICATION_PREFIX} ${args.title}`;
-
-              // /tasks was removed in week 1; /email and /calendar are back.
-              // Everything else taps back into /briefing (the primary surface).
-              const notifyLink =
-                args.category === "calendar"
-                  ? "/calendar"
-                  : args.category === "email"
-                    ? "/email"
-                    : "/briefing";
-              const notification = await (prisma.notification.create as Function)({
-                data: {
-                  userId,
-                  type: args.category || "insight",
-                  title: agentTitle,
-                  message: args.message,
-                  link: notifyLink,
-                },
-              });
-
-              pushNotification(userId, {
-                id: notification.id,
                 type: args.category || "insight",
                 title: agentTitle,
                 message: args.message,
-                createdAt: notification.createdAt.toISOString(),
                 link: notifyLink,
-              });
+              },
+            });
 
-              // Always send push notification for agent notifications (phone/browser)
-              sendPushNotification(
-                userId,
-                {
-                  title: agentTitle,
-                  body: args.message,
-                  url: notifyLink,
-                },
-                categoryForAgentNotification(args.category),
-                // The model chose to ring: ambient whatever the category, so
-                // it cannot use up the interrupt room the firewall's PUSH
-                // mail, meeting alerts and reminders need (push-bucket.ts).
-                { bucket: "ambient" },
-              ).catch((err) => logDbFailure("[AGENT] notify push failed", err));
+            pushNotification(userId, {
+              id: notification.id,
+              type: args.category || "insight",
+              title: agentTitle,
+              message: args.message,
+              createdAt: notification.createdAt.toISOString(),
+              link: notifyLink,
+            });
 
-              if (dedupKey) recordDedupKey(userId, dedupKey);
+            // Always send push notification for agent notifications (phone/browser)
+            sendPushNotification(
+              userId,
+              {
+                title: agentTitle,
+                body: args.message,
+                url: notifyLink,
+              },
+              categoryForAgentNotification(args.category),
+              // The model chose to ring: ambient whatever the category, so
+              // it cannot use up the interrupt room the firewall's PUSH
+              // mail, meeting alerts and reminders need (push-bucket.ts).
+              { bucket: "ambient" },
+            ).catch((err) => logDbFailure("[AGENT] notify push failed", err));
 
-              result = JSON.stringify({ success: true, notified: true });
+            if (dedupKey) recordDedupKey(userId, dedupKey);
 
-              await logAgentAction(
-                userId,
-                "notify",
-                `[${args.priority}] ${agentTitle}: ${args.message}`,
-                "notify_user",
-                args.category,
-              );
-              // The title is model-written from mail: ids only in the log.
-              console.log(`[AGENT] Notified ${userId}`);
-            }
+            result = JSON.stringify({ success: true, notified: true });
+
+            await logAgentAction(
+              userId,
+              "notify",
+              `[${args.priority}] ${agentTitle}: ${args.message}`,
+              "notify_user",
+              args.category,
+            );
+            // The title is model-written from mail: ids only in the log.
+            console.log(`[AGENT] Notified ${userId}`);
           }
         } else {
           // Risk-based execution gating for AUTO mode.
