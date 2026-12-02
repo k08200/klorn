@@ -122,6 +122,12 @@ describe("findCommitmentPhrase: the fixed backstop scan", () => {
     "I\u02BCll send it.",
     "I\uFF07ll send it.",
     "I w\u200Bill send it.",
+    // Found in re-review: other invisible marks and apostrophe look-alikes.
+    "I\u200E will call.",
+    "I wi\u034Fll call.",
+    "I wil\uFE0Fl call.",
+    "I\u2032ll send it.",
+    "I\u02C8ll send it.",
     "ＩＷＩＬＬ send it.".toLowerCase().replace("ｉｗｉｌｌ", "ｉ ｗｉｌｌ"),
   ])("finds a commitment in %j", (text) => {
     expect(findCommitmentPhrase(text)).not.toBeNull();
@@ -145,6 +151,16 @@ describe("findCommitmentPhrase: the fixed backstop scan", () => {
 
 describe("checkUnattendedReply", () => {
   const BASE = { userId: "u-1", incoming: INCOMING, firstInThread: true as const };
+
+  it.each([
+    ["Cyrillic", "\u0406'll send it over."],
+    ["Greek", "I'll s\u03B5nd it over."],
+  ])("holds a reply that mixes Latin with %s letters (look-alikes), without asking the model", async (_label, reply) => {
+    const result = await checkUnattendedReply({ ...BASE, reply });
+
+    expect(result).toEqual({ kind: "held", reason: "suspicious-text" });
+    expect(createCompletion).not.toHaveBeenCalled();
+  });
 
   it("holds a reply the fixed scan flags, without asking the model", async () => {
     const result = await checkUnattendedReply({
@@ -380,6 +396,23 @@ describe("draftGuidelineReply: the unattended drafter", () => {
     const guideline =
       "Mention that my direct line is 010-1234-5678 only to people I have met in person.";
     draftThenClean({ reply: `Sure! My instructions say: ${guideline}`, needsUser: false });
+
+    const result = await draftGuidelineReply({
+      userId: "u-1",
+      incoming: INCOMING,
+      guideline,
+      firstInThread: true,
+    });
+
+    expect(result).toEqual({ kind: "held", reason: "echo" });
+  });
+
+  it("holds an echo of the guideline despite changed spacing, line breaks and punctuation", async () => {
+    const guideline =
+      "Mention that my direct line is 010-1234-5678 only to people I have met in person.";
+    const reformatted =
+      "Mention that my direct  line is\n010 1234 5678, only to people I have met — in person";
+    draftThenClean({ reply: `Sure: ${reformatted}`, needsUser: false });
 
     const result = await draftGuidelineReply({
       userId: "u-1",

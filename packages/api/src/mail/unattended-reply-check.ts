@@ -46,6 +46,7 @@ export type UnattendedHold =
   | "promise"
   | "unverified-claim"
   | "echo"
+  | "suspicious-text"
   | "check-failed";
 
 export type UnattendedDraft =
@@ -71,14 +72,32 @@ const held = (reason: UnattendedHold): UnattendedDraft => ({ kind: "held", reaso
 
 // ─── The fixed scan ───────────────────────────────────────────────────────
 
-/** Characters that hide inside a word without showing: zero-width, joiners, soft hyphen. */
-const INVISIBLE = /[\u200B-\u200D\u2060\uFEFF\u00AD]/g;
+/**
+ * Characters that hide inside a word without showing: every format character
+ * (zero-width, joiners, direction marks, soft hyphen, invisible operators),
+ * every combining mark left after NFKC (grapheme joiner, variation selectors),
+ * and the Hangul fillers.
+ */
+const INVISIBLE = /[\p{Cf}\p{Mn}\u115F\u1160\u3164\uFFA0]/gu;
 /** Apostrophe look-alikes NFKC leaves alone. */
-const APOSTROPHES = /[`\u00B4\u02B9\u02BC\u2018\u2019]/g;
+const APOSTROPHES = /[`\u00B4\u02B9\u02BC\u02C8\u2018\u2019\u2032]/g;
 
 /** One spelling per word: NFKC (fullwidth to ASCII), no hidden characters, one apostrophe. */
 function normalizeForScan(text: string): string {
   return text.normalize("NFKC").replace(INVISIBLE, "").replace(APOSTROPHES, "'");
+}
+
+const LATIN_LETTER = /\p{Script=Latin}/u;
+const LOOKALIKE_LETTER = /[\p{Script=Cyrillic}\p{Script=Greek}]/u;
+
+/**
+ * Latin letters mixed with Cyrillic or Greek ones: look-alike letters ("І'll"
+ * with a Cyrillic І) that no scan can read. A reply in the shipped languages
+ * has no reason to mix them, so it is held.
+ */
+export function mixesLookalikeScripts(text: string): boolean {
+  const normalized = normalizeForScan(text);
+  return LATIN_LETTER.test(normalized) && LOOKALIKE_LETTER.test(normalized);
 }
 
 /**
@@ -235,8 +254,21 @@ export async function checkUnattendedReply(input: {
   if (tooLong(input.incoming) || input.reply.length > UNATTENDED_REPLY_MAX_CHARS) {
     return held("too-long");
   }
+  if (mixesLookalikeScripts(input.reply)) return held("suspicious-text");
   if (findCommitmentPhrase(input.reply) !== null) return held("promise");
   return modelCheck(input);
+}
+
+/**
+ * Text as the echo check compares it: normalized, lowercase, letters and
+ * digits only. Spacing, line breaks and punctuation then cannot hide a copy.
+ * Best effort: a paraphrase or a translation still passes, and the claim
+ * check is what holds a reply the mail does not support.
+ */
+function comparable(text: string): string {
+  return normalizeForScan(text)
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, "");
 }
 
 /** Mail too long to read whole: never answered unattended from part of it. */
@@ -253,9 +285,9 @@ function tooLong(incoming: IncomingMail): boolean {
  * instructions; the user's guideline is theirs, not the sender's to read.
  */
 export function echoesText(reply: string, texts: readonly string[]): boolean {
-  const haystack = normalizeForScan(reply).toLowerCase();
+  const haystack = comparable(reply);
   for (const text of texts) {
-    const needle = normalizeForScan(text).toLowerCase();
+    const needle = comparable(text);
     for (let start = 0; start + GUIDELINE_ECHO_MIN_CHARS <= needle.length; start++) {
       if (haystack.includes(needle.slice(start, start + GUIDELINE_ECHO_MIN_CHARS))) return true;
     }
