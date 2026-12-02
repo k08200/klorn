@@ -6,6 +6,7 @@
 import crypto from "node:crypto";
 import type { ApiKeyPermissionWire } from "@klorn/contract";
 import { mcpWriteToolsEnabled } from "../config.js";
+import { noteAppConnected } from "../notify/app-connected-notice.js";
 import { isDataWipeFenceError } from "../privacy/data-wipe-fence-error.js";
 import { captureError } from "../sentry.js";
 import {
@@ -143,6 +144,15 @@ export async function exchangeAuthorizationCode(
     await revokeAfterReplay("code", grantId, now);
     return refuse("invalid_grant");
   }
+  // After that check, so it does not announce a connection the check just
+  // ended. Not awaited: the code is spent, so if a slow notice made the app
+  // give up waiting, the user would have to connect it again.
+  void noteAppConnected({
+    userId: approved.userId,
+    grantId,
+    name: approved.clientLabel,
+    permission: approved.permission,
+  });
   return tokenResponse(tokens, approved.permission);
 }
 

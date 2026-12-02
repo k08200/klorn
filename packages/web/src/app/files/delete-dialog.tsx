@@ -10,9 +10,9 @@
 
 import type { DriveFileWire } from "@klorn/contract";
 import type { RefObject } from "react";
+import { PendingButton } from "../../components/ui/pending-button";
 import { Sheet } from "../../components/ui/sheet";
 import { useT } from "../../lib/i18n";
-import { PendingButton } from "./pending-button";
 import { useDialogAction } from "./use-dialog-action";
 
 interface DeleteDialogProps {

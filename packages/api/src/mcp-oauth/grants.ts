@@ -154,7 +154,55 @@ export async function rotateRefreshToken(
   }, INTERACTIVE_TX_OPTIONS);
 }
 
-/** End a grant and every token minted from it. False when it was not live. */
+/**
+ * The user's connections that can still be used, newest first: not revoked,
+ * with an access token or an unspent refresh token that has not expired. No
+ * `take`: the list must not hide a connection that still works.
+ */
+export async function listUsableGrants(userId: string, now: Date) {
+  return prisma.mcpOAuthGrant.findMany({
+    where: {
+      userId,
+      revokedAt: null,
+      tokens: { some: { rotatedAt: null, expiresAt: { gt: now } } },
+    },
+    select: {
+      id: true,
+      clientLabel: true,
+      permission: true,
+      createdAt: true,
+      lastUsedAt: true,
+    },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+  });
+}
+
+/** Whether the grant is this user's, whether or not it has ended. */
+export async function ownsGrant(userId: string, grantId: string): Promise<boolean> {
+  const grant = await prisma.mcpOAuthGrant.findFirst({
+    where: { id: grantId, userId },
+    select: { id: true },
+  });
+  return grant !== null;
+}
+
+/**
+ * End one of the user's own grants, and every token minted from it. Does
+ * nothing for one that is not theirs, has ended, or does not exist.
+ */
+export async function disconnectGrant(userId: string, grantId: string, now: Date): Promise<void> {
+  await prisma.mcpOAuthGrant.updateMany({
+    where: { id: grantId, userId, revokedAt: null },
+    data: { revokedAt: now },
+  });
+}
+
+/**
+ * End a grant and every token minted from it. False when it was not live. It
+ * does not check who asks: only for a caller that has proved it may, by holding
+ * the grant's token or a replayed code. A user's own request goes through
+ * disconnectGrant.
+ */
 export async function revokeGrant(grantId: string, now: Date): Promise<boolean> {
   const { count } = await prisma.mcpOAuthGrant.updateMany({
     where: { id: grantId, revokedAt: null },

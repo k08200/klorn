@@ -152,6 +152,24 @@ describe("POST /api/mcp", () => {
     await app.close();
   });
 
+  it("announces the tools that change nothing as read-only, and no other", async () => {
+    vi.stubEnv("MCP_WRITE_TOOLS_ENABLED", "true");
+    keyFindUnique.mockResolvedValue({ ...liveKeyRow(), permission: "read_write" });
+    const app = await buildApp();
+    const res = await app.inject(rpc({ jsonrpc: "2.0", id: 2, method: "tools/list" }));
+    await app.close();
+    const tools: { name: string; annotations?: unknown }[] = res.json().result.tools;
+    const hinted = tools.filter((tool) => tool.annotations !== undefined);
+    expect(hinted.map((tool) => tool.name)).toEqual([
+      "list_emails",
+      "read_email",
+      "classify_emails",
+      "get_current_time",
+    ]);
+    for (const tool of hinted) expect(tool.annotations).toEqual({ readOnlyHint: true });
+    expect(tools.map((tool) => tool.name)).toContain("mark_read");
+  });
+
   it("executes an allowed tool via executeToolCall with the key owner's userId", async () => {
     const app = await buildApp();
     const res = await app.inject(

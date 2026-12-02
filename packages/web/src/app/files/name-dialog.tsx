@@ -12,10 +12,10 @@
 
 import { type FormEvent, type RefObject, useId, useRef, useState } from "react";
 import { Input } from "../../components/ui/input";
+import { PendingButton } from "../../components/ui/pending-button";
 import { Sheet } from "../../components/ui/sheet";
 import { useT } from "../../lib/i18n";
 import { NAME_MAX_CHARS, type NameErrorKey, nameErrorKey } from "./drive-model";
-import { PendingButton } from "./pending-button";
 import { useDialogAction } from "./use-dialog-action";
 
 interface NameDialogProps {

@@ -150,6 +150,8 @@ claude mcp add --transport http klorn --scope user https://api.klorn.ai/api/mcp 
   --header "Authorization: Bearer $KLORN_API_KEY"
 ```
 
+Claude and ChatGPT can connect by signing in instead of using a key, but only on a server whose operator has turned MCP OAuth on. It is off on hosted Klorn today.
+
 Self-hosted: use your API origin plus `/api/mcp`. Setup for Codex CLI, Cursor, Gemini CLI and the xAI API, plus limits and what is not supported yet: [docs/mcp/connect-clients.md](docs/mcp/connect-clients.md).
 
 The toolset is the assistant chat's locked-down set — list/read/classify/briefing and other read-or-low-risk tools (generate_briefing may trigger the day's briefing notification, deduped to one per day). Nothing reachable over MCP can send, delete, or archive mail, and the API key works **only** on this endpoint: it is never accepted by the rest of the API. One caution: tool results contain your actual mail — to the agent you connect, inbound email becomes live context, so treat message content as untrusted data in that agent's own rules.
