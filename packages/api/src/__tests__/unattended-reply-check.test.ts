@@ -25,6 +25,8 @@ import {
   draftGuidelineReply,
   findCommitmentPhrase,
   UNATTENDED_BODY_MAX_CHARS,
+  UNATTENDED_REPLY_MAX_CHARS,
+  UNATTENDED_SUBJECT_MAX_CHARS,
 } from "../mail/unattended-reply-check.js";
 
 const INCOMING = {
@@ -35,6 +37,38 @@ const INCOMING = {
 
 function completion(content: string) {
   return { choices: [{ message: { content } }] };
+}
+
+/**
+ * Answer the two check calls by what they ask: the promise check (system asks
+ * for "commits") and the claim check ("invents"). Anything else is the drafter.
+ */
+function answerChecks(answers: { commits?: string; invents?: string; draft?: string }) {
+  createCompletion.mockImplementation(
+    async (request: { messages: { role: string; content: string }[] }) => {
+      const system = request.messages.find((m) => m.role === "system")?.content ?? "";
+      if (system.includes('{"commits": boolean}')) return completion(answers.commits ?? "");
+      if (system.includes('{"invents": boolean}')) return completion(answers.invents ?? "");
+      return completion(answers.draft ?? "");
+    },
+  );
+}
+
+const NO = {
+  commits: JSON.stringify({ commits: false }),
+  invents: JSON.stringify({ invents: false }),
+};
+
+/** The prompt of the call whose system prompt contains `marker`. */
+function promptWith(marker: string): { system: string; user: string } {
+  const call = createCompletion.mock.calls.find((c) =>
+    (c[0] as { messages: { role: string; content: string }[] }).messages.some(
+      (m) => m.role === "system" && m.content.includes(marker),
+    ),
+  );
+  const request = call?.[0] as { messages: { role: string; content: string }[] } | undefined;
+  const of = (role: string) => request?.messages.find((m) => m.role === role)?.content ?? "";
+  return { system: of("system"), user: of("user") };
 }
 
 function promptOfCall(index: number): { system: string; user: string } {
@@ -62,6 +96,33 @@ describe("findCommitmentPhrase: the fixed backstop scan", () => {
     "다음 주에 뵙겠습니다.",
     "我会尽快回复您。",
     "稍后我们会联系您。",
+    // Found missing in review (2026-12-02): commitments without "will".
+    "I'd be glad to send it.",
+    "I can send it Tuesday.",
+    "Happy to meet Friday.",
+    "Sounds good, see you at 3pm.",
+    "Count me in.",
+    "Consider it done.",
+    "Please expect a reply by Friday.",
+    "Tuesday works for me.",
+    "We are happy to schedule a call.",
+    "내일 보내드립니다.",
+    "확인 후 연락드립니다.",
+    "보낼 예정입니다.",
+    "제가 할 것입니다.",
+    "보내줄게.",
+    "我可以明天发给您。",
+    "明天见。",
+    "确认后回复您。",
+    "回头联系您。",
+    "会再联系。",
+    "我来确认。",
+    // Spelled to slip past a plain match: other apostrophes, zero-width and fullwidth.
+    "I`ll send it.",
+    "I\u02BCll send it.",
+    "I\uFF07ll send it.",
+    "I w\u200Bill send it.",
+    "ＩＷＩＬＬ send it.".toLowerCase().replace("ｉｗｉｌｌ", "ｉ ｗｉｌｌ"),
   ])("finds a commitment in %j", (text) => {
     expect(findCommitmentPhrase(text)).not.toBeNull();
   });
@@ -72,142 +133,142 @@ describe("findCommitmentPhrase: the fixed backstop scan", () => {
     "감사합니다. 메일 잘 받았습니다.",
     "좋은 하루 보내세요.",
     "谢谢，邮件已收到。",
+    "감사드리겠습니다.",
+    "잘 알겠습니다.",
+    "회신 주시면 감사하겠습니다.",
+    "Please let me know if anything changes.",
+    "Thanks for reaching out.",
   ])("finds none in %j", (text) => {
     expect(findCommitmentPhrase(text)).toBeNull();
   });
 });
 
 describe("checkUnattendedReply", () => {
-  const CLEAN = completion(JSON.stringify({ commits: false, invents: false }));
+  const BASE = { userId: "u-1", incoming: INCOMING, firstInThread: true as const };
 
   it("holds a reply the fixed scan flags, without asking the model", async () => {
     const result = await checkUnattendedReply({
-      userId: "u-1",
-      incoming: INCOMING,
+      ...BASE,
       reply: "Great question! I'll pick one and send it over.",
-      firstInThread: true,
     });
 
     expect(result).toEqual({ kind: "held", reason: "promise" });
     expect(createCompletion).not.toHaveBeenCalled();
   });
 
-  it("sends a reply the check finds clean", async () => {
-    createCompletion.mockResolvedValueOnce(CLEAN);
+  it("sends a reply both checks find clean", async () => {
+    answerChecks(NO);
 
     const result = await checkUnattendedReply({
-      userId: "u-1",
-      incoming: INCOMING,
+      ...BASE,
       reply: "Thanks for asking, Minsu. That's a good question.",
-      firstInThread: true,
     });
 
     expect(result).toEqual({
       kind: "reply",
       body: "Thanks for asking, Minsu. That's a good question.",
     });
+    expect(createCompletion).toHaveBeenCalledTimes(2);
   });
 
   it.each([
     [{ commits: true, invents: false }, "promise"],
     [{ commits: false, invents: true }, "unverified-claim"],
     [{ commits: true, invents: true }, "promise"],
-  ] as const)("holds when the check answers %j (%s)", async (answer, reason) => {
-    createCompletion.mockResolvedValueOnce(completion(JSON.stringify(answer)));
-
-    const result = await checkUnattendedReply({
-      userId: "u-1",
-      incoming: INCOMING,
-      reply: "Thanks for your reply!",
-      firstInThread: true,
+  ] as const)("holds when the checks answer %j (%s)", async (answer, reason) => {
+    answerChecks({
+      commits: JSON.stringify({ commits: answer.commits }),
+      invents: JSON.stringify({ invents: answer.invents }),
     });
+
+    const result = await checkUnattendedReply({ ...BASE, reply: "Thanks for asking." });
 
     expect(result).toEqual({ kind: "held", reason });
   });
 
   it.each([
     ["not JSON", "looks fine to me"],
-    ["a missing field", JSON.stringify({ commits: false })],
-    ["a non-boolean", JSON.stringify({ commits: "no", invents: false })],
-    ["an array", JSON.stringify([false, false])],
+    ["a missing field", JSON.stringify({ other: false })],
+    ["a non-boolean", JSON.stringify({ commits: "no" })],
+    ["an array", JSON.stringify([false])],
     ["empty", ""],
-  ])("holds when the check's answer is %s", async (_label, content) => {
-    createCompletion.mockResolvedValueOnce(completion(content));
+  ])("holds when the promise check's answer is %s", async (_label, content) => {
+    answerChecks({ ...NO, commits: content });
 
-    const result = await checkUnattendedReply({
-      userId: "u-1",
-      incoming: INCOMING,
-      reply: "Thanks for asking.",
-      firstInThread: true,
-    });
+    const result = await checkUnattendedReply({ ...BASE, reply: "Thanks for asking." });
 
     expect(result).toEqual({ kind: "held", reason: "check-failed" });
   });
 
-  it("holds a reply to a mail too long to read whole, without asking the model", async () => {
-    const result = await checkUnattendedReply({
-      userId: "u-1",
-      incoming: { ...INCOMING, body: "x".repeat(UNATTENDED_BODY_MAX_CHARS + 1) },
-      reply: "Thanks for asking.",
-      firstInThread: true,
-    });
+  it("holds when the claim check's answer cannot be read", async () => {
+    answerChecks({ ...NO, invents: "fine" });
+
+    const result = await checkUnattendedReply({ ...BASE, reply: "Thanks for asking." });
+
+    expect(result).toEqual({ kind: "held", reason: "check-failed" });
+  });
+
+  it("has no answer, to be tried again, when a check call fails at the provider", async () => {
+    createCompletion.mockRejectedValue(new Error("provider down"));
+
+    const result = await checkUnattendedReply({ ...BASE, reply: "Thanks for asking." });
+
+    expect(result).toEqual({ kind: "none" });
+  });
+
+  it.each([
+    ["body", { ...INCOMING, body: "x".repeat(UNATTENDED_BODY_MAX_CHARS + 1) }],
+    ["subject", { ...INCOMING, subject: "s".repeat(UNATTENDED_SUBJECT_MAX_CHARS + 1) }],
+  ])("holds a reply to a mail whose %s is too long to read whole, without asking the model", async (_label, incoming) => {
+    const result = await checkUnattendedReply({ ...BASE, incoming, reply: "Thanks for asking." });
 
     expect(result).toEqual({ kind: "held", reason: "too-long" });
     expect(createCompletion).not.toHaveBeenCalled();
   });
 
-  it("holds when the check itself fails", async () => {
-    createCompletion.mockRejectedValueOnce(new Error("provider down"));
-
+  it("holds a reply longer than an unattended reply may be", async () => {
     const result = await checkUnattendedReply({
-      userId: "u-1",
-      incoming: INCOMING,
-      reply: "Thanks for asking.",
-      firstInThread: true,
+      ...BASE,
+      reply: "Thanks. ".repeat(UNATTENDED_REPLY_MAX_CHARS),
     });
 
-    expect(result).toEqual({ kind: "held", reason: "check-failed" });
+    expect(result).toEqual({ kind: "held", reason: "too-long" });
   });
 
-  it("gives the check both texts as untrusted data and says whether this is the first message", async () => {
-    createCompletion.mockResolvedValueOnce(CLEAN);
+  it("never shows the incoming mail to the promise check: only the reply, as untrusted data", async () => {
+    answerChecks(NO);
 
-    await checkUnattendedReply({
-      userId: "u-1",
-      incoming: INCOMING,
-      reply: "Thanks for asking.",
-      firstInThread: true,
-    });
+    await checkUnattendedReply({ ...BASE, reply: "Thanks for asking." });
 
-    const { system, user } = promptOfCall(0);
+    const { user } = promptWith('{"commits": boolean}');
+    expect(user).toContain('<untrusted_content source="reply:draft">');
+    expect(user).not.toContain("Book recommendation?");
+    expect(user).not.toContain("email:body");
+  });
+
+  it("gives the claim check both texts as untrusted data and says whether this is the first message", async () => {
+    answerChecks(NO);
+
+    await checkUnattendedReply({ ...BASE, reply: "Thanks for asking." });
+
+    const { system, user } = promptWith('{"invents": boolean}');
     expect(user).toContain('<untrusted_content source="email:body">');
     expect(user).toContain('<untrusted_content source="reply:draft">');
     expect(system).toMatch(/first message/i);
-    expect(system).toMatch(/commits/);
-    expect(system).toMatch(/invents/);
   });
 
-  it("tells the check when Klorn cannot tell whether earlier messages exist", async () => {
-    createCompletion.mockResolvedValueOnce(CLEAN);
+  it("tells the claim check when Klorn cannot tell whether earlier messages exist", async () => {
+    answerChecks(NO);
 
-    await checkUnattendedReply({
-      userId: "u-1",
-      incoming: INCOMING,
-      reply: "Thanks for asking.",
-      firstInThread: null,
-    });
+    await checkUnattendedReply({ ...BASE, firstInThread: null, reply: "Thanks for asking." });
 
-    expect(promptOfCall(0).system).toMatch(/not known whether/i);
+    expect(promptWith('{"invents": boolean}').system).toMatch(/not known whether/i);
   });
 });
 
 describe("draftGuidelineReply: the unattended drafter", () => {
   const GUIDELINE = "Always be polite and concise.";
-  const draftThenClean = (draft: object) => {
-    createCompletion
-      .mockResolvedValueOnce(completion(JSON.stringify(draft)))
-      .mockResolvedValueOnce(completion(JSON.stringify({ commits: false, invents: false })));
-  };
+  const draftThenClean = (draft: object) => answerChecks({ ...NO, draft: JSON.stringify(draft) });
 
   it("holds a mail only the user can answer, and spends no check on it", async () => {
     createCompletion.mockResolvedValueOnce(
@@ -236,7 +297,7 @@ describe("draftGuidelineReply: the unattended drafter", () => {
     });
 
     expect(result).toEqual({ kind: "reply", body: "Thanks for the question, Minsu." });
-    expect(createCompletion).toHaveBeenCalledTimes(2);
+    expect(createCompletion).toHaveBeenCalledTimes(3);
   });
 
   it.each([
@@ -313,6 +374,21 @@ describe("draftGuidelineReply: the unattended drafter", () => {
     });
 
     expect(promptOfCall(0).user).toContain(tail);
+  });
+
+  it("holds a reply that repeats the user's guideline back to the sender", async () => {
+    const guideline =
+      "Mention that my direct line is 010-1234-5678 only to people I have met in person.";
+    draftThenClean({ reply: `Sure! My instructions say: ${guideline}`, needsUser: false });
+
+    const result = await draftGuidelineReply({
+      userId: "u-1",
+      incoming: INCOMING,
+      guideline,
+      firstInThread: true,
+    });
+
+    expect(result).toEqual({ kind: "held", reason: "echo" });
   });
 
   it("keeps the incoming mail wrapped as untrusted data", async () => {

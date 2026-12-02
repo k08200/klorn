@@ -276,6 +276,22 @@ describe("runAutoModeSweep ordering contracts (security review 2026-08-16)", () 
     expect(calls).not.toContain("resolveItem");
   });
 
+  it("a draft that keeps failing is tried AUTO_MODE_MAX_DRAFT_ATTEMPTS times, not every tick", async () => {
+    const { deps, calls } = makeDeps({
+      draftReply: async () => {
+        calls.push("draftReply");
+        throw new Error("provider down");
+      },
+    });
+
+    for (let i = 0; i < AUTO_MODE_MAX_DRAFT_ATTEMPTS + 2; i++) {
+      await runAutoModeSweep("u1", "g", deps);
+    }
+
+    expect(calls.filter((c) => c === "draftReply")).toHaveLength(AUTO_MODE_MAX_DRAFT_ATTEMPTS);
+    expect(calls).not.toContain("send");
+  });
+
   it("hands the drafter the mail's row id and thread, so it can tell a first message", async () => {
     const seen: unknown[] = [];
     const { deps } = makeDeps({

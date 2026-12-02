@@ -26,7 +26,11 @@ const RECEIVED = new Date("2026-12-01T08:37:00Z");
 
 beforeEach(() => {
   vi.clearAllMocks();
-  m.findFirst.mockResolvedValue({ threadId: "t-1", receivedAt: RECEIVED });
+  m.findFirst.mockResolvedValue({
+    threadId: "t-1",
+    receivedAt: RECEIVED,
+    linkedInboxAccountId: null,
+  });
   m.emailCount.mockResolvedValue(0);
   m.sentCount.mockResolvedValue(0);
 });
@@ -48,18 +52,37 @@ describe("firstInThread", () => {
     expect(await firstInThread("u-1", "row-1")).toBe(false);
   });
 
-  it("counts only this user's mail before this one, never the mail itself", async () => {
+  it("counts this user's mail on this connection up to this one (a tie is earlier), never the mail itself", async () => {
     await firstInThread("u-1", "row-1");
 
     expect(m.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: "row-1", userId: "u-1" } }),
     );
     expect(m.emailCount).toHaveBeenCalledWith({
-      where: { userId: "u-1", threadId: "t-1", id: { not: "row-1" }, receivedAt: { lt: RECEIVED } },
+      where: {
+        userId: "u-1",
+        threadId: "t-1",
+        linkedInboxAccountId: null,
+        id: { not: "row-1" },
+        receivedAt: { lte: RECEIVED },
+      },
     });
     expect(m.sentCount).toHaveBeenCalledWith({
-      where: { userId: "u-1", threadId: "t-1", sentAt: { lt: RECEIVED } },
+      where: { userId: "u-1", threadId: "t-1", inbox: "primary", sentAt: { lte: RECEIVED } },
     });
+  });
+
+  it("on a linked inbox, looks only at that inbox's mail and sends", async () => {
+    m.findFirst.mockResolvedValue({
+      threadId: "t-1",
+      receivedAt: RECEIVED,
+      linkedInboxAccountId: "inbox-2",
+    });
+
+    await firstInThread("u-1", "row-1");
+
+    expect(m.emailCount.mock.calls[0][0].where.linkedInboxAccountId).toBe("inbox-2");
+    expect(m.sentCount.mock.calls[0][0].where.inbox).toBe("inbox-2");
   });
 
   it.each([

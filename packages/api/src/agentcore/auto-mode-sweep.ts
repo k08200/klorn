@@ -344,6 +344,9 @@ export async function runAutoModeSweep(
       // Klorn handled it — resolve the item so the queue stays clean.
       await deps.resolveItem(item.id);
     } catch (err) {
+      // Counted like an empty draft: a mail whose draft, check or lookup keeps
+      // failing is tried AUTO_MODE_MAX_DRAFT_ATTEMPTS times, not every tick.
+      autoModeDraftAttempts.set(item.id, (autoModeDraftAttempts.get(item.id) ?? 0) + 1);
       deps.warn(`[AUTOMATION] auto-mode reply failed for item ${item.id} (user ${userId})`);
       deps.reportError(err, item.id);
     }
