@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import en from "../src/lib/locales/en";
 import ko from "../src/lib/locales/ko";
 import zh from "../src/lib/locales/zh";
@@ -49,6 +49,7 @@ interface MockState {
   /** Hold an answer until released. */
   holdDisconnect: Promise<void> | null;
   holdList: Promise<void> | null;
+  holdActivity: Promise<void> | null;
   activity: Record<string, unknown[]>;
   /** Answers an app's activity with this instead of the state. */
   activityOverride: Answer | null;
@@ -66,6 +67,7 @@ async function open(page: Page, over: Partial<MockState> = {}): Promise<MockStat
     disconnectOverride: null,
     holdDisconnect: null,
     holdList: null,
+    holdActivity: null,
     activity: {},
     activityOverride: null,
     disconnects: [],
@@ -114,8 +116,9 @@ async function open(page: Page, over: Partial<MockState> = {}): Promise<MockStat
     state.apps = state.apps.filter((a) => a.id !== id);
     return route.fulfill({ json: { disconnected: true } });
   });
-  await page.route("**/api/mcp-oauth/grants/*/activity", (route) => {
+  await page.route("**/api/mcp-oauth/grants/*/activity", async (route) => {
     const id = new URL(route.request().url()).pathname.split("/").at(-2) ?? "";
+    if (state.holdActivity) await state.holdActivity;
     return route.fulfill(
       state.activityOverride ?? { json: { activity: state.activity[id] ?? [] } },
     );
@@ -158,6 +161,55 @@ function gate(): { wait: Promise<void>; release: () => void } {
   });
   return { wait, release: () => release() };
 }
+
+/** How faded a PendingButton is: the button, its label (last child) and its spinner. */
+function look(button: Locator) {
+  return button.evaluate((el) => {
+    const s = getComputedStyle(el);
+    const label = el.lastElementChild;
+    const spinner = el.querySelector(".animate-spin");
+    return {
+      button: s.opacity,
+      ring: s.outlineWidth,
+      label: label ? getComputedStyle(label).opacity : null,
+      spinner: spinner ? getComputedStyle(spinner).opacity : null,
+    };
+  });
+}
+
+/**
+ * Records what each activity panel's status region (role="status" inside a
+ * role="group") says in the first frame it is in the page and 50 ms later: a
+ * region that arrives with its text is often not read out.
+ */
+async function watchStatusRegions(page: Page) {
+  await page.evaluate(() => {
+    const seen: { firstFrame?: string; after50ms?: string }[] = [];
+    Object.assign(window, { statusRegionsWhenNew: seen });
+    new MutationObserver((records) => {
+      const statuses = records
+        .flatMap((r) => [...r.addedNodes])
+        .filter((node): node is Element => node instanceof Element)
+        .flatMap((el) => [el, ...el.querySelectorAll("*")])
+        .filter((el) => el.getAttribute("role") === "status" && el.closest('[role="group"]'));
+      for (const status of statuses) {
+        const entry: { firstFrame?: string; after50ms?: string } = {};
+        seen.push(entry);
+        requestAnimationFrame(() => {
+          entry.firstFrame = status.textContent ?? "";
+        });
+        setTimeout(() => {
+          entry.after50ms = status.textContent ?? "";
+        }, 50);
+      }
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+}
+
+const statusRegionsWhenNew = (page: Page) =>
+  page.evaluate(
+    () => (window as unknown as { statusRegionsWhenNew: unknown[] }).statusRegionsWhenNew,
+  );
 
 test.describe("when there is nothing to show", () => {
   test("stays hidden, with the rest of the page in place, while MCP OAuth is off", async ({
@@ -319,6 +371,116 @@ test.describe("disconnecting", () => {
     await expect(rowsOf(page)).toHaveCount(1);
     await expect(disconnectButtons(page).first()).not.toHaveAttribute("aria-disabled");
     expect(state.disconnects).toEqual(["g-chatgpt"]);
+  });
+
+  test("keeps the focus ring at full strength on a button that waits", async ({ page }) => {
+    const { wait, release } = gate();
+    await open(page, { holdDisconnect: wait, apps: [CHATGPT, app()] });
+    const [pressed, other] = [disconnectButtons(page).nth(0), disconnectButtons(page).nth(1)];
+    await pressed.click();
+    await confirmDisconnect(page).click();
+    await expect(other).toHaveAttribute("aria-disabled", "true");
+    await expect(pressed).toHaveAttribute("aria-busy", "true");
+
+    // Off and unfocused, the whole button is faded, as before.
+    await expect.poll(() => look(other)).toMatchObject({ button: "0.6" });
+    // Focused from the keyboard, only its label is: opacity on the button
+    // would fade its focus ring with it.
+    for (const button of [other, pressed]) {
+      await page.keyboard.press("Shift");
+      await button.focus();
+      await expect
+        .poll(() => look(button))
+        .toEqual({
+          button: "1",
+          ring: "2px",
+          label: "0.6",
+          spinner: button === pressed ? "1" : null,
+        });
+    }
+    release();
+    await expect(rowsOf(page)).toHaveCount(1);
+  });
+
+  test("announces each result from a live region that was there before it", async ({ page }) => {
+    const state = await open(page, { apps: [CHATGPT, app()] });
+    const region = page.getByTestId("toast-region");
+    // role="status" is polite and role="alert" assertive, without aria-live.
+    const polite = region.locator('[role="status"]');
+    const assertive = region.locator('[role="alert"]');
+    // A region added together with its text is often not read out.
+    await expect(polite).toHaveCount(1);
+    await expect(assertive).toHaveCount(1);
+    await expect(polite).toBeEmpty();
+    await expect(assertive).toBeEmpty();
+    await polite.evaluate((el) => el.setAttribute("data-e2e-mark", "polite"));
+    await assertive.evaluate((el) => el.setAttribute("data-e2e-mark", "assertive"));
+
+    await disconnectButtons(page).first().click();
+    await confirmDisconnect(page).click();
+    const marked = (name: string) => region.locator(`[data-e2e-mark="${name}"]`);
+    await expect(marked("polite")).toContainText(
+      filled("settings.connectedApps.disconnected", "ChatGPT"),
+    );
+    // Only what is added is read, not the whole stack again (#669): both
+    // roles are atomic unless told otherwise. A toast has no live role of its own.
+    for (const name of ["polite", "assertive"]) {
+      await expect(marked(name)).toHaveAttribute("aria-atomic", "false");
+      await expect(marked(name).locator("[role], [aria-live]")).toHaveCount(0);
+    }
+
+    state.disconnectOverride = { status: 500, json: {} };
+    await disconnectButtons(page).first().click();
+    await confirmDisconnect(page).click();
+    await expect(marked("assertive")).toContainText(
+      filled("settings.connectedApps.error.disconnect", "Claude"),
+    );
+    await expect(marked("polite")).not.toContainText(
+      filled("settings.connectedApps.error.disconnect", "Claude"),
+    );
+  });
+
+  test("lets a toast be dismissed with a 44px target and a ring that shows on its colour", async ({
+    page,
+  }) => {
+    await open(page, { apps: [CHATGPT, app()] });
+    await disconnectButtons(page).first().click();
+    await confirmDisconnect(page).click();
+    const dismiss = page
+      .getByTestId("toast-region")
+      .getByRole("button", { name: en["toast.dismiss"] });
+    // Focus pauses its timer, so the toast stays while it is measured.
+    await page.keyboard.press("Shift");
+    await dismiss.focus();
+    const box = await dismiss.boundingBox();
+    expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    const ring = () =>
+      dismiss.evaluate((el) => {
+        const s = getComputedStyle(el);
+        const icon = el.querySelector("svg");
+        return {
+          width: s.outlineWidth,
+          style: s.outlineStyle,
+          // The accent ring can vanish into a solid toast: it takes the toast's text colour.
+          sameAsText: s.outlineColor === s.color,
+          // Drawn inside, so it never lands on the page behind the toast.
+          inside: Number.parseFloat(s.outlineOffset) <= 0,
+          opacity: s.opacity,
+          icon: icon ? getComputedStyle(icon).opacity : null,
+        };
+      });
+    // Polled: the glyph's opacity eases in.
+    await expect.poll(ring).toEqual({
+      width: "2px",
+      style: "solid",
+      sameAsText: true,
+      inside: true,
+      opacity: "1",
+      icon: "1",
+    });
+    await page.keyboard.press("Enter");
+    await expect(dismiss).toHaveCount(0);
   });
 
   test("does not take focus from someone who has moved on meanwhile", async ({ page }) => {
@@ -487,6 +649,65 @@ test.describe("what an app did", () => {
     await expect(row.getByText("m-secret-id")).toHaveCount(0);
     // 01:00 UTC in the account's time zone, like the dates above it.
     await expect(row.locator("time").first()).toContainText(/10:00\sAM/);
+  });
+
+  test("tells a screen reader it is loading, then how many actions it found", async ({ page }) => {
+    const { wait, release } = gate();
+    await open(page, { ...writer, activity: { "g-claude": activity }, holdActivity: wait });
+    await watchStatusRegions(page);
+    await activityToggles(page).click();
+    const status = rowsOf(page).first().getByRole("status");
+    await expect(status).toHaveText(en["settings.apiKeys.activity.loading"]);
+    expect(await statusRegionsWhenNew(page)).toEqual([{ firstFrame: "", after50ms: "" }]);
+    // aria-busy lets a screen reader hold back what the region says while it is set.
+    await expect(status).not.toHaveAttribute("aria-busy");
+    release();
+    await expect(status).toHaveText(
+      en["settings.apiKeys.activity.loaded"].replace("{count}", String(activity.length)),
+    );
+    await expect(status).not.toHaveAttribute("aria-busy");
+  });
+
+  test("says what it found as a change to its status region, even when the answer is fast", async ({
+    page,
+  }) => {
+    await open(page, { ...writer, activity: { "g-claude": activity } });
+    // page.route answers a frame or more after the request; a fast network can
+    // answer before the region has settled. Answer from the page itself, and
+    // note what the region says when the rows arrive, and whether it had said
+    // anything before: the result must never be the first thing it says.
+    await page.evaluate((body) => {
+      const network = window.fetch.bind(window);
+      window.fetch = (input, init) =>
+        /\/api\/mcp-oauth\/grants\/[^/]+\/activity$/.test(String(input))
+          ? Promise.resolve(Response.json({ activity: body }))
+          : network(input, init);
+      let saidBefore = false;
+      const observer = new MutationObserver(() => {
+        const group = document.querySelector('[role="group"][aria-label*="Claude"]');
+        const text = group?.querySelector('[role="status"]')?.textContent ?? "";
+        if (!group?.querySelector("ul")) {
+          saidBefore ||= text !== "";
+          return;
+        }
+        observer.disconnect();
+        Object.assign(window, { statusWhenRowsArrive: { text, saidBefore } });
+      });
+      observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    }, activity);
+    await watchStatusRegions(page);
+    await activityToggles(page).click();
+    const status = rowsOf(page).first().getByRole("status");
+    await expect(status).toHaveText(
+      en["settings.apiKeys.activity.loaded"].replace("{count}", String(activity.length)),
+    );
+    const whenRows = await page.evaluate(
+      () =>
+        (window as { statusWhenRowsArrive?: { text: string; saidBefore: boolean } })
+          .statusWhenRowsArrive,
+    );
+    expect(whenRows?.text === "" || whenRows?.saidBefore, JSON.stringify(whenRows)).toBe(true);
+    expect(await statusRegionsWhenNew(page)).toEqual([{ firstFrame: "", after50ms: "" }]);
   });
 
   test("is an error when it cannot be read, never 'no activity', and Retry keeps focus", async ({

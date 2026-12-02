@@ -6,6 +6,10 @@
  * keeps keyboard focus and says so (aria-disabled, aria-busy), and a press
  * does nothing. A `disabled` button drops focus to <body> the moment it is
  * pressed, and a failure then leaves the person nowhere.
+ *
+ * Off, it is faded. Focused from the keyboard, the button itself (fill,
+ * border, focus ring) is back at full strength and only its label stays
+ * faded: opacity on the button would fade its focus ring with it.
  */
 
 import type { MouseEvent, ReactNode } from "react";
@@ -49,7 +53,7 @@ export function PendingButton({
       aria-disabled={off || undefined}
       aria-busy={pending || undefined}
       icon={pending ? <Spinner /> : undefined}
-      className={`aria-disabled:cursor-not-allowed aria-disabled:opacity-60 ${className}`}
+      className={`group/pending aria-disabled:cursor-not-allowed aria-disabled:opacity-60 aria-disabled:focus-visible:opacity-100 ${className}`}
       onClick={(event: MouseEvent<HTMLButtonElement>) => {
         // A submit button would still submit its form: stop that too.
         if (off) {
@@ -59,7 +63,7 @@ export function PendingButton({
         onClick?.(event);
       }}
     >
-      {children}
+      <span className={off ? "group-focus-visible/pending:opacity-60" : undefined}>{children}</span>
     </Button>
   );
 }

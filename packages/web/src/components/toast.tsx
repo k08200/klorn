@@ -29,7 +29,12 @@ function toastDuration(type: Toast["type"]): number {
 }
 
 const TOAST_REGION =
-  "fixed z-[100] flex flex-col gap-2 pointer-events-none inset-x-4 items-center bottom-[max(calc(134px+env(safe-area-inset-bottom)),152px)] rail:inset-x-auto rail:items-stretch rail:bottom-6 rail:right-6 rail:pb-safe rail:pr-safe";
+  "fixed z-[100] flex flex-col pointer-events-none inset-x-4 items-center bottom-[max(calc(134px+env(safe-area-inset-bottom)),152px)] rail:inset-x-auto rail:items-stretch rail:bottom-6 rail:right-6 rail:pb-safe rail:pr-safe";
+// One stack per urgency, errors below. The error stack keeps 8px from the
+// other while it shows something; with the other empty, that margin is at the
+// top of a region anchored at the bottom, where it moves nothing.
+const TOAST_STACK = "flex flex-col gap-2 items-center rail:items-stretch";
+const TOAST_STACK_AFTER = `${TOAST_STACK} not-empty:mt-2`;
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -83,30 +88,39 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
+  const item = (t: Toast) => (
+    <ToastItem
+      key={t.id}
+      toast={t}
+      onDismiss={() => dismiss(t.id)}
+      onPause={() => pause(t.id)}
+      onResume={() => scheduleDismiss(t.id, t.type)}
+    />
+  );
+
   return (
     <ToastContext.Provider value={{ toast }}>
       {children}
-      {/* The container is NOT itself a live region (#669): a container-level
-          aria-live + aria-atomic re-announced the WHOLE stack on every change
-          and competed with each toast's own role. Each ToastItem carries its
-          OWN live semantics instead — role="alert"/assertive for errors,
-          role="status"/polite for success/info — so only the new toast is
-          announced, at the right urgency.
+      {/* Two live regions, mounted with the page and empty until a toast
+          lands in one: a region added together with its text is often not
+          read out at all. role="status" (polite) takes success and info,
+          role="alert" (assertive) takes errors; no aria-live next to the
+          role, which VoiceOver on iOS has been reported to read twice. Both
+          roles imply aria-atomic="true", so it is set to false: only the toast
+          just added is read, never the whole stack again (#669). A toast has
+          no live role of its own.
           Below 600px the stack is centred and sits above the bottom tab bar
           and the assistant button: the same floor as <main>'s clearance
           (app-shell.tsx, DOCK_CLEARANCE: 62px bar + 72px button + the home
           indicator, at least 152px for the flag-off button). From 600px it
           stays bottom-right. */}
       <div data-testid="toast-region" className={TOAST_REGION}>
-        {toasts.map((t) => (
-          <ToastItem
-            key={t.id}
-            toast={t}
-            onDismiss={() => dismiss(t.id)}
-            onPause={() => pause(t.id)}
-            onResume={() => scheduleDismiss(t.id, t.type)}
-          />
-        ))}
+        <div role="status" aria-atomic="false" className={TOAST_STACK}>
+          {toasts.filter((t) => t.type !== "error").map(item)}
+        </div>
+        <div role="alert" aria-atomic="false" className={TOAST_STACK_AFTER}>
+          {toasts.filter((t) => t.type === "error").map(item)}
+        </div>
       </div>
     </ToastContext.Provider>
   );
@@ -124,12 +138,9 @@ function ToastItem({
   onResume: () => void;
 }) {
   const { t } = useT();
-  const isError = toast.type === "error";
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: hover and focus only pause the auto-dismiss timer; the dismiss button is the control.
     <div
-      role={isError ? "alert" : "status"}
-      aria-live={isError ? "assertive" : "polite"}
-      aria-atomic="true"
       onMouseEnter={onPause}
       onMouseLeave={onResume}
       onFocus={onPause}
@@ -147,10 +158,13 @@ function ToastItem({
         type="button"
         onClick={onDismiss}
         aria-label={t("toast.dismiss")}
-        className="focus-ring -my-1.5 -mr-2 flex size-8 shrink-0 items-center justify-center rounded-chip opacity-70 transition hover:opacity-100"
+        className="focus-ring focus-ring-on-fill group/dismiss -my-3 -mr-3 flex size-11 shrink-0 items-center justify-center rounded-chip"
       >
+        {/* The glyph fades, not the button, so the focus ring stays at full
+            strength. 80%, not less: at 70% it fell under 3:1 on the dark error toast. */}
         <svg
           aria-hidden="true"
+          className="opacity-80 transition-opacity group-hover/dismiss:opacity-100 group-focus-visible/dismiss:opacity-100"
           width="14"
           height="14"
           viewBox="0 0 24 24"
