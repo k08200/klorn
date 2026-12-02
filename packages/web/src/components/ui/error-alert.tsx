@@ -51,7 +51,7 @@ export default function ErrorAlert({
         <button
           type="button"
           onClick={onRetry}
-          className="ease-strong mt-3 inline-flex min-h-11 items-center rounded-md border border-state-danger-line bg-surface-panel px-3 py-1.5 text-xs font-medium text-state-danger-ink transition duration-150 hover:bg-state-danger-bg active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/35"
+          className="ease-strong mt-3 inline-flex min-h-11 items-center rounded-md border border-state-danger-line bg-surface-panel px-3 py-1.5 text-xs font-medium text-state-danger-ink transition duration-150 hover:bg-state-danger-bg active:scale-[0.97] focus-ring"
         >
           {t("common.tryAgain")}
         </button>

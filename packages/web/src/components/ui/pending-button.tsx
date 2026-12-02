@@ -9,7 +9,7 @@
  */
 
 import type { MouseEvent, ReactNode } from "react";
-import Button from "../../components/ui/button";
+import Button from "./button";
 
 interface PendingButtonProps {
   pending?: boolean;
@@ -19,8 +19,9 @@ interface PendingButtonProps {
   type?: "button" | "submit";
   form?: string;
   "aria-describedby"?: string;
+  "aria-label"?: string;
   className?: string;
-  onClick?: () => void;
+  onClick?: (event: MouseEvent<HTMLButtonElement>) => void;
   children: ReactNode;
 }
 
@@ -55,7 +56,7 @@ export function PendingButton({
           event.preventDefault();
           return;
         }
-        onClick?.();
+        onClick?.(event);
       }}
     >
       {children}

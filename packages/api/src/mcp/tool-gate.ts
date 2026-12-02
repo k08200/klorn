@@ -37,6 +37,27 @@ export const MCP_WRITE_TOOL_NAMES: ReadonlySet<string> = new Set([
   CREATE_DRAFT_TOOL_NAME,
 ]);
 
+/**
+ * Tools that change nothing, announced to clients as `readOnlyHint` (ChatGPT
+ * treats a tool without it as a write). Only a hint for the client: what a
+ * credential may call is decided by mcpToolDefs alone. Not here:
+ * sender_context, which stores a summary, generate_briefing, which may post a
+ * notification, and team_availability, which writes to the organization's
+ * audit log.
+ */
+const READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
+  "list_emails",
+  "read_email",
+  "classify_emails",
+  "list_events",
+  "check_calendar_conflicts",
+  "get_current_time",
+]);
+
+export function isReadOnlyTool(name: string): boolean {
+  return READ_ONLY_TOOLS.has(name);
+}
+
 /** Write tools with no ALL_TOOLS entry: MCP-only by construction, so no other surface can reach them. */
 const MCP_ONLY_WRITE_TOOLS = [SET_TIER_TOOL, CREATE_DRAFT_TOOL] as const;
 

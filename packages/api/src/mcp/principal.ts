@@ -9,11 +9,14 @@ import { mcpWriteToolsEnabled } from "../config.js";
 /** Who an authenticated request acts as. */
 export interface McpPrincipal {
   readonly userId: string;
-  /** The ApiKey id, or `oauth:<grantId>`. The write audit and set_tier record it. */
+  /** The ApiKey id, or grantKeyId's. The write audit and set_tier record it. */
   readonly keyId: string;
   /** The effective permission (effectivePermission), not the stored one. */
   readonly permission: ApiKeyPermissionWire;
 }
+
+/** The keyId of an app connected through MCP OAuth. */
+export const grantKeyId = (grantId: string): string => `oauth:${grantId}`;
 
 /** How old a stored lastUsedAt may get before a request updates it. */
 const LAST_USED_BUMP_MS = 5 * 60_000;

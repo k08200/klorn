@@ -15,9 +15,9 @@
 import type { DriveLimitsResponse } from "@klorn/contract";
 import { type ChangeEvent, type RefObject, useId, useRef } from "react";
 import Button from "../../components/ui/button";
+import { FOCUSED_HEADING } from "../../components/ui/focused-heading";
 import { useT } from "../../lib/i18n";
 import { driveUsage } from "./drive-model";
-import { FOCUSED_HEADING } from "./focus";
 import { formatFileSize } from "./model";
 import type { FolderCrumb } from "./open";
 import {

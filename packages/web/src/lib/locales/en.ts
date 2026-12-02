@@ -817,6 +817,29 @@ const en: Record<string, string> = {
   "settings.apiKeys.activity.tool.unknown": "Other action",
   "settings.apiKeys.activity.limitNote": "Showing the latest {count} actions.",
   "settings.apiKeys.activity.retry": "Try again",
+  "settings.connectedApps.title": "Connected apps",
+  "settings.connectedApps.intro":
+    "Connected apps can read your mail and calendar through Klorn. Choosing Allow on Klorn's connection page connects an app like Claude or ChatGPT. Disconnect any connection you don't recognize. MCP API keys are managed separately, under MCP API keys.",
+  "settings.connectedApps.empty": "No apps are connected.",
+  "settings.connectedApps.connected": "Connected {date}",
+  "settings.connectedApps.lastUsed": "Last used {date}",
+  "settings.connectedApps.neverUsed": "Not used yet",
+  "settings.connectedApps.activityFor": "Agent activity for {name}, connected {date}",
+  "settings.connectedApps.notAllowed": "Not allowed for this app",
+  "settings.connectedApps.disconnectFor": "Disconnect {name}, connected {date}",
+  "settings.connectedApps.confirm.title": "Disconnect {name}?",
+  "settings.connectedApps.confirm.message":
+    "Only the connection from {date} ends. It can't use Klorn again unless it is reconnected. This doesn't delete anything it has already read.",
+  "settings.connectedApps.disconnected": "The {name} connection from {date} is disconnected.",
+  "settings.connectedApps.error.disconnect":
+    "Couldn't disconnect the {name} connection from {date}. It may still have access. Try again.",
+  "settings.connectedApps.error.loadTitle": "Couldn't load connected apps",
+  "settings.connectedApps.error.load": "Any connected apps can still read your mail and calendar.",
+  "settings.connectedApps.error.refresh":
+    "Connections you ended stay ended. Any others still have access.",
+  "settings.connectedApps.error.refreshTitle": "Couldn't refresh connected apps",
+  "settings.connectedApps.canWrite":
+    "Can also mark mail read, create reply drafts and change lanes.",
   "settings.section.rules": "Rules",
   "settings.rules.intro":
     "Write a rule in your own words — Klorn compiles it into sender or domain pins you review before saving.",

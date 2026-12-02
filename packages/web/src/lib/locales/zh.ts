@@ -778,6 +778,27 @@ const zh: Record<string, string> = {
   "settings.apiKeys.activity.tool.unknown": "其他操作",
   "settings.apiKeys.activity.limitNote": "仅显示最近 {count} 条操作。",
   "settings.apiKeys.activity.retry": "重试",
+  "settings.connectedApps.title": "已连接的应用",
+  "settings.connectedApps.intro":
+    "已连接的应用可以通过 Klorn 读取你的邮件和日历。在 Klorn 的连接页面选择“允许”，即会连接 Claude 或 ChatGPT 等应用。如有不认识的连接，请断开。MCP API 密钥在“MCP API 密钥”中单独管理。",
+  "settings.connectedApps.empty": "没有已连接的应用。",
+  "settings.connectedApps.connected": "连接于 {date}",
+  "settings.connectedApps.lastUsed": "上次使用：{date}",
+  "settings.connectedApps.neverUsed": "尚未使用",
+  "settings.connectedApps.activityFor": "{name}（连接于 {date}）的智能体活动",
+  "settings.connectedApps.notAllowed": "此应用无权执行",
+  "settings.connectedApps.disconnectFor": "断开连接：{name}（连接于 {date}）",
+  "settings.connectedApps.confirm.title": "要断开 {name} 吗？",
+  "settings.connectedApps.confirm.message":
+    "只会断开 {date} 建立的连接。重新连接之前，此连接无法再使用 Klorn。它已经读取的内容不会被删除。",
+  "settings.connectedApps.disconnected": "已断开 {name}（连接于 {date}）。",
+  "settings.connectedApps.error.disconnect":
+    "无法断开 {name}（连接于 {date}）。它可能仍有访问权限，请重试。",
+  "settings.connectedApps.error.loadTitle": "无法加载已连接的应用",
+  "settings.connectedApps.error.load": "已连接的应用（如有）仍可读取你的邮件和日历。",
+  "settings.connectedApps.error.refresh": "已断开的连接不会恢复。其他连接（如有）仍拥有访问权限。",
+  "settings.connectedApps.error.refreshTitle": "无法刷新已连接的应用",
+  "settings.connectedApps.canWrite": "还可以将邮件标记为已读、创建回复草稿并更改分类。",
   "settings.section.rules": "规则",
   "settings.rules.intro":
     "用自己的话写下规则，Klorn 会将其编译为发件人或域名固定项，保存前可逐条确认。",

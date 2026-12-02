@@ -4,8 +4,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 // Real-Postgres proof of POST /api/mcp with an OAuth access token (step A7
 // PR 4): the lookup through the token relation finds the grant, and a revoked
-// grant, an expired token, a data wipe and an account deletion each end in a
-// 401. A mock cannot show the last two, which delete the rows.
+// or disconnected grant, an expired token, a data wipe and an account deletion
+// each end in a 401. A mock cannot show the last two, which delete the rows.
 // Skipped unless KLORN_TEST_PG_URL points at a database with every migration
 // applied; DATABASE_URL is set to the same URL because setup.ts loads db.ts first.
 const url = vi.hoisted(() => {
@@ -17,7 +17,15 @@ const url = vi.hoisted(() => {
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 
 import { prisma } from "../db.js";
-import { createGrant, findToken, revokeGrant, rotateRefreshToken } from "../mcp-oauth/grants.js";
+import {
+  createGrant,
+  disconnectGrant,
+  findToken,
+  listUsableGrants,
+  ownsGrant,
+  revokeGrant,
+  rotateRefreshToken,
+} from "../mcp-oauth/grants.js";
 import { mcpRoutes } from "../routes/mcp.js";
 import { purgeAllUserData } from "../user-deletion.js";
 
@@ -118,6 +126,45 @@ describePg("POST /api/mcp with an OAuth access token (Postgres)", () => {
     const presented = await findToken(refreshToken ?? "");
     const rotated = presented && (await rotateRefreshToken(presented, new Date()));
     await expectAccepted(rotated?.accessToken ?? "");
+  });
+
+  it("lists, shows as owned and disconnects only the user's own connection", async () => {
+    const mine = await connect();
+    const theirs = await connect();
+    const usable = async (userId: string, now = new Date()) =>
+      (await listUsableGrants(userId, now)).map((grant) => grant.id);
+    expect(await usable(mine.userId)).toEqual([mine.grantId]);
+    expect(await ownsGrant(mine.userId, mine.grantId)).toBe(true);
+    expect(await ownsGrant(mine.userId, theirs.grantId)).toBe(false);
+    // Past the 30 days its refresh token lives, nothing is left to use.
+    expect(await usable(mine.userId, new Date(Date.now() + 31 * 24 * 60 * 60_000))).toEqual([]);
+
+    await disconnectGrant(mine.userId, theirs.grantId, new Date());
+    await expectAccepted(theirs.accessToken);
+    await disconnectGrant(mine.userId, mine.grantId, new Date());
+    await expectRefused(mine.accessToken);
+    expect(await usable(mine.userId)).toEqual([]);
+    expect(await usable(theirs.userId)).toEqual([theirs.grantId]);
+    expect(await ownsGrant(mine.userId, mine.grantId)).toBe(true);
+  });
+
+  it("leaves nothing usable when a disconnect races a refresh", async () => {
+    for (let round = 0; round < 8; round++) {
+      const { userId, grantId, accessToken, refreshToken } = await connect();
+      const presented = await findToken(refreshToken ?? "");
+      if (!presented) throw new Error("the refresh token is not stored");
+      const [rotated] = await Promise.all([
+        rotateRefreshToken(presented, new Date()),
+        disconnectGrant(userId, grantId, new Date()),
+      ]);
+      await expectRefused(accessToken);
+      if (rotated) {
+        await expectRefused(rotated.accessToken);
+        const next = await findToken(rotated.refreshToken);
+        expect(next && (await rotateRefreshToken(next, new Date()))).toBeNull();
+      }
+      expect(await listUsableGrants(userId, new Date())).toEqual([]);
+    }
   });
 
   it("refuses the token once the account's data is wiped, though the account remains", async () => {
