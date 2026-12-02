@@ -160,6 +160,7 @@ deployment: the values are inlined at build time). Names only here:
 | `NEXT_PUBLIC_NATIVE_OAUTH_SCHEME` | if set |
 | `NEXT_PUBLIC_API_URL` | **leave unset** (or exactly `https://klorn-api.onrender.com`). Production's CSP connects to that origin; any other value fails the build on purpose (`check-static-export.mjs`) because `_headers` would need a new CSP. |
 | `NEXT_PUBLIC_GOOGLE_DRIVE_PICKER` | **leave unset** — production runs without the Picker, and `_headers` pins the CSP without it. |
+| `NEXT_PUBLIC_MCP_OAUTH_API_URL` | exactly `https://api.klorn.ai`, the MCP OAuth issuer its consent page calls. `_headers` carries that origin in connect-src, so a build without it, or with any other value, fails on purpose (`check-static-export.mjs`). |
 
 Do **not** set `KLORN_STATIC_EXPORT`; the build script sets it. Set nothing
 but the `NEXT_PUBLIC_*` values above — no tokens, no `SENTRY_AUTH_TOKEN`; the
