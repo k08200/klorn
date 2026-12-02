@@ -106,6 +106,8 @@ describe("calendar changes need per-action approval", () => {
     // writers: a named, renamed, namespace or dynamic import, or a re-export.
     // A new one must either go through the executor's approval check or be a
     // route where the user acts on that one event. Add it here only then.
+    // (routes/smart-actions.ts saves through routes/calendar.ts's
+    // createUserCalendarEvent, after the user taps Save on that one event.)
     const callers = sourceFiles()
       .filter(
         ([path, text]) =>
