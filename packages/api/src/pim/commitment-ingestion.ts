@@ -11,7 +11,7 @@
  */
 
 import { createHash } from "node:crypto";
-import type { CommitmentKind, CommitmentSource } from "@prisma/client";
+import type { CommitmentAuthor, CommitmentKind, CommitmentSource } from "@prisma/client";
 import { prisma } from "../db.js";
 import { isAutomatedSender } from "../judge/keyword-policy.js";
 import type { ProviderCredentials } from "../providers/index.js";
@@ -41,6 +41,9 @@ export interface CommitmentIngestionInput {
   maxCandidates?: number;
   senderEmail?: string | null; // email source: set to From address; used for trust score
   senderIsUser?: boolean; // email source: true when the user authored the message themselves
+  // email source: the receiving server's DMARC pass for the From domain. A From
+  // naming the user is the user's own words only with it (Commitment.madeBy).
+  senderAuthenticated?: boolean;
   listUnsubscribe?: boolean; // email source: true when the mail carried a List-Unsubscribe header
   credentials?: ProviderCredentials; // the user's BYOK keys for the LLM pass; env providers when absent
   llmFeature?: string; // usage-ledger label for the LLM pass; read from the call stack when absent
@@ -116,6 +119,22 @@ function ownerForCandidate(
   return candidate.owner;
 }
 
+/**
+ * Who wrote the message (Commitment.madeBy). Chat and notes are the user's own
+ * voice. A message in another person's voice is theirs unless the caller says
+ * the user wrote it. For mail that claim is only the From header, which anyone
+ * can write, so it counts only with the domain's DMARC pass; without it the
+ * author is UNKNOWN, never the user. (`owner` keeps its own, older reading.)
+ * Never KLORN here: Klorn's unattended replies leave only from Gmail, and the
+ * Gmail sync stores no mail that never reached the inbox (mail/outgoing-mail.ts).
+ */
+function madeByFor(input: CommitmentIngestionInput): CommitmentAuthor {
+  if (!SENDERS_VOICE_SOURCES.has(input.sourceType)) return "USER";
+  if (input.senderIsUser !== true) return "COUNTERPARTY";
+  if (input.sourceType === "EMAIL" && input.senderAuthenticated !== true) return "UNKNOWN";
+  return "USER";
+}
+
 /** Below the 0.7 confirmation line (pim/commitment-confirmation.ts). */
 const SUGGESTED_MAX_CONFIDENCE = 0.69;
 
@@ -155,6 +174,7 @@ function buildCommitmentInput(
     description: input.contextTitle ? compactText(input.contextTitle, 180) : null,
     kind: refinement?.kind ?? kindForCandidate(candidate),
     owner,
+    madeBy: madeByFor(input),
     counterpartyName: refinement?.counterpartyName ?? null,
     // Set counterpartyEmail from the email sender when the counterparty owns the commitment
     counterpartyEmail: owner === "COUNTERPARTY" ? (input.senderEmail ?? null) : null,
