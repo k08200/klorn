@@ -43,12 +43,20 @@ const SWEEP_INTERVAL_MS = 6 * 60 * 60 * 1000; // 6 hours
 const FIRST_SWEEP_DELAY_MS = 10 * 60 * 1000; // after log retention's, not with it
 
 /**
- * How long a mail keeps its stored HTML. 60 days, not 30: it roughly halves
- * what can be reclaimed (44 MB vs 73 MB on prod) but keeps every mail anyone
- * is plausibly still reading served from our own row, so a provider outage
- * or a revoked token cannot degrade recent mail.
+ * How long a mail keeps its stored HTML.
+ *
+ * Shipped at 60 days and cut to 30 on 2026-12-01, once the sweep had run for
+ * real and the rehydrate was proven in production (a pruned mail opened and
+ * came back with its HTML fetched from Gmail). 60 was the cautious number for
+ * a path nobody had exercised; the caution is spent.
+ *
+ * Measured on prod the day of the cut, against the 65 MB of stored HTML left
+ * after the first sweep: 30 days frees another 31 MB, 14 days 47 MB, 7 days
+ * 55 MB. 30 is where the curve stops paying for itself — it roughly halves
+ * the monthly growth, and a mail inside a month is one someone may still
+ * open without a provider round-trip.
  */
-export const HTML_BODY_RETENTION_DAYS = 60;
+export const HTML_BODY_RETENTION_DAYS = 30;
 
 /** Rows per UPDATE. Bounded so no single statement locks the table. */
 const PRUNE_BATCH_SIZE = 500;
