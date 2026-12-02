@@ -89,15 +89,32 @@ function normalizeForScan(text: string): string {
 
 const LATIN_LETTER = /\p{Script=Latin}/u;
 const LOOKALIKE_LETTER = /[\p{Script=Cyrillic}\p{Script=Greek}]/u;
+/** A word, apostrophes included ("I'll" is one word). */
+const WORD = /[\p{L}']+/gu;
+const ASCII_LETTER = /[A-Za-z]/;
+/**
+ * Letters that may share a word with ASCII letters: ASCII itself, the Latin-1
+ * accented letters, and Hangul, Han and kana ("PDF를", "Zoom으로", "PDF文件").
+ */
+const MIXABLE_LETTER =
+  /^(?:[A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u00FF]|[\p{Script=Hangul}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}])$/u;
 
 /**
- * Latin letters mixed with Cyrillic or Greek ones: look-alike letters ("І'll"
- * with a Cyrillic І) that no scan can read. A reply in the shipped languages
- * has no reason to mix them, so it is held.
+ * Look-alike letters no scan can read: Latin mixed anywhere with Cyrillic or
+ * Greek ("І'll" with a Cyrillic І), or an ASCII word holding any other letter
+ * ("wıll" with a dotless i, "ᴡill"). A reply in the shipped languages has no
+ * reason for either, so it is held. Pure Cyrillic or Greek text is not held.
  */
 export function mixesLookalikeScripts(text: string): boolean {
   const normalized = normalizeForScan(text);
-  return LATIN_LETTER.test(normalized) && LOOKALIKE_LETTER.test(normalized);
+  if (LATIN_LETTER.test(normalized) && LOOKALIKE_LETTER.test(normalized)) return true;
+  for (const word of normalized.match(WORD) ?? []) {
+    if (!ASCII_LETTER.test(word)) continue;
+    for (const letter of word.replace(/'/g, "")) {
+      if (!MIXABLE_LETTER.test(letter)) return true;
+    }
+  }
+  return false;
 }
 
 /**

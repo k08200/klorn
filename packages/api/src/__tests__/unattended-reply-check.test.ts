@@ -155,6 +155,10 @@ describe("checkUnattendedReply", () => {
   it.each([
     ["Cyrillic", "\u0406'll send it over."],
     ["Greek", "I'll s\u03B5nd it over."],
+    // Latin look-alikes NFKC leaves alone, inside one word.
+    ["a dotless i", "We w\u0131ll send it over."],
+    ["a small-capital I", "\u026A'll send it over."],
+    ["a small-capital W", "We \u1D21ill send it over."],
   ])("holds a reply that mixes Latin with %s letters (look-alikes), without asking the model", async (_label, reply) => {
     const result = await checkUnattendedReply({ ...BASE, reply });
 
@@ -170,6 +174,19 @@ describe("checkUnattendedReply", () => {
 
     expect(result).toEqual({ kind: "held", reason: "promise" });
     expect(createCompletion).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    "PDF를 잘 받았습니다. 감사합니다.",
+    "Zoom 링크 확인했습니다.",
+    "收到您的PDF，谢谢。",
+    "Thanks, José, much appreciated.",
+  ])("does not treat ordinary mixed writing as look-alikes: %j", async (reply) => {
+    answerChecks(NO);
+
+    const result = await checkUnattendedReply({ ...BASE, reply });
+
+    expect(result).toEqual({ kind: "reply", body: reply });
   });
 
   it("sends a reply both checks find clean", async () => {
