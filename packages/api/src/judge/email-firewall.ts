@@ -261,6 +261,9 @@ export async function persistGmailEmail(
       // user sent it to themselves does "I'll…" mean the user owes it.
       senderIsUser:
         userEmail != null && normalizedFromAddress(email.from) === userEmail.toLowerCase(),
+      // Whether that From can be believed: only with the domain's DMARC pass
+      // is the mail the user's own words (Commitment.madeBy).
+      senderAuthenticated: dmarcPassColumn(email).dmarcPass === true,
       listUnsubscribe: email.hasListUnsubscribe === true,
     }).catch((err) => {
       captureLlmFailure("[FIREWALL] email commitment ingestion failed", err, {
