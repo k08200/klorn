@@ -89,6 +89,12 @@ function normalizeForScan(text: string): string {
 
 const LATIN_LETTER = /\p{Script=Latin}/u;
 const LOOKALIKE_LETTER = /[\p{Script=Cyrillic}\p{Script=Greek}]/u;
+/**
+ * Latin letters that exist mainly to look like other letters: the dotless i,
+ * IPA, small capitals and phonetic extensions, Latin Extended-D. Held wherever
+ * they appear, even in a word with no ASCII letter ("ᴡɪʟʟ").
+ */
+const LOOKALIKE_LATIN = /[\u0131\u0250-\u02AF\u1D00-\u1DBF\uA720-\uA7FF]/u;
 /** A word, apostrophes included ("I'll" is one word). */
 const WORD = /[\p{L}']+/gu;
 const ASCII_LETTER = /[A-Za-z]/;
@@ -108,6 +114,7 @@ const MIXABLE_LETTER =
 export function mixesLookalikeScripts(text: string): boolean {
   const normalized = normalizeForScan(text);
   if (LATIN_LETTER.test(normalized) && LOOKALIKE_LETTER.test(normalized)) return true;
+  if (LOOKALIKE_LATIN.test(normalized)) return true;
   for (const word of normalized.match(WORD) ?? []) {
     if (!ASCII_LETTER.test(word)) continue;
     for (const letter of word.replace(/'/g, "")) {

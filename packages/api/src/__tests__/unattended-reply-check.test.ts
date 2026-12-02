@@ -159,6 +159,9 @@ describe("checkUnattendedReply", () => {
     ["a dotless i", "We w\u0131ll send it over."],
     ["a small-capital I", "\u026A'll send it over."],
     ["a small-capital W", "We \u1D21ill send it over."],
+    // Words with no ASCII letter at all, spelled in small capitals or IPA.
+    ["only small capitals", "\u1D21\u026A\u029F\u029F \u1D04\u1D00\u029F\u029F."],
+    ["only IPA letters", "\u026A'\u029F\u029F send it."],
   ])("holds a reply that mixes Latin with %s letters (look-alikes), without asking the model", async (_label, reply) => {
     const result = await checkUnattendedReply({ ...BASE, reply });
 
