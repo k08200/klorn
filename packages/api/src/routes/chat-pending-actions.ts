@@ -13,6 +13,7 @@ import type { ActionStatus } from "@prisma/client";
 import type { FastifyInstance } from "fastify";
 import { claimAndRunOutboxRow, enqueueAction, type OutboxRow } from "../agentcore/action-outbox.js";
 import { resolveActionTarget } from "../agentcore/action-target.js";
+import { PRE_APPROVABLE_TOOLS } from "../agentcore/agent-logic.js";
 import { getUserId, requireAuth } from "../auth.js";
 import { requireAppAccess, requireEntitled } from "../billing/entitlement-guard.js";
 import { db, INTERACTIVE_TX_OPTIONS, prisma } from "../db.js";
@@ -305,7 +306,9 @@ export async function chatRoutes(app: FastifyInstance) {
       await upsertAttentionForPendingAction({ ...action, status: "EXECUTED" });
 
       const { autoAllow } = (request.body as { autoAllow?: boolean }) || {};
-      if (autoAllow && action.toolName) {
+      // Only a tool the user may pre-approve at all (never a send or a calendar
+      // change); anything else stays approved one action at a time.
+      if (autoAllow && action.toolName && PRE_APPROVABLE_TOOLS.has(action.toolName)) {
         const config = await prisma.automationConfig.findUnique({ where: { userId } });
         const existing: string[] =
           (config as unknown as { alwaysAllowedTools?: string[] })?.alwaysAllowedTools || [];

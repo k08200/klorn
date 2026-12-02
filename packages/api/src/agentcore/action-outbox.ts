@@ -311,7 +311,13 @@ async function runOutboxAttempt(
     // that reads it). The result is stored and shown as text to the user, so the
     // tags come off here, once, for every sink: ActionOutbox.result,
     // PendingAction.result and the response to the approve route.
-    const result = stripUntrusted(await executeToolCall(row.userId, row.toolName, args, receipt));
+    // The approved action this row replays: the executor checks the approval
+    // itself before a calendar change (tool-executor.ts, APPROVAL_REQUIRED_TOOLS).
+    const result = stripUntrusted(
+      await executeToolCall(row.userId, row.toolName, args, receipt, {
+        approvedActionId: row.pendingActionId,
+      }),
+    );
 
     // tool-executor swallows non-floor tool failures and returns them as a
     // `{"error":"..."}` string instead of throwing (tool-executor.ts). If the

@@ -58,6 +58,7 @@ import {
   getNotifKey,
   getToolRisk,
   isHousekeepingProposalToolName,
+  PRE_APPROVABLE_TOOLS,
   TOOL_RISK_LEVELS,
 } from "./agent-logic.js";
 import { type AgentMode, getAgentModePolicy } from "./agent-mode.js";
@@ -391,7 +392,10 @@ export async function runAgentForUser(
         // never bypass the floor. Exclude ALL of them (via the canonical
         // isFloorAction), not just the hardcoded "send_email", so this stays
         // correct if delete_permanent/forward_external ever ship as tools.
-        (t) => !isFloorAction(t) && TOOL_RISK_LEVELS.get(t) === "MEDIUM",
+        // Only a tool the user may pre-approve now (PRE_APPROVABLE_TOOLS): a
+        // value saved before a tool left that list (create_event) is ignored.
+        (t) =>
+          !isFloorAction(t) && PRE_APPROVABLE_TOOLS.has(t) && TOOL_RISK_LEVELS.get(t) === "MEDIUM",
       ),
     );
 
@@ -578,6 +582,12 @@ Silently ignore. The user does not want a push every time a newsletter arrives o
       }),
     ];
 
+    // The loop runs only what it offered this run: a call naming any other
+    // tool, in any mode, is answered with a refusal and never executed.
+    const offeredToolNames: ReadonlySet<string> = new Set(
+      agentTools.map((tool) => (tool as { function: { name: string } }).function.name),
+    );
+
     let toolCallCount = 0;
 
     for (let i = 0; i < 3; i++) {
@@ -629,6 +639,17 @@ Silently ignore. The user does not want a push every time a newsletter arrives o
           }
         ).function;
         const fnName = fn.name;
+        if (!offeredToolNames.has(fnName)) {
+          // Ids only in the log: the name is model output.
+          await logAgentAction(userId, "skip", "Refused a tool that was not offered in this run");
+          // Answer the tool_call: an unanswered one 400s the next request.
+          messages.push({
+            role: "tool",
+            content: JSON.stringify({ error: "This tool is not available in this run." }),
+            tool_call_id: toolCall.id,
+          });
+          continue;
+        }
         interface AgentToolArgs {
           message: string;
           title: string;

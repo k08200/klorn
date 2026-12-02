@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { PRE_APPROVABLE_TOOLS } from "../agentcore/agent-logic.js";
 import { listAgentModePolicies, normalizeAgentMode } from "../agentcore/agent-mode.js";
 import { runAgentForUser } from "../agentcore/autonomous-agent.js";
 import { getUserId, requireAuth } from "../auth.js";
@@ -21,18 +22,6 @@ import { captureLlmFailure, logLlmFailure } from "../llm/report-llm-failure.js";
 import { URGENT_EMAIL_TITLES } from "../notify/notification-strings.js";
 import { SHIPPED_LANGUAGES, toShippedLanguage } from "../shipped-languages.js";
 import { normalizeTimeZone, normalizeTimeZoneMode, parseTimeZoneInput } from "../time-zone.js";
-
-// MEDIUM-risk tools that users may pre-approve for AUTO mode.
-// Email sending is intentionally excluded for dogfood safety: a bad auto-reply
-// costs more trust than the saved click is worth at this stage.
-// HIGH-risk tools (delete_*, archive_email) are intentionally excluded — they
-// always require per-action approval.
-const PRE_APPROVABLE_TOOLS = new Set([
-  "create_event",
-  "create_note",
-  "update_contact",
-  "create_contact",
-]);
 
 function sanitizeAlwaysAllowedTools(value: unknown): string[] {
   const list = Array.isArray(value)

@@ -45,8 +45,10 @@ import { getTeamAvailability } from "../pim/team-availability.js";
 import { teamAvailabilityMembers } from "../pim/team-availability-members.js";
 import { captureDbFailure } from "../report-db-failure.js";
 import { captureError } from "../sentry.js";
+import { stableStringify } from "../stable-json.js";
 import { stripUntrusted, wrapUntrusted } from "../untrusted.js";
 import { calculate, generatePassword, UTILITY_TOOLS } from "../utilities.js";
+import { APPROVAL_REQUIRED_TOOLS } from "./agent-logic.js";
 import { FloorReceiptRequiredError } from "./floor-receipt-error.js";
 import { executeSkill, listUserSkills, SKILL_TOOLS } from "./skill-executor.js";
 import { ToolValidationError, toolFailureResult } from "./tool-failure.js";
@@ -246,6 +248,52 @@ export interface ExecuteToolCallOptions {
    * stamped on its SentMessage. Server-side only, like sentOrigin.
    */
   autonomyGrantId?: string;
+  /**
+   * The PendingAction this call replays, set only by the action outbox from
+   * its own row (server data, never model output). A calendar change runs only
+   * when it names an action the user approved (approvedActionMatches).
+   */
+  approvedActionId?: string;
+}
+
+/** In-band refusal for a calendar change with no matching approval; never retried. */
+const APPROVAL_REQUIRED_RESULT = JSON.stringify({
+  error: "Tool refused: this action runs only after the user approves it in Klorn.",
+  code: "ACTION_REFUSED",
+});
+
+/** The stored arguments as an object, or null when they cannot be read. */
+function storedToolArgs(value: unknown): unknown {
+  if (typeof value !== "string") return value;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Did the user approve exactly this call? Only the approve route moves a
+ * PendingAction to EXECUTED (chat-pending-actions.ts, in the same transaction
+ * that queues it), so this user's EXECUTED row for this tool, holding these
+ * arguments byte for byte (key order aside), is the approval. A missing id, or
+ * any mismatch, is no approval.
+ */
+async function approvedActionMatches(
+  userId: string,
+  toolName: string,
+  args: Record<string, unknown>,
+  approvedActionId: string | undefined,
+): Promise<boolean> {
+  if (!approvedActionId) return false;
+  const action = await prisma.pendingAction.findFirst({
+    where: { id: approvedActionId, userId, toolName, status: "EXECUTED" },
+    select: { toolArgs: true },
+  });
+  if (!action) return false;
+  const approved = storedToolArgs(action.toolArgs);
+  if (approved === null || typeof approved !== "object") return false;
+  return stableStringify(approved) === stableStringify(args);
 }
 
 export async function executeToolCall(
@@ -275,6 +323,16 @@ async function executeToolCallInternal(
     // future case for them cannot ship a receipt-less side-effect path.
     if (isFloorAction(functionName) && !receipt) {
       throw new FloorReceiptRequiredError(functionName);
+    }
+
+    // A calendar change runs only for an action the user approved, whoever
+    // asks: an agent loop, chat, MCP or any later caller. Before anything is
+    // read or written.
+    if (
+      APPROVAL_REQUIRED_TOOLS.has(functionName) &&
+      !(await approvedActionMatches(userId, functionName, args, opts.approvedActionId))
+    ) {
+      return APPROVAL_REQUIRED_RESULT;
     }
 
     // Removed external tools — refuse even if a stale/cached tool list still
