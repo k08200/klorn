@@ -459,9 +459,7 @@ test.describe("API keys — write tools ON", () => {
     await expect(root.getByText(en["settings.apiKeys.activity.loadFailed"])).toHaveCount(0);
   });
 
-  test("a persistent status region is busy while loading and announces the result", async ({
-    page,
-  }) => {
+  test("a persistent status region says it is loading, then what it found", async ({ page }) => {
     const recorded = await mockApi(page, {
       keys: KEYS,
       writeToolsAvailable: true,
@@ -471,11 +469,12 @@ test.describe("API keys — write tools ON", () => {
     const root = await openSection(page);
     await root.getByRole("button", { name: /Agent activity for agent/ }).click();
     const status = root.getByRole("status");
-    await expect(status).toHaveAttribute("aria-busy", "true");
+    // aria-busy lets a screen reader hold back what the region says while it is set.
     await expect(status).toContainText(en["settings.apiKeys.activity.loading"]);
+    await expect(status).not.toHaveAttribute("aria-busy");
     recorded.release();
-    await expect(status).toHaveAttribute("aria-busy", "false");
-    await expect(status).toContainText(en["settings.apiKeys.activity.empty"]);
+    await expect(status).toHaveText(en["settings.apiKeys.activity.empty"]);
+    await expect(status).not.toHaveAttribute("aria-busy");
   });
 
   test("names known tools, and shows a generic label for one it does not know", async ({

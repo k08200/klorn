@@ -776,6 +776,7 @@ const zh: Record<string, string> = {
   "settings.apiKeys.activity.reason.exception": "意外错误",
   "settings.apiKeys.activity.tool.create_draft": "创建了草稿",
   "settings.apiKeys.activity.tool.unknown": "其他操作",
+  "settings.apiKeys.activity.loaded": "最近操作：{count} 条",
   "settings.apiKeys.activity.limitNote": "仅显示最近 {count} 条操作。",
   "settings.apiKeys.activity.retry": "重试",
   "settings.connectedApps.title": "已连接的应用",

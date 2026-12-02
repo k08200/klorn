@@ -810,6 +810,7 @@ const ko: Record<string, string> = {
   "settings.apiKeys.activity.reason.exception": "예기치 않은 오류",
   "settings.apiKeys.activity.tool.create_draft": "초안 작성",
   "settings.apiKeys.activity.tool.unknown": "기타 작업",
+  "settings.apiKeys.activity.loaded": "최근 작업 {count}건",
   "settings.apiKeys.activity.limitNote": "최근 {count}건만 표시됩니다.",
   "settings.apiKeys.activity.retry": "다시 시도",
   "settings.connectedApps.title": "연결된 앱",

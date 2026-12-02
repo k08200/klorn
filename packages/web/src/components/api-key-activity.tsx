@@ -64,6 +64,28 @@ type LoadState =
 const isNotFound = (err: unknown) => err instanceof Error && err.message.startsWith("API 404");
 
 /**
+ * How long a new live region stays empty. A screen reader often does not read
+ * out a region that arrives together with its text, only a change to one it
+ * already knows. A short wait rather than the next render: when a click causes
+ * an effect, React may run it before the browser has drawn the region.
+ */
+const LIVE_REGION_SETTLE_MS = 100;
+
+/**
+ * False when the component mounts, true once its live region has settled.
+ * Everything the region says waits for it, the result too: a fast answer
+ * would otherwise arrive together with the region.
+ */
+function useLiveRegionSettled(): boolean {
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(true), LIVE_REGION_SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  return settled;
+}
+
+/**
  * Loads the activity at `path` on mount and again on `retry`. The request is
  * aborted on unmount, and an aborted request is neither an error state nor a
  * Sentry event. With `notFoundIsEmpty`, a 404 (write tools are switched off on
@@ -165,6 +187,7 @@ export function AgentActivityPanel({
     [locale, timeZone],
   );
   const rows = state.status === "ready" ? state.rows : [];
+  const settled = useLiveRegionSettled();
   const retryFromPanel = () => {
     // The pressed button goes away while it loads: keep keyboard focus here.
     panel.current?.focus();
@@ -183,13 +206,20 @@ export function AgentActivityPanel({
     >
       {/* One status region for the panel's whole life, so a screen reader hears
           "loading", then the result. Only short messages live in it: announcing
-          a 50-row list would be noise. */}
-      <div role="status" aria-busy={state.status === "loading"}>
-        {state.status === "loading" && (
+          a 50-row list would be noise, so loaded rows are a count. It is empty
+          until it has settled, so what it says arrives as a change to it, and
+          it has no aria-busy, which lets a screen reader hold back what it says. */}
+      <div role="status">
+        {settled && state.status === "loading" && (
           <p className={STATUS_TEXT}>{t("settings.apiKeys.activity.loading")}</p>
         )}
-        {state.status === "ready" && rows.length === 0 && (
+        {settled && state.status === "ready" && rows.length === 0 && (
           <p className={STATUS_TEXT}>{t("settings.apiKeys.activity.empty")}</p>
+        )}
+        {settled && rows.length > 0 && (
+          <p className="sr-only">
+            {t("settings.apiKeys.activity.loaded", { count: String(rows.length) })}
+          </p>
         )}
       </div>
       {state.status === "error" && (
