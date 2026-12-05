@@ -3518,6 +3518,55 @@ const ko: Record<string, string> = {
   "providerFailure.dailyCap": "오늘의 AI 한도를 모두 사용했습니다. 내일 초기화됩니다.",
   "providerFailure.serviceUnavailable": "Klorn을 잠시 사용할 수 없습니다. 잠시 후 다시 시도하세요.",
   "providerFailure.internal": "Klorn 쪽에서 문제가 발생했습니다. 잠시 후 다시 시도하세요.",
+  "senderBlock.settings.title": "차단한 발신자",
+  "senderBlock.settings.desc":
+    "Klorn은 메일을 동기화한 뒤에 이 발신자의 메일을 옮깁니다. 그래서 휴대폰 메일 앱이 먼저 알릴 수 있습니다.",
+  "senderBlock.settings.empty":
+    "차단한 발신자가 없습니다. 메일의 더보기 메뉴에서 발신자를 차단할 수 있습니다.",
+  "senderBlock.movedCount": "차단 후 {count}통 옮김",
+  "senderBlock.mode.spam": "스팸",
+  "senderBlock.mode.trash": "휴지통",
+  "senderBlock.mode.archive": "보관",
+  "senderBlock.unblock": "차단 해제",
+  "senderBlock.unblock.aria": "{target} 차단 해제",
+  "senderBlock.unblock.title": "{target} 차단을 해제할까요?",
+  "senderBlock.unblock.desc": "이 발신자의 새 메일은 다시 평소처럼 분류됩니다.",
+  "senderBlock.unblock.restore": "이 차단으로 옮긴 메일도 되돌리기",
+  "senderBlock.unblock.restore.desc": "최근 30일 동안 옮긴 메일이 받은편지함으로 돌아갑니다.",
+  "senderBlock.unblocked": "{target} 차단을 해제했습니다.",
+  "senderBlock.unblocked.restoring":
+    "{target} 차단을 해제했습니다. 옮긴 메일을 백그라운드에서 되돌리는 중입니다.",
+  "senderBlock.latency":
+    "Klorn은 동기화한 뒤에 차단한 메일을 옮깁니다. 그래서 휴대폰 메일 앱이 먼저 알릴 수 있습니다.",
+  "senderBlock.sheet.title": "발신자 차단",
+  "senderBlock.sheet.who": "차단 대상",
+  "senderBlock.sheet.sender": "{target}만",
+  "senderBlock.sheet.domain": "{target}의 모든 발신자",
+  "senderBlock.sheet.domain.unavailable": "도메인 전체",
+  "senderBlock.sheet.replacesPin": "차단하면 이 발신자나 도메인에 둔 핀이 차단 핀으로 바뀝니다.",
+  "senderBlock.sheet.where": "메일을 옮길 곳",
+  "senderBlock.sheet.apply": "이미 받은 메일도 옮기기",
+  "senderBlock.sheet.existing": "현재 Klorn에 {count}통",
+  "senderBlock.sheet.existing.newest": "현재 Klorn의 최신 {count}통 (더 오래된 메일은 다시 실행)",
+  "senderBlock.sheet.block": "차단",
+  "senderBlock.done": "{target}을(를) 차단했습니다.",
+  "senderBlock.done.moved": "{target}을(를) 차단하고 메일 {count}통을 옮겼습니다.",
+  "senderBlock.done.running":
+    "{target}을(를) 차단했습니다. 메일 {count}통을 백그라운드에서 옮기는 중입니다.",
+  "senderBlock.done.busy":
+    "{target}을(를) 차단했습니다. 다른 정리가 진행 중이라 이미 받은 메일은 아직 옮기지 않았습니다. 나중에 다시 차단하면 옮깁니다.",
+  "senderBlock.done.existingFailed":
+    "{target}을(를) 차단했지만 이미 받은 메일을 옮기지 못했습니다. 새 메일은 계속 옮깁니다.",
+  "senderBlock.error.publicDomain":
+    "공용 메일 도메인은 전체를 차단할 수 없습니다. 발신자만 차단하세요.",
+  "senderBlock.error.ownAddress": "내 주소나 도메인은 차단할 수 없습니다.",
+  "senderBlock.error.invalid": "이 발신자는 차단할 수 없습니다.",
+  "senderBlock.error.tooMany":
+    "차단할 수 있는 발신자 수를 모두 채웠습니다. 먼저 하나를 해제하세요.",
+  "senderBlock.error.notFound": "이 메일이나 차단이 더 이상 없습니다.",
+  "senderBlock.error.rateLimited": "요청이 너무 많습니다. 잠시 후 다시 시도하세요.",
+  "senderBlock.error.failed": "문제가 생겼습니다. 다시 시도하세요.",
+  "senderBlock.error.loadFailed": "차단한 발신자를 불러오지 못했습니다.",
 };
 
 export default ko;

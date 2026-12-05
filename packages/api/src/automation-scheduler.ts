@@ -81,6 +81,7 @@ import { getLinkedInboxClients, renewExpiringGmailWatches } from "./mail/gmail.j
 import { findReingestedHistoryFailClosed } from "./mail/imap-history.js";
 import { runProactiveDrafts } from "./mail/proactive-drafts.js";
 import { startDetachedReconcile } from "./mail/reconcile-job.js";
+import { retryBlockedMoves } from "./mail/sender-block-retry.js";
 import { importSentHistory } from "./mail/sent-history-import.js";
 import { syncSentMessages } from "./mail/sent-messages.js";
 import { firstInThread } from "./mail/thread-position.js";
@@ -1320,6 +1321,14 @@ async function runAutomationTick(): Promise<void> {
         });
       });
     }
+
+    // Sender block (PR4): moves a block could not make when the mail arrived
+    // (provider down, rate limited, a restart mid-move) are retried here, at
+    // most a few per tick, each claimed so no two ticks move one mail. Awaited
+    // inside the lease. No query at all while SENDER_BLOCK_ENABLED is off; never
+    // rejects.
+    const blockRetries = await retryBlockedMoves();
+    if (blockRetries > 0) console.log(`[SENDER-BLOCK] retried moves=${blockRetries}`);
 
     // --- Hourly: device calendar sources no device refreshes any more (C6, P4) ---
     // A Mac wiped, uninstalled or left offline stops sending snapshots; its source
