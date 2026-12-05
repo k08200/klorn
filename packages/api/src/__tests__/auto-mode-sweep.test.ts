@@ -13,7 +13,10 @@ import {
   resetAutoModeDraftAttempts,
   runAutoModeSweep,
 } from "../agentcore/auto-mode-sweep.js";
-import { AutoReplyThreadSlotError } from "../agentcore/auto-reply-refusals.js";
+import {
+  AutoReplyThreadSlotError,
+  FollowUpNotSavedError,
+} from "../agentcore/auto-reply-refusals.js";
 import type { UnattendedDraft } from "../mail/unattended-reply-check.js";
 import { captureError } from "../sentry.js";
 import { callText, exhaustedOverQuotingError, LLM_CANARY } from "./helpers/canary.js";
@@ -80,6 +83,13 @@ function makeDeps(overrides: Partial<AutoModeSweepDeps> = {}) {
     },
     markLedgerFailed: async () => {
       calls.push("markLedgerFailed");
+    },
+    saveFollowUp: async () => {
+      calls.push("saveFollowUp");
+      return { id: "todo-1" };
+    },
+    dropFollowUp: async () => {
+      calls.push("dropFollowUp");
     },
     resolveItem: async () => {
       calls.push("resolveItem");
@@ -306,6 +316,138 @@ describe("runAutoModeSweep ordering contracts (security review 2026-08-16)", () 
     expect(seen[0]).toMatchObject({ id: "row-1", threadId: "t-1", subject: "Hello" });
   });
 
+  describe("a reply that tells them the user will get back to them (rule 11)", () => {
+    const FOLLOW_UP = {
+      kind: "reply" as const,
+      body: "Thanks.\n\nI'll get back to you on this.",
+      followUp: "en" as const,
+    };
+
+    it("saves the user's to-do after the ledger and before the send", async () => {
+      const { deps, calls } = makeDeps({
+        draftReply: async () => {
+          calls.push("draftReply");
+          return FOLLOW_UP;
+        },
+      });
+
+      await runAutoModeSweep("u1", "g", deps);
+
+      expect(calls.slice(calls.indexOf("draftReply"))).toEqual([
+        "draftReply",
+        "emailStillExists",
+        "writeLedger",
+        "saveFollowUp",
+        "send",
+        "resolveItem",
+      ]);
+    });
+
+    it("hands the to-do the mail, its conversation and the recipient", async () => {
+      const seen: unknown[] = [];
+      const { deps } = makeDeps({
+        draftReply: async () => FOLLOW_UP,
+        saveFollowUp: async (userId, email, toAddr) => {
+          seen.push({ userId, email, toAddr });
+          return { id: "todo-1" };
+        },
+      });
+
+      await runAutoModeSweep("u1", "g", deps);
+
+      expect(seen[0]).toEqual({
+        userId: "u1",
+        email: { id: "row-1", gmailId: "g-1", threadId: "t-1", subject: "Hello" },
+        toAddr: "jane@example.com",
+      });
+    });
+
+    it("never sends when the to-do cannot be saved, and records that nothing left", async () => {
+      const failures: unknown[] = [];
+      const { deps, calls } = makeDeps({
+        draftReply: async () => FOLLOW_UP,
+        saveFollowUp: async () => {
+          calls.push("saveFollowUp");
+          throw new Error("db down");
+        },
+        markLedgerFailed: async (_id, _to, _g, err) => {
+          calls.push("markLedgerFailed");
+          failures.push(err);
+        },
+      });
+
+      await runAutoModeSweep("u1", "g", deps);
+
+      expect(calls).not.toContain("send");
+      expect(calls).not.toContain("resolveItem");
+      expect(failures[0]).toBeInstanceOf(FollowUpNotSavedError);
+    });
+
+    it("settles the to-do with the send's failure, so it is dropped only when nothing left", async () => {
+      const sendErr = new Error("smtp 500");
+      const dropped: unknown[] = [];
+      const { deps, calls } = makeDeps({
+        draftReply: async () => FOLLOW_UP,
+        send: async () => {
+          calls.push("send");
+          throw sendErr;
+        },
+        dropFollowUp: async (id, err) => {
+          dropped.push({ id, err });
+        },
+      });
+
+      await runAutoModeSweep("u1", "g", deps);
+
+      expect(dropped).toEqual([{ id: "todo-1", err: sendErr }]);
+      expect(calls).not.toContain("resolveItem");
+    });
+
+    it("still settles the to-do when recording the failure fails", async () => {
+      const dropped: string[] = [];
+      const { deps } = makeDeps({
+        draftReply: async () => FOLLOW_UP,
+        send: async () => {
+          throw new Error("smtp 500");
+        },
+        markLedgerFailed: async () => {
+          throw new Error("ledger write failed");
+        },
+        dropFollowUp: async (id) => {
+          dropped.push(id);
+        },
+      });
+
+      await runAutoModeSweep("u1", "g", deps);
+
+      expect(dropped).toEqual(["todo-1"]);
+    });
+
+    it("tells the ledger the reply carries a follow-up, so its notice can say so", async () => {
+      const flags: unknown[] = [];
+      const { deps } = makeDeps({
+        draftReply: async () => FOLLOW_UP,
+        writeLedger: async (_u, _g, _to, _consent, followUp) => {
+          flags.push(followUp);
+          return { id: "ledger-1" };
+        },
+      });
+
+      await runAutoModeSweep("u1", "g", deps);
+
+      expect(flags).toEqual([true]);
+    });
+
+    it("saves no to-do for a reply that promises nothing further", async () => {
+      const { deps, calls } = makeDeps();
+
+      await runAutoModeSweep("u1", "g", deps);
+
+      expect(calls).not.toContain("saveFollowUp");
+      expect(calls).toContain("send");
+    });
+  });
+
   it("one failing item never aborts the rest of the batch", async () => {
     const { deps, calls } = makeDeps({
       findCandidates: async () => {
@@ -439,7 +581,8 @@ describe("runAutoModeSweep — per-contact consent (fail-closed)", () => {
       },
     });
     await runAutoModeSweep("u1", "g", deps);
-    expect(ledgerArgs).toEqual(["u1", "g-1", "jane@example.com", GRANT]);
+    // The last argument: this reply carries no follow-up line.
+    expect(ledgerArgs).toEqual(["u1", "g-1", "jane@example.com", GRANT, false]);
     expect(sendArgs).toEqual([
       "u1",
       "jane@example.com",
