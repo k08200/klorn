@@ -41,7 +41,7 @@
     "eslint-config-next": "^15.5.16",
     "postcss": "^8.5.33",
     "tailwindcss": "^4.3.5",
-    "typescript": "^5.9.3"
+    "typescript": "^7.0.2"
   },
   "type": "module"
 }
