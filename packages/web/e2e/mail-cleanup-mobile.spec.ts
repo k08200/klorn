@@ -86,10 +86,53 @@ const PLAN = {
 
 interface Mocks {
   posted: Array<{ path: string; body: unknown }>;
+  /** Mail the mocked server moved out of the list (until its undo). */
+  gone: Set<string>;
+}
+
+const LANE = { total: 2, unread: 0, threads: 2 };
+
+const FIXED: Record<string, unknown> = {
+  "/api/email/lane-counts": {
+    counts: { PUSH: LANE, MEETING: LANE, QUEUE: LANE, INFO: LANE, SILENT: LANE },
+  },
+  "/api/email/inboxes": { inboxes: [] },
+  "/api/email/bulk": { updated: 1, failed: [] },
+  "/api/email/actions/plan": { success: true, data: PLAN },
+  "/api/email/actions/plans/plan-1/confirm": {
+    success: true,
+    data: { batchId: "b-plan", status: "DONE", requested: 42, succeeded: 42, failed: [] },
+  },
+  "/api/notifications": { notifications: [] },
+  "/api/notifications/alert-endpoints": { endpoints: [] },
+  "/api/chat/conversations": { conversations: [] },
+  "/api/chat/pending-actions": { actions: [] },
+};
+
+/** The mocked API: the list drops what an action moved, and an undo brings it back. */
+function apiBody(path: string, request: Request, cleanup: boolean, mocks: Mocks): unknown {
+  if (path in FIXED) return FIXED[path];
+  if (path === "/api/auth/me") return { user: user(cleanup) };
+  if (path === "/api/email") {
+    const emails = MAILS.filter((row) => !mocks.gone.has(String(row.id)));
+    return { emails, source: "gmail", total: emails.length, unread: 0, page: 1 };
+  }
+  if (path === "/api/email/actions" && request.method() === "POST") {
+    for (const id of (request.postDataJSON() as { ids: string[] }).ids) mocks.gone.add(id);
+    return {
+      success: true,
+      data: { batchId: "b-row", status: "DONE", requested: 1, succeeded: 1, failed: [] },
+    };
+  }
+  if (path === "/api/email/actions/b-row/undo") {
+    mocks.gone.clear();
+    return { success: true, data: { batchId: "b-row", restored: 1, failed: [], late: 0 } };
+  }
+  return {};
 }
 
 async function signIn(page: Page, cleanup: boolean): Promise<Mocks> {
-  const mocks: Mocks = { posted: [] };
+  const mocks: Mocks = { posted: [], gone: new Set() };
   await page.addInitScript(() => {
     localStorage.setItem("klorn-token", "test-token");
     localStorage.setItem("klorn-profile", JSON.stringify({ language: "en" }));
@@ -104,39 +147,7 @@ async function signIn(page: Page, cleanup: boolean): Promise<Mocks> {
     if (request.method() === "POST") {
       mocks.posted.push({ path, body: request.postDataJSON() });
     }
-    const body = ((): unknown => {
-      if (path === "/api/auth/me") return { user: user(cleanup) };
-      if (path === "/api/email") {
-        return { emails: MAILS, source: "gmail", total: MAILS.length, unread: 0, page: 1 };
-      }
-      if (path === "/api/email/lane-counts") {
-        const lane = { total: 2, unread: 0, threads: 2 };
-        return { counts: { PUSH: lane, MEETING: lane, QUEUE: lane, INFO: lane, SILENT: lane } };
-      }
-      if (path === "/api/email/inboxes") return { inboxes: [] };
-      if (path === "/api/email/bulk") return { updated: 1, failed: [] };
-      if (path === "/api/email/actions/plan") return { success: true, data: PLAN };
-      if (path === "/api/email/actions/plans/plan-1/confirm") {
-        return {
-          success: true,
-          data: { batchId: "b-plan", status: "DONE", requested: 42, succeeded: 42, failed: [] },
-        };
-      }
-      if (path === "/api/email/actions" && request.method() === "POST") {
-        return {
-          success: true,
-          data: { batchId: "b-row", status: "DONE", requested: 1, succeeded: 1, failed: [] },
-        };
-      }
-      if (path === "/api/email/actions/b-row/undo") {
-        return { success: true, data: { batchId: "b-row", restored: 1, failed: [], late: 0 } };
-      }
-      if (path === "/api/notifications") return { notifications: [] };
-      if (path === "/api/notifications/alert-endpoints") return { endpoints: [] };
-      if (path === "/api/chat/conversations") return { conversations: [] };
-      if (path === "/api/chat/pending-actions") return { actions: [] };
-      return {};
-    })();
+    const body = apiBody(path, request, cleanup, mocks);
     return route.fulfill({ contentType: "application/json", body: JSON.stringify(body) });
   });
   await page.goto("/email");
@@ -184,7 +195,7 @@ test.describe("phone 393×852", () => {
     page,
   }) => {
     const mocks = await signIn(page, true);
-    await page.getByRole("button", { name: /More actions for Your receipt/ }).click();
+    await page.getByRole("button", { name: /More actions: Your receipt/ }).click();
     const sheet = page.getByRole("dialog");
     const rows = sheet.getByRole("listitem");
     await expect(rows.last()).toHaveText("Delete");
@@ -205,6 +216,7 @@ test.describe("phone 393×852", () => {
     await expect
       .poll(() => mocks.posted.map((post) => post.path))
       .toContain("/api/email/actions/b-row/undo");
+    await expect(page.getByTestId("mail-row").filter({ hasText: "Your receipt" })).toHaveCount(1);
   });
 
   test("flags off: no Clean up…, no Delete in the sheet, Done posts to /api/email/bulk", async ({
@@ -212,7 +224,7 @@ test.describe("phone 393×852", () => {
   }) => {
     const mocks = await signIn(page, false);
     await expect(page.getByRole("button", { name: "Clean up…" })).toHaveCount(0);
-    await page.getByRole("button", { name: /More actions for Your receipt/ }).click();
+    await page.getByRole("button", { name: /More actions: Your receipt/ }).click();
     const sheet = page.getByRole("dialog");
     await expect(sheet.getByRole("button", { name: "Delete" })).toHaveCount(0);
     await expect(sheet.getByRole("button", { name: "Report spam" })).toHaveCount(0);
