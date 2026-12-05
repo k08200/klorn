@@ -811,6 +811,27 @@ export function mailSpamActionsOpenTo(userId: string): boolean {
   return featureOpenTo(userId, MAIL_SPAM_ACTION_FLAGS);
 }
 
+// Sender block (docs/design/mail-cleanup-actions.md, PR4): routes under
+// /api/email/senders/blocks, and Klorn moving a blocked sender's mail as it
+// arrives. Needs MAIL_CLEANUP_ENABLED and MAIL_SPAM_ACTIONS_ENABLED too: a block
+// moves mail through the action service, records it in the clean-up ledger, is
+// undone through /api/email/actions, and moves to Spam by default (decision 1).
+// OFF by default (repo doctrine), cohort-capable; `/me` → `user.senderBlock`.
+// While off the routes answer the default 404, even unauthenticated, and no
+// arriving mail is looked up against blocks. Read per call.
+export const SENDER_BLOCK_FLAG = "SENDER_BLOCK_ENABLED";
+export const SENDER_BLOCK_FLAGS = [
+  MAIL_CLEANUP_FLAG,
+  MAIL_SPAM_ACTIONS_FLAG,
+  SENDER_BLOCK_FLAG,
+] as const;
+export function senderBlockLive(): boolean {
+  return SENDER_BLOCK_FLAGS.every((name) => flagMode(name) !== "off");
+}
+export function senderBlockOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, SENDER_BLOCK_FLAGS);
+}
+
 // Slack integration v1 (docs/providers/slack.md): an internal Slack app per
 // user, read-and-judge only. OFF by default (repo doctrine). `cohort` opens
 // the routes, the events webhook and `user.slack` only to

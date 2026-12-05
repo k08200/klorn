@@ -37,6 +37,7 @@ import {
   type GmailRawEmail,
 } from "./gmail-fetch.js";
 import { suppressedProviderIds } from "./mail-action-ledger.js";
+import { blockedSenderMatcher } from "./sender-block-enforce.js";
 import { neverArrived } from "./outgoing-mail.js";
 import { noteProviderArchives, type RemovedMail } from "./provider-archives.js";
 
@@ -388,16 +389,32 @@ export async function syncSpamLane(userId: string): Promise<number> {
  */
 async function withoutSuppressed(userId: string, raw: GmailRawEmail[]): Promise<GmailRawEmail[]> {
   if (raw.length === 0) return raw;
+  const unblocked = await withoutBlockedSenders(userId, raw);
   try {
     const suppressed = await suppressedProviderIds(
       userId,
-      raw.map((email) => email.gmailId),
+      unblocked.map((email) => email.gmailId),
     );
-    return suppressed.size === 0 ? raw : raw.filter((email) => !suppressed.has(email.gmailId));
+    return suppressed.size === 0
+      ? unblocked
+      : unblocked.filter((email) => !suppressed.has(email.gmailId));
   } catch (err) {
     logDbFailure("[MAIL-SYNC] spam-lane suppression read failed", err, { ids: { userId } });
-    return raw;
+    return unblocked;
   }
+}
+
+/**
+ * Spam from a sender the user blocked is not read into the spam lane (PR4): it
+ * is where the block would put it anyway. Primary Gmail only, like the sweep.
+ * A no-op while SENDER_BLOCK_ENABLED is off for the user; fail-open.
+ */
+async function withoutBlockedSenders(
+  userId: string,
+  raw: GmailRawEmail[],
+): Promise<GmailRawEmail[]> {
+  const isBlocked = await blockedSenderMatcher(userId, null);
+  return isBlocked ? raw.filter((email) => !isBlocked(email.from)) : raw;
 }
 
 // ─── Gmail ↔ DB Reconciliation ────────────────────────────────────────────

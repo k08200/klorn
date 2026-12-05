@@ -51,6 +51,7 @@ import {
   naverLoginEnabled,
   onboardingV2Enabled,
   rulesDslOpenTo,
+  senderBlockOpenTo,
   slackOpenTo,
   smartActionsOpenTo,
   teamModeEnabled,
@@ -879,6 +880,11 @@ export function authRoutes(app: FastifyInstance) {
           // true — the same answers the /api/email/actions routes give.
           mailCleanup: mailCleanupOpenTo(user.id),
           mailSpamActions: mailSpamActionsOpenTo(user.id),
+          // Server-driven client flag (SENDER_BLOCK_ENABLED with the two above,
+          // cohort-aware): the web shows "Block sender…" and Settings →
+          // Blocked senders only when this is true — the same answer the
+          // /api/email/senders/blocks routes give.
+          senderBlock: senderBlockOpenTo(user.id),
           // Server-driven client flag (SLACK_ENABLED, cohort-aware): the web
           // shows the Slack panel in Settings → Integrations only when this
           // is true — the same answer the /api/slack routes give this user.

@@ -120,6 +120,7 @@ import { captureDbFailure, logDbFailure } from "./report-db-failure.js";
 import { draftReplyForEmailId } from "./routes/email-replies.js";
 import { recordSchedulerTick, registerScheduler } from "./scheduler-heartbeat.js";
 import { createSchedulerLease } from "./scheduler-lease.js";
+import { retryBlockedMoves } from "./mail/sender-block-retry.js";
 import { captureError } from "./sentry.js";
 import {
   localDateKey,
@@ -1312,6 +1313,14 @@ async function runAutomationTick(): Promise<void> {
         });
       });
     }
+
+    // Sender block (PR4): moves a block could not make when the mail arrived
+    // (provider down, rate limited, a restart mid-move) are retried here, at
+    // most a few per tick, each claimed so no two ticks move one mail. Awaited
+    // inside the lease. No query at all while SENDER_BLOCK_ENABLED is off; never
+    // rejects.
+    const blockRetries = await retryBlockedMoves();
+    if (blockRetries > 0) console.log(`[SENDER-BLOCK] retried moves=${blockRetries}`);
 
     // --- Hourly: device calendar sources no device refreshes any more (C6, P4) ---
     // A Mac wiped, uninstalled or left offline stops sending snapshots; its source
