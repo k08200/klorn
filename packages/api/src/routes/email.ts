@@ -91,6 +91,7 @@ import { hasAnyMailSource } from "../mail/mail-source.js";
 import { getMeetingContext } from "../mail/meeting-context.js";
 import { needsReplyReasonText } from "../mail/needs-reply-reason-strings.js";
 import {
+  looksLikeListMail,
   READER_HEADERS_TIMEOUT_MS,
   withLazyListUnsubscribe,
 } from "../mail/outlook-list-unsubscribe.js";
@@ -1396,11 +1397,13 @@ export async function emailRoutes(app: FastifyInstance) {
     const found = await prisma.emailMessage.findFirst({
       where: { userId: uid, OR: [{ id }, { gmailId: id }] },
     });
-    // An Outlook mail's List-Unsubscribe headers are read on its first open, with
-    // a short wait (LIST_UNSUBSCRIBE_ALL_PROVIDERS; a no-op for every other row).
-    const dbEmail = found
-      ? await withLazyListUnsubscribe(uid, found, READER_HEADERS_TIMEOUT_MS)
-      : null;
+    // An Outlook mail that reads like list mail has its List-Unsubscribe headers
+    // read on its first open, with a short wait (LIST_UNSUBSCRIBE_ALL_PROVIDERS;
+    // a no-op for every other row).
+    const dbEmail =
+      found && looksLikeListMail(found.body ?? found.snippet)
+        ? await withLazyListUnsubscribe(uid, found, READER_HEADERS_TIMEOUT_MS)
+        : found;
 
     if (dbEmail) {
       // Reading a mail never changes the mail's own read state. Mark-as-read

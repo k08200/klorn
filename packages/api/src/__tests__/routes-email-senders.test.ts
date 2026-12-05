@@ -48,6 +48,7 @@ const m = vi.hoisted(() => ({
   reserve: vi.fn(),
   note: vi.fn(),
   bearer: vi.fn(),
+  canSend: vi.fn(),
 }));
 
 function matchValue(value: unknown, cond: unknown): boolean {
@@ -169,6 +170,7 @@ vi.mock("../mail/list-unsubscribe.js", async (importOriginal) => {
 vi.mock("../mail/providers/dispatch.js", () => ({
   mailActionsFor: m.mailActionsFor,
   mailActionsForProvider: vi.fn(),
+  canSendFrom: m.canSend,
 }));
 vi.mock("../mail/mail-action-plan.js", async (importOriginal) => {
   const original = await importOriginal<typeof import("../mail/mail-action-plan.js")>();
@@ -254,6 +256,7 @@ beforeEach(() => {
     failed: [],
   }));
   m.reserve.mockResolvedValue({ ok: true });
+  m.canSend.mockResolvedValue(true);
 });
 
 afterEach(() => {
@@ -497,7 +500,11 @@ describe("mailto from an IMAP account", () => {
     vi.stubEnv("MANUAL_SEND_RECEIPTS_ENABLED", "true");
     store.rows = [imapMailto()];
 
-    const res = await post("/unsubscribe", { emailId: "e1", alsoArchive: false });
+    const res = await post("/unsubscribe", {
+      emailId: "e1",
+      alsoArchive: false,
+      confirmedRecipient: "leave@acme.example",
+    });
 
     expect(res.json().data.unsubscribe).toEqual({ method: "mailto", done: true });
     expect(m.mailActionsFor).toHaveBeenCalledWith("user-1", "acct-imap");
@@ -527,11 +534,125 @@ describe("mailto from an IMAP account", () => {
     }));
     store.rows = [imapMailto()];
 
-    const res = await post("/unsubscribe", { emailId: "e1" });
+    const res = await post("/unsubscribe", {
+      emailId: "e1",
+      confirmedRecipient: "leave@acme.example",
+    });
 
     expect(res.statusCode).toBe(502);
     expect(res.json().code).toBe("UNSUBSCRIBE_FAILED");
     expect(m.execute).not.toHaveBeenCalled();
+  });
+});
+
+describe("the mailto goes only to the recipient the user confirmed", () => {
+  const mailtoOnly = () =>
+    row({
+      listUnsubscribeUrl: null,
+      listUnsubscribeOneClick: false,
+      listUnsubscribeMailto: "mailto:leave@acme.example",
+    });
+
+  it.each([
+    ["no confirmed recipient", {}],
+    ["another recipient", { confirmedRecipient: "someone@else.example" }],
+  ])("%s: nothing is sent (409 RECIPIENT_CHANGED)", async (_label, extra) => {
+    store.rows = [mailtoOnly()];
+
+    const res = await post("/unsubscribe", { emailId: "e1", ...extra });
+
+    expect(res.statusCode).toBe(409);
+    expect(res.json().code).toBe("RECIPIENT_CHANGED");
+    expect(m.sendEmail).not.toHaveBeenCalled();
+    expect(m.execute).not.toHaveBeenCalled();
+  });
+
+  it("a failed one-click never falls back to an unconfirmed mailto: the link comes back", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    store.rows = [row({ listUnsubscribeMailto: "mailto:leave@acme.example" })];
+    m.oneClick.mockResolvedValue({ ok: false, reason: "http-500" });
+
+    const res = await post("/unsubscribe", { emailId: "e1", alsoArchive: false });
+
+    expect(m.sendEmail).not.toHaveBeenCalled();
+    expect(res.json().data.unsubscribe).toMatchObject({ method: "link", done: false });
+  });
+
+  it("the confirmed recipient is compared normalized", async () => {
+    store.rows = [mailtoOnly()];
+    const res = await post("/unsubscribe", {
+      emailId: "e1",
+      alsoArchive: false,
+      confirmedRecipient: " Leave@Acme.example ",
+    });
+    expect(res.json().data.unsubscribe).toEqual({ method: "mailto", done: true });
+    expect(m.sendEmail).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("failures after the unsubscribe never hide it", () => {
+  it("an archive that throws is ARCHIVE_FAILED inside a success answer that keeps the ledger id", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    store.rows = [row({})];
+    m.execute.mockRejectedValue(new Error("pooler dropped"));
+
+    const res = await post("/unsubscribe", { emailId: "e1" });
+
+    expect(res.statusCode).toBe(200);
+    const data = res.json().data;
+    expect(data.unsubscribe).toEqual({ method: "one-click", done: true });
+    expect(data.ledgerBatchId).toBe(store.batches.find((b) => b.action === "unsubscribe")?.id);
+    expect(data.archive).toMatchObject({ status: "SKIPPED", code: "ARCHIVE_FAILED" });
+  });
+
+  it("bulk: one sender that throws fails alone; the others run and are recorded", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    store.rows = [
+      row({}),
+      row({ from: "D <d@d.example>", fromAddress: "d@d.example", listUnsubscribeUrl: "https://d.example/u" }),
+    ];
+    m.reserve.mockImplementation(async (_user: string, url: string) => {
+      if (url.includes("d.example")) throw new Error("boom");
+      return { ok: true };
+    });
+    // reserveSlot catches its own errors; make the target lookup throw instead.
+    const { prisma } = await import("../db.js");
+    const findFirst = prisma.emailMessage.findFirst as unknown as ReturnType<typeof vi.fn>;
+    const original = findFirst.getMockImplementation();
+    findFirst.mockImplementation(async (args: { where: Where }) => {
+      if (args.where.fromAddress === "d@d.example") throw new Error("db down");
+      return original?.(args);
+    });
+
+    const res = await post("/unsubscribe/bulk", {
+      senders: [
+        { sender: "news@acme.example", linkedInboxAccountId: null },
+        { sender: "d@d.example", linkedInboxAccountId: null },
+      ],
+    });
+    findFirst.mockImplementation(original as never);
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json().data.items).toEqual([
+      { sender: "news@acme.example", linkedInboxAccountId: null, status: "done" },
+      { sender: "d@d.example", linkedInboxAccountId: null, status: "failed", code: "INTERNAL" },
+    ]);
+    const ledger = store.batches.find((b) => b.action === "unsubscribe");
+    expect(ledger).toMatchObject({ requested: 1, succeeded: 1 });
+  });
+
+  it("bulk: an archive that throws is ARCHIVE_FAILED, the items still come back", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    store.rows = [row({})];
+    m.execute.mockRejectedValue(new Error("pooler dropped"));
+
+    const res = await post("/unsubscribe/bulk", {
+      senders: [{ sender: "news@acme.example", linkedInboxAccountId: null }],
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json().data.items[0].status).toBe("done");
+    expect(res.json().data.archive).toMatchObject({ status: "SKIPPED", code: "ARCHIVE_FAILED" });
   });
 });
 
@@ -608,6 +729,32 @@ describe("POST /api/email/senders/unsubscribe/preview", () => {
     expect(m.oneClick).not.toHaveBeenCalled();
     expect(m.sendEmail).not.toHaveBeenCalled();
     expect(store.plans).toEqual([]);
+  });
+
+  it("never promises a mailto the account cannot send: link instead, or CANNOT_SEND", async () => {
+    m.canSend.mockResolvedValue(false);
+    store.rows = [
+      row({
+        linkedInboxAccountId: "acct-imap",
+        listUnsubscribeMailto: "mailto:leave@acme.example",
+        listUnsubscribeOneClick: false,
+      }),
+    ];
+    const withLink = await post("/unsubscribe/preview", { emailId: "e1" });
+    expect(withLink.json().data).toMatchObject({ method: "link", mailtoRecipient: null });
+
+    store.rows = [
+      row({
+        linkedInboxAccountId: "acct-imap",
+        listUnsubscribeMailto: "mailto:leave@acme.example",
+        listUnsubscribeOneClick: false,
+        listUnsubscribeUrl: null,
+      }),
+    ];
+    const mailtoOnly = await post("/unsubscribe/preview", { emailId: "e2" });
+    expect(mailtoOnly.statusCode).toBe(400);
+    expect(mailtoOnly.json().code).toBe("CANNOT_SEND");
+    expect(m.canSend).toHaveBeenCalledWith("user-1", "acct-imap");
   });
 
   it("says when more mail matches than one clean-up takes", async () => {

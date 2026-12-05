@@ -10,10 +10,19 @@
  *     newest in one account that names a list. An Outlook mail's headers are read
  *     then, once (outlook-list-unsubscribe.ts). Nothing of another user's is ever
  *     looked at: a foreign id is "not found", like a missing one.
+ *   - A mailto goes out only to the recipient the user confirmed
+ *     (`confirmedRecipient`, shown by the preview): without it, or when the mail's
+ *     target is now another address, the mailto step is not taken (the link, if
+ *     any, comes back instead). The preview never promises a mailto the account
+ *     cannot send (canSendFrom).
  *   - Order: the unsubscribe first, then the archive. A failed unsubscribe archives
- *     nothing (NOT_UNSUBSCRIBED); a handed-back link still archives, as the
- *     Subscriptions page always has (the user asked for both, and the link is
- *     their way out).
+ *     nothing; a handed-back link still archives, as the Subscriptions page always
+ *     has (the user asked for both, and the link is their way out). An archive
+ *     that throws after the unsubscribe is reported as ARCHIVE_FAILED inside the
+ *     success answer: the unsubscribe happened and cannot be retried blindly.
+ *   - The single, user-confirmed unsubscribe is not under the daily caps of
+ *     unsubscribe-quota.ts, exactly like POST /api/email/:id/unsubscribe (only its
+ *     rate limit applies); the bulk one is (sender-unsubscribe-bulk.ts).
  *   - An unsubscribe Klorn carried out is a non-undoable ledger batch
  *     (unsubscribe-ledger.ts); the archive is its own, undoable one.
  */
@@ -26,9 +35,11 @@ import type {
 } from "@klorn/contract";
 import { prisma } from "../db.js";
 import { noteEmailOutcome } from "../judge/user-outcome.js";
+import { captureDbFailure } from "../report-db-failure.js";
 import { parseMailtoTarget } from "./list-unsubscribe.js";
 import type { MailActionSource } from "./mail-action-ledger.js";
 import { withLazyListUnsubscribe } from "./outlook-list-unsubscribe.js";
+import { canSendFrom } from "./providers/dispatch.js";
 import { archivableIds, archiveSendersMail, skippedArchive } from "./sender-archive.js";
 import { NO_UNSUBSCRIBE_INFO, unsubscribeFromEmail } from "./unsubscribe-action.js";
 import { recordUnsubscribeBatch } from "./unsubscribe-ledger.js";
@@ -92,10 +103,15 @@ async function findTarget(userId: string, ref: SenderRef): Promise<UnsubscribeTa
 export async function resolveUnsubscribeTarget(
   userId: string,
   ref: SenderRef,
+  headerTimeoutMs?: number,
 ): Promise<UnsubscribeTarget | null> {
   const found = await findTarget(userId, ref);
-  return found ? withLazyListUnsubscribe(userId, found) : null;
+  return found ? withLazyListUnsubscribe(userId, found, headerTimeoutMs) : null;
 }
+
+/** The address a stored mailto target would be sent to, or null when it names none. */
+const recipientOf = (target: UnsubscribeTarget): string | null =>
+  target.listUnsubscribeMailto ? (parseMailtoTarget(target.listUnsubscribeMailto)?.to ?? null) : null;
 
 export function unsubscribeMethodOf(target: UnsubscribeTarget): EmailUnsubscribeMethod | null {
   if (target.listUnsubscribeOneClick && target.listUnsubscribeUrl) return "one-click";
@@ -144,7 +160,7 @@ const scopeOf = (target: UnsubscribeTarget) =>
 
 export type PreviewOutcome =
   | { ok: true; preview: SenderUnsubscribePreview }
-  | { ok: false; code: "NOT_FOUND" | "NO_UNSUBSCRIBE_INFO" };
+  | { ok: false; code: "NOT_FOUND" | "NO_UNSUBSCRIBE_INFO" | "CANNOT_SEND" };
 
 /** What one confirmation will do. Reads only; sends and archives nothing. */
 export async function previewSenderUnsubscribe(
@@ -153,8 +169,12 @@ export async function previewSenderUnsubscribe(
 ): Promise<PreviewOutcome> {
   const target = await resolveUnsubscribeTarget(userId, ref);
   if (!target) return { ok: false, code: "NOT_FOUND" };
-  const method = unsubscribeMethodOf(target);
-  if (!method) return { ok: false, code: "NO_UNSUBSCRIBE_INFO" };
+  const stored = unsubscribeMethodOf(target);
+  if (!stored) return { ok: false, code: "NO_UNSUBSCRIBE_INFO" };
+  // Never promise a mailto the account cannot send: it would come back unsupported.
+  const sendable = recipientOf(target) !== null && (await canSendFrom(userId, target.linkedInboxAccountId));
+  const method = stored === "mailto" && !sendable ? (target.listUnsubscribeUrl ? "link" : null) : stored;
+  if (!method) return { ok: false, code: "CANNOT_SEND" };
   const scope = scopeOf(target);
   const [accountLabel, counted] = await Promise.all([
     accountLabelOf(userId, target.linkedInboxAccountId),
@@ -169,9 +189,7 @@ export async function previewSenderUnsubscribe(
       linkedInboxAccountId: target.linkedInboxAccountId,
       accountLabel,
       method,
-      mailtoRecipient: target.listUnsubscribeMailto
-        ? (parseMailtoTarget(target.listUnsubscribeMailto)?.to ?? null)
-        : null,
+      mailtoRecipient: sendable ? recipientOf(target) : null,
       linkHost: hostOf(target.listUnsubscribeUrl),
       archivable: counted.ok ? counted.ids.length : 0,
       archiveTooMany: !counted.ok && counted.code === "TOO_MANY",
@@ -183,10 +201,18 @@ export type SenderUnsubscribeOutcome =
   | { ok: true; result: SenderUnsubscribeResult }
   | {
       ok: false;
-      statusCode: 400 | 404 | 502 | 503;
-      code: "NOT_FOUND" | "NO_UNSUBSCRIBE_INFO" | "UNSUBSCRIBE_FAILED" | "RECEIPT_UNAVAILABLE";
+      statusCode: 400 | 404 | 409 | 502 | 503;
+      code:
+        | "NOT_FOUND"
+        | "NO_UNSUBSCRIBE_INFO"
+        | "RECIPIENT_CHANGED"
+        | "UNSUBSCRIBE_FAILED"
+        | "RECEIPT_UNAVAILABLE";
       error: string;
     };
+
+const RECIPIENT_CHANGED =
+  "This list now unsubscribes by email to an address you have not confirmed. Review it again.";
 
 const FAILURE_CODE = {
   400: "NO_UNSUBSCRIBE_INFO",
@@ -194,16 +220,56 @@ const FAILURE_CODE = {
   503: "RECEIPT_UNAVAILABLE",
 } as const;
 
+/** Archive after the unsubscribe; a throw is reported, never turned into a failed request. */
+async function archiveAfter(
+  userId: string,
+  target: UnsubscribeTarget,
+  source: MailActionSource,
+): Promise<SenderArchiveOutcome> {
+  const scope = scopeOf(target);
+  if (!scope) return skippedArchive("NO_SENDER");
+  try {
+    return await archiveSendersMail(userId, [scope], source);
+  } catch (err) {
+    captureDbFailure("[UNSUBSCRIBE] archive after unsubscribe failed", err, {
+      tags: { scope: "email.unsubscribe.archive" },
+      extra: { userId },
+    });
+    return skippedArchive("ARCHIVE_FAILED");
+  }
+}
+
+/** The target with its mailto dropped unless the user confirmed exactly that recipient. */
+function withConfirmedMailto(
+  target: UnsubscribeTarget,
+  confirmedRecipient: string | null | undefined,
+): UnsubscribeTarget {
+  const recipient = recipientOf(target);
+  // No sendable address: the mailto step refuses it on its own (invalid-target).
+  if (recipient === null || confirmedRecipient?.trim().toLowerCase() === recipient) return target;
+  return { ...target, listUnsubscribeMailto: null };
+}
+
 /** Unsubscribe through one mail, then (by default) archive the sender's existing mail. */
 export async function unsubscribeSender(
   userId: string,
   ref: SenderRef,
-  options: { alsoArchive: boolean; source: MailActionSource },
+  options: {
+    alsoArchive: boolean;
+    source: MailActionSource;
+    /** The mailto recipient the user saw and confirmed; no mailto goes anywhere else. */
+    confirmedRecipient?: string | null;
+  },
 ): Promise<SenderUnsubscribeOutcome> {
-  const target = await resolveUnsubscribeTarget(userId, ref);
-  if (!target) return { ok: false, statusCode: 404, code: "NOT_FOUND", error: "Not found." };
-  if (!unsubscribeMethodOf(target)) {
+  const found = await resolveUnsubscribeTarget(userId, ref);
+  if (!found) return { ok: false, statusCode: 404, code: "NOT_FOUND", error: "Not found." };
+  if (!unsubscribeMethodOf(found)) {
     return { ok: false, statusCode: 400, code: "NO_UNSUBSCRIBE_INFO", error: NO_UNSUBSCRIBE_INFO };
+  }
+  const target = withConfirmedMailto(found, options.confirmedRecipient);
+  if (!unsubscribeMethodOf(target)) {
+    // Only a mailto, and not to the recipient the user confirmed: nothing is sent.
+    return { ok: false, statusCode: 409, code: "RECIPIENT_CHANGED", error: RECIPIENT_CHANGED };
   }
   const outcome = await unsubscribeFromEmail(userId, target);
   if (!outcome.ok) {
@@ -222,12 +288,6 @@ export async function unsubscribeSender(
       },
     ]);
   }
-  let archive: SenderArchiveOutcome | null = null;
-  if (options.alsoArchive) {
-    const scope = scopeOf(target);
-    archive = scope
-      ? await archiveSendersMail(userId, [scope], options.source)
-      : skippedArchive("NO_SENDER");
-  }
+  const archive = options.alsoArchive ? await archiveAfter(userId, target, options.source) : null;
   return { ok: true, result: { unsubscribe: outcome.body, ledgerBatchId, archive } };
 }

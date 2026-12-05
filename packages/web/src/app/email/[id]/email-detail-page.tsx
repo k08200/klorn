@@ -875,6 +875,7 @@ function EmailDetailView() {
           onToggleRead={toggleRead}
           onToggleStar={toggleStar}
           onUnsubscribe={unsubscribeNow}
+          unsubscribeInHeader={unsubscribeActions}
           onRemind={(key) => void createEmailReminder({ key, label: t(REMINDER_LABEL_KEYS[key]) })}
           slots={
             email

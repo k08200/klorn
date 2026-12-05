@@ -62,7 +62,14 @@ const previewBody = {
 const unsubscribeBody = {
   type: "object",
   additionalProperties: false,
-  properties: { ...refProperties, alsoArchive: { type: "boolean" } },
+  properties: {
+    ...refProperties,
+    alsoArchive: { type: "boolean" },
+    // The mailto recipient the preview showed and the user confirmed.
+    confirmedRecipient: {
+      anyOf: [{ type: "string", maxLength: MAX_SENDER_CHARS }, { type: "null" }],
+    },
+  },
 } as const;
 
 const bulkBody = {
@@ -90,6 +97,8 @@ const MESSAGES: Record<string, string> = {
     "Send either an emailId, or a sender with its linkedInboxAccountId (null for the primary account).",
   NOT_FOUND: "Not found.",
   NO_UNSUBSCRIBE_INFO: "This sender's mail has no unsubscribe information.",
+  CANNOT_SEND:
+    "This list unsubscribes by email, and this account cannot send from Klorn. Unsubscribe in the mail app of that account.",
 };
 
 function fail(reply: FastifyReply, status: number, code: string, error = MESSAGES[code]) {
@@ -149,13 +158,17 @@ export async function emailSenderRoutes(app: FastifyInstance) {
       config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
     },
     async (request, reply) => {
-      const body = request.body as RefBody & { alsoArchive?: boolean };
+      const body = request.body as RefBody & {
+        alsoArchive?: boolean;
+        confirmedRecipient?: string | null;
+      };
       const ref = refOf(body);
       if (!ref) return fail(reply, 400, "INVALID_REQUEST");
       const outcome = await unsubscribeSender(getUserId(request), ref, {
         // Decision 5: the existing mail is archived unless the user unticked it.
         alsoArchive: body.alsoArchive !== false,
         source: "UI",
+        confirmedRecipient: body.confirmedRecipient ?? null,
       });
       if (!outcome.ok) return fail(reply, outcome.statusCode, outcome.code, outcome.error);
       return { success: true, data: outcome.result };

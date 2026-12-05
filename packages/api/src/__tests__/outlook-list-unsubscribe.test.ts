@@ -23,6 +23,7 @@ vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 
 const {
   listUnsubscribeFromGraphHeaders,
+  looksLikeListMail,
   needsOutlookHeaders,
   resetOutlookListUnsubscribeCacheForTests,
   withLazyListUnsubscribe,
@@ -219,6 +220,48 @@ describe("withLazyListUnsubscribe", () => {
     expect((await withLazyListUnsubscribe("user-1", outlookRow())).listUnsubscribeUrl).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
     warn.mockRestore();
+  });
+});
+
+describe("failures never throw or block a longer read", () => {
+  it("a bearer lookup that throws leaves the row as it was", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    m.bearer.mockRejectedValueOnce(new Error("token refresh failed"));
+
+    const row = await withLazyListUnsubscribe("user-1", outlookRow());
+
+    expect(row.listUnsubscribeUrl).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith("[outlook-unsubscribe] header read failed: bearer-error");
+    warn.mockRestore();
+  });
+
+  it("a short (reader) read that failed does not stop a longer (unsubscribe) read", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    fetchMock.mockRejectedValueOnce(new DOMException("timed out", "TimeoutError"));
+    fetchMock.mockResolvedValueOnce(graphBody(LIST_HEADERS));
+
+    const reader = await withLazyListUnsubscribe("user-1", outlookRow(), 3_000);
+    const again = await withLazyListUnsubscribe("user-1", outlookRow(), 3_000);
+    const unsubscribe = await withLazyListUnsubscribe("user-1", outlookRow(), 15_000);
+
+    expect(reader.listUnsubscribeUrl).toBeNull();
+    expect(again.listUnsubscribeUrl).toBeNull();
+    expect(unsubscribe.listUnsubscribeOneClick).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    warn.mockRestore();
+  });
+});
+
+describe("looksLikeListMail", () => {
+  it.each([
+    ["…footer… Unsubscribe from this list", true],
+    ["수신거부를 원하시면 여기를 누르세요", true],
+    ["点击此处退订", true],
+    ["Let's meet at 3pm tomorrow.", false],
+    [null, false],
+  ])("%s → %s", (text, expected) => {
+    expect(looksLikeListMail(text)).toBe(expected);
   });
 });
 

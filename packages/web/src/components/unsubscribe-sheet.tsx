@@ -115,7 +115,11 @@ export function UnsubscribeSheet({ target, onClose, onDone }: UnsubscribeSheetPr
     setRunning(true);
     setRunError(null);
     try {
-      const result = await unsubscribeSender({ emailId: preview.emailId }, archiving);
+      const result = await unsubscribeSender(
+        { emailId: preview.emailId },
+        archiving,
+        preview.mailtoRecipient,
+      );
       if (!result.unsubscribe.done && isWebUrl(result.unsubscribe.url)) {
         await openExternal(result.unsubscribe.url);
       }

@@ -25,6 +25,7 @@ import type {
 import { noteEmailOutcome } from "../judge/user-outcome.js";
 import { captureDbFailure } from "../report-db-failure.js";
 import { executeOneClickUnsubscribe, isKnownOneClickFailure } from "./list-unsubscribe.js";
+import { READER_HEADERS_TIMEOUT_MS } from "./outlook-list-unsubscribe.js";
 import { archiveSendersMail, type SenderScope, skippedArchive } from "./sender-archive.js";
 import { resolveUnsubscribeTarget, type UnsubscribeTarget } from "./sender-unsubscribe.js";
 import { recordUnsubscribeBatch, type UnsubscribeLedgerEntry } from "./unsubscribe-ledger.js";
@@ -70,9 +71,23 @@ async function reserveSlot(userId: string, url: string): Promise<string | null> 
   }
 }
 
+/** One sender; anything that throws is that sender's failure, never the whole request's. */
 async function runOne(userId: string, entry: BulkSender): Promise<SenderRun> {
   const base = { sender: entry.sender, linkedInboxAccountId: entry.linkedInboxAccountId };
-  const target = await resolveUnsubscribeTarget(userId, base);
+  try {
+    return await runOneUnsafe(userId, base);
+  } catch (err) {
+    captureDbFailure("[UNSUBSCRIBE] bulk sender failed", err, {
+      tags: { scope: "email.unsubscribe.bulk.sender" },
+      extra: { userId },
+    });
+    return { item: { ...base, status: "failed", code: "INTERNAL" } };
+  }
+}
+
+async function runOneUnsafe(userId: string, base: BulkSender): Promise<SenderRun> {
+  // A short lazy Outlook read: twenty of them share one request.
+  const target = await resolveUnsubscribeTarget(userId, base, READER_HEADERS_TIMEOUT_MS);
   if (!target) return { item: { ...base, status: "skipped", code: "NOT_FOUND" } };
   const url = target.listUnsubscribeUrl;
   if (!url && !target.listUnsubscribeMailto) {
@@ -141,13 +156,25 @@ export async function bulkUnsubscribeSenders(
     "UI",
     runs.flatMap((run) => run.ledger ?? []),
   );
-  let archive: SenderArchiveOutcome | null = null;
-  if (options.alsoArchive) {
-    const scopes = runs.flatMap((run) => run.archive ?? []);
-    archive =
-      scopes.length > 0
-        ? await archiveSendersMail(userId, scopes, "UI")
-        : skippedArchive("NOT_UNSUBSCRIBED");
-  }
+  const archive = options.alsoArchive
+    ? await archiveUnsubscribed(userId, runs.flatMap((run) => run.archive ?? []))
+    : null;
   return { items: runs.map((run) => run.item), ledgerBatchId, archive };
+}
+
+/** One archive for every unsubscribed sender; a throw is reported, the POSTs already ran. */
+async function archiveUnsubscribed(
+  userId: string,
+  scopes: SenderScope[],
+): Promise<SenderArchiveOutcome> {
+  if (scopes.length === 0) return skippedArchive("NOT_UNSUBSCRIBED");
+  try {
+    return await archiveSendersMail(userId, scopes, "UI");
+  } catch (err) {
+    captureDbFailure("[UNSUBSCRIBE] bulk archive failed", err, {
+      tags: { scope: "email.unsubscribe.bulk.archive" },
+      extra: { userId },
+    });
+    return skippedArchive("ARCHIVE_FAILED");
+  }
 }

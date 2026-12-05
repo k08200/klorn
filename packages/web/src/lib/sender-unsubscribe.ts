@@ -62,6 +62,10 @@ export function senderUnsubscribeErrorKey(err: unknown): string {
       return "senderUnsubscribe.error.noInfo";
     case "NOT_FOUND":
       return "senderUnsubscribe.error.notFound";
+    case "CANNOT_SEND":
+      return "senderUnsubscribe.error.cannotSend";
+    case "RECIPIENT_CHANGED":
+      return "senderUnsubscribe.error.recipientChanged";
     default:
       return "senderUnsubscribe.error.failed";
   }
@@ -75,13 +79,18 @@ export async function previewSenderUnsubscribe(ref: SenderRef): Promise<SenderUn
   return unwrapEnvelope(body);
 }
 
+/**
+ * `confirmedRecipient`: the mailto recipient the preview showed (null when none);
+ * the server sends a mailto to that address only.
+ */
 export async function unsubscribeSender(
   ref: SenderRef,
   alsoArchive: boolean,
+  confirmedRecipient: string | null,
 ): Promise<SenderUnsubscribeResult> {
   const body = await apiFetch<Envelope<SenderUnsubscribeResult>>("/api/email/senders/unsubscribe", {
     method: "POST",
-    body: JSON.stringify({ ...ref, alsoArchive }),
+    body: JSON.stringify({ ...ref, alsoArchive, confirmedRecipient }),
   });
   return unwrapEnvelope(body);
 }
@@ -134,6 +143,9 @@ export function unsubscribeOutcomeMessage(result: SenderUnsubscribeResult): {
   }
   if (archive?.status === "SKIPPED" && archive.code === "BATCH_RUNNING") {
     return { key: "senderUnsubscribe.toast.doneArchiveBusy", vars: {} };
+  }
+  if (archive?.status === "SKIPPED" && archive.code === "ARCHIVE_FAILED") {
+    return { key: "senderUnsubscribe.toast.doneArchiveFailed", vars: {} };
   }
   return archived > 0
     ? { key: "senderUnsubscribe.toast.doneArchived", vars: { count: String(archived) } }

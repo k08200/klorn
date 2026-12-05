@@ -97,6 +97,8 @@ export interface ReaderV2Props {
   onToggleRead: () => void;
   onToggleStar: () => void;
   onUnsubscribe: () => void;
+  /** PR5 (`user.unsubscribeActions`): Unsubscribe in the header instead of More. */
+  unsubscribeInHeader: boolean;
   onRemind: (key: ReminderKey) => void;
   slots: ReaderSlots;
 }
@@ -323,6 +325,7 @@ export function ReaderV2(props: ReaderV2Props) {
     onToggleRead: props.onToggleRead,
     onToggleStar: props.onToggleStar,
     onUnsubscribe: props.onUnsubscribe,
+    unsubscribeInHeader: props.unsubscribeInHeader,
     onRemind: props.onRemind,
     onMoveLane: moveLane,
   };
@@ -376,6 +379,7 @@ export function ReaderV2(props: ReaderV2Props) {
               )
             }
             unsubscribe={
+              props.unsubscribeInHeader &&
               current.unsubscribe && (
                 <Button
                   variant="secondary"

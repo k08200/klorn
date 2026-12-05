@@ -478,7 +478,10 @@ export type EmailSubscriptionUnsubscribeResponse = EmailUnsubscribeResponse & {
  * `POST /api/email/senders/unsubscribe/preview` — what one confirmation will do,
  * before anything happens (docs/design/mail-cleanup-actions.md, PR5). The
  * confirm sheet shows the method, and for a mailto the recipient and the
- * account it is sent from.
+ * account it is sent from; the confirm then names that recipient
+ * (`confirmedRecipient`), and no mailto goes to any other address. A mailto the
+ * account cannot send is never offered: the method is then `link`, or the
+ * preview answers 400 `CANNOT_SEND`.
  */
 export interface SenderUnsubscribePreview {
   /** The mail whose List-Unsubscribe header is used (the sender's newest that has one). */
@@ -508,9 +511,10 @@ export interface SenderUnsubscribePreview {
 /**
  * How the "also archive existing mail" part of an unsubscribe went: a mail action
  * batch (undoable from "recently cleaned"), or why nothing was archived.
- * `SKIPPED` codes: `NOT_UNSUBSCRIBED` (the unsubscribe did not work, so nothing
- * was archived), `NOTHING_TO_ARCHIVE`, `TOO_MANY`, `BATCH_RUNNING` (another
- * clean-up is still running; try again), `NO_SENDER`.
+ * `SKIPPED` codes: `NOT_UNSUBSCRIBED` (no sender of a bulk run was unsubscribed,
+ * so nothing was archived), `NOTHING_TO_ARCHIVE`, `TOO_MANY`, `BATCH_RUNNING`
+ * (another clean-up is still running; try again), `NO_SENDER`, `ARCHIVE_FAILED`
+ * (the unsubscribe happened; the archive did not run — archive from the list).
  */
 export interface SenderArchiveOutcome {
   batchId: string | null;
@@ -538,8 +542,8 @@ export interface BulkUnsubscribeItemResult {
   /**
    * Why it was skipped or failed, a fixed code: `NOT_FOUND`, `NO_UNSUBSCRIBE_INFO`,
    * `NEEDS_CONFIRMATION` (no one-click target: confirm that sender on its own),
-   * a cap (`user-cap`, `host-cap`, `global-cap`), or a one-click failure
-   * (`unsafe-endpoint`, `request-error`, `http-<status>`).
+   * a cap (`user-cap`, `host-cap`, `global-cap`, `quota-unavailable`), a one-click
+   * failure (`unsafe-endpoint`, `request-error`, `http-<status>`), or `INTERNAL`.
    */
   code?: string;
 }

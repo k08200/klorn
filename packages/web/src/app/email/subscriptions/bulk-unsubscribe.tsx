@@ -86,7 +86,12 @@ export function BulkUnsubscribeBar({
         <Button
           variant="danger"
           size="sm"
-          onClick={() => setConfirming(true)}
+          onClick={() => {
+            // Each confirmation starts fresh: no error or choice left from the last one.
+            setError(null);
+            setAlsoArchive(true);
+            setConfirming(true);
+          }}
           className="max-rail:min-h-11"
         >
           {t("mailSubscriptions.bulk.unsubscribe", { count: String(selected.length) })}

@@ -5,7 +5,9 @@
  *
  * The delta poll does not select headers (outlook-sync.ts), and reading them for
  * every synced message would double its Graph calls. So they are read for ONE mail,
- * only when it matters: the reader opens it, or an unsubscribe is asked for:
+ * only when it matters: the reader opens a mail whose text reads like list mail
+ * (looksLikeListMail, so personal mail never waits on Graph), or an unsubscribe
+ * is asked for:
  *
  *   GET /me/messages/{id}?$select=internetMessageHeaders
  *   https://learn.microsoft.com/en-us/graph/api/message-get?view=graph-rest-1.0
@@ -58,8 +60,13 @@ type HeaderRead =
   | { kind: "none" }
   | { kind: "failed"; code: string };
 
-/** Mail ids read with no target (or whose read failed), until when. */
-const remembered = new Map<string, number>();
+/**
+ * Mail ids read with no target, or whose read failed, until when. A failure is
+ * remembered with the timeout it had, so a short reader read that timed out never
+ * stops a longer unsubscribe read from trying.
+ */
+const remembered = new Map<string, { until: number; timeoutMs: number }>();
+/** Keyed by mail id and timeout: a longer read never inherits a shorter one's abort. */
 const inFlight = new Map<string, Promise<HeaderRead>>();
 
 export function resetOutlookListUnsubscribeCacheForTests(): void {
@@ -67,21 +74,49 @@ export function resetOutlookListUnsubscribeCacheForTests(): void {
   inFlight.clear();
 }
 
-function rememberedRecently(emailId: string, now: number): boolean {
-  const until = remembered.get(emailId);
-  if (until === undefined) return false;
-  if (until > now) return true;
-  remembered.delete(emailId);
-  return false;
+function rememberedRecently(emailId: string, timeoutMs: number, now: number): boolean {
+  const entry = remembered.get(emailId);
+  if (entry === undefined) return false;
+  if (entry.until <= now) {
+    remembered.delete(emailId);
+    return false;
+  }
+  return entry.timeoutMs >= timeoutMs;
 }
 
-function remember(emailId: string, ttlMs: number): void {
+/** `timeoutMs`: Infinity for "read, no target" (final for every caller). */
+function remember(emailId: string, ttlMs: number, timeoutMs: number): void {
   // Oldest first (insertion order): bounded without a timer.
   if (remembered.size >= MAX_REMEMBERED) {
     const oldest = remembered.keys().next().value;
     if (oldest !== undefined) remembered.delete(oldest);
   }
-  remembered.set(emailId, Date.now() + ttlMs);
+  remembered.set(emailId, { until: Date.now() + ttlMs, timeoutMs });
+}
+
+/**
+ * What a list mail says in its own text (CAN-SPAM and its peers require it):
+ * the reader reads headers only for mail that mentions one of these, so opening
+ * personal mail never waits on Graph. An unsubscribe asked for reads regardless.
+ */
+const LIST_MAIL_WORDS = [
+  "unsubscribe",
+  "opt out",
+  "opt-out",
+  "수신거부",
+  "수신 거부",
+  "구독 취소",
+  "구독취소",
+  "退订",
+  "取消订阅",
+];
+/** The stored text examined: list footers are near the end, so the last part. */
+const LIST_MAIL_SCAN_CHARS = 20_000;
+
+export function looksLikeListMail(text: string | null | undefined): boolean {
+  if (!text) return false;
+  const tail = text.slice(-LIST_MAIL_SCAN_CHARS).toLowerCase();
+  return LIST_MAIL_WORDS.some((word) => tail.includes(word));
 }
 
 const hasTargets = (row: ListUnsubscribeRow) =>
@@ -132,7 +167,13 @@ async function readGraphHeaders(
   row: ListUnsubscribeRow & { linkedInboxAccountId: string },
   timeoutMs: number,
 ): Promise<HeaderRead> {
-  const bearer = await resolveOutlookBearer(userId, row.linkedInboxAccountId);
+  let bearer: Awaited<ReturnType<typeof resolveOutlookBearer>>;
+  try {
+    // A database read and maybe a token refresh: neither may fail the caller.
+    bearer = await resolveOutlookBearer(userId, row.linkedInboxAccountId);
+  } catch {
+    return { kind: "failed", code: "bearer-error" };
+  }
   if (!bearer) return { kind: "failed", code: "not-connected" };
   // The stored id names this mailbox (outlook-sync.ts outlookStableId); anything
   // else is not a message of the account the bearer reads.
@@ -200,9 +241,9 @@ async function readAndCache(
 ): Promise<HeaderRead> {
   const read = await readGraphHeaders(userId, row, timeoutMs);
   if (read.kind === "found") await cacheTargets(userId, row.id, read);
-  else if (read.kind === "none") remember(row.id, NEGATIVE_TTL_MS);
+  else if (read.kind === "none") remember(row.id, NEGATIVE_TTL_MS, Number.POSITIVE_INFINITY);
   else {
-    remember(row.id, FAILURE_TTL_MS);
+    remember(row.id, FAILURE_TTL_MS, timeoutMs);
     console.warn(`[outlook-unsubscribe] header read failed: ${read.code}`);
   }
   return read;
@@ -212,7 +253,8 @@ async function readAndCache(
  * The row with its List-Unsubscribe targets, reading an Outlook mail's headers
  * once if they were never read. Every other row (another provider, targets
  * already stored, remembered as having none, the flag closed to this user) comes
- * back as it was, with no call.
+ * back as it was, with no call. Never throws: anything that fails leaves the row
+ * as it was.
  */
 export async function withLazyListUnsubscribe<T extends ListUnsubscribeRow>(
   userId: string,
@@ -221,14 +263,21 @@ export async function withLazyListUnsubscribe<T extends ListUnsubscribeRow>(
 ): Promise<T> {
   if (!needsOutlookHeaders(row) || row.linkedInboxAccountId === null) return row;
   if (!listUnsubscribeAllOpenTo(userId)) return row;
-  if (rememberedRecently(row.id, Date.now())) return row;
+  if (rememberedRecently(row.id, timeoutMs, Date.now())) return row;
   const linked = { ...row, linkedInboxAccountId: row.linkedInboxAccountId };
-  let pending = inFlight.get(row.id);
+  const key = `${row.id}:${timeoutMs}`;
+  let pending = inFlight.get(key);
   if (!pending) {
-    pending = readAndCache(userId, linked, timeoutMs).finally(() => inFlight.delete(row.id));
-    inFlight.set(row.id, pending);
+    pending = readAndCache(userId, linked, timeoutMs).finally(() => inFlight.delete(key));
+    inFlight.set(key, pending);
   }
-  const read = await pending;
+  let read: HeaderRead;
+  try {
+    read = await pending;
+  } catch {
+    console.warn("[outlook-unsubscribe] header read failed: internal");
+    return row;
+  }
   if (read.kind !== "found") return row;
   return {
     ...row,

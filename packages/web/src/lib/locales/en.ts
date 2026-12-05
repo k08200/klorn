@@ -2843,6 +2843,12 @@ const en: Record<string, string> = {
   "senderUnsubscribe.toast.link": "Opened the list's unsubscribe page. Finish there.",
   "senderUnsubscribe.toast.linkArchived":
     "Opened the list's unsubscribe page. Archiving {count} emails.",
+  "senderUnsubscribe.error.cannotSend":
+    "This list unsubscribes by email, and this account can't send from Klorn. Unsubscribe in that account's own mail app.",
+  "senderUnsubscribe.error.recipientChanged":
+    "This list now unsubscribes by email to a different address. Nothing was sent. Review it again.",
+  "senderUnsubscribe.toast.doneArchiveFailed":
+    "Unsubscribed. The archive didn't run; archive them from the mail list.",
   // Legacy chrome, command palette, Mail v1 and briefing copy (UI audit 2026-10-15).
   "assistantDock.open": "Open assistant",
   "commandPalette.approvalsHint": "What's waiting for your approval",
