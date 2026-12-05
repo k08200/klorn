@@ -90,6 +90,10 @@ import { NOT_KLORN_ADDRESS } from "../mail/klorn-mailbox.js";
 import { hasAnyMailSource } from "../mail/mail-source.js";
 import { getMeetingContext } from "../mail/meeting-context.js";
 import { needsReplyReasonText } from "../mail/needs-reply-reason-strings.js";
+import {
+  READER_HEADERS_TIMEOUT_MS,
+  withLazyListUnsubscribe,
+} from "../mail/outlook-list-unsubscribe.js";
 import { isPublicMailboxDomain } from "../mail/public-mailbox-domains.js";
 import { offeredDraftFor } from "../mail/reply-state.js";
 import { getSenderDossier } from "../mail/sender-dossier.js";
@@ -98,10 +102,6 @@ import {
   invalidateTriagePriorities,
   normalizeTriagePriorities,
 } from "../mail/triage-priorities.js";
-import {
-  READER_HEADERS_TIMEOUT_MS,
-  withLazyListUnsubscribe,
-} from "../mail/outlook-list-unsubscribe.js";
 import { unsubscribeFromEmail } from "../mail/unsubscribe-action.js";
 import { recordUnsubscribeIfOpen } from "../mail/unsubscribe-ledger.js";
 import { noteEmailBellRowsRead } from "../notify/email-bell.js";

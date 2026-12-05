@@ -25,12 +25,16 @@ import {
   UNSUBSCRIBE_ACTION_FLAGS,
   unsubscribeActionsLive,
 } from "../config.js";
-import { type BulkSender, bulkUnsubscribeSenders, MAX_BULK_SENDERS } from "../mail/sender-unsubscribe-bulk.js";
 import {
   previewSenderUnsubscribe,
   type SenderRef,
   unsubscribeSender,
 } from "../mail/sender-unsubscribe.js";
+import {
+  type BulkSender,
+  bulkUnsubscribeSenders,
+  MAX_BULK_SENDERS,
+} from "../mail/sender-unsubscribe-bulk.js";
 import { cohortGate } from "./cohort-gate.js";
 import { darkRouteGate } from "./dark-route-gate.js";
 

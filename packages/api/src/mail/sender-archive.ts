@@ -14,7 +14,12 @@
 
 import type { SenderArchiveOutcome } from "@klorn/contract";
 import type { MailActionSource } from "./mail-action-ledger.js";
-import { createPlan, MAX_PLAN_IDS, type MailSelector, resolveSelector } from "./mail-action-plan.js";
+import {
+  createPlan,
+  MAX_PLAN_IDS,
+  type MailSelector,
+  resolveSelector,
+} from "./mail-action-plan.js";
 import { confirmPlan } from "./mail-action-plan-run.js";
 
 export interface SenderScope {

@@ -12,14 +12,13 @@
  *     exists keeps the plan used, so the same mails never run twice.
  */
 
-import type { MailAction } from "./mail-action-ledger.js";
-import { consumePlan, linkPlanBatch, releasePlan } from "./mail-action-plan.js";
 import {
-  type ExecuteResult,
-  executeMailAction,
+  type MailAction,
   MailActionBusyError,
   MailActionNotStartedError,
-} from "./mail-actions.js";
+} from "./mail-action-ledger.js";
+import { consumePlan, linkPlanBatch, releasePlan } from "./mail-action-plan.js";
+import { type ExecuteResult, executeMailAction } from "./mail-actions.js";
 
 export type PlanRun =
   | { ok: true; result: ExecuteResult }

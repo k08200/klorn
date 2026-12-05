@@ -27,8 +27,8 @@ import { captureDbFailure } from "../report-db-failure.js";
 import { executeOneClickUnsubscribe, isKnownOneClickFailure } from "./list-unsubscribe.js";
 import { archiveSendersMail, type SenderScope, skippedArchive } from "./sender-archive.js";
 import { resolveUnsubscribeTarget, type UnsubscribeTarget } from "./sender-unsubscribe.js";
-import { reserveAutoUnsubscribe } from "./unsubscribe-quota.js";
 import { recordUnsubscribeBatch, type UnsubscribeLedgerEntry } from "./unsubscribe-ledger.js";
+import { reserveAutoUnsubscribe } from "./unsubscribe-quota.js";
 
 /** Decision 11: at most 20 senders per confirmation. */
 export const MAX_BULK_SENDERS = 20;

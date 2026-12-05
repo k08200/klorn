@@ -375,6 +375,20 @@ export function ReaderV2(props: ReaderV2Props) {
                 <SenderLabelMenu label={senderLabel.label} onCorrect={senderLabel.correct} />
               )
             }
+            unsubscribe={
+              current.unsubscribe && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={actions.isDemo || actions.busy !== null}
+                  loading={actions.busy === "unsubscribe"}
+                  onClick={props.onUnsubscribe}
+                  className="max-rail:min-h-11"
+                >
+                  {t("emailDetail.toolbar.action.unsubscribe")}
+                </Button>
+              )
+            }
           />
           <ReaderActionsRow {...actions} />
 

@@ -5,7 +5,8 @@
  * two layouts: a row under the header from 600px, and on a phone (mobile
  * redesign PR3, MB1, LOCKED 2026-11-14) a bottom bar — Reply, Later, Done —
  * with the rest (lanes, the other reminders, read state, star, delete) in the
- * top bar's More menu. Every action is one the
+ * top bar's More menu. Unsubscribe sits in the header beside the sender for list
+ * mail (reader-header.tsx, PR5), not in More. Every action is one the
  * reader already had; this file only arranges them. An action that cannot run
  * says why (demo mail, a mail with no lane yet, an account that needs
  * reconnecting) instead of silently doing nothing.
@@ -97,16 +98,6 @@ function useReaderMenus(props: ReaderActionsProps) {
         disabled: isDemo || !idle,
         onSelect: props.onToggleStar,
       },
-      ...(email.unsubscribe
-        ? [
-            {
-              id: "unsubscribe",
-              label: t("emailDetail.toolbar.action.unsubscribe"),
-              disabled: isDemo || !idle,
-              onSelect: props.onUnsubscribe,
-            },
-          ]
-        : []),
       {
         id: "delete",
         label: t("common.delete"),

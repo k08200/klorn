@@ -257,7 +257,9 @@ describe("listUnsubscribeFromGraphHeaders", () => {
   it("strips NUL from the targets", () => {
     expect(
       listUnsubscribeFromGraphHeaders({
-        internetMessageHeaders: [{ name: "List-Unsubscribe", value: "<https://x.example/u\u0000v>" }],
+        internetMessageHeaders: [
+          { name: "List-Unsubscribe", value: "<https://x.example/u\u0000v>" },
+        ],
       }),
     ).toMatchObject({ url: "https://x.example/uv" });
   });

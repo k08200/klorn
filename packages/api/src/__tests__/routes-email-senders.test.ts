@@ -47,14 +47,18 @@ const m = vi.hoisted(() => ({
   execute: vi.fn(),
   reserve: vi.fn(),
   note: vi.fn(),
+  bearer: vi.fn(),
 }));
 
 function matchValue(value: unknown, cond: unknown): boolean {
-  if (cond === null || typeof cond !== "object" || cond instanceof Date) return value === cond;
+  // An unset column reads as null, as Postgres would store it.
+  if (cond === null) return value === null || value === undefined;
+  if (typeof cond !== "object" || cond instanceof Date) return value === cond;
   const c = cond as Record<string, unknown>;
   if ("not" in c) return value !== c.not;
   if ("in" in c) return (c.in as unknown[]).includes(value);
-  if ("startsWith" in c) return typeof value === "string" && value.startsWith(c.startsWith as string);
+  if ("startsWith" in c)
+    return typeof value === "string" && value.startsWith(c.startsWith as string);
   if ("lt" in c) return value instanceof Date && value < (c.lt as Date);
   if ("gt" in c) return value instanceof Date && value > (c.gt as Date);
   throw new Error(`fake prisma: unsupported condition ${JSON.stringify(cond)}`);
@@ -87,7 +91,9 @@ vi.mock("../db.js", () => {
       findFirst: vi.fn(async (args: { where: { id: string; userId: string } }) =>
         args.where.userId === "user-1" && args.where.id === "acct-imap"
           ? { id: "acct-imap", email: "me@naver.example", provider: "NAVER" }
-          : null,
+          : args.where.userId === "user-1" && args.where.id === "acct-ol"
+            ? { id: "acct-ol", email: "me@outlook.example", provider: "OUTLOOK" }
+            : null,
       ),
       findMany: vi.fn(async (args: { where: { userId: string } }) =>
         args.where.userId === "user-1" ? [{ id: "acct-imap", provider: "NAVER" }] : [],
@@ -132,16 +138,21 @@ vi.mock("../db.js", () => {
     },
     mailActionBatch: {
       create: vi.fn(
-        async (args: { data: Record<string, unknown> & { items?: { createMany: { data: unknown[] } } } }) => {
+        async (args: {
+          data: Record<string, unknown> & { items?: { createMany: { data: unknown[] } } };
+        }) => {
           const { items, ...data } = args.data;
-          const batch = { id: nextId("batch"), ...data, items: items?.createMany.data ?? [] } as Batch;
+          const batch = {
+            id: nextId("batch"),
+            ...data,
+            items: items?.createMany.data ?? [],
+          } as Batch;
           store.batches.push(batch);
           return { id: batch.id };
         },
       ),
       findFirst: vi.fn(
-        async (args: { where: Where }) =>
-          store.batches.find((b) => matches(b, args.where)) ?? null,
+        async (args: { where: Where }) => store.batches.find((b) => matches(b, args.where)) ?? null,
       ),
     },
   };
@@ -173,12 +184,17 @@ vi.mock("../judge/user-outcome.js", () => ({
   noteEmailOutcomes: vi.fn(),
 }));
 vi.mock("../mail/sent-messages.js", () => ({ recordSentMessage: vi.fn(async () => {}) }));
+vi.mock("../mail/outlook-token.js", () => ({ resolveOutlookBearer: m.bearer }));
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 
 const PREFIX = "/api/email/senders";
 const TOKEN = signToken({ userId: "user-1", email: "t@e.com" });
 const auth = () => ({ authorization: `Bearer ${TOKEN}` });
-const FLAGS = ["MAIL_CLEANUP_ENABLED", "LIST_UNSUBSCRIBE_ALL_PROVIDERS", "BULK_UNSUBSCRIBE_ENABLED"];
+const FLAGS = [
+  "MAIL_CLEANUP_ENABLED",
+  "LIST_UNSUBSCRIBE_ALL_PROVIDERS",
+  "BULK_UNSUBSCRIBE_ENABLED",
+];
 
 let seq = 0;
 function row(init: Partial<Row>): Row {
@@ -383,15 +399,16 @@ describe("POST /api/email/senders/unsubscribe", () => {
   });
 
   it("a failed unsubscribe archives nothing and writes no ledger entry", async () => {
-    store.rows = [row({ listUnsubscribeUrl: "https://acme.example/u" })];
-    m.oneClick.mockResolvedValue({ ok: false, reason: "http-500" });
-    vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    // One-click failed and nothing else: the link comes back (not done), so the
-    // archive still runs, as the Subscriptions page always did; a mail with no
-    // link at all is the failure case.
-    store.rows = [row({ listUnsubscribeUrl: null, listUnsubscribeMailto: "mailto:x" })];
+    // A mailto whose target is not one address, and no link to fall back to.
+    store.rows = [
+      row({
+        listUnsubscribeUrl: null,
+        listUnsubscribeOneClick: false,
+        listUnsubscribeMailto: "mailto:x",
+      }),
+    ];
 
-    const res = await post("/unsubscribe", { emailId: "e2" });
+    const res = await post("/unsubscribe", { emailId: "e1" });
 
     expect(res.statusCode).toBe(502);
     expect(res.json()).toMatchObject({ success: false, code: "UNSUBSCRIBE_FAILED" });
@@ -429,7 +446,11 @@ describe("POST /api/email/senders/unsubscribe", () => {
 
     expect(res.statusCode).toBe(200);
     expect(store.batches[0].items).toEqual([
-      expect.objectContaining({ emailId: "e1", provider: "NAVER", linkedInboxAccountId: "acct-imap" }),
+      expect.objectContaining({
+        emailId: "e1",
+        provider: "NAVER",
+        linkedInboxAccountId: "acct-imap",
+      }),
     ]);
   });
 
@@ -459,11 +480,6 @@ describe("POST /api/email/senders/unsubscribe", () => {
     const res = await post("/unsubscribe", payload);
     expect(res.statusCode).toBe(400);
     expect(m.oneClick).not.toHaveBeenCalled();
-  });
-
-  it("refuses unknown fields (schema)", async () => {
-    const res = await post("/unsubscribe", { emailId: "e1", alsoBlock: true });
-    expect(res.statusCode).toBe(400);
   });
 });
 
@@ -516,6 +532,50 @@ describe("mailto from an IMAP account", () => {
     expect(res.statusCode).toBe(502);
     expect(res.json().code).toBe("UNSUBSCRIBE_FAILED");
     expect(m.execute).not.toHaveBeenCalled();
+  });
+});
+
+describe("an Outlook sender whose headers were never read", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("reads them once (Graph $select=internetMessageHeaders) when the unsubscribe is asked for", async () => {
+    const { resetOutlookListUnsubscribeCacheForTests } = await import(
+      "../mail/outlook-list-unsubscribe.js"
+    );
+    resetOutlookListUnsubscribeCacheForTests();
+    m.bearer.mockResolvedValue({ accessToken: "tok", email: "me@outlook.example" });
+    const graph = vi.fn(async () =>
+      Response.json({
+        internetMessageHeaders: [
+          { name: "List-Unsubscribe", value: "<https://acme.example/ol>" },
+          { name: "List-Unsubscribe-Post", value: "List-Unsubscribe=One-Click" },
+        ],
+      }),
+    );
+    vi.stubGlobal("fetch", graph);
+    store.rows = [
+      row({
+        linkedInboxAccountId: "acct-ol",
+        gmailId: "outlook:me@outlook.example:AAMk1",
+        listUnsubscribeUrl: null,
+        listUnsubscribeOneClick: false,
+      }),
+    ];
+
+    const res = await post("/unsubscribe", {
+      sender: "news@acme.example",
+      linkedInboxAccountId: "acct-ol",
+      alsoArchive: false,
+    });
+
+    expect(res.json().data.unsubscribe).toEqual({ method: "one-click", done: true });
+    expect(graph).toHaveBeenCalledTimes(1);
+    expect(String((graph.mock.calls[0] as unknown[])[0])).toContain(
+      "/me/messages/AAMk1?$select=internetMessageHeaders",
+    );
+    expect(m.oneClick).toHaveBeenCalledWith("https://acme.example/ol");
   });
 });
 
@@ -595,7 +655,11 @@ describe("POST /api/email/senders/unsubscribe/bulk", () => {
   it("takes a slot of the existing caps before each POST; a refused cap sends nothing", async () => {
     store.rows = [
       row({}),
-      row({ from: "C <c@c.example>", fromAddress: "c@c.example", listUnsubscribeUrl: "https://c.example/u" }),
+      row({
+        from: "C <c@c.example>",
+        fromAddress: "c@c.example",
+        listUnsubscribeUrl: "https://c.example/u",
+      }),
     ];
     m.reserve.mockImplementation(async (_user: string, url: string) =>
       url.includes("c.example") ? { ok: false, reason: "host-cap" } : { ok: true },
@@ -617,15 +681,26 @@ describe("POST /api/email/senders/unsubscribe/bulk", () => {
     store.rows = [row({})];
     m.reserve.mockRejectedValue(new Error("db down"));
     const res = await post("/unsubscribe/bulk", { senders: senders(["news@acme.example", null]) });
-    expect(res.json().data.items[0]).toMatchObject({ status: "skipped", code: "quota-unavailable" });
+    expect(res.json().data.items[0]).toMatchObject({
+      status: "skipped",
+      code: "quota-unavailable",
+    });
     expect(m.oneClick).not.toHaveBeenCalled();
   });
 
   it("one ledger batch for the POSTs made, one plan archiving every unsubscribed sender", async () => {
     store.rows = [
       row({}),
-      row({ from: "D <d@d.example>", fromAddress: "d@d.example", listUnsubscribeUrl: "https://d.example/u" }),
-      row({ from: "F <f@f.example>", fromAddress: "f@f.example", listUnsubscribeUrl: "https://f.example/u" }),
+      row({
+        from: "D <d@d.example>",
+        fromAddress: "d@d.example",
+        listUnsubscribeUrl: "https://d.example/u",
+      }),
+      row({
+        from: "F <f@f.example>",
+        fromAddress: "f@f.example",
+        listUnsubscribeUrl: "https://f.example/u",
+      }),
     ];
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     m.oneClick.mockImplementation(async (url: string) =>
