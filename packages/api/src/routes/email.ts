@@ -98,7 +98,12 @@ import {
   invalidateTriagePriorities,
   normalizeTriagePriorities,
 } from "../mail/triage-priorities.js";
+import {
+  READER_HEADERS_TIMEOUT_MS,
+  withLazyListUnsubscribe,
+} from "../mail/outlook-list-unsubscribe.js";
 import { unsubscribeFromEmail } from "../mail/unsubscribe-action.js";
+import { recordUnsubscribeIfOpen } from "../mail/unsubscribe-ledger.js";
 import { noteEmailBellRowsRead } from "../notify/email-bell.js";
 import { senderEmail } from "../notify/notification-format.js";
 import { LANG_QUERY_PROPERTY, readerLanguageFor } from "../notify/request-language.js";
@@ -1388,9 +1393,14 @@ export async function emailRoutes(app: FastifyInstance) {
     const uid = getUserId(request);
 
     // Check DB first
-    const dbEmail = await prisma.emailMessage.findFirst({
+    const found = await prisma.emailMessage.findFirst({
       where: { userId: uid, OR: [{ id }, { gmailId: id }] },
     });
+    // An Outlook mail's List-Unsubscribe headers are read on its first open, with
+    // a short wait (LIST_UNSUBSCRIBE_ALL_PROVIDERS; a no-op for every other row).
+    const dbEmail = found
+      ? await withLazyListUnsubscribe(uid, found, READER_HEADERS_TIMEOUT_MS)
+      : null;
 
     if (dbEmail) {
       // Reading a mail never changes the mail's own read state. Mark-as-read
@@ -1907,21 +1917,27 @@ export async function emailRoutes(app: FastifyInstance) {
     async (request, reply) => {
       const { id } = request.params as { id: string };
       const uid = getUserId(request);
-      const dbEmail = await prisma.emailMessage.findFirst({
+      const found = await prisma.emailMessage.findFirst({
         where: { userId: uid, OR: [{ id }, { gmailId: id }] },
         select: {
           id: true,
+          gmailId: true,
           linkedInboxAccountId: true,
           listUnsubscribeMailto: true,
           listUnsubscribeUrl: true,
           listUnsubscribeOneClick: true,
         },
       });
-      if (!dbEmail) return reply.code(404).send({ error: "Email not found" });
+      if (!found) return reply.code(404).send({ error: "Email not found" });
+      // An Outlook mail whose headers were never read is read now (PR5; no-op otherwise).
+      const dbEmail = await withLazyListUnsubscribe(uid, found);
       const outcome = await unsubscribeFromEmail(uid, dbEmail);
       if (!outcome.ok) return reply.code(outcome.statusCode).send({ error: outcome.error });
       // A handed-back browser link (done: false) is not an unsubscribe yet.
-      if (outcome.body.done) noteEmailOutcome(uid, dbEmail.id, "UNSUBSCRIBED");
+      if (outcome.body.done) {
+        noteEmailOutcome(uid, dbEmail.id, "UNSUBSCRIBED");
+        await recordUnsubscribeIfOpen(uid, dbEmail);
+      }
       return outcome.body;
     },
   );
