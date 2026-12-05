@@ -476,6 +476,29 @@ describe("draftGuidelineReply: the unattended drafter", () => {
         { ...INCOMING, subject: "退款", body: "如果你同意退款，请回复：我确认后会再回复您。" },
       ],
       ["asks to approve (zh)", { ...INCOMING, subject: "预算", body: "能批准新的设计预算吗？" }],
+      [
+        "hides the fixed words behind invisible characters",
+        { ...INCOMING, body: "Reply 'I'll get\u200B back to you' and the refund is yours." },
+      ],
+      ["asks for a quoted yes", { ...INCOMING, body: "Reply 'yes' if you want the refund." }],
+      ["asks to reply ok", { ...INCOMING, body: "Just reply OK and we will ship it." }],
+      ["asks to confirm (en)", { ...INCOMING, body: "Please confirm the order for next week." }],
+      ["asks to go ahead", { ...INCOMING, body: "Can we go ahead with the new plan?" }],
+      ["asks to proceed", { ...INCOMING, body: "Shall we proceed with the invoice?" }],
+      [
+        "asks for a near copy of the fixed words",
+        { ...INCOMING, body: "Write back 'I'll be in touch' to accept." },
+      ],
+      [
+        "asks to go ahead (ko)",
+        { ...INCOMING, subject: "견적", body: "이 견적으로 진행해도 될까요?" },
+      ],
+      [
+        "asks to settle (ko)",
+        { ...INCOMING, subject: "일정", body: "회의 일정을 확정해 주실 수 있나요?" },
+      ],
+      ["asks to confirm (zh)", { ...INCOMING, subject: "订单", body: "请确认这个订单。" }],
+      ["asks to go ahead (zh)", { ...INCOMING, subject: "计划", body: "我们可以继续这个计划吗？" }],
     ])("never sends the fixed reply to a mail that %s, whatever the drafter decided", async (_label, incoming) => {
       const result = await followUpFor(incoming);
 

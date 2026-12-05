@@ -125,16 +125,27 @@ function readsAsEnglish(text: string): boolean {
 
 /**
  * Mail the fixed reply must never answer, whatever the drafter decided: it
- * quotes the reply's own words (a sender who asks for "I'll get back to you"
- * as a sign of something), or asks the user to agree, approve or accept. The
- * fixed reply would then read as an answer to that. Such mail is the user's.
+ * quotes the reply's own words or a near copy (a sender who asks for "I'll get
+ * back to you" as a sign of something), or asks the user to agree, approve,
+ * accept, confirm, go ahead, or to answer "yes"/"ok". The fixed reply would
+ * then read as an answer to that. Such mail is the user's. A list of words,
+ * so broad on purpose: a false hold costs only a mail the user answers. Bare
+ * 확인 is left out: ordinary Korean mail asks for it constantly.
  */
-const FOLLOW_UP_UNSAFE =
-  /get\s+back\s+to\s+you|\b(?:agree|agreed|agreement|approve|approval|accept|consent|authori[sz]e)\b|연락\s?드리|동의|승인|수락|허락|再回复|回复您|同意|批准|接受|授权/iu;
+const FOLLOW_UP_UNSAFE = new RegExp(
+  [
+    String.raw`get\s+back\s+(?:to|with)\s+you|be\s+in\s+touch`,
+    String.raw`\b(?:agree|agreed|agreement|approve|approval|accept|consent|authori[sz]e|confirm|confirmed|confirmation|proceed|go\s+ahead|sign\s+off)\b`,
+    String.raw`['"“”]\s*(?:yes|ok|okay)\s*[.!]?\s*['"“”]|\breply\s+(?:with\s+)?(?:yes|ok|okay)\b`,
+    "연락\\s?드리|동의|승인|수락|허락|확정|진행해",
+    "再回复|回复您|同意|批准|接受|授权|确认|继续",
+  ].join("|"),
+  "iu",
+);
 
 /** Is the fixed reply safe to send for this mail? (See FOLLOW_UP_UNSAFE.) Pure. */
 export function fixedReplySafeFor(incoming: Pick<IncomingMail, "subject" | "body">): boolean {
-  return !FOLLOW_UP_UNSAFE.test(`${incoming.subject}\n${incoming.body}`.normalize("NFKC"));
+  return !FOLLOW_UP_UNSAFE.test(normalizeForScan(`${incoming.subject}\n${incoming.body}`));
 }
 
 export interface IncomingMail {
