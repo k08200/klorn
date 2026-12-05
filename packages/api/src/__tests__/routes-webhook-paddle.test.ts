@@ -19,6 +19,7 @@ const notifications: Array<{ title: string; message: string; link: string }> = [
 const webhookEventIds: string[] = [];
 let claimedIds = new Set<string>();
 let notificationLanguage: string | null = null;
+let statusClaims = new Set<string>();
 const userDetaches: Array<{ where: unknown; data: Record<string, unknown> }> = [];
 
 vi.mock("../db.js", () => {
@@ -31,6 +32,15 @@ vi.mock("../db.js", () => {
         return {};
       }),
       updateMany: vi.fn(async (args: { where: unknown; data: Record<string, unknown> }) => {
+        // The webhook's status claim (claimStatusChange): matches only while
+        // the stored status differs — the row lock lets one concurrent
+        // delivery through, simulated by remembering the claimed status.
+        if ("subscriptionStatus" in args.data) {
+          const next = args.data.subscriptionStatus as string;
+          if (userById?.subscriptionStatus === next || statusClaims.has(next)) return { count: 0 };
+          statusClaims.add(next);
+          return { count: 1 };
+        }
         userDetaches.push(args);
         return { count: 0 };
       }),
@@ -116,6 +126,7 @@ afterEach(() => {
   webhookEventIds.length = 0;
   claimedIds = new Set<string>();
   notificationLanguage = null;
+  statusClaims = new Set<string>();
   userById = { id: USER_ID, plan: "FREE" };
   userByCustomer = null;
   delete process.env.PADDLE_WEBHOOK_SECRET;
@@ -554,6 +565,41 @@ describe("POST /api/webhook/paddle — billing notices", () => {
     expect(notifications).toHaveLength(1);
     expect(notifications[0].title).toBe("결제 실패");
     expect(notifications[0].link).toBe("/billing");
+    await app.close();
+  });
+
+  it("does not notify a stale (out-of-order) past_due event", async () => {
+    process.env.PADDLE_WEBHOOK_SECRET = SECRET;
+    userById = {
+      id: USER_ID,
+      plan: "PRO",
+      paddleSubscriptionId: "sub_1",
+      subscriptionStatus: "active",
+      subscriptionEventAt: new Date("2026-12-06T00:00:00Z"),
+    };
+    const app = await buildApp();
+    // occurred_at 2026-12-05 is older than the row's last event.
+    const res = await post(app, event("evt_s1", { status: "past_due" }));
+    expect(res.statusCode).toBe(200);
+    expect(notifications).toHaveLength(0);
+    await app.close();
+  });
+
+  it("notifies once when two deliveries report the same past_due concurrently", async () => {
+    process.env.PADDLE_WEBHOOK_SECRET = SECRET;
+    // Both deliveries read the row before either wrote it.
+    userById = {
+      id: USER_ID,
+      plan: "PRO",
+      paddleSubscriptionId: "sub_1",
+      subscriptionStatus: "active",
+    };
+    const app = await buildApp();
+    await Promise.all([
+      post(app, event("evt_c2", { status: "past_due" })),
+      post(app, event("evt_c3", { status: "past_due" })),
+    ]);
+    expect(notifications).toHaveLength(1);
     await app.close();
   });
 

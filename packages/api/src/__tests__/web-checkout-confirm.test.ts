@@ -13,6 +13,7 @@ import {
   isCheckoutReturn,
   isProConfirmed,
   pollCheckoutStatus,
+  withoutCheckoutMarker,
 } from "../../../web/src/lib/checkout-return";
 import en from "../../../web/src/lib/locales/en";
 import ko from "../../../web/src/lib/locales/ko";
@@ -47,6 +48,22 @@ describe("isCheckoutReturn", () => {
     expect(isCheckoutReturn(new URLSearchParams("checkout=done"))).toBe(true);
     expect(isCheckoutReturn(new URLSearchParams("checkout=1"))).toBe(false);
     expect(isCheckoutReturn(new URLSearchParams(""))).toBe(false);
+  });
+});
+
+describe("withoutCheckoutMarker", () => {
+  // The page strips the marker once it has read it: a reload, a bookmark or a
+  // shared link must not restart "Confirming your payment…" (and hide the
+  // trial button) for someone who did not just pay.
+  it("removes only the marker", () => {
+    expect(withoutCheckoutMarker("https://app.klorn.ai/billing?ref=mac&checkout=done#plans")).toBe(
+      "/billing?ref=mac#plans",
+    );
+  });
+
+  it("is null when there is nothing to strip", () => {
+    expect(withoutCheckoutMarker("https://app.klorn.ai/billing")).toBeNull();
+    expect(withoutCheckoutMarker("not a url")).toBeNull();
   });
 });
 
@@ -138,6 +155,16 @@ describe("pollCheckoutStatus", () => {
     const result = await pollCheckoutStatus(fetchStatus, { sleep });
     expect(result).toEqual({ confirmed: false, status: { subscriptionStatus: null } });
     expect(fetchStatus).toHaveBeenCalledTimes(CHECKOUT_POLL_DELAYS_MS.length + 1);
+  });
+
+  it("hands every answer to onStatus so the page renders the latest state", async () => {
+    const answers = [{ subscriptionStatus: null }, { subscriptionStatus: "active" }];
+    const seen: Array<string | null> = [];
+    await pollCheckoutStatus(async () => answers.shift() ?? { subscriptionStatus: null }, {
+      sleep: async () => {},
+      onStatus: (s) => seen.push(s.subscriptionStatus),
+    });
+    expect(seen).toEqual([null, "active"]);
   });
 
   it("keeps polling through a failed fetch", async () => {

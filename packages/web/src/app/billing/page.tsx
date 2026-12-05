@@ -19,6 +19,7 @@ import {
   checkoutReturnUrl,
   isCheckoutReturn,
   pollCheckoutStatus,
+  withoutCheckoutMarker,
 } from "../../lib/checkout-return";
 import { isAlreadySubscribedRefusal } from "../../lib/entitlement";
 import { useT } from "../../lib/i18n";
@@ -179,7 +180,10 @@ function BillingContent() {
   const { toast } = useToast();
   const { t, locale } = useT();
   const { refreshUser } = useAuth();
-  const checkoutReturn = isCheckoutReturn(searchParams);
+  // Read once: the marker is stripped from the url right after, so a reload or
+  // a shared link does not restart the confirmation for someone who did not
+  // just pay.
+  const [checkoutReturn] = useState(() => isCheckoutReturn(searchParams));
   const [confirm, setConfirm] = useState<CheckoutConfirm>(checkoutReturn ? "pending" : "idle");
   const cancelPoll = useRef<(() => void) | null>(null);
 
@@ -196,8 +200,11 @@ function BillingContent() {
   );
 
   useEffect(() => {
+    // After a checkout the poll below owns the status: two independent reads
+    // racing could put a pre-webhook answer over a confirmed one.
+    if (checkoutReturn) return;
     void loadStatus();
-  }, [loadStatus]);
+  }, [checkoutReturn, loadStatus]);
 
   // The Pro grant arrives by webhook, which can land after this page loads.
   // Poll until the subscription shows up, then refresh the signed-in user so
@@ -211,16 +218,25 @@ function BillingContent() {
     setConfirm("pending");
     void pollCheckoutStatus(() => apiFetch<BillingStatus>("/api/billing/status"), {
       isCancelled: () => cancelled,
+      onStatus: (latest) => {
+        setStatus(latest);
+        setLoading(false);
+      },
     }).then(async ({ confirmed, status: latest }) => {
       if (cancelled) return;
-      if (latest) setStatus(latest);
+      if (!latest) {
+        setLoading(false);
+        toast(t("billing.error.loadStatus"), "error");
+      }
       setConfirm(confirmed ? "confirmed" : "slow");
       if (confirmed) await refreshUser();
     });
-  }, [refreshUser]);
+  }, [refreshUser, toast, t]);
 
   useEffect(() => {
     if (!checkoutReturn) return;
+    const stripped = withoutCheckoutMarker(window.location.href);
+    if (stripped) window.history.replaceState(null, "", stripped);
     confirmCheckout();
     return () => cancelPoll.current?.();
   }, [checkoutReturn, confirmCheckout]);
@@ -269,6 +285,14 @@ function BillingContent() {
   const awaitingCheckout = confirm === "pending" || confirm === "slow";
   const confirmedLine =
     confirm === "confirmed" && status ? checkoutConfirmationLine(status, locale) : null;
+  const confirmMessage =
+    confirm === "pending"
+      ? t("billing.checkout.confirming")
+      : confirm === "slow"
+        ? t("billing.checkout.slow")
+        : confirmedLine
+          ? t(confirmedLine.key, confirmedLine.date ? { date: confirmedLine.date } : undefined)
+          : "";
 
   return (
     <div className={PAGE_SHELL}>
@@ -282,13 +306,11 @@ function BillingContent() {
           {t("billing.subscriptionActive")}
         </div>
       )}
-      {/* One live region for the whole confirmation, mounted with the page so
-          each change of its text is announced. */}
+      {/* The status text is the live region, mounted with the page so each
+          change is announced; the button stays outside it. */}
       {checkoutReturn && (
         <div
-          role="status"
-          aria-live="polite"
-          className={`mb-6 rounded-control border p-4 text-role-body ${
+          className={`mb-6 flex flex-wrap items-center justify-between gap-3 rounded-control border p-4 text-role-body ${
             confirm === "confirmed"
               ? "border-state-ok-line bg-state-ok-bg text-state-ok-ink"
               : confirm === "slow"
@@ -296,18 +318,11 @@ function BillingContent() {
                 : "border-line bg-surface-raised text-ink-mid"
           }`}
         >
-          {confirm === "pending" && t("billing.checkout.confirming")}
-          {confirmedLine &&
-            (confirmedLine.date
-              ? t(confirmedLine.key, { date: confirmedLine.date })
-              : t(confirmedLine.key))}
+          <p role="status">{confirmMessage}</p>
           {confirm === "slow" && (
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <span>{t("billing.checkout.slow")}</span>
-              <Button variant="secondary" onClick={confirmCheckout}>
-                {t("billing.checkout.checkAgain")}
-              </Button>
-            </div>
+            <Button variant="secondary" onClick={confirmCheckout}>
+              {t("billing.checkout.checkAgain")}
+            </Button>
           )}
         </div>
       )}

@@ -335,6 +335,16 @@ export async function webhookRoutes(app: FastifyInstance) {
               await welcomeToProOnce(mapped.id, data.id, data.status === "trialing");
             }
           } else {
+            // Once per change of status: Paddle sends further
+            // subscription.updated events while a subscription stays past_due
+            // (dunning moves next_billed_at), and each one used to ring again.
+            // Claimed before the write below, which stores the same status; a
+            // stale (out-of-order) event never notifies — its status is not
+            // the current one.
+            const notice =
+              isNoticeStatus(data.status) &&
+              !stale &&
+              (await claimStatusChange(mapped.id, data.status));
             // canceled is terminal — clear the sub id so the in-app cancel
             // route can't target a dead subscription; past_due/paused keep it
             // (the subscription is still recoverable via the portal).
@@ -350,35 +360,8 @@ export async function webhookRoutes(app: FastifyInstance) {
                 }),
               },
             });
-            // Once per change of status: Paddle sends further
-            // subscription.updated events while a subscription stays past_due
-            // (dunning moves next_billed_at), and each one used to ring again.
-            const changed = mapped.subscriptionStatus !== data.status;
-            const copy = changed ? await billingCopyFor(mapped.id) : null;
-            if (copy && data.status === "canceled") {
-              await notifyUser(
-                mapped.id,
-                "billing",
-                copy.canceledTitle,
-                copy.canceledBody,
-                BILLING_LINK,
-              );
-            } else if (copy && data.status === "past_due") {
-              await notifyUser(
-                mapped.id,
-                "billing",
-                copy.paymentFailedTitle,
-                copy.pastDueBody,
-                BILLING_LINK,
-              );
-            } else if (copy && data.status === "paused") {
-              await notifyUser(
-                mapped.id,
-                "billing",
-                copy.pausedTitle,
-                copy.pausedBody,
-                BILLING_LINK,
-              );
+            if (notice && isNoticeStatus(data.status)) {
+              await notifyStatusChange(mapped.id, data.status);
             }
           }
         }
@@ -522,6 +505,41 @@ export async function webhookRoutes(app: FastifyInstance) {
       return { received: true };
     },
   );
+}
+
+/** Statuses that end or suspend Pro and owe the user a notice. */
+type NoticeStatus = "canceled" | "past_due" | "paused";
+
+function isNoticeStatus(status: string | undefined): status is NoticeStatus {
+  return status === "canceled" || status === "past_due" || status === "paused";
+}
+
+async function notifyStatusChange(userId: string, status: NoticeStatus): Promise<void> {
+  const copy = await billingCopyFor(userId);
+  const [title, body] =
+    status === "canceled"
+      ? [copy.canceledTitle, copy.canceledBody]
+      : status === "past_due"
+        ? [copy.paymentFailedTitle, copy.pastDueBody]
+        : [copy.pausedTitle, copy.pausedBody];
+  await notifyUser(userId, "billing", title, body, BILLING_LINK);
+}
+
+/**
+ * Record `status` as the subscription status unless it already is, atomically.
+ * True only for the delivery that made the change: two concurrent deliveries
+ * reporting the same past_due both read the old row, but the row lock lets
+ * only one UPDATE match `status <> new`, so only that one notifies.
+ */
+async function claimStatusChange(userId: string, status: NoticeStatus): Promise<boolean> {
+  const { count } = await prisma.user.updateMany({
+    where: {
+      id: userId,
+      OR: [{ subscriptionStatus: null }, { subscriptionStatus: { not: status } }],
+    },
+    data: { subscriptionStatus: status },
+  });
+  return count === 1;
 }
 
 /** The billing notice strings in the user's notification language (fail-soft to English). */

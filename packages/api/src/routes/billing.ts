@@ -68,10 +68,27 @@ async function persistOrReportDrift(
  */
 const OPEN_SUBSCRIPTION_STATUSES = new Set(["active", "trialing", "past_due", "paused"]);
 
+/**
+ * Plans that are already paid for somewhere: a Paddle subscription, the app
+ * store (RevenueCat), a legacy Stripe subscription, or a comp / Enterprise
+ * agreement. None of them has anything to buy here — a web checkout would be a
+ * second charge for the same Pro. The web shows Manage for these
+ * (lib/subscription.ts planAction).
+ */
+const PAID_PLANS = new Set(["PRO", "TEAM", "ENTERPRISE"]);
+
+/**
+ * Whether a new checkout would duplicate an existing subscription. Best
+ * effort between checkout and webhook: until Paddle's first event lands there
+ * is no row to see, so two checkouts opened in that window both proceed (the
+ * web hides the trial button while it confirms a checkout).
+ */
 export function hasOpenSubscription(user: {
+  plan: string;
   paddleSubscriptionId: string | null;
   subscriptionStatus: string | null;
 }): boolean {
+  if (PAID_PLANS.has(user.plan)) return true;
   return Boolean(
     user.paddleSubscriptionId &&
       user.subscriptionStatus &&

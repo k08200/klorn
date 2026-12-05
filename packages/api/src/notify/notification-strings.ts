@@ -189,9 +189,9 @@ const KO: NotificationCopy = {
   billing: {
     welcomeTitle: "Klorn Pro에 오신 것을 환영합니다",
     welcomeTrialBody:
-      "무료 체험이 시작되었습니다. 체험이 끝나기 전에 결제 화면에서 해지하면 요금이 청구되지 않습니다.",
+      "무료 체험이 시작되었습니다. 체험이 끝나기 전에 결제 화면에서 취소하면 요금이 청구되지 않습니다.",
     welcomeBody: "Pro가 활성화되었습니다. 결제 화면에서 언제든 구독을 관리할 수 있습니다.",
-    canceledTitle: "구독이 해지되었습니다",
+    canceledTitle: "구독이 취소되었습니다",
     canceledBody: "Klorn Pro 구독이 종료되어 계정이 무료 플랜으로 전환되었습니다.",
     paymentFailedTitle: "결제 실패",
     paymentFailedBody:

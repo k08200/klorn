@@ -1181,7 +1181,7 @@ const en: Record<string, string> = {
     "Still confirming your payment with Paddle. You don't need to pay again — check again in a minute.",
   "billing.checkout.checkAgain": "Check again",
   "billing.error.alreadySubscribed":
-    "This account already has a subscription. Manage it here instead of starting a new one.",
+    "This account already has a subscription. Manage it in Billing instead of starting a new one.",
   "billing.cancelConfirm.title": "Cancel Klorn Pro?",
   "billing.cancelConfirm.message":
     "Pro stays active until {date}. You will not be charged again, and nothing is deleted — your account drops to Free after that date. You can undo this any time before it takes effect.",

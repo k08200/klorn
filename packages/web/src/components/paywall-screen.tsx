@@ -56,13 +56,13 @@ export default function PaywallScreen() {
       setLoading(false);
     } catch (err) {
       // 409: this account already has a subscription (maybe past_due) —
-      // say so rather than "checkout failed"; /billing is where it is managed.
-      toast(
-        isAlreadySubscribedRefusal(err)
-          ? t("billing.error.alreadySubscribed")
-          : t("subscription.toast.checkoutFailed"),
-        "error",
-      );
+      // /billing is where it is managed, so go there instead of a dead end.
+      if (isAlreadySubscribedRefusal(err)) {
+        toast(t("billing.error.alreadySubscribed"), "info");
+        window.location.assign("/billing");
+        return;
+      }
+      toast(t("subscription.toast.checkoutFailed"), "error");
       setLoading(false);
     }
   };

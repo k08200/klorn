@@ -769,6 +769,17 @@ describe("POST /api/billing/checkout — one subscription per account", () => {
     });
   }
 
+  it("answers 409 for a paid plan billed elsewhere (app store, comp) with no Paddle subscription", async () => {
+    const { res, createPaddleCheckout } = await checkoutAs({
+      plan: "PRO",
+      paddleSubscriptionId: null,
+      subscriptionStatus: null,
+    });
+    expect(res.statusCode).toBe(409);
+    expect(res.json().code).toBe("ALREADY_SUBSCRIBED");
+    expect(createPaddleCheckout).not.toHaveBeenCalled();
+  });
+
   it("allows a checkout when the account has no subscription", async () => {
     const { res, createPaddleCheckout } = await checkoutAs({
       plan: "FREE",

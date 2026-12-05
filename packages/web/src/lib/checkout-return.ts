@@ -49,6 +49,23 @@ export function isCheckoutReturn(params: { get(name: string): string | null }): 
   return params.get(RETURN_PARAM) === RETURN_VALUE;
 }
 
+/**
+ * The current url without the marker, once the page has read it: a reload or
+ * a shared link must not restart the confirmation for someone who did not
+ * just pay.
+ */
+export function withoutCheckoutMarker(currentUrl: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(currentUrl);
+  } catch {
+    return null;
+  }
+  if (!url.searchParams.has(RETURN_PARAM)) return null;
+  url.searchParams.delete(RETURN_PARAM);
+  return `${url.pathname}${url.search}${url.hash}`;
+}
+
 interface CheckoutStatus {
   subscriptionStatus?: string | null;
   renewsAt?: string | null;
@@ -97,6 +114,8 @@ export async function pollCheckoutStatus<T extends CheckoutStatus>(
     delays?: readonly number[];
     /** The page was left: stop without another read. */
     isCancelled?: () => boolean;
+    /** Every answer as it arrives, so the page renders the latest state. */
+    onStatus?: (status: T) => void;
   } = {},
 ): Promise<{ confirmed: boolean; status: T | null }> {
   const sleep = opts.sleep ?? realSleep;
@@ -107,6 +126,7 @@ export async function pollCheckoutStatus<T extends CheckoutStatus>(
     if (opts.isCancelled?.()) break;
     try {
       last = await fetchStatus();
+      if (!opts.isCancelled?.()) opts.onStatus?.(last);
       if (isProConfirmed(last)) return { confirmed: true, status: last };
     } catch {
       // Next attempt; the last good answer (if any) is kept.

@@ -1106,7 +1106,7 @@ const zh: Record<string, string> = {
   "billing.checkout.activeRenews": "Pro 已开通 · {date} 续订",
   "billing.checkout.slow": "仍在向 Paddle 确认付款。无需再次付款，请稍后再查看。",
   "billing.checkout.checkAgain": "再次查看",
-  "billing.error.alreadySubscribed": "此账户已有订阅。请在此管理，无需重新订阅。",
+  "billing.error.alreadySubscribed": "此账户已有订阅。请在“账单”页面管理，无需重新订阅。",
   "billing.cancelConfirm.title": "要取消 Klorn Pro 吗？",
   "billing.cancelConfirm.message":
     "Pro 会保留到 {date}。不会再扣款，也不会删除任何内容 — 到期后账户降为 Free。生效前你随时可以撤销。",
