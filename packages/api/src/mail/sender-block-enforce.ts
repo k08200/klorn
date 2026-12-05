@@ -11,44 +11,36 @@
  *     runner, so its row leaves Klorn and its attention item closes as for any
  *     clean-up. Nothing is stamped on the learning ledger.
  *   - Every move is an item of the block's arrival batch for that UTC day
- *     (source BLOCK), written before the provider call: undo restores it like
- *     any clean-up, and the spam-lane sweep never reads it back in.
+ *     (source BLOCK, mail/sender-block-batch.ts), written before the provider
+ *     call: undo restores it like any clean-up, and the spam-lane sweep never
+ *     reads it back in.
  *   - Never twice: a provider id the ledger already holds (acted on, or
  *     restored by an undo) is left alone.
- *   - Left where it is (decided for PR4): starred mail, mail already out of the
- *     inbox, and a sender whose own pin is a lane other than Silent: a star or
+ *   - Left where it is (decided for PR4): starred mail, mail already in spam
+ *     or trash, and a sender whose own pin is a lane other than Silent: a star or
  *     an exact-address pin is the user's later, more specific word, the same
  *     precedence the judge gives an exact pin over a domain pin. The block's
  *     SILENT pin still keeps such mail from ringing unless that pin says
  *     otherwise.
  *   - A failed move logs its fixed code only and is retried on a later
  *     scheduler tick (mail/sender-block-retry.ts).
- * The batch is never RUNNING, so no background drain or resume ever runs it.
  */
 
 import { senderBlockOpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import { senderEmail } from "../notify/notification-format.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
-import { logFailureFacts } from "../report-failure.js";
 import type { InboxProviderName } from "./inbox-credentials.js";
-import { runChunk } from "./mail-action-apply.js";
-import {
-  type LedgerTarget,
-  MAIL_ACTION_RETENTION_MS,
-  type MailAction,
-} from "./mail-action-ledger.js";
+import type { LedgerTarget } from "./mail-action-ledger.js";
 import { pinnedTierFromRules } from "./pin-match.js";
+import { dayBatchId, moveRecorded } from "./sender-block-batch.js";
 import {
   ACTION_OF_MODE,
   type BlockLike,
   domainOf,
   isSenderBlockMode,
   matchingBlock,
-  utcDayKey,
 } from "./sender-block-match.js";
-
-export const BLOCK_BATCH_SOURCE = "BLOCK";
 
 export interface ArrivedMail {
   emailId: string;
@@ -62,8 +54,6 @@ export interface ArrivedMail {
 export type EnforceOutcome = "off" | "not_blocked" | "exempt" | "seen" | "moved" | "failed";
 
 type BlockRow = BlockLike & { id: string; mode: string };
-
-const isUniqueViolation = (err: unknown) => (err as { code?: unknown } | null)?.code === "P2002";
 
 /** The user's block for this sender's mail in this account, or null. */
 export async function senderBlockFor(
@@ -91,7 +81,7 @@ export async function senderBlockExemption(
   address: string,
 ): Promise<string | null> {
   if (mail.isStarred) return "STARRED";
-  if (mail.labels.includes("SPAM") || mail.labels.includes("TRASH")) return "NOT_IN_INBOX";
+  if (mail.labels.includes("SPAM") || mail.labels.includes("TRASH")) return "SPAM_OR_TRASH";
   const rules = await prisma.emailRule.findMany({
     where: { userId, isActive: true, actionType: "PIN_TIER" },
     select: { conditions: true, actionValue: true },
@@ -101,7 +91,11 @@ export async function senderBlockExemption(
   return pinned && pinned !== "SILENT" ? "PINNED" : null;
 }
 
-/** A provider id the ledger already acted on, or that an undo restored, is never moved again. */
+/**
+ * A provider id the ledger already acted on, or that an undo restored, is never
+ * moved again. Provider ids are unique per user across accounts (EmailMessage's
+ * own unique key), so no account filter is needed. Both columns are indexed.
+ */
 async function seenInLedger(userId: string, providerMessageId: string): Promise<boolean> {
   const seen = await prisma.mailActionItem.count({
     where: {
@@ -121,86 +115,6 @@ async function providerOf(userId: string, accountId: string | null): Promise<Inb
     select: { provider: true },
   });
   return (account?.provider as InboxProviderName | undefined) ?? "GOOGLE";
-}
-
-/** The block's arrival batch for this action and UTC day, made on first use. */
-async function dayBatchId(
-  userId: string,
-  blockId: string,
-  action: MailAction,
-  now: Date,
-): Promise<string> {
-  const key = { userId, senderBlockId: blockId, action, dayKey: utcDayKey(now) };
-  const where = { userId_senderBlockId_action_dayKey: key };
-  try {
-    const batch = await prisma.mailActionBatch.upsert({
-      where,
-      create: {
-        ...key,
-        source: BLOCK_BATCH_SOURCE,
-        status: "DONE",
-        requested: 0,
-        undoExpiresAt: new Date(now.getTime() + MAIL_ACTION_RETENTION_MS),
-      },
-      update: {},
-      select: { id: true },
-    });
-    return batch.id;
-  } catch (err) {
-    if (!isUniqueViolation(err)) throw err;
-    const found = await prisma.mailActionBatch.findUnique({ where, select: { id: true } });
-    if (!found) throw err;
-    return found.id;
-  }
-}
-
-/**
- * Counts and status of an arrival batch, from its items. Never RUNNING: a move
- * in flight is not counted. Only while attached (an undo clears dayKey and owns
- * the status from then on).
- */
-export async function settleBlockBatch(userId: string, batchId: string): Promise<void> {
-  const counts = await prisma.mailActionItem.groupBy({
-    by: ["status"],
-    where: { userId, batchId },
-    _count: { _all: true },
-  });
-  const count = (status: string) => counts.find((row) => row.status === status)?._count._all ?? 0;
-  const requested = counts.reduce((sum, row) => sum + row._count._all, 0);
-  const succeeded = count("DONE");
-  const failed = count("FAILED");
-  const status = failed === 0 ? "DONE" : succeeded === 0 ? "FAILED" : "PARTIAL";
-  await prisma.mailActionBatch.updateMany({
-    where: { id: batchId, userId, dayKey: { not: null } },
-    data: { requested, succeeded, failed, status },
-  });
-}
-
-/** Move one recorded item at its provider and settle it; true when it moved. */
-export async function moveRecorded(
-  userId: string,
-  blockId: string,
-  batchId: string,
-  action: MailAction,
-  target: LedgerTarget,
-  now: Date,
-): Promise<boolean> {
-  const outcomes = await runChunk(userId, batchId, action, [target], false);
-  await settleBlockBatch(userId, batchId);
-  const outcome = outcomes.get(target.emailId);
-  if (outcome?.ok) {
-    await prisma.senderBlock.updateMany({
-      where: { id: blockId, userId },
-      data: { appliedCount: { increment: 1 }, lastAppliedAt: now },
-    });
-    return true;
-  }
-  logFailureFacts(
-    "[SENDER-BLOCK] move failed; retried on a later tick",
-    `code=${outcome?.code ?? "NO_OUTCOME"}`,
-    { ids: { userId, batchId, emailId: target.emailId } },
-  );
-  return false;
 }
 
 async function enforce(
@@ -226,8 +140,13 @@ async function enforce(
   const batchId = await dayBatchId(userId, block.id, action, now);
   // Written before the provider call: a crash in between leaves a PENDING item
   // the retry sweep picks up, never a moved mail the ledger does not know.
-  await prisma.mailActionItem.create({ data: { batchId, userId, ...target } });
-  return (await moveRecorded(userId, block.id, batchId, action, target, now)) ? "moved" : "failed";
+  const item = await prisma.mailActionItem.create({
+    data: { batchId, userId, ...target },
+    select: { id: true },
+  });
+  const recorded = { userId, blockId: block.id, batchId, itemId: item.id, action, now };
+  const moved = await moveRecorded({ ...recorded, countedAs: "NOTHING" }, target);
+  return moved ? "moved" : "failed";
 }
 
 /**

@@ -3554,6 +3554,7 @@ const en: Record<string, string> = {
   "senderBlock.sheet.sender": "Only {target}",
   "senderBlock.sheet.domain": "Everyone at {target}",
   "senderBlock.sheet.domain.unavailable": "The whole domain",
+  "senderBlock.sheet.replacesPin": "Blocking replaces any pin you set for this sender or domain.",
   "senderBlock.sheet.where": "Move their mail to",
   "senderBlock.sheet.apply": "Also move the mail already here",
   "senderBlock.sheet.existing": "{count} mails in Klorn now",

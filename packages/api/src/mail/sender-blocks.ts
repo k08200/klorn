@@ -40,7 +40,7 @@ import {
 } from "./mail-action-plan.js";
 import { undoMailBatch } from "./mail-action-undo.js";
 import { type ExecuteResult, executeMailAction } from "./mail-actions.js";
-import { listTierPins, samePinRuleIds } from "./pin-rules.js";
+import { listTierPins, pinRuleIdsFor } from "./pin-rules.js";
 import {
   ACTION_OF_MODE,
   blockPinConditions,
@@ -205,6 +205,7 @@ export interface BlockPreview {
   domain: BlockPreviewSide | null;
 }
 
+/** Spam, Trash and Archive select the same mail (anything not in spam), so one count serves every mode. */
 async function previewSide(
   userId: string,
   scope: SenderBlockScope,
@@ -296,11 +297,10 @@ export interface CreateBlockInput {
 /** Write the block and its pin together, replacing any other pin for exactly this address or domain. */
 async function writeBlock(input: CreateBlockInput): Promise<WireRow | null> {
   const { userId, scope, value, mode, source } = input;
-  const stale = await samePinRuleIds(userId, {
-    scope: scope === "DOMAIN" ? "domain" : "sender",
-    value,
-  });
   return prisma.$transaction(async (tx) => {
+    // One block write per user at a time (released at commit): two confirms for
+    // the same sender never leave a second SILENT pin behind, and the cap holds.
+    await tx.$executeRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtext(${`sender-block:${userId}`}))`;
     const existing = await tx.senderBlock.findFirst({
       where: { userId, scope, value },
       select: { id: true },
@@ -308,6 +308,11 @@ async function writeBlock(input: CreateBlockInput): Promise<WireRow | null> {
     if (!existing && (await tx.senderBlock.count({ where: { userId } })) >= MAX_BLOCKS_PER_USER) {
       return null;
     }
+    const pins = await tx.emailRule.findMany({
+      where: { userId, actionType: "PIN_TIER" },
+      select: { id: true, conditions: true },
+    });
+    const stale = pinRuleIdsFor(pins, { scope: scope === "DOMAIN" ? "domain" : "sender", value });
     if (stale.length > 0) {
       await tx.emailRule.deleteMany({ where: { userId, id: { in: stale } } });
     }

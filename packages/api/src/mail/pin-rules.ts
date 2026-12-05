@@ -90,18 +90,15 @@ export async function replaceTierPins(
 }
 
 /**
- * Ids of the user's PIN_TIER rules for exactly this address or domain: the
+ * Of these PIN_TIER rules, the ids that pin exactly this address or domain: the
  * one-pin-per-entity set a new pin for it replaces (a sender block writes its
- * SILENT pin with the same replace semantics, mail/sender-blocks.ts).
+ * SILENT pin with the same replace semantics, inside its own transaction,
+ * mail/sender-blocks.ts).
  */
-export async function samePinRuleIds(
-  userId: string,
+export function pinRuleIdsFor(
+  rules: readonly StoredPinRule[],
   entity: { scope: "sender" | "domain"; value: string },
-): Promise<string[]> {
-  const rules = (await prisma.emailRule.findMany({
-    where: { userId, actionType: "PIN_TIER" },
-    select: { id: true, conditions: true },
-  })) as StoredPinRule[];
+): string[] {
   return rules.flatMap((rule) => {
     const shape = pinShapeOf(rule);
     return shape && shape.scope === entity.scope && shape.value === entity.value ? [rule.id] : [];

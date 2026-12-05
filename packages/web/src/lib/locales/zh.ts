@@ -3335,6 +3335,7 @@ const zh: Record<string, string> = {
   "senderBlock.sheet.sender": "仅 {target}",
   "senderBlock.sheet.domain": "{target} 的所有发件人",
   "senderBlock.sheet.domain.unavailable": "整个域名",
+  "senderBlock.sheet.replacesPin": "屏蔽会用屏蔽固定项替换你为此发件人或域名设置的固定项。",
   "senderBlock.sheet.where": "将其邮件移至",
   "senderBlock.sheet.apply": "同时移走已收到的邮件",
   "senderBlock.sheet.existing": "Klorn 中现有 {count} 封",

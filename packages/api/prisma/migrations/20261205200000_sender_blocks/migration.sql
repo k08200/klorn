@@ -10,7 +10,8 @@
 -- so mail moved later that day goes to a fresh batch.
 --
 -- EXPAND ONLY: one new table, two new nullable columns and one unique index
--- over them (every existing row has NULLs there, so nothing conflicts).
+-- over them (every existing row has NULLs there, so nothing conflicts), and an
+-- index on MailActionItem (userId, restoredMessageId).
 -- Written only while SENDER_BLOCK_ENABLED (with MAIL_CLEANUP_ENABLED and
 -- MAIL_SPAM_ACTIONS_ENABLED) is on. Safe to apply ahead of the code.
 --
@@ -49,6 +50,11 @@ CREATE UNIQUE INDEX "SenderBlock_userId_scope_value_key" ON "SenderBlock"("userI
 
 -- CreateIndex
 CREATE UNIQUE INDEX "MailActionBatch_userId_senderBlockId_action_dayKey_key" ON "MailActionBatch"("userId", "senderBlockId", "action", "dayKey");
+
+-- CreateIndex
+-- The never-moved-twice check looks a provider id up as acted on or as an
+-- undo's restored id (mail/sender-block-enforce.ts).
+CREATE INDEX "MailActionItem_userId_restoredMessageId_idx" ON "MailActionItem"("userId", "restoredMessageId");
 
 -- AddForeignKey
 ALTER TABLE "SenderBlock" ADD CONSTRAINT "SenderBlock_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;

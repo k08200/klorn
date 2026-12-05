@@ -161,17 +161,36 @@ vi.mock("../db.js", () => {
               b.dayKey === key.dayKey,
           );
           if (found) return { id: found.id };
-          const batch = { id: `b${s.batches.length + 1}`, ...args.create };
+          const batch = { id: `b${s.batches.length + 1}`, succeeded: 0, failed: 0, ...args.create };
           s.batches.push(batch);
           return { id: batch.id };
         },
       ),
       findUnique: vi.fn(async () => null),
-      updateMany: async (args: { where: { id: string }; data: Record<string, unknown> }) => {
-        const batch = s.batches.find((b) => b.id === args.where.id && b.dayKey !== null);
-        if (batch) Object.assign(batch, args.data);
-        return { count: batch ? 1 : 0 };
-      },
+    },
+    // The counter bump (mail/sender-block-batch.ts): values are
+    // [requested, succeeded, failed, failed, succeeded, batchId, userId].
+    $executeRaw: async (sql: { strings: string[]; values: unknown[] }) => {
+      if (!sql.strings.join("?").includes('UPDATE "MailActionBatch"')) return 0;
+      const [dr, ds, df, , , batchId, userId] = sql.values as [
+        number,
+        number,
+        number,
+        number,
+        number,
+        string,
+        string,
+      ];
+      const batch = s.batches.find(
+        (b) => b.id === batchId && b.userId === userId && b.dayKey !== null,
+      );
+      if (!batch) return 0;
+      const requested = (batch.requested as number) + dr;
+      const succeeded = ((batch.succeeded as number) ?? 0) + ds;
+      const failed = ((batch.failed as number) ?? 0) + df;
+      const status = failed === 0 ? "DONE" : succeeded === 0 ? "FAILED" : "PARTIAL";
+      Object.assign(batch, { requested, succeeded, failed, status });
+      return 1;
     },
   };
   return { prisma, db: prisma };
@@ -370,6 +389,42 @@ describe("moving a blocked sender's mail", () => {
     const other = arrival({ emailId: "e9", providerMessageId: "gm-9", from: "a@other.example" });
     expect(await enforceSenderBlockOnArrival("u1", other, "QUEUE", NOW)).toBe("not_blocked");
     expect(s.provider.gmailBatchModify).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the arrival batch", () => {
+  it("counts by increments: a failure then a success leave it PARTIAL", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    s.provider.gmailBatchModify.mockResolvedValueOnce({ error: "Gmail not connected" } as never);
+    await enforceSenderBlockOnArrival("u1", arrival(), "SILENT", NOW);
+    await enforceSenderBlockOnArrival(
+      "u1",
+      arrival({ emailId: "e2", providerMessageId: "gm-2" }),
+      "SILENT",
+      NOW,
+    );
+    expect(s.batches).toEqual([
+      expect.objectContaining({ requested: 2, succeeded: 1, failed: 1, status: "PARTIAL" }),
+    ]);
+  });
+
+  it("an undo that starts while the mail moves: the item goes to the day's fresh batch", async () => {
+    s.provider.gmailBatchModify.mockImplementationOnce(async () => {
+      // claimUndo detached the batch (dayKey cleared) while the provider call ran.
+      s.batches[0].dayKey = null;
+      s.batches[0].status = "UNDOING";
+      return { success: true };
+    });
+    expect(await enforceSenderBlockOnArrival("u1", arrival(), "SILENT", NOW)).toBe("moved");
+    expect(s.batches).toHaveLength(2);
+    expect(s.batches[0]).toMatchObject({ dayKey: null, status: "UNDOING", requested: 0 });
+    expect(s.batches[1]).toMatchObject({
+      dayKey: "2026-12-05",
+      requested: 1,
+      succeeded: 1,
+      status: "DONE",
+    });
+    expect(s.items[0]).toMatchObject({ batchId: s.batches[1].id, status: "DONE" });
   });
 });
 

@@ -186,6 +186,9 @@ export function BlockSenderSheet({ emailId, onClose, onBlocked }: BlockSenderShe
                 </span>
               </span>
             </label>
+            <p className="px-2 text-role-caption text-ink-mid">
+              {t("senderBlock.sheet.replacesPin")}
+            </p>
           </fieldset>
           <div className="space-y-1">
             <p className="text-role-label text-ink-mid">{t("senderBlock.sheet.where")}</p>

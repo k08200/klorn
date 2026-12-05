@@ -41,9 +41,13 @@ function UnblockSheet({
   const restoreId = useId();
   const [restore, setRestore] = useState(false);
   const [busy, setBusy] = useState(false);
+  // The last block shown, so the title stays while the sheet animates closed.
+  const [shown, setShown] = useState<SenderBlock | null>(block);
 
   useEffect(() => {
-    if (block) setRestore(false);
+    if (!block) return;
+    setShown(block);
+    setRestore(false);
   }, [block]);
 
   const run = async () => {
@@ -58,8 +62,8 @@ function UnblockSheet({
       const key =
         reply.data.restoring > 0 ? "senderBlock.unblocked.restoring" : "senderBlock.unblocked";
       toast(t(key, { target: blockTarget(block) }), "success");
-      onClose();
       await onDone();
+      onClose();
     } catch {
       toast(t("senderBlock.error.failed"), "error");
     } finally {
@@ -72,7 +76,7 @@ function UnblockSheet({
       open={block !== null}
       onClose={busy ? () => {} : onClose}
       closeUnavailable={busy}
-      title={t("senderBlock.unblock.title", { target: block ? blockTarget(block) : "" })}
+      title={t("senderBlock.unblock.title", { target: shown ? blockTarget(shown) : "" })}
       description={t("senderBlock.unblock.desc")}
       handle
       footer={
@@ -146,6 +150,7 @@ export function BlockedSendersPanel() {
     try {
       const reply = await listSenderBlocks();
       setFailed(!reply.ok);
+      // A failed refresh keeps the list it had; the alert says it may be stale.
       if (reply.ok) setBlocks(reply.data.blocks);
     } catch {
       setFailed(true);
@@ -162,12 +167,15 @@ export function BlockedSendersPanel() {
     <div className={`${PANEL} mt-4 p-5 space-y-2`}>
       <h3 className="font-medium">{t("senderBlock.settings.title")}</h3>
       <p className="text-role-body text-ink-mid">{t("senderBlock.settings.desc")}</p>
-      {failed ? (
+      {failed && (
         <p role="alert" className="text-role-body text-state-danger-ink">
           {t("senderBlock.error.loadFailed")}
         </p>
-      ) : blocks === null ? (
-        <p className="text-role-body text-ink-mid">{t("common.loading")}</p>
+      )}
+      {blocks === null ? (
+        failed ? null : (
+          <p className="text-role-body text-ink-mid">{t("common.loading")}</p>
+        )
       ) : blocks.length === 0 ? (
         <p className="text-role-body text-ink-mid">{t("senderBlock.settings.empty")}</p>
       ) : (

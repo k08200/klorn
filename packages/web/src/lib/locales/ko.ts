@@ -3543,6 +3543,7 @@ const ko: Record<string, string> = {
   "senderBlock.sheet.sender": "{target}만",
   "senderBlock.sheet.domain": "{target}의 모든 발신자",
   "senderBlock.sheet.domain.unavailable": "도메인 전체",
+  "senderBlock.sheet.replacesPin": "차단하면 이 발신자나 도메인에 둔 핀이 차단 핀으로 바뀝니다.",
   "senderBlock.sheet.where": "메일을 옮길 곳",
   "senderBlock.sheet.apply": "이미 받은 메일도 옮기기",
   "senderBlock.sheet.existing": "현재 Klorn에 {count}통",

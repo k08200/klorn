@@ -23,15 +23,21 @@ import type { InboxProviderName } from "./inbox-credentials.js";
 import type { MailAction } from "./mail-action-ledger.js";
 import {
   BLOCK_BATCH_SOURCE,
+  type CountedAs,
+  countOutcome,
   moveRecorded,
-  senderBlockExemption,
-  settleBlockBatch,
-} from "./sender-block-enforce.js";
+  type RecordedItem,
+} from "./sender-block-batch.js";
+import { senderBlockExemption } from "./sender-block-enforce.js";
 
 const RETRY_WINDOW_MS = 24 * 60 * 60_000;
 const RETRY_AFTER_MS = 15 * 60_000;
-/** An arrival move still PENDING this long lost its run (a restart). */
-const STALE_PENDING_MS = 5 * 60_000;
+/**
+ * An arrival move still PENDING this long lost its run (a restart). Well above
+ * any provider call's own time (Outlook backs off 2.5 s at most), so a slow
+ * first run is never overlapped.
+ */
+const STALE_PENDING_MS = 15 * 60_000;
 const RETRY_PER_TICK = 25;
 /** Failure codes a retry cannot change. */
 const FINAL_CODES = ["UNSUPPORTED", "EXEMPT", "GONE", "NOT_BLOCKED"];
@@ -59,7 +65,8 @@ async function dueItems(now: Date, userIds: string[] | null): Promise<RetryItem[
       OR: [
         {
           status: "FAILED",
-          failureCode: { notIn: FINAL_CODES },
+          // A FAILED item always carries a code; null is retried too, never stranded.
+          OR: [{ failureCode: null }, { failureCode: { notIn: FINAL_CODES } }],
           updatedAt: { lt: new Date(now.getTime() - RETRY_AFTER_MS) },
         },
         { status: "PENDING", updatedAt: { lt: new Date(now.getTime() - STALE_PENDING_MS) } },
@@ -93,12 +100,12 @@ async function claim(item: RetryItem): Promise<boolean> {
 }
 
 /** Close the item without a move: the mail left, the block went, or it is exempt now. */
-async function close(item: RetryItem, code: string): Promise<void> {
+async function close(item: RetryItem, recorded: RecordedItem, code: string): Promise<void> {
   await prisma.mailActionItem.updateMany({
     where: { id: item.id, userId: item.userId },
     data: { status: "FAILED", failureCode: code },
   });
-  await settleBlockBatch(item.userId, item.batchId);
+  await countOutcome(recorded, false);
 }
 
 /** Why this item must not move now, or null. */
@@ -127,28 +134,35 @@ async function stopReason(item: RetryItem): Promise<string | null> {
   return exempt ? "EXEMPT" : null;
 }
 
+function recordedOf(item: RetryItem, blockId: string, now: Date): RecordedItem {
+  // A PENDING item was never counted; a FAILED one counts as a failure.
+  const countedAs: CountedAs = item.status === "PENDING" ? "NOTHING" : "FAILED";
+  return {
+    userId: item.userId,
+    blockId,
+    batchId: item.batchId,
+    itemId: item.id,
+    action: item.batch.action as MailAction,
+    countedAs,
+    now,
+  };
+}
+
 async function retryOne(item: RetryItem, now: Date): Promise<boolean> {
   if (!(await claim(item))) return false;
-  const reason = await stopReason(item);
-  if (reason || !item.batch.senderBlockId) {
-    await close(item, reason ?? "NOT_BLOCKED");
+  const recorded = recordedOf(item, item.batch.senderBlockId ?? "", now);
+  const reason = item.batch.senderBlockId ? await stopReason(item) : "NOT_BLOCKED";
+  if (reason) {
+    await close(item, recorded, reason);
     return false;
   }
-  const target = {
+  return moveRecorded(recorded, {
     emailId: item.emailId,
     providerMessageId: item.providerMessageId,
     linkedInboxAccountId: item.linkedInboxAccountId,
     provider: item.provider as InboxProviderName,
     priorTier: item.priorTier,
-  };
-  return moveRecorded(
-    item.userId,
-    item.batch.senderBlockId,
-    item.batchId,
-    item.batch.action as MailAction,
-    target,
-    now,
-  );
+  });
 }
 
 /** One tick of retries; how many mails moved. A no-op, with no query, while the feature is off. Never throws. */

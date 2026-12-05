@@ -315,23 +315,31 @@ Order: PR1 → PR2 → PR3 → (PR4 ∥ PR5) → PR6 → PR7 → PR8.
   `persistGmailEmail`) runs `enforceSenderBlockOnArrival`
   (`mail/sender-block-enforce.ts`) after the judge settled a NEW row. A
   restored or re-synced row returns earlier and is never enforced.
-- Ledger: arrival moves go to one `MailActionBatch` per block, action and UTC
-  day (`source` BLOCK, `senderBlockId`, `dayKey`; unique index), never RUNNING
-  so no drain or resume runs it. An undo clears `dayKey` when it starts, so
-  later arrivals that day get a fresh batch. The item is written before the
-  provider call. The apply-to-existing run is an ordinary plan + batch (source
-  UI) carrying `senderBlockId`.
+- Ledger (`mail/sender-block-batch.ts`): arrival moves go to one
+  `MailActionBatch` per block, action and UTC day (`source` BLOCK,
+  `senderBlockId`, `dayKey`; unique index), never RUNNING so no drain or
+  resume runs it. Its counts move by atomic increments in one UPDATE that also
+  sets the status (constant cost per mail; no recount race). An undo clears
+  `dayKey` when it starts, so later arrivals that day get a fresh batch; a mail
+  that finished moving after the undo started is moved to that fresh batch and
+  stays undoable. The item is written before the provider call. The
+  apply-to-existing run is an ordinary plan + batch (source UI) carrying
+  `senderBlockId`.
 - Never moved twice: a provider id the ledger already holds (as acted on, or
-  as an undo's restored id) is left alone.
+  as an undo's restored id; both indexed) is left alone.
+- A block write takes a per-user transaction lock, so two confirms never leave
+  a second SILENT pin and the 500-block cap holds. The block's pin replaces any
+  other pin for exactly that address or domain (the sheet says so); unblock
+  does not bring the old pin back.
 - Left where it is (decided in PR4): starred mail (a star is a direct,
   per-message user act, and the plan selector already leaves starred mail
   out); mail already labelled SPAM or TRASH; and mail whose sender has an
   exact-address pin to a lane other than Silent (the judge gives an exact pin
   precedence over a domain pin; the same precedence decides the move). The
   apply-to-existing run leaves out the same senders.
-- Retry: a failed or interrupted arrival move is retried from the scheduler
-  tick (`mail/sender-block-retry.ts`), at most 25 a tick, every 15 minutes
-  for 24 hours, claimed by compare-and-set; it re-checks that the mail is
+- Retry: a failed or interrupted (PENDING for 15 minutes) arrival move is
+  retried from the scheduler tick (`mail/sender-block-retry.ts`), at most 25 a
+  tick, every 15 minutes for 24 hours, claimed by compare-and-set; it re-checks that the mail is
   still in Klorn, the block still exists and the mail is not exempt.
   UNSUPPORTED (the Klorn mailbox, IMAP with moves off) is final.
 - `appliedCount` counts arriving mails a block moved; the apply-to-existing
