@@ -1394,18 +1394,17 @@ export async function emailRoutes(app: FastifyInstance) {
     const uid = getUserId(request);
 
     // Check DB first
-    const found = await prisma.emailMessage.findFirst({
+    const dbEmail = await prisma.emailMessage.findFirst({
       where: { userId: uid, OR: [{ id }, { gmailId: id }] },
     });
-    // An Outlook mail that reads like list mail has its List-Unsubscribe headers
-    // read on its first open, with a short wait (LIST_UNSUBSCRIBE_ALL_PROVIDERS;
-    // a no-op for every other row).
-    const dbEmail =
-      found && looksLikeListMail(found.body ?? found.snippet)
-        ? await withLazyListUnsubscribe(uid, found, READER_HEADERS_TIMEOUT_MS)
-        : found;
 
     if (dbEmail) {
+      // An Outlook mail that reads like list mail has its List-Unsubscribe headers
+      // read on its first open, with a short wait (LIST_UNSUBSCRIBE_ALL_PROVIDERS;
+      // the row itself for every other mail).
+      const listTargets = looksLikeListMail(dbEmail.body ?? dbEmail.snippet)
+        ? await withLazyListUnsubscribe(uid, dbEmail, READER_HEADERS_TIMEOUT_MS)
+        : dbEmail;
       // Reading a mail never changes the mail's own read state. Mark-as-read
       // is explicit — many users rely on unread as a work queue — so it lives
       // on PATCH /:id/read, never on this GET (link prefetchers fetch GETs).
@@ -1484,11 +1483,11 @@ export async function emailRoutes(app: FastifyInstance) {
         // Most-automatic method available; null = no List-Unsubscribe header
         // (or the row predates the columns and hasn't re-synced) — the
         // client renders no unsubscribe affordance.
-        unsubscribe: dbEmail.listUnsubscribeOneClick
+        unsubscribe: listTargets.listUnsubscribeOneClick
           ? ("one-click" as const)
-          : dbEmail.listUnsubscribeMailto
+          : listTargets.listUnsubscribeMailto
             ? ("mailto" as const)
-            : dbEmail.listUnsubscribeUrl
+            : listTargets.listUnsubscribeUrl
               ? ("link" as const)
               : null,
         priority: dbEmail.priority,
