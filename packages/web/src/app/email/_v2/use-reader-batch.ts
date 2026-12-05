@@ -10,7 +10,7 @@
  */
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useToast } from "../../../components/toast";
 import { useT } from "../../../lib/i18n";
 import { captureClientError } from "../../../lib/sentry";
@@ -31,6 +31,8 @@ export function useReaderBatch({ enabled, setError, refresh }: ReaderBatchOption
   const { t } = useT();
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
+  // Set before the first await: a double tap never sends two undos.
+  const inFlight = useRef(false);
   const handoff = useMemo(
     () => (enabled ? readBatchHandoff(searchParams) : null),
     [enabled, searchParams],
@@ -43,7 +45,8 @@ export function useReaderBatch({ enabled, setError, refresh }: ReaderBatchOption
   }, [handoff, router]);
 
   const undo = async () => {
-    if (!handoff || busy) return;
+    if (!handoff || busy || inFlight.current) return;
+    inFlight.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -69,6 +72,7 @@ export function useReaderBatch({ enabled, setError, refresh }: ReaderBatchOption
           : `/email/${encodeURIComponent(handoff.emailId)}?markRead=false`,
       );
     } finally {
+      inFlight.current = false;
       setBusy(false);
       refresh();
     }

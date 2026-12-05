@@ -202,9 +202,9 @@ test.describe("phone 393×852", () => {
       ids: ["e-1"],
     });
     await page.getByRole("button", { name: "Undo" }).click();
-    await expect.poll(() => mocks.posted.map((post) => post.path)).toContain(
-      "/api/email/actions/b-row/undo",
-    );
+    await expect
+      .poll(() => mocks.posted.map((post) => post.path))
+      .toContain("/api/email/actions/b-row/undo");
   });
 
   test("flags off: no Clean up…, no Delete in the sheet, Done posts to /api/email/bulk", async ({

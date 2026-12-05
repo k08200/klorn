@@ -20,7 +20,9 @@ import {
   errorCodeOf,
   errorKey,
   failureKey,
+  HANDOFF_SUBJECT_MAX,
   isInSpam,
+  isUnsafeChar,
   laneSelector,
   MAX_IDS_PER_REQUEST,
   mailEntries,
@@ -378,6 +380,43 @@ describe("reader → list hand-off", () => {
       readBatchHandoff(new URLSearchParams("undoBatch=b1&undoBatchAction=nuke&undoEmail=e1")),
     ).toBe(null);
     expect(readBatchHandoff(null)).toBe(null);
+  });
+
+  it("only takes well-formed ids, and cleans and caps a crafted subject", () => {
+    const crafted = new URLSearchParams({
+      undoBatch: "b1",
+      undoBatchAction: "archive",
+      undoEmail: "e1",
+      undoBatchSubject: `\u202eevil\u0007 ${"x".repeat(500)}`,
+    });
+    const handoff = readBatchHandoff(crafted);
+    expect(handoff?.subject?.startsWith("evil x")).toBe(true);
+    expect(handoff?.subject).toHaveLength(HANDOFF_SUBJECT_MAX);
+    expect([...(handoff?.subject ?? "")].some(isUnsafeChar)).toBe(false);
+    for (const bad of ["../x", "a b", "a/b", "x".repeat(129)]) {
+      expect(
+        readBatchHandoff(
+          new URLSearchParams({ undoBatch: bad, undoBatchAction: "archive", undoEmail: "e1" }),
+        ),
+        bad,
+      ).toBe(null);
+      expect(
+        readBatchHandoff(
+          new URLSearchParams({ undoBatch: "b1", undoBatchAction: "archive", undoEmail: bad }),
+        ),
+        bad,
+      ).toBe(null);
+    }
+    expect(
+      readBatchHandoff(
+        new URLSearchParams({
+          undoBatch: "b1",
+          undoBatchAction: "trash",
+          undoEmail: "e1",
+          undoBatchSubject: "\u202e\u0000",
+        }),
+      )?.subject,
+    ).toBe(null);
   });
 
   it("never writes the legacy undo parameters", () => {

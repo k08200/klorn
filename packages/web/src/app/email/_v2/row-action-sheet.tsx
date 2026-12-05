@@ -187,12 +187,13 @@ export function RowActionSheet({ target, busy, onClose, ...on }: RowActionSheetP
           </ul>
           {entries.length > 0 && on.onEntry && (
             <>
-              <SectionHeading>{entriesBlocked ?? t("mailClean.section")}</SectionHeading>
+              <SectionHeading>{t("mailClean.section")}</SectionHeading>
               <ul className="flex flex-col gap-1">
                 {entries.map((entry) => (
                   <SheetAction
                     key={entry.id}
                     label={t(entry.labelKey)}
+                    reason={entriesBlocked}
                     danger={entry.destructive}
                     disabled={busy || entriesBlocked !== null}
                     onRun={run((mail) => on.onEntry?.(entry, mail))}

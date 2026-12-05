@@ -9,7 +9,7 @@
  * background is read back every few seconds while the sheet is open.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useToast } from "../../../components/toast";
 import Button from "../../../components/ui/button";
 import { Sheet } from "../../../components/ui/sheet";
@@ -50,17 +50,36 @@ const STATUS_KEYS: Record<string, string> = {
 interface RecentlyCleanedProps {
   open: boolean;
   onClose: () => void;
-  /** A restore changed the mail: the list refreshes. */
+  /** A restore changed the mail, or a background batch finished: the list refreshes. */
   onRestored: () => void;
 }
 
-function useBatches(open: boolean) {
+/** Ids of batches running or restoring in the background. */
+function movingIds(batches: readonly CleanupBatch[]): Set<string> {
+  return new Set(
+    batches.filter((batch) => batchPhase(batch.status) !== "settled").map((batch) => batch.id),
+  );
+}
+
+/**
+ * The list, read again while something runs in the background. `onSettled`
+ * fires when a batch that was running or restoring has finished, so the mail
+ * list can refresh.
+ */
+function useBatches(open: boolean, onSettled: () => void) {
   const [batches, setBatches] = useState<CleanupBatch[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const moving = useRef<Set<string>>(new Set());
+  const settledRef = useRef(onSettled);
+  settledRef.current = onSettled;
   const load = useCallback(async () => {
     try {
       const res = await apiFetch<Envelope<{ batches: CleanupBatch[] }>>(ACTIONS_PATH);
-      setBatches(res.data?.batches ?? []);
+      const next = res.data?.batches ?? [];
+      const nowMoving = movingIds(next);
+      if ([...moving.current].some((id) => !nowMoving.has(id))) settledRef.current();
+      moving.current = nowMoving;
+      setBatches(next);
       setFailed(false);
     } catch (err) {
       captureClientError(err, { scope: "email.v2.cleanup.recent" });
@@ -71,15 +90,16 @@ function useBatches(open: boolean) {
     if (!open) return;
     setBatches(null);
     setFailed(false);
+    moving.current = new Set();
     void load();
   }, [open, load]);
   // Read back while something runs in the background, only while the sheet is open.
-  const moving = batches?.some((batch) => batchPhase(batch.status) !== "settled") === true;
+  const anyMoving = batches?.some((batch) => batchPhase(batch.status) !== "settled") === true;
   useEffect(() => {
-    if (!open || !moving) return;
+    if (!open || !anyMoving) return;
     const timer = setInterval(() => void load(), BATCH_POLL_MS);
     return () => clearInterval(timer);
-  }, [open, moving, load]);
+  }, [open, anyMoving, load]);
   return { batches, failed, load };
 }
 
@@ -106,8 +126,10 @@ export function RecentlyCleaned({ open, onClose, onRestored }: RecentlyCleanedPr
   const { t, locale } = useT();
   const { toast } = useToast();
   const timeZone = useDisplayTimeZone();
-  const { batches, failed, load } = useBatches(open);
+  const { batches, failed, load } = useBatches(open, onRestored);
   const [restoring, setRestoring] = useState<string | null>(null);
+  // Set before the first await: a double tap never sends two restores.
+  const inFlight = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const number = new Intl.NumberFormat(locale);
   const now = new Date();
@@ -117,7 +139,8 @@ export function RecentlyCleaned({ open, onClose, onRestored }: RecentlyCleanedPr
   }, [open]);
 
   const restore = async (batchId: string) => {
-    if (restoring) return;
+    if (restoring || inFlight.current) return;
+    inFlight.current = true;
     setRestoring(batchId);
     setError(null);
     try {
@@ -135,6 +158,7 @@ export function RecentlyCleaned({ open, onClose, onRestored }: RecentlyCleanedPr
       onRestored();
       await load();
     } finally {
+      inFlight.current = false;
       setRestoring(null);
     }
   };

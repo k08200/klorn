@@ -1897,6 +1897,7 @@ const ko: Record<string, string> = {
   "mailClean.done.notSpamMany": "{count}개를 받은편지함으로 옮겼습니다",
   "mailClean.failed.none": "옮긴 메일이 없습니다.",
   "mailClean.failed.count": "{count}개는 옮기지 못해 목록으로 되돌렸습니다.",
+  "mailClean.failed.countNeutral": "{count}개는 옮기지 못했습니다.",
   "mailClean.failed.reconnect": "설정에서 계정을 다시 연결한 뒤 다시 시도하세요.",
   "mailClean.failed.unsupported": "이 계정은 Klorn에서 이 작업을 지원하지 않습니다.",
   "mailClean.failed.changed": "선택한 뒤에 메일이 바뀌었습니다. 새로고침한 뒤 다시 시도하세요.",

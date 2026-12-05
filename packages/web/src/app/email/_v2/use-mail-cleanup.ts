@@ -15,7 +15,7 @@
  */
 
 import type { EmailListItem } from "@klorn/contract";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useConfirm } from "../../../components/confirm-dialog";
 import { useToast } from "../../../components/toast";
 import { apiFetch } from "../../../lib/api";
@@ -127,35 +127,44 @@ export function useMailCleanup({ list, setError }: CleanupOptions) {
   const { t } = useT();
   const { toast } = useToast();
   const { confirm } = useConfirm();
-  const [notice, setNotice] = useState<CleanupNotice | null>(null);
+  // Two notices: `done` (with its undo) and `watch` (a background batch or its
+  // restore). A new action replaces only `done`, so a running clean-up keeps
+  // being read back and still refreshes the list when it ends.
+  const [done, setDone] = useState<CleanupNotice | null>(null);
+  const [watch, setWatch] = useState<CleanupNotice | null>(null);
   const [busy, setBusy] = useState<CleanupBusy>(null);
+  // Set before the first await: two clicks (or a key repeat) in one tick never both send.
+  const inFlight = useRef(false);
+  const watchRef = useRef(watch);
+  watchRef.current = watch;
   const { patchRows, restoreRows, refresh } = list;
 
   // A finished notice leaves on its own, like the archive notice does.
   useEffect(() => {
-    if (notice?.phase !== "done") return;
-    const timer = setTimeout(() => setNotice(null), UNDO_NOTICE_SECONDS * 1000);
+    if (!done) return;
+    const timer = setTimeout(() => setDone(null), UNDO_NOTICE_SECONDS * 1000);
     return () => clearTimeout(timer);
-  }, [notice]);
+  }, [done]);
 
   const settle = useCallback(
     (batch: CleanupBatch, phase: "running" | "undoing") => {
       if (batchPhase(batch.status) === phase) {
         const progress = batchProgress(batch);
-        setNotice((prev) => (prev ? { ...prev, count: batch.succeeded, progress } : prev));
+        setWatch((prev) => (prev ? { ...prev, count: batch.succeeded, progress } : prev));
         return false;
       }
+      const watched = watchRef.current;
+      setWatch(null);
       void refresh();
       if (phase === "running") {
-        setNotice((prev) =>
-          prev ? { ...prev, phase: "done", count: batch.succeeded, progress: null } : prev,
-        );
+        if (watched && batch.succeeded > 0) {
+          setDone({ ...watched, phase: "done", count: batch.succeeded, progress: null });
+        }
         if (batch.failed > 0) {
-          setError(t("mailClean.failed.count", { count: String(batch.failed) }));
+          setError(t("mailClean.failed.countNeutral", { count: String(batch.failed) }));
         }
         return true;
       }
-      setNotice(null);
       if (batch.status === "UNDONE") toast(t("mailV2.undo.restored"), "success");
       else setError(t("mailClean.undo.partial"));
       return true;
@@ -164,8 +173,8 @@ export function useMailCleanup({ list, setError }: CleanupOptions) {
   );
 
   // A background batch (or its restore): read it back until it settles.
-  const watchId = notice && notice.phase !== "done" ? (notice.batchIds[0] ?? null) : null;
-  const watchPhase = notice?.phase === "undoing" ? "undoing" : "running";
+  const watchId = watch?.batchIds[0] ?? null;
+  const watchPhase = watch?.phase === "undoing" ? "undoing" : "running";
   useEffect(() => {
     if (!watchId) return;
     let stopped = false;
@@ -181,7 +190,7 @@ export function useMailCleanup({ list, setError }: CleanupOptions) {
       }
       if (stopped) return;
       if (Date.now() - started >= BATCH_POLL_LIMIT_MS) {
-        setNotice(null);
+        setWatch(null);
         setError(t("mailClean.stillRunning"));
         return;
       }
@@ -241,49 +250,61 @@ export function useMailCleanup({ list, setError }: CleanupOptions) {
     return { merged: mergeResults(results), unanswered: [] as ActionFailure[], error: null };
   };
 
-  const act = async (kind: CleanupKind, emails: readonly EmailListItem[]) => {
-    if (busy || emails.length === 0) return;
-    const action: MailAction = kind === "keep_spam" ? "spam" : kind;
-    if (needsConfirm(action, emails.length) && !(await confirmBulk(kind, emails.length))) return;
+  /** Send, then put back what did not move and say why. */
+  const apply = async (kind: CleanupKind, action: MailAction, emails: readonly EmailListItem[]) => {
     const ids = new Set(emails.map((email) => email.id));
-    setBusy("act");
-    setError(null);
-    setNotice(null);
     const snapshot = optimistic(action, ids);
-    try {
-      const { merged, unanswered, error } = await send(action, [...ids]);
-      const failures = [...merged.failed, ...unanswered];
-      if (merged.succeeded === 0 && !merged.running) {
-        restoreRows(snapshot);
-        captureClientError(error ?? new Error("mail action refused"), {
+    const { merged, unanswered, error } = await send(action, [...ids]);
+    const failures = [...merged.failed, ...unanswered];
+    if (error) captureClientError(error, { scope: "email.v2.cleanup", action, count: ids.size });
+    if (merged.succeeded === 0 && !merged.running) {
+      restoreRows(snapshot);
+      if (!error) {
+        captureClientError(new Error("mail action refused"), {
           scope: "email.v2.cleanup",
           action,
           count: ids.size,
         });
-        setError(
-          error
-            ? t(errorKey(errorCodeOf(error)))
-            : `${t("mailClean.failed.none")} ${t(failureKey(failures))}`,
-        );
-        return;
       }
-      if (failures.length > 0) {
-        const failedIds = new Set(failures.map((failure) => failure.id));
-        restoreRows(snapshot);
-        optimistic(action, new Set([...ids].filter((id) => !failedIds.has(id))));
-        setError(
-          `${t("mailClean.failed.count", { count: String(failedIds.size) })} ${t(failureKey(failures))}`,
-        );
-      }
-      setNotice({
-        kind,
-        count: merged.succeeded,
-        detail: emails.length === 1 ? emails[0].subject || t("mailV2.noSubject") : null,
-        batchIds: merged.running ? [merged.running] : merged.batchIds,
-        phase: merged.running ? "running" : "done",
-        progress: merged.running ? { done: 0, total: merged.requested } : null,
-      });
+      setError(
+        error
+          ? t(errorKey(errorCodeOf(error)))
+          : `${t("mailClean.failed.none")} ${t(failureKey(failures))}`,
+      );
+      return;
+    }
+    if (failures.length > 0) {
+      const failedIds = new Set(failures.map((failure) => failure.id));
+      restoreRows(snapshot);
+      optimistic(action, new Set([...ids].filter((id) => !failedIds.has(id))));
+      setError(
+        `${t("mailClean.failed.count", { count: String(failedIds.size) })} ${t(failureKey(failures))}`,
+      );
+    }
+    const notice: CleanupNotice = {
+      kind,
+      count: merged.succeeded,
+      detail: emails.length === 1 ? emails[0].subject || t("mailV2.noSubject") : null,
+      batchIds: merged.running ? [merged.running] : merged.batchIds,
+      phase: merged.running ? "running" : "done",
+      progress: merged.running ? { done: 0, total: merged.requested } : null,
+    };
+    if (merged.running) setWatch(notice);
+    else setDone(notice);
+  };
+
+  const act = async (kind: CleanupKind, emails: readonly EmailListItem[]) => {
+    if (busy || inFlight.current || emails.length === 0) return;
+    inFlight.current = true;
+    try {
+      const action: MailAction = kind === "keep_spam" ? "spam" : kind;
+      if (needsConfirm(action, emails.length) && !(await confirmBulk(kind, emails.length))) return;
+      setBusy("act");
+      setError(null);
+      setDone(null);
+      await apply(kind, action, emails);
     } finally {
+      inFlight.current = false;
       setBusy(null);
       void refresh();
     }
@@ -293,11 +314,11 @@ export function useMailCleanup({ list, setError }: CleanupOptions) {
   const runEntry = (entry: MailEntry, emails: readonly EmailListItem[]) =>
     act(kindOf(entry), emails);
 
-  /** A confirmed plan's answer (cleanup-sheet.tsx): the same notice as a row action. */
+  /** A confirmed plan's answer (cleanup-sheet.tsx): the same notices as a row action. */
   const track = (kind: CleanupKind, result: ActionResult, detail: string | null) => {
     setError(null);
     if (result.status === "RUNNING" && result.batchId) {
-      setNotice({
+      setWatch({
         kind,
         count: 0,
         detail,
@@ -310,11 +331,11 @@ export function useMailCleanup({ list, setError }: CleanupOptions) {
     void refresh();
     if (result.failed.length > 0) {
       setError(
-        `${t("mailClean.failed.count", { count: String(result.failed.length) })} ${t(failureKey(result.failed))}`,
+        `${t("mailClean.failed.countNeutral", { count: String(result.failed.length) })} ${t(failureKey(result.failed))}`,
       );
     }
     if (!result.batchId || result.succeeded === 0) return;
-    setNotice({
+    setDone({
       kind,
       count: result.succeeded,
       detail,
@@ -325,16 +346,17 @@ export function useMailCleanup({ list, setError }: CleanupOptions) {
   };
 
   const undo = async () => {
-    if (!notice || notice.phase !== "done" || busy) return;
+    if (!done || busy || inFlight.current) return;
+    inFlight.current = true;
     setBusy("undo");
     setError(null);
     try {
-      const outcome = await undoBatches(notice.batchIds);
+      const outcome = await undoBatches(done.batchIds);
+      setDone(null);
       if (outcome.running) {
-        setNotice({ ...notice, batchIds: [outcome.running], phase: "undoing", progress: null });
+        setWatch({ ...done, batchIds: [outcome.running], phase: "undoing", progress: null });
         return;
       }
-      setNotice(null);
       if (outcome.error) {
         captureClientError(outcome.error, { scope: "email.v2.cleanup.undo" });
         setError(t(errorKey(errorCodeOf(outcome.error))));
@@ -344,19 +366,21 @@ export function useMailCleanup({ list, setError }: CleanupOptions) {
         toast(t(outcome.late > 0 ? "mailClean.undo.late" : "mailV2.undo.restored"), "success");
       }
     } finally {
+      inFlight.current = false;
       setBusy(null);
       void refresh();
     }
   };
 
   return {
-    notice,
+    /** What the notice shows: the finished action (undoable) first, else a running one. */
+    notice: done ?? watch,
     busy,
     act,
     runEntry,
     track,
     undo,
-    dismiss: () => setNotice((prev) => (prev?.phase === "done" ? null : prev)),
+    dismiss: () => setDone(null),
   };
 }
 

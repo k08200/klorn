@@ -1797,6 +1797,7 @@ const zh: Record<string, string> = {
   "mailClean.done.notSpamMany": "已将 {count} 封移到收件箱",
   "mailClean.failed.none": "没有移动任何邮件。",
   "mailClean.failed.count": "{count} 封无法移动，已放回列表。",
+  "mailClean.failed.countNeutral": "{count} 封无法移动。",
   "mailClean.failed.reconnect": "请在设置中重新连接账户后重试。",
   "mailClean.failed.unsupported": "此账户不支持在 Klorn 中执行这个操作。",
   "mailClean.failed.changed": "选择后邮件已发生变化。请刷新后重试。",
@@ -1833,8 +1834,8 @@ const zh: Record<string, string> = {
   "mailClean.sheet.senderTitle": "{sender} 的全部邮件",
   "mailClean.sheet.senderBody":
     "包括 Klorn 中此发件人的所有邮件，而不仅是屏幕上显示的。已加星标的邮件不受影响。",
-  "mailClean.olderThan.label": "早于",
-  "mailClean.olderThan.days": "{count} 天前",
+  "mailClean.olderThan.label": "时间范围",
+  "mailClean.olderThan.days": "{count} 天前的邮件",
   "mailClean.action.label": "操作",
   "mailClean.reviewAction": "查看",
   "mailClean.back": "返回",

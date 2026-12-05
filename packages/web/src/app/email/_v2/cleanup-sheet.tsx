@@ -17,7 +17,7 @@
  */
 
 import type { LiveTier } from "@klorn/contract";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Button from "../../../components/ui/button";
 import { useLaneName } from "../../../components/ui/lane-chip";
 import { Sheet } from "../../../components/ui/sheet";
@@ -170,6 +170,10 @@ export function CleanupSheet({ scope, account, flags, onClose, onDone }: Cleanup
   const [plan, setPlan] = useState<PlanSummary | null>(null);
   const [busy, setBusy] = useState<Busy>(null);
   const [error, setError] = useState<string | null>(null);
+  // The scope the sheet is open for now: a plan answered after the sheet closed
+  // (or moved on) is cancelled instead of shown.
+  const scopeRef = useRef(scope);
+  scopeRef.current = scope;
 
   // Each opening starts over: a plan never outlives the sheet it was made in.
   useEffect(() => {
@@ -216,6 +220,10 @@ export function CleanupSheet({ scope, account, flags, onClose, onDone }: Cleanup
         body: JSON.stringify(request.body),
       });
       if (!res.data) throw new Error("empty plan");
+      if (scopeRef.current !== scope) {
+        cancelPlan(res.data);
+        return;
+      }
       setPlan(res.data);
     } catch (err) {
       captureClientError(err, { scope: "email.v2.cleanup.plan", action });

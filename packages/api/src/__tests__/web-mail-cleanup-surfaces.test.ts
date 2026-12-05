@@ -51,7 +51,7 @@ describe("flag off: the list and reader are as before", () => {
     const page = read("[id]/email-detail-page.tsx");
     expect(page).toMatch(/if \(!cleanup\.cleanup\) \{\s*const confirmed = await confirm\(/);
     // The clean-up flags only reach the v2 reader.
-    expect(page).toMatch(/const cleanup = mailV2 \? cleanupFlags\(cleanupUser\) : CLEANUP_OFF;/);
+    expect(page).toMatch(/const cleanup = mailV2 \? cleanupFlags\(authUser\) : CLEANUP_OFF;/);
     expect(page).toMatch(/runReaderMailAction\(cleanup, "archive", serviceId\(\)\)/);
     expect(page).toMatch(/runReaderMailAction\(cleanup, "trash", serviceId\(\)\)/);
   });

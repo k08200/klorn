@@ -238,12 +238,12 @@ function EmailDetailView() {
   // MAIL_V2 (productization plan P5b): the v2 reader shares this component's
   // state and handlers and replaces only what is rendered. Anything but an
   // explicit `true` keeps the legacy reader below exactly as it was.
-  const mailV2 = useAuth().user?.mailV2 === true;
+  const authUser = useAuth().user;
+  const mailV2 = authUser?.mailV2 === true;
   // MAIL_CLEANUP (mail-cleanup-actions PR3): the v2 reader's Done, Delete and
   // spam entries run on the action service, and its undo is the batch's. Off,
   // or in the legacy reader: today's routes, untouched.
-  const cleanupUser = useAuth().user;
-  const cleanup = mailV2 ? cleanupFlags(cleanupUser) : CLEANUP_OFF;
+  const cleanup = mailV2 ? cleanupFlags(authUser) : CLEANUP_OFF;
   const batchHandoff = cleanup.cleanup ? readBatchHandoff(searchParams) : null;
   const undoNotice = batchHandoff ? batchUndoNotice(batchHandoff) : parseUndoNotice(searchParams);
   const reader = useReaderContext(id, mailV2);

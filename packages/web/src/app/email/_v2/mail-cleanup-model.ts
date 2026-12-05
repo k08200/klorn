@@ -425,6 +425,38 @@ export function writeBatchHandoff(params: URLSearchParams, handoff: BatchHandoff
   if (handoff.subject) params.set(HANDOFF.subject, handoff.subject);
 }
 
+/** Ids the ledger and the mail table hand out: no slashes, spaces or controls. */
+const ID_RE = /^[A-Za-z0-9_.:@=+-]{1,128}$/;
+/** The longest subject the notice shows; the rest of a crafted link is dropped. */
+export const HANDOFF_SUBJECT_MAX = 200;
+/** C0/C1 controls and the bidi embeddings, overrides and isolates (U+202A–U+202E, U+2066–U+2069). */
+export function isUnsafeChar(char: string): boolean {
+  const code = char.codePointAt(0) ?? 0;
+  return (
+    code < 0x20 ||
+    (code >= 0x7f && code <= 0x9f) ||
+    (code >= 0x202a && code <= 0x202e) ||
+    (code >= 0x2066 && code <= 0x2069)
+  );
+}
+
+/** A subject from the URL, made safe to show: controls and bidi overrides out, capped. */
+function handoffSubject(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const kept = [...raw]
+    .filter((char) => !isUnsafeChar(char))
+    .join("")
+    .trim();
+  // Cut by code points, never inside a surrogate pair.
+  const clean = [...kept].slice(0, HANDOFF_SUBJECT_MAX).join("");
+  return clean || null;
+}
+
+/**
+ * The hand-off in the URL, or null. A link can be crafted, so only well-formed
+ * ids pass and the subject is cleaned; the undo itself is a click away and the
+ * server answers a batch that is not the caller's as not found.
+ */
 export function readBatchHandoff(
   params: Pick<URLSearchParams, "get"> | null | undefined,
 ): BatchHandoff | null {
@@ -432,10 +464,11 @@ export function readBatchHandoff(
   const action = params?.get(HANDOFF.action);
   const emailId = params?.get(HANDOFF.email)?.trim();
   if (!batchId || !emailId || !MAIL_ACTIONS.includes(action as MailAction)) return null;
+  if (!ID_RE.test(batchId) || !ID_RE.test(emailId)) return null;
   return {
     batchId,
     action: action as MailAction,
     emailId,
-    subject: params?.get(HANDOFF.subject) || null,
+    subject: handoffSubject(params?.get(HANDOFF.subject)),
   };
 }

@@ -1912,6 +1912,7 @@ const en: Record<string, string> = {
   "mailClean.done.notSpamMany": "{count} moved to your inbox",
   "mailClean.failed.none": "Nothing was moved.",
   "mailClean.failed.count": "{count} couldn't be moved and are back in the list.",
+  "mailClean.failed.countNeutral": "{count} couldn't be moved.",
   "mailClean.failed.reconnect": "Reconnect the account in Settings, then try again.",
   "mailClean.failed.unsupported": "This account doesn't support that action from Klorn.",
   "mailClean.failed.changed": "The mail changed after you picked it. Refresh and try again.",
