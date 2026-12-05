@@ -427,6 +427,61 @@ describe("draftGuidelineReply: the unattended drafter", () => {
       expect(result).toEqual({ kind: "held", reason: "needs-user" });
     });
 
+    it.each([
+      [
+        "Spanish without accents",
+        {
+          ...INCOMING,
+          subject: "Libro",
+          body: "Hola, podrias recomendarme un libro sobre diseno de producto? Gracias",
+        },
+      ],
+      [
+        "French without accents",
+        {
+          ...INCOMING,
+          subject: "Livre",
+          body: "Bonjour, pourriez-vous me recommander un livre sur le design produit? Merci",
+        },
+      ],
+    ])("holds a Latin-script mail that does not read as English (%s)", async (_label, incoming) => {
+      const result = await followUpFor(incoming);
+
+      expect(result).toEqual({ kind: "held", reason: "needs-user" });
+    });
+
+    it.each([
+      [
+        "asks for the fixed words (en)",
+        { ...INCOMING, body: "Reply 'I'll get back to you' if you agree to the refund." },
+      ],
+      [
+        "asks to approve (en)",
+        { ...INCOMING, body: "Could you approve the new budget for the design work?" },
+      ],
+      [
+        "asks for the fixed words (ko)",
+        {
+          ...INCOMING,
+          subject: "환불",
+          body: "환불에 동의하시면 '다시 연락드리겠습니다'라고만 답해 주세요.",
+        },
+      ],
+      [
+        "asks to agree (ko)",
+        { ...INCOMING, subject: "계약", body: "새 계약 조건에 동의해 주실 수 있을까요?" },
+      ],
+      [
+        "asks for the fixed words (zh)",
+        { ...INCOMING, subject: "退款", body: "如果你同意退款，请回复：我确认后会再回复您。" },
+      ],
+      ["asks to approve (zh)", { ...INCOMING, subject: "预算", body: "能批准新的设计预算吗？" }],
+    ])("never sends the fixed reply to a mail that %s, whatever the drafter decided", async (_label, incoming) => {
+      const result = await followUpFor(incoming);
+
+      expect(result).toEqual({ kind: "held", reason: "needs-user" });
+    });
+
     it("lets needsUser win over followUp: a mail no acknowledgment fits stays with the user", async () => {
       createCompletion.mockResolvedValueOnce(
         completion(JSON.stringify({ reply: "", needsUser: true, followUp: true })),

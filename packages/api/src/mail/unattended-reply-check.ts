@@ -105,8 +105,36 @@ export function mailLanguage(
     letters.filter((ch) => pattern.test(ch)).length / letters.length;
   if (share(HANGUL) >= LANGUAGE_SHARE) return "ko";
   if (!KANA.test(text) && share(HAN) >= LANGUAGE_SHARE) return "zh";
-  if (share(ASCII_LETTER) >= ENGLISH_ASCII_SHARE) return "en";
+  if (share(ASCII_LETTER) >= ENGLISH_ASCII_SHARE && readsAsEnglish(text)) return "en";
   return null;
+}
+
+/**
+ * Common English words that are not also everyday Spanish, French or Italian
+ * words (so no "me", "on", "in", "i"); a Latin-script mail needs two different
+ * ones to read as English.
+ */
+const ENGLISH_WORDS =
+  /\b(?:the|and|you|your|to|is|are|for|of|it|this|that|please|thank|thanks|would|could|can|with|be|we|my|about|have)\b/gi;
+const MIN_ENGLISH_WORDS = 2;
+
+function readsAsEnglish(text: string): boolean {
+  const seen = new Set((text.match(ENGLISH_WORDS) ?? []).map((word) => word.toLowerCase()));
+  return seen.size >= MIN_ENGLISH_WORDS;
+}
+
+/**
+ * Mail the fixed reply must never answer, whatever the drafter decided: it
+ * quotes the reply's own words (a sender who asks for "I'll get back to you"
+ * as a sign of something), or asks the user to agree, approve or accept. The
+ * fixed reply would then read as an answer to that. Such mail is the user's.
+ */
+const FOLLOW_UP_UNSAFE =
+  /get\s+back\s+to\s+you|\b(?:agree|agreed|agreement|approve|approval|accept|consent|authori[sz]e)\b|연락\s?드리|동의|승인|수락|허락|再回复|回复您|同意|批准|接受|授权/iu;
+
+/** Is the fixed reply safe to send for this mail? (See FOLLOW_UP_UNSAFE.) Pure. */
+export function fixedReplySafeFor(incoming: Pick<IncomingMail, "subject" | "body">): boolean {
+  return !FOLLOW_UP_UNSAFE.test(`${incoming.subject}\n${incoming.body}`.normalize("NFKC"));
 }
 
 export interface IncomingMail {
@@ -493,7 +521,7 @@ export async function draftGuidelineReply(
   // language, or nothing. No model text goes out on this path.
   if (answer.followUp === true) {
     const language = mailLanguage(input.incoming);
-    if (!language) return held("needs-user");
+    if (!language || !fixedReplySafeFor(input.incoming)) return held("needs-user");
     return { kind: "reply", body: FOLLOW_UP_REPLIES[language], followUp: language };
   }
   const reply = answer.reply.trim();
