@@ -39,7 +39,9 @@ describe("effectiveAutoReplyGuideline", () => {
 
   it("default carries all four founder principles", () => {
     expect(DEFAULT_AUTO_REPLY_GUIDELINE).toMatch(/polite and concise/);
-    expect(DEFAULT_AUTO_REPLY_GUIDELINE).toMatch(/Never commit/);
+    // "Never commit" became "Never promise" (epic #1844, rule 11): the same principle,
+    // without the old "I'll confirm and get back to you" example, itself a promise.
+    expect(DEFAULT_AUTO_REPLY_GUIDELINE).toMatch(/Never promise/);
     expect(DEFAULT_AUTO_REPLY_GUIDELINE).toMatch(/same language/);
     expect(DEFAULT_AUTO_REPLY_GUIDELINE).toMatch(/personal information/);
   });
