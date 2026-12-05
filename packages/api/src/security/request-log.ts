@@ -1,19 +1,22 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { replyRouteNotFound } from "../routes/dark-route-gate.js";
 import { clientAddress } from "./client-address.js";
+import { redactCredentialShapes } from "./credential-redaction.js";
 
 /**
- * A request target without its query string or fragment.
+ * A request target without its query string or fragment, and with any
+ * credential in its path redacted.
  *
  * The query is where an OAuth callback's code and signed state, an unsubscribe
  * or push-later token and a looked-up address travel, and the log drain keeps
  * whatever reaches it beyond the account (a wipe or deletion does not reach
  * it). The path says which route was asked for, which is what a request log is
- * for.
+ * for; an MCP OAuth consent request's handle is part of its path, so the path
+ * goes through the shared redactor too.
  */
 export function pathOfRequestTarget(url: string): string {
   const end = url.search(/[?#]/);
-  return end === -1 ? url : url.slice(0, end);
+  return redactCredentialShapes(end === -1 ? url : url.slice(0, end));
 }
 
 /**

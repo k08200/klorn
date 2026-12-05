@@ -87,6 +87,43 @@ describe("redactCredentialShapes", () => {
     }
   });
 
+  it("redacts an MCP OAuth consent request's handle wherever its path sits", () => {
+    // The handle is a bearer of the parked request (mcp-oauth/secrets.ts newSecret).
+    const handle = "0a1b2c3d".repeat(8);
+    for (const [text, kept] of [
+      [`/api/mcp-oauth/requests/${handle}`, "/api/mcp-oauth/requests/***"],
+      [`/api/mcp-oauth/requests/${handle}/decision`, "/api/mcp-oauth/requests/***/decision"],
+      [
+        `GET https://api.klorn.ai/api/mcp-oauth/requests/${handle}?x=1 failed`,
+        "GET https://api.klorn.ai/api/mcp-oauth/requests/***?x=1 failed",
+      ],
+      [
+        `next=%2Fapi%2Fmcp-oauth%2Frequests%2F${handle}%2Fdecision`,
+        "next=%2Fapi%2Fmcp-oauth/requests/***%2Fdecision",
+      ],
+      [`next=%2fapi%2fmcp-oauth%2frequests%2f${handle}`, "next=%2fapi%2fmcp-oauth/requests/***"],
+    ] as const) {
+      const out = redactCredentialShapes(text);
+      expect(out).not.toContain("0a1b");
+      expect(out).toBe(kept);
+      expect(redactCredentialShapes(out)).toBe(out);
+    }
+  });
+
+  it("leaves the other MCP OAuth paths alone", () => {
+    for (const path of [
+      "/api/mcp-oauth/authorize",
+      "/api/mcp-oauth/token",
+      "/api/mcp-oauth/grants/5f0e8a2c-7d1b-4c3e-9a6f-2b8d4e1c0a9f/activity",
+      "/oauth/consent",
+      // Not a handle: a handle is 64 lowercase hex characters.
+      "/api/mcp-oauth/requests/pending",
+      "/api/mcp-oauth/requests/abc1234",
+    ]) {
+      expect(redactCredentialShapes(path)).toBe(path);
+    }
+  });
+
   it("leaves text with no credential untouched", () => {
     const msg = "429 Too Many Requests: rate limit exceeded for model gemini-2.5-flash";
     expect(redactCredentialShapes(msg)).toBe(msg);
