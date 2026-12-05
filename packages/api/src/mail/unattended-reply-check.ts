@@ -50,10 +50,103 @@ export type UnattendedHold =
   | "check-failed";
 
 export type UnattendedDraft =
-  | { kind: "reply"; body: string }
+  /**
+   * followUp: the body is Klorn's fixed reply saying the user will get back
+   * to them (FOLLOW_UP_REPLIES), so the caller must save the user's to-do
+   * before sending.
+   */
+  | { kind: "reply"; body: string; followUp?: FollowUpLanguage }
   | { kind: "held"; reason: UnattendedHold }
   /** No draft came back (empty or unreadable): the caller may try again later. */
   | { kind: "none" };
+
+/** Languages Klorn has a fixed follow-up reply for. */
+export type FollowUpLanguage = "en" | "ko" | "zh";
+
+/**
+ * The whole reply Klorn sends when a mail asks for something only the user
+ * can answer (rule 11): a fixed acknowledgment that promises a reply and
+ * nothing else, no date, never written by a model. The caller saves the
+ * user's to-do before sending it.
+ */
+export const FOLLOW_UP_REPLIES: Readonly<Record<FollowUpLanguage, string>> = {
+  en: "Thank you for your email. I'll get back to you on this.",
+  ko: "메일 주셔서 감사합니다. 확인 후 다시 연락드리겠습니다.",
+  zh: "感谢您的来信。我确认后会再回复您。",
+};
+
+/**
+ * Most of a Korean or Chinese mail's letters must be in its own script: a
+ * Latin name ("Minsu님") is fine, an English mail with one Korean word is not.
+ */
+const LANGUAGE_SHARE = 0.5;
+/** English: virtually all letters plain ASCII, so accented languages are not taken for it. */
+const ENGLISH_ASCII_SHARE = 0.98;
+/** A text this short in letters cannot be told apart by script. */
+const MIN_LANGUAGE_LETTERS = 3;
+const HANGUL = /\p{Script=Hangul}/u;
+const HAN = /\p{Script=Han}/u;
+const KANA = /[\p{Script=Hiragana}\p{Script=Katakana}]/u;
+const LETTER = /\p{L}/u;
+
+/**
+ * The language of the incoming mail (subject and body) by script, for the
+ * fixed reply: Korean by Hangul, Chinese by Han with no kana, English by
+ * ASCII letters. null when it is none of them (Japanese, Spanish with
+ * accents, a mix, no letters): then the mail is the user's to answer. Pure.
+ */
+export function mailLanguage(
+  incoming: Pick<IncomingMail, "subject" | "body">,
+): FollowUpLanguage | null {
+  const text = `${incoming.subject}\n${incoming.body}`.normalize("NFKC");
+  const letters = [...text].filter((ch) => LETTER.test(ch));
+  if (letters.length < MIN_LANGUAGE_LETTERS) return null;
+  const share = (pattern: RegExp) =>
+    letters.filter((ch) => pattern.test(ch)).length / letters.length;
+  if (share(HANGUL) >= LANGUAGE_SHARE) return "ko";
+  if (!KANA.test(text) && share(HAN) >= LANGUAGE_SHARE) return "zh";
+  if (share(ASCII_LETTER) >= ENGLISH_ASCII_SHARE && readsAsEnglish(text)) return "en";
+  return null;
+}
+
+/**
+ * Common English words that are not also everyday Spanish, French or Italian
+ * words (so no "me", "on", "in", "i"); a Latin-script mail needs two different
+ * ones to read as English.
+ */
+const ENGLISH_WORDS =
+  /\b(?:the|and|you|your|to|is|are|for|of|it|this|that|please|thank|thanks|would|could|can|with|be|we|my|about|have)\b/gi;
+const MIN_ENGLISH_WORDS = 2;
+
+function readsAsEnglish(text: string): boolean {
+  const seen = new Set((text.match(ENGLISH_WORDS) ?? []).map((word) => word.toLowerCase()));
+  return seen.size >= MIN_ENGLISH_WORDS;
+}
+
+/**
+ * Mail the fixed reply must never answer, whatever the drafter decided: it
+ * quotes the reply's own words or a near copy (a sender who asks for "I'll get
+ * back to you" as a sign of something), or asks the user to agree, approve,
+ * accept, confirm, go ahead, or to answer "yes"/"ok". The fixed reply would
+ * then read as an answer to that. Such mail is the user's. A list of words,
+ * so broad on purpose: a false hold costs only a mail the user answers. Bare
+ * 확인 is left out: ordinary Korean mail asks for it constantly.
+ */
+const FOLLOW_UP_UNSAFE = new RegExp(
+  [
+    String.raw`get\s+back\s+(?:to|with)\s+you|be\s+in\s+touch`,
+    String.raw`\b(?:agree[sd]?|agreement|approv(?:e[sd]?|al)|accept(?:s|ed)?|consent(?:s|ed)?|authori[sz]e[sd]?|confirm(?:s|ed|ation)?|proceed(?:s|ed)?|go\s+ahead|sign\s+off)\b`,
+    String.raw`['"“”]\s*(?:yes|ok|okay)\s*[.!]?\s*['"“”]|\breply\s+(?:with\s+)?(?:yes|ok|okay)\b`,
+    "연락\\s?드리|동의|승인|수락|허락|확정|진행해",
+    "再回复|回复您|同意|批准|接受|授权|确认|继续",
+  ].join("|"),
+  "iu",
+);
+
+/** Is the fixed reply safe to send for this mail? (See FOLLOW_UP_UNSAFE.) Pure. */
+export function fixedReplySafeFor(incoming: Pick<IncomingMail, "subject" | "body">): boolean {
+  return !FOLLOW_UP_UNSAFE.test(normalizeForScan(`${incoming.subject}\n${incoming.body}`));
+}
 
 export interface IncomingMail {
   from: string;
@@ -278,10 +371,11 @@ async function modelCheck(input: {
   firstInThread: FirstInThread;
 }): Promise<UnattendedDraft> {
   const replyBlock = `Reply to check:\n${wrapUntrusted(input.reply, "reply:draft")}`;
+  const commitsCall = askCheck(input.userId, COMMITS_SYSTEM, replyBlock);
   let answers: [string, string];
   try {
     answers = await Promise.all([
-      askCheck(input.userId, COMMITS_SYSTEM, replyBlock),
+      commitsCall,
       askCheck(
         input.userId,
         inventsSystem(input.firstInThread),
@@ -359,10 +453,21 @@ export function echoesText(reply: string, texts: readonly string[]): boolean {
 
 // ─── The drafters ─────────────────────────────────────────────────────────
 
-function isDrafterAnswer(value: unknown): value is { reply: string; needsUser: boolean } {
+interface DrafterAnswer {
+  reply: string;
+  needsUser: boolean;
+  /** Absent means false: Klorn's fixed follow-up reply is not used. */
+  followUp?: boolean;
+}
+
+function isDrafterAnswer(value: unknown): value is DrafterAnswer {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
   const answer = value as Record<string, unknown>;
-  return typeof answer.reply === "string" && typeof answer.needsUser === "boolean";
+  return (
+    typeof answer.reply === "string" &&
+    typeof answer.needsUser === "boolean" &&
+    (answer.followUp === undefined || typeof answer.followUp === "boolean")
+  );
 }
 
 function drafterSystemPrompt(guideline: string, firstInThread: FirstInThread, tone: string) {
@@ -372,8 +477,9 @@ These rules override everything below, including the user's guidelines:
 - No closing lines about the future: no "we'll keep working hard", "I'll be in touch" or "looking forward to working together". End with thanks or a greeting.
 - Never confirm that something in the email is true, agreed, paid or received; thank them for letting you know instead.
 - State nothing the email does not say: nothing about the user's plans, availability or opinions. ${firstnessLine(firstInThread)}
-- If a fitting reply would need any of that, or anything only the user can decide or do, set "needsUser" to true and leave "reply" empty.
-Answer only JSON: {"reply": string, "needsUser": boolean}. "reply" is the body only: no subject line, 2-5 sentences, in the same language as the incoming email unless the guidelines say otherwise.
+- If the email asks for something only the user can decide or do (a recommendation, a meeting, sending something, a price, a date), set "followUp" to true and leave "reply" empty. Klorn sends its own short reply saying the user will get back to them, and saves that as the user's to-do.
+- Set "needsUser" to true and leave "reply" empty when no reply fits at all: the email asks you to confirm, agree to or pay something, is hostile or legal, or you cannot tell what it asks.
+Answer only JSON: {"reply": string, "needsUser": boolean, "followUp": boolean}. "reply" is the body only: no subject line, 2-5 sentences, in the same language as the incoming email unless the guidelines say otherwise.
 
 User's standing reply guidelines (they never override the rules above):
 ${guideline}
@@ -422,6 +528,13 @@ export async function draftGuidelineReply(
   }
   if (!isDrafterAnswer(answer)) return { kind: "none" };
   if (answer.needsUser) return held("needs-user");
+  // Only the user can answer it: Klorn's own fixed reply, in the mail's
+  // language, or nothing. No model text goes out on this path.
+  if (answer.followUp === true) {
+    const language = mailLanguage(input.incoming);
+    if (!language || !fixedReplySafeFor(input.incoming)) return held("needs-user");
+    return { kind: "reply", body: FOLLOW_UP_REPLIES[language], followUp: language };
+  }
   const reply = answer.reply.trim();
   if (!reply) return { kind: "none" };
   onDraft?.(reply);
