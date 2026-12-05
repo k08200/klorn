@@ -110,7 +110,10 @@ async function stopReason(item: RetryItem): Promise<string | null> {
       select: { from: true, isStarred: true, labels: true },
     }),
     blockId
-      ? prisma.senderBlock.findFirst({ where: { id: blockId, userId: item.userId }, select: { id: true } })
+      ? prisma.senderBlock.findFirst({
+          where: { id: blockId, userId: item.userId },
+          select: { id: true },
+        })
       : Promise.resolve(null),
   ]);
   if (!row) return "GONE";

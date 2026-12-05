@@ -3529,6 +3529,53 @@ const en: Record<string, string> = {
   "providerFailure.dailyCap": "Today's AI limit is used up. It resets tomorrow.",
   "providerFailure.serviceUnavailable": "Klorn is briefly unavailable. Try again shortly.",
   "providerFailure.internal": "Something went wrong on our side. Try again shortly.",
+  "senderBlock.settings.title": "Blocked senders",
+  "senderBlock.settings.desc":
+    "Klorn moves mail from these senders after it syncs, so your phone's mail app may still notify you first.",
+  "senderBlock.settings.empty":
+    "You haven't blocked anyone. Block a sender from a mail's More menu.",
+  "senderBlock.movedCount": "{count} moved since blocking",
+  "senderBlock.mode.spam": "Spam",
+  "senderBlock.mode.trash": "Trash",
+  "senderBlock.mode.archive": "Archive",
+  "senderBlock.unblock": "Unblock",
+  "senderBlock.unblock.aria": "Unblock {target}",
+  "senderBlock.unblock.title": "Unblock {target}?",
+  "senderBlock.unblock.desc": "New mail from this sender is sorted as usual again.",
+  "senderBlock.unblock.restore": "Also bring back the mail this block moved",
+  "senderBlock.unblock.restore.desc": "Mail moved in the last 30 days goes back to your inbox.",
+  "senderBlock.unblocked": "Unblocked {target}.",
+  "senderBlock.unblocked.restoring":
+    "Unblocked {target}. Bringing its mail back in the background.",
+  "senderBlock.latency":
+    "Klorn moves blocked mail after it syncs, so your phone's mail app may notify you first.",
+  "senderBlock.sheet.title": "Block sender",
+  "senderBlock.sheet.who": "Block",
+  "senderBlock.sheet.sender": "Only {target}",
+  "senderBlock.sheet.domain": "Everyone at {target}",
+  "senderBlock.sheet.domain.unavailable": "The whole domain",
+  "senderBlock.sheet.where": "Move their mail to",
+  "senderBlock.sheet.apply": "Also move the mail already here",
+  "senderBlock.sheet.existing": "{count} mails in Klorn now",
+  "senderBlock.sheet.existing.newest":
+    "The newest {count} mails in Klorn now (run it again for older ones)",
+  "senderBlock.sheet.block": "Block",
+  "senderBlock.done": "Blocked {target}.",
+  "senderBlock.done.moved": "Blocked {target} and moved {count} mails.",
+  "senderBlock.done.running": "Blocked {target}. Moving {count} mails in the background.",
+  "senderBlock.done.busy":
+    "Blocked {target}. Another clean-up is running, so the mail already here was not moved yet. Block again later to move it.",
+  "senderBlock.done.existingFailed":
+    "Blocked {target}, but moving the mail already here failed. New mail is still moved.",
+  "senderBlock.error.publicDomain":
+    "A public mailbox domain can't be blocked as a whole. Block the sender instead.",
+  "senderBlock.error.ownAddress": "You can't block your own address or domain.",
+  "senderBlock.error.invalid": "Klorn can't block this sender.",
+  "senderBlock.error.tooMany": "You've blocked the most senders Klorn keeps. Unblock one first.",
+  "senderBlock.error.notFound": "This mail or block is no longer here.",
+  "senderBlock.error.rateLimited": "Too many requests. Try again in a minute.",
+  "senderBlock.error.failed": "Something went wrong. Try again.",
+  "senderBlock.error.loadFailed": "Couldn't load your blocked senders.",
 };
 
 export default en;

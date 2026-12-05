@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { RulesSection } from "../../../components/rules-section";
 import { useT } from "../../../lib/i18n";
+import { BlockedSendersPanel } from "./blocked-senders-panel";
 import { RulesDslPanel } from "./rules-dsl-panel";
 import { PANEL, SECTION_TITLE } from "./shared";
 
@@ -19,6 +20,8 @@ export function LanesSection() {
       </div>
       {/* Rules as text (RULES_DSL_ENABLED): renders nothing unless /me opens it. */}
       <RulesDslPanel onApplied={() => setRulesVersion((v) => v + 1)} />
+      {/* Blocked senders (SENDER_BLOCK_ENABLED): renders nothing unless /me opens it. */}
+      <BlockedSendersPanel />
     </section>
   );
 }

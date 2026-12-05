@@ -267,7 +267,7 @@ UI conventions from the design session (2026-11-28) for PR3:
 | PR1 | Fix the existing paths, no flag: undo names the account; Outlook single trash / archive deletes the row, Outlook undo restores through Graph; single archive / trash resolve attention, and the firewall list drops items whose mail is gone; `openExternal` for the unsubscribe link; a partly failed bulk archive keeps the undo of what left; unsubscribe reports skipped methods, User-Agent, port 443, mailto receipt | No | shipped (#1837) |
 | PR2 | Ledger, action service, spam seam, `/api/email/actions` routes, plans, spam-lane suppression, privacy copy (`MAIL_CLEANUP_ENABLED`, `MAIL_SPAM_ACTIONS_ENABLED`) | No | in review (flags off) |
 | PR3 | Web UI: Delete / Spam in rows, sheet and bulk bar; lane cleanup sheet; Recently cleaned; en / ko / zh | No | planned |
-| PR4 | Sender block (`SENDER_BLOCK_ENABLED`) | No | planned |
+| PR4 | Sender block (`SENDER_BLOCK_ENABLED`) | No | in review (flag off) |
 | PR5 | Unsubscribe everywhere (IMAP header, lazy Outlook headers, unsubscribe + archive (+ block), host caps, cohort Subscriptions) | No | planned |
 | PR6 | Chat mail actions (`CHAT_MAIL_ACTIONS_ENABLED`) and Telegram `mpl:` buttons | No | planned |
 | PR7 | Mac toolbar, context menu, shortcuts, ⌘Z, assistant card, Done = archive for mail | Yes | planned |
@@ -300,6 +300,57 @@ Order: PR1 → PR2 → PR3 → (PR4 ∥ PR5) → PR6 → PR7 → PR8.
 - `docs/oauth-verification/*` were left unchanged: they describe `gmail.modify`
   for labels, read state, archive and trash, and spam is a label change under
   the same scope.
+
+### PR4 as built (differences from the design above)
+
+- `SENDER_BLOCK_ENABLED` is read together with `MAIL_CLEANUP_ENABLED` and
+  `MAIL_SPAM_ACTIONS_ENABLED`: a block moves mail through the action service,
+  is undone through `/api/email/actions`, and moves to Spam by default.
+  `/me` exposes `user.senderBlock`.
+- Routes under `/api/email/senders/blocks`: `GET`, `POST` {scope, value |
+  emailId, mode, applyToExisting}, `POST /preview` {value | emailId} (both
+  choices with their counts, for the confirm sheet), `DELETE /:id`
+  (`?restoreMoved=true`). Addresses travel in bodies only.
+- Enforcement point: the shared persist path (`judge/email-firewall.ts`,
+  `persistGmailEmail`) runs `enforceSenderBlockOnArrival`
+  (`mail/sender-block-enforce.ts`) after the judge settled a NEW row. A
+  restored or re-synced row returns earlier and is never enforced.
+- Ledger: arrival moves go to one `MailActionBatch` per block, action and UTC
+  day (`source` BLOCK, `senderBlockId`, `dayKey`; unique index), never RUNNING
+  so no drain or resume runs it. An undo clears `dayKey` when it starts, so
+  later arrivals that day get a fresh batch. The item is written before the
+  provider call. The apply-to-existing run is an ordinary plan + batch (source
+  UI) carrying `senderBlockId`.
+- Never moved twice: a provider id the ledger already holds (as acted on, or
+  as an undo's restored id) is left alone.
+- Left where it is (decided in PR4): starred mail (a star is a direct,
+  per-message user act, and the plan selector already leaves starred mail
+  out); mail already labelled SPAM or TRASH; and mail whose sender has an
+  exact-address pin to a lane other than Silent (the judge gives an exact pin
+  precedence over a domain pin; the same precedence decides the move). The
+  apply-to-existing run leaves out the same senders.
+- Retry: a failed or interrupted arrival move is retried from the scheduler
+  tick (`mail/sender-block-retry.ts`), at most 25 a tick, every 15 minutes
+  for 24 hours, claimed by compare-and-set; it re-checks that the mail is
+  still in Klorn, the block still exists and the mail is not exempt.
+  UNSUPPORTED (the Klorn mailbox, IMAP with moves off) is final.
+- `appliedCount` counts arriving mails a block moved; the apply-to-existing
+  run reports its own result and shows in the clean-up list.
+- More than 1000 existing mails: the newest 1000 move (`resolveSelector`
+  `truncate`); blocking again moves the rest.
+- Refused: public mailbox domains, the user's own addresses (sign-in and every
+  connected mailbox) and their domains, more than 500 blocks.
+- The spam-lane sweep drops mail of blocked senders before it persists, and
+  suppresses block-moved ids through the ledger as before.
+- Unblock deletes the block and its own pin only (a pin the user wrote over it
+  since stays); `restoreMoved` undoes the block's batches in the background.
+- Web: Settings → Lanes & rules → Blocked senders (list, mode, moved count,
+  unblock with an optional restore) and a standalone "Block sender…" sheet
+  (`components/block-sender-sheet.tsx`). The row sheet, row menu and reader
+  More menu entries are wired after PR3 merges.
+- Not done: the daily "N moved by your blocks" line — the briefing has no
+  existing per-day receipt slot to put it in. Commitment mining and
+  attachment analysis still run on a blocked sender's mail before the move.
 
 ## Risks
 

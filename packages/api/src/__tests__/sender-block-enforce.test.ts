@@ -38,6 +38,7 @@ const s = vi.hoisted(() => ({
   provider: {
     gmailBatchModify: vi.fn(async () => ({ success: true })),
     outlookMarkSpam: vi.fn(async () => ({ success: true })),
+    outlookArchive: vi.fn(async () => ({ success: true })),
     imapTrash: vi.fn(async () => ({ success: true })),
     imapArchive: vi.fn(async () => ({ success: true })),
   },
@@ -53,7 +54,7 @@ vi.mock("../mail/gmail-label-actions.js", async (importOriginal) => {
 vi.mock("../mail/providers/dispatch.js", () => ({
   mailActionsForProvider: (provider: string) =>
     provider === "OUTLOOK"
-      ? { provider, markSpam: s.provider.outlookMarkSpam }
+      ? { provider, markSpam: s.provider.outlookMarkSpam, archive: s.provider.outlookArchive }
       : provider === "IMAP"
         ? { provider, trash: s.provider.imapTrash, archive: s.provider.imapArchive }
         : { provider },
@@ -224,15 +225,16 @@ afterEach(() => {
 });
 
 describe("flag off", () => {
-  it.each(["SENDER_BLOCK_ENABLED", "MAIL_CLEANUP_ENABLED", "MAIL_SPAM_ACTIONS_ENABLED"])(
-    "with %s off nothing is read, written or moved",
-    async (flag) => {
-      vi.stubEnv(flag, "");
-      expect(await enforceSenderBlockOnArrival("u1", arrival(), "SILENT", NOW)).toBe("off");
-      expect(s.calls).toEqual([]);
-      expect(s.provider.gmailBatchModify).not.toHaveBeenCalled();
-    },
-  );
+  it.each([
+    "SENDER_BLOCK_ENABLED",
+    "MAIL_CLEANUP_ENABLED",
+    "MAIL_SPAM_ACTIONS_ENABLED",
+  ])("with %s off nothing is read, written or moved", async (flag) => {
+    vi.stubEnv(flag, "");
+    expect(await enforceSenderBlockOnArrival("u1", arrival(), "SILENT", NOW)).toBe("off");
+    expect(s.calls).toEqual([]);
+    expect(s.provider.gmailBatchModify).not.toHaveBeenCalled();
+  });
 
   it("in cohort mode only the cohort's mail is looked up", async () => {
     vi.stubEnv("SENDER_BLOCK_ENABLED", "cohort");
@@ -292,7 +294,11 @@ describe("moving a blocked sender's mail", () => {
 
   it("IMAP: a Trash block trashes in the row's IMAP account", async () => {
     s.blocks = [block({ mode: "TRASH" })];
-    const mail = arrival({ emailId: "e3", providerMessageId: "imap:7:42", linkedInboxAccountId: "acc-imap" });
+    const mail = arrival({
+      emailId: "e3",
+      providerMessageId: "imap:7:42",
+      linkedInboxAccountId: "acc-imap",
+    });
     expect(await enforceSenderBlockOnArrival("u1", mail, "SILENT", NOW)).toBe("moved");
     expect(s.provider.imapTrash).toHaveBeenCalledWith("u1", "imap:7:42", "acc-imap");
     expect(s.batches[0]).toMatchObject({ action: "trash" });
@@ -309,7 +315,7 @@ describe("moving a blocked sender's mail", () => {
     expect(await enforceSenderBlockOnArrival("u1", again, "SILENT", NOW)).toBe("seen");
     const moves =
       s.provider.gmailBatchModify.mock.calls.length +
-      s.provider.outlookMarkSpam.mock.calls.length +
+      s.provider.outlookArchive.mock.calls.length +
       s.provider.imapArchive.mock.calls.length;
     expect(moves).toBe(1);
     expect(s.items).toHaveLength(1);
@@ -369,7 +375,12 @@ describe("moving a blocked sender's mail", () => {
 
 describe("left where it is", () => {
   it("a starred mail", async () => {
-    const out = await enforceSenderBlockOnArrival("u1", arrival({ isStarred: true }), "SILENT", NOW);
+    const out = await enforceSenderBlockOnArrival(
+      "u1",
+      arrival({ isStarred: true }),
+      "SILENT",
+      NOW,
+    );
     expect(out).toBe("exempt");
     expect(s.items).toEqual([]);
   });

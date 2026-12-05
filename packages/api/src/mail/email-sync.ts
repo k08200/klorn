@@ -37,9 +37,9 @@ import {
   type GmailRawEmail,
 } from "./gmail-fetch.js";
 import { suppressedProviderIds } from "./mail-action-ledger.js";
-import { blockedSenderMatcher } from "./sender-block-enforce.js";
 import { neverArrived } from "./outgoing-mail.js";
 import { noteProviderArchives, type RemovedMail } from "./provider-archives.js";
+import { blockedSenderMatcher } from "./sender-block-enforce.js";
 
 // Reconcile refreshes read/star status with one messages.get per stored email.
 // Bound concurrency so a few-hundred-email mailbox doesn't serialize hundreds of

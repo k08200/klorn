@@ -39,7 +39,11 @@ vi.mock("../db.js", () => {
       })),
     },
     device: {
-      findUnique: vi.fn(async () => ({ id: "d1", lastActiveAt: new Date(), createdAt: new Date() })),
+      findUnique: vi.fn(async () => ({
+        id: "d1",
+        lastActiveAt: new Date(),
+        createdAt: new Date(),
+      })),
       update: vi.fn(async () => ({})),
     },
   };

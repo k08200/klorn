@@ -99,7 +99,8 @@ export function matchingBlock<T extends BlockLike>(
   if (!sender) return null;
   const domain = domainOf(sender);
   const exact = blocks.find(
-    (block) => block.scope === "SENDER" && block.value === sender && coversAccount(block, accountId),
+    (block) =>
+      block.scope === "SENDER" && block.value === sender && coversAccount(block, accountId),
   );
   if (exact) return exact;
   if (!domain || isPublicMailboxDomain(domain)) return null;

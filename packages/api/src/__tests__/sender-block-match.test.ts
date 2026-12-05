@@ -34,12 +34,14 @@ describe("normalizeBlockValue", () => {
     });
   });
 
-  it.each(["gmail.com", "NAVER.COM", "@outlook.com", "qq.com"])(
-    "refuses the public mailbox domain %s",
-    (domain) => {
-      expect(normalizeBlockValue("DOMAIN", domain)).toEqual({ ok: false, refused: "PUBLIC_DOMAIN" });
-    },
-  );
+  it.each([
+    "gmail.com",
+    "NAVER.COM",
+    "@outlook.com",
+    "qq.com",
+  ])("refuses the public mailbox domain %s", (domain) => {
+    expect(normalizeBlockValue("DOMAIN", domain)).toEqual({ ok: false, refused: "PUBLIC_DOMAIN" });
+  });
 
   it("still blocks one exact address at a public mailbox domain", () => {
     expect(normalizeBlockValue("SENDER", "spammer@gmail.com")).toEqual({
@@ -60,7 +62,12 @@ describe("normalizeBlockValue", () => {
 });
 
 describe("matchingBlock", () => {
-  const sender = { id: "s", scope: "SENDER", value: "news@shop.example", linkedInboxAccountId: null };
+  const sender = {
+    id: "s",
+    scope: "SENDER",
+    value: "news@shop.example",
+    linkedInboxAccountId: null,
+  };
   const domain = { id: "d", scope: "DOMAIN", value: "shop.example", linkedInboxAccountId: null };
 
   it("prefers the exact address over its domain", () => {

@@ -77,6 +77,7 @@ import { getLinkedInboxClients, renewExpiringGmailWatches } from "./mail/gmail.j
 import { findReingestedHistoryFailClosed } from "./mail/imap-history.js";
 import { runProactiveDrafts } from "./mail/proactive-drafts.js";
 import { startDetachedReconcile } from "./mail/reconcile-job.js";
+import { retryBlockedMoves } from "./mail/sender-block-retry.js";
 import { importSentHistory } from "./mail/sent-history-import.js";
 import { syncSentMessages } from "./mail/sent-messages.js";
 import { firstInThread } from "./mail/thread-position.js";
@@ -120,7 +121,6 @@ import { captureDbFailure, logDbFailure } from "./report-db-failure.js";
 import { draftReplyForEmailId } from "./routes/email-replies.js";
 import { recordSchedulerTick, registerScheduler } from "./scheduler-heartbeat.js";
 import { createSchedulerLease } from "./scheduler-lease.js";
-import { retryBlockedMoves } from "./mail/sender-block-retry.js";
 import { captureError } from "./sentry.js";
 import {
   localDateKey,

@@ -33,7 +33,11 @@ import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { logFailureFacts } from "../report-failure.js";
 import type { InboxProviderName } from "./inbox-credentials.js";
 import { runChunk } from "./mail-action-apply.js";
-import { type LedgerTarget, MAIL_ACTION_RETENTION_MS, type MailAction } from "./mail-action-ledger.js";
+import {
+  type LedgerTarget,
+  MAIL_ACTION_RETENTION_MS,
+  type MailAction,
+} from "./mail-action-ledger.js";
 import { pinnedTierFromRules } from "./pin-match.js";
 import {
   ACTION_OF_MODE,

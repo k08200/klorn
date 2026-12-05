@@ -74,6 +74,10 @@ interface User {
   // (and Report spam / Not spam). Undefined (older API) = off.
   mailCleanup?: boolean;
   mailSpamActions?: boolean;
+  // Server-driven client flag: the API's SENDER_BLOCK_ENABLED (with the two
+  // above), cohort-aware. True shows "Block sender…" and Settings → Blocked
+  // senders. Undefined (older API) = off.
+  senderBlock?: boolean;
   // Server-driven client flag: the API's SLACK_ENABLED, cohort-aware. True
   // shows the Slack panel in Settings → Integrations. Undefined = off.
   slack?: boolean;

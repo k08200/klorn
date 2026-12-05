@@ -155,7 +155,9 @@ export async function blockValueFor(
 }
 
 function selectorOf(scope: SenderBlockScope, value: string): MailSelector {
-  return scope === "DOMAIN" ? { fromDomain: value, account: "all" } : { from: value, account: "all" };
+  return scope === "DOMAIN"
+    ? { fromDomain: value, account: "all" }
+    : { from: value, account: "all" };
 }
 
 /** Of a domain block's mails, drop those of an address the user pinned to a lane other than Silent. */
@@ -212,7 +214,12 @@ async function previewSide(
     existingMail(userId, scope, value, ACTION_OF_MODE.SPAM),
     prisma.senderBlock.findFirst({ where: { userId, scope, value }, select: { id: true } }),
   ]);
-  return { value, count: mail.ids.length, truncated: mail.truncated, blockId: existing?.id ?? null };
+  return {
+    value,
+    count: mail.ids.length,
+    truncated: mail.truncated,
+    blockId: existing?.id ?? null,
+  };
 }
 
 /** Both choices the confirm sheet offers for a sender, with how much existing mail each would move. */
