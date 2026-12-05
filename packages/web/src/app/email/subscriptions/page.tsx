@@ -451,18 +451,18 @@ function RowOutcome({ state }: { state: RowState | undefined }) {
     <div className="mt-2 text-role-label text-ink">
       <p>{t("mailSubscriptions.row.linkHint")}</p>
       {/* openExternal: a target=_blank link is a silent no-op in the desktop and mobile shells. */}
-      <button
-        type="button"
+      <Button
+        variant="link"
         onClick={() => {
           void openExternal(state.url).catch((err) =>
             captureClientError(err, { scope: "email.subscriptions.openLink" }),
           );
         }}
-        className="focus-ring mt-1 inline-flex min-h-11 items-center rounded-control text-accent-deep underline underline-offset-2 hover:text-ink"
+        className="mt-1 min-h-11"
       >
         {t("mailSubscriptions.row.openLink")}
         <span className="sr-only"> {t("mailSubscriptions.row.newTab")}</span>
-      </button>
+      </Button>
       {archivedNote}
     </div>
   );
