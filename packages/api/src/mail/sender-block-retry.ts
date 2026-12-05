@@ -90,11 +90,15 @@ async function dueItems(now: Date, userIds: string[] | null): Promise<RetryItem[
   });
 }
 
-/** Take the item for this run: false when another run took it first. */
-async function claim(item: RetryItem): Promise<boolean> {
+/**
+ * Take the item for this run: false when another run took it first. Only its
+ * updatedAt moves (the next due check is 15 minutes away); its status stays,
+ * so a run that dies here leaves it counted as it was.
+ */
+async function claim(item: RetryItem, now: Date): Promise<boolean> {
   const taken = await prisma.mailActionItem.updateMany({
     where: { id: item.id, userId: item.userId, status: item.status, updatedAt: item.updatedAt },
-    data: { status: "PENDING" },
+    data: { updatedAt: now },
   });
   return taken.count === 1;
 }
@@ -149,7 +153,7 @@ function recordedOf(item: RetryItem, blockId: string, now: Date): RecordedItem {
 }
 
 async function retryOne(item: RetryItem, now: Date): Promise<boolean> {
-  if (!(await claim(item))) return false;
+  if (!(await claim(item, now))) return false;
   const recorded = recordedOf(item, item.batch.senderBlockId ?? "", now);
   const reason = item.batch.senderBlockId ? await stopReason(item) : "NOT_BLOCKED";
   if (reason) {
