@@ -364,15 +364,15 @@ describe("draftGuidelineReply: the unattended drafter", () => {
       expect(result).toEqual({ kind: "reply", body: `${body}\n\n${line}`, followUp: lang });
     });
 
-    it("checks the drafted body only: the fixed line is added after both checks", async () => {
-      await run({
+    it("runs the fixed scan on the drafted body only, so Klorn's own line never holds it", async () => {
+      const result = await run({
         reply: "문의 주셔서 감사합니다.",
         needsUser: false,
         followUp: true,
         language: "ko",
       });
 
-      expect(promptWith('{"commits": boolean}').user).not.toContain("연락드리겠습니다");
+      expect(result).toMatchObject({ kind: "reply", followUp: "ko" });
     });
 
     it.each([
@@ -388,6 +388,75 @@ describe("draftGuidelineReply: the unattended drafter", () => {
       });
 
       expect(result).toEqual({ kind: "held", reason: "needs-user" });
+    });
+
+    it.each([
+      ["an English reply with one Korean word", "Thanks for asking, 민수.", "ko"],
+      ["an English reply with one Han character", "Thanks for asking about 设计 books.", "zh"],
+      ["a reply with no letters", "👍 🙏", "en"],
+      ["a Japanese reply", "ありがとうございます。", "zh"],
+    ])("holds a follow-up for %s, where the named language is not the reply's", async (_label, reply, language) => {
+      const result = await run({ reply, needsUser: false, followUp: true, language });
+
+      expect(result).toEqual({ kind: "held", reason: "needs-user" });
+    });
+
+    it("accepts a Korean reply that names someone in Latin letters", async () => {
+      const result = await run({
+        reply: "Minsu님, 문의 주셔서 감사합니다.",
+        needsUser: false,
+        followUp: true,
+        language: "ko",
+      });
+
+      expect(result).toMatchObject({ kind: "reply", followUp: "ko" });
+    });
+
+    it.each([
+      ["a number", "Thanks for asking about the 5000 refund."],
+      ["a currency sign", "Thanks for asking about the $ refund."],
+      ["too much text", `Thanks for asking. ${"More words here. ".repeat(30)}`],
+    ])("holds a follow-up reply with %s: the fixed line must not read as taking up a figure", async (_label, reply) => {
+      const result = await run({ reply, needsUser: false, followUp: true, language: "en" });
+
+      expect(result).toEqual({ kind: "held", reason: "needs-user" });
+    });
+
+    it("lets the promise check read the reply with the fixed line, marked as Klorn's", async () => {
+      await run({
+        reply: "Thanks for asking, Minsu.",
+        needsUser: false,
+        followUp: true,
+        language: "en",
+      });
+
+      const { system, user } = promptWith('{"commits": boolean}');
+      expect(user).toContain("I'll get back to you on this.");
+      expect(user).toContain("<klorn_fixed_line>");
+      expect(system).toMatch(/fixed line/i);
+      expect(system).toMatch(/read together/i);
+    });
+
+    it("holds a follow-up reply that the promise check finds committing when read with the line", async () => {
+      answerChecks({
+        ...NO,
+        commits: JSON.stringify({ commits: true }),
+        draft: JSON.stringify({
+          reply: "Thanks for writing about the refund.",
+          needsUser: false,
+          followUp: true,
+          language: "en",
+        }),
+      });
+
+      const result = await draftGuidelineReply({
+        userId: "u-1",
+        incoming: INCOMING,
+        guideline: GUIDELINE,
+        firstInThread: true,
+      });
+
+      expect(result).toEqual({ kind: "held", reason: "promise" });
     });
 
     it("still holds a draft that writes its own promise, follow-up or not", async () => {

@@ -169,6 +169,8 @@ export interface AutoModeSweepDeps {
     gmailId: string,
     toAddr: string,
     consent: Consent,
+    /** The reply says the user will get back to them; its notice says so. */
+    followUp?: boolean,
   ) => Promise<{ id: string } | null>;
   /** The send; the floor re-checks `consent` right before it leaves. */
   send: (
@@ -336,7 +338,13 @@ export async function runAutoModeSweep(
       // Ledger BEFORE send — deliberately. The unique dedupeKey is the
       // cross-tick concurrency lock: an unattended DOUBLE-send is worse
       // than a missed one.
-      const ledger = await deps.writeLedger(userId, email.gmailId, toAddr, consent);
+      const ledger = await deps.writeLedger(
+        userId,
+        email.gmailId,
+        toAddr,
+        consent,
+        draft.followUp !== undefined,
+      );
       if (!ledger) continue;
       // "I'll get back to you" only with the user's to-do saved first (rule 11).
       let followUp: { id: string } | null = null;
@@ -369,8 +377,12 @@ export async function runAutoModeSweep(
         // The ledger must not lie: rewrite it as a failure record so the
         // user is never told a reply went out when it didn't. No retry
         // (at-most-once holds); the item stays OPEN for the human lane.
-        await deps.markLedgerFailed(ledger.id, toAddr, email.gmailId, sendErr);
-        if (followUp) await deps.dropFollowUp(followUp.id, sendErr);
+        try {
+          await deps.markLedgerFailed(ledger.id, toAddr, email.gmailId, sendErr);
+        } finally {
+          // Settled even when the failure record itself fails.
+          if (followUp) await deps.dropFollowUp(followUp.id, sendErr);
+        }
         // The conversation's one reply for 24h was taken meanwhile (another
         // mail in the same thread, this tick): an expected skip, not an error.
         if (sendErr instanceof AutoReplyThreadSlotError) {

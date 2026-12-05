@@ -403,6 +403,41 @@ describe("runAutoModeSweep ordering contracts (security review 2026-08-16)", () 
       expect(calls).not.toContain("resolveItem");
     });
 
+    it("still settles the to-do when recording the failure fails", async () => {
+      const dropped: string[] = [];
+      const { deps } = makeDeps({
+        draftReply: async () => FOLLOW_UP,
+        send: async () => {
+          throw new Error("smtp 500");
+        },
+        markLedgerFailed: async () => {
+          throw new Error("ledger write failed");
+        },
+        dropFollowUp: async (id) => {
+          dropped.push(id);
+        },
+      });
+
+      await runAutoModeSweep("u1", "g", deps);
+
+      expect(dropped).toEqual(["todo-1"]);
+    });
+
+    it("tells the ledger the reply carries a follow-up, so its notice can say so", async () => {
+      const flags: unknown[] = [];
+      const { deps } = makeDeps({
+        draftReply: async () => FOLLOW_UP,
+        writeLedger: async (_u, _g, _to, _consent, followUp) => {
+          flags.push(followUp);
+          return { id: "ledger-1" };
+        },
+      });
+
+      await runAutoModeSweep("u1", "g", deps);
+
+      expect(flags).toEqual([true]);
+    });
+
     it("saves no to-do for a reply that promises nothing further", async () => {
       const { deps, calls } = makeDeps();
 
@@ -546,7 +581,8 @@ describe("runAutoModeSweep — per-contact consent (fail-closed)", () => {
       },
     });
     await runAutoModeSweep("u1", "g", deps);
-    expect(ledgerArgs).toEqual(["u1", "g-1", "jane@example.com", GRANT]);
+    // The last argument: this reply carries no follow-up line.
+    expect(ledgerArgs).toEqual(["u1", "g-1", "jane@example.com", GRANT, false]);
     expect(sendArgs).toEqual([
       "u1",
       "jane@example.com",

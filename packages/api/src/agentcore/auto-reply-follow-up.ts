@@ -8,6 +8,7 @@
  */
 
 import { updateCommitment, upsertCommitment } from "../pim/commitments.js";
+import { captureDbFailure } from "../report-db-failure.js";
 
 const DESCRIPTION_MAX_CHARS = 180;
 
@@ -46,4 +47,26 @@ export async function saveFollowUpTodo(
 /** The reply certainly did not leave: nobody was told the user would get back to them. */
 export async function dismissFollowUpTodo(userId: string, id: string): Promise<void> {
   await updateCommitment(id, userId, { status: "DISMISSED" });
+}
+
+/**
+ * After a failed send: dismiss the to-do only when nothing can have left
+ * (the caller decides that from the send error). A reply that may have left
+ * keeps it. A failed dismiss is reported, never thrown: the stray to-do is
+ * harmless, as the mail is still in the user's queue.
+ */
+export async function settleFollowUpAfterFailedSend(
+  userId: string,
+  id: string,
+  outcome: { nothingLeft: boolean },
+): Promise<void> {
+  if (!outcome.nothingLeft) return;
+  try {
+    await dismissFollowUpTodo(userId, id);
+  } catch (err) {
+    captureDbFailure("[AUTOMATION] follow-up to-do dismiss failed", err, {
+      tags: { scope: "automation.follow-up-dismiss" },
+      extra: { userId, todoId: id },
+    });
+  }
 }

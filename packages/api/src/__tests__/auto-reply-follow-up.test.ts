@@ -10,6 +10,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({
   upsertCommitment: vi.fn(async () => ({ id: "todo-1" })),
   updateCommitment: vi.fn(async () => ({ id: "todo-1" })),
+  captureDbFailure: vi.fn(),
+}));
+
+vi.mock("../report-db-failure.js", () => ({
+  captureDbFailure: m.captureDbFailure,
+  logDbFailure: vi.fn(),
 }));
 
 vi.mock("../pim/commitments.js", () => ({
@@ -21,6 +27,7 @@ import {
   dismissFollowUpTodo,
   followUpDedupKey,
   saveFollowUpTodo,
+  settleFollowUpAfterFailedSend,
 } from "../agentcore/auto-reply-follow-up.js";
 
 beforeEach(() => vi.clearAllMocks());
@@ -75,5 +82,28 @@ describe("dismissFollowUpTodo", () => {
     await dismissFollowUpTodo("u-1", "todo-1");
 
     expect(m.updateCommitment).toHaveBeenCalledWith("todo-1", "u-1", { status: "DISMISSED" });
+  });
+});
+
+describe("settleFollowUpAfterFailedSend", () => {
+  it("dismisses the to-do when nothing can have left", async () => {
+    await settleFollowUpAfterFailedSend("u-1", "todo-1", { nothingLeft: true });
+
+    expect(m.updateCommitment).toHaveBeenCalledWith("todo-1", "u-1", { status: "DISMISSED" });
+  });
+
+  it("keeps the to-do when the reply may have left", async () => {
+    await settleFollowUpAfterFailedSend("u-1", "todo-1", { nothingLeft: false });
+
+    expect(m.updateCommitment).not.toHaveBeenCalled();
+  });
+
+  it("reports a failed dismiss without throwing (the stray to-do is harmless)", async () => {
+    m.updateCommitment.mockRejectedValueOnce(new Error("db down"));
+
+    await expect(
+      settleFollowUpAfterFailedSend("u-1", "todo-1", { nothingLeft: true }),
+    ).resolves.toBeUndefined();
+    expect(m.captureDbFailure).toHaveBeenCalledTimes(1);
   });
 });
