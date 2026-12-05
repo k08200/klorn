@@ -95,9 +95,19 @@ const FIGURE = /[\p{Nd}\p{Sc}]/u;
  * dollars", "오천 원 환불"). Dates and meetings are left to the promise check.
  */
 const MONEY_WORDS =
-  /\b(?:refunds?|payments?|pay|paid|prices?|pricing|costs?|fees?|invoices?|deposits?|discounts?|transfers?|amounts?|dollars?|euros?|won|yuan)\b|환불|결제|입금|송금|가격|비용|금액|할인|수수료|계약금|退款|付款|转账|汇款|价格|费用|金额|折扣|定金|元/iu;
+  /\b(?:refunds?|payments?|pay|paid|prices?|pricing|costs?|fees?|invoices?|deposits?|discounts?|transfers?|amounts?|dollars?|euros?|yuan)\b|환불|결제|입금|송금|가격|비용|금액|할인|수수료|계약금|退款|付款|转账|汇款|价格|费用|金额|折扣|定金|[零一二三四五六七八九十百千万两]元/iu;
 /** A reply may not carry its own copy of the fixed-line marker into the promise check. */
 const FIXED_LINE_MARKER = /<\/?\s*klorn_fixed_line\s*>/giu;
+
+/** Removes the marker until none is left: one pass would let a nested copy rejoin. */
+function withoutMarkers(text: string): string {
+  let current = text;
+  for (;;) {
+    const next = current.replace(FIXED_LINE_MARKER, "");
+    if (next === current) return current;
+    current = next;
+  }
+}
 const HANGUL = /\p{Script=Hangul}/u;
 const HAN = /\p{Script=Han}/u;
 const KANA = /[\p{Script=Hiragana}\p{Script=Katakana}]/u;
@@ -357,7 +367,7 @@ async function modelCheck(input: {
   followUpLine?: string;
 }): Promise<UnattendedDraft> {
   const replyBlock = `Reply to check:\n${wrapUntrusted(
-    input.followUpLine ? input.reply.replace(FIXED_LINE_MARKER, "") : input.reply,
+    input.followUpLine ? withoutMarkers(input.reply) : input.reply,
     "reply:draft",
   )}`;
   const commitsCall = input.followUpLine
