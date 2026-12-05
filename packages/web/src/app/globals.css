@@ -1024,6 +1024,15 @@ body {
   outline-offset: 2px;
 }
 
+/* For a control on a solid coloured surface, such as a toast: the accent ring
+   can vanish into the fill, and an outset ring lands on the page behind it.
+   It draws the ring inside the control, in the control's own text colour,
+   which already contrasts with that fill. */
+.focus-ring-on-fill:focus-visible {
+  outline-color: currentColor;
+  outline-offset: -2px;
+}
+
 /* ── Selection ──────────────────────────────────── */
 ::selection {
   background: rgba(125, 211, 252, 0.55);

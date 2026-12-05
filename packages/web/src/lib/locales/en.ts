@@ -815,6 +815,7 @@ const en: Record<string, string> = {
   "settings.apiKeys.activity.reason.exception": "Unexpected error",
   "settings.apiKeys.activity.tool.create_draft": "Created a draft",
   "settings.apiKeys.activity.tool.unknown": "Other action",
+  "settings.apiKeys.activity.loaded": "Recent actions: {count}",
   "settings.apiKeys.activity.limitNote": "Showing the latest {count} actions.",
   "settings.apiKeys.activity.retry": "Try again",
   "settings.connectedApps.title": "Connected apps",

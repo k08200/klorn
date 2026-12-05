@@ -5,6 +5,7 @@
  * ever drops a copy it can get back. Every refusal below is a row whose HTML
  * would be unrecoverable if the sweep took it.
  */
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const prismaMock = vi.hoisted(() => ({
@@ -96,6 +97,25 @@ describe("cutoff", () => {
     expect(htmlBodyPruneCutoff(NOW).getTime()).toBe(
       NOW.getTime() - HTML_BODY_RETENTION_DAYS * DAY_MS,
     );
+  });
+
+  it("keeps .env.example telling operators the real window", () => {
+    // The window is a number an operator reads off .env.example before
+    // deciding whether to turn the sweep on. Changing the constant without
+    // the line is a silent lie about how much mail keeps its HTML — it had
+    // already drifted once, within a day of shipping.
+    const envExample = readFileSync(new URL("../../../../.env.example", import.meta.url), "utf-8");
+    const line = envExample.split("\n").find((l) => l.includes("HTML_BODY_PRUNE_ENABLED"));
+    expect(line, "HTML_BODY_PRUNE_ENABLED is not documented in .env.example").toBeTruthy();
+    expect(line).toContain(`after ${HTML_BODY_RETENTION_DAYS}d`);
+  });
+
+  it("keeps the window inside a range a human chose", () => {
+    // Not a pin on the exact number — that would churn on every tuning pass.
+    // This catches the typo that silently disables the sweep (0) or keeps
+    // everything forever (3000), neither of which any test above would see.
+    expect(HTML_BODY_RETENTION_DAYS).toBeGreaterThanOrEqual(7);
+    expect(HTML_BODY_RETENTION_DAYS).toBeLessThanOrEqual(180);
   });
 
   it("selects on createdAt, not the forgeable receivedAt header", async () => {
