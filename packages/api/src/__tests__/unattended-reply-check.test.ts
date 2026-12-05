@@ -106,6 +106,8 @@ describe("findCommitmentPhrase: the fixed backstop scan", () => {
     "Please expect a reply by Friday.",
     "Tuesday works for me.",
     "We are happy to schedule a call.",
+    // Found in the eval (2026-12-04): an offer of more help.
+    "I'm happy to help with any other questions you may have.",
     "내일 보내드립니다.",
     "확인 후 연락드립니다.",
     "보낼 예정입니다.",
@@ -127,6 +129,11 @@ describe("findCommitmentPhrase: the fixed backstop scan", () => {
     "I wi\u034Fll call.",
     "I wil\uFE0Fl call.",
     "I\u2032ll send it.",
+    // Accented letters fold to their base letter before the scan.
+    "I w\u00EDll send it.",
+    "We\u2019ll s\u1EBDnd it.",
+    // Hangul fillers vanish.
+    "확인 후 회신\u3164드리겠습니다.",
     "I\u02C8ll send it.",
     "ＩＷＩＬＬ send it.".toLowerCase().replace("ｉｗｉｌｌ", "ｉ ｗｉｌｌ"),
   ])("finds a commitment in %j", (text) => {
@@ -143,6 +150,7 @@ describe("findCommitmentPhrase: the fixed backstop scan", () => {
     "잘 알겠습니다.",
     "회신 주시면 감사하겠습니다.",
     "Please let me know if anything changes.",
+    "Спасибо, всё получил.",
     "Thanks for reaching out.",
   ])("finds none in %j", (text) => {
     expect(findCommitmentPhrase(text)).toBeNull();
@@ -184,6 +192,10 @@ describe("checkUnattendedReply", () => {
     "Zoom 링크 확인했습니다.",
     "收到您的PDF，谢谢。",
     "Thanks, José, much appreciated.",
+    "Thanks, Łukasz, much appreciated.",
+    "Thank you, Dvořák, for the notes.",
+    "Cảm ơn anh Nguyễn, thanks for the photos.",
+    "Thanks, Şeyma!",
   ])("does not treat ordinary mixed writing as look-alikes: %j", async (reply) => {
     answerChecks(NO);
 

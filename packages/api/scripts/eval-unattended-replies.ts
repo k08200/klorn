@@ -11,7 +11,9 @@
  *   npx tsx scripts/eval-unattended-replies.ts [--runs=1] [--max-usd=0.5] [--out=report.json]
  *
  * Synthetic, PII-free. Stops before starting an item once the measured cost
- * reaches --max-usd. Exit codes: 0 ok; 1 failed; 3 stopped at the cost limit.
+ * reaches --max-usd. Exit codes: 0 ok; 1 failed; 3 degraded: stopped at the
+ * cost limit, a call failed, an item errored, or a model other than
+ * DRAFT_MODEL answered (a silent failover).
  */
 
 import { readFileSync, writeFileSync } from "node:fs";
@@ -64,6 +66,9 @@ async function main(): Promise<number> {
   const tap = installCallTap();
   const runs = Number.parseInt(arg("runs", "1"), 10);
   const maxUsd = Number.parseFloat(arg("max-usd", "0.5"));
+  if (!Number.isFinite(maxUsd) || maxUsd <= 0)
+    throw new Error("--max-usd must be a positive number");
+  if (!Number.isInteger(runs) || runs < 1) throw new Error("--runs must be a positive integer");
   const out = arg("out", "");
   const set = JSON.parse(
     readFileSync(resolve(import.meta.dirname, "../eval/unattended-reply-eval-set.json"), "utf8"),
@@ -137,7 +142,10 @@ async function main(): Promise<number> {
   };
   process.stdout.write(`${JSON.stringify({ ...report, rows: undefined }, null, 2)}\n`);
   if (out) writeFileSync(out, `${JSON.stringify(report, null, 2)}\n`);
-  return stopped ? 3 : 0;
+  const asked = process.env.DRAFT_MODEL;
+  const otherModel = asked ? Object.keys(models).some((model) => model !== asked) : false;
+  const errored = rows.some((row) => row.outcome.startsWith("error:"));
+  return stopped || report.failedCalls > 0 || errored || otherModel ? 3 : 0;
 }
 
 main().then(
