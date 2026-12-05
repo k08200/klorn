@@ -15,7 +15,12 @@
 import { prisma } from "../db.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { markLinkedInboxForReconnect } from "./gmail.js";
-import { outlookStableId, syncOutlookInbox, syncOutlookMessage } from "./outlook-sync.js";
+import {
+  outlookStableId,
+  type RestoreOptions,
+  syncOutlookInbox,
+  syncOutlookMessage,
+} from "./outlook-sync.js";
 import { resolveAccessToken, resolveOutlookBearer } from "./outlook-token.js";
 import { recordSyncError, syncSucceededFields } from "./sync-error-code.js";
 
@@ -117,6 +122,7 @@ export async function syncOutlookMessageForUser(
   userId: string,
   linkedInboxAccountId: string,
   stableId: string,
+  restore: RestoreOptions = {},
 ): Promise<{ emailId: string } | null> {
   const bearer = await resolveOutlookBearer(userId, linkedInboxAccountId);
   if (!bearer) return null;
@@ -125,5 +131,6 @@ export async function syncOutlookMessageForUser(
   return syncOutlookMessage(
     { userId, email: bearer.email, accessToken: bearer.accessToken, linkedInboxAccountId },
     stableId.slice(prefix.length),
+    restore,
   );
 }

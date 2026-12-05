@@ -149,6 +149,7 @@ function isGraphLink(url: string): boolean {
 async function persistOutlookMessage(
   args: OutlookMessageArgs,
   msg: GraphMessage & { id: string },
+  restore: RestoreOptions = {},
 ): Promise<{ emailId: string; isNew: boolean }> {
   const from = formatAddress(msg.from);
   const to = formatAddress(msg.toRecipients?.[0]);
@@ -198,8 +199,14 @@ async function persistOutlookMessage(
       // Self-sent detection and commitment senderIsUser compare against
       // THIS mailbox's address, not the primary Google account.
       userEmail: args.email,
+      ...(restore.restoreEmailId ? { restoreEmailId: restore.restoreEmailId } : {}),
     },
   );
+}
+
+/** The undo of a mail cleanup action: the row comes back under its old id, unjudged. */
+export interface RestoreOptions {
+  restoreEmailId?: string;
 }
 
 function reportPersistFailure(args: OutlookMessageArgs, graphId: string, err: unknown): void {
@@ -230,6 +237,7 @@ export function outlookStableId(mailbox: string, graphId: string): string {
 export async function syncOutlookMessage(
   args: OutlookMessageArgs,
   graphId: string,
+  restore: RestoreOptions = {},
 ): Promise<{ emailId: string } | null> {
   // encodeURIComponent leaves "." alone, and a "." or ".." segment would be
   // collapsed by the URL parser into another Graph path (`/me`).
@@ -254,7 +262,7 @@ export async function syncOutlookMessage(
   }
   const msg = (await res.json()) as GraphMessage | null;
   if (!msg?.id) return null;
-  const persisted = await persistOutlookMessage(args, { ...msg, id: msg.id });
+  const persisted = await persistOutlookMessage(args, { ...msg, id: msg.id }, restore);
   return { emailId: persisted.emailId };
 }
 

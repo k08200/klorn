@@ -58,6 +58,7 @@ const GRAPH_BASE = "https://graph.microsoft.com/v1.0";
 const FOLDER_TRASH = "deleteditems";
 const FOLDER_ARCHIVE = "archive";
 const FOLDER_INBOX = "inbox";
+const FOLDER_JUNK = "junkemail";
 
 // Fallback when a created draft carries no webLink — the CreateDraftResult
 // contract requires a url the UI can open.
@@ -560,6 +561,18 @@ export const outlookMailActions: MailProviderActions = {
     ),
 
   unarchive: (userId, messageId, linkedInboxAccountId) =>
+    messageAction(userId, messageId, linkedInboxAccountId, (ctx, id) =>
+      graphCall(ctx, "POST", `/me/messages/${id}/move`, { destinationId: FOLDER_INBOX }),
+    ),
+
+  // Report spam / not spam (mail cleanup PR2): a move to Junk Email and back,
+  // inside Mail.ReadWrite. The immutable id survives the move.
+  markSpam: (userId, messageId, linkedInboxAccountId) =>
+    messageAction(userId, messageId, linkedInboxAccountId, (ctx, id) =>
+      graphCall(ctx, "POST", `/me/messages/${id}/move`, { destinationId: FOLDER_JUNK }),
+    ),
+
+  unmarkSpam: (userId, messageId, linkedInboxAccountId) =>
     messageAction(userId, messageId, linkedInboxAccountId, (ctx, id) =>
       graphCall(ctx, "POST", `/me/messages/${id}/move`, { destinationId: FOLDER_INBOX }),
     ),

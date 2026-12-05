@@ -200,6 +200,9 @@ model User {
   slackMessages              SlackMessage[]
   kakaoImports               KakaoImport[]
   kakaoImportMessages        KakaoImportMessage[]
+  mailActionPlans            MailActionPlan[]
+  mailActionBatches          MailActionBatch[]
+  mailActionItems            MailActionItem[]
 }
 
 enum UserRole {
@@ -885,6 +888,8 @@ model LinkedInboxAccount {
 enum ImapMoveRole {
   TRASH
   ARCHIVE
+  // An IMAP "report spam": parked in the account's \Junk folder (mail cleanup PR2).
+  JUNK
 }
 
 // Where a message went when Klorn moved it out of a Naver or iCloud INBOX with
@@ -926,6 +931,81 @@ model ImapMovedMessage {
   @@index([createdAt])
   // The cascade from User, and the per-user lookup.
   @@index([userId])
+}
+
+/// docs/design/mail-cleanup-actions.md (PR2): a server-side dry run of a mail
+/// action over a selector. The ids are resolved and pinned here (idsHash) when
+/// the plan is made; confirming runs exactly those ids, once, within 15 minutes.
+/// No mail text: the selector is the user's own filter values, and the summary
+/// shown to the user (count, top senders, sample) is computed at read time.
+model MailActionPlan {
+  id             String    @id @default(uuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  action         String // trash | archive | spam | not_spam
+  selector       Json
+  emailIds       String[]
+  idsHash        String
+  count          Int
+  source         String // UI | CHAT | TELEGRAM | MAC
+  conversationId String?
+  expiresAt      DateTime
+  consumedAt     DateTime?
+  cancelledAt    DateTime?
+  batchId        String?
+  createdAt      DateTime  @default(now())
+
+  @@index([userId, createdAt])
+}
+
+/// One mail action as the user asked for it: what, how many, how it went, and
+/// until when it can be undone. Its items are the per-mail ledger. At most one
+/// RUNNING batch of more than 100 mails per user is enforced by the partial
+/// unique index "MailActionBatch_one_background_run" (raw SQL in the migration).
+model MailActionBatch {
+  id            String           @id @default(uuid())
+  userId        String
+  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  action        String // trash | archive | spam | not_spam
+  source        String // UI | CHAT | TELEGRAM | MAC
+  planId        String?
+  status        String           @default("RUNNING") // RUNNING | DONE | PARTIAL | FAILED | UNDONE
+  requested     Int
+  succeeded     Int              @default(0)
+  failed        Int              @default(0)
+  undoExpiresAt DateTime
+  undoneAt      DateTime?
+  claimedAt     DateTime?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  items         MailActionItem[]
+
+  @@index([userId, createdAt])
+}
+
+/// One mail of a batch: the provider id and account it was acted on in, what
+/// lane it had, and how it went. Keyed for the spam-lane suppression by
+/// (userId, providerMessageId). Purged 30 days after it was written.
+model MailActionItem {
+  id                   String          @id @default(uuid())
+  batchId              String
+  batch                MailActionBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  userId               String
+  user                 User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  emailId              String
+  providerMessageId    String
+  linkedInboxAccountId String?
+  provider             String
+  priorTier            String?
+  status               String          @default("PENDING") // PENDING | DONE | FAILED | UNDONE | UNDO_FAILED
+  failureCode          String?
+  restoredMessageId    String?
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+
+  @@index([userId, providerMessageId])
+  @@index([batchId])
+  @@index([createdAt])
 }
 
 model Task {
