@@ -2776,6 +2776,67 @@ const ko: Record<string, string> = {
   "mailSubscriptions.row.linkHint": "이 발신자는 자체 페이지에서 마무리해야 합니다.",
   "mailSubscriptions.row.openLink": "구독 취소 페이지 열기",
   "mailSubscriptions.row.newTab": "(새 탭에서 열림)",
+  "mailSubscriptions.action.unsubscribeConfirm": "구독 취소…",
+  "mailSubscriptions.row.needsConfirmation":
+    "일괄 처리 안 됨: 이메일로 구독을 취소하는 발신자입니다. 따로 확인하세요.",
+  "mailSubscriptions.row.capped": "오늘의 구독 취소 한도에 도달했습니다. 내일 다시 시도하세요.",
+  "mailSubscriptions.row.notDone": "구독을 취소하지 못했습니다. 따로 시도하세요.",
+  "mailSubscriptions.bulk.label": "선택한 구독",
+  "mailSubscriptions.bulk.select": "일괄 구독 취소에 선택",
+  "mailSubscriptions.bulk.notEligible": "따로 확인",
+  "mailSubscriptions.bulk.selected": "{max}개 중 {count}개 선택",
+  "mailSubscriptions.bulk.clear": "선택 해제",
+  "mailSubscriptions.bulk.unsubscribe": "{count}개 구독 취소…",
+  "mailSubscriptions.bulk.confirmTitle": "발신자 {count}곳의 구독을 취소할까요?",
+  "mailSubscriptions.bulk.explain":
+    "Klorn이 아래 각 목록에 목록이 제공하는 원클릭 요청으로 발송 중지를 요청합니다. 실제로 멈추기까지 최대 2일이 걸릴 수 있습니다.",
+  "mailSubscriptions.bulk.alsoArchive": "기존 메일도 보관",
+  "mailSubscriptions.bulk.capsNote":
+    "Klorn은 하루에 보내는 구독 취소 요청 수에 한도가 있으며, 넘는 것은 내일로 남겨 둡니다.",
+  "mailSubscriptions.bulk.confirm": "구독 취소",
+  "mailSubscriptions.bulk.confirmArchive": "구독 취소 후 보관",
+  "mailSubscriptions.bulk.result":
+    "{done}곳 구독 취소, {skipped}곳은 처리 안 됨. 메일 {archived}통 보관.",
+  "senderUnsubscribe.title": "{sender} 구독을 취소할까요?",
+  "senderUnsubscribe.titleBare": "구독을 취소할까요?",
+  "senderUnsubscribe.loading": "이 목록의 구독 취소 방법을 확인하는 중…",
+  "senderUnsubscribe.account.primary": "기본 계정",
+  "senderUnsubscribe.method.oneClick":
+    "Klorn이 목록이 제공하는 원클릭 요청으로 발송 중지를 요청합니다. 실제로 멈추기까지 최대 2일이 걸릴 수 있습니다.",
+  "senderUnsubscribe.method.mailtoFallback":
+    "목록이 응답하지 않으면 Klorn이 {account}에서 {recipient}(으)로 구독 취소 메일을 보냅니다.",
+  "senderUnsubscribe.method.mailto":
+    "Klorn이 {account}에서 {recipient}(으)로 구독 취소 메일을 보냅니다.",
+  "senderUnsubscribe.method.link":
+    "이 목록은 자체 페이지({host})에서 구독을 취소합니다. Klorn이 페이지를 열어 드리면 거기서 마무리하세요.",
+  "senderUnsubscribe.method.linkUnknownHost": "발신자 사이트",
+  "senderUnsubscribe.receiptNote": "Klorn은 그 메일의 발송 기록을 보관합니다.",
+  "senderUnsubscribe.cannotUndo": "되돌릴 수 없습니다.",
+  "senderUnsubscribe.alsoArchive": "이 발신자의 기존 메일 {count}통도 보관",
+  "senderUnsubscribe.archiveTooMany":
+    "이 발신자의 메일이 너무 많아 한 번에 보관할 수 없습니다. 메일 목록에서 보관하세요.",
+  "senderUnsubscribe.archiveUndoNote":
+    "별표한 메일은 남겨 둡니다. 보관은 '최근 정리'에서 되돌릴 수 있습니다.",
+  "senderUnsubscribe.confirm": "구독 취소",
+  "senderUnsubscribe.confirmArchive": "구독 취소 후 보관",
+  "senderUnsubscribe.error.receipt":
+    "발송 기록을 남기지 못해 아무것도 보내지 않았습니다. 다시 시도하세요.",
+  "senderUnsubscribe.error.noInfo": "이 발신자의 메일에는 구독 취소 정보가 없습니다.",
+  "senderUnsubscribe.error.notFound": "이 메일을 더 이상 찾을 수 없습니다.",
+  "senderUnsubscribe.error.failed": "구독을 취소하지 못했습니다. 다시 시도하세요.",
+  "senderUnsubscribe.toast.done": "구독을 취소했습니다.",
+  "senderUnsubscribe.toast.doneArchived": "구독을 취소했습니다. 메일 {count}통을 보관합니다.",
+  "senderUnsubscribe.toast.doneArchiveBusy":
+    "구독을 취소했습니다. 다른 정리가 아직 진행 중이라 보관하지 않았습니다. 나중에 다시 시도하세요.",
+  "senderUnsubscribe.toast.link": "목록의 구독 취소 페이지를 열었습니다. 거기서 마무리하세요.",
+  "senderUnsubscribe.toast.linkArchived":
+    "목록의 구독 취소 페이지를 열었습니다. 메일 {count}통을 보관합니다.",
+  "senderUnsubscribe.error.cannotSend":
+    "이 목록은 이메일로 구독을 취소하는데, 이 계정은 Klorn에서 메일을 보낼 수 없습니다. 해당 계정의 메일 앱에서 구독을 취소하세요.",
+  "senderUnsubscribe.error.recipientChanged":
+    "이 목록의 구독 취소 메일 주소가 바뀌었습니다. 아무것도 보내지 않았습니다. 다시 확인하세요.",
+  "senderUnsubscribe.toast.doneArchiveFailed":
+    "구독을 취소했습니다. 보관은 실행되지 않았으니 메일 목록에서 보관하세요.",
   // Legacy chrome, command palette, Mail v1 and briefing copy (UI audit 2026-10-15).
   "assistantDock.open": "어시스턴트 열기",
   "commandPalette.approvalsHint": "승인을 기다리는 항목",
