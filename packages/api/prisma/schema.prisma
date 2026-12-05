@@ -161,6 +161,7 @@ model User {
   teams                      Team[]
   orgMembership              OrgMembership?
   availabilityGrant          AvailabilityGrant?
+  contactAutonomyGrants      ContactAutonomyGrant[]
   commitments                Commitment[]
   feedbackEvents             FeedbackEvent[]
   decisionLabels             DecisionLabel[]
@@ -188,6 +189,8 @@ model User {
   sendClaims                 SendClaim[]
   learnedRules               LearnedRule[]
   apiKeys                    ApiKey[]
+  mcpOAuthGrants             McpOAuthGrant[]
+  mcpOAuthTokens             McpOAuthToken[]
   mcpWriteAudits             McpWriteAudit[]
   dataExportAudits           DataExportAudit[]
   ruleChangeAudits           RuleChangeAudit[]
@@ -230,6 +233,59 @@ model ApiKey {
   @@index([userId])
 }
 
+enum McpOAuthTokenKind {
+  access
+  refresh
+}
+
+/// One app (Claude, ChatGPT) the user connected to POST /api/mcp on the
+/// consent page (step A7, docs/mcp/oauth-authorization-server.md). Created by
+/// the first token exchange, never at approval, under the id its authorisation
+/// code was issued with. Revoking it ends every token minted from it.
+model McpOAuthGrant {
+  id             String           @id
+  userId         String
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The allowlisted client metadata URL (mcp-oauth/clients.ts).
+  clientId       String
+  /// Our allowlist's name for it at consent, never the client's own.
+  clientLabel    String
+  /// What the user allowed. As for ApiKey, read_write is honoured only while
+  /// MCP_WRITE_TOOLS_ENABLED is on.
+  permission     ApiKeyPermission
+  resource       String
+  /// When the user approved, and which consent wording (Google Limited Use).
+  consentedAt    DateTime
+  consentVersion String
+  createdAt      DateTime         @default(now())
+  lastUsedAt     DateTime?
+  revokedAt      DateTime?
+  tokens         McpOAuthToken[]
+
+  @@index([userId])
+}
+
+/// An access or refresh token of a grant, stored only as its SHA-256 digest. A
+/// rotated refresh token stays until it expires, so a replay is recognised.
+model McpOAuthToken {
+  id        String            @id @default(uuid())
+  grantId   String
+  grant     McpOAuthGrant     @relation(fields: [grantId], references: [id], onDelete: Cascade)
+  /// The grant's user.
+  userId    String
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      McpOAuthTokenKind
+  tokenHash String            @unique
+  createdAt DateTime          @default(now())
+  expiresAt DateTime
+  /// Refresh tokens only: when it was exchanged for the next pair.
+  rotatedAt DateTime?
+
+  @@index([grantId, expiresAt])
+  @@index([userId])
+  @@index([expiresAt])
+}
+
 /// One row per MCP write-tool call (step A2a of
 /// docs/providers/unified-platform-plan.md): what an agent tried to change,
 /// through which key, and how it ended. Nothing is written while
@@ -248,8 +304,9 @@ model ApiKey {
 /// SHA-256 over the canonical JSON of the arguments. Rows are swept after 90
 /// days by log-retention.ts, removed with the User (cascade) and by purgeUserData.
 ///
-/// apiKeyId is deliberately NOT a foreign key: the history must outlive the key
-/// (revoke today, row removal tomorrow) and a read of "writes per key" only
+/// apiKeyId is the ApiKey id, or `oauth:<grantId>` for an app connected through
+/// MCP OAuth. It is deliberately NOT a foreign key: the history must outlive the
+/// key (revoke today, row removal tomorrow) and a read of "writes per key" only
 /// needs the id.
 model McpWriteAudit {
   id       String @id @default(uuid())
@@ -1511,6 +1568,10 @@ model Notification {
   // NULLs are DISTINCT in the unique index, so ordinary notifications never
   // collide — the winner of the create is the only caller that sends the push.
   dedupeKey       String?
+  /// The ContactAutonomyGrant an unattended reply relied on (ledger rows of the
+  /// auto-mode and rule sweeps); null on every other notification. Written
+  /// with the ledger, before the send, so a failed send names it too.
+  autonomyGrantId String?
   // When the user cleared this row from the bell ("Clear all"); null = shown.
   // A cleared row is kept, read, out of the bell, so the "already notified?"
   // reads that look back over bell rows (urgent mail, the day's briefing,
@@ -1911,6 +1972,12 @@ model EmailMessage {
   snippet                 String? // Gmail snippet (preview text)
   body                    String? // Full plain-text body
   htmlBody                String? // Full HTML body (for rich rendering)
+  /// When the retention sweep cleared `htmlBody` to reclaim storage
+  /// (mail/html-body-prune.ts). The column is the ONLY way to tell a pruned
+  /// row from genuinely-plain mail that never had HTML: without it the reader
+  /// would re-fetch every text-only mail on every open. Set = the reader may
+  /// rehydrate from the provider; null = `htmlBody` is the whole truth.
+  htmlBodyPrunedAt        DateTime?
   labels                  String[] // Gmail labels: ["INBOX", "UNREAD", "IMPORTANT"]
   // List-Unsubscribe (RFC 2369) parsed at Gmail sync; IMAP/Outlook don't
   // fetch the header yet, so their rows stay NULL — same "NULL until synced
@@ -1942,6 +2009,18 @@ model EmailMessage {
   // (step E1a). Set only for mail Klorn receives itself (KLORN); null for every
   // other provider. Shown and acted on in E4 (L13).
   authentication          Json?
+  /// The receiving server's DMARC verdict for the From domain, set on create:
+  /// Gmail's own Authentication-Results (gmail-fetch.ts gmailDmarcPass) or the
+  /// Klorn mailbox's `authentication.dmarc`. Null = no verdict (Outlook, IMAP,
+  /// older mail, or a Gmail row where Gmail left no usable verdict). Every
+  /// unattended reply (auto-mode and EmailRule) is refused unless it is true.
+  dmarcPass               Boolean?
+  /// The RFC 3834 headers of the mail as received (mail/auto-response-headers.ts:
+  /// Auto-Submitted, Precedence, List-Id, X-Autoreply, X-Autorespond,
+  /// X-Auto-Response-Suppress), set on create by the producers that read headers
+  /// (Gmail, the Klorn mailbox). Null = not captured (IMAP, Outlook, older
+  /// mail): every unattended reply is refused for it, as for machine mail.
+  autoResponseHeaders     Json?
   needsReply              Boolean           @default(false)
   needsReplyReason        String?
   needsReplyConfidence    Float             @default(0.0)
@@ -2191,8 +2270,8 @@ model AttentionItem {
   // overrideAttentionTier sets it. Every learning reader (sender priors, tier
   // history, correction examples, calibration) skips a row with this stamp, and
   // anything that replaces the tier with a judge or human decision clears it.
-  // agentTierKeyId is the ApiKey id, deliberately not a foreign key so the
-  // history outlives the key (same as McpWriteAudit.apiKeyId).
+  // agentTierKeyId holds the same id as McpWriteAudit.apiKeyId (an ApiKey id or
+  // `oauth:<grantId>`), and is not a foreign key for the same reason.
   agentTierSetAt DateTime?
   agentTierKeyId String?
 
@@ -2558,12 +2637,12 @@ model SentMessage {
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  gmailId  String
-  threadId String?
-  to       String
-  subject  String
-  sentAt   DateTime
-  inbox    String // "primary" | LinkedInboxAccount id — where a live read must go
+  gmailId         String
+  threadId        String?
+  to              String
+  subject         String
+  sentAt          DateTime
+  inbox           String // "primary" | LinkedInboxAccount id — where a live read must go
   /// Who sent it (2026-10-31): "user" (a manual send through Klorn),
   /// "approved" (agent-drafted, the user approved the exact bytes),
   /// "auto_reply" (an autonomous reply), "unsubscribe" (a mailto unsubscribe).
@@ -2571,12 +2650,16 @@ model SentMessage {
   /// (counted as the user's own mail). Legacy rows were labelled from send-time records by
   /// migration 20261101000000_sent_message_origin_backfill. See SentOrigin in
   /// sent-messages.ts.
-  origin   String?
+  origin          String?
+  /// The ContactAutonomyGrant an unattended reply relied on (origin
+  /// "auto_reply"); null otherwise. Best-effort, like the row itself.
+  autonomyGrantId String?
 
   createdAt DateTime @default(now())
 
   @@unique([userId, gmailId])
   @@index([userId, sentAt])
+  @@index([userId, threadId])
 }
 
 /// Deterministic floor for USER-INITIATED sends (POST /api/email/send and
@@ -2727,6 +2810,13 @@ model Commitment {
   // Who owes the action. USER = "I will send X" (we owe), COUNTERPARTY = "Sarah
   // will send X" (they owe), TEAM = shared, UNKNOWN = couldn't tell.
   owner       CommitmentOwner  @default(USER)
+  /// Who wrote the message the promise was read from, which is not who has to
+  /// act (`owner`): "I'll send it" in a received mail is the counterparty's,
+  /// and a to-do Klorn opens after writing to someone for the user is KLORN's.
+  /// Set when the row is created and never changed by re-ingestion (a reply
+  /// quoting the promise is written by someone else). UNKNOWN for rows from
+  /// before it was recorded (migration 20261202020000_commitment_made_by).
+  madeBy      CommitmentAuthor @default(UNKNOWN)
 
   counterpartyName  String?
   counterpartyEmail String? // lowercased sender email; set by ingestion pipeline
@@ -2809,6 +2899,14 @@ enum CommitmentOwner {
   USER
   COUNTERPARTY
   TEAM
+  UNKNOWN
+}
+
+/// Who wrote the words a commitment was read from (Commitment.madeBy).
+enum CommitmentAuthor {
+  USER
+  KLORN
+  COUNTERPARTY
   UNKNOWN
 }
 
@@ -3141,6 +3239,57 @@ enum AvailabilityScope {
 
 /// A member's consent to share free/busy (start and end times only) with
 /// their organization. Default NONE; revocable; read on every query.
+/// The user's explicit consent, per contact and per action, for Klorn to act
+/// unattended toward that person (epic #1844, "per-contact consent"). Only the
+/// user writes it (session-authenticated routes; guard test
+/// autonomy-grant-write-guard.test.ts). Append-only: a (re)grant inserts a new
+/// row and a revoke only sets revokedAt, so the id stamped on an unattended
+/// action names the exact consent episode it relied on. At most one active row
+/// per (userId, inbox, address, action) is enforced by the partial unique index
+/// "ContactAutonomyGrant_one_active" (raw SQL in the migration).
+model ContactAutonomyGrant {
+  id            String                @id @default(uuid())
+  userId        String
+  user          User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Who granted it: the user today; a delegated assistant later.
+  grantedBy     String
+  /// "primary" or a LinkedInboxAccount id: consent covers mail that arrived
+  /// on that inbox only (EmailMessage.linkedInboxAccountId, null = primary).
+  inbox         String
+  /// The user's own address on that inbox when the grant was made (primary:
+  /// UserToken.googleEmail; linked: LinkedInboxAccount.email), lowercased.
+  /// Consent counts only while the inbox still has this address, so a grant
+  /// can never carry over to a different account reconnected as "primary".
+  inboxAddress  String
+  /// Exact mailbox, lowercase, plain ASCII (senderMailbox). Never a domain.
+  address       String
+  action        AutonomyAction
+  grantedVia    AutonomyGrantVia
+  grantedAt     DateTime              @default(now())
+  /// Honoured by the read predicate; no UI sets it yet.
+  expiresAt     DateTime?
+  revokedAt     DateTime?
+  revokedReason AutonomyRevokeReason?
+
+  @@index([userId, inbox, inboxAddress, address, action], map: "ContactAutonomyGrant_lookup_idx")
+}
+
+/// Unattended actions a contact can be granted. New actions add values here.
+enum AutonomyAction {
+  REPLY
+}
+
+enum AutonomyGrantVia {
+  SETTINGS
+  SUGGESTION
+}
+
+enum AutonomyRevokeReason {
+  USER
+  INBOX_UNLINKED
+  EXPIRED
+}
+
 model AvailabilityGrant {
   userId    String            @id
   user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)

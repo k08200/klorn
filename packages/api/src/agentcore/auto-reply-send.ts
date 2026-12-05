@@ -1,6 +1,22 @@
-import { mintReceipt, sendEmailPayloadHash } from "../judge/attention-floor.js";
+import {
+  ActionReceiptMismatchError,
+  ActionReceiptSchemaError,
+  mintReceipt,
+  sendEmailPayloadHash,
+} from "../judge/attention-floor.js";
 import { AutoReplyBlockedByOrgError, orgCeilingsFor } from "../org/ceilings.js";
+import { logDbFailure } from "../report-db-failure.js";
+import { AutoReplyConsentWithdrawnError, AutoReplyThreadSlotError } from "./auto-reply-refusals.js";
+import { FloorReceiptRequiredError } from "./floor-receipt-error.js";
 import { executeToolCall } from "./tool-executor.js";
+import { type Consent, consentStillHolds } from "./unattended-consent.js";
+import { claimThreadSlotForEmail, releaseThreadSlotForEmail } from "./unattended-thread-slot.js";
+
+export {
+  AutoReplyConsentWithdrawnError,
+  AutoReplyRefusedError,
+  AutoReplyThreadSlotError,
+} from "./auto-reply-refusals.js";
 
 // A single RFC-ish email address: no whitespace, comma, semicolon, or angle
 // brackets, exactly one "@", and a dotted domain. Rejects a crafted From header
@@ -88,9 +104,14 @@ export async function sendAutoReplyViaFloor(
   subject: string,
   body: string,
   // The EmailMessage id being replied to. The executor resolves the source row
-  // server-side and sends from THAT account (per-account routing, Phase 1) —
-  // routing metadata only, deliberately outside the hashed payload bytes.
-  inReplyToEmailId?: string,
+  // server-side, sends from THAT account (per-account routing, Phase 1), and,
+  // because this caller is an unattended reply, threads the reply into the
+  // original conversation and marks it Auto-Submitted (RFC 3834). Routing and
+  // threading metadata only, deliberately outside the hashed payload bytes.
+  inReplyToEmailId: string,
+  // The per-contact consent this send relies on (epic #1844, unattended-consent.ts):
+  // re-checked below, last, and its grant id stamped on the SentMessage.
+  consent: Consent,
 ): Promise<void> {
   // An organization ceiling (org/ceilings.ts) is re-checked at the floor: the
   // pre-LLM guard already skipped this reply, unless the owner turned
@@ -103,6 +124,61 @@ export async function sendAutoReplyViaFloor(
     // smuggling). The caller's try/catch logs the skip.
     throw new Error("auto-reply recipient is not a single valid address");
   }
+  // Consent re-checked here, last, after the seconds-long draft: a revoke, an
+  // expiry, an account swap or an edited rule in that window stops the send.
+  if (!(await consentStillHolds(userId, consent, { inReplyToEmailId, recipient }))) {
+    throw new AutoReplyConsentWithdrawnError();
+  }
+  // The reply-loop guard (epic #1844, decision 6): this conversation's one
+  // unattended reply for 24h, taken atomically here, after every other check,
+  // so a refused send never spends it. Kept even if the send then fails.
+  const claimedAt = new Date();
+  const slot = await claimThreadSlotForEmail(userId, inReplyToEmailId, claimedAt);
+  if (slot !== "claimed") throw new AutoReplyThreadSlotError(slot);
+  try {
+    await sendClaimed(userId, recipient, subject, body, inReplyToEmailId, consent);
+  } catch (err) {
+    if (certainlyNotSent(err)) await giveSlotBack(userId, inReplyToEmailId, claimedAt);
+    throw err;
+  }
+}
+
+/**
+ * Errors known to come before any provider call, so nothing can have left: an
+ * `unsupported` answer, or one of the floor's receipt refusals (the only
+ * errors the executor throws; it folds the rest into { error }). An allowlist
+ * on purpose: Gmail can accept a send and still answer { error }, and an error
+ * this does not know may come after the send, so both keep the slot.
+ */
+function certainlyNotSent(err: unknown): boolean {
+  if (err instanceof AutoReplyNotSentError) return err.reason === "unsupported";
+  return (
+    err instanceof FloorReceiptRequiredError ||
+    err instanceof ActionReceiptMismatchError ||
+    err instanceof ActionReceiptSchemaError
+  );
+}
+
+/** Best effort: a slot that stays taken only holds the thread for 24h (safe). */
+async function giveSlotBack(userId: string, inReplyToEmailId: string, claimedAt: Date) {
+  try {
+    await releaseThreadSlotForEmail(userId, inReplyToEmailId, claimedAt);
+  } catch (err) {
+    logDbFailure("[AUTO-REPLY] thread slot give-back failed", err, {
+      ids: { userId, inReplyToEmailId },
+    });
+  }
+}
+
+/** Mint the receipt and send through the executor; resolves only on a proven send. */
+async function sendClaimed(
+  userId: string,
+  recipient: string,
+  subject: string,
+  body: string,
+  inReplyToEmailId: string,
+  consent: Consent,
+): Promise<void> {
   const receipt = mintReceipt({
     action: "send_email",
     // Metadata-only for autonomous sends — verifyReceipt checks payloadHash,
@@ -120,12 +196,16 @@ export async function sendAutoReplyViaFloor(
       to: recipient,
       subject,
       body,
-      ...(inReplyToEmailId ? { in_reply_to_email_id: inReplyToEmailId } : {}),
+      in_reply_to_email_id: inReplyToEmailId,
     },
     receipt,
     // The user never saw this reply before it left: the executor records it
-    // as an auto reply, never as mail the user wrote (sent-messages.ts).
-    { sentOrigin: "auto_reply" },
+    // as an auto reply, never as mail the user wrote (sent-messages.ts), and
+    // stamps the grant it relied on.
+    {
+      sentOrigin: "auto_reply",
+      ...(consent.kind === "grant" ? { autonomyGrantId: consent.grantId } : {}),
+    },
   );
   assertSendSucceeded(result);
 }

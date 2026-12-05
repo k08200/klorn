@@ -9,6 +9,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const executeToolCall = vi.fn(async (..._args: unknown[]) => "");
+// The floor's consent re-check is tested in auto-reply-send / autonomy-grants.
+vi.mock("../agentcore/unattended-consent.js", () => ({ consentStillHolds: async () => true }));
+// The floor's thread slot is tested in unattended-thread-slot / auto-reply-send.
+vi.mock("../agentcore/unattended-thread-slot.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../agentcore/unattended-thread-slot.js")>()),
+  claimThreadSlotForEmail: async () => "claimed",
+}));
 vi.mock("../agentcore/tool-executor.js", () => ({
   executeToolCall: (...args: unknown[]) => executeToolCall(...args),
 }));
@@ -34,20 +41,27 @@ function makeDeps() {
       from: "Jane <jane@example.com>",
       subject: "Hello",
       body: "hi",
+      dmarcPass: true,
+      linkedInboxAccountId: null,
     }),
     alreadyReplied: async () => false,
     isSingleRecipient,
     replyBlocked: async () => null,
-    draftReply: async () => "a fine reply",
+    // The user has written to this sender (the #678 grant), so the send runs.
+    // The user approved this contact (per-contact consent), so the send runs.
+    hasAnyConsent: async () => true,
+    onNoConsent: async () => {},
+    consent: async () => ({ kind: "grant" as const, grantId: "g-1" }),
+    draftReply: async () => ({ kind: "reply" as const, body: "a fine reply" }),
     emailStillExists: async () => true,
     writeLedger: async () => {
       calls.push("writeLedger");
       return { id: "ledger-1" };
     },
     // The production wiring (automation-scheduler): the REAL floor send.
-    send: (userId, toAddr, subject, body, inReplyToEmailId) => {
+    send: (userId, toAddr, subject, body, inReplyToEmailId, consent) => {
       calls.push("send");
-      return sendAutoReplyViaFloor(userId, toAddr, subject, body, inReplyToEmailId);
+      return sendAutoReplyViaFloor(userId, toAddr, subject, body, inReplyToEmailId, consent);
     },
     markLedgerFailed: async (ledgerId, _to, _gmailId, sendErr) => {
       calls.push(`markLedgerFailed:${ledgerId}`);

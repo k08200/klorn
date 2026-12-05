@@ -85,6 +85,7 @@ import {
 } from "../mail/email-sync.js";
 import { coercePlainBody, htmlToPlainText, renderableEmailHtmlFor } from "../mail/email-text.js";
 import { getLinkedInboxClients } from "../mail/gmail.js";
+import { rehydrateHtmlBody } from "../mail/html-body-prune.js";
 import { NOT_KLORN_ADDRESS } from "../mail/klorn-mailbox.js";
 import { hasAnyMailSource } from "../mail/mail-source.js";
 import { getMeetingContext } from "../mail/meeting-context.js";
@@ -1401,6 +1402,11 @@ export async function emailRoutes(app: FastifyInstance) {
       // answered once the mail is on screen. A caller that fetches for another
       // reason must pass ?purpose= so it isn't counted as an open.
       const actionItems = parseJsonArray(dbEmail.actionItems);
+      // A mail whose stored HTML the retention sweep cleared gets it back from
+      // the provider for this one read (mail/html-body-prune.ts). null for
+      // everything else — including a failed fetch, which then degrades to the
+      // plain-text body exactly as genuinely-plain mail always has.
+      const htmlBody = dbEmail.htmlBody ?? (await rehydrateHtmlBody(uid, dbEmail));
       const attachments = await listEmailAttachments([dbEmail.id], uid);
       const candidateProfile = buildAttachmentCandidateProfile(attachments);
       const candidateIntake = candidateProfile
@@ -1443,13 +1449,13 @@ export async function emailRoutes(app: FastifyInstance) {
         // coerces so the reader shows real content (incl. verification links)
         // instead of tag soup or the snippet stub. A pathological row must
         // degrade to the snippet, not 500 the whole detail view.
-        body: serveBody(dbEmail.body, dbEmail.htmlBody, dbEmail.id, uid),
+        body: serveBody(dbEmail.body, htmlBody, dbEmail.id, uid),
         // Sanitized HTML for clients that render mail as the sender designed
         // it (JS-disabled webview). null for genuinely-plain mail — the plain
         // body above stays authoritative there. Failure degrades to null.
         renderHtml: (() => {
           try {
-            return renderableEmailHtmlFor(dbEmail.body, dbEmail.htmlBody);
+            return renderableEmailHtmlFor(dbEmail.body, htmlBody);
           } catch (err) {
             logDbFailure("[EMAIL] renderHtml sanitize failed", err, {
               level: "error",

@@ -22,6 +22,48 @@ describe("readShadowHeaders", () => {
       dateHeader: "Fri, 30 Oct 2026 09:12:00 +0900",
       hasCalendarInvite: false,
       dmarcPass: null,
+      autoResponseHeaders: {
+        autoSubmitted: "auto-generated",
+        precedence: "bulk",
+        listId: "<announce.example.com>",
+        xAutoreply: null,
+        xAutorespond: null,
+        xAutoResponseSuppress: null,
+      },
+    });
+  });
+
+  it("keeps every value of a repeated RFC 3834 header, one per line", () => {
+    const r = readShadowHeaders(
+      [
+        { name: "Auto-Submitted", value: "no" },
+        { name: "auto-submitted", value: "auto-replied" },
+      ],
+      {},
+    );
+    expect(r.autoResponseHeaders?.autoSubmitted).toBe("no\nauto-replied");
+    // The judge shadow keeps reading the first value, as before.
+    expect(r.autoSubmitted).toBe("no");
+  });
+
+  it("captures the RFC 3834 headers for the unattended guards, even when all are absent", () => {
+    const r = readShadowHeaders(h({ "X-Auto-Response-Suppress": "OOF", "x-autoreply": "yes" }), {});
+    expect(r.autoResponseHeaders).toEqual({
+      autoSubmitted: null,
+      precedence: null,
+      listId: null,
+      xAutoreply: "yes",
+      xAutorespond: null,
+      xAutoResponseSuppress: "OOF",
+    });
+    // Captured-but-empty is NOT unknown: a Gmail row always has the object.
+    expect(readShadowHeaders([], {}).autoResponseHeaders).toEqual({
+      autoSubmitted: null,
+      precedence: null,
+      listId: null,
+      xAutoreply: null,
+      xAutorespond: null,
+      xAutoResponseSuppress: null,
     });
   });
 
@@ -104,5 +146,22 @@ describe("gmailDmarcPass", () => {
     );
     expect(gmailDmarcPass([ar("evil.example; dmarc=pass header.from=acme.com"), from])).toBeNull();
     expect(gmailDmarcPass([from])).toBeNull();
+  });
+
+  // Mail that never crossed Gmail's MX (an API import) carries no Gmail
+  // verdict, so a sender-written "mx.google.com" one would come first. A pass
+  // is trusted only when it is the ONLY mx.google.com verdict; a fail stays a
+  // fail (the v3 policy reads it as an authentication failure).
+  it("does not trust a pass when another mx.google.com verdict is present", () => {
+    const forged = ar("mx.google.com; dmarc=pass header.from=acme.com");
+    expect(gmailDmarcPass([ar(google), forged, from])).toBeNull();
+    expect(gmailDmarcPass([forged, ar(google), from])).toBeNull();
+    // Any other authserv-id below Gmail's does not count against it.
+    expect(gmailDmarcPass([ar(google), ar("evil.example; dmarc=fail"), from])).toBe(true);
+  });
+
+  it("has no verdict for a From header longer than the parsed limit", () => {
+    const long = { name: "From", value: `${"x".repeat(600)} <kim@acme.com>` };
+    expect(gmailDmarcPass([ar(google), long])).toBeNull();
   });
 });

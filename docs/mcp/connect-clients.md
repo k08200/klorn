@@ -2,7 +2,9 @@
 
 Klorn serves your inbox and calendar as an MCP server. This page shows how to
 connect it from Claude Code, OpenAI Codex CLI, Cursor, Gemini CLI and the xAI
-API.
+API, which use a Klorn API key. Claude (web, desktop and mobile) and ChatGPT
+[sign in instead](#claude-and-chatgpt-sign-in-no-key), which is not available on
+hosted Klorn yet.
 
 Each snippet was checked against the vendor's documentation on the date shown
 under it. "Verified" means the field names and transport names match that
@@ -29,7 +31,8 @@ The server:
 - Transport: Streamable HTTP, stateless, JSON responses. `POST` only; `GET`
   and `DELETE` answer 405.
 - Auth: the header `Authorization: Bearer klorn_sk_...`. The key works only on
-  this endpoint. The rest of the Klorn API does not accept it.
+  this endpoint. The rest of the Klorn API does not accept it. (Connected apps
+  send their own token, which also works only here.)
 - Protocol: revisions up to 2025-11-25. A client that speaks only revision
   2026-07-28 cannot connect yet.
 
@@ -172,24 +175,87 @@ Verified on 2026-10-01 against https://docs.x.ai/developers/tools/remote-mcp
 (`https://docs.x.ai/docs/guides/tools/remote-mcp-tools` redirects there) and
 https://docs.x.ai/developers/model-capabilities/audio/speech-to-speech
 
+## Claude and ChatGPT (sign in, no key)
+
+These apps connect by signing in to Klorn (OAuth 2.1), so there is no key to
+copy. **This is off on hosted Klorn (`api.klorn.ai`) today.** A self-hosted
+server offers it once its operator has turned it on: see
+"Before the flip" in [oauth-authorization-server.md](oauth-authorization-server.md).
+It has not been tested end to end with real Claude or ChatGPT accounts.
+
+### Claude
+
+On Free (one custom connector), Pro, Max and Ultra, on claude.ai:
+
+1. Open **Customize > Connectors**, select **+ Add**, then **Add custom
+   connector**.
+2. Enter a name and the server URL, `https://<your API origin>/api/mcp`. Select
+   **Continue**, check the detected settings, then **Continue** again.
+3. Under Authentication, choose **Sign in now**. Under OAuth client, choose
+   **Use Claude's published identity**. Klorn accepts no other client. Leave the
+   request headers empty.
+4. Select **Add** and sign in to Klorn when asked.
+
+On Team and Enterprise, an owner first adds the connector under **Organization
+settings > Connectors** (**Add > Custom > Web**). Each member then connects it
+under **Customize > Connectors**.
+
+Verified on 2026-12-01 against
+https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp
+and https://claude.com/docs/connectors/building/authentication. They do not say
+whether the mobile app can add a connector.
+
+### ChatGPT
+
+On ChatGPT on the web, for Business, Enterprise and Edu. OpenAI says Pro can
+connect custom servers for reading only, and that mobile cannot connect them.
+Workspace settings decide who may add one.
+
+1. Open **Plugins**, select the plus button, then **Add custom MCP server**.
+2. Enter a name. Under Connection, enter the server URL,
+   `https://<your API origin>/api/mcp`.
+3. Under authentication, choose **OAuth**.
+4. Read the warning, confirm it, and select **Create as a plugin**.
+5. Install the plugin, then type `@` in a chat and choose it. Sign in to Klorn
+   when asked.
+
+ChatGPT asks before it uses a tool that can change something. Klorn marks the
+tools that change nothing as read-only, so ChatGPT does not treat them as
+writes.
+
+Verified on 2026-12-01 against
+https://developers.openai.com/api/docs/guides/developer-mode and
+https://help.openai.com/en/articles/12584461-developer-mode-and-full-mcp-connectors-in-chatgpt-beta.
+The pages do not say whether OAuth asks for a client id, or how to remove a
+custom server.
+
+### After you connect
+
+- Klorn shows the app, your account and the access the app asks for. Approve
+  only if you started the connection yourself. If someone sent you the link,
+  cancel.
+- Klorn then notifies you that the app is connected.
+- **Settings → Integrations → Connected apps** lists each connected app: its
+  access, when you connected it, when it last used Klorn, and, while write tools
+  are on, what it changed.
+- **Disconnect** there ends the app's access on its next request. It does not
+  delete anything the app has already read. You can also remove the connector
+  in the app.
+- An app stays connected while it keeps refreshing its access. It drops off the
+  list about 30 days after its last refresh, or within an hour if it did not ask
+  for offline access.
+
 ## Not supported yet
 
-- **ChatGPT developer mode.** Its documentation lists OAuth, no authentication
-  and mixed authentication. There is no static header option, so a Klorn key
-  cannot connect it.
 - **grok.com connectors.** A custom connector takes a server URL and runs the
-  connector's own sign-in. The page documents no way to send a static header.
+  connector's own sign-in. The page documents no way to send a static header,
+  and Klorn accepts sign-in from Claude and ChatGPT only.
 
-Both need Klorn to run an OAuth 2.1 authorisation server. That is planned
-(step A7) and deferred. Until then, a static key cannot connect either one.
-
-Checked on 2026-10-01 against
-https://developers.openai.com/api/docs/guides/developer-mode and
-https://docs.x.ai/grok/connectors
+Checked on 2026-10-01 against https://docs.x.ai/grok/connectors
 
 ## What works today
 
-Read tools. A key sees these:
+Read tools. A key or connected app sees these:
 
 - `list_emails`: list recent inbox emails, with an optional search filter.
 - `read_email`: read one email by its id.
@@ -205,8 +271,8 @@ Read tools. A key sees these:
 
 The account's plan can remove tools from this list.
 
-Write tools are not available in production yet. Every key acts as read-only
-today. Nothing over MCP can send, delete or archive mail.
+Write tools are not available in production yet. Every key and connected app
+acts as read-only today. Nothing over MCP can send, delete or archive mail.
 
 ## Security
 
@@ -222,10 +288,17 @@ today. Nothing over MCP can send, delete or archive mail.
 
 ## Limits and errors
 
-- 60 requests per minute per key. Over the limit, the server answers 429.
+- 60 requests per minute per key or connected app. Over the limit, the server
+  answers 429.
+- Requests with an unrecognized key share 60 per minute per network address.
+- Self-hosted servers: a key created by an older server version, or before
+  `JWT_SECRET` last changed, still works, but it counts toward that shared
+  limit. If several clients at one address use such keys, they share 60 per
+  minute. Create a new key to give a client its own limit.
 - One request can carry a JSON-RPC batch of up to 100 messages. A larger batch
   is rejected with 400 before any tool runs.
-- 401: the key is missing, malformed or revoked.
+- 401: the key is missing, malformed or revoked, or the connected app's access
+  has ended.
 - 403 with `ENTITLEMENT_REQUIRED`: billing is enforced and the account has no
   active subscription.
 - 405: the client sent `GET` or `DELETE`. This server is `POST` only.

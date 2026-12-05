@@ -680,6 +680,17 @@ export function mcpWriteToolsEnabled(): boolean {
     (process.env.MCP_WRITE_TOOLS_ENABLED ?? "").trim().toLowerCase(),
   );
 }
+// MCP OAuth 2.1 authorisation server — step A7, docs/mcp/oauth-authorization-
+// server.md. OFF by default. While off, every discovery and /api/mcp-oauth
+// route answers an unregistered route's 404 and POST /api/mcp accepts API keys
+// only, exactly as before. It also needs a valid MCP_OAUTH_ISSUER
+// (mcp-oauth/config.ts): flag on with a bad issuer still means dark. Read at
+// request time with the same lenient truthy parse.
+export function mcpOAuthEnabled(): boolean {
+  return ["true", "1", "yes", "on"].includes(
+    (process.env.MCP_OAUTH_ENABLED ?? "").trim().toLowerCase(),
+  );
+}
 // Object storage (step D1 of docs/providers/unified-platform-plan.md) — the
 // S3-compatible bucket behind the Klorn drive (D3), file summaries (D4) and
 // mailbox attachments (E4). OFF by default (repo doctrine). While OFF nothing in

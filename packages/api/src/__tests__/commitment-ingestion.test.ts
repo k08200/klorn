@@ -441,4 +441,62 @@ describe("extractAndUpsertCommitmentsFromText", () => {
       expect(persisted()).toEqual({ dueAt: null, dueText: "8시" });
     });
   });
+
+  describe("who wrote the message the promise was read from (madeBy)", () => {
+    const PROMISE = "I will send the deck by Friday.";
+    const madeByOfLastRow = () =>
+      (mocks.upsertCommitmentMock.mock.calls.at(-1)?.[1] as { madeBy?: unknown } | undefined)
+        ?.madeBy;
+
+    it.each([
+      ["EMAIL", false, "COUNTERPARTY"],
+      ["KAKAO", false, "COUNTERPARTY"],
+      ["KAKAO", true, "USER"],
+      // Klorn stores only other people's Slack messages.
+      ["SLACK", false, "COUNTERPARTY"],
+      // Chat and notes are the user's own voice.
+      ["NOTE", undefined, "USER"],
+      ["CHAT", undefined, "USER"],
+    ] as const)("%s with senderIsUser %s is written by %s", async (sourceType, senderIsUser, madeBy) => {
+      await extractAndUpsertCommitmentsFromText({
+        userId: "user-1",
+        sourceType,
+        sourceId: `${sourceType}-1`,
+        text: PROMISE,
+        ...(senderIsUser === undefined ? {} : { senderIsUser }),
+      });
+
+      expect(madeByOfLastRow()).toBe(madeBy);
+    });
+
+    it.each([
+      [true, "USER"],
+      // A From header naming the user proves nothing without the domain's
+      // DMARC pass: anyone can write it. Unknown, never the user's.
+      [false, "UNKNOWN"],
+      [undefined, "UNKNOWN"],
+    ] as const)("mail from the user's own address with authentication %s is written by %s", async (senderAuthenticated, madeBy) => {
+      await extractAndUpsertCommitmentsFromText({
+        userId: "user-1",
+        sourceType: "EMAIL",
+        sourceId: "email-self",
+        text: PROMISE,
+        senderIsUser: true,
+        ...(senderAuthenticated === undefined ? {} : { senderAuthenticated }),
+      });
+
+      expect(madeByOfLastRow()).toBe(madeBy);
+    });
+
+    it("an email source that does not say who wrote it is the other person's, never the user's", async () => {
+      await extractAndUpsertCommitmentsFromText({
+        userId: "user-1",
+        sourceType: "EMAIL",
+        sourceId: "email-unknown",
+        text: PROMISE,
+      });
+
+      expect(madeByOfLastRow()).toBe("COUNTERPARTY");
+    });
+  });
 });

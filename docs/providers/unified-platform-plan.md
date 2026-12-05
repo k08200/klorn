@@ -127,7 +127,7 @@ readable after one permission grant.
 | # | Decision | Value |
 |---|---|---|
 | L24 | Target clients | CLI-class clients first |
-| L25 | OAuth 2.1 authorisation server | deferred past v1 |
+| L25 | OAuth 2.1 authorisation server | deferred past v1; lifted 2026-11-29, see A7 |
 | L26 | Write tools v1 | `mark_read`, `set_tier`, `create_draft` |
 | L27 | Agent sending | drafts only. `send_email` stays excluded |
 | L28 | Key permission model | two levels: read, read-write |
@@ -346,14 +346,17 @@ read tools enriched instead.
     byte-identity of every read result is structural instead of conditional. The
     cost is that an agent learns the current lane only when it writes. Revisit
     for A8 if it needs to filter by lane before acting.
-  - **Learning readers.** `judge-context` (sender items: history prior, tier
-    history, override count; corrections), `calibration-snapshot` and
-    `correction-eval` skip agent-set rows via `NOT_AGENT_SET`. Without the
-    sender-items filter an injected agent could build the unanimous-history prior
-    (QUEUE, three emails) that skips the LLM for that sender. `decision-metrics`,
+  - **Learning readers.** `judge-context` (sender items and corrections),
+    `calibration-snapshot`, `correction-eval` and the learned-rule miner skip
+    agent-set rows via `NOT_AGENT_SET`. Since #712 (epic #1844) the judge's
+    sender history and the miner also read only `isManualOverride` rows, so
+    neither an agent's moves nor the model's own verdicts count as history. The
+    unanimous-history prior, which skipped the LLM, is gone. `decision-metrics`,
     `weekly-report` and `ontology-proposals-store` read only the ledger, which
-    `set_tier` never writes. All proved against the real readers in
-    `agent-tier-learning-exclusion.test.ts`, each with a human control.
+    `set_tier` never writes. Proved against the real readers, with a human
+    control, in `agent-tier-learning-exclusion.test.ts`,
+    `history-user-only.test.ts` and, for the miner,
+    `learned-rule-provenance.test.ts`.
   - **Who rewrites an EMAIL item's tier.** New-mail ingest judges only new rows
     (an existing row is never re-judged by `persistGmailEmail`) and the backfill
     sweep only emails with no item, so neither reaches an agent-set or
@@ -632,7 +635,8 @@ dual-era mode. Recommended, not urgent: start when a target client ships
 without the legacy fallback, or before A8. Auth, paywall, rate limit and
 `cache-control` handling in `routes/mcp.ts` stay.
 
-**A7 — OAuth 2.1 authorisation server** (*outline*, deferred by L25).
+**A7 — OAuth 2.1 authorisation server** (*in progress*; L25 lifted 2026-11-29).
+Design and PR plan: `docs/mcp/oauth-authorization-server.md`.
 **A8 — public registry listing** (*outline*). Depends on: A2, A4, A5. Needs
 founder approval per listing; outward-facing.
 

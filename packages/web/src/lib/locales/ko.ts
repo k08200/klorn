@@ -556,19 +556,65 @@ const ko: Record<string, string> = {
     "Klorn 초안의 어투를 정합니다. 표현만 달라질 뿐 내용은 바뀌지 않으며, 언어는 절대 바뀌지 않습니다 — 답장은 항상 원본 메일의 언어로 작성됩니다.",
   "settings.field.attentionMode": "동작 모드",
   "settings.field.attentionModeDesc":
-    "Klorn이 알아서 처리하는 범위입니다. 기본 모드는 중요한 메일과 미팅만 알리고 답장은 직접, auto 모드는 안전한 일상 메일에 한해 지침에 따라 답장까지 대신합니다.",
+    "Klorn이 알아서 처리하는 범위입니다. 기본 모드는 중요한 메일과 미팅만 알리고 답장은 직접 합니다. Auto 모드는 안전한 일상 메일에 지침에 따라 답장까지 대신하되, 아래에서 허락한 사람에게만 보냅니다.",
   "settings.attentionMode.basic.label": "기본",
   "settings.attentionMode.basic.desc": "중요 메일·미팅만 알림 — 답장은 내가",
   "settings.attentionMode.auto.label": "Auto",
-  "settings.attentionMode.auto.desc": "안전한 일상 메일은 Klorn이 답장까지",
+  "settings.attentionMode.auto.desc": "허락한 사람의 일상 메일은 Klorn이 답장까지",
   "settings.field.autoGuideline": "답장 지침",
   "settings.field.autoGuidelineDesc":
     "무인 답장이 항상 따르는 지침입니다. 기본값을 수정하거나 추가하세요. 비워서 저장하면 기본값으로 돌아갑니다.",
   "settings.action.saveGuideline": "지침 저장",
   "settings.action.guidelineAdvice": "AI 조언 받기",
   "settings.action.guidelineAdviceLoading": "검토 중…",
-  "settings.autoMode.flagNote":
-    "자동 발송은 아직 켜져 있지 않습니다. 모드와 지침은 지금 저장되며, 켜지는 시점부터 동작합니다.",
+  "settings.approvals.title": "Klorn이 대신 답장해도 되는 사람",
+  "settings.approvals.desc":
+    "자동 답장은 여기에서 한 명씩 허락한 사람에게만 나갑니다. 허락은 허락할 때 고른 편지함 하나에만 적용됩니다.",
+  "settings.approvals.rules":
+    "직접 만든 답장 규칙에 정확한 주소 하나가 적혀 있으면, 그 규칙은 그 사람에게도 답장할 수 있습니다. 도메인 전체에 대한 규칙은 여기에서 그 사람을 허락해야 답장합니다.",
+  "settings.approvals.allowed": "허락한 사람",
+  "settings.approvals.suggested": "보낸 메일에서 찾은 추천",
+  "settings.approvals.empty": "아직 허락한 사람이 없습니다.",
+  "settings.approvals.grant.detail": "{inbox} 편지함 · 허락한 날: {date}",
+  "settings.approvals.grant.until": "만료일: {date}",
+  "settings.approvals.grant.unavailable": "{inbox} 편지함을 쓸 수 없는 동안에는 적용되지 않습니다.",
+  "settings.approvals.grant.changed":
+    "적용되지 않습니다. {inbox} 편지함이 더 이상 연결되어 있지 않습니다. 다른 계정을 연결했다면 이 사람을 다시 허락하세요.",
+  "settings.approvals.suggestion.detail": "메일을 {count}번 보냄 · {inbox} 편지함",
+  "settings.approvals.action.allow": "허락",
+  "settings.approvals.action.remove": "해제",
+  "settings.approvals.action.allowFor": "{inbox} 편지함에서 {address}에게 자동 답장 허락",
+  "settings.approvals.action.removeFor": "{inbox} 편지함에서 {address}에게 자동 답장 해제",
+  "settings.approvals.add.label": "다른 사람 허락하기 (이메일 주소 하나)",
+  "settings.approvals.add.inbox": "적용할 편지함",
+  "settings.approvals.inbox.primary": "기본 Google 계정",
+  "settings.approvals.inbox.none": "자동 답장을 쓰려면 Google 계정을 연결해야 합니다.",
+  "settings.approvals.inbox.reconnect":
+    "다시 연결할 때까지 이 편지함에서는 답장할 수 없습니다: {inbox}",
+  "settings.approvals.inbox.pending":
+    "아직 주소를 확인하지 못했습니다: {inbox}. 몇 분 뒤 다시 확인하세요.",
+  "settings.approvals.inbox.accounts": "계정 설정 열기",
+  "settings.approvals.notice.plan":
+    "현재 요금제에는 자동 답장이 포함되어 있지 않아 답장이 나가지 않습니다. 사람은 지금 미리 고를 수 있습니다.",
+  "settings.approvals.notice.org":
+    "소속 조직에서 자동 답장을 꺼 두어 답장이 나가지 않습니다. 사람은 지금 미리 고를 수 있습니다.",
+  "settings.approvals.notice.paused":
+    "지금은 모든 사용자의 자동 모드 발송이 멈춰 있습니다. 직접 만든 답장 규칙은 계속 답장할 수 있습니다. 고른 내용은 그대로 유지됩니다.",
+  "settings.approvals.notice.nobody":
+    "자동 모드가 켜져 있지만, 지금 적용되는 허락이 없어 아무 답장도 보내지 않습니다.",
+  "settings.approvals.toast.allowed": "허락했습니다.",
+  "settings.approvals.toast.removed":
+    "해제했습니다. 이 허락으로는 더 이상 자동 답장이 나가지 않습니다.",
+  "settings.approvals.error.loadTitle": "허락한 사람을 불러오지 못했습니다",
+  "settings.approvals.error.load": "허락한 내용은 바뀌지 않았습니다.",
+  "settings.approvals.error.save": "허락을 저장하지 못했습니다. 다시 시도하세요.",
+  "settings.approvals.error.remove": "해제하지 못해 허락이 아직 적용됩니다. 다시 시도하세요.",
+  "settings.approvals.error.invalidAddress":
+    "name@example.com처럼 이메일 주소 하나를 입력하세요. 도메인만으로는 안 됩니다.",
+  "settings.approvals.error.neverAnswered":
+    "본인 주소나 no-reply 같은 자동 발송 주소에는 Klorn이 자동으로 답장하지 않습니다.",
+  "settings.approvals.error.inboxUnavailable":
+    "지금은 그 편지함에서 답장할 수 없습니다. 연결 상태를 확인하세요.",
   "settings.toast.attentionModeFailed": "모드를 변경하지 못했습니다. 다시 시도하세요.",
   "settings.toast.guidelineSaved": "지침을 저장했습니다.",
   "settings.toast.guidelineFailed": "지침을 저장하지 못했습니다. 다시 시도하세요.",
@@ -764,8 +810,32 @@ const ko: Record<string, string> = {
   "settings.apiKeys.activity.reason.exception": "예기치 않은 오류",
   "settings.apiKeys.activity.tool.create_draft": "초안 작성",
   "settings.apiKeys.activity.tool.unknown": "기타 작업",
+  "settings.apiKeys.activity.loaded": "최근 작업 {count}건",
   "settings.apiKeys.activity.limitNote": "최근 {count}건만 표시됩니다.",
   "settings.apiKeys.activity.retry": "다시 시도",
+  "settings.connectedApps.title": "연결된 앱",
+  "settings.connectedApps.intro":
+    "연결된 앱은 Klorn을 통해 메일과 캘린더를 읽을 수 있습니다. Klorn의 연결 화면에서 ‘허용’을 누르면 Claude나 ChatGPT 같은 앱이 연결됩니다. 모르는 연결이 있으면 해제하세요. MCP API 키는 따로 ‘MCP API 키’에서 관리합니다.",
+  "settings.connectedApps.empty": "연결된 앱이 없습니다.",
+  "settings.connectedApps.connected": "{date}에 연결",
+  "settings.connectedApps.lastUsed": "{date}에 마지막으로 사용",
+  "settings.connectedApps.neverUsed": "아직 사용하지 않음",
+  "settings.connectedApps.activityFor": "{date}에 연결한 {name}의 에이전트 활동",
+  "settings.connectedApps.notAllowed": "이 앱에는 허용되지 않음",
+  "settings.connectedApps.disconnectFor": "{date}에 연결한 {name} 연결 해제",
+  "settings.connectedApps.confirm.title": "{name} 연결을 해제할까요?",
+  "settings.connectedApps.confirm.message":
+    "{date}에 연결한 것만 해제됩니다. 다시 연결하기 전까지 이 연결로는 Klorn을 사용할 수 없습니다. 이미 읽은 내용은 삭제되지 않습니다.",
+  "settings.connectedApps.disconnected": "{date}에 연결한 {name} 연결을 해제했습니다.",
+  "settings.connectedApps.error.disconnect":
+    "{date}에 연결한 {name} 연결을 해제하지 못했습니다. 아직 접근 권한이 남아 있을 수 있으니 다시 시도하세요.",
+  "settings.connectedApps.error.loadTitle": "연결된 앱을 불러오지 못했습니다",
+  "settings.connectedApps.error.load": "연결된 앱이 있다면 아직 메일과 캘린더를 읽을 수 있습니다.",
+  "settings.connectedApps.error.refresh":
+    "해제한 연결은 해제된 상태로 유지됩니다. 다른 연결이 있다면 아직 접근할 수 있습니다.",
+  "settings.connectedApps.error.refreshTitle": "연결된 앱 목록을 새로 고치지 못했습니다",
+  "settings.connectedApps.canWrite":
+    "메일을 읽음으로 표시하고, 답장 초안을 만들고, 레인을 바꿀 수도 있습니다.",
   "settings.section.rules": "규칙",
   "settings.rules.intro":
     "내 말로 규칙을 쓰면 Klorn이 발신자/도메인 핀으로 컴파일합니다. 저장 전 직접 확인합니다.",
@@ -2142,6 +2212,31 @@ const ko: Record<string, string> = {
   "onboardingV2.finish.openToday": "오늘 열기",
   "onboardingV2.finish.openHome": "Klorn 열기",
   // Account-link completion (/link/complete)
+  "mcpConsent.working": "연결 요청을 확인하는 중...",
+  "mcpConsent.title": "Klorn에 {client} 연결",
+  "mcpConsent.account": "{email} 계정으로 Klorn에 로그인되어 있습니다",
+  "mcpConsent.access.read":
+    "{client}가 Klorn의 메일과 캘린더를 읽을 수 있게 됩니다. 메일 목록과 내용, 주고받는 사람, 일정을 볼 수 있습니다. 메일을 보내거나 보관하거나 삭제할 수는 없습니다. Klorn에서 연결을 끊을 때까지 유지됩니다.",
+  "mcpConsent.permission.legend": "권한",
+  "mcpConsent.permission.read": "읽기만",
+  "mcpConsent.permission.readWrite":
+    "메일함의 읽음 표시와 답장 초안 만들기, Klorn의 레인 변경도 허용",
+  "mcpConsent.disclosure":
+    "{client}가 읽는 메일과 캘린더 내용은 {operator}에 전송되며, Klorn이 아닌 해당 회사의 약관에 따라 처리됩니다.",
+  "mcpConsent.warning":
+    "직접 {client}에서 시작한 경우에만 계속하세요. 누군가 이 링크를 보냈다면 취소하세요.",
+  "mcpConsent.returnTo": "완료되면 {host} 페이지로 돌아갑니다.",
+  "mcpConsent.allow": "허용",
+  "mcpConsent.cancel": "취소",
+  "mcpConsent.leaving": "{client} 페이지로 돌아가는 중...",
+  "mcpConsent.signIn": "계속하려면 이 브라우저에서 Klorn에 로그인하세요.",
+  "mcpConsent.signInToContinue": "로그인",
+  "mcpConsent.wrongBrowser": "연결을 시작한 브라우저에서 Claude나 ChatGPT로 다시 시작하세요.",
+  "mcpConsent.needsPro": "AI 앱을 Klorn에 연결하려면 Klorn Pro가 필요합니다.",
+  "mcpConsent.seePlans": "요금제 보기",
+  "mcpConsent.expired": "연결 요청이 만료되었습니다. 연결하려는 앱에서 다시 시작하세요.",
+  "mcpConsent.unavailable": "아직 AI 앱을 Klorn에 연결할 수 없습니다.",
+  "mcpConsent.failed": "문제가 발생했습니다. 연결하려는 앱에서 다시 시작하세요.",
   "linkComplete.working": "연결을 마무리하는 중...",
   "linkComplete.signIn": "이 브라우저에서 Klorn에 로그인하거나, 앱에서 다시 시작하세요.",
   "linkComplete.mismatch":

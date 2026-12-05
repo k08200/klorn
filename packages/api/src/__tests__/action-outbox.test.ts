@@ -430,7 +430,24 @@ describe("claimAndRunOutboxRow", () => {
     });
     executeToolCall.mockResolvedValue("sent");
     await claimAndRunOutboxRow(row, NOW);
-    expect(executeToolCall).toHaveBeenCalledWith("u-1", "send_email", { to: "a@b.c" }, receipt);
+    expect(executeToolCall).toHaveBeenCalledWith("u-1", "send_email", { to: "a@b.c" }, receipt, {
+      approvedActionId: row.pendingActionId,
+    });
+  });
+
+  it("names the approved action it replays, so the executor can check the approval itself", async () => {
+    const row = seedRow({ toolName: "create_event", toolArgs: { summary: "Standup" } });
+    executeToolCall.mockResolvedValue(JSON.stringify({ success: true }));
+
+    await claimAndRunOutboxRow(row, NOW);
+
+    expect(executeToolCall).toHaveBeenCalledWith(
+      "u-1",
+      "create_event",
+      { summary: "Standup" },
+      null,
+      { approvedActionId: row.pendingActionId },
+    );
   });
 });
 

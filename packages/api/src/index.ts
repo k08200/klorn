@@ -30,7 +30,11 @@ import {
   resolveClientAddressConfig,
 } from "./security/client-address.js";
 import { rateLimitOptions } from "./security/rate-limit-identity.js";
-import { answerRouteNotFound, serializeRequestForLog } from "./security/request-log.js";
+import {
+  answerRouteNotFound,
+  LOG_REDACTION,
+  serializeRequestForLog,
+} from "./security/request-log.js";
 import { parseAllowedCidrs } from "./security/scanner-allowlist.js";
 import { flushSentry, initSentry } from "./sentry.js";
 import { checkStoragePurgesAtStartup } from "./storage/purge-sweep.js";
@@ -52,20 +56,7 @@ const app = Fastify({
   trustProxy: true,
   logger: {
     serializers: { req: serializeRequestForLog },
-    // Defense-in-depth: even though Fastify's default serializer doesn't log
-    // bodies, redact key-bearing fields so a future serializer change or a
-    // rawBody dump can never leak a credential into the log drain.
-    redact: {
-      paths: [
-        "req.body.apiKey",
-        "req.body.anthropicApiKey",
-        "req.body.geminiApiKey",
-        "req.body.password",
-        "req.body.token",
-        "req.rawBody",
-      ],
-      censor: "[REDACTED]",
-    },
+    redact: LOG_REDACTION,
   },
 });
 
@@ -442,6 +433,23 @@ try {
         logDbFailure("[STARTUP] log-retention failed to start", err, { level: "error" });
         captureDbFailure("[STARTUP] log-retention failed to start", err, {
           tags: { context: "startup:log-retention" },
+        });
+      });
+  }
+
+  // Clear stored HTML bodies past their window (6h cycle; no-op + disabled
+  // heartbeat report unless HTML_BODY_PRUNE_ENABLED is set). Separate from the
+  // log retention sweep above: that one DELETES rows from log tables, this one
+  // clears one column on mail the user still has (mail/html-body-prune.ts).
+  if (!BG_DISABLED) {
+    import("./mail/html-body-prune.js")
+      .then(({ startHtmlBodyPruneScheduler }) => {
+        startHtmlBodyPruneScheduler();
+      })
+      .catch((err) => {
+        logDbFailure("[STARTUP] html-body-prune failed to start", err, { level: "error" });
+        captureDbFailure("[STARTUP] html-body-prune failed to start", err, {
+          tags: { context: "startup:html-body-prune" },
         });
       });
   }

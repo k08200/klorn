@@ -22,6 +22,7 @@ import { findUserEmail } from "../mail/email-lookup.js";
 import { classifyEmails, GMAIL_TOOLS, listEmails, readEmail } from "../mail/gmail.js";
 import { mailActionsFor } from "../mail/providers/dispatch.js";
 import { markEmailReplied } from "../mail/reply-state.js";
+import { resolveReplyThreading } from "../mail/reply-threading.js";
 import { getSenderDossier } from "../mail/sender-dossier.js";
 import { recordSentMessage, type SentOrigin } from "../mail/sent-messages.js";
 import { BRIEFING_TOOLS } from "../pim/briefing.js";
@@ -44,8 +45,10 @@ import { getTeamAvailability } from "../pim/team-availability.js";
 import { teamAvailabilityMembers } from "../pim/team-availability-members.js";
 import { captureDbFailure } from "../report-db-failure.js";
 import { captureError } from "../sentry.js";
+import { stableStringify } from "../stable-json.js";
 import { stripUntrusted, wrapUntrusted } from "../untrusted.js";
 import { calculate, generatePassword, UTILITY_TOOLS } from "../utilities.js";
+import { APPROVAL_REQUIRED_TOOLS } from "./agent-logic.js";
 import { FloorReceiptRequiredError } from "./floor-receipt-error.js";
 import { executeSkill, listUserSkills, SKILL_TOOLS } from "./skill-executor.js";
 import { ToolValidationError, toolFailureResult } from "./tool-failure.js";
@@ -240,6 +243,57 @@ export interface ExecuteToolCallOptions {
    * passes "auto_reply".
    */
   sentOrigin?: Extract<SentOrigin, "approved" | "auto_reply">;
+  /**
+   * The per-contact consent an unattended send relied on (epic #1844),
+   * stamped on its SentMessage. Server-side only, like sentOrigin.
+   */
+  autonomyGrantId?: string;
+  /**
+   * The PendingAction this call replays, set only by the action outbox from
+   * its own row (server data, never model output). A calendar change runs only
+   * when it names an action the user approved (approvedActionMatches).
+   */
+  approvedActionId?: string;
+}
+
+/** In-band refusal for a calendar change with no matching approval; never retried. */
+const APPROVAL_REQUIRED_RESULT = JSON.stringify({
+  error: "Tool refused: this action runs only after the user approves it in Klorn.",
+  code: "ACTION_REFUSED",
+});
+
+/** The stored arguments as an object, or null when they cannot be read. */
+function storedToolArgs(value: unknown): unknown {
+  if (typeof value !== "string") return value;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Did the user approve exactly this call? Only the approve route moves a
+ * PendingAction to EXECUTED (chat-pending-actions.ts, in the same transaction
+ * that queues it), so this user's EXECUTED row for this tool, holding these
+ * arguments byte for byte (key order aside), is the approval. A missing id, or
+ * any mismatch, is no approval.
+ */
+async function approvedActionMatches(
+  userId: string,
+  toolName: string,
+  args: Record<string, unknown>,
+  approvedActionId: string | undefined,
+): Promise<boolean> {
+  if (!approvedActionId) return false;
+  const action = await prisma.pendingAction.findFirst({
+    where: { id: approvedActionId, userId, toolName, status: "EXECUTED" },
+    select: { toolArgs: true },
+  });
+  if (!action) return false;
+  const approved = storedToolArgs(action.toolArgs);
+  if (approved === null || typeof approved !== "object") return false;
+  return stableStringify(approved) === stableStringify(args);
 }
 
 export async function executeToolCall(
@@ -269,6 +323,16 @@ async function executeToolCallInternal(
     // future case for them cannot ship a receipt-less side-effect path.
     if (isFloorAction(functionName) && !receipt) {
       throw new FloorReceiptRequiredError(functionName);
+    }
+
+    // A calendar change runs only for an action the user approved, whoever
+    // asks: an agent loop, chat, MCP or any later caller. Before anything is
+    // read or written.
+    if (
+      APPROVAL_REQUIRED_TOOLS.has(functionName) &&
+      !(await approvedActionMatches(userId, functionName, args, opts.approvedActionId))
+    ) {
+      return APPROVAL_REQUIRED_RESULT;
     }
 
     // Removed external tools — refuse even if a stale/cached tool list still
@@ -323,16 +387,35 @@ async function executeToolCallInternal(
         // matches; a missing/unknown id falls back to the primary as before.
         const inReplyToId =
           typeof args.in_reply_to_email_id === "string" ? args.in_reply_to_email_id : undefined;
-        let linkedInboxAccountId: string | null | undefined;
-        if (inReplyToId) {
-          const source = await prisma.emailMessage.findFirst({
-            where: { userId, OR: [{ id: inReplyToId }, { gmailId: inReplyToId }] },
-            select: { linkedInboxAccountId: true },
-          });
-          linkedInboxAccountId = source?.linkedInboxAccountId ?? undefined;
+        const source = inReplyToId
+          ? await prisma.emailMessage.findFirst({
+              where: { userId, OR: [{ id: inReplyToId }, { gmailId: inReplyToId }] },
+              select: { linkedInboxAccountId: true, gmailId: true, threadId: true },
+            })
+          : null;
+        const linkedInboxAccountId = source?.linkedInboxAccountId ?? undefined;
+        // An unattended reply (sentOrigin is set by the trusted caller, never by
+        // tool args) answers the user's own source mail or nothing.
+        const unattended = opts.sentOrigin === "auto_reply";
+        if (unattended && !source) {
+          return JSON.stringify({ error: "The mail being answered no longer exists." });
         }
         const actions = await mailActionsFor(userId, linkedInboxAccountId ?? null);
+        // Only an unattended reply threads here: its source id comes from the
+        // server's own sweep, not from a model, so it is no agent-supplied reply
+        // context (A4 rule, docs/providers/unified-platform-plan.md) and the v1
+        // receipt hash stays {to, subject, body}. RFC 3834 §3.1.5 wants the
+        // reply in the original conversation, and §5 wants it marked.
+        // An agent's send stays unthreaded and unmarked (outlook-reply-floor.test.ts).
+        const unattendedOptions =
+          unattended && source
+            ? {
+                ...(await resolveReplyThreading(actions, userId, source)),
+                autoSubmitted: "auto-replied" as const,
+              }
+            : {};
         const sent = await actions.sendEmail(userId, to, subject, body, [], {
+          ...unattendedOptions,
           linkedInboxAccountId,
         });
         // A reply that went out (agent or auto mode) flips the source row's
@@ -355,6 +438,7 @@ async function executeToolCallInternal(
               sentAt: new Date(),
               inbox: linkedInboxAccountId ?? "primary",
               origin: opts.sentOrigin ?? "approved",
+              ...(opts.autonomyGrantId ? { autonomyGrantId: opts.autonomyGrantId } : {}),
             });
           } catch (err) {
             captureDbFailure("[TOOL-EXECUTOR] sent-record failed", err, {

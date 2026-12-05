@@ -32,6 +32,7 @@
 
 import { AGENT_MAX_CONTEXT_ITEMS } from "../config.js";
 import { db, prisma } from "../db.js";
+import { threadsWithAutomaticReply } from "../mail/automatic-replies.js";
 import { isNoReplyAddress } from "../mail/gmail.js";
 import { dedupeCalendarEvents } from "../pim/calendar-dedupe.js";
 import { calendarSourceScope } from "../pim/calendar-scope.js";
@@ -75,6 +76,15 @@ function formatActionItems(value: unknown): string {
     return value;
   }
   return "";
+}
+
+/** Who wrote mail that carries the user's address, or that quotes it. */
+function authorshipRule(checked: boolean): string {
+  const rule =
+    "Klorn can send automatic replies from the user's address, and a later mail can quote them. Never say the user wrote, said or promised something unless you know that they wrote it. In a conversation marked 🤖, text from the user's address, or quoted from it, is uncertain: either the user or Klorn may have written it, so say so and credit neither. A missing mark is weaker evidence: no mark is not proof that the user wrote it. Your previous decisions and notes may have got this wrong: do not repeat such a claim from them.";
+  return checked
+    ? rule
+    : `${rule} This time Klorn could not check which conversations it answered: do not say who wrote earlier or quoted messages from the user's address.`;
 }
 
 /**
@@ -211,6 +221,7 @@ export async function gatherAgentContext(userId: string): Promise<AgentContext> 
         select: {
           id: true,
           gmailId: true,
+          threadId: true,
           from: true,
           subject: true,
           snippet: true,
@@ -229,6 +240,7 @@ export async function gatherAgentContext(userId: string): Promise<AgentContext> 
         return [] as Array<{
           id: string;
           gmailId: string;
+          threadId: string | null;
           from: string;
           subject: string;
           snippet: string;
@@ -445,11 +457,26 @@ export async function gatherAgentContext(userId: string): Promise<AgentContext> 
     return new Set<string>();
   });
 
+  // Klorn's unattended replies leave from the user's address, and the other
+  // side's answer quotes them: the model is told where, so it never reports
+  // Klorn's words as the user's. null = could not check, which it is told too.
+  const autoReplied = await threadsWithAutomaticReply(
+    userId,
+    replyableEmails.map((e) => e.threadId),
+  ).catch((err) => {
+    logContextBranchFailure("automaticReplies", err, userId);
+    return null;
+  });
+
+  // With or without mail: earlier decisions and notes can repeat a wrong claim.
+  sections.push(`## Who Wrote What\n${authorshipRule(autoReplied !== null)}`);
+
   if (replyableEmails.length > 0) {
     const emailLines = (
       replyableEmails as Array<{
         id: string;
         gmailId: string;
+        threadId: string | null;
         from: string;
         subject: string;
         snippet: string | null;
@@ -479,13 +506,17 @@ export async function gatherAgentContext(userId: string): Promise<AgentContext> 
       const rang = alreadyRang.has(e.id)
         ? " 🔔 ALREADY PUSHED AS URGENT (do not notify_user about it)"
         : "";
+      const answered =
+        e.threadId && autoReplied?.has(e.threadId)
+          ? " 🤖 KLORN AUTO-REPLIED IN THIS CONVERSATION (or tried to)"
+          : "";
       const receivedLocal = e.receivedAt.toLocaleString("en-US", {
         timeZone: userZone,
         hour: "2-digit",
         minute: "2-digit",
       });
       const fromWrapped = wrapUntrusted(e.from, "email:from");
-      return `### Email #${idx + 1} (received: ${receivedLocal})${read}${rang}\n  From: ${fromWrapped}\n  Subject: ${subjectWrapped}${cat}${pri}${summ}${actions}\n  Body: ${bodyWrapped}`;
+      return `### Email #${idx + 1} (received: ${receivedLocal})${read}${rang}${answered}\n  From: ${fromWrapped}\n  Subject: ${subjectWrapped}${cat}${pri}${summ}${actions}\n  Body: ${bodyWrapped}`;
     });
     sections.push(
       `## Recent Emails (${replyableEmails.length})\nIMPORTANT: Each email below is a SEPARATE item. Different subjects or different body content = DIFFERENT meetings/requests. Do NOT merge them.\n${emailLines.join("\n\n")}`,

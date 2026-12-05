@@ -12,6 +12,8 @@
 import type { DriveFileWire } from "@klorn/contract";
 import { type RefObject, useEffect, useId, useRef, useState } from "react";
 import Button from "../../components/ui/button";
+import { FOCUSED_HEADING } from "../../components/ui/focused-heading";
+import { PendingButton } from "../../components/ui/pending-button";
 import { Sheet } from "../../components/ui/sheet";
 import { Skeleton, SkeletonGroup } from "../../components/ui/skeleton";
 import { useT } from "../../lib/i18n";
@@ -26,9 +28,7 @@ import {
   pickerUp,
 } from "./drive-model";
 import { FileGlyph } from "./file-row";
-import { FOCUSED_HEADING } from "./focus";
 import type { FolderCrumb } from "./open";
-import { PendingButton } from "./pending-button";
 import { useDialogAction } from "./use-dialog-action";
 import { type FilesListState, useFolderLevel } from "./use-files";
 import { useLoadMoreFocus } from "./use-load-more-focus";

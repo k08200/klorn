@@ -6,6 +6,13 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+/** The event the user approved (and the executor is asked to create). */
+const LUNCH = {
+  summary: "Lunch",
+  start_time: "2026-10-03T14:00:00+09:00",
+  end_time: "2026-10-03T15:00:00+09:00",
+};
+
 const m = vi.hoisted(() => ({
   findFirst: vi.fn(),
   meetings: vi.fn(),
@@ -13,7 +20,11 @@ const m = vi.hoisted(() => ({
 }));
 
 vi.mock("../db.js", () => ({
-  prisma: { calendarEvent: { findFirst: m.findFirst, create: vi.fn() } },
+  prisma: {
+    calendarEvent: { findFirst: m.findFirst, create: vi.fn() },
+    // The user approved exactly the call below (tool-executor.ts approval check).
+    pendingAction: { findFirst: vi.fn(async () => ({ toolArgs: LUNCH })) },
+  },
   db: {},
 }));
 vi.mock("../mail/gmail.js", () => ({
@@ -81,11 +92,7 @@ describe("create_event duplicate skip", () => {
     });
 
     const result = JSON.parse(
-      await executeToolCall("u1", "create_event", {
-        summary: "Lunch",
-        start_time: "2026-10-03T14:00:00+09:00",
-        end_time: "2026-10-03T15:00:00+09:00",
-      }),
+      await executeToolCall("u1", "create_event", LUNCH, null, { approvedActionId: "pa-1" }),
     ) as { skipped: boolean; message: string; existingEventId: string };
 
     expect(result.skipped).toBe(true);

@@ -17,15 +17,9 @@
       "receivedAt": "2026-05-28T08:58:43.000Z",
       "label": "SILENT",
       "context": {
-        "senderPrior": {
-          "tier": "SILENT",
-          "count": 10,
-          "kind": "history"
-        },
+        "senderPrior": null,
         "senderFacts": {
-          "tierHistory": {
-            "SILENT": 10
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": null,
           "commitments": null,
@@ -48,15 +42,9 @@
       "receivedAt": "2026-05-27T23:25:49.000Z",
       "label": "SILENT",
       "context": {
-        "senderPrior": {
-          "tier": "SILENT",
-          "count": 10,
-          "kind": "history"
-        },
+        "senderPrior": null,
         "senderFacts": {
-          "tierHistory": {
-            "SILENT": 10
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": {
             "emailCount": 11,
@@ -84,15 +72,9 @@
       "receivedAt": "2026-05-27T14:49:46.000Z",
       "label": "QUEUE",
       "context": {
-        "senderPrior": {
-          "tier": "QUEUE",
-          "count": 3,
-          "kind": "history"
-        },
+        "senderPrior": null,
         "senderFacts": {
-          "tierHistory": {
-            "QUEUE": 3
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": null,
           "commitments": null,
@@ -116,15 +98,9 @@
       "label": "QUEUE",
       "labelV2": "INFO",
       "context": {
-        "senderPrior": {
-          "tier": "QUEUE",
-          "count": 10,
-          "kind": "history"
-        },
+        "senderPrior": null,
         "senderFacts": {
-          "tierHistory": {
-            "QUEUE": 10
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": null,
           "commitments": null,
@@ -147,16 +123,7 @@
       "receivedAt": "2026-05-27T14:36:21.000Z",
       "label": "QUEUE",
       "context": {
-        "senderFacts": {
-          "tierHistory": {
-            "SILENT": 1
-          },
-          "manualOverrides": 0,
-          "interaction": null,
-          "commitments": null,
-          "engagement": null,
-          "readBehavior": null
-        }
+        "senderFacts": null
       }
     },
     {
@@ -171,10 +138,7 @@
       "label": "QUEUE",
       "context": {
         "senderFacts": {
-          "tierHistory": {
-            "QUEUE": 2,
-            "PUSH": 1
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": null,
           "commitments": null,
@@ -197,15 +161,9 @@
       "receivedAt": "2026-05-26T18:00:28.000Z",
       "label": "SILENT",
       "context": {
-        "senderPrior": {
-          "tier": "SILENT",
-          "count": 10,
-          "kind": "history"
-        },
+        "senderPrior": null,
         "senderFacts": {
-          "tierHistory": {
-            "SILENT": 10
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": {
             "emailCount": 13,
@@ -232,15 +190,9 @@
       "receivedAt": "2026-05-26T17:10:49.000Z",
       "label": "SILENT",
       "context": {
-        "senderPrior": {
-          "tier": "SILENT",
-          "count": 9,
-          "kind": "history"
-        },
+        "senderPrior": null,
         "senderFacts": {
-          "tierHistory": {
-            "SILENT": 9
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": {
             "emailCount": 7,
@@ -267,15 +219,9 @@
       "receivedAt": "2026-05-26T08:58:40.000Z",
       "label": "SILENT",
       "context": {
-        "senderPrior": {
-          "tier": "SILENT",
-          "count": 10,
-          "kind": "history"
-        },
+        "senderPrior": null,
         "senderFacts": {
-          "tierHistory": {
-            "SILENT": 10
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": null,
           "commitments": null,
@@ -298,15 +244,9 @@
       "receivedAt": "2026-05-26T06:22:21.000Z",
       "label": "SILENT",
       "context": {
-        "senderPrior": {
-          "tier": "SILENT",
-          "count": 10,
-          "kind": "history"
-        },
+        "senderPrior": null,
         "senderFacts": {
-          "tierHistory": {
-            "SILENT": 10
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": null,
           "commitments": null,
@@ -330,10 +270,7 @@
       "label": "PUSH",
       "context": {
         "senderFacts": {
-          "tierHistory": {
-            "QUEUE": 1,
-            "PUSH": 1
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": null,
           "commitments": null,
@@ -356,15 +293,9 @@
       "receivedAt": "2026-05-26T00:59:36.000Z",
       "label": "SILENT",
       "context": {
-        "senderPrior": {
-          "tier": "SILENT",
-          "count": 10,
-          "kind": "history"
-        },
+        "senderPrior": null,
         "senderFacts": {
-          "tierHistory": {
-            "SILENT": 10
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": {
             "emailCount": 11,
@@ -403,15 +334,9 @@
       "receivedAt": "2026-05-25T18:00:46.000Z",
       "label": "SILENT",
       "context": {
-        "senderPrior": {
-          "tier": "SILENT",
-          "count": 10,
-          "kind": "history"
-        },
+        "senderPrior": null,
         "senderFacts": {
-          "tierHistory": {
-            "SILENT": 10
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": {
             "emailCount": 13,
@@ -438,15 +363,9 @@
       "receivedAt": "2026-05-25T16:32:29.000Z",
       "label": "SILENT",
       "context": {
-        "senderPrior": {
-          "tier": "SILENT",
-          "count": 9,
-          "kind": "history"
-        },
+        "senderPrior": null,
         "senderFacts": {
-          "tierHistory": {
-            "SILENT": 9
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": {
             "emailCount": 7,
@@ -474,15 +393,9 @@
       "label": "QUEUE",
       "labelV2": "INFO",
       "context": {
-        "senderPrior": {
-          "tier": "QUEUE",
-          "count": 10,
-          "kind": "history"
-        },
+        "senderPrior": null,
         "senderFacts": {
-          "tierHistory": {
-            "QUEUE": 10
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": null,
           "commitments": null,
@@ -506,10 +419,7 @@
       "label": "QUEUE",
       "context": {
         "senderFacts": {
-          "tierHistory": {
-            "PUSH": 1,
-            "QUEUE": 9
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": null,
           "commitments": null,
@@ -533,10 +443,7 @@
       "label": "QUEUE",
       "context": {
         "senderFacts": {
-          "tierHistory": {
-            "PUSH": 1,
-            "QUEUE": 9
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": null,
           "commitments": null,
@@ -559,15 +466,9 @@
       "receivedAt": "2026-05-24T18:00:54.000Z",
       "label": "SILENT",
       "context": {
-        "senderPrior": {
-          "tier": "SILENT",
-          "count": 10,
-          "kind": "history"
-        },
+        "senderPrior": null,
         "senderFacts": {
-          "tierHistory": {
-            "SILENT": 10
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": {
             "emailCount": 13,
@@ -596,10 +497,7 @@
       "labelV2": "INFO",
       "context": {
         "senderFacts": {
-          "tierHistory": {
-            "QUEUE": 8,
-            "PUSH": 2
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": null,
           "commitments": null,
@@ -622,15 +520,9 @@
       "receivedAt": "2026-05-24T02:50:48.000Z",
       "label": "QUEUE",
       "context": {
-        "senderPrior": {
-          "tier": "QUEUE",
-          "count": 4,
-          "kind": "history"
-        },
+        "senderPrior": null,
         "senderFacts": {
-          "tierHistory": {
-            "QUEUE": 4
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": null,
           "commitments": null,
@@ -655,10 +547,7 @@
       "labelV2": "INFO",
       "context": {
         "senderFacts": {
-          "tierHistory": {
-            "QUEUE": 8,
-            "PUSH": 2
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": null,
           "commitments": null,
@@ -681,15 +570,9 @@
       "receivedAt": "2026-05-23T16:13:19.000Z",
       "label": "SILENT",
       "context": {
-        "senderPrior": {
-          "tier": "SILENT",
-          "count": 9,
-          "kind": "history"
-        },
+        "senderPrior": null,
         "senderFacts": {
-          "tierHistory": {
-            "SILENT": 9
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": {
             "emailCount": 7,
@@ -716,15 +599,9 @@
       "receivedAt": "2026-05-23T14:19:37.000Z",
       "label": "QUEUE",
       "context": {
-        "senderPrior": {
-          "tier": "QUEUE",
-          "count": 4,
-          "kind": "history"
-        },
+        "senderPrior": null,
         "senderFacts": {
-          "tierHistory": {
-            "QUEUE": 4
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": null,
           "commitments": null,
@@ -747,15 +624,9 @@
       "receivedAt": "2026-05-23T14:19:03.000Z",
       "label": "QUEUE",
       "context": {
-        "senderPrior": {
-          "tier": "QUEUE",
-          "count": 4,
-          "kind": "history"
-        },
+        "senderPrior": null,
         "senderFacts": {
-          "tierHistory": {
-            "QUEUE": 4
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": null,
           "commitments": null,
@@ -778,15 +649,9 @@
       "receivedAt": "2026-05-23T14:16:03.000Z",
       "label": "QUEUE",
       "context": {
-        "senderPrior": {
-          "tier": "QUEUE",
-          "count": 4,
-          "kind": "history"
-        },
+        "senderPrior": null,
         "senderFacts": {
-          "tierHistory": {
-            "QUEUE": 4
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": null,
           "commitments": null,
@@ -809,15 +674,9 @@
       "receivedAt": "2026-05-23T13:19:52.000Z",
       "label": "QUEUE",
       "context": {
-        "senderPrior": {
-          "tier": "QUEUE",
-          "count": 3,
-          "kind": "history"
-        },
+        "senderPrior": null,
         "senderFacts": {
-          "tierHistory": {
-            "QUEUE": 3
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": null,
           "commitments": null,
@@ -841,15 +700,9 @@
       "label": "QUEUE",
       "labelV2": "INFO",
       "context": {
-        "senderPrior": {
-          "tier": "QUEUE",
-          "count": 10,
-          "kind": "history"
-        },
+        "senderPrior": null,
         "senderFacts": {
-          "tierHistory": {
-            "QUEUE": 10
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": null,
           "commitments": null,
@@ -883,15 +736,9 @@
       "receivedAt": "2026-05-23T08:58:40.000Z",
       "label": "SILENT",
       "context": {
-        "senderPrior": {
-          "tier": "SILENT",
-          "count": 10,
-          "kind": "history"
-        },
+        "senderPrior": null,
         "senderFacts": {
-          "tierHistory": {
-            "SILENT": 10
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": null,
           "commitments": null,
@@ -915,10 +762,7 @@
       "label": "QUEUE",
       "context": {
         "senderFacts": {
-          "tierHistory": {
-            "QUEUE": 8,
-            "PUSH": 2
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": null,
           "commitments": null,
@@ -943,10 +787,7 @@
       "labelV2": "INFO",
       "context": {
         "senderFacts": {
-          "tierHistory": {
-            "QUEUE": 8,
-            "PUSH": 2
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": null,
           "commitments": null,
@@ -970,15 +811,9 @@
       "label": "QUEUE",
       "labelV2": "INFO",
       "context": {
-        "senderPrior": {
-          "tier": "QUEUE",
-          "count": 10,
-          "kind": "history"
-        },
+        "senderPrior": null,
         "senderFacts": {
-          "tierHistory": {
-            "QUEUE": 10
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": null,
           "commitments": null,
@@ -1001,15 +836,9 @@
       "receivedAt": "2026-05-22T23:36:13.000Z",
       "label": "SILENT",
       "context": {
-        "senderPrior": {
-          "tier": "SILENT",
-          "count": 10,
-          "kind": "history"
-        },
+        "senderPrior": null,
         "senderFacts": {
-          "tierHistory": {
-            "SILENT": 10
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": {
             "emailCount": 11,
@@ -1037,15 +866,9 @@
       "receivedAt": "2026-05-22T14:34:38.000Z",
       "label": "QUEUE",
       "context": {
-        "senderPrior": {
-          "tier": "QUEUE",
-          "count": 8,
-          "kind": "history"
-        },
+        "senderPrior": null,
         "senderFacts": {
-          "tierHistory": {
-            "QUEUE": 8
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": null,
           "commitments": null,
@@ -1069,9 +892,7 @@
       "label": "QUEUE",
       "context": {
         "senderFacts": {
-          "tierHistory": {
-            "PUSH": 1
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": null,
           "commitments": null,
@@ -1096,10 +917,7 @@
       "labelV2": "INFO",
       "context": {
         "senderFacts": {
-          "tierHistory": {
-            "QUEUE": 8,
-            "PUSH": 2
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": null,
           "commitments": null,
@@ -1124,9 +942,7 @@
       "labelV2": "INFO",
       "context": {
         "senderFacts": {
-          "tierHistory": {
-            "PUSH": 1
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": null,
           "commitments": null,
@@ -1154,17 +970,15 @@
       "gmailId": "19e4a848d6c44583",
       "from": "noreply@domain-3.example",
       "subject": "Thanks for applying to Google",
-      "snippet": "Hi Yongrean Kim, Thanks for applying to Google! There are a ton of great companies out there, so we appreciate your interest in joining our team. While we&#39;re not able to reach out to every",
-      "body": "Hi Yongrean Kim,\r\n\r\nThanks for applying to Google! There are a ton of great companies out  \r\nthere, so we appreciate your interest in joining our team.\r\n\r\nWhile we’re not able to reach out to every applicant, our recruiting team  \r\nwill contact you if your skills and experience are a strong match for the  \r\nrole. In the meantime, join the conversation about job opportunities and  \r\nlife at Google on our LinkedIn page:  \r\nhttps://link-347.example\r\n\r\nThanks,\r\n\r\nGoogle Recruiting\r\n\r\n\r\nLearn more about our Equal Employment Opportunity policy:  \r\nhttps://link-348.example and the EEOC's \"Equal Employment  \r\nOpportunity is The Law\" (PDF):  \r\nhttps://link-349.example\r\n\r\nPay Transparency Policy\r\nGoogle's Pay Transparency Policy ensures that you won't be discharged or  \r\ndiscriminated against based on whether you've inquired about, discussed, or  \r\ndisclosed your pay.  Read the full policy (PDF):  \r\nhttps://link-350.example\r\n\r\nThe information you provide will be used in accordance with Google's  \r\napplicant and candidate privacy policy:  \r\nhttps://link-351.example\r\n",
+      "snippet": "Hi REAN, Thanks for applying to Google! There are a ton of great companies out there, so we appreciate your interest in joining our team. While we&#39;re not able to reach out to every",
+      "body": "Hi REAN,\r\n\r\nThanks for applying to Google! There are a ton of great companies out  \r\nthere, so we appreciate your interest in joining our team.\r\n\r\nWhile we’re not able to reach out to every applicant, our recruiting team  \r\nwill contact you if your skills and experience are a strong match for the  \r\nrole. In the meantime, join the conversation about job opportunities and  \r\nlife at Google on our LinkedIn page:  \r\nhttps://link-347.example\r\n\r\nThanks,\r\n\r\nGoogle Recruiting\r\n\r\n\r\nLearn more about our Equal Employment Opportunity policy:  \r\nhttps://link-348.example and the EEOC's \"Equal Employment  \r\nOpportunity is The Law\" (PDF):  \r\nhttps://link-349.example\r\n\r\nPay Transparency Policy\r\nGoogle's Pay Transparency Policy ensures that you won't be discharged or  \r\ndiscriminated against based on whether you've inquired about, discussed, or  \r\ndisclosed your pay.  Read the full policy (PDF):  \r\nhttps://link-350.example\r\n\r\nThe information you provide will be used in accordance with Google's  \r\napplicant and candidate privacy policy:  \r\nhttps://link-351.example\r\n",
       "labels": ["IMPORTANT", "CATEGORY_UPDATES", "INBOX"],
       "receivedAt": "2026-05-21T12:31:00.000Z",
       "label": "QUEUE",
       "labelV2": "INFO",
       "context": {
         "senderFacts": {
-          "tierHistory": {
-            "QUEUE": 1
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": null,
           "commitments": null,
@@ -1187,15 +1001,9 @@
       "receivedAt": "2026-05-21T08:58:41.000Z",
       "label": "SILENT",
       "context": {
-        "senderPrior": {
-          "tier": "SILENT",
-          "count": 10,
-          "kind": "history"
-        },
+        "senderPrior": null,
         "senderFacts": {
-          "tierHistory": {
-            "SILENT": 10
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": null,
           "commitments": null,
@@ -1218,15 +1026,9 @@
       "receivedAt": "2026-05-20T20:09:25.000Z",
       "label": "SILENT",
       "context": {
-        "senderPrior": {
-          "tier": "SILENT",
-          "count": 10,
-          "kind": "history"
-        },
+        "senderPrior": null,
         "senderFacts": {
-          "tierHistory": {
-            "SILENT": 10
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": {
             "emailCount": 11,
@@ -1253,15 +1055,9 @@
       "receivedAt": "2026-05-19T18:30:45.000Z",
       "label": "SILENT",
       "context": {
-        "senderPrior": {
-          "tier": "SILENT",
-          "count": 10,
-          "kind": "history"
-        },
+        "senderPrior": null,
         "senderFacts": {
-          "tierHistory": {
-            "SILENT": 10
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": {
             "emailCount": 11,
@@ -1288,15 +1084,9 @@
       "receivedAt": "2026-05-19T16:09:50.000Z",
       "label": "SILENT",
       "context": {
-        "senderPrior": {
-          "tier": "SILENT",
-          "count": 9,
-          "kind": "history"
-        },
+        "senderPrior": null,
         "senderFacts": {
-          "tierHistory": {
-            "SILENT": 9
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": {
             "emailCount": 7,
@@ -1323,15 +1113,9 @@
       "receivedAt": "2026-05-19T08:58:40.000Z",
       "label": "SILENT",
       "context": {
-        "senderPrior": {
-          "tier": "SILENT",
-          "count": 10,
-          "kind": "history"
-        },
+        "senderPrior": null,
         "senderFacts": {
-          "tierHistory": {
-            "SILENT": 10
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": null,
           "commitments": null,
@@ -1354,15 +1138,9 @@
       "receivedAt": "2026-05-19T06:22:19.000Z",
       "label": "SILENT",
       "context": {
-        "senderPrior": {
-          "tier": "SILENT",
-          "count": 10,
-          "kind": "history"
-        },
+        "senderPrior": null,
         "senderFacts": {
-          "tierHistory": {
-            "SILENT": 10
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": null,
           "commitments": null,
@@ -1386,11 +1164,7 @@
       "label": "QUEUE",
       "context": {
         "senderFacts": {
-          "tierHistory": {
-            "QUEUE": 1,
-            "AUTO": 1,
-            "SILENT": 3
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": null,
           "commitments": null,
@@ -1413,15 +1187,9 @@
       "receivedAt": "2026-05-18T16:21:50.000Z",
       "label": "QUEUE",
       "context": {
-        "senderPrior": {
-          "tier": "QUEUE",
-          "count": 4,
-          "kind": "history"
-        },
+        "senderPrior": null,
         "senderFacts": {
-          "tierHistory": {
-            "QUEUE": 4
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": null,
           "commitments": null,
@@ -1445,15 +1213,9 @@
       "label": "QUEUE",
       "labelV2": "INFO",
       "context": {
-        "senderPrior": {
-          "tier": "QUEUE",
-          "count": 4,
-          "kind": "history"
-        },
+        "senderPrior": null,
         "senderFacts": {
-          "tierHistory": {
-            "QUEUE": 4
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": null,
           "commitments": null,
@@ -1476,15 +1238,9 @@
       "receivedAt": "2026-05-18T08:58:41.000Z",
       "label": "SILENT",
       "context": {
-        "senderPrior": {
-          "tier": "SILENT",
-          "count": 10,
-          "kind": "history"
-        },
+        "senderPrior": null,
         "senderFacts": {
-          "tierHistory": {
-            "SILENT": 10
-          },
+          "tierHistory": {},
           "manualOverrides": 0,
           "interaction": null,
           "commitments": null,
@@ -1515,8 +1271,7 @@
         },
         "senderFacts": {
           "tierHistory": {
-            "PUSH": 3,
-            "QUEUE": 1
+            "PUSH": 3
           },
           "manualOverrides": 3,
           "interaction": null,
@@ -1548,8 +1303,7 @@
         },
         "senderFacts": {
           "tierHistory": {
-            "PUSH": 3,
-            "QUEUE": 1
+            "PUSH": 3
           },
           "manualOverrides": 3,
           "interaction": null,
@@ -1581,8 +1335,7 @@
         },
         "senderFacts": {
           "tierHistory": {
-            "PUSH": 3,
-            "QUEUE": 1
+            "PUSH": 3
           },
           "manualOverrides": 3,
           "interaction": null,

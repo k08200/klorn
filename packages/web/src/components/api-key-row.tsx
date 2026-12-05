@@ -13,7 +13,7 @@ import { useId, useState } from "react";
 import { revokeClasses } from "../lib/api-key-controls";
 import { permissionChipClasses, permissionLabelKey } from "../lib/api-key-ui";
 import { useT } from "../lib/i18n";
-import { ApiKeyActivityPanel, ApiKeyActivityToggle } from "./api-key-activity";
+import { AgentActivityPanel, AgentActivityToggle } from "./api-key-activity";
 
 const NAME_CELL = "min-w-0 flex-1 truncate text-role-body text-ink";
 const NAME_CELL_WRAPPING = "min-w-32 flex-1 truncate text-role-body text-ink";
@@ -39,6 +39,7 @@ export function ApiKeyRow({ apiKey, writeTools, onRevoke }: Props) {
   const { t } = useT();
   const panelId = useId();
   const [open, setOpen] = useState(false);
+  const activityLabel = t("settings.apiKeys.activity.toggleFor", { name: apiKey.name });
 
   const revokeControl = apiKey.revoked ? (
     <span className={REVOKED_CHIP}>{t("settings.apiKeys.revokedChip")}</span>
@@ -70,8 +71,8 @@ export function ApiKeyRow({ apiKey, writeTools, onRevoke }: Props) {
         {t(permissionLabelKey(apiKey.permission))}
       </span>
       {apiKey.permission === "read_write" && (
-        <ApiKeyActivityToggle
-          keyName={apiKey.name}
+        <AgentActivityToggle
+          label={activityLabel}
           open={open}
           panelId={panelId}
           onToggle={() => setOpen((current) => !current)}
@@ -79,7 +80,11 @@ export function ApiKeyRow({ apiKey, writeTools, onRevoke }: Props) {
       )}
       {revokeControl}
       {open && apiKey.permission === "read_write" && (
-        <ApiKeyActivityPanel id={panelId} keyId={apiKey.id} />
+        <AgentActivityPanel
+          id={panelId}
+          label={activityLabel}
+          path={`/api/keys/${encodeURIComponent(apiKey.id)}/activity`}
+        />
       )}
     </li>
   );

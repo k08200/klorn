@@ -23,12 +23,22 @@ import {
 const sendEmailMock = vi.fn(async () => ({ success: true, messageId: "msg-1" }));
 // Source-email lookup send_email uses to resolve the linked inbox account.
 const findFirstMock = vi.fn(
-  async (): Promise<{ linkedInboxAccountId: string | null } | null> => null,
+  async (): Promise<{
+    linkedInboxAccountId: string | null;
+    gmailId?: string;
+    threadId?: string | null;
+  } | null> => null,
 );
+// The original's live RFC 822 headers, read only for an unattended reply.
+const getReplyHeadersMock = vi.fn(async (..._args: unknown[]) => ({
+  messageId: "<orig@x.example>",
+  references: "<root@x.example>",
+}));
 
 vi.mock("../mail/gmail.js", () => ({
   GMAIL_TOOLS: [],
   sendEmail: (...args: unknown[]) => sendEmailMock(...args),
+  getReplyHeaders: (...args: unknown[]) => getReplyHeadersMock(...args),
   listEmails: vi.fn(),
   readEmail: vi.fn(),
   markAsRead: vi.fn(),
@@ -111,6 +121,15 @@ describe("executeToolCall — floor enforcement for send_email", () => {
     subject: "Re: Q3 plan",
     body: "Sounds good.",
   };
+  const receiptFor = () =>
+    mintReceipt({
+      action: "send_email",
+      inputHash: "",
+      payloadHash: sendEmailPayloadHash(args),
+      target: args.to,
+      approvedAt: new Date("2026-06-04T09:00:00Z"),
+      approvedBy: userId,
+    });
 
   it("refuses with FloorReceiptRequiredError when no receipt is provided", async () => {
     await expect(executeToolCall(userId, "send_email", args)).rejects.toBeInstanceOf(
@@ -173,6 +192,69 @@ describe("executeToolCall — floor enforcement for send_email", () => {
     });
   });
 
+  it("leaves an agent's send unthreaded and unmarked: the receipt does not cover the thread (A4)", async () => {
+    sendEmailMock.mockClear();
+    getReplyHeadersMock.mockClear();
+    findFirstMock.mockResolvedValueOnce({
+      linkedInboxAccountId: null,
+      gmailId: "g-42",
+      threadId: "t-42",
+    });
+    await executeToolCall(
+      userId,
+      "send_email",
+      { ...args, in_reply_to_email_id: "email-42" },
+      receiptFor(),
+    );
+    expect(sendEmailMock).toHaveBeenCalledWith(userId, args.to, args.subject, args.body, [], {
+      linkedInboxAccountId: undefined,
+    });
+    expect(getReplyHeadersMock).not.toHaveBeenCalled();
+  });
+
+  it("threads an unattended reply into the original conversation and marks it (RFC 3834)", async () => {
+    sendEmailMock.mockClear();
+    findFirstMock.mockClear();
+    findFirstMock.mockResolvedValueOnce({
+      linkedInboxAccountId: "linked-abc",
+      gmailId: "g-42",
+      threadId: "t-42",
+    });
+    await executeToolCall(
+      userId,
+      "send_email",
+      { ...args, in_reply_to_email_id: "email-42" },
+      receiptFor(),
+      { sentOrigin: "auto_reply" },
+    );
+    expect(getReplyHeadersMock).toHaveBeenCalledWith(userId, "g-42", "linked-abc");
+    expect(sendEmailMock).toHaveBeenCalledWith(userId, args.to, args.subject, args.body, [], {
+      threadId: "t-42",
+      inReplyTo: "<orig@x.example>",
+      references: "<root@x.example> <orig@x.example>",
+      linkedInboxAccountId: "linked-abc",
+      autoSubmitted: "auto-replied",
+    });
+  });
+
+  it("never sends an unattended reply without the user's own source mail", async () => {
+    for (const extra of [{ in_reply_to_email_id: "gone" }, {}]) {
+      sendEmailMock.mockClear();
+      if ("in_reply_to_email_id" in extra) findFirstMock.mockResolvedValueOnce(null);
+      const result = await executeToolCall(
+        userId,
+        "send_email",
+        { ...args, ...extra },
+        receiptFor(),
+        { sentOrigin: "auto_reply" },
+      );
+      expect(JSON.parse(result), JSON.stringify(extra)).toMatchObject({
+        error: expect.any(String),
+      });
+      expect(sendEmailMock).not.toHaveBeenCalled();
+    }
+  });
+
   it("falls back to the primary account when in_reply_to_email_id resolves to nothing", async () => {
     sendEmailMock.mockClear();
     findFirstMock.mockClear();
@@ -197,16 +279,6 @@ describe("executeToolCall — floor enforcement for send_email", () => {
   });
 
   describe("sent-mail origin", () => {
-    const receiptFor = () =>
-      mintReceipt({
-        action: "send_email",
-        inputHash: "",
-        payloadHash: sendEmailPayloadHash(args),
-        target: args.to,
-        approvedAt: new Date("2026-06-04T09:00:00Z"),
-        approvedBy: userId,
-      });
-
     it("records an approved send as origin approved, keyed by the provider message id", async () => {
       recordSentMock.mockClear();
       sendEmailMock.mockResolvedValueOnce({ success: true, messageId: "msg-9", threadId: "th-9" });
@@ -242,9 +314,18 @@ describe("executeToolCall — floor enforcement for send_email", () => {
     it("records the origin the trusted caller passes, never one from tool args", async () => {
       recordSentMock.mockClear();
       sendEmailMock.mockResolvedValueOnce({ success: true, messageId: "msg-11", threadId: null });
-      await executeToolCall(userId, "send_email", { ...args, origin: "user" }, receiptFor(), {
-        sentOrigin: "auto_reply",
+      findFirstMock.mockResolvedValueOnce({
+        linkedInboxAccountId: null,
+        gmailId: "g-1",
+        threadId: "t-1",
       });
+      await executeToolCall(
+        userId,
+        "send_email",
+        { ...args, origin: "user", in_reply_to_email_id: "email-1" },
+        receiptFor(),
+        { sentOrigin: "auto_reply" },
+      );
       expect(recordSentMock).toHaveBeenCalledWith(
         userId,
         expect.objectContaining({ gmailId: "msg-11", origin: "auto_reply" }),

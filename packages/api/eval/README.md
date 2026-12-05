@@ -628,6 +628,7 @@ On the real set, v3's shared misses repeat these shapes:
 Three non-v3 effects on the real set:
 - **The context confound is mixed, not one-directional.** Stripping the fixtures' sender facts from v2's prompt moves v2 by −7.0 to +5.7pt (Haiku 73.0→66.0, Sonnet 78.6→74.2, Opus 76.7→77.4, Fable 72.3→78.0). Against that control v3 is −13.2 to +4.4pt (Haiku ahead, Opus furthest behind).
 - The 4 Google sign-in alerts (labelV2 INFO) are decided by a **sender-history prior** (10 past QUEUE classifications, i.e. v2's own output) before any model runs, so every cell misses them (+4/53 to every cell under the 3-lane labels). Under v3 those priors would pin v2's past decisions onto the new policy.
+  - **Since #712 (2026-12-01)** production has no such prior. Sender history is only the lanes the user chose. The fixtures were aligned with it: the 33 `history` priors and all model-made `tierHistory` counts were removed, and the 3 override items keep only their user-set counts. No label or mail text changed. The numbers in this file from before that date were measured with the old fixtures, so they are not comparable with later runs of the real or context set. `eval-history-fixtures.test.ts` keeps the fixtures this way.
 - 98bf199e ("ㅎㅇ" from the founder's own alias, labelled PUSH) is missed by every model under both prompts; nothing in the mail can recover it.
 
 Escalation triggers (doc §4) seen under v3: 0–1 per gate run and 0–3 per real run, from `ambiguous` (Haiku 3 per real run, Sonnet 1) and one dropped evidence quote (Sonnet, real). Unbound dues: 0 after replay under the final token list. Before "end of day" was added, one real PUSH (eval-039) was lost to the binding.
@@ -691,7 +692,7 @@ Effect:
 2. Put SILENT-shaped social notifications ahead of INFO.
 3. Automated failure alerts: non-production ones are now labelled INFO, as §3(4) maps them; a production failure stays QUEUE, which §3(4) cannot express without a severity fact.
 4. Decide what a 2–7-day investor deadline is.
-5. Drop or recompute sender-history priors, which are v2 outputs, under v3.
+5. Drop or recompute sender-history priors, which are v2 outputs, under v3. **Done in #712:** dropped, in v2 as well.
 
 **Models (doc §4), for P2/P4 to confirm on the fact eval:**
 - **Primary: `claude-haiku-5-5`.**

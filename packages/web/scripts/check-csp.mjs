@@ -51,6 +51,16 @@ const WITH_PICKER = PINNED.replace(
   "frame-src https://*.paddle.com https://*.paddle.io https://docs.google.com;",
 );
 
+/**
+ * With NEXT_PUBLIC_MCP_OAUTH_API_URL set (step A7, the MCP OAuth consent page):
+ * the pinned policy plus exactly that origin in connect-src, and nothing else.
+ */
+const MCP_OAUTH_ORIGIN = "https://api.klorn.ai";
+const WITH_MCP_OAUTH = PINNED.replace(
+  "wss://klorn-api.onrender.com https://*.sentry.io",
+  `wss://klorn-api.onrender.com ${MCP_OAUTH_ORIGIN} https://*.sentry.io`,
+);
+
 const READ_POLICY = `
 const config = (await import(process.env.CHECK_CSP_CONFIG_URL)).default;
 const rules = await config.headers();
@@ -63,19 +73,28 @@ function fail(message) {
   process.exit(1);
 }
 
-/** The policy next.config.ts serves with this value of the switch (undefined: unset). */
-function policyWith(pickerSwitch) {
+/** Load next.config.ts in a fresh production process with these switches (undefined: unset). */
+function loadConfig(pickerSwitch, mcpOAuthUrl) {
   const env = { ...process.env, NODE_ENV: "production", CHECK_CSP_CONFIG_URL: CONFIG_URL };
   delete env.NEXT_PUBLIC_API_URL;
   delete env.NEXT_PUBLIC_GOOGLE_DRIVE_PICKER;
+  delete env.NEXT_PUBLIC_MCP_OAUTH_API_URL;
   if (pickerSwitch !== undefined) env.NEXT_PUBLIC_GOOGLE_DRIVE_PICKER = pickerSwitch;
-  const run = spawnSync(
+  if (mcpOAuthUrl !== undefined) env.NEXT_PUBLIC_MCP_OAUTH_API_URL = mcpOAuthUrl;
+  return spawnSync(
     process.execPath,
     ["--experimental-strip-types", "--no-warnings", "--input-type=module", "-e", READ_POLICY],
     { env, encoding: "utf8", cwd: fileURLToPath(new URL("..", import.meta.url)) },
   );
+}
+
+/** The policy next.config.ts serves with these switches. */
+function policyWith(pickerSwitch, mcpOAuthUrl) {
+  const run = loadConfig(pickerSwitch, mcpOAuthUrl);
   if (run.status !== 0) {
-    fail(`could not load next.config.ts (switch ${String(pickerSwitch)}):\n${run.stderr}`);
+    fail(
+      `could not load next.config.ts (switch ${String(pickerSwitch)}, MCP OAuth ${String(mcpOAuthUrl)}):\n${run.stderr}`,
+    );
   }
   return JSON.parse(run.stdout);
 }
@@ -90,8 +109,8 @@ function firstDifference(actual, expected) {
   return "no directive differs";
 }
 
-function expectPolicy(pickerSwitch, expected, label) {
-  const actual = policyWith(pickerSwitch);
+function expectPolicy(pickerSwitch, expected, label, mcpOAuthUrl) {
+  const actual = policyWith(pickerSwitch, mcpOAuthUrl);
   if (actual !== expected) fail(`${label}: ${firstDifference(actual, expected)}`);
   console.log(`✓ CSP: ${label}`);
 }
@@ -103,3 +122,32 @@ for (const value of ["", "off", "ON", "true", "1", " on"]) {
   expectPolicy(value, PINNED, `switch ${JSON.stringify(value)}: unchanged (only "on" turns it on)`);
 }
 expectPolicy("on", WITH_PICKER, 'switch "on": exactly apis.google.com and docs.google.com added');
+
+if (WITH_MCP_OAUTH === PINNED) fail("the MCP OAuth variant did not change the pinned policy");
+expectPolicy(
+  undefined,
+  WITH_MCP_OAUTH,
+  "MCP OAuth origin set: exactly that origin added to connect-src",
+  MCP_OAUTH_ORIGIN,
+);
+expectPolicy(undefined, PINNED, "MCP OAuth origin unset or empty: unchanged", "");
+expectPolicy(
+  undefined,
+  PINNED,
+  "MCP OAuth origin equal to the API base: unchanged",
+  "https://klorn-api.onrender.com",
+);
+for (const bad of [
+  "https://api.klorn.ai; script-src *",
+  "https://api.klorn.ai/",
+  "https://api.klorn.ai/path",
+  "api.klorn.ai",
+  "http://api.klorn.ai",
+]) {
+  if (loadConfig(undefined, bad).status === 0) {
+    fail(
+      `MCP OAuth origin ${JSON.stringify(bad)} was accepted; only a bare origin may reach the policy`,
+    );
+  }
+  console.log(`✓ CSP: MCP OAuth origin ${JSON.stringify(bad)} refused at build`);
+}

@@ -559,19 +559,65 @@ const en: Record<string, string> = {
     "How Klorn's drafts sound. It changes the wording, not what the reply says — and never the language: a reply is always written in the language of the mail it answers.",
   "settings.field.attentionMode": "Attention mode",
   "settings.field.attentionModeDesc":
-    "How much Klorn handles on its own. Basic notifies you for important mail and meetings and leaves replies to you; Auto also answers safe, routine mail for you, following your guideline.",
+    "Basic notifies you about important mail and meetings and leaves replies to you. Auto also answers safe, routine mail, following your guideline and only to people you allow below.",
   "settings.attentionMode.basic.label": "Basic",
   "settings.attentionMode.basic.desc": "Notify important mail & meetings — I reply myself",
   "settings.attentionMode.auto.label": "Auto",
-  "settings.attentionMode.auto.desc": "Klorn also answers safe, routine mail for me",
+  "settings.attentionMode.auto.desc": "Klorn also answers routine mail from people I allow",
   "settings.field.autoGuideline": "Reply guideline",
   "settings.field.autoGuidelineDesc":
     "Standing instructions every unattended reply follows. Edit or add to the default; saving an empty box restores it.",
   "settings.action.saveGuideline": "Save guideline",
   "settings.action.guidelineAdvice": "Get AI feedback",
   "settings.action.guidelineAdviceLoading": "Reviewing…",
-  "settings.autoMode.flagNote":
-    "Auto-sending isn't switched on yet. Your mode and guideline are saved now and take effect once it is.",
+  "settings.approvals.title": "Who Klorn may answer for you",
+  "settings.approvals.desc":
+    "Automatic replies go only to the people you allow here, one by one. Allowing someone covers one inbox: the one you allow them on.",
+  "settings.approvals.rules":
+    "A reply rule of yours that names one exact address may also answer that person. A rule for a whole domain may not, unless you allow the person here.",
+  "settings.approvals.allowed": "Allowed",
+  "settings.approvals.suggested": "Suggested from mail you sent",
+  "settings.approvals.empty": "Nobody is allowed yet.",
+  "settings.approvals.grant.detail": "On {inbox} · allowed {date}",
+  "settings.approvals.grant.until": "Until {date}",
+  "settings.approvals.grant.unavailable": "Not in effect while {inbox} is unavailable.",
+  "settings.approvals.grant.changed":
+    "Not in effect: {inbox} is no longer connected here. If you connect another account, allow this person again.",
+  "settings.approvals.suggestion.detail": "You wrote to them {count} times · on {inbox}",
+  "settings.approvals.action.allow": "Allow",
+  "settings.approvals.action.remove": "Remove",
+  "settings.approvals.action.allowFor": "Allow automatic replies to {address} from {inbox}",
+  "settings.approvals.action.removeFor": "Stop automatic replies to {address} from {inbox}",
+  "settings.approvals.add.label": "Allow someone else (one email address)",
+  "settings.approvals.add.inbox": "On which inbox",
+  "settings.approvals.inbox.primary": "Your main Google account",
+  "settings.approvals.inbox.none": "Automatic replies need a connected Google account.",
+  "settings.approvals.inbox.reconnect": "Klorn can't reply from {inbox} until you reconnect it.",
+  "settings.approvals.inbox.pending":
+    "Klorn hasn't read the address of {inbox} yet. Check again in a few minutes.",
+  "settings.approvals.inbox.accounts": "Open account settings",
+  "settings.approvals.notice.plan":
+    "Automatic replies aren't part of your plan, so none are sent. You can still choose people now.",
+  "settings.approvals.notice.org":
+    "Your organization turned automatic replies off, so none are sent. You can still choose people now.",
+  "settings.approvals.notice.paused":
+    "Auto mode's sending is paused for everyone right now. Your own reply rules can still reply. Your choices are kept.",
+  "settings.approvals.notice.nobody":
+    "Auto mode is on, but nobody you allowed is in effect, so it sends nothing.",
+  "settings.approvals.toast.allowed": "Allowed.",
+  "settings.approvals.toast.removed":
+    "Removed. Klorn no longer replies to them automatically because of this permission.",
+  "settings.approvals.error.loadTitle": "Couldn't load who is allowed",
+  "settings.approvals.error.load": "This doesn't change who is allowed.",
+  "settings.approvals.error.save": "Couldn't save this permission. Try again.",
+  "settings.approvals.error.remove":
+    "Couldn't remove this permission, so it still applies. Try again.",
+  "settings.approvals.error.invalidAddress":
+    "Enter one email address, like name@example.com. A domain isn't enough.",
+  "settings.approvals.error.neverAnswered":
+    "Klorn never replies automatically to your own addresses or to automated ones, like no-reply.",
+  "settings.approvals.error.inboxUnavailable":
+    "Klorn can't reply from that inbox right now. Check its connection.",
   "settings.toast.attentionModeFailed": "Couldn't change the mode. Try again.",
   "settings.toast.guidelineSaved": "Guideline saved.",
   "settings.toast.guidelineFailed": "Couldn't save the guideline. Try again.",
@@ -769,8 +815,32 @@ const en: Record<string, string> = {
   "settings.apiKeys.activity.reason.exception": "Unexpected error",
   "settings.apiKeys.activity.tool.create_draft": "Created a draft",
   "settings.apiKeys.activity.tool.unknown": "Other action",
+  "settings.apiKeys.activity.loaded": "Recent actions: {count}",
   "settings.apiKeys.activity.limitNote": "Showing the latest {count} actions.",
   "settings.apiKeys.activity.retry": "Try again",
+  "settings.connectedApps.title": "Connected apps",
+  "settings.connectedApps.intro":
+    "Connected apps can read your mail and calendar through Klorn. Choosing Allow on Klorn's connection page connects an app like Claude or ChatGPT. Disconnect any connection you don't recognize. MCP API keys are managed separately, under MCP API keys.",
+  "settings.connectedApps.empty": "No apps are connected.",
+  "settings.connectedApps.connected": "Connected {date}",
+  "settings.connectedApps.lastUsed": "Last used {date}",
+  "settings.connectedApps.neverUsed": "Not used yet",
+  "settings.connectedApps.activityFor": "Agent activity for {name}, connected {date}",
+  "settings.connectedApps.notAllowed": "Not allowed for this app",
+  "settings.connectedApps.disconnectFor": "Disconnect {name}, connected {date}",
+  "settings.connectedApps.confirm.title": "Disconnect {name}?",
+  "settings.connectedApps.confirm.message":
+    "Only the connection from {date} ends. It can't use Klorn again unless it is reconnected. This doesn't delete anything it has already read.",
+  "settings.connectedApps.disconnected": "The {name} connection from {date} is disconnected.",
+  "settings.connectedApps.error.disconnect":
+    "Couldn't disconnect the {name} connection from {date}. It may still have access. Try again.",
+  "settings.connectedApps.error.loadTitle": "Couldn't load connected apps",
+  "settings.connectedApps.error.load": "Any connected apps can still read your mail and calendar.",
+  "settings.connectedApps.error.refresh":
+    "Connections you ended stay ended. Any others still have access.",
+  "settings.connectedApps.error.refreshTitle": "Couldn't refresh connected apps",
+  "settings.connectedApps.canWrite":
+    "Can also mark mail read, create reply drafts and change lanes.",
   "settings.section.rules": "Rules",
   "settings.rules.intro":
     "Write a rule in your own words — Klorn compiles it into sender or domain pins you review before saving.",
@@ -2154,6 +2224,35 @@ const en: Record<string, string> = {
   "onboardingV2.finish.openToday": "Open Today",
   "onboardingV2.finish.openHome": "Open Klorn",
   // Account-link completion (/link/complete)
+  // MCP OAuth consent (step A7). Changing the access, disclosure or warning wording
+  // must bump CONSENT_VERSION in packages/api/src/routes/mcp-oauth.ts.
+  "mcpConsent.working": "Checking the connection request...",
+  "mcpConsent.title": "Connect {client} to Klorn",
+  "mcpConsent.account": "Signed in to Klorn as {email}",
+  "mcpConsent.access.read":
+    "{client} will be able to read your mail and calendar in Klorn: list and open messages, see who you write with, and see your schedule. It cannot send, archive or delete mail. Access lasts until you disconnect it in Klorn.",
+  "mcpConsent.permission.legend": "Access",
+  "mcpConsent.permission.read": "Read only",
+  "mcpConsent.permission.readWrite":
+    "Also mark mail read and create reply drafts in your mailbox, and change lanes in Klorn",
+  "mcpConsent.disclosure":
+    "Mail and calendar content that {client} reads is sent to {operator} and handled under their terms, not Klorn's.",
+  "mcpConsent.warning":
+    "Only continue if you started this from {client} yourself. If someone sent you this link, cancel.",
+  "mcpConsent.returnTo": "You'll return to {host}.",
+  "mcpConsent.allow": "Allow",
+  "mcpConsent.cancel": "Cancel",
+  "mcpConsent.leaving": "Returning to {client}...",
+  "mcpConsent.signIn": "Sign in to Klorn in this browser to continue.",
+  "mcpConsent.signInToContinue": "Sign in",
+  "mcpConsent.wrongBrowser":
+    "Start again from Claude or ChatGPT, in the browser where you started connecting.",
+  "mcpConsent.needsPro": "Connecting AI apps to Klorn needs Klorn Pro.",
+  "mcpConsent.seePlans": "See plans",
+  "mcpConsent.expired":
+    "This connection request has expired. Start again from the app you're connecting.",
+  "mcpConsent.unavailable": "Connecting AI apps to Klorn isn't available yet.",
+  "mcpConsent.failed": "Something went wrong. Start again from the app you're connecting.",
   "linkComplete.working": "Finishing the connection...",
   "linkComplete.signIn": "Sign in to Klorn in this browser, or start again from the app.",
   "linkComplete.mismatch":

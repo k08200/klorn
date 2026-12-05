@@ -227,6 +227,29 @@ describe("resendToRawEmail", () => {
     });
   });
 
+  it("captures the RFC 3834 headers for the unattended guards (names case-insensitive)", () => {
+    const raw = resendToRawEmail(
+      content({ headers: { "Auto-Submitted": "auto-replied", "list-id": "<l.example.com>" } }),
+      eventData(),
+    );
+    expect(raw.autoResponseHeaders).toEqual({
+      autoSubmitted: "auto-replied",
+      precedence: null,
+      listId: "<l.example.com>",
+      xAutoreply: null,
+      xAutorespond: null,
+      xAutoResponseSuppress: null,
+    });
+    expect(resendToRawEmail(content({ headers: null }), eventData()).autoResponseHeaders).toEqual({
+      autoSubmitted: null,
+      precedence: null,
+      listId: null,
+      xAutoreply: null,
+      xAutorespond: null,
+      xAutoResponseSuppress: null,
+    });
+  });
+
   it("takes From from the headers (the display name), else the bare from", () => {
     expect(resendToRawEmail(content(), eventData()).from).toBe("Sam Sender <sender@example.com>");
     expect(resendToRawEmail(content({ headers: null }), eventData()).from).toBe(

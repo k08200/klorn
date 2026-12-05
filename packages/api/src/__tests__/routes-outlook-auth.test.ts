@@ -40,6 +40,10 @@ const oauth = vi.hoisted(() => ({
   outlookConfigured: vi.fn(() => true),
 }));
 
+// Unlinking revokes the inbox's approvals first (epic #1844); the store and its
+// guard are tested in autonomy-*.test.ts.
+const revokeGrantsBeforeUnlink = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("../agentcore/autonomy-unlink.js", () => ({ revokeGrantsBeforeUnlink }));
 vi.mock("../db.js", () => {
   const prisma = {
     user: {
@@ -486,6 +490,11 @@ describe("flag ON — list & unlink", () => {
     expect(db.deleteMany).toHaveBeenCalledWith({
       where: { id: "row-9", userId: "user-1", provider: "OUTLOOK" },
     });
+    // The inbox's approvals are revoked first, before the row goes.
+    expect(revokeGrantsBeforeUnlink).toHaveBeenCalledWith("user-1", ["row-9"]);
+    expect(revokeGrantsBeforeUnlink.mock.invocationCallOrder[0]).toBeLessThan(
+      db.deleteMany.mock.invocationCallOrder[0] ?? 0,
+    );
     await app.close();
   });
 });

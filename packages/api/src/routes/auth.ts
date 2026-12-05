@@ -1,6 +1,8 @@
 import crypto from "node:crypto";
 import formbody from "@fastify/formbody";
 import type { FastifyInstance, FastifyReply, FastifySchemaValidationError } from "fastify";
+import { PRIMARY_INBOX } from "../agentcore/autonomy-grants.js";
+import { revokeGrantsBeforeUnlink } from "../agentcore/autonomy-unlink.js";
 import {
   beginDesktopConfirmation,
   desktopConfirmExpiredPage,
@@ -1666,6 +1668,9 @@ export function authRoutes(app: FastifyInstance) {
   // DELETE /api/auth/google — Disconnect Google account
   app.delete("/google", { preHandler: requireAuth }, async (request, reply) => {
     const userId = getUserId(request);
+    // Approvals for the primary inbox end first (epic #1844): a reconnected
+    // account, even the same one, starts with none. A failure stops it.
+    await revokeGrantsBeforeUnlink(userId, [PRIMARY_INBOX]);
     // Revoked at Google too, unless another row holds the same Google account.
     await removeAndRevokeGoogle(
       userId,
@@ -1757,6 +1762,8 @@ export function authRoutes(app: FastifyInstance) {
   app.delete("/google/linked-inboxes/:id", { preHandler: requireAuth }, async (request, reply) => {
     const userId = getUserId(request);
     const { id } = request.params as { id: string };
+    // Approvals on this inbox end first (epic #1844); a failure stops the unlink.
+    await revokeGrantsBeforeUnlink(userId, [id]);
     // Revoked at Google too, unless another row holds the same Google account.
     const result = await removeAndRevokeGoogle(
       userId,

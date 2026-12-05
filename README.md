@@ -30,7 +30,7 @@ Klorn does the opposite. Each inbound email gets exactly **one** classification 
 | **`INFO`** | Calm transactional record | Receipts, confirmations, status notices — filed, no reply ever expected. |
 | **`SILENT`** | Recorded, never rendered | The row exists for ground-truth feedback; you never see it. (marketing, noise) |
 
-Automation is deliberately **not** a lane. Each answerable email carries an `autoEligible` flag (reversible, high-confidence, trusted, calm), and the account has a mode: **BASIC** (only important mail and calendar events notify; you choose every reply) or **AUTO** (Klorn replies on its own — but only to eligible mail, under guidelines you set and can edit, and every send writes a receipt pinning a hash of exactly what went out). Classification and delegation stay separate decisions.
+Automation is deliberately **not** a lane. Each answerable email carries an `autoEligible` flag (calm and easy to walk back), and the account has a mode: **BASIC** (only important mail and calendar events notify; you choose every reply) or **AUTO** (Klorn replies on its own — but only to eligible mail from people you explicitly approved, one by one, under guidelines you set and can edit, and every send writes a receipt pinning a hash of exactly what went out). The model's scores can only hold a reply back; whether a reply may go out at all is your decision, per person. Klorn suggests whom to approve from your sent mail, but never approves anyone itself. An automatic reply never answers automated or mailing-list mail (RFC 3834 headers), goes out marked `Auto-Submitted: auto-replied` in the original conversation, and is sent at most once per conversation per 24 hours, so two auto-responders cannot answer each other without end. Classification and delegation stay separate decisions.
 
 ## How Klorn compares
 
@@ -150,6 +150,8 @@ claude mcp add --transport http klorn --scope user https://api.klorn.ai/api/mcp 
   --header "Authorization: Bearer $KLORN_API_KEY"
 ```
 
+Claude and ChatGPT can connect by signing in instead of using a key, but only on a server whose operator has turned MCP OAuth on. It is off on hosted Klorn today.
+
 Self-hosted: use your API origin plus `/api/mcp`. Setup for Codex CLI, Cursor, Gemini CLI and the xAI API, plus limits and what is not supported yet: [docs/mcp/connect-clients.md](docs/mcp/connect-clients.md).
 
 The toolset is the assistant chat's locked-down set — list/read/classify/briefing and other read-or-low-risk tools (generate_briefing may trigger the day's briefing notification, deduped to one per day). Nothing reachable over MCP can send, delete, or archive mail, and the API key works **only** on this endpoint: it is never accepted by the rest of the API. One caution: tool results contain your actual mail — to the agent you connect, inbound email becomes live context, so treat message content as untrusted data in that agent's own rules.
@@ -267,7 +269,7 @@ OPENAI_COMPAT_BASE_URL="http://localhost:11434/v1"  # Ollama default
 OPENAI_COMPAT_MODEL="qwen3:8b"
 ```
 
-With no cloud keys set, Klorn is fully local. See `.env.example` for `OPENAI_COMPAT_PRIORITY` and the other knobs.
+With no cloud keys set, Klorn is fully local. See the [API environment example](packages/api/.env.example) for `OPENAI_COMPAT_PRIORITY` and other local LLM settings.
 
 ### Database
 

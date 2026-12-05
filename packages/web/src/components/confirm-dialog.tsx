@@ -100,7 +100,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
         >
           <div
             ref={dialogRef}
-            className="bg-surface-panel border border-line rounded-sheet p-6 w-full max-w-sm animate-slide-up"
+            className="bg-surface-panel border border-line rounded-sheet p-6 w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto animate-slide-up"
             role="dialog"
             aria-modal="true"
             aria-labelledby="confirm-dialog-title"

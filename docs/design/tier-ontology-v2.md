@@ -55,8 +55,18 @@ eval floors, keyword fallback, prompt wording).
 | INFO (기록) | transactional record — receipts, alerts, confirmations; no reply ever expected | ❌ | ❌ | 14d |
 | SILENT (차단) | bulk marketing; auto-mark-read | ❌ | ❌ | 14d |
 
-- **`autoEligible` flag** (the old AUTO rule: reversibility ≥.85 ∧ confidence
-  ≥.85 ∧ senderTrust ≥.5) computed on QUEUE and MEETING items.
+- **`autoEligible` flag** computed on QUEUE and MEETING items: reversibility
+  ≥.85 ∧ urgency <.5. Model scores only *veto*; since #678 (epic #1844)
+  confidence and senderTrust are not inputs (they inverted on polished
+  impersonation). An unattended reply additionally needs the user's explicit
+  **per-contact consent** (epic #1844; `agentcore/unattended-consent.ts`): an
+  active `ContactAutonomyGrant` for exactly that mailbox on the inbox (and
+  account) the mail arrived on, or an AUTO_REPLY rule naming the exact address.
+  It is re-checked at the floor right before the send, and the grant id is
+  stamped on the ledger and the SentMessage. The sent history only *suggests*
+  whom to approve (`agentcore/autonomy-suggestions.ts`); it never grants.
+  Until #678 it was reversibility ≥.85 ∧ confidence ≥.85 ∧ urgency <.5 ∧
+  senderTrust ≥.5.
 - **Account mode** `attentionMode: BASIC | AUTO` (new, desktop-settable):
   - BASIC: current behavior — autoEligible items show a one-click "보내기"
     suggested reply (draft pre-generated).

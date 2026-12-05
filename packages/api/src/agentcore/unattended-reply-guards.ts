@@ -5,12 +5,19 @@
  * per-message approval, so both stop, before any LLM spend, when:
  *
  *   - the mail is machine or list mail: a reply is useless at best and an
- *     auto-responder loop or a mail to a whole list at worst. Only what is
- *     stored is checked: List-Unsubscribe (Gmail rows), the judge's automated
- *     sender heuristic, and the loop-prone local parts below. Auto-Submitted,
- *     Precedence and List-Id are not stored, so RFC 3834 is followed only in
- *     spirit;
+ *     auto-responder loop or a mail to a whole list at worst: List-Unsubscribe,
+ *     the judge's automated sender heuristic, and the loop-prone local parts
+ *     below;
+ *   - its RFC 3834 headers, stored as received (EmailMessage.autoResponseHeaders,
+ *     mail/auto-response-headers.ts), forbid an automatic reply
+ *     (Auto-Submitted other than "no", Precedence bulk/list/junk, List-Id,
+ *     another responder's marker, the sender's X-Auto-Response-Suppress), or
+ *     were never captured: a responder that cannot see them cannot keep the
+ *     RFC's promise, so unknown is a refusal;
  *   - the reply would go to one of the user's own addresses (a self-send loop);
+ *   - the conversation already had an unattended reply in the last 24h, or has
+ *     no conversation id to limit by (unattended-thread-slot.ts). This is the
+ *     cheap read before the draft; the floor claims the slot atomically;
  *   - MAX_UNATTENDED_REPLIES_PER_DAY replies were already claimed today (UTC).
  *     The count includes failed and in-flight claims: each was a send attempt.
  *     It is read before the claim, so overlapping ticks can overshoot by the
@@ -20,10 +27,15 @@
 
 import { prisma } from "../db.js";
 import { isAutomatedSender } from "../judge/keyword-policy.js";
+import {
+  forbidsAutoResponse,
+  parseStoredAutoResponseHeaders,
+} from "../mail/auto-response-headers.js";
 import { extractEmailAddress } from "../mail/email-address.js";
 import { orgCeilingsFor } from "../org/ceilings.js";
 import { logDbFailure } from "../report-db-failure.js";
 import { REPLY_LEDGER_PREFIX } from "./auto-reply-ledger-keys.js";
+import { type ThreadRef, threadSlotHeld } from "./unattended-thread-slot.js";
 
 export const MAX_UNATTENDED_REPLIES_PER_DAY = 20;
 // Must not start with REPLY_LEDGER_PREFIX, or the notice would count itself.
@@ -35,15 +47,27 @@ const UTC_DAY_KEY_LENGTH = 10;
 const LOOP_PRONE_LOCAL_PART =
   /^(?:mailer-daemon|postmaster|do[-_.]?not[-_.]?reply|no[-_.]?reply|bounces?|auto[-_.]?(?:reply|responder|confirm)|autoresponder|notify|alerts?)(?:$|[+._-])/;
 
-export type UnattendedReplyBlock = "org-policy" | "machine-or-list" | "own-address" | "daily-cap";
+export type UnattendedReplyBlock =
+  | "org-policy"
+  | "machine-or-list"
+  | "headers-unknown"
+  | "auto-submitted"
+  | "own-address"
+  | "thread-unknown"
+  | "thread-cap"
+  | "daily-cap";
 
-export interface GuardEmail {
+export interface GuardEmail extends ThreadRef {
   from: string;
   listUnsubscribeUrl?: string | null;
   listUnsubscribeMailto?: string | null;
+  /** EmailMessage.autoResponseHeaders (Json). Required so a select that forgets it fails to compile. */
+  autoResponseHeaders: unknown;
 }
 
-export function isMachineOrListMail(email: GuardEmail): boolean {
+type ListSignals = Pick<GuardEmail, "from" | "listUnsubscribeUrl" | "listUnsubscribeMailto">;
+
+export function isMachineOrListMail(email: ListSignals): boolean {
   if (email.listUnsubscribeUrl || email.listUnsubscribeMailto) return true;
   if (isAutomatedSender(email.from)) return true;
   const address = extractEmailAddress(email.from);
@@ -53,11 +77,18 @@ export function isMachineOrListMail(email: GuardEmail): boolean {
 }
 
 async function isOwnAddress(userId: string, address: string): Promise<boolean> {
-  const [user, linked] = await Promise.all([
+  // The primary Google address can differ from the account email (signed up
+  // with Apple, or another address): it is the user's own just the same.
+  const [user, linked, tokens] = await Promise.all([
     prisma.user.findUnique({ where: { id: userId }, select: { email: true } }),
     prisma.linkedInboxAccount.findMany({ where: { userId }, select: { email: true } }),
+    prisma.userToken.findMany({ where: { userId }, select: { googleEmail: true } }),
   ]);
-  const own = [user?.email, ...linked.map((account) => account.email)];
+  const own = [
+    user?.email,
+    ...linked.map((account) => account.email),
+    ...tokens.map((token) => token.googleEmail),
+  ];
   return own.some((mine) => typeof mine === "string" && mine.toLowerCase() === address);
 }
 
@@ -108,8 +139,14 @@ export async function unattendedReplyBlock(
   // so a blocked reply costs no LLM draft and no ledger row.
   if ((await orgCeilingsFor(userId)).autoReplyDisabled) return "org-policy";
   if (isMachineOrListMail(email)) return "machine-or-list";
+  const headers = parseStoredAutoResponseHeaders(email.autoResponseHeaders);
+  if (!headers) return "headers-unknown";
+  if (forbidsAutoResponse(headers)) return "auto-submitted";
   const address = extractEmailAddress(email.from);
   if (address && (await isOwnAddress(userId, address))) return "own-address";
+  const held = await threadSlotHeld(userId, email, now);
+  if (held === "thread-unknown") return "thread-unknown";
+  if (held) return "thread-cap";
   if ((await unattendedRepliesToday(userId, now)) >= MAX_UNATTENDED_REPLIES_PER_DAY) {
     await noteDailyCap(userId, now);
     return "daily-cap";

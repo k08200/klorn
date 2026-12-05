@@ -3,6 +3,7 @@
 import { ApiKeysSection } from "../../../components/api-keys-section";
 import { TelegramSection } from "../../../components/telegram-section";
 import { useT } from "../../../lib/i18n";
+import { ConnectedAppsPanel } from "./connected-apps";
 import { KakaoImportPanel } from "./kakao-import-panel";
 import { PANEL, SECTION_TITLE } from "./shared";
 import { SlackPanel } from "./slack-panel";
@@ -18,6 +19,9 @@ export function IntegrationsSection() {
           <ApiKeysSection />
         </div>
       </section>
+
+      {/* Apps connected through MCP OAuth (renders nothing while it is off) */}
+      <ConnectedAppsPanel />
 
       {/* Slack (renders nothing unless /me user.slack) */}
       <SlackPanel />

@@ -20,8 +20,6 @@ vi.mock("../sentry.js", () => ({
 import { __resetJudgeCache } from "../judge/judge-cache.js";
 import { type JudgeContext, judgeEmail } from "../judge/poc-judge.js";
 
-// noreply@ = clearly automated (isAutomatedSender): history priors only
-// short-circuit machine senders since the #654 leak-#5 hardening.
 const PLAIN_EMAIL = {
   from: "Acme Updates <noreply@acme.example>",
   subject: "Changelog for June",
@@ -40,15 +38,15 @@ beforeEach(() => {
 });
 
 describe("sender-prior short-circuit", () => {
-  it("skips the LLM when a history prior says QUEUE", async () => {
+  it("skips the LLM when an override prior says QUEUE, and says why", async () => {
     const result = await judgeEmail(
       PLAIN_EMAIL,
       undefined,
-      ctx({ senderPrior: { tier: "QUEUE", count: 4, kind: "history" } }),
+      ctx({ senderPrior: { tier: "QUEUE", count: 4, kind: "override" } }),
     );
     expect(result.tier).toBe("QUEUE");
     expect(result.source).toBe("sender-prior");
-    expect(result.reason).toContain("4 consistent past classifications");
+    expect(result.reason).toContain("4 manual corrections");
     expect(createCompletionMock).not.toHaveBeenCalled();
   });
 
@@ -68,7 +66,7 @@ describe("sender-prior short-circuit", () => {
     const result = await judgeEmail(
       PLAIN_EMAIL, // non-urgent
       undefined,
-      ctx({ senderPrior: { tier: "SILENT", count: 5, kind: "history" } }),
+      ctx({ senderPrior: { tier: "SILENT", count: 5, kind: "override" } }),
     );
     // SILENT is excluded from both prior allowlists, so even a strong,
     // non-urgent SILENT prior falls through to the LLM (here keyword fallback)
@@ -86,22 +84,12 @@ describe("sender-prior short-circuit", () => {
     const result = await judgeEmail(
       { ...PLAIN_EMAIL, subject: "Deadline today: account action required" },
       undefined,
-      ctx({ senderPrior: { tier: "SILENT", count: 5, kind: "history" } }),
+      ctx({ senderPrior: { tier: "SILENT", count: 5, kind: "override" } }),
     );
     // Same outcome as the non-urgent case above (SILENT never short-circuits);
     // the LLM was attempted and fell back to keywords since it's down.
     expect(result.source).toBe("keyword-fallback");
     expect(createCompletionMock).toHaveBeenCalled();
-  });
-
-  it("never short-circuits history priors to PUSH (urgency is content-dependent)", async () => {
-    createCompletionMock.mockRejectedValue(new Error("provider down"));
-    const result = await judgeEmail(
-      PLAIN_EMAIL,
-      undefined,
-      ctx({ senderPrior: { tier: "PUSH", count: 5, kind: "history" } }),
-    );
-    expect(result.source).toBe("keyword-fallback");
   });
 
   it("never short-circuits to AUTO", async () => {
@@ -118,7 +106,7 @@ describe("sender-prior short-circuit", () => {
     const result = await judgeEmail(
       { ...PLAIN_EMAIL, labels: ["CATEGORY_PROMOTIONS"] },
       undefined,
-      ctx({ senderPrior: { tier: "QUEUE", count: 4, kind: "history" } }),
+      ctx({ senderPrior: { tier: "QUEUE", count: 4, kind: "override" } }),
     );
     expect(result.tier).toBe("SILENT");
     expect(result.source).toBe("fast-path");
@@ -253,7 +241,7 @@ describe("sender-facts grounding", () => {
 
   const FULL_FACTS = {
     tierHistory: { QUEUE: 6, SILENT: 3 },
-    manualOverrides: 2,
+    manualOverrides: 9,
     interaction: { emailCount: 14, lastEmailDaysAgo: 2, upcomingMeetings: 1 },
     commitments: { onTime: 4, total: 5 },
   };
@@ -264,7 +252,8 @@ describe("sender-facts grounding", () => {
     const prompt = sentPrompt();
     expect(prompt).toContain("Known history for this sender");
     expect(prompt).toContain("QUEUE×6, SILENT×3");
-    expect(prompt).toContain("2 were manual corrections");
+    expect(prompt).not.toContain("manual corrections");
+    expect(prompt).toContain("moved this sender's recent mail to themselves");
     expect(prompt).toContain("14 emails");
     expect(prompt).toContain("kept 4 of 5 on time");
   });
@@ -283,7 +272,7 @@ describe("sender-facts grounding", () => {
       ctx({
         senderFacts: {
           tierHistory: { SILENT: 4 },
-          manualOverrides: 0,
+          manualOverrides: 4,
           interaction: null,
           commitments: null,
         },
@@ -300,46 +289,19 @@ describe("sender-facts grounding", () => {
 describe("sender-prior short-circuit — urgency-guard hardening (#654 leak #5)", () => {
   // Two measured gaps (2026-07-17): the urgency guard's vocabulary had no
   // Korean deadline patterns (the founder's real buried-urgent mail read
-  // "오늘 6시까지 회신 필요" — zero trigger words), and a HISTORY prior (model-
-  // authored, never a human decision) could short-circuit mail from a real
-  // person, whose content is heterogeneous by nature. Override priors are
-  // explicit human ground truth and keep their existing behavior.
+  // "오늘 6시까지 회신 필요" — zero trigger words), and a prior built from the
+  // model's own verdicts could bury a real person's mail. That prior is gone
+  // (#712); override priors are the user's own decisions and keep their reach.
 
   it("Korean deadline vocabulary defeats a QUEUE short-circuit (goes to the LLM path)", async () => {
     createCompletionMock.mockRejectedValue(new Error("provider down"));
     const result = await judgeEmail(
       { ...PLAIN_EMAIL, subject: "오늘 6시까지 회신 필요 — 계약 최종 확인" },
       undefined,
-      ctx({ senderPrior: { tier: "QUEUE", count: 4, kind: "history" } }),
+      ctx({ senderPrior: { tier: "QUEUE", count: 4, kind: "override" } }),
     );
     expect(result.source).not.toBe("sender-prior");
     expect(createCompletionMock).toHaveBeenCalled();
-  });
-
-  it("a history prior never short-circuits mail from a human sender", async () => {
-    createCompletionMock.mockRejectedValue(new Error("provider down"));
-    const result = await judgeEmail(
-      {
-        from: "Kim Minsu <minsu@partnercorp.example>",
-        subject: "Quarterly numbers",
-        snippet: "sharing the sheet",
-        labels: [],
-      },
-      undefined,
-      ctx({ senderPrior: { tier: "QUEUE", count: 5, kind: "history" } }),
-    );
-    expect(result.source).not.toBe("sender-prior");
-    expect(createCompletionMock).toHaveBeenCalled();
-  });
-
-  it("a history prior still short-circuits an automated sender (the cost path this prior exists for)", async () => {
-    const result = await judgeEmail(
-      PLAIN_EMAIL, // updates@acme.example — automated
-      undefined,
-      ctx({ senderPrior: { tier: "QUEUE", count: 4, kind: "history" } }),
-    );
-    expect(result.source).toBe("sender-prior");
-    expect(createCompletionMock).not.toHaveBeenCalled();
   });
 
   it("an override prior on a human sender keeps short-circuiting (explicit human ground truth)", async () => {

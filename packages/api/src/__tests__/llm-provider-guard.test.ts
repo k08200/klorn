@@ -101,14 +101,21 @@ describe("auto-reply drafting with only ANTHROPIC_API_KEY", () => {
     expect(reply).toBe("LLM reply");
   });
 
-  it("generateGuidelineReply calls the LLM instead of returning null", async () => {
+  it("draftGuidelineReply calls the LLM instead of giving up", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "sk-ant-test");
-    const { generateGuidelineReply } = await import("../mail/email-reply.js");
+    const { draftGuidelineReply } = await import("../mail/unattended-reply-check.js");
 
-    const reply = await generateGuidelineReply(EMAIL, "user-1", "Be brief.");
+    // The model's answer here is not the drafter's JSON, so there is no draft
+    // to send; what this pins is that the model was asked at all.
+    const draft = await draftGuidelineReply({
+      userId: "user-1",
+      incoming: EMAIL,
+      guideline: "Be brief.",
+      firstInThread: true,
+    });
 
     expect(createCompletion).toHaveBeenCalledTimes(1);
-    expect(reply).toBe("LLM reply");
+    expect(draft).toEqual({ kind: "none" });
   });
 
   it("still returns the template without calling the LLM when nothing is configured", async () => {

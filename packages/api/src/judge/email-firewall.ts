@@ -77,6 +77,20 @@ function refreshedBodyFields(
   return { body, snippet: email.snippet, ...html };
 }
 
+/**
+ * EmailMessage.dmarcPass for a freshly fetched message: Gmail's own verdict
+ * (gmail-fetch.ts gmailDmarcPass), else the Klorn mailbox's whitelisted
+ * `authentication.dmarc` ("pass" / "fail"; anything else is no verdict). The
+ * column is left out (null) when there is no verdict.
+ */
+function dmarcPassColumn(email: GmailRawEmail): { dmarcPass?: boolean } {
+  if (typeof email.dmarcPass === "boolean") return { dmarcPass: email.dmarcPass };
+  const verdict = email.authentication?.dmarc;
+  if (verdict === "pass") return { dmarcPass: true };
+  if (verdict === "fail") return { dmarcPass: false };
+  return {};
+}
+
 export async function persistGmailEmail(
   userId: string,
   email: GmailRawEmail,
@@ -205,6 +219,14 @@ export async function persistGmailEmail(
       // Only the Klorn mailbox has verdicts (step E1b); every other producer
       // leaves the column out, so it stays null.
       ...(email.authentication ? { authentication: email.authentication } : {}),
+      // DMARC for the From domain (Gmail's own verdict, or the Klorn
+      // mailbox's); null when the producer has none. Gates auto-mode replies.
+      ...dmarcPassColumn(email),
+      // The RFC 3834 headers, as received (Gmail, the Klorn mailbox); null =
+      // not captured, which every unattended reply refuses.
+      ...(email.autoResponseHeaders
+        ? { autoResponseHeaders: { ...email.autoResponseHeaders } }
+        : {}),
       // Only IMAP producers have it (imap-sync.ts); every other row stays null.
       ...(email.messageIdHeader ? { messageIdHeader: email.messageIdHeader } : {}),
     },
@@ -249,6 +271,9 @@ export async function persistGmailEmail(
       // user sent it to themselves does "I'll…" mean the user owes it.
       senderIsUser:
         userEmail != null && normalizedFromAddress(email.from) === userEmail.toLowerCase(),
+      // Whether that From can be believed: only with the domain's DMARC pass
+      // is the mail the user's own words (Commitment.madeBy).
+      senderAuthenticated: dmarcPassColumn(email).dmarcPass === true,
       listUnsubscribe: email.hasListUnsubscribe === true,
     }).catch((err) => {
       captureLlmFailure("[FIREWALL] email commitment ingestion failed", err, {

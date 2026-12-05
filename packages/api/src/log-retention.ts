@@ -12,7 +12,7 @@
  * lock, and the first sweep after enabling the flag on a long-accumulated
  * table is exactly the worst case to run on the live dyno. Each table's
  * timestamp column is indexed (migration 20260714120000; mcpWriteAudit in
- * 20260929010000) so the batch lookup
+ * 20260929010000, mcpOAuthToken in 20261201020000) so the batch lookup
  * is an index range scan, not a seq scan.
  *
  * OFF by default per the flag doctrine — set LOG_RETENTION_ENABLED=true to
@@ -41,6 +41,12 @@ export const MCP_WRITE_AUDIT_RETENTION_DAYS = 90;
 export const DATA_EXPORT_AUDIT_RETENTION_DAYS = 90;
 /** Rules DSL apply audit rows (mail/rules-dsl-store.ts): who applied, when, counts. */
 export const RULE_CHANGE_AUDIT_RETENTION_DAYS = 90;
+/**
+ * MCP OAuth token digests, after they expire (step A7). A refresh already drops
+ * its own grant's expired tokens (mcp-oauth/grants.ts); this clears what a
+ * grant that stopped refreshing leaves behind.
+ */
+export const MCP_OAUTH_TOKEN_RETENTION_DAYS = 30;
 /**
  * Bell rows the user cleared (Notification.clearedAt). "Clear all" keeps them,
  * read and out of the bell, only so the "already notified?" reads (7 days at
@@ -221,6 +227,17 @@ export const LOG_RETENTION_POLICIES: LogRetentionPolicy[] = [
         .findMany({ where: { createdAt: { lt: cutoff } }, select: { id: true }, take })
         .then((rows) => rows.map((r) => r.id)),
     deleteByIds: (ids) => prisma.mailActionPlan.deleteMany({ where: { id: { in: ids } } }),
+  },
+  {
+    // By expiry, not age: a live token is never touched. expiresAt is indexed.
+    name: "mcpOAuthToken",
+    column: "expiresAt",
+    days: MCP_OAUTH_TOKEN_RETENTION_DAYS,
+    findExpiredIds: (cutoff, take) =>
+      prisma.mcpOAuthToken
+        .findMany({ where: { expiresAt: { lt: cutoff } }, select: { id: true }, take })
+        .then((rows) => rows.map((r) => r.id)),
+    deleteByIds: (ids) => prisma.mcpOAuthToken.deleteMany({ where: { id: { in: ids } } }),
   },
   {
     // Cleared bell rows only (clearedAt set); a row still in the bell is never

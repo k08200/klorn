@@ -68,6 +68,25 @@ describe("redactCredentialShapes", () => {
     expect(out).toMatch(/Bearer \*\*\*/i);
   });
 
+  it.each([
+    "klorn_sk_",
+    "klorn_oat_",
+    "klorn_ort_",
+  ])("redacts a Klorn %s credential wherever it sits", (prefix) => {
+    const secret = "0a1b2c3d".repeat(8);
+    for (const text of [
+      `token ${prefix}${secret} refused`,
+      `{"refresh_token":"${prefix}${secret}"}`,
+      `x%20${prefix}${secret}`,
+      `a_${prefix}${secret}`,
+    ]) {
+      const out = redactCredentialShapes(text);
+      expect(out).not.toContain("0a1b");
+      expect(out).toContain(`${prefix}***`);
+      expect(redactCredentialShapes(out)).toBe(out);
+    }
+  });
+
   it("leaves text with no credential untouched", () => {
     const msg = "429 Too Many Requests: rate limit exceeded for model gemini-2.5-flash";
     expect(redactCredentialShapes(msg)).toBe(msg);

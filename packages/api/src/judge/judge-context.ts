@@ -56,9 +56,7 @@ const {
   correctionPoolSize: CORRECTION_POOL_SIZE,
   maxFewShot: MAX_FEW_SHOT,
   overrideMin: OVERRIDE_PRIOR_MIN,
-  historyMin: HISTORY_PRIOR_MIN,
   overrideMaxAgeDays: OVERRIDE_PRIOR_MAX_AGE_DAYS,
-  historyMaxAgeDays: HISTORY_PRIOR_MAX_AGE_DAYS,
   historySample: SENDER_HISTORY_SAMPLE,
 } = SENDER_PRIOR_POLICY;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -229,34 +227,20 @@ async function fetchCorrections(
   }
 }
 
+/**
+ * Repeated identical corrections by the user, the only prior there is. The
+ * model's own verdicts never build one (#712): three that agreed used to skip
+ * the model, so one mistake confirmed itself.
+ */
 function buildPrior(items: SenderItemRow[]): SenderPrior | null {
   const now = Date.now();
-
-  // Strongest signal first: repeated identical manual overrides.
   const overrides = items.filter(
-    (i) =>
-      i.isManualOverride &&
-      isTier(i.tier) &&
-      now - i.updatedAt.getTime() <= OVERRIDE_PRIOR_MAX_AGE_DAYS * DAY_MS,
+    (i) => isTier(i.tier) && now - i.updatedAt.getTime() <= OVERRIDE_PRIOR_MAX_AGE_DAYS * DAY_MS,
   );
-  if (overrides.length >= OVERRIDE_PRIOR_MIN) {
-    const tier = overrides[0].tier;
-    if (isTier(tier) && overrides.every((o) => o.tier === tier)) {
-      return { tier, count: overrides.length, kind: "override" };
-    }
-  }
-
-  // Otherwise: a unanimous recent history. ALL sampled items must agree —
-  // one disagreement means the sender's mail is not homogeneous enough to
-  // skip the LLM.
-  const recent = items.filter((i) => isTier(i.tier));
-  if (recent.length < HISTORY_PRIOR_MIN) return null;
-  const newest = recent.reduce((max, i) => Math.max(max, i.updatedAt.getTime()), 0);
-  if (now - newest > HISTORY_PRIOR_MAX_AGE_DAYS * DAY_MS) return null;
-  const tier = recent[0].tier;
-  if (!isTier(tier)) return null;
-  if (!recent.every((i) => i.tier === tier)) return null;
-  return { tier, count: recent.length, kind: "history" };
+  if (overrides.length < OVERRIDE_PRIOR_MIN) return null;
+  const tier = overrides[0].tier;
+  if (!isTier(tier) || !overrides.every((o) => o.tier === tier)) return null;
+  return { tier, count: overrides.length, kind: "override" };
 }
 
 /**
@@ -318,7 +302,11 @@ async function fetchSenderEmailIdsLegacy(
 }
 
 /**
- * Fail-soft in its OWN try/catch (#677) — see fetchCorrections above for why.
+ * The lanes the USER chose for this sender's recent mail (the newest
+ * SENDER_HISTORY_SAMPLE mails). Never the model's own verdicts (#712): they
+ * are not the recipient's decisions, and reading them back would let the judge
+ * confirm itself. Fail-soft in its OWN try/catch (#677) — see fetchCorrections
+ * above for why.
  */
 async function fetchSenderItems(
   userId: string,
@@ -334,12 +322,15 @@ async function fetchSenderItems(
     if (ownIds.length === 0) return [];
 
     return (await db.attentionItem.findMany({
-      // Agent-set rows are invisible here (step A2b): the tier is not the judge's
-      // decision and not a human's, so it must not build the unanimous-history
-      // prior that skips the LLM, the tier history shown to the judge, or the
-      // override count. Without this an injected agent could steer a sender's
-      // future mail by moving three of its emails to QUEUE.
-      where: { userId, source: "EMAIL", sourceId: { in: ownIds }, ...NOT_AGENT_SET },
+      where: {
+        userId,
+        source: "EMAIL",
+        sourceId: { in: ownIds },
+        isManualOverride: true,
+        // An agent-set tier is never the user's (step A2b). Structurally it
+        // cannot be one (isManualOverride stays false): defence in depth.
+        ...NOT_AGENT_SET,
+      },
       select: {
         sourceId: true,
         tier: true,
@@ -359,9 +350,9 @@ async function fetchSenderItems(
 }
 
 /**
- * Tier distribution of the sampled sender history. The same rows feed
- * buildPrior — but a mixed history that is too weak for a short-circuit
- * prior is still evidence worth showing the judge (e.g. QUEUE×2, SILENT×1).
+ * How often the user chose each lane for this sender. The same rows feed
+ * buildPrior: mixed or single choices are too weak to skip the model, but are
+ * still evidence worth showing it.
  */
 function buildTierHistory(
   items: SenderItemRow[],
@@ -371,10 +362,9 @@ function buildTierHistory(
   for (const item of items) {
     if (!isTier(item.tier)) continue;
     tierHistory[item.tier] = (tierHistory[item.tier] ?? 0) + 1;
-    if (item.isManualOverride) manualOverrides++;
+    manualOverrides++;
   }
-  if (Object.keys(tierHistory).length === 0) return null;
-  return { tierHistory, manualOverrides };
+  return manualOverrides === 0 ? null : { tierHistory, manualOverrides };
 }
 
 /** Top-contact activity from the cached interaction graph (never rebuilds). */

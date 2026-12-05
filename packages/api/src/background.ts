@@ -23,6 +23,7 @@ import { pushPresentationOpenTo } from "./config.js";
 import { prisma } from "./db.js";
 import { escapeLikePattern } from "./db-like.js";
 import { INTERRUPT_SLOT_ROOT } from "./judge/v3/interrupt-budget.js";
+import { CONSENT_ROLLOUT_DEDUPE_KEY } from "./notify/autonomy-rollout-key.js";
 import { desktopAlertTag } from "./notify/desktop-alert.js";
 import { meetPushCopy, type PushCopy } from "./notify/kind-push-copy.js";
 import { getUserNotificationLanguage } from "./notify/notification-strings.js";
@@ -173,9 +174,16 @@ export async function markAllNotificationsRead(userId: string): Promise<void> {
   });
 }
 
-/** Bell rows that clearing hides instead of deleting: reply locks and interrupt slots. */
+/**
+ * Bell rows that clearing hides instead of deleting: reply locks, interrupt
+ * slots and the once-ever consent notice.
+ */
 const KEPT_NOTIFICATION_ROWS = {
-  OR: [...REPLY_CLAIM_ROWS.OR, { dedupeKey: { startsWith: INTERRUPT_SLOT_ROOT } }],
+  OR: [
+    ...REPLY_CLAIM_ROWS.OR,
+    { dedupeKey: { startsWith: INTERRUPT_SLOT_ROOT } },
+    { dedupeKey: CONSENT_ROLLOUT_DEDUPE_KEY },
+  ],
 };
 
 /**
@@ -197,6 +205,8 @@ export async function clearNotifications(userId: string): Promise<void> {
   // any age, so the bell is visually cleared and the lock stays.
   // Interrupt-budget slots (`interrupt:<day>:<n>`, attention engine v3) are
   // kept the same way: deleting one would hand the day's spent budget back.
+  // So is the consent rollout notice (one row per user): it is the only memory
+  // of having asked, and the next auto-mode sweep would post it again.
   // The explicit `dedupeKey: null` branch matters: SQL `NOT (col LIKE ..)` is
   // NULL, not true, for a NULL column, so ordinary rows would otherwise survive.
   const ordinaryRows = { OR: [{ dedupeKey: null }, { NOT: KEPT_NOTIFICATION_ROWS.OR }] };

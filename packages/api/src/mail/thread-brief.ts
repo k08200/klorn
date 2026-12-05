@@ -26,6 +26,7 @@ import { getProviderChain } from "../providers/index.js";
 import { logDbFailure } from "../report-db-failure.js";
 import { OUTPUT_LANGUAGE_NAME, type ShippedLanguage } from "../shipped-languages.js";
 import { wrapUntrusted } from "../untrusted.js";
+import { isAutoSubmitted } from "./auto-response-headers.js";
 import { extractEmailAddress } from "./email-address.js";
 import { fetchGmailThread, type GmailRawEmail } from "./gmail-fetch.js";
 
@@ -76,7 +77,8 @@ Return JSON only:
 
 Rules:
 - whyNow is a TRIGGER, not a summary. "They are chasing the redline you promised on Tuesday" — not "They wrote about the contract".
-- Messages are labeled "THEM →" and "← USER". The USER's own past replies are the strongest evidence of what was promised: read them.
+- Messages are labeled "THEM →", "← USER" and "← AUTOMATIC REPLY". The USER's own past replies are the strongest evidence of what was promised: read them.
+- The USER did not write an AUTOMATIC REPLY, although it left from their address, and quoted text can repeat one. Never say the user wrote, said or promised what it says. If it made a promise, weOwe may hold it, but must say that an automatic reply made it.
 - Only state a commitment that appears in the text. Never invent a deadline, a number, or a promise.
 - If nothing is owed either way, use null — an empty string is a lie.
 - At most ${ASKS_MAX} asks, each a concrete action.
@@ -91,13 +93,20 @@ function clamp(value: string | null, max: number): string | null {
   return trimmed.slice(0, max);
 }
 
+/** Who sent it. Mail from the user's address that a machine sent is not the user's. */
+function directionOf(message: GmailRawEmail, mine: string): string {
+  const from = extractEmailAddress(message.from)?.toLowerCase() ?? "";
+  if (!from || from !== mine) return "THEM →";
+  const headers = message.autoResponseHeaders;
+  return headers && isAutoSubmitted(headers) ? "← AUTOMATIC REPLY" : "← USER";
+}
+
 /** Render the thread for the prompt, oldest first, with direction labels. */
 function renderThread(messages: GmailRawEmail[], userEmail: string): string {
   const mine = userEmail.trim().toLowerCase();
   return messages
     .map((m) => {
-      const from = extractEmailAddress(m.from)?.toLowerCase() ?? "";
-      const direction = from && from === mine ? "← USER" : "THEM →";
+      const direction = directionOf(m, mine);
       const day = m.receivedAt.toISOString().slice(0, 10);
       const text = (m.body || m.snippet || "").slice(0, BODY_SLICE);
       return [

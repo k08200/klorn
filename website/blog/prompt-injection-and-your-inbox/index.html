@@ -30,8 +30,8 @@
   "headline": "Prompt injection starts in your inbox. The defense can't be a prompt.",
   "inLanguage": "en",
   "datePublished": "2026-08-26",
-  "dateModified": "2026-08-26",
-  "author": {"@type": "Person", "name": "Yongrean Kim", "url": "https://github.com/k08200"},
+  "dateModified": "2026-11-29",
+  "author": {"@type": "Person", "name": "REAN", "url": "https://github.com/k08200"},
   "publisher": {"@type": "Organization", "name": "Klorn", "url": "https://klorn.ai"},
   "mainEntityOfPage": "https://klorn.ai/blog/prompt-injection-and-your-inbox/"
 }
@@ -70,7 +70,7 @@
   <p>Send, permanent delete and forward-external cannot ride on model confidence at all. Approval mints a receipt: a sha256 over the canonical payload — recipient, subject, body — at the moment a human says yes. At execution the payload is re-hashed and compared; any drift between what you approved and what is about to run throws, and the action is refused. The verifier is hash comparison in the execution path — it cannot read English, so there is no phrasing that gets past it. This one is a property.</p>
 
   <h2>Layer 4 — Autonomy is opt-in, twice</h2>
-  <p>The assistant's default mode is suggest-only. Unattended replies require the account-level AUTO mode <em>and</em> a per-message eligibility flag (reversible, high-confidence, trusted sender, not urgent) — and every unattended send still writes a receipt. Classification never silently becomes action.</p>
+  <p>The assistant's default mode is suggest-only. Unattended replies require the account-level AUTO mode <em>and</em> a per-message eligibility flag (not urgent, easy to walk back) <em>and</em> a sender you explicitly approved, one by one — model scores can only hold a reply back, never grant one — and every unattended send still writes a receipt. Classification never silently becomes action.</p>
 
   <h2>What's still missing, stated plainly</h2>
   <p>The repo's <a href="https://github.com/k08200/klorn/blob/main/SECURITY.md" rel="noreferrer noopener">SECURITY.md</a> maps each claim above to the test that enforces it and to what would falsify it — and it also names the gap: there is no end-to-end adversarial corpus yet, fixtures that start from a hostile email and assert containment across the whole path. That's written down rather than hidden, because the difference between a security page and security is whether the gaps are on it.</p>

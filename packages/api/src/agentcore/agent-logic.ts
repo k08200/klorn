@@ -39,6 +39,29 @@ export const TOOL_RISK_LEVELS = new Map<string, RiskLevel>([
   ["delete_email", "HIGH"],
 ]);
 
+/**
+ * Calendar changes run only for an action the user approved, one at a time:
+ * never pre-approved, and the tool executor checks the stored approval itself
+ * (tool-executor.ts), so no caller can change the calendar on its own.
+ */
+export const APPROVAL_REQUIRED_TOOLS: ReadonlySet<string> = new Set([
+  "create_event",
+  "delete_event",
+]);
+
+/**
+ * MEDIUM-risk tools a user may pre-approve for AUTO mode (alwaysAllowedTools).
+ * Email sending is excluded: a bad automatic send costs more trust than the
+ * saved click is worth. So is every APPROVAL_REQUIRED_TOOLS member, and every
+ * HIGH-risk tool. One list for the settings route, the approve route's
+ * "always allow" and the agent's own read of the stored setting.
+ */
+export const PRE_APPROVABLE_TOOLS: ReadonlySet<string> = new Set([
+  "create_note",
+  "update_contact",
+  "create_contact",
+]);
+
 /** Get risk level for a tool. Returns undefined for read-only tools. */
 export function getToolRisk(toolName: string): RiskLevel | undefined {
   return TOOL_RISK_LEVELS.get(toolName);

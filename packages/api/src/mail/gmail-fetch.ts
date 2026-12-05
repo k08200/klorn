@@ -9,6 +9,7 @@ import { type gmail_v1, google } from "googleapis";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { Semaphore } from "../semaphore.js";
 import { extractAttachmentContentIsolated } from "./attachment-extract-isolated.js";
+import { type AutoResponseHeaders, readGmailAutoResponseHeaders } from "./auto-response-headers.js";
 import { isPlainAddress, parseAddress } from "./email-address.js";
 import { isReadableEmailAttachment } from "./email-attachment-text.js";
 import type { RawEmailAttachment } from "./email-attachments.js";
@@ -75,6 +76,13 @@ export interface GmailRawEmail {
   hasCalendarInvite?: boolean;
   /** Gmail's DMARC verdict for the From domain (gmailDmarcPass); null = none. */
   dmarcPass?: boolean | null;
+  /**
+   * The RFC 3834 headers as received, persisted on create into
+   * EmailMessage.autoResponseHeaders for the unattended reply guards. Set by
+   * the producers that read headers (Gmail, the Klorn mailbox); absent (IMAP,
+   * Outlook) stays null, which the guards read as unknown and refuse.
+   */
+  autoResponseHeaders?: AutoResponseHeaders | null;
 }
 
 /** Longest header value kept for the shadow signals. */
@@ -123,8 +131,25 @@ const DMARC_SEGMENT_RE = /^dmarc=(\w+)(?:\s*\([^()]*\))?\s+header\.from=([a-z0-9
  * sender-written) with authserv-id mx.google.com, exactly one result segment
  * that is a whole `dmarc=… header.from=…`, and header.from equal to the From
  * mailbox's domain. null when Gmail left no usable verdict.
+ *
+ * A pass is trusted only when it is the ONLY mx.google.com verdict: mail that
+ * never crossed Gmail's MX (an API import) has no Gmail verdict, so a
+ * sender-written one would be first. A fail stays a fail. A From longer than
+ * the parsed limit has no verdict (the domain checked must be the one the
+ * sweep replies to).
  */
 export function gmailDmarcPass(headers: HeaderList): boolean | null {
+  const verdict = firstGmailDmarcVerdict(headers);
+  if (verdict !== true) return verdict;
+  const gmailVerdicts = headers.filter(
+    (h) =>
+      h.name?.toLowerCase() === "authentication-results" &&
+      (h.value ?? "").split(";")[0]?.trim().toLowerCase() === GMAIL_AUTHSERV_ID,
+  );
+  return gmailVerdicts.length === 1 ? true : null;
+}
+
+function firstGmailDmarcVerdict(headers: HeaderList): boolean | null {
   const first = headers.find((h) => h.name?.toLowerCase() === "authentication-results");
   const value = (first?.value ?? "").slice(0, 2000).toLowerCase();
   const [authserv, ...segments] = value.split(";").map((seg) => seg.replace(/\s+/g, " ").trim());
@@ -134,6 +159,7 @@ export function gmailDmarcPass(headers: HeaderList): boolean | null {
   const m = DMARC_SEGMENT_RE.exec(dmarc[0] ?? "");
   if (!m) return null;
   const from = headers.find((h) => h.name?.toLowerCase() === "from")?.value ?? "";
+  if (from.length > SHADOW_HEADER_MAX_CHARS) return null;
   const domain = fromMailboxDomain(from);
   if (!domain) return null;
   return m[1] === "pass" && m[2] === domain;
@@ -152,6 +178,7 @@ export function readShadowHeaders(headers: HeaderList, payload: MimePart) {
     dateHeader: get("Date"),
     hasCalendarInvite: hasCalendarPart(payload, 0),
     dmarcPass: gmailDmarcPass(headers),
+    autoResponseHeaders: readGmailAutoResponseHeaders(headers),
   };
 }
 
@@ -470,6 +497,11 @@ export async function fetchGmailEmailById(
   // account. Required for undo-after-untrash/unarchive on a linked inbox: the id
   // only exists in that account, so a primary fetch would 404.
   authClient?: InstanceType<typeof google.auth.OAuth2> | null,
+  // The htmlBody rehydrate (mail/html-body-prune.ts) wants the body alone:
+  // downloading the mail's attachment bytes to render its text would cost a
+  // multiple of the fetch and feed nothing. Defaults to the full fetch, so
+  // every existing caller is unchanged.
+  opts?: { skipAttachments?: boolean },
 ): Promise<GmailRawEmail | null> {
   const auth = authClient ?? (await getAuthedClient(userId));
   if (!auth) return null;
@@ -482,7 +514,7 @@ export async function fetchGmailEmailById(
       id: gmailId,
       format: "full",
     });
-    return parseGmailMessageDetail(gmail, gmailId, detail.data);
+    return parseGmailMessageDetail(gmail, gmailId, detail.data, opts);
   } catch (err) {
     if (isGoogleAuthError(err)) {
       if (authClient) {

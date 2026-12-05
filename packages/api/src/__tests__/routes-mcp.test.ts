@@ -101,8 +101,10 @@ beforeEach(() => {
   auditUpdate.mockImplementation(async () => ({}));
 });
 
-afterEach(() => {
+afterEach(async () => {
   vi.unstubAllEnvs();
+  const { callsByCaller } = await import("../routes/mcp.js");
+  callsByCaller.reset();
 });
 
 describe("POST /api/mcp", () => {
@@ -148,6 +150,24 @@ describe("POST /api/mcp", () => {
     expect(names).not.toContain("send_email");
     expect(names).not.toContain("delete_email");
     await app.close();
+  });
+
+  it("announces the tools that change nothing as read-only, and no other", async () => {
+    vi.stubEnv("MCP_WRITE_TOOLS_ENABLED", "true");
+    keyFindUnique.mockResolvedValue({ ...liveKeyRow(), permission: "read_write" });
+    const app = await buildApp();
+    const res = await app.inject(rpc({ jsonrpc: "2.0", id: 2, method: "tools/list" }));
+    await app.close();
+    const tools: { name: string; annotations?: unknown }[] = res.json().result.tools;
+    const hinted = tools.filter((tool) => tool.annotations !== undefined);
+    expect(hinted.map((tool) => tool.name)).toEqual([
+      "list_emails",
+      "read_email",
+      "classify_emails",
+      "get_current_time",
+    ]);
+    for (const tool of hinted) expect(tool.annotations).toEqual({ readOnlyHint: true });
+    expect(tools.map((tool) => tool.name)).toContain("mark_read");
   });
 
   it("executes an allowed tool via executeToolCall with the key owner's userId", async () => {
@@ -212,38 +232,55 @@ describe("mcpRateLimitKey", () => {
   const req = (headers: Record<string, string>, remoteAddress = "203.0.113.9") =>
     ({ headers, socket: { remoteAddress } }) as never;
 
-  it("gives a per-key bucket only to a syntactically valid key", async () => {
+  it("gives a per-key bucket only to a key this server minted", async () => {
     const { mcpRateLimitKey } = await import("../routes/mcp.js");
     const a = mcpRateLimitKey(req({ authorization: `Bearer ${MINTED.token}` }));
     expect(a.startsWith("mcp:") && !a.startsWith("mcp:invalid:")).toBe(true);
     expect(a).not.toContain(MINTED.token);
+    const madeUp = `klorn_sk_${"ab".repeat(32)}`;
+    expect(mcpRateLimitKey(req({ authorization: `Bearer ${madeUp}` }))).toBe(
+      "mcp:invalid:203.0.113.9",
+    );
   });
 
   it("collapses rotated garbage bearers into ONE unspoofable-ip bucket", async () => {
     const { mcpRateLimitKey } = await import("../routes/mcp.js");
     const g1 = mcpRateLimitKey(req({ authorization: "Bearer klorn_sk_notreal" }));
     const g2 = mcpRateLimitKey(req({ authorization: "Bearer totally-different" }));
-    const none = mcpRateLimitKey(req({}));
     expect(g1).toBe("mcp:invalid:203.0.113.9");
     expect(g2).toBe(g1);
-    expect(none).toBe(g1);
+  });
+
+  it("keeps requests without a token apart from refused ones", async () => {
+    const { mcpRateLimitKey } = await import("../routes/mcp.js");
+    for (const headers of [{}, { authorization: "Bearer " }, { authorization: "Basic eDp5" }]) {
+      expect(mcpRateLimitKey(req(headers as Record<string, string>))).toBe("mcp:none:203.0.113.9");
+    }
+  });
+
+  it("counts an IPv6 client by its /64", async () => {
+    const { mcpRateLimitKey } = await import("../routes/mcp.js");
+    const keyFrom = (address: string) =>
+      mcpRateLimitKey(req({ authorization: "Bearer junk" }, address));
+    expect(keyFrom("2001:db8:1:2::1")).toBe(keyFrom("2001:db8:1:2:ffff::9"));
+    expect(keyFrom("2001:db8:1:2::1")).not.toBe(keyFrom("2001:db8:1:3::1"));
   });
 
   it("by default ignores both X-Forwarded-For and a client-sent cf-connecting-ip", async () => {
     const { mcpRateLimitKey } = await import("../routes/mcp.js");
     const spoofed = mcpRateLimitKey(req({ "x-forwarded-for": "1.2.3.4" }));
-    expect(spoofed).toBe("mcp:invalid:203.0.113.9");
+    expect(spoofed).toBe("mcp:none:203.0.113.9");
     const cf = mcpRateLimitKey(req({ "cf-connecting-ip": "198.51.100.7" }));
-    expect(cf).toBe("mcp:invalid:203.0.113.9");
+    expect(cf).toBe("mcp:none:203.0.113.9");
   });
 
   it("behind Cloudflare prefers cf-connecting-ip over the socket, still never X-Forwarded-For", async () => {
     vi.stubEnv("CLIENT_IP_SOURCE", "cf-connecting-ip");
     const { mcpRateLimitKey } = await import("../routes/mcp.js");
     const spoofed = mcpRateLimitKey(req({ "x-forwarded-for": "1.2.3.4" }));
-    expect(spoofed).toBe("mcp:invalid:203.0.113.9");
+    expect(spoofed).toBe("mcp:none:203.0.113.9");
     const cf = mcpRateLimitKey(req({ "cf-connecting-ip": "198.51.100.7" }));
-    expect(cf).toBe("mcp:invalid:198.51.100.7");
+    expect(cf).toBe("mcp:none:198.51.100.7");
   });
 });
 

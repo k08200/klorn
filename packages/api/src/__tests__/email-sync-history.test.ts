@@ -112,6 +112,58 @@ describe("syncEmails — first sync (no stored watermark)", () => {
   });
 });
 
+describe("syncEmails — only mail that arrived is stored", () => {
+  // Klorn's own reply came back with label SENT and no INBOX, and was stored,
+  // judged and read by the agent as mail the user had received (epic #1844).
+  const sentCopy = () => ({ ...raw("sent"), labels: ["SENT"] });
+  const draft = () => ({ ...raw("draft"), labels: ["DRAFT"] });
+  const selfMail = () => ({ ...raw("self"), labels: ["SENT", "INBOX"] });
+  const stored = () =>
+    persistGmailEmail.mock.calls.map(
+      (call) => (call as unknown as [string, GmailRawEmail])[1].gmailId,
+    );
+
+  it("leaves out sent copies and drafts, keeps self-mail, and still moves the watermark", async () => {
+    userTokenFindFirst.mockResolvedValue({ historyId: "1000" });
+    fetchGmailHistory.mockResolvedValue({
+      emails: [sentCopy(), raw("in"), draft(), selfMail()],
+      newHistoryId: "1040",
+      expired: false,
+    });
+
+    const result = await syncEmails("user-1", 30);
+
+    expect(stored()).toEqual(["in", "self"]);
+    expect(result.newCount).toBe(2);
+    expect(watermarkWrites()).toHaveLength(1);
+  });
+
+  it("moves the watermark even when every message is left out, so none is fetched again", async () => {
+    userTokenFindFirst.mockResolvedValue({ historyId: "1000" });
+    fetchGmailHistory.mockResolvedValue({
+      emails: [sentCopy(), draft()],
+      newHistoryId: "1040",
+      expired: false,
+    });
+
+    const result = await syncEmails("user-1", 30);
+
+    expect(stored()).toEqual([]);
+    expect(result.newCount).toBe(0);
+    expect(watermarkWrites()).toEqual([[expect.objectContaining({ data: { historyId: "1040" } })]]);
+  });
+
+  it("does the same for a snapshot and for an ad-hoc search", async () => {
+    fetchGmailEmails.mockResolvedValue([sentCopy(), selfMail()]);
+    fetchCurrentHistoryId.mockResolvedValue("9000");
+
+    await syncEmails("user-1", 30);
+    await syncEmails("user-1", 30, "in:sent");
+
+    expect(stored()).toEqual(["self", "self"]);
+  });
+});
+
 describe("syncEmails — incremental sync (stored watermark)", () => {
   it("uses fetchGmailHistory and persists messages a top-30 snapshot would miss", async () => {
     userTokenFindFirst.mockResolvedValue({ historyId: "1000" });

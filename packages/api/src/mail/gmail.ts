@@ -1018,6 +1018,7 @@ export async function sendEmail(
   const raw = buildPlainTextRawEmail(to, subject, body, attachments, {
     inReplyTo: options?.inReplyTo,
     references: options?.references,
+    autoSubmitted: options?.autoSubmitted,
   });
 
   let res: { data: { id?: string | null; threadId?: string | null } };

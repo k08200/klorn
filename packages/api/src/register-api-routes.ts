@@ -16,6 +16,7 @@ import { analyticsRoutes } from "./routes/analytics.js";
 import { apiKeyRoutes } from "./routes/api-keys.js";
 import { authRoutes } from "./routes/auth.js";
 import { automationRoutes } from "./routes/automations.js";
+import { autonomyGrantRoutes } from "./routes/autonomy-grants.js";
 import { billingRoutes } from "./routes/billing.js";
 import { caldavCalendarRoutes } from "./routes/caldav-calendar.js";
 import { calendarRoutes } from "./routes/calendar.js";
@@ -43,6 +44,10 @@ import { klornDriveRoutes, klornDriveRoutesEnabled } from "./routes/klorn-drive.
 import { klornMailboxInboundRoutes } from "./routes/klorn-mailbox-inbound.js";
 import { linkCompleteRoutes } from "./routes/link-complete.js";
 import { mcpRoutes } from "./routes/mcp.js";
+import { mcpOAuthRoutes } from "./routes/mcp-oauth.js";
+import { mcpOAuthGrantRoutes } from "./routes/mcp-oauth-grants.js";
+import { mcpOAuthMetadataRoutes } from "./routes/mcp-oauth-metadata.js";
+import { mcpOAuthTokenRoutes } from "./routes/mcp-oauth-token.js";
 import { memoryRoutes } from "./routes/memory.js";
 import { notificationRoutes } from "./routes/notifications.js";
 import { opsRoutes } from "./routes/ops.js";
@@ -118,8 +123,16 @@ export async function registerApiRoutes(app: FastifyInstance): Promise<void> {
   await app.register(emailRoutes, { prefix: "/api/email" });
   await app.register(apiKeyRoutes, { prefix: "/api/keys" });
   await app.register(mcpRoutes, { prefix: "/api/mcp" });
+  // Step A7: OAuth discovery documents at the API root (/.well-known/*), dark until
+  // MCP_OAUTH_ENABLED and a valid MCP_OAUTH_ISSUER (docs/mcp/oauth-authorization-server.md).
+  await app.register(mcpOAuthMetadataRoutes);
+  await app.register(mcpOAuthRoutes, { prefix: "/api/mcp-oauth" });
+  await app.register(mcpOAuthTokenRoutes, { prefix: "/api/mcp-oauth" });
+  await app.register(mcpOAuthGrantRoutes, { prefix: "/api/mcp-oauth" });
   await app.register(gmailPushRoutes, { prefix: "/api/gmail" });
   await app.register(automationRoutes, { prefix: "/api/automations" });
+  // Per-contact consent for unattended replies (epic #1844): session-only writes.
+  await app.register(autonomyGrantRoutes, { prefix: "/api/autonomy" });
   await app.register(pmfRoutes, { prefix: "/api/pmf" });
   await app.register(screenerRoutes, { prefix: "/api/screener" });
   await app.register(playgroundRoutes, { prefix: "/api/playground" });

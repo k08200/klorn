@@ -19,7 +19,7 @@ export const ROUTE_AUTH_EXEMPTION_KINDS = [
   "webhook-signature",
   /** Requires the cron secret header (machine-to-machine). */
   "cron-secret",
-  /** Authenticates with a Klorn API key, never a session JWT. */
+  /** Authenticates with a Klorn API key (or, for MCP, an OAuth access token), never a session JWT. */
   "api-key",
   /** Authenticates with its own single-purpose token (link, reset, capability). */
   "own-token",
@@ -188,7 +188,7 @@ export const ROUTE_AUTH_EXEMPTIONS: Readonly<Record<string, RouteAuthExemption>>
   },
   "POST /api/mcp": {
     kind: "api-key",
-    why: "MCP server; authenticates a Klorn API key, which a session guard would reject.",
+    why: "MCP server; authenticates a Klorn API key or, while MCP OAuth is live, an OAuth access token, which a session guard would reject.",
   },
   "GET /api/mcp": {
     kind: "public",
@@ -197,6 +197,32 @@ export const ROUTE_AUTH_EXEMPTIONS: Readonly<Record<string, RouteAuthExemption>>
   "DELETE /api/mcp": {
     kind: "public",
     why: "A static 405 (POST-only transport) for MCP clients, which hold an API key, never a session.",
+  },
+  // --- MCP OAuth discovery (step A7). Dark until MCP_OAUTH_ENABLED; public
+  // by definition: a client reads them before it holds any credential.
+  "GET /.well-known/oauth-authorization-server": {
+    kind: "public",
+    why: "RFC 8414 metadata for the MCP OAuth server; static config, no user data.",
+  },
+  "GET /.well-known/oauth-protected-resource": {
+    kind: "public",
+    why: "RFC 9728 metadata for POST /api/mcp (root form); static config, no user data.",
+  },
+  "GET /.well-known/oauth-protected-resource/api/mcp": {
+    kind: "public",
+    why: "RFC 9728 metadata for POST /api/mcp (path-suffixed form); static config, no user data.",
+  },
+  "GET /api/mcp-oauth/authorize": {
+    kind: "oauth-flow",
+    why: "MCP OAuth authorize: the browser arrives from Claude or ChatGPT before any session; the request is parked and the decision needs a session.",
+  },
+  "POST /api/mcp-oauth/token": {
+    kind: "own-token",
+    why: "MCP OAuth token endpoint: Claude's and ChatGPT's servers present a single-use code with its PKCE verifier, or a refresh token.",
+  },
+  "POST /api/mcp-oauth/revoke": {
+    kind: "own-token",
+    why: "MCP OAuth revocation (RFC 7009): holding the token is the authority to revoke it.",
   },
 
   // --- Login-free marketing demo.

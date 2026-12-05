@@ -186,6 +186,8 @@ const COPY_GUARD_PREFIXES = [
   "alertHealth.",
   "settings.apiKeys.permission.",
   "settings.apiKeys.activity.",
+  // Apps connected through MCP OAuth (step A7, MCP_OAUTH_ENABLED).
+  "settings.connectedApps.",
   // Assistant hub (productization plan P7).
   "assistantHub.",
   "keys.approvals.",
