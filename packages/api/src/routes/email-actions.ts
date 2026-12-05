@@ -22,7 +22,7 @@ import type { FastifyInstance, FastifyReply } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
 import { MAIL_CLEANUP_FLAGS, mailCleanupLive, mailSpamActionsOpenTo } from "../config.js";
 import { prisma } from "../db.js";
-import { MAIL_ACTIONS, type MailAction } from "../mail/mail-action-ledger.js";
+import { MAIL_ACTIONS, type MailAction, MailActionBusyError } from "../mail/mail-action-ledger.js";
 import {
   cancelPlan,
   consumePlan,
@@ -30,6 +30,7 @@ import {
   linkPlanBatch,
   type MailSelector,
   PLAN_REFUSAL_MESSAGE,
+  releasePlan,
   resolveSelector,
 } from "../mail/mail-action-plan.js";
 import { undoMailBatch } from "../mail/mail-action-undo.js";
@@ -117,6 +118,7 @@ const MESSAGES: Record<string, string> = {
   ALREADY_UNDONE: "This clean-up was already undone.",
   UNDO_EXPIRED: "This clean-up can no longer be undone.",
   INVALID_REQUEST: "Send either an action with ids, or a plan id with its hash.",
+  UNDO_RUNNING: "This clean-up is being undone.",
 };
 
 function fail(reply: FastifyReply, status: number, code: string, error = MESSAGES[code]) {
@@ -129,19 +131,66 @@ function actionOpen(userId: string, action: MailAction): boolean {
 }
 
 async function runPlan(userId: string, planId: string, idsHash: string, reply: FastifyReply) {
-  const claim = await consumePlan(userId, planId, idsHash);
+  // The flag is checked before the plan is consumed, so a refusal never burns it.
+  const claim = await consumePlan(userId, planId, idsHash, (action) => actionOpen(userId, action));
   if (!claim.ok) return fail(reply, claim.code === "NOT_FOUND" ? 404 : 409, claim.code);
-  if (!actionOpen(userId, claim.action)) return fail(reply, 404, "NOT_FOUND");
-  const result = await executeMailAction({
-    userId,
-    action: claim.action,
-    source: "UI",
-    emailIds: claim.ids,
-    explicit: false,
-    planId,
-  });
-  await linkPlanBatch(userId, planId, result.batchId);
+  let result: Awaited<ReturnType<typeof executeMailAction>>;
+  try {
+    result = await executeMailAction({
+      userId,
+      action: claim.action,
+      source: claim.source,
+      emailIds: claim.ids,
+      explicit: false,
+      planId,
+      planGuard: { includeStarred: claim.includeStarred },
+    });
+  } catch (err) {
+    // Not run: the plan goes back, so the user can confirm it again.
+    await releasePlan(userId, planId, claim.consumedAt);
+    if (err instanceof MailActionBusyError) return fail(reply, 409, "BATCH_RUNNING");
+    throw err;
+  }
+  if (result.batchId) await linkPlanBatch(userId, planId, result.batchId);
   return reply.code(result.status === "RUNNING" ? 202 : 200).send({ success: true, data: result });
+}
+
+async function recentBatches(userId: string) {
+  // A background batch whose run died with a restart is picked up again here.
+  void resumeStaleBatches(userId).catch((err) => {
+    captureDbFailure("[MAIL-ACTIONS] resume failed", err, {
+      tags: { scope: "mail-actions.resume" },
+      extra: { userId },
+    });
+  });
+  const batches = await prisma.mailActionBatch.findMany({
+    where: { userId },
+    orderBy: { createdAt: "desc" },
+    take: RECENT_LIMIT,
+    select: {
+      id: true,
+      action: true,
+      source: true,
+      status: true,
+      requested: true,
+      succeeded: true,
+      failed: true,
+      undoExpiresAt: true,
+      undoneAt: true,
+      createdAt: true,
+    },
+  });
+  return {
+    success: true,
+    data: {
+      batches: batches.map((batch) => ({
+        ...batch,
+        undoExpiresAt: batch.undoExpiresAt.toISOString(),
+        undoneAt: batch.undoneAt?.toISOString() ?? null,
+        createdAt: batch.createdAt.toISOString(),
+      })),
+    },
+  };
 }
 
 export async function emailActionRoutes(app: FastifyInstance) {
@@ -238,9 +287,16 @@ export async function emailActionRoutes(app: FastifyInstance) {
     },
     async (request, reply) => {
       const { id } = request.params as { id: string };
-      const result = await undoMailBatch(getUserId(request), id);
+      const userId = getUserId(request);
+      // Undoing spam / not spam is the spam action too: its flag off, it is not found.
+      const result = await undoMailBatch(userId, id, {
+        allow: (action) => actionOpen(userId, action),
+      });
       if (result.kind === "not_found") return fail(reply, 404, "NOT_FOUND");
       if (result.kind === "refused") return fail(reply, 409, result.code);
+      if (result.kind === "running") {
+        return reply.code(202).send({ success: true, data: { batchId: id, status: "UNDOING" } });
+      }
       const { kind: _kind, ...data } = result;
       return { success: true, data: { batchId: id, ...data } };
     },
@@ -252,43 +308,6 @@ export async function emailActionRoutes(app: FastifyInstance) {
       preHandler: [requireAuth, cohortGate(MAIL_CLEANUP_FLAGS)],
       config: { rateLimit: { max: 60, timeWindow: "1 minute" } },
     },
-    async (request) => {
-      const userId = getUserId(request);
-      // A background batch whose run died with a restart is picked up again here.
-      void resumeStaleBatches(userId).catch((err) => {
-        captureDbFailure("[MAIL-ACTIONS] resume failed", err, {
-          tags: { scope: "mail-actions.resume" },
-          extra: { userId },
-        });
-      });
-      const batches = await prisma.mailActionBatch.findMany({
-        where: { userId },
-        orderBy: { createdAt: "desc" },
-        take: RECENT_LIMIT,
-        select: {
-          id: true,
-          action: true,
-          source: true,
-          status: true,
-          requested: true,
-          succeeded: true,
-          failed: true,
-          undoExpiresAt: true,
-          undoneAt: true,
-          createdAt: true,
-        },
-      });
-      return {
-        success: true,
-        data: {
-          batches: batches.map((batch) => ({
-            ...batch,
-            undoExpiresAt: batch.undoExpiresAt.toISOString(),
-            undoneAt: batch.undoneAt?.toISOString() ?? null,
-            createdAt: batch.createdAt.toISOString(),
-          })),
-        },
-      };
-    },
+    async (request) => recentBatches(getUserId(request)),
   );
 }

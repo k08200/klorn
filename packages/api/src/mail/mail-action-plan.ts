@@ -16,12 +16,14 @@ import { createHash } from "node:crypto";
 import type { LiveTier } from "@klorn/contract";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../db.js";
-import { lanesSql, resolveInboxScope } from "../judge/email-lanes.js";
+import { inboxSql, lanesSql, resolveInboxScope } from "../judge/email-lanes.js";
 import { senderEmail } from "../notify/notification-format.js";
 import type { MailAction, MailActionSource } from "./mail-action-ledger.js";
 import { isPublicMailboxDomain } from "./public-mailbox-domains.js";
 
 export const MAX_PLAN_IDS = 1000;
+/** Unused plans a user may hold at once; making one more drops the oldest. */
+export const MAX_OPEN_PLANS = 10;
 export const PLAN_TTL_MS = 15 * 60_000;
 const SAMPLE_SIZE = 5;
 const TOP_SENDERS = 5;
@@ -142,18 +144,12 @@ export async function resolveSelector(
     ${lanes.join}
     WHERE e."userId" = ${userId}
       ${lanes.predicate}
-      ${scopeSql(scope)}
+      ${inboxSql(scope)}
       ${Prisma.join(where.sql, " ")}
     ORDER BY e."receivedAt" DESC, e."id" DESC
     LIMIT ${MAX_PLAN_IDS + 1}`);
   if (rows.length > MAX_PLAN_IDS) return { ok: false, refused: "TOO_MANY", matched: rows.length };
   return { ok: true, ids: rows.map((row) => row.id) };
-}
-
-function scopeSql(scope: Awaited<ReturnType<typeof resolveInboxScope>>): Prisma.Sql {
-  if (scope.kind === "primary") return Prisma.sql`AND e."linkedInboxAccountId" IS NULL`;
-  if (scope.kind === "linked") return Prisma.sql`AND e."linkedInboxAccountId" = ${scope.id}`;
-  return Prisma.empty;
 }
 
 /** The hash a plan pins: the action and its sorted ids. */
@@ -198,6 +194,27 @@ async function summarize(userId: string, ids: readonly string[]) {
   };
 }
 
+/**
+ * Bound what a user's dry runs can store: expired unused plans go, and beyond
+ * MAX_OPEN_PLANS - 1 unused ones the oldest go, before a new one is written.
+ */
+async function dropStalePlans(userId: string, now: Date): Promise<void> {
+  await prisma.mailActionPlan.deleteMany({
+    where: { userId, consumedAt: null, expiresAt: { lt: now } },
+  });
+  const beyond = await prisma.mailActionPlan.findMany({
+    where: { userId, consumedAt: null },
+    orderBy: { createdAt: "desc" },
+    select: { id: true },
+    skip: MAX_OPEN_PLANS - 1,
+  });
+  if (beyond.length > 0) {
+    await prisma.mailActionPlan.deleteMany({
+      where: { userId, id: { in: beyond.map((plan) => plan.id) } },
+    });
+  }
+}
+
 export async function createPlan(input: {
   userId: string;
   action: MailAction;
@@ -208,6 +225,7 @@ export async function createPlan(input: {
   now?: Date;
 }): Promise<PlanSummary> {
   const now = input.now ?? new Date();
+  await dropStalePlans(input.userId, now);
   const idsHash = planIdsHash(input.action, input.ids);
   const expiresAt = new Date(now.getTime() + PLAN_TTL_MS);
   const plan = await prisma.mailActionPlan.create({
@@ -236,20 +254,31 @@ export async function createPlan(input: {
 }
 
 export type PlanClaim =
-  | { ok: true; action: MailAction; ids: string[] }
+  | {
+      ok: true;
+      action: MailAction;
+      ids: string[];
+      source: MailActionSource;
+      includeStarred: boolean;
+      consumedAt: Date;
+    }
   | {
       ok: false;
       code: "NOT_FOUND" | "PLAN_USED" | "PLAN_CANCELLED" | "PLAN_EXPIRED" | "PLAN_MISMATCH";
     };
 
+const SOURCES: readonly string[] = ["UI", "CHAT", "TELEGRAM", "MAC"];
+
 /**
  * Take a plan for execution, once: atomically marks it consumed. A plan of
- * another user is NOT_FOUND, exactly like a missing one.
+ * another user — or one whose action `canRun` refuses now (its flag is off) —
+ * is NOT_FOUND, exactly like a missing one, and is left unconsumed.
  */
 export async function consumePlan(
   userId: string,
   planId: string,
   idsHash: string,
+  canRun: (action: MailAction) => boolean,
   now = new Date(),
 ): Promise<PlanClaim> {
   const plan = await prisma.mailActionPlan.findFirst({
@@ -261,9 +290,11 @@ export async function consumePlan(
       expiresAt: true,
       consumedAt: true,
       cancelledAt: true,
+      source: true,
+      selector: true,
     },
   });
-  if (!plan) return { ok: false, code: "NOT_FOUND" };
+  if (!plan || !canRun(plan.action as MailAction)) return { ok: false, code: "NOT_FOUND" };
   if (plan.cancelledAt) return { ok: false, code: "PLAN_CANCELLED" };
   if (plan.consumedAt) return { ok: false, code: "PLAN_USED" };
   if (plan.expiresAt <= now) return { ok: false, code: "PLAN_EXPIRED" };
@@ -273,7 +304,23 @@ export async function consumePlan(
     data: { consumedAt: now },
   });
   if (taken.count !== 1) return { ok: false, code: "PLAN_USED" };
-  return { ok: true, action: plan.action as MailAction, ids: plan.emailIds };
+  const selector = (plan.selector ?? {}) as MailSelector;
+  return {
+    ok: true,
+    action: plan.action as MailAction,
+    ids: plan.emailIds,
+    source: (SOURCES.includes(plan.source) ? plan.source : "UI") as MailActionSource,
+    includeStarred: selector.includeStarred === true,
+    consumedAt: now,
+  };
+}
+
+/** Give a consumed plan back (its run failed before anything was written), so it can be confirmed again. */
+export async function releasePlan(userId: string, planId: string, consumedAt: Date): Promise<void> {
+  await prisma.mailActionPlan.updateMany({
+    where: { id: planId, userId, consumedAt },
+    data: { consumedAt: null },
+  });
 }
 
 export async function linkPlanBatch(

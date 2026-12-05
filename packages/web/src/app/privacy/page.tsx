@@ -189,9 +189,11 @@ export default function PrivacyPage() {
               <li>
                 For each clean-up action you take in Klorn (delete, archive, report spam or not
                 spam): which messages, by their mail provider&apos;s message id and account, the
-                action, when, its outcome, and the lane each message had. No message content. It is
-                kept 30 days, so you can undo the action and so Klorn does not bring the mail you
-                cleaned up back into your lists, then deleted.
+                action, when, its outcome, and the lane each message had; for a clean-up you
+                describe with filters, also those filters (for example a sender address or domain)
+                and the messages they matched. No message content. It is kept at most 30 days, so
+                you can undo the action and so Klorn&apos;s spam-folder check does not bring the
+                mail you cleaned up back into your lists, then deleted.
               </li>
               <li>
                 For each email Klorn classifies, when you first opened it or marked it read, replied

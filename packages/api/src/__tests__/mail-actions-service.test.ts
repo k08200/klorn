@@ -28,6 +28,8 @@ const m = vi.hoisted(() => ({
   itemGroupBy: vi.fn(async () => [{ status: "DONE", _count: { _all: 2 } }]),
   itemFindMany: vi.fn(async () => []),
   planDeleteMany: vi.fn(async () => ({ count: 0 })),
+  executeRaw: vi.fn(async () => 1),
+  batchCount: vi.fn(async () => 0),
 }));
 
 vi.mock("../mail/mail-action-runners.js", async (importOriginal) => {
@@ -45,7 +47,9 @@ vi.mock("../db.js", () => {
     },
     linkedInboxAccount: { findMany: m.linkedFindMany },
     attentionItem: { findMany: m.attentionFindMany },
+    $executeRaw: m.executeRaw,
     mailActionBatch: {
+      count: m.batchCount,
       create: m.batchCreate,
       updateMany: m.batchUpdateMany,
       deleteMany: m.batchDeleteMany,
@@ -63,7 +67,7 @@ vi.mock("../db.js", () => {
 });
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 
-const { executeMailAction } = await import("../mail/mail-actions.js");
+const { executeMailAction, MailActionBusyError } = await import("../mail/mail-actions.js");
 const { suppressedProviderIds } = await import("../mail/mail-action-ledger.js");
 
 const ROWS = [
@@ -132,7 +136,7 @@ describe("executeMailAction", () => {
     });
     expect(result).toEqual({
       batchId: "b1",
-      status: "PARTIAL",
+      status: "DONE",
       requested: 2,
       succeeded: 2,
       failed: [{ id: "someone-elses", code: "NOT_FOUND" }],
@@ -181,21 +185,81 @@ describe("executeMailAction", () => {
     expect(m.stamp).not.toHaveBeenCalled();
   });
 
-  it("not spam keeps the row and moves its labels back to the inbox", async () => {
-    m.emailFindMany.mockResolvedValueOnce([ROWS[1]]).mockResolvedValueOnce([ROWS[1]]);
+  it("not spam keeps the row and moves its labels in ONE statement for all rows", async () => {
+    m.emailFindMany.mockResolvedValueOnce([ROWS[1], ROWS[0]]);
     await executeMailAction({
       userId: "u1",
       action: "not_spam",
       source: "UI",
-      emailIds: ["e2"],
+      emailIds: ["e2", "e1"],
       explicit: true,
     });
     expect(m.emailDeleteMany).not.toHaveBeenCalled();
     expect(m.resolve).not.toHaveBeenCalled();
-    expect(m.emailUpdateMany).toHaveBeenCalledWith({
-      where: { userId: "u1", id: "e2" },
-      data: { labels: ["INBOX"] },
+    expect(m.emailUpdateMany).not.toHaveBeenCalled();
+    expect(m.executeRaw).toHaveBeenCalledTimes(1);
+    const sql = m.executeRaw.mock.calls[0]?.[0] as unknown as { sql: string; values: unknown[] };
+    expect(sql.sql).toContain("array_remove");
+    expect(sql.values).toEqual(expect.arrayContaining(["u1", "SPAM", "INBOX", "e2", "e1"]));
+  });
+
+  it("writes no batch when none of the ids is the caller's mail", async () => {
+    m.emailFindMany.mockResolvedValueOnce([]);
+    const result = await executeMailAction({
+      userId: "u1",
+      action: "trash",
+      source: "UI",
+      emailIds: ["theirs"],
+      explicit: true,
     });
+    expect(m.batchCreate).not.toHaveBeenCalled();
+    expect(result).toEqual({
+      batchId: null,
+      status: "FAILED",
+      requested: 0,
+      succeeded: 0,
+      failed: [{ id: "theirs", code: "NOT_FOUND" }],
+    });
+  });
+
+  it("re-checks a plan's pinned mails: one starred since the dry run is not acted on", async () => {
+    m.emailFindMany.mockResolvedValueOnce([
+      { ...ROWS[0], isStarred: true },
+      { ...ROWS[1], labels: ["INBOX"] },
+    ]);
+    const result = await executeMailAction({
+      userId: "u1",
+      action: "archive",
+      source: "UI",
+      emailIds: ["e1", "e2"],
+      explicit: false,
+      planGuard: { includeStarred: false },
+    });
+    const [, , targets] = m.run.mock.calls[0];
+    expect(targets.map((t: { emailId: string }) => t.emailId)).toEqual(["e2"]);
+    expect(result).toMatchObject({ failed: [{ id: "e1", code: "CHANGED" }] });
+  });
+
+  it("refuses a second background batch while one of the user's is still running", async () => {
+    const many = Array.from({ length: 101 }, (_, i) => ({
+      id: `e${i}`,
+      gmailId: `gm-${i}`,
+      linkedInboxAccountId: null,
+      labels: ["INBOX"],
+      isStarred: false,
+    }));
+    m.emailFindMany.mockResolvedValueOnce(many);
+    m.batchCount.mockResolvedValueOnce(1);
+    await expect(
+      executeMailAction({
+        userId: "u1",
+        action: "archive",
+        source: "UI",
+        emailIds: many.map((row) => row.id),
+        explicit: false,
+      }),
+    ).rejects.toBeInstanceOf(MailActionBusyError);
+    expect(m.batchCreate).not.toHaveBeenCalled();
   });
 
   it("still answers when the local clean-up fails after the provider moved the mail", async () => {

@@ -157,7 +157,7 @@ export async function resolveInboxScope(
   return account ? { kind: "linked", id: account.id } : { kind: "unknown" };
 }
 
-function inboxSql(scope: InboxScope): Prisma.Sql {
+export function inboxSql(scope: InboxScope): Prisma.Sql {
   if (scope.kind === "primary") return Prisma.sql`AND e."linkedInboxAccountId" IS NULL`;
   if (scope.kind === "linked") return Prisma.sql`AND e."linkedInboxAccountId" = ${scope.id}`;
   return Prisma.empty;

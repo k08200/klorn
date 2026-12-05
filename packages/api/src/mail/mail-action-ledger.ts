@@ -23,6 +23,18 @@ export const MAIL_ACTION_RETENTION_MS = MAIL_ACTION_RETENTION_DAYS * DAY_MS;
 /** Actions after which the mail is out of the inbox (its row leaves Klorn). */
 export const LEAVES_INBOX: ReadonlySet<MailAction> = new Set(["trash", "archive", "spam"]);
 
+/** A background-sized action while another of the user's background batches runs. */
+export class MailActionBusyError extends Error {
+  readonly code = "BATCH_RUNNING";
+  constructor() {
+    super("A clean-up of this user is still running");
+    this.name = "MailActionBusyError";
+  }
+}
+
+/** An unused plan outlives its 15-minute expiry by this much, then goes. */
+const UNUSED_PLAN_GRACE_MS = DAY_MS;
+
 export interface LedgerTarget extends RunTarget {
   priorTier: string | null;
 }
@@ -74,7 +86,15 @@ async function sweepExpired(userId: string, now: Date): Promise<void> {
   try {
     await prisma.mailActionItem.deleteMany({ where: { userId, createdAt: { lt: cutoff } } });
     await prisma.mailActionBatch.deleteMany({ where: { userId, createdAt: { lt: cutoff } } });
-    await prisma.mailActionPlan.deleteMany({ where: { userId, createdAt: { lt: cutoff } } });
+    await prisma.mailActionPlan.deleteMany({
+      where: {
+        userId,
+        OR: [
+          { createdAt: { lt: cutoff } },
+          { consumedAt: null, expiresAt: { lt: new Date(now.getTime() - UNUSED_PLAN_GRACE_MS) } },
+        ],
+      },
+    });
   } catch (err) {
     captureDbFailure("[MAIL-ACTIONS] expired ledger sweep failed", err, {
       tags: { scope: "mail-actions.sweep" },

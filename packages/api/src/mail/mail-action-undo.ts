@@ -3,30 +3,54 @@
  * trash → untrash, archive → unarchive, spam → not spam, not spam → spam, each in
  * the item's stored account.
  *
- * A restored mail comes back WITHOUT a fresh LLM judge: its row is re-created
- * under its old id (`restoreEmailId`), so the attention item this batch closed is
- * the one that re-opens, with the lane it had. At most RESYNC_LIMIT rows are
- * brought back in the request; the rest are restored at the provider and return
- * with the next sync (reported as `late`).
+ *   - One undo per batch at a time: the batch is claimed (status UNDOING) before
+ *     anything runs; a claim older than STALE_CLAIM_MS (a run that died) can be
+ *     taken again.
+ *   - At most INLINE_LIMIT mails run in the request; more run in the background,
+ *     INLINE_LIMIT at a time, and the route answers 202.
+ *   - A restored mail comes back WITHOUT a fresh LLM judge: its row is re-created
+ *     under its old id (`restoreEmailId`), so the attention item this batch closed
+ *     is the one that re-opens, with the lane it had. IMAP restores return under a
+ *     new id and are judged like new mail (reported as `late`).
+ *   - All undone → UNDONE. Anything left → PARTIAL and unclaimed, so a retry runs
+ *     the rest (UNDO_FAILED items included).
  */
 
 import { prisma } from "../db.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import type { InboxProviderName } from "./inbox-credentials.js";
+import { INLINE_LIMIT, relabelRows, UNDO_STEP_OF } from "./mail-action-apply.js";
+import { STALE_CLAIM_MS } from "./mail-action-drain.js";
 import { LEAVES_INBOX, type MailAction, settleItems } from "./mail-action-ledger.js";
-import { type RunOutcome, type RunTarget, runProviderStep } from "./mail-action-runners.js";
-import { INLINE_LIMIT, relabelRows, UNDO_STEP_OF } from "./mail-actions.js";
-
-const RESYNC_LIMIT = INLINE_LIMIT;
+import { type RunTarget, runProviderStep } from "./mail-action-runners.js";
 
 export type UndoResult =
   | { kind: "not_found" }
-  | { kind: "refused"; code: "BATCH_RUNNING" | "ALREADY_UNDONE" | "UNDO_EXPIRED" }
+  | {
+      kind: "refused";
+      code: "BATCH_RUNNING" | "UNDO_RUNNING" | "ALREADY_UNDONE" | "UNDO_EXPIRED";
+    }
+  | { kind: "running" }
   | { kind: "done"; restored: number; failed: Array<{ id: string; code: string }>; late: number };
+
+export interface UndoOptions {
+  /** False for an action the caller may not run now (its flag is off): answered as not found. */
+  allow?: (action: MailAction) => boolean;
+  now?: Date;
+}
 
 interface RestoreTarget extends RunTarget {
   restoredMessageId?: string;
 }
+
+interface UndoBatch {
+  id: string;
+  userId: string;
+  action: MailAction;
+  createdAt: Date;
+}
+
+const UNDO_ITEM_STATUSES = ["DONE", "UNDO_FAILED"];
 
 /** Bring one restored mail's row back under its old id. True when it is back. */
 async function resyncOne(userId: string, target: RestoreTarget): Promise<boolean> {
@@ -51,26 +75,7 @@ async function resyncOne(userId: string, target: RestoreTarget): Promise<boolean
     );
     return synced !== null;
   }
-  // IMAP returns under a NEW id; its own re-sync path judges it like new mail.
   return false;
-}
-
-async function resyncRestored(
-  userId: string,
-  targets: readonly RestoreTarget[],
-): Promise<{ back: string[]; late: number }> {
-  const back: string[] = [];
-  let late = Math.max(0, targets.length - RESYNC_LIMIT);
-  for (const target of targets.slice(0, RESYNC_LIMIT)) {
-    try {
-      if (await resyncOne(userId, target)) back.push(target.emailId);
-      else late += 1;
-    } catch (err) {
-      late += 1;
-      logDbFailure("[MAIL-ACTIONS] re-sync after an undo failed", err, { ids: { userId } });
-    }
-  }
-  return { back, late };
 }
 
 /** Re-open the attention items this batch closed (not ones the user had settled before). */
@@ -95,62 +100,136 @@ async function reopenAttention(userId: string, emailIds: string[], since: Date):
   }
 }
 
-async function restoreLocal(
-  userId: string,
-  action: MailAction,
-  batchCreatedAt: Date,
-  restored: RestoreTarget[],
-): Promise<number> {
-  if (!LEAVES_INBOX.has(action)) {
+/** Rows back for the restored mails; how many could not be brought back now. */
+async function restoreLocal(batch: UndoBatch, restored: RestoreTarget[]): Promise<number> {
+  if (!LEAVES_INBOX.has(batch.action)) {
     // Not spam kept the row: put its labels back in the spam folder.
     await relabelRows(
-      userId,
+      batch.userId,
       restored.map((t) => t.emailId),
       { add: "SPAM", remove: "INBOX" },
     );
     return 0;
   }
-  const { back, late } = await resyncRestored(userId, restored);
-  await reopenAttention(userId, back, batchCreatedAt);
+  const back: string[] = [];
+  let late = 0;
+  for (const target of restored) {
+    try {
+      if (await resyncOne(batch.userId, target)) back.push(target.emailId);
+      else late += 1;
+    } catch (err) {
+      late += 1;
+      logDbFailure("[MAIL-ACTIONS] re-sync after an undo failed", err, {
+        ids: { userId: batch.userId },
+      });
+    }
+  }
+  await reopenAttention(batch.userId, back, batch.createdAt);
   return late;
+}
+
+async function itemsToUndo(batch: UndoBatch, take: number) {
+  const items = await prisma.mailActionItem.findMany({
+    where: { userId: batch.userId, batchId: batch.id, status: { in: UNDO_ITEM_STATUSES } },
+    select: { emailId: true, providerMessageId: true, linkedInboxAccountId: true, provider: true },
+    take,
+  });
+  return items.map((item) => ({ ...item, provider: item.provider as InboxProviderName }));
+}
+
+/** Undo one chunk at the providers and locally. */
+async function undoChunk(batch: UndoBatch, targets: RunTarget[]) {
+  const outcomes = await runProviderStep(batch.userId, UNDO_STEP_OF[batch.action], targets);
+  await settleItems(batch.userId, batch.id, outcomes, "UNDONE", "UNDO_FAILED");
+  const restored = targets.flatMap((target) => {
+    const outcome = outcomes.get(target.emailId);
+    return outcome?.ok ? [{ ...target, restoredMessageId: outcome.restoredMessageId }] : [];
+  });
+  const late = await restoreLocal(batch, restored);
+  const failed = [...outcomes].flatMap(([id, o]) => (o.ok ? [] : [{ id, code: o.code }]));
+  return { restored: restored.length, failed, late };
+}
+
+async function finishUndo(batch: UndoBatch, allUndone: boolean, now: Date): Promise<void> {
+  await prisma.mailActionBatch.updateMany({
+    where: { id: batch.id, userId: batch.userId },
+    data: allUndone
+      ? { undoneAt: now, status: "UNDONE", claimedAt: null }
+      : { status: "PARTIAL", claimedAt: null },
+  });
+}
+
+/** The background undo: chunk by chunk; a chunk's failures are left for a retry. Never rejects. */
+async function undoInBackground(batch: UndoBatch, now: Date): Promise<void> {
+  try {
+    let anyFailed = false;
+    const tried = new Set<string>();
+    for (;;) {
+      const chunk = (await itemsToUndo(batch, INLINE_LIMIT)).filter((t) => !tried.has(t.emailId));
+      if (chunk.length === 0) break;
+      for (const target of chunk) tried.add(target.emailId);
+      const result = await undoChunk(batch, chunk);
+      anyFailed ||= result.failed.length > 0;
+      await prisma.mailActionBatch.updateMany({
+        where: { id: batch.id, userId: batch.userId },
+        data: { claimedAt: new Date() },
+      });
+    }
+    await finishUndo(batch, !anyFailed, now);
+  } catch (err) {
+    logDbFailure("[MAIL-ACTIONS] background undo stopped", err, {
+      level: "error",
+      ids: { userId: batch.userId, batchId: batch.id },
+    });
+  }
+}
+
+/** Claim the batch for this undo: false when another undo holds a fresh claim. */
+async function claimUndo(userId: string, batchId: string, now: Date): Promise<boolean> {
+  const claimed = await prisma.mailActionBatch.updateMany({
+    where: {
+      id: batchId,
+      userId,
+      undoneAt: null,
+      OR: [
+        { status: { in: ["DONE", "PARTIAL", "FAILED"] } },
+        { status: "UNDOING", claimedAt: { lt: new Date(now.getTime() - STALE_CLAIM_MS) } },
+      ],
+    },
+    data: { status: "UNDOING", claimedAt: now },
+  });
+  return claimed.count === 1;
 }
 
 export async function undoMailBatch(
   userId: string,
   batchId: string,
-  now = new Date(),
+  options: UndoOptions = {},
 ): Promise<UndoResult> {
-  const batch = await prisma.mailActionBatch.findFirst({
+  const now = options.now ?? new Date();
+  const found = await prisma.mailActionBatch.findFirst({
     where: { id: batchId, userId },
     select: { action: true, status: true, undoneAt: true, undoExpiresAt: true, createdAt: true },
   });
-  if (!batch) return { kind: "not_found" };
-  if (batch.status === "RUNNING") return { kind: "refused", code: "BATCH_RUNNING" };
-  if (batch.undoneAt) return { kind: "refused", code: "ALREADY_UNDONE" };
-  if (batch.undoExpiresAt <= now) return { kind: "refused", code: "UNDO_EXPIRED" };
+  if (!found) return { kind: "not_found" };
+  const batch: UndoBatch = {
+    id: batchId,
+    userId,
+    action: found.action as MailAction,
+    createdAt: found.createdAt,
+  };
+  if (options.allow && !options.allow(batch.action)) return { kind: "not_found" };
+  if (found.status === "RUNNING") return { kind: "refused", code: "BATCH_RUNNING" };
+  if (found.undoneAt) return { kind: "refused", code: "ALREADY_UNDONE" };
+  if (found.undoExpiresAt <= now) return { kind: "refused", code: "UNDO_EXPIRED" };
+  if (!(await claimUndo(userId, batchId, now))) return { kind: "refused", code: "UNDO_RUNNING" };
 
-  const action = batch.action as MailAction;
-  const items = await prisma.mailActionItem.findMany({
-    // UNDO_FAILED too: a partial undo can be tried again.
-    where: { userId, batchId, status: { in: ["DONE", "UNDO_FAILED"] } },
-    select: { emailId: true, providerMessageId: true, linkedInboxAccountId: true, provider: true },
-  });
-  const targets = items.map((item) => ({ ...item, provider: item.provider as InboxProviderName }));
-  const outcomes = await runProviderStep(userId, UNDO_STEP_OF[action], targets);
-  await settleItems(userId, batchId, outcomes, "UNDONE", "UNDO_FAILED");
-
-  const restored = targets.flatMap((target) => {
-    const outcome: RunOutcome | undefined = outcomes.get(target.emailId);
-    return outcome?.ok ? [{ ...target, restoredMessageId: outcome.restoredMessageId }] : [];
-  });
-  const late = await restoreLocal(userId, action, batch.createdAt, restored);
-  const failed = [...outcomes].flatMap(([id, o]) => (o.ok ? [] : [{ id, code: o.code }]));
-  // Undone only when every item came back; otherwise the undo stays open for a retry.
-  if (failed.length === 0) {
-    await prisma.mailActionBatch.updateMany({
-      where: { id: batchId, userId },
-      data: { undoneAt: now, status: "UNDONE" },
-    });
+  const first = await itemsToUndo(batch, INLINE_LIMIT + 1);
+  if (first.length > INLINE_LIMIT) {
+    void undoInBackground(batch, now);
+    return { kind: "running" };
   }
-  return { kind: "done", restored: restored.length, failed, late };
+  const result = await undoChunk(batch, first);
+  await finishUndo(batch, result.failed.length === 0, now);
+  return { kind: "done", ...result };
 }

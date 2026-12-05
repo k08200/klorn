@@ -39,8 +39,10 @@ vi.mock("../db.js", () => {
   const prisma = {
     mailActionPlan: {
       findFirst: m.planFindFirst,
+      findMany: vi.fn(async () => []),
       create: m.planCreate,
       updateMany: m.planUpdateMany,
+      deleteMany: vi.fn(async () => ({ count: 0 })),
     },
     mailActionBatch: { findMany: m.batchFindMany },
     emailMessage: { groupBy: m.groupBy, findMany: m.emailFindMany },
@@ -329,6 +331,79 @@ describe("plans", () => {
   });
 });
 
+describe("plans are not lost to a refusal or a failure", () => {
+  it("a spam plan is not consumed while the spam flag is off", async () => {
+    vi.stubEnv("MAIL_SPAM_ACTIONS_ENABLED", "");
+    m.planFindFirst.mockResolvedValue(livePlan({ action: "spam" }));
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/email/actions/plans/p1/confirm",
+      headers: auth(),
+      payload: { idsHash: HASH },
+    });
+    expect(res.statusCode).toBe(404);
+    expect(m.planUpdateMany).not.toHaveBeenCalled();
+    expect(m.execute).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it("a run that fails releases the plan so it can be confirmed again", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    m.planFindFirst.mockResolvedValue(livePlan());
+    m.execute.mockRejectedValueOnce(new Error("pooler dropped"));
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/email/actions/plans/p1/confirm",
+      headers: auth(),
+      payload: { idsHash: HASH },
+    });
+    expect(res.statusCode).toBe(500);
+    expect(m.planUpdateMany).toHaveBeenLastCalledWith({
+      where: { id: "p1", userId: "user-1", consumedAt: expect.any(Date) },
+      data: { consumedAt: null },
+    });
+    await app.close();
+  });
+
+  it("a big plan while another background batch runs is a 409 BATCH_RUNNING, and the plan is released", async () => {
+    const { MailActionBusyError } = await import("../mail/mail-action-ledger.js");
+    m.planFindFirst.mockResolvedValue(livePlan());
+    m.execute.mockRejectedValueOnce(new MailActionBusyError());
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/email/actions/plans/p1/confirm",
+      headers: auth(),
+      payload: { idsHash: HASH },
+    });
+    expect(res.statusCode).toBe(409);
+    expect(res.json()).toMatchObject({ success: false, code: "BATCH_RUNNING" });
+    expect(m.planUpdateMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({ data: { consumedAt: null } }),
+    );
+    await app.close();
+  });
+
+  it("runs a plan with the source it was made for and its starred rule", async () => {
+    m.planFindFirst.mockResolvedValue(
+      livePlan({ source: "CHAT", selector: { lanes: ["INFO"], includeStarred: true } }),
+    );
+    const app = await buildApp();
+    await app.inject({
+      method: "POST",
+      url: "/api/email/actions/plans/p1/confirm",
+      headers: auth(),
+      payload: { idsHash: HASH },
+    });
+    expect(m.execute).toHaveBeenCalledWith(
+      expect.objectContaining({ source: "CHAT", planGuard: { includeStarred: true } }),
+    );
+    await app.close();
+  });
+});
+
 describe("undo and the list", () => {
   it("undo answers the envelope; a foreign batch is 404; a refused undo is 409 with its code", async () => {
     const app = await buildApp();
@@ -342,7 +417,7 @@ describe("undo and the list", () => {
       success: true,
       data: { batchId: "b1", restored: 2, failed: [], late: 0 },
     });
-    expect(m.undo).toHaveBeenCalledWith("user-1", "b1");
+    expect(m.undo).toHaveBeenCalledWith("user-1", "b1", { allow: expect.any(Function) });
 
     m.undo.mockResolvedValueOnce({ kind: "not_found" });
     const missing = await app.inject({
@@ -360,6 +435,20 @@ describe("undo and the list", () => {
     });
     expect(expired.statusCode).toBe(409);
     expect(expired.json()).toMatchObject({ success: false, code: "UNDO_EXPIRED" });
+    await app.close();
+  });
+
+  it("a big undo answers 202 and runs in the background", async () => {
+    m.undo.mockResolvedValueOnce({ kind: "running" });
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/email/actions/b9/undo",
+      headers: auth(),
+    });
+    expect(res.statusCode).toBe(202);
+    expect(res.json()).toEqual({ success: true, data: { batchId: "b9", status: "UNDOING" } });
+    expect(m.undo).toHaveBeenCalledWith("user-1", "b9", { allow: expect.any(Function) });
     await app.close();
   });
 

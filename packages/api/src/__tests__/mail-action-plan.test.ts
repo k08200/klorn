@@ -13,17 +13,28 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({
   queryRaw: vi.fn(async () => [] as Array<{ id: string }>),
   linkedFindFirst: vi.fn(async () => null as unknown),
+  planCreate: vi.fn(async () => ({ id: "plan-new" })),
+  planDeleteMany: vi.fn(async () => ({ count: 0 })),
+  planFindMany: vi.fn(async () => [] as Array<{ id: string }>),
 }));
 
 vi.mock("../db.js", () => {
   const prisma = {
     $queryRaw: m.queryRaw,
     linkedInboxAccount: { findFirst: m.linkedFindFirst },
+    mailActionPlan: {
+      create: m.planCreate,
+      deleteMany: m.planDeleteMany,
+      findMany: m.planFindMany,
+    },
+    emailMessage: { groupBy: vi.fn(async () => []), findMany: vi.fn(async () => []) },
   };
   return { prisma, db: prisma };
 });
 
-const { planIdsHash, resolveSelector, MAX_PLAN_IDS } = await import("../mail/mail-action-plan.js");
+const { createPlan, MAX_OPEN_PLANS, planIdsHash, resolveSelector, MAX_PLAN_IDS } = await import(
+  "../mail/mail-action-plan.js"
+);
 
 /** The SQL text and bound values of the one query the selector ran. */
 function ranQuery(): { text: string; values: unknown[] } {
@@ -125,5 +136,33 @@ describe("planIdsHash", () => {
     expect(planIdsHash("archive", ["a", "b"])).not.toBe(planIdsHash("trash", ["a", "b"]));
     expect(planIdsHash("archive", ["a"])).not.toBe(planIdsHash("archive", ["a", "b"]));
     expect(planIdsHash("archive", ["a"])).toMatch(/^[0-9a-f]{64}$/);
+  });
+});
+
+describe("createPlan", () => {
+  it("drops the caller's expired unused plans and keeps at most MAX_OPEN_PLANS open", async () => {
+    const now = new Date("2026-11-28T12:00:00Z");
+    m.planFindMany.mockResolvedValueOnce([{ id: "old-1" }, { id: "old-2" }]);
+    const plan = await createPlan({
+      userId: "u1",
+      action: "archive",
+      source: "UI",
+      selector: { lanes: ["INFO"] },
+      ids: ["e1"],
+      now,
+    });
+    expect(plan.planId).toBe("plan-new");
+    expect(m.planDeleteMany).toHaveBeenNthCalledWith(1, {
+      where: { userId: "u1", consumedAt: null, expiresAt: { lt: now } },
+    });
+    expect(m.planFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId: "u1", consumedAt: null },
+        skip: MAX_OPEN_PLANS - 1,
+      }),
+    );
+    expect(m.planDeleteMany).toHaveBeenNthCalledWith(2, {
+      where: { userId: "u1", id: { in: ["old-1", "old-2"] } },
+    });
   });
 });
