@@ -282,6 +282,15 @@ Order: PR1 → PR2 → PR3 → (PR4 ∥ PR5) → PR6 → PR7 → PR8.
 - More than 100 mails run in the background in chunks of 100: the action answers
   202 with the batch `RUNNING`; a run that died with a restart is resumed by the
   next `GET /api/email/actions` (claim older than 5 minutes).
+- One background batch per user (count check plus the partial unique index
+  `MailActionBatch_one_background_run`), at most two background runs per
+  process; a run unfinished after a day is closed (`ABANDONED`).
+- Undo claims the batch (`UNDOING`); more than 100 mails undo in the
+  background (202); a partial or failed undo goes back to `PARTIAL` for a retry.
+- A plan's pinned mails are re-checked when it runs (starred since the dry run,
+  or no longer on the needed side of the spam folder → `CHANGED`). A plan is
+  given back only when nothing ran (busy, or it failed before its batch was
+  written); at most 10 unused plans per user, swept a day after expiry.
 - Not spam keeps the row and moves its labels (INBOX in, SPAM out); only trash,
   archive and spam remove rows and suppress the spam lane.
 - Learning stamps: `ARCHIVED` for explicit trash / archive picks only; spam and
