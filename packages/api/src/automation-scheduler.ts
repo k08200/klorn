@@ -17,6 +17,7 @@ import {
   recipientFromHeader,
   runAutoModeSweep,
 } from "./agentcore/auto-mode-sweep.js";
+import { dismissFollowUpTodo, saveFollowUpTodo } from "./agentcore/auto-reply-follow-up.js";
 import {
   HIDDEN_CLAIM_TYPE,
   replyLedgerKey,
@@ -2173,6 +2174,24 @@ async function runUserCycle(
             send: (userId, toAddr, subject, body, inReplyToEmailId, consent) =>
               sendAutoReplyViaFloor(userId, toAddr, subject, body, inReplyToEmailId, consent),
             markLedgerFailed: markAutoModeLedgerFailed,
+            // "I'll get back to you" only with the user's to-do saved first
+            // (rule 11), and dropped again only when nothing can have left.
+            saveFollowUp: (userId, email, toAddr) =>
+              saveFollowUpTodo(userId, {
+                emailId: email.id,
+                gmailId: email.gmailId,
+                threadId: email.threadId,
+                subject: email.subject,
+                toAddr,
+              }),
+            dropFollowUp: async (todoId, sendErr) => {
+              if (deliveryUnknown(sendErr)) return;
+              await dismissFollowUpTodo(config.userId, todoId).catch((err) =>
+                logDbFailure("[AUTOMATION] follow-up to-do dismiss failed", err, {
+                  ids: { userId: config.userId, todoId },
+                }),
+              );
+            },
             resolveItem: async (itemId) => {
               await prisma.attentionItem
                 .update({ where: { id: itemId }, data: { status: "RESOLVED" } })

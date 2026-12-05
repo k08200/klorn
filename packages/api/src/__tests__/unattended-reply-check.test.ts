@@ -343,6 +343,73 @@ describe("draftGuidelineReply: the unattended drafter", () => {
     expect(createCompletion).toHaveBeenCalledTimes(1);
   });
 
+  describe("a reply the user must follow up (rule 11: only with a saved to-do)", () => {
+    const run = (draft: object) => {
+      draftThenClean(draft);
+      return draftGuidelineReply({
+        userId: "u-1",
+        incoming: INCOMING,
+        guideline: GUIDELINE,
+        firstInThread: true,
+      });
+    };
+
+    it.each([
+      ["en", "Thanks for asking, Minsu.", "I'll get back to you on this."],
+      ["ko", "문의 주셔서 감사합니다.", "확인 후 다시 연락드리겠습니다."],
+      ["zh", "谢谢你的来信。", "我确认后会再回复您。"],
+    ] as const)("%s: Klorn adds its one fixed follow-up line and marks the reply as needing a to-do", async (lang, body, line) => {
+      const result = await run({ reply: body, needsUser: false, followUp: true, language: lang });
+
+      expect(result).toEqual({ kind: "reply", body: `${body}\n\n${line}`, followUp: lang });
+    });
+
+    it("checks the drafted body only: the fixed line is added after both checks", async () => {
+      await run({
+        reply: "문의 주셔서 감사합니다.",
+        needsUser: false,
+        followUp: true,
+        language: "ko",
+      });
+
+      expect(promptWith('{"commits": boolean}').user).not.toContain("연락드리겠습니다");
+    });
+
+    it.each([
+      ["a language Klorn has no line for", { language: "other" }],
+      ["a language the reply is not written in", { language: "zh" }],
+      ["no language at all", {}],
+    ])("holds a follow-up reply in %s", async (_label, extra) => {
+      const result = await run({
+        reply: "Thanks for asking, Minsu.",
+        needsUser: false,
+        followUp: true,
+        ...extra,
+      });
+
+      expect(result).toEqual({ kind: "held", reason: "needs-user" });
+    });
+
+    it("still holds a draft that writes its own promise, follow-up or not", async () => {
+      const result = await run({
+        reply: "Thanks! I'll pick one and send it over.",
+        needsUser: false,
+        followUp: true,
+        language: "en",
+      });
+
+      expect(result).toEqual({ kind: "held", reason: "promise" });
+    });
+
+    it("tells the drafter to leave the follow-up line to Klorn", async () => {
+      await run({ reply: "Thanks.", needsUser: false, followUp: false });
+
+      const { system } = promptOfCall(0);
+      expect(system).toMatch(/"followUp"/);
+      expect(system).toMatch(/do not write that line yourself/i);
+    });
+  });
+
   it("sends a clean draft after the check", async () => {
     draftThenClean({ reply: "Thanks for the question, Minsu.", needsUser: false });
 

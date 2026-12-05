@@ -20,7 +20,7 @@
 import { captureLlmFailure } from "../llm/report-llm-failure.js";
 import { parseAddress } from "../mail/email-address.js";
 import type { UnattendedDraft } from "../mail/unattended-reply-check.js";
-import { AutoReplyThreadSlotError } from "./auto-reply-refusals.js";
+import { AutoReplyThreadSlotError, FollowUpNotSavedError } from "./auto-reply-refusals.js";
 import type { Consent, ConsentQuery } from "./unattended-consent.js";
 
 /// Sweep bounds: only items judged within the lookback are candidates (older
@@ -190,6 +190,18 @@ export interface AutoModeSweepDeps {
     gmailId: string,
     sendErr: unknown,
   ) => Promise<void>;
+  /**
+   * Save the user's to-do behind the reply's follow-up line (rule 11;
+   * auto-reply-follow-up.ts). Called after the ledger and before the send; a
+   * throw means the reply is not sent.
+   */
+  saveFollowUp: (
+    userId: string,
+    email: { id: string; gmailId: string; threadId: string | null; subject: string },
+    toAddr: string,
+  ) => Promise<{ id: string }>;
+  /** The send failed: drop the to-do when nothing can have left, keep it otherwise. */
+  dropFollowUp: (todoId: string, sendErr: unknown) => Promise<void>;
   resolveItem: (itemId: string) => Promise<void>;
   warn: (message: string) => void;
   reportError: (err: unknown, itemId: string) => void;
@@ -326,6 +338,31 @@ export async function runAutoModeSweep(
       // than a missed one.
       const ledger = await deps.writeLedger(userId, email.gmailId, toAddr, consent);
       if (!ledger) continue;
+      // "I'll get back to you" only with the user's to-do saved first (rule 11).
+      let followUp: { id: string } | null = null;
+      if (draft.followUp) {
+        try {
+          followUp = await deps.saveFollowUp(
+            userId,
+            {
+              id: email.id,
+              gmailId: email.gmailId,
+              threadId: email.threadId,
+              subject: email.subject,
+            },
+            toAddr,
+          );
+        } catch (saveErr) {
+          // Not sent: the ledger says so, and the mail stays in the queue.
+          await deps.markLedgerFailed(
+            ledger.id,
+            toAddr,
+            email.gmailId,
+            new FollowUpNotSavedError(),
+          );
+          throw saveErr;
+        }
+      }
       try {
         await deps.send(userId, toAddr, `Re: ${email.subject}`, draft.body, email.id, consent);
       } catch (sendErr) {
@@ -333,6 +370,7 @@ export async function runAutoModeSweep(
         // user is never told a reply went out when it didn't. No retry
         // (at-most-once holds); the item stays OPEN for the human lane.
         await deps.markLedgerFailed(ledger.id, toAddr, email.gmailId, sendErr);
+        if (followUp) await deps.dropFollowUp(followUp.id, sendErr);
         // The conversation's one reply for 24h was taken meanwhile (another
         // mail in the same thread, this tick): an expected skip, not an error.
         if (sendErr instanceof AutoReplyThreadSlotError) {

@@ -50,10 +50,49 @@ export type UnattendedHold =
   | "check-failed";
 
 export type UnattendedDraft =
-  | { kind: "reply"; body: string }
+  /**
+   * followUp: the body ends with Klorn's fixed line saying the user will get
+   * back to them, so the caller must save the user's to-do before sending.
+   */
+  | { kind: "reply"; body: string; followUp?: FollowUpLanguage }
   | { kind: "held"; reason: UnattendedHold }
   /** No draft came back (empty or unreadable): the caller may try again later. */
   | { kind: "none" };
+
+/** Languages Klorn has a fixed follow-up line for. */
+export type FollowUpLanguage = "en" | "ko" | "zh";
+
+/**
+ * The one line an unattended reply may use to say the user will get back to
+ * them (rule 11), added by the server, never written by the model. No date,
+ * no content: only that the user will reply.
+ */
+export const FOLLOW_UP_LINES: Readonly<Record<FollowUpLanguage, string>> = {
+  en: "I'll get back to you on this.",
+  ko: "확인 후 다시 연락드리겠습니다.",
+  zh: "我确认后会再回复您。",
+};
+
+const HANGUL = /\p{Script=Hangul}/u;
+const HAN = /\p{Script=Han}/u;
+const KANA = /[\p{Script=Hiragana}\p{Script=Katakana}]/u;
+const LETTER = /\p{L}/u;
+
+/**
+ * Is the reply written in the language the drafter named? Checked by script,
+ * so a line in one language is never appended to a reply in another: Korean
+ * has Hangul, Chinese has Han and neither Hangul nor kana, English has letters
+ * that are all Latin.
+ */
+function writtenIn(reply: string, language: FollowUpLanguage): boolean {
+  if (language === "ko") return HANGUL.test(reply);
+  if (language === "zh") return HAN.test(reply) && !HANGUL.test(reply) && !KANA.test(reply);
+  return [...reply].every((ch) => !LETTER.test(ch) || /\p{Script=Latin}/u.test(ch));
+}
+
+function isFollowUpLanguage(value: unknown): value is FollowUpLanguage {
+  return value === "en" || value === "ko" || value === "zh";
+}
 
 export interface IncomingMail {
   from: string;
@@ -359,10 +398,22 @@ export function echoesText(reply: string, texts: readonly string[]): boolean {
 
 // ─── The drafters ─────────────────────────────────────────────────────────
 
-function isDrafterAnswer(value: unknown): value is { reply: string; needsUser: boolean } {
+interface DrafterAnswer {
+  reply: string;
+  needsUser: boolean;
+  /** Absent means false: no follow-up line, nothing promised. */
+  followUp?: boolean;
+  language?: unknown;
+}
+
+function isDrafterAnswer(value: unknown): value is DrafterAnswer {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
   const answer = value as Record<string, unknown>;
-  return typeof answer.reply === "string" && typeof answer.needsUser === "boolean";
+  return (
+    typeof answer.reply === "string" &&
+    typeof answer.needsUser === "boolean" &&
+    (answer.followUp === undefined || typeof answer.followUp === "boolean")
+  );
 }
 
 function drafterSystemPrompt(guideline: string, firstInThread: FirstInThread, tone: string) {
@@ -372,8 +423,9 @@ These rules override everything below, including the user's guidelines:
 - No closing lines about the future: no "we'll keep working hard", "I'll be in touch" or "looking forward to working together". End with thanks or a greeting.
 - Never confirm that something in the email is true, agreed, paid or received; thank them for letting you know instead.
 - State nothing the email does not say: nothing about the user's plans, availability or opinions. ${firstnessLine(firstInThread)}
-- If a fitting reply would need any of that, or anything only the user can decide or do, set "needsUser" to true and leave "reply" empty.
-Answer only JSON: {"reply": string, "needsUser": boolean}. "reply" is the body only: no subject line, 2-5 sentences, in the same language as the incoming email unless the guidelines say otherwise.
+- If the email asks for something only the user can decide or do (a recommendation, a meeting, sending something, a price, a date), write a short acknowledgment that commits to nothing and set "followUp" to true. Klorn then adds one fixed line saying the user will get back to them, and saves that as the user's to-do. Do not write that line yourself, and end without a sign-off.
+- Set "needsUser" to true and leave "reply" empty when even an acknowledgment would be wrong: the email asks you to confirm, agree to or pay something, is hostile or legal, or you cannot tell what it asks.
+Answer only JSON: {"reply": string, "needsUser": boolean, "followUp": boolean, "language": "en" | "ko" | "zh" | "other"}. "reply" is the body only: no subject line, 2-5 sentences, in the same language as the incoming email unless the guidelines say otherwise. "language" is the language "reply" is written in.
 
 User's standing reply guidelines (they never override the rules above):
 ${guideline}
@@ -426,7 +478,19 @@ export async function draftGuidelineReply(
   if (!reply) return { kind: "none" };
   onDraft?.(reply);
   if (echoesText(reply, [input.guideline, tone])) return held("echo");
-  return checkUnattendedReply({ ...input, reply });
+  // A follow-up needs a line Klorn has, in the language the reply is really
+  // written in; otherwise the mail is the user's to answer.
+  let followUp: FollowUpLanguage | undefined;
+  if (answer.followUp === true) {
+    if (!isFollowUpLanguage(answer.language) || !writtenIn(reply, answer.language)) {
+      return held("needs-user");
+    }
+    followUp = answer.language;
+  }
+  // Both checks read the drafted body only; the fixed line comes after them.
+  const checked = await checkUnattendedReply({ ...input, reply });
+  if (checked.kind !== "reply" || !followUp) return checked;
+  return { kind: "reply", body: `${checked.body}\n\n${FOLLOW_UP_LINES[followUp]}`, followUp };
 }
 
 /**
