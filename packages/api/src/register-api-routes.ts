@@ -31,6 +31,7 @@ import { deviceRoutes } from "./routes/devices.js";
 import { diagnosticsRoutes } from "./routes/diagnostics.js";
 import { driveRoutes } from "./routes/drive.js";
 import { emailRoutes } from "./routes/email.js";
+import { emailActionRoutes } from "./routes/email-actions.js";
 import { feedbackRoutes } from "./routes/feedback.js";
 import { firewallRoutes } from "./routes/firewall.js";
 import { gmailPushRoutes } from "./routes/gmail-push.js";
@@ -116,6 +117,9 @@ export async function registerApiRoutes(app: FastifyInstance): Promise<void> {
   await app.register(smartActionsRoutes, { prefix: "/api/smart-actions" });
   await app.register(vaultExportRoutes, { prefix: "/api/user/me/vault" });
   await app.register(rulesDslRoutes, { prefix: "/api/email/rules/dsl" });
+  // Before emailRoutes, like the rules DSL: static /actions paths, dark while
+  // MAIL_CLEANUP_ENABLED is off (docs/design/mail-cleanup-actions.md, PR2).
+  await app.register(emailActionRoutes, { prefix: "/api/email/actions" });
   await app.register(emailRoutes, { prefix: "/api/email" });
   await app.register(apiKeyRoutes, { prefix: "/api/keys" });
   await app.register(mcpRoutes, { prefix: "/api/mcp" });

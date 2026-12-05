@@ -32,5 +32,7 @@ export function unsupportedMailActions(provider: InboxProviderName): MailProvide
     untrash: async () => refuse("restore"),
     archive: async () => refuse("archive"),
     unarchive: async () => refuse("restore"),
+    markSpam: async () => refuse("report spam"),
+    unmarkSpam: async () => refuse("restore"),
   };
 }

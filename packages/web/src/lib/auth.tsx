@@ -69,6 +69,11 @@ interface User {
   // Server-driven client flag: the API's RULES_DSL_ENABLED, cohort-aware.
   // True shows "Rules as text" in Settings → Lanes. Undefined = off.
   rulesDsl?: boolean;
+  // Server-driven client flags: the API's MAIL_CLEANUP_ENABLED and
+  // MAIL_SPAM_ACTIONS_ENABLED, cohort-aware. True shows the clean-up actions
+  // (and Report spam / Not spam). Undefined (older API) = off.
+  mailCleanup?: boolean;
+  mailSpamActions?: boolean;
   // Server-driven client flag: the API's SLACK_ENABLED, cohort-aware. True
   // shows the Slack panel in Settings → Integrations. Undefined = off.
   slack?: boolean;

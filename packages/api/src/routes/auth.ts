@@ -45,6 +45,8 @@ import {
   INIT_SYNC_EMAIL_COUNT,
   kakaoImportOpenTo,
   keyboardTriageEnabled,
+  mailCleanupOpenTo,
+  mailSpamActionsOpenTo,
   mailV2Enabled,
   naverLoginEnabled,
   onboardingV2Enabled,
@@ -871,6 +873,12 @@ export function authRoutes(app: FastifyInstance) {
           // web shows the rules text editor in Settings → Lanes only when this
           // is true — the same answer the /api/email/rules/dsl routes give.
           rulesDsl: rulesDslOpenTo(user.id),
+          // Server-driven client flags (MAIL_CLEANUP_ENABLED and
+          // MAIL_SPAM_ACTIONS_ENABLED, cohort-aware): the web shows the new
+          // clean-up actions, and Report spam / Not spam, only when these are
+          // true — the same answers the /api/email/actions routes give.
+          mailCleanup: mailCleanupOpenTo(user.id),
+          mailSpamActions: mailSpamActionsOpenTo(user.id),
           // Server-driven client flag (SLACK_ENABLED, cohort-aware): the web
           // shows the Slack panel in Settings → Integrations only when this
           // is true — the same answer the /api/slack routes give this user.

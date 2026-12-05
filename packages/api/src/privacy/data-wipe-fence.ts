@@ -93,6 +93,11 @@ export const FENCED_MODELS = [
   // running during a wipe must not re-create the import or its message text.
   "KakaoImport",
   "KakaoImportMessage",
+  // Mail cleanup actions (docs/design/mail-cleanup-actions.md): an action or its
+  // background run during a wipe must not re-create the ledger.
+  "MailActionPlan",
+  "MailActionBatch",
+  "MailActionItem",
   "LearnedRule",
   "SenderTrait",
   "SenderLabel",
