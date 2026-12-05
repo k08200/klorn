@@ -83,7 +83,11 @@ function useBatches(open: boolean) {
   return { batches, failed, load };
 }
 
-function statusText(batch: CleanupBatch, t: ReturnType<typeof useT>["t"], number: Intl.NumberFormat) {
+function statusText(
+  batch: CleanupBatch,
+  t: ReturnType<typeof useT>["t"],
+  number: Intl.NumberFormat,
+) {
   if (batch.status === "RUNNING") {
     const progress = batchProgress(batch);
     return t("mailClean.running", {
@@ -198,7 +202,9 @@ export function RecentlyCleaned({ open, onClose, onRestored }: RecentlyCleanedPr
                       onClick={() => void restore(batch.id)}
                       className="shrink-0 max-rail:min-h-11"
                     >
-                      {t(choice === "retry" ? "mailClean.recent.retry" : "mailClean.recent.restore")}
+                      {t(
+                        choice === "retry" ? "mailClean.recent.retry" : "mailClean.recent.restore",
+                      )}
                     </Button>
                   )}
                 </li>

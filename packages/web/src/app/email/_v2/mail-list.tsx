@@ -56,6 +56,7 @@ import {
   ReadIcon,
   UnreadIcon,
 } from "./icons";
+import { entriesBlockedReason, type MailEntry } from "./mail-cleanup-model";
 import { LANE_DOT } from "./mail-header";
 import {
   type AccountOption,
@@ -68,7 +69,6 @@ import {
   rowLane,
   senderName,
 } from "./model";
-import { entriesBlockedReason, type MailEntry } from "./mail-cleanup-model";
 import { REMINDER_KEYS, REMINDER_LABEL_KEYS, type ReminderKey } from "./reminders";
 import { QUICK_LATER, RowActionSheet, type RowActionTarget } from "./row-action-sheet";
 import { type RowActionPlan, rowActionPlan } from "./row-actions";

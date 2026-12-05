@@ -27,8 +27,8 @@ import { serverErrorMessage } from "../../../lib/server-error";
 import { useKeyboardTriage } from "../../../lib/use-hotkeys";
 import { useRouteParam } from "../../../lib/use-route-param";
 import {
-  type BatchHandoff,
   BATCH_HANDOFF_PARAMS,
+  type BatchHandoff,
   CLEANUP_OFF,
   cleanupFlags,
   DONE_KEYS,
@@ -698,7 +698,9 @@ function EmailDetailView() {
   // serverErrorMessage, exactly as the routes below used them before.
   const serviceId = () => (cleanup.cleanup && email ? email.id : id) as string;
   const actionError = (err: unknown, fallbackKey: string): string => {
-    if (err instanceof ReaderActionRefused) return t(failureKey(err.failures));
+    if (err instanceof ReaderActionRefused) {
+      return `${t("mailClean.failed.none")} ${t(failureKey(err.failures))}`;
+    }
     const code = cleanup.cleanup ? errorCodeOf(err) : null;
     return code ? t(errorKey(code)) : serverErrorMessage(err, t(fallbackKey));
   };
@@ -976,7 +978,9 @@ function EmailDetailView() {
         onArchive={() => void doneFromV2Reader()}
         onDelete={deleteEmailNow}
         mailEntries={
-          cleanup.cleanup && email ? mailEntries({ labels: email.labels ?? [] }, cleanup) : undefined
+          cleanup.cleanup && email
+            ? mailEntries({ labels: email.labels ?? [] }, cleanup)
+            : undefined
         }
         onMailEntry={(entry) => void runMailEntry(entry)}
         onToggleRead={toggleRead}

@@ -27,9 +27,9 @@ import { PAGE_SHELL } from "../../../components/page-shell";
 import { useToast } from "../../../components/toast";
 import Button from "../../../components/ui/button";
 import { apiFetch } from "../../../lib/api";
+import { useAuth } from "../../../lib/auth";
 import { useT } from "../../../lib/i18n";
 import { captureClientError } from "../../../lib/sentry";
-import { useAuth } from "../../../lib/auth";
 import { useKeyboardTriage } from "../../../lib/use-hotkeys";
 import { useDisplayTimeZone } from "../../../lib/use-time-zone";
 import { readUndoAccount, undoRequest } from "../mail-undo";
@@ -254,9 +254,8 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
     moveLane,
     undo: undoLatest,
     canUndo:
-      Boolean(
-        laneMove.notice || archived || cleanupUndoable || readerUndo || readerBatch.active,
-      ) && !busy,
+      Boolean(laneMove.notice || archived || cleanupUndoable || readerUndo || readerBatch.active) &&
+      !busy,
     compose: () => setComposeOpen(true),
     focusSearch: () => searchRef.current?.focus(),
   });

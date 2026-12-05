@@ -13,9 +13,9 @@ import {
   batchPhase,
   batchProgress,
   CLEANUP_OFF,
+  type CleanupBatch,
   canCleanLane,
   cleanupFlags,
-  type CleanupBatch,
   entriesBlockedReason,
   errorCodeOf,
   errorKey,
@@ -193,9 +193,9 @@ describe("canCleanLane", () => {
 
 describe("sharedSender", () => {
   it("names the one sender every picked row shares, case-insensitive", () => {
-    expect(
-      sharedSender([{ senderEmail: "A@x.example" }, { senderEmail: "a@x.example" }]),
-    ).toBe("a@x.example");
+    expect(sharedSender([{ senderEmail: "A@x.example" }, { senderEmail: "a@x.example" }])).toBe(
+      "a@x.example",
+    );
   });
 
   it("is null for mixed or unknown senders, or no rows", () => {
@@ -221,7 +221,13 @@ describe("mergeResults (several calls, one undo)", () => {
           { id: "e3", code: "NOT_FOUND" },
         ],
       },
-      { batchId: null, status: "FAILED", requested: 1, succeeded: 0, failed: [{ id: "e9", code: "NOT_FOUND" }] },
+      {
+        batchId: null,
+        status: "FAILED",
+        requested: 1,
+        succeeded: 0,
+        failed: [{ id: "e9", code: "NOT_FOUND" }],
+      },
     ]);
     expect(merged).toEqual({
       batchIds: ["b1", "b2"],
@@ -249,9 +255,7 @@ describe("failureKey", () => {
     expect(failureKey([{ id: "e1", code: "NOT_CONNECTED" }])).toBe("mailClean.failed.reconnect");
     expect(failureKey([{ id: "e1", code: "UNSUPPORTED" }])).toBe("mailClean.failed.unsupported");
     expect(failureKey([{ id: "e1", code: "CHANGED" }])).toBe("mailClean.failed.changed");
-    expect(failureKey([{ id: "e1", code: "PROVIDER_RATE_LIMITED" }])).toBe(
-      "mailClean.failed.busy",
-    );
+    expect(failureKey([{ id: "e1", code: "PROVIDER_RATE_LIMITED" }])).toBe("mailClean.failed.busy");
   });
 
   it("falls back to the general message for mixed or unknown causes", () => {
@@ -333,7 +337,9 @@ describe("Recently cleaned", () => {
   });
 
   it("offers nothing once undone, expired, running, or when nothing moved", () => {
-    expect(restoreChoice(batch({ undoneAt: "2026-12-01T00:00:00.000Z", status: "UNDONE" }), NOW)).toBe(null);
+    expect(
+      restoreChoice(batch({ undoneAt: "2026-12-01T00:00:00.000Z", status: "UNDONE" }), NOW),
+    ).toBe(null);
     expect(restoreChoice(batch({ undoExpiresAt: "2026-12-05T11:59:59.000Z" }), NOW)).toBe(null);
     expect(restoreChoice(batch({ status: "RUNNING" }), NOW)).toBe(null);
     expect(restoreChoice(batch({ status: "UNDOING" }), NOW)).toBe(null);
@@ -345,7 +351,9 @@ describe("Recently cleaned", () => {
     expect(batchPhase("RUNNING")).toBe("running");
     expect(batchPhase("UNDOING")).toBe("undoing");
     expect(batchPhase("DONE")).toBe("settled");
-    expect(batchProgress(batch({ status: "RUNNING", requested: 400, succeeded: 150, failed: 10 }))).toEqual({
+    expect(
+      batchProgress(batch({ status: "RUNNING", requested: 400, succeeded: 150, failed: 10 })),
+    ).toEqual({
       done: 160,
       total: 400,
     });

@@ -260,7 +260,11 @@ export function useMailCleanup({ list, setError }: CleanupOptions) {
           action,
           count: ids.size,
         });
-        setError(t(error ? errorKey(errorCodeOf(error)) : failureKey(failures)));
+        setError(
+          error
+            ? t(errorKey(errorCodeOf(error)))
+            : `${t("mailClean.failed.none")} ${t(failureKey(failures))}`,
+        );
         return;
       }
       if (failures.length > 0) {

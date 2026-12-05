@@ -271,11 +271,17 @@ export function mailEntries(
       ? [ENTRY.not_spam, ENTRY.keep_spam]
       : [ENTRY.report_spam];
   const entries = [...spamEntries, ENTRY.trash];
-  return [...entries.filter((entry) => !entry.destructive), ...entries.filter((e) => e.destructive)];
+  return [
+    ...entries.filter((entry) => !entry.destructive),
+    ...entries.filter((e) => e.destructive),
+  ];
 }
 
 /** Why a mail's clean-up entries cannot run (an i18n key), or null when they can. */
-export function entriesBlockedReason(input: { isDemo: boolean; needsReconnect: boolean }): string | null {
+export function entriesBlockedReason(input: {
+  isDemo: boolean;
+  needsReconnect: boolean;
+}): string | null {
   if (input.isDemo) return "keys.reason.demo";
   if (input.needsReconnect) return "mailClean.blocked.reconnect";
   return null;

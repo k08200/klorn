@@ -504,7 +504,9 @@ describe("undo and the list", () => {
     const app = await buildApp();
     const res = await app.inject({ method: "GET", url: "/api/email/actions", headers: auth() });
     const batches = res.json().data.batches;
-    expect(batches.map((batch: { id: string; undoFailed: number }) => [batch.id, batch.undoFailed])).toEqual([
+    expect(
+      batches.map((batch: { id: string; undoFailed: number }) => [batch.id, batch.undoFailed]),
+    ).toEqual([
       ["b1", 2],
       ["b2", 0],
     ]);

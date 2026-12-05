@@ -284,7 +284,7 @@ export function CleanupSheet({ scope, account, flags, onClose, onDone }: Cleanup
         {t("common.cancel")}
       </Button>
       <Button variant="primary" loading={busy === "plan"} onClick={() => void review()}>
-        {t("mailClean.review")}
+        {t("mailClean.reviewAction")}
       </Button>
     </div>
   );
@@ -314,9 +314,7 @@ export function CleanupSheet({ scope, account, flags, onClose, onDone }: Cleanup
             <PlanReview plan={plan} />
           ) : (
             <>
-              {scope.kind === "lane" && (
-                <ChipLabel>{t("mailClean.olderThan.label")}</ChipLabel>
-              )}
+              {scope.kind === "lane" && <ChipLabel>{t("mailClean.olderThan.label")}</ChipLabel>}
               {scope.kind === "lane" && (
                 <ToggleChips
                   label={t("mailClean.olderThan.label")}
@@ -332,7 +330,10 @@ export function CleanupSheet({ scope, account, flags, onClose, onDone }: Cleanup
               <ChipLabel>{t("mailClean.action.label")}</ChipLabel>
               <ToggleChips
                 label={t("mailClean.action.label")}
-                chips={scopeActions(scope, flags).map((id) => ({ id, content: t(ACTION_LABEL[id]) }))}
+                chips={scopeActions(scope, flags).map((id) => ({
+                  id,
+                  content: t(ACTION_LABEL[id]),
+                }))}
                 value={action}
                 onChange={(id) => setAction(id)}
                 testId="cleanup-action"
