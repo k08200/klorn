@@ -137,6 +137,8 @@ export function useMailCleanup({ list, setError }: CleanupOptions) {
   const inFlight = useRef(false);
   const watchRef = useRef(watch);
   watchRef.current = watch;
+  const doneRef = useRef(done);
+  doneRef.current = done;
   const { patchRows, restoreRows, refresh } = list;
 
   // A finished notice leaves on its own, like the archive notice does.
@@ -157,7 +159,8 @@ export function useMailCleanup({ list, setError }: CleanupOptions) {
       setWatch(null);
       void refresh();
       if (phase === "running") {
-        if (watched && batch.succeeded > 0) {
+        // A newer action's undo stays on screen; this one is in Recently cleaned.
+        if (watched && batch.succeeded > 0 && !doneRef.current) {
           setDone({ ...watched, phase: "done", count: batch.succeeded, progress: null });
         }
         if (batch.failed > 0) {

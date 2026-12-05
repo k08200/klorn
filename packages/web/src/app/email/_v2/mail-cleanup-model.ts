@@ -45,6 +45,7 @@ export const MAX_IDS_PER_REQUEST = 100;
 /** Decision 7: more picked mails than this to delete or report ask first. */
 export const CONFIRM_OVER = 20;
 /** The lanes whose header offers "Clean up…". */
+// lane-subset: only the no-reply lanes get a bulk clean-up (design §UI, founder 2026-11-28).
 export const CLEANUP_LANES: readonly LiveTier[] = ["INFO", "SILENT"];
 export const OLDER_THAN_DAYS = [7, 30, 90] as const;
 export type OlderThanDays = (typeof OLDER_THAN_DAYS)[number];
