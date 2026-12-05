@@ -1,0 +1,359 @@
+"use client";
+
+/**
+ * Mail clean-up actions on the Mail v2 list (docs/design/mail-cleanup-actions.md,
+ * PR3), on the PR2 action service. Only used while `user.mailCleanup` is on;
+ * with it off the list keeps use-mail-actions.ts exactly as it was.
+ *
+ * Like the list's other actions, the rows change first (they leave, or a Not
+ * spam row loses its Spam label) and a refusal puts back what did not move and
+ * says why — never a silent revert. Each action is one or more ledger batches
+ * (≤100 ids per call); the undo notice undoes every batch it made. A batch the
+ * server runs in the background (a confirmed plan of more than 100 mails, 202)
+ * is read back every few seconds: the notice shows its progress and the list
+ * refreshes once it is done. Restoring one that size runs the same way.
+ */
+
+import type { EmailListItem } from "@klorn/contract";
+import { useCallback, useEffect, useState } from "react";
+import { useConfirm } from "../../../components/confirm-dialog";
+import { useToast } from "../../../components/toast";
+import { apiFetch } from "../../../lib/api";
+import { useT } from "../../../lib/i18n";
+import { captureClientError } from "../../../lib/sentry";
+import { UNDO_NOTICE_SECONDS } from "../use-lane-move";
+import {
+  ACTIONS_PATH,
+  type ActionFailure,
+  type ActionResult,
+  actionRequests,
+  BATCH_POLL_LIMIT_MS,
+  BATCH_POLL_MS,
+  batchPhase,
+  batchProgress,
+  type CleanupBatch,
+  type Envelope,
+  errorCodeOf,
+  errorKey,
+  failureKey,
+  leavesList,
+  type MailAction,
+  type MailEntry,
+  mergeResults,
+  needsConfirm,
+  type UndoAnswer,
+  undoPath,
+} from "./mail-cleanup-model";
+import type { MailList } from "./use-mail-list";
+
+/** What the notice names: the action, or Keep in spam (a spam action on spam-folder mail). */
+export type CleanupKind = MailAction | "keep_spam";
+
+export interface CleanupNotice {
+  kind: CleanupKind;
+  /** Mails moved (so far, while running). */
+  count: number;
+  /** A subject for one mail, a sender for a clean-up; null when neither fits. */
+  detail: string | null;
+  batchIds: readonly string[];
+  /** running: a background batch; undoing: its restore in the background. */
+  phase: "done" | "running" | "undoing";
+  progress: { done: number; total: number } | null;
+}
+
+export interface UndoOutcome {
+  restored: number;
+  /** Mails not restored (a provider refusal or a failed call). */
+  failed: number;
+  /** IMAP mails that come back under a new id with the next sync. */
+  late: number;
+  /** A restore the server runs in the background (202). */
+  running: string | null;
+  error: unknown;
+}
+
+type CleanupBusy = "act" | "undo" | null;
+
+const CONFIRM_KEYS = {
+  trash: {
+    title: "mailClean.confirm.trash.title",
+    body: "mailClean.confirm.trash.body",
+    action: "mailClean.confirm.trash.action",
+  },
+  spam: {
+    title: "mailClean.confirm.spam.title",
+    body: "mailClean.confirm.spam.body",
+    action: "mailClean.confirm.spam.action",
+  },
+} as const;
+
+const kindOf = (entry: MailEntry): CleanupKind =>
+  entry.id === "keep_spam" ? "keep_spam" : entry.action;
+
+/** Undo several batches one by one; a failed call counts its batch as not restored. */
+export async function undoBatches(batchIds: readonly string[]): Promise<UndoOutcome> {
+  const outcome: UndoOutcome = { restored: 0, failed: 0, late: 0, running: null, error: null };
+  for (const batchId of batchIds) {
+    try {
+      const res = await apiFetch<Envelope<UndoAnswer>>(undoPath(batchId), { method: "POST" });
+      const data = res.data;
+      if (data && "status" in data) outcome.running = data.batchId;
+      else if (data) {
+        outcome.restored += data.restored;
+        outcome.failed += data.failed.length;
+        outcome.late += data.late;
+      }
+    } catch (err) {
+      outcome.error = err;
+      outcome.failed += 1;
+    }
+  }
+  return outcome;
+}
+
+/** A batch row of GET /api/email/actions, or null when it is not (or no longer) listed. */
+async function readBatch(batchId: string): Promise<CleanupBatch | null> {
+  const res = await apiFetch<Envelope<{ batches: CleanupBatch[] }>>(ACTIONS_PATH);
+  return res.data?.batches.find((batch) => batch.id === batchId) ?? null;
+}
+
+interface CleanupOptions {
+  list: MailList;
+  /** The list's own error line. */
+  setError: (message: string | null) => void;
+}
+
+export function useMailCleanup({ list, setError }: CleanupOptions) {
+  const { t } = useT();
+  const { toast } = useToast();
+  const { confirm } = useConfirm();
+  const [notice, setNotice] = useState<CleanupNotice | null>(null);
+  const [busy, setBusy] = useState<CleanupBusy>(null);
+  const { patchRows, restoreRows, refresh } = list;
+
+  // A finished notice leaves on its own, like the archive notice does.
+  useEffect(() => {
+    if (notice?.phase !== "done") return;
+    const timer = setTimeout(() => setNotice(null), UNDO_NOTICE_SECONDS * 1000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  const settle = useCallback(
+    (batch: CleanupBatch, phase: "running" | "undoing") => {
+      if (batchPhase(batch.status) === phase) {
+        const progress = batchProgress(batch);
+        setNotice((prev) => (prev ? { ...prev, count: batch.succeeded, progress } : prev));
+        return false;
+      }
+      void refresh();
+      if (phase === "running") {
+        setNotice((prev) =>
+          prev ? { ...prev, phase: "done", count: batch.succeeded, progress: null } : prev,
+        );
+        if (batch.failed > 0) {
+          setError(t("mailClean.failed.count", { count: String(batch.failed) }));
+        }
+        return true;
+      }
+      setNotice(null);
+      if (batch.status === "UNDONE") toast(t("mailV2.undo.restored"), "success");
+      else setError(t("mailClean.undo.partial"));
+      return true;
+    },
+    [refresh, setError, t, toast],
+  );
+
+  // A background batch (or its restore): read it back until it settles.
+  const watchId = notice && notice.phase !== "done" ? (notice.batchIds[0] ?? null) : null;
+  const watchPhase = notice?.phase === "undoing" ? "undoing" : "running";
+  useEffect(() => {
+    if (!watchId) return;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const started = Date.now();
+    const tick = async () => {
+      try {
+        const batch = await readBatch(watchId);
+        if (stopped) return;
+        if (batch && settle(batch, watchPhase)) return;
+      } catch (err) {
+        captureClientError(err, { scope: "email.v2.cleanup.watch" });
+      }
+      if (stopped) return;
+      if (Date.now() - started >= BATCH_POLL_LIMIT_MS) {
+        setNotice(null);
+        setError(t("mailClean.stillRunning"));
+        return;
+      }
+      timer = setTimeout(() => void tick(), BATCH_POLL_MS);
+    };
+    timer = setTimeout(() => void tick(), BATCH_POLL_MS);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [watchId, watchPhase, settle, setError, t]);
+
+  /** Decision 7: more than 20 to delete or report ask first; one never does. */
+  const confirmBulk = (kind: CleanupKind, count: number) => {
+    const keys = kind === "trash" ? CONFIRM_KEYS.trash : CONFIRM_KEYS.spam;
+    return confirm({
+      title: t(keys.title, { count: String(count) }),
+      message: t(keys.body),
+      confirmLabel: t(keys.action),
+      danger: true,
+    });
+  };
+
+  /** Rows on screen after the action: gone, or (not spam) out of Spam. */
+  const optimistic = (action: MailAction, ids: ReadonlySet<string>) =>
+    patchRows((rows) =>
+      leavesList(action)
+        ? rows.filter((row) => !ids.has(row.id))
+        : rows.map((row) =>
+            ids.has(row.id)
+              ? {
+                  ...row,
+                  labels: [...row.labels.filter((label) => label !== "SPAM"), "INBOX"],
+                }
+              : row,
+          ),
+    );
+
+  /** Send every call; a call that throws stops the rest, and its ids and the rest's failed. */
+  const send = async (action: MailAction, ids: readonly string[]) => {
+    const requests = actionRequests(action, ids);
+    const results: ActionResult[] = [];
+    for (const [index, request] of requests.entries()) {
+      try {
+        const res = await apiFetch<Envelope<ActionResult>>(request.path, {
+          method: "POST",
+          body: JSON.stringify(request.body),
+        });
+        if (res.data) results.push(res.data);
+      } catch (err) {
+        const unanswered: ActionFailure[] = requests
+          .slice(index)
+          .flatMap((rest) => rest.body.ids.map((id) => ({ id, code: "REQUEST_FAILED" })));
+        return { merged: mergeResults(results), unanswered, error: err };
+      }
+    }
+    return { merged: mergeResults(results), unanswered: [] as ActionFailure[], error: null };
+  };
+
+  const act = async (kind: CleanupKind, emails: readonly EmailListItem[]) => {
+    if (busy || emails.length === 0) return;
+    const action: MailAction = kind === "keep_spam" ? "spam" : kind;
+    if (needsConfirm(action, emails.length) && !(await confirmBulk(kind, emails.length))) return;
+    const ids = new Set(emails.map((email) => email.id));
+    setBusy("act");
+    setError(null);
+    setNotice(null);
+    const snapshot = optimistic(action, ids);
+    try {
+      const { merged, unanswered, error } = await send(action, [...ids]);
+      const failures = [...merged.failed, ...unanswered];
+      if (merged.succeeded === 0 && !merged.running) {
+        restoreRows(snapshot);
+        captureClientError(error ?? new Error("mail action refused"), {
+          scope: "email.v2.cleanup",
+          action,
+          count: ids.size,
+        });
+        setError(t(error ? errorKey(errorCodeOf(error)) : failureKey(failures)));
+        return;
+      }
+      if (failures.length > 0) {
+        const failedIds = new Set(failures.map((failure) => failure.id));
+        restoreRows(snapshot);
+        optimistic(action, new Set([...ids].filter((id) => !failedIds.has(id))));
+        setError(
+          `${t("mailClean.failed.count", { count: String(failedIds.size) })} ${t(failureKey(failures))}`,
+        );
+      }
+      setNotice({
+        kind,
+        count: merged.succeeded,
+        detail: emails.length === 1 ? emails[0].subject || t("mailV2.noSubject") : null,
+        batchIds: merged.running ? [merged.running] : merged.batchIds,
+        phase: merged.running ? "running" : "done",
+        progress: merged.running ? { done: 0, total: merged.requested } : null,
+      });
+    } finally {
+      setBusy(null);
+      void refresh();
+    }
+  };
+
+  /** A row's (or the selection's) clean-up entry. PR4 / PR5 add their cases here. */
+  const runEntry = (entry: MailEntry, emails: readonly EmailListItem[]) =>
+    act(kindOf(entry), emails);
+
+  /** A confirmed plan's answer (cleanup-sheet.tsx): the same notice as a row action. */
+  const track = (kind: CleanupKind, result: ActionResult, detail: string | null) => {
+    setError(null);
+    if (result.status === "RUNNING" && result.batchId) {
+      setNotice({
+        kind,
+        count: 0,
+        detail,
+        batchIds: [result.batchId],
+        phase: "running",
+        progress: { done: 0, total: result.requested },
+      });
+      return;
+    }
+    void refresh();
+    if (result.failed.length > 0) {
+      setError(
+        `${t("mailClean.failed.count", { count: String(result.failed.length) })} ${t(failureKey(result.failed))}`,
+      );
+    }
+    if (!result.batchId || result.succeeded === 0) return;
+    setNotice({
+      kind,
+      count: result.succeeded,
+      detail,
+      batchIds: [result.batchId],
+      phase: "done",
+      progress: null,
+    });
+  };
+
+  const undo = async () => {
+    if (!notice || notice.phase !== "done" || busy) return;
+    setBusy("undo");
+    setError(null);
+    try {
+      const outcome = await undoBatches(notice.batchIds);
+      if (outcome.running) {
+        setNotice({ ...notice, batchIds: [outcome.running], phase: "undoing", progress: null });
+        return;
+      }
+      setNotice(null);
+      if (outcome.error) {
+        captureClientError(outcome.error, { scope: "email.v2.cleanup.undo" });
+        setError(t(errorKey(errorCodeOf(outcome.error))));
+      } else if (outcome.failed > 0) {
+        setError(t("mailClean.undo.partial"));
+      } else {
+        toast(t(outcome.late > 0 ? "mailClean.undo.late" : "mailV2.undo.restored"), "success");
+      }
+    } finally {
+      setBusy(null);
+      void refresh();
+    }
+  };
+
+  return {
+    notice,
+    busy,
+    act,
+    runEntry,
+    track,
+    undo,
+    dismiss: () => setNotice((prev) => (prev?.phase === "done" ? null : prev)),
+  };
+}
+
+export type MailCleanup = ReturnType<typeof useMailCleanup>;

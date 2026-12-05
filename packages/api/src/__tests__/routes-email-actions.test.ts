@@ -24,6 +24,7 @@ const m = vi.hoisted(() => ({
   batchFindMany: vi.fn(async () => []),
   groupBy: vi.fn(async () => []),
   emailFindMany: vi.fn(async () => []),
+  itemGroupBy: vi.fn(async () => []),
 }));
 
 vi.mock("../mail/mail-actions.js", () => ({
@@ -45,6 +46,7 @@ vi.mock("../db.js", () => {
       deleteMany: vi.fn(async () => ({ count: 0 })),
     },
     mailActionBatch: { findMany: m.batchFindMany },
+    mailActionItem: { groupBy: m.itemGroupBy },
     emailMessage: { groupBy: m.groupBy, findMany: m.emailFindMany },
     user: {
       findUnique: vi.fn(async () => ({
@@ -479,6 +481,38 @@ describe("undo and the list", () => {
       expect.objectContaining({ where: { userId: "user-1" } }),
     );
     expect(m.resume).toHaveBeenCalledWith("user-1");
+    expect(m.itemGroupBy).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it("counts each batch's mails a restore left behind, so a retry can say so", async () => {
+    const at = new Date("2026-12-05T10:00:00.000Z");
+    const row = (id: string, status: string) => ({
+      id,
+      action: "trash",
+      source: "UI",
+      status,
+      requested: 3,
+      succeeded: 3,
+      failed: 0,
+      undoExpiresAt: at,
+      undoneAt: null,
+      createdAt: at,
+    });
+    m.batchFindMany.mockResolvedValueOnce([row("b1", "PARTIAL"), row("b2", "DONE")] as never);
+    m.itemGroupBy.mockResolvedValueOnce([{ batchId: "b1", _count: { _all: 2 } }] as never);
+    const app = await buildApp();
+    const res = await app.inject({ method: "GET", url: "/api/email/actions", headers: auth() });
+    const batches = res.json().data.batches;
+    expect(batches.map((batch: { id: string; undoFailed: number }) => [batch.id, batch.undoFailed])).toEqual([
+      ["b1", 2],
+      ["b2", 0],
+    ]);
+    expect(m.itemGroupBy).toHaveBeenCalledWith({
+      by: ["batchId"],
+      where: { userId: "user-1", batchId: { in: ["b1", "b2"] }, status: "UNDO_FAILED" },
+      _count: { _all: true },
+    });
     await app.close();
   });
 });

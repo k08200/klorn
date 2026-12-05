@@ -8,6 +8,12 @@
  * action (use-mail-actions: archive with undo, reminder with a toast; the lane
  * move with undo), so the outcome is announced the same way a swipe's is. A
  * blocked action stays visible, disabled, with its reason.
+ *
+ * With MAIL_CLEANUP on (PR3) the sheet ends with the mail's clean-up entries
+ * (mail-cleanup-model.ts `mailEntries`: Report spam or Not spam / Keep in
+ * spam, then Delete, destructive last). That list is the extension point the
+ * sender-block and unsubscribe PRs append to; this sheet renders whatever it
+ * holds. With the flags off it is empty and the sheet is as it was.
  */
 
 import type { EmailListItem, LiveTier } from "@klorn/contract";
@@ -18,6 +24,7 @@ import { Sheet } from "../../../components/ui/sheet";
 import { useT } from "../../../lib/i18n";
 import { CORE_TIERS } from "../../../lib/tiers";
 import { ArchiveIcon, ClockIcon, ReadIcon, UnreadIcon } from "./icons";
+import type { MailEntry } from "./mail-cleanup-model";
 import { LANE_DOT } from "./mail-header";
 import { REMINDER_LABEL_KEYS, type ReminderKey } from "./reminders";
 
@@ -30,6 +37,9 @@ export interface RowActionTarget {
   subject: string;
   /** Translated reasons; null when the action can run. */
   blocked: { archive: string | null; later: string | null; lanes: string | null };
+  /** The mail's clean-up entries (empty with the flags off) and why they cannot run. */
+  entries?: readonly MailEntry[];
+  entriesBlocked?: string | null;
 }
 
 interface RowActionSheetProps {
@@ -41,6 +51,7 @@ interface RowActionSheetProps {
   onSetRead: (email: EmailListItem, isRead: boolean) => void;
   onSelect: (email: EmailListItem) => void;
   onMoveLane: (email: EmailListItem, tier: LiveTier) => void;
+  onEntry?: (entry: MailEntry, email: EmailListItem) => void;
 }
 
 interface SheetActionProps {
@@ -50,6 +61,8 @@ interface SheetActionProps {
   disabled?: boolean;
   pressed?: boolean;
   trailing?: ReactNode;
+  /** A destructive action (Delete): the danger ink. */
+  danger?: boolean;
   onRun: () => void;
 }
 
@@ -60,6 +73,7 @@ function SheetAction({
   disabled,
   pressed,
   trailing,
+  danger,
   onRun,
 }: SheetActionProps) {
   return (
@@ -73,7 +87,8 @@ function SheetAction({
       >
         {icon}
         <span className="flex min-w-0 flex-1 flex-col text-left">
-          <span>{label}</span>
+          {/* The danger ink on the label itself: the ghost button's own ink would win the cascade. */}
+          <span className={danger ? "text-state-danger-ink" : undefined}>{label}</span>
           {reason && <span className="text-role-caption text-ink-muted">{reason}</span>}
         </span>
         {trailing}
@@ -91,6 +106,8 @@ export function RowActionSheet({ target, busy, onClose, ...on }: RowActionSheetP
   const laneName = useLaneName();
   const email = target?.email ?? null;
   const blocked = target?.blocked ?? { archive: null, later: null, lanes: null };
+  const entries = target?.entries ?? [];
+  const entriesBlocked = target?.entriesBlocked ?? null;
   // Close first, then act: the sheet's opener may be on a row the action removes.
   const run = (action: (mail: EmailListItem) => void) => () => {
     onClose();
@@ -168,6 +185,22 @@ export function RowActionSheet({ target, busy, onClose, ...on }: RowActionSheetP
               );
             })}
           </ul>
+          {entries.length > 0 && on.onEntry && (
+            <>
+              <SectionHeading>{entriesBlocked ?? t("mailClean.section")}</SectionHeading>
+              <ul className="flex flex-col gap-1">
+                {entries.map((entry) => (
+                  <SheetAction
+                    key={entry.id}
+                    label={t(entry.labelKey)}
+                    danger={entry.destructive}
+                    disabled={busy || entriesBlocked !== null}
+                    onRun={run((mail) => on.onEntry?.(entry, mail))}
+                  />
+                ))}
+              </ul>
+            </>
+          )}
         </div>
       )}
     </Sheet>
