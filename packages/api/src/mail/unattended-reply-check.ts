@@ -89,8 +89,30 @@ const APOSTROPHES = /[`\u00B4\u02B9\u02BC\u02C8\u2018\u2019\u2032]/g;
  * jamo, which are letters, not marks, and the final NFKC joins them again.
  */
 function normalizeForScan(text: string): string {
-  return text.normalize("NFKD").replace(INVISIBLE, "").normalize("NFKC").replace(APOSTROPHES, "'");
+  return text
+    .normalize("NFKD")
+    .replace(INVISIBLE, "")
+    .normalize("NFKC")
+    .replace(APOSTROPHES, "'")
+    .replace(STROKED, (letter) => STROKED_BASE[letter] ?? letter);
 }
+
+/** Stroked letters with no decomposition, folded to the letter they look like ("wiłł"). */
+const STROKED_BASE: Readonly<Record<string, string>> = {
+  ł: "l",
+  Ł: "L",
+  ø: "o",
+  Ø: "O",
+  đ: "d",
+  Đ: "D",
+  ħ: "h",
+  Ħ: "H",
+  ŧ: "t",
+  Ŧ: "T",
+  ĸ: "k",
+};
+// The dotless i is not folded: LOOKALIKE_LATIN holds it as a look-alike.
+const STROKED = /[łŁøØđĐħĦŧŦĸ]/g;
 
 const LATIN_LETTER = /\p{Script=Latin}/u;
 const LOOKALIKE_LETTER = /[\p{Script=Cyrillic}\p{Script=Greek}]/u;
@@ -150,6 +172,11 @@ const COMMITMENT_PATTERNS: readonly RegExp[] = [
   /\blet\s+me\s+(?:check|confirm|get\s+back|find\s+out|look\s+into)\b/i,
   /\bwill\s+(?:send|share|call|confirm|reply|respond|follow\s+up|get\s+back|be\s+in\s+touch)\b/i,
   /\bexpect\s+(?:a|an|my|our)?\s*(?:call|email|reply|response|message|update)\b/i,
+  // Confirming a payment, refund or transfer (a claim the check also holds).
+  /\bthanks?(?:\s+you)?\s+for\s+(?:the|your)?\s*(?:payment|refund|transfer|deposit)\b/i,
+  /\b(?:payment|refund|transfer|deposit)\s+(?:has\s+been\s+|was\s+|is\s+)?(?:received|confirmed)\b/i,
+  /(?:입금|송금|결제|환불)\s?(?:을|를|이|가)?\s?(?:확인|받)/,
+  /已(?:经)?收到(?:您的|你的)?(?:付款|款项|转账|汇款|退款)/,
   // English: agreeing to a proposal.
   /\b(?:count\s+me\s+in|consider\s+it\s+done|works\s+for\s+me|sounds\s+good)\b/i,
   /\bsee\s+you\s+(?:on|at|next|tomorrow|then|there|soon|later|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i,

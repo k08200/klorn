@@ -131,6 +131,15 @@ describe("findCommitmentPhrase: the fixed backstop scan", () => {
     "I\u2032ll send it.",
     // Accented letters fold to their base letter before the scan.
     "I w\u00EDll send it.",
+    // Stroked letters NFKD leaves alone fold too.
+    "I wi\u0142\u0142 send it.",
+    "We'\u0142\u0142 send it.",
+    // Confirming a payment, refund or transfer (found in review).
+    "Thanks for the payment.",
+    "Thank you for your refund.",
+    "Payment has been received.",
+    "입금 확인했습니다.",
+    "已收到您的付款。",
     "We\u2019ll s\u1EBDnd it.",
     // Hangul fillers vanish.
     "확인 후 회신\u3164드리겠습니다.",
