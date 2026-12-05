@@ -1,4 +1,4 @@
--- Mail cleanup actions: the action ledger and plans (2026-11-28).
+-- Mail cleanup actions: the action ledger and plans (designed 2026-11-28, renamed 2026-12-05 to sort after main).
 -- See docs/design/mail-cleanup-actions.md (PR2).
 --
 -- MailActionPlan: a dry run of an action over a selector, with the resolved ids
@@ -18,7 +18,7 @@
 -- running during an account wipe must not re-create user data.
 --
 -- If it fails on lock_timeout, Prisma records the migration as failed: run
--- `prisma migrate resolve --rolled-back 20261128100000_mail_actions_ledger` and redeploy.
+-- `prisma migrate resolve --rolled-back 20261205100000_mail_actions_ledger` and redeploy.
 SET LOCAL lock_timeout = '5s';
 
 -- AlterEnum
