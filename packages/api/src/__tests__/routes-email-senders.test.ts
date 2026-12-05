@@ -609,7 +609,11 @@ describe("failures after the unsubscribe never hide it", () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     store.rows = [
       row({}),
-      row({ from: "D <d@d.example>", fromAddress: "d@d.example", listUnsubscribeUrl: "https://d.example/u" }),
+      row({
+        from: "D <d@d.example>",
+        fromAddress: "d@d.example",
+        listUnsubscribeUrl: "https://d.example/u",
+      }),
     ];
     m.reserve.mockImplementation(async (_user: string, url: string) => {
       if (url.includes("d.example")) throw new Error("boom");

@@ -111,7 +111,9 @@ export async function resolveUnsubscribeTarget(
 
 /** The address a stored mailto target would be sent to, or null when it names none. */
 const recipientOf = (target: UnsubscribeTarget): string | null =>
-  target.listUnsubscribeMailto ? (parseMailtoTarget(target.listUnsubscribeMailto)?.to ?? null) : null;
+  target.listUnsubscribeMailto
+    ? (parseMailtoTarget(target.listUnsubscribeMailto)?.to ?? null)
+    : null;
 
 export function unsubscribeMethodOf(target: UnsubscribeTarget): EmailUnsubscribeMethod | null {
   if (target.listUnsubscribeOneClick && target.listUnsubscribeUrl) return "one-click";
@@ -172,8 +174,10 @@ export async function previewSenderUnsubscribe(
   const stored = unsubscribeMethodOf(target);
   if (!stored) return { ok: false, code: "NO_UNSUBSCRIBE_INFO" };
   // Never promise a mailto the account cannot send: it would come back unsupported.
-  const sendable = recipientOf(target) !== null && (await canSendFrom(userId, target.linkedInboxAccountId));
-  const method = stored === "mailto" && !sendable ? (target.listUnsubscribeUrl ? "link" : null) : stored;
+  const sendable =
+    recipientOf(target) !== null && (await canSendFrom(userId, target.linkedInboxAccountId));
+  const method =
+    stored === "mailto" && !sendable ? (target.listUnsubscribeUrl ? "link" : null) : stored;
   if (!method) return { ok: false, code: "CANNOT_SEND" };
   const scope = scopeOf(target);
   const [accountLabel, counted] = await Promise.all([

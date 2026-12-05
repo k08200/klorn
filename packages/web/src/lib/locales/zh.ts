@@ -2676,8 +2676,10 @@ const zh: Record<string, string> = {
     "已退订。另一项清理仍在进行，因此未归档任何邮件。请稍后再试。",
   "senderUnsubscribe.toast.link": "已打开列表的退订页面，请在那里完成。",
   "senderUnsubscribe.toast.linkArchived": "已打开列表的退订页面。正在归档 {count} 封邮件。",
-  "senderUnsubscribe.error.cannotSend": "此列表需通过邮件退订，而此账户无法从 Klorn 发送邮件。请在该账户自己的邮件应用中退订。",
-  "senderUnsubscribe.error.recipientChanged": "此列表的退订邮件地址已变更，未发送任何内容。请重新确认。",
+  "senderUnsubscribe.error.cannotSend":
+    "此列表需通过邮件退订，而此账户无法从 Klorn 发送邮件。请在该账户自己的邮件应用中退订。",
+  "senderUnsubscribe.error.recipientChanged":
+    "此列表的退订邮件地址已变更，未发送任何内容。请重新确认。",
   "senderUnsubscribe.toast.doneArchiveFailed": "已退订。归档未执行，请在邮件列表中归档。",
   // Legacy chrome, command palette, Mail v1 and briefing copy (UI audit 2026-10-15).
   "assistantDock.open": "打开助手",

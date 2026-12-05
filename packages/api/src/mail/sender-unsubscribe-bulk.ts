@@ -157,7 +157,10 @@ export async function bulkUnsubscribeSenders(
     runs.flatMap((run) => run.ledger ?? []),
   );
   const archive = options.alsoArchive
-    ? await archiveUnsubscribed(userId, runs.flatMap((run) => run.archive ?? []))
+    ? await archiveUnsubscribed(
+        userId,
+        runs.flatMap((run) => run.archive ?? []),
+      )
     : null;
   return { items: runs.map((run) => run.item), ledgerBatchId, archive };
 }

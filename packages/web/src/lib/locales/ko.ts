@@ -2835,7 +2835,8 @@ const ko: Record<string, string> = {
     "이 목록은 이메일로 구독을 취소하는데, 이 계정은 Klorn에서 메일을 보낼 수 없습니다. 해당 계정의 메일 앱에서 구독을 취소하세요.",
   "senderUnsubscribe.error.recipientChanged":
     "이 목록의 구독 취소 메일 주소가 바뀌었습니다. 아무것도 보내지 않았습니다. 다시 확인하세요.",
-  "senderUnsubscribe.toast.doneArchiveFailed": "구독을 취소했습니다. 보관은 실행되지 않았으니 메일 목록에서 보관하세요.",
+  "senderUnsubscribe.toast.doneArchiveFailed":
+    "구독을 취소했습니다. 보관은 실행되지 않았으니 메일 목록에서 보관하세요.",
   // Legacy chrome, command palette, Mail v1 and briefing copy (UI audit 2026-10-15).
   "assistantDock.open": "어시스턴트 열기",
   "commandPalette.approvalsHint": "승인을 기다리는 항목",
