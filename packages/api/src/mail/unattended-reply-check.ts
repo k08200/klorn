@@ -89,6 +89,15 @@ export const FOLLOW_UP_BODY_MAX_CHARS = 400;
  * "I'll get back to you on this" read as taking up an amount or a date.
  */
 const FIGURE = /[\p{Nd}\p{Sc}]/u;
+/**
+ * Money spelled out instead of in figures: a follow-up body that mentions it
+ * is held, so the fixed line never sits next to an amount ("five thousand
+ * dollars", "오천 원 환불"). Dates and meetings are left to the promise check.
+ */
+const MONEY_WORDS =
+  /\b(?:refunds?|payments?|pay|paid|prices?|pricing|costs?|fees?|invoices?|deposits?|discounts?|transfers?|amounts?|dollars?|euros?|won|yuan)\b|환불|결제|입금|송금|가격|비용|금액|할인|수수료|계약금|退款|付款|转账|汇款|价格|费用|金额|折扣|定金|元/iu;
+/** A reply may not carry its own copy of the fixed-line marker into the promise check. */
+const FIXED_LINE_MARKER = /<\/?\s*klorn_fixed_line\s*>/giu;
 const HANGUL = /\p{Script=Hangul}/u;
 const HAN = /\p{Script=Han}/u;
 const KANA = /[\p{Script=Hiragana}\p{Script=Katakana}]/u;
@@ -347,7 +356,10 @@ async function modelCheck(input: {
   firstInThread: FirstInThread;
   followUpLine?: string;
 }): Promise<UnattendedDraft> {
-  const replyBlock = `Reply to check:\n${wrapUntrusted(input.reply, "reply:draft")}`;
+  const replyBlock = `Reply to check:\n${wrapUntrusted(
+    input.followUpLine ? input.reply.replace(FIXED_LINE_MARKER, "") : input.reply,
+    "reply:draft",
+  )}`;
   const commitsCall = input.followUpLine
     ? askCheck(
         input.userId,
@@ -529,7 +541,8 @@ export async function draftGuidelineReply(
       !isFollowUpLanguage(answer.language) ||
       !writtenIn(reply, answer.language) ||
       reply.length > FOLLOW_UP_BODY_MAX_CHARS ||
-      FIGURE.test(reply.normalize("NFKC"))
+      FIGURE.test(reply.normalize("NFKC")) ||
+      MONEY_WORDS.test(reply.normalize("NFKC"))
     ) {
       return held("needs-user");
     }
