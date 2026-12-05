@@ -185,6 +185,24 @@ describe("cancelPaddleSubscription", () => {
     expect(JSON.parse(init.body as string)).toEqual({ effective_from: "next_billing_period" });
   });
 
+  it("cancels at once when asked to", async () => {
+    process.env.PADDLE_API_KEY = "pdl_test_key";
+    process.env.PADDLE_PRO_PRICE_ID = "pri_123";
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ data: { status: "canceled", scheduled_change: null } }),
+      text: async () => "",
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const { cancelPaddleSubscription } = await import("../billing/paddle.js");
+
+    await cancelPaddleSubscription("sub_1", { effectiveFrom: "immediately" });
+
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(init.body as string)).toEqual({ effective_from: "immediately" });
+  });
+
   it("falls back to the current billing period end when no scheduled_change is returned", async () => {
     process.env.PADDLE_API_KEY = "pdl_test_key";
     process.env.PADDLE_PRO_PRICE_ID = "pri_123";
