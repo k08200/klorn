@@ -19,6 +19,7 @@
 
 import { captureLlmFailure } from "../llm/report-llm-failure.js";
 import { parseAddress } from "../mail/email-address.js";
+import type { UnattendedDraft } from "../mail/unattended-reply-check.js";
 import { AutoReplyThreadSlotError } from "./auto-reply-refusals.js";
 import type { Consent, ConsentQuery } from "./unattended-consent.js";
 
@@ -148,11 +149,15 @@ export interface AutoModeSweepDeps {
    * Either way nothing is sent.
    */
   consent: (userId: string, query: ConsentQuery) => Promise<Consent | null>;
+  /**
+   * The checked draft (mail/unattended-reply-check.ts): a reply to send, a
+   * hold (final for this mail: it stays with the user), or none (tried again).
+   */
   draftReply: (
-    email: { from: string; subject: string; body: string },
+    email: { id: string; threadId: string | null; from: string; subject: string; body: string },
     userId: string,
     guideline: string,
-  ) => Promise<string | null>;
+  ) => Promise<UnattendedDraft>;
   /** Post-LLM race guard: does the email row still exist? */
   emailStillExists: (emailRowId: string) => Promise<boolean>;
   /**
@@ -291,15 +296,28 @@ export async function runAutoModeSweep(
       if (attempts >= AUTO_MODE_MAX_DRAFT_ATTEMPTS) continue;
       drafts += 1;
       const draft = await deps.draftReply(
-        { from: email.from, subject: email.subject, body: email.body || "" },
+        {
+          id: email.id,
+          threadId: email.threadId,
+          from: email.from,
+          subject: email.subject,
+          body: email.body || "",
+        },
         userId,
         guideline,
       );
-      if (!draft) {
+      if (draft.kind === "none") {
         autoModeDraftAttempts.set(item.id, attempts + 1);
         continue;
       }
       autoModeDraftAttempts.delete(item.id);
+      // Held: no promise or unsupported claim leaves unattended (rule 11). Final
+      // for this mail, which stays in the user's queue; not drafted again.
+      if (draft.kind === "held") {
+        deps.warn(`[AUTOMATION] auto-mode reply held (${draft.reason}): ${item.id}`);
+        skipUntil.set(item.id, deps.now() + AUTO_MODE_LOOKBACK_MS);
+        continue;
+      }
       // Race guard mirroring the rule sweep: the LLM took seconds — skip if
       // the source row vanished (delete/reconcile).
       if (!(await deps.emailStillExists(email.id))) continue;
@@ -309,7 +327,7 @@ export async function runAutoModeSweep(
       const ledger = await deps.writeLedger(userId, email.gmailId, toAddr, consent);
       if (!ledger) continue;
       try {
-        await deps.send(userId, toAddr, `Re: ${email.subject}`, draft, email.id, consent);
+        await deps.send(userId, toAddr, `Re: ${email.subject}`, draft.body, email.id, consent);
       } catch (sendErr) {
         // The ledger must not lie: rewrite it as a failure record so the
         // user is never told a reply went out when it didn't. No retry
@@ -326,6 +344,9 @@ export async function runAutoModeSweep(
       // Klorn handled it — resolve the item so the queue stays clean.
       await deps.resolveItem(item.id);
     } catch (err) {
+      // Counted like an empty draft: a mail whose draft, check or lookup keeps
+      // failing is tried AUTO_MODE_MAX_DRAFT_ATTEMPTS times, not every tick.
+      autoModeDraftAttempts.set(item.id, (autoModeDraftAttempts.get(item.id) ?? 0) + 1);
       deps.warn(`[AUTOMATION] auto-mode reply failed for item ${item.id} (user ${userId})`);
       deps.reportError(err, item.id);
     }

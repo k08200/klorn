@@ -14,6 +14,7 @@ import {
   runAutoModeSweep,
 } from "../agentcore/auto-mode-sweep.js";
 import { AutoReplyThreadSlotError } from "../agentcore/auto-reply-refusals.js";
+import type { UnattendedDraft } from "../mail/unattended-reply-check.js";
 import { captureError } from "../sentry.js";
 import { callText, exhaustedOverQuotingError, LLM_CANARY } from "./helpers/canary.js";
 
@@ -64,7 +65,7 @@ function makeDeps(overrides: Partial<AutoModeSweepDeps> = {}) {
     },
     draftReply: async () => {
       calls.push("draftReply");
-      return "a fine reply";
+      return { kind: "reply" as const, body: "a fine reply" };
     },
     emailStillExists: async () => {
       calls.push("emailStillExists");
@@ -232,7 +233,7 @@ describe("runAutoModeSweep ordering contracts (security review 2026-08-16)", () 
   });
 
   it("empty drafts are capped, and the counter clears on success", async () => {
-    let draft: string | null = null;
+    let draft: UnattendedDraft = { kind: "none" };
     const { deps, calls } = makeDeps({
       draftReply: async () => {
         calls.push("draftReply");
@@ -245,10 +246,64 @@ describe("runAutoModeSweep ordering contracts (security review 2026-08-16)", () 
     // Only the first N ticks spent an LLM call; the extra ticks skipped.
     expect(calls.filter((c) => c === "draftReply")).toHaveLength(AUTO_MODE_MAX_DRAFT_ATTEMPTS);
     // A later success resets the counter for the item.
-    draft = "recovered";
+    draft = { kind: "reply", body: "recovered" };
     resetAutoModeDraftAttempts();
     await runAutoModeSweep("u1", "g", deps);
     expect(calls).toContain("send");
+  });
+
+  it.each([
+    "needs-user",
+    "promise",
+    "unverified-claim",
+    "check-failed",
+    "too-long",
+  ] as const)("a draft held (%s) is never sent, and the mail is not drafted again", async (reason) => {
+    const { deps, calls } = makeDeps({
+      draftReply: async () => {
+        calls.push("draftReply");
+        return { kind: "held", reason };
+      },
+    });
+
+    await runAutoModeSweep("u1", "g", deps);
+    await runAutoModeSweep("u1", "g", deps);
+
+    expect(calls.filter((c) => c === "draftReply")).toHaveLength(1);
+    expect(calls).not.toContain("writeLedger");
+    expect(calls).not.toContain("send");
+    // Left to the user: the item stays in the queue.
+    expect(calls).not.toContain("resolveItem");
+  });
+
+  it("a draft that keeps failing is tried AUTO_MODE_MAX_DRAFT_ATTEMPTS times, not every tick", async () => {
+    const { deps, calls } = makeDeps({
+      draftReply: async () => {
+        calls.push("draftReply");
+        throw new Error("provider down");
+      },
+    });
+
+    for (let i = 0; i < AUTO_MODE_MAX_DRAFT_ATTEMPTS + 2; i++) {
+      await runAutoModeSweep("u1", "g", deps);
+    }
+
+    expect(calls.filter((c) => c === "draftReply")).toHaveLength(AUTO_MODE_MAX_DRAFT_ATTEMPTS);
+    expect(calls).not.toContain("send");
+  });
+
+  it("hands the drafter the mail's row id and thread, so it can tell a first message", async () => {
+    const seen: unknown[] = [];
+    const { deps } = makeDeps({
+      draftReply: async (email) => {
+        seen.push(email);
+        return { kind: "reply", body: "ok" };
+      },
+    });
+
+    await runAutoModeSweep("u1", "g", deps);
+
+    expect(seen[0]).toMatchObject({ id: "row-1", threadId: "t-1", subject: "Hello" });
   });
 
   it("one failing item never aborts the rest of the batch", async () => {
@@ -467,7 +522,7 @@ describe("runAutoModeSweep — per-contact consent (fail-closed)", () => {
       ...itemsFrom(ids),
       draftReply: async () => {
         drafts += 1;
-        return "reply";
+        return { kind: "reply" as const, body: "reply" };
       },
     });
     await runAutoModeSweep("u1", "g", deps);

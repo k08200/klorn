@@ -7,7 +7,10 @@
  * unlike mail content, which stays wrapped as untrusted data.
  *
  * The default is the founder-approved four principles (2026-08-15): polite &
- * concise / never commit / mirror the mail's language / no personal data.
+ * concise / never commit / mirror the mail's language / no personal data. The
+ * "never commit" line no longer suggests "I'll confirm and get back to you":
+ * that is itself a promise (epic #1844, rule 11). The rule is also enforced
+ * outside the guideline, which cannot lift it (mail/unattended-reply-check.ts).
  * Kept in English because it feeds the LLM prompt; the settings UI localizes
  * the DISPLAY of the default, while a user's own override is stored verbatim.
  */
@@ -17,7 +20,7 @@ export type AttentionMode = (typeof ATTENTION_MODES)[number];
 
 export const DEFAULT_AUTO_REPLY_GUIDELINE = [
   "Always be polite and concise.",
-  'Never commit to dates, amounts, or deadlines — defer with a line like "I\'ll confirm and get back to you."',
+  "Never promise anything for the user: no dates, meetings, amounts, deadlines, deliveries, recommendations or follow-ups.",
   "Reply in the same language as the received email.",
   "Do not mention personal information beyond the sender signature.",
 ].join("\n");

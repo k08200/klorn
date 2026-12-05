@@ -52,7 +52,7 @@ function makeDeps() {
     hasAnyConsent: async () => true,
     onNoConsent: async () => {},
     consent: async () => ({ kind: "grant" as const, grantId: "g-1" }),
-    draftReply: async () => "a fine reply",
+    draftReply: async () => ({ kind: "reply" as const, body: "a fine reply" }),
     emailStillExists: async () => true,
     writeLedger: async () => {
       calls.push("writeLedger");
