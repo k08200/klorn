@@ -38,6 +38,40 @@ export function isPaidPlan(plan: string | undefined): boolean {
   return Boolean(plan && PAID_PLANS.has(plan));
 }
 
+/**
+ * The one billing call to action a subscription state calls for.
+ *
+ * - `updatePayment`: past_due — the subscription exists and needs a working
+ *   card (the provider portal). The Paddle webhook has already moved the
+ *   account to FREE, so `plan` alone would wrongly say "Start trial".
+ * - `manage`: a live (active / trialing) or paused subscription, or a paid plan
+ *   billed somewhere else (app store, comp, Enterprise agreement).
+ * - `startTrial`: no subscription, or the last one is canceled.
+ *
+ * The API refuses a second checkout for the same statuses (409
+ * ALREADY_SUBSCRIBED, api routes/billing.ts), so this and the server agree.
+ */
+export type PlanAction = "manage" | "updatePayment" | "startTrial";
+
+const LIVE_STATUSES = new Set(["active", "trialing"]);
+
+export function planAction(
+  state: Pick<SubscriptionState, "subscriptionStatus" | "plan">,
+): PlanAction {
+  const status = state.subscriptionStatus ?? "";
+  if (status === "past_due") return "updatePayment";
+  if (LIVE_STATUSES.has(status) || status === "paused") return "manage";
+  if (isPaidPlan(state.plan)) return "manage";
+  return "startTrial";
+}
+
+/** Button label per action, shared by /billing and Settings. */
+export const PLAN_ACTION_LABEL_KEYS: Record<PlanAction, string> = {
+  manage: "billing.manageSubscription",
+  updatePayment: "billing.updatePaymentMethod",
+  startTrial: "billing.startTrial",
+};
+
 /** A cancellation is pending when the provider gave us an end date. */
 export function hasPendingCancel(state: SubscriptionState): boolean {
   return Boolean(state.cancelAt);
@@ -129,9 +163,15 @@ export function toSubscriptionState(status: BillingStatusPayload): SubscriptionS
  */
 export function useSubscriptionState(enabled: boolean): {
   state: SubscriptionState;
+  /**
+   * The first answer (or failure) is in. Until then a FREE account's state is
+   * unknown — it may be past_due — so the trial button waits for it.
+   */
+  loaded: boolean;
   reload: () => Promise<void>;
 } {
   const [state, setState] = useState<SubscriptionState>({});
+  const [loaded, setLoaded] = useState(false);
 
   const reload = useCallback(async () => {
     if (!enabled) return;
@@ -141,6 +181,10 @@ export function useSubscriptionState(enabled: boolean): {
       // Keep the last good state. Blanking it here would hide every
       // subscription control (the manager renders nothing without state) on a
       // transient failure — including the reload fired right after a cancel.
+      // A first load that fails still counts as loaded: the API refuses a
+      // second checkout (409 ALREADY_SUBSCRIBED), so the trial button may show.
+    } finally {
+      setLoaded(true);
     }
   }, [enabled]);
 
@@ -148,5 +192,5 @@ export function useSubscriptionState(enabled: boolean): {
     void reload();
   }, [reload]);
 
-  return { state, reload };
+  return { state, loaded, reload };
 }
