@@ -178,6 +178,28 @@ describe("scrubSentryErrorEvent", () => {
     expect(JSON.stringify(scrubbed)).not.toContain(KEY);
   });
 
+  it("redacts an MCP OAuth consent request's handle from the URL, the span and the transaction", () => {
+    const handle = "5eed5eed".repeat(8);
+    const url = `https://api.klorn.ai/api/mcp-oauth/requests/${handle}/decision`;
+    const event = scrubSentryErrorEvent({ request: { url } });
+    expect(event.request?.url).toBe("https://api.klorn.ai/api/mcp-oauth/requests/***/decision");
+    const span = scrubSentrySpan({
+      span_id: "a1",
+      trace_id: "b2",
+      start_timestamp: 1,
+      op: "http.server",
+      description: `POST /api/mcp-oauth/requests/${handle}/decision`,
+      data: { "url.full": url, "url.path": `/api/mcp-oauth/requests/${handle}/decision` },
+    });
+    expect(JSON.stringify(span)).not.toContain("5eed5eed");
+    const transaction = scrubSentryTransaction({
+      transaction: "POST /api/mcp-oauth/requests/:handle/decision",
+      request: { url },
+    });
+    expect(JSON.stringify(transaction)).not.toContain("5eed5eed");
+    expect(transaction.transaction).toBe("POST /api/mcp-oauth/requests/:handle/decision");
+  });
+
   it("drops a raw-string request body whole", () => {
     const scrubbed = scrubSentryErrorEvent({
       request: { data: `{"apiKey":"${KEY}"}` },
