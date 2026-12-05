@@ -6,6 +6,7 @@ import { checkPaddlePriceEvent } from "../billing/paddle-price-check.js";
 import { checkTeamPaddlePriceEvent } from "../billing/paddle-team-price-check.js";
 import { PLANS, stripe } from "../billing/stripe.js";
 import { prisma } from "../db.js";
+import { getUserNotificationLanguage, notificationCopy } from "../notify/notification-strings.js";
 import { sendPushNotification } from "../notify/push.js";
 import {
   applyTeamSubscriptionEvent,
@@ -30,6 +31,15 @@ const RC_GRANT_EVENTS = new Set([
 // Klorn user ids are uuids (@default(uuid())). RevenueCat anonymous ids
 // ($RCAnonymousID:…) or anything malformed can't map to an account.
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Where a Pro billing notice sends the user. /billing renders from the
+ * subscription status (web lib/subscription.ts planAction): "Update payment
+ * method" for past_due, Manage for a live subscription, the trial only with no
+ * subscription. Settings used to branch on user.plan, and a past_due account
+ * (moved to FREE below) landed on the trial upsell instead.
+ */
+const BILLING_LINK = "/billing";
 
 export async function webhookRoutes(app: FastifyInstance) {
   // POST /api/webhook/stripe — Stripe webhook handler
@@ -290,6 +300,11 @@ export async function webhookRoutes(app: FastifyInstance) {
             stale ? {} : { ...fields, subscriptionEventAt: eventAt ?? undefined };
 
           const entitled = data.status === "active" || data.status === "trialing";
+          // A subscription id this row has not carried before: its first
+          // activation, the one moment for the welcome notice. Renewals, a
+          // trial converting to paid and recovery from past_due all keep the
+          // same id, so none of them welcomes a subscriber twice.
+          const isNewSubscription = Boolean(data.id) && mapped.paddleSubscriptionId !== data.id;
           if (entitled) {
             // Unconditional + idempotent (like Stripe/RevenueCat) so an
             // out-of-order past_due followed by active can't leave a live
@@ -316,6 +331,9 @@ export async function webhookRoutes(app: FastifyInstance) {
                 }),
               },
             });
+            if (isNewSubscription && data.id) {
+              await welcomeToProOnce(mapped.id, data.id, data.status === "trialing");
+            }
           } else {
             // canceled is terminal — clear the sub id so the in-app cancel
             // route can't target a dead subscription; past_due/paused keep it
@@ -332,21 +350,34 @@ export async function webhookRoutes(app: FastifyInstance) {
                 }),
               },
             });
-            if (data.status === "canceled") {
+            // Once per change of status: Paddle sends further
+            // subscription.updated events while a subscription stays past_due
+            // (dunning moves next_billed_at), and each one used to ring again.
+            const changed = mapped.subscriptionStatus !== data.status;
+            const copy = changed ? await billingCopyFor(mapped.id) : null;
+            if (copy && data.status === "canceled") {
               await notifyUser(
                 mapped.id,
                 "billing",
-                "Subscription Cancelled",
-                "Your subscription has been cancelled. You've been moved to the Free plan.",
-                "/settings/account-billing",
+                copy.canceledTitle,
+                copy.canceledBody,
+                BILLING_LINK,
               );
-            } else if (data.status === "past_due" || data.status === "paused") {
+            } else if (copy && data.status === "past_due") {
               await notifyUser(
                 mapped.id,
                 "billing",
-                "Payment Issue",
-                "Your subscription payment failed. Please update your payment method to restore access.",
-                "/settings/account-billing",
+                copy.paymentFailedTitle,
+                copy.pastDueBody,
+                BILLING_LINK,
+              );
+            } else if (copy && data.status === "paused") {
+              await notifyUser(
+                mapped.id,
+                "billing",
+                copy.pausedTitle,
+                copy.pausedBody,
+                BILLING_LINK,
               );
             }
           }
@@ -356,11 +387,12 @@ export async function webhookRoutes(app: FastifyInstance) {
         // (a Pro subscriber with the same Paddle customer must not be told
         // their own plan is at risk).
         if (teamPaymentOwner) {
+          const copy = await billingCopyFor(teamPaymentOwner);
           await notifyUser(
             teamPaymentOwner,
             "billing",
-            "Team payment failed",
-            "The latest payment for your team's seats failed. Update the payment method to keep the seats.",
+            copy.teamPaymentFailedTitle,
+            copy.teamPaymentFailedBody,
             "/settings/team",
           );
         }
@@ -370,12 +402,13 @@ export async function webhookRoutes(app: FastifyInstance) {
           ? await prisma.user.findFirst({ where: { paddleCustomerId: customerId } })
           : null;
         if (user) {
+          const copy = await billingCopyFor(user.id);
           await notifyUser(
             user.id,
             "billing",
-            "Payment Failed",
-            "Your latest payment failed. Please update your payment method to keep your plan active.",
-            "/settings/account-billing",
+            copy.paymentFailedTitle,
+            copy.paymentFailedBody,
+            BILLING_LINK,
           );
         }
       } else {
@@ -466,11 +499,12 @@ export async function webhookRoutes(app: FastifyInstance) {
           }
         } else if (event.type === "BILLING_ISSUE") {
           // Grace period: notify, don't revoke. EXPIRATION revokes if it lapses.
+          const copy = await billingCopyFor(user.id);
           await notifyUser(
             user.id,
             "billing",
-            "Payment Issue",
-            "Your subscription payment failed. Please update your payment method to keep your plan.",
+            copy.paymentFailedTitle,
+            copy.storePaymentIssueBody,
             "/settings/account-billing",
           );
         }
@@ -488,6 +522,57 @@ export async function webhookRoutes(app: FastifyInstance) {
       return { received: true };
     },
   );
+}
+
+/** The billing notice strings in the user's notification language (fail-soft to English). */
+async function billingCopyFor(userId: string) {
+  return notificationCopy(await getUserNotificationLanguage(userId)).billing;
+}
+
+/**
+ * "Welcome to Klorn Pro", once per subscription.
+ *
+ * The caller only asks for a subscription id the row has not carried before,
+ * but Paddle can deliver a new subscription's first events (created, updated,
+ * activated) concurrently, and both handlers would see the old row. The
+ * WebhookEvent primary key settles that race: the delivery that inserts
+ * `welcome:<subscription id>` sends the notice; the other gets P2002 and
+ * stays quiet. The notice is a courtesy, so a failure here is reported and
+ * never fails the webhook that grants Pro — a 500 would make Paddle retry an
+ * already-applied grant.
+ */
+async function welcomeToProOnce(
+  userId: string,
+  subscriptionId: string,
+  trialing: boolean,
+): Promise<void> {
+  try {
+    await prisma.webhookEvent.create({ data: { id: `welcome:${subscriptionId}` } });
+  } catch (err) {
+    if ((err as { code?: string })?.code === "P2002") return;
+    logDbFailure("[PADDLE] welcome claim failed", err, { ids: { userId } });
+    captureDbFailure("[PADDLE] welcome claim failed", err, {
+      tags: { scope: "paddle.webhook.welcome" },
+      extra: { userId },
+    });
+    return;
+  }
+  try {
+    const copy = await billingCopyFor(userId);
+    await notifyUser(
+      userId,
+      "billing",
+      copy.welcomeTitle,
+      trialing ? copy.welcomeTrialBody : copy.welcomeBody,
+      BILLING_LINK,
+    );
+  } catch (err) {
+    logDbFailure("[PADDLE] welcome notice failed", err, { ids: { userId } });
+    captureDbFailure("[PADDLE] welcome notice failed", err, {
+      tags: { scope: "paddle.webhook.welcome" },
+      extra: { userId },
+    });
+  }
 }
 
 /** Create DB notification + WebSocket push + browser push */

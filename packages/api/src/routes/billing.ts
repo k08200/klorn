@@ -61,6 +61,24 @@ async function persistOrReportDrift(
   }
 }
 
+/**
+ * Provider statuses of a subscription that still exists and can be recovered
+ * or managed: buying another would double-charge. Only `canceled` (terminal —
+ * the webhook clears the id) or no subscription at all allows a new checkout.
+ */
+const OPEN_SUBSCRIPTION_STATUSES = new Set(["active", "trialing", "past_due", "paused"]);
+
+export function hasOpenSubscription(user: {
+  paddleSubscriptionId: string | null;
+  subscriptionStatus: string | null;
+}): boolean {
+  return Boolean(
+    user.paddleSubscriptionId &&
+      user.subscriptionStatus &&
+      OPEN_SUBSCRIPTION_STATUSES.has(user.subscriptionStatus),
+  );
+}
+
 export async function billingRoutes(app: FastifyInstance) {
   // All billing routes require authentication
   app.addHook("preHandler", requireAuth);
@@ -83,6 +101,19 @@ export async function billingRoutes(app: FastifyInstance) {
 
       const user = await prisma.user.findUnique({ where: { id: userId } });
       if (!user) return reply.code(404).send({ error: "User not found" });
+
+      // One subscription per account. A second checkout opens a second Paddle
+      // subscription: a double charge, and the webhook then overwrites
+      // paddleSubscriptionId so the first becomes an orphan no in-app cancel
+      // can reach. past_due and paused count — that subscription needs a new
+      // card or a resume in the portal, not a new trial. Checked before either
+      // provider path.
+      if (hasOpenSubscription(user)) {
+        return reply.code(409).send({
+          error: "This account already has a subscription. Manage it from Billing.",
+          code: "ALREADY_SUBSCRIBED",
+        });
+      }
 
       // Paddle (merchant of record) is the web provider when configured; the
       // Stripe path below stays as the alternative for a future entity. Both

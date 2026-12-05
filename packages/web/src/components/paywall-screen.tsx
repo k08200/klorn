@@ -5,6 +5,7 @@ import { useState } from "react";
 import { apiFetch } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { isSafeBillingRedirect } from "../lib/billing-redirect";
+import { isAlreadySubscribedRefusal } from "../lib/entitlement";
 import { useT } from "../lib/i18n";
 import { isNativePlatform } from "../lib/native/capacitor";
 import { iapAvailable, restoreNativePurchases, startNativePurchase } from "../lib/native/iap";
@@ -53,8 +54,15 @@ export default function PaywallScreen() {
       }
       toast(t("billing.error.unsafeRedirect"), "error");
       setLoading(false);
-    } catch {
-      toast(t("subscription.toast.checkoutFailed"), "error");
+    } catch (err) {
+      // 409: this account already has a subscription (maybe past_due) —
+      // say so rather than "checkout failed"; /billing is where it is managed.
+      toast(
+        isAlreadySubscribedRefusal(err)
+          ? t("billing.error.alreadySubscribed")
+          : t("subscription.toast.checkoutFailed"),
+        "error",
+      );
       setLoading(false);
     }
   };
