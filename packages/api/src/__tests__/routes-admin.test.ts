@@ -126,6 +126,9 @@ function tenantIdsBound(): string[] {
     .map((c) => String(c.values[1]));
 }
 
+const deleteUserAndAllData = vi.hoisted(() => vi.fn(async (_id: string) => {}));
+vi.mock("../user-deletion.js", () => ({ deleteUserAndAllData }));
+
 vi.mock("../db.js", () => {
   const prisma = {
     user: {
@@ -347,6 +350,37 @@ async function buildApp() {
   await app.register(adminRoutes, { prefix: "/api/admin" });
   return app;
 }
+
+describe("DELETE /api/admin/users/:id", () => {
+  beforeEach(() => {
+    delete process.env.ADMIN_EMAILS;
+    deleteUserAndAllData.mockReset().mockResolvedValue(undefined);
+  });
+
+  const remove = (app: Awaited<ReturnType<typeof buildApp>>) =>
+    app.inject({
+      method: "DELETE",
+      url: "/api/admin/users/user-1",
+      headers: { authorization: `Bearer ${ADMIN_TOKEN}` },
+    });
+
+  it("deletes through the shared deletion function", async () => {
+    const app = await buildApp();
+    expect((await remove(app)).statusCode).toBe(204);
+    expect(deleteUserAndAllData).toHaveBeenCalledWith("user-1");
+    await app.close();
+  });
+
+  it("answers 502 with SUBSCRIPTION_CANCEL_FAILED when the subscription could not be cancelled", async () => {
+    const { SubscriptionCancelError } = await import("../billing/cancel-on-account-deletion.js");
+    deleteUserAndAllData.mockRejectedValueOnce(new SubscriptionCancelError());
+    const app = await buildApp();
+    const res = await remove(app);
+    expect(res.statusCode).toBe(502);
+    expect(res.json()).toEqual(new SubscriptionCancelError().responseBody);
+    await app.close();
+  });
+});
 
 describe("admin routes", () => {
   beforeEach(() => {

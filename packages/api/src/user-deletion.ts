@@ -22,6 +22,7 @@ import {
   type HeldGoogleGrant,
   revokeGoogleGrantsInBackground,
 } from "./auth/google-grant-revoke.js";
+import { cancelSubscriptionBeforeAccountDeletion } from "./billing/cancel-on-account-deletion.js";
 import { type db, INTERACTIVE_TX_OPTIONS, prisma } from "./db.js";
 import { handOverOrgBeforeAccountDeletion } from "./org/account-deletion.js";
 import { DATA_WIPE_FENCE_MS, rememberDataWipe } from "./privacy/data-wipe-fence.js";
@@ -49,6 +50,11 @@ const PURGE_TX_TIMEOUT_MS = 60_000;
  * deletion leaves nothing tied to the user, not even an anonymized usage row.
  */
 export async function deleteUserAndAllData(userId: string): Promise<void> {
+  // The user's own subscription is cancelled before anything that cannot be
+  // undone: once the row is gone nothing names it, and Paddle would keep
+  // charging. It throws SubscriptionCancelError, and nothing is deleted, when
+  // the subscription still renews (billing/cancel-on-account-deletion.ts).
+  await cancelSubscriptionBeforeAccountDeletion(userId);
   // An organization owner hands the organization on before the membership
   // cascades away (org/account-deletion.ts).
   await handOverOrgBeforeAccountDeletion(userId);

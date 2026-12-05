@@ -733,7 +733,7 @@ const zh: Record<string, string> = {
   "settings.confirm.deleteWorkspace.confirmLabel": "删除工作区",
   "settings.confirm.deleteAccount.title": "删除你的账户",
   "settings.confirm.deleteAccount.message":
-    "这将永久删除你的 Klorn 账户和全部数据 — 邮件、分类、任务、记忆、日历事件、已连接的 Google 授权和设置。此操作不可撤销。",
+    "这将永久删除你的 Klorn 账户和全部数据 — 邮件、分类、任务、记忆、日历事件、已连接的 Google 授权和设置。Klorn Pro 订阅会先被取消，不再续订。此操作不可撤销。",
   "settings.confirm.deleteAccount.confirmLabel": "删除我的账户",
   "settings.section.connections": "连接",
   "settings.section.apiKeys": "MCP API 密钥",
@@ -845,12 +845,15 @@ const zh: Record<string, string> = {
   "settings.toast.exportFailed": "数据导出失败。",
   "settings.toast.exported": "数据已导出。",
   "settings.deleteWorkspace.desc": "永久删除决策会话、任务、记忆、联系人和提醒。",
-  "settings.deleteAccount.desc": "永久删除你的账户、Google 授权和全部数据。此操作不可撤销。",
+  "settings.deleteAccount.desc":
+    "永久删除你的账户、Google 授权和全部数据。Klorn Pro 订阅会先被取消。此操作不可撤销。",
   "settings.toast.deleteWorkspaceFailed": "无法删除工作区数据。",
   "settings.toast.workspaceDeleted": "工作区数据已删除。",
   "settings.toast.workspaceDeletionPending":
     "已开始删除。Klorn 的访问权限已被移除，其余部分正在后台完成。",
   "settings.toast.deleteAccountFailed": "无法删除你的账户。",
+  "settings.toast.deleteAccountSubscriptionFailed":
+    "无法取消你的订阅，因此未删除你的账户。请稍后重试。",
   "settings.about.tagline": "Decision OS",
   "settings.about.desc": "为减少散乱的标签页、让下一个决定更清晰而生。",
   "settings.about.support": "有疑问或遇到问题？",
