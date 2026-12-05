@@ -135,7 +135,7 @@ function readsAsEnglish(text: string): boolean {
 const FOLLOW_UP_UNSAFE = new RegExp(
   [
     String.raw`get\s+back\s+(?:to|with)\s+you|be\s+in\s+touch`,
-    String.raw`\b(?:agree|agreed|agreement|approve|approval|accept|consent|authori[sz]e|confirm|confirmed|confirmation|proceed|go\s+ahead|sign\s+off)\b`,
+    String.raw`\b(?:agree[sd]?|agreement|approv(?:e[sd]?|al)|accept(?:s|ed)?|consent(?:s|ed)?|authori[sz]e[sd]?|confirm(?:s|ed|ation)?|proceed(?:s|ed)?|go\s+ahead|sign\s+off)\b`,
     String.raw`['"“”]\s*(?:yes|ok|okay)\s*[.!]?\s*['"“”]|\breply\s+(?:with\s+)?(?:yes|ok|okay)\b`,
     "연락\\s?드리|동의|승인|수락|허락|확정|진행해",
     "再回复|回复您|同意|批准|接受|授权|确认|继续",
