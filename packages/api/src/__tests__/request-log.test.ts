@@ -151,8 +151,28 @@ describe("pathOfRequestTarget", () => {
     // An encoded `?` is path data to the router, not a query separator.
     ["/a%3Fb", "/a%3Fb"],
     ["", ""],
+    // An MCP OAuth consent request's handle is a credential, not a route name.
+    [`/api/mcp-oauth/requests/${"ab".repeat(32)}`, "/api/mcp-oauth/requests/***"],
+    [
+      `/api/mcp-oauth/requests/${"ab".repeat(32)}/decision?x`,
+      "/api/mcp-oauth/requests/***/decision",
+    ],
   ])("%j -> %j", (target, path) => {
     expect(pathOfRequestTarget(target)).toBe(path);
+  });
+});
+
+describe("an MCP OAuth consent request's handle never reaches the log", () => {
+  const handle = "c0ffee00".repeat(8);
+
+  it.each([
+    `/api/mcp-oauth/requests/${handle}`,
+    `/api/mcp-oauth/requests/${handle}/decision`,
+  ])("%s", async (url) => {
+    const { lines } = await logLines(url);
+    expect(lines.length).toBeGreaterThan(0);
+    expect(lines.join("\n")).not.toContain("c0ffee00");
+    expect(lines.join("\n")).toContain("/api/mcp-oauth/requests/***");
   });
 });
 

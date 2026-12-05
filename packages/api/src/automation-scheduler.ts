@@ -64,7 +64,6 @@ import {
 import { captureLlmFailure, logLlmFailure } from "./llm/report-llm-failure.js";
 import { autoReplyEmailWhere } from "./mail/auto-reply-scope.js";
 import { syncRecentCandidateIntakes } from "./mail/email-candidate-intake.js";
-import { generateGuidelineReply } from "./mail/email-reply.js";
 import {
   backfillEmailAttentionItems,
   checkAutoReplyRules,
@@ -80,6 +79,12 @@ import { runProactiveDrafts } from "./mail/proactive-drafts.js";
 import { startDetachedReconcile } from "./mail/reconcile-job.js";
 import { importSentHistory } from "./mail/sent-history-import.js";
 import { syncSentMessages } from "./mail/sent-messages.js";
+import { firstInThread } from "./mail/thread-position.js";
+import {
+  draftGuidelineReply,
+  draftRuleReply,
+  type UnattendedDraft,
+} from "./mail/unattended-reply-check.js";
 import { announceConsentRolloutOnce } from "./notify/autonomy-notices.js";
 import { notifyConversationsUpdated } from "./notify/conversations-updated.js";
 import { desktopAlertTag } from "./notify/desktop-alert.js";
@@ -825,7 +830,8 @@ export async function runRuleAutoReply(
   },
   rule: { ruleId: string; ruleName: string; namesSenderExactly: boolean },
   deps: {
-    draftReply: () => Promise<string>;
+    /** The checked draft (mail/unattended-reply-check.ts); only a reply is sent. */
+    draftReply: () => Promise<UnattendedDraft>;
     emailStillExists: (emailRowId: string) => Promise<boolean>;
     /** unattended-consent.ts consentFor in production. */
     consent: (userId: string, query: ConsentQuery) => Promise<Consent | null>;
@@ -869,14 +875,21 @@ export async function runRuleAutoReply(
     console.log(`[AUTOMATION] auto-reply skipped (no-consent) — ${email.gmailId} (user ${userId})`);
     return;
   }
-  const replyBody = await deps.draftReply();
+  const draft = await deps.draftReply();
+  // Held or empty: no promise or unsupported claim leaves unattended (rule 11).
+  // The mail stays in the inbox for the user; nothing is claimed.
+  if (draft.kind !== "reply") {
+    const why = draft.kind === "held" ? draft.reason : "no-draft";
+    console.log(`[AUTOMATION] auto-reply held (${why}) — ${email.gmailId} (user ${userId})`);
+    return;
+  }
   if (!(await deps.emailStillExists(email.id))) {
     console.log(
       `[AUTOMATION] auto-reply skipped — source email ${email.gmailId} was deleted mid-draft (user ${userId})`,
     );
     return;
   }
-  await deliverRuleAutoReply(userId, email, replyBody, rule.ruleName, consent);
+  await deliverRuleAutoReply(userId, email, draft.body, rule.ruleName, consent);
 }
 
 /**
@@ -2051,7 +2064,19 @@ async function runUserCycle(
                   );
                 if (matched.actionType === "AUTO_REPLY") {
                   await runRuleAutoReply(config.userId, email, matched, {
-                    draftReply,
+                    // Nobody reads it first: drafted from the whole mail, then
+                    // checked for promises and unsupported claims.
+                    draftReply: async () =>
+                      draftRuleReply({
+                        userId: config.userId,
+                        incoming: {
+                          from: email.from,
+                          subject: email.subject,
+                          body: email.body || "",
+                        },
+                        template: matched.actionValue,
+                        firstInThread: await firstInThread(config.userId, email.id),
+                      }),
                     emailStillExists: async (emailRowId) =>
                       (await prisma.emailMessage.findFirst({
                         where: { id: emailRowId, userId: config.userId },
@@ -2130,7 +2155,15 @@ async function runUserCycle(
             // may reply to (a bell notice that links to the approvals screen).
             onNoConsent: announceConsentRolloutOnce,
             consent: (userId, query) => consentFor(userId, query),
-            draftReply: generateGuidelineReply,
+            // Drafted from the user's guideline, then checked for promises and
+            // unsupported claims (mail/unattended-reply-check.ts).
+            draftReply: async (email, userId, guideline) =>
+              draftGuidelineReply({
+                userId,
+                incoming: { from: email.from, subject: email.subject, body: email.body },
+                guideline,
+                firstInThread: await firstInThread(userId, email.id),
+              }),
             emailStillExists: async (emailRowId) =>
               (await prisma.emailMessage.findFirst({
                 where: { id: emailRowId },

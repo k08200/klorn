@@ -21,6 +21,7 @@
  */
 
 import { prisma } from "./db.js";
+import { MAIL_ACTION_RETENTION_DAYS } from "./mail/mail-action-ledger.js";
 import { MOVED_MESSAGE_RETENTION_DAYS } from "./mail/providers/imap-moved.js";
 import { captureDbFailure, logDbFailure } from "./report-db-failure.js";
 import {
@@ -193,6 +194,39 @@ export const LOG_RETENTION_POLICIES: LogRetentionPolicy[] = [
         .findMany({ where: { createdAt: { lt: cutoff } }, select: { id: true }, take })
         .then((rows) => rows.map((r) => r.id)),
     deleteByIds: (ids) => prisma.imapMovedMessage.deleteMany({ where: { id: { in: ids } } }),
+  },
+  {
+    // The mail cleanup ledger (docs/design/mail-cleanup-actions.md): an item is
+    // what the spam-lane suppression and undo read, both for 30 days. Each new
+    // batch also sweeps its own user; this covers users who stopped acting.
+    name: "mailActionItem",
+    column: "createdAt",
+    days: MAIL_ACTION_RETENTION_DAYS,
+    findExpiredIds: (cutoff, take) =>
+      prisma.mailActionItem
+        .findMany({ where: { createdAt: { lt: cutoff } }, select: { id: true }, take })
+        .then((rows) => rows.map((r) => r.id)),
+    deleteByIds: (ids) => prisma.mailActionItem.deleteMany({ where: { id: { in: ids } } }),
+  },
+  {
+    name: "mailActionBatch",
+    column: "createdAt",
+    days: MAIL_ACTION_RETENTION_DAYS,
+    findExpiredIds: (cutoff, take) =>
+      prisma.mailActionBatch
+        .findMany({ where: { createdAt: { lt: cutoff } }, select: { id: true }, take })
+        .then((rows) => rows.map((r) => r.id)),
+    deleteByIds: (ids) => prisma.mailActionBatch.deleteMany({ where: { id: { in: ids } } }),
+  },
+  {
+    name: "mailActionPlan",
+    column: "createdAt",
+    days: MAIL_ACTION_RETENTION_DAYS,
+    findExpiredIds: (cutoff, take) =>
+      prisma.mailActionPlan
+        .findMany({ where: { createdAt: { lt: cutoff } }, select: { id: true }, take })
+        .then((rows) => rows.map((r) => r.id)),
+    deleteByIds: (ids) => prisma.mailActionPlan.deleteMany({ where: { id: { in: ids } } }),
   },
   {
     // By expiry, not age: a live token is never touched. expiresAt is indexed.

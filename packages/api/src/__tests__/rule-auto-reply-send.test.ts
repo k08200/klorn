@@ -11,7 +11,9 @@
  *   - ONE key (`auto-reply:`) is the lock for both the rule sweep and auto-mode,
  *   - clearing the bell never deletes a claim.
  */
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { UnattendedDraft } from "../mail/unattended-reply-check.js";
 
 const executeToolCall = vi.fn(async (..._args: unknown[]) => "");
 // The floor's consent re-check is tested in auto-reply-send / autonomy-grants.
@@ -395,7 +397,7 @@ describe("hasAutoReplyClaim — the one dedupe lookup both sweeps share", () => 
   it("sees a rule claim (auto-reply:) — so auto-mode skips the mail without spending an LLM call", async () => {
     await deliverRuleAutoReply(USER, email, "thanks!", "vip rule", RULE_CONSENT);
 
-    const draftReply = vi.fn(async () => "draft");
+    const draftReply = vi.fn(async () => ({ kind: "reply" as const, body: "draft" }));
     await runAutoModeSweep(USER, "guideline", {
       findCandidates: async () => [{ id: "item-1", sourceId: "row-1" }],
       findEmail: async () => ({ ...email, body: "hi", dmarcPass: true }),
@@ -596,7 +598,7 @@ describe("one lock for both paths: auto-mode and the rule sweep claim the SAME k
       hasAnyConsent: async () => true,
       onNoConsent: async () => {},
       consent: async () => ({ kind: "grant" as const, grantId: "g-1" }),
-      draftReply: async () => "a fine reply",
+      draftReply: async () => ({ kind: "reply" as const, body: "a fine reply" }),
       emailStillExists: async () => true,
       writeLedger: ensureAutoModeReplyNotification, // production wiring
       send,
@@ -805,11 +807,12 @@ describe("runRuleAutoReply — validate before any LLM spend", () => {
       listUnsubscribeUrl?: string | null;
       dmarcPass?: boolean | null;
       consent?: typeof RULE_CONSENT | null;
+      draft?: UnattendedDraft;
     } = {},
   ) => {
-    const draftReply = vi.fn(async () => {
+    const draftReply = vi.fn(async (): Promise<UnattendedDraft> => {
       store.log.push("draft");
-      return "thanks!";
+      return over.draft ?? { kind: "reply", body: "thanks!" };
     });
     const emailStillExists = vi.fn(async () => {
       store.log.push("exists");
@@ -919,6 +922,22 @@ describe("runRuleAutoReply — validate before any LLM spend", () => {
     });
     expect(second.draftReply).not.toHaveBeenCalled();
     expect(store.rows.some((r) => r.dedupeKey === "auto-reply:g-2")).toBe(false);
+  });
+
+  it.each([
+    "promise",
+    "unverified-claim",
+    "check-failed",
+    "too-long",
+  ] as const)("a draft held (%s) is never claimed or sent", async (reason) => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const { draftReply, run } = setup({ draft: { kind: "held", reason } });
+
+    await expect(run()).resolves.toBeUndefined();
+
+    expect(draftReply).toHaveBeenCalledTimes(1);
+    expect(store.rows).toHaveLength(0);
+    expect(executeToolCall).not.toHaveBeenCalled();
   });
 
   it("runs draft -> source-still-exists -> claim -> send, in that order", async () => {
