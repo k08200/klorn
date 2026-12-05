@@ -77,6 +77,11 @@ export const STATIC_TIER_REASONS = {
     ko: "날짜 확인 후 표시 예정",
     zh: "需先确认日期再显示",
   },
+  "commitment.klornToldThemYouWillReply": {
+    en: "Klorn told them you'd get back to them",
+    ko: "Klorn이 다시 연락드린다고 답했어요",
+    zh: "Klorn 已回复对方你会再联系",
+  },
   "commitment.dueSoon": {
     en: "Commitment due within 24 hours",
     ko: "24시간 안에 마감인 약속",

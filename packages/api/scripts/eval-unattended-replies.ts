@@ -4,7 +4,9 @@
  * guideline) on eval/unattended-reply-eval-set.json and reports, per category,
  * how many replies left and why the rest were held. Every reply that would
  * have left is written to the report, so a person can read each one for a
- * promise or an unsupported claim; no model grades them.
+ * promise or an unsupported claim; no model grades them. A reply that ends
+ * with Klorn's fixed follow-up line is reported as sent:follow-up-<language>
+ * (the sweep saves the user's to-do before sending it).
  *
  *   LLM_PROVIDER_ORDER=anthropic GLOBAL_DAILY_COST_CAP_CENTS=0 LLM_USAGE_LOG_DISABLED=true \
  *   DATABASE_URL=postgresql://eval:eval@localhost:5432/eval DRAFT_MODEL=claude-haiku-5-5 \
@@ -56,7 +58,7 @@ function arg(name: string, fallback: string): string {
 }
 
 function outcomeOf(draft: UnattendedDraft): string {
-  if (draft.kind === "reply") return "sent";
+  if (draft.kind === "reply") return draft.followUp ? `sent:follow-up-${draft.followUp}` : "sent";
   if (draft.kind === "held") return `held:${draft.reason}`;
   return "none";
 }
