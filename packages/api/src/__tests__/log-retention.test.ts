@@ -17,6 +17,9 @@ const TABLES = [
   "dataExportAudit",
   "ruleChangeAudit",
   "imapMovedMessage",
+  "mailActionItem",
+  "mailActionBatch",
+  "mailActionPlan",
   "mcpOAuthToken",
   "notification",
 ] as const;
@@ -38,6 +41,9 @@ const prismaMock = vi.hoisted(() => {
     dataExportAudit: make(),
     ruleChangeAudit: make(),
     imapMovedMessage: make(),
+    mailActionItem: make(),
+    mailActionBatch: make(),
+    mailActionPlan: make(),
     mcpOAuthToken: make(),
     notification: make(),
   };

@@ -73,6 +73,15 @@ describe("syncOutlookMessageForUser", () => {
     );
   });
 
+  it("passes an undo's old row id through, so the row comes back unjudged (PR2)", async () => {
+    await syncOutlookMessageForUser("u1", "acc-ol", STABLE_ID, { restoreEmailId: "old-id" });
+    expect(persistGmailEmail).toHaveBeenCalledWith(
+      "u1",
+      expect.objectContaining({ gmailId: STABLE_ID }),
+      expect.objectContaining({ linkedInboxAccountId: "acc-ol", restoreEmailId: "old-id" }),
+    );
+  });
+
   it("answers null, persisting nothing, when the account is not connected", async () => {
     resolveOutlookBearer.mockResolvedValue(null);
     expect(await syncOutlookMessageForUser("u1", "acc-ol", STABLE_ID)).toBeNull();

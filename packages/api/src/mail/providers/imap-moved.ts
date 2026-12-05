@@ -11,7 +11,7 @@
 
 import { prisma } from "../../db.js";
 
-export type MoveRoleName = "TRASH" | "ARCHIVE";
+export type MoveRoleName = "TRASH" | "ARCHIVE" | "JUNK";
 
 /** How long a record outlives its move: Gmail's own Trash retention, which is what users expect of trash. */
 export const MOVED_MESSAGE_RETENTION_DAYS = 30;

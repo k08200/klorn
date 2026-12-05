@@ -29,10 +29,11 @@
 
 import type { ImapFlow, ListResponse } from "imapflow";
 
-export type MoveRole = "\\Trash" | "\\Archive";
+/** Move destinations. \Junk is "report spam" (mail cleanup PR2). */
+export type MoveRole = "\\Trash" | "\\Archive" | "\\Junk";
 
 /** Every role a folder is trusted for: the move destinations plus the read-only lookup roles. */
-export type LookupRole = MoveRole | "\\All" | "\\Sent" | "\\Junk";
+export type LookupRole = MoveRole | "\\All" | "\\Sent";
 
 /** The part of imapflow's LIST entry the trust rules read. */
 export type FolderEntry = Pick<

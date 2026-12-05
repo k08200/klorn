@@ -97,6 +97,11 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // Read per request by config.ts rulesDslLive/rulesDslOpenTo
       // (routes/rules-dsl.ts, /me user.rulesDsl). True for "true" or "cohort".
       RULES_DSL_ENABLED: cohortCapableFlag(env, "RULES_DSL_ENABLED"),
+      // Read per request by config.ts mailCleanupLive/mailCleanupOpenTo and
+      // mailSpamActionsOpenTo (routes/email-actions.ts, /me user.mailCleanup and
+      // user.mailSpamActions). True for "true" or "cohort".
+      MAIL_CLEANUP_ENABLED: cohortCapableFlag(env, "MAIL_CLEANUP_ENABLED"),
+      MAIL_SPAM_ACTIONS_ENABLED: cohortCapableFlag(env, "MAIL_SPAM_ACTIONS_ENABLED"),
       // Read per request by config.ts slackLive/slackOpenTo (routes/slack-*.ts,
       // /me user.slack). True for "true" or "cohort".
       SLACK_ENABLED: cohortCapableFlag(env, "SLACK_ENABLED"),
