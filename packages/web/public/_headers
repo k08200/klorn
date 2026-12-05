@@ -23,7 +23,7 @@
   Vary: Origin
   ! X-Powered-By
   Strict-Transport-Security: max-age=63072000; includeSubDomains
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://*.paddle.com; style-src 'self' 'unsafe-inline' https://*.paddle.com; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://klorn-api.onrender.com wss://klorn-api.onrender.com https://*.sentry.io https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.paddle.com; media-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src https://*.paddle.com https://*.paddle.io; frame-ancestors 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://*.paddle.com; style-src 'self' 'unsafe-inline' https://*.paddle.com; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://klorn-api.onrender.com wss://klorn-api.onrender.com https://api.klorn.ai https://*.sentry.io https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.paddle.com; media-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src https://*.paddle.com https://*.paddle.io; frame-ancestors 'none'; upgrade-insecure-requests
 
 # Signed-in pages: never cached by a proxy or a shared browser. Next matches
 # /:path(inbox|...) and /:path(inbox|...)/:rest*; a Cloudflare splat does not

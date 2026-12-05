@@ -90,8 +90,9 @@ test("every route gets the same response headers from _headers as from next.conf
 });
 
 test("the CSP Cloudflare serves is the pinned production policy", () => {
-  // Same policy scripts/check-csp.mjs pins, and what app.klorn.ai served on
-  // 2026-11-12 (curl -sI https://app.klorn.ai/).
+  // The policy scripts/check-csp.mjs pins with the MCP OAuth origin set: what
+  // app.klorn.ai served on 2026-11-12 (curl -sI https://app.klorn.ai/), plus
+  // https://api.klorn.ai for the MCP OAuth consent page.
   const csp = cloudflareHeadersFor(parseHeadersFile(headersText), "/")["content-security-policy"];
   assert.match(
     csp,
@@ -99,7 +100,7 @@ test("the CSP Cloudflare serves is the pinned production policy", () => {
   );
   assert.match(
     csp,
-    /connect-src 'self' https:\/\/klorn-api\.onrender\.com wss:\/\/klorn-api\.onrender\.com /,
+    /connect-src 'self' https:\/\/klorn-api\.onrender\.com wss:\/\/klorn-api\.onrender\.com https:\/\/api\.klorn\.ai /,
   );
   assert.match(csp, /frame-ancestors 'none'; upgrade-insecure-requests$/);
 });
