@@ -32,6 +32,14 @@ export class MailActionBusyError extends Error {
   }
 }
 
+/** The action failed before any batch was written: nothing ran, so a plan can be given back. */
+export class MailActionNotStartedError extends Error {
+  constructor(readonly cause: unknown) {
+    super("The mail action failed before it started");
+    this.name = "MailActionNotStartedError";
+  }
+}
+
 /** An unused plan outlives its 15-minute expiry by this much, then goes. */
 const UNUSED_PLAN_GRACE_MS = DAY_MS;
 

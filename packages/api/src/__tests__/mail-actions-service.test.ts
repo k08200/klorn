@@ -67,7 +67,9 @@ vi.mock("../db.js", () => {
 });
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 
-const { executeMailAction, MailActionBusyError } = await import("../mail/mail-actions.js");
+const { executeMailAction, MailActionBusyError, MailActionNotStartedError } = await import(
+  "../mail/mail-actions.js"
+);
 const { suppressedProviderIds } = await import("../mail/mail-action-ledger.js");
 
 const ROWS = [
@@ -273,6 +275,50 @@ describe("executeMailAction", () => {
       explicit: true,
     });
     expect(result.status).toBe("DONE");
+  });
+});
+
+describe("failures around the batch", () => {
+  const many = Array.from({ length: 101 }, (_, i) => ({
+    id: `e${i}`,
+    gmailId: `gm-${i}`,
+    linkedInboxAccountId: null,
+    labels: ["INBOX"],
+    isStarred: false,
+  }));
+  const big = { userId: "u1", action: "archive" as const, source: "UI" as const, explicit: false };
+
+  it("counts only background-sized running batches as busy (a small inline run never blocks)", async () => {
+    m.emailFindMany.mockResolvedValueOnce(many);
+    await executeMailAction({ ...big, emailIds: many.map((row) => row.id) });
+    expect(m.batchCount).toHaveBeenCalledWith({
+      where: { userId: "u1", status: "RUNNING", requested: { gt: 100 } },
+    });
+  });
+
+  it("maps a lost race on the one-background-run index to busy", async () => {
+    m.emailFindMany.mockResolvedValueOnce(many);
+    m.batchCreate.mockRejectedValueOnce(Object.assign(new Error("unique"), { code: "P2002" }));
+    await expect(
+      executeMailAction({ ...big, emailIds: many.map((row) => row.id) }),
+    ).rejects.toBeInstanceOf(MailActionBusyError);
+  });
+
+  it("a failure before any batch is written says the action never started", async () => {
+    m.emailFindMany.mockRejectedValueOnce(new Error("pooler dropped"));
+    await expect(executeMailAction({ ...big, emailIds: ["e1"] })).rejects.toBeInstanceOf(
+      MailActionNotStartedError,
+    );
+  });
+
+  it("an inline run that breaks after its batch exists closes it (never left for a resume) and rethrows", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    m.run.mockRejectedValueOnce(new Error("settle failed"));
+    await expect(executeMailAction({ ...big, emailIds: ["e1"] })).rejects.toThrow("settle failed");
+    expect(m.itemUpdateMany).toHaveBeenCalledWith({
+      where: { userId: "u1", batchId: "b1", status: "PENDING" },
+      data: { status: "FAILED", failureCode: "INTERRUPTED" },
+    });
   });
 });
 

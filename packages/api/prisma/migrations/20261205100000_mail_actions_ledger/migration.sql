@@ -89,6 +89,11 @@ CREATE INDEX "MailActionPlan_userId_createdAt_idx" ON "MailActionPlan"("userId",
 -- CreateIndex
 CREATE INDEX "MailActionBatch_userId_createdAt_idx" ON "MailActionBatch"("userId", "createdAt");
 
+-- At most one background-sized (more than 100 mails) RUNNING batch per user:
+-- closes the race between two requests that both found none running
+-- (mail/mail-actions.ts). Raw SQL: Prisma has no partial index.
+CREATE UNIQUE INDEX "MailActionBatch_one_background_run" ON "MailActionBatch" ("userId") WHERE "status" = 'RUNNING' AND "requested" > 100;
+
 -- CreateIndex
 CREATE INDEX "MailActionItem_userId_providerMessageId_idx" ON "MailActionItem"("userId", "providerMessageId");
 

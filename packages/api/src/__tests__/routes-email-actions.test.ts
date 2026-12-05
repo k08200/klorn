@@ -348,10 +348,10 @@ describe("plans are not lost to a refusal or a failure", () => {
     await app.close();
   });
 
-  it("a run that fails releases the plan so it can be confirmed again", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
+  it("a run that never started releases the plan so it can be confirmed again", async () => {
+    const { MailActionNotStartedError } = await import("../mail/mail-action-ledger.js");
     m.planFindFirst.mockResolvedValue(livePlan());
-    m.execute.mockRejectedValueOnce(new Error("pooler dropped"));
+    m.execute.mockRejectedValueOnce(new MailActionNotStartedError(new Error("pooler dropped")));
     const app = await buildApp();
     const res = await app.inject({
       method: "POST",
@@ -363,6 +363,25 @@ describe("plans are not lost to a refusal or a failure", () => {
     expect(m.planUpdateMany).toHaveBeenLastCalledWith({
       where: { id: "p1", userId: "user-1", consumedAt: expect.any(Date) },
       data: { consumedAt: null },
+    });
+    await app.close();
+  });
+
+  it("a run that failed after its batch was written keeps the plan used (no second run)", async () => {
+    m.planFindFirst.mockResolvedValue(livePlan());
+    m.execute.mockRejectedValueOnce(new Error("finish failed"));
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/email/actions/plans/p1/confirm",
+      headers: auth(),
+      payload: { idsHash: HASH },
+    });
+    expect(res.statusCode).toBe(500);
+    // The consume only: no release.
+    expect(m.planUpdateMany).toHaveBeenCalledTimes(1);
+    expect(m.planUpdateMany.mock.calls[0]?.[0]).toMatchObject({
+      data: { consumedAt: expect.any(Date) },
     });
     await app.close();
   });

@@ -22,7 +22,12 @@ import type { FastifyInstance, FastifyReply } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
 import { MAIL_CLEANUP_FLAGS, mailCleanupLive, mailSpamActionsOpenTo } from "../config.js";
 import { prisma } from "../db.js";
-import { MAIL_ACTIONS, type MailAction, MailActionBusyError } from "../mail/mail-action-ledger.js";
+import {
+  MAIL_ACTIONS,
+  type MailAction,
+  MailActionBusyError,
+  MailActionNotStartedError,
+} from "../mail/mail-action-ledger.js";
 import {
   cancelPlan,
   consumePlan,
@@ -146,8 +151,12 @@ async function runPlan(userId: string, planId: string, idsHash: string, reply: F
       planGuard: { includeStarred: claim.includeStarred },
     });
   } catch (err) {
-    // Not run: the plan goes back, so the user can confirm it again.
-    await releasePlan(userId, planId, claim.consumedAt);
+    // Nothing ran (busy, or it failed before its batch was written): the plan goes
+    // back, so the user can confirm it again. A failure after its batch exists
+    // keeps the plan used, so the same mails never run twice.
+    if (err instanceof MailActionBusyError || err instanceof MailActionNotStartedError) {
+      await releasePlan(userId, planId, claim.consumedAt);
+    }
     if (err instanceof MailActionBusyError) return fail(reply, 409, "BATCH_RUNNING");
     throw err;
   }

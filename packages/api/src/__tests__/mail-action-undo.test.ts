@@ -162,6 +162,15 @@ describe("undoMailBatch", () => {
     expect((m.run.mock.calls[0][2] as unknown[]).length).toBe(100);
   });
 
+  it("an inline undo that throws gives the claim back (PARTIAL), never a 15-minute lock", async () => {
+    m.run.mockRejectedValueOnce(new Error("pooler dropped"));
+    await expect(undoMailBatch("u1", "b1", { now: NOW })).rejects.toThrow("pooler dropped");
+    expect(m.batchUpdateMany).toHaveBeenLastCalledWith({
+      where: { id: "b1", userId: "u1" },
+      data: { status: "PARTIAL", claimedAt: null },
+    });
+  });
+
   it("answers not found for another user's batch", async () => {
     m.batchFindFirst.mockResolvedValueOnce(null);
     expect(await undoMailBatch("u1", "theirs", { now: NOW })).toEqual({ kind: "not_found" });

@@ -959,7 +959,9 @@ model MailActionPlan {
 }
 
 /// One mail action as the user asked for it: what, how many, how it went, and
-/// until when it can be undone. Its items are the per-mail ledger.
+/// until when it can be undone. Its items are the per-mail ledger. At most one
+/// RUNNING batch of more than 100 mails per user is enforced by the partial
+/// unique index "MailActionBatch_one_background_run" (raw SQL in the migration).
 model MailActionBatch {
   id            String           @id @default(uuid())
   userId        String

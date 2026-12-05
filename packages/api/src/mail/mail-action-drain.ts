@@ -23,6 +23,13 @@ const MAX_CONCURRENT_DRAINS = 2;
 const RESUME_PER_LOOK = 5;
 
 const drains = new Semaphore(MAX_CONCURRENT_DRAINS);
+/** Batches queued or running in this process: a look at the list never queues one twice. */
+const queued = new Set<string>();
+
+/** Run background clean-up work (a drain or a big undo) within the process-wide cap. */
+export function runInBackground<T>(work: () => Promise<T>): Promise<T> {
+  return drains.run(work);
+}
 
 const staleBefore = (now: Date) => new Date(now.getTime() - STALE_CLAIM_MS);
 
@@ -69,6 +76,8 @@ async function drainClaimed(userId: string, batchId: string, action: MailAction)
 
 /** Run a background batch to the end. Never rejects. */
 export async function drainBatch(userId: string, batchId: string): Promise<void> {
+  if (queued.has(batchId)) return;
+  queued.add(batchId);
   try {
     await drains.run(async () => {
       if (!(await claimBatch(userId, batchId))) return;
@@ -87,6 +96,8 @@ export async function drainBatch(userId: string, batchId: string): Promise<void>
       tags: { scope: "mail-actions.drain" },
       extra: { userId, batchId },
     });
+  } finally {
+    queued.delete(batchId);
   }
 }
 

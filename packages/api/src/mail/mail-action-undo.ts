@@ -20,7 +20,7 @@ import { prisma } from "../db.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import type { InboxProviderName } from "./inbox-credentials.js";
 import { INLINE_LIMIT, relabelRows, UNDO_STEP_OF } from "./mail-action-apply.js";
-import { STALE_CLAIM_MS } from "./mail-action-drain.js";
+import { runInBackground, STALE_CLAIM_MS } from "./mail-action-drain.js";
 import { LEAVES_INBOX, type MailAction, settleItems } from "./mail-action-ledger.js";
 import { type RunTarget, runProviderStep } from "./mail-action-runners.js";
 
@@ -128,9 +128,14 @@ async function restoreLocal(batch: UndoBatch, restored: RestoreTarget[]): Promis
   return late;
 }
 
-async function itemsToUndo(batch: UndoBatch, take: number) {
+async function itemsToUndo(batch: UndoBatch, take: number, tried: readonly string[] = []) {
   const items = await prisma.mailActionItem.findMany({
-    where: { userId: batch.userId, batchId: batch.id, status: { in: UNDO_ITEM_STATUSES } },
+    where: {
+      userId: batch.userId,
+      batchId: batch.id,
+      status: { in: UNDO_ITEM_STATUSES },
+      ...(tried.length > 0 ? { emailId: { notIn: [...tried] } } : {}),
+    },
     select: { emailId: true, providerMessageId: true, linkedInboxAccountId: true, provider: true },
     take,
   });
@@ -163,11 +168,12 @@ async function finishUndo(batch: UndoBatch, allUndone: boolean, now: Date): Prom
 async function undoInBackground(batch: UndoBatch, now: Date): Promise<void> {
   try {
     let anyFailed = false;
-    const tried = new Set<string>();
+    const tried: string[] = [];
     for (;;) {
-      const chunk = (await itemsToUndo(batch, INLINE_LIMIT)).filter((t) => !tried.has(t.emailId));
+      // Skip what this run already tried: a failed item stays UNDO_FAILED for a retry.
+      const chunk = await itemsToUndo(batch, INLINE_LIMIT, tried);
       if (chunk.length === 0) break;
-      for (const target of chunk) tried.add(target.emailId);
+      tried.push(...chunk.map((target) => target.emailId));
       const result = await undoChunk(batch, chunk);
       anyFailed ||= result.failed.length > 0;
       await prisma.mailActionBatch.updateMany({
@@ -179,6 +185,22 @@ async function undoInBackground(batch: UndoBatch, now: Date): Promise<void> {
   } catch (err) {
     logDbFailure("[MAIL-ACTIONS] background undo stopped", err, {
       level: "error",
+      ids: { userId: batch.userId, batchId: batch.id },
+    });
+    captureDbFailure("[MAIL-ACTIONS] background undo stopped", err, {
+      tags: { scope: "mail-actions.undo.background" },
+      extra: { userId: batch.userId, batchId: batch.id },
+    });
+    await releaseUndo(batch, now);
+  }
+}
+
+/** Give the claim back after a failed run, so the user can retry now, not in 15 minutes. Fail-soft. */
+async function releaseUndo(batch: UndoBatch, now: Date): Promise<void> {
+  try {
+    await finishUndo(batch, false, now);
+  } catch (err) {
+    logDbFailure("[MAIL-ACTIONS] could not release an undo claim", err, {
       ids: { userId: batch.userId, batchId: batch.id },
     });
   }
@@ -224,12 +246,18 @@ export async function undoMailBatch(
   if (found.undoExpiresAt <= now) return { kind: "refused", code: "UNDO_EXPIRED" };
   if (!(await claimUndo(userId, batchId, now))) return { kind: "refused", code: "UNDO_RUNNING" };
 
-  const first = await itemsToUndo(batch, INLINE_LIMIT + 1);
-  if (first.length > INLINE_LIMIT) {
-    void undoInBackground(batch, now);
-    return { kind: "running" };
+  try {
+    const first = await itemsToUndo(batch, INLINE_LIMIT + 1);
+    if (first.length > INLINE_LIMIT) {
+      // Within the same process-wide cap as background clean-ups.
+      void runInBackground(() => undoInBackground(batch, now));
+      return { kind: "running" };
+    }
+    const result = await undoChunk(batch, first);
+    await finishUndo(batch, result.failed.length === 0, now);
+    return { kind: "done", ...result };
+  } catch (err) {
+    await releaseUndo(batch, now);
+    throw err;
   }
-  const result = await undoChunk(batch, first);
-  await finishUndo(batch, result.failed.length === 0, now);
-  return { kind: "done", ...result };
 }

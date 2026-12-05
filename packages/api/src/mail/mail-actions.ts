@@ -18,6 +18,7 @@
  */
 
 import { prisma } from "../db.js";
+import { logDbFailure } from "../report-db-failure.js";
 import type { InboxProviderName } from "./inbox-credentials.js";
 import { INLINE_LIMIT, runChunk } from "./mail-action-apply.js";
 import { drainBatch } from "./mail-action-drain.js";
@@ -27,12 +28,13 @@ import {
   type LedgerTarget,
   type MailAction,
   MailActionBusyError,
+  MailActionNotStartedError,
   type MailActionSource,
 } from "./mail-action-ledger.js";
 import type { RunOutcome } from "./mail-action-runners.js";
 
 export { drainBatch, resumeStaleBatches } from "./mail-action-drain.js";
-export { MailActionBusyError };
+export { MailActionBusyError, MailActionNotStartedError };
 
 export interface ExecuteInput {
   userId: string;
@@ -118,18 +120,71 @@ function failuresOf(outcomes: ReadonlyMap<string, RunOutcome>): ActionFailure[] 
   return [...outcomes].flatMap(([id, outcome]) => (outcome.ok ? [] : [{ id, code: outcome.code }]));
 }
 
-/** Refuses a background batch while the user already has one running. */
+/**
+ * Refuses a background batch while the user already has one running. Only
+ * background-sized batches count: a small inline run never blocks. The partial
+ * unique index "MailActionBatch_one_background_run" closes the race between two
+ * requests that both pass this check (createBackgroundBatch).
+ */
 async function assertNoRunningBatch(userId: string): Promise<void> {
-  const running = await prisma.mailActionBatch.count({ where: { userId, status: "RUNNING" } });
+  const running = await prisma.mailActionBatch.count({
+    where: { userId, status: "RUNNING", requested: { gt: INLINE_LIMIT } },
+  });
   if (running > 0) throw new MailActionBusyError();
+}
+
+const isUniqueViolation = (err: unknown) => (err as { code?: unknown } | null)?.code === "P2002";
+
+/** The batch row and its items, before anything runs. A lost race for the one background run is busy. */
+async function writeBatch(input: ExecuteInput, targets: LedgerTarget[], inline: boolean) {
+  try {
+    if (!inline) await assertNoRunningBatch(input.userId);
+    return await createBatch({
+      userId: input.userId,
+      action: input.action,
+      source: input.source,
+      planId: input.planId,
+      targets,
+      claimed: inline,
+    });
+  } catch (err) {
+    if (err instanceof MailActionBusyError || isUniqueViolation(err))
+      throw new MailActionBusyError();
+    throw new MailActionNotStartedError(err);
+  }
+}
+
+/** An inline run that broke: close its unrun items, so no resume ever runs them again. Fail-soft. */
+async function interruptInline(userId: string, batchId: string): Promise<void> {
+  try {
+    await prisma.mailActionItem.updateMany({
+      where: { userId, batchId, status: "PENDING" },
+      data: { status: "FAILED", failureCode: "INTERRUPTED" },
+    });
+    await finishBatch(userId, batchId);
+  } catch (err) {
+    logDbFailure("[MAIL-ACTIONS] could not close an interrupted batch", err, {
+      level: "error",
+      ids: { userId, batchId },
+    });
+  }
+}
+
+async function loadTargetsOrNotStarted(input: ExecuteInput): Promise<TargetRow[]> {
+  try {
+    return await loadTargets(input.userId, input.emailIds);
+  } catch (err) {
+    throw new MailActionNotStartedError(err);
+  }
 }
 
 /**
  * Act on these mails. Throws MailActionBusyError for a background-sized action
- * while another of the user's background batches still runs.
+ * while another of the user's background batches still runs, and
+ * MailActionNotStartedError when it failed before any batch was written.
  */
 export async function executeMailAction(input: ExecuteInput): Promise<ExecuteResult> {
-  const rows = await loadTargets(input.userId, input.emailIds);
+  const rows = await loadTargetsOrNotStarted(input);
   const found = new Set(rows.map((row) => row.emailId));
   const skipped: ActionFailure[] = [
     ...input.emailIds.filter((id) => !found.has(id)).map((id) => ({ id, code: "NOT_FOUND" })),
@@ -145,14 +200,19 @@ export async function executeMailAction(input: ExecuteInput): Promise<ExecuteRes
   }
 
   const inline = targets.length <= INLINE_LIMIT;
-  if (!inline) await assertNoRunningBatch(input.userId);
-  const batchId = await createBatch({ ...input, targets, claimed: inline });
+  const batchId = await writeBatch(input, targets, inline);
   if (!inline) {
     void drainBatch(input.userId, batchId);
     return { batchId, status: "RUNNING", requested: targets.length, succeeded: 0, failed: skipped };
   }
-  const outcomes = await runChunk(input.userId, batchId, input.action, targets, input.explicit);
-  await finishBatch(input.userId, batchId);
+  let outcomes: Map<string, RunOutcome>;
+  try {
+    outcomes = await runChunk(input.userId, batchId, input.action, targets, input.explicit);
+    await finishBatch(input.userId, batchId);
+  } catch (err) {
+    await interruptInline(input.userId, batchId);
+    throw err;
+  }
   const providerFailed = failuresOf(outcomes);
   const succeeded = targets.length - providerFailed.length;
   return {
