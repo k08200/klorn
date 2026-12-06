@@ -1,4 +1,5 @@
 import { prisma } from "../db.js";
+import { escapeLikePattern } from "../db-like.js";
 import { parseVerificationCode } from "../mail/verification-code.js";
 import { evaluateNotificationGate } from "./notification-prefs.js";
 
@@ -43,7 +44,7 @@ export async function listDesktopVerificationCodes(userId: string, now = new Dat
       isRead: false,
       AND: {
         OR: ["code", "password", "otp", "인증", "일회용"].map((term) => ({
-          subject: { contains: term, mode: "insensitive" as const },
+          subject: { contains: escapeLikePattern(term), mode: "insensitive" as const },
         })),
       },
     },
