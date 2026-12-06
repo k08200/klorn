@@ -3,7 +3,9 @@
 /**
  * Undo notice for the mail list (productization plan §3: optimistic actions
  * with an undo). One at a time, floating above the list so it never shifts the
- * rows; it clears the bottom tab bar on a phone.
+ * rows; it clears the bottom tab bar on a phone. Without `onUndo` / `onDismiss`
+ * it is a progress notice (a clean-up running in the background, PR3): no
+ * button that would do nothing.
  */
 
 import Button from "../../../components/ui/button";
@@ -13,10 +15,10 @@ interface UndoBarProps {
   title: string;
   /** What it happened to (a subject); truncated to one line. */
   detail?: string;
-  undoLabel: string;
+  undoLabel?: string;
   busy: boolean;
-  onUndo: () => void;
-  onDismiss: () => void;
+  onUndo?: () => void;
+  onDismiss?: () => void;
   /** Sit above a phone bottom action bar (the reader's) as well as the tab bar. */
   raised?: boolean;
 }
@@ -40,28 +42,32 @@ export function UndoBar(props: UndoBarProps) {
           <span className="font-medium">{title}</span>
           {detail && <span className="text-ink-muted"> · {detail}</span>}
         </p>
-        <Button variant="ghost" size="sm" onClick={onUndo} loading={busy} className="shrink-0">
-          {undoLabel}
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={t("mailV2.dismiss")}
-          onClick={onDismiss}
-          className="shrink-0"
-        >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 16 16"
-            className="size-4"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
+        {onUndo && undoLabel && (
+          <Button variant="ghost" size="sm" onClick={onUndo} loading={busy} className="shrink-0">
+            {undoLabel}
+          </Button>
+        )}
+        {onDismiss && (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t("mailV2.dismiss")}
+            onClick={onDismiss}
+            className="shrink-0"
           >
-            <path d="m4 4 8 8M12 4l-8 8" />
-          </svg>
-        </Button>
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 16 16"
+              className="size-4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            >
+              <path d="m4 4 8 8M12 4l-8 8" />
+            </svg>
+          </Button>
+        )}
       </div>
     </div>
   );

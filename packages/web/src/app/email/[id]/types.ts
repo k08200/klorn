@@ -10,6 +10,7 @@
 // Shapes shared with the list surface live in @klorn/contract — single source.
 import type { CandidateIntakeStatus, EmailPriority } from "@klorn/contract";
 import type { TrustScoreData } from "../../../components/trust-badge";
+import type { BatchHandoff } from "../_v2/mail-cleanup-model";
 
 export type { CandidateIntakeStatus, EmailPriority };
 
@@ -109,6 +110,8 @@ export interface EmailDetail {
   sentiment: string | null;
   isRead?: boolean;
   isStarred?: boolean;
+  /** Provider labels (SPAM marks a mail the spam lane read in). Absent from older APIs. */
+  labels?: string[];
   /** Most-automatic List-Unsubscribe method for this mail; null/absent = no
    * unsubscribe affordance rendered. */
   unsubscribe?: "one-click" | "mailto" | "link" | null;
@@ -127,6 +130,8 @@ export interface UndoNotice {
   /** The mail's own account (null = primary): its undo restores there. */
   linkedInboxAccountId: string | null;
   subject: string | null;
+  /** MAIL_CLEANUP: an action-service batch; its undo replaces the legacy route. */
+  batch?: BatchHandoff;
 }
 
 export type EmailReminderKey = "later-today" | "tomorrow" | "next-week";

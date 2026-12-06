@@ -2,14 +2,27 @@
 
 /**
  * What sits around the Mail v2 list: the bar for a keyboard selection, and the
- * single undo notice — a lane move, an archive, or an archive / delete handed
- * back by the reader, in that order of precedence.
+ * single undo notice — a lane move, an archive, a clean-up (MAIL_CLEANUP, PR3),
+ * or an action handed back by the reader, in that order of precedence.
  */
 
 import Button from "../../../components/ui/button";
 import { useT } from "../../../lib/i18n";
+import { DONE_KEYS } from "./mail-cleanup-model";
 import { UndoBar } from "./undo-bar";
 import type { MailActions } from "./use-mail-actions";
+import type { MailCleanup } from "./use-mail-cleanup";
+
+/** MAIL_CLEANUP (PR3): the selection's clean-up actions; absent while the flag is off. */
+export interface SelectionCleanup {
+  onDelete: () => void;
+  /** Report spam; null while the spam flag is off. */
+  onSpam: (() => void) | null;
+  /** The one sender every picked row shares; null when they differ. */
+  sender: string | null;
+  /** Every mail from that sender, found by the server (a plan), not only the loaded rows. */
+  onSender: () => void;
+}
 
 interface SelectionBarProps {
   count: number;
@@ -18,6 +31,7 @@ interface SelectionBarProps {
   onMarkRead: () => void;
   onArchive: () => void;
   onClear: () => void;
+  cleanup?: SelectionCleanup | null;
 }
 
 export function SelectionBar({
@@ -26,6 +40,7 @@ export function SelectionBar({
   onMarkRead,
   onArchive,
   onClear,
+  cleanup,
 }: SelectionBarProps) {
   const { t } = useT();
   if (count === 0) return null;
@@ -40,6 +55,30 @@ export function SelectionBar({
       <Button variant="ghost" size="sm" disabled={readOnly} onClick={onArchive}>
         {t("mailV2.row.archive")}
       </Button>
+      {cleanup?.sender && (
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={readOnly}
+          title={cleanup.sender}
+          onClick={cleanup.onSender}
+          className="max-w-full"
+        >
+          <span className="max-w-56 truncate">
+            {t("mailClean.bulk.allFrom", { sender: cleanup.sender })}
+          </span>
+        </Button>
+      )}
+      {cleanup?.onSpam && (
+        <Button variant="ghost" size="sm" disabled={readOnly} onClick={cleanup.onSpam}>
+          {t("mailClean.entry.reportSpam")}
+        </Button>
+      )}
+      {cleanup && (
+        <Button variant="ghost" size="sm" disabled={readOnly} onClick={cleanup.onDelete}>
+          <span className="text-state-danger-ink">{t("mailClean.entry.trash")}</span>
+        </Button>
+      )}
       <Button variant="ghost" size="sm" onClick={onClear}>
         {t("mailV2.bulk.clear")}
       </Button>
@@ -49,6 +88,8 @@ export function SelectionBar({
 
 export interface ReaderNotice {
   action: "archive" | "delete";
+  /** A clean-up batch handed over (MAIL_CLEANUP): its own title. */
+  title?: string;
   subject: string | null;
   busy: boolean;
   onUndo: () => void;
@@ -59,9 +100,47 @@ interface MailNoticesProps {
   actions: MailActions;
   undoLabel: string;
   reader: ReaderNotice | null;
+  /** MAIL_CLEANUP (PR3); absent while the flag is off. */
+  cleanup?: MailCleanup | null;
 }
 
-export function MailNotices({ actions, undoLabel, reader }: MailNoticesProps) {
+function CleanupNotice({ cleanup, undoLabel }: { cleanup: MailCleanup; undoLabel: string }) {
+  const { t, locale } = useT();
+  const { notice } = cleanup;
+  if (!notice) return null;
+  const number = new Intl.NumberFormat(locale);
+  if (notice.phase === "running") {
+    const progress = notice.progress ?? { done: 0, total: 0 };
+    return (
+      <UndoBar
+        busy
+        title={t("mailClean.running", {
+          done: number.format(progress.done),
+          total: number.format(progress.total),
+        })}
+        detail={notice.detail ?? undefined}
+      />
+    );
+  }
+  if (notice.phase === "undoing") {
+    return <UndoBar busy title={t("mailClean.restoring")} detail={notice.detail ?? undefined} />;
+  }
+  const keys = DONE_KEYS[notice.kind];
+  return (
+    <UndoBar
+      title={
+        notice.count === 1 ? t(keys.one) : t(keys.many, { count: number.format(notice.count) })
+      }
+      detail={notice.detail ?? undefined}
+      undoLabel={undoLabel}
+      busy={cleanup.busy === "undo"}
+      onUndo={() => void cleanup.undo()}
+      onDismiss={cleanup.dismiss}
+    />
+  );
+}
+
+export function MailNotices({ actions, undoLabel, reader, cleanup }: MailNoticesProps) {
   const { t } = useT();
   const { laneMove, archived } = actions;
   if (laneMove.notice) {
@@ -93,10 +172,14 @@ export function MailNotices({ actions, undoLabel, reader }: MailNoticesProps) {
       />
     );
   }
+  if (cleanup?.notice) return <CleanupNotice cleanup={cleanup} undoLabel={undoLabel} />;
   if (reader) {
     return (
       <UndoBar
-        title={t(reader.action === "archive" ? "mailV2.archive.done" : "mailV2.delete.done")}
+        title={
+          reader.title ??
+          t(reader.action === "archive" ? "mailV2.archive.done" : "mailV2.delete.done")
+        }
         detail={reader.subject ?? undefined}
         undoLabel={undoLabel}
         busy={reader.busy}
