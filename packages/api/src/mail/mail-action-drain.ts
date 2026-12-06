@@ -1,29 +1,23 @@
 /**
- * Background runs of large mail actions (docs/design/mail-cleanup-actions.md,
- * PR2): more than INLINE_LIMIT mails run outside the request, INLINE_LIMIT at a
- * time (Render's 0.1 CPU and request timeouts). One run per batch (a claim on
- * `claimedAt`, refreshed after each chunk), at most MAX_CONCURRENT_DRAINS runs in
- * the process, one running batch per user (mail-actions.ts refuses a second).
- * A run that died with a restart is resumed by the user's next look at the list;
- * one older than ABANDON_AFTER_MS is closed instead, its unrun mails FAILED.
+ * Background execution and recovery of accepted mail actions. Pending items
+ * have never been dispatched by this version; in-flight items are read back
+ * from the provider and never sent again. No reader needs to reopen the app.
  */
 
-import { prisma } from "../db.js";
+import { randomUUID } from "node:crypto";
+import { INTERACTIVE_TX_OPTIONS, prisma } from "../db.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { Semaphore } from "../semaphore.js";
+import { newWork } from "../work-context.js";
 import type { InboxProviderName } from "./inbox-credentials.js";
-import { INLINE_LIMIT, runChunk } from "./mail-action-apply.js";
-import { finishBatch, type MailAction } from "./mail-action-ledger.js";
+import { INLINE_LIMIT, recoverChunk, runChunk } from "./mail-action-apply.js";
+import { assertActionClaim, finishBatch, type MailAction } from "./mail-action-ledger.js";
 
-/** A RUNNING batch untouched this long has lost its run; the next look resumes it. */
 export const STALE_CLAIM_MS = 15 * 60_000;
-/** A run still unfinished this long after the batch was made is given up. */
 const ABANDON_AFTER_MS = 24 * 60 * 60_000;
-const MAX_CONCURRENT_DRAINS = 2;
-const RESUME_PER_LOOK = 5;
-
-const drains = new Semaphore(MAX_CONCURRENT_DRAINS);
-/** Batches queued or running in this process: a look at the list never queues one twice. */
+const RECOVERY_INTERVAL_MS = 60_000;
+const RESUME_LIMIT = 5;
+const drains = new Semaphore(2);
 const queued = new Set<string>();
 
 /** Run background clean-up work (a drain or a big undo) within the process-wide cap. */
@@ -31,101 +25,150 @@ export function runInBackground<T>(work: () => Promise<T>): Promise<T> {
   return drains.run(work);
 }
 
-const staleBefore = (now: Date) => new Date(now.getTime() - STALE_CLAIM_MS);
+const staleClaim = (now: Date) => ({
+  OR: [{ claimedAt: null }, { claimedAt: { lt: new Date(now.getTime() - STALE_CLAIM_MS) } }],
+});
 
-/** Take the batch's run: false when another run holds a fresh claim. */
-async function claimBatch(userId: string, batchId: string, now = new Date()): Promise<boolean> {
-  const claimed = await prisma.mailActionBatch.updateMany({
-    where: {
-      id: batchId,
-      userId,
-      status: "RUNNING",
-      OR: [{ claimedAt: null }, { claimedAt: { lt: staleBefore(now) } }],
-    },
-    data: { claimedAt: now },
-  });
-  return claimed.count === 1;
+/** Take the claim and classify pre-checkpoint items only after the previous worker expires. */
+async function claimBatch(userId: string, batchId: string, now: Date, claimToken: string) {
+  return prisma.$transaction(async (db) => {
+    const where = { id: batchId, userId, status: "RUNNING", ...staleClaim(now) };
+    const batch = await db.mailActionBatch.findFirst({
+      where,
+      select: { action: true, createdAt: true, claimedAt: true, claimToken: true },
+    });
+    if (!batch) return null;
+    const claimed = await db.mailActionBatch.updateMany({
+      where,
+      data: { claimedAt: now, claimToken },
+    });
+    if (claimed.count !== 1) return null;
+    if (batch.claimToken === null && batch.claimedAt !== null) {
+      // Old code did not distinguish sent work from unstarted work. Do not
+      // reissue any provider write for these items.
+      await db.mailActionItem.updateMany({
+        where: { userId, batchId, status: "PENDING" },
+        data: { status: "IN_FLIGHT", updatedAt: batch.createdAt },
+      });
+    }
+    return batch;
+  }, INTERACTIVE_TX_OPTIONS);
 }
 
-async function drainClaimed(userId: string, batchId: string, action: MailAction): Promise<void> {
+async function loadChunk(userId: string, batchId: string, status: "PENDING" | "IN_FLIGHT") {
+  const items = await prisma.mailActionItem.findMany({
+    where: { userId, batchId, status },
+    select: {
+      emailId: true,
+      providerMessageId: true,
+      linkedInboxAccountId: true,
+      provider: true,
+      priorTier: true,
+      updatedAt: true,
+    },
+    take: INLINE_LIMIT,
+  });
+  return items.map((item) => ({ ...item, provider: item.provider as InboxProviderName }));
+}
+
+async function drainClaimed(
+  userId: string,
+  batchId: string,
+  action: MailAction,
+  claimToken: string,
+  expired: boolean,
+): Promise<void> {
   for (;;) {
-    const pending = await prisma.mailActionItem.findMany({
-      where: { userId, batchId, status: "PENDING" },
-      select: {
-        emailId: true,
-        providerMessageId: true,
-        linkedInboxAccountId: true,
-        provider: true,
-        priorTier: true,
-      },
-      take: INLINE_LIMIT,
-    });
-    if (pending.length === 0) break;
-    const targets = pending.map((item) => ({
-      ...item,
-      provider: item.provider as InboxProviderName,
-    }));
-    await runChunk(userId, batchId, action, targets, false);
-    await prisma.mailActionBatch.updateMany({
-      where: { id: batchId, userId },
-      data: { claimedAt: new Date() },
-    });
+    const uncertain = await loadChunk(userId, batchId, "IN_FLIGHT");
+    if (uncertain.length === 0) break;
+    await recoverChunk(userId, batchId, action, uncertain, claimToken);
   }
-  await finishBatch(userId, batchId);
+  while (!expired) {
+    const pending = await loadChunk(userId, batchId, "PENDING");
+    if (pending.length === 0) break;
+    await runChunk(userId, batchId, action, pending, false, claimToken);
+  }
+  await finishClaimed(userId, batchId, claimToken, expired);
+}
+
+async function finishClaimed(
+  userId: string,
+  batchId: string,
+  claimToken: string,
+  expired: boolean,
+) {
+  await prisma.$transaction(async (db) => {
+    await assertActionClaim(db, userId, batchId, claimToken);
+    if (expired) {
+      await db.mailActionItem.updateMany({
+        where: { userId, batchId, status: "PENDING" },
+        data: { status: "FAILED", failureCode: "ABANDONED" },
+      });
+    }
+    await finishBatch(userId, batchId, db);
+  }, INTERACTIVE_TX_OPTIONS);
 }
 
 /** Run a background batch to the end. Never rejects. */
-export async function drainBatch(userId: string, batchId: string): Promise<void> {
+export async function drainBatch(userId: string, batchId: string, now?: Date): Promise<void> {
   if (queued.has(batchId)) return;
   queued.add(batchId);
   try {
     await drains.run(async () => {
-      if (!(await claimBatch(userId, batchId))) return;
-      const batch = await prisma.mailActionBatch.findFirst({
-        where: { id: batchId, userId },
-        select: { action: true },
-      });
-      if (batch) await drainClaimed(userId, batchId, batch.action as MailAction);
+      const claimAt = now ?? new Date();
+      const claimToken = randomUUID();
+      const batch = await claimBatch(userId, batchId, claimAt, claimToken);
+      if (!batch) return;
+      const expired = claimAt.getTime() - batch.createdAt.getTime() > ABANDON_AFTER_MS;
+      await drainClaimed(userId, batchId, batch.action as MailAction, claimToken, expired);
     });
   } catch (err) {
-    logDbFailure("[MAIL-ACTIONS] background batch stopped", err, {
-      level: "error",
-      ids: { userId, batchId },
-    });
-    captureDbFailure("[MAIL-ACTIONS] background batch stopped", err, {
-      tags: { scope: "mail-actions.drain" },
-      extra: { userId, batchId },
-    });
+    reportRecoveryFailure(err, { userId, batchId });
   } finally {
     queued.delete(batchId);
   }
 }
 
-/** Close a batch whose run never finished: its unrun mails are FAILED, then its counts are set. */
-async function abandon(userId: string, batchId: string): Promise<void> {
-  await prisma.mailActionItem.updateMany({
-    where: { userId, batchId, status: "PENDING" },
-    data: { status: "FAILED", failureCode: "ABANDONED" },
+async function recoverStale(now?: Date, userId?: string): Promise<void> {
+  const batches = await prisma.mailActionBatch.findMany({
+    where: { userId, status: "RUNNING", ...staleClaim(now ?? new Date()) },
+    select: { id: true, userId: true },
+    orderBy: { claimedAt: { sort: "asc", nulls: "first" } },
+    take: RESUME_LIMIT,
   });
-  await finishBatch(userId, batchId);
+  await Promise.all(batches.map((batch) => drainBatch(batch.userId, batch.id, now)));
 }
 
-/** Pick up this user's background batches whose run died (a restart). */
-export async function resumeStaleBatches(userId: string, now = new Date()): Promise<void> {
-  const stale = await prisma.mailActionBatch.findMany({
-    where: {
-      userId,
-      status: "RUNNING",
-      OR: [{ claimedAt: null }, { claimedAt: { lt: staleBefore(now) } }],
-    },
-    select: { id: true, createdAt: true },
-    take: RESUME_PER_LOOK,
+export function resumeStaleBatches(userId: string, now?: Date): Promise<void> {
+  return recoverStale(now, userId);
+}
+
+export function recoverStaleMailActions(now?: Date): Promise<void> {
+  return recoverStale(now);
+}
+
+function reportRecoveryFailure(err: unknown, ids: { userId?: string; batchId?: string } = {}) {
+  logDbFailure("[MAIL-ACTIONS] background recovery stopped", err, { level: "error", ids });
+  captureDbFailure("[MAIL-ACTIONS] background recovery stopped", err, {
+    tags: { scope: "mail-actions.drain" },
+    extra: ids,
   });
-  for (const batch of stale) {
-    if (now.getTime() - batch.createdAt.getTime() > ABANDON_AFTER_MS) {
-      await abandon(userId, batch.id);
-    } else {
-      void drainBatch(userId, batch.id);
+}
+
+/** Sweep at boot and periodically; wait for the bounded scan to finish before scheduling another. */
+export function startMailActionRecovery(): void {
+  let running = false;
+  const sweep = async () => {
+    if (running) return;
+    running = true;
+    try {
+      await recoverStaleMailActions();
+    } catch (err) {
+      reportRecoveryFailure(err);
+    } finally {
+      running = false;
     }
-  }
+  };
+  void newWork(sweep)();
+  setInterval(newWork(sweep), RECOVERY_INTERVAL_MS).unref();
 }

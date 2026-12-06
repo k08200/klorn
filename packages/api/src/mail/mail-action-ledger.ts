@@ -54,7 +54,7 @@ export interface NewBatch {
   planId?: string | null;
   targets: readonly LedgerTarget[];
   /** The caller runs it now: claimed from the start, so a resume never runs it twice. */
-  claimed: boolean;
+  claimToken: string | null;
 }
 
 /** Write the batch and its items (all PENDING). Sweeps the user's expired items first. */
@@ -68,23 +68,23 @@ export async function createBatch(input: NewBatch, now = new Date()): Promise<st
       planId: input.planId ?? null,
       requested: input.targets.length,
       undoExpiresAt: new Date(now.getTime() + MAIL_ACTION_RETENTION_MS),
-      claimedAt: input.claimed ? now : null,
+      claimedAt: input.claimToken ? now : null,
+      claimToken: input.claimToken,
+      items: {
+        createMany: {
+          data: input.targets.map((target) => ({
+            userId: input.userId,
+            emailId: target.emailId,
+            providerMessageId: target.providerMessageId,
+            linkedInboxAccountId: target.linkedInboxAccountId,
+            provider: target.provider,
+            priorTier: target.priorTier,
+          })),
+        },
+      },
     },
     select: { id: true },
   });
-  if (input.targets.length > 0) {
-    await prisma.mailActionItem.createMany({
-      data: input.targets.map((target) => ({
-        batchId: batch.id,
-        userId: input.userId,
-        emailId: target.emailId,
-        providerMessageId: target.providerMessageId,
-        linkedInboxAccountId: target.linkedInboxAccountId,
-        provider: target.provider,
-        priorTier: target.priorTier,
-      })),
-    });
-  }
   return batch.id;
 }
 
@@ -118,6 +118,7 @@ export async function settleItems(
   outcomes: ReadonlyMap<string, RunOutcome>,
   okStatus: "DONE" | "UNDONE",
   failStatus: "FAILED" | "UNDO_FAILED",
+  db: Prisma.TransactionClient = prisma,
 ): Promise<void> {
   const groups = new Map<
     string,
@@ -135,8 +136,13 @@ export async function settleItems(
     groups.set(key, { data, ids: [...(groups.get(key)?.ids ?? []), emailId] });
   }
   for (const { data, ids } of groups.values()) {
-    await prisma.mailActionItem.updateMany({
-      where: { userId, batchId, emailId: { in: ids } },
+    await db.mailActionItem.updateMany({
+      where: {
+        userId,
+        batchId,
+        emailId: { in: ids },
+        ...(okStatus === "DONE" ? { status: "IN_FLIGHT" } : {}),
+      },
       data,
     });
   }
@@ -145,8 +151,12 @@ export async function settleItems(
 export type BatchStatus = "RUNNING" | "DONE" | "PARTIAL" | "FAILED" | "UNDONE";
 
 /** Count the batch's items and set its status from them. */
-export async function finishBatch(userId: string, batchId: string): Promise<void> {
-  const counts = await prisma.mailActionItem.groupBy({
+export async function finishBatch(
+  userId: string,
+  batchId: string,
+  db: Prisma.TransactionClient = prisma,
+): Promise<void> {
+  const counts = await db.mailActionItem.groupBy({
     by: ["status"],
     where: { userId, batchId },
     _count: { _all: true },
@@ -154,13 +164,32 @@ export async function finishBatch(userId: string, batchId: string): Promise<void
   const count = (status: string) => counts.find((row) => row.status === status)?._count._all ?? 0;
   const succeeded = count("DONE");
   const failed = count("FAILED");
-  const pending = count("PENDING");
+  const pending = count("PENDING") + count("IN_FLIGHT");
   const status: BatchStatus =
     pending > 0 ? "RUNNING" : failed === 0 ? "DONE" : succeeded === 0 ? "FAILED" : "PARTIAL";
-  await prisma.mailActionBatch.updateMany({
+  await db.mailActionBatch.updateMany({
     where: { id: batchId, userId },
-    data: { succeeded, failed, status, ...(pending > 0 ? {} : { claimedAt: null }) },
+    data: {
+      succeeded,
+      failed,
+      status,
+      ...(pending > 0 ? {} : { claimedAt: null, claimToken: null }),
+    },
   });
+}
+
+/** Lock the batch row before writing its items and renew the owner's claim. */
+export async function assertActionClaim(
+  db: Prisma.TransactionClient,
+  userId: string,
+  batchId: string,
+  claimToken: string,
+): Promise<void> {
+  const result = await db.mailActionBatch.updateMany({
+    where: { userId, id: batchId, status: "RUNNING", claimToken },
+    data: { claimedAt: new Date() },
+  });
+  if (result.count !== 1) throw new Error("Mail action batch claim was lost");
 }
 
 /**

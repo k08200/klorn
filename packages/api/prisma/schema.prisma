@@ -976,11 +976,13 @@ model MailActionBatch {
   undoExpiresAt DateTime
   undoneAt      DateTime?
   claimedAt     DateTime?
+  claimToken    String?
   createdAt     DateTime         @default(now())
   updatedAt     DateTime         @updatedAt
   items         MailActionItem[]
 
   @@index([userId, createdAt])
+  @@index([status, claimedAt])
 }
 
 /// One mail of a batch: the provider id and account it was acted on in, what
@@ -997,7 +999,7 @@ model MailActionItem {
   linkedInboxAccountId String?
   provider             String
   priorTier            String?
-  status               String          @default("PENDING") // PENDING | DONE | FAILED | UNDONE | UNDO_FAILED
+  status               String          @default("PENDING") // PENDING | IN_FLIGHT | DONE | FAILED | UNDONE | UNDO_FAILED
   failureCode          String?
   restoredMessageId    String?
   createdAt            DateTime        @default(now())

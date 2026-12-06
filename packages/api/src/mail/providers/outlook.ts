@@ -39,6 +39,7 @@
 
 import { logDbFailure } from "../../report-db-failure.js";
 import { markLinkedInboxForReconnect } from "../gmail.js";
+import type { MailAction } from "../mail-action-ledger.js";
 import { resolveOutlookBearer } from "../outlook-token.js";
 import { asciiLower } from "../text-normalize.js";
 import { SendOutcomeUnknownError } from "./send-outcome-unknown.js";
@@ -133,6 +134,33 @@ function requireGraphId(stableId: string, email: string): string {
 }
 
 type GraphCallResult = { ok: true; body: unknown } | MailActionFailure;
+
+const ACTION_FOLDER: Record<MailAction, string> = {
+  trash: FOLDER_TRASH,
+  archive: FOLDER_ARCHIVE,
+  spam: FOLDER_JUNK,
+  not_spam: FOLDER_INBOX,
+};
+
+/** Confirm a move from the immutable ID and the well-known folder in the same mailbox. */
+export async function outlookActionAtDestination(
+  userId: string,
+  messageId: string,
+  linkedInboxAccountId: string | null,
+  action: MailAction,
+): Promise<boolean> {
+  const ctx = await ctxFor(userId, linkedInboxAccountId);
+  if ("error" in ctx) return false;
+  const id = encodeURIComponent(requireGraphId(messageId, ctx.email));
+  const [message, folder] = await Promise.all([
+    graphCall(ctx, "GET", `/me/messages/${id}?$select=parentFolderId`),
+    graphCall(ctx, "GET", `/me/mailFolders/${ACTION_FOLDER[action]}?$select=id`),
+  ]);
+  if (!("ok" in message) || !("ok" in folder)) return false;
+  const folderId = (folder.body as { id?: unknown } | null)?.id;
+  const parentId = (message.body as { parentFolderId?: unknown } | null)?.parentFolderId;
+  return typeof folderId === "string" && folderId.length > 0 && parentId === folderId;
+}
 
 /** How long the next call may run: the plain limit, or what a reply's time budget has left. */
 function callTimeoutMs(ctx: OutlookCtx): number {
