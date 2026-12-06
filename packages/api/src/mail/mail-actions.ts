@@ -17,12 +17,14 @@
  *     one background batch per user at a time.
  */
 
-import { prisma } from "../db.js";
-import { logDbFailure } from "../report-db-failure.js";
+import { randomUUID } from "node:crypto";
+import { INTERACTIVE_TX_OPTIONS, prisma } from "../db.js";
+import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import type { InboxProviderName } from "./inbox-credentials.js";
 import { INLINE_LIMIT, runChunk } from "./mail-action-apply.js";
 import { drainBatch } from "./mail-action-drain.js";
 import {
+  assertActionClaim,
   createBatch,
   finishBatch,
   type LedgerTarget,
@@ -136,37 +138,21 @@ async function assertNoRunningBatch(userId: string): Promise<void> {
 const isUniqueViolation = (err: unknown) => (err as { code?: unknown } | null)?.code === "P2002";
 
 /** The batch row and its items, before anything runs. A lost race for the one background run is busy. */
-async function writeBatch(input: ExecuteInput, targets: LedgerTarget[], inline: boolean) {
+async function writeBatch(input: ExecuteInput, targets: LedgerTarget[], claimToken: string | null) {
   try {
-    if (!inline) await assertNoRunningBatch(input.userId);
+    if (!claimToken) await assertNoRunningBatch(input.userId);
     return await createBatch({
       userId: input.userId,
       action: input.action,
       source: input.source,
       planId: input.planId,
       targets,
-      claimed: inline,
+      claimToken,
     });
   } catch (err) {
     if (err instanceof MailActionBusyError || isUniqueViolation(err))
       throw new MailActionBusyError();
     throw new MailActionNotStartedError(err);
-  }
-}
-
-/** An inline run that broke: close its unrun items, so no resume ever runs them again. Fail-soft. */
-async function interruptInline(userId: string, batchId: string): Promise<void> {
-  try {
-    await prisma.mailActionItem.updateMany({
-      where: { userId, batchId, status: "PENDING" },
-      data: { status: "FAILED", failureCode: "INTERRUPTED" },
-    });
-    await finishBatch(userId, batchId);
-  } catch (err) {
-    logDbFailure("[MAIL-ACTIONS] could not close an interrupted batch", err, {
-      level: "error",
-      ids: { userId, batchId },
-    });
   }
 }
 
@@ -199,19 +185,43 @@ export async function executeMailAction(input: ExecuteInput): Promise<ExecuteRes
     return { batchId: null, status: "FAILED", requested: 0, succeeded: 0, failed: skipped };
   }
 
-  const inline = targets.length <= INLINE_LIMIT;
-  const batchId = await writeBatch(input, targets, inline);
-  if (!inline) {
+  const claimToken = targets.length <= INLINE_LIMIT ? randomUUID() : null;
+  const batchId = await writeBatch(input, targets, claimToken);
+  const running = {
+    batchId,
+    status: "RUNNING" as const,
+    requested: targets.length,
+    succeeded: 0,
+    failed: skipped,
+  };
+  if (!claimToken) {
     void drainBatch(input.userId, batchId);
-    return { batchId, status: "RUNNING", requested: targets.length, succeeded: 0, failed: skipped };
+    return running;
   }
   let outcomes: Map<string, RunOutcome>;
   try {
-    outcomes = await runChunk(input.userId, batchId, input.action, targets, input.explicit);
-    await finishBatch(input.userId, batchId);
+    outcomes = await runChunk(
+      input.userId,
+      batchId,
+      input.action,
+      targets,
+      input.explicit,
+      claimToken,
+    );
+    await prisma.$transaction(async (db) => {
+      await assertActionClaim(db, input.userId, batchId, claimToken);
+      await finishBatch(input.userId, batchId, db);
+    }, INTERACTIVE_TX_OPTIONS);
   } catch (err) {
-    await interruptInline(input.userId, batchId);
-    throw err;
+    // The request was accepted and may already have changed the mailbox.
+    // Return its existing batch id so the client can wait for recovery.
+    const ids = { userId: input.userId, batchId };
+    logDbFailure("[MAIL-ACTIONS] inline action awaiting recovery", err, { level: "error", ids });
+    captureDbFailure("[MAIL-ACTIONS] inline action awaiting recovery", err, {
+      tags: { scope: "mail-actions.inline" },
+      extra: ids,
+    });
+    return running;
   }
   const providerFailed = failuresOf(outcomes);
   const succeeded = targets.length - providerFailed.length;
