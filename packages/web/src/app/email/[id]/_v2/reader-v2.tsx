@@ -97,6 +97,8 @@ export interface ReaderV2Props {
   onToggleRead: () => void;
   onToggleStar: () => void;
   onUnsubscribe: () => void;
+  /** PR5 (`user.unsubscribeActions`): Unsubscribe in the header instead of More. */
+  unsubscribeInHeader: boolean;
   onRemind: (key: ReminderKey) => void;
   slots: ReaderSlots;
 }
@@ -323,6 +325,7 @@ export function ReaderV2(props: ReaderV2Props) {
     onToggleRead: props.onToggleRead,
     onToggleStar: props.onToggleStar,
     onUnsubscribe: props.onUnsubscribe,
+    unsubscribeInHeader: props.unsubscribeInHeader,
     onRemind: props.onRemind,
     onMoveLane: moveLane,
   };
@@ -373,6 +376,21 @@ export function ReaderV2(props: ReaderV2Props) {
             senderLabel={
               senderLabel.label && (
                 <SenderLabelMenu label={senderLabel.label} onCorrect={senderLabel.correct} />
+              )
+            }
+            unsubscribe={
+              props.unsubscribeInHeader &&
+              current.unsubscribe && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={actions.isDemo || actions.busy !== null}
+                  loading={actions.busy === "unsubscribe"}
+                  onClick={props.onUnsubscribe}
+                  className="max-rail:min-h-11"
+                >
+                  {t("emailDetail.toolbar.action.unsubscribe")}
+                </Button>
               )
             }
           />

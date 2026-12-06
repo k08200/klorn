@@ -22,6 +22,7 @@
  * badly with the cron-based scheduler. Each sync opens, fetches, closes.
  */
 
+import { listUnsubscribeAllOpenTo } from "../config.js";
 import { persistGmailEmail } from "../judge/email-firewall.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import {
@@ -48,6 +49,7 @@ import {
   envelopeSubject,
   MAX_STORED_CC_LENGTH,
 } from "./imap-envelope.js";
+import { imapHeaderFields, listUnsubscribeFromImapHeaders } from "./imap-list-unsubscribe.js";
 import { formatImapMessageId } from "./imap-message-id.js";
 import { reconcileInboxValidity, removeRecentlyMovedRows } from "./imap-poll-guards.js";
 import type { ImapProviderConfig } from "./imap-providers.js";
@@ -147,14 +149,12 @@ interface ImapFetchMessage {
   envelope?: ImapEnvelope | null;
   flags?: Set<string> | string[];
   bodyParts?: Map<string, Buffer>;
-  /// The top-level MIME headers asked for in MIME_HEADERS (raw header lines).
+  /// The top-level headers asked for by imapHeaderFields (raw header lines): the two
+  /// a MIME parser needs to decode BODY[TEXT] (imap-body.ts), and the List-Unsubscribe
+  /// pair while LIST_UNSUBSCRIBE_ALL_PROVIDERS is open to the user (imap-list-unsubscribe.ts).
   headers?: Buffer;
   source?: Buffer;
 }
-
-/// BODY[TEXT] carries no top-level headers; these two are what a MIME parser
-/// needs to decode it (imap-body.ts).
-const MIME_HEADERS = ["content-type", "content-transfer-encoding"];
 
 function textBodyOf(msg: ImapFetchMessage): Buffer | undefined {
   return msg.bodyParts?.get("text") ?? msg.bodyParts?.get("TEXT");
@@ -175,12 +175,15 @@ type PersistCall = [
  * the poll and by the targeted re-sync after an undo, so both write a row the same
  * way. Pure: the poll runs it outside its per-message error handling, as it always
  * has. `decoded` is the decoded body (decodeImapBody: linear, never throws).
+ * `withListUnsubscribe`: the fetch asked for the List-Unsubscribe headers, so their
+ * parsed targets are persisted (absent from the call otherwise, as before).
  */
 function toPersistCall(
   args: SyncArgs,
   msg: ImapFetchMessage,
   decoded: ImapBody,
   attachments: RawEmailAttachment[],
+  withListUnsubscribe: boolean,
 ): PersistCall {
   const bodyText = decoded.text;
   const env = msg.envelope ?? {};
@@ -230,6 +233,7 @@ function toPersistCall(
       attachments,
       // Finds the message for its attachments after it leaves INBOX (attachment-bytes.ts).
       messageIdHeader: envelopeMessageId(env.messageId),
+      ...(withListUnsubscribe ? (listUnsubscribeFromImapHeaders(msg.headers) ?? {}) : {}),
     },
     {
       linkedInboxAccountId: args.linkedInboxAccountId ?? null,
@@ -349,6 +353,8 @@ export async function syncImapInbox(args: SyncArgs): Promise<SyncResult> {
       }
       const from = Math.max(1, totalMessages - limit + 1);
       const range = `${from}:${totalMessages}`;
+      // Once per poll: a flip mid-window would mix rows with and without the headers.
+      const withListUnsubscribe = listUnsubscribeAllOpenTo(args.userId);
 
       // IMAP FETCH returns an async iterable. Pull envelope + a small
       // body part (plain text first). The full RFC822 body is too large
@@ -360,7 +366,7 @@ export async function syncImapInbox(args: SyncArgs): Promise<SyncResult> {
           flags: true,
           // Whole TEXT for a fixed host; a bounded slice for a user-supplied one.
           bodyParts: [textBodyPart(args.provider)],
-          headers: MIME_HEADERS,
+          headers: imapHeaderFields(withListUnsubscribe),
         },
         { uid: false },
       )) {
@@ -373,7 +379,7 @@ export async function syncImapInbox(args: SyncArgs): Promise<SyncResult> {
 
         const decoded = decodeImapBody(msg.headers, textBodyOf(msg), bodyCompleteness(args, msg));
         const attachments = await attachmentsOf(args, msg, stableId);
-        const persistCall = toPersistCall(args, msg, decoded, attachments);
+        const persistCall = toPersistCall(args, msg, decoded, attachments, withListUnsubscribe);
 
         try {
           const persisted = await persistGmailEmail(args.userId, ...persistCall);
@@ -472,6 +478,7 @@ export async function syncImapMessage(args: SyncMessageArgs): Promise<{ emailId:
     await client.connect();
     const lock = await client.getMailboxLock("INBOX");
     try {
+      const withListUnsubscribe = listUnsubscribeAllOpenTo(args.userId);
       for await (const raw of client.fetch(
         String(args.uid),
         // The same slice as the poll (whole TEXT for a fixed host): an undo must be able to
@@ -480,7 +487,7 @@ export async function syncImapMessage(args: SyncMessageArgs): Promise<{ emailId:
           envelope: true,
           flags: true,
           bodyParts: [textBodyPart(args.provider)],
-          headers: MIME_HEADERS,
+          headers: imapHeaderFields(withListUnsubscribe),
         },
         { uid: true },
       )) {
@@ -488,7 +495,7 @@ export async function syncImapMessage(args: SyncMessageArgs): Promise<{ emailId:
         const stableId = formatImapMessageId(args.provider.idPrefix, args.email, msg.uid);
         const attachments = await attachmentsOf(args, msg, stableId);
         const decoded = decodeImapBody(msg.headers, textBodyOf(msg), bodyCompleteness(args, msg));
-        const persistCall = toPersistCall(args, msg, decoded, attachments);
+        const persistCall = toPersistCall(args, msg, decoded, attachments, withListUnsubscribe);
         const persisted = await persistGmailEmail(args.userId, ...persistCall);
         return { emailId: persisted.emailId };
       }

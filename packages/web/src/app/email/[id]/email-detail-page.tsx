@@ -15,6 +15,7 @@ import { TrustBadgeChip } from "../../../components/trust-badge";
 import Button from "../../../components/ui/button";
 import ErrorAlert from "../../../components/ui/error-alert";
 import LoadingState from "../../../components/ui/loading-state";
+import { UnsubscribeSheet } from "../../../components/unsubscribe-sheet";
 import { API_BASE, apiFetch, authHeaders } from "../../../lib/api";
 import { useAuth } from "../../../lib/auth";
 import { isEntitlementRefusal } from "../../../lib/entitlement";
@@ -22,6 +23,7 @@ import { useT } from "../../../lib/i18n";
 import { linkifyText } from "../../../lib/linkify";
 import { openExternal } from "../../../lib/native/shell";
 import { queryKeys } from "../../../lib/query-keys";
+import { type SenderRef, unsubscribeOutcomeMessage } from "../../../lib/sender-unsubscribe";
 import { captureClientError } from "../../../lib/sentry";
 import { serverErrorMessage } from "../../../lib/server-error";
 import { useKeyboardTriage } from "../../../lib/use-hotkeys";
@@ -211,7 +213,11 @@ function EmailDetailView() {
   // MAIL_V2 (productization plan P5b): the v2 reader shares this component's
   // state and handlers and replaces only what is rendered. Anything but an
   // explicit `true` keeps the legacy reader below exactly as it was.
-  const mailV2 = useAuth().user?.mailV2 === true;
+  const { user } = useAuth();
+  const mailV2 = user?.mailV2 === true;
+  // PR5: unsubscribe confirms in a sheet with "also archive existing mail" (server flag).
+  const unsubscribeActions = user?.unsubscribeActions === true;
+  const [unsubscribeTarget, setUnsubscribeTarget] = useState<SenderRef | null>(null);
   const reader = useReaderContext(id, mailV2);
   const doneFeedback = useDoneFeedback();
   const [email, setEmail] = useState<EmailDetail | null>(null);
@@ -709,6 +715,10 @@ function EmailDetailView() {
 
   const unsubscribeNow = async () => {
     if (!id || actionBusy) return;
+    if (unsubscribeActions) {
+      setUnsubscribeTarget({ emailId: email?.id ?? id });
+      return;
+    }
     setActionBusy("unsubscribe");
     setError(null);
     try {
@@ -814,119 +824,141 @@ function EmailDetailView() {
     if (focusReplyOnOpen && emailLoaded) focusReplyEntry();
   }, [focusReplyOnOpen, emailLoaded]);
 
+  const unsubscribeSheet = (
+    <UnsubscribeSheet
+      target={unsubscribeTarget}
+      onClose={() => setUnsubscribeTarget(null)}
+      onDone={(result) => {
+        setUnsubscribeTarget(null);
+        const message = unsubscribeOutcomeMessage(result);
+        toast(t(message.key, message.vars), "success");
+        // The open mail was the sender's: an archive took it (and its neighbours) away.
+        if (result.archive && result.archive.status !== "SKIPPED") {
+          refreshList();
+          leave("/email");
+        }
+      }}
+    />
+  );
+
   if (mailV2) {
     return (
-      <ReaderV2
-        emailId={id}
-        email={email}
-        loading={loading}
-        error={error}
-        onDismissError={() => setError(null)}
-        onRetry={() => void load()}
-        reader={reader}
-        facts={{
-          priority: email && email.priority !== "NORMAL" ? priorityLabel(t, email.priority) : null,
-          category: email?.category ? categoryLabel(t, email.category) : null,
-        }}
-        busy={actionBusy}
-        reminderBusy={reminderBusy !== null}
-        keyboardTriage={keyboardTriage}
-        laneMove={laneMove}
-        undo={{ notice: undoNotice, onUndo: undoLastAction, onDismiss: dismissUndoNotice }}
-        onOpen={openInReader}
-        onReply={focusReplyEntry}
-        onDraft={() => {
-          focusReplyEntry();
-          void generateReplyDraft();
-        }}
-        drafting={drafting}
-        replySentCount={replySentCount}
-        onArchive={() => void doneFromV2Reader()}
-        onDelete={deleteEmailNow}
-        onToggleRead={toggleRead}
-        onToggleStar={toggleStar}
-        onUnsubscribe={unsubscribeNow}
-        onRemind={(key) => void createEmailReminder({ key, label: t(REMINDER_LABEL_KEYS[key]) })}
-        slots={
-          email
-            ? {
-                thread:
-                  thread && thread.messages.length > 1 ? (
-                    <ThreadContextPanel currentEmailId={email.id} thread={thread} />
-                  ) : null,
-                reply: (layout) => (
-                  <>
-                    <SmartActionsRow emailId={email.id} className="mb-3" />
-                    {proGate === "reply" && <ProFeatureNotice className="mb-3" />}
-                    <ReplyDraftBox
-                      layout={layout}
-                      presets="collapsed"
-                      draft={draft}
-                      intent={draftIntent}
-                      drafting={drafting}
-                      sending={sendingDraft}
-                      savingGmailDraft={savingGmailDraft}
-                      gmailDraftUrl={gmailDraftUrl}
-                      attachments={email.attachments ?? []}
-                      candidateProfile={email.candidateProfile ?? null}
-                      selectedAttachmentIds={selectedDraftAttachmentIds}
-                      includeBriefAttachment={includeBriefAttachment}
-                      onSelectedAttachmentIdsChange={setSelectedDraftAttachmentIds}
-                      onIncludeBriefAttachmentChange={setIncludeBriefAttachment}
-                      onIntentChange={setDraftIntent}
-                      onGenerate={generateReplyDraft}
-                      onDraftChange={setDraft}
-                      onSaveGmailDraft={saveGmailDraft}
-                      onSend={sendReplyDraft}
-                    />
-                  </>
-                ),
-                candidate: email.candidateProfile ? (
-                  <CandidateProfileCard
-                    profile={email.candidateProfile}
-                    intake={email.candidateIntake ?? null}
-                    updating={updatingCandidate}
-                    onUpdate={updateCandidateIntake}
-                  />
-                ) : null,
-                attachments:
-                  email.attachments && email.attachments.length > 0 ? (
-                    <AttachmentAnalysis
-                      emailId={email.id}
-                      attachments={email.attachments}
-                      onReanalyze={reanalyzeAttachments}
-                      onOcr={runAttachmentOcr}
-                      onSaveCorrection={saveAttachmentCorrection}
-                      reanalyzing={reanalyzing}
-                      ocring={ocring}
-                      savingCorrectionId={savingAttachmentCorrection}
+      <>
+        <ReaderV2
+          emailId={id}
+          email={email}
+          loading={loading}
+          error={error}
+          onDismissError={() => setError(null)}
+          onRetry={() => void load()}
+          reader={reader}
+          facts={{
+            priority:
+              email && email.priority !== "NORMAL" ? priorityLabel(t, email.priority) : null,
+            category: email?.category ? categoryLabel(t, email.category) : null,
+          }}
+          busy={actionBusy}
+          reminderBusy={reminderBusy !== null}
+          keyboardTriage={keyboardTriage}
+          laneMove={laneMove}
+          undo={{ notice: undoNotice, onUndo: undoLastAction, onDismiss: dismissUndoNotice }}
+          onOpen={openInReader}
+          onReply={focusReplyEntry}
+          onDraft={() => {
+            focusReplyEntry();
+            void generateReplyDraft();
+          }}
+          drafting={drafting}
+          replySentCount={replySentCount}
+          onArchive={() => void doneFromV2Reader()}
+          onDelete={deleteEmailNow}
+          onToggleRead={toggleRead}
+          onToggleStar={toggleStar}
+          onUnsubscribe={unsubscribeNow}
+          unsubscribeInHeader={unsubscribeActions}
+          onRemind={(key) => void createEmailReminder({ key, label: t(REMINDER_LABEL_KEYS[key]) })}
+          slots={
+            email
+              ? {
+                  thread:
+                    thread && thread.messages.length > 1 ? (
+                      <ThreadContextPanel currentEmailId={email.id} thread={thread} />
+                    ) : null,
+                  reply: (layout) => (
+                    <>
+                      <SmartActionsRow emailId={email.id} className="mb-3" />
+                      {proGate === "reply" && <ProFeatureNotice className="mb-3" />}
+                      <ReplyDraftBox
+                        layout={layout}
+                        presets="collapsed"
+                        draft={draft}
+                        intent={draftIntent}
+                        drafting={drafting}
+                        sending={sendingDraft}
+                        savingGmailDraft={savingGmailDraft}
+                        gmailDraftUrl={gmailDraftUrl}
+                        attachments={email.attachments ?? []}
+                        candidateProfile={email.candidateProfile ?? null}
+                        selectedAttachmentIds={selectedDraftAttachmentIds}
+                        includeBriefAttachment={includeBriefAttachment}
+                        onSelectedAttachmentIdsChange={setSelectedDraftAttachmentIds}
+                        onIncludeBriefAttachmentChange={setIncludeBriefAttachment}
+                        onIntentChange={setDraftIntent}
+                        onGenerate={generateReplyDraft}
+                        onDraftChange={setDraft}
+                        onSaveGmailDraft={saveGmailDraft}
+                        onSend={sendReplyDraft}
+                      />
+                    </>
+                  ),
+                  candidate: email.candidateProfile ? (
+                    <CandidateProfileCard
+                      profile={email.candidateProfile}
+                      intake={email.candidateIntake ?? null}
+                      updating={updatingCandidate}
+                      onUpdate={updateCandidateIntake}
                     />
                   ) : null,
-                analysis: (
-                  <>
-                    {proGate === "summary" && <ProFeatureNotice className="mb-3" />}
-                    <KlornAnalysis
-                      quiet
-                      email={email}
-                      onReplyStateChange={doneFeedback.onReplyStateChange}
-                      onPriorityChange={(priority) =>
-                        setEmail((prev) => (prev ? { ...prev, priority } : prev))
-                      }
-                      onSummarize={summarize}
-                      summarizing={summarizing}
-                    />
-                  </>
-                ),
-                context: (
-                  <>
-                    <ThreadBriefCard emailId={email.id} />
-                    <SenderContextCard emailId={email.id} />
-                  </>
-                ),
-              }
-            : EMPTY_READER_SLOTS
-        }
-      />
+                  attachments:
+                    email.attachments && email.attachments.length > 0 ? (
+                      <AttachmentAnalysis
+                        emailId={email.id}
+                        attachments={email.attachments}
+                        onReanalyze={reanalyzeAttachments}
+                        onOcr={runAttachmentOcr}
+                        onSaveCorrection={saveAttachmentCorrection}
+                        reanalyzing={reanalyzing}
+                        ocring={ocring}
+                        savingCorrectionId={savingAttachmentCorrection}
+                      />
+                    ) : null,
+                  analysis: (
+                    <>
+                      {proGate === "summary" && <ProFeatureNotice className="mb-3" />}
+                      <KlornAnalysis
+                        quiet
+                        email={email}
+                        onReplyStateChange={doneFeedback.onReplyStateChange}
+                        onPriorityChange={(priority) =>
+                          setEmail((prev) => (prev ? { ...prev, priority } : prev))
+                        }
+                        onSummarize={summarize}
+                        summarizing={summarizing}
+                      />
+                    </>
+                  ),
+                  context: (
+                    <>
+                      <ThreadBriefCard emailId={email.id} />
+                      <SenderContextCard emailId={email.id} />
+                    </>
+                  ),
+                }
+              : EMPTY_READER_SLOTS
+          }
+        />
+        {unsubscribeSheet}
+      </>
     );
   }
 
@@ -1155,6 +1187,7 @@ function EmailDetailView() {
           </div>
         </article>
       )}
+      {unsubscribeSheet}
     </div>
   );
 }

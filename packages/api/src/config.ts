@@ -314,16 +314,22 @@ export function deviceCalendarEnabled(): boolean {
   );
 }
 // Subscriptions: the per-sender, per-account bulk unsubscriber (Mail →
-// Subscriptions). OFF by default (repo doctrine). While off, GET
-// /api/email/subscriptions and POST /api/email/subscriptions/unsubscribe answer
-// Fastify's default 404 (darkRouteGate), and the web hides its entry point.
+// Subscriptions). OFF by default (repo doctrine). Takes the rollout cohort
+// (flagMode below; docs/design/mail-cleanup-actions.md, PR5): `cohort` opens the
+// routes only to ROLLOUT_COHORT_USER_IDS. While off, GET /api/email/subscriptions
+// and POST /api/email/subscriptions/unsubscribe answer Fastify's default 404
+// (darkRouteGate), even unauthenticated, and the web hides its entry point.
 // User-initiated only: nothing runs on a schedule, and it never touches the
 // separate AUTO_UNSUBSCRIBE_ENABLED classification-time path. Read at request
 // time with the same lenient truthy parse, so a flip needs no redeploy.
+export const BULK_UNSUBSCRIBE_FLAG = "BULK_UNSUBSCRIBE_ENABLED";
+export const BULK_UNSUBSCRIBE_FLAGS = [BULK_UNSUBSCRIBE_FLAG] as const;
+/** Not off: the Subscriptions routes exist (who may use them is bulkUnsubscribeOpenTo). */
 export function bulkUnsubscribeEnabled(): boolean {
-  return ["true", "1", "yes", "on"].includes(
-    (process.env.BULK_UNSUBSCRIBE_ENABLED ?? "").trim().toLowerCase(),
-  );
+  return flagMode(BULK_UNSUBSCRIBE_FLAG) !== "off";
+}
+export function bulkUnsubscribeOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, BULK_UNSUBSCRIBE_FLAGS);
 }
 // The drive: a metadata index of files across sources — step D2 of
 // docs/providers/unified-platform-plan.md. OFF by default (repo doctrine). While
@@ -809,6 +815,39 @@ export function mailCleanupOpenTo(userId: string): boolean {
 }
 export function mailSpamActionsOpenTo(userId: string): boolean {
   return featureOpenTo(userId, MAIL_SPAM_ACTION_FLAGS);
+}
+
+// Unsubscribe for every provider (docs/design/mail-cleanup-actions.md, PR5). OFF
+// by default (repo doctrine); takes the rollout cohort like the flags above.
+//   - LIST_UNSUBSCRIBE_ALL_PROVIDERS alone: the IMAP poll also fetches the
+//     List-Unsubscribe headers, and an Outlook mail's headers are read lazily
+//     (when the reader opens it or an unsubscribe is asked for), so the existing
+//     Unsubscribe works for those accounts too. Off: both are exactly as before.
+//   - With MAIL_CLEANUP_ENABLED as well (`user.unsubscribeActions`): the
+//     combined "unsubscribe + archive existing" route under /api/email/senders,
+//     its ledger entries; and with BULK_UNSUBSCRIBE_ENABLED too, the
+//     Subscriptions page's multi-select. While any is off those routes answer the
+//     default 404, even unauthenticated. Read per call: a flip needs no redeploy.
+export const LIST_UNSUBSCRIBE_FLAG = "LIST_UNSUBSCRIBE_ALL_PROVIDERS";
+export const LIST_UNSUBSCRIBE_FLAGS = [LIST_UNSUBSCRIBE_FLAG] as const;
+export const UNSUBSCRIBE_ACTION_FLAGS = [MAIL_CLEANUP_FLAG, LIST_UNSUBSCRIBE_FLAG] as const;
+export const BULK_SENDER_UNSUBSCRIBE_FLAGS = [
+  BULK_UNSUBSCRIBE_FLAG,
+  MAIL_CLEANUP_FLAG,
+  LIST_UNSUBSCRIBE_FLAG,
+] as const;
+export function listUnsubscribeAllOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, LIST_UNSUBSCRIBE_FLAGS);
+}
+/** None of the combined action's flags is off: its routes exist. */
+export function unsubscribeActionsLive(): boolean {
+  return UNSUBSCRIBE_ACTION_FLAGS.every((name) => flagMode(name) !== "off");
+}
+export function unsubscribeActionsOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, UNSUBSCRIBE_ACTION_FLAGS);
+}
+export function bulkSenderUnsubscribeLive(): boolean {
+  return BULK_SENDER_UNSUBSCRIBE_FLAGS.every((name) => flagMode(name) !== "off");
 }
 
 // Slack integration v1 (docs/providers/slack.md): an internal Slack app per

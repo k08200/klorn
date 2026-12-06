@@ -26,6 +26,8 @@ describe("the cohort-gated routes", () => {
     "vault-export.ts",
     "rules-dsl.ts",
     "email-actions.ts",
+    "email-senders.ts",
+    "email-subscriptions.ts",
     "slack-connection.ts",
     "kakao-import.ts",
   ])("%s checks the cohort right after requireAuth on every route", (file) => {
