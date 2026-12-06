@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Observation
 
@@ -316,6 +317,11 @@ final class AppModel {
     @ObservationIgnored var linkClock: @MainActor () -> Date = { Date() }
 
     private let api: APIClient
+    private let verificationAlertsEnabled: Bool
+    @ObservationIgnored private var verificationAlertTask: Task<Void, Never>?
+    @ObservationIgnored private var verificationWakePending = false
+    @ObservationIgnored private var verificationSeen: [String: Date] = [:]
+    @ObservationIgnored private var verificationClipboardCount: Int?
     /// Where the session token lives. Every token read and write in the model
     /// goes through this, so a harness that injects an in-memory store cannot
     /// reach the Keychain.
@@ -365,6 +371,7 @@ final class AppModel {
         // The shipped app (Keychain token) persists the ledger; a harness
         // model with an injected token store never touches UserDefaults.
         let persists = tokenStore is KeychainTokenStore
+        self.verificationAlertsEnabled = persists
         self.pushLedgerStore = pushLedgerStore
             ?? (persists ? UserDefaultsPushLedgerStore() : InMemoryPushLedgerStore())
         self.meetingAlertStore = persists
@@ -1129,6 +1136,7 @@ final class AppModel {
         // them. A socket opened under the PREVIOUS token would also 4001-loop
         // forever (RealtimeClient captures its token once). Both stop here.
         stopPolling()
+        resetVerificationAlerts()
         realtime?.stop()
         realtime = nil
         // The permission record and the Open-at-login offer are per session,
@@ -2546,6 +2554,7 @@ final class AppModel {
         // First: from here on, nothing the leaving session started is current.
         sessionGeneration += 1
         stopPolling()
+        resetVerificationAlerts()
         linkWatchTask?.cancel()
         linkWatchTask = nil
         linkAccountError = nil
@@ -3090,6 +3099,7 @@ final class AppModel {
 
     func loadQueue() async {
         let session = sessionGeneration
+        startVerificationAlertRefresh()
         isLoadingQueue = true
         defer { if isCurrent(session) { isLoadingQueue = false } }
         // Piggyback on the same cadence as the queue (poll + WS wake) without
@@ -3175,7 +3185,15 @@ final class AppModel {
     /// anyway). Server-side, MEETING mail rings under the same "email_urgent"
     /// category as PUSH (judge/firewall-push.ts), so both follow "Urgent
     /// email" here too.
-    private func reconcileBanners(_ mail: BannerMail, session: Int) async {
+    private func reconcileBanners(_ incoming: BannerMail, session: Int) async {
+        // Allow the dedicated alert to take priority over a generic verification
+        // preview, without delaying ordinary mail-only snapshots.
+        if incoming.push.contains(where: VerificationAlert.isSensitive)
+            || incoming.meeting.contains(where: VerificationAlert.isSensitive) {
+            await verificationAlertTask?.value
+        }
+        guard isCurrent(session) else { return }
+        let mail = incoming.withoutAlreadyAnnouncedVerification(Set(verificationSeen.keys))
         let owner = SessionIdentity.userId(fromToken: tokenStore.load())
         let now = bannerClock()
         let ledger = PushLedger.resolve(stored: pushLedgerStore.load(), owner: owner)
@@ -3339,11 +3357,79 @@ final class AppModel {
     func realtimeDidWake(session: Int) -> Bool {
         // The bell follows every wake, whatever the queue load is doing.
         if isCurrent(session), opensRealtime { notificationCenter.nudge() }
+        if isCurrent(session), isLoadingQueue { startVerificationAlertRefresh() }
         // Skip if a load is already in flight — avoids overlapping refetches
         // if the server bursts events.
         guard isCurrent(session), !isLoadingQueue else { return false }
         Task { await loadQueue() }
         return true
+    }
+
+    private func startVerificationAlertRefresh() {
+        guard verificationAlertsEnabled, settings.notificationsEnabled, phase == .signedIn,
+              automation.allowsInterrupt(for: .emailUrgent) else { return }
+        if verificationAlertTask != nil {
+            verificationWakePending = true
+            return
+        }
+        let session = sessionGeneration
+        verificationAlertTask = Task { [weak self] in
+            guard let self else { return }
+            await refreshVerificationAlerts(session: session)
+            guard isCurrent(session) else { return }
+            verificationAlertTask = nil
+            if verificationWakePending {
+                verificationWakePending = false
+                startVerificationAlertRefresh()
+            }
+        }
+    }
+
+    private func refreshVerificationAlerts(session: Int) async {
+        guard await pushNotifier.permission() == .authorized, isCurrent(session) else { return }
+        guard let response = try? await api.get(
+            VerificationAlert.path, timeout: 8, as: VerificationAlertList.self),
+              isCurrent(session), settings.notificationsEnabled,
+              automation.allowsInterrupt(for: .emailUrgent) else { return }
+        let now = Date()
+        verificationSeen = verificationSeen.filter { $0.value > now }
+        for alert in response.items.prefix(5) {
+            guard let expiry = alert.expiration, expiry > now,
+                  VerificationAlert.id(from: VerificationAlert.prefix + alert.id) != nil,
+                  verificationSeen[alert.id] == nil else { continue }
+            verificationSeen[alert.id] = expiry
+            pushNotifier.post(alert.banner())
+        }
+    }
+
+    /// The unlocked notification action, not opening the mail, requests the code.
+    func copyVerificationCode(emailID: String, to pasteboard: NSPasteboard = .general) async -> String? {
+        let session = sessionGeneration
+        let code = try? await api.verificationCode(emailID: emailID)
+        guard isCurrent(session), phase == .signedIn else { return nil }
+        guard let code, let count = VerificationCodeClipboard.write(code, to: pasteboard) else {
+            return L("verification.banner.unavailable")
+        }
+        if pasteboard.name == .general { verificationClipboardCount = count }
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(45))
+            VerificationCodeClipboard.clear(pasteboard, ifUnchanged: count)
+            if pasteboard.name == .general, self?.verificationClipboardCount == count {
+                self?.verificationClipboardCount = nil
+            }
+        }
+        return nil
+    }
+
+    private func resetVerificationAlerts() {
+        verificationAlertTask?.cancel()
+        verificationAlertTask = nil
+        verificationWakePending = false
+        verificationSeen = [:]
+        if let count = verificationClipboardCount {
+            VerificationCodeClipboard.clear(.general, ifUnchanged: count)
+        }
+        verificationClipboardCount = nil
     }
 
     private func startPolling() {
