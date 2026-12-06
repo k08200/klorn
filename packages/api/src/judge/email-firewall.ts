@@ -31,6 +31,7 @@ import {
 } from "../mail/list-unsubscribe.js";
 import { mailActionsFor } from "../mail/providers/dispatch.js";
 import { reserveAutoUnsubscribe } from "../mail/unsubscribe-quota.js";
+import { isVerificationSubject } from "../mail/verification-code.js";
 import { notifyConversationsUpdated } from "../notify/conversations-updated.js";
 import { getUserNotificationLanguage } from "../notify/notification-strings.js";
 import { extractAndUpsertCommitmentsFromText } from "../pim/commitment-ingestion.js";
@@ -231,6 +232,17 @@ export async function persistGmailEmail(
       ...(email.messageIdHeader ? { messageIdHeader: email.messageIdHeader } : {}),
     },
   });
+  // Gmail code alerts are time-bound. Wake the Mac after the row commits;
+  // neither the code nor any mail text travels in the wake frame.
+  if (
+    !options.restoreEmailId &&
+    !email.isRead &&
+    email.labels.includes("INBOX") &&
+    !email.gmailId.includes(":") &&
+    isVerificationSubject(email.subject)
+  ) {
+    notifyConversationsUpdated(userId);
+  }
   if (email.attachments.length > 0) {
     await upsertEmailAttachments({
       userId,

@@ -931,3 +931,8 @@
 "approvals.manage.a11yHint" = "브라우저에서 Klorn의 어시스턴트 설정을 엽니다.";
 "approvals.allowed" = "허락한 사람";
 "approvals.checking" = "바뀐 내용을 확인하는 중…";
+"verification.banner.title" = "인증 메일";
+"verification.banner.body" = "이 알림에서 인증코드를 복사할 수 있어요.";
+"verification.banner.copy" = "코드 복사";
+"verification.banner.unavailable" = "인증코드를 가져올 수 없거나 시간이 지났습니다.";
+"verification.banner.open" = "Klorn에서 메일을 확인하세요.";

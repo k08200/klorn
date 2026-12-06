@@ -192,6 +192,11 @@ struct PushBanner: Equatable, Sendable {
     /// when the store already holds it. Its verified quote is the reason line
     /// the server rang with (NC1); without one, the judge's reason on the item.
     static func make(for item: FirewallItem, row: NotificationWire? = nil) -> PushBanner {
+        if VerificationAlert.isSensitive(item) {
+            return PushBanner(
+                identifier: PushNotifier.notificationIdentifier(for: item.id),
+                title: L("verification.banner.title"), body: L("verification.banner.open"))
+        }
         let words = MailBannerContent.lines(
             from: item.email?.from.map(decodeHTMLEntities),
             subject: decodeHTMLEntities(item.email?.subject ?? item.title),
@@ -280,6 +285,14 @@ struct BannerMail: Equatable, Sendable {
 
     static func from(_ response: FirewallResponse) -> BannerMail {
         BannerMail(push: response.items(for: .push), meeting: response.items(for: .meeting))
+    }
+
+    func withoutAlreadyAnnouncedVerification(_ ids: Set<String>) -> BannerMail {
+        func unannounced(_ item: FirewallItem) -> Bool {
+            guard let id = item.email?.emailDbId else { return true }
+            return !ids.contains(id)
+        }
+        return BannerMail(push: push.filter(unannounced), meeting: meeting.filter(unannounced))
     }
 }
 
@@ -646,6 +659,7 @@ enum PushNotifier {
         identifier: String,
         isKnownItem: (String) -> Bool
     ) -> NotificationTapAction {
+        if VerificationAlert.id(from: identifier) != nil { return .openApp }
         if identifier.hasPrefix(meetingPrefix) {
             return .openMeeting(eventID: String(identifier.dropFirst(meetingPrefix.count)))
         }

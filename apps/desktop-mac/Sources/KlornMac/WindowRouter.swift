@@ -162,6 +162,11 @@ final class WindowRouter {
                 guard let failure = await self?.model.dismissFromBanner(itemID: itemID) else { return }
                 self?.showBannerActionFailure(itemID: itemID, failure)
             }
+        case .copyVerificationCode(let emailID):
+            Task { [weak self] in
+                guard let self, let failure = await model.copyVerificationCode(emailID: emailID) else { return }
+                self.showBannerActionFailure(itemID: "", failure)
+            }
         case .tap, .join:
             return
         }
