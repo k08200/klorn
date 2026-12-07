@@ -26,6 +26,7 @@ import { useMediaQuery } from "../../lib/use-media-query";
 import { useDisplayTimeZone } from "../../lib/use-time-zone";
 import { AssistantColumn } from "./assistant-column";
 import { CalendarColumn } from "./calendar-column";
+import { CustomerReplies } from "./customer-replies";
 import { RecentFilesBlock } from "./files-block";
 import { MailColumn, type TimeContext } from "./mail-column";
 import { PhoneToday } from "./phone-today";
@@ -77,6 +78,7 @@ export function TodayView() {
   return (
     <div className={`${PAGE_SHELL} flex flex-col gap-6`}>
       <TodayHeader time={time} accounts={accounts} showAccounts={!noSource} />
+      {!noSource && <CustomerReplies time={time} />}
       {!noSource && <AlertHealthBanner place="today" />}
       {noSource ? (
         <EmptyState

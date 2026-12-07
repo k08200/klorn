@@ -1,3 +1,4 @@
+import type { CustomerRepliesResponse } from "@klorn/contract";
 import { expect, type Page, test } from "@playwright/test";
 
 /**
@@ -137,7 +138,14 @@ function emailList(url: URL) {
   return empty;
 }
 
-async function openToday(page: Page) {
+async function openToday(
+  page: Page,
+  customerReplies: () => CustomerRepliesResponse = () => ({
+    replies: [],
+    gmailCheckIncomplete: false,
+    nextCursor: null,
+  }),
+) {
   await page.addInitScript(() => {
     localStorage.setItem("klorn-token", "test-token");
     localStorage.setItem("klorn-profile", JSON.stringify({ language: "ko" }));
@@ -148,6 +156,7 @@ async function openToday(page: Page) {
       "/api/auth/me": () => ({ user: SIGNED_IN_USER }),
       "/api/email": () => emailList(url),
       "/api/email/lane-counts": () => LANE_COUNTS,
+      "/api/inbox/customer-replies": customerReplies,
       "/api/calendar": () => ({ events: calendarEvents() }),
       "/api/notifications": () => ({ notifications: [] }),
       "/api/notifications/alert-endpoints": () => ({ endpoints: [] }),
@@ -204,6 +213,35 @@ test.use({ timezoneId: "Asia/Seoul" });
 
 test.describe("phone 393×852", () => {
   test.use({ viewport: { width: 393, height: 852 } });
+
+  test("renders the customer deadline and refreshes when an outstanding reply is sent", async ({
+    page,
+  }) => {
+    const reply = {
+      emailId: "quote-request",
+      threadKey: "quote-thread",
+      from: "Dana Park <dana@example.com>",
+      subject: "견적 문의",
+      reason: "오늘 오후 5시까지 회신 부탁드립니다.",
+      deadline: "오늘 오후 5시",
+      dueAt: "2026-12-07T08:00:00.000Z",
+      overdue: true,
+    };
+    let replied = false;
+    await openToday(page, () => ({
+      replies: replied ? [] : [reply],
+      gmailCheckIncomplete: false,
+      nextCursor: null,
+    }));
+    const section = page.getByRole("region", { name: "오늘 답장할 고객" });
+    await expect(section.getByText(reply.reason)).toBeVisible();
+    await expect(section.getByText("마감 지남", { exact: false })).toBeVisible();
+    await expect(section.getByRole("link")).toHaveAttribute("href", /quote-request.*focus=reply/);
+    replied = true;
+    await page.evaluate(() => window.dispatchEvent(new Event("conversations-updated")));
+    await expect(section.getByRole("link")).toHaveCount(0);
+    await expect(section.getByText("오늘까지 답장해야 할", { exact: false })).toBeVisible();
+  });
 
   test("headline counts Today's PUSH, cards say why, targets are 44px", async ({ page }) => {
     await openToday(page);

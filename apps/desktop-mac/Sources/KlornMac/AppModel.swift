@@ -2404,7 +2404,11 @@ final class AppModel {
     /// Open a search hit in the reading pane. Reuses the email-detail fetch;
     /// the row is not a FirewallItem, so firewall actions simply don't show.
     func selectSearchResult(_ hit: EmailSearchItem) async {
-        selectedItemId = hit.id
+        await selectEmail(id: hit.id)
+    }
+
+    func selectEmail(id: String) async {
+        selectedItemId = id
         emailError = nil
         openedEmail = nil
         let session = sessionGeneration
@@ -2412,12 +2416,12 @@ final class AppModel {
         defer { if isCurrent(session) { isLoadingEmail = false } }
         do {
             let detail = try await api.get(
-                emailDetailPath(id: hit.id, lang: L10n.resolvedCode(override: L10n.override)), as: EmailDetail.self)
+                emailDetailPath(id: id, lang: L10n.resolvedCode(override: L10n.override)), as: EmailDetail.self)
             guard isCurrent(session) else { return }
             openedEmail = detail
             // Same contract as openItem: explicit PATCH write, never a GET
             // side effect; failures degrade to leaving the mail unread.
-            markOpened(hit.id)
+            markOpened(id)
         } catch _ where !isCurrent(session) {
             return
         } catch APIError.unauthorized {
@@ -2846,6 +2850,16 @@ final class AppModel {
         } catch {
             Log.app.debug("briefing fetch failed: \(String(describing: error), privacy: .private)")
         }
+    }
+
+    func loadCustomerReplies(cursor: String?) async throws -> TodayCustomerRepliesPage {
+        let session = sessionGeneration
+        var query = URLComponents()
+        query.path = "/api/inbox/customer-replies"
+        if let cursor { query.queryItems = [URLQueryItem(name: "cursor", value: cursor)] }
+        let page = try await api.get(query.string ?? query.path, as: TodayCustomerRepliesPage.self)
+        guard isCurrent(session), !Task.isCancelled else { throw CancellationError() }
+        return page
     }
 
     private func refreshToday() async {
