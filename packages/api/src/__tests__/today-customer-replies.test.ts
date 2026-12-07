@@ -127,7 +127,11 @@ describe("today's customer replies and Gmail reconciliation", () => {
       overdue: true,
     });
     expect(mocks.gmailThread).toHaveBeenCalledWith(
-      expect.objectContaining({ id: row.threadId, format: "metadata" }),
+      expect.objectContaining({
+        id: row.threadId,
+        format: "full",
+        fields: "messages(id,labelIds,internalDate,payload(headers(name,value)))",
+      }),
       expect.any(Object),
     );
   });
@@ -178,6 +182,14 @@ describe("today's customer replies and Gmail reconciliation", () => {
       replies: [{ emailId: row.id }],
       gmailCheckIncomplete: true,
     });
+  });
+
+  it("does not close a request when the provider response omits the original message", async () => {
+    mocks.gmailThread.mockResolvedValueOnce({
+      data: { messages: [sent("customer@example.com", +today)] },
+    });
+    expect((await todayCustomerReplies("user", today)).replies).toHaveLength(1);
+    expect(mocks.saveReplies).not.toHaveBeenCalled();
   });
 
   it("can continue checking older mail without checking an unbounded number of threads", async () => {

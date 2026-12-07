@@ -58,7 +58,7 @@ export function hasGmailCustomerReply(
   });
 }
 
-async function findThreads(userId: string, timeZone: string, now: Date, cursor?: string) {
+async function listCustomerMail(userId: string, cursor?: string) {
   const [primary, linked, labels] = await Promise.all([
     prisma.userToken.findFirst({ where: { userId, provider: "google" }, select: { id: true } }),
     prisma.linkedInboxAccount.findMany({
@@ -71,7 +71,7 @@ async function findThreads(userId: string, timeZone: string, now: Date, cursor?:
     ...(primary ? [{ linkedInboxAccountId: null }] : []),
     ...linked.map(({ id }) => ({ linkedInboxAccountId: id })),
   ];
-  if (!inboxes.length) return { threads: [], nextCursor: null };
+  if (!inboxes.length) return null;
   const byLabel = new Map(labels.map((label) => [`${label.scope}:${label.value}`, label.category]));
   const customerMatches = labels
     .filter((label) => label.category === "customer")
@@ -107,6 +107,13 @@ async function findThreads(userId: string, timeZone: string, now: Date, cursor?:
       listUnsubscribeUrl: true,
     },
   });
+  return { rows, byLabel };
+}
+
+async function findThreads(userId: string, timeZone: string, now: Date, cursor?: string) {
+  const page = await listCustomerMail(userId, cursor);
+  if (!page) return { threads: [], nextCursor: null };
+  const { rows, byLabel } = page;
   const { lt: end } = localDayUtcRange(now, timeZone);
   const threads = new Map<string, Thread>();
   for (const row of rows.slice(0, PAGE_SIZE)) {
@@ -168,17 +175,9 @@ async function readGmailThread(
       {
         userId: "me",
         id: threadId,
-        format: "metadata",
-        metadataHeaders: [
-          "To",
-          "Cc",
-          "Bcc",
-          "Reply-To",
-          "Auto-Submitted",
-          "Message-ID",
-          "In-Reply-To",
-          "References",
-        ],
+        // Full format guarantees internalDate. The field mask excludes all
+        // bodies, snippets, attachments and raw message bytes.
+        format: "full",
         fields: "messages(id,labelIds,internalDate,payload(headers(name,value)))",
       },
       { timeout: 4_000 },
