@@ -88,7 +88,8 @@ export default function AssistantDock({
   // biome-ignore lint/correctness/useExhaustiveDependencies: scroll on thread growth
   useEffect(() => {
     if (!open) return;
-    threadEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    threadEndRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "end" });
   }, [chat.messages.length, chat.pendingText, open]);
 
   // Another surface (Today's ask box) hands over a question: open with it in
