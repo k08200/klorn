@@ -5,6 +5,7 @@ import { verifyPaddleSignature } from "../billing/paddle.js";
 import { checkPaddlePriceEvent } from "../billing/paddle-price-check.js";
 import { checkTeamPaddlePriceEvent } from "../billing/paddle-team-price-check.js";
 import { PLANS, stripe } from "../billing/stripe.js";
+import { sendProWelcomeEmail } from "../billing/trial-lifecycle.js";
 import { prisma } from "../db.js";
 import { getUserNotificationLanguage, notificationCopy } from "../notify/notification-strings.js";
 import { sendPushNotification } from "../notify/push.js";
@@ -591,6 +592,17 @@ async function welcomeToProOnce(
       extra: { userId },
     });
   }
+  // The welcome mail (what Pro adds — never a receipt: Paddle sends those),
+  // under the claim above, so once per subscription. Not awaited: Paddle
+  // wants a quick 2xx, and the send is bounded on its own (resend-send.ts).
+  // A failure is reported and not retried; the in-app notice already went.
+  sendProWelcomeEmail(userId, subscriptionId).catch((err) => {
+    logDbFailure("[PADDLE] welcome mail failed", err, { ids: { userId } });
+    captureDbFailure("[PADDLE] welcome mail failed", err, {
+      tags: { scope: "paddle.webhook.welcome-mail" },
+      extra: { userId },
+    });
+  });
 }
 
 /** Create DB notification + WebSocket push + browser push */

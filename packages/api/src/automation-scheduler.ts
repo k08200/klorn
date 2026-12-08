@@ -211,6 +211,10 @@ let lastVoiceProfileDate = "";
 let lastWeeklyReportDate = "";
 // UTC date of the last daily-digest sweep, same tick-guard pattern.
 let lastDailyDigestDate = "";
+// UTC hour ("YYYY-MM-DDTHH") of the last trial-ending reminder sweep. Hourly,
+// not daily: a sleeping instance may miss a day's tick, and the 48h window
+// must still be hit. The sweep's WebhookEvent claim makes a re-run harmless.
+let lastTrialReminderHour = "";
 let lastSenderTraitDate = "";
 let lastLearnedRuleDate = "";
 
@@ -1549,6 +1553,21 @@ async function runAutomationTick(): Promise<void> {
         .then(({ sendDailyDigests }) => sendDailyDigests())
         .catch((err) => {
           logDbFailure("[AUTOMATION] Daily digest failed", err, { level: "error" });
+        });
+    }
+
+    // --- Hourly: trial-ending reminder mail (paid-launch B5) ---
+    // Paddle sends no reminder for a 7-day trial (billing/trial-lifecycle.ts).
+    const hourUtc = new Date().toISOString().slice(0, 13);
+    if (lastTrialReminderHour !== hourUtc) {
+      lastTrialReminderHour = hourUtc;
+      import("./billing/trial-lifecycle.js")
+        .then(({ sendTrialEndingReminders }) => sendTrialEndingReminders())
+        .catch((err) => {
+          logDbFailure("[AUTOMATION] Trial-ending reminders failed", err, { level: "error" });
+          captureDbFailure("[AUTOMATION] Trial-ending reminders failed", err, {
+            tags: { scope: "automation.trial-ending" },
+          });
         });
     }
 

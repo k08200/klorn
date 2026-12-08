@@ -4,6 +4,16 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../notify/push.js", () => ({ sendPushNotification: vi.fn(async () => {}) }));
 vi.mock("../websocket.js", () => ({ pushNotification: vi.fn() }));
+// The welcome-to-Pro mail (billing/trial-lifecycle.ts): recorded, never sent.
+const welcomeMails: Array<[string, string]> = [];
+let welcomeMailFails = false;
+vi.mock("../billing/trial-lifecycle.js", () => ({
+  sendProWelcomeEmail: vi.fn(async (userId: string, subscriptionId: string) => {
+    welcomeMails.push([userId, subscriptionId]);
+    if (welcomeMailFails) throw new Error("resend down");
+    return "sent";
+  }),
+}));
 
 let processedEvent: { id: string } | null = null;
 const userUpdates: Array<{ where: unknown; data: Record<string, unknown> }> = [];
@@ -129,6 +139,8 @@ afterEach(() => {
   statusClaims = new Set<string>();
   userById = { id: USER_ID, plan: "FREE" };
   userByCustomer = null;
+  welcomeMails.length = 0;
+  welcomeMailFails = false;
   delete process.env.PADDLE_WEBHOOK_SECRET;
 });
 
@@ -445,6 +457,8 @@ describe("POST /api/webhook/paddle — billing notices", () => {
     expect(welcomes()[0]).toMatchObject({ title: "Welcome to Klorn Pro", link: "/billing" });
     expect(welcomes()[0].message).toMatch(/trial/i);
     expect(webhookEventIds).toContain("welcome:sub_1");
+    // The welcome mail goes out under the same once-per-subscription claim.
+    expect(welcomeMails).toEqual([[USER_ID, "sub_1"]]);
 
     // The next event for the same subscription (its row now carries the id
     // and a live status) is not a first activation.
@@ -456,6 +470,7 @@ describe("POST /api/webhook/paddle — billing notices", () => {
     };
     await post(app, event("evt_w2", { status: "active" }));
     expect(welcomes()).toHaveLength(1);
+    expect(welcomeMails).toHaveLength(1);
     await app.close();
   });
 
@@ -468,6 +483,7 @@ describe("POST /api/webhook/paddle — billing notices", () => {
     expect(res.statusCode).toBe(200);
     expect(userUpdates[0]?.data).toMatchObject({ plan: "PRO" });
     expect(welcomes()).toHaveLength(0);
+    expect(welcomeMails).toHaveLength(0);
     await app.close();
   });
 
@@ -489,6 +505,18 @@ describe("POST /api/webhook/paddle — billing notices", () => {
     };
     await post(app, event("evt_r2", { status: "active" }));
     expect(welcomes()).toHaveLength(0);
+    expect(welcomeMails).toHaveLength(0);
+    await app.close();
+  });
+
+  it("answers Paddle 200 and keeps PRO when the welcome mail fails", async () => {
+    process.env.PADDLE_WEBHOOK_SECRET = SECRET;
+    welcomeMailFails = true;
+    const app = await buildApp();
+    const res = await post(app, event("evt_w5", { status: "trialing" }, "subscription.created"));
+    expect(res.statusCode).toBe(200);
+    expect(userUpdates[0]?.data).toMatchObject({ plan: "PRO" });
+    expect(welcomeMails).toEqual([[USER_ID, "sub_1"]]);
     await app.close();
   });
 

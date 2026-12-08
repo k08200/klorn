@@ -1919,6 +1919,13 @@ const en: Record<string, string> = {
   "proOffer.seePro": "See what Pro adds",
   "proOffer.draftReply": "Draft reply · Pro",
   "proOffer.replyDrafts": "Reply drafts you approve and send are part of Pro.",
+  "proMoment.trialEnding.title": "Your Pro trial ends {time}",
+  "proMoment.trialEnding.titleNoTime": "Your Pro trial ends within two days",
+  "proMoment.trialEnding.renews":
+    "After that, Pro is {price}/month, billed by Paddle. Cancel in Billing before then and you won't be charged.",
+  "proMoment.trialEnding.cancelled":
+    "Your cancellation is set: Pro features stop then and you won't be charged.",
+  "proMoment.trialEnding.manage": "Open Billing",
   "imapConnect.firstSync.started": "Fetching your mail now. It shows up in Mail shortly.",
   "imapConnect.firstSync.delayed": "First mail from this account can take up to ~5 minutes.",
   "mailV2.archive.done": "Archived",
@@ -2347,6 +2354,15 @@ const en: Record<string, string> = {
   "onboardingV2.finish.addAccount": "Add another account",
   "onboardingV2.finish.openToday": "Open Today",
   "onboardingV2.finish.openHome": "Open Klorn",
+  "onboardingV2.finish.planTitle": "Your plan",
+  "onboardingV2.finish.planFree": "You're on Free: one mail account and a daily AI allowance.",
+  "onboardingV2.finish.planTrial": "You're on the Pro free trial until {time}.",
+  "onboardingV2.finish.planPro": "You're on Pro.",
+  "onboardingV2.finish.alertsTitle": "Alerts",
+  "onboardingV2.finish.alertsBody":
+    "Turn on alerts in this browser to get your briefing and urgent mail the moment they land.",
+  "onboardingV2.finish.alertsOn": "Turn on alerts",
+  "onboardingV2.finish.alertsEnabled": "Alerts are on in this browser.",
   // Account-link completion (/link/complete)
   // MCP OAuth consent (step A7). Changing the access, disclosure or warning wording
   // must bump CONSENT_VERSION in packages/api/src/routes/mcp-oauth.ts.
