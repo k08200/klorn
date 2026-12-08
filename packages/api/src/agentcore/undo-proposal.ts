@@ -8,6 +8,12 @@
  * Asking for and approving that reversal is free with the paywall on (founder
  * rule, launch audit 2026-12-05 A6): a FREE user can always take back what
  * Klorn did on their behalf. Every other proposal stays Pro to approve.
+ *
+ * The proposal carries the ORIGINAL action's toolArgs. Nothing executes an
+ * `undo_` name today (agentcore/tool-executor.ts answers "Unknown function").
+ * A future reversal handler must be a dedicated inverse per tool — never strip
+ * the prefix and dispatch the original tool, or a FREE user could re-run a
+ * paid action (a send) through this free path.
  */
 
 const UNDO_TOOL_PREFIX = "undo_";

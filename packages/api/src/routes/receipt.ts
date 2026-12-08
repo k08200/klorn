@@ -24,7 +24,7 @@
 import type { DailyReceipt, ReceiptItem, ReceiptUndoResponse } from "@klorn/contract";
 import type { Prisma } from "@prisma/client";
 import type { FastifyInstance } from "fastify";
-import { undoToolName } from "../agentcore/undo-proposal.js";
+import { isUndoProposal, undoToolName } from "../agentcore/undo-proposal.js";
 import { getUserId, requireAuth } from "../auth.js";
 import { requireAppAccess } from "../billing/entitlement-guard.js";
 import { prisma } from "../db.js";
@@ -194,7 +194,11 @@ export async function receiptRoutes(app: FastifyInstance) {
   // Mark an auto-handled item for undo (surfaces a new PendingAction to reverse it)
   app.post(
     "/undo/:pendingActionId",
-    { preHandler: requireAuth },
+    {
+      preHandler: requireAuth,
+      // Open to FREE: each call writes a message and a proposal, so bound it.
+      config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
+    },
     async (request): Promise<ReceiptUndoResponse> => {
       const userId = getUserId(request);
       const { pendingActionId } = request.params as { pendingActionId: string };
@@ -206,6 +210,10 @@ export async function receiptRoutes(app: FastifyInstance) {
 
       if (!action) {
         return { ok: false, message: "Action not found or already undone." };
+      }
+      // A reversal is not itself reversed (no undo_undo_ chains).
+      if (isUndoProposal(action.toolName)) {
+        return { ok: false, message: "This is already an undo." };
       }
 
       // Create a reverse proposal in the same conversation

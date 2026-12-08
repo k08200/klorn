@@ -215,6 +215,24 @@ describe("free-tier surfaces (PAYWALL_ENABLED=true, FREE user)", () => {
   });
 });
 
+describe("asking to undo (PAYWALL_ENABLED=true, FREE user)", () => {
+  it("refuses to undo a reversal (no undo_undo_ chains)", async () => {
+    const { db } = await import("../db.js");
+    const app = await buildApp(true);
+    const fresh = (await import("../db.js")).db as typeof db;
+    (fresh.pendingAction.findFirst as ReturnType<typeof vi.fn>).mockImplementation(async () => ({
+      id: "a1",
+      toolName: "undo_create_note",
+      toolArgs: {},
+      conversationId: "conv-1",
+    }));
+    const res = await app.inject({ method: "POST", url: "/api/inbox/receipt/undo/a1" });
+    await app.close();
+    expect(res.statusCode).toBe(200);
+    expect(res.json().ok).toBe(false);
+  });
+});
+
 describe("approving the undo proposal a receipt undo created (PAYWALL_ENABLED=true)", () => {
   async function approve(toolName: string) {
     const { db } = await import("../db.js");
@@ -226,6 +244,7 @@ describe("approving the undo proposal a receipt undo created (PAYWALL_ENABLED=tr
       async (args: { where?: { id?: string; userId?: string } }) =>
         args?.where?.id === "a1" && args.where.userId === "user-1" ? row : null,
     );
+    (fresh.pendingAction.findUnique as ReturnType<typeof vi.fn>).mockClear();
     (fresh.pendingAction.findUnique as ReturnType<typeof vi.fn>).mockImplementation(
       async (args: { where?: { id?: string } }) => (args?.where?.id === "a1" ? row : null),
     );
@@ -235,17 +254,23 @@ describe("approving the undo proposal a receipt undo created (PAYWALL_ENABLED=tr
       payload: {},
     });
     await app.close();
-    return res;
+    // Whether the guard let the request through to the handler, which is the
+    // only caller of findUnique here.
+    const handlerRan = (fresh.pendingAction.findUnique as ReturnType<typeof vi.fn>).mock.calls
+      .length;
+    return { res, handlerRan };
   }
 
   it("lets a FREE user approve the reversal of Klorn's own action", async () => {
-    const res = await approve("undo_create_note");
+    const { res, handlerRan } = await approve("undo_create_note");
+    expect(handlerRan).toBeGreaterThan(0);
     expect(res.statusCode).not.toBe(403);
     expect(bodyCode(res)).not.toBe("ENTITLEMENT_REQUIRED");
   });
 
   it("keeps every other proposal Pro", async () => {
-    const res = await approve("create_note");
+    const { res, handlerRan } = await approve("create_note");
+    expect(handlerRan).toBe(0);
     expect(res.statusCode).toBe(403);
     expect(res.json().code).toBe("ENTITLEMENT_REQUIRED");
   });

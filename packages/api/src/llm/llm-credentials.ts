@@ -4,7 +4,7 @@ import { prisma } from "../db.js";
 import { effectivePlanCached } from "../org/seat-cache.js";
 import type { ProviderCredentials } from "../providers/index.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
-import { isCuratedModel, modelRequiresPro } from "./model-catalog.js";
+import { FREE_CHAT_MODEL, isCuratedModel } from "./model-catalog.js";
 
 type UserWithKeys = {
   anthropicApiKey?: string | null;
@@ -91,12 +91,13 @@ export async function getUserLlmCredentials(userId: string): Promise<ProviderCre
   // to use Klorn for free. When the paywall is on, a non-entitled user's stored
   // key is ignored (resolves to the shared env key, which the locked FREE tier
   // can't reach anyway). Entitled users (paid/trial/comped/admin) keep BYOK.
-  // So is the model: LOCKED tiers keep Free on Haiku, so a Sonnet/Opus pick
-  // stored before (or while subscribed) is ignored and the chat surface runs
-  // on its default. PATCH /api/billing/models refuses new Pro picks.
+  // So is the model: LOCKED tiers keep Free on Haiku. It is pinned here rather
+  // than left to the chat surface's env default (CHAT_MODEL / AGENT_MODEL), so
+  // a Sonnet/Opus pick stored before (or while subscribed) and any env change
+  // leave Free on Haiku. PATCH /api/billing/models refuses new Pro picks.
   // A Klorn Teams seat counts (org/effective-tier.ts, read via org/seat-cache.ts).
   if (!(await byokEntitled(userId, user))) {
-    return { userModel: modelRequiresPro(chosenModel) ? undefined : chosenModel };
+    return { userModel: FREE_CHAT_MODEL };
   }
 
   const anthropicApiKey = safeDecrypt(user.anthropicApiKey, "anthropicApiKey", userId);

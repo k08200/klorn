@@ -85,14 +85,25 @@ describe("getUserLlmCredentials", () => {
 
       const creds = await getUserLlmCredentials("u1");
 
-      // No key, no quotaScope and no Pro model: the call rides the shared env
-      // provider on the chat surface's default (Haiku).
-      expect(creds.userModel, chatModel).toBeUndefined();
-      expect(creds.anthropicApiKey, chatModel).toBeUndefined();
-      expect(creds.quotaScope, chatModel).toBeUndefined();
+      // No key, no quotaScope, and Haiku pinned: the call rides the shared env
+      // provider in the Free model whatever CHAT_MODEL/AGENT_MODEL say.
+      expect(creds, chatModel).toStrictEqual({ userModel: "claude-haiku-5-5" });
     }
     expect(isEntitled).toHaveBeenCalledWith("FREE", "USER");
     expect(decryptOptional).not.toHaveBeenCalled();
+  });
+
+  it("pins Haiku for a non-entitled user who never picked (env defaults do not apply)", async () => {
+    isEntitled.mockReturnValue(false);
+    findUnique.mockResolvedValue({
+      anthropicApiKey: null,
+      geminiApiKey: null,
+      chatModel: null,
+      plan: "FREE",
+      role: "USER",
+    });
+    const creds = await getUserLlmCredentials("u1");
+    expect(creds).toStrictEqual({ userModel: "claude-haiku-5-5" });
   });
 
   it("keeps Haiku for a non-entitled user who picked it", async () => {

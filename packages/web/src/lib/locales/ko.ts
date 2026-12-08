@@ -1136,7 +1136,7 @@ const ko: Record<string, string> = {
   "notif.categoryDailyBriefing": "데일리 브리핑",
   // Billing
   "billing.title": "결제",
-  "billing.subtitle": "내 플랜, 이번 달 사용량, Pro에서 더해지는 기능을 확인합니다.",
+  "billing.subtitle": "내 플랜, 이번 달 사용량, Pro에서 더해지는 기능을 확인하세요.",
   "billing.subscriptionActive": "구독이 활성화되었습니다.",
   "billing.checkoutCanceled": "결제가 취소되었습니다.",
   "billing.currentPlan": "현재 플랜",

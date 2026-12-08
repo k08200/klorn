@@ -84,8 +84,11 @@ export default function ProviderButtons({
         onClick={(event) => {
           // The native shell takes the click over; otherwise the sign-in is
           // bound to this browser (lib/login-binding.ts).
-          rememberSocialNext(browserSessionStorage(), next, Date.now());
           onGoogleClick(event);
+          // A click the native shell took over never reaches the web callback.
+          if (!event.defaultPrevented) {
+            rememberSocialNext(browserSessionStorage(), next, Date.now());
+          }
           followBoundLoginLink(event, googleHref);
         }}
         className={ROW_CLASS}
