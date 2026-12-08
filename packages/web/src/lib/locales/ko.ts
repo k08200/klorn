@@ -1906,6 +1906,14 @@ const ko: Record<string, string> = {
   "proOffer.seePro": "Pro에 포함된 기능 보기",
   "proOffer.draftReply": "답장 초안 · Pro",
   "proOffer.replyDrafts": "승인 후 보내는 답장 초안은 Pro에 포함됩니다.",
+  "proMoment.trialEnding.title": "Pro 무료 체험이 {time}에 끝납니다",
+  "proMoment.trialEnding.titleNoTime": "Pro 무료 체험이 이틀 안에 끝납니다",
+  "proMoment.trialEnding.renews":
+    "이후 Pro는 월 {price}이며 Paddle을 통해 결제됩니다. 그 전에 결제 화면에서 해지하면 요금이 청구되지 않습니다.",
+  "proMoment.trialEnding.renewsNative": "그 전에 결제 화면에서 해지하지 않으면 Pro가 갱신됩니다.",
+  "proMoment.trialEnding.cancelled":
+    "해지가 예약되어 있습니다. 그때 Pro 기능이 종료되며 요금은 청구되지 않습니다.",
+  "proMoment.trialEnding.manage": "결제 화면 열기",
   "imapConnect.firstSync.started": "지금 메일을 가져오는 중입니다. 곧 메일함에 표시됩니다.",
   "imapConnect.firstSync.delayed":
     "이 계정의 첫 메일이 표시되기까지 최대 5분 정도 걸릴 수 있습니다.",
@@ -2380,6 +2388,16 @@ const ko: Record<string, string> = {
   "onboardingV2.finish.addAccount": "계정 하나 더 추가",
   "onboardingV2.finish.openToday": "오늘 열기",
   "onboardingV2.finish.openHome": "Klorn 열기",
+  "onboardingV2.finish.planTitle": "요금제",
+  "onboardingV2.finish.planFree":
+    "무료 요금제를 사용 중입니다. 메일 계정 하나와 하루 AI 사용량이 포함됩니다.",
+  "onboardingV2.finish.planTrial": "Pro 무료 체험 중입니다. 체험은 {time}까지입니다.",
+  "onboardingV2.finish.planPro": "Pro를 사용 중입니다.",
+  "onboardingV2.finish.alertsTitle": "알림",
+  "onboardingV2.finish.alertsBody":
+    "이 브라우저에서 알림을 켜면 브리핑과 긴급 메일을 알림으로 받을 수 있습니다.",
+  "onboardingV2.finish.alertsOn": "알림 켜기",
+  "onboardingV2.finish.alertsEnabled": "이 브라우저는 Klorn 알림을 허용하고 있습니다.",
   // Account-link completion (/link/complete)
   "mcpConsent.working": "연결 요청을 확인하는 중...",
   "mcpConsent.title": "Klorn에 {client} 연결",

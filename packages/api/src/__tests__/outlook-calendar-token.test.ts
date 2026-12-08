@@ -240,6 +240,23 @@ describe("an unusable row", () => {
     expect(m.markLinkedCalendarForReconnect).toHaveBeenCalledWith("u1", "acct-out");
   });
 
+  it("with markUnusable: false (a read that only reports), answers null without flagging the account", () => {
+    m.decryptFails = true;
+
+    const undecryptable = createOutlookCalendarTokenSource("u1", row() as never, {
+      markUnusable: false,
+    });
+    const empty = createOutlookCalendarTokenSource(
+      "u1",
+      row({ accessToken: null, refreshToken: null }) as never,
+      { markUnusable: false },
+    );
+
+    expect(undecryptable).toBeNull();
+    expect(empty).toBeNull();
+    expect(m.markLinkedCalendarForReconnect).not.toHaveBeenCalled();
+  });
+
   it("a failing flag write is logged, not thrown", async () => {
     m.decryptFails = true;
     m.markLinkedCalendarForReconnect.mockRejectedValueOnce(new Error("db blip"));

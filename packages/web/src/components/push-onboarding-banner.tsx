@@ -21,8 +21,12 @@
  *   5. The browser has no existing pushManager subscription.
  *   6. User is logged in (we need an auth token to register the subscription).
  *   7. User has not dismissed the banner within the last 24h.
+ *   8. Not on /onboarding: its last step offers alerts inline (finish-extras.tsx),
+ *      and one ask at a time is enough. Eligibility is re-checked when the
+ *      user leaves /onboarding, so alerts enabled there do not raise this banner.
  */
 
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { shouldOfferPushBanner } from "../lib/alert-devices";
 import { useAuth } from "../lib/auth";
@@ -43,23 +47,25 @@ const DISMISS_TTL_MS = 24 * 60 * 60 * 1000;
 export default function PushOnboardingBanner() {
   const { token, loading } = useAuth();
   const { t } = useT();
+  const pathname = usePathname();
+  const onOnboarding = pathname?.startsWith("/onboarding") === true;
   const [show, setShow] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (loading || !token) return;
+    if (loading || !token || onOnboarding) return;
 
     let cancelled = false;
     (async () => {
       const eligible = await isEligible();
-      if (!cancelled && eligible) setShow(true);
+      if (!cancelled) setShow(eligible);
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [token, loading]);
+  }, [token, loading, onOnboarding]);
 
   const dismiss = () => {
     try {
@@ -100,7 +106,7 @@ export default function PushOnboardingBanner() {
     }
   };
 
-  if (!show) return null;
+  if (!show || onOnboarding) return null;
 
   return (
     <div
