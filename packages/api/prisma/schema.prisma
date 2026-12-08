@@ -203,6 +203,7 @@ model User {
   mailActionPlans            MailActionPlan[]
   mailActionBatches          MailActionBatch[]
   mailActionItems            MailActionItem[]
+  senderBlocks               SenderBlock[]
 }
 
 enum UserRole {
@@ -967,7 +968,7 @@ model MailActionBatch {
   userId        String
   user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   action        String // trash | archive | spam | not_spam
-  source        String // UI | CHAT | TELEGRAM | MAC
+  source        String // UI | CHAT | TELEGRAM | MAC | BLOCK
   planId        String?
   status        String           @default("RUNNING") // RUNNING | DONE | PARTIAL | FAILED | UNDONE
   requested     Int
@@ -976,11 +977,20 @@ model MailActionBatch {
   undoExpiresAt DateTime
   undoneAt      DateTime?
   claimedAt     DateTime?
+  /// The sender block whose mail this batch moved (its apply-to-existing run, or
+  /// the mails it moved as they arrived). Not a foreign key: the batch outlives
+  /// an unblock, so it can still be undone.
+  senderBlockId String?
+  /// UTC day (YYYY-MM-DD) of a block's arrival batch: one per block, action and
+  /// day. Cleared when an undo of the batch starts, so later arrivals that day
+  /// go to a fresh batch.
+  dayKey        String?
   claimToken    String?
   createdAt     DateTime         @default(now())
   updatedAt     DateTime         @updatedAt
   items         MailActionItem[]
 
+  @@unique([userId, senderBlockId, action, dayKey])
   @@index([userId, createdAt])
   @@index([status, claimedAt])
 }
@@ -1006,8 +1016,34 @@ model MailActionItem {
   updatedAt            DateTime        @updatedAt
 
   @@index([userId, providerMessageId])
+  @@index([userId, restoredMessageId])
   @@index([batchId])
   @@index([createdAt])
+}
+
+/// A sender the user blocked (docs/design/mail-cleanup-actions.md, PR4): one
+/// exact address or one non-public domain (decision 3), lowercased. Klorn moves
+/// that sender's mail as it arrives (mode SPAM by default, or TRASH / ARCHIVE;
+/// decision 1) in every connected account unless linkedInboxAccountId names one
+/// (decision 2), and the PIN_TIER -> SILENT rule it wrote (pinRuleId) keeps the
+/// judge from ever ringing for it. Written only from a user's confirmation.
+model SenderBlock {
+  id                   String    @id @default(uuid())
+  userId               String
+  user                 User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scope                String // SENDER | DOMAIN
+  value                String // lowercased address or domain
+  mode                 String    @default("SPAM") // SPAM | TRASH | ARCHIVE
+  linkedInboxAccountId String?
+  pinRuleId            String?
+  source               String // UI | CHAT | TELEGRAM | MAC
+  /// Arriving mails this block moved (not its apply-to-existing run).
+  appliedCount         Int       @default(0)
+  lastAppliedAt        DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  @@unique([userId, scope, value])
 }
 
 model Task {

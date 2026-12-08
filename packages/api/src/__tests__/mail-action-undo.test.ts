@@ -105,7 +105,8 @@ describe("undoMailBatch", () => {
             { status: "UNDOING", claimedAt: { lt: new Date(NOW.getTime() - 15 * 60_000) } },
           ],
         },
-        data: { status: "UNDOING", claimedAt: NOW },
+        // A block's arrival batch is detached (dayKey) as its undo starts.
+        data: { status: "UNDOING", claimedAt: NOW, dayKey: null },
       },
     ]);
     expect(m.batchUpdateMany).toHaveBeenLastCalledWith({

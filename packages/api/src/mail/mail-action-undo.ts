@@ -218,7 +218,9 @@ async function claimUndo(userId: string, batchId: string, now: Date): Promise<bo
         { status: "UNDOING", claimedAt: { lt: new Date(now.getTime() - STALE_CLAIM_MS) } },
       ],
     },
-    data: { status: "UNDOING", claimedAt: now },
+    // dayKey: a sender block's arrival batch is detached once its undo starts,
+    // so mail the block moves later that day goes to a fresh batch (PR4).
+    data: { status: "UNDOING", claimedAt: now, dayKey: null },
   });
   return claimed.count === 1;
 }

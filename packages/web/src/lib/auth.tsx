@@ -75,6 +75,10 @@ interface User {
   // (and Report spam / Not spam). Undefined (older API) = off.
   mailCleanup?: boolean;
   mailSpamActions?: boolean;
+  // Server-driven client flag: the API's SENDER_BLOCK_ENABLED (with the two
+  // above), cohort-aware. True shows "Block sender…" and Settings → Blocked
+  // senders. Undefined (older API) = off.
+  senderBlock?: boolean;
   // Server-driven client flag: the API's MAIL_CLEANUP_ENABLED and
   // LIST_UNSUBSCRIBE_ALL_PROVIDERS, cohort-aware (PR5). True confirms an
   // unsubscribe in a sheet with "also archive existing mail", and offers the
