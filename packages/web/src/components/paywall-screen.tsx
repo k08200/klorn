@@ -24,7 +24,7 @@ const VALUE_PROPS = [
 export default function PaywallScreen() {
   const { toast } = useToast();
   const { t } = useT();
-  const { user, refreshUser } = useAuth();
+  const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const native = isNativePlatform();
   // Native IAP is live only once a RevenueCat key is configured; until then the
@@ -40,9 +40,9 @@ export default function PaywallScreen() {
   const startWebTrial = async () => {
     if (loading) return;
     setLoading(true);
-    // Back from the system browser (Tauri shell): the reread /me lifts this
-    // screen once the subscription is there.
-    const outcome = await startProCheckout({ onReturn: () => void refreshUser() });
+    // In the Tauri shell the checkout opens in the system browser; coming back
+    // rereads /me (AuthProvider), which lifts this screen once Pro is there.
+    const outcome = await startProCheckout();
     if (outcome === "navigating") return;
     if (outcome === "alreadySubscribed") {
       // This account already has a subscription (maybe past_due) — /billing is

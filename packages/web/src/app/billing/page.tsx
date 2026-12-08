@@ -31,6 +31,7 @@ import {
   planAction,
   toSubscriptionState,
 } from "../../lib/subscription";
+import { useBillingReturn } from "../../lib/use-billing-return";
 
 interface BillingStatus {
   plan: string;
@@ -125,6 +126,12 @@ function BillingContent() {
     [toast, t],
   );
 
+  // Back from a checkout or portal the system browser had (Tauri shell);
+  // AuthProvider rereads the user. A checkout return is the poll's to read.
+  useBillingReturn(() => {
+    if (!checkoutReturn) void loadStatus();
+  });
+
   useEffect(() => {
     // After a checkout the poll below owns the status: two independent reads
     // racing could put a pre-webhook answer over a confirmed one.
@@ -167,14 +174,8 @@ function BillingContent() {
     return () => cancelPoll.current?.();
   }, [checkoutReturn, confirmCheckout]);
 
-  /** Back from a page the system browser had (Tauri shell): reread the plan. */
-  const refreshAfterExternal = () => {
-    void loadStatus();
-    void refreshUser();
-  };
-
   async function handleUpgrade() {
-    const outcome = await startProCheckout({ onReturn: refreshAfterExternal });
+    const outcome = await startProCheckout();
     if (outcome === "navigating") return;
     if (outcome === "alreadySubscribed") {
       // This page was showing a stale state: show the subscription instead.
@@ -190,7 +191,7 @@ function BillingContent() {
   async function openPortal() {
     if (portalBusy) return;
     setPortalBusy(true);
-    const outcome = await openBillingPortal({ onReturn: refreshAfterExternal });
+    const outcome = await openBillingPortal();
     if (outcome === "navigating") return;
     if (outcome === "external") toast(t("billing.external.portalOpened"), "info");
     if (outcome === "unsafe") toast(t("billing.error.unsafeRedirect"), "error");

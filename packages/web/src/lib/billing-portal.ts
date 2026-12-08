@@ -15,9 +15,7 @@ import { type BillingNavigation, goToBillingUrl } from "./billing-navigation";
  */
 export type PortalOutcome = BillingNavigation;
 
-export async function openBillingPortal(
-  opts: { onReturn?: () => void } = {},
-): Promise<PortalOutcome> {
+export async function openBillingPortal(): Promise<PortalOutcome> {
   let url: string | undefined;
   try {
     ({ url } = await apiFetch<{ url: string }>("/api/billing/portal", {
@@ -29,5 +27,5 @@ export async function openBillingPortal(
     // buttons had before this was shared.
     return "failed";
   }
-  return goToBillingUrl(url, opts);
+  return goToBillingUrl(url);
 }

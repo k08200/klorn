@@ -202,8 +202,8 @@ export function OrgSubscription({
       const path = "/api/orgs/current/billing-portal";
       const { url } = await apiFetch<OrgBillingPortalResponse>(path, POST_EMPTY);
       // Only Paddle's portal (or this origin) is followed. In the Tauri shell
-      // it opens in the system browser; coming back reloads the org.
-      const outcome = await goToBillingUrl(url, { onReturn: () => void onChanged() });
+      // it opens in the system browser; OrgSeats reloads the org on return.
+      const outcome = await goToBillingUrl(url);
       if (outcome === "navigating") setLeaving(true);
       if (outcome === "external") toast(t("billing.external.portalOpened"), "info");
       if (outcome === "unsafe" || outcome === "failed") setRefused(true);

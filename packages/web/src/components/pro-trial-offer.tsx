@@ -14,7 +14,6 @@ import Button from "./ui/button";
 /** Start the web checkout, with the outcome told to the user. */
 function useStartTrial(): { starting: boolean; start: () => Promise<void> } {
   const { t } = useT();
-  const { refreshUser } = useAuth();
   const { toast } = useToast();
   const [starting, setStarting] = useState(false);
 
@@ -31,9 +30,9 @@ function useStartTrial(): { starting: boolean; start: () => Promise<void> } {
   const start = async () => {
     if (starting) return;
     setStarting(true);
-    // Back from the system browser (Tauri shell): the reread /me hides this
-    // offer once the subscription is there.
-    const outcome = await startProCheckout({ onReturn: () => void refreshUser() });
+    // In the Tauri shell the checkout opens in the system browser; coming back
+    // rereads /me (AuthProvider), which hides this offer once Pro is there.
+    const outcome = await startProCheckout();
     if (outcome === "navigating") return;
     if (outcome === "external") {
       toast(t("billing.external.checkoutOpened"), "info");

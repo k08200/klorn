@@ -14,6 +14,7 @@ import Switch from "../../../../components/ui/switch";
 import { apiFetch } from "../../../../lib/api";
 import { goToBillingUrl } from "../../../../lib/billing-navigation";
 import { useT } from "../../../../lib/i18n";
+import { useBillingReturn } from "../../../../lib/use-billing-return";
 import {
   CAP_OPTIONS,
   capFromOption,
@@ -104,6 +105,9 @@ export function OrgSeats({
   const [leaving, setLeaving] = useState(false);
   const [refused, setRefused] = useState(false);
   const { busy, errorKey, run } = useOrgAction();
+  // Back from a team checkout or portal (OrgSubscription below) the system
+  // browser had (Tauri shell): reload the org.
+  useBillingReturn(() => void onChanged());
   const available = org.seats.checkoutIntervals;
   const live = org.seats.status !== null && org.seats.status !== "canceled";
   const seats = parseSeats(seatsText);
@@ -117,8 +121,8 @@ export function OrgSeats({
         body: JSON.stringify({ interval, seats }),
       });
       // Only Paddle's hosted checkout (or this origin) is followed. In the
-      // Tauri shell it opens in the system browser; coming back reloads the org.
-      const outcome = await goToBillingUrl(url, { onReturn: () => void onChanged() });
+      // Tauri shell it opens in the system browser.
+      const outcome = await goToBillingUrl(url);
       if (outcome === "navigating") setLeaving(true);
       if (outcome === "external") toast(t("billing.external.checkoutOpened"), "info");
       if (outcome === "unsafe" || outcome === "failed") setRefused(true);

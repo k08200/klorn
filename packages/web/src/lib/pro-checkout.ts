@@ -8,7 +8,7 @@ import { isAlreadySubscribedRefusal } from "./entitlement";
  * POST /api/billing/checkout. Paddle answers with our own /billing?_ptxn=… URL,
  * where Paddle.js opens the overlay. The URL comes from an API response, so it
  * passes the open-redirect guard first; inside the Windows Tauri shell it opens
- * in the system browser and `onReturn` runs when the user comes back (B8).
+ * in the system browser (B8, goToBillingUrl).
  */
 export type CheckoutOutcome =
   /** This tab is navigating to the checkout. */
@@ -20,9 +20,7 @@ export type CheckoutOutcome =
   | "unsafe"
   | "failed";
 
-export async function startProCheckout(
-  opts: { onReturn?: () => void } = {},
-): Promise<CheckoutOutcome> {
+export async function startProCheckout(): Promise<CheckoutOutcome> {
   let url: string | undefined;
   try {
     ({ url } = await apiFetch<{ url: string }>("/api/billing/checkout", {
@@ -32,5 +30,5 @@ export async function startProCheckout(
   } catch (err) {
     return isAlreadySubscribedRefusal(err) ? "alreadySubscribed" : "failed";
   }
-  return goToBillingUrl(url, opts);
+  return goToBillingUrl(url);
 }

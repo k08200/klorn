@@ -9,6 +9,7 @@ import { proPrice } from "../lib/pricing";
 import { startProCheckout } from "../lib/pro-checkout";
 import { PRO_VALUE_PROPS } from "../lib/pro-value-props";
 import { planAction, subscriptionStatusLine, useSubscriptionState } from "../lib/subscription";
+import { useBillingReturn } from "../lib/use-billing-return";
 import { SubscriptionManager, SubscriptionStatusLine } from "./subscription-manager";
 import { useToast } from "./toast";
 
@@ -23,7 +24,7 @@ const VALUE_PROPS = PRO_VALUE_PROPS.map((p) => p.key);
 // anti-steering — no web link). Lives in Settings so users can reach billing
 // without waiting for the forced paywall.
 export function SubscriptionSection() {
-  const { user, refreshUser } = useAuth();
+  const { user } = useAuth();
   const { toast } = useToast();
   const { t, locale } = useT();
   const native = isNativePlatform();
@@ -36,6 +37,8 @@ export function SubscriptionSection() {
     loaded: subscriptionLoaded,
     reload: reloadSubscription,
   } = useSubscriptionState(Boolean(user) && !native);
+  // Back from a checkout or portal the system browser had (Tauri shell).
+  useBillingReturn(() => void reloadSubscription());
 
   if (!user) return null;
   const isPro = PRO_PLANS.has(user.plan) || user.role === "ADMIN";
@@ -55,13 +58,7 @@ export function SubscriptionSection() {
   const startWebTrial = async () => {
     if (loading) return;
     setLoading(true);
-    const outcome = await startProCheckout({
-      // Back from the system browser (Tauri shell): reread the plan.
-      onReturn: () => {
-        void reloadSubscription();
-        void refreshUser();
-      },
-    });
+    const outcome = await startProCheckout();
     if (outcome === "navigating") return;
     if (outcome === "alreadySubscribed") {
       toast(t("billing.error.alreadySubscribed"), "info");

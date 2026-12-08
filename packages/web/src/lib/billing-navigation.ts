@@ -13,6 +13,10 @@ import { openExternal, shellKind } from "./native/shell";
  * checkout's /billing?_ptxn=… page survives a sign-in there because AuthGuard
  * keeps the query in `next=`. Everywhere else it is a same-tab navigation, as
  * before (the Capacitor app never shows these buttons — App Store 3.1.1).
+ *
+ * After a hand-off this window announces each return (focus) with
+ * BILLING_RETURN_EVENT; whatever is mounted then rereads its billing state
+ * (useBillingReturn). Nothing is held for a component that is gone.
  */
 export type BillingNavigation =
   /** This tab is navigating to the URL. */
@@ -22,26 +26,35 @@ export type BillingNavigation =
   | "unsafe"
   | "failed";
 
+export const BILLING_RETURN_EVENT = "klorn:billing-return";
+
 /**
- * How long after handing a page to the system browser this window refreshes
- * on focus. Every return counts, not just the first: someone who glances back
- * before paying still sees the result when they come back after.
+ * How long after a hand-off a return to this window is announced. Every
+ * return counts, not just the first: someone who glances back before paying
+ * still sees the result when they come back after.
  */
-export const RETURN_REFRESH_WINDOW_MS = 30 * 60_000;
+export const RETURN_WATCH_MS = 30 * 60_000;
+
+/** Returns closer together than this are one return (alt-tab bursts). */
+export const RETURN_MIN_GAP_MS = 5_000;
 
 let stopWatching: (() => void) | null = null;
 
-/** Run `onReturn` each time this window regains focus, for a bounded window.
- *  One watch at a time: a newer hand-off replaces the older one. */
-export function refreshOnReturn(onReturn: () => void, now: () => number = Date.now): () => void {
+/** Announce returns to this window for RETURN_WATCH_MS, at most once per
+ *  RETURN_MIN_GAP_MS. One watch at a time: a newer hand-off replaces it. */
+export function watchForReturn(now: () => number = Date.now): () => void {
   stopWatching?.();
-  const until = now() + RETURN_REFRESH_WINDOW_MS;
+  const until = now() + RETURN_WATCH_MS;
+  let lastAnnounced = Number.NEGATIVE_INFINITY;
   const onFocus = () => {
-    if (now() > until) {
+    const at = now();
+    if (at > until) {
       stop();
       return;
     }
-    onReturn();
+    if (at - lastAnnounced < RETURN_MIN_GAP_MS) return;
+    lastAnnounced = at;
+    window.dispatchEvent(new Event(BILLING_RETURN_EVENT));
   };
   const stop = () => {
     window.removeEventListener("focus", onFocus);
@@ -52,10 +65,7 @@ export function refreshOnReturn(onReturn: () => void, now: () => number = Date.n
   return stop;
 }
 
-export async function goToBillingUrl(
-  url: string | undefined,
-  opts: { onReturn?: () => void } = {},
-): Promise<BillingNavigation> {
+export async function goToBillingUrl(url: string | undefined): Promise<BillingNavigation> {
   if (!url || !isSafeBillingRedirect(url, window.location.origin)) return "unsafe";
   if (shellKind() !== "tauri") {
     window.location.href = url;
@@ -68,6 +78,6 @@ export async function goToBillingUrl(
     console.warn("[billing] system browser did not open the billing page", err);
     return "failed";
   }
-  if (opts.onReturn) refreshOnReturn(opts.onReturn);
+  watchForReturn();
   return "external";
 }
