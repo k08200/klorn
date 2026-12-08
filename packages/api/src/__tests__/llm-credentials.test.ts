@@ -72,22 +72,57 @@ describe("getUserLlmCredentials", () => {
     expect(creds).toEqual({ anthropicApiKey: null, geminiApiKey: null, quotaScope: "u1" });
   });
 
-  it("ignores a stored key for a non-entitled user but keeps their model choice", async () => {
+  it("ignores a stored key and a Pro model for a non-entitled user (Free chat runs on Haiku)", async () => {
+    isEntitled.mockReturnValue(false);
+    for (const chatModel of ["claude-sonnet-5", "claude-opus-4-8"]) {
+      findUnique.mockResolvedValue({
+        anthropicApiKey: "cipher:sk-ant-user",
+        geminiApiKey: "cipher:gem-user",
+        chatModel,
+        plan: "FREE",
+        role: "USER",
+      });
+
+      const creds = await getUserLlmCredentials("u1");
+
+      // No key, no quotaScope and no Pro model: the call rides the shared env
+      // provider on the chat surface's default (Haiku).
+      expect(creds.userModel, chatModel).toBeUndefined();
+      expect(creds.anthropicApiKey, chatModel).toBeUndefined();
+      expect(creds.quotaScope, chatModel).toBeUndefined();
+    }
+    expect(isEntitled).toHaveBeenCalledWith("FREE", "USER");
+    expect(decryptOptional).not.toHaveBeenCalled();
+  });
+
+  it("keeps Haiku for a non-entitled user who picked it", async () => {
     isEntitled.mockReturnValue(false);
     findUnique.mockResolvedValue({
-      anthropicApiKey: "cipher:sk-ant-user",
-      geminiApiKey: "cipher:gem-user",
-      chatModel: "claude-sonnet-5",
+      anthropicApiKey: null,
+      geminiApiKey: null,
+      chatModel: "claude-haiku-5-5",
       plan: "FREE",
       role: "USER",
     });
-
     const creds = await getUserLlmCredentials("u1");
+    expect(creds).toStrictEqual({ userModel: "claude-haiku-5-5" });
+  });
 
-    // No key and no quotaScope: the call rides the shared env provider.
-    expect(creds).toStrictEqual({ userModel: "claude-sonnet-5" });
-    expect(isEntitled).toHaveBeenCalledWith("FREE", "USER");
-    expect(decryptOptional).not.toHaveBeenCalled();
+  it("keeps a Pro model and the key for an entitled BYOK user (unchanged)", async () => {
+    findUnique.mockResolvedValue({
+      anthropicApiKey: "cipher:sk-ant-user",
+      geminiApiKey: null,
+      chatModel: "claude-opus-4-8",
+      plan: "PRO",
+      role: "USER",
+    });
+    const creds = await getUserLlmCredentials("u1");
+    expect(creds).toStrictEqual({
+      anthropicApiKey: "sk-ant-user",
+      geminiApiKey: null,
+      quotaScope: "u1",
+      userModel: "claude-opus-4-8",
+    });
   });
 
   it("returns {} when the user row does not exist", async () => {
@@ -130,7 +165,7 @@ describe("getUserLlmCredentials", () => {
     );
   });
 
-  it("sets userModel for a curated chatModel even WITHOUT a BYOK key (choice is for everyone)", async () => {
+  it("sets userModel for a curated chatModel even WITHOUT a BYOK key (entitled user)", async () => {
     findUnique.mockResolvedValue({
       anthropicApiKey: null,
       geminiApiKey: null,
