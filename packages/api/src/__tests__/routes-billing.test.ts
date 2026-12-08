@@ -45,6 +45,11 @@ vi.mock("../billing/stripe.js", () => ({
 
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 
+// GET /status reports a Free user's daily AI allowance from the cost gate
+// (paid-launch B1); the gate's own behaviour is covered in free-ai-allowance.test.ts.
+const allowance = vi.hoisted(() => ({ read: vi.fn(async (): Promise<unknown> => null) }));
+vi.mock("../billing/cost-guard.js", () => ({ readFreeAllowance: allowance.read }));
+
 vi.mock("../billing/paddle.js", () => ({
   // Default unconfigured so existing checkout/portal tests stay on the Stripe
   // path; the cancel tests flip isPaddleConfigured per call.
@@ -608,6 +613,53 @@ describe("billing routes", () => {
     expect(body.cancelAt).toBeNull();
     expect(body.canCancelInApp).toBe(true);
     (isPaddleConfigured as ReturnType<typeof vi.fn>).mockReturnValue(false);
+    await app.close();
+  });
+
+  it("status carries the trial length checkout grants, so the app never hard-codes it", async () => {
+    const app = await buildApp();
+    const res = await app.inject({ method: "GET", url: "/api/billing/status", headers: auth() });
+    const { TRIAL_DAYS } = await import("../config.js");
+    expect(res.json().trialDays).toBe(TRIAL_DAYS);
+    await app.close();
+  });
+
+  it("status reports a Free user's daily AI allowance as the cost gate reads it", async () => {
+    const reading = {
+      usedCents: 10,
+      limitCents: 10,
+      exhausted: true,
+      resetsAt: "2026-12-09T00:00:00.000Z",
+    };
+    allowance.read.mockResolvedValueOnce(reading);
+    const app = await buildApp();
+    const res = await app.inject({ method: "GET", url: "/api/billing/status", headers: auth() });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().aiAllowance).toEqual(reading);
+    expect(allowance.read).toHaveBeenLastCalledWith("user-1");
+    await app.close();
+  });
+
+  it("status carries aiAllowance null when the gate has no Free allowance (Pro, paywall off)", async () => {
+    allowance.read.mockResolvedValueOnce(null);
+    const app = await buildApp();
+    const res = await app.inject({ method: "GET", url: "/api/billing/status", headers: auth() });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.aiAllowance).toBeNull();
+    // Everything else the page reads is unchanged.
+    expect(body).toHaveProperty("plan");
+    expect(body).toHaveProperty("messageLimit");
+    expect(body).toHaveProperty("webCheckoutAvailable", true);
+    await app.close();
+  });
+
+  it("a failed allowance read never fails the billing page", async () => {
+    allowance.read.mockRejectedValueOnce(new Error("ledger unavailable"));
+    const app = await buildApp();
+    const res = await app.inject({ method: "GET", url: "/api/billing/status", headers: auth() });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().aiAllowance).toBeNull();
     await app.close();
   });
 

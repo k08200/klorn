@@ -1778,7 +1778,7 @@ const zh: Record<string, string> = {
   "mailV2.noSource": "尚未连接任何邮件账户。",
   "mailAccount.proGate.title": "连接第二个邮箱账户是 Pro 功能。",
   "mailAccount.proGate.body":
-    "Free 包含一个邮箱账户（Gmail、iCloud 邮件或 Naver 邮件）。升级后即可让防火墙覆盖多个账户。",
+    "Free 支持一个邮箱账户，服务商不限。Pro 可连接多个账户。在 Free 上切换账户，请先断开当前账户。",
   "mailAccount.proGate.upgrade": "升级",
   "proFeature.title": "这是 Pro 功能。",
   "proFeature.upgrade": "升级",
@@ -1789,6 +1789,17 @@ const zh: Record<string, string> = {
   "dailyCap.free": "你今天的免费 AI 配额已用完，将于 UTC 00:00 重置。",
   "dailyCap.paid":
     "你今天的 AI 配额已用完，将于 UTC 00:00 重置；你也可以在设置中添加自己的模型密钥。",
+  "proMoment.aiAllowance.title": "今天的免费 AI 配额已用完",
+  "proMoment.aiAllowance.body": "助手和摘要等 AI 功能将暂停到 {time}。Pro 的每日 AI 预算更高。",
+  "proMoment.aiAllowance.bodyNoTime":
+    "助手和摘要等 AI 功能将暂停，直到配额在 UTC 00:00 重置。Pro 的每日 AI 预算更高。",
+  "proOffer.trialLine": "Pro 在 {days} 天免费试用后每月 {price}。试用结束前取消则不收费。",
+  "proOffer.priceLine": "Pro 每月 {price}，可随时取消。",
+  "proOffer.startTrial": "开始 {days} 天免费试用",
+  "proOffer.starting": "正在打开结账页面…",
+  "proOffer.seePro": "查看 Pro 包含的功能",
+  "proOffer.draftReply": "起草回复 · Pro",
+  "proOffer.replyDrafts": "由你批准后发送的回复草稿属于 Pro。",
   "imapConnect.firstSync.started": "正在获取邮件，稍后会显示在邮件中。",
   "imapConnect.firstSync.delayed": "此账户的第一封邮件最多可能需要约 5 分钟才会出现。",
   "mailV2.archive.done": "已归档",

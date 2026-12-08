@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
+import { type FreeAllowance, readFreeAllowance } from "../billing/cost-guard.js";
 import {
   cancelPaddleSubscription,
   createPaddleCheckout,
@@ -29,6 +30,24 @@ import {
   seatCoversPersonalPlan,
 } from "../org/effective-tier.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
+
+/**
+ * A Free user's daily AI allowance for GET /status (paid-launch B1), or null.
+ * Display only: a failed ledger read shows no allowance instead of failing
+ * the billing page, and is reported for a human.
+ */
+async function freeAllowanceOrNull(userId: string): Promise<FreeAllowance | null> {
+  try {
+    return await readFreeAllowance(userId);
+  } catch (err) {
+    logDbFailure("[BILLING] daily AI allowance read failed", err, { ids: { userId } });
+    captureDbFailure("[BILLING] daily AI allowance read failed", err, {
+      tags: { scope: "billing.status.ai_allowance" },
+      extra: { userId },
+    });
+    return null;
+  }
+}
 
 function keyHash(apiKey: string | null | undefined): string | null {
   if (!apiKey) return null;
@@ -281,7 +300,7 @@ export async function billingRoutes(app: FastifyInstance) {
     // Count user messages and tokens this billing period (current calendar month)
     const now = new Date();
     const periodStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    const [messageCount, tokenAgg] = await Promise.all([
+    const [messageCount, tokenAgg, aiAllowance] = await Promise.all([
       prisma.message.count({
         where: {
           conversation: { userId },
@@ -293,6 +312,7 @@ export async function billingRoutes(app: FastifyInstance) {
         where: { userId, createdAt: { gte: periodStart } },
         _sum: { totalTokens: true, estimatedCost: true },
       }),
+      freeAllowanceOrNull(userId),
     ]);
 
     return {
@@ -318,6 +338,12 @@ export async function billingRoutes(app: FastifyInstance) {
       // A team seat already covers this personal plan while it still renews:
       // the page says so next to the personal cancel. Klorn never cancels it.
       teamSeatCoversPersonalPlan: seatCoversPersonalPlan(user.plan, plan, user),
+      // The trial checkout grants, so in-app offers quote it instead of a
+      // hard-coded number.
+      trialDays: TRIAL_DAYS,
+      // Today's free AI allowance, for a user on the FREE cap only (null for
+      // Pro, a Teams seat, or the paywall off). billing/cost-guard.ts.
+      aiAllowance,
     };
   });
 

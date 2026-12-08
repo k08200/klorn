@@ -9,6 +9,7 @@ import AuthGuard from "../../../components/auth-guard";
 import { useConfirm } from "../../../components/confirm-dialog";
 import MailHtmlBody from "../../../components/mail-html-body";
 import { ProFeatureNotice, ProTeaser } from "../../../components/pro-feature-notice";
+import { ProTrialOffer } from "../../../components/pro-trial-offer";
 import { SmartActionsRow } from "../../../components/smart-actions/smart-actions-row";
 import { useToast } from "../../../components/toast";
 import { TrustBadgeChip } from "../../../components/trust-badge";
@@ -22,6 +23,7 @@ import { isEntitlementRefusal } from "../../../lib/entitlement";
 import { useT } from "../../../lib/i18n";
 import { linkifyText } from "../../../lib/linkify";
 import { openExternal } from "../../../lib/native/shell";
+import { isFreeUser } from "../../../lib/pro-moments";
 import { queryKeys } from "../../../lib/query-keys";
 import { type SenderRef, unsubscribeOutcomeMessage } from "../../../lib/sender-unsubscribe";
 import { captureClientError } from "../../../lib/sentry";
@@ -242,6 +244,9 @@ function EmailDetailView() {
   // explicit `true` keeps the legacy reader below exactly as it was.
   const authUser = useAuth().user;
   const mailV2 = authUser?.mailV2 === true;
+  // Paid-launch B3: a Free user's "Draft reply · Pro" opens the trial offer
+  // instead of asking the API for a draft it will refuse.
+  const freeUser = isFreeUser(authUser);
   // MAIL_CLEANUP (mail-cleanup-actions PR3): the v2 reader's Done, Delete and
   // spam entries run on the action service, and its undo is the batch's. Off,
   // or in the legacy reader: today's routes, untouched.
@@ -493,6 +498,10 @@ function EmailDetailView() {
 
   const generateReplyDraft = async () => {
     if (!id || drafting) return;
+    if (freeUser) {
+      setProGate("reply");
+      return;
+    }
     setDrafting(true);
     setError(null);
     setProGate(null);
@@ -1026,7 +1035,9 @@ function EmailDetailView() {
                   reply: (layout) => (
                     <>
                       <SmartActionsRow emailId={email.id} className="mb-3" />
-                      {proGate === "reply" && <ProFeatureNotice className="mb-3" />}
+                      {proGate === "reply" && (
+                        <ProTrialOffer messageKey="proOffer.replyDrafts" className="mb-3" />
+                      )}
                       <ReplyDraftBox
                         layout={layout}
                         presets="collapsed"
@@ -1238,7 +1249,9 @@ function EmailDetailView() {
             <ThreadContextPanel currentEmailId={email.id} thread={thread} />
           )}
 
-          {proGate === "reply" && <ProFeatureNotice className="mt-5" />}
+          {proGate === "reply" && (
+            <ProTrialOffer messageKey="proOffer.replyDrafts" className="mt-5" />
+          )}
           <ReplyDraftBox
             draft={draft}
             intent={draftIntent}
@@ -1772,7 +1785,12 @@ function ReplyDraftBox({
 }) {
   const { t } = useT();
   // MAIL_V2 (P10): fields type at 16px on touch so iOS does not zoom into them.
-  const touchField = useAuth().user?.mailV2 === true ? " pointer-coarse:text-field" : "";
+  const replyUser = useAuth().user;
+  const touchField = replyUser?.mailV2 === true ? " pointer-coarse:text-field" : "";
+  // Paid-launch B3: the entry says it is Pro before a Free user clicks it.
+  const draftLabelKey = isFreeUser(replyUser)
+    ? "proOffer.draftReply"
+    : "emailDetail.replyDraft.draftButton";
   const [mode, setMode] = useState<EmailWorkMode>("founder");
   const toggleAttachment = (attachmentId: string) => {
     onSelectedAttachmentIdsChange(
@@ -1864,7 +1882,7 @@ function ReplyDraftBox({
             ? t("emailDetail.replyDraft.drafting")
             : draft
               ? t("emailDetail.replyDraft.regenerate")
-              : t("emailDetail.replyDraft.draftButton")}
+              : t(draftLabelKey)}
         </Button>
       </div>
       <input
