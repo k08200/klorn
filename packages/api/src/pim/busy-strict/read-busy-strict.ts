@@ -209,7 +209,7 @@ const defaultDeps: StrictBusyDeps = {
   },
   async linkedGoogle(userId, account) {
     const row = await prisma.linkedCalendarAccount.findFirst({
-      where: { id: account.id, userId },
+      where: { id: account.id, userId, provider: "GOOGLE" },
       select: { id: true, email: true, accessToken: true, refreshToken: true, expiresAt: true },
     });
     if (!row) return null;
@@ -223,6 +223,7 @@ const defaultDeps: StrictBusyDeps = {
       where: {
         userId,
         provider: "LOCAL",
+        sourceAccountId: null,
         startTime: { lt: window.timeMax },
         endTime: { gt: window.timeMin },
       },

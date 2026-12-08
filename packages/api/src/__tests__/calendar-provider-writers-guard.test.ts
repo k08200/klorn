@@ -197,6 +197,9 @@ describe("Google-only LinkedCalendarAccount readers filter on provider", () => {
     "pim/calendar-providers/dispatch.ts",
     "pim/calendar-source-label.ts",
     "pim/coattendance/coattendance-store.ts",
+    // The strict busy read lists every provider's accounts so that one it cannot
+    // read fails the whole read; only GOOGLE rows ever reach a Google client.
+    "pim/busy-strict/read-busy-strict.ts",
   ];
 
   it("finds the known readers (so this guard cannot pass by scanning nothing)", () => {
@@ -208,6 +211,7 @@ describe("Google-only LinkedCalendarAccount readers filter on provider", () => {
       // The co-attendance reader's gate: does the user have any non-GOOGLE
       // calendar the store does not count (doc §3(2), condition 5).
       "judge/v3/relationship-coattendance.ts",
+      "pim/busy-strict/read-busy-strict.ts",
       "pim/calendar-providers/dispatch.ts",
       "pim/calendar-providers/outlook-token.ts", // re-reads one OUTLOOK row after a refresh race
       "pim/calendar-source-label.ts",
@@ -271,6 +275,7 @@ describe("CalendarEvent readers: one event can be two rows (C2)", () => {
     "pim/meeting-stored-fallback.ts", // the start ring's fallback: primary Google rows only (no linked copy)
     "pim/team-availability.ts",
     "org/org-availability.ts", // a co-member's busy times under their free/busy grant
+    "pim/busy-strict/read-busy-strict.ts", // strict busy read: Klorn's LOCAL rows only, busy or not
   ];
   // Returns every row on purpose.
   const EXPORTS_EVERYTHING = [

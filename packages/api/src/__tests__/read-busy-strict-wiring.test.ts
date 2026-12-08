@@ -79,6 +79,7 @@ describe("readBusyStrict wiring to the database and Google", () => {
       where: {
         userId: "u-1",
         provider: "LOCAL",
+        sourceAccountId: null,
         startTime: { lt: WINDOW.timeMax },
         endTime: { gt: WINDOW.timeMin },
       },
@@ -116,7 +117,7 @@ describe("readBusyStrict wiring to the database and Google", () => {
       select: { id: true, provider: true, needsReconnect: true },
     });
     expect(m.linkedFindFirst).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: "la-1", userId: "u-1" } }),
+      expect.objectContaining({ where: { id: "la-1", userId: "u-1", provider: "GOOGLE" } }),
     );
     expect(m.googleCalendar).toHaveBeenCalledWith({ version: "v3", auth: { tag: "linked" } });
     expect(m.buildLinkedCalendarClient).toHaveBeenCalledWith(
