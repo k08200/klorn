@@ -8,7 +8,8 @@ import { ProOfferActions } from "./pro-trial-offer";
  * (Google, Outlook, iCloud, Naver). Free covers ONE mail account whatever the
  * provider; a second one is Pro (api billing/mail-account-entitlement.ts).
  * Paid-launch B4: it says exactly that, how to switch on Free, and offers the
- * trial directly instead of only linking to /billing.
+ * trial directly instead of only linking to /billing. Quiet, because Settings
+ * → Accounts shows it in every provider section at once.
  */
 
 /** The one refusal check (lib/entitlement.ts), re-exported for the connect sections. */
@@ -22,7 +23,7 @@ export function MailAccountProGate() {
         {t("mailAccount.proGate.title")}
       </p>
       <p className="mt-1 text-role-caption text-ink-mid">{t("mailAccount.proGate.body")}</p>
-      <ProOfferActions className="mt-2" />
+      <ProOfferActions className="mt-2" quiet />
     </div>
   );
 }

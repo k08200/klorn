@@ -1898,7 +1898,7 @@ function ReplyDraftBox({
           size="sm"
           onClick={onGenerate}
           disabled={drafting}
-          className={inSheet ? "shrink-0" : undefined}
+          className={inSheet ? "shrink-0 whitespace-nowrap" : "whitespace-nowrap"}
         >
           {drafting
             ? t("emailDetail.replyDraft.drafting")
