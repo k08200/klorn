@@ -1176,8 +1176,18 @@ const en: Record<string, string> = {
   "billing.trialFirstCharge": "Free trial · first charge on {date}",
   "billing.accessEndsOn": "Cancelled · Pro stays active until {date}",
   "billing.accessEndsSoon": "Cancelled · Pro stays active until the end of the paid period",
-  "billing.statusPastDue": "Payment failed — update your payment method to keep Pro",
+  "billing.statusPastDue": "Payment failed — update your payment method to restore Pro",
   "billing.statusPaused": "Subscription paused",
+  "billing.updatePaymentMethod": "Update payment method",
+  "billing.checkout.confirming": "Confirming your payment…",
+  "billing.checkout.active": "Pro is active",
+  "billing.checkout.activeTrial": "Pro is active · trial until {date}",
+  "billing.checkout.activeRenews": "Pro is active · renews {date}",
+  "billing.checkout.slow":
+    "Still confirming your payment with Paddle. You don't need to pay again — check again in a minute.",
+  "billing.checkout.checkAgain": "Check again",
+  "billing.error.alreadySubscribed":
+    "This account already has a subscription. Manage it in Billing instead of starting a new one.",
   "billing.cancelConfirm.title": "Cancel Klorn Pro?",
   "billing.cancelConfirm.message":
     "Pro stays active until {date}. You will not be charged again, and nothing is deleted — your account drops to Free after that date. You can undo this any time before it takes effect.",

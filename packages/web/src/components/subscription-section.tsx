@@ -4,13 +4,14 @@ import { useState } from "react";
 import { apiFetch } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { isSafeBillingRedirect } from "../lib/billing-redirect";
+import { isAlreadySubscribedRefusal } from "../lib/entitlement";
 import { useT } from "../lib/i18n";
 import { isNativePlatform } from "../lib/native/capacitor";
 import { iapAvailable, restoreNativePurchases, startNativePurchase } from "../lib/native/iap";
 import { proPrice } from "../lib/pricing";
 import { PRO_VALUE_PROPS } from "../lib/pro-value-props";
-import { useSubscriptionState } from "../lib/subscription";
-import { SubscriptionManager } from "./subscription-manager";
+import { planAction, subscriptionStatusLine, useSubscriptionState } from "../lib/subscription";
+import { SubscriptionManager, SubscriptionStatusLine } from "./subscription-manager";
 import { useToast } from "./toast";
 
 const PRO_PLANS = new Set(["PRO", "TEAM", "ENTERPRISE"]);
@@ -26,18 +27,28 @@ const VALUE_PROPS = PRO_VALUE_PROPS.map((p) => p.key);
 export function SubscriptionSection() {
   const { user } = useAuth();
   const { toast } = useToast();
-  const { t } = useT();
+  const { t, locale } = useT();
   const native = isNativePlatform();
   const [loading, setLoading] = useState(false);
   // Provider state for the manager below. The hook runs before the early
   // return so hook order stays stable; it skips the fetch for signed-out and
   // native sessions, which have nothing to manage here.
-  const { state: subscription, reload: reloadSubscription } = useSubscriptionState(
-    Boolean(user) && !native,
-  );
+  const {
+    state: subscription,
+    loaded: subscriptionLoaded,
+    reload: reloadSubscription,
+  } = useSubscriptionState(Boolean(user) && !native);
 
   if (!user) return null;
   const isPro = PRO_PLANS.has(user.plan) || user.role === "ADMIN";
+  // On the web the subscription decides, not the plan: the webhook moves a
+  // past_due or paused subscriber to FREE, and the trial upsell was the wrong
+  // answer for them (a second subscription instead of a new card).
+  const action = planAction({
+    subscriptionStatus: subscription.subscriptionStatus,
+    plan: user.plan,
+  });
+  const showSubscription = isPro || (!native && action !== "startTrial");
   // Web checkout is live only when the server has Stripe fully configured;
   // undefined (older API) is treated as available (deploy-skew safe).
   const webCheckoutReady = user.webCheckoutAvailable !== false;
@@ -59,8 +70,13 @@ export function SubscriptionSection() {
       }
       toast(t("billing.error.unsafeRedirect"), "error");
       setLoading(false);
-    } catch {
-      toast(t("subscription.toast.checkoutFailed"), "error");
+    } catch (err) {
+      if (isAlreadySubscribedRefusal(err)) {
+        toast(t("billing.error.alreadySubscribed"), "info");
+        await reloadSubscription();
+      } else {
+        toast(t("subscription.toast.checkoutFailed"), "error");
+      }
       setLoading(false);
     }
   };
@@ -104,11 +120,18 @@ export function SubscriptionSection() {
         {t("subscription.title")}
       </h2>
       <div className="panel-elevated rounded-card border border-line/70 bg-surface-panel p-5">
-        {isPro ? (
+        {showSubscription ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-role-head text-ink">Klorn Pro</p>
-              <p className="mt-0.5 text-role-caption text-ink-dim">{t("subscription.active")}</p>
+              {/* The provider's own line when there is one — "Free trial ·
+                  first charge on {date}", a renewal, a pending cancel or a
+                  payment problem — instead of a flat "Active" for all. */}
+              {!native && subscriptionStatusLine(subscription, locale) ? (
+                <SubscriptionStatusLine state={subscription} />
+              ) : (
+                <p className="mt-0.5 text-role-caption text-ink-dim">{t("subscription.active")}</p>
+              )}
             </div>
             {native ? (
               <button
@@ -172,7 +195,9 @@ export function SubscriptionSection() {
               <button
                 type="button"
                 onClick={native ? startAppPurchase : startWebTrial}
-                disabled={loading}
+                // Web: wait for the subscription state — a past_due account
+                // looks FREE until it arrives.
+                disabled={loading || (!native && !subscriptionLoaded)}
                 className="glow-primary ease-strong mt-5 flex min-h-11 w-full items-center justify-center rounded-control bg-accent-solid text-role-label font-semibold text-accent-solid-ink transition duration-150 hover:bg-accent-solid-hover active:scale-[0.97] disabled:opacity-50"
               >
                 {loading ? t("subscription.starting") : t("billing.startTrial")}
