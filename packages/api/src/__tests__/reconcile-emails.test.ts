@@ -128,7 +128,7 @@ describe("reconcileEmails", () => {
       expect.objectContaining({
         where: { userId: "user-1", linkedInboxAccountId: null },
         orderBy: { receivedAt: "desc" },
-        take: 500,
+        take: 50,
       }),
     );
   });
@@ -390,7 +390,7 @@ describe("reconcileLinkedInboxes", () => {
   });
 });
 
-// The refresh re-reads the most recent 500 rows every 30 minutes per inbox and
+// The refresh re-read the most recent 500 rows every 30 minutes per inbox and
 // wrote every one back, changed or not: ~77k UPDATEs a day in production
 // (pg_stat_statements, 2026-11-12 to 2026-12-08), each one outbound SQL. It now
 // compares against what is stored and writes only a row whose state moved.
@@ -412,7 +412,7 @@ describe("reconcileEmails read-status refresh writes only what changed", () => {
     m.deleteMany.mockResolvedValue({ count: 0 });
     m.updateMany.mockResolvedValue({ count: 1 });
     m.findMany.mockImplementation((async (args: { take?: number }) =>
-      args.take === 500 ? storedRows : []) as never);
+      args.take === 50 ? storedRows : []) as never);
     m.getMock.mockImplementation(async ({ id }: { id: string }) => ({
       data: { labelIds: gmailLabels[id] },
     }));
@@ -440,7 +440,7 @@ describe("reconcileEmails read-status refresh writes only what changed", () => {
     expect(m.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         select: { gmailId: true, isRead: true, isStarred: true, labels: true },
-        take: 500,
+        take: 50,
       }),
     );
   });

@@ -34,8 +34,10 @@ import {
   fetchGmailEmailById,
   fetchGmailEmails,
   fetchGmailHistory,
+  type GmailLabelEvent,
   type GmailRawEmail,
 } from "./gmail-fetch.js";
+import { applyHistoryLabelEvents } from "./history-label-sync.js";
 import { suppressedProviderIds } from "./mail-action-ledger.js";
 import { neverArrived } from "./outgoing-mail.js";
 import { noteProviderArchives, type RemovedMail } from "./provider-archives.js";
@@ -45,10 +47,13 @@ import { blockedSenderMatcher } from "./sender-block-enforce.js";
 // Bound concurrency so a few-hundred-email mailbox doesn't serialize hundreds of
 // round-trips. Same quota headroom as the fetch path (Gmail 250 units/s).
 const RECONCILE_CONCURRENCY = 8;
-// Cap the per-tick read-status refresh (one Gmail messages.get + one updateMany
-// per row) to the most recent N emails, so the reconcile cost is bounded by N
-// rather than scaling linearly with total mailbox size every 30 min/user.
-const RECONCILE_REFRESH_CAP = 500;
+// Cap the per-tick read-status refresh (one Gmail messages.get per row, a write
+// only when the row moved) to the most recent N emails. Read/star/label changes
+// now arrive every sync as history label events (history-label-sync.ts), so this
+// only re-checks the newest rows, e.g. after an event's write failed. Older rows
+// rely on the events. It was 500, which asked Gmail ~24k times a day per inbox —
+// outbound traffic billed above 5 GB/month.
+const RECONCILE_REFRESH_CAP = 50;
 // Postgres caps a statement at 65535 bind parameters. Keep any IN / NOT IN list
 // well under that; an INBOX larger than this falls back to an in-Node diff so a
 // single huge NOT IN can never crash the reconcile.
@@ -346,11 +351,36 @@ async function syncEmailsOnce(
     userEmail,
     linkedInbox?.id ?? null,
   );
+  await applyLabelChanges(userId, linkedInbox?.id ?? null, history.labelEvents);
 
   // Advance the watermark ONLY after a clean persist, and only to a real id.
   if (history.newHistoryId) await storeHistoryId(userId, history.newHistoryId, linkedInbox);
 
   return { synced: history.emails.length, newCount, source: "gmail" };
+}
+
+/**
+ * Read/star/label changes made in Gmail since the watermark. Never blocks the
+ * sync: new mail is already stored. A change whose write failed here is picked
+ * up by reconcile's re-check only if the message is among the newest
+ * RECONCILE_REFRESH_CAP rows; an older one waits for its next change.
+ */
+async function applyLabelChanges(
+  userId: string,
+  linkedInboxAccountId: string | null,
+  events: readonly GmailLabelEvent[],
+): Promise<void> {
+  try {
+    await applyHistoryLabelEvents(userId, linkedInboxAccountId, events);
+  } catch (err) {
+    logDbFailure("[EMAIL-SYNC] history label changes skipped", err, {
+      ids: { userId, linkedInboxAccountId },
+    });
+    captureDbFailure("[EMAIL-SYNC] history label changes skipped", err, {
+      tags: { scope: "email.sync.history.labels", userId },
+      extra: { linkedInboxAccountId },
+    });
+  }
 }
 
 /**
@@ -704,8 +734,9 @@ function sameReadStatus(
  * Refresh read/star/labels for each stored row via a minimal messages.get,
  * with bounded concurrency. Returns the count of rows refreshed (checked against
  * Gmail and current in the DB). A row whose state did not move is not written:
- * the refresh runs every 30 minutes over the 500 most recent rows, and writing
- * each one back was ~77k UPDATEs a day of outbound SQL. A message deleted
+ * the refresh runs every 30 minutes over the RECONCILE_REFRESH_CAP most recent
+ * rows, and writing each one back was ~77k UPDATEs a day of outbound SQL when
+ * the cap was 500. A message deleted
  * between the list and the get is skipped silently — that is an expected race,
  * not a failure.
  */
