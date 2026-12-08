@@ -78,13 +78,24 @@ export class StrictReadError extends Error {
 export function failureReason(err: unknown): StrictReadFailure {
   if (err instanceof StrictReadError) return err.reason;
   const e = err as {
-    response?: { status?: number; data?: { error?: { errors?: Array<{ reason?: string }> } } };
+    response?: {
+      status?: number;
+      data?: { error?: string | { errors?: Array<{ reason?: string }> } };
+    };
     code?: string | number;
     name?: string;
     message?: string;
   };
   const status = e?.response?.status;
+  const message = String(e?.message ?? "");
   if (status === 401) return "auth";
+  // A dead refresh token comes back from the token endpoint as a 400 invalid_grant.
+  if (
+    status === 400 &&
+    (e.response?.data?.error === "invalid_grant" || /invalid[_ ]grant/i.test(message))
+  ) {
+    return "auth";
+  }
   if (status === 403) return isRateLimit(e) ? "error" : "forbidden";
   if (status !== undefined) return "error";
   if (
@@ -95,7 +106,6 @@ export function failureReason(err: unknown): StrictReadFailure {
   ) {
     return "timeout";
   }
-  const message = String(e?.message ?? "");
   if (/invalid[_ ]grant|invalid[_ ]token|unauthori[sz]ed/i.test(message)) return "auth";
   if (/timeout|timed out/i.test(message)) return "timeout";
   return "error";
@@ -104,9 +114,9 @@ export function failureReason(err: unknown): StrictReadFailure {
 const RATE_LIMIT_REASONS = new Set(["rateLimitExceeded", "userRateLimitExceeded", "quotaExceeded"]);
 
 function isRateLimit(e: {
-  response?: { data?: { error?: { errors?: Array<{ reason?: string }> } } };
+  response?: { data?: { error?: string | { errors?: Array<{ reason?: string }> } } };
 }): boolean {
-  return (e.response?.data?.error?.errors ?? []).some(
-    (entry) => entry.reason !== undefined && RATE_LIMIT_REASONS.has(entry.reason),
-  );
+  const error = e.response?.data?.error;
+  const errors = typeof error === "object" ? (error.errors ?? []) : [];
+  return errors.some((entry) => entry.reason !== undefined && RATE_LIMIT_REASONS.has(entry.reason));
 }

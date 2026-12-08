@@ -9,7 +9,7 @@
  *   event can be dropped by ID; an event at the same time stays busy.
  * - Every request has a time limit within one deadline for the whole read, and
  *   gaxios never retries. (The OAuth client itself may refresh the token and
- *   repeat a request once on a 401 when the token's expiry is unknown.) A
+ *   repeat a request once on a 401/403 when the token's expiry is unknown.) A
  *   401/403 is a reason, never a cue to read fewer calendars, and nothing here
  *   touches the user's connection.
  */

@@ -23,6 +23,20 @@ describe("failureReason", () => {
       { response: { status: 500 }, message: "backend timeout" },
       "error",
     ],
+    [
+      "a 400 refresh failure (invalid_grant in the body)",
+      {
+        response: { status: 400, data: { error: "invalid_grant" } },
+        message: "Request failed with status code 400",
+      },
+      "auth",
+    ],
+    [
+      "a 400 refresh failure (invalid_grant in the message)",
+      { response: { status: 400 }, message: "invalid_grant" },
+      "auth",
+    ],
+    ["a 400 for anything else", { response: { status: 400 }, message: "Bad Request" }, "error"],
     ["invalid_grant without a status", { message: "invalid_grant" }, "auth"],
     ["a gaxios timeout", { code: "ETIMEDOUT", message: "timeout of 10000ms exceeded" }, "timeout"],
     ["an abort", { name: "AbortError", message: "aborted" }, "timeout"],
