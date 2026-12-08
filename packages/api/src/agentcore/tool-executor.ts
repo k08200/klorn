@@ -458,10 +458,21 @@ async function executeToolCallInternal(
         const row = await findUserEmail(userId, emailId, {
           gmailId: true,
           linkedInboxAccountId: true,
+          isRead: true,
         });
         const actions = await mailActionsFor(userId, row?.linkedInboxAccountId ?? null);
+        const marked = await actions.markAsRead(
+          userId,
+          row?.gmailId ?? emailId,
+          row?.linkedInboxAccountId,
+        );
+        // Whether the mail was unread before, as Klorn's copy knew it: a receipt
+        // undo (agentcore/receipt-undo.ts) restores unread only then. Unknown (no
+        // row) is left out, and a failure is passed on unchanged.
         return JSON.stringify(
-          await actions.markAsRead(userId, row?.gmailId ?? emailId, row?.linkedInboxAccountId),
+          "success" in marked && marked.success && row
+            ? { ...marked, wasUnread: !row.isRead }
+            : marked,
         );
       }
       case "list_events":

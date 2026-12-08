@@ -12,7 +12,7 @@
 
 import Fastify, { type FastifyInstance } from "fastify";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { FakeDb, Row } from "./helpers/fake-db.js";
+import type { FakeDb, FakeDbHooks, Row } from "./helpers/fake-db.js";
 import { createFakeDb } from "./helpers/fake-db.js";
 
 const dbHolder = vi.hoisted(() => ({ current: null as unknown }));
@@ -91,7 +91,8 @@ function outbox(pendingActionId: string, toolName: string, result: unknown, over
 }
 
 const MARK_READ = action("pa-read", "mark_read", { toolArgs: { email_id: "em-1" } });
-const MARK_READ_DONE = outbox("pa-read", "mark_read", { success: true });
+// The forward mark_read records that the mail was unread before (tool-executor.ts).
+const MARK_READ_DONE = outbox("pa-read", "mark_read", { success: true, wasUnread: true });
 const EMAIL = { id: "em-1", userId: "user-1", gmailId: "g-1", linkedInboxAccountId: null };
 const CREATE_EVENT = action("pa-event", "create_event", {
   toolArgs: {
@@ -118,18 +119,21 @@ const LOCAL_EVENT = {
 let db: FakeDb;
 let app: FastifyInstance;
 
-function seed(tables: Record<string, Row[]>): void {
-  db = createFakeDb({
-    pendingAction: [],
-    actionOutbox: [],
-    emailMessage: [],
-    calendarEvent: [],
-    message: [],
-    attentionItem: [],
-    pushDeliveryLog: [],
-    emailProcessingLog: [],
-    ...tables,
-  });
+function seed(tables: Record<string, Row[]>, hooks: FakeDbHooks = {}): void {
+  db = createFakeDb(
+    {
+      pendingAction: [],
+      actionOutbox: [],
+      emailMessage: [],
+      calendarEvent: [],
+      message: [],
+      attentionItem: [],
+      pushDeliveryLog: [],
+      emailProcessingLog: [],
+      ...tables,
+    },
+    hooks,
+  );
   dbHolder.current = db;
 }
 
@@ -326,6 +330,50 @@ describe("POST /api/inbox/receipt/undo/:id — once only", () => {
   });
 });
 
+describe("POST /api/inbox/receipt/undo/:id — edges", () => {
+  it("still answers UNDONE when recording the undo fails after the reversal ran", async () => {
+    let pendingActionWrites = 0;
+    seed(
+      {
+        pendingAction: [MARK_READ],
+        actionOutbox: [MARK_READ_DONE],
+        emailMessage: [{ ...EMAIL, isRead: true }],
+      },
+      {
+        beforeUpdateMany: (model) => {
+          // The claim goes through; the settle after the reversal fails.
+          if (model === "pendingAction" && ++pendingActionWrites === 2) {
+            throw new Error("db down");
+          }
+        },
+      },
+    );
+
+    const res = await undo("pa-read");
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json().code).toBe("UNDONE");
+    expect(db.tables.emailMessage[0].isRead).toBe(false);
+  });
+
+  it("refuses as NOT_UNDOABLE, not a retry loop, when the provider no longer supports it", async () => {
+    seed({
+      pendingAction: [MARK_READ],
+      actionOutbox: [MARK_READ_DONE],
+      emailMessage: [{ ...EMAIL, isRead: true }],
+    });
+    spies.toggleRead.mockResolvedValue({ unsupported: true, error: "Not supported" });
+
+    const res = await undo("pa-read");
+
+    expect(res.statusCode).toBe(409);
+    expect(res.json().code).toBe("NOT_UNDOABLE");
+    expect(row("pa-read").undoClaimedAt).toBeNull();
+    expect(row("pa-read").undoneAt).toBeNull();
+    expect(db.tables.emailMessage[0].isRead).toBe(true);
+  });
+});
+
 describe("POST /api/inbox/receipt/undo/:id — not offered", () => {
   it.each([
     ["a sent mail", action("pa-x", "send_email"), outbox("pa-x", "send_email", { success: true })],
@@ -350,6 +398,16 @@ describe("POST /api/inbox/receipt/undo/:id — not offered", () => {
       "a mark_read still queued",
       action("pa-x", "mark_read", { toolArgs: { email_id: "em-1" } }),
       outbox("pa-x", "mark_read", null, { status: "QUEUED", result: null }),
+    ],
+    [
+      "a mark_read of a mail that was already read",
+      action("pa-x", "mark_read", { toolArgs: { email_id: "em-1" } }),
+      outbox("pa-x", "mark_read", { success: true, wasUnread: false }),
+    ],
+    [
+      "a mark_read from before its earlier state was recorded",
+      action("pa-x", "mark_read", { toolArgs: { email_id: "em-1" } }),
+      outbox("pa-x", "mark_read", { success: true }),
     ],
     [
       "a mark_read the provider could not do",

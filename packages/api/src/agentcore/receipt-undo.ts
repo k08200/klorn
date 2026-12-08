@@ -5,7 +5,9 @@
  * the model).
  *
  * Only an action with a dedicated inverse is offered:
- *   - mark_read    → the same mail goes back to unread, in its own account;
+ *   - mark_read    → the same mail goes back to unread, in its own account, and
+ *                    only when the forward call recorded it was unread before
+ *                    (`wasUnread`, tool-executor.ts); a mail already read is left;
  *   - create_event → the event Klorn created is deleted. Its Google id comes from
  *                    the executor's own result (ActionOutbox.result), never from
  *                    a request, so no other event can be named.
@@ -80,6 +82,9 @@ function inverseFor(facts: UndoFacts): Inverse | null {
   const result = asObject(facts.outbox.result);
   if (result?.success !== true) return null;
   if (facts.toolName === "mark_read") {
+    // A mail that was already read (or one from before this was recorded) is
+    // not ours to mark unread.
+    if (result.wasUnread !== true) return null;
     const emailId = parseEmailIdArg(asObject(facts.toolArgs)?.email_id);
     return emailId ? { tool: "mark_read", emailId } : null;
   }
@@ -100,8 +105,14 @@ export function receiptUndoState(facts: UndoFacts): ReceiptUndoState {
   return inverseFor(facts) ? "available" : "unavailable";
 }
 
+/**
+ * How a reversal went: "unsupported" = the provider has no such action now (a
+ * flag turned off since), which no retry will fix.
+ */
+type InverseResult = "done" | "failed" | "unsupported";
+
 /** mark_read, taken back: unread at the provider, then in Klorn. */
-async function markUnreadAgain(userId: string, emailId: string): Promise<boolean> {
+async function markUnreadAgain(userId: string, emailId: string): Promise<InverseResult> {
   const row = await findUserEmail(userId, emailId, {
     id: true,
     gmailId: true,
@@ -116,18 +127,19 @@ async function markUnreadAgain(userId: string, emailId: string): Promise<boolean
     false,
     row?.linkedInboxAccountId ?? null,
   );
-  if (!("success" in result) || result.success !== true) return false;
+  if ("unsupported" in result) return "unsupported";
+  if (!("success" in result) || result.success !== true) return "failed";
   if (row) {
     await prisma.emailMessage.updateMany({
       where: { id: row.id, userId },
       data: { isRead: false },
     });
   }
-  return true;
+  return "done";
 }
 
 /** create_event, taken back: the event leaves Google, then Klorn. */
-async function removeCreatedEvent(userId: string, eventId: string): Promise<boolean> {
+async function removeCreatedEvent(userId: string, eventId: string): Promise<InverseResult> {
   const [{ deleteEvent }, { isGoogleNotFoundError }, { deleteAttentionForCalendarEvents }] =
     await Promise.all([
       import("../pim/calendar.js"),
@@ -136,7 +148,7 @@ async function removeCreatedEvent(userId: string, eventId: string): Promise<bool
     ]);
   try {
     const result = await deleteEvent(userId, eventId);
-    if ("error" in result) return false;
+    if ("error" in result) return "failed";
   } catch (err) {
     // Already deleted at Google (404/410): nothing is left to take back there.
     if (!isGoogleNotFoundError(err)) throw err;
@@ -151,10 +163,10 @@ async function removeCreatedEvent(userId: string, eventId: string): Promise<bool
     await prisma.calendarEvent.deleteMany({ where: { userId, id: { in: ids } } });
     await deleteAttentionForCalendarEvents(ids, userId);
   }
-  return true;
+  return "done";
 }
 
-function runInverse(userId: string, inverse: Inverse): Promise<boolean> {
+function runInverse(userId: string, inverse: Inverse): Promise<InverseResult> {
   return inverse.tool === "mark_read"
     ? markUnreadAgain(userId, inverse.emailId)
     : removeCreatedEvent(userId, inverse.eventId);
@@ -234,9 +246,9 @@ export async function undoReceiptAction(
     return after?.undoneAt ? "already_undone" : "running";
   }
 
-  let undone = false;
+  let ran: InverseResult = "failed";
   try {
-    undone = await runInverse(userId, inverse);
+    ran = await runInverse(userId, inverse);
   } catch (err) {
     logDbFailure("[RECEIPT-UNDO] reversal failed", err, {
       level: "error",
@@ -247,6 +259,7 @@ export async function undoReceiptAction(
       extra: { userId, pendingActionId, tool: inverse.tool },
     });
   }
-  await settleUndo(userId, pendingActionId, row.updatedAt, now, undone);
-  return undone ? "undone" : "failed";
+  await settleUndo(userId, pendingActionId, row.updatedAt, now, ran === "done");
+  if (ran === "unsupported") return "not_undoable";
+  return ran === "done" ? "undone" : "failed";
 }

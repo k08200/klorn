@@ -53,8 +53,8 @@ export interface DailyReceipt {
 /**
  * The answer to `POST /api/inbox/receipt/undo/:id`. 200 for UNDONE and
  * ALREADY_UNDONE (ok: true); 404 NOT_FOUND (missing, another user's, or never
- * ran); 409 NOT_UNDOABLE / UNDO_RUNNING; 502 UNDO_FAILED (nothing changed, a
- * retry may work).
+ * ran); 409 NOT_UNDOABLE / UNDO_RUNNING; 502 UNDO_FAILED (not undone; a retry
+ * may work).
  */
 export type ReceiptUndoCode =
   | "UNDONE"
