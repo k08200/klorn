@@ -8,17 +8,16 @@ import { useT } from "../lib/i18n";
 import { isNativePlatform } from "../lib/native/capacitor";
 import { iapAvailable, restoreNativePurchases, startNativePurchase } from "../lib/native/iap";
 import { proPrice } from "../lib/pricing";
+import { PRO_VALUE_PROPS } from "../lib/pro-value-props";
 import { useSubscriptionState } from "../lib/subscription";
 import { SubscriptionManager } from "./subscription-manager";
 import { useToast } from "./toast";
 
 const PRO_PLANS = new Set(["PRO", "TEAM", "ENTERPRISE"]);
 
-const VALUE_PROPS = [
-  "subscription.valueProp.push",
-  "subscription.valueProp.noise",
-  "subscription.valueProp.send",
-] as const;
+// What Pro adds, as the pricing page words it — never a Free feature
+// (sorting, the reasons, push) sold as Pro (lib/pro-value-props.ts).
+const VALUE_PROPS = PRO_VALUE_PROPS.map((p) => p.key);
 
 // The in-app path to subscribe / manage a subscription. On the web it uses
 // Stripe (checkout + portal); in the native app it uses RevenueCat IAP (Apple
