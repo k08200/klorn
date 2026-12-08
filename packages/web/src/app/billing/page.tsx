@@ -14,7 +14,6 @@ import { apiFetch } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { BILLING_PLANS } from "../../lib/billing-plans";
 import { openBillingPortal } from "../../lib/billing-portal";
-import { isSafeBillingRedirect } from "../../lib/billing-redirect";
 import {
   checkoutConfirmationLine,
   checkoutReturnUrl,
@@ -22,10 +21,10 @@ import {
   pollCheckoutStatus,
   withoutCheckoutMarker,
 } from "../../lib/checkout-return";
-import { isAlreadySubscribedRefusal } from "../../lib/entitlement";
 import { useT } from "../../lib/i18n";
 import { isNativePlatform } from "../../lib/native/capacitor";
 import { PRO_PRICE_WEB } from "../../lib/pricing";
+import { startProCheckout } from "../../lib/pro-checkout";
 import {
   PLAN_ACTION_LABEL_KEYS,
   type PlanAction,
@@ -168,38 +167,32 @@ function BillingContent() {
     return () => cancelPoll.current?.();
   }, [checkoutReturn, confirmCheckout]);
 
-  /** Refuse any redirect target that is not us or a payment provider. */
-  function safeRedirect(url: string) {
-    if (isSafeBillingRedirect(url, window.location.origin)) {
-      window.location.href = url;
-    } else {
-      toast(t("billing.error.unsafeRedirect"), "error");
-    }
-  }
+  /** Back from a page the system browser had (Tauri shell): reread the plan. */
+  const refreshAfterExternal = () => {
+    void loadStatus();
+    void refreshUser();
+  };
 
-  async function handleUpgrade(plan: "PRO") {
-    try {
-      const { url } = await apiFetch<{ url: string }>("/api/billing/checkout", {
-        method: "POST",
-        body: JSON.stringify({ plan }),
-      });
-      if (url) safeRedirect(url);
-    } catch (err) {
-      if (isAlreadySubscribedRefusal(err)) {
-        // This page was showing a stale state: show the subscription instead.
-        toast(t("billing.error.alreadySubscribed"), "info");
-        void loadStatus();
-        return;
-      }
-      toast(t("billing.error.checkoutFailed"), "error");
+  async function handleUpgrade() {
+    const outcome = await startProCheckout({ onReturn: refreshAfterExternal });
+    if (outcome === "navigating") return;
+    if (outcome === "alreadySubscribed") {
+      // This page was showing a stale state: show the subscription instead.
+      toast(t("billing.error.alreadySubscribed"), "info");
+      void loadStatus();
+      return;
     }
+    if (outcome === "external") toast(t("billing.external.checkoutOpened"), "info");
+    if (outcome === "unsafe") toast(t("billing.error.unsafeRedirect"), "error");
+    if (outcome === "failed") toast(t("billing.error.checkoutFailed"), "error");
   }
 
   async function openPortal() {
     if (portalBusy) return;
     setPortalBusy(true);
-    const outcome = await openBillingPortal();
+    const outcome = await openBillingPortal({ onReturn: refreshAfterExternal });
     if (outcome === "navigating") return;
+    if (outcome === "external") toast(t("billing.external.portalOpened"), "info");
     if (outcome === "unsafe") toast(t("billing.error.unsafeRedirect"), "error");
     if (outcome === "failed") toast(t("billing.error.portalFailed"), "error");
     setPortalBusy(false);
@@ -412,7 +405,7 @@ function BillingContent() {
               ) : action === "startTrial" ? (
                 <button
                   type="button"
-                  onClick={() => handleUpgrade(plan.key as "PRO")}
+                  onClick={() => void handleUpgrade()}
                   className="glow-primary ease-strong focus-ring min-h-11 rounded-control bg-accent-solid py-2.5 text-role-label font-semibold text-accent-solid-ink transition duration-150 hover:bg-accent-solid-hover active:scale-[0.97]"
                 >
                   {t(PLAN_ACTION_LABEL_KEYS.startTrial)}

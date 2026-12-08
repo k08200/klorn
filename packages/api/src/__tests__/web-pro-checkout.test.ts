@@ -63,3 +63,44 @@ describe("startProCheckout", () => {
     expect(win.location.href).toBe("https://app.klorn.ai/email/1");
   });
 });
+
+// Inside the Windows Tauri shell the checkout opens in the system browser
+// (paid-launch B8): this window has no address bar to come back from Paddle.
+describe("startProCheckout in the Tauri shell", () => {
+  function tauriWindow(invoke: (...args: unknown[]) => Promise<unknown>) {
+    const listeners = new Set<() => void>();
+    const win = {
+      location: { origin: "https://app.klorn.ai", href: "https://app.klorn.ai/email/1" },
+      __TAURI_INTERNALS__: { invoke },
+      addEventListener: (_type: string, fn: () => void) => listeners.add(fn),
+      removeEventListener: (_type: string, fn: () => void) => listeners.delete(fn),
+      focus: () => {
+        for (const fn of [...listeners]) fn();
+      },
+    };
+    (globalThis as { window?: unknown }).window = win;
+    return win;
+  }
+
+  it("hands the checkout to the system browser and refreshes on return", async () => {
+    const invoke = vi.fn(async () => undefined);
+    const win = tauriWindow(invoke);
+    apiFetch.mockResolvedValueOnce({ url: CHECKOUT });
+    const onReturn = vi.fn();
+    const { startProCheckout } = await import("../../../web/src/lib/pro-checkout");
+    expect(await startProCheckout({ onReturn })).toBe("external");
+    expect(invoke).toHaveBeenCalledWith("plugin:opener|open_url", { url: CHECKOUT });
+    expect(win.location.href).toBe("https://app.klorn.ai/email/1");
+    win.focus();
+    expect(onReturn).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports a system browser that did not open", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const win = tauriWindow(vi.fn(async () => Promise.reject(new Error("opener denied"))));
+    apiFetch.mockResolvedValueOnce({ url: CHECKOUT });
+    const { startProCheckout } = await import("../../../web/src/lib/pro-checkout");
+    expect(await startProCheckout()).toBe("failed");
+    expect(win.location.href).toBe("https://app.klorn.ai/email/1");
+  });
+});

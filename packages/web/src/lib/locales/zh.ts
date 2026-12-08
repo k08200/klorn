@@ -1092,6 +1092,8 @@ const zh: Record<string, string> = {
   "billing.error.unsafeRedirect": "不安全的账单跳转地址。",
   "billing.error.checkoutFailed": "无法创建结账会话。",
   "billing.error.portalFailed": "无法打开账单门户。",
+  "billing.external.checkoutOpened": "已在浏览器中打开结账页面。完成后请回到这里。",
+  "billing.external.portalOpened": "已在浏览器中打开账单门户。完成后请回到这里。",
   "billing.cancelSubscription": "取消订阅",
   "billing.noWebSubscription":
     "此套餐不是在网页上计费的，因此这里没有可取消的内容。如果你是在手机应用中订阅的，请到那里管理。",

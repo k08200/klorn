@@ -1,14 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { apiFetch } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { isSafeBillingRedirect } from "../lib/billing-redirect";
-import { isAlreadySubscribedRefusal } from "../lib/entitlement";
 import { useT } from "../lib/i18n";
 import { isNativePlatform } from "../lib/native/capacitor";
 import { iapAvailable, restoreNativePurchases, startNativePurchase } from "../lib/native/iap";
 import { proPrice } from "../lib/pricing";
+import { startProCheckout } from "../lib/pro-checkout";
 import { PRO_VALUE_PROPS } from "../lib/pro-value-props";
 import { planAction, subscriptionStatusLine, useSubscriptionState } from "../lib/subscription";
 import { SubscriptionManager, SubscriptionStatusLine } from "./subscription-manager";
@@ -25,7 +23,7 @@ const VALUE_PROPS = PRO_VALUE_PROPS.map((p) => p.key);
 // anti-steering — no web link). Lives in Settings so users can reach billing
 // without waiting for the forced paywall.
 export function SubscriptionSection() {
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const { toast } = useToast();
   const { t, locale } = useT();
   const native = isNativePlatform();
@@ -57,28 +55,22 @@ export function SubscriptionSection() {
   const startWebTrial = async () => {
     if (loading) return;
     setLoading(true);
-    try {
-      const { url } = await apiFetch<{ url: string }>("/api/billing/checkout", {
-        method: "POST",
-        body: JSON.stringify({ plan: "PRO" }),
-      });
-      // Same guard as /billing: the URL comes from an API response, so it must
-      // never be able to send a signed-in user to an arbitrary origin.
-      if (url && isSafeBillingRedirect(url, window.location.origin)) {
-        window.location.href = url;
-        return;
-      }
-      toast(t("billing.error.unsafeRedirect"), "error");
-      setLoading(false);
-    } catch (err) {
-      if (isAlreadySubscribedRefusal(err)) {
-        toast(t("billing.error.alreadySubscribed"), "info");
-        await reloadSubscription();
-      } else {
-        toast(t("subscription.toast.checkoutFailed"), "error");
-      }
-      setLoading(false);
+    const outcome = await startProCheckout({
+      // Back from the system browser (Tauri shell): reread the plan.
+      onReturn: () => {
+        void reloadSubscription();
+        void refreshUser();
+      },
+    });
+    if (outcome === "navigating") return;
+    if (outcome === "alreadySubscribed") {
+      toast(t("billing.error.alreadySubscribed"), "info");
+      await reloadSubscription();
     }
+    if (outcome === "external") toast(t("billing.external.checkoutOpened"), "info");
+    if (outcome === "unsafe") toast(t("billing.error.unsafeRedirect"), "error");
+    if (outcome === "failed") toast(t("subscription.toast.checkoutFailed"), "error");
+    setLoading(false);
   };
 
   const startAppPurchase = async () => {

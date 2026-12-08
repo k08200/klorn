@@ -77,3 +77,21 @@ describe("openBillingPortal", () => {
     expect(await openBillingPortal()).toBe("failed");
   });
 });
+
+describe("openBillingPortal return refresh", () => {
+  it("refreshes when the Tauri window regains focus after the portal opened", async () => {
+    const listeners = new Set<() => void>();
+    const invoke = vi.fn(async () => undefined);
+    fakeWindow({
+      __TAURI_INTERNALS__: { invoke },
+      addEventListener: (_type: string, fn: () => void) => listeners.add(fn),
+      removeEventListener: (_type: string, fn: () => void) => listeners.delete(fn),
+    });
+    apiFetch.mockResolvedValueOnce({ url: PORTAL });
+    const onReturn = vi.fn();
+    const { openBillingPortal } = await import("../../../web/src/lib/billing-portal");
+    expect(await openBillingPortal({ onReturn })).toBe("external");
+    for (const fn of [...listeners]) fn();
+    expect(onReturn).toHaveBeenCalledTimes(1);
+  });
+});
