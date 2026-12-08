@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "../lib/auth";
 import { useT } from "../lib/i18n";
 import { isNativePlatform } from "../lib/native/capacitor";
@@ -29,6 +29,16 @@ export function ProOfferActions({ className = "" }: { className?: string }) {
   const line = trialOfferLine(trialDays, native);
   const label = startTrialLabel(trialDays);
   const canStart = canStartWebTrial({ native, webCheckoutAvailable: user?.webCheckoutAvailable });
+
+  // Back from the checkout through the back/forward cache: the page is the
+  // one left behind, still "Opening checkout…". Make the button usable again.
+  useEffect(() => {
+    const reset = (event: PageTransitionEvent) => {
+      if (event.persisted) setStarting(false);
+    };
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, []);
 
   const start = async () => {
     if (starting) return;
@@ -72,7 +82,8 @@ export function ProOfferActions({ className = "" }: { className?: string }) {
 
 /**
  * A Pro feature a Free user reached for (the reply drafter): one sentence on
- * what Pro adds, then the offer. Announced politely when it appears.
+ * what Pro adds, then the offer. The sentence is announced politely when it
+ * appears; the actions are not part of the live region.
  */
 export function ProTrialOffer({
   messageKey,
@@ -84,10 +95,11 @@ export function ProTrialOffer({
   const { t } = useT();
   return (
     <div
-      role="status"
       className={`rounded-control border border-state-info-line bg-state-info-bg px-3 py-2 ${className}`}
     >
-      <p className="text-role-body text-ink">{t(messageKey)}</p>
+      <p role="status" className="text-role-body text-ink">
+        {t(messageKey)}
+      </p>
       <ProOfferActions className="mt-1" />
     </div>
   );

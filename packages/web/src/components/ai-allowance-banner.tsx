@@ -19,12 +19,16 @@ import Button from "./ui/button";
 /**
  * Paid-launch B1: a Free user whose daily AI allowance is used up sees one
  * banner on Today / Inbox, once per allowance day. It says what paused and
- * until when, what Pro adds, and offers the trial. It is remembered as shown
- * the moment it renders, so it does not come back that day whether or not it
- * was dismissed; Dismiss hides it at once. Renders nothing for entitled users
+ * until when, what Pro adds, and offers the trial. It counts as shown once it
+ * has been on screen for a moment (or is dismissed), and then does not come
+ * back that day; a redirect that unmounts it at once does not spend the day.
+ * Dismiss hides it at once. Renders nothing for entitled users
  * (no request is made), while the paywall is off, while allowance is left, or
  * when the status cannot be read.
  */
+/** On screen this long, the banner counts as shown for the day. */
+const SEEN_AFTER_MS = 3_000;
+
 export function AiAllowanceBanner({ className = "" }: { className?: string }) {
   const { t, locale } = useT();
   const { user } = useAuth();
@@ -53,8 +57,15 @@ export function AiAllowanceBanner({ className = "" }: { className?: string }) {
 
   // Shown once is shown for the day: the next visit today stays quiet.
   useEffect(() => {
-    if (userId && resetsAt) markAllowanceBannerSeen(userId, resetsAt);
+    if (!userId || !resetsAt) return;
+    const timer = window.setTimeout(() => markAllowanceBannerSeen(userId, resetsAt), SEEN_AFTER_MS);
+    return () => window.clearTimeout(timer);
   }, [userId, resetsAt]);
+
+  const dismiss = () => {
+    if (userId && resetsAt) markAllowanceBannerSeen(userId, resetsAt);
+    setDismissed(true);
+  };
 
   if (!visible || !aiAllowance) return null;
   const time = allowanceResetTime(aiAllowance.resetsAt, locale, timeZone);
@@ -72,7 +83,7 @@ export function AiAllowanceBanner({ className = "" }: { className?: string }) {
       </p>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
         <ProOfferActions />
-        <Button variant="ghost" size="lg" onClick={() => setDismissed(true)}>
+        <Button variant="ghost" size="lg" onClick={dismiss}>
           {t("common.dismiss")}
         </Button>
       </div>

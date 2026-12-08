@@ -246,9 +246,6 @@ function EmailDetailView() {
   // explicit `true` keeps the legacy reader below exactly as it was.
   const authUser = useAuth().user;
   const mailV2 = authUser?.mailV2 === true;
-  // Paid-launch B3: a Free user's "Draft reply · Pro" opens the trial offer
-  // instead of asking the API for a draft it will refuse.
-  const freeUser = isFreeUser(authUser);
   // MAIL_CLEANUP (mail-cleanup-actions PR3): the v2 reader's Done, Delete and
   // spam entries run on the action service, and its undo is the batch's. Off,
   // or in the legacy reader: today's routes, untouched.
@@ -502,10 +499,6 @@ function EmailDetailView() {
 
   const generateReplyDraft = async () => {
     if (!id || drafting) return;
-    if (freeUser) {
-      setProGate("reply");
-      return;
-    }
     setDrafting(true);
     setError(null);
     setProGate(null);
@@ -517,6 +510,8 @@ function EmailDetailView() {
       setDraft(data);
       setGmailDraftUrl(null);
     } catch (err) {
+      // Paid-launch B3: the server decides (a stale `entitled` must not keep a
+      // new subscriber from drafting); its refusal opens the trial offer.
       if (isEntitlementRefusal(err)) {
         setProGate("reply");
         return;

@@ -632,11 +632,24 @@ describe("billing routes", () => {
       resetsAt: "2026-12-09T00:00:00.000Z",
     };
     allowance.read.mockResolvedValueOnce(reading);
+    const { isEntitled } = await import("../billing/stripe.js");
+    (isEntitled as ReturnType<typeof vi.fn>).mockReturnValue(false);
     const app = await buildApp();
     const res = await app.inject({ method: "GET", url: "/api/billing/status", headers: auth() });
+    (isEntitled as ReturnType<typeof vi.fn>).mockReturnValue(true);
     expect(res.statusCode).toBe(200);
     expect(res.json().aiAllowance).toEqual(reading);
     expect(allowance.read).toHaveBeenLastCalledWith("user-1");
+    await app.close();
+  });
+
+  it("status never reads the ledger for an entitled user (Pro, trial, admin, paywall off)", async () => {
+    allowance.read.mockClear();
+    const app = await buildApp();
+    const res = await app.inject({ method: "GET", url: "/api/billing/status", headers: auth() });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().aiAllowance).toBeNull();
+    expect(allowance.read).not.toHaveBeenCalled();
     await app.close();
   });
 
@@ -656,8 +669,12 @@ describe("billing routes", () => {
 
   it("a failed allowance read never fails the billing page", async () => {
     allowance.read.mockRejectedValueOnce(new Error("ledger unavailable"));
+    const { isEntitled } = await import("../billing/stripe.js");
+    (isEntitled as ReturnType<typeof vi.fn>).mockReturnValue(false);
     const app = await buildApp();
     const res = await app.inject({ method: "GET", url: "/api/billing/status", headers: auth() });
+    (isEntitled as ReturnType<typeof vi.fn>).mockReturnValue(true);
+    expect(allowance.read).toHaveBeenCalled();
     expect(res.statusCode).toBe(200);
     expect(res.json().aiAllowance).toBeNull();
     await app.close();

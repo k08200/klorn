@@ -31,20 +31,29 @@ import {
 } from "../org/effective-tier.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 
+/** At most one Sentry event per this window for a failing allowance read. */
+const ALLOWANCE_CAPTURE_EVERY_MS = 60_000;
+let lastAllowanceCaptureAt = 0;
+
 /**
  * A Free user's daily AI allowance for GET /status (paid-launch B1), or null.
  * Display only: a failed ledger read shows no allowance instead of failing
- * the billing page, and is reported for a human.
+ * the billing page. Every failure is logged; Sentry gets one event a minute,
+ * because the status is read on page views and an outage would flood it.
  */
 async function freeAllowanceOrNull(userId: string): Promise<FreeAllowance | null> {
   try {
     return await readFreeAllowance(userId);
   } catch (err) {
     logDbFailure("[BILLING] daily AI allowance read failed", err, { ids: { userId } });
-    captureDbFailure("[BILLING] daily AI allowance read failed", err, {
-      tags: { scope: "billing.status.ai_allowance" },
-      extra: { userId },
-    });
+    const now = Date.now();
+    if (now - lastAllowanceCaptureAt >= ALLOWANCE_CAPTURE_EVERY_MS) {
+      lastAllowanceCaptureAt = now;
+      captureDbFailure("[BILLING] daily AI allowance read failed", err, {
+        tags: { scope: "billing.status.ai_allowance" },
+        extra: { userId },
+      });
+    }
     return null;
   }
 }
@@ -312,7 +321,9 @@ export async function billingRoutes(app: FastifyInstance) {
         where: { userId, createdAt: { gte: periodStart } },
         _sum: { totalTokens: true, estimatedCost: true },
       }),
-      freeAllowanceOrNull(userId),
+      // Only a Free user has a Free allowance: no ledger read for anyone else.
+      // effective-tier: resolved
+      isEntitled(plan, user.role) ? null : freeAllowanceOrNull(userId),
     ]);
 
     return {

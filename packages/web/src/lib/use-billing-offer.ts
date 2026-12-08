@@ -8,6 +8,8 @@ import { captureClientError } from "./sentry";
 
 /** How long one read of the billing status serves the Pro moments on a page. */
 const STATUS_STALE_MS = 60_000;
+/** One retry: during an outage the offer falls back fast instead of waiting. */
+const STATUS_RETRIES = 1;
 
 export interface BillingOffer {
   /** The trial checkout grants (api TRIAL_DAYS); null until read or unknown. */
@@ -27,6 +29,7 @@ export function useBillingOffer(enabled: boolean): BillingOffer {
     queryKey: queryKeys.billing.status(),
     enabled,
     staleTime: STATUS_STALE_MS,
+    retry: STATUS_RETRIES,
     queryFn: async () => {
       try {
         return await apiFetch<Record<string, unknown>>("/api/billing/status");

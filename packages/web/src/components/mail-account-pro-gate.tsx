@@ -17,11 +17,10 @@ export { isEntitlementRefusal } from "../lib/entitlement";
 export function MailAccountProGate() {
   const { t } = useT();
   return (
-    <div
-      role="status"
-      className="rounded-control border border-state-info-line bg-state-info-bg p-4"
-    >
-      <p className="text-role-body text-ink">{t("mailAccount.proGate.title")}</p>
+    <div className="rounded-control border border-state-info-line bg-state-info-bg p-4">
+      <p role="status" className="text-role-body text-ink">
+        {t("mailAccount.proGate.title")}
+      </p>
       <p className="mt-1 text-role-caption text-ink-mid">{t("mailAccount.proGate.body")}</p>
       <ProOfferActions className="mt-2" />
     </div>
