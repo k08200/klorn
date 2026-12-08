@@ -16,6 +16,7 @@ const {
   blockOutcomeMessage,
   bulkEligible,
   bulkSummary,
+  joinToastParts,
   MAX_BULK_SENDERS,
   senderUnsubscribeErrorKey,
   subscriptionKey,
@@ -259,5 +260,17 @@ describe("the block part of the toast", () => {
     });
     expect(blockOutcomeMessage(failed("TOO_MANY_BLOCKS"))?.key).toBe("senderBlock.error.tooMany");
     expect(unsubscribeToast(failed("BLOCK_FAILED")).tone).toBe("error");
+  });
+});
+
+describe("joinToastParts", () => {
+  it("joins sentences with a space, and with none in Chinese", () => {
+    expect(joinToastParts(["Unsubscribed.", "Blocked a@x."], "en")).toBe(
+      "Unsubscribed. Blocked a@x.",
+    );
+    expect(joinToastParts(["구독을 취소했습니다.", "차단했습니다."], "ko")).toBe(
+      "구독을 취소했습니다. 차단했습니다.",
+    );
+    expect(joinToastParts(["已退订。", "已屏蔽 a@x。"], "zh")).toBe("已退订。已屏蔽 a@x。");
   });
 });

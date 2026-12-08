@@ -364,6 +364,19 @@ export async function createSenderBlock(
   return { ok: true, block, existing };
 }
 
+/** The user's block of exactly this scope and value, or null. */
+export async function findSenderBlock(
+  userId: string,
+  scope: SenderBlockScope,
+  value: string,
+): Promise<SenderBlockWire | null> {
+  const row = await prisma.senderBlock.findFirst({
+    where: { userId, scope, value },
+    select: WIRE_SELECT,
+  });
+  return row ? toWire(row) : null;
+}
+
 export async function listSenderBlocks(userId: string): Promise<SenderBlockWire[]> {
   const rows = await prisma.senderBlock.findMany({
     where: { userId },

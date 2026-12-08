@@ -24,7 +24,8 @@ import { useT } from "../../../lib/i18n";
 import { linkifyText } from "../../../lib/linkify";
 import { openExternal } from "../../../lib/native/shell";
 import { queryKeys } from "../../../lib/query-keys";
-import { type SenderRef, unsubscribeToast } from "../../../lib/sender-unsubscribe";
+import { blockMovedExisting } from "../../../lib/sender-blocks";
+import { joinToastParts, type SenderRef, unsubscribeToast } from "../../../lib/sender-unsubscribe";
 import { captureClientError } from "../../../lib/sentry";
 import { serverErrorMessage } from "../../../lib/server-error";
 import { useKeyboardTriage } from "../../../lib/use-hotkeys";
@@ -973,7 +974,13 @@ function EmailDetailView() {
       onDone={(result) => {
         setUnsubscribeTarget(null);
         const message = unsubscribeToast(result);
-        toast(message.parts.map((part) => t(part.key, part.vars)).join(" "), message.tone);
+        toast(
+          joinToastParts(
+            message.parts.map((part) => t(part.key, part.vars)),
+            locale,
+          ),
+          message.tone,
+        );
         // The open mail was the sender's: an archive took it (and its neighbours) away.
         if (result.archive && result.archive.status !== "SKIPPED") {
           refreshList();
@@ -1113,8 +1120,7 @@ function EmailDetailView() {
             onBlocked={(created) => {
               refreshList();
               // The open mail was the sender's: moving the mail already here took it.
-              const moved = created.existing;
-              if (moved && "succeeded" in moved && moved.status !== "FAILED") leave("/email");
+              if (blockMovedExisting(created)) leave("/email");
             }}
           />
         )}

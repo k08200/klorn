@@ -18,7 +18,7 @@
  */
 
 import type { SenderUnsubscribePreview, SenderUnsubscribeResult } from "@klorn/contract";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useAuth } from "../lib/auth";
 import { useT } from "../lib/i18n";
 import { openExternal } from "../lib/native/shell";
@@ -87,6 +87,7 @@ function MethodLines({ preview }: { preview: SenderUnsubscribePreview }) {
 export function UnsubscribeSheet({ target, onClose, onDone }: UnsubscribeSheetProps) {
   const { t } = useT();
   const { user } = useAuth();
+  const blockNoteId = useId();
   const [load, setLoad] = useState<Load>({ kind: "loading" });
   const [alsoArchive, setAlsoArchive] = useState(true);
   const [alsoBlock, setAlsoBlock] = useState(false);
@@ -216,8 +217,9 @@ export function UnsubscribeSheet({ target, onClose, onDone }: UnsubscribeSheetPr
                 onChange={setAlsoBlock}
                 disabled={running}
                 label={t("senderUnsubscribe.alsoBlock")}
+                describedBy={blockNoteId}
               />
-              <p className="text-role-caption text-ink-muted">
+              <p id={blockNoteId} className="text-role-caption text-ink-muted">
                 {t("senderUnsubscribe.alsoBlockNote")}
               </p>
             </div>

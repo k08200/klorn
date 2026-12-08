@@ -209,6 +209,11 @@ export function unsubscribeToast(result: SenderUnsubscribeResult): {
   return { parts: [...parts, { key: block.key, vars: block.vars }], tone: block.tone };
 }
 
+/** The toast's sentences as one line: Chinese sentences end in "。" and take no space. */
+export function joinToastParts(texts: readonly string[], locale: string): string {
+  return texts.join(locale.startsWith("zh") ? "" : " ");
+}
+
 /** Counts of a bulk result, for the summary line. */
 export function bulkSummary(result: BulkUnsubscribeResult): {
   done: number;

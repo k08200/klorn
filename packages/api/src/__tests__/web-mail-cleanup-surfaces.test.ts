@@ -101,6 +101,9 @@ describe("Block sender… and Unsubscribe… (PR4 / PR5 wiring), each behind its
     expect(sheet).toMatch(/\{blockOffered && \(/);
     expect(sheet).toMatch(/setAlsoBlock\(false\);/);
     expect(sheet).toMatch(/blockOffered && alsoBlock/);
+    // The note (mail already here is not moved) is the switch's description.
+    expect(sheet).toMatch(/describedBy=\{blockNoteId\}/);
+    expect(sheet).toMatch(/<p id=\{blockNoteId\}/);
   });
 });
 

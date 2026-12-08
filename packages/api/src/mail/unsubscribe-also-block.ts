@@ -15,6 +15,9 @@
  *     applyToExisting off: the mail already here is the archive's to move (or the
  *     user's to keep, when they unticked it), so no mail is ever moved twice. The
  *     block moves what arrives from now on.
+ *   - A sender the user already blocked keeps that block as it is (its mode, and
+ *     any pin the user wrote over it since): the answer names it, nothing is
+ *     rewritten.
  *   - A write that fails after the unsubscribe is reported inside the success
  *     answer (BLOCK_FAILED), never as a failed request: the unsubscribe happened.
  */
@@ -32,7 +35,13 @@ import {
   domainOf,
   type SenderBlockScope,
 } from "./sender-block-match.js";
-import { blockCapReached, blockValueFor, createSenderBlock } from "./sender-blocks.js";
+import {
+  blockCapReached,
+  blockValueFor,
+  createSenderBlock,
+  findSenderBlock,
+  type SenderBlockWire,
+} from "./sender-blocks.js";
 
 export interface AlsoBlockRequest {
   scope: SenderBlockScope;
@@ -83,13 +92,23 @@ export async function checkAlsoBlock(
   return { ok: true, plan: { scope: request.scope, value: value.value } };
 }
 
-/** Write the block (never over existing mail). Never rejects. */
+const blocked = ({ id, scope, value, mode }: SenderBlockWire): SenderUnsubscribeBlockOutcome => ({
+  status: "BLOCKED",
+  id,
+  scope,
+  value,
+  mode,
+});
+
+/** Write the block (never over existing mail), or keep the one already there. Never rejects. */
 export async function blockAfterUnsubscribe(
   userId: string,
   plan: AlsoBlockPlan,
   source: MailActionSource,
 ): Promise<SenderUnsubscribeBlockOutcome> {
   try {
+    const existing = await findSenderBlock(userId, plan.scope, plan.value);
+    if (existing) return blocked(existing);
     const created = await createSenderBlock({
       userId,
       scope: plan.scope,
@@ -100,8 +119,7 @@ export async function blockAfterUnsubscribe(
       applyToExisting: false,
     });
     if (!created.ok) return { status: "FAILED", code: created.refused };
-    const { id, scope, value, mode } = created.block;
-    return { status: "BLOCKED", id, scope, value, mode };
+    return blocked(created.block);
   } catch (err) {
     logDbFailure("[UNSUBSCRIBE] block after unsubscribe failed", err, { ids: { userId } });
     return { status: "FAILED", code: "BLOCK_FAILED" };

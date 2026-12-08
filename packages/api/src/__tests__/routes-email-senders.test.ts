@@ -716,6 +716,79 @@ describe("POST /api/email/senders/unsubscribe with alsoBlock", () => {
     expect(m.oneClick).not.toHaveBeenCalled();
   });
 
+  it("a failed unsubscribe blocks nothing", async () => {
+    // A mailto whose target is not one address, and no link to fall back to.
+    store.rows = [
+      row({
+        listUnsubscribeUrl: null,
+        listUnsubscribeOneClick: false,
+        listUnsubscribeMailto: "mailto:x",
+      }),
+    ];
+
+    const res = await post("/unsubscribe", { emailId: "e1", alsoBlock: true });
+
+    expect(res.statusCode).toBe(502);
+    expect(store.blocks).toEqual([]);
+    expect(store.rules).toEqual([]);
+  });
+
+  it("a handed-back link still blocks, like the archive (the user asked for both)", async () => {
+    store.rows = [row({ listUnsubscribeOneClick: false })];
+
+    const res = await post("/unsubscribe", { emailId: "e1", alsoBlock: true });
+
+    expect(res.json().data.unsubscribe).toMatchObject({ method: "link", done: false });
+    expect(res.json().data.block).toMatchObject({ status: "BLOCKED", value: "news@acme.example" });
+    expect(store.blocks).toHaveLength(1);
+  });
+
+  it("a sender already blocked keeps its block as it is (mode, pin), counted once at the cap", async () => {
+    const { prisma } = await import("../db.js");
+    vi.mocked(prisma.senderBlock.upsert).mockClear();
+    store.rows = [row({})];
+    store.blocks = Array.from({ length: 500 }, (_, i) => ({
+      id: `old-${i}`,
+      userId: "user-1",
+      scope: "SENDER",
+      value: i === 0 ? "news@acme.example" : `s${i}@x.example`,
+      mode: i === 0 ? "TRASH" : "SPAM",
+      source: "UI",
+      appliedCount: 3,
+      lastAppliedAt: null,
+      createdAt: new Date("2026-12-01T00:00:00.000Z"),
+    }));
+
+    const res = await post("/unsubscribe", { emailId: "e1", alsoBlock: true });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json().data.block).toEqual({
+      status: "BLOCKED",
+      id: "old-0",
+      scope: "SENDER",
+      value: "news@acme.example",
+      mode: "TRASH",
+    });
+    expect(prisma.senderBlock.upsert).not.toHaveBeenCalled();
+    expect(store.rules).toEqual([]);
+    expect(store.blocks).toHaveLength(500);
+  });
+
+  it("the cap reached between the check and the write is TOO_MANY_BLOCKS inside a success answer", async () => {
+    const { prisma } = await import("../db.js");
+    store.rows = [row({})];
+    // The early check sees room; another confirm fills the last slot before the write.
+    vi.mocked(prisma.senderBlock.count).mockResolvedValueOnce(499).mockResolvedValueOnce(500);
+
+    const res = await post("/unsubscribe", { emailId: "e1", alsoBlock: true });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json().data.unsubscribe.done).toBe(true);
+    expect(res.json().data.block).toEqual({ status: "FAILED", code: "TOO_MANY_BLOCKS" });
+    expect(store.blocks).toEqual([]);
+    expect(store.rules).toEqual([]);
+  });
+
   it("a block write that throws after the unsubscribe is BLOCK_FAILED inside a success answer", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     store.rows = [row({})];

@@ -35,7 +35,7 @@ import { UnsubscribeSheet } from "../../../components/unsubscribe-sheet";
 import { apiFetch } from "../../../lib/api";
 import { useAuth } from "../../../lib/auth";
 import { useT } from "../../../lib/i18n";
-import { type SenderRef, unsubscribeToast } from "../../../lib/sender-unsubscribe";
+import { joinToastParts, type SenderRef, unsubscribeToast } from "../../../lib/sender-unsubscribe";
 import { captureClientError } from "../../../lib/sentry";
 import { useKeyboardTriage } from "../../../lib/use-hotkeys";
 import { useDisplayTimeZone } from "../../../lib/use-time-zone";
@@ -500,7 +500,13 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
               onDone={(result) => {
                 setUnsubscribeTarget(null);
                 const message = unsubscribeToast(result);
-                toast(message.parts.map((part) => t(part.key, part.vars)).join(" "), message.tone);
+                toast(
+                  joinToastParts(
+                    message.parts.map((part) => t(part.key, part.vars)),
+                    locale,
+                  ),
+                  message.tone,
+                );
                 void list.refresh();
               }}
             />

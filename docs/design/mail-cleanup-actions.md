@@ -421,7 +421,9 @@ Order: PR1 → PR2 → PR3 → (PR4 ∥ PR5) → PR6 → PR7 → PR8.
   and the cap re-checked under it) with `applyToExisting: false`: the mail already
   here is the archive's to move (or stays, when the user unticked it), so no mail
   is moved twice; the block moves what arrives from now on (proved in
-  `sender-block-pg.test.ts`). A failed unsubscribe blocks nothing; a handed-back
+  `sender-block-pg.test.ts`). A sender already blocked keeps that block as it is
+  (its mode, and any pin the user wrote over it since): the answer names it and
+  nothing is rewritten. A failed unsubscribe blocks nothing; a handed-back
   link still blocks (like the archive). A block write that fails afterwards is
   `block: { status: "FAILED", code }` inside the success answer (`BLOCK_FAILED`,
   or `TOO_MANY_BLOCKS` if the cap was reached meanwhile). The answer's `block` is
