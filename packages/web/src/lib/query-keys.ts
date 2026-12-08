@@ -13,6 +13,12 @@
  */
 
 export const queryKeys = {
+  // GET /api/billing/status as the in-app Pro moments read it (trial length,
+  // a Free user's daily AI allowance). The /billing page reads it on its own.
+  billing: {
+    all: ["billing"] as const,
+    status: () => ["billing", "status"] as const,
+  },
   // Files (productization plan P12): the drive's metadata list, per search.
   drive: {
     all: ["drive"] as const,

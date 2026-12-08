@@ -10,6 +10,7 @@ import { BlockSenderSheet } from "../../../components/block-sender-sheet";
 import { useConfirm } from "../../../components/confirm-dialog";
 import MailHtmlBody from "../../../components/mail-html-body";
 import { ProFeatureNotice, ProTeaser } from "../../../components/pro-feature-notice";
+import { ProTrialOffer } from "../../../components/pro-trial-offer";
 import { SmartActionsRow } from "../../../components/smart-actions/smart-actions-row";
 import { useToast } from "../../../components/toast";
 import { TrustBadgeChip } from "../../../components/trust-badge";
@@ -23,6 +24,7 @@ import { isEntitlementRefusal } from "../../../lib/entitlement";
 import { useT } from "../../../lib/i18n";
 import { linkifyText } from "../../../lib/linkify";
 import { openExternal } from "../../../lib/native/shell";
+import { isFreeUser } from "../../../lib/pro-moments";
 import { queryKeys } from "../../../lib/query-keys";
 import { blockMovedExisting } from "../../../lib/sender-blocks";
 import { joinToastParts, type SenderRef, unsubscribeToast } from "../../../lib/sender-unsubscribe";
@@ -508,6 +510,8 @@ function EmailDetailView() {
       setDraft(data);
       setGmailDraftUrl(null);
     } catch (err) {
+      // Paid-launch B3: the server decides (a stale `entitled` must not keep a
+      // new subscriber from drafting); its refusal opens the trial offer.
       if (isEntitlementRefusal(err)) {
         setProGate("reply");
         return;
@@ -1042,7 +1046,9 @@ function EmailDetailView() {
                   reply: (layout) => (
                     <>
                       <SmartActionsRow emailId={email.id} className="mb-3" />
-                      {proGate === "reply" && <ProFeatureNotice className="mb-3" />}
+                      {proGate === "reply" && (
+                        <ProTrialOffer messageKey="proOffer.replyDrafts" className="mb-3" />
+                      )}
                       <ReplyDraftBox
                         layout={layout}
                         presets="collapsed"
@@ -1265,7 +1271,9 @@ function EmailDetailView() {
             <ThreadContextPanel currentEmailId={email.id} thread={thread} />
           )}
 
-          {proGate === "reply" && <ProFeatureNotice className="mt-5" />}
+          {proGate === "reply" && (
+            <ProTrialOffer messageKey="proOffer.replyDrafts" className="mt-5" />
+          )}
           <ReplyDraftBox
             draft={draft}
             intent={draftIntent}
@@ -1799,7 +1807,12 @@ function ReplyDraftBox({
 }) {
   const { t } = useT();
   // MAIL_V2 (P10): fields type at 16px on touch so iOS does not zoom into them.
-  const touchField = useAuth().user?.mailV2 === true ? " pointer-coarse:text-field" : "";
+  const replyUser = useAuth().user;
+  const touchField = replyUser?.mailV2 === true ? " pointer-coarse:text-field" : "";
+  // Paid-launch B3: the entry says it is Pro before a Free user clicks it.
+  const draftLabelKey = isFreeUser(replyUser)
+    ? "proOffer.draftReply"
+    : "emailDetail.replyDraft.draftButton";
   const [mode, setMode] = useState<EmailWorkMode>("founder");
   const toggleAttachment = (attachmentId: string) => {
     onSelectedAttachmentIdsChange(
@@ -1885,13 +1898,13 @@ function ReplyDraftBox({
           size="sm"
           onClick={onGenerate}
           disabled={drafting}
-          className={inSheet ? "shrink-0" : undefined}
+          className={inSheet ? "shrink-0 whitespace-nowrap" : "whitespace-nowrap"}
         >
           {drafting
             ? t("emailDetail.replyDraft.drafting")
             : draft
               ? t("emailDetail.replyDraft.regenerate")
-              : t("emailDetail.replyDraft.draftButton")}
+              : t(draftLabelKey)}
         </Button>
       </div>
       <input
