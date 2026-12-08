@@ -30,6 +30,24 @@ export const ACTION_OF_MODE: Record<SenderBlockMode, MailAction> = {
 };
 
 export type BlockValueRefusal = "INVALID_VALUE" | "PUBLIC_DOMAIN";
+export type BlockRefusal = BlockValueRefusal | "OWN_ADDRESS" | "NOT_FOUND" | "TOO_MANY_BLOCKS";
+
+/** The fixed sentence and status every route answers a refused block with. */
+export const BLOCK_REFUSAL_TEXT: Record<BlockRefusal, string> = {
+  NOT_FOUND: "Not found.",
+  INVALID_VALUE: "That is not an address or domain Klorn can block.",
+  PUBLIC_DOMAIN: "A whole public mailbox domain cannot be blocked. Block the sender instead.",
+  OWN_ADDRESS: "You cannot block your own address or domain.",
+  TOO_MANY_BLOCKS: "You have blocked the most senders Klorn keeps. Unblock one first.",
+};
+
+export const BLOCK_REFUSAL_STATUS: Record<BlockRefusal, 400 | 404 | 409> = {
+  NOT_FOUND: 404,
+  INVALID_VALUE: 400,
+  PUBLIC_DOMAIN: 400,
+  OWN_ADDRESS: 400,
+  TOO_MANY_BLOCKS: 409,
+};
 
 const DOMAIN_SHAPE = /^[a-z0-9.-]+\.[a-z]{2,}$/;
 const MAX_DOMAIN_LENGTH = 253;

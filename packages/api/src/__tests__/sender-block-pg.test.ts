@@ -36,6 +36,7 @@ const p = vi.hoisted(() => ({
   imapUnarchive: vi.fn(async () => ({ success: true, restoredMessageId: "imap:9:restored" })),
   resync: vi.fn(async () => ({})),
   readLabels: vi.fn(async (): Promise<readonly string[] | null> => ["INBOX"]),
+  oneClick: vi.fn(async () => ({ ok: true })),
   /** The next commit transaction dies after its writes (a worker lost mid-commit). */
   interruptCommit: false,
 }));
@@ -58,7 +59,13 @@ vi.mock("../judge/attention-resolve.js", async (importOriginal) => {
     },
   };
 });
+vi.mock("../mail/list-unsubscribe.js", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../mail/list-unsubscribe.js")>();
+  return { ...original, executeOneClickUnsubscribe: p.oneClick };
+});
 vi.mock("../mail/providers/dispatch.js", () => ({
+  canSendFrom: vi.fn(async () => false),
+  mailActionsFor: vi.fn(async () => ({})),
   mailActionsForProvider: (provider: string) =>
     provider === "OUTLOOK"
       ? { provider, markSpam: p.outlookSpam, unmarkSpam: p.outlookUnspam }
@@ -82,6 +89,7 @@ import {
   listSenderBlocks,
   removeSenderBlock,
 } from "../mail/sender-blocks.js";
+import { unsubscribeSender } from "../mail/sender-unsubscribe.js";
 
 const describePg = url ? describe : describe.skip;
 const createdUsers: string[] = [];
@@ -330,6 +338,55 @@ describePg("sender block on Postgres", () => {
     expect(batch.planId).not.toBeNull();
     const left = await prisma.emailMessage.findMany({ where: { userId }, select: { id: true } });
     expect(left.map((r) => r.id)).toEqual([starred.id]);
+  });
+
+  it("unsubscribe + archive + block: existing mail moves once (the archive), later mail is the block's", async () => {
+    const userId = await newUser();
+    const listMail = await mail(userId);
+    await prisma.emailMessage.update({
+      where: { id: listMail.id },
+      data: { listUnsubscribeUrl: "https://shop.example/u", listUnsubscribeOneClick: true },
+    });
+    const older = await mail(userId);
+
+    const outcome = await unsubscribeSender(
+      userId,
+      { emailId: listMail.id },
+      { alsoArchive: true, alsoBlock: { scope: "SENDER" }, source: "UI" },
+    );
+
+    if (!outcome.ok) throw new Error(`unsubscribe refused: ${outcome.code}`);
+    expect(outcome.result.unsubscribe).toEqual({ method: "one-click", done: true });
+    expect(outcome.result.archive).toMatchObject({ status: "DONE", requested: 2, succeeded: 2 });
+    expect(outcome.result.block).toMatchObject({
+      status: "BLOCKED",
+      scope: "SENDER",
+      mode: "SPAM",
+    });
+    // Every existing mail is in exactly one move, the archive; none is in a spam move.
+    const moves = await prisma.mailActionItem.findMany({
+      where: { userId, batch: { action: { not: "unsubscribe" } } },
+      select: { providerMessageId: true, batch: { select: { action: true, senderBlockId: true } } },
+    });
+    expect(moves.map((item) => item.providerMessageId).sort()).toEqual(
+      [listMail.gmailId, older.gmailId].sort(),
+    );
+    expect(moves.every((item) => item.batch.action === "archive")).toBe(true);
+    expect(moves.every((item) => item.batch.senderBlockId === null)).toBe(true);
+    expect(p.gmail).toHaveBeenCalledTimes(1);
+    const blockRow = await prisma.senderBlock.findFirstOrThrow({ where: { userId } });
+    expect(
+      await prisma.mailActionBatch.count({ where: { userId, senderBlockId: blockRow.id } }),
+    ).toBe(0);
+
+    // A mail that arrives afterwards is the block's to move, once.
+    const later = await mail(userId);
+    expect(await enforceSenderBlockOnArrival(userId, arrival(later), "SILENT")).toBe("moved");
+    const blockMoves = await prisma.mailActionItem.findMany({
+      where: { userId, batch: { senderBlockId: blockRow.id } },
+      select: { providerMessageId: true },
+    });
+    expect(blockMoves.map((item) => item.providerMessageId)).toEqual([later.gmailId]);
   });
 
   it("undo restores the day's moves and detaches the batch, so a later arrival gets a new one", async () => {

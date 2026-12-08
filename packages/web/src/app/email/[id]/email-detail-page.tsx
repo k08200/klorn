@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import AuthGuard from "../../../components/auth-guard";
+import { BlockSenderSheet } from "../../../components/block-sender-sheet";
 import { useConfirm } from "../../../components/confirm-dialog";
 import MailHtmlBody from "../../../components/mail-html-body";
 import { ProFeatureNotice, ProTeaser } from "../../../components/pro-feature-notice";
@@ -25,7 +26,8 @@ import { linkifyText } from "../../../lib/linkify";
 import { openExternal } from "../../../lib/native/shell";
 import { isFreeUser } from "../../../lib/pro-moments";
 import { queryKeys } from "../../../lib/query-keys";
-import { type SenderRef, unsubscribeOutcomeMessage } from "../../../lib/sender-unsubscribe";
+import { blockMovedExisting } from "../../../lib/sender-blocks";
+import { joinToastParts, type SenderRef, unsubscribeToast } from "../../../lib/sender-unsubscribe";
 import { captureClientError } from "../../../lib/sentry";
 import { serverErrorMessage } from "../../../lib/server-error";
 import { useKeyboardTriage } from "../../../lib/use-hotkeys";
@@ -256,6 +258,8 @@ function EmailDetailView() {
   // PR5: unsubscribe confirms in a sheet with "also archive existing mail" (server flag).
   const unsubscribeActions = authUser?.unsubscribeActions === true;
   const [unsubscribeTarget, setUnsubscribeTarget] = useState<SenderRef | null>(null);
+  // PR4: More → "Block sender…" confirms in its own sheet (user.senderBlock, v2 reader only).
+  const [blockEmailId, setBlockEmailId] = useState<string | null>(null);
   const reader = useReaderContext(id, mailV2);
   const doneFeedback = useDoneFeedback();
   const [email, setEmail] = useState<EmailDetail | null>(null);
@@ -875,9 +879,15 @@ function EmailDetailView() {
 
   /**
    * A clean-up entry from the reader's More (mail-cleanup-model.ts `mailEntries`).
-   * The extension point for PR4 (sender block) and PR5 (unsubscribe): one case each.
+   * A sheet entry opens its confirm sheet (Block sender…; Unsubscribe lives in the
+   * header, so the reader's entries never list it, but it would open the same sheet).
    */
   const runMailEntry = async (entry: MailEntry) => {
+    if (entry.kind === "sheet") {
+      if (entry.id === "unsubscribe") return unsubscribeNow();
+      if (email && !actionBusy) setBlockEmailId(email.id);
+      return;
+    }
     if (entry.id === "trash") return deleteEmailNow();
     if (!id || !email || actionBusy) return;
     setActionBusy(entry.action);
@@ -972,8 +982,14 @@ function EmailDetailView() {
       onClose={() => setUnsubscribeTarget(null)}
       onDone={(result) => {
         setUnsubscribeTarget(null);
-        const message = unsubscribeOutcomeMessage(result);
-        toast(t(message.key, message.vars), "success");
+        const message = unsubscribeToast(result);
+        toast(
+          joinToastParts(
+            message.parts.map((part) => t(part.key, part.vars)),
+            locale,
+          ),
+          message.tone,
+        );
         // The open mail was the sender's: an archive took it (and its neighbours) away.
         if (result.archive && result.archive.status !== "SKIPPED") {
           refreshList();
@@ -1108,6 +1124,17 @@ function EmailDetailView() {
           }
         />
         {unsubscribeSheet}
+        {cleanup.senderBlock && (
+          <BlockSenderSheet
+            emailId={blockEmailId}
+            onClose={() => setBlockEmailId(null)}
+            onBlocked={(created) => {
+              refreshList();
+              // The open mail was the sender's: moving the mail already here took it.
+              if (blockMovedExisting(created)) leave("/email");
+            }}
+          />
+        )}
       </>
     );
   }

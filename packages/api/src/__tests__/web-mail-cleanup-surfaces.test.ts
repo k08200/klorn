@@ -63,6 +63,50 @@ describe("flag off: the list and reader are as before", () => {
   });
 });
 
+describe("Block sender… and Unsubscribe… (PR4 / PR5 wiring), each behind its own flag", () => {
+  const list = read("_v2/mail-v2.tsx");
+  const page = read("[id]/email-detail-page.tsx");
+  const sheet = readFileSync(
+    join(__dirname, "../../../web/src/components/unsubscribe-sheet.tsx"),
+    "utf8",
+  );
+
+  it("the list mounts each sheet only under its flag, inside the clean-up fragment", () => {
+    expect(list).toMatch(/\{flags\.senderBlock && \(\s*<BlockSenderSheet/);
+    expect(list).toMatch(/\{flags\.unsubscribe && \(\s*<UnsubscribeSheet/);
+    const fragment = list.slice(list.indexOf("{flags.cleanup && (\n        <>"));
+    expect(fragment.indexOf("<BlockSenderSheet")).toBeGreaterThan(-1);
+    expect(fragment.indexOf("<UnsubscribeSheet")).toBeGreaterThan(-1);
+  });
+
+  it("a sheet entry opens its sheet and never reaches the action service", () => {
+    expect(list).toMatch(
+      /entry\.kind === "sheet"\s*\?\s*openSheet\(entry, email\)\s*:\s*void cleanup\.runEntry\(entry, \[email\]\)/,
+    );
+    const run = page.slice(page.indexOf("const runMailEntry = async"));
+    expect(run.indexOf('entry.kind === "sheet"')).toBeGreaterThan(-1);
+    expect(run.indexOf('entry.kind === "sheet"')).toBeLessThan(run.indexOf("runReaderMailAction"));
+  });
+
+  it("the reader mounts Block sender only under its flag; Unsubscribe stays in its header", () => {
+    expect(page).toMatch(/\{cleanup\.senderBlock && \(\s*<BlockSenderSheet/);
+    // The reader passes no `unsubscribable`, so its More never lists Unsubscribe twice.
+    expect(page).toMatch(/mailEntries\(\{ labels: email\.labels \?\? \[\] \}, cleanup\)/);
+  });
+
+  it("the unsubscribe sheet offers Also block only when both flags are on, unticked by default", () => {
+    expect(sheet).toMatch(
+      /const blockOffered = alsoBlockOffered\(user\) && preview\?\.sender != null;/,
+    );
+    expect(sheet).toMatch(/\{blockOffered && \(/);
+    expect(sheet).toMatch(/setAlsoBlock\(false\);/);
+    expect(sheet).toMatch(/blockOffered && alsoBlock/);
+    // The note (mail already here is not moved) is the switch's description.
+    expect(sheet).toMatch(/describedBy=\{blockNoteId\}/);
+    expect(sheet).toMatch(/<p id=\{blockNoteId\}/);
+  });
+});
+
 describe("WCAG 2.2 AA targets and names", () => {
   it("phone row sheet rows are at least 44px and entries end the sheet", () => {
     const sheet = read("_v2/row-action-sheet.tsx");
@@ -107,6 +151,25 @@ describe("WCAG 2.2 AA targets and names", () => {
 describe("copy (en / ko / zh)", () => {
   const tables = { en, ko, zh } as Record<string, Record<string, string>>;
   const cleanKeys = Object.keys(en).filter((key) => key.startsWith("mailClean."));
+  const wiringKeys = [
+    "mailClean.entry.unsubscribe",
+    "mailClean.entry.blockSender",
+    "senderUnsubscribe.alsoBlock",
+    "senderUnsubscribe.alsoBlockNote",
+    "senderUnsubscribe.toast.blockFailed",
+    "senderUnsubscribe.error.blockUnavailable",
+  ];
+
+  it("has the Block sender / Also block copy in all three languages", () => {
+    for (const [code, table] of Object.entries(tables)) {
+      for (const key of wiringKeys) expect(table[key], `${code} ${key}`).toBeTruthy();
+    }
+    // The entries open a sheet: their labels end with an ellipsis.
+    for (const table of Object.values(tables)) {
+      expect(table["mailClean.entry.unsubscribe"]).toMatch(/…$/);
+      expect(table["mailClean.entry.blockSender"]).toMatch(/…$/);
+    }
+  });
 
   it("has every clean-up key in all three languages", () => {
     expect(cleanKeys.length).toBeGreaterThan(50);

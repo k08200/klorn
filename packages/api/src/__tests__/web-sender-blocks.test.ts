@@ -8,6 +8,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   blockedToast,
+  blockMovedExisting,
   blockSender,
   blockTarget,
   previewSenderBlock,
@@ -127,5 +128,19 @@ describe("blockedToast", () => {
   it("shows a domain block as @domain", () => {
     expect(blockTarget({ scope: "DOMAIN", value: "shop.example" })).toBe("@shop.example");
     expect(blockTarget({ scope: "SENDER", value: "a@shop.example" })).toBe("a@shop.example");
+  });
+});
+
+describe("blockMovedExisting (the reader goes back to the list)", () => {
+  it("is true only when the mail already here moved or is moving", () => {
+    const with_ = (existing: Parameters<typeof blockMovedExisting>[0]["existing"]) =>
+      blockMovedExisting({ block: BLOCK, existing });
+    expect(with_({ status: "DONE", requested: 2, succeeded: 2 })).toBe(true);
+    expect(with_({ status: "PARTIAL", requested: 2, succeeded: 1 })).toBe(true);
+    expect(with_({ status: "RUNNING", requested: 150, succeeded: 0 })).toBe(true);
+    expect(with_({ status: "FAILED", requested: 2, succeeded: 0 })).toBe(false);
+    expect(with_({ status: "NONE" })).toBe(false);
+    expect(with_({ status: "BUSY" })).toBe(false);
+    expect(with_(null)).toBe(false);
   });
 });

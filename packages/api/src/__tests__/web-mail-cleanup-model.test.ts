@@ -40,8 +40,10 @@ import {
   writeBatchHandoff,
 } from "../../../web/src/app/email/_v2/mail-cleanup-model";
 
-const ON = { cleanup: true, spam: true };
-const CLEANUP_ONLY = { cleanup: true, spam: false };
+const ON = { cleanup: true, spam: true, senderBlock: false, unsubscribe: false };
+const CLEANUP_ONLY = { cleanup: true, spam: false, senderBlock: false, unsubscribe: false };
+const ALL = { cleanup: true, spam: true, senderBlock: true, unsubscribe: true };
+const listMail = { labels: ["INBOX"], unsubscribable: true };
 const inbox = { labels: ["INBOX", "UNREAD"] };
 const spam = { labels: ["SPAM"] };
 
@@ -55,6 +57,20 @@ describe("cleanupFlags", () => {
     expect(cleanupFlags({ mailSpamActions: true })).toEqual(CLEANUP_OFF);
     expect(cleanupFlags({ mailCleanup: true })).toEqual(CLEANUP_ONLY);
     expect(cleanupFlags({ mailCleanup: true, mailSpamActions: true })).toEqual(ON);
+  });
+
+  it("opens Block sender only with /me user.senderBlock, and never without the two flags it needs", () => {
+    expect(cleanupFlags({ senderBlock: true })).toEqual(CLEANUP_OFF);
+    expect(cleanupFlags({ mailCleanup: true, senderBlock: true }).senderBlock).toBe(false);
+    expect(
+      cleanupFlags({ mailCleanup: true, mailSpamActions: true, senderBlock: true }).senderBlock,
+    ).toBe(true);
+  });
+
+  it("opens Unsubscribe only with /me user.unsubscribeActions, and never without the clean-up flag", () => {
+    expect(cleanupFlags({ unsubscribeActions: true })).toEqual(CLEANUP_OFF);
+    expect(cleanupFlags({ mailCleanup: true, unsubscribeActions: true }).unsubscribe).toBe(true);
+    expect(cleanupFlags({ mailCleanup: true }).unsubscribe).toBe(false);
   });
 });
 
@@ -90,6 +106,52 @@ describe("mailEntries (the row sheet, desktop menu and reader More list)", () =>
     expect(byId.keep_spam.action).toBe("spam");
     expect(byId.trash.action).toBe("trash");
     for (const entry of mailEntries(spam, ON)) expect(entry.labelKey).toMatch(/^mailClean\./);
+  });
+
+  it("adds Block sender… only with the block flag; it opens its sheet, it runs no action", () => {
+    expect(mailEntries(inbox, ON).map((entry) => entry.id)).not.toContain("block_sender");
+    const block = mailEntries(inbox, { ...ON, senderBlock: true }).find(
+      (entry) => entry.id === "block_sender",
+    );
+    expect(block).toEqual({
+      id: "block_sender",
+      kind: "sheet",
+      labelKey: "mailClean.entry.blockSender",
+      destructive: false,
+    });
+  });
+
+  it("adds Unsubscribe… only with the unsubscribe flag, and only on list mail", () => {
+    expect(mailEntries(listMail, ON).map((entry) => entry.id)).not.toContain("unsubscribe");
+    const flags = { ...ON, unsubscribe: true };
+    expect(mailEntries(listMail, flags).map((entry) => entry.id)).toContain("unsubscribe");
+    // Mail without List-Unsubscribe, or a caller that does not say (the reader, whose
+    // header already holds Unsubscribe): no entry.
+    expect(
+      mailEntries({ ...listMail, unsubscribable: false }, flags).map((e) => e.id),
+    ).not.toContain("unsubscribe");
+    expect(mailEntries(inbox, flags).map((entry) => entry.id)).not.toContain("unsubscribe");
+  });
+
+  it("orders every entry with all flags on: spam, Unsubscribe…, Block sender…, Delete last", () => {
+    expect(mailEntries(listMail, ALL).map((entry) => entry.id)).toEqual([
+      "report_spam",
+      "unsubscribe",
+      "block_sender",
+      "trash",
+    ]);
+    const kinds = Object.fromEntries(mailEntries(listMail, ALL).map((e) => [e.id, e.kind]));
+    expect(kinds).toEqual({
+      report_spam: "action",
+      unsubscribe: "sheet",
+      block_sender: "sheet",
+      trash: "action",
+    });
+  });
+
+  it("the sheet entries never appear with the clean-up flag off, whatever else /me says", () => {
+    const off = { ...ALL, cleanup: false };
+    expect(mailEntries(listMail, off)).toEqual([]);
   });
 });
 

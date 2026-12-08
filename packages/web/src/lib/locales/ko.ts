@@ -1916,6 +1916,8 @@ const ko: Record<string, string> = {
   "mailClean.entry.notSpam": "스팸 아님",
   "mailClean.entry.keepSpam": "스팸함에 두기",
   "mailClean.entry.trash": "삭제",
+  "mailClean.entry.unsubscribe": "구독 취소…",
+  "mailClean.entry.blockSender": "발신자 차단…",
   "mailClean.section": "정리",
   "mailClean.rowMenu": "작업 더 보기",
   "mailClean.blocked.reconnect": "이 계정의 메일을 정리하려면 계정을 다시 연결하세요.",
@@ -2961,6 +2963,13 @@ const ko: Record<string, string> = {
     "이 목록의 구독 취소 메일 주소가 바뀌었습니다. 아무것도 보내지 않았습니다. 다시 확인하세요.",
   "senderUnsubscribe.toast.doneArchiveFailed":
     "구독을 취소했습니다. 보관은 실행되지 않았으니 메일 목록에서 보관하세요.",
+  "senderUnsubscribe.alsoBlock": "이 발신자도 차단",
+  "senderUnsubscribe.alsoBlockNote":
+    "Klorn이 동기화하면 이 발신자의 새 메일은 스팸함으로 갑니다. 이미 있는 메일은 스팸함으로 옮기지 않습니다. 설정 → 레인 및 규칙 → 차단한 발신자에서 언제든 차단을 풀 수 있습니다.",
+  "senderUnsubscribe.toast.blockFailed":
+    "차단이 저장되지 않았습니다. 발신자 차단…을 다시 시도하세요.",
+  "senderUnsubscribe.error.blockUnavailable":
+    "지금 이 계정에서는 차단을 쓸 수 없습니다. 아무것도 보내지 않았습니다. “이 발신자도 차단”을 끄고 다시 시도하세요.",
   // Legacy chrome, command palette, Mail v1 and briefing copy (UI audit 2026-10-15).
   "assistantDock.open": "어시스턴트 열기",
   "commandPalette.approvalsHint": "승인을 기다리는 항목",

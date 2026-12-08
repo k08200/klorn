@@ -11,13 +11,19 @@
  *
  * Shown only when the server opened the combined action to this user
  * (`user.unsubscribeActions`); otherwise the callers keep the plain unsubscribe.
+ *
+ * With `user.senderBlock` as well, "Also block this sender" (off by default:
+ * decision 5 offers the block separately) blocks the sender for the mail that
+ * arrives from now on; the mail already here stays the archive's choice above.
  */
 
 import type { SenderUnsubscribePreview, SenderUnsubscribeResult } from "@klorn/contract";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
+import { useAuth } from "../lib/auth";
 import { useT } from "../lib/i18n";
 import { openExternal } from "../lib/native/shell";
 import {
+  alsoBlockOffered,
   previewSenderUnsubscribe,
   type SenderRef,
   senderUnsubscribeErrorKey,
@@ -80,8 +86,11 @@ function MethodLines({ preview }: { preview: SenderUnsubscribePreview }) {
 
 export function UnsubscribeSheet({ target, onClose, onDone }: UnsubscribeSheetProps) {
   const { t } = useT();
+  const { user } = useAuth();
+  const blockNoteId = useId();
   const [load, setLoad] = useState<Load>({ kind: "loading" });
   const [alsoArchive, setAlsoArchive] = useState(true);
+  const [alsoBlock, setAlsoBlock] = useState(false);
   const [running, setRunning] = useState(false);
   const [runError, setRunError] = useState<string | null>(null);
   const open = target !== null;
@@ -93,6 +102,7 @@ export function UnsubscribeSheet({ target, onClose, onDone }: UnsubscribeSheetPr
     let live = true;
     setLoad({ kind: "loading" });
     setAlsoArchive(true);
+    setAlsoBlock(false);
     setRunError(null);
     previewSenderUnsubscribe(target)
       .then((preview) => live && setLoad({ kind: "ready", preview }))
@@ -109,6 +119,9 @@ export function UnsubscribeSheet({ target, onClose, onDone }: UnsubscribeSheetPr
   const name = preview ? (preview.displayName ?? preview.sender ?? "") : "";
   const canArchive = preview !== null && preview.archivable > 0 && !preview.archiveTooMany;
   const archiving = canArchive && alsoArchive;
+  // Both flags, and a sender address to block.
+  const blockOffered = alsoBlockOffered(user) && preview?.sender != null;
+  const blocking = blockOffered && alsoBlock;
 
   const confirm = async () => {
     if (!target || !preview || running) return;
@@ -119,6 +132,7 @@ export function UnsubscribeSheet({ target, onClose, onDone }: UnsubscribeSheetPr
         { emailId: preview.emailId },
         archiving,
         preview.mailtoRecipient,
+        blocking,
       );
       if (!result.unsubscribe.done && isWebUrl(result.unsubscribe.url)) {
         await openExternal(result.unsubscribe.url);
@@ -196,6 +210,20 @@ export function UnsubscribeSheet({ target, onClose, onDone }: UnsubscribeSheetPr
               </p>
             )}
           </div>
+          {blockOffered && (
+            <div className="flex flex-col gap-1">
+              <Switch
+                checked={blocking}
+                onChange={setAlsoBlock}
+                disabled={running}
+                label={t("senderUnsubscribe.alsoBlock")}
+                describedBy={blockNoteId}
+              />
+              <p id={blockNoteId} className="text-role-caption text-ink-muted">
+                {t("senderUnsubscribe.alsoBlockNote")}
+              </p>
+            </div>
+          )}
           {runError && (
             <p className="text-role-body text-state-danger-ink" role="alert">
               {runError}

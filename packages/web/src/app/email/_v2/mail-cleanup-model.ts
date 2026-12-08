@@ -9,12 +9,16 @@
  * the first) adds Report spam / Not spam / Keep in spam. Both off: nothing here
  * is offered, and every request the web sends is today's.
  *
- * Extension point for the next PRs (PR4 sender block, PR5 unsubscribe): every
- * surface that lists per-mail actions — the phone row sheet, the desktop row
- * menu and the reader's More — renders `mailEntries()`. A new action adds its
- * id to `MailEntryId`, an entry in `mailEntries()` (behind its own flag in
- * `CleanupFlags`), and a case in the dispatcher (use-mail-cleanup.ts
+ * Extension point: every surface that lists per-mail actions — the phone row
+ * sheet, the desktop row menu and the reader's More — renders `mailEntries()`.
+ * A new action adds its id to `MailEntryId`, an entry in `mailEntries()` (behind
+ * its own flag in `CleanupFlags`), and a case in the dispatcher (use-mail-cleanup.ts
  * `runEntry`, and the reader page's `runMailEntry`). Destructive entries stay last.
+ *
+ * PR4 / PR5 wiring: "Block sender…" (`user.senderBlock`) and "Unsubscribe…"
+ * (`user.unsubscribeActions`, list mail only) are `sheet` entries: they open
+ * their own confirm sheet (block-sender-sheet.tsx, unsubscribe-sheet.tsx), which
+ * is the confirmation, and never reach the action service from the menu.
  */
 
 import type { LiveTier } from "@klorn/contract";
@@ -28,15 +32,38 @@ export interface CleanupFlags {
   cleanup: boolean;
   /** MAIL_SPAM_ACTIONS_ENABLED, only together with `cleanup`: the spam actions. */
   spam: boolean;
+  /** SENDER_BLOCK_ENABLED (`user.senderBlock`), only with both above: "Block sender…". */
+  senderBlock: boolean;
+  /** `user.unsubscribeActions`, only with `cleanup`: "Unsubscribe…" on list mail. */
+  unsubscribe: boolean;
 }
 
-export const CLEANUP_OFF: CleanupFlags = { cleanup: false, spam: false };
+export const CLEANUP_OFF: CleanupFlags = {
+  cleanup: false,
+  spam: false,
+  senderBlock: false,
+  unsubscribe: false,
+};
 
 export function cleanupFlags(
-  user: { mailCleanup?: boolean; mailSpamActions?: boolean } | null | undefined,
+  user:
+    | {
+        mailCleanup?: boolean;
+        mailSpamActions?: boolean;
+        senderBlock?: boolean;
+        unsubscribeActions?: boolean;
+      }
+    | null
+    | undefined,
 ): CleanupFlags {
   const cleanup = user?.mailCleanup === true;
-  return { cleanup, spam: cleanup && user?.mailSpamActions === true };
+  const spam = cleanup && user?.mailSpamActions === true;
+  return {
+    cleanup,
+    spam,
+    senderBlock: spam && user?.senderBlock === true,
+    unsubscribe: cleanup && user?.unsubscribeActions === true,
+  };
 }
 
 export const ACTIONS_PATH = "/api/email/actions";
@@ -227,10 +254,14 @@ export function sharedSender(rows: ReadonlyArray<{ senderEmail: string | null }>
   return rows.every((row) => row.senderEmail?.trim().toLowerCase() === first) ? first : null;
 }
 
-export type MailEntryId = "report_spam" | "not_spam" | "keep_spam" | "trash";
+export type ActionEntryId = "report_spam" | "not_spam" | "keep_spam" | "trash";
+export type SheetEntryId = "unsubscribe" | "block_sender";
+export type MailEntryId = ActionEntryId | SheetEntryId;
 
-export interface MailEntry {
-  id: MailEntryId;
+/** An entry that runs a service action on the mail. */
+export interface ActionEntry {
+  kind: "action";
+  id: ActionEntryId;
   /** The service action the entry runs. */
   action: MailAction;
   labelKey: string;
@@ -238,31 +269,70 @@ export interface MailEntry {
   destructive: boolean;
 }
 
-const ENTRY: Record<MailEntryId, MailEntry> = {
+/** An entry that opens its own confirm sheet (the sheet is the confirmation). */
+export interface SheetEntry {
+  kind: "sheet";
+  id: SheetEntryId;
+  labelKey: string;
+  destructive: false;
+}
+
+export type MailEntry = ActionEntry | SheetEntry;
+
+const ENTRY: Record<ActionEntryId, ActionEntry> = {
   report_spam: {
+    kind: "action",
     id: "report_spam",
     action: "spam",
     labelKey: "mailClean.entry.reportSpam",
     destructive: false,
   },
   not_spam: {
+    kind: "action",
     id: "not_spam",
     action: "not_spam",
     labelKey: "mailClean.entry.notSpam",
     destructive: false,
   },
   keep_spam: {
+    kind: "action",
     id: "keep_spam",
     action: "spam",
     labelKey: "mailClean.entry.keepSpam",
     destructive: false,
   },
-  trash: { id: "trash", action: "trash", labelKey: "mailClean.entry.trash", destructive: true },
+  trash: {
+    kind: "action",
+    id: "trash",
+    action: "trash",
+    labelKey: "mailClean.entry.trash",
+    destructive: true,
+  },
 };
 
-/** A mail's clean-up actions, in order, destructive last. Empty with the flags off. */
+const SHEET: Record<SheetEntryId, SheetEntry> = {
+  unsubscribe: {
+    kind: "sheet",
+    id: "unsubscribe",
+    labelKey: "mailClean.entry.unsubscribe",
+    destructive: false,
+  },
+  block_sender: {
+    kind: "sheet",
+    id: "block_sender",
+    labelKey: "mailClean.entry.blockSender",
+    destructive: false,
+  },
+};
+
+/**
+ * A mail's clean-up actions, in order, destructive last. Empty with the flags off.
+ * `unsubscribable` comes with list rows (GET /api/email, only while the unsubscribe
+ * actions are open); a caller that leaves it out — the reader, whose header holds
+ * Unsubscribe — gets no Unsubscribe entry.
+ */
 export function mailEntries(
-  email: { labels: readonly string[] },
+  email: { labels: readonly string[]; unsubscribable?: boolean },
   flags: CleanupFlags,
 ): MailEntry[] {
   if (!flags.cleanup) return [];
@@ -271,7 +341,12 @@ export function mailEntries(
     : isInSpam(email)
       ? [ENTRY.not_spam, ENTRY.keep_spam]
       : [ENTRY.report_spam];
-  const entries = [...spamEntries, ENTRY.trash];
+  const entries: MailEntry[] = [
+    ...spamEntries,
+    ...(flags.unsubscribe && email.unsubscribable === true ? [SHEET.unsubscribe] : []),
+    ...(flags.senderBlock ? [SHEET.block_sender] : []),
+    ENTRY.trash,
+  ];
   return [
     ...entries.filter((entry) => !entry.destructive),
     ...entries.filter((e) => e.destructive),

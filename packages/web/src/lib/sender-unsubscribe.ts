@@ -5,6 +5,10 @@
  * MAIL_CLEANUP_ENABLED + LIST_UNSUBSCRIBE_ALL_PROVIDERS); the bulk multi-select
  * also needs the Subscriptions page itself (BULK_UNSUBSCRIBE_ENABLED).
  *
+ * "Also block this sender" rides the same confirmation only when /me opened both
+ * the unsubscribe and the block (`user.senderBlock`); the body carries `alsoBlock`
+ * only when the user ticked it, so an unticked confirmation sends today's body.
+ *
  * The routes answer the envelope `{ success, data?, error?, code? }`. Pure
  * helpers below are tested from the API package (web-sender-unsubscribe.test.ts).
  */
@@ -66,9 +70,27 @@ export function senderUnsubscribeErrorKey(err: unknown): string {
       return "senderUnsubscribe.error.cannotSend";
     case "RECIPIENT_CHANGED":
       return "senderUnsubscribe.error.recipientChanged";
+    // "Also block" refusals, answered before anything was sent.
+    case "BLOCK_UNAVAILABLE":
+      return "senderUnsubscribe.error.blockUnavailable";
+    case "PUBLIC_DOMAIN":
+      return "senderBlock.error.publicDomain";
+    case "OWN_ADDRESS":
+      return "senderBlock.error.ownAddress";
+    case "INVALID_VALUE":
+      return "senderBlock.error.invalid";
+    case "TOO_MANY_BLOCKS":
+      return "senderBlock.error.tooMany";
     default:
       return "senderUnsubscribe.error.failed";
   }
+}
+
+/** "Also block this sender" is offered only when /me opened both features to this user. */
+export function alsoBlockOffered(
+  user: { unsubscribeActions?: boolean; senderBlock?: boolean } | null | undefined,
+): boolean {
+  return user?.unsubscribeActions === true && user?.senderBlock === true;
 }
 
 export async function previewSenderUnsubscribe(ref: SenderRef): Promise<SenderUnsubscribePreview> {
@@ -81,16 +103,23 @@ export async function previewSenderUnsubscribe(ref: SenderRef): Promise<SenderUn
 
 /**
  * `confirmedRecipient`: the mailto recipient the preview showed (null when none);
- * the server sends a mailto to that address only.
+ * the server sends a mailto to that address only. `alsoBlock`: block the sender
+ * for the mail that arrives from now on (sent only when true).
  */
 export async function unsubscribeSender(
   ref: SenderRef,
   alsoArchive: boolean,
   confirmedRecipient: string | null,
+  alsoBlock = false,
 ): Promise<SenderUnsubscribeResult> {
   const body = await apiFetch<Envelope<SenderUnsubscribeResult>>("/api/email/senders/unsubscribe", {
     method: "POST",
-    body: JSON.stringify({ ...ref, alsoArchive, confirmedRecipient }),
+    body: JSON.stringify({
+      ...ref,
+      alsoArchive,
+      confirmedRecipient,
+      ...(alsoBlock ? { alsoBlock: true } : {}),
+    }),
   });
   return unwrapEnvelope(body);
 }
@@ -150,6 +179,39 @@ export function unsubscribeOutcomeMessage(result: SenderUnsubscribeResult): {
   return archived > 0
     ? { key: "senderUnsubscribe.toast.doneArchived", vars: { count: String(archived) } }
     : { key: "senderUnsubscribe.toast.done", vars: {} };
+}
+
+type ToastTone = "success" | "error";
+
+/** The "also block" part of an unsubscribe's outcome; null when no block was asked for. */
+export function blockOutcomeMessage(
+  result: Pick<SenderUnsubscribeResult, "block">,
+): { key: string; vars: Record<string, string>; tone: ToastTone } | null {
+  const block = result.block;
+  if (!block) return null;
+  if (block.status === "BLOCKED") {
+    const target = block.scope === "DOMAIN" ? `@${block.value}` : block.value;
+    return { key: "senderBlock.done", vars: { target }, tone: "success" };
+  }
+  return block.code === "TOO_MANY_BLOCKS"
+    ? { key: "senderBlock.error.tooMany", vars: {}, tone: "error" }
+    : { key: "senderUnsubscribe.toast.blockFailed", vars: {}, tone: "error" };
+}
+
+/** The whole toast after one unsubscribe: what happened, then the block's part; an error if it failed. */
+export function unsubscribeToast(result: SenderUnsubscribeResult): {
+  parts: Array<{ key: string; vars: Record<string, string> }>;
+  tone: ToastTone;
+} {
+  const block = blockOutcomeMessage(result);
+  const parts = [unsubscribeOutcomeMessage(result)];
+  if (!block) return { parts, tone: "success" };
+  return { parts: [...parts, { key: block.key, vars: block.vars }], tone: block.tone };
+}
+
+/** The toast's sentences as one line: Chinese sentences end in "。" and take no space. */
+export function joinToastParts(texts: readonly string[], locale: string): string {
+  return texts.join(locale.startsWith("zh") ? "" : " ");
 }
 
 /** Counts of a bulk result, for the summary line. */

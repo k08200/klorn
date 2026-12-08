@@ -30,6 +30,7 @@ import {
   laneReadsEnabled,
   MULTI_INBOX_SYNC_ENABLED,
   providerInboxSelectorEnabled,
+  unsubscribeActionsOpenTo,
 } from "../config.js";
 import { prisma } from "../db.js";
 import { escapeLikePattern } from "../db-like.js";
@@ -1058,6 +1059,9 @@ export async function emailRoutes(app: FastifyInstance) {
         new Set(emails.map((e) => senderEmail(e.from)).filter(Boolean)),
       );
       const trustMap = await getTrustScoresBulk(uid, senderAddresses);
+      // Mail clean-up PR5 follow-up: the row menu offers Unsubscribe… on list mail.
+      // Only while those actions are open to the user; off, the rows are unchanged.
+      const unsubscribeOpen = unsubscribeActionsOpenTo(uid);
       const mapped = emails.map((e) => {
         const actionItems = parseJsonArray(e.actionItems);
         const candidateProfile = candidateProfiles[e.id] ?? null;
@@ -1115,6 +1119,9 @@ export async function emailRoutes(app: FastifyInstance) {
               }
             : null,
           candidateIntake,
+          ...(unsubscribeOpen
+            ? { unsubscribable: Boolean(e.listUnsubscribeUrl || e.listUnsubscribeMailto) }
+            : {}),
         };
       });
 
