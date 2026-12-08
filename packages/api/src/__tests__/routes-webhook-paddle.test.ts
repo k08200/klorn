@@ -1,9 +1,21 @@
 import crypto from "node:crypto";
 import Fastify from "fastify";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../notify/push.js", () => ({ sendPushNotification: vi.fn(async () => {}) }));
 vi.mock("../websocket.js", () => ({ pushNotification: vi.fn() }));
+
+// Paddle's API, for the cancel of a subscription whose account is gone.
+const cancelPaddleSubscription = vi.hoisted(() => vi.fn());
+vi.mock("../billing/paddle.js", async (importActual) => ({
+  ...(await importActual<typeof import("../billing/paddle.js")>()),
+  cancelPaddleSubscription,
+}));
+const getPaddleTeamSubscription = vi.hoisted(() => vi.fn());
+vi.mock("../billing/paddle-team.js", async (importActual) => ({
+  ...(await importActual<typeof import("../billing/paddle-team.js")>()),
+  getPaddleTeamSubscription,
+}));
 
 let processedEvent: { id: string } | null = null;
 const userUpdates: Array<{ where: unknown; data: Record<string, unknown> }> = [];
@@ -391,6 +403,127 @@ describe("POST /api/webhook/paddle", () => {
     });
     const res = await post(app, body);
     expect(res.statusCode).toBe(200);
+    expect(userUpdates).toHaveLength(0);
+    await app.close();
+  });
+});
+
+describe("POST /api/webhook/paddle — subscription of a deleted account", () => {
+  // The user paid, then deleted the account before Paddle's events landed.
+  let webhookEventCreate: ReturnType<typeof vi.fn>;
+  let quiet: Array<ReturnType<typeof vi.spyOn>> = [];
+  beforeEach(async () => {
+    process.env.PADDLE_WEBHOOK_SECRET = SECRET;
+    userById = null;
+    userByCustomer = null;
+    cancelPaddleSubscription.mockReset().mockResolvedValue({ effectiveAt: null });
+    getPaddleTeamSubscription.mockReset().mockResolvedValue({
+      status: "active",
+      scheduledChange: null,
+      cancelEffectiveAt: null,
+      items: [],
+    });
+    const { prisma } = await import("../db.js");
+    webhookEventCreate = prisma.webhookEvent.create as unknown as ReturnType<typeof vi.fn>;
+    webhookEventCreate.mockClear();
+    quiet = [
+      vi.spyOn(console, "warn").mockImplementation(() => {}),
+      vi.spyOn(console, "error").mockImplementation(() => {}),
+    ];
+  });
+  afterEach(() => {
+    for (const spy of quiet) spy.mockRestore();
+  });
+
+  it("cancels the subscription at once and marks the event processed", async () => {
+    const app = await buildApp();
+    const res = await post(app, subscriptionEvent());
+    expect(res.statusCode).toBe(200);
+    expect(cancelPaddleSubscription).toHaveBeenCalledWith("sub_1", {
+      effectiveFrom: "immediately",
+      timeoutMs: expect.any(Number),
+    });
+    expect(userUpdates).toHaveLength(0);
+    expect(webhookEventCreate).toHaveBeenCalledWith({ data: { id: "evt_paddle_1" } });
+    await app.close();
+  });
+
+  it("only reports an unmapped event that carries no custom_data", async () => {
+    const app = await buildApp();
+    const res = await post(app, subscriptionEvent({ custom_data: null }));
+    expect(res.statusCode).toBe(200);
+    expect(cancelPaddleSubscription).not.toHaveBeenCalled();
+    expect(webhookEventCreate).toHaveBeenCalledTimes(1);
+    await app.close();
+  });
+
+  it("does not cancel when the account exists", async () => {
+    userById = { id: USER_ID, plan: "FREE" };
+    const app = await buildApp();
+    const res = await post(app, subscriptionEvent());
+    expect(res.statusCode).toBe(200);
+    expect(cancelPaddleSubscription).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it("does not cancel a subscription that is already canceled", async () => {
+    const app = await buildApp();
+    const res = await post(app, subscriptionEvent({ status: "canceled" }));
+    expect(res.statusCode).toBe(200);
+    expect(cancelPaddleSubscription).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it("answers 503 and leaves the event unprocessed when Paddle cannot be reached", async () => {
+    // Paddle delivers the event again and the cancel runs again.
+    cancelPaddleSubscription.mockRejectedValueOnce(new Error("timeout"));
+    getPaddleTeamSubscription.mockRejectedValueOnce(new Error("fetch failed"));
+    const app = await buildApp();
+    const body = subscriptionEvent();
+    const first = await post(app, body);
+    expect(first.statusCode).toBe(503);
+    expect(first.body).not.toMatch(/timeout|fetch failed/);
+    expect(webhookEventCreate).not.toHaveBeenCalled();
+
+    const redelivered = await post(app, body);
+    expect(redelivered.statusCode).toBe(200);
+    expect(cancelPaddleSubscription).toHaveBeenCalledTimes(2);
+    expect(webhookEventCreate).toHaveBeenCalledWith({ data: { id: "evt_paddle_1" } });
+    await app.close();
+  });
+
+  it("acknowledges a refusal a redelivery would not change", async () => {
+    const { PaddleApiError } = await import("../billing/paddle.js");
+    cancelPaddleSubscription.mockRejectedValueOnce(new PaddleApiError(400, null, "refused"));
+    const app = await buildApp();
+    const res = await post(app, subscriptionEvent());
+    expect(res.statusCode).toBe(200);
+    expect(webhookEventCreate).toHaveBeenCalledTimes(1);
+    await app.close();
+  });
+
+  it("answers 200 to each of the events one checkout sends", async () => {
+    const { PaddleApiError } = await import("../billing/paddle.js");
+    cancelPaddleSubscription
+      .mockResolvedValueOnce({ effectiveAt: null })
+      .mockRejectedValueOnce(new PaddleApiError(400, null, "refused"));
+    getPaddleTeamSubscription.mockResolvedValue({
+      status: "canceled",
+      scheduledChange: null,
+      cancelEffectiveAt: null,
+      items: [],
+    });
+    const app = await buildApp();
+    const types = ["subscription.created", "subscription.activated", "subscription.updated"];
+    for (const [i, type] of types.entries()) {
+      const body = JSON.stringify({
+        ...JSON.parse(subscriptionEvent()),
+        event_id: `evt_checkout_${i}`,
+        event_type: type,
+      });
+      expect((await post(app, body)).statusCode).toBe(200);
+    }
+    expect(webhookEventCreate).toHaveBeenCalledTimes(3);
     expect(userUpdates).toHaveLength(0);
     await app.close();
   });
