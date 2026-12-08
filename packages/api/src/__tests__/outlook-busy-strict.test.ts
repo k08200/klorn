@@ -60,11 +60,7 @@ function timed(id: string, start: string, end: string, extra: Record<string, unk
   };
 }
 
-function read(
-  api: OutlookBusyApi,
-  exclude: readonly ExcludedEvent[] = [],
-  deadline = LATER(),
-) {
+function read(api: OutlookBusyApi, exclude: readonly ExcludedEvent[] = [], deadline = LATER()) {
   return readOutlookBusyStrict(api, SOURCE, WINDOW, exclude, deadline);
 }
 
