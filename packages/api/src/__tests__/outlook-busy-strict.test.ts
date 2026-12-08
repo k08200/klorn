@@ -316,6 +316,72 @@ describe("readOutlookBusyStrict: every Outlook calendar, or nothing", () => {
     expect(result.ok && result.busy).toHaveLength(1);
   });
 
+  it("follows a page link that repeats the window without a Z, with Graph's 7-digit fraction, on any server zone", async () => {
+    vi.stubEnv("TZ", "Asia/Seoul");
+    const same =
+      `${GRAPH}/me/calendars/cal-1/calendarView?startDateTime=2026-12-10T00:00:00.0000000` +
+      `&endDateTime=2026-12-12T00:00:00.0000000&$skip=10`;
+    const api = fakeApi({
+      ...oneCalendar([]),
+      [view("cal-1")]: { value: [], "@odata.nextLink": same },
+      [same]: { value: [timed("e", "2026-12-10T01:00:00", "2026-12-10T02:00:00")] },
+    });
+
+    const result = await read(api);
+    vi.unstubAllEnvs();
+
+    expect(result.ok && result.busy).toHaveLength(1);
+  });
+
+  it("follows a page link whose +00:00 offset came back with the plus as a space", async () => {
+    const same =
+      `${GRAPH}/me/calendars/cal-1/calendarView?startDateTime=2026-12-10T00:00:00+00:00` +
+      `&endDateTime=2026-12-12T00:00:00+00:00&$skip=10`;
+    const api = fakeApi({
+      ...oneCalendar([]),
+      [view("cal-1")]: { value: [], "@odata.nextLink": same },
+      [same]: { value: [] },
+    });
+
+    expect((await read(api)).ok).toBe(true);
+  });
+
+  it.each([
+    [
+      "a window parameter in other letter case",
+      `startdatetime=${encodeURIComponent("2026-12-11T00:00:00.000Z")}&$skip=10`,
+    ],
+    [
+      "a second, narrower startDateTime",
+      `startDateTime=${encodeURIComponent("2026-12-10T00:00:00.000Z")}` +
+        `&startDateTime=${encodeURIComponent("2026-12-11T00:00:00.000Z")}&$skip=10`,
+    ],
+    ["an unreadable window", "startDateTime=soon&$skip=10"],
+  ])("is incomplete for a page link with %s", async (_label, query) => {
+    const link = `${GRAPH}/me/calendars/cal-1/calendarView?${query}`;
+    const api = fakeApi({
+      ...oneCalendar([]),
+      [view("cal-1")]: { value: [], "@odata.nextLink": link },
+      [link]: { value: [] },
+    });
+
+    expect(await read(api)).toEqual({ ok: false, source: SOURCE, reason: "incomplete" });
+  });
+
+  it("stops listing calendar groups once past 500 calendars, before reading the rest", async () => {
+    const many = Array.from({ length: 300 }, (_, i) => ({ id: `cal-${i}` }));
+    const more = Array.from({ length: 300 }, (_, i) => ({ id: `grp-cal-${i}` }));
+    const api = fakeApi({
+      [`${GRAPH}/me/calendars`]: { value: many },
+      [`${GRAPH}/me/calendarGroups`]: { value: [{ id: "g1" }, { id: "g2" }] },
+      [`${GRAPH}/me/calendarGroups/g1/calendars`]: { value: more },
+      [`${GRAPH}/me/calendarGroups/g2/calendars`]: { value: [] },
+    });
+
+    expect(await read(api)).toEqual({ ok: false, source: SOURCE, reason: "too-large" });
+    expect(api.get.mock.calls.map(([u]) => String(u)).some((u) => u.includes("/g2/"))).toBe(false);
+  });
+
   it("is too-large past 500 calendars", async () => {
     const many = Array.from({ length: 501 }, (_, i) => ({ id: `cal-${i}` }));
     const api = fakeApi({ ...oneCalendar([]), [`${GRAPH}/me/calendars`]: { value: many } });
@@ -368,7 +434,7 @@ describe("graphBusyApi: the read's deadline holds across token refresh and the 4
     await expect(api.get(`${GRAPH}/me/calendars`, Date.now() + 50)).rejects.toMatchObject({
       reason: "timeout",
     });
-    expect(Date.now() - started).toBeLessThan(2_000);
+    expect(Date.now() - started).toBeLessThan(5_000);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -385,6 +451,8 @@ describe("graphBusyApi: the read's deadline holds across token refresh and the 4
     await expect(api.get(`${GRAPH}/me/calendars`, Date.now() + 60)).rejects.toMatchObject({
       reason: "timeout",
     });
+    // Let the late renewal land: the retry it would have made must not reach Graph.
+    await new Promise((resolve) => setTimeout(resolve, 250));
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

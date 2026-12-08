@@ -24,7 +24,7 @@
  * https://learn.microsoft.com/graph/api/calendar-list-calendarview
  */
 
-import { naiveLocalToUtc } from "../../google-calendar-time.js";
+import { hasExplicitOffset, naiveLocalToUtc } from "../../google-calendar-time.js";
 import { withToken } from "../calendar-providers/outlook.js";
 import { type GraphEvent, instantOf } from "../calendar-providers/outlook-events.js";
 import { GRAPH_BASE_URL, graphRequest, nextLinkOf } from "../calendar-providers/outlook-graph.js";
@@ -219,18 +219,23 @@ async function listAllCalendars(reader: Reader): Promise<string[]> {
     `${GRAPH_BASE_URL}/me/calendarGroups?$select=id`,
     MAX_LIST_PAGES,
   );
-  const ids = idsOf(topLevel);
+  const ids = withinCap(new Set(idsOf(topLevel)));
   for (const groupId of idsOf(groups)) {
     const inGroup = await readAllPages<{ id?: string | null }>(
       reader,
       `${GRAPH_BASE_URL}/me/calendarGroups/${encodeURIComponent(groupId)}/calendars?$select=id`,
       MAX_LIST_PAGES,
     );
-    ids.push(...idsOf(inGroup));
+    for (const id of idsOf(inGroup)) ids.add(id);
+    withinCap(ids);
   }
-  const unique = [...new Set(ids)];
-  if (unique.length > MAX_CALENDARS) throw new StrictReadError("too-large");
-  return unique;
+  return [...ids];
+}
+
+/** Too many calendars stop the listing as soon as they are seen. */
+function withinCap(ids: Set<string>): Set<string> {
+  if (ids.size > MAX_CALENDARS) throw new StrictReadError("too-large");
+  return ids;
 }
 
 /**
@@ -276,29 +281,47 @@ async function calendarBusy(
     const body = (await fetchPage(reader, url)) as GraphPage<BusyEvent>;
     const events = pageItems<BusyEvent>(body);
     keep(reader, events.length);
-    for (const event of events) {
-      if (!countsAsBusy(event, excludedIds)) continue;
-      const interval = event.isAllDay === true ? allDayInterval(event) : timedInterval(event);
-      if (interval) busy.push(interval);
-    }
+    busy.push(...busyIntervals(events, excludedIds));
     url = nextLinkOf(body);
   }
   return busy;
 }
 
+function busyIntervals(
+  events: readonly BusyEvent[],
+  excludedIds: ReadonlySet<string> | undefined,
+): Interval[] {
+  return events.flatMap((event) => {
+    if (!countsAsBusy(event, excludedIds)) return [];
+    const interval = event.isAllDay === true ? allDayInterval(event) : timedInterval(event);
+    return interval ? [interval] : [];
+  });
+}
+
 /**
  * False when a page link names a different window than the read's: a narrower
- * one would leave busy time unread. A link that names no window keeps the
- * request's own (Graph's links carry it, but that is not relied on).
+ * one would leave busy time unread. Every window parameter is checked, in any
+ * letter case and however often it repeats. A link that names no window keeps
+ * the request's own (Graph's links carry it, but that is not relied on).
  */
 function keepsWindow(url: string, window: BusyWindow): boolean {
-  const params = new URL(url).searchParams;
-  const start = params.get("startDateTime");
-  const end = params.get("endDateTime");
-  return (
-    (start === null || Date.parse(start) === window.timeMin.getTime()) &&
-    (end === null || Date.parse(end) === window.timeMax.getTime())
-  );
+  for (const [name, value] of new URL(url).searchParams) {
+    const key = name.toLowerCase();
+    const expected =
+      key === "startdatetime" ? window.timeMin : key === "enddatetime" ? window.timeMax : null;
+    if (expected && windowInstant(value) !== expected.getTime()) return false;
+  }
+  return true;
+}
+
+/**
+ * A window time from a link, in ms. A value with no offset is UTC (the read
+ * asks in UTC), never the server's own zone, and a `+hh:mm` offset whose plus
+ * came back as a space (query decoding) is read as the plus it was.
+ */
+function windowInstant(value: string): number {
+  const restored = value.trim().replace(/ (\d{2}:?\d{2})$/, "+$1");
+  return Date.parse(hasExplicitOffset(restored) ? restored : `${restored}Z`);
 }
 
 /**
