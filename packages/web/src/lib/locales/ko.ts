@@ -1910,6 +1910,7 @@ const ko: Record<string, string> = {
   "proMoment.trialEnding.titleNoTime": "Pro 무료 체험이 이틀 안에 끝납니다",
   "proMoment.trialEnding.renews":
     "이후 Pro는 월 {price}이며 Paddle을 통해 결제됩니다. 그 전에 결제 화면에서 해지하면 요금이 청구되지 않습니다.",
+  "proMoment.trialEnding.renewsNative": "그 전에 결제 화면에서 해지하지 않으면 Pro가 갱신됩니다.",
   "proMoment.trialEnding.cancelled":
     "해지가 예약되어 있습니다. 그때 Pro 기능이 종료되며 요금은 청구되지 않습니다.",
   "proMoment.trialEnding.manage": "결제 화면 열기",
@@ -2355,9 +2356,9 @@ const ko: Record<string, string> = {
   "onboardingV2.finish.planPro": "Pro를 사용 중입니다.",
   "onboardingV2.finish.alertsTitle": "알림",
   "onboardingV2.finish.alertsBody":
-    "이 브라우저에서 알림을 켜면 브리핑과 긴급 메일을 도착하는 즉시 받을 수 있습니다.",
+    "이 브라우저에서 알림을 켜면 브리핑과 긴급 메일을 알림으로 받을 수 있습니다.",
   "onboardingV2.finish.alertsOn": "알림 켜기",
-  "onboardingV2.finish.alertsEnabled": "이 브라우저에서 알림이 켜져 있습니다.",
+  "onboardingV2.finish.alertsEnabled": "이 브라우저는 Klorn 알림을 허용하고 있습니다.",
   // Account-link completion (/link/complete)
   "mcpConsent.working": "연결 요청을 확인하는 중...",
   "mcpConsent.title": "Klorn에 {client} 연결",

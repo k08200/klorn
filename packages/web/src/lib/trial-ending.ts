@@ -36,6 +36,16 @@ export function trialEndingSoon(
   return { endsAt: sub.trialEndsAt, willRenew: sub.willRenew === true };
 }
 
+/**
+ * The banner's second line. A renewing trial names the web price Paddle will
+ * charge — except inside the native app, which names no web price and no
+ * outside payment provider (App Store 3.1.1) and only says how to stop it.
+ */
+export function trialEndingBodyKey(ending: TrialEnding, native: boolean): string {
+  if (!ending.willRenew) return "proMoment.trialEnding.cancelled";
+  return native ? "proMoment.trialEnding.renewsNative" : "proMoment.trialEnding.renews";
+}
+
 const DISMISSED_PREFIX = "klorn.proMoment.trialEnding.";
 
 /** The trial end this user dismissed the banner for, or null. Per user: a shared browser. */

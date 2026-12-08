@@ -21,6 +21,7 @@ import { useAuth } from "../../../lib/auth";
 import { useT } from "../../../lib/i18n";
 import { isNativePlatform } from "../../../lib/native/capacitor";
 import { isFreeUser, trialOfferLine } from "../../../lib/pro-moments";
+import { captureClientError } from "../../../lib/sentry";
 import { trialEndMoment } from "../../../lib/trial-ending";
 import { useBillingOffer } from "../../../lib/use-billing-offer";
 import { useDisplayTimeZone } from "../../../lib/use-time-zone";
@@ -98,6 +99,10 @@ export function AlertsNote() {
     setEnabling(true);
     try {
       await enablePush();
+    } catch (err) {
+      // enablePush reports its own registration failures; this is the
+      // permission request itself throwing (an old or odd browser).
+      captureClientError(err, { scope: "onboarding.finish.alerts" });
     } finally {
       setEnabling(false);
     }

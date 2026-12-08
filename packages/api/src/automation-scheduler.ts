@@ -1563,6 +1563,12 @@ async function runAutomationTick(): Promise<void> {
       lastTrialReminderHour = hourUtc;
       import("./billing/trial-lifecycle.js")
         .then(({ sendTrialEndingReminders }) => sendTrialEndingReminders())
+        .then((tally) => {
+          // Counts only (no ids, no addresses): a trace of runs that did something.
+          if (tally.sent > 0 || tally.errors > 0) {
+            console.log("[AUTOMATION] trial-ending reminders", tally);
+          }
+        })
         .catch((err) => {
           logDbFailure("[AUTOMATION] Trial-ending reminders failed", err, { level: "error" });
           captureDbFailure("[AUTOMATION] Trial-ending reminders failed", err, {

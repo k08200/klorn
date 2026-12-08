@@ -77,6 +77,8 @@ import {
   sendTrialEndingReminders,
   TRIAL_REMINDER_LEAD_MS,
 } from "../billing/trial-lifecycle.js";
+import { prisma } from "../db.js";
+import { logDbFailure } from "../report-db-failure.js";
 
 const NOW = new Date("2026-12-13T00:00:00.000Z");
 const END = new Date("2026-12-14T12:00:00.000Z");
@@ -161,6 +163,18 @@ describe("sendTrialEndingReminders", () => {
     expect(state.claims.has("trial-ending:sub_1")).toBe(true);
   });
 
+  it("reports a claim it could not give back, without masking the send result", async () => {
+    state.rows = [trialRow()];
+    state.sendResults = ["failed"];
+    vi.mocked(prisma.webhookEvent.deleteMany).mockRejectedValueOnce(new Error("db down"));
+    expect(await sendTrialEndingReminders(NOW)).toEqual({ sent: 0, notSent: 1, errors: 0 });
+    expect(vi.mocked(logDbFailure)).toHaveBeenCalledWith(
+      "[BILLING] trial-ending claim release failed",
+      expect.any(Error),
+      { ids: { userId: "u1" } },
+    );
+  });
+
   it("goes on to the next trial when one send throws, and releases that claim", async () => {
     state.rows = [
       trialRow(),
@@ -174,9 +188,11 @@ describe("sendTrialEndingReminders", () => {
 });
 
 describe("sendProWelcomeEmail", () => {
-  it("names the trial end for a trialing subscriber", async () => {
-    state.rows = [trialRow()];
-    expect(await sendProWelcomeEmail("u1", "sub_1")).toBe("sent");
+  it("names the trial end it is given (from the activating event)", async () => {
+    // The stored row has no dates yet (an out-of-order event left it alone):
+    // the mail still names the end the event carried.
+    state.rows = [trialRow({ subscriptionStatus: null, subscriptionRenewsAt: null })];
+    expect(await sendProWelcomeEmail("u1", "sub_1", END)).toBe("sent");
     expect(state.sends[0]).toMatchObject({
       subject: "Klorn Pro is on",
       idempotencyKey: "welcome-pro/sub_1",
@@ -186,12 +202,12 @@ describe("sendProWelcomeEmail", () => {
 
   it("leaves the trial out for a subscription that starts paid", async () => {
     state.rows = [trialRow({ subscriptionStatus: "active" })];
-    await sendProWelcomeEmail("u1", "sub_1");
+    await sendProWelcomeEmail("u1", "sub_1", null);
     expect(state.sends[0].text).not.toMatch(/trial/i);
   });
 
   it("sends nothing for a user that no longer exists", async () => {
-    expect(await sendProWelcomeEmail("gone", "sub_1")).toBe("noUser");
+    expect(await sendProWelcomeEmail("gone", "sub_1", END)).toBe("noUser");
     expect(state.sends).toHaveLength(0);
   });
 });

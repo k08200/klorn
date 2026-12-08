@@ -17,7 +17,6 @@ import { buildProWelcomeEmail, buildTrialEndingEmail } from "../mail/pro-lifecyc
 import { resolveNotificationLanguage } from "../notify/notification-strings.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { normalizeTimeZone } from "../time-zone.js";
-import { trialEndOf } from "./trial-state.js";
 
 const HOUR_MS = 60 * 60 * 1000;
 /** "Two days before the trial ends": the reminder goes out inside this lead. */
@@ -37,8 +36,21 @@ async function claim(id: string): Promise<ClaimResult> {
   }
 }
 
-async function release(id: string): Promise<void> {
-  await prisma.webhookEvent.deleteMany({ where: { id } });
+/**
+ * Give the claim back so the next sweep retries. Never throws: a failed
+ * delete must not mask the send's own error. It is reported, because the
+ * claim then stays and that trial gets no reminder.
+ */
+async function release(id: string, userId: string): Promise<void> {
+  try {
+    await prisma.webhookEvent.deleteMany({ where: { id } });
+  } catch (err) {
+    logDbFailure("[BILLING] trial-ending claim release failed", err, { ids: { userId } });
+    captureDbFailure("[BILLING] trial-ending claim release failed", err, {
+      tags: { scope: "billing.trial-ending" },
+      extra: { userId },
+    });
+  }
 }
 
 function billingUrl(): string {
@@ -72,16 +84,17 @@ function recipientOf(row: RecipientRow) {
 /** Send under a held claim; release it when the mail did not go out and a retry may. */
 async function sendClaimed(
   claimId: string,
+  userId: string,
   send: () => Promise<MailSendResult>,
 ): Promise<MailSendResult> {
   let result: MailSendResult;
   try {
     result = await send();
   } catch (err) {
-    await release(claimId);
+    await release(claimId, userId);
     throw err;
   }
-  if (result === "failed" || result === "skipped") await release(claimId);
+  if (result === "failed" || result === "skipped") await release(claimId, userId);
   return result;
 }
 
@@ -118,7 +131,7 @@ export async function sendTrialEndingReminders(
     const claimId = `trial-ending:${row.paddleSubscriptionId}`;
     try {
       if ((await claim(claimId)) === "taken") continue;
-      const result = await sendClaimed(claimId, () =>
+      const result = await sendClaimed(claimId, row.id, () =>
         sendProLifecycleEmail(row.email, buildTrialEndingEmail(recipientOf(row), trialEndsAt), {
           idempotencyKey: `trial-ending/${row.paddleSubscriptionId}`,
         }),
@@ -142,22 +155,18 @@ export async function sendTrialEndingReminders(
  * (routes/webhook.ts welcomeToProOnce) already holds the once-per-subscription
  * claim, so this sends at most once per subscription id; a failure is logged
  * and not retried — the in-app welcome notice has already gone out.
+ *
+ * `trialEndsAt` comes from the activating event, not the stored row: an
+ * out-of-order event leaves the row's dates as they were.
  */
 export async function sendProWelcomeEmail(
   userId: string,
   subscriptionId: string,
+  trialEndsAt: Date | null,
 ): Promise<MailSendResult | "noUser"> {
-  const row = await prisma.user.findUnique({
-    where: { id: userId },
-    select: {
-      ...RECIPIENT_SELECT,
-      subscriptionStatus: true,
-      subscriptionRenewsAt: true,
-      subscriptionCancelAt: true,
-    },
-  });
+  const row = await prisma.user.findUnique({ where: { id: userId }, select: RECIPIENT_SELECT });
   if (!row) return "noUser";
-  return sendProLifecycleEmail(row.email, buildProWelcomeEmail(recipientOf(row), trialEndOf(row)), {
+  return sendProLifecycleEmail(row.email, buildProWelcomeEmail(recipientOf(row), trialEndsAt), {
     idempotencyKey: `welcome-pro/${subscriptionId}`,
   });
 }

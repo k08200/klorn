@@ -11,6 +11,7 @@ import {
   markTrialBannerDismissed,
   readTrialBannerDismissed,
   TRIAL_ENDING_LEAD_MS,
+  trialEndingBodyKey,
   trialEndingSoon,
   trialEndMoment,
 } from "../../../web/src/lib/trial-ending";
@@ -52,6 +53,28 @@ describe("trialEndingSoon", () => {
     ).toBeNull();
     expect(trialEndingSoon(trialing(null), NOW)).toBeNull();
     expect(trialEndingSoon(trialing("not a date"), NOW)).toBeNull();
+  });
+});
+
+describe("trialEndingBodyKey", () => {
+  const renewing = { endsAt: at(HOUR), willRenew: true };
+  const cancelled = { endsAt: at(HOUR), willRenew: false };
+
+  it("names the price on the web for a renewing trial", () => {
+    expect(trialEndingBodyKey(renewing, false)).toBe("proMoment.trialEnding.renews");
+  });
+
+  it("names no web price or provider inside the native app (App Store 3.1.1)", () => {
+    const key = trialEndingBodyKey(renewing, true);
+    expect(key).toBe("proMoment.trialEnding.renewsNative");
+    for (const table of [en, ko, zh] as Array<Record<string, string>>) {
+      expect(table[key]).not.toMatch(/\{price\}|Paddle|\$/);
+    }
+  });
+
+  it("says nothing is charged when a cancel is scheduled, on any platform", () => {
+    expect(trialEndingBodyKey(cancelled, false)).toBe("proMoment.trialEnding.cancelled");
+    expect(trialEndingBodyKey(cancelled, true)).toBe("proMoment.trialEnding.cancelled");
   });
 });
 
@@ -106,6 +129,7 @@ const NEW_KEYS = [
   "proMoment.trialEnding.title",
   "proMoment.trialEnding.titleNoTime",
   "proMoment.trialEnding.renews",
+  "proMoment.trialEnding.renewsNative",
   "proMoment.trialEnding.cancelled",
   "proMoment.trialEnding.manage",
   "onboardingV2.finish.planTitle",
@@ -144,9 +168,11 @@ describe("copy: en, ko and zh carry every key, with the same placeholders", () =
     }
   });
 
-  it("makes no unmeasured or retired-lane claims", () => {
+  it("makes no unmeasured, timing or retired-lane claims", () => {
     for (const key of NEW_KEYS) {
-      expect(en[key], key).not.toMatch(/unlimited|\bSLA\b|\bAUTO\b|\bCALL\b|every send|always/i);
+      expect(en[key], key).not.toMatch(
+        /unlimited|\bSLA\b|\bAUTO\b|\bCALL\b|every send|always|instantly|the moment/i,
+      );
     }
   });
 

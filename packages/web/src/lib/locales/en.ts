@@ -1923,6 +1923,8 @@ const en: Record<string, string> = {
   "proMoment.trialEnding.titleNoTime": "Your Pro trial ends within two days",
   "proMoment.trialEnding.renews":
     "After that, Pro is {price}/month, billed by Paddle. Cancel in Billing before then and you won't be charged.",
+  "proMoment.trialEnding.renewsNative":
+    "After that, Pro renews unless you cancel in Billing before then.",
   "proMoment.trialEnding.cancelled":
     "Your cancellation is set: Pro features stop then and you won't be charged.",
   "proMoment.trialEnding.manage": "Open Billing",
@@ -2360,9 +2362,9 @@ const en: Record<string, string> = {
   "onboardingV2.finish.planPro": "You're on Pro.",
   "onboardingV2.finish.alertsTitle": "Alerts",
   "onboardingV2.finish.alertsBody":
-    "Turn on alerts in this browser to get your briefing and urgent mail the moment they land.",
+    "Turn on alerts in this browser to get your briefing and urgent mail as notifications.",
   "onboardingV2.finish.alertsOn": "Turn on alerts",
-  "onboardingV2.finish.alertsEnabled": "Alerts are on in this browser.",
+  "onboardingV2.finish.alertsEnabled": "This browser allows Klorn alerts.",
   // Account-link completion (/link/complete)
   // MCP OAuth consent (step A7). Changing the access, disclosure or warning wording
   // must bump CONSENT_VERSION in packages/api/src/routes/mcp-oauth.ts.

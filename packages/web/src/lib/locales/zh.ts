@@ -1804,6 +1804,7 @@ const zh: Record<string, string> = {
   "proMoment.trialEnding.titleNoTime": "你的 Pro 免费试用将在两天内结束",
   "proMoment.trialEnding.renews":
     "之后 Pro 为每月 {price}，由 Paddle 收费。在此之前到“账单”页面取消，则不会收费。",
+  "proMoment.trialEnding.renewsNative": "之后 Pro 会自动续订，除非你在此之前到“账单”页面取消。",
   "proMoment.trialEnding.cancelled": "你已安排取消：届时 Pro 功能将停止，不会收费。",
   "proMoment.trialEnding.manage": "打开账单",
   "imapConnect.firstSync.started": "正在获取邮件，稍后会显示在邮件中。",
@@ -2221,9 +2222,9 @@ const zh: Record<string, string> = {
   "onboardingV2.finish.planTrial": "你正在使用 Pro 免费试用，试用期至 {time}。",
   "onboardingV2.finish.planPro": "你正在使用 Pro。",
   "onboardingV2.finish.alertsTitle": "提醒",
-  "onboardingV2.finish.alertsBody": "在此浏览器中开启提醒，简报和紧急邮件一到就能收到。",
+  "onboardingV2.finish.alertsBody": "在此浏览器中开启提醒，以通知形式接收简报和紧急邮件。",
   "onboardingV2.finish.alertsOn": "开启提醒",
-  "onboardingV2.finish.alertsEnabled": "此浏览器已开启提醒。",
+  "onboardingV2.finish.alertsEnabled": "此浏览器已允许 Klorn 提醒。",
   // Account-link completion (/link/complete)
   "mcpConsent.working": "正在检查连接请求...",
   "mcpConsent.title": "将 {client} 连接到 Klorn",

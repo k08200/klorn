@@ -6,6 +6,7 @@ import { checkPaddlePriceEvent } from "../billing/paddle-price-check.js";
 import { checkTeamPaddlePriceEvent } from "../billing/paddle-team-price-check.js";
 import { PLANS, stripe } from "../billing/stripe.js";
 import { sendProWelcomeEmail } from "../billing/trial-lifecycle.js";
+import { trialEndOf } from "../billing/trial-state.js";
 import { prisma } from "../db.js";
 import { getUserNotificationLanguage, notificationCopy } from "../notify/notification-strings.js";
 import { sendPushNotification } from "../notify/push.js";
@@ -307,6 +308,11 @@ export async function webhookRoutes(app: FastifyInstance) {
           // same id, so none of them welcomes a subscriber twice.
           const isNewSubscription = Boolean(data.id) && mapped.paddleSubscriptionId !== data.id;
           if (entitled) {
+            const renewsAt = data.next_billed_at ? new Date(data.next_billed_at) : null;
+            const cancelAt =
+              data.scheduled_change?.action === "cancel" && data.scheduled_change.effective_at
+                ? new Date(data.scheduled_change.effective_at)
+                : null;
             // Unconditional + idempotent (like Stripe/RevenueCat) so an
             // out-of-order past_due followed by active can't leave a live
             // subscriber downgraded. Store the customer id for the portal
@@ -324,16 +330,21 @@ export async function webhookRoutes(app: FastifyInstance) {
                 paddleSubscriptionId: data.id ?? undefined,
                 ...detail({
                   subscriptionStatus: data.status,
-                  subscriptionRenewsAt: data.next_billed_at ? new Date(data.next_billed_at) : null,
-                  subscriptionCancelAt:
-                    data.scheduled_change?.action === "cancel" && data.scheduled_change.effective_at
-                      ? new Date(data.scheduled_change.effective_at)
-                      : null,
+                  subscriptionRenewsAt: renewsAt,
+                  subscriptionCancelAt: cancelAt,
                 }),
               },
             });
             if (isNewSubscription && data.id) {
-              await welcomeToProOnce(mapped.id, data.id, data.status === "trialing");
+              // The trial end from this event itself: a stale (out-of-order)
+              // event leaves the stored dates untouched (detail()), so the
+              // row may not carry them yet.
+              const trialEndsAt = trialEndOf({
+                subscriptionStatus: data.status ?? null,
+                subscriptionRenewsAt: renewsAt,
+                subscriptionCancelAt: cancelAt,
+              });
+              await welcomeToProOnce(mapped.id, data.id, data.status === "trialing", trialEndsAt);
             }
           } else {
             // Once per change of status: Paddle sends further
@@ -564,6 +575,7 @@ async function welcomeToProOnce(
   userId: string,
   subscriptionId: string,
   trialing: boolean,
+  trialEndsAt: Date | null,
 ): Promise<void> {
   try {
     await prisma.webhookEvent.create({ data: { id: `welcome:${subscriptionId}` } });
@@ -595,8 +607,10 @@ async function welcomeToProOnce(
   // The welcome mail (what Pro adds — never a receipt: Paddle sends those),
   // under the claim above, so once per subscription. Not awaited: Paddle
   // wants a quick 2xx, and the send is bounded on its own (resend-send.ts).
-  // A failure is reported and not retried; the in-app notice already went.
-  sendProWelcomeEmail(userId, subscriptionId).catch((err) => {
+  // Not retried: a mail that did not go out is logged where it failed
+  // (email.ts), the in-app notice above already went, and the claim stays —
+  // the next event for this subscription is not a first activation anyway.
+  sendProWelcomeEmail(userId, subscriptionId, trialEndsAt).catch((err) => {
     logDbFailure("[PADDLE] welcome mail failed", err, { ids: { userId } });
     captureDbFailure("[PADDLE] welcome mail failed", err, {
       tags: { scope: "paddle.webhook.welcome-mail" },
