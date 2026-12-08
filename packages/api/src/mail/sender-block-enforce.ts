@@ -138,8 +138,10 @@ async function enforce(
     priorTier: tier,
   };
   const batchId = await dayBatchId(userId, block.id, action, now);
-  // Written before the provider call: a crash in between leaves a PENDING item
-  // the retry sweep picks up, never a moved mail the ledger does not know.
+  // Written before the provider call, and reserved (IN_FLIGHT) by its own
+  // compare-and-set: a crash before the call leaves a PENDING item the retry
+  // sweep moves; one after it leaves an IN_FLIGHT item the sweep reads back from
+  // the provider. Never a moved mail the ledger does not know.
   const item = await prisma.mailActionItem.create({
     data: { batchId, userId, ...target },
     select: { id: true },

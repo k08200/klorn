@@ -267,7 +267,7 @@ UI conventions from the design session (2026-11-28) for PR3:
 | PR1 | Fix the existing paths, no flag: undo names the account; Outlook single trash / archive deletes the row, Outlook undo restores through Graph; single archive / trash resolve attention, and the firewall list drops items whose mail is gone; `openExternal` for the unsubscribe link; a partly failed bulk archive keeps the undo of what left; unsubscribe reports skipped methods, User-Agent, port 443, mailto receipt | No | shipped (#1837) |
 | PR2 | Ledger, action service, spam seam, `/api/email/actions` routes, plans, spam-lane suppression, privacy copy (`MAIL_CLEANUP_ENABLED`, `MAIL_SPAM_ACTIONS_ENABLED`) | No | shipped (#1886, #1896; flags off) |
 | PR3 | Web UI: Delete / Spam in rows, sheet and bulk bar; lane cleanup sheet; Recently cleaned; en / ko / zh | No | shipped (#1891; flags off) |
-| PR4 | Sender block (`SENDER_BLOCK_ENABLED`) | No | in review (flag off) |
+| PR4 | Sender block (`SENDER_BLOCK_ENABLED`) | No | shipped (#1890; flag off) |
 | PR5 | Unsubscribe everywhere (IMAP header, lazy Outlook headers, unsubscribe + archive (+ block), host caps, cohort Subscriptions) | No | shipped (#1889; flags off) |
 | PR6 | Chat mail actions (`CHAT_MAIL_ACTIONS_ENABLED`) and Telegram `mpl:` buttons | No | planned |
 | PR7 | Mac toolbar, context menu, shortcuts, ⌘Z, assistant card, Done = archive for mail | Yes | planned |
@@ -326,14 +326,24 @@ Order: PR1 → PR2 → PR3 → (PR4 ∥ PR5) → PR6 → PR7 → PR8.
   restored or re-synced row returns earlier and is never enforced.
 - Ledger (`mail/sender-block-batch.ts`): arrival moves go to one
   `MailActionBatch` per block, action and UTC day (`source` BLOCK,
-  `senderBlockId`, `dayKey`; unique index), never RUNNING so no drain or
-  resume runs it. Its counts move by atomic increments in one UPDATE that also
-  sets the status (constant cost per mail; no recount race). An undo clears
-  `dayKey` when it starts, so later arrivals that day get a fresh batch; a mail
-  that finished moving after the undo started is moved to that fresh batch and
-  stays undoable. The item is written before the provider call. The
+  `senderBlockId`, `dayKey`; unique index), never RUNNING, so the drain (which
+  claims RUNNING batches only) never runs or recovers it. The item is written
+  before the provider call. An undo clears `dayKey` when it starts, so later
+  arrivals that day get a fresh batch; a mail that finished moving after the
+  undo started is moved to that fresh batch and stays undoable. The
   apply-to-existing run is an ordinary plan + batch (source UI) carrying
-  `senderBlockId`.
+  `senderBlockId`, run and recovered by the drain like any other.
+- Claim model (after #1896): an arrival move claims its own item, never the
+  batch, so concurrent arrivals of one block and day run side by side
+  (`runClaimedItem` in `mail/mail-action-apply.ts`; the batch path and
+  `assertActionClaim` are unchanged). It shares the drain's sequence: reserve
+  `PENDING` → `IN_FLIGHT` (compare-and-set on the item), provider step, then
+  one commit transaction that settles `IN_FLIGHT` → `DONE` / `FAILED`
+  (compare-and-set again), applies the local projection, and moves the batch's
+  counts by one atomic UPDATE that also sets the status. A live run renews the
+  item's `updatedAt` every minute. A retry reserves a `FAILED` item and keeps
+  its failure code while in flight, which is how a recovery knows the item is
+  still counted as a failure.
 - Never moved twice: a provider id the ledger already holds (as acted on, or
   as an undo's restored id; both indexed) is left alone.
 - A block write takes a per-user transaction lock, so two confirms never leave
@@ -346,11 +356,20 @@ Order: PR1 → PR2 → PR3 → (PR4 ∥ PR5) → PR6 → PR7 → PR8.
   exact-address pin to a lane other than Silent (the judge gives an exact pin
   precedence over a domain pin; the same precedence decides the move). The
   apply-to-existing run leaves out the same senders.
-- Retry: a failed or interrupted (PENDING for 15 minutes) arrival move is
-  retried from the scheduler tick (`mail/sender-block-retry.ts`), at most 25 a
-  tick, every 15 minutes for 24 hours, claimed by compare-and-set; it re-checks that the mail is
-  still in Klorn, the block still exists and the mail is not exempt.
-  UNSUPPORTED (the Klorn mailbox, IMAP with moves off) is final.
+- Retry (`mail/sender-block-retry.ts`, scheduler tick, at most 25 a tick, for
+  24 hours after arrival; each item claimed by compare-and-set on status and
+  `updatedAt`, which keeps its status): a `FAILED` arrival move (every 15
+  minutes) or one still `PENDING` after 15 minutes (its run died before the
+  provider call) is moved again, after re-checking that the mail is still in
+  Klorn, the block still exists and the mail is not exempt. An item still
+  `IN_FLIGHT` after 15 minutes (its run died between the provider call and the
+  commit) is never moved again: its outcome is read back with #1896's provider
+  check (`mail/mail-action-reconcile.ts`; an IMAP receipt counts from the
+  item's creation, since the heartbeat moves `updatedAt`) and recorded `DONE`,
+  or `FAILED` `RECOVERY_UNCERTAIN`. This also runs when an undo detached the
+  item's batch meanwhile: a move that landed goes to the day's fresh batch and
+  stays undoable. UNSUPPORTED (the Klorn mailbox, IMAP with moves off) and
+  RECOVERY_UNCERTAIN are final.
 - `appliedCount` counts arriving mails a block moved; the apply-to-existing
   run reports its own result and shows in the clean-up list.
 - More than 1000 existing mails: the newest 1000 move (`resolveSelector`
@@ -362,9 +381,10 @@ Order: PR1 → PR2 → PR3 → (PR4 ∥ PR5) → PR6 → PR7 → PR8.
 - Unblock deletes the block and its own pin only (a pin the user wrote over it
   since stays); `restoreMoved` undoes the block's batches in the background.
 - Web: Settings → Lanes & rules → Blocked senders (list, mode, moved count,
-  unblock with an optional restore) and a standalone "Block sender…" sheet
-  (`components/block-sender-sheet.tsx`). The row sheet, row menu and reader
-  More menu entries are wired after PR3 merges.
+  unblock with an optional restore). The "Block sender…" sheet
+  (`components/block-sender-sheet.tsx`) is built but not mounted yet: PR3's row
+  sheet, row menu and reader More menu have no "Block sender" entry, so on the
+  web a block is created only through the API until a follow-up wires it.
 - Not done: the daily "N moved by your blocks" line — the briefing has no
   existing per-day receipt slot to put it in. Commitment mining and
   attachment analysis still run on a blocked sender's mail before the move.
@@ -378,7 +398,7 @@ Order: PR1 → PR2 → PR3 → (PR4 ∥ PR5) → PR6 → PR7 → PR8.
   also `BULK_UNSUBSCRIBE_ENABLED`, which is now cohort-capable.
 - Routes: `POST /api/email/senders/unsubscribe/preview` (what the confirmation will
   do: method, mailto recipient and account, archivable count) was added; `alsoBlock`
-  is not part of the body yet (PR4 not merged).
+  is not part of the body yet (a follow-up now that PR4 is in).
 - IMAP: the pair is asked for in the existing `HEADER.FIELDS` fetch item and read
   within the same 8 KB as the other header readers. With the flag on, IMAP mail
   also carries `hasListUnsubscribe` into the judge and commitment mining, like

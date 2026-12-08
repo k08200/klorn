@@ -6,8 +6,9 @@
  *     leaves Klorn and its attention item closes, nothing is stamped on the
  *     learning ledger;
  *   - one arrival batch per block, action and day, the item written before the
- *     provider call; never moved twice (a provider id the ledger holds, or one
- *     an undo restored, is left alone);
+ *     provider call and claimed by itself (the batch is never claimed); never
+ *     moved twice (a provider id the ledger holds, or one an undo restored, is
+ *     left alone);
  *   - starred mail, mail out of the inbox and a sender pinned to another lane
  *     stay where they are;
  *   - a failure logs its fixed code and ids, never the sender's address.
@@ -192,8 +193,10 @@ vi.mock("../db.js", () => {
       Object.assign(batch, { requested, succeeded, failed, status });
       return 1;
     },
+    // No rollback here: the Postgres suite proves the commit is one transaction.
+    $transaction: async (fn: (db: unknown) => Promise<unknown>) => fn(prisma),
   };
-  return { prisma, db: prisma };
+  return { prisma, db: prisma, INTERACTIVE_TX_OPTIONS: {} };
 });
 
 const { enforceSenderBlockOnArrival } = await import("../mail/sender-block-enforce.js");
@@ -291,7 +294,7 @@ describe("moving a blocked sender's mail", () => {
       expect.objectContaining({ emailId: "e1", status: "DONE", priorTier: "SILENT" }),
     ]);
     expect(s.emailDeleteMany).toHaveBeenCalledWith({ where: { userId: "u1", id: { in: ["e1"] } } });
-    expect(s.resolve).toHaveBeenCalledWith("u1", ["e1"]);
+    expect(s.resolve).toHaveBeenCalledWith("u1", ["e1"], expect.anything());
     expect(s.stamp).not.toHaveBeenCalled();
     expect(s.blocks[0]).toMatchObject({ appliedCount: 1, lastAppliedAt: NOW });
   });

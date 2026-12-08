@@ -9,6 +9,10 @@
  *   - apply to existing mail runs as a plan whose batch carries the block;
  *   - undo restores; an undo detaches the day batch so later arrivals get a new one;
  *   - a failed move is retried on a later tick, once;
+ *   - arrival moves claim their own item, never the batch: concurrent arrivals
+ *     of one block and day run side by side; a move whose commit died is read
+ *     back from the provider on a later tick, never sent again, and counted once;
+ *     the batch drain never touches a block's batch;
  *   - unblock removes the pin, and with restoreMoved undoes the block's batches;
  *   - RLS and the data-wipe fence on SenderBlock.
  * Skipped unless KLORN_TEST_PG_URL points at a database with every migration applied.
@@ -30,12 +34,28 @@ const p = vi.hoisted(() => ({
   imapArchive: vi.fn(async () => ({ success: true })),
   imapUnarchive: vi.fn(async () => ({ success: true, restoredMessageId: "imap:9:restored" })),
   resync: vi.fn(async () => ({})),
+  readLabels: vi.fn(async (): Promise<readonly string[] | null> => ["INBOX"]),
+  /** The next commit transaction dies after its writes (a worker lost mid-commit). */
+  interruptCommit: false,
 }));
 
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 vi.mock("../mail/gmail-label-actions.js", async (importOriginal) => {
   const original = await importOriginal<typeof import("../mail/gmail-label-actions.js")>();
-  return { ...original, batchModifyGmail: p.gmail };
+  return { ...original, batchModifyGmail: p.gmail, readGmailLabels: p.readLabels };
+});
+vi.mock("../judge/attention-resolve.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../judge/attention-resolve.js")>();
+  return {
+    ...actual,
+    async resolveAttentionForEmails(...args: Parameters<typeof actual.resolveAttentionForEmails>) {
+      await actual.resolveAttentionForEmails(...args);
+      if (p.interruptCommit) {
+        p.interruptCommit = false;
+        throw new Error("worker disconnected before the transaction committed");
+      }
+    },
+  };
 });
 vi.mock("../mail/providers/dispatch.js", () => ({
   mailActionsForProvider: (provider: string) =>
@@ -50,6 +70,7 @@ vi.mock("../mail/email-sync.js", () => ({ syncEmailByGmailId: p.resync }));
 import { prisma } from "../db.js";
 import { buildJudgeContext } from "../judge/judge-context.js";
 import { judgeEmail } from "../judge/poc-judge.js";
+import { drainBatch, resumeStaleBatches } from "../mail/mail-action-drain.js";
 import { suppressedProviderIds } from "../mail/mail-action-ledger.js";
 import { undoMailBatch } from "../mail/mail-action-undo.js";
 import { enforceSenderBlockOnArrival } from "../mail/sender-block-enforce.js";
@@ -64,6 +85,44 @@ import {
 const describePg = url ? describe : describe.skip;
 const createdUsers: string[] = [];
 const SENDER = "news@shop.example";
+const MINUTE = 60_000;
+
+/** Resolves once `parties` callers wait on it; rejects after `ms` (they were serialized). */
+function barrier(parties: number, ms = 5_000): () => Promise<void> {
+  let waiting = 0;
+  let open!: () => void;
+  const opened = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+  return async () => {
+    waiting += 1;
+    if (waiting === parties) open();
+    let timer: NodeJS.Timeout | undefined;
+    const late = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error("the arrivals did not run side by side")), ms);
+    });
+    try {
+      await Promise.race([opened, late]);
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+}
+
+/** Retries scoped to this user (other tests' items share the database). */
+function retryOnlyFor(userId: string) {
+  vi.stubEnv("ROLLOUT_COHORT_USER_IDS", userId);
+  vi.stubEnv("SENDER_BLOCK_ENABLED", "cohort");
+}
+
+/** An arrival whose provider move landed but whose commit died: its item is left IN_FLIGHT. */
+async function interruptedArrival(userId: string) {
+  const row = await mail(userId);
+  p.interruptCommit = true;
+  expect(await enforceSenderBlockOnArrival(userId, arrival(row), "SILENT")).toBe("failed");
+  expect(p.interruptCommit).toBe(false);
+  return row;
+}
 
 async function newUser(): Promise<string> {
   const user = await prisma.user.create({ data: { email: `block-${randomUUID()}@test.local` } });
@@ -125,12 +184,20 @@ async function block(userId: string, over: Partial<Parameters<typeof createSende
 describePg("sender block on Postgres", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    p.gmail.mockImplementation(async () => ({ success: true }));
+    p.readLabels.mockImplementation(async () => ["INBOX"]);
+    p.interruptCommit = false;
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
     vi.stubEnv("MAIL_CLEANUP_ENABLED", "true");
     vi.stubEnv("MAIL_SPAM_ACTIONS_ENABLED", "true");
     vi.stubEnv("SENDER_BLOCK_ENABLED", "true");
     vi.stubEnv("IMAP_MOVE_ACTIONS_ENABLED", "true");
   });
-  afterEach(() => vi.unstubAllEnvs());
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
   afterAll(async () => {
     await prisma.user.deleteMany({ where: { id: { in: createdUsers } } });
     await prisma.$disconnect();
@@ -284,6 +351,9 @@ describePg("sender block on Postgres", () => {
     });
     const after = await prisma.mailActionBatch.findUniqueOrThrow({ where: { id: day.id } });
     expect(after).toMatchObject({ status: "UNDONE", dayKey: null });
+    expect(await prisma.mailActionItem.findMany({ where: { batchId: day.id } })).toEqual([
+      expect.objectContaining({ status: "UNDONE", failureCode: null }),
+    ]);
     expect(await suppressedProviderIds(userId, [first.gmailId])).toEqual(new Set());
 
     const second = await mail(userId);
@@ -297,13 +367,11 @@ describePg("sender block on Postgres", () => {
     await block(userId);
     const row = await mail(userId);
     p.gmail.mockResolvedValueOnce({ error: "Gmail not connected" } as never);
-    vi.spyOn(console, "warn").mockImplementation(() => {});
     expect(await enforceSenderBlockOnArrival(userId, arrival(row), "SILENT")).toBe("failed");
     const item = await prisma.mailActionItem.findFirstOrThrow({ where: { userId } });
     expect(item).toMatchObject({ status: "FAILED", failureCode: "NOT_CONNECTED" });
 
-    vi.stubEnv("ROLLOUT_COHORT_USER_IDS", userId);
-    vi.stubEnv("SENDER_BLOCK_ENABLED", "cohort");
+    retryOnlyFor(userId);
     expect(await retryBlockedMoves(new Date(Date.now() + 60_000))).toBe(0);
     const later = new Date(Date.now() + 16 * 60_000);
     expect(await retryBlockedMoves(later)).toBe(1);
@@ -313,6 +381,228 @@ describePg("sender block on Postgres", () => {
     expect(settled.status).toBe("DONE");
     const batch = await prisma.mailActionBatch.findFirstOrThrow({ where: { userId } });
     expect(batch).toMatchObject({ status: "DONE", succeeded: 1, failed: 0 });
+  });
+
+  it("moves concurrent arrivals of one block and day side by side, into one batch", async () => {
+    const userId = await newUser();
+    await block(userId);
+    const rows = [await mail(userId), await mail(userId)];
+    // Both moves are at the provider at once: neither waits on a claim the other holds.
+    const bothAtProvider = barrier(2);
+    p.gmail.mockImplementation(async () => {
+      await bothAtProvider();
+      return { success: true };
+    });
+
+    const outcomes = await Promise.all(
+      rows.map((row) => enforceSenderBlockOnArrival(userId, arrival(row), "SILENT")),
+    );
+
+    expect(outcomes).toEqual(["moved", "moved"]);
+    const batches = await prisma.mailActionBatch.findMany({ where: { userId } });
+    expect(
+      batches.map((b) => [b.source, b.status, b.requested, b.succeeded, b.failed, b.claimToken]),
+    ).toEqual([["BLOCK", "DONE", 2, 2, 0, null]]);
+    const items = await prisma.mailActionItem.findMany({ where: { userId } });
+    expect(items.map((i) => [i.batchId, i.status])).toEqual([
+      [batches[0].id, "DONE"],
+      [batches[0].id, "DONE"],
+    ]);
+    expect(await prisma.emailMessage.count({ where: { userId } })).toBe(0);
+  });
+
+  it("reads an interrupted arrival move back from the provider, never sends it again, and counts it once", async () => {
+    const userId = await newUser();
+    await block(userId);
+    const row = await interruptedArrival(userId);
+    expect(p.gmail).toHaveBeenCalledTimes(1);
+    // The commit rolled back as one: item in flight, row still here, nothing counted.
+    expect(await prisma.mailActionItem.findFirstOrThrow({ where: { userId } })).toMatchObject({
+      status: "IN_FLIGHT",
+      failureCode: null,
+    });
+    expect(await prisma.emailMessage.count({ where: { id: row.id } })).toBe(1);
+    expect(await prisma.mailActionBatch.findFirstOrThrow({ where: { userId } })).toMatchObject({
+      status: "DONE",
+      requested: 0,
+      succeeded: 0,
+      failed: 0,
+    });
+
+    retryOnlyFor(userId);
+    // Inside the stale window its run may still be alive: left alone.
+    expect(await retryBlockedMoves(new Date(Date.now() + MINUTE))).toBe(0);
+    expect(p.readLabels).not.toHaveBeenCalled();
+
+    p.readLabels.mockImplementation(async () => ["SPAM"]);
+    expect(await retryBlockedMoves(new Date(Date.now() + 16 * MINUTE))).toBe(1);
+    expect(p.readLabels).toHaveBeenCalledWith(userId, row.gmailId, null);
+    expect(p.gmail).toHaveBeenCalledTimes(1);
+    expect(await prisma.mailActionItem.findFirstOrThrow({ where: { userId } })).toMatchObject({
+      status: "DONE",
+      failureCode: null,
+    });
+    expect(await prisma.emailMessage.count({ where: { id: row.id } })).toBe(0);
+    expect(await prisma.mailActionBatch.findFirstOrThrow({ where: { userId } })).toMatchObject({
+      status: "DONE",
+      requested: 1,
+      succeeded: 1,
+      failed: 0,
+    });
+    expect((await listSenderBlocks(userId))[0]).toMatchObject({ appliedCount: 1 });
+    expect(await suppressedProviderIds(userId, [row.gmailId])).toEqual(new Set([row.gmailId]));
+    expect(await retryBlockedMoves(new Date(Date.now() + 40 * MINUTE))).toBe(0);
+    expect(p.gmail).toHaveBeenCalledTimes(1);
+  });
+
+  it("closes an interrupted move the provider cannot confirm as uncertain, and never re-sends it", async () => {
+    const userId = await newUser();
+    await block(userId);
+    const row = await interruptedArrival(userId);
+
+    retryOnlyFor(userId);
+    expect(await retryBlockedMoves(new Date(Date.now() + 16 * MINUTE))).toBe(0);
+    expect(p.readLabels).toHaveBeenCalledTimes(1);
+    expect(await prisma.mailActionItem.findFirstOrThrow({ where: { userId } })).toMatchObject({
+      status: "FAILED",
+      failureCode: "RECOVERY_UNCERTAIN",
+    });
+    expect(await prisma.emailMessage.count({ where: { id: row.id } })).toBe(1);
+    expect(await prisma.mailActionBatch.findFirstOrThrow({ where: { userId } })).toMatchObject({
+      status: "FAILED",
+      requested: 1,
+      succeeded: 0,
+      failed: 1,
+    });
+
+    expect(await retryBlockedMoves(new Date(Date.now() + 40 * MINUTE))).toBe(0);
+    expect(p.gmail).toHaveBeenCalledTimes(1);
+    expect(p.readLabels).toHaveBeenCalledTimes(1);
+  });
+
+  it("a retry claim keeps the item's status: a retry that dies is resumed from the provider", async () => {
+    const userId = await newUser();
+    await block(userId);
+    const row = await mail(userId);
+    p.gmail.mockResolvedValueOnce({ error: "Gmail not connected" } as never);
+    expect(await enforceSenderBlockOnArrival(userId, arrival(row), "SILENT")).toBe("failed");
+
+    retryOnlyFor(userId);
+    // The retry's move reaches the provider, then its commit dies.
+    p.interruptCommit = true;
+    expect(await retryBlockedMoves(new Date(Date.now() + 16 * MINUTE))).toBe(0);
+    expect(p.gmail).toHaveBeenCalledTimes(2);
+    // Still counted as the failure it was retried from.
+    expect(await prisma.mailActionItem.findFirstOrThrow({ where: { userId } })).toMatchObject({
+      status: "IN_FLIGHT",
+      failureCode: "NOT_CONNECTED",
+    });
+    expect(await prisma.mailActionBatch.findFirstOrThrow({ where: { userId } })).toMatchObject({
+      status: "FAILED",
+      requested: 1,
+      succeeded: 0,
+      failed: 1,
+    });
+
+    // The recovery's own commit dies too: the item stays in flight, never re-sent.
+    p.readLabels.mockImplementation(async () => ["SPAM"]);
+    p.interruptCommit = true;
+    expect(await retryBlockedMoves(new Date(Date.now() + 32 * MINUTE))).toBe(0);
+    expect(await prisma.mailActionItem.findFirstOrThrow({ where: { userId } })).toMatchObject({
+      status: "IN_FLIGHT",
+    });
+
+    expect(await retryBlockedMoves(new Date(Date.now() + 48 * MINUTE))).toBe(1);
+    expect(p.gmail).toHaveBeenCalledTimes(2);
+    expect(p.readLabels).toHaveBeenCalledTimes(2);
+    expect(await prisma.mailActionItem.findFirstOrThrow({ where: { userId } })).toMatchObject({
+      status: "DONE",
+      failureCode: null,
+    });
+    expect(await prisma.mailActionBatch.findFirstOrThrow({ where: { userId } })).toMatchObject({
+      status: "DONE",
+      requested: 1,
+      succeeded: 1,
+      failed: 0,
+    });
+  });
+
+  it("reads back an interrupted move whose batch an undo detached, into the day's fresh batch", async () => {
+    const userId = await newUser();
+    await block(userId);
+    const row = await interruptedArrival(userId);
+    const day = await prisma.mailActionBatch.findFirstOrThrow({ where: { userId } });
+    // The undo has nothing it may restore (the item is in flight), and detaches the batch.
+    expect(await undoMailBatch(userId, day.id)).toMatchObject({ kind: "done", restored: 0 });
+    expect(await prisma.mailActionBatch.findUniqueOrThrow({ where: { id: day.id } })).toMatchObject(
+      { status: "UNDONE", dayKey: null },
+    );
+
+    retryOnlyFor(userId);
+    p.readLabels.mockImplementation(async () => ["SPAM"]);
+    expect(await retryBlockedMoves(new Date(Date.now() + 16 * MINUTE))).toBe(1);
+    expect(p.gmail).toHaveBeenCalledTimes(1);
+    const fresh = await prisma.mailActionBatch.findFirstOrThrow({
+      where: { userId, id: { not: day.id } },
+    });
+    expect(fresh).toMatchObject({ source: "BLOCK", status: "DONE", requested: 1, succeeded: 1 });
+    expect(await prisma.mailActionItem.findFirstOrThrow({ where: { userId } })).toMatchObject({
+      batchId: fresh.id,
+      status: "DONE",
+    });
+
+    expect(await undoMailBatch(userId, fresh.id)).toMatchObject({ kind: "done", restored: 1 });
+    expect(p.resync).toHaveBeenCalledWith(userId, row.gmailId, null, { restoreEmailId: row.id });
+  });
+
+  it("the batch drain never claims or recovers a block's arrival batch", async () => {
+    const userId = await newUser();
+    await block(userId);
+    await interruptedArrival(userId);
+    await prisma.mailActionItem.updateMany({
+      where: { userId },
+      data: { updatedAt: new Date(Date.now() - 60 * MINUTE) },
+    });
+    const day = await prisma.mailActionBatch.findFirstOrThrow({ where: { userId } });
+
+    await resumeStaleBatches(userId);
+    await drainBatch(userId, day.id);
+
+    expect(p.readLabels).not.toHaveBeenCalled();
+    expect(p.gmail).toHaveBeenCalledTimes(1);
+    expect(await prisma.mailActionItem.findFirstOrThrow({ where: { userId } })).toMatchObject({
+      status: "IN_FLIGHT",
+    });
+    expect(await prisma.mailActionBatch.findUniqueOrThrow({ where: { id: day.id } })).toMatchObject(
+      { status: "DONE", claimedAt: null, claimToken: null, requested: 0 },
+    );
+  });
+
+  it("an undo that partly fails leaves the item UNDO_FAILED, and a second undo finishes it", async () => {
+    const userId = await newUser();
+    await block(userId);
+    const row = await mail(userId);
+    await enforceSenderBlockOnArrival(userId, arrival(row), "SILENT");
+    const day = await prisma.mailActionBatch.findFirstOrThrow({ where: { userId } });
+
+    p.gmail.mockResolvedValueOnce({ error: "Gmail not connected" } as never);
+    expect(await undoMailBatch(userId, day.id)).toMatchObject({ kind: "done", restored: 0 });
+    expect(await prisma.mailActionItem.findFirstOrThrow({ where: { userId } })).toMatchObject({
+      status: "UNDO_FAILED",
+      failureCode: "NOT_CONNECTED",
+    });
+    expect(await prisma.mailActionBatch.findUniqueOrThrow({ where: { id: day.id } })).toMatchObject(
+      { status: "PARTIAL", dayKey: null, undoneAt: null },
+    );
+
+    expect(await undoMailBatch(userId, day.id)).toMatchObject({ kind: "done", restored: 1 });
+    expect(await prisma.mailActionItem.findFirstOrThrow({ where: { userId } })).toMatchObject({
+      status: "UNDONE",
+      failureCode: null,
+    });
+    expect(await prisma.mailActionBatch.findUniqueOrThrow({ where: { id: day.id } })).toMatchObject(
+      { status: "UNDONE" },
+    );
   });
 
   it("unblock removes the block and its pin, and restoreMoved undoes its batches", async () => {
