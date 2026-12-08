@@ -708,9 +708,23 @@ export interface CommitmentLike {
   confidence: number;
   confirmedAt?: Date | null;
   completionSuggestedAt?: Date | null;
+  kind?: string | null;
+  madeBy?: string | null;
+}
+
+/**
+ * The user's to-do behind an unattended reply that told someone the user
+ * would get back to them (agentcore/auto-reply-follow-up.ts). No date was
+ * promised, but the other side is waiting, so it belongs in the queue, never
+ * hidden as a commitment that "needs a date".
+ */
+function isKlornFollowUp(c: CommitmentLike): boolean {
+  return c.kind === "FOLLOW_UP" && c.madeBy === "KLORN" && c.owner === "USER" && !c.dueAt;
 }
 
 const COMMITMENT_NEAR_WINDOW_MS = 24 * 60 * 60 * 1000; // due "soon" = within 24h
+const KLORN_FOLLOW_UP_COST =
+  "Klorn's automatic reply told them you would get back to them; they are waiting for your reply.";
 
 function commitmentTypeFor(
   c: CommitmentLike,
@@ -761,6 +775,11 @@ export async function upsertAttentionForCommitment(
   const priority =
     interrupt === "suggestion" ? Math.min(duePriority, SUGGESTION_MAX_PRIORITY) : duePriority;
   let { tier, tierReason } = tierForCommitment(type, duePriority, c.confidence, interrupt);
+  const klornFollowUp = isKlornFollowUp(c);
+  if (klornFollowUp) {
+    tier = "QUEUE";
+    tierReason = "commitment.klornToldThemYouWillReply";
+  }
   const suppressed = await getSuppressionSet(c.userId);
   if (isSuppressed(suppressed, "COMMITMENT", type, priority)) {
     tier = "SILENT";
@@ -781,9 +800,12 @@ export async function upsertAttentionForCommitment(
         confidence: c.confidence,
         title: c.title,
         body: c.description,
-        suggestedAction:
-          type === "COMMITMENT_UNCONFIRMED" ? "confirm commitment" : "review commitment",
-        costOfIgnoring: commitmentCost(type, c),
+        suggestedAction: klornFollowUp
+          ? "reply"
+          : type === "COMMITMENT_UNCONFIRMED"
+            ? "confirm commitment"
+            : "review commitment",
+        costOfIgnoring: klornFollowUp ? KLORN_FOLLOW_UP_COST : commitmentCost(type, c),
         evidence: evidence("COMMITMENT", c.id, [
           { label: "Owner", value: c.owner ?? "UNKNOWN" },
           { label: "Due", value: c.dueAt?.toISOString() ?? c.dueText ?? "unconfirmed" },
@@ -807,9 +829,12 @@ export async function upsertAttentionForCommitment(
         confidence: c.confidence,
         title: c.title,
         body: c.description,
-        suggestedAction:
-          type === "COMMITMENT_UNCONFIRMED" ? "confirm commitment" : "review commitment",
-        costOfIgnoring: commitmentCost(type, c),
+        suggestedAction: klornFollowUp
+          ? "reply"
+          : type === "COMMITMENT_UNCONFIRMED"
+            ? "confirm commitment"
+            : "review commitment",
+        costOfIgnoring: klornFollowUp ? KLORN_FOLLOW_UP_COST : commitmentCost(type, c),
         evidence: evidence("COMMITMENT", c.id, [
           { label: "Owner", value: c.owner ?? "UNKNOWN" },
           { label: "Due", value: c.dueAt?.toISOString() ?? c.dueText ?? "unconfirmed" },

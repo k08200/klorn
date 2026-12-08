@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   description: "How Klorn handles Gmail, Calendar, and account data during beta.",
 };
 
-const updatedAt = "November 14, 2026";
+const updatedAt = "November 28, 2026";
 
 /** Stable, URL-safe anchor id so the TOC links line up with each section. */
 function slug(title: string): string {
@@ -190,6 +190,15 @@ export default function PrivacyPage() {
                 Usage, token, error, and delivery logs needed to operate and improve the beta.
               </li>
               <li>
+                For each clean-up action you take in Klorn (delete, archive, report spam or not
+                spam): which messages, by their mail provider&apos;s message id and account, the
+                action, when, its outcome, and the lane each message had; for a clean-up you
+                describe with filters, also those filters (for example a sender address or domain)
+                and the messages they matched. No message content. It is kept at most 30 days, so
+                you can undo the action and so Klorn&apos;s spam-folder check does not bring the
+                mail you cleaned up back into your lists, then deleted.
+              </li>
+              <li>
                 For each email Klorn classifies, when you first opened it or marked it read, replied
                 to it, archived or deleted it, dismissed, snoozed or starred it, or unsubscribed
                 from its sender in Klorn. If you reply to it or move it out of your inbox in Gmail
@@ -359,7 +368,10 @@ export default function PrivacyPage() {
               </li>
               <li>
                 <code className="text-ink">gmail.modify</code> — toggle read/star labels, archive,
-                and move messages to trash (reversible) on commands you initiate or approve.
+                move messages to trash (reversible), report spam (move a message to the spam folder,
+                reversible) and, if you set rules to block senders, move mail from the senders you
+                block out of your inbox, on commands you initiate or approve. Klorn never deletes a
+                message permanently.
               </li>
               <li>
                 <code className="text-ink">gmail.send</code> — send a reply only after you

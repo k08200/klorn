@@ -264,8 +264,8 @@ UI conventions from the design session (2026-11-28) for PR3:
 
 | # | PR | Mac release? | Status |
 |---|---|---|---|
-| PR1 | Fix the existing paths, no flag: undo names the account; Outlook single trash / archive deletes the row, Outlook undo restores through Graph; single archive / trash resolve attention, and the firewall list drops items whose mail is gone; `openExternal` for the unsubscribe link; a partly failed bulk archive keeps the undo of what left; unsubscribe reports skipped methods, User-Agent, port 443, mailto receipt | No | in review |
-| PR2 | Ledger, action service, spam seam, `/api/email/actions` routes, plans, spam-lane suppression, privacy copy (`MAIL_CLEANUP_ENABLED`, `MAIL_SPAM_ACTIONS_ENABLED`) | No | planned |
+| PR1 | Fix the existing paths, no flag: undo names the account; Outlook single trash / archive deletes the row, Outlook undo restores through Graph; single archive / trash resolve attention, and the firewall list drops items whose mail is gone; `openExternal` for the unsubscribe link; a partly failed bulk archive keeps the undo of what left; unsubscribe reports skipped methods, User-Agent, port 443, mailto receipt | No | shipped (#1837) |
+| PR2 | Ledger, action service, spam seam, `/api/email/actions` routes, plans, spam-lane suppression, privacy copy (`MAIL_CLEANUP_ENABLED`, `MAIL_SPAM_ACTIONS_ENABLED`) | No | in review (flags off) |
 | PR3 | Web UI: Delete / Spam in rows, sheet and bulk bar; lane cleanup sheet; Recently cleaned; en / ko / zh | No | planned |
 | PR4 | Sender block (`SENDER_BLOCK_ENABLED`) | No | planned |
 | PR5 | Unsubscribe everywhere (IMAP header, lazy Outlook headers, unsubscribe + archive (+ block), host caps, cohort Subscriptions) | No | planned |
@@ -274,6 +274,41 @@ UI conventions from the design session (2026-11-28) for PR3:
 | PR8 | Agent risk-table `archive_email` / `delete_email` through the action service (HIGH-risk PendingActions) or removed; EmailRule ARCHIVE executes or is hidden; optional Today "clean up N promotions" | No | planned |
 
 Order: PR1 → PR2 → PR3 → (PR4 ∥ PR5) → PR6 → PR7 → PR8.
+
+### PR2 as built (differences from the design above)
+
+- `MailActionPlan.cancelledAt` supports cancel. `MailActionBatch.claimedAt` is
+  renewed by the runner; a separate claim token fences local writes.
+- More than 100 mails run in the background in chunks of 100: the action answers
+  202 with the batch `RUNNING`. An inline action whose local commit fails also
+  returns its existing batch as `RUNNING`.
+- Startup and a bounded sweep reclaim batches with no claim or a claim older
+  than 15 minutes. The history route can also trigger recovery. A chunk is
+  written as `IN_FLIGHT` before sending any provider change. Recovery checks
+  Gmail labels, the Outlook destination folder, or an IMAP move receipt.
+  Verified items finish the local cleanup and ledger in one transaction.
+  Unverified items get `RECOVERY_UNCERTAIN` with no second move. This includes
+  IMAP moves interrupted before their receipt, and IMAP restores without a
+  forward receipt. Untouched `PENDING` items can still run.
+- One background batch per user (count check plus the partial unique index
+  `MailActionBatch_one_background_run`), at most two background runs per
+  process; after a day, recovery still checks in-flight outcomes and marks any
+  unstarted items `ABANDONED`.
+- Undo claims the batch (`UNDOING`); more than 100 mails undo in the
+  background (202); a partial or failed undo goes back to `PARTIAL` for a retry.
+- A plan's pinned mails are re-checked when it runs (starred since the dry run,
+  or no longer on the needed side of the spam folder → `CHANGED`). A plan is
+  given back only when nothing ran (busy, or it failed before its batch was
+  written); at most 10 unused plans per user, swept a day after expiry.
+- Not spam keeps the row and moves its labels (INBOX in, SPAM out); only trash,
+  archive and spam remove rows and suppress the spam lane.
+- Learning stamps: `ARCHIVED` for explicit trash / archive picks only; spam and
+  not spam stamp nothing until the optional `reportedSpamAt` column exists.
+- Undo re-creates Gmail and Outlook rows under their old id without a judge; an
+  IMAP restore returns under a new id and is still judged like new mail.
+- `docs/oauth-verification/*` were left unchanged: they describe `gmail.modify`
+  for labels, read state, archive and trash, and spam is a label change under
+  the same scope.
 
 ## Risks
 

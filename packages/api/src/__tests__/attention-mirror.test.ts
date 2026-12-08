@@ -509,6 +509,56 @@ describe("upsertAttentionForCommitment", () => {
     expect(call.create.priority).toBe(80);
   });
 
+  it("puts the user's follow-up behind an unattended reply in the queue, though no date was promised", async () => {
+    await upsertAttentionForCommitment(
+      {
+        id: "c-follow",
+        userId: "u",
+        title: "Reply to minsu@example.com",
+        description: "Book recommendation?",
+        status: "OPEN",
+        dueAt: null,
+        confidence: 1,
+        owner: "USER",
+        kind: "FOLLOW_UP",
+        madeBy: "KLORN",
+      },
+      NOW,
+    );
+    const call = upsertSpy.mock.calls[0]?.[0] as {
+      create: { tier: string; tierReason: string; suggestedAction: string; costOfIgnoring: string };
+    };
+    expect(call.create.tier).toBe("QUEUE");
+    expect(call.create.tierReason).toBe("commitment.klornToldThemYouWillReply");
+    expect(call.create.suggestedAction).toBe("reply");
+    expect(call.create.costOfIgnoring).toMatch(/told them you would get back to them/);
+  });
+
+  it.each([
+    ["the user's own words", { madeBy: "USER" }],
+    ["someone else's to-do", { owner: "COUNTERPARTY" }],
+    ["another kind of promise", { kind: "DELIVERABLE" }],
+  ])("keeps the usual tier for a dateless commitment that is not Klorn's follow-up (%s)", async (_label, over) => {
+    await upsertAttentionForCommitment(
+      {
+        id: "c-other",
+        userId: "u",
+        title: "Reply to someone",
+        description: null,
+        status: "OPEN",
+        dueAt: null,
+        confidence: 1,
+        owner: "USER",
+        kind: "FOLLOW_UP",
+        madeBy: "KLORN",
+        ...over,
+      },
+      NOW,
+    );
+    const call = upsertSpy.mock.calls[0]?.[0] as { create: { tier: string } };
+    expect(call.create.tier).toBe("SILENT");
+  });
+
   it("classifies a commitment without dueAt as COMMITMENT_UNCONFIRMED", async () => {
     await upsertAttentionForCommitment(
       {

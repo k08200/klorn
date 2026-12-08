@@ -36,3 +36,15 @@ export class AutoReplyThreadSlotError extends AutoReplyRefusedError {
     this.name = "AutoReplyThreadSlotError";
   }
 }
+
+/**
+ * The user's to-do behind "I'll get back to you" could not be saved, so the
+ * reply that says it was not sent (rule 11: that line only with a saved to-do).
+ * Certainly not sent: the send was never attempted.
+ */
+export class FollowUpNotSavedError extends AutoReplyRefusedError {
+  constructor() {
+    super("follow-up to-do not saved; reply not sent");
+    this.name = "FollowUpNotSavedError";
+  }
+}

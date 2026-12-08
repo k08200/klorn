@@ -321,12 +321,25 @@ try {
     "TEAMS_ENABLED",
     "VAULT_EXPORT_ENABLED",
     "RULES_DSL_ENABLED",
+    "MAIL_CLEANUP_ENABLED",
+    "MAIL_SPAM_ACTIONS_ENABLED",
     "SLACK_ENABLED",
     "KAKAO_IMPORT_ENABLED",
   ]);
 
   // Start autonomous background agent
   if (!BG_DISABLED) startBackgroundAgent();
+
+  if (!BG_DISABLED) {
+    void import("./mail/mail-action-drain.js")
+      .then(({ startMailActionRecovery }) => startMailActionRecovery())
+      .catch((err) => {
+        logDbFailure("[MAIL-ACTIONS] Could not start recovery", err);
+        captureDbFailure("[MAIL-ACTIONS] Could not start recovery", err, {
+          tags: { context: "startup:mail-action-recovery" },
+        });
+      });
+  }
 
   // Start reminder notification scheduler
   if (!BG_DISABLED) {

@@ -804,6 +804,27 @@ export function rulesDslOpenTo(userId: string): boolean {
   return featureOpenTo(userId, [RULES_DSL_FLAG]);
 }
 
+// Mail cleanup actions (docs/design/mail-cleanup-actions.md, PR2): the action
+// service, its ledger and plans behind /api/email/actions. OFF by default (repo
+// doctrine). Takes the rollout cohort (flagMode above): `cohort` opens the routes
+// and `user.mailCleanup` only to ROLLOUT_COHORT_USER_IDS. While off the routes
+// answer the default 404, even unauthenticated. Report spam / not spam also need
+// MAIL_SPAM_ACTIONS_ENABLED (`user.mailSpamActions`). Read per call: a flip needs
+// no redeploy. The existing single and bulk mail routes never read these.
+export const MAIL_CLEANUP_FLAG = "MAIL_CLEANUP_ENABLED";
+export const MAIL_SPAM_ACTIONS_FLAG = "MAIL_SPAM_ACTIONS_ENABLED";
+export const MAIL_CLEANUP_FLAGS = [MAIL_CLEANUP_FLAG] as const;
+export const MAIL_SPAM_ACTION_FLAGS = [MAIL_CLEANUP_FLAG, MAIL_SPAM_ACTIONS_FLAG] as const;
+export function mailCleanupLive(): boolean {
+  return flagMode(MAIL_CLEANUP_FLAG) !== "off";
+}
+export function mailCleanupOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, MAIL_CLEANUP_FLAGS);
+}
+export function mailSpamActionsOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, MAIL_SPAM_ACTION_FLAGS);
+}
+
 // Slack integration v1 (docs/providers/slack.md): an internal Slack app per
 // user, read-and-judge only. OFF by default (repo doctrine). `cohort` opens
 // the routes, the events webhook and `user.slack` only to

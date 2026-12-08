@@ -15,8 +15,9 @@
  *   - nothing covered a key riding in a URL query parameter, which is exactly
  *     how the Gemini native API used to be called.
  *
- * Pure module — no I/O, no imports. Every pattern is a single character class
- * behind a literal anchor, so matching stays linear in the input length; the
+ * Pure module — no I/O, no imports. Every pattern is a literal anchor (with at
+ * most a choice between fixed literals) followed by a single character class,
+ * so matching stays linear in the input length; the
  * untrusted-text paths in this codebase have been DoS'd by a regex before
  * (#1466), and this one runs on every breadcrumb.
  */
@@ -64,6 +65,12 @@ const CREDENTIAL_SHAPES: ReadonlyArray<readonly [RegExp, string]> = [
   // Klorn's own: MCP API keys (mcp/api-keys.ts) and MCP OAuth access and
   // refresh tokens (mcp-oauth/tokens.ts). The `sk-` rules above want a hyphen.
   [/klorn_(sk|oat|ort)_[A-Za-z0-9]{4,}/g, "klorn_$1_***"],
+  // An MCP OAuth consent request's handle (mcp-oauth/secrets.ts) rides in its
+  // path, /api/mcp-oauth/requests/<handle>: redact it there, also in an
+  // encoded URL (the marker is always written with plain slashes, so an
+  // encoded input comes out partly decoded). Other MCP OAuth paths carry ids,
+  // not handles, and stay.
+  [/mcp-oauth(?:\/|%2[Ff])requests(?:\/|%2[Ff])[0-9a-f]{8,}/g, "mcp-oauth/requests/***"],
   // Keep the scheme readable; drop the token. `%20` because an encoded URL is
   // exactly where this shows up.
   [/(bearer)(?:\s|%20)+[A-Za-z0-9._*-]{8,}/gi, "$1 ***"],

@@ -252,6 +252,14 @@ const ko: Record<string, string> = {
   "today.lane.info.hint": "영수증 및 알림",
   "today.mail.count": "메일 {count}개",
   "today.mail.loading": "메일 불러오는 중",
+  "today.customerReplies.title": "오늘 답장할 고객",
+  "today.customerReplies.empty":
+    "오늘까지 답장해야 할 명시적 마감이 확인된 Gmail 고객 요청이 없어요.",
+  "today.customerReplies.error":
+    "Gmail 답장 상태를 모두 확인하지 못했어요. 이미 답한 요청이 남아 있을 수 있어요.",
+  "today.customerReplies.due": "오늘 마감",
+  "today.customerReplies.overdue": "마감 지남",
+  "today.customerReplies.older": "이전 고객 메일 확인",
   "today.mail.error": "이 레인을 불러오지 못했습니다.",
   "today.mail.sample": "샘플 메일입니다. 내 메일이 아닙니다.",
   "today.mail.more": "메일에서 {count}개 더 보기",
@@ -1161,8 +1169,18 @@ const ko: Record<string, string> = {
   "billing.trialFirstCharge": "무료 체험 · {date}에 첫 결제",
   "billing.accessEndsOn": "취소됨 · {date}까지 Pro 유지",
   "billing.accessEndsSoon": "취소됨 · 결제한 기간이 끝날 때까지 Pro 유지",
-  "billing.statusPastDue": "결제 실패 — Pro를 유지하려면 결제 수단을 업데이트하세요",
+  "billing.statusPastDue": "결제 실패 — 결제 수단을 업데이트하면 Pro가 복구됩니다",
   "billing.statusPaused": "구독 일시중지됨",
+  "billing.updatePaymentMethod": "결제 수단 업데이트",
+  "billing.checkout.confirming": "결제를 확인하는 중…",
+  "billing.checkout.active": "Pro가 활성화되었습니다",
+  "billing.checkout.activeTrial": "Pro가 활성화되었습니다 · {date}까지 무료 체험",
+  "billing.checkout.activeRenews": "Pro가 활성화되었습니다 · {date}에 갱신",
+  "billing.checkout.slow":
+    "Paddle에서 결제를 아직 확인하는 중입니다. 다시 결제할 필요는 없습니다. 잠시 후 다시 확인하세요.",
+  "billing.checkout.checkAgain": "다시 확인",
+  "billing.error.alreadySubscribed":
+    "이 계정에는 이미 구독이 있습니다. 새로 시작하지 말고 결제 화면에서 관리하세요.",
   "billing.cancelConfirm.title": "Klorn Pro를 취소할까요?",
   "billing.cancelConfirm.message":
     "{date}까지는 Pro가 그대로 유지됩니다. 추가 결제는 없으며 삭제되는 데이터도 없습니다 — 그 날짜 이후 무료 플랜으로 전환됩니다. 적용 전에는 언제든 되돌릴 수 있습니다.",

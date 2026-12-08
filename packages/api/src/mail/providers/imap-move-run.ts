@@ -93,7 +93,12 @@ export function sameMoveRun(a: MoveOp, b: MoveOp): boolean {
 
 const unsupported = (error: string): MailActionUnsupported => ({ unsupported: true, error });
 
-const roleLabel = (role: MoveRole): string => (role === "\\Trash" ? "Trash" : "Archive");
+const ROLE_LABEL: Readonly<Record<MoveRole, string>> = {
+  "\\Trash": "Trash",
+  "\\Archive": "Archive",
+  "\\Junk": "Junk",
+};
+const roleLabel = (role: MoveRole): string => ROLE_LABEL[role];
 
 function everyUid(uids: readonly number[], result: MoveOpResult): Map<number, MoveOpResult> {
   return new Map(uids.map((uid) => [uid, result]));

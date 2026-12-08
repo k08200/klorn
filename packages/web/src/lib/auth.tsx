@@ -69,6 +69,11 @@ interface User {
   // Server-driven client flag: the API's RULES_DSL_ENABLED, cohort-aware.
   // True shows "Rules as text" in Settings → Lanes. Undefined = off.
   rulesDsl?: boolean;
+  // Server-driven client flags: the API's MAIL_CLEANUP_ENABLED and
+  // MAIL_SPAM_ACTIONS_ENABLED, cohort-aware. True shows the clean-up actions
+  // (and Report spam / Not spam). Undefined (older API) = off.
+  mailCleanup?: boolean;
+  mailSpamActions?: boolean;
   // Server-driven client flag: the API's SLACK_ENABLED, cohort-aware. True
   // shows the Slack panel in Settings → Integrations. Undefined = off.
   slack?: boolean;
@@ -107,6 +112,12 @@ interface AuthContextType {
   login: (email: string, password: string, redirectTo?: string) => Promise<void>;
   register: (email: string, password: string, name?: string, redirectTo?: string) => Promise<void>;
   loginWithToken: (token: string) => Promise<void>;
+  /**
+   * Re-read /api/auth/me into `user` — after a checkout, so the plan,
+   * `entitled` (Settings, BYOK) and every Pro gate update without a reload.
+   * A failed read keeps the current user.
+   */
+  refreshUser: () => Promise<void>;
   logout: () => void;
   /** Mirror a saved time zone preference into the signed-in user. */
   applyTimeZone: (zone: string, mode: TimeZoneMode) => void;
@@ -330,6 +341,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [runInitialSync],
   );
 
+  const refreshUser = useCallback(async () => {
+    const current = getStoredAuthToken();
+    if (!current) return;
+    try {
+      const data = await apiFetch<{ user: User }>(
+        "/api/auth/me",
+        { headers: { Authorization: `Bearer ${current}` } },
+        { redirectOnSessionExpiry: false },
+      );
+      setUser(data.user);
+      rememberHome(data.user);
+    } catch (err) {
+      // biome-ignore lint/suspicious/noConsole: a stale plan is visible to the user; keep a trace
+      console.warn("[auth] refreshUser: /api/auth/me failed", err);
+    }
+  }, []);
+
   const retryInitSync = useCallback(() => {
     if (token) runInitialSync(token);
   }, [token, runInitialSync]);
@@ -371,6 +399,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         login,
         register,
         loginWithToken,
+        refreshUser,
         logout,
         applyTimeZone,
       }}
