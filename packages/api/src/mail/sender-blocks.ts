@@ -43,6 +43,7 @@ import { type ExecuteResult, executeMailAction } from "./mail-actions.js";
 import { listTierPins, pinRuleIdsFor } from "./pin-rules.js";
 import {
   ACTION_OF_MODE,
+  type BlockRefusal,
   blockPinConditions,
   blockPinName,
   domainOf,
@@ -56,12 +57,7 @@ export const MAX_BLOCKS_PER_USER = 500;
 /** Batches one unblock restores at most (a month of arrival batches and apply runs). */
 const MAX_RESTORE_BATCHES = 40;
 
-export type BlockRefusal =
-  | "INVALID_VALUE"
-  | "PUBLIC_DOMAIN"
-  | "OWN_ADDRESS"
-  | "NOT_FOUND"
-  | "TOO_MANY_BLOCKS";
+export type { BlockRefusal } from "./sender-block-match.js";
 
 export interface SenderBlockWire {
   id: string;
@@ -335,6 +331,24 @@ async function writeBlock(input: CreateBlockInput): Promise<WireRow | null> {
       select: WIRE_SELECT,
     });
   });
+}
+
+/**
+ * Whether one more block would pass the cap now: a block that already exists is
+ * rewritten, never counted twice. A read-only early answer for callers that must
+ * refuse before an irreversible step; writeBlock checks again under its lock.
+ */
+export async function blockCapReached(
+  userId: string,
+  scope: SenderBlockScope,
+  value: string,
+): Promise<boolean> {
+  const existing = await prisma.senderBlock.findFirst({
+    where: { userId, scope, value },
+    select: { id: true },
+  });
+  if (existing) return false;
+  return (await prisma.senderBlock.count({ where: { userId } })) >= MAX_BLOCKS_PER_USER;
 }
 
 export async function createSenderBlock(

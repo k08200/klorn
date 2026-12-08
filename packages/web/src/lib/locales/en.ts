@@ -1910,6 +1910,8 @@ const en: Record<string, string> = {
   "mailClean.entry.notSpam": "Not spam",
   "mailClean.entry.keepSpam": "Keep in Spam",
   "mailClean.entry.trash": "Delete",
+  "mailClean.entry.unsubscribe": "Unsubscribe…",
+  "mailClean.entry.blockSender": "Block sender…",
   "mailClean.section": "Clean up",
   "mailClean.rowMenu": "More actions",
   "mailClean.blocked.reconnect": "Reconnect this account to clean up its mail.",
@@ -2952,6 +2954,12 @@ const en: Record<string, string> = {
     "This list now unsubscribes by email to a different address. Nothing was sent. Review it again.",
   "senderUnsubscribe.toast.doneArchiveFailed":
     "Unsubscribed. The archive didn't run; archive them from the mail list.",
+  "senderUnsubscribe.alsoBlock": "Also block this sender",
+  "senderUnsubscribe.alsoBlockNote":
+    "Their new mail goes to Spam once Klorn syncs it. The mail already here isn't moved to Spam. Unblock any time in Settings → Lanes & rules → Blocked senders.",
+  "senderUnsubscribe.toast.blockFailed": "The block wasn't saved. Try Block sender… again.",
+  "senderUnsubscribe.error.blockUnavailable":
+    "Blocking isn't available for this account right now. Nothing was sent. Turn off “Also block this sender” and try again.",
   // Legacy chrome, command palette, Mail v1 and briefing copy (UI audit 2026-10-15).
   "assistantDock.open": "Open assistant",
   "commandPalette.approvalsHint": "What's waiting for your approval",

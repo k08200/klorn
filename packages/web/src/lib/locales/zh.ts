@@ -1793,6 +1793,8 @@ const zh: Record<string, string> = {
   "mailClean.entry.notSpam": "不是垃圾邮件",
   "mailClean.entry.keepSpam": "留在垃圾邮件中",
   "mailClean.entry.trash": "删除",
+  "mailClean.entry.unsubscribe": "退订…",
+  "mailClean.entry.blockSender": "屏蔽发件人…",
   "mailClean.section": "清理",
   "mailClean.rowMenu": "更多操作",
   "mailClean.blocked.reconnect": "重新连接此账户后才能清理它的邮件。",
@@ -2780,6 +2782,12 @@ const zh: Record<string, string> = {
   "senderUnsubscribe.error.recipientChanged":
     "此列表的退订邮件地址已变更，未发送任何内容。请重新确认。",
   "senderUnsubscribe.toast.doneArchiveFailed": "已退订。归档未执行，请在邮件列表中归档。",
+  "senderUnsubscribe.alsoBlock": "同时屏蔽此发件人",
+  "senderUnsubscribe.alsoBlockNote":
+    "Klorn 同步后，此发件人的新邮件会进入垃圾邮件。已收到的邮件不会被移到垃圾邮件。可随时在 设置 → 分类与规则 → 已屏蔽的发件人 中解除屏蔽。",
+  "senderUnsubscribe.toast.blockFailed": "屏蔽未保存。请重新使用“屏蔽发件人…”。",
+  "senderUnsubscribe.error.blockUnavailable":
+    "此账户目前无法使用屏蔽功能。没有发送任何内容。请关闭“同时屏蔽此发件人”后重试。",
   // Legacy chrome, command palette, Mail v1 and briefing copy (UI audit 2026-10-15).
   "assistantDock.open": "打开助手",
   "commandPalette.approvalsHint": "等待你审批的事项",

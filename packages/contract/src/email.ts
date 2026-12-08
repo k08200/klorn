@@ -131,6 +131,12 @@ export interface EmailListItem {
   attachmentCategories: string[];
   candidateProfilePreview: CandidateProfilePreview | null;
   candidateIntake: CandidateIntakeWire | null;
+  /**
+   * The mail names a List-Unsubscribe target. Set only while the server opened
+   * the unsubscribe actions to this user (`user.unsubscribeActions`); absent
+   * otherwise. An Outlook mail counts once its headers were read (lazily).
+   */
+  unsubscribable?: boolean;
 }
 
 /**
@@ -525,6 +531,23 @@ export interface SenderArchiveOutcome {
   code?: string;
 }
 
+/**
+ * How the "also block this sender" part of an unsubscribe went
+ * (`alsoBlock: true`, after the unsubscribe and the archive). The block only
+ * moves mail that arrives from now on: the mail already here is the archive's.
+ * `FAILED` codes: `TOO_MANY_BLOCKS` (the cap was reached meanwhile),
+ * `BLOCK_FAILED` (the unsubscribe happened; the block was not saved).
+ */
+export type SenderUnsubscribeBlockOutcome =
+  | {
+      status: "BLOCKED";
+      id: string;
+      scope: "SENDER" | "DOMAIN";
+      value: string;
+      mode: "SPAM" | "TRASH" | "ARCHIVE";
+    }
+  | { status: "FAILED"; code: string };
+
 /** `POST /api/email/senders/unsubscribe` — the `data` of the success envelope. */
 export interface SenderUnsubscribeResult {
   unsubscribe: EmailUnsubscribeResponse;
@@ -532,6 +555,8 @@ export interface SenderUnsubscribeResult {
   ledgerBatchId: string | null;
   /** null when `alsoArchive` was false. */
   archive: SenderArchiveOutcome | null;
+  /** null when `alsoBlock` was not asked for. */
+  block: SenderUnsubscribeBlockOutcome | null;
 }
 
 /** One sender of a bulk unsubscribe, as it went. */

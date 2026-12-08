@@ -27,6 +27,7 @@ import Link from "next/link";
 import { useId, useState } from "react";
 import AuthGuard from "../../../components/auth-guard";
 import { useConfirm } from "../../../components/confirm-dialog";
+import { useToast } from "../../../components/toast";
 import Button from "../../../components/ui/button";
 import EmptyState from "../../../components/ui/empty-state";
 import ErrorAlert from "../../../components/ui/error-alert";
@@ -37,6 +38,7 @@ import { useAuth } from "../../../lib/auth";
 import { useT } from "../../../lib/i18n";
 import { openExternal } from "../../../lib/native/shell";
 import {
+  blockOutcomeMessage,
   bulkEligible,
   bulkSummary,
   MAX_BULK_SENDERS,
@@ -96,6 +98,7 @@ export default function SubscriptionsPage() {
 
 function SubscriptionsView() {
   const { t } = useT();
+  const { toast } = useToast();
   const { confirm } = useConfirm();
   const queryClient = useQueryClient();
   const { data, isLoading, isError, refetch } = useMailSubscriptions();
@@ -171,6 +174,9 @@ function SubscriptionsView() {
     const state = stateOfSingle(result);
     setRows((prev) => ({ ...prev, [rowKey(row)]: state }));
     setAnnouncement(t(`mailSubscriptions.status.${state.kind}`, { sender: nameOf(row) }));
+    // "Also block" (both flags): the row shows the unsubscribe; the block says how it went.
+    const block = blockOutcomeMessage(result);
+    if (block) toast(t(block.key, block.vars), block.tone);
     if (result.archive && result.archive.status !== "SKIPPED") {
       void queryClient.invalidateQueries({ queryKey: ["email", "list"] });
     }
