@@ -80,6 +80,9 @@ type StoredUser = {
   resetTokenExp?: Date | null;
   sessionsInvalidatedAt?: Date | null;
   betaProGrantedAt?: Date | null;
+  subscriptionStatus?: string | null;
+  subscriptionRenewsAt?: Date | null;
+  subscriptionCancelAt?: Date | null;
   // Stands in for the `include: { automationConfig }` relation on /me.
   automationConfig?: { timezone: string } | null;
 };
@@ -1373,6 +1376,46 @@ describe("GET /api/auth/me", () => {
     // A garbage stored value never reaches the client's Intl calls.
     userStore.set("user-1", { ...stored, automationConfig: { timezone: "Not/AZone" } });
     expect(await me()).toBe("Asia/Seoul");
+    await app.close();
+  });
+
+  it("reports the personal subscription with its trial end (paid-launch B5)", async () => {
+    const app = await buildApp();
+    const token = await registerAndGetToken(app, "trial@example.com");
+    const me = async () =>
+      (await app.inject({ method: "GET", url: "/api/auth/me", headers: authHeader(token) })).json()
+        .user.subscription;
+
+    // Never subscribed.
+    expect(await me()).toBeNull();
+
+    const stored = userStore.get("user-1");
+    if (!stored) throw new Error("registered user missing");
+    const end = new Date("2026-12-15T03:00:00.000Z");
+    userStore.set("user-1", {
+      ...stored,
+      subscriptionStatus: "trialing",
+      subscriptionRenewsAt: end,
+      subscriptionCancelAt: null,
+    });
+    expect(await me()).toEqual({
+      status: "trialing",
+      trialEndsAt: end.toISOString(),
+      willRenew: true,
+    });
+
+    // A cancel scheduled during the trial: Paddle nulls next_billed_at.
+    userStore.set("user-1", {
+      ...stored,
+      subscriptionStatus: "trialing",
+      subscriptionRenewsAt: null,
+      subscriptionCancelAt: end,
+    });
+    expect(await me()).toEqual({
+      status: "trialing",
+      trialEndsAt: end.toISOString(),
+      willRenew: false,
+    });
     await app.close();
   });
 
