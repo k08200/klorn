@@ -871,6 +871,24 @@ export function bulkSenderUnsubscribeLive(): boolean {
   return BULK_SENDER_UNSUBSCRIBE_FLAGS.every((name) => flagMode(name) !== "off");
 }
 
+// Chat mail actions (docs/design/mail-cleanup-actions.md, PR6): the assistant may
+// PROPOSE a clean-up (a plan the user confirms on a card, or with a Telegram
+// button); nothing runs from the model loop. Needs MAIL_CLEANUP_ENABLED too (a
+// plan is the clean-up service's). Each kind also needs its own flags: spam /
+// not spam MAIL_SPAM_ACTIONS_ENABLED, block the sender-block flags, unsubscribe
+// the unsubscribe-action flags. OFF by default (repo doctrine), cohort-capable;
+// `/me` → `user.chatMailActions`. While off the chat offers no such tool, its
+// prompt is unchanged, and the confirm routes answer the default 404, even
+// unauthenticated. Read per call.
+export const CHAT_MAIL_ACTIONS_FLAG = "CHAT_MAIL_ACTIONS_ENABLED";
+export const CHAT_MAIL_ACTION_FLAGS = [MAIL_CLEANUP_FLAG, CHAT_MAIL_ACTIONS_FLAG] as const;
+export function chatMailActionsLive(): boolean {
+  return CHAT_MAIL_ACTION_FLAGS.every((name) => flagMode(name) !== "off");
+}
+export function chatMailActionsOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, CHAT_MAIL_ACTION_FLAGS);
+}
+
 // Slack integration v1 (docs/providers/slack.md): an internal Slack app per
 // user, read-and-judge only. OFF by default (repo doctrine). `cohort` opens
 // the routes, the events webhook and `user.slack` only to

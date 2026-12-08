@@ -1,5 +1,5 @@
 /**
- * Every drive, smart-action, vault-export, rules-dsl, mail-action and sender-block route checks the rollout cohort
+ * Every drive, smart-action, vault-export, rules-dsl, mail-action, chat mail-action and sender-block route checks the rollout cohort
  * (L23) after authentication, so a route added later cannot skip it. The one exception is unlinking a Google
  * account: auth only, so a user outside the cohort can always remove a grant. The KakaoTalk
  * import's list and delete check the cohort with ownerExitCohortGate instead: the cohort, or a
@@ -26,6 +26,7 @@ describe("the cohort-gated routes", () => {
     "vault-export.ts",
     "rules-dsl.ts",
     "email-actions.ts",
+    "chat-mail-actions.ts",
     "email-sender-blocks.ts",
     "email-senders.ts",
     "email-subscriptions.ts",

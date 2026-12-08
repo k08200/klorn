@@ -13,6 +13,13 @@ vi.mock("../agentcore/chat-engine.js", () => ({
   runChatTurn: (...args: unknown[]) => runChatTurn(...args),
 }));
 
+const readerLanguage = vi.hoisted(() => vi.fn());
+vi.mock("../notify/request-language.js", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../notify/request-language.js")>();
+  readerLanguage.mockImplementation(original.resolveReaderLanguage);
+  return { ...original, resolveReaderLanguage: readerLanguage };
+});
+
 const requireAppAccess = vi.fn(async () => {});
 vi.mock("../billing/entitlement-guard.js", () => ({
   requireAppAccess: (...args: unknown[]) => requireAppAccess(...args),
@@ -287,9 +294,163 @@ describe("chat conversation routes", () => {
     });
 
     expect(res.statusCode).toBe(200);
-    const turnArgs = runChatTurn.mock.calls[0][0] as { viewContext?: string | null };
+    const turnArgs = runChatTurn.mock.calls[0][0] as {
+      viewContext?: string | null;
+      mail?: { currentEmailId: string | null };
+    };
     expect(turnArgs.viewContext).toBeNull();
+    // A clean-up proposal can't target a mail the caller doesn't own.
+    expect(turnArgs.mail?.currentEmailId).toBeNull();
     await app.close();
+  });
+
+  describe("mail clean-up cards (PR6)", () => {
+    const planDraft = {
+      type: "plan",
+      planId: "11111111-1111-4111-8111-111111111111",
+      idsHash: "a".repeat(64),
+      expiresAt: "2026-12-08T10:15:00.000Z",
+      kind: "trash",
+      count: 3,
+      accounts: ["me@example.com"],
+      topSenders: [{ address: "news@shop.example", count: 3 }],
+      sample: [],
+      undoable: true,
+    };
+
+    it("gives the engine the owner-resolved open mail and the conversation", async () => {
+      conversationFindFirst.mockResolvedValue({ id: "conv-1", userId: "user-1" });
+      emailFindFirst.mockResolvedValue({
+        id: "email-1",
+        from: "a",
+        subject: "b",
+        summary: null,
+        snippet: null,
+        threadId: null,
+      });
+
+      const app = await buildApp();
+      await app.inject({
+        method: "POST",
+        url: "/api/chat/conversations/conv-1/messages",
+        headers: auth(),
+        // The client may name the mail by its provider id; the engine gets ours.
+        payload: { text: "delete this", context: { emailId: "gmail-abc" } },
+      });
+
+      const turnArgs = runChatTurn.mock.calls[0][0] as { mail?: unknown };
+      expect(turnArgs.mail).toEqual({
+        source: "CHAT",
+        currentEmailId: "email-1",
+        conversationId: "conv-1",
+      });
+      await app.close();
+    });
+
+    it("returns and persists the card for a client that renders cards", async () => {
+      conversationFindFirst.mockResolvedValue({ id: "conv-1", userId: "user-1", title: "t" });
+      runChatTurn.mockResolvedValueOnce({
+        reply: "Check the card.",
+        eventDraft: null,
+        mailActionDraft: planDraft,
+      } as never);
+
+      const app = await buildApp();
+      const res = await app.inject({
+        method: "POST",
+        url: "/api/chat/conversations/conv-1/messages",
+        headers: auth(),
+        payload: { text: "trash the shop mail", cards: ["mailAction"] },
+      });
+
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toEqual({
+        reply: "Check the card.",
+        eventDraft: null,
+        mailActionDraft: planDraft,
+      });
+      const assistantCall = messageCreate.mock.calls[1]?.[0] as {
+        data: { content: string; metadata: Record<string, unknown> };
+      };
+      expect(assistantCall.data.content).toBe("Check the card.");
+      expect(assistantCall.data.metadata).toMatchObject({
+        source: "chat",
+        mailActionDraft: planDraft,
+      });
+      await app.close();
+    });
+
+    it("tells a client without cards (the Mac app) to confirm in Klorn", async () => {
+      conversationFindFirst.mockResolvedValue({ id: "conv-1", userId: "user-1", title: "t" });
+      runChatTurn.mockResolvedValue({
+        reply: "Check the card.",
+        eventDraft: null,
+        mailActionDraft: planDraft,
+      } as never);
+
+      const app = await buildApp();
+      const en = await app.inject({
+        method: "POST",
+        url: "/api/chat/conversations/conv-1/messages",
+        headers: auth(),
+        payload: { text: "trash the shop mail" },
+      });
+      const ko = await app.inject({
+        method: "POST",
+        url: "/api/chat/conversations/conv-1/messages",
+        headers: { ...auth(), "accept-language": "ko-KR,ko;q=0.9" },
+        payload: { text: "trash the shop mail", cards: ["somethingElse"] },
+      });
+      runChatTurn.mockReset();
+      runChatTurn.mockResolvedValue({ reply: "assistant says hi", eventDraft: null });
+
+      const enReply = (en.json() as { reply: string }).reply;
+      expect(enReply.startsWith("Check the card.\n\n")).toBe(true);
+      expect(enReply).toContain("Open Klorn on the web");
+      expect((ko.json() as { reply: string }).reply).toContain("웹에서 Klorn");
+      await app.close();
+    });
+
+    it("still answers the paid-for turn when the reader's language can't be read", async () => {
+      conversationFindFirst.mockResolvedValue({ id: "conv-1", userId: "user-1", title: "t" });
+      runChatTurn.mockResolvedValueOnce({
+        reply: "Check the card.",
+        eventDraft: null,
+        mailActionDraft: planDraft,
+      } as never);
+      readerLanguage.mockRejectedValueOnce(new Error("db down"));
+
+      const app = await buildApp();
+      const res = await app.inject({
+        method: "POST",
+        url: "/api/chat/conversations/conv-1/messages",
+        headers: auth(),
+        payload: { text: "trash the shop mail" },
+      });
+
+      expect(res.statusCode).toBe(200);
+      expect((res.json() as { reply: string }).reply).toContain("Open Klorn on the web");
+      await app.close();
+    });
+
+    it("leaves the turn response unchanged when there is no card (flag off)", async () => {
+      conversationFindFirst.mockResolvedValue({ id: "conv-1", userId: "user-1", title: "t" });
+
+      const app = await buildApp();
+      const res = await app.inject({
+        method: "POST",
+        url: "/api/chat/conversations/conv-1/messages",
+        headers: auth(),
+        payload: { text: "hi" },
+      });
+
+      expect(res.json()).toEqual({ reply: "assistant says hi", eventDraft: null });
+      const assistantCall = messageCreate.mock.calls[1]?.[0] as {
+        data: { metadata: Record<string, unknown> };
+      };
+      expect(assistantCall.data.metadata).toEqual({ source: "chat" });
+      await app.close();
+    });
   });
 
   it("still answers 200 with the engine's honest error reply", async () => {

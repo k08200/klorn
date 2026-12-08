@@ -172,7 +172,7 @@ async function withoutPinnedSenders(userId: string, domain: string, ids: string[
 }
 
 /** The caller's mail a block would move now: newest first, at most 1000 (`truncated` past that). */
-async function existingMail(
+export async function blockExistingMail(
   userId: string,
   scope: SenderBlockScope,
   value: string,
@@ -208,7 +208,7 @@ async function previewSide(
   value: string,
 ): Promise<BlockPreviewSide> {
   const [mail, existing] = await Promise.all([
-    existingMail(userId, scope, value, ACTION_OF_MODE.SPAM),
+    blockExistingMail(userId, scope, value, ACTION_OF_MODE.SPAM),
     prisma.senderBlock.findFirst({ where: { userId, scope, value }, select: { id: true } }),
   ]);
   return {
@@ -238,16 +238,24 @@ export type ExistingOutcome =
   | (ExecuteResult & { truncated: boolean })
   | { status: "NONE" | "BUSY" | "ERROR" };
 
-/** Run the block over the mail Klorn already holds: a plan made and confirmed in one step. */
+/**
+ * Run the block over the mail Klorn already holds: a plan made and confirmed in
+ * one step. `onlyIds` (a chat plan, PR6) narrows it to the mails the user's card
+ * showed that the block still selects now.
+ */
 async function applyToExisting(
   userId: string,
   block: { id: string; scope: SenderBlockScope; value: string; mode: SenderBlockMode },
+  options: { source: MailActionSource; onlyIds?: readonly string[] },
 ): Promise<ExistingOutcome> {
   const action = ACTION_OF_MODE[block.mode];
-  const { ids, truncated } = await existingMail(userId, block.scope, block.value, action);
+  const found = await blockExistingMail(userId, block.scope, block.value, action);
+  const shown = options.onlyIds ? new Set(options.onlyIds) : null;
+  const ids = shown ? found.ids.filter((id) => shown.has(id)) : found.ids;
+  const truncated = shown ? false : found.truncated;
   if (ids.length === 0) return { status: "NONE" };
   const selector = selectorOf(block.scope, block.value);
-  const plan = await createPlan({ userId, action, source: "UI", selector, ids });
+  const plan = await createPlan({ userId, action, source: options.source, selector, ids });
   const claim = await consumePlan(userId, plan.planId, plan.idsHash, () => true);
   if (!claim.ok) return { status: "ERROR" };
   try {
@@ -288,6 +296,8 @@ export interface CreateBlockInput {
   mode: SenderBlockMode;
   source: MailActionSource;
   applyToExisting: boolean;
+  /** A chat plan's pinned mails: apply-to-existing moves only these (still selected). */
+  onlyIds?: readonly string[];
 }
 
 /** Write the block and its pin together, replacing any other pin for exactly this address or domain. */
@@ -360,7 +370,12 @@ export async function createSenderBlock(
   const row = await writeBlock(input);
   if (!row) return { ok: false, refused: "TOO_MANY_BLOCKS" };
   const block = toWire(row);
-  const existing = input.applyToExisting ? await applyToExisting(input.userId, block) : null;
+  const existing = input.applyToExisting
+    ? await applyToExisting(input.userId, block, {
+        source: input.source,
+        ...(input.onlyIds ? { onlyIds: input.onlyIds } : {}),
+      })
+    : null;
   return { ok: true, block, existing };
 }
 

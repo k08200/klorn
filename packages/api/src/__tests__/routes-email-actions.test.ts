@@ -103,6 +103,44 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllEnvs());
 
+describe("chat plans (PR6)", () => {
+  it.each([
+    "CHAT",
+    "TELEGRAM",
+  ])("a %s plan is not confirmable here: 404, nothing runs, the plan stays unused", async (source) => {
+    m.planFindFirst.mockResolvedValueOnce(livePlan({ source }));
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/email/actions/plans/p1/confirm",
+      headers: auth(),
+      payload: { idsHash: HASH },
+    });
+    expect(res.statusCode).toBe(404);
+    expect(res.json()).toMatchObject({ success: false, code: "NOT_FOUND" });
+    expect(m.execute).not.toHaveBeenCalled();
+    expect(m.planUpdateMany).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it.each([
+    "block",
+    "unsubscribe",
+  ])("a chat %s plan never runs as a mail action", async (action) => {
+    m.planFindFirst.mockResolvedValueOnce(livePlan({ action, source: "UI" }));
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/email/actions/plans/p1/confirm",
+      headers: auth(),
+      payload: { idsHash: HASH },
+    });
+    expect(res.statusCode).toBe(404);
+    expect(m.execute).not.toHaveBeenCalled();
+    await app.close();
+  });
+});
+
 describe("flags", () => {
   it.each([
     ["POST", "/api/email/actions", { action: "archive", ids: ["e1"] }],
@@ -409,7 +447,8 @@ describe("plans are not lost to a refusal or a failure", () => {
 
   it("runs a plan with the source it was made for and its starred rule", async () => {
     m.planFindFirst.mockResolvedValue(
-      livePlan({ source: "CHAT", selector: { lanes: ["INFO"], includeStarred: true } }),
+      // A chat plan runs only through its own confirm (PR6): MAC stands for "not UI".
+      livePlan({ source: "MAC", selector: { lanes: ["INFO"], includeStarred: true } }),
     );
     const app = await buildApp();
     await app.inject({
@@ -419,7 +458,7 @@ describe("plans are not lost to a refusal or a failure", () => {
       payload: { idsHash: HASH },
     });
     expect(m.execute).toHaveBeenCalledWith(
-      expect.objectContaining({ source: "CHAT", planGuard: { includeStarred: true } }),
+      expect.objectContaining({ source: "MAC", planGuard: { includeStarred: true } }),
     );
     await app.close();
   });

@@ -22,7 +22,11 @@ import type { FastifyInstance, FastifyReply } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
 import { MAIL_CLEANUP_FLAGS, mailCleanupLive, mailSpamActionsOpenTo } from "../config.js";
 import { prisma } from "../db.js";
-import { MAIL_ACTIONS, type MailAction } from "../mail/mail-action-ledger.js";
+import {
+  MAIL_ACTIONS,
+  type MailAction,
+  type MailActionSource,
+} from "../mail/mail-action-ledger.js";
 import {
   cancelPlan,
   createPlan,
@@ -129,9 +133,17 @@ function actionOpen(userId: string, action: MailAction): boolean {
   return !SPAM_ACTIONS.has(action) || mailSpamActionsOpenTo(userId);
 }
 
+/** Chat plans (PR6) run only through their own confirm, behind CHAT_MAIL_ACTIONS_ENABLED. */
+const CHAT_SOURCES: ReadonlySet<MailActionSource> = new Set(["CHAT", "TELEGRAM"]);
+
 async function runPlan(userId: string, planId: string, idsHash: string, reply: FastifyReply) {
   // The flag is checked before the plan is consumed, so a refusal never burns it.
-  const run = await confirmPlan(userId, planId, idsHash, (action) => actionOpen(userId, action));
+  const run = await confirmPlan(
+    userId,
+    planId,
+    idsHash,
+    (action, source) => !CHAT_SOURCES.has(source) && actionOpen(userId, action),
+  );
   if (!run.ok) return fail(reply, run.code === "NOT_FOUND" ? 404 : 409, run.code);
   const result = run.result;
   return reply.code(result.status === "RUNNING" ? 202 : 200).send({ success: true, data: result });
