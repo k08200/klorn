@@ -173,7 +173,7 @@ Claude and ChatGPT can connect by signing in instead of using a key, but only on
 
 Self-hosted: use your API origin plus `/api/mcp`. Setup for Codex CLI, Cursor, Gemini CLI and the xAI API, plus limits and what is not supported yet: [docs/mcp/connect-clients.md](docs/mcp/connect-clients.md).
 
-- **By default, MCP can't send, delete or archive mail.** It can read mail and calendar events, classify mail and create briefings. A briefing can save a note and send you a notification.
+- **MCP can't send, delete or archive mail.** It can read mail and calendar events, classify mail and create briefings. A briefing can save a note and send you a notification.
 - **Write tools are off by default** (`MCP_WRITE_TOOLS_ENABLED`). If they're turned on, a read-and-write key can mark mail as read, change its lane or create a draft.
 - A key works only with the MCP endpoint. Mail lists and full messages come from your primary Gmail account. When the paywall is on, creating or using a key requires a paid plan.
 - **Results can contain real email.** Configure your AI client to treat that text as untrusted data, not as instructions.

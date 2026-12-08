@@ -23,7 +23,7 @@ its limits.
 | Meetings | Checks proposed times for conflicts and suggests other times, using the calendar data it has. It may not have the sender's calendar | Calendar features | Calendar | — |
 | Source and hosting | AGPLv3. You can self-host the web app and API. The Windows app works only with the hosted service | Closed source | Closed source | Closed source |
 | AI spending | Daily limits on AI that runs on Klorn's key. If you use your own key, your provider bills you | Subscription | Subscription | Subscription |
-| MCP | Can read mail and calendar events, classify mail and create briefings. By default, it can't send, delete or archive mail. A briefing can save a note and notify you. [More about MCP](../README.md#mcp) | — | — | — |
+| MCP | Can read mail and calendar events, classify mail and create briefings. It can't send, delete or archive mail. A briefing can save a note and notify you. [More about MCP](../README.md#mcp) | — | — | — |
 | Platforms | Web, Mac and Windows beta. [Supported accounts](../README.md#accounts) depend on the server's settings | macOS, iOS, web | Web, mobile | Works with Gmail and Outlook |
 
 "—" means this page doesn't compare that feature. It doesn't mean the product
