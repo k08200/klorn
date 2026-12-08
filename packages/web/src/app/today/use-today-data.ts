@@ -15,11 +15,12 @@
 
 import type {
   BriefingStatus,
+  CustomerRepliesResponse,
   EmailLaneCountsResponse,
   EmailListResponse,
   LiveTier,
 } from "@klorn/contract";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
 import { apiFetch } from "../../lib/api";
 import { queryKeys } from "../../lib/query-keys";
@@ -52,6 +53,20 @@ export interface BlockState {
   /** The read failed and there is no earlier answer to show. */
   failed: boolean;
   retry: () => void;
+}
+
+export function useCustomerReplies() {
+  return useInfiniteQuery({
+    queryKey: [...queryKeys.email.all, "today", "customer-replies"],
+    queryFn: ({ pageParam }) =>
+      apiFetch<CustomerRepliesResponse>(
+        `/api/inbox/customer-replies${pageParam ? `?cursor=${encodeURIComponent(pageParam)}` : ""}`,
+      ),
+    initialPageParam: null as string | null,
+    getNextPageParam: (page) => page.nextCursor,
+    staleTime: MAIL_STALE_MS,
+    refetchInterval: MAIL_POLL_MS,
+  });
 }
 
 export function useLaneMail(lane: LiveTier, enabled: boolean) {

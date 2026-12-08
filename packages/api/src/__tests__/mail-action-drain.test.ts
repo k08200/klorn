@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
   batchFindMany: vi.fn(),
-  batchFindFirst: vi.fn(async () => ({ action: "archive" })),
+  batchFindFirst: vi.fn(),
   batchUpdateMany: vi.fn(async () => ({ count: 1 })),
   itemFindMany: vi.fn(async () => []),
   itemUpdateMany: vi.fn(async () => ({ count: 0 })),
@@ -17,7 +17,11 @@ const m = vi.hoisted(() => ({
   runChunk: vi.fn(),
 }));
 
-vi.mock("../mail/mail-action-apply.js", () => ({ INLINE_LIMIT: 100, runChunk: m.runChunk }));
+vi.mock("../mail/mail-action-apply.js", () => ({
+  INLINE_LIMIT: 100,
+  runChunk: m.runChunk,
+  recoverChunk: vi.fn(),
+}));
 vi.mock("../db.js", () => {
   const prisma = {
     mailActionBatch: {
@@ -27,7 +31,14 @@ vi.mock("../db.js", () => {
     },
     mailActionItem: { findMany: m.itemFindMany, updateMany: m.itemUpdateMany, groupBy: m.groupBy },
   };
-  return { prisma, db: prisma };
+  return {
+    prisma: {
+      ...prisma,
+      $transaction: async (work: (db: typeof prisma) => unknown) => work(prisma),
+    },
+    db: prisma,
+    INTERACTIVE_TX_OPTIONS: {},
+  };
 });
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 
@@ -38,6 +49,12 @@ const NOW = new Date("2026-12-05T12:00:00Z");
 beforeEach(() => {
   vi.clearAllMocks();
   m.batchUpdateMany.mockResolvedValue({ count: 1 });
+  m.batchFindFirst.mockResolvedValue({
+    action: "archive",
+    claimToken: null,
+    claimedAt: null,
+    createdAt: new Date("2026-12-05T11:00:00Z"),
+  });
 });
 
 describe("resumeStaleBatches", () => {
@@ -49,22 +66,27 @@ describe("resumeStaleBatches", () => {
           release = () => resolve([]);
         }),
     );
-    m.batchFindMany.mockResolvedValue([{ id: "b1", createdAt: new Date("2026-12-05T11:00:00Z") }]);
-    await resumeStaleBatches("u1", NOW);
+    m.batchFindMany.mockResolvedValue([{ id: "b1", userId: "u1" }]);
+    const first = resumeStaleBatches("u1", NOW);
     await resumeStaleBatches("u1", NOW);
     await resumeStaleBatches("u1", NOW);
     await vi.waitFor(() => expect(m.itemFindMany).toHaveBeenCalledTimes(1));
     const claims = m.batchUpdateMany.mock.calls.filter(
-      (call) => (call[0] as { data: { claimedAt?: unknown } }).data.claimedAt instanceof Date,
+      (call) => typeof (call[0] as { data: { claimToken?: unknown } }).data.claimToken === "string",
     );
     expect(claims).toHaveLength(1);
     release();
+    await first;
   });
 
   it("closes a run older than a day instead of resuming it", async () => {
-    m.batchFindMany.mockResolvedValue([
-      { id: "b-old", createdAt: new Date("2026-12-03T00:00:00Z") },
-    ]);
+    m.batchFindMany.mockResolvedValue([{ id: "b-old", userId: "u1" }]);
+    m.batchFindFirst.mockResolvedValue({
+      action: "archive",
+      claimToken: null,
+      claimedAt: null,
+      createdAt: new Date("2026-12-03T00:00:00Z"),
+    });
     await resumeStaleBatches("u1", NOW);
     expect(m.itemUpdateMany).toHaveBeenCalledWith({
       where: { userId: "u1", batchId: "b-old", status: "PENDING" },
