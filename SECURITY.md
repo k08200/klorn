@@ -35,6 +35,8 @@ An email may influence anything a model writes or decides:
   briefings, and drafts you ask for
 - **With automatic replies on:** the text of replies sent without your review.
   In `AUTO` mode, the model's scores can also help decide whether to reply.
+  A check holds a reply that promises something for you or states something
+  the mail doesn't support. Part of that check is a model, so it can miss one.
 - **When the agent runs:** its proposals and notifications, and the tools it
   uses. `SUGGEST` is its default mode.
 - **With MCP write tools on:** the AI client you connect can mark mail as
@@ -66,7 +68,7 @@ everything goes through the tool executor:
 | Email sent through `/send` or `/:id/reply`, or to unsubscribe | Saved and checked only if `MANUAL_SEND_RECEIPTS_ENABLED` is on (off by default) |
 | Smart reply | Saved and checked. Smart replies are off by default |
 | New email from the web composer | None |
-| Calendar changes, including any invitations they send | None |
+| Calendar changes, including any invitations they send | None. The agent and chat change the calendar only for a change you approved, with the same details |
 | Archiving, moving to Trash, read state and labels | None |
 | One-click unsubscribe, drafts created through MCP, account emails and notifications | None |
 

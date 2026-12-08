@@ -120,6 +120,10 @@ Before sending either kind, Klorn makes these checks. If a check fails, it doesn
 | The mail doesn't identify itself as automated or mailing-list mail | Automated mail that doesn't identify itself can still get a reply |
 | No other automatic reply was sent or attempted in the same email thread in the last 24 hours | A new thread has its own limit |
 | Fewer than 20 automatic replies were attempted that day (UTC) | Runs that overlap can exceed 20 |
+| The incoming mail's body is at most 6,000 characters | Longer mail is left for you |
+| The reply makes no promise for you (a date, meeting, amount or follow-up) and states nothing the mail doesn't support | A fixed phrase scan (English, Korean, Chinese) and a separate model check. The model check can miss one. A reply the check can't run on is held |
+
+In `AUTO` mode, when the mail asks for something only you can decide or do, such as a meeting, a price or a date, Klorn may send its own fixed reply saying you'll get back to them. It saves that as your to-do first, and sends nothing if it can't. An `AUTO_REPLY` rule doesn't send this reply. It leaves the mail for you.
 
 Automatic replies are marked `Auto-Submitted: auto-replied`. The agent's mode (`SHADOW`, `SUGGEST` or `AUTO`) is a separate setting and doesn't control automatic replies.
 
@@ -129,7 +133,7 @@ Automatic replies are marked `Auto-Submitted: auto-replied`. The agent's mode (`
 - Klorn creates an automatic reply's receipt just before sending. It doesn't prove that you approved the reply. The receipt and its hash **aren't saved**. Klorn records that a reply was sent or attempted.
 - Receipts for mail you send yourself are off by default (`MANUAL_SEND_RECEIPTS_ENABLED`). Turning them on doesn't cover new mail from the web composer.
 - The receipt check covers the recipient, subject and body. It ignores the recipient's letter case and outer spaces, and differences in Unicode form. It doesn't cover attachments, the sending account or the thread. Receipts aren't single-use, and approved actions can be retried. [SECURITY.md](SECURITY.md#checks-before-sending) lists which actions use one.
-- Calendar changes, archiving and moving mail to Trash don't use this check. By default, unsubscribing doesn't either, and it can send an email from your account. Saving a calendar event with guests can send invitations.
+- Archiving, moving mail to Trash and calendar changes don't use this check. By default, unsubscribing doesn't either, and it can send an email from your account. Saving a calendar event with guests can send invitations. The agent and chat change your calendar only for a change you approved, with the same details.
 
 ## Use Klorn
 
