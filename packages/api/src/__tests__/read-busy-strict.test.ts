@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { GoogleBusyApi } from "../pim/busy-strict/google-busy-strict.js";
+import type { OutlookBusyApi } from "../pim/busy-strict/outlook-busy-strict.js";
 import {
   readBusyStrict,
   type StrictBusyDeps,
@@ -21,6 +22,26 @@ function googleApi(calendarId: string, busy: { start: string; end: string }[] = 
   };
 }
 
+/** One Outlook calendar holding these busy events (UTC times). */
+function outlookApi(busy: { start: string; end: string }[] = []): OutlookBusyApi {
+  return {
+    get: vi.fn(async (url: string) => {
+      if (url.includes("/calendarView")) {
+        return {
+          value: busy.map((slot, i) => ({
+            id: `o-${i}`,
+            showAs: "busy",
+            start: { dateTime: slot.start, timeZone: "UTC" },
+            end: { dateTime: slot.end, timeZone: "UTC" },
+          })),
+        };
+      }
+      if (url.includes("/calendarGroups")) return { value: [] };
+      return { value: [{ id: "cal-o" }] };
+    }) as OutlookBusyApi["get"],
+  };
+}
+
 function linked(overrides: Partial<StrictLinkedAccount> & { id: string }): StrictLinkedAccount {
   return { provider: "GOOGLE", needsReconnect: false, ...overrides };
 }
@@ -30,6 +51,8 @@ function deps(overrides: Partial<StrictBusyDeps> = {}): StrictBusyDeps {
     primaryGoogle: vi.fn(async () => googleApi("me@example.com")),
     linkedAccounts: vi.fn(async () => []),
     linkedGoogle: vi.fn(async () => googleApi("other@example.com")),
+    linkedOutlook: vi.fn(async () => outlookApi()),
+    outlookEnabled: vi.fn(() => true),
     localEvents: vi.fn(async () => []),
     ...overrides,
   };
@@ -109,7 +132,6 @@ describe("readBusyStrict: every calendar source the user has, or nothing", () =>
   });
 
   it.each([
-    ["OUTLOOK", "outlook:la-o"],
     ["ICLOUD", "icloud:la-o"],
     ["NAVER", "naver:la-o"],
     ["DEVICE", "device:la-o"],
@@ -120,6 +142,78 @@ describe("readBusyStrict: every calendar source the user has, or nothing", () =>
 
     expect(result).toEqual({ ok: false, source, reason: "unsupported" });
     expect(d.primaryGoogle).not.toHaveBeenCalled();
+  });
+
+  it("reads a linked Outlook account through the strict Outlook reader, under its own source", async () => {
+    const d = deps({
+      linkedAccounts: vi.fn(async () => [linked({ id: "la-o", provider: "OUTLOOK" })]),
+      linkedOutlook: vi.fn(async () =>
+        outlookApi([{ start: "2026-12-10T07:00:00", end: "2026-12-10T08:00:00" }]),
+      ),
+    });
+
+    const result = await readBusyStrict("u-1", WINDOW, {}, d);
+
+    expect(result.ok && result.busy).toEqual([
+      {
+        start: new Date("2026-12-10T07:00:00Z"),
+        end: new Date("2026-12-10T08:00:00Z"),
+        source: "outlook:la-o",
+      },
+    ]);
+    expect(result.ok && result.read).toContainEqual({
+      source: "outlook:la-o",
+      calendarId: "cal-o",
+      via: "events",
+    });
+    expect(d.linkedOutlook).toHaveBeenCalledWith("u-1", expect.objectContaining({ id: "la-o" }));
+    expect(d.linkedGoogle).not.toHaveBeenCalled();
+  });
+
+  it("is unreadable while an Outlook calendar is connected but Outlook calendars are switched off", async () => {
+    const d = deps({
+      linkedAccounts: vi.fn(async () => [linked({ id: "la-o", provider: "OUTLOOK" })]),
+      outlookEnabled: vi.fn(() => false),
+    });
+
+    const result = await readBusyStrict("u-1", WINDOW, {}, d);
+
+    expect(result).toEqual({ ok: false, source: "outlook:la-o", reason: "unsupported" });
+    expect(d.linkedOutlook).not.toHaveBeenCalled();
+    expect(d.primaryGoogle).not.toHaveBeenCalled();
+  });
+
+  it("is unreadable when a linked Outlook account waits for reconnection, without trying it", async () => {
+    const d = deps({
+      linkedAccounts: vi.fn(async () => [
+        linked({ id: "la-o", provider: "OUTLOOK", needsReconnect: true }),
+      ]),
+    });
+
+    const result = await readBusyStrict("u-1", WINDOW, {}, d);
+
+    expect(result).toEqual({ ok: false, source: "outlook:la-o", reason: "needs-reconnect" });
+    expect(d.linkedOutlook).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["has no usable token", async () => null, "not-connected"],
+    [
+      "can't be looked up",
+      async () => {
+        throw new Error("db down");
+      },
+      "error",
+    ],
+  ] as const)("is unreadable when a linked Outlook account %s", async (_label, connect, reason) => {
+    const d = deps({
+      linkedAccounts: vi.fn(async () => [linked({ id: "la-o", provider: "OUTLOOK" })]),
+      linkedOutlook: vi.fn(connect),
+    });
+
+    const result = await readBusyStrict("u-1", WINDOW, {}, d);
+
+    expect(result).toEqual({ ok: false, source: "outlook:la-o", reason });
   });
 
   it("is unreadable when a linked Google account waits for reconnection, without trying it", async () => {

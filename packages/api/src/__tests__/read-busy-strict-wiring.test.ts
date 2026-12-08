@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
   userTokenFindFirst: vi.fn(),
@@ -11,6 +11,7 @@ const m = vi.hoisted(() => ({
   freebusyQuery: vi.fn(),
   eventsList: vi.fn(),
   googleCalendar: vi.fn(),
+  createOutlookCalendarTokenSource: vi.fn(),
 }));
 
 vi.mock("../db.js", () => ({
@@ -23,6 +24,9 @@ vi.mock("../db.js", () => ({
 vi.mock("../mail/gmail.js", () => ({
   getAuthedClient: m.getAuthedClient,
   buildLinkedCalendarClient: m.buildLinkedCalendarClient,
+}));
+vi.mock("../pim/calendar-providers/outlook-token.js", () => ({
+  createOutlookCalendarTokenSource: m.createOutlookCalendarTokenSource,
 }));
 vi.mock("googleapis", () => ({
   google: {
@@ -137,5 +141,110 @@ describe("readBusyStrict wiring to the database and Google", () => {
       source: "google:la-1",
       reason: "not-connected",
     });
+  });
+});
+
+describe("readBusyStrict wiring to Microsoft Graph", () => {
+  const OUTLOOK_ROW = { id: "la-o", provider: "OUTLOOK", email: "me@contoso.com" };
+  const fetchMock = vi.fn();
+
+  function graphResponse(status: number, body: unknown): Response {
+    return new Response(JSON.stringify(body), {
+      status,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+
+  function answerGraph(url: string): Response {
+    if (url.includes("/calendarView")) return graphResponse(200, { value: [] });
+    if (url.includes("/calendarGroups")) return graphResponse(200, { value: [] });
+    return graphResponse(200, { value: [{ id: "cal-o" }] });
+  }
+
+  beforeEach(() => {
+    vi.stubEnv("OUTLOOK_INBOX_ENABLED", "true");
+    vi.stubEnv("OUTLOOK_CALENDAR_ENABLED", "true");
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockReset();
+    fetchMock.mockImplementation(async (url: string) => answerGraph(url));
+    m.userTokenFindFirst.mockResolvedValue(null);
+    m.linkedFindMany.mockResolvedValue([
+      { id: "la-o", provider: "OUTLOOK", needsReconnect: false },
+    ]);
+    m.linkedFindFirst.mockResolvedValue(OUTLOOK_ROW);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it("reads an Outlook account with its own tokens, in UTC, opening them with markUnusable: false", async () => {
+    m.createOutlookCalendarTokenSource.mockReturnValue({
+      accessToken: vi.fn(async () => "tok-1"),
+      renewAfterUnauthorized: vi.fn(async () => null),
+    });
+
+    const result = await readBusyStrict("u-1", WINDOW);
+
+    expect(result).toEqual({
+      ok: true,
+      busy: [],
+      read: [
+        { source: "outlook:la-o", calendarId: "cal-o", via: "events" },
+        { source: "local", calendarId: "local", via: "rows" },
+      ],
+    });
+    expect(m.linkedFindFirst).toHaveBeenCalledWith({
+      where: { id: "la-o", userId: "u-1", provider: "OUTLOOK" },
+    });
+    expect(m.createOutlookCalendarTokenSource).toHaveBeenCalledWith("u-1", OUTLOOK_ROW, {
+      markUnusable: false,
+    });
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url.startsWith("https://graph.microsoft.com/v1.0/me/calendars")).toBe(true);
+    const headers = init.headers as Record<string, string>;
+    expect(headers.Authorization).toBe("Bearer tok-1");
+    expect(headers.Prefer).toContain('outlook.timezone="UTC"');
+    expect(init.method).toBe("GET");
+  });
+
+  it("gives a 401 one renewed token and retries, like every Outlook read", async () => {
+    const renew = vi.fn(async () => "tok-2");
+    m.createOutlookCalendarTokenSource.mockReturnValue({
+      accessToken: vi.fn(async () => "tok-1"),
+      renewAfterUnauthorized: renew,
+    });
+    fetchMock.mockImplementationOnce(async () => graphResponse(401, { error: { code: "x" } }));
+
+    const result = await readBusyStrict("u-1", WINDOW);
+
+    expect(result.ok).toBe(true);
+    expect(renew).toHaveBeenCalledWith("tok-1");
+    const second = fetchMock.mock.calls[1] as [string, RequestInit];
+    expect((second[1].headers as Record<string, string>).Authorization).toBe("Bearer tok-2");
+  });
+
+  it("calls an Outlook account whose tokens are unusable not-connected", async () => {
+    m.createOutlookCalendarTokenSource.mockReturnValue(null);
+
+    expect(await readBusyStrict("u-1", WINDOW)).toEqual({
+      ok: false,
+      source: "outlook:la-o",
+      reason: "not-connected",
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("refuses an Outlook account while either Outlook flag is off, with no Graph call", async () => {
+    vi.stubEnv("OUTLOOK_CALENDAR_ENABLED", "false");
+
+    expect(await readBusyStrict("u-1", WINDOW)).toEqual({
+      ok: false,
+      source: "outlook:la-o",
+      reason: "unsupported",
+    });
+    expect(m.linkedFindFirst).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
