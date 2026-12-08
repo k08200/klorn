@@ -332,8 +332,18 @@ export async function getGoogleConnectionStatus(userId: string): Promise<GoogleC
   };
 }
 
+/**
+ * `markUnusable: false` is for a read that must not change the user's
+ * connection (the strict busy read): an unusable token answers null and is
+ * left as it is, with no reconnect notification.
+ */
+export interface ClientBuildOptions {
+  markUnusable?: boolean;
+}
+
 export async function getAuthedClient(
   userId: string,
+  options: ClientBuildOptions = {},
 ): Promise<InstanceType<typeof google.auth.OAuth2> | null> {
   const token = await prisma.userToken.findFirst({
     where: { userId, provider: "google" },
@@ -347,7 +357,9 @@ export async function getAuthedClient(
     accessTokenPlain = token.accessToken ? decryptToken(token.accessToken) : "";
     refreshTokenPlain = decryptOptional(token.refreshToken);
   } catch {
-    await invalidateGoogleToken(token, "token_decryption_failed");
+    if (options.markUnusable !== false) {
+      await invalidateGoogleToken(token, "token_decryption_failed");
+    }
     return null;
   }
 
@@ -509,7 +521,11 @@ async function persistRefreshedGoogleToken(
 export function buildLinkedCalendarClient(
   userId: string,
   row: Pick<LinkedCalendarAccount, "id" | "email" | "accessToken" | "refreshToken" | "expiresAt">,
+  options: ClientBuildOptions = {},
 ): { client: InstanceType<typeof google.auth.OAuth2>; id: string; email: string } | null {
+  const flag = () => {
+    if (options.markUnusable !== false) flagLinkedCalendarForReconnect(userId, row.id);
+  };
   let accessTokenPlain = "";
   let refreshTokenPlain: string | null = null;
   try {
@@ -519,7 +535,7 @@ export function buildLinkedCalendarClient(
     // Undecryptable token can only be fixed by a re-link — flag it (fire-and-
     // forget) so the UI prompts a reconnect, then report it unusable.
     console.warn(`[GOOGLE] Skipping linked calendar ${row.id} — token decrypt failed`);
-    flagLinkedCalendarForReconnect(userId, row.id);
+    flag();
     return null;
   }
   if (!accessTokenPlain && !refreshTokenPlain) {
@@ -527,7 +543,7 @@ export function buildLinkedCalendarClient(
     // calendar surfaces a re-link prompt instead of silently dropping out of
     // free/busy (mirror of the decrypt-failure branch above).
     console.warn(`[GOOGLE] Linked calendar ${row.id} has empty tokens — flagging for reconnect`);
-    flagLinkedCalendarForReconnect(userId, row.id);
+    flag();
     return null;
   }
 

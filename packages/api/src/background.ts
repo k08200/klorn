@@ -293,9 +293,11 @@ async function checkUpcomingMeetings() {
     const now = Date.now();
 
     for (const { userId } of usersWithGoogle) {
-      // Check if user has meetingAutoJoin enabled
+      // Check if user has meetingAutoJoin enabled. One column, not the row:
+      // this runs every minute for every Google user.
       const config = await prisma.automationConfig.findUnique({
         where: { userId },
+        select: { meetingAutoJoin: true },
       });
       if (config && !config.meetingAutoJoin) continue;
 

@@ -389,3 +389,59 @@ describe("reconcileLinkedInboxes", () => {
     expect(result).toEqual({ removed: 0, updated: 0 });
   });
 });
+
+// The refresh re-reads the most recent 500 rows every 30 minutes per inbox and
+// wrote every one back, changed or not: ~77k UPDATEs a day in production
+// (pg_stat_statements, 2026-11-12 to 2026-12-08), each one outbound SQL. It now
+// compares against what is stored and writes only a row whose state moved.
+describe("reconcileEmails read-status refresh writes only what changed", () => {
+  const storedRows = [
+    { gmailId: "same", isRead: true, isStarred: false, labels: ["INBOX"] },
+    { gmailId: "now-unread", isRead: true, isStarred: false, labels: ["INBOX"] },
+    { gmailId: "now-starred", isRead: true, isStarred: false, labels: ["INBOX"] },
+  ];
+  const gmailLabels: Record<string, string[]> = {
+    same: ["INBOX"],
+    "now-unread": ["INBOX", "UNREAD"],
+    "now-starred": ["INBOX", "STARRED"],
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    m.listMock.mockResolvedValue(inboxListing(["same", "now-unread", "now-starred"]));
+    m.deleteMany.mockResolvedValue({ count: 0 });
+    m.updateMany.mockResolvedValue({ count: 1 });
+    m.findMany.mockImplementation((async (args: { take?: number }) =>
+      args.take === 500 ? storedRows : []) as never);
+    m.getMock.mockImplementation(async ({ id }: { id: string }) => ({
+      data: { labelIds: gmailLabels[id] },
+    }));
+  });
+
+  it("writes the rows whose read, star or labels moved, and leaves the rest alone", async () => {
+    const result = await reconcileEmails("user-1");
+
+    const written = m.updateMany.mock.calls.map(
+      (call) => (call as unknown as [{ where: { gmailId: string } }])[0].where.gmailId,
+    );
+    expect(written.sort()).toEqual(["now-starred", "now-unread"]);
+    expect(m.updateMany).toHaveBeenCalledWith({
+      where: { userId: "user-1", gmailId: "now-unread" },
+      data: { isRead: false, isStarred: false, labels: ["INBOX", "UNREAD"] },
+    });
+    // Every stored row was checked against Gmail, as before.
+    expect(m.getMock).toHaveBeenCalledTimes(3);
+    expect(result.updated).toBe(3);
+  });
+
+  it("reads the stored state it compares in the same bounded query", async () => {
+    await reconcileEmails("user-1");
+
+    expect(m.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: { gmailId: true, isRead: true, isStarred: true, labels: true },
+        take: 500,
+      }),
+    );
+  });
+});

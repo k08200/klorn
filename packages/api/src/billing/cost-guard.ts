@@ -218,6 +218,59 @@ export async function checkCostGate(
   };
 }
 
+/**
+ * A Free user's daily AI allowance as GET /api/billing/status reports it
+ * (paid-launch plan B1). Amounts are USD cents, like the ledger.
+ */
+export interface FreeAllowance {
+  /** Spent today (UTC) across every AI call this user made. */
+  usedCents: number;
+  /**
+   * Where ordinary calls (assistant, summaries, briefings) stop: the free cap
+   * minus the judge's reserve. That is the moment the user feels the limit.
+   */
+  limitCents: number;
+  /** usedCents >= limitCents: the gate now refuses ordinary calls. */
+  exhausted: boolean;
+  /** When the allowance starts over: the next 00:00 UTC (the ledger's day). */
+  resetsAt: string;
+}
+
+function nextUtcMidnight(now: Date): Date {
+  const next = new Date(now.getTime());
+  next.setUTCHours(24, 0, 0, 0);
+  return next;
+}
+
+/**
+ * Read, never spend: what checkCostGate would decide for an ordinary call,
+ * for a user on the FREE cap. Null for anyone else — entitled users, a Klorn
+ * Teams seat, the paywall off, or a disabled free cap — so those payloads stay
+ * as they were. Fires no cost-cap alert (only a real call crossing the cap is
+ * an incident). A ledger read failure propagates; the route turns it into
+ * "no allowance shown" rather than failing the page.
+ */
+export async function readFreeAllowance(
+  userId: string,
+  now: Date = new Date(),
+): Promise<FreeAllowance | null> {
+  const { capCents: fullCap, freeCapApplied } = await resolveCapCents(userId);
+  if (!freeCapApplied) return null;
+  const limitCents = effectiveCap(fullCap, false);
+  if (limitCents <= 0) return null;
+  const row = await prisma.llmCostLedger.findUnique({
+    where: { userId_dayKey: { userId, dayKey: utcDayKey(now) } },
+    select: { cents: true },
+  });
+  const usedCents = row?.cents ?? 0;
+  return {
+    usedCents,
+    limitCents,
+    exhausted: usedCents >= limitCents,
+    resetsAt: nextUtcMidnight(now).toISOString(),
+  };
+}
+
 // Fractional-cent carry per user for today. The DB column stays integer
 // cents (no schema change): sub-cent charges accumulate here and flush to
 // the ledger as whole cents once they add up. In-memory and single-instance

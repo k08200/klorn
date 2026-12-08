@@ -425,6 +425,10 @@ describe("no calendar reader branches on a provider name", () => {
     "pim/calendar-providers/dispatch.ts",
     // C6: the device snapshot writer reads only its own source's rows, to reconcile them.
     "pim/device-calendar/device-ingest.ts",
+    // The strict busy read reads each provider live, like a connector, and names a
+    // provider only to refuse the ones it cannot read (the whole read fails closed).
+    // Its only row read is Klorn's own LOCAL rows.
+    "pim/busy-strict/read-busy-strict.ts",
   ];
   // The registry itself: it maps a provider to its flag, which is the one place a
   // provider is looked up by name on purpose.
