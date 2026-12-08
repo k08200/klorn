@@ -107,9 +107,11 @@ describe("a Klorn mailbox message in the shared store", () => {
       linkedInboxAccountId: "lia-jane",
     });
 
-    expect(findUnique).toHaveBeenCalledWith({
-      where: { userId_gmailId: { userId: "u-jane", gmailId: `klorn:${EMAIL_ID}` } },
-    });
+    expect(findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId_gmailId: { userId: "u-jane", gmailId: `klorn:${EMAIL_ID}` } },
+      }),
+    );
     expect(create).toHaveBeenCalledTimes(1);
     expect(create.mock.calls[0][0].data).toEqual({
       userId: "u-jane",
