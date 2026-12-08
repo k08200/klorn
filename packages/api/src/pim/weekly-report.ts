@@ -9,17 +9,52 @@
  * Idempotent per ISO week: the Note (userId, dayKey="2026-W34") unique key
  * plus the Notification dedupeKey `weekly:<week>` (create-catch-P2002) mean a
  * scheduler restart or overlapping tick can never double-deliver.
+ *
+ * Written in the user's notification language (weekly-report-copy.ts).
+ *
+ * Value receipt for Free (paid-launch B2): a Free user who acted on at least
+ * PRO_VALUE_MIN_ACTED of the mails Klorn put in PUSH that week gets one more
+ * line — that measured count, then what Pro adds. Only in the report itself
+ * (never the push), so at most once a week, and never for a user who turned
+ * the digest category off (the report's own opt-out).
  */
 
+import { isEntitled } from "../billing/stripe.js";
 import { prisma } from "../db.js";
 import { normalizeTier, TIERS, type Tier } from "../judge/tiers.js";
+import {
+  type NotificationLanguage,
+  resolveNotificationLanguage,
+} from "../notify/notification-strings.js";
 import { sendPushNotification } from "../notify/push.js";
-import { logDbFailure } from "../report-db-failure.js";
+import { effectivePlans } from "../org/effective-tier.js";
+import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
+import { WEEKLY_REPORT_COPY } from "./weekly-report-copy.js";
 
 export const WEEK_MS = 7 * 24 * 60 * 60_000;
 
 /** Tiers counted as "filtered out of your way" in the headline percentage. */
 const FILTERED_TIERS: readonly Tier[] = ["SILENT", "INFO"];
+
+/** "CALL" is the retired v1 name normalizeTier folds into PUSH, as byTier does. */
+const PUSH_SHOWN_TIERS = ["PUSH", "CALL"];
+
+/** PUSH mails acted on in the week before a Free report names what Pro adds. */
+export const PRO_VALUE_MIN_ACTED = 3;
+
+/**
+ * "Acted on": the user handled the mail — replied, archived, snoozed or
+ * starred it, in Klorn or in the mail provider. Opening is not acting, and a
+ * dismissal or an unsubscribe says the mail did not deserve PUSH.
+ */
+const ACTED_ON = [
+  { repliedAt: { not: null } },
+  { providerRepliedAt: { not: null } },
+  { archivedAt: { not: null } },
+  { providerArchivedAt: { not: null } },
+  { snoozedAt: { not: null } },
+  { starredAt: { not: null } },
+];
 
 /** ISO-8601 week key, e.g. "2026-W34". Pure, UTC-based. */
 export function isoWeekKey(date: Date): string {
@@ -39,12 +74,14 @@ export interface WeeklySignalStats {
   filteredPct: number;
   corrections: number;
   autoActions: number;
+  /** PUSH mails judged this week that the user acted on (ACTED_ON). */
+  pushActedOn: number;
 }
 
 /** Last-7-days measured stats for one user. Every number is a real count. */
 export async function collectWeeklyStats(userId: string, now: Date): Promise<WeeklySignalStats> {
   const since = new Date(now.getTime() - WEEK_MS);
-  const [byShownTier, corrections, autoActions] = await Promise.all([
+  const [byShownTier, corrections, autoActions, pushActedOn] = await Promise.all([
     prisma.decisionLabel.groupBy({
       by: ["shownTier"],
       where: { userId, judgedAt: { gte: since } },
@@ -55,6 +92,14 @@ export async function collectWeeklyStats(userId: string, now: Date): Promise<Wee
     }),
     prisma.agentLog.count({
       where: { userId, action: "auto_action", createdAt: { gte: since } },
+    }),
+    prisma.decisionLabel.count({
+      where: {
+        userId,
+        shownTier: { in: PUSH_SHOWN_TIERS },
+        judgedAt: { gte: since },
+        OR: ACTED_ON,
+      },
     }),
   ]);
 
@@ -67,25 +112,133 @@ export async function collectWeeklyStats(userId: string, now: Date): Promise<Wee
   }
   const filtered = FILTERED_TIERS.reduce((sum, t) => sum + byTier[t], 0);
   const filteredPct = total > 0 ? Math.round((filtered / total) * 100) : 0;
-  return { total, byTier, filtered, filteredPct, corrections, autoActions };
+  return { total, byTier, filtered, filteredPct, corrections, autoActions, pushActedOn };
 }
 
-/** Note/push body. Plain measured lines — density over decoration. */
-export function formatWeeklyReport(stats: WeeklySignalStats): string {
+/** Note/notification body. Plain measured lines — density over decoration. */
+export function formatWeeklyReport(
+  stats: WeeklySignalStats,
+  language: NotificationLanguage = "en",
+  opts: { proValue?: boolean } = {},
+): string {
+  const copy = WEEKLY_REPORT_COPY[language];
   const lanes = TIERS.filter((t) => stats.byTier[t] > 0)
     .map((t) => `${t} ${stats.byTier[t]}`)
     .join(" · ");
   const lines = [
-    `${stats.total} emails triaged: ${lanes}`,
-    `${stats.filtered} filtered out of your way (${stats.filteredPct}% SILENT+INFO)`,
+    copy.triaged(stats.total, lanes),
+    copy.filtered(stats.filtered, stats.filteredPct),
   ];
-  if (stats.corrections > 0) {
-    lines.push(`${stats.corrections} correction(s) — each one trains your triage`);
+  if (stats.corrections > 0) lines.push(copy.corrections(stats.corrections));
+  if (stats.autoActions > 0) lines.push(copy.autoActions(stats.autoActions));
+  const body = lines.map((l) => `- ${l}`).join("\n");
+  return opts.proValue ? `${body}\n\n${copy.proValue(stats.pushActedOn)}` : body;
+}
+
+/** Who gets the Free value line: see the module comment. */
+export function showsProValue(
+  stats: WeeklySignalStats,
+  user: { entitled: boolean; digestOn: boolean },
+): boolean {
+  return !user.entitled && user.digestOn && stats.pushActedOn >= PRO_VALUE_MIN_ACTED;
+}
+
+interface ReportRecipient {
+  entitled: boolean;
+  digestOn: boolean;
+  language: NotificationLanguage;
+}
+
+/**
+ * Plan, digest opt-in and language for every active user, in three queries
+ * however many users there are. A user missing here (deleted mid-sweep) gets
+ * the plain report: entitled, so no Pro line.
+ */
+async function loadRecipients(userIds: string[]): Promise<Map<string, ReportRecipient>> {
+  const users = await prisma.user.findMany({
+    where: { id: { in: userIds } },
+    select: {
+      id: true,
+      plan: true,
+      role: true,
+      automationConfig: { select: { notifyDailyBriefing: true, notificationLanguage: true } },
+    },
+  });
+  const plans = await effectivePlans(users);
+  const out = new Map<string, ReportRecipient>();
+  for (const user of users) {
+    out.set(user.id, {
+      // effective-tier: resolved (plans holds effectivePlans)
+      entitled: isEntitled(plans.get(user.id) ?? user.plan, user.role),
+      // No config row yet: the category defaults on (notification-prefs.ts).
+      digestOn: user.automationConfig?.notifyDailyBriefing !== false,
+      language: resolveNotificationLanguage(user.automationConfig?.notificationLanguage),
+    });
   }
-  if (stats.autoActions > 0) {
-    lines.push(`${stats.autoActions} handled automatically`);
+  return out;
+}
+
+const PLAIN_RECIPIENT: ReportRecipient = { entitled: true, digestOn: true, language: "en" };
+
+/**
+ * One user's report: note, notification, push. False when there is nothing to
+ * send (an empty week) or it already went this week (the Note's unique key).
+ */
+async function deliverWeeklyReport(
+  userId: string,
+  recipient: ReportRecipient,
+  week: string,
+  now: Date,
+): Promise<boolean> {
+  const stats = await collectWeeklyStats(userId, now);
+  if (stats.total === 0) return false;
+  const copy = WEEKLY_REPORT_COPY[recipient.language];
+  const content = formatWeeklyReport(stats, recipient.language, {
+    proValue: showsProValue(stats, recipient),
+  });
+
+  try {
+    await prisma.note.create({
+      data: { userId, dayKey: week, title: copy.noteTitle(week), content, category: "report" },
+      select: { id: true },
+    });
+  } catch (err) {
+    if ((err as { code?: string })?.code === "P2002") return false; // already sent this week
+    throw err;
   }
-  return lines.map((l) => `- ${l}`).join("\n");
+
+  let notificationId: string | null = null;
+  try {
+    const notification = await prisma.notification.create({
+      data: {
+        userId,
+        type: "email",
+        dedupeKey: `weekly:${week}`,
+        title: copy.title,
+        message: content,
+        link: "/inbox",
+      },
+      select: { id: true },
+    });
+    notificationId = notification.id;
+  } catch (err) {
+    if ((err as { code?: string })?.code !== "P2002") throw err;
+  }
+
+  // Deliberate category reuse: the weekly report is digest-class content,
+  // so the daily_briefing toggle governs both — one switch for digests.
+  // The push carries the counts only, never the Pro line.
+  await sendPushNotification(
+    userId,
+    {
+      title: copy.title,
+      body: copy.pushBody(stats.total, stats.filtered, stats.filteredPct),
+      url: "/inbox",
+      ...(notificationId ? { notificationId } : {}),
+    },
+    "daily_briefing",
+  );
+  return true;
 }
 
 /**
@@ -101,62 +254,21 @@ export async function sendWeeklySignalReports(now: Date = new Date()): Promise<n
     where: { judgedAt: { gte: since } },
     _count: { _all: true },
   });
+  // Fail-soft: without plans and languages every user still gets the plain
+  // English report, as before this lookup existed.
+  const recipients = await loadRecipients(active.map((row) => row.userId)).catch((err) => {
+    logDbFailure("[WEEKLY] recipient lookup failed — plain reports", err);
+    captureDbFailure("[WEEKLY] recipient lookup failed", err, {
+      tags: { scope: "automation.weekly-report" },
+    });
+    return new Map<string, ReportRecipient>();
+  });
 
   let sent = 0;
-  for (const row of active) {
-    const userId = row.userId;
+  for (const { userId } of active) {
     try {
-      const stats = await collectWeeklyStats(userId, now);
-      if (stats.total === 0) continue;
-      const content = formatWeeklyReport(stats);
-
-      try {
-        await prisma.note.create({
-          data: {
-            userId,
-            dayKey: week,
-            title: `Weekly Signal Report — ${week}`,
-            content,
-            category: "report",
-          },
-          select: { id: true },
-        });
-      } catch (err) {
-        if ((err as { code?: string })?.code === "P2002") continue; // already sent this week
-        throw err;
-      }
-
-      let notificationId: string | null = null;
-      try {
-        const notification = await prisma.notification.create({
-          data: {
-            userId,
-            type: "email",
-            dedupeKey: `weekly:${week}`,
-            title: "Your week in signals",
-            message: content,
-            link: "/inbox",
-          },
-          select: { id: true },
-        });
-        notificationId = notification.id;
-      } catch (err) {
-        if ((err as { code?: string })?.code !== "P2002") throw err;
-      }
-
-      // Deliberate category reuse: the weekly report is digest-class content,
-      // so the daily_briefing toggle governs both — one switch for digests.
-      await sendPushNotification(
-        userId,
-        {
-          title: "Your week in signals",
-          body: `${stats.total} triaged, ${stats.filtered} filtered (${stats.filteredPct}%).`,
-          url: "/inbox",
-          ...(notificationId ? { notificationId } : {}),
-        },
-        "daily_briefing",
-      );
-      sent++;
+      const recipient = recipients.get(userId) ?? PLAIN_RECIPIENT;
+      if (await deliverWeeklyReport(userId, recipient, week, now)) sent++;
     } catch (err) {
       logDbFailure("[WEEKLY] report failed", err, { ids: { userId } });
     }
