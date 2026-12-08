@@ -1895,7 +1895,7 @@ const en: Record<string, string> = {
   "mailV2.noSource": "No mail account is connected yet.",
   "mailAccount.proGate.title": "Connecting a second mail account is a Pro feature.",
   "mailAccount.proGate.body":
-    "Free covers one mail account (Gmail, iCloud Mail or Naver Mail). Upgrade to run the firewall across more than one.",
+    "Free covers one mail account from any provider. Pro connects more than one. To switch accounts on Free, disconnect the current one first.",
   "mailAccount.proGate.upgrade": "Upgrade",
   "proFeature.title": "This is a Pro feature.",
   "proFeature.upgrade": "Upgrade",
@@ -1906,6 +1906,19 @@ const en: Record<string, string> = {
   "dailyCap.free": "You've used today's free AI allowance. It resets at 00:00 UTC.",
   "dailyCap.paid":
     "You've used today's AI allowance. It resets at 00:00 UTC, or you can add your own model key in Settings.",
+  "proMoment.aiAllowance.title": "Today's free AI allowance is used up",
+  "proMoment.aiAllowance.body":
+    "AI features such as the assistant and summaries pause until {time}. Pro has a larger daily AI budget.",
+  "proMoment.aiAllowance.bodyNoTime":
+    "AI features such as the assistant and summaries pause until the allowance resets at 00:00 UTC. Pro has a larger daily AI budget.",
+  "proOffer.trialLine":
+    "Pro is {price}/month after a {days}-day free trial. Cancel before the trial ends and you pay nothing.",
+  "proOffer.priceLine": "Pro is {price}/month. Cancel anytime.",
+  "proOffer.startTrial": "Start {days}-day free trial",
+  "proOffer.starting": "Opening checkout…",
+  "proOffer.seePro": "See what Pro adds",
+  "proOffer.draftReply": "Draft reply · Pro",
+  "proOffer.replyDrafts": "Reply drafts you approve and send are part of Pro.",
   "imapConnect.firstSync.started": "Fetching your mail now. It shows up in Mail shortly.",
   "imapConnect.firstSync.delayed": "First mail from this account can take up to ~5 minutes.",
   "mailV2.archive.done": "Archived",

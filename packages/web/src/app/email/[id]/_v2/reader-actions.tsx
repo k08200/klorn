@@ -22,7 +22,9 @@ import type { LiveTier } from "@klorn/contract";
 import Button from "../../../../components/ui/button";
 import { useLaneName } from "../../../../components/ui/lane-chip";
 import { Menu, type MenuSection } from "../../../../components/ui/menu";
+import { useAuth } from "../../../../lib/auth";
 import { useT } from "../../../../lib/i18n";
+import { isFreeUser } from "../../../../lib/pro-moments";
 import { CORE_TIERS } from "../../../../lib/tiers";
 import { ArchiveIcon, ClockIcon, MoreIcon, ReplyIcon } from "../../_v2/icons";
 import { entriesBlockedReason, type MailEntry } from "../../_v2/mail-cleanup-model";
@@ -194,6 +196,9 @@ function KeyHint({ k, onAccent = false }: { k: string; onAccent?: boolean }) {
 export function ReaderActionsRow(props: ReaderActionsProps) {
   const { t } = useT();
   const { remind, more, archiveBlocked, idle, hint } = useReaderMenus(props);
+  // Paid-launch B3: a Free user sees that drafting is Pro before clicking;
+  // the click opens the trial offer in the reply area.
+  const draftPro = isFreeUser(useAuth().user);
   return (
     // biome-ignore lint/a11y/useSemanticElements: a toolbar groups actions; <menu>/<fieldset> are not that
     <div
@@ -211,7 +216,7 @@ export function ReaderActionsRow(props: ReaderActionsProps) {
         loading={props.drafting}
         onClick={props.onDraft}
       >
-        {t("mailV2.reader.draftWithKlorn")}
+        {t(draftPro ? "proOffer.draftReply" : "mailV2.reader.draftWithKlorn")}
       </Button>
       <Menu label={t("mailV2.list.remind")} variant="secondary" sections={[remind]}>
         {t("mailV2.reader.later")}
