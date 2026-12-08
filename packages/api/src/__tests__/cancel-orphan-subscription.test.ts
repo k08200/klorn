@@ -72,25 +72,27 @@ afterEach(() => {
 
 describe("cancelOrphanSubscription while PADDLE_CANCEL_ORPHANS_ENABLED is off", () => {
   // A staging or restored database, or a second deployment on the same Paddle
-  // account, sees live subscriptions with no account behind them: off, they
-  // are only reported.
+  // account, sees live subscriptions with no account behind them: off, the
+  // webhook only reports them, exactly as before this module existed.
   it.each([
     ["unset", undefined],
     ["false", "false"],
     ["empty", ""],
-  ])("finds the orphan but cancels nothing when the flag is %s", async (_label, value) => {
+  ])("cancels nothing and reads nothing when the flag is %s", async (_label, value) => {
     if (value === undefined) delete process.env.PADDLE_CANCEL_ORPHANS_ENABLED;
     else process.env.PADDLE_CANCEL_ORPHANS_ENABLED = value;
     await expect(cancelOrphanSubscription("evt_1", event())).resolves.toBe("off");
     expect(cancelPaddleSubscription).not.toHaveBeenCalled();
     expect(getPaddleTeamSubscription).not.toHaveBeenCalled();
+    expect(prisma.user.findUnique).not.toHaveBeenCalled();
+    expect(prisma.user.findFirst).not.toHaveBeenCalled();
+    expect(prisma.organization.findUnique).not.toHaveBeenCalled();
   });
 
-  it("still says skipped for a subscription whose account exists", async () => {
+  it("can't turn a reported event into a failure: a broken database is never read", async () => {
     delete process.env.PADDLE_CANCEL_ORPHANS_ENABLED;
-    prisma.user.findUnique.mockResolvedValue({ id: DELETED_USER });
-    await expect(cancelOrphanSubscription("evt_1", event())).resolves.toBe("skipped");
-    expect(cancelPaddleSubscription).not.toHaveBeenCalled();
+    prisma.user.findUnique.mockRejectedValue(new Error("db down"));
+    await expect(cancelOrphanSubscription("evt_1", event())).resolves.toBe("off");
   });
 });
 
@@ -110,6 +112,9 @@ describe("cancelOrphanSubscription", () => {
       effectiveFrom: "immediately",
       timeoutMs: expect.any(Number),
     });
+    // A cancel and the read after a refusal fit Paddle's webhook deadline.
+    const [, options] = cancelPaddleSubscription.mock.calls[0] ?? [];
+    expect((options as { timeoutMs: number }).timeoutMs).toBeLessThanOrEqual(2_000);
     expect(orphanScopeReports()).toHaveLength(0);
   });
 
@@ -117,7 +122,7 @@ describe("cancelOrphanSubscription", () => {
     "trialing",
     "past_due",
     "paused",
-  ])("cancels a %s subscription too: it still bills", async (status) => {
+  ])("cancels a %s subscription too: it is not canceled yet", async (status) => {
     await expect(cancelOrphanSubscription("evt_1", event({ status }))).resolves.toBe("cancelled");
     expect(cancelPaddleSubscription).toHaveBeenCalledTimes(1);
   });
@@ -126,7 +131,12 @@ describe("cancelOrphanSubscription", () => {
     await expect(
       cancelOrphanSubscription("evt_1", event({ customer_id: undefined })),
     ).resolves.toBe("cancelled");
-    expect(prisma.user.findFirst).not.toHaveBeenCalled();
+    // Only the subscription-id lookup: there is no customer to look up.
+    expect(prisma.user.findFirst).toHaveBeenCalledTimes(1);
+    expect(prisma.user.findFirst).toHaveBeenCalledWith({
+      where: { paddleSubscriptionId: "sub_1" },
+      select: { id: true },
+    });
   });
 
   it.each([
@@ -165,6 +175,21 @@ describe("cancelOrphanSubscription", () => {
     expect(cancelPaddleSubscription).not.toHaveBeenCalled();
   });
 
+  it("leaves the subscription alone when another account holds its id", async () => {
+    // Moved by hand to a live account whose customer id is not stored yet.
+    prisma.user.findFirst.mockImplementation(async (query: { where: Record<string, unknown> }) =>
+      query.where.paddleSubscriptionId === "sub_1"
+        ? { id: "44444444-4444-4444-8444-444444444444" }
+        : null,
+    );
+    await expect(cancelOrphanSubscription("evt_1", event())).resolves.toBe("skipped");
+    expect(prisma.user.findFirst).toHaveBeenCalledWith({
+      where: { paddleSubscriptionId: "sub_1" },
+      select: { id: true },
+    });
+    expect(cancelPaddleSubscription).not.toHaveBeenCalled();
+  });
+
   it.each([
     "canceled",
     "",
@@ -198,6 +223,8 @@ describe("cancelOrphanSubscription", () => {
     cancelPaddleSubscription.mockRejectedValue(timeout);
     getPaddleTeamSubscription.mockRejectedValue(new Error("fetch failed"));
     await expect(cancelOrphanSubscription("evt_1", event())).resolves.toBe("retry");
+    // Paddle unreachable: no second call that would outlast the webhook deadline.
+    expect(getPaddleTeamSubscription).not.toHaveBeenCalled();
     const reports = orphanScopeReports();
     expect(reports).toHaveLength(1);
     const [reported, context] = reports[0] ?? [];
@@ -211,7 +238,9 @@ describe("cancelOrphanSubscription", () => {
     expect(JSON.stringify(errorLog.mock.calls)).not.toContain("secret-ish");
   });
 
-  it.each([429, 500, 503])("asks for a redelivery when Paddle answers %i", async (status) => {
+  it.each([
+    401, 403, 409, 429, 500, 503,
+  ])("asks for a redelivery when Paddle answers %i", async (status) => {
     cancelPaddleSubscription.mockRejectedValue(new PaddleApiError(status, null, PADDLE_TEXT));
     await expect(cancelOrphanSubscription("evt_1", event())).resolves.toBe("retry");
     expect(orphanScopeReports()).toHaveLength(1);

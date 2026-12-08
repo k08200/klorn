@@ -9,7 +9,8 @@
  * Only when every one of these holds:
  *   - the event carries a well-formed custom_data.userId (set at checkout,
  *     paddle.ts createPaddleCheckout), so Klorn itself sold this subscription;
- *   - no User row has that id, and none holds the event's Paddle customer;
+ *   - no User row has that id, and none holds the event's Paddle customer or
+ *     the subscription id itself (a subscription moved to a live account);
  *   - the subscription still bills (status other than canceled);
  *   - it is not a team subscription (org/seat-billing.ts owns those).
  * An event without custom_data is only reported, as before: it may be a
@@ -17,7 +18,8 @@
  *
  * Nothing is cancelled unless PADDLE_CANCEL_ORPHANS_ENABLED is on (config.ts):
  * a database that is not the live one (staging, a restore) holds no account
- * for real subscribers either. Off, an orphan is only reported ("off").
+ * for real subscribers either. Off, nothing here runs, not even a read, and
+ * the webhook reports the event as before ("off").
  *
  * Re-cancelling is harmless: one checkout sends several events (created,
  * activated, updated), and a cancel Paddle refuses is checked against Paddle's
@@ -37,13 +39,14 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 /**
  * Each Paddle call runs inside the webhook request, which Paddle waits on for
- * a few seconds only; a cancel and a read together stay within that.
+ * a few seconds only. A cancel and the read after a refusal together stay
+ * within that; a cancel that got no answer is not followed by a read.
  */
-const PADDLE_TIMEOUT_MS = 2_500;
+const PADDLE_TIMEOUT_MS = 2_000;
 
 /**
- * skipped: not an orphan, nothing called. off: an orphan, but cancelling is
- * switched off, so it is only reported. cancelled: the subscription bills no
+ * off: cancelling is switched off; nothing was read or called. skipped: not
+ * an orphan, nothing called. cancelled: the subscription bills no
  * more. reported: Paddle refused in a way a redelivery would not change; a
  * human has to look. retry: Paddle could not be reached; the webhook should
  * ask for the event again.
@@ -54,10 +57,10 @@ export async function cancelOrphanSubscription(
   eventId: string,
   data: TeamSubscriptionData,
 ): Promise<OrphanCancelResult> {
+  if (!paddleCancelOrphansEnabled()) return "off";
   const deletedUserId = await orphanOwner(data);
   const subscriptionId = data.id;
   if (!deletedUserId || !subscriptionId) return "skipped";
-  if (!paddleCancelOrphansEnabled()) return "off";
   try {
     await cancelPaddleSubscription(subscriptionId, {
       effectiveFrom: "immediately",
@@ -68,8 +71,11 @@ export async function cancelOrphanSubscription(
     );
     return "cancelled";
   } catch (err) {
-    if (await endedAtPaddle(subscriptionId)) return "cancelled";
-    const retry = worthRetrying(err instanceof PaddleApiError ? err.status : null);
+    const status = err instanceof PaddleApiError ? err.status : null;
+    // An HTTP refusal may be a subscription that already ended; no answer at
+    // all (a timeout, the network) leaves no time for a second call.
+    if (status !== null && (await endedAtPaddle(subscriptionId))) return "cancelled";
+    const retry = worthRetrying(status);
     const label = "[PADDLE] Could not cancel the subscription of a deleted account";
     logDbFailure(label, err, {
       level: "error",
@@ -98,6 +104,11 @@ async function orphanOwner(data: TeamSubscriptionData): Promise<string | null> {
     });
     if (customer) return null;
   }
+  const holder = await prisma.user.findFirst({
+    where: { paddleSubscriptionId: data.id },
+    select: { id: true },
+  });
+  if (holder) return null;
   return userId;
 }
 
@@ -113,10 +124,15 @@ async function endedAtPaddle(subscriptionId: string): Promise<boolean> {
   }
 }
 
+/** Refusals a later delivery may not get: a key fixed meanwhile, a lock released. */
+const RETRYABLE_STATUSES: ReadonlySet<number> = new Set([401, 403, 409, 429]);
+
 /**
- * A timeout or network failure (no HTTP status), a rate limit or a Paddle-side
- * error may pass on a later delivery; any other refusal will not.
+ * A timeout or network failure (no HTTP status), a rejected or under-scoped
+ * API key (401, 403: fixed, the next delivery succeeds), a conflict such as a
+ * pending change (409), a rate limit or a Paddle-side error may pass on a
+ * later delivery; any other refusal will not.
  */
 function worthRetrying(paddleStatus: number | null): boolean {
-  return paddleStatus === null || paddleStatus === 429 || paddleStatus >= 500;
+  return paddleStatus === null || RETRYABLE_STATUSES.has(paddleStatus) || paddleStatus >= 500;
 }
