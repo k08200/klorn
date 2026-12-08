@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveActionTarget } from "../agentcore/action-target.js";
+import { proposalDetailLine, resolveActionTarget } from "../agentcore/action-target.js";
 
 describe("resolveActionTarget", () => {
   it("send_email: recipient and subject, never the body", async () => {
@@ -64,5 +64,59 @@ describe("resolveActionTarget", () => {
         resolveActionTarget("send_email", bad as unknown as Record<string, unknown>),
       ).resolves.toBeNull();
     }
+  });
+});
+
+describe("resolveActionTarget: text that can disguise a label", () => {
+  it("drops bidi controls and invisible characters from a subject or name", async () => {
+    const label = await resolveActionTarget("send_email", {
+      to: "alice@example.com",
+      subject: "Invoice \u202Efdp.exe\u202C\u200B paid",
+    });
+    expect(label).toBe("alice@example.com · Invoice fdp.exe paid");
+    expect(
+      await resolveActionTarget("create_contact", { name: "Bob\u2066\u200F", email: "b@x.com" }),
+    ).toBe("Bob (b@x.com)");
+  });
+
+  it("turns other control characters into spaces", async () => {
+    expect(
+      await resolveActionTarget("send_email", { to: "a@x.com", subject: "One\u0007Two\u0000" }),
+    ).toBe("a@x.com · One Two");
+  });
+});
+
+describe("proposalDetailLine", () => {
+  const args = { to: "alice@example.com", subject: "Q3", body: "Can we meet Tuesday?" };
+
+  it("keeps the request itself next to the label for a tool that creates something", () => {
+    const line = proposalDetailLine("send_email", args, "alice@example.com · Q3");
+    expect(line).toContain("대상: alice@example.com · Q3");
+    expect(line).toContain("요청 내용:");
+    expect(line).toContain("Can we meet Tuesday?");
+  });
+
+  it("shows the request alone when there is no label", () => {
+    const line = proposalDetailLine("create_event", { summary: "Sync" }, null);
+    expect(line).not.toContain("대상:");
+    expect(line).toContain('"summary":"Sync"');
+  });
+
+  it("shows only the target for delete and update tools", () => {
+    expect(proposalDetailLine("delete_task", { id: "uuid-1" }, "Buy milk")).toBe(
+      "\n대상: Buy milk",
+    );
+    expect(proposalDetailLine("update_contact", { id: "uuid-1" }, null)).toContain("⚠️");
+  });
+
+  it("keeps the request to 200 characters and drops bidi controls from it", () => {
+    const line = proposalDetailLine(
+      "send_email",
+      { to: "a@x.com", body: `\u202E${"x".repeat(500)}` },
+      "a@x.com",
+    );
+    expect(line).not.toContain("\u202E");
+    const request = line.split("요청 내용: ")[1] ?? "";
+    expect(request.length).toBeLessThanOrEqual(200);
   });
 });
