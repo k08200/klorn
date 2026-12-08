@@ -351,7 +351,8 @@ function existingLine(copy: Copy, existing: ExistingOutcome | null): string | nu
     return copy.blockedNotMoved;
   }
   if (existing.status === "RUNNING") return copy.blockedMoving;
-  return existing.succeeded > 0 ? fill(copy.blockedMoved, { count: existing.succeeded }) : null;
+  const moved = "succeeded" in existing ? existing.succeeded : 0;
+  return moved > 0 ? fill(copy.blockedMoved, { count: moved }) : null;
 }
 
 /** What a Telegram Confirm press did, for the follow-up message. */
