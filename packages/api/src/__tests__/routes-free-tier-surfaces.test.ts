@@ -138,10 +138,10 @@ const OPEN_TO_FREE: Array<Call & { status: number }> = [
   { method: "DELETE", url: "/api/commitments/c1", status: 204 },
   // The daily receipt (Activity).
   { method: "GET", url: "/api/inbox/receipt/today", status: 200 },
-  // Asking to reverse what Klorn did on its own is free (founder rule, launch
-  // audit A6): it only proposes the reversal. The handler answers {ok:false}
-  // here (no such executed row).
-  { method: "POST", url: "/api/inbox/receipt/undo/a1", status: 200 },
+  // Taking back what Klorn did is free (founder rule, launch audit A6): the
+  // handler runs and answers its own not-found 404 here (no such executed row;
+  // the route is registered, ROUTE_CLASSIFICATION below).
+  { method: "POST", url: "/api/inbox/receipt/undo/a1", status: 404 },
   // Existing API keys: list + revoke stay open so a downgraded user can clean up.
   { method: "GET", url: "/api/keys", status: 200 },
   { method: "DELETE", url: "/api/keys/k1", status: 200 },
@@ -224,16 +224,17 @@ describe("asking to undo (PAYWALL_ENABLED=true, FREE user)", () => {
       id: "a1",
       toolName: "undo_create_note",
       toolArgs: {},
-      conversationId: "conv-1",
+      undoneAt: null,
+      updatedAt: new Date(),
     }));
     const res = await app.inject({ method: "POST", url: "/api/inbox/receipt/undo/a1" });
     await app.close();
-    expect(res.statusCode).toBe(200);
-    expect(res.json().ok).toBe(false);
+    expect(res.statusCode).toBe(409);
+    expect(res.json()).toMatchObject({ ok: false, code: "NOT_UNDOABLE" });
   });
 });
 
-describe("approving the undo proposal a receipt undo created (PAYWALL_ENABLED=true)", () => {
+describe("approving an old undo_ proposal (PAYWALL_ENABLED=true)", () => {
   async function approve(toolName: string) {
     const { db } = await import("../db.js");
     const row = { id: "a1", userId: "user-1", status: "PENDING", toolName, toolArgs: {} };
@@ -261,11 +262,11 @@ describe("approving the undo proposal a receipt undo created (PAYWALL_ENABLED=tr
     return { res, handlerRan };
   }
 
-  it("lets a FREE user approve the reversal of Klorn's own action", async () => {
+  it("lets a FREE user reach the handler, which refuses the retired card with 410, not a Pro wall", async () => {
     const { res, handlerRan } = await approve("undo_create_note");
     expect(handlerRan).toBeGreaterThan(0);
-    expect(res.statusCode).not.toBe(403);
-    expect(bodyCode(res)).not.toBe("ENTITLEMENT_REQUIRED");
+    expect(res.statusCode).toBe(410);
+    expect(bodyCode(res)).toBe("UNDO_PROPOSAL_RETIRED");
   });
 
   it("keeps every other proposal Pro", async () => {

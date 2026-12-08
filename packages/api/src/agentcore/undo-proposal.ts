@@ -1,29 +1,24 @@
 /**
- * The reversal proposal a receipt undo creates (routes/receipt.ts): a new
- * PendingAction named `undo_<tool>` for an action that already ran. It is the
- * only writer of the prefix; agent proposals are limited to the executable
- * tool registry (autonomous-agent.ts EXECUTABLE_TOOL_NAMES), which has no
- * `undo_` tool.
+ * `undo_<tool>`: the name of the reversal proposal a receipt undo used to write
+ * (routes/receipt.ts, before receipt undo ran its inverse directly —
+ * agentcore/receipt-undo.ts). Nothing could ever execute one: the tool executor
+ * has no `undo_` case and answered "Unknown function", so approving it failed
+ * on every plan. Nothing writes the prefix any more; agent proposals are
+ * limited to the executable tool registry (autonomous-agent.ts
+ * EXECUTABLE_TOOL_NAMES), which has none.
  *
- * Asking for and approving that reversal is free with the paywall on (founder
- * rule, launch audit 2026-12-05 A6): a FREE user can always take back what
- * Klorn did on their behalf. Every other proposal stays Pro to approve.
- *
- * The proposal carries the ORIGINAL action's toolArgs. Nothing executes an
- * `undo_` name today (agentcore/tool-executor.ts answers "Unknown function").
- * A future reversal handler must be a dedicated inverse per tool — never strip
- * the prefix and dispatch the original tool, or a FREE user could re-run a
- * paid action (a send) through this free path.
+ * Rows written before that change can still be PENDING until they expire
+ * (autonomous-agent-scheduler.ts). The approve route lets any plan reach the
+ * handler for one (a FREE user is not shown a Pro wall for a card that cannot
+ * run) and refuses it there with 410 UNDO_PROPOSAL_RETIRED, before anything is
+ * claimed or executed (routes/chat-pending-actions.ts). Never strip the prefix
+ * and dispatch the original tool: a FREE user could re-run a paid action (a
+ * send) through that free path.
  */
 
 const UNDO_TOOL_PREFIX = "undo_";
 
-/** The tool name of the reversal proposal for an executed action. */
-export function undoToolName(toolName: string): string {
-  return `${UNDO_TOOL_PREFIX}${toolName}`;
-}
-
-/** Whether a PendingAction is a receipt undo's reversal proposal. */
+/** Whether a PendingAction is a retired receipt-undo reversal proposal. */
 export function isUndoProposal(toolName: string | null | undefined): boolean {
   return typeof toolName === "string" && toolName.startsWith(UNDO_TOOL_PREFIX);
 }
