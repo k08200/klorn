@@ -809,12 +809,28 @@
 /* FREE plan refusals: the upgrade link-out and the assistant's daily allowance (2026-10-30) */
 "plan.upgrade" = "升级到 Pro";
 "plan.upgrade.a11yHint" = "在浏览器中打开账单页面。";
-"proposals.needsPro" = "批准和拒绝需要 Klorn Pro。";
+"proposals.needsPro" = "批准需要 Klorn Pro。拒绝免费。";
 "chat.cap.free" = "今天的免费 AI 额度已用完。将于 00:00 UTC 重置。";
 "chat.cap.daily" = "今天的 AI 额度已用完。将于 00:00 UTC 重置。";
 "chat.send.failed" = "无法连接到 Klorn — %@";
 "chat.event.failed" = "无法创建日程 — %@";
 "commitments.needsPro" = "承诺跟踪需要 Klorn Pro。";
+
+/* Settings ▸ Accounts: the plan row (launch audit B7, 2026-12-08) */
+"plan.row.label" = "套餐";
+"plan.free" = "免费版";
+"plan.trial" = "Pro 试用";
+"plan.trial.endsToday" = "Pro 试用 · 今天结束";
+"plan.trial.oneDay" = "Pro 试用 · 剩余 1 天";
+"plan.trial.days" = "Pro 试用 · 剩余 %d 天";
+"plan.pro" = "Pro";
+"plan.pro.endsOn" = "Pro · 已取消，有效期至 %@";
+"plan.pastDue" = "付款失败 — 更新支付方式即可恢复 Pro";
+"plan.paused" = "Pro 订阅已暂停";
+"plan.canceled" = "免费版 · 你的 Pro 订阅已结束";
+"plan.loading" = "加载中…";
+"plan.loadFailed" = "无法加载你的套餐。";
+"plan.manage" = "管理账单";
 
 /* M3/M4 (2026-11-13): assistant toolbar panel, grouped General settings */
 "assistant.toolbar.label" = "助理";
