@@ -340,6 +340,10 @@
 "update.installVersion" = "Update to v%@";
 "update.a11y.updating" = "Updating to version %@";
 "update.a11y.available" = "Update available: version %@. Installs and relaunches.";
+"update.restoreFailed.title" = "Klorn could not finish updating";
+"update.restoreFailed.body" = "The update failed and the previous Klorn could not be put back. It is now at %@. Rename it to Klorn.app to restore it, or download Klorn again.";
+"update.restoreFailed.download" = "Download Klorn";
+"update.restoreFailed.dismiss" = "Close";
 "calendar.addedConfirm" = "✓ Added to calendar: %@";
 
 /* Meeting <-> calendar cross-reference (2026-08-13) */

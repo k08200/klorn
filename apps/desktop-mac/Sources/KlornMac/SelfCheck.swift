@@ -863,6 +863,20 @@ func runSelfChecks() async -> Bool {
           SelfUpdate.relaunchScript(pid: 1, appPath: "/x/\"odd\"/K.app")
               .contains("open \"/x/\\\"odd\\\"/K.app\""))
 
+    check("swap: copy ok → installed",
+          SelfUpdate.swapResult(copySucceeded: true, restoreSucceeded: false) == .installed)
+    check("swap: copy failed, restore ok → previous app restored",
+          SelfUpdate.swapResult(copySucceeded: false, restoreSucceeded: true) == .restoredPrevious)
+    check("swap: copy failed, restore failed → previous app stranded",
+          SelfUpdate.swapResult(copySucceeded: false, restoreSucceeded: false) == .previousAppStranded)
+    check("restore-failed outcome carries the backup path",
+          SelfUpdate.Outcome.restoreFailed(backupPath: "/Applications/Klorn.app.updating")
+              != .fellBackToReleasePage("swap failed"))
+    for lang in L10n.shipped {
+        let body = L10n.value("update.restoreFailed.body", language: lang)
+        check("restore-failed body (\(lang)) names the path slot", body?.contains("%@") == true)
+    }
+
     print("Calendar write:")
     var utcCal = Calendar(identifier: .gregorian)
     utcCal.timeZone = TimeZone(identifier: "UTC")!

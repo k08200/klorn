@@ -64,7 +64,22 @@ enum SelfUpdate {
         return nil
     }
 
-    enum Outcome: Equatable { case relaunching, fellBackToReleasePage(String) }
+    enum Outcome: Equatable {
+        case relaunching
+        case fellBackToReleasePage(String)
+        /// The new copy failed AND the old app could not be moved back: the
+        /// previous Klorn.app now lives at `backupPath`.
+        case restoreFailed(backupPath: String)
+    }
+
+    /// What a failed-or-finished swap means for the user. Pure so it can be
+    /// self-checked: the restore result only matters when the copy failed.
+    enum SwapResult: Equatable { case installed, restoredPrevious, previousAppStranded }
+
+    static func swapResult(copySucceeded: Bool, restoreSucceeded: Bool) -> SwapResult {
+        if copySucceeded { return .installed }
+        return restoreSucceeded ? .restoredPrevious : .previousAppStranded
+    }
 
     /// Download → verify → swap → relaunch. Returns only on fallback (the
     /// success path terminates the process).
@@ -118,13 +133,23 @@ enum SelfUpdate {
                 .appendingPathComponent("Klorn.app.updating")
             try? FileManager.default.removeItem(at: backup)
             try FileManager.default.moveItem(at: targetURL, to: backup)
-            do {
-                guard shell("/usr/bin/ditto", [newApp.path, targetURL.path]).status == 0 else {
-                    throw CocoaError(.fileWriteUnknown)
+            let copySucceeded = shell("/usr/bin/ditto", [newApp.path, targetURL.path]).status == 0
+            var restoreSucceeded = false
+            if !copySucceeded {
+                do {
+                    // A partial copy may sit at the target; clear it first.
+                    try? FileManager.default.removeItem(at: targetURL)
+                    try FileManager.default.moveItem(at: backup, to: targetURL)
+                    restoreSucceeded = true
+                } catch {
+                    Log.app.error(
+                        "self-update restore failed; previous app left at \(backup.path, privacy: .public): \(error.localizedDescription, privacy: .public)")
                 }
-            } catch {
-                try? FileManager.default.moveItem(at: backup, to: targetURL)  // restore
-                return fallback("swap failed")
+            }
+            switch swapResult(copySucceeded: copySucceeded, restoreSucceeded: restoreSucceeded) {
+            case .installed: break
+            case .restoredPrevious: return fallback("swap failed")
+            case .previousAppStranded: return stranded(backupPath: backup.path)
             }
             try? FileManager.default.removeItem(at: backup)
 
@@ -152,6 +177,20 @@ enum SelfUpdate {
         Log.app.warning("self-update fell back (\(reason, privacy: .public)) — opening release page")
         UpdateCheck.openReleasePage()
         return .fellBackToReleasePage(reason)
+    }
+
+    /// The previous app could not be put back: tell the user where it is and
+    /// what to do, and open the release page so a fresh download is one click.
+    @MainActor
+    private static func stranded(backupPath: String) -> Outcome {
+        let alert = NSAlert()
+        alert.alertStyle = .critical
+        alert.messageText = L("update.restoreFailed.title")
+        alert.informativeText = L("update.restoreFailed.body", backupPath)
+        alert.addButton(withTitle: L("update.restoreFailed.download"))
+        alert.addButton(withTitle: L("update.restoreFailed.dismiss"))
+        if alert.runModal() == .alertFirstButtonReturn { UpdateCheck.openReleasePage() }
+        return .restoreFailed(backupPath: backupPath)
     }
 
     /// Run a tool, capture stdout+stderr. codesign writes to stderr.
