@@ -17,7 +17,15 @@ export interface ReceiptItem {
   /** Pushed items only: push delivery outcome. */
   pushStatus?: string;
   pushClickedAt?: string | null;
+  /**
+   * Auto-handled items only: whether Undo is offered. "available" = Klorn can
+   * take this action back now; "undone" = it was taken back; "unavailable" =
+   * it cannot be (a sent mail, an action with no inverse, one still running).
+   */
+  undo?: ReceiptUndoState;
 }
+
+export type ReceiptUndoState = "available" | "undone" | "unavailable";
 
 export interface DailyReceiptSummary {
   /** Signals Klorn evaluated. */
@@ -42,7 +50,22 @@ export interface DailyReceipt {
   summary: DailyReceiptSummary;
 }
 
+/**
+ * The answer to `POST /api/inbox/receipt/undo/:id`. 200 for UNDONE and
+ * ALREADY_UNDONE (ok: true); 404 NOT_FOUND (missing, another user's, or never
+ * ran); 409 NOT_UNDOABLE / UNDO_RUNNING; 502 UNDO_FAILED (not undone; a retry
+ * may work).
+ */
+export type ReceiptUndoCode =
+  | "UNDONE"
+  | "ALREADY_UNDONE"
+  | "NOT_FOUND"
+  | "NOT_UNDOABLE"
+  | "UNDO_RUNNING"
+  | "UNDO_FAILED";
+
 export interface ReceiptUndoResponse {
   ok: boolean;
+  code: ReceiptUndoCode;
   message: string;
 }

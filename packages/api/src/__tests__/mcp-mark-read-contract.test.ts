@@ -32,10 +32,33 @@ beforeEach(() => {
 
 describe("mark_read id contract", () => {
   it("accepts the Gmail id that list_emails returns and marks that message read", async () => {
-    findFirst.mockResolvedValueOnce({ gmailId: "18c3f0a1b2c3d4e5", linkedInboxAccountId: null });
+    findFirst.mockResolvedValueOnce({
+      gmailId: "18c3f0a1b2c3d4e5",
+      linkedInboxAccountId: null,
+      isRead: true,
+    });
     const out = await executeToolCall("user-1", "mark_read", { email_id: "18c3f0a1b2c3d4e5" });
-    expect(JSON.parse(out)).toEqual({ success: true });
+    expect(JSON.parse(out)).toEqual({ success: true, wasUnread: false });
     expect(markAsRead).toHaveBeenCalledWith("user-1", "18c3f0a1b2c3d4e5", null);
+  });
+
+  it("records that the mail was unread before, so a receipt undo can restore exactly that", async () => {
+    findFirst.mockResolvedValueOnce({ gmailId: "g-1", linkedInboxAccountId: null, isRead: false });
+    const out = await executeToolCall("user-1", "mark_read", { email_id: "g-1" });
+    expect(JSON.parse(out)).toEqual({ success: true, wasUnread: true });
+  });
+
+  it("claims no earlier state when there is no row, and adds nothing to a failure", async () => {
+    findFirst.mockResolvedValueOnce(null);
+    expect(JSON.parse(await executeToolCall("user-1", "mark_read", { email_id: "g-x" }))).toEqual({
+      success: true,
+    });
+    findFirst.mockResolvedValueOnce({ gmailId: "g-2", linkedInboxAccountId: null, isRead: false });
+    markAsRead.mockResolvedValueOnce({ unsupported: true, error: "Not supported" });
+    expect(JSON.parse(await executeToolCall("user-1", "mark_read", { email_id: "g-2" }))).toEqual({
+      unsupported: true,
+      error: "Not supported",
+    });
   });
 
   it("scopes the row lookup to the calling user (ownership), by Klorn id OR Gmail id", async () => {
@@ -46,7 +69,7 @@ describe("mark_read id contract", () => {
         userId: "user-1",
         OR: [{ id: "someone-elses-id" }, { gmailId: "someone-elses-id" }],
       },
-      select: { gmailId: true, linkedInboxAccountId: true },
+      select: { gmailId: true, linkedInboxAccountId: true, isRead: true },
     });
   });
 

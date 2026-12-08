@@ -1914,6 +1914,11 @@ model PendingAction {
   // legacy rows pre-#481. tool-executor verifies this against the
   // about-to-execute payload bytes and refuses on mismatch.
   actionReceipt   Json?
+  // Receipt undo (agentcore/receipt-undo.ts): an undo claims the row
+  // (undoClaimedAt) before its inverse runs, so two clicks cannot both run it;
+  // undoneAt marks the action taken back. NULL for an action never undone.
+  undoClaimedAt   DateTime?
+  undoneAt        DateTime?
   notification    Notification?
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
