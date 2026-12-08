@@ -2782,7 +2782,6 @@ const zh: Record<string, string> = {
   "byok.modelNote.balanced": "{provider} — 均衡",
   "byok.modelNote.fastest": "{provider} — 最快",
   "byok.modelNote.mostCapable": "{provider} — 能力最强，价格较高",
-  "byok.modelPro": "Pro",
   "statusChip.connected": "已连接",
   "statusChip.failed": "失败",
   "statusChip.pending": "等待中",

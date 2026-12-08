@@ -2949,7 +2949,6 @@ const en: Record<string, string> = {
   "byok.modelNote.balanced": "{provider} — balanced",
   "byok.modelNote.fastest": "{provider} — fastest",
   "byok.modelNote.mostCapable": "{provider} — most capable, pricier",
-  "byok.modelPro": "Pro",
   "statusChip.connected": "Connected",
   "statusChip.failed": "Failed",
   "statusChip.pending": "Pending",

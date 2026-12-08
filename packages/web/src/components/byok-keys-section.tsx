@@ -302,7 +302,7 @@ export function ByokKeysSection() {
                   {options.map((m) => (
                     <option key={m.id} value={m.id} disabled={locked && m.requiresPro === true}>
                       {m.label} — {modelNote(m, t)}
-                      {m.requiresPro === true ? ` · ${t("byok.modelPro")}` : ""}
+                      {m.requiresPro === true ? ` · ${t("billing.plan.pro.name")}` : ""}
                     </option>
                   ))}
                 </Select>

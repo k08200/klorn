@@ -2941,7 +2941,6 @@ const ko: Record<string, string> = {
   "byok.modelNote.balanced": "{provider} — 균형형",
   "byok.modelNote.fastest": "{provider} — 가장 빠름",
   "byok.modelNote.mostCapable": "{provider} — 가장 강력, 비용 높음",
-  "byok.modelPro": "Pro",
   "statusChip.connected": "연결됨",
   "statusChip.failed": "실패",
   "statusChip.pending": "대기 중",
