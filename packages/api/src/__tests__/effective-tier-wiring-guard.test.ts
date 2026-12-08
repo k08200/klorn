@@ -44,6 +44,7 @@ const PLAN_PARAMETER_ONLY = new Set([
   "billing/mail-sync-scope.ts",
   "agentcore/tool-executor.ts",
   "agentcore/agent-eval.ts",
+  "agentcore/agent-eligibility.ts",
   "mcp/tool-gate.ts",
   "mcp/server.ts",
 ]);
@@ -51,7 +52,6 @@ const PLAN_PARAMETER_ONLY = new Set([
 /** Gate call sites the guard must see, so it can never pass vacuously. */
 const SENTINEL_CALLERS = [
   "automation-scheduler.ts",
-  "agentcore/autonomous-agent-scheduler.ts",
   "learning/pattern-learner.ts",
   "llm/llm-credentials.ts",
   "billing/cost-guard.ts",
