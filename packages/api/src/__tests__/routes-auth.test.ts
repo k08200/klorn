@@ -2728,6 +2728,24 @@ describe("DELETE /api/auth/account — self-service deletion", () => {
     await app.close();
   });
 
+  it("rate limits deletion attempts per IP (each one may call Paddle)", async () => {
+    // buildApp() skips the rate-limit plugin, so register it here the way
+    // index.ts does: the route-level config only takes effect with it.
+    const rateLimit = (await import("@fastify/rate-limit")).default;
+    const { authRoutes } = await import("../routes/auth.js");
+    const app = Fastify();
+    await app.register(rateLimit, { max: 1000, timeWindow: "1 minute", global: false });
+    await app.register(authRoutes, { prefix: "/api/auth" });
+    const token = await registerAndGetToken(app);
+    const remove = () =>
+      app.inject({ method: "DELETE", url: "/api/auth/account", headers: authHeader(token) });
+
+    for (let i = 0; i < 5; i++) expect((await remove()).statusCode).toBe(204);
+    expect((await remove()).statusCode).toBe(429);
+    expect(deleteUserAndAllData).toHaveBeenCalledTimes(5);
+    await app.close();
+  });
+
   it("does not report any other failure as a subscription problem", async () => {
     vi.mocked(deleteUserAndAllData).mockRejectedValueOnce(new Error("pool exhausted"));
     const app = await buildApp();

@@ -1678,17 +1678,24 @@ export function authRoutes(app: FastifyInstance) {
   // and ALL their data (Google restricted-scope review requires a user-facing
   // way to request full deletion). Shares deleteUserAndAllData with the admin
   // route so the deletion is identical and complete. Irreversible.
-  app.delete("/account", { preHandler: requireAuth }, async (request, reply) => {
-    const userId = getUserId(request);
-    try {
-      await deleteUserAndAllData(userId);
-    } catch (err) {
-      // The subscription still renews, so the account was kept: say so.
-      if (err instanceof SubscriptionCancelError) return reply.code(502).send(err.responseBody);
-      throw err;
-    }
-    return reply.code(204).send();
-  });
+  // Each attempt may call Paddle twice (cancel, then a read), so it gets the
+  // same per-IP ceiling as the other sensitive auth routes, on top of the
+  // app-wide one.
+  app.delete(
+    "/account",
+    { preHandler: requireAuth, config: { rateLimit: { max: 5, timeWindow: "15 minutes" } } },
+    async (request, reply) => {
+      const userId = getUserId(request);
+      try {
+        await deleteUserAndAllData(userId);
+      } catch (err) {
+        // The subscription still renews, so the account was kept: say so.
+        if (err instanceof SubscriptionCancelError) return reply.code(502).send(err.responseBody);
+        throw err;
+      }
+      return reply.code(204).send();
+    },
+  );
 
   // GET /api/auth/google/linked-calendars — list the user's linked secondary
   // calendar accounts (never returns tokens — id + email + connectedAt only).
