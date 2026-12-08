@@ -163,7 +163,7 @@ enum ImapConnectFailure: Equatable, Sendable {
         switch error {
         case let rejection as ImapConnectRejection: return classify(rejection)
         case is ImapConnectRequest.InsecureTransport: return .insecureTransport
-        case APIError.forbidden: return .needsPro
+        case APIError.entitlementRequired: return .needsPro
         case let APIError.transport(_, code?) where offlineCodes.contains(code): return .offline
         default: return .generic
         }
@@ -176,8 +176,9 @@ enum ImapConnectFailure: Equatable, Sendable {
         case "ENTITLEMENT_REQUIRED": return .needsPro
         default: break
         }
+        // A 403 without the plan's code (above) is not a plan refusal: no
+        // upgrade fixes it, so it reads as the generic failure below.
         switch rejection.status {
-        case 403: return .needsPro
         case 404: return .unavailable
         case 429: return .rateLimited
         default: break

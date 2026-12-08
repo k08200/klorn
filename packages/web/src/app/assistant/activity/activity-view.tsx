@@ -3,18 +3,15 @@
 /**
  * Activity (productization plan §1, P7) — the receipt: what Klorn did and
  * decided today, after the fact. One timeline, newest first, grouped by the
- * part of the day. It is read-only history; the one control, "Request undo",
- * does not undo anything by itself — it puts a reversal in Approvals.
+ * part of the day. It is history; the one control, Undo, takes an action back
+ * right away, and is shown only where the server can (`undo: "available"`).
  */
 
-import Link from "next/link";
 import { useMemo, useState } from "react";
-import { useToast } from "../../../components/toast";
 import Button from "../../../components/ui/button";
 import EmptyState from "../../../components/ui/empty-state";
 import { type Segment, SegmentedControl } from "../../../components/ui/segmented-control";
 import { Skeleton, SkeletonGroup } from "../../../components/ui/skeleton";
-import { ASSISTANT_APPROVALS } from "../../../lib/home";
 import { useT } from "../../../lib/i18n";
 import { useDisplayTimeZone } from "../../../lib/use-time-zone";
 import { useReceipt } from "../../inbox/receipt/use-receipt";
@@ -50,17 +47,9 @@ const PART_KEYS: ReadonlyMap<DayPart, string> = new Map([
 
 export function ActivityView() {
   const { t, locale } = useT();
-  const { toast } = useToast();
   const timeZone = useDisplayTimeZone();
   const [filter, setFilter] = useState<Filter>("all");
-  const { receiptQuery, isUndoing, requestUndo } = useReceipt({
-    onUndoAnswer: (result) =>
-      toast(
-        t(result.ok ? "assistantHub.activity.undo.requested" : "assistantHub.activity.undo.gone"),
-        result.ok ? "success" : "error",
-      ),
-    onUndoError: () => toast(t("receipt.undo.error"), "error"),
-  });
+  const { receiptQuery, isUndoing, requestUndo } = useReceipt();
   const receipt = receiptQuery.data ?? null;
   const entries = useMemo(() => (receipt ? activityEntries(receipt) : []), [receipt]);
   const shown = filter === "all" ? entries : entries.filter((entry) => entry.kind === filter);
@@ -152,13 +141,7 @@ export function ActivityView() {
             );
           })}
           <p className="pt-4 text-role-caption text-ink-muted [word-break:keep-all]">
-            {t("assistantHub.activity.undo.hint")}{" "}
-            <Link
-              href={ASSISTANT_APPROVALS}
-              className="focus-ring rounded-chip text-accent-deep underline"
-            >
-              {t("nav.v2.openApprovals")}
-            </Link>
+            {t("assistantHub.activity.undo.hint")}
           </p>
         </>
       )}
@@ -213,17 +196,23 @@ function ActivityRow({ entry, timeZone, undoing, onUndo }: ActivityRowProps) {
           <p className="mt-0.5 break-words text-role-caption text-ink-muted">{meta.join(" · ")}</p>
         )}
       </div>
-      {kind === "handled" && (
-        <Button
-          variant="ghost"
-          size="sm"
-          loading={undoing}
-          onClick={onUndo}
-          className="-my-2 shrink-0"
-        >
-          {t("receipt.undo.request")}
-        </Button>
-      )}
+      {kind === "handled" &&
+        // Offered only where the server can take the action back.
+        (item.undo === "available" ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            loading={undoing}
+            onClick={onUndo}
+            className="-my-2 shrink-0"
+          >
+            {t("receipt.undo.request")}
+          </Button>
+        ) : (
+          <span className="shrink-0 pt-px text-role-caption text-ink-muted">
+            {item.undo === "undone" ? t("receipt.undo.undone") : t("receipt.undo.unavailable")}
+          </span>
+        ))}
     </li>
   );
 }

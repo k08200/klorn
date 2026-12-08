@@ -5,7 +5,9 @@ import { type MouseEvent, useEffect, useState } from "react";
 import { API_BASE } from "../../lib/api";
 import { captureFirstTouchAttribution, storedAttribution } from "../../lib/attribution";
 import { useT } from "../../lib/i18n";
+import { browserSessionStorage } from "../../lib/link-complete";
 import { followBoundLoginLink } from "../../lib/login-binding";
+import { rememberSocialNext } from "../../lib/social-sign-in";
 import { AppleMark, GoogleMark, NaverMark } from "./provider-marks";
 
 /**
@@ -43,6 +45,8 @@ interface ProviderButtonsProps {
   onGoogleClick: (e: MouseEvent) => void;
   /** Invite-only deployments relabel Google as the approved-user path. */
   googleLabel?: string;
+  /** /login's `?next=` (null when none): kept in this tab across the provider round trip. */
+  next: string | null;
 }
 
 export default function ProviderButtons({
@@ -50,6 +54,7 @@ export default function ProviderButtons({
   resolved,
   onGoogleClick,
   googleLabel,
+  next,
 }: ProviderButtonsProps) {
   const { t } = useT();
   const extras = EXTRA_ORDER.filter((id) => extraProviders.includes(id));
@@ -80,6 +85,10 @@ export default function ProviderButtons({
           // The native shell takes the click over; otherwise the sign-in is
           // bound to this browser (lib/login-binding.ts).
           onGoogleClick(event);
+          // A click the native shell took over never reaches the web callback.
+          if (!event.defaultPrevented) {
+            rememberSocialNext(browserSessionStorage(), next, Date.now());
+          }
           followBoundLoginLink(event, googleHref);
         }}
         className={ROW_CLASS}
@@ -104,7 +113,10 @@ export default function ProviderButtons({
               <a
                 key={id}
                 href={`${API_BASE}/api/auth/${id}/login`}
-                onClick={(event) => followBoundLoginLink(event, `${API_BASE}/api/auth/${id}/login`)}
+                onClick={(event) => {
+                  rememberSocialNext(browserSessionStorage(), next, Date.now());
+                  followBoundLoginLink(event, `${API_BASE}/api/auth/${id}/login`);
+                }}
                 className={ROW_CLASS}
               >
                 {id === "apple" ? <AppleMark /> : <NaverMark />}

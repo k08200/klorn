@@ -36,6 +36,7 @@ import { useT } from "../../../../lib/i18n";
 import { linkifyText } from "../../../../lib/linkify";
 import { useDisplayTimeZone } from "../../../../lib/use-time-zone";
 import { BackIcon, ChevronDownIcon, ChevronUpIcon } from "../../_v2/icons";
+import { DONE_KEYS, type MailEntry } from "../../_v2/mail-cleanup-model";
 import type { ReminderKey } from "../../_v2/reminders";
 import { UndoBar } from "../../_v2/undo-bar";
 import { UNDO_NOTICE_SECONDS, type useLaneMove } from "../../use-lane-move";
@@ -94,9 +95,14 @@ export interface ReaderV2Props {
   replySentCount: number;
   onArchive: () => void;
   onDelete: () => void;
+  /** MAIL_CLEANUP (PR3): the mail's clean-up entries for More; absent while off. */
+  mailEntries?: readonly MailEntry[];
+  onMailEntry?: (entry: MailEntry) => void;
   onToggleRead: () => void;
   onToggleStar: () => void;
   onUnsubscribe: () => void;
+  /** PR5 (`user.unsubscribeActions`): Unsubscribe in the header instead of More. */
+  unsubscribeInHeader: boolean;
   onRemind: (key: ReminderKey) => void;
   slots: ReaderSlots;
 }
@@ -221,7 +227,7 @@ function Notices({ laneMove, undo, busy, keyboardTriage }: ReaderV2Props) {
   const { notice, onDismiss } = undo;
 
   // The archive / delete offer leaves on its own, like the lane notice does.
-  const noticeId = notice?.gmailId ?? null;
+  const noticeId = notice?.batch?.batchId ?? notice?.gmailId ?? null;
   // biome-ignore lint/correctness/useExhaustiveDependencies: the notice's identity is the trigger; onDismiss is a fresh closure every render
   useEffect(() => {
     if (!noticeId) return;
@@ -246,7 +252,11 @@ function Notices({ laneMove, undo, busy, keyboardTriage }: ReaderV2Props) {
     return (
       <UndoBar
         raised
-        title={t(notice.action === "archive" ? "mailV2.archive.done" : "mailV2.delete.done")}
+        title={
+          notice.batch
+            ? t(DONE_KEYS[notice.batch.action].one)
+            : t(notice.action === "archive" ? "mailV2.archive.done" : "mailV2.delete.done")
+        }
         detail={notice.subject ?? undefined}
         undoLabel={undoLabel}
         busy={busy === "undo"}
@@ -320,9 +330,12 @@ export function ReaderV2(props: ReaderV2Props) {
     drafting: props.drafting,
     onArchive: props.onArchive,
     onDelete: props.onDelete,
+    mailEntries: props.mailEntries,
+    onMailEntry: props.onMailEntry,
     onToggleRead: props.onToggleRead,
     onToggleStar: props.onToggleStar,
     onUnsubscribe: props.onUnsubscribe,
+    unsubscribeInHeader: props.unsubscribeInHeader,
     onRemind: props.onRemind,
     onMoveLane: moveLane,
   };
@@ -373,6 +386,21 @@ export function ReaderV2(props: ReaderV2Props) {
             senderLabel={
               senderLabel.label && (
                 <SenderLabelMenu label={senderLabel.label} onCorrect={senderLabel.correct} />
+              )
+            }
+            unsubscribe={
+              props.unsubscribeInHeader &&
+              current.unsubscribe && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={actions.isDemo || actions.busy !== null}
+                  loading={actions.busy === "unsubscribe"}
+                  onClick={props.onUnsubscribe}
+                  className="max-rail:min-h-11"
+                >
+                  {t("emailDetail.toolbar.action.unsubscribe")}
+                </Button>
               )
             }
           />

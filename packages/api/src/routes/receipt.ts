@@ -10,6 +10,11 @@
  *   - pushed:    items that triggered a push notification
  *   - auto:      items that were auto-handled without asking the user
  *   - summary:   aggregate counts + narrative
+ *   Each auto item carries `undo`: available / undone / unavailable.
+ *
+ * POST /api/inbox/receipt/undo/:pendingActionId
+ *   Takes an auto-handled action back now, when it has an inverse
+ *   (agentcore/receipt-undo.ts). Otherwise refused; never a new proposal.
  *
  * This is how EVE/Klorn builds trust: not by showing what it did,
  * but by being transparent about what it *didn't* interrupt you with.
@@ -22,10 +27,14 @@
  */
 
 import type { DailyReceipt, ReceiptItem, ReceiptUndoResponse } from "@klorn/contract";
-import type { Prisma } from "@prisma/client";
 import type { FastifyInstance } from "fastify";
+import {
+  type ReceiptUndoOutcome,
+  receiptUndoState,
+  undoReceiptAction,
+} from "../agentcore/receipt-undo.js";
 import { getUserId, requireAuth } from "../auth.js";
-import { requireAppAccess, requireEntitled } from "../billing/entitlement-guard.js";
+import { requireAppAccess } from "../billing/entitlement-guard.js";
 import { prisma } from "../db.js";
 import { localDayUtcRange } from "../time-zone.js";
 import { getUserTimeZone } from "../user-timezone.js";
@@ -33,9 +42,12 @@ import { getUserTimeZone } from "../user-timezone.js";
 export async function receiptRoutes(app: FastifyInstance) {
   // Plugin-level auth + paywall gate (the per-route requireAuth below is kept
   // and idempotent). Both guards run after requireAuth so request.userId is
-  // set; both are no-ops pre-launch. Reading the daily receipt is open to the
-  // free tier (requireAppAccess); /undo proposes reversing an executed action,
-  // so it carries its own requireEntitled.
+  // set; both are no-ops pre-launch. Reading the daily receipt and taking back
+  // an executed action (/undo) are open to the free tier (requireAppAccess): a
+  // FREE user can always take back what Klorn did on their behalf (founder
+  // rule, launch audit A6). /undo runs only a dedicated inverse
+  // (agentcore/receipt-undo.ts), never the original tool, so it cannot re-run
+  // a paid action.
   app.addHook("preHandler", requireAuth);
   app.addHook("preHandler", requireAppAccess);
 
@@ -96,9 +108,26 @@ export async function receiptRoutes(app: FastifyInstance) {
         status: "EXECUTED",
         updatedAt: { gte: todayStart, lt: todayEnd },
       },
-      select: { id: true, toolName: true, reasoning: true, updatedAt: true },
+      select: {
+        id: true,
+        toolName: true,
+        toolArgs: true,
+        reasoning: true,
+        updatedAt: true,
+        undoneAt: true,
+      },
       orderBy: { updatedAt: "asc" },
     });
+    // Whether each one really ran, and with what result: Undo is offered only
+    // for an action whose inverse can run (agentcore/receipt-undo.ts).
+    const outboxes =
+      autoActions.length === 0
+        ? []
+        : await prisma.actionOutbox.findMany({
+            where: { userId, pendingActionId: { in: autoActions.map((a) => a.id) } },
+            select: { pendingActionId: true, status: true, result: true },
+          });
+    const outboxByAction = new Map(outboxes.map((o) => [o.pendingActionId, o]));
 
     // Fetch silenced email processing logs (SHADOW mode)
     const shadowLogs = await prisma.emailProcessingLog.findMany({
@@ -153,6 +182,12 @@ export async function receiptRoutes(app: FastifyInstance) {
       type: "DECISION",
       tierReason: "Auto-executed — low risk, pre-approved",
       surfacedAt: a.updatedAt.toISOString(),
+      undo: receiptUndoState({
+        toolName: a.toolName,
+        toolArgs: a.toolArgs,
+        undoneAt: a.undoneAt,
+        outbox: outboxByAction.get(a.id) ?? null,
+      }),
     }));
 
     // Silent email signals
@@ -189,51 +224,61 @@ export async function receiptRoutes(app: FastifyInstance) {
     };
   });
 
-  // Mark an auto-handled item for undo (surfaces a new PendingAction to reverse it)
+  // Take back an auto-handled action now: the click is the user's consent, so
+  // there is no second approval. Idempotent; refused when there is no inverse.
   app.post(
     "/undo/:pendingActionId",
-    { preHandler: [requireAuth, requireEntitled] },
-    async (request): Promise<ReceiptUndoResponse> => {
+    {
+      preHandler: requireAuth,
+      schema: { params: undoParamsSchema },
+      // Open to FREE and it reaches a mail or calendar provider: bound it.
+      config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
+    },
+    async (request, reply) => {
       const userId = getUserId(request);
       const { pendingActionId } = request.params as { pendingActionId: string };
-
-      const action = await prisma.pendingAction.findFirst({
-        where: { id: pendingActionId, userId, status: "EXECUTED" },
-        select: { id: true, toolName: true, toolArgs: true, conversationId: true },
-      });
-
-      if (!action) {
-        return { ok: false, message: "Action not found or already undone." };
-      }
-
-      // Create a reverse proposal in the same conversation
-      const undoMessage = await prisma.message.create({
-        data: {
-          conversationId: action.conversationId,
-          role: "ASSISTANT",
-          content: `You requested an undo for the action: **${action.toolName.replace(/_/g, " ")}**. Tap Approve to reverse it.`,
-          metadata: { source: "agent", hasAction: true },
-        },
-      });
-
-      await prisma.pendingAction.create({
-        data: {
-          conversationId: action.conversationId,
-          messageId: undoMessage.id,
-          userId,
-          toolName: `undo_${action.toolName}`,
-          // Reuse the original toolArgs payload verbatim; cast through
-          // Prisma.InputJsonValue because the read type is JsonValue
-          // (includes JsonNull) while writes need InputJsonValue.
-          toolArgs: (action.toolArgs ?? {}) as Prisma.InputJsonValue,
-          reasoning: `Undo requested for: ${action.toolName.replace(/_/g, " ")}`,
-        },
-      });
-
-      return { ok: true, message: "Undo proposal created — check your inbox." };
+      const outcome = await undoReceiptAction(userId, pendingActionId);
+      const answer = UNDO_ANSWERS[outcome];
+      return reply.code(answer.status).send(answer.body);
     },
   );
 }
+
+const undoParamsSchema = {
+  type: "object",
+  required: ["pendingActionId"],
+  properties: { pendingActionId: { type: "string", minLength: 1, maxLength: 64 } },
+} as const;
+
+/**
+ * Fixed answers: never a provider's or the database's text. A not-found answer
+ * is the same for a missing id and another user's (ownership-not-found guard).
+ */
+const UNDO_ANSWERS: Readonly<
+  Record<ReceiptUndoOutcome, { status: number; body: ReceiptUndoResponse }>
+> = {
+  undone: { status: 200, body: { ok: true, code: "UNDONE", message: "Undone." } },
+  already_undone: {
+    status: 200,
+    body: { ok: true, code: "ALREADY_UNDONE", message: "This was already undone." },
+  },
+  not_found: {
+    status: 404,
+    body: { ok: false, code: "NOT_FOUND", message: "Action not found." },
+  },
+  not_undoable: {
+    status: 409,
+    body: { ok: false, code: "NOT_UNDOABLE", message: "This action can't be undone." },
+  },
+  running: {
+    status: 409,
+    body: { ok: false, code: "UNDO_RUNNING", message: "This action is already being undone." },
+  },
+  failed: {
+    status: 502,
+    body: { ok: false, code: "UNDO_FAILED", message: "Could not undo this action. Try again." },
+  },
+};
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 

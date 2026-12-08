@@ -40,7 +40,10 @@ export interface ApprovalModel {
   id: string;
   /** i18n key of the action's name ("Send email"). */
   titleKey: string;
-  /** The proposal reverses an earlier action (receipt "Request undo"). */
+  /**
+   * A retired receipt-undo proposal (`undo_<tool>`): nothing can run it and the
+   * server refuses to approve it (410). Undo now runs directly from Activity.
+   */
   undo: boolean;
   /** Approving sends mail. A sent mail cannot be taken back. */
   sendsMail: boolean;

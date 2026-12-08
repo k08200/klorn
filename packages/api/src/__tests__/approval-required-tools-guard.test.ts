@@ -107,7 +107,10 @@ describe("calendar changes need per-action approval", () => {
     // A new one must either go through the executor's approval check or be a
     // route where the user acts on that one event. Add it here only then.
     // (routes/smart-actions.ts saves through routes/calendar.ts's
-    // createUserCalendarEvent, after the user taps Save on that one event.)
+    // createUserCalendarEvent, after the user taps Save on that one event.
+    // agentcore/receipt-undo.ts deletes only the one event an executed
+    // create_event made, after the user taps Undo on that action; its id comes
+    // from the executor's own result.)
     const callers = sourceFiles()
       .filter(
         ([path, text]) =>
@@ -118,6 +121,10 @@ describe("calendar changes need per-action approval", () => {
       .map(([path]) => path)
       .sort();
 
-    expect(callers).toEqual(["agentcore/tool-executor.ts", "routes/calendar.ts"]);
+    expect(callers).toEqual([
+      "agentcore/receipt-undo.ts",
+      "agentcore/tool-executor.ts",
+      "routes/calendar.ts",
+    ]);
   });
 });

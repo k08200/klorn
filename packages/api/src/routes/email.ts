@@ -30,6 +30,7 @@ import {
   laneReadsEnabled,
   MULTI_INBOX_SYNC_ENABLED,
   providerInboxSelectorEnabled,
+  unsubscribeActionsOpenTo,
 } from "../config.js";
 import { prisma } from "../db.js";
 import { escapeLikePattern } from "../db-like.js";
@@ -90,6 +91,11 @@ import { NOT_KLORN_ADDRESS } from "../mail/klorn-mailbox.js";
 import { hasAnyMailSource } from "../mail/mail-source.js";
 import { getMeetingContext } from "../mail/meeting-context.js";
 import { needsReplyReasonText } from "../mail/needs-reply-reason-strings.js";
+import {
+  looksLikeListMail,
+  READER_HEADERS_TIMEOUT_MS,
+  withLazyListUnsubscribe,
+} from "../mail/outlook-list-unsubscribe.js";
 import { isPublicMailboxDomain } from "../mail/public-mailbox-domains.js";
 import { offeredDraftFor } from "../mail/reply-state.js";
 import { getSenderDossier } from "../mail/sender-dossier.js";
@@ -99,6 +105,7 @@ import {
   normalizeTriagePriorities,
 } from "../mail/triage-priorities.js";
 import { unsubscribeFromEmail } from "../mail/unsubscribe-action.js";
+import { recordUnsubscribeIfOpen } from "../mail/unsubscribe-ledger.js";
 import { noteEmailBellRowsRead } from "../notify/email-bell.js";
 import { senderEmail } from "../notify/notification-format.js";
 import { LANG_QUERY_PROPERTY, readerLanguageFor } from "../notify/request-language.js";
@@ -1052,6 +1059,9 @@ export async function emailRoutes(app: FastifyInstance) {
         new Set(emails.map((e) => senderEmail(e.from)).filter(Boolean)),
       );
       const trustMap = await getTrustScoresBulk(uid, senderAddresses);
+      // Mail clean-up PR5 follow-up: the row menu offers Unsubscribe… on list mail.
+      // Only while those actions are open to the user; off, the rows are unchanged.
+      const unsubscribeOpen = unsubscribeActionsOpenTo(uid);
       const mapped = emails.map((e) => {
         const actionItems = parseJsonArray(e.actionItems);
         const candidateProfile = candidateProfiles[e.id] ?? null;
@@ -1109,6 +1119,9 @@ export async function emailRoutes(app: FastifyInstance) {
               }
             : null,
           candidateIntake,
+          ...(unsubscribeOpen
+            ? { unsubscribable: Boolean(e.listUnsubscribeUrl || e.listUnsubscribeMailto) }
+            : {}),
         };
       });
 
@@ -1393,6 +1406,12 @@ export async function emailRoutes(app: FastifyInstance) {
     });
 
     if (dbEmail) {
+      // An Outlook mail that reads like list mail has its List-Unsubscribe headers
+      // read on its first open, with a short wait (LIST_UNSUBSCRIBE_ALL_PROVIDERS;
+      // the row itself for every other mail).
+      const listTargets = looksLikeListMail(dbEmail.body ?? dbEmail.snippet)
+        ? await withLazyListUnsubscribe(uid, dbEmail, READER_HEADERS_TIMEOUT_MS)
+        : dbEmail;
       // Reading a mail never changes the mail's own read state. Mark-as-read
       // is explicit — many users rely on unread as a work queue — so it lives
       // on PATCH /:id/read, never on this GET (link prefetchers fetch GETs).
@@ -1471,11 +1490,11 @@ export async function emailRoutes(app: FastifyInstance) {
         // Most-automatic method available; null = no List-Unsubscribe header
         // (or the row predates the columns and hasn't re-synced) — the
         // client renders no unsubscribe affordance.
-        unsubscribe: dbEmail.listUnsubscribeOneClick
+        unsubscribe: listTargets.listUnsubscribeOneClick
           ? ("one-click" as const)
-          : dbEmail.listUnsubscribeMailto
+          : listTargets.listUnsubscribeMailto
             ? ("mailto" as const)
-            : dbEmail.listUnsubscribeUrl
+            : listTargets.listUnsubscribeUrl
               ? ("link" as const)
               : null,
         priority: dbEmail.priority,
@@ -1907,21 +1926,27 @@ export async function emailRoutes(app: FastifyInstance) {
     async (request, reply) => {
       const { id } = request.params as { id: string };
       const uid = getUserId(request);
-      const dbEmail = await prisma.emailMessage.findFirst({
+      const found = await prisma.emailMessage.findFirst({
         where: { userId: uid, OR: [{ id }, { gmailId: id }] },
         select: {
           id: true,
+          gmailId: true,
           linkedInboxAccountId: true,
           listUnsubscribeMailto: true,
           listUnsubscribeUrl: true,
           listUnsubscribeOneClick: true,
         },
       });
-      if (!dbEmail) return reply.code(404).send({ error: "Email not found" });
+      if (!found) return reply.code(404).send({ error: "Email not found" });
+      // An Outlook mail whose headers were never read is read now (PR5; no-op otherwise).
+      const dbEmail = await withLazyListUnsubscribe(uid, found);
       const outcome = await unsubscribeFromEmail(uid, dbEmail);
       if (!outcome.ok) return reply.code(outcome.statusCode).send({ error: outcome.error });
       // A handed-back browser link (done: false) is not an unsubscribe yet.
-      if (outcome.body.done) noteEmailOutcome(uid, dbEmail.id, "UNSUBSCRIBED");
+      if (outcome.body.done) {
+        noteEmailOutcome(uid, dbEmail.id, "UNSUBSCRIBED");
+        await recordUnsubscribeIfOpen(uid, dbEmail);
+      }
       return outcome.body;
     },
   );

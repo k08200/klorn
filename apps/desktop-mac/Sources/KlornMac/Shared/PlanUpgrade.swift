@@ -6,8 +6,10 @@ import SwiftUI
 /// Every signup starts on FREE; Pro is bought on the web (founder decision
 /// 2026-10-24). The Mac app has no billing screen, so a needs-Pro notice
 /// without a link is a dead end: each one carries `UpgradeToProLink`, which
-/// opens the web billing page in the default browser. Outside sign-in, the app
-/// links into the Klorn web app only here and in `ReplyApprovalsLink`.
+/// opens the web billing page in the default browser, as does the plan row
+/// in Settings ▸ Accounts (`PlanRow`). Only a 403 `ENTITLEMENT_REQUIRED`
+/// (`APIError.entitlementRequired`) is a needs-Pro refusal. Outside sign-in,
+/// the app links into the Klorn web app only here and in `ReplyApprovalsLink`.
 enum PlanUpgrade {
     static let billingPath = "/billing"
 
@@ -41,7 +43,7 @@ enum ActionFailure: Equatable, Sendable {
     case needsPro
 
     static func classify(_ error: Error) -> ActionFailure {
-        if case APIError.forbidden = error { return .needsPro }
+        if case APIError.entitlementRequired = error { return .needsPro }
         return .failed
     }
 }

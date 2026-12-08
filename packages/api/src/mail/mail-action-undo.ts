@@ -21,14 +21,14 @@ import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import type { InboxProviderName } from "./inbox-credentials.js";
 import { INLINE_LIMIT, relabelRows, UNDO_STEP_OF } from "./mail-action-apply.js";
 import { runInBackground, STALE_CLAIM_MS } from "./mail-action-drain.js";
-import { LEAVES_INBOX, type MailAction, settleItems } from "./mail-action-ledger.js";
+import { LEAVES_INBOX, MAIL_ACTIONS, type MailAction, settleItems } from "./mail-action-ledger.js";
 import { type RunTarget, runProviderStep } from "./mail-action-runners.js";
 
 export type UndoResult =
   | { kind: "not_found" }
   | {
       kind: "refused";
-      code: "BATCH_RUNNING" | "UNDO_RUNNING" | "ALREADY_UNDONE" | "UNDO_EXPIRED";
+      code: "BATCH_RUNNING" | "UNDO_RUNNING" | "ALREADY_UNDONE" | "UNDO_EXPIRED" | "NOT_UNDOABLE";
     }
   | { kind: "running" }
   | { kind: "done"; restored: number; failed: Array<{ id: string; code: string }>; late: number };
@@ -218,7 +218,9 @@ async function claimUndo(userId: string, batchId: string, now: Date): Promise<bo
         { status: "UNDOING", claimedAt: { lt: new Date(now.getTime() - STALE_CLAIM_MS) } },
       ],
     },
-    data: { status: "UNDOING", claimedAt: now },
+    // dayKey: a sender block's arrival batch is detached once its undo starts,
+    // so mail the block moves later that day goes to a fresh batch (PR4).
+    data: { status: "UNDOING", claimedAt: now, dayKey: null },
   });
   return claimed.count === 1;
 }
@@ -240,6 +242,10 @@ export async function undoMailBatch(
     action: found.action as MailAction,
     createdAt: found.createdAt,
   };
+  // An unsubscribe is in the ledger too (unsubscribe-ledger.ts), but nothing undoes it.
+  if (!(MAIL_ACTIONS as readonly string[]).includes(found.action)) {
+    return { kind: "refused", code: "NOT_UNDOABLE" };
+  }
   if (options.allow && !options.allow(batch.action)) return { kind: "not_found" };
   if (found.status === "RUNNING") return { kind: "refused", code: "BATCH_RUNNING" };
   if (found.undoneAt) return { kind: "refused", code: "ALREADY_UNDONE" };

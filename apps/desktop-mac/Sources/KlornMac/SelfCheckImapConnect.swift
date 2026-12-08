@@ -127,8 +127,10 @@ func imapConnectSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
     check("404 → iCloud Mail not available yet (flag off)", failure(404, nil, nil) == .unavailable)
     check("an unknown 400 never shows raw server text", failure(400, nil, "odd") == .generic)
     check("a bare 500 → the generic failure", failure(500, nil, nil) == .generic)
-    check("403 (second mailbox on Free) → needs Pro",
-          ImapConnectFailure.classify(APIError.forbidden) == .needsPro)
+    check("403 ENTITLEMENT_REQUIRED (second mailbox on Free) → needs Pro; another 403 → generic",
+          ImapConnectFailure.classify(APIError.entitlementRequired) == .needsPro
+              && failure(403, "ENTITLEMENT_REQUIRED", "x") == .needsPro
+              && failure(403, nil, nil) == .generic)
     check("offline → offline",
           ImapConnectFailure.classify(APIError.transport("x", code: URLError.notConnectedToInternet.rawValue))
               == .offline)
