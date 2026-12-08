@@ -1,32 +1,53 @@
 # How Klorn compares to other AI email tools
 
-Factual positioning against the tools Klorn is most often compared with. Written to be quotable: every claim about Klorn is verifiable in this repository; claims about other products are limited to their public positioning, not benchmarks we haven't run.
+This page covers Klorn and three tools it's often compared with. You can check
+how Klorn works in this repository. The notes about other products are brief
+summaries of how they describe themselves. They aren't test results and may be
+out of date, so check each product's website.
 
-## The one-line difference
+## In short
 
-Most AI email tools are **compose-first**: they help you write and process more mail, faster. Klorn is **triage-first**: it decides what deserves your attention at all, shows the reason for every decision, turns your corrections into sender rules, and acts only inside rules you set. The output is fewer interruptions, not faster ones.
+Klorn focuses on triage. It sorts mail into five lanes and stores a reason when
+it judges an email. If you repeatedly move a sender's mail to `PUSH` or
+`QUEUE`, it can learn to do the same. Some features can act for you. The
+[README](../README.md#what-klorn-can-send) explains what Klorn can send, and
+its limits.
 
 ## Comparison
 
 | | **Klorn** | Superhuman | Shortwave | Fyxer |
 | --- | --- | --- | --- | --- |
-| Core approach | Attention firewall: five lanes (Push / Meeting / Queue / Info / Silent), every row shows why | Speed-focused email client with AI assist | AI-native email client with search/chat | AI executive assistant drafting replies |
-| Decision transparency | Every classification carries its reason; corrections become sender rules; no headline accuracy is quoted (see below) | — | — | — |
-| Unattended sending | Only in an explicit AUTO mode, only for eligible mail, under user-written guidelines; every send writes a receipt pinning a payload hash. Default is approval-gated | n/a (client) | n/a (client) | Drafts in your voice for review |
-| Meetings | Calendar cross-check on scheduling mail: proposed slot, conflicts, sender availability, and slots verified free for both sides | Calendar features in client | Calendar in client | — |
-| Source & hosting | **Open source (AGPLv3), self-hostable end to end** | Closed | Closed | Closed |
-| AI spend control | Daily AI budget per plan — a runaway loop is stopped, not billed | Subscription | Subscription tiers | Subscription |
-| Agent access | The inbox is an MCP server: read-only tools (list, read, classify, briefing) behind a dedicated API key; nothing over MCP can send, delete or archive | — | — | — |
-| Platforms | macOS app, web, Windows beta; Gmail (OAuth) + Naver (IMAP), multiple inboxes | macOS/iOS/web | Web/mobile | Works atop Gmail/Outlook |
+| Main focus | Sorting mail into five lanes: `PUSH`, `MEETING`, `QUEUE`, `INFO` and `SILENT` | Fast email client with AI features | Email client with AI search and chat | AI assistant that drafts replies |
+| Reasons and learning | Stores a reason when it judges mail. Some screens don't show it. Repeated moves to `PUSH` or `QUEUE` can create a shortcut for that sender | — | — | — |
+| Automatic replies | Optional, through rules you create or `AUTO` mode. You don't review each reply. [Checks and limits](../README.md#what-klorn-can-send) | — | — | Drafts for you to review |
+| Meetings | Checks proposed times for conflicts and suggests other times, using the calendar data it has. It may not have the sender's calendar | Calendar features | Calendar | — |
+| Source and hosting | AGPLv3. You can self-host the web app and API. The Windows app works only with the hosted service | Closed source | Closed source | Closed source |
+| AI spending | Daily limits on AI that runs on Klorn's key. If you use your own key, your provider bills you | Subscription | Subscription | Subscription |
+| MCP | Can read mail and calendar events, classify mail and create briefings. By default, it can't send, delete or archive mail. A briefing can save a note and notify you. [More about MCP](../README.md#mcp) | — | — | — |
+| Platforms | Web, Mac and Windows beta. [Supported accounts](../README.md#accounts) depend on the server's settings | macOS, iOS, web | Web, mobile | Works with Gmail and Outlook |
 
-Blank cells mean "not that product's focus," not a deficiency; the rows are the axes Klorn is built around.
+"—" means this page doesn't compare that feature. It doesn't mean the product
+lacks it.
 
-## What Klorn deliberately does not do
+## Accuracy and privacy
 
-- It does not send, delete, or forward anything without explicit approval (or, in AUTO mode, outside your written guidelines) — every outbound action carries a receipt pinning a hash of exactly what left. (It is a content hash, not a cryptographic signature — `attention-floor.ts` uses `createHash`, and the word "signed" was never ours to use.)
-- It does not read your mail on someone else's server if you don't want it to: the entire stack is AGPLv3 and self-hostable.
-- It does not claim accuracy it hasn't measured: the committed, PII-scrubbed [`eval/real-eval-set.json`](../packages/api/eval/real-eval-set.json) (runnable with `pnpm eval:real`) predates the Meeting and Info lanes, so it is being re-labelled and no headline percentage from it is quotable until then. `pnpm eval:judge` runs a different file — the synthetic gate set behind the CI gate — and reports a different number.
+- **Accuracy:** The README includes [results](../README.md#measured-results)
+  for synthetic and real mail, including poor ones. The real-mail set is
+  small, comes from one inbox and has no `MEETING` labels. Most of its labels
+  are from before Klorn had five lanes, so it isn't a measure of current
+  accuracy. Run it with `pnpm --filter @klorn/api eval:real`, and the
+  synthetic set with `pnpm --filter @klorn/api eval:judge`. Both can make paid
+  API calls.
+- **Receipts:** A receipt contains a hash of an email's recipient, subject and
+  body. It isn't a digital signature, doesn't prove that you saw the email, and
+  isn't used or saved for every send. See
+  [SECURITY.md](../SECURITY.md#checks-before-sending).
+- **Privacy:** You can self-host the web app and API. Depending on your
+  settings, AI and notification services may still receive email content. To
+  keep AI processing on your own hardware, follow the
+  [local LLM instructions](../README.md#local-llm).
 
 ## Corrections
 
-If you maintain a comparison or directory listing and something here contradicts it, the canonical facts are this repository and [klorn.ai/llms.txt](https://klorn.ai/llms.txt). Corrections welcome: k0820086@gmail.com.
+If this page doesn't match the code, trust the code. Send corrections to
+k0820086@gmail.com.

@@ -271,8 +271,11 @@ Read tools. A key or connected app sees these:
 
 The account's plan can remove tools from this list.
 
-Write tools are not available in production yet. Every key and connected app
-acts as read-only today. Nothing over MCP can send, delete or archive mail.
+Write tools are not available in production yet: every key and connected app
+acts as read-only on hosted Klorn today. A server that turns them on
+(`MCP_WRITE_TOOLS_ENABLED`) lets a read-and-write key or connected app mark mail
+as read, change its lane or create a draft. MCP has no tool to send, delete or
+archive mail.
 
 ## Security
 
