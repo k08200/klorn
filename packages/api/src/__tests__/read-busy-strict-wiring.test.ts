@@ -62,7 +62,11 @@ describe("readBusyStrict wiring to the database and Google", () => {
       select: { id: true },
     });
     expect(m.googleCalendar).toHaveBeenCalledWith({ version: "v3", auth: { tag: "primary-auth" } });
-    expect(m.calendarListList.mock.calls[0]?.[1]).toEqual({ timeout: 10_000, retry: false });
+    expect(m.calendarListList.mock.calls[0]?.[1]).toEqual({
+      timeout: expect.any(Number),
+      retry: false,
+    });
+    expect(m.getAuthedClient).toHaveBeenCalledWith("u-1", { markUnusable: false });
   });
 
   it("asks only the user's own LOCAL rows that overlap the window", async () => {
@@ -115,6 +119,11 @@ describe("readBusyStrict wiring to the database and Google", () => {
       expect.objectContaining({ where: { id: "la-1", userId: "u-1" } }),
     );
     expect(m.googleCalendar).toHaveBeenCalledWith({ version: "v3", auth: { tag: "linked" } });
+    expect(m.buildLinkedCalendarClient).toHaveBeenCalledWith(
+      "u-1",
+      { id: "la-1", email: "w@example.com" },
+      { markUnusable: false },
+    );
   });
 
   it("calls a linked account that vanished between the two reads not-connected", async () => {

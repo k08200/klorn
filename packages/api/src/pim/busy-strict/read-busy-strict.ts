@@ -20,7 +20,11 @@ import type { CalendarProvider } from "@prisma/client";
 import { google } from "googleapis";
 import { prisma } from "../../db.js";
 import { buildLinkedCalendarClient, getAuthedClient } from "../../mail/gmail.js";
-import { type GoogleBusyApi, readGoogleBusyStrict } from "./google-busy-strict.js";
+import {
+  DEFAULT_READ_BUDGET_MS,
+  type GoogleBusyApi,
+  readGoogleBusyStrict,
+} from "./google-busy-strict.js";
 import {
   type BusyWindow,
   type ExcludedEvent,
@@ -69,6 +73,8 @@ export async function readBusyStrict(
 ): Promise<StrictBusyResult> {
   if (!validWindow(window)) return unreadable("window", "bad-window");
   const exclude = options.exclude ?? [];
+  // One deadline for the whole read, across every account.
+  const deadline = Date.now() + DEFAULT_READ_BUDGET_MS;
 
   let accounts: StrictLinkedAccount[];
   try {
@@ -90,15 +96,15 @@ export async function readBusyStrict(
 
   const busy: StrictBusyInterval[] = [];
   const read: ReadCalendar[] = [];
-  const google: Array<{ source: string; api: () => Promise<GoogleBusyApi | null> }> = [
+  const googleAccounts: Array<{ source: string; api: () => Promise<GoogleBusyApi | null> }> = [
     ...(primary === "none" ? [] : [{ source: PRIMARY_SOURCE, api: async () => primary }]),
     ...accounts.map((account) => ({
       source: `google:${account.id}`,
       api: () => deps.linkedGoogle(userId, account),
     })),
   ];
-  for (const { source, api } of google) {
-    const result = await readOneGoogle(source, api, window, exclude);
+  for (const { source, api } of googleAccounts) {
+    const result = await readOneGoogle(source, api, window, exclude, deadline);
     if (!result.ok) return result;
     busy.push(...result.busy);
     read.push(...result.read);
@@ -134,6 +140,7 @@ async function readOneGoogle(
   connect: () => Promise<GoogleBusyApi | null>,
   window: BusyWindow,
   exclude: readonly ExcludedEvent[],
+  deadline: number,
 ): Promise<StrictBusyResult> {
   let api: GoogleBusyApi | null;
   try {
@@ -142,7 +149,7 @@ async function readOneGoogle(
     return unreadable(source, failureReason(err));
   }
   if (!api) return unreadable(source, "not-connected");
-  return readGoogleBusyStrict(api, source, window, exclude);
+  return readGoogleBusyStrict(api, source, window, exclude, deadline);
 }
 
 async function readLocal(
@@ -189,7 +196,8 @@ const defaultDeps: StrictBusyDeps = {
       select: { id: true },
     });
     if (!login) return "none";
-    const auth = await getAuthedClient(userId);
+    // markUnusable: false: a read never blanks the login or notifies the user.
+    const auth = await getAuthedClient(userId, { markUnusable: false });
     return auth ? googleBusyApi(auth) : null;
   },
   linkedAccounts(userId) {
@@ -205,7 +213,7 @@ const defaultDeps: StrictBusyDeps = {
       select: { id: true, email: true, accessToken: true, refreshToken: true, expiresAt: true },
     });
     if (!row) return null;
-    const linked = buildLinkedCalendarClient(userId, row);
+    const linked = buildLinkedCalendarClient(userId, row, { markUnusable: false });
     return linked ? googleBusyApi(linked.client) : null;
   },
   localEvents(userId, window) {

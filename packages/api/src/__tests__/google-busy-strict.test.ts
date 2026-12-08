@@ -274,6 +274,7 @@ describe("readGoogleBusyStrict: every calendar, or nothing", () => {
                 {
                   id: "klorn-hold-1",
                   status: "tentative",
+                  organizer: { self: true },
                   start: { dateTime: "2026-12-10T05:00:00Z" },
                   end: { dateTime: "2026-12-10T06:00:00Z" },
                 },
@@ -412,5 +413,254 @@ describe("readGoogleBusyStrict: what counts as busy in an event list", () => {
 
     expect(eventsList).toHaveBeenCalledTimes(2);
     expect(result.ok && result.busy).toHaveLength(2);
+  });
+});
+
+describe("readGoogleBusyStrict: review fixes", () => {
+  const timed = {
+    start: { dateTime: "2026-12-10T05:00:00Z" },
+    end: { dateTime: "2026-12-10T06:00:00Z" },
+  };
+
+  it('resolves an exclusion aimed at "primary" to the account\'s primary calendar', async () => {
+    const { api, freebusyQuery } = fakeApi({
+      calendarPages: [{ items: [{ id: "me@example.com", primary: true } as { id: string }] }],
+      events: {
+        "me@example.com": {
+          timeZone: "UTC",
+          pages: [{ items: [{ id: "hold", organizer: { self: true }, ...timed }] }],
+        },
+      },
+    });
+
+    const result = await readGoogleBusyStrict(api, SOURCE, WINDOW, [
+      { source: SOURCE, calendarId: "primary", eventId: "hold" },
+    ]);
+
+    expect(freebusyQuery).not.toHaveBeenCalled();
+    expect(result).toEqual({
+      ok: true,
+      busy: [],
+      read: [{ source: SOURCE, calendarId: "me@example.com", via: "events" }],
+    });
+  });
+
+  it("is incomplete when an exclusion names a calendar the account doesn't list", async () => {
+    const { api } = fakeApi({});
+
+    expect(
+      await readGoogleBusyStrict(api, SOURCE, WINDOW, [
+        { source: SOURCE, calendarId: "gone@group.calendar.google.com", eventId: "hold" },
+      ]),
+    ).toEqual({ ok: false, source: SOURCE, reason: "incomplete" });
+  });
+
+  it("drops an excluded ID only on an event the user organizes; someone else's event with that ID stays busy", async () => {
+    const { api } = fakeApi({
+      events: {
+        "me@example.com": {
+          timeZone: "UTC",
+          pages: [{ items: [{ id: "hold", organizer: { self: false }, ...timed }] }],
+        },
+      },
+    });
+
+    const result = await readGoogleBusyStrict(api, SOURCE, WINDOW, [
+      { source: SOURCE, calendarId: "me@example.com", eventId: "hold" },
+    ]);
+
+    expect(result.ok && result.busy).toHaveLength(1);
+  });
+
+  it("does not drop the instances of a series whose master ID is excluded: only the exact ID", async () => {
+    const { api } = fakeApi({
+      events: {
+        "me@example.com": {
+          timeZone: "UTC",
+          pages: [
+            {
+              items: [
+                {
+                  id: "hold_20261210T050000Z",
+                  recurringEventId: "hold",
+                  organizer: { self: true },
+                  ...timed,
+                },
+              ],
+            },
+          ],
+        },
+      },
+    });
+
+    const result = await readGoogleBusyStrict(api, SOURCE, WINDOW, [
+      { source: SOURCE, calendarId: "me@example.com", eventId: "hold" },
+    ]);
+
+    expect(result.ok && result.busy).toHaveLength(1);
+  });
+
+  it("treats a zero-length event as no busy time instead of failing the read", async () => {
+    const { api } = fakeApi({
+      events: {
+        "me@example.com": {
+          timeZone: "UTC",
+          pages: [
+            {
+              items: [
+                {
+                  id: "z",
+                  start: { dateTime: "2026-12-10T05:00:00Z" },
+                  end: { dateTime: "2026-12-10T05:00:00Z" },
+                },
+              ],
+            },
+          ],
+        },
+      },
+    });
+
+    const result = await readGoogleBusyStrict(api, SOURCE, WINDOW, [
+      { source: SOURCE, calendarId: "me@example.com", eventId: "x" },
+    ]);
+
+    expect(result).toEqual({
+      ok: true,
+      busy: [],
+      read: [{ source: SOURCE, calendarId: "me@example.com", via: "events" }],
+    });
+  });
+
+  it("is still incomplete for an event that ends before it starts", async () => {
+    const { api } = fakeApi({
+      events: {
+        "me@example.com": {
+          timeZone: "UTC",
+          pages: [
+            {
+              items: [
+                {
+                  id: "b",
+                  start: { dateTime: "2026-12-10T06:00:00Z" },
+                  end: { dateTime: "2026-12-10T05:00:00Z" },
+                },
+              ],
+            },
+          ],
+        },
+      },
+    });
+
+    expect(
+      await readGoogleBusyStrict(api, SOURCE, WINDOW, [
+        { source: SOURCE, calendarId: "me@example.com", eventId: "x" },
+      ]),
+    ).toEqual({ ok: false, source: SOURCE, reason: "incomplete" });
+  });
+
+  it("is incomplete for a time zone name that doesn't exist", async () => {
+    const { api } = fakeApi({
+      events: {
+        "me@example.com": {
+          timeZone: "Not/AZone",
+          pages: [
+            { items: [{ id: "a", start: { date: "2026-12-10" }, end: { date: "2026-12-11" } }] },
+          ],
+        },
+      },
+    });
+
+    expect(
+      await readGoogleBusyStrict(api, SOURCE, WINDOW, [
+        { source: SOURCE, calendarId: "me@example.com", eventId: "x" },
+      ]),
+    ).toEqual({ ok: false, source: SOURCE, reason: "incomplete" });
+  });
+
+  it("places an all-day event across a DST change at each day's own midnight", async () => {
+    const { api } = fakeApi({
+      events: {
+        "me@example.com": {
+          timeZone: "America/New_York",
+          pages: [
+            { items: [{ id: "a", start: { date: "2026-11-01" }, end: { date: "2026-11-02" } }] },
+          ],
+        },
+      },
+    });
+
+    const result = await readGoogleBusyStrict(api, SOURCE, WINDOW, [
+      { source: SOURCE, calendarId: "me@example.com", eventId: "x" },
+    ]);
+
+    expect(result.ok && result.busy).toEqual([
+      {
+        start: new Date("2026-11-01T04:00:00Z"),
+        end: new Date("2026-11-02T05:00:00Z"),
+        source: SOURCE,
+      },
+    ]);
+  });
+
+  it("reads every calendar of a freebusy batch answered with no calendars from its event list", async () => {
+    const { api, eventsList } = fakeApi({
+      calendarPages: [{ items: [{ id: "a@example.com" }, { id: "b@example.com" }] }],
+      freebusy: () => null as unknown as Record<string, never>,
+      events: {
+        "a@example.com": { timeZone: "UTC", pages: [{ items: [] }] },
+        "b@example.com": { timeZone: "UTC", pages: [{ items: [] }] },
+      },
+    });
+
+    const result = await readGoogleBusyStrict(api, SOURCE, WINDOW, []);
+
+    expect(eventsList).toHaveBeenCalledTimes(2);
+    expect(result.ok && result.read.map((entry) => entry.via)).toEqual(["events", "events"]);
+  });
+
+  it("never takes an inherited property for an answer (a calendar named like one)", async () => {
+    const { api, eventsList } = fakeApi({
+      calendarPages: [{ items: [{ id: "constructor" }] }],
+      freebusy: () => ({}),
+      events: { constructor: { timeZone: "UTC", pages: [{ items: [{ id: "e", ...timed }] }] } },
+    });
+
+    const result = await readGoogleBusyStrict(api, SOURCE, WINDOW, []);
+
+    expect(eventsList).toHaveBeenCalledTimes(1);
+    expect(result.ok && result.busy).toHaveLength(1);
+  });
+
+  it("stops with timeout, before any request, once the read's deadline has passed", async () => {
+    const { api, calendarListList } = fakeApi({});
+
+    const result = await readGoogleBusyStrict(api, SOURCE, WINDOW, [], Date.now() - 1);
+
+    expect(result).toEqual({ ok: false, source: SOURCE, reason: "timeout" });
+    expect(calendarListList).not.toHaveBeenCalled();
+  });
+
+  it("never gives one request more time than the read has left", async () => {
+    const { api, calendarListList } = fakeApi({});
+
+    await readGoogleBusyStrict(api, SOURCE, WINDOW, [], Date.now() + 3_000);
+
+    const timeout = calendarListList.mock.calls[0]?.[1].timeout ?? 0;
+    expect(timeout).toBeGreaterThan(0);
+    expect(timeout).toBeLessThanOrEqual(3_000);
+  });
+
+  it("is too-large past the cap on busy intervals", async () => {
+    const many = Array.from({ length: 50_001 }, (_, i) => ({
+      start: new Date(Date.UTC(2026, 11, 10, 0, 0, i)).toISOString(),
+      end: new Date(Date.UTC(2026, 11, 10, 0, 0, i + 1)).toISOString(),
+    }));
+    const { api } = fakeApi({ freebusy: (ids) => ({ [ids[0] as string]: { busy: many } }) });
+
+    expect(await readGoogleBusyStrict(api, SOURCE, WINDOW, [])).toEqual({
+      ok: false,
+      source: SOURCE,
+      reason: "too-large",
+    });
   });
 });

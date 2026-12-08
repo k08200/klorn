@@ -70,32 +70,43 @@ export class StrictReadError extends Error {
 }
 
 /**
- * Name why a provider call failed. A 403 is its own reason and is never
+ * Name why a provider call failed. The HTTP status decides when there is one;
+ * the message is read only when there isn't. A 403 is its own reason (a rate
+ * limit, which Google also sends as a 403, is a plain error) and is never
  * answered by reading fewer calendars.
  */
 export function failureReason(err: unknown): StrictReadFailure {
   if (err instanceof StrictReadError) return err.reason;
   const e = err as {
-    response?: { status?: number };
-    status?: number;
+    response?: { status?: number; data?: { error?: { errors?: Array<{ reason?: string }> } } };
     code?: string | number;
     name?: string;
     message?: string;
   };
-  const status =
-    e?.response?.status ?? e?.status ?? (typeof e?.code === "number" ? e.code : undefined);
-  const message = String(e?.message ?? "");
-  if (status === 401 || /invalid[_ ]grant|invalid[_ ]token|unauthori[sz]ed/i.test(message))
-    return "auth";
-  if (status === 403) return "forbidden";
+  const status = e?.response?.status;
+  if (status === 401) return "auth";
+  if (status === 403) return isRateLimit(e) ? "error" : "forbidden";
+  if (status !== undefined) return "error";
   if (
     e?.name === "AbortError" ||
     e?.name === "TimeoutError" ||
     e?.code === "ETIMEDOUT" ||
-    e?.code === "ECONNABORTED" ||
-    /timeout|timed out/i.test(message)
+    e?.code === "ECONNABORTED"
   ) {
     return "timeout";
   }
+  const message = String(e?.message ?? "");
+  if (/invalid[_ ]grant|invalid[_ ]token|unauthori[sz]ed/i.test(message)) return "auth";
+  if (/timeout|timed out/i.test(message)) return "timeout";
   return "error";
+}
+
+const RATE_LIMIT_REASONS = new Set(["rateLimitExceeded", "userRateLimitExceeded", "quotaExceeded"]);
+
+function isRateLimit(e: {
+  response?: { data?: { error?: { errors?: Array<{ reason?: string }> } } };
+}): boolean {
+  return (e.response?.data?.error?.errors ?? []).some(
+    (entry) => entry.reason !== undefined && RATE_LIMIT_REASONS.has(entry.reason),
+  );
 }

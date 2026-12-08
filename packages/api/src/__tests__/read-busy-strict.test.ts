@@ -249,6 +249,35 @@ describe("readBusyStrict: every calendar source the user has, or nothing", () =>
     );
   });
 
+  it("shares one deadline across every account: two 31-second accounts run out of time on the second", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-09T00:00:00Z"));
+    try {
+      const slowList = (calendarId: string) =>
+        vi.fn(async () => {
+          vi.setSystemTime(new Date(Date.now() + 31_000));
+          return { data: { items: [{ id: calendarId }] } };
+        });
+      const primary = googleApi("me@example.com");
+      primary.calendarList.list = slowList("me@example.com");
+      const work = googleApi("work@example.com");
+      work.calendarList.list = slowList("work@example.com");
+      const d = deps({
+        primaryGoogle: vi.fn(async () => primary),
+        linkedAccounts: vi.fn(async () => [linked({ id: "la-1" })]),
+        linkedGoogle: vi.fn(async () => work),
+      });
+
+      expect(await readBusyStrict("u-1", WINDOW, {}, d)).toEqual({
+        ok: false,
+        source: "google:la-1",
+        reason: "timeout",
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it.each([
     ["an end before the start", { timeMin: WINDOW.timeMax, timeMax: WINDOW.timeMin }],
     ["an invalid date", { timeMin: new Date(Number.NaN), timeMax: WINDOW.timeMax }],
