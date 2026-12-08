@@ -24,8 +24,9 @@
 import type { DailyReceipt, ReceiptItem, ReceiptUndoResponse } from "@klorn/contract";
 import type { Prisma } from "@prisma/client";
 import type { FastifyInstance } from "fastify";
+import { isUndoProposal, undoToolName } from "../agentcore/undo-proposal.js";
 import { getUserId, requireAuth } from "../auth.js";
-import { requireAppAccess, requireEntitled } from "../billing/entitlement-guard.js";
+import { requireAppAccess } from "../billing/entitlement-guard.js";
 import { prisma } from "../db.js";
 import { localDayUtcRange } from "../time-zone.js";
 import { getUserTimeZone } from "../user-timezone.js";
@@ -33,9 +34,10 @@ import { getUserTimeZone } from "../user-timezone.js";
 export async function receiptRoutes(app: FastifyInstance) {
   // Plugin-level auth + paywall gate (the per-route requireAuth below is kept
   // and idempotent). Both guards run after requireAuth so request.userId is
-  // set; both are no-ops pre-launch. Reading the daily receipt is open to the
-  // free tier (requireAppAccess); /undo proposes reversing an executed action,
-  // so it carries its own requireEntitled.
+  // set; both are no-ops pre-launch. Reading the daily receipt and asking to
+  // reverse an executed action (/undo) are open to the free tier
+  // (requireAppAccess): /undo only proposes the reversal, and a FREE user can
+  // always take back what Klorn did on their behalf (agentcore/undo-proposal.ts).
   app.addHook("preHandler", requireAuth);
   app.addHook("preHandler", requireAppAccess);
 
@@ -192,7 +194,11 @@ export async function receiptRoutes(app: FastifyInstance) {
   // Mark an auto-handled item for undo (surfaces a new PendingAction to reverse it)
   app.post(
     "/undo/:pendingActionId",
-    { preHandler: [requireAuth, requireEntitled] },
+    {
+      preHandler: requireAuth,
+      // Open to FREE: each call writes a message and a proposal, so bound it.
+      config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
+    },
     async (request): Promise<ReceiptUndoResponse> => {
       const userId = getUserId(request);
       const { pendingActionId } = request.params as { pendingActionId: string };
@@ -204,6 +210,10 @@ export async function receiptRoutes(app: FastifyInstance) {
 
       if (!action) {
         return { ok: false, message: "Action not found or already undone." };
+      }
+      // A reversal is not itself reversed (no undo_undo_ chains).
+      if (isUndoProposal(action.toolName)) {
+        return { ok: false, message: "This is already an undo." };
       }
 
       // Create a reverse proposal in the same conversation
@@ -221,7 +231,7 @@ export async function receiptRoutes(app: FastifyInstance) {
           conversationId: action.conversationId,
           messageId: undoMessage.id,
           userId,
-          toolName: `undo_${action.toolName}`,
+          toolName: undoToolName(action.toolName),
           // Reuse the original toolArgs payload verbatim; cast through
           // Prisma.InputJsonValue because the read type is JsonValue
           // (includes JsonNull) while writes need InputJsonValue.

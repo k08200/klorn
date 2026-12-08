@@ -21,7 +21,7 @@ import { verifyAnthropicKey } from "../billing/verify-provider-key.js";
 import { TRIAL_DAYS } from "../config.js";
 import { encryptOptional } from "../crypto-tokens.js";
 import { db, prisma } from "../db.js";
-import { CURATED_MODELS, isCuratedModel } from "../llm/model-catalog.js";
+import { CURATED_MODELS, isCuratedModel, modelRequiresPro } from "../llm/model-catalog.js";
 import { MODEL } from "../llm/openai.js";
 import {
   effectivePlan,
@@ -367,7 +367,7 @@ export async function billingRoutes(app: FastifyInstance) {
   });
 
   // PATCH /api/billing/models — BYOK key updates + the user's chat/assistant
-  // model choice (curated frontier catalog, open to every user).
+  // model choice (curated catalog; Sonnet/Opus need an entitled plan).
   app.patch(
     "/models",
     {
@@ -411,15 +411,19 @@ export async function billingRoutes(app: FastifyInstance) {
       // BYOK is a subscriber-only feature: don't even STORE a key for a
       // non-entitled user (the read path ignores it anyway, but storing it is
       // misleading + unnecessary PII). Clearing keys stays allowed so a
-      // downgraded user can remove theirs. The chat-model CHOICE is for
-      // everyone — the per-user daily cost cap is the spend guard.
+      // downgraded user can remove theirs. The chat model follows the LOCKED
+      // tiers: Free talks in Haiku, so Sonnet/Opus need an entitled plan too
+      // (llm-credentials.ts ignores a Pro pick stored before).
       const isSettingKey = typeof anthropicApiKey === "string" && anthropicApiKey.trim().length > 0;
+      const isPickingProModel = modelRequiresPro(chatModel);
       if (
-        isSettingKey &&
+        (isSettingKey || isPickingProModel) &&
         !isEntitled(await effectivePlan({ id: userId, plan: user.plan }), user.role)
       ) {
         return reply.code(403).send({
-          error: "BYOK requires an active subscription",
+          error: isSettingKey
+            ? "BYOK requires an active subscription"
+            : "This model requires an active subscription",
           code: "ENTITLEMENT_REQUIRED",
         });
       }
@@ -453,9 +457,9 @@ export async function billingRoutes(app: FastifyInstance) {
         if (!isCuratedModel(chatModel)) {
           return reply.code(400).send({ error: "Unsupported model" });
         }
-        // No key requirement: the choice applies to the chat/assistant surface
-        // for every user; without a BYOK key it runs on the shared providers
-        // under the daily cost cap.
+        // No key requirement: the choice applies to the chat/assistant surface;
+        // without a BYOK key it runs on the shared providers under the daily
+        // cost cap. A Pro model was refused above for a non-entitled user.
         updateData.chatModel = chatModel;
       }
 

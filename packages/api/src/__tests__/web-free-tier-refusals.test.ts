@@ -177,9 +177,7 @@ describe("free-tier copy", () => {
     "calendar.error.delete",
     "billing.plan.free.feature.oneAccount",
     "billing.plan.free.feature.briefings",
-    "billing.plan.pro.feature.calendarWrites",
     "billing.plan.pro.feature.moreAccounts",
-    "billing.plan.pro.feature.autoReply",
     "billing.plan.pro.feature.byok",
   ];
 
@@ -279,7 +277,12 @@ describe("approval and plan claims (review follow-up)", () => {
     expect(ko["dailyCap.paid"]).toMatch(/니다\.$/);
   });
 
-  it("the Pro auto-reply line does not read as if Auto mode itself were Pro", () => {
-    expect(en["billing.plan.pro.feature.autoReply"]).toBe("Automatic replies in Auto mode");
+  it("no Pro line reads as if Auto mode itself were Pro", () => {
+    // The Pro card is the pricing page's list now (web-pro-value-props.test.ts);
+    // the old auto-reply line is gone and nothing there names Auto mode.
+    expect(en["billing.plan.pro.feature.autoReply"]).toBeUndefined();
+    for (const [key, value] of Object.entries(en)) {
+      if (key.startsWith("billing.plan.pro.feature.")) expect(value, key).not.toMatch(/Auto mode/);
+    }
   });
 });

@@ -262,7 +262,71 @@ describe("billing routes", () => {
     await app.close();
   });
 
-  it("PATCH /models chatModel WITHOUT any provider key persists (choice is for everyone)", async () => {
+  it.each([
+    "claude-sonnet-5",
+    "claude-opus-4-8",
+  ])("PATCH /models refuses %s for a non-entitled user with 403 ENTITLEMENT_REQUIRED", async (chatModel) => {
+    // LOCKED tiers: Free chat is Haiku. The PATCH is the write gate; the read
+    // path (llm-credentials.ts) ignores a Pro model stored before.
+    const { isEntitled } = await import("../billing/stripe.js");
+    (isEntitled as ReturnType<typeof vi.fn>).mockReturnValueOnce(false);
+    const { prisma } = await import("../db.js");
+    const updateMock = prisma.user.update as ReturnType<typeof vi.fn>;
+    updateMock.mockClear();
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "PATCH",
+      url: "/api/billing/models",
+      headers: auth(),
+      payload: { chatModel },
+    });
+    expect(res.statusCode).toBe(403);
+    expect(res.json().code).toBe("ENTITLEMENT_REQUIRED");
+    expect(updateMock).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it("PATCH /models lets a non-entitled user pick Haiku", async () => {
+    const { isEntitled } = await import("../billing/stripe.js");
+    (isEntitled as ReturnType<typeof vi.fn>).mockReturnValue(false);
+    const { prisma } = await import("../db.js");
+    const updateMock = prisma.user.update as ReturnType<typeof vi.fn>;
+    updateMock.mockClear();
+    const app = await buildApp();
+    try {
+      const res = await app.inject({
+        method: "PATCH",
+        url: "/api/billing/models",
+        headers: auth(),
+        payload: { chatModel: "claude-haiku-5-5" },
+      });
+      expect(res.statusCode).toBe(200);
+      expect(
+        updateMock.mock.calls.some((call) => call[0]?.data?.chatModel === "claude-haiku-5-5"),
+      ).toBe(true);
+    } finally {
+      (isEntitled as ReturnType<typeof vi.fn>).mockReturnValue(true);
+      await app.close();
+    }
+  });
+
+  it("GET /models marks which models are Pro", async () => {
+    const app = await buildApp();
+    const res = await app.inject({ method: "GET", url: "/api/billing/models", headers: auth() });
+    expect(res.statusCode).toBe(200);
+    expect(
+      res
+        .json()
+        .availableModels.map((m: { id: string; requiresPro: boolean }) => [m.id, m.requiresPro]),
+    ).toEqual([
+      ["claude-haiku-5-5", false],
+      ["claude-sonnet-5", true],
+      ["claude-opus-4-8", true],
+    ]);
+    await app.close();
+  });
+
+  it("PATCH /models chatModel WITHOUT any provider key persists (entitled user)", async () => {
     const { prisma } = await import("../db.js");
     const updateMock = prisma.user.update as ReturnType<typeof vi.fn>;
     updateMock.mockClear();
