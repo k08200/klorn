@@ -130,15 +130,21 @@ function selectorSql(
 }
 
 export type ResolvedSelection =
-  | { ok: true; ids: string[] }
+  | { ok: true; ids: string[]; truncated?: boolean }
   | { ok: false; refused: PlanRefusal; matched?: number };
 
-/** The caller's mail the selector names, newest first, at most MAX_PLAN_IDS. */
+/**
+ * The caller's mail the selector names, newest first, at most MAX_PLAN_IDS.
+ * More is refused (TOO_MANY), unless `truncate` asks for the newest
+ * MAX_PLAN_IDS instead (a sender block's apply-to-existing: running it again
+ * reaches the rest).
+ */
 export async function resolveSelector(
   userId: string,
   selector: MailSelector,
   action: MailAction,
   now = new Date(),
+  options: { truncate?: boolean } = {},
 ): Promise<ResolvedSelection> {
   const where = selectorSql(selector, action, now);
   if ("refused" in where) return { ok: false, refused: where.refused };
@@ -155,7 +161,10 @@ export async function resolveSelector(
       ${Prisma.join(where.sql, " ")}
     ORDER BY e."receivedAt" DESC, e."id" DESC
     LIMIT ${MAX_PLAN_IDS + 1}`);
-  if (rows.length > MAX_PLAN_IDS) return { ok: false, refused: "TOO_MANY", matched: rows.length };
+  if (rows.length > MAX_PLAN_IDS) {
+    if (!options.truncate) return { ok: false, refused: "TOO_MANY", matched: rows.length };
+    return { ok: true, ids: rows.slice(0, MAX_PLAN_IDS).map((row) => row.id), truncated: true };
+  }
   return { ok: true, ids: rows.map((row) => row.id) };
 }
 

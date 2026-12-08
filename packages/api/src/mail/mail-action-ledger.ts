@@ -111,6 +111,21 @@ async function sweepExpired(userId: string, now: Date): Promise<void> {
   }
 }
 
+/** The item columns one run outcome writes. */
+export function outcomeData(
+  outcome: RunOutcome,
+  okStatus: "DONE" | "UNDONE",
+  failStatus: "FAILED" | "UNDO_FAILED",
+): Prisma.MailActionItemUpdateManyMutationInput {
+  return outcome.ok
+    ? {
+        status: okStatus,
+        failureCode: null,
+        restoredMessageId: outcome.restoredMessageId ?? null,
+      }
+    : { status: failStatus, failureCode: outcome.code };
+}
+
 /** Record the outcome of a run: one write per (status, code) group. */
 export async function settleItems(
   userId: string,
@@ -126,13 +141,7 @@ export async function settleItems(
   >();
   for (const [emailId, outcome] of outcomes) {
     const key = outcome.ok ? `ok:${outcome.restoredMessageId ?? ""}` : `fail:${outcome.code}`;
-    const data = outcome.ok
-      ? {
-          status: okStatus,
-          failureCode: null,
-          restoredMessageId: outcome.restoredMessageId ?? null,
-        }
-      : { status: failStatus, failureCode: outcome.code };
+    const data = outcomeData(outcome, okStatus, failStatus);
     groups.set(key, { data, ids: [...(groups.get(key)?.ids ?? []), emailId] });
   }
   for (const { data, ids } of groups.values()) {

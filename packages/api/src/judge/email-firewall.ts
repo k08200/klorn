@@ -30,6 +30,7 @@ import {
   isKnownOneClickFailure,
 } from "../mail/list-unsubscribe.js";
 import { mailActionsFor } from "../mail/providers/dispatch.js";
+import { enforceSenderBlockOnArrival } from "../mail/sender-block-enforce.js";
 import { reserveAutoUnsubscribe } from "../mail/unsubscribe-quota.js";
 import { notifyConversationsUpdated } from "../notify/conversations-updated.js";
 import { getUserNotificationLanguage } from "../notify/notification-strings.js";
@@ -289,7 +290,7 @@ export async function persistGmailEmail(
   // mid-flight) the email is persisted but has no AttentionItem — the
   // backfill sweep (backfillEmailAttentionItems, run by the scheduler) is the
   // safety net that re-judges any email left without one.
-  judgeAndMirrorEmail(
+  void judgeAndMirrorEmail(
     userId,
     {
       id: createdEmail.id,
@@ -342,8 +343,9 @@ export async function persistGmailEmail(
           void autoUnsubscribePromotional(userId, email.listUnsubscribeUrl);
         }
       }
+      return tier;
     })
-    .catch((err) => {
+    .catch((err): null => {
       // console first: captureError is a no-op without a Sentry DSN, so in
       // dev/self-host a classify+mirror failure would drop this email from the
       // firewall (the user silently misses it) with no trace. Static message +
@@ -355,7 +357,28 @@ export async function persistGmailEmail(
         tags: { scope: "poc-judge.email_sync" },
         extra: { userId, emailId: createdEmail.id, gmailId: email.gmailId },
       });
-    });
+      return null;
+    })
+    // Sender block (docs/design/mail-cleanup-actions.md, PR4): once the judge
+    // settled (its item written, or failed), mail from a sender the user blocked
+    // is moved at its provider. The block's SILENT pin already kept it from
+    // ringing. A no-op with no query while SENDER_BLOCK_ENABLED is off for the
+    // user; never rejects. Every provider persists here, so this is the one
+    // enforcement point (a restored or re-synced row returned above).
+    .then((tier) =>
+      enforceSenderBlockOnArrival(
+        userId,
+        {
+          emailId: createdEmail.id,
+          providerMessageId: email.gmailId,
+          from: email.from,
+          labels: email.labels,
+          isStarred: email.isStarred === true,
+          linkedInboxAccountId: options.linkedInboxAccountId ?? null,
+        },
+        tier,
+      ),
+    );
 
   return { emailId: createdEmail.id, isNew: true };
 }

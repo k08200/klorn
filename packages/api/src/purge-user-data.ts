@@ -142,6 +142,9 @@ export async function purgeUserData(tx: PurgeTx, userId: string): Promise<void> 
   await tx.mailActionItem.deleteMany(scope);
   await tx.mailActionBatch.deleteMany(scope);
   await tx.mailActionPlan.deleteMany(scope);
+  // Sender blocks (PR4): the addresses and domains the user blocked. Their
+  // PIN_TIER rules go with the EmailRule rows.
+  await tx.senderBlock.deleteMany(scope);
 
   await tx.emailAttachment.deleteMany(scope);
   await tx.candidateIntake.deleteMany(scope);
