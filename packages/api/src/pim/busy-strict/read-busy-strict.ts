@@ -1,0 +1,224 @@
+/**
+ * readBusyStrict: the busy time across EVERY calendar source the user has, or
+ * "could not read" (unattended-appointments plan, rule 5). Not wired to any
+ * caller yet; booking will be its first user.
+ *
+ * Sources, in order:
+ * - every linked calendar account, whatever its state. Outlook, iCloud, NAVER
+ *   and device calendars are not read yet, so any of them makes the whole read
+ *   unreadable; a linked Google account waiting for reconnection does too.
+ * - the user's Google login (UserToken), when there is one. A login that exists
+ *   but can't be used is unreadable, never skipped.
+ * - each linked Google account, through the same strict Google reader.
+ * - Klorn's own local events (rows). These alone are not a calendar: with no
+ *   external calendar at all the answer is "no-calendars".
+ *
+ * Nothing here marks, flags or deletes a connection; a failure is only a reason.
+ */
+
+import type { CalendarProvider } from "@prisma/client";
+import { google } from "googleapis";
+import { prisma } from "../../db.js";
+import { buildLinkedCalendarClient, getAuthedClient } from "../../mail/gmail.js";
+import { type GoogleBusyApi, readGoogleBusyStrict } from "./google-busy-strict.js";
+import {
+  type BusyWindow,
+  type ExcludedEvent,
+  failureReason,
+  type ReadCalendar,
+  type StrictBusyInterval,
+  type StrictBusyResult,
+  unreadable,
+} from "./types.js";
+
+const DAY_MS = 86_400_000;
+const MAX_WINDOW_DAYS = 62;
+const PRIMARY_SOURCE = "google:primary";
+const LOCAL_SOURCE = "local";
+const LOCAL_CALENDAR_ID = "local";
+
+export interface StrictLinkedAccount {
+  id: string;
+  provider: CalendarProvider;
+  needsReconnect: boolean;
+}
+
+export interface LocalEventRow {
+  id: string;
+  startTime: Date;
+  endTime: Date;
+}
+
+export interface StrictBusyDeps {
+  /** "none": the user has no Google login; null: there is one but it can't be used. */
+  primaryGoogle(userId: string): Promise<GoogleBusyApi | "none" | null>;
+  linkedAccounts(userId: string): Promise<StrictLinkedAccount[]>;
+  linkedGoogle(userId: string, account: StrictLinkedAccount): Promise<GoogleBusyApi | null>;
+  localEvents(userId: string, window: BusyWindow): Promise<LocalEventRow[]>;
+}
+
+export interface StrictBusyOptions {
+  exclude?: readonly ExcludedEvent[];
+}
+
+export async function readBusyStrict(
+  userId: string,
+  window: BusyWindow,
+  options: StrictBusyOptions = {},
+  deps: StrictBusyDeps = defaultDeps,
+): Promise<StrictBusyResult> {
+  if (!validWindow(window)) return unreadable("window", "bad-window");
+  const exclude = options.exclude ?? [];
+
+  let accounts: StrictLinkedAccount[];
+  try {
+    accounts = await deps.linkedAccounts(userId);
+  } catch (err) {
+    return unreadable("linked", failureReason(err));
+  }
+  const blocked = firstUnreadableAccount(accounts);
+  if (blocked) return blocked;
+
+  let primary: GoogleBusyApi | "none" | null;
+  try {
+    primary = await deps.primaryGoogle(userId);
+  } catch (err) {
+    return unreadable(PRIMARY_SOURCE, failureReason(err));
+  }
+  if (primary === null) return unreadable(PRIMARY_SOURCE, "not-connected");
+  if (primary === "none" && accounts.length === 0) return unreadable("calendars", "no-calendars");
+
+  const busy: StrictBusyInterval[] = [];
+  const read: ReadCalendar[] = [];
+  const google: Array<{ source: string; api: () => Promise<GoogleBusyApi | null> }> = [
+    ...(primary === "none" ? [] : [{ source: PRIMARY_SOURCE, api: async () => primary }]),
+    ...accounts.map((account) => ({
+      source: `google:${account.id}`,
+      api: () => deps.linkedGoogle(userId, account),
+    })),
+  ];
+  for (const { source, api } of google) {
+    const result = await readOneGoogle(source, api, window, exclude);
+    if (!result.ok) return result;
+    busy.push(...result.busy);
+    read.push(...result.read);
+  }
+
+  const local = await readLocal(deps, userId, window, exclude);
+  if (!local.ok) return local;
+  busy.push(...local.busy);
+  read.push(...local.read);
+
+  return { ok: true, busy: [...busy].sort((a, b) => a.start.getTime() - b.start.getTime()), read };
+}
+
+function validWindow({ timeMin, timeMax }: BusyWindow): boolean {
+  const min = timeMin.getTime();
+  const max = timeMax.getTime();
+  if (Number.isNaN(min) || Number.isNaN(max) || min >= max) return false;
+  return max - min <= MAX_WINDOW_DAYS * DAY_MS;
+}
+
+/** Outlook, CalDAV and device calendars aren't read yet; a Google account awaiting reconnection can't be. */
+function firstUnreadableAccount(accounts: readonly StrictLinkedAccount[]): StrictBusyResult | null {
+  for (const account of accounts) {
+    const source = `${account.provider.toLowerCase()}:${account.id}`;
+    if (account.provider !== "GOOGLE") return unreadable(source, "unsupported");
+    if (account.needsReconnect) return unreadable(source, "needs-reconnect");
+  }
+  return null;
+}
+
+async function readOneGoogle(
+  source: string,
+  connect: () => Promise<GoogleBusyApi | null>,
+  window: BusyWindow,
+  exclude: readonly ExcludedEvent[],
+): Promise<StrictBusyResult> {
+  let api: GoogleBusyApi | null;
+  try {
+    api = await connect();
+  } catch (err) {
+    return unreadable(source, failureReason(err));
+  }
+  if (!api) return unreadable(source, "not-connected");
+  return readGoogleBusyStrict(api, source, window, exclude);
+}
+
+async function readLocal(
+  deps: StrictBusyDeps,
+  userId: string,
+  window: BusyWindow,
+  exclude: readonly ExcludedEvent[],
+): Promise<StrictBusyResult> {
+  let rows: LocalEventRow[];
+  try {
+    rows = await deps.localEvents(userId, window);
+  } catch (err) {
+    return unreadable(LOCAL_SOURCE, failureReason(err));
+  }
+  const excluded = new Set(
+    exclude.filter((entry) => entry.source === LOCAL_SOURCE).map((entry) => entry.eventId),
+  );
+  const busy = rows
+    .filter((row) => !excluded.has(row.id))
+    .map((row) => ({ start: row.startTime, end: row.endTime, source: LOCAL_SOURCE }));
+  return {
+    ok: true,
+    busy,
+    read: [{ source: LOCAL_SOURCE, calendarId: LOCAL_CALENDAR_ID, via: "rows" }],
+  };
+}
+
+type GoogleAuth = InstanceType<typeof google.auth.OAuth2>;
+
+/** The real Calendar v3 client, narrowed to what the strict reader calls. */
+function googleBusyApi(auth: GoogleAuth): GoogleBusyApi {
+  const api = google.calendar({ version: "v3", auth });
+  return {
+    calendarList: { list: (params, options) => api.calendarList.list(params, options) },
+    freebusy: { query: (params, options) => api.freebusy.query(params, options) },
+    events: { list: (params, options) => api.events.list(params, options) },
+  };
+}
+
+const defaultDeps: StrictBusyDeps = {
+  async primaryGoogle(userId) {
+    const login = await prisma.userToken.findFirst({
+      where: { userId, provider: "google" },
+      select: { id: true },
+    });
+    if (!login) return "none";
+    const auth = await getAuthedClient(userId);
+    return auth ? googleBusyApi(auth) : null;
+  },
+  linkedAccounts(userId) {
+    return prisma.linkedCalendarAccount.findMany({
+      where: { userId },
+      orderBy: { createdAt: "asc" },
+      select: { id: true, provider: true, needsReconnect: true },
+    });
+  },
+  async linkedGoogle(userId, account) {
+    const row = await prisma.linkedCalendarAccount.findFirst({
+      where: { id: account.id, userId },
+      select: { id: true, email: true, accessToken: true, refreshToken: true, expiresAt: true },
+    });
+    if (!row) return null;
+    const linked = buildLinkedCalendarClient(userId, row);
+    return linked ? googleBusyApi(linked.client) : null;
+  },
+  localEvents(userId, window) {
+    // All-day local rows count as busy: rows record no free/busy, and the safe
+    // side of an unknown is busy.
+    return prisma.calendarEvent.findMany({
+      where: {
+        userId,
+        provider: "LOCAL",
+        startTime: { lt: window.timeMax },
+        endTime: { gt: window.timeMin },
+      },
+      select: { id: true, startTime: true, endTime: true },
+    });
+  },
+};

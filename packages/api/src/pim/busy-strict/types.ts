@@ -1,0 +1,101 @@
+/**
+ * Shared shapes for the strict busy read (unattended-appointments plan, rule 5).
+ *
+ * The read is all or nothing: either every calendar the user has was read in
+ * full, or the answer is "could not read" with the first reason found. There is
+ * no partial success, so a caller can never book over a calendar it skipped.
+ *
+ * Calendar IDs are often the user's email address. `read` is for the server's
+ * own audit and tests: never put it in a model prompt or a reply.
+ */
+
+export interface BusyWindow {
+  timeMin: Date;
+  timeMax: Date;
+}
+
+/** Where a busy interval came from: "google:primary", "google:<linkedId>", "local". */
+export type BusySource = string;
+
+export interface StrictBusyInterval {
+  start: Date;
+  end: Date;
+  source: BusySource;
+}
+
+/** How one calendar was read. */
+export interface ReadCalendar {
+  source: BusySource;
+  calendarId: string;
+  via: "freebusy" | "events" | "rows";
+}
+
+/**
+ * An event to leave out of the busy time, by its ID only (Klorn's own held
+ * time, later). An event at the same time with another ID stays busy.
+ */
+export interface ExcludedEvent {
+  source: BusySource;
+  calendarId: string;
+  eventId: string;
+}
+
+export type StrictReadFailure =
+  | "bad-window"
+  | "no-calendars"
+  | "not-connected"
+  | "needs-reconnect"
+  | "unsupported"
+  | "auth"
+  | "forbidden"
+  | "timeout"
+  | "incomplete"
+  | "too-large"
+  | "error";
+
+export type StrictBusyResult =
+  | { ok: true; busy: StrictBusyInterval[]; read: ReadCalendar[] }
+  | { ok: false; source: BusySource; reason: StrictReadFailure };
+
+export function unreadable(source: BusySource, reason: StrictReadFailure): StrictBusyResult {
+  return { ok: false, source, reason };
+}
+
+/** Thrown inside a reader to stop it with a named reason; never leaves the module. */
+export class StrictReadError extends Error {
+  constructor(readonly reason: StrictReadFailure) {
+    super(reason);
+    this.name = "StrictReadError";
+  }
+}
+
+/**
+ * Name why a provider call failed. A 403 is its own reason and is never
+ * answered by reading fewer calendars.
+ */
+export function failureReason(err: unknown): StrictReadFailure {
+  if (err instanceof StrictReadError) return err.reason;
+  const e = err as {
+    response?: { status?: number };
+    status?: number;
+    code?: string | number;
+    name?: string;
+    message?: string;
+  };
+  const status =
+    e?.response?.status ?? e?.status ?? (typeof e?.code === "number" ? e.code : undefined);
+  const message = String(e?.message ?? "");
+  if (status === 401 || /invalid[_ ]grant|invalid[_ ]token|unauthori[sz]ed/i.test(message))
+    return "auth";
+  if (status === 403) return "forbidden";
+  if (
+    e?.name === "AbortError" ||
+    e?.name === "TimeoutError" ||
+    e?.code === "ETIMEDOUT" ||
+    e?.code === "ECONNABORTED" ||
+    /timeout|timed out/i.test(message)
+  ) {
+    return "timeout";
+  }
+  return "error";
+}
