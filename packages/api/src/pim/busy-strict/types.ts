@@ -80,7 +80,7 @@ export function failureReason(err: unknown): StrictReadFailure {
   const e = err as {
     response?: {
       status?: number;
-      data?: { error?: string | { errors?: Array<{ reason?: string }> } };
+      data?: { error?: string | { errors?: Array<{ reason?: string }> } | null };
     };
     code?: string | number;
     name?: string;
@@ -114,9 +114,9 @@ export function failureReason(err: unknown): StrictReadFailure {
 const RATE_LIMIT_REASONS = new Set(["rateLimitExceeded", "userRateLimitExceeded", "quotaExceeded"]);
 
 function isRateLimit(e: {
-  response?: { data?: { error?: string | { errors?: Array<{ reason?: string }> } } };
+  response?: { data?: { error?: string | { errors?: Array<{ reason?: string }> } | null } };
 }): boolean {
   const error = e.response?.data?.error;
-  const errors = typeof error === "object" ? (error.errors ?? []) : [];
+  const errors = error && typeof error === "object" ? (error.errors ?? []) : [];
   return errors.some((entry) => entry.reason !== undefined && RATE_LIMIT_REASONS.has(entry.reason));
 }

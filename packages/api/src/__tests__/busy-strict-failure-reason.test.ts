@@ -17,6 +17,11 @@ describe("failureReason", () => {
       },
       "error",
     ],
+    [
+      "a 403 whose error body is null",
+      { response: { status: 403, data: { error: null } }, message: "Forbidden" },
+      "forbidden",
+    ],
     ["a 429", { response: { status: 429 }, message: "Too Many Requests" }, "error"],
     [
       "a 500 whose message mentions a timeout",
