@@ -137,6 +137,17 @@ async function runPlan(userId: string, planId: string, idsHash: string, reply: F
   return reply.code(result.status === "RUNNING" ? 202 : 200).send({ success: true, data: result });
 }
 
+/** Per batch, its mails left as UNDO_FAILED by a restore. One query; none for no batches. */
+async function undoFailedCounts(userId: string, batchIds: string[]): Promise<Map<string, number>> {
+  if (batchIds.length === 0) return new Map();
+  const rows = await prisma.mailActionItem.groupBy({
+    by: ["batchId"],
+    where: { userId, batchId: { in: batchIds }, status: "UNDO_FAILED" },
+    _count: { _all: true },
+  });
+  return new Map(rows.map((row) => [row.batchId, row._count._all]));
+}
+
 async function recentBatches(userId: string) {
   // A background batch whose run died with a restart is picked up again here.
   void resumeStaleBatches(userId).catch((err) => {
@@ -162,11 +173,17 @@ async function recentBatches(userId: string) {
       createdAt: true,
     },
   });
+  const undoFailed = await undoFailedCounts(
+    userId,
+    batches.map((batch) => batch.id),
+  );
   return {
     success: true,
     data: {
       batches: batches.map((batch) => ({
         ...batch,
+        // Mails a restore tried and could not bring back: the list offers "Retry restore".
+        undoFailed: undoFailed.get(batch.id) ?? 0,
         undoExpiresAt: batch.undoExpiresAt.toISOString(),
         undoneAt: batch.undoneAt?.toISOString() ?? null,
         createdAt: batch.createdAt.toISOString(),

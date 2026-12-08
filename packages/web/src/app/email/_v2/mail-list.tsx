@@ -27,6 +27,11 @@
  * The row is MailRow's `brief` variant: a monogram, the sender and time, the
  * subject, and why the mail is in its lane by the notification center's rule
  * (pushWhy: a verified quote, else "Klorn's call · …", plain text only).
+ *
+ * With MAIL_CLEANUP on (PR3) a row also carries its clean-up entries
+ * (mail-cleanup-model.ts `mailEntries`): a "More actions" menu after the row's
+ * own buttons with a mouse, the end of the action sheet on touch. Off, no
+ * entries are passed and the row is as it was.
  */
 
 import type { EmailListItem, EmailThreadRow, LiveTier } from "@klorn/contract";
@@ -51,6 +56,7 @@ import {
   ReadIcon,
   UnreadIcon,
 } from "./icons";
+import { entriesBlockedReason, type MailEntry } from "./mail-cleanup-model";
 import { LANE_DOT } from "./mail-header";
 import {
   type AccountOption,
@@ -105,6 +111,9 @@ interface MailRowsProps {
   onMoveLane: (email: EmailListItem, tier: LiveTier) => void;
   /** Toggle a row's selection; `range` extends it from the last toggled row. */
   onPick: (email: EmailListItem, range: boolean) => void;
+  /** MAIL_CLEANUP (PR3): a row's clean-up entries; absent with the flags off. */
+  entriesFor?: (email: EmailListItem) => readonly MailEntry[];
+  onEntry?: (entry: MailEntry, email: EmailListItem) => void;
 }
 
 interface RowPickProps {
@@ -171,10 +180,14 @@ interface RowActionsProps {
   onMoveLane: (tier: LiveTier) => void;
   /** Open the menus upward (rows near the end, where below runs off the list). */
   menuSide: "top" | "bottom";
+  entries: readonly MailEntry[];
+  entriesBlocked: string | null;
+  onEntry?: (entry: MailEntry) => void;
 }
 
 /** The row's trailing actions: every swipe action is here too (no swipe-only actions). */
-function RowActions({ email, plan, busy, archiveBlocked, menuSide, ...on }: RowActionsProps) {
+function RowActions(props: RowActionsProps) {
+  const { email, plan, busy, archiveBlocked, menuSide, entries, entriesBlocked, ...on } = props;
   const { t } = useT();
   const readKey = email.isRead ? "mailV2.row.markUnread" : "mailV2.row.markRead";
   return (
@@ -229,6 +242,30 @@ function RowActions({ email, plan, busy, archiveBlocked, menuSide, ...on }: RowA
       >
         {email.isRead ? <UnreadIcon /> : <ReadIcon />}
       </Button>
+      {entries.length > 0 && on.onEntry && (
+        <Menu
+          label={t("mailClean.rowMenu")}
+          variant="icon"
+          align="end"
+          side={menuSide}
+          disabled={busy}
+          sections={[
+            {
+              id: "cleanup",
+              // The heading doubles as the reason when the entries cannot run.
+              heading: entriesBlocked ?? undefined,
+              items: entries.map((entry) => ({
+                id: entry.id,
+                label: t(entry.labelKey),
+                disabled: entriesBlocked !== null,
+                onSelect: () => on.onEntry?.(entry),
+              })),
+            },
+          ]}
+        >
+          <MoreIcon />
+        </Menu>
+      )}
     </>
   );
 }
@@ -291,6 +328,12 @@ function MailRowItem(props: MailRowItemProps) {
   const laterBlocked = plan.later.blockedReason ? t(plan.later.blockedReason) : null;
   const laneBlocked = plan.lanes.blockedReason ? t(plan.lanes.blockedReason) : null;
   const menuSide = props.nearEnd ? "top" : "bottom";
+  const entries = props.entriesFor?.(email) ?? [];
+  const entriesBlockedKey = entriesBlockedReason({
+    isDemo: props.readOnly,
+    needsReconnect: account?.needsReconnect === true,
+  });
+  const entriesBlocked = entriesBlockedKey ? t(entriesBlockedKey) : null;
   return (
     <li {...{ [TRIAGE_ROW_ATTR]: email.id }}>
       {picked && <span className="sr-only">{t("mailV2.bulk.rowSelected")}</span>}
@@ -351,6 +394,9 @@ function MailRowItem(props: MailRowItemProps) {
                 onRemind={(key) => props.onRemind(email, key)}
                 onMoveLane={(tier) => props.onMoveLane(email, tier)}
                 menuSide={menuSide}
+                entries={entries}
+                entriesBlocked={entriesBlocked}
+                onEntry={props.onEntry && ((entry) => props.onEntry?.(entry, email))}
               />
             )
           }
@@ -363,6 +409,8 @@ function MailRowItem(props: MailRowItemProps) {
                     email,
                     subject,
                     blocked: { archive: archiveBlocked, later: laterBlocked, lanes: laneBlocked },
+                    entries,
+                    entriesBlocked,
                   })
                 }
               />
@@ -403,6 +451,7 @@ export function MailRows(props: MailRowsProps) {
         onSetRead={props.onSetRead}
         onSelect={(email) => props.onPick(email, false)}
         onMoveLane={props.onMoveLane}
+        onEntry={props.onEntry}
       />
     </>
   );

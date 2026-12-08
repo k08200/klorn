@@ -429,6 +429,20 @@ func runSelfChecks() async -> Bool {
     check("briefing preview nil when blank", briefingPreview("  \n  ") == nil)
     check("briefing preview nil when absent", briefingPreview(nil) == nil)
 
+    let customerJSON = """
+    {"replies":[{"emailId":"11111111-1111-4111-8111-111111111111","threadKey":"quote",
+    "from":"Dana Park <dana@example.com>","subject":"Quote","reason":"Please reply by 5pm today",
+    "deadline":"5pm today","dueAt":"2026-12-07T08:00:00.000Z","overdue":true}],
+    "gmailCheckIncomplete":false,"nextCursor":null}
+    """
+    if let page = try? JSONDecoder().decode(TodayCustomerRepliesPage.self, from: Data(customerJSON.utf8)) {
+        let rows = TodayCustomerRepliesPage.visibleRows(in: [page, page])
+        check("today customer replies decode and deduplicate", rows.count == 1
+              && rows.first?.deadline == "5pm today" && rows.first?.overdue == true)
+    } else {
+        check("today customer replies decode and deduplicate", false)
+    }
+
     print("Calendar:")
     // GET /api/calendar/today/summary wire — prisma dates arrive as ISO strings
     // with millis; decoding must be resilient to null current/nextEvent.

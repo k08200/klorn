@@ -16,6 +16,7 @@ export type * from "./attention-v3.js";
 export type * from "./auth-providers.js";
 export type * from "./briefing.js";
 export type * from "./connected-apps.js";
+export type * from "./customer-replies.js";
 export type * from "./drive.js";
 export type * from "./email.js";
 export type * from "./email-rules.js";

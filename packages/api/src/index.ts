@@ -332,6 +332,17 @@ try {
   // Start autonomous background agent
   if (!BG_DISABLED) startBackgroundAgent();
 
+  if (!BG_DISABLED) {
+    void import("./mail/mail-action-drain.js")
+      .then(({ startMailActionRecovery }) => startMailActionRecovery())
+      .catch((err) => {
+        logDbFailure("[MAIL-ACTIONS] Could not start recovery", err);
+        captureDbFailure("[MAIL-ACTIONS] Could not start recovery", err, {
+          tags: { context: "startup:mail-action-recovery" },
+        });
+      });
+  }
+
   // Start reminder notification scheduler
   if (!BG_DISABLED) {
     import("./pim/reminder-scheduler.js")

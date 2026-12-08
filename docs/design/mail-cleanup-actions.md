@@ -277,14 +277,23 @@ Order: PR1 → PR2 → PR3 → (PR4 ∥ PR5) → PR6 → PR7 → PR8.
 
 ### PR2 as built (differences from the design above)
 
-- `MailActionPlan.cancelledAt` (cancel route) and `MailActionBatch.claimedAt`
-  (single runner for a background batch) were added to the listed columns.
+- `MailActionPlan.cancelledAt` supports cancel. `MailActionBatch.claimedAt` is
+  renewed by the runner; a separate claim token fences local writes.
 - More than 100 mails run in the background in chunks of 100: the action answers
-  202 with the batch `RUNNING`; a run that died with a restart is resumed by the
-  next `GET /api/email/actions` (claim older than 5 minutes).
+  202 with the batch `RUNNING`. An inline action whose local commit fails also
+  returns its existing batch as `RUNNING`.
+- Startup and a bounded sweep reclaim batches with no claim or a claim older
+  than 15 minutes. The history route can also trigger recovery. A chunk is
+  written as `IN_FLIGHT` before sending any provider change. Recovery checks
+  Gmail labels, the Outlook destination folder, or an IMAP move receipt.
+  Verified items finish the local cleanup and ledger in one transaction.
+  Unverified items get `RECOVERY_UNCERTAIN` with no second move. This includes
+  IMAP moves interrupted before their receipt, and IMAP restores without a
+  forward receipt. Untouched `PENDING` items can still run.
 - One background batch per user (count check plus the partial unique index
   `MailActionBatch_one_background_run`), at most two background runs per
-  process; a run unfinished after a day is closed (`ABANDONED`).
+  process; after a day, recovery still checks in-flight outcomes and marks any
+  unstarted items `ABANDONED`.
 - Undo claims the batch (`UNDOING`); more than 100 mails undo in the
   background (202); a partial or failed undo goes back to `PARTIAL` for a retry.
 - A plan's pinned mails are re-checked when it runs (starred since the dry run,
