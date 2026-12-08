@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { customerReplyDeadline } from "../mail/customer-reply-deadline.js";
+import { listSenderLabels } from "../mail/sender-labels.js";
 
 const mocks = vi.hoisted(() => ({
   findRows: vi.fn(),
@@ -19,7 +20,7 @@ vi.mock("../db.js", () => ({
 vi.mock("../user-timezone.js", () => ({
   getUserTimeZone: vi.fn(async () => "America/Los_Angeles"),
 }));
-vi.mock("../mail/sender-labels.js", () => ({ listSenderLabels: vi.fn(async () => []) }));
+vi.mock("../mail/sender-labels.js", () => ({ listSenderLabels: vi.fn() }));
 vi.mock("../mail/gmail.js", () => ({ resolveMailClient: mocks.resolveMailClient }));
 vi.mock("../mail/sent-errors.js", () => ({ reportSentError: mocks.reportSentError }));
 vi.mock("googleapis", () => ({
@@ -45,6 +46,7 @@ const row = {
   category: "customer",
   listUnsubscribeMailto: null,
   listUnsubscribeUrl: null,
+  labels: ["INBOX"],
 };
 
 function inbound(id = row.gmailId) {
@@ -100,6 +102,7 @@ describe("customer deadline", () => {
 describe("today's customer replies and Gmail reconciliation", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    vi.mocked(listSenderLabels).mockResolvedValue([]);
     mocks.findRows.mockResolvedValue([row]);
     mocks.resolveMailClient.mockResolvedValue({});
     mocks.gmailThread.mockResolvedValue({ data: { messages: [inbound()] } });
@@ -134,6 +137,58 @@ describe("today's customer replies and Gmail reconciliation", () => {
       }),
       expect.any(Object),
     );
+  });
+
+  it.each([
+    request,
+    "Could you send us a quote by 5pm today?",
+    "Please confirm by 10am today. Please submit your quote by 5pm today.",
+    "오늘 오후 5시까지 견적서 보내주세요.",
+    "견적서는 오늘 오후 5시까지 보내주실 수 있나요?",
+  ])("tracks an unlabeled quote request through rollover and Gmail reply: %s", async (body) => {
+    mocks.findRows.mockResolvedValue([{ ...row, category: "other", body }]);
+    expect(await todayCustomerReplies("user", today)).toMatchObject({
+      replies: [{ emailId: row.id, dueAt: "2026-12-08T01:00:00.000Z", overdue: false }],
+    });
+    expect(await todayCustomerReplies("user", tomorrow)).toMatchObject({
+      replies: [{ emailId: row.id, overdue: true }],
+    });
+    mocks.gmailThread.mockResolvedValueOnce({
+      data: { messages: [inbound(), sent("customer@example.com", +tomorrow)] },
+    });
+    expect((await todayCustomerReplies("user", tomorrow)).replies).toEqual([]);
+    expect(mocks.saveReplies).toHaveBeenCalled();
+  });
+
+  it.each([
+    "Please reply by 5pm today to get your quote.",
+    "Please reply by 5pm today. Could you send us a quote sometime?",
+    "Thanks!\nOn Monday, someone wrote:\nCould you send us a quote by 5pm today?",
+    "Could you send us a quote when you have time?",
+    "Please reply by 5pm today about the estimate I sent you.",
+    "The customer said please send us a quote by 5pm today.",
+    "Please send us a quote by today at 5pm ET.",
+    "견적서 보내주세요, 양식은 오늘 오후 5시까지 작성하면 됩니다.",
+  ])("does not infer a quote request from unrelated or quoted text: %s", async (body) => {
+    mocks.findRows.mockResolvedValueOnce([{ ...row, category: "other", body }]);
+    expect((await todayCustomerReplies("user", today)).replies).toEqual([]);
+    expect(mocks.gmailThread).not.toHaveBeenCalled();
+  });
+
+  it("does not infer customer requests from promotions", async () => {
+    mocks.findRows.mockResolvedValueOnce([
+      { ...row, category: "other", labels: ["INBOX", "CATEGORY_PROMOTIONS"] },
+    ]);
+    expect((await todayCustomerReplies("user", today)).replies).toEqual([]);
+    expect(mocks.gmailThread).not.toHaveBeenCalled();
+  });
+
+  it("preserves an existing manual sender label", async () => {
+    vi.mocked(listSenderLabels).mockResolvedValueOnce([
+      { scope: "sender", value: "customer@example.com", category: "internal" },
+    ]);
+    expect((await todayCustomerReplies("user", today)).replies).toEqual([]);
+    expect(mocks.gmailThread).not.toHaveBeenCalled();
   });
 
   it("removes and remembers a later Gmail reply to the customer only for the correct inbox", async () => {
