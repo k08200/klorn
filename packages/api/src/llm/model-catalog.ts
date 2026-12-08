@@ -18,15 +18,36 @@ export interface CuratedModel {
   id: string;
   label: string;
   note: string;
+  /**
+   * A paid-plan model (LOCKED tiers, docs/design/pricing-tiers.md: Free runs
+   * on Haiku). With the paywall on, a non-entitled user cannot pick it
+   * (PATCH /api/billing/models) and a stored pick is ignored
+   * (llm-credentials.ts).
+   */
+  requiresPro: boolean;
 }
 
+/** The one chat model a non-entitled user talks in. */
+export const FREE_CHAT_MODEL = "claude-haiku-5-5";
+
 export const CURATED_MODELS: ReadonlyArray<CuratedModel> = [
-  { id: "claude-haiku-5-5", label: "Claude Haiku 5.5", note: "Anthropic — fastest" },
-  { id: "claude-sonnet-5", label: "Claude Sonnet 5", note: "Anthropic — balanced" },
+  {
+    id: FREE_CHAT_MODEL,
+    label: "Claude Haiku 5.5",
+    note: "Anthropic — fastest",
+    requiresPro: false,
+  },
+  {
+    id: "claude-sonnet-5",
+    label: "Claude Sonnet 5",
+    note: "Anthropic — balanced",
+    requiresPro: true,
+  },
   {
     id: "claude-opus-4-8",
     label: "Claude Opus 4.8",
     note: "Anthropic — most capable, pricier",
+    requiresPro: true,
   },
 ] as const;
 
@@ -37,4 +58,9 @@ export const DEFAULT_CHAT_MODEL = CURATED_MODELS[0].id;
 
 export function isCuratedModel(id: string | null | undefined): boolean {
   return typeof id === "string" && CURATED_MODEL_IDS.includes(id);
+}
+
+/** Whether a curated id is a paid-plan model; false for anything outside the catalog. */
+export function modelRequiresPro(id: string | null | undefined): boolean {
+  return CURATED_MODELS.some((m) => m.id === id && m.requiresPro);
 }

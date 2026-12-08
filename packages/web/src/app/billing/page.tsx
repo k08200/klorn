@@ -12,6 +12,7 @@ import { useToast } from "../../components/toast";
 import Button from "../../components/ui/button";
 import { apiFetch } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
+import { BILLING_PLANS } from "../../lib/billing-plans";
 import { openBillingPortal } from "../../lib/billing-portal";
 import { isSafeBillingRedirect } from "../../lib/billing-redirect";
 import {
@@ -76,80 +77,6 @@ function formatUsd(amount: number): string {
   if (amount > 0 && amount < 0.01) return "< $0.01";
   return `$${amount.toFixed(2)}`;
 }
-
-interface PlanDef {
-  key: "FREE" | "PRO" | "ENTERPRISE";
-  nameKey: string;
-  /** Literal price string (e.g. "$0", PRO_PRICE_WEB) — null when priceKey is a translated label instead ("Custom"). */
-  price: string | null;
-  priceKey: string | null;
-  periodKey: string | null;
-  /** null = no limit line (Enterprise: the daily AI allowance applies there too). */
-  limitKey: string | null;
-  trialNoteKey: string | null;
-  featureKeys: string[];
-}
-
-// Translation keys only — actual strings resolve at render time via t(),
-// since this is a module-level constant outside the component (hooks rule).
-const PLANS: PlanDef[] = [
-  {
-    key: "FREE",
-    nameKey: "billing.plan.free.name",
-    price: "$0",
-    priceKey: null,
-    periodKey: null,
-    limitKey: "billing.plan.free.limit",
-    trialNoteKey: null,
-    // What FREE keeps with the paywall on (api billing/stripe.ts FREE_TASTER).
-    featureKeys: [
-      "billing.plan.free.feature.oneAccount",
-      "billing.plan.free.feature.briefings",
-      "billing.plan.free.feature.mailCalendar",
-      "billing.plan.free.feature.tasksMemory",
-    ],
-  },
-  {
-    key: "PRO",
-    nameKey: "billing.plan.pro.name",
-    // Single source of truth — see lib/pricing.ts. This card is web-only.
-    price: PRO_PRICE_WEB,
-    priceKey: null,
-    periodKey: "billing.plan.pro.period",
-    // Trial length is configured on the Paddle price (founder decision,
-    // 2026-08-13) — keep this line in sync with the Paddle dashboard.
-    trialNoteKey: "billing.plan.pro.trialNote",
-    limitKey: "billing.plan.pro.limit",
-    // Only what Pro adds over FREE (api billing/stripe.ts PLAN_FEATURES.PRO
-    // minus FREE_TASTER; BYOK is isEntitled-gated). The higher daily AI
-    // allowance is the limit line above.
-    featureKeys: [
-      "billing.plan.pro.feature.everythingFree",
-      "billing.plan.pro.feature.sendMail",
-      "billing.plan.pro.feature.calendarWrites",
-      "billing.plan.pro.feature.moreAccounts",
-      "billing.plan.pro.feature.autoReply",
-      "billing.plan.pro.feature.integrations",
-      "billing.plan.pro.feature.byok",
-    ],
-  },
-  {
-    key: "ENTERPRISE",
-    nameKey: "billing.plan.enterprise.name",
-    price: null,
-    priceKey: "billing.plan.enterprise.price",
-    periodKey: null,
-    limitKey: null,
-    trialNoteKey: null,
-    // Model choice (Opus included) is open to every plan (api routes/billing.ts).
-    featureKeys: [
-      "billing.plan.enterprise.feature.everythingPro",
-      "billing.plan.enterprise.feature.onPrem",
-      "billing.plan.enterprise.feature.sla",
-      "billing.plan.enterprise.feature.customIntegrations",
-    ],
-  },
-];
 
 export default function BillingPage() {
   return (
@@ -394,7 +321,7 @@ function BillingContent() {
       )}
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        {PLANS.map((plan) => {
+        {BILLING_PLANS.map((plan) => {
           const isCurrent = status?.plan === plan.key;
           return (
             <div
@@ -510,7 +437,7 @@ function BillingContent() {
 /**
  * Factual plan/trial explanations under the cards. Copy rules: measured
  * claims only, numbers must match the Paddle price configuration and the
- * PLANS array above — no marketing language. Keys resolve via t() in
+ * plan cards (lib/billing-plans.ts) — no marketing language. Keys resolve via t() in
  * PlanDetails; the trial answer interpolates PRO_PRICE_WEB as {price}.
  */
 const PLAN_FAQ = [

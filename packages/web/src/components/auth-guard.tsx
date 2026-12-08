@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { API_BASE } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useT } from "../lib/i18n";
+import { isMailOptionalPath } from "../lib/mail-optional";
 import { PAGE_SHELL } from "./page-shell";
 import PaywallScreen from "./paywall-screen";
 import { MailRowSkeleton } from "./ui/skeleton";
@@ -15,30 +16,6 @@ const PAYWALL_BYPASS_PREFIXES = ["/billing", "/settings", "/login", "/auth", "/t
 
 function isPaywallBypass(pathname: string): boolean {
   return PAYWALL_BYPASS_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
-}
-
-// Pages that stay reachable while NO mail source is attached. /onboarding is
-// the gate itself; /settings is where the user manages connections (including
-// Naver IMAP — the non-Google way to attach mail); /billing must be reachable
-// so a user can upgrade BEFORE connecting (otherwise a paying customer is
-// bounced to onboarding and can never check out); any path under /auth or
-// /login is the sign-in flow. /today (UNIFIED_HOME) shows its own "Connect
-// your first account" state; with the flag off the page leaves for /inbox,
-// which is gated as before.
-const MAIL_OPTIONAL_PREFIXES = [
-  "/onboarding",
-  "/today",
-  "/settings",
-  "/billing",
-  "/usage",
-  "/login",
-  "/auth",
-  // Accepting an organization invite needs no mailbox connected first.
-  "/team-invite",
-];
-
-function isMailOptional(pathname: string): boolean {
-  return MAIL_OPTIONAL_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
 /** Redirects to /login if user is not authenticated. Wraps protected pages. */
@@ -67,7 +44,7 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
     // googleConnected so an Apple/Naver-login user who attached Naver IMAP
     // is not bounced out of the app forever. Settings and the gate itself
     // stay reachable.
-    if (!loading && user && hasMailSource === false && !isMailOptional(pathname)) {
+    if (!loading && user && hasMailSource === false && !isMailOptionalPath(pathname)) {
       router.replace("/onboarding");
     }
   }, [user, loading, authError, hasMailSource, pathname, router]);

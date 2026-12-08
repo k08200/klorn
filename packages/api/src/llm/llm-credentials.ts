@@ -4,7 +4,7 @@ import { prisma } from "../db.js";
 import { effectivePlanCached } from "../org/seat-cache.js";
 import type { ProviderCredentials } from "../providers/index.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
-import { isCuratedModel } from "./model-catalog.js";
+import { FREE_CHAT_MODEL, isCuratedModel } from "./model-catalog.js";
 
 type UserWithKeys = {
   anthropicApiKey?: string | null;
@@ -81,22 +81,23 @@ export async function getUserLlmCredentials(userId: string): Promise<ProviderCre
   }
   if (!user) return {};
 
-  // Model CHOICE is for everyone (frontier chat model = user trust; the
-  // per-user daily cost cap is the spend guard). Only a curated id counts —
-  // anything else (including the legacy schema default) is treated as unset
-  // and the chat surface falls back to its env default. Applied ONLY where a
-  // call site opts in via useUserModel (conversational surfaces), never the
-  // judge/summarize/draft/vision pins.
+  // Only a curated id counts — anything else (including the legacy schema
+  // default) is treated as unset and the chat surface falls back to its env
+  // default. Applied ONLY where a call site opts in via useUserModel
+  // (conversational surfaces), never the judge/summarize/draft/vision pins.
   const chosenModel = isCuratedModel(user.chatModel) ? (user.chatModel as string) : undefined;
 
   // BYOK is a subscriber-only feature: bringing your own key must not be a way
   // to use Klorn for free. When the paywall is on, a non-entitled user's stored
   // key is ignored (resolves to the shared env key, which the locked FREE tier
   // can't reach anyway). Entitled users (paid/trial/comped/admin) keep BYOK.
-  // The model choice above survives either way.
+  // So is the model: LOCKED tiers keep Free on Haiku. It is pinned here rather
+  // than left to the chat surface's env default (CHAT_MODEL / AGENT_MODEL), so
+  // a Sonnet/Opus pick stored before (or while subscribed) and any env change
+  // leave Free on Haiku. PATCH /api/billing/models refuses new Pro picks.
   // A Klorn Teams seat counts (org/effective-tier.ts, read via org/seat-cache.ts).
   if (!(await byokEntitled(userId, user))) {
-    return { userModel: chosenModel };
+    return { userModel: FREE_CHAT_MODEL };
   }
 
   const anthropicApiKey = safeDecrypt(user.anthropicApiKey, "anthropicApiKey", userId);
