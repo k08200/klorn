@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { StrictReadError, failureReason } from "../pim/busy-strict/types.js";
+import { failureReason, StrictReadError } from "../pim/busy-strict/types.js";
 
 describe("failureReason", () => {
   it.each([
