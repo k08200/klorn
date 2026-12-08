@@ -24,6 +24,7 @@ const state = vi.hoisted(() => ({
     automationConfig: { notifyDailyBriefing: boolean; notificationLanguage: string } | null;
   }>,
   usersFail: false,
+  plansFail: false,
 }));
 
 class P2002 extends Error {
@@ -71,8 +72,10 @@ vi.mock("../billing/stripe.js", () => ({
   isEntitled: (plan: string, role?: string) => role === "ADMIN" || plan === "PRO",
 }));
 vi.mock("../org/effective-tier.js", () => ({
-  effectivePlans: async (users: Array<{ id: string; plan: string }>) =>
-    new Map(users.map((u) => [u.id, u.plan])),
+  effectivePlans: async (users: Array<{ id: string; plan: string }>) => {
+    if (state.plansFail) throw new Error("org tables down");
+    return new Map(users.map((u) => [u.id, u.plan]));
+  },
 }));
 vi.mock("../report-db-failure.js", () => ({ logDbFailure: vi.fn(), captureDbFailure: vi.fn() }));
 vi.mock("../notify/push.js", () => ({
@@ -106,6 +109,7 @@ beforeEach(() => {
   state.pushActedWhere = [];
   state.users = [];
   state.usersFail = false;
+  state.plansFail = false;
 });
 
 function user(
@@ -202,7 +206,7 @@ describe("sendWeeklySignalReports", () => {
 });
 
 describe("PUSH mails acted on (paid-launch B2)", () => {
-  it("counts this week's PUSH mails (legacy CALL included) the user replied to, archived, snoozed or starred", async () => {
+  it("counts this week's PUSH mails (legacy CALL included) replied to or archived, in Klorn or the provider", async () => {
     state.pushActedOn = 4;
     const stats = await collectWeeklyStats("u1", NOW);
     expect(stats.pushActedOn).toBe(4);
@@ -214,19 +218,13 @@ describe("PUSH mails acted on (paid-launch B2)", () => {
     });
     const stamps = (where.OR as Array<Record<string, unknown>>).map((c) => Object.keys(c)[0]);
     expect(stamps.sort()).toEqual(
-      [
-        "archivedAt",
-        "providerArchivedAt",
-        "providerRepliedAt",
-        "repliedAt",
-        "snoozedAt",
-        "starredAt",
-      ].sort(),
+      ["archivedAt", "providerArchivedAt", "providerRepliedAt", "repliedAt"].sort(),
     );
-    // Opening is not acting; a dismissal or unsubscribe is the opposite.
-    expect(stamps).not.toContain("openedAt");
-    expect(stamps).not.toContain("dismissedAt");
-    expect(stamps).not.toContain("unsubscribedAt");
+    // Opening, snoozing and starring do not finish a mail; a dismissal or an
+    // unsubscribe is the opposite of acting on it.
+    for (const stamp of ["openedAt", "snoozedAt", "starredAt", "dismissedAt", "unsubscribedAt"]) {
+      expect(stamps).not.toContain(stamp);
+    }
   });
 });
 
@@ -270,13 +268,16 @@ describe("weekly report: language and the Free value line", () => {
     week(4);
     state.users = [user("u1", "FREE")];
     await sendWeeklySignalReports(NOW);
-    expect(noteContent()).toContain("You acted on 4 emails Klorn put in PUSH this week.");
+    expect(noteContent()).toContain(
+      "This week you replied to or archived 4 emails Klorn put in PUSH.",
+    );
     expect(noteContent()).toMatch(/Pro adds reply drafts you approve and send/);
     const notif = state.notifications[0] as { data: { message: string } };
     expect(notif.data.message).toBe(noteContent());
     expect(pushBody()).not.toMatch(/Pro/);
-    // No price, trial or unmeasured claim in a report that also reaches the native app.
-    expect(noteContent()).not.toMatch(/\$\d|trial|unlimited|saved/i);
+    // No price, trial, purchase pointer or unmeasured claim: the report also
+    // reaches the native app.
+    expect(noteContent()).not.toMatch(/\$\d|trial|unlimited|saved|billing|upgrade/i);
   });
 
   it("leaves it out below the threshold, for Pro, and when the digest is off", async () => {
@@ -302,8 +303,40 @@ describe("weekly report: language and the Free value line", () => {
     const note = state.notes[0] as { data: { title: string; content: string } };
     expect(note.data.title).toBe("주간 시그널 리포트 — 2026-W35");
     expect(note.data.content).toContain("메일 10통 분류");
-    expect(note.data.content).toContain("PUSH로 분류한 메일 3통");
+    expect(note.data.content).toContain("PUSH로 분류한 메일 중 3통에 답장하거나 보관하셨습니다");
     expect(pushBody()).toBe("10통 분류, 0통 걸러냄 (0%).");
+  });
+
+  it("defaults a user with no config row to the digest on, like notification-prefs", async () => {
+    week(3);
+    state.users = [user("u1", "FREE", null)];
+    await sendWeeklySignalReports(NOW);
+    expect(noteContent()).toMatch(/Pro adds/);
+  });
+
+  it("writes zh in full, with the same measured count", async () => {
+    week(3);
+    state.users = [user("u1", "FREE", { notifyDailyBriefing: true, notificationLanguage: "zh" })];
+    await sendWeeklySignalReports(NOW);
+    expect(noteContent()).toContain("已分类 10 封邮件");
+    expect(noteContent()).toContain("你回复或归档了 3 封");
+    expect(noteContent()).not.toMatch(/账单|升级/);
+  });
+
+  it("shows no Pro line to a user the sweep could not find (deleted mid-sweep)", async () => {
+    week(9);
+    state.users = [];
+    await sendWeeklySignalReports(NOW);
+    expect(noteContent()).not.toMatch(/Pro adds/);
+  });
+
+  it("keeps the language but shows no Pro line when the seat lookup fails", async () => {
+    week(9);
+    state.plansFail = true;
+    state.users = [user("u1", "FREE", { notifyDailyBriefing: true, notificationLanguage: "ko" })];
+    await sendWeeklySignalReports(NOW);
+    expect(noteContent()).toContain("메일 10통 분류");
+    expect(noteContent()).not.toMatch(/Pro에서는/);
   });
 
   it("still sends the plain English report when the user lookup fails", async () => {

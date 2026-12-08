@@ -12,11 +12,12 @@
  *
  * Written in the user's notification language (weekly-report-copy.ts).
  *
- * Value receipt for Free (paid-launch B2): a Free user who acted on at least
- * PRO_VALUE_MIN_ACTED of the mails Klorn put in PUSH that week gets one more
- * line — that measured count, then what Pro adds. Only in the report itself
- * (never the push), so at most once a week, and never for a user who turned
- * the digest category off (the report's own opt-out).
+ * Value receipt for Free (paid-launch B2): a Free user who replied to or
+ * archived at least PRO_VALUE_MIN_ACTED of the mails Klorn put in PUSH that
+ * week gets one more line — that measured count, then what Pro adds. No price,
+ * trial or pointer to a purchase: the report also reaches the native app. Only
+ * in the report itself (never the push), so at most once a week, and never
+ * for a user who turned the digest category off (the report's own opt-out).
  */
 
 import { isEntitled } from "../billing/stripe.js";
@@ -39,21 +40,19 @@ const FILTERED_TIERS: readonly Tier[] = ["SILENT", "INFO"];
 /** "CALL" is the retired v1 name normalizeTier folds into PUSH, as byTier does. */
 const PUSH_SHOWN_TIERS = ["PUSH", "CALL"];
 
-/** PUSH mails acted on in the week before a Free report names what Pro adds. */
+/** PUSH mails replied to or archived in the week before a Free report names what Pro adds. */
 export const PRO_VALUE_MIN_ACTED = 3;
 
 /**
- * "Acted on": the user handled the mail — replied, archived, snoozed or
- * starred it, in Klorn or in the mail provider. Opening is not acting, and a
- * dismissal or an unsubscribe says the mail did not deserve PUSH.
+ * "Replied to or archived", in Klorn or in the mail provider — exactly what
+ * the line says. Opening, snoozing and starring postpone or mark a mail rather
+ * than finish it; a dismissal or an unsubscribe says it did not deserve PUSH.
  */
 const ACTED_ON = [
   { repliedAt: { not: null } },
   { providerRepliedAt: { not: null } },
   { archivedAt: { not: null } },
   { providerArchivedAt: { not: null } },
-  { snoozedAt: { not: null } },
-  { starredAt: { not: null } },
 ];
 
 /** ISO-8601 week key, e.g. "2026-W34". Pure, UTC-based. */
@@ -74,7 +73,7 @@ export interface WeeklySignalStats {
   filteredPct: number;
   corrections: number;
   autoActions: number;
-  /** PUSH mails judged this week that the user acted on (ACTED_ON). */
+  /** PUSH mails judged this week that were replied to or archived (ACTED_ON). */
   pushActedOn: number;
 }
 
@@ -152,7 +151,9 @@ interface ReportRecipient {
 /**
  * Plan, digest opt-in and language for every active user, in three queries
  * however many users there are. A user missing here (deleted mid-sweep) gets
- * the plain report: entitled, so no Pro line.
+ * the plain report: entitled, so no Pro line. A failed seat lookup keeps the
+ * language and opt-in but counts everyone as entitled: falling back to the
+ * own plan would show the Pro line to someone a team seat already covers.
  */
 async function loadRecipients(userIds: string[]): Promise<Map<string, ReportRecipient>> {
   const users = await prisma.user.findMany({
@@ -164,12 +165,18 @@ async function loadRecipients(userIds: string[]): Promise<Map<string, ReportReci
       automationConfig: { select: { notifyDailyBriefing: true, notificationLanguage: true } },
     },
   });
-  const plans = await effectivePlans(users);
+  const plans = await effectivePlans(users).catch((err) => {
+    logDbFailure("[WEEKLY] seat lookup failed — no Pro line this run", err);
+    captureDbFailure("[WEEKLY] seat lookup failed", err, {
+      tags: { scope: "automation.weekly-report" },
+    });
+    return null;
+  });
   const out = new Map<string, ReportRecipient>();
   for (const user of users) {
     out.set(user.id, {
       // effective-tier: resolved (plans holds effectivePlans)
-      entitled: isEntitled(plans.get(user.id) ?? user.plan, user.role),
+      entitled: plans ? isEntitled(plans.get(user.id) ?? user.plan, user.role) : true,
       // No config row yet: the category defaults on (notification-prefs.ts).
       digestOn: user.automationConfig?.notifyDailyBriefing !== false,
       language: resolveNotificationLanguage(user.automationConfig?.notificationLanguage),

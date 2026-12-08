@@ -14,7 +14,7 @@ export interface WeeklyReportCopy {
   corrections: (count: number) => string;
   autoActions: (count: number) => string;
   pushBody: (total: number, filtered: number, pct: number) => string;
-  /** Free only, ≥ PRO_VALUE_MIN_ACTED PUSH items acted on (paid-launch B2). */
+  /** Free only, ≥ PRO_VALUE_MIN_ACTED PUSH mails replied to or archived (paid-launch B2). */
   proValue: (acted: number) => string;
 }
 
@@ -28,7 +28,7 @@ export const WEEKLY_REPORT_COPY: Record<NotificationLanguage, WeeklyReportCopy> 
     autoActions: (count) => `${count} handled automatically`,
     pushBody: (total, filtered, pct) => `${total} triaged, ${filtered} filtered (${pct}%).`,
     proValue: (acted) =>
-      `You acted on ${acted} emails Klorn put in PUSH this week. Pro adds reply drafts you approve and send, more than one mail account, and a larger daily AI budget: see Plan and billing.`,
+      `This week you replied to or archived ${acted} emails Klorn put in PUSH. Pro adds reply drafts you approve and send, more than one mail account, and a larger daily AI budget.`,
   },
   ko: {
     noteTitle: (week) => `주간 시그널 리포트 — ${week}`,
@@ -39,7 +39,7 @@ export const WEEKLY_REPORT_COPY: Record<NotificationLanguage, WeeklyReportCopy> 
     autoActions: (count) => `${count}건 자동 처리`,
     pushBody: (total, filtered, pct) => `${total}통 분류, ${filtered}통 걸러냄 (${pct}%).`,
     proValue: (acted) =>
-      `이번 주 Klorn이 PUSH로 분류한 메일 ${acted}통을 처리하셨습니다. Pro에서는 승인 후 보내는 답장 초안, 메일 계정 여러 개, 더 넉넉한 하루 AI 사용량을 쓸 수 있습니다. 플랜 및 결제에서 확인하세요.`,
+      `이번 주 Klorn이 PUSH로 분류한 메일 중 ${acted}통에 답장하거나 보관하셨습니다. Pro에서는 승인 후 보내는 답장 초안, 메일 계정 여러 개, 더 넉넉한 하루 AI 사용량을 쓸 수 있습니다.`,
   },
   zh: {
     noteTitle: (week) => `每周信号报告 — ${week}`,
@@ -50,6 +50,6 @@ export const WEEKLY_REPORT_COPY: Record<NotificationLanguage, WeeklyReportCopy> 
     autoActions: (count) => `已自动处理 ${count} 封`,
     pushBody: (total, filtered, pct) => `已分类 ${total} 封，过滤 ${filtered} 封（${pct}%）。`,
     proValue: (acted) =>
-      `本周你处理了 ${acted} 封 Klorn 归入 PUSH 的邮件。Pro 增加由你批准后发送的回复草稿、多个邮箱账户和更高的每日 AI 预算：详见“套餐与账单”。`,
+      `本周 Klorn 归入 PUSH 的邮件中，你回复或归档了 ${acted} 封。Pro 增加由你批准后发送的回复草稿、多个邮箱账户和更高的每日 AI 预算。`,
   },
 };
