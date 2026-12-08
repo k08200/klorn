@@ -11,9 +11,13 @@
  * - An event is busy unless it is cancelled, shown as free or working elsewhere,
  *   or declined by the user. Tentative, out of office and unknown are busy, all
  *   day ones included.
- * - Every request has a time limit within one deadline for the whole read. A
- *   401 gets the one token renewal every Outlook read gets (see `withToken`);
- *   nothing here flags or changes the user's connection.
+ * - Every request has a time limit within one deadline for the whole read, and
+ *   that deadline also bounds the token refresh and the one 401 renewal every
+ *   Outlook read gets (see `withToken`). A refresh still running at the deadline
+ *   is left to finish (it saves Microsoft's rotated token); the read stops.
+ *   Nothing here flags the user's connection.
+ * - A page without a `value` list, a calendar without a usable id, or a page
+ *   link that changes the window is incomplete, never an empty calendar.
  *
  * Docs: https://learn.microsoft.com/graph/api/user-list-calendars ,
  * https://learn.microsoft.com/graph/api/calendargroup-list-calendars ,
@@ -21,9 +25,11 @@
  */
 
 import { naiveLocalToUtc } from "../../google-calendar-time.js";
+import { withToken } from "../calendar-providers/outlook.js";
 import { type GraphEvent, instantOf } from "../calendar-providers/outlook-events.js";
-import { GRAPH_BASE_URL, nextLinkOf } from "../calendar-providers/outlook-graph.js";
+import { GRAPH_BASE_URL, graphRequest, nextLinkOf } from "../calendar-providers/outlook-graph.js";
 import { ianaZoneOf } from "../calendar-providers/outlook-time-zones.js";
+import type { OutlookCalendarTokenSource } from "../calendar-providers/outlook-token.js";
 import {
   type BusySource,
   type BusyWindow,
@@ -40,6 +46,8 @@ const REQUEST_TIMEOUT_MS = 10_000;
 /** Busy intervals (or listed events) kept across one read before it gives up, as for Google. */
 const MAX_BUSY_INTERVALS = 50_000;
 const MAX_LIST_PAGES = 20;
+/** Calendars read for one account before it gives up. */
+const MAX_CALENDARS = 500;
 /** calendarView's `$top` ceiling. */
 const EVENT_PAGE_SIZE = 1000;
 const MAX_EVENT_PAGES = 50;
@@ -55,9 +63,56 @@ const MIDNIGHT = /T00:00(?::00(?:\.0+)?)?$/;
 const EVENT_SELECT =
   "id,isAllDay,isCancelled,isOrganizer,showAs,responseStatus,start,end,originalStartTimeZone,originalEndTimeZone";
 
-/** One Graph GET with the account's token, times answered in UTC. Rejects on a non-2xx. */
+/**
+ * One Graph GET with the account's token, times answered in UTC, finished by
+ * `deadline` (epoch ms) or rejected as a timeout. Rejects on a non-2xx.
+ */
 export interface OutlookBusyApi {
-  get(url: string, timeoutMs: number): Promise<unknown>;
+  get(url: string, deadline: number): Promise<unknown>;
+}
+
+/** The time limit for one Graph request: 10 seconds, cut to what is left before `deadline`. */
+function requestTimeoutFor(deadline: number): number {
+  const left = deadline - Date.now();
+  if (left <= 0) throw new StrictReadError("timeout");
+  return Math.min(REQUEST_TIMEOUT_MS, left);
+}
+
+/** `work`, or a timeout rejection at `deadline`, whichever comes first. */
+async function byDeadline<T>(work: Promise<T>, deadline: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const expiry = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new StrictReadError("timeout")),
+      Math.max(0, deadline - Date.now()),
+    );
+  });
+  try {
+    return await Promise.race([work, expiry]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * The real Graph client for the strict read. Each attempt (the first and the
+ * one retry after a 401) gets its own limit from the time left, and the token
+ * refresh, which has its own fixed timeout, is cut off at the deadline too.
+ */
+export function graphBusyApi(tokens: OutlookCalendarTokenSource): OutlookBusyApi {
+  return {
+    get: (url, deadline) =>
+      byDeadline(
+        withToken(tokens, (token) =>
+          graphRequest<unknown>(token, url, {
+            method: "GET",
+            timeZone: UTC,
+            timeoutMs: requestTimeoutFor(deadline),
+          }),
+        ),
+        deadline,
+      ),
+  };
 }
 
 interface GraphPage<T> {
@@ -108,11 +163,17 @@ export async function readOutlookBusyStrict(
   }
 }
 
-/** The time limit for the next request: 10 seconds, cut to what the read has left. */
-function timeLeft(reader: Reader): number {
-  const left = reader.deadline - Date.now();
-  if (left <= 0) throw new StrictReadError("timeout");
-  return Math.min(REQUEST_TIMEOUT_MS, left);
+/** One page, requested only while the read has time left. */
+function fetchPage(reader: Reader, url: string): Promise<unknown> {
+  if (reader.deadline - Date.now() <= 0) throw new StrictReadError("timeout");
+  return reader.api.get(url, reader.deadline);
+}
+
+/** A page's items; a page without a `value` list is incomplete, never empty. */
+function pageItems<T>(body: unknown): readonly T[] {
+  const value = (body as GraphPage<T> | null)?.value;
+  if (!Array.isArray(value)) throw new StrictReadError("incomplete");
+  return value;
 }
 
 /** Count items as they are kept, so a huge calendar stops the read instead of memory. */
@@ -127,15 +188,23 @@ async function readAllPages<T>(reader: Reader, firstUrl: string, maxPages: numbe
   let url: string | null = firstUrl;
   for (let page = 0; url !== null; page++) {
     if (page >= maxPages) throw new StrictReadError("too-large");
-    const body = (await reader.api.get(url, timeLeft(reader))) as GraphPage<T>;
-    items.push(...(body.value ?? []));
+    const body = (await fetchPage(reader, url)) as GraphPage<T>;
+    for (const item of pageItems<T>(body)) items.push(item);
     url = nextLinkOf(body);
   }
   return items;
 }
 
-function idsOf(items: readonly { id?: string | null }[]): string[] {
-  return items.flatMap((item) => (item.id ? [item.id] : []));
+/** Path segments that would change the URL they are put in, even encoded. */
+const UNSAFE_IDS: ReadonlySet<string> = new Set(["", ".", ".."]);
+
+/** Every item's id; an item without a usable one is incomplete (a calendar is never skipped). */
+function idsOf(items: readonly { id?: unknown }[]): string[] {
+  return items.map((item) => {
+    const id = item?.id;
+    if (typeof id !== "string" || UNSAFE_IDS.has(id)) throw new StrictReadError("incomplete");
+    return id;
+  });
 }
 
 /** The union of the top-level calendars and every group's, in the order first listed. */
@@ -159,7 +228,9 @@ async function listAllCalendars(reader: Reader): Promise<string[]> {
     );
     ids.push(...idsOf(inGroup));
   }
-  return [...new Set(ids)];
+  const unique = [...new Set(ids)];
+  if (unique.length > MAX_CALENDARS) throw new StrictReadError("too-large");
+  return unique;
 }
 
 /**
@@ -201,8 +272,9 @@ async function calendarBusy(
   let url: string | null = calendarViewUrl(reader.window, calendarId);
   for (let page = 0; url !== null; page++) {
     if (page >= MAX_EVENT_PAGES) throw new StrictReadError("too-large");
-    const body = (await reader.api.get(url, timeLeft(reader))) as GraphPage<BusyEvent>;
-    const events = body.value ?? [];
+    if (!keepsWindow(url, reader.window)) throw new StrictReadError("incomplete");
+    const body = (await fetchPage(reader, url)) as GraphPage<BusyEvent>;
+    const events = pageItems<BusyEvent>(body);
     keep(reader, events.length);
     for (const event of events) {
       if (!countsAsBusy(event, excludedIds)) continue;
@@ -212,6 +284,21 @@ async function calendarBusy(
     url = nextLinkOf(body);
   }
   return busy;
+}
+
+/**
+ * False when a page link names a different window than the read's: a narrower
+ * one would leave busy time unread. A link that names no window keeps the
+ * request's own (Graph's links carry it, but that is not relied on).
+ */
+function keepsWindow(url: string, window: BusyWindow): boolean {
+  const params = new URL(url).searchParams;
+  const start = params.get("startDateTime");
+  const end = params.get("endDateTime");
+  return (
+    (start === null || Date.parse(start) === window.timeMin.getTime()) &&
+    (end === null || Date.parse(end) === window.timeMax.getTime())
+  );
 }
 
 /**

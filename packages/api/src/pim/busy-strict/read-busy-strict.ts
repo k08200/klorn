@@ -23,18 +23,13 @@ import { google } from "googleapis";
 import { outlookCalendarEnabled } from "../../config.js";
 import { prisma } from "../../db.js";
 import { buildLinkedCalendarClient, getAuthedClient } from "../../mail/gmail.js";
-import { withToken } from "../calendar-providers/outlook.js";
-import { graphRequest } from "../calendar-providers/outlook-graph.js";
-import {
-  createOutlookCalendarTokenSource,
-  type OutlookCalendarTokenSource,
-} from "../calendar-providers/outlook-token.js";
+import { createOutlookCalendarTokenSource } from "../calendar-providers/outlook-token.js";
 import {
   DEFAULT_READ_BUDGET_MS,
   type GoogleBusyApi,
   readGoogleBusyStrict,
 } from "./google-busy-strict.js";
-import { type OutlookBusyApi, readOutlookBusyStrict } from "./outlook-busy-strict.js";
+import { graphBusyApi, type OutlookBusyApi, readOutlookBusyStrict } from "./outlook-busy-strict.js";
 import {
   type BusyWindow,
   type ExcludedEvent,
@@ -251,16 +246,6 @@ function googleBusyApi(auth: GoogleAuth): GoogleBusyApi {
   };
 }
 
-/** Graph GETs with the account's token (one renewal on a 401), times answered in UTC. */
-function outlookBusyApi(tokens: OutlookCalendarTokenSource): OutlookBusyApi {
-  return {
-    get: (url, timeoutMs) =>
-      withToken(tokens, (token) =>
-        graphRequest<unknown>(token, url, { method: "GET", timeZone: "UTC", timeoutMs }),
-      ),
-  };
-}
-
 const defaultDeps: StrictBusyDeps = {
   async primaryGoogle(userId) {
     const login = await prisma.userToken.findFirst({
@@ -295,7 +280,7 @@ const defaultDeps: StrictBusyDeps = {
     if (!row) return null;
     // markUnusable: false: unusable tokens are a reason here, never a reconnect flag.
     const tokens = createOutlookCalendarTokenSource(userId, row, { markUnusable: false });
-    return tokens ? outlookBusyApi(tokens) : null;
+    return tokens ? graphBusyApi(tokens) : null;
   },
   outlookEnabled: outlookCalendarEnabled,
   localEvents(userId, window) {

@@ -179,7 +179,7 @@ describe("readBusyStrict wiring to Microsoft Graph", () => {
     vi.unstubAllGlobals();
   });
 
-  it("reads an Outlook account with its own tokens, in UTC, and never flags it on a token failure", async () => {
+  it("reads an Outlook account with its own tokens, in UTC, opening them with markUnusable: false", async () => {
     m.createOutlookCalendarTokenSource.mockReturnValue({
       accessToken: vi.fn(async () => "tok-1"),
       renewAfterUnauthorized: vi.fn(async () => null),

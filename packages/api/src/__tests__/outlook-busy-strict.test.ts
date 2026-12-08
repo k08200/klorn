@@ -1,5 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  graphBusyApi,
   type OutlookBusyApi,
   readOutlookBusyStrict,
 } from "../pim/busy-strict/outlook-busy-strict.js";
@@ -24,7 +25,7 @@ type Route = unknown | Error;
 function fakeApi(
   routes: Record<string, Route>,
 ): OutlookBusyApi & { get: ReturnType<typeof vi.fn> } {
-  const get = vi.fn((url: string, _timeoutMs: number): Promise<unknown> => {
+  const get = vi.fn((url: string, _deadline: number): Promise<unknown> => {
     const path = url.split("?")[0] ?? url;
     const route = Object.hasOwn(routes, url)
       ? routes[url]
@@ -118,6 +119,8 @@ describe("readOutlookBusyStrict: every Outlook calendar, or nothing", () => {
     expect(url.startsWith(`${GRAPH}/me/calendars/AAMk%2Fabc%2Bdef%3D/calendarView?`)).toBe(true);
     expect(url).toContain(`startDateTime=${encodeURIComponent("2026-12-10T00:00:00.000Z")}`);
     expect(url).toContain(`endDateTime=${encodeURIComponent("2026-12-12T00:00:00.000Z")}`);
+    expect(url).toContain("$top=1000");
+    expect(url).toContain("$select=id,isAllDay,isCancelled,isOrganizer,showAs,responseStatus,");
   });
 
   it("follows every page of calendars, groups and events", async () => {
@@ -228,7 +231,7 @@ describe("readOutlookBusyStrict: every Outlook calendar, or nothing", () => {
     expect(await read(api)).toEqual({ ok: false, source: SOURCE, reason });
   });
 
-  it("starts no request after the deadline, and gives none more than 10 seconds or what is left", async () => {
+  it("starts no request after the deadline, and hands every request the read's one deadline", async () => {
     const late = fakeApi(oneCalendar([]));
     expect(await read(late, [], Date.now() - 1)).toEqual({
       ok: false,
@@ -237,15 +240,152 @@ describe("readOutlookBusyStrict: every Outlook calendar, or nothing", () => {
     });
     expect(late.get).not.toHaveBeenCalled();
 
+    const deadline = Date.now() + 4_000;
     const api = fakeApi(oneCalendar([]));
-    await read(api, [], Date.now() + 4_000);
-    for (const [, timeoutMs] of api.get.mock.calls) {
-      expect(timeoutMs).toBeGreaterThan(0);
-      expect(timeoutMs).toBeLessThanOrEqual(4_000);
-    }
-    const roomy = fakeApi(oneCalendar([]));
-    await read(roomy);
-    for (const [, timeoutMs] of roomy.get.mock.calls) expect(timeoutMs).toBeLessThanOrEqual(10_000);
+    await read(api, [], deadline);
+    expect(api.get.mock.calls.length).toBeGreaterThan(0);
+    for (const [, given] of api.get.mock.calls) expect(given).toBe(deadline);
+  });
+
+  it.each([
+    ["no value", {}],
+    ["a null value", { value: null }],
+    ["a value that is not a list", { value: { id: "x" } }],
+  ])("is incomplete when a calendarView page has %s, never 'no events'", async (_label, page) => {
+    const api = fakeApi({ ...oneCalendar([]), [view("cal-1")]: page });
+
+    expect(await read(api)).toEqual({ ok: false, source: SOURCE, reason: "incomplete" });
+  });
+
+  it("is incomplete when a calendar list page has no value", async () => {
+    const api = fakeApi({ ...oneCalendar([]), [`${GRAPH}/me/calendarGroups`]: {} });
+
+    expect(await read(api)).toEqual({ ok: false, source: SOURCE, reason: "incomplete" });
+  });
+
+  it.each([
+    ["no id", {}],
+    ["an id that is not a string", { id: 42 }],
+    ["an empty id", { id: "" }],
+    ["a dot id", { id: "." }],
+    ["a dot-dot id, which would climb the URL path", { id: ".." }],
+  ])("is incomplete when a calendar has %s: it is never skipped or misread", async (_label, entry) => {
+    const api = fakeApi({
+      ...oneCalendar([]),
+      [`${GRAPH}/me/calendars`]: { value: [{ id: "cal-1" }, entry] },
+    });
+
+    expect(await read(api)).toEqual({ ok: false, source: SOURCE, reason: "incomplete" });
+  });
+
+  it("is incomplete when a calendar group has a dot-dot id", async () => {
+    const api = fakeApi({
+      ...oneCalendar([]),
+      [`${GRAPH}/me/calendarGroups`]: { value: [{ id: ".." }] },
+    });
+
+    expect(await read(api)).toEqual({ ok: false, source: SOURCE, reason: "incomplete" });
+  });
+
+  it("is incomplete when an event page link narrows the window it was asked for", async () => {
+    const narrowed =
+      `${GRAPH}/me/calendars/cal-1/calendarView?startDateTime=${encodeURIComponent("2026-12-11T00:00:00.000Z")}` +
+      `&endDateTime=${encodeURIComponent("2026-12-12T00:00:00.000Z")}&$skip=10`;
+    const api = fakeApi({
+      ...oneCalendar([]),
+      [view("cal-1")]: { value: [], "@odata.nextLink": narrowed },
+      [narrowed]: { value: [] },
+    });
+
+    expect(await read(api)).toEqual({ ok: false, source: SOURCE, reason: "incomplete" });
+    expect(api.get.mock.calls.map(([u]) => String(u))).not.toContain(narrowed);
+  });
+
+  it("follows an event page link that keeps the same window", async () => {
+    const same =
+      `${GRAPH}/me/calendars/cal-1/calendarView?startDateTime=${encodeURIComponent("2026-12-10T00:00:00.000Z")}` +
+      `&endDateTime=${encodeURIComponent("2026-12-12T00:00:00.000Z")}&$skip=10`;
+    const api = fakeApi({
+      ...oneCalendar([]),
+      [view("cal-1")]: { value: [], "@odata.nextLink": same },
+      [same]: { value: [timed("e", "2026-12-10T01:00:00", "2026-12-10T02:00:00")] },
+    });
+
+    const result = await read(api);
+
+    expect(result.ok && result.busy).toHaveLength(1);
+  });
+
+  it("is too-large past 500 calendars", async () => {
+    const many = Array.from({ length: 501 }, (_, i) => ({ id: `cal-${i}` }));
+    const api = fakeApi({ ...oneCalendar([]), [`${GRAPH}/me/calendars`]: { value: many } });
+
+    expect(await read(api)).toEqual({ ok: false, source: SOURCE, reason: "too-large" });
+    expect(api.get.mock.calls.some(([u]) => String(u).includes("/calendarView"))).toBe(false);
+  });
+});
+
+describe("graphBusyApi: the read's deadline holds across token refresh and the 401 retry", () => {
+  const fetchMock = vi.fn();
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    fetchMock.mockReset();
+  });
+
+  function ok(): Response {
+    return new Response(JSON.stringify({ value: [] }), { status: 200 });
+  }
+
+  it("gives each Graph request at most 10 seconds, and no more than is left", async () => {
+    vi.stubGlobal("fetch", fetchMock);
+    const timeouts: number[] = [];
+    const spy = vi.spyOn(AbortSignal, "timeout");
+    fetchMock.mockImplementation(async () => ok());
+    const api = graphBusyApi({
+      accessToken: vi.fn(async () => "tok"),
+      renewAfterUnauthorized: vi.fn(async () => null),
+    });
+
+    await api.get(`${GRAPH}/me/calendars`, Date.now() + 60_000);
+    await api.get(`${GRAPH}/me/calendars`, Date.now() + 3_000);
+
+    for (const [ms] of spy.mock.calls) timeouts.push(Number(ms));
+    spy.mockRestore();
+    expect(timeouts).toHaveLength(2);
+    expect(timeouts[0]).toBeLessThanOrEqual(10_000);
+    expect(timeouts[1]).toBeLessThanOrEqual(3_000);
+  });
+
+  it("stops at the deadline while a token refresh is still running, without calling Graph", async () => {
+    vi.stubGlobal("fetch", fetchMock);
+    const api = graphBusyApi({
+      accessToken: vi.fn(() => new Promise<string>(() => {})), // a refresh that never answers
+      renewAfterUnauthorized: vi.fn(async () => null),
+    });
+    const started = Date.now();
+
+    await expect(api.get(`${GRAPH}/me/calendars`, Date.now() + 50)).rejects.toMatchObject({
+      reason: "timeout",
+    });
+    expect(Date.now() - started).toBeLessThan(2_000);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("does not retry after a 401 once the renewal has used up the time left", async () => {
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({}), { status: 401 }));
+    const api = graphBusyApi({
+      accessToken: vi.fn(async () => "tok-1"),
+      renewAfterUnauthorized: vi.fn(
+        () => new Promise<string>((resolve) => setTimeout(() => resolve("tok-2"), 120)),
+      ),
+    });
+
+    await expect(api.get(`${GRAPH}/me/calendars`, Date.now() + 60)).rejects.toMatchObject({
+      reason: "timeout",
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
 
