@@ -25,6 +25,8 @@ async function mockSignedIn(page: Page) {
           plan: "FREE",
           role: "USER",
           googleConnected: false,
+          // Without a mail source AuthGuard sends every app route to /onboarding (#1037).
+          hasAnyMailSource: true,
         },
       });
     }
@@ -106,24 +108,29 @@ test.describe("Navigation", () => {
     await page.goto("about:blank");
   });
 
-  test("landing page nav has Log in and Early access", async ({ page }) => {
-    await page.goto("/");
-    await expect(page.getByRole("navigation").getByRole("link", { name: "Log in" })).toBeVisible();
-    await expect(
-      page.getByRole("navigation").getByRole("link", { name: "Early access" }),
-    ).toBeVisible();
+  // The landing and its nav left the app (#719); sign-in is the signed-out page
+  // and its Legal nav is the only one there.
+  test("the sign-in page's Legal nav leads to Privacy and Terms", async ({ page, request }) => {
+    for (const [name, path] of [
+      ["Privacy", "/privacy"],
+      ["Terms", "/terms"],
+    ]) {
+      // `next dev` compiles a page on its first request; do that before the click.
+      await request.get(path);
+      await page.goto("/login");
+      const legal = page.getByRole("navigation", { name: "Legal" });
+      await legal.getByRole("link", { name, exact: true }).click();
+      await expect(page).toHaveURL(path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    }
   });
 
-  test("clicking Log in navigates to login", async ({ page }) => {
-    await page.goto("/");
-    await page.getByRole("navigation").getByRole("link", { name: "Log in" }).click();
-    await expect(page).toHaveURL(/\/login/);
-  });
-
-  test("the brand mark links home from login", async ({ page }) => {
-    await page.goto("/login");
-    await page.getByRole("link", { name: "Klorn", exact: true }).click();
-    await expect(page).toHaveURL("/");
+  test("the brand mark links home, which brings a signed-out visitor back", async ({ page }) => {
+    await page.goto("/reset-password");
+    const brand = page.getByRole("link", { name: "Klorn", exact: true });
+    await expect(brand).toHaveAttribute("href", "/");
+    await brand.click();
+    await expect(page).toHaveURL("/login");
   });
 
   test("unauthenticated user cannot access dashboard", async ({ page }) => {
@@ -137,12 +144,18 @@ test.describe("Navigation", () => {
     await mockSignedIn(page);
     await page.goto("/chat");
 
-    await expect(page.getByRole("link", { name: "Threads" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Files" })).toBeVisible();
+    // The four primary destinations (#349); Files joins only under UNIFIED_HOME.
+    const sidebar = page.getByRole("complementary");
+    for (const name of ["Approvals", "Mail", "Calendar", "Briefing"]) {
+      await expect(sidebar.getByRole("link", { name, exact: true })).toBeVisible();
+    }
+    await expect(sidebar.getByRole("link", { name: "Files", exact: true })).toHaveCount(0);
 
     await page.getByRole("link", { name: "Open Approvals" }).click();
     await expect(page).toHaveURL(/\/inbox/);
-    await expect(page.getByRole("heading", { name: /scattered signals/ })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      /^Good (morning|afternoon|evening), First$/,
+    );
   });
 
   test("mobile app navigation keeps the queue first and labels the current section", async ({
@@ -155,7 +168,7 @@ test.describe("Navigation", () => {
     await expect(page.getByTestId("mobile-section-label")).toHaveText("Mail");
 
     const nav = page.getByRole("navigation", { name: "Primary navigation" });
-    await expect(nav.getByRole("link").first()).toHaveText("Queue");
+    await expect(nav.getByRole("link").first()).toHaveText("Approvals");
 
     await page.goto("/calendar");
     await expect(page.getByTestId("mobile-section-label")).toHaveText("Calendar");

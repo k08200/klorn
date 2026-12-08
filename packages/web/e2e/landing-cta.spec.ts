@@ -1,46 +1,64 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
-test.describe("Landing page CTAs and conversion paths", () => {
-  test("CTA buttons are reachable without JavaScript errors", async ({ page }) => {
+/**
+ * How visitors get in. The landing's own buttons live on https://klorn.ai
+ * since #719; its links, old DMs and the Slack invite still point at
+ * /early-access, which hands visitors to sign-up since it opened (#1202).
+ */
+
+async function mockAuthProbes(page: Page) {
+  await page.route("**/api/**", (route) => route.fulfill({ status: 404, json: {} }));
+  await page.route("**/api/auth/signup-status", (route) => route.fulfill({ json: { open: true } }));
+  await page.route("**/api/auth/providers", (route) =>
+    route.fulfill({ json: { providers: [{ id: "google" }] } }),
+  );
+}
+
+test.describe("Entry paths", () => {
+  test.beforeEach(({ page }) => mockAuthProbes(page));
+
+  test("the root raises no JavaScript errors", async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (err) => errors.push(err.message));
     await page.goto("/");
+    await expect(page.locator('input[type="email"]')).toBeVisible();
     await page.waitForLoadState("networkidle");
-    expect(errors).toHaveLength(0);
+    expect(errors).toEqual([]);
   });
 
-  test("early access CTA leads to the application form", async ({ page }) => {
-    await page.goto("/");
-    const cta = page.getByRole("link", { name: "Request early access from hero" });
-    await cta.click();
-    await expect(page).toHaveURL(/\/early-access/);
+  test("/early-access opens the sign-up form", async ({ page }) => {
+    await page.goto("/early-access");
+    await expect(page).toHaveURL(/\/login\?mode=register$/);
+    await expect(page.getByRole("heading", { name: "Create your Klorn account" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Create account" })).toBeVisible();
   });
 
-  test("log in link in nav leads to login", async ({ page }) => {
-    await page.goto("/");
-    await page.getByRole("navigation").getByRole("link", { name: "Log in" }).click();
-    await expect(page).toHaveURL(/\/login/);
+  test("/early-access keeps a same-origin return path and drops any other", async ({ page }) => {
+    await page.goto("/early-access?next=/calendar");
+    await expect(page).toHaveURL(/\/login\?mode=register&next=%2Fcalendar$/);
+    await page.goto(`/early-access?next=${encodeURIComponent("https://evil.example/")}`);
+    await expect(page).toHaveURL(/\/login\?mode=register$/);
   });
 
-  test("landing page has no broken image placeholders", async ({ page }) => {
+  test("the sign-in page has no broken images", async ({ page }) => {
     await page.goto("/");
-    const images = await page.locator("img").all();
-    for (const img of images) {
-      const naturalWidth = await img.evaluate((el: HTMLImageElement) => el.naturalWidth);
-      // 0 width means image failed to load
-      if (naturalWidth === 0) {
-        const src = await img.getAttribute("src");
-        throw new Error(`Image failed to load: ${src}`);
-      }
+    await expect(page.locator('input[type="email"]')).toBeVisible();
+    const images = page.locator("img");
+    expect(await images.count()).toBeGreaterThan(0);
+    for (const img of await images.all()) {
+      await expect
+        .poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth), {
+          message: `image failed to load: ${await img.getAttribute("src")}`,
+        })
+        .toBeGreaterThan(0);
     }
   });
 
-  test("landing page is responsive on mobile viewport", async ({ page }) => {
+  test("the sign-in page fits a phone", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/");
-    // Hero heading should still be visible
+    await expect(page.locator('input[type="email"]')).toBeVisible();
     await expect(page.locator("h1").first()).toBeVisible();
-    // No horizontal overflow
     const bodyWidth = await page.evaluate(() => document.body.scrollWidth);
     const viewportWidth = await page.evaluate(() => window.innerWidth);
     expect(bodyWidth).toBeLessThanOrEqual(viewportWidth + 2);
