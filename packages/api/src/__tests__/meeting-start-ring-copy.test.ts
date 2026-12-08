@@ -48,6 +48,7 @@ vi.mock("../scheduler-heartbeat.js", () => ({
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 
 import { startBackgroundAgent, stopBackgroundAgent } from "../background.js";
+import { prisma } from "../db.js";
 
 // background.ts remembers rung ids for the process: every test rings its own event.
 const meetingWith = (id: string) => ({
@@ -174,6 +175,25 @@ describe("meeting start ring — a failed live read", () => {
     const { prisma } = await import("../db.js");
     expect(vi.mocked(prisma.notification.findFirst).mock.calls[0][0]).toMatchObject({
       where: { userId: "u1", type: "meeting", message: { contains: "evt-again" } },
+    });
+  });
+});
+
+// The ring runs every minute for every Google user. Its opt-in read returned the
+// whole AutomationConfig row (~1.7 KB of SQL, ~13k a day in production per
+// pg_stat_statements) to look at one column.
+describe("meeting start ring — the per-tick opt-in read", () => {
+  it("reads only meetingAutoJoin", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(NOW.getTime());
+    mocks.config = { meetingAutoJoin: true };
+    mocks.getUpcomingMeetings.mockResolvedValue([]);
+
+    startBackgroundAgent();
+    await vi.waitFor(() => expect(mocks.getUpcomingMeetings).toHaveBeenCalled());
+
+    expect(prisma.automationConfig.findUnique).toHaveBeenCalledWith({
+      where: { userId: "u1" },
+      select: { meetingAutoJoin: true },
     });
   });
 });
