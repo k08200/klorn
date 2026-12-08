@@ -138,6 +138,10 @@ const OPEN_TO_FREE: Array<Call & { status: number }> = [
   { method: "DELETE", url: "/api/commitments/c1", status: 204 },
   // The daily receipt (Activity).
   { method: "GET", url: "/api/inbox/receipt/today", status: 200 },
+  // Taking back what Klorn did is free (founder rule, launch audit A6): the
+  // handler runs and answers its own not-found 404 here (no such executed row;
+  // the route is registered, ROUTE_CLASSIFICATION below).
+  { method: "POST", url: "/api/inbox/receipt/undo/a1", status: 404 },
   // Existing API keys: list + revoke stay open so a downgraded user can clean up.
   { method: "GET", url: "/api/keys", status: 200 },
   { method: "DELETE", url: "/api/keys/k1", status: 200 },
@@ -150,7 +154,6 @@ const PAID_ONLY: Call[] = [
   { method: "POST", url: "/api/commitments/c1/path/rebuild" },
   { method: "POST", url: "/api/commitments/c1/path/steps/0/materialize" },
   { method: "POST", url: "/api/commitments/c1/path/materialize-all" },
-  { method: "POST", url: "/api/inbox/receipt/undo/a1" },
   { method: "POST", url: "/api/keys", payload: { name: "Claude" } },
 ];
 
@@ -212,6 +215,86 @@ describe("free-tier surfaces (PAYWALL_ENABLED=true, FREE user)", () => {
   });
 });
 
+describe("asking to undo (PAYWALL_ENABLED=true, FREE user)", () => {
+  it("refuses to undo a reversal (no undo_undo_ chains)", async () => {
+    const { db } = await import("../db.js");
+    const app = await buildApp(true);
+    const fresh = (await import("../db.js")).db as typeof db;
+    (fresh.pendingAction.findFirst as ReturnType<typeof vi.fn>).mockImplementation(async () => ({
+      id: "a1",
+      toolName: "undo_create_note",
+      toolArgs: {},
+      undoneAt: null,
+      updatedAt: new Date(),
+    }));
+    const res = await app.inject({ method: "POST", url: "/api/inbox/receipt/undo/a1" });
+    await app.close();
+    expect(res.statusCode).toBe(409);
+    expect(res.json()).toMatchObject({ ok: false, code: "NOT_UNDOABLE" });
+  });
+});
+
+describe("approving an old undo_ proposal (PAYWALL_ENABLED=true)", () => {
+  async function approve(toolName: string) {
+    const { db } = await import("../db.js");
+    const row = { id: "a1", userId: "user-1", status: "PENDING", toolName, toolArgs: {} };
+    const app = await buildApp(true);
+    // buildApp resets modules: re-read the fresh mock the routes now use.
+    const fresh = (await import("../db.js")).db as typeof db;
+    (fresh.pendingAction.findFirst as ReturnType<typeof vi.fn>).mockImplementation(
+      async (args: { where?: { id?: string; userId?: string } }) =>
+        args?.where?.id === "a1" && args.where.userId === "user-1" ? row : null,
+    );
+    (fresh.pendingAction.findUnique as ReturnType<typeof vi.fn>).mockClear();
+    (fresh.pendingAction.findUnique as ReturnType<typeof vi.fn>).mockImplementation(
+      async (args: { where?: { id?: string } }) => (args?.where?.id === "a1" ? row : null),
+    );
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/chat/pending-actions/a1/approve",
+      payload: {},
+    });
+    await app.close();
+    // Whether the guard let the request through to the handler, which is the
+    // only caller of findUnique here.
+    const handlerRan = (fresh.pendingAction.findUnique as ReturnType<typeof vi.fn>).mock.calls
+      .length;
+    return { res, handlerRan };
+  }
+
+  it("lets a FREE user reach the handler, which refuses the retired card with 410, not a Pro wall", async () => {
+    const { res, handlerRan } = await approve("undo_create_note");
+    expect(handlerRan).toBeGreaterThan(0);
+    expect(res.statusCode).toBe(410);
+    expect(bodyCode(res)).toBe("UNDO_PROPOSAL_RETIRED");
+  });
+
+  it("keeps every other proposal Pro", async () => {
+    const { res, handlerRan } = await approve("create_note");
+    expect(handlerRan).toBe(0);
+    expect(res.statusCode).toBe(403);
+    expect(res.json().code).toBe("ENTITLEMENT_REQUIRED");
+  });
+
+  it("does not take an undo name on another user's row", async () => {
+    const { db } = await import("../db.js");
+    const app = await buildApp(true);
+    const fresh = (await import("../db.js")).db as typeof db;
+    (fresh.pendingAction.findFirst as ReturnType<typeof vi.fn>).mockImplementation(
+      async (args: { where?: { userId?: string } }) =>
+        args?.where?.userId === "user-1" ? null : { toolName: "undo_create_note" },
+    );
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/chat/pending-actions/a1/approve",
+      payload: {},
+    });
+    await app.close();
+    expect(res.statusCode).toBe(403);
+    expect(res.json().code).toBe("ENTITLEMENT_REQUIRED");
+  });
+});
+
 /**
  * These plugins are open to FREE at the plugin level and gate paid routes one
  * by one, so a NEW route would be free by default. Every registered route must
@@ -233,7 +316,7 @@ const ROUTE_CLASSIFICATION: Record<string, "free" | "paid"> = {
   "POST /api/commitments/:id/path/steps/:index/materialize": "paid",
   "POST /api/commitments/:id/path/materialize-all": "paid",
   "GET /api/inbox/receipt/today": "free",
-  "POST /api/inbox/receipt/undo/:pendingActionId": "paid",
+  "POST /api/inbox/receipt/undo/:pendingActionId": "free",
   "GET /api/keys": "free",
   "GET /api/keys/:id/activity": "free",
   "DELETE /api/keys/:id": "free",

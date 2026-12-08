@@ -6,7 +6,7 @@ import { isAutomatedSender } from "../judge/keyword-policy.js";
 import { Semaphore } from "../semaphore.js";
 import { localDayUtcRange } from "../time-zone.js";
 import { getUserTimeZone } from "../user-timezone.js";
-import { customerReplyDeadline } from "./customer-reply-deadline.js";
+import { customerReplyDeadline, QUOTE_SEARCH_TERMS } from "./customer-reply-deadline.js";
 import { extractEmailAddress, splitAddressList } from "./email-address.js";
 import { resolveMailClient } from "./gmail.js";
 import { listSenderLabels } from "./sender-labels.js";
@@ -25,6 +25,18 @@ interface Thread {
 }
 
 const PAGE_SIZE = 25;
+
+const quoteMatches = ["body", "snippet", "subject"].map((field) => {
+  const contains = (term: string) => ({
+    [field]: { contains: escapeLikePattern(term), mode: "insensitive" as const },
+  });
+  return {
+    AND: [
+      { OR: QUOTE_SEARCH_TERMS.map(contains) },
+      { OR: ["by", "before", "later", "까지"].map(contains) },
+    ],
+  };
+});
 
 const address = (value: string) => extractEmailAddress(value).toLowerCase();
 const headers = (mail: gmail_v1.Schema$Message | undefined, name: string) =>
@@ -87,7 +99,16 @@ async function listCustomerMail(userId: string, cursor?: string) {
       threadId: { not: null },
       gmailCustomerReplyVerifiedAt: null,
       NOT: { labels: { hasSome: ["SENT", "DRAFT", "SPAM", "TRASH"] } },
-      AND: [{ OR: inboxes }, { OR: [{ category: "customer" }, ...customerMatches] }],
+      AND: [
+        { OR: inboxes },
+        {
+          OR: [
+            { category: "customer" },
+            ...customerMatches,
+            { OR: quoteMatches, NOT: { labels: { has: "CATEGORY_PROMOTIONS" } } },
+          ],
+        },
+      ],
     },
     orderBy: [{ receivedAt: "desc" }, { id: "desc" }],
     take: PAGE_SIZE + 1,
@@ -103,11 +124,26 @@ async function listCustomerMail(userId: string, cursor?: string) {
       snippet: true,
       receivedAt: true,
       category: true,
+      labels: true,
       listUnsubscribeMailto: true,
       listUnsubscribeUrl: true,
     },
   });
   return { rows, byLabel };
+}
+
+function replySender(
+  row: { from: string; category: string | null; labels: string[] },
+  byLabel: ReadonlyMap<string, string>,
+) {
+  const sender = address(row.from);
+  if (!sender || isAutomatedSender(row.from)) return null;
+  const domain = sender.split("@").at(-1);
+  const label = byLabel.get(`sender:${sender}`) ?? byLabel.get(`domain:${domain}`);
+  if (label && label !== "customer") return null;
+  const quoteOnly = (label ?? row.category) !== "customer";
+  if (quoteOnly && row.labels.includes("CATEGORY_PROMOTIONS")) return null;
+  return { sender, quoteOnly };
 }
 
 async function findThreads(userId: string, timeZone: string, now: Date, cursor?: string) {
@@ -117,22 +153,14 @@ async function findThreads(userId: string, timeZone: string, now: Date, cursor?:
   const { lt: end } = localDayUtcRange(now, timeZone);
   const threads = new Map<string, Thread>();
   for (const row of rows.slice(0, PAGE_SIZE)) {
-    if (
-      !row.threadId ||
-      row.listUnsubscribeMailto ||
-      row.listUnsubscribeUrl ||
-      isAutomatedSender(row.from)
-    )
-      continue;
-    const sender = address(row.from);
-    const domain = sender.split("@").at(-1);
-    const category =
-      byLabel.get(`sender:${sender}`) ?? byLabel.get(`domain:${domain}`) ?? row.category;
-    if (!sender || category !== "customer") continue;
+    if (!row.threadId || row.listUnsubscribeMailto || row.listUnsubscribeUrl) continue;
+    const identity = replySender(row, byLabel);
+    if (!identity) continue;
     const due = customerReplyDeadline(
       row.body || row.snippet || row.subject,
       row.receivedAt,
       timeZone,
+      identity.quoteOnly,
     );
     if (!due || due.dueAt >= end) continue;
     const key = JSON.stringify([row.linkedInboxAccountId, row.threadId]);
@@ -147,7 +175,7 @@ async function findThreads(userId: string, timeZone: string, now: Date, cursor?:
       gmailId: row.gmailId,
       receivedAt: row.receivedAt,
       from: row.from,
-      sender,
+      sender: identity.sender,
       subject: row.subject,
       reason: due.reason,
       deadline: due.deadline,

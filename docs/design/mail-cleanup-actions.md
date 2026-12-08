@@ -265,10 +265,10 @@ UI conventions from the design session (2026-11-28) for PR3:
 | # | PR | Mac release? | Status |
 |---|---|---|---|
 | PR1 | Fix the existing paths, no flag: undo names the account; Outlook single trash / archive deletes the row, Outlook undo restores through Graph; single archive / trash resolve attention, and the firewall list drops items whose mail is gone; `openExternal` for the unsubscribe link; a partly failed bulk archive keeps the undo of what left; unsubscribe reports skipped methods, User-Agent, port 443, mailto receipt | No | shipped (#1837) |
-| PR2 | Ledger, action service, spam seam, `/api/email/actions` routes, plans, spam-lane suppression, privacy copy (`MAIL_CLEANUP_ENABLED`, `MAIL_SPAM_ACTIONS_ENABLED`) | No | in review (flags off) |
-| PR3 | Web UI: Delete / Spam in rows, sheet and bulk bar; lane cleanup sheet; Recently cleaned; en / ko / zh | No | planned |
-| PR4 | Sender block (`SENDER_BLOCK_ENABLED`) | No | planned |
-| PR5 | Unsubscribe everywhere (IMAP header, lazy Outlook headers, unsubscribe + archive (+ block), host caps, cohort Subscriptions) | No | planned |
+| PR2 | Ledger, action service, spam seam, `/api/email/actions` routes, plans, spam-lane suppression, privacy copy (`MAIL_CLEANUP_ENABLED`, `MAIL_SPAM_ACTIONS_ENABLED`) | No | shipped (#1886, #1896; flags off) |
+| PR3 | Web UI: Delete / Spam in rows, sheet and bulk bar; lane cleanup sheet; Recently cleaned; en / ko / zh | No | shipped (#1891; flags off) |
+| PR4 | Sender block (`SENDER_BLOCK_ENABLED`) | No | shipped (#1890; flag off) |
+| PR5 | Unsubscribe everywhere (IMAP header, lazy Outlook headers, unsubscribe + archive (+ block), host caps, cohort Subscriptions) | No | shipped (#1889; flags off) |
 | PR6 | Chat mail actions (`CHAT_MAIL_ACTIONS_ENABLED`) and Telegram `mpl:` buttons | No | planned |
 | PR7 | Mac toolbar, context menu, shortcuts, ⌘Z, assistant card, Done = archive for mail | Yes | planned |
 | PR8 | Agent risk-table `archive_email` / `delete_email` through the action service (HIGH-risk PendingActions) or removed; EmailRule ARCHIVE executes or is hidden; optional Today "clean up N promotions" | No | planned |
@@ -309,6 +309,164 @@ Order: PR1 → PR2 → PR3 → (PR4 ∥ PR5) → PR6 → PR7 → PR8.
 - `docs/oauth-verification/*` were left unchanged: they describe `gmail.modify`
   for labels, read state, archive and trash, and spam is a label change under
   the same scope.
+
+### PR4 as built (differences from the design above)
+
+- `SENDER_BLOCK_ENABLED` is read together with `MAIL_CLEANUP_ENABLED` and
+  `MAIL_SPAM_ACTIONS_ENABLED`: a block moves mail through the action service,
+  is undone through `/api/email/actions`, and moves to Spam by default.
+  `/me` exposes `user.senderBlock`.
+- Routes under `/api/email/senders/blocks`: `GET`, `POST` {scope, value |
+  emailId, mode, applyToExisting}, `POST /preview` {value | emailId} (both
+  choices with their counts, for the confirm sheet), `DELETE /:id`
+  (`?restoreMoved=true`). Addresses travel in bodies only.
+- Enforcement point: the shared persist path (`judge/email-firewall.ts`,
+  `persistGmailEmail`) runs `enforceSenderBlockOnArrival`
+  (`mail/sender-block-enforce.ts`) after the judge settled a NEW row. A
+  restored or re-synced row returns earlier and is never enforced.
+- Ledger (`mail/sender-block-batch.ts`): arrival moves go to one
+  `MailActionBatch` per block, action and UTC day (`source` BLOCK,
+  `senderBlockId`, `dayKey`; unique index), never RUNNING, so the drain (which
+  claims RUNNING batches only) never runs or recovers it. The item is written
+  before the provider call. An undo clears `dayKey` when it starts, so later
+  arrivals that day get a fresh batch; a mail that finished moving after the
+  undo started is moved to that fresh batch and stays undoable. The
+  apply-to-existing run is an ordinary plan + batch (source UI) carrying
+  `senderBlockId`, run and recovered by the drain like any other.
+- Claim model (after #1896): an arrival move claims its own item, never the
+  batch, so concurrent arrivals of one block and day run side by side
+  (`runClaimedItem` in `mail/mail-action-apply.ts`; the batch path and
+  `assertActionClaim` are unchanged). It shares the drain's sequence: reserve
+  `PENDING` → `IN_FLIGHT` (compare-and-set on the item), provider step, then
+  one commit transaction that settles `IN_FLIGHT` → `DONE` / `FAILED`
+  (compare-and-set again), applies the local projection, and last moves the
+  batch's counts by one atomic UPDATE that also sets the status (last, so the
+  batch and block rows every arrival shares stay locked only until commit). A
+  live run renews the
+  item's `updatedAt` every minute. A retry reserves a `FAILED` item and keeps
+  its failure code while in flight, which is how a recovery knows the item is
+  still counted as a failure.
+- Never moved twice: a provider id the ledger already holds (as acted on, or
+  as an undo's restored id; both indexed) is left alone.
+- A block write takes a per-user transaction lock, so two confirms never leave
+  a second SILENT pin and the 500-block cap holds. The block's pin replaces any
+  other pin for exactly that address or domain (the sheet says so); unblock
+  does not bring the old pin back.
+- Left where it is (decided in PR4): starred mail (a star is a direct,
+  per-message user act, and the plan selector already leaves starred mail
+  out); mail already labelled SPAM or TRASH; and mail whose sender has an
+  exact-address pin to a lane other than Silent (the judge gives an exact pin
+  precedence over a domain pin; the same precedence decides the move). The
+  apply-to-existing run leaves out the same senders.
+- Retry (`mail/sender-block-retry.ts`, scheduler tick, at most 25 a tick and
+  5 of one user's, oldest users first, starting no item after 20 s since it
+  runs inside the scheduler lease; for 24 hours after arrival; each item
+  claimed by compare-and-set on status and `updatedAt`, which keeps its
+  status): a `FAILED` arrival move (every 15
+  minutes) or one still `PENDING` after 15 minutes (its run died before the
+  provider call) is moved again, after re-checking that the mail is still in
+  Klorn, the block still exists and the mail is not exempt. An item still
+  `IN_FLIGHT` after 15 minutes (its run died between the provider call and the
+  commit) is never moved again: its outcome is read back with #1896's provider
+  check (`mail/mail-action-reconcile.ts`; an IMAP receipt counts from the
+  item's creation, since the heartbeat moves `updatedAt`) and recorded `DONE`,
+  or `FAILED` `RECOVERY_UNCERTAIN`. This also runs when an undo detached the
+  item's batch meanwhile: a move that landed goes to the day's fresh batch and
+  stays undoable. UNSUPPORTED (the Klorn mailbox, IMAP with moves off) and
+  RECOVERY_UNCERTAIN are final.
+- `appliedCount` counts arriving mails a block moved; the apply-to-existing
+  run reports its own result and shows in the clean-up list.
+- More than 1000 existing mails: the newest 1000 move (`resolveSelector`
+  `truncate`); blocking again moves the rest.
+- Refused: public mailbox domains, the user's own addresses (sign-in and every
+  connected mailbox) and their domains, more than 500 blocks.
+- The spam-lane sweep drops mail of blocked senders before it persists, and
+  suppresses block-moved ids through the ledger as before.
+- Unblock deletes the block and its own pin only (a pin the user wrote over it
+  since stays); `restoreMoved` undoes the block's batches in the background.
+- Web: Settings → Lanes & rules → Blocked senders (list, mode, moved count,
+  unblock with an optional restore). "Block sender…" is a `sheet` entry of
+  `mailEntries()` (`mail-cleanup-model.ts`, `CleanupFlags.senderBlock` = /me
+  `user.senderBlock` with the clean-up and spam flags): the phone row sheet, the
+  desktop row menu and the v2 reader's More list it before Delete, and it opens
+  `components/block-sender-sheet.tsx` (mounted in `mail-v2.tsx` and the reader
+  page only under that flag). The sheet is the confirmation; the list refetches
+  after a block, and the reader goes back to the list when the block moved the
+  mail already here.
+- Not done: the daily "N moved by your blocks" line — the briefing has no
+  existing per-day receipt slot to put it in. Commitment mining and
+  attachment analysis still run on a blocked sender's mail before the move.
+
+### PR5 as built (differences from the design above)
+
+- Flags: `LIST_UNSUBSCRIBE_ALL_PROVIDERS` alone turns on the IMAP header fetch and
+  the lazy Outlook read (the existing Unsubscribe then works for those accounts).
+  The new `/api/email/senders` routes need it **and** `MAIL_CLEANUP_ENABLED`
+  (they use the ledger and plans; `/me` `user.unsubscribeActions`); the bulk route
+  also `BULK_UNSUBSCRIBE_ENABLED`, which is now cohort-capable.
+- Routes: `POST /api/email/senders/unsubscribe/preview` (what the confirmation will
+  do: method, mailto recipient and account, archivable count) was added.
+- `alsoBlock` (`mail/unsubscribe-also-block.ts`): `POST /api/email/senders/unsubscribe`
+  takes `alsoBlock: true` and optionally `blockScope` (`SENDER` by default, or
+  `DOMAIN`; `blockScope` without `alsoBlock` is a 400). It needs the block open to
+  the user (`senderBlockOpenTo`: SENDER_BLOCK_ENABLED + MAIL_CLEANUP_ENABLED +
+  MAIL_SPAM_ACTIONS_ENABLED, cohort-aware); otherwise the whole request is refused
+  400 `BLOCK_UNAVAILABLE` before anything is sent (refused, not ignored, so a
+  client never believes it blocked). The blocks route's refusals (a public mailbox
+  domain as a whole, the user's own address or domain, the 500-block cap, with the
+  same fixed sentences, now shared from `sender-block-match.ts`) are checked after
+  the target is found and before the unsubscribe, which cannot be undone. The block
+  is written last, after the unsubscribe and the archive, through
+  `createSenderBlock` (mode Spam, every account, its Silent pin, the per-user lock
+  and the cap re-checked under it) with `applyToExisting: false`: the mail already
+  here is the archive's to move (or stays, when the user unticked it), so no mail
+  is moved twice; the block moves what arrives from now on (proved in
+  `sender-block-pg.test.ts`). A sender already blocked keeps that block as it is
+  (its mode, and any pin the user wrote over it since): the answer names it and
+  nothing is rewritten. A failed unsubscribe blocks nothing; a handed-back
+  link still blocks (like the archive). A block write that fails afterwards is
+  `block: { status: "FAILED", code }` inside the success answer (`BLOCK_FAILED`,
+  or `TOO_MANY_BLOCKS` if the cap was reached meanwhile). The answer's `block` is
+  null when it was not asked for. The bulk route takes no `alsoBlock`.
+- IMAP: the pair is asked for in the existing `HEADER.FIELDS` fetch item and read
+  within the same 8 KB as the other header readers. With the flag on, IMAP mail
+  also carries `hasListUnsubscribe` into the judge and commitment mining, like
+  Gmail mail always has, and becomes eligible for the separate
+  `AUTO_UNSUBSCRIBE_ENABLED` path (off by default, its own caps). Deliberate:
+  list mail is list mail whatever the provider.
+- Outlook: the reader reads headers only for a mail whose stored text mentions
+  unsubscribing (en/ko/zh words), with a 3 s wait; an unsubscribe reads them with
+  15 s. "None" is remembered in the process for 6 hours, a failed read for 5
+  minutes and only for reads with the same or a shorter timeout. Positive results
+  go into the existing columns. Subscriptions lists an Outlook sender only once one
+  of its mails was read this way.
+- Mailto: sent only to the recipient the preview showed (`confirmedRecipient`); a
+  one-click that fails never falls back to an unconfirmed mailto. The preview never
+  offers a mailto the account cannot send (generic IMAP, IMAP without
+  `IMAP_SEND_ENABLED`, the Klorn mailbox): it shows the link, or `CANNOT_SEND`.
+- Caps: the bulk route takes a slot of the existing automatic-unsubscribe caps
+  (per user, per target domain, fleet) per POST; the single user-confirmed
+  unsubscribe does not, exactly like `POST /api/email/:id/unsubscribe`.
+- Ledger: a done unsubscribe is a settled `unsubscribe` batch whose undo window is
+  closed from the start; undo answers `NOT_UNDOABLE`. The routes that predate PR5
+  write it too, only while `user.unsubscribeActions` is on. A handed-back link is
+  not recorded.
+- Web: the v2 reader shows Unsubscribe beside the sender (and no longer in More)
+  only with `user.unsubscribeActions`. The list's phone row sheet and desktop row
+  menu list "Unsubscribe…" (a `sheet` entry of `mailEntries()`,
+  `CleanupFlags.unsubscribe`) on list mail only: `GET /api/email` rows carry
+  `unsubscribable` (a stored List-Unsubscribe URL or mailto) only while the
+  unsubscribe actions are open to the user, so with the flags off the rows are
+  byte-identical. An Outlook mail counts once its headers were read lazily; until
+  then the reader's header still offers it. The entry opens the same
+  `UnsubscribeSheet`, mounted in `mail-v2.tsx` only under that flag; the reader
+  never lists Unsubscribe in More (it passes no `unsubscribable`).
+- Web "Also block this sender": a switch in `UnsubscribeSheet`, off by default
+  (decision 5 offers the block separately), shown only when /me opened both
+  (`user.unsubscribeActions` and `user.senderBlock`) and the preview names a
+  sender. The body carries `alsoBlock: true` only when it is on, so an unticked
+  confirmation sends the same body as before. The block's outcome joins the toast
+  (an error toast when it was not saved); on Subscriptions it is its own toast.
 
 ## Risks
 

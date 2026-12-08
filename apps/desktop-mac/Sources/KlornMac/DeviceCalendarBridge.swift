@@ -410,9 +410,13 @@ final class DeviceCalendarBridge {
             return false
         case APIError.unauthorized:
             return false
-        case APIError.forbidden:
+        case APIError.entitlementRequired:
             lastError = L("error.needsPro")
             planRefused = true
+            return false
+        case APIError.http(403, _):
+            // Refused for a reason no upgrade fixes: stop the pass, claim no plan.
+            lastError = L("deviceCalendars.error.generic")
             return false
         case APIError.http(409, let code):
             lastError = L(Self.conflictErrorKey(serverCode: code))

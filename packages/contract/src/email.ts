@@ -131,6 +131,12 @@ export interface EmailListItem {
   attachmentCategories: string[];
   candidateProfilePreview: CandidateProfilePreview | null;
   candidateIntake: CandidateIntakeWire | null;
+  /**
+   * The mail names a List-Unsubscribe target. Set only while the server opened
+   * the unsubscribe actions to this user (`user.unsubscribeActions`); absent
+   * otherwise. An Outlook mail counts once its headers were read (lazily).
+   */
+  unsubscribable?: boolean;
 }
 
 /**
@@ -473,6 +479,107 @@ export type EmailSubscriptionUnsubscribeResponse = EmailUnsubscribeResponse & {
   /** Messages whose archive failed. */
   archiveFailed: number;
 };
+
+/**
+ * `POST /api/email/senders/unsubscribe/preview` — what one confirmation will do,
+ * before anything happens (docs/design/mail-cleanup-actions.md, PR5). The
+ * confirm sheet shows the method, and for a mailto the recipient and the
+ * account it is sent from; the confirm then names that recipient
+ * (`confirmedRecipient`), and no mailto goes to any other address. A mailto the
+ * account cannot send is never offered: the method is then `link`, or the
+ * preview answers 400 `CANNOT_SEND`.
+ */
+export interface SenderUnsubscribePreview {
+  /** The mail whose List-Unsubscribe header is used (the sender's newest that has one). */
+  emailId: string;
+  /** Normalized sender address; null when the mail's From had none. */
+  sender: string | null;
+  displayName: string | null;
+  /** Linked inbox id; null = the primary account. */
+  linkedInboxAccountId: string | null;
+  /** The account's address, when known. */
+  accountLabel: string | null;
+  method: EmailUnsubscribeMethod;
+  /**
+   * The address a mailto unsubscribe is sent to, from the account above — also
+   * when a one-click POST comes first and the mailto is its fallback. null when
+   * the mail names no sendable mailto.
+   */
+  mailtoRecipient: string | null;
+  /** Host of the list's own page or endpoint, for display; null when none. */
+  linkHost: string | null;
+  /** Mail from this sender in this account that "also archive" moves (starred mail is kept). */
+  archivable: number;
+  /** More mail matches than one clean-up takes: "also archive" would be refused. */
+  archiveTooMany: boolean;
+}
+
+/**
+ * How the "also archive existing mail" part of an unsubscribe went: a mail action
+ * batch (undoable from "recently cleaned"), or why nothing was archived.
+ * `SKIPPED` codes: `NOT_UNSUBSCRIBED` (no sender of a bulk run was unsubscribed,
+ * so nothing was archived), `NOTHING_TO_ARCHIVE`, `TOO_MANY`, `BATCH_RUNNING`
+ * (another clean-up is still running; try again), `NO_SENDER`, `ARCHIVE_FAILED`
+ * (the unsubscribe happened; the archive did not run — archive from the list).
+ */
+export interface SenderArchiveOutcome {
+  batchId: string | null;
+  status: "RUNNING" | "DONE" | "PARTIAL" | "FAILED" | "SKIPPED";
+  requested: number;
+  succeeded: number;
+  failed: number;
+  code?: string;
+}
+
+/**
+ * How the "also block this sender" part of an unsubscribe went
+ * (`alsoBlock: true`, after the unsubscribe and the archive). The block only
+ * moves mail that arrives from now on: the mail already here is the archive's.
+ * `FAILED` codes: `TOO_MANY_BLOCKS` (the cap was reached meanwhile),
+ * `BLOCK_FAILED` (the unsubscribe happened; the block was not saved).
+ */
+export type SenderUnsubscribeBlockOutcome =
+  | {
+      status: "BLOCKED";
+      id: string;
+      scope: "SENDER" | "DOMAIN";
+      value: string;
+      mode: "SPAM" | "TRASH" | "ARCHIVE";
+    }
+  | { status: "FAILED"; code: string };
+
+/** `POST /api/email/senders/unsubscribe` — the `data` of the success envelope. */
+export interface SenderUnsubscribeResult {
+  unsubscribe: EmailUnsubscribeResponse;
+  /** The ledger entry of the unsubscribe (never undoable); null for a handed-back link. */
+  ledgerBatchId: string | null;
+  /** null when `alsoArchive` was false. */
+  archive: SenderArchiveOutcome | null;
+  /** null when `alsoBlock` was not asked for. */
+  block: SenderUnsubscribeBlockOutcome | null;
+}
+
+/** One sender of a bulk unsubscribe, as it went. */
+export interface BulkUnsubscribeItemResult {
+  sender: string;
+  linkedInboxAccountId: string | null;
+  status: "done" | "skipped" | "failed";
+  /**
+   * Why it was skipped or failed, a fixed code: `NOT_FOUND`, `NO_UNSUBSCRIBE_INFO`,
+   * `NEEDS_CONFIRMATION` (no one-click target: confirm that sender on its own),
+   * a cap (`user-cap`, `host-cap`, `global-cap`, `quota-unavailable`), a one-click
+   * failure (`unsafe-endpoint`, `request-error`, `http-<status>`), or `INTERNAL`.
+   */
+  code?: string;
+}
+
+/** `POST /api/email/senders/unsubscribe/bulk` — the `data` of the success envelope. */
+export interface BulkUnsubscribeResult {
+  items: BulkUnsubscribeItemResult[];
+  ledgerBatchId: string | null;
+  /** One archive for every sender that was unsubscribed; null when `alsoArchive` was false. */
+  archive: SenderArchiveOutcome | null;
+}
 
 /**
  * `POST /api/email/send` body — a new message, sent with exactly these bytes.

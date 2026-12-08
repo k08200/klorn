@@ -248,6 +248,24 @@ describe("dark while BULK_UNSUBSCRIBE_ENABLED is off", () => {
     await bare.close();
   });
 
+  it("takes the rollout cohort: `cohort` opens it only to ROLLOUT_COHORT_USER_IDS", async () => {
+    const savedCohort = process.env.ROLLOUT_COHORT_USER_IDS;
+    process.env.BULK_UNSUBSCRIBE_ENABLED = "cohort";
+    process.env.ROLLOUT_COHORT_USER_IDS = "someone-else";
+    const app = await buildApp();
+    const bare = Fastify();
+    const url = `${PREFIX}/subscriptions`;
+    const outside = await app.inject({ method: "GET", url, headers: auth() });
+    expect(outside.statusCode).toBe(404);
+    expect(outside.body).toBe((await bare.inject({ method: "GET", url })).body);
+    process.env.ROLLOUT_COHORT_USER_IDS = "user-1";
+    expect((await app.inject({ method: "GET", url, headers: auth() })).statusCode).toBe(200);
+    if (savedCohort === undefined) delete process.env.ROLLOUT_COHORT_USER_IDS;
+    else process.env.ROLLOUT_COHORT_USER_IDS = savedCohort;
+    await app.close();
+    await bare.close();
+  });
+
   it("is read per request: turning it on needs no restart", async () => {
     process.env.BULK_UNSUBSCRIBE_ENABLED = "false";
     const app = await buildApp();

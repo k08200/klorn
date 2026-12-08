@@ -7,7 +7,6 @@ import type { ReceiptItem } from "@klorn/contract";
 import Link from "next/link";
 import AuthGuard from "../../../components/auth-guard";
 import { HubHandoff } from "../../../components/hub-handoff";
-import { useToast } from "../../../components/toast";
 import ErrorAlert from "../../../components/ui/error-alert";
 import LoadingState from "../../../components/ui/loading-state";
 import { useT } from "../../../lib/i18n";
@@ -26,11 +25,7 @@ export default function ReceiptPage() {
 
 function ReceiptView() {
   const { t } = useT();
-  const { toast } = useToast();
-  const { receiptQuery, isUndoing, requestUndo } = useReceipt({
-    onUndoAnswer: (result) => toast(result.message, result.ok ? "success" : "error"),
-    onUndoError: () => toast(t("receipt.undo.error"), "error"),
-  });
+  const { receiptQuery, isUndoing, requestUndo } = useReceipt();
   const receipt = receiptQuery.data ?? null;
   const loading = receiptQuery.isLoading;
   const error = receiptQuery.error ? t("receipt.error.load") : null;
@@ -108,16 +103,25 @@ function ReceiptView() {
             accentBar="bg-gradient-to-b from-emerald-400 to-emerald-500"
             labelClass="text-state-ok-ink"
             items={receipt.auto}
-            renderActions={(item) => (
-              <button
-                type="button"
-                onClick={() => requestUndo(item.id)}
-                disabled={isUndoing(item.id)}
-                className="text-role-caption text-ink-dim transition duration-150 hover:text-accent-deeper disabled:opacity-50 focus-ring min-h-9 min-w-9"
-              >
-                {isUndoing(item.id) ? t("receipt.undo.creating") : t("receipt.undo.request")}
-              </button>
-            )}
+            renderActions={(item) =>
+              // Offered only where the server can take the action back.
+              item.undo === "available" ? (
+                <button
+                  type="button"
+                  onClick={() => requestUndo(item.id)}
+                  disabled={isUndoing(item.id)}
+                  className="text-role-caption text-ink-dim transition duration-150 hover:text-accent-deeper disabled:opacity-50 focus-ring min-h-9 min-w-9"
+                >
+                  {isUndoing(item.id) ? t("receipt.undo.creating") : t("receipt.undo.request")}
+                </button>
+              ) : (
+                <span className="text-role-caption text-ink-mid">
+                  {item.undo === "undone"
+                    ? t("receipt.undo.undone")
+                    : t("receipt.undo.unavailable")}
+                </span>
+              )
+            }
           />
         )}
 

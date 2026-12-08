@@ -45,6 +45,11 @@ vi.mock("../billing/stripe.js", () => ({
 
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 
+// GET /status reports a Free user's daily AI allowance from the cost gate
+// (paid-launch B1); the gate's own behaviour is covered in free-ai-allowance.test.ts.
+const allowance = vi.hoisted(() => ({ read: vi.fn(async (): Promise<unknown> => null) }));
+vi.mock("../billing/cost-guard.js", () => ({ readFreeAllowance: allowance.read }));
+
 vi.mock("../billing/paddle.js", () => ({
   // Default unconfigured so existing checkout/portal tests stay on the Stripe
   // path; the cancel tests flip isPaddleConfigured per call.
@@ -262,7 +267,71 @@ describe("billing routes", () => {
     await app.close();
   });
 
-  it("PATCH /models chatModel WITHOUT any provider key persists (choice is for everyone)", async () => {
+  it.each([
+    "claude-sonnet-5",
+    "claude-opus-4-8",
+  ])("PATCH /models refuses %s for a non-entitled user with 403 ENTITLEMENT_REQUIRED", async (chatModel) => {
+    // LOCKED tiers: Free chat is Haiku. The PATCH is the write gate; the read
+    // path (llm-credentials.ts) ignores a Pro model stored before.
+    const { isEntitled } = await import("../billing/stripe.js");
+    (isEntitled as ReturnType<typeof vi.fn>).mockReturnValueOnce(false);
+    const { prisma } = await import("../db.js");
+    const updateMock = prisma.user.update as ReturnType<typeof vi.fn>;
+    updateMock.mockClear();
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "PATCH",
+      url: "/api/billing/models",
+      headers: auth(),
+      payload: { chatModel },
+    });
+    expect(res.statusCode).toBe(403);
+    expect(res.json().code).toBe("ENTITLEMENT_REQUIRED");
+    expect(updateMock).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it("PATCH /models lets a non-entitled user pick Haiku", async () => {
+    const { isEntitled } = await import("../billing/stripe.js");
+    (isEntitled as ReturnType<typeof vi.fn>).mockReturnValue(false);
+    const { prisma } = await import("../db.js");
+    const updateMock = prisma.user.update as ReturnType<typeof vi.fn>;
+    updateMock.mockClear();
+    const app = await buildApp();
+    try {
+      const res = await app.inject({
+        method: "PATCH",
+        url: "/api/billing/models",
+        headers: auth(),
+        payload: { chatModel: "claude-haiku-5-5" },
+      });
+      expect(res.statusCode).toBe(200);
+      expect(
+        updateMock.mock.calls.some((call) => call[0]?.data?.chatModel === "claude-haiku-5-5"),
+      ).toBe(true);
+    } finally {
+      (isEntitled as ReturnType<typeof vi.fn>).mockReturnValue(true);
+      await app.close();
+    }
+  });
+
+  it("GET /models marks which models are Pro", async () => {
+    const app = await buildApp();
+    const res = await app.inject({ method: "GET", url: "/api/billing/models", headers: auth() });
+    expect(res.statusCode).toBe(200);
+    expect(
+      res
+        .json()
+        .availableModels.map((m: { id: string; requiresPro: boolean }) => [m.id, m.requiresPro]),
+    ).toEqual([
+      ["claude-haiku-5-5", false],
+      ["claude-sonnet-5", true],
+      ["claude-opus-4-8", true],
+    ]);
+    await app.close();
+  });
+
+  it("PATCH /models chatModel WITHOUT any provider key persists (entitled user)", async () => {
     const { prisma } = await import("../db.js");
     const updateMock = prisma.user.update as ReturnType<typeof vi.fn>;
     updateMock.mockClear();
@@ -547,6 +616,70 @@ describe("billing routes", () => {
     await app.close();
   });
 
+  it("status carries the trial length checkout grants, so the app never hard-codes it", async () => {
+    const app = await buildApp();
+    const res = await app.inject({ method: "GET", url: "/api/billing/status", headers: auth() });
+    const { TRIAL_DAYS } = await import("../config.js");
+    expect(res.json().trialDays).toBe(TRIAL_DAYS);
+    await app.close();
+  });
+
+  it("status reports a Free user's daily AI allowance as the cost gate reads it", async () => {
+    const reading = {
+      usedCents: 10,
+      limitCents: 10,
+      exhausted: true,
+      resetsAt: "2026-12-09T00:00:00.000Z",
+    };
+    allowance.read.mockResolvedValueOnce(reading);
+    const { isEntitled } = await import("../billing/stripe.js");
+    (isEntitled as ReturnType<typeof vi.fn>).mockReturnValue(false);
+    const app = await buildApp();
+    const res = await app.inject({ method: "GET", url: "/api/billing/status", headers: auth() });
+    (isEntitled as ReturnType<typeof vi.fn>).mockReturnValue(true);
+    expect(res.statusCode).toBe(200);
+    expect(res.json().aiAllowance).toEqual(reading);
+    expect(allowance.read).toHaveBeenLastCalledWith("user-1");
+    await app.close();
+  });
+
+  it("status never reads the ledger for an entitled user (Pro, trial, admin, paywall off)", async () => {
+    allowance.read.mockClear();
+    const app = await buildApp();
+    const res = await app.inject({ method: "GET", url: "/api/billing/status", headers: auth() });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().aiAllowance).toBeNull();
+    expect(allowance.read).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it("status carries aiAllowance null when the gate has no Free allowance (Pro, paywall off)", async () => {
+    allowance.read.mockResolvedValueOnce(null);
+    const app = await buildApp();
+    const res = await app.inject({ method: "GET", url: "/api/billing/status", headers: auth() });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.aiAllowance).toBeNull();
+    // Everything else the page reads is unchanged.
+    expect(body).toHaveProperty("plan");
+    expect(body).toHaveProperty("messageLimit");
+    expect(body).toHaveProperty("webCheckoutAvailable", true);
+    await app.close();
+  });
+
+  it("a failed allowance read never fails the billing page", async () => {
+    allowance.read.mockRejectedValueOnce(new Error("ledger unavailable"));
+    const { isEntitled } = await import("../billing/stripe.js");
+    (isEntitled as ReturnType<typeof vi.fn>).mockReturnValue(false);
+    const app = await buildApp();
+    const res = await app.inject({ method: "GET", url: "/api/billing/status", headers: auth() });
+    (isEntitled as ReturnType<typeof vi.fn>).mockReturnValue(true);
+    expect(allowance.read).toHaveBeenCalled();
+    expect(res.statusCode).toBe(200);
+    expect(res.json().aiAllowance).toBeNull();
+    await app.close();
+  });
+
   it("POST /cancel with no Paddle subscription returns 400 and calls nothing", async () => {
     const { cancelPaddleSubscription } = await import("../billing/paddle.js");
     (cancelPaddleSubscription as ReturnType<typeof vi.fn>).mockClear();
@@ -728,5 +861,76 @@ describe("billing routes", () => {
     expect(typeof stored).toBe("string");
     expect(decryptToken(stored)).toBe("sk-ant-api03-fine");
     await app.close();
+  });
+});
+
+describe("POST /api/billing/checkout — one subscription per account", () => {
+  // A second checkout for someone who already has a subscription opens a
+  // second Paddle subscription: a double charge, and the webhook overwrites
+  // paddleSubscriptionId so the first one becomes an orphan nobody can cancel
+  // in-app. The route refuses before any provider call.
+  async function checkoutAs(user: Record<string, unknown>) {
+    const { prisma } = await import("../db.js");
+    const { isPaddleConfigured, createPaddleCheckout } = await import("../billing/paddle.js");
+    (isPaddleConfigured as ReturnType<typeof vi.fn>).mockReturnValue(true);
+    (createPaddleCheckout as ReturnType<typeof vi.fn>).mockClear();
+    const findMock = prisma.user.findUnique as ReturnType<typeof vi.fn>;
+    findMock.mockResolvedValueOnce({ sessionsInvalidatedAt: null }); // auth call
+    findMock.mockResolvedValueOnce({ id: "user-1", email: "t@e.com", role: "USER", ...user });
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/billing/checkout",
+      headers: auth(),
+      payload: { plan: "PRO" },
+    });
+    await app.close();
+    (isPaddleConfigured as ReturnType<typeof vi.fn>).mockReturnValue(false);
+    return { res, createPaddleCheckout: createPaddleCheckout as ReturnType<typeof vi.fn> };
+  }
+
+  for (const status of ["active", "trialing", "past_due", "paused"]) {
+    it(`answers 409 ALREADY_SUBSCRIBED for a ${status} subscription and calls no provider`, async () => {
+      const { res, createPaddleCheckout } = await checkoutAs({
+        plan: status === "active" || status === "trialing" ? "PRO" : "FREE",
+        paddleSubscriptionId: "sub_1",
+        subscriptionStatus: status,
+      });
+      expect(res.statusCode).toBe(409);
+      expect(res.json().code).toBe("ALREADY_SUBSCRIBED");
+      expect(createPaddleCheckout).not.toHaveBeenCalled();
+    });
+  }
+
+  it("answers 409 for a paid plan billed elsewhere (app store, comp) with no Paddle subscription", async () => {
+    const { res, createPaddleCheckout } = await checkoutAs({
+      plan: "PRO",
+      paddleSubscriptionId: null,
+      subscriptionStatus: null,
+    });
+    expect(res.statusCode).toBe(409);
+    expect(res.json().code).toBe("ALREADY_SUBSCRIBED");
+    expect(createPaddleCheckout).not.toHaveBeenCalled();
+  });
+
+  it("allows a checkout when the account has no subscription", async () => {
+    const { res, createPaddleCheckout } = await checkoutAs({
+      plan: "FREE",
+      paddleSubscriptionId: null,
+      subscriptionStatus: null,
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().url).toBe("https://buy.paddle.com/txn_1");
+    expect(createPaddleCheckout).toHaveBeenCalledTimes(1);
+  });
+
+  it("allows a checkout when the last subscription is canceled", async () => {
+    const { res, createPaddleCheckout } = await checkoutAs({
+      plan: "FREE",
+      paddleSubscriptionId: null,
+      subscriptionStatus: "canceled",
+    });
+    expect(res.statusCode).toBe(200);
+    expect(createPaddleCheckout).toHaveBeenCalledTimes(1);
   });
 });

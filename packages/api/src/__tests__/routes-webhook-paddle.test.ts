@@ -12,7 +12,14 @@ let userById: Record<string, unknown> | null = {
   plan: "FREE",
 };
 let userByCustomer: Record<string, unknown> | null = null;
-const notifications: Array<{ title: string }> = [];
+const notifications: Array<{ title: string; message: string; link: string }> = [];
+// Ids written to WebhookEvent: Paddle event ids, plus the one-shot welcome
+// claim ("welcome:<subscription id>"). A preset id answers P2002 like the
+// real primary key does when another delivery claimed it first.
+const webhookEventIds: string[] = [];
+let claimedIds = new Set<string>();
+let notificationLanguage: string | null = null;
+let statusClaims = new Set<string>();
 const userDetaches: Array<{ where: unknown; data: Record<string, unknown> }> = [];
 
 vi.mock("../db.js", () => {
@@ -25,13 +32,22 @@ vi.mock("../db.js", () => {
         return {};
       }),
       updateMany: vi.fn(async (args: { where: unknown; data: Record<string, unknown> }) => {
+        // The webhook's status claim (claimStatusChange): matches only while
+        // the stored status differs — the row lock lets one concurrent
+        // delivery through, simulated by remembering the claimed status.
+        if ("subscriptionStatus" in args.data) {
+          const next = args.data.subscriptionStatus as string;
+          if (userById?.subscriptionStatus === next || statusClaims.has(next)) return { count: 0 };
+          statusClaims.add(next);
+          return { count: 1 };
+        }
         userDetaches.push(args);
         return { count: 0 };
       }),
     },
     notification: {
-      create: vi.fn(async (args: { data: { title: string } }) => {
-        notifications.push({ title: args.data.title });
+      create: vi.fn(async (args: { data: { title: string; message: string; link: string } }) => {
+        notifications.push(args.data);
         return { id: "n1", createdAt: new Date() };
       }),
     },
@@ -39,7 +55,17 @@ vi.mock("../db.js", () => {
     organization: { findUnique: vi.fn(async () => null) },
     webhookEvent: {
       findUnique: vi.fn(async () => processedEvent),
-      create: vi.fn(async () => ({})),
+      create: vi.fn(async (args: { data: { id: string } }) => {
+        if (claimedIds.has(args.data.id)) {
+          throw Object.assign(new Error("Unique constraint failed"), { code: "P2002" });
+        }
+        claimedIds.add(args.data.id);
+        webhookEventIds.push(args.data.id);
+        return {};
+      }),
+    },
+    automationConfig: {
+      findUnique: vi.fn(async () => ({ notificationLanguage })),
     },
   };
   return { prisma, db: prisma };
@@ -97,6 +123,10 @@ afterEach(() => {
   userUpdates.length = 0;
   userDetaches.length = 0;
   notifications.length = 0;
+  webhookEventIds.length = 0;
+  claimedIds = new Set<string>();
+  notificationLanguage = null;
+  statusClaims = new Set<string>();
   userById = { id: USER_ID, plan: "FREE" };
   userByCustomer = null;
   delete process.env.PADDLE_WEBHOOK_SECRET;
@@ -392,6 +422,200 @@ describe("POST /api/webhook/paddle", () => {
     const res = await post(app, body);
     expect(res.statusCode).toBe(200);
     expect(userUpdates).toHaveLength(0);
+    await app.close();
+  });
+});
+
+describe("POST /api/webhook/paddle — billing notices", () => {
+  function event(id: string, data: Record<string, unknown>, type = "subscription.updated") {
+    return JSON.stringify({
+      event_id: id,
+      event_type: type,
+      occurred_at: "2026-12-05T12:00:00Z",
+      data: { id: "sub_1", customer_id: "ctm_1", custom_data: { userId: USER_ID }, ...data },
+    });
+  }
+  const welcomes = () => notifications.filter((n) => /welcome|欢迎|환영/i.test(n.title));
+
+  it("welcomes a new subscriber to Pro once, linking to billing", async () => {
+    process.env.PADDLE_WEBHOOK_SECRET = SECRET;
+    const app = await buildApp();
+    await post(app, event("evt_w1", { status: "trialing" }, "subscription.created"));
+    expect(welcomes()).toHaveLength(1);
+    expect(welcomes()[0]).toMatchObject({ title: "Welcome to Klorn Pro", link: "/billing" });
+    expect(welcomes()[0].message).toMatch(/trial/i);
+    expect(webhookEventIds).toContain("welcome:sub_1");
+
+    // The next event for the same subscription (its row now carries the id
+    // and a live status) is not a first activation.
+    userById = {
+      id: USER_ID,
+      plan: "PRO",
+      paddleSubscriptionId: "sub_1",
+      subscriptionStatus: "trialing",
+    };
+    await post(app, event("evt_w2", { status: "active" }));
+    expect(welcomes()).toHaveLength(1);
+    await app.close();
+  });
+
+  it("does not welcome twice when two first events race for the same subscription", async () => {
+    process.env.PADDLE_WEBHOOK_SECRET = SECRET;
+    // Another delivery already claimed the welcome for sub_1.
+    claimedIds.add("welcome:sub_1");
+    const app = await buildApp();
+    const res = await post(app, event("evt_w3", { status: "active" }, "subscription.activated"));
+    expect(res.statusCode).toBe(200);
+    expect(userUpdates[0]?.data).toMatchObject({ plan: "PRO" });
+    expect(welcomes()).toHaveLength(0);
+    await app.close();
+  });
+
+  it("does not welcome an existing subscriber on renewal or recovery from past_due", async () => {
+    process.env.PADDLE_WEBHOOK_SECRET = SECRET;
+    const app = await buildApp();
+    userById = {
+      id: USER_ID,
+      plan: "PRO",
+      paddleSubscriptionId: "sub_1",
+      subscriptionStatus: "active",
+    };
+    await post(app, event("evt_r1", { status: "active" }));
+    userById = {
+      id: USER_ID,
+      plan: "FREE",
+      paddleSubscriptionId: "sub_1",
+      subscriptionStatus: "past_due",
+    };
+    await post(app, event("evt_r2", { status: "active" }));
+    expect(welcomes()).toHaveLength(0);
+    await app.close();
+  });
+
+  it("still grants PRO when the welcome notice cannot be written", async () => {
+    process.env.PADDLE_WEBHOOK_SECRET = SECRET;
+    const { prisma } = await import("../db.js");
+    (prisma.notification.create as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
+      new Error("db down"),
+    );
+    const app = await buildApp();
+    const res = await post(app, event("evt_w4", { status: "active" }, "subscription.created"));
+    expect(res.statusCode).toBe(200);
+    expect(userUpdates[0]?.data).toMatchObject({ plan: "PRO" });
+    await app.close();
+  });
+
+  it("writes the welcome in the user's notification language (ko)", async () => {
+    process.env.PADDLE_WEBHOOK_SECRET = SECRET;
+    notificationLanguage = "ko";
+    const app = await buildApp();
+    await post(app, event("evt_k1", { status: "active" }, "subscription.created"));
+    expect(welcomes()).toHaveLength(1);
+    expect(welcomes()[0].title).toBe("Klorn Pro에 오신 것을 환영합니다");
+    await app.close();
+  });
+
+  it("writes the past_due notice in zh and links to the Update payment method surface", async () => {
+    process.env.PADDLE_WEBHOOK_SECRET = SECRET;
+    notificationLanguage = "zh";
+    userById = {
+      id: USER_ID,
+      plan: "PRO",
+      paddleSubscriptionId: "sub_1",
+      subscriptionStatus: "active",
+    };
+    const app = await buildApp();
+    await post(app, event("evt_z1", { status: "past_due" }));
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0].title).toBe("付款失败");
+    expect(notifications[0].message).toMatch(/支付方式/);
+    // /billing shows "Update payment method" (planAction) for past_due — not
+    // the trial upsell Settings showed while it branched on user.plan.
+    expect(notifications[0].link).toBe("/billing");
+    await app.close();
+  });
+
+  it("does not repeat the past_due notice for a subscription already past_due", async () => {
+    process.env.PADDLE_WEBHOOK_SECRET = SECRET;
+    userById = {
+      id: USER_ID,
+      plan: "FREE",
+      paddleSubscriptionId: "sub_1",
+      subscriptionStatus: "past_due",
+    };
+    const app = await buildApp();
+    await post(app, event("evt_p2", { status: "past_due" }));
+    expect(notifications).toHaveLength(0);
+    await app.close();
+  });
+
+  it("links transaction.payment_failed to billing, localized (ko)", async () => {
+    process.env.PADDLE_WEBHOOK_SECRET = SECRET;
+    notificationLanguage = "ko";
+    userByCustomer = { id: USER_ID, plan: "PRO" };
+    const app = await buildApp();
+    await post(
+      app,
+      JSON.stringify({
+        event_id: "evt_tf1",
+        event_type: "transaction.payment_failed",
+        data: { id: "txn_1", customer_id: "ctm_1", subscription_id: "sub_1" },
+      }),
+    );
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0].title).toBe("결제 실패");
+    expect(notifications[0].link).toBe("/billing");
+    await app.close();
+  });
+
+  it("does not notify a stale (out-of-order) past_due event", async () => {
+    process.env.PADDLE_WEBHOOK_SECRET = SECRET;
+    userById = {
+      id: USER_ID,
+      plan: "PRO",
+      paddleSubscriptionId: "sub_1",
+      subscriptionStatus: "active",
+      subscriptionEventAt: new Date("2026-12-06T00:00:00Z"),
+    };
+    const app = await buildApp();
+    // occurred_at 2026-12-05 is older than the row's last event.
+    const res = await post(app, event("evt_s1", { status: "past_due" }));
+    expect(res.statusCode).toBe(200);
+    expect(notifications).toHaveLength(0);
+    await app.close();
+  });
+
+  it("notifies once when two deliveries report the same past_due concurrently", async () => {
+    process.env.PADDLE_WEBHOOK_SECRET = SECRET;
+    // Both deliveries read the row before either wrote it.
+    userById = {
+      id: USER_ID,
+      plan: "PRO",
+      paddleSubscriptionId: "sub_1",
+      subscriptionStatus: "active",
+    };
+    const app = await buildApp();
+    await Promise.all([
+      post(app, event("evt_c2", { status: "past_due" })),
+      post(app, event("evt_c3", { status: "past_due" })),
+    ]);
+    expect(notifications).toHaveLength(1);
+    await app.close();
+  });
+
+  it("writes the cancellation notice in zh", async () => {
+    process.env.PADDLE_WEBHOOK_SECRET = SECRET;
+    notificationLanguage = "zh";
+    userById = {
+      id: USER_ID,
+      plan: "PRO",
+      paddleSubscriptionId: "sub_1",
+      subscriptionStatus: "active",
+    };
+    const app = await buildApp();
+    await post(app, event("evt_c1", { status: "canceled" }, "subscription.canceled"));
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0].title).toBe("订阅已取消");
     await app.close();
   });
 });

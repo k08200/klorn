@@ -285,6 +285,7 @@ function LoginForm() {
           extraProviders={extraProviders}
           resolved={providersResolved}
           onGoogleClick={handleGoogleClick}
+          next={searchParams.get("next")}
         />
         {pairingCode && (
           <p role="status" className="mt-3 text-role-label text-ink-mid">

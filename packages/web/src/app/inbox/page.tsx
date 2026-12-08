@@ -4,6 +4,7 @@ import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { AiAllowanceBanner } from "../../components/ai-allowance-banner";
 import AuthGuard from "../../components/auth-guard";
 import BriefingCard from "../../components/briefing-card";
 import CommandCenterSummary from "../../components/command-center-summary";
@@ -284,6 +285,12 @@ function CommandCenterView() {
       <p aria-live="polite" className="sr-only">
         {queueAnnouncement}
       </p>
+
+      {/* Free daily AI allowance used up (paid-launch B1): once a day, above
+          both surfaces. The frame collapses when the banner renders nothing. */}
+      <div className="mx-auto w-full max-w-6xl px-4 pt-3 empty:hidden md:pt-6">
+        <AiAllowanceBanner />
+      </div>
 
       {view === "firewall" ? (
         <>

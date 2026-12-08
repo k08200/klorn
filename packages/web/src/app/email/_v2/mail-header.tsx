@@ -14,6 +14,11 @@
  * Below 600px (mobile redesign PR3, MB1) the lane control is a row of chips
  * under the header instead (lane-chips.tsx): all five lanes and All, each
  * with its count, scrolling sideways with a fade at the edge.
+ *
+ * MAIL_CLEANUP (mail-cleanup-actions PR3): on the INFO and SILENT lanes a
+ * "Clean up…" chip sits with the lane's other controls — beside the account
+ * and filter menus, outside the scrolling chip track, 44px on a phone — and in
+ * More, with "Recently cleaned". Absent while the flag is off.
  */
 
 import type { EmailLaneCounts, LiveTier } from "@klorn/contract";
@@ -80,6 +85,15 @@ interface MailHeaderProps {
   onReanalyze: () => void;
   /** The list column of the split view (280–440px): smaller title, stacked controls. */
   compact?: boolean;
+  /** MAIL_CLEANUP (PR3); absent while the flag is off. */
+  cleanup?: HeaderCleanup | null;
+}
+
+export interface HeaderCleanup {
+  /** The lane in view is INFO or SILENT. */
+  canCleanLane: boolean;
+  onCleanLane: () => void;
+  onRecent: () => void;
 }
 
 export function MailHeader(props: MailHeaderProps) {
@@ -190,6 +204,16 @@ export function MailHeader(props: MailHeaderProps) {
     : [];
 
   const silenced = view.lane === "SILENT";
+  const { cleanup } = props;
+  const cleanLane = cleanup?.canCleanLane === true && !threads && !isDemo;
+  const cleanupItems = cleanup
+    ? [
+        ...(cleanLane
+          ? [{ id: "clean-lane", label: t("mailClean.laneAction"), onSelect: cleanup.onCleanLane }]
+          : []),
+        { id: "recently-cleaned", label: t("mailClean.recent.title"), onSelect: cleanup.onRecent },
+      ]
+    : [];
   const moreSections: MenuSection[] = [
     ...landscapeSections,
     {
@@ -229,6 +253,7 @@ export function MailHeader(props: MailHeaderProps) {
         },
       ],
     },
+    ...(cleanupItems.length > 0 ? [{ id: "cleanup", items: cleanupItems }] : []),
   ];
 
   const submitSearch = (event: FormEvent<HTMLFormElement>) => {
@@ -375,6 +400,15 @@ export function MailHeader(props: MailHeaderProps) {
           className="flex-1 max-rail:hidden max-md:-mx-4 max-md:scroll-px-4 max-md:px-4"
         />
         <div className={`flex items-center gap-2 ${compact ? "justify-end" : ""}`}>
+          {cleanLane && cleanup && (
+            <Button
+              variant="chip"
+              onClick={cleanup.onCleanLane}
+              className="max-rail:min-h-11 max-rail:px-3.5"
+            >
+              {t("mailClean.laneAction")}
+            </Button>
+          )}
           {accounts.length > 1 && (
             <Menu
               label={t("mailV2.accounts.label")}

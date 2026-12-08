@@ -331,7 +331,7 @@ enum LinkInboxFlow {
             guard let url = url(from: bytes) else { return .failure(.network) }
             await MainActor.run { NSWorkspace.shared.open(url) }
             return .success(url)
-        } catch APIError.forbidden {
+        } catch APIError.entitlementRequired {
             return .failure(.needsPro)
         } catch APIError.unauthorized {
             return .failure(.unauthorized)

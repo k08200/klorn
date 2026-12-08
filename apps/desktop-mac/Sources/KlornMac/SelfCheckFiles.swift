@@ -220,7 +220,7 @@ private func filesURLChecks() -> [(String, Bool)] {
           FilesRules.downloadError(for: APIError.http(404, nil)) == .gone
           && FilesRules.downloadError(for: APIError.http(429, nil)) == .busy
           && FilesRules.downloadError(for: APIError.http(500, nil)) == .failed
-          && FilesRules.downloadError(for: APIError.forbidden) == .failed
+          && FilesRules.downloadError(for: APIError.entitlementRequired) == .failed
           && FilesRules.downloadError(for: APIError.transport("x")) == .failed)
     let en = Locale(identifier: "en_US")
     check("sizes read like the web's",

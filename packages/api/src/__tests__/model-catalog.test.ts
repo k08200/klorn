@@ -3,7 +3,9 @@ import {
   CURATED_MODEL_IDS,
   CURATED_MODELS,
   DEFAULT_CHAT_MODEL,
+  FREE_CHAT_MODEL,
   isCuratedModel,
+  modelRequiresPro,
 } from "../llm/model-catalog.js";
 import { resolveModelRateUsdPerMTok } from "../llm/model-fallback.js";
 
@@ -45,5 +47,24 @@ describe("model catalog (chat surface, Claude-only)", () => {
     });
     expect(resolveModelRateUsdPerMTok("claude-sonnet-5")).toMatchObject({ input: 2, output: 10 });
     expect(resolveModelRateUsdPerMTok("claude-opus-4-8")).toMatchObject({ input: 5, output: 25 });
+  });
+});
+
+describe("model catalog — which models are Pro (LOCKED tiers: Free = Haiku)", () => {
+  it("keeps Free on Claude Haiku and marks Sonnet and Opus as Pro", () => {
+    expect(FREE_CHAT_MODEL).toBe("claude-haiku-5-5");
+    expect(modelRequiresPro("claude-haiku-5-5")).toBe(false);
+    expect(modelRequiresPro("claude-sonnet-5")).toBe(true);
+    expect(modelRequiresPro("claude-opus-4-8")).toBe(true);
+    expect(CURATED_MODELS.map((m) => [m.id, m.requiresPro])).toEqual([
+      ["claude-haiku-5-5", false],
+      ["claude-sonnet-5", true],
+      ["claude-opus-4-8", true],
+    ]);
+  });
+
+  it("is never Pro for an id outside the catalog (the PATCH answers those with 400)", () => {
+    expect(modelRequiresPro("some/unknown")).toBe(false);
+    expect(modelRequiresPro(null)).toBe(false);
   });
 });

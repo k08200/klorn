@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiFetch } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { byokLocked, isByokEntitlementRefusal } from "../lib/entitlement";
+import { byokLocked, isByokEntitlementRefusal, isEntitlementRefusal } from "../lib/entitlement";
 import { useT } from "../lib/i18n";
 import { captureClientError } from "../lib/sentry";
 import { serverErrorMessage } from "../lib/server-error";
@@ -18,6 +18,8 @@ interface CuratedModelOption {
   id: string;
   label: string;
   note: string;
+  /** Sonnet/Opus: a non-entitled user talks in Haiku (api llm/model-catalog.ts). Absent on an older API. */
+  requiresPro?: boolean;
 }
 
 interface ModelStatus {
@@ -158,6 +160,12 @@ export function ByokKeysSection() {
       });
       await loadStatus();
     } catch (err) {
+      // Sonnet/Opus on Free: the expected Pro refusal, shown as the upgrade
+      // notice under the picker rather than an error.
+      if (isEntitlementRefusal(err)) {
+        setRefused(true);
+        return;
+      }
       captureClientError(err, { scope: "byok.model" });
       setError(serverErrorMessage(err, t("byok.error.model")));
     } finally {
@@ -276,24 +284,34 @@ export function ByokKeysSection() {
             const effective = options.some((m) => m.id === status?.activeModel)
               ? status?.activeModel
               : options[0]?.id;
+            // Free talks in Haiku (LOCKED tiers): a Pro pick stored earlier is
+            // ignored by the server, so the picker shows what actually answers.
+            const pick = status?.selectedModel ?? effective;
+            const pickIsPro = options.some((m) => m.id === pick && m.requiresPro === true);
+            const freeModel = options.find((m) => m.requiresPro !== true)?.id;
+            const shown = locked && pickIsPro ? freeModel : pick;
             return (
               <div className="rounded-control border border-line-soft bg-surface-raised/70 p-3">
                 <Select
                   id="byok-model"
                   label={t("byok.assistantModel")}
                   disabled={savingModel}
-                  value={status?.selectedModel ?? effective ?? ""}
+                  value={shown ?? ""}
                   onChange={(e) => void saveModel(e.target.value)}
                 >
                   {options.map((m) => (
-                    <option key={m.id} value={m.id}>
+                    <option key={m.id} value={m.id} disabled={locked && m.requiresPro === true}>
                       {m.label} — {modelNote(m, t)}
+                      {m.requiresPro === true ? ` · ${t("billing.plan.pro.name")}` : ""}
                     </option>
                   ))}
                 </Select>
                 <p className="mt-1 text-role-caption text-ink-dim">
                   {t(locked ? "byok.assistantModelHelpFree" : "byok.assistantModelHelp")}
                 </p>
+                {locked && options.some((m) => m.requiresPro === true) && (
+                  <ProFeatureNotice messageKey="proFeature.chatModel" className="mt-2" />
+                )}
               </div>
             );
           })()}

@@ -533,7 +533,8 @@ final class AppModel {
             teamModeAvailable = true
         } catch _ where !isCurrent(session) {
             return
-        } catch APIError.forbidden {
+        } catch APIError.entitlementRequired, APIError.http(403, _) {
+            // 403 TEAM_REQUIRED while team mode is off; the plan's refusal too.
             teamModeAvailable = false
         } catch {
             // Transient failure — keep the last known availability.
@@ -748,7 +749,7 @@ final class AppModel {
             sessionRejected()
             return .ignored
         } catch {
-            // 403 is the entitlement (never a dead session — no sign-out here).
+            // A 403 ENTITLEMENT_REQUIRED is the plan (never a dead session — no sign-out here).
             return .failed(ImapConnectFailure.classify(error))
         }
     }
@@ -1290,7 +1291,7 @@ final class AppModel {
         } catch APIError.unauthorized {
             sessionRejected()
             return nil
-        } catch APIError.forbidden {
+        } catch APIError.entitlementRequired {
             replyError = L("error.needsPro")
             return nil
         } catch {
@@ -1308,7 +1309,7 @@ final class AppModel {
     }
 
     /// Fetch the 3 tone-differentiated drafts for a PUSH item's card
-    /// (POST /api/email/:id/reply-options). 403 = free tier → the card shows
+    /// (POST /api/email/:id/reply-options). 403 ENTITLEMENT_REQUIRED = free tier → the card shows
     /// its Pro hint instead of an error.
     /// `session`: the session the asking surface belongs to (a HUD card is
     /// stamped when presented). One that has ended sends no request.
@@ -1327,7 +1328,7 @@ final class AppModel {
         } catch APIError.unauthorized {
             sessionRejected()
             return .failed(L("error.sessionExpired"))
-        } catch APIError.forbidden {
+        } catch APIError.entitlementRequired {
             return .needsPro
         } catch {
             return .failed(Self.describe(error))
@@ -1491,7 +1492,7 @@ final class AppModel {
 
     /// Send a BRAND-NEW email (POST /api/email/send — Pro-gated server-side).
     /// Returns nil on success or a user-facing error message. Same error
-    /// taxonomy as sendReply; a 403 is "needs Pro", never a sign-out.
+    /// taxonomy as sendReply; a 403 ENTITLEMENT_REQUIRED is "needs Pro", never a sign-out.
     func sendNewEmail(to: String, subject: String, body: String) async -> String? {
         let toTrimmed = to.trimmingCharacters(in: .whitespacesAndNewlines)
         let subjectTrimmed = subject.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1509,7 +1510,7 @@ final class AppModel {
         } catch APIError.unauthorized {
             sessionRejected()
             return L("error.sessionExpired")
-        } catch APIError.forbidden {
+        } catch APIError.entitlementRequired {
             return L("compose.needsPro")
         } catch {
             return Self.describe(error)
@@ -1520,7 +1521,7 @@ final class AppModel {
     /// Returns nil on success or a user-facing error message. Deliberately does
     /// NOT touch the shared `replyError` slot itself; `reply(_:body:)` publishes
     /// the outcome for the reading-pane composer.
-    /// A 403 means the account isn't entitled (Pro) — surfaced, NOT a sign-out.
+    /// A 403 ENTITLEMENT_REQUIRED means the account isn't entitled (Pro) — surfaced, NOT a sign-out.
     /// `session`: the session the sending surface belongs to. A reply from a
     /// surface whose session has ended is refused before any request: the
     /// mail on it is another account's, and the token is not.
@@ -1538,7 +1539,7 @@ final class AppModel {
         } catch APIError.unauthorized {
             sessionRejected()
             return L("error.sessionExpired")
-        } catch APIError.forbidden {
+        } catch APIError.entitlementRequired {
             return L("reply.needsPro")
         } catch {
             return Self.describe(error)
@@ -1643,7 +1644,7 @@ final class AppModel {
             return
         } catch APIError.unauthorized {
             sessionRejected()
-        } catch APIError.forbidden {
+        } catch APIError.entitlementRequired {
             chatMessages.append(ChatMessage(
                 role: .failure, text: L("error.needsPro"), offersUpgrade: true))
         } catch {
@@ -2133,7 +2134,7 @@ final class AppModel {
             return false
         } catch APIError.unauthorized {
             sessionRejected()
-        } catch APIError.forbidden {
+        } catch APIError.entitlementRequired {
             eventEditorError = L("error.needsPro")
         } catch APIError.http(_, let message) {
             eventEditorError = message ?? L("cal.save.failed")
@@ -2158,7 +2159,7 @@ final class AppModel {
             return .failed
         } catch APIError.unauthorized {
             sessionRejected()
-        } catch APIError.forbidden {
+        } catch APIError.entitlementRequired {
             return .needsPro
         } catch {
             Log.app.warning("calendar delete failed: \(String(describing: error), privacy: .private)")
@@ -2693,6 +2694,7 @@ final class AppModel {
             field("editingEvent", \.editingEvent, nil, isClean: { $0 == nil }),
             text("eventEditorError", \.eventEditorError),
             field("teams", \.teams, [], isClean: { $0.isEmpty }),
+            field("planRow", \.planRow, .loading, dirty: .failed),
             text("teamError", \.teamError),
             flag("teamModeAvailable", \.teamModeAvailable),
             field(
@@ -2966,6 +2968,27 @@ final class AppModel {
         }
     }
 
+    /// Settings ▸ Accounts' plan row. Read when that tab shows, not on the
+    /// poll: the status route also counts the month's messages and tokens.
+    private(set) var planRow: PlanRowLoad = .loading
+
+    /// GET /api/billing/status → the plan row. A failed reload keeps the plan
+    /// it showed; nothing here signs the session out (the poll owns that).
+    func refreshPlan(now: Date = Date()) async {
+        let session = sessionGeneration
+        do {
+            let wire = try await api.get("/api/billing/status", as: BillingPlanWire.self)
+            guard isCurrent(session) else { return }
+            planRow = .loaded(PlanRowState(wire, now: now, calendar: DisplayTimeZone.calendar))
+        } catch {
+            // A load cancelled by leaving the tab is no failure: the next showing reloads.
+            guard isCurrent(session), !Task.isCancelled,
+                  SurfaceStateRules.failureKind(error) != .ignored else { return }
+            planRow = planRow.failing()
+            Log.app.debug("plan fetch failed: \(String(describing: error), privacy: .private)")
+        }
+    }
+
     /// Daily AI quota for Settings ▸ Accounts. Best-effort on the same tick.
     private(set) var usage: BillingStatusWire.Usage?
 
@@ -3037,7 +3060,7 @@ final class AppModel {
     private static func automationErrorText(_ error: Error) -> String {
         switch error {
         case APIError.unauthorized: return L("auto.error.unauthorized")
-        case APIError.forbidden: return L("auto.error.forbidden")
+        case APIError.entitlementRequired: return L("auto.error.forbidden")
         case APIError.transport: return L("auto.error.offline")
         default: return L("auto.error.generic")
         }
@@ -3098,7 +3121,7 @@ final class AppModel {
     /// A refused approve/reject is the plan, not a setting: approvals get their
     /// own needs-Pro sentence (and the upgrade link beside it).
     private static func pendingActionErrorText(_ error: Error) -> String {
-        if case APIError.forbidden = error { return L("proposals.needsPro") }
+        if case APIError.entitlementRequired = error { return L("proposals.needsPro") }
         return automationErrorText(error)
     }
 
@@ -3478,7 +3501,7 @@ final class AppModel {
                 ? L("error.network") : L("error.unreachable")
         case APIError.decoding: return L("error.badResponse")
         case APIError.unauthorized: return L("error.sessionExpired")
-        case APIError.forbidden: return L("error.needsPro")
+        case APIError.entitlementRequired: return L("error.needsPro")
         default: return L("error.generic")
         }
     }

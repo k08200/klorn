@@ -2,20 +2,36 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import AuthGuard from "../../components/auth-guard";
 import { PaddleLoader } from "../../components/paddle-loader";
 import { PAGE_SHELL } from "../../components/page-shell";
 import { CardSkeleton } from "../../components/skeleton";
 import { SubscriptionManager, SubscriptionStatusLine } from "../../components/subscription-manager";
 import { useToast } from "../../components/toast";
+import Button from "../../components/ui/button";
 import { apiFetch } from "../../lib/api";
+import { useAuth } from "../../lib/auth";
+import { BILLING_PLANS } from "../../lib/billing-plans";
+import { openBillingPortal } from "../../lib/billing-portal";
 import { isSafeBillingRedirect } from "../../lib/billing-redirect";
-import { checkoutReturnUrl } from "../../lib/checkout-return";
+import {
+  checkoutConfirmationLine,
+  checkoutReturnUrl,
+  isCheckoutReturn,
+  pollCheckoutStatus,
+  withoutCheckoutMarker,
+} from "../../lib/checkout-return";
+import { isAlreadySubscribedRefusal } from "../../lib/entitlement";
 import { useT } from "../../lib/i18n";
 import { isNativePlatform } from "../../lib/native/capacitor";
 import { PRO_PRICE_WEB } from "../../lib/pricing";
-import { toSubscriptionState } from "../../lib/subscription";
+import {
+  PLAN_ACTION_LABEL_KEYS,
+  type PlanAction,
+  planAction,
+  toSubscriptionState,
+} from "../../lib/subscription";
 
 interface BillingStatus {
   plan: string;
@@ -43,6 +59,13 @@ interface BillingStatus {
   canCancelInApp?: boolean;
 }
 
+/**
+ * After a completed checkout (`?checkout=done`): pending while polling for the
+ * webhook-applied subscription, confirmed once it is there, slow when the
+ * ~30 s schedule ran out first. The trial button stays hidden in all three.
+ */
+type CheckoutConfirm = "idle" | "pending" | "confirmed" | "slow";
+
 function formatTokens(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
   if (n >= 1_000) return `${(n / 1_000).toFixed(0)}K`;
@@ -54,80 +77,6 @@ function formatUsd(amount: number): string {
   if (amount > 0 && amount < 0.01) return "< $0.01";
   return `$${amount.toFixed(2)}`;
 }
-
-interface PlanDef {
-  key: "FREE" | "PRO" | "ENTERPRISE";
-  nameKey: string;
-  /** Literal price string (e.g. "$0", PRO_PRICE_WEB) — null when priceKey is a translated label instead ("Custom"). */
-  price: string | null;
-  priceKey: string | null;
-  periodKey: string | null;
-  /** null = no limit line (Enterprise: the daily AI allowance applies there too). */
-  limitKey: string | null;
-  trialNoteKey: string | null;
-  featureKeys: string[];
-}
-
-// Translation keys only — actual strings resolve at render time via t(),
-// since this is a module-level constant outside the component (hooks rule).
-const PLANS: PlanDef[] = [
-  {
-    key: "FREE",
-    nameKey: "billing.plan.free.name",
-    price: "$0",
-    priceKey: null,
-    periodKey: null,
-    limitKey: "billing.plan.free.limit",
-    trialNoteKey: null,
-    // What FREE keeps with the paywall on (api billing/stripe.ts FREE_TASTER).
-    featureKeys: [
-      "billing.plan.free.feature.oneAccount",
-      "billing.plan.free.feature.briefings",
-      "billing.plan.free.feature.mailCalendar",
-      "billing.plan.free.feature.tasksMemory",
-    ],
-  },
-  {
-    key: "PRO",
-    nameKey: "billing.plan.pro.name",
-    // Single source of truth — see lib/pricing.ts. This card is web-only.
-    price: PRO_PRICE_WEB,
-    priceKey: null,
-    periodKey: "billing.plan.pro.period",
-    // Trial length is configured on the Paddle price (founder decision,
-    // 2026-08-13) — keep this line in sync with the Paddle dashboard.
-    trialNoteKey: "billing.plan.pro.trialNote",
-    limitKey: "billing.plan.pro.limit",
-    // Only what Pro adds over FREE (api billing/stripe.ts PLAN_FEATURES.PRO
-    // minus FREE_TASTER; BYOK is isEntitled-gated). The higher daily AI
-    // allowance is the limit line above.
-    featureKeys: [
-      "billing.plan.pro.feature.everythingFree",
-      "billing.plan.pro.feature.sendMail",
-      "billing.plan.pro.feature.calendarWrites",
-      "billing.plan.pro.feature.moreAccounts",
-      "billing.plan.pro.feature.autoReply",
-      "billing.plan.pro.feature.integrations",
-      "billing.plan.pro.feature.byok",
-    ],
-  },
-  {
-    key: "ENTERPRISE",
-    nameKey: "billing.plan.enterprise.name",
-    price: null,
-    priceKey: "billing.plan.enterprise.price",
-    periodKey: null,
-    limitKey: null,
-    trialNoteKey: null,
-    // Model choice (Opus included) is open to every plan (api routes/billing.ts).
-    featureKeys: [
-      "billing.plan.enterprise.feature.everythingPro",
-      "billing.plan.enterprise.feature.onPrem",
-      "billing.plan.enterprise.feature.sla",
-      "billing.plan.enterprise.feature.customIntegrations",
-    ],
-  },
-];
 
 export default function BillingPage() {
   return (
@@ -154,8 +103,16 @@ function BillingContent() {
   const searchParams = useSearchParams();
   const [status, setStatus] = useState<BillingStatus | null>(null);
   const [loading, setLoading] = useState(true);
+  const [portalBusy, setPortalBusy] = useState(false);
   const { toast } = useToast();
-  const { t } = useT();
+  const { t, locale } = useT();
+  const { refreshUser } = useAuth();
+  // Read once: the marker is stripped from the url right after, so a reload or
+  // a shared link does not restart the confirmation for someone who did not
+  // just pay.
+  const [checkoutReturn] = useState(() => isCheckoutReturn(searchParams));
+  const [confirm, setConfirm] = useState<CheckoutConfirm>(checkoutReturn ? "pending" : "idle");
+  const cancelPoll = useRef<(() => void) | null>(null);
 
   const success = searchParams.get("success");
   const canceled = searchParams.get("canceled");
@@ -170,8 +127,46 @@ function BillingContent() {
   );
 
   useEffect(() => {
+    // After a checkout the poll below owns the status: two independent reads
+    // racing could put a pre-webhook answer over a confirmed one.
+    if (checkoutReturn) return;
     void loadStatus();
-  }, [loadStatus]);
+  }, [checkoutReturn, loadStatus]);
+
+  // The Pro grant arrives by webhook, which can land after this page loads.
+  // Poll until the subscription shows up, then refresh the signed-in user so
+  // Settings, BYOK and every Pro gate see it without a reload.
+  const confirmCheckout = useCallback(() => {
+    cancelPoll.current?.();
+    let cancelled = false;
+    cancelPoll.current = () => {
+      cancelled = true;
+    };
+    setConfirm("pending");
+    void pollCheckoutStatus(() => apiFetch<BillingStatus>("/api/billing/status"), {
+      isCancelled: () => cancelled,
+      onStatus: (latest) => {
+        setStatus(latest);
+        setLoading(false);
+      },
+    }).then(async ({ confirmed, status: latest }) => {
+      if (cancelled) return;
+      if (!latest) {
+        setLoading(false);
+        toast(t("billing.error.loadStatus"), "error");
+      }
+      setConfirm(confirmed ? "confirmed" : "slow");
+      if (confirmed) await refreshUser();
+    });
+  }, [refreshUser, toast, t]);
+
+  useEffect(() => {
+    if (!checkoutReturn) return;
+    const stripped = withoutCheckoutMarker(window.location.href);
+    if (stripped) window.history.replaceState(null, "", stripped);
+    confirmCheckout();
+    return () => cancelPoll.current?.();
+  }, [checkoutReturn, confirmCheckout]);
 
   /** Refuse any redirect target that is not us or a payment provider. */
   function safeRedirect(url: string) {
@@ -189,10 +184,42 @@ function BillingContent() {
         body: JSON.stringify({ plan }),
       });
       if (url) safeRedirect(url);
-    } catch {
+    } catch (err) {
+      if (isAlreadySubscribedRefusal(err)) {
+        // This page was showing a stale state: show the subscription instead.
+        toast(t("billing.error.alreadySubscribed"), "info");
+        void loadStatus();
+        return;
+      }
       toast(t("billing.error.checkoutFailed"), "error");
     }
   }
+
+  async function openPortal() {
+    if (portalBusy) return;
+    setPortalBusy(true);
+    const outcome = await openBillingPortal();
+    if (outcome === "navigating") return;
+    if (outcome === "unsafe") toast(t("billing.error.unsafeRedirect"), "error");
+    if (outcome === "failed") toast(t("billing.error.portalFailed"), "error");
+    setPortalBusy(false);
+  }
+
+  // What the Pro card offers, from the subscription — not from `plan`, which
+  // the webhook sets to FREE for a past_due or paused subscription.
+  const action: PlanAction | null = status ? planAction(toSubscriptionState(status)) : null;
+  const hasPortal = Boolean(status?.stripeId || status?.hasPaddleCustomer);
+  const awaitingCheckout = confirm === "pending" || confirm === "slow";
+  const confirmedLine =
+    confirm === "confirmed" && status ? checkoutConfirmationLine(status, locale) : null;
+  const confirmMessage =
+    confirm === "pending"
+      ? t("billing.checkout.confirming")
+      : confirm === "slow"
+        ? t("billing.checkout.slow")
+        : confirmedLine
+          ? t(confirmedLine.key, confirmedLine.date ? { date: confirmedLine.date } : undefined)
+          : "";
 
   return (
     <div className={PAGE_SHELL}>
@@ -204,6 +231,26 @@ function BillingContent() {
       {success && (
         <div className="mb-6 rounded-control border border-state-ok-line bg-state-ok-bg p-4 text-role-body text-state-ok-ink">
           {t("billing.subscriptionActive")}
+        </div>
+      )}
+      {/* The status text is the live region, mounted with the page so each
+          change is announced; the button stays outside it. */}
+      {checkoutReturn && (
+        <div
+          className={`mb-6 flex flex-wrap items-center justify-between gap-3 rounded-control border p-4 text-role-body ${
+            confirm === "confirmed"
+              ? "border-state-ok-line bg-state-ok-bg text-state-ok-ink"
+              : confirm === "slow"
+                ? "border-state-warn-line bg-state-warn-bg text-state-warn-ink"
+                : "border-line bg-surface-raised text-ink-mid"
+          }`}
+        >
+          <p role="status">{confirmMessage}</p>
+          {confirm === "slow" && (
+            <Button variant="secondary" onClick={confirmCheckout}>
+              {t("billing.checkout.checkAgain")}
+            </Button>
+          )}
         </div>
       )}
       {canceled && (
@@ -274,7 +321,7 @@ function BillingContent() {
       )}
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        {PLANS.map((plan) => {
+        {BILLING_PLANS.map((plan) => {
           const isCurrent = status?.plan === plan.key;
           return (
             <div
@@ -352,14 +399,30 @@ function BillingContent() {
                 >
                   {t("billing.subscriptionComingSoon")}
                 </button>
-              ) : (
+              ) : awaitingCheckout ? (
+                // Just paid: never a second trial button while the webhook is
+                // on its way (it would open a second subscription).
+                <Button variant="primary" disabled>
+                  {t("billing.checkout.confirming")}
+                </Button>
+              ) : action === null ? (
+                // Status not loaded yet: the subscriber may be past_due, so no
+                // trial button until we know. Same height keeps the card still.
+                <div aria-hidden="true" className="min-h-11" />
+              ) : action === "startTrial" ? (
                 <button
                   type="button"
                   onClick={() => handleUpgrade(plan.key as "PRO")}
                   className="glow-primary ease-strong focus-ring min-h-11 rounded-control bg-accent-solid py-2.5 text-role-label font-semibold text-accent-solid-ink transition duration-150 hover:bg-accent-solid-hover active:scale-[0.97]"
                 >
-                  {t("billing.startTrial")}
+                  {t(PLAN_ACTION_LABEL_KEYS.startTrial)}
                 </button>
+              ) : hasPortal ? (
+                <Button variant="primary" onClick={openPortal} disabled={portalBusy}>
+                  {t(PLAN_ACTION_LABEL_KEYS[action])}
+                </Button>
+              ) : (
+                <div aria-hidden="true" />
               )}
             </div>
           );
@@ -374,7 +437,7 @@ function BillingContent() {
 /**
  * Factual plan/trial explanations under the cards. Copy rules: measured
  * claims only, numbers must match the Paddle price configuration and the
- * PLANS array above — no marketing language. Keys resolve via t() in
+ * plan cards (lib/billing-plans.ts) — no marketing language. Keys resolve via t() in
  * PlanDetails; the trial answer interpolates PRO_PRICE_WEB as {price}.
  */
 const PLAN_FAQ = [

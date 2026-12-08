@@ -2,13 +2,15 @@
 
 import { useState } from "react";
 import { apiFetch } from "../lib/api";
-import { isSafeBillingRedirect } from "../lib/billing-redirect";
+import { openBillingPortal } from "../lib/billing-portal";
 import { useT } from "../lib/i18n";
 import { isNativePlatform } from "../lib/native/capacitor";
 import {
   formatBillingDate,
   hasPendingCancel,
   isPaidPlan,
+  PLAN_ACTION_LABEL_KEYS,
+  planAction,
   type SubscriptionState,
   subscriptionStatusLine,
 } from "../lib/subscription";
@@ -75,20 +77,11 @@ export function SubscriptionManager({
   async function openPortal() {
     if (busy) return;
     setBusy(true);
-    try {
-      const { url } = await apiFetch<{ url: string }>("/api/billing/portal", {
-        method: "POST",
-        body: JSON.stringify({}),
-      });
-      // The URL comes from an API response, so it is never trusted blindly.
-      if (url && isSafeBillingRedirect(url, window.location.origin)) {
-        window.location.href = url;
-        return;
-      }
-      toast(t("billing.error.unsafeRedirect"), "error");
-    } catch {
-      toast(t("billing.error.portalFailed"), "error");
-    }
+    const outcome = await openBillingPortal();
+    // Navigating away: keep the buttons disabled so a second click can't race it.
+    if (outcome === "navigating") return;
+    if (outcome === "unsafe") toast(t("billing.error.unsafeRedirect"), "error");
+    if (outcome === "failed") toast(t("billing.error.portalFailed"), "error");
     setBusy(false);
   }
 
@@ -189,7 +182,13 @@ export function SubscriptionManager({
       )}
       {showPortal && (
         <button type="button" onClick={openPortal} disabled={busy} className={BUTTON}>
-          {t("billing.manageSubscription")}
+          {/* past_due: the portal is where the card is replaced, and that is
+              the one thing this subscriber needs to do. */}
+          {t(
+            planAction(state) === "updatePayment"
+              ? PLAN_ACTION_LABEL_KEYS.updatePayment
+              : PLAN_ACTION_LABEL_KEYS.manage,
+          )}
         </button>
       )}
       {canCancel && (

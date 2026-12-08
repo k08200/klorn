@@ -287,7 +287,7 @@ func runSelfChecks() async -> Bool {
     // Two exceptions, each one page and nothing else:
     //   - buying Pro: checkout lives on the web and the app has no billing
     //     screen (2026-10-24), so PlanUpgrade.swift opens <web>/billing (pinned
-    //     in SelfCheckPlanUpgrade.swift);
+    //     in SelfCheckPlanUpgrade.swift; the Settings plan row borrows its URL);
     //   - whom Klorn may answer: the Mac shows approvals but never changes
     //     them (epic #1844), so ReplyApprovalsLink.swift opens
     //     <web>/settings/assistant (pinned in SelfCheckReplyApprovals.swift).
@@ -1626,6 +1626,9 @@ func runSelfChecks() async -> Bool {
 
     print("FREE plan refusals:")
     for (name, ok) in await planUpgradeSelfChecks(sourceDir: sourceDir) { check(name, ok) }
+
+    print("Plan row and plan refusals (launch audit B7):")
+    for (name, ok) in await planRowSelfChecks(sourceDir: sourceDir) { check(name, ok) }
 
     print("Who Klorn may answer (read only, epic #1844):")
     for (name, ok) in await replyApprovalsSelfChecks(sourceDir: sourceDir) { check(name, ok) }

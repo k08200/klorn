@@ -89,6 +89,22 @@ export async function replaceTierPins(
   return deduped.map((pin, i) => ({ ...pin, id: created[i]?.id ?? "" }));
 }
 
+/**
+ * Of these PIN_TIER rules, the ids that pin exactly this address or domain: the
+ * one-pin-per-entity set a new pin for it replaces (a sender block writes its
+ * SILENT pin with the same replace semantics, inside its own transaction,
+ * mail/sender-blocks.ts).
+ */
+export function pinRuleIdsFor(
+  rules: readonly StoredPinRule[],
+  entity: { scope: "sender" | "domain"; value: string },
+): string[] {
+  return rules.flatMap((rule) => {
+    const shape = pinShapeOf(rule);
+    return shape && shape.scope === entity.scope && shape.value === entity.value ? [rule.id] : [];
+  });
+}
+
 /** All of the user's pins in wire shape, newest first; generic rules and
  * retired-vocabulary rows never surface. */
 export async function listTierPins(userId: string): Promise<TierPinWire[]> {

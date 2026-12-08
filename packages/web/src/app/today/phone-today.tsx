@@ -20,6 +20,7 @@
 
 import Link from "next/link";
 import { Fragment } from "react";
+import { AiAllowanceBanner } from "../../components/ai-allowance-banner";
 import { AlertHealthBanner } from "../../components/alert-health-banner";
 import { useLaneName } from "../../components/ui/lane-chip";
 import { useAuth } from "../../lib/auth";
@@ -74,6 +75,7 @@ export function PhoneToday({ time, accounts, compact }: PhoneTodayProps) {
       <CustomerReplies time={time} />
       <AccountAttention accounts={accounts} />
       <AlertHealthBanner place="today" />
+      <AiAllowanceBanner />
       {mail.loading && <MailRowsSkeleton rows={2} label={t("today.mail.loading")} />}
       {mail.failed && <BlockError message={t("today.mail.error")} onRetry={mail.retry} />}
       {loaded && shown.length > 0 && (
