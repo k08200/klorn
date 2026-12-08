@@ -8,7 +8,7 @@ import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import AuthGuard from "../../../components/auth-guard";
 import { useConfirm } from "../../../components/confirm-dialog";
 import MailHtmlBody from "../../../components/mail-html-body";
-import { ProFeatureNotice } from "../../../components/pro-feature-notice";
+import { ProFeatureNotice, ProTeaser } from "../../../components/pro-feature-notice";
 import { SmartActionsRow } from "../../../components/smart-actions/smart-actions-row";
 import { useToast } from "../../../components/toast";
 import { TrustBadgeChip } from "../../../components/trust-badge";
@@ -1928,25 +1928,31 @@ function ThreadBriefCard({ emailId }: { emailId: string }) {
     weOwe: string | null;
     stance: string | null;
   } | null>(null);
+  // FREE: the brief (and the sender dossier beside it) is Pro. One line says
+  // so instead of the panel silently not being there.
+  const [locked, setLocked] = useState(false);
 
   useEffect(() => {
     let alive = true;
     setBrief(null);
+    setLocked(false);
     apiFetch<{
       brief: { whyNow: string; asks: string[]; weOwe: string | null; stance: string | null } | null;
     }>(`/api/email/${emailId}/thread-brief?lang=${locale}`)
       .then((d) => {
         if (alive && d.brief?.whyNow) setBrief(d.brief);
       })
-      .catch(() => {
+      .catch((err) => {
         // Best-effort: a single-message thread or an unreachable Gmail shows
         // nothing rather than an error the user can do nothing about.
+        if (alive && isEntitlementRefusal(err)) setLocked(true);
       });
     return () => {
       alive = false;
     };
   }, [emailId, locale]);
 
+  if (locked) return <ProTeaser messageKey="proFeature.threadBrief" />;
   if (!brief) return null;
   return (
     <section className="panel-elevated rounded-card border border-line/70 bg-surface-panel p-4">

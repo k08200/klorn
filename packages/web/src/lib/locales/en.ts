@@ -1892,6 +1892,8 @@ const en: Record<string, string> = {
   "proFeature.upgrade": "Upgrade",
   "proFeature.byok": "Your own model key works on Pro.",
   "proFeature.drive": "Connecting Google Drive is a Pro feature.",
+  "proFeature.threadBrief": "Pro adds why this mail came now and your history with the sender.",
+  "proFeature.chatModel": "Free talks in Claude Haiku. Claude Sonnet and Opus are part of Pro.",
   "dailyCap.free": "You've used today's free AI allowance. It resets at 00:00 UTC.",
   "dailyCap.paid":
     "You've used today's AI allowance. It resets at 00:00 UTC, or you can add your own model key in Settings.",
@@ -2957,6 +2959,7 @@ const en: Record<string, string> = {
   "byok.modelNote.balanced": "{provider} — balanced",
   "byok.modelNote.fastest": "{provider} — fastest",
   "byok.modelNote.mostCapable": "{provider} — most capable, pricier",
+  "byok.modelPro": "Pro",
   "statusChip.connected": "Connected",
   "statusChip.failed": "Failed",
   "statusChip.pending": "Pending",

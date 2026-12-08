@@ -1775,6 +1775,8 @@ const zh: Record<string, string> = {
   "proFeature.upgrade": "升级",
   "proFeature.byok": "使用你自己的模型密钥需要 Pro。",
   "proFeature.drive": "连接 Google Drive 是 Pro 功能。",
+  "proFeature.threadBrief": "Pro 会说明这封邮件为何此时到来，以及你与发件人的往来。",
+  "proFeature.chatModel": "免费版使用 Claude Haiku 对话。Claude Sonnet 和 Opus 属于 Pro。",
   "dailyCap.free": "你今天的免费 AI 配额已用完，将于 UTC 00:00 重置。",
   "dailyCap.paid":
     "你今天的 AI 配额已用完，将于 UTC 00:00 重置；你也可以在设置中添加自己的模型密钥。",
@@ -2787,6 +2789,7 @@ const zh: Record<string, string> = {
   "byok.modelNote.balanced": "{provider} — 均衡",
   "byok.modelNote.fastest": "{provider} — 最快",
   "byok.modelNote.mostCapable": "{provider} — 能力最强，价格较高",
+  "byok.modelPro": "Pro",
   "statusChip.connected": "已连接",
   "statusChip.failed": "失败",
   "statusChip.pending": "等待中",

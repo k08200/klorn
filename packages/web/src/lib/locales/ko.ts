@@ -1876,6 +1876,10 @@ const ko: Record<string, string> = {
   "proFeature.upgrade": "업그레이드",
   "proFeature.byok": "내 모델 키는 Pro에서 사용할 수 있습니다.",
   "proFeature.drive": "Google Drive 연결은 Pro 기능입니다.",
+  "proFeature.threadBrief":
+    "Pro에서는 이 메일이 지금 온 이유와 보낸 사람과의 지난 대화를 함께 보여줍니다.",
+  "proFeature.chatModel":
+    "무료 요금제는 Claude Haiku로 대화합니다. Claude Sonnet과 Opus는 Pro에 포함됩니다.",
   "dailyCap.free": "오늘 무료 AI 할당량을 모두 사용했습니다. 00:00 UTC에 초기화됩니다.",
   "dailyCap.paid":
     "오늘 AI 할당량을 모두 사용했습니다. 00:00 UTC에 초기화되며, 설정에서 내 모델 키를 추가할 수도 있습니다.",
@@ -2946,6 +2950,7 @@ const ko: Record<string, string> = {
   "byok.modelNote.balanced": "{provider} — 균형형",
   "byok.modelNote.fastest": "{provider} — 가장 빠름",
   "byok.modelNote.mostCapable": "{provider} — 가장 강력, 비용 높음",
+  "byok.modelPro": "Pro",
   "statusChip.connected": "연결됨",
   "statusChip.failed": "실패",
   "statusChip.pending": "대기 중",
