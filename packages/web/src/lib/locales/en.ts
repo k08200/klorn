@@ -1278,9 +1278,14 @@ const en: Record<string, string> = {
   "receipt.queued.description": "Items placed in your decision queue — no push sent",
   "receipt.silenced.title": "Silenced",
   "receipt.silenced.description": "Signals Klorn filtered out to protect your focus",
-  "receipt.undo.creating": "Creating undo...",
-  "receipt.undo.request": "Request undo",
-  "receipt.undo.error": "Could not create undo proposal. Please try again.",
+  "receipt.undo.request": "Undo",
+  "receipt.undo.creating": "Undoing…",
+  "receipt.undo.done": "Undone.",
+  "receipt.undo.undone": "Undone",
+  "receipt.undo.unavailable": "Can't be undone",
+  "receipt.undo.gone": "This action can't be undone.",
+  "receipt.undo.running": "This is already being undone.",
+  "receipt.undo.error": "Couldn't undo this. Please try again.",
   "receipt.empty.title": "No signals processed today yet.",
   "receipt.empty.description":
     "Come back later — Klorn processes your mail and meetings continuously.",
@@ -2218,11 +2223,8 @@ const en: Record<string, string> = {
   "assistantHub.activity.empty.body":
     "Everything Klorn sorts, sends or silences today is listed here as it happens.",
   "assistantHub.activity.error": "Could not load today's activity.",
-  "assistantHub.activity.undo.requested":
-    "Undo requested. Approve it in Approvals to reverse the action.",
-  "assistantHub.activity.undo.gone": "That action can't be undone any more.",
   "assistantHub.activity.undo.hint":
-    "Request undo doesn't reverse anything by itself: it adds a reversal to Approvals.",
+    "Undo takes an action back right away where Klorn can: a mail it marked read, an event it added. Some actions, like a sent email, can't be taken back.",
   "assistantHub.approvals.unknownTitle": "Action Klorn wants to take",
   // Multi-provider first run (productization plan P8, ONBOARDING_V2)
   "onboardingV2.steps.label": "Setup steps",

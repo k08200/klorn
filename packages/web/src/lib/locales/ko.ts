@@ -1267,9 +1267,14 @@ const ko: Record<string, string> = {
   "receipt.queued.description": "결정 큐에 넣고 푸시는 보내지 않은 항목",
   "receipt.silenced.title": "조용히 처리됨",
   "receipt.silenced.description": "집중을 지키기 위해 Klorn이 걸러낸 신호",
-  "receipt.undo.creating": "되돌리는 중...",
-  "receipt.undo.request": "되돌리기 요청",
-  "receipt.undo.error": "되돌리기 제안을 만들지 못했습니다. 다시 시도해 주세요.",
+  "receipt.undo.request": "되돌리기",
+  "receipt.undo.creating": "되돌리는 중…",
+  "receipt.undo.done": "되돌렸습니다.",
+  "receipt.undo.undone": "되돌림",
+  "receipt.undo.unavailable": "되돌릴 수 없음",
+  "receipt.undo.gone": "이 작업은 되돌릴 수 없습니다.",
+  "receipt.undo.running": "이미 되돌리는 중입니다.",
+  "receipt.undo.error": "되돌리지 못했습니다. 다시 시도해 주세요.",
   "receipt.empty.title": "아직 오늘 처리된 신호가 없습니다.",
   "receipt.empty.description":
     "나중에 다시 확인해 주세요 — Klorn은 메일과 일정을 계속 살피고 있어요.",
@@ -2210,11 +2215,8 @@ const ko: Record<string, string> = {
   "assistantHub.activity.empty.body":
     "오늘 Klorn이 분류하고, 보내고, 무음 처리한 모든 것이 일어나는 대로 여기에 기록됩니다.",
   "assistantHub.activity.error": "오늘의 활동을 불러오지 못했습니다.",
-  "assistantHub.activity.undo.requested":
-    "실행 취소를 요청했습니다. 승인에서 승인하면 작업이 되돌려집니다.",
-  "assistantHub.activity.undo.gone": "이 작업은 더 이상 되돌릴 수 없습니다.",
   "assistantHub.activity.undo.hint":
-    "실행 취소 요청만으로는 되돌려지지 않습니다. 되돌리기 항목이 승인에 추가됩니다.",
+    "되돌리기는 Klorn이 되돌릴 수 있는 작업을 바로 되돌립니다. 읽음으로 표시한 메일, 추가한 일정이 그렇습니다. 보낸 메일처럼 되돌릴 수 없는 작업도 있습니다.",
   "assistantHub.approvals.unknownTitle": "Klorn이 실행하려는 작업",
   // Multi-provider first run (productization plan P8, ONBOARDING_V2)
   "onboardingV2.steps.label": "설정 단계",

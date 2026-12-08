@@ -104,12 +104,17 @@ const pendingActionsQuerySchema = {
   },
 } as const;
 
+/** The approve route's answer to a retired receipt-undo proposal (410). */
+const RETIRED_UNDO_PROPOSAL =
+  "This undo request can't run. Undo now happens directly from Activity; dismiss this card.";
+
 /**
- * The approve route's paywall: every proposal needs an entitled plan except the
- * reversal a receipt undo proposed (agentcore/undo-proposal.ts), which a FREE
- * user may approve. The name is read from the caller's OWN row only, so another
- * user's id cannot borrow the exemption. Pre-launch it is a no-op like
- * requireEntitled, with no extra read.
+ * The approve route's paywall: every proposal needs an entitled plan except a
+ * retired receipt-undo proposal (agentcore/undo-proposal.ts), which any plan
+ * may bring to the handler, where it is refused (410) without running — a FREE
+ * user sees why, not a Pro wall. The name is read from the caller's OWN row
+ * only, so another user's id cannot borrow the exemption. Pre-launch it is a
+ * no-op like requireEntitled, with no extra read.
  */
 async function requireEntitledUnlessUndoProposal(request: FastifyRequest, reply: FastifyReply) {
   if (!PAYWALL_ENABLED) return;
@@ -130,8 +135,8 @@ export async function chatRoutes(app: FastifyInstance) {
   // Paywall (no-op pre-launch): the approvals LIST and the no-effect triage
   // (reject, snooze) are open to the free tier — Today, Approvals and the
   // sidebar badge read them. Approving EXECUTES the action, so that route
-  // carries its own entitlement check (free only for a receipt undo's
-  // reversal proposal).
+  // carries its own entitlement check (waived only for a retired receipt-undo
+  // proposal, which the handler refuses).
   app.addHook("preHandler", requireAppAccess);
 
   // GET /api/chat/pending-actions — All pending actions for the current user across conversations.
@@ -264,6 +269,14 @@ export async function chatRoutes(app: FastifyInstance) {
       }
       if (action.status !== "PENDING") {
         return reply.code(400).send({ error: `Action already ${action.status.toLowerCase()}` });
+      }
+      // A receipt undo once wrote `undo_<tool>` proposals that nothing can
+      // execute (agentcore/undo-proposal.ts). Refused before anything is claimed
+      // or run, with words instead of the executor's "Unknown function".
+      if (isUndoProposal(action.toolName)) {
+        return reply
+          .code(410)
+          .send({ error: RETIRED_UNDO_PROPOSAL, code: "UNDO_PROPOSAL_RETIRED" });
       }
 
       // toolArgs is JSONB post-#332 (already parsed), but legacy rows can
