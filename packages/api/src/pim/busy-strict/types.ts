@@ -14,7 +14,7 @@ export interface BusyWindow {
   timeMax: Date;
 }
 
-/** Where a busy interval came from: "google:primary", "google:<linkedId>", "local". */
+/** Where a busy interval came from: "google:primary", "google:<linkedId>", "outlook:<linkedId>", "local". */
 export type BusySource = string;
 
 export interface StrictBusyInterval {
@@ -72,8 +72,8 @@ export class StrictReadError extends Error {
 /**
  * Name why a provider call failed. The HTTP status decides when there is one;
  * the message is read only when there isn't. A 403 is its own reason (a rate
- * limit, which Google also sends as a 403, is a plain error) and is never
- * answered by reading fewer calendars.
+ * limit, which Google also sends as a 403, is a plain error; Graph throttles
+ * with a 429) and is never answered by reading fewer calendars.
  */
 export function failureReason(err: unknown): StrictReadFailure {
   if (err instanceof StrictReadError) return err.reason;
@@ -92,11 +92,13 @@ function classify(err: unknown): StrictReadFailure {
       status?: number;
       data?: { error?: string | { errors?: Array<{ reason?: string }> } | null };
     };
+    status?: unknown;
     code?: string | number;
     name?: string;
     message?: string;
   };
-  const status = e?.response?.status;
+  // Google errors carry the status on the response; Microsoft Graph's on the error.
+  const status = e?.response?.status ?? (typeof e?.status === "number" ? e.status : undefined);
   const message = String(e?.message ?? "");
   if (status === 401) return "auth";
   // A dead refresh token comes back from the token endpoint as a 400 invalid_grant.
