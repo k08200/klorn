@@ -76,11 +76,15 @@ afterEach(() => {
   vi.resetModules();
 });
 
+// No key granted: a non-entitled user talks in the Free model (Claude Haiku)
+// and nothing else (llm-credentials.ts).
+const FREE_ONLY = { userModel: "claude-haiku-5-5" };
+
 describe("BYOK on a seat — TEAMS_ENABLED off", () => {
   it("ignores a FREE user's key and reads no seat", async () => {
     seatHeld();
     const get = await credentials();
-    expect(await get("u-me")).toEqual({ userModel: undefined });
+    expect(await get("u-me")).toEqual(FREE_ONLY);
     expect(db.orgMembership.findUnique).not.toHaveBeenCalled();
     expect(db.orgMembership.findMany).not.toHaveBeenCalled();
   });
@@ -112,14 +116,14 @@ describe("BYOK on a seat — TEAMS_ENABLED on", () => {
     vi.setSystemTime(T0 + 29_999);
     expect(await get("u-me")).toMatchObject({ anthropicApiKey: "sk-ant-mine" });
     vi.setSystemTime(T0 + 30_000);
-    expect(await get("u-me")).toEqual({ userModel: undefined });
+    expect(await get("u-me")).toEqual(FREE_ONLY);
   });
 
   it("treats a failed seat lookup as no seat, reported once per short window", async () => {
     db.orgMembership.findUnique.mockRejectedValue(new Error("db down"));
     const get = await credentials();
-    expect(await get("u-me")).toEqual({ userModel: undefined });
-    expect(await get("u-me")).toEqual({ userModel: undefined });
+    expect(await get("u-me")).toEqual(FREE_ONLY);
+    expect(await get("u-me")).toEqual(FREE_ONLY);
     expect(captureError).toHaveBeenCalledTimes(1);
     expect(captureError).toHaveBeenCalledWith(
       expect.any(Error),
