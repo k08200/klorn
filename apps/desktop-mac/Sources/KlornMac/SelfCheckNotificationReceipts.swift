@@ -70,7 +70,7 @@ func notificationReceiptSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
           && Rules.verdict(after: APIError.http(503, nil)) == .retry
           && Rules.verdict(after: APIError.http(500, nil)) == .retry)
     check("every 4xx is dropped, never retried",
-          [APIError.http(400, nil), .http(404, nil), .http(429, nil), .unauthorized, .forbidden]
+          [APIError.http(400, nil), .http(403, nil), .http(404, nil), .http(429, nil), .unauthorized, .entitlementRequired]
               .allSatisfy { Rules.verdict(after: $0) == .drop })
     check("only a 429 pauses the queue",
           Rules.isRateLimited(APIError.http(429, nil))
@@ -106,7 +106,7 @@ func notificationReceiptSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
           await ReceiptHarness.run(answers: [.status(503), .ok]) { reporter in
               await reporter.enqueue(NotificationReceipt(event: .shown, kind: .attentionItem, id: item))
           }.matches(sends: 2, sleeps: [Rules.retryDelays[0]], pending: 0))
-    for answer in [ReceiptHarness.Answer.status(400), .status(404), .unauthorized, .forbidden] {
+    for answer in [ReceiptHarness.Answer.status(400), .status(403), .status(404), .unauthorized, .entitlementRequired] {
         check("a 4xx (\(answer)) is sent once and dropped",
               await ReceiptHarness.run(answers: [answer]) { reporter in
                   await reporter.enqueue(NotificationReceipt(event: .clicked, kind: .calendarEvent, id: event))
@@ -159,7 +159,7 @@ func notificationReceiptSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
 @MainActor
 enum ReceiptHarness {
     enum Answer: Sendable, CustomStringConvertible {
-        case ok, transport, unauthorized, forbidden
+        case ok, transport, unauthorized, entitlementRequired
         case status(Int)
 
         var description: String {
@@ -167,7 +167,7 @@ enum ReceiptHarness {
             case .ok: "ok"
             case .transport: "transport"
             case .unauthorized: "401"
-            case .forbidden: "403"
+            case .entitlementRequired: "403 ENTITLEMENT_REQUIRED"
             case .status(let code): "\(code)"
             }
         }
@@ -177,7 +177,7 @@ enum ReceiptHarness {
             case .ok: return
             case .transport: throw APIError.transport("offline", code: -1009)
             case .unauthorized: throw APIError.unauthorized
-            case .forbidden: throw APIError.forbidden
+            case .entitlementRequired: throw APIError.entitlementRequired
             case .status(let code): throw APIError.http(code, nil)
             }
         }

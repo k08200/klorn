@@ -53,8 +53,9 @@ private func planUpgradePureChecks() -> [(String, Bool)] {
               && L10n.value("error.needsPro", language: "ko") != L10n.value("error.needsPro", language: "en"))
     check("a missing key has no wording in any language",
           L10n.value("no.such.key", language: "en") == nil)
-    check("a 403 is a plan refusal; anything else is a failure",
-          ActionFailure.classify(APIError.forbidden) == .needsPro
+    check("a 403 ENTITLEMENT_REQUIRED is a plan refusal; anything else is a failure",
+          ActionFailure.classify(APIError.entitlementRequired) == .needsPro
+              && ActionFailure.classify(APIError.http(403, nil)) == .failed
               && ActionFailure.classify(APIError.http(500, nil)) == .failed
               && ActionFailure.classify(APIError.transport("x")) == .failed
               && ActionFailure.classify(APIError.decoding("x")) == .failed)

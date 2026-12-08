@@ -291,6 +291,10 @@ struct PreferencesView: View {
             infoRow(L("prefs.account.status"),
                     model.phase == .signedIn ? L("prefs.account.signedIn") : L("prefs.account.signedOut"))
             if model.phase == .signedIn {
+                // Read each time the row shows — after a sign-in in this pane
+                // too: the plan changes on the web (checkout, cancel).
+                PlanRow(load: model.planRow)
+                    .task { await model.refreshPlan() }
                 Button(L("prefs.account.signOut")) { model.signOut() }
                     .buttonStyle(.bordered).controlSize(.small)
                 // Always offered, not only when an inbox already reports

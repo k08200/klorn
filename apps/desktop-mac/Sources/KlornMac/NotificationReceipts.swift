@@ -95,7 +95,7 @@ enum NotificationReceiptRules {
         guard let error else { return .done }
         switch error as? APIError {
         case .http(let status, _)?: return status >= 500 ? .retry : .drop
-        case .unauthorized?, .forbidden?, .decoding?: return .drop
+        case .unauthorized?, .entitlementRequired?, .decoding?: return .drop
         case .transport?, nil: return .retry
         }
     }
