@@ -9,13 +9,18 @@
  * therefore never notice). Chunked for the bind-param cap.
  */
 
+import type { Prisma } from "@prisma/client";
 import { prisma } from "../db.js";
 
 const PARAM_CAP = 10_000;
 
-export async function resolveAttentionForEmails(userId: string, emailIds: string[]): Promise<void> {
+export async function resolveAttentionForEmails(
+  userId: string,
+  emailIds: string[],
+  db: Pick<Prisma.TransactionClient, "attentionItem"> = prisma,
+): Promise<void> {
   for (let i = 0; i < emailIds.length; i += PARAM_CAP) {
-    await prisma.attentionItem.updateMany({
+    await db.attentionItem.updateMany({
       where: {
         userId,
         source: "EMAIL",

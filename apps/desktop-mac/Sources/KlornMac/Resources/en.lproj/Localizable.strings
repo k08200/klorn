@@ -846,6 +846,13 @@
 "today.lane.note.info" = "For reference";
 "today.schedule" = "Today's schedule";
 "today.search" = "Search mail";
+"today.customerReplies.title" = "Customers to reply to today";
+"today.customerReplies.empty" = "No outstanding Gmail customer requests with a detectable deadline due today or earlier.";
+"today.customerReplies.error" = "Couldn't verify all Gmail replies. Some answered requests may still appear.";
+"today.customerReplies.retry" = "Check again";
+"today.customerReplies.due" = "Due today";
+"today.customerReplies.overdue" = "Overdue";
+"today.customerReplies.older" = "Check older customer mail";
 "today.card.a11y" = "%1$@ from %2$@, %3$@";
 "nav.accounts.all" = "All accounts";
 "nav.accounts.showOnly.a11y" = "Show only %@";

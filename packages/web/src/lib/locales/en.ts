@@ -255,6 +255,14 @@ const en: Record<string, string> = {
   "today.lane.info.hint": "Receipts and notices",
   "today.mail.count": "{count} mails",
   "today.mail.loading": "Loading mail",
+  "today.customerReplies.title": "Customers to reply to today",
+  "today.customerReplies.empty":
+    "No outstanding Gmail customer requests with a detectable deadline due today or earlier.",
+  "today.customerReplies.error":
+    "Couldn't verify all Gmail replies. Some answered requests may still appear.",
+  "today.customerReplies.due": "Due today",
+  "today.customerReplies.overdue": "Overdue",
+  "today.customerReplies.older": "Check older customer mail",
   "today.mail.error": "Could not load this lane.",
   "today.mail.sample": "This is sample mail, not your own.",
   "today.mail.more": "{count} more in Mail",

@@ -846,6 +846,13 @@
 "today.lane.note.info" = "仅供参考";
 "today.schedule" = "今日日程";
 "today.search" = "搜索邮件";
+"today.customerReplies.title" = "今天需要回复的客户";
+"today.customerReplies.empty" = "Gmail 中没有检测到今天或此前到期且尚未回复的客户请求。";
+"today.customerReplies.error" = "无法核实所有 Gmail 回复。一些已回复的请求可能仍会显示。";
+"today.customerReplies.retry" = "重新检查";
+"today.customerReplies.due" = "今天到期";
+"today.customerReplies.overdue" = "已逾期";
+"today.customerReplies.older" = "检查较早的客户邮件";
 "today.card.a11y" = "来自 %2$@ 的%1$@，%3$@";
 "nav.accounts.all" = "全部账户";
 "nav.accounts.showOnly.a11y" = "只看 %@";
