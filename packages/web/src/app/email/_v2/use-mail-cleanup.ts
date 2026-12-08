@@ -24,6 +24,7 @@ import { captureClientError } from "../../../lib/sentry";
 import { UNDO_NOTICE_SECONDS } from "../use-lane-move";
 import {
   ACTIONS_PATH,
+  type ActionEntry,
   type ActionFailure,
   type ActionResult,
   actionRequests,
@@ -38,7 +39,6 @@ import {
   failureKey,
   leavesList,
   type MailAction,
-  type MailEntry,
   mergeResults,
   needsConfirm,
   type UndoAnswer,
@@ -87,7 +87,7 @@ const CONFIRM_KEYS = {
   },
 } as const;
 
-const kindOf = (entry: MailEntry): CleanupKind =>
+const kindOf = (entry: ActionEntry): CleanupKind =>
   entry.id === "keep_spam" ? "keep_spam" : entry.action;
 
 /** Undo several batches one by one; a failed call counts its batch as not restored. */
@@ -313,8 +313,8 @@ export function useMailCleanup({ list, setError }: CleanupOptions) {
     }
   };
 
-  /** A row's (or the selection's) clean-up entry. PR4 / PR5 add their cases here. */
-  const runEntry = (entry: MailEntry, emails: readonly EmailListItem[]) =>
+  /** A row's (or the selection's) service entry; sheet entries open their sheet instead. */
+  const runEntry = (entry: ActionEntry, emails: readonly EmailListItem[]) =>
     act(kindOf(entry), emails);
 
   /** A confirmed plan's answer (cleanup-sheet.tsx): the same notices as a row action. */

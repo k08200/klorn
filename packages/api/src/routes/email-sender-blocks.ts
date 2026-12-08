@@ -20,6 +20,8 @@ import type { FastifyInstance, FastifyReply } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
 import { SENDER_BLOCK_FLAGS, senderBlockLive } from "../config.js";
 import {
+  BLOCK_REFUSAL_STATUS,
+  BLOCK_REFUSAL_TEXT,
   DEFAULT_BLOCK_MODE,
   SENDER_BLOCK_MODES,
   SENDER_BLOCK_SCOPES,
@@ -75,24 +77,12 @@ const removeQuery = {
 } as const;
 
 const MESSAGES: Record<BlockRefusal | "INVALID_REQUEST", string> = {
-  NOT_FOUND: "Not found.",
-  INVALID_VALUE: "That is not an address or domain Klorn can block.",
-  PUBLIC_DOMAIN: "A whole public mailbox domain cannot be blocked. Block the sender instead.",
-  OWN_ADDRESS: "You cannot block your own address or domain.",
-  TOO_MANY_BLOCKS: "You have blocked the most senders Klorn keeps. Unblock one first.",
+  ...BLOCK_REFUSAL_TEXT,
   INVALID_REQUEST: "Send either an address or domain, or a mail id.",
 };
 
-const STATUS_OF: Record<BlockRefusal, number> = {
-  NOT_FOUND: 404,
-  INVALID_VALUE: 400,
-  PUBLIC_DOMAIN: 400,
-  OWN_ADDRESS: 400,
-  TOO_MANY_BLOCKS: 409,
-};
-
 function fail(reply: FastifyReply, code: BlockRefusal | "INVALID_REQUEST") {
-  const status = code === "INVALID_REQUEST" ? 400 : STATUS_OF[code];
+  const status = code === "INVALID_REQUEST" ? 400 : BLOCK_REFUSAL_STATUS[code];
   return reply.code(status).send({ success: false, error: MESSAGES[code], code });
 }
 

@@ -9,6 +9,8 @@ interface SwitchProps {
   label: string;
   /** Hide the visible label but keep the accessible name (aria-label). */
   hideLabel?: boolean;
+  /** Id of an element that describes the switch (aria-describedby). */
+  describedBy?: string;
   disabled?: boolean;
   className?: string;
 }
@@ -24,6 +26,7 @@ export default function Switch({
   onChange,
   label,
   hideLabel = false,
+  describedBy,
   disabled = false,
   className = "",
 }: SwitchProps) {
@@ -48,6 +51,7 @@ export default function Switch({
         aria-checked={checked}
         aria-label={hideLabel ? label : undefined}
         aria-labelledby={hideLabel ? undefined : labelId}
+        aria-describedby={describedBy}
         disabled={disabled}
         onClick={toggle}
         className={`relative inline-flex min-h-11 min-w-14 shrink-0 items-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/35 focus-visible:ring-offset-1 focus-visible:ring-offset-stone-950 disabled:cursor-not-allowed disabled:opacity-50 ${

@@ -385,10 +385,14 @@ Order: PR1 → PR2 → PR3 → (PR4 ∥ PR5) → PR6 → PR7 → PR8.
 - Unblock deletes the block and its own pin only (a pin the user wrote over it
   since stays); `restoreMoved` undoes the block's batches in the background.
 - Web: Settings → Lanes & rules → Blocked senders (list, mode, moved count,
-  unblock with an optional restore). The "Block sender…" sheet
-  (`components/block-sender-sheet.tsx`) is built but not mounted yet: PR3's row
-  sheet, row menu and reader More menu have no "Block sender" entry, so on the
-  web a block is created only through the API until a follow-up wires it.
+  unblock with an optional restore). "Block sender…" is a `sheet` entry of
+  `mailEntries()` (`mail-cleanup-model.ts`, `CleanupFlags.senderBlock` = /me
+  `user.senderBlock` with the clean-up and spam flags): the phone row sheet, the
+  desktop row menu and the v2 reader's More list it before Delete, and it opens
+  `components/block-sender-sheet.tsx` (mounted in `mail-v2.tsx` and the reader
+  page only under that flag). The sheet is the confirmation; the list refetches
+  after a block, and the reader goes back to the list when the block moved the
+  mail already here.
 - Not done: the daily "N moved by your blocks" line — the briefing has no
   existing per-day receipt slot to put it in. Commitment mining and
   attachment analysis still run on a blocked sender's mail before the move.
@@ -401,8 +405,29 @@ Order: PR1 → PR2 → PR3 → (PR4 ∥ PR5) → PR6 → PR7 → PR8.
   (they use the ledger and plans; `/me` `user.unsubscribeActions`); the bulk route
   also `BULK_UNSUBSCRIBE_ENABLED`, which is now cohort-capable.
 - Routes: `POST /api/email/senders/unsubscribe/preview` (what the confirmation will
-  do: method, mailto recipient and account, archivable count) was added; `alsoBlock`
-  is not part of the body yet (a follow-up now that PR4 is in).
+  do: method, mailto recipient and account, archivable count) was added.
+- `alsoBlock` (`mail/unsubscribe-also-block.ts`): `POST /api/email/senders/unsubscribe`
+  takes `alsoBlock: true` and optionally `blockScope` (`SENDER` by default, or
+  `DOMAIN`; `blockScope` without `alsoBlock` is a 400). It needs the block open to
+  the user (`senderBlockOpenTo`: SENDER_BLOCK_ENABLED + MAIL_CLEANUP_ENABLED +
+  MAIL_SPAM_ACTIONS_ENABLED, cohort-aware); otherwise the whole request is refused
+  400 `BLOCK_UNAVAILABLE` before anything is sent (refused, not ignored, so a
+  client never believes it blocked). The blocks route's refusals (a public mailbox
+  domain as a whole, the user's own address or domain, the 500-block cap, with the
+  same fixed sentences, now shared from `sender-block-match.ts`) are checked after
+  the target is found and before the unsubscribe, which cannot be undone. The block
+  is written last, after the unsubscribe and the archive, through
+  `createSenderBlock` (mode Spam, every account, its Silent pin, the per-user lock
+  and the cap re-checked under it) with `applyToExisting: false`: the mail already
+  here is the archive's to move (or stays, when the user unticked it), so no mail
+  is moved twice; the block moves what arrives from now on (proved in
+  `sender-block-pg.test.ts`). A sender already blocked keeps that block as it is
+  (its mode, and any pin the user wrote over it since): the answer names it and
+  nothing is rewritten. A failed unsubscribe blocks nothing; a handed-back
+  link still blocks (like the archive). A block write that fails afterwards is
+  `block: { status: "FAILED", code }` inside the success answer (`BLOCK_FAILED`,
+  or `TOO_MANY_BLOCKS` if the cap was reached meanwhile). The answer's `block` is
+  null when it was not asked for. The bulk route takes no `alsoBlock`.
 - IMAP: the pair is asked for in the existing `HEADER.FIELDS` fetch item and read
   within the same 8 KB as the other header readers. With the flag on, IMAP mail
   also carries `hasListUnsubscribe` into the judge and commitment mining, like
@@ -427,7 +452,21 @@ Order: PR1 → PR2 → PR3 → (PR4 ∥ PR5) → PR6 → PR7 → PR8.
   write it too, only while `user.unsubscribeActions` is on. A handed-back link is
   not recorded.
 - Web: the v2 reader shows Unsubscribe beside the sender (and no longer in More)
-  only with `user.unsubscribeActions`; the list row-menu entry waits for PR3.
+  only with `user.unsubscribeActions`. The list's phone row sheet and desktop row
+  menu list "Unsubscribe…" (a `sheet` entry of `mailEntries()`,
+  `CleanupFlags.unsubscribe`) on list mail only: `GET /api/email` rows carry
+  `unsubscribable` (a stored List-Unsubscribe URL or mailto) only while the
+  unsubscribe actions are open to the user, so with the flags off the rows are
+  byte-identical. An Outlook mail counts once its headers were read lazily; until
+  then the reader's header still offers it. The entry opens the same
+  `UnsubscribeSheet`, mounted in `mail-v2.tsx` only under that flag; the reader
+  never lists Unsubscribe in More (it passes no `unsubscribable`).
+- Web "Also block this sender": a switch in `UnsubscribeSheet`, off by default
+  (decision 5 offers the block separately), shown only when /me opened both
+  (`user.unsubscribeActions` and `user.senderBlock`) and the preview names a
+  sender. The body carries `alsoBlock: true` only when it is on, so an unticked
+  confirmation sends the same body as before. The block's outcome joins the toast
+  (an error toast when it was not saved); on Subscriptions it is its own toast.
 
 ## Risks
 

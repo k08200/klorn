@@ -25,6 +25,9 @@
  *     rate limit applies); the bulk one is (sender-unsubscribe-bulk.ts).
  *   - An unsubscribe Klorn carried out is a non-undoable ledger batch
  *     (unsubscribe-ledger.ts); the archive is its own, undoable one.
+ *   - `alsoBlock` (unsubscribe-also-block.ts): checked before the unsubscribe
+ *     (refused while the block is closed to the user, and with the blocks route's
+ *     refusals), written last, and never over the mail already here.
  */
 
 import type {
@@ -42,6 +45,13 @@ import { withLazyListUnsubscribe } from "./outlook-list-unsubscribe.js";
 import { canSendFrom } from "./providers/dispatch.js";
 import { archivableIds, archiveSendersMail, skippedArchive } from "./sender-archive.js";
 import { NO_UNSUBSCRIBE_INFO, unsubscribeFromEmail } from "./unsubscribe-action.js";
+import {
+  type AlsoBlockRefusal,
+  type AlsoBlockRequest,
+  alsoBlockClosed,
+  blockAfterUnsubscribe,
+  checkAlsoBlock,
+} from "./unsubscribe-also-block.js";
 import { recordUnsubscribeBatch } from "./unsubscribe-ledger.js";
 
 /** One mail by id, or a sender in one account (null = the primary account). */
@@ -211,7 +221,8 @@ export type SenderUnsubscribeOutcome =
         | "NO_UNSUBSCRIBE_INFO"
         | "RECIPIENT_CHANGED"
         | "UNSUBSCRIBE_FAILED"
-        | "RECEIPT_UNAVAILABLE";
+        | "RECEIPT_UNAVAILABLE"
+        | AlsoBlockRefusal;
       error: string;
     };
 
@@ -263,8 +274,14 @@ export async function unsubscribeSender(
     source: MailActionSource;
     /** The mailto recipient the user saw and confirmed; no mailto goes anywhere else. */
     confirmedRecipient?: string | null;
+    /** Also block the sender (or its domain) for mail that arrives from now on. */
+    alsoBlock?: AlsoBlockRequest | null;
   },
 ): Promise<SenderUnsubscribeOutcome> {
+  if (options.alsoBlock) {
+    const closed = alsoBlockClosed(userId);
+    if (closed && !closed.ok) return closed;
+  }
   const found = await resolveUnsubscribeTarget(userId, ref);
   if (!found) return { ok: false, statusCode: 404, code: "NOT_FOUND", error: "Not found." };
   if (!unsubscribeMethodOf(found)) {
@@ -275,6 +292,11 @@ export async function unsubscribeSender(
     // Only a mailto, and not to the recipient the user confirmed: nothing is sent.
     return { ok: false, statusCode: 409, code: "RECIPIENT_CHANGED", error: RECIPIENT_CHANGED };
   }
+  // Every block refusal comes before the unsubscribe, which cannot be undone.
+  const blockCheck = options.alsoBlock
+    ? await checkAlsoBlock(userId, target, options.alsoBlock)
+    : null;
+  if (blockCheck && !blockCheck.ok) return blockCheck;
   const outcome = await unsubscribeFromEmail(userId, target);
   if (!outcome.ok) {
     const code = FAILURE_CODE[outcome.statusCode];
@@ -293,5 +315,9 @@ export async function unsubscribeSender(
     ]);
   }
   const archive = options.alsoArchive ? await archiveAfter(userId, target, options.source) : null;
-  return { ok: true, result: { unsubscribe: outcome.body, ledgerBatchId, archive } };
+  // Last, and never over the mail already here: the archive above owns that.
+  const block = blockCheck?.ok
+    ? await blockAfterUnsubscribe(userId, blockCheck.plan, options.source)
+    : null;
+  return { ok: true, result: { unsubscribe: outcome.body, ledgerBatchId, archive, block } };
 }

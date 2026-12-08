@@ -38,6 +38,10 @@ const store = vi.hoisted(() => ({
   plans: [] as Plan[],
   batches: [] as Batch[],
   receipts: [] as Array<Record<string, unknown>>,
+  blocks: [] as Array<Record<string, unknown> & { id: string; userId: string }>,
+  rules: [] as Array<Record<string, unknown> & { id: string; userId: string }>,
+  /** The next block write throws (a database failure after the unsubscribe). */
+  failBlockWrite: false,
 }));
 const m = vi.hoisted(() => ({
   oneClick: vi.fn(),
@@ -156,6 +160,53 @@ vi.mock("../db.js", () => {
         async (args: { where: Where }) => store.batches.find((b) => matches(b, args.where)) ?? null,
       ),
     },
+    // The real sender-blocks service writes through these (alsoBlock).
+    senderBlock: {
+      findFirst: vi.fn(
+        async (args: { where: Where }) => store.blocks.find((b) => matches(b, args.where)) ?? null,
+      ),
+      count: vi.fn(
+        async (args: { where: Where }) => store.blocks.filter((b) => matches(b, args.where)).length,
+      ),
+      upsert: vi.fn(
+        async (args: {
+          where: { userId_scope_value: Record<string, unknown> };
+          create: Record<string, unknown> & { userId: string };
+          update: Record<string, unknown>;
+        }) => {
+          if (store.failBlockWrite) throw new Error("connection reset while writing the block");
+          const existing = store.blocks.find((b) => matches(b, args.where.userId_scope_value));
+          if (existing) return Object.assign(existing, args.update);
+          const block = {
+            id: nextId("blk"),
+            appliedCount: 0,
+            lastAppliedAt: null,
+            createdAt: new Date(),
+            ...args.create,
+          };
+          store.blocks.push(block);
+          return block;
+        },
+      ),
+    },
+    emailRule: {
+      findMany: vi.fn(async (args: { where: Where }) =>
+        store.rules.filter((r) => matches(r, args.where)),
+      ),
+      deleteMany: vi.fn(async (args: { where: Where }) => {
+        const before = store.rules.length;
+        store.rules = store.rules.filter((r) => !matches(r, args.where));
+        return { count: before - store.rules.length };
+      }),
+      create: vi.fn(
+        async (args: { data: Record<string, unknown> & { id: string; userId: string } }) => {
+          store.rules.push(args.data);
+          return args.data;
+        },
+      ),
+    },
+    $executeRaw: vi.fn(async () => 1),
+    $transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn(prisma)),
   };
   return { prisma, db: prisma };
 });
@@ -239,6 +290,9 @@ beforeEach(() => {
   store.plans = [];
   store.batches = [];
   store.receipts = [];
+  store.blocks = [];
+  store.rules = [];
+  store.failBlockWrite = false;
   seq = 0;
   for (const fn of Object.values(m)) fn.mockReset();
   m.oneClick.mockResolvedValue({ ok: true });
@@ -483,6 +537,272 @@ describe("POST /api/email/senders/unsubscribe", () => {
     const res = await post("/unsubscribe", payload);
     expect(res.statusCode).toBe(400);
     expect(m.oneClick).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/email/senders/unsubscribe with alsoBlock", () => {
+  beforeEach(() => {
+    vi.stubEnv("MAIL_SPAM_ACTIONS_ENABLED", "true");
+    vi.stubEnv("SENDER_BLOCK_ENABLED", "true");
+  });
+
+  it("unsubscribes, archives, then blocks the sender through the sender-blocks service (Spam, every account)", async () => {
+    store.rows = [row({}), row({ listUnsubscribeUrl: null, listUnsubscribeOneClick: false })];
+
+    const res = await post("/unsubscribe", { emailId: "e1", alsoBlock: true });
+
+    expect(res.statusCode).toBe(200);
+    const data = res.json().data;
+    expect(data.unsubscribe).toEqual({ method: "one-click", done: true });
+    expect(data.archive.status).toBe("DONE");
+    expect(data.block).toEqual({
+      status: "BLOCKED",
+      id: store.blocks[0].id,
+      scope: "SENDER",
+      value: "news@acme.example",
+      mode: "SPAM",
+    });
+    // One block, no account (decision 2), Spam by default (decision 1), and its Silent pin.
+    expect(store.blocks).toHaveLength(1);
+    expect(store.blocks[0]).toMatchObject({
+      userId: "user-1",
+      scope: "SENDER",
+      value: "news@acme.example",
+      mode: "SPAM",
+      source: "UI",
+      pinRuleId: store.rules[0].id,
+    });
+    expect(store.blocks[0]).not.toHaveProperty("linkedInboxAccountId");
+    expect(store.rules).toEqual([
+      expect.objectContaining({
+        userId: "user-1",
+        name: "Block: news@acme.example",
+        actionType: "PIN_TIER",
+        actionValue: "SILENT",
+      }),
+    ]);
+  });
+
+  it("moves the existing mail once: the archive is the only mail action, the block runs after it", async () => {
+    store.rows = [row({}), row({ listUnsubscribeUrl: null, listUnsubscribeOneClick: false })];
+    const { prisma } = await import("../db.js");
+    vi.mocked(prisma.senderBlock.upsert).mockClear();
+
+    const res = await post("/unsubscribe", { emailId: "e1", alsoBlock: true });
+
+    expect(res.json().data.block.status).toBe("BLOCKED");
+    expect(prisma.senderBlock.upsert).toHaveBeenCalledTimes(1);
+    // The block's own apply-to-existing never ran: one plan, one action, archive.
+    expect(m.execute).toHaveBeenCalledTimes(1);
+    expect(m.execute).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "archive", emailIds: ["e1", "e2"] }),
+    );
+    expect(m.resolve).toHaveBeenCalledTimes(1);
+    expect(store.plans.map((plan) => plan.action)).toEqual(["archive"]);
+    // Order: unsubscribe, archive, block.
+    const blockWrite = vi.mocked(prisma.senderBlock.upsert).mock.invocationCallOrder[0];
+    expect(m.oneClick.mock.invocationCallOrder[0]).toBeLessThan(
+      m.execute.mock.invocationCallOrder[0],
+    );
+    expect(m.execute.mock.invocationCallOrder[0]).toBeLessThan(blockWrite);
+  });
+
+  it("with alsoArchive off, blocks and moves no existing mail at all", async () => {
+    store.rows = [row({}), row({})];
+
+    const res = await post("/unsubscribe", { emailId: "e1", alsoArchive: false, alsoBlock: true });
+
+    expect(res.json().data).toMatchObject({ archive: null, block: { status: "BLOCKED" } });
+    expect(m.execute).not.toHaveBeenCalled();
+    expect(m.resolve).not.toHaveBeenCalled();
+    expect(store.plans).toEqual([]);
+  });
+
+  it("without alsoBlock the answer says block: null and nothing is blocked", async () => {
+    store.rows = [row({})];
+    const res = await post("/unsubscribe", { emailId: "e1" });
+    expect(res.json().data.block).toBeNull();
+    expect(store.blocks).toEqual([]);
+    expect(store.rules).toEqual([]);
+  });
+
+  it.each([
+    ["SENDER_BLOCK_ENABLED", ""],
+    ["MAIL_SPAM_ACTIONS_ENABLED", ""],
+    ["SENDER_BLOCK_ENABLED", "cohort"],
+  ])("%s=%j: refused with 400 BLOCK_UNAVAILABLE before anything is sent", async (flag, value) => {
+    vi.stubEnv(flag, value);
+    vi.stubEnv("ROLLOUT_COHORT_USER_IDS", "someone-else");
+    store.rows = [row({})];
+
+    const res = await post("/unsubscribe", { emailId: "e1", alsoBlock: true });
+
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toMatchObject({ success: false, code: "BLOCK_UNAVAILABLE" });
+    expect(m.oneClick).not.toHaveBeenCalled();
+    expect(m.execute).not.toHaveBeenCalled();
+    expect(store.batches).toEqual([]);
+    expect(store.blocks).toEqual([]);
+  });
+
+  it("a public mailbox domain is refused as a whole (400 PUBLIC_DOMAIN) before anything is sent", async () => {
+    store.rows = [row({ from: "Pal <pal@gmail.com>", fromAddress: "pal@gmail.com" })];
+
+    const res = await post("/unsubscribe", {
+      emailId: "e1",
+      alsoBlock: true,
+      blockScope: "DOMAIN",
+    });
+
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toMatchObject({ success: false, code: "PUBLIC_DOMAIN" });
+    expect(m.oneClick).not.toHaveBeenCalled();
+    expect(store.batches).toEqual([]);
+    expect(store.blocks).toEqual([]);
+    expect(store.rules).toEqual([]);
+  });
+
+  it("blocks a whole domain when asked (blockScope DOMAIN)", async () => {
+    store.rows = [row({})];
+    const res = await post("/unsubscribe", {
+      emailId: "e1",
+      alsoBlock: true,
+      blockScope: "DOMAIN",
+    });
+    expect(res.json().data.block).toMatchObject({
+      status: "BLOCKED",
+      scope: "DOMAIN",
+      value: "acme.example",
+    });
+  });
+
+  it("the user's own address is refused (400 OWN_ADDRESS) before anything is sent", async () => {
+    store.rows = [row({ from: "Me <me@gmail.example>", fromAddress: "me@gmail.example" })];
+    const res = await post("/unsubscribe", { emailId: "e1", alsoBlock: true });
+    expect(res.statusCode).toBe(400);
+    expect(res.json().code).toBe("OWN_ADDRESS");
+    expect(m.oneClick).not.toHaveBeenCalled();
+  });
+
+  it("at the 500-block cap: 409 TOO_MANY_BLOCKS before anything is sent", async () => {
+    store.rows = [row({})];
+    store.blocks = Array.from({ length: 500 }, (_, i) => ({
+      id: `old-${i}`,
+      userId: "user-1",
+      scope: "SENDER",
+      value: `s${i}@x.example`,
+    }));
+
+    const res = await post("/unsubscribe", { emailId: "e1", alsoBlock: true });
+
+    expect(res.statusCode).toBe(409);
+    expect(res.json().code).toBe("TOO_MANY_BLOCKS");
+    expect(m.oneClick).not.toHaveBeenCalled();
+    expect(store.blocks).toHaveLength(500);
+  });
+
+  it("a mail of another user is not found (404), like a missing one", async () => {
+    store.rows = [row({ userId: "user-2" })];
+    const res = await post("/unsubscribe", { emailId: "e1", alsoBlock: true });
+    expect(res.statusCode).toBe(404);
+    expect(res.json()).toEqual({ success: false, error: "Not found.", code: "NOT_FOUND" });
+    expect(store.blocks).toEqual([]);
+  });
+
+  it("blockScope without alsoBlock is a 400", async () => {
+    store.rows = [row({})];
+    const res = await post("/unsubscribe", { emailId: "e1", blockScope: "SENDER" });
+    expect(res.statusCode).toBe(400);
+    expect(m.oneClick).not.toHaveBeenCalled();
+  });
+
+  it("a failed unsubscribe blocks nothing", async () => {
+    // A mailto whose target is not one address, and no link to fall back to.
+    store.rows = [
+      row({
+        listUnsubscribeUrl: null,
+        listUnsubscribeOneClick: false,
+        listUnsubscribeMailto: "mailto:x",
+      }),
+    ];
+
+    const res = await post("/unsubscribe", { emailId: "e1", alsoBlock: true });
+
+    expect(res.statusCode).toBe(502);
+    expect(store.blocks).toEqual([]);
+    expect(store.rules).toEqual([]);
+  });
+
+  it("a handed-back link still blocks, like the archive (the user asked for both)", async () => {
+    store.rows = [row({ listUnsubscribeOneClick: false })];
+
+    const res = await post("/unsubscribe", { emailId: "e1", alsoBlock: true });
+
+    expect(res.json().data.unsubscribe).toMatchObject({ method: "link", done: false });
+    expect(res.json().data.block).toMatchObject({ status: "BLOCKED", value: "news@acme.example" });
+    expect(store.blocks).toHaveLength(1);
+  });
+
+  it("a sender already blocked keeps its block as it is (mode, pin), counted once at the cap", async () => {
+    const { prisma } = await import("../db.js");
+    vi.mocked(prisma.senderBlock.upsert).mockClear();
+    store.rows = [row({})];
+    store.blocks = Array.from({ length: 500 }, (_, i) => ({
+      id: `old-${i}`,
+      userId: "user-1",
+      scope: "SENDER",
+      value: i === 0 ? "news@acme.example" : `s${i}@x.example`,
+      mode: i === 0 ? "TRASH" : "SPAM",
+      source: "UI",
+      appliedCount: 3,
+      lastAppliedAt: null,
+      createdAt: new Date("2026-12-01T00:00:00.000Z"),
+    }));
+
+    const res = await post("/unsubscribe", { emailId: "e1", alsoBlock: true });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json().data.block).toEqual({
+      status: "BLOCKED",
+      id: "old-0",
+      scope: "SENDER",
+      value: "news@acme.example",
+      mode: "TRASH",
+    });
+    expect(prisma.senderBlock.upsert).not.toHaveBeenCalled();
+    expect(store.rules).toEqual([]);
+    expect(store.blocks).toHaveLength(500);
+  });
+
+  it("the cap reached between the check and the write is TOO_MANY_BLOCKS inside a success answer", async () => {
+    const { prisma } = await import("../db.js");
+    store.rows = [row({})];
+    // The early check sees room; another confirm fills the last slot before the write.
+    vi.mocked(prisma.senderBlock.count).mockResolvedValueOnce(499).mockResolvedValueOnce(500);
+
+    const res = await post("/unsubscribe", { emailId: "e1", alsoBlock: true });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json().data.unsubscribe.done).toBe(true);
+    expect(res.json().data.block).toEqual({ status: "FAILED", code: "TOO_MANY_BLOCKS" });
+    expect(store.blocks).toEqual([]);
+    expect(store.rules).toEqual([]);
+  });
+
+  it("a block write that throws after the unsubscribe is BLOCK_FAILED inside a success answer", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    store.rows = [row({})];
+    store.failBlockWrite = true;
+
+    const res = await post("/unsubscribe", { emailId: "e1", alsoBlock: true });
+
+    expect(res.statusCode).toBe(200);
+    const data = res.json().data;
+    expect(data.unsubscribe.done).toBe(true);
+    expect(data.ledgerBatchId).toBeTruthy();
+    expect(data.block).toEqual({ status: "FAILED", code: "BLOCK_FAILED" });
+    // The database's own words never reach the client.
+    expect(res.body).not.toMatch(/connection reset/);
   });
 });
 

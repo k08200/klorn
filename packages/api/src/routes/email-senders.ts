@@ -6,12 +6,18 @@
  * even unauthenticated.
  *
  *   POST /api/email/senders/unsubscribe/preview  {emailId} | {sender, linkedInboxAccountId}
- *   POST /api/email/senders/unsubscribe          … + {alsoArchive = true}
+ *   POST /api/email/senders/unsubscribe          … + {alsoArchive = true, alsoBlock = false,
+ *                                                 blockScope = "SENDER"}
  *   POST /api/email/senders/unsubscribe/bulk     {senders: [{sender, linkedInboxAccountId}] ≤20,
  *                                                 alsoArchive = true}
  *
  * Envelope `{ success, data?, error?, code? }`; `code` is a fixed string. A mail or
  * a sender that is not the caller's is answered exactly like a missing one (404).
+ * `alsoBlock` also blocks the sender (or with blockScope "DOMAIN", its domain) for
+ * the mail that arrives from now on, through the sender-blocks service; it needs
+ * the block open to the user (SENDER_BLOCK_ENABLED and its two flags), else the
+ * request is refused 400 BLOCK_UNAVAILABLE before anything is sent
+ * (mail/unsubscribe-also-block.ts).
  * User-initiated only; free in every plan (decision 12). The existing
  * POST /api/email/:id/unsubscribe and the Subscriptions routes are unchanged in
  * shape (the Mac app depends on them).
@@ -25,6 +31,7 @@ import {
   UNSUBSCRIBE_ACTION_FLAGS,
   unsubscribeActionsLive,
 } from "../config.js";
+import { SENDER_BLOCK_SCOPES, type SenderBlockScope } from "../mail/sender-block-match.js";
 import {
   previewSenderUnsubscribe,
   type SenderRef,
@@ -69,6 +76,9 @@ const unsubscribeBody = {
     confirmedRecipient: {
       anyOf: [{ type: "string", maxLength: MAX_SENDER_CHARS }, { type: "null" }],
     },
+    alsoBlock: { type: "boolean" },
+    // Only with alsoBlock: the exact sender (default) or its whole domain.
+    blockScope: { type: "string", enum: [...SENDER_BLOCK_SCOPES] },
   },
 } as const;
 
@@ -161,14 +171,22 @@ export async function emailSenderRoutes(app: FastifyInstance) {
       const body = request.body as RefBody & {
         alsoArchive?: boolean;
         confirmedRecipient?: string | null;
+        alsoBlock?: boolean;
+        blockScope?: SenderBlockScope;
       };
       const ref = refOf(body);
       if (!ref) return fail(reply, 400, "INVALID_REQUEST");
+      // A scope names what to block: without alsoBlock it is a malformed request.
+      if (body.blockScope !== undefined && body.alsoBlock !== true) {
+        return fail(reply, 400, "INVALID_REQUEST", "blockScope is sent only with alsoBlock: true.");
+      }
       const outcome = await unsubscribeSender(getUserId(request), ref, {
         // Decision 5: the existing mail is archived unless the user unticked it.
         alsoArchive: body.alsoArchive !== false,
         source: "UI",
         confirmedRecipient: body.confirmedRecipient ?? null,
+        // Offered separately (decision 5): only when the user ticked it.
+        alsoBlock: body.alsoBlock === true ? { scope: body.blockScope ?? "SENDER" } : null,
       });
       if (!outcome.ok) return fail(reply, outcome.statusCode, outcome.code, outcome.error);
       return { success: true, data: outcome.result };

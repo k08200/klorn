@@ -181,6 +181,86 @@ describe("email routes (demo mode)", () => {
     await app.close();
   });
 
+  it("marks list mail `unsubscribable` only while the unsubscribe actions are open (MAIL_CLEANUP + LIST_UNSUBSCRIBE)", async () => {
+    const { prisma } = await import("../db.js");
+    const rows = [
+      {
+        id: "list-1",
+        gmailId: "icloud:43",
+        threadId: null,
+        linkedInboxAccountId: "li-icloud",
+        from: "Shop <news@shop.example>",
+        to: "me@icloud.com",
+        subject: "Deals",
+        snippet: null,
+        body: "",
+        receivedAt: new Date("2026-10-15T01:00:00.000Z"),
+        labels: [],
+        isRead: false,
+        isStarred: false,
+        priority: "NORMAL",
+        category: null,
+        summary: null,
+        keyPoints: null,
+        actionItems: null,
+        sentiment: null,
+        needsReply: false,
+        listUnsubscribeUrl: "https://shop.example/u",
+        listUnsubscribeMailto: null,
+      },
+      {
+        id: "plain-1",
+        gmailId: "icloud:44",
+        threadId: null,
+        linkedInboxAccountId: "li-icloud",
+        from: "Friend <friend@icloud.com>",
+        to: "me@icloud.com",
+        subject: "Dinner",
+        snippet: null,
+        body: "",
+        receivedAt: new Date("2026-10-15T00:00:00.000Z"),
+        labels: [],
+        isRead: false,
+        isStarred: false,
+        priority: "NORMAL",
+        category: null,
+        summary: null,
+        keyPoints: null,
+        actionItems: null,
+        sentiment: null,
+        needsReply: false,
+        listUnsubscribeUrl: null,
+        listUnsubscribeMailto: null,
+      },
+    ];
+    const list = async () => {
+      vi.mocked(prisma.linkedInboxAccount.findFirst).mockResolvedValueOnce({
+        id: "li-icloud",
+      } as never);
+      vi.mocked(prisma.emailMessage.findMany).mockResolvedValueOnce(rows as never);
+      vi.mocked(prisma.emailMessage.count).mockResolvedValueOnce(2);
+      const app = await buildApp();
+      const res = await app.inject({ method: "GET", url: "/api/email", headers: auth() });
+      await app.close();
+      return res.json().emails as Array<Record<string, unknown>>;
+    };
+
+    // Off: the rows are exactly today's (no new key at all).
+    for (const email of await list()) expect(email).not.toHaveProperty("unsubscribable");
+
+    vi.stubEnv("MAIL_CLEANUP_ENABLED", "true");
+    vi.stubEnv("LIST_UNSUBSCRIBE_ALL_PROVIDERS", "true");
+    try {
+      const on = await list();
+      expect(on.map((email) => [email.id, email.unsubscribable])).toEqual([
+        ["list-1", true],
+        ["plain-1", false],
+      ]);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("returns demo email by id", async () => {
     const app = await buildApp();
     const res = await app.inject({ method: "GET", url: "/api/email/demo-1", headers: auth() });

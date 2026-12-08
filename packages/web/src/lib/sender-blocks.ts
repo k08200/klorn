@@ -142,6 +142,15 @@ export function blockedToast(created: BlockCreated): {
   return { key: "senderBlock.done", vars: { target } };
 }
 
+/**
+ * Whether a block moved (or is moving) the mail already here, so a reader open on
+ * one of the sender's mails should go back to the list. A failed move moved nothing.
+ */
+export function blockMovedExisting(created: BlockCreated): boolean {
+  const existing = created.existing;
+  return existing !== null && "succeeded" in existing && existing.status !== "FAILED";
+}
+
 /** How a block reads in a list: the address, or "@domain" for a whole domain. */
 export function blockTarget(block: { scope: SenderBlockScope; value: string }): string {
   return block.scope === "DOMAIN" ? `@${block.value}` : block.value;
