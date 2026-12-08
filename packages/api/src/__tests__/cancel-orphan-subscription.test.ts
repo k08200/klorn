@@ -55,6 +55,7 @@ let errorLog: ReturnType<typeof vi.spyOn>;
 let warnLog: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   vi.clearAllMocks();
+  process.env.PADDLE_CANCEL_ORPHANS_ENABLED = "true";
   prisma.user.findUnique.mockReset().mockResolvedValue(null);
   prisma.user.findFirst.mockReset().mockResolvedValue(null);
   prisma.organization.findUnique.mockReset().mockResolvedValue(null);
@@ -64,8 +65,33 @@ beforeEach(() => {
   warnLog = vi.spyOn(console, "warn").mockImplementation(() => {});
 });
 afterEach(() => {
+  delete process.env.PADDLE_CANCEL_ORPHANS_ENABLED;
   errorLog.mockRestore();
   warnLog.mockRestore();
+});
+
+describe("cancelOrphanSubscription while PADDLE_CANCEL_ORPHANS_ENABLED is off", () => {
+  // A staging or restored database, or a second deployment on the same Paddle
+  // account, sees live subscriptions with no account behind them: off, they
+  // are only reported.
+  it.each([
+    ["unset", undefined],
+    ["false", "false"],
+    ["empty", ""],
+  ])("finds the orphan but cancels nothing when the flag is %s", async (_label, value) => {
+    if (value === undefined) delete process.env.PADDLE_CANCEL_ORPHANS_ENABLED;
+    else process.env.PADDLE_CANCEL_ORPHANS_ENABLED = value;
+    await expect(cancelOrphanSubscription("evt_1", event())).resolves.toBe("off");
+    expect(cancelPaddleSubscription).not.toHaveBeenCalled();
+    expect(getPaddleTeamSubscription).not.toHaveBeenCalled();
+  });
+
+  it("still says skipped for a subscription whose account exists", async () => {
+    delete process.env.PADDLE_CANCEL_ORPHANS_ENABLED;
+    prisma.user.findUnique.mockResolvedValue({ id: DELETED_USER });
+    await expect(cancelOrphanSubscription("evt_1", event())).resolves.toBe("skipped");
+    expect(cancelPaddleSubscription).not.toHaveBeenCalled();
+  });
 });
 
 describe("cancelOrphanSubscription", () => {

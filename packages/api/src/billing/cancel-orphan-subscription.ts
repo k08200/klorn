@@ -15,11 +15,16 @@
  * An event without custom_data is only reported, as before: it may be a
  * subscription the founder created by hand in Paddle.
  *
+ * Nothing is cancelled unless PADDLE_CANCEL_ORPHANS_ENABLED is on (config.ts):
+ * a database that is not the live one (staging, a restore) holds no account
+ * for real subscribers either. Off, an orphan is only reported ("off").
+ *
  * Re-cancelling is harmless: one checkout sends several events (created,
  * activated, updated), and a cancel Paddle refuses is checked against Paddle's
  * own record, so a subscription that already ended counts as done.
  */
 
+import { paddleCancelOrphansEnabled } from "../config.js";
 import { prisma } from "../db.js";
 import { subscriptionBills } from "../org/effective-tier.js";
 import { isTeamSubscription } from "../org/seat-billing.js";
@@ -37,12 +42,13 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const PADDLE_TIMEOUT_MS = 2_500;
 
 /**
- * skipped: not an orphan, nothing called. cancelled: the subscription bills no
+ * skipped: not an orphan, nothing called. off: an orphan, but cancelling is
+ * switched off, so it is only reported. cancelled: the subscription bills no
  * more. reported: Paddle refused in a way a redelivery would not change; a
  * human has to look. retry: Paddle could not be reached; the webhook should
  * ask for the event again.
  */
-export type OrphanCancelResult = "skipped" | "cancelled" | "reported" | "retry";
+export type OrphanCancelResult = "skipped" | "off" | "cancelled" | "reported" | "retry";
 
 export async function cancelOrphanSubscription(
   eventId: string,
@@ -51,6 +57,7 @@ export async function cancelOrphanSubscription(
   const deletedUserId = await orphanOwner(data);
   const subscriptionId = data.id;
   if (!deletedUserId || !subscriptionId) return "skipped";
+  if (!paddleCancelOrphansEnabled()) return "off";
   try {
     await cancelPaddleSubscription(subscriptionId, {
       effectiveFrom: "immediately",

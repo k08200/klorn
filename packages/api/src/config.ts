@@ -313,6 +313,20 @@ export function deviceCalendarEnabled(): boolean {
     (process.env.DEVICE_CALENDAR_ENABLED ?? "").trim().toLowerCase(),
   );
 }
+// Cancelling a Paddle subscription whose Klorn account no longer exists
+// (billing/cancel-orphan-subscription.ts) — OFF by default (repo doctrine).
+// The webhook cannot tell an account this deployment deleted from one its
+// database never held: a staging or restored database receiving live Paddle
+// events, or a second deployment on the same Paddle account, would cancel
+// real subscribers at once. Turn it on only where the database is the source
+// of truth for the live Paddle account. While OFF such an event is reported
+// (orphanCancel: "off") and nothing is cancelled. Read at request time with
+// the same lenient truthy parse.
+export function paddleCancelOrphansEnabled(): boolean {
+  return ["true", "1", "yes", "on"].includes(
+    (process.env.PADDLE_CANCEL_ORPHANS_ENABLED ?? "").trim().toLowerCase(),
+  );
+}
 // Subscriptions: the per-sender, per-account bulk unsubscriber (Mail →
 // Subscriptions). OFF by default (repo doctrine). While off, GET
 // /api/email/subscriptions and POST /api/email/subscriptions/unsubscribe answer

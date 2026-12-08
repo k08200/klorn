@@ -414,6 +414,7 @@ describe("POST /api/webhook/paddle — subscription of a deleted account", () =>
   let quiet: Array<ReturnType<typeof vi.spyOn>> = [];
   beforeEach(async () => {
     process.env.PADDLE_WEBHOOK_SECRET = SECRET;
+    process.env.PADDLE_CANCEL_ORPHANS_ENABLED = "true";
     userById = null;
     userByCustomer = null;
     cancelPaddleSubscription.mockReset().mockResolvedValue({ effectiveAt: null });
@@ -432,7 +433,18 @@ describe("POST /api/webhook/paddle — subscription of a deleted account", () =>
     ];
   });
   afterEach(() => {
+    delete process.env.PADDLE_CANCEL_ORPHANS_ENABLED;
     for (const spy of quiet) spy.mockRestore();
+  });
+
+  it("only reports it, and marks the event processed, while PADDLE_CANCEL_ORPHANS_ENABLED is off", async () => {
+    delete process.env.PADDLE_CANCEL_ORPHANS_ENABLED;
+    const app = await buildApp();
+    const res = await post(app, subscriptionEvent());
+    expect(res.statusCode).toBe(200);
+    expect(cancelPaddleSubscription).not.toHaveBeenCalled();
+    expect(webhookEventCreate).toHaveBeenCalledWith({ data: { id: "evt_paddle_1" } });
+    await app.close();
   });
 
   it("cancels the subscription at once and marks the event processed", async () => {

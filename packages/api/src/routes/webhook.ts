@@ -262,7 +262,8 @@ export async function webhookRoutes(app: FastifyInstance) {
           // A subscription event we can't map is a real billing signal (lost
           // custom_data or customer drift) — never drop it silently. When the
           // account it was sold to has been deleted, the subscription is
-          // cancelled at once (billing/cancel-orphan-subscription.ts).
+          // cancelled at once while PADDLE_CANCEL_ORPHANS_ENABLED is on
+          // (billing/cancel-orphan-subscription.ts).
           const orphan = await cancelOrphanSubscription(body.event_id, data);
           console.warn(`[PADDLE] unmapped subscription event ${body.event_id} (${orphan})`);
           captureError(new Error("paddle subscription event for unmapped user"), {
