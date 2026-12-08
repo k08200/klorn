@@ -12,8 +12,9 @@ import { captureDbFailure, dbFailureFacts, logDbFailure } from "./report-db-fail
 /**
  * Every JWT_SECRET value that ships in this repo: `.env.example`,
  * `.env.selfhost.example` and the dev fallback below. All are public, so outside
- * dev/test they are refused exactly like an unset secret. Keep in sync with
- * PLACEHOLDERS in packages/cli/src/checks/env-checks.ts.
+ * dev/test they are refused exactly like an unset secret, in any letter case.
+ * The self-host CLI (packages/cli/src/checks/env-checks.ts) separately flags
+ * the `.env.selfhost.example` value and any secret under 32 characters.
  */
 const PUBLIC_JWT_SECRET_PLACEHOLDERS: ReadonlySet<string> = new Set([
   "change-me-in-production",
@@ -33,7 +34,7 @@ const PUBLIC_JWT_SECRET_PLACEHOLDERS: ReadonlySet<string> = new Set([
 export function resolveEffectiveJwtSecret(): string {
   const secret = process.env.JWT_SECRET;
   if (secret) {
-    if (!isDevOrTestEnv() && PUBLIC_JWT_SECRET_PLACEHOLDERS.has(secret.trim())) {
+    if (!isDevOrTestEnv() && PUBLIC_JWT_SECRET_PLACEHOLDERS.has(secret.trim().toLowerCase())) {
       throw new Error(
         `JWT_SECRET is still the example value from this repo (NODE_ENV is "${process.env.NODE_ENV ?? "unset"}"). ` +
           "That value is public, so anyone could forge a session token. " +

@@ -72,6 +72,12 @@ describe("resolveEffectiveJwtSecret", () => {
       expect(() => resolveEffectiveJwtSecret()).toThrow(/example value/);
     });
 
+    it("refuses a placeholder in other letter case", () => {
+      process.env.NODE_ENV = "production";
+      process.env.JWT_SECRET = "Change-Me-In-Production";
+      expect(() => resolveEffectiveJwtSecret()).toThrow(/example value/);
+    });
+
     it("accepts a real random value (and returns it unchanged)", () => {
       process.env.NODE_ENV = "production";
       const real = "9f2c1d7a5b8e4f60a3c9d2e1b7f84a65c0d3e9a1b2c4d5e6f708192a3b4c5d6e";
