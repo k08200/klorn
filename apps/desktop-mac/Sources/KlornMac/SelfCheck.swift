@@ -869,9 +869,16 @@ func runSelfChecks() async -> Bool {
           SelfUpdate.swapResult(copySucceeded: false, restoreSucceeded: true) == .restoredPrevious)
     check("swap: copy failed, restore failed → previous app stranded",
           SelfUpdate.swapResult(copySucceeded: false, restoreSucceeded: false) == .previousAppStranded)
-    check("restore-failed outcome carries the backup path",
-          SelfUpdate.Outcome.restoreFailed(backupPath: "/Applications/Klorn.app.updating")
-              != .fellBackToReleasePage("swap failed"))
+    check("swap backup sits next to the target",
+          SelfUpdate.backupPath(forTarget: "/Applications/Klorn.app")
+              == "/Applications/Klorn.app.updating")
+    check("stranded: backup only → a new update must not run",
+          SelfUpdate.previousAppOnlyInBackup(targetExists: false, backupExists: true))
+    check("stale backup next to an installed app → update may run",
+          !SelfUpdate.previousAppOnlyInBackup(targetExists: true, backupExists: true))
+    check("no backup → update may run",
+          !SelfUpdate.previousAppOnlyInBackup(targetExists: true, backupExists: false)
+              && !SelfUpdate.previousAppOnlyInBackup(targetExists: false, backupExists: false))
     for lang in L10n.shipped {
         let body = L10n.value("update.restoreFailed.body", language: lang)
         check("restore-failed body (\(lang)) names the path slot", body?.contains("%@") == true)

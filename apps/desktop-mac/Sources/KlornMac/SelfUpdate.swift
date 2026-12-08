@@ -41,6 +41,19 @@ enum SelfUpdate {
         return candidates.first(where: exists)
     }
 
+    /// Where the swap keeps the previous app until the new copy lands. Pure.
+    nonisolated static func backupPath(forTarget target: String) -> String {
+        URL(fileURLWithPath: target).deletingLastPathComponent()
+            .appendingPathComponent("Klorn.app.updating").path
+    }
+
+    /// The previous app survives only as the swap backup: an earlier update
+    /// could not move it back. Another attempt would delete it before swapping
+    /// (the swap clears a stale backup first), so it must not run. Pure.
+    nonisolated static func previousAppOnlyInBackup(targetExists: Bool, backupExists: Bool) -> Bool {
+        backupExists && !targetExists
+    }
+
     /// Shell command for the detached relauncher: wait until THIS (old)
     /// process is gone, then open the new copy. Launching before the old
     /// process exits loses the race against the single-instance guard — the
@@ -95,6 +108,13 @@ enum SelfUpdate {
         else {
             return fallback("install location not found")
         }
+        let backupPath = Self.backupPath(forTarget: target)
+        if previousAppOnlyInBackup(
+            targetExists: FileManager.default.fileExists(atPath: target),
+            backupExists: FileManager.default.fileExists(atPath: backupPath))
+        {
+            return stranded(backupPath: backupPath)
+        }
 
         do {
             let work = FileManager.default.temporaryDirectory
@@ -129,8 +149,7 @@ enum SelfUpdate {
             // 4. Swap: keep the old bundle next to the target until the copy
             // lands, so a failed swap can restore it.
             let targetURL = URL(fileURLWithPath: target)
-            let backup = targetURL.deletingLastPathComponent()
-                .appendingPathComponent("Klorn.app.updating")
+            let backup = URL(fileURLWithPath: backupPath)
             try? FileManager.default.removeItem(at: backup)
             try FileManager.default.moveItem(at: targetURL, to: backup)
             let copySucceeded = shell("/usr/bin/ditto", [newApp.path, targetURL.path]).status == 0
