@@ -81,6 +81,7 @@ struct TodayScreen: View {
         let push = lanes.first { $0.tier == .push }
         return VStack(alignment: .leading, spacing: Theme.s6) {
             TodayHeadline(dateLabel: dateLabel, pushCount: push?.count ?? 0)
+            if !Theme.isRenderingOffscreen { TodayCustomerRepliesPanel(onOpen: open) }
             if strip { TodayCalendarStrip(now: now) }
             if let push {
                 TodayPushCards(lane: push, now: now, actions: actions, open: open)

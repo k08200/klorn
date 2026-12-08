@@ -252,6 +252,14 @@ const ko: Record<string, string> = {
   "today.lane.info.hint": "영수증 및 알림",
   "today.mail.count": "메일 {count}개",
   "today.mail.loading": "메일 불러오는 중",
+  "today.customerReplies.title": "오늘 답장할 고객",
+  "today.customerReplies.empty":
+    "오늘까지 답장해야 할 명시적 마감이 확인된 Gmail 고객 요청이 없어요.",
+  "today.customerReplies.error":
+    "Gmail 답장 상태를 모두 확인하지 못했어요. 이미 답한 요청이 남아 있을 수 있어요.",
+  "today.customerReplies.due": "오늘 마감",
+  "today.customerReplies.overdue": "마감 지남",
+  "today.customerReplies.older": "이전 고객 메일 확인",
   "today.mail.error": "이 레인을 불러오지 못했습니다.",
   "today.mail.sample": "샘플 메일입니다. 내 메일이 아닙니다.",
   "today.mail.more": "메일에서 {count}개 더 보기",

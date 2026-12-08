@@ -2030,6 +2030,8 @@ model EmailMessage {
   needsReplyConfidence    Float             @default(0.0)
   /// When the user answered this mail through Klorn (reply-state.ts). Null = not via Klorn.
   repliedAt               DateTime?
+  /// When Today verified a human reply to this customer in the same Gmail thread.
+  gmailCustomerReplyVerifiedAt DateTime?
   /// A reply Klorn drafted ahead of time (proactive-drafts.ts). Offered in the
   /// reading pane — never sent. proactiveDraftAt stamps the ATTEMPT (cap + retry guard).
   proactiveDraft          String?
