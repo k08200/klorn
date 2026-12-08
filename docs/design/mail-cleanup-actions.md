@@ -265,10 +265,10 @@ UI conventions from the design session (2026-11-28) for PR3:
 | # | PR | Mac release? | Status |
 |---|---|---|---|
 | PR1 | Fix the existing paths, no flag: undo names the account; Outlook single trash / archive deletes the row, Outlook undo restores through Graph; single archive / trash resolve attention, and the firewall list drops items whose mail is gone; `openExternal` for the unsubscribe link; a partly failed bulk archive keeps the undo of what left; unsubscribe reports skipped methods, User-Agent, port 443, mailto receipt | No | shipped (#1837) |
-| PR2 | Ledger, action service, spam seam, `/api/email/actions` routes, plans, spam-lane suppression, privacy copy (`MAIL_CLEANUP_ENABLED`, `MAIL_SPAM_ACTIONS_ENABLED`) | No | in review (flags off) |
-| PR3 | Web UI: Delete / Spam in rows, sheet and bulk bar; lane cleanup sheet; Recently cleaned; en / ko / zh | No | planned |
+| PR2 | Ledger, action service, spam seam, `/api/email/actions` routes, plans, spam-lane suppression, privacy copy (`MAIL_CLEANUP_ENABLED`, `MAIL_SPAM_ACTIONS_ENABLED`) | No | shipped (#1886, #1896; flags off) |
+| PR3 | Web UI: Delete / Spam in rows, sheet and bulk bar; lane cleanup sheet; Recently cleaned; en / ko / zh | No | shipped (#1891; flags off) |
 | PR4 | Sender block (`SENDER_BLOCK_ENABLED`) | No | in review (flag off) |
-| PR5 | Unsubscribe everywhere (IMAP header, lazy Outlook headers, unsubscribe + archive (+ block), host caps, cohort Subscriptions) | No | planned |
+| PR5 | Unsubscribe everywhere (IMAP header, lazy Outlook headers, unsubscribe + archive (+ block), host caps, cohort Subscriptions) | No | shipped (#1889; flags off) |
 | PR6 | Chat mail actions (`CHAT_MAIL_ACTIONS_ENABLED`) and Telegram `mpl:` buttons | No | planned |
 | PR7 | Mac toolbar, context menu, shortcuts, ⌘Z, assistant card, Done = archive for mail | Yes | planned |
 | PR8 | Agent risk-table `archive_email` / `delete_email` through the action service (HIGH-risk PendingActions) or removed; EmailRule ARCHIVE executes or is hidden; optional Today "clean up N promotions" | No | planned |
@@ -277,14 +277,23 @@ Order: PR1 → PR2 → PR3 → (PR4 ∥ PR5) → PR6 → PR7 → PR8.
 
 ### PR2 as built (differences from the design above)
 
-- `MailActionPlan.cancelledAt` (cancel route) and `MailActionBatch.claimedAt`
-  (single runner for a background batch) were added to the listed columns.
+- `MailActionPlan.cancelledAt` supports cancel. `MailActionBatch.claimedAt` is
+  renewed by the runner; a separate claim token fences local writes.
 - More than 100 mails run in the background in chunks of 100: the action answers
-  202 with the batch `RUNNING`; a run that died with a restart is resumed by the
-  next `GET /api/email/actions` (claim older than 5 minutes).
+  202 with the batch `RUNNING`. An inline action whose local commit fails also
+  returns its existing batch as `RUNNING`.
+- Startup and a bounded sweep reclaim batches with no claim or a claim older
+  than 15 minutes. The history route can also trigger recovery. A chunk is
+  written as `IN_FLIGHT` before sending any provider change. Recovery checks
+  Gmail labels, the Outlook destination folder, or an IMAP move receipt.
+  Verified items finish the local cleanup and ledger in one transaction.
+  Unverified items get `RECOVERY_UNCERTAIN` with no second move. This includes
+  IMAP moves interrupted before their receipt, and IMAP restores without a
+  forward receipt. Untouched `PENDING` items can still run.
 - One background batch per user (count check plus the partial unique index
   `MailActionBatch_one_background_run`), at most two background runs per
-  process; a run unfinished after a day is closed (`ABANDONED`).
+  process; after a day, recovery still checks in-flight outcomes and marks any
+  unstarted items `ABANDONED`.
 - Undo claims the batch (`UNDOING`); more than 100 mails undo in the
   background (202); a partial or failed undo goes back to `PARTIAL` for a retry.
 - A plan's pinned mails are re-checked when it runs (starred since the dry run,
@@ -359,6 +368,42 @@ Order: PR1 → PR2 → PR3 → (PR4 ∥ PR5) → PR6 → PR7 → PR8.
 - Not done: the daily "N moved by your blocks" line — the briefing has no
   existing per-day receipt slot to put it in. Commitment mining and
   attachment analysis still run on a blocked sender's mail before the move.
+
+### PR5 as built (differences from the design above)
+
+- Flags: `LIST_UNSUBSCRIBE_ALL_PROVIDERS` alone turns on the IMAP header fetch and
+  the lazy Outlook read (the existing Unsubscribe then works for those accounts).
+  The new `/api/email/senders` routes need it **and** `MAIL_CLEANUP_ENABLED`
+  (they use the ledger and plans; `/me` `user.unsubscribeActions`); the bulk route
+  also `BULK_UNSUBSCRIBE_ENABLED`, which is now cohort-capable.
+- Routes: `POST /api/email/senders/unsubscribe/preview` (what the confirmation will
+  do: method, mailto recipient and account, archivable count) was added; `alsoBlock`
+  is not part of the body yet (PR4 not merged).
+- IMAP: the pair is asked for in the existing `HEADER.FIELDS` fetch item and read
+  within the same 8 KB as the other header readers. With the flag on, IMAP mail
+  also carries `hasListUnsubscribe` into the judge and commitment mining, like
+  Gmail mail always has, and becomes eligible for the separate
+  `AUTO_UNSUBSCRIBE_ENABLED` path (off by default, its own caps). Deliberate:
+  list mail is list mail whatever the provider.
+- Outlook: the reader reads headers only for a mail whose stored text mentions
+  unsubscribing (en/ko/zh words), with a 3 s wait; an unsubscribe reads them with
+  15 s. "None" is remembered in the process for 6 hours, a failed read for 5
+  minutes and only for reads with the same or a shorter timeout. Positive results
+  go into the existing columns. Subscriptions lists an Outlook sender only once one
+  of its mails was read this way.
+- Mailto: sent only to the recipient the preview showed (`confirmedRecipient`); a
+  one-click that fails never falls back to an unconfirmed mailto. The preview never
+  offers a mailto the account cannot send (generic IMAP, IMAP without
+  `IMAP_SEND_ENABLED`, the Klorn mailbox): it shows the link, or `CANNOT_SEND`.
+- Caps: the bulk route takes a slot of the existing automatic-unsubscribe caps
+  (per user, per target domain, fleet) per POST; the single user-confirmed
+  unsubscribe does not, exactly like `POST /api/email/:id/unsubscribe`.
+- Ledger: a done unsubscribe is a settled `unsubscribe` batch whose undo window is
+  closed from the start; undo answers `NOT_UNDOABLE`. The routes that predate PR5
+  write it too, only while `user.unsubscribeActions` is on. A handed-back link is
+  not recorded.
+- Web: the v2 reader shows Unsubscribe beside the sender (and no longer in More)
+  only with `user.unsubscribeActions`; the list row-menu entry waits for PR3.
 
 ## Risks
 

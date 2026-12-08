@@ -41,6 +41,13 @@ export interface MailSelector {
   /** "primary", "all", or one of the caller's linked inbox ids. Not a narrowing filter. */
   account?: string;
   includeStarred?: boolean;
+  /**
+   * Set only server-side, by the bulk unsubscribe (mail/sender-archive.ts), when one
+   * plan pins the union of several senders' selections: the record of what was
+   * selected. selectorSql never reads it, and no route accepts it (the plan
+   * route's schema has no such property).
+   */
+  senders?: Array<{ from: string; account: string }>;
 }
 
 export type PlanRefusal =

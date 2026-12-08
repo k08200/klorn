@@ -33,6 +33,21 @@ const RECONNECT = { error: "Gmail not connected. Please reconnect your Google ac
 
 type LabelResult = { success: true } | { error: string };
 
+export async function readGmailLabels(
+  userId: string,
+  id: string,
+  linkedInboxAccountId: string | null,
+): Promise<readonly string[] | null> {
+  const auth = await resolveMailClient(userId, linkedInboxAccountId);
+  if (!auth) return null;
+  const gmail = google.gmail({ version: "v1", auth });
+  const { data } = await gmail.users.messages.get(
+    { userId: "me", id, format: "minimal", fields: "id,labelIds" },
+    { timeout: 15_000 },
+  );
+  return data.id === id ? (data.labelIds ?? []) : null;
+}
+
 async function modifyOne(
   userId: string,
   gmailMessageId: string,

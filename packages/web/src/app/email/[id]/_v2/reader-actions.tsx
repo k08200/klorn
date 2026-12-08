@@ -5,10 +5,17 @@
  * two layouts: a row under the header from 600px, and on a phone (mobile
  * redesign PR3, MB1, LOCKED 2026-11-14) a bottom bar — Reply, Later, Done —
  * with the rest (lanes, the other reminders, read state, star, delete) in the
- * top bar's More menu. Every action is one the
+ * top bar's More menu. With `user.unsubscribeActions` (PR5) Unsubscribe sits in
+ * the header beside the sender for list mail (reader-header.tsx), not in More. Every action is one the
  * reader already had; this file only arranges them. An action that cannot run
  * says why (demo mail, a mail with no lane yet, an account that needs
  * reconnecting) instead of silently doing nothing.
+ *
+ * MAIL_CLEANUP (mail-cleanup-actions PR3): More's last items are the mail's
+ * clean-up entries (mail-cleanup-model.ts `mailEntries`: Report spam, or Not
+ * spam / Keep in spam, then Delete, destructive last) instead of the lone
+ * Delete. The phone bottom bar stays Reply · Later · Done. That entry list is
+ * where the sender-block and unsubscribe PRs add theirs.
  */
 
 import type { LiveTier } from "@klorn/contract";
@@ -18,6 +25,7 @@ import { Menu, type MenuSection } from "../../../../components/ui/menu";
 import { useT } from "../../../../lib/i18n";
 import { CORE_TIERS } from "../../../../lib/tiers";
 import { ArchiveIcon, ClockIcon, MoreIcon, ReplyIcon } from "../../_v2/icons";
+import { entriesBlockedReason, type MailEntry } from "../../_v2/mail-cleanup-model";
 import { LANE_DOT } from "../../_v2/mail-header";
 import { REMINDER_KEYS, REMINDER_LABEL_KEYS, type ReminderKey } from "../../_v2/reminders";
 import type { EmailDetail } from "../types";
@@ -38,9 +46,14 @@ export interface ReaderActionsProps {
   drafting: boolean;
   onArchive: () => void;
   onDelete: () => void;
+  /** MAIL_CLEANUP: the mail's clean-up entries; absent (the lone Delete) while off. */
+  mailEntries?: readonly MailEntry[];
+  onMailEntry?: (entry: MailEntry) => void;
   onToggleRead: () => void;
   onToggleStar: () => void;
   onUnsubscribe: () => void;
+  /** PR5 (`user.unsubscribeActions`): Unsubscribe sits in the header, not in More. */
+  unsubscribeInHeader: boolean;
   onRemind: (key: ReminderKey) => void;
   onMoveLane: (lane: LiveTier) => void;
 }
@@ -80,6 +93,28 @@ function useReaderMenus(props: ReaderActionsProps) {
     })),
   };
 
+  const entriesBlocked = entriesBlockedReason({
+    isDemo,
+    needsReconnect: props.accountNeedsReconnect,
+  });
+  const cleanupItems = props.mailEntries?.length
+    ? props.mailEntries.map((entry) => ({
+        id: entry.id,
+        label: t(entry.labelKey),
+        // A blocked entry says why (demo mail, an account to reconnect).
+        hint: entriesBlocked ? t(entriesBlocked) : undefined,
+        disabled: entriesBlocked !== null || !idle,
+        onSelect: () => props.onMailEntry?.(entry),
+      }))
+    : [
+        {
+          id: "delete",
+          label: t("common.delete"),
+          disabled: isDemo || !idle,
+          onSelect: props.onDelete,
+        },
+      ];
+
   const more: MenuSection = {
     id: "more",
     items: [
@@ -97,7 +132,7 @@ function useReaderMenus(props: ReaderActionsProps) {
         disabled: isDemo || !idle,
         onSelect: props.onToggleStar,
       },
-      ...(email.unsubscribe
+      ...(email.unsubscribe && !props.unsubscribeInHeader
         ? [
             {
               id: "unsubscribe",
@@ -107,12 +142,7 @@ function useReaderMenus(props: ReaderActionsProps) {
             },
           ]
         : []),
-      {
-        id: "delete",
-        label: t("common.delete"),
-        disabled: isDemo || !idle,
-        onSelect: props.onDelete,
-      },
+      ...cleanupItems,
     ],
   };
 

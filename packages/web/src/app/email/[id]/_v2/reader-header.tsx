@@ -45,6 +45,8 @@ interface ReaderHeaderProps {
   senderLabel?: ReactNode;
   /** What the "Move to lane" chip needs; absent while the mail loads. */
   lanes?: ReaderActionsProps | null;
+  /** Unsubscribe, beside the sender, for list mail (PR5); absent otherwise. */
+  unsubscribe?: ReactNode;
 }
 
 function formatWhen(iso: string, locale: string, timeZone: string): string {
@@ -183,6 +185,7 @@ export function ReaderHeader(props: ReaderHeaderProps) {
             </p>
           )}
         </div>
+        {props.unsubscribe && <div className="shrink-0">{props.unsubscribe}</div>}
       </div>
 
       <ReaderWhy context={props.context} />

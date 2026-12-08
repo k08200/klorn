@@ -8,12 +8,19 @@
  *
  * Behind BULK_UNSUBSCRIBE_ENABLED on the server: while it is off the list
  * answers 404 and this page shows only a calm "not available" state.
+ *
+ * With `user.unsubscribeActions` (PR5) each row has one "Unsubscribe…" that
+ * confirms in a sheet (method, recipient and account for a mailto, "also archive
+ * existing mail" on by default), and one-click rows can be selected for a bulk
+ * unsubscribe of up to 20 senders (bulk-unsubscribe.tsx).
  */
 
 import type {
+  BulkUnsubscribeResult,
   EmailSubscriptionUnsubscribeResponse,
   EmailSubscriptionWire,
   EmailUnsubscribeMethod,
+  SenderUnsubscribeResult,
 } from "@klorn/contract";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -24,11 +31,23 @@ import Button from "../../../components/ui/button";
 import EmptyState from "../../../components/ui/empty-state";
 import ErrorAlert from "../../../components/ui/error-alert";
 import LoadingState from "../../../components/ui/loading-state";
+import { UnsubscribeSheet } from "../../../components/unsubscribe-sheet";
 import { apiFetch } from "../../../lib/api";
+import { useAuth } from "../../../lib/auth";
 import { useT } from "../../../lib/i18n";
+import { openExternal } from "../../../lib/native/shell";
+import {
+  bulkEligible,
+  bulkSummary,
+  MAX_BULK_SENDERS,
+  type SenderRef,
+  subscriptionKey,
+  toggleSelection,
+} from "../../../lib/sender-unsubscribe";
 import { captureClientError } from "../../../lib/sentry";
 import { formatRelativeIntl } from "../../../lib/text";
 import { useMailSubscriptions } from "../../../lib/use-mail-subscriptions";
+import { BulkUnsubscribeBar } from "./bulk-unsubscribe";
 
 const METHOD_KEYS: Record<EmailUnsubscribeMethod, string> = {
   "one-click": "mailSubscriptions.method.oneClick",
@@ -40,10 +59,29 @@ type RowState =
   | { kind: "pending"; archive: boolean }
   | { kind: "done"; archived: number; archiveFailed: number }
   | { kind: "link"; url: string; archived: number; archiveFailed: number }
+  | { kind: "skipped"; code: string }
   | { kind: "error" };
 
-const rowKey = (row: Pick<EmailSubscriptionWire, "sender" | "linkedInboxAccountId">) =>
-  `${row.linkedInboxAccountId ?? "primary"}:${row.sender}`;
+const rowKey = subscriptionKey;
+
+/** A skipped bulk row, in words: confirm it alone, a daily cap, or nothing found. */
+const SKIP_KEYS: Record<string, string> = {
+  NEEDS_CONFIRMATION: "mailSubscriptions.row.needsConfirmation",
+  "user-cap": "mailSubscriptions.row.capped",
+  "host-cap": "mailSubscriptions.row.capped",
+  "global-cap": "mailSubscriptions.row.capped",
+};
+
+/** The row state a single unsubscribe ended in. */
+function stateOfSingle(result: SenderUnsubscribeResult): RowState {
+  const archive = result.archive;
+  const archived = archive && archive.status !== "SKIPPED" ? archive.succeeded : 0;
+  const counts = { archived, archiveFailed: archive?.failed ?? 0 };
+  if (result.unsubscribe.done) return { kind: "done", ...counts };
+  return isWebUrl(result.unsubscribe.url)
+    ? { kind: "link", url: result.unsubscribe.url, ...counts }
+    : { kind: "error" };
+}
 
 /** Only a plain web page is ever offered as a link. */
 const isWebUrl = (url: string) => /^https?:\/\//i.test(url);
@@ -63,6 +101,13 @@ function SubscriptionsView() {
   const { data, isLoading, isError, refetch } = useMailSubscriptions();
   const [rows, setRows] = useState<Record<string, RowState>>({});
   const [announcement, setAnnouncement] = useState("");
+  const unsubscribeActions = useAuth().user?.unsubscribeActions === true;
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [sheetRow, setSheetRow] = useState<EmailSubscriptionWire | null>(null);
+  const sheetTarget: SenderRef | null = sheetRow
+    ? { sender: sheetRow.sender, linkedInboxAccountId: sheetRow.linkedInboxAccountId }
+    : null;
+  const selectedRows = (data?.subscriptions ?? []).filter((row) => selected.has(rowKey(row)));
 
   const nameOf = (row: EmailSubscriptionWire) => row.displayName ?? row.sender;
   const accountOf = (row: EmailSubscriptionWire) =>
@@ -120,6 +165,40 @@ function SubscriptionsView() {
     }
   };
 
+  const singleDone = (row: EmailSubscriptionWire, result: SenderUnsubscribeResult) => {
+    setSheetRow(null);
+    setSelected((prev) => (prev.has(rowKey(row)) ? toggleSelection(prev, rowKey(row)) : prev));
+    const state = stateOfSingle(result);
+    setRows((prev) => ({ ...prev, [rowKey(row)]: state }));
+    setAnnouncement(t(`mailSubscriptions.status.${state.kind}`, { sender: nameOf(row) }));
+    if (result.archive && result.archive.status !== "SKIPPED") {
+      void queryClient.invalidateQueries({ queryKey: ["email", "list"] });
+    }
+  };
+
+  const bulkDone = (result: BulkUnsubscribeResult) => {
+    const next: Record<string, RowState> = {};
+    for (const item of result.items) {
+      next[rowKey(item)] =
+        item.status === "done"
+          ? { kind: "done", archived: 0, archiveFailed: 0 }
+          : { kind: "skipped", code: item.code ?? "" };
+    }
+    setRows((prev) => ({ ...prev, ...next }));
+    setSelected(new Set());
+    const summary = bulkSummary(result);
+    const archived =
+      result.archive && result.archive.status !== "SKIPPED" ? result.archive.requested : 0;
+    setAnnouncement(
+      t("mailSubscriptions.bulk.result", {
+        done: String(summary.done),
+        skipped: String(summary.needsConfirmation + summary.notDone),
+        archived: String(archived),
+      }),
+    );
+    if (archived > 0) void queryClient.invalidateQueries({ queryKey: ["email", "list"] });
+  };
+
   return (
     <div className="mx-auto w-full max-w-4xl px-4 pb-28 pt-6 md:py-10">
       <Link
@@ -170,12 +249,49 @@ function SubscriptionsView() {
               account={accountOf(row)}
               state={rows[rowKey(row)]}
               onUnsubscribe={(archive) => void run(row, archive)}
+              confirmed={
+                unsubscribeActions
+                  ? {
+                      onOpen: () => setSheetRow(row),
+                      selectable: bulkEligible(row),
+                      selected: selected.has(rowKey(row)),
+                      selectionFull: selected.size >= MAX_BULK_SENDERS,
+                      onToggle: () => setSelected((prev) => toggleSelection(prev, rowKey(row))),
+                    }
+                  : null
+              }
             />
           ))}
         </ul>
       )}
+      {unsubscribeActions && (
+        <>
+          <BulkUnsubscribeBar
+            selected={selectedRows}
+            nameOf={nameOf}
+            accountOf={accountOf}
+            onClear={() => setSelected(new Set())}
+            onDone={bulkDone}
+          />
+          <UnsubscribeSheet
+            target={sheetTarget}
+            onClose={() => setSheetRow(null)}
+            onDone={(result) => sheetRow && singleDone(sheetRow, result)}
+          />
+        </>
+      )}
     </div>
   );
+}
+
+/** PR5: one confirmed "Unsubscribe…" per row, and a bulk checkbox for one-click rows. */
+interface ConfirmedActions {
+  onOpen: () => void;
+  selectable: boolean;
+  selected: boolean;
+  /** 20 picked already: an unpicked row cannot be added. */
+  selectionFull: boolean;
+  onToggle: () => void;
 }
 
 function SubscriptionRow({
@@ -184,12 +300,14 @@ function SubscriptionRow({
   account,
   state,
   onUnsubscribe,
+  confirmed,
 }: {
   row: EmailSubscriptionWire;
   name: string;
   account: string;
   state: RowState | undefined;
   onUnsubscribe: (archive: boolean) => void;
+  confirmed: ConfirmedActions | null;
 }) {
   const { t, locale } = useT();
   const nameId = useId();
@@ -197,6 +315,7 @@ function SubscriptionRow({
   const percent = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 });
   const pendingArchive = state?.kind === "pending" ? state.archive : null;
   const finished = state?.kind === "done" || state?.kind === "link";
+  const checkboxId = useId();
   const readRate = row.count > 0 ? (row.count - row.unreadCount) / row.count : 0;
   const lastReceived = formatRelativeIntl(
     row.lastReceivedAt,
@@ -205,7 +324,32 @@ function SubscriptionRow({
   );
   return (
     <li className="flex flex-col gap-3 p-4 md:flex-row md:items-center md:justify-between">
-      <div className="min-w-0">
+      {confirmed && !finished && (
+        <div className="flex shrink-0 items-center max-md:order-last">
+          {confirmed.selectable ? (
+            <label
+              htmlFor={checkboxId}
+              className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-control"
+            >
+              <input
+                id={checkboxId}
+                type="checkbox"
+                checked={confirmed.selected}
+                disabled={!confirmed.selected && confirmed.selectionFull}
+                onChange={confirmed.onToggle}
+                aria-describedby={nameId}
+                className="focus-ring size-5 accent-[var(--color-accent-solid)]"
+              />
+              <span className="sr-only">{t("mailSubscriptions.bulk.select")}</span>
+            </label>
+          ) : (
+            <span className="text-role-caption text-ink-muted">
+              {t("mailSubscriptions.bulk.notEligible")}
+            </span>
+          )}
+        </div>
+      )}
+      <div className="min-w-0 md:flex-1">
         <p id={nameId} className="truncate text-role-head text-ink">
           {name}
         </p>
@@ -224,7 +368,20 @@ function SubscriptionRow({
         </p>
         <RowOutcome state={state} />
       </div>
-      {!finished && (
+      {!finished && confirmed && (
+        <div className="flex shrink-0 flex-wrap gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={confirmed.onOpen}
+            aria-describedby={nameId}
+            className="max-rail:min-h-11"
+          >
+            {t("mailSubscriptions.action.unsubscribeConfirm")}
+          </Button>
+        </div>
+      )}
+      {!finished && !confirmed && (
         // The visible label stays the accessible name (WCAG 2.5.3); the sender
         // it acts on is announced as the description.
         <div className="flex shrink-0 flex-wrap gap-2">
@@ -257,6 +414,13 @@ function SubscriptionRow({
 function RowOutcome({ state }: { state: RowState | undefined }) {
   const { t } = useT();
   if (!state || state.kind === "pending") return null;
+  if (state.kind === "skipped") {
+    return (
+      <p className="mt-2 text-role-label text-ink-mid">
+        {t(SKIP_KEYS[state.code] ?? "mailSubscriptions.row.notDone")}
+      </p>
+    );
+  }
   if (state.kind === "error") {
     return (
       <p className="mt-2 text-role-label text-state-danger-ink">
@@ -286,15 +450,19 @@ function RowOutcome({ state }: { state: RowState | undefined }) {
   return (
     <div className="mt-2 text-role-label text-ink">
       <p>{t("mailSubscriptions.row.linkHint")}</p>
-      <a
-        href={state.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="focus-ring mt-1 inline-flex min-h-11 items-center rounded-control text-accent-deep underline underline-offset-2 hover:text-ink"
+      {/* openExternal: a target=_blank link is a silent no-op in the desktop and mobile shells. */}
+      <Button
+        variant="link"
+        onClick={() => {
+          void openExternal(state.url).catch((err) =>
+            captureClientError(err, { scope: "email.subscriptions.openLink" }),
+          );
+        }}
+        className="mt-1 min-h-11"
       >
         {t("mailSubscriptions.row.openLink")}
         <span className="sr-only"> {t("mailSubscriptions.row.newTab")}</span>
-      </a>
+      </Button>
       {archivedNote}
     </div>
   );

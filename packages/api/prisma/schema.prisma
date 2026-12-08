@@ -985,12 +985,14 @@ model MailActionBatch {
   /// day. Cleared when an undo of the batch starts, so later arrivals that day
   /// go to a fresh batch.
   dayKey        String?
+  claimToken    String?
   createdAt     DateTime         @default(now())
   updatedAt     DateTime         @updatedAt
   items         MailActionItem[]
 
   @@unique([userId, senderBlockId, action, dayKey])
   @@index([userId, createdAt])
+  @@index([status, claimedAt])
 }
 
 /// One mail of a batch: the provider id and account it was acted on in, what
@@ -1007,7 +1009,7 @@ model MailActionItem {
   linkedInboxAccountId String?
   provider             String
   priorTier            String?
-  status               String          @default("PENDING") // PENDING | DONE | FAILED | UNDONE | UNDO_FAILED
+  status               String          @default("PENDING") // PENDING | IN_FLIGHT | DONE | FAILED | UNDONE | UNDO_FAILED
   failureCode          String?
   restoredMessageId    String?
   createdAt            DateTime        @default(now())
@@ -2064,6 +2066,8 @@ model EmailMessage {
   needsReplyConfidence    Float             @default(0.0)
   /// When the user answered this mail through Klorn (reply-state.ts). Null = not via Klorn.
   repliedAt               DateTime?
+  /// When Today verified a human reply to this customer in the same Gmail thread.
+  gmailCustomerReplyVerifiedAt DateTime?
   /// A reply Klorn drafted ahead of time (proactive-drafts.ts). Offered in the
   /// reading pane — never sent. proactiveDraftAt stamps the ATTEMPT (cap + retry guard).
   proactiveDraft          String?

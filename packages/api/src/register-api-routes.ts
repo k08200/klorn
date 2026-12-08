@@ -33,6 +33,7 @@ import { driveRoutes } from "./routes/drive.js";
 import { emailRoutes } from "./routes/email.js";
 import { emailActionRoutes } from "./routes/email-actions.js";
 import { emailSenderBlockRoutes } from "./routes/email-sender-blocks.js";
+import { emailSenderRoutes } from "./routes/email-senders.js";
 import { feedbackRoutes } from "./routes/feedback.js";
 import { firewallRoutes } from "./routes/firewall.js";
 import { gmailPushRoutes } from "./routes/gmail-push.js";
@@ -124,6 +125,9 @@ export async function registerApiRoutes(app: FastifyInstance): Promise<void> {
   // Same reason: static /senders/blocks paths, dark while SENDER_BLOCK_ENABLED
   // (with the two clean-up flags) is off (mail-cleanup-actions.md, PR4).
   await app.register(emailSenderBlockRoutes, { prefix: "/api/email/senders/blocks" });
+  // Same reason: static /senders paths, dark while MAIL_CLEANUP_ENABLED or
+  // LIST_UNSUBSCRIBE_ALL_PROVIDERS is off (PR5).
+  await app.register(emailSenderRoutes, { prefix: "/api/email/senders" });
   await app.register(emailRoutes, { prefix: "/api/email" });
   await app.register(apiKeyRoutes, { prefix: "/api/keys" });
   await app.register(mcpRoutes, { prefix: "/api/mcp" });

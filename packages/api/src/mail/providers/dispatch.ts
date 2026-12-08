@@ -156,3 +156,31 @@ export async function mailActionsFor(
   });
   return mailActionsForProvider((row?.provider as InboxProviderName) ?? "GOOGLE");
 }
+
+/** Providers whose own surface sends (the primary Google account, Outlook through Graph). */
+const NATIVE_SENDERS: ReadonlySet<string> = new Set(["GOOGLE", "OUTLOOK"]);
+
+/**
+ * Whether mail can leave Klorn from this account right now, without making a
+ * call: the same answer mailActionsFor's `sendEmail` gives (an IMAP account only
+ * while IMAP_SEND_ENABLED composes its SMTP send; generic IMAP and the Klorn
+ * mailbox never). For a confirm screen that must not promise a send that would
+ * come back unsupported (unsubscribe preview, PR5).
+ */
+export async function canSendFrom(
+  userId: string,
+  linkedInboxAccountId: string | null | undefined,
+): Promise<boolean> {
+  if (!linkedInboxAccountId) return true;
+  const row = await prisma.linkedInboxAccount.findFirst({
+    where: { id: linkedInboxAccountId, userId },
+    select: { provider: true },
+  });
+  const provider = (row?.provider as InboxProviderName | undefined) ?? "GOOGLE";
+  if (!isImapKey(provider)) return NATIVE_SENDERS.has(provider);
+  return (
+    (enabledImapProviderKeys() as readonly string[]).includes(provider) &&
+    imapSendEnabled() &&
+    IMAP_PARTS[provider].send !== undefined
+  );
+}

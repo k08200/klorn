@@ -373,25 +373,32 @@ In the database (PR 3, migration `20261201020000_mcp_oauth_grants`), both with
   it (`check-static-export.mjs` fails a build where the two disagree), and the
   CSP regex in `scripts/cloudflare-pages.test.mjs` updated in the same change.
 - Security review of the whole flow (code replay, refresh reuse, open
-  redirect, consent CSRF, token leakage in logs and Sentry).
+  redirect, consent CSRF, token leakage in logs and Sentry). Done on
+  2026-12-05, by reading the code: nothing critical or high. Two things to
+  watch in the end-to-end run: a client that gives up on a refresh and retries
+  it more than 30 s later loses the connection (reuse detection, decision 8),
+  and token and revoke requests are limited per caller address, which the
+  clients' servers may share.
 - End to end with a real claude.ai account and a ChatGPT plan that can add a
   custom MCP server (Business, Enterprise or Edu; OpenAI says Pro is read-only).
   Follow the steps in `connect-clients.md` exactly, the notice and the
   connected-apps list included. Known risk: on 2026-04-16 OpenAI support said
   ChatGPT was not detecting CIMD correctly; unconfirmed whether that is fixed.
 - Confirm that the API host the web app calls and `api.klorn.ai` are the same
-  service, since the connected-apps list uses the first.
+  service, since the connected-apps list uses the first. Confirmed on
+  2026-12-05: requests to the two hosts, interleaved, reported the same commit
+  and one rising uptime.
 - `docs/mcp/connect-clients.md`, `README.md`, `docs/comparisons.md` and
   `website/llms.txt`: say that hosted Klorn offers this.
-- Founder: decide whether the device push for a newly connected app should
-  ignore quiet hours. Today it respects them. The push is dropped, not delayed,
-  and only the bell and open clients show the notice.
-- Founder: decide what turning the flag off later should do. Today it stops
-  every token and hides the list, but a connection that has not expired works
-  again if the flag is turned back on.
-- Founder: decide whether a connection needs a maximum age (for example, approve
-  again after a year). Today one lasts as long as the app keeps refreshing at
-  least every 30 days, unless it is revoked or the subscription lapses.
+- Decided by the founder on 2026-12-08, all three as they work today:
+  - The device push for a newly connected app respects quiet hours. Inside
+    them the push is dropped, not delayed, and only the bell and open clients
+    show the notice.
+  - Turning the flag off stops every token and hides the list. A connection
+    that has not expired works again if the flag is turned back on.
+  - A connection has no maximum age. It lasts as long as the app keeps
+    refreshing at least every 30 days, unless it is revoked or the
+    subscription lapses.
 - Founder: privacy policy wording for mail data reaching a client the user
   connected, from the Google Limited Use angle as well.
 

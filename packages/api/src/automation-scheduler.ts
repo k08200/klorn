@@ -18,6 +18,10 @@ import {
   runAutoModeSweep,
 } from "./agentcore/auto-mode-sweep.js";
 import {
+  saveFollowUpTodo,
+  settleFollowUpAfterFailedSend,
+} from "./agentcore/auto-reply-follow-up.js";
+import {
   HIDDEN_CLAIM_TYPE,
   replyLedgerKey,
   replyLedgerKeys,
@@ -909,6 +913,8 @@ export async function ensureAutoModeReplyNotification(
   toAddr: string,
   // The consent the reply relies on (epic #1844): its grant id is stamped.
   consent: Consent,
+  // The reply says the user will get back to them, and their to-do is saved.
+  followUp = false,
 ): Promise<{ id: string; createdAt: Date } | null> {
   try {
     return await prisma.notification.create({
@@ -918,7 +924,9 @@ export async function ensureAutoModeReplyNotification(
         dedupeKey: replyLedgerKey(gmailId),
         ...(consent.kind === "grant" ? { autonomyGrantId: consent.grantId } : {}),
         title: "Klorn replied for you",
-        message: `Auto-mode replied to ${toAddr} [${gmailId}]`,
+        message: followUp
+          ? `Auto-mode replied to ${toAddr} and said you will get back to them; it is in your to-dos [${gmailId}]`
+          : `Auto-mode replied to ${toAddr} [${gmailId}]`,
       },
       select: { id: true, createdAt: true },
     });
@@ -2182,6 +2190,20 @@ async function runUserCycle(
             send: (userId, toAddr, subject, body, inReplyToEmailId, consent) =>
               sendAutoReplyViaFloor(userId, toAddr, subject, body, inReplyToEmailId, consent),
             markLedgerFailed: markAutoModeLedgerFailed,
+            // "I'll get back to you" only with the user's to-do saved first
+            // (rule 11), and dropped again only when nothing can have left.
+            saveFollowUp: (userId, email, toAddr) =>
+              saveFollowUpTodo(userId, {
+                emailId: email.id,
+                gmailId: email.gmailId,
+                threadId: email.threadId,
+                subject: email.subject,
+                toAddr,
+              }),
+            dropFollowUp: (todoId, sendErr) =>
+              settleFollowUpAfterFailedSend(config.userId, todoId, {
+                nothingLeft: !deliveryUnknown(sendErr),
+              }),
             resolveItem: async (itemId) => {
               await prisma.attentionItem
                 .update({ where: { id: itemId }, data: { status: "RESOLVED" } })

@@ -20,7 +20,7 @@
 -- written during an account wipe must not re-create user data.
 --
 -- If it fails on lock_timeout, Prisma records the migration as failed: run
--- `prisma migrate resolve --rolled-back 20261205200000_sender_blocks` and redeploy.
+-- `prisma migrate resolve --rolled-back 20261208190000_sender_blocks` and redeploy.
 SET LOCAL lock_timeout = '5s';
 
 -- AlterTable

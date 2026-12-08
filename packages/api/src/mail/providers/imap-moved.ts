@@ -75,6 +75,7 @@ export async function findMove(
   scope: MoveScope,
   sourceId: string,
   role: MoveRoleName,
+  since?: Date,
 ): Promise<MoveRecord | null> {
   const row = await prisma.imapMovedMessage.findFirst({
     where: {
@@ -82,6 +83,7 @@ export async function findMove(
       linkedInboxAccountId: scope.linkedInboxAccountId,
       sourceId,
       role,
+      ...(since ? { createdAt: { gte: since } } : {}),
     },
   });
   if (!row) return null;

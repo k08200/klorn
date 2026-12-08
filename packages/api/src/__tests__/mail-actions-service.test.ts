@@ -22,8 +22,9 @@ const m = vi.hoisted(() => ({
   batchCreate: vi.fn(async () => ({ id: "b1" })),
   batchUpdateMany: vi.fn(async () => ({ count: 1 })),
   batchDeleteMany: vi.fn(async () => ({ count: 0 })),
-  itemCreateMany: vi.fn(async () => ({ count: 2 })),
-  itemUpdateMany: vi.fn(async () => ({ count: 1 })),
+  itemUpdateMany: vi.fn(async (query: { where: { emailId?: { in: string[] } } }) => ({
+    count: query.where.emailId?.in.length ?? 0,
+  })),
   itemDeleteMany: vi.fn(async () => ({ count: 0 })),
   itemGroupBy: vi.fn(async () => [{ status: "DONE", _count: { _all: 2 } }]),
   itemFindMany: vi.fn(async () => []),
@@ -55,7 +56,6 @@ vi.mock("../db.js", () => {
       deleteMany: m.batchDeleteMany,
     },
     mailActionItem: {
-      createMany: m.itemCreateMany,
       updateMany: m.itemUpdateMany,
       deleteMany: m.itemDeleteMany,
       groupBy: m.itemGroupBy,
@@ -63,7 +63,14 @@ vi.mock("../db.js", () => {
     },
     mailActionPlan: { deleteMany: m.planDeleteMany },
   };
-  return { prisma, db: prisma };
+  return {
+    prisma: {
+      ...prisma,
+      $transaction: async (work: (db: typeof prisma) => unknown) => work(prisma),
+    },
+    db: prisma,
+    INTERACTIVE_TX_OPTIONS: {},
+  };
 });
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 
@@ -120,22 +127,30 @@ describe("executeMailAction", () => {
         provider: "OUTLOOK",
       }),
     ]);
-    expect(m.itemCreateMany).toHaveBeenCalledWith({
-      data: [
-        expect.objectContaining({
-          userId: "u1",
-          emailId: "e1",
-          priorTier: "INFO",
-          provider: "GOOGLE",
+    expect(m.batchCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          items: {
+            createMany: {
+              data: [
+                expect.objectContaining({
+                  userId: "u1",
+                  emailId: "e1",
+                  priorTier: "INFO",
+                  provider: "GOOGLE",
+                }),
+                expect.objectContaining({
+                  userId: "u1",
+                  emailId: "e2",
+                  priorTier: null,
+                  provider: "OUTLOOK",
+                }),
+              ],
+            },
+          },
         }),
-        expect.objectContaining({
-          userId: "u1",
-          emailId: "e2",
-          priorTier: null,
-          provider: "OUTLOOK",
-        }),
-      ],
-    });
+      }),
+    );
     expect(result).toEqual({
       batchId: "b1",
       status: "DONE",
@@ -160,11 +175,11 @@ describe("executeMailAction", () => {
       explicit: true,
     });
     expect(m.emailDeleteMany).toHaveBeenCalledWith({ where: { userId: "u1", id: { in: ["e1"] } } });
-    expect(m.resolve).toHaveBeenCalledWith("u1", ["e1"]);
+    expect(m.resolve).toHaveBeenCalledWith("u1", ["e1"], expect.any(Object));
     expect(m.stamp).toHaveBeenCalledWith("u1", ["e1"], "ARCHIVED");
     expect(result.failed).toEqual([{ id: "e2", code: "PROVIDER_RATE_LIMITED" }]);
     expect(m.itemUpdateMany).toHaveBeenCalledWith({
-      where: { userId: "u1", batchId: "b1", emailId: { in: ["e2"] } },
+      where: { userId: "u1", batchId: "b1", emailId: { in: ["e2"] }, status: "IN_FLIGHT" },
       data: { status: "FAILED", failureCode: "PROVIDER_RATE_LIMITED" },
     });
   });
@@ -264,7 +279,7 @@ describe("executeMailAction", () => {
     expect(m.batchCreate).not.toHaveBeenCalled();
   });
 
-  it("still answers when the local clean-up fails after the provider moved the mail", async () => {
+  it("returns the accepted batch for recovery if the local commit fails after the move", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     m.emailDeleteMany.mockRejectedValueOnce(new Error("pooler dropped"));
     const result = await executeMailAction({
@@ -274,7 +289,7 @@ describe("executeMailAction", () => {
       emailIds: ["e1"],
       explicit: true,
     });
-    expect(result.status).toBe("DONE");
+    expect(result).toMatchObject({ status: "RUNNING", batchId: "b1", succeeded: 0 });
   });
 });
 
@@ -311,13 +326,16 @@ describe("failures around the batch", () => {
     );
   });
 
-  it("an inline run that breaks after its batch exists closes it (never left for a resume) and rethrows", async () => {
+  it("keeps the in-flight record when the provider response is lost", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    m.run.mockRejectedValueOnce(new Error("settle failed"));
-    await expect(executeMailAction({ ...big, emailIds: ["e1"] })).rejects.toThrow("settle failed");
-    expect(m.itemUpdateMany).toHaveBeenCalledWith({
-      where: { userId: "u1", batchId: "b1", status: "PENDING" },
-      data: { status: "FAILED", failureCode: "INTERRUPTED" },
+    m.run.mockRejectedValueOnce(new Error("response lost"));
+    await expect(executeMailAction({ ...big, emailIds: ["e1"] })).resolves.toMatchObject({
+      batchId: "b1",
+      status: "RUNNING",
+    });
+    expect(m.itemUpdateMany).toHaveBeenCalledExactlyOnceWith({
+      where: { userId: "u1", batchId: "b1", status: "PENDING", emailId: { in: ["e1", "e2"] } },
+      data: { status: "IN_FLIGHT" },
     });
   });
 });

@@ -16,6 +16,7 @@ import type { FastifyInstance } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
 import { requireAppAccess } from "../billing/entitlement-guard.js";
 import { prisma } from "../db.js";
+import { todayCustomerReplies } from "../mail/today-customer-replies.js";
 import { buildInboxSummary } from "../pim/inbox-summary.js";
 import { buildOperatingPlan } from "../pim/operating-plan.js";
 
@@ -36,6 +37,22 @@ export function inboxRoutes(app: FastifyInstance) {
     const userId = getUserId(request);
     return buildOperatingPlan(userId);
   });
+
+  app.get<{ Querystring: { cursor?: string } }>(
+    "/customer-replies",
+    {
+      schema: {
+        querystring: {
+          type: "object",
+          properties: { cursor: { type: "string", minLength: 1, maxLength: 64 } },
+        },
+      },
+    },
+    (request, reply) => {
+      reply.header("Cache-Control", "private, no-store");
+      return todayCustomerReplies(getUserId(request), new Date(), request.query.cursor);
+    },
+  );
 
   app.get("/reply-needed", async (request): Promise<ReplyNeededResponse> => {
     const userId = getUserId(request);

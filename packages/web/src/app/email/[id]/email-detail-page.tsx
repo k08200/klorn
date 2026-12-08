@@ -15,6 +15,7 @@ import { TrustBadgeChip } from "../../../components/trust-badge";
 import Button from "../../../components/ui/button";
 import ErrorAlert from "../../../components/ui/error-alert";
 import LoadingState from "../../../components/ui/loading-state";
+import { UnsubscribeSheet } from "../../../components/unsubscribe-sheet";
 import { API_BASE, apiFetch, authHeaders } from "../../../lib/api";
 import { useAuth } from "../../../lib/auth";
 import { isEntitlementRefusal } from "../../../lib/entitlement";
@@ -22,14 +23,32 @@ import { useT } from "../../../lib/i18n";
 import { linkifyText } from "../../../lib/linkify";
 import { openExternal } from "../../../lib/native/shell";
 import { queryKeys } from "../../../lib/query-keys";
+import { type SenderRef, unsubscribeOutcomeMessage } from "../../../lib/sender-unsubscribe";
 import { captureClientError } from "../../../lib/sentry";
 import { serverErrorMessage } from "../../../lib/server-error";
 import { useKeyboardTriage } from "../../../lib/use-hotkeys";
 import { useRouteParam } from "../../../lib/use-route-param";
+import {
+  BATCH_HANDOFF_PARAMS,
+  type BatchHandoff,
+  CLEANUP_OFF,
+  cleanupFlags,
+  DONE_KEYS,
+  errorCodeOf,
+  errorKey,
+  failureKey,
+  type MailAction,
+  type MailEntry,
+  mailEntries,
+  readBatchHandoff,
+  writeBatchHandoff,
+} from "../_v2/mail-cleanup-model";
 import { postReminder } from "../_v2/post-reminder";
 import { REMINDER_LABEL_KEYS } from "../_v2/reminders";
+import { undoBatches } from "../_v2/use-mail-cleanup";
 import { readUndoAccount, UNDO_ACCOUNT_PARAM, undoRequest, writeUndoAccount } from "../mail-undo";
 import { useLaneMove } from "../use-lane-move";
+import { ReaderActionRefused, runReaderMailAction } from "./_v2/reader-cleanup";
 import { readerLeaveHref } from "./_v2/reader-model";
 import { ReaderV2 } from "./_v2/reader-v2";
 import { composerEntryOnTop, type ReplyLayout } from "./_v2/reply-composer";
@@ -109,6 +128,17 @@ function parseUndoNotice(searchParams: ReturnType<typeof useSearchParams>): Undo
     gmailId,
     linkedInboxAccountId: readUndoAccount(searchParams),
     subject: searchParams?.get("undoSubject") || null,
+  };
+}
+
+/** A clean-up batch handed over by the reader (MAIL_CLEANUP), as the undo notice. */
+function batchUndoNotice(handoff: BatchHandoff): UndoNotice {
+  return {
+    action: handoff.action === "archive" ? "archive" : "delete",
+    gmailId: "",
+    linkedInboxAccountId: null,
+    subject: handoff.subject,
+    batch: handoff,
   };
 }
 
@@ -207,11 +237,20 @@ function EmailDetailView() {
   const id = useRouteParam("id", "/email/");
   const shouldMarkRead = searchParams?.get("markRead") === "true";
   const queue = normalizeEmailQueue(searchParams?.get("queue"));
-  const undoNotice = parseUndoNotice(searchParams);
   // MAIL_V2 (productization plan P5b): the v2 reader shares this component's
   // state and handlers and replaces only what is rendered. Anything but an
   // explicit `true` keeps the legacy reader below exactly as it was.
-  const mailV2 = useAuth().user?.mailV2 === true;
+  const authUser = useAuth().user;
+  const mailV2 = authUser?.mailV2 === true;
+  // MAIL_CLEANUP (mail-cleanup-actions PR3): the v2 reader's Done, Delete and
+  // spam entries run on the action service, and its undo is the batch's. Off,
+  // or in the legacy reader: today's routes, untouched.
+  const cleanup = mailV2 ? cleanupFlags(authUser) : CLEANUP_OFF;
+  const batchHandoff = cleanup.cleanup ? readBatchHandoff(searchParams) : null;
+  const undoNotice = batchHandoff ? batchUndoNotice(batchHandoff) : parseUndoNotice(searchParams);
+  // PR5: unsubscribe confirms in a sheet with "also archive existing mail" (server flag).
+  const unsubscribeActions = authUser?.unsubscribeActions === true;
+  const [unsubscribeTarget, setUnsubscribeTarget] = useState<SenderRef | null>(null);
   const reader = useReaderContext(id, mailV2);
   const doneFeedback = useDoneFeedback();
   const [email, setEmail] = useState<EmailDetail | null>(null);
@@ -616,6 +655,7 @@ function EmailDetailView() {
     params.delete("undoGmailId");
     params.delete(UNDO_ACCOUNT_PARAM);
     params.delete("undoSubject");
+    for (const key of BATCH_HANDOFF_PARAMS) params.delete(key);
     const query = params.toString();
     router.replace(`/email/${id}${query ? `?${query}` : ""}`);
   };
@@ -624,6 +664,10 @@ function EmailDetailView() {
     if (!undoNotice || actionBusy) return;
     setActionBusy("undo");
     setError(null);
+    if (undoNotice.batch) {
+      await undoHandedBatch(undoNotice.batch);
+      return;
+    }
     try {
       const request = undoRequest(undoNotice);
       const data = await apiFetch<UndoActionResponse>(request.path, {
@@ -655,13 +699,67 @@ function EmailDetailView() {
     }
   };
 
+  // MAIL_CLEANUP helpers. Off, serviceId is the URL id and actionError is
+  // serverErrorMessage, exactly as the routes below used them before.
+  const serviceId = () => (cleanup.cleanup && email ? email.id : id) as string;
+  const actionError = (err: unknown, fallbackKey: string): string => {
+    if (err instanceof ReaderActionRefused) {
+      return `${t("mailClean.failed.none")} ${t(failureKey(err.failures))}`;
+    }
+    const code = cleanup.cleanup ? errorCodeOf(err) : null;
+    return code ? t(errorKey(code)) : serverErrorMessage(err, t(fallbackKey));
+  };
+  /** Like goToNextOrList's v2 branch, handing the batch on for its undo notice. */
+  const leaveAfterBatch = (batchId: string, action: MailAction) => {
+    const params = new URLSearchParams();
+    if (email) {
+      writeBatchHandoff(params, {
+        batchId,
+        action,
+        emailId: email.id,
+        subject: email.subject || null,
+      });
+    }
+    const target = reader.context?.olderId ?? reader.context?.newerId ?? null;
+    leave(readerLeaveHref(target, params));
+  };
+  const undoHandedBatch = async (handoff: BatchHandoff) => {
+    const outcome = await undoBatches([handoff.batchId]);
+    setActionBusy(null);
+    if (outcome.error || outcome.failed > 0) {
+      if (outcome.error) captureClientError(outcome.error, { scope: "email.detail.batchUndo" });
+      setError(
+        outcome.error ? t(errorKey(errorCodeOf(outcome.error))) : t("mailClean.undo.partial"),
+      );
+      return;
+    }
+    refreshList();
+    if (outcome.running) {
+      toast(t("mailClean.restoring"), "info");
+      dismissUndoNotice();
+      return;
+    }
+    toast(t(outcome.late > 0 ? "mailClean.undo.late" : "emailDetail.toast.restored"), "success");
+    // A Gmail / Outlook mail comes back under its old id; an IMAP one later, under a new one.
+    if (outcome.late > 0 || outcome.restored === 0) {
+      dismissUndoNotice();
+      return;
+    }
+    const params = new URLSearchParams({ markRead: "false", queue });
+    router.replace(`/email/${encodeURIComponent(handoff.emailId)}?${params.toString()}`);
+  };
+
   /** Resolves true once the mail is archived. */
   const archiveEmailNow = async (): Promise<boolean> => {
     if (!id || actionBusy) return false;
     setActionBusy("archive");
     setError(null);
     try {
-      await apiFetch(`/api/email/${id}/archive`, { method: "POST" });
+      const { batchId } = await runReaderMailAction(cleanup, "archive", serviceId());
+      if (batchId) {
+        leaveAfterBatch(batchId, "archive");
+        return true;
+      }
       goToNextOrList(
         t("emailDetail.toast.archivedMovingNext"),
         t("emailDetail.toast.archivedQueueComplete"),
@@ -670,7 +768,7 @@ function EmailDetailView() {
       return true;
     } catch (err) {
       captureClientError(err, { scope: "email.detail.archive", id });
-      setError(serverErrorMessage(err, t("emailDetail.error.archive")));
+      setError(actionError(err, "emailDetail.error.archive"));
       setActionBusy(null);
       return false;
     }
@@ -709,6 +807,10 @@ function EmailDetailView() {
 
   const unsubscribeNow = async () => {
     if (!id || actionBusy) return;
+    if (unsubscribeActions) {
+      setUnsubscribeTarget({ emailId: email?.id ?? id });
+      return;
+    }
     setActionBusy("unsubscribe");
     setError(null);
     try {
@@ -730,19 +832,26 @@ function EmailDetailView() {
 
   const deleteEmailNow = async () => {
     if (!id || actionBusy) return;
-    const confirmed = await confirm({
-      title: t("emailDetail.confirmDelete.title"),
-      message: t("emailDetail.confirmDelete.message", {
-        subject: email?.subject || t("common.untitled"),
-      }),
-      confirmLabel: t("emailDetail.confirmDelete.confirmLabel"),
-      danger: true,
-    });
-    if (!confirmed) return;
+    // Decision 7 (MAIL_CLEANUP): one mail to Trash asks nothing; its undo is the safety.
+    if (!cleanup.cleanup) {
+      const confirmed = await confirm({
+        title: t("emailDetail.confirmDelete.title"),
+        message: t("emailDetail.confirmDelete.message", {
+          subject: email?.subject || t("common.untitled"),
+        }),
+        confirmLabel: t("emailDetail.confirmDelete.confirmLabel"),
+        danger: true,
+      });
+      if (!confirmed) return;
+    }
     setActionBusy("delete");
     setError(null);
     try {
-      await apiFetch(`/api/email/${id}`, { method: "DELETE" });
+      const { batchId } = await runReaderMailAction(cleanup, "trash", serviceId());
+      if (batchId) {
+        leaveAfterBatch(batchId, "trash");
+        return;
+      }
       goToNextOrList(
         t("emailDetail.toast.deletedMovingNext"),
         t("emailDetail.toast.deletedQueueComplete"),
@@ -750,7 +859,41 @@ function EmailDetailView() {
       );
     } catch (err) {
       captureClientError(err, { scope: "email.detail.delete", id });
-      setError(serverErrorMessage(err, t("emailDetail.error.delete")));
+      setError(actionError(err, "emailDetail.error.delete"));
+      setActionBusy(null);
+    }
+  };
+
+  /**
+   * A clean-up entry from the reader's More (mail-cleanup-model.ts `mailEntries`).
+   * The extension point for PR4 (sender block) and PR5 (unsubscribe): one case each.
+   */
+  const runMailEntry = async (entry: MailEntry) => {
+    if (entry.id === "trash") return deleteEmailNow();
+    if (!id || !email || actionBusy) return;
+    setActionBusy(entry.action);
+    setError(null);
+    try {
+      const { batchId } = await runReaderMailAction(cleanup, entry.action, email.id);
+      if (entry.action === "not_spam") {
+        // The mail stays: it is back in the inbox, and Recently cleaned can undo it.
+        setEmail((prev) =>
+          prev
+            ? {
+                ...prev,
+                labels: [...(prev.labels ?? []).filter((label) => label !== "SPAM"), "INBOX"],
+              }
+            : prev,
+        );
+        toast(t(DONE_KEYS.not_spam.one), "success");
+        setActionBusy(null);
+        refreshList();
+        return;
+      }
+      if (batchId) leaveAfterBatch(batchId, entry.action);
+    } catch (err) {
+      captureClientError(err, { scope: "email.detail.cleanup", action: entry.action, id });
+      setError(actionError(err, "mailClean.error.generic"));
       setActionBusy(null);
     }
   };
@@ -814,119 +957,147 @@ function EmailDetailView() {
     if (focusReplyOnOpen && emailLoaded) focusReplyEntry();
   }, [focusReplyOnOpen, emailLoaded]);
 
+  const unsubscribeSheet = (
+    <UnsubscribeSheet
+      target={unsubscribeTarget}
+      onClose={() => setUnsubscribeTarget(null)}
+      onDone={(result) => {
+        setUnsubscribeTarget(null);
+        const message = unsubscribeOutcomeMessage(result);
+        toast(t(message.key, message.vars), "success");
+        // The open mail was the sender's: an archive took it (and its neighbours) away.
+        if (result.archive && result.archive.status !== "SKIPPED") {
+          refreshList();
+          leave("/email");
+        }
+      }}
+    />
+  );
+
   if (mailV2) {
     return (
-      <ReaderV2
-        emailId={id}
-        email={email}
-        loading={loading}
-        error={error}
-        onDismissError={() => setError(null)}
-        onRetry={() => void load()}
-        reader={reader}
-        facts={{
-          priority: email && email.priority !== "NORMAL" ? priorityLabel(t, email.priority) : null,
-          category: email?.category ? categoryLabel(t, email.category) : null,
-        }}
-        busy={actionBusy}
-        reminderBusy={reminderBusy !== null}
-        keyboardTriage={keyboardTriage}
-        laneMove={laneMove}
-        undo={{ notice: undoNotice, onUndo: undoLastAction, onDismiss: dismissUndoNotice }}
-        onOpen={openInReader}
-        onReply={focusReplyEntry}
-        onDraft={() => {
-          focusReplyEntry();
-          void generateReplyDraft();
-        }}
-        drafting={drafting}
-        replySentCount={replySentCount}
-        onArchive={() => void doneFromV2Reader()}
-        onDelete={deleteEmailNow}
-        onToggleRead={toggleRead}
-        onToggleStar={toggleStar}
-        onUnsubscribe={unsubscribeNow}
-        onRemind={(key) => void createEmailReminder({ key, label: t(REMINDER_LABEL_KEYS[key]) })}
-        slots={
-          email
-            ? {
-                thread:
-                  thread && thread.messages.length > 1 ? (
-                    <ThreadContextPanel currentEmailId={email.id} thread={thread} />
-                  ) : null,
-                reply: (layout) => (
-                  <>
-                    <SmartActionsRow emailId={email.id} className="mb-3" />
-                    {proGate === "reply" && <ProFeatureNotice className="mb-3" />}
-                    <ReplyDraftBox
-                      layout={layout}
-                      presets="collapsed"
-                      draft={draft}
-                      intent={draftIntent}
-                      drafting={drafting}
-                      sending={sendingDraft}
-                      savingGmailDraft={savingGmailDraft}
-                      gmailDraftUrl={gmailDraftUrl}
-                      attachments={email.attachments ?? []}
-                      candidateProfile={email.candidateProfile ?? null}
-                      selectedAttachmentIds={selectedDraftAttachmentIds}
-                      includeBriefAttachment={includeBriefAttachment}
-                      onSelectedAttachmentIdsChange={setSelectedDraftAttachmentIds}
-                      onIncludeBriefAttachmentChange={setIncludeBriefAttachment}
-                      onIntentChange={setDraftIntent}
-                      onGenerate={generateReplyDraft}
-                      onDraftChange={setDraft}
-                      onSaveGmailDraft={saveGmailDraft}
-                      onSend={sendReplyDraft}
-                    />
-                  </>
-                ),
-                candidate: email.candidateProfile ? (
-                  <CandidateProfileCard
-                    profile={email.candidateProfile}
-                    intake={email.candidateIntake ?? null}
-                    updating={updatingCandidate}
-                    onUpdate={updateCandidateIntake}
-                  />
-                ) : null,
-                attachments:
-                  email.attachments && email.attachments.length > 0 ? (
-                    <AttachmentAnalysis
-                      emailId={email.id}
-                      attachments={email.attachments}
-                      onReanalyze={reanalyzeAttachments}
-                      onOcr={runAttachmentOcr}
-                      onSaveCorrection={saveAttachmentCorrection}
-                      reanalyzing={reanalyzing}
-                      ocring={ocring}
-                      savingCorrectionId={savingAttachmentCorrection}
+      <>
+        <ReaderV2
+          emailId={id}
+          email={email}
+          loading={loading}
+          error={error}
+          onDismissError={() => setError(null)}
+          onRetry={() => void load()}
+          reader={reader}
+          facts={{
+            priority:
+              email && email.priority !== "NORMAL" ? priorityLabel(t, email.priority) : null,
+            category: email?.category ? categoryLabel(t, email.category) : null,
+          }}
+          busy={actionBusy}
+          reminderBusy={reminderBusy !== null}
+          keyboardTriage={keyboardTriage}
+          laneMove={laneMove}
+          undo={{ notice: undoNotice, onUndo: undoLastAction, onDismiss: dismissUndoNotice }}
+          onOpen={openInReader}
+          onReply={focusReplyEntry}
+          onDraft={() => {
+            focusReplyEntry();
+            void generateReplyDraft();
+          }}
+          drafting={drafting}
+          replySentCount={replySentCount}
+          onArchive={() => void doneFromV2Reader()}
+          onDelete={deleteEmailNow}
+          mailEntries={
+            cleanup.cleanup && email
+              ? mailEntries({ labels: email.labels ?? [] }, cleanup)
+              : undefined
+          }
+          onMailEntry={(entry) => void runMailEntry(entry)}
+          onToggleRead={toggleRead}
+          onToggleStar={toggleStar}
+          onUnsubscribe={unsubscribeNow}
+          unsubscribeInHeader={unsubscribeActions}
+          onRemind={(key) => void createEmailReminder({ key, label: t(REMINDER_LABEL_KEYS[key]) })}
+          slots={
+            email
+              ? {
+                  thread:
+                    thread && thread.messages.length > 1 ? (
+                      <ThreadContextPanel currentEmailId={email.id} thread={thread} />
+                    ) : null,
+                  reply: (layout) => (
+                    <>
+                      <SmartActionsRow emailId={email.id} className="mb-3" />
+                      {proGate === "reply" && <ProFeatureNotice className="mb-3" />}
+                      <ReplyDraftBox
+                        layout={layout}
+                        presets="collapsed"
+                        draft={draft}
+                        intent={draftIntent}
+                        drafting={drafting}
+                        sending={sendingDraft}
+                        savingGmailDraft={savingGmailDraft}
+                        gmailDraftUrl={gmailDraftUrl}
+                        attachments={email.attachments ?? []}
+                        candidateProfile={email.candidateProfile ?? null}
+                        selectedAttachmentIds={selectedDraftAttachmentIds}
+                        includeBriefAttachment={includeBriefAttachment}
+                        onSelectedAttachmentIdsChange={setSelectedDraftAttachmentIds}
+                        onIncludeBriefAttachmentChange={setIncludeBriefAttachment}
+                        onIntentChange={setDraftIntent}
+                        onGenerate={generateReplyDraft}
+                        onDraftChange={setDraft}
+                        onSaveGmailDraft={saveGmailDraft}
+                        onSend={sendReplyDraft}
+                      />
+                    </>
+                  ),
+                  candidate: email.candidateProfile ? (
+                    <CandidateProfileCard
+                      profile={email.candidateProfile}
+                      intake={email.candidateIntake ?? null}
+                      updating={updatingCandidate}
+                      onUpdate={updateCandidateIntake}
                     />
                   ) : null,
-                analysis: (
-                  <>
-                    {proGate === "summary" && <ProFeatureNotice className="mb-3" />}
-                    <KlornAnalysis
-                      quiet
-                      email={email}
-                      onReplyStateChange={doneFeedback.onReplyStateChange}
-                      onPriorityChange={(priority) =>
-                        setEmail((prev) => (prev ? { ...prev, priority } : prev))
-                      }
-                      onSummarize={summarize}
-                      summarizing={summarizing}
-                    />
-                  </>
-                ),
-                context: (
-                  <>
-                    <ThreadBriefCard emailId={email.id} />
-                    <SenderContextCard emailId={email.id} />
-                  </>
-                ),
-              }
-            : EMPTY_READER_SLOTS
-        }
-      />
+                  attachments:
+                    email.attachments && email.attachments.length > 0 ? (
+                      <AttachmentAnalysis
+                        emailId={email.id}
+                        attachments={email.attachments}
+                        onReanalyze={reanalyzeAttachments}
+                        onOcr={runAttachmentOcr}
+                        onSaveCorrection={saveAttachmentCorrection}
+                        reanalyzing={reanalyzing}
+                        ocring={ocring}
+                        savingCorrectionId={savingAttachmentCorrection}
+                      />
+                    ) : null,
+                  analysis: (
+                    <>
+                      {proGate === "summary" && <ProFeatureNotice className="mb-3" />}
+                      <KlornAnalysis
+                        quiet
+                        email={email}
+                        onReplyStateChange={doneFeedback.onReplyStateChange}
+                        onPriorityChange={(priority) =>
+                          setEmail((prev) => (prev ? { ...prev, priority } : prev))
+                        }
+                        onSummarize={summarize}
+                        summarizing={summarizing}
+                      />
+                    </>
+                  ),
+                  context: (
+                    <>
+                      <ThreadBriefCard emailId={email.id} />
+                      <SenderContextCard emailId={email.id} />
+                    </>
+                  ),
+                }
+              : EMPTY_READER_SLOTS
+          }
+        />
+        {unsubscribeSheet}
+      </>
     );
   }
 
@@ -1155,6 +1326,7 @@ function EmailDetailView() {
           </div>
         </article>
       )}
+      {unsubscribeSheet}
     </div>
   );
 }
