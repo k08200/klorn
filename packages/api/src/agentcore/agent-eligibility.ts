@@ -3,7 +3,8 @@ import { type AgentMode, normalizeAgentMode } from "./agent-mode.js";
 
 /**
  * Single source of truth for "may this user's agent run, and in which mode".
- * The scheduler and POST /run-now both call it so they cannot drift.
+ * The scheduler, POST /run-now and the new-mail trigger (email-action-trigger.ts)
+ * all call it so they cannot drift.
  *
  * - optIn "explicit": the agent runs only when `autonomousAgent === true`
  *   (a missing/null flag means OFF) — the scheduler's proactive loop.

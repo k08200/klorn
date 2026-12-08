@@ -183,11 +183,11 @@ async function runAgentTick() {
     let idleSkipped = 0;
     for (const config of configs) {
       const cfg = config as unknown as Record<string, unknown>;
+      const userEntry = userPlanMap.get(config.userId);
       // Opt-in + plan gating + AUTO downgrade live in one shared helper
       // (agent-eligibility.ts) so the scheduler and POST /run-now never drift.
       // Opt-in is explicit here: a missing flag means OFF (classify-only default).
       // effective-tier: resolved (userPlanMap holds effectivePlansOrOwn)
-      const userEntry = userPlanMap.get(config.userId);
       const eligibility = resolveAgentEligibility({
         autonomousAgent: cfg.autonomousAgent as boolean | null | undefined,
         agentMode: cfg.agentMode,

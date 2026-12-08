@@ -33,6 +33,7 @@ const GATE_HELPERS = [
   "buildMcpServer",
   "mcpToolDefs",
   "maybeNudgeFreeDailyLimit",
+  "resolveAgentEligibility",
 ];
 
 /**
@@ -52,6 +53,9 @@ const PLAN_PARAMETER_ONLY = new Set([
 /** Gate call sites the guard must see, so it can never pass vacuously. */
 const SENTINEL_CALLERS = [
   "automation-scheduler.ts",
+  "agentcore/autonomous-agent-scheduler.ts",
+  "agentcore/email-action-trigger.ts",
+  "routes/automations.ts",
   "learning/pattern-learner.ts",
   "llm/llm-credentials.ts",
   "billing/cost-guard.ts",
