@@ -28,7 +28,7 @@ const PAGE_SIZE = 25;
 
 const quoteMatches = ["body", "snippet", "subject"].map((field) => {
   const contains = (term: string) => ({
-    [field]: { contains: term, mode: "insensitive" as const },
+    [field]: { contains: escapeLikePattern(term), mode: "insensitive" as const },
   });
   return {
     AND: [
