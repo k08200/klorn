@@ -77,6 +77,16 @@ export class StrictReadError extends Error {
  */
 export function failureReason(err: unknown): StrictReadFailure {
   if (err instanceof StrictReadError) return err.reason;
+  // Called inside catch blocks: an error of an odd shape must still give a
+  // reason (the read is then unreadable), never throw a second time.
+  try {
+    return classify(err);
+  } catch {
+    return "error";
+  }
+}
+
+function classify(err: unknown): StrictReadFailure {
   const e = err as {
     response?: {
       status?: number;
@@ -117,6 +127,10 @@ function isRateLimit(e: {
   response?: { data?: { error?: string | { errors?: Array<{ reason?: string }> } | null } };
 }): boolean {
   const error = e.response?.data?.error;
-  const errors = error && typeof error === "object" ? (error.errors ?? []) : [];
-  return errors.some((entry) => entry.reason !== undefined && RATE_LIMIT_REASONS.has(entry.reason));
+  const errors: unknown[] =
+    error && typeof error === "object" && Array.isArray(error.errors) ? error.errors : [];
+  return errors.some((entry) => {
+    const reason = (entry as { reason?: unknown } | null)?.reason;
+    return typeof reason === "string" && RATE_LIMIT_REASONS.has(reason);
+  });
 }

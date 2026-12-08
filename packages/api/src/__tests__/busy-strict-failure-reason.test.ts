@@ -22,6 +22,33 @@ describe("failureReason", () => {
       { response: { status: 403, data: { error: null } }, message: "Forbidden" },
       "forbidden",
     ],
+    [
+      "a 403 whose errors is not a list",
+      { response: { status: 403, data: { error: { errors: "x" } } }, message: "Forbidden" },
+      "forbidden",
+    ],
+    [
+      "a 403 whose errors holds a null entry",
+      {
+        response: {
+          status: 403,
+          data: { error: { errors: [null, { reason: "quotaExceeded" }] } },
+        },
+        message: "Quota",
+      },
+      "error",
+    ],
+    [
+      "an error whose message cannot become a string",
+      {
+        message: {
+          toString() {
+            throw new Error("no");
+          },
+        },
+      },
+      "error",
+    ],
     ["a 429", { response: { status: 429 }, message: "Too Many Requests" }, "error"],
     [
       "a 500 whose message mentions a timeout",
