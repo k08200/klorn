@@ -36,6 +36,7 @@ import { useT } from "../../../../lib/i18n";
 import { linkifyText } from "../../../../lib/linkify";
 import { useDisplayTimeZone } from "../../../../lib/use-time-zone";
 import { BackIcon, ChevronDownIcon, ChevronUpIcon } from "../../_v2/icons";
+import { DONE_KEYS, type MailEntry } from "../../_v2/mail-cleanup-model";
 import type { ReminderKey } from "../../_v2/reminders";
 import { UndoBar } from "../../_v2/undo-bar";
 import { UNDO_NOTICE_SECONDS, type useLaneMove } from "../../use-lane-move";
@@ -94,6 +95,9 @@ export interface ReaderV2Props {
   replySentCount: number;
   onArchive: () => void;
   onDelete: () => void;
+  /** MAIL_CLEANUP (PR3): the mail's clean-up entries for More; absent while off. */
+  mailEntries?: readonly MailEntry[];
+  onMailEntry?: (entry: MailEntry) => void;
   onToggleRead: () => void;
   onToggleStar: () => void;
   onUnsubscribe: () => void;
@@ -221,7 +225,7 @@ function Notices({ laneMove, undo, busy, keyboardTriage }: ReaderV2Props) {
   const { notice, onDismiss } = undo;
 
   // The archive / delete offer leaves on its own, like the lane notice does.
-  const noticeId = notice?.gmailId ?? null;
+  const noticeId = notice?.batch?.batchId ?? notice?.gmailId ?? null;
   // biome-ignore lint/correctness/useExhaustiveDependencies: the notice's identity is the trigger; onDismiss is a fresh closure every render
   useEffect(() => {
     if (!noticeId) return;
@@ -246,7 +250,11 @@ function Notices({ laneMove, undo, busy, keyboardTriage }: ReaderV2Props) {
     return (
       <UndoBar
         raised
-        title={t(notice.action === "archive" ? "mailV2.archive.done" : "mailV2.delete.done")}
+        title={
+          notice.batch
+            ? t(DONE_KEYS[notice.batch.action].one)
+            : t(notice.action === "archive" ? "mailV2.archive.done" : "mailV2.delete.done")
+        }
         detail={notice.subject ?? undefined}
         undoLabel={undoLabel}
         busy={busy === "undo"}
@@ -320,6 +328,8 @@ export function ReaderV2(props: ReaderV2Props) {
     drafting: props.drafting,
     onArchive: props.onArchive,
     onDelete: props.onDelete,
+    mailEntries: props.mailEntries,
+    onMailEntry: props.onMailEntry,
     onToggleRead: props.onToggleRead,
     onToggleStar: props.onToggleStar,
     onUnsubscribe: props.onUnsubscribe,
