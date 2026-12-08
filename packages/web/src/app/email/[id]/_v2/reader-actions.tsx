@@ -5,7 +5,8 @@
  * two layouts: a row under the header from 600px, and on a phone (mobile
  * redesign PR3, MB1, LOCKED 2026-11-14) a bottom bar — Reply, Later, Done —
  * with the rest (lanes, the other reminders, read state, star, delete) in the
- * top bar's More menu. Every action is one the
+ * top bar's More menu. With `user.unsubscribeActions` (PR5) Unsubscribe sits in
+ * the header beside the sender for list mail (reader-header.tsx), not in More. Every action is one the
  * reader already had; this file only arranges them. An action that cannot run
  * says why (demo mail, a mail with no lane yet, an account that needs
  * reconnecting) instead of silently doing nothing.
@@ -51,6 +52,8 @@ export interface ReaderActionsProps {
   onToggleRead: () => void;
   onToggleStar: () => void;
   onUnsubscribe: () => void;
+  /** PR5 (`user.unsubscribeActions`): Unsubscribe sits in the header, not in More. */
+  unsubscribeInHeader: boolean;
   onRemind: (key: ReminderKey) => void;
   onMoveLane: (lane: LiveTier) => void;
 }
@@ -129,7 +132,7 @@ function useReaderMenus(props: ReaderActionsProps) {
         disabled: isDemo || !idle,
         onSelect: props.onToggleStar,
       },
-      ...(email.unsubscribe
+      ...(email.unsubscribe && !props.unsubscribeInHeader
         ? [
             {
               id: "unsubscribe",

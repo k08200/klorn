@@ -268,7 +268,7 @@ UI conventions from the design session (2026-11-28) for PR3:
 | PR2 | Ledger, action service, spam seam, `/api/email/actions` routes, plans, spam-lane suppression, privacy copy (`MAIL_CLEANUP_ENABLED`, `MAIL_SPAM_ACTIONS_ENABLED`) | No | in review (flags off) |
 | PR3 | Web UI: Delete / Spam in rows, sheet and bulk bar; lane cleanup sheet; Recently cleaned; en / ko / zh | No | planned |
 | PR4 | Sender block (`SENDER_BLOCK_ENABLED`) | No | planned |
-| PR5 | Unsubscribe everywhere (IMAP header, lazy Outlook headers, unsubscribe + archive (+ block), host caps, cohort Subscriptions) | No | planned |
+| PR5 | Unsubscribe everywhere (IMAP header, lazy Outlook headers, unsubscribe + archive (+ block), host caps, cohort Subscriptions) | No | in review (flags off) |
 | PR6 | Chat mail actions (`CHAT_MAIL_ACTIONS_ENABLED`) and Telegram `mpl:` buttons | No | planned |
 | PR7 | Mac toolbar, context menu, shortcuts, ⌘Z, assistant card, Done = archive for mail | Yes | planned |
 | PR8 | Agent risk-table `archive_email` / `delete_email` through the action service (HIGH-risk PendingActions) or removed; EmailRule ARCHIVE executes or is hidden; optional Today "clean up N promotions" | No | planned |
@@ -309,6 +309,42 @@ Order: PR1 → PR2 → PR3 → (PR4 ∥ PR5) → PR6 → PR7 → PR8.
 - `docs/oauth-verification/*` were left unchanged: they describe `gmail.modify`
   for labels, read state, archive and trash, and spam is a label change under
   the same scope.
+
+### PR5 as built (differences from the design above)
+
+- Flags: `LIST_UNSUBSCRIBE_ALL_PROVIDERS` alone turns on the IMAP header fetch and
+  the lazy Outlook read (the existing Unsubscribe then works for those accounts).
+  The new `/api/email/senders` routes need it **and** `MAIL_CLEANUP_ENABLED`
+  (they use the ledger and plans; `/me` `user.unsubscribeActions`); the bulk route
+  also `BULK_UNSUBSCRIBE_ENABLED`, which is now cohort-capable.
+- Routes: `POST /api/email/senders/unsubscribe/preview` (what the confirmation will
+  do: method, mailto recipient and account, archivable count) was added; `alsoBlock`
+  is not part of the body yet (PR4 not merged).
+- IMAP: the pair is asked for in the existing `HEADER.FIELDS` fetch item and read
+  within the same 8 KB as the other header readers. With the flag on, IMAP mail
+  also carries `hasListUnsubscribe` into the judge and commitment mining, like
+  Gmail mail always has, and becomes eligible for the separate
+  `AUTO_UNSUBSCRIBE_ENABLED` path (off by default, its own caps). Deliberate:
+  list mail is list mail whatever the provider.
+- Outlook: the reader reads headers only for a mail whose stored text mentions
+  unsubscribing (en/ko/zh words), with a 3 s wait; an unsubscribe reads them with
+  15 s. "None" is remembered in the process for 6 hours, a failed read for 5
+  minutes and only for reads with the same or a shorter timeout. Positive results
+  go into the existing columns. Subscriptions lists an Outlook sender only once one
+  of its mails was read this way.
+- Mailto: sent only to the recipient the preview showed (`confirmedRecipient`); a
+  one-click that fails never falls back to an unconfirmed mailto. The preview never
+  offers a mailto the account cannot send (generic IMAP, IMAP without
+  `IMAP_SEND_ENABLED`, the Klorn mailbox): it shows the link, or `CANNOT_SEND`.
+- Caps: the bulk route takes a slot of the existing automatic-unsubscribe caps
+  (per user, per target domain, fleet) per POST; the single user-confirmed
+  unsubscribe does not, exactly like `POST /api/email/:id/unsubscribe`.
+- Ledger: a done unsubscribe is a settled `unsubscribe` batch whose undo window is
+  closed from the start; undo answers `NOT_UNDOABLE`. The routes that predate PR5
+  write it too, only while `user.unsubscribeActions` is on. A handed-back link is
+  not recorded.
+- Web: the v2 reader shows Unsubscribe beside the sender (and no longer in More)
+  only with `user.unsubscribeActions`; the list row-menu entry waits for PR3.
 
 ## Risks
 

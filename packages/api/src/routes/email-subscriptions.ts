@@ -13,7 +13,9 @@
  *      the bulk-archive path (attention items closed).
  *
  * User-initiated only; nothing here runs on a schedule. Dark (Fastify's default
- * 404) while BULK_UNSUBSCRIBE_ENABLED is off.
+ * 404, even unauthenticated) while BULK_UNSUBSCRIBE_ENABLED is off; with it at
+ * `cohort`, open only to ROLLOUT_COHORT_USER_IDS (PR5). The multi-select bulk
+ * unsubscribe lives in routes/email-senders.ts.
  */
 
 import type {
@@ -24,9 +26,12 @@ import type {
 } from "@klorn/contract";
 import type { FastifyInstance } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
+import { BULK_UNSUBSCRIBE_FLAGS } from "../config.js";
 import { prisma } from "../db.js";
 import { noteEmailOutcome } from "../judge/user-outcome.js";
 import { unsubscribeFromEmail } from "../mail/unsubscribe-action.js";
+import { recordUnsubscribeIfOpen } from "../mail/unsubscribe-ledger.js";
+import { cohortGate } from "./cohort-gate.js";
 import { darkRouteGate } from "./dark-route-gate.js";
 import { archiveEmailMessages } from "./email-bulk.js";
 
@@ -211,14 +216,16 @@ export function emailSubscriptionsRoutes(opts: {
     // Before any auth hook, so a probe cannot tell a dark route from a missing one.
     app.addHook("onRequest", darkRouteGate(opts.gate));
 
-    app.get("/subscriptions", { preHandler: requireAuth }, (request) =>
-      listSubscriptions(getUserId(request)),
+    app.get(
+      "/subscriptions",
+      { preHandler: [requireAuth, cohortGate(BULK_UNSUBSCRIBE_FLAGS)] },
+      (request) => listSubscriptions(getUserId(request)),
     );
 
     app.post(
       "/subscriptions/unsubscribe",
       {
-        preHandler: requireAuth,
+        preHandler: [requireAuth, cohortGate(BULK_UNSUBSCRIBE_FLAGS)],
         config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
       },
       async (request, reply) => {
@@ -233,6 +240,7 @@ export function emailSubscriptionsRoutes(opts: {
           orderBy: { receivedAt: "desc" },
           select: {
             id: true,
+            gmailId: true,
             linkedInboxAccountId: true,
             listUnsubscribeMailto: true,
             listUnsubscribeUrl: true,
@@ -248,7 +256,10 @@ export function emailSubscriptionsRoutes(opts: {
         // The mail whose header did the unsubscribe, once it is done (a
         // handed-back browser link is not). The optional sender-wide archive
         // below is not stamped: it acts on a sender, not on each mail.
-        if (outcome.body.done) noteEmailOutcome(uid, newest.id, "UNSUBSCRIBED");
+        if (outcome.body.done) {
+          noteEmailOutcome(uid, newest.id, "UNSUBSCRIBED");
+          await recordUnsubscribeIfOpen(uid, newest);
+        }
 
         const { archived, archiveFailed } = parsed.archive
           ? await archiveSenderMail(scope)

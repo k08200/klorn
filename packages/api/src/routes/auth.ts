@@ -56,6 +56,7 @@ import {
   teamModeEnabled,
   teamsOpenTo,
   unifiedHomeEnabled,
+  unsubscribeActionsOpenTo,
   vaultExportOpenTo,
 } from "../config.js";
 import { prisma } from "../db.js";
@@ -879,6 +880,12 @@ export function authRoutes(app: FastifyInstance) {
           // true — the same answers the /api/email/actions routes give.
           mailCleanup: mailCleanupOpenTo(user.id),
           mailSpamActions: mailSpamActionsOpenTo(user.id),
+          // Server-driven client flag (MAIL_CLEANUP_ENABLED and
+          // LIST_UNSUBSCRIBE_ALL_PROVIDERS, cohort-aware): the web confirms an
+          // unsubscribe with "also archive existing mail" and offers the
+          // Subscriptions multi-select only when this is true — the same answer
+          // the /api/email/senders routes give this user.
+          unsubscribeActions: unsubscribeActionsOpenTo(user.id),
           // Server-driven client flag (SLACK_ENABLED, cohort-aware): the web
           // shows the Slack panel in Settings → Integrations only when this
           // is true — the same answer the /api/slack routes give this user.
