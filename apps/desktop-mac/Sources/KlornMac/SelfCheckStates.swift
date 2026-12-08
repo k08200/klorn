@@ -80,7 +80,7 @@ func stateSelfChecks(sourceDir: URL) -> [(String, Bool)] {
     check("an answer from the server is a failure, never 'offline'",
           SurfaceStateRules.failureKind(APIError.http(503, nil)) == .failed
           && SurfaceStateRules.failureKind(APIError.decoding("x")) == .failed
-          && SurfaceStateRules.failureKind(APIError.forbidden) == .failed
+          && SurfaceStateRules.failureKind(APIError.entitlementRequired) == .failed
           && !SurfaceStateRules.isOffline(APIError.http(503, nil))
           && SurfaceStateRules.isOffline(APIError.transport("x", code: URLError.Code.notConnectedToInternet.rawValue)))
     check("one retry at a time", SurfaceStateRules.mayRetry(isLoading: false)

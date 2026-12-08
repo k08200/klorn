@@ -809,12 +809,28 @@
 /* FREE plan refusals: the upgrade link-out and the assistant's daily allowance (2026-10-30) */
 "plan.upgrade" = "Upgrade to Pro";
 "plan.upgrade.a11yHint" = "Opens the billing page in your browser.";
-"proposals.needsPro" = "Approving or declining needs Klorn Pro.";
+"proposals.needsPro" = "Approving needs Klorn Pro. Declining is free.";
 "chat.cap.free" = "You've used today's free AI allowance. It resets at 00:00 UTC.";
 "chat.cap.daily" = "You've used today's AI allowance. It resets at 00:00 UTC.";
 "chat.send.failed" = "Couldn't reach Klorn — %@";
 "chat.event.failed" = "Couldn't create the event — %@";
 "commitments.needsPro" = "Commitments need Klorn Pro.";
+
+/* Settings ▸ Accounts: the plan row (launch audit B7, 2026-12-08) */
+"plan.row.label" = "Plan";
+"plan.free" = "Free";
+"plan.trial" = "Pro trial";
+"plan.trial.endsToday" = "Pro trial · ends today";
+"plan.trial.oneDay" = "Pro trial · 1 day left";
+"plan.trial.days" = "Pro trial · %d days left";
+"plan.pro" = "Pro";
+"plan.pro.endsOn" = "Pro · cancelled, active until %@";
+"plan.pastDue" = "Payment failed — update your payment method to restore Pro";
+"plan.paused" = "Pro subscription paused";
+"plan.canceled" = "Free · your Pro subscription ended";
+"plan.loading" = "Loading…";
+"plan.loadFailed" = "Couldn't load your plan.";
+"plan.manage" = "Manage billing";
 
 /* M3/M4 (2026-11-13): assistant toolbar panel, grouped General settings */
 "assistant.toolbar.label" = "Assistant";
