@@ -7,9 +7,10 @@
  * NEW row.
  *
  *   - The mail is moved at its provider (Spam, Trash or Archive, the block's
- *     mode) in its row's stored account, through the action service's own chunk
- *     runner, so its row leaves Klorn and its attention item closes as for any
- *     clean-up. Nothing is stamped on the learning ledger.
+ *     mode) in its row's stored account, through the action service's chunk
+ *     runner with a claim on its own item (mail-action-apply.ts
+ *     `runClaimedItem`), so its row leaves Klorn and its attention item closes
+ *     as for any clean-up. Nothing is stamped on the learning ledger.
  *   - Every move is an item of the block's arrival batch for that UTC day
  *     (source BLOCK, mail/sender-block-batch.ts), written before the provider
  *     call: undo restores it like any clean-up, and the spam-lane sweep never

@@ -1,8 +1,9 @@
 /**
  * Retry of the moves a sender block could not make on arrival
  * (docs/design/mail-cleanup-actions.md, PR4): run from the scheduler tick,
- * across users, at most RETRY_PER_TICK items a tick, for RETRY_WINDOW_MS after
- * the mail arrived.
+ * across users, at most RETRY_PER_TICK items a tick (RETRY_PER_USER_PER_TICK of
+ * one user's, oldest first) and for at most RETRY_BUDGET_MS, for RETRY_WINDOW_MS
+ * after the mail arrived.
  *
  *   - A FAILED arrival item (a code a retry can change) last tried more than
  *     RETRY_AFTER_MS ago, or a PENDING one older than STALE_MS (its run died
@@ -22,6 +23,7 @@
  *     exists, and the mail is not exempt (starred since, pinned since).
  */
 
+import type { Prisma } from "@prisma/client";
 import { cohortRestriction, SENDER_BLOCK_FLAGS, senderBlockLive } from "../config.js";
 import { prisma } from "../db.js";
 import { senderEmail } from "../notify/notification-format.js";
@@ -48,6 +50,10 @@ const RETRY_AFTER_MS = 15 * 60_000;
  */
 const STALE_MS = 15 * 60_000;
 const RETRY_PER_TICK = 25;
+/** One user's backlog (a dead token, a chatty blocked sender) never takes a whole tick. */
+const RETRY_PER_USER_PER_TICK = 5;
+/** The sweep runs inside the scheduler lease: it starts no item after this long. */
+const RETRY_BUDGET_MS = 20_000;
 /**
  * Failure codes a retry cannot change. RECOVERY_UNCERTAIN: an interrupted move
  * the provider could not confirm, which is never sent again (as in the drain).
@@ -70,43 +76,64 @@ interface RetryItem {
   batch: { senderBlockId: string | null; action: string };
 }
 
-async function dueItems(now: Date, userIds: string[] | null): Promise<RetryItem[]> {
+const RETRY_SELECT = {
+  id: true,
+  batchId: true,
+  userId: true,
+  emailId: true,
+  providerMessageId: true,
+  linkedInboxAccountId: true,
+  provider: true,
+  priorTier: true,
+  status: true,
+  failureCode: true,
+  createdAt: true,
+  updatedAt: true,
+  batch: { select: { senderBlockId: true, action: true } },
+} as const;
+
+function dueWhere(now: Date, userIds: string[] | null): Prisma.MailActionItemWhereInput {
   const attached = { source: BLOCK_BATCH_SOURCE, dayKey: { not: null } };
   const stale = { lt: new Date(now.getTime() - STALE_MS) };
-  return prisma.mailActionItem.findMany({
-    where: {
-      ...(userIds ? { userId: { in: userIds } } : {}),
-      createdAt: { gte: new Date(now.getTime() - RETRY_WINDOW_MS) },
-      OR: [
-        {
-          status: "FAILED",
-          batch: attached,
-          // A FAILED item always carries a code; null is retried too, never stranded.
-          OR: [{ failureCode: null }, { failureCode: { notIn: FINAL_CODES } }],
-          updatedAt: { lt: new Date(now.getTime() - RETRY_AFTER_MS) },
-        },
-        { status: "PENDING", batch: attached, updatedAt: stale },
-        { status: "IN_FLIGHT", batch: { source: BLOCK_BATCH_SOURCE }, updatedAt: stale },
-      ],
-    },
-    orderBy: { createdAt: "asc" },
+  return {
+    ...(userIds ? { userId: { in: userIds } } : {}),
+    createdAt: { gte: new Date(now.getTime() - RETRY_WINDOW_MS) },
+    OR: [
+      {
+        status: "FAILED",
+        batch: attached,
+        // A FAILED item always carries a code; null is retried too, never stranded.
+        OR: [{ failureCode: null }, { failureCode: { notIn: FINAL_CODES } }],
+        updatedAt: { lt: new Date(now.getTime() - RETRY_AFTER_MS) },
+      },
+      { status: "PENDING", batch: attached, updatedAt: stale },
+      { status: "IN_FLIGHT", batch: { source: BLOCK_BATCH_SOURCE }, updatedAt: stale },
+    ],
+  };
+}
+
+/** Oldest first across users, at most RETRY_PER_USER_PER_TICK of each. */
+async function dueItems(now: Date, userIds: string[] | null): Promise<RetryItem[]> {
+  const where = dueWhere(now, userIds);
+  const users = await prisma.mailActionItem.groupBy({
+    by: ["userId"],
+    where,
+    orderBy: { _min: { createdAt: "asc" } },
     take: RETRY_PER_TICK,
-    select: {
-      id: true,
-      batchId: true,
-      userId: true,
-      emailId: true,
-      providerMessageId: true,
-      linkedInboxAccountId: true,
-      provider: true,
-      priorTier: true,
-      status: true,
-      failureCode: true,
-      createdAt: true,
-      updatedAt: true,
-      batch: { select: { senderBlockId: true, action: true } },
-    },
   });
+  const items: RetryItem[] = [];
+  for (const { userId } of users) {
+    const take = Math.min(RETRY_PER_USER_PER_TICK, RETRY_PER_TICK - items.length);
+    if (take <= 0) break;
+    const mine = await prisma.mailActionItem.findMany({
+      where: { ...where, userId },
+      orderBy: { createdAt: "asc" },
+      take,
+      select: RETRY_SELECT,
+    });
+    items.push(...mine);
+  }
+  return items;
 }
 
 /**
@@ -214,7 +241,10 @@ export async function retryBlockedMoves(now = new Date()): Promise<number> {
   let moved = 0;
   try {
     const items = await dueItems(now, restriction.kind === "only" ? restriction.userIds : null);
+    // Wall clock, not `now`: the budget bounds this tick's time inside the lease.
+    const stopAt = Date.now() + RETRY_BUDGET_MS;
     for (const item of items) {
+      if (Date.now() > stopAt) break;
       try {
         if (await retryOne(item, now)) moved += 1;
       } catch (err) {

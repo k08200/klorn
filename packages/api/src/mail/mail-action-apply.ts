@@ -88,10 +88,15 @@ async function applyLocal(
 
 /** Who may reserve and commit a chunk's items, and how that right is kept fresh. */
 interface ChunkClaim {
-  /** In the reserve transaction: the targets PENDING → IN_FLIGHT, or throw. */
+  /**
+   * In the reserve transaction: the targets PENDING → IN_FLIGHT, or throw. An
+   * item claim knows its one target already and ignores the argument.
+   */
   reserve(db: Prisma.TransactionClient, targets: readonly LedgerTarget[]): Promise<void>;
   /** In the commit transaction: the outcomes onto the IN_FLIGHT items, or throw. */
   settle(db: Prisma.TransactionClient, outcomes: ReadonlyMap<string, RunOutcome>): Promise<void>;
+  /** Last in the commit transaction, after the local projection. */
+  finish?(db: Prisma.TransactionClient, outcomes: ReadonlyMap<string, RunOutcome>): Promise<void>;
   /** Called while the provider step runs; throws when the claim was lost. */
   renew(): Promise<void>;
   ids: { userId: string; batchId: string };
@@ -132,7 +137,11 @@ function batchClaim(userId: string, batchId: string, claimToken: string): ChunkC
  */
 export interface ItemClaim {
   itemId: string;
-  /** Runs in the commit transaction once the item settled: the block batch's counters. */
+  /**
+   * Runs last in the commit transaction (the block batch's counters, the
+   * block's credit): those rows are shared by every arrival of the block, so
+   * their locks are taken after the local projection and held only to commit.
+   */
   afterSettle?: (db: Prisma.TransactionClient, outcome: RunOutcome) => Promise<void>;
 }
 
@@ -170,7 +179,10 @@ function itemClaim(
         data: outcomeData(outcome, "DONE", "FAILED"),
       });
       if (settled.count !== 1) throw new Error("Mail action item claim was lost");
-      await claim.afterSettle?.(db, outcome);
+    },
+    async finish(db, outcomes) {
+      const outcome = outcomes.get(target.emailId);
+      if (outcome) await claim.afterSettle?.(db, outcome);
     },
     async renew() {
       const renewed = await prisma.mailActionItem.updateMany({
@@ -192,6 +204,7 @@ async function commitChunk(
   await prisma.$transaction(async (db) => {
     await claim.settle(db, outcomes);
     await applyLocal(db, claim.ids.userId, action, done);
+    await claim.finish?.(db, outcomes);
   }, INTERACTIVE_TX_OPTIONS);
   return done;
 }

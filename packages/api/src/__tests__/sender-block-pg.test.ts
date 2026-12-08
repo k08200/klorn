@@ -8,7 +8,8 @@
  *     the spam-lane sweep then suppresses it;
  *   - apply to existing mail runs as a plan whose batch carries the block;
  *   - undo restores; an undo detaches the day batch so later arrivals get a new one;
- *   - a failed move is retried on a later tick, once;
+ *   - a failed move is retried on a later tick, once; one user's backlog never
+ *     takes a whole tick;
  *   - arrival moves claim their own item, never the batch: concurrent arrivals
  *     of one block and day run side by side; a move whose commit died is read
  *     back from the provider on a later tick, never sent again, and counted once;
@@ -409,6 +410,45 @@ describePg("sender block on Postgres", () => {
       [batches[0].id, "DONE"],
     ]);
     expect(await prisma.emailMessage.count({ where: { userId } })).toBe(0);
+  });
+
+  it("a burst of arrivals of one block all move, each counted once", async () => {
+    const userId = await newUser();
+    await block(userId);
+    const burst = 20;
+    const rows = await Promise.all(Array.from({ length: burst }, () => mail(userId)));
+
+    const outcomes = await Promise.all(
+      rows.map((row) => enforceSenderBlockOnArrival(userId, arrival(row), "SILENT")),
+    );
+
+    expect(outcomes).toEqual(Array.from({ length: burst }, () => "moved"));
+    expect(await prisma.mailActionBatch.findMany({ where: { userId } })).toEqual([
+      expect.objectContaining({ status: "DONE", requested: burst, succeeded: burst, failed: 0 }),
+    ]);
+    expect(await prisma.mailActionItem.count({ where: { userId, status: "DONE" } })).toBe(burst);
+    expect((await listSenderBlocks(userId))[0]).toMatchObject({ appliedCount: burst });
+    expect(await prisma.emailMessage.count({ where: { userId } })).toBe(0);
+  });
+
+  it("one user's backlog takes at most five retries a tick; another user's due move still runs", async () => {
+    const busy = await newUser();
+    const other = await newUser();
+    await block(busy);
+    await block(other);
+    p.gmail.mockImplementation(async () => ({ error: "Gmail not connected" }) as never);
+    for (let i = 0; i < 7; i += 1) {
+      await enforceSenderBlockOnArrival(busy, arrival(await mail(busy)), "SILENT");
+    }
+    // The other user's failure is the newest of all.
+    await enforceSenderBlockOnArrival(other, arrival(await mail(other)), "SILENT");
+    p.gmail.mockImplementation(async () => ({ success: true }));
+
+    vi.stubEnv("ROLLOUT_COHORT_USER_IDS", `${busy},${other}`);
+    vi.stubEnv("SENDER_BLOCK_ENABLED", "cohort");
+    expect(await retryBlockedMoves(new Date(Date.now() + 16 * MINUTE))).toBe(6);
+    expect(await prisma.mailActionItem.count({ where: { userId: busy, status: "DONE" } })).toBe(5);
+    expect(await prisma.mailActionItem.count({ where: { userId: other, status: "DONE" } })).toBe(1);
   });
 
   it("reads an interrupted arrival move back from the provider, never sends it again, and counts it once", async () => {
