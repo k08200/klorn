@@ -339,8 +339,10 @@ Order: PR1 → PR2 → PR3 → (PR4 ∥ PR5) → PR6 → PR7 → PR8.
   `assertActionClaim` are unchanged). It shares the drain's sequence: reserve
   `PENDING` → `IN_FLIGHT` (compare-and-set on the item), provider step, then
   one commit transaction that settles `IN_FLIGHT` → `DONE` / `FAILED`
-  (compare-and-set again), applies the local projection, and moves the batch's
-  counts by one atomic UPDATE that also sets the status. A live run renews the
+  (compare-and-set again), applies the local projection, and last moves the
+  batch's counts by one atomic UPDATE that also sets the status (last, so the
+  batch and block rows every arrival shares stay locked only until commit). A
+  live run renews the
   item's `updatedAt` every minute. A retry reserves a `FAILED` item and keeps
   its failure code while in flight, which is how a recovery knows the item is
   still counted as a failure.
@@ -356,9 +358,11 @@ Order: PR1 → PR2 → PR3 → (PR4 ∥ PR5) → PR6 → PR7 → PR8.
   exact-address pin to a lane other than Silent (the judge gives an exact pin
   precedence over a domain pin; the same precedence decides the move). The
   apply-to-existing run leaves out the same senders.
-- Retry (`mail/sender-block-retry.ts`, scheduler tick, at most 25 a tick, for
-  24 hours after arrival; each item claimed by compare-and-set on status and
-  `updatedAt`, which keeps its status): a `FAILED` arrival move (every 15
+- Retry (`mail/sender-block-retry.ts`, scheduler tick, at most 25 a tick and
+  5 of one user's, oldest users first, starting no item after 20 s since it
+  runs inside the scheduler lease; for 24 hours after arrival; each item
+  claimed by compare-and-set on status and `updatedAt`, which keeps its
+  status): a `FAILED` arrival move (every 15
   minutes) or one still `PENDING` after 15 minutes (its run died before the
   provider call) is moved again, after re-checking that the mail is still in
   Klorn, the block still exists and the mail is not exempt. An item still
