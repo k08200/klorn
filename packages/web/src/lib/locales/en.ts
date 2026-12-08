@@ -2891,6 +2891,67 @@ const en: Record<string, string> = {
   "mailSubscriptions.row.linkHint": "This sender needs you to finish on their own page.",
   "mailSubscriptions.row.openLink": "Open the unsubscribe page",
   "mailSubscriptions.row.newTab": "(opens in a new tab)",
+  "mailSubscriptions.action.unsubscribeConfirm": "Unsubscribe…",
+  "mailSubscriptions.row.needsConfirmation":
+    "Not in bulk: this one unsubscribes by email. Confirm it on its own.",
+  "mailSubscriptions.row.capped": "Today's unsubscribe limit is reached. Try again tomorrow.",
+  "mailSubscriptions.row.notDone": "Not unsubscribed. Try it on its own.",
+  "mailSubscriptions.bulk.label": "Selected subscriptions",
+  "mailSubscriptions.bulk.select": "Select for bulk unsubscribe",
+  "mailSubscriptions.bulk.notEligible": "Confirm on its own",
+  "mailSubscriptions.bulk.selected": "{count} of {max} selected",
+  "mailSubscriptions.bulk.clear": "Clear",
+  "mailSubscriptions.bulk.unsubscribe": "Unsubscribe {count}…",
+  "mailSubscriptions.bulk.confirmTitle": "Unsubscribe from {count} senders?",
+  "mailSubscriptions.bulk.explain":
+    "Klorn asks each list below to stop sending, with the one-click request the list itself offers. Lists may take up to 2 days to stop.",
+  "mailSubscriptions.bulk.alsoArchive": "Also archive their existing mail",
+  "mailSubscriptions.bulk.capsNote":
+    "Klorn sends at most a set number of unsubscribe requests a day; any over it are left for tomorrow.",
+  "mailSubscriptions.bulk.confirm": "Unsubscribe",
+  "mailSubscriptions.bulk.confirmArchive": "Unsubscribe and archive",
+  "mailSubscriptions.bulk.result":
+    "{done} unsubscribed, {skipped} not. {archived} emails archived.",
+  "senderUnsubscribe.title": "Unsubscribe from {sender}?",
+  "senderUnsubscribe.titleBare": "Unsubscribe?",
+  "senderUnsubscribe.loading": "Checking how this list unsubscribes…",
+  "senderUnsubscribe.account.primary": "your main account",
+  "senderUnsubscribe.method.oneClick":
+    "Klorn asks the list to stop, with the one-click request the list itself offers. Lists may take up to 2 days to stop.",
+  "senderUnsubscribe.method.mailtoFallback":
+    "If the list doesn't answer, Klorn sends an unsubscribe email from {account} to {recipient}.",
+  "senderUnsubscribe.method.mailto":
+    "Klorn sends an unsubscribe email from {account} to {recipient}.",
+  "senderUnsubscribe.method.link":
+    "This list unsubscribes on its own page ({host}). Klorn opens it for you to finish there.",
+  "senderUnsubscribe.method.linkUnknownHost": "the sender's site",
+  "senderUnsubscribe.receiptNote": "Klorn keeps a receipt of that email.",
+  "senderUnsubscribe.cannotUndo": "This can't be undone.",
+  "senderUnsubscribe.alsoArchive": "Also archive {count} existing emails from this sender",
+  "senderUnsubscribe.archiveTooMany":
+    "Too many emails from this sender to archive at once. Archive them from the mail list instead.",
+  "senderUnsubscribe.archiveUndoNote":
+    "Starred emails stay. You can undo the archive from Recently cleaned.",
+  "senderUnsubscribe.confirm": "Unsubscribe",
+  "senderUnsubscribe.confirmArchive": "Unsubscribe and archive",
+  "senderUnsubscribe.error.receipt":
+    "Couldn't record the send receipt, so nothing was sent. Try again.",
+  "senderUnsubscribe.error.noInfo": "This sender's email has no unsubscribe information.",
+  "senderUnsubscribe.error.notFound": "This email is no longer here.",
+  "senderUnsubscribe.error.failed": "Couldn't unsubscribe. Try again.",
+  "senderUnsubscribe.toast.done": "Unsubscribed.",
+  "senderUnsubscribe.toast.doneArchived": "Unsubscribed. Archiving {count} emails.",
+  "senderUnsubscribe.toast.doneArchiveBusy":
+    "Unsubscribed. Another clean-up is still running, so nothing was archived. Try again later.",
+  "senderUnsubscribe.toast.link": "Opened the list's unsubscribe page. Finish there.",
+  "senderUnsubscribe.toast.linkArchived":
+    "Opened the list's unsubscribe page. Archiving {count} emails.",
+  "senderUnsubscribe.error.cannotSend":
+    "This list unsubscribes by email, and this account can't send from Klorn. Unsubscribe in that account's own mail app.",
+  "senderUnsubscribe.error.recipientChanged":
+    "This list now unsubscribes by email to a different address. Nothing was sent. Review it again.",
+  "senderUnsubscribe.toast.doneArchiveFailed":
+    "Unsubscribed. The archive didn't run; archive them from the mail list.",
   // Legacy chrome, command palette, Mail v1 and briefing copy (UI audit 2026-10-15).
   "assistantDock.open": "Open assistant",
   "commandPalette.approvalsHint": "What's waiting for your approval",

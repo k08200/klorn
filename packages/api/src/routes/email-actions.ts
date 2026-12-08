@@ -22,22 +22,15 @@ import type { FastifyInstance, FastifyReply } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
 import { MAIL_CLEANUP_FLAGS, mailCleanupLive, mailSpamActionsOpenTo } from "../config.js";
 import { prisma } from "../db.js";
-import {
-  MAIL_ACTIONS,
-  type MailAction,
-  MailActionBusyError,
-  MailActionNotStartedError,
-} from "../mail/mail-action-ledger.js";
+import { MAIL_ACTIONS, type MailAction } from "../mail/mail-action-ledger.js";
 import {
   cancelPlan,
-  consumePlan,
   createPlan,
-  linkPlanBatch,
   type MailSelector,
   PLAN_REFUSAL_MESSAGE,
-  releasePlan,
   resolveSelector,
 } from "../mail/mail-action-plan.js";
+import { confirmPlan } from "../mail/mail-action-plan-run.js";
 import { undoMailBatch } from "../mail/mail-action-undo.js";
 import { executeMailAction, resumeStaleBatches } from "../mail/mail-actions.js";
 import { captureDbFailure } from "../report-db-failure.js";
@@ -122,6 +115,7 @@ const MESSAGES: Record<string, string> = {
   BATCH_RUNNING: "This clean-up is still running.",
   ALREADY_UNDONE: "This clean-up was already undone.",
   UNDO_EXPIRED: "This clean-up can no longer be undone.",
+  NOT_UNDOABLE: "An unsubscribe cannot be undone.",
   INVALID_REQUEST: "Send either an action with ids, or a plan id with its hash.",
   UNDO_RUNNING: "This clean-up is being undone.",
 };
@@ -137,30 +131,9 @@ function actionOpen(userId: string, action: MailAction): boolean {
 
 async function runPlan(userId: string, planId: string, idsHash: string, reply: FastifyReply) {
   // The flag is checked before the plan is consumed, so a refusal never burns it.
-  const claim = await consumePlan(userId, planId, idsHash, (action) => actionOpen(userId, action));
-  if (!claim.ok) return fail(reply, claim.code === "NOT_FOUND" ? 404 : 409, claim.code);
-  let result: Awaited<ReturnType<typeof executeMailAction>>;
-  try {
-    result = await executeMailAction({
-      userId,
-      action: claim.action,
-      source: claim.source,
-      emailIds: claim.ids,
-      explicit: false,
-      planId,
-      planGuard: { includeStarred: claim.includeStarred },
-    });
-  } catch (err) {
-    // Nothing ran (busy, or it failed before its batch was written): the plan goes
-    // back, so the user can confirm it again. A failure after its batch exists
-    // keeps the plan used, so the same mails never run twice.
-    if (err instanceof MailActionBusyError || err instanceof MailActionNotStartedError) {
-      await releasePlan(userId, planId, claim.consumedAt);
-    }
-    if (err instanceof MailActionBusyError) return fail(reply, 409, "BATCH_RUNNING");
-    throw err;
-  }
-  if (result.batchId) await linkPlanBatch(userId, planId, result.batchId);
+  const run = await confirmPlan(userId, planId, idsHash, (action) => actionOpen(userId, action));
+  if (!run.ok) return fail(reply, run.code === "NOT_FOUND" ? 404 : 409, run.code);
+  const result = run.result;
   return reply.code(result.status === "RUNNING" ? 202 : 200).send({ success: true, data: result });
 }
 

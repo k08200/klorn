@@ -14,6 +14,7 @@ const oneClickMock = vi.hoisted(() => vi.fn());
 const sendEmailMock = vi.hoisted(() => vi.fn(async () => ({ success: true })));
 const receiptCreate = vi.hoisted(() => vi.fn(async () => ({ id: "rcpt-1" })));
 const receiptUpdateMany = vi.hoisted(() => vi.fn(async () => ({ count: 1 })));
+const batchCreate = vi.hoisted(() => vi.fn(async (_args: unknown) => ({ id: "ledger-1" })));
 
 // The mailto unsubscribe leaves from the user's account; it must be recorded as
 // an unsubscribe, never as mail the user wrote to that list.
@@ -35,6 +36,8 @@ vi.mock("../db.js", () => {
     },
     attentionItem: { findMany: vi.fn(async () => []) },
     sendReceipt: { create: receiptCreate, updateMany: receiptUpdateMany },
+    mailActionBatch: { create: batchCreate },
+    linkedInboxAccount: { findMany: vi.fn(async () => []) },
     emailRule: { findMany: vi.fn(async () => []) },
     user: { findUnique: vi.fn(async () => ({ id: "user-1", plan: "FREE", role: "USER" })) },
     device: {
@@ -88,7 +91,60 @@ beforeEach(() => {
   receiptCreate.mockReset();
   receiptCreate.mockResolvedValue({ id: "rcpt-1" });
   receiptUpdateMany.mockClear();
+  batchCreate.mockClear();
   delete process.env.MANUAL_SEND_RECEIPTS_ENABLED;
+  vi.unstubAllEnvs();
+});
+
+describe("POST /api/email/:id/unsubscribe in the mail action ledger (PR5)", () => {
+  it("records a done unsubscribe as a non-undoable batch while the combined feature is on", async () => {
+    vi.stubEnv("MAIL_CLEANUP_ENABLED", "true");
+    vi.stubEnv("LIST_UNSUBSCRIBE_ALL_PROVIDERS", "true");
+    emailFindFirst.mockResolvedValue(
+      unsubEmail({
+        gmailId: "g1",
+        listUnsubscribeUrl: "https://x.com/u",
+        listUnsubscribeOneClick: true,
+      }),
+    );
+    oneClickMock.mockResolvedValue({ ok: true });
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/email/e1/unsubscribe",
+      headers: auth(),
+    });
+
+    // The response is the route's own shape, unchanged (the Mac app reads it).
+    expect(res.json()).toEqual({ method: "one-click", done: true });
+    expect(batchCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ userId: "user-1", action: "unsubscribe", status: "DONE" }),
+      }),
+    );
+    await app.close();
+  });
+
+  it("writes nothing to the ledger with the flags off (identity)", async () => {
+    emailFindFirst.mockResolvedValue(
+      unsubEmail({
+        gmailId: "g1",
+        listUnsubscribeUrl: "https://x.com/u",
+        listUnsubscribeOneClick: true,
+      }),
+    );
+    oneClickMock.mockResolvedValue({ ok: true });
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/email/e1/unsubscribe",
+      headers: auth(),
+    });
+
+    expect(res.json()).toEqual({ method: "one-click", done: true });
+    expect(batchCreate).not.toHaveBeenCalled();
+    await app.close();
+  });
 });
 
 describe("POST /api/email/:id/unsubscribe", () => {
