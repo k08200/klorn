@@ -660,33 +660,47 @@ async function reconcileInboxScope(
   // Re-checked against THIS account's client, so a foreign gmailId would 404 there.
   const remaining = await prisma.emailMessage.findMany({
     where: scope,
-    select: { gmailId: true },
+    select: { gmailId: true, isRead: true, isStarred: true, labels: true },
     orderBy: { receivedAt: "desc" },
     take: RECONCILE_REFRESH_CAP,
   });
-  const updated = await refreshReadStatus(
-    gmail,
-    userId,
-    remaining.map((e) => e.gmailId),
-  );
+  const updated = await refreshReadStatus(gmail, userId, remaining);
 
   return { removed, updated };
 }
 
+type StoredReadStatus = { gmailId: string; isRead: boolean; isStarred: boolean; labels: string[] };
+
+function sameReadStatus(
+  stored: StoredReadStatus,
+  next: Omit<StoredReadStatus, "gmailId">,
+): boolean {
+  return (
+    stored.isRead === next.isRead &&
+    stored.isStarred === next.isStarred &&
+    stored.labels.length === next.labels.length &&
+    stored.labels.every((label, i) => label === next.labels[i])
+  );
+}
+
 /**
- * Refresh read/star/labels for each given Gmail id via a minimal messages.get,
- * with bounded concurrency. Returns the count of rows actually updated. A
- * message deleted between the list and the get is skipped silently — that is an
- * expected race, not a failure.
+ * Refresh read/star/labels for each stored row via a minimal messages.get,
+ * with bounded concurrency. Returns the count of rows refreshed (checked against
+ * Gmail and current in the DB). A row whose state did not move is not written:
+ * the refresh runs every 30 minutes over the 500 most recent rows, and writing
+ * each one back was ~77k UPDATEs a day of outbound SQL. A message deleted
+ * between the list and the get is skipped silently — that is an expected race,
+ * not a failure.
  */
 async function refreshReadStatus(
   gmail: gmail_v1.Gmail,
   userId: string,
-  gmailIds: string[],
+  rows: StoredReadStatus[],
 ): Promise<number> {
   const sem = new Semaphore(RECONCILE_CONCURRENCY);
   const results = await sem.all<number>(
-    gmailIds.map((gmailId) => async () => {
+    rows.map((row) => async () => {
+      const { gmailId } = row;
       try {
         const detail = await gmail.users.messages.get({
           userId: "me",
@@ -694,13 +708,15 @@ async function refreshReadStatus(
           format: "minimal",
         });
         const labelIds = detail.data.labelIds || [];
+        const next = {
+          isRead: !labelIds.includes("UNREAD"),
+          isStarred: labelIds.includes("STARRED"),
+          labels: labelIds,
+        };
+        if (sameReadStatus(row, next)) return 1;
         const result = await prisma.emailMessage.updateMany({
           where: { userId, gmailId },
-          data: {
-            isRead: !labelIds.includes("UNREAD"),
-            isStarred: labelIds.includes("STARRED"),
-            labels: labelIds,
-          },
+          data: next,
         });
         return result.count > 0 ? 1 : 0;
       } catch (err) {
