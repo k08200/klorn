@@ -1,0 +1,279 @@
+/**
+ * Strict busy read for one linked Outlook account: every calendar it has, read
+ * event by event over the window, or "could not read".
+ *
+ * - The calendars are the union of /me/calendars and the calendars of every
+ *   calendar group, so a calendar filed under another group is never missed.
+ *   Every page of every list is read; a list that never ends is too large.
+ * - Each calendar is read through its calendarView, every page. getSchedule is
+ *   not used: it covers only the default calendar, Graph does not offer it for
+ *   personal accounts, and it gives no event IDs to exclude by.
+ * - An event is busy unless it is cancelled, shown as free or working elsewhere,
+ *   or declined by the user. Tentative, out of office and unknown are busy, all
+ *   day ones included.
+ * - Every request has a time limit within one deadline for the whole read. A
+ *   401 gets the one token renewal every Outlook read gets (see `withToken`);
+ *   nothing here flags or changes the user's connection.
+ *
+ * Docs: https://learn.microsoft.com/graph/api/user-list-calendars ,
+ * https://learn.microsoft.com/graph/api/calendargroup-list-calendars ,
+ * https://learn.microsoft.com/graph/api/calendar-list-calendarview
+ */
+
+import { naiveLocalToUtc } from "../../google-calendar-time.js";
+import { type GraphEvent, instantOf } from "../calendar-providers/outlook-events.js";
+import { GRAPH_BASE_URL, nextLinkOf } from "../calendar-providers/outlook-graph.js";
+import { ianaZoneOf } from "../calendar-providers/outlook-time-zones.js";
+import {
+  type BusySource,
+  type BusyWindow,
+  type ExcludedEvent,
+  failureReason,
+  type ReadCalendar,
+  type StrictBusyInterval,
+  type StrictBusyResult,
+  StrictReadError,
+  unreadable,
+} from "./types.js";
+
+const REQUEST_TIMEOUT_MS = 10_000;
+/** Busy intervals (or listed events) kept across one read before it gives up, as for Google. */
+const MAX_BUSY_INTERVALS = 50_000;
+const MAX_LIST_PAGES = 20;
+/** calendarView's `$top` ceiling. */
+const EVENT_PAGE_SIZE = 1000;
+const MAX_EVENT_PAGES = 50;
+const UTC = "UTC";
+const HOUR_MS = 3_600_000;
+/** The furthest any zone is ahead of / behind UTC: a date in an unknown zone spans these. */
+const MAX_AHEAD_MS = 14 * HOUR_MS;
+const MAX_BEHIND_MS = 12 * HOUR_MS;
+const NOT_BUSY_SHOW_AS: ReadonlySet<string> = new Set(["free", "workingElsewhere"]);
+const ISO_DATE = /^(\d{4}-\d{2}-\d{2})T/;
+/** The wall-clock time an all-day event starts at, in the zone it was created in. */
+const MIDNIGHT = /T00:00(?::00(?:\.0+)?)?$/;
+const EVENT_SELECT =
+  "id,isAllDay,isCancelled,isOrganizer,showAs,responseStatus,start,end,originalStartTimeZone,originalEndTimeZone";
+
+/** One Graph GET with the account's token, times answered in UTC. Rejects on a non-2xx. */
+export interface OutlookBusyApi {
+  get(url: string, timeoutMs: number): Promise<unknown>;
+}
+
+interface GraphPage<T> {
+  readonly value?: readonly T[] | null;
+  readonly "@odata.nextLink"?: unknown;
+}
+
+interface BusyEvent extends GraphEvent {
+  readonly isOrganizer?: boolean | null;
+  readonly responseStatus?: { readonly response?: string | null } | null;
+}
+
+interface Reader {
+  api: OutlookBusyApi;
+  window: BusyWindow;
+  deadline: number;
+  intervals: number;
+}
+
+type Interval = { start: Date; end: Date };
+
+/**
+ * Read one Outlook account strictly. `deadline` (epoch ms) bounds the whole
+ * read: no request starts after it and none is given more time than is left.
+ */
+export async function readOutlookBusyStrict(
+  api: OutlookBusyApi,
+  source: BusySource,
+  window: BusyWindow,
+  exclude: readonly ExcludedEvent[],
+  deadline: number,
+): Promise<StrictBusyResult> {
+  const reader: Reader = { api, window, deadline, intervals: 0 };
+  try {
+    const calendarIds = await listAllCalendars(reader);
+    if (calendarIds.length === 0) return unreadable(source, "no-calendars");
+    const excludedBy = excludedIdsByCalendar(source, exclude, calendarIds);
+    const busy: StrictBusyInterval[] = [];
+    const read: ReadCalendar[] = [];
+    for (const calendarId of calendarIds) {
+      const intervals = await calendarBusy(reader, calendarId, excludedBy.get(calendarId));
+      busy.push(...intervals.map((interval) => ({ ...interval, source })));
+      read.push({ source, calendarId, via: "events" });
+    }
+    return { ok: true, busy, read };
+  } catch (err) {
+    return unreadable(source, failureReason(err));
+  }
+}
+
+/** The time limit for the next request: 10 seconds, cut to what the read has left. */
+function timeLeft(reader: Reader): number {
+  const left = reader.deadline - Date.now();
+  if (left <= 0) throw new StrictReadError("timeout");
+  return Math.min(REQUEST_TIMEOUT_MS, left);
+}
+
+/** Count items as they are kept, so a huge calendar stops the read instead of memory. */
+function keep(reader: Reader, count: number): void {
+  reader.intervals += count;
+  if (reader.intervals > MAX_BUSY_INTERVALS) throw new StrictReadError("too-large");
+}
+
+/** Every item of a paged Graph list; a list longer than `maxPages` is too large. */
+async function readAllPages<T>(reader: Reader, firstUrl: string, maxPages: number): Promise<T[]> {
+  const items: T[] = [];
+  let url: string | null = firstUrl;
+  for (let page = 0; url !== null; page++) {
+    if (page >= maxPages) throw new StrictReadError("too-large");
+    const body = (await reader.api.get(url, timeLeft(reader))) as GraphPage<T>;
+    items.push(...(body.value ?? []));
+    url = nextLinkOf(body);
+  }
+  return items;
+}
+
+function idsOf(items: readonly { id?: string | null }[]): string[] {
+  return items.flatMap((item) => (item.id ? [item.id] : []));
+}
+
+/** The union of the top-level calendars and every group's, in the order first listed. */
+async function listAllCalendars(reader: Reader): Promise<string[]> {
+  const topLevel = await readAllPages<{ id?: string | null }>(
+    reader,
+    `${GRAPH_BASE_URL}/me/calendars?$select=id`,
+    MAX_LIST_PAGES,
+  );
+  const groups = await readAllPages<{ id?: string | null }>(
+    reader,
+    `${GRAPH_BASE_URL}/me/calendarGroups?$select=id`,
+    MAX_LIST_PAGES,
+  );
+  const ids = idsOf(topLevel);
+  for (const groupId of idsOf(groups)) {
+    const inGroup = await readAllPages<{ id?: string | null }>(
+      reader,
+      `${GRAPH_BASE_URL}/me/calendarGroups/${encodeURIComponent(groupId)}/calendars?$select=id`,
+      MAX_LIST_PAGES,
+    );
+    ids.push(...idsOf(inGroup));
+  }
+  return [...new Set(ids)];
+}
+
+/**
+ * Excluded event IDs per listed calendar of this account. An exclusion for a
+ * calendar the account doesn't list can't be honoured, so the read is
+ * incomplete rather than quietly wrong.
+ */
+function excludedIdsByCalendar(
+  source: BusySource,
+  exclude: readonly ExcludedEvent[],
+  calendarIds: readonly string[],
+): Map<string, Set<string>> {
+  const listed = new Set(calendarIds);
+  const byCalendar = new Map<string, Set<string>>();
+  for (const entry of exclude) {
+    if (entry.source !== source) continue;
+    if (!listed.has(entry.calendarId)) throw new StrictReadError("incomplete");
+    const ids = byCalendar.get(entry.calendarId) ?? new Set<string>();
+    byCalendar.set(entry.calendarId, new Set([...ids, entry.eventId]));
+  }
+  return byCalendar;
+}
+
+function calendarViewUrl(window: BusyWindow, calendarId: string): string {
+  return (
+    `${GRAPH_BASE_URL}/me/calendars/${encodeURIComponent(calendarId)}/calendarView` +
+    `?startDateTime=${encodeURIComponent(window.timeMin.toISOString())}` +
+    `&endDateTime=${encodeURIComponent(window.timeMax.toISOString())}` +
+    `&$top=${EVENT_PAGE_SIZE}&$select=${EVENT_SELECT}`
+  );
+}
+
+async function calendarBusy(
+  reader: Reader,
+  calendarId: string,
+  excludedIds: ReadonlySet<string> | undefined,
+): Promise<Interval[]> {
+  const busy: Interval[] = [];
+  let url: string | null = calendarViewUrl(reader.window, calendarId);
+  for (let page = 0; url !== null; page++) {
+    if (page >= MAX_EVENT_PAGES) throw new StrictReadError("too-large");
+    const body = (await reader.api.get(url, timeLeft(reader))) as GraphPage<BusyEvent>;
+    const events = body.value ?? [];
+    keep(reader, events.length);
+    for (const event of events) {
+      if (!countsAsBusy(event, excludedIds)) continue;
+      const interval = event.isAllDay === true ? allDayInterval(event) : timedInterval(event);
+      if (interval) busy.push(interval);
+    }
+    url = nextLinkOf(body);
+  }
+  return busy;
+}
+
+/**
+ * Cancelled, free, working-elsewhere and declined events are not busy. An
+ * excluded ID is dropped only by its exact ID and only on an event the user
+ * organizes (Klorn's own hold); an invite that carries the same ID stays busy.
+ */
+function countsAsBusy(event: BusyEvent, excludedIds: ReadonlySet<string> | undefined): boolean {
+  if (event.isCancelled === true) return false;
+  if (NOT_BUSY_SHOW_AS.has(event.showAs ?? "")) return false;
+  if (event.responseStatus?.response === "declined") return false;
+  return !(excludedIds && event.id && excludedIds.has(event.id) && event.isOrganizer === true);
+}
+
+/**
+ * A busy interval, or null for a zero-length one (no time taken). Unreadable
+ * times and an end before the start make the read incomplete.
+ */
+function checkedInterval(start: Date | null, end: Date | null): Interval | null {
+  if (
+    !start ||
+    !end ||
+    Number.isNaN(start.getTime()) ||
+    Number.isNaN(end.getTime()) ||
+    end < start
+  ) {
+    throw new StrictReadError("incomplete");
+  }
+  return start.getTime() === end.getTime() ? null : { start, end };
+}
+
+function timedInterval(event: BusyEvent): Interval | null {
+  return checkedInterval(instantOf(event.start, UTC), instantOf(event.end, UTC));
+}
+
+/**
+ * An all-day event runs midnight to midnight in the zone it was created in.
+ * - A value Graph already moved into UTC (no longer midnight) is that instant.
+ * - A midnight value is placed in the original zone (a Windows name).
+ * - A midnight value in a zone that can't be named covers its dates in every
+ *   zone: from the first date's midnight at UTC+14 to the end date's at UTC-12.
+ *   Too wide is busy time that may be free; too narrow could book over it.
+ */
+function allDayInterval(event: BusyEvent): Interval | null {
+  const startZone = event.originalStartTimeZone;
+  const endZone = event.originalEndTimeZone ?? startZone;
+  return checkedInterval(
+    allDayEdge(event.start, startZone, -MAX_AHEAD_MS),
+    allDayEdge(event.end, endZone, MAX_BEHIND_MS),
+  );
+}
+
+function allDayEdge(
+  value: GraphEvent["start"],
+  originalZone: string | null | undefined,
+  unknownZoneShiftMs: number,
+): Date | null {
+  const dateTime = value?.dateTime ?? "";
+  if (!MIDNIGHT.test(dateTime)) return instantOf(value, UTC);
+  const date = dateTime.match(ISO_DATE)?.[1];
+  if (!date) return null;
+  const zone = ianaZoneOf(originalZone);
+  if (zone) return naiveLocalToUtc(`${date}T00:00`, zone);
+  return new Date(Date.parse(`${date}T00:00:00Z`) + unknownZoneShiftMs);
+}

@@ -4,12 +4,14 @@
  * caller yet; booking will be its first user.
  *
  * Sources, in order:
- * - every linked calendar account, whatever its state. Outlook, iCloud, NAVER
- *   and device calendars are not read yet, so any of them makes the whole read
- *   unreadable; a linked Google account waiting for reconnection does too.
+ * - every linked calendar account, whatever its state. iCloud, NAVER and device
+ *   calendars are not read yet, and Outlook is read only while its flags are on,
+ *   so any of them otherwise makes the whole read unreadable; a linked account
+ *   waiting for reconnection does too.
  * - the user's Google login (UserToken), when there is one. A login that exists
  *   but can't be used is unreadable, never skipped.
- * - each linked Google account, through the same strict Google reader.
+ * - each linked account in the order it was linked: Google through the strict
+ *   Google reader, Outlook through the strict Outlook reader.
  * - Klorn's own local events (rows). These alone are not a calendar: with no
  *   external calendar at all the answer is "no-calendars".
  *
@@ -18,13 +20,21 @@
 
 import type { CalendarProvider } from "@prisma/client";
 import { google } from "googleapis";
+import { outlookCalendarEnabled } from "../../config.js";
 import { prisma } from "../../db.js";
 import { buildLinkedCalendarClient, getAuthedClient } from "../../mail/gmail.js";
+import { withToken } from "../calendar-providers/outlook.js";
+import { graphRequest } from "../calendar-providers/outlook-graph.js";
+import {
+  createOutlookCalendarTokenSource,
+  type OutlookCalendarTokenSource,
+} from "../calendar-providers/outlook-token.js";
 import {
   DEFAULT_READ_BUDGET_MS,
   type GoogleBusyApi,
   readGoogleBusyStrict,
 } from "./google-busy-strict.js";
+import { type OutlookBusyApi, readOutlookBusyStrict } from "./outlook-busy-strict.js";
 import {
   type BusyWindow,
   type ExcludedEvent,
@@ -58,6 +68,9 @@ export interface StrictBusyDeps {
   primaryGoogle(userId: string): Promise<GoogleBusyApi | "none" | null>;
   linkedAccounts(userId: string): Promise<StrictLinkedAccount[]>;
   linkedGoogle(userId: string, account: StrictLinkedAccount): Promise<GoogleBusyApi | null>;
+  linkedOutlook(userId: string, account: StrictLinkedAccount): Promise<OutlookBusyApi | null>;
+  /** Whether Outlook calendars are switched on (read per call, so a flip needs no restart). */
+  outlookEnabled(): boolean;
   localEvents(userId: string, window: BusyWindow): Promise<LocalEventRow[]>;
 }
 
@@ -82,7 +95,7 @@ export async function readBusyStrict(
   } catch (err) {
     return unreadable("linked", failureReason(err));
   }
-  const blocked = firstUnreadableAccount(accounts);
+  const blocked = firstUnreadableAccount(accounts, deps.outlookEnabled());
   if (blocked) return blocked;
 
   let primary: GoogleBusyApi | "none" | null;
@@ -96,15 +109,16 @@ export async function readBusyStrict(
 
   const busy: StrictBusyInterval[] = [];
   const read: ReadCalendar[] = [];
-  const googleAccounts: Array<{ source: string; api: () => Promise<GoogleBusyApi | null> }> = [
-    ...(primary === "none" ? [] : [{ source: PRIMARY_SOURCE, api: async () => primary }]),
-    ...accounts.map((account) => ({
-      source: `google:${account.id}`,
-      api: () => deps.linkedGoogle(userId, account),
-    })),
+  const readers: Array<() => Promise<StrictBusyResult>> = [
+    ...(primary === "none"
+      ? []
+      : [() => readOneGoogle(PRIMARY_SOURCE, async () => primary, window, exclude, deadline)]),
+    ...accounts.map(
+      (account) => () => readLinked(deps, userId, account, window, exclude, deadline),
+    ),
   ];
-  for (const { source, api } of googleAccounts) {
-    const result = await readOneGoogle(source, api, window, exclude, deadline);
+  for (const readOne of readers) {
+    const result = await readOne();
     if (!result.ok) return result;
     busy.push(...result.busy);
     read.push(...result.read);
@@ -125,14 +139,62 @@ function validWindow({ timeMin, timeMax }: BusyWindow): boolean {
   return max - min <= MAX_WINDOW_DAYS * DAY_MS;
 }
 
-/** Outlook, CalDAV and device calendars aren't read yet; a Google account awaiting reconnection can't be. */
-function firstUnreadableAccount(accounts: readonly StrictLinkedAccount[]): StrictBusyResult | null {
+/** CalDAV and device calendars aren't read yet, nor Outlook while it is off; an account awaiting reconnection can't be. */
+function firstUnreadableAccount(
+  accounts: readonly StrictLinkedAccount[],
+  outlookEnabled: boolean,
+): StrictBusyResult | null {
   for (const account of accounts) {
-    const source = `${account.provider.toLowerCase()}:${account.id}`;
-    if (account.provider !== "GOOGLE") return unreadable(source, "unsupported");
+    const source = linkedSource(account);
+    const readable =
+      account.provider === "GOOGLE" || (account.provider === "OUTLOOK" && outlookEnabled);
+    if (!readable) return unreadable(source, "unsupported");
     if (account.needsReconnect) return unreadable(source, "needs-reconnect");
   }
   return null;
+}
+
+function linkedSource(account: StrictLinkedAccount): string {
+  return `${account.provider.toLowerCase()}:${account.id}`;
+}
+
+/** One linked account through its provider's strict reader (only Google and Outlook get this far). */
+function readLinked(
+  deps: StrictBusyDeps,
+  userId: string,
+  account: StrictLinkedAccount,
+  window: BusyWindow,
+  exclude: readonly ExcludedEvent[],
+  deadline: number,
+): Promise<StrictBusyResult> {
+  const source = linkedSource(account);
+  if (account.provider === "OUTLOOK") {
+    return readOneOutlook(
+      source,
+      () => deps.linkedOutlook(userId, account),
+      window,
+      exclude,
+      deadline,
+    );
+  }
+  return readOneGoogle(source, () => deps.linkedGoogle(userId, account), window, exclude, deadline);
+}
+
+async function readOneOutlook(
+  source: string,
+  connect: () => Promise<OutlookBusyApi | null>,
+  window: BusyWindow,
+  exclude: readonly ExcludedEvent[],
+  deadline: number,
+): Promise<StrictBusyResult> {
+  let api: OutlookBusyApi | null;
+  try {
+    api = await connect();
+  } catch (err) {
+    return unreadable(source, failureReason(err));
+  }
+  if (!api) return unreadable(source, "not-connected");
+  return readOutlookBusyStrict(api, source, window, exclude, deadline);
 }
 
 async function readOneGoogle(
@@ -189,6 +251,16 @@ function googleBusyApi(auth: GoogleAuth): GoogleBusyApi {
   };
 }
 
+/** Graph GETs with the account's token (one renewal on a 401), times answered in UTC. */
+function outlookBusyApi(tokens: OutlookCalendarTokenSource): OutlookBusyApi {
+  return {
+    get: (url, timeoutMs) =>
+      withToken(tokens, (token) =>
+        graphRequest<unknown>(token, url, { method: "GET", timeZone: "UTC", timeoutMs }),
+      ),
+  };
+}
+
 const defaultDeps: StrictBusyDeps = {
   async primaryGoogle(userId) {
     const login = await prisma.userToken.findFirst({
@@ -216,6 +288,16 @@ const defaultDeps: StrictBusyDeps = {
     const linked = buildLinkedCalendarClient(userId, row, { markUnusable: false });
     return linked ? googleBusyApi(linked.client) : null;
   },
+  async linkedOutlook(userId, account) {
+    const row = await prisma.linkedCalendarAccount.findFirst({
+      where: { id: account.id, userId, provider: "OUTLOOK" },
+    });
+    if (!row) return null;
+    // markUnusable: false: unusable tokens are a reason here, never a reconnect flag.
+    const tokens = createOutlookCalendarTokenSource(userId, row, { markUnusable: false });
+    return tokens ? outlookBusyApi(tokens) : null;
+  },
+  outlookEnabled: outlookCalendarEnabled,
   localEvents(userId, window) {
     // All-day local rows count as busy: rows record no free/busy, and the safe
     // side of an unknown is busy.

@@ -27,6 +27,29 @@ describe("failureReason", () => {
       { response: { status: 403, data: { error: { errors: "x" } } }, message: "Forbidden" },
       "forbidden",
     ],
+    // Microsoft Graph errors carry the status on the error itself (GraphRequestError).
+    ["a Graph 401", { status: 401, message: "Microsoft Graph request failed: http 401" }, "auth"],
+    [
+      "a Graph 403",
+      { status: 403, message: "Microsoft Graph request failed: http 403 ErrorAccessDenied" },
+      "forbidden",
+    ],
+    [
+      "a Graph 429 throttle",
+      { status: 429, message: "Microsoft Graph request failed: http 429" },
+      "error",
+    ],
+    [
+      "a Graph 404",
+      { status: 404, message: "Microsoft Graph request failed: http 404 ErrorItemNotFound" },
+      "error",
+    ],
+    [
+      "a Microsoft refresh refused as invalid_grant",
+      { code: "invalid_grant", message: "invalid_grant: Microsoft token refresh failed" },
+      "auth",
+    ],
+    ["a status that is not a number", { status: "401", message: "odd" }, "error"],
     [
       "a 403 whose errors holds a null entry",
       {
