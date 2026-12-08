@@ -10,6 +10,18 @@ import { localEventSource } from "./pim/calendar-rows.js";
 import { captureDbFailure, dbFailureFacts, logDbFailure } from "./report-db-failure.js";
 
 /**
+ * Every JWT_SECRET value that ships in this repo: `.env.example`,
+ * `.env.selfhost.example` and the dev fallback below. All are public, so outside
+ * dev/test they are refused exactly like an unset secret. Keep in sync with
+ * PLACEHOLDERS in packages/cli/src/checks/env-checks.ts.
+ */
+const PUBLIC_JWT_SECRET_PLACEHOLDERS: ReadonlySet<string> = new Set([
+  "change-me-in-production",
+  "change-me-long-random-string",
+  "klorn-dev-secret-do-not-use-in-production",
+]);
+
+/**
  * The signing secret for every JWT. Falls back to a hardcoded string that is
  * PUBLIC in this repo — so that fallback may only ever be reached in
  * development/test. Any other environment with no JWT_SECRET throws at load:
@@ -20,7 +32,16 @@ import { captureDbFailure, dbFailureFacts, logDbFailure } from "./report-db-fail
  */
 export function resolveEffectiveJwtSecret(): string {
   const secret = process.env.JWT_SECRET;
-  if (secret) return secret;
+  if (secret) {
+    if (!isDevOrTestEnv() && PUBLIC_JWT_SECRET_PLACEHOLDERS.has(secret.trim())) {
+      throw new Error(
+        `JWT_SECRET is still the example value from this repo (NODE_ENV is "${process.env.NODE_ENV ?? "unset"}"). ` +
+          "That value is public, so anyone could forge a session token. " +
+          "Generate your own with `openssl rand -hex 32` and set it as JWT_SECRET.",
+      );
+    }
+    return secret;
+  }
   if (!isDevOrTestEnv()) {
     throw new Error(
       `JWT_SECRET must be set when NODE_ENV is "${process.env.NODE_ENV ?? "unset"}". ` +
