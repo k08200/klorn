@@ -35,6 +35,27 @@ export function resolveNotificationLanguage(raw: string | null | undefined): Not
   return toShippedLanguage(raw);
 }
 
+interface BillingCopy {
+  welcomeTitle: string;
+  /** First activation of a subscription that starts with the free trial. */
+  welcomeTrialBody: string;
+  /** First activation of a subscription that is paid from day one. */
+  welcomeBody: string;
+  canceledTitle: string;
+  canceledBody: string;
+  paymentFailedTitle: string;
+  /** transaction.payment_failed: one payment attempt failed. */
+  paymentFailedBody: string;
+  /** subscription past_due: the webhook has moved the account to FREE. */
+  pastDueBody: string;
+  pausedTitle: string;
+  pausedBody: string;
+  /** RevenueCat BILLING_ISSUE: the app store holds the payment method and a grace period runs. */
+  storePaymentIssueBody: string;
+  teamPaymentFailedTitle: string;
+  teamPaymentFailedBody: string;
+}
+
 interface NotificationCopy {
   unknownSender: string;
   newMail: string;
@@ -69,6 +90,12 @@ interface NotificationCopy {
   messagesWhileClosed: (count: number | string) => string;
   messagesDuringQuietHours: (count: number | string) => string;
   actionComplete: { title: string; body: (action: string) => string };
+  /**
+   * Billing notices from the payment webhooks (routes/webhook.ts). Their links
+   * land on /billing, which shows "Update payment method" for a past_due
+   * subscription (web lib/subscription.ts planAction), never the trial upsell.
+   */
+  billing: BillingCopy;
   tools: Record<
     string,
     {
@@ -89,6 +116,28 @@ const EN: NotificationCopy = {
   messagesWhileClosed: (count) => `${count} urgent messages while Klorn was closed`,
   messagesDuringQuietHours: (count) => `${count} urgent messages during quiet hours`,
   actionComplete: { title: "Action complete", body: (action) => `${action} finished.` },
+  billing: {
+    welcomeTitle: "Welcome to Klorn Pro",
+    welcomeTrialBody:
+      "Your free trial has started. Cancel from Billing before it ends and you won't be charged.",
+    welcomeBody: "Pro is active. You can manage your subscription from Billing at any time.",
+    canceledTitle: "Subscription cancelled",
+    canceledBody:
+      "Your Klorn Pro subscription has ended, and your account is now on the Free plan.",
+    paymentFailedTitle: "Payment failed",
+    paymentFailedBody:
+      "Your latest Klorn Pro payment didn't go through. Update your payment method in Billing.",
+    pastDueBody:
+      "A Klorn Pro payment didn't go through, so your account is on the Free plan until it does. Update your payment method in Billing to restore Pro.",
+    pausedTitle: "Subscription paused",
+    pausedBody:
+      "Your Klorn Pro subscription is paused, so your account is on the Free plan. Manage it from Billing.",
+    storePaymentIssueBody:
+      "Your Klorn Pro payment through the app store didn't go through. Update the payment method in your app store account to keep Pro.",
+    teamPaymentFailedTitle: "Team payment failed",
+    teamPaymentFailedBody:
+      "The latest payment for your team's seats failed. Update the payment method to keep the seats.",
+  },
   tools: {
     send_email: { title: "Email sent", body: (v) => `Sent "${v.subject}" to ${v.to}.` },
     draft_email: {
@@ -137,6 +186,27 @@ const KO: NotificationCopy = {
   messagesWhileClosed: (count) => `Klorn이 꺼져 있는 동안 긴급 메시지 ${count}건`,
   messagesDuringQuietHours: (count) => `방해 금지 시간 동안 긴급 메시지 ${count}건`,
   actionComplete: { title: "작업 완료", body: (action) => `${action} 작업을 마쳤습니다.` },
+  billing: {
+    welcomeTitle: "Klorn Pro에 오신 것을 환영합니다",
+    welcomeTrialBody:
+      "무료 체험이 시작되었습니다. 체험이 끝나기 전에 결제 화면에서 취소하면 요금이 청구되지 않습니다.",
+    welcomeBody: "Pro가 활성화되었습니다. 결제 화면에서 언제든 구독을 관리할 수 있습니다.",
+    canceledTitle: "구독이 취소되었습니다",
+    canceledBody: "Klorn Pro 구독이 종료되어 계정이 무료 플랜으로 전환되었습니다.",
+    paymentFailedTitle: "결제 실패",
+    paymentFailedBody:
+      "최근 Klorn Pro 결제가 처리되지 않았습니다. 결제 화면에서 결제 수단을 업데이트하세요.",
+    pastDueBody:
+      "Klorn Pro 결제가 처리되지 않아, 결제가 완료될 때까지 계정이 무료 플랜으로 전환되었습니다. 결제 화면에서 결제 수단을 업데이트하면 Pro가 복구됩니다.",
+    pausedTitle: "구독이 일시중지되었습니다",
+    pausedBody:
+      "Klorn Pro 구독이 일시중지되어 계정이 무료 플랜으로 전환되었습니다. 결제 화면에서 관리하세요.",
+    storePaymentIssueBody:
+      "앱 스토어를 통한 Klorn Pro 결제가 처리되지 않았습니다. Pro를 유지하려면 앱 스토어 계정에서 결제 수단을 업데이트하세요.",
+    teamPaymentFailedTitle: "팀 결제 실패",
+    teamPaymentFailedBody:
+      "팀 좌석의 최근 결제가 실패했습니다. 좌석을 유지하려면 결제 수단을 업데이트하세요.",
+  },
   tools: {
     send_email: { title: "메일 보냄", body: (v) => `"${v.subject}"을(를) ${v.to}에게 보냈습니다.` },
     draft_email: {
@@ -180,6 +250,23 @@ const ZH: NotificationCopy = {
   messagesWhileClosed: (count) => `Klorn 关闭期间有 ${count} 条紧急消息`,
   messagesDuringQuietHours: (count) => `免打扰时段内有 ${count} 条紧急消息`,
   actionComplete: { title: "操作完成", body: (action) => `${action} 已完成。` },
+  billing: {
+    welcomeTitle: "欢迎使用 Klorn Pro",
+    welcomeTrialBody: "免费试用已开始。在试用结束前通过“账单”页面取消，就不会扣款。",
+    welcomeBody: "Pro 已开通。你可以随时在“账单”页面管理订阅。",
+    canceledTitle: "订阅已取消",
+    canceledBody: "你的 Klorn Pro 订阅已结束，账户已转为免费版。",
+    paymentFailedTitle: "付款失败",
+    paymentFailedBody: "最近一次 Klorn Pro 付款未成功。请在“账单”页面更新支付方式。",
+    pastDueBody:
+      "一笔 Klorn Pro 付款未成功，付款完成前账户已转为免费版。请在“账单”页面更新支付方式以恢复 Pro。",
+    pausedTitle: "订阅已暂停",
+    pausedBody: "你的 Klorn Pro 订阅已暂停，账户已转为免费版。请在“账单”页面管理。",
+    storePaymentIssueBody:
+      "通过应用商店支付的 Klorn Pro 款项未成功。请在应用商店账户中更新支付方式，以继续使用 Pro。",
+    teamPaymentFailedTitle: "团队付款失败",
+    teamPaymentFailedBody: "团队席位的最近一次付款失败。请更新支付方式以保留席位。",
+  },
   tools: {
     send_email: { title: "邮件已发送", body: (v) => `已将“${v.subject}”发送给 ${v.to}。` },
     draft_email: {
