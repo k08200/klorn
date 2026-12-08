@@ -42,20 +42,20 @@ export default function InAppBrowserNotice() {
   return (
     <div
       role="alert"
-      className="mb-4 rounded-control border border-rose-400/30 bg-rose-500/10 px-3 py-3 text-role-caption leading-5 text-rose-100"
+      className="mb-4 rounded-control border border-state-warn-line bg-state-warn-bg px-3 py-3 text-role-caption leading-5 text-state-warn-ink"
     >
-      <p className="font-semibold text-rose-50">{t("inAppBrowser.title")}</p>
-      <p className="mt-1 text-rose-100/90">
+      <p className="font-semibold">{t("inAppBrowser.title")}</p>
+      <p className="mt-1">
         {t("inAppBrowser.body.before", { app: appName })}{" "}
         <span className="font-mono">403: disallowed_useragent</span>
         {t("inAppBrowser.body.middle")}{" "}
-        <span className="font-medium text-rose-50">{t("inAppBrowser.openInBrowser")}</span>{" "}
+        <span className="font-medium">{t("inAppBrowser.openInBrowser")}</span>{" "}
         {t("inAppBrowser.body.after")}
       </p>
       <button
         type="button"
         onClick={copyLink}
-        className="mt-2 inline-flex h-9 items-center rounded-control border border-rose-300/40 bg-rose-200/10 px-3 text-role-caption font-medium text-rose-50 transition hover:bg-rose-200/20"
+        className="focus-ring mt-2 inline-flex min-h-11 items-center rounded-control border border-state-warn-line px-3 text-role-caption font-medium underline-offset-2 hover:underline"
       >
         {copied ? t("inAppBrowser.copied") : t("inAppBrowser.copy")}
       </button>

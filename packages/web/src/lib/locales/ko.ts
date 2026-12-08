@@ -357,7 +357,6 @@ const ko: Record<string, string> = {
   "auth.passwordMinChars": "최소 {count}자 이상 입력해 주세요.",
   "auth.genericError": "문제가 발생했습니다.",
   "auth.formGroupLabel": "로그인 또는 계정 만들기",
-  "auth.destMemory": "메모리 설정",
   "auth.destUsage": "사용량 설정",
   "auth.destStatus": "시스템 상태",
   "auth.destFeedback": "메일 피드백",

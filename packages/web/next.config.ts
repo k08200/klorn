@@ -144,7 +144,7 @@ async function redirects() {
     { source: "/notes", destination: "/files", permanent: false },
     { source: "/contacts", destination: "/email/candidates", permanent: false },
     { source: "/reminders", destination: "/inbox", permanent: false },
-    { source: "/skills", destination: "/settings/memory", permanent: false },
+    { source: "/skills", destination: "/settings", permanent: false },
     { source: "/notifications", destination: "/briefing", permanent: false },
     { source: "/workspace", destination: "/files", permanent: false },
   ];

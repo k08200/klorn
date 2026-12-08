@@ -361,7 +361,6 @@ const en: Record<string, string> = {
   "auth.passwordMinChars": "Use at least {count} characters.",
   "auth.genericError": "Something went wrong.",
   "auth.formGroupLabel": "Sign in or create an account",
-  "auth.destMemory": "Memory settings",
   "auth.destUsage": "Usage settings",
   "auth.destStatus": "System status",
   "auth.destFeedback": "Mail feedback",

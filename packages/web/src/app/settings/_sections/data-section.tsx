@@ -172,7 +172,7 @@ export function DataSection() {
             {t("settings.about.support")}{" "}
             <a
               href="mailto:k0820086@gmail.com"
-              className="text-accent-deep underline underline-offset-2 hover:text-accent"
+              className="text-accent-deep underline underline-offset-2"
             >
               k0820086@gmail.com
             </a>

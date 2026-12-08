@@ -340,7 +340,6 @@ const zh: Record<string, string> = {
   "auth.passwordMinChars": "请至少使用 {count} 个字符。",
   "auth.genericError": "出了点问题。",
   "auth.formGroupLabel": "登录或创建账户",
-  "auth.destMemory": "记忆设置",
   "auth.destUsage": "用量设置",
   "auth.destStatus": "系统状态",
   "auth.destFeedback": "邮件反馈",
