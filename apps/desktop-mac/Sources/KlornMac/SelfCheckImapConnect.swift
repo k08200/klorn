@@ -3,8 +3,8 @@ import Foundation
 // Self-check for the IMAP connect form (Naver + iCloud Mail, 2026-10-24; the
 // fixed-host presets Daum … Zoho, 2026-11-14): the request it sends, how each
 // server refusal reads, the field rules, the password never leaving memory
-// except in that one request, and the entry points. Pure and source scans
-// only — no window, no network, no Keychain. Fixtures are obviously fake
+// except in that one request, and the entry points. No window, no Keychain, and
+// the network is the Files stub URLProtocol. Fixtures are obviously fake
 // (you@icloud.example / abcd-efgh-ijkl-mnop).
 
 @MainActor
@@ -330,5 +330,34 @@ func imapConnectSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
                   && !table.values.contains { $0.contains(retiredName) })
     }
     check("en: the sheet body says iCloud Mail (beta)", L("account.icloud.body").contains("iCloud Mail (beta)"))
+
+    // MARK: the request itself (stubbed network)
+    // isSecureBase is checked above; this checks that connectImap obeys it.
+    func connect(base: String, status: Int = 200, body: String = "{}") async -> (error: Error?, paths: [String]) {
+        FilesStubProtocol.reset([ImapMailProvider.icloud.connectPath: .init(status: status, body: body)])
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [FilesStubProtocol.self]
+        let api = APIClient(base: base, session: URLSession(configuration: configuration), token: { "t" })
+        do {
+            try await api.connectImap(.icloud, email: fakeEmail, password: fakePassword)
+            return (nil, FilesStubProtocol.calls.map(\.path))
+        } catch {
+            return (error, FilesStubProtocol.calls.map(\.path))
+        }
+    }
+    let insecure = await connect(base: "http://app.klorn.test")
+    check("connect over plain http to a remote host sends nothing",
+          insecure.error is ImapConnectRequest.InsecureTransport && insecure.paths.isEmpty)
+    let connected = await connect(base: "https://app.klorn.test")
+    check("a 2xx connect succeeds with one request to the connect route",
+          connected.error == nil && connected.paths == [ImapMailProvider.icloud.connectPath])
+    let expired = await connect(base: "https://app.klorn.test", status: 401)
+    check("a 401 is an expired session, not a rejected app password",
+          { if case .unauthorized? = expired.error as? APIError { true } else { false } }())
+    let rejected = await connect(
+        base: "https://app.klorn.test", status: 400, body: #"{"error":"no","code":"IMAP_AUTH_FAILED"}"#)
+    check("a refusal keeps the server's status, code and text",
+          rejected.error as? ImapConnectRejection
+              == ImapConnectRejection(status: 400, code: "IMAP_AUTH_FAILED", message: "no"))
     return results
 }
