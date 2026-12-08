@@ -16,6 +16,7 @@ import { ProFeatureNotice } from "../../components/pro-feature-notice";
 import { RejectReasonDialog } from "../../components/reject-reason-dialog";
 import ScreenerCard from "../../components/screener-card";
 import { useToast } from "../../components/toast";
+import { TrialEndingBanner } from "../../components/trial-ending-banner";
 import ErrorAlert from "../../components/ui/error-alert";
 import { apiFetch } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
@@ -286,10 +287,12 @@ function CommandCenterView() {
         {queueAnnouncement}
       </p>
 
-      {/* Free daily AI allowance used up (paid-launch B1): once a day, above
-          both surfaces. The frame collapses when the banner renders nothing. */}
+      {/* Pro moments above both surfaces: the Free daily AI allowance used up
+          (paid-launch B1, once a day) or the Pro trial ending (B5). Never both:
+          a trialing user is entitled. The frame collapses when neither renders. */}
       <div className="mx-auto w-full max-w-6xl px-4 pt-3 empty:hidden md:pt-6">
         <AiAllowanceBanner />
+        <TrialEndingBanner />
       </div>
 
       {view === "firewall" ? (

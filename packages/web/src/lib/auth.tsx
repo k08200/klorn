@@ -11,6 +11,7 @@ import { socialSignInDestination, takeSocialNext } from "./social-sign-in";
 import type { TimeZoneMode } from "./time-zone";
 import { useTimeZoneAutoSync } from "./time-zone-sync";
 import { trackAppOpenOnce } from "./track";
+import type { SubscriptionSummary } from "./trial-ending";
 
 interface User {
   id: string;
@@ -100,6 +101,10 @@ interface User {
   // The plan the user actually gets: `plan`, or a Klorn Teams seat derived
   // from membership (never written to `plan`). Undefined (older API) = `plan`.
   effectiveTier?: string;
+  // The personal Paddle subscription: status, trial end, whether it renews
+  // (api billing/trial-state.ts). Null when there has never been one;
+  // undefined from an older API.
+  subscription?: SubscriptionSummary | null;
 }
 
 interface AuthContextType {

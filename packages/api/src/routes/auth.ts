@@ -40,6 +40,7 @@ import {
   SECOND_MAIL_ACCOUNT_REFUSAL,
 } from "../billing/mail-account-entitlement.js";
 import { isEntitled, isHardPaywalled, isWebCheckoutAvailable } from "../billing/stripe.js";
+import { subscriptionSummary } from "../billing/trial-state.js";
 import {
   appleLoginEnabled,
   INIT_SYNC_EMAIL_COUNT,
@@ -817,6 +818,10 @@ export function authRoutes(app: FastifyInstance) {
           // configured). The web paywall disables its subscribe button when
           // false so a native-IAP-only launch never shows a dead button.
           webCheckoutAvailable: isWebCheckoutAvailable(),
+          // The personal Paddle subscription — status, trial end, whether it
+          // renews — for the trial-ending banner and the onboarding plan line
+          // (billing/trial-state.ts). Null when there has never been one.
+          subscription: subscriptionSummary(user),
           // Stored IANA timezone (AutomationConfig.timezone, default
           // "Asia/Seoul"), the same zone the server's briefing/receipt days
           // use. Surfaced so the web client renders calendar/briefing times in
