@@ -293,10 +293,13 @@ private func chatMailConfirmChecks() async -> [(String, Bool)] {
     // A double press sends once: the card runs before the first await.
     let (twice, twiceID) = await C.model(draft: C.draft(.trash), [C.confirm: .init(body: C.mailDone("trash"))])
     if let twiceID {
-        async let first: Void = twice.confirmChatMailPlan(twiceID)
-        async let second: Void = twice.confirmChatMailPlan(twiceID)
-        async let third: Void = twice.cancelChatMailPlan(twiceID)
-        _ = await (first, second, third)
+        // The two later presses queue on the main actor; the direct call runs
+        // first, up to its request, so the order is fixed (async let's isn't).
+        let second = Task { await twice.confirmChatMailPlan(twiceID) }
+        let third = Task { await twice.cancelChatMailPlan(twiceID) }
+        await twice.confirmChatMailPlan(twiceID)
+        await second.value
+        await third.value
     }
     check("a double press (and a cancel beside it) sends one request",
           C.actionCalls == 1 && C.phase(twice, twiceID) == .done(L("chatMail.done.trash", 12)))
