@@ -269,8 +269,8 @@ UI conventions from the design session (2026-11-28) for PR3:
 | PR3 | Web UI: Delete / Spam in rows, sheet and bulk bar; lane cleanup sheet; Recently cleaned; en / ko / zh | No | shipped (#1891; flags off) |
 | PR4 | Sender block (`SENDER_BLOCK_ENABLED`) | No | shipped (#1890; flag off) |
 | PR5 | Unsubscribe everywhere (IMAP header, lazy Outlook headers, unsubscribe + archive (+ block), host caps, cohort Subscriptions) | No | shipped (#1889; flags off) |
-| PR6 | Chat mail actions (`CHAT_MAIL_ACTIONS_ENABLED`) and Telegram `mpl:` buttons | No | planned |
-| PR7a | Mac toolbar, context menu, shortcuts, ⌘Z, Done = archive for mail | Yes | built (flags off; reaches users with the next Mac release) |
+| PR6 | Chat mail actions (`CHAT_MAIL_ACTIONS_ENABLED`) and Telegram `mpl:` buttons | No | shipped (#1924; flags off) |
+| PR7a | Mac toolbar, context menu, shortcuts, ⌘Z, Done = archive for mail | Yes | shipped (#1926; flags off; reaches users with the next Mac release) |
 | PR7b | Mac assistant card for chat plans | Yes | planned |
 | PR8 | Agent risk-table `archive_email` / `delete_email` through the action service (HIGH-risk PendingActions) or removed; EmailRule ARCHIVE executes or is hidden; optional Today "clean up N promotions" | No | planned |
 
@@ -468,6 +468,84 @@ Order: PR1 → PR2 → PR3 → (PR4 ∥ PR5) → PR6 → PR7 → PR8.
   sender. The body carries `alsoBlock: true` only when it is on, so an unticked
   confirmation sends the same body as before. The block's outcome joins the toast
   (an error toast when it was not saved); on Subscriptions it is its own toast.
+
+### PR6 as built (differences from the design above)
+
+- Flags: the chat tools and `/api/chat/mail-plans` need `CHAT_MAIL_ACTIONS_ENABLED`
+  **and** `MAIL_CLEANUP_ENABLED` (both cohort-capable, `chatMailActionsOpenTo`,
+  `/me` `user.chatMailActions`). Each kind also needs its own flags: spam / not
+  spam `mailSpamActionsOpenTo`, block `senderBlockOpenTo`, unsubscribe
+  `unsubscribeActionsOpenTo`. A closed kind is not in the tool's enum, and a plan
+  of that kind is not found at confirm. Flags off: no tool is offered, the prompt
+  is unchanged, and both routes answer Fastify's default 404.
+- Tools (`agentcore/chat-mail-tools.ts`): `propose_mail_action` and
+  `undo_last_mail_action` only. No `find_mail`: the existing read tools
+  (`list_emails`, `read_email`, `classify_emails`) cover reading, and a proposal's
+  card already shows the count, top senders and a sample. The tools are not in
+  `ALL_TOOLS`, so the autonomous agent never sees them; the chat engine intercepts
+  them like `create_event` (one card per turn) and nothing in their import graph
+  moves mail (`chat-engine-mail-actions.test.ts` spies every executing path).
+- Targets: exactly one of `current_email` (the mail open in the client, resolved
+  for the caller by the route; Telegram has none), `email_ids` (≤100, the
+  caller's own, by id or provider id) or `selector` (the PR2 selector fields in
+  snake_case; anything else, including `includeStarred`, is dropped, and all five
+  lanes together count as no lane filter, so "every lane" is not narrowing).
+  Selectors go through `resolveSelector` (a narrowing filter, 1,000 cap, `PUBLIC_DOMAIN`);
+  starred mail is never in a chat plan. Mail text can't widen a target: the
+  model only chooses among the user's own mail, and the card shows the count and a
+  sample before anything runs.
+- Plans: a chat plan is a `MailActionPlan` with source `CHAT` (web chat, dock,
+  Mac) or `TELEGRAM`, and `conversationId`. No migration: block and unsubscribe
+  plans store their parameters in `selector` (server-only fields the route schema
+  and the tool parser can't set) and their kind in `action`. The PR2 confirm
+  route refuses chat plans (404), the chat route refuses Telegram, UI and Mac plans
+  (404), and a Telegram button confirms only Telegram plans.
+- Block: proposed for one sender or domain, mode Spam by default, apply to
+  existing by default. The block refusals and the 500 cap are checked at propose
+  and again before the plan is used; the block is written by the confirm through
+  `createSenderBlock` (its PIN only then), and apply-to-existing moves only the
+  mails the card pinned that the block still selects. A refused or failed block
+  releases the plan (the write is an upsert, so a retry is safe). The outcome says
+  when the existing mail is still moving or didn't move.
+- Unsubscribe: senders come from list mail in the target (`listMail: true`), at
+  most 20 per card (`TOO_MANY_SENDERS` above that), one-click only from the stored
+  headers (no request from the model loop). A sender without one-click is listed
+  on the card as needing its own confirm in the reader; no one-click at all is
+  `NO_ONE_CLICK`. The confirm runs the bulk path (its caps, source CHAT or
+  TELEGRAM, archive on by default). It can't be undone; the card says so. A
+  failure after the plan was used answers 500 `UNSUBSCRIBE_FAILED` ("some
+  requests may have gone out"), and the plan stays used.
+- Undo (decision 6): `undo_last_mail_action` answers a Restore card for the
+  user's latest batch (any surface) when it is still restorable; the card's one
+  button calls the PR2 undo route. No confirm step.
+- Confirm route: `POST /api/chat/mail-plans/:id/confirm {idsHash}` and
+  `/:id/cancel`, `requireAuth` + cohort gate, 30/min, no entitlement check
+  (decision 12: Free users clean up too). The path carries the plan id only.
+- Web: `components/mail-action-card.tsx` (model `lib/chat-mail-card.ts`) in the
+  chat page and the assistant dock: title with the count, accounts, top senders
+  and a sample (or the block / unsubscribe details), the undo note, Confirm (danger
+  style for trash, spam, block, unsubscribe) and Cancel at 44px, results in an
+  `aria-live` region, an expired state at `expiresAt`. The client sends
+  `cards: ["mailAction"]`; the response gains `mailActionDraft` only when there
+  is a card, so flag-off answers are unchanged. en / ko / zh `chatMail.*`. The
+  card's state is the client's: after a reload a used card still shows Confirm
+  until it expires, and pressing it answers "This card was already used" and
+  hides the buttons (as do the other refusals a retry can't fix).
+- Mac: until PR7 a client that doesn't send `cards` gets one localized line
+  appended to the reply (open Klorn on the web to confirm / restore); the stored
+  message keeps the plain reply and the card.
+- Telegram (`agentcore/telegram-mail-plan.ts`): the card follows the reply as
+  plain text (no parse mode, no link preview) with Confirm / Cancel buttons
+  `mpl:<planId>:y|n` (42 bytes). A press runs only while `TELEGRAM_CHAT_ENABLED`
+  and the chat flags are open to the user, from the chat linked to them, by the
+  chat's own user (`from.id === chat.id`, so not from a group), and only that
+  user's Telegram plan; it is answered at once, runs after (deduped on the
+  callback id), and reports the outcome in the chat. A Telegram button carries no
+  hash (64 bytes), so it confirms the plan's own pinned hash. Links and domains in
+  sample subjects are broken (`evil[.]example`) so the card never carries a
+  sender's link beside the buttons. The undo card is a line pointing to Recently
+  cleaned. No Spam button on PUSH notifications
+  (decision 13).
 
 ### PR7a as built (differences from the design above)
 

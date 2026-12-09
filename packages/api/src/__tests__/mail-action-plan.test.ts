@@ -16,6 +16,8 @@ const m = vi.hoisted(() => ({
   planCreate: vi.fn(async () => ({ id: "plan-new" })),
   planDeleteMany: vi.fn(async () => ({ count: 0 })),
   planFindMany: vi.fn(async () => [] as Array<{ id: string }>),
+  planFindFirst: vi.fn(async () => null as unknown),
+  planUpdateMany: vi.fn(async () => ({ count: 1 })),
 }));
 
 vi.mock("../db.js", () => {
@@ -26,15 +28,23 @@ vi.mock("../db.js", () => {
       create: m.planCreate,
       deleteMany: m.planDeleteMany,
       findMany: m.planFindMany,
+      findFirst: m.planFindFirst,
+      updateMany: m.planUpdateMany,
     },
     emailMessage: { groupBy: vi.fn(async () => []), findMany: vi.fn(async () => []) },
   };
   return { prisma, db: prisma };
 });
 
-const { createPlan, MAX_OPEN_PLANS, planIdsHash, resolveSelector, MAX_PLAN_IDS } = await import(
-  "../mail/mail-action-plan.js"
-);
+const {
+  consumePlan,
+  createPlan,
+  MAX_OPEN_PLANS,
+  planIdsHash,
+  resolveSelector,
+  MAX_PLAN_IDS,
+  takePlan,
+} = await import("../mail/mail-action-plan.js");
 
 /** The SQL text and bound values of the one query the selector ran. */
 function ranQuery(): { text: string; values: unknown[] } {
@@ -164,5 +174,96 @@ describe("createPlan", () => {
     expect(m.planDeleteMany).toHaveBeenNthCalledWith(2, {
       where: { userId: "u1", id: { in: ["old-1", "old-2"] } },
     });
+  });
+});
+
+describe("takePlan / consumePlan (PR6: chat plans)", () => {
+  const HASH = "c".repeat(64);
+  const NOW = new Date("2026-12-08T00:00:00Z");
+  const row = (over: Record<string, unknown> = {}) => ({
+    action: "archive",
+    emailIds: ["e1"],
+    idsHash: HASH,
+    expiresAt: new Date(NOW.getTime() + 60_000),
+    consumedAt: null,
+    cancelledAt: null,
+    source: "CHAT",
+    selector: {},
+    ...over,
+  });
+
+  it("looks the plan up by the caller: another user's is NOT_FOUND, nothing consumed", async () => {
+    m.planFindFirst.mockResolvedValueOnce(null);
+    expect(await takePlan("u1", "p1", HASH, () => true, NOW)).toEqual({
+      ok: false,
+      code: "NOT_FOUND",
+    });
+    expect(m.planFindFirst.mock.calls[0]?.[0]).toMatchObject({ where: { id: "p1", userId: "u1" } });
+    expect(m.planUpdateMany).not.toHaveBeenCalled();
+  });
+
+  it("one `accept` refuses is NOT_FOUND and stays unconsumed", async () => {
+    m.planFindFirst.mockResolvedValueOnce(row());
+    expect(await takePlan("u1", "p1", HASH, () => false, NOW)).toEqual({
+      ok: false,
+      code: "NOT_FOUND",
+    });
+    expect(m.planUpdateMany).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [{ cancelledAt: NOW }, "PLAN_CANCELLED"],
+    [{ consumedAt: NOW }, "PLAN_USED"],
+    [{ expiresAt: NOW }, "PLAN_EXPIRED"],
+    [{ idsHash: "d".repeat(64) }, "PLAN_MISMATCH"],
+  ] as const)("%j → %s, nothing consumed", async (over, code) => {
+    m.planFindFirst.mockResolvedValueOnce(row(over));
+    expect(await takePlan("u1", "p1", HASH, () => true, NOW)).toEqual({ ok: false, code });
+    expect(m.planUpdateMany).not.toHaveBeenCalled();
+  });
+
+  it("single use: the consume is one guarded update; losing the race is PLAN_USED", async () => {
+    m.planFindFirst.mockResolvedValueOnce(row());
+    m.planUpdateMany.mockResolvedValueOnce({ count: 0 });
+    expect(await takePlan("u1", "p1", HASH, () => true, NOW)).toEqual({
+      ok: false,
+      code: "PLAN_USED",
+    });
+    expect(m.planUpdateMany.mock.calls[0]?.[0]).toEqual({
+      where: {
+        id: "p1",
+        userId: "u1",
+        consumedAt: null,
+        cancelledAt: null,
+        expiresAt: { gt: NOW },
+      },
+      data: { consumedAt: NOW },
+    });
+  });
+
+  it("hands the accept predicate the plan's kind and source", async () => {
+    m.planFindFirst.mockResolvedValueOnce(row({ action: "block", source: "TELEGRAM" }));
+    const accept = vi.fn(() => true);
+    const out = await takePlan("u1", "p1", HASH, accept, NOW);
+    expect(accept).toHaveBeenCalledWith({ kind: "block", source: "TELEGRAM" });
+    expect(out).toMatchObject({ ok: true, kind: "block", source: "TELEGRAM", ids: ["e1"] });
+  });
+
+  it("consumePlan never runs a chat block or unsubscribe plan as a mail action", async () => {
+    for (const action of ["block", "unsubscribe"]) {
+      m.planFindFirst.mockResolvedValueOnce(row({ action }));
+      expect(await consumePlan("u1", "p1", HASH, () => true, NOW)).toEqual({
+        ok: false,
+        code: "NOT_FOUND",
+      });
+    }
+    expect(m.planUpdateMany).not.toHaveBeenCalled();
+  });
+
+  it("consumePlan passes the source to canRun", async () => {
+    m.planFindFirst.mockResolvedValueOnce(row({ source: "CHAT" }));
+    const canRun = vi.fn(() => false);
+    await consumePlan("u1", "p1", HASH, canRun, NOW);
+    expect(canRun).toHaveBeenCalledWith("archive", "CHAT");
   });
 });

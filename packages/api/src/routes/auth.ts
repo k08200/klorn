@@ -43,6 +43,7 @@ import { isEntitled, isHardPaywalled, isWebCheckoutAvailable } from "../billing/
 import { subscriptionSummary } from "../billing/trial-state.js";
 import {
   appleLoginEnabled,
+  chatMailActionsOpenTo,
   INIT_SYNC_EMAIL_COUNT,
   kakaoImportOpenTo,
   keyboardTriageEnabled,
@@ -897,6 +898,11 @@ export function authRoutes(app: FastifyInstance) {
           // Subscriptions multi-select only when this is true — the same answer
           // the /api/email/senders routes give this user.
           unsubscribeActions: unsubscribeActionsOpenTo(user.id),
+          // Server-driven client flag (CHAT_MAIL_ACTIONS_ENABLED with
+          // MAIL_CLEANUP_ENABLED, cohort-aware): the assistant may propose mail
+          // clean-ups as confirm cards — the same answer the
+          // /api/chat/mail-plans routes give this user.
+          chatMailActions: chatMailActionsOpenTo(user.id),
           // Server-driven client flag (SLACK_ENABLED, cohort-aware): the web
           // shows the Slack panel in Settings → Integrations only when this
           // is true — the same answer the /api/slack routes give this user.
