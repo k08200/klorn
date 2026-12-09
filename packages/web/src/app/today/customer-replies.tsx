@@ -8,6 +8,11 @@ import { BlockError, BlockNote, MailRowsSkeleton, TodayBlock } from "./block";
 import type { TimeContext } from "./mail-column";
 import { useCustomerReplies } from "./use-today-data";
 
+const QUOTE_STATUS_KEYS = {
+  awaitingQuote: "today.customerReplies.quote.awaitingQuote",
+  unverified: "today.customerReplies.quote.unverified",
+} as const;
+
 export function CustomerReplies({ time }: { time: TimeContext }) {
   const { t } = useT();
   const query = useCustomerReplies();
@@ -41,24 +46,30 @@ export function CustomerReplies({ time }: { time: TimeContext }) {
         !query.hasNextPage &&
         replies.length === 0 && <BlockNote inset>{t("today.customerReplies.empty")}</BlockNote>}
       <ul className="divide-y divide-line-soft">
-        {replies.map((item) => (
-          <li key={item.emailId}>
-            <Link
-              className="focus-ring block px-[18px] py-3 hover:bg-surface-hover focus-visible:-outline-offset-2"
-              href={`/email/${encodeURIComponent(item.emailId)}?markRead=false&queue=all&focus=reply`}
-            >
-              <p className="break-words text-role-label font-semibold text-ink">
-                {senderName(item.from)} · {item.subject || t("today.mail.noSubject")}
-              </p>
-              <p className="mt-1 break-words text-role-caption text-ink-muted">{item.reason}</p>
-              <p className="mt-1 break-words text-role-caption text-ink">
-                {t(item.overdue ? "today.customerReplies.overdue" : "today.customerReplies.due")} ·{" "}
-                <time dateTime={item.dueAt}>{dateFormat.format(new Date(item.dueAt))}</time> ·{" "}
-                {item.deadline}
-              </p>
-            </Link>
-          </li>
-        ))}
+        {replies.map((item) => {
+          const quoteKey = item.quoteStatus ? QUOTE_STATUS_KEYS[item.quoteStatus] : undefined;
+          return (
+            <li key={item.emailId}>
+              <Link
+                className="focus-ring block px-[18px] py-3 hover:bg-surface-hover focus-visible:-outline-offset-2"
+                href={`/email/${encodeURIComponent(item.emailId)}?markRead=false&queue=all&focus=reply`}
+              >
+                <p className="break-words text-role-label font-semibold text-ink">
+                  {senderName(item.from)} · {item.subject || t("today.mail.noSubject")}
+                </p>
+                <p className="mt-1 break-words text-role-caption text-ink-muted">{item.reason}</p>
+                <p className="mt-1 break-words text-role-caption text-ink">
+                  {t(item.overdue ? "today.customerReplies.overdue" : "today.customerReplies.due")} ·{" "}
+                  <time dateTime={item.dueAt}>{dateFormat.format(new Date(item.dueAt))}</time> ·{" "}
+                  {item.deadline}
+                </p>
+                {quoteKey ? (
+                  <p className="mt-1 break-words text-role-caption text-ink-muted">{t(quoteKey)}</p>
+                ) : null}
+              </Link>
+            </li>
+          );
+        })}
       </ul>
       {query.hasNextPage && (
         <div className="border-t border-line-soft px-[18px] py-2">

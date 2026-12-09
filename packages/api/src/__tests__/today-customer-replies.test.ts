@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { customerReplyDeadline } from "../mail/customer-reply-deadline.js";
+import { QUOTE_MESSAGE_FIELDS } from "../mail/gmail-quote-delivery.js";
 import { listSenderLabels } from "../mail/sender-labels.js";
 
 const mocks = vi.hoisted(() => ({
   findRows: vi.fn(),
   saveReplies: vi.fn(),
   gmailThread: vi.fn(),
+  gmailMessage: vi.fn(),
   resolveMailClient: vi.fn(),
   reportSentError: vi.fn(),
 }));
@@ -24,7 +26,11 @@ vi.mock("../mail/sender-labels.js", () => ({ listSenderLabels: vi.fn() }));
 vi.mock("../mail/gmail.js", () => ({ resolveMailClient: mocks.resolveMailClient }));
 vi.mock("../mail/sent-errors.js", () => ({ reportSentError: mocks.reportSentError }));
 vi.mock("googleapis", () => ({
-  google: { gmail: () => ({ users: { threads: { get: mocks.gmailThread } } }) },
+  google: {
+    gmail: () => ({
+      users: { threads: { get: mocks.gmailThread }, messages: { get: mocks.gmailMessage } },
+    }),
+  },
 }));
 
 import { todayCustomerReplies } from "../mail/today-customer-replies.js";
@@ -33,6 +39,7 @@ const receivedAt = new Date("2026-12-07T17:00:00Z");
 const today = new Date("2026-12-07T22:00:00Z");
 const tomorrow = new Date("2026-12-08T17:00:00Z");
 const request = "Please reply by 5pm today with your estimate.";
+const generalRequest = "Please reply by 5pm today.";
 const row = {
   id: "inbound-db-id",
   gmailId: "gmail-inbound",
@@ -49,6 +56,9 @@ const row = {
   labels: ["INBOX"],
 };
 
+const ACK = "Thanks, we received your request and are on it.";
+const INLINE_QUOTE = "Here is our quote: $1,200 for the full job.";
+
 function inbound(id = row.gmailId) {
   return {
     id,
@@ -58,9 +68,15 @@ function inbound(id = row.gmailId) {
   };
 }
 
-function sent(to: string, at: number, autoSubmitted?: string, refersTo = row.gmailId) {
+function sent(
+  to: string,
+  at: number,
+  autoSubmitted?: string,
+  refersTo = row.gmailId,
+  id = "gmail-outbound",
+) {
   return {
-    id: "gmail-outbound",
+    id,
     labelIds: ["SENT"],
     internalDate: String(at),
     payload: {
@@ -71,6 +87,45 @@ function sent(to: string, at: number, autoSubmitted?: string, refersTo = row.gma
       ],
     },
   };
+}
+
+type Sent = ReturnType<typeof sent>;
+
+/** The single-message projection Gmail returns for a SENT reply. */
+function full(mail: Sent, text: string, attachment?: string, extra: Record<string, unknown> = {}) {
+  return {
+    ...mail,
+    threadId: row.threadId,
+    payload: {
+      mimeType: "multipart/mixed",
+      headers: [...mail.payload.headers, { name: "Subject", value: "Re: Quote" }],
+      parts: [
+        {
+          partId: "0",
+          mimeType: "text/plain",
+          filename: "",
+          body: { size: Buffer.byteLength(text), data: Buffer.from(text).toString("base64url") },
+        },
+        ...(attachment
+          ? [
+              {
+                partId: "1",
+                mimeType: "application/pdf",
+                filename: attachment,
+                body: { size: 2048 },
+              },
+            ]
+          : []),
+      ],
+    },
+    ...extra,
+  };
+}
+
+function serve(...messages: ReturnType<typeof full>[]) {
+  mocks.gmailMessage.mockImplementation(async ({ id }: { id: string }) => ({
+    data: messages.find((message) => message.id === id),
+  }));
 }
 
 describe("customer deadline", () => {
@@ -137,6 +192,7 @@ describe("today's customer replies and Gmail reconciliation", () => {
       }),
       expect.any(Object),
     );
+    expect(mocks.gmailMessage).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -145,7 +201,7 @@ describe("today's customer replies and Gmail reconciliation", () => {
     "Please confirm by 10am today. Please submit your quote by 5pm today.",
     "오늘 오후 5시까지 견적서 보내주세요.",
     "견적서는 오늘 오후 5시까지 보내주실 수 있나요?",
-  ])("tracks an unlabeled quote request through rollover and Gmail reply: %s", async (body) => {
+  ])("keeps an unlabeled quote request after an acknowledgement and closes it on delivery: %s", async (body) => {
     mocks.findRows.mockResolvedValue([{ ...row, category: "other", body }]);
     expect(await todayCustomerReplies("user", today)).toMatchObject({
       replies: [{ emailId: row.id, dueAt: "2026-12-08T01:00:00.000Z", overdue: false }],
@@ -153,11 +209,200 @@ describe("today's customer replies and Gmail reconciliation", () => {
     expect(await todayCustomerReplies("user", tomorrow)).toMatchObject({
       replies: [{ emailId: row.id, overdue: true }],
     });
-    mocks.gmailThread.mockResolvedValueOnce({
-      data: { messages: [inbound(), sent("customer@example.com", +tomorrow)] },
+
+    const ack = sent("customer@example.com", +tomorrow, undefined, row.gmailId, "gmail-ack");
+    mocks.gmailThread.mockResolvedValueOnce({ data: { messages: [inbound(), ack] } });
+    serve(full(ack, ACK));
+    expect(await todayCustomerReplies("user", tomorrow)).toMatchObject({
+      replies: [{ emailId: row.id, overdue: true, quoteStatus: "awaitingQuote" }],
+      gmailCheckIncomplete: false,
     });
+    expect(mocks.saveReplies).not.toHaveBeenCalled();
+
+    const quote = sent(
+      "customer@example.com",
+      +tomorrow + 60_000,
+      undefined,
+      row.gmailId,
+      "gmail-quote",
+    );
+    mocks.gmailThread.mockResolvedValueOnce({ data: { messages: [inbound(), ack, quote] } });
+    serve(full(ack, ACK), full(quote, INLINE_QUOTE));
     expect((await todayCustomerReplies("user", tomorrow)).replies).toEqual([]);
-    expect(mocks.saveReplies).toHaveBeenCalled();
+    expect(mocks.saveReplies).toHaveBeenCalledWith({
+      where: { userId: "user", id: { in: [row.id] }, gmailCustomerReplyVerifiedAt: null },
+      data: { gmailCustomerReplyVerifiedAt: tomorrow },
+    });
+  });
+
+  it("keeps a quote request after exactly one acknowledgement and proves it with one bounded read", async () => {
+    const ack = sent("customer@example.com", +today);
+    mocks.gmailThread.mockResolvedValueOnce({ data: { messages: [inbound(), ack] } });
+    serve(full(ack, ACK));
+    expect(await todayCustomerReplies("user", today)).toMatchObject({
+      replies: [{ emailId: row.id, quoteStatus: "awaitingQuote" }],
+      gmailCheckIncomplete: false,
+    });
+    expect(mocks.gmailMessage).toHaveBeenCalledTimes(1);
+    expect(mocks.gmailMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ id: ack.id, format: "full", fields: QUOTE_MESSAGE_FIELDS }),
+      expect.any(Object),
+    );
+    expect(mocks.saveReplies).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a real inline quote", INLINE_QUOTE, undefined],
+    ["a quote sentence that states its amount", "Our quote for the full job is $1,200.", undefined],
+    [
+      "a quote lead-in with an adjacent quote total line",
+      "Here is our quote:\n\nQuote total: $450",
+      undefined,
+    ],
+    ["a Korean quote amount sentence", "견적 금액은 450만원입니다.", undefined],
+    ["a quote-named attachment", "Please find attached our quote.", "Quote-1042.pdf"],
+  ])("closes a quote request on %s", async (_name, text, attachment) => {
+    const reply = sent("customer@example.com", +today);
+    mocks.gmailThread.mockResolvedValueOnce({ data: { messages: [inbound(), reply] } });
+    serve(full(reply, text, attachment));
+    expect(await todayCustomerReplies("user", today)).toMatchObject({
+      replies: [],
+      gmailCheckIncomplete: false,
+    });
+    expect(mocks.saveReplies).toHaveBeenCalledWith({
+      where: { userId: "user", id: { in: [row.id] }, gmailCustomerReplyVerifiedAt: null },
+      data: { gmailCustomerReplyVerifiedAt: today },
+    });
+  });
+
+  it.each([
+    [
+      "quote only in the quoted history",
+      "Thanks, we're on it.\n\nOn Mon, Customer wrote:\n> Here is our quote: $500",
+      undefined,
+    ],
+    [
+      "an earlier quote mentioned as history",
+      "As mentioned earlier, our quote was $500.",
+      undefined,
+    ],
+    ["a promise of a later quote", "We will send the quote tomorrow.", undefined],
+    [
+      "an attachment statement without a quote-named file",
+      "Please find attached our quote.",
+      "notes.pdf",
+    ],
+    [
+      "a follow-up question back to the customer",
+      "Could you confirm the quantity before we quote?",
+      undefined,
+    ],
+    [
+      "a quote update next to an unrelated deposit amount",
+      "Here's our quote update. The $200 deposit for your last order was received.",
+      undefined,
+    ],
+    [
+      "a quote lead-in followed by an unrelated amount",
+      "Here is our quote.\nThe $200 deposit was received.",
+      undefined,
+    ],
+  ])("keeps a quote request awaiting a quote for %s", async (_name, text, attachment) => {
+    const reply = sent("customer@example.com", +today);
+    mocks.gmailThread.mockResolvedValueOnce({ data: { messages: [inbound(), reply] } });
+    serve(full(reply, text, attachment));
+    expect(await todayCustomerReplies("user", today)).toMatchObject({
+      replies: [{ emailId: row.id, quoteStatus: "awaitingQuote" }],
+      gmailCheckIncomplete: false,
+    });
+    expect(mocks.saveReplies).not.toHaveBeenCalled();
+  });
+
+  it("keeps a quote request unverified and signals a partial check when the message read fails", async () => {
+    const reply = sent("customer@example.com", +today);
+    mocks.gmailThread.mockResolvedValueOnce({ data: { messages: [inbound(), reply] } });
+    mocks.gmailMessage.mockRejectedValueOnce(new Error("timeout"));
+    expect(await todayCustomerReplies("user", today)).toMatchObject({
+      replies: [{ emailId: row.id, quoteStatus: "unverified" }],
+      gmailCheckIncomplete: true,
+    });
+    expect(mocks.reportSentError).toHaveBeenCalledWith(
+      "customer-replies.gmail-quote",
+      expect.any(Error),
+      "user",
+    );
+    expect(mocks.saveReplies).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a different message id", { id: "other-message" }],
+    ["a different thread", { threadId: "other-thread" }],
+    ["a different internal date", { internalDate: String(+today + 1) }],
+    ["a draft label", { labelIds: ["SENT", "DRAFT"] }],
+  ])("does not trust a fetched quote with %s", async (_name, extra) => {
+    const reply = sent("customer@example.com", +today);
+    mocks.gmailThread.mockResolvedValueOnce({ data: { messages: [inbound(), reply] } });
+    mocks.gmailMessage.mockResolvedValueOnce({ data: full(reply, INLINE_QUOTE, undefined, extra) });
+    expect(await todayCustomerReplies("user", today)).toMatchObject({
+      replies: [{ emailId: row.id, quoteStatus: "unverified" }],
+      gmailCheckIncomplete: true,
+    });
+    expect(mocks.saveReplies).not.toHaveBeenCalled();
+  });
+
+  it("does not trust a fetched quote whose recipients no longer match the thread metadata", async () => {
+    const reply = sent("customer@example.com", +today);
+    mocks.gmailThread.mockResolvedValueOnce({ data: { messages: [inbound(), reply] } });
+    mocks.gmailMessage.mockResolvedValueOnce({
+      data: full(sent("someone-else@example.com", +today), INLINE_QUOTE),
+    });
+    expect(await todayCustomerReplies("user", today)).toMatchObject({
+      replies: [{ emailId: row.id, quoteStatus: "unverified" }],
+      gmailCheckIncomplete: true,
+    });
+    expect(mocks.saveReplies).not.toHaveBeenCalled();
+  });
+
+  it("does not read quotes sent to unrelated recipients or the customer's own follow-up request", async () => {
+    const elsewhere = sent("someone-else@example.com", +today, undefined, row.gmailId, "elsewhere");
+    const followUp = {
+      ...inbound("customer-follow-up"),
+      internalDate: String(+today),
+      payload: {
+        headers: [
+          { name: "Message-ID", value: "<customer-follow-up@example.com>" },
+          { name: "In-Reply-To", value: `<${row.gmailId}@example.com>` },
+          { name: "To", value: "customer@example.com" },
+        ],
+      },
+    };
+    mocks.gmailThread.mockResolvedValueOnce({
+      data: { messages: [inbound(), elsewhere, followUp] },
+    });
+    serve(full(elsewhere, INLINE_QUOTE));
+    const result = await todayCustomerReplies("user", today);
+    expect(result).toMatchObject({ replies: [{ emailId: row.id }], gmailCheckIncomplete: false });
+    expect(result.replies[0]?.quoteStatus).toBeUndefined();
+    expect(mocks.gmailMessage).not.toHaveBeenCalled();
+    expect(mocks.saveReplies).not.toHaveBeenCalled();
+  });
+
+  it("bounds quote proof reads per thread and stays unverified when replies remain unchecked", async () => {
+    const replies = Array.from({ length: 5 }, (_, index) =>
+      sent("customer@example.com", +today + index, undefined, row.gmailId, `ack-${index}`),
+    );
+    mocks.gmailThread.mockResolvedValueOnce({ data: { messages: [inbound(), ...replies] } });
+    serve(...replies.map((reply) => full(reply, ACK)));
+    expect(await todayCustomerReplies("user", today)).toMatchObject({
+      replies: [{ emailId: row.id, quoteStatus: "unverified" }],
+      gmailCheckIncomplete: true,
+    });
+    expect(mocks.gmailMessage).toHaveBeenCalledTimes(3);
+    expect(mocks.gmailMessage.mock.calls.map(([params]) => params.id)).toEqual([
+      "ack-4",
+      "ack-3",
+      "ack-2",
+    ]);
   });
 
   it.each([
@@ -192,23 +437,25 @@ describe("today's customer replies and Gmail reconciliation", () => {
   });
 
   it("removes and remembers a later Gmail reply to the customer only for the correct inbox", async () => {
+    const general = { ...row, body: generalRequest };
     const linked = {
-      ...row,
+      ...general,
       id: "linked-id",
       gmailId: "linked-inbound",
       linkedInboxAccountId: "linked",
     };
-    mocks.findRows.mockResolvedValueOnce([row, linked]);
+    mocks.findRows.mockResolvedValueOnce([general, linked]);
     mocks.gmailThread
       .mockResolvedValueOnce({
         data: { messages: [inbound(), sent("customer@example.com", +today)] },
       })
       .mockResolvedValueOnce({ data: { messages: [inbound(linked.gmailId)] } });
-    expect(
-      (await todayCustomerReplies("user", today)).replies.map(({ emailId }) => emailId),
-    ).toEqual([linked.id]);
+    const result = await todayCustomerReplies("user", today);
+    expect(result.replies.map(({ emailId }) => emailId)).toEqual([linked.id]);
+    expect(result.replies[0]?.quoteStatus).toBeUndefined();
     expect(mocks.resolveMailClient).toHaveBeenCalledWith("user", null);
     expect(mocks.resolveMailClient).toHaveBeenCalledWith("user", "linked");
+    expect(mocks.gmailMessage).not.toHaveBeenCalled();
     expect(mocks.saveReplies).toHaveBeenCalledWith({
       where: { userId: "user", id: { in: [row.id] }, gmailCustomerReplyVerifiedAt: null },
       data: { gmailCustomerReplyVerifiedAt: today },
@@ -216,6 +463,7 @@ describe("today's customer replies and Gmail reconciliation", () => {
   });
 
   it("keeps the request when the Gmail thread contains an earlier send, a forward elsewhere or an auto-ack", async () => {
+    mocks.findRows.mockResolvedValueOnce([{ ...row, body: generalRequest }]);
     mocks.gmailThread.mockResolvedValueOnce({
       data: {
         messages: [
@@ -229,12 +477,24 @@ describe("today's customer replies and Gmail reconciliation", () => {
     });
     expect((await todayCustomerReplies("user", today)).replies).toHaveLength(1);
     expect(mocks.saveReplies).not.toHaveBeenCalled();
+    expect(mocks.gmailMessage).not.toHaveBeenCalled();
   });
 
   it("keeps unverified requests visible during a Gmail outage", async () => {
+    mocks.findRows.mockResolvedValueOnce([{ ...row, body: generalRequest }]);
+    mocks.gmailThread.mockRejectedValueOnce(new Error("timeout"));
+    const result = await todayCustomerReplies("user", today);
+    expect(result).toMatchObject({
+      replies: [{ emailId: row.id }],
+      gmailCheckIncomplete: true,
+    });
+    expect(result.replies[0]?.quoteStatus).toBeUndefined();
+  });
+
+  it("marks a quote request unverified when the Gmail thread cannot be read", async () => {
     mocks.gmailThread.mockRejectedValueOnce(new Error("timeout"));
     expect(await todayCustomerReplies("user", today)).toMatchObject({
-      replies: [{ emailId: row.id }],
+      replies: [{ emailId: row.id, quoteStatus: "unverified" }],
       gmailCheckIncomplete: true,
     });
   });
