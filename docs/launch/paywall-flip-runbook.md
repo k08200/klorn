@@ -4,8 +4,14 @@ How to turn on monetization. Everything below is already built and merged;
 nothing here ships code. The flip is **configuration only**, and every step is
 independently reversible.
 
-Current state: `PAYWALL_ENABLED` is **off**, so `isEntitled()` returns true
-for everyone and the entitlement guards are no-ops.
+Current state: `PAYWALL_ENABLED` has been **on in production since
+2026-11-29** (deployed and confirmed that day), so the entitlement guards are
+live. `isEntitled()` returns true only for PRO/TEAM/ENTERPRISE plans and admins
+(`billing/stripe.ts:216-220`). BYOK counts as Pro: it is gated by the same
+`isEntitled` on the effective plan (`llm/llm-credentials.ts:127`). Rollback:
+set `PAYWALL_ENABLED` off and redeploy — `isEntitled()` then returns true for
+everyone and the guards become no-ops (§5). The sections below keep the
+original flip procedure for reference and for re-doing it.
 
 Since 2026-10-24 (founder decision) **every signup starts on FREE** — email,
 Google (web and desktop), Apple and Naver alike, waitlist-approved or not. The
@@ -52,8 +58,13 @@ price). The other active billing mechanism is the per-user daily LLM cost cap.
    Without it Paddle returns no checkout URL and `/api/billing/checkout` fails
    loud with a message saying exactly this.
 4. Add a notification (webhook) endpoint → `https://<api-host>/api/webhook/paddle`
-   subscribed to `subscription.*` and `transaction.payment_failed`, and copy
-   its secret.
+   subscribed to `subscription.*`, `transaction.payment_failed`, and
+   `price.updated` / `price.created`, and copy its secret. The handler
+   (`routes/webhook.ts`, `POST /paddle`) acts on `subscription.*` (Pro plan sync,
+   or team seats for a team subscription) and `transaction.payment_failed`
+   (billing notification). `price.updated` / `price.created` only run the
+   advertised-price check (report on mismatch, no state change). Any other
+   event type is acknowledged and ignored.
 5. Set on Render (API service):
    - `PADDLE_API_KEY` (Developer tools → Authentication)
    - `PADDLE_WEBHOOK_SECRET` (from step 4)
@@ -168,7 +179,7 @@ final real-card round-trip (covered by 11 unit tests in
 - Paddle sandbox product **Klorn Pro** + monthly price with a 7-day trial created.
 - Render (API) env set: `PADDLE_API_KEY`, `PADDLE_PRO_PRICE_ID` (`pri_…`),
   `PADDLE_WEBHOOK_SECRET`, `PADDLE_ENV=sandbox`.
-- Vercel (web) env set: `NEXT_PUBLIC_PADDLE_CLIENT_TOKEN` (`test_…`),
+- Web build env set (Cloudflare Pages `klorn-web`): `NEXT_PUBLIC_PADDLE_CLIENT_TOKEN` (`test_…`),
   `NEXT_PUBLIC_PADDLE_ENV=sandbox`, `NEXT_PUBLIC_NATIVE_OAUTH_SCHEME=ai.klorn.app`.
 - Verified: `/api/billing/checkout` returns a `?_ptxn=` URL; the billing page's
   Paddle.js loader opens the hosted checkout overlay showing "7-day free trial";
