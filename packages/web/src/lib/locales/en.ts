@@ -1165,6 +1165,10 @@ const en: Record<string, string> = {
   "billing.error.unsafeRedirect": "Unsafe billing redirect URL.",
   "billing.error.checkoutFailed": "Could not create checkout session.",
   "billing.error.portalFailed": "Could not open billing portal.",
+  "billing.external.checkoutOpened":
+    "Checkout opened in your browser. Come back here when you're done.",
+  "billing.external.portalOpened":
+    "Billing portal opened in your browser. Come back here when you're done.",
   "billing.cancelSubscription": "Cancel subscription",
   "billing.noWebSubscription":
     "This plan isn't billed on the web, so there is nothing to cancel here. If you subscribed in the mobile app, manage it there.",

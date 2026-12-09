@@ -30,8 +30,15 @@ function useStartTrial(): { starting: boolean; start: () => Promise<void> } {
   const start = async () => {
     if (starting) return;
     setStarting(true);
+    // In the Tauri shell the checkout opens in the system browser; coming back
+    // rereads /me (AuthProvider), which hides this offer once Pro is there.
     const outcome = await startProCheckout();
     if (outcome === "navigating") return;
+    if (outcome === "external") {
+      toast(t("billing.external.checkoutOpened"), "info");
+      setStarting(false);
+      return;
+    }
     if (outcome === "alreadySubscribed") {
       // A stale page: the subscription already exists and /billing manages it.
       toast(t("billing.error.alreadySubscribed"), "info");

@@ -77,9 +77,12 @@ export function SubscriptionManager({
   async function openPortal() {
     if (busy) return;
     setBusy(true);
+    // In the Tauri shell the portal opens in the system browser; the surface
+    // that renders this rereads its state when the user comes back.
     const outcome = await openBillingPortal();
     // Navigating away: keep the buttons disabled so a second click can't race it.
     if (outcome === "navigating") return;
+    if (outcome === "external") toast(t("billing.external.portalOpened"), "info");
     if (outcome === "unsafe") toast(t("billing.error.unsafeRedirect"), "error");
     if (outcome === "failed") toast(t("billing.error.portalFailed"), "error");
     setBusy(false);

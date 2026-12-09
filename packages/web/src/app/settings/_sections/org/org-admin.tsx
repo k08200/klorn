@@ -7,12 +7,14 @@ import type {
   TeamIntervalWire,
 } from "@klorn/contract";
 import { useState } from "react";
+import { useToast } from "../../../../components/toast";
 import Button from "../../../../components/ui/button";
 import { Input, Select } from "../../../../components/ui/input";
 import Switch from "../../../../components/ui/switch";
 import { apiFetch } from "../../../../lib/api";
-import { isSafeBillingRedirect } from "../../../../lib/billing-redirect";
+import { goToBillingUrl } from "../../../../lib/billing-navigation";
 import { useT } from "../../../../lib/i18n";
+import { useBillingReturn } from "../../../../lib/use-billing-return";
 import {
   CAP_OPTIONS,
   capFromOption,
@@ -96,12 +98,16 @@ export function OrgSeats({
   onChanged: () => Promise<void>;
 }) {
   const { t, locale } = useT();
+  const { toast } = useToast();
   const [seatsText, setSeatsText] = useState(() => String(defaultSeats(org.seats.used)));
   // Set once the browser is handed to Paddle: the buttons stay off, so a
   // second click cannot open a second transaction.
   const [leaving, setLeaving] = useState(false);
   const [refused, setRefused] = useState(false);
   const { busy, errorKey, run } = useOrgAction();
+  // Back from a team checkout or portal (OrgSubscription below) the system
+  // browser had (Tauri shell): reload the org.
+  useBillingReturn(() => void onChanged());
   const available = org.seats.checkoutIntervals;
   const live = org.seats.status !== null && org.seats.status !== "canceled";
   const seats = parseSeats(seatsText);
@@ -114,13 +120,12 @@ export function OrgSeats({
         method: "POST",
         body: JSON.stringify({ interval, seats }),
       });
-      // Only Paddle's hosted checkout (or this origin) is followed.
-      if (!isSafeBillingRedirect(url, window.location.origin)) {
-        setRefused(true);
-        return;
-      }
-      setLeaving(true);
-      window.location.assign(url);
+      // Only Paddle's hosted checkout (or this origin) is followed. In the
+      // Tauri shell it opens in the system browser.
+      const outcome = await goToBillingUrl(url);
+      if (outcome === "navigating") setLeaving(true);
+      if (outcome === "external") toast(t("billing.external.checkoutOpened"), "info");
+      if (outcome === "unsafe" || outcome === "failed") setRefused(true);
     });
 
   const priceLabel = (interval: TeamIntervalWire) =>
