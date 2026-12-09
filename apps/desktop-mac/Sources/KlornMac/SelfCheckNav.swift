@@ -350,7 +350,7 @@ func navSelfChecks(sourceDir: URL) -> [(String, Bool)] {
         .filter { !$0.hasPrefix("SelfCheck") && text($0).contains(shell) }.sorted()
     check("only the main window (and its render shots) builds the shell",
           shellUsers == [
-              "MainWindow.swift", "PreviewRenderFiles.swift", "PreviewRenderNav.swift",
+              "MainWindow.swift", "PreviewRenderFiles.swift", "PreviewRenderMailCleanup.swift", "PreviewRenderNav.swift",
               "PreviewRenderNotificationCenter.swift",
           ])
     let newViews = ["NavSidebar(", "TodayScreen(", "MailSection(", "CalendarSection(", "AssistantSection(", "FilesSection("]

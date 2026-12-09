@@ -15,7 +15,8 @@ struct ShellActions {
     let onOpenFull: () -> Void
     /// Open the main window on the proposals list — the actions awaiting approval.
     let onOpenProposals: () -> Void
-    /// Dismiss (archive) an item out of the queue.
+    /// Done: dismiss an item out of the queue, or, for a mail with the
+    /// clean-up flag on, archive it (decision 8, `AppModel.done`).
     let onDismiss: (FirewallItem) -> Void
     /// Snooze an item to resurface at the chosen time.
     let onSnooze: (FirewallItem, SnoozeOption) -> Void
@@ -31,4 +32,7 @@ struct ShellActions {
     /// Open the Settings window.
     let onOpenPreferences: () -> Void
     let onQuit: () -> Void
+    /// A clean-up entry on one mail (PR7a): archive, delete, spam, or the
+    /// Unsubscribe… / Block sender… sheet.
+    var onCleanUp: (FirewallItem, MailCleanupEntry) -> Void = { _, _ in }
 }

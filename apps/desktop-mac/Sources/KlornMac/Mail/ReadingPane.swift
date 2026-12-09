@@ -168,7 +168,9 @@ struct ReadingPane: View {
                     // .bordered, all at the same control size. Steps down to
                     // icon-only when the pane is narrow (window floor 880).
                     ReaderActionBar(
-                        item: item, hasDraft: email.preparedDraft != nil, actions: actions
+                        item: item, hasDraft: email.preparedDraft != nil, actions: actions,
+                        doneArchives: model.doneArchives(item),
+                        cleanupEntries: model.mailCleanupEntries(for: item)
                     ) { startReply(item) }
                     .padding(.top, 2)
                 }

@@ -311,9 +311,16 @@ struct WindowMailRow: View {
             .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
             .help(L("mail.snooze"))
             .accessibilityLabel(L("mail.snooze.a11y", a11ySenderLabel(item)))
-            Button { actions.onDismiss(item) } label: { Image(systemName: "xmark").iconTarget() }
-                .buttonStyle(.plain).help(L("mail.dismiss"))
-                .accessibilityLabel(L("mail.dismiss.a11y", a11ySenderLabel(item)))
+            // Done archives a mail when the clean-up flag is on (decision 8).
+            let archives = model.doneArchives(item)
+            Button { actions.onDismiss(item) } label: {
+                Image(systemName: MailCleanupRules.doneIcon(archives: archives)).iconTarget()
+            }
+                .buttonStyle(.plain).help(MailCleanupRules.doneTitle(archives: archives))
+                .accessibilityLabel(
+                    archives
+                        ? L("mailClean.archive.a11y", a11ySenderLabel(item))
+                        : L("mail.dismiss.a11y", a11ySenderLabel(item)))
         }
         .font(Theme.Typo.icon)
         .foregroundStyle(Theme.textDim)

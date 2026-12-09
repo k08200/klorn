@@ -386,6 +386,7 @@ final class AppModel {
         self.freeTime = FreeTimeStore(api: api)
         self.replyApprovals = ReplyApprovalsStore(api: api)
         self.notificationCenter = NotificationCenterStore(api: api)
+        self.mailCleanup = MailCleanupStore(api: api)
         self.phase = tokenStore.load() != nil ? .signedIn : .signedOut
         self.selectedInbox =
             UserDefaults.standard.string(forKey: Self.selectedInboxKey) ?? "all"
@@ -449,6 +450,9 @@ final class AppModel {
     let freeTime: FreeTimeStore
     /// Settings ▸ Assistant's "Who Klorn may answer" (read only).
     let replyApprovals: ReplyApprovalsStore
+    /// Archive, delete, spam, block and unsubscribe (PR7a): the batch ⌘Z
+    /// undoes, the notice and the two sheets.
+    let mailCleanup: MailCleanupStore
     /// The toolbar bell's rows and panel (NC2-A).
     let notificationCenter: NotificationCenterStore
     /// `user.files` / `user.teamMode` from GET /api/auth/me; both false until read.
@@ -511,6 +515,9 @@ final class AppModel {
         notificationCenter.reset()
         freeTime.reset()
         replyApprovals.reset()
+        mailCleanup.reset()
+        // The next account's own /me decides its clean-up entries.
+        clientFlags = clientFlags.withoutMailCleanup()
         clientFlagsFetchedAt = nil
     }
 
@@ -1150,7 +1157,7 @@ final class AppModel {
     /// A request of the current session was answered 401. Only a live
     /// session can be rejected: a stray 401 while signed out or while a
     /// sign-in is in flight ends nothing, and above all not that sign-in.
-    private func sessionRejected() {
+    func sessionRejected() {
         guard phase == .signedIn else { return }
         signOut()
     }
@@ -2520,7 +2527,7 @@ final class AppModel {
 
     /// Optimistically drop an item from the visible queue + counts; keep it hidden
     /// across reloads until the server resolves/snoozes it (then pruned in loadQueue).
-    private func hideLocally(_ item: FirewallItem) {
+    func hideLocally(_ item: FirewallItem) {
         dismissed.insert(item.id)
         queue = queue?.removingIDs([item.id])
         if selectedItemId == item.id { clearSelection() }
@@ -2528,11 +2535,26 @@ final class AppModel {
 
     /// Undo an optimistic hide when the mutation failed, then refetch the truth.
     @discardableResult
-    private func unhide(_ item: FirewallItem, _ error: Error) -> String? {
+    func unhide(_ item: FirewallItem, _ error: Error) -> String? {
         dismissed.remove(item.id)
         let message = noteActionFailure(error)
         Task { await loadQueue() }
         return message
+    }
+
+    /// Show items a clean-up hid again (it moved nothing, or it was undone)
+    /// and refetch: the server's queue is the truth either way.
+    func revealHidden(_ ids: [String]) {
+        dismissed.subtract(ids)
+        Task { await loadQueue() }
+    }
+
+    /// The open mail after Not spam (or its undo): the server relabelled
+    /// it, so the menus offer the other spam entries without a reload.
+    func relabelOpenedEmail(id: String, labels: [String]) {
+        guard var opened = openedEmail, opened.id == id else { return }
+        opened.labels = labels
+        openedEmail = opened
     }
 
     /// Default snooze target: 9am local tomorrow. Pure for testing. Delegates to
@@ -3459,7 +3481,7 @@ final class AppModel {
 
     /// Returns the message it showed, nil for a cancelled request.
     @discardableResult
-    private func noteActionFailure(_ error: Error) -> String? {
+    func noteActionFailure(_ error: Error) -> String? {
         guard SurfaceStateRules.failureKind(error) != .ignored else { return nil }
         let message = Self.describe(error)
         showActionError(message)

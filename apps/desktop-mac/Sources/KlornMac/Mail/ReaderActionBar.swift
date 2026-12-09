@@ -9,6 +9,10 @@ struct ReaderActionBar: View {
     let item: FirewallItem
     let hasDraft: Bool
     let actions: ShellActions
+    /// Done archives this mail (decision 8, clean-up flag on).
+    var doneArchives = false
+    /// The More menu's clean-up entries; empty hides it (flags off).
+    var cleanupEntries: [MailCleanupEntry] = []
     let onReply: () -> Void
 
     var body: some View {
@@ -38,6 +42,7 @@ struct ReaderActionBar: View {
                 moveMenu(iconOnly: density.iconOnlySecondary)
             }
             dismiss(iconOnly: density.iconOnlySecondary)
+            ReaderCleanupMenu(entries: cleanupEntries) { entry in actions.onCleanUp(item, entry) }
         }
         .fixedSize()
     }
@@ -99,16 +104,17 @@ struct ReaderActionBar: View {
     }
 
     private func dismiss(iconOnly: Bool) -> some View {
-        Button { actions.onDismiss(item) } label: {
+        let title = MailCleanupRules.doneTitle(archives: doneArchives)
+        return Button { actions.onDismiss(item) } label: {
             if iconOnly {
-                Image(systemName: ReaderActionRules.dismissIcon)
+                Image(systemName: MailCleanupRules.doneIcon(archives: doneArchives))
             } else {
-                Text(L("mail.dismiss"))
+                Text(title)
             }
         }
         .buttonStyle(.bordered).controlSize(ReaderActionRules.controlSize)
-        .help(L("mail.dismiss"))
-        .accessibilityLabel(L("mail.dismiss"))
+        .help(title)
+        .accessibilityLabel(title)
     }
 }
 

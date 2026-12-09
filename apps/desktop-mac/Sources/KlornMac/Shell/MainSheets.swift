@@ -4,7 +4,7 @@ import SwiftUI
 /// lane guide, the event editor and the connect-time question, each a native
 /// sheet on the window instead of a scrim overlay.
 enum MainSheet: String, Identifiable, CaseIterable {
-    case tierGuide, eventEditor, purposePrompt, loginItemPrompt
+    case tierGuide, eventEditor, unsubscribe, blockSender, purposePrompt, loginItemPrompt
 
     var id: String { rawValue }
 }
@@ -13,14 +13,17 @@ enum MainSheet: String, Identifiable, CaseIterable {
 enum MainSheetRules {
     /// A window shows one sheet at a time. The order is the overlays' old
     /// z-order, top first: the guide, then the editor the user just asked
-    /// for, then the connect-time question, then the one-time "Open at
-    /// login" question (N5), which waits behind all of them.
+    /// for, then the clean-up sheets the user just asked for (PR7a), then
+    /// the connect-time question, then the one-time "Open at login"
+    /// question (N5), which waits behind all of them.
     static func active(
         showTierGuide: Bool, showEventEditor: Bool, showPurposePrompt: Bool,
-        showLoginItemPrompt: Bool = false
+        showLoginItemPrompt: Bool = false, showUnsubscribe: Bool = false, showBlockSender: Bool = false
     ) -> MainSheet? {
         if showTierGuide { return .tierGuide }
         if showEventEditor { return .eventEditor }
+        if showUnsubscribe { return .unsubscribe }
+        if showBlockSender { return .blockSender }
         if showPurposePrompt { return .purposePrompt }
         if showLoginItemPrompt { return .loginItemPrompt }
         return nil
@@ -38,9 +41,10 @@ enum MainSheetRules {
     /// a sheet and blocks nothing.
     static func blocksSurface(
         showTierGuide: Bool, showEventEditor: Bool, showPurposePrompt: Bool,
-        showLoginItemPrompt: Bool = false
+        showLoginItemPrompt: Bool = false, showUnsubscribe: Bool = false, showBlockSender: Bool = false
     ) -> Bool {
         showTierGuide || showEventEditor || showPurposePrompt || showLoginItemPrompt
+            || showUnsubscribe || showBlockSender
     }
 }
 
@@ -75,6 +79,8 @@ struct MainSheetContent: View {
         switch sheet {
         case .tierGuide: TierGuide { model.dismissTierGuide() }
         case .eventEditor: CalendarEventEditor()
+        case .unsubscribe: UnsubscribeSheetCard()
+        case .blockSender: BlockSenderSheetCard()
         case .purposePrompt: PurposePrompt()
         case .loginItemPrompt: LoginItemPromptCard()
         }
@@ -86,7 +92,8 @@ extension AppModel {
     var activeMainSheet: MainSheet? {
         MainSheetRules.active(
             showTierGuide: showTierGuide, showEventEditor: showEventEditor,
-            showPurposePrompt: showPurposePrompt, showLoginItemPrompt: showLoginItemPrompt)
+            showPurposePrompt: showPurposePrompt, showLoginItemPrompt: showLoginItemPrompt,
+            showUnsubscribe: mailCleanup.unsubscribe != nil, showBlockSender: mailCleanup.block != nil)
     }
 
     /// Dismiss one sheet through the same path its overlay's scrim used.
@@ -94,6 +101,9 @@ extension AppModel {
         switch sheet {
         case .tierGuide: dismissTierGuide()
         case .eventEditor: dismissEventEditor()
+        // Esc is Cancel; a request in flight finishes first (closeUnavailable on the web).
+        case .unsubscribe: closeUnsubscribe()
+        case .blockSender: closeBlockSender()
         case .purposePrompt: dismissPurposePrompt()
         // Esc on the "Open at login" question is "Not now".
         case .loginItemPrompt: answerLoginItemPrompt(openAtLogin: false)

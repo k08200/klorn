@@ -177,6 +177,7 @@ struct FullList: View {
                 VStack(spacing: 0) {
                     ForEach(items) { item in
                         WindowMailRow(item: item, actions: actions, showLaneChip: mixedLanes)
+                            .modifier(cleanupMenu(item))
                         rowDivider
                     }
                     Spacer(minLength: 0)
@@ -189,6 +190,7 @@ struct FullList: View {
                         LazyVStack(spacing: 0) {
                             ForEach(items) { item in
                                 WindowMailRow(item: item, actions: actions, showLaneChip: mixedLanes)
+                                    .modifier(cleanupMenu(item))
                                     .id(item.id)
                                     .transition(rowTransition)
                                 rowDivider
@@ -225,6 +227,13 @@ struct FullList: View {
             }
         }
         .onDisappear { keyZone = .list }
+    }
+
+    /// Right-click on a row: the clean-up entries for that mail (PR7a).
+    private func cleanupMenu(_ item: FirewallItem) -> MailCleanupContextMenu {
+        MailCleanupContextMenu(entries: model.mailContextEntries(for: item)) { entry in
+            actions.onCleanUp(item, entry)
+        }
     }
 
     /// The hairline under a row, inset to the row's text.
@@ -275,21 +284,29 @@ struct FullList: View {
         case .dismiss:
             guard let item = model.menuTargetItem else { return true }
             actions.onDismiss(item)
-            // Triage keeps moving: the row that takes its place is next.
-            // Picked once the dismiss has left the list, from the rows that
-            // are still there, so a refresh in between can't select a ghost.
-            Task { @MainActor in
-                let live = items
-                let next = ListKeyRules.selectionAfterRemoval(
-                    ids: ids, removed: item.id, present: Set(live.map(\.id)))
-                if let target = live.first(where: { $0.id == next }) { actions.onSelect(target) }
-            }
+            selectNext(after: item, ids: ids)
+        case .cleanUp(let entry):
+            guard let item = model.menuTargetItem else { return true }
+            actions.onCleanUp(item, entry)
+            selectNext(after: item, ids: ids)
         case .reply:
             model.requestReply()
         case .focusSearch:
             model.searchFocusPending = true
         }
         return true
+    }
+
+    /// Triage keeps moving: the row that takes its place is next. Picked
+    /// once the mail has left the list, from the rows that are still there,
+    /// so a refresh in between can't select a ghost.
+    private func selectNext(after item: FirewallItem, ids: [String]) {
+        Task { @MainActor in
+            let live = items
+            let next = ListKeyRules.selectionAfterRemoval(
+                ids: ids, removed: item.id, present: Set(live.map(\.id)))
+            if let target = live.first(where: { $0.id == next }) { actions.onSelect(target) }
+        }
     }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
