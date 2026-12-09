@@ -130,8 +130,9 @@ extension AppModel {
         }
     }
 
-    /// Puts `batch` on ⌘Z (Edit ▸ Undo) and behind the notice's Undo.
-    private func rememberForUndo(_ batch: MailUndoBatch) {
+    /// Puts `batch` on ⌘Z (Edit ▸ Undo) and behind the notice's Undo. The
+    /// chat card's confirm (PR7b) registers its batch here too.
+    func rememberForUndo(_ batch: MailUndoBatch) {
         mailCleanup.remember(batch) { [weak self] in
             Task { await self?.undoLastMailBatch() }
         }

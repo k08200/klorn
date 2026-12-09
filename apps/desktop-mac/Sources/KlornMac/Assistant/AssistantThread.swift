@@ -187,6 +187,12 @@ private struct ChatBubble: View {
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(L("calendar.proposed.a11y", eventDraftLabel(draft)))
             }
+
+            // A proposed mail clean-up (PR7b): nothing moves until Confirm.
+            // Only while `/me` says chat cards are on.
+            if let card = message.mailCard, model.chatMailCardsEnabled {
+                ChatMailCardView(messageID: message.id, card: card)
+            }
         }
         .padding(.horizontal, 16)
     }

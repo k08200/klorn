@@ -1636,6 +1636,9 @@ func runSelfChecks() async -> Bool {
     print("Mail clean-up: archive, delete, spam, block, unsubscribe, ⌘Z (PR7a):")
     for (name, ok) in await mailCleanupSelfChecks(sourceDir: sourceDir) { check(name, ok) }
 
+    print("Chat clean-up card: confirm, cancel, restore (PR7b):")
+    for (name, ok) in await chatMailCardSelfChecks(sourceDir: sourceDir) { check(name, ok) }
+
     // Design tokens and the one-badge row rule in the main window (M7).
     for (name, ok) in tokenSelfChecks(sourceDir: sourceDir) { check(name, ok) }
     // The editorial Today and the account-tinted chrome (M1/M2, 2026-11-13).

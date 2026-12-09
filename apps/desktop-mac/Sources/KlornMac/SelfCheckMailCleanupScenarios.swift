@@ -169,7 +169,7 @@ enum MailCleanupScenarios {
 
     /// `/me` as the server sends it, so a refresh keeps the scenario's flags.
     private static func meJSON(_ f: ClientFlags) -> String {
-        #"{"user":{"mailCleanup":\#(f.mailCleanup),"mailSpamActions":\#(f.mailSpamActions),"senderBlock":\#(f.senderBlock),"unsubscribeActions":\#(f.unsubscribeActions)}}"#
+        #"{"user":{"mailCleanup":\#(f.mailCleanup),"mailSpamActions":\#(f.mailSpamActions),"senderBlock":\#(f.senderBlock),"unsubscribeActions":\#(f.unsubscribeActions),"chatMailActions":\#(f.chatMailActions)}}"#
     }
 
     static func json(_ data: Data?) -> NSDictionary? {

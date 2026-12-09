@@ -18,6 +18,21 @@ enum MailCleanupPaths {
     static let blockPreview = "/api/email/senders/blocks/preview"
     static let blocks = "/api/email/senders/blocks"
 
+    /// The chat card's routes (PR6 `routes/chat-mail-actions.ts`).
+    static let chatPlans = "/api/chat/mail-plans"
+
+    enum ChatPlanStep: String, Sendable {
+        case confirm
+        case cancel
+    }
+
+    /// `/api/chat/mail-plans/:id/confirm|cancel`: a plan id only (36 hex
+    /// digits and dashes, the route's own pattern); addresses never travel in a URL.
+    static func chatPlan(_ planId: String, _ step: ChatPlanStep) -> String? {
+        guard ChatMailIDs.isID(planId) else { return nil }
+        return "\(chatPlans)/\(planId)/\(step.rawValue)"
+    }
+
     /// A batch id is the server's uuid; anything else never reaches a path.
     static func undo(batchId: String) -> String? {
         guard !batchId.isEmpty, batchId.count <= 128,
