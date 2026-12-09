@@ -249,6 +249,8 @@ const zh: Record<string, string> = {
   "today.customerReplies.due": "今天到期",
   "today.customerReplies.overdue": "已逾期",
   "today.customerReplies.older": "检查较早的客户邮件",
+  "today.customerReplies.quote.awaitingQuote": "已请求报价，尚未发送",
+  "today.customerReplies.quote.unverified": "无法核实是否已发送报价",
   "today.mail.error": "无法加载此通道。",
   "today.mail.sample": "这是示例邮件，不是你的邮件。",
   "today.mail.more": "在邮件中查看其余 {count} 封",

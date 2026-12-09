@@ -38,15 +38,53 @@ function isQuoteDeadline(prefix: string, suffix: string) {
   );
 }
 
+interface DeadlineSpan {
+  reason: string;
+  deadline: string;
+  resolved: ReturnType<typeof resolveDueText>;
+  explicitZone: boolean;
+  quote: boolean;
+}
+
+export interface CustomerReplyDeadline {
+  reason: string;
+  deadline: string;
+  dueAt: Date;
+  /**
+   * True when the tracked deadline is a request for a quote (the same detector
+   * unlabeled quote-only mail has always used). Such a request is complete only
+   * once a quote is delivered, not on the first reply.
+   */
+  quote: boolean;
+}
+
+// The first span decides; every other span must agree on the same instant.
+function settle(spans: readonly DeadlineSpan[], rejectExplicitZone: boolean) {
+  const first = spans[0];
+  if (!first || first.resolved.status !== "resolved") return null;
+  const dueAt = first.resolved.dueAt;
+  if (
+    spans.some(
+      ({ resolved, explicitZone }) =>
+        (rejectExplicitZone && explicitZone) ||
+        resolved.status !== "resolved" ||
+        +resolved.dueAt !== +dueAt,
+    )
+  ) {
+    return null;
+  }
+  return { reason: first.reason, deadline: first.deadline, dueAt };
+}
+
 export function customerReplyDeadline(
   text: string,
   referenceDate: Date,
   timeZone: string,
   quoteOnly = false,
-) {
+): CustomerReplyDeadline | null {
   const original = text.slice(0, 16_000).split(QUOTE_BOUNDARY, 1)[0] ?? "";
   const sentences = original.split(/\r?\n|[;!?。！？]+\s*|(?<!\b[ap]\.m)\.\s+(?=[A-Z가-힣])/i);
-  const candidates = sentences.flatMap((sentence) => {
+  const spans = sentences.flatMap((sentence): DeadlineSpan[] => {
     const reason = sentence.replace(/\s+/g, " ").trim();
     if (NEGATED_REQUEST.test(reason)) return [];
     return findDueSpans(reason).flatMap(({ phrase: deadline, start, end }) => {
@@ -63,20 +101,20 @@ export function customerReplyDeadline(
           deadline,
           resolved,
           explicitZone: EXPLICIT_ZONE.test(reason),
+          quote,
         },
       ];
     });
   });
-  const first = candidates[0];
-  if (!first || first.resolved.status !== "resolved") return null;
-  const dueAt = first.resolved.dueAt;
-  if (
-    candidates.some(
-      ({ resolved, explicitZone }) =>
-        (quoteOnly && explicitZone) || resolved.status !== "resolved" || +resolved.dueAt !== +dueAt,
-    )
-  ) {
-    return null;
+  const quoteSpans = spans.filter(({ quote }) => quote);
+  if (quoteSpans.length) {
+    // A quote request keeps the quote's own deadline even when a labelled
+    // customer also asked for a generic reply earlier in the same mail.
+    const due = settle(quoteSpans, quoteOnly);
+    return due ? { ...due, quote: true } : null;
   }
-  return { reason: first.reason, deadline: first.deadline, dueAt };
+  if (quoteOnly) return null;
+  // Requests without a quote keep the original first-deadline priority.
+  const due = settle(spans, false);
+  return due ? { ...due, quote: false } : null;
 }

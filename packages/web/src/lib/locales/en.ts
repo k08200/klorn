@@ -263,6 +263,8 @@ const en: Record<string, string> = {
   "today.customerReplies.due": "Due today",
   "today.customerReplies.overdue": "Overdue",
   "today.customerReplies.older": "Check older customer mail",
+  "today.customerReplies.quote.awaitingQuote": "Quote requested, not sent yet",
+  "today.customerReplies.quote.unverified": "Couldn't verify whether a quote was sent",
   "today.mail.error": "Could not load this lane.",
   "today.mail.sample": "This is sample mail, not your own.",
   "today.mail.more": "{count} more in Mail",

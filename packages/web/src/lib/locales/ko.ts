@@ -260,6 +260,8 @@ const ko: Record<string, string> = {
   "today.customerReplies.due": "오늘 마감",
   "today.customerReplies.overdue": "마감 지남",
   "today.customerReplies.older": "이전 고객 메일 확인",
+  "today.customerReplies.quote.awaitingQuote": "견적 요청됨, 아직 보내지 않음",
+  "today.customerReplies.quote.unverified": "견적 발송 여부를 확인하지 못했어요",
   "today.mail.error": "이 레인을 불러오지 못했습니다.",
   "today.mail.sample": "샘플 메일입니다. 내 메일이 아닙니다.",
   "today.mail.more": "메일에서 {count}개 더 보기",
