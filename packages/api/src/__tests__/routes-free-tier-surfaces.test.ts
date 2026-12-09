@@ -303,6 +303,30 @@ describe("approving an old undo_ proposal (PAYWALL_ENABLED=true)", () => {
     expect(res.statusCode).toBe(403);
     expect(res.json().code).toBe("ENTITLEMENT_REQUIRED");
   });
+
+  it.each([
+    "archive_email",
+    "delete_email",
+  ])("does not take a retired %s name on another user's row", async (toolName) => {
+    const { db } = await import("../db.js");
+    const app = await buildApp(true);
+    const fresh = (await import("../db.js")).db as typeof db;
+    (fresh.pendingAction.findFirst as ReturnType<typeof vi.fn>).mockImplementation(
+      async (args: { where?: { userId?: string } }) =>
+        args?.where?.userId === "user-1" ? null : { toolName },
+    );
+    (fresh.pendingAction.findUnique as ReturnType<typeof vi.fn>).mockClear();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/chat/pending-actions/a1/approve",
+      payload: {},
+    });
+    await app.close();
+    expect(res.statusCode).toBe(403);
+    expect(res.json().code).toBe("ENTITLEMENT_REQUIRED");
+    // The guard answered: the handler never read the row.
+    expect((fresh.pendingAction.findUnique as ReturnType<typeof vi.fn>).mock.calls).toHaveLength(0);
+  });
 });
 
 /**
