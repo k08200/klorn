@@ -1880,7 +1880,7 @@ const ko: Record<string, string> = {
   "mailV2.noSource": "아직 연결된 메일 계정이 없습니다.",
   "mailAccount.proGate.title": "두 번째 메일 계정 연결은 Pro 기능입니다.",
   "mailAccount.proGate.body":
-    "Free에는 메일 계정 하나(Gmail, iCloud Mail 또는 Naver Mail)가 포함됩니다. 여러 계정에 방화벽을 적용하려면 업그레이드하세요.",
+    "무료 요금제는 제공업체와 관계없이 메일 계정 하나를 지원합니다. Pro에서는 여러 계정을 연결할 수 있습니다. 무료 요금제에서 계정을 바꾸려면 먼저 현재 계정의 연결을 해제하세요.",
   "mailAccount.proGate.upgrade": "업그레이드",
   "proFeature.title": "Pro 기능입니다.",
   "proFeature.upgrade": "업그레이드",
@@ -1893,6 +1893,27 @@ const ko: Record<string, string> = {
   "dailyCap.free": "오늘 무료 AI 할당량을 모두 사용했습니다. 00:00 UTC에 초기화됩니다.",
   "dailyCap.paid":
     "오늘 AI 할당량을 모두 사용했습니다. 00:00 UTC에 초기화되며, 설정에서 내 모델 키를 추가할 수도 있습니다.",
+  "proMoment.aiAllowance.title": "오늘의 무료 AI 사용량을 모두 썼습니다",
+  "proMoment.aiAllowance.body":
+    "어시스턴트와 요약 같은 AI 기능은 {time}까지 멈춥니다. Pro는 하루 AI 사용량이 더 넉넉합니다.",
+  "proMoment.aiAllowance.bodyNoTime":
+    "어시스턴트와 요약 같은 AI 기능은 사용량이 초기화되는 00:00 UTC까지 멈춥니다. Pro는 하루 AI 사용량이 더 넉넉합니다.",
+  "proOffer.trialLine":
+    "Pro는 {days}일 무료 체험 후 월 {price}입니다. 체험이 끝나기 전에 해지하면 결제되지 않습니다.",
+  "proOffer.priceLine": "Pro는 월 {price}입니다. 언제든 해지할 수 있습니다.",
+  "proOffer.startTrial": "{days}일 무료 체험 시작",
+  "proOffer.starting": "결제 화면을 여는 중…",
+  "proOffer.seePro": "Pro에 포함된 기능 보기",
+  "proOffer.draftReply": "답장 초안 · Pro",
+  "proOffer.replyDrafts": "승인 후 보내는 답장 초안은 Pro에 포함됩니다.",
+  "proMoment.trialEnding.title": "Pro 무료 체험이 {time}에 끝납니다",
+  "proMoment.trialEnding.titleNoTime": "Pro 무료 체험이 이틀 안에 끝납니다",
+  "proMoment.trialEnding.renews":
+    "이후 Pro는 월 {price}이며 Paddle을 통해 결제됩니다. 그 전에 결제 화면에서 해지하면 요금이 청구되지 않습니다.",
+  "proMoment.trialEnding.renewsNative": "그 전에 결제 화면에서 해지하지 않으면 Pro가 갱신됩니다.",
+  "proMoment.trialEnding.cancelled":
+    "해지가 예약되어 있습니다. 그때 Pro 기능이 종료되며 요금은 청구되지 않습니다.",
+  "proMoment.trialEnding.manage": "결제 화면 열기",
   "imapConnect.firstSync.started": "지금 메일을 가져오는 중입니다. 곧 메일함에 표시됩니다.",
   "imapConnect.firstSync.delayed":
     "이 계정의 첫 메일이 표시되기까지 최대 5분 정도 걸릴 수 있습니다.",
@@ -2328,6 +2349,16 @@ const ko: Record<string, string> = {
   "onboardingV2.finish.addAccount": "계정 하나 더 추가",
   "onboardingV2.finish.openToday": "오늘 열기",
   "onboardingV2.finish.openHome": "Klorn 열기",
+  "onboardingV2.finish.planTitle": "요금제",
+  "onboardingV2.finish.planFree":
+    "무료 요금제를 사용 중입니다. 메일 계정 하나와 하루 AI 사용량이 포함됩니다.",
+  "onboardingV2.finish.planTrial": "Pro 무료 체험 중입니다. 체험은 {time}까지입니다.",
+  "onboardingV2.finish.planPro": "Pro를 사용 중입니다.",
+  "onboardingV2.finish.alertsTitle": "알림",
+  "onboardingV2.finish.alertsBody":
+    "이 브라우저에서 알림을 켜면 브리핑과 긴급 메일을 알림으로 받을 수 있습니다.",
+  "onboardingV2.finish.alertsOn": "알림 켜기",
+  "onboardingV2.finish.alertsEnabled": "이 브라우저는 Klorn 알림을 허용하고 있습니다.",
   // Account-link completion (/link/complete)
   "mcpConsent.working": "연결 요청을 확인하는 중...",
   "mcpConsent.title": "Klorn에 {client} 연결",

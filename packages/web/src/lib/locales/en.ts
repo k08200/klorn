@@ -1895,7 +1895,7 @@ const en: Record<string, string> = {
   "mailV2.noSource": "No mail account is connected yet.",
   "mailAccount.proGate.title": "Connecting a second mail account is a Pro feature.",
   "mailAccount.proGate.body":
-    "Free covers one mail account (Gmail, iCloud Mail or Naver Mail). Upgrade to run the firewall across more than one.",
+    "Free covers one mail account from any provider. Pro connects more than one. To switch accounts on Free, disconnect the current one first.",
   "mailAccount.proGate.upgrade": "Upgrade",
   "proFeature.title": "This is a Pro feature.",
   "proFeature.upgrade": "Upgrade",
@@ -1906,6 +1906,28 @@ const en: Record<string, string> = {
   "dailyCap.free": "You've used today's free AI allowance. It resets at 00:00 UTC.",
   "dailyCap.paid":
     "You've used today's AI allowance. It resets at 00:00 UTC, or you can add your own model key in Settings.",
+  "proMoment.aiAllowance.title": "Today's free AI allowance is used up",
+  "proMoment.aiAllowance.body":
+    "AI features such as the assistant and summaries pause until {time}. Pro has a larger daily AI budget.",
+  "proMoment.aiAllowance.bodyNoTime":
+    "AI features such as the assistant and summaries pause until the allowance resets at 00:00 UTC. Pro has a larger daily AI budget.",
+  "proOffer.trialLine":
+    "Pro is {price}/month after a {days}-day free trial. Cancel before the trial ends and you pay nothing.",
+  "proOffer.priceLine": "Pro is {price}/month. Cancel anytime.",
+  "proOffer.startTrial": "Start {days}-day free trial",
+  "proOffer.starting": "Opening checkout…",
+  "proOffer.seePro": "See what Pro adds",
+  "proOffer.draftReply": "Draft reply · Pro",
+  "proOffer.replyDrafts": "Reply drafts you approve and send are part of Pro.",
+  "proMoment.trialEnding.title": "Your Pro trial ends {time}",
+  "proMoment.trialEnding.titleNoTime": "Your Pro trial ends within two days",
+  "proMoment.trialEnding.renews":
+    "After that, Pro is {price}/month, billed by Paddle. Cancel in Billing before then and you won't be charged.",
+  "proMoment.trialEnding.renewsNative":
+    "After that, Pro renews unless you cancel in Billing before then.",
+  "proMoment.trialEnding.cancelled":
+    "Your cancellation is set: Pro features stop then and you won't be charged.",
+  "proMoment.trialEnding.manage": "Open Billing",
   "imapConnect.firstSync.started": "Fetching your mail now. It shows up in Mail shortly.",
   "imapConnect.firstSync.delayed": "First mail from this account can take up to ~5 minutes.",
   "mailV2.archive.done": "Archived",
@@ -2334,6 +2356,15 @@ const en: Record<string, string> = {
   "onboardingV2.finish.addAccount": "Add another account",
   "onboardingV2.finish.openToday": "Open Today",
   "onboardingV2.finish.openHome": "Open Klorn",
+  "onboardingV2.finish.planTitle": "Your plan",
+  "onboardingV2.finish.planFree": "You're on Free: one mail account and a daily AI allowance.",
+  "onboardingV2.finish.planTrial": "You're on the Pro free trial until {time}.",
+  "onboardingV2.finish.planPro": "You're on Pro.",
+  "onboardingV2.finish.alertsTitle": "Alerts",
+  "onboardingV2.finish.alertsBody":
+    "Turn on alerts in this browser to get your briefing and urgent mail as notifications.",
+  "onboardingV2.finish.alertsOn": "Turn on alerts",
+  "onboardingV2.finish.alertsEnabled": "This browser allows Klorn alerts.",
   // Account-link completion (/link/complete)
   // MCP OAuth consent (step A7). Changing the access, disclosure or warning wording
   // must bump CONSENT_VERSION in packages/api/src/routes/mcp-oauth.ts.

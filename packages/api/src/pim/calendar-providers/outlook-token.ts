@@ -80,13 +80,17 @@ function flagForReconnect(userId: string, linkedAccountId: string): void {
  * a still-valid access token: the sync goes on with it, and the refresh that is
  * then needed surfaces as a revoked grant once the access token runs out.
  */
-function readStoredTokens(userId: string, row: LinkedCalendarAccount): StoredTokens | null {
+function readStoredTokens(
+  userId: string,
+  row: LinkedCalendarAccount,
+  markUnusable: boolean,
+): StoredTokens | null {
   let accessToken = "";
   try {
     accessToken = row.accessToken ? decryptToken(row.accessToken) : "";
   } catch {
     console.warn(`[OUTLOOK-CAL] Skipping linked calendar ${row.id} — token decrypt failed`);
-    flagForReconnect(userId, row.id);
+    if (markUnusable) flagForReconnect(userId, row.id);
     return null;
   }
   let refreshToken: string | null = null;
@@ -96,10 +100,8 @@ function readStoredTokens(userId: string, row: LinkedCalendarAccount): StoredTok
     console.warn(`[OUTLOOK-CAL] Linked calendar ${row.id} has an undecryptable refresh token`);
   }
   if (accessToken || refreshToken) return { accessToken, refreshToken };
-  console.warn(
-    `[OUTLOOK-CAL] Linked calendar ${row.id} has no usable tokens — flagging for reconnect`,
-  );
-  flagForReconnect(userId, row.id);
+  console.warn(`[OUTLOOK-CAL] Linked calendar ${row.id} has no usable tokens`);
+  if (markUnusable) flagForReconnect(userId, row.id);
   return null;
 }
 
@@ -230,15 +232,28 @@ async function retryAfterInvalidGrant(userId: string, row: LinkedCalendarAccount
   return saveRefreshed(userId, row, latest.refreshCipher, retried);
 }
 
+export interface OutlookTokenSourceOptions {
+  /**
+   * Flag the account for reconnect when its stored tokens are unusable (the
+   * default). A read that only reports a failure (the strict busy read) passes
+   * false: it answers null and leaves the account as it is. A refreshed token
+   * pair is still saved either way, since Microsoft rotates the refresh token
+   * and the old one stops working.
+   */
+  readonly markUnusable?: boolean;
+}
+
 /**
  * A token source for one linked OUTLOOK calendar account, or null (the account is
- * flagged for reconnect) when its stored tokens are unusable.
+ * flagged for reconnect, unless `markUnusable` is false) when its stored tokens
+ * are unusable.
  */
 export function createOutlookCalendarTokenSource(
   userId: string,
   row: LinkedCalendarAccount,
+  options: OutlookTokenSourceOptions = {},
 ): OutlookCalendarTokenSource | null {
-  const stored = readStoredTokens(userId, row);
+  const stored = readStoredTokens(userId, row, options.markUnusable ?? true);
   if (!stored) return null;
   // True once the token in use came from a refresh (the initial one, or a forced
   // one): a 401 on it is then real, and a further refresh cannot help.

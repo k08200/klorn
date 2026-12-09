@@ -86,6 +86,8 @@ export interface GraphRequestOptions {
   /** The zone times are returned in; see {@link preferHeader}. */
   readonly timeZone?: string;
   readonly body?: unknown;
+  /** The request's time limit; 15 seconds when absent. */
+  readonly timeoutMs?: number;
 }
 
 /** One authenticated Graph call; rejects with a {@link GraphRequestError} on a non-2xx. */
@@ -108,7 +110,7 @@ export async function graphRequest<T>(
     // points, and Graph does not redirect an API call.
     redirect: "error",
     // Fail fast: a hung call would stall the whole sync cycle for every account.
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    signal: AbortSignal.timeout(options.timeoutMs ?? REQUEST_TIMEOUT_MS),
   });
   if (!res.ok) throw new GraphRequestError(res.status, await graphErrorCode(res));
   return (await res.json()) as T;

@@ -94,8 +94,10 @@ describe("calendar changes need per-action approval", () => {
     expect(filesCalling(/\bevents\.(?:insert|patch|update|delete|move|import|quickAdd)\(/)).toEqual(
       ["pim/calendar-providers/google.ts"],
     );
-    // Building a Google Calendar client at all (meeting.ts only reads with it):
+    // Building a Google Calendar client at all (meeting.ts and the strict busy
+    // reader only read with it: calendarList, freebusy and events.list):
     expect(filesCalling(/\bgoogle\.calendar\(/)).toEqual([
+      "pim/busy-strict/read-busy-strict.ts",
       "pim/calendar-providers/google.ts",
       "pim/meeting.ts",
     ]);
