@@ -415,7 +415,7 @@ Call tools DIRECTLY — the system will handle risk gating automatically.
 - create_event, send_email
 
 ### HIGH risk (system will warn user before approval):
-- delete_event, archive_email, delete_email
+- delete_event
 
 You MUST call tools directly. Do NOT use propose_action.
 LOW-risk tools execute instantly. MEDIUM/HIGH tools are automatically converted to approval proposals.
@@ -707,14 +707,20 @@ Silently ignore. The user does not want a push every time a newsletter arrives o
               args.category,
             );
           } else if (!EXECUTABLE_TOOL_NAMES.has(proposedToolName)) {
+            // No executor (e.g. the retired archive_email / delete_email,
+            // agentcore/retired-agent-mail-tools.ts): no PendingAction is written.
             result = JSON.stringify({
               skipped: true,
               reason: "unknown proposal tool",
             });
+            // The name is model output: logged only when it reads as a tool id.
+            const loggedTool = TOOL_NAME_SHAPE.test(proposedToolName)
+              ? proposedToolName
+              : "unrecognized";
             await logAgentAction(
               userId,
               "skip",
-              `Suppressed unknown proposal tool ${proposedToolName}: "${args.message.slice(0, 80)}"`,
+              `Suppressed unknown proposal tool ${loggedTool}: "${args.message.slice(0, 80)}"`,
               "propose_action",
               args.category,
             );

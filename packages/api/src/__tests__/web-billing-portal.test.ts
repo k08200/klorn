@@ -18,13 +18,21 @@ function fakeWindow(extra: Record<string, unknown> = {}) {
   const win = {
     location: { origin: "https://app.klorn.ai", href: "https://app.klorn.ai/billing" },
     open: vi.fn(),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    dispatchEvent: vi.fn(),
     ...extra,
   };
   (globalThis as { window?: unknown }).window = win;
   return win;
 }
 
-afterEach(() => {
+afterEach(async () => {
+  if ((globalThis as { window?: unknown }).window) {
+    // A hand-off leaves a return watch: stop it before the next test.
+    const { watchForReturn } = await import("../../../web/src/lib/billing-navigation");
+    watchForReturn()();
+  }
   delete (globalThis as { window?: unknown }).window;
   apiFetch.mockReset();
 });
@@ -75,5 +83,33 @@ describe("openBillingPortal", () => {
     apiFetch.mockResolvedValueOnce({ url: PORTAL });
     const { openBillingPortal } = await import("../../../web/src/lib/billing-portal");
     expect(await openBillingPortal()).toBe("failed");
+  });
+});
+
+describe("openBillingPortal return announcement", () => {
+  it("announces the return when the Tauri window regains focus after the portal opened", async () => {
+    const listeners = new Map<string, Set<() => void>>();
+    const fire = (type: string) => {
+      for (const fn of [...(listeners.get(type) ?? [])]) fn();
+    };
+    const invoke = vi.fn(async () => undefined);
+    fakeWindow({
+      __TAURI_INTERNALS__: { invoke },
+      addEventListener: (type: string, fn: () => void) => {
+        listeners.set(type, (listeners.get(type) ?? new Set()).add(fn));
+      },
+      removeEventListener: (type: string, fn: () => void) => listeners.get(type)?.delete(fn),
+      dispatchEvent: (event: Event) => {
+        fire(event.type);
+        return true;
+      },
+    });
+    const returns = vi.fn();
+    listeners.set("klorn:billing-return", new Set([returns]));
+    apiFetch.mockResolvedValueOnce({ url: PORTAL });
+    const { openBillingPortal } = await import("../../../web/src/lib/billing-portal");
+    expect(await openBillingPortal()).toBe("external");
+    fire("focus");
+    expect(returns).toHaveBeenCalledTimes(1);
   });
 });

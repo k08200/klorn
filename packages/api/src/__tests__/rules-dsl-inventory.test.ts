@@ -114,6 +114,28 @@ describe("buildInventory — read-only", () => {
     for (const name of ["R1", "R2", "R3", "R4", "R5"]) expect(text).toContain(`"${name}"`);
   });
 
+  it("says that label, archive and notify rules never run, and where archiving lives", () => {
+    const inv = buildInventory(
+      [
+        stored({ actionType: "LABEL", name: "Tag receipts" }),
+        stored({ actionType: "ARCHIVE", name: "Hide promos", isActive: false }),
+        stored({ actionType: "NOTIFY", name: "Ping me" }),
+      ],
+      [],
+    );
+    const text = exportText(inv);
+    expect(text).toContain(
+      '# rule "Tag receipts": label, not run (Klorn never runs label rules), active',
+    );
+    expect(text).toContain(
+      '# rule "Hide promos": archive, not run (block the sender with Archive instead), disabled',
+    );
+    expect(text).toContain(
+      '# rule "Ping me": notify, not run (put the sender in lane PUSH instead), active',
+    );
+    expect(checkRules(text)).toEqual({ ok: true, rules: [] });
+  });
+
   it("lists learned rules read-only, folding a retired lane", () => {
     const inv = buildInventory(
       [],

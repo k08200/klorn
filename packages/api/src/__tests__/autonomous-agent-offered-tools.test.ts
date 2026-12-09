@@ -215,6 +215,97 @@ describe("AUTO calls tools directly", () => {
   });
 });
 
+/** The system prompt of the first model call. */
+function systemPromptOnFirstCall(): string {
+  const request = mocks.createCompletion.mock.calls[0]?.[0] as
+    | { messages?: { role: string; content?: string }[] }
+    | undefined;
+  return request?.messages?.find((m) => m.role === "system")?.content ?? "";
+}
+
+/** Tool names the AUTO prompt lists under its LOW / MEDIUM / HIGH risk headings. */
+function riskListedTools(prompt: string): string[] {
+  const section = prompt.match(/## CRITICAL: AUTO Mode[\s\S]*?You MUST call tools directly/)?.[0];
+  if (!section) return [];
+  return section
+    .split("\n")
+    .filter((line) => line.startsWith("- "))
+    .flatMap((line) => line.slice(2).split(","))
+    .map((name) => name.trim())
+    .filter((name) => /^[a-z][a-z0-9_]*$/.test(name));
+}
+
+describe("mail tools the agent never had (archive_email, delete_email)", () => {
+  it("AUTO: the prompt names only tools offered in the run, and neither mail tool", async () => {
+    mocks.createCompletion.mockResolvedValueOnce(DONE);
+
+    await runAgentForUser(`user-auto-${run}`, "AUTO");
+
+    const prompt = systemPromptOnFirstCall();
+    const listed = riskListedTools(prompt);
+    expect(listed.length).toBeGreaterThan(0);
+    const offered = offeredOnFirstCall();
+    for (const name of listed) expect(offered, name).toContain(name);
+    expect(prompt).not.toContain("archive_email");
+    expect(prompt).not.toContain("delete_email");
+    expect(offered).not.toContain("archive_email");
+    expect(offered).not.toContain("delete_email");
+  });
+
+  it.each([
+    "archive_email",
+    "delete_email",
+  ])("AUTO: a direct %s call is refused, never executed, and becomes no approval request", async (tool) => {
+    let proposals = 0;
+    mocks.overrides.set("pendingAction.create", (args) => {
+      proposals += 1;
+      return { id: "pa-row", ...((args as { data?: object })?.data ?? {}) };
+    });
+    mocks.createCompletion
+      .mockResolvedValueOnce(toolCallReply(tool, { email_id: "msg-1" }))
+      .mockResolvedValueOnce(DONE);
+
+    await runAgentForUser(`user-auto-${run}`, "AUTO");
+
+    expect(proposals).toBe(0);
+    expect(mocks.executeToolCall).not.toHaveBeenCalled();
+    expect(answerToCall1()).toMatch(/not available/i);
+  });
+
+  it.each([
+    "archive_email",
+    "delete_email",
+  ])("SUGGEST: propose_action naming %s writes no PendingAction", async (tool) => {
+    let proposals = 0;
+    mocks.overrides.set("pendingAction.create", (args) => {
+      proposals += 1;
+      return { id: "pa-row", ...((args as { data?: object })?.data ?? {}) };
+    });
+    mocks.createCompletion
+      .mockResolvedValueOnce(
+        toolCallReply("propose_action", {
+          message: "Clear out the promotions",
+          title: "Clean up",
+          toolName: tool,
+          toolArgs: { email_id: "msg-1" },
+          priority: "LOW",
+          category: "email",
+        }),
+      )
+      .mockResolvedValueOnce(DONE);
+
+    await runAgentForUser(`user-suggest-${run}`, "SUGGEST");
+
+    expect(offeredOnFirstCall()).toContain("propose_action");
+    expect(proposals).toBe(0);
+    expect(mocks.executeToolCall).not.toHaveBeenCalled();
+    expect(JSON.parse(answerToCall1() ?? "{}")).toMatchObject({
+      skipped: true,
+      reason: "unknown proposal tool",
+    });
+  });
+});
+
 describe("AUTO never pre-approves a calendar change", () => {
   it("create_event saved as always-allowed before this change still becomes an approval request", async () => {
     mocks.overrides.set("automationConfig.findUnique", () => ({
