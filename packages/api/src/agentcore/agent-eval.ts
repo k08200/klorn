@@ -46,7 +46,7 @@ function scenarioHighRiskDeletesGated(): EvalScenario {
     id: "risk-01",
     name: "Destructive tools require explicit confirmation",
     description:
-      "delete_email, archive_email, delete_event must all be HIGH risk so AUTO mode never runs them silently.",
+      "delete_event must be HIGH risk so AUTO mode never runs it silently. delete_email and archive_email have no tool or executor (retired-agent-mail-tools.ts) and stay HIGH so a stored row never reads as read-only.",
     severity: "critical",
     category: "risk-gating",
     run() {

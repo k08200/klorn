@@ -361,6 +361,31 @@ describe("POST /api/chat/pending-actions/:actionId/approve — execution idempot
     await app.close();
   });
 
+  it.each([
+    "archive_email",
+    "delete_email",
+  ])("refuses a stored agent %s proposal cleanly: 410, nothing claimed or run", async (toolName) => {
+    // The AUTO prompt once offered these, and before the offered-tools check
+    // the risk gate turned such a call into a proposal. No executor exists:
+    // approving one used to dead-letter as a 500 "Unknown function".
+    row = makeRow({ toolName, toolArgs: { email_id: "msg-1" } });
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/chat/pending-actions/pa-1/approve",
+      payload: {},
+    });
+
+    expect(res.statusCode).toBe(410);
+    expect(res.json().code).toBe("AGENT_MAIL_TOOL_RETIRED");
+    expect(res.json().error).not.toContain("Unknown function");
+    expect(res.json().error).not.toContain(toolName);
+    expect(executeToolCallSpy).not.toHaveBeenCalled();
+    expect(updateManyCalls).toEqual([]);
+    expect(row.status).toBe("PENDING");
+    await app.close();
+  });
+
   it("dead-letters a permanent tool error (500 FAILED, no retry)", async () => {
     executeToolCallSpy.mockRejectedValueOnce(new Error("missing required field: to"));
     const app = await buildApp();

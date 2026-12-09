@@ -272,7 +272,7 @@ UI conventions from the design session (2026-11-28) for PR3:
 | PR6 | Chat mail actions (`CHAT_MAIL_ACTIONS_ENABLED`) and Telegram `mpl:` buttons | No | shipped (#1924; flags off) |
 | PR7a | Mac toolbar, context menu, shortcuts, ⌘Z, Done = archive for mail | Yes | shipped (#1926; flags off; reaches users with the next Mac release) |
 | PR7b | Mac assistant card for chat plans | Yes | planned |
-| PR8 | Agent risk-table `archive_email` / `delete_email` through the action service (HIGH-risk PendingActions) or removed; EmailRule ARCHIVE executes or is hidden; optional Today "clean up N promotions" | No | planned |
+| PR8 | Agent risk-table `archive_email` / `delete_email` through the action service (HIGH-risk PendingActions) or removed; EmailRule ARCHIVE executes or is hidden; optional Today "clean up N promotions" | No | shipped (#1928): agent mail tools removed, LABEL / ARCHIVE / NOTIFY rules refused; Today clean-up deferred |
 
 Order: PR1 → PR2 → PR3 → (PR4 ∥ PR5) → PR6 → PR7 → PR8.
 
@@ -600,6 +600,60 @@ Order: PR1 → PR2 → PR3 → (PR4 ∥ PR5) → PR6 → PR7 → PR8.
 - **Not in PR7a**: the assistant card for chat plans (PR7b; it would call the
   same `MailCleanupStore`), multi-select bulk actions and the lane "Clean up…"
   (the Mac list has no multi-select).
+
+### PR8 as built (differences from the design above)
+
+Founder call (2026-12-08): decide per recommendation. Both options of each item
+were open in the PR table; these are the ones taken.
+
+- **Agent `archive_email` / `delete_email`: removed as agent capabilities, not
+  wired.** They were names in the risk table and the AUTO prompt only: no tool
+  definition (`ALL_TOOLS`), no executor case (`tool-executor.ts` answers
+  "Unknown function"). Model-proposed mail actions already have their
+  sanctioned path, the chat confirm card (PR6, decision 6), free on every plan
+  (decision 12). A PendingAction approve is Pro-gated, so routing these through
+  it would have put agent mail cleanup behind the paywall.
+  - The AUTO prompt no longer lists them (HIGH lists `delete_event` only). A
+    test pins that every tool the AUTO prompt lists is offered in that run.
+  - The risk table keeps both as HIGH: `getToolRisk` answers `undefined` for an
+    unclassified name, which readers such as the attention mirror show as
+    read-only. `agentcore/retired-agent-mail-tools.ts` names the pair; a test
+    pins that they, with `record_skill` (executor case, proposed by the skill
+    recorder), are the only risk-table names without a tool definition.
+  - No new code was needed to stop new proposals: SUGGEST's `propose_action`
+    already skips any tool name outside the executable registry ("unknown
+    proposal tool", no PendingAction), and since #1879 the loop refuses any
+    call to a tool it did not offer, so an AUTO call never reaches the risk
+    gate. Tests now prove both for these two names. The skip log keeps the
+    proposed name only when it reads as a tool id.
+  - Rows written before #1879 (an AUTO call to one became a HIGH-risk
+    PendingAction) are left as they are; the firewall's email-id join still
+    reads them for display. Approving one used to claim it and dead-letter as a
+    500 "Unknown function". The approve route now refuses it before anything is
+    claimed or run: 410 `AGENT_MAIL_TOOL_RETIRED`, like a retired receipt-undo
+    proposal, and any plan reaches that answer (a FREE user sees why, not a Pro
+    wall; the name is read from the caller's own row). The web shows its
+    generic approve-failed toast; the card can be dismissed.
+- **EmailRule `LABEL` / `ARCHIVE` / `NOTIFY`: hidden, not executed.** Nothing
+  ever ran them: `mail/email-reply.ts` reads `AUTO_REPLY` / `DRAFT_REPLY`, the
+  judge reads `PIN_TIER`, and no client (web, Mac, CLI) sends the other three.
+  Auto-archive from a sender is a sender block in Archive mode (PR4).
+  - `POST /api/email/rules` and `PATCH /api/email/rules/:id` accept only
+    `PIN_TIER`, `AUTO_REPLY` and `DRAFT_REPLY`; anything else is 400
+    `UNSUPPORTED_RULE_ACTION`, whose message points to blocking the sender with
+    Archive. An unknown string used to reach Prisma as an invalid enum value.
+    No `actionType` (or an empty one) on create still means `AUTO_REPLY`.
+  - Stored rows stay (no migration). A PATCH that does not set a new action
+    (rename, conditions, `isActive`, or resending the stored action) still
+    works, and DELETE is unchanged, so a user can clean them up.
+  - The Rules DSL export, the one surface that lists them, says each is not
+    run and where the job is done instead (`archive, not run (block the sender
+    with Archive instead)`; label: never run; notify: put the sender in lane
+    PUSH). DSL comments are English like the rest of the file; no web, Mac or
+    CLI string changed.
+- **Today "clean up N promotions": deferred.** Today belongs to the design
+  session; the lane "Clean up…" sheet (PR3) and chat plans (PR6) cover it
+  meanwhile.
 
 ## Risks
 

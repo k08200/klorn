@@ -14,6 +14,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { claimAndRunOutboxRow, enqueueAction, type OutboxRow } from "../agentcore/action-outbox.js";
 import { resolveActionTarget } from "../agentcore/action-target.js";
 import { PRE_APPROVABLE_TOOLS } from "../agentcore/agent-logic.js";
+import { isRetiredAgentMailTool } from "../agentcore/retired-agent-mail-tools.js";
 import { isUndoProposal } from "../agentcore/undo-proposal.js";
 import { getUserId, requireAuth } from "../auth.js";
 import { requireAppAccess, requireEntitled } from "../billing/entitlement-guard.js";
@@ -108,22 +109,27 @@ const pendingActionsQuerySchema = {
 const RETIRED_UNDO_PROPOSAL =
   "This undo request can't run. Undo now happens directly from Activity; dismiss this card.";
 
+/** The approve route's answer to a retired agent mail-tool proposal (410). */
+const RETIRED_AGENT_MAIL_TOOL =
+  "This card can't run. Archive or delete mail from your inbox, or ask the assistant; dismiss this card.";
+
 /**
  * The approve route's paywall: every proposal needs an entitled plan except a
- * retired receipt-undo proposal (agentcore/undo-proposal.ts), which any plan
- * may bring to the handler, where it is refused (410) without running — a FREE
- * user sees why, not a Pro wall. The name is read from the caller's OWN row
- * only, so another user's id cannot borrow the exemption. Pre-launch it is a
- * no-op like requireEntitled, with no extra read.
+ * retired receipt-undo proposal (agentcore/undo-proposal.ts) or a retired agent
+ * mail tool (agentcore/retired-agent-mail-tools.ts), which any plan may bring
+ * to the handler, where it is refused (410) without running — a FREE user sees
+ * why, not a Pro wall. The name is read from the caller's OWN row only, so
+ * another user's id cannot borrow the exemption. Pre-launch it is a no-op like
+ * requireEntitled, with no extra read.
  */
-async function requireEntitledUnlessUndoProposal(request: FastifyRequest, reply: FastifyReply) {
+async function requireEntitledUnlessRetiredProposal(request: FastifyRequest, reply: FastifyReply) {
   if (!PAYWALL_ENABLED) return;
   const { actionId } = request.params as { actionId: string };
   const own = await db.pendingAction.findFirst({
     where: { id: actionId, userId: getUserId(request) },
     select: { toolName: true },
   });
-  if (isUndoProposal(own?.toolName)) return;
+  if (isUndoProposal(own?.toolName) || isRetiredAgentMailTool(own?.toolName)) return;
   return requireEntitled(request, reply);
 }
 
@@ -136,7 +142,7 @@ export async function chatRoutes(app: FastifyInstance) {
   // (reject, snooze) are open to the free tier — Today, Approvals and the
   // sidebar badge read them. Approving EXECUTES the action, so that route
   // carries its own entitlement check (waived only for a retired receipt-undo
-  // proposal, which the handler refuses).
+  // proposal or agent mail tool, which the handler refuses).
   app.addHook("preHandler", requireAppAccess);
 
   // GET /api/chat/pending-actions — All pending actions for the current user across conversations.
@@ -255,7 +261,7 @@ export async function chatRoutes(app: FastifyInstance) {
   // POST /api/chat/pending-actions/:actionId/approve — Approve and execute a pending action
   app.post(
     "/pending-actions/:actionId/approve",
-    { schema: { params: actionIdParamSchema }, preHandler: requireEntitledUnlessUndoProposal },
+    { schema: { params: actionIdParamSchema }, preHandler: requireEntitledUnlessRetiredProposal },
     async (request, reply) => {
       const userId = getUserId(request);
       const { actionId } = request.params as { actionId: string };
@@ -277,6 +283,14 @@ export async function chatRoutes(app: FastifyInstance) {
         return reply
           .code(410)
           .send({ error: RETIRED_UNDO_PROPOSAL, code: "UNDO_PROPOSAL_RETIRED" });
+      }
+      // archive_email / delete_email were offered to the agent with no
+      // executor behind them; a row written then can never run. Refused the
+      // same way, before anything is claimed.
+      if (isRetiredAgentMailTool(action.toolName)) {
+        return reply
+          .code(410)
+          .send({ error: RETIRED_AGENT_MAIL_TOOL, code: "AGENT_MAIL_TOOL_RETIRED" });
       }
 
       // toolArgs is JSONB post-#332 (already parsed), but legacy rows can
