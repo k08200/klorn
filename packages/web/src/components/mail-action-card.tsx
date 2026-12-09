@@ -137,7 +137,7 @@ function PlanDetails({ card }: { card: MailPlanCard }) {
       <>
         <ul className="mt-1 list-disc pl-5 text-ink-mid">
           {card.unsubscribe.senders.map((s) => (
-            <li key={`${s.account ?? ""}:${s.sender}`} className="break-all">
+            <li key={`${s.account ?? ""}:${s.sender}`} className="[overflow-wrap:anywhere]">
               {s.sender}
             </li>
           ))}
@@ -158,7 +158,7 @@ function PlanDetails({ card }: { card: MailPlanCard }) {
   return (
     <>
       {senders.length > 0 && (
-        <p className="mt-0.5 break-all text-ink-mid">
+        <p className="mt-0.5 text-ink-mid [overflow-wrap:anywhere]">
           {t("mailClean.review.topSenders")}:{" "}
           {senders.map((s) => `${s.address} (${s.count})`).join(", ")}
         </p>
@@ -223,7 +223,7 @@ function PlanCard({ card }: { card: MailPlanCard }) {
     <Frame>
       <p className="mt-1.5 font-medium text-ink">{title}</p>
       {card.accounts.length > 0 && (
-        <p className="mt-0.5 break-all text-ink-mid">
+        <p className="mt-0.5 text-ink-mid [overflow-wrap:anywhere]">
           {t("chatMail.accounts", { list: card.accounts.join(", ") })}
         </p>
       )}
