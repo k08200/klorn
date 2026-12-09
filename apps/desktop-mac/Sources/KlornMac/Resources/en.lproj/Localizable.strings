@@ -907,6 +907,56 @@
 "chat.cap.daily" = "You've used today's AI allowance. It resets at 00:00 UTC.";
 "chat.send.failed" = "Couldn't reach Klorn — %@";
 "chat.event.failed" = "Couldn't create the event — %@";
+
+/* Chat mail clean-up card (PR7b) */
+"chatMail.badge" = "Clean-up";
+"chatMail.title.trash" = "Move %d mails to Trash?";
+"chatMail.title.archive" = "Archive %d mails?";
+"chatMail.title.spam" = "Report %d mails as spam?";
+"chatMail.title.notSpam" = "Move %d mails to your inbox?";
+"chatMail.title.block" = "Block %@?";
+"chatMail.title.unsubscribe" = "Unsubscribe from %d senders?";
+"chatMail.accounts" = "Accounts: %@";
+"chatMail.topSenders" = "Top senders: %@";
+"chatMail.sample" = "Examples";
+"chatMail.starred" = "Starred mail isn't included.";
+"chatMail.block.modeSpam" = "Their new mail goes to Spam.";
+"chatMail.block.modeTrash" = "Their new mail goes to Trash.";
+"chatMail.block.modeArchive" = "Their new mail is archived.";
+"chatMail.block.existing" = "%d of their mails already in Klorn move too.";
+"chatMail.block.keep" = "Mail you already have stays where it is.";
+"chatMail.block.truncated" = "Only the newest 1,000 move now.";
+"chatMail.unsubscribe.alsoArchive" = "Their mail in your inbox is archived too.";
+"chatMail.unsubscribe.needsConfirmation" = "%d other senders need their own confirm. Use Unsubscribe… on one of their mails.";
+"chatMail.confirm.trash" = "Move %d to Trash";
+"chatMail.confirm.archive" = "Archive %d";
+"chatMail.confirm.spam" = "Report %d as spam";
+"chatMail.confirm.notSpam" = "Move %d to inbox";
+"chatMail.confirm.block" = "Block";
+"chatMail.confirm.unsubscribe" = "Unsubscribe from %d";
+"chatMail.undoNote" = "You can restore it from Recently cleaned on the web.";
+"chatMail.noUndo" = "Unsubscribing can't be undone.";
+"chatMail.expired" = "This card expired. Ask again to clean up.";
+"chatMail.cancelled" = "Cancelled. Nothing changed.";
+"chatMail.done.trash" = "%d moved to Trash";
+"chatMail.done.archive" = "%d archived";
+"chatMail.done.spam" = "%d reported as spam";
+"chatMail.done.notSpam" = "%d moved to your inbox";
+"chatMail.done.stillRunning" = "The clean-up is still running. Recently cleaned on the web shows its progress.";
+"chatMail.done.block" = "Blocked.";
+"chatMail.done.blockMoved" = "Blocked. %d of their mails moved.";
+"chatMail.done.blockMoving" = "Blocked. Their existing mail is moving now.";
+"chatMail.done.blockNotMoved" = "Blocked. Their existing mail wasn't moved.";
+"chatMail.done.unsubscribe" = "Unsubscribed from %1$d of %2$d senders.";
+"chatMail.undo.title" = "Restore your last clean-up?";
+"chatMail.undo.action" = "Restore";
+"chatMail.error.used" = "This card was already used.";
+"chatMail.error.cancelled" = "This card was cancelled.";
+"chatMail.error.changed" = "The mail changed. Ask again to clean up.";
+"chatMail.error.unsubscribeFailed" = "Some unsubscribe requests may have gone out. Check Subscriptions on the web before trying again.";
+"chatMail.error.unknown" = "Something went wrong. Check Recently cleaned on the web before trying again.";
+"chatMail.error.gone" = "This card is no longer available.";
+"chatMail.card.a11y" = "Clean-up proposal: %@";
 "commitments.needsPro" = "Commitments need Klorn Pro.";
 
 /* Settings ▸ Accounts: the plan row (launch audit B7, 2026-12-08) */

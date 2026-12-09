@@ -907,6 +907,56 @@
 "chat.cap.daily" = "今天的 AI 额度已用完。将于 00:00 UTC 重置。";
 "chat.send.failed" = "无法连接到 Klorn — %@";
 "chat.event.failed" = "无法创建日程 — %@";
+
+/* Chat mail clean-up card (PR7b) */
+"chatMail.badge" = "清理";
+"chatMail.title.trash" = "将 %d 封邮件移到回收站？";
+"chatMail.title.archive" = "归档 %d 封邮件？";
+"chatMail.title.spam" = "将 %d 封邮件举报为垃圾邮件？";
+"chatMail.title.notSpam" = "将 %d 封邮件移到收件箱？";
+"chatMail.title.block" = "屏蔽 %@？";
+"chatMail.title.unsubscribe" = "退订 %d 个发件人？";
+"chatMail.accounts" = "账户：%@";
+"chatMail.topSenders" = "主要发件人：%@";
+"chatMail.sample" = "示例";
+"chatMail.starred" = "不包括已加星标的邮件。";
+"chatMail.block.modeSpam" = "其新邮件将进入垃圾邮件。";
+"chatMail.block.modeTrash" = "其新邮件将进入回收站。";
+"chatMail.block.modeArchive" = "其新邮件将被归档。";
+"chatMail.block.existing" = "Klorn 中已有的 %d 封该发件人邮件也会一并移动。";
+"chatMail.block.keep" = "已收到的邮件保持不变。";
+"chatMail.block.truncated" = "目前只移动最新的 1,000 封。";
+"chatMail.unsubscribe.alsoArchive" = "收件箱中这些发件人的邮件也会被归档。";
+"chatMail.unsubscribe.needsConfirmation" = "另有 %d 个发件人需要单独确认。请在其邮件上使用“退订…”。";
+"chatMail.confirm.trash" = "将 %d 封移到回收站";
+"chatMail.confirm.archive" = "归档 %d 封";
+"chatMail.confirm.spam" = "举报 %d 封为垃圾邮件";
+"chatMail.confirm.notSpam" = "将 %d 封移到收件箱";
+"chatMail.confirm.block" = "屏蔽";
+"chatMail.confirm.unsubscribe" = "退订 %d 个";
+"chatMail.undoNote" = "可以在网页版的“最近清理”中恢复。";
+"chatMail.noUndo" = "退订无法撤销。";
+"chatMail.expired" = "此卡片已过期，请重新请求清理。";
+"chatMail.cancelled" = "已取消，未做任何更改。";
+"chatMail.done.trash" = "已将 %d 封移到回收站";
+"chatMail.done.archive" = "已归档 %d 封";
+"chatMail.done.spam" = "已将 %d 封举报为垃圾邮件";
+"chatMail.done.notSpam" = "已将 %d 封移到收件箱";
+"chatMail.done.stillRunning" = "清理仍在进行中。可以在网页版的“最近清理”中查看进度。";
+"chatMail.done.block" = "已屏蔽。";
+"chatMail.done.blockMoved" = "已屏蔽，并移动了该发件人的 %d 封邮件。";
+"chatMail.done.blockMoving" = "已屏蔽。正在移动该发件人的已有邮件。";
+"chatMail.done.blockNotMoved" = "已屏蔽。该发件人的已有邮件未能移动。";
+"chatMail.done.unsubscribe" = "已退订 %2$d 个发件人中的 %1$d 个。";
+"chatMail.undo.title" = "恢复上一次清理？";
+"chatMail.undo.action" = "恢复";
+"chatMail.error.used" = "此卡片已被使用。";
+"chatMail.error.cancelled" = "此卡片已取消。";
+"chatMail.error.changed" = "邮件已发生变化，请重新请求清理。";
+"chatMail.error.unsubscribeFailed" = "部分退订请求可能已发出。重试前请先查看网页版的“订阅”。";
+"chatMail.error.unknown" = "出现问题。重试前请先查看网页版的“最近清理”。";
+"chatMail.error.gone" = "此卡片已不可用。";
+"chatMail.card.a11y" = "清理建议：%@";
 "commitments.needsPro" = "承诺跟踪需要 Klorn Pro。";
 
 /* Settings ▸ Accounts: the plan row (launch audit B7, 2026-12-08) */

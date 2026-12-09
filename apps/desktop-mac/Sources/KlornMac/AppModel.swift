@@ -1670,6 +1670,18 @@ final class AppModel {
         }
     }
 
+    /// A clean-up card's new phase (PR7b, `AppModel+ChatMailCard`). Here
+    /// because the thread is `private(set)`.
+    func setChatMailPhase(_ messageId: UUID, _ phase: ChatMailCardPhase) {
+        chatMessages = chatMessages.map { message in
+            guard message.id == messageId, var card = message.mailCard else { return message }
+            card.phase = phase
+            var next = message
+            next.mailCard = card
+            return next
+        }
+    }
+
     // MARK: Agent activity
 
     /// Today's autonomous-agent receipt (nil until first load). Best-effort.
@@ -1732,6 +1744,8 @@ final class AppModel {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard canSendChat(trimmed, busy: isChatting) else { return }
         let session = sessionGeneration
+        // Read once: the request and the reply agree on whether a card shows.
+        let mailCards = chatMailCardsEnabled
         chatMessages.append(ChatMessage(role: .user, text: trimmed))
         isChatting = true
         defer { if isCurrent(session) { isChatting = false } }
@@ -1749,10 +1763,11 @@ final class AppModel {
                 "/api/chat/conversations/\(convId)/messages",
                 encodable: ChatTurnRequest(
                     text: trimmed,
-                    context: openedEmail.map { ChatTurnRequest.Context(emailId: $0.id) }),
+                    context: openedEmail.map { ChatTurnRequest.Context(emailId: $0.id) },
+                    cards: ChatMailCardRules.requestCards(enabled: mailCards)),
                 as: ChatTurnResponse.self)
             guard isCurrent(session) else { return }
-            chatMessages.append(contentsOf: chatTurnBubbles(turn))
+            chatMessages.append(contentsOf: chatTurnBubbles(turn, mailCards: mailCards))
         } catch _ where !isCurrent(session) {
             return
         } catch APIError.unauthorized {
