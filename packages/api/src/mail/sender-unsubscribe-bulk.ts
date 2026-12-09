@@ -25,6 +25,7 @@ import type {
 import { noteEmailOutcome } from "../judge/user-outcome.js";
 import { captureDbFailure } from "../report-db-failure.js";
 import { executeOneClickUnsubscribe, isKnownOneClickFailure } from "./list-unsubscribe.js";
+import type { MailActionSource } from "./mail-action-ledger.js";
 import { READER_HEADERS_TIMEOUT_MS } from "./outlook-list-unsubscribe.js";
 import { archiveSendersMail, type SenderScope, skippedArchive } from "./sender-archive.js";
 import { resolveUnsubscribeTarget, type UnsubscribeTarget } from "./sender-unsubscribe.js";
@@ -148,18 +149,21 @@ function distinct(senders: readonly BulkSender[]): BulkSender[] {
 export async function bulkUnsubscribeSenders(
   userId: string,
   senders: readonly BulkSender[],
-  options: { alsoArchive: boolean },
+  options: { alsoArchive: boolean; source?: MailActionSource },
 ): Promise<BulkUnsubscribeResult> {
+  // A chat card (PR6) records its own source; the Subscriptions page is UI.
+  const source = options.source ?? "UI";
   const runs = await runAll(userId, distinct(senders).slice(0, MAX_BULK_SENDERS));
   const ledgerBatchId = await recordUnsubscribeBatch(
     userId,
-    "UI",
+    source,
     runs.flatMap((run) => run.ledger ?? []),
   );
   const archive = options.alsoArchive
     ? await archiveUnsubscribed(
         userId,
         runs.flatMap((run) => run.archive ?? []),
+        source,
       )
     : null;
   return { items: runs.map((run) => run.item), ledgerBatchId, archive };
@@ -169,10 +173,11 @@ export async function bulkUnsubscribeSenders(
 async function archiveUnsubscribed(
   userId: string,
   scopes: SenderScope[],
+  source: MailActionSource,
 ): Promise<SenderArchiveOutcome> {
   if (scopes.length === 0) return skippedArchive("NOT_UNSUBSCRIBED");
   try {
-    return await archiveSendersMail(userId, scopes, "UI");
+    return await archiveSendersMail(userId, scopes, source);
   } catch (err) {
     captureDbFailure("[UNSUBSCRIBE] bulk archive failed", err, {
       tags: { scope: "email.unsubscribe.bulk.archive" },

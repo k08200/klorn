@@ -4,8 +4,9 @@
  * combined "unsubscribe + archive existing" (mail/sender-unsubscribe.ts), whose one
  * user confirmation makes the plan and confirms it in the same request.
  *
- *   - The plan is consumed once (atomic); `canRun` is asked first, so a refusal
- *     (its flag is off) never burns it.
+ *   - The plan is consumed once (atomic); `canRun` is asked first (with the
+ *     plan's source: the clean-up route leaves chat plans to the chat's confirm),
+ *     so a refusal (its flag is off) never burns it.
  *   - It runs with the source it was made for, over its pinned ids, re-checked.
  *   - Nothing ran (busy, or it failed before its batch was written): the plan is
  *     given back, so the user can confirm it again. A failure after its batch
@@ -16,6 +17,7 @@ import {
   type MailAction,
   MailActionBusyError,
   MailActionNotStartedError,
+  type MailActionSource,
 } from "./mail-action-ledger.js";
 import { consumePlan, linkPlanBatch, releasePlan } from "./mail-action-plan.js";
 import { type ExecuteResult, executeMailAction } from "./mail-actions.js";
@@ -37,7 +39,7 @@ export async function confirmPlan(
   userId: string,
   planId: string,
   idsHash: string,
-  canRun: (action: MailAction) => boolean,
+  canRun: (action: MailAction, source: MailActionSource) => boolean,
 ): Promise<PlanRun> {
   const claim = await consumePlan(userId, planId, idsHash, canRun);
   if (!claim.ok) return { ok: false, code: claim.code };

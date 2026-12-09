@@ -12,6 +12,7 @@ import {
   ASSISTANT_OPEN_EVENT,
   type AssistantAskDetail,
 } from "../lib/assistant-ask";
+import { readMailActionCard } from "../lib/chat-mail-card";
 import type { DailyCapCode } from "../lib/daily-cap";
 import { trapTab } from "../lib/focusable";
 import { useT } from "../lib/i18n";
@@ -20,6 +21,7 @@ import { useMediaQuery } from "../lib/use-media-query";
 import { useVisualViewport } from "../lib/use-visual-viewport";
 import { DailyCapLine } from "./daily-cap-line";
 import EventDraftCard from "./event-draft-card";
+import MailActionCard from "./mail-action-card";
 import ErrorAlert from "./ui/error-alert";
 import VoiceButton from "./voice-button";
 
@@ -371,6 +373,7 @@ function DockBubble({
   }
 
   const draft = message.metadata?.eventDraft;
+  const mailCard = readMailActionCard(message.metadata?.mailActionDraft);
   return (
     <div className="ease-strong flex justify-start gap-2 transition duration-150 starting:translate-y-1 starting:opacity-0 motion-reduce:transition-none">
       <span
@@ -388,6 +391,7 @@ function DockBubble({
           <p className="whitespace-pre-wrap">{message.content}</p>
         )}
         {draft && <EventDraftCard draft={draft} />}
+        {mailCard && <MailActionCard card={mailCard} />}
       </div>
     </div>
   );

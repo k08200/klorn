@@ -43,6 +43,11 @@ vi.mock("../config.js", async (importOriginal) => {
   return { ...original, PAYWALL_ENABLED: true };
 });
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
+const sendMailCard = vi.hoisted(() => vi.fn(async () => ({ ok: true })));
+vi.mock("../agentcore/telegram-mail-plan.js", () => ({
+  sendTelegramMailCard: sendMailCard,
+  telegramLanguageOf: vi.fn(async () => "en"),
+}));
 
 import { __resetDedupForTests } from "../agentcore/agent-dedup.js";
 import {
@@ -73,6 +78,7 @@ beforeEach(() => {
   findUserId.mockReset();
   findUserId.mockResolvedValue("u1");
   isHardPaywalledMock.mockReturnValue(false);
+  sendMailCard.mockClear();
 });
 
 describe("handleTelegramChatMessage", () => {
@@ -95,6 +101,39 @@ describe("handleTelegramChatMessage", () => {
     );
     expect(msgCreate).toHaveBeenCalledTimes(2);
     expect(sendMessage).toHaveBeenCalledWith("chat-1", "Here are your emails.");
+  });
+
+  it("gives the engine the Telegram surface and conversation for clean-up proposals", async () => {
+    await handleTelegramChatMessage(msg("clear out the shop mail"));
+    expect(runChatTurnMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        mail: { source: "TELEGRAM", currentEmailId: null, conversationId: "conv-1" },
+      }),
+    );
+    expect(sendMailCard).not.toHaveBeenCalled();
+  });
+
+  it("sends a clean-up card after the reply and stores it with the turn", async () => {
+    const draft = { type: "plan", planId: "p1", kind: "trash", count: 3 };
+    runChatTurnMock.mockResolvedValue({
+      reply: "Here is the card.",
+      eventDraft: null,
+      mailActionDraft: draft,
+    });
+    await handleTelegramChatMessage(msg("trash the shop mail"));
+    expect(sendMessage).toHaveBeenCalledWith("chat-1", "Here is the card.");
+    expect(sendMailCard).toHaveBeenCalledWith("chat-1", "en", draft);
+    expect(sendMessage.mock.invocationCallOrder[0]).toBeLessThan(
+      sendMailCard.mock.invocationCallOrder[0],
+    );
+    expect(msgCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          role: "ASSISTANT",
+          metadata: expect.objectContaining({ source: "telegram", mailActionDraft: draft }),
+        }),
+      }),
+    );
   });
 
   it("stores the daily-cap code on the assistant message, like the in-app chat", async () => {

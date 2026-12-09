@@ -48,6 +48,12 @@ vi.mock("../agentcore/telegram-chat.js", () => ({
   handleTelegramChatMessage: chatHandlerMock,
 }));
 
+const mailPlanPressMock = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("../agentcore/telegram-mail-plan.js", () => ({
+  MAIL_PLAN_CALLBACK_PREFIX: "mpl:",
+  handleMailPlanCallback: mailPlanPressMock,
+}));
+
 import { overrideAttentionTier } from "../judge/attention-override.js";
 import {
   answerTelegramCallback,
@@ -405,6 +411,86 @@ describe("chat dispatch (TELEGRAM_CHAT_ENABLED)", () => {
       expect(chatHandlerMock).not.toHaveBeenCalled();
     } finally {
       delete process.env.TELEGRAM_CHAT_ENABLED;
+    }
+  });
+});
+
+describe("callback_query mail clean-up buttons (PR6)", () => {
+  const PLAN = "0f8fad5b-d9cb-469f-a165-70867728950e";
+  const FLAGS = ["TELEGRAM_CHAT_ENABLED", "MAIL_CLEANUP_ENABLED", "CHAT_MAIL_ACTIONS_ENABLED"];
+  const pressPayload = (chatId: number, fromId: number) => ({
+    callback_query: {
+      id: "cb-m",
+      data: `mpl:${PLAN}:y`,
+      from: { id: fromId },
+      message: { chat: { id: chatId } },
+    },
+  });
+
+  async function pressWith(env: Record<string, string>, linkedUser: string | null) {
+    for (const [name, value] of Object.entries(env)) process.env[name] = value;
+    vi.mocked(findUserIdByTelegramChatId).mockResolvedValueOnce(linkedUser);
+    try {
+      const app = await buildApp();
+      const res = await app.inject({
+        method: "POST",
+        url: "/api/telegram/webhook",
+        headers: secretHeader(),
+        payload: pressPayload(555, 555),
+      });
+      await app.close();
+      return res;
+    } finally {
+      for (const name of FLAGS) delete process.env[name];
+    }
+  }
+
+  const allOn = {
+    TELEGRAM_CHAT_ENABLED: "true",
+    MAIL_CLEANUP_ENABLED: "true",
+    CHAT_MAIL_ACTIONS_ENABLED: "true",
+  };
+
+  it("hands a linked chat's press to the plan handler with the linked user and the presser", async () => {
+    const res = await pressWith(allOn, "user-1");
+    expect(res.statusCode).toBe(200);
+    expect(mailPlanPressMock).toHaveBeenCalledWith({
+      callbackId: "cb-m",
+      chatId: "555",
+      fromId: "555",
+      data: `mpl:${PLAN}:y`,
+      userId: "user-1",
+    });
+    expect(overrideAttentionTier).not.toHaveBeenCalled();
+  });
+
+  it("refuses a press from an unlinked chat", async () => {
+    await pressWith(allOn, null);
+    expect(mailPlanPressMock).not.toHaveBeenCalled();
+    expect(answerTelegramCallback).toHaveBeenCalledWith(
+      "cb-m",
+      "This chat is not linked to a Klorn account.",
+    );
+  });
+
+  it("refuses every press while a flag is off", async () => {
+    for (const off of FLAGS) {
+      await pressWith({ ...allOn, [off]: "false" }, "user-1");
+    }
+    expect(mailPlanPressMock).not.toHaveBeenCalled();
+    expect(answerTelegramCallback).toHaveBeenCalledTimes(FLAGS.length);
+    expect(answerTelegramCallback).toHaveBeenCalledWith("cb-m", "Unsupported action.");
+  });
+
+  it("opens to the rollout cohort only for its users", async () => {
+    process.env.ROLLOUT_COHORT_USER_IDS = "user-2";
+    try {
+      await pressWith({ ...allOn, CHAT_MAIL_ACTIONS_ENABLED: "cohort" }, "user-1");
+      expect(mailPlanPressMock).not.toHaveBeenCalled();
+      await pressWith({ ...allOn, CHAT_MAIL_ACTIONS_ENABLED: "cohort" }, "user-2");
+      expect(mailPlanPressMock).toHaveBeenCalledTimes(1);
+    } finally {
+      delete process.env.ROLLOUT_COHORT_USER_IDS;
     }
   });
 });
