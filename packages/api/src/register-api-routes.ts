@@ -21,6 +21,7 @@ import { billingRoutes } from "./routes/billing.js";
 import { caldavCalendarRoutes } from "./routes/caldav-calendar.js";
 import { calendarRoutes } from "./routes/calendar.js";
 import { chatConversationRoutes } from "./routes/chat-conversations.js";
+import { chatMailActionRoutes } from "./routes/chat-mail-actions.js";
 import { chatRoutes } from "./routes/chat-pending-actions.js";
 import { commitmentRoutes } from "./routes/commitments.js";
 import { registerCoreRoutes } from "./routes/core.js";
@@ -96,6 +97,9 @@ export async function registerApiRoutes(app: FastifyInstance): Promise<void> {
   await app.register(webhookRoutes, { prefix: "/api/webhook" });
   await app.register(chatRoutes, { prefix: "/api/chat" });
   await app.register(chatConversationRoutes, { prefix: "/api/chat" });
+  // Chat mail-action confirms (docs/design/mail-cleanup-actions.md, PR6): dark
+  // while CHAT_MAIL_ACTIONS_ENABLED or MAIL_CLEANUP_ENABLED is off.
+  await app.register(chatMailActionRoutes, { prefix: "/api/chat/mail-plans" });
   await app.register(authRoutes, { prefix: "/api/auth" });
   // POST /api/auth/link/complete: finishes every account-link OAuth flow (Google
   // connect/calendar/inbox, Outlook inbox/calendar) for the session that started

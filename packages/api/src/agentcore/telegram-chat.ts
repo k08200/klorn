@@ -3,6 +3,8 @@
  * chat's text messages run the SAME locked chat engine as the in-app
  * assistant: same 10-tool whitelist, same create_event interception (the
  * draft is only confirmable in the app), same per-user LLM cost caps.
+ * A mail clean-up the chat proposes (PR6) is a TELEGRAM plan: its card follows
+ * the reply with Confirm / Cancel buttons (telegram-mail-plan.ts).
  * Invoked fire-and-forget from the webhook (Telegram redelivers slow
  * responses), so everything here replies best-effort and never throws.
  * Gates run BEFORE any LLM spend: link → update dedupe → length → paywall
@@ -22,6 +24,7 @@ import { captureDbFailure } from "../report-db-failure.js";
 import { type ShippedLanguage, toShippedLanguage } from "../shipped-languages.js";
 import { recordDedupKey, wasRecentlyDeduped } from "./agent-dedup.js";
 import { runChatTurn } from "./chat-engine.js";
+import { sendTelegramMailCard, telegramLanguageOf } from "./telegram-mail-plan.js";
 
 /** Same cap as the HTTP chat route (chat-conversations.ts). */
 const MAX_TEXT_LENGTH = 4000;
@@ -244,7 +247,13 @@ export async function handleTelegramChatMessage(input: {
       },
     });
 
-    const turn = await runChatTurn({ userId, history, userText: text });
+    const turn = await runChatTurn({
+      userId,
+      history,
+      userText: text,
+      // Telegram has no open mail: a proposal names its mails by selector or id.
+      mail: { source: "TELEGRAM", currentEmailId: null, conversationId: conversation.id },
+    });
     let reply = turn.reply;
     if (turn.eventDraft) {
       reply += `\n\n${await noticeFor(userId, "eventDraft")}`;
@@ -260,6 +269,7 @@ export async function handleTelegramChatMessage(input: {
           metadata: {
             source: "telegram",
             ...(turn.eventDraft ? { eventDraft: { ...turn.eventDraft } } : {}),
+            ...(turn.mailActionDraft ? { mailActionDraft: { ...turn.mailActionDraft } } : {}),
             ...(turn.error ? { turnError: turn.error } : {}),
             ...(turn.errorCode ? { turnErrorCode: turn.errorCode } : {}),
           } as Prisma.InputJsonValue,
@@ -284,6 +294,13 @@ export async function handleTelegramChatMessage(input: {
       if (!sent.ok) {
         console.warn(`[TELEGRAM-CHAT] send failed: ${sent.description ?? "unknown"}`);
         break;
+      }
+    }
+    if (turn.mailActionDraft) {
+      const language = await telegramLanguageOf(userId);
+      const sent = await sendTelegramMailCard(chatId, language, turn.mailActionDraft);
+      if (!sent.ok) {
+        console.warn(`[TELEGRAM-CHAT] card send failed: ${sent.description ?? "unknown"}`);
       }
     }
   } catch (err) {
