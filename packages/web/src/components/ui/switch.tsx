@@ -20,6 +20,10 @@ interface SwitchProps {
  * the shared primitive. `role="switch"` + `aria-checked`, keyboard-operable
  * (native <button>, so Space/Enter work), ≥44px hit area (WCAG 2.5.8), thumb
  * and track accent from the --color-accent token.
+ *
+ * Theme tokens only, so it reads in light and dark: the label is `ink`; the
+ * off track is `ink-dim` (≥3:1 against the panel and against the thumb in
+ * both themes, WCAG 1.4.11); focus is the shared `focus-ring`.
  */
 export default function Switch({
   checked,
@@ -41,7 +45,7 @@ export default function Switch({
   return (
     <div className={`inline-flex items-center gap-3 ${className}`}>
       {!hideLabel && (
-        <span id={labelId} className="text-sm font-medium text-stone-200">
+        <span id={labelId} className="text-sm font-medium text-ink">
           {label}
         </span>
       )}
@@ -54,8 +58,8 @@ export default function Switch({
         aria-describedby={describedBy}
         disabled={disabled}
         onClick={toggle}
-        className={`relative inline-flex min-h-11 min-w-14 shrink-0 items-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/35 focus-visible:ring-offset-1 focus-visible:ring-offset-stone-950 disabled:cursor-not-allowed disabled:opacity-50 ${
-          checked ? "bg-accent" : "bg-stone-700"
+        className={`focus-ring relative inline-flex min-h-11 min-w-14 shrink-0 items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+          checked ? "bg-accent" : "bg-ink-dim"
         }`}
       >
         <span
