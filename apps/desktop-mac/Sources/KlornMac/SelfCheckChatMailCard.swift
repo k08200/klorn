@@ -72,6 +72,18 @@ private func chatMailWireChecks() -> [(String, Bool)] {
               let turn = C.decoded(C.reply(json))
               return turn?.reply == "here is the plan" && turn?.mailActionDraft == nil
           })
+    let loose = C.plan("block", details: #","block":{"scope":"DOMAIN","value":"x.example","mode":"TRASH"}"#)
+        .replacingOccurrences(of: #""id":"e1","#, with: "")
+    if case .plan(let plan)? = C.decoded(C.reply(loose))?.mailActionDraft {
+        check("a sample row without an id and a block without its booleans still read, as on the web",
+              plan.sample.count == 2 && plan.block?.applyToExisting == false && plan.block?.truncated == false)
+    } else {
+        check("a sample row without an id and a block without its booleans still read, as on the web", false)
+    }
+    check("sender text loses bidi overrides and zero-width marks, keeps its words",
+          ChatMailCardRules.oneLine("pay\u{202E}lmth.exe\u{200B}\nnow") == "paylmth.exe now"
+              && ChatMailCardRules.plain("news@list.example") == "news@list.example"
+              && ChatMailCardRules.plain("\u{2066}a\u{2069}") == "a")
     check("a reply without a card decodes as before", C.decoded(C.reply(nil)).map { $0.mailActionDraft == nil } == true)
     let unreadableDate = C.card(C.draft(.archive, expires: "soon"))
     check("a date that does not read decodes, and the card counts as expired",
@@ -269,9 +281,12 @@ private func chatMailConfirmChecks() async -> [(String, Bool)] {
     check("confirm puts the batch on ⌘Z under its PR7a name",
           model.mailCleanup.lastBatch?.batchId == C.batchID && model.mailCleanup.lastBatch?.entry == .archive
               && manager.canUndo && manager.undoActionName == L("mailClean.entry.archive"))
+    let reloadsBeforeUndo = Stub.calls(MailCleanupScenarios.firewall).count
     await model.undoLastMailBatch()
-    check("⌘Z after a chat confirm restores that batch once",
-          Stub.calls(C.undo).count == 1 && model.mailCleanup.lastBatch == nil)
+    await MailCleanupScenarios.settle()
+    check("⌘Z after a chat confirm restores that batch once and reloads the list",
+          Stub.calls(C.undo).count == 1 && model.mailCleanup.lastBatch == nil
+              && Stub.calls(MailCleanupScenarios.firewall).count > reloadsBeforeUndo)
     if let id { await model.confirmChatMailPlan(id) }
     check("a used card sends nothing more", Stub.calls(C.confirm).count == 1)
 

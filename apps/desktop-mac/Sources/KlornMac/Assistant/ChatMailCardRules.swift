@@ -138,7 +138,7 @@ enum ChatMailCardRules {
     /// "someone@x.com", or "@x.com" for a whole domain (the Mac's block notices).
     static func blockTarget(_ plan: ChatMailPlan) -> String {
         guard let block = plan.block else { return "" }
-        return MailCleanupMessages.blockTarget(scope: block.scope, value: block.value)
+        return MailCleanupMessages.blockTarget(scope: block.scope, value: plain(block.value))
     }
 
     static func confirmTitle(_ plan: ChatMailPlan) -> String {
@@ -177,7 +177,13 @@ enum ChatMailCardRules {
     static func topSendersLine(_ plan: ChatMailPlan) -> String? {
         let senders = plan.topSenders.prefix(topSenderRows)
         guard !senders.isEmpty else { return nil }
-        return L("chatMail.topSenders", senders.map { "\($0.address) (\($0.count))" }.joined(separator: ", "))
+        return L("chatMail.topSenders", senders.map { "\(plain($0.address)) (\($0.count))" }.joined(separator: ", "))
+    }
+
+    /// The accounts line: the user's own mailboxes.
+    static func accountsLine(_ plan: ChatMailPlan) -> String? {
+        guard !plan.accounts.isEmpty else { return nil }
+        return L("chatMail.accounts", plan.accounts.map(plain).joined(separator: ", "))
     }
 
     /// The sample's lines: the subject, or the sender when there is none.
@@ -187,7 +193,21 @@ enum ChatMailCardRules {
 
     /// A sender's text on one line.
     static func oneLine(_ text: String) -> String {
-        text.components(separatedBy: .newlines).joined(separator: " ").trimmingCharacters(in: .whitespaces)
+        plain(text).components(separatedBy: .newlines).joined(separator: " ").trimmingCharacters(in: .whitespaces)
+    }
+
+    /// Sender-controlled text without invisible format and control
+    /// characters (bidi overrides, zero-width marks), which could make a
+    /// card read other than what it does. Line breaks stay for `oneLine`.
+    static func plain(_ text: String) -> String {
+        let kept = text.unicodeScalars.filter { scalar in
+            if scalar == "\n" || scalar == "\r" { return true }
+            switch scalar.properties.generalCategory {
+            case .format, .control: return false
+            default: return true
+            }
+        }
+        return String(String.UnicodeScalarView(kept))
     }
 
     /// The note under the details: where to restore it, or that it can't be.

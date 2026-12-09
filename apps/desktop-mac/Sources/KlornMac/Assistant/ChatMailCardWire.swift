@@ -47,17 +47,17 @@ struct ChatMailPlan: Hashable, Sendable, Decodable {
     }
 
     /// One mail of the plan. Subject and sender are the sender's own text:
-    /// the card draws them as plain text, never as a link.
+    /// the card draws them as plain text, never as a link. Read as loosely
+    /// as the web reads them: a row missing a field is a blank row, not a
+    /// lost card.
     struct Sample: Hashable, Sendable, Decodable {
-        let id: String
         let from: String
         let subject: String
 
-        private enum CodingKeys: String, CodingKey { case id, from, subject }
+        private enum CodingKeys: String, CodingKey { case from, subject }
 
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
-            id = try c.decode(String.self, forKey: .id)
             from = (try? c.decodeIfPresent(String.self, forKey: .from)) ?? ""
             subject = (try? c.decodeIfPresent(String.self, forKey: .subject)) ?? ""
         }
@@ -72,6 +72,17 @@ struct ChatMailPlan: Hashable, Sendable, Decodable {
         let applyToExisting: Bool
         /// More than 1,000 existing mails: the newest 1,000 move.
         let truncated: Bool
+
+        private enum CodingKeys: String, CodingKey { case scope, value, mode, applyToExisting, truncated }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            scope = try c.decode(String.self, forKey: .scope)
+            value = try c.decode(String.self, forKey: .value)
+            mode = try c.decode(String.self, forKey: .mode)
+            applyToExisting = (try? c.decodeIfPresent(Bool.self, forKey: .applyToExisting)) ?? false
+            truncated = (try? c.decodeIfPresent(Bool.self, forKey: .truncated)) ?? false
+        }
     }
 
     struct Unsubscribe: Hashable, Sendable, Decodable {

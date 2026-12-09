@@ -125,12 +125,10 @@ private struct ChatMailPlanDetails: View {
     let plan: ChatMailPlan
 
     var body: some View {
-        Text(ChatMailCardRules.title(plan)).font(Theme.Typo.label.weight(.semibold)).foregroundStyle(Theme.text)
+        Text(verbatim: ChatMailCardRules.title(plan)).font(Theme.Typo.label.weight(.semibold)).foregroundStyle(Theme.text)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.top, 2)
-        if !plan.accounts.isEmpty {
-            dim(L("chatMail.accounts", plan.accounts.joined(separator: ", ")))
-        }
+        if let accounts = ChatMailCardRules.accountsLine(plan) { dim(accounts) }
         if let block = plan.block {
             dim(ChatMailCardRules.blockModeLine(block.mode))
             dim(ChatMailCardRules.blockExistingLine(plan))
@@ -141,7 +139,7 @@ private struct ChatMailPlanDetails: View {
                     Text(verbatim: "• " + ChatMailCardRules.oneLine(sender.sender))
                         .font(Theme.Typo.meta).foregroundStyle(Theme.text).lineLimit(1).truncationMode(.middle)
                     if let account = sender.account {
-                        Text(verbatim: "  " + account)
+                        Text(verbatim: "  " + ChatMailCardRules.oneLine(account))
                             .font(Theme.Typo.caption).foregroundStyle(Theme.textDim).lineLimit(1)
                     }
                 }
