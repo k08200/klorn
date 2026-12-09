@@ -48,10 +48,15 @@ const EMPTY_EXAMPLE = [
   "#   then lane PUSH",
 ];
 
+/**
+ * LABEL, ARCHIVE and NOTIFY rows are stored but nothing runs them (mail-cleanup
+ * PR8; the rules API no longer creates them). The comment says so, and where
+ * the job is done instead.
+ */
 const OTHER_ACTIONS: Readonly<Record<string, string>> = {
-  LABEL: "label",
-  ARCHIVE: "archive",
-  NOTIFY: "notify",
+  LABEL: "label, not run (Klorn never runs label rules)",
+  ARCHIVE: "archive, not run (block the sender with Archive instead)",
+  NOTIFY: "notify, not run (put the sender in lane PUSH instead)",
 };
 const LEARNED_PATTERNS: Readonly<Record<string, string>> = {
   "sender-domain": "sender domain",
@@ -108,7 +113,7 @@ function readOnlyLine(entry: ReadOnlyEntry): string {
     return `# reply rule ${name}: ${action}, ${senders}, ${state}`;
   }
   if (entry.kind === "pin") return `# pin ${name}: kept as-is, ${entry.reason}, ${state}`;
-  return `# rule ${name}: ${OTHER_ACTIONS[entry.action] ?? "another action"}, ${state}`;
+  return `# rule ${name}: ${OTHER_ACTIONS[entry.action] ?? "another action, not run"}, ${state}`;
 }
 
 export function serializeRules(input: SerializeInput): string {

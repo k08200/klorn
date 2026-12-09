@@ -35,6 +35,8 @@ export const TOOL_RISK_LEVELS = new Map<string, RiskLevel>([
 
   // HIGH — destructive or hard to reverse
   ["delete_event", "HIGH"],
+  // No tool definition and no executor (retired-agent-mail-tools.ts): never
+  // offered or proposed. Kept HIGH so a stored row never reads as read-only.
   ["archive_email", "HIGH"],
   ["delete_email", "HIGH"],
 ]);

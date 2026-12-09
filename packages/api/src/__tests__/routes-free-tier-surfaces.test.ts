@@ -269,6 +269,16 @@ describe("approving an old undo_ proposal (PAYWALL_ENABLED=true)", () => {
     expect(bodyCode(res)).toBe("UNDO_PROPOSAL_RETIRED");
   });
 
+  it.each([
+    "archive_email",
+    "delete_email",
+  ])("lets a FREE user reach the handler for a retired agent %s card: 410, not a Pro wall", async (toolName) => {
+    const { res, handlerRan } = await approve(toolName);
+    expect(handlerRan).toBeGreaterThan(0);
+    expect(res.statusCode).toBe(410);
+    expect(bodyCode(res)).toBe("AGENT_MAIL_TOOL_RETIRED");
+  });
+
   it("keeps every other proposal Pro", async () => {
     const { res, handlerRan } = await approve("create_note");
     expect(handlerRan).toBe(0);

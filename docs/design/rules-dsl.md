@@ -40,7 +40,7 @@ always lands in one lane. That is exactly what v1 makes editable.
 | `EmailRule` `PIN_TIER` the DSL cannot spell (several senders, address + domain, public domain, retired or unknown lane, over-long name) | read-only comment | untouched |
 | Screener BLOCK pins | editable like any pin (they are pins) | diffed like any pin; the name is kept, so the screener's ALLOW still finds it. Renaming one in the text detaches it: the screener's ALLOW deletes by the name `Screener block: <address>` and would no longer find it |
 | `EmailRule` `AUTO_REPLY`, `DRAFT_REPLY` | read-only comment (name, sender count, active) — never the reply template | untouched (tested) |
-| `EmailRule` `LABEL`, `ARCHIVE`, `NOTIFY` | read-only comment | untouched |
+| `EmailRule` `LABEL`, `ARCHIVE`, `NOTIFY` | read-only comment that says the rule is not run (nothing executes these actions; the rules API refuses new ones since mail-cleanup PR8) and where the job is done instead | untouched |
 | `LearnedRule` | read-only comment (pattern, value, lane, status, evidence count) | untouched (tested) |
 | `ScreenerDecision` | not exported (its BLOCK effect is the pin above) | untouched |
 | `FeedbackPolicyPreference`, interrupt budget, policy version | not exported | untouched |

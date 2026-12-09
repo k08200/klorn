@@ -21,7 +21,7 @@ rule "Investors always interrupt"
 # Read-only below: listed for reference, never changed by Apply.
 # reply rule "Thanks note": auto-reply, 2 senders, active
 # reply rule "Vendors": draft reply, any sender, disabled
-# rule "Tag receipts": label, active
+# rule "Tag receipts": label, not run (Klorn never runs label rules), active
 # pin "Two people": kept as-is, it names several senders, active
 # pin "Retired": kept as-is, its lane is not one of the five live lanes, active
 # learned: sender domain "example.org" -> INFO (applied, 12 corrections)

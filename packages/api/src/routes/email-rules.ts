@@ -71,6 +71,30 @@ function autoReplySenderError(conditions: unknown): string | null {
   return valid ? null : "An auto-reply rule needs at least one sender address or domain.";
 }
 
+/**
+ * The rule actions Klorn runs: PIN_TIER (the judge, rank 0), AUTO_REPLY and
+ * DRAFT_REPLY (mail/email-reply.ts checkAutoReplyRules). LABEL, ARCHIVE and
+ * NOTIFY are in the enum but nothing ever ran them, so a new rule or an update
+ * may not set one (mail-cleanup PR8). Stored rows stay, and can still be
+ * renamed, switched off or deleted. Auto-archive is a sender block in Archive
+ * mode (mail/sender-blocks.ts).
+ */
+const RUNNABLE_RULE_ACTIONS: ReadonlySet<string> = new Set<EmailRuleAction>([
+  "PIN_TIER",
+  "AUTO_REPLY",
+  "DRAFT_REPLY",
+]);
+
+const UNSUPPORTED_RULE_ACTION = {
+  error:
+    "Klorn runs pin, auto-reply and draft-reply rules only. To archive a sender's mail automatically, block the sender with Archive.",
+  code: "UNSUPPORTED_RULE_ACTION",
+} as const;
+
+function isRunnableRuleAction(value: unknown): value is EmailRuleAction {
+  return typeof value === "string" && RUNNABLE_RULE_ACTIONS.has(value);
+}
+
 export async function registerEmailRulesRoutes(app: FastifyInstance) {
   // GET /api/email/rules/pins — declared before the generic routes so the
   // static segment never competes with /rules/:id.
@@ -170,13 +194,13 @@ export async function registerEmailRulesRoutes(app: FastifyInstance) {
   });
 
   // POST /api/email/rules
-  app.post("/rules", { preHandler: requireAuth }, async (request) => {
+  app.post("/rules", { preHandler: requireAuth }, async (request, reply) => {
     const uid = getUserId(request);
     const { name, description, conditions, actionType, actionValue } = request.body as {
       name: string;
       description?: string;
       conditions: { from?: string[]; subjectContains?: string[]; category?: string[] };
-      actionType: string;
+      actionType?: unknown;
       actionValue: string;
     };
 
@@ -184,11 +208,17 @@ export async function registerEmailRulesRoutes(app: FastifyInstance) {
       return { error: "Missing required fields: name, conditions, actionValue" };
     }
 
-    if (actionType === "PIN_TIER") {
+    // No actionType (or an empty one) still means AUTO_REPLY, as before.
+    const nextActionType = actionType || "AUTO_REPLY";
+    if (!isRunnableRuleAction(nextActionType)) {
+      return reply.code(400).send(UNSUPPORTED_RULE_ACTION);
+    }
+
+    if (nextActionType === "PIN_TIER") {
       const shapeError = pinRuleShapeError(conditions, actionValue);
       if (shapeError) return { error: shapeError };
     }
-    if ((actionType || "AUTO_REPLY") === "AUTO_REPLY") {
+    if (nextActionType === "AUTO_REPLY") {
       const senderError = autoReplySenderError(conditions);
       if (senderError) return { error: senderError };
     }
@@ -201,7 +231,7 @@ export async function registerEmailRulesRoutes(app: FastifyInstance) {
         // Prisma serializes the object directly into the JSONB column;
         // we no longer round-trip through JSON.stringify.
         conditions: conditions as Prisma.InputJsonValue,
-        actionType: (actionType as EmailRuleAction) || "AUTO_REPLY",
+        actionType: nextActionType,
         actionValue,
       },
     });
@@ -210,20 +240,30 @@ export async function registerEmailRulesRoutes(app: FastifyInstance) {
   });
 
   // PATCH /api/email/rules/:id
-  app.patch("/rules/:id", { preHandler: requireAuth }, async (request) => {
+  app.patch("/rules/:id", { preHandler: requireAuth }, async (request, reply) => {
     const { id } = request.params as { id: string };
     const uid = getUserId(request);
     const updates = request.body as {
       name?: string;
       description?: string;
       conditions?: object;
-      actionType?: string;
+      actionType?: unknown;
       actionValue?: string;
       isActive?: boolean;
     };
 
     const rule = await prisma.emailRule.findFirst({ where: { id, userId: uid } });
     if (!rule) return { error: "Rule not found" };
+
+    // An update may not set an action that never runs. Resending the stored
+    // one is not setting it: a LABEL / ARCHIVE / NOTIFY row stays editable.
+    if (
+      updates.actionType !== undefined &&
+      updates.actionType !== rule.actionType &&
+      !isRunnableRuleAction(updates.actionType)
+    ) {
+      return reply.code(400).send(UNSUPPORTED_RULE_ACTION);
+    }
 
     // Same shape gate as POST, applied to the MERGED row: a PATCH must not
     // be able to morph a rule into a malformed PIN_TIER. Only when the
