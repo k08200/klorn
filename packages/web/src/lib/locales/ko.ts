@@ -1155,6 +1155,10 @@ const ko: Record<string, string> = {
   "billing.error.unsafeRedirect": "안전하지 않은 결제 리디렉션 URL입니다.",
   "billing.error.checkoutFailed": "결제 세션을 생성하지 못했습니다.",
   "billing.error.portalFailed": "결제 포털을 열지 못했습니다.",
+  "billing.external.checkoutOpened":
+    "브라우저에서 결제 화면을 열었습니다. 끝나면 이곳으로 돌아오세요.",
+  "billing.external.portalOpened":
+    "브라우저에서 결제 포털을 열었습니다. 끝나면 이곳으로 돌아오세요.",
   "billing.cancelSubscription": "구독 취소",
   "billing.noWebSubscription":
     "이 플랜은 웹에서 결제된 것이 아니라 여기서 취소할 것이 없습니다. 모바일 앱에서 구독했다면 앱에서 관리하세요.",

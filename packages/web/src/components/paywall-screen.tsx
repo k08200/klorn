@@ -4,12 +4,11 @@ import Link from "next/link";
 import { useState } from "react";
 import { apiFetch } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { isSafeBillingRedirect } from "../lib/billing-redirect";
-import { isAlreadySubscribedRefusal } from "../lib/entitlement";
 import { useT } from "../lib/i18n";
 import { isNativePlatform } from "../lib/native/capacitor";
 import { iapAvailable, restoreNativePurchases, startNativePurchase } from "../lib/native/iap";
 import { proPrice } from "../lib/pricing";
+import { startProCheckout } from "../lib/pro-checkout";
 import { useToast } from "./toast";
 
 const VALUE_PROPS = [
@@ -41,30 +40,21 @@ export default function PaywallScreen() {
   const startWebTrial = async () => {
     if (loading) return;
     setLoading(true);
-    try {
-      const { url } = await apiFetch<{ url: string }>("/api/billing/checkout", {
-        method: "POST",
-        body: JSON.stringify({ plan: "PRO" }),
-      });
-      // The URL comes from an API response — same open-redirect guard the
-      // /billing page applies, so this path can't be the weak one.
-      if (url && isSafeBillingRedirect(url, window.location.origin)) {
-        window.location.href = url;
-        return;
-      }
-      toast(t("billing.error.unsafeRedirect"), "error");
-      setLoading(false);
-    } catch (err) {
-      // 409: this account already has a subscription (maybe past_due) —
-      // /billing is where it is managed, so go there instead of a dead end.
-      if (isAlreadySubscribedRefusal(err)) {
-        toast(t("billing.error.alreadySubscribed"), "info");
-        window.location.assign("/billing");
-        return;
-      }
-      toast(t("subscription.toast.checkoutFailed"), "error");
-      setLoading(false);
+    // In the Tauri shell the checkout opens in the system browser; coming back
+    // rereads /me (AuthProvider), which lifts this screen once Pro is there.
+    const outcome = await startProCheckout();
+    if (outcome === "navigating") return;
+    if (outcome === "alreadySubscribed") {
+      // This account already has a subscription (maybe past_due) — /billing is
+      // where it is managed, so go there instead of a dead end.
+      toast(t("billing.error.alreadySubscribed"), "info");
+      window.location.assign("/billing");
+      return;
     }
+    if (outcome === "external") toast(t("billing.external.checkoutOpened"), "info");
+    if (outcome === "unsafe") toast(t("billing.error.unsafeRedirect"), "error");
+    if (outcome === "failed") toast(t("subscription.toast.checkoutFailed"), "error");
+    setLoading(false);
   };
 
   // The entitlement is granted server-side by the RevenueCat webhook, which can

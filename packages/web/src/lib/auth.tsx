@@ -12,6 +12,7 @@ import type { TimeZoneMode } from "./time-zone";
 import { useTimeZoneAutoSync } from "./time-zone-sync";
 import { trackAppOpenOnce } from "./track";
 import type { SubscriptionSummary } from "./trial-ending";
+import { useBillingReturn } from "./use-billing-return";
 
 interface User {
   id: string;
@@ -377,6 +378,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       console.warn("[auth] refreshUser: /api/auth/me failed", err);
     }
   }, []);
+
+  // Back from a checkout or portal the system browser had (Tauri shell): the
+  // plan may have changed there, so every Pro gate rereads it.
+  useBillingReturn(() => void refreshUser());
 
   const retryInitSync = useCallback(() => {
     if (token) runInitialSync(token);

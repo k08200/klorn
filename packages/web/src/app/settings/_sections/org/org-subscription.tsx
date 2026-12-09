@@ -10,10 +10,11 @@ import type {
 } from "@klorn/contract";
 import { useState } from "react";
 import { useConfirm } from "../../../../components/confirm-dialog";
+import { useToast } from "../../../../components/toast";
 import Button from "../../../../components/ui/button";
 import { Input } from "../../../../components/ui/input";
 import { apiFetch } from "../../../../lib/api";
-import { isSafeBillingRedirect } from "../../../../lib/billing-redirect";
+import { goToBillingUrl } from "../../../../lib/billing-navigation";
 import { useT } from "../../../../lib/i18n";
 import { formatBillingDate } from "../../../../lib/subscription";
 import {
@@ -138,6 +139,7 @@ export function OrgSubscription({
   onChanged: () => Promise<void>;
 }) {
   const { t } = useT();
+  const { toast } = useToast();
   const { confirm } = useConfirm();
   const floor = seatFloor(org.seats.used);
   const [seatsText, setSeatsText] = useState(() => String(Math.max(floor, org.seats.purchased)));
@@ -199,13 +201,12 @@ export function OrgSubscription({
     act(async () => {
       const path = "/api/orgs/current/billing-portal";
       const { url } = await apiFetch<OrgBillingPortalResponse>(path, POST_EMPTY);
-      // Only Paddle's portal (or this origin) is followed.
-      if (!isSafeBillingRedirect(url, window.location.origin)) {
-        setRefused(true);
-        return;
-      }
-      setLeaving(true);
-      window.location.assign(url);
+      // Only Paddle's portal (or this origin) is followed. In the Tauri shell
+      // it opens in the system browser; OrgSeats reloads the org on return.
+      const outcome = await goToBillingUrl(url);
+      if (outcome === "navigating") setLeaving(true);
+      if (outcome === "external") toast(t("billing.external.portalOpened"), "info");
+      if (outcome === "unsafe" || outcome === "failed") setRefused(true);
     });
 
   const disabled = busy || leaving;
