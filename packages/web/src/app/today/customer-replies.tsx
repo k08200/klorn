@@ -59,8 +59,8 @@ export function CustomerReplies({ time }: { time: TimeContext }) {
                 </p>
                 <p className="mt-1 break-words text-role-caption text-ink-muted">{item.reason}</p>
                 <p className="mt-1 break-words text-role-caption text-ink">
-                  {t(item.overdue ? "today.customerReplies.overdue" : "today.customerReplies.due")} ·{" "}
-                  <time dateTime={item.dueAt}>{dateFormat.format(new Date(item.dueAt))}</time> ·{" "}
+                  {t(item.overdue ? "today.customerReplies.overdue" : "today.customerReplies.due")}{" "}
+                  · <time dateTime={item.dueAt}>{dateFormat.format(new Date(item.dueAt))}</time> ·{" "}
                   {item.deadline}
                 </p>
                 {quoteKey ? (
