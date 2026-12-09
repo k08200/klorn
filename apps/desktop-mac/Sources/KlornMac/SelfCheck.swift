@@ -1633,6 +1633,9 @@ func runSelfChecks() async -> Bool {
     print("Who Klorn may answer (read only, epic #1844):")
     for (name, ok) in await replyApprovalsSelfChecks(sourceDir: sourceDir) { check(name, ok) }
 
+    print("Mail clean-up: archive, delete, spam, block, unsubscribe, ⌘Z (PR7a):")
+    for (name, ok) in await mailCleanupSelfChecks(sourceDir: sourceDir) { check(name, ok) }
+
     // Design tokens and the one-badge row rule in the main window (M7).
     for (name, ok) in tokenSelfChecks(sourceDir: sourceDir) { check(name, ok) }
     // The editorial Today and the account-tinted chrome (M1/M2, 2026-11-13).

@@ -491,6 +491,12 @@ struct EmailDetail: Codable, Sendable, Identifiable {
     /// A reply Klorn drafted ahead of time for this mail (proactive drafts).
     /// Absent on older servers, null when none exists or the mail was answered.
     let proactiveDraft: String?
+    /// Provider labels ("SPAM" = Gmail holds it in Spam): which spam entries
+    /// the clean-up menus offer. Absent on older servers.
+    var labels: [String]? = nil
+    /// The List-Unsubscribe method ("one-click" | "mailto" | "link"); nil =
+    /// no header, and no Unsubscribe… entry.
+    var unsubscribe: String? = nil
     /// Learned engagement: how often the user has replied to/written this sender.
     /// null (absent) for strangers — only present when there's real engagement.
     let engagement: Engagement?

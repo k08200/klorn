@@ -32,6 +32,8 @@ struct MainShell: View {
                     // Loaded mail whose refresh is failing (M6).
                     if let notice = model.connectionNotice { ConnectionBanner(notice: notice) }
                     if let message = model.actionError { ActionErrorBanner(message: message) }
+                    // What a clean-up did, with its Undo (PR7a).
+                    if let notice = model.mailCleanup.notice { MailCleanupNoticeBanner(notice: notice) }
                     HStack(spacing: 0) {
                         content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                             // A zone the web pins (or un-pins) redraws every time.

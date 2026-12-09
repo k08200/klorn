@@ -269,8 +269,9 @@ UI conventions from the design session (2026-11-28) for PR3:
 | PR3 | Web UI: Delete / Spam in rows, sheet and bulk bar; lane cleanup sheet; Recently cleaned; en / ko / zh | No | shipped (#1891; flags off) |
 | PR4 | Sender block (`SENDER_BLOCK_ENABLED`) | No | shipped (#1890; flag off) |
 | PR5 | Unsubscribe everywhere (IMAP header, lazy Outlook headers, unsubscribe + archive (+ block), host caps, cohort Subscriptions) | No | shipped (#1889; flags off) |
-| PR6 | Chat mail actions (`CHAT_MAIL_ACTIONS_ENABLED`) and Telegram `mpl:` buttons | No | built (flag off) |
-| PR7 | Mac toolbar, context menu, shortcuts, ⌘Z, assistant card, Done = archive for mail | Yes | planned |
+| PR6 | Chat mail actions (`CHAT_MAIL_ACTIONS_ENABLED`) and Telegram `mpl:` buttons | No | shipped (#1924; flags off) |
+| PR7a | Mac toolbar, context menu, shortcuts, ⌘Z, Done = archive for mail | Yes | shipped (#1926; flags off; reaches users with the next Mac release) |
+| PR7b | Mac assistant card for chat plans | Yes | planned |
 | PR8 | Agent risk-table `archive_email` / `delete_email` through the action service (HIGH-risk PendingActions) or removed; EmailRule ARCHIVE executes or is hidden; optional Today "clean up N promotions" | No | planned |
 
 Order: PR1 → PR2 → PR3 → (PR4 ∥ PR5) → PR6 → PR7 → PR8.
@@ -546,6 +547,60 @@ Order: PR1 → PR2 → PR3 → (PR4 ∥ PR5) → PR6 → PR7 → PR8.
   cleaned. No Spam button on PUSH notifications
   (decision 13).
 
+### PR7a as built (differences from the design above)
+
+- **Flags**: the Mac reads `user.mailCleanup`, `user.mailSpamActions`,
+  `user.senderBlock` and `user.unsubscribeActions` from `/me` and folds them as
+  the web does (`MailCleanupFlags`: spam needs clean-up, block needs spam,
+  unsubscribe needs clean-up). All off is today's Mac: Done dismisses, no entry,
+  menu item or key exists. A new session starts with them off until its own
+  `/me` answers.
+- **Where**: the reading pane gets a More menu beside Done; list rows get a
+  context menu (Archive first); the Message menu gets the same entries as a
+  stable list (disabled when the mail on screen cannot take one). Entry order is
+  the web's `mailEntries`: Report spam (or Not spam and Keep in Spam for a mail
+  in Spam), Unsubscribe…, Block sender…, Delete last.
+- **Labels and unsubscribe come from the open mail**: `/api/email/:id` sends
+  `labels` and `unsubscribe`; a row that is not open offers Report spam and no
+  Unsubscribe… (its method is unknown).
+- **Done = archive (decision 8)**: for an `EMAIL` item with `mailCleanup` on,
+  the reader's Done, the row's Done, `e` and Message ▸ Done archive through
+  `POST /api/email/actions` (`{action, ids: [emailId]}`, one mail per request)
+  and read "Archive". Other items, and everything with the flag off, dismiss as
+  before. The macOS notification banner's Done still dismisses: an archive from
+  a banner would have no visible undo, so changing it is a separate decision.
+- **No confirmation for one mail** (the web's `needsConfirm`): the mail is
+  hidden at once and comes back if nothing moved or the route refuses; the
+  Unsubscribe and Block sheets are their own confirmation.
+- **Undo**: the user's last batch only, on the main window's `UndoManager`
+  (Edit ▸ Undo <action>, ⌘Z), plus a 6-second notice with Undo. The client
+  checks the server's 30-day window first; `POST /api/email/actions/:batchId/undo`
+  goes with no body. A batch undoes once; an undo that never reached the server,
+  or that it refused as busy (`BATCH_RUNNING`, `UNDO_RUNNING`), rate-limited or
+  failed with a 5xx, keeps the batch for another ⌘Z (the Mac has no Recently
+  cleaned page to retry from). Undoing Not spam puts the open mail back in Spam.
+- **Keys**: ⇧⌘J reports spam (a menu key equivalent; unused in Klorn before,
+  and Mail's own Junk chord; ⌘J stays the assistant panel). ⌘⌫ deletes, but
+  only from the list's key catcher while focus is on the list: it is never a
+  menu key equivalent, because in a text field ⌘⌫ deletes to the start of the
+  line. ⌘Z is the standard Edit ▸ Undo; the window's undo stack is shared with
+  text editing, so the most recent action undoes first.
+- **Unsubscribe sheet**: preview first (`/senders/unsubscribe/preview`), then
+  the web's body (`confirmedRecipient` sent as `null` when there is none,
+  `alsoBlock` only when ticked and offered). It names the account ("your main
+  account" when none) and, for a mailto, the recipient. Also block is offered
+  when `unsubscribeActions` and `senderBlock` are on, read raw as the web and
+  the server's `senderBlockOpenTo` do (the spam flag is not needed). A link the list
+  finishes on its own page opens only over http(s).
+- **Block sender sheet**: sender and domain with their counts, the mode
+  (Spam / Trash / Archive) and "apply to existing"; a domain the server did not
+  offer is never sent. No account is shown (the web shows none).
+- **Web-only pages**: Recently cleaned and Blocked senders stay on the web; the
+  Mac copy says so.
+- **Not in PR7a**: the assistant card for chat plans (PR7b; it would call the
+  same `MailCleanupStore`), multi-select bulk actions and the lane "Clean up…"
+  (the Mac list has no multi-select).
+
 ## Risks
 
 - **Prompt injection**: the selector is resolved server-side, with narrowing
@@ -561,5 +616,5 @@ Order: PR1 → PR2 → PR3 → (PR4 ∥ PR5) → PR6 → PR7 → PR8.
 - **One-click is irreversible**; the port is pinned to 443 (PR1).
 - **Privacy copy** changes, the scopes do not.
 - **Retention**: data-wipe fence and a 30-day purge for the ledger items.
-- **Mac lag**: a text notice until PR7; the existing Mac endpoints are
-  unchanged.
+- **Mac lag**: a text notice until PR7a ships in a Mac release; the existing
+  Mac endpoints are unchanged.

@@ -326,6 +326,9 @@ final class MainWindowController: NSObject, NSWindowDelegate, NSToolbarDelegate,
         if !window.setFrameUsingName(MainWindowRules.frameAutosaveName) { window.center() }
         window.setFrameAutosaveName(MainWindowRules.frameAutosaveName)
         clampOnScreen(window)
+        // ⌘Z (Edit ▸ Undo) undoes the last mail clean-up here: the batch is
+        // registered on this window's own undo manager (PR7a).
+        model.mailCleanup.undoRegistrar.manager = window.undoManager
         self.window = window
         return window
     }

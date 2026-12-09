@@ -270,6 +270,32 @@ struct APIClient: Sendable {
         if authed, let t = token() {
             req.setValue("Bearer \(t)", forHTTPHeaderField: "Authorization")
         }
+        let (status, bytes) = try await send(req)
+        switch status {
+        case 200...299: return bytes
+        case 401: throw APIError.unauthorized
+        case 403: throw Self.forbiddenError(bytes)
+        default: throw APIError.http(status, Self.serverMessage(bytes))
+        }
+    }
+
+    /// An authed JSON request whose answer is read whatever its status: the
+    /// mail clean-up routes refuse with a fixed `code` the caller maps to
+    /// its own words. Throws only when no HTTP answer came back.
+    func exchange(_ path: String, method: String, body: Data?) async throws -> (status: Int, body: Data) {
+        var req = URLRequest(url: try url(path))
+        req.httpMethod = method
+        if let body {
+            req.httpBody = body
+            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
+        if let t = token() {
+            req.setValue("Bearer \(t)", forHTTPHeaderField: "Authorization")
+        }
+        return try await send(req)
+    }
+
+    private func send(_ req: URLRequest) async throws -> (status: Int, body: Data) {
         let bytes: Data
         let resp: URLResponse
         do {
@@ -281,12 +307,7 @@ struct APIClient: Sendable {
         guard let http = resp as? HTTPURLResponse else {
             throw APIError.transport("non-HTTP response")
         }
-        switch http.statusCode {
-        case 200...299: return bytes
-        case 401: throw APIError.unauthorized
-        case 403: throw Self.forbiddenError(bytes)
-        default: throw APIError.http(http.statusCode, Self.serverMessage(bytes))
-        }
+        return (http.statusCode, bytes)
     }
 
     /// GET raw bytes plus the server's content type — inline mail images,

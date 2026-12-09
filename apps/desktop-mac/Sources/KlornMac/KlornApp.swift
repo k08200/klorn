@@ -264,8 +264,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         case .reply:
             model.requestReply()
         case .dismiss:
+            // Done: archive for a mail with the clean-up flag on (decision 8).
             guard let item = model.menuTargetItem else { return }
-            Task { await model.dismiss(item) }
+            Task { await model.done(item) }
+        case .cleanUp(let entry):
+            guard let item = model.menuTargetItem else { return }
+            Task { await model.cleanUp(item, entry) }
         case .moveTo(let tier):
             guard let item = model.menuTargetItem else { return }
             Task { await model.setTier(item, to: tier) }
