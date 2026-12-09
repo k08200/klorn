@@ -156,7 +156,8 @@ Klorn on every surface (web, Windows, mobile, Mac) and by asking the chatbot.
   batch.
 - Confirm: web chat and the assistant dock card (Confirm / Cancel); Telegram
   inline `mpl:<uuid>:y|n` (64 bytes), checked against the linked chat and the
-  plan's owner; Mac shows "confirm in Klorn" until PR7; MCP unchanged.
+  plan's owner; the Mac renders the same card from PR7b (flag on) and shows
+  "confirm in Klorn" before it; MCP unchanged.
 
 ### Data model (expand-only; RLS on and data-wipe fence for each table)
 
@@ -271,7 +272,7 @@ UI conventions from the design session (2026-11-28) for PR3:
 | PR5 | Unsubscribe everywhere (IMAP header, lazy Outlook headers, unsubscribe + archive (+ block), host caps, cohort Subscriptions) | No | shipped (#1889; flags off) |
 | PR6 | Chat mail actions (`CHAT_MAIL_ACTIONS_ENABLED`) and Telegram `mpl:` buttons | No | shipped (#1924; flags off) |
 | PR7a | Mac toolbar, context menu, shortcuts, ⌘Z, Done = archive for mail | Yes | shipped (#1926; flags off; reaches users with the next Mac release) |
-| PR7b | Mac assistant card for chat plans | Yes | planned |
+| PR7b | Mac assistant card for chat plans | Yes | shipped (#1929; flag off; reaches users with the next Mac release) |
 | PR8 | Agent risk-table `archive_email` / `delete_email` through the action service (HIGH-risk PendingActions) or removed; EmailRule ARCHIVE executes or is hidden; optional Today "clean up N promotions" | No | shipped (#1928): agent mail tools removed, LABEL / ARCHIVE / NOTIFY rules refused; Today clean-up deferred |
 
 Order: PR1 → PR2 → PR3 → (PR4 ∥ PR5) → PR6 → PR7 → PR8.
@@ -601,6 +602,60 @@ Order: PR1 → PR2 → PR3 → (PR4 ∥ PR5) → PR6 → PR7 → PR8.
   same `MailCleanupStore`), multi-select bulk actions and the lane "Clean up…"
   (the Mac list has no multi-select).
 
+### PR7b as built (differences from the design above)
+
+- **Gate**: the Mac sends `cards: ["mailAction"]` only while `/me`
+  `user.chatMailActions` is true (the server folds `CHAT_MAIL_ACTIONS_ENABLED`
+  with `MAIL_CLEANUP_ENABLED`). Off, the chat request body is today's (no
+  `cards` key), the server keeps its "confirm in Klorn" line, and no card
+  renders: a draft the server still returns, or one in restored history, is
+  dropped or hidden and cannot confirm.
+- **Decoding**: `mailActionDraft` is read as strictly as the web's
+  `readMailActionCard` (plan id 36 hex digits and dashes, `idsHash` 64
+  lowercase hex, the six kinds, the arrays); any other shape is no card and the
+  reply still shows. Sample rows and the block's booleans read as loosely as on
+  the web. History cards come from the stored turn's metadata without costing
+  its `turnErrorCode`.
+- **Card** (`AssistantThread` → `ChatMailCardView`, dock and section): badge,
+  title with the count, accounts, kind details (block: mode, existing or kept,
+  the 1,000 cap; unsubscribe: the one-click line, senders with their account,
+  also-archive, the count left to confirm one by one; the rest: top three
+  senders, three sample subjects, the starred note except Not spam), then the
+  undo or can't-undo note. Server text is drawn with `Text(verbatim:)` on one
+  line, with bidi overrides and zero-width marks removed; never a link.
+- **Buttons**: Confirm (danger style for trash, spam, block and unsubscribe)
+  and Cancel; the undo card has Restore (decision 6, as on the web). 44 pt,
+  labelled SwiftUI buttons (Tab reaches them with keyboard navigation on), no
+  default action, so Return in the composer never confirms. The card is marked
+  running on the main actor before the first await, so a double press sends
+  once; every button is off while one runs. Past `expiresAt` the expired line
+  replaces the buttons (a `TimelineView` redraws at that time).
+- **Routes**: all through the PR7a `MailCleanupStore`: confirm with
+  `{idsHash}`, cancel with no body, Restore through
+  `/api/email/actions/:batchId/undo` with no body.
+- **After Confirm**: the list reloads; a mail kind that moved something goes on
+  ⌘Z under its PR7a Edit ▸ Undo name, with PR7a's keep-after-failure rules.
+  Block and unsubscribe add nothing to ⌘Z (as PR7a's sheets). Restore drops
+  that batch from ⌘Z.
+- **Outcomes**: the web's lines: still running (202), nothing moved (PR7a's
+  failure line, final), the block's existing mail (moved n, moving, not moved,
+  none), unsubscribe "n of m". Refusals: the web's final codes (`NOT_FOUND`,
+  `UNSUBSCRIBE_FAILED`, `ALREADY_UNDONE`, `NOT_UNDOABLE`, `PLAN_*`, `UNDO_*`)
+  remove the buttons; any 404 reads "This card is no longer available."; 401
+  ends the session; 403 `ENTITLEMENT_REQUIRED` is the generic line (the routes
+  are not Pro-gated); 429 is the rate-limit line; no code, a 5xx or an
+  unreadable answer says it may have partly run and points at Recently cleaned,
+  and the card can retry. Every outcome is announced to VoiceOver.
+- **Strings**: 48 `chatMail.*` keys in en / ko / zh; counts are `%d`; the
+  unsubscribe outcome is `%1$d` of `%2$d`.
+- **Verification**: 72 self-checks (each kind and the unreadable shapes, the
+  refusal table, the flag-off body, confirm / cancel / restore on the stubbed
+  server with ⌘Z and the reload, a double press, 401 / 404 / 5xx / 403) and
+  offscreen `chat-mail-card-*` shots, light and dark.
+- **Not in PR7b**: a card's phase is not stored, so a restored card shows idle
+  and a used plan is refused with `PLAN_USED`; after ⌘Z the card keeps its done
+  line.
+
 ### PR8 as built (differences from the design above)
 
 Founder call (2026-12-08): decide per recommendation. Both options of each item
@@ -670,5 +725,5 @@ were open in the PR table; these are the ones taken.
 - **One-click is irreversible**; the port is pinned to 443 (PR1).
 - **Privacy copy** changes, the scopes do not.
 - **Retention**: data-wipe fence and a 30-day purge for the ledger items.
-- **Mac lag**: a text notice until PR7a ships in a Mac release; the existing
-  Mac endpoints are unchanged.
+- **Mac lag**: a text notice until PR7a / PR7b ship in a Mac release; the
+  existing Mac endpoints are unchanged.

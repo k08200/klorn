@@ -20,10 +20,15 @@ struct ClientFlags: Equatable, Sendable, Decodable {
     var mailSpamActions = false
     var senderBlock = false
     var unsubscribeActions = false
+    /// `user.chatMailActions` (CHAT_MAIL_ACTIONS_ENABLED with MAIL_CLEANUP_ENABLED,
+    /// folded by the server): the assistant may propose clean-ups as confirm
+    /// cards (PR7b). Off: the chat request and the thread are today's.
+    var chatMailActions = false
 
     init(
         files: Bool = false, teamMode: Bool = false, mailCleanup: Bool = false,
-        mailSpamActions: Bool = false, senderBlock: Bool = false, unsubscribeActions: Bool = false
+        mailSpamActions: Bool = false, senderBlock: Bool = false, unsubscribeActions: Bool = false,
+        chatMailActions: Bool = false
     ) {
         self.files = files
         self.teamMode = teamMode
@@ -31,6 +36,7 @@ struct ClientFlags: Equatable, Sendable, Decodable {
         self.mailSpamActions = mailSpamActions
         self.senderBlock = senderBlock
         self.unsubscribeActions = unsubscribeActions
+        self.chatMailActions = chatMailActions
     }
 
     init(from decoder: Decoder) throws {
@@ -43,16 +49,17 @@ struct ClientFlags: Equatable, Sendable, Decodable {
         mailSpamActions = flag(.mailSpamActions)
         senderBlock = flag(.senderBlock)
         unsubscribeActions = flag(.unsubscribeActions)
+        chatMailActions = flag(.chatMailActions)
     }
 
-    /// The same flags with the mail clean-up ones off: what a new account
-    /// starts with until its own `/me` answers.
+    /// The same flags with the mail clean-up ones (chat cards included) off:
+    /// what a new account starts with until its own `/me` answers.
     func withoutMailCleanup() -> ClientFlags {
         ClientFlags(files: files, teamMode: teamMode)
     }
 
     private enum CodingKeys: String, CodingKey {
-        case files, teamMode, mailCleanup, mailSpamActions, senderBlock, unsubscribeActions
+        case files, teamMode, mailCleanup, mailSpamActions, senderBlock, unsubscribeActions, chatMailActions
     }
 }
 

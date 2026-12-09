@@ -171,6 +171,22 @@ final class MailCleanupStore {
         try await post(MailCleanupPaths.blocks, body)
     }
 
+    /// The chat card's Confirm (PR7b): the hash the card pinned.
+    func confirmChatPlan(_ plan: ChatMailPlan) async throws -> ChatMailConfirmAnswer {
+        guard let path = MailCleanupPaths.chatPlan(plan.planId, .confirm) else {
+            throw MailCleanupFailure(status: 404, code: "NOT_FOUND")  // wire-value
+        }
+        return try await post(path, ChatPlanConfirmBody(idsHash: plan.idsHash))
+    }
+
+    /// The chat card's Cancel: no body, as the web sends it.
+    func cancelChatPlan(_ plan: ChatMailPlan) async throws {
+        guard let path = MailCleanupPaths.chatPlan(plan.planId, .cancel) else {
+            throw MailCleanupFailure(status: 404, code: "NOT_FOUND")  // wire-value
+        }
+        let _: ChatPlanCancelled = try await call(path, body: nil)
+    }
+
     private func post<B: Encodable, T: Decodable>(_ path: String, _ body: B) async throws -> T {
         try await call(path, body: try JSONEncoder().encode(body))
     }
@@ -210,6 +226,13 @@ final class MailCleanupStore {
             undoRegistrar.clear()
         }
         return lastBatch
+    }
+
+    /// A batch restored elsewhere (the chat's undo card) leaves ⌘Z: it undoes once.
+    func forgetBatch(id: String) {
+        guard lastBatch?.batchId == id else { return }
+        lastBatch = nil
+        undoRegistrar.clear()
     }
 
     func showNotice(title: String, detail: String? = nil, undoable: Bool = false, isError: Bool = false) {

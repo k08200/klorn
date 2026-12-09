@@ -907,6 +907,56 @@
 "chat.cap.daily" = "오늘의 AI 사용량을 모두 사용했습니다. 00:00 UTC에 초기화됩니다.";
 "chat.send.failed" = "Klorn에 연결할 수 없습니다 — %@";
 "chat.event.failed" = "일정을 만들지 못했습니다 — %@";
+
+/* Chat mail clean-up card (PR7b) */
+"chatMail.badge" = "정리";
+"chatMail.title.trash" = "메일 %d개를 휴지통으로 옮길까요?";
+"chatMail.title.archive" = "메일 %d개를 보관할까요?";
+"chatMail.title.spam" = "메일 %d개를 스팸으로 신고할까요?";
+"chatMail.title.notSpam" = "메일 %d개를 받은편지함으로 옮길까요?";
+"chatMail.title.block" = "%@을(를) 차단할까요?";
+"chatMail.title.unsubscribe" = "발신자 %d곳의 구독을 취소할까요?";
+"chatMail.accounts" = "계정: %@";
+"chatMail.topSenders" = "많이 보낸 사람: %@";
+"chatMail.sample" = "예시";
+"chatMail.starred" = "별표한 메일은 포함하지 않습니다.";
+"chatMail.block.modeSpam" = "앞으로 오는 메일은 스팸으로 갑니다.";
+"chatMail.block.modeTrash" = "앞으로 오는 메일은 휴지통으로 갑니다.";
+"chatMail.block.modeArchive" = "앞으로 오는 메일은 보관됩니다.";
+"chatMail.block.existing" = "Klorn에 이미 있는 이 발신자의 메일 %d개도 함께 옮깁니다.";
+"chatMail.block.keep" = "이미 받은 메일은 그대로 둡니다.";
+"chatMail.block.truncated" = "지금은 최신 1,000개만 옮깁니다.";
+"chatMail.unsubscribe.alsoArchive" = "받은편지함에 있는 이 발신자들의 메일도 보관합니다.";
+"chatMail.unsubscribe.needsConfirmation" = "다른 발신자 %d곳은 따로 확인해야 합니다. 해당 메일에서 구독 취소…를 눌러 주세요.";
+"chatMail.confirm.trash" = "%d개 휴지통으로 이동";
+"chatMail.confirm.archive" = "%d개 보관";
+"chatMail.confirm.spam" = "%d개 스팸 신고";
+"chatMail.confirm.notSpam" = "%d개 받은편지함으로 이동";
+"chatMail.confirm.block" = "차단";
+"chatMail.confirm.unsubscribe" = "%d곳 구독 취소";
+"chatMail.undoNote" = "웹의 '최근 정리'에서 되돌릴 수 있습니다.";
+"chatMail.noUndo" = "구독 취소는 되돌릴 수 없습니다.";
+"chatMail.expired" = "카드가 만료되었습니다. 다시 요청해 주세요.";
+"chatMail.cancelled" = "취소했습니다. 아무것도 바뀌지 않았습니다.";
+"chatMail.done.trash" = "%d개를 휴지통으로 이동했습니다";
+"chatMail.done.archive" = "%d개 보관했습니다";
+"chatMail.done.spam" = "%d개를 스팸으로 신고했습니다";
+"chatMail.done.notSpam" = "%d개를 받은편지함으로 옮겼습니다";
+"chatMail.done.stillRunning" = "정리 작업이 아직 진행 중입니다. 진행 상황은 웹의 '최근 정리'에서 볼 수 있습니다.";
+"chatMail.done.block" = "차단했습니다.";
+"chatMail.done.blockMoved" = "차단했습니다. 이 발신자의 메일 %d개를 옮겼습니다.";
+"chatMail.done.blockMoving" = "차단했습니다. 이 발신자의 기존 메일을 옮기는 중입니다.";
+"chatMail.done.blockNotMoved" = "차단했습니다. 이 발신자의 기존 메일은 옮기지 못했습니다.";
+"chatMail.done.unsubscribe" = "발신자 %2$d곳 중 %1$d곳의 구독을 취소했습니다.";
+"chatMail.undo.title" = "마지막 정리를 되돌릴까요?";
+"chatMail.undo.action" = "복원";
+"chatMail.error.used" = "이미 사용한 카드입니다.";
+"chatMail.error.cancelled" = "취소된 카드입니다.";
+"chatMail.error.changed" = "메일이 바뀌었습니다. 다시 요청해 주세요.";
+"chatMail.error.unsubscribeFailed" = "일부 구독 취소 요청이 이미 전송됐을 수 있습니다. 다시 시도하기 전에 웹의 구독 목록을 확인해 주세요.";
+"chatMail.error.unknown" = "문제가 생겼습니다. 다시 시도하기 전에 웹의 '최근 정리'를 확인해 주세요.";
+"chatMail.error.gone" = "더 이상 사용할 수 없는 카드입니다.";
+"chatMail.card.a11y" = "정리 제안: %@";
 "commitments.needsPro" = "약속한 일 추적은 Klorn Pro가 필요합니다.";
 
 /* Settings ▸ Accounts: the plan row (launch audit B7, 2026-12-08) */
