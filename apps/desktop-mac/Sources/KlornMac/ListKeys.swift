@@ -6,6 +6,9 @@ import WebKit
 /// The bare keys the mail list answers to (productization plan §3, macOS M3).
 enum ListKey: CaseIterable, Hashable {
     case up, down, j, k, returnKey, o, escape, e, r, slash
+    /// ⌘⌫ (PR7a): the one chord the catcher takes, never as a menu key
+    /// equivalent (`MailCleanupKeys.isTrashChord`).
+    case trash
 }
 
 /// Which pane the list keys are talking to. `reader` is entered with
@@ -22,6 +25,8 @@ enum ListKeyAction: Equatable {
     case dismiss
     case reply
     case focusSearch
+    /// A clean-up entry on the selected mail (⌘⌫ → Delete).
+    case cleanUp(MailCleanupEntry)
 }
 
 /// What holds keyboard focus in the mail surface's window.
@@ -131,6 +136,12 @@ enum ListKeyRules {
         return shift ? nil : byKeyCode[Int(keyCode)]
     }
 
+    /// ⌘⌫ → `.trash`; every other chord stays the menus'.
+    static func chord(keyCode: UInt16, command: Bool, shift: Bool, option: Bool, control: Bool) -> ListKey? {
+        MailCleanupKeys.isTrashChord(
+            keyCode: keyCode, command: command, shift: shift, option: option, control: control) ? .trash : nil
+    }
+
     /// The action for a key, or nil to let the event through untouched.
     /// Nothing fires unless the mail surface is key, signed in, with no
     /// modal over it, and focus is on the list or the message — never on a
@@ -158,6 +169,10 @@ enum ListKeyRules {
         case .e: return !isRepeat && s.showsRows && MenuRules.isEnabled(.dismiss, in: m) ? .dismiss : nil
         case .r: return !isRepeat && s.showsRows && MenuRules.isEnabled(.reply, in: m) ? .reply : nil
         case .slash: return !isRepeat && MenuRules.isEnabled(.find, in: m) ? .focusSearch : nil
+        // Only where Message ▸ Delete is enabled: a mail on screen, flags on.
+        case .trash:
+            return !isRepeat && s.showsRows && MenuRules.isEnabled(.cleanUp(.trash), in: m)
+                ? .cleanUp(.trash) : nil
         }
     }
 
@@ -314,7 +329,10 @@ final class MailListKeyView: NSView {
             return false  // clicks always go on to their target
         }
         let flags = event.modifierFlags
-        guard let key = ListKeyRules.key(
+        let chord = ListKeyRules.chord(
+            keyCode: event.keyCode, command: flags.contains(.command), shift: flags.contains(.shift),
+            option: flags.contains(.option), control: flags.contains(.control))
+        guard let key = chord ?? ListKeyRules.key(
             characters: event.charactersIgnoringModifiers, keyCode: event.keyCode,
             shift: flags.contains(.shift),
             commandControlOrOption: !flags.isDisjoint(with: [.command, .control, .option]))

@@ -13,20 +13,47 @@ struct ClientFlags: Equatable, Sendable, Decodable {
     var files = false
     /// TEAM_MODE_ENABLED: "When is everyone free?" may be offered.
     var teamMode = false
+    /// The mail clean-up flags (`user.mailCleanup`, `user.mailSpamActions`,
+    /// `user.senderBlock`, `user.unsubscribeActions`). Raw as the server sent
+    /// them; `MailCleanupFlags` folds them the way the web does.
+    var mailCleanup = false
+    var mailSpamActions = false
+    var senderBlock = false
+    var unsubscribeActions = false
 
-    init(files: Bool = false, teamMode: Bool = false) {
+    init(
+        files: Bool = false, teamMode: Bool = false, mailCleanup: Bool = false,
+        mailSpamActions: Bool = false, senderBlock: Bool = false, unsubscribeActions: Bool = false
+    ) {
         self.files = files
         self.teamMode = teamMode
+        self.mailCleanup = mailCleanup
+        self.mailSpamActions = mailSpamActions
+        self.senderBlock = senderBlock
+        self.unsubscribeActions = unsubscribeActions
     }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         // A non-boolean value is not "on" either.
-        files = (try? c.decodeIfPresent(Bool.self, forKey: .files)) ?? false
-        teamMode = (try? c.decodeIfPresent(Bool.self, forKey: .teamMode)) ?? false
+        func flag(_ key: CodingKeys) -> Bool { (try? c.decodeIfPresent(Bool.self, forKey: key)) ?? false }
+        files = flag(.files)
+        teamMode = flag(.teamMode)
+        mailCleanup = flag(.mailCleanup)
+        mailSpamActions = flag(.mailSpamActions)
+        senderBlock = flag(.senderBlock)
+        unsubscribeActions = flag(.unsubscribeActions)
     }
 
-    private enum CodingKeys: String, CodingKey { case files, teamMode }
+    /// The same flags with the mail clean-up ones off: what a new account
+    /// starts with until its own `/me` answers.
+    func withoutMailCleanup() -> ClientFlags {
+        ClientFlags(files: files, teamMode: teamMode)
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case files, teamMode, mailCleanup, mailSpamActions, senderBlock, unsubscribeActions
+    }
 }
 
 /// `GET /api/auth/me`: the flags and the display-zone preference; the rest

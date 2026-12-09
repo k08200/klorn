@@ -13,6 +13,8 @@ enum MenuCommand: Hashable {
     case section(NavSection)
     /// "Import to Klorn Drive…" (D7). Only offered while the server has the drive.
     case importToDrive
+    /// Delete, the spam entries, Block sender…, Unsubscribe… (PR7a).
+    case cleanUp(MailCleanupEntry)
 }
 
 /// A Reply request from the menu, bound to the item it was issued for.
@@ -44,6 +46,11 @@ struct MenuState: Equatable {
     var driveImportReady: Bool
     /// The server reports a drive source (FD-7): Files is a section.
     var filesAvailable: Bool = false
+    /// The clean-up entries the mail on screen has (PR7a); empty with the
+    /// flags off or for an item that is not a mail.
+    var cleanupEntries: [MailCleanupEntry] = []
+    /// Done archives the mail on screen (decision 8).
+    var doneArchives: Bool = false
 
     @MainActor
     init(model: AppModel) {
@@ -59,15 +66,20 @@ struct MenuState: Equatable {
         readerVisible = model.readerVisible
         driveImportReady = model.driveImport.canImport
         filesAvailable = model.clientFlags.files
+        let target = model.menuTargetItem
+        cleanupEntries = model.mailCleanupEntries(for: target)
+        doneArchives = target.map(model.doneArchives) ?? false
     }
 
     init(
         signedIn: Bool, fullViewOpen: Bool, mailSurfaceIsKey: Bool, modalOpen: Bool, targetTier: Tier?,
         emailLoaded: Bool, readerReplying: Bool, teamModeAvailable: Bool,
         listHasSearchField: Bool, readerVisible: Bool = true, driveImportReady: Bool = false,
-        filesAvailable: Bool = false
+        filesAvailable: Bool = false, cleanupEntries: [MailCleanupEntry] = [], doneArchives: Bool = false
     ) {
         self.filesAvailable = filesAvailable
+        self.cleanupEntries = cleanupEntries
+        self.doneArchives = doneArchives
         self.signedIn = signedIn
         self.fullViewOpen = fullViewOpen
         self.mailSurfaceIsKey = mailSurfaceIsKey
@@ -130,6 +142,10 @@ enum MenuRules {
             return canActOnMessage && keepsDraft && s.targetTier != tier
         case .importToDrive:
             return !s.modalOpen && s.driveImportReady
+        case .cleanUp(let entry):
+            // The same guards as Dismiss, and only an entry this mail has.
+            return canActOnMessage && keepsDraft
+                && (s.cleanupEntries.contains(entry) || (entry == .archive && s.doneArchives))
         }
     }
 
@@ -149,9 +165,14 @@ enum MenuRules {
     /// "move to" convention) rather than ⌃1–5, which macOS binds to
     /// "Switch to Desktop N" when Mission Control shortcuts are on.
     /// Dismiss has none on purpose: ⌘⌫ deletes to line start in the reply
-    /// field, and a mis-aimed dismiss is not worth a chord.
+    /// field, and a mis-aimed dismiss is not worth a chord. For the same
+    /// reason Delete's ⌘⌫ is not a menu key equivalent: the list's key
+    /// catcher takes it only while focus is on the list (`MailCleanupKeys`).
+    /// Report spam is ⇧⌘J; ⌘Z is Edit ▸ Undo on the window's undo manager.
     static func shortcut(for command: MenuCommand) -> KeyboardShortcut? {
         switch command {
+        case .cleanUp(.reportSpam): return MailCleanupKeys.reportSpam
+        case .cleanUp: return nil
         case .compose: return KeyboardShortcut("n", modifiers: .command)
         case .find: return KeyboardShortcut("f", modifiers: .command)
         case .reply: return KeyboardShortcut("r", modifiers: .command)
@@ -227,7 +248,8 @@ struct KlornCommands: Commands {
         CommandMenu(L("menu.message")) {
             CommandButton(
                 model: model, command: .reply, title: L("reading.replyWithAI"), perform: perform)
-            CommandButton(model: model, command: .dismiss, title: L("mail.dismiss"), perform: perform)
+            DoneMenuItem(model: model, perform: perform)
+            MailCleanupCommandItems(model: model, perform: perform)
             Divider()
             Menu(L("menu.moveToLane")) {
                 ForEach(Tier.allCases) { tier in
@@ -278,6 +300,34 @@ private struct AssistantPanelMenuItem: View {
         }
         .keyboardShortcut(KeyboardShortcut("j", modifiers: .command))
         .disabled(!model.mainWindowOpen || !model.canToggleAssistantPanel)
+    }
+}
+
+/// Message ▸ Dismiss, which reads "Archive" while it archives the mail on
+/// screen (decision 8).
+private struct DoneMenuItem: View {
+    let model: AppModel
+    let perform: @MainActor (MenuCommand) -> Void
+
+    var body: some View {
+        CommandButton(
+            model: model, command: .dismiss,
+            title: MailCleanupRules.doneTitle(archives: MenuState(model: model).doneArchives),
+            perform: perform)
+    }
+}
+
+/// Message ▸ Delete, the spam entries, Block Sender…, Unsubscribe… (PR7a):
+/// present while /me opens the clean-up, enabled for the mail on screen.
+private struct MailCleanupCommandItems: View {
+    let model: AppModel
+    let perform: @MainActor (MenuCommand) -> Void
+
+    var body: some View {
+        ForEach(MailCleanupCommandRules.items(flags: model.mailCleanupFlags, opened: model.openedEmail), id: \.self) {
+            entry in
+            CommandButton(model: model, command: .cleanUp(entry), title: entry.title, perform: perform)
+        }
     }
 }
 
