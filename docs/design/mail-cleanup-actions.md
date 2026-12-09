@@ -272,7 +272,7 @@ UI conventions from the design session (2026-11-28) for PR3:
 | PR6 | Chat mail actions (`CHAT_MAIL_ACTIONS_ENABLED`) and Telegram `mpl:` buttons | No | shipped (#1924; flags off) |
 | PR7a | Mac toolbar, context menu, shortcuts, ⌘Z, Done = archive for mail | Yes | shipped (#1926; flags off; reaches users with the next Mac release) |
 | PR7b | Mac assistant card for chat plans | Yes | planned |
-| PR8 | Agent risk-table `archive_email` / `delete_email` through the action service (HIGH-risk PendingActions) or removed; EmailRule ARCHIVE executes or is hidden; optional Today "clean up N promotions" | No | shipped (#PR8NUM): agent mail tools removed, LABEL / ARCHIVE / NOTIFY rules refused; Today clean-up deferred |
+| PR8 | Agent risk-table `archive_email` / `delete_email` through the action service (HIGH-risk PendingActions) or removed; EmailRule ARCHIVE executes or is hidden; optional Today "clean up N promotions" | No | shipped (#1928): agent mail tools removed, LABEL / ARCHIVE / NOTIFY rules refused; Today clean-up deferred |
 
 Order: PR1 → PR2 → PR3 → (PR4 ∥ PR5) → PR6 → PR7 → PR8.
 
