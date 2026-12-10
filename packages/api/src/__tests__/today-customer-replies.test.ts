@@ -40,6 +40,8 @@ const today = new Date("2026-12-07T22:00:00Z");
 const tomorrow = new Date("2026-12-08T17:00:00Z");
 const request = "Please reply by 5pm today with your estimate.";
 const generalRequest = "Please reply by 5pm today.";
+const storefrontRequest = "Could you send your quote for the storefront signs by 5pm today?";
+const storefrontEtRequest = "Could you send your quote for the storefront signs by 5pm today ET?";
 const row = {
   id: "inbound-db-id",
   gmailId: "gmail-inbound",
@@ -152,6 +154,222 @@ describe("customer deadline", () => {
   ])("leaves unsupported or quoted deadlines out: %s", (text) => {
     expect(customerReplyDeadline(text, receivedAt, "America/Los_Angeles")).toBeNull();
   });
+
+  it.each([
+    ["omitted", undefined],
+    ["false", false],
+    ["true", true],
+  ] as const)("reads a scoped quote request in the user's zone with quoteOnly %s", (_mode, quoteOnly) => {
+    expect(
+      customerReplyDeadline(storefrontRequest, receivedAt, "America/Los_Angeles", quoteOnly),
+    ).toEqual({
+      reason: "Could you send your quote for the storefront signs by 5pm today",
+      deadline: "5pm today",
+      dueAt: new Date("2026-12-08T01:00:00.000Z"),
+      quote: true,
+    });
+  });
+
+  it.each([
+    ["omitted", undefined],
+    ["false", false],
+    ["true", true],
+  ] as const)("reads no deadline from a quote whose deadline belongs to a later clause with quoteOnly %s", (_mode, quoteOnly) => {
+    for (const text of [
+      "Please send a quote for a roof before you send the deposit by tomorrow.",
+      "Please send a quote for repair after I pay by tomorrow.",
+      "Please send a quote for a roof if you can deliver by tomorrow.",
+    ]) {
+      expect(customerReplyDeadline(text, receivedAt, "America/Los_Angeles", quoteOnly)).toBeNull();
+    }
+  });
+
+  it("keeps a standalone general request beside a clause-bound quote request", () => {
+    expect(
+      customerReplyDeadline(
+        "Please send a quote for a roof if you can deliver by tomorrow. Please reply by 5pm today.",
+        receivedAt,
+        "America/Los_Angeles",
+      ),
+    ).toEqual({
+      reason: "Please reply by 5pm today.",
+      deadline: "5pm today",
+      dueAt: new Date("2026-12-08T01:00:00.000Z"),
+      quote: false,
+    });
+  });
+
+  it.each([
+    ["omitted", undefined],
+    ["false", false],
+    ["true", true],
+  ] as const)("reads an adjacent ET deadline in New York time with quoteOnly %s", (_mode, quoteOnly) => {
+    // Winter (EST, UTC-5): 5pm ET on Dec 7 is 22:00Z, not 5pm Pacific (01:00Z Dec 8).
+    expect(
+      customerReplyDeadline(storefrontEtRequest, receivedAt, "America/Los_Angeles", quoteOnly),
+    ).toEqual({
+      reason: "Could you send your quote for the storefront signs by 5pm today ET",
+      deadline: "5pm today ET",
+      dueAt: new Date("2026-12-07T22:00:00.000Z"),
+      quote: true,
+    });
+    // Summer (EDT, UTC-4): 5pm ET on Jul 15 is 21:00Z.
+    expect(
+      customerReplyDeadline(
+        storefrontEtRequest,
+        new Date("2026-07-15T15:00:00Z"),
+        "America/Los_Angeles",
+        quoteOnly,
+      ),
+    ).toMatchObject({
+      deadline: "5pm today ET",
+      dueAt: new Date("2026-07-15T21:00:00.000Z"),
+      quote: true,
+    });
+    // "today at 5pm ET" keeps the whole phrase, including the zone.
+    expect(
+      customerReplyDeadline(
+        "Please send us a quote by today at 5pm ET.",
+        receivedAt,
+        "America/Los_Angeles",
+        quoteOnly,
+      ),
+    ).toMatchObject({
+      deadline: "today at 5pm ET",
+      dueAt: new Date("2026-12-07T22:00:00.000Z"),
+      quote: true,
+    });
+  });
+
+  it.each([
+    ["omitted", undefined],
+    ["false", false],
+    ["true", true],
+  ] as const)("rejects an ET clock time in a DST gap or fold with quoteOnly %s", (_mode, quoteOnly) => {
+    // 2:30am does not exist on Mar 14 2027 in New York; 1:30am happens twice on Nov 7 2027.
+    expect(
+      customerReplyDeadline(
+        "Please send your quote by March 14 2027 at 2:30am ET.",
+        new Date("2027-03-13T17:00:00Z"),
+        "America/Los_Angeles",
+        quoteOnly,
+      ),
+    ).toBeNull();
+    expect(
+      customerReplyDeadline(
+        "Please send your quote by November 7 2027 at 1:30am ET.",
+        new Date("2027-11-06T17:00:00Z"),
+        "America/Los_Angeles",
+        quoteOnly,
+      ),
+    ).toBeNull();
+    // The first real hour after the gap still reads (3:30am EDT is 07:30Z).
+    expect(
+      customerReplyDeadline(
+        "Please send your quote by March 14 2027 at 3:30am ET.",
+        new Date("2027-03-13T17:00:00Z"),
+        "America/Los_Angeles",
+        quoteOnly,
+      ),
+    ).toMatchObject({
+      deadline: "March 14 2027 at 3:30am ET",
+      dueAt: new Date("2027-03-14T07:30:00.000Z"),
+      quote: true,
+    });
+  });
+
+  it.each([
+    ["omitted", undefined],
+    ["false", false],
+    ["true", true],
+  ] as const)("leaves a zone it does not read out with quoteOnly %s", (_mode, quoteOnly) => {
+    expect(
+      customerReplyDeadline(
+        "Please send us a quote by today at 5pm IST.",
+        receivedAt,
+        "America/Los_Angeles",
+        quoteOnly,
+      ),
+    ).toBeNull();
+    expect(
+      customerReplyDeadline(
+        "Could you send your quote for the storefront signs by 5pm today IST?",
+        receivedAt,
+        "America/Los_Angeles",
+        quoteOnly,
+      ),
+    ).toBeNull();
+    for (const text of [
+      "Please send your quote by 5pm ET - PT.",
+      "Please send your quote by 5pm ET - ET.",
+      "Please send your quote by 5pm ET – PT.",
+      "Please send your quote by 5pm Baghdad time.",
+      "Please send your quote by 5pm today ET Baghdad time.",
+    ]) {
+      expect(customerReplyDeadline(text, receivedAt, "America/Los_Angeles", quoteOnly)).toBeNull();
+    }
+  });
+
+  it.each([
+    ["omitted", undefined],
+    ["false", false],
+    ["true", true],
+  ] as const)("still reads local-time wording and unrelated zone talk with quoteOnly %s", (_mode, quoteOnly) => {
+    for (const text of [
+      "Please send your quote by 5pm today local time.",
+      "Please send your quote by 5pm today. Baghdad time is fine for the call.",
+    ]) {
+      expect(
+        customerReplyDeadline(text, receivedAt, "America/Los_Angeles", quoteOnly),
+      ).toMatchObject({
+        deadline: "5pm today",
+        dueAt: new Date("2026-12-08T01:00:00.000Z"),
+        quote: true,
+      });
+    }
+  });
+
+  it.each([
+    ["omitted", undefined],
+    ["false", false],
+    ["true", true],
+  ] as const)("does not read an ET deadline on an unrelated action as a request with quoteOnly %s", (_mode, quoteOnly) => {
+    expect(
+      customerReplyDeadline(
+        "Please pay the invoice by 5pm today ET.",
+        receivedAt,
+        "America/Los_Angeles",
+        quoteOnly,
+      ),
+    ).toBeNull();
+    expect(
+      customerReplyDeadline(
+        "We will send the storefront signs by 5pm today ET.",
+        receivedAt,
+        "America/Los_Angeles",
+        quoteOnly,
+      ),
+    ).toBeNull();
+  });
+
+  it("does not read an ET reply deadline as a quote request", () => {
+    expect(
+      customerReplyDeadline(
+        "Please reply by 5pm today ET to get your quote.",
+        receivedAt,
+        "America/Los_Angeles",
+        true,
+      ),
+    ).toBeNull();
+    expect(
+      customerReplyDeadline(
+        "Could you send us a quote when you have time? Please reply by 5pm today ET.",
+        receivedAt,
+        "America/Los_Angeles",
+        true,
+      ),
+    ).toBeNull();
+  });
 });
 
 describe("today's customer replies and Gmail reconciliation", () => {
@@ -196,19 +414,29 @@ describe("today's customer replies and Gmail reconciliation", () => {
     expect(mocks.gmailMessage).not.toHaveBeenCalled();
   });
 
-  it.each([
-    request,
-    "Could you send us a quote by 5pm today?",
-    "Please confirm by 10am today. Please submit your quote by 5pm today.",
-    "오늘 오후 5시까지 견적서 보내주세요.",
-    "견적서는 오늘 오후 5시까지 보내주실 수 있나요?",
-  ])("keeps an unlabeled quote request after an acknowledgement and closes it on delivery: %s", async (body) => {
+  it.each<{ body: string; dueAt: string; deadline?: string }>([
+    { body: request, dueAt: "2026-12-08T01:00:00.000Z" },
+    { body: "Could you send us a quote by 5pm today?", dueAt: "2026-12-08T01:00:00.000Z" },
+    {
+      body: "Please confirm by 10am today. Please submit your quote by 5pm today.",
+      dueAt: "2026-12-08T01:00:00.000Z",
+    },
+    { body: "오늘 오후 5시까지 견적서 보내주세요.", dueAt: "2026-12-08T01:00:00.000Z" },
+    { body: "견적서는 오늘 오후 5시까지 보내주실 수 있나요?", dueAt: "2026-12-08T01:00:00.000Z" },
+    { body: storefrontRequest, dueAt: "2026-12-08T01:00:00.000Z", deadline: "5pm today" },
+    // 5pm ET is 22:00Z on Dec 7, exactly `today`: due now is not yet overdue.
+    { body: storefrontEtRequest, dueAt: "2026-12-07T22:00:00.000Z", deadline: "5pm today ET" },
+  ])("keeps an unlabeled quote request after an acknowledgement and closes it on delivery: $body", async ({
+    body,
+    dueAt,
+    deadline,
+  }) => {
     mocks.findRows.mockResolvedValue([{ ...row, category: "other", body }]);
     expect(await todayCustomerReplies("user", today)).toMatchObject({
-      replies: [{ emailId: row.id, dueAt: "2026-12-08T01:00:00.000Z", overdue: false }],
+      replies: [{ emailId: row.id, dueAt, overdue: false, ...(deadline ? { deadline } : {}) }],
     });
     expect(await todayCustomerReplies("user", tomorrow)).toMatchObject({
-      replies: [{ emailId: row.id, overdue: true }],
+      replies: [{ emailId: row.id, overdue: true, ...(deadline ? { dueAt, deadline } : {}) }],
     });
 
     const ack = sent("customer@example.com", +tomorrow, undefined, row.gmailId, "gmail-ack");
@@ -489,7 +717,12 @@ describe("today's customer replies and Gmail reconciliation", () => {
     "Could you send us a quote when you have time?",
     "Please reply by 5pm today about the estimate I sent you.",
     "The customer said please send us a quote by 5pm today.",
-    "Please send us a quote by today at 5pm ET.",
+    "Please send us a quote by today at 5pm IST.",
+    "Please reply by 5pm today ET to get your quote.",
+    "Please pay the invoice by 5pm today ET.",
+    "Please send a quote for a roof if you can deliver by 5pm today.",
+    "Please send your quote by 5pm ET - PT.",
+    "Please send your quote by 5pm Baghdad time.",
     "견적서 보내주세요, 양식은 오늘 오후 5시까지 작성하면 됩니다.",
   ])("does not infer a quote request from unrelated or quoted text: %s", async (body) => {
     mocks.findRows.mockResolvedValueOnce([{ ...row, category: "other", body }]);
