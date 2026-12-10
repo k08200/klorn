@@ -164,4 +164,46 @@ describe("listAccountHealth", () => {
     linkedFindMany.mockResolvedValueOnce([]);
     expect((await listAccountHealth("u1")).accounts).toEqual([]);
   });
+
+  it("shows the Gmail address Google verified for the grant, not the Klorn login", async () => {
+    userFindUnique.mockResolvedValueOnce({ email: "login@klorn-user.com" });
+    tokenFindFirst.mockResolvedValueOnce({
+      refreshToken: "rt",
+      lastSyncedAt: T,
+      googleEmail: "verified@gmail.com",
+    });
+    linkedFindMany.mockResolvedValueOnce([
+      {
+        id: "acc-gmail-work",
+        email: "work@gmail.com",
+        provider: "GOOGLE",
+        needsReconnect: false,
+        lastSyncedAt: T,
+        syncErrorCode: null,
+        syncErrorAt: null,
+      },
+    ]);
+
+    const { accounts } = await listAccountHealth("u1");
+
+    // Only the address column joins the select; the grant's secrets never do.
+    const select = tokenFindFirst.mock.calls[0]?.[0]?.select ?? {};
+    expect(select).toEqual({ refreshToken: true, lastSyncedAt: true, googleEmail: true });
+    expect(accounts[0]).not.toHaveProperty("refreshToken");
+
+    expect(accounts).toEqual([
+      expect.objectContaining({
+        id: null,
+        kind: "primary",
+        provider: "GOOGLE",
+        email: "verified@gmail.com",
+      }),
+      expect.objectContaining({
+        id: "acc-gmail-work",
+        kind: "linked",
+        provider: "GOOGLE",
+        email: "work@gmail.com",
+      }),
+    ]);
+  });
 });
