@@ -80,7 +80,7 @@ export function TodayView() {
   return (
     <div className={`${PAGE_SHELL} flex flex-col gap-6`}>
       <TodayHeader time={time} accounts={accounts} showAccounts={!noSource} />
-      {!noSource && <CustomerReplies time={time} />}
+      {!noSource && <CustomerReplies time={time} accounts={accounts.accounts} />}
       {!noSource && <AlertHealthBanner place="today" />}
       {!noSource && <AiAllowanceBanner />}
       {!noSource && <TrialEndingBanner />}

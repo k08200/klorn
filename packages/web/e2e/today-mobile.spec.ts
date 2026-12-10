@@ -1,4 +1,4 @@
-import type { CustomerRepliesResponse } from "@klorn/contract";
+import type { CustomerRepliesResponse, InboxOption } from "@klorn/contract";
 import { expect, type Page, test } from "@playwright/test";
 
 /**
@@ -138,6 +138,14 @@ function emailList(url: URL) {
   return empty;
 }
 
+interface AccountFixture {
+  /** The primary Google grant; false drops the primary row from the accounts. */
+  googleConnected: boolean;
+  inboxes: InboxOption[];
+}
+
+const NO_ACCOUNTS: AccountFixture = { googleConnected: false, inboxes: [] };
+
 async function openToday(
   page: Page,
   customerReplies: () => CustomerRepliesResponse = () => ({
@@ -145,6 +153,7 @@ async function openToday(
     gmailCheckIncomplete: false,
     nextCursor: null,
   }),
+  accounts: AccountFixture = NO_ACCOUNTS,
 ) {
   await page.addInitScript(() => {
     localStorage.setItem("klorn-token", "test-token");
@@ -153,8 +162,16 @@ async function openToday(
   await page.route("**/api/**", (route) => {
     const url = new URL(route.request().url());
     const bodies: Record<string, () => unknown> = {
-      "/api/auth/me": () => ({ user: SIGNED_IN_USER }),
+      "/api/auth/me": () => ({
+        user: { ...SIGNED_IN_USER, googleConnected: accounts.googleConnected },
+      }),
+      "/api/auth/init-sync": () => ({ synced: true, calendar: 0, contacts: 0, emails: 0 }),
       "/api/email": () => emailList(url),
+      "/api/email/inboxes": () => ({
+        inboxes: accounts.inboxes,
+        companyDomains: [],
+        priorities: null,
+      }),
       "/api/email/lane-counts": () => LANE_COUNTS,
       "/api/inbox/customer-replies": customerReplies,
       "/api/calendar": () => ({ events: calendarEvents() }),
@@ -327,6 +344,93 @@ for (const width of [840, 1180]) {
       await expect(page.locator("#today-lane-PUSH")).toBeVisible();
       await expect(page.getByTestId("today-brief")).toHaveCount(0);
       expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+    });
+  });
+}
+
+/**
+ * Customer replies name the mailbox a request arrived in only when the reply
+ * says so and that mailbox is connected: the primary Gmail (null id) and a
+ * linked Gmail by id. An older payload without the field and an id that is not
+ * among the accounts show no mailbox line rather than a guessed one.
+ */
+const MAILBOX_ACCOUNTS: AccountFixture = {
+  googleConnected: true,
+  inboxes: [
+    {
+      id: null,
+      email: "owner@example.com",
+      kind: "primary",
+      needsReconnect: false,
+      provider: "GOOGLE",
+      purpose: null,
+    },
+    {
+      id: "linked-gmail",
+      email: "sales@example.com",
+      kind: "linked",
+      needsReconnect: false,
+      provider: "GOOGLE",
+      purpose: null,
+    },
+  ],
+};
+
+function mailboxReply(
+  index: number,
+  subject: string,
+  source: { linkedInboxAccountId?: string | null },
+) {
+  return {
+    emailId: `mailbox-${index}`,
+    threadKey: `mailbox-thread-${index}`,
+    from: `Customer ${index} <customer${index}@example.com>`,
+    subject,
+    reason: `회신 요청 ${index}`,
+    deadline: "오늘 오후 5시",
+    dueAt: `2026-12-10T0${index}:00:00.000Z`,
+    overdue: false,
+    ...source,
+  };
+}
+
+const MAILBOX_REPLIES = [
+  mailboxReply(1, "Primary request", { linkedInboxAccountId: null }),
+  mailboxReply(2, "Linked request", { linkedInboxAccountId: "linked-gmail" }),
+  mailboxReply(3, "Legacy request", {}),
+  mailboxReply(4, "Unknown request", { linkedInboxAccountId: "removed-account" }),
+];
+
+for (const viewport of [
+  { name: "phone", width: 393, height: 852 },
+  { name: "desktop", width: 1180, height: 900 },
+]) {
+  test.describe(`customer reply mailbox on ${viewport.name}`, () => {
+    test.use({ viewport: { width: viewport.width, height: viewport.height } });
+
+    test("labels primary and linked Gmail, never guesses a missing or unknown one", async ({
+      page,
+    }) => {
+      await openToday(
+        page,
+        () => ({ replies: MAILBOX_REPLIES, gmailCheckIncomplete: false, nextCursor: null }),
+        MAILBOX_ACCOUNTS,
+      );
+      const section = page.getByRole("region", { name: "오늘 답장할 고객" });
+      const row = (subject: string) => section.getByRole("listitem").filter({ hasText: subject });
+
+      await expect(row("Primary request").getByTestId("customer-reply-mailbox")).toHaveText(
+        "owner@example.com 계정으로 수신",
+      );
+      await expect(row("Linked request").getByTestId("customer-reply-mailbox")).toHaveText(
+        "sales@example.com 계정으로 수신",
+      );
+      await expect(row("Legacy request")).toBeVisible();
+      await expect(row("Legacy request").getByTestId("customer-reply-mailbox")).toHaveCount(0);
+      await expect(row("Unknown request")).toBeVisible();
+      await expect(row("Unknown request").getByTestId("customer-reply-mailbox")).toHaveCount(0);
+      await expect(section.getByTestId("customer-reply-mailbox")).toHaveCount(2);
+      await expect(section.getByText("계정으로 수신", { exact: false })).toHaveCount(2);
     });
   });
 }

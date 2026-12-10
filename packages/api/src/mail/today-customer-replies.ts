@@ -375,6 +375,7 @@ export async function todayCustomerReplies(
       return {
         incomplete: [...outcomes.values()].some(({ incomplete }) => incomplete),
         row,
+        inboxId: thread.inboxId,
         quoteStatus: row ? outcomes.get(row.emailId)?.quoteStatus : undefined,
         answered,
       };
@@ -388,7 +389,7 @@ export async function todayCustomerReplies(
     });
   }
   const replies: CustomerReply[] = [];
-  for (const { row, quoteStatus } of checked) {
+  for (const { row, inboxId, quoteStatus } of checked) {
     if (!row) continue;
     const { emailId, threadKey, from, subject, reason, deadline, dueAt, overdue } = row;
     replies.push({
@@ -401,6 +402,8 @@ export async function todayCustomerReplies(
       dueAt,
       overdue,
       ...(quoteStatus ? { quoteStatus } : {}),
+      // The mailbox the thread was read from; null is the primary account.
+      linkedInboxAccountId: inboxId,
     });
   }
   replies.sort((a, b) => a.dueAt.localeCompare(b.dueAt) || a.emailId.localeCompare(b.emailId));

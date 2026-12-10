@@ -175,6 +175,7 @@ describe("today's customer replies and Gmail reconciliation", () => {
           deadline: "5pm today",
           dueAt: "2026-12-08T01:00:00.000Z",
           overdue: false,
+          linkedInboxAccountId: null,
         },
       ],
       gmailCheckIncomplete: false,
@@ -249,6 +250,82 @@ describe("today's customer replies and Gmail reconciliation", () => {
       expect.any(Object),
     );
     expect(mocks.saveReplies).not.toHaveBeenCalled();
+  });
+
+  it("keeps primary and linked quote requests on the same Gmail thread id apart", async () => {
+    const linked = {
+      ...row,
+      id: "linked-id",
+      gmailId: "linked-inbound",
+      linkedInboxAccountId: "linked",
+    };
+    mocks.findRows.mockResolvedValue([row, linked]);
+    const expected = (
+      source: typeof row | typeof linked,
+      inboxId: string | null,
+      extra: Record<string, unknown> = {},
+    ) => ({
+      emailId: source.id,
+      threadKey: JSON.stringify([inboxId, row.threadId]),
+      from: row.from,
+      subject: row.subject,
+      reason: request,
+      deadline: "5pm today",
+      dueAt: "2026-12-08T01:00:00.000Z",
+      overdue: false,
+      ...extra,
+      linkedInboxAccountId: inboxId,
+    });
+    const linkedThread = { data: { messages: [inbound(linked.gmailId)] } };
+
+    // Both mailboxes are pending.
+    mocks.gmailThread
+      .mockResolvedValueOnce({ data: { messages: [inbound()] } })
+      .mockResolvedValueOnce(linkedThread);
+    expect(await todayCustomerReplies("user", today)).toEqual({
+      replies: [expected(row, null), expected(linked, "linked")],
+      gmailCheckIncomplete: false,
+      nextCursor: null,
+    });
+
+    // The primary mailbox acknowledges; only its row awaits a quote.
+    const ack = sent("customer@example.com", +today, undefined, row.gmailId, "gmail-ack");
+    mocks.gmailThread
+      .mockResolvedValueOnce({ data: { messages: [inbound(), ack] } })
+      .mockResolvedValueOnce(linkedThread);
+    serve(full(ack, ACK));
+    expect(await todayCustomerReplies("user", today)).toEqual({
+      replies: [expected(row, null, { quoteStatus: "awaitingQuote" }), expected(linked, "linked")],
+      gmailCheckIncomplete: false,
+      nextCursor: null,
+    });
+    expect(mocks.saveReplies).not.toHaveBeenCalled();
+
+    // The primary mailbox delivers a real quote; only the linked row remains.
+    const quote = sent(
+      "customer@example.com",
+      +today + 60_000,
+      undefined,
+      row.gmailId,
+      "gmail-quote",
+    );
+    mocks.gmailThread
+      .mockResolvedValueOnce({ data: { messages: [inbound(), ack, quote] } })
+      .mockResolvedValueOnce(linkedThread);
+    serve(full(ack, ACK), full(quote, INLINE_QUOTE));
+    expect(await todayCustomerReplies("user", today)).toEqual({
+      replies: [expected(linked, "linked")],
+      gmailCheckIncomplete: false,
+      nextCursor: null,
+    });
+    expect(mocks.saveReplies).toHaveBeenCalledTimes(1);
+    expect(mocks.saveReplies).toHaveBeenCalledWith({
+      where: { userId: "user", id: { in: [row.id] }, gmailCustomerReplyVerifiedAt: null },
+      data: { gmailCustomerReplyVerifiedAt: today },
+    });
+    expect(mocks.resolveMailClient).toHaveBeenCalledWith("user", null);
+    expect(mocks.resolveMailClient).toHaveBeenCalledWith("user", "linked");
+    expect(mocks.gmailThread.mock.calls.every(([params]) => params.id === row.threadId)).toBe(true);
   });
 
   it.each([
