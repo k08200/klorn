@@ -231,32 +231,60 @@ test.use({ timezoneId: "Asia/Seoul" });
 test.describe("phone 393×852", () => {
   test.use({ viewport: { width: 393, height: 852 } });
 
-  test("renders the customer deadline and refreshes when an outstanding reply is sent", async ({
+  test("shows an ET deadline on the Seoul clock and keeps the quote open until it is delivered", async ({
     page,
   }) => {
+    // 5pm ET on Dec 10 is 22:00 UTC, which is 07:00 on Dec 11 in Seoul.
     const reply = {
       emailId: "quote-request",
       threadKey: "quote-thread",
       from: "Dana Park <dana@example.com>",
-      subject: "견적 문의",
-      reason: "오늘 오후 5시까지 회신 부탁드립니다.",
-      deadline: "오늘 오후 5시",
-      dueAt: "2026-12-07T08:00:00.000Z",
-      overdue: true,
+      subject: "Quote request",
+      reason: "Please send the quote by 5pm ET.",
+      deadline: "5pm ET",
+      dueAt: "2026-12-10T22:00:00.000Z",
+      overdue: false,
     };
-    let replied = false;
+    let stage: "open" | "acknowledged" | "delivered" = "open";
     await openToday(page, () => ({
-      replies: replied ? [] : [reply],
+      replies:
+        stage === "open"
+          ? [reply]
+          : stage === "acknowledged"
+            ? [{ ...reply, quoteStatus: "awaitingQuote" as const }]
+            : [],
       gmailCheckIncomplete: false,
       nextCursor: null,
     }));
     const section = page.getByRole("region", { name: "오늘 답장할 고객" });
+    const link = section.getByRole("link");
     await expect(section.getByText(reply.reason)).toBeVisible();
-    await expect(section.getByText("마감 지남", { exact: false })).toBeVisible();
-    await expect(section.getByRole("link")).toHaveAttribute("href", /quote-request.*focus=reply/);
-    replied = true;
+    await expect(section.getByText("오늘 마감", { exact: false })).toBeVisible();
+    await expect(link).toHaveAttribute("href", /quote-request.*focus=reply/);
+
+    // The sender's own wording stays visible next to the viewer's clock.
+    await expect(section.getByText(reply.deadline, { exact: true })).toBeVisible();
+    const due = section.locator("time");
+    await expect(due).toHaveAttribute("datetime", reply.dueAt);
+    await expect(due).toContainText("12월 11일");
+    await expect(due).toContainText("7:00");
+    await expect(due).toHaveText(/GMT\+9|KST/);
+    await expect(due).not.toContainText("12월 10일");
+    await expect(section.getByText("견적 요청됨, 아직 보내지 않음")).toHaveCount(0);
+
+    // The reply went out but the quote is still owed: the row stays.
+    stage = "acknowledged";
     await page.evaluate(() => window.dispatchEvent(new Event("conversations-updated")));
-    await expect(section.getByRole("link")).toHaveCount(0);
+    await expect(section.getByText("견적 요청됨, 아직 보내지 않음")).toBeVisible();
+    await expect(link).toHaveCount(1);
+    await expect(link).toHaveAttribute("href", /quote-request.*focus=reply/);
+    await expect(section.getByText(reply.deadline, { exact: true })).toBeVisible();
+    await expect(due).toHaveAttribute("datetime", reply.dueAt);
+
+    // The quote is delivered: the row leaves.
+    stage = "delivered";
+    await page.evaluate(() => window.dispatchEvent(new Event("conversations-updated")));
+    await expect(link).toHaveCount(0);
     await expect(section.getByText("오늘까지 답장해야 할", { exact: false })).toBeVisible();
   });
 

@@ -30,6 +30,12 @@ export function replyMailbox(
   return rowAccount({ linkedInboxAccountId }, accounts)?.email || null;
 }
 
+/** Formats the due instant in the viewer's zone, or shows the raw value if it does not parse. */
+function formatDueAt(dateFormat: Intl.DateTimeFormat, dueAt: string): string {
+  const date = new Date(dueAt);
+  return Number.isNaN(date.getTime()) ? dueAt : dateFormat.format(date);
+}
+
 interface CustomerRepliesProps {
   time: TimeContext;
   accounts: readonly ConnectedAccount[];
@@ -51,6 +57,9 @@ export function CustomerReplies({ time, accounts }: CustomerRepliesProps) {
     month: "short",
     day: "numeric",
     year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
   });
   return (
     <TodayBlock headingId="today-customer-replies" title={t("today.customerReplies.title")}>
@@ -91,8 +100,8 @@ export function CustomerReplies({ time, accounts }: CustomerRepliesProps) {
                 <p className="mt-1 break-words text-role-caption text-ink-muted">{item.reason}</p>
                 <p className="mt-1 break-words text-role-caption text-ink">
                   {t(item.overdue ? "today.customerReplies.overdue" : "today.customerReplies.due")}{" "}
-                  · <time dateTime={item.dueAt}>{dateFormat.format(new Date(item.dueAt))}</time> ·{" "}
-                  {item.deadline}
+                  · <time dateTime={item.dueAt}>{formatDueAt(dateFormat, item.dueAt)}</time> ·{" "}
+                  <span>{item.deadline}</span>
                 </p>
                 {quoteKey ? (
                   <p className="mt-1 break-words text-role-caption text-ink-muted">{t(quoteKey)}</p>
