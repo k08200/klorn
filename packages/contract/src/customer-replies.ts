@@ -18,6 +18,12 @@ export interface CustomerReply {
   dueAt: string;
   overdue: boolean;
   quoteStatus?: CustomerReplyQuoteStatus;
+  /**
+   * The mailbox the request arrived in: the linked inbox account id, or null
+   * for the primary account. Always sent by current servers; absent only in
+   * older payloads, where the source is unknown and must not be guessed.
+   */
+  linkedInboxAccountId?: string | null;
 }
 
 export interface CustomerRepliesResponse {
