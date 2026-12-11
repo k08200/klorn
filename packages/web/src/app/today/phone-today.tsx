@@ -74,7 +74,7 @@ export function PhoneToday({ time, accounts, compact }: PhoneTodayProps) {
         {!calendar.failed && <NextEvents events={calendar.events} time={time} compact={compact} />}
       </header>
       <CustomerReplies time={time} accounts={accounts.accounts} />
-      <AccountAttention accounts={accounts} />
+      <AccountAttention accounts={accounts} time={time} />
       <AlertHealthBanner place="today" />
       <AiAllowanceBanner />
       <TrialEndingBanner />

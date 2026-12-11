@@ -4,9 +4,10 @@
  * Read-only, scoped to the caller's own rows; no secret is selected.
  *
  * Sources: the primary Google grant (UserToken "google": a row without a refresh
- * token needs reconnecting; lastSyncedAt is stamped by email-sync.ts), and every
- * LinkedInboxAccount (needsReconnect and lastSyncedAt from every poll; syncErrorCode
- * from the IMAP and Outlook polls).
+ * token needs reconnecting; lastSyncedAt is stamped by email-sync.ts; googleEmail
+ * is the Gmail address Google verified for the grant), and every
+ * LinkedInboxAccount (needsReconnect and lastSyncedAt from every poll;
+ * syncErrorCode from the IMAP and Outlook polls).
  */
 
 import type {
@@ -63,7 +64,7 @@ export async function listAccountHealth(userId: string): Promise<AccountHealthRe
     prisma.user.findUnique({ where: { id: userId }, select: { email: true } }),
     prisma.userToken.findFirst({
       where: { userId, provider: "google" },
-      select: { refreshToken: true, lastSyncedAt: true },
+      select: { refreshToken: true, lastSyncedAt: true, googleEmail: true },
     }),
     prisma.linkedInboxAccount.findMany({
       where: { userId },
@@ -85,7 +86,9 @@ export async function listAccountHealth(userId: string): Promise<AccountHealthRe
     const lastSyncedAt = googleToken.lastSyncedAt ?? null;
     accounts.push({
       id: null,
-      email: user?.email ?? null,
+      // The Gmail address Google verified for the grant; older grant rows
+      // without one fall back to the Klorn login address.
+      email: googleToken.googleEmail || user?.email || null,
       provider: "GOOGLE",
       kind: "primary",
       // An invalidated grant keeps its row but loses the refresh token.
