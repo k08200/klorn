@@ -157,6 +157,22 @@ func runSelfChecks() async -> Bool {
     let noEng = try? JSONDecoder().decode(
         EmailDetail.self, from: Data(#"{"id":"e2","from":"b@co.com"}"#.utf8))
     check("EmailDetail no-engagement is nil", noEng != nil && noEng?.engagement == nil)
+    // The server always sent these; the pane once dropped them (#1150), and
+    // nothing failed. An unsummarized mail sends [] (routes/email.ts); null
+    // must leave the rest readable too.
+    let cardDetail = try? JSONDecoder().decode(EmailDetail.self, from: Data(
+        #"{"id":"e3","summary":"S","keyPoints":["k1","k2"],"actionItems":["a1"],"needsReply":true}"#.utf8))
+    check("EmailDetail decodes the summary card's fields",
+          cardDetail?.summary == "S" && cardDetail?.keyPoints == ["k1", "k2"]
+              && cardDetail?.actionItems == ["a1"] && cardDetail?.needsReply == true)
+    let emptyDetail = try? JSONDecoder().decode(EmailDetail.self, from: Data(
+        #"{"id":"e5","summary":null,"keyPoints":[],"actionItems":[]}"#.utf8))
+    check("EmailDetail for an unsummarized mail decodes to empty lists",
+          emptyDetail?.keyPoints == [] && emptyDetail?.actionItems == [])
+    let bareDetail = try? JSONDecoder().decode(EmailDetail.self, from: Data(
+        #"{"id":"e4","subject":"Hi","summary":null,"keyPoints":null,"actionItems":null}"#.utf8))
+    check("EmailDetail without a summary still decodes",
+          bareDetail?.subject == "Hi" && bareDetail?.keyPoints == nil && bareDetail?.actionItems == nil)
 
     // Engagement display logic — reply-count phrasing, learned-importance buckets,
     // clamping, and the color-independent accessibility label.
@@ -1615,6 +1631,8 @@ func runSelfChecks() async -> Bool {
     for (name, ok) in await polishOct23SelfChecks(sourceDir: sourceDir) { check(name, ok) }
     print("IMAP connect form (Naver + iCloud Mail):")
     for (name, ok) in await imapConnectSelfChecks(sourceDir: sourceDir) { check(name, ok) }
+    print("Format strings (every key, every literal-key call):")
+    for (name, ok) in formatSelfChecks(sourceDir: sourceDir) { check(name, ok) }
     print("Account-link hand-off (link binding):")
     for (name, ok) in await linkHandoffSelfChecks(sourceDir: sourceDir) { check(name, ok) }
 
