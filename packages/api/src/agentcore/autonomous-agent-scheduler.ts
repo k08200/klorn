@@ -8,7 +8,6 @@
  * Public callers (index.ts) import startAutonomousAgent from this file.
  */
 
-import { planHasFeature } from "../billing/stripe.js";
 import { AGENT_CHECK_INTERVAL_MS, AGENT_IDLE_THRESHOLD_MS } from "../config.js";
 import { db, prisma } from "../db.js";
 import { bulkResolveAttentionForPendingActions } from "../judge/attention-mirror.js";
@@ -24,8 +23,9 @@ import {
 } from "../scheduler-heartbeat.js";
 import { createSchedulerLease } from "../scheduler-lease.js";
 import { newWork } from "../work-context.js";
+import { resolveAgentEligibility } from "./agent-eligibility.js";
 import { isUserIdleForAgent } from "./agent-idle.js";
-import { type AgentMode, normalizeAgentMode } from "./agent-mode.js";
+import type { AgentMode } from "./agent-mode.js";
 import { runAgentForUser } from "./autonomous-agent.js";
 
 const CHECK_INTERVAL_MS = AGENT_CHECK_INTERVAL_MS;
@@ -183,20 +183,19 @@ async function runAgentTick() {
     let idleSkipped = 0;
     for (const config of configs) {
       const cfg = config as unknown as Record<string, unknown>;
-      // Opt-in: run the proactive loop only when explicitly enabled. The column
-      // is a non-nullable Boolean today (so this equals `=== false`), but `!==
-      // true` keeps the gate correct if the field is ever absent/null — a
-      // missing flag must mean OFF, matching the classify-only default.
-      if (cfg.autonomousAgent !== true) continue;
-
-      // Plan-based gating: autonomous agent requires PRO+ plan
       const userEntry = userPlanMap.get(config.userId);
+      // Opt-in + plan gating + AUTO downgrade live in one shared helper
+      // (agent-eligibility.ts) so the scheduler and POST /run-now never drift.
+      // Opt-in is explicit here: a missing flag means OFF (classify-only default).
       // effective-tier: resolved (userPlanMap holds effectivePlansOrOwn)
-      const userPlan = userEntry?.plan || "FREE";
-      const userRole = userEntry?.role;
-      if (!planHasFeature(userPlan, "autonomous_agent", userRole)) {
-        continue;
-      }
+      const eligibility = resolveAgentEligibility({
+        autonomousAgent: cfg.autonomousAgent as boolean | null | undefined,
+        agentMode: cfg.agentMode,
+        plan: userEntry?.plan || "FREE",
+        role: userEntry?.role,
+        optIn: "explicit",
+      });
+      if (!eligibility.ok) continue;
 
       // Idle-user gating: don't burn shared free-tier quota on accounts that
       // haven't touched the app in `AGENT_IDLE_THRESHOLD_MS`. Mostly catches
@@ -210,14 +209,8 @@ async function runAgentTick() {
       const lastRun = lastRunTime.get(config.userId) || 0;
       if (now - lastRun < intervalMs - 30_000) continue;
 
-      // Plan-based mode gating: AUTO mode requires TEAM+ plan
-      let mode = normalizeAgentMode(cfg.agentMode);
-      if (mode === "AUTO" && !planHasFeature(userPlan, "agent_mode_auto", userRole)) {
-        mode = "SUGGEST"; // Downgrade to SUGGEST for PRO users
-      }
-
       lastRunTime.set(config.userId, now);
-      usersToRun.push({ userId: config.userId, mode });
+      usersToRun.push({ userId: config.userId, mode: eligibility.mode });
     }
     if (idleSkipped > 0) {
       console.log(

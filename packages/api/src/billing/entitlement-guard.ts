@@ -5,6 +5,12 @@ import { effectiveTier } from "../org/effective-tier.js";
 import { captureDbFailure } from "../report-db-failure.js";
 import { isEntitled, isHardPaywalled } from "./stripe.js";
 
+/** The 403 body for a non-entitled user; run-now reuses it so the shape never forks. */
+export const ENTITLEMENT_REQUIRED_BODY = {
+  error: "An active subscription is required to use this feature.",
+  code: "ENTITLEMENT_REQUIRED",
+} as const;
+
 async function loadPlanRole(
   request: FastifyRequest,
   reply: FastifyReply,
@@ -56,10 +62,7 @@ export async function requireEntitled(request: FastifyRequest, reply: FastifyRep
   const who = await loadPlanRole(request, reply);
   if (!who) return;
   if (!isEntitled(who.tier, who.role)) {
-    return reply.code(403).send({
-      error: "An active subscription is required to use this feature.",
-      code: "ENTITLEMENT_REQUIRED",
-    });
+    return reply.code(403).send(ENTITLEMENT_REQUIRED_BODY);
   }
 }
 

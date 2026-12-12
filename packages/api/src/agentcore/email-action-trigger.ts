@@ -17,7 +17,8 @@
 import { prisma } from "../db.js";
 import type { PocTier } from "../judge/poc-judge.js";
 import { logLlmFailure } from "../llm/report-llm-failure.js";
-import { normalizeAgentMode } from "./agent-mode.js";
+import { effectiveTier } from "../org/effective-tier.js";
+import { resolveAgentEligibility } from "./agent-eligibility.js";
 import { runAgentForUser } from "./autonomous-agent.js";
 
 const DEBOUNCE_MS = 60_000;
@@ -65,19 +66,28 @@ export function scheduleAgentForActionableEmail(userId: string, tier: PocTier): 
 }
 
 async function runAgentForActionableEmail(userId: string): Promise<void> {
-  const config = (await prisma.automationConfig.findUnique({
-    where: { userId },
-    select: { agentMode: true, autonomousAgent: true },
-  })) as { agentMode?: string; autonomousAgent?: boolean } | null;
+  const [config, user] = await Promise.all([
+    prisma.automationConfig.findUnique({
+      where: { userId },
+      select: { agentMode: true, autonomousAgent: true },
+    }) as Promise<{ agentMode?: string; autonomousAgent?: boolean } | null>,
+    prisma.user.findUnique({ where: { id: userId }, select: { plan: true, role: true } }),
+  ]);
+  if (!user) return;
 
-  // A no-config user intentionally still runs in SUGGEST (default onboarding
-  // experience — see the dedicated test); only an explicit opt-out blocks. This
-  // is safe for the AUTO-tier wakeup because SUGGEST never auto-executes any
-  // tool — auto-execution requires an explicit agentMode="AUTO" config row.
-  if (config && config.autonomousAgent === false) return;
-
-  const mode = normalizeAgentMode(config?.agentMode);
-  await runAgentForUser(userId, mode);
+  // Same rule as run-now (agent-eligibility.ts). A no-config user intentionally
+  // still runs in SUGGEST (default onboarding experience — see the dedicated
+  // test); only an explicit opt-out or a plan without the agent blocks, and
+  // AUTO needs the plan's AUTO mode. SUGGEST never auto-executes any tool.
+  const eligibility = resolveAgentEligibility({
+    autonomousAgent: config?.autonomousAgent,
+    agentMode: config?.agentMode,
+    plan: await effectiveTier({ id: userId, plan: user.plan }),
+    role: user.role ?? undefined,
+    optIn: "unless-off",
+  });
+  if (!eligibility.ok) return;
+  await runAgentForUser(userId, eligibility.mode);
 }
 
 /** Test-only: clear in-memory debounce state between cases. */

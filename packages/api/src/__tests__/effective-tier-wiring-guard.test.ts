@@ -33,6 +33,7 @@ const GATE_HELPERS = [
   "buildMcpServer",
   "mcpToolDefs",
   "maybeNudgeFreeDailyLimit",
+  "resolveAgentEligibility",
 ];
 
 /**
@@ -44,6 +45,7 @@ const PLAN_PARAMETER_ONLY = new Set([
   "billing/mail-sync-scope.ts",
   "agentcore/tool-executor.ts",
   "agentcore/agent-eval.ts",
+  "agentcore/agent-eligibility.ts",
   "mcp/tool-gate.ts",
   "mcp/server.ts",
 ]);
@@ -52,6 +54,8 @@ const PLAN_PARAMETER_ONLY = new Set([
 const SENTINEL_CALLERS = [
   "automation-scheduler.ts",
   "agentcore/autonomous-agent-scheduler.ts",
+  "agentcore/email-action-trigger.ts",
+  "routes/automations.ts",
   "learning/pattern-learner.ts",
   "llm/llm-credentials.ts",
   "billing/cost-guard.ts",
