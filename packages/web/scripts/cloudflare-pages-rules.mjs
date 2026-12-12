@@ -40,6 +40,7 @@ const REDIRECT_STATUSES = new Set([200, 301, 302, 303, 307, 308]);
 const BUILD_SWITCHES = [
   "NEXT_PUBLIC_API_URL",
   "NEXT_PUBLIC_GOOGLE_DRIVE_PICKER",
+  "NEXT_PUBLIC_MCP_OAUTH_API_URL",
   "KLORN_STATIC_EXPORT",
   "NEXT_DEV_DIST",
 ];
@@ -52,10 +53,13 @@ export function withoutKeys(env, keys) {
  * The environment app.klorn.ai is built with: production, default API origin,
  * no Google Picker. Inferred from the CSP it served on 2026-11-12, which
  * connects to https://klorn-api.onrender.com and allows no apis.google.com.
+ * Since MCP OAuth was turned on, its consent page also calls the issuer,
+ * https://api.klorn.ai (docs/mcp/oauth-authorization-server.md).
  */
 export const PRODUCTION_BUILD_ENV = Object.freeze({
   ...withoutKeys(process.env, BUILD_SWITCHES),
   NODE_ENV: "production",
+  NEXT_PUBLIC_MCP_OAUTH_API_URL: "https://api.klorn.ai",
 });
 
 const READ_CONFIG = `
