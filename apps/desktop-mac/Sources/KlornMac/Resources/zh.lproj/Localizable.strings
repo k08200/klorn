@@ -340,6 +340,10 @@
 "update.installVersion" = "更新到 v%@";
 "update.a11y.updating" = "正在更新到版本 %@";
 "update.a11y.available" = "有可用更新：版本 %@。将安装并重启。";
+"update.restoreFailed.title" = "Klorn 无法完成更新";
+"update.restoreFailed.body" = "更新失败，且无法恢复之前的 Klorn。旧版本现在位于 %@。请将其重命名为 Klorn.app 以恢复，或重新下载 Klorn。";
+"update.restoreFailed.download" = "下载 Klorn";
+"update.restoreFailed.dismiss" = "关闭";
 "calendar.addedConfirm" = "✓ 已添加到日历：%@";
 
 /* Meeting <-> calendar cross-reference (2026-08-13) */
