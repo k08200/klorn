@@ -1,13 +1,16 @@
 # Self-hosting Klorn
 
-Klorn is AGPL-3.0 open source, and self-hosting is a first-class path — not a
-degraded one. Full feature parity with the hosted product.
+Klorn is open source under AGPL-3.0. You can self-host the web app and API.
+Some features need extra setup or aren't available, and some plan limits apply.
+See [Klorn editions](EDITIONS.md).
 
 ## Why self-host
 
-- **Your data stays yours.** Mail bodies, classifications, and OAuth tokens
-  live in *your* Postgres, encrypted with *your* key. With a local LLM
-  configured (below), email content never leaves your machine at all.
+- **You control the database.** Mail, classifications and account connections
+  are stored in your Postgres. Klorn encrypts saved account credentials with
+  your key, but doesn't encrypt stored email content itself. Even with a local
+  LLM, cloud AI keys and notifications can send email details to other
+  services. See [Local LLM](../README.md#local-llm).
 - **Your own Google OAuth client.** When you self-host, **you create your
   own Google OAuth client** — you are the app's owner and (usually) its only
   user, so you need neither Google's verification review nor a CASA
@@ -27,10 +30,10 @@ degraded one. Full feature parity with the hosted product.
    Calendar API**.
 3. **OAuth consent screen** → User type **External** → fill the basics →
    under **Test users**, add the Google account(s) you'll log in with.
-4. **Scopes** — Klorn's login flow requests exactly these 8 (why each one is
-   needed: [`docs/oauth-verification/scope-justifications.md`](oauth-verification/scope-justifications.md);
-   the authoritative scope arrays are in
-   [`packages/api/src/mail/gmail.ts`](../packages/api/src/mail/gmail.ts)):
+4. **Scopes:** Add all eight. Signing in requests the first three. Connecting
+   Gmail and Google Calendar requests the other five in a separate step. The
+   exact lists are in
+   [`packages/api/src/mail/gmail.ts`](../packages/api/src/mail/gmail.ts):
 
    | Scope | Used for |
    | --- | --- |
@@ -38,9 +41,9 @@ degraded one. Full feature parity with the hosted product.
    | `.../auth/userinfo.email` | Account identity |
    | `.../auth/userinfo.profile` | Account display |
    | `.../auth/gmail.readonly` | Reading mail to classify it |
-   | `.../auth/gmail.send` | Sending only user-approved replies |
+   | `.../auth/gmail.send` | Sending mail, including any automatic replies you turn on |
    | `.../auth/gmail.modify` | Tier labels, read-state, archive, reversible trash |
-   | `.../auth/calendar.events` | Approved event create/update + meeting context |
+   | `.../auth/calendar.events` | Reading and changing calendar events |
    | `.../auth/calendar.readonly` | Free/busy conflict detection across all calendars |
 
 5. **Credentials → Create credentials → OAuth client ID → Web
@@ -60,8 +63,9 @@ degraded one. Full feature parity with the hosted product.
   standalone or as a second provider; pins that are not Gemini ids are served
   by `GEMINI_FALLBACK_MODEL` (default `gemini-2.5-flash`).
 - **OpenAI-compatible / local** — any OpenAI-compatible endpoint (Ollama,
-  LM Studio, vLLM, llama.cpp server): set `OPENAI_COMPAT_BASE_URL` +
-  `OPENAI_COMPAT_MODEL` and no email content leaves your machine.
+  LM Studio, vLLM, llama.cpp server): set `OPENAI_COMPAT_BASE_URL` and
+  `OPENAI_COMPAT_MODEL`. This alone doesn't keep all email content on your own
+  hardware. See [Local LLM](../README.md#local-llm).
 
 With more than one cloud key set, `LLM_PROVIDER_ORDER` (e.g.
 `anthropic,gemini`) puts the listed providers first; configured providers it
@@ -179,14 +183,11 @@ The api and web images are prebuilt and published to
 [ghcr.io](https://github.com/k08200?tab=packages) — no local toolchain, no
 source build.
 
-```bash
-git clone https://github.com/k08200/klorn.git
-cd klorn
-cp .env.selfhost.example .env.selfhost
-# Fill in .env.selfhost: postgres password, JWT secret, encryption key,
-# your Google OAuth client, and one LLM provider.
-docker compose --env-file .env.selfhost -f docker-compose.selfhost.yml up -d
-```
+For a new installation, use the README's
+[Docker quick start](../README.md#quick-start-with-docker). It creates random
+secrets and makes Klorn available only on this computer. Then add your Google
+client and any AI provider to `.env.selfhost`, and run the last command in the
+quick start again. It checks the ports before starting Klorn.
 
 Open `http://localhost:3000`. The API is on `:3001`; Postgres stays internal
 to the compose network (not published to the host).
@@ -232,8 +233,15 @@ Notes:
 
 ## Fully local LLM (Ollama)
 
-No email content leaves the box. This is the reason most people self-host, so
-here is the whole path rather than the two env vars.
+This section sets up Klorn to use an AI model on your own hardware. To keep
+all AI processing there, also make sure that no cloud AI keys are set on the
+server or saved in user settings. If you turn on embeddings, run them on your
+own hardware too. Notifications can still send email details to other services.
+See [Local LLM](../README.md#local-llm).
+
+**Step 2 can also let other devices on your network use Ollama, which has no
+sign-in by default.** Use a firewall to block their access to port `11434`, but
+allow Klorn's container to connect.
 
 ```bash
 # 1. Pull the model the API defaults to when OPENAI_COMPAT_MODEL is unset.
@@ -258,17 +266,18 @@ OPENAI_COMPAT_MODEL=qwen3:8b
 # "local" when this is unset. Set it if your endpoint checks it.
 OPENAI_COMPAT_API_KEY=
 
-# This is the line that makes it local-ONLY. A configured local endpoint runs
-# FIRST, but hosted providers (Anthropic, Gemini) stay as failover, so leaving
-# a key here means mail can still leave the box when the local model errors or
-# times out.
+# Leave both empty. If you set a cloud AI key, Klorn can send email content to
+# that provider, for example when the local model can't be reached. Some image
+# requests use a cloud key first. Users must not save AI keys either.
 ANTHROPIC_API_KEY=
 GEMINI_API_KEY=
 ```
 
-On **Linux**, `host.docker.internal` is not automatic. Add it to the api
-service with a compose override (`docker-compose.override.yml`, picked up
-automatically):
+On **Linux**, `host.docker.internal` is not automatic. Add it to the API
+service in `docker-compose.override.yml`. Compose ignores this file when you
+use `-f`, so add `-f docker-compose.override.yml` after
+`-f docker-compose.selfhost.yml` in every Compose command. The commands
+`klorn up` and `klorn upgrade` don't use override files.
 
 ```yaml
 services:
@@ -286,6 +295,7 @@ the options below from `.env.selfhost`, add a Compose override for the API:
 services:
   api:
     environment:
+      OPENAI_COMPAT_PRIORITY: ${OPENAI_COMPAT_PRIORITY:-}
       OPENAI_COMPAT_SUPPORTS_TOOLS: ${OPENAI_COMPAT_SUPPORTS_TOOLS:-}
       LLM_REQUEST_TIMEOUT_MS: ${LLM_REQUEST_TIMEOUT_MS:-}
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
@@ -465,7 +475,9 @@ TLS: `certbot --nginx -d klorn.example.com` — see
 
 Assumes a Traefik instance already running with a `websecure` entrypoint and a
 Let's Encrypt resolver — this adds labels to the existing services rather than
-a Traefik service to our compose. Put it in `docker-compose.override.yml`:
+a Traefik service to our compose. Put it in `docker-compose.override.yml`, and
+add `-f docker-compose.override.yml` after `-f docker-compose.selfhost.yml` in
+every Compose command:
 
 ```yaml
 services:
@@ -576,13 +588,43 @@ configured and keeps polling.
 pull, back up, migrate with the new image, pin `KLORN_VERSION` in
 `.env.selfhost`, restart, and wait for `/api/health` to report the new
 version; see [`klorn upgrade`](self-host-cli.md#klorn-up-and-klorn-upgrade).
-By hand:
+It doesn't update this repository, use override files or check the ports.
+
+**Klorn's ports may be open to other devices.** This can happen if you didn't
+use the README's quick start, or if the port change was undone. An upgrade
+doesn't close them. This command shows which addresses can connect:
 
 ```bash
-git pull   # picks up compose/doc changes
-docker compose --env-file .env.selfhost -f docker-compose.selfhost.yml pull
-docker compose --env-file .env.selfhost -f docker-compose.selfhost.yml up -d
+docker compose --env-file .env.selfhost -f docker-compose.selfhost.yml ps
 ```
+
+Run it while Klorn is running. `127.0.0.1:3000` and `127.0.0.1:3001` mean only
+this computer. On Linux, this also requires Docker Engine 28 or later. With
+older versions, devices on your local network may still connect. `0.0.0.0` or
+`[::]` means all network interfaces.
+
+If Klorn should be available only on this computer, use these commands instead
+to check the ports before updating. Back up your database first. If you have an
+override file, add it to both `docker compose` commands. These checks don't look
+at override files, so make sure yours doesn't open more ports.
+
+```bash
+git pull &&
+  sed -i.bak \
+    -e 's|"3000:3000"|"127.0.0.1:3000:3000"|' \
+    -e 's|"3001:3001"|"127.0.0.1:3001:3001"|' \
+    docker-compose.selfhost.yml &&
+  rm docker-compose.selfhost.yml.bak &&
+  grep -q '^ *- "127.0.0.1:3000:3000"' docker-compose.selfhost.yml &&
+  grep -q '^ *- "127.0.0.1:3001:3001"' docker-compose.selfhost.yml &&
+  docker compose --env-file .env.selfhost -f docker-compose.selfhost.yml pull &&
+  docker compose --env-file .env.selfhost -f docker-compose.selfhost.yml up -d
+```
+
+If `git pull` stops because `docker-compose.selfhost.yml` changed, save any
+other edits you made to the file, restore it, then run the commands again. If
+you allow connections from other devices on purpose, leave out the `sed`, `rm`
+and `grep` lines, and check your firewall and proxy settings yourself.
 
 (If you switched a service to the source-build path, use `up -d --build`
 instead of `pull`.)
@@ -599,6 +641,5 @@ anything that needs attention.
 
 ## Security model
 
-See [`SECURITY.md`](../SECURITY.md) — in particular the deterministic floor
-(why the LLM cannot send/delete/forward on its own) and what "prompt
-injection is in scope" means for an email product.
+[`SECURITY.md`](../SECURITY.md) explains how Klorn handles untrusted email,
+what it checks before sending, and what those checks don't cover.

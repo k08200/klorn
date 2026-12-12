@@ -318,5 +318,5 @@ is licensed under the same license (inbound = outbound). There is no CLA and no
 DCO sign-off requirement today. If you run a modified Klorn as a network
 service, AGPL requires you to offer your modified source to that service's
 users. The open-core boundary (what's AGPLv3 vs. Cloud-only) is documented in
-[`docs/EDITIONS.md`](docs/EDITIONS.md). The line is *operational, not
-behavioural*: nothing in the classifier or the trust path is feature-gated.
+[`docs/EDITIONS.md`](docs/EDITIONS.md). Plan limits and feature flags also
+apply when you self-host.

@@ -1,72 +1,63 @@
 # Klorn editions
 
-Klorn is open source under AGPLv3. The same firewall, classifier,
-hash-binding, and floor enforcement that run in production run on a
-self-host. Nothing in the core is feature-gated.
+Klorn is open source under AGPLv3. This repository contains the web app, API
+and database schema. You can self-host Klorn or use the hosted service at
+[klorn.ai](https://klorn.ai).
 
-The line we draw is **operational, not behavioural**. Cloud pays for
-running it; the bytes you trust are the same either way.
+**They may not behave the same way.** Versions, settings, feature flags and
+plan limits can be different. Some plan limits also apply when you self-host.
 
-| Capability | Open Source (AGPLv3) | Klorn Cloud |
-|---|:---:|:---:|
-| Attention firewall classifier (PUSH / MEETING / QUEUE / INFO / SILENT) | ✅ | ✅ |
-| Content-hash binding ([PR #468](https://github.com/k08200/klorn/pull/468)) | ✅ | ✅ |
-| Deterministic action floor ([PR #480](https://github.com/k08200/klorn/pull/480), [#481](https://github.com/k08200/klorn/pull/481)) | ✅ | ✅ |
-| Calibration CLI (Day 14+7 retention measurement) | ✅ | ✅ |
-| Self-host on your Postgres + your infra | ✅ | — |
-| Bring-your-own Anthropic (Claude) key | ✅ | ✅ |
-| Managed hosting + uptime SLA | — | ✅ |
-| Google-verified Gmail OAuth scope (no consent warning) | — | ✅ |
-| Team workspaces (members, scheduling across the team) | ✅ (roadmap) | ✅ (roadmap) |
-| Hosted team seats and billing | — | ✅ (roadmap) |
-| Priority support, incident response | — | ✅ |
+| | Open source (self-hosted) | Klorn Cloud (hosted) |
+|---|---|---|
+| Sort mail into five lanes | Yes | Yes |
+| Store a hash with each email decision, and check it on the lane board ([#468](https://github.com/k08200/klorn/pull/468)) | Yes | Yes |
+| Check a receipt before the agent sends an email ([#480](https://github.com/k08200/klorn/pull/480), [#481](https://github.com/k08200/klorn/pull/481)) | Yes. See the [limits](../SECURITY.md#checks-before-sending) | Yes. See the [limits](../SECURITY.md#checks-before-sending) |
+| Use your own Anthropic key | When the paywall is on, you need a paid plan, an eligible team seat or an admin account. You can also set a key for the whole server | When the paywall is on, you need a paid plan, an eligible team seat or an admin account |
+| Run the servers and database | You do | Klorn does |
+| Google OAuth client | You create your own | Klorn's client, which has completed Google's OAuth verification review |
+| Teams: members, invitations, shared availability and limits | In the code, off by default | In the code, off by default. The hosted service can use different settings |
+| Billing for team seats | Not finished (on the roadmap) | Not finished (on the roadmap) |
 
-## What "operational, not behavioural" means
+## Self-hosting
 
-If you self-host, you get the same classifier, the same input-hash
-binding, the same receipt enforcement on `send_email`. The two
-codebases don't diverge.
+New accounts are on the Free plan. Even with the paywall off, automatic replies
+and some agent and MCP tools need a paid plan or an admin account. Accounts in
+`ADMIN_EMAILS` skip plan limits after their email address is verified. The [README](../README.md#self-hosting) explains the setup and what
+to know before you start.
 
-What you do NOT get on self-host:
-- Klorn's own Google OAuth client, which completed Google's OAuth
-  verification review on 2026-10-03 (on your own client you'll see the
-  unverified-app warning during OAuth until you submit it for verification)
-- Managed Postgres, uptime, observability
-- Hosted team seats and seat billing. The team features themselves
-  (members, scheduling across the team) ship in the AGPL core like
-  everything else; Cloud sells running them, not the code (decided
-  2026-11-11, see `docs/design/pricing-tiers.md`)
+You also need to:
 
-## Cloud access (today)
+- Create your own Google OAuth client to connect Gmail or Google Calendar. If
+  Google hasn't verified your app, users may see a warning. Verification is
+  between you and Google.
+- Run and monitor your server, and back up its database.
 
-Sign in with Google at [klorn.ai](https://klorn.ai). The OAuth screen is
-in **production**, so there is no test-user list, no approval step, and
-nobody to email first.
+## Hosted service
 
-Klorn uses Gmail's restricted `gmail.modify` scope. Google completed its
-OAuth verification review for Klorn on 2026-10-03, after an independent
-CASA Tier 2 assessment by TAC Security (result: In Compliance). The review
-did not change how you sign in.
+Sign in at [klorn.ai](https://klorn.ai) with Google or an email address. The
+operator can limit new sign-ups. Connecting Gmail and Google Calendar is a
+separate step that asks for five permissions.
 
-Support: `k0820086@gmail.com`.
+Google completed its OAuth verification review for Klorn on 2026-10-03, after
+an independent CASA Tier 2 assessment by TAC Security (result: In Compliance).
+The [security page](https://klorn.ai/security/) explains what the review does
+not mean.
 
-Self-host does not depend on that review. You bring your own OAuth client
-ID/secret, register them in your own Cloud Console, and the verification
-question is between you and Google.
+The beta has no uptime guarantee. See the
+[terms](https://app.klorn.ai/terms). For help, email `k0820086@gmail.com`.
 
 ## Pure AGPLv3 — no additional terms
 
-Klorn is AGPL-3.0 and nothing else. No commercial-use restriction, no
+The code in this repository is licensed under AGPL-3.0, with no added
+terms. No commercial-use restriction, no
 employee-count clause, no "contact us for an enterprise licence" gate.
-The `LICENSE` file is the unmodified GNU AGPL v3, and GitHub resolves it
-as `AGPL-3.0` rather than `NOASSERTION`.
+The `LICENSE` file contains the GNU AGPL v3 text, and GitHub identifies
+it as `AGPL-3.0`.
 
-That is worth stating because it is not the norm in this category. The
-nearest open-source AI email tool, [Inbox Zero], ships AGPL v3 with
-`ADDITIONAL TERMS` appended: a `COMMERCIAL MONETIZATION RESTRICTION`,
-and an `ENTERPRISE USE LIMITATION` requiring organisations with five or
-more people to buy a separate licence. Read both licences and compare —
-that is the whole argument.
+Not every open-source email tool does this. For example, as of 2026-12-01,
+[Inbox Zero] adds terms to the AGPL that restrict some commercial uses. They
+also require an enterprise license for business use by organizations with five
+or more employees, contractors or users. Check its current license for details.
 
 [Inbox Zero]: https://github.com/elie222/inbox-zero/blob/main/LICENSE
 
@@ -83,20 +74,6 @@ those users the source under AGPL §13. That's the line.
 Commercial license available for organizations that need to host a
 modified Klorn behind a non-AGPL contract — typically: managed Gmail
 verification or vendor-supported deployments. Contact: k0820086@gmail.com.
-
-## What's NOT on the boundary
-
-These are not in this table because they're not differentiators:
-
-- **Web UI** — same on both. The Next.js app is in the repo.
-- **API surface** — same on both. Same Fastify routes.
-- **Schema** — same Prisma schema. Same migrations.
-- **Doctrine** — same. Cloud cannot violate the floor without violating
-  the open source you also run.
-
-The cloud version is the open source plus three things: someone else
-runs it, the OAuth scope is verified, and there's a support contract.
-That's the entire commercial proposition.
 
 ## Roadmap visibility
 

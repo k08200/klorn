@@ -3,11 +3,14 @@
 **Status:** Active doctrine. Adopted 2026-06-04 in response to the dev.to
 thread on the firewall classifier (PR #468 follow-up).
 
-**One-line:** Classifier confidence + the input-hash from PR #468 is
-sufficient for every reversible action. For actions whose effect cannot
-be undone with a single user click, we additionally sign the **output
-artifact** — the bytes that will actually travel to Gmail — and refuse
-to execute if those bytes diverge from what the user approved.
+This note explains the design. For what the code does now and its limits, see
+[SECURITY.md](../../SECURITY.md#checks-before-sending).
+
+**One-line:** Actions that can be undone with one click don't need a receipt.
+For actions that can't, the design uses a hash of the **output artifact**: the
+fields that will be sent. When the agent sends an email, the tool executor
+refuses if those fields don't match the receipt. A receipt doesn't always mean
+the user approved the email. Automatic replies get one just before sending.
 
 ## The line
 
@@ -25,7 +28,7 @@ classifier confidence is enough. If they can't, we need a floor.
 | `delete_permanent` | Hard delete skipping Trash — no recovery path. |
 | `forward_external` | Same network effect as send to an outside party. |
 
-### NOT on the floor (ride on classifier + #468 hash)
+### NOT on the floor (no receipt or hash check)
 
 - Archive (un-archive is one click)
 - Move to Trash (recover from Trash is one click)
@@ -54,12 +57,14 @@ For Klorn's email domain the deterministic artifact is `payloadHash`:
 - `delete_permanent`: `sha256(canonical({ gmailId }))`
 - `forward_external`: `sha256(canonical({ gmailId, to }))`
 
-Canonical = NFC normalize text, trim+lowercase email addresses, prefix
-with schema version, JSON.stringify with sorted keys.
+Canonical = NFC normalize text, trim+lowercase email addresses, include the
+schema version and action as fields, then JSON.stringify in a fixed key order.
 
-The `ActionReceipt` minted at `/approve` time pins this hash. At execute
-time, the tool recomputes the hash from the about-to-execute payload
-and calls `verifyReceipt`. Any mismatch throws and the action is refused.
+For an agent draft, the `ActionReceipt` is created at `/approve` time and pins
+this hash. For an automatic reply, it's created just before sending, so it
+doesn't prove that the user approved the reply. At execute time, `send_email`
+recomputes the hash and calls `verifyReceipt`. A mismatch throws, and the
+email isn't sent. The other two actions aren't implemented.
 
 ## How to add a new floor action
 
@@ -80,17 +85,16 @@ one click, you have three things to do:
 - **Plan-stale revocation.** The dev.to commenter raised this — when a
   multi-step plan goes partly stale, do you abort and rebuild or let
   the surviving prefix continue? Klorn doesn't ship multi-step action
-  plans yet (single tool calls only, gated by `/approve`), so the
+  plans yet (each action is a single tool call), so the
   question is moot today. When we ship multi-step plans, the
   architectural commit will be preceded by instrumenting both
   strategies and measuring — not picking by intuition.
-- **Receipt storage and audit trail.** The mint/verify helpers live in
-  `attention-floor.ts`. Storing receipts in `PendingAction.toolArgs`
-  and exposing an audit endpoint is a follow-up PR.
-- **Schema version migration.** Bumping `RECEIPT_SCHEMA_VERSION`
-  invalidates every pending receipt and forces a re-approve. That's
-  the intended behaviour, not a bug; deliberate enough that it deserves
-  a CHANGELOG entry when it happens.
+- **Receipt storage and audit trail.** Receipts for approved agent actions are
+  saved on `PendingAction` and `ActionOutbox`. Automatic-reply receipts aren't
+  saved. See below for user-initiated sends.
+- **Schema version migration.** Changing `RECEIPT_SCHEMA_VERSION` makes every
+  pending receipt invalid. An action with an old receipt fails and isn't sent.
+  Add a CHANGELOG entry when this happens.
 
 ## Related code
 
@@ -109,8 +113,8 @@ ActionReceipt with a payload hash") and the OAuth limited-use disclosure ("every
 send is verified against a receipt of the exact content you approved").
 
 For a manual send, the user's confirm is the approval, and the request carries
-the approved bytes, so no approve/execute gap spans two requests. The floor still
-covers it. Behind `MANUAL_SEND_RECEIPTS_ENABLED` (OFF by default),
+the approved bytes, so no approve/execute gap spans two requests. These sends use
+receipts only when `MANUAL_SEND_RECEIPTS_ENABLED` is on (OFF by default). Then,
 [`mail/send-receipt.ts`](../../packages/api/src/mail/send-receipt.ts) does this:
 
 1. It mints the same `ActionReceipt` (`v1`, `send_email`,
