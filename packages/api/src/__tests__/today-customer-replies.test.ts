@@ -580,6 +580,27 @@ describe("today's customer replies and Gmail reconciliation", () => {
     });
   });
 
+  it("with persistVerified false, removes a delivered quote from the response without persisting the marker", async () => {
+    const reply = sent("customer@example.com", +today);
+    mocks.gmailThread.mockResolvedValue({ data: { messages: [inbound(), reply] } });
+    serve(full(reply, INLINE_QUOTE));
+
+    const readOnly = await todayCustomerReplies("user", today, undefined, {
+      persistVerified: false,
+    });
+    expect(readOnly).toEqual({ replies: [], gmailCheckIncomplete: false, nextCursor: null });
+    expect(mocks.saveReplies).not.toHaveBeenCalled();
+    expect(mocks.resolveMailClient).toHaveBeenCalledWith("user", null, { markUnusable: false });
+
+    // The default (the Today route) answers the same response and does persist it.
+    expect(await todayCustomerReplies("user", today)).toEqual(readOnly);
+    expect(mocks.saveReplies).toHaveBeenCalledTimes(1);
+    expect(mocks.saveReplies).toHaveBeenCalledWith({
+      where: { userId: "user", id: { in: [row.id] }, gmailCustomerReplyVerifiedAt: null },
+      data: { gmailCustomerReplyVerifiedAt: today },
+    });
+  });
+
   it.each([
     [
       "quote only in the quoted history",

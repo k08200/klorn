@@ -2,10 +2,13 @@
  * The MCP tool gate — the ONE place that decides which tools a key sees
  * (ListTools) and may call (CallTool), so the two can never disagree.
  *
- * The read set is exactly what MCP has always served: the assistant chat's
+ * The read set is what MCP has always served: the assistant chat's
  * locked-down tools minus create_event (chat intercepts it into a review card;
  * MCP has no review surface), team_availability only while team mode is on,
- * every tool plan-gated. The write set is MCP-only and separate: it is NOT in
+ * every tool plan-gated — followed by the MCP-only read tool
+ * list_customer_replies (mcp/list-customer-replies.ts). That tool is not in
+ * CHAT_TOOL_NAMES or ALL_TOOLS, so neither chat nor the autonomous agent sees it.
+ * The write set is MCP-only and separate: it is NOT in
  * CHAT_TOOL_NAMES (that would put it in chat) and its members are not added to
  * ALL_TOOLS (that would put them in front of the autonomous agent). A write tool
  * that already exists there (mark_read) reuses its definition; one that does not
@@ -24,6 +27,10 @@ import { CHAT_TOOL_NAMES } from "../agentcore/chat-engine.js";
 import { ALL_TOOLS, isToolAllowedForPlan } from "../agentcore/tool-executor.js";
 import { mcpWriteToolsEnabled, teamModeEnabled } from "../config.js";
 import { CREATE_DRAFT_TOOL, CREATE_DRAFT_TOOL_NAME } from "./create-draft.js";
+import {
+  LIST_CUSTOMER_REPLIES_TOOL,
+  LIST_CUSTOMER_REPLIES_TOOL_NAME,
+} from "./list-customer-replies.js";
 import { SET_TIER_TOOL, SET_TIER_TOOL_NAME } from "./set-tier.js";
 
 /** Tools the chat allows but MCP must not: they need a human-review surface
@@ -43,7 +50,8 @@ export const MCP_WRITE_TOOL_NAMES: ReadonlySet<string> = new Set([
  * credential may call is decided by mcpToolDefs alone. Not here:
  * sender_context, which stores a summary, generate_briefing, which may post a
  * notification, and team_availability, which writes to the organization's
- * audit log.
+ * audit log. list_customer_replies is here because it reads the Today queue
+ * without persisting its Gmail verification marker.
  */
 const READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
   "list_emails",
@@ -52,6 +60,7 @@ const READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
   "list_events",
   "check_calendar_conflicts",
   "get_current_time",
+  LIST_CUSTOMER_REPLIES_TOOL_NAME,
 ]);
 
 export function isReadOnlyTool(name: string): boolean {
@@ -61,18 +70,28 @@ export function isReadOnlyTool(name: string): boolean {
 /** Write tools with no ALL_TOOLS entry: MCP-only by construction, so no other surface can reach them. */
 const MCP_ONLY_WRITE_TOOLS = [SET_TIER_TOOL, CREATE_DRAFT_TOOL] as const;
 
+/**
+ * list_customer_replies reads the same synced mailbox rows as list_emails, so a
+ * plan may use it exactly when it may use list_emails (the `email_read` feature).
+ */
+const CUSTOMER_REPLIES_PLAN_TOOL = "list_emails";
+
 export function isMcpWriteTool(name: string): boolean {
   return MCP_WRITE_TOOL_NAMES.has(name);
 }
 
 function readToolDefs(plan: string) {
-  return ALL_TOOLS.filter(
+  const shared = ALL_TOOLS.filter(
     (tool) =>
       CHAT_TOOL_NAMES.has(tool.function.name) &&
       !MCP_EXCLUDED.has(tool.function.name) &&
       (tool.function.name !== "team_availability" || teamModeEnabled()) &&
       isToolAllowedForPlan(tool.function.name, plan),
   );
+  const mcpOnly = isToolAllowedForPlan(CUSTOMER_REPLIES_PLAN_TOOL, plan)
+    ? [LIST_CUSTOMER_REPLIES_TOOL]
+    : [];
+  return [...shared, ...mcpOnly];
 }
 
 function writeToolDefs(plan: string) {

@@ -5,8 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // reconnect flag, no reconnect notification, even when a token can't be used.
 const m = vi.hoisted(() => ({
   tokenRow: null as Record<string, unknown> | null,
+  inboxRow: null as Record<string, unknown> | null,
   userTokenUpdate: vi.fn(async () => ({})),
   linkedUpdateMany: vi.fn(async () => ({ count: 1 })),
+  inboxUpdateMany: vi.fn(async () => ({ count: 1 })),
   ensureReconnect: vi.fn(async () => ({ id: "n-1", createdAt: new Date() })),
 }));
 
@@ -14,6 +16,10 @@ vi.mock("../db.js", () => ({
   prisma: {
     userToken: { findFirst: vi.fn(async () => m.tokenRow), update: m.userTokenUpdate },
     linkedCalendarAccount: { updateMany: m.linkedUpdateMany },
+    linkedInboxAccount: {
+      findFirst: vi.fn(async () => m.inboxRow),
+      updateMany: m.inboxUpdateMany,
+    },
   },
 }));
 vi.mock("../notify/reconnect-notification.js", () => ({
@@ -33,11 +39,22 @@ vi.mock("../crypto-tokens.js", () => ({
   encryptOptional: (v: string | null) => (v ? `enc:${v}` : null),
 }));
 
-import { buildLinkedCalendarClient, getAuthedClient } from "../mail/gmail.js";
+import { buildLinkedCalendarClient, getAuthedClient, resolveMailClient } from "../mail/gmail.js";
 
 const linkedRow = (overrides: Record<string, unknown> = {}) => ({
   id: "la-1",
   email: "work@example.com",
+  accessToken: "AT",
+  refreshToken: "RT",
+  expiresAt: null,
+  ...overrides,
+});
+
+const inboxRow = (overrides: Record<string, unknown> = {}) => ({
+  id: "li-1",
+  userId: "u-1",
+  email: "sales@example.com",
+  provider: "GOOGLE",
   accessToken: "AT",
   refreshToken: "RT",
   expiresAt: null,
@@ -106,5 +123,31 @@ describe("buildLinkedCalendarClient with markUnusable: false", () => {
     await settle();
 
     expect(m.linkedUpdateMany).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("resolveMailClient for a linked inbox with markUnusable: false", () => {
+  it.each([
+    ["an undecryptable token", inboxRow({ accessToken: "BAD" })],
+    ["no token at all", inboxRow({ accessToken: null, refreshToken: null })],
+  ])("answers null for %s and does not flag the inbox or notify", async (_label, row) => {
+    m.inboxRow = row;
+
+    const client = await resolveMailClient("u-1", "li-1", { markUnusable: false });
+    await settle();
+
+    expect(client).toBeNull();
+    expect(m.inboxUpdateMany).not.toHaveBeenCalled();
+    expect(m.ensureReconnect).not.toHaveBeenCalled();
+  });
+
+  it("still flags the linked inbox and notifies by default", async () => {
+    m.inboxRow = inboxRow({ accessToken: null, refreshToken: null });
+
+    expect(await resolveMailClient("u-1", "li-1")).toBeNull();
+    await settle();
+
+    expect(m.inboxUpdateMany).toHaveBeenCalledTimes(1);
+    expect(m.ensureReconnect).toHaveBeenCalledTimes(1);
   });
 });

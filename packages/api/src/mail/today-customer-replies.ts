@@ -345,18 +345,36 @@ async function checkThread(
   return outcomes;
 }
 
+export interface TodayCustomerRepliesOptions {
+  /**
+   * Remember requests Gmail proved answered (`gmailCustomerReplyVerifiedAt`) so
+   * later pages skip them. On by default (the Today REST route). A read-only
+   * caller (the MCP list_customer_replies tool) turns it off: the response is the
+   * same, only the marker is not written, and an unusable Gmail token is left
+   * as it is (no reconnect flag or notification) instead of being marked.
+   */
+  persistVerified?: boolean;
+}
+
 export async function todayCustomerReplies(
   userId: string,
   now = new Date(),
   cursor?: string,
+  { persistVerified = true }: TodayCustomerRepliesOptions = {},
 ): Promise<CustomerRepliesResponse> {
   const timeZone = await getUserTimeZone(userId);
   const { threads, nextCursor } = await findThreads(userId, timeZone, now, cursor);
   const concurrency = new Semaphore(5);
   const mailboxAuth = new Map<string | null, ReturnType<typeof resolveMailClient>>();
+  // The default path keeps its two-argument call; the read-only path must not
+  // change the connection when a token turns out unusable.
+  const resolveAuth = (inboxId: string | null) =>
+    persistVerified
+      ? resolveMailClient(userId, inboxId)
+      : resolveMailClient(userId, inboxId, { markUnusable: false });
   const checked = await concurrency.all(
     threads.map((thread) => async () => {
-      const auth = mailboxAuth.get(thread.inboxId) ?? resolveMailClient(userId, thread.inboxId);
+      const auth = mailboxAuth.get(thread.inboxId) ?? resolveAuth(thread.inboxId);
       mailboxAuth.set(thread.inboxId, auth);
       const read = await readGmailThread(userId, thread.threadId, auth);
       const oldest = [...thread.candidates].sort(
@@ -382,7 +400,7 @@ export async function todayCustomerReplies(
     }),
   );
   const answered = checked.flatMap((result) => [...result.answered]);
-  if (answered.length) {
+  if (persistVerified && answered.length) {
     await prisma.emailMessage.updateMany({
       where: { userId, id: { in: answered }, gmailCustomerReplyVerifiedAt: null },
       data: { gmailCustomerReplyVerifiedAt: now },
