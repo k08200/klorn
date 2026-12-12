@@ -1097,3 +1097,8 @@
 "approvals.manage.a11yHint" = "在浏览器中打开 Klorn 的助手设置。";
 "approvals.allowed" = "已允许";
 "approvals.checking" = "正在检查是否有变化…";
+"verification.banner.title" = "验证邮件";
+"verification.banner.body" = "可从此通知复制验证码。";
+"verification.banner.copy" = "复制验证码";
+"verification.banner.unavailable" = "验证码不可用或已过期。";
+"verification.banner.open" = "打开 Klorn 查看邮件。";

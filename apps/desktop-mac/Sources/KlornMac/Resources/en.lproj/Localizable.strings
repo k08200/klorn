@@ -1097,3 +1097,8 @@
 "approvals.manage.a11yHint" = "Opens Klorn's assistant settings in your browser.";
 "approvals.allowed" = "Allowed";
 "approvals.checking" = "Checking for changes…";
+"verification.banner.title" = "Verification email";
+"verification.banner.body" = "Copy the code from this notification.";
+"verification.banner.copy" = "Copy code";
+"verification.banner.unavailable" = "This verification code is unavailable or expired.";
+"verification.banner.open" = "Open Klorn to see the email.";

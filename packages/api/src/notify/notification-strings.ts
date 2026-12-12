@@ -59,6 +59,7 @@ interface BillingCopy {
 interface NotificationCopy {
   unknownSender: string;
   newMail: string;
+  verificationEmail: string;
   /**
    * Bell/live title of an urgent-mail interrupt: the firewall PUSH/MEETING
    * ring and the urgent sweep. Also part of their shared dedupe key, which
@@ -108,6 +109,7 @@ interface NotificationCopy {
 const EN: NotificationCopy = {
   unknownSender: "Unknown sender",
   newMail: "New mail",
+  verificationEmail: "Verification email",
   urgentMailTitle: "Urgent email",
   noSubject: "(no subject)",
   urgentDigest: (count, who, what) => `${count} urgent emails. Latest: ${who} - ${what}`,
@@ -178,6 +180,7 @@ const EN: NotificationCopy = {
 const KO: NotificationCopy = {
   unknownSender: "발신자 불명",
   newMail: "새 메일",
+  verificationEmail: "인증 메일",
   urgentMailTitle: "긴급 메일",
   noSubject: "(제목 없음)",
   urgentDigest: (count, who, what) => `긴급 메일 ${count}건. 최신: ${who} - ${what}`,
@@ -242,6 +245,7 @@ const KO: NotificationCopy = {
 const ZH: NotificationCopy = {
   unknownSender: "发件人未知",
   newMail: "新邮件",
+  verificationEmail: "验证邮件",
   urgentMailTitle: "紧急邮件",
   noSubject: "（无主题）",
   urgentDigest: (count, who, what) => `${count} 封紧急邮件。最新：${who} - ${what}`,

@@ -16,6 +16,7 @@ import { prisma } from "../db.js";
 import { escapeLikePattern } from "../db-like.js";
 import { findReingestedHistory } from "../mail/imap-history.js";
 import { isImapMessageId } from "../mail/imap-message-id.js";
+import { isVerificationSubject } from "../mail/verification-code.js";
 import { mailOpenPath } from "../notify/mail-path.js";
 import {
   type MailPushLane,
@@ -167,6 +168,9 @@ export async function firewallPushGatesPass(
  * bell row message carries the dedupe marker.
  */
 function pushBody(email: JudgeableEmailRow, language: NotificationLanguage): { body: string } {
+  if (isVerificationSubject(email.subject)) {
+    return { body: notificationCopy(language).verificationEmail };
+  }
   const sender = senderDisplayName(email.from);
   const subject = email.subject || notificationCopy(language).noSubject;
   return { body: `${sender}: ${subject}`.slice(0, 200) };

@@ -16,6 +16,10 @@ import { parseClientPlatform } from "../notify/alert-endpoints.js";
 import { isReceiptAction } from "../notify/delivery-lifecycle.js";
 import { desktopAlertState } from "../notify/desktop-alert.js";
 import { desktopCatchUp, parseCatchUpIds } from "../notify/desktop-catchup.js";
+import {
+  listDesktopVerificationCodes,
+  readDesktopVerificationCode,
+} from "../notify/desktop-verification-codes.js";
 import { isSafePushEndpoint } from "../notify/is-safe-push-endpoint.js";
 import {
   enrichNotifications,
@@ -251,6 +255,32 @@ export async function notificationRoutes(app: FastifyInstance) {
       const ids = parseCatchUpIds((request.query as { ids?: unknown }).ids ?? "");
       if (!ids) return reply.code(400).send({ error: "Invalid ids" });
       return desktopCatchUp(userId, ids);
+    },
+  );
+
+  // The Mac discovers only opaque ids. The copy action gets the secret on a
+  // fresh authenticated request, with neither preview nor code in the URL.
+  app.get(
+    "/desktop-verification-codes",
+    { config: { rateLimit: { max: 60, timeWindow: "1 minute" } } },
+    async (request, reply) => {
+      reply.header("Cache-Control", "private, no-store");
+      return { items: await listDesktopVerificationCodes(getUserId(request)) };
+    },
+  );
+
+  app.post(
+    "/desktop-verification-codes/:id",
+    {
+      schema: { params: notificationIdParamsSchema },
+      config: { rateLimit: { max: 20, timeWindow: "1 minute" } },
+    },
+    async (request, reply) => {
+      reply.header("Cache-Control", "private, no-store");
+      const { id } = request.params as { id: string };
+      const code = await readDesktopVerificationCode(getUserId(request), id);
+      if (code === null) return reply.code(404).send({ error: "Verification code unavailable" });
+      return { code };
     },
   );
 
