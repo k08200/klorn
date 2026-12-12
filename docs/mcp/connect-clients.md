@@ -1,6 +1,15 @@
 # Connect an MCP client to Klorn
 
-Klorn serves your inbox and calendar as an MCP server. This page shows how to
+Klorn serves your inbox, calendar and Today reply queue as an MCP server. There
+are two ways to connect:
+
+- **Hosted Klorn (`api.klorn.ai`): API key only.** Access is read-only and needs
+  a Pro plan. Public OAuth discovery and the OAuth approval flow are not enabled
+  on hosted Klorn, so Claude and ChatGPT sign-in connectors cannot connect to it.
+- **Self-hosted Klorn: API key, or OAuth sign-in once the operator turns it on.**
+  See [Claude and ChatGPT](#claude-and-chatgpt-sign-in-no-key).
+
+This page shows how to
 connect it from Claude Code, OpenAI Codex CLI, Cursor, Gemini CLI and the xAI
 API, which use a Klorn API key. Claude (web, desktop and mobile) and ChatGPT
 [sign in instead](#claude-and-chatgpt-sign-in-no-key), which is not available on
@@ -11,6 +20,9 @@ under it. "Verified" means the field names and transport names match that
 page. It does not mean every client was tested end to end against Klorn.
 
 ## Before you start
+
+These steps use an API key, which is the only way to connect to hosted Klorn.
+On hosted Klorn, creating and using a key needs a Pro plan.
 
 1. In the Klorn web app, open **Settings → MCP API keys** and create a key. The
    key starts with `klorn_sk_`. It is shown once, so copy it then.
@@ -177,6 +189,10 @@ https://docs.x.ai/developers/model-capabilities/audio/speech-to-speech
 
 ## Claude and ChatGPT (sign in, no key)
 
+**Self-hosted servers only.** Public OAuth discovery and the OAuth approval
+flow are not enabled on hosted Klorn. On hosted Klorn, use an API key with one
+of the clients above.
+
 These apps connect by signing in to Klorn (OAuth 2.1), so there is no key to
 copy. **This is off on hosted Klorn (`api.klorn.ai`) today.** A self-hosted
 server offers it once its operator has turned it on: see
@@ -264,6 +280,10 @@ Read tools. A key or connected app sees these:
 - `list_events`: list upcoming calendar events.
 - `check_calendar_conflicts`: check a time range for conflicting events.
 - `get_current_time`: the current date and time.
+- `list_customer_replies`: the Today queue of customer and quote requests that
+  still need a reply, with each request's deadline and an overdue flag.
+  Read-only. Reading this queue with a key on hosted Klorn was checked in
+  [#1938](https://github.com/k08200/klorn/pull/1938).
 - `generate_briefing`: build a daily briefing. It may create that day's
   briefing notification, at most one per day.
 - `team_availability`: find shared free time for a group. Listed only while
@@ -271,8 +291,11 @@ Read tools. A key or connected app sees these:
 
 The account's plan can remove tools from this list.
 
-Write tools are not available in production yet. Every key and connected app
-acts as read-only today. Nothing over MCP can send, delete or archive mail.
+Write tools are not available in production yet: every key and connected app
+acts as read-only on hosted Klorn today. A server that turns them on
+(`MCP_WRITE_TOOLS_ENABLED`) lets a read-and-write key or connected app mark mail
+as read, change its lane or create a draft. MCP has no tool to send, delete or
+archive mail.
 
 ## Security
 

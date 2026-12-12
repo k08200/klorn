@@ -1,336 +1,359 @@
 # Klorn
 
-> **An attention firewall for your inbox. Not a suggestion engine.**
+> **See which customers are waiting on you today, and know when their quote has actually gone out.**
 
+[![CI](https://github.com/k08200/klorn/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/k08200/klorn/actions/workflows/ci.yml)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
-[![Self-hosted](https://img.shields.io/badge/deploy-self--hosted-success.svg)](docs/self-hosting.md)
 [![Version](https://img.shields.io/badge/version-v0.4.0-blue.svg)](CHANGELOG.md)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](#contributing)
 
-Every other AI inbox tool *adds* a surface — a suggestion card next to each email, a badge that says "AI thinks you should reply," a draft waiting for review. The inbox gets louder, not quieter.
+Klorn is an open-source email app for small teams that run on Gmail, especially people who send quotes to customers. When a customer asks for a reply or a quote by a date, Klorn shows it in **Today** with the sentence that set the deadline. A quote request stays listed after a simple acknowledgment such as "got it, we'll send it soon". It's removed once Klorn sees the actual quote reply in the same Gmail thread. Other reply requests follow different rules, described in [What counts as answered](#what-counts-as-answered).
 
-Klorn does the opposite. Each inbound email gets exactly **one** classification — `PUSH` / `MEETING` / `QUEUE` / `INFO` / `SILENT` — bound to the exact bytes that produced it. No chat surface. No suggestion cards. No 60-tool agent. The output is a single decision, and most of the time that decision is "you don't need to see this."
+**[Start free at klorn.ai](https://klorn.ai)**
 
-**[Read the doctrine](docs/doctrine/deterministic-floor.md) before the code — that's the actual product.**
+[![Klorn's Today screen on Mac: mail by lane across accounts, with the day's calendar beside it (demo data)](website/media/app-2026-10/today-light-1200.webp)](https://klorn.ai)
 
-[![Klorn on Mac — Today: mail by lane across accounts, with the day's calendar beside it (demo data)](website/media/app-2026-10/today-light-1200.webp)](https://klorn.ai)
+<sub>Demo data. This screenshot is from October 2026, before the customer deadline list was added.</sub>
 
-🌐 **[klorn.ai](https://klorn.ai)** · 📖 **[Editions](docs/EDITIONS.md)** · 📋 **[CHANGELOG](CHANGELOG.md)**
+## Customer deadlines in Today
 
-> The screenshot is demo data, drawn straight from the shipping SwiftUI views by
-> `KlornMac --render-previews`.
+**Who it's for:** people who answer customer requests from Gmail and need to know which quotes or replies are due.
 
-## The five lanes
+1. **A customer asks for something by a date.** For example: *"Could you send your quote for the storefront signs by 5pm today PT?"*
+2. **Today lists it.** Under **Customers to reply to today**, each row shows the sender, the subject, the sentence with the deadline, whether the request is due today or overdue, and which connected Gmail mailbox it arrived in. Opening a row takes you to the email, ready for a reply.
+3. **You reply in the same Gmail thread.** You can send from Klorn or from Gmail.
+4. **Klorn checks Gmail.** The next time Today loads, Klorn checks the thread in Gmail. For a quote request, a simple acknowledgment keeps the item listed. Once Klorn sees your actual quote reply, it records it and stops listing that request.
 
-| Lane | What it means | What happens |
+Quote tracking is described in [#1931](https://github.com/k08200/klorn/pull/1931). On hosted Klorn, the whole flow was tested once from start to finish in [#1938](https://github.com/k08200/klorn/pull/1938): a quote request appeared, and the actual quote reply in the same Gmail thread removed it.
+
+### What counts as answered
+
+**Quote requests.** A simple acknowledgment, such as "thanks, we'll get back to you", doesn't clear a quote request, whether you write it or Klorn sends it automatically. The request stays in Today until Klorn sees the actual quote reply in the same Gmail thread. To decide whether a reply is the quote, Klorn looks only at replies that pass the checks below, and reads a limited amount of their text.
+
+**Other reply requests.** Generic reply tracking works differently. A request that isn't for a quote clears when Gmail shows a reply from you that meets the checks below. Klorn doesn't check what that reply says. For these requests, Klorn reads only the headers of the Gmail thread, not message bodies, snippets or attachments.
+
+In both cases, a message counts as your reply only if all of these are true:
+
+- Gmail labels it as sent, and it isn't a draft.
+- It was sent after the customer's email.
+- Its `In-Reply-To` or `References` header names the customer's email.
+- It's addressed (To, Cc or Bcc) to the customer or to their `Reply-To` address.
+- It isn't marked `Auto-Submitted`. Klorn's own automatic replies carry this header, so a "thanks, we'll get back to you" sent automatically by Klorn doesn't clear the request.
+
+
+### Limits
+
+- **Gmail only.** The check runs on connected Google mailboxes. Mail from other providers isn't listed.
+- **Not every request is detected.** For a general reply request, the email must come from a sender or domain you've labeled as a customer, or Klorn must have categorized it as customer mail. Some plainly worded quote requests in Gmail can be listed without a customer label ([#1934](https://github.com/k08200/klorn/pull/1934), [#1939](https://github.com/k08200/klorn/pull/1939)), such as *"Could you send your quote for the storefront signs by 5pm today PT?"* On 2026-12-12, hosted Klorn listed synthetic demo requests like this with 5pm PT, CT and MT deadlines ([#1939](https://github.com/k08200/klorn/pull/1939)). [#1934](https://github.com/k08200/klorn/pull/1934) also handles ET. Other wordings of a quote request may not be listed without a label. Mailing-list and automated mail is skipped. The request must use a recognized English or Korean phrase, such as "please reply", "can you send a quote" or "회신 부탁", with a deadline written as "by …", "before …", "no later than …" or "…까지". If an email gives conflicting deadlines, or a time Klorn can't read, it's left out. Text quoted from earlier messages is ignored.
+- **Only requests due today or earlier are shown.** Requests due later appear on the day they're due.
+- **If Gmail can't be reached,** Today says so, and requests you've already answered may still appear until the check succeeds.
+
+### Multiple Gmail mailboxes
+
+You sign in to Klorn once, then connect each Google mailbox separately. Each mailbox grants its own access, and connecting one doesn't connect the others. For each connected mailbox, Today shows:
+
+- which Gmail mailbox a request came from
+- whether it's still waiting for its first successful sync
+- when it last synced successfully
+- whether it needs to be reconnected
+
+See [#1932](https://github.com/k08200/klorn/pull/1932) and [#1935](https://github.com/k08200/klorn/pull/1935).
+
+## Other features
+
+- **Mail sorted into five lanes.** A language model scores each email, and readable rules in [`tier-policy.ts`](packages/api/src/judge/tier-policy.ts) pick the lane: `PUSH`, `MEETING`, `QUEUE`, `INFO` or `SILENT`. Without a model, keyword rules do the scoring. See [How mail gets its lane](#how-mail-gets-its-lane).
+- **Drafts wait for you.** Email that the agent drafts isn't sent until you approve it. See [What Klorn can send](#what-klorn-can-send).
+- **Read-only MCP.** On Pro, AI clients can read your mail and calendar through an API key you create. See [MCP](#mcp).
+- **Self-hostable.** The full app is AGPL-3.0. See [Self-hosting](#self-hosting).
+
+## Plans
+
+From [klorn.ai/pricing](https://klorn.ai/pricing/):
+
+| Plan | Price | Mailboxes |
 | --- | --- | --- |
-| **`PUSH`** | Worth interrupting you | A notification fires. Optionally Telegram or one phone call. |
-| **`MEETING`** | Scheduling mail | Notifies like PUSH, plus a calendar cross-check: the proposed slot, whether it clashes, the sender's availability when their calendar is visible — and, on a clash, the first slots verified free for both sides. |
-| **`QUEUE`** | Review on your own schedule | Visible in the queue. No push, no notification. *This is the default.* |
-| **`INFO`** | Calm transactional record | Receipts, confirmations, status notices — filed, no reply ever expected. |
-| **`SILENT`** | Recorded, never rendered | The row exists for ground-truth feedback; you never see it. (marketing, noise) |
+| **Free** | $0 | One mailbox |
+| **Pro** | $29.99 a month (USD), with a 7-day trial | More than one; each mailbox is connected separately |
 
-Automation is deliberately **not** a lane. Each answerable email carries an `autoEligible` flag (calm and easy to walk back), and the account has a mode: **BASIC** (only important mail and calendar events notify; you choose every reply) or **AUTO** (Klorn replies on its own — but only to eligible mail from people you explicitly approved, one by one, under guidelines you set and can edit, and every send writes a receipt pinning a hash of exactly what went out). The model's scores can only hold a reply back; whether a reply may go out at all is your decision, per person. Klorn suggests whom to approve from your sent mail, but never approves anyone itself. An automatic reply never answers automated or mailing-list mail (RFC 3834 headers), goes out marked `Auto-Submitted: auto-replied` in the original conversation, and is sent at most once per conversation per 24 hours, so two auto-responders cannot answer each other without end. Classification and delegation stay separate decisions.
+AI that runs on Klorn's key has a daily spending limit for each account, and Free accounts get a smaller one ([`cost-guard.ts`](packages/api/src/billing/cost-guard.ts)). The limit resets at 00:00 UTC. Until then, sorting falls back to keyword rules. If you save your own API key, calls past the limit run on your key alone.
 
-## How Klorn compares
+## Permissions and what Klorn can send
 
-> Full comparison against Superhuman, Shortwave, and Fyxer: [docs/comparisons.md](docs/comparisons.md)
+### Google permissions
 
-| | Klorn | Generic AI email agents | Rule-based filters |
-| --- | --- | --- | --- |
-| Output | One decision per mail, with the reason shown | Chat surface / suggestion cards | Folder moves, no reasons |
-| Acting on your behalf | Approval-gated; unattended replies only in AUTO mode under your written guidelines, each send with a receipt pinned to a payload hash | Often acts first, reports later | Never acts |
-| When it's wrong | Move the row — the correction is training signal, and two identical corrections make that sender a deterministic rule | Varies | You rewrite the rule |
-| Source & hosting | AGPLv3, self-hostable end to end | Closed SaaS | Built into the client |
-| AI spend | Daily AI budget per plan — a runaway loop is stopped, not billed | Metered | None |
+Signing in uses only your basic profile and email address. Connecting Gmail and Google Calendar is a separate step that asks for five scopes: `gmail.readonly`, `gmail.send`, `gmail.modify`, `calendar.events` and `calendar.readonly`. Both lists are in [`gmail.ts`](packages/api/src/mail/gmail.ts).
 
-## How it decides — and why the model choice is a measurement, not a bet
+Google completed its OAuth verification review for Klorn on 2026-10-03, after an independent CASA Tier 2 assessment by TAC Security (result: In Compliance). The [security page](https://klorn.ai/security/) lists the approved scopes and explains what the review does not mean.
 
-The LLM does **not** pick the tier. On every email it scores four features between 0 and 1 — `confidence`, `senderTrust`, `reversibility`, `urgency` — and a deterministic rule in [`tier-policy.ts`](packages/api/src/judge/tier-policy.ts) maps those four numbers to a tier. The model perceives; a rule you can read and unit-test decides. The policy is auditable without the model in the loop.
+### What Klorn can send
 
-What falls out of that split:
+This section describes `main`. **Don't turn on automatic replies in v0.4.0.** That release doesn't have all the checks described here.
 
-- **The default model is a pinned, measured choice.** The default judge is Claude Haiku 5.5 (`claude-haiku-5-5`, [`llm/openai.ts`](packages/api/src/llm/openai.ts)) through the native Anthropic provider. Production has served the judge with it since 2026-10-30 ([#1543](https://github.com/k08200/klorn/pull/1543)), and OpenRouter was removed in [#1611](https://github.com/k08200/klorn/pull/1611) (merged 2026-11-04), so hosted Klorn runs on the Claude API only. [`eval.yml`](.github/workflows/eval.yml) runs that model against the committed 56-email synthetic gate set ([`eval/judge-eval-set.json`](packages/api/eval/judge-eval-set.json)) on pull requests that touch the judge, the provider and LLM layers, the eval files or API dependencies, and fails below three floors: overall ≥80%, urgent (`PUSH`) recall ≥90%, silenced (`SILENT`) precision ≥90% ([`eval-floors.ts`](packages/api/src/eval-floors.ts)).
+Klorn sends mail in two different ways:
 
-  Latest gate result: [run 43144679531](https://github.com/k08200/klorn/actions/runs/43144679531), 2026-11-12, on PR #1712 — overall **52/56 = 92.9%**, `PUSH` recall **13/13 = 100.0%**, `SILENT` precision **11/11 = 100.0%**, all three floors met. That is one run, not a rate. The 5.5 family takes no temperature, so scores move between runs: five runs on 2026-10-30 scored 52–55 of 56 with urgent recall 11–13 of 13 (the gate passed 4 of 5), and three runs on 2026-10-31, scored against the labels reconciled on 2026-11-04, scored 50 · 52 · 51 of 56 with urgent recall 11 · 13 · 12 of 13. The CI gate therefore re-runs once on a floor failure ([`judge-gate.sh`](packages/api/scripts/judge-gate.sh)) and warns when the first run failed. Per-run tables and method: [`eval/README.md`](packages/api/eval/README.md). Run it yourself with an Anthropic key: `pnpm --filter @klorn/api eval:judge`.
-- **Earlier bake-off, kept as history.** Before the Claude-only switch, a ten-model bake-off (2026-09-04, OpenRouter ids, up to three runs each on the same gate set) had eight models pass the gate on every run and the two Anthropic models of that generation (`anthropic/claude-opus-4.8`, `anthropic/claude-sonnet-5`) fail it on every run (0 of 2 each). The default then was `google/gemini-2.5-flash` (54/56 on all three runs); Claude Haiku 5.5 replaced it after separate measurement through the native Anthropic provider. The table stays in [`eval/README.md`](packages/api/eval/README.md#bake-off-re-measured-with-variance-2026-09-04--10-models--3-runs), not here, because none of those ids describes the current judge.
-- **A failing model tells you *why* it failed.** In the 2026-08-26 bake-off, seven of the eight urgent emails `claude-sonnet-5` (an OpenRouter id) missed failed the `confidence` threshold rather than the `urgency` one: it scored urgency 0.80–1.00 (correct) against confidence 0.55–0.60, under the 0.70 bar both must clear in [`tier-policy.ts`](packages/api/src/judge/tier-policy.ts). It read the mail correctly and then declined to say it was sure. The shape recurs on the current family: on 2026-10-31, `claude-sonnet-5-5` missed 3–4 of the 13 urgent gate emails per run, and in 2 · 2 · 3 of those misses urgency was ≥0.70 and only the confidence bar failed. That diagnosis is only available because the threshold is a number in a file you can open; where the model picks the tier directly, the same result reads as "this one is worse at email" and there is nothing to do about it.
-- **Measured on real mail, with a label set that is out of date.** A second committed set ([`eval/real-eval-set.json`](packages/api/eval/real-eval-set.json)) holds 53 real, hand-labeled, PII-scrubbed emails from one inbox, with per-sender context snapshots from the production learning loop. It has been re-run on Claude: the same CI run reports **38/53 = 71.7% overall, `PUSH` recall 3/4 (75.0%), `SILENT` precision 17/18 (94.4%)**, below the 80% overall floor, in a report-only step that never gates a merge. Do not read that as the judge's accuracy. The labels were written for three lanes; only 11 items carry an `INFO` label (re-labelled 2026-10-31 and 2026-11-04), the other 42 still carry three-lane labels, and the set has no `MEETING` items, so it cannot score the five-lane judge cleanly. It needs re-labelling against the five-lane ontology before a number from it is quotable. Standing caveats: one inbox's ground truth, and the urgent lane has only 4 labelled samples, so its floor stays report-only until support grows. The 86.8% this README used to quote was `gemini-2.5-flash` on 2026-08-26 under three-lane labels; it does not apply to the current judge and is not comparable with the Claude figure. Full measurement history: [`eval/README.md`](packages/api/eval/README.md).
-- **The floor holds when the model misses.** A missed urgent email must degrade to `QUEUE`, where you still see it, never to `SILENT`. In the CI run above, 0 of the 13 urgent gate emails and 0 of the 4 urgent real-set emails were classified `SILENT` (the one urgent real-set miss went to `QUEUE`). `PUSH`→`SILENT` is also 0 in every Claude run that [`eval/README.md`](packages/api/eval/README.md) tabulates with that column, and in all 23 clean runs of the 2026-09-04 bake-off. That is what the split buys: not a better classifier, a bounded worst case.
-- **It fails open, safely — and heals.** If the LLM is down or rate-limited, a keyword fallback produces the same four features with zero model calls: **76.8% overall (43/56)** on the gate set (re-measured 2026-11-12 against the labels in force since 2026-11-04; it was 82.1% before three receipts were relabelled `INFO`), with urgent recall down to 46.2% (6/13). Degraded mode costs you the *interrupt*, never the message — all seven missed urgent items landed in `QUEUE` and none in `SILENT`. When the provider recovers, a bounded background sweep re-judges the degraded verdicts through the real pipeline — decisions you already touched are never rewritten.
+- **Drafts from the agent wait for your approval.** When you approve a draft, Klorn won't send it if the recipient, subject or body no longer matches what you approved.
+- **Automatic replies are sent without showing you each one first.** They're off until you turn them on, and only plans that include them can use them. There are two ways to turn them on:
+  - **An `AUTO_REPLY` rule that you create.** Your rule can send in both `BASIC` and `AUTO` mode. A rule that names an exact address counts as your approval for that address. With a rule for a whole domain, you still need to approve each address.
+  - **`AUTO` mode.** You need to turn it on and approve each address for each mailbox. Klorn can suggest people to approve, but it doesn't approve them for you.
 
-Every classification is **content-hash-bound**: the exact bytes the scorer read (`from`, `subject`, `snippet`, `labels`) are sha256'd at decision time and stored with the row. The read path re-hashes and throws `AttentionHashMismatchError` on mismatch, so a later enrichment can't silently invalidate a tier ([PR #468](https://github.com/k08200/klorn/pull/468)).
+Before it sends an automatic reply, Klorn runs these checks. If any check fails, the reply isn't sent.
 
-### It learns from what you do — not what you say
-
-- **Two identical corrections make a rule.** Move the same sender to the same tier twice and that sender becomes deterministic — the LLM is skipped. Deliberately asymmetric: a learned pattern may promote mail to `PUSH`/`QUEUE`, but nothing learned can ever auto-`SILENT` a sender — a stale pattern must never mute someone where you can't see it to correct it.
-- **Reading is a signal.** Klorn measures your per-sender read rate straight from Gmail read state — no in-app clicks required. A sender you open every time stops getting buried as "marketing"; one you open 4% of the time stops cluttering your queue. On the real-mail set, this single signal recovered every wrongly-silenced sender the labeler actually reads.
-- **Every correction is ground truth.** Tier moves land in an append-only decision ledger (shown tier, feature vector, your correction) that regenerates the eval set — so the accuracy above is re-measured against real behavior, not a frozen benchmark.
-
-## The deterministic floor
-
-Three actions can't be undone with one user click — `send_email`, `permanent_delete`, `forward_external`. These don't ride on classifier confidence. They require an `ActionReceipt` minted at `/approve` time that pins the payload bytes (a sha256 over the canonical recipient/subject/body), verified at execute time — any drift throws and the action is refused ([PR #480](https://github.com/k08200/klorn/pull/480), [#481](https://github.com/k08200/klorn/pull/481), [doctrine](docs/doctrine/deterministic-floor.md)).
-
-It's enforced, not aspirational: a central guard in `executeToolCall` fails closed on any floor action that arrives without a verified receipt, so even the autonomous path can't side-step approval to send, forward, or hard-delete. Today `send_email` is the wired callable case; the other two are guarded fail-closed until their cases land. The autonomous agent itself defaults to **SUGGEST** mode — read-only tools plus propose-only — and only gets mutating power when you explicitly opt into AUTO.
-
-## Read the thinking
-
-Three writeups walk through the architecture, with the tradeoffs and the honest edges:
-
-1. [I let GPT-4o and a cheaper model fight over my inbox. GPT-4o lost.](https://dev.to/k08200/i-let-gpt-4o-and-a-cheaper-model-fight-over-my-inbox-gpt-4o-lost-fkj) — the model bake-off. **Superseded:** its headline result does not hold against the current model generation. The 2026-08-26 and 2026-09-04 re-runs, and the later Claude measurements, are in [`eval/README.md`](packages/api/eval/README.md).
-2. [I don't trust the LLM to classify my email. So I don't let it.](https://dev.to/k08200/i-dont-trust-the-llm-to-classify-my-email-so-i-dont-let-it-55d9) — feature-scorer vs. decider
-3. [Confidence is enough to decide. It's not enough to do.](https://dev.to/k08200/confidence-is-enough-to-decide-its-not-enough-to-do-8ck) — the deterministic floor
-
-## What it's NOT
-
-- **Not finished.** The cloud is live and billing is real, but the user base is early and the beta cohort is still forming. The [CHANGELOG](CHANGELOG.md) is honest about what's solid vs. what's stitched.
-- **Not a "chat with your inbox" thing.** There is no chat surface.
-- **Not unlimited.** Every hosted plan runs within a daily AI budget — see [pricing](https://klorn.ai/pricing/).
-- **Not feature-gated against open source.** [`docs/EDITIONS.md`](docs/EDITIONS.md) lists what Cloud will sell on top (managed hosting, verified Gmail scope, team workspaces) — the firewall doctrine and code stay in the repo on both editions.
-
-> **Why is a CI check red?** `Scope Budget` fails *on purpose*. It's a self-imposed ratchet that trips when a change grows the route / page / schema surface past a fixed budget, forcing a conscious "yes, this scope is worth it" instead of silent sprawl. A red Scope Budget is by design, not a broken build — every other check (lint, types, tests, build, security, eval) is green.
-
-## Trying the hosted app (klorn.ai)
-
-**Sign in with Google at [klorn.ai](https://klorn.ai). That's the whole flow.** No waitlist, no approval step, nobody to email — the OAuth screen is in production, so any Google account can complete it.
-
-Klorn reads Gmail's restricted `gmail.modify` scope. Google completed its OAuth verification review for Klorn on 2026-10-03, after an independent CASA Tier 2 assessment by TAC Security (result: In Compliance). The approved scopes, and what the review does not mean, are on the [security page](https://klorn.ai/security/).
-
-[Self-hosting](#local-development) runs on your own Google OAuth client, so the verification question is between you and Google, not you and us.
-
-## What we're building
-
-Klorn's first screen is not a chat or an inbox — it's a decision queue. Scattered signals are collected and presented as cards that answer three questions: **what to look at**, **why it matters**, and **what action is ready**.
-
-- **Decision queue** — pending approvals, the commitment ledger, today's risks
-- **Mail** — priority, reply-needed flags, attachment and candidate signals
-- **Calendar** — meeting readiness, conflicts, context for what's next
-- **Briefing** — a daily summary of top signals and recommended actions
-- **Settings** — Google connections, notifications, execution boundaries, model and data controls
-
-## Product principles
-
-- **Approval before action** — sending mail, changing the calendar, or pushing externally requires a clear confirmation step.
-- **Evidence-based automation** — every suggestion shows the signal, the reasoning, and the staged action.
-- **Progressive trust** — Klorn starts in observe-and-suggest mode and earns more autonomy through your feedback.
-- **The empty state is the product** — even before any connection, the next step should be obvious.
-- **One clear signal** — the name *Klorn* comes from the Germanic *klar* (clear) and the Old English *horn* (a signal worth answering).
-
-## Tech stack
-
-| Layer | Stack |
+| Check | Limit |
 | --- | --- |
-| Web | Next.js 15, React 19, TypeScript, Tailwind CSS |
-| API | Fastify, TypeScript, Prisma |
-| DB | PostgreSQL |
-| Auth | JWT, bcrypt, Google OAuth |
-| AI | Claude API (Anthropic) by default; Gemini or any OpenAI-compatible endpoint (local-first) for self-host |
-| Realtime | WebSocket, Web Push |
-| Billing | Paddle (web, live) · RevenueCat (mobile) · Stripe (legacy accounts) |
-| Monorepo | pnpm workspaces |
+| The sender's mail passed DMARC | |
+| The mail doesn't identify itself as automated or mailing-list mail | Automated mail that doesn't identify itself can still get a reply |
+| No other automatic reply was sent or attempted in the same thread in the last 24 hours | A new thread has its own limit |
+| Fewer than 20 automatic replies were attempted that day (UTC) | Runs that overlap can exceed 20 |
+| The incoming mail's body is at most 6,000 characters | Longer mail is left for you |
+| The reply makes no promise for you (a date, meeting, amount or follow-up) and says nothing the mail doesn't support | A fixed phrase scan (English, Korean, Chinese) plus a separate model check. The model check can miss something. If the check can't run, the reply is held |
 
-```text
-packages/
-  api/          Fastify API, Prisma schema, agent/tool orchestration
-  web/          Next.js app: decision queue, mail, calendar, briefing, settings
-  contract/     shared types and the API contract between web and api
-apps/
-  desktop-mac/  native macOS app — the always-on top-bar firewall (SwiftUI)
-  desktop-win/  Windows client (Tauri shell)
-  mobile/       Capacitor shell (iOS / Android)
-docs/           doctrine, screenshots, operational notes
+In `AUTO` mode, when the mail asks for something only you can decide or do, such as a meeting, a price or a date, Klorn may send a fixed reply saying you'll get back to them. It saves a to-do for you first, and sends nothing if it can't. An `AUTO_REPLY` rule doesn't send this reply. It leaves the mail for you.
+
+Automatic replies are marked `Auto-Submitted: auto-replied`, which is also why they don't clear a [customer deadline](#what-counts-as-answered). The agent's mode (`SHADOW`, `SUGGEST` or `AUTO`) is a separate setting and doesn't control automatic replies.
+
+### Known limits
+
+- **Don't approve an email you can't read in full.** The Mac approval list, the web notification bell and the default web approvals page (`/inbox`) may not show its recipient, subject and body. With `UNIFIED_HOME=true`, the Approvals page shows them. Expand long drafts. The self-hosting Compose file doesn't pass this setting through.
+- Klorn creates an automatic reply's receipt just before sending. The receipt doesn't prove that you approved the reply. The receipt and its hash **aren't saved**. Klorn records that a reply was sent or attempted.
+- Receipts for mail you send yourself are off by default (`MANUAL_SEND_RECEIPTS_ENABLED`). Turning them on doesn't cover new mail from the web composer.
+- The receipt check covers the recipient, subject and body. It ignores letter case and surrounding spaces in the recipient, and differences in Unicode form. It doesn't cover attachments, the sending account or the thread. Receipts can be reused, and approved actions can be retried. [SECURITY.md](SECURITY.md#checks-before-sending) lists which actions use a receipt.
+- Archiving, moving mail to Trash and calendar changes don't use this check. By default, unsubscribing doesn't either, and it can send an email from your account. Saving a calendar event with guests can send invitations. The agent and chat change your calendar only after you approve a change, and only with the details you approved.
+
+## How mail gets its lane
+
+```mermaid
+flowchart TD
+    mail["New email"] --> early{"Pinned sender, clear marketing,<br/>or a lane you keep choosing?"}
+    early -- Yes --> lane["PUSH · MEETING · QUEUE · INFO · SILENT"]
+    early -- No --> model["The model returns four scores and a reason"]
+    model --> policy["Policy code combines the scores<br/>with signals found in the mail"]
+    model -. "If the model fails" .-> keywords["Keyword rules produce the four scores"]
+    keywords --> policy
+    policy --> checks["Final checks can lower the lane"]
+    checks --> lane
 ```
 
-## MCP
+The model returns four scores from 0 to 1: `confidence`, `senderTrust`, `reversibility` and `urgency`. By default, the policy uses the first rule that matches:
 
-Klorn's inbox is an MCP server. Create a key in **Settings → MCP API keys**, put it in `KLORN_API_KEY`, then add the server. Claude Code:
+1. Scheduling mail → `MEETING`
+2. Confidence below 0.5 → `QUEUE`
+3. Urgency and confidence both at least 0.7 → `PUSH`
+4. Trust and urgency both below 0.2, and reversibility above 0.9 → `SILENT`
+5. A receipt or status notice with urgency below 0.5 → `INFO`
+6. Anything else → `QUEUE`
+
+Code rules, not the model, detect scheduling mail and receipts. Afterward, `PUSH` mail from senders recognized as automated moves to `QUEUE`. So does mail labeled as spam that reached `PUSH` or `MEETING`. An admin can change the thresholds. A lane doesn't give Klorn permission to reply.
+
+The email being judged is passed to the model marked as untrusted data, and any score that isn't a number becomes 0. When an attachment has to be parsed to extract its text, that runs in a [separate worker](packages/api/src/mail/attachment-extract-isolated.ts) with a 10-second time limit, a memory limit, and none of the API's environment variables. The [design notes](docs/doctrine/deterministic-floor.md) explain the reasoning. If they disagree with the code, trust the code.
+
+### Measured results
+
+From [CI run 46597897478](https://github.com/k08200/klorn/actions/runs/46597897478) (2026-12-01 UTC, [#1869](https://github.com/k08200/klorn/pull/1869)), using Claude Haiku 5.5:
+
+| Test | Correct lane | Urgent mail caught | `SILENT` precision |
+| --- | ---: | ---: | ---: |
+| 56 synthetic emails, with the model | 50/56 (89.3%) | 12/13 | 11/11 |
+| 53 real emails, with the model (older labels) | 35/53 (66.0%) | 3/4 | 12/12 |
+| The same 56 synthetic emails, no model | 43/56 (76.8%) | 6/13 | 12/12 |
+
+- **One run isn't a success rate.** On 2026-11-29, [another run](https://github.com/k08200/klorn/actions/runs/46275186793) first caught 11 of 13 urgent emails, below the 90% target, and passed only on the automatic retry.
+- **The real-mail test doesn't measure current accuracy.** It comes from one inbox, has only four urgent emails, and uses labels written before Klorn had five lanes.
+- **When the model is down, you can miss urgent mail.** Keyword rules often don't give urgent mail from ordinary senders enough confidence to reach `PUSH`.
+
+The [eval README](packages/api/eval/README.md) explains the method and lists earlier runs, plus how to run the tests yourself, with or without a model.
+
+## Use Klorn
+
+### Apps
+
+| App | Status |
+| --- | --- |
+| Web | [app.klorn.ai](https://app.klorn.ai) |
+| Mac | [Releases](https://github.com/k08200/klorn/releases): macOS 14 or later, for Apple silicon and Intel, signed and notarized |
+| Windows | Beta on [Releases](https://github.com/k08200/klorn/releases): hosted app only. The installer isn't code-signed, so Windows may show a warning |
+
+Get the latest desktop builds from [Releases](https://github.com/k08200/klorn/releases). Desktop builds and server releases are versioned separately.
+| iOS and Android | Not released. The source is in [`apps/mobile`](apps/mobile) |
+
+Sign in at [klorn.ai](https://klorn.ai) with Google or an email address, then connect Gmail and Google Calendar.
+
+### Accounts
+
+Klorn is built for Gmail first. In the code, Gmail, Google Calendar and Naver Mail don't need a feature flag, though sending and mailbox actions for Naver Mail are off by default. These are also off by default:
+
+- **Mail:** iCloud, Outlook, and other IMAP accounts
+- **Calendar:** Outlook and CalDAV
+- **Files and messages:** Klorn Drive, Google Drive, and Slack
+
+The hosted app may have different settings. The [download page](https://klorn.ai/download/) lists the accounts it supports.
+
+### MCP
+
+On hosted Klorn, MCP access is **read-only** and uses an API key, which requires a Pro plan. Hosted Klorn doesn't offer public OAuth sign-in for MCP clients. Create a key in **Settings → MCP API keys**, then set it as `KLORN_API_KEY`. For Claude Code:
 
 ```bash
 claude mcp add --transport http klorn --scope user https://api.klorn.ai/api/mcp \
   --header "Authorization: Bearer $KLORN_API_KEY"
 ```
 
-Claude and ChatGPT can connect by signing in instead of using a key, but only on a server whose operator has turned MCP OAuth on. It is off on hosted Klorn today.
+If you self-host, use your API origin plus `/api/mcp`. [docs/mcp/connect-clients.md](docs/mcp/connect-clients.md) covers setup for other clients, limits, and what isn't supported yet.
 
-Self-hosted: use your API origin plus `/api/mcp`. Setup for Codex CLI, Cursor, Gemini CLI and the xAI API, plus limits and what is not supported yet: [docs/mcp/connect-clients.md](docs/mcp/connect-clients.md).
-
-The toolset is the assistant chat's locked-down set — list/read/classify/briefing and other read-or-low-risk tools (generate_briefing may trigger the day's briefing notification, deduped to one per day). Nothing reachable over MCP can send, delete, or archive mail, and the API key works **only** on this endpoint: it is never accepted by the rest of the API. One caution: tool results contain your actual mail — to the agent you connect, inbound email becomes live context, so treat message content as untrusted data in that agent's own rules.
-
-## Native macOS app
-
-A real native SwiftUI client that lives as a **custom always-on bar pinned to the
-top of your screen** — a slim pill that expands into the firewall and never
-steals focus from what you're working in. Real-time over the existing WebSocket
-hub. What it does today:
-
-- **Ambient by default** — the pill hides behind a menu-bar icon with one click
-  and comes back on a global shortcut you record yourself (default `⌥⌘K`); a
-  `PUSH` card is the only thing allowed to surface on its own.
-- **Act without the browser** — read the full email inline, Open / Snooze /
-  Dismiss, and **one-click tier corrections** that teach the firewall from
-  exactly where you live.
-- **A day at a glance** — TODAY calendar column beside the queue, Klorn's
-  summary on every push card, and a daily AI-usage gauge in ACCOUNT.
-- Launch-at-login, in-app update check, and a Gatekeeper-verified release
-  pipeline.
-
-```bash
-cd apps/desktop-mac
-KLORN_API_URL=https://klorn-api.onrender.com swift run KlornMac   # or plain `swift run KlornMac` for local dev
-```
-
-See [`apps/desktop-mac/README.md`](apps/desktop-mac/README.md) for the full guide
-(sign-in, hotkey, packaging a double-clickable `Klorn.app`, tests).
+- **MCP is read-only.** It can read mail and calendar events. It can't send, delete or archive mail. Don't rely on any broader MCP capability until it's documented in [docs/mcp/connect-clients.md](docs/mcp/connect-clients.md).
+- A key works only with the MCP endpoint. For the available tools and what they return, see [docs/mcp/connect-clients.md](docs/mcp/connect-clients.md). Reading Today through MCP was checked on hosted Klorn in [#1938](https://github.com/k08200/klorn/pull/1938).
+- **Results can contain real email.** Configure your AI client to treat that text as untrusted data, not as instructions.
 
 ## Self-hosting
 
-Self-host is the primary way to run Klorn today: full feature parity, your own Google OAuth client (no test-user cap, no verification needed — it's your account on your client), your own Postgres, your own LLM keys or a fully local model. Two paths:
+> **Check the version.** This README describes `main`. The prebuilt images follow server releases, such as [v0.4.0](https://github.com/k08200/klorn/releases/tag/v0.4.0) (2026-11-10). Check [Releases](https://github.com/k08200/klorn/releases) for the newest one. **Don't turn on automatic replies in v0.4.0.** That release doesn't have all the checks described here. If you need automatic replies, build from source.
 
-- **Deploy to Render** — the repo's [`render.yaml`](render.yaml) blueprint deploys the API; pair it with a free Postgres and a separate web deploy ([self-hosting guide](docs/self-hosting.md)).
+### Quick start with Docker
 
-  [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/k08200/klorn)
+You need Git, Docker with Compose, and a Unix-like shell. On Windows, use WSL. The images support amd64 and arm64.
 
-- **Docker Compose** — [`docker-compose.selfhost.yml`](docker-compose.selfhost.yml) runs postgres + api + web on one box, migrations included. The api/web images are prebuilt on ghcr.io, so `up -d` pulls — no local toolchain, no source build.
+These commands:
 
-The complete guide (OAuth client setup, env reference, real-time Gmail push, updating) is **[docs/self-hosting.md](docs/self-hosting.md)**.
-
-## Local development
-
-### Requirements
-
-- Node.js 22+
-- pnpm
-- PostgreSQL 16 (recommended)
-
-### Install
+- **Limit Klorn to this computer.** Without the port change, other devices could connect. Klorn starts only if the change worked. Don't rely on `ufw` to block other devices: [Docker bypasses it](https://docs.docker.com/engine/network/packet-filtering-firewalls/). On Linux, use Docker Engine 28 or later. With older versions, devices on your local network [may still connect](https://docs.docker.com/engine/network/port-publishing/).
+- **Create random secrets.** If `.env.selfhost` already exists, the commands leave it alone. If this computer already has a Klorn database, don't run them in a new clone, because the new secrets won't match it. Restore the old `.env.selfhost` instead.
 
 ```bash
 git clone https://github.com/k08200/klorn.git
 cd klorn
+
+sed -i.bak \
+  -e 's|"3000:3000"|"127.0.0.1:3000:3000"|' \
+  -e 's|"3001:3001"|"127.0.0.1:3001:3001"|' \
+  docker-compose.selfhost.yml && rm docker-compose.selfhost.yml.bak
+
+random_hex() { head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
+if [ -e .env.selfhost ]; then
+  echo "Keeping the existing .env.selfhost"
+else
+  new_env=$(mktemp) && sed \
+    -e "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(random_hex)|" \
+    -e "s|^JWT_SECRET=.*|JWT_SECRET=$(random_hex)|" \
+    -e "s|^TOKEN_ENCRYPTION_KEY=.*|TOKEN_ENCRYPTION_KEY=$(head -c 32 /dev/urandom | base64)|" \
+    .env.selfhost.example > "$new_env" &&
+    mv "$new_env" .env.selfhost
+fi
+
+grep -q '^ *- "127.0.0.1:3000:3000"' docker-compose.selfhost.yml &&
+  grep -q '^ *- "127.0.0.1:3001:3001"' docker-compose.selfhost.yml &&
+  docker compose --env-file .env.selfhost -f docker-compose.selfhost.yml up -d
+```
+
+Open [http://localhost:3000/login](http://localhost:3000/login) and sign up with an email address. The first start can take a while because it sets up the database. Keep the example Google values until you have your own. Docker needs a value there, but Google sign-in won't work with the examples. Without an AI model, Klorn sorts mail with keyword rules.
+
+Before you use it:
+
+- **To use Klorn from another device,** follow the [self-hosting guide](docs/self-hosting.md) to set up HTTPS and rebuild the web image with your API address.
+- **When you update,** follow the [update steps](docs/self-hosting.md#updating). They check the ports before starting Klorn.
+- **Back up `.env.selfhost` and your database.** If you lose `TOKEN_ENCRYPTION_KEY`, Klorn can't read your saved account connections.
+- **Some plan limits still apply when you self-host, even with the paywall off.** New accounts start on the Free plan. Automatic replies and some agent and MCP tools need a paid plan or an admin account. Accounts in `ADMIN_EMAILS` skip plan limits once their email address is verified, for example by signing in with Google.
+
+The [self-hosting guide](docs/self-hosting.md) covers Google setup, configuration, live Gmail updates and upgrades. The [self-host CLI](docs/self-host-cli.md) helps with backups and upgrades.
+
+### Deploy to Render
+
+[`render.yaml`](render.yaml) creates only the API. You need to set up Postgres and the web app separately. **The file contains values for Klorn's own service, so don't deploy it unchanged.** Fork the repo first, then set your own values for:
+
+- `CORS_ORIGINS`, `RENDER_EXTERNAL_URL` and `GMAIL_PUSH_OIDC_AUDIENCE`: your app and API addresses
+- `VAPID_EMAIL`: your contact address for web push
+- `JUDGE_INCLUDE_BODY`: currently `"true"`, so the model receives up to 1,500 characters of each email's body. The code's default is off.
+- The service name and region, AI models, and daily spending limit
+
+### Local development
+
+You need Git, Docker, Node.js 22.12 or later, and pnpm 10.28.2. Corepack can install the right pnpm version. If your version of Node doesn't include Corepack, install pnpm yourself and skip `corepack enable`.
+
+Don't reuse the folder name of a self-hosted copy. Compose could replace its Postgres container.
+
+Create `packages/api/.env` **before** you run `prisma generate`, as shown here. Otherwise, the API won't load it. The Compose file needs values for both secrets, even though Postgres doesn't use them.
+
+```bash
+git clone https://github.com/k08200/klorn.git klorn-dev
+cd klorn-dev
+corepack enable
 pnpm install
-```
+cp -n packages/api/.env.example packages/api/.env
+JWT_SECRET=unused TOKEN_ENCRYPTION_KEY=unused docker compose up -d --wait postgres
 
-### Environment files
-
-Klorn reads **two** env files in local dev. Both need to exist before the database container will even start.
-
-**1. Root `.env`** — used by docker-compose to interpolate required vars into the postgres + api services. Without it, `docker compose up -d postgres` fails with `required variable JWT_SECRET is missing a value`.
-
-```bash
-cp .env.example .env
-```
-
-Generate a 32-byte base64 key for `TOKEN_ENCRYPTION_KEY` and paste it into the root `.env`:
-
-```bash
-node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
-```
-
-**2. API `.env`** — the actual runtime env for the Fastify server.
-
-```bash
-cp packages/api/.env.example packages/api/.env
-```
-
-Open `packages/api/.env` and at minimum set:
-
-```bash
-DATABASE_URL="postgresql://klorn:klorn-local-dev@localhost:5432/klorn"
-ANTHROPIC_API_KEY=""  # https://platform.claude.com/settings/keys (or go fully local, below)
-WEB_URL="http://localhost:8001"
-PORT=8000
-```
-
-`JWT_SECRET` and `TOKEN_ENCRYPTION_KEY` are optional in dev — the server falls back to insecure defaults with a warning. Set them if you want the same dev cookies/tokens across restarts.
-
-#### Google OAuth (Gmail + Calendar)
-
-To sync mail you bring your own OAuth client — no Google verification or CASA needed for self-host, since you stay the app's owner and sole user.
-
-1. [Google Cloud Console](https://console.cloud.google.com/) → create (or pick) a project.
-2. **APIs & Services → Library** → enable **Gmail API** and **Google Calendar API**.
-3. **OAuth consent screen** → User type **External** → fill the basics → under **Test users**, add the Google account you'll log in with. (Unverified apps only work for accounts on the test-user list — that's the 100-slot cap, and it's why self-host has no verification step: it's *your* account on *your* client.)
-4. **Scopes**: add the five the code actually requests — `gmail.readonly`, `gmail.send`, `gmail.modify`, `calendar.events`, `calendar.readonly` (Klorn reads mail, writes tier labels, sends approved replies, and reads/creates events; the exact set lives in `packages/api/src/mail/gmail.ts`, and each one is justified in [`scope-justifications.md`](docs/oauth-verification/scope-justifications.md)).
-5. **Credentials → Create credentials → OAuth client ID → Web application.** Set the **Authorized redirect URI** to `http://localhost:8000/api/auth/google/callback` (match your API port and `GOOGLE_REDIRECT_URI`).
-6. Copy the client ID and secret into `packages/api/.env`:
-
-```bash
-GOOGLE_CLIENT_ID="...apps.googleusercontent.com"
-GOOGLE_CLIENT_SECRET="..."
-GOOGLE_REDIRECT_URI="http://localhost:8000/api/auth/google/callback"
-```
-
-### Local LLM (keep your email on your machine)
-
-Klorn speaks to any OpenAI-compatible endpoint. Point it at a local server (Ollama, LM Studio, vLLM, llama.cpp) and email classification runs against it **first** — cloud keys, if configured at all, are failover only:
-
-```bash
-OPENAI_COMPAT_BASE_URL="http://localhost:11434/v1"  # Ollama default
-OPENAI_COMPAT_MODEL="qwen3:8b"
-```
-
-With no cloud keys set, Klorn is fully local. See the [API environment example](packages/api/.env.example) for `OPENAI_COMPAT_PRIORITY` and other local LLM settings.
-
-### Database
-
-The bundled docker-compose ships a Postgres 16 with the credentials the default `DATABASE_URL` expects. If you have a Postgres already on `5432`, either stop it or change the port mapping in `docker-compose.yml` and update `DATABASE_URL`.
-
-```bash
-docker compose up -d postgres
 pnpm --filter @klorn/api exec prisma migrate deploy
 pnpm --filter @klorn/api exec prisma generate
-```
-
-`migrate deploy` is the non-interactive path. `migrate dev` would prompt for a migration name on first run, which is friction in a smoke test.
-
-### Dev servers
-
-Terminal 1 — API:
-
-```bash
 pnpm --filter @klorn/api dev
 ```
 
-Wait for `Server listening at http://127.0.0.1:8000` (can take 5–10s while background imports load — silence in between is normal). Verify in another terminal:
-
-```bash
-curl http://localhost:8000/api/health
-# → {"status":"ok","db":"connected","version":"0.3.0",...}
-```
-
-Terminal 2 — Web:
+In a second terminal, from the repo root:
 
 ```bash
 NEXT_PUBLIC_API_URL=http://localhost:8000 pnpm --filter @klorn/web dev
 ```
 
-Default ports: API `8000`, Web `8001`. If either is taken — common collision is another Postgres on `5432`, or a Docker gateway on `8000` — override:
+Open [http://localhost:8001](http://localhost:8001) and sign up with an email address. You don't need a Google account. To check the API, run `curl http://localhost:8000/api/health`.
+
+- **Use this setup only on a trusted network.** Postgres, the API and the web server accept connections on all network interfaces, and the Postgres password is public in this repo. Use the root `docker-compose.yml` only for Postgres. Its full stack doesn't work in a browser without more configuration.
+- **Don't connect a real mailbox with the default development keys.** They're public in this repo. Set your own `JWT_SECRET` and `TOKEN_ENCRYPTION_KEY` in the shell that starts the API, and use the same values every time. The development server ignores `TOKEN_ENCRYPTION_KEY` in `packages/api/.env`. To make a key, run `head -c 32 /dev/urandom | base64`.
+- **If you change the API port,** update `PORT` and `NEXT_PUBLIC_API_URL`. If you use Google, also update `GOOGLE_REDIRECT_URI` and the redirect address in Google Cloud.
+- **If you change the web port,** update `WEB_URL` and the port you start the web app on.
+
+To run the Mac app against your local API, first set up Google as described below, because the app has no password sign-in. You also need Xcode or a Swift 6 toolchain.
 
 ```bash
-# API on 8002
-PORT=8002 pnpm --filter @klorn/api dev
-
-# Web on 8003 pointing at the moved API
-NEXT_PUBLIC_API_URL=http://localhost:8002 \
-  pnpm --filter @klorn/web exec next dev --port 8003
+cd apps/desktop-mac
+KLORN_API_URL=http://localhost:8000 KLORN_WEB_URL=http://localhost:8001 swift run KlornMac
 ```
 
-Open `http://localhost:8001` (or your override) — you should see the Klorn landing page.
+See the [Mac app README](apps/desktop-mac/README.md) for details.
 
-### Telegram notifications (optional)
+### Google OAuth (Gmail + Calendar)
 
-PUSH-tier interrupts can also be delivered to Telegram — useful when you self-host without web-push (VAPID) configured. Bring your own bot:
+To connect Gmail and Google Calendar to your own copy, create your own Google OAuth client:
 
-1. Open [@BotFather](https://t.me/BotFather), send `/newbot`, and follow the prompts. Note the **bot token** and **bot username**.
-2. Set the env vars on the API:
+1. In the [Google Cloud Console](https://console.cloud.google.com/), create a project, then enable the **Gmail API** and **Google Calendar API**.
+2. Set up the OAuth consent screen with the **External** user type. Leave it in **Testing**, and add your Google account as a test user.
+3. Add the five connection scopes listed in [Google permissions](#google-permissions).
+4. Create a **Web application** OAuth client. Add the redirect URI `http://localhost:8000/api/auth/google/callback`. For the Docker quick start, use port `3001` instead.
+5. For local development, add these values to `packages/api/.env`, then restart the API. For Docker, set them in `.env.selfhost`, with port `3001` in the redirect URI, then run the last quick-start command again.
 
 ```bash
-TELEGRAM_BOT_TOKEN="123456:your-botfather-token"
+GOOGLE_CLIENT_ID="your-client-id.apps.googleusercontent.com"
+GOOGLE_CLIENT_SECRET="your-client-secret"
+GOOGLE_REDIRECT_URI="http://localhost:8000/api/auth/google/callback"
+```
+
+After you sign in, connect Gmail and Calendar separately. While the Google project is in **Testing**, [the connection expires after 7 days](https://developers.google.com/identity/protocols/oauth2#expiration), so you'll need to reconnect.
+
+### Local LLM
+
+Klorn works with OpenAI-compatible servers such as Ollama, LM Studio, vLLM and llama.cpp. For Ollama, add this to `packages/api/.env`:
+
+```bash
+OPENAI_COMPAT_BASE_URL="http://localhost:11434/v1"
+OPENAI_COMPAT_MODEL="qwen3:8b"
+```
+
+By default, text requests go to the local server first. If it can't be reached, or for some other errors, Klorn can switch to a cloud key if one is set. With `OPENAI_COMPAT_PRIORITY=last`, it tries the cloud first. **Images work differently.** Klorn first tries keys saved by the user, then a Gemini key set on the server, then the other providers set on the server ([`openai.ts`](packages/api/src/llm/openai.ts)). The self-hosting Compose file doesn't pass `OPENAI_COMPAT_PRIORITY` through, so you need an [override](docs/self-hosting.md#tools-timeouts-and-local-embeddings) to use it.
+
+To keep AI processing on your own hardware:
+
+- Don't set any cloud AI keys on the server or save any in user settings.
+- Point `OPENAI_COMPAT_BASE_URL` at a server on your own hardware. If you turn on embeddings, do the same for `EMBEDDING_BASE_URL`.
+
+Notifications can still send email details to other services, such as Telegram or a web push provider. If the API runs in Docker, `localhost` means the API's own container, so use an address the container can reach. The [API settings](packages/api/.env.example) list more options.
+
+### Telegram notifications
+
+Telegram can receive Klorn's push notifications, including meetings, briefings, reminders and agent proposals, not only `PUSH` mail. Your API must be reachable over HTTPS.
+
+1. Create a bot with [@BotFather](https://t.me/BotFather). Save its token and username.
+2. Generate a webhook secret with `head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n'`. Add it and your bot's details to the API's settings, then restart the API:
+
+```bash
+TELEGRAM_BOT_TOKEN="your-bot-token"
 TELEGRAM_BOT_USERNAME="your_bot_username"   # without the @
-TELEGRAM_WEBHOOK_SECRET="$(openssl rand -hex 32)"
+TELEGRAM_WEBHOOK_SECRET="the-secret-you-generated"
 ```
 
-3. Register the webhook (the API must be reachable over HTTPS):
+3. Set the same token and secret in your shell, then register the webhook with your API address:
 
 ```bash
 curl -s "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setWebhook" \
@@ -338,78 +361,55 @@ curl -s "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setWebhook" \
   -d "secret_token=$TELEGRAM_WEBHOOK_SECRET"
 ```
 
-4. Link your account: call `POST /api/telegram/link` with your Klorn bearer token — it returns a one-time code (10-minute expiry) and a `https://t.me/<bot>?start=<code>` deep link. Open the link and hit Start.
+4. In Klorn, open **Settings → Integrations** and connect Telegram.
 
-PUSH-tier messages arrive with **Move to Queue** / **Silence** buttons (the same manual tier override as the firewall UI, so your taps feed the classifier's ground truth) plus an **Open Klorn** link. `DELETE /api/telegram/link` unlinks. The webhook rejects requests that don't carry the `X-Telegram-Bot-Api-Secret-Token` header matching your secret.
+### Phone calls
 
-## Docker
+Klorn can call you with a text-to-speech message when your browser doesn't confirm that it received an urgent notification and the notification is still unread in Klorn. **It won't call if the notification arrived but you missed it.** This is off by default, and neither Compose file passes through the settings it needs. You need:
 
-Run the full stack with the required secrets in the root `.env`:
+- `PHONE_ESCALATION_ENABLED=true`, and web push set up and allowed in your browser
+- Your own Twilio account, with `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER` and a `PUBLIC_URL` that Twilio can reach
+- `PUSH_RECEIPT_BASE_URL`, set to your API's public address, so your browser can confirm that it received a notification
+- An admin account with calls turned on and its own phone number saved
 
-```bash
-docker compose up --build
-```
+By default, Klorn calls after 5 minutes. It calls at most once per notification and 3 times a day, with at least 10 minutes between calls. **Quiet hours aren't set by default, so set them before you turn this on.** Twilio charges for calls. If proactive actions are on, Klorn can also text you about meetings, and Twilio charges for those texts too. See Twilio's [pricing](https://www.twilio.com/en-us/voice/pricing).
 
-Docker Compose ports: Web `3000`, API `3001`, PostgreSQL `5432`.
+## Repository
 
-## Common commands
+| Path | What's there |
+| --- | --- |
+| [`packages/api`](packages/api) | API, database schema, mail judge and agent: Fastify 5, Prisma 6, PostgreSQL |
+| [`packages/web`](packages/web) | Web app: Next.js 15, React 19 |
+| [`packages/contract`](packages/contract) | Types shared by the API and web app |
+| [`packages/cli`](packages/cli) | Command-line tool for self-hosting |
+| [`apps/desktop-mac`](apps/desktop-mac) | Mac app: SwiftUI |
+| [`apps/desktop-win`](apps/desktop-win) | Windows app: Tauri 2 |
+| [`apps/mobile`](apps/mobile) | iOS and Android app, not released: React, Capacitor 8 |
+| [`integrations/slack`](integrations/slack) | Slack app manifest |
+| [`website`](website) | The klorn.ai website |
+| [`docs`](docs) | Guides and design notes |
 
-```bash
-pnpm --filter @klorn/web build
-pnpm --filter @klorn/api build
-pnpm --filter @klorn/api test
-pnpm --filter @klorn/api eval:judge   # classifier vs the synthetic gate set (judge-eval-set.json)
-pnpm --filter @klorn/api eval:real    # classifier vs the 53 hand-labelled real emails (report-only; labels mostly predate INFO/MEETING)
-packages/api/node_modules/.bin/biome check packages/
-```
+Most of the code is TypeScript, in a pnpm workspace. The mobile app uses npm.
 
-## Phone escalation (optional, off by default)
+## Releases and support
 
-If a PUSH-tier notification sits unacknowledged for 5 minutes, Klorn can place **one** plain text-to-speech phone call (press 1 to repeat, press 2 to acknowledge). No AI on the line — it's the PagerDuty/GoAlert escalation pattern applied to your inbox. Bring your own Twilio account:
-
-```bash
-PHONE_ESCALATION_ENABLED=true
-TWILIO_ACCOUNT_SID="ACxxxxxxxx"
-TWILIO_AUTH_TOKEN="..."
-TWILIO_FROM_NUMBER="+15555550000"   # a voice-capable Twilio number you own
-PUBLIC_URL="https://your-api.example.com"  # Twilio must reach /api/phone/gather
-```
-
-Each user must additionally opt in (`AutomationConfig.phoneEscalationEnabled`) and have a phone number on file. Hard rails, none configurable away: at most **one call per notification ever**, a per-user daily cap (default 3, `PHONE_ESCALATION_DAILY_CAP`), a 10-minute cooldown, and **quiet hours always win — there is no urgency bypass.** Klorn will never ring you at 3 a.m.; that's the whole point of an attention firewall.
-
-Cost reality: every escalation call costs real money — roughly **$0.02–0.06 per call** depending on destination (US ≈ $0.014/min, Korea and most of Asia/EU more). The daily cap bounds worst-case spend. Korean numbers: Twilio outbound to +82 may display an international caller ID and can be filtered by carrier spam apps — test with your own number first.
-
-## Deployment notes
-
-- **Web**: set `NEXT_PUBLIC_API_URL` to the deployed API URL.
-- **API**: set `DATABASE_URL`, `JWT_SECRET`, `TOKEN_ENCRYPTION_KEY`, `WEB_URL`, and `CORS_ORIGINS` for the target environment.
-- The Google OAuth redirect URI must point to the API's `/api/auth/google/callback`.
-- For Neon or other serverless Postgres, use the PgBouncer connection options from `.env.example`.
-
-## QA flows
-
-When touching core UX, verify at least:
-
-- **Founder** — see a pending approval card in the decision queue and accept/reject it through to completion.
-- **Sales** — mail list, mail detail, reply draft, and attachment signals render correctly.
-- **Ops** — calendar readiness and briefing surface the right context.
-- **Mobile** — the decision queue, mail, and top/bottom nav work at 390px width.
-- **New user** — pre-connection state, initial learning hint, and the first settings screen are clear.
+- **Releases:** [latest release](https://github.com/k08200/klorn/releases/latest) · [all releases](https://github.com/k08200/klorn/releases) · [changelog](CHANGELOG.md)
+- **Questions:** [GitHub Discussions](https://github.com/k08200/klorn/discussions/categories/q-a)
+- **Bugs and requests:** [GitHub Issues](https://github.com/k08200/klorn/issues)
 
 ## Contributing
 
-Issues and pull requests are welcome. Start with **[CONTRIBUTING.md](CONTRIBUTING.md)**: it covers local setup without a Google account, the checks CI runs, and the PR format.
+Issues and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains the setup, the [checks CI runs](CONTRIBUTING.md#checks-ci-runs-all-of-these) and the pull request format. You don't need a Google account to get started.
 
-- Newcomer-sized work: [`good first issue`](https://github.com/k08200/klorn/issues?q=is%3Aopen+is%3Aissue+label%3A%22good+first+issue%22)
-- Bigger pieces: [`help wanted`](https://github.com/k08200/klorn/issues?q=is%3Aopen+is%3Aissue+label%3A%22help+wanted%22)
-- Questions: [Discussions → Q&A](https://github.com/k08200/klorn/discussions/categories/q-a)
+- **First contribution:** [`good first issue`](https://github.com/k08200/klorn/issues?q=is%3Aopen+is%3Aissue+label%3A%22good+first+issue%22)
+- **Larger tasks:** [`help wanted`](https://github.com/k08200/klorn/issues?q=is%3Aopen+is%3Aissue+label%3A%22help+wanted%22)
 
-For anything non-trivial, open an issue first to discuss the approach. This project follows the [Contributor Covenant Code of Conduct](CODE_OF_CONDUCT.md).
+For anything beyond a small change, please open an issue first so we can agree on the approach. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Security
 
-Klorn treats email as hostile input — prompt injection is in scope, and the deterministic floor keeps irreversible actions out of the LLM's reach entirely: see [SECURITY.md](SECURITY.md) for the trust model and how to report a vulnerability.
+Please report security problems privately, not in a public issue. [SECURITY.md](SECURITY.md) explains how.
 
 ## License
 
-[AGPL-3.0](LICENSE). You are free to use, self-host, and modify Klorn. If you run a modified version as a network service, the AGPL requires you to offer your modified source to that service's users. Copyright (C) 2026 k08200.
+Klorn is built by [REAN](https://github.com/k08200) and licensed under the [AGPL-3.0](LICENSE). You can use, change and self-host it. If you run a modified version as a network service, you must offer its users your modified source code. Copyright (C) 2026 k08200.
