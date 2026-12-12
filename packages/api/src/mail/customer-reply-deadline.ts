@@ -48,12 +48,27 @@ const ATTACHED_NAMED_ZONE = new RegExp(
   `^[\\s,]*${ZONE_JOIN}(?![Ll]ocal\\b)\\p{Lu}[\\p{L}.'’-]*(?:\\s+\\p{Lu}[\\p{L}.'’-]*){0,3}\\s+[Tt]ime\\b`,
   "u",
 );
-// The one explicit zone read today: an uppercase "ET" token adjacent to the deadline.
-const ADJACENT_ET = /^\s*ET\b/;
-const ET_TIME_ZONE = "America/New_York";
+// Another explicit zone after a comma ("5pm PT, ET"); an ordinary comma is fine.
+const COMMA_ZONE = new RegExp(`^\\s*,\\s*(?:${EXPLICIT_ZONE.source})`, "i");
+// A zone code continued by a bare hyphen ("PT-BR") is not the US zone.
+const HYPHENATED_ZONE = /^[-–—]\S/;
+// The explicit zones read today: an uppercase generic US "ET", "CT", "MT" or
+// "PT" token adjacent to the deadline, each read DST-aware in its IANA zone.
+// Generic (non-quote) replies only read "ET".
+const ADJACENT_US_ZONE = /^\s*([ECMP]T)\b/;
+const US_TIME_ZONES: Readonly<Record<string, string | undefined>> = {
+  ET: "America/New_York",
+  CT: "America/Chicago",
+  MT: "America/Denver",
+  PT: "America/Los_Angeles",
+};
 const HOUR_MS = 3_600_000;
 // Wording that would pair a further deadline part with the zone ("5pm ET today").
 const DEADLINE_PART_GAP = /^[\s,]*(?:(?:at|on)\s+)?$/i;
+// Wording that offers a second deadline as an alternative or range ("5pm PT or tomorrow",
+// "5pm PT or by tomorrow", "5pm PT and tomorrow").
+const ALTERNATIVE_DEADLINE_GAP =
+  /^[\s,]*(?:or|and|to|through|thru|until|till|[-–—])(?:\s+(?:by|before|no\s+later\s+than))?\s*$/i;
 
 function isQuoteDeadline(prefix: string, suffix: string) {
   if (/^\s*까지/.test(suffix)) {
@@ -70,25 +85,22 @@ function isQuoteDeadline(prefix: string, suffix: string) {
 }
 
 /**
- * True when the written ET clock time is the one resolved and names a single
- * instant: a time inside the spring-forward gap (moved an hour) or the
+ * True when the clock time written for `zone` is the one resolved and names a
+ * single instant: a time inside the spring-forward gap (moved an hour) or the
  * fall-back fold (read twice) is ambiguous.
  */
-function etWallClockHolds(phrase: string, dueAt: Date, referenceDate: Date) {
-  const time = duePartsOf(phrase, { referenceDate, timeZone: ET_TIME_ZONE }).find(
+function wallClockHolds(phrase: string, dueAt: Date, referenceDate: Date, zone: string) {
+  const time = duePartsOf(phrase, { referenceDate, timeZone: zone }).find(
     ({ kind, value }) => kind === "time" && typeof value === "string",
   )?.value;
   if (typeof time !== "string") return true;
   const [hour, minute] = time.split(":").map(Number);
-  const wall = localMinuteOfDay(dueAt, ET_TIME_ZONE);
+  const wall = localMinuteOfDay(dueAt, zone);
   if (wall !== hour * 60 + minute) return false;
-  const day = localDateKey(dueAt, ET_TIME_ZONE);
+  const day = localDateKey(dueAt, zone);
   return [-HOUR_MS, HOUR_MS].every((offset) => {
     const neighbor = new Date(+dueAt + offset);
-    return (
-      localDateKey(neighbor, ET_TIME_ZONE) !== day ||
-      localMinuteOfDay(neighbor, ET_TIME_ZONE) !== wall
-    );
+    return localDateKey(neighbor, zone) !== day || localMinuteOfDay(neighbor, zone) !== wall;
   });
 }
 
@@ -145,31 +157,38 @@ export function customerReplyDeadline(
     return dueSpans.flatMap(({ phrase, start, end }, index) => {
       const prefix = reason.slice(0, start);
       const rawSuffix = reason.slice(end);
-      const et = ADJACENT_ET.exec(rawSuffix);
-      const zoneEnd = et ? end + et[0].length : end;
+      const zoneMatch = ADJACENT_US_ZONE.exec(rawSuffix);
+      const zoneEnd = zoneMatch ? end + zoneMatch[0].length : end;
       const suffix = reason.slice(zoneEnd);
       if (!EN_DEADLINE.test(prefix) && !/^\s*까지/.test(suffix)) return [];
       if (UNPARSED_TIME.test(suffix)) return [];
       const quote = isQuoteDeadline(prefix, suffix);
       if (!quote && CLAUSED_QUOTE.test(prefix)) return [];
       if (quoteOnly ? !quote : !quote && !REPLY_REQUEST.test(reason)) return [];
-      const deadline = et ? reason.slice(start, zoneEnd) : phrase;
+      // Only quote requests read CT/MT/PT; a generic reply keeps reading ET alone.
+      const code = zoneMatch?.[1] ?? "";
+      const zone = zoneMatch && (quote || code === "ET") ? US_TIME_ZONES[code] : undefined;
+      const deadline = zoneMatch ? reason.slice(start, zoneEnd) : phrase;
       const next = dueSpans[index + 1];
-      // A zone we do not read, a second zone beside ET, or a deadline part
-      // after "ET" that cannot be paired is never read in the viewer's zone.
+      const gapToNext = next === undefined ? undefined : reason.slice(zoneEnd, next.start);
+      // A zone we do not read, a second zone beside the first, or a deadline
+      // part or alternative deadline after the zone is never read in any zone.
       const unreadable =
+        (zoneMatch !== null && zone === undefined) ||
         ATTACHED_ZONE.test(suffix) ||
         ATTACHED_NAMED_ZONE.test(suffix) ||
-        (et !== null &&
-          next !== undefined &&
-          DEADLINE_PART_GAP.test(reason.slice(zoneEnd, next.start)));
+        (zoneMatch !== null &&
+          (COMMA_ZONE.test(suffix) ||
+            HYPHENATED_ZONE.test(suffix) ||
+            (gapToNext !== undefined &&
+              (DEADLINE_PART_GAP.test(gapToNext) || ALTERNATIVE_DEADLINE_GAP.test(gapToNext)))));
       let resolved: DeadlineSpan["resolved"] = unreadable
         ? { status: "ambiguous" }
-        : resolveDueText(phrase, { referenceDate, timeZone: et ? ET_TIME_ZONE : timeZone });
+        : resolveDueText(phrase, { referenceDate, timeZone: zone ?? timeZone });
       if (
-        et &&
+        zone !== undefined &&
         resolved.status === "resolved" &&
-        !etWallClockHolds(phrase, resolved.dueAt, referenceDate)
+        !wallClockHolds(phrase, resolved.dueAt, referenceDate, zone)
       ) {
         resolved = { status: "ambiguous" };
       }
@@ -178,7 +197,7 @@ export function customerReplyDeadline(
           reason: reason.slice(0, 240),
           deadline,
           resolved,
-          explicitZone: EXPLICIT_ZONE.test(et ? reason.slice(0, end) + suffix : reason),
+          explicitZone: EXPLICIT_ZONE.test(zoneMatch ? reason.slice(0, end) + suffix : reason),
           quote,
         },
       ];
