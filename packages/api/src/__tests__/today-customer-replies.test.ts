@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { customerReplyDeadline } from "../mail/customer-reply-deadline.js";
+import { classifyCustomerRequest, customerReplyDeadline } from "../mail/customer-reply-deadline.js";
 import { QUOTE_MESSAGE_FIELDS } from "../mail/gmail-quote-delivery.js";
 import { listSenderLabels } from "../mail/sender-labels.js";
 
 const mocks = vi.hoisted(() => ({
   findRows: vi.fn(),
+  findRow: vi.fn(),
   saveReplies: vi.fn(),
   gmailThread: vi.fn(),
   gmailMessage: vi.fn(),
@@ -16,7 +17,11 @@ vi.mock("../db.js", () => ({
   prisma: {
     userToken: { findFirst: vi.fn(async () => ({ id: "primary-token" })) },
     linkedInboxAccount: { findMany: vi.fn(async () => [{ id: "linked" }]) },
-    emailMessage: { findMany: mocks.findRows, updateMany: mocks.saveReplies },
+    emailMessage: {
+      findMany: mocks.findRows,
+      findFirst: mocks.findRow,
+      updateMany: mocks.saveReplies,
+    },
   },
 }));
 vi.mock("../user-timezone.js", () => ({
@@ -33,7 +38,7 @@ vi.mock("googleapis", () => ({
   },
 }));
 
-import { todayCustomerReplies } from "../mail/today-customer-replies.js";
+import { setQuoteManualDeadline, todayCustomerReplies } from "../mail/today-customer-replies.js";
 
 const receivedAt = new Date("2026-12-07T17:00:00Z");
 const today = new Date("2026-12-07T22:00:00Z");
@@ -60,6 +65,55 @@ const row = {
 
 const ACK = "Thanks, we received your request and are on it.";
 const INLINE_QUOTE = "Here is our quote: $1,200 for the full job.";
+
+/**
+ * Explicit quote requests whose written deadline names a zone that is not read
+ * (IST, a second zone, a named zone). They are undated quote requests, not
+ * unrelated text, so they are covered as undated below.
+ */
+const UNREADABLE_DEADLINE_QUOTES: readonly string[] = [
+  "Please send us a quote by today at 5pm IST.",
+  "Please send your quote by 5pm ET - PT.",
+  "Please send your quote by 5pm Baghdad time.",
+];
+
+const UNDATED = "Could you send us a quote for the kitchen remodel?";
+const UNDATED_REASON = "Could you send us a quote for the kitchen remodel";
+const undatedRow = { ...row, body: UNDATED, gmailQuoteManualDueAt: null as Date | null };
+/** The local midnight (America/Los_Angeles) that ends `today`. */
+const endOfToday = new Date("2026-12-08T08:00:00.000Z");
+
+type Source = typeof undatedRow;
+
+function undatedItem(
+  source: Source = undatedRow,
+  inboxId: string | null = null,
+  extra: Record<string, unknown> = {},
+) {
+  return {
+    emailId: source.id,
+    threadKey: JSON.stringify([inboxId, source.threadId]),
+    from: source.from,
+    subject: source.subject,
+    reason: UNDATED_REASON,
+    ...extra,
+    linkedInboxAccountId: inboxId,
+  };
+}
+
+/**
+ * Serves the page query and the scheduled-quote lookup separately, so the
+ * lookup only ever returns the rows a test intends (never the page fixture).
+ */
+function mailbox(page: readonly object[], scheduled: readonly object[] = []) {
+  mocks.findRows.mockImplementation(
+    async ({ where }: { where: { gmailQuoteManualDueAt?: unknown } }) =>
+      where.gmailQuoteManualDueAt ? scheduled : page,
+  );
+}
+
+const isScheduledLookup = (args: { where: { gmailQuoteManualDueAt?: unknown } }) =>
+  !!args.where.gmailQuoteManualDueAt;
 
 function inbound(id = row.gmailId) {
   return {
@@ -372,11 +426,491 @@ describe("customer deadline", () => {
   });
 });
 
+function resetMailbox() {
+  vi.resetAllMocks();
+  vi.mocked(listSenderLabels).mockResolvedValue([]);
+  mocks.resolveMailClient.mockResolvedValue({});
+  mocks.gmailThread.mockResolvedValue({ data: { messages: [inbound()] } });
+  mailbox([undatedRow]);
+}
+
+describe("classifying natural undated quote requests", () => {
+  const classify = (text: string) =>
+    classifyCustomerRequest(text, receivedAt, "America/Los_Angeles", true);
+
+  it.each([
+    [
+      "Hi, can I get a quote for two storefront signs?",
+      "Hi, can I get a quote for two storefront signs",
+    ],
+    ["Could you quote the sign installation?", "Could you quote the sign installation"],
+    ["I would like a quote for a new sign.", "I would like a quote for a new sign."],
+    [
+      "Hi team, could you send a quote for new signs?",
+      "Hi team, could you send a quote for new signs",
+    ],
+    ["Hello, we'd like an estimate for the patio.", "Hello, we'd like an estimate for the patio."],
+  ])("reads an explicit request without a date as undated: %s", (text, reason) => {
+    expect(classify(text)).toEqual({ kind: "undated", reason });
+  });
+
+  it.each([
+    // Conditional, later or open-ended asks.
+    "Hi, can I get a quote for two storefront signs if we order more?",
+    "Could you quote the sign installation once the permit clears?",
+    "I would like a quote for a new sign later.",
+    "I would like a quote for a new sign next year, maybe.",
+    // Quoted history, not the customer's own words.
+    "Thanks!\nOn Monday, someone wrote:\nHi, can I get a quote for two storefront signs?",
+    "> I would like a quote for a new sign.",
+    // Marketing and offers.
+    "Would you like a quote for a new sign?",
+    "Get a quote for your new sign today!",
+    "Can we get you a quote for new signs?",
+    "Hi, we can get a quote for two storefront signs to you.",
+    // A request not at the start of its sentence, or an arbitrary suffix.
+    "Our customer asked, could you send a quote for new signs?",
+    "Hi there friends and family, could you send a quote for new signs?",
+    "I would like a quote for a new sign and then a call.",
+    "Could you quote the sign installation and the removal and the paint and more stuff?",
+    // Negated.
+    "No need to send a quote for the signs.",
+    "I would not like a quote for a new sign.",
+  ])("does not read a non-request as undated: %s", (text) => {
+    expect(classify(text)).toBeNull();
+  });
+
+  it("keeps a dated natural request dated", () => {
+    expect(
+      classifyCustomerRequest(storefrontRequest, receivedAt, "America/Los_Angeles", true),
+    ).toEqual({
+      kind: "dated",
+      due: {
+        reason: "Could you send your quote for the storefront signs by 5pm today",
+        deadline: "5pm today",
+        dueAt: new Date("2026-12-08T01:00:00.000Z"),
+        quote: true,
+      },
+    });
+  });
+});
+
+describe("undated quote requests on Today", () => {
+  beforeEach(resetMailbox);
+
+  it.each([
+    ["an English question", UNDATED, UNDATED_REASON],
+    [
+      "an English request with a courtesy word",
+      "Please send me a quote for the fence, thanks.",
+      "Please send me a quote for the fence, thanks.",
+    ],
+    ["a Korean request", "주방 견적 부탁드립니다.", "주방 견적 부탁드립니다."],
+    [
+      "a greeting and a get-a-quote question",
+      "Hi, can I get a quote for two storefront signs?",
+      "Hi, can I get a quote for two storefront signs",
+    ],
+    [
+      "quote used as the verb",
+      "Could you quote the sign installation?",
+      "Could you quote the sign installation",
+    ],
+    [
+      "a would-like request",
+      "I would like a quote for a new sign.",
+      "I would like a quote for a new sign.",
+    ],
+    [
+      "a greeting to the team",
+      "Hi team, could you send a quote for new signs?",
+      "Hi team, could you send a quote for new signs",
+    ],
+  ])("lists an unlabeled natural quote request without a date (%s) today and on later days", async (_name, body, reason) => {
+    mailbox([{ ...undatedRow, category: "other", body }]);
+    for (const now of [today, tomorrow, new Date("2026-12-14T17:00:00Z")]) {
+      expect(await todayCustomerReplies("user", now)).toEqual({
+        replies: [],
+        undatedQuotes: [undatedItem(undatedRow, null, { reason })],
+        nextCursor: null,
+        gmailCheckIncomplete: false,
+      });
+    }
+    expect(mocks.gmailThread).toHaveBeenCalledTimes(3);
+    expect(mocks.saveReplies).not.toHaveBeenCalled();
+  });
+
+  it("keeps an undated quote after a same-thread acknowledgement and drops it once a quote is delivered", async () => {
+    const ack = sent("customer@example.com", +today, undefined, row.gmailId, "gmail-ack");
+    mocks.gmailThread.mockResolvedValueOnce({ data: { messages: [inbound(), ack] } });
+    serve(full(ack, ACK));
+    expect(await todayCustomerReplies("user", today)).toEqual({
+      replies: [],
+      undatedQuotes: [undatedItem(undatedRow, null, { quoteStatus: "awaitingQuote" })],
+      nextCursor: null,
+      gmailCheckIncomplete: false,
+    });
+    expect(mocks.saveReplies).not.toHaveBeenCalled();
+
+    // Still owed the next day.
+    mocks.gmailThread.mockResolvedValueOnce({ data: { messages: [inbound(), ack] } });
+    expect((await todayCustomerReplies("user", tomorrow)).undatedQuotes).toEqual([
+      undatedItem(undatedRow, null, { quoteStatus: "awaitingQuote" }),
+    ]);
+    expect(mocks.saveReplies).not.toHaveBeenCalled();
+
+    const quote = sent(
+      "customer@example.com",
+      +today + 60_000,
+      undefined,
+      row.gmailId,
+      "gmail-quote",
+    );
+    mocks.gmailThread.mockResolvedValueOnce({ data: { messages: [inbound(), ack, quote] } });
+    serve(full(ack, ACK), full(quote, INLINE_QUOTE));
+    expect(await todayCustomerReplies("user", tomorrow)).toEqual({
+      replies: [],
+      nextCursor: null,
+      gmailCheckIncomplete: false,
+    });
+    expect(mocks.saveReplies).toHaveBeenCalledTimes(1);
+    expect(mocks.saveReplies).toHaveBeenCalledWith({
+      where: { userId: "user", id: { in: [row.id] }, gmailCustomerReplyVerifiedAt: null },
+      data: { gmailCustomerReplyVerifiedAt: tomorrow },
+    });
+  });
+
+  it("keeps primary and linked undated quotes on the same Gmail thread id apart", async () => {
+    const linked: Source = {
+      ...undatedRow,
+      id: "linked-id",
+      gmailId: "linked-inbound",
+      linkedInboxAccountId: "linked" as unknown as null,
+      receivedAt: new Date("2026-12-07T16:00:00Z"),
+    };
+    mailbox([undatedRow, linked]);
+    const linkedThread = { data: { messages: [inbound(linked.gmailId)] } };
+    mocks.gmailThread
+      .mockResolvedValueOnce({ data: { messages: [inbound()] } })
+      .mockResolvedValueOnce(linkedThread);
+    // Longest waiting first: the linked request arrived earlier.
+    expect(await todayCustomerReplies("user", today)).toEqual({
+      replies: [],
+      undatedQuotes: [undatedItem(linked, "linked"), undatedItem(undatedRow, null)],
+      nextCursor: null,
+      gmailCheckIncomplete: false,
+    });
+    expect(mocks.findRows).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          OR: [
+            { linkedInboxAccountId: null, threadId: row.threadId },
+            { linkedInboxAccountId: "linked", threadId: row.threadId },
+          ],
+        }),
+      }),
+    );
+
+    // The primary mailbox delivers a quote; only the linked request remains.
+    const quote = sent("customer@example.com", +today, undefined, row.gmailId, "gmail-quote");
+    mocks.gmailThread
+      .mockResolvedValueOnce({ data: { messages: [inbound(), quote] } })
+      .mockResolvedValueOnce(linkedThread);
+    serve(full(quote, INLINE_QUOTE));
+    expect(await todayCustomerReplies("user", today)).toEqual({
+      replies: [],
+      undatedQuotes: [undatedItem(linked, "linked")],
+      nextCursor: null,
+      gmailCheckIncomplete: false,
+    });
+    expect(mocks.saveReplies).toHaveBeenCalledWith({
+      where: { userId: "user", id: { in: [row.id] }, gmailCustomerReplyVerifiedAt: null },
+      data: { gmailCustomerReplyVerifiedAt: today },
+    });
+    expect(mocks.resolveMailClient).toHaveBeenCalledWith("user", null);
+    expect(mocks.resolveMailClient).toHaveBeenCalledWith("user", "linked");
+  });
+
+  it("keeps a quote open as undated when a labelled customer also asked for a dated reply and was acknowledged", async () => {
+    const body = `${generalRequest} ${UNDATED}`;
+    mailbox([{ ...undatedRow, category: "customer", body }]);
+    const ack = sent("customer@example.com", +today, undefined, row.gmailId, "gmail-ack");
+    mocks.gmailThread.mockResolvedValueOnce({ data: { messages: [inbound(), ack] } });
+    serve(full(ack, ACK));
+    // The acknowledgement answers the generic reply, not the quote.
+    expect(await todayCustomerReplies("user", today)).toEqual({
+      replies: [],
+      undatedQuotes: [undatedItem(undatedRow, null, { quoteStatus: "awaitingQuote" })],
+      nextCursor: null,
+      gmailCheckIncomplete: false,
+    });
+    expect(mocks.saveReplies).not.toHaveBeenCalled();
+  });
+
+  it("lists nothing for a customer mail with neither a date nor a quote request", async () => {
+    mailbox([{ ...undatedRow, category: "customer", body: "Thanks for the call yesterday." }]);
+    expect(await todayCustomerReplies("user", today)).toEqual({
+      replies: [],
+      nextCursor: null,
+      gmailCheckIncomplete: false,
+    });
+    expect(mocks.gmailThread).not.toHaveBeenCalled();
+  });
+
+  it("reads only the user's connected Gmail mailboxes", async () => {
+    await todayCustomerReplies("user", today);
+    expect(mocks.findRows).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        where: expect.objectContaining({
+          userId: "user",
+          threadId: { not: null },
+          gmailCustomerReplyVerifiedAt: null,
+          AND: expect.arrayContaining([
+            { OR: [{ linkedInboxAccountId: null }, { linkedInboxAccountId: "linked" }] },
+          ]),
+        }),
+      }),
+    );
+    const lookups = mocks.findRows.mock.calls.filter(([args]) => isScheduledLookup(args));
+    expect(lookups).toHaveLength(1);
+    expect(lookups[0]?.[0]).toMatchObject({
+      where: {
+        userId: "user",
+        gmailQuoteManualDueAt: { gte: endOfToday },
+        gmailCustomerReplyVerifiedAt: null,
+        listUnsubscribeMailto: null,
+        listUnsubscribeUrl: null,
+      },
+    });
+  });
+});
+
+describe("quote deadlines the user set", () => {
+  beforeEach(resetMailbox);
+
+  const dated = (
+    dueAt: string,
+    deadline: string,
+    overdue: boolean,
+    inboxId: string | null = null,
+  ) => ({
+    emailId: row.id,
+    threadKey: JSON.stringify([inboxId, row.threadId]),
+    from: row.from,
+    subject: row.subject,
+    reason: UNDATED_REASON,
+    deadline,
+    dueAt,
+    overdue,
+    linkedInboxAccountId: inboxId,
+  });
+
+  it.each([
+    ["earlier today", "2026-12-07T18:00:00.000Z", "2026-12-07 10:00", true],
+    ["later today", "2026-12-08T01:00:00.000Z", "2026-12-07 17:00", false],
+    ["the last minute of today", "2026-12-08T07:59:00.000Z", "2026-12-07 23:59", false],
+  ])("shows a deadline set for %s as a dated reply in the user's zone", async (_name, dueAt, deadline, overdue) => {
+    mailbox([{ ...undatedRow, gmailQuoteManualDueAt: new Date(dueAt) }]);
+    expect(await todayCustomerReplies("user", today)).toEqual({
+      replies: [dated(dueAt, deadline, overdue)],
+      nextCursor: null,
+      gmailCheckIncomplete: false,
+    });
+  });
+
+  it("hides a deadline set from the next local midnight until that day, without reading Gmail", async () => {
+    mailbox([{ ...undatedRow, gmailQuoteManualDueAt: endOfToday }]);
+    expect(await todayCustomerReplies("user", today)).toEqual({
+      replies: [],
+      nextCursor: null,
+      gmailCheckIncomplete: false,
+    });
+    expect(mocks.gmailThread).not.toHaveBeenCalled();
+
+    // On its day it is a dated (here already overdue) reply.
+    expect(await todayCustomerReplies("user", tomorrow)).toEqual({
+      replies: [dated(endOfToday.toISOString(), "2026-12-08 00:00", true)],
+      nextCursor: null,
+      gmailCheckIncomplete: false,
+    });
+  });
+
+  it("lets a deadline scheduled outside the page hide its own thread, never another mailbox's", async () => {
+    const scheduled = {
+      ...undatedRow,
+      id: "scheduled-id",
+      gmailId: "scheduled-inbound",
+      receivedAt: new Date("2026-12-07T18:00:00Z"),
+      gmailQuoteManualDueAt: new Date("2026-12-09T01:00:00.000Z"),
+    };
+    // Same Gmail thread id, but in the linked mailbox: it must not hide the
+    // primary mailbox's request.
+    mailbox([undatedRow], [{ ...scheduled, linkedInboxAccountId: "linked" }]);
+    expect(await todayCustomerReplies("user", today)).toEqual({
+      replies: [],
+      undatedQuotes: [undatedItem()],
+      nextCursor: null,
+      gmailCheckIncomplete: false,
+    });
+    expect(mocks.findRows).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          userId: "user",
+          id: { notIn: [row.id] },
+          gmailQuoteManualDueAt: { gte: endOfToday },
+          OR: [{ linkedInboxAccountId: null, threadId: row.threadId }],
+        }),
+      }),
+    );
+
+    // In the same mailbox thread, the later scheduled quote is the thread's
+    // request: nothing shows today, not the older undated one.
+    mailbox([undatedRow], [scheduled]);
+    expect(await todayCustomerReplies("user", today)).toEqual({
+      replies: [],
+      nextCursor: null,
+      gmailCheckIncomplete: false,
+    });
+  });
+});
+
+describe("setting a quote deadline", () => {
+  const updatedAt = new Date("2026-12-07T21:00:00Z");
+  const dueAt = new Date("2026-12-08T01:00:00.000Z");
+
+  beforeEach(() => {
+    resetMailbox();
+    mocks.findRow.mockResolvedValue({ ...undatedRow, updatedAt });
+    mocks.saveReplies.mockResolvedValue({ count: 1 });
+  });
+
+  it("writes only the owner's open quote, fenced on owner, mailbox and version, and Today then shows it", async () => {
+    expect(await setQuoteManualDeadline("user", row.id, dueAt)).toBe(true);
+    expect(mocks.findRow).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: row.id,
+          userId: "user",
+          gmailCustomerReplyVerifiedAt: null,
+        }),
+      }),
+    );
+    expect(mocks.saveReplies).toHaveBeenCalledTimes(1);
+    expect(mocks.saveReplies).toHaveBeenCalledWith({
+      where: expect.objectContaining({
+        id: row.id,
+        userId: "user",
+        user: { tokens: { some: { provider: "google" } } },
+        linkedInboxAccountId: null,
+        threadId: row.threadId,
+        gmailId: row.gmailId,
+        updatedAt,
+        gmailCustomerReplyVerifiedAt: null,
+      }),
+      data: { gmailQuoteManualDueAt: dueAt },
+    });
+
+    // Round trip: the stored instant is the request's dated deadline on Today.
+    mailbox([{ ...undatedRow, gmailQuoteManualDueAt: dueAt }]);
+    expect(await todayCustomerReplies("user", today)).toEqual({
+      replies: [
+        {
+          emailId: row.id,
+          threadKey: '[null,"gmail-thread"]',
+          from: row.from,
+          subject: row.subject,
+          reason: UNDATED_REASON,
+          deadline: "2026-12-07 17:00",
+          dueAt: dueAt.toISOString(),
+          overdue: false,
+          linkedInboxAccountId: null,
+        },
+      ],
+      nextCursor: null,
+      gmailCheckIncomplete: false,
+    });
+  });
+
+  it("hides a quote set for the next day today and shows it as dated on that day", async () => {
+    const nextDay = new Date("2026-12-09T01:00:00.000Z"); // Dec 8, 17:00 in Los Angeles
+    expect(await setQuoteManualDeadline("user", row.id, nextDay)).toBe(true);
+    expect(mocks.saveReplies).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { gmailQuoteManualDueAt: nextDay } }),
+    );
+
+    mailbox([{ ...undatedRow, gmailQuoteManualDueAt: nextDay }]);
+    expect(await todayCustomerReplies("user", today)).toEqual({
+      replies: [],
+      nextCursor: null,
+      gmailCheckIncomplete: false,
+    });
+    expect(mocks.gmailThread).not.toHaveBeenCalled();
+    expect((await todayCustomerReplies("user", tomorrow)).replies).toEqual([
+      expect.objectContaining({
+        emailId: row.id,
+        deadline: "2026-12-08 17:00",
+        dueAt: nextDay.toISOString(),
+        overdue: false,
+      }),
+    ]);
+  });
+
+  it("fences a linked mailbox row on that same linked Google inbox", async () => {
+    mocks.findRow.mockResolvedValue({ ...undatedRow, linkedInboxAccountId: "linked", updatedAt });
+    expect(await setQuoteManualDeadline("user", row.id, dueAt)).toBe(true);
+    expect(mocks.saveReplies).toHaveBeenCalledWith({
+      where: expect.objectContaining({
+        userId: "user",
+        user: { linkedInboxAccounts: { some: { id: "linked", provider: "GOOGLE" } } },
+        linkedInboxAccountId: "linked",
+      }),
+      data: { gmailQuoteManualDueAt: dueAt },
+    });
+  });
+
+  it.each<[string, () => void]>([
+    ["missing or another user's mail", () => mocks.findRow.mockResolvedValue(null)],
+    [
+      "mail from a mailbox that is no longer connected",
+      () =>
+        mocks.findRow.mockResolvedValue({
+          ...undatedRow,
+          linkedInboxAccountId: "removed",
+          updatedAt,
+        }),
+    ],
+    [
+      "a request that is not a quote",
+      () => mocks.findRow.mockResolvedValue({ ...row, body: generalRequest, updatedAt }),
+    ],
+    [
+      "a sender labelled as not a customer",
+      () =>
+        vi
+          .mocked(listSenderLabels)
+          .mockResolvedValue([
+            { scope: "sender", value: "customer@example.com", category: "internal" },
+          ]),
+    ],
+  ])("refuses %s without writing", async (_name, arrange) => {
+    arrange();
+    expect(await setQuoteManualDeadline("user", row.id, dueAt)).toBe(false);
+    expect(mocks.saveReplies).not.toHaveBeenCalled();
+  });
+
+  it("refuses a row that changed between the read and the write", async () => {
+    mocks.saveReplies.mockResolvedValue({ count: 0 });
+    expect(await setQuoteManualDeadline("user", row.id, dueAt)).toBe(false);
+    expect(mocks.saveReplies).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("today's customer replies and Gmail reconciliation", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.mocked(listSenderLabels).mockResolvedValue([]);
-    mocks.findRows.mockResolvedValue([row]);
+    mailbox([row]); // the scheduled-quote lookup answers [] unless staged
     mocks.resolveMailClient.mockResolvedValue({});
     mocks.gmailThread.mockResolvedValue({ data: { messages: [inbound()] } });
   });
@@ -431,7 +965,7 @@ describe("today's customer replies and Gmail reconciliation", () => {
     dueAt,
     deadline,
   }) => {
-    mocks.findRows.mockResolvedValue([{ ...row, category: "other", body }]);
+    mailbox([{ ...row, category: "other", body }]);
     expect(await todayCustomerReplies("user", today)).toMatchObject({
       replies: [{ emailId: row.id, dueAt, overdue: false, ...(deadline ? { deadline } : {}) }],
     });
@@ -487,7 +1021,7 @@ describe("today's customer replies and Gmail reconciliation", () => {
       gmailId: "linked-inbound",
       linkedInboxAccountId: "linked",
     };
-    mocks.findRows.mockResolvedValue([row, linked]);
+    mailbox([row, linked]);
     const expected = (
       source: typeof row | typeof linked,
       inboxId: string | null,
@@ -731,24 +1265,76 @@ describe("today's customer replies and Gmail reconciliation", () => {
     ]);
   });
 
-  it.each([
-    "Please reply by 5pm today to get your quote.",
-    "Please reply by 5pm today. Could you send us a quote sometime?",
-    "Thanks!\nOn Monday, someone wrote:\nCould you send us a quote by 5pm today?",
-    "Could you send us a quote when you have time?",
-    "Please reply by 5pm today about the estimate I sent you.",
-    "The customer said please send us a quote by 5pm today.",
-    "Please send us a quote by today at 5pm IST.",
-    "Please reply by 5pm today ET to get your quote.",
-    "Please pay the invoice by 5pm today ET.",
-    "Please send a quote for a roof if you can deliver by 5pm today.",
-    "Please send your quote by 5pm ET - PT.",
-    "Please send your quote by 5pm Baghdad time.",
-    "견적서 보내주세요, 양식은 오늘 오후 5시까지 작성하면 됩니다.",
-  ])("does not infer a quote request from unrelated or quoted text: %s", async (body) => {
+  it.each(
+    [
+      "Please reply by 5pm today to get your quote.",
+      "Please reply by 5pm today. Could you send us a quote sometime?",
+      "Thanks!\nOn Monday, someone wrote:\nCould you send us a quote by 5pm today?",
+      "Could you send us a quote when you have time?",
+      "Please reply by 5pm today about the estimate I sent you.",
+      "The customer said please send us a quote by 5pm today.",
+      "Please send us a quote by today at 5pm IST.",
+      "Please reply by 5pm today ET to get your quote.",
+      "Please pay the invoice by 5pm today ET.",
+      "Please send a quote for a roof if you can deliver by 5pm today.",
+      "Please send your quote by 5pm ET - PT.",
+      "Please send your quote by 5pm Baghdad time.",
+      "견적서 보내주세요, 양식은 오늘 오후 5시까지 작성하면 됩니다.",
+      // Explicit quote requests with an unreadable deadline are undated, not
+      // unrelated: they are asserted as undated in the next test.
+    ].filter((body) => !UNREADABLE_DEADLINE_QUOTES.includes(body)),
+  )("does not infer a quote request from unrelated or quoted text: %s", async (body) => {
     mocks.findRows.mockResolvedValueOnce([{ ...row, category: "other", body }]);
     expect((await todayCustomerReplies("user", today)).replies).toEqual([]);
     expect(mocks.gmailThread).not.toHaveBeenCalled();
+  });
+
+  it.each(
+    UNREADABLE_DEADLINE_QUOTES,
+  )("lists a quote request whose written deadline is unreadable as undated, never dated: %s", async (body) => {
+    const source = { ...row, category: "other", body };
+    const unrelated = {
+      ...row,
+      id: "unrelated-id",
+      gmailId: "unrelated-inbound",
+      threadId: "unrelated-thread",
+      category: "other",
+      body: "Please pay the invoice by 5pm today ET.",
+    };
+    mailbox([source, unrelated]);
+    expect(await todayCustomerReplies("user", today)).toEqual({
+      replies: [],
+      undatedQuotes: [
+        {
+          emailId: row.id,
+          threadKey: '[null,"gmail-thread"]',
+          from: row.from,
+          subject: row.subject,
+          reason: body,
+          linkedInboxAccountId: null,
+        },
+      ],
+      nextCursor: null,
+      gmailCheckIncomplete: false,
+    });
+    // Only the eligible request's thread is read, once; the unrelated one never.
+    expect(mocks.gmailThread).toHaveBeenCalledTimes(1);
+    expect(mocks.gmailThread).toHaveBeenCalledWith(
+      expect.objectContaining({ id: row.threadId }),
+      expect.any(Object),
+    );
+    // The scheduled-quote lookup only asks about the eligible thread.
+    expect(mocks.findRows).toHaveBeenCalledTimes(2);
+    expect(mocks.findRows).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          userId: "user",
+          id: { notIn: [row.id, unrelated.id] },
+          OR: [{ linkedInboxAccountId: null, threadId: row.threadId }],
+        }),
+      }),
+    );
+    expect(mocks.saveReplies).not.toHaveBeenCalled();
   });
 
   it("does not infer customer requests from promotions", async () => {

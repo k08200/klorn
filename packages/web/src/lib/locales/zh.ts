@@ -251,6 +251,25 @@ const zh: Record<string, string> = {
   "today.customerReplies.older": "检查较早的客户邮件",
   "today.customerReplies.quote.awaitingQuote": "已请求报价，尚未发送",
   "today.customerReplies.quote.unverified": "无法核实是否已发送报价",
+  "today.customerReplies.undated.needsReview": "截止时间需确认",
+  "today.customerReplies.undated.set": "设置截止时间",
+  "today.customerReplies.undated.input": "截止日期和时间",
+  "today.customerReplies.undated.timeZone": "时区：{zone}",
+  "today.customerReplies.undated.zoneMismatch":
+    "请按此浏览器的时区 {zone} 输入时间。上方的截止时间按 {display} 显示。",
+  "today.customerReplies.undated.save": "保存",
+  "today.customerReplies.undated.cancel": "取消",
+  "today.customerReplies.undated.required": "请输入日期和时间。",
+  "today.customerReplies.undated.gap": "由于夏令时调整，{zone} 不存在这个时间。请选择其他时间。",
+  "today.customerReplies.undated.ambiguous":
+    "由于夏令时调整，{zone} 中这个时间会出现两次。请选择重复时段以外的时间。",
+  "today.customerReplies.undated.saveError": "无法保存截止时间。请点击保存重试。",
+  "today.customerReplies.undated.notFound":
+    "此请求已更改或不再待处理，截止时间未保存。正在刷新今日列表。",
+  "today.customerReplies.undated.saved": "截止时间已保存：{when}。",
+  "today.customerReplies.undated.savedLater":
+    "截止时间已保存为 {when}。到期时此请求会出现在今日中。",
+  "today.customerReplies.undated.dismiss": "关闭",
   "today.mail.error": "无法加载此通道。",
   "today.mail.sample": "这是示例邮件，不是你的邮件。",
   "today.mail.more": "在邮件中查看其余 {count} 封",
