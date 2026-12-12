@@ -1,0 +1,130 @@
+# The web app's Playwright specs (packages/web/e2e), which no other workflow
+# runs. Path-filtered to what can break them: the web app, the one workspace
+# package it imports (types, checked by `next build`) and the install inputs.
+# Not a required check (a PR that touches none of these never produces it).
+#
+# Needs no secrets, so fork PRs run it too. The specs answer the API
+# themselves; playwright.config.ts also keeps CI's browser from resolving any
+# other host.
+name: Web E2E
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "packages/web/**"
+      - "packages/contract/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".github/workflows/web-e2e.yml"
+  push:
+    branches: [main]
+    paths:
+      - "packages/web/**"
+      - "packages/contract/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".github/workflows/web-e2e.yml"
+
+concurrency:
+  group: web-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  e2e:
+    name: Playwright (server build)
+    # Pinned for the reason mobile.yml gives: Playwright ships no Chromium for
+    # ubuntu-latest's 26.04 image yet.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      # A production build, not `next dev`: playwright.config.ts serves it.
+      - name: Build
+        env:
+          # Unset, a production build calls the production API (next.config.ts).
+          # This is the dev default, and nothing listens on it here.
+          NEXT_PUBLIC_API_URL: http://localhost:3001
+        run: pnpm --filter @klorn/web build
+      - name: Install Chromium
+        run: pnpm --filter @klorn/web exec playwright install --with-deps --only-shell chromium
+      # No retries: a test that passes only on a second try is a failure here.
+      # static-export-routes.spec.ts skips itself without E2E_STATIC_EXPORT=1:
+      # it needs Cloudflare's rewrites, which `next start` does not apply. The
+      # next job runs it. The Google Picker test skips too: it needs a build
+      # with the Picker switched on, which production is not.
+      - name: Run the specs
+        run: >-
+          pnpm --filter @klorn/web exec playwright test
+          --forbid-only --retries=0 --trace=retain-on-failure --reporter=github,list
+      # The repo is public, so these are too: screenshots and traces of pages
+      # fed only by the specs' own mock data.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: web-e2e-failures
+          path: packages/web/test-results/
+          if-no-files-found: ignore
+          retention-days: 3
+
+  # The build Cloudflare Pages serves as app.klorn.ai. Its own job, so a red
+  # suite above does not hide it.
+  static-export:
+    name: Playwright (static export)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      # With the default (production) API origin: build:static fails on any
+      # other, because the committed _headers pins the CSP to it.
+      - name: Build the static export
+        run: pnpm --filter @klorn/web build:static
+      - name: Install Chromium
+        run: pnpm --filter @klorn/web exec playwright install --with-deps --only-shell chromium
+      # wrangler applies _headers and _redirects the way Cloudflare does
+      # (docs/deploy/cloudflare-pages.md names the same version).
+      - name: Run the static export specs
+        env:
+          E2E_STATIC_EXPORT: "1"
+          E2E_BASE_URL: http://127.0.0.1:8788
+          WRANGLER_SEND_METRICS: "false"
+        run: |
+          log="$RUNNER_TEMP/wrangler.log"
+          (cd packages/web && pnpm dlx wrangler@4.48.0 pages dev out --ip 127.0.0.1 --port 8788) > "$log" 2>&1 &
+          curl -fsS --retry 60 --retry-delay 1 --retry-all-errors -o /dev/null "$E2E_BASE_URL/login" \
+            || { cat "$log"; exit 1; }
+          pnpm --filter @klorn/web exec playwright test e2e/static-export-routes.spec.ts \
+            --forbid-only --retries=0 --trace=retain-on-failure --reporter=github,list
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: web-e2e-static-export-failures
+          path: packages/web/test-results/
+          if-no-files-found: ignore
+          retention-days: 3

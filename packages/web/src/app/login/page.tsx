@@ -8,6 +8,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import LanePreview from "../../components/auth/lane-preview";
 import ProviderButtons from "../../components/auth/provider-buttons";
 import AuthScreen, { BrandHeadline } from "../../components/auth-screen";
+import InAppBrowserNotice from "../../components/in-app-browser-notice";
 import { useToast } from "../../components/toast";
 import Button from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
@@ -280,6 +281,8 @@ function LoginForm() {
 
       <LegalConsent />
 
+      <InAppBrowserNotice />
+
       <section aria-label={t("auth.providerLaneLabel")}>
         <ProviderButtons
           extraProviders={extraProviders}
@@ -518,7 +521,6 @@ function returnDestinationLabel(path: string, t: (key: string) => string): strin
   if (cleanPath === "/email" || cleanPath.startsWith("/email/")) return t("nav.mail");
   if (cleanPath === "/calendar") return t("nav.calendar");
   if (cleanPath === "/briefing") return t("nav.briefing");
-  if (cleanPath.startsWith("/settings/memory")) return t("auth.destMemory");
   if (cleanPath.startsWith("/settings/usage")) return t("auth.destUsage");
   if (cleanPath.startsWith("/settings/status")) return t("auth.destStatus");
   if (cleanPath.startsWith("/settings/email-feedback")) return t("auth.destFeedback");

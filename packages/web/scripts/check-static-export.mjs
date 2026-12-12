@@ -10,6 +10,7 @@
  *     environment — e.g. a different NEXT_PUBLIC_API_URL needs another CSP
  *     connect-src than the committed file carries;
  *   - out/_redirects drifts from next.config.ts redirects() or from src/app;
+ *   - a redirect points at a page this build did not write;
  *   - a file beside a shell would be swallowed by its `/prefix/:id` rewrite;
  *   - a dev-only route was exported.
  *
@@ -90,6 +91,18 @@ for (const rule of rules.filter((r) => r.status === 200)) {
   check(
     existsSync(fileFor(rule.to)),
     `${rule.from} → ${rule.to} is served (${fileFor(rule.to).slice(OUT.length + 1)})`,
+  );
+}
+
+// A redirect outlives the page it points at: /skills sent people to
+// /settings/memory, a 404, for months after that page was deleted.
+for (const rule of rules.filter((r) => r.status !== 200 && !r.to.includes(":"))) {
+  const exists = existsSync(fileFor(rule.to));
+  check(
+    exists,
+    exists
+      ? `${rule.from} redirects to ${rule.to}, which exists`
+      : `${rule.from} redirects to ${rule.to}, but this build wrote no ${fileFor(rule.to).slice(OUT.length + 1)}`,
   );
 }
 

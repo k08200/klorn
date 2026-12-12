@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, type Request, test } from "@playwright/test";
 
 /**
  * Mail on a phone (mobile redesign PR3, MB1 "Editorial Brief", LOCKED
@@ -216,6 +216,16 @@ async function swipe(page: Page, target: Locator, fraction: number) {
   await cdp.detach();
 }
 
+/**
+ * Swiping is off on every row while an action is in flight (SwipeRow
+ * `disabled`), so a swipe sent before the previous one settles is ignored by
+ * design. The target row's buttons carry that same `busy` state.
+ */
+async function settled(request: Request, target: Locator) {
+  await request.response();
+  await expect(target.locator("button:disabled")).toHaveCount(0);
+}
+
 function overlaps(a: { x: number; y: number; width: number; height: number }, b: typeof a) {
   return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 }
@@ -299,7 +309,7 @@ test.describe("phone 393×852", () => {
       (req) => req.method() === "POST" && new URL(req.url()).pathname === "/api/email/e-2/later",
     );
     await swipe(page, row(page, "Q4 budget"), -0.45);
-    await later;
+    await settled(await later, row(page, "Contract renewal"));
 
     const done = page.waitForRequest(
       (req) =>
@@ -319,7 +329,7 @@ test.describe("phone 393×852", () => {
       (req) => req.method() === "POST" && new URL(req.url()).pathname === "/api/email/bulk",
     );
     await swipe(page, row(page, "Contract renewal"), 0.45);
-    await done;
+    await settled(await done, row(page, "Q4 budget"));
     const later = page.waitForRequest(
       (req) => req.method() === "POST" && new URL(req.url()).pathname === "/api/email/e-2/later",
     );
