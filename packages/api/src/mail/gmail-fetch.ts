@@ -597,8 +597,24 @@ export async function fetchGmailThread(
   }
 }
 
+/**
+ * One read/star/label change made in Gmail, from a labelAdded or labelRemoved
+ * history record. `labelIds` is the message's full label list after the change
+ * when Gmail sent it (its docs say history messages typically carry only id and
+ * threadId), otherwise null and the change is `added`/`removed`.
+ */
+export interface GmailLabelEvent {
+  gmailId: string;
+  added: string[];
+  removed: string[];
+  labelIds: string[] | null;
+}
+
 export interface GmailHistoryResult {
   emails: GmailRawEmail[];
+  // Label changes on messages NOT fetched in full in this slice, in history
+  // (chronological) order. A fetched message's details are newer than its events.
+  labelEvents: GmailLabelEvent[];
   // The account's current Gmail historyId AFTER this slice; store it as the next
   // watermark. Null when Gmail returned no historyId (nothing to advance to).
   newHistoryId: string | null;
@@ -612,8 +628,10 @@ export interface GmailHistoryResult {
  * `startHistoryId`, list every message ADDED to INBOX since then (paginating
  * `messagesAdded` across `nextPageToken`) and return full parsed details for
  * each unique id — the messages a top-30 `messages.list` snapshot would drop
- * when >30 arrive between syncs. Returns null on a no-auth/auth failure (flags a
- * primary reconnect only when no linked authClient was passed).
+ * when >30 arrive between syncs. The same pages carry the INBOX messages' label
+ * changes (read, star, labels), returned as `labelEvents` at no extra request.
+ * Returns null on a no-auth/auth failure (flags a primary reconnect only when no
+ * linked authClient was passed).
  */
 export async function fetchGmailHistory(
   userId: string,
@@ -628,6 +646,7 @@ export async function fetchGmailHistory(
   const gmail = google.gmail({ version: "v1", auth });
 
   const ids = new Set<string>();
+  const labelEvents: GmailLabelEvent[] = [];
   let newHistoryId: string | null = null;
   try {
     let pageToken: string | undefined;
@@ -635,7 +654,7 @@ export async function fetchGmailHistory(
       const res = await gmail.users.history.list({
         userId: "me",
         startHistoryId,
-        historyTypes: ["messageAdded"],
+        historyTypes: ["messageAdded", "labelAdded", "labelRemoved"],
         labelId: "INBOX",
         pageToken,
       });
@@ -644,6 +663,7 @@ export async function fetchGmailHistory(
           const id = added.message?.id;
           if (id) ids.add(id);
         }
+        labelEvents.push(...labelEventsOf(record));
       }
       if (res.data.historyId) newHistoryId = res.data.historyId;
       pageToken = res.data.nextPageToken || undefined;
@@ -652,7 +672,7 @@ export async function fetchGmailHistory(
     // startHistoryId aged out of Gmail's ~7-day retention: expected, not an
     // error — signal the caller to snapshot + re-baseline.
     if (isGoogleNotFoundError(err)) {
-      return { emails: [], newHistoryId: null, expired: true };
+      return { emails: [], labelEvents: [], newHistoryId: null, expired: true };
     }
     if (isGoogleAuthError(err)) {
       // Only touch the PRIMARY token when this used it (see fetchGmailEmails).
@@ -663,7 +683,41 @@ export async function fetchGmailHistory(
   }
 
   const emails = await fetchMessageDetails(gmail, [...ids], userId);
-  return { emails, newHistoryId, expired: false };
+  return {
+    emails,
+    labelEvents: labelEvents.filter((event) => !ids.has(event.gmailId)),
+    newHistoryId,
+    expired: false,
+  };
+}
+
+/** The label changes in one history record, in the order Gmail listed them. */
+function labelEventsOf(record: gmail_v1.Schema$History): GmailLabelEvent[] {
+  const events: GmailLabelEvent[] = [];
+  for (const change of record.labelsAdded || []) {
+    const event = labelEventOf(change, "added");
+    if (event) events.push(event);
+  }
+  for (const change of record.labelsRemoved || []) {
+    const event = labelEventOf(change, "removed");
+    if (event) events.push(event);
+  }
+  return events;
+}
+
+function labelEventOf(
+  change: gmail_v1.Schema$HistoryLabelAdded | gmail_v1.Schema$HistoryLabelRemoved,
+  kind: "added" | "removed",
+): GmailLabelEvent | null {
+  const gmailId = change.message?.id;
+  if (!gmailId) return null;
+  const labels = change.labelIds ?? [];
+  return {
+    gmailId,
+    added: kind === "added" ? labels : [],
+    removed: kind === "removed" ? labels : [],
+    labelIds: change.message?.labelIds ?? null,
+  };
 }
 
 /**

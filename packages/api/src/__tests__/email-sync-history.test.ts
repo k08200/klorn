@@ -49,6 +49,17 @@ vi.mock("../db.js", () => {
 
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 
+const applyHistoryLabelEvents = vi.fn(async () => 0);
+vi.mock("../mail/history-label-sync.js", () => ({
+  applyHistoryLabelEvents: (...a: unknown[]) => applyHistoryLabelEvents(...a),
+}));
+
+const captureDbFailure = vi.fn();
+vi.mock("../report-db-failure.js", () => ({
+  logDbFailure: vi.fn(),
+  captureDbFailure: (...a: unknown[]) => captureDbFailure(...a),
+}));
+
 function raw(id: string): GmailRawEmail {
   return {
     gmailId: id,
@@ -242,6 +253,60 @@ describe("syncEmails — incremental sync (stored watermark)", () => {
 
     await expect(syncEmails("user-1", 30)).rejects.toThrow("Gmail not connected");
     expect(userTokenUpdateMany).not.toHaveBeenCalled();
+  });
+});
+
+describe("syncEmails — read/star changes from the history slice", () => {
+  const readInGmail = { gmailId: "a", added: [], removed: ["UNREAD"], labelIds: null };
+
+  it("applies the slice's label changes to this account's rows, then advances", async () => {
+    userTokenFindFirst.mockResolvedValue({ historyId: "1000" });
+    fetchGmailHistory.mockResolvedValue({
+      emails: [],
+      labelEvents: [readInGmail],
+      newHistoryId: "1040",
+      expired: false,
+    });
+
+    await syncEmails("user-1", 30);
+
+    expect(applyHistoryLabelEvents).toHaveBeenCalledWith("user-1", null, [readInGmail]);
+    expect(watermarkWrites()).toHaveLength(1);
+  });
+
+  it("scopes a linked inbox's label changes to that inbox", async () => {
+    linkedFindFirst.mockResolvedValue({ historyId: "500" });
+    fetchGmailHistory.mockResolvedValue({
+      emails: [],
+      labelEvents: [readInGmail],
+      newHistoryId: "540",
+      expired: false,
+    });
+
+    await syncEmails("user-1", 30, undefined, {
+      id: "acct-1",
+      email: "work@example.com",
+      client: {} as never,
+    });
+
+    expect(applyHistoryLabelEvents).toHaveBeenCalledWith("user-1", "acct-1", [readInGmail]);
+  });
+
+  it("still stores new mail and advances when applying label changes fails, and reports it", async () => {
+    userTokenFindFirst.mockResolvedValue({ historyId: "1000" });
+    fetchGmailHistory.mockResolvedValue({
+      emails: [raw("a")],
+      labelEvents: [readInGmail],
+      newHistoryId: "1040",
+      expired: false,
+    });
+    applyHistoryLabelEvents.mockRejectedValueOnce(new Error("db down"));
+
+    const result = await syncEmails("user-1", 30);
+
+    expect(result.newCount).toBe(1);
+    expect(watermarkWrites()).toHaveLength(1);
+    expect(captureDbFailure).toHaveBeenCalledTimes(1);
   });
 });
 
