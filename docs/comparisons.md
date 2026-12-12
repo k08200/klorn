@@ -7,7 +7,13 @@ out of date, so check each product's website.
 
 ## In short
 
-Klorn focuses on triage. It sorts mail into five lanes and stores a reason when
+Klorn's main workflow is narrow: it shows which customers are waiting on a reply
+from Gmail today, and keeps a quote request listed until it sees your actual
+quote reply in the same Gmail thread. The [README](../README.md) describes this
+flow and its one end-to-end check on hosted Klorn
+([#1938](https://github.com/k08200/klorn/pull/1938)).
+
+Klorn also sorts mail into five lanes and stores a reason when
 it judges an email. If you repeatedly move a sender's mail to `PUSH` or
 `QUEUE`, it can learn to do the same. Some features can act for you. The
 [README](../README.md#what-klorn-can-send) explains what Klorn can send, and
@@ -17,13 +23,13 @@ its limits.
 
 | | **Klorn** | Superhuman | Shortwave | Fyxer |
 | --- | --- | --- | --- | --- |
-| Main focus | Sorting mail into five lanes: `PUSH`, `MEETING`, `QUEUE`, `INFO` and `SILENT` | Fast email client with AI features | Email client with AI search and chat | AI assistant that drafts replies |
+| Main focus | Tracking Gmail customer requests and quote replies that are due today. Also sorts mail into five lanes: `PUSH`, `MEETING`, `QUEUE`, `INFO` and `SILENT` | Fast email client with AI features | Email client with AI search and chat | AI assistant that drafts replies |
 | Reasons and learning | Stores a reason when it judges mail. Some screens don't show it. Repeated moves to `PUSH` or `QUEUE` can create a shortcut for that sender | — | — | — |
 | Automatic replies | Optional, through rules you create or `AUTO` mode. You don't review each reply. [Checks and limits](../README.md#what-klorn-can-send) | — | — | Drafts for you to review |
 | Meetings | Checks proposed times for conflicts and suggests other times, using the calendar data it has. It may not have the sender's calendar | Calendar features | Calendar | — |
 | Source and hosting | AGPLv3. You can self-host the web app and API. The Windows app works only with the hosted service | Closed source | Closed source | Closed source |
 | AI spending | Daily limits on AI that runs on Klorn's key. If you use your own key, your provider bills you | Subscription | Subscription | Subscription |
-| MCP | Can read mail and calendar events, classify mail and create briefings. It can't send, delete or archive mail. A briefing can save a note and notify you. [More about MCP](../README.md#mcp) | — | — | — |
+| MCP | On hosted Klorn, verified access is read-only and uses an API key on the Pro plan. It can read mail, calendar events and the Today queue of due customer and quote replies ([#1938](https://github.com/k08200/klorn/pull/1938)). It can't send, delete or archive mail. Write tools exist only on self-hosted servers that set `MCP_WRITE_TOOLS_ENABLED`. [More about MCP](../README.md#mcp) | — | — | — |
 | Platforms | Web, Mac and Windows beta. [Supported accounts](../README.md#accounts) depend on the server's settings | macOS, iOS, web | Web, mobile | Works with Gmail and Outlook |
 
 "—" means this page doesn't compare that feature. It doesn't mean the product
