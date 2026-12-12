@@ -15,8 +15,9 @@ import { CHAT_TOOL_NAMES } from "../agentcore/chat-engine.js";
 import { ALL_TOOLS, isToolAllowedForPlan } from "../agentcore/tool-executor.js";
 import { teamModeEnabled } from "../config.js";
 import { CREATE_DRAFT_TOOL } from "../mcp/create-draft.js";
+import { LIST_CUSTOMER_REPLIES_TOOL } from "../mcp/list-customer-replies.js";
 import { SET_TIER_TOOL } from "../mcp/set-tier.js";
-import { MCP_WRITE_TOOL_NAMES, mcpToolDefs } from "../mcp/tool-gate.js";
+import { isReadOnlyTool, MCP_WRITE_TOOL_NAMES, mcpToolDefs } from "../mcp/tool-gate.js";
 import { WRITE_TOOL_SUCCESS } from "../mcp/write-call.js";
 
 const markReadDef = () => ALL_TOOLS.filter((t) => t.function.name === "mark_read");
@@ -32,6 +33,13 @@ function legacyMcpToolDefs(plan: string) {
       isToolAllowedForPlan(tool.function.name, plan),
   );
 }
+
+/** The one addition to the legacy read set: the MCP-only Today queue, for plans that may read mail. */
+const customerRepliesFor = (plan: string) =>
+  isToolAllowedForPlan("list_emails", plan) ? [LIST_CUSTOMER_REPLIES_TOOL] : [];
+
+/** The read set every key sees on `plan`: the legacy set, then list_customer_replies. */
+const readToolsFor = (plan: string) => [...legacyMcpToolDefs(plan), ...customerRepliesFor(plan)];
 
 /** The write tools a read_write key sees on `plan` with the flag on, in gate order. */
 const writeToolsFor = (plan: string) => [
@@ -137,23 +145,24 @@ describe("literal tool lists per plan (team mode off) — written out, not deriv
     "classify_emails",
     "list_events",
     "check_calendar_conflicts",
+    "list_customer_replies",
   ];
 
   for (const plan of ["FREE", "PRO"]) {
-    it(`${plan}: read key, flag off -> the eight read tools`, () => {
+    it(`${plan}: read key, flag off -> the eight read tools, then list_customer_replies`, () => {
       expect(names(mcpToolDefs(plan, "read"))).toEqual(PAID_OR_FREE_READ);
     });
 
-    it(`${plan}: read_write key, flag off -> still the eight read tools`, () => {
+    it(`${plan}: read_write key, flag off -> still the eight read tools, then list_customer_replies`, () => {
       expect(names(mcpToolDefs(plan, "read_write"))).toEqual(PAID_OR_FREE_READ);
     });
 
-    it(`${plan}: read key, flag on -> still the eight read tools`, () => {
+    it(`${plan}: read key, flag on -> still the eight read tools, then list_customer_replies`, () => {
       vi.stubEnv("MCP_WRITE_TOOLS_ENABLED", "true");
       expect(names(mcpToolDefs(plan, "read"))).toEqual(PAID_OR_FREE_READ);
     });
 
-    it(`${plan}: read_write key, flag on -> the eight read tools, then mark_read, then set_tier${
+    it(`${plan}: read_write key, flag on -> the read tools, then mark_read, then set_tier${
       DRAFT_PLANS.has(plan) ? ", then create_draft" : " (no create_draft: no email_write)"
     }`, () => {
       vi.stubEnv("MCP_WRITE_TOOLS_ENABLED", "true");
@@ -185,7 +194,52 @@ describe("literal tool lists per plan (team mode off) — written out, not deriv
       "classify_emails",
       "list_events",
       "check_calendar_conflicts",
+      "list_customer_replies",
     ]);
+  });
+});
+
+describe("list_customer_replies — MCP-only read tool", () => {
+  it("is in no other surface and is not a write tool", () => {
+    expect(names(ALL_TOOLS)).not.toContain("list_customer_replies");
+    expect(CHAT_TOOL_NAMES.has("list_customer_replies")).toBe(false);
+    expect(TOOL_RISK_LEVELS.has("list_customer_replies")).toBe(false);
+    expect(MCP_WRITE_TOOL_NAMES.has("list_customer_replies")).toBe(false);
+    expect(Object.keys(WRITE_TOOL_SUCCESS)).not.toContain("list_customer_replies");
+  });
+
+  it("is announced read-only", () => {
+    expect(isReadOnlyTool("list_customer_replies")).toBe(true);
+  });
+
+  it("is plan-gated exactly like list_emails, for every plan", () => {
+    for (const plan of ["FREE", "PRO", "TEAM", "ENTERPRISE", "NO_SUCH_PLAN"]) {
+      for (const permission of ["read", "read_write"] as const) {
+        expect(names(mcpToolDefs(plan, permission)).includes("list_customer_replies"), plan).toBe(
+          names(mcpToolDefs(plan, permission)).includes("list_emails"),
+        );
+      }
+    }
+  });
+
+  it("takes only an optional cursor of 1 to 64 characters and rejects other arguments", () => {
+    const params = LIST_CUSTOMER_REPLIES_TOOL.function.parameters as {
+      required?: string[];
+      additionalProperties: boolean;
+      properties: Record<string, { type: string; minLength: number; maxLength: number }>;
+    };
+    expect(params.required).toBeUndefined();
+    expect(params.additionalProperties).toBe(false);
+    expect(Object.keys(params.properties)).toEqual(["cursor"]);
+    expect(params.properties.cursor).toMatchObject({ type: "string", minLength: 1, maxLength: 64 });
+  });
+
+  it("describes the Today queue, overdue rows and pagination", () => {
+    const { description } = LIST_CUSTOMER_REPLIES_TOOL.function;
+    expect(description).toContain("Today");
+    expect(description).toContain("overdue");
+    expect(description).toContain("nextCursor");
+    expect(description).toContain("gmailCheckIncomplete");
   });
 });
 
@@ -267,20 +321,24 @@ describe("mcpToolDefs(plan, permission) — flag x permission x plan", () => {
           permission === "read_write" && flag.value === "true" && plan !== "NO_SUCH_PLAN";
         it(`plan=${plan} flag=${flag.label} permission=${permission} -> ${describeSet(plan, writesVisible)}`, () => {
           if (flag.value !== undefined) vi.stubEnv("MCP_WRITE_TOOLS_ENABLED", flag.value);
-          const legacy = legacyMcpToolDefs(plan);
+          const read = readToolsFor(plan);
           const got = mcpToolDefs(plan, permission);
-          const expected = writesVisible ? [...legacy, ...writeToolsFor(plan)] : legacy;
-          // Byte-identical: same definitions, same order, same serialisation.
+          const expected = writesVisible ? [...read, ...writeToolsFor(plan)] : read;
+          // Byte-identical: the legacy definitions unchanged and in order, plus
+          // only list_customer_replies after them.
           expect(JSON.stringify(got)).toBe(JSON.stringify(expected));
         });
       }
     }
   }
 
-  it("read keys and flag OFF give today's eight tools, byte for byte (team mode off)", () => {
-    expect(names(mcpToolDefs("PRO", "read"))).toEqual(READ_TOOLS_TEAM_OFF);
+  it("read keys and flag OFF give today's eight tools byte for byte, then only list_customer_replies (team mode off)", () => {
+    expect(names(mcpToolDefs("PRO", "read"))).toEqual([
+      ...READ_TOOLS_TEAM_OFF,
+      "list_customer_replies",
+    ]);
     expect(JSON.stringify(mcpToolDefs("PRO", "read"))).toBe(
-      JSON.stringify(legacyMcpToolDefs("PRO")),
+      JSON.stringify([...legacyMcpToolDefs("PRO"), LIST_CUSTOMER_REPLIES_TOOL]),
     );
   });
 

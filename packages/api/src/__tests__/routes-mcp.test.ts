@@ -165,6 +165,7 @@ describe("POST /api/mcp", () => {
       "read_email",
       "classify_emails",
       "get_current_time",
+      "list_customer_replies",
     ]);
     for (const tool of hinted) expect(tool.annotations).toEqual({ readOnlyHint: true });
     expect(tools.map((tool) => tool.name)).toContain("mark_read");
@@ -290,6 +291,8 @@ describe("mcpRateLimitKey", () => {
 
 /** The tools MCP served before A2a, in registry order (mocked registry above). */
 const LEGACY_TOOL_NAMES = ["list_emails", "read_email", "classify_emails", "get_current_time"];
+/** Every read tool MCP lists: the legacy ones plus the MCP-only list_customer_replies. */
+const READ_TOOL_NAMES = [...LEGACY_TOOL_NAMES, "list_customer_replies"];
 const ALL_MOCK_TOOL_NAMES = [
   "list_emails",
   "read_email",
@@ -375,18 +378,18 @@ describe("MCP write gate — ListTools (flag x permission)", () => {
   beforeEach(setupKeys);
 
   it("flag OFF: a stored read_write key lists exactly today's tools", async () => {
-    expect(await toolNames("rw")).toEqual(LEGACY_TOOL_NAMES);
+    expect(await toolNames("rw")).toEqual(READ_TOOL_NAMES);
   });
 
   it("flag ON: a read key still lists exactly today's tools", async () => {
     vi.stubEnv("MCP_WRITE_TOOLS_ENABLED", "true");
-    expect(await toolNames("read")).toEqual(LEGACY_TOOL_NAMES);
+    expect(await toolNames("read")).toEqual(READ_TOOL_NAMES);
   });
 
   it("flag ON: a read_write key additionally lists mark_read (its ALL_TOOLS definition) then set_tier and create_draft (MCP-only)", async () => {
     vi.stubEnv("MCP_WRITE_TOOLS_ENABLED", "true");
     expect(await toolNames("rw")).toEqual([
-      ...LEGACY_TOOL_NAMES,
+      ...READ_TOOL_NAMES,
       "mark_read",
       "set_tier",
       "create_draft",
@@ -406,7 +409,7 @@ describe("MCP write gate — ListTools (flag x permission)", () => {
     vi.stubEnv("MCP_WRITE_TOOLS_ENABLED", "true");
     expect(await toolNames("rw")).toContain("mark_read");
     vi.stubEnv("MCP_WRITE_TOOLS_ENABLED", "false");
-    expect(await toolNames("rw")).toEqual(LEGACY_TOOL_NAMES);
+    expect(await toolNames("rw")).toEqual(READ_TOOL_NAMES);
   });
 });
 

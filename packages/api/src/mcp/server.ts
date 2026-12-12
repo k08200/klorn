@@ -6,7 +6,8 @@
  * LOW-risk (one bounded exception: generate_briefing may create the day's
  * briefing notification — deduped to at most one push per user per day). Execution reuses executeToolCall — same result caps, and the
  * floor-action hard stop (send_email needs a verified receipt) stays as the
- * second layer under the whitelist.
+ * second layer under the whitelist. The MCP-only read tool list_customer_replies
+ * runs its own executor (list-customer-replies.ts) over the Today queue.
  *
  * A key with read_write permission (MCP_WRITE_TOOLS_ENABLED on) additionally
  * gets the MCP-only write set — see tool-gate.ts. Every call to a write tool is
@@ -17,6 +18,10 @@ import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import { executeToolCall } from "../agentcore/tool-executor.js";
 import { toolFailure } from "../agentcore/tool-failure.js";
+import {
+  LIST_CUSTOMER_REPLIES_TOOL_NAME,
+  runListCustomerReplies,
+} from "./list-customer-replies.js";
 import type { McpPrincipal } from "./principal.js";
 import { isMcpWriteTool, isReadOnlyTool, mcpToolDefs } from "./tool-gate.js";
 import { errorResult, type McpToolResult, textResult, unknownToolResult } from "./tool-result.js";
@@ -82,6 +87,10 @@ export function buildMcpServer(userId: string, plan: string, key: McpKeyContext)
     }
     if (isMcpWriteTool(name)) {
       return runMcpWriteCall({ userId, apiKeyId: key.keyId, name, args });
+    }
+    // The user is the authenticated closure's, never an argument.
+    if (name === LIST_CUSTOMER_REPLIES_TOOL_NAME) {
+      return runListCustomerReplies(userId, args);
     }
     return runReadTool(userId, name, args);
   });

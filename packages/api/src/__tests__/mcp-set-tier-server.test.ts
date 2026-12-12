@@ -94,7 +94,11 @@ describe("a key that cannot write never sees set_tier", () => {
     it(`${label}: not listed, answered exactly like an unknown tool, nothing written`, async () => {
       if (flag) vi.stubEnv("MCP_WRITE_TOOLS_ENABLED", flag);
       const client = await connect(permission);
-      expect(await toolNames(client)).toEqual(["list_emails", "read_email"]);
+      expect(await toolNames(client)).toEqual([
+        "list_emails",
+        "read_email",
+        "list_customer_replies",
+      ]);
       const result = await client.callTool({
         name: "set_tier",
         arguments: { email_id: "email-db-1", tier: "PUSH" },
@@ -139,6 +143,7 @@ describe("a read_write key with the flag on", () => {
     expect(await toolNames(client)).toEqual([
       "list_emails",
       "read_email",
+      "list_customer_replies",
       "mark_read",
       "set_tier",
       "create_draft",

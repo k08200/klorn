@@ -166,7 +166,7 @@ describe("a key that cannot write never sees create_draft", () => {
 describe("flag off: every tool list and result is what main served", () => {
   it("a read_write key lists only the read tools and read results are untouched", async () => {
     const client = await connect("read_write");
-    expect(await toolNames(client)).toEqual(["list_emails", "read_email"]);
+    expect(await toolNames(client)).toEqual(["list_emails", "read_email", "list_customer_replies"]);
     expect(await client.callTool({ name: "list_emails", arguments: {} })).toEqual({
       content: [{ type: "text", text: LIST_RAW }],
     });
@@ -182,6 +182,7 @@ describe("a read_write key with the flag on", () => {
     expect(await toolNames(client)).toEqual([
       "list_emails",
       "read_email",
+      "list_customer_replies",
       "mark_read",
       "set_tier",
       "create_draft",
