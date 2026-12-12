@@ -145,20 +145,23 @@ export async function createPaddleCheckout(opts: {
 
 /**
  * Schedule the subscription to end at the period boundary and return the date
- * access stops (scheduled_change.effective_at). Always "next_billing_period",
- * never immediate — the refund policy promises access until the end of the
- * period already paid for, and for a trial this lands on the trial end so a
- * canceled trial is never charged.
+ * access stops (scheduled_change.effective_at). "next_billing_period" by
+ * default: the refund policy promises access until the end of the period
+ * already paid for, and for a trial this lands on the trial end so a canceled
+ * trial is never charged. Only account deletion passes "immediately"
+ * (billing/cancel-on-account-deletion.ts): the account is gone, Paddle refuses
+ * a period-end cancel on a paused subscription, and keeps collecting a
+ * past_due one's overdue payment until the period ends.
  */
 export async function cancelPaddleSubscription(
   subscriptionId: string,
-  opts: { timeoutMs?: number } = {},
+  opts: { timeoutMs?: number; effectiveFrom?: "next_billing_period" | "immediately" } = {},
 ): Promise<{ effectiveAt: string | null }> {
   const data = (await paddleFetch(
     `/subscriptions/${encodeURIComponent(subscriptionId)}/cancel`,
-    { effective_from: "next_billing_period" },
+    { effective_from: opts.effectiveFrom ?? "next_billing_period" },
     "POST",
-    opts,
+    { timeoutMs: opts.timeoutMs },
   )) as {
     data?: {
       scheduled_change?: { effective_at?: string | null } | null;
