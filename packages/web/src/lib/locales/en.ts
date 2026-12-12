@@ -265,6 +265,27 @@ const en: Record<string, string> = {
   "today.customerReplies.older": "Check older customer mail",
   "today.customerReplies.quote.awaitingQuote": "Quote requested, not sent yet",
   "today.customerReplies.quote.unverified": "Couldn't verify whether a quote was sent",
+  "today.customerReplies.undated.needsReview": "Deadline needs review",
+  "today.customerReplies.undated.set": "Set deadline",
+  "today.customerReplies.undated.input": "Deadline date and time",
+  "today.customerReplies.undated.timeZone": "Time zone: {zone}",
+  "today.customerReplies.undated.zoneMismatch":
+    "Enter the time in {zone}, this browser's time zone. Deadlines above are shown in {display}.",
+  "today.customerReplies.undated.save": "Save",
+  "today.customerReplies.undated.cancel": "Cancel",
+  "today.customerReplies.undated.required": "Enter a date and time.",
+  "today.customerReplies.undated.gap":
+    "This time doesn't exist in {zone} because of a daylight saving change. Choose another time.",
+  "today.customerReplies.undated.ambiguous":
+    "This time occurs twice in {zone} because of a daylight saving change. Choose a time outside the repeated hour.",
+  "today.customerReplies.undated.saveError":
+    "Couldn't save the deadline. Select Save to try again.",
+  "today.customerReplies.undated.notFound":
+    "This request changed or is no longer open, so the deadline wasn't saved. Today is refreshing.",
+  "today.customerReplies.undated.saved": "Deadline saved: {when}.",
+  "today.customerReplies.undated.savedLater":
+    "Deadline saved for {when}. This request will appear in Today when it's due.",
+  "today.customerReplies.undated.dismiss": "Dismiss",
   "today.mail.error": "Could not load this lane.",
   "today.mail.sample": "This is sample mail, not your own.",
   "today.mail.more": "{count} more in Mail",

@@ -38,6 +38,43 @@ const QUOTE_AFTER_DEADLINE = /^\s+with\s+(?:a|an|the|your)\s+(?:quote|quotation|
 const KOREAN_QUOTE_REQUEST =
   /^\s*견적(?:서)?(?:을|를)?\s*(?:(?:회신|답장|제출)\s*(?:부탁|해\s*주)|(?:보내|주|알려)\s*(?:주세|주실|주시면|실\s*수|세요)|부탁(?:드리|해))/;
 const KOREAN_QUOTE_BEFORE_DEADLINE = /^견적(?:서)?(?:을|를|은|는)?\s*$/;
+
+// Words that would carry a deadline (or a conditional) inside an undated
+// request's scope; a scope with any of them is never read as "no date".
+const DEADLINE_WORDS =
+  "by|before|no|later|within|due|deadline|asap|today|tonight|tomorrow|eod|eow|cob";
+// The same bounded "for [scope]" as QUOTE_SCOPE, without deadline wording.
+// One bounded scope word: no clause punctuation, never chaining another action
+// (and/then/also/...), opening another clause (if/after/...) or naming a time.
+const UNDATED_SCOPE_WORD = `(?:\\s+(?!(?:and|then|also|plus|or|please|${CLAUSE_STOP}|${DEADLINE_WORDS})\\b)[^\\s,;:!?()]*[^\\s,;:!?().])`;
+const UNDATED_QUOTE_SCOPE = `(?:\\s+for${UNDATED_SCOPE_WORD}{1,8})?`;
+// An optional opening greeting of at most two more words, closed by a comma
+// ("Hi,", "Hi team,", "Good morning Sam,").
+const UNDATED_GREETING =
+  "(?:(?:hi|hello|hey|dear|good\\s+(?:morning|afternoon|evening))(?:\\s+[A-Za-z'’.-]+){0,2}\\s*,\\s*)?";
+const QUOTE_NOUN = "(?:quote|quotation|estimate)";
+// Explicit positive requests, read only for undated quotes (the dated reader
+// keeps QUOTE_LEAD): "send us a quote for …", "can I get a quote for …",
+// "I'd like a quote for …" and "could you quote the …".
+const UNDATED_LEAD = [
+  `${QUOTE_LEAD}${UNDATED_QUOTE_SCOPE}`,
+  `(?:can|could|may)\\s+(?:i|we)\\s+(?:please\\s+)?(?:get|have|request)\\s+(?:a|an)\\s+${QUOTE_NOUN}${UNDATED_QUOTE_SCOPE}`,
+  `(?:i|we)(?:\\s+would|['’]d)\\s+like\\s+(?:to\\s+(?:get|request)\\s+)?(?:a|an)\\s+${QUOTE_NOUN}${UNDATED_QUOTE_SCOPE}`,
+  `(?:please\\s+|(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)quote\\s+(?:(?:me|us)\\s+)?(?:(?:for|on)\\s+)?(?:the|a|an|our|my)${UNDATED_SCOPE_WORD}{1,8}`,
+].join("|");
+// A whole sentence that is only an English quote request: an optional
+// greeting, the lead (with its scope), an
+// optional courtesy word, then nothing but a full stop.
+const UNDATED_QUOTE = new RegExp(
+  `^${UNDATED_GREETING}(?:${UNDATED_LEAD})(?:\\s*,?\\s*(?:please|thanks|thank you))?[\\s.]*$`,
+  "i",
+);
+// A whole sentence that is only a Korean quote request ("견적 부탁드립니다",
+// "주방 견적서 보내주세요"). Up to three scope words may precede 견적; none may end
+// like a conditional or time clause (…면, …때, …후, …전, …까지).
+const KOREAN_UNDATED_QUOTE =
+  /^(?:[가-힣A-Za-z0-9]+(?<![면때후전지])\s+){0,3}견적(?:서)?(?:을|를)?\s*(?:(?:보내|회신해|제출해|공유해|알려)\s*주(?:세요|십시오|시기\s*바랍니다|시겠어요|실\s*수\s*있을까요|실\s*수\s*있나요)|(?:부탁|요청)\s*(?:드립니다|드려요|합니다|해요|드리겠습니다))[\s.~]*$/;
+const KOREAN_DEADLINE = /까지/;
 const EXPLICIT_ZONE =
   /\b(?:UTC|GMT|[ECMP][SD]?T|KST|JST|CET|CEST|BST|IST)\b|\b(?:Eastern|Central|Mountain|Pacific|Korea)\s+(?:standard\s+|daylight\s+)?time\b|[+-]\d{2}:?\d{2}\b|한국\s*(?:시간|표준시)|미국\s*(?:동부|서부)\s*시간/i;
 const ZONE_JOIN = "(?:[/(]\\s*|or\\s+|[-–—]\\s*)?";
@@ -124,6 +161,17 @@ export interface CustomerReplyDeadline {
   quote: boolean;
 }
 
+/**
+ * What a customer mail asks for:
+ * - "dated": a request with a readable deadline (as customerReplyDeadline reads
+ *   it, except that an explicit undated quote request outranks a generic one).
+ * - "undated": a clear quote request whose deadline is missing, or written but
+ *   not readable as a single instant. The reason is the request sentence.
+ */
+export type CustomerRequest =
+  | { kind: "dated"; due: CustomerReplyDeadline }
+  | { kind: "undated"; reason: string };
+
 // The first span decides; every other span must agree on the same instant.
 function settle(spans: readonly DeadlineSpan[], rejectExplicitZone: boolean) {
   const first = spans[0];
@@ -142,17 +190,22 @@ function settle(spans: readonly DeadlineSpan[], rejectExplicitZone: boolean) {
   return { reason: first.reason, deadline: first.deadline, dueAt };
 }
 
-export function customerReplyDeadline(
-  text: string,
+/** The mail's own (unquoted) sentences, whitespace-normalized, negated requests dropped. */
+function requestSentences(text: string) {
+  const original = text.slice(0, 16_000).split(QUOTE_BOUNDARY, 1)[0] ?? "";
+  return original
+    .split(/\r?\n|[;!?。！？]+\s*|(?<!\b[ap]\.m)\.\s+(?=[A-Z가-힣])/i)
+    .map((sentence) => sentence.replace(/\s+/g, " ").trim())
+    .filter((reason) => reason && !NEGATED_REQUEST.test(reason));
+}
+
+function deadlineSpans(
+  sentences: readonly string[],
   referenceDate: Date,
   timeZone: string,
-  quoteOnly = false,
-): CustomerReplyDeadline | null {
-  const original = text.slice(0, 16_000).split(QUOTE_BOUNDARY, 1)[0] ?? "";
-  const sentences = original.split(/\r?\n|[;!?。！？]+\s*|(?<!\b[ap]\.m)\.\s+(?=[A-Z가-힣])/i);
-  const spans = sentences.flatMap((sentence): DeadlineSpan[] => {
-    const reason = sentence.replace(/\s+/g, " ").trim();
-    if (NEGATED_REQUEST.test(reason)) return [];
+  quoteOnly: boolean,
+) {
+  return sentences.flatMap((reason): DeadlineSpan[] => {
     const dueSpans = findDueSpans(reason);
     return dueSpans.flatMap(({ phrase, start, end }, index) => {
       const prefix = reason.slice(0, start);
@@ -203,6 +256,69 @@ export function customerReplyDeadline(
       ];
     });
   });
+}
+
+/**
+ * The first sentence that is, as a whole, an explicit quote request carrying
+ * no date: a positive request lead, optional bounded scope, and no deadline
+ * phrase, deadline wording or conditional clause anywhere in the sentence.
+ * The mere absence of a parsed date never makes a sentence a request.
+ */
+function undatedQuoteSentence(sentences: readonly string[]) {
+  for (const reason of sentences) {
+    const request = UNDATED_QUOTE.test(reason) || KOREAN_UNDATED_QUOTE.test(reason);
+    if (!request || KOREAN_DEADLINE.test(reason) || findDueSpans(reason).length) continue;
+    return reason.slice(0, 240);
+  }
+  return null;
+}
+
+/**
+ * Classifies a customer mail. A quote request with a readable deadline is
+ * "dated" with that deadline; a quote request whose deadline is missing or not
+ * one instant is "undated", even when the mail also carries a dated generic
+ * reply request (the quote outranks it). Only a mail without any explicit
+ * quote request falls back to the generic dated reply (as
+ * customerReplyDeadline reads it); anything else is null.
+ */
+export function classifyCustomerRequest(
+  text: string,
+  referenceDate: Date,
+  timeZone: string,
+  quoteOnly = false,
+): CustomerRequest | null {
+  const sentences = requestSentences(text);
+  const spans = deadlineSpans(sentences, referenceDate, timeZone, quoteOnly);
+  const quoteSpans = spans.filter(({ quote }) => quote);
+  if (quoteSpans.length) {
+    // A quote request keeps the quote's own deadline even when a labelled
+    // customer also asked for a generic reply earlier in the same mail.
+    const due = settle(quoteSpans, quoteOnly);
+    if (due) return { kind: "dated", due: { ...due, quote: true } };
+    // The quote request is explicit, only its deadline is not one instant.
+    const first = quoteSpans[0];
+    return first ? { kind: "undated", reason: first.reason } : null;
+  }
+  // An explicit quote request outranks a generic dated reply request in the
+  // same mail: the quote stays open (undated) until a quote is delivered, so an
+  // acknowledgement answering the generic request cannot close it.
+  // customerReplyDeadline (the legacy public reader) is unchanged.
+  const reason = undatedQuoteSentence(sentences);
+  if (reason !== null) return { kind: "undated", reason };
+  if (quoteOnly) return null;
+  // Requests without a quote keep the original first-deadline priority.
+  const due = settle(spans, false);
+  return due ? { kind: "dated", due: { ...due, quote: false } } : null;
+}
+
+export function customerReplyDeadline(
+  text: string,
+  referenceDate: Date,
+  timeZone: string,
+  quoteOnly = false,
+): CustomerReplyDeadline | null {
+  const sentences = requestSentences(text);
+  const spans = deadlineSpans(sentences, referenceDate, timeZone, quoteOnly);
   const quoteSpans = spans.filter(({ quote }) => quote);
   if (quoteSpans.length) {
     // A quote request keeps the quote's own deadline even when a labelled

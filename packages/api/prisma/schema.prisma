@@ -2073,6 +2073,8 @@ model EmailMessage {
   repliedAt               DateTime?
   /// When Today verified a human reply to this customer in the same Gmail thread.
   gmailCustomerReplyVerifiedAt DateTime?
+  /// The user's own deadline for an open Gmail quote request (Today). Null = none set.
+  gmailQuoteManualDueAt   DateTime?
   /// A reply Klorn drafted ahead of time (proactive-drafts.ts). Offered in the
   /// reading pane — never sent. proactiveDraftAt stamps the ATTEMPT (cap + retry guard).
   proactiveDraft          String?

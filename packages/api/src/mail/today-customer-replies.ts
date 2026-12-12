@@ -2,27 +2,47 @@ import type {
   CustomerRepliesResponse,
   CustomerReply,
   CustomerReplyQuoteStatus,
+  CustomerUndatedQuote,
 } from "@klorn/contract";
 import { type gmail_v1, google } from "googleapis";
 import { prisma } from "../db.js";
 import { escapeLikePattern } from "../db-like.js";
 import { isAutomatedSender } from "../judge/keyword-policy.js";
 import { Semaphore } from "../semaphore.js";
-import { localDayUtcRange } from "../time-zone.js";
+import { localDateKey, localDayUtcRange, localMinuteOfDay } from "../time-zone.js";
 import { getUserTimeZone } from "../user-timezone.js";
-import { customerReplyDeadline, QUOTE_SEARCH_TERMS } from "./customer-reply-deadline.js";
+import { classifyCustomerRequest, QUOTE_SEARCH_TERMS } from "./customer-reply-deadline.js";
 import { extractEmailAddress, splitAddressList } from "./email-address.js";
 import { resolveMailClient } from "./gmail.js";
 import { deliversQuote, readQuoteMessage } from "./gmail-quote-delivery.js";
 import { listSenderLabels } from "./sender-labels.js";
 import { reportSentError } from "./sent-errors.js";
 
-interface Candidate extends CustomerReply {
+interface CandidateDue {
+  deadline: string;
+  dueAt: string;
+  overdue: boolean;
+}
+
+interface Candidate {
+  emailId: string;
+  threadKey: string;
   gmailId: string;
   receivedAt: Date;
+  from: string;
   sender: string;
-  /** The tracked deadline asks for a quote; only a delivered quote completes it. */
+  subject: string;
+  reason: string;
+  /** Null for a quote request without a readable or user-set deadline. */
+  due: CandidateDue | null;
+  /** The tracked request asks for a quote; only a delivered quote completes it. */
   quote: boolean;
+  /**
+   * A quote request the user scheduled (manual deadline) after today. It takes
+   * part in choosing the thread's request, so an older request in the same
+   * thread cannot resurface in its place, but it is never shown before its day.
+   */
+  deferred: boolean;
 }
 
 interface Thread {
@@ -35,17 +55,15 @@ const PAGE_SIZE = 25;
 /** Upper bound on single-message quote proof reads per Gmail thread. */
 export const MAX_QUOTE_PROOFS_PER_THREAD = 3;
 
-const quoteMatches = ["body", "snippet", "subject"].map((field) => {
-  const contains = (term: string) => ({
+// Rows naming a quote at all. Whether one is really a (dated or undated)
+// quote request is decided by classifyCustomerRequest, never by this shortlist.
+const quoteMatches = ["body", "snippet", "subject"].map((field) => ({
+  OR: QUOTE_SEARCH_TERMS.map((term) => ({
     [field]: { contains: escapeLikePattern(term), mode: "insensitive" as const },
-  });
-  return {
-    AND: [
-      { OR: QUOTE_SEARCH_TERMS.map(contains) },
-      { OR: ["by", "before", "later", "까지"].map(contains) },
-    ],
-  };
-});
+  })),
+}));
+
+const EXCLUDED_LABELS = ["SENT", "DRAFT", "SPAM", "TRASH"];
 
 const address = (value: string) => extractEmailAddress(value).toLowerCase();
 const headers = (mail: gmail_v1.Schema$Message | undefined, name: string) =>
@@ -96,21 +114,51 @@ export function hasGmailCustomerReply(
   return !!context && messages.some((mail) => isCustomerReply(context, mail));
 }
 
-async function listCustomerMail(userId: string, cursor?: string) {
-  const [primary, linked, labels] = await Promise.all([
+/** The connected Gmail mailboxes: null = the primary account, else a linked inbox id. */
+async function connectedGmailInboxes(userId: string) {
+  const [primary, linked] = await Promise.all([
     prisma.userToken.findFirst({ where: { userId, provider: "google" }, select: { id: true } }),
     prisma.linkedInboxAccount.findMany({
       where: { userId, provider: "GOOGLE" },
       select: { id: true },
     }),
-    listSenderLabels(userId),
   ]);
-  const inboxes = [
+  return [
     ...(primary ? [{ linkedInboxAccountId: null }] : []),
     ...linked.map(({ id }) => ({ linkedInboxAccountId: id })),
   ];
+}
+
+type SenderLabels = Awaited<ReturnType<typeof listSenderLabels>>;
+
+function labelIndex(labels: SenderLabels) {
+  return new Map(labels.map((label) => [`${label.scope}:${label.value}`, label.category]));
+}
+
+const candidateSelect = {
+  id: true,
+  gmailId: true,
+  threadId: true,
+  linkedInboxAccountId: true,
+  from: true,
+  subject: true,
+  body: true,
+  snippet: true,
+  receivedAt: true,
+  category: true,
+  labels: true,
+  listUnsubscribeMailto: true,
+  listUnsubscribeUrl: true,
+  gmailQuoteManualDueAt: true,
+} as const;
+
+async function listCustomerMail(userId: string, cursor?: string) {
+  const [inboxes, labels] = await Promise.all([
+    connectedGmailInboxes(userId),
+    listSenderLabels(userId),
+  ]);
   if (!inboxes.length) return null;
-  const byLabel = new Map(labels.map((label) => [`${label.scope}:${label.value}`, label.category]));
+  const byLabel = labelIndex(labels);
   const customerMatches = labels
     .filter((label) => label.category === "customer")
     .map((label) => ({
@@ -124,7 +172,7 @@ async function listCustomerMail(userId: string, cursor?: string) {
       userId,
       threadId: { not: null },
       gmailCustomerReplyVerifiedAt: null,
-      NOT: { labels: { hasSome: ["SENT", "DRAFT", "SPAM", "TRASH"] } },
+      NOT: { labels: { hasSome: EXCLUDED_LABELS } },
       AND: [
         { OR: inboxes },
         {
@@ -139,21 +187,7 @@ async function listCustomerMail(userId: string, cursor?: string) {
     orderBy: [{ receivedAt: "desc" }, { id: "desc" }],
     take: PAGE_SIZE + 1,
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-    select: {
-      id: true,
-      gmailId: true,
-      threadId: true,
-      linkedInboxAccountId: true,
-      from: true,
-      subject: true,
-      body: true,
-      snippet: true,
-      receivedAt: true,
-      category: true,
-      labels: true,
-      listUnsubscribeMailto: true,
-      listUnsubscribeUrl: true,
-    },
+    select: candidateSelect,
   });
   return { rows, byLabel };
 }
@@ -172,47 +206,171 @@ function replySender(
   return { sender, quoteOnly };
 }
 
+interface RequestRow {
+  threadId: string | null;
+  from: string;
+  subject: string;
+  body: string | null;
+  snippet: string | null;
+  receivedAt: Date;
+  category: string | null;
+  labels: string[];
+  listUnsubscribeMailto: string | null;
+  listUnsubscribeUrl: string | null;
+}
+
+/**
+ * What an inbound Gmail row asks of the user, or null when it is not a
+ * tracked request. Undated quote requests never come from promotions.
+ */
+function readRequest(row: RequestRow, byLabel: ReadonlyMap<string, string>, timeZone: string) {
+  if (!row.threadId || row.listUnsubscribeMailto || row.listUnsubscribeUrl) return null;
+  if (row.labels.some((label) => EXCLUDED_LABELS.includes(label))) return null;
+  const identity = replySender(row, byLabel);
+  if (!identity) return null;
+  const request = classifyCustomerRequest(
+    row.body || row.snippet || row.subject,
+    row.receivedAt,
+    timeZone,
+    identity.quoteOnly,
+  );
+  if (!request) return null;
+  if (request.kind === "undated" && row.labels.includes("CATEGORY_PROMOTIONS")) return null;
+  const quote = request.kind === "undated" || request.due.quote;
+  return { identity, request, quote };
+}
+
+const pad2 = (value: number) => String(value).padStart(2, "0");
+
+/** A user-set deadline as wall-clock text in the user's time zone ("2026-12-15 17:00"). */
+function manualDeadlineLabel(dueAt: Date, timeZone: string) {
+  const minute = localMinuteOfDay(dueAt, timeZone);
+  return `${localDateKey(dueAt, timeZone)} ${pad2(Math.floor(minute / 60))}:${pad2(minute % 60)}`;
+}
+
+type CandidateRow = NonNullable<Awaited<ReturnType<typeof listCustomerMail>>>["rows"][number];
+
+/** Upper bound on rows read to find scheduled quotes outside the current page. */
+const MAX_DEFERRED_LOOKUP = 50;
+
+/**
+ * The thread candidate for one row, or null when the row is not a tracked
+ * request or carries a parsed deadline after today. A quote the user scheduled
+ * after today is kept as a deferred candidate: the thread's request is chosen
+ * first, and only then is date visibility applied.
+ */
+function toCandidate(
+  row: CandidateRow,
+  byLabel: ReadonlyMap<string, string>,
+  timeZone: string,
+  now: Date,
+  end: Date,
+): Candidate | null {
+  const read = readRequest(row, byLabel, timeZone);
+  if (!read || !row.threadId) return null;
+  const { identity, request, quote } = read;
+  // A user-set deadline wins over the parsed one (or its absence) on quotes.
+  const manual = quote ? row.gmailQuoteManualDueAt : null;
+  let due: CandidateDue | null = null;
+  let deferred = false;
+  if (manual) {
+    // Not yet due: it reappears on its due day, like a parsed deadline.
+    deferred = manual >= end;
+    due = {
+      deadline: manualDeadlineLabel(manual, timeZone),
+      dueAt: manual.toISOString(),
+      overdue: manual < now,
+    };
+  } else if (request.kind === "dated") {
+    if (request.due.dueAt >= end) return null;
+    due = {
+      deadline: request.due.deadline,
+      dueAt: request.due.dueAt.toISOString(),
+      overdue: request.due.dueAt < now,
+    };
+  }
+  return {
+    emailId: row.id,
+    threadKey: JSON.stringify([row.linkedInboxAccountId, row.threadId]),
+    gmailId: row.gmailId,
+    receivedAt: row.receivedAt,
+    from: row.from,
+    sender: identity.sender,
+    subject: row.subject,
+    reason: request.kind === "dated" ? request.due.reason : request.reason,
+    due,
+    quote,
+    deferred,
+  };
+}
+
+/**
+ * Quotes the user scheduled after today in the page's threads that hold an
+ * undated request, read from rows outside this page. A scheduled quote sorts
+ * before every undated request of its thread, so without it the page boundary
+ * would decide whether an older (or newer) undated request resurfaces. The
+ * page itself (receivedAt/id order, cursor) is unchanged.
+ */
+function deferredOutsidePage(
+  userId: string,
+  threads: readonly Thread[],
+  pageIds: readonly string[],
+  end: Date,
+) {
+  const targets = threads.filter(({ candidates }) => candidates.some(({ due }) => !due));
+  if (!targets.length) return Promise.resolve([]);
+  return prisma.emailMessage.findMany({
+    where: {
+      userId,
+      id: { notIn: [...pageIds] },
+      gmailQuoteManualDueAt: { gte: end },
+      gmailCustomerReplyVerifiedAt: null,
+      listUnsubscribeMailto: null,
+      listUnsubscribeUrl: null,
+      NOT: { labels: { hasSome: EXCLUDED_LABELS } },
+      OR: targets.map(({ inboxId, threadId }) => ({ linkedInboxAccountId: inboxId, threadId })),
+    },
+    orderBy: [{ receivedAt: "desc" }, { id: "desc" }],
+    take: MAX_DEFERRED_LOOKUP,
+    select: candidateSelect,
+  });
+}
+
 async function findThreads(userId: string, timeZone: string, now: Date, cursor?: string) {
   const page = await listCustomerMail(userId, cursor);
   if (!page) return { threads: [], nextCursor: null };
   const { rows, byLabel } = page;
   const { lt: end } = localDayUtcRange(now, timeZone);
   const threads = new Map<string, Thread>();
-  for (const row of rows.slice(0, PAGE_SIZE)) {
-    if (!row.threadId || row.listUnsubscribeMailto || row.listUnsubscribeUrl) continue;
-    const identity = replySender(row, byLabel);
-    if (!identity) continue;
-    const due = customerReplyDeadline(
-      row.body || row.snippet || row.subject,
-      row.receivedAt,
-      timeZone,
-      identity.quoteOnly,
-    );
-    if (!due || due.dueAt >= end) continue;
-    const key = JSON.stringify([row.linkedInboxAccountId, row.threadId]);
-    const thread = threads.get(key) ?? {
+  const add = (row: CandidateRow) => {
+    const candidate = toCandidate(row, byLabel, timeZone, now, end);
+    if (!candidate || !row.threadId) return;
+    const thread = threads.get(candidate.threadKey) ?? {
       threadId: row.threadId,
       inboxId: row.linkedInboxAccountId,
       candidates: [],
     };
-    thread.candidates.push({
-      emailId: row.id,
-      threadKey: key,
-      gmailId: row.gmailId,
-      receivedAt: row.receivedAt,
-      from: row.from,
-      sender: identity.sender,
-      subject: row.subject,
-      reason: due.reason,
-      deadline: due.deadline,
-      dueAt: due.dueAt.toISOString(),
-      overdue: due.dueAt < now,
-      quote: due.quote,
-    });
-    threads.set(key, thread);
+    thread.candidates.push(candidate);
+    threads.set(candidate.threadKey, thread);
+  };
+  const pageRows = rows.slice(0, PAGE_SIZE);
+  for (const row of pageRows) add(row);
+  const outside = await deferredOutsidePage(
+    userId,
+    [...threads.values()],
+    pageRows.map(({ id }) => id),
+    end,
+  );
+  for (const row of outside) {
+    // Only joins a thread already on this page; never adds a new one.
+    if (threads.has(JSON.stringify([row.linkedInboxAccountId, row.threadId]))) add(row);
   }
   return {
-    threads: [...threads.values()],
+    // A thread holding only scheduled quotes has nothing to show today and
+    // needs no Gmail read.
+    threads: [...threads.values()].filter(({ candidates }) =>
+      candidates.some(({ deferred }) => !deferred),
+    ),
     nextCursor: rows.length > PAGE_SIZE ? (rows[PAGE_SIZE - 1]?.id ?? null) : null,
   };
 }
@@ -263,8 +421,9 @@ interface Outcome {
 
 /**
  * Checks one Gmail thread. Normal requests close on the first valid customer
- * reply. Quote requests close only when a valid customer reply is proven, from
- * its fully fetched and re-verified message, to deliver a quote.
+ * reply. Quote requests (dated or undated) close only when a valid customer
+ * reply is proven, from its fully fetched and re-verified message, to deliver
+ * a quote.
  */
 async function checkThread(
   userId: string,
@@ -345,6 +504,23 @@ async function checkThread(
   return outcomes;
 }
 
+/**
+ * Thread order: dated requests first, earliest due (newest mail on a tie, as
+ * before); then undated quote requests, newest mail first.
+ */
+function compareCandidates(a: Candidate, b: Candidate) {
+  if (a.due && b.due) {
+    return (
+      a.due.dueAt.localeCompare(b.due.dueAt) ||
+      +b.receivedAt - +a.receivedAt ||
+      a.emailId.localeCompare(b.emailId)
+    );
+  }
+  if (a.due) return -1;
+  if (b.due) return 1;
+  return +b.receivedAt - +a.receivedAt || a.emailId.localeCompare(b.emailId);
+}
+
 export interface TodayCustomerRepliesOptions {
   /**
    * Remember requests Gmail proved answered (`gmailCustomerReplyVerifiedAt`) so
@@ -377,19 +553,16 @@ export async function todayCustomerReplies(
       const auth = mailboxAuth.get(thread.inboxId) ?? resolveAuth(thread.inboxId);
       mailboxAuth.set(thread.inboxId, auth);
       const read = await readGmailThread(userId, thread.threadId, auth);
-      const oldest = [...thread.candidates].sort(
-        (a, b) =>
-          a.dueAt.localeCompare(b.dueAt) ||
-          +b.receivedAt - +a.receivedAt ||
-          a.emailId.localeCompare(b.emailId),
-      );
-      const outcomes = await checkThread(userId, thread, read, oldest);
+      const ordered = [...thread.candidates].sort(compareCandidates);
+      const outcomes = await checkThread(userId, thread, read, ordered);
       const answered = new Set(
-        oldest
+        ordered
           .filter(({ emailId }) => outcomes.get(emailId)?.answered)
           .map(({ emailId }) => emailId),
       );
-      const row = oldest.find(({ emailId }) => !answered.has(emailId));
+      // One item per mailbox thread: the first open request in thread order,
+      // chosen before date visibility (a scheduled quote hides the thread).
+      const row = ordered.find(({ emailId }) => !answered.has(emailId));
       return {
         incomplete: [...outcomes.values()].some(({ incomplete }) => incomplete),
         row,
@@ -407,27 +580,115 @@ export async function todayCustomerReplies(
     });
   }
   const replies: CustomerReply[] = [];
+  const undated: Array<{ item: CustomerUndatedQuote; receivedAt: Date }> = [];
   for (const { row, inboxId, quoteStatus } of checked) {
-    if (!row) continue;
-    const { emailId, threadKey, from, subject, reason, deadline, dueAt, overdue } = row;
-    replies.push({
-      emailId,
-      threadKey,
-      from,
-      subject,
-      reason,
-      deadline,
-      dueAt,
-      overdue,
-      ...(quoteStatus ? { quoteStatus } : {}),
-      // The mailbox the thread was read from; null is the primary account.
-      linkedInboxAccountId: inboxId,
+    // A thread whose chosen request is scheduled after today shows nothing yet,
+    // not an older or newer request of the same thread.
+    if (!row || row.deferred) continue;
+    const { emailId, threadKey, from, subject, reason, due } = row;
+    if (due) {
+      replies.push({
+        emailId,
+        threadKey,
+        from,
+        subject,
+        reason,
+        deadline: due.deadline,
+        dueAt: due.dueAt,
+        overdue: due.overdue,
+        ...(quoteStatus ? { quoteStatus } : {}),
+        // The mailbox the thread was read from; null is the primary account.
+        linkedInboxAccountId: inboxId,
+      });
+      continue;
+    }
+    undated.push({
+      item: {
+        emailId,
+        threadKey,
+        from,
+        subject,
+        reason,
+        ...(quoteStatus ? { quoteStatus } : {}),
+        linkedInboxAccountId: inboxId,
+      },
+      receivedAt: row.receivedAt,
     });
   }
   replies.sort((a, b) => a.dueAt.localeCompare(b.dueAt) || a.emailId.localeCompare(b.emailId));
+  // Undated quote requests: the longest-waiting request first.
+  const undatedQuotes = undated
+    .sort((a, b) => +a.receivedAt - +b.receivedAt || a.item.emailId.localeCompare(b.item.emailId))
+    .map(({ item }) => item);
   return {
     replies,
+    ...(undatedQuotes.length ? { undatedQuotes } : {}),
     nextCursor,
     gmailCheckIncomplete: checked.some(({ incomplete }) => incomplete),
   };
+}
+
+/**
+ * Sets the user's own deadline on one of their open inbound Gmail quote
+ * requests. Returns false, without saying why, when the mail does not exist,
+ * belongs to someone else, is no longer an open quote request from a still
+ * connected Gmail mailbox, or changed underneath this call. Only
+ * `gmailQuoteManualDueAt` is written; nothing is sent to Gmail.
+ */
+export async function setQuoteManualDeadline(
+  userId: string,
+  emailId: string,
+  dueAt: Date,
+): Promise<boolean> {
+  const row = await prisma.emailMessage.findFirst({
+    where: {
+      id: emailId,
+      userId,
+      threadId: { not: null },
+      gmailCustomerReplyVerifiedAt: null,
+      listUnsubscribeMailto: null,
+      listUnsubscribeUrl: null,
+      NOT: { labels: { hasSome: EXCLUDED_LABELS } },
+    },
+    select: { ...candidateSelect, updatedAt: true },
+  });
+  if (!row) return false;
+  const [inboxes, labels, timeZone] = await Promise.all([
+    connectedGmailInboxes(userId),
+    listSenderLabels(userId),
+    getUserTimeZone(userId),
+  ]);
+  const connected = inboxes.some(
+    ({ linkedInboxAccountId }) => linkedInboxAccountId === row.linkedInboxAccountId,
+  );
+  if (!connected) return false;
+  const read = readRequest(row, labelIndex(labels), timeZone);
+  if (!read?.quote) return false;
+  // Recheck ownership, mailbox and open state on the very row just read, and,
+  // in the same statement, that the row's Google mailbox is still connected
+  // (the primary Google token, or the same linked Google inbox).
+  const { count } = await prisma.emailMessage.updateMany({
+    where: {
+      id: row.id,
+      userId,
+      user:
+        row.linkedInboxAccountId === null
+          ? { tokens: { some: { provider: "google" } } }
+          : {
+              linkedInboxAccounts: {
+                some: { id: row.linkedInboxAccountId, provider: "GOOGLE" },
+              },
+            },
+      linkedInboxAccountId: row.linkedInboxAccountId,
+      threadId: row.threadId,
+      gmailId: row.gmailId,
+      updatedAt: row.updatedAt,
+      gmailCustomerReplyVerifiedAt: null,
+      listUnsubscribeMailto: null,
+      listUnsubscribeUrl: null,
+      NOT: { labels: { hasSome: EXCLUDED_LABELS } },
+    },
+    data: { gmailQuoteManualDueAt: dueAt },
+  });
+  return count === 1;
 }

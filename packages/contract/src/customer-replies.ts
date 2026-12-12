@@ -8,15 +8,13 @@
  */
 export type CustomerReplyQuoteStatus = "awaitingQuote" | "unverified";
 
-export interface CustomerReply {
+/** The source fields shared by dated replies and undated quote requests. */
+export interface CustomerReplySource {
   emailId: string;
   threadKey: string;
   from: string;
   subject: string;
   reason: string;
-  deadline: string;
-  dueAt: string;
-  overdue: boolean;
   quoteStatus?: CustomerReplyQuoteStatus;
   /**
    * The mailbox the request arrived in: the linked inbox account id, or null
@@ -26,8 +24,38 @@ export interface CustomerReply {
   linkedInboxAccountId?: string | null;
 }
 
+export interface CustomerReply extends CustomerReplySource {
+  deadline: string;
+  dueAt: string;
+  overdue: boolean;
+}
+
+/**
+ * A clear quote request whose deadline is missing or could not be read
+ * unambiguously. It has no due date until the user sets one.
+ */
+export type CustomerUndatedQuote = CustomerReplySource;
+
 export interface CustomerRepliesResponse {
   replies: CustomerReply[];
+  /**
+   * Quote requests without a readable deadline. Omitted when empty, so older
+   * clients that only read `replies` see the same payload as before.
+   */
+  undatedQuotes?: CustomerUndatedQuote[];
   gmailCheckIncomplete: boolean;
   nextCursor: string | null;
+}
+
+/**
+ * PATCH /api/inbox/customer-replies/:emailId/deadline body: the user-set
+ * deadline as a canonical ISO 8601 UTC instant ("2026-12-15T08:00:00.000Z").
+ */
+export interface CustomerReplyDeadlineRequest {
+  dueAt: string;
+}
+
+export interface CustomerReplyDeadlineResponse {
+  emailId: string;
+  dueAt: string;
 }

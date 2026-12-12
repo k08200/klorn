@@ -262,6 +262,27 @@ const ko: Record<string, string> = {
   "today.customerReplies.older": "이전 고객 메일 확인",
   "today.customerReplies.quote.awaitingQuote": "견적 요청됨, 아직 보내지 않음",
   "today.customerReplies.quote.unverified": "견적 발송 여부를 확인하지 못했어요",
+  "today.customerReplies.undated.needsReview": "마감 확인 필요",
+  "today.customerReplies.undated.set": "마감 설정",
+  "today.customerReplies.undated.input": "마감 날짜와 시간",
+  "today.customerReplies.undated.timeZone": "시간대: {zone}",
+  "today.customerReplies.undated.zoneMismatch":
+    "이 브라우저의 시간대인 {zone} 기준으로 입력하세요. 위 마감 시간은 {display} 기준으로 표시돼요.",
+  "today.customerReplies.undated.save": "저장",
+  "today.customerReplies.undated.cancel": "취소",
+  "today.customerReplies.undated.required": "날짜와 시간을 입력하세요.",
+  "today.customerReplies.undated.gap":
+    "일광 절약 시간 변경 때문에 {zone}에는 이 시간이 없어요. 다른 시간을 선택하세요.",
+  "today.customerReplies.undated.ambiguous":
+    "일광 절약 시간 변경 때문에 {zone}에서는 이 시간이 두 번 있어요. 반복되는 시간을 피해 선택하세요.",
+  "today.customerReplies.undated.saveError":
+    "마감을 저장하지 못했어요. 저장을 눌러 다시 시도하세요.",
+  "today.customerReplies.undated.notFound":
+    "요청이 바뀌었거나 더 이상 열려 있지 않아 마감을 저장하지 못했어요. 오늘 목록을 새로 고치는 중이에요.",
+  "today.customerReplies.undated.saved": "마감 저장됨: {when}.",
+  "today.customerReplies.undated.savedLater":
+    "마감을 {when}(으)로 저장했어요. 마감이 되면 오늘에 다시 표시돼요.",
+  "today.customerReplies.undated.dismiss": "닫기",
   "today.mail.error": "이 레인을 불러오지 못했습니다.",
   "today.mail.sample": "샘플 메일입니다. 내 메일이 아닙니다.",
   "today.mail.more": "메일에서 {count}개 더 보기",

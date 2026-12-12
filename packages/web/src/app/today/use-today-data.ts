@@ -16,11 +16,13 @@
 import type {
   BriefingStatus,
   CustomerRepliesResponse,
+  CustomerReplyDeadlineRequest,
+  CustomerReplyDeadlineResponse,
   EmailLaneCountsResponse,
   EmailListResponse,
   LiveTier,
 } from "@klorn/contract";
-import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
 import { apiFetch } from "../../lib/api";
 import { queryKeys } from "../../lib/query-keys";
@@ -55,9 +57,42 @@ export interface BlockState {
   retry: () => void;
 }
 
+const customerRepliesKey = () => [...queryKeys.email.all, "today", "customer-replies"] as const;
+
+/** apiFetch throws `API <status>: …`; a 404 means the request changed or closed. */
+export function isDeadlineNotFoundError(err: unknown): boolean {
+  return err instanceof Error && err.message.startsWith("API 404");
+}
+
+/**
+ * Sets the user's own deadline on an undated quote request. `dueAt` must be a
+ * canonical ISO 8601 UTC instant. On success (and on a 404, where the row is
+ * stale) every loaded customer-replies page is refetched before the mutation
+ * resolves, so the caller sees the updated list.
+ */
+export function useSetCustomerReplyDeadline() {
+  const queryClient = useQueryClient();
+  const refresh = () => queryClient.invalidateQueries({ queryKey: customerRepliesKey() });
+  return useMutation({
+    mutationFn: ({ emailId, dueAt }: { emailId: string; dueAt: string }) => {
+      const body: CustomerReplyDeadlineRequest = { dueAt };
+      return apiFetch<CustomerReplyDeadlineResponse>(
+        `/api/inbox/customer-replies/${encodeURIComponent(emailId)}/deadline`,
+        { method: "PATCH", body: JSON.stringify(body) },
+      );
+    },
+    onSuccess: () => refresh(),
+    onError: (err) => {
+      if (isDeadlineNotFoundError(err)) return refresh();
+      captureClientError(err, { scope: "today.customerReplies.deadline" });
+      return undefined;
+    },
+  });
+}
+
 export function useCustomerReplies() {
   return useInfiniteQuery({
-    queryKey: [...queryKeys.email.all, "today", "customer-replies"],
+    queryKey: customerRepliesKey(),
     queryFn: ({ pageParam }) =>
       apiFetch<CustomerRepliesResponse>(
         `/api/inbox/customer-replies${pageParam ? `?cursor=${encodeURIComponent(pageParam)}` : ""}`,

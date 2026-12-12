@@ -1,14 +1,19 @@
 "use client";
 
-import type { CustomerReply } from "@klorn/contract";
+import type { CustomerReply, CustomerUndatedQuote } from "@klorn/contract";
 import Link from "next/link";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import Button from "../../components/ui/button";
 import type { ConnectedAccount } from "../../lib/connected-accounts";
 import { useT } from "../../lib/i18n";
 import { rowAccount, senderName } from "../email/_v2/model";
 import { BlockError, BlockNote, MailRowsSkeleton, TodayBlock } from "./block";
 import type { TimeContext } from "./mail-column";
-import { useCustomerReplies } from "./use-today-data";
+import {
+  isDeadlineNotFoundError,
+  useCustomerReplies,
+  useSetCustomerReplyDeadline,
+} from "./use-today-data";
 
 const QUOTE_STATUS_KEYS = {
   awaitingQuote: "today.customerReplies.quote.awaitingQuote",
@@ -36,6 +41,126 @@ function formatDueAt(dateFormat: Intl.DateTimeFormat, dueAt: string): string {
   return Number.isNaN(date.getTime()) ? dueAt : dateFormat.format(date);
 }
 
+interface PageLike {
+  replies: CustomerReply[];
+  undatedQuotes?: CustomerUndatedQuote[];
+}
+
+/**
+ * Dated replies (earliest due first, one per thread) and undated quote
+ * requests across every loaded page. A thread is listed once: a dated row
+ * always wins over an undated one, and the first undated row wins over a
+ * later page's copy. Pages from older servers without `undatedQuotes` simply
+ * contribute no undated rows.
+ */
+export function mergeCustomerReplyPages(pages: readonly PageLike[]): {
+  replies: CustomerReply[];
+  undated: CustomerUndatedQuote[];
+} {
+  const sorted = pages
+    .flatMap((page) => (Array.isArray(page.replies) ? page.replies : []))
+    .sort((a, b) => a.dueAt.localeCompare(b.dueAt));
+  const seen = new Set<string>();
+  const replies: CustomerReply[] = [];
+  for (const item of sorted) {
+    if (seen.has(item.threadKey)) continue;
+    seen.add(item.threadKey);
+    replies.push(item);
+  }
+  const undated: CustomerUndatedQuote[] = [];
+  for (const page of pages) {
+    if (!Array.isArray(page.undatedQuotes)) continue;
+    for (const item of page.undatedQuotes) {
+      if (seen.has(item.threadKey)) continue;
+      seen.add(item.threadKey);
+      undated.push(item);
+    }
+  }
+  return { replies, undated };
+}
+
+export type WallTimeResult =
+  | { ok: true; dueAt: string }
+  | { ok: false; reason: "invalid" | "gap" | "ambiguous" };
+
+const WALL_TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::00(?:\.0{1,3})?)?$/;
+const MINUTE_MS = 60_000;
+const HOUR_MS = 3_600_000;
+
+/**
+ * Converts a `datetime-local` value (minute precision, in the browser's own
+ * time zone) to a canonical ISO 8601 UTC instant.
+ *
+ * `new Date(y, m, d, h, min)` silently moves a wall time that falls in a DST
+ * gap (spring forward) and silently picks one side of a repeated wall time
+ * (fall back), so it is not used directly. Instead every UTC offset the zone
+ * uses within ±36h of the wall time is tried; a candidate counts only if it
+ * reads back as exactly the entered wall time. No candidate is a gap, more
+ * than one is an ambiguous overlap — both are rejected rather than guessed.
+ */
+export function localWallTimeToUtc(value: string): WallTimeResult {
+  const match = WALL_TIME.exec(value.trim());
+  if (!match) return { ok: false, reason: "invalid" };
+  const [year, month, day, hour, minute] = match.slice(1, 6).map(Number) as [
+    number,
+    number,
+    number,
+    number,
+    number,
+  ];
+  if (year < 1000 || month < 1 || month > 12 || day < 1 || hour > 23 || minute > 59) {
+    return { ok: false, reason: "invalid" };
+  }
+  // The wall time read as if it were UTC (setUTCFullYear keeps years < 100 literal).
+  const wall = new Date(0);
+  wall.setUTCFullYear(year, month - 1, day);
+  wall.setUTCHours(hour, minute, 0, 0);
+  if (wall.getUTCMonth() !== month - 1 || wall.getUTCDate() !== day) {
+    return { ok: false, reason: "invalid" };
+  }
+  const wallMs = wall.getTime();
+  const offsets = new Set<number>();
+  for (const probe of [-36, -24, -12, -6, 0, 6, 12, 24, 36]) {
+    offsets.add(new Date(wallMs + probe * HOUR_MS).getTimezoneOffset());
+  }
+  const matches = new Set<number>();
+  for (const offset of offsets) {
+    const candidate = new Date(wallMs + offset * MINUTE_MS);
+    if (
+      candidate.getFullYear() === year &&
+      candidate.getMonth() === month - 1 &&
+      candidate.getDate() === day &&
+      candidate.getHours() === hour &&
+      candidate.getMinutes() === minute
+    ) {
+      matches.add(candidate.getTime());
+    }
+  }
+  if (matches.size === 0) return { ok: false, reason: "gap" };
+  if (matches.size > 1) return { ok: false, reason: "ambiguous" };
+  const [instant] = [...matches] as [number];
+  const dueAt = new Date(instant).toISOString();
+  // Only a four-digit-year instant is canonical ("2026-12-15T08:00:00.000Z").
+  if (dueAt.length !== 24) return { ok: false, reason: "invalid" };
+  return { ok: true, dueAt };
+}
+
+/** The browser's IANA zone: the zone a `datetime-local` value is entered in. */
+function browserTimeZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  } catch {
+    return "UTC";
+  }
+}
+
+interface SavedNotice {
+  threadKey: string;
+  dueAt: string;
+  /** When the save was confirmed (ms), to tell a later list refetch from an earlier one. */
+  savedAt: number;
+}
+
 interface CustomerRepliesProps {
   time: TimeContext;
   accounts: readonly ConnectedAccount[];
@@ -46,12 +171,13 @@ export function CustomerReplies({ time, accounts }: CustomerRepliesProps) {
   const query = useCustomerReplies();
   const pages = query.data?.pages ?? [];
   const incomplete = pages.some((page) => page.gmailCheckIncomplete);
-  const sorted = pages
-    .flatMap((page) => page.replies)
-    .sort((a, b) => a.dueAt.localeCompare(b.dueAt));
-  const replies = sorted.filter(
-    (item, index) => sorted.findIndex((other) => item.threadKey === other.threadKey) === index,
-  );
+  const { replies, undated } = mergeCustomerReplyPages(pages);
+  const [saved, setSaved] = useState<SavedNotice | null>(null);
+  const noticeRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // The saved row usually leaves the list; keep focus on its confirmation.
+    if (saved) noticeRef.current?.focus();
+  }, [saved]);
   const dateFormat = new Intl.DateTimeFormat(time.locale, {
     timeZone: time.timeZone,
     month: "short",
@@ -61,6 +187,17 @@ export function CustomerReplies({ time, accounts }: CustomerRepliesProps) {
     minute: "2-digit",
     timeZoneName: "short",
   });
+  // "Appears when due" is claimed only from a complete list fetched after the
+  // save that no longer holds the row. While refetching, or after a failed or
+  // partial refetch, a missing row proves nothing: only the saved instant shows.
+  const refreshedAfterSave =
+    !!saved &&
+    query.dataUpdatedAt > saved.savedAt &&
+    !query.isFetching &&
+    !query.isError &&
+    !incomplete;
+  const savedLater =
+    refreshedAfterSave && !!saved && !replies.some((item) => item.threadKey === saved.threadKey);
   return (
     <TodayBlock headingId="today-customer-replies" title={t("today.customerReplies.title")}>
       {query.isLoading && <MailRowsSkeleton rows={2} label={t("today.mail.loading")} />}
@@ -71,11 +208,33 @@ export function CustomerReplies({ time, accounts }: CustomerRepliesProps) {
           onRetry={() => void query.refetch()}
         />
       ) : null}
+      {saved ? (
+        <div
+          ref={noticeRef}
+          tabIndex={-1}
+          role="status"
+          data-testid="customer-reply-deadline-saved"
+          className="focus-ring flex flex-wrap items-center gap-2 px-[18px] py-2 text-role-caption text-ink"
+        >
+          <span className="min-w-0 flex-1 break-words">
+            {t(
+              savedLater
+                ? "today.customerReplies.undated.savedLater"
+                : "today.customerReplies.undated.saved",
+              { when: formatDueAt(dateFormat, saved.dueAt) },
+            )}
+          </span>
+          <Button variant="ghost" size="sm" onClick={() => setSaved(null)}>
+            {t("today.customerReplies.undated.dismiss")}
+          </Button>
+        </div>
+      ) : null}
       {!query.isLoading &&
         !query.isError &&
         !incomplete &&
         !query.hasNextPage &&
-        replies.length === 0 && <BlockNote inset>{t("today.customerReplies.empty")}</BlockNote>}
+        replies.length === 0 &&
+        undated.length === 0 && <BlockNote inset>{t("today.customerReplies.empty")}</BlockNote>}
       <ul className="divide-y divide-line-soft">
         {replies.map((item) => {
           const quoteKey = item.quoteStatus ? QUOTE_STATUS_KEYS[item.quoteStatus] : undefined;
@@ -110,6 +269,15 @@ export function CustomerReplies({ time, accounts }: CustomerRepliesProps) {
             </li>
           );
         })}
+        {undated.map((item) => (
+          <UndatedQuoteRow
+            key={item.emailId}
+            item={item}
+            accounts={accounts}
+            displayTimeZone={time.timeZone}
+            onSaved={(dueAt) => setSaved({ threadKey: item.threadKey, dueAt, savedAt: Date.now() })}
+          />
+        ))}
       </ul>
       {query.hasNextPage && (
         <div className="border-t border-line-soft px-[18px] py-2">
@@ -119,5 +287,181 @@ export function CustomerReplies({ time, accounts }: CustomerRepliesProps) {
         </div>
       )}
     </TodayBlock>
+  );
+}
+
+type FormError = "required" | "gap" | "ambiguous" | "saveError" | "notFound";
+
+const FORM_ERROR_KEYS: Record<FormError, string> = {
+  required: "today.customerReplies.undated.required",
+  gap: "today.customerReplies.undated.gap",
+  ambiguous: "today.customerReplies.undated.ambiguous",
+  saveError: "today.customerReplies.undated.saveError",
+  notFound: "today.customerReplies.undated.notFound",
+};
+
+interface UndatedQuoteRowProps {
+  item: CustomerUndatedQuote;
+  accounts: readonly ConnectedAccount[];
+  displayTimeZone: string;
+  onSaved: (dueAt: string) => void;
+}
+
+/**
+ * An undated quote request: the same link to the original mail as a dated
+ * row, then — outside the link — a small form to set the deadline. The input
+ * is a native `datetime-local`, read in the browser's own zone, which is
+ * always shown and called out when it differs from Today's display zone.
+ */
+function UndatedQuoteRow({ item, accounts, displayTimeZone, onSaved }: UndatedQuoteRowProps) {
+  const { t } = useT();
+  const mutation = useSetCustomerReplyDeadline();
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState("");
+  const [error, setError] = useState<FormError | null>(null);
+  const [zone, setZone] = useState("UTC");
+  const inputRef = useRef<HTMLInputElement>(null);
+  const reviewRef = useRef<HTMLDivElement>(null);
+  const restoreFocus = useRef(false);
+  const ids = useId();
+  const headingId = `${ids}-review`;
+  const inputId = `${ids}-input`;
+  const zoneId = `${ids}-zone`;
+  const errorId = `${ids}-error`;
+  const quoteKey = item.quoteStatus ? QUOTE_STATUS_KEYS[item.quoteStatus] : undefined;
+  const mailbox = replyMailbox(item, accounts);
+
+  useEffect(() => {
+    if (editing) inputRef.current?.focus();
+    else if (restoreFocus.current) {
+      restoreFocus.current = false;
+      // Back to "Set deadline", the only button shown when not editing.
+      reviewRef.current?.querySelector("button")?.focus();
+    }
+  }, [editing]);
+
+  const open = () => {
+    setZone(browserTimeZone());
+    setError(null);
+    setEditing(true);
+  };
+  const cancel = () => {
+    mutation.reset();
+    setValue("");
+    setError(null);
+    restoreFocus.current = true;
+    setEditing(false);
+  };
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (mutation.isPending) return;
+    if (!value) {
+      setError("required");
+      return;
+    }
+    const result = localWallTimeToUtc(value);
+    if (!result.ok) {
+      setError(result.reason === "invalid" ? "required" : result.reason);
+      return;
+    }
+    setError(null);
+    try {
+      const saved = await mutation.mutateAsync({ emailId: item.emailId, dueAt: result.dueAt });
+      onSaved(saved.dueAt);
+    } catch (err) {
+      setError(isDeadlineNotFoundError(err) ? "notFound" : "saveError");
+    }
+  };
+
+  return (
+    <li>
+      <Link
+        className="focus-ring block px-[18px] pt-3 pb-2 hover:bg-surface-hover focus-visible:-outline-offset-2"
+        href={`/email/${encodeURIComponent(item.emailId)}?markRead=false&queue=all&focus=reply`}
+      >
+        <p className="break-words text-role-label font-semibold text-ink">
+          {senderName(item.from)} · {item.subject || t("today.mail.noSubject")}
+        </p>
+        {mailbox ? (
+          <p
+            data-testid="customer-reply-mailbox"
+            className="mt-1 break-words text-role-caption text-ink-muted"
+          >
+            {t("mailV2.reader.account", { account: mailbox })}
+          </p>
+        ) : null}
+        <p className="mt-1 break-words text-role-caption text-ink-muted">{item.reason}</p>
+        {quoteKey ? (
+          <p className="mt-1 break-words text-role-caption text-ink-muted">{t(quoteKey)}</p>
+        ) : null}
+      </Link>
+      <div ref={reviewRef} className="px-[18px] pb-3" data-testid="customer-reply-undated">
+        <p id={headingId} className="break-words text-role-caption font-semibold text-ink">
+          {t("today.customerReplies.undated.needsReview")}
+        </p>
+        {editing ? (
+          <form
+            aria-labelledby={headingId}
+            noValidate
+            onSubmit={(event) => void submit(event)}
+            className="mt-2 flex flex-col gap-2"
+          >
+            <label htmlFor={inputId} className="text-role-caption text-ink">
+              {t("today.customerReplies.undated.input")}
+            </label>
+            <input
+              ref={inputRef}
+              id={inputId}
+              type="datetime-local"
+              step={60}
+              value={value}
+              disabled={mutation.isPending}
+              aria-invalid={error === "required" || error === "gap" || error === "ambiguous"}
+              aria-describedby={error ? `${zoneId} ${errorId}` : zoneId}
+              onChange={(event) => {
+                setValue(event.target.value);
+                if (error) setError(null);
+              }}
+              className="focus-ring min-h-9 w-full max-w-xs rounded-control border border-line-strong bg-surface-panel px-2 text-role-label text-ink"
+            />
+            <p id={zoneId} className="break-words text-role-caption text-ink-muted">
+              {zone === displayTimeZone
+                ? t("today.customerReplies.undated.timeZone", { zone })
+                : t("today.customerReplies.undated.zoneMismatch", {
+                    zone,
+                    display: displayTimeZone,
+                  })}
+            </p>
+            {error ? (
+              <p
+                id={errorId}
+                role="alert"
+                className="break-words text-role-caption text-state-danger-ink"
+              >
+                {t(FORM_ERROR_KEYS[error], { zone })}
+              </p>
+            ) : null}
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" size="sm" loading={mutation.isPending}>
+                {t("today.customerReplies.undated.save")}
+              </Button>
+              <Button variant="secondary" size="sm" disabled={mutation.isPending} onClick={cancel}>
+                {t("today.customerReplies.undated.cancel")}
+              </Button>
+            </div>
+          </form>
+        ) : (
+          <Button
+            variant="secondary"
+            size="sm"
+            className="mt-2"
+            aria-describedby={headingId}
+            onClick={open}
+          >
+            {t("today.customerReplies.undated.set")}
+          </Button>
+        )}
+      </div>
+    </li>
   );
 }

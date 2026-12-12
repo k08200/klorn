@@ -160,11 +160,18 @@ async function openToday(
   }),
   accounts: AccountFixture = NO_ACCOUNTS,
   accountHealth: () => AccountHealthResponse = () => ({ accounts: [] }),
+  language = "ko",
 ) {
   await page.addInitScript(() => {
     localStorage.setItem("klorn-token", "test-token");
     localStorage.setItem("klorn-profile", JSON.stringify({ language: "ko" }));
   });
+  if (language !== "ko") {
+    // Runs after the script above, so this language wins.
+    await page.addInitScript((lang) => {
+      localStorage.setItem("klorn-profile", JSON.stringify({ language: lang }));
+    }, language);
+  }
   await page.route("**/api/**", (route) => {
     const url = new URL(route.request().url());
     const bodies: Record<string, () => unknown> = {
@@ -499,6 +506,104 @@ function syncedMinutesAgo(minutesAgo: number): string {
   at.setUTCMilliseconds(0);
   return at.toISOString();
 }
+
+/**
+ * A clean quote request without a readable deadline (no quoteStatus) needs
+ * review: it links to the original mail, keeps its linked Gmail, and takes a
+ * deadline typed in the browser's zone (Asia/Seoul, no DST). The PATCH carries
+ * the exact UTC instant; the refetch returns it as a dated row. Fixed dates
+ * only: nothing depends on the real clock. English strings from en.ts.
+ */
+test.describe("undated quote deadline on phone", () => {
+  test.use({ viewport: { width: 393, height: 852 }, timezoneId: "Asia/Seoul" });
+
+  test("sets a deadline on an undated Gmail quote and shows the dated row", async ({ page }) => {
+    // 5:00 PM on Dec 10, 2026 in Seoul (UTC+9) is 08:00 UTC.
+    const wallTime = "2026-12-10T17:00";
+    const dueAt = "2026-12-10T08:00:00.000Z";
+    const quote = {
+      emailId: "undated-quote",
+      threadKey: "undated-quote-thread",
+      from: "Dana Park <dana@example.com>",
+      subject: "Quote for 40 chairs",
+      reason: "Please send a quote for 40 chairs.",
+      linkedInboxAccountId: "linked-gmail",
+    };
+    let saved = false;
+    await openToday(
+      page,
+      (): CustomerRepliesResponse =>
+        saved
+          ? {
+              replies: [{ ...quote, deadline: "2026-12-10 17:00", dueAt, overdue: true }],
+              gmailCheckIncomplete: false,
+              nextCursor: null,
+            }
+          : { replies: [], undatedQuotes: [quote], gmailCheckIncomplete: false, nextCursor: null },
+      MAILBOX_ACCOUNTS,
+      undefined,
+      "en",
+    );
+    // Registered after openToday's catch-all, so it handles the PATCH first.
+    let patchBody: unknown = null;
+    await page.route("**/api/inbox/customer-replies/undated-quote/deadline", (route) => {
+      if (route.request().method() !== "PATCH") return route.fallback();
+      patchBody = route.request().postDataJSON();
+      saved = true;
+      return route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({ emailId: quote.emailId, dueAt }),
+      });
+    });
+
+    const section = page.getByRole("region", { name: "Customers to reply to today" });
+    const row = section.getByRole("listitem").filter({ hasText: quote.subject });
+    await expect(row.getByText("Deadline needs review", { exact: true })).toBeVisible();
+    await expect(row.getByText("Quote requested, not sent yet")).toHaveCount(0);
+    await expect(row.getByRole("link")).toHaveAttribute(
+      "href",
+      "/email/undated-quote?markRead=false&queue=all&focus=reply",
+    );
+    await expect(row.getByTestId("customer-reply-mailbox")).toHaveText(
+      "Arrived in sales@example.com",
+    );
+    await expect(row.locator("time")).toHaveCount(0);
+
+    await row.getByRole("button", { name: "Set deadline" }).click();
+    const input = row.getByLabel("Deadline date and time");
+    await expect(input).toBeFocused();
+    await expect(row.getByText("Time zone: Asia/Seoul", { exact: true })).toBeVisible();
+    await input.fill(wallTime);
+    const patch = page.waitForRequest(
+      (req) =>
+        req.method() === "PATCH" &&
+        new URL(req.url()).pathname === "/api/inbox/customer-replies/undated-quote/deadline",
+    );
+    await row.getByRole("button", { name: "Save" }).click();
+    await patch;
+    expect(patchBody).toEqual({ dueAt });
+
+    // The refetch turns the row into a dated one, still on the linked Gmail.
+    await expect(section.getByText("Deadline needs review", { exact: true })).toHaveCount(0);
+    const dated = section.getByRole("listitem").filter({ hasText: quote.subject });
+    await expect(dated).toHaveCount(1);
+    await expect(dated.locator("time")).toHaveAttribute("datetime", dueAt);
+    await expect(dated).toContainText("Overdue");
+    await expect(dated.getByText("2026-12-10 17:00", { exact: true })).toBeVisible();
+    await expect(dated.getByTestId("customer-reply-mailbox")).toHaveText(
+      "Arrived in sales@example.com",
+    );
+    await expect(dated.getByRole("link")).toHaveAttribute(
+      "href",
+      "/email/undated-quote?markRead=false&queue=all&focus=reply",
+    );
+
+    const notice = section.getByTestId("customer-reply-deadline-saved");
+    const when = (await dated.locator("time").innerText()).trim();
+    await expect(notice).toContainText(`Deadline saved: ${when}.`);
+    await expect(notice).toBeFocused();
+  });
+});
 
 const ACCOUNTS_LABEL = "연결된 계정";
 const PENDING_LABEL = "첫 동기화 대기 중";
