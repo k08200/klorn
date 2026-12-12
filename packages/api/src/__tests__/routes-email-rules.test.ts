@@ -415,3 +415,104 @@ describe("AUTO_REPLY rules must name their senders", () => {
     expect(ruleUpdate).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("rule actions that never run (LABEL, ARCHIVE, NOTIFY) are refused, not stored", () => {
+  const post = async (actionType: unknown) => {
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "POST",
+      url: "/rules",
+      headers: auth(),
+      payload: {
+        name: "r",
+        conditions: { from: ["news@co.example"] },
+        actionType,
+        actionValue: "x",
+      },
+    });
+    await app.close();
+    return res;
+  };
+
+  it.each([
+    "ARCHIVE",
+    "LABEL",
+    "NOTIFY",
+    "BOGUS",
+    "archive",
+    42,
+  ])("POST with actionType %s answers 400 UNSUPPORTED_RULE_ACTION and stores nothing", async (actionType) => {
+    const res = await post(actionType);
+    expect(res.statusCode).toBe(400);
+    expect(res.json().code).toBe("UNSUPPORTED_RULE_ACTION");
+    expect(res.json().error).toMatch(/block/i);
+    expect(ruleCreate).not.toHaveBeenCalled();
+  });
+
+  it("POST with a running action, or none (AUTO_REPLY by default), still creates", async () => {
+    for (const actionType of ["AUTO_REPLY", "DRAFT_REPLY", undefined, ""]) {
+      const res = await post(actionType);
+      expect(res.statusCode, String(actionType)).toBe(200);
+      expect(res.json().error, String(actionType)).toBeUndefined();
+    }
+    expect(ruleCreate).toHaveBeenCalledTimes(4);
+  });
+
+  it.each([
+    "ARCHIVE",
+    "LABEL",
+    "NOTIFY",
+    "BOGUS",
+  ])("PATCH that sets actionType %s answers 400 UNSUPPORTED_RULE_ACTION and changes nothing", async (actionType) => {
+    ruleFindFirst.mockResolvedValue({
+      id: "r1",
+      userId: "user-1",
+      actionType: "AUTO_REPLY",
+      conditions: { from: ["a@b.com"] },
+      actionValue: "reply text",
+    });
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "PATCH",
+      url: "/rules/r1",
+      headers: auth(),
+      payload: { actionType },
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.json().code).toBe("UNSUPPORTED_RULE_ACTION");
+    expect(ruleUpdate).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it("an existing ARCHIVE row can still be renamed, edited, switched off and deleted", async () => {
+    const legacy = {
+      id: "old-archive",
+      userId: "user-1",
+      actionType: "ARCHIVE",
+      conditions: { from: ["news@co.example"] },
+      actionValue: "",
+    };
+    ruleFindFirst.mockResolvedValue(legacy);
+    const app = await buildApp();
+    for (const payload of [
+      { name: "Old newsletter rule" },
+      { isActive: false },
+      { conditions: { from: ["promo@co.example"] } },
+      // A client resending the stored action with an edit is not setting a new one.
+      { actionType: "ARCHIVE", name: "Renamed" },
+    ]) {
+      const res = await app.inject({
+        method: "PATCH",
+        url: "/rules/old-archive",
+        headers: auth(),
+        payload,
+      });
+      expect(res.statusCode, JSON.stringify(payload)).toBe(200);
+      expect(res.json().error, JSON.stringify(payload)).toBeUndefined();
+    }
+    expect(ruleUpdate).toHaveBeenCalledTimes(4);
+    const del = await app.inject({ method: "DELETE", url: "/rules/old-archive", headers: auth() });
+    expect(del.json()).toEqual({ success: true });
+    await app.close();
+  });
+});

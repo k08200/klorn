@@ -98,6 +98,8 @@ export const FENCED_MODELS = [
   "MailActionPlan",
   "MailActionBatch",
   "MailActionItem",
+  // Sender block (PR4): a block written during a wipe must not re-create it.
+  "SenderBlock",
   "LearnedRule",
   "SenderTrait",
   "SenderLabel",

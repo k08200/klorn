@@ -9,6 +9,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { EventDraft } from "../components/event-draft-card";
 import { apiFetch } from "./api";
+import { MAIL_ACTION_CARD } from "./chat-mail-card";
 import { type CapTurn, capCodeForMessage, capTurnFrom, type DailyCapCode } from "./daily-cap";
 import { queryKeys } from "./query-keys";
 import { captureClientError } from "./sentry";
@@ -23,7 +24,13 @@ export interface AssistantChatMessage {
   id: string;
   role: "USER" | "ASSISTANT" | "SYSTEM";
   content: string;
-  metadata: { eventDraft?: EventDraft; turnError?: string; turnErrorCode?: string } | null;
+  metadata: {
+    eventDraft?: EventDraft;
+    /** A mail clean-up card (read with readMailActionCard: unknown shapes render as text). */
+    mailActionDraft?: unknown;
+    turnError?: string;
+    turnErrorCode?: string;
+  } | null;
   createdAt: string;
 }
 
@@ -85,6 +92,9 @@ export function useAssistantChat(options?: {
         body: JSON.stringify({
           text,
           ...(contextEmailId ? { context: { emailId: contextEmailId } } : {}),
+          // This client renders the clean-up card; without it the API adds a
+          // line telling the user where to confirm (the Mac app).
+          cards: [MAIL_ACTION_CARD],
         }),
       });
       return { id, turn };

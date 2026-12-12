@@ -277,6 +277,10 @@ enum PreviewRender {
         ok = renderNotificationCenter(dir: dir, actions: actions) && ok
         // The compose window and the sheets (M5).
         ok = renderWindows(dir: dir, dark: renderDark) && ok
+        // Mail clean-up (PR7a): the reader with the flags on and its sheets.
+        ok = renderMailCleanup(dir: dir, dark: renderDark, actions: actions) && ok
+        // The chat's clean-up card (PR7b), each state, at the dock's width.
+        ok = renderChatMailCards(dir: dir, dark: renderDark) && ok
         // Settings ▸ Accounts' IMAP connect form (Naver + iCloud Mail).
         ok = renderImapConnect(dir: dir, dark: renderDark) && ok
         // The five Settings panes at their fitted heights (M4).

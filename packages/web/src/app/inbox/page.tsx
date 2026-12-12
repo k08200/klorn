@@ -4,6 +4,7 @@ import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { AiAllowanceBanner } from "../../components/ai-allowance-banner";
 import AuthGuard from "../../components/auth-guard";
 import BriefingCard from "../../components/briefing-card";
 import CommandCenterSummary from "../../components/command-center-summary";
@@ -15,6 +16,7 @@ import { ProFeatureNotice } from "../../components/pro-feature-notice";
 import { RejectReasonDialog } from "../../components/reject-reason-dialog";
 import ScreenerCard from "../../components/screener-card";
 import { useToast } from "../../components/toast";
+import { TrialEndingBanner } from "../../components/trial-ending-banner";
 import ErrorAlert from "../../components/ui/error-alert";
 import { apiFetch } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
@@ -284,6 +286,14 @@ function CommandCenterView() {
       <p aria-live="polite" className="sr-only">
         {queueAnnouncement}
       </p>
+
+      {/* Pro moments above both surfaces: the Free daily AI allowance used up
+          (paid-launch B1, once a day) or the Pro trial ending (B5). Never both:
+          a trialing user is entitled. The frame collapses when neither renders. */}
+      <div className="mx-auto w-full max-w-6xl px-4 pt-3 empty:hidden md:pt-6">
+        <AiAllowanceBanner />
+        <TrialEndingBanner />
+      </div>
 
       {view === "firewall" ? (
         <>

@@ -81,6 +81,7 @@ import { getLinkedInboxClients, renewExpiringGmailWatches } from "./mail/gmail.j
 import { findReingestedHistoryFailClosed } from "./mail/imap-history.js";
 import { runProactiveDrafts } from "./mail/proactive-drafts.js";
 import { startDetachedReconcile } from "./mail/reconcile-job.js";
+import { retryBlockedMoves } from "./mail/sender-block-retry.js";
 import { importSentHistory } from "./mail/sent-history-import.js";
 import { syncSentMessages } from "./mail/sent-messages.js";
 import { firstInThread } from "./mail/thread-position.js";
@@ -210,6 +211,10 @@ let lastVoiceProfileDate = "";
 let lastWeeklyReportDate = "";
 // UTC date of the last daily-digest sweep, same tick-guard pattern.
 let lastDailyDigestDate = "";
+// UTC hour ("YYYY-MM-DDTHH") of the last trial-ending reminder sweep. Hourly,
+// not daily: a sleeping instance may miss a day's tick, and the 48h window
+// must still be hit. The sweep's WebhookEvent claim makes a re-run harmless.
+let lastTrialReminderHour = "";
 let lastSenderTraitDate = "";
 let lastLearnedRuleDate = "";
 
@@ -1321,6 +1326,14 @@ async function runAutomationTick(): Promise<void> {
       });
     }
 
+    // Sender block (PR4): moves a block could not make when the mail arrived
+    // (provider down, rate limited, a restart mid-move) are retried here, at
+    // most a few per tick, each claimed so no two ticks move one mail. Awaited
+    // inside the lease. No query at all while SENDER_BLOCK_ENABLED is off; never
+    // rejects.
+    const blockRetries = await retryBlockedMoves();
+    if (blockRetries > 0) console.log(`[SENDER-BLOCK] retried moves=${blockRetries}`);
+
     // --- Hourly: device calendar sources no device refreshes any more (C6, P4) ---
     // A Mac wiped, uninstalled or left offline stops sending snapshots; its source
     // and rows go after DEVICE_SOURCE_EXPIRY_DAYS, through the same unlink as a
@@ -1540,6 +1553,27 @@ async function runAutomationTick(): Promise<void> {
         .then(({ sendDailyDigests }) => sendDailyDigests())
         .catch((err) => {
           logDbFailure("[AUTOMATION] Daily digest failed", err, { level: "error" });
+        });
+    }
+
+    // --- Hourly: trial-ending reminder mail (paid-launch B5) ---
+    // Paddle sends no reminder for a 7-day trial (billing/trial-lifecycle.ts).
+    const hourUtc = new Date().toISOString().slice(0, 13);
+    if (lastTrialReminderHour !== hourUtc) {
+      lastTrialReminderHour = hourUtc;
+      import("./billing/trial-lifecycle.js")
+        .then(({ sendTrialEndingReminders }) => sendTrialEndingReminders())
+        .then((tally) => {
+          // Counts only (no ids, no addresses): a trace of runs that did something.
+          if (tally.sent > 0 || tally.errors > 0) {
+            console.log("[AUTOMATION] trial-ending reminders", tally);
+          }
+        })
+        .catch((err) => {
+          logDbFailure("[AUTOMATION] Trial-ending reminders failed", err, { level: "error" });
+          captureDbFailure("[AUTOMATION] Trial-ending reminders failed", err, {
+            tags: { scope: "automation.trial-ending" },
+          });
         });
     }
 

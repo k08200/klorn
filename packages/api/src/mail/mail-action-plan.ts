@@ -18,7 +18,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../db.js";
 import { inboxSql, lanesSql, resolveInboxScope } from "../judge/email-lanes.js";
 import { senderEmail } from "../notify/notification-format.js";
-import type { MailAction, MailActionSource } from "./mail-action-ledger.js";
+import { MAIL_ACTIONS, type MailAction, type MailActionSource } from "./mail-action-ledger.js";
 import { isPublicMailboxDomain } from "./public-mailbox-domains.js";
 
 export const MAX_PLAN_IDS = 1000;
@@ -41,6 +41,35 @@ export interface MailSelector {
   /** "primary", "all", or one of the caller's linked inbox ids. Not a narrowing filter. */
   account?: string;
   includeStarred?: boolean;
+  /**
+   * Set only server-side, by the bulk unsubscribe (mail/sender-archive.ts), when one
+   * plan pins the union of several senders' selections: the record of what was
+   * selected. selectorSql never reads it, and no route accepts it (the plan
+   * route's schema has no such property).
+   */
+  senders?: Array<{ from: string; account: string }>;
+  /**
+   * Set only server-side, by a chat plan (PR6, mail/chat-mail-propose.ts): what a
+   * block plan writes when it is confirmed. selectorSql never reads it, and no
+   * route accepts it.
+   */
+  block?: { scope: "SENDER" | "DOMAIN"; value: string; mode: string; applyToExisting: boolean };
+  /** Same, for a chat unsubscribe plan: its senders (≤20, one-click) and the archive choice. */
+  unsubscribe?: {
+    alsoArchive: boolean;
+    senders: Array<{ sender: string; linkedInboxAccountId: string | null }>;
+  };
+}
+
+/**
+ * What a plan does: a mail action, or (a chat plan only, PR6) a sender block or
+ * an unsubscribe. Only a mail action runs through consumePlan / confirmPlan; the
+ * other two only through mail/chat-mail-confirm.ts.
+ */
+export type PlanKind = MailAction | "block" | "unsubscribe";
+
+export function isMailAction(kind: string): kind is MailAction {
+  return (MAIL_ACTIONS as readonly string[]).includes(kind);
 }
 
 export type PlanRefusal =
@@ -123,15 +152,21 @@ function selectorSql(
 }
 
 export type ResolvedSelection =
-  | { ok: true; ids: string[] }
+  | { ok: true; ids: string[]; truncated?: boolean }
   | { ok: false; refused: PlanRefusal; matched?: number };
 
-/** The caller's mail the selector names, newest first, at most MAX_PLAN_IDS. */
+/**
+ * The caller's mail the selector names, newest first, at most MAX_PLAN_IDS.
+ * More is refused (TOO_MANY), unless `truncate` asks for the newest
+ * MAX_PLAN_IDS instead (a sender block's apply-to-existing: running it again
+ * reaches the rest).
+ */
 export async function resolveSelector(
   userId: string,
   selector: MailSelector,
   action: MailAction,
   now = new Date(),
+  options: { truncate?: boolean } = {},
 ): Promise<ResolvedSelection> {
   const where = selectorSql(selector, action, now);
   if ("refused" in where) return { ok: false, refused: where.refused };
@@ -148,20 +183,26 @@ export async function resolveSelector(
       ${Prisma.join(where.sql, " ")}
     ORDER BY e."receivedAt" DESC, e."id" DESC
     LIMIT ${MAX_PLAN_IDS + 1}`);
-  if (rows.length > MAX_PLAN_IDS) return { ok: false, refused: "TOO_MANY", matched: rows.length };
+  if (rows.length > MAX_PLAN_IDS) {
+    if (!options.truncate) return { ok: false, refused: "TOO_MANY", matched: rows.length };
+    return { ok: true, ids: rows.slice(0, MAX_PLAN_IDS).map((row) => row.id), truncated: true };
+  }
   return { ok: true, ids: rows.map((row) => row.id) };
 }
 
-/** The hash a plan pins: the action and its sorted ids. */
-export function planIdsHash(action: MailAction, ids: readonly string[]): string {
+/**
+ * The hash a plan pins: the action and its sorted ids. A chat block or
+ * unsubscribe plan passes a key that also names what it writes.
+ */
+export function planIdsHash(key: string, ids: readonly string[]): string {
   return createHash("sha256")
-    .update(`${action}\n${[...ids].sort().join("\n")}`)
+    .update(`${key}\n${[...ids].sort().join("\n")}`)
     .digest("hex");
 }
 
 export interface PlanSummary {
   planId: string;
-  action: MailAction;
+  action: PlanKind;
   count: number;
   idsHash: string;
   expiresAt: string;
@@ -217,16 +258,18 @@ async function dropStalePlans(userId: string, now: Date): Promise<void> {
 
 export async function createPlan(input: {
   userId: string;
-  action: MailAction;
+  action: PlanKind;
   source: MailActionSource;
   selector: MailSelector;
   ids: string[];
+  /** What the hash pins besides the ids; the action when absent. */
+  hashKey?: string;
   conversationId?: string | null;
   now?: Date;
 }): Promise<PlanSummary> {
   const now = input.now ?? new Date();
   await dropStalePlans(input.userId, now);
-  const idsHash = planIdsHash(input.action, input.ids);
+  const idsHash = planIdsHash(input.hashKey ?? input.action, input.ids);
   const expiresAt = new Date(now.getTime() + PLAN_TTL_MS);
   const plan = await prisma.mailActionPlan.create({
     data: {
@@ -269,18 +312,32 @@ export type PlanClaim =
 
 const SOURCES: readonly string[] = ["UI", "CHAT", "TELEGRAM", "MAC"];
 
+const sourceOf = (raw: string): MailActionSource =>
+  (SOURCES.includes(raw) ? raw : "UI") as MailActionSource;
+
+export type PlanTake =
+  | {
+      ok: true;
+      kind: string;
+      ids: string[];
+      source: MailActionSource;
+      selector: MailSelector;
+      consumedAt: Date;
+    }
+  | { ok: false; code: Extract<PlanClaim, { ok: false }>["code"] };
+
 /**
- * Take a plan for execution, once: atomically marks it consumed. A plan of
- * another user — or one whose action `canRun` refuses now (its flag is off) —
+ * Take a plan for execution, once, if `accept` takes it (by its kind and source):
+ * atomically marks it consumed. A plan of another user, or one `accept` refuses,
  * is NOT_FOUND, exactly like a missing one, and is left unconsumed.
  */
-export async function consumePlan(
+export async function takePlan(
   userId: string,
   planId: string,
   idsHash: string,
-  canRun: (action: MailAction) => boolean,
+  accept: (plan: { kind: string; source: MailActionSource }) => boolean,
   now = new Date(),
-): Promise<PlanClaim> {
+): Promise<PlanTake> {
   const plan = await prisma.mailActionPlan.findFirst({
     where: { id: planId, userId },
     select: {
@@ -294,7 +351,9 @@ export async function consumePlan(
       selector: true,
     },
   });
-  if (!plan || !canRun(plan.action as MailAction)) return { ok: false, code: "NOT_FOUND" };
+  if (!plan || !accept({ kind: plan.action, source: sourceOf(plan.source) })) {
+    return { ok: false, code: "NOT_FOUND" };
+  }
   if (plan.cancelledAt) return { ok: false, code: "PLAN_CANCELLED" };
   if (plan.consumedAt) return { ok: false, code: "PLAN_USED" };
   if (plan.expiresAt <= now) return { ok: false, code: "PLAN_EXPIRED" };
@@ -304,14 +363,44 @@ export async function consumePlan(
     data: { consumedAt: now },
   });
   if (taken.count !== 1) return { ok: false, code: "PLAN_USED" };
-  const selector = (plan.selector ?? {}) as MailSelector;
   return {
     ok: true,
-    action: plan.action as MailAction,
+    kind: plan.action,
     ids: plan.emailIds,
-    source: (SOURCES.includes(plan.source) ? plan.source : "UI") as MailActionSource,
-    includeStarred: selector.includeStarred === true,
+    source: sourceOf(plan.source),
+    selector: (plan.selector ?? {}) as MailSelector,
     consumedAt: now,
+  };
+}
+
+/**
+ * Take a mail-action plan for execution, once. A plan of another user, one whose
+ * action `canRun` refuses now (its flag is off, or the caller does not run plans
+ * of that source), or a chat block / unsubscribe plan is NOT_FOUND, exactly like
+ * a missing one, and is left unconsumed.
+ */
+export async function consumePlan(
+  userId: string,
+  planId: string,
+  idsHash: string,
+  canRun: (action: MailAction, source: MailActionSource) => boolean,
+  now = new Date(),
+): Promise<PlanClaim> {
+  const taken = await takePlan(
+    userId,
+    planId,
+    idsHash,
+    (plan) => isMailAction(plan.kind) && canRun(plan.kind, plan.source),
+    now,
+  );
+  if (!taken.ok) return taken;
+  return {
+    ok: true,
+    action: taken.kind as MailAction,
+    ids: taken.ids,
+    source: taken.source,
+    includeStarred: taken.selector.includeStarred === true,
+    consumedAt: taken.consumedAt,
   };
 }
 

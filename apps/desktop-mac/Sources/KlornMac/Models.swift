@@ -491,6 +491,12 @@ struct EmailDetail: Codable, Sendable, Identifiable {
     /// A reply Klorn drafted ahead of time for this mail (proactive drafts).
     /// Absent on older servers, null when none exists or the mail was answered.
     let proactiveDraft: String?
+    /// Provider labels ("SPAM" = Gmail holds it in Spam): which spam entries
+    /// the clean-up menus offer. Absent on older servers.
+    var labels: [String]? = nil
+    /// The List-Unsubscribe method ("one-click" | "mailto" | "link"); nil =
+    /// no header, and no Unsubscribe… entry.
+    var unsubscribe: String? = nil
     /// Learned engagement: how often the user has replied to/written this sender.
     /// null (absent) for strangers — only present when there's real engagement.
     let engagement: Engagement?
@@ -695,9 +701,22 @@ struct ChatConversationList: Decodable, Sendable {
 /// empty contents, are not part of the visible thread.
 struct ChatHistory: Decodable, Sendable {
     struct Item: Decodable, Sendable {
-        /// The stored turn's `metadata`. Only the cap code is read: a turn the
-        /// daily cost cap stopped was stored with the server's English reply.
-        struct Metadata: Decodable, Sendable { let turnErrorCode: String? }
+        /// The stored turn's `metadata`: the cap code (a turn the daily cost
+        /// cap stopped was stored with the server's English reply) and a mail
+        /// clean-up card (PR7b). Each is read on its own: a card this app
+        /// cannot read is no card, and never costs the cap code.
+        struct Metadata: Decodable, Sendable {
+            let turnErrorCode: String?
+            let mailActionDraft: ChatMailDraft?
+
+            private enum CodingKeys: String, CodingKey { case turnErrorCode, mailActionDraft }
+
+            init(from decoder: Decoder) throws {
+                let c = try decoder.container(keyedBy: CodingKeys.self)
+                turnErrorCode = try? c.decodeIfPresent(String.self, forKey: .turnErrorCode)
+                mailActionDraft = try? c.decodeIfPresent(ChatMailDraft.self, forKey: .mailActionDraft)
+            }
+        }
 
         let role: String
         let content: String?
@@ -723,7 +742,11 @@ struct ChatHistory: Decodable, Sendable {
             // The server's enum is USER / ASSISTANT / SYSTEM.
             switch role.uppercased() {
             case "USER": return ChatMessage(role: .user, text: text)
-            case "ASSISTANT": return ChatMessage(role: .assistant, text: text)
+            case "ASSISTANT":
+                // Shown only while `/me` says chat cards are on (ChatBubble).
+                return ChatMessage(
+                    role: .assistant, text: text,
+                    mailCard: metadata?.mailActionDraft.map { ChatMailCard(draft: $0) })
             default: return nil
             }
         }
@@ -746,19 +769,37 @@ struct EventDraft: Codable, Sendable, Hashable {
 /// POST /api/chat/conversations/:id/messages → one synchronous agent turn.
 /// POST /api/chat/conversations/:id/messages body. `context` tells the server
 /// which mail the reading pane currently shows; omitted when nothing is open.
+/// `cards` names the card types this client renders (`["mailAction"]`, the
+/// web's); nil leaves the key out, so with the chat flag off the body is
+/// today's and the server adds its "confirm on the web" line.
 struct ChatTurnRequest: Codable, Sendable {
     struct Context: Codable, Sendable { let emailId: String }
     let text: String
     let context: Context?
+    var cards: [String]? = nil
 }
 
-struct ChatTurnResponse: Codable, Sendable {
+struct ChatTurnResponse: Decodable, Sendable {
     let reply: String
     let error: String?
     let eventDraft: EventDraft?
     /// "DAILY_COST_CAP_FREE" / "DAILY_COST_CAP" when the daily AI cost cap
     /// stopped the turn (`ChatCapNotice`). Absent from older servers.
     let errorCode: String?
+    /// A mail clean-up card (PR6/PR7b). A shape this app cannot read is no
+    /// card: the reply still decodes.
+    let mailActionDraft: ChatMailDraft?
+
+    private enum CodingKeys: String, CodingKey { case reply, error, eventDraft, errorCode, mailActionDraft }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        reply = try c.decode(String.self, forKey: .reply)
+        error = try c.decodeIfPresent(String.self, forKey: .error)
+        eventDraft = try c.decodeIfPresent(EventDraft.self, forKey: .eventDraft)
+        errorCode = try c.decodeIfPresent(String.self, forKey: .errorCode)
+        mailActionDraft = try? c.decodeIfPresent(ChatMailDraft.self, forKey: .mailActionDraft)
+    }
 }
 
 /// One bubble in the desktop's in-memory thread. An assistant bubble may carry
@@ -771,12 +812,20 @@ struct ChatMessage: Identifiable, Hashable, Sendable {
     var eventDraft: EventDraft?
     /// A plan refusal: the bubble carries the upgrade link-out.
     let offersUpgrade: Bool
+    /// A mail clean-up the assistant proposed, and how far its card got
+    /// (PR7b). The model owns the phase, so the panel and the section show
+    /// one card, and a second press finds the first one running.
+    var mailCard: ChatMailCard?
 
-    init(role: Role, text: String, eventDraft: EventDraft? = nil, offersUpgrade: Bool = false) {
+    init(
+        role: Role, text: String, eventDraft: EventDraft? = nil, offersUpgrade: Bool = false,
+        mailCard: ChatMailCard? = nil
+    ) {
         self.role = role
         self.text = text
         self.eventDraft = eventDraft
         self.offersUpgrade = offersUpgrade
+        self.mailCard = mailCard
     }
 }
 
@@ -784,10 +833,18 @@ struct ChatMessage: Identifiable, Hashable, Sendable {
 /// localized line (the server's reply and error are English and say the same
 /// thing twice); otherwise the reply, plus the server's error when it sent one.
 func chatTurnBubbles(_ turn: ChatTurnResponse) -> [ChatMessage] {
+    chatTurnBubbles(turn, mailCards: false)
+}
+
+/// `mailCards`: the request asked for clean-up cards, so the reply carries
+/// the card and not the server's "confirm on the web" line. A card on a turn
+/// that did not ask is dropped: that reply already says where to confirm.
+func chatTurnBubbles(_ turn: ChatTurnResponse, mailCards: Bool) -> [ChatMessage] {
     if let cap = ChatCapNotice(errorCode: turn.errorCode) {
         return [ChatMessage(role: .failure, text: cap.text, offersUpgrade: cap.offersUpgrade)]
     }
-    let reply = ChatMessage(role: .assistant, text: turn.reply, eventDraft: turn.eventDraft)
+    let card = mailCards ? turn.mailActionDraft.map { ChatMailCard(draft: $0) } : nil
+    let reply = ChatMessage(role: .assistant, text: turn.reply, eventDraft: turn.eventDraft, mailCard: card)
     guard let error = turn.error else { return [reply] }
     return [reply, ChatMessage(role: .failure, text: error)]
 }

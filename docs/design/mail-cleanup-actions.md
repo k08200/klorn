@@ -156,7 +156,8 @@ Klorn on every surface (web, Windows, mobile, Mac) and by asking the chatbot.
   batch.
 - Confirm: web chat and the assistant dock card (Confirm / Cancel); Telegram
   inline `mpl:<uuid>:y|n` (64 bytes), checked against the linked chat and the
-  plan's owner; Mac shows "confirm in Klorn" until PR7; MCP unchanged.
+  plan's owner; the Mac renders the same card from PR7b (flag on) and shows
+  "confirm in Klorn" before it; MCP unchanged.
 
 ### Data model (expand-only; RLS on and data-wipe fence for each table)
 
@@ -265,13 +266,14 @@ UI conventions from the design session (2026-11-28) for PR3:
 | # | PR | Mac release? | Status |
 |---|---|---|---|
 | PR1 | Fix the existing paths, no flag: undo names the account; Outlook single trash / archive deletes the row, Outlook undo restores through Graph; single archive / trash resolve attention, and the firewall list drops items whose mail is gone; `openExternal` for the unsubscribe link; a partly failed bulk archive keeps the undo of what left; unsubscribe reports skipped methods, User-Agent, port 443, mailto receipt | No | shipped (#1837) |
-| PR2 | Ledger, action service, spam seam, `/api/email/actions` routes, plans, spam-lane suppression, privacy copy (`MAIL_CLEANUP_ENABLED`, `MAIL_SPAM_ACTIONS_ENABLED`) | No | in review (flags off) |
-| PR3 | Web UI: Delete / Spam in rows, sheet and bulk bar; lane cleanup sheet; Recently cleaned; en / ko / zh | No | planned |
-| PR4 | Sender block (`SENDER_BLOCK_ENABLED`) | No | planned |
-| PR5 | Unsubscribe everywhere (IMAP header, lazy Outlook headers, unsubscribe + archive (+ block), host caps, cohort Subscriptions) | No | planned |
-| PR6 | Chat mail actions (`CHAT_MAIL_ACTIONS_ENABLED`) and Telegram `mpl:` buttons | No | planned |
-| PR7 | Mac toolbar, context menu, shortcuts, ⌘Z, assistant card, Done = archive for mail | Yes | planned |
-| PR8 | Agent risk-table `archive_email` / `delete_email` through the action service (HIGH-risk PendingActions) or removed; EmailRule ARCHIVE executes or is hidden; optional Today "clean up N promotions" | No | planned |
+| PR2 | Ledger, action service, spam seam, `/api/email/actions` routes, plans, spam-lane suppression, privacy copy (`MAIL_CLEANUP_ENABLED`, `MAIL_SPAM_ACTIONS_ENABLED`) | No | shipped (#1886, #1896; flags off) |
+| PR3 | Web UI: Delete / Spam in rows, sheet and bulk bar; lane cleanup sheet; Recently cleaned; en / ko / zh | No | shipped (#1891; flags off) |
+| PR4 | Sender block (`SENDER_BLOCK_ENABLED`) | No | shipped (#1890; flag off) |
+| PR5 | Unsubscribe everywhere (IMAP header, lazy Outlook headers, unsubscribe + archive (+ block), host caps, cohort Subscriptions) | No | shipped (#1889; flags off) |
+| PR6 | Chat mail actions (`CHAT_MAIL_ACTIONS_ENABLED`) and Telegram `mpl:` buttons | No | shipped (#1924; flags off) |
+| PR7a | Mac toolbar, context menu, shortcuts, ⌘Z, Done = archive for mail | Yes | shipped (#1926; flags off; reaches users with the next Mac release) |
+| PR7b | Mac assistant card for chat plans | Yes | shipped (#1929; flag off; reaches users with the next Mac release) |
+| PR8 | Agent risk-table `archive_email` / `delete_email` through the action service (HIGH-risk PendingActions) or removed; EmailRule ARCHIVE executes or is hidden; optional Today "clean up N promotions" | No | shipped (#1928): agent mail tools removed, LABEL / ARCHIVE / NOTIFY rules refused; Today clean-up deferred |
 
 Order: PR1 → PR2 → PR3 → (PR4 ∥ PR5) → PR6 → PR7 → PR8.
 
@@ -310,6 +312,404 @@ Order: PR1 → PR2 → PR3 → (PR4 ∥ PR5) → PR6 → PR7 → PR8.
   for labels, read state, archive and trash, and spam is a label change under
   the same scope.
 
+### PR4 as built (differences from the design above)
+
+- `SENDER_BLOCK_ENABLED` is read together with `MAIL_CLEANUP_ENABLED` and
+  `MAIL_SPAM_ACTIONS_ENABLED`: a block moves mail through the action service,
+  is undone through `/api/email/actions`, and moves to Spam by default.
+  `/me` exposes `user.senderBlock`.
+- Routes under `/api/email/senders/blocks`: `GET`, `POST` {scope, value |
+  emailId, mode, applyToExisting}, `POST /preview` {value | emailId} (both
+  choices with their counts, for the confirm sheet), `DELETE /:id`
+  (`?restoreMoved=true`). Addresses travel in bodies only.
+- Enforcement point: the shared persist path (`judge/email-firewall.ts`,
+  `persistGmailEmail`) runs `enforceSenderBlockOnArrival`
+  (`mail/sender-block-enforce.ts`) after the judge settled a NEW row. A
+  restored or re-synced row returns earlier and is never enforced.
+- Ledger (`mail/sender-block-batch.ts`): arrival moves go to one
+  `MailActionBatch` per block, action and UTC day (`source` BLOCK,
+  `senderBlockId`, `dayKey`; unique index), never RUNNING, so the drain (which
+  claims RUNNING batches only) never runs or recovers it. The item is written
+  before the provider call. An undo clears `dayKey` when it starts, so later
+  arrivals that day get a fresh batch; a mail that finished moving after the
+  undo started is moved to that fresh batch and stays undoable. The
+  apply-to-existing run is an ordinary plan + batch (source UI) carrying
+  `senderBlockId`, run and recovered by the drain like any other.
+- Claim model (after #1896): an arrival move claims its own item, never the
+  batch, so concurrent arrivals of one block and day run side by side
+  (`runClaimedItem` in `mail/mail-action-apply.ts`; the batch path and
+  `assertActionClaim` are unchanged). It shares the drain's sequence: reserve
+  `PENDING` → `IN_FLIGHT` (compare-and-set on the item), provider step, then
+  one commit transaction that settles `IN_FLIGHT` → `DONE` / `FAILED`
+  (compare-and-set again), applies the local projection, and last moves the
+  batch's counts by one atomic UPDATE that also sets the status (last, so the
+  batch and block rows every arrival shares stay locked only until commit). A
+  live run renews the
+  item's `updatedAt` every minute. A retry reserves a `FAILED` item and keeps
+  its failure code while in flight, which is how a recovery knows the item is
+  still counted as a failure.
+- Never moved twice: a provider id the ledger already holds (as acted on, or
+  as an undo's restored id; both indexed) is left alone.
+- A block write takes a per-user transaction lock, so two confirms never leave
+  a second SILENT pin and the 500-block cap holds. The block's pin replaces any
+  other pin for exactly that address or domain (the sheet says so); unblock
+  does not bring the old pin back.
+- Left where it is (decided in PR4): starred mail (a star is a direct,
+  per-message user act, and the plan selector already leaves starred mail
+  out); mail already labelled SPAM or TRASH; and mail whose sender has an
+  exact-address pin to a lane other than Silent (the judge gives an exact pin
+  precedence over a domain pin; the same precedence decides the move). The
+  apply-to-existing run leaves out the same senders.
+- Retry (`mail/sender-block-retry.ts`, scheduler tick, at most 25 a tick and
+  5 of one user's, oldest users first, starting no item after 20 s since it
+  runs inside the scheduler lease; for 24 hours after arrival; each item
+  claimed by compare-and-set on status and `updatedAt`, which keeps its
+  status): a `FAILED` arrival move (every 15
+  minutes) or one still `PENDING` after 15 minutes (its run died before the
+  provider call) is moved again, after re-checking that the mail is still in
+  Klorn, the block still exists and the mail is not exempt. An item still
+  `IN_FLIGHT` after 15 minutes (its run died between the provider call and the
+  commit) is never moved again: its outcome is read back with #1896's provider
+  check (`mail/mail-action-reconcile.ts`; an IMAP receipt counts from the
+  item's creation, since the heartbeat moves `updatedAt`) and recorded `DONE`,
+  or `FAILED` `RECOVERY_UNCERTAIN`. This also runs when an undo detached the
+  item's batch meanwhile: a move that landed goes to the day's fresh batch and
+  stays undoable. UNSUPPORTED (the Klorn mailbox, IMAP with moves off) and
+  RECOVERY_UNCERTAIN are final.
+- `appliedCount` counts arriving mails a block moved; the apply-to-existing
+  run reports its own result and shows in the clean-up list.
+- More than 1000 existing mails: the newest 1000 move (`resolveSelector`
+  `truncate`); blocking again moves the rest.
+- Refused: public mailbox domains, the user's own addresses (sign-in and every
+  connected mailbox) and their domains, more than 500 blocks.
+- The spam-lane sweep drops mail of blocked senders before it persists, and
+  suppresses block-moved ids through the ledger as before.
+- Unblock deletes the block and its own pin only (a pin the user wrote over it
+  since stays); `restoreMoved` undoes the block's batches in the background.
+- Web: Settings → Lanes & rules → Blocked senders (list, mode, moved count,
+  unblock with an optional restore). "Block sender…" is a `sheet` entry of
+  `mailEntries()` (`mail-cleanup-model.ts`, `CleanupFlags.senderBlock` = /me
+  `user.senderBlock` with the clean-up and spam flags): the phone row sheet, the
+  desktop row menu and the v2 reader's More list it before Delete, and it opens
+  `components/block-sender-sheet.tsx` (mounted in `mail-v2.tsx` and the reader
+  page only under that flag). The sheet is the confirmation; the list refetches
+  after a block, and the reader goes back to the list when the block moved the
+  mail already here.
+- Not done: the daily "N moved by your blocks" line — the briefing has no
+  existing per-day receipt slot to put it in. Commitment mining and
+  attachment analysis still run on a blocked sender's mail before the move.
+
+### PR5 as built (differences from the design above)
+
+- Flags: `LIST_UNSUBSCRIBE_ALL_PROVIDERS` alone turns on the IMAP header fetch and
+  the lazy Outlook read (the existing Unsubscribe then works for those accounts).
+  The new `/api/email/senders` routes need it **and** `MAIL_CLEANUP_ENABLED`
+  (they use the ledger and plans; `/me` `user.unsubscribeActions`); the bulk route
+  also `BULK_UNSUBSCRIBE_ENABLED`, which is now cohort-capable.
+- Routes: `POST /api/email/senders/unsubscribe/preview` (what the confirmation will
+  do: method, mailto recipient and account, archivable count) was added.
+- `alsoBlock` (`mail/unsubscribe-also-block.ts`): `POST /api/email/senders/unsubscribe`
+  takes `alsoBlock: true` and optionally `blockScope` (`SENDER` by default, or
+  `DOMAIN`; `blockScope` without `alsoBlock` is a 400). It needs the block open to
+  the user (`senderBlockOpenTo`: SENDER_BLOCK_ENABLED + MAIL_CLEANUP_ENABLED +
+  MAIL_SPAM_ACTIONS_ENABLED, cohort-aware); otherwise the whole request is refused
+  400 `BLOCK_UNAVAILABLE` before anything is sent (refused, not ignored, so a
+  client never believes it blocked). The blocks route's refusals (a public mailbox
+  domain as a whole, the user's own address or domain, the 500-block cap, with the
+  same fixed sentences, now shared from `sender-block-match.ts`) are checked after
+  the target is found and before the unsubscribe, which cannot be undone. The block
+  is written last, after the unsubscribe and the archive, through
+  `createSenderBlock` (mode Spam, every account, its Silent pin, the per-user lock
+  and the cap re-checked under it) with `applyToExisting: false`: the mail already
+  here is the archive's to move (or stays, when the user unticked it), so no mail
+  is moved twice; the block moves what arrives from now on (proved in
+  `sender-block-pg.test.ts`). A sender already blocked keeps that block as it is
+  (its mode, and any pin the user wrote over it since): the answer names it and
+  nothing is rewritten. A failed unsubscribe blocks nothing; a handed-back
+  link still blocks (like the archive). A block write that fails afterwards is
+  `block: { status: "FAILED", code }` inside the success answer (`BLOCK_FAILED`,
+  or `TOO_MANY_BLOCKS` if the cap was reached meanwhile). The answer's `block` is
+  null when it was not asked for. The bulk route takes no `alsoBlock`.
+- IMAP: the pair is asked for in the existing `HEADER.FIELDS` fetch item and read
+  within the same 8 KB as the other header readers. With the flag on, IMAP mail
+  also carries `hasListUnsubscribe` into the judge and commitment mining, like
+  Gmail mail always has, and becomes eligible for the separate
+  `AUTO_UNSUBSCRIBE_ENABLED` path (off by default, its own caps). Deliberate:
+  list mail is list mail whatever the provider.
+- Outlook: the reader reads headers only for a mail whose stored text mentions
+  unsubscribing (en/ko/zh words), with a 3 s wait; an unsubscribe reads them with
+  15 s. "None" is remembered in the process for 6 hours, a failed read for 5
+  minutes and only for reads with the same or a shorter timeout. Positive results
+  go into the existing columns. Subscriptions lists an Outlook sender only once one
+  of its mails was read this way.
+- Mailto: sent only to the recipient the preview showed (`confirmedRecipient`); a
+  one-click that fails never falls back to an unconfirmed mailto. The preview never
+  offers a mailto the account cannot send (generic IMAP, IMAP without
+  `IMAP_SEND_ENABLED`, the Klorn mailbox): it shows the link, or `CANNOT_SEND`.
+- Caps: the bulk route takes a slot of the existing automatic-unsubscribe caps
+  (per user, per target domain, fleet) per POST; the single user-confirmed
+  unsubscribe does not, exactly like `POST /api/email/:id/unsubscribe`.
+- Ledger: a done unsubscribe is a settled `unsubscribe` batch whose undo window is
+  closed from the start; undo answers `NOT_UNDOABLE`. The routes that predate PR5
+  write it too, only while `user.unsubscribeActions` is on. A handed-back link is
+  not recorded.
+- Web: the v2 reader shows Unsubscribe beside the sender (and no longer in More)
+  only with `user.unsubscribeActions`. The list's phone row sheet and desktop row
+  menu list "Unsubscribe…" (a `sheet` entry of `mailEntries()`,
+  `CleanupFlags.unsubscribe`) on list mail only: `GET /api/email` rows carry
+  `unsubscribable` (a stored List-Unsubscribe URL or mailto) only while the
+  unsubscribe actions are open to the user, so with the flags off the rows are
+  byte-identical. An Outlook mail counts once its headers were read lazily; until
+  then the reader's header still offers it. The entry opens the same
+  `UnsubscribeSheet`, mounted in `mail-v2.tsx` only under that flag; the reader
+  never lists Unsubscribe in More (it passes no `unsubscribable`).
+- Web "Also block this sender": a switch in `UnsubscribeSheet`, off by default
+  (decision 5 offers the block separately), shown only when /me opened both
+  (`user.unsubscribeActions` and `user.senderBlock`) and the preview names a
+  sender. The body carries `alsoBlock: true` only when it is on, so an unticked
+  confirmation sends the same body as before. The block's outcome joins the toast
+  (an error toast when it was not saved); on Subscriptions it is its own toast.
+
+### PR6 as built (differences from the design above)
+
+- Flags: the chat tools and `/api/chat/mail-plans` need `CHAT_MAIL_ACTIONS_ENABLED`
+  **and** `MAIL_CLEANUP_ENABLED` (both cohort-capable, `chatMailActionsOpenTo`,
+  `/me` `user.chatMailActions`). Each kind also needs its own flags: spam / not
+  spam `mailSpamActionsOpenTo`, block `senderBlockOpenTo`, unsubscribe
+  `unsubscribeActionsOpenTo`. A closed kind is not in the tool's enum, and a plan
+  of that kind is not found at confirm. Flags off: no tool is offered, the prompt
+  is unchanged, and both routes answer Fastify's default 404.
+- Tools (`agentcore/chat-mail-tools.ts`): `propose_mail_action` and
+  `undo_last_mail_action` only. No `find_mail`: the existing read tools
+  (`list_emails`, `read_email`, `classify_emails`) cover reading, and a proposal's
+  card already shows the count, top senders and a sample. The tools are not in
+  `ALL_TOOLS`, so the autonomous agent never sees them; the chat engine intercepts
+  them like `create_event` (one card per turn) and nothing in their import graph
+  moves mail (`chat-engine-mail-actions.test.ts` spies every executing path).
+- Targets: exactly one of `current_email` (the mail open in the client, resolved
+  for the caller by the route; Telegram has none), `email_ids` (≤100, the
+  caller's own, by id or provider id) or `selector` (the PR2 selector fields in
+  snake_case; anything else, including `includeStarred`, is dropped, and all five
+  lanes together count as no lane filter, so "every lane" is not narrowing).
+  Selectors go through `resolveSelector` (a narrowing filter, 1,000 cap, `PUBLIC_DOMAIN`);
+  starred mail is never in a chat plan. Mail text can't widen a target: the
+  model only chooses among the user's own mail, and the card shows the count and a
+  sample before anything runs.
+- Plans: a chat plan is a `MailActionPlan` with source `CHAT` (web chat, dock,
+  Mac) or `TELEGRAM`, and `conversationId`. No migration: block and unsubscribe
+  plans store their parameters in `selector` (server-only fields the route schema
+  and the tool parser can't set) and their kind in `action`. The PR2 confirm
+  route refuses chat plans (404), the chat route refuses Telegram, UI and Mac plans
+  (404), and a Telegram button confirms only Telegram plans.
+- Block: proposed for one sender or domain, mode Spam by default, apply to
+  existing by default. The block refusals and the 500 cap are checked at propose
+  and again before the plan is used; the block is written by the confirm through
+  `createSenderBlock` (its PIN only then), and apply-to-existing moves only the
+  mails the card pinned that the block still selects. A refused or failed block
+  releases the plan (the write is an upsert, so a retry is safe). The outcome says
+  when the existing mail is still moving or didn't move.
+- Unsubscribe: senders come from list mail in the target (`listMail: true`), at
+  most 20 per card (`TOO_MANY_SENDERS` above that), one-click only from the stored
+  headers (no request from the model loop). A sender without one-click is listed
+  on the card as needing its own confirm in the reader; no one-click at all is
+  `NO_ONE_CLICK`. The confirm runs the bulk path (its caps, source CHAT or
+  TELEGRAM, archive on by default). It can't be undone; the card says so. A
+  failure after the plan was used answers 500 `UNSUBSCRIBE_FAILED` ("some
+  requests may have gone out"), and the plan stays used.
+- Undo (decision 6): `undo_last_mail_action` answers a Restore card for the
+  user's latest batch (any surface) when it is still restorable; the card's one
+  button calls the PR2 undo route. No confirm step.
+- Confirm route: `POST /api/chat/mail-plans/:id/confirm {idsHash}` and
+  `/:id/cancel`, `requireAuth` + cohort gate, 30/min, no entitlement check
+  (decision 12: Free users clean up too). The path carries the plan id only.
+- Web: `components/mail-action-card.tsx` (model `lib/chat-mail-card.ts`) in the
+  chat page and the assistant dock: title with the count, accounts, top senders
+  and a sample (or the block / unsubscribe details), the undo note, Confirm (danger
+  style for trash, spam, block, unsubscribe) and Cancel at 44px, results in an
+  `aria-live` region, an expired state at `expiresAt`. The client sends
+  `cards: ["mailAction"]`; the response gains `mailActionDraft` only when there
+  is a card, so flag-off answers are unchanged. en / ko / zh `chatMail.*`. The
+  card's state is the client's: after a reload a used card still shows Confirm
+  until it expires, and pressing it answers "This card was already used" and
+  hides the buttons (as do the other refusals a retry can't fix).
+- Mac: until PR7 a client that doesn't send `cards` gets one localized line
+  appended to the reply (open Klorn on the web to confirm / restore); the stored
+  message keeps the plain reply and the card.
+- Telegram (`agentcore/telegram-mail-plan.ts`): the card follows the reply as
+  plain text (no parse mode, no link preview) with Confirm / Cancel buttons
+  `mpl:<planId>:y|n` (42 bytes). A press runs only while `TELEGRAM_CHAT_ENABLED`
+  and the chat flags are open to the user, from the chat linked to them, by the
+  chat's own user (`from.id === chat.id`, so not from a group), and only that
+  user's Telegram plan; it is answered at once, runs after (deduped on the
+  callback id), and reports the outcome in the chat. A Telegram button carries no
+  hash (64 bytes), so it confirms the plan's own pinned hash. Links and domains in
+  sample subjects are broken (`evil[.]example`) so the card never carries a
+  sender's link beside the buttons. The undo card is a line pointing to Recently
+  cleaned. No Spam button on PUSH notifications
+  (decision 13).
+
+### PR7a as built (differences from the design above)
+
+- **Flags**: the Mac reads `user.mailCleanup`, `user.mailSpamActions`,
+  `user.senderBlock` and `user.unsubscribeActions` from `/me` and folds them as
+  the web does (`MailCleanupFlags`: spam needs clean-up, block needs spam,
+  unsubscribe needs clean-up). All off is today's Mac: Done dismisses, no entry,
+  menu item or key exists. A new session starts with them off until its own
+  `/me` answers.
+- **Where**: the reading pane gets a More menu beside Done; list rows get a
+  context menu (Archive first); the Message menu gets the same entries as a
+  stable list (disabled when the mail on screen cannot take one). Entry order is
+  the web's `mailEntries`: Report spam (or Not spam and Keep in Spam for a mail
+  in Spam), Unsubscribe…, Block sender…, Delete last.
+- **Labels and unsubscribe come from the open mail**: `/api/email/:id` sends
+  `labels` and `unsubscribe`; a row that is not open offers Report spam and no
+  Unsubscribe… (its method is unknown).
+- **Done = archive (decision 8)**: for an `EMAIL` item with `mailCleanup` on,
+  the reader's Done, the row's Done, `e` and Message ▸ Done archive through
+  `POST /api/email/actions` (`{action, ids: [emailId]}`, one mail per request)
+  and read "Archive". Other items, and everything with the flag off, dismiss as
+  before. The macOS notification banner's Done still dismisses: an archive from
+  a banner would have no visible undo, so changing it is a separate decision.
+- **No confirmation for one mail** (the web's `needsConfirm`): the mail is
+  hidden at once and comes back if nothing moved or the route refuses; the
+  Unsubscribe and Block sheets are their own confirmation.
+- **Undo**: the user's last batch only, on the main window's `UndoManager`
+  (Edit ▸ Undo <action>, ⌘Z), plus a 6-second notice with Undo. The client
+  checks the server's 30-day window first; `POST /api/email/actions/:batchId/undo`
+  goes with no body. A batch undoes once; an undo that never reached the server,
+  or that it refused as busy (`BATCH_RUNNING`, `UNDO_RUNNING`), rate-limited or
+  failed with a 5xx, keeps the batch for another ⌘Z (the Mac has no Recently
+  cleaned page to retry from). Undoing Not spam puts the open mail back in Spam.
+- **Keys**: ⇧⌘J reports spam (a menu key equivalent; unused in Klorn before,
+  and Mail's own Junk chord; ⌘J stays the assistant panel). ⌘⌫ deletes, but
+  only from the list's key catcher while focus is on the list: it is never a
+  menu key equivalent, because in a text field ⌘⌫ deletes to the start of the
+  line. ⌘Z is the standard Edit ▸ Undo; the window's undo stack is shared with
+  text editing, so the most recent action undoes first.
+- **Unsubscribe sheet**: preview first (`/senders/unsubscribe/preview`), then
+  the web's body (`confirmedRecipient` sent as `null` when there is none,
+  `alsoBlock` only when ticked and offered). It names the account ("your main
+  account" when none) and, for a mailto, the recipient. Also block is offered
+  when `unsubscribeActions` and `senderBlock` are on, read raw as the web and
+  the server's `senderBlockOpenTo` do (the spam flag is not needed). A link the list
+  finishes on its own page opens only over http(s).
+- **Block sender sheet**: sender and domain with their counts, the mode
+  (Spam / Trash / Archive) and "apply to existing"; a domain the server did not
+  offer is never sent. No account is shown (the web shows none).
+- **Web-only pages**: Recently cleaned and Blocked senders stay on the web; the
+  Mac copy says so.
+- **Not in PR7a**: the assistant card for chat plans (PR7b; it would call the
+  same `MailCleanupStore`), multi-select bulk actions and the lane "Clean up…"
+  (the Mac list has no multi-select).
+
+### PR7b as built (differences from the design above)
+
+- **Gate**: the Mac sends `cards: ["mailAction"]` only while `/me`
+  `user.chatMailActions` is true (the server folds `CHAT_MAIL_ACTIONS_ENABLED`
+  with `MAIL_CLEANUP_ENABLED`). Off, the chat request body is today's (no
+  `cards` key), the server keeps its "confirm in Klorn" line, and no card
+  renders: a draft the server still returns, or one in restored history, is
+  dropped or hidden and cannot confirm.
+- **Decoding**: `mailActionDraft` is read as strictly as the web's
+  `readMailActionCard` (plan id 36 hex digits and dashes, `idsHash` 64
+  lowercase hex, the six kinds, the arrays); any other shape is no card and the
+  reply still shows. Sample rows and the block's booleans read as loosely as on
+  the web. History cards come from the stored turn's metadata without costing
+  its `turnErrorCode`.
+- **Card** (`AssistantThread` → `ChatMailCardView`, dock and section): badge,
+  title with the count, accounts, kind details (block: mode, existing or kept,
+  the 1,000 cap; unsubscribe: the one-click line, senders with their account,
+  also-archive, the count left to confirm one by one; the rest: top three
+  senders, three sample subjects, the starred note except Not spam), then the
+  undo or can't-undo note. Server text is drawn with `Text(verbatim:)` on one
+  line, with bidi overrides and zero-width marks removed; never a link.
+- **Buttons**: Confirm (danger style for trash, spam, block and unsubscribe)
+  and Cancel; the undo card has Restore (decision 6, as on the web). 44 pt,
+  labelled SwiftUI buttons (Tab reaches them with keyboard navigation on), no
+  default action, so Return in the composer never confirms. The card is marked
+  running on the main actor before the first await, so a double press sends
+  once; every button is off while one runs. Past `expiresAt` the expired line
+  replaces the buttons (a `TimelineView` redraws at that time).
+- **Routes**: all through the PR7a `MailCleanupStore`: confirm with
+  `{idsHash}`, cancel with no body, Restore through
+  `/api/email/actions/:batchId/undo` with no body.
+- **After Confirm**: the list reloads; a mail kind that moved something goes on
+  ⌘Z under its PR7a Edit ▸ Undo name, with PR7a's keep-after-failure rules.
+  Block and unsubscribe add nothing to ⌘Z (as PR7a's sheets). Restore drops
+  that batch from ⌘Z.
+- **Outcomes**: the web's lines: still running (202), nothing moved (PR7a's
+  failure line, final), the block's existing mail (moved n, moving, not moved,
+  none), unsubscribe "n of m". Refusals: the web's final codes (`NOT_FOUND`,
+  `UNSUBSCRIBE_FAILED`, `ALREADY_UNDONE`, `NOT_UNDOABLE`, `PLAN_*`, `UNDO_*`)
+  remove the buttons; any 404 reads "This card is no longer available."; 401
+  ends the session; 403 `ENTITLEMENT_REQUIRED` is the generic line (the routes
+  are not Pro-gated); 429 is the rate-limit line; no code, a 5xx or an
+  unreadable answer says it may have partly run and points at Recently cleaned,
+  and the card can retry. Every outcome is announced to VoiceOver.
+- **Strings**: 48 `chatMail.*` keys in en / ko / zh; counts are `%d`; the
+  unsubscribe outcome is `%1$d` of `%2$d`.
+- **Verification**: 72 self-checks (each kind and the unreadable shapes, the
+  refusal table, the flag-off body, confirm / cancel / restore on the stubbed
+  server with ⌘Z and the reload, a double press, 401 / 404 / 5xx / 403) and
+  offscreen `chat-mail-card-*` shots, light and dark.
+- **Not in PR7b**: a card's phase is not stored, so a restored card shows idle
+  and a used plan is refused with `PLAN_USED`; after ⌘Z the card keeps its done
+  line.
+
+### PR8 as built (differences from the design above)
+
+Founder call (2026-12-08): decide per recommendation. Both options of each item
+were open in the PR table; these are the ones taken.
+
+- **Agent `archive_email` / `delete_email`: removed as agent capabilities, not
+  wired.** They were names in the risk table and the AUTO prompt only: no tool
+  definition (`ALL_TOOLS`), no executor case (`tool-executor.ts` answers
+  "Unknown function"). Model-proposed mail actions already have their
+  sanctioned path, the chat confirm card (PR6, decision 6), free on every plan
+  (decision 12). A PendingAction approve is Pro-gated, so routing these through
+  it would have put agent mail cleanup behind the paywall.
+  - The AUTO prompt no longer lists them (HIGH lists `delete_event` only). A
+    test pins that every tool the AUTO prompt lists is offered in that run.
+  - The risk table keeps both as HIGH: `getToolRisk` answers `undefined` for an
+    unclassified name, which readers such as the attention mirror show as
+    read-only. `agentcore/retired-agent-mail-tools.ts` names the pair; a test
+    pins that they, with `record_skill` (executor case, proposed by the skill
+    recorder), are the only risk-table names without a tool definition.
+  - No new code was needed to stop new proposals: SUGGEST's `propose_action`
+    already skips any tool name outside the executable registry ("unknown
+    proposal tool", no PendingAction), and since #1879 the loop refuses any
+    call to a tool it did not offer, so an AUTO call never reaches the risk
+    gate. Tests now prove both for these two names. The skip log keeps the
+    proposed name only when it reads as a tool id.
+  - Rows written before #1879 (an AUTO call to one became a HIGH-risk
+    PendingAction) are left as they are; the firewall's email-id join still
+    reads them for display. Approving one used to claim it and dead-letter as a
+    500 "Unknown function". The approve route now refuses it before anything is
+    claimed or run: 410 `AGENT_MAIL_TOOL_RETIRED`, like a retired receipt-undo
+    proposal, and any plan reaches that answer (a FREE user sees why, not a Pro
+    wall; the name is read from the caller's own row). The web shows its
+    generic approve-failed toast; the card can be dismissed.
+- **EmailRule `LABEL` / `ARCHIVE` / `NOTIFY`: hidden, not executed.** Nothing
+  ever ran them: `mail/email-reply.ts` reads `AUTO_REPLY` / `DRAFT_REPLY`, the
+  judge reads `PIN_TIER`, and no client (web, Mac, CLI) sends the other three.
+  Auto-archive from a sender is a sender block in Archive mode (PR4).
+  - `POST /api/email/rules` and `PATCH /api/email/rules/:id` accept only
+    `PIN_TIER`, `AUTO_REPLY` and `DRAFT_REPLY`; anything else is 400
+    `UNSUPPORTED_RULE_ACTION`, whose message points to blocking the sender with
+    Archive. An unknown string used to reach Prisma as an invalid enum value.
+    No `actionType` (or an empty one) on create still means `AUTO_REPLY`.
+  - Stored rows stay (no migration). A PATCH that does not set a new action
+    (rename, conditions, `isActive`, or resending the stored action) still
+    works, and DELETE is unchanged, so a user can clean them up.
+  - The Rules DSL export, the one surface that lists them, says each is not
+    run and where the job is done instead (`archive, not run (block the sender
+    with Archive instead)`; label: never run; notify: put the sender in lane
+    PUSH). DSL comments are English like the rest of the file; no web, Mac or
+    CLI string changed.
+- **Today "clean up N promotions": deferred.** Today belongs to the design
+  session; the lane "Clean up…" sheet (PR3) and chat plans (PR6) cover it
+  meanwhile.
+
 ## Risks
 
 - **Prompt injection**: the selector is resolved server-side, with narrowing
@@ -325,5 +725,5 @@ Order: PR1 → PR2 → PR3 → (PR4 ∥ PR5) → PR6 → PR7 → PR8.
 - **One-click is irreversible**; the port is pinned to 443 (PR1).
 - **Privacy copy** changes, the scopes do not.
 - **Retention**: data-wipe fence and a 30-day purge for the ledger items.
-- **Mac lag**: a text notice until PR7; the existing Mac endpoints are
-  unchanged.
+- **Mac lag**: a text notice until PR7a / PR7b ship in a Mac release; the
+  existing Mac endpoints are unchanged.

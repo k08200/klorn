@@ -3,14 +3,17 @@
 // Assistant chat — the user-facing conversational surface, scoped to Klorn
 // data (mail / calendar / briefing) by the server-side chat engine. Calendar
 // drafts render as confirm cards (EventDraftCard); the save stays on the
-// Pro-gated POST /api/calendar.
+// Pro-gated POST /api/calendar. Mail clean-ups render as MailActionCard: the
+// chat only proposes, the user's Confirm there runs it.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { DailyCapLine } from "../../components/daily-cap-line";
 import EventDraftCard from "../../components/event-draft-card";
+import MailActionCard from "../../components/mail-action-card";
 import ErrorAlert from "../../components/ui/error-alert";
 import LoadingState from "../../components/ui/loading-state";
 import VoiceButton from "../../components/voice-button";
+import { readMailActionCard } from "../../lib/chat-mail-card";
 import type { DailyCapCode } from "../../lib/daily-cap";
 import { useT } from "../../lib/i18n";
 import {
@@ -243,6 +246,7 @@ function MessageBubble({
   }
 
   const draft = message.metadata?.eventDraft;
+  const mailCard = readMailActionCard(message.metadata?.mailActionDraft);
   return (
     <div className="flex justify-start gap-2.5 transition duration-150 ease-strong starting:translate-y-1 starting:opacity-0 motion-reduce:transition-none">
       <span
@@ -258,6 +262,7 @@ function MessageBubble({
           <p className="whitespace-pre-wrap">{message.content}</p>
         )}
         {draft && <EventDraftCard draft={draft} />}
+        {mailCard && <MailActionCard card={mailCard} />}
       </div>
     </div>
   );

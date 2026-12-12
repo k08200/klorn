@@ -40,8 +40,10 @@ import {
   SECOND_MAIL_ACCOUNT_REFUSAL,
 } from "../billing/mail-account-entitlement.js";
 import { isEntitled, isHardPaywalled, isWebCheckoutAvailable } from "../billing/stripe.js";
+import { subscriptionSummary } from "../billing/trial-state.js";
 import {
   appleLoginEnabled,
+  chatMailActionsOpenTo,
   INIT_SYNC_EMAIL_COUNT,
   kakaoImportOpenTo,
   keyboardTriageEnabled,
@@ -51,11 +53,13 @@ import {
   naverLoginEnabled,
   onboardingV2Enabled,
   rulesDslOpenTo,
+  senderBlockOpenTo,
   slackOpenTo,
   smartActionsOpenTo,
   teamModeEnabled,
   teamsOpenTo,
   unifiedHomeEnabled,
+  unsubscribeActionsOpenTo,
   vaultExportOpenTo,
 } from "../config.js";
 import { prisma } from "../db.js";
@@ -815,6 +819,10 @@ export function authRoutes(app: FastifyInstance) {
           // configured). The web paywall disables its subscribe button when
           // false so a native-IAP-only launch never shows a dead button.
           webCheckoutAvailable: isWebCheckoutAvailable(),
+          // The personal Paddle subscription — status, trial end, whether it
+          // renews — for the trial-ending banner and the onboarding plan line
+          // (billing/trial-state.ts). Null when there has never been one.
+          subscription: subscriptionSummary(user),
           // Stored IANA timezone (AutomationConfig.timezone, default
           // "Asia/Seoul"), the same zone the server's briefing/receipt days
           // use. Surfaced so the web client renders calendar/briefing times in
@@ -879,6 +887,22 @@ export function authRoutes(app: FastifyInstance) {
           // true — the same answers the /api/email/actions routes give.
           mailCleanup: mailCleanupOpenTo(user.id),
           mailSpamActions: mailSpamActionsOpenTo(user.id),
+          // Server-driven client flag (SENDER_BLOCK_ENABLED with the two above,
+          // cohort-aware): the web shows "Block sender…" and Settings →
+          // Blocked senders only when this is true — the same answer the
+          // /api/email/senders/blocks routes give.
+          senderBlock: senderBlockOpenTo(user.id),
+          // Server-driven client flag (MAIL_CLEANUP_ENABLED and
+          // LIST_UNSUBSCRIBE_ALL_PROVIDERS, cohort-aware): the web confirms an
+          // unsubscribe with "also archive existing mail" and offers the
+          // Subscriptions multi-select only when this is true — the same answer
+          // the /api/email/senders routes give this user.
+          unsubscribeActions: unsubscribeActionsOpenTo(user.id),
+          // Server-driven client flag (CHAT_MAIL_ACTIONS_ENABLED with
+          // MAIL_CLEANUP_ENABLED, cohort-aware): the assistant may propose mail
+          // clean-ups as confirm cards — the same answer the
+          // /api/chat/mail-plans routes give this user.
+          chatMailActions: chatMailActionsOpenTo(user.id),
           // Server-driven client flag (SLACK_ENABLED, cohort-aware): the web
           // shows the Slack panel in Settings → Integrations only when this
           // is true — the same answer the /api/slack routes give this user.

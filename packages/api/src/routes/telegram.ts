@@ -20,11 +20,19 @@
  *   logic as POST /api/inbox/firewall/:id (attention-override.ts), stamping
  *   the poc-judge ground-truth tierReason. Only QUEUE/SILENT are reachable
  *   from buttons — crafted callback data cannot escalate to PUSH/AUTO.
+ * - callback_query `mpl:<planId>:y|n` → confirm / cancel a clean-up card the
+ *   Telegram chat proposed (PR6, agentcore/telegram-mail-plan.ts). Only while
+ *   TELEGRAM_CHAT_ENABLED and the chat mail action flags are open to the user.
  */
 
 import type { FastifyInstance } from "fastify";
 import { handleTelegramChatMessage, telegramChatEnabled } from "../agentcore/telegram-chat.js";
+import {
+  handleMailPlanCallback,
+  MAIL_PLAN_CALLBACK_PREFIX,
+} from "../agentcore/telegram-mail-plan.js";
 import { getUserId, requireAuth } from "../auth.js";
+import { chatMailActionsOpenTo } from "../config.js";
 import { overrideAttentionTier } from "../judge/attention-override.js";
 import { captureLlmFailure } from "../llm/report-llm-failure.js";
 import {
@@ -53,7 +61,12 @@ interface TelegramChat {
 interface TelegramUpdate {
   update_id?: number;
   message?: { text?: string; chat?: TelegramChat };
-  callback_query?: { id?: string; data?: string; message?: { chat?: TelegramChat } };
+  callback_query?: {
+    id?: string;
+    data?: string;
+    from?: { id?: number | string };
+    message?: { chat?: TelegramChat };
+  };
 }
 
 function chatIdString(chat: TelegramChat | undefined): string | null {
@@ -173,6 +186,20 @@ async function handleCallbackQuery(
   }
 
   const data = typeof cb.data === "string" ? cb.data : "";
+  if (data.startsWith(MAIL_PLAN_CALLBACK_PREFIX) && chatId) {
+    if (!telegramChatEnabled() || !chatMailActionsOpenTo(userId)) {
+      await answerTelegramCallback(callbackId, "Unsupported action.");
+      return;
+    }
+    await handleMailPlanCallback({
+      callbackId,
+      chatId,
+      fromId: chatIdString(cb.from),
+      data,
+      userId,
+    });
+    return;
+  }
   const match = data.match(OVERRIDE_CALLBACK_RE);
   if (!match) {
     await answerTelegramCallback(callbackId, "Unsupported action.");

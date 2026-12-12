@@ -332,8 +332,19 @@ export async function getGoogleConnectionStatus(userId: string): Promise<GoogleC
   };
 }
 
+/**
+ * `markUnusable: false` is for a read that must not change the user's
+ * connection (the strict busy read, the read-only customer-reply queue): an
+ * unusable token answers null and is left as it is, with no reconnect flag and
+ * no reconnect notification. An ordinary OAuth refresh still persists.
+ */
+export interface ClientBuildOptions {
+  markUnusable?: boolean;
+}
+
 export async function getAuthedClient(
   userId: string,
+  options: ClientBuildOptions = {},
 ): Promise<InstanceType<typeof google.auth.OAuth2> | null> {
   const token = await prisma.userToken.findFirst({
     where: { userId, provider: "google" },
@@ -347,7 +358,9 @@ export async function getAuthedClient(
     accessTokenPlain = token.accessToken ? decryptToken(token.accessToken) : "";
     refreshTokenPlain = decryptOptional(token.refreshToken);
   } catch {
-    await invalidateGoogleToken(token, "token_decryption_failed");
+    if (options.markUnusable !== false) {
+      await invalidateGoogleToken(token, "token_decryption_failed");
+    }
     return null;
   }
 
@@ -509,7 +522,11 @@ async function persistRefreshedGoogleToken(
 export function buildLinkedCalendarClient(
   userId: string,
   row: Pick<LinkedCalendarAccount, "id" | "email" | "accessToken" | "refreshToken" | "expiresAt">,
+  options: ClientBuildOptions = {},
 ): { client: InstanceType<typeof google.auth.OAuth2>; id: string; email: string } | null {
+  const flag = () => {
+    if (options.markUnusable !== false) flagLinkedCalendarForReconnect(userId, row.id);
+  };
   let accessTokenPlain = "";
   let refreshTokenPlain: string | null = null;
   try {
@@ -519,7 +536,7 @@ export function buildLinkedCalendarClient(
     // Undecryptable token can only be fixed by a re-link — flag it (fire-and-
     // forget) so the UI prompts a reconnect, then report it unusable.
     console.warn(`[GOOGLE] Skipping linked calendar ${row.id} — token decrypt failed`);
-    flagLinkedCalendarForReconnect(userId, row.id);
+    flag();
     return null;
   }
   if (!accessTokenPlain && !refreshTokenPlain) {
@@ -527,7 +544,7 @@ export function buildLinkedCalendarClient(
     // calendar surfaces a re-link prompt instead of silently dropping out of
     // free/busy (mirror of the decrypt-failure branch above).
     console.warn(`[GOOGLE] Linked calendar ${row.id} has empty tokens — flagging for reconnect`);
-    flagLinkedCalendarForReconnect(userId, row.id);
+    flag();
     return null;
   }
 
@@ -689,6 +706,18 @@ async function persistRefreshedInboxToken(
   }
 }
 
+function flagLinkedInboxForReconnect(userId: string, linkedInboxAccountId: string): void {
+  void markLinkedInboxForReconnect(userId, linkedInboxAccountId).catch((markErr) => {
+    logDbFailure("[GOOGLE] Failed to flag linked inbox for reconnect", markErr, {
+      level: "error",
+      ids: { linkedInboxAccountId },
+    });
+    captureDbFailure("[GOOGLE] Failed to flag linked inbox for reconnect", markErr, {
+      tags: { scope: "gmail.linked-inbox.mark-reconnect" },
+    });
+  });
+}
+
 function buildInboxOAuthClient(
   // accessToken is nullable since the provider column landed: IMAP rows never
   // carry one. A null here means "not an OAuth-usable row" — same treatment as
@@ -700,7 +729,13 @@ function buildInboxOAuthClient(
     expiresAt: Date | null;
   },
   userId: string,
+  options: ClientBuildOptions = {},
 ): InstanceType<typeof google.auth.OAuth2> | null {
+  // markUnusable: false (a read-only caller) answers null for an unusable row
+  // without flagging it or sending a reconnect notification.
+  const flag = () => {
+    if (options.markUnusable !== false) flagLinkedInboxForReconnect(userId, row.id);
+  };
   let accessTokenPlain = "";
   let refreshTokenPlain: string | null = null;
   try {
@@ -716,15 +751,7 @@ function buildInboxOAuthClient(
       tags: { scope: "gmail.linked-inbox.decrypt" },
       extra: { rowId: row.id, userId },
     });
-    void markLinkedInboxForReconnect(userId, row.id).catch((markErr) => {
-      logDbFailure("[GOOGLE] Failed to flag linked inbox for reconnect", markErr, {
-        level: "error",
-        ids: { linkedInboxAccountId: row.id },
-      });
-      captureDbFailure("[GOOGLE] Failed to flag linked inbox for reconnect", markErr, {
-        tags: { scope: "gmail.linked-inbox.mark-reconnect" },
-      });
-    });
+    flag();
     return null;
   }
   if (!accessTokenPlain && !refreshTokenPlain) {
@@ -733,15 +760,7 @@ function buildInboxOAuthClient(
     // a reconnect instead of the inbox silently vanishing from the sync fan-out
     // (mirror of the decrypt-failure branch above).
     console.warn(`[GOOGLE] Linked inbox ${row.id} has empty tokens — flagging for reconnect`);
-    void markLinkedInboxForReconnect(userId, row.id).catch((markErr) => {
-      logDbFailure("[GOOGLE] Failed to flag linked inbox for reconnect", markErr, {
-        level: "error",
-        ids: { linkedInboxAccountId: row.id },
-      });
-      captureDbFailure("[GOOGLE] Failed to flag linked inbox for reconnect", markErr, {
-        tags: { scope: "gmail.linked-inbox.mark-reconnect" },
-      });
-    });
+    flag();
     return null;
   }
 
@@ -800,6 +819,7 @@ export async function getLinkedInboxClients(
 export async function getAuthedInboxClient(
   userId: string,
   linkedInboxAccountId: string,
+  options: ClientBuildOptions = {},
 ): Promise<InstanceType<typeof google.auth.OAuth2> | null> {
   const row = await prisma.linkedInboxAccount.findFirst({
     // provider-scoped for the same reason as getLinkedInboxClients: this
@@ -808,7 +828,7 @@ export async function getAuthedInboxClient(
     where: { id: linkedInboxAccountId, userId, provider: "GOOGLE" },
   });
   if (!row) return null;
-  return buildInboxOAuthClient(row, userId);
+  return buildInboxOAuthClient(row, userId, options);
 }
 
 /**
@@ -838,14 +858,17 @@ export async function getAuthedInboxAccount(
  * default, or a specific linked secondary inbox when the message belongs to one
  * (EmailMessage.linkedInboxAccountId). This is what makes multi-account actions
  * (archive/read/star/trash) hit the right account instead of always the primary.
+ * `options` (ClientBuildOptions) passes through to either builder, so a
+ * read-only caller can ask that an unusable token not be marked for reconnect.
  */
 export async function resolveMailClient(
   userId: string,
   linkedInboxAccountId?: string | null,
+  options: ClientBuildOptions = {},
 ): Promise<InstanceType<typeof google.auth.OAuth2> | null> {
   return linkedInboxAccountId
-    ? getAuthedInboxClient(userId, linkedInboxAccountId)
-    : getAuthedClient(userId);
+    ? getAuthedInboxClient(userId, linkedInboxAccountId, options)
+    : getAuthedClient(userId, options);
 }
 
 /**

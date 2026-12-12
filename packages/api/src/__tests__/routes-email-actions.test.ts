@@ -24,6 +24,7 @@ const m = vi.hoisted(() => ({
   batchFindMany: vi.fn(async () => []),
   groupBy: vi.fn(async () => []),
   emailFindMany: vi.fn(async () => []),
+  itemGroupBy: vi.fn(async () => []),
 }));
 
 vi.mock("../mail/mail-actions.js", () => ({
@@ -45,6 +46,7 @@ vi.mock("../db.js", () => {
       deleteMany: vi.fn(async () => ({ count: 0 })),
     },
     mailActionBatch: { findMany: m.batchFindMany },
+    mailActionItem: { groupBy: m.itemGroupBy },
     emailMessage: { groupBy: m.groupBy, findMany: m.emailFindMany },
     user: {
       findUnique: vi.fn(async () => ({
@@ -100,6 +102,44 @@ beforeEach(() => {
   m.planUpdateMany.mockResolvedValue({ count: 1 });
 });
 afterEach(() => vi.unstubAllEnvs());
+
+describe("chat plans (PR6)", () => {
+  it.each([
+    "CHAT",
+    "TELEGRAM",
+  ])("a %s plan is not confirmable here: 404, nothing runs, the plan stays unused", async (source) => {
+    m.planFindFirst.mockResolvedValueOnce(livePlan({ source }));
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/email/actions/plans/p1/confirm",
+      headers: auth(),
+      payload: { idsHash: HASH },
+    });
+    expect(res.statusCode).toBe(404);
+    expect(res.json()).toMatchObject({ success: false, code: "NOT_FOUND" });
+    expect(m.execute).not.toHaveBeenCalled();
+    expect(m.planUpdateMany).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it.each([
+    "block",
+    "unsubscribe",
+  ])("a chat %s plan never runs as a mail action", async (action) => {
+    m.planFindFirst.mockResolvedValueOnce(livePlan({ action, source: "UI" }));
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/email/actions/plans/p1/confirm",
+      headers: auth(),
+      payload: { idsHash: HASH },
+    });
+    expect(res.statusCode).toBe(404);
+    expect(m.execute).not.toHaveBeenCalled();
+    await app.close();
+  });
+});
 
 describe("flags", () => {
   it.each([
@@ -407,7 +447,8 @@ describe("plans are not lost to a refusal or a failure", () => {
 
   it("runs a plan with the source it was made for and its starred rule", async () => {
     m.planFindFirst.mockResolvedValue(
-      livePlan({ source: "CHAT", selector: { lanes: ["INFO"], includeStarred: true } }),
+      // A chat plan runs only through its own confirm (PR6): MAC stands for "not UI".
+      livePlan({ source: "MAC", selector: { lanes: ["INFO"], includeStarred: true } }),
     );
     const app = await buildApp();
     await app.inject({
@@ -417,7 +458,7 @@ describe("plans are not lost to a refusal or a failure", () => {
       payload: { idsHash: HASH },
     });
     expect(m.execute).toHaveBeenCalledWith(
-      expect.objectContaining({ source: "CHAT", planGuard: { includeStarred: true } }),
+      expect.objectContaining({ source: "MAC", planGuard: { includeStarred: true } }),
     );
     await app.close();
   });
@@ -479,6 +520,40 @@ describe("undo and the list", () => {
       expect.objectContaining({ where: { userId: "user-1" } }),
     );
     expect(m.resume).toHaveBeenCalledWith("user-1");
+    expect(m.itemGroupBy).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it("counts each batch's mails a restore left behind, so a retry can say so", async () => {
+    const at = new Date("2026-12-05T10:00:00.000Z");
+    const row = (id: string, status: string) => ({
+      id,
+      action: "trash",
+      source: "UI",
+      status,
+      requested: 3,
+      succeeded: 3,
+      failed: 0,
+      undoExpiresAt: at,
+      undoneAt: null,
+      createdAt: at,
+    });
+    m.batchFindMany.mockResolvedValueOnce([row("b1", "PARTIAL"), row("b2", "DONE")] as never);
+    m.itemGroupBy.mockResolvedValueOnce([{ batchId: "b1", _count: { _all: 2 } }] as never);
+    const app = await buildApp();
+    const res = await app.inject({ method: "GET", url: "/api/email/actions", headers: auth() });
+    const batches = res.json().data.batches;
+    expect(
+      batches.map((batch: { id: string; undoFailed: number }) => [batch.id, batch.undoFailed]),
+    ).toEqual([
+      ["b1", 2],
+      ["b2", 0],
+    ]);
+    expect(m.itemGroupBy).toHaveBeenCalledWith({
+      by: ["batchId"],
+      where: { userId: "user-1", batchId: { in: ["b1", "b2"] }, status: "UNDO_FAILED" },
+      _count: { _all: true },
+    });
     await app.close();
   });
 });

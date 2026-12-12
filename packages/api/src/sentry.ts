@@ -71,6 +71,28 @@ const V10_DATA_COLLECTION_BASELINE = {
   stackFrameVariables: false,
 } satisfies Sentry.NodeOptions["dataCollection"];
 
+const PRODUCTION_TRACE_RATE = 0.1;
+const DEFAULT_TRACE_RATE = 1.0;
+
+/** Span names of the SDK's default Prisma integration (`prisma:client:*`, `prisma:engine:*`). */
+const PRISMA_SPAN_PREFIX = "prisma:";
+
+type TracesSampler = NonNullable<Sentry.NodeOptions["tracesSampler"]>;
+
+/**
+ * The sampler runs only for a span that starts a trace. Inside a request a
+ * Prisma span is a child and follows the request's decision. In the scheduler
+ * there is no request, so each query started a trace of its own and 10% of
+ * them were sent as separate transactions: outbound traffic, one per query.
+ * Those never start a trace now. Everything else keeps the old rate and an
+ * incoming trace keeps its own decision, as with `tracesSampleRate`.
+ */
+function traceSamplerFor(env: string): TracesSampler {
+  const rate = env === "production" ? PRODUCTION_TRACE_RATE : DEFAULT_TRACE_RATE;
+  return (context) =>
+    context.name.startsWith(PRISMA_SPAN_PREFIX) ? 0 : context.inheritOrSampleWith(rate);
+}
+
 /**
  * The options `initSentry` passes to `Sentry.init`. Exported so
  * sentry-wiring.test.ts can run the real SDK with exactly these options.
@@ -79,7 +101,7 @@ export function buildSentryInitOptions(dsn: string, env: string): Sentry.NodeOpt
   return {
     dsn,
     environment: env,
-    tracesSampleRate: env === "production" ? 0.1 : 1.0,
+    tracesSampler: traceSamplerFor(env),
     // @sentry/node 11 streams spans by default. In that mode
     // `beforeSendTransaction` never runs, and `beforeSendSpan` receives a
     // different shape (`name`/`attributes`), so the span scrub below would

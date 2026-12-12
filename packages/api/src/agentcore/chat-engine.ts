@@ -10,6 +10,11 @@
  *     taps Save, through the deterministic POST /api/calendar (Pro-gated).
  *  3. Prompt layer: the system prompt refuses off-domain requests (coding,
  *     web search, general knowledge) — the model has no tools for them anyway.
+ *  4. Mail clean-up (CHAT_MAIL_ACTIONS_ENABLED, docs/design/mail-cleanup-actions.md
+ *     PR6): propose_mail_action / undo_last_mail_action only write a plan and
+ *     return a card (`mailActionDraft`); the plan runs only from the user's
+ *     confirm. While the flag is closed to the user neither tool is offered and
+ *     the prompt is unchanged.
  */
 
 import type OpenAI from "openai";
@@ -19,8 +24,15 @@ import { costCapRefusal } from "../llm/cost-cap-refusal.js";
 import { getUserLlmCredentials } from "../llm/llm-credentials.js";
 import { AGENT_MODEL, createCompletion, type DailyCostCapCode } from "../llm/openai.js";
 import { captureLlmFailure, logLlmFailure } from "../llm/report-llm-failure.js";
+import type { MailActionDraft } from "../mail/chat-mail-plan.js";
 import { type ProviderFailureCode, publicFailure } from "../public-failure.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
+import {
+  CHAT_MAIL_PROMPT,
+  type ChatMailContext,
+  chatMailTools,
+  runChatMailTool,
+} from "./chat-mail-tools.js";
 import { ALL_TOOLS, executeToolCall } from "./tool-executor.js";
 import { toolFailureResult } from "./tool-failure.js";
 
@@ -53,6 +65,11 @@ export interface EventDraft {
 export interface ChatTurnResult {
   reply: string;
   eventDraft: EventDraft | null;
+  /**
+   * A mail clean-up card (PR6): a plan the user confirms, or the undo of their
+   * last clean-up. Nothing ran. Absent unless the turn made one.
+   */
+  mailActionDraft?: MailActionDraft;
   /** Set only when the turn itself failed: a fixed sentence chosen by `errorCode`. */
   error?: string;
   /**
@@ -127,19 +144,53 @@ export async function runChatTurn(opts: {
    * tool whitelist still bound everything the assistant can do.
    */
   viewContext?: string | null;
+  /**
+   * The surface and the open mail, for mail clean-up proposals (PR6). Set by the
+   * route from the request, never by the model. Defaults to the in-app chat with
+   * no open mail.
+   */
+  mail?: ChatMailContext;
 }): Promise<ChatTurnResult> {
   const { userId, history, userText, viewContext } = opts;
+  const mailContext: ChatMailContext = opts.mail ?? {
+    source: "CHAT",
+    currentEmailId: null,
+    conversationId: null,
+  };
 
-  const chatTools = ALL_TOOLS.filter(
-    (t) =>
-      CHAT_TOOL_NAMES.has(t.function.name) &&
-      // Team mode and Klorn Teams ship dark — don't advertise a tool the
-      // executor will refuse.
-      (t.function.name !== "team_availability" || teamAvailabilityOpenTo(userId)),
-  );
+  // Empty while CHAT_MAIL_ACTIONS_ENABLED is closed to the user.
+  const mailTools = chatMailTools(userId);
+  const mailToolNames: ReadonlySet<string> = new Set(mailTools.map((t) => t.function.name));
+  const chatTools: OpenAI.Chat.Completions.ChatCompletionFunctionTool[] = [
+    ...ALL_TOOLS.filter(
+      (t) =>
+        CHAT_TOOL_NAMES.has(t.function.name) &&
+        // Team mode and Klorn Teams ship dark — don't advertise a tool the
+        // executor will refuse.
+        (t.function.name !== "team_availability" || teamAvailabilityOpenTo(userId)),
+    ),
+    ...mailTools,
+  ];
+  const systemPrompt =
+    mailTools.length > 0 ? `${CHAT_SYSTEM_PROMPT}\n\n${CHAT_MAIL_PROMPT}` : CHAT_SYSTEM_PROMPT;
+
+  // A failing tool must not kill the turn — surface its classification to the
+  // model so it can answer honestly. Never the thrown text: the model reads it
+  // back (tool-failure.ts).
+  async function runTool<T>(tool: string, run: () => Promise<T>): Promise<T | string> {
+    try {
+      return await run();
+    } catch (err) {
+      logDbFailure("[CHAT] tool failed", err, { level: "error", ids: { tool, userId } });
+      captureDbFailure("[CHAT] tool failed", err, {
+        tags: { scope: "chat.tool", userId, tool },
+      });
+      return toolFailureResult(err);
+    }
+  }
 
   const messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
-    { role: "system", content: CHAT_SYSTEM_PROMPT },
+    { role: "system", content: systemPrompt },
     ...(viewContext
       ? [
           {
@@ -153,6 +204,8 @@ export async function runChatTurn(opts: {
   ];
 
   let eventDraft: EventDraft | null = null;
+  let mailActionDraft: MailActionDraft | null = null;
+  const withMailDraft = () => (mailActionDraft ? { mailActionDraft } : {});
   let toolCallCount = 0;
 
   try {
@@ -179,7 +232,7 @@ export async function runChatTurn(opts: {
 
       const toolCalls = message.tool_calls ?? [];
       if (toolCalls.length === 0) {
-        return { reply: message.content?.trim() || "…", eventDraft };
+        return { reply: message.content?.trim() || "…", eventDraft, ...withMailDraft() };
       }
 
       messages.push(message);
@@ -202,7 +255,7 @@ export async function runChatTurn(opts: {
         let result: string;
         if (toolCallCount > MAX_TOOL_CALLS) {
           result = JSON.stringify({ error: "Tool budget for this turn is used up." });
-        } else if (!CHAT_TOOL_NAMES.has(fn.name)) {
+        } else if (!CHAT_TOOL_NAMES.has(fn.name) && !mailToolNames.has(fn.name)) {
           // Fail-closed: never reaches executeToolCall, even if the model
           // hallucinates a tool that exists elsewhere in the product.
           result = JSON.stringify({
@@ -218,7 +271,20 @@ export async function runChatTurn(opts: {
             continue;
           }
 
-          if (fn.name === "create_event") {
+          if (mailToolNames.has(fn.name)) {
+            if (mailActionDraft) {
+              result = JSON.stringify({
+                error:
+                  "Only one clean-up card per message. Ask the user to confirm or cancel the card first.",
+              });
+            } else {
+              const tool = await runTool(fn.name, () =>
+                runChatMailTool(userId, fn.name, args, mailContext),
+              );
+              result = typeof tool === "string" ? tool : tool.result;
+              if (typeof tool !== "string" && tool.draft) mailActionDraft = tool.draft;
+            }
+          } else if (fn.name === "create_event") {
             const draft = validateEventDraft(args);
             if (draft) {
               eventDraft = draft;
@@ -233,21 +299,7 @@ export async function runChatTurn(opts: {
               });
             }
           } else {
-            try {
-              result = await executeToolCall(userId, fn.name, args);
-            } catch (err) {
-              // A failing tool must not kill the turn — surface its
-              // classification to the model so it can answer honestly. Never
-              // the thrown text: the model reads it back (tool-failure.ts).
-              logDbFailure("[CHAT] tool failed", err, {
-                level: "error",
-                ids: { tool: fn.name, userId },
-              });
-              captureDbFailure("[CHAT] tool failed", err, {
-                tags: { scope: "chat.tool", userId, tool: fn.name },
-              });
-              result = toolFailureResult(err);
-            }
+            result = await runTool(fn.name, () => executeToolCall(userId, fn.name, args));
           }
         }
 
@@ -260,6 +312,7 @@ export async function runChatTurn(opts: {
       reply:
         "I gathered what I could but ran out of steps for this turn — ask me again to continue.",
       eventDraft,
+      ...withMailDraft(),
     };
   } catch (err) {
     // The daily cost cap is expected back-pressure, not a bug: say what

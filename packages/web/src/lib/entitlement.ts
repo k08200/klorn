@@ -47,6 +47,16 @@ export function isEntitlementRefusal(err: unknown): boolean {
   return parsed !== null && isEntitlementResponse(parsed.status, parsed.body);
 }
 
+/**
+ * A checkout refused because the account already has a subscription (409
+ * ALREADY_SUBSCRIBED, api routes/billing.ts) — the page is showing a stale
+ * state; reload it rather than report a failure.
+ */
+export function isAlreadySubscribedRefusal(err: unknown): boolean {
+  const parsed = parseApiError(err);
+  return parsed?.status === 409 && bodyField(parsed.body, "code") === "ALREADY_SUBSCRIBED";
+}
+
 /** BYOK save refusal: the coded one, or the uncoded one an older API sends. */
 export function isByokEntitlementRefusal(err: unknown): boolean {
   if (isEntitlementRefusal(err)) return true;

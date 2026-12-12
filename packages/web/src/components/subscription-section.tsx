@@ -1,24 +1,23 @@
 "use client";
 
 import { useState } from "react";
-import { apiFetch } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { isSafeBillingRedirect } from "../lib/billing-redirect";
 import { useT } from "../lib/i18n";
 import { isNativePlatform } from "../lib/native/capacitor";
 import { iapAvailable, restoreNativePurchases, startNativePurchase } from "../lib/native/iap";
 import { proPrice } from "../lib/pricing";
-import { useSubscriptionState } from "../lib/subscription";
-import { SubscriptionManager } from "./subscription-manager";
+import { startProCheckout } from "../lib/pro-checkout";
+import { PRO_VALUE_PROPS } from "../lib/pro-value-props";
+import { planAction, subscriptionStatusLine, useSubscriptionState } from "../lib/subscription";
+import { useBillingReturn } from "../lib/use-billing-return";
+import { SubscriptionManager, SubscriptionStatusLine } from "./subscription-manager";
 import { useToast } from "./toast";
 
 const PRO_PLANS = new Set(["PRO", "TEAM", "ENTERPRISE"]);
 
-const VALUE_PROPS = [
-  "subscription.valueProp.push",
-  "subscription.valueProp.noise",
-  "subscription.valueProp.send",
-] as const;
+// What Pro adds, as the pricing page words it — never a Free feature
+// (sorting, the reasons, push) sold as Pro (lib/pro-value-props.ts).
+const VALUE_PROPS = PRO_VALUE_PROPS.map((p) => p.key);
 
 // The in-app path to subscribe / manage a subscription. On the web it uses
 // Stripe (checkout + portal); in the native app it uses RevenueCat IAP (Apple
@@ -27,18 +26,30 @@ const VALUE_PROPS = [
 export function SubscriptionSection() {
   const { user } = useAuth();
   const { toast } = useToast();
-  const { t } = useT();
+  const { t, locale } = useT();
   const native = isNativePlatform();
   const [loading, setLoading] = useState(false);
   // Provider state for the manager below. The hook runs before the early
   // return so hook order stays stable; it skips the fetch for signed-out and
   // native sessions, which have nothing to manage here.
-  const { state: subscription, reload: reloadSubscription } = useSubscriptionState(
-    Boolean(user) && !native,
-  );
+  const {
+    state: subscription,
+    loaded: subscriptionLoaded,
+    reload: reloadSubscription,
+  } = useSubscriptionState(Boolean(user) && !native);
+  // Back from a checkout or portal the system browser had (Tauri shell).
+  useBillingReturn(() => void reloadSubscription());
 
   if (!user) return null;
   const isPro = PRO_PLANS.has(user.plan) || user.role === "ADMIN";
+  // On the web the subscription decides, not the plan: the webhook moves a
+  // past_due or paused subscriber to FREE, and the trial upsell was the wrong
+  // answer for them (a second subscription instead of a new card).
+  const action = planAction({
+    subscriptionStatus: subscription.subscriptionStatus,
+    plan: user.plan,
+  });
+  const showSubscription = isPro || (!native && action !== "startTrial");
   // Web checkout is live only when the server has Stripe fully configured;
   // undefined (older API) is treated as available (deploy-skew safe).
   const webCheckoutReady = user.webCheckoutAvailable !== false;
@@ -47,23 +58,16 @@ export function SubscriptionSection() {
   const startWebTrial = async () => {
     if (loading) return;
     setLoading(true);
-    try {
-      const { url } = await apiFetch<{ url: string }>("/api/billing/checkout", {
-        method: "POST",
-        body: JSON.stringify({ plan: "PRO" }),
-      });
-      // Same guard as /billing: the URL comes from an API response, so it must
-      // never be able to send a signed-in user to an arbitrary origin.
-      if (url && isSafeBillingRedirect(url, window.location.origin)) {
-        window.location.href = url;
-        return;
-      }
-      toast(t("billing.error.unsafeRedirect"), "error");
-      setLoading(false);
-    } catch {
-      toast(t("subscription.toast.checkoutFailed"), "error");
-      setLoading(false);
+    const outcome = await startProCheckout();
+    if (outcome === "navigating") return;
+    if (outcome === "alreadySubscribed") {
+      toast(t("billing.error.alreadySubscribed"), "info");
+      await reloadSubscription();
     }
+    if (outcome === "external") toast(t("billing.external.checkoutOpened"), "info");
+    if (outcome === "unsafe") toast(t("billing.error.unsafeRedirect"), "error");
+    if (outcome === "failed") toast(t("subscription.toast.checkoutFailed"), "error");
+    setLoading(false);
   };
 
   const startAppPurchase = async () => {
@@ -105,11 +109,18 @@ export function SubscriptionSection() {
         {t("subscription.title")}
       </h2>
       <div className="panel-elevated rounded-card border border-line/70 bg-surface-panel p-5">
-        {isPro ? (
+        {showSubscription ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-role-head text-ink">Klorn Pro</p>
-              <p className="mt-0.5 text-role-caption text-ink-dim">{t("subscription.active")}</p>
+              {/* The provider's own line when there is one — "Free trial ·
+                  first charge on {date}", a renewal, a pending cancel or a
+                  payment problem — instead of a flat "Active" for all. */}
+              {!native && subscriptionStatusLine(subscription, locale) ? (
+                <SubscriptionStatusLine state={subscription} />
+              ) : (
+                <p className="mt-0.5 text-role-caption text-ink-dim">{t("subscription.active")}</p>
+              )}
             </div>
             {native ? (
               <button
@@ -173,7 +184,9 @@ export function SubscriptionSection() {
               <button
                 type="button"
                 onClick={native ? startAppPurchase : startWebTrial}
-                disabled={loading}
+                // Web: wait for the subscription state — a past_due account
+                // looks FREE until it arrives.
+                disabled={loading || (!native && !subscriptionLoaded)}
                 className="glow-primary ease-strong mt-5 flex min-h-11 w-full items-center justify-center rounded-control bg-accent-solid text-role-label font-semibold text-accent-solid-ink transition duration-150 hover:bg-accent-solid-hover active:scale-[0.97] disabled:opacity-50"
               >
                 {loading ? t("subscription.starting") : t("billing.startTrial")}

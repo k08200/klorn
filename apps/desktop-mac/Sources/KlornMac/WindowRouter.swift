@@ -229,7 +229,7 @@ final class WindowRouter {
                 self.model.listMode = .proposals
                 self.openMainWindow()
             },
-            onDismiss: { [weak self] item in guard let self else { return }; Task { await self.model.dismiss(item) } },
+            onDismiss: { [weak self] item in guard let self else { return }; Task { await self.model.done(item) } },
             onSnooze: { [weak self] item, option in
                 guard let self else { return }
                 Task { await self.model.snooze(item, until: option.resurface()) }
@@ -248,6 +248,10 @@ final class WindowRouter {
             },
             onSelect: { [weak self] item in guard let self else { return }; Task { await self.model.select(item) } },
             onOpenPreferences: { [weak self] in self?.openSettings() },
-            onQuit: { NSApplication.shared.terminate(nil) })
+            onQuit: { NSApplication.shared.terminate(nil) },
+            onCleanUp: { [weak self] item, entry in
+                guard let self else { return }
+                Task { await self.model.cleanUp(item, entry) }
+            })
     }
 }

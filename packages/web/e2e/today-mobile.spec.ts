@@ -1,4 +1,9 @@
-import type { CustomerRepliesResponse } from "@klorn/contract";
+import type {
+  AccountHealthEntry,
+  AccountHealthResponse,
+  CustomerRepliesResponse,
+  InboxOption,
+} from "@klorn/contract";
 import { expect, type Page, test } from "@playwright/test";
 
 /**
@@ -138,6 +143,14 @@ function emailList(url: URL) {
   return empty;
 }
 
+interface AccountFixture {
+  /** The primary Google grant; false drops the primary row from the accounts. */
+  googleConnected: boolean;
+  inboxes: InboxOption[];
+}
+
+const NO_ACCOUNTS: AccountFixture = { googleConnected: false, inboxes: [] };
+
 async function openToday(
   page: Page,
   customerReplies: () => CustomerRepliesResponse = () => ({
@@ -145,6 +158,8 @@ async function openToday(
     gmailCheckIncomplete: false,
     nextCursor: null,
   }),
+  accounts: AccountFixture = NO_ACCOUNTS,
+  accountHealth: () => AccountHealthResponse = () => ({ accounts: [] }),
 ) {
   await page.addInitScript(() => {
     localStorage.setItem("klorn-token", "test-token");
@@ -153,8 +168,17 @@ async function openToday(
   await page.route("**/api/**", (route) => {
     const url = new URL(route.request().url());
     const bodies: Record<string, () => unknown> = {
-      "/api/auth/me": () => ({ user: SIGNED_IN_USER }),
+      "/api/auth/me": () => ({
+        user: { ...SIGNED_IN_USER, googleConnected: accounts.googleConnected },
+      }),
+      "/api/auth/init-sync": () => ({ synced: true, calendar: 0, contacts: 0, emails: 0 }),
       "/api/email": () => emailList(url),
+      "/api/email/inboxes": () => ({
+        inboxes: accounts.inboxes,
+        companyDomains: [],
+        priorities: null,
+      }),
+      "/api/email/accounts/health": accountHealth,
       "/api/email/lane-counts": () => LANE_COUNTS,
       "/api/inbox/customer-replies": customerReplies,
       "/api/calendar": () => ({ events: calendarEvents() }),
@@ -214,32 +238,60 @@ test.use({ timezoneId: "Asia/Seoul" });
 test.describe("phone 393×852", () => {
   test.use({ viewport: { width: 393, height: 852 } });
 
-  test("renders the customer deadline and refreshes when an outstanding reply is sent", async ({
+  test("shows an ET deadline on the Seoul clock and keeps the quote open until it is delivered", async ({
     page,
   }) => {
+    // 5pm ET on Dec 10 is 22:00 UTC, which is 07:00 on Dec 11 in Seoul.
     const reply = {
       emailId: "quote-request",
       threadKey: "quote-thread",
       from: "Dana Park <dana@example.com>",
-      subject: "견적 문의",
-      reason: "오늘 오후 5시까지 회신 부탁드립니다.",
-      deadline: "오늘 오후 5시",
-      dueAt: "2026-12-07T08:00:00.000Z",
-      overdue: true,
+      subject: "Quote request",
+      reason: "Please send the quote by 5pm ET.",
+      deadline: "5pm ET",
+      dueAt: "2026-12-10T22:00:00.000Z",
+      overdue: false,
     };
-    let replied = false;
+    let stage: "open" | "acknowledged" | "delivered" = "open";
     await openToday(page, () => ({
-      replies: replied ? [] : [reply],
+      replies:
+        stage === "open"
+          ? [reply]
+          : stage === "acknowledged"
+            ? [{ ...reply, quoteStatus: "awaitingQuote" as const }]
+            : [],
       gmailCheckIncomplete: false,
       nextCursor: null,
     }));
     const section = page.getByRole("region", { name: "오늘 답장할 고객" });
+    const link = section.getByRole("link");
     await expect(section.getByText(reply.reason)).toBeVisible();
-    await expect(section.getByText("마감 지남", { exact: false })).toBeVisible();
-    await expect(section.getByRole("link")).toHaveAttribute("href", /quote-request.*focus=reply/);
-    replied = true;
+    await expect(section.getByText("오늘 마감", { exact: false })).toBeVisible();
+    await expect(link).toHaveAttribute("href", /quote-request.*focus=reply/);
+
+    // The sender's own wording stays visible next to the viewer's clock.
+    await expect(section.getByText(reply.deadline, { exact: true })).toBeVisible();
+    const due = section.locator("time");
+    await expect(due).toHaveAttribute("datetime", reply.dueAt);
+    await expect(due).toContainText("12월 11일");
+    await expect(due).toContainText("7:00");
+    await expect(due).toHaveText(/GMT\+9|KST/);
+    await expect(due).not.toContainText("12월 10일");
+    await expect(section.getByText("견적 요청됨, 아직 보내지 않음")).toHaveCount(0);
+
+    // The reply went out but the quote is still owed: the row stays.
+    stage = "acknowledged";
     await page.evaluate(() => window.dispatchEvent(new Event("conversations-updated")));
-    await expect(section.getByRole("link")).toHaveCount(0);
+    await expect(section.getByText("견적 요청됨, 아직 보내지 않음")).toBeVisible();
+    await expect(link).toHaveCount(1);
+    await expect(link).toHaveAttribute("href", /quote-request.*focus=reply/);
+    await expect(section.getByText(reply.deadline, { exact: true })).toBeVisible();
+    await expect(due).toHaveAttribute("datetime", reply.dueAt);
+
+    // The quote is delivered: the row leaves.
+    stage = "delivered";
+    await page.evaluate(() => window.dispatchEvent(new Event("conversations-updated")));
+    await expect(link).toHaveCount(0);
     await expect(section.getByText("오늘까지 답장해야 할", { exact: false })).toBeVisible();
   });
 
@@ -327,6 +379,305 @@ for (const width of [840, 1180]) {
       await expect(page.locator("#today-lane-PUSH")).toBeVisible();
       await expect(page.getByTestId("today-brief")).toHaveCount(0);
       expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+    });
+  });
+}
+
+/**
+ * Customer replies name the mailbox a request arrived in only when the reply
+ * says so and that mailbox is connected: the primary Gmail (null id) and a
+ * linked Gmail by id. An older payload without the field and an id that is not
+ * among the accounts show no mailbox line rather than a guessed one.
+ */
+const MAILBOX_ACCOUNTS: AccountFixture = {
+  googleConnected: true,
+  inboxes: [
+    {
+      id: null,
+      email: "owner@example.com",
+      kind: "primary",
+      needsReconnect: false,
+      provider: "GOOGLE",
+      purpose: null,
+    },
+    {
+      id: "linked-gmail",
+      email: "sales@example.com",
+      kind: "linked",
+      needsReconnect: false,
+      provider: "GOOGLE",
+      purpose: null,
+    },
+  ],
+};
+
+function mailboxReply(
+  index: number,
+  subject: string,
+  source: { linkedInboxAccountId?: string | null },
+) {
+  return {
+    emailId: `mailbox-${index}`,
+    threadKey: `mailbox-thread-${index}`,
+    from: `Customer ${index} <customer${index}@example.com>`,
+    subject,
+    reason: `회신 요청 ${index}`,
+    deadline: "오늘 오후 5시",
+    dueAt: `2026-12-10T0${index}:00:00.000Z`,
+    overdue: false,
+    ...source,
+  };
+}
+
+const MAILBOX_REPLIES = [
+  mailboxReply(1, "Primary request", { linkedInboxAccountId: null }),
+  mailboxReply(2, "Linked request", { linkedInboxAccountId: "linked-gmail" }),
+  mailboxReply(3, "Legacy request", {}),
+  mailboxReply(4, "Unknown request", { linkedInboxAccountId: "removed-account" }),
+];
+
+for (const viewport of [
+  { name: "phone", width: 393, height: 852 },
+  { name: "desktop", width: 1180, height: 900 },
+]) {
+  test.describe(`customer reply mailbox on ${viewport.name}`, () => {
+    test.use({ viewport: { width: viewport.width, height: viewport.height } });
+
+    test("labels primary and linked Gmail, never guesses a missing or unknown one", async ({
+      page,
+    }) => {
+      await openToday(
+        page,
+        () => ({ replies: MAILBOX_REPLIES, gmailCheckIncomplete: false, nextCursor: null }),
+        MAILBOX_ACCOUNTS,
+      );
+      const section = page.getByRole("region", { name: "오늘 답장할 고객" });
+      const row = (subject: string) => section.getByRole("listitem").filter({ hasText: subject });
+
+      await expect(row("Primary request").getByTestId("customer-reply-mailbox")).toHaveText(
+        "owner@example.com 계정으로 수신",
+      );
+      await expect(row("Linked request").getByTestId("customer-reply-mailbox")).toHaveText(
+        "sales@example.com 계정으로 수신",
+      );
+      await expect(row("Legacy request")).toBeVisible();
+      await expect(row("Legacy request").getByTestId("customer-reply-mailbox")).toHaveCount(0);
+      await expect(row("Unknown request")).toBeVisible();
+      await expect(row("Unknown request").getByTestId("customer-reply-mailbox")).toHaveCount(0);
+      await expect(section.getByTestId("customer-reply-mailbox")).toHaveCount(2);
+      await expect(section.getByText("계정으로 수신", { exact: false })).toHaveCount(2);
+    });
+  });
+}
+
+/**
+ * Today's connected accounts state each account's own sync from
+ * GET /api/email/accounts/health, matched to the account by its id (null for
+ * the primary Gmail), never by array position: the health rows arrive in the
+ * reverse order of the inboxes. A primary that never synced says it is waiting
+ * for its first sync and shows no time; a synced account shows its own last
+ * success as an exact time[datetime]. A health row for an account that is not
+ * connected any more is ignored. Every response is mocked; no credentials.
+ */
+function healthEntry(
+  fields: Pick<AccountHealthEntry, "id" | "email" | "kind"> & Partial<AccountHealthEntry>,
+): AccountHealthEntry {
+  return {
+    provider: "GOOGLE",
+    status: "ok",
+    lastSyncedAt: null,
+    errorCode: null,
+    errorAt: null,
+    action: null,
+    ...fields,
+  };
+}
+
+/** A whole-second ISO time `minutesAgo` before now, so the datetime is exact. */
+function syncedMinutesAgo(minutesAgo: number): string {
+  const at = new Date(Date.now() - minutesAgo * MINUTE);
+  at.setUTCMilliseconds(0);
+  return at.toISOString();
+}
+
+const ACCOUNTS_LABEL = "연결된 계정";
+const PENDING_LABEL = "첫 동기화 대기 중";
+const SYNCED_LABEL = "동기화됨";
+/** accountHealth.status.reconnect or today.accounts.reconnect in Korean. */
+const RECONNECT_LABEL = /다시 연결 필요|재연결 필요/;
+
+for (const viewport of [
+  { name: "phone", width: 393, height: 852 },
+  { name: "desktop", width: 1180, height: 900 },
+]) {
+  test.describe(`account sync on ${viewport.name}`, () => {
+    test.use({ viewport: { width: viewport.width, height: viewport.height } });
+
+    test("each account shows its own sync, and a refetch moves each one on its own", async ({
+      page,
+    }) => {
+      const linkedSyncedAt = syncedMinutesAgo(7);
+      const ownerSyncedAt = syncedMinutesAgo(2);
+      expect(ownerSyncedAt).not.toBe(linkedSyncedAt);
+
+      const accounts: AccountFixture = {
+        googleConnected: true,
+        inboxes: MAILBOX_ACCOUNTS.inboxes.map((inbox) => ({ ...inbox })),
+      };
+      const stale = healthEntry({
+        id: "removed-account",
+        email: "former@example.com",
+        kind: "linked",
+        lastSyncedAt: syncedMinutesAgo(30),
+      });
+      let health: AccountHealthResponse = {
+        // Reverse of the inboxes' order on purpose, plus a stale unknown entry.
+        accounts: [
+          healthEntry({
+            id: "linked-gmail",
+            email: "sales@example.com",
+            kind: "linked",
+            status: "ok",
+            lastSyncedAt: linkedSyncedAt,
+          }),
+          healthEntry({
+            id: null,
+            email: "owner@example.com",
+            kind: "primary",
+            status: "pending",
+            lastSyncedAt: null,
+          }),
+          stale,
+        ],
+      };
+
+      await openToday(
+        page,
+        () => ({ replies: [], gmailCheckIncomplete: false, nextCursor: null }),
+        accounts,
+        () => health,
+      );
+
+      const region = page
+        .getByRole("region", { name: ACCOUNTS_LABEL, exact: true })
+        .or(page.getByRole("navigation", { name: ACCOUNTS_LABEL, exact: true }));
+      const row = (email: string) => region.getByRole("listitem").filter({ hasText: email });
+      const owner = row("owner@example.com");
+      const linked = row("sales@example.com");
+
+      await expect(region).toBeVisible();
+      await expect(owner).toBeVisible();
+      await expect(owner).toContainText(PENDING_LABEL);
+      await expect(owner.locator("time")).toHaveCount(0);
+      await expect(linked).toBeVisible();
+      await expect(linked).not.toContainText(PENDING_LABEL);
+      await expect(linked.locator("time")).toHaveCount(1);
+      await expect(linked.locator("time")).toHaveAttribute("datetime", linkedSyncedAt);
+      await expect(region.getByText("former@example.com")).toHaveCount(0);
+      await expect(region.locator(`time[datetime="${stale.lastSyncedAt}"]`)).toHaveCount(0);
+
+      // The refetch: the linked Gmail lost its grant but keeps its last success;
+      // the owner finished its first sync at a different time.
+      accounts.inboxes = accounts.inboxes.map((inbox) =>
+        inbox.id === "linked-gmail" ? { ...inbox, needsReconnect: true } : inbox,
+      );
+      health = {
+        accounts: [
+          healthEntry({
+            id: "linked-gmail",
+            email: "sales@example.com",
+            kind: "linked",
+            status: "reconnect",
+            lastSyncedAt: linkedSyncedAt,
+            errorCode: "auth",
+            errorAt: syncedMinutesAgo(1),
+            action: "reconnect",
+          }),
+          healthEntry({
+            id: null,
+            email: "owner@example.com",
+            kind: "primary",
+            status: "ok",
+            lastSyncedAt: ownerSyncedAt,
+          }),
+          stale,
+        ],
+      };
+      await page.reload();
+      await expect(page.locator("#main")).toBeVisible();
+
+      await expect(owner).not.toContainText(PENDING_LABEL);
+      await expect(owner).toContainText(SYNCED_LABEL);
+      await expect(owner.locator("time")).toHaveCount(1);
+      await expect(owner.locator("time")).toHaveAttribute("datetime", ownerSyncedAt);
+
+      await expect(linked).toContainText(RECONNECT_LABEL);
+      await expect(linked.locator("time")).toHaveCount(1);
+      await expect(linked.locator("time")).toHaveAttribute("datetime", linkedSyncedAt);
+      await expect(linked.getByRole("link").first()).toHaveAttribute(
+        "href",
+        "/settings/accounts#account-google",
+      );
+
+      await expect(region.getByText("former@example.com")).toHaveCount(0);
+    });
+
+    test("a revoked primary Gmail still shows reconnect beside a synced linked Gmail", async ({
+      page,
+    }) => {
+      const ownerSyncedAt = syncedMinutesAgo(45);
+      const linkedSyncedAt = syncedMinutesAgo(3);
+      expect(ownerSyncedAt).not.toBe(linkedSyncedAt);
+
+      // auth/me says googleConnected=false, so the primary is not among the
+      // connected accounts; the linked Gmail keeps hasAnyMailSource true.
+      await openToday(
+        page,
+        () => ({ replies: [], gmailCheckIncomplete: false, nextCursor: null }),
+        { ...MAILBOX_ACCOUNTS, googleConnected: false },
+        () => ({
+          accounts: [
+            healthEntry({
+              id: null,
+              email: "owner@example.com",
+              kind: "primary",
+              status: "reconnect",
+              lastSyncedAt: ownerSyncedAt,
+              errorCode: "auth",
+              errorAt: syncedMinutesAgo(10),
+              action: "reconnect",
+            }),
+            healthEntry({
+              id: "linked-gmail",
+              email: "sales@example.com",
+              kind: "linked",
+              status: "ok",
+              lastSyncedAt: linkedSyncedAt,
+            }),
+          ],
+        }),
+      );
+
+      const region = page
+        .getByRole("region", { name: ACCOUNTS_LABEL, exact: true })
+        .or(page.getByRole("navigation", { name: ACCOUNTS_LABEL, exact: true }));
+      const row = (email: string) => region.getByRole("listitem").filter({ hasText: email });
+      const owner = row("owner@example.com");
+      const linked = row("sales@example.com");
+
+      await expect(region).toBeVisible();
+      await expect(owner).toBeVisible();
+      await expect(owner).toContainText(RECONNECT_LABEL);
+      await expect(owner.getByRole("link").first()).toHaveAttribute(
+        "href",
+        "/settings/accounts#account-connections",
+      );
+
+      await expect(linked).toBeVisible();
+      await expect(linked).toContainText(SYNCED_LABEL);
+      await expect(linked).not.toContainText(RECONNECT_LABEL);
+      await expect(linked.locator("time")).toHaveCount(1);
+      await expect(linked.locator("time")).toHaveAttribute("datetime", linkedSyncedAt);
     });
   });
 }

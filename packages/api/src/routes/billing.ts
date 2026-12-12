@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
+import { type FreeAllowance, readFreeAllowance } from "../billing/cost-guard.js";
 import {
   cancelPaddleSubscription,
   createPaddleCheckout,
@@ -21,7 +22,7 @@ import { verifyAnthropicKey } from "../billing/verify-provider-key.js";
 import { TRIAL_DAYS } from "../config.js";
 import { encryptOptional } from "../crypto-tokens.js";
 import { db, prisma } from "../db.js";
-import { CURATED_MODELS, isCuratedModel } from "../llm/model-catalog.js";
+import { CURATED_MODELS, isCuratedModel, modelRequiresPro } from "../llm/model-catalog.js";
 import { MODEL } from "../llm/openai.js";
 import {
   effectivePlan,
@@ -29,6 +30,33 @@ import {
   seatCoversPersonalPlan,
 } from "../org/effective-tier.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
+
+/** At most one Sentry event per this window for a failing allowance read. */
+const ALLOWANCE_CAPTURE_EVERY_MS = 60_000;
+let lastAllowanceCaptureAt = 0;
+
+/**
+ * A Free user's daily AI allowance for GET /status (paid-launch B1), or null.
+ * Display only: a failed ledger read shows no allowance instead of failing
+ * the billing page. Every failure is logged; Sentry gets one event a minute,
+ * because the status is read on page views and an outage would flood it.
+ */
+async function freeAllowanceOrNull(userId: string): Promise<FreeAllowance | null> {
+  try {
+    return await readFreeAllowance(userId);
+  } catch (err) {
+    logDbFailure("[BILLING] daily AI allowance read failed", err, { ids: { userId } });
+    const now = Date.now();
+    if (now - lastAllowanceCaptureAt >= ALLOWANCE_CAPTURE_EVERY_MS) {
+      lastAllowanceCaptureAt = now;
+      captureDbFailure("[BILLING] daily AI allowance read failed", err, {
+        tags: { scope: "billing.status.ai_allowance" },
+        extra: { userId },
+      });
+    }
+    return null;
+  }
+}
 
 function keyHash(apiKey: string | null | undefined): string | null {
   if (!apiKey) return null;
@@ -61,6 +89,41 @@ async function persistOrReportDrift(
   }
 }
 
+/**
+ * Provider statuses of a subscription that still exists and can be recovered
+ * or managed: buying another would double-charge. Only `canceled` (terminal —
+ * the webhook clears the id) or no subscription at all allows a new checkout.
+ */
+const OPEN_SUBSCRIPTION_STATUSES = new Set(["active", "trialing", "past_due", "paused"]);
+
+/**
+ * Plans that are already paid for somewhere: a Paddle subscription, the app
+ * store (RevenueCat), a legacy Stripe subscription, or a comp / Enterprise
+ * agreement. None of them has anything to buy here — a web checkout would be a
+ * second charge for the same Pro. The web shows Manage for these
+ * (lib/subscription.ts planAction).
+ */
+const PAID_PLANS = new Set(["PRO", "TEAM", "ENTERPRISE"]);
+
+/**
+ * Whether a new checkout would duplicate an existing subscription. Best
+ * effort between checkout and webhook: until Paddle's first event lands there
+ * is no row to see, so two checkouts opened in that window both proceed (the
+ * web hides the trial button while it confirms a checkout).
+ */
+export function hasOpenSubscription(user: {
+  plan: string;
+  paddleSubscriptionId: string | null;
+  subscriptionStatus: string | null;
+}): boolean {
+  if (PAID_PLANS.has(user.plan)) return true;
+  return Boolean(
+    user.paddleSubscriptionId &&
+      user.subscriptionStatus &&
+      OPEN_SUBSCRIPTION_STATUSES.has(user.subscriptionStatus),
+  );
+}
+
 export async function billingRoutes(app: FastifyInstance) {
   // All billing routes require authentication
   app.addHook("preHandler", requireAuth);
@@ -83,6 +146,19 @@ export async function billingRoutes(app: FastifyInstance) {
 
       const user = await prisma.user.findUnique({ where: { id: userId } });
       if (!user) return reply.code(404).send({ error: "User not found" });
+
+      // One subscription per account. A second checkout opens a second Paddle
+      // subscription: a double charge, and the webhook then overwrites
+      // paddleSubscriptionId so the first becomes an orphan no in-app cancel
+      // can reach. past_due and paused count — that subscription needs a new
+      // card or a resume in the portal, not a new trial. Checked before either
+      // provider path.
+      if (hasOpenSubscription(user)) {
+        return reply.code(409).send({
+          error: "This account already has a subscription. Manage it from Billing.",
+          code: "ALREADY_SUBSCRIBED",
+        });
+      }
 
       // Paddle (merchant of record) is the web provider when configured; the
       // Stripe path below stays as the alternative for a future entity. Both
@@ -233,7 +309,7 @@ export async function billingRoutes(app: FastifyInstance) {
     // Count user messages and tokens this billing period (current calendar month)
     const now = new Date();
     const periodStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    const [messageCount, tokenAgg] = await Promise.all([
+    const [messageCount, tokenAgg, aiAllowance] = await Promise.all([
       prisma.message.count({
         where: {
           conversation: { userId },
@@ -245,6 +321,9 @@ export async function billingRoutes(app: FastifyInstance) {
         where: { userId, createdAt: { gte: periodStart } },
         _sum: { totalTokens: true, estimatedCost: true },
       }),
+      // Only a Free user has a Free allowance: no ledger read for anyone else.
+      // effective-tier: resolved
+      isEntitled(plan, user.role) ? null : freeAllowanceOrNull(userId),
     ]);
 
     return {
@@ -270,6 +349,12 @@ export async function billingRoutes(app: FastifyInstance) {
       // A team seat already covers this personal plan while it still renews:
       // the page says so next to the personal cancel. Klorn never cancels it.
       teamSeatCoversPersonalPlan: seatCoversPersonalPlan(user.plan, plan, user),
+      // The trial checkout grants, so in-app offers quote it instead of a
+      // hard-coded number.
+      trialDays: TRIAL_DAYS,
+      // Today's free AI allowance, for a user on the FREE cap only (null for
+      // Pro, a Teams seat, or the paywall off). billing/cost-guard.ts.
+      aiAllowance,
     };
   });
 
@@ -319,7 +404,7 @@ export async function billingRoutes(app: FastifyInstance) {
   });
 
   // PATCH /api/billing/models — BYOK key updates + the user's chat/assistant
-  // model choice (curated frontier catalog, open to every user).
+  // model choice (curated catalog; Sonnet/Opus need an entitled plan).
   app.patch(
     "/models",
     {
@@ -363,15 +448,19 @@ export async function billingRoutes(app: FastifyInstance) {
       // BYOK is a subscriber-only feature: don't even STORE a key for a
       // non-entitled user (the read path ignores it anyway, but storing it is
       // misleading + unnecessary PII). Clearing keys stays allowed so a
-      // downgraded user can remove theirs. The chat-model CHOICE is for
-      // everyone — the per-user daily cost cap is the spend guard.
+      // downgraded user can remove theirs. The chat model follows the LOCKED
+      // tiers: Free talks in Haiku, so Sonnet/Opus need an entitled plan too
+      // (llm-credentials.ts ignores a Pro pick stored before).
       const isSettingKey = typeof anthropicApiKey === "string" && anthropicApiKey.trim().length > 0;
+      const isPickingProModel = modelRequiresPro(chatModel);
       if (
-        isSettingKey &&
+        (isSettingKey || isPickingProModel) &&
         !isEntitled(await effectivePlan({ id: userId, plan: user.plan }), user.role)
       ) {
         return reply.code(403).send({
-          error: "BYOK requires an active subscription",
+          error: isSettingKey
+            ? "BYOK requires an active subscription"
+            : "This model requires an active subscription",
           code: "ENTITLEMENT_REQUIRED",
         });
       }
@@ -405,9 +494,9 @@ export async function billingRoutes(app: FastifyInstance) {
         if (!isCuratedModel(chatModel)) {
           return reply.code(400).send({ error: "Unsupported model" });
         }
-        // No key requirement: the choice applies to the chat/assistant surface
-        // for every user; without a BYOK key it runs on the shared providers
-        // under the daily cost cap.
+        // No key requirement: the choice applies to the chat/assistant surface;
+        // without a BYOK key it runs on the shared providers under the daily
+        // cost cap. A Pro model was refused above for a non-entitled user.
         updateData.chatModel = chatModel;
       }
 

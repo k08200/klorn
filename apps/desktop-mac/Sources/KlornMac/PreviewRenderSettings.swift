@@ -20,7 +20,31 @@ extension PreviewRender {
                     .environment(\.colorScheme, dark ? .dark : .light)
             } && ok
         }
+        ok = renderPlanRows(dir: dir, dark: dark) && ok
         return renderReplyApprovals(dir: dir, dark: dark) && ok
+    }
+
+    /// The Accounts plan row in each state, at the pane's text width: the
+    /// signed-out panes above never show it.
+    private static func renderPlanRows(dir: URL, dark: Bool) -> Bool {
+        let ends = ISO8601DateFormatter().date(from: "2027-01-08T00:00:00Z")
+        let states: [(String, PlanRowLoad)] = [
+            ("free", .loaded(.free)), ("trial", .loaded(.trial(daysLeft: 5))),
+            ("trial-today", .loaded(.trial(daysLeft: 0))), ("pro", .loaded(.active(endsOn: nil))),
+            ("pro-cancelled", .loaded(.active(endsOn: ends))), ("past-due", .loaded(.pastDue)),
+            ("canceled", .loaded(.canceled)), ("loading", .loading), ("failed", .failed),
+        ]
+        var ok = true
+        for (name, load) in states {
+            ok = writeHostedShot("settings-plan-\(name)", dir: dir, dark: dark) {
+                PlanRow(load: load)
+                    .frame(width: SettingsMetrics.width - 48)
+                    .padding(24)
+                    .background(Theme.bg)
+                    .environment(\.colorScheme, dark ? .dark : .light)
+            } && ok
+        }
+        return ok
     }
 
     /// "Who Klorn may answer" in each state, at the pane's text width: the

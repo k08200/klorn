@@ -21,6 +21,7 @@ import { billingRoutes } from "./routes/billing.js";
 import { caldavCalendarRoutes } from "./routes/caldav-calendar.js";
 import { calendarRoutes } from "./routes/calendar.js";
 import { chatConversationRoutes } from "./routes/chat-conversations.js";
+import { chatMailActionRoutes } from "./routes/chat-mail-actions.js";
 import { chatRoutes } from "./routes/chat-pending-actions.js";
 import { commitmentRoutes } from "./routes/commitments.js";
 import { registerCoreRoutes } from "./routes/core.js";
@@ -32,6 +33,8 @@ import { diagnosticsRoutes } from "./routes/diagnostics.js";
 import { driveRoutes } from "./routes/drive.js";
 import { emailRoutes } from "./routes/email.js";
 import { emailActionRoutes } from "./routes/email-actions.js";
+import { emailSenderBlockRoutes } from "./routes/email-sender-blocks.js";
+import { emailSenderRoutes } from "./routes/email-senders.js";
 import { feedbackRoutes } from "./routes/feedback.js";
 import { firewallRoutes } from "./routes/firewall.js";
 import { gmailPushRoutes } from "./routes/gmail-push.js";
@@ -94,6 +97,9 @@ export async function registerApiRoutes(app: FastifyInstance): Promise<void> {
   await app.register(webhookRoutes, { prefix: "/api/webhook" });
   await app.register(chatRoutes, { prefix: "/api/chat" });
   await app.register(chatConversationRoutes, { prefix: "/api/chat" });
+  // Chat mail-action confirms (docs/design/mail-cleanup-actions.md, PR6): dark
+  // while CHAT_MAIL_ACTIONS_ENABLED or MAIL_CLEANUP_ENABLED is off.
+  await app.register(chatMailActionRoutes, { prefix: "/api/chat/mail-plans" });
   await app.register(authRoutes, { prefix: "/api/auth" });
   // POST /api/auth/link/complete: finishes every account-link OAuth flow (Google
   // connect/calendar/inbox, Outlook inbox/calendar) for the session that started
@@ -120,6 +126,12 @@ export async function registerApiRoutes(app: FastifyInstance): Promise<void> {
   // Before emailRoutes, like the rules DSL: static /actions paths, dark while
   // MAIL_CLEANUP_ENABLED is off (docs/design/mail-cleanup-actions.md, PR2).
   await app.register(emailActionRoutes, { prefix: "/api/email/actions" });
+  // Same reason: static /senders/blocks paths, dark while SENDER_BLOCK_ENABLED
+  // (with the two clean-up flags) is off (mail-cleanup-actions.md, PR4).
+  await app.register(emailSenderBlockRoutes, { prefix: "/api/email/senders/blocks" });
+  // Same reason: static /senders paths, dark while MAIL_CLEANUP_ENABLED or
+  // LIST_UNSUBSCRIBE_ALL_PROVIDERS is off (PR5).
+  await app.register(emailSenderRoutes, { prefix: "/api/email/senders" });
   await app.register(emailRoutes, { prefix: "/api/email" });
   await app.register(apiKeyRoutes, { prefix: "/api/keys" });
   await app.register(mcpRoutes, { prefix: "/api/mcp" });

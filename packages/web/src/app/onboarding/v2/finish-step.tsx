@@ -4,7 +4,8 @@
  * First run, last step (productization plan P8). Says what is connected and
  * where the user lands, and offers the next account. It starts nothing: no
  * briefing is generated here, so the copy says when one arrives instead of
- * promising one is waiting.
+ * promising one is waiting. It also says which plan the user is on and offers
+ * alerts for this browser (finish-extras.tsx, paid-launch B6).
  */
 
 import Button from "../../../components/ui/button";
@@ -12,6 +13,7 @@ import { SourceBadge } from "../../../components/ui/source-badge";
 import type { ConnectedAccount } from "../../../lib/connected-accounts";
 import { useT } from "../../../lib/i18n";
 import { sourceGlyph } from "../../../lib/source-provider";
+import { AlertsNote, PlanNote } from "./finish-extras";
 
 interface FinishStepProps {
   accounts: readonly ConnectedAccount[];
@@ -51,6 +53,9 @@ export function FinishStep({ accounts, today, onOpen, onAddAccount }: FinishStep
       <p className="mt-4 text-role-caption text-ink-muted">
         {t("onboardingV2.finish.briefingNote")}
       </p>
+
+      <PlanNote />
+      <AlertsNote />
 
       <div className="mt-8 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end sm:gap-3">
         <Button variant="secondary" size="lg" onClick={onAddAccount}>

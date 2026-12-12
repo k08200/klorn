@@ -3,12 +3,20 @@
 // default. Run from the api suite because the web package has no unit-test
 // runner (see web-auth-surfaces.test.ts).
 import { describe, expect, it } from "vitest";
+import { isMailOptionalPath } from "../../../web/src/lib/mail-optional";
 import {
   loginNextPath,
   registerRedirectTarget,
   safeHttpsUrl,
   safeRelativePath,
 } from "../../../web/src/lib/safe-path";
+import {
+  rememberSocialNext,
+  SOCIAL_NEXT_MAX_AGE_MS,
+  SOCIAL_NEXT_STORAGE_KEY,
+  socialSignInDestination,
+  takeSocialNext,
+} from "../../../web/src/lib/social-sign-in";
 
 describe("safeRelativePath", () => {
   it.each([
@@ -147,5 +155,182 @@ describe("registerRedirectTarget (/early-access)", () => {
 
   it("never loops back to /early-access", () => {
     expect(registerRedirectTarget("/early-access?x=1")).toBe("/login?mode=register");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// A Google / Naver / Apple sign-in leaves our origin, so /login's `?next=`
+// cannot ride the URL. The login page keeps it in this tab's sessionStorage
+// before the redirect; the callback reads it back once and decides where to
+// land (lib/social-sign-in.ts).
+
+function memoryStorage(seed: Record<string, string> = {}) {
+  const map = new Map(Object.entries(seed));
+  return {
+    map,
+    getItem: (k: string) => map.get(k) ?? null,
+    setItem: (k: string, v: string) => {
+      map.set(k, v);
+    },
+    removeItem: (k: string) => {
+      map.delete(k);
+    },
+  };
+}
+
+const T0 = 1_700_000_000_000;
+
+describe("isMailOptionalPath", () => {
+  it.each([
+    "/billing",
+    "/billing?checkout=done",
+    "/settings/account-billing",
+    "/onboarding",
+    "/usage",
+    "/team-invite/abc",
+  ])("lets %j open without a mailbox", (path) => {
+    expect(isMailOptionalPath(path)).toBe(true);
+  });
+
+  it.each([
+    "/email/abc",
+    "/inbox",
+    "/billingx",
+    "/chat",
+    "/",
+  ])("gates %j behind a mailbox", (path) => {
+    expect(isMailOptionalPath(path)).toBe(false);
+  });
+});
+
+describe("socialSignInDestination", () => {
+  const base = { next: null, mailConnected: false, home: "/inbox", resumeLink: false };
+
+  it("keeps today's landing without a next", () => {
+    expect(socialSignInDestination({ ...base, mailConnected: true })).toBe("/inbox");
+    expect(socialSignInDestination({ ...base, mailConnected: true, home: "/today" })).toBe(
+      "/today",
+    );
+    expect(socialSignInDestination(base)).toBe("/onboarding");
+  });
+
+  it("goes to /billing even before a mailbox is connected (pricing CTA, Mac Upgrade link)", () => {
+    expect(socialSignInDestination({ ...base, next: "/billing" })).toBe("/billing");
+    expect(socialSignInDestination({ ...base, next: "/billing?checkout=done" })).toBe(
+      "/billing?checkout=done",
+    );
+    expect(socialSignInDestination({ ...base, next: "/settings/account-billing" })).toBe(
+      "/settings/account-billing",
+    );
+  });
+
+  it("keeps the onboarding redirect for a page that needs mail", () => {
+    expect(socialSignInDestination({ ...base, next: "/email/abc" })).toBe("/onboarding");
+  });
+
+  it("goes to any safe next once mail is connected", () => {
+    expect(socialSignInDestination({ ...base, mailConnected: true, next: "/email/abc?x=1" })).toBe(
+      "/email/abc?x=1",
+    );
+    expect(socialSignInDestination({ ...base, mailConnected: true, next: "/billing" })).toBe(
+      "/billing",
+    );
+  });
+
+  it.each([
+    "//evil.com",
+    "/\\evil.com",
+    "https://evil.com",
+    "/.//evil.com",
+    "javascript:alert(1)",
+  ])("never leaves the origin for %j", (next) => {
+    expect(socialSignInDestination({ ...base, mailConnected: true, next })).toBe("/inbox");
+    expect(socialSignInDestination({ ...base, next })).toBe("/onboarding");
+  });
+
+  it("never loops back into the sign-in flow", () => {
+    for (const next of [
+      "/login",
+      "/login?mode=register",
+      "/auth/callback",
+      "/auth/callback?code=x",
+    ]) {
+      expect(socialSignInDestination({ ...base, mailConnected: true, next })).toBe("/inbox");
+    }
+  });
+
+  it("resumes a waiting account link first", () => {
+    expect(socialSignInDestination({ ...base, resumeLink: true, next: "/billing" })).toBe(
+      "/link/complete",
+    );
+    expect(
+      socialSignInDestination({ ...base, resumeLink: true, mailConnected: true, next: "/billing" }),
+    ).toBe("/link/complete");
+  });
+});
+
+describe("rememberSocialNext / takeSocialNext", () => {
+  it("carries a safe next once", () => {
+    const storage = memoryStorage();
+    rememberSocialNext(storage, "/billing", T0);
+    expect(takeSocialNext(storage, T0 + 60_000)).toBe("/billing");
+    expect(takeSocialNext(storage, T0 + 60_000)).toBeNull();
+    expect(storage.map.size).toBe(0);
+  });
+
+  it("forgets an older next when a sign-in starts without one", () => {
+    const storage = memoryStorage();
+    rememberSocialNext(storage, "/billing", T0);
+    rememberSocialNext(storage, null, T0);
+    expect(takeSocialNext(storage, T0)).toBeNull();
+  });
+
+  it.each([
+    "//evil.com",
+    "/\\evil.com",
+    "https://evil.com",
+    "/login",
+  ])("does not store %j", (next) => {
+    const storage = memoryStorage();
+    rememberSocialNext(storage, next, T0);
+    expect(storage.map.size).toBe(0);
+  });
+
+  it("drops a next that is too old", () => {
+    const storage = memoryStorage();
+    rememberSocialNext(storage, "/billing", T0);
+    expect(takeSocialNext(storage, T0 + SOCIAL_NEXT_MAX_AGE_MS + 1)).toBeNull();
+    expect(storage.map.size).toBe(0);
+  });
+
+  it("re-validates what it reads back (a tampered value never navigates off-origin)", () => {
+    const storage = memoryStorage({
+      [SOCIAL_NEXT_STORAGE_KEY]: JSON.stringify({ p: "//evil.com", at: T0 }),
+    });
+    expect(takeSocialNext(storage, T0)).toBeNull();
+    const garbage = memoryStorage({ [SOCIAL_NEXT_STORAGE_KEY]: "not json" });
+    expect(takeSocialNext(garbage, T0)).toBeNull();
+    const future = memoryStorage({
+      [SOCIAL_NEXT_STORAGE_KEY]: JSON.stringify({ p: "/billing", at: T0 + 60_000 }),
+    });
+    expect(takeSocialNext(future, T0)).toBeNull();
+  });
+
+  it("survives missing or blocked storage", () => {
+    const blocked = {
+      getItem: () => {
+        throw new Error("blocked");
+      },
+      setItem: () => {
+        throw new Error("blocked");
+      },
+      removeItem: () => {
+        throw new Error("blocked");
+      },
+    };
+    expect(() => rememberSocialNext(null, "/billing", T0)).not.toThrow();
+    expect(() => rememberSocialNext(blocked, "/billing", T0)).not.toThrow();
+    expect(takeSocialNext(null, T0)).toBeNull();
+    expect(takeSocialNext(blocked, T0)).toBeNull();
   });
 });

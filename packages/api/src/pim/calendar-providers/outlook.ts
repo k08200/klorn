@@ -60,7 +60,7 @@ export const OUTLOOK_LISTING_MAX_EVENTS = 500;
  * can be dead without the grant being revoked. A second 401, or a refresh that is
  * refused, propagates. The operations are reads, so repeating one is harmless.
  */
-async function withToken<T>(
+export async function withToken<T>(
   tokens: OutlookCalendarTokenSource,
   run: (token: string) => Promise<T>,
 ): Promise<T> {

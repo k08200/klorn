@@ -344,11 +344,11 @@ describe("a refused token", () => {
 describe("permission", () => {
   it("is read_write only while the write tools are on, as for an API key", async () => {
     const { accessToken } = await connect({ permission: "read_write" });
-    expect(await toolNames(accessToken)).toEqual(["list_emails"]);
+    expect(await toolNames(accessToken)).toEqual(["list_emails", "list_customer_replies"]);
     process.env.MCP_WRITE_TOOLS_ENABLED = "true";
     expect(await toolNames(accessToken)).toContain("mark_read");
     delete process.env.MCP_WRITE_TOOLS_ENABLED;
-    expect(await toolNames(accessToken)).toEqual(["list_emails"]);
+    expect(await toolNames(accessToken)).toEqual(["list_emails", "list_customer_replies"]);
   });
 
   // The tool gate reads the flag as well, so the tool lists above cannot show this.
@@ -367,7 +367,7 @@ describe("permission", () => {
   it("stays read for a read grant while the write tools are on", async () => {
     process.env.MCP_WRITE_TOOLS_ENABLED = "true";
     const { accessToken } = await connect();
-    expect(await toolNames(accessToken)).toEqual(["list_emails"]);
+    expect(await toolNames(accessToken)).toEqual(["list_emails", "list_customer_replies"]);
   });
 
   it.each([

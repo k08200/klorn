@@ -36,7 +36,7 @@ function stripBrackets(value: string): string {
 }
 
 /** Escape text for safe interpolation into an HTML body/attribute. */
-function escapeHtml(value: string): string {
+export function escapeHtml(value: string): string {
   return value
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -329,7 +329,7 @@ export function resolveFounder(): FounderIdentity {
 }
 
 /** First name for the greeting: first token of the name, else the email local part. */
-function greetingName(name: string | null | undefined, email: string): string {
+export function greetingName(name: string | null | undefined, email: string): string {
   const first = stripBrackets(name ?? "").split(/\s+/)[0];
   if (first) return first;
   const local = stripBrackets(email.split("@")[0] ?? "");
@@ -414,6 +414,19 @@ export function buildWelcomeEmail(
  */
 export type WelcomeSendResult = MailSendResult;
 
+/**
+ * Where "just hit reply" lands: explicit FOUNDER_REPLY_TO → first ADMIN_EMAILS
+ * → the given From address as last resort. Control characters are stripped so
+ * the value cannot inject an email header.
+ */
+function resolveReplyTo(fromAddress: string): string {
+  const adminEmail = (process.env.ADMIN_EMAILS || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)[0];
+  return stripHeaderControls(process.env.FOUNDER_REPLY_TO || "") || adminEmail || fromAddress;
+}
+
 /** Send the founder welcome email via Resend. See WelcomeSendResult. */
 export async function sendWelcomeEmail(
   to: string,
@@ -436,12 +449,7 @@ export async function sendWelcomeEmail(
   // / below, so neither can inject an email header.
   const fromAddress = addressOf(process.env.WELCOME_FROM_EMAIL || FROM_EMAIL);
   const from = founder.name ? `${founder.name} <${fromAddress}>` : FROM_EMAIL;
-  const adminEmail = (process.env.ADMIN_EMAILS || "")
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean)[0];
-  const replyTo =
-    stripHeaderControls(process.env.FOUNDER_REPLY_TO || "") || adminEmail || fromAddress;
+  const replyTo = resolveReplyTo(fromAddress);
 
   try {
     await requireResendAccepted(
@@ -552,6 +560,44 @@ export async function sendDigestEmail(
   } catch (err) {
     logDbFailure("[EMAIL] digest send failed", err);
     captureDbFailure("[EMAIL] digest send failed", err, { tags: { scope: "digest-email" } });
+    return failureResult(err);
+  }
+}
+
+/**
+ * A Pro lifecycle mail (mail/pro-lifecycle-emails.ts: "Pro is on", "your trial
+ * ends soon"). Transactional — about the user's own subscription — so, like a
+ * password reset, it carries no unsubscribe. Replies go where the welcome's
+ * do (a person, not the no-MX sending domain). Answers a MailSendResult; the
+ * caller owns the once-only claim and decides what to retry.
+ */
+export async function sendProLifecycleEmail(
+  to: string,
+  content: { subject: string; html: string; text: string },
+  opts: { idempotencyKey: string },
+): Promise<MailSendResult> {
+  if (!resend) {
+    console.warn("[EMAIL] No RESEND_API_KEY — Pro lifecycle mail skipped for", addressLogTag(to));
+    return "skipped";
+  }
+  try {
+    await requireResendAccepted(
+      sendThrough(resend, {
+        from: FROM_EMAIL,
+        to,
+        replyTo: resolveReplyTo(addressOf(FROM_EMAIL)),
+        subject: stripHeaderControls(content.subject),
+        html: content.html,
+        text: content.text,
+      }),
+      { idempotencyKey: opts.idempotencyKey },
+    );
+    return "sent";
+  } catch (err) {
+    logDbFailure("[EMAIL] Pro lifecycle mail failed", err, { level: "error" });
+    captureDbFailure("[EMAIL] Pro lifecycle mail failed", err, {
+      tags: { scope: "email.pro-lifecycle" },
+    });
     return failureResult(err);
   }
 }

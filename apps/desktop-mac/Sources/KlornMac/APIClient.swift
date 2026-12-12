@@ -8,7 +8,11 @@ enum APIError: Error, Sendable, Equatable {
     /// UI can show the real reason (e.g. a 409 "no-reply sender") not just a code.
     case http(Int, String?)
     case unauthorized  // 401 — session invalid/expired (drop to sign-in)
-    case forbidden     // 403 — authenticated but not entitled (e.g. Pro-only); do NOT sign out
+    /// 403 `{"code":"ENTITLEMENT_REQUIRED"}` — the plan refused a Pro feature
+    /// (api billing/entitlement-guard.ts). The only error that means "needs
+    /// Pro"; do NOT sign out. Any other 403 is `.http(403, message)`
+    /// (`APIClient.forbiddenError`).
+    case entitlementRequired
     /// No HTTP answer. `code` is the `URLError` code when there was one: it
     /// tells "this Mac is offline" from a timeout, a TLS failure or a
     /// cancelled request (`SurfaceStateRules.failureKind`).
@@ -141,7 +145,7 @@ struct APIClient: Sendable {
         switch http.statusCode {
         case 200...299: return reply?.stale == true ? .stale : .applied
         case 401: throw APIError.unauthorized
-        case 403: throw APIError.forbidden
+        case 403: throw Self.forbiddenError(bytes)
         case 409: throw APIError.http(409, reply?.code ?? Self.serverMessage(bytes))
         default: throw APIError.http(http.statusCode, Self.serverMessage(bytes))
         }
@@ -243,7 +247,8 @@ struct APIClient: Sendable {
         }
     }
 
-    /// Raw request → body bytes. Maps non-2xx to APIError (401/403 → .unauthorized).
+    /// Raw request → body bytes. Maps non-2xx to APIError (401 → .unauthorized,
+    /// 403 → `forbiddenError`).
     @discardableResult
     func data(
         _ path: String,
@@ -265,6 +270,32 @@ struct APIClient: Sendable {
         if authed, let t = token() {
             req.setValue("Bearer \(t)", forHTTPHeaderField: "Authorization")
         }
+        let (status, bytes) = try await send(req)
+        switch status {
+        case 200...299: return bytes
+        case 401: throw APIError.unauthorized
+        case 403: throw Self.forbiddenError(bytes)
+        default: throw APIError.http(status, Self.serverMessage(bytes))
+        }
+    }
+
+    /// An authed JSON request whose answer is read whatever its status: the
+    /// mail clean-up routes refuse with a fixed `code` the caller maps to
+    /// its own words. Throws only when no HTTP answer came back.
+    func exchange(_ path: String, method: String, body: Data?) async throws -> (status: Int, body: Data) {
+        var req = URLRequest(url: try url(path))
+        req.httpMethod = method
+        if let body {
+            req.httpBody = body
+            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
+        if let t = token() {
+            req.setValue("Bearer \(t)", forHTTPHeaderField: "Authorization")
+        }
+        return try await send(req)
+    }
+
+    private func send(_ req: URLRequest) async throws -> (status: Int, body: Data) {
         let bytes: Data
         let resp: URLResponse
         do {
@@ -276,12 +307,7 @@ struct APIClient: Sendable {
         guard let http = resp as? HTTPURLResponse else {
             throw APIError.transport("non-HTTP response")
         }
-        switch http.statusCode {
-        case 200...299: return bytes
-        case 401: throw APIError.unauthorized
-        case 403: throw APIError.forbidden
-        default: throw APIError.http(http.statusCode, Self.serverMessage(bytes))
-        }
+        return (http.statusCode, bytes)
     }
 
     /// GET raw bytes plus the server's content type — inline mail images,
@@ -303,6 +329,22 @@ struct APIClient: Sendable {
             throw APIError.transport("inline fetch failed")
         }
         return (bytes, http.value(forHTTPHeaderField: "Content-Type"))
+    }
+
+    /// The server's code for the plan's refusal (api billing/entitlement-guard.ts,
+    /// billing/mail-account-entitlement.ts); the web matches the same value
+    /// (packages/web/src/lib/entitlement.ts).
+    static let entitlementRequiredCode = "ENTITLEMENT_REQUIRED"
+
+    /// What a 403 means, read from its body. Only the plan's refusal —
+    /// `{"code":"ENTITLEMENT_REQUIRED"}` — is "needs Pro". Every other 403
+    /// (team mode off, an owner-only action, a demo account, a sign-in
+    /// started in another browser) is a refusal no upgrade fixes: a plain
+    /// HTTP error carrying the server's reason, never the upgrade prompt.
+    static func forbiddenError(_ body: Data) -> APIError {
+        struct Body: Decodable { let code: String? }
+        let code = (try? JSONDecoder().decode(Body.self, from: body))?.code
+        return code == entitlementRequiredCode ? .entitlementRequired : .http(403, serverMessage(body))
     }
 
     /// Pull a human message out of an error response body (`{message}`/`{error}`).

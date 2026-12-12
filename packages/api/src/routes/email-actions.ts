@@ -25,19 +25,16 @@ import { prisma } from "../db.js";
 import {
   MAIL_ACTIONS,
   type MailAction,
-  MailActionBusyError,
-  MailActionNotStartedError,
+  type MailActionSource,
 } from "../mail/mail-action-ledger.js";
 import {
   cancelPlan,
-  consumePlan,
   createPlan,
-  linkPlanBatch,
   type MailSelector,
   PLAN_REFUSAL_MESSAGE,
-  releasePlan,
   resolveSelector,
 } from "../mail/mail-action-plan.js";
+import { confirmPlan } from "../mail/mail-action-plan-run.js";
 import { undoMailBatch } from "../mail/mail-action-undo.js";
 import { executeMailAction, resumeStaleBatches } from "../mail/mail-actions.js";
 import { captureDbFailure } from "../report-db-failure.js";
@@ -122,6 +119,7 @@ const MESSAGES: Record<string, string> = {
   BATCH_RUNNING: "This clean-up is still running.",
   ALREADY_UNDONE: "This clean-up was already undone.",
   UNDO_EXPIRED: "This clean-up can no longer be undone.",
+  NOT_UNDOABLE: "An unsubscribe cannot be undone.",
   INVALID_REQUEST: "Send either an action with ids, or a plan id with its hash.",
   UNDO_RUNNING: "This clean-up is being undone.",
 };
@@ -135,33 +133,31 @@ function actionOpen(userId: string, action: MailAction): boolean {
   return !SPAM_ACTIONS.has(action) || mailSpamActionsOpenTo(userId);
 }
 
+/** Chat plans (PR6) run only through their own confirm, behind CHAT_MAIL_ACTIONS_ENABLED. */
+const CHAT_SOURCES: ReadonlySet<MailActionSource> = new Set(["CHAT", "TELEGRAM"]);
+
 async function runPlan(userId: string, planId: string, idsHash: string, reply: FastifyReply) {
   // The flag is checked before the plan is consumed, so a refusal never burns it.
-  const claim = await consumePlan(userId, planId, idsHash, (action) => actionOpen(userId, action));
-  if (!claim.ok) return fail(reply, claim.code === "NOT_FOUND" ? 404 : 409, claim.code);
-  let result: Awaited<ReturnType<typeof executeMailAction>>;
-  try {
-    result = await executeMailAction({
-      userId,
-      action: claim.action,
-      source: claim.source,
-      emailIds: claim.ids,
-      explicit: false,
-      planId,
-      planGuard: { includeStarred: claim.includeStarred },
-    });
-  } catch (err) {
-    // Nothing ran (busy, or it failed before its batch was written): the plan goes
-    // back, so the user can confirm it again. A failure after its batch exists
-    // keeps the plan used, so the same mails never run twice.
-    if (err instanceof MailActionBusyError || err instanceof MailActionNotStartedError) {
-      await releasePlan(userId, planId, claim.consumedAt);
-    }
-    if (err instanceof MailActionBusyError) return fail(reply, 409, "BATCH_RUNNING");
-    throw err;
-  }
-  if (result.batchId) await linkPlanBatch(userId, planId, result.batchId);
+  const run = await confirmPlan(
+    userId,
+    planId,
+    idsHash,
+    (action, source) => !CHAT_SOURCES.has(source) && actionOpen(userId, action),
+  );
+  if (!run.ok) return fail(reply, run.code === "NOT_FOUND" ? 404 : 409, run.code);
+  const result = run.result;
   return reply.code(result.status === "RUNNING" ? 202 : 200).send({ success: true, data: result });
+}
+
+/** Per batch, its mails left as UNDO_FAILED by a restore. One query; none for no batches. */
+async function undoFailedCounts(userId: string, batchIds: string[]): Promise<Map<string, number>> {
+  if (batchIds.length === 0) return new Map();
+  const rows = await prisma.mailActionItem.groupBy({
+    by: ["batchId"],
+    where: { userId, batchId: { in: batchIds }, status: "UNDO_FAILED" },
+    _count: { _all: true },
+  });
+  return new Map(rows.map((row) => [row.batchId, row._count._all]));
 }
 
 async function recentBatches(userId: string) {
@@ -189,11 +185,17 @@ async function recentBatches(userId: string) {
       createdAt: true,
     },
   });
+  const undoFailed = await undoFailedCounts(
+    userId,
+    batches.map((batch) => batch.id),
+  );
   return {
     success: true,
     data: {
       batches: batches.map((batch) => ({
         ...batch,
+        // Mails a restore tried and could not bring back: the list offers "Retry restore".
+        undoFailed: undoFailed.get(batch.id) ?? 0,
         undoExpiresAt: batch.undoExpiresAt.toISOString(),
         undoneAt: batch.undoneAt?.toISOString() ?? null,
         createdAt: batch.createdAt.toISOString(),

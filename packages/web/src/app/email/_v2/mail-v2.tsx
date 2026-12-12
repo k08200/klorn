@@ -9,24 +9,47 @@
  * This file owns the view state and wires the pieces: the header (controls),
  * the list (rows and states), the actions hook and — when KEYBOARD_TRIAGE is
  * also on — the P4 hotkey registry.
+ *
+ * MAIL_CLEANUP (`user.mailCleanup`, docs/design/mail-cleanup-actions.md PR3):
+ * the archive (row Done, swipe, `e`, the selection bar) runs on the action
+ * service instead of /api/email/bulk, rows and the selection gain Delete and,
+ * with `user.mailSpamActions`, the spam actions, the INFO / SILENT lanes gain
+ * "Clean up…", and More gains "Recently cleaned". Flag off: none of it renders
+ * and every request is the one this list sent before.
+ *
+ * With `user.senderBlock` / `user.unsubscribeActions` (PR4 / PR5) a row's entries
+ * also hold "Block sender…" and, on list mail, "Unsubscribe…"; each opens its
+ * own confirm sheet, mounted only under its flag.
  */
 
 import type { EmailListItem, EmailUndoActionResponse, LiveTier } from "@klorn/contract";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { BlockSenderSheet } from "../../../components/block-sender-sheet";
 import { ComposeModal } from "../../../components/compose-modal";
 import { PAGE_SHELL } from "../../../components/page-shell";
 import { useToast } from "../../../components/toast";
 import Button from "../../../components/ui/button";
+import { UnsubscribeSheet } from "../../../components/unsubscribe-sheet";
 import { apiFetch } from "../../../lib/api";
+import { useAuth } from "../../../lib/auth";
 import { useT } from "../../../lib/i18n";
+import { joinToastParts, type SenderRef, unsubscribeToast } from "../../../lib/sender-unsubscribe";
 import { captureClientError } from "../../../lib/sentry";
 import { useKeyboardTriage } from "../../../lib/use-hotkeys";
 import { useDisplayTimeZone } from "../../../lib/use-time-zone";
 import { readUndoAccount, undoRequest } from "../mail-undo";
 import { UNDO_NOTICE_SECONDS } from "../use-lane-move";
 import { TRIAGE_ROW_ATTR, useListTriage } from "../use-list-triage";
+import { type CleanupScope, CleanupSheet } from "./cleanup-sheet";
+import {
+  canCleanLane,
+  cleanupFlags,
+  mailEntries,
+  type SheetEntry,
+  sharedSender,
+} from "./mail-cleanup-model";
 import { MailHeader } from "./mail-header";
 import {
   LoadMore,
@@ -45,8 +68,11 @@ import {
   saveListContext,
   saveListScroll,
 } from "./reader-handoff";
+import { RecentlyCleaned } from "./recently-cleaned";
 import { useMailActions } from "./use-mail-actions";
+import { useMailCleanup } from "./use-mail-cleanup";
 import { useMailList } from "./use-mail-list";
+import { useReaderBatch } from "./use-reader-batch";
 import { useViewState } from "./use-view-state";
 
 /** The element the list scrolls in: the split view's list column, else the page. */
@@ -110,6 +136,28 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
   const actions = useMailActions(list);
   const { emails, threads, isDemo, needsConnection } = list;
   const readerUndo = useMemo(() => readerUndoFrom(searchParams), [searchParams]);
+  const flags = cleanupFlags(useAuth().user);
+  const cleanup = useMailCleanup({ list, setError: actions.setError });
+  const readerBatch = useReaderBatch({
+    enabled: flags.cleanup,
+    setError: actions.setError,
+    refresh: () => void list.refresh(),
+  });
+  const [cleanupScope, setCleanupScope] = useState<CleanupScope | null>(null);
+  const [recentOpen, setRecentOpen] = useState(false);
+  // PR4 / PR5: a row's Block sender… and Unsubscribe… open their confirm sheet.
+  const [blockEmailId, setBlockEmailId] = useState<string | null>(null);
+  const [unsubscribeTarget, setUnsubscribeTarget] = useState<SenderRef | null>(null);
+  const openSheet = (entry: SheetEntry, email: EmailListItem) => {
+    if (entry.id === "block_sender") setBlockEmailId(email.id);
+    else setUnsubscribeTarget({ emailId: email.id });
+  };
+  const busy = actions.busy !== null || cleanup.busy !== null;
+  // MAIL_CLEANUP: the archive runs on the action service; off, exactly as before.
+  const archive = (picks: readonly EmailListItem[]) => {
+    if (flags.cleanup) void cleanup.act("archive", picks);
+    else void actions.archive(picks);
+  };
 
   const { lane, account, filter, search } = view;
 
@@ -203,10 +251,13 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
     laneMove.move({ id: email.id, subject: email.subject || null, tier: email.tier }, tier);
   };
   const undoLabel = t(keyboardTriage ? "undo.action" : "mailV2.undo");
+  const cleanupUndoable = cleanup.notice?.phase === "done";
   const undoLatest = () => {
     if (laneMove.notice) void laneMove.undo();
     else if (archived) void actions.undoArchive();
+    else if (cleanupUndoable) void cleanup.undo();
     else if (readerUndo) void undoFromReader();
+    else if (readerBatch.active) void readerBatch.undo();
   };
 
   // KEYBOARD_TRIAGE (P4): the same registry and hook as the legacy list, so the
@@ -216,13 +267,15 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
     emails,
     setSelectedIds: setPickedIds,
     open: openEmail,
-    archive: (email) => void actions.archive([email]),
+    archive: (email) => archive([email]),
     archiveBlockedReason: () =>
-      isDemo ? t("keys.reason.demo") : actions.busy ? t("keys.reason.busy") : null,
+      isDemo ? t("keys.reason.demo") : busy ? t("keys.reason.busy") : null,
     laneBlockedReason: () => (isDemo ? t("keys.reason.demo") : null),
     moveLane,
     undo: undoLatest,
-    canUndo: Boolean(laneMove.notice || archived || readerUndo) && !actions.busy,
+    canUndo:
+      Boolean(laneMove.notice || archived || cleanupUndoable || readerUndo || readerBatch.active) &&
+      !busy,
     compose: () => setComposeOpen(true),
     focusSearch: () => searchRef.current?.focus(),
   });
@@ -262,6 +315,7 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
   };
 
   const picked = emails.filter((email) => pickedIds.has(email.id));
+  const pickedSender = flags.cleanup ? sharedSender(picked) : null;
   const time = {
     now: new Date(),
     locale,
@@ -296,6 +350,17 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
           onCompose={() => setComposeOpen(true)}
           onSync={() => void actions.sync()}
           onReanalyze={() => void actions.reanalyzeAttachments()}
+          cleanup={
+            flags.cleanup
+              ? {
+                  canCleanLane: canCleanLane(lane, flags),
+                  onCleanLane: () => {
+                    if (lane !== "ALL") setCleanupScope({ kind: "lane", lane });
+                  },
+                  onRecent: () => setRecentOpen(true),
+                }
+              : null
+          }
         />
 
         {isDemo && (
@@ -326,8 +391,20 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
           count={picked.length}
           readOnly={isDemo}
           onMarkRead={() => void actions.setRead(picked, true)}
-          onArchive={() => void actions.archive(picked)}
+          onArchive={() => archive(picked)}
           onClear={() => setPickedIds(new Set())}
+          cleanup={
+            flags.cleanup
+              ? {
+                  onDelete: () => void cleanup.act("trash", picked),
+                  onSpam: flags.spam ? () => void cleanup.act("spam", picked) : null,
+                  sender: pickedSender,
+                  onSender: () => {
+                    if (pickedSender) setCleanupScope({ kind: "sender", address: pickedSender });
+                  },
+                }
+              : null
+          }
         />
 
         <section aria-label={t("nav.mail")} aria-busy={list.loading}>
@@ -351,12 +428,21 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
                   compact={Boolean(pane)}
                   pickedIds={pickedIds}
                   readOnly={isDemo}
-                  busy={actions.busy !== null}
-                  onArchive={(email) => void actions.archive([email])}
+                  busy={busy}
+                  onArchive={(email) => archive([email])}
                   onSetRead={(email, isRead) => void actions.setRead([email], isRead)}
                   onRemind={(email, key) => void actions.remind(email, key)}
                   onMoveLane={moveLane}
                   onPick={pick}
+                  entriesFor={flags.cleanup ? (email) => mailEntries(email, flags) : undefined}
+                  onEntry={
+                    flags.cleanup
+                      ? (entry, email) =>
+                          entry.kind === "sheet"
+                            ? openSheet(entry, email)
+                            : void cleanup.runEntry(entry, [email])
+                      : undefined
+                  }
                 />
               )}
               <LoadMore
@@ -375,15 +461,58 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
         actions={actions}
         undoLabel={undoLabel}
         reader={
-          readerUndo && {
+          (readerUndo && {
             action: readerUndo.action,
             subject: readerUndo.subject,
             busy: readerUndoBusy,
             onUndo: () => void undoFromReader(),
             onDismiss: () => router.replace("/email"),
-          }
+          }) ||
+          readerBatch.notice
         }
+        cleanup={flags.cleanup ? cleanup : null}
       />
+      {flags.cleanup && (
+        <>
+          <CleanupSheet
+            scope={cleanupScope}
+            account={account}
+            flags={flags}
+            onClose={() => setCleanupScope(null)}
+            onDone={cleanup.track}
+          />
+          <RecentlyCleaned
+            open={recentOpen}
+            onClose={() => setRecentOpen(false)}
+            onRestored={() => void list.refresh()}
+          />
+          {flags.senderBlock && (
+            <BlockSenderSheet
+              emailId={blockEmailId}
+              onClose={() => setBlockEmailId(null)}
+              onBlocked={() => void list.refresh()}
+            />
+          )}
+          {flags.unsubscribe && (
+            <UnsubscribeSheet
+              target={unsubscribeTarget}
+              onClose={() => setUnsubscribeTarget(null)}
+              onDone={(result) => {
+                setUnsubscribeTarget(null);
+                const message = unsubscribeToast(result);
+                toast(
+                  joinToastParts(
+                    message.parts.map((part) => t(part.key, part.vars)),
+                    locale,
+                  ),
+                  message.tone,
+                );
+                void list.refresh();
+              }}
+            />
+          )}
+        </>
+      )}
     </>
   );
 }

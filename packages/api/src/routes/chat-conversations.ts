@@ -14,8 +14,12 @@ import { runChatTurn } from "../agentcore/chat-engine.js";
 import { getUserId, requireAuth } from "../auth.js";
 import { requireAppAccess } from "../billing/entitlement-guard.js";
 import { prisma } from "../db.js";
+import type { MailActionDraft } from "../mail/chat-mail-plan.js";
+import { appCardNotice } from "../mail/chat-mail-text.js";
 import { cachedThreadBrief, threadBriefFacts } from "../mail/thread-brief.js";
+import { resolveReaderLanguage } from "../notify/request-language.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
+import { toShippedLanguage } from "../shipped-languages.js";
 import { wrapUntrusted } from "../untrusted.js";
 
 const MAX_TEXT_LENGTH = 4000;
@@ -24,13 +28,23 @@ const HISTORY_LIMIT = 20;
  *  pull the full body with read_email; this only has to anchor "this email". */
 const VIEW_CONTEXT_SNIPPET = 400;
 
+/** The card type a client renders; a client that doesn't send it (the Mac app
+ *  until its own card ships) gets a line in the reply saying where to confirm. */
+const MAIL_ACTION_CARD = "mailAction";
+
+interface ViewContext {
+  text: string;
+  /** Our id of the open mail, resolved for the caller (never the raw client value). */
+  emailId: string;
+}
+
 /**
  * Compact description of the mail the user currently has open, for the chat
  * turn. Ownership-scoped (a foreign id resolves to nothing, never an error —
  * a stale client must not break the conversation), and mail-derived text is
  * wrapped as untrusted so the model treats it as data, not instructions.
  */
-async function buildViewContext(userId: string, rawEmailId: unknown): Promise<string | null> {
+async function buildViewContext(userId: string, rawEmailId: unknown): Promise<ViewContext | null> {
   if (typeof rawEmailId !== "string" || !rawEmailId.trim()) return null;
   const id = rawEmailId.trim();
   try {
@@ -62,7 +76,7 @@ async function buildViewContext(userId: string, rawEmailId: unknown): Promise<st
     if (brief) {
       lines.push(`- thread context: ${wrapUntrusted(brief, "thread-brief")}`);
     }
-    return lines.join("\n");
+    return { text: lines.join("\n"), emailId: email.id };
   } catch (err) {
     // Context is an enhancement: a lookup failure must degrade to a normal
     // turn, never fail the message the user just sent.
@@ -70,6 +84,29 @@ async function buildViewContext(userId: string, rawEmailId: unknown): Promise<st
     return null;
   }
 }
+function rendersMailCards(cards: unknown): boolean {
+  return Array.isArray(cards) && cards.includes(MAIL_ACTION_CARD);
+}
+
+/** The reply as answered: a client that can't render the card is told where to confirm. */
+async function replyFor(
+  request: { headers: { "accept-language"?: string | string[] } },
+  userId: string,
+  reply: string,
+  draft: MailActionDraft | undefined,
+  rendersCards: boolean,
+): Promise<string> {
+  if (!draft || rendersCards) return reply;
+  // The turn is already paid for and stored: a failed lookup reads as English.
+  const language = toShippedLanguage(
+    await resolveReaderLanguage({
+      userId,
+      acceptLanguage: request.headers["accept-language"],
+    }).catch(() => "en"),
+  );
+  return `${reply}\n\n${appCardNotice(language, draft)}`;
+}
+
 const CONVERSATION_LIST_LIMIT = 30;
 const MESSAGE_LIST_LIMIT = 100;
 const TITLE_LENGTH = 60;
@@ -123,6 +160,8 @@ export async function chatConversationRoutes(app: FastifyInstance) {
       const body = (request.body ?? {}) as {
         text?: unknown;
         context?: { emailId?: unknown } | null;
+        /** Card types the client renders (`mailAction`). */
+        cards?: unknown;
       };
 
       const text = typeof body.text === "string" ? body.text.trim() : "";
@@ -161,8 +200,16 @@ export async function chatConversationRoutes(app: FastifyInstance) {
         },
       });
 
-      const viewContext = await buildViewContext(userId, body.context?.emailId);
-      const result = await runChatTurn({ userId, history, userText: text, viewContext });
+      const view = await buildViewContext(userId, body.context?.emailId);
+      const result = await runChatTurn({
+        userId,
+        history,
+        userText: text,
+        viewContext: view?.text ?? null,
+        // A clean-up proposal may name "this mail" only as the one resolved above.
+        mail: { source: "CHAT", currentEmailId: view?.emailId ?? null, conversationId: id },
+      });
+      const mailActionDraft = result.mailActionDraft;
 
       // The turn already spent (and billed) LLM tokens — a persistence failure
       // must never eat the reply. Best-effort persist, loud signal, and the
@@ -176,6 +223,7 @@ export async function chatConversationRoutes(app: FastifyInstance) {
             metadata: {
               source: "chat",
               ...(result.eventDraft ? { eventDraft: { ...result.eventDraft } } : {}),
+              ...(mailActionDraft ? { mailActionDraft: { ...mailActionDraft } } : {}),
               ...(result.error ? { turnError: result.error } : {}),
               ...(result.errorCode ? { turnErrorCode: result.errorCode } : {}),
             } as Prisma.InputJsonValue,
@@ -202,8 +250,15 @@ export async function chatConversationRoutes(app: FastifyInstance) {
       }
 
       return {
-        reply: result.reply,
+        reply: await replyFor(
+          request,
+          userId,
+          result.reply,
+          mailActionDraft,
+          rendersMailCards(body.cards),
+        ),
         eventDraft: result.eventDraft,
+        ...(mailActionDraft ? { mailActionDraft } : {}),
         ...(result.error ? { error: result.error } : {}),
         // Set whenever `error` is (public-failure.ts). Clients branch on the
         // daily-cap codes (DAILY_COST_CAP_FREE / DAILY_COST_CAP) to show the
