@@ -781,7 +781,7 @@ const en: Record<string, string> = {
   "settings.confirm.deleteWorkspace.confirmLabel": "Delete workspace",
   "settings.confirm.deleteAccount.title": "Delete your account",
   "settings.confirm.deleteAccount.message":
-    "This permanently deletes your Klorn account and ALL of your data — emails, classifications, tasks, memories, calendar events, connected Google access, and settings. This cannot be undone.",
+    "This permanently deletes your Klorn account and ALL of your data — emails, classifications, tasks, memories, calendar events, connected Google access, and settings. A Klorn Pro subscription is cancelled first, so it does not renew. This cannot be undone.",
   "settings.confirm.deleteAccount.confirmLabel": "Delete my account",
   "settings.section.connections": "Connections",
   "settings.section.apiKeys": "MCP API keys",
@@ -906,12 +906,14 @@ const en: Record<string, string> = {
   "settings.deleteWorkspace.desc":
     "Permanently delete decision threads, tasks, memories, contacts, and reminders.",
   "settings.deleteAccount.desc":
-    "Permanently delete your account, Google access, and all data. This cannot be undone.",
+    "Permanently delete your account, Google access, and all data. A Klorn Pro subscription is cancelled first. This cannot be undone.",
   "settings.toast.deleteWorkspaceFailed": "Could not delete workspace data.",
   "settings.toast.workspaceDeleted": "Workspace data deleted.",
   "settings.toast.workspaceDeletionPending":
     "Deletion started. Klorn's access is already removed, and the rest is finishing in the background.",
   "settings.toast.deleteAccountFailed": "Could not delete your account.",
+  "settings.toast.deleteAccountSubscriptionFailed":
+    "Your subscription could not be cancelled, so your account was not deleted. Try again later.",
   "settings.about.tagline": "Decision OS",
   "settings.about.desc": "Built to reduce scattered tabs and make the next decision clearer.",
   "settings.about.support": "Questions, or something broken?",

@@ -776,7 +776,7 @@ const ko: Record<string, string> = {
   "settings.confirm.deleteWorkspace.confirmLabel": "워크스페이스 삭제",
   "settings.confirm.deleteAccount.title": "계정 삭제",
   "settings.confirm.deleteAccount.message":
-    "Klorn 계정과 이메일, 분류 결과, 할 일, 메모리, 캘린더 일정, 연결된 Google 액세스, 설정을 포함한 모든 데이터가 영구히 삭제됩니다. 되돌릴 수 없습니다.",
+    "Klorn 계정과 이메일, 분류 결과, 할 일, 메모리, 캘린더 일정, 연결된 Google 액세스, 설정을 포함한 모든 데이터가 영구히 삭제됩니다. Klorn Pro 구독은 먼저 해지되어 다시 갱신되지 않습니다. 되돌릴 수 없습니다.",
   "settings.confirm.deleteAccount.confirmLabel": "내 계정 삭제",
   "settings.section.connections": "연결",
   "settings.section.apiKeys": "MCP API 키",
@@ -897,12 +897,14 @@ const ko: Record<string, string> = {
   "settings.deleteWorkspace.desc":
     "모든 결정 스레드, 할 일, 메모리, 연락처, 리마인더를 영구히 삭제합니다.",
   "settings.deleteAccount.desc":
-    "계정, Google 액세스, 모든 데이터를 영구히 삭제합니다. 되돌릴 수 없습니다.",
+    "계정, Google 액세스, 모든 데이터를 영구히 삭제합니다. Klorn Pro 구독은 먼저 해지됩니다. 되돌릴 수 없습니다.",
   "settings.toast.deleteWorkspaceFailed": "워크스페이스 데이터를 삭제하지 못했습니다.",
   "settings.toast.workspaceDeleted": "워크스페이스 데이터가 삭제되었습니다.",
   "settings.toast.workspaceDeletionPending":
     "삭제를 시작했습니다. Klorn의 접근은 이미 끊겼고, 나머지는 백그라운드에서 마무리 중입니다.",
   "settings.toast.deleteAccountFailed": "계정을 삭제하지 못했습니다.",
+  "settings.toast.deleteAccountSubscriptionFailed":
+    "구독을 해지하지 못해 계정을 삭제하지 않았습니다. 나중에 다시 시도해 주세요.",
   "settings.about.tagline": "Decision OS",
   "settings.about.desc": "흩어진 탭을 줄이고 다음 결정을 더 명확하게 만들기 위해 만들었습니다.",
   "settings.about.support": "문의하거나 문제가 있나요?",

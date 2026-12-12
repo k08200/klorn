@@ -32,6 +32,7 @@ import {
   signToken,
   verifyToken,
 } from "../auth.js";
+import { SubscriptionCancelError } from "../billing/cancel-on-account-deletion.js";
 import { requireEntitled } from "../billing/entitlement-guard.js";
 import {
   canConnectNewMailAccount,
@@ -1711,7 +1712,13 @@ export function authRoutes(app: FastifyInstance) {
   // route so the deletion is identical and complete. Irreversible.
   app.delete("/account", { preHandler: requireAuth }, async (request, reply) => {
     const userId = getUserId(request);
-    await deleteUserAndAllData(userId);
+    try {
+      await deleteUserAndAllData(userId);
+    } catch (err) {
+      // The subscription still renews, so the account was kept: say so.
+      if (err instanceof SubscriptionCancelError) return reply.code(502).send(err.responseBody);
+      throw err;
+    }
     return reply.code(204).send();
   });
 

@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import type Stripe from "stripe";
 import { ADVERTISED_PRO_PRICE_WEB } from "../billing/advertised-price.js";
+import { cancelOrphanSubscription } from "../billing/cancel-orphan-subscription.js";
 import { verifyPaddleSignature } from "../billing/paddle.js";
 import { checkPaddlePriceEvent } from "../billing/paddle-price-check.js";
 import { checkTeamPaddlePriceEvent } from "../billing/paddle-team-price-check.js";
@@ -271,12 +272,26 @@ export async function webhookRoutes(app: FastifyInstance) {
 
         if (!mapped) {
           // A subscription event we can't map is a real billing signal (lost
-          // custom_data or customer drift) — never drop it silently.
-          console.warn(`[PADDLE] unmapped subscription event ${body.event_id}`);
+          // custom_data or customer drift) — never drop it silently. When the
+          // account it was sold to has been deleted, the subscription is
+          // cancelled at once while PADDLE_CANCEL_ORPHANS_ENABLED is on
+          // (billing/cancel-orphan-subscription.ts).
+          const orphan = await cancelOrphanSubscription(body.event_id, data);
+          console.warn(`[PADDLE] unmapped subscription event ${body.event_id} (${orphan})`);
           captureError(new Error("paddle subscription event for unmapped user"), {
             tags: { scope: "paddle.webhook" },
-            extra: { eventId: body.event_id, customer: data.customer_id },
+            extra: { eventId: body.event_id, customer: data.customer_id, orphanCancel: orphan },
           });
+          // Paddle could not be reached for the cancel: answer non-2xx and do
+          // not mark the event processed, so Paddle delivers it again and the
+          // cancel runs again (its retries are bounded, and this path writes
+          // nothing, so a redelivery repeats only the cancel). A refusal a
+          // redelivery would not change ("reported") is acknowledged like any
+          // other unmapped event: reported for a human, and every later event
+          // for the subscription tries the cancel again.
+          if (orphan === "retry") {
+            return reply.code(503).send({ error: "Subscription cancel pending" });
+          }
         } else {
           // paddleCustomerId and paddleSubscriptionId are both @unique. If
           // either id is currently recorded on a DIFFERENT account (a

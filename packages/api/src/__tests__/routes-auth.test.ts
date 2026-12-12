@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import Fastify from "fastify";
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import { signToken, verifyToken } from "../auth.js";
+import { SubscriptionCancelError } from "../billing/cancel-on-account-deletion.js";
 import { getLoginAuthUrl, getOAuth2Client } from "../mail/gmail.js";
 import { isAllowedNativeScheme } from "../routes/auth.js";
 import {
@@ -2753,6 +2754,34 @@ describe("DELETE /api/auth/account — self-service deletion", () => {
     });
     expect(res.statusCode).toBe(204);
     expect(deleteUserAndAllData).toHaveBeenCalledTimes(1);
+    await app.close();
+  });
+
+  it("answers 502 with SUBSCRIPTION_CANCEL_FAILED when the subscription could not be cancelled", async () => {
+    vi.mocked(deleteUserAndAllData).mockRejectedValueOnce(new SubscriptionCancelError());
+    const app = await buildApp();
+    const token = await registerAndGetToken(app);
+    const res = await app.inject({
+      method: "DELETE",
+      url: "/api/auth/account",
+      headers: authHeader(token),
+    });
+    expect(res.statusCode).toBe(502);
+    expect(res.json()).toEqual(new SubscriptionCancelError().responseBody);
+    await app.close();
+  });
+
+  it("does not report any other failure as a subscription problem", async () => {
+    vi.mocked(deleteUserAndAllData).mockRejectedValueOnce(new Error("pool exhausted"));
+    const app = await buildApp();
+    const token = await registerAndGetToken(app);
+    const res = await app.inject({
+      method: "DELETE",
+      url: "/api/auth/account",
+      headers: authHeader(token),
+    });
+    expect(res.statusCode).toBe(500);
+    expect(res.body).not.toContain("SUBSCRIPTION_CANCEL_FAILED");
     await app.close();
   });
 });
