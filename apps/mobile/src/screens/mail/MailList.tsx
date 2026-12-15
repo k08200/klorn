@@ -5,7 +5,7 @@
  * button and the skeleton / empty / error / offline states.
  */
 import type { EmailLaneCounts, EmailListItem, InboxOption, LiveTier } from "@klorn/contract";
-import { type ReactNode, useEffect, useMemo, useRef } from "react";
+import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { isApiError } from "../../api/client";
 import type { InboxScope } from "../../api/endpoints";
 import { useI18n } from "../../i18n/I18nProvider";
@@ -64,41 +64,109 @@ export interface MailListProps {
 
 const TAB_LANES: readonly LaneParam[] = ["ALL", ...LIVE_LANES];
 
-function LaneTabs({ lane, counts }: { lane: LaneParam; counts: EmailLaneCounts | undefined }) {
+function LaneTabs({
+  lane,
+  counts,
+  leading,
+}: {
+  lane: LaneParam;
+  counts: EmailLaneCounts | undefined;
+  /** Pinned at the start of the row (the account filter); not a tab. */
+  leading?: ReactNode;
+}) {
   const { t, tn } = useI18n();
   const { navigate } = useRouter();
   const total = allLanesTotal(counts);
   return (
-    <div className="lane-tabs" role="tablist" aria-label={t("nav.lanes")}>
-      {TAB_LANES.map((l) => {
-        const on = l === lane;
-        const count = l === "ALL" ? total : (counts?.[l as LiveTier].total ?? null);
-        const name = l === "ALL" ? t("mail.lane.all") : l;
-        return (
-          <button
-            key={l}
-            type="button"
-            role="tab"
-            aria-selected={on}
-            aria-label={count === null ? name : tn("mail.lane.tabCount", count, { lane: name })}
-            className={`lane-tab${l === "ALL" ? "" : ` lane-tab--${l.toLowerCase()}`}`}
-            data-on={on || undefined}
-            onClick={() =>
-              navigate(l === "ALL" ? { name: "mail" } : { name: "mail", lane: l }, {
-                replace: true,
-              })
-            }
-          >
-            {name}
-            {count === null ? null : <span className="lane-tab__count">{count}</span>}
-          </button>
-        );
-      })}
+    <div className="lane-row">
+      {leading ? <div className="lane-row__lead">{leading}</div> : null}
+      <div className="lane-tabs" role="tablist" aria-label={t("nav.lanes")}>
+        {TAB_LANES.map((l) => {
+          const on = l === lane;
+          const count = l === "ALL" ? total : (counts?.[l as LiveTier].total ?? null);
+          const name = l === "ALL" ? t("mail.lane.all") : l;
+          return (
+            <button
+              key={l}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              aria-label={count === null ? name : tn("mail.lane.tabCount", count, { lane: name })}
+              className={`lane-tab${l === "ALL" ? "" : ` lane-tab--${l.toLowerCase()}`}`}
+              data-on={on || undefined}
+              onClick={() =>
+                navigate(l === "ALL" ? { name: "mail" } : { name: "mail", lane: l }, {
+                  replace: true,
+                })
+              }
+            >
+              {name}
+              {count === null ? null : <span className="lane-tab__count">{count}</span>}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
 
-function AccountButton({
+/**
+ * Phones: the large title and the search field fold away once the list
+ * scrolls, leaving a slim title bar over the pinned lane tabs (plan Q12).
+ * Hysteresis keeps it from flickering, and a list that barely scrolls never
+ * collapses (the header growing back would scroll it to 0 and loop).
+ */
+export function nextCollapsed(
+  collapsed: boolean,
+  m: { scrollTop: number; scrollable: number },
+  keepOpen: boolean,
+): boolean {
+  if (keepOpen) return false;
+  if (!collapsed) return m.scrollTop > 32 && m.scrollable > 120;
+  return m.scrollTop > 8;
+}
+
+function useCollapsingHeader(
+  scrollRef: RefObject<HTMLDivElement | null>,
+  enabled: boolean,
+  keepOpen: boolean,
+): boolean {
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el || !enabled) {
+      setCollapsed(false);
+      return;
+    }
+    let frame = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() =>
+        setCollapsed((c) =>
+          nextCollapsed(
+            c,
+            { scrollTop: el.scrollTop, scrollable: el.scrollHeight - el.clientHeight },
+            keepOpen,
+          ),
+        ),
+      );
+    };
+    onScroll();
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      el.removeEventListener("scroll", onScroll);
+    };
+  }, [scrollRef, enabled, keepOpen]);
+  return collapsed;
+}
+
+/**
+ * The account filter, first on the lane-tab row and pinned there while the
+ * lanes scroll (plan Q14): every account at once by default, one account only
+ * when the user wants to look at just that one.
+ */
+function AccountChip({
   inbox,
   inboxes,
   onOpen,
@@ -108,17 +176,20 @@ function AccountButton({
   onOpen: () => void;
 }) {
   const { t } = useI18n();
+  const labelOf = useAccountLabel(inboxes);
   const chosen =
     inbox === "all" ? null : (inboxes.find((i) => (i.id ?? "primary") === inbox) ?? null);
-  const label = chosen ? (chosen.email ?? t("mail.account.primary")) : t("mail.account.all");
+  const full = chosen ? (chosen.email ?? t("mail.account.primary")) : t("mail.account.all");
+  const label = chosen ? labelOf(chosen) || full : full;
   const stack = chosen ? [chosen] : inboxes.slice(0, 3);
   return (
     <button
       type="button"
       className="account-button"
+      data-filtered={chosen ? true : undefined}
       onClick={onOpen}
       aria-haspopup="dialog"
-      aria-label={t("mail.account.button", { account: label })}
+      aria-label={t("mail.account.button", { account: full })}
     >
       <span className="account-button__stack" aria-hidden="true">
         {stack.map((i) => (
@@ -127,7 +198,8 @@ function AccountButton({
           </span>
         ))}
       </span>
-      <span className="account-button__label">{label}</span>
+      {/* All accounts reads from the badges alone; one account names itself. */}
+      {chosen ? <span className="account-button__label">{label}</span> : null}
       <MailGlyph name="chevronDown" size={14} strokeWidth={2} />
     </button>
   );
@@ -168,6 +240,12 @@ export function MailList(props: MailListProps) {
   const { pull, refreshing } = usePullToRefresh(scrollRef, props.onRefresh);
   const { state, rows, lane, selection } = props;
   const selecting = selection !== null;
+  const [searchFocused, setSearchFocused] = useState(false);
+  const collapsed = useCollapsingHeader(
+    scrollRef,
+    variant === "inset",
+    searchFocused || props.search !== "",
+  );
 
   // Infinite scroll: the sentinel coming into view loads the next page.
   const loadMore = props.onLoadMore;
@@ -272,56 +350,72 @@ export function MailList(props: MailListProps) {
           </span>
         </div>
       ) : null}
-      <header className="mail-head">
-        <div className="mail-head__row">
-          <h1 className="mail-head__title">
-            {plan.nav === "sidebar" && lane === "ALL" ? t("mail.title.allMail") : t("tab.mail")}
-          </h1>
-          <div className="mail-head__actions">
-            {accountCount > 1 ? (
-              <AccountButton
+      <header className="mail-head" data-collapsed={collapsed || undefined}>
+        {variant === "inset" ? (
+          <div className="mail-head__bar" inert={!collapsed}>
+            <span className="mail-head__bar-title">{t("tab.mail")}</span>
+          </div>
+        ) : null}
+        <div className="mail-head__fold" inert={collapsed}>
+          <div className="mail-head__fold-inner">
+            <div className="mail-head__row">
+              <h1 className="mail-head__title">
+                {plan.nav === "sidebar" && lane === "ALL" ? t("mail.title.allMail") : t("tab.mail")}
+              </h1>
+              <div className="mail-head__actions">
+                <button
+                  type="button"
+                  className="mail-head__menu"
+                  onClick={props.onOpenMenu}
+                  aria-haspopup="dialog"
+                  aria-label={t("mail.menu.open")}
+                >
+                  <MailGlyph name="more" size={20} />
+                </button>
+              </div>
+            </div>
+            <label className="mail-search">
+              <MailGlyph name="search" size={17} strokeWidth={2} className="mail-search__icon" />
+              <span className="sr-only">{t("mail.search.label")}</span>
+              <input
+                type="search"
+                enterKeyHint="search"
+                value={props.search}
+                onChange={(e) => props.onSearch(e.target.value)}
+                onFocus={() => setSearchFocused(true)}
+                onBlur={() => setSearchFocused(false)}
+                placeholder={
+                  accountCount > 1
+                    ? tn("mail.search.placeholderAccounts", accountCount)
+                    : t("mail.search.placeholder")
+                }
+              />
+              {props.search ? (
+                <button
+                  type="button"
+                  className="mail-search__clear"
+                  onClick={() => props.onSearch("")}
+                  aria-label={t("mail.search.clear")}
+                >
+                  <MailGlyph name="close" size={16} strokeWidth={2.2} />
+                </button>
+              ) : null}
+            </label>
+          </div>
+        </div>
+        <LaneTabs
+          lane={lane}
+          counts={props.counts}
+          leading={
+            accountCount > 1 ? (
+              <AccountChip
                 inbox={props.inbox}
                 inboxes={props.inboxes}
                 onOpen={props.onOpenAccounts}
               />
-            ) : null}
-            <button
-              type="button"
-              className="mail-head__menu"
-              onClick={props.onOpenMenu}
-              aria-haspopup="dialog"
-              aria-label={t("mail.menu.open")}
-            >
-              <MailGlyph name="more" size={20} />
-            </button>
-          </div>
-        </div>
-        <label className="mail-search">
-          <MailGlyph name="search" size={17} strokeWidth={2} className="mail-search__icon" />
-          <span className="sr-only">{t("mail.search.label")}</span>
-          <input
-            type="search"
-            enterKeyHint="search"
-            value={props.search}
-            onChange={(e) => props.onSearch(e.target.value)}
-            placeholder={
-              accountCount > 1
-                ? tn("mail.search.placeholderAccounts", accountCount)
-                : t("mail.search.placeholder")
-            }
-          />
-          {props.search ? (
-            <button
-              type="button"
-              className="mail-search__clear"
-              onClick={() => props.onSearch("")}
-              aria-label={t("mail.search.clear")}
-            >
-              <MailGlyph name="close" size={16} strokeWidth={2.2} />
-            </button>
-          ) : null}
-        </label>
-        <LaneTabs lane={lane} counts={props.counts} />
+            ) : null
+          }
+        />
       </header>
       <div ref={scrollRef} className="mail-scroll" aria-busy={state.loading || undefined}>
         <PullIndicator pull={pull} refreshing={refreshing || (state.refetching && pull > 0)} />
