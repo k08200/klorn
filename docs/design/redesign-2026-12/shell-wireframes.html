@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klorn shell — low-fi wireframes (redesign 2026-12)</title>
+<!-- Low-fidelity wireframes for docs/design/redesign-2026-12/shell-ia.md.
+     Grey boxes only: layout and hierarchy, not visual design. Lane colours are
+     the only colour, as in design-language-v2. -->
+<style>
+  :root{--canvas:#FAFAFA;--surface:#fff;--ink:#0B0D12;--ink2:#3B4250;--ink3:#5B6270;--hair:rgba(10,14,20,.12);--accent:#0369A1;
+        --push:#BE123C;--meet:#4F46E5;--queue:#B45309;--info:#0E7490;--silent:#57534E}
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI","Pretendard",sans-serif;background:#eef0f2;color:var(--ink)}
+  header.doc{padding:24px 32px 8px}
+  header.doc h1{margin:0 0 4px;font-size:22px}
+  header.doc p{margin:0;color:var(--ink3)}
+  nav.toc{padding:8px 32px 0;display:flex;gap:12px;flex-wrap:wrap}
+  nav.toc a{color:var(--accent);text-decoration:none}
+  section.frame{margin:24px 32px 40px}
+  section.frame>h2{font-size:16px;margin:0 0 4px}
+  section.frame>p{margin:0 0 12px;color:var(--ink2);max-width:900px}
+  .win{background:var(--canvas);border:1px solid var(--hair);border-radius:12px;overflow:hidden;box-shadow:0 12px 32px -8px rgba(10,14,20,.18)}
+  .bar{height:38px;display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid var(--hair);background:var(--surface);font-size:12px;color:var(--ink3)}
+  .dots span{display:inline-block;width:10px;height:10px;border-radius:50%;background:#d4d4d8;margin-right:6px}
+  .search{flex:0 1 420px;margin:0 auto;height:26px;border:1px solid var(--hair);border-radius:8px;display:flex;align-items:center;padding:0 10px;color:var(--ink3);background:var(--canvas)}
+  .row{display:flex}
+  .side{width:220px;border-right:1px solid var(--hair);background:var(--surface);padding:12px 8px;display:flex;flex-direction:column;gap:2px;min-height:560px}
+  .side .item{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:8px;color:var(--ink2)}
+  .side .item.on{background:#e0f2fe;color:#075985;font-weight:600}
+  .side .sep{height:1px;background:var(--hair);margin:10px 4px}
+  .side .cap{font-size:11px;color:var(--ink3);padding:6px 10px 2px;text-transform:uppercase;letter-spacing:.06em}
+  .side .grow{flex:1}
+  .badge{font-size:11px;padding:1px 6px;border-radius:6px;background:#e4e4e7;color:var(--ink2)}
+  .badge.need{background:var(--accent);color:#fff}
+  .acct{display:flex;align-items:center;gap:6px;padding:8px 10px;border:1px solid var(--hair);border-radius:10px}
+  .g{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border:1px solid var(--hair);border-radius:5px;font-size:10px;font-weight:600;background:#fff;margin-right:-6px}
+  .main{flex:1;padding:20px 24px;min-width:0}
+  .main h3{margin:0 0 2px;font-size:24px}
+  .meta{color:var(--ink3);font-size:12px}
+  .brief{margin:10px 0 18px;padding:12px 14px;background:var(--surface);border:1px solid var(--hair);border-radius:12px;color:var(--ink2)}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:20px}
+  .card{background:var(--surface);border:1px solid var(--hair);border-radius:14px;padding:10px 12px;margin-bottom:14px}
+  .card h4{margin:2px 0 8px;font-size:13px;display:flex;justify-content:space-between}
+  .li{display:flex;gap:8px;align-items:center;padding:8px 6px;border-top:1px solid var(--hair)}
+  .li:first-of-type{border-top:0}
+  .lane{width:3px;align-self:stretch;border-radius:2px}
+  .li .t{flex:1;min-width:0}
+  .li .t b{font-weight:600}
+  .li .t div{color:var(--ink3);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .btn{font-size:12px;border:1px solid var(--hair);border-radius:8px;padding:3px 8px;background:#fff;white-space:nowrap}
+  .btn.p{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .ev{display:flex;gap:8px;padding:6px 0;border-top:1px solid var(--hair);font-size:13px}
+  .ev:first-of-type{border-top:0}
+  .ev .h{width:44px;color:var(--ink3)}
+  .ev .bar3{width:3px;border-radius:2px;background:#a1a1aa}
+  .now{border-top:2px solid var(--push);margin:4px 0;position:relative}
+  .panel{width:300px;border-left:1px solid var(--hair);background:var(--surface);padding:12px;display:flex;flex-direction:column;gap:8px}
+  .bubble{padding:8px 10px;border-radius:10px;background:var(--canvas);border:1px solid var(--hair);font-size:13px}
+  .ask{margin-top:auto;border:1px solid var(--hair);border-radius:10px;padding:8px 10px;color:var(--ink3)}
+  .palette{width:620px;margin:0 auto;background:var(--surface);border:1px solid var(--hair);border-radius:14px;box-shadow:0 12px 32px -8px rgba(10,14,20,.25);overflow:hidden}
+  .palette .in{padding:12px 14px;border-bottom:1px solid var(--hair);font-size:15px}
+  .palette .grp{font-size:11px;color:var(--ink3);padding:8px 14px 2px;text-transform:uppercase;letter-spacing:.06em}
+  .palette .opt{display:flex;justify-content:space-between;padding:7px 14px}
+  .palette .opt.on{background:#e0f2fe}
+  kbd{font:11px ui-monospace,monospace;border:1px solid var(--hair);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:#fff;color:var(--ink2)}
+  .phones{display:flex;gap:24px;flex-wrap:wrap}
+  .phone{width:300px;height:620px;border:1px solid var(--hair);border-radius:36px;background:var(--canvas);overflow:hidden;display:flex;flex-direction:column;box-shadow:0 12px 32px -8px rgba(10,14,20,.18)}
+  .phone .top{height:56px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 16px 8px;font-weight:600}
+  .phone .body{flex:1;padding:8px 14px;overflow:hidden}
+  .phone .tabs{height:62px;border-top:1px solid var(--hair);display:grid;grid-template-columns:repeat(4,1fr);font-size:11px;text-align:center;align-items:center;background:var(--surface)}
+  .phone .tabs .on{color:var(--accent);font-weight:600}
+  .settings{display:flex;min-height:460px}
+  .settings .snav{width:230px;border-right:1px solid var(--hair);padding:12px 8px;background:var(--surface)}
+  .settings .snav .cap{font-size:11px;color:var(--ink3);padding:10px 10px 2px;text-transform:uppercase;letter-spacing:.06em}
+  .settings .snav div.i{padding:6px 10px;border-radius:8px;color:var(--ink2)}
+  .settings .snav div.i.on{background:#e0f2fe;color:#075985;font-weight:600}
+  .settings .sbody{flex:1;padding:20px 28px}
+  .field{display:flex;justify-content:space-between;padding:12px 0;border-top:1px solid var(--hair)}
+  .tray{width:300px;background:var(--surface);border:1px solid var(--hair);border-radius:10px;box-shadow:0 12px 32px -8px rgba(10,14,20,.2);font-size:13px}
+  .tray div{padding:8px 12px;border-top:1px solid var(--hair)}
+  .tray div:first-child{border-top:0;font-weight:600}
+  .menubar{display:flex;gap:18px;padding:6px 14px;background:#e4e4e7;font-size:13px;border-bottom:1px solid var(--hair)}
+  .menubar b{font-weight:700}
+  .menu{display:inline-block;vertical-align:top;margin-right:16px;background:var(--surface);border:1px solid var(--hair);border-radius:8px;padding:4px 0;min-width:220px;font-size:13px;box-shadow:0 4px 12px -4px rgba(10,14,20,.15)}
+  .menu div{display:flex;justify-content:space-between;padding:3px 12px}
+  .menu hr{border:0;border-top:1px solid var(--hair);margin:4px 0}
+  .menu .h{font-weight:600;color:var(--ink3)}
+  .note{font-size:12px;color:var(--ink3);margin-top:8px}
+</style>
+</head>
+<body>
+<header class="doc">
+  <h1>Klorn shell — low-fi wireframes</h1>
+  <p>shell-ia.md 의 와이어프레임. 레이아웃·위계만 표현 (시각 디자인 아님). UI 라벨은 영어.</p>
+</header>
+<nav class="toc">
+  <a href="#w1">W1 Web/Win desktop — Today</a>
+  <a href="#w2">W2 Command palette</a>
+  <a href="#w3">W3 Phone (web &amp; app)</a>
+  <a href="#w4">W4 Settings</a>
+  <a href="#w5">W5 Windows chrome + tray</a>
+  <a href="#w6">W6 Mac menu bar</a>
+  <a href="#w7">W7 Notification center</a>
+</nav>
+
+<!-- W1 -->
+<section class="frame" id="w1">
+  <h2>W1 · Desktop (≥1200px) — Today, Assistant panel open</h2>
+  <p>사이드바 = 목적지 3–4개 + 하단 계정 칩. Assistant 는 nav 섹션이 아닌 오른쪽 패널(⌘J / Ctrl+J). Today 의 첫 블록은 "Needs you" — PUSH·MEETING·승인·답장 기한·재인증을 한 줄로 랭크.</p>
+  <div class="win">
+    <div class="bar"><span class="dots"><span></span><span></span><span></span></span>
+      <div class="search">Search or ask Klorn… <span style="margin-left:auto"><kbd>Ctrl</kbd> <kbd>K</kbd></span></div>
+      <span>🔔 3</span><span>◐</span>
+    </div>
+    <div class="row">
+      <aside class="side">
+        <div class="item on"><span>Today</span><span class="badge need">4</span></div>
+        <div class="item"><span>Mail</span><span style="color:var(--push)">●</span></div>
+        <div class="item"><span>Calendar</span></div>
+        <div class="item"><span>Files</span></div>
+        <div class="sep"></div>
+        <div class="cap">Mail views</div>
+        <div class="item"><span>Waiting on</span></div>
+        <div class="item"><span>Sent</span></div>
+        <div class="grow"></div>
+        <div class="item" style="color:#BE123C"><span>⚠ k…@naver.com needs sign-in</span></div>
+        <div class="acct"><span><span class="g">G</span><span class="g">G</span><span class="g">M</span><span class="g">N</span><span class="g">iC</span></span>
+          <span style="margin-left:10px;flex:1">5 accounts · synced</span><span>⌄</span></div>
+        <div class="item"><span>Kim Y.</span><span>⚙</span></div>
+      </aside>
+      <main class="main">
+        <h3>Today</h3>
+        <div class="meta">Mon, Dec 14 · 3 meetings · 4 need you</div>
+        <div class="brief">Brief — Two customers are waiting on quotes (Acme by 5 PM). The 2 PM sync moved to 3 PM. 41 newsletters were filed. <a href="#">Full brief</a></div>
+        <div class="grid">
+          <div>
+            <div class="card"><h4><span>Needs you · 4</span><span class="meta">by urgency</span></h4>
+              <div class="li"><span class="lane" style="background:var(--push)"></span><div class="t"><b>Acme — quote due 5 PM</b><div>PUSH · "Can you confirm the Q1 price by today?" · G work</div></div><span class="btn p">Reply</span><span class="btn">Later</span></div>
+              <div class="li"><span class="lane" style="background:var(--meet)"></span><div class="t"><b>Lee wants Thu 10:00</b><div>MEETING · free on both sides · G personal</div></div><span class="btn p">Accept</span><span class="btn">Other time</span></div>
+              <div class="li"><span class="lane" style="background:#a1a1aa"></span><div class="t"><b>Approve reply draft to Park</b><div>Approval · drafted 9:12 · M outlook</div></div><span class="btn p">Review</span></div>
+              <div class="li"><span class="lane" style="background:#a1a1aa"></span><div class="t"><b>Naver account needs sign-in</b><div>Account · mail stopped syncing 2h ago</div></div><span class="btn">Reconnect</span></div>
+            </div>
+            <div class="card"><h4><span>Later today · 12</span><a href="#" class="meta">Open in Mail</a></h4>
+              <div class="li"><span class="lane" style="background:var(--queue)"></span><div class="t"><b>Hana — design review notes</b><div>QUEUE · 10:41</div></div></div>
+              <div class="li"><span class="lane" style="background:var(--queue)"></span><div class="t"><b>Stripe — payout schedule change</b><div>QUEUE · 09:05</div></div></div>
+            </div>
+            <div class="card"><h4><span>Filed · INFO 23</span><span class="meta">collapsed</span></h4></div>
+          </div>
+          <div>
+            <div class="card"><h4><span>Your day</span><a class="meta" href="#">Calendar</a></h4>
+              <div class="ev"><span class="h">10:00</span><span class="bar3"></span>Standup</div>
+              <div class="now"></div>
+              <div class="ev"><span class="h">15:00</span><span class="bar3" style="background:var(--meet)"></span>Sync (moved) · conflict ⚠</div>
+              <div class="ev"><span class="h">17:00</span><span class="bar3"></span>Acme quote deadline</div>
+            </div>
+            <div class="card"><h4><span>Done by Klorn today</span><a class="meta" href="#">History</a></h4><div class="meta">Filed 41 · Drafted 2 · Added 1 event</div></div>
+          </div>
+        </div>
+      </main>
+      <aside class="panel">
+        <b>Assistant</b><span class="meta">Context: Today</span>
+        <div class="bubble">Ask about your mail, calendar or files. Drafts wait for your approval.</div>
+        <div class="bubble">Which customers are waiting on me?</div>
+        <div class="ask">Ask Klorn… <kbd>Enter</kbd></div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- W2 -->
+<section class="frame" id="w2">
+  <h2>W2 · Command palette (⌘K / Ctrl+K) — "acme"</h2>
+  <p>한 입력창 = 이동 · 액션 · 메일/사람/일정 검색 · 설정 · 마지막 줄 "Ask Klorn". 빈 상태에선 최근 항목과 현재 화면 액션.</p>
+  <div class="palette">
+    <div class="in">acme<span class="meta" style="float:right">Esc</span></div>
+    <div class="grp">Mail</div>
+    <div class="opt on"><span>Acme — quote due 5 PM <span class="meta">· PUSH · G work</span></span><kbd>Enter</kbd></div>
+    <div class="opt"><span>Acme — invoice #2211 <span class="meta">· INFO · M outlook</span></span></div>
+    <div class="grp">People</div>
+    <div class="opt"><span>Jane Doe · jane@acme.com</span><span class="meta">Compose</span></div>
+    <div class="grp">Calendar</div>
+    <div class="opt"><span>Acme kickoff · Thu 14:00</span></div>
+    <div class="grp">Ask</div>
+    <div class="opt"><span>Ask Klorn: "acme"</span><kbd>Tab</kbd></div>
+  </div>
+</section>
+
+<!-- W3 -->
+<section class="frame" id="w3">
+  <h2>W3 · Phone (&lt;600px, web &amp; Capacitor) — Today · Mail · Assistant</h2>
+  <p>탭 4개: Today · Mail · Calendar · Assistant. 계정·설정·알림은 상단 아바타 시트 / 벨. Approvals 는 Today 안 "Needs you".</p>
+  <div class="phones">
+    <div class="phone"><div class="top"><span>Today</span><span>🔔 ◯</span></div>
+      <div class="body">
+        <div class="meta">4 need you · next: Standup 10:00</div>
+        <div class="card" style="margin-top:8px"><h4>Needs you</h4>
+          <div class="li"><span class="lane" style="background:var(--push)"></span><div class="t"><b>Acme — quote 5 PM</b><div>PUSH · swipe → Later</div></div></div>
+          <div class="li"><span class="lane" style="background:var(--meet)"></span><div class="t"><b>Lee: Thu 10:00</b><div>MEETING</div></div></div>
+          <div class="li"><span class="lane" style="background:#a1a1aa"></span><div class="t"><b>Approve draft → Park</b><div>Approval</div></div></div>
+        </div>
+        <div class="card"><h4>Later today · 12</h4></div>
+        <div class="card"><h4>Brief</h4><div class="meta">Two customers waiting on quotes…</div></div>
+      </div>
+      <div class="tabs"><span class="on">Today</span><span>Mail</span><span>Calendar</span><span>Assistant</span></div>
+    </div>
+    <div class="phone"><div class="top"><span>Mail</span><span>⌕</span></div>
+      <div class="body">
+        <div style="display:flex;gap:6px;font-size:12px;margin-bottom:8px"><span class="btn">Push</span><span class="btn">Meeting</span><span class="btn p">Queue</span><span class="btn">Info</span><span class="btn">All</span></div>
+        <div class="li"><span class="lane" style="background:var(--queue)"></span><div class="t"><b>Hana</b><div>Design review notes</div></div></div>
+        <div class="li"><span class="lane" style="background:var(--queue)"></span><div class="t"><b>Stripe</b><div>Payout schedule</div></div></div>
+        <p class="note">Mail 의 내부 구조는 design-mail 소유.</p>
+      </div>
+      <div class="tabs"><span>Today</span><span class="on">Mail</span><span>Calendar</span><span>Assistant</span></div>
+    </div>
+    <div class="phone"><div class="top"><span>Account</span><span>✕</span></div>
+      <div class="body">
+        <div class="card"><h4>Accounts · 5</h4>
+          <div class="li"><span class="g">G</span><div class="t">work@… <div>Synced 1m</div></div></div>
+          <div class="li"><span class="g">N</span><div class="t" style="color:var(--push)">k…@naver.com <div>Needs sign-in</div></div><span class="btn">Fix</span></div>
+          <div class="li"><div class="t">+ Add account</div></div>
+        </div>
+        <div class="card"><h4>Settings</h4><div class="meta">Plan &amp; usage · History · Help · Sign out</div></div>
+      </div>
+      <div class="tabs"><span class="on">Today</span><span>Mail</span><span>Calendar</span><span>Assistant</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- W4 -->
+<section class="frame" id="w4">
+  <h2>W4 · Settings — 3 groups, 10 sections, searchable</h2>
+  <p>웹은 페이지(/settings/[section]), Mac 은 Settings scene (⌘,), Windows 는 같은 웹 페이지 (Ctrl+,). 검색창이 섹션 안 항목까지 찾음.</p>
+  <div class="win"><div class="settings">
+    <div class="snav">
+      <div class="search" style="margin:0 0 6px">Search settings</div>
+      <div class="cap">You</div>
+      <div class="i">Profile &amp; sign-in</div><div class="i">Appearance &amp; language</div><div class="i">Notifications</div>
+      <div class="cap">Mail &amp; AI</div>
+      <div class="i on">Accounts</div><div class="i">Lanes &amp; rules</div><div class="i">Assistant</div><div class="i">Keyboard &amp; app</div>
+      <div class="cap">Workspace</div>
+      <div class="i">Plan &amp; usage</div><div class="i">Team</div><div class="i">Integrations</div><div class="i">Data &amp; privacy</div>
+    </div>
+    <div class="sbody">
+      <h3 style="margin:0 0 12px">Accounts</h3>
+      <div class="field"><span><span class="g">G</span> work@company.com · Mail + Calendar</span><span class="meta">Synced 1m · ⋯</span></div>
+      <div class="field"><span><span class="g">G</span> me@gmail.com · Mail</span><span class="meta">Synced 3m · ⋯</span></div>
+      <div class="field"><span><span class="g">M</span> me@outlook.com · Mail</span><span class="meta">Synced 2m · ⋯</span></div>
+      <div class="field"><span><span class="g">N</span> k…@naver.com · Mail (read-only)</span><span class="btn p">Reconnect</span></div>
+      <div class="field"><span><span class="g">iC</span> me@icloud.com · Mail</span><span class="meta">Synced 5m · ⋯</span></div>
+      <div class="field"><span class="btn">+ Add account</span><span></span></div>
+    </div>
+  </div></div>
+</section>
+
+<!-- W5 -->
+<section class="frame" id="w5">
+  <h2>W5 · Windows — custom title bar + tray</h2>
+  <p>Windows 11 관례: 메뉴바 없음, 타이틀바 가운데 검색(=팔레트), 오른쪽 벨·계정, 시스템 캡션 버튼. 트레이 = 상태 전용 (숫자 + 열기/일시정지/종료), 작업은 점프 리스트. 전역 단축키 Ctrl+Alt+K.</p>
+  <div class="win" style="max-width:900px">
+    <div class="bar" style="height:40px"><b style="color:var(--ink)">Klorn</b>
+      <div class="search">Search or ask Klorn… <span style="margin-left:auto"><kbd>Ctrl</kbd> <kbd>K</kbd></span></div>
+      <span>🔔 3</span><span>◯</span><span style="margin-left:12px">—&nbsp;&nbsp;▢&nbsp;&nbsp;✕</span></div>
+    <div style="padding:20px;color:var(--ink3)">(W1 과 같은 사이드바 + 본문)</div>
+  </div>
+  <div style="display:flex;gap:24px;margin-top:16px;align-items:flex-start">
+    <div class="tray">
+      <div>Klorn — 4 need you</div>
+      <div>Open Klorn <span class="meta" style="float:right">Ctrl+Alt+K</span></div>
+      <div>Pause notifications for 1 hour</div>
+      <div>Quit Klorn</div>
+    </div>
+    <div class="tray">
+      <div>Jump list (taskbar right-click)</div>
+      <div>Today</div><div>New mail</div><div>Ask Klorn</div>
+    </div>
+  </div>
+</section>
+
+<!-- W6 -->
+<section class="frame" id="w6">
+  <h2>W6 · Mac — menu bar (full), toolbar</h2>
+  <p>메뉴바가 모든 명령의 색인. 툴바: 사이드바 토글 · 섹션 제목 · 검색 필드(⌘K 팔레트 열기) · 벨 · Assistant(⌘J).</p>
+  <div class="win" style="max-width:1100px">
+    <div class="menubar"><b>Klorn</b><span>File</span><span>Edit</span><span>View</span><span>Go</span><span>Message</span><span>Window</span><span>Help</span></div>
+    <div style="padding:14px">
+      <div class="menu"><div class="h">Go</div><div>Today<kbd>⌘1</kbd></div><div>Mail<kbd>⌘2</kbd></div><div>Calendar<kbd>⌘3</kbd></div><div>Files<kbd>⌘4</kbd></div><hr><div>Approvals<kbd>⇧⌘A</kbd></div><div>Waiting on</div><div>Sent · Drafts · Archive</div><hr><div>Command palette<kbd>⌘K</kbd></div></div>
+      <div class="menu"><div class="h">View</div><div>Show Sidebar<kbd>⌃⌘S</kbd></div><div>Show Assistant<kbd>⌘J</kbd></div><div>Notifications<kbd>⇧⌘N</kbd></div><hr><div>Lanes ▸ Push…Info<kbd>⌥1–5</kbd></div><div>Filter by account ▸</div></div>
+      <div class="menu"><div class="h">File</div><div>New Mail<kbd>⌘N</kbd></div><div>New Event<kbd>⇧⌘E</kbd></div><div>New Window<kbd>⌥⌘N</kbd></div><hr><div>Add Account…</div><div>Import to Klorn Drive…</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- W7 -->
+<section class="frame" id="w7">
+  <h2>W7 · Notification center (bell)</h2>
+  <p>두 탭: "For you" (내가 할 일, 배지 숫자의 원천) / "Activity" (Klorn 이 한 일, Undo). 같은 숫자가 Today 배지·Dock·트레이·탭 제목에.</p>
+  <div class="palette" style="width:380px;margin:0">
+    <div class="in" style="display:flex;gap:16px;font-size:13px"><b>For you · 4</b><span class="meta">Activity</span><span class="meta" style="margin-left:auto">⋯</span></div>
+    <div class="opt"><span><b>Acme</b> quote due 5 PM <span class="meta">PUSH</span></span><span class="btn">Later</span></div>
+    <div class="opt"><span>Reply draft to Park ready</span><span class="btn p">Approve</span></div>
+    <div class="opt"><span>Naver needs sign-in</span><span class="btn">Fix</span></div>
+    <div class="grp">Earlier</div>
+    <div class="opt"><span class="meta">Meeting with Lee starts in 10 min</span></div>
+  </div>
+</section>
+</body>
+</html>
