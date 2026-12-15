@@ -23,6 +23,7 @@ import { useAuth } from "../../lib/auth";
 import { isEntitlementRefusal } from "../../lib/entitlement";
 import { useT } from "../../lib/i18n";
 import type { InboxSummary, ReplyNeededEmail } from "../../lib/inbox-summary";
+import { buildEmailPreview, buildPreview, type ToolArgs } from "../../lib/pending-action-preview";
 import { queryKeys } from "../../lib/query-keys";
 import { captureClientError } from "../../lib/sentry";
 import { formatRelative } from "../../lib/text";
@@ -35,7 +36,7 @@ interface PendingActionItem {
   conversationTitle: string | null;
   status: "PENDING" | "REJECTED" | "EXECUTED" | "FAILED";
   toolName: string;
-  toolArgs: string;
+  toolArgs: ToolArgs;
   preview?: string | null;
   targetLabel: string | null;
   reasoning: string | null;
@@ -1293,7 +1294,7 @@ function ActionCard({
 }) {
   const { t } = useT();
   const toolName = action.toolName || "prepared_action";
-  const toolArgs = action.toolArgs || "{}";
+  const toolArgs = action.toolArgs ?? {};
   const emailPreview = toolName === "send_email" ? buildEmailPreview(toolArgs) : null;
   const toolPreview = buildPreview(toolName, toolArgs, action.targetLabel);
   const reasoning = splitReasoning(action.reasoning);
@@ -1525,85 +1526,6 @@ function StatusBadge({ status }: { status: PendingActionItem["status"] }) {
   );
 }
 
-function buildPreview(
-  toolName: string,
-  rawArgs: string,
-  targetLabel: string | null,
-): string | null {
-  let args: Record<string, unknown>;
-  try {
-    args = JSON.parse(rawArgs) as Record<string, unknown>;
-  } catch {
-    return null;
-  }
-  const pick = (key: string): string | undefined => {
-    const v = args[key];
-    return typeof v === "string" ? v : undefined;
-  };
-  if (toolName === "send_email") {
-    return `To: ${pick("to") || "?"} · ${pick("subject") || "No subject"}`;
-  }
-  if (toolName === "create_event") {
-    const start = pick("startTime");
-    const when = start
-      ? new Date(start).toLocaleString("en-US", {
-          month: "short",
-          day: "numeric",
-          hour: "2-digit",
-          minute: "2-digit",
-        })
-      : "";
-    const loc = pick("location");
-    return `${pick("title") || "Event"}${when ? ` · ${when}` : ""}${loc ? ` · ${loc}` : ""}`;
-  }
-  if (toolName === "create_task" || toolName === "create_note") {
-    return pick("title") || "Untitled";
-  }
-  if (toolName === "create_contact") {
-    const email = pick("email");
-    return `${pick("name") || "?"}${email ? ` (${email})` : ""}`;
-  }
-  if (toolName === "delete_task" || toolName === "delete_note" || toolName === "delete_contact") {
-    const idKey =
-      toolName === "delete_task"
-        ? "task_id"
-        : toolName === "delete_note"
-          ? "note_id"
-          : "contact_id";
-    return `Delete: ${targetLabel || pick(idKey) || "?"}`;
-  }
-  if (toolName === "update_task" || toolName === "update_note" || toolName === "update_contact") {
-    const idKey =
-      toolName === "update_task"
-        ? "task_id"
-        : toolName === "update_note"
-          ? "note_id"
-          : "contact_id";
-    return `Update: ${targetLabel || pick(idKey) || "?"}`;
-  }
-  return null;
-}
-
-function buildEmailPreview(
-  rawArgs: string,
-): { to: string; subject: string; body: string | null } | null {
-  let args: Record<string, unknown>;
-  try {
-    args = JSON.parse(rawArgs) as Record<string, unknown>;
-  } catch {
-    return null;
-  }
-  const pick = (key: string): string | null => {
-    const value = args[key];
-    return typeof value === "string" && value.trim() ? value.trim() : null;
-  };
-  return {
-    to: pick("to") || pick("recipient") || "?",
-    subject: pick("subject") || "No subject",
-    body: pick("body") || pick("message"),
-  };
-}
-
 // ─── Mobile native screen ──────────────────────────────────────────────────
 //
 // A purpose-built phone layout, not the desktop dashboard with chrome hidden.
@@ -1798,7 +1720,7 @@ function MobileActionCard({
   // is never affected by mobile-only changes.
   const { t } = useT();
   const toolName = action.toolName || "prepared_action";
-  const toolArgs = action.toolArgs || "{}";
+  const toolArgs = action.toolArgs ?? {};
   const emailPreview = toolName === "send_email" ? buildEmailPreview(toolArgs) : null;
   const toolPreview = buildPreview(toolName, toolArgs, action.targetLabel);
   const reasoning = splitReasoning(action.reasoning);

@@ -1,0 +1,87 @@
+import Fastify from "fastify";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("../auth.js", () => ({
+  resolveEffectiveJwtSecret: () => "test-secret",
+  requireAuth: async () => {},
+  getUserId: () => "test-user-id",
+}));
+vi.mock("../agentcore/tool-executor.js", () => ({ executeToolCall: vi.fn() }));
+vi.mock("../judge/attention-mirror.js", () => ({
+  upsertAttentionForPendingAction: vi.fn(async () => {}),
+}));
+vi.mock("../learning/feedback.js", () => ({
+  recordFeedback: vi.fn(async () => {}),
+  recipientFromToolArgs: () => null,
+}));
+vi.mock("../websocket.js", () => ({ pushNotification: vi.fn() }));
+vi.mock("../learning/pattern-learner.js", () => ({
+  learnFromApproval: vi.fn(async () => {}),
+  learnFromRejection: vi.fn(async () => {}),
+}));
+vi.mock("../learning/memory.js", () => ({ remember: vi.fn(async () => {}) }));
+
+// NOTE: ../agentcore/action-target.js is deliberately NOT mocked here.
+vi.mock("../db.js", () => {
+  const prisma = {
+    pendingAction: {
+      findMany: vi.fn(async () => [
+        {
+          id: "pa-1",
+          conversationId: "c-1",
+          status: "PENDING",
+          toolName: "send_email",
+          // JSONB column: arrives as an object.
+          toolArgs: { to: "alice@example.com", subject: "Q3 contract", body: "SECRET" },
+          reasoning: null,
+          result: null,
+          createdAt: new Date("2026-12-08T00:00:00Z"),
+          conversation: { id: "c-1", title: "Thread" },
+        },
+        {
+          id: "pa-2",
+          conversationId: "c-1",
+          status: "PENDING",
+          toolName: "send_email",
+          // Legacy string row.
+          toolArgs: JSON.stringify({ to: "bob@example.com", subject: "Old" }),
+          reasoning: null,
+          result: null,
+          createdAt: new Date("2026-12-08T00:00:00Z"),
+          conversation: null,
+        },
+        {
+          id: "pa-3",
+          conversationId: "c-1",
+          status: "PENDING",
+          toolName: "send_email",
+          toolArgs: "{not json",
+          reasoning: null,
+          result: null,
+          createdAt: new Date("2026-12-08T00:00:00Z"),
+          conversation: null,
+        },
+      ]),
+    },
+  };
+  return { prisma, db: prisma, INTERACTIVE_TX_OPTIONS: { maxWait: 10_000, timeout: 15_000 } };
+});
+
+describe("GET /api/chat/pending-actions targetLabel", () => {
+  it("fills the recipient and subject for a pending send_email, without the body", async () => {
+    const { chatRoutes } = await import("../routes/chat-pending-actions.js");
+    const app = Fastify();
+    await app.register(chatRoutes, { prefix: "/api/chat" });
+    const res = await app.inject({ method: "GET", url: "/api/chat/pending-actions" });
+    expect(res.statusCode).toBe(200);
+    const { actions } = res.json() as {
+      actions: Array<{ id: string; targetLabel: string | null }>;
+    };
+    expect(actions.find((a) => a.id === "pa-1")?.targetLabel).toBe(
+      "alice@example.com · Q3 contract",
+    );
+    expect(actions.find((a) => a.id === "pa-2")?.targetLabel).toBe("bob@example.com · Old");
+    expect(actions.find((a) => a.id === "pa-3")?.targetLabel).toBeNull();
+    expect(actions.every((a) => !(a.targetLabel ?? "").includes("SECRET"))).toBe(true);
+  });
+});
