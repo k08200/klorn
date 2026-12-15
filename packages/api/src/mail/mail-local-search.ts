@@ -9,11 +9,20 @@
  * "quoted phrases"); anything else is reported back as ignored instead of
  * silently matching nothing. The mirror holds INBOX mail only, so `in:sent`
  * yields no rows for these accounts (the caller says so per account).
+ *
+ * The Mail list's search box (GET /api/email?q=, MAIL_V3, mail.md §12 A4)
+ * reuses this parser with `{ listOperators: true }`, which also understands
+ * `account:` (an address, the user's own label for it, or "primary"),
+ * `has:attachment` and `lane:` (push / meeting / queue / info / silent).
+ * Without the option those three stay ignored-and-reported, exactly as before,
+ * so the assistant's `list_emails` reads queries the way it always did.
  */
 
-import type { Prisma } from "@prisma/client";
+import type { LiveTier } from "@klorn/contract";
+import { Prisma } from "@prisma/client";
 import { prisma } from "../db.js";
-import { escapeLikePattern } from "../db-like.js";
+import { escapeLikePattern, likeContainsPattern } from "../db-like.js";
+import { lanesSql } from "../judge/email-lanes.js";
 
 export type MailFolder = "inbox" | "sent" | "any";
 
@@ -29,9 +38,28 @@ export interface ParsedMailQuery {
   unread?: boolean;
   after?: Date;
   before?: Date;
+  /** `account:` values, as typed (list operators only; resolved by the caller). */
+  accounts: string[];
+  /** `has:attachment` (list operators only). */
+  hasAttachment?: boolean;
+  /** `lane:` values (list operators only); several are OR-ed. */
+  lanes: LiveTier[];
   /** Operators this parser doesn't understand (left out of the filter). */
   ignored: string[];
 }
+
+export interface ParseMailQueryOptions {
+  /** Also read `account:`, `has:attachment` and `lane:` (the Mail list's search). */
+  listOperators?: boolean;
+}
+
+const LANE_OPERATOR_VALUES: ReadonlyMap<string, LiveTier> = new Map([
+  ["push", "PUSH"],
+  ["meeting", "MEETING"],
+  ["queue", "QUEUE"],
+  ["info", "INFO"],
+  ["silent", "SILENT"],
+]);
 
 const MAX_TERMS = 12;
 const MAX_TERM_CHARS = 200;
@@ -77,7 +105,11 @@ function folderOf(value: string): MailFolder | null {
   return null;
 }
 
-export function parseMailQuery(query: string | undefined, now: Date = new Date()): ParsedMailQuery {
+export function parseMailQuery(
+  query: string | undefined,
+  now: Date = new Date(),
+  options: ParseMailQueryOptions = {},
+): ParsedMailQuery {
   const parsed: ParsedMailQuery = {
     from: [],
     to: [],
@@ -85,8 +117,11 @@ export function parseMailQuery(query: string | undefined, now: Date = new Date()
     text: [],
     anyText: false,
     folder: "inbox",
+    accounts: [],
+    lanes: [],
     ignored: [],
   };
+  const listOps = options.listOperators === true;
   const q = query?.trim();
   if (!q) return parsed;
   // A query is a search: Gmail searches every folder but spam/trash unless told
@@ -122,6 +157,21 @@ export function parseMailQuery(query: string | undefined, now: Date = new Date()
         const folder = folderOf(value);
         if (folder) parsed.folder = folder;
         else parsed.ignored.push(token);
+        break;
+      }
+      case "account":
+        if (listOps) parsed.accounts.push(value);
+        else parsed.ignored.push(token);
+        break;
+      case "has":
+        if (listOps && /^attachments?$/i.test(value)) parsed.hasAttachment = true;
+        else parsed.ignored.push(token);
+        break;
+      case "lane": {
+        const lane = listOps ? LANE_OPERATOR_VALUES.get(value.toLowerCase()) : undefined;
+        if (lane) {
+          if (!parsed.lanes.includes(lane)) parsed.lanes.push(lane);
+        } else parsed.ignored.push(token);
         break;
       }
       case "is":
@@ -165,6 +215,7 @@ export function parseMailQuery(query: string | undefined, now: Date = new Date()
   parsed.to = parsed.to.slice(0, MAX_TERMS);
   parsed.subject = parsed.subject.slice(0, MAX_TERMS);
   parsed.text = parsed.text.slice(0, MAX_TERMS);
+  parsed.accounts = parsed.accounts.slice(0, MAX_TERMS);
   return parsed;
 }
 
@@ -237,4 +288,170 @@ export function searchLocalMail(
     take,
     select: LOCAL_SEARCH_SELECT,
   });
+}
+
+// ─── The Mail list's search (GET /api/email?q=, MAIL_V3) ──────────────────
+
+/** Which of the caller's accounts `account:` named: the primary, linked ids, or none. */
+export interface AccountSelection {
+  primary: boolean;
+  linkedIds: string[];
+}
+
+/**
+ * Resolve `account:` values against the caller's own accounts only: "primary",
+ * an account's address (or its local part before the @), or the label the
+ * user gave it — case-insensitive, exact. Several values are OR-ed. A value
+ * that names nothing of the caller's selects nothing (an empty result, never
+ * every account).
+ */
+export async function resolveAccountOperators(
+  userId: string,
+  values: readonly string[],
+): Promise<AccountSelection> {
+  const wanted = values.map((v) => v.trim().toLowerCase()).filter(Boolean);
+  const [user, linked] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: userId },
+      select: { email: true, primaryInboxLabel: true },
+    }),
+    prisma.linkedInboxAccount.findMany({
+      where: { userId },
+      select: { id: true, email: true, label: true },
+    }),
+  ]);
+  const names = (email: string | null | undefined, label: string | null | undefined) => {
+    const out = new Set<string>();
+    const addr = (email ?? "").trim().toLowerCase();
+    if (addr) {
+      out.add(addr);
+      const local = addr.split("@")[0];
+      if (local) out.add(local);
+    }
+    const own = (label ?? "").trim().toLowerCase();
+    if (own) out.add(own);
+    return out;
+  };
+  const primaryNames = names(user?.email, user?.primaryInboxLabel);
+  primaryNames.add("primary");
+  const primary = wanted.some((v) => primaryNames.has(v));
+  const linkedIds = linked
+    .filter((row) => {
+      const n = names(row.email, row.label);
+      return wanted.some((v) => n.has(v));
+    })
+    .map((row) => row.id);
+  return { primary, linkedIds };
+}
+
+const ilike = (column: Prisma.Sql, value: string) =>
+  Prisma.sql`${column} ILIKE ${likeContainsPattern(value)}`;
+
+/** A free word over the same fields as the list's plain `search=`. */
+function textMatchSql(value: string): Prisma.Sql {
+  const like = likeContainsPattern(value);
+  return Prisma.sql`(
+    e."subject" ILIKE ${like} OR e."from" ILIKE ${like} OR e."snippet" ILIKE ${like}
+    OR e."body" ILIKE ${like} OR e."summary" ILIKE ${like}
+    OR EXISTS (
+      SELECT 1 FROM "EmailAttachment" x
+      WHERE x."emailId" = e."id"
+        AND (x."filename" ILIKE ${like} OR x."summary" ILIKE ${like} OR x."contentText" ILIKE ${like})
+    )
+  )`;
+}
+
+/**
+ * The WHERE conditions of a parsed list query, as SQL over `e` (EmailMessage),
+ * every value a bound parameter. Account scoping and the lane join are the
+ * page builder's.
+ */
+export function mailQueryConditionsSql(parsed: ParsedMailQuery): Prisma.Sql[] {
+  const and: Prisma.Sql[] = [];
+  for (const v of parsed.from) and.push(ilike(Prisma.sql`e."from"`, v));
+  for (const v of parsed.to) {
+    and.push(Prisma.sql`(${ilike(Prisma.sql`e."to"`, v)} OR ${ilike(Prisma.sql`e."cc"`, v)})`);
+  }
+  for (const v of parsed.subject) and.push(ilike(Prisma.sql`e."subject"`, v));
+  const textClauses = parsed.text.map((v) =>
+    v.startsWith("-") && v.length > 1
+      ? Prisma.sql`NOT (${ilike(Prisma.sql`e."subject"`, v.slice(1))} OR ${ilike(Prisma.sql`e."body"`, v.slice(1))})`
+      : textMatchSql(v),
+  );
+  if (textClauses.length > 0) {
+    and.push(
+      parsed.anyText
+        ? Prisma.sql`(${Prisma.join(textClauses, " OR ")})`
+        : Prisma.sql`(${Prisma.join(textClauses, " AND ")})`,
+    );
+  }
+  if (parsed.unread !== undefined) and.push(Prisma.sql`e."isRead" = ${!parsed.unread}`);
+  if (parsed.after) and.push(Prisma.sql`e."receivedAt" >= ${parsed.after}`);
+  if (parsed.before) and.push(Prisma.sql`e."receivedAt" < ${parsed.before}`);
+  if (parsed.hasAttachment) {
+    and.push(Prisma.sql`EXISTS (SELECT 1 FROM "EmailAttachment" x WHERE x."emailId" = e."id")`);
+  }
+  return and;
+}
+
+export interface MailSearchPageQuery {
+  userId: string;
+  parsed: ParsedMailQuery;
+  /** `account:` resolved (null = the operator was not used: every account). */
+  accounts: AccountSelection | null;
+  /** The list's own `inbox` param: null = all, "primary", or a linked id of the caller's. */
+  inbox:
+    | { kind: "all" }
+    | { kind: "primary" }
+    | { kind: "linked"; id: string }
+    | { kind: "unknown" };
+  skip: number;
+  take: number;
+}
+
+/**
+ * One page of the Mail list's search: mail ids newest first and the total.
+ * Same shape as the lane pages (judge/email-lanes.ts): the user id is on both
+ * sides of the lane join, every value is bound, a failure throws.
+ */
+export async function pageMailSearchIds(
+  query: MailSearchPageQuery,
+): Promise<{ ids: string[]; total: number }> {
+  const { parsed, accounts, inbox } = query;
+  // The mirror holds received mail: `in:sent` matches nothing here.
+  if (parsed.folder === "sent" || inbox.kind === "unknown") return { ids: [], total: 0 };
+  if (accounts && !accounts.primary && accounts.linkedIds.length === 0) {
+    return { ids: [], total: 0 };
+  }
+  const scope: Prisma.Sql[] = [];
+  if (inbox.kind === "primary") scope.push(Prisma.sql`e."linkedInboxAccountId" IS NULL`);
+  if (inbox.kind === "linked") scope.push(Prisma.sql`e."linkedInboxAccountId" = ${inbox.id}`);
+  if (accounts) {
+    const either: Prisma.Sql[] = [];
+    if (accounts.primary) either.push(Prisma.sql`e."linkedInboxAccountId" IS NULL`);
+    if (accounts.linkedIds.length > 0) {
+      either.push(Prisma.sql`e."linkedInboxAccountId" IN (${Prisma.join(accounts.linkedIds)})`);
+    }
+    scope.push(Prisma.sql`(${Prisma.join(either, " OR ")})`);
+  }
+  const lanes = lanesSql(parsed.lanes);
+  const conditions = [...scope, ...mailQueryConditionsSql(parsed)];
+  const where =
+    conditions.length > 0 ? Prisma.sql`AND ${Prisma.join(conditions, " AND ")}` : Prisma.empty;
+  const from = Prisma.sql`FROM "EmailMessage" e
+    ${lanes.join}
+    WHERE e."userId" = ${query.userId}
+    ${lanes.predicate}
+    ${where}`;
+  const [rows, totals] = await Promise.all([
+    prisma.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+      SELECT e."id" AS id
+      ${from}
+      ORDER BY e."receivedAt" DESC, e."id" DESC
+      LIMIT ${query.take} OFFSET ${query.skip}`),
+    prisma.$queryRaw<Array<{ total: number }>>(Prisma.sql`
+      SELECT COUNT(*)::int AS total
+      ${from}`),
+  ]);
+  return { ids: rows.map((row) => row.id), total: Number(totals[0]?.total ?? 0) };
 }

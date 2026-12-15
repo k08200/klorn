@@ -32,6 +32,7 @@ import {
 } from "../mail/email-attachments.js";
 import { updateCandidateIntake } from "../mail/email-candidate-intake.js";
 import { type GmailDraftAttachment, resolveMailClient } from "../mail/gmail.js";
+import { MAIL_V3_FLAGS } from "../mail/mail-v3-flag.js";
 import { formatCalendarFacts, getMeetingContext } from "../mail/meeting-context.js";
 import { mailActionsFor } from "../mail/providers/dispatch.js";
 import { replyTargetFor } from "../mail/providers/reply-target.js";
@@ -41,12 +42,14 @@ import {
   SEND_OUTCOME_UNKNOWN_MESSAGE,
   sendReplyToEmail,
 } from "../mail/reply-send.js";
+import { holdSend, sendDelayFor } from "../mail/send-queue.js";
 import { SEND_RECEIPT_UNAVAILABLE_MESSAGE } from "../mail/send-receipt.js";
 import { senderDossierFacts } from "../mail/sender-dossier.js";
 import { cachedThreadBrief, threadBriefFacts } from "../mail/thread-brief.js";
 import { publicFailure } from "../public-failure.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { wrapUntrusted } from "../untrusted.js";
+import { cohortGate } from "./cohort-gate.js";
 import { parseJsonArray, safeAttachmentFilename } from "./email.js";
 import { buildEmailAttachmentBrief } from "./email-attachments.js";
 
@@ -340,6 +343,86 @@ const REPLY_OPTION_PRESETS: ReadonlyArray<{ tone: ReplyOptionTone; intent: strin
   },
 ];
 
+// Suggested replies (MAIL_V3, mail.md §12 A8): three one-line answers the
+// reader shows as chips that fill the composer. Same draft generation as
+// /reply-options (the intent channel steers it); the order is fixed so a
+// client can bind keys positionally.
+const SUGGESTED_REPLY_PRESETS: ReadonlyArray<{ tone: ReplyOptionTone; intent: string }> = [
+  {
+    tone: "accept",
+    intent:
+      "Write ONE short sentence (at most 15 words) that accepts or agrees. No greeting, no sign-off.",
+  },
+  {
+    tone: "decline",
+    intent:
+      "Write ONE short sentence (at most 15 words) that politely declines or defers. No greeting, no sign-off.",
+  },
+  {
+    tone: "info",
+    intent:
+      "Write ONE short sentence (at most 15 words) that asks the single most useful clarifying question. No greeting, no sign-off.",
+  },
+];
+
+/** Longest suggested reply kept (a chip, not a draft). */
+export const SUGGESTED_REPLY_MAX_CHARS = 160;
+
+/** A draft cut down to a chip: its first non-empty line, clipped. */
+export function toSuggestedReply(draft: string): string {
+  const line =
+    draft
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .find((l) => l.length > 0) ?? "";
+  return line.length > SUGGESTED_REPLY_MAX_CHARS
+    ? `${line.slice(0, SUGGESTED_REPLY_MAX_CHARS - 1).trimEnd()}…`
+    : line;
+}
+
+/**
+ * The suggestions per (user, mail), in process: a stored mail does not change,
+ * so the three LLM calls run once per mail per TTL. Bounded (oldest out first).
+ */
+const SUGGESTED_REPLY_TTL_MS = 6 * 60 * 60 * 1000;
+const SUGGESTED_REPLY_CACHE_MAX = 1000;
+const suggestedReplyCache = new Map<
+  string,
+  { at: number; replies: Array<{ tone: ReplyOptionTone; text: string }> }
+>();
+
+export function cachedSuggestedReplies(
+  key: string,
+  now: number = Date.now(),
+): Array<{ tone: ReplyOptionTone; text: string }> | null {
+  const hit = suggestedReplyCache.get(key);
+  if (!hit) return null;
+  if (now - hit.at > SUGGESTED_REPLY_TTL_MS) {
+    suggestedReplyCache.delete(key);
+    return null;
+  }
+  return hit.replies;
+}
+
+export function storeSuggestedReplies(
+  key: string,
+  replies: Array<{ tone: ReplyOptionTone; text: string }>,
+  now: number = Date.now(),
+): void {
+  suggestedReplyCache.delete(key);
+  suggestedReplyCache.set(key, { at: now, replies });
+  while (suggestedReplyCache.size > SUGGESTED_REPLY_CACHE_MAX) {
+    const oldest = suggestedReplyCache.keys().next().value;
+    if (oldest === undefined) break;
+    suggestedReplyCache.delete(oldest);
+  }
+}
+
+/** Tests only. */
+export function clearSuggestedReplyCache(): void {
+  suggestedReplyCache.clear();
+}
+
 /**
  * The answer to a failed reply draft: the cost cap's 429, a per-user quota
  * trip's 429 + Retry-After, or a 503 that names the failure class. Shared by
@@ -545,6 +628,49 @@ export async function registerEmailRepliesRoutes(app: FastifyInstance) {
     },
   );
 
+  // POST /api/email/:id/suggested-replies (MAIL_V3, A8) — three one-line
+  // replies for the reader's chips. Cached per mail (a repeat costs nothing);
+  // a miss is three LLM calls, so the route takes /reply-options' 3/min limit.
+  app.post(
+    "/:id/suggested-replies",
+    {
+      // Closed MAIL_V3 (off, or cohort without this user): the default 404.
+      preHandler: [requireAuth, cohortGate(MAIL_V3_FLAGS), requireEntitled],
+      config: { rateLimit: { max: 3, timeWindow: "1 minute" } },
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      const uid = getUserId(request);
+      const dbEmail = await prisma.emailMessage.findFirst({
+        where: { userId: uid, OR: [{ id }, { gmailId: id }] },
+      });
+      if (!dbEmail) return reply.code(404).send({ error: "Email not found" });
+
+      const key = `${uid}:${dbEmail.id}`;
+      const hit = cachedSuggestedReplies(key);
+      if (hit) return { emailId: dbEmail.id, replies: hit, cached: true };
+
+      const draftContext = await replyDraftContextFor(uid, dbEmail);
+      let drafts: string[];
+      try {
+        drafts = await Promise.all(
+          SUGGESTED_REPLY_PRESETS.map((preset) =>
+            generateReplyDraft({ ...draftContext, intent: preset.intent }),
+          ),
+        );
+      } catch (err) {
+        return sendReplyDraftFailure(reply, err, { userId: uid, emailId: dbEmail.id });
+      }
+      const replies = SUGGESTED_REPLY_PRESETS.map((preset, i) => ({
+        tone: preset.tone,
+        text: toSuggestedReply(drafts[i] ?? ""),
+      })).filter((r) => r.text.length > 0);
+      // An empty answer is not cached: the next open asks again.
+      if (replies.length === SUGGESTED_REPLY_PRESETS.length) storeSuggestedReplies(key, replies);
+      return { emailId: dbEmail.id, replies, cached: false };
+    },
+  );
+
   // POST /api/email/:id/gmail-draft
   // Pro-only: writing a draft into Gmail is a compose (email_write) action.
   app.post(
@@ -663,6 +789,27 @@ export async function registerEmailRepliesRoutes(app: FastifyInstance) {
       const { body } = (request.body as { body?: string }) || {};
       if (!body || !body.trim()) {
         return reply.code(400).send({ error: "Missing required field: body" });
+      }
+
+      // Undo send (MAIL_V3): held for the user's delay, then sent by the queue
+      // through sendReplyToEmail below. 0 (MAIL_V3 closed: always) = at once.
+      // The mail is checked as the caller's own now, so a bad id is a 404 here
+      // and never a held send that fails later.
+      const delaySeconds = await sendDelayFor(uid);
+      if (delaySeconds > 0) {
+        const answered = await prisma.emailMessage.findFirst({
+          where: { userId: uid, OR: [{ id }, { gmailId: id }] },
+          select: { id: true, linkedInboxAccountId: true },
+        });
+        if (!answered) return reply.code(404).send({ error: "Email not found" });
+        const held = await holdSend({
+          userId: uid,
+          kind: "reply",
+          linkedInboxAccountId: answered.linkedInboxAccountId,
+          payload: { emailId: answered.id, body },
+          delaySeconds,
+        });
+        return reply.code(202).send(held);
       }
 
       // Deterministic floor (MANUAL_SEND_RECEIPTS_ENABLED): "if-enabled" keeps the

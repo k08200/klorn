@@ -15,6 +15,13 @@ model User {
   // Purpose of the PRIMARY inbox (the account the user signed in with) —
   // same vocabulary as LinkedInboxAccount.purpose. Null = never asked.
   primaryInboxPurpose        String?
+  // The user's own name for the PRIMARY inbox ("Work", "Home"), shown on
+  // the account chip. Same rules as LinkedInboxAccount.label. Null = the address.
+  primaryInboxLabel          String?
+  // Undo send (mail/send-queue.ts, MAIL_V3): seconds a user-initiated send is
+  // held before it leaves, 0-30. Null = the default (10 while MAIL_V3 is open
+  // to the user, else 0 = send at once, the behaviour before the field).
+  sendDelaySeconds           Int?
   companyDomains             String[]                   @default([])
   triagePriorities           String?
   /// Proactive reply drafts: today's slot counter (mail/proactive-drafts.ts).
@@ -144,6 +151,7 @@ model User {
   pushRingEvents             PushRingEvent[]
   phoneEscalations           PhoneEscalation[]
   actionOutbox               ActionOutbox[]
+  heldSends                  HeldSend[]
   calibrationSnapshots       CalibrationSnapshot[]
   memories                   Memory[]
   skills                     Skill[]
@@ -811,6 +819,9 @@ model LinkedInboxAccount {
   // Feeds the analysis prompts: a personal inbox must not be scored as a
   // work inbox (founder 2026-08-30). Never inferred; the user says so.
   purpose                   String?
+  // The user's own short name for this mailbox ("Work", "Side project"),
+  // at most 24 characters, trimmed. Null = show the address.
+  label                     String?
   // OAuth providers (GOOGLE, OUTLOOK): encrypted token pair. Nullable because
   // IMAP rows never have one; Google reads already guard `row.accessToken ?`.
   accessToken               String?
@@ -3597,4 +3608,41 @@ model UnsubscribeQuota {
   day       String
   count     Int      @default(0)
   updatedAt DateTime @updatedAt
+}
+
+// Undo send (mail/send-queue.ts, MAIL_V3): a user-initiated send held for the
+// user's sendDelaySeconds before it leaves, so POST /api/email/outbox/:id/cancel
+// can take it back. The receipt (deterministic floor) is written when the mail
+// actually leaves, from the payload stored here, never at hold time. Restart
+// policy: rows still HELD when the API boots are sent at once (the undo window
+// is lost, the mail is not). `payload` is cleared once the row is terminal.
+model HeldSend {
+  id                   String         @id @default(uuid())
+  userId               String
+  user                 User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // "send" (POST /send), "compose" (POST /compose) or "reply" (POST /:id/reply).
+  kind                 String
+  // The account it leaves from (null = primary), threaded end to end.
+  linkedInboxAccountId String?
+  // The exact bytes to send (and, for compose, the attachments, base64).
+  payload              Json?
+  status               HeldSendStatus @default(HELD)
+  sendAt               DateTime
+  // The route's answer once sent, and a fixed failure code when it was not.
+  result               Json?
+  errorCode            String?
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+  completedAt          DateTime?
+
+  @@index([status, sendAt])
+  @@index([userId, status])
+}
+
+enum HeldSendStatus {
+  HELD // waiting out the undo window
+  SENDING // claimed by the flusher (CAS from HELD)
+  SENT // the provider accepted it (terminal)
+  CANCELLED // the user took it back in time (terminal)
+  FAILED // refused or failed when it was sent (terminal)
 }

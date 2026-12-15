@@ -32,6 +32,7 @@ import {
 import { upsertAttentionForPendingAction } from "../judge/attention-mirror.js";
 import { noteReplyIfSent } from "../judge/user-outcome.js";
 import { recipientFromToolArgs, recordFeedback } from "../learning/feedback.js";
+import { chatSendHoldUntil, scheduleHeldChatSend } from "../mail/send-queue.js";
 import { logDbFailure } from "../report-db-failure.js";
 
 /**
@@ -320,6 +321,12 @@ export async function chatRoutes(app: FastifyInstance) {
       const parseArgs = (raw: unknown) => (typeof raw === "string" ? JSON.parse(raw) : (raw ?? {}));
       let toolArgs = parseArgs(action.toolArgs);
 
+      // Undo send (MAIL_V3, mail/send-queue.ts): a send_email is held for the
+      // user's delay — written due at the end of the hold, run then, and
+      // cancellable until then. null (MAIL_V3 closed: always) = run now, as before.
+      // The receipt above is still minted now and verified at execution.
+      const holdUntil = await chatSendHoldUntil(userId, action.toolName);
+
       // Transactional outbox: claim the PendingAction AND write the execution
       // intent in ONE transaction, so "user approved" and "this must run"
       // commit atomically. A crash after this point can't drop the action —
@@ -364,6 +371,7 @@ export async function chatRoutes(app: FastifyInstance) {
           toolName: action.toolName,
           toolArgs,
           actionReceipt: receipt,
+          ...(holdUntil ? { nextAttemptAt: holdUntil } : {}),
         });
         if (receipt) {
           await (
@@ -414,6 +422,22 @@ export async function chatRoutes(app: FastifyInstance) {
       if (!outboxRow) {
         // Should never happen — just enqueued in the committed txn.
         return { success: true, queued: true, autoAllowed: !!autoAllow };
+      }
+      if (holdUntil) {
+        // Held: no inline attempt. It runs when the hold ends (the outbox
+        // worker is the backstop); the completion arrives over the websocket.
+        scheduleHeldChatSend(outboxRow.id, holdUntil);
+        return {
+          success: true,
+          queued: true,
+          held: {
+            held: true,
+            outboxId: outboxRow.id,
+            sendAt: holdUntil.toISOString(),
+            delaySeconds: Math.round((holdUntil.getTime() - Date.now()) / 1000),
+          },
+          autoAllowed: !!autoAllow,
+        };
       }
       const runStartedAt = new Date();
       const outcome = await claimAndRunOutboxRow({

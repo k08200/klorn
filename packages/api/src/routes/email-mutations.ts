@@ -14,25 +14,14 @@ import { getUserId, requireAuth } from "../auth.js";
 import { requireEntitled } from "../billing/entitlement-guard.js";
 import { prisma } from "../db.js";
 import { noteEmailOutcome } from "../judge/user-outcome.js";
-import { recordContactEngagement } from "../learning/contact-engagement.js";
 import { closeLeftInboxAttention, removeLeftInboxRow } from "../mail/left-inbox.js";
+import { type AnsweredEmail, sendComposedMessage, sendNewMessage } from "../mail/manual-send.js";
 import { mailActionsFor } from "../mail/providers/dispatch.js";
 import { isImapFamily } from "../mail/providers/error-semantics.js";
 import { logProviderSoftFailure } from "../mail/providers/log-soft-failure.js";
-import { SendOutcomeUnknownError } from "../mail/providers/send-outcome-unknown.js";
-import type { MailAttachment, SendMailResult } from "../mail/providers/types.js";
-import { markEmailReplied } from "../mail/reply-state.js";
-import { type ReplyThreading, resolveReplyThreading } from "../mail/reply-threading.js";
-import {
-  openSendReceipt,
-  outcomeOfSend,
-  SEND_RECEIPT_UNAVAILABLE_MESSAGE,
-  type SendReceiptHandle,
-  sendReceiptWire,
-  settleSendReceipt,
-  verifySendOrRefuse,
-} from "../mail/send-receipt.js";
-import { recordSentMessage } from "../mail/sent-messages.js";
+import type { MailAttachment } from "../mail/providers/types.js";
+import { holdSend, sendDelayFor } from "../mail/send-queue.js";
+import { SEND_RECEIPT_UNAVAILABLE_MESSAGE } from "../mail/send-receipt.js";
 import { noteEmailBellRowsRead } from "../notify/email-bell.js";
 import { type PublicFailure, publicFailure } from "../public-failure.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
@@ -185,13 +174,6 @@ async function resolveSendInbox(userId: string, value: unknown): Promise<SendInb
 /** Longest mail id accepted (EmailMessage ids are UUIDs; the cap only bounds input). */
 const MAX_EMAIL_ID_LENGTH = 128;
 
-interface AnsweredEmail {
-  id: string;
-  gmailId: string;
-  threadId: string | null;
-  linkedInboxAccountId: string | null;
-}
-
 type AnsweredEmailLookup =
   | { kind: "none" }
   | { kind: "found"; email: AnsweredEmail }
@@ -305,111 +287,43 @@ export async function registerEmailMutationsRoutes(app: FastifyInstance) {
           .send({ error: derived ? ANSWERED_INBOX_UNLINKED_MESSAGE : "Linked inbox not found" });
       }
       const linkedId = inbox.kind === "linked" ? inbox.id : null;
-
-      // A soft error from sendEmail (bad address, no-reply, Gmail not connected)
-      // must be a 4xx, not a 200 with an { error } body — otherwise callers that
-      // gate on HTTP status treat a failed send as success (the reply-draft flow
-      // cleared the draft on failure before this).
-      // The provider is dispatched from the chosen account's row (a linked
-      // Outlook or IMAP mailbox has its own surface), and the id rides into the
-      // send options so the provider uses THAT account's credentials. The primary
-      // inbox keeps the exact call it always made.
-      const actions = await mailActionsFor(uid, linkedId);
-
-      // A reply threads into the original as POST /:id/reply does — but only when
-      // the original lives on the account this message leaves from: its thread id
-      // and headers belong to that account. With no account named that is always
-      // so; an account the caller named is never switched here. Recipient, subject
-      // and body are the confirmed bytes either way.
-      const threading: ReplyThreading | null =
-        original && (original.linkedInboxAccountId ?? null) === linkedId
-          ? await resolveReplyThreading(actions, uid, original)
-          : null;
-
-      // Deterministic floor (MANUAL_SEND_RECEIPTS_ENABLED): the receipt of the
-      // bytes the user confirmed is written before anything leaves. No receipt,
-      // no send. null while the flag is off — then nothing below changes.
-      let receipt: SendReceiptHandle | null;
-      try {
-        receipt = await openSendReceipt({
+      // Undo send (MAIL_V3): held for the user's delay, then sent by the queue
+      // through the same code as below. 0 (MAIL_V3 closed: always) = at once.
+      const delaySeconds = await sendDelayFor(uid);
+      if (delaySeconds > 0) {
+        const held = await holdSend({
           userId: uid,
-          route: "send",
-          to,
-          subject,
-          body,
-          inbox: linkedId ?? "primary",
-          emailId: original?.id ?? null,
+          kind: "send",
+          linkedInboxAccountId: linkedId,
+          payload: { to, subject, body, originalEmailId: original?.id ?? null },
+          delaySeconds,
         });
-      } catch (err) {
-        captureDbFailure("[EMAIL] send receipt open failed", err, {
-          tags: { scope: "email.send.receipt" },
-          extra: { userId: uid },
-        });
-        return reply.code(503).send({ error: SEND_RECEIPT_UNAVAILABLE_MESSAGE });
+        return reply.code(202).send(held);
       }
 
-      // The exact bytes handed to the provider, verified against the receipt.
-      if (receipt) await verifySendOrRefuse(receipt, uid, { to, subject, body });
-      let result: SendMailResult;
-      try {
-        result =
-          linkedId || threading
-            ? await actions.sendEmail(uid, to, subject, body, [], {
-                ...threading,
-                ...(linkedId ? { linkedInboxAccountId: linkedId } : {}),
-              })
-            : await actions.sendEmail(uid, to, subject, body);
-      } catch (err) {
-        // A throw may come after the mail left: the receipt says "unknown", never "refused".
-        if (receipt) await settleSendReceipt(receipt, uid, { status: "UNKNOWN" });
-        if (!(err instanceof SendOutcomeUnknownError)) throw err;
-        // The provider could not say whether the message went out (a linked
-        // Outlook mailbox, step B0b). The user is told not to simply retry.
-        captureDbFailure("[EMAIL] send outcome unknown", err, {
-          tags: { scope: "email.send.send-outcome-unknown" },
-          extra: { userId: uid },
-        });
-        return reply.code(502).send({ error: SEND_OUTCOME_UNKNOWN_MESSAGE });
+      const outcome = await sendNewMessage({ userId: uid, to, subject, body, linkedId, original });
+      switch (outcome.kind) {
+        case "receipt_unavailable":
+          return reply.code(503).send({ error: SEND_RECEIPT_UNAVAILABLE_MESSAGE });
+        case "outcome_unknown":
+          return reply.code(502).send({ error: SEND_OUTCOME_UNKNOWN_MESSAGE });
+        case "unsupported":
+          return reply.code(501).send({ error: outcome.error });
+        case "refused":
+          return reply.code(400).send(outcome.result);
+        case "failed":
+          // /compose only; unreachable for /send (its provider throws propagate).
+          return reply.code(502).send({ error: SEND_OUTCOME_UNKNOWN_MESSAGE });
+        case "sent":
+          return outcome.response;
       }
-      if (receipt) await settleSendReceipt(receipt, uid, outcomeOfSend(result));
-      // A linked mailbox whose provider cannot send from Klorn: 501, as the reply
-      // route answers (the primary Google inbox never returns this).
-      if (result && "unsupported" in result) {
-        return reply.code(501).send({ error: result.error });
-      }
-      if (result && "error" in result) {
-        return reply.code(400).send(result);
-      }
-      // Manual send = genuine engagement with this recipient (an importance-graph
-      // edge). Only user-initiated routes record this — never the auto-reply path.
-      await recordContactEngagement(uid, to, "outbound");
-      if (original) {
-        // The answered mail's reply chip flips to "replied" and its decision-ledger
-        // row is stamped REPLIED (lane quality), as POST /:id/reply records them.
-        await markEmailReplied(uid, original.id);
-        noteEmailOutcome(uid, original.id, "REPLIED");
-      }
-      // A thread I am now waiting on (sent-messages.ts). The thread the provider
-      // reports wins: the user may have edited the subject, and Gmail starts a new
-      // thread when it no longer matches. Without one (IMAP), the original's.
-      if ("success" in result && result.success && result.messageId) {
-        await recordSentMessage(uid, {
-          gmailId: result.messageId,
-          threadId: result.threadId ?? threading?.threadId ?? null,
-          to,
-          subject,
-          sentAt: new Date(),
-          inbox: linkedId ?? "primary",
-          origin: "user",
-        });
-      }
-      return receipt ? { ...result, receipt: sendReceiptWire(receipt) } : result;
     },
   );
 
   // POST /api/email/compose — send a brand-new email with optional file
   // attachments uploaded from the user's device (multipart/form-data).
-  // Fields: to, subject, body. Files: any number of `files` parts (<= cap).
+  // Fields: to, subject, body, and optionally linkedInboxAccountId (the account
+  // it leaves from, A1). Files: any number of `files` parts (<= cap).
   app.post(
     "/compose",
     {
@@ -496,39 +410,62 @@ export async function registerEmailMutationsRoutes(app: FastifyInstance) {
         return reply.code(400).send({ error: "Missing required fields: to, subject, body" });
       }
 
-      let result: SendMailResult;
-      try {
-        const actions = await mailActionsFor(uid, null);
-        result = await actions.sendEmail(uid, to, subject, body, attachments);
-      } catch (err) {
-        // A non-auth Gmail failure (timeout, 5xx) would otherwise surface as an
-        // untagged 500. Tag it with send context so it's diagnosable.
-        logDbFailure("[EMAIL] compose sendEmail threw", err, {
-          level: "error",
-          ids: { userId: uid },
-        });
-        captureDbFailure("[EMAIL] compose sendEmail threw", err, {
-          tags: { scope: "email.compose.send" },
-          extra: { userId: uid, attachedCount: attachments.length },
-        });
-        return reply.code(502).send({ error: "Failed to send the email through Gmail." });
+      // A1: the account the new message leaves from, by the same rules and
+      // ownership guard as POST /send (resolveSendInbox): absent / "primary" =
+      // the primary inbox; another user's id is 404, never a silent primary send.
+      const inbox = await resolveSendInbox(uid, fields.linkedInboxAccountId);
+      if (inbox.kind === "invalid") {
+        return reply.code(400).send({ error: "linkedInboxAccountId must be a linked inbox id." });
       }
-      if (result && "error" in result) {
-        return reply.code(400).send(result);
+      if (inbox.kind === "not_found") {
+        return reply.code(404).send({ error: "Linked inbox not found" });
       }
-      await recordContactEngagement(uid, to, "outbound");
-      if ("success" in result && result.success && result.messageId) {
-        await recordSentMessage(uid, {
-          gmailId: result.messageId,
-          threadId: result.threadId ?? null,
-          to,
-          subject,
-          sentAt: new Date(),
-          inbox: "primary",
-          origin: "user",
+      const linkedId = inbox.kind === "linked" ? inbox.id : null;
+
+      // Undo send (MAIL_V3): held with its attachments, then sent by the queue.
+      const delaySeconds = await sendDelayFor(uid);
+      if (delaySeconds > 0) {
+        const held = await holdSend({
+          userId: uid,
+          kind: "compose",
+          linkedInboxAccountId: linkedId,
+          payload: {
+            to,
+            subject,
+            body,
+            attachments: attachments.map((a) => ({
+              filename: a.filename,
+              mimeType: a.mimeType,
+              contentBase64: a.content.toString("base64"),
+            })),
+          },
+          delaySeconds,
         });
+        return reply.code(202).send({ ...held, attachedCount: attachments.length });
       }
-      return { ...result, attachedCount: attachments.length };
+
+      const outcome = await sendComposedMessage({
+        userId: uid,
+        to,
+        subject,
+        body,
+        attachments,
+        linkedId,
+      });
+      switch (outcome.kind) {
+        case "failed":
+          return reply.code(502).send({ error: "Failed to send the email through Gmail." });
+        case "unsupported":
+          return reply.code(501).send({ error: outcome.error });
+        case "refused":
+          return reply.code(400).send(outcome.result);
+        case "receipt_unavailable":
+        case "outcome_unknown":
+          // Not produced by the compose path (no receipt); answered as a failure.
+          return reply.code(502).send({ error: SEND_OUTCOME_UNKNOWN_MESSAGE });
+        case "sent":
+          return outcome.response;
+      }
     },
   );
 
