@@ -15,8 +15,8 @@ import MailActionCard from "../../components/mail-action-card";
 import ErrorAlert from "../../components/ui/error-alert";
 import LoadingState from "../../components/ui/loading-state";
 import VoiceButton from "../../components/voice-button";
-import { readMailActionCard } from "../../lib/chat-mail-card";
 import { pendingActionIdsOf } from "../../lib/chat-action-model";
+import { readMailActionCard } from "../../lib/chat-mail-card";
 import type { DailyCapCode } from "../../lib/daily-cap";
 import { useT } from "../../lib/i18n";
 import {

@@ -12,8 +12,8 @@ import {
   ASSISTANT_OPEN_EVENT,
   type AssistantAskDetail,
 } from "../lib/assistant-ask";
-import { readMailActionCard } from "../lib/chat-mail-card";
 import { pendingActionIdsOf } from "../lib/chat-action-model";
+import { readMailActionCard } from "../lib/chat-mail-card";
 import { getChatSession, subscribeChatSession } from "../lib/chat-turn-store";
 import type { DailyCapCode } from "../lib/daily-cap";
 import { trapTab } from "../lib/focusable";
