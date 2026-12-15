@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klorn Assistant — low-fi wireframes (redesign 2026-12)</title>
+<!--
+  Low-fi wireframes for docs/design/redesign-2026-12/chat-assistant.md.
+  Static HTML, no scripts, no external assets. Colours are the Design Language
+  v2 tokens (docs/design/design-language-v2.md); everything else is grey on
+  purpose: this shows structure, not visual polish.
+-->
+<style>
+  :root{
+    --canvas:#FAFAFA;--surface:#FFFFFF;--ink:#0B0D12;--ink2:#3B4250;--ink3:#5B6270;
+    --accent:#0369A1;--hair:rgba(10,14,20,.08);--ctl:rgba(10,14,20,.14);
+    --push:#BE123C;--meeting:#4F46E5;--queue:#B45309;--info:#0E7490;
+    --r-chip:6px;--r-ctl:10px;--r-card:16px;
+    font-family:Geist,Pretendard,system-ui,-apple-system,"Segoe UI",sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#EDEDF0;color:var(--ink);font-size:13px;line-height:1.45;word-break:keep-all}
+  h1{font-size:22px;margin:24px 32px 4px}
+  h2{font-size:17px;margin:40px 32px 6px}
+  p.lead{margin:0 32px 12px;color:var(--ink2);max-width:900px}
+  .frame{margin:12px 32px 8px;background:var(--canvas);border:1px solid var(--ctl);border-radius:12px;overflow:hidden;box-shadow:0 12px 32px -8px rgba(10,14,20,.18)}
+  .titlebar{height:30px;background:#E4E4E8;border-bottom:1px solid var(--hair);display:flex;align-items:center;gap:6px;padding:0 10px;font-size:11px;color:var(--ink3)}
+  .dot{width:10px;height:10px;border-radius:50%;background:#C9C9CF}
+  .row{display:flex;min-height:0;min-width:1180px}
+  .frame{overflow-x:auto}
+  .col{border-right:1px solid var(--hair);background:var(--surface);min-width:0}
+  .col:last-child{border-right:0}
+  .pad{padding:12px}
+  .muted{color:var(--ink3)} .ink2{color:var(--ink2)}
+  .nav div{padding:7px 10px;border-radius:var(--r-ctl);margin:2px 6px}
+  .nav .on{background:rgba(3,105,161,.10);color:var(--accent);font-weight:600}
+  .mailrow{padding:9px 12px;border-bottom:1px solid var(--hair)}
+  .mailrow.sel{background:rgba(3,105,161,.07)}
+  .lane{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+  .chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--ctl);border-radius:var(--r-chip);padding:1px 7px;font-size:12px;background:var(--surface);white-space:nowrap}
+  .chip.src{border-color:rgba(3,105,161,.35);color:var(--accent)}
+  .chip.ctx{background:rgba(3,105,161,.08);border-color:rgba(3,105,161,.25)}
+  sup.cite{display:inline-block;min-width:16px;text-align:center;font-size:10px;line-height:15px;border-radius:4px;background:rgba(3,105,161,.12);color:var(--accent);font-weight:600;margin:0 1px;vertical-align:2px}
+  .panel{background:var(--surface);display:flex;flex-direction:column}
+  .phead{display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;border-bottom:1px solid var(--hair)}
+  .phead b{flex:1}
+  .iconbtn{width:28px;height:28px;border-radius:var(--r-chip);border:1px solid var(--hair);display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:var(--ink2)}
+  .thread{flex:1;padding:14px;overflow:hidden}
+  .umsg{margin-left:auto;max-width:85%;background:#EEF4F8;border-radius:12px 12px 4px 12px;padding:8px 12px;width:fit-content}
+  .amsg{margin:12px 0}
+  .steps{border-left:2px solid var(--hair);padding:2px 0 2px 10px;margin:8px 0;color:var(--ink3);font-size:12px}
+  .steps div::before{content:"✓ ";color:var(--info)}
+  .steps div.run::before{content:"◌ ";color:var(--accent)}
+  .sources{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .card{border:1px solid var(--ctl);border-radius:var(--r-card);padding:12px;margin-top:10px;background:var(--surface)}
+  .card .k{font-size:11px;color:var(--ink3);text-transform:uppercase;letter-spacing:.04em}
+  .draft{border:1px solid var(--hair);border-radius:var(--r-ctl);padding:8px;margin:6px 0;background:var(--canvas);white-space:pre-line}
+  .btns{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+  .btn{border:1px solid var(--ctl);border-radius:var(--r-ctl);padding:6px 12px;font-weight:500;background:var(--surface)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .composer{margin:10px 12px 12px;border:1px solid var(--ctl);border-radius:14px;background:var(--surface);padding:8px 10px}
+  .composer .ta{min-height:44px;color:var(--ink3)}
+  .composer .bar{display:flex;align-items:center;gap:6px;margin-top:6px;color:var(--ink3);font-size:12px}
+  .composer .bar .sp{flex:1}
+  .send{width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;display:inline-flex;align-items:center;justify-content:center}
+  .stop{width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:10px}
+  .hist div{padding:7px 10px;border-radius:var(--r-ctl);margin:1px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hist .on{background:rgba(3,105,161,.10)}
+  .hist .grp{font-size:11px;color:var(--ink3);padding:12px 16px 4px;margin:0;background:none}
+  .note{margin:6px 32px 0;font-size:12px;color:var(--ink2);max-width:980px}
+  .note b{color:var(--ink)}
+  .sugg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+  .sugg div{border:1px solid var(--ctl);border-radius:var(--r-ctl);padding:10px;background:var(--surface)}
+  .sugg small{display:block;color:var(--ink3);margin-top:2px}
+  .phone{width:360px;display:inline-block;vertical-align:top;margin:12px 0 0 32px;border:1px solid var(--ctl);border-radius:28px;overflow:hidden;background:var(--surface);box-shadow:0 12px 32px -8px rgba(10,14,20,.18)}
+  .kbd{font-family:"Geist Mono",ui-monospace,Consolas,monospace;font-size:11px;border:1px solid var(--ctl);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--surface)}
+  .qa{width:680px;margin:24px auto;border:1px solid var(--ctl);border-radius:16px;background:var(--surface);box-shadow:0 12px 32px -8px rgba(10,14,20,.28)}
+  .desk{background:linear-gradient(135deg,#B9C3CF,#D9DEE5);padding:24px 0;margin:12px 32px;border-radius:12px;border:1px solid var(--ctl)}
+  .taskbar{height:36px;background:rgba(255,255,255,.75);border-top:1px solid var(--hair);display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:0 12px;font-size:11px;margin-top:24px}
+  .tray-menu{position:relative;width:240px;margin:-210px 12px 0 auto;background:var(--surface);border:1px solid var(--ctl);border-radius:10px;box-shadow:0 1px 2px rgba(10,14,20,.06),0 4px 12px -4px rgba(10,14,20,.10);padding:4px}
+  .tray-menu div{padding:6px 10px;border-radius:6px;display:flex;justify-content:space-between}
+  .tray-menu hr{border:0;border-top:1px solid var(--hair);margin:4px 0}
+  .menubar{height:24px;background:#F1F1F3;border-bottom:1px solid var(--hair);font-size:12px;display:flex;gap:16px;align-items:center;padding:0 12px}
+  .menu-open{position:absolute;background:var(--surface);border:1px solid var(--ctl);border-radius:8px;box-shadow:0 4px 12px -4px rgba(10,14,20,.2);padding:4px;width:260px;font-size:12px}
+  .menu-open div{display:flex;justify-content:space-between;padding:4px 10px;border-radius:5px}
+  .menu-open hr{border:0;border-top:1px solid var(--hair);margin:4px 0}
+</style>
+</head>
+<body>
+<h1>Klorn Assistant — 저해상도 와이어프레임</h1>
+<p class="lead">Spec: <code>docs/design/redesign-2026-12/chat-assistant.md</code>. 구조만 보여 준다 (색은 Design Language v2 토큰, 나머지는 회색). 모든 예시 메일·사람·숫자는 가짜.</p>
+
+<!-- ============ W1 ============ -->
+<h2>W1. Web desktop (≥1200) — Mail 옆 오른쪽 Assistant 패널 (스트리밍 중)</h2>
+<div class="frame">
+  <div class="row" style="height:640px">
+    <div class="col nav pad" style="width:200px;padding:10px 4px">
+      <div>Today</div><div class="on">Mail</div><div>Calendar</div>
+      <div class="muted" style="margin-top:24px;font-size:11px">⌘K  검색 · Ask</div>
+    </div>
+    <div class="col" style="width:320px">
+      <div class="pad" style="border-bottom:1px solid var(--hair)"><b>Mail</b> <span class="muted">· QUEUE 12</span></div>
+      <div class="mailrow sel"><span class="lane" style="background:var(--push)"></span><b>박지훈 (Acme)</b> <span class="muted">· 10:42</span><br><span class="ink2">Q1 견적서 회신 요청 — 금요일까지</span></div>
+      <div class="mailrow"><span class="lane" style="background:var(--meeting)"></span><b>Lena Ortiz</b> <span class="muted">· 09:15</span><br><span class="ink2">Kickoff next week?</span></div>
+      <div class="mailrow"><span class="lane" style="background:var(--queue)"></span><b>세무법인 한결</b> <span class="muted">· 어제</span><br><span class="ink2">12월 부가세 자료 요청</span></div>
+      <div class="mailrow"><span class="lane" style="background:var(--info)"></span><b>Stripe</b> <span class="muted">· 어제</span><br><span class="ink2">Your receipt #2291</span></div>
+    </div>
+    <div class="col pad" style="flex:1">
+      <b style="font-size:15px">Q1 견적서 회신 요청 — 금요일까지</b>
+      <div class="muted" style="margin:4px 0 12px">박지훈 &lt;jh.park@acme.example&gt; · 12월 14일 10:42 · <span class="chip">G</span></div>
+      <div class="ink2">안녕하세요, 지난번 말씀드린 Q1 물량 기준 견적서를 금요일(12/19)까지 받을 수 있을까요? 단가는 작년 계약 기준으로…</div>
+      <div style="margin-top:16px" class="btns"><span class="btn">Reply</span><span class="btn">Archive</span><span class="btn">✦ Ask about this</span></div>
+    </div>
+    <!-- Assistant panel -->
+    <div class="col panel" style="width:420px;border-left:1px solid var(--ctl)">
+      <div class="phead"><b>Assistant</b><span class="iconbtn" title="History">☰</span><span class="iconbtn" title="New chat">＋</span><span class="iconbtn" title="Expand">⤢</span><span class="iconbtn" title="Close ⌘J">✕</span></div>
+      <div class="thread">
+        <div class="umsg">이 견적 요청이랑 작년 계약 단가 정리하고 회신 초안 써줘</div>
+        <div class="amsg">
+          <div class="steps">
+            <div>이 메일 읽음 — 박지훈 · 12/14</div>
+            <div>메일 검색: "Acme 계약 단가" · 6건</div>
+            <div>스레드 3개 읽음</div>
+            <div class="run">회신 초안 작성 중…</div>
+          </div>
+          <div><b>요약</b></div>
+          <div class="ink2">· 요청: Q1 물량 기준 견적, 기한 <b>12/19(금)</b> <sup class="cite">1</sup><br>· 작년 계약 단가: 개당 ₩12,400, 1,000개 이상 3% 할인 <sup class="cite">2</sup><sup class="cite">3</sup><br>· 지난 견적은 이영희 님이 보냄 (추정) <sup class="cite">3</sup></div>
+          <div class="sources">
+            <span class="chip src">1 · 박지훈 · Q1 견적서 회신 요청</span>
+            <span class="chip src">2 · 계약서 최종본 · 3/02</span>
+            <span class="chip src">3 · Re: 단가 협의 · 2/27</span>
+            <span class="chip">+3</span>
+          </div>
+          <div class="card">
+            <div class="k">Reply · 승인 필요</div>
+            <div class="muted" style="margin-top:4px">To jh.park@acme.example · Re: Q1 견적서 회신 요청</div>
+            <div class="draft">박지훈 님, 안녕하세요.
+요청하신 Q1 견적서는 목요일(12/18)까지 보내드리겠습니다…</div>
+            <div class="btns"><span class="btn primary">Send</span><span class="btn">Edit</span><span class="btn">Discard</span></div>
+            <div class="muted" style="font-size:12px;margin-top:6px">보내기 전까지 아무것도 나가지 않습니다 · Approvals에도 표시됨</div>
+          </div>
+        </div>
+      </div>
+      <div class="composer">
+        <div><span class="chip ctx">✉ Q1 견적서 회신 요청 ✕</span></div>
+        <div class="ta">이어서 물어보기…</div>
+        <div class="bar">＋ 첨부/메일  @ 멘션  / 명령<span class="sp"></span><span class="stop" title="Stop (Esc)">■</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+<p class="note"><b>요점</b>: 패널은 오버레이가 아니라 레이아웃을 민다 (reader가 좁아짐). 진행 단계(steps)는 실시간으로 쌓이고 끝나면 한 줄 "6건 검색 · 3개 스레드 읽음"으로 접힌다. 숫자 인용 [1]과 Sources 칩은 클릭 시 같은 창의 reader에서 그 메일을 연다. 컨텍스트 칩(✉)은 지금 보는 메일이 질문에 붙어 있음을 명시하고 ✕로 뗄 수 있다. 응답 중에는 Send 자리에 Stop.</p>
+
+<!-- ============ W2 ============ -->
+<h2>W2. Web — 확장(Expanded) 모드 /assistant/chat: 대화 기록 + 넓은 thread</h2>
+<div class="frame">
+  <div class="row" style="height:520px">
+    <div class="col nav pad" style="width:200px;padding:10px 4px"><div>Today</div><div>Mail</div><div>Calendar</div></div>
+    <div class="col hist" style="width:260px">
+      <div class="pad"><span class="btn" style="display:block;text-align:center">＋ New chat <span class="kbd">⌘⇧O</span></span></div>
+      <div style="margin:0 12px 8px;border:1px solid var(--ctl);border-radius:var(--r-ctl);padding:6px 8px" class="muted">대화 검색…</div>
+      <div class="grp">고정됨</div><div>📌 주간 거래처 팔로업</div>
+      <div class="grp">오늘</div><div class="on">Acme Q1 견적 회신</div><div>내일 일정 충돌 정리</div>
+      <div class="grp">지난 7일</div><div>뉴스레터 정리 (32건 보관)</div><div>세무 자료 요청 정리</div><div>Lena kickoff 시간 잡기</div>
+    </div>
+    <div class="col panel" style="flex:1">
+      <div class="phead"><b>Acme Q1 견적 회신</b><span class="iconbtn">⋯</span><span class="iconbtn" title="Collapse to panel">⤡</span></div>
+      <div class="thread" style="max-width:760px;margin:0 auto;width:100%">
+        <div class="umsg">이 견적 요청이랑 작년 계약 단가 정리하고 회신 초안 써줘</div>
+        <div class="amsg"><div class="steps" style="border:0;padding:0"><div>6건 검색 · 3개 스레드 읽음 · 4.2초 ▸</div></div>
+          <div class="ink2">· 요청: Q1 물량 기준 견적, 기한 <b>12/19(금)</b> <sup class="cite">1</sup> …</div>
+          <div class="card"><div class="k">Reply · Sent ✓ 10:58</div><div class="muted">To jh.park@acme.example — Activity에 기록됨 · <u>보낸 메일 열기</u></div></div>
+        </div>
+      </div>
+      <div class="composer" style="max-width:760px;margin:10px auto 16px;width:calc(100% - 32px)"><div class="ta" style="min-height:64px">이어서 물어보기…</div><div class="bar">＋  @  /<span class="sp"></span><span class="send">↑</span></div></div>
+    </div>
+  </div>
+</div>
+<p class="note">확장 모드는 별도 IA 섹션이 아니라 같은 패널의 "넓게 보기"다 (⤢/⤡). 1200 미만에서는 기록 목록이 패널 헤더의 ☰ 드로어로 들어간다. 대화 제목은 첫 턴 뒤 자동 생성, ⋯ 메뉴에서 Rename / Pin / Delete.</p>
+
+<!-- ============ W3 ============ -->
+<h2>W3. 빈 상태 (데이터 기반 제안) · W4. Phone (≤599) 전체 화면 시트</h2>
+<div class="frame" style="display:inline-block;width:460px;vertical-align:top">
+  <div class="panel" style="height:560px">
+    <div class="phead"><b>Assistant</b><span class="iconbtn">☰</span><span class="iconbtn">⤢</span><span class="iconbtn">✕</span></div>
+    <div class="thread">
+      <div style="font-size:17px;font-weight:600">무엇을 도와드릴까요?</div>
+      <div class="muted">메일 · 캘린더 · 브리핑을 읽고, 보내기 전에는 항상 묻습니다.</div>
+      <div class="sugg">
+        <div>PUSH 3건 요약<small>오늘 9시 이후</small></div>
+        <div>박지훈 견적 요청에 회신 초안<small>기한 금 12/19</small></div>
+        <div>내일 일정 충돌 확인<small>2건 겹침</small></div>
+        <div>답장 안 한 메일 찾기<small>지난 7일</small></div>
+      </div>
+      <div class="muted" style="margin-top:16px;font-size:12px">최근: Acme Q1 견적 회신 · 내일 일정 충돌 정리 · 모두 보기</div>
+    </div>
+    <div class="composer"><div class="ta">메일, 일정, 사람에 대해 물어보세요…</div><div class="bar">＋  @  /<span class="sp"></span><span class="send">↑</span></div></div>
+  </div>
+</div>
+<div class="phone">
+  <div style="height:28px;font-size:11px;padding:6px 20px" class="muted">9:41</div>
+  <div class="phead"><span class="iconbtn">‹</span><b>Acme Q1 견적 회신</b><span class="iconbtn">☰</span></div>
+  <div class="thread" style="height:470px">
+    <div class="umsg">작년 단가 다시 알려줘</div>
+    <div class="amsg"><div class="steps" style="border:0;padding:0"><div>2건 검색 ▸</div></div>
+      <div class="ink2" style="font-size:15px">개당 ₩12,400, 1,000개 이상 3% 할인입니다 <sup class="cite">2</sup></div>
+      <div class="sources"><span class="chip src">2 · 계약서 최종본</span></div>
+      <div class="card"><div class="k">Reply · 승인 필요</div><div class="draft">박지훈 님, 안녕하세요…</div><div class="btns"><span class="btn primary" style="flex:1;text-align:center;min-height:44px;line-height:30px">Send</span><span class="btn" style="min-height:44px;line-height:30px">Edit</span></div></div>
+    </div>
+  </div>
+  <div class="composer" style="margin-bottom:20px"><div class="ta" style="min-height:24px;font-size:16px">메시지…</div><div class="bar">＋  🎤<span class="sp"></span><span class="send">↑</span></div></div>
+</div>
+<p class="note">제안 4개는 Today 데이터(PUSH 수, 기한 있는 요청, 일정 충돌)에서 만든다. 데이터가 없으면 정적 제안으로 떨어진다. Phone: 출처 칩 탭 → 메일을 push로 열고, 뒤로 가면 같은 스크롤 위치의 대화로 돌아온다. 입력 16px (iOS 줌 방지), 버튼 44px.</p>
+
+<!-- ============ W5 ============ -->
+<h2>W5. Windows — Quick Ask 창 (전역 단축키 Ctrl+Alt+K) + 트레이 메뉴</h2>
+<div class="desk">
+  <div class="qa">
+    <div style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--hair)">
+      <span style="color:var(--accent);font-weight:700">K</span>
+      <span style="flex:1;font-size:15px">어제 세무법인에서 온 메일 뭐 달래?</span>
+      <span class="kbd">Enter</span>
+    </div>
+    <div style="padding:12px 14px">
+      <div class="steps" style="border:0;padding:0"><div>메일 검색: 세무법인 한결 · 1건</div></div>
+      <div class="ink2">12월 부가세 신고용으로 <b>매출·매입 세금계산서 목록</b>과 <b>법인카드 사용내역</b>을 12/20까지 요청했습니다 <sup class="cite">1</sup></div>
+      <div class="sources"><span class="chip src">1 · 세무법인 한결 · 12월 부가세 자료 요청</span></div>
+    </div>
+    <div style="display:flex;gap:12px;padding:8px 14px;border-top:1px solid var(--hair);font-size:12px" class="muted">
+      <span><span class="kbd">Ctrl</span>+<span class="kbd">Enter</span> Klorn에서 계속</span><span><span class="kbd">Ctrl</span>+<span class="kbd">C</span> 답 복사</span><span style="flex:1"></span><span><span class="kbd">Esc</span> 닫기</span>
+    </div>
+  </div>
+  <div class="taskbar"><span>ENG</span><span>🔔</span><b style="background:var(--accent);color:#fff;border-radius:4px;padding:0 5px">K 2</b><span>오후 3:12</span></div>
+  <div class="tray-menu">
+    <div><b>Ask Klorn…</b><span class="muted">Ctrl+Alt+K</span></div>
+    <div>Approvals <span class="muted">2 waiting</span></div>
+    <hr><div>Open Klorn</div><div>Pause notifications 1h</div><hr><div>Quit Klorn</div>
+  </div>
+  <div style="height:16px"></div>
+</div>
+<p class="note">Quick Ask는 Tauri의 두 번째 창(프레임 없음, 항상 위, 화면 중앙 상단 1/3, 680×56→최대 480 높이)이며 같은 웹 앱의 <code>/assistant/quick</code> 경로를 로드한다. 포커스를 잃으면 숨는다 (대화는 서버에 남음). 승인 카드가 나오면 Quick Ask에서는 결정하지 않고 "Klorn에서 검토"로 메인 창의 패널을 연다 — 보내기는 항상 전체 맥락이 보이는 곳에서.</p>
+
+<!-- ============ W6 ============ -->
+<h2>W6. Mac — 메인 창 + Assistant 패널(⌘J), 메뉴 막대, (옵션) Quick Ask 패널</h2>
+<div class="frame" style="position:relative">
+  <div class="menubar"><b>Klorn</b><span>File</span><span>Edit</span><span><u>View</u></span><span>Mail</span><span><u>Assistant</u></span><span>Window</span><span>Help</span></div>
+  <div class="menu-open" style="left:250px;top:24px">
+    <div><span>Ask Klorn…</span><span class="muted">⌥⌘K*</span></div>
+    <div><span>Show Assistant Panel</span><span class="muted">⌘J</span></div>
+    <div><span>New Chat</span><span class="muted">⇧⌘O</span></div>
+    <div><span>Chat History…</span><span class="muted">⌘Y</span></div>
+    <hr>
+    <div><span>Ask About Selected Mail</span><span class="muted">⇧⌘J</span></div>
+    <div><span>Stop Responding</span><span class="muted">⌘.</span></div>
+    <hr>
+    <div><span>Approvals</span><span class="muted">⌘4</span></div>
+  </div>
+  <div class="titlebar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span style="flex:1"></span><span class="chip">✦ Assistant</span></div>
+  <div class="row" style="height:440px">
+    <div class="col nav pad" style="width:190px;background:#F3F3F5;padding:10px 4px"><div>Today</div><div class="on">Mail</div><div>Calendar</div></div>
+    <div class="col" style="width:300px"><div class="mailrow sel"><b>박지훈 (Acme)</b><br><span class="ink2">Q1 견적서 회신 요청</span></div><div class="mailrow"><b>Lena Ortiz</b><br><span class="ink2">Kickoff next week?</span></div></div>
+    <div class="col pad" style="flex:1"><b>Q1 견적서 회신 요청 — 금요일까지</b><div class="ink2" style="margin-top:8px">안녕하세요, 지난번 말씀드린…</div></div>
+    <div class="col panel" style="width:380px;border-left:1px solid var(--ctl)">
+      <div class="phead"><b>Assistant</b><span class="iconbtn">☰</span><span class="iconbtn">✕</span></div>
+      <div class="thread"><div class="umsg">작년 단가?</div><div class="amsg"><div class="ink2">개당 ₩12,400 <sup class="cite">2</sup></div><div class="sources"><span class="chip src">2 · 계약서 최종본</span></div></div></div>
+      <div class="composer"><div><span class="chip ctx">✉ Q1 견적서 회신 요청 ✕</span></div><div class="ta">이어서 물어보기…</div></div>
+    </div>
+  </div>
+</div>
+<p class="note">* Mac Quick Ask(떠 있는 NSPanel)는 2026-10-15 LOCKED 결정("떠 있는 Klorn 표면 없음")과 충돌한다 — 창업자 결정 필요. 결정 전 기본안: 전역 단축키는 메인 창을 앞으로 가져오고 Assistant 패널의 입력창에 포커스만 준다 (새 표면 없음). Services 메뉴 "Ask Klorn"(다른 앱의 선택 텍스트)는 표면을 늘리지 않으므로 기본안에 포함.</p>
+<div style="height:48px"></div>
+</body>
+</html>
