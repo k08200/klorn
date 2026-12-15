@@ -62,6 +62,34 @@ export interface ApprovalModel {
   /** The proposed content itself: the draft body, the event description. */
   preview: string | null;
   createdAt: string;
+  /**
+   * A mail send, exactly as approving would send it — what the confirm sheet
+   * shows and what "수정" opens in the composer. Null for anything else, and
+   * for a send whose recipient or body is missing (it cannot be confirmed).
+   */
+  mail: ApprovalMail | null;
+}
+
+export interface ApprovalMail {
+  to: string;
+  subject: string;
+  body: string;
+  /** The answered mail (Klorn id or provider id) — a reply leaves from its account. */
+  inReplyTo: string | null;
+}
+
+/** The send a mail approval would make, or null. Pure. */
+export function approvalMail(tool: string, args: Args): ApprovalMail | null {
+  if (!MAIL_SENDING.has(tool)) return null;
+  const to = pick(args, "to", "recipient");
+  const body = pick(args, "body", "message");
+  if (!to || !body) return null;
+  return {
+    to,
+    subject: pick(args, "subject") ?? "",
+    body,
+    inReplyTo: pick(args, "in_reply_to_email_id", "email_id", "emailId"),
+  };
 }
 
 const UNDO_PREFIX = "undo_";
@@ -227,6 +255,7 @@ export function approvalModel(action: PendingActionWire): ApprovalModel {
     why: splitReasoning(action.reasoning),
     preview: content.preview,
     createdAt: action.createdAt,
+    mail: undo ? null : approvalMail(tool, args),
   };
 }
 

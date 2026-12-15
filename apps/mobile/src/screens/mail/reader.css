@@ -115,7 +115,7 @@
 }
 
 .reader__meta-text {
-  font-size: calc(12.5 * var(--u));
+  font-size: var(--role-caption);
   color: var(--ink-mid);
   white-space: nowrap;
   overflow: hidden;
@@ -319,6 +319,18 @@
   color-scheme: normal;
 }
 
+/* A wide (designed) mail keeps its own width: fitted, then zoomed by a pinch,
+   panning sideways inside this box (MailFrame, reader-zoom.ts). */
+.mail-frame__viewport[data-kind="wide"] {
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+
+.mail-frame__viewport[data-kind="wide"] .mail-frame__iframe {
+  max-width: none;
+}
+
 /* Designed (coloured) mail keeps its light sheet in dark mode. */
 :root[data-theme="dark"] .mail-frame[data-theme-frame="light"] .mail-frame__iframe {
   border-radius: var(--radius-row);
@@ -389,7 +401,7 @@
   border-radius: 9px;
   background: var(--attachment-tile-bg);
   color: var(--attachment-tile-ink);
-  font-size: calc(10 * var(--u));
+  font-size: var(--role-caption);
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -413,7 +425,7 @@
 }
 
 .attachment__sub {
-  font-size: calc(12.5 * var(--u));
+  font-size: var(--role-caption);
   color: var(--ink-soft);
 }
 

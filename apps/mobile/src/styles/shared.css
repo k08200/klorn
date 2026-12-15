@@ -74,23 +74,24 @@
 }
 
 /* Label / value facts of a draft (event drafts, approvals). */
+/* One grid for every row, so the label column fits its longest label
+   ("보내는 계정", "Absenderkonto") on one line and the values still align. */
 .draft-facts {
   margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.draft-facts > div {
   display: grid;
-  grid-template-columns: 72px minmax(0, 1fr);
-  gap: 8px;
+  grid-template-columns: minmax(72px, max-content) minmax(0, 1fr);
+  gap: 6px 8px;
   font-size: var(--type-callout);
   line-height: var(--type-callout-lh);
 }
 
+.draft-facts > div {
+  display: contents;
+}
+
 .draft-facts dt {
   color: var(--ink-dim);
+  white-space: nowrap;
 }
 
 .draft-facts dd {

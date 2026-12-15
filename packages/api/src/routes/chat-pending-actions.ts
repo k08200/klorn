@@ -511,6 +511,67 @@ export async function chatRoutes(app: FastifyInstance) {
     },
   );
 
+  // POST /api/chat/pending-actions/:actionId/edited-sent — the user took the
+  // proposed draft into their own composer, changed it and sent it themselves
+  // (the mobile app's "수정" on Approvals; that send went through the manual
+  // send routes, with their own confirm and receipt). Nothing runs here: the
+  // proposal is closed so it can never also be approved, and the ledger records
+  // EDITED — not REJECTED — so the draft's direction counts as right. No
+  // rejectionReason is stored, so rejection-hint.ts never feeds it back as a
+  // "no", and learnFromRejection is not called.
+  app.post(
+    "/pending-actions/:actionId/edited-sent",
+    { schema: { params: actionIdParamSchema } },
+    async (request, reply) => {
+      const userId = getUserId(request);
+      const { actionId } = request.params as { actionId: string };
+
+      const action = await db.pendingAction.findUnique({ where: { id: actionId } });
+      if (!action || action.userId !== userId) {
+        return reply.code(404).send({ error: "Action not found" });
+      }
+      if (action.status !== "PENDING") {
+        return reply.code(400).send({ error: `Action already ${action.status.toLowerCase()}` });
+      }
+
+      // Same atomic claim as approve / reject: whichever lands first wins.
+      const claimed = await db.pendingAction.updateMany({
+        where: { id: actionId, userId, status: "PENDING" },
+        data: {
+          status: "REJECTED",
+          result: "Edited and sent by the user",
+          rejectionReason: null,
+        },
+      });
+      if (claimed.count === 0) {
+        return reply.code(409).send({ error: "Action already processed by another request" });
+      }
+      await upsertAttentionForPendingAction({ ...action, status: "REJECTED" });
+
+      await db.message.create({
+        data: {
+          conversationId: action.conversationId,
+          role: "ASSISTANT",
+          content: "You edited this draft and sent it yourself.",
+          metadata: { source: "agent", actionEditedSent: true },
+        },
+      });
+
+      await recordFeedback({
+        userId,
+        source: "PENDING_ACTION",
+        sourceId: actionId,
+        signal: "EDITED",
+        toolName: action.toolName,
+        recipient: recipientFromToolArgs(action.toolArgs),
+        threadId: action.conversationId,
+        evidence: null,
+      });
+
+      return { success: true };
+    },
+  );
+
   // POST /api/chat/pending-actions/:actionId/snooze — defer an action until a later time
   app.post(
     "/pending-actions/:actionId/snooze",

@@ -152,7 +152,7 @@
   border: 0;
   background: transparent;
   color: var(--accent);
-  font-size: 16px;
+  font-size: max(16px, var(--role-body));
   text-align: right;
 }
 

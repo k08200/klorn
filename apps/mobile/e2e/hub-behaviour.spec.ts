@@ -11,14 +11,90 @@ test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
 });
 
-test("approving a send waits for the server, then the card leaves", async ({ page }) => {
+const decisions = (page: import("@playwright/test").Page) =>
+  page.evaluate(
+    () =>
+      (window as unknown as { __klornHubMock: { decisionLog: Array<[string, string]> } })
+        .__klornHubMock.decisionLog,
+  );
+
+test("a send asks first, then waits 10 s before it goes out", async ({ page }) => {
   await openApp(page, "/assistant/approvals");
   await settle(page);
   await expect(page.getByRole("tab", { name: "승인 3" })).toBeVisible();
   await page.getByRole("button", { name: /^보내기: Re: 계약서 수정본/ }).click();
-  await expect(page.getByRole("status").filter({ hasText: "보냈어요" })).toBeVisible();
+  // The exact mail, before anything happens.
+  const confirm = page.getByRole("dialog", { name: "이 메일을 보낼까요?" });
+  await expect(confirm).toContainText("seoyeon@hanbitpartners.example");
+  await expect(confirm).toContainText("Re: 계약서 수정본 — 오늘 서명 가능할까요?");
+  await expect(confirm).toContainText("오늘 오후 4시 전에 서명해서 회신드릴게요.");
+  await expect(confirm).toContainText("답장하는 메일을 받은 계정");
+  expect(await decisions(page)).toEqual([]);
+  await confirm.getByRole("button", { name: "보내기", exact: true }).click();
+  // The card leaves at once; nothing reaches the server inside the window.
+  await expect(page.getByRole("status").filter({ hasText: /\d+초 후 보내요/ })).toBeVisible();
   await expect(page.getByRole("tab", { name: "승인 2" })).toBeVisible();
-  await expect(page.getByText("seoyeon@hanbitpartners.example")).toHaveCount(0);
+  await page.clock.runFor(9_000);
+  expect(await decisions(page)).toEqual([]);
+  await page.clock.runFor(1_500);
+  await expect.poll(() => decisions(page)).toEqual([["pa-reply", "approve"]]);
+  await expect(page.getByRole("status").filter({ hasText: "보냈어요" })).toBeVisible();
+});
+
+test("cancel inside the 10 s puts the send back and sends nothing", async ({ page }) => {
+  await openApp(page, "/assistant/approvals");
+  await settle(page);
+  await page.getByRole("button", { name: /^보내기: Re: 계약서 수정본/ }).click();
+  await page
+    .getByRole("dialog", { name: "이 메일을 보낼까요?" })
+    .getByRole("button", { name: "보내기", exact: true })
+    .click();
+  await page.getByRole("button", { name: "취소", exact: true }).click();
+  await expect(page.getByRole("tab", { name: "승인 3" })).toBeVisible();
+  await page.clock.runFor(12_000);
+  expect(await decisions(page)).toEqual([]);
+});
+
+test("a non-mail approval runs after 5 s, without a confirm sheet", async ({ page }) => {
+  await openApp(page, "/assistant/approvals");
+  await settle(page);
+  await page
+    .getByRole("button", { name: /^승인: / })
+    .last()
+    .click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("status").filter({ hasText: /\d+초 후 실행해요/ })).toBeVisible();
+  await page.clock.runFor(4_000);
+  expect(await decisions(page)).toEqual([]);
+  await page.clock.runFor(1_500);
+  await expect.poll(async () => (await decisions(page)).length).toBe(1);
+});
+
+test("수정 sends the user's own edit and closes the proposal as edited", async ({ page }) => {
+  await openApp(page, "/assistant/approvals");
+  await settle(page);
+  await page.getByRole("button", { name: /^수정: Re: 계약서 수정본/ }).click();
+  const composer = page.getByRole("dialog", { name: "답장" });
+  await expect(composer.getByLabel("답장 내용")).toHaveValue(
+    "서연님, 수정본 확인했습니다. 오늘 오후 4시 전에 서명해서 회신드릴게요.",
+  );
+  await composer.getByLabel("답장 내용").fill("서연님, 확인했어요. 5시까지 보낼게요.");
+  // An approval's composer has nothing to keep on the device: its draft is the approval.
+  await composer.getByRole("button", { name: "취소", exact: true }).click();
+  const ask = page.getByRole("dialog", { name: "작성 중인 메일을 어떻게 할까요?" });
+  await expect(ask.getByRole("button", { name: "임시저장" })).toHaveCount(0);
+  await ask.getByRole("button", { name: "계속 쓰기" }).click();
+  await composer.getByRole("button", { name: "검토", exact: true }).click();
+  const confirm = page.getByRole("dialog", { name: "보내기 전에 확인" });
+  await expect(confirm).toContainText("서연님, 확인했어요. 5시까지 보낼게요.");
+  await confirm.getByRole("button", { name: "보내기", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "보냈어요" })).toBeVisible();
+  await expect.poll(() => decisions(page)).toEqual([["pa-reply", "edited-sent"]]);
+  await page
+    .getByRole("dialog", { name: "보냈어요" })
+    .getByRole("button", { name: "확인", exact: true })
+    .click();
+  await expect(page.getByRole("tab", { name: "승인 2" })).toBeVisible();
 });
 
 test("rejecting asks first, with an optional reason", async ({ page }) => {

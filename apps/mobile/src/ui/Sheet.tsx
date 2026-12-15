@@ -70,6 +70,13 @@ export interface SheetProps {
    * field does, else the panel (so focus never lands on the close button).
    */
   closeButton?: boolean;
+  /**
+   * Header buttons in the iOS order: the dismissing action leading ("Cancel"),
+   * the confirming one trailing ("Review"). For editors, whose footer would sit
+   * under the keyboard.
+   */
+  headerStart?: ReactNode;
+  headerEnd?: ReactNode;
 }
 
 function reducedMotion(): boolean {
@@ -113,6 +120,8 @@ function SheetBody({
   style: extraStyle,
   variant = "auto",
   closeButton = false,
+  headerStart,
+  headerEnd,
 }: SheetProps & { visible: boolean }) {
   const plan = useLayout();
   const { t } = useI18n();
@@ -191,7 +200,7 @@ function SheetBody({
   const onPointerDown = useCallback(
     (e: React.PointerEvent) => {
       if (!bottom) return;
-      // A control in the header (the close button) keeps its own tap.
+      // A control in the header (close, Cancel, Review) keeps its own tap.
       if ((e.target as Element).closest("button, a, input")) return;
       dragStart.current = { y: e.clientY, t: e.timeStamp, lastY: e.clientY, lastT: e.timeStamp };
       (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
@@ -258,12 +267,13 @@ function SheetBody({
           </div>
         ) : null}
         <div
-          className={`sheet__head${hideTitle ? " sheet__head--hidden" : ""}${closeButton ? " sheet__head--close" : ""}`}
+          className={`sheet__head${hideTitle ? " sheet__head--hidden" : ""}${closeButton ? " sheet__head--close" : ""}${headerStart || headerEnd ? " sheet__head--actions" : ""}`}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
         >
+          {headerStart ? <div className="sheet__head-start">{headerStart}</div> : null}
           <div className="sheet__titles">
             <h2 id={titleId} className={hideTitle ? "sr-only" : "sheet__title"}>
               {title}
@@ -274,6 +284,7 @@ function SheetBody({
               </span>
             ) : null}
           </div>
+          {headerEnd ? <div className="sheet__head-end">{headerEnd}</div> : null}
           {closeButton ? (
             <button type="button" className="sheet__close" onClick={onClose}>
               <Icon name="close" size={20} strokeWidth={2} label={t("settings.ui.close")} />

@@ -57,7 +57,9 @@ function triageRun(intent: TriageIntent): Promise<unknown> {
         : ep.triage.snooze(target.attentionItemId, until);
     }
     case "done":
-      return byEmail ? ep.triage.doneByEmail(target.emailId) : ep.triage.done(target.attentionItemId);
+      return byEmail
+        ? ep.triage.doneByEmail(target.emailId)
+        : ep.triage.done(target.attentionItemId);
     case "notUrgent":
       // QUEUE, through the same lane override as a move in the app (a judge
       // learning signal). By item first (route.ts laneTargetOf).

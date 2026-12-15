@@ -116,13 +116,20 @@ describe("actionFromTap (Android native notifications)", () => {
 
   it("Not urgent moves the attention item, else the mail by its email id", () => {
     expect(
-      intentOf(PUSH_ACTIONS.notUrgent, { emailId: "e1", attentionItemId: "att-1", route: "/mail/e1" }),
+      intentOf(PUSH_ACTIONS.notUrgent, {
+        emailId: "e1",
+        attentionItemId: "att-1",
+        route: "/mail/e1",
+      }),
     ).toMatchObject({ kind: "notUrgent", target: { attentionItemId: "att-1" } });
     expect(intentOf(PUSH_ACTIONS.notUrgent, { emailId: "e1", route: "/mail/e1" })).toMatchObject({
       kind: "notUrgent",
       target: { emailId: "e1" },
     });
-    expect(intentOf(PUSH_ACTIONS.notUrgent, {})).toEqual({ kind: "open", route: { name: "today" } });
+    expect(intentOf(PUSH_ACTIONS.notUrgent, {})).toEqual({
+      kind: "open",
+      route: { name: "today" },
+    });
   });
 
   it("reads Not urgent from klornAction on an Android tap", () => {

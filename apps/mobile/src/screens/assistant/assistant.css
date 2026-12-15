@@ -280,7 +280,7 @@ html.keyboard-open .shell[data-nav="tabs"] .chat-composer {
   outline: none;
   background: transparent;
   resize: none;
-  font-size: 16px;
+  font-size: max(16px, var(--role-body));
   line-height: 22px;
   padding: 10px 0;
   max-height: 120px;

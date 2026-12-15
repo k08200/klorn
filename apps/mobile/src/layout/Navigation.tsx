@@ -28,16 +28,56 @@ function useTabLink() {
   });
 }
 
+/** "99+" past 99; null for nothing to show. Pure. */
+export function badgeText(count: number | null | undefined): string | null {
+  if (!count || count < 0) return null;
+  return count > 99 ? "99+" : String(count);
+}
+
+/**
+ * The counts on the phone tab bar and the rail: Mail = the PUSH lane (what
+ * Today calls urgent), Assistant = approvals waiting. Zero shows nothing.
+ */
+function useTabBadges(): Partial<Record<Tab, { text: string; label: string }>> {
+  const { t } = useI18n();
+  const push = useLaneCounts().data?.counts.PUSH.total ?? 0;
+  const approvals = usePendingApprovals().data?.length ?? 0;
+  const out: Partial<Record<Tab, { text: string; label: string }>> = {};
+  const pushText = badgeText(push);
+  if (pushText) out.mail = { text: pushText, label: t("nav.pushBadge", { count: push }) };
+  const approvalsText = badgeText(approvals);
+  if (approvalsText) {
+    out.assistant = { text: approvalsText, label: t("nav.approvalsBadge", { count: approvals }) };
+  }
+  return out;
+}
+
+function TabBadge({ badge }: { badge?: { text: string; label: string } }) {
+  if (!badge) return null;
+  return (
+    <>
+      <span className="tab-badge" aria-hidden="true">
+        {badge.text}
+      </span>
+      <span className="sr-only">{badge.label}</span>
+    </>
+  );
+}
+
 export function TabBar() {
   const { t } = useI18n();
   const link = useTabLink();
+  const badges = useTabBadges();
   return (
     <nav className="tabbar" aria-label={t("nav.primary")}>
       {NAV_ITEMS.map((item) => {
         const { active, ...props } = link(item.tab);
         return (
           <a key={item.tab} className="tabbar__item" data-active={active || undefined} {...props}>
-            <Icon name={item.icon} fill={active ? "var(--accent-tab-fill)" : "none"} />
+            <span className="tab-icon">
+              <Icon name={item.icon} fill={active ? "var(--accent-tab-fill)" : "none"} />
+              <TabBadge badge={badges[item.tab]} />
+            </span>
             <span>{t(item.label)}</span>
           </a>
         );
@@ -65,6 +105,7 @@ function Brand({ withName }: { withName: boolean }) {
 export function NavRail() {
   const { t } = useI18n();
   const link = useTabLink();
+  const badges = useTabBadges();
   return (
     <nav className="rail" aria-label={t("nav.primary")}>
       <Brand withName={false} />
@@ -72,8 +113,9 @@ export function NavRail() {
         const { active, ...props } = link(item.tab);
         return (
           <a key={item.tab} className="rail__item" data-active={active || undefined} {...props}>
-            <span className="rail__pill">
+            <span className="rail__pill tab-icon">
               <Icon name={item.icon} size={20} strokeWidth={1.9} />
+              <TabBadge badge={badges[item.tab]} />
             </span>
             <span>{t(item.label)}</span>
           </a>

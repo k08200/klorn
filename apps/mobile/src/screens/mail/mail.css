@@ -291,7 +291,8 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 0 calc(16px + var(--safe-right)) calc(var(--tabbar-height) + var(--safe-bottom) + 96px)
+  /* The last row clears the compose button (56px + 16px) with room to spare. */
+  padding: 0 calc(16px + var(--safe-right)) calc(var(--tabbar-height) + var(--safe-bottom) + 104px)
     calc(16px + var(--safe-left));
 }
 
@@ -454,8 +455,9 @@
   background: var(--accent);
 }
 
+/* The empty select ring is a control: ≥3:1 against the row (WCAG 1.4.11). */
 .mail-row__check {
-  color: var(--ink-faint);
+  color: var(--ink-dim);
 }
 
 [data-checked] .mail-row__check {
@@ -662,7 +664,7 @@
 .mail-card__time {
   margin-left: auto;
   flex: none;
-  font-size: calc(11.5 * var(--u));
+  font-size: var(--role-caption);
   color: var(--ink-dim);
 }
 
@@ -682,7 +684,7 @@
 
 .lane-chip--card {
   flex: none;
-  font-size: calc(10 * var(--u));
+  font-size: var(--role-caption);
   font-weight: 700;
   letter-spacing: 0.04em;
 }
@@ -1050,4 +1052,42 @@ html[data-large-text] .mail-row__top {
   flex: none;
   font-size: var(--type-subhead);
   color: var(--ink-dim);
+}
+
+/* "작성 중인 메일 N개" — device drafts (compose-drafts.ts), above the list. */
+.mail-drafts-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--touch);
+  margin-top: 4px;
+  padding: 10px 14px;
+  border-radius: var(--radius-card);
+  background: var(--accent-soft);
+  color: var(--accent-soft-ink);
+  font-size: var(--role-label);
+  line-height: var(--role-label-lh);
+  font-weight: 600;
+  text-align: left;
+}
+
+.mail-drafts-row__text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.mail-drafts-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* A dot on the compose button while a draft waits on this device. */
+.compose-fab__dot {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 10px;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--accent-ink);
 }

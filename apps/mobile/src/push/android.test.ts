@@ -141,7 +141,8 @@ describe("Android data-only pushes", () => {
       ]);
     }
     expect(byId[ACTION_CATEGORIES.meeting]?.map((a) => a.id)).toEqual([PUSH_ACTIONS.later]);
-    for (const type of types) expect(type.actions.map((a) => a.id)).not.toContain(PUSH_ACTIONS.send);
+    for (const type of types)
+      expect(type.actions.map((a) => a.id)).not.toContain(PUSH_ACTIONS.send);
     const data = parseDataPush({ data: full }, NOW)?.data;
     expect(intentOf(PUSH_ACTIONS.review, data)).toEqual({
       kind: "review",

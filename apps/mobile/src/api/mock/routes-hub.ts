@@ -47,6 +47,8 @@ export interface HubRequest {
 interface HubState {
   created: CalendarEventWire[];
   decided: Set<string>;
+  /** Every decision in order, for Playwright: [actionId, approve|reject|snooze|edited-sent]. */
+  decisionLog: Array<[string, string]>;
   messages: ChatMessageWire[] | null;
   conversations: Array<{ id: string; title: string | null; updatedAt: string }> | null;
   removedInboxes: Set<string>;
@@ -62,6 +64,7 @@ function freshState(): HubState {
   return {
     created: [],
     decided: new Set(),
+    decisionLog: [],
     messages: null,
     conversations: null,
     removedInboxes: new Set(),
@@ -75,6 +78,10 @@ function freshState(): HubState {
 }
 
 const state = freshState();
+// Playwright reads the decisions the app made (mock builds only).
+if (typeof window !== "undefined") {
+  (window as unknown as { __klornHubMock?: unknown }).__klornHubMock = state;
+}
 
 function json(status: number, body: unknown): Response {
   return new Response(status === 204 ? null : JSON.stringify(body), {
@@ -191,12 +198,13 @@ export function handleHub(req: HubRequest): Response | null {
     return json(200, { actions: pendingActions(now, empty) });
   }
   const decision = pathname.match(
-    /^\/api\/chat\/pending-actions\/([^/]+)\/(approve|reject|snooze)$/,
+    /^\/api\/chat\/pending-actions\/([^/]+)\/(approve|reject|snooze|edited-sent)$/,
   );
   if (decision?.[1] && method === "POST") {
     const id = decodeURIComponent(decision[1]);
     if (state.decided.has(id)) return json(400, { error: "Action already executed" });
     state.decided.add(id);
+    state.decisionLog.push([id, decision[2] ?? ""]);
     if (decision[2] === "approve") return json(200, { success: true, result: "ok" });
     if (decision[2] === "snooze")
       return json(200, { success: true, snoozedUntil: new Date(now + 3_600_000).toISOString() });

@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getServices } from "../app/services";
 import { isApiError } from "./client";
 import type { InboxScope } from "./endpoints";
+import { useHeldApprovals } from "./held-approvals";
 
 export const qk = {
   me: ["auth", "me"] as const,
@@ -111,7 +112,9 @@ export function useEvents(start: Date, end: Date) {
   });
 }
 
+/** Pending approvals, minus the ones the user already decided on (held-approvals). */
 export function usePendingApprovals() {
+  const held = useHeldApprovals();
   return useQuery({
     queryKey: qk.approvals,
     queryFn: ({ signal }) =>
@@ -119,5 +122,6 @@ export function usePendingApprovals() {
         .ep.assistant.pendingActions({ signal })
         .then((r) => (Array.isArray(r.actions) ? r.actions : [])),
     refetchInterval: 60_000,
+    select: held.size > 0 ? (rows) => rows.filter((r) => !held.has(r.id)) : undefined,
   });
 }

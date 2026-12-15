@@ -25,6 +25,7 @@ import { MailGlyph } from "../../ui/MailGlyph";
 import { PlansLink } from "../../ui/PlansLink";
 import { Sheet } from "../../ui/Sheet";
 import { SourceBadge } from "../../ui/SourceBadge";
+import { getDraft, NEW_DRAFT_KEY, removeDraft, replyDraftKey, saveDraft } from "./compose-drafts";
 import {
   addressOf,
   draftErrorKey,
@@ -248,12 +249,50 @@ export type ComposerMode =
 
 const accountKey = (inbox: InboxOption | null) => inbox?.id ?? "primary";
 
+/** The device-draft slot a composer writes to (compose-drafts.ts). */
+export function composerDraftKey(mode: ComposerMode): string {
+  return mode.kind === "reply" ? replyDraftKey(mode.emailId) : NEW_DRAFT_KEY;
+}
+
+/**
+ * Whether closing would lose something the user wrote: any field differs from
+ * what the composer opened with, and something is there. Pure.
+ */
+export function composerDirty(
+  initial: { to: string; subject: string; body: string },
+  now: { to: string; subject: string; body: string },
+): boolean {
+  const changed =
+    initial.to.trim() !== now.to.trim() ||
+    initial.subject.trim() !== now.subject.trim() ||
+    initial.body.trim() !== now.body.trim();
+  const anything = Boolean(now.to.trim() || now.subject.trim() || now.body.trim());
+  return changed && anything;
+}
+
+/**
+ * What closing the composer does. "ask" offers keep / delete / keep writing;
+ * "drop-saved" removes a saved draft the user emptied. A composer reopened
+ * from a saved draft always asks while it holds text, so Delete stays
+ * reachable even when nothing changed. Pure.
+ */
+export function composerCloseAction(
+  initial: { to: string; subject: string; body: string },
+  now: { to: string; subject: string; body: string },
+  fromSaved: boolean,
+): "close" | "ask" | "drop-saved" {
+  const anything = Boolean(now.to.trim() || now.subject.trim() || now.body.trim());
+  if (fromSaved) return anything ? "ask" : "drop-saved";
+  return composerDirty(initial, now) ? "ask" : "close";
+}
+
 export function ComposerSheet({
   open,
   mode,
   accounts,
   onClose,
   onReview,
+  keepable = true,
 }: {
   open: boolean;
   mode: ComposerMode | null;
@@ -261,6 +300,12 @@ export function ComposerSheet({
   accounts: readonly InboxOption[];
   onClose: () => void;
   onReview: (mail: OutgoingMail) => void;
+  /**
+   * Whether unsent text may be kept as a device draft (compose-drafts.ts).
+   * Off where the text already lives elsewhere — an approval's draft stays in
+   * Approvals — so closing offers only Delete / Keep writing.
+   */
+  keepable?: boolean;
 }) {
   const { t } = useI18n();
   const inset = useKeyboardInset();
@@ -274,6 +319,8 @@ export function ComposerSheet({
   const [body, setBody] = useState("");
   const [from, setFrom] = useState<InboxOption | null>(null);
   const [touched, setTouched] = useState(false);
+  const [askDiscard, setAskDiscard] = useState(false);
+  const [fromSaved, setFromSaved] = useState(false);
   const modeKey = mode ? `${mode.kind}:${"emailId" in mode ? mode.emailId : mode.to}` : "";
 
   useEffect(() => {
@@ -287,7 +334,47 @@ export function ComposerSheet({
         : (accounts.find((a) => accountKey(a) === accountKey(mode.from)) ?? accounts[0] ?? null),
     );
     setTouched(false);
+    setAskDiscard(false);
+    setFromSaved(keepable && getDraft(composerDraftKey(mode)) !== undefined);
   }, [modeKey]);
+
+  const initial = {
+    to: mode?.to ?? "",
+    subject: mode?.subject ?? "",
+    body: mode?.body ?? "",
+  };
+  const dirty = mode !== null && composerDirty(initial, { to, subject, body });
+  const keep = () => {
+    if (!mode || !keepable) return;
+    saveDraft({
+      key: composerDraftKey(mode),
+      kind: mode.kind,
+      emailId: mode.kind === "reply" ? mode.emailId : undefined,
+      to,
+      subject,
+      body,
+      fromId: from?.id ?? null,
+    });
+  };
+  // Every way out (Cancel, drag down, the scrim, Escape, Android back) asks
+  // first when there is unsent text; nothing written is ever dropped silently.
+  const requestClose = () => {
+    const action = mode ? composerCloseAction(initial, { to, subject, body }, fromSaved) : "close";
+    if (action === "ask") return setAskDiscard(true);
+    if (action === "drop-saved" && mode) removeDraft(composerDraftKey(mode));
+    onClose();
+  };
+  // Leaving the app with unsent text keeps it on this device, unasked.
+  const keepRef = useRef(keep);
+  keepRef.current = keep;
+  useEffect(() => {
+    if (!open || !dirty || !keepable) return;
+    const onHide = () => {
+      if (document.visibilityState === "hidden") keepRef.current();
+    };
+    document.addEventListener("visibilitychange", onHide);
+    return () => document.removeEventListener("visibilitychange", onHide);
+  }, [open, dirty, keepable]);
   const pickAccount = mode?.kind === "new" && accounts.length > 1;
 
   const recipients = parseRecipients(to);
@@ -310,141 +397,192 @@ export function ComposerSheet({
 
   const style = { "--kb-inset": `${inset}px` } as CSSProperties;
   return (
-    <Sheet
-      style={style}
-      open={open && mode !== null}
-      onClose={onClose}
-      size="full"
-      width={640}
-      title={mode?.kind === "reply" ? t("reader.compose.replyTitle") : t("mail.compose.title")}
-      initialFocus={() => document.getElementById(mode?.kind === "reply" ? bodyId : toId)}
-      footer={
-        <button
-          type="button"
-          className="sheet-cta"
-          disabled={!valid}
-          onClick={() => {
-            setTouched(true);
-            if (!valid || !mode) return;
-            onReview(
-              mode.kind === "reply"
-                ? { kind: "reply", emailId: mode.emailId, to, subject, body, from: mode.from }
-                : {
-                    kind: "new",
-                    to: (recipients ?? []).join(", "),
-                    subject: subject.trim(),
-                    body,
-                    from,
-                  },
-            );
-          }}
-        >
-          {t("reader.draft.review")}
-        </button>
-      }
-    >
-      <div className="composer">
-        <div className="composer__row">
-          <label className="composer__label" htmlFor={toId}>
-            {t("mail.compose.to")}
-          </label>
-          <input
-            id={toId}
-            className="composer__input"
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            multiple
-            value={to}
-            readOnly={mode?.kind === "reply"}
-            aria-invalid={touched && recipients === null ? true : undefined}
-            onChange={(e) => setTo(e.target.value)}
-          />
-        </div>
-        <div className="composer__row">
-          <label className="composer__label" htmlFor={subjectId}>
-            {t("mail.compose.subject")}
-          </label>
-          <input
-            id={subjectId}
-            className="composer__input"
-            value={subject}
-            readOnly={mode?.kind === "reply"}
-            onChange={(e) => setSubject(e.target.value)}
-          />
-        </div>
-        {pickAccount ? (
+    <>
+      <Sheet
+        style={style}
+        open={open && mode !== null}
+        onClose={requestClose}
+        size="full"
+        width={640}
+        title={mode?.kind === "reply" ? t("reader.compose.replyTitle") : t("mail.compose.title")}
+        initialFocus={() => document.getElementById(mode?.kind === "reply" ? bodyId : toId)}
+        headerStart={
+          <button type="button" className="sheet-head-btn" onClick={requestClose}>
+            {t("mail.compose.cancel")}
+          </button>
+        }
+        headerEnd={
+          <button
+            type="button"
+            className="sheet-head-btn sheet-head-btn--primary"
+            disabled={!valid}
+            onClick={() => {
+              setTouched(true);
+              if (!valid || !mode) return;
+              // Kept until it is sent: backing out of the confirm step loses nothing.
+              if (dirty) keep();
+              onReview(
+                mode.kind === "reply"
+                  ? { kind: "reply", emailId: mode.emailId, to, subject, body, from: mode.from }
+                  : {
+                      kind: "new",
+                      to: (recipients ?? []).join(", "),
+                      subject: subject.trim(),
+                      body,
+                      from,
+                    },
+              );
+            }}
+          >
+            {t("mail.compose.review")}
+          </button>
+        }
+      >
+        <div className="composer">
           <div className="composer__row">
-            <label className="composer__label" htmlFor={fromId}>
-              {t("mail.compose.from")}
+            <label className="composer__label" htmlFor={toId}>
+              {t("mail.compose.to")}
             </label>
-            {from ? <SourceBadge inbox={from} size={16} /> : null}
-            <select
-              id={fromId}
-              className="composer__input composer__select"
-              value={accountKey(from)}
-              onChange={(e) =>
-                setFrom(accounts.find((a) => accountKey(a) === e.target.value) ?? null)
-              }
-            >
-              {accounts.map((a) => {
-                const address = a.email ?? t("mail.account.primary");
-                const label = accountLabel(a);
-                return (
-                  <option key={accountKey(a)} value={accountKey(a)}>
-                    {label && label !== address ? `${label} · ${address}` : address}
-                  </option>
-                );
-              })}
-            </select>
+            <input
+              id={toId}
+              className="composer__input"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              multiple
+              value={to}
+              readOnly={mode?.kind === "reply"}
+              aria-invalid={touched && recipients === null ? true : undefined}
+              onChange={(e) => setTo(e.target.value)}
+            />
           </div>
-        ) : from ? (
-          <div className="composer__row composer__row--static">
-            <span className="composer__label">{t("mail.compose.from")}</span>
-            <span className="composer__from">
-              <SourceBadge inbox={from} size={16} />
-              {from.email ?? t("mail.account.primary")}
-            </span>
+          <div className="composer__row">
+            <label className="composer__label" htmlFor={subjectId}>
+              {t("mail.compose.subject")}
+            </label>
+            <input
+              id={subjectId}
+              className="composer__input"
+              value={subject}
+              readOnly={mode?.kind === "reply"}
+              onChange={(e) => setSubject(e.target.value)}
+            />
           </div>
-        ) : null}
-        <label className="sr-only" htmlFor={bodyId}>
-          {mode?.kind === "reply" ? t("reader.draft.bodyLabel") : t("reader.confirm.body")}
-        </label>
-        <textarea
-          id={bodyId}
-          className="composer__body"
-          value={body}
-          placeholder={t("mail.compose.bodyPlaceholder")}
-          onChange={(e) => setBody(e.target.value)}
-        />
-        {mode?.kind === "reply" ? (
-          <div className="tone-chips" role="group" aria-label={t("reader.tone.label")}>
-            {TONES.map((tone) => (
-              <button
-                key={tone.key}
-                type="button"
-                className="tone-chip"
-                disabled={rewriting !== null}
-                aria-busy={rewriting === tone.key || undefined}
-                onClick={() => void rewrite(tone)}
+          {pickAccount ? (
+            <div className="composer__row">
+              <label className="composer__label" htmlFor={fromId}>
+                {t("mail.compose.from")}
+              </label>
+              {from ? <SourceBadge inbox={from} size={16} /> : null}
+              <select
+                id={fromId}
+                className="composer__input composer__select"
+                value={accountKey(from)}
+                onChange={(e) =>
+                  setFrom(accounts.find((a) => accountKey(a) === e.target.value) ?? null)
+                }
               >
-                {rewriting === tone.key ? t("reader.tone.working") : t(tone.label)}
-              </button>
-            ))}
-          </div>
-        ) : null}
-        {rewriteError ? (
-          <p className="reply-form__error" role="alert">
-            <WriteError messageKey={rewriteError} discards />
-          </p>
-        ) : null}
-        {touched && recipients === null ? (
-          <p className="reply-form__error" role="alert">
-            {t("mail.compose.badRecipient")}
-          </p>
-        ) : null}
-      </div>
-    </Sheet>
+                {accounts.map((a) => {
+                  const address = a.email ?? t("mail.account.primary");
+                  const label = accountLabel(a);
+                  return (
+                    <option key={accountKey(a)} value={accountKey(a)}>
+                      {label && label !== address ? `${label} · ${address}` : address}
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+          ) : from ? (
+            <div className="composer__row composer__row--static">
+              <span className="composer__label">{t("mail.compose.from")}</span>
+              <span className="composer__from">
+                <SourceBadge inbox={from} size={16} />
+                {from.email ?? t("mail.account.primary")}
+              </span>
+            </div>
+          ) : null}
+          <label className="sr-only" htmlFor={bodyId}>
+            {mode?.kind === "reply" ? t("reader.draft.bodyLabel") : t("reader.confirm.body")}
+          </label>
+          <textarea
+            id={bodyId}
+            className="composer__body"
+            value={body}
+            placeholder={t("mail.compose.bodyPlaceholder")}
+            onChange={(e) => setBody(e.target.value)}
+          />
+          {mode?.kind === "reply" ? (
+            <div className="tone-chips" role="group" aria-label={t("reader.tone.label")}>
+              {TONES.map((tone) => (
+                <button
+                  key={tone.key}
+                  type="button"
+                  className="tone-chip"
+                  disabled={rewriting !== null}
+                  aria-busy={rewriting === tone.key || undefined}
+                  onClick={() => void rewrite(tone)}
+                >
+                  {rewriting === tone.key ? t("reader.tone.working") : t(tone.label)}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          {rewriteError ? (
+            <p className="reply-form__error" role="alert">
+              <WriteError messageKey={rewriteError} discards />
+            </p>
+          ) : null}
+          {touched && recipients === null ? (
+            <p className="reply-form__error" role="alert">
+              {t("mail.compose.badRecipient")}
+            </p>
+          ) : null}
+        </div>
+      </Sheet>
+      <Sheet
+        open={askDiscard}
+        onClose={() => setAskDiscard(false)}
+        title={t("mail.compose.discardTitle")}
+        width={400}
+      >
+        <div className="discard-actions">
+          {keepable ? (
+            <button
+              type="button"
+              className="sheet-cta"
+              data-autofocus
+              onClick={() => {
+                keep();
+                setAskDiscard(false);
+                onClose();
+              }}
+            >
+              {t("mail.compose.keepDraft")}
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className="button button--quiet discard-actions__delete"
+            onClick={() => {
+              if (mode) removeDraft(composerDraftKey(mode));
+              hapticWarning();
+              setAskDiscard(false);
+              onClose();
+            }}
+          >
+            {t("mail.compose.deleteDraft")}
+          </button>
+          <button
+            type="button"
+            className="button button--quiet"
+            onClick={() => setAskDiscard(false)}
+          >
+            {t("mail.compose.keepWriting")}
+          </button>
+        </div>
+      </Sheet>
+    </>
   );
 }
 
