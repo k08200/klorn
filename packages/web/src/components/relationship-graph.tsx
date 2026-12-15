@@ -50,8 +50,9 @@ export const TIER_COLORS: Record<string, string> = {
   SILENT: "#a8a29e", // --color-tier-silent
   MEETING: "#818cf8", // --color-tier-meeting
   INFO: "#22d3ee", // --color-tier-info
-  // Retired v1 lane, kept only so pre-flip rows still render as themselves.
-  AUTO: "#34d399", // --color-tier-auto
+  // Retired v1 lane: normalizeTier folds AUTO into QUEUE, so a pre-flip row
+  // renders in QUEUE's hue (Design System v3 has no AUTO token).
+  AUTO: "#fbbf24", // --color-tier-queue
 };
 
 // Relationship-signal colours (not part of the lane system).
