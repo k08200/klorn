@@ -145,10 +145,7 @@ export async function recordSendReceipt(input: SendReceiptInput): Promise<SendRe
  * Verify the bytes about to be handed to the provider against the receipt.
  * Throws ActionReceiptMismatchError on any difference — the send is refused.
  */
-export function assertSendMatchesReceipt(
-  handle: SendReceiptHandle,
-  payload: SendPayload,
-): void {
+export function assertSendMatchesReceipt(handle: SendReceiptHandle, payload: SendPayload): void {
   verifyReceipt(handle.receipt, {
     action: "send_email",
     currentPayloadHash: sendEmailPayloadHash(payload),

@@ -272,22 +272,22 @@ export async function registerEmailMutationsRoutes(app: FastifyInstance) {
       const uid = getUserId(request);
       const { to, subject, body, linkedInboxAccountId, inReplyToEmailId, cc, bcc } =
         request.body as {
-        to: string;
-        subject: string;
-        body: string;
-        // Optional (COMPOSE_V2): extra recipients, each one address. Absent or
-        // empty = the one-recipient send this route always was.
-        cc?: unknown;
-        bcc?: unknown;
-        // Optional: the LinkedInboxAccount to send from (multi-inbox rule —
-        // every mail action threads the account id end to end). "primary" = the
-        // primary inbox. Absent / null = the primary inbox, as before — or, on a
-        // reply (inReplyToEmailId), the inbox the answered mail arrived in.
-        linkedInboxAccountId?: unknown;
-        // Optional: the caller's own EmailMessage this message answers (the web
-        // AI-draft reply). Absent / null = a new message, as before.
-        inReplyToEmailId?: unknown;
-      };
+          to: string;
+          subject: string;
+          body: string;
+          // Optional (COMPOSE_V2): extra recipients, each one address. Absent or
+          // empty = the one-recipient send this route always was.
+          cc?: unknown;
+          bcc?: unknown;
+          // Optional: the LinkedInboxAccount to send from (multi-inbox rule —
+          // every mail action threads the account id end to end). "primary" = the
+          // primary inbox. Absent / null = the primary inbox, as before — or, on a
+          // reply (inReplyToEmailId), the inbox the answered mail arrived in.
+          linkedInboxAccountId?: unknown;
+          // Optional: the caller's own EmailMessage this message answers (the web
+          // AI-draft reply). Absent / null = a new message, as before.
+          inReplyToEmailId?: unknown;
+        };
 
       if (!to || !subject || !body) {
         return reply.code(400).send({ error: "Missing required fields: to, subject, body" });

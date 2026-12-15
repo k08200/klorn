@@ -349,6 +349,31 @@ describe.each<Security>([
     await until(() => server.closed(), "the server to see the connection end");
   });
 
+  it("Cc and Bcc ride the envelope; only Cc is in the header and the Sent copy", async () => {
+    const server = await startServer("ok", security);
+    pointRegistryAt(server.port, security);
+    const result = await naver.sendEmail("u1", "bob@example.com", "Hi", "Hello", [], {
+      linkedInboxAccountId: "row-1",
+      cc: ["carol@example.com"],
+      bcc: ["dave@example.com"],
+    });
+    expect(result).toMatchObject({ success: true });
+    await settle();
+    await until(() => h.append.mock.calls.length > 0, "the Sent copy");
+    const rcpt = server.commands.filter((c) => c.toUpperCase().startsWith("RCPT"));
+    expect(rcpt.join("\n")).toContain("bob@example.com");
+    expect(rcpt.join("\n")).toContain("carol@example.com");
+    expect(rcpt.join("\n")).toContain("dave@example.com");
+    const onWire = server.data() ?? "";
+    const head = onWire.split("\r\n\r\n")[0];
+    expect(head).toContain("Cc: carol@example.com");
+    expect(onWire).not.toContain("dave@example.com");
+    expect((h.append.mock.calls[0][1] as Buffer).toString("latin1")).not.toContain(
+      "dave@example.com",
+    );
+    await until(() => server.closed(), "the server to see the connection end");
+  });
+
   it("an unattended reply goes on the wire marked Auto-Submitted (RFC 3834)", async () => {
     const server = await startServer("ok", security);
     pointRegistryAt(server.port, security);

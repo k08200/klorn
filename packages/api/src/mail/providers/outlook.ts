@@ -40,8 +40,8 @@
 import { logDbFailure } from "../../report-db-failure.js";
 import { markLinkedInboxForReconnect } from "../gmail.js";
 import type { MailAction } from "../mail-action-ledger.js";
-import { resolveOutlookBearer } from "../outlook-token.js";
 import { checkExtraRecipients } from "../outbound-message.js";
+import { resolveOutlookBearer } from "../outlook-token.js";
 import { asciiLower } from "../text-normalize.js";
 import { SendOutcomeUnknownError } from "./send-outcome-unknown.js";
 import type {
