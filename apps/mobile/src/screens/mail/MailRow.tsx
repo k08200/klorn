@@ -10,6 +10,7 @@
  */
 import type { EmailListItem, InboxOption } from "@klorn/contract";
 import type { MouseEvent } from "react";
+import { formatClock } from "../../i18n/format";
 import { useI18n } from "../../i18n/I18nProvider";
 import { useLinkProps } from "../../router/Router";
 import type { LaneParam } from "../../router/routes";
@@ -39,7 +40,7 @@ export interface MailRowProps {
 
 /**
  * The row's time. Inset rows sit under a day heading, so they always show a
- * clock (today "8:42", earlier days "오후 6:20"); cards have no headings, so
+ * clock (24-hour outside English: "08:42", "18:20"); cards have no headings, so
  * they say "어제" / the weekday / the date (FoldOpen, TabletLandscape).
  */
 export function rowTime(
@@ -50,17 +51,9 @@ export function rowTime(
   yesterday: string,
 ): string {
   const kind = rowTimeKind(date, now);
-  const english = intlTag.startsWith("en");
-  if (kind === "clock") {
-    return new Intl.DateTimeFormat(intlTag, {
-      hour: "numeric",
-      minute: "2-digit",
-      hourCycle: english ? "h12" : "h23",
-    }).format(date);
-  }
-  if (variant === "inset") {
-    return new Intl.DateTimeFormat(intlTag, { hour: "numeric", minute: "2-digit" }).format(date);
-  }
+  // One clock everywhere: 24-hour ("08:42", "18:20") outside English, as the
+  // rest of the app (formatClock) — never "오후 6:20" next to "08:42".
+  if (kind === "clock" || variant === "inset") return formatClock(date, intlTag);
   const y = new Date(now);
   y.setDate(y.getDate() - 1);
   if (date.toDateString() === y.toDateString()) return yesterday;

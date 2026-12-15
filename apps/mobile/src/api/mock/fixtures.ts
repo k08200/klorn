@@ -285,6 +285,7 @@ export function mockPendingActions(now: number, empty = false): PendingActionWir
         to: "seoyeon@hanbitpartners.example",
         subject: "Re: 계약서 수정본 — 오늘 서명 가능할까요?",
         body: "서연님, 수정본 확인했습니다. 오늘 오후 4시 전에 서명해서 회신드릴게요.",
+        in_reply_to_email_id: "email-att-push-1",
       },
       targetLabel: "박서연",
       reasoning: "“수정본 확인했습니다. 오늘 오후 4시 전에…”",

@@ -55,8 +55,9 @@
   --role-caption-lh: calc(18 * var(--u));
   --role-mono: calc(13 * var(--u));
   --role-mono-lh: calc(20 * var(--u));
-  /* Legacy step names. The ones that ARE a v2 role follow it; footnote /
-     caption / tab / stat sit outside the role set and burn down per screen. */
+  /* Legacy step names. The ones that ARE a v2 role follow it. The smallest
+     text anywhere is 13px (the caption role) — footnote and caption land on
+     it — except the tab bar's labels at 11px (iOS tab bars are 10–11pt). */
   --type-large-title: var(--role-page);
   --type-large-title-lh: var(--role-page-lh);
   --type-title: var(--role-title);
@@ -69,11 +70,11 @@
   --type-callout-lh: var(--role-label-lh);
   --type-subhead: var(--role-caption);
   --type-subhead-lh: var(--role-caption-lh);
-  --type-footnote: calc(12 * var(--u));
-  --type-footnote-lh: calc(16 * var(--u));
-  --type-caption: calc(11 * var(--u));
-  --type-caption-lh: calc(14 * var(--u));
-  --type-tab: calc(10.5 * var(--u));
+  --type-footnote: var(--role-caption);
+  --type-footnote-lh: var(--role-caption-lh);
+  --type-caption: var(--role-caption);
+  --type-caption-lh: calc(16 * var(--u));
+  --type-tab: calc(11 * var(--u));
   --type-tab-lh: calc(13 * var(--u));
   --type-stat: calc(22 * var(--u));
   --type-stat-lh: calc(26 * var(--u));

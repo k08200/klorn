@@ -18,6 +18,7 @@ import { clearPersistedCache } from "../api/query-client";
 import { getServices, onUnauthorized, setSessionToken } from "../app/services";
 import { MOCK_API } from "../config";
 import { clearToken, readToken, writeToken } from "../platform/secure-store";
+import { clearDrafts } from "../screens/mail/compose-drafts";
 import { clearHidden } from "../screens/mail/hidden-store";
 import { clearLaneMoves } from "../screens/mail/lane-history";
 
@@ -68,6 +69,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     // This device's Done / Later rows belong to the account that made them.
     clearHidden();
     await clearLaneMoves();
+    // Unsent mail on this device belongs to the account that wrote it.
+    await clearDrafts();
   }, [queryClient]);
 
   useEffect(

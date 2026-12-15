@@ -315,7 +315,9 @@
 /* ── Lanes strip ────────────────────────────────────────────────────────── */
 .lanes {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  /* Equal columns, but never narrower than the lane name: at the 13px floor
+     "MEETING" outgrows a fifth of a small phone and must not break mid-word. */
+  grid-template-columns: repeat(5, minmax(min-content, 1fr));
   overflow: hidden;
 }
 
@@ -352,11 +354,11 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: calc(10 * var(--u));
-  line-height: calc(14 * var(--u));
+  font-size: var(--role-caption);
+  line-height: var(--role-caption-lh);
   font-weight: 600;
   letter-spacing: var(--tracking-caption);
-  max-width: 100%;
+  white-space: nowrap;
 }
 
 .lanes__dot {

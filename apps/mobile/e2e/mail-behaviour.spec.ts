@@ -185,7 +185,7 @@ test("send is explicit: the confirm sheet shows exactly what goes out, then a re
     "서연님, 3조·7조 확인했어요. 오늘 4시 전에 서명해서 보낼게요.",
   );
   await composer.getByLabel("답장 내용").fill("서연님, 확인했어요. 4시 전에 보낼게요.");
-  await composer.getByRole("button", { name: "보내기 검토" }).click();
+  await composer.getByRole("button", { name: "검토", exact: true }).click();
   const confirm = page.getByRole("dialog", { name: "보내기 전에 확인" });
   await expect(confirm).toContainText("seoyeon@hanbitpartners.example");
   await expect(confirm).toContainText("Re: 계약서 수정본 — 오늘 서명 가능할까요?");
@@ -211,9 +211,9 @@ test("a new mail validates its recipient and sends from the primary account", as
   await composer.getByLabel("받는 사람").fill("not-an-address");
   await composer.getByLabel("제목").fill("안녕하세요");
   await composer.getByLabel("내용", { exact: true }).fill("본문");
-  await expect(composer.getByRole("button", { name: "보내기 검토" })).toBeDisabled();
+  await expect(composer.getByRole("button", { name: "검토", exact: true })).toBeDisabled();
   await composer.getByLabel("받는 사람").fill("haeun@hanbit.example");
-  await composer.getByRole("button", { name: "보내기 검토" }).click();
+  await composer.getByRole("button", { name: "검토", exact: true }).click();
   const confirm = page.getByRole("dialog", { name: "보내기 전에 확인" });
   await expect(confirm).toContainText("jisu.shin@gmail.example");
   await confirm.getByRole("button", { name: "보내기", exact: true }).click();
@@ -255,7 +255,7 @@ test("a new mail leaves from the account picked under 보내는 계정", async (
   await composer.getByLabel("받는 사람").fill("haeun@hanbit.example");
   await composer.getByLabel("제목").fill("회의록");
   await composer.getByLabel("내용", { exact: true }).fill("공유드려요.");
-  await composer.getByRole("button", { name: "보내기 검토" }).click();
+  await composer.getByRole("button", { name: "검토", exact: true }).click();
   const confirm = page.getByRole("dialog", { name: "보내기 전에 확인" });
   await expect(confirm).toContainText("jisu@hanbit.example");
   await confirm.getByRole("button", { name: "보내기", exact: true }).click();
@@ -275,7 +275,7 @@ test("an account that cannot send from Klorn says so and sends nothing", async (
   await composer.getByLabel("받는 사람").fill("haeun@hanbit.example");
   await composer.getByLabel("제목").fill("회의록");
   await composer.getByLabel("내용", { exact: true }).fill("공유드려요.");
-  await composer.getByRole("button", { name: "보내기 검토" }).click();
+  await composer.getByRole("button", { name: "검토", exact: true }).click();
   const confirm = page.getByRole("dialog", { name: "보내기 전에 확인" });
   await confirm.getByRole("button", { name: "보내기", exact: true }).click();
   await expect(confirm.getByRole("alert")).toContainText("다른 계정을 골라 주세요");
@@ -287,7 +287,7 @@ test("with server receipts on, the receipt is the server's ActionReceipt", async
   await page.getByRole("button", { name: "고쳐 쓰기" }).click();
   await page
     .getByRole("dialog", { name: "답장" })
-    .getByRole("button", { name: "보내기 검토" })
+    .getByRole("button", { name: "검토", exact: true })
     .click();
   await page
     .getByRole("dialog", { name: "보내기 전에 확인" })
@@ -402,4 +402,56 @@ test("the reader replaces the tab bar on phones; the list keeps it", async ({ pa
   await row(page, /박서연/).click();
   await expect(page.getByRole("navigation", { name: "메일 동작" })).toBeVisible();
   await expect(page.locator(".tabbar")).toBeHidden();
+});
+
+test("closing a composer with text asks: keep on this device, delete, or keep writing", async ({
+  page,
+}) => {
+  await phone(page, "/mail");
+  const fab = page.getByRole("button", { name: "새 메일 쓰기" });
+  await fab.click();
+  const composer = page.getByRole("dialog", { name: "새 메일" });
+  // Nothing typed: Cancel just closes.
+  await composer.getByRole("button", { name: "취소", exact: true }).click();
+  await expect(composer).toHaveCount(0);
+
+  await fab.click();
+  await composer.getByLabel("받는 사람").fill("haeun@hanbit.example");
+  await composer.getByLabel("제목").fill("회의록");
+  await composer.getByLabel("내용", { exact: true }).fill("초안입니다.");
+  await composer.getByRole("button", { name: "취소", exact: true }).click();
+  const ask = page.getByRole("dialog", { name: "작성 중인 메일을 어떻게 할까요?" });
+  await ask.getByRole("button", { name: "계속 쓰기" }).click();
+  await expect(composer.getByLabel("내용", { exact: true })).toHaveValue("초안입니다.");
+
+  await composer.getByRole("button", { name: "취소", exact: true }).click();
+  await ask.getByRole("button", { name: "임시저장" }).click();
+  await expect(composer).toHaveCount(0);
+  // The list says so, and the compose button continues it.
+  await expect(page.getByRole("button", { name: /작성 중인 메일 1개/ })).toBeVisible();
+  await page.getByRole("button", { name: "작성 중인 메일 이어 쓰기" }).click();
+  await expect(composer.getByLabel("받는 사람")).toHaveValue("haeun@hanbit.example");
+  await expect(composer.getByLabel("제목")).toHaveValue("회의록");
+  await expect(composer.getByLabel("내용", { exact: true })).toHaveValue("초안입니다.");
+
+  await composer.getByRole("button", { name: "취소", exact: true }).click();
+  await ask.getByRole("button", { name: "삭제", exact: true }).click();
+  await expect(page.getByRole("button", { name: /작성 중인 메일 \d+개/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "새 메일 쓰기" })).toBeVisible();
+  expect((await mockState(page)).sent).toEqual([]);
+});
+
+test("a kept reply comes back when that mail's reply opens again", async ({ page }) => {
+  await phone(page, "/mail/email-att-push-1");
+  await page.getByRole("button", { name: "고쳐 쓰기" }).click();
+  const composer = page.getByRole("dialog", { name: "답장" });
+  await composer.getByLabel("답장 내용").fill("서연님, 저녁에 다시 볼게요.");
+  await composer.getByRole("button", { name: "취소", exact: true }).click();
+  await page
+    .getByRole("dialog", { name: "작성 중인 메일을 어떻게 할까요?" })
+    .getByRole("button", { name: "임시저장" })
+    .click();
+  await expect(composer).toHaveCount(0);
+  await page.getByRole("button", { name: "고쳐 쓰기" }).click();
+  await expect(composer.getByLabel("답장 내용")).toHaveValue("서연님, 저녁에 다시 볼게요.");
 });

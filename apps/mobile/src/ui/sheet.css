@@ -226,6 +226,55 @@
   padding-top: 8px;
 }
 
+/* Header actions (the composer): Cancel leading, Review trailing, the title
+   centred between them, as iOS Mail lays out its compose sheet. */
+.sheet__head--actions {
+  align-items: center;
+}
+
+.sheet__head--actions .sheet__titles {
+  align-items: center;
+  text-align: center;
+}
+
+.sheet__head--actions .sheet__title {
+  font-size: var(--role-head);
+  line-height: var(--role-head-lh);
+}
+
+.sheet__head-start,
+.sheet__head-end {
+  flex: 0 0 auto;
+  min-width: 72px;
+  display: flex;
+}
+
+.sheet__head-end {
+  justify-content: flex-end;
+}
+
+.sheet-head-btn {
+  min-height: var(--touch);
+  padding: 0 8px;
+  border-radius: var(--radius-control);
+  font-size: var(--role-head);
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.sheet-head-btn--primary {
+  font-weight: 700;
+}
+
+.sheet-head-btn:disabled {
+  color: var(--ink-faint);
+}
+
+.sheet-head-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
 /* The optional close button (44×44, Calendar / Assistant / Accounts sheets). */
 .sheet__close {
   flex: none;
@@ -373,7 +422,10 @@
   border: 1px solid var(--line-bar);
   background: var(--surface-card);
   color: var(--ink);
-  font-size: 16px; /* ≥16px: no iOS zoom on focus */
+  font-size: max(
+    16px,
+    var(--role-body)
+  ); /* ≥16px: no iOS zoom on focus; grows with the OS text size */
   -webkit-user-select: text;
   user-select: text;
 }
@@ -428,4 +480,20 @@
   :root:not([data-theme="light"]) .button--danger {
     color: #0a0a0b;
   }
+}
+
+/* "Keep / Delete / Keep writing" when an editor with unsent text closes. */
+.discard-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 4px;
+}
+
+.discard-actions .button {
+  width: 100%;
+}
+
+.discard-actions__delete {
+  color: var(--state-danger-ink);
 }

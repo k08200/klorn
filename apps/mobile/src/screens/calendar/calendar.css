@@ -322,9 +322,12 @@
   }
 }
 
+/* As wide as its longest time ("9:30 AM" stays one line), never under 44px. */
 .agenda__time {
   flex: none;
-  width: 44px;
+  min-width: 44px;
+  width: max-content;
+  white-space: nowrap;
   display: flex;
   flex-direction: column;
   gap: 1px;
@@ -450,8 +453,8 @@
 }
 
 .now-line__time {
-  font-size: calc(10 * var(--u));
-  line-height: calc(14 * var(--u));
+  font-size: var(--role-caption);
+  line-height: var(--role-caption-lh);
   font-weight: 700;
   color: var(--state-danger-ink);
   background: var(--surface-card);

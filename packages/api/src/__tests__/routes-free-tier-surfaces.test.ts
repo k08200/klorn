@@ -125,6 +125,9 @@ const OPEN_TO_FREE: Array<Call & { status: number }> = [
   { method: "GET", url: "/api/chat/conversations/conv-1/pending-actions", status: 200 },
   // Dismissing or snoozing executes nothing — the handler runs (404: no row).
   { method: "POST", url: "/api/chat/pending-actions/a1/reject", payload: {}, status: 404 },
+  // Closing a proposal the user rewrote and sent themselves executes nothing
+  // either: the send already went through the compose route.
+  { method: "POST", url: "/api/chat/pending-actions/a1/edited-sent", status: 404 },
   {
     method: "POST",
     url: "/api/chat/pending-actions/a1/snooze",
@@ -340,6 +343,7 @@ const ROUTE_CLASSIFICATION: Record<string, "free" | "paid"> = {
   "GET /api/chat/conversations/:id/pending-actions": "free",
   "POST /api/chat/pending-actions/:actionId/reject": "free",
   "POST /api/chat/pending-actions/:actionId/snooze": "free",
+  "POST /api/chat/pending-actions/:actionId/edited-sent": "free",
   "POST /api/chat/pending-actions/:actionId/approve": "paid",
   "GET /api/commitments": "free",
   "GET /api/commitments/:id": "free",

@@ -34,6 +34,15 @@ import {
   ReplyForm,
   WriteError,
 } from "./compose";
+import {
+  type ComposeDraft,
+  getDraft,
+  loadDrafts,
+  NEW_DRAFT_KEY,
+  removeDraft,
+  replyDraftKey,
+  useDrafts,
+} from "./compose-drafts";
 import { MailProvider, type MailTarget, targetOf, useMail } from "./controller";
 import { inLane, mailKeys, useMailFeed, useSubscriptions } from "./data";
 import { useHiddenMail } from "./hidden-store";
@@ -53,6 +62,7 @@ import {
   AccountSheet,
   type ActionItem,
   ActionSheet,
+  DraftsSheet,
   LaneSheet,
   type LaneSheetRequest,
   SnoozeSheet,
@@ -193,6 +203,33 @@ function MailScreenBody({
   const primary = inboxes.find((i) => i.kind === "primary") ?? null;
   const senders = useMemo(() => sendableAccounts(inboxes), [inboxes]);
 
+  // Mail still being written on this device (compose-drafts.ts).
+  useEffect(() => void loadDrafts(), []);
+  const drafts = useDrafts();
+  const [draftsOpen, setDraftsOpen] = useState(false);
+  const fromDraft = (d: ComposeDraft): ComposerMode =>
+    d.kind === "reply" && d.emailId
+      ? {
+          kind: "reply",
+          emailId: d.emailId,
+          to: d.to,
+          subject: d.subject,
+          body: d.body,
+          from: inboxes.find((i) => (i.id ?? null) === d.fromId) ?? null,
+        }
+      : {
+          kind: "new",
+          to: d.to,
+          subject: d.subject,
+          body: d.body,
+          from: senders.find((a) => (a.id ?? null) === d.fromId) ?? primary,
+        };
+  const openDrafts = () => {
+    const only = drafts.length === 1 ? drafts[0] : undefined;
+    if (only) openComposer(fromDraft(only));
+    else setDraftsOpen(true);
+  };
+
   const refresh = useCallback(async () => {
     try {
       const res = await getServices().ep.mail.sync();
@@ -282,7 +319,12 @@ function MailScreenBody({
       onRetry={() => void feed.refetch()}
       onOpenAccounts={() => setAccountsOpen(true)}
       onOpenMenu={() => setMenuOpen(true)}
-      onCompose={() => openComposer({ kind: "new", to: "", from: primary })}
+      onCompose={() => {
+        const saved = getDraft(NEW_DRAFT_KEY);
+        openComposer(saved ? fromDraft(saved) : { kind: "new", to: "", from: primary });
+      }}
+      draftCount={drafts.length}
+      onOpenDrafts={openDrafts}
       onDone={(email) => doDone([targetOf(email)])}
       onLane={(email, origin) => setLaneRequest({ targets: [targetOf(email)], origin })}
       onRowActions={setRowActions}
@@ -306,7 +348,11 @@ function MailScreenBody({
     onDone: (m: MailTarget) => doDone([m]),
     onLane: (m: MailTarget) => setLaneRequest({ targets: [m], origin: "menu" }),
     onLater: (m: MailTarget) => setSnoozeTarget(m),
-    onReply: (r: ReplyDraft) => openComposer({ kind: "reply", ...r }),
+    onReply: (r: ReplyDraft) => {
+      // A reply kept on this device wins over the generated draft.
+      const saved = getDraft(replyDraftKey(r.emailId));
+      openComposer({ kind: "reply", ...r, ...(saved ? { body: saved.body } : {}) });
+    },
     onReview: (r: ReplyDraft) => openOutgoing({ kind: "reply", ...r }),
     onMailto: (address: string) => openComposer({ kind: "new", to: address, from: primary }),
   };
@@ -510,6 +556,16 @@ function MailScreenBody({
         }}
       />
       <ProGateSheet open={proGate} onClose={() => setProGate(false)} />
+      <DraftsSheet
+        open={draftsOpen}
+        drafts={drafts}
+        now={now}
+        onClose={() => setDraftsOpen(false)}
+        onOpen={(d) => {
+          setDraftsOpen(false);
+          openComposer(fromDraft(d));
+        }}
+      />
       <ConfirmSendSheet
         mail={outgoing}
         onClose={() => setOutgoing(null)}
@@ -531,6 +587,7 @@ function MailScreenBody({
           );
         }}
         onSent={(m) => {
+          removeDraft(m.kind === "reply" && m.emailId ? replyDraftKey(m.emailId) : NEW_DRAFT_KEY);
           if (m.emailId) void qc.invalidateQueries({ queryKey: ["mail", "detail", m.emailId] });
           void qc.invalidateQueries({ queryKey: mailKeys.feeds });
         }}

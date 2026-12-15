@@ -49,6 +49,9 @@ export interface MailListProps {
   onOpenAccounts: () => void;
   onOpenMenu: () => void;
   onCompose: () => void;
+  /** Mail the user is still writing on this device (compose-drafts.ts). */
+  draftCount: number;
+  onOpenDrafts: () => void;
   onDone: (email: EmailListItem) => void;
   onLane: (email: EmailListItem, origin: "swipe" | "menu") => void;
   onRowActions: (email: EmailListItem) => void;
@@ -323,6 +326,13 @@ export function MailList(props: MailListProps) {
       <div ref={scrollRef} className="mail-scroll" aria-busy={state.loading || undefined}>
         <PullIndicator pull={pull} refreshing={refreshing || (state.refetching && pull > 0)} />
         {state.showBanner ? <OfflineBanner /> : null}
+        {props.draftCount > 0 && !selecting ? (
+          <button type="button" className="mail-drafts-row" onClick={props.onOpenDrafts}>
+            <MailGlyph name="compose" size={18} />
+            <span className="mail-drafts-row__text">{tn("mail.drafts.row", props.draftCount)}</span>
+            <Icon name="chevronRight" size={16} />
+          </button>
+        ) : null}
         {content}
         {state.hasMore || state.loadingMore ? (
           <div ref={sentinel} className="mail-more">
@@ -365,9 +375,11 @@ export function MailList(props: MailListProps) {
           type="button"
           className="compose-fab"
           onClick={props.onCompose}
-          aria-label={t("mail.compose.new")}
+          data-draft={props.draftCount > 0 || undefined}
+          aria-label={props.draftCount > 0 ? t("mail.compose.continue") : t("mail.compose.new")}
         >
           <MailGlyph name="compose" size={24} />
+          {props.draftCount > 0 ? <span className="compose-fab__dot" aria-hidden="true" /> : null}
         </button>
       )}
     </div>

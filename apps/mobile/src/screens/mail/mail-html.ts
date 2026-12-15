@@ -360,8 +360,8 @@ function contentSecurityPolicy(allowRemoteImages: boolean): string {
 
 const BASE_CSS =
   "html,body{margin:0;padding:0}" +
-  "body{padding:4px 0 8px;font:16px/1.65 -apple-system,system-ui,'Segoe UI','Apple SD Gothic Neo','Noto Sans KR',sans-serif;" +
-  "overflow-wrap:anywhere;word-break:break-word;-webkit-text-size-adjust:100%}" +
+  "body{padding:4px 0 8px;font:16px/1.7 -apple-system,system-ui,'Segoe UI','Apple SD Gothic Neo','Noto Sans KR',sans-serif;" +
+  "overflow-wrap:anywhere;word-break:keep-all;-webkit-text-size-adjust:100%}" +
   "img{max-width:100%;height:auto}table{max-width:100%!important}pre{white-space:pre-wrap}" +
   "blockquote{margin:8px 0;padding-left:12px;border-left:3px solid rgba(100,116,139,.35)}";
 
