@@ -36,7 +36,10 @@
    The variants are for window chrome only (title-bar strip, drag regions). */
 @custom-variant compact (&:where([data-density="compact"], [data-density="compact"] *));
 @custom-variant shell-tauri (&:where([data-shell="tauri"], [data-shell="tauri"] *));
-@custom-variant shell-win (&:where([data-shell="tauri"][data-os="win"], [data-shell="tauri"][data-os="win"] *));
+@custom-variant shell-win (&:where(
+    [data-shell="tauri"][data-os="win"],
+    [data-shell="tauri"][data-os="win"] *
+  ));
 @custom-variant os-mac (&:where([data-os="mac"], [data-os="mac"] *));
 
 /* ── Theme palettes ─────────────────────────────────────────────────

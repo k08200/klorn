@@ -248,7 +248,7 @@ describe("globals.css answers every stamp", () => {
     expect(CSS).toMatch(/\n\[data-density="comfortable"\] \{/);
     expect(CSS).toMatch(/@custom-variant compact /);
     expect(CSS).toMatch(
-      /@custom-variant shell-win \(&:where\(\[data-shell="tauri"\]\[data-os="win"\]/,
+      /@custom-variant shell-win \(&:where\(\s*\[data-shell="tauri"\]\[data-os="win"\]/,
     );
     expect(CSS).toMatch(/@custom-variant os-mac /);
   });
