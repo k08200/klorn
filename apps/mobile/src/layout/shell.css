@@ -55,7 +55,8 @@
   bottom: 0;
   z-index: 20;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  /* Five tabs, then the round search button (plan Q13). */
+  grid-template-columns: repeat(5, minmax(0, 1fr)) 56px;
   padding: 0 calc(4px + var(--safe-right)) var(--safe-bottom) calc(4px + var(--safe-left));
   background: var(--surface-bar);
   -webkit-backdrop-filter: blur(20px);
@@ -81,6 +82,49 @@
 
 .tabbar__item[data-active] {
   color: var(--accent);
+}
+
+.tabbar__search {
+  height: var(--tabbar-height);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.search-button {
+  flex: none;
+  width: var(--touch);
+  height: var(--touch);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-control);
+  color: var(--ink);
+}
+
+.search-button:focus-visible,
+.sidebar__search:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.search-button--rail {
+  margin-bottom: 12px;
+}
+
+.sidebar__search {
+  min-height: var(--touch);
+  margin: 0 12px 12px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 10px;
+  background: var(--surface-control);
+  color: var(--ink-dim);
+  font-size: var(--type-subhead);
+  text-align: left;
 }
 
 /* A horizontal hinge: keep the bar inside the bottom segment (it already is,

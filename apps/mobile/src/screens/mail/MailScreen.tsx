@@ -58,6 +58,7 @@ import {
 } from "./model";
 import { Reader } from "./Reader";
 import { SubscriptionsScreen } from "./SubscriptionsScreen";
+import { onMailSearchRequest, takeMailSearch } from "./search-request";
 import {
   AccountSheet,
   type ActionItem,
@@ -131,8 +132,17 @@ function MailScreenBody({
     sessionInbox = next;
     setInboxState(next);
   }, []);
-  const [searchInput, setSearchInput] = useState("");
+  const [searchInput, setSearchInput] = useState(() => takeMailSearch() ?? "");
   const search = useDebounced(searchInput.trim(), 300);
+  // Unified search's "See all in Mail" / a person: take the query when asked.
+  useEffect(
+    () =>
+      onMailSearchRequest(() => {
+        const q = takeMailSearch();
+        if (q !== null) setSearchInput(q);
+      }),
+    [],
+  );
   const [selection, setSelection] = useState<Set<string> | null>(null);
 
   const [laneRequest, setLaneRequest] = useState<LaneSheetRequest | null>(null);
