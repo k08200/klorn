@@ -72,7 +72,6 @@ vi.mock("../db.js", () => {
 const TOKEN = signToken({ userId: "user-1", email: "t@e.com" });
 const auth = () => ({ authorization: `Bearer ${TOKEN}` });
 
-
 // Cold-importing the route pulls in most of the api; under load that alone can
 // pass the 60 s test timeout, so the first test would fail for no reason of
 // its own. Pay it once here with room to spare.
