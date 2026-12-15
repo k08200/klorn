@@ -42,7 +42,7 @@ import {
   visualOffset,
 } from "../../lib/swipe-gesture";
 
-/** Matches --motion-enter; the spring back and the exit slide. */
+/** Matches --motion-move; the spring back and the exit slide. */
 const SETTLE_MS = 200;
 
 export interface SwipeSide {

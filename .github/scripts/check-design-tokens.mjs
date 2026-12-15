@@ -29,8 +29,26 @@
  *                        role: text-role-page / title / head / body / label /
  *                        caption / mono (docs/design/design-language-v2.md
  *                        § Type roles). Pick by meaning, not nearest pixel.
- *   retired-auto-lane    `tier-auto` — the retired v1 AUTO lane's tokens stay
- *                        only for legacy Record<Tier, …> visuals.
+ *   retired-auto-lane    `tier-auto` — the retired v1 AUTO lane. Its tokens are
+ *                        gone from globals.css (Design System v3; a legacy
+ *                        AUTO row renders in QUEUE's colours). Zero allowance.
+ *   retired-token        the tokens Design System v3 retires
+ *                        (docs/design/redesign-2026-12/platform-design-system.md
+ *                        §3.1) used as a utility or a var(): the legacy slate
+ *                        ramp — ink-strong / ink-soft / ink-mid / ink-dim /
+ *                        ink-muted, line / line-soft / line-strong,
+ *                        surface-hover / surface-inset / surface-raised — and
+ *                        the static accent tints accent-light / accent-muted /
+ *                        accent-dim. They still resolve so existing screens
+ *                        render unchanged, but they are allowed NOWHERE new:
+ *                        a file outside the baseline gets zero, and a file in
+ *                        it may only lose uses (Wave 4 takes it to 0). Use
+ *                        ink / ink-2 / ink-3, hairline / hairline-control,
+ *                        surface-*, hover / pressed / selected.
+ *   retired-token-gone   v3 tokens already deleted from globals.css:
+ *                        `brand-cream*`, `brand-ink*`, `--motion-enter`,
+ *                        `--motion-exit`. Zero allowance — one would render
+ *                        unstyled.
  *   legacy-type          the retired P1 type steps (`text-display`, `text-title`,
  *                        `text-head`, `text-body`, `text-label`,
  *                        `text-caption`, any variant prefix), everywhere
@@ -80,6 +98,9 @@ const PALETTE =
   "slate|gray|zinc|neutral|stone|red|rose|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink";
 const UTILITY =
   "bg|text|border(?:-[trblxyse])?|ring(?:-offset)?|outline|divide|from|via|to|fill|stroke|shadow|decoration|placeholder|caret|accent";
+// Design System v3 retirements still defined in globals.css (burn-down).
+const RETIRED_TOKENS =
+  "ink-(?:strong|soft|mid|dim|muted)|line(?:-soft|-strong)?|surface-(?:hover|inset|raised)|accent-(?:light|muted|dim)";
 
 const RULES = [
   {
@@ -144,7 +165,24 @@ const RULES = [
     id: "retired-auto-lane",
     re: /tier-auto\b/g,
     applies: () => true,
-    hint: "AUTO is a retired v1 lane — never style new UI with it",
+    zeroAllowance: true,
+    hint: "AUTO is a retired v1 lane — a legacy AUTO row uses QUEUE's tier-queue tokens",
+  },
+  {
+    id: "retired-token",
+    re: new RegExp(
+      `(?<![\\w-])(?:(?:${UTILITY})-|--(?:color-)?)(?:${RETIRED_TOKENS})(?![\\w-])`,
+      "g",
+    ),
+    applies: () => true,
+    hint: "retired v3 token — ink / ink-2 / ink-3, hairline / hairline-control, surface-*, hover / pressed / selected, accent",
+  },
+  {
+    id: "retired-token-gone",
+    re: /(?<![\w-])(?:[\w-]+-)?(?:brand-(?:cream|ink)(?:-soft)?|motion-(?:enter|exit))(?![\w-])/g,
+    applies: () => true,
+    zeroAllowance: true,
+    hint: "removed in Design System v3 — use the v3 surface / ink tokens and --motion-state / move / sheet",
   },
 ];
 

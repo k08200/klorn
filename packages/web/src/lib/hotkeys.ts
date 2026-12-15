@@ -122,7 +122,9 @@ const laneDefs: HotkeyDef[] = LANE_HOTKEY_ORDER.map((lane, index) =>
 
 export const HOTKEYS: readonly HotkeyDef[] = [
   legacy("palette.toggle", "mod+k", "keys.palette"),
-  legacy("nav.briefing", "mod+b", "keys.briefing"),
+  // mod+J opens the Assistant (platform-design-system.md §6.1,
+  // `assistant.toggle`); mod+B (briefing) is retired — Briefing lives on Today.
+  legacy("assistant.toggle", "mod+j", "keys.assistant"),
   legacy("help.toggle", "mod+/", "keys.help"),
   triage({ id: "help.open", keys: "?", scopes: GLOBAL, labelKey: "keys.help", group: "general" }),
 
@@ -551,13 +553,24 @@ export function createHotkeyMatcher(defs: readonly HotkeyDef[] = HOTKEYS): Hotke
   };
 }
 
-/** Key caps for display: "mod+k" → ["⌘", "K"] on a Mac, ["Ctrl", "K"] elsewhere. */
+/**
+ * Key caps for display, per OS (platform-design-system.md §6): "mod+k" →
+ * ["⌘", "K"] on a Mac, ["Ctrl", "K"] elsewhere; "mod+shift+k" → ["⌘", "⇧",
+ * "K"] / ["Ctrl", "Shift", "K"]. Modifiers are Apple's symbols on a Mac and
+ * their names elsewhere.
+ */
 export function hotkeyCaps(keys: string, isMac: boolean): string[] {
-  const NAMED: Record<string, string> = { Escape: "Esc", Enter: "Enter" };
+  const NAMED: Record<string, string> = { Escape: "Esc", Enter: isMac ? "↩" : "Enter" };
+  const MODIFIERS: Record<string, readonly [mac: string, other: string]> = {
+    mod: ["⌘", "Ctrl"],
+    shift: ["⇧", "Shift"],
+    alt: ["⌥", "Alt"],
+    ctrl: ["⌃", "Ctrl"],
+  };
   return keys.split(" ").flatMap((chord) =>
     chord.split("+").map((part) => {
-      if (part === "mod") return isMac ? "⌘" : "Ctrl";
-      if (part === "shift") return "Shift";
+      const modifier = MODIFIERS[part];
+      if (modifier) return isMac ? modifier[0] : modifier[1];
       return NAMED[part] ?? (part.length === 1 ? part.toUpperCase() : part);
     }),
   );
