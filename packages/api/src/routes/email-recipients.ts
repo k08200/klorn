@@ -17,6 +17,7 @@ import type { FastifyInstance } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
 import { COMPOSE_V2_FLAGS } from "../config.js";
 import { prisma } from "../db.js";
+import { escapeLikePattern } from "../db-like.js";
 import { displayNameOf, extractEmailAddress } from "../mail/email-address.js";
 import { checkSendRecipient } from "../mail/outbound-message.js";
 import { cohortGate } from "./cohort-gate.js";
@@ -91,7 +92,7 @@ export async function findRecipients(
   limit: number,
   now: Date = new Date(),
 ): Promise<RecipientSuggestion[]> {
-  const contains = q ? { contains: q, mode: "insensitive" as const } : undefined;
+  const contains = q ? { contains: escapeLikePattern(q), mode: "insensitive" as const } : undefined;
   const [engaged, contacts, senders] = await Promise.all([
     prisma.contactEngagementScore.findMany({
       where: {
