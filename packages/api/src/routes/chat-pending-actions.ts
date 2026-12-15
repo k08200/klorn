@@ -182,7 +182,7 @@ export async function chatRoutes(app: FastifyInstance) {
         conversationId: string;
         status: string;
         toolName: string;
-        toolArgs: string;
+        toolArgs: string | Record<string, unknown> | null;
         reasoning: string | null;
         result: string | null;
         createdAt: Date;
@@ -249,7 +249,7 @@ export async function chatRoutes(app: FastifyInstance) {
         messageId: string;
         status: string;
         toolName: string;
-        toolArgs: string;
+        toolArgs: string | Record<string, unknown> | null;
         reasoning: string | null;
         result: string | null;
         createdAt: Date;

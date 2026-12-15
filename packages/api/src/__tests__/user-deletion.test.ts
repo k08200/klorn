@@ -30,7 +30,13 @@ const purgeUserObjects = vi.hoisted(() => vi.fn());
 vi.mock("../storage/runtime.js", () => ({ purgeUserObjects }));
 // Organization ownership handover (org/account-deletion.ts) has its own proof
 // in orgs-pg.test.ts; this file's prisma mock has no org tables.
-vi.mock("../org/account-deletion.js", () => ({ handOverOrgBeforeAccountDeletion: vi.fn() }));
+const handOverOrgBeforeAccountDeletion = vi.hoisted(() => vi.fn());
+vi.mock("../org/account-deletion.js", () => ({ handOverOrgBeforeAccountDeletion }));
+// The subscription cancel has its own proof in cancel-on-account-deletion.test.ts.
+const cancelSubscriptionBeforeAccountDeletion = vi.hoisted(() => vi.fn());
+vi.mock("../billing/cancel-on-account-deletion.js", () => ({
+  cancelSubscriptionBeforeAccountDeletion,
+}));
 
 const purgeUserData = vi.hoisted(() => vi.fn());
 const revokeUserAccess = vi.hoisted(() => vi.fn());
@@ -101,13 +107,28 @@ beforeEach(() => {
     calls.order.push("revoke");
     return [];
   });
+  cancelSubscriptionBeforeAccountDeletion.mockReset().mockImplementation(async () => {
+    calls.order.push("subscription");
+  });
+  handOverOrgBeforeAccountDeletion.mockReset().mockImplementation(async () => {
+    calls.order.push("org");
+  });
 });
 
 describe("deleteUserAndAllData (account deletion)", () => {
-  it("deletes the user's objects first, then the account", async () => {
+  it("cancels the subscription, then deletes the user's objects, then the account", async () => {
     await deleteUserAndAllData("user-1");
-    // Grants are read before the rows go and revoked at Google after.
-    expect(calls.order).toEqual(["storage", "collect", "database", "revoke"]);
+    // The subscription goes before anything that cannot be undone. Grants are
+    // read before the rows go and revoked at Google after.
+    expect(calls.order).toEqual([
+      "subscription",
+      "org",
+      "storage",
+      "collect",
+      "database",
+      "revoke",
+    ]);
+    expect(cancelSubscriptionBeforeAccountDeletion).toHaveBeenCalledWith("user-1");
     expect(revokeGoogleGrantsInBackground).toHaveBeenCalledWith("user-1", GRANTS);
     expect(purgeUserObjects).toHaveBeenCalledWith("user-1");
     expect(prisma.user.delete).toHaveBeenCalledWith({ where: { id: "user-1" } });
@@ -124,6 +145,16 @@ describe("deleteUserAndAllData (account deletion)", () => {
     });
     const ops = (prisma.$transaction.mock.calls[0]?.[0] as Array<{ op: string }>).map((o) => o.op);
     expect(ops).toEqual(["llmUsageLog.deleteMany", "waitlist.deleteMany", "user.delete"]);
+  });
+
+  it("keeps the account and everything in it when the subscription could not be cancelled", async () => {
+    cancelSubscriptionBeforeAccountDeletion.mockRejectedValue(new Error("paddle is down"));
+    await expect(deleteUserAndAllData("user-1")).rejects.toThrow("paddle is down");
+    expect(calls.order).toEqual([]);
+    expect(handOverOrgBeforeAccountDeletion).not.toHaveBeenCalled();
+    expect(purgeUserObjects).not.toHaveBeenCalled();
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(revokeGoogleGrantsInBackground).not.toHaveBeenCalled();
   });
 
   it("keeps the account when the objects could not be deleted", async () => {
@@ -157,6 +188,8 @@ describe("purgeAllUserData (data wipe that keeps the account)", () => {
     expect(revokeUserAccess).toHaveBeenCalledWith(TX, "user-1");
     expect(purgeUserData).toHaveBeenCalledWith(TX, "user-1");
     expect(purgeUserObjects).toHaveBeenCalledWith("user-1");
+    // The account stays, so its subscription does too.
+    expect(cancelSubscriptionBeforeAccountDeletion).not.toHaveBeenCalled();
   });
 
   it("locks the account row and records a pending wipe, clearing an older one", async () => {

@@ -182,7 +182,7 @@ describe("fetchGmailHistory — incremental gap-fill via the History API", () =>
       expect.objectContaining({
         userId: "me",
         startHistoryId: "1000",
-        historyTypes: ["messageAdded"],
+        historyTypes: ["messageAdded", "labelAdded", "labelRemoved"],
         labelId: "INBOX",
       }),
     );
@@ -207,13 +207,49 @@ describe("fetchGmailHistory — incremental gap-fill via the History API", () =>
     expect(result?.emails.map((e) => e.gmailId).sort()).toEqual(["dup", "other"]);
   });
 
+  it("returns label changes in history order, without the messages fetched in full", async () => {
+    // Read/star changes made in Gmail: a label event names the message and the
+    // labels added or removed; Gmail may or may not include the full label list.
+    historyListMock.mockResolvedValueOnce({
+      data: {
+        historyId: "3000",
+        history: [
+          { labelsRemoved: [{ message: { id: "r1" }, labelIds: ["UNREAD"] }] },
+          {
+            labelsAdded: [
+              { message: { id: "r2", labelIds: ["INBOX", "STARRED"] }, labelIds: ["STARRED"] },
+            ],
+          },
+          { messagesAdded: [{ message: { id: "new1" } }] },
+          // A message added in this slice is fetched in full, which is newer than
+          // any of its label events — so its events are left out.
+          { labelsAdded: [{ message: { id: "new1" }, labelIds: ["STARRED"] }] },
+          { labelsAdded: [{ message: { id: "r1" }, labelIds: ["UNREAD"] }] },
+        ],
+      },
+    });
+    getMock.mockImplementation(async ({ id }: { id: string }) => detailFor(id));
+
+    const { fetchGmailHistory } = await import("../mail/gmail-fetch.js");
+    const result = await fetchGmailHistory("user-1", "2999");
+
+    expect(result?.labelEvents).toEqual([
+      { gmailId: "r1", added: [], removed: ["UNREAD"], labelIds: null },
+      { gmailId: "r2", added: ["STARRED"], removed: [], labelIds: ["INBOX", "STARRED"] },
+      { gmailId: "r1", added: ["UNREAD"], removed: [], labelIds: null },
+    ]);
+    // A label change costs no extra Gmail request: only the added message is fetched.
+    expect(getMock).toHaveBeenCalledTimes(1);
+    expect(result?.emails.map((e) => e.gmailId)).toEqual(["new1"]);
+  });
+
   it("returns { expired, emails: [] } when startHistoryId aged out (404)", async () => {
     historyListMock.mockRejectedValue(httpError(404));
 
     const { fetchGmailHistory } = await import("../mail/gmail-fetch.js");
     const result = await fetchGmailHistory("user-1", "old-id");
 
-    expect(result).toEqual({ emails: [], newHistoryId: null, expired: true });
+    expect(result).toEqual({ emails: [], labelEvents: [], newHistoryId: null, expired: true });
     // An aged-out watermark is expected (Gmail's ~7-day retention) — never an error.
     expect(captureError).not.toHaveBeenCalled();
   });
