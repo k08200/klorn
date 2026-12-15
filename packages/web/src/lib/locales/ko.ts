@@ -3894,6 +3894,36 @@ const ko: Record<string, string> = {
   "nativePush.channel.pushBody":
     "지금 챙겨야 할 메일만 알려요. 알림에서 바로 나중에·급하지 않음·처리 완료를 고를 수 있어요.",
   "nativePush.channel.other": "기타 알림",
+  "mailV3.undoSend.title": "보내는 중",
+  "mailV3.undoSend.countdown": "{seconds}초 후",
+  "mailV3.undoSend.undo": "실행 취소",
+  "mailV3.undoSend.sent": "보냈어요.",
+  "mailV3.undoSend.cancelled": "보내기를 취소했어요. 메일은 쓰던 곳에 그대로 있어요.",
+  "mailV3.undoSend.tooLate": "이미 보내져서 취소할 수 없어요.",
+  "mailV3.undoSend.failed":
+    "보내기를 취소하지 못했어요. 보낸 편지함에서 발송 여부를 확인해 주세요.",
+  "mailV3.account.spoken": "계정: {name}",
+  "mailV3.lane.spoken": "{lane}, 전체 {total}개 중 안 읽음 {unread}개",
+  "mailV3.brief.title": "브리프",
+  "mailV3.brief.whyLane": "{lane}인 이유:",
+  "mailV3.brief.why": "이유:",
+  "mailV3.brief.suggested": "추천 답장",
+  "mailV3.brief.useReply": "이 답장 쓰기: {text}",
+  "mailV3.brief.suggesting": "추천 답장을 쓰는 중…",
+  "mailV3.brief.rateLimited": "요청이 너무 많아요. 1분 뒤에 다시 시도해 주세요.",
+  "mailV3.brief.pro": "추천 답장은 Pro 기능이에요.",
+  "mailV3.brief.suggest": "답장 추천받기",
+  "mailV3.brief.reviewNote":
+    "추천은 답장 칸에 채워져요. 직접 보내기 전에는 아무것도 보내지 않아요.",
+  "mailV3.from.label": "보내는 계정",
+  "mailV3.from.none": "보낼 수 있는 계정이 없어요",
+  "mailV3.from.reconnect": "이 계정으로 보내려면 다시 연결해 주세요",
+  "mailV3.compose.sendHint": "보내기 (Ctrl/⌘ + Enter)",
+  "mailV3.row.doneHint": "완료 (E)",
+  "mailV3.row.more": "더 보기",
+  "mailV3.more.conversations": "대화로 묶어 보기",
+  "mailV3.empty.next": "다음: {lane} · {count}",
+  "mailV3.split.resize": "메일 목록 너비 조절",
 };
 
 export default ko;

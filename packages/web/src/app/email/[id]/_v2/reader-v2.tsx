@@ -19,12 +19,19 @@
  * Reply · Later · Done sit on the bottom edge (reader-actions.tsx). There,
  * and on a half-folded screen, Reply opens the reply box in a sheet / the
  * bottom segment instead of inline (reply-composer.tsx, PR4).
+ *
+ * MAIL_V3 (`v3`, redesign 2026-12 mail.md §7.3 / §12 W3): the Brief sits on
+ * top of the message — summary, why this lane, suggested replies — and a
+ * suggestion fills the reply box (never sends). A held reply is announced by
+ * the undo-send toast, so the sheet's own "Sent" toast stays quiet. Absent
+ * while the flag is off.
  */
 
 import type { LiveTier } from "@klorn/contract";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
+import { MailBrief } from "../../../../components/mail/mail-brief";
 import MailHtmlBody from "../../../../components/mail-html-body";
 import { useToast } from "../../../../components/toast";
 import Button from "../../../../components/ui/button";
@@ -35,6 +42,7 @@ import { openAssistant } from "../../../../lib/assistant-ask";
 import { useT } from "../../../../lib/i18n";
 import { linkifyText } from "../../../../lib/linkify";
 import { useDisplayTimeZone } from "../../../../lib/use-time-zone";
+import { pushWhy } from "../../../today/brief-model";
 import { BackIcon, ChevronDownIcon, ChevronUpIcon } from "../../_v2/icons";
 import { DONE_KEYS, type MailEntry } from "../../_v2/mail-cleanup-model";
 import type { ReminderKey } from "../../_v2/reminders";
@@ -105,6 +113,13 @@ export interface ReaderV2Props {
   unsubscribeInHeader: boolean;
   onRemind: (key: ReminderKey) => void;
   slots: ReaderSlots;
+  /** MAIL_V3: the Brief and the undo-send handoff; absent while the flag is off. */
+  v3?: ReaderV3 | null;
+}
+
+export interface ReaderV3 {
+  /** A suggested reply goes into the reply box (never sent from here). */
+  onUseReply: (text: string) => void;
 }
 
 interface TopBarProps extends ReaderV2Props {
@@ -305,7 +320,8 @@ export function ReaderV2(props: ReaderV2Props) {
   useEffect(() => {
     if (sentCount === 0 || !composing) return;
     setReplyOpen(false);
-    toast(t("compose.toast.sent"), "success");
+    // MAIL_V3: a held reply is announced by the undo-send toast instead.
+    if (!props.v3) toast(t("compose.toast.sent"), "success");
   }, [sentCount]);
   const moveLane = (lane: LiveTier) => {
     if (current && tier) {
@@ -405,6 +421,20 @@ export function ReaderV2(props: ReaderV2Props) {
             }
           />
           <ReaderActionsRow {...actions} />
+          {props.v3 && (
+            <MailBrief
+              emailId={current.id}
+              summary={current.summary}
+              why={reader.context ? pushWhy(reader.context) : null}
+              lane={tier}
+              needsReply={current.needsReply === true}
+              isDemo={actions.isDemo}
+              onUseReply={(text) => {
+                props.v3?.onUseReply(text);
+                if (composing) setReplyOpen(true);
+              }}
+            />
+          )}
 
           {/* Columns by the reader's own width (the split view makes it narrower
               than the viewport). Only this grid is a container: containment on

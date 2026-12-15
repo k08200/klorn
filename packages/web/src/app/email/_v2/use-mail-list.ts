@@ -22,6 +22,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo } from "react";
+import { withConversations } from "../../../components/mail/mail-v3-model";
 import { apiFetch } from "../../../lib/api";
 import { queryKeys } from "../../../lib/query-keys";
 import { captureClientError } from "../../../lib/sentry";
@@ -47,15 +48,24 @@ interface ListPage {
 type ListData = InfiniteData<ListPage, number>;
 
 const NO_PAGES: ListPage[] = [];
+const NO_INBOXES: InboxesResponse["inboxes"] = [];
 
 /** Under `queryKeys.email.all`, so every existing invalidation reaches v2 too. */
 const v2Keys = {
-  list: (view: ListView) => [...queryKeys.email.all, "v2", "list", view] as const,
+  list: (view: ListView, conversations: boolean) =>
+    [
+      ...queryKeys.email.all,
+      "v2",
+      "list",
+      view,
+      conversations ? "conversations" : "messages",
+    ] as const,
   laneCounts: (account: string) => [...queryKeys.email.all, "v2", "lane-counts", account] as const,
 };
 
-async function fetchPage(view: ListView, page: number): Promise<ListPage> {
-  const path = listRequestPath(view, page);
+async function fetchPage(view: ListView, page: number, conversations: boolean): Promise<ListPage> {
+  // MAIL_V3 conversation view: the same lane page, one row per thread (threads=1).
+  const path = withConversations(listRequestPath(view, page), view, conversations);
   try {
     if (view.filter === "threads") {
       const data = await apiFetch<EmailThreadListResponse>(path);
@@ -83,14 +93,18 @@ async function fetchPage(view: ListView, page: number): Promise<ListPage> {
   }
 }
 
-export function useMailList(view: ListView) {
+/**
+ * `conversations` (MAIL_V3 only, default false): group the lane page by thread
+ * (mail-v3-model.ts withConversations). False sends exactly the v2 request.
+ */
+export function useMailList(view: ListView, conversations = false) {
   const queryClient = useQueryClient();
   const { lane, account, filter, search } = view;
   // A stable object per view, so the query key and the callbacks below only
   // change when the view does.
   const key = useMemo(
-    () => v2Keys.list({ lane, account, filter, search }),
-    [lane, account, filter, search],
+    () => v2Keys.list({ lane, account, filter, search }, conversations),
+    [lane, account, filter, search, conversations],
   );
 
   const inboxesQuery = useQuery({
@@ -116,7 +130,8 @@ export function useMailList(view: ListView) {
     queryKey: key,
     refetchInterval: LIST_POLL_MS,
     initialPageParam: 1,
-    queryFn: ({ pageParam }) => fetchPage({ lane, account, filter, search }, pageParam),
+    queryFn: ({ pageParam }) =>
+      fetchPage({ lane, account, filter, search }, pageParam, conversations),
     getNextPageParam: (last) => (last.page * PAGE_SIZE < last.total ? last.page + 1 : undefined),
   });
 
@@ -171,7 +186,11 @@ export function useMailList(view: ListView) {
     loadingMore: listQuery.isFetchingNextPage,
     loadMore: () => void listQuery.fetchNextPage(),
     counts: countsQuery.data?.counts ?? null,
+    /** False until the first lane counts have arrived (MAIL_V3 picks the entry lane then). */
+    countsLoaded: countsQuery.isSuccess,
     accounts,
+    /** The raw inboxes, labels included (MAIL_V3 account chips). */
+    inboxes: inboxesQuery.data?.inboxes ?? NO_INBOXES,
     refresh,
     patchRows,
     restoreRows,

@@ -14,11 +14,22 @@
  *
  * In the split the list's own hotkeys stand down while a mail is open, so the
  * reader's J / K / E are the only ones listening.
+ *
+ * MAIL_V3 (redesign 2026-12, mail.md §6.1 / §12 W2): the split is the v3
+ * SplitPane — a draggable, keyboard-resizable list width remembered as
+ * `klorn.split.mail` — and the undo-send toast is mounted here, so a held send
+ * can be taken back from the list or the reader alike. The layout waits for
+ * the width query to resolve before it renders (one frame), so the reader is
+ * never mounted outside the split and then again inside it.
  */
 
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { mailV3On } from "../../components/mail/mail-v3-model";
+import { UndoSendToast } from "../../components/mail/undo-send-toast";
+import { useMediaMatch } from "../../components/mail/use-media-match";
 import EmptyState from "../../components/ui/empty-state";
+import { SplitPane } from "../../components/ui/split-pane";
 import { useAuth } from "../../lib/auth";
 import { useT } from "../../lib/i18n";
 import { mailReaderId } from "../../lib/mail-routes";
@@ -28,7 +39,62 @@ import { MailV2 } from "./_v2/mail-v2";
 // From the rail step (globals.css, --breakpoint-rail), or on a hinge.
 const SPLIT_QUERY = "(min-width: 37.5rem), (horizontal-viewport-segments: 2)";
 
+/** The v3 list column: 440px by default, 280–640px by drag or arrow keys. */
+const V3_LIST = { defaultSize: 440, min: 280, max: 640 } as const;
+
 export default function EmailLayout({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  if (mailV3On(user)) return <EmailLayoutV3>{children}</EmailLayoutV3>;
+  return <EmailLayoutV2>{children}</EmailLayoutV2>;
+}
+
+function EmailLayoutV3({ children }: { children: ReactNode }) {
+  const { t } = useT();
+  const pathname = usePathname() ?? "";
+  const wide = useMediaMatch(SPLIT_QUERY);
+  const selectedId = mailReaderId(pathname);
+  const splitRoute = pathname === "/email" || selectedId !== null;
+  if (wide === null) return <UndoSendToast />;
+  if (!wide || !splitRoute) {
+    return (
+      <>
+        {children}
+        <UndoSendToast />
+      </>
+    );
+  }
+  return (
+    <div className="mail-split flex min-h-0">
+      <SplitPane
+        storageKey="mail"
+        defaultSize={V3_LIST.defaultSize}
+        min={V3_LIST.min}
+        max={V3_LIST.max}
+        label={t("mailV3.split.resize")}
+        className="h-full w-full flex-1"
+        start={
+          <section
+            data-mail-scroll
+            className="h-full overflow-y-auto border-r border-hairline bg-surface-panel pb-[var(--main-clear,0px)]"
+          >
+            <MailV2 pane={{ selectedId }} />
+          </section>
+        }
+        end={
+          <div
+            data-reader-scroll
+            className="h-full min-w-0 overflow-y-auto bg-surface-app pb-[var(--main-clear,0px)]"
+          >
+            {selectedId ? children : <SplitEmpty />}
+          </div>
+        }
+      />
+      <UndoSendToast />
+    </div>
+  );
+}
+
+function EmailLayoutV2({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? "";
   const { user } = useAuth();
   const wide = useMediaQuery(SPLIT_QUERY);
