@@ -1,5 +1,5 @@
 import Fastify from "fastify";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { signToken } from "../auth.js";
 
 // The chat conversation surface: free-tier accessible (requireAppAccess, not
@@ -71,6 +71,13 @@ vi.mock("../db.js", () => {
 
 const TOKEN = signToken({ userId: "user-1", email: "t@e.com" });
 const auth = () => ({ authorization: `Bearer ${TOKEN}` });
+
+// Cold-importing the route pulls in most of the api; under load that alone can
+// pass the 60 s test timeout, so the first test would fail for no reason of
+// its own. Pay it once here with room to spare.
+beforeAll(async () => {
+  await import("../routes/chat-conversations.js");
+}, 180_000);
 
 async function buildApp() {
   const { chatConversationRoutes } = await import("../routes/chat-conversations.js");
