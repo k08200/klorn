@@ -18,6 +18,18 @@ describe("htmlToPlainText", () => {
     expect(text).toContain("https://huggingface.co/email_confirmation/abc");
   });
 
+  it("keeps every word after a link (regression: text after the first <a> vanished)", () => {
+    const text = htmlToPlainText(
+      '<p>Status: <a href="https://jobs.example.com/42">view <b>status</b></a> today</p>' +
+        '<p>Next steps follow.</p><a href="javascript:x">bad</a> end &lt;a&gt;',
+    );
+    expect(text).toMatch(/Status:\s+https:\/\/jobs\.example\.com\/42\s+today/);
+    expect(text).toContain("Next steps follow.");
+    expect(text).toMatch(/end <a>$/);
+    expect(text).not.toContain("javascript");
+    expect(text).not.toContain("</a>");
+  });
+
   it("drops javascript: and data: link targets", () => {
     const text = htmlToPlainText(
       '<a href="javascript:alert(1)">x</a><a href="data:text/html,hi">y</a>',

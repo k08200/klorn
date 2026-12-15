@@ -1,5 +1,5 @@
-import type { LinkedCalendarAccount } from "@prisma/client";
-import { google } from "googleapis";
+import type { LinkedCalendarAccount, Prisma } from "@prisma/client";
+import { type gmail_v1, google } from "googleapis";
 import { MULTI_INBOX_SYNC_ENABLED } from "../config.js";
 import { decryptOptional, decryptToken, encryptOptional, encryptToken } from "../crypto-tokens.js";
 import { prisma } from "../db.js";
@@ -11,8 +11,18 @@ import {
 import { spamIntakeEnabled } from "../ops/feature-flags.js";
 import { classifyFailure, type ProviderFailureCode } from "../public-failure.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
+import { Semaphore } from "../semaphore.js";
 import { captureError } from "../sentry.js";
 import { wrapUntrusted } from "../untrusted.js";
+import { findUserEmail } from "./email-lookup.js";
+import { type ParsedMailQuery, parseMailQuery, searchLocalMail } from "./mail-local-search.js";
+import {
+  type BodyFormat,
+  capText,
+  extractGmailText,
+  headerValue,
+  storedBodyText,
+} from "./mime-text.js";
 import {
   buildPlainTextRawEmail,
   checkSendRecipient,
@@ -943,78 +953,674 @@ export async function markInboxForReconnect(
   else await markGoogleTokenForReconnect(userId);
 }
 
-// Gmail tool functions for Eve
+// ── Assistant read tools (list_emails / read_email / read_thread) ───────────
+//
+// These answer questions about the user's mail across EVERY connected inbox:
+// the primary Google account, each linked Gmail account (searched live through
+// its own OAuth client — never the primary's), and the mailboxes Klorn mirrors
+// locally (IMAP presets, Outlook, the Klorn address), searched in the database.
+// A failure on one account is reported in `accounts[]` and never fails the call.
 
-export async function listEmails(userId: string, maxResults = 10, query?: string) {
-  const auth = await getAuthedClient(userId);
-  if (!auth) return { error: "Gmail not connected. Please connect your Gmail first." };
+type OAuthClient = InstanceType<typeof google.auth.OAuth2>;
 
-  const gmail = google.gmail({ version: "v1", auth });
-  const q = query?.trim();
-  const res = await gmail.users.messages.list({
-    userId: "me",
-    maxResults,
-    labelIds: ["INBOX"],
-    ...(q ? { q } : {}),
-  });
-
-  const messages = res.data.messages || [];
-  const emails = [];
-
-  for (const msg of messages.slice(0, maxResults)) {
-    const detail = await gmail.users.messages.get({
-      userId: "me",
-      id: msg.id ?? "",
-      format: "metadata",
-      metadataHeaders: ["From", "Subject", "Date"],
-    });
-
-    const headers = detail.data.payload?.headers || [];
-    emails.push({
-      id: msg.id,
-      from: headers.find((h) => h.name === "From")?.value || "",
-      subject: wrapUntrusted(headers.find((h) => h.name === "Subject")?.value, "email:subject"),
-      date: headers.find((h) => h.name === "Date")?.value || "",
-      snippet: wrapUntrusted(detail.data.snippet, "email:snippet"),
-      // Gmail's labelIds carries CATEGORY_PROMOTIONS / CATEGORY_UPDATES /
-      // UNREAD / IMPORTANT — high-signal hints for the classifier.
-      labels: detail.data.labelIds || [],
-    });
-  }
-
-  return { emails };
+/** One connected mailbox the read tools can search or read from. */
+interface MailAccountRef {
+  /** LinkedInboxAccount id; null = the primary Google account. */
+  linkedInboxAccountId: string | null;
+  /** The mailbox address, as the tool results label it. */
+  email: string;
+  provider: string;
+  /** true = searched/read live through the Gmail API; false = the local mirror. */
+  live: boolean;
+  /** Gmail accounts only: the OAuth client, or null when its token is unusable. */
+  client: OAuthClient | null;
 }
 
-export async function readEmail(userId: string, emailId: string) {
-  const auth = await getAuthedClient(userId);
-  if (!auth) return { error: "Gmail not connected." };
+export interface MailAccountStatus {
+  account: string;
+  provider: string;
+  status: "ok" | "error";
+  count: number;
+  error?: string;
+  note?: string;
+}
 
-  const gmail = google.gmail({ version: "v1", auth });
-  const res = await gmail.users.messages.get({
-    userId: "me",
-    id: emailId,
-    format: "full",
-  });
+export interface ListedEmail {
+  id: string;
+  threadId: string | null;
+  account: string;
+  from: string;
+  to: string;
+  subject: string;
+  date: string;
+  snippet: string;
+  labels: string[];
+}
 
-  const headers = res.data.payload?.headers || [];
-  const parts = res.data.payload?.parts || [];
+/** Hard ceiling on list_emails results (the tool advertises 50). */
+export const LIST_EMAILS_MAX = 50;
+/** Concurrent messages.get calls for one list_emails, across all accounts. */
+const LIST_DETAIL_CONCURRENCY = 6;
+/** read_email body cap, in characters. */
+export const READ_BODY_MAX_CHARS = 20_000;
+/** read_thread keeps the newest this-many messages. */
+export const THREAD_MAX_MESSAGES = 25;
+/** read_thread total body budget, shared by its messages. */
+const THREAD_TOTAL_BODY_CHARS = 48_000;
+const THREAD_MESSAGE_MIN_CHARS = 1_500;
+const THREAD_MESSAGE_MAX_CHARS = 8_000;
 
-  let body = "";
-  const textPart = parts.find((p) => p.mimeType === "text/plain");
-  if (textPart?.body?.data) {
-    body = Buffer.from(textPart.body.data, "base64").toString("utf-8");
-  } else if (res.data.payload?.body?.data) {
-    body = Buffer.from(res.data.payload.body.data, "base64").toString("utf-8");
+const PRIMARY_LABEL = "primary";
+
+/** Every mailbox the user has connected, primary first, in link order. */
+async function listMailAccounts(userId: string): Promise<MailAccountRef[]> {
+  const [primaryToken, linkedRows] = await Promise.all([
+    prisma.userToken.findFirst({
+      where: { userId, provider: "google" },
+      select: { googleEmail: true },
+    }),
+    prisma.linkedInboxAccount.findMany({ where: { userId }, orderBy: { createdAt: "asc" } }),
+  ]);
+  const accounts: MailAccountRef[] = [];
+  if (primaryToken) {
+    accounts.push({
+      linkedInboxAccountId: null,
+      email: primaryToken.googleEmail || PRIMARY_LABEL,
+      provider: "GOOGLE",
+      live: true,
+      client: await getAuthedClient(userId),
+    });
+  }
+  for (const row of linkedRows ?? []) {
+    const isGoogle = row.provider === "GOOGLE";
+    accounts.push({
+      linkedInboxAccountId: row.id,
+      email: row.email,
+      provider: row.provider,
+      live: isGoogle,
+      // Same per-row builder the sync fan-out uses: an unusable token flags
+      // only THIS linked row for reconnect and yields null.
+      client: isGoogle ? buildInboxOAuthClient(row, userId) : null,
+    });
+  }
+  return accounts;
+}
+
+/**
+ * The accounts an `account` hint names: "primary", an exact address, part of an
+ * address ("usc.edu", "naver"), or a provider name ("icloud"). Empty = no match.
+ */
+function matchAccounts(accounts: MailAccountRef[], hint: string): MailAccountRef[] {
+  const h = hint.trim().toLowerCase();
+  if (!h) return accounts;
+  if (h === PRIMARY_LABEL) return accounts.filter((a) => a.linkedInboxAccountId === null);
+  const exact = accounts.filter((a) => a.email.toLowerCase() === h);
+  if (exact.length > 0) return exact;
+  const partial = accounts.filter((a) => a.email.toLowerCase().includes(h));
+  if (partial.length > 0) return partial;
+  return accounts.filter((a) => a.provider.toLowerCase() === h);
+}
+
+/** `accounts` with the ones `hint` names moved to the front. */
+function preferAccounts(accounts: MailAccountRef[], hint?: string): MailAccountRef[] {
+  if (!hint?.trim()) return accounts;
+  const preferred = matchAccounts(accounts, hint);
+  return [...preferred, ...accounts.filter((a) => !preferred.includes(a))];
+}
+
+function httpStatus(err: unknown): number | undefined {
+  const e = err as { response?: { status?: number }; code?: unknown; status?: unknown };
+  const status = e.response?.status ?? e.code ?? e.status;
+  return typeof status === "number" ? status : undefined;
+}
+
+/** 404/410 = gone; 400 = an id this account doesn't recognize (another account's id). */
+function isMissingOnAccount(err: unknown): boolean {
+  if (isGoogleNotFoundError(err)) return true;
+  return httpStatus(err) === 400;
+}
+
+const RECONNECT_ERROR = "This Gmail account needs to be reconnected.";
+
+/** Auth failure → flag the RIGHT account (linked row or primary) for reconnect. */
+async function noteGmailAuthFailure(userId: string, account: MailAccountRef): Promise<void> {
+  try {
+    await markInboxForReconnect(userId, account.linkedInboxAccountId);
+  } catch (err) {
+    logDbFailure("[gmail] read-tool reconnect flag failed", err, { ids: { userId } });
+  }
+}
+
+function timestampOf(internalDate: string | null | undefined, dateHeader: string): number {
+  const fromInternal = Number(internalDate);
+  if (Number.isFinite(fromInternal) && fromInternal > 0) return fromInternal;
+  const parsed = Date.parse(dateHeader);
+  return Number.isNaN(parsed) ? 0 : parsed;
+}
+
+type TimedEmail = ListedEmail & { ts: number };
+
+interface AccountListing {
+  emails: TimedEmail[];
+  status: MailAccountStatus;
+}
+
+function failedListing(account: MailAccountRef, error: string): AccountListing {
+  return {
+    emails: [],
+    status: {
+      account: account.email,
+      provider: account.provider,
+      status: "error",
+      count: 0,
+      error,
+    },
+  };
+}
+
+async function listGmailAccount(
+  userId: string,
+  account: MailAccountRef,
+  max: number,
+  q: string | undefined,
+  sem: Semaphore,
+): Promise<AccountListing> {
+  if (!account.client) return failedListing(account, RECONNECT_ERROR);
+  const gmail = google.gmail({ version: "v1", auth: account.client });
+  try {
+    // No query → the inbox, as before. A query searches like Gmail's own search
+    // box (every folder but spam/trash), so in:sent / in:anywhere / to: work;
+    // forcing labelIds INBOX here made every sent-mail search return nothing.
+    const res = await gmail.users.messages.list({
+      userId: "me",
+      maxResults: max,
+      ...(q ? { q } : { labelIds: ["INBOX"] }),
+    });
+    const ids = (res.data.messages ?? [])
+      .map((m) => m.id)
+      .filter((id): id is string => Boolean(id))
+      .slice(0, max);
+    const fetched = await Promise.all(
+      ids.map((id) =>
+        sem.run(async (): Promise<TimedEmail | null> => {
+          try {
+            const detail = await gmail.users.messages.get({
+              userId: "me",
+              id,
+              format: "metadata",
+              metadataHeaders: ["From", "To", "Cc", "Subject", "Date"],
+            });
+            const headers = detail.data.payload?.headers ?? [];
+            const date = headerValue(headers, "Date");
+            return {
+              id,
+              threadId: detail.data.threadId ?? null,
+              account: account.email,
+              from: headerValue(headers, "From"),
+              to: headerValue(headers, "To"),
+              subject: wrapUntrusted(headerValue(headers, "Subject"), "email:subject"),
+              date,
+              snippet: wrapUntrusted(detail.data.snippet, "email:snippet"),
+              // Gmail's labelIds carries SENT / INBOX / UNREAD / CATEGORY_* —
+              // tells the model which side of a conversation a hit is on.
+              labels: detail.data.labelIds ?? [],
+              ts: timestampOf(detail.data.internalDate, date),
+            };
+          } catch (err) {
+            // Deleted between list and get: skip. Auth: abort this account.
+            if (isGoogleNotFoundError(err)) return null;
+            if (isGoogleAuthError(err)) throw err;
+            logDbFailure("[gmail] list_emails detail skipped", err, { ids: { userId } });
+            return null;
+          }
+        }),
+      ),
+    );
+    const emails = fetched.filter((e): e is TimedEmail => e !== null);
+    return {
+      emails,
+      status: {
+        account: account.email,
+        provider: account.provider,
+        status: "ok",
+        count: emails.length,
+      },
+    };
+  } catch (err) {
+    if (isGoogleAuthError(err)) {
+      await noteGmailAuthFailure(userId, account);
+      return failedListing(account, RECONNECT_ERROR);
+    }
+    logDbFailure("[gmail] list_emails account search failed", err, { ids: { userId } });
+    return failedListing(account, "Search failed for this inbox; try again shortly.");
+  }
+}
+
+async function listLocalAccount(
+  userId: string,
+  account: MailAccountRef,
+  max: number,
+  parsed: ParsedMailQuery,
+): Promise<AccountListing> {
+  const linkedId = account.linkedInboxAccountId;
+  if (!linkedId) return failedListing(account, "Not searchable.");
+  const notes: string[] = [];
+  if (parsed.folder === "sent") {
+    notes.push("Sent mail is not synced for this inbox; only received mail is searchable.");
+  }
+  if (parsed.ignored.length > 0) {
+    notes.push(
+      `Ignored search operators not supported for this inbox: ${parsed.ignored.join(" ")}`,
+    );
+  }
+  try {
+    const rows = await searchLocalMail(userId, linkedId, parsed, max);
+    const emails: TimedEmail[] = rows.map((row) => ({
+      id: row.id,
+      threadId: row.threadId,
+      account: account.email,
+      from: row.from,
+      to: row.to,
+      subject: wrapUntrusted(row.subject, "email:subject"),
+      date: row.receivedAt.toISOString(),
+      snippet: wrapUntrusted(row.snippet, "email:snippet"),
+      labels: row.labels,
+      ts: row.receivedAt.getTime(),
+    }));
+    return {
+      emails,
+      status: {
+        account: account.email,
+        provider: account.provider,
+        status: "ok",
+        count: emails.length,
+        ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
+      },
+    };
+  } catch (err) {
+    logDbFailure("[gmail] list_emails local search failed", err, { ids: { userId } });
+    return failedListing(account, "Search failed for this inbox; try again shortly.");
+  }
+}
+
+function clampListMax(maxResults: number): number {
+  const n = Number.isFinite(maxResults) ? Math.floor(maxResults) : 10;
+  return Math.min(Math.max(n, 1), LIST_EMAILS_MAX);
+}
+
+/**
+ * Search (or, with no query, list the inbox of) every connected mailbox, merged
+ * newest first and tagged with the account each hit came from. `query` uses
+ * Gmail search syntax; `opts.account` restricts to the mailbox(es) it names.
+ */
+export async function listEmails(
+  userId: string,
+  maxResults = 10,
+  query?: string,
+  opts: { account?: string } = {},
+): Promise<
+  | { error: string; accounts?: MailAccountStatus[] }
+  | { emails: ListedEmail[]; accounts: MailAccountStatus[]; query?: string }
+> {
+  const max = clampListMax(maxResults);
+  const q = query?.trim() || undefined;
+  const all = await listMailAccounts(userId);
+  if (all.length === 0) {
+    return { error: "No mail account connected. Please connect Gmail or another inbox first." };
+  }
+  const accounts = opts.account?.trim() ? matchAccounts(all, opts.account) : all;
+  if (accounts.length === 0) {
+    return {
+      error: `No connected inbox matches "${opts.account}". Connected inboxes: ${all.map((a) => a.email).join(", ")}`,
+    };
   }
 
+  const parsed = parseMailQuery(q);
+  const sem = new Semaphore(LIST_DETAIL_CONCURRENCY);
+  const listings = await Promise.all(
+    accounts.map((account) =>
+      account.live
+        ? listGmailAccount(userId, account, max, q, sem)
+        : listLocalAccount(userId, account, max, parsed),
+    ),
+  );
+  const statuses = listings.map((l) => l.status);
+  if (statuses.every((s) => s.status === "error")) {
+    return { error: "Could not search any connected inbox.", accounts: statuses };
+  }
+  const emails = listings
+    .flatMap((l) => l.emails)
+    .sort((a, b) => b.ts - a.ts)
+    .slice(0, max)
+    .map(({ ts: _ts, ...email }) => email);
+  return { emails, accounts: statuses, ...(q ? { query: q } : {}) };
+}
+
+/** One message as the read tools return it (subject/body wrapped as untrusted). */
+export interface MessageView {
+  id: string;
+  threadId: string | null;
+  from: string;
+  to: string;
+  cc: string;
+  date: string;
+  subject: string;
+  labels: string[];
+  /** true when the user sent it (Gmail SENT label). */
+  sent: boolean;
+  attachments: string[];
+  body: string;
+  bodyFormat: BodyFormat;
+  truncated: boolean;
+}
+
+function gmailMessageView(message: gmail_v1.Schema$Message, maxChars: number): MessageView {
+  const headers = message.payload?.headers ?? [];
+  const extracted = extractGmailText(message.payload);
+  const capped = capText(extracted.text, maxChars);
+  const labels = message.labelIds ?? [];
+  const internal = Number(message.internalDate);
+  const date =
+    headerValue(headers, "Date") ||
+    (Number.isFinite(internal) && internal > 0 ? new Date(internal).toISOString() : "");
   return {
-    id: emailId,
-    from: headers.find((h) => h.name === "From")?.value || "",
-    to: headers.find((h) => h.name === "To")?.value || "",
-    subject: wrapUntrusted(headers.find((h) => h.name === "Subject")?.value, "email:subject"),
-    date: headers.find((h) => h.name === "Date")?.value || "",
-    body: wrapUntrusted(body, "email:body"),
+    id: message.id ?? "",
+    threadId: message.threadId ?? null,
+    from: headerValue(headers, "From"),
+    to: headerValue(headers, "To"),
+    cc: headerValue(headers, "Cc"),
+    date,
+    subject: wrapUntrusted(headerValue(headers, "Subject"), "email:subject"),
+    labels,
+    sent: labels.includes("SENT"),
+    attachments: extracted.attachments,
+    body: wrapUntrusted(capped.text, "email:body"),
+    bodyFormat: extracted.format,
+    truncated: capped.truncated,
   };
+}
+
+const STORED_ROW_SELECT = {
+  id: true,
+  gmailId: true,
+  threadId: true,
+  linkedInboxAccountId: true,
+  from: true,
+  to: true,
+  cc: true,
+  subject: true,
+  body: true,
+  htmlBody: true,
+  labels: true,
+  receivedAt: true,
+  attachments: { select: { filename: true }, take: 30 },
+} satisfies Prisma.EmailMessageSelect;
+
+type StoredRow = Prisma.EmailMessageGetPayload<{ select: typeof STORED_ROW_SELECT }>;
+
+function storedMessageView(row: StoredRow, maxChars: number): MessageView {
+  const stored = storedBodyText(row.body, row.htmlBody);
+  const capped = capText(stored.text, maxChars);
+  const labels = row.labels ?? [];
+  return {
+    id: row.id,
+    threadId: row.threadId,
+    from: row.from,
+    to: row.to,
+    cc: row.cc ?? "",
+    date: row.receivedAt.toISOString(),
+    subject: wrapUntrusted(row.subject, "email:subject"),
+    labels,
+    sent: labels.includes("SENT"),
+    attachments: (row.attachments ?? []).map((a) => a.filename),
+    body: wrapUntrusted(capped.text, "email:body"),
+    bodyFormat: stored.format,
+    truncated: capped.truncated,
+  };
+}
+
+type GmailFetch<T> = { ok: true; value: T } | { ok: false; reason: "missing" | "auth" | "error" };
+
+async function gmailCall<T>(
+  userId: string,
+  account: MailAccountRef,
+  call: (gmail: gmail_v1.Gmail) => Promise<T>,
+): Promise<GmailFetch<T>> {
+  if (!account.client) return { ok: false, reason: "auth" };
+  try {
+    return { ok: true, value: await call(google.gmail({ version: "v1", auth: account.client })) };
+  } catch (err) {
+    if (isGoogleAuthError(err)) {
+      await noteGmailAuthFailure(userId, account);
+      return { ok: false, reason: "auth" };
+    }
+    if (isMissingOnAccount(err)) return { ok: false, reason: "missing" };
+    logDbFailure("[gmail] read tool fetch failed", err, { ids: { userId } });
+    return { ok: false, reason: "error" };
+  }
+}
+
+function fetchGmailMessage(userId: string, account: MailAccountRef, id: string) {
+  return gmailCall(userId, account, async (gmail) => {
+    const res = await gmail.users.messages.get({ userId: "me", id, format: "full" });
+    return res.data;
+  });
+}
+
+const STALE_COPY_NOTE: Record<"missing" | "auth" | "error", string> = {
+  missing:
+    "This message is no longer in the mailbox (deleted or moved); showing Klorn's synced copy.",
+  auth: "This account needs to be reconnected; showing Klorn's synced copy.",
+  error: "The mailbox could not be reached; showing Klorn's synced copy.",
+};
+
+/**
+ * The full content of one email, from the mailbox it belongs to. A message in
+ * Klorn's mirror is read from its own account (a linked Gmail inbox through its
+ * own client; an IMAP/Outlook/Klorn mailbox from the synced copy). An id Klorn
+ * never synced (sent mail, older mail, a search hit) is looked up live in each
+ * Gmail account, the `opts.account` one first.
+ */
+export async function readEmail(
+  userId: string,
+  emailId: string,
+  opts: { account?: string } = {},
+): Promise<
+  | { error: string }
+  | (MessageView & { account: string; provider: string; source: "live" | "synced"; note?: string })
+> {
+  const id = emailId.trim();
+  if (!id) return { error: "email_id is required." };
+  const [row, accounts] = await Promise.all([
+    findUserEmail(userId, id, STORED_ROW_SELECT),
+    listMailAccounts(userId),
+  ]);
+
+  if (row) {
+    const account = accounts.find((a) => a.linkedInboxAccountId === row.linkedInboxAccountId);
+    let note: string | undefined;
+    if (account?.live) {
+      const live = await fetchGmailMessage(userId, account, row.gmailId);
+      if (live.ok) {
+        return {
+          ...gmailMessageView(live.value, READ_BODY_MAX_CHARS),
+          account: account.email,
+          provider: account.provider,
+          source: "live",
+        };
+      }
+      note = STALE_COPY_NOTE[live.reason];
+    }
+    return {
+      ...storedMessageView(row, READ_BODY_MAX_CHARS),
+      account: account?.email ?? (row.linkedInboxAccountId ? "unlinked inbox" : PRIMARY_LABEL),
+      provider: account?.provider ?? "GOOGLE",
+      source: "synced",
+      ...(note ? { note } : {}),
+    };
+  }
+
+  const candidates = preferAccounts(
+    accounts.filter((a) => a.live),
+    opts.account,
+  );
+  if (candidates.length === 0) return { error: "Email not found." };
+  for (const account of candidates) {
+    const live = await fetchGmailMessage(userId, account, id);
+    if (live.ok) {
+      return {
+        ...gmailMessageView(live.value, READ_BODY_MAX_CHARS),
+        account: account.email,
+        provider: account.provider,
+        source: "live",
+      };
+    }
+  }
+  return { error: "Email not found in any connected inbox." };
+}
+
+export interface ThreadView {
+  threadId: string | null;
+  account: string;
+  provider: string;
+  source: "live" | "synced";
+  /** Messages in the conversation (before the THREAD_MAX_MESSAGES cut). */
+  messageCount: number;
+  omittedOlderMessages: number;
+  messages: MessageView[];
+  note?: string;
+}
+
+function threadBudget(count: number): number {
+  if (count <= 0) return THREAD_MESSAGE_MAX_CHARS;
+  const share = Math.floor(THREAD_TOTAL_BODY_CHARS / count);
+  return Math.min(Math.max(share, THREAD_MESSAGE_MIN_CHARS), THREAD_MESSAGE_MAX_CHARS);
+}
+
+function gmailThreadView(thread: gmail_v1.Schema$Thread, account: MailAccountRef): ThreadView {
+  const all = [...(thread.messages ?? [])].sort(
+    (a, b) => Number(a.internalDate ?? 0) - Number(b.internalDate ?? 0),
+  );
+  const kept = all.slice(-THREAD_MAX_MESSAGES);
+  const budget = threadBudget(kept.length);
+  return {
+    threadId: thread.id ?? kept[0]?.threadId ?? null,
+    account: account.email,
+    provider: account.provider,
+    source: "live",
+    messageCount: all.length,
+    omittedOlderMessages: all.length - kept.length,
+    messages: kept.map((m) => gmailMessageView(m, budget)),
+  };
+}
+
+/** A Gmail conversation by message id (resolved to its thread) or by thread id. */
+async function fetchGmailThreadById(
+  userId: string,
+  account: MailAccountRef,
+  id: string,
+  knownThreadId: string | null,
+): Promise<GmailFetch<gmail_v1.Schema$Thread>> {
+  const getThread = (threadId: string) =>
+    gmailCall(userId, account, async (gmail) => {
+      const res = await gmail.users.threads.get({ userId: "me", id: threadId, format: "full" });
+      return res.data;
+    });
+  if (knownThreadId) return getThread(knownThreadId);
+  const message = await gmailCall(userId, account, async (gmail) => {
+    const res = await gmail.users.messages.get({ userId: "me", id, format: "minimal" });
+    return res.data;
+  });
+  if (message.ok) return getThread(message.value.threadId || id);
+  if (message.reason !== "missing") return message;
+  // Not a message id on this account — it may be a thread id.
+  return getThread(id);
+}
+
+async function storedThreadView(
+  userId: string,
+  row: StoredRow,
+  account: MailAccountRef | undefined,
+  note: string | undefined,
+): Promise<ThreadView> {
+  const rows = row.threadId
+    ? (
+        await prisma.emailMessage.findMany({
+          where: {
+            userId,
+            linkedInboxAccountId: row.linkedInboxAccountId,
+            threadId: row.threadId,
+          },
+          orderBy: { receivedAt: "desc" },
+          take: THREAD_MAX_MESSAGES,
+          select: STORED_ROW_SELECT,
+        })
+      ).reverse()
+    : [row];
+  const budget = threadBudget(rows.length);
+  const notes = [
+    note,
+    account && !account.live
+      ? "Only received mail is synced for this inbox; your own replies are not included."
+      : undefined,
+  ].filter(Boolean);
+  return {
+    threadId: row.threadId,
+    account: account?.email ?? (row.linkedInboxAccountId ? "unlinked inbox" : PRIMARY_LABEL),
+    provider: account?.provider ?? "GOOGLE",
+    source: "synced",
+    messageCount: rows.length,
+    omittedOlderMessages: 0,
+    messages: rows.map((r) => storedMessageView(r, budget)),
+    ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
+  };
+}
+
+/**
+ * The whole conversation an email belongs to — every message, oldest first,
+ * INCLUDING the user's own sent replies (Gmail), each with its full readable
+ * body — from the account the email lives in. Accepts a message id (Klorn's or
+ * the provider's) or a Gmail thread id.
+ */
+export async function readThread(
+  userId: string,
+  emailIdOrThreadId: string,
+  opts: { account?: string } = {},
+): Promise<{ error: string } | ThreadView> {
+  const id = emailIdOrThreadId.trim();
+  if (!id) return { error: "email_id is required." };
+  const [byId, accounts] = await Promise.all([
+    findUserEmail(userId, id, STORED_ROW_SELECT),
+    listMailAccounts(userId),
+  ]);
+  const row =
+    byId ??
+    (await prisma.emailMessage.findFirst({
+      where: { userId, threadId: id },
+      orderBy: { receivedAt: "desc" },
+      select: STORED_ROW_SELECT,
+    }));
+
+  if (row) {
+    const account = accounts.find((a) => a.linkedInboxAccountId === row.linkedInboxAccountId);
+    let note: string | undefined;
+    if (account?.live) {
+      const live = await fetchGmailThreadById(userId, account, row.gmailId, row.threadId);
+      if (live.ok) return gmailThreadView(live.value, account);
+      note = STALE_COPY_NOTE[live.reason];
+    }
+    return storedThreadView(userId, row, account, note);
+  }
+
+  const candidates = preferAccounts(
+    accounts.filter((a) => a.live),
+    opts.account,
+  );
+  for (const account of candidates) {
+    const live = await fetchGmailThreadById(userId, account, id, null);
+    if (live.ok) return gmailThreadView(live.value, account);
+  }
+  return { error: "Conversation not found in any connected inbox." };
 }
 
 export async function sendEmail(
@@ -1725,18 +2331,24 @@ export const GMAIL_TOOLS: {
     type: "function" as const,
     function: {
       name: "list_emails",
-      description: "List recent emails from the user's Gmail inbox, optionally filtered by search",
+      description:
+        "Search or list the user's mail across ALL connected inboxes (every Gmail account plus Naver/iCloud/Outlook/IMAP inboxes), merged newest first. Each result carries `account` (the inbox it came from), `threadId` and `labels` (SENT marks mail the user sent). Without a query it lists the inboxes; with a query it searches every folder, so SENT mail is searchable: use 'in:sent to:recruiting@acme.com' to check whether the user wrote to someone, 'in:anywhere' for all folders. Results only have a snippet — read_email or read_thread before summarizing or judging what an email says. `accounts` reports per-inbox status; one inbox failing doesn't hide the others.",
       parameters: {
         type: "object",
         properties: {
           max_results: {
             type: "number",
-            description: "Number of emails to fetch (default 10, max 20)",
+            description: "Number of emails to return in total (default 10, max 50)",
           },
           query: {
             type: "string",
             description:
-              "Optional Gmail search query to find specific mail (e.g. 'from:kim@x.com', 'subject:invoice newer_than:7d')",
+              "Optional Gmail search query (e.g. 'from:kim@x.com', 'subject:invoice newer_than:7d', 'in:sent newer_than:30d', 'from:(greenhouse OR lever) application'). Non-Gmail inboxes understand from:, to:, subject:, in:, is:unread, newer_than:, after:, before: and plain words.",
+          },
+          account: {
+            type: "string",
+            description:
+              "Optional. Restrict to one inbox: its address (e.g. 'me@usc.edu'), part of it ('usc.edu'), a provider ('naver', 'icloud') or 'primary'. Omit to search every inbox.",
           },
         },
         required: [],
@@ -1747,13 +2359,41 @@ export const GMAIL_TOOLS: {
     type: "function" as const,
     function: {
       name: "read_email",
-      description: "Read the full content of a specific email by its ID",
+      description:
+        "Read the full content of one email by its id, from whichever connected inbox it belongs to: headers (from/to/cc/date), the complete readable body (HTML converted to text), attachment names and the thread id. Use this before summarizing an email or answering what it says; use read_thread to see the replies around it.",
       parameters: {
         type: "object",
         properties: {
           email_id: {
             type: "string",
-            description: "The Gmail message ID to read",
+            description: "The email id as returned by list_emails (or from context)",
+          },
+          account: {
+            type: "string",
+            description:
+              "Optional. The `account` list_emails returned for this email; speeds up the lookup.",
+          },
+        },
+        required: ["email_id"],
+      },
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
+      name: "read_thread",
+      description:
+        "Read a whole email conversation, oldest first, including the user's own sent replies (each message has `sent: true` when the user sent it), with every message's from/to/date and full body. Use it to answer 'did I reply?', 'what did they say back?', or to summarize an exchange.",
+      parameters: {
+        type: "object",
+        properties: {
+          email_id: {
+            type: "string",
+            description: "Any email id in the conversation (from list_emails) or its threadId",
+          },
+          account: {
+            type: "string",
+            description: "Optional. The `account` list_emails returned for this email.",
           },
         },
         required: ["email_id"],

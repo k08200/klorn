@@ -136,6 +136,12 @@ describe("handleTelegramChatMessage", () => {
     );
   });
 
+  it("never offers the chat send proposal tool (propose_send_email is web-only)", async () => {
+    await handleTelegramChatMessage(msg("reply to kim that it's signed"));
+    const turnArgs = runChatTurnMock.mock.calls[0]?.[0] as { mailSend?: unknown };
+    expect(turnArgs.mailSend).toBeUndefined();
+  });
+
   it("stores the daily-cap code on the assistant message, like the in-app chat", async () => {
     const cap = "You've used today's free AI quota. It resets at 00:00 UTC.";
     runChatTurnMock.mockResolvedValue({

@@ -341,7 +341,9 @@ describe("prompt injection", () => {
           { action: "trash", selector: { lanes: ["INFO"], includeStarred: true } },
           "c3",
         ),
-      );
+      )
+      // The turn has more than 3 rounds now (MAX_LLM_ROUNDS): the model closes.
+      .mockResolvedValueOnce(textResponse("Check the card to confirm."));
     const result = await runChatTurn({
       userId: "u1",
       history: [],

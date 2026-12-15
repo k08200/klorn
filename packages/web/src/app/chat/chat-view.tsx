@@ -7,6 +7,8 @@
 // chat only proposes, the user's Confirm there runs it.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ChatActionCards } from "../../components/chat-action-cards";
+import { ChatMarkdown } from "../../components/chat-markdown";
 import { DailyCapLine } from "../../components/daily-cap-line";
 import EventDraftCard from "../../components/event-draft-card";
 import MailActionCard from "../../components/mail-action-card";
@@ -14,12 +16,14 @@ import ErrorAlert from "../../components/ui/error-alert";
 import LoadingState from "../../components/ui/loading-state";
 import VoiceButton from "../../components/voice-button";
 import { readMailActionCard } from "../../lib/chat-mail-card";
+import { pendingActionIdsOf } from "../../lib/chat-action-model";
 import type { DailyCapCode } from "../../lib/daily-cap";
 import { useT } from "../../lib/i18n";
 import {
   type AssistantChatMessage as ChatMessage,
   useAssistantChat,
 } from "../../lib/use-assistant-chat";
+import { useAutosizeTextarea } from "../../lib/use-autosize-textarea";
 import { useMediaQuery } from "../../lib/use-media-query";
 import { useVisualViewport } from "../../lib/use-visual-viewport";
 
@@ -81,6 +85,7 @@ export function ChatView({ hub = false }: { hub?: boolean }) {
     sendError,
     capCodeFor,
     sending,
+    busy,
     messages,
     messagesLoading,
   } = useAssistantChat();
@@ -89,12 +94,13 @@ export function ChatView({ hub = false }: { hub?: boolean }) {
   const sectionRef = useRef<HTMLElement>(null);
   const phone = useMediaQuery(PHONE_QUERY);
   const keyboardCap = useKeyboardCap(hub && phone, sectionRef);
+  useAutosizeTextarea(inputRef, input);
 
   // Keep the newest message in view as the thread grows.
   // biome-ignore lint/correctness/useExhaustiveDependencies: scroll on thread growth
   useEffect(() => {
     threadEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [messages.length, pendingText]);
+  }, [messages.length, pendingText, sending]);
 
   return (
     <section
@@ -121,14 +127,14 @@ export function ChatView({ hub = false }: { hub?: boolean }) {
         <button
           type="button"
           onClick={newChat}
-          disabled={!activeId || sending}
+          disabled={!activeId || busy}
           className="focus-ring ease-strong inline-flex min-h-[44px] shrink-0 items-center rounded-control border border-line bg-surface-panel/70 px-3 text-role-label text-ink-mid shadow-[0_1px_1px_rgba(15,23,42,0.04)] transition duration-150 hover:bg-surface-panel hover:text-ink active:scale-[0.97] disabled:opacity-40 md:min-h-9"
         >
           {t("chat.newChat")}
         </button>
       </div>
 
-      <div className="flex-1 space-y-3 overflow-y-auto pr-1" aria-live="polite">
+      <div className="flex-1 space-y-5 overflow-y-auto pr-1" aria-live="polite">
         {messagesLoading ? (
           <LoadingState rows={3} rowHeight="h-12" label={t("chat.loadingConversation")} />
         ) : messages.length === 0 && !pendingText ? (
@@ -151,7 +157,13 @@ export function ChatView({ hub = false }: { hub?: boolean }) {
         ) : (
           <>
             {messages.map((m) => (
-              <MessageBubble key={m.id} message={m} hub={hub} capCode={capCodeFor(m)} />
+              <MessageBubble
+                key={m.id}
+                message={m}
+                hub={hub}
+                capCode={capCodeFor(m)}
+                conversationId={activeId}
+              />
             ))}
             {pendingText && (
               <div className="flex justify-end transition duration-150 ease-strong starting:translate-y-1 starting:opacity-0 motion-reduce:transition-none">
@@ -188,7 +200,7 @@ export function ChatView({ hub = false }: { hub?: boolean }) {
           send(input);
         }}
       >
-        <div className="panel-elevated flex min-h-[44px] flex-1 items-center gap-2 rounded-control border border-line/70 bg-surface-panel px-3.5 py-2 transition duration-150 ease-out focus-within:border-accent-muted/70 focus-within:ring-2 focus-within:ring-accent/15">
+        <div className="panel-elevated flex min-h-[44px] min-w-0 flex-1 items-end gap-2 rounded-control border border-line/70 bg-surface-panel px-3.5 py-2 transition duration-150 ease-out focus-within:border-accent-muted/70 focus-within:ring-2 focus-within:ring-accent/15">
           <textarea
             ref={inputRef}
             value={input}
@@ -203,8 +215,9 @@ export function ChatView({ hub = false }: { hub?: boolean }) {
             maxLength={4000}
             placeholder={t("chat.inputPlaceholder")}
             aria-label={hub ? t("today.ask.label") : "Message the assistant"}
+            // Grows with its content (useAutosizeTextarea), then scrolls.
             // The hub's composer avoids iOS zoom-on-focus (16px on touch, P10).
-            className={`max-h-32 flex-1 resize-none bg-transparent text-role-body text-ink outline-none placeholder:text-ink-dim${
+            className={`min-w-0 flex-1 resize-none self-center bg-transparent py-0.5 text-role-body text-ink outline-none placeholder:text-ink-dim${
               hub ? " pointer-coarse:text-field max-rail:text-field" : ""
             }`}
           />
@@ -216,7 +229,7 @@ export function ChatView({ hub = false }: { hub?: boolean }) {
         </div>
         <button
           type="submit"
-          disabled={!input.trim() || sending}
+          disabled={!input.trim() || busy}
           className="focus-ring glow-primary ease-strong inline-flex min-h-[44px] items-center rounded-control bg-accent-solid px-4 text-role-label font-semibold text-accent-solid-ink transition duration-150 hover:bg-accent-solid-hover active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
         >
           {t("chat.send")}
@@ -230,10 +243,12 @@ function MessageBubble({
   message,
   hub,
   capCode,
+  conversationId,
 }: {
   message: ChatMessage;
   hub: boolean;
   capCode: DailyCapCode | null;
+  conversationId: string | null;
 }) {
   if (message.role === "USER") {
     return (
@@ -247,6 +262,8 @@ function MessageBubble({
 
   const draft = message.metadata?.eventDraft;
   const mailCard = readMailActionCard(message.metadata?.mailActionDraft);
+  const actionIds = pendingActionIdsOf(message.metadata);
+  // The reply reads as a document: the thread's full width, no bubble.
   return (
     <div className="flex justify-start gap-2.5 transition duration-150 ease-strong starting:translate-y-1 starting:opacity-0 motion-reduce:transition-none">
       <span
@@ -255,14 +272,13 @@ function MessageBubble({
       >
         K
       </span>
-      <div className="max-w-[85%] rounded-card rounded-tl-chip border border-line/70 bg-surface-panel px-4 py-2.5 text-role-body text-ink-strong shadow-[0_1px_2px_rgba(15,23,42,0.05)]">
-        {capCode ? (
-          <DailyCapLine code={capCode} />
-        ) : (
-          <p className="whitespace-pre-wrap">{message.content}</p>
-        )}
+      <div className="min-w-0 flex-1 space-y-3 pt-0.5 text-role-body text-ink-strong">
+        {capCode ? <DailyCapLine code={capCode} /> : <ChatMarkdown content={message.content} />}
         {draft && <EventDraftCard draft={draft} />}
         {mailCard && <MailActionCard card={mailCard} />}
+        {conversationId && actionIds.length > 0 && (
+          <ChatActionCards conversationId={conversationId} ids={actionIds} />
+        )}
       </div>
     </div>
   );

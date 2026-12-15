@@ -6,7 +6,7 @@
  */
 
 import { readdirSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
@@ -25,7 +25,8 @@ function sourceFiles(dir: string = SRC): [string, string][] {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) return entry.name === "__tests__" ? [] : sourceFiles(path);
     if (!entry.name.endsWith(".ts") || entry.name.endsWith(".test.ts")) return [];
-    return [[relative(SRC, path), readFileSync(path, "utf8")]];
+    // Forward slashes on every OS, so the expected paths below hold on Windows too.
+    return [[relative(SRC, path).split(sep).join("/"), readFileSync(path, "utf8")]];
   });
 }
 

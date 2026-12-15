@@ -125,6 +125,9 @@ export const queryKeys = {
     all: ["chat"] as const,
     conversations: () => ["chat", "conversations"] as const,
     messages: (conversationId: string) => ["chat", "messages", conversationId] as const,
+    // The emails a conversation proposed to send, for its approval cards.
+    pendingActions: (conversationId: string) =>
+      ["chat", "pending-actions", conversationId] as const,
   },
   notifications: {
     all: ["notifications"] as const,

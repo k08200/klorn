@@ -6,19 +6,24 @@
 // so the thread follows the user across surfaces.
 
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   ASSISTANT_ASK_EVENT,
   ASSISTANT_OPEN_EVENT,
   type AssistantAskDetail,
 } from "../lib/assistant-ask";
 import { readMailActionCard } from "../lib/chat-mail-card";
+import { pendingActionIdsOf } from "../lib/chat-action-model";
+import { getChatSession, subscribeChatSession } from "../lib/chat-turn-store";
 import type { DailyCapCode } from "../lib/daily-cap";
 import { trapTab } from "../lib/focusable";
 import { useT } from "../lib/i18n";
 import { type AssistantChatMessage, useAssistantChat } from "../lib/use-assistant-chat";
+import { useAutosizeTextarea } from "../lib/use-autosize-textarea";
 import { useMediaQuery } from "../lib/use-media-query";
 import { useVisualViewport } from "../lib/use-visual-viewport";
+import { ChatActionCards } from "./chat-action-cards";
+import { ChatMarkdown } from "./chat-markdown";
 import { DailyCapLine } from "./daily-cap-line";
 import EventDraftCard from "./event-draft-card";
 import MailActionCard from "./mail-action-card";
@@ -49,6 +54,8 @@ function overlayAbove(dock: HTMLElement | null): boolean {
 
 /** Below the rail step (globals.css, --breakpoint-rail): the phone shell. */
 const PHONE_QUERY = "(width < 37.5rem)";
+/** The floating panel is at most 600px tall: its composer stops at about eight lines. */
+const DOCK_COMPOSER_CEILING_PX = 200;
 
 /**
  * The open dock's frame. On a phone (mobile redesign PR5) it is the whole
@@ -85,13 +92,26 @@ export default function AssistantDock({
   const phone = useMediaQuery(PHONE_QUERY);
   // Full screen on a phone: keep the composer above the on-screen keyboard.
   const keyboard = useVisualViewport(open && phone);
+  // Full screen on a phone the composer may take its usual share; in the
+  // floating panel it stops lower, so the thread keeps most of the room.
+  const resizeComposer = useAutosizeTextarea(
+    inputRef,
+    chat.input,
+    phone ? undefined : DOCK_COMPOSER_CEILING_PX,
+  );
+  // A reply that landed while no chat was on screen: the button carries a dot.
+  const unseenReply = useSyncExternalStore(
+    subscribeChatSession,
+    () => getChatSession().unseenReply,
+    () => false,
+  );
 
   // Keep the newest message in view as the thread grows.
   // biome-ignore lint/correctness/useExhaustiveDependencies: scroll on thread growth
   useEffect(() => {
     if (!open) return;
     threadEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [chat.messages.length, chat.pendingText, open]);
+  }, [chat.messages.length, chat.pendingText, chat.sending, open]);
 
   // Another surface (Today's ask box) hands over a question: open with it in
   // the composer. It is sent only when the user sends it here.
@@ -124,6 +144,8 @@ export default function AssistantDock({
   // Focus the composer when the panel opens; Escape closes it.
   useEffect(() => {
     if (!open) return;
+    // The composer mounts with the panel, holding any draft kept meanwhile.
+    resizeComposer();
     inputRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -135,7 +157,7 @@ export default function AssistantDock({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, phone]);
+  }, [open, phone, resizeComposer]);
 
   // Phone sizes: 44px targets, the body type size, a 16px field (no iOS zoom).
   const iconButton = phone ? "size-11" : "h-7 w-7 pointer-coarse:h-11 pointer-coarse:w-11";
@@ -174,7 +196,7 @@ export default function AssistantDock({
             <button
               type="button"
               onClick={chat.newChat}
-              disabled={!chat.activeId || chat.sending}
+              disabled={!chat.activeId || chat.busy}
               className={`focus-ring ease-strong ${textButton} rounded-chip text-role-caption font-medium text-ink-dim transition duration-150 hover:bg-surface-hover hover:text-ink active:scale-[0.97] disabled:opacity-40`}
             >
               {t("chat.newChat")}
@@ -230,6 +252,7 @@ export default function AssistantDock({
                     message={m}
                     capCode={chat.capCodeFor(m)}
                     textClass={messageText}
+                    conversationId={chat.activeId}
                   />
                 ))}
                 {chat.pendingText && (
@@ -283,7 +306,8 @@ export default function AssistantDock({
                 maxLength={4000}
                 placeholder={t("chat.inputPlaceholder")}
                 aria-label={t("assistantDock.input")}
-                className={`max-h-24 flex-1 resize-none bg-transparent text-ink outline-none placeholder:text-ink-dim ${
+                // Grows with its content (useAutosizeTextarea), then scrolls.
+                className={`min-w-0 flex-1 resize-none self-center bg-transparent text-ink outline-none placeholder:text-ink-dim ${
                   phone
                     ? "text-field"
                     : `text-role-meta${unified ? " pointer-coarse:text-field" : ""}`
@@ -296,7 +320,7 @@ export default function AssistantDock({
               />
               <button
                 type="submit"
-                disabled={!chat.input.trim() || chat.sending}
+                disabled={!chat.input.trim() || chat.busy}
                 aria-label={t("chat.send")}
                 className={`glow-primary ease-strong flex ${phone ? "size-11" : "h-8 w-8 pointer-coarse:h-11 pointer-coarse:w-11"} shrink-0 items-center justify-center rounded-chip bg-accent-solid text-accent-solid-ink transition duration-150 hover:bg-accent-solid-hover active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40`}
               >
@@ -325,9 +349,21 @@ export default function AssistantDock({
         type="button"
         onClick={() => setOpen((p) => !p)}
         aria-expanded={open}
-        aria-label={open ? t("assistantDock.close") : t("assistantDock.open")}
+        aria-label={
+          open
+            ? t("assistantDock.close")
+            : unseenReply
+              ? t("assistantDock.openNewReply")
+              : t("assistantDock.open")
+        }
         className={`glow-primary ease-strong fixed ${unified ? LIFTED_BOTTOM : "bottom-24"} right-4 z-[81] ${fabHidden} flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-accent-solid to-accent-solid-hover text-accent-solid-ink transition duration-150 hover:opacity-90 active:scale-[0.94] md:bottom-5 md:right-5`}
       >
+        {!open && unseenReply && (
+          <span
+            aria-hidden="true"
+            className="absolute -right-0.5 -top-0.5 size-3.5 rounded-full border-2 border-surface-panel bg-danger-solid"
+          />
+        )}
         {open ? (
           <svg
             aria-hidden="true"
@@ -354,11 +390,13 @@ function DockBubble({
   message,
   capCode,
   textClass,
+  conversationId,
 }: {
   message: AssistantChatMessage;
   capCode: DailyCapCode | null;
   /** The bubble's type role: the body size full screen on a phone, else meta. */
   textClass: string;
+  conversationId: string | null;
 }) {
   if (message.role === "USER") {
     return (
@@ -374,6 +412,8 @@ function DockBubble({
 
   const draft = message.metadata?.eventDraft;
   const mailCard = readMailActionCard(message.metadata?.mailActionDraft);
+  const actionIds = pendingActionIdsOf(message.metadata);
+  // The reply reads as a document: the panel's full width, no bubble.
   return (
     <div className="ease-strong flex justify-start gap-2 transition duration-150 starting:translate-y-1 starting:opacity-0 motion-reduce:transition-none">
       <span
@@ -382,16 +422,13 @@ function DockBubble({
       >
         K
       </span>
-      <div
-        className={`max-w-[85%] rounded-card rounded-tl-chip border border-line/70 bg-surface-panel px-3.5 py-2 ${textClass} text-ink-strong shadow-[0_1px_2px_rgba(15,23,42,0.05)]`}
-      >
-        {capCode ? (
-          <DailyCapLine code={capCode} />
-        ) : (
-          <p className="whitespace-pre-wrap">{message.content}</p>
-        )}
+      <div className={`min-w-0 flex-1 space-y-3 pt-0.5 ${textClass} text-ink-strong`}>
+        {capCode ? <DailyCapLine code={capCode} /> : <ChatMarkdown content={message.content} />}
         {draft && <EventDraftCard draft={draft} />}
         {mailCard && <MailActionCard card={mailCard} />}
+        {conversationId && actionIds.length > 0 && (
+          <ChatActionCards conversationId={conversationId} ids={actionIds} />
+        )}
       </div>
     </div>
   );
