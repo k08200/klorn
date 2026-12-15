@@ -1813,6 +1813,7 @@ const en: Record<string, string> = {
   // Keyboard triage (productization plan P4): hotkey names, the `?` sheet, undo.
   "keys.palette": "Command palette",
   "keys.briefing": "Open briefing",
+  "keys.assistant": "Open Assistant",
   "keys.help": "Keyboard shortcuts",
   "keys.next": "Next mail",
   "keys.prev": "Previous mail",

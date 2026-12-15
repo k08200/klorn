@@ -91,7 +91,7 @@ describe("the table", () => {
   it("only the three pre-flag shortcuts are legacy", () => {
     expect(HOTKEYS.filter((d) => d.legacy).map((d) => d.keys[0])).toEqual([
       "mod+k",
-      "mod+b",
+      "mod+j",
       "mod+/",
     ]);
   });
@@ -108,10 +108,13 @@ describe("flag off", () => {
 
   it("the legacy shortcuts still match, exactly as before", () => {
     expect(matchLegacyHotkey(key("k", { metaKey: true }))?.id).toBe("palette.toggle");
-    expect(matchLegacyHotkey(key("b", { ctrlKey: true }))?.id).toBe("nav.briefing");
+    // mod+J opens the Assistant (platform-design-system.md §6.1); mod+B is retired.
+    expect(matchLegacyHotkey(key("j", { ctrlKey: true }))?.id).toBe("assistant.toggle");
+    expect(matchLegacyHotkey(key("j", { metaKey: true }))?.id).toBe("assistant.toggle");
     expect(matchLegacyHotkey(key("/", { metaKey: true }))?.id).toBe("help.toggle");
-    expect(matchLegacyHotkey(key("b"))).toBeNull();
-    expect(matchLegacyHotkey(key("j", { metaKey: true }))).toBeNull();
+    expect(matchLegacyHotkey(key("j"))).toBeNull();
+    expect(matchLegacyHotkey(key("b", { metaKey: true }))).toBeNull();
+    expect(matchLegacyHotkey(key("b", { ctrlKey: true }))).toBeNull();
   });
 });
 
@@ -401,7 +404,10 @@ describe("hotkeyCaps", () => {
   it("renders chords and sequences per platform", () => {
     expect(hotkeyCaps("mod+k", true)).toEqual(["⌘", "K"]);
     expect(hotkeyCaps("mod+k", false)).toEqual(["Ctrl", "K"]);
-    expect(hotkeyCaps("shift+j", true)).toEqual(["Shift", "J"]);
+    expect(hotkeyCaps("shift+j", true)).toEqual(["⇧", "J"]);
+    expect(hotkeyCaps("shift+j", false)).toEqual(["Shift", "J"]);
+    expect(hotkeyCaps("mod+j", true)).toEqual(["⌘", "J"]);
+    expect(hotkeyCaps("mod+j", false)).toEqual(["Ctrl", "J"]);
     expect(hotkeyCaps("g m", true)).toEqual(["G", "M"]);
     expect(hotkeyCaps("Escape", true)).toEqual(["Esc"]);
     expect(hotkeyCaps("?", true)).toEqual(["?"]);

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { useAuth } from "../lib/auth";
-import { ASSISTANT_BRIEFING, assistantHref, TODAY_HOME } from "../lib/home";
+import { ASSISTANT_BRIEFING, ASSISTANT_CHAT, assistantHref, TODAY_HOME } from "../lib/home";
 import {
   createHotkeyMatcher,
   hotkeyBlockReason,
@@ -20,7 +20,7 @@ import { useToast } from "./toast";
 // "mod" renders as ⌘ on Apple platforms and Ctrl on Windows/Linux.
 const SHORTCUTS = [
   { keys: ["mod", "K"], labelKey: "keys.palette" },
-  { keys: ["mod", "B"], labelKey: "keys.briefing" },
+  { keys: ["mod", "J"], labelKey: "keys.assistant" },
   { keys: ["mod", "/"], labelKey: "shortcuts.show" },
   { keys: ["Esc"], labelKey: "shortcuts.closeWindow" },
 ];
@@ -30,7 +30,7 @@ const SHORTCUTS = [
  * from the HOTKEYS table (lib/hotkeys); pages mount handlers for the ids they
  * own (lib/use-hotkeys) and this component dispatches to them.
  *
- * With KEYBOARD_TRIAGE off only the three legacy chords exist (Cmd/Ctrl+K, +B,
+ * With KEYBOARD_TRIAGE off only the three legacy chords exist (Cmd/Ctrl+K, +J,
  * +/) and the help dialog is the one below, unchanged. With it on, the rest of
  * the table is live and `?` / Cmd+/ open the ShortcutSheet instead.
  */
@@ -43,11 +43,15 @@ export default function KeyboardShortcuts() {
   // UNIFIED_HOME: Briefing is a page of the Assistant hub (P7).
   const briefingHref = unifiedHome ? ASSISTANT_BRIEFING : "/briefing";
 
-  // Handlers this component owns: briefing, help, and the `g` destinations.
+  // UNIFIED_HOME: chat is a page of the Assistant hub (P7). Until the
+  // Assistant panel ships (Wave 2, shell), mod+J opens the chat page.
+  const assistantChatHref = unifiedHome ? ASSISTANT_CHAT : "/chat";
+
+  // Handlers this component owns: the Assistant, help, and the `g` destinations.
   useHotkeys(
     "global",
     {
-      "nav.briefing": { run: () => router.push(briefingHref) },
+      "assistant.toggle": { run: () => router.push(assistantChatHref) },
       "help.toggle": { run: () => setShowHelp((prev) => !prev) },
       "help.open": { run: () => setShowHelp(true) },
       "go.mail": { run: () => router.push("/email") },
