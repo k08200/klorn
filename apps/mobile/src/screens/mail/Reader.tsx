@@ -22,6 +22,7 @@ import { MailGlyph, type MailGlyphName } from "../../ui/MailGlyph";
 import { SourceBadge } from "../../ui/SourceBadge";
 import { EmptyState, ProblemState } from "../../ui/StateView";
 import { replyTarget, WriteError } from "./compose";
+import { replyDraftKey, useDrafts } from "./compose-drafts";
 import type { MailTarget } from "./controller";
 import {
   cachedRow,
@@ -248,6 +249,8 @@ export function Reader(props: ReaderProps) {
     setDrafting(false);
   }, [id]);
   const draftBody = generated?.body ?? data?.proactiveDraft ?? null;
+  const savedReply = useDrafts().find((d) => d.key === replyDraftKey(id)) ?? null;
+  const draftCardRef = useRef<HTMLHeadingElement>(null);
   const target = data ? replyTarget(data, generated) : null;
   const onDraft = props.onDraft;
   useEffect(() => {
@@ -463,6 +466,33 @@ export function Reader(props: ReaderProps) {
           >
             {data.subject || t("mail.noSubject")}
           </h1>
+          {target && (savedReply || draftBody) ? (
+            <button
+              type="button"
+              className="reader-draft-chip"
+              data-kind={savedReply ? "saved" : "ready"}
+              onClick={() => {
+                // A reply kept on this device opens straight in the composer
+                // (MailScreen restores its text); Klorn's draft is shown first.
+                if (savedReply || props.inlineDraft || !draftCardRef.current) {
+                  const r = reply(savedReply?.body ?? draftBody ?? "");
+                  if (r) props.onReply(r);
+                  return;
+                }
+                const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+                draftCardRef.current.scrollIntoView({
+                  behavior: reduce ? "auto" : "smooth",
+                  block: "center",
+                });
+                draftCardRef.current.focus({ preventScroll: true });
+              }}
+            >
+              <span className="reader-draft-chip__pill">
+                <MailGlyph name={savedReply ? "compose" : "spark"} size={14} />
+                {t(savedReply ? "reader.chip.savedReply" : "reader.chip.draftReady")}
+              </span>
+            </button>
+          ) : null}
           <div className="reader-sender">
             <span className={`mail-avatar mail-avatar--${avatarTone(name)}`} aria-hidden="true">
               {monogram(name)}
@@ -529,7 +559,7 @@ export function Reader(props: ReaderProps) {
           {props.inlineDraft ? null : draftBody && target ? (
             <section className="draft-card" aria-labelledby="draft-h">
               <div className="draft-card__head">
-                <h2 id="draft-h" className="draft-card__title">
+                <h2 id="draft-h" ref={draftCardRef} tabIndex={-1} className="draft-card__title">
                   <MailGlyph name="spark" size={15} />
                   {t("reader.draft.title")}
                 </h2>
