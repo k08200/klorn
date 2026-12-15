@@ -327,16 +327,18 @@
   display: none;
 }
 
-/* Wide windows: the lanes wrap, so the account chip takes its own line above
-   them instead of squeezing them into a column. */
+/* Wide windows: the lanes wrap instead of scrolling. They sit beside the
+   account chip while the whole set fits (a half-height tabletop pane needs that
+   line back); when it does not, they move under the chip as one block instead
+   of being squeezed into a column beside it. */
 .mail-list[data-variant="card"] .lane-row {
   margin: -6px 0;
-  flex-direction: column;
-  align-items: stretch;
+  flex-wrap: wrap;
+  column-gap: 6px;
 }
 
 .mail-list[data-variant="card"] .lane-row__lead {
-  padding: 6px 2px 0;
+  padding: 6px 2px;
 }
 
 .mail-list[data-variant="card"] .lane-row__lead + .lane-tabs {
@@ -344,6 +346,7 @@
 }
 
 .mail-list[data-variant="card"] .lane-tabs {
+  flex: 1 1 max-content;
   flex-wrap: wrap;
   gap: 6px;
   padding: 6px 2px;
