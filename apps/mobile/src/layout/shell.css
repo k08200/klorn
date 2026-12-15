@@ -377,3 +377,39 @@
 html.keyboard-open .shell[data-nav="tabs"] .tabbar {
   display: none;
 }
+
+/* ── Tab badges (Mail = PUSH, Assistant = approvals; Navigation.tsx) ────── */
+.tab-icon {
+  position: relative;
+  display: inline-flex;
+}
+
+.tab-badge {
+  position: absolute;
+  top: -5px;
+  left: calc(100% - 9px);
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--state-danger-ink);
+  color: #ffffff;
+  font-size: var(--type-tab);
+  line-height: 18px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  /* Separates the badge from the icon and the bar behind it. */
+  box-shadow: 0 0 0 2px var(--surface-app);
+  pointer-events: none;
+}
+
+:root[data-theme="dark"] .tab-badge {
+  color: #0a0a0b;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .tab-badge {
+    color: #0a0a0b;
+  }
+}

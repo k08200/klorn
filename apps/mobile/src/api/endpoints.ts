@@ -384,6 +384,15 @@ export function endpoints(api: ApiClient) {
           `/api/chat/pending-actions/${encodeURIComponent(id)}/reject`,
           reason?.trim() ? { reason: reason.trim() } : {},
         ),
+      /**
+       * routes/chat-pending-actions.ts POST /:id/edited-sent — the user changed the
+       * draft and sent it themselves (manual send, own confirm + receipt); closes
+       * the proposal so it cannot also be approved. Records EDITED, not a rejection.
+       */
+      editedSent: (id: string) =>
+        api.post<{ success: boolean }>(
+          `/api/chat/pending-actions/${encodeURIComponent(id)}/edited-sent`,
+        ),
       /** routes/chat-pending-actions.ts POST /:id/snooze */
       snooze: (id: string, until: Date) =>
         api.post<{ success: boolean; snoozedUntil: string }>(

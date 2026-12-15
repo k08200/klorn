@@ -198,7 +198,7 @@ for (const theme of ["light", "dark"] as const) {
     await shot(page, `composer-reply-390x844-${theme}`);
     await page
       .getByRole("dialog", { name: "답장" })
-      .getByRole("button", { name: "보내기 검토" })
+      .getByRole("button", { name: "검토", exact: true })
       .click();
     await expect(page.getByRole("dialog", { name: "보내기 전에 확인" })).toBeVisible();
     await shot(page, `confirm-send-390x844-${theme}`);

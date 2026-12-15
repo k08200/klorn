@@ -35,6 +35,14 @@ body {
   -webkit-touch-callout: none;
 }
 
+/* Korean wraps between words, never inside one ("가능할까/요?"); a long
+   address or link still breaks rather than overflow. Not for Japanese and
+   Chinese UI, which have no spaces to break at. Latin text is unaffected. */
+:root:not(:lang(ja)):not(:lang(zh)) body {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
 h1,
 h2,
 h3,

@@ -8,11 +8,13 @@ import type { InboxOption, LiveTier } from "@klorn/contract";
 import { useEffect, useId, useState } from "react";
 import type { InboxScope } from "../../api/endpoints";
 import type { MessageKey } from "../../i18n";
+import { formatRelativeFromNow } from "../../i18n/format";
 import { useI18n } from "../../i18n/I18nProvider";
 import { MailGlyph, type MailGlyphName } from "../../ui/MailGlyph";
 import { Sheet } from "../../ui/Sheet";
 import { SourceBadge } from "../../ui/SourceBadge";
 import { Switch } from "../../ui/Switch";
+import type { ComposeDraft } from "./compose-drafts";
 import type { MailTarget } from "./controller";
 import { loadLaneMoves, senderKey } from "./lane-history";
 import {
@@ -400,6 +402,46 @@ export function SnoozeSheet({
                 <span className="choice__title">{t(SNOOZE_LABEL[o.preset])}</span>
               </span>
               <span className="choice__trail">{when(o.until)}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Sheet>
+  );
+}
+
+/** Mail still being written on this device (compose-drafts.ts); tap to keep writing. */
+export function DraftsSheet({
+  open,
+  drafts,
+  now,
+  onClose,
+  onOpen,
+}: {
+  open: boolean;
+  drafts: readonly ComposeDraft[];
+  now: Date;
+  onClose: () => void;
+  onOpen: (draft: ComposeDraft) => void;
+}) {
+  const { t, intlTag } = useI18n();
+  return (
+    <Sheet open={open} onClose={onClose} title={t("mail.drafts.title")} closeButton>
+      <ul className="choice-list">
+        {drafts.map((d) => (
+          <li key={d.key}>
+            <button type="button" className="choice" onClick={() => onOpen(d)}>
+              <span className="choice__icon" aria-hidden="true">
+                <MailGlyph name={d.kind === "reply" ? "reply" : "compose"} size={22} />
+              </span>
+              <span className="choice__text">
+                <span className="choice__title">{d.subject.trim() || t("mail.noSubject")}</span>
+                <span className="choice__sub">
+                  {[d.to.trim(), formatRelativeFromNow(new Date(d.savedAt), now, intlTag)]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              </span>
             </button>
           </li>
         ))}
