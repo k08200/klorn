@@ -340,6 +340,10 @@
 "update.installVersion" = "v%@ 업데이트";
 "update.a11y.updating" = "%@ 버전으로 업데이트 중";
 "update.a11y.available" = "업데이트 가능: 버전 %@. 설치 후 재시작됩니다.";
+"update.restoreFailed.title" = "Klorn 업데이트를 마치지 못했어요";
+"update.restoreFailed.body" = "업데이트에 실패했고 이전 Klorn도 원래 자리로 되돌리지 못했어요. 이전 앱은 지금 %@ 에 있어요. 이름을 Klorn.app으로 바꿔 복구하거나, Klorn을 다시 내려받아 주세요.";
+"update.restoreFailed.download" = "Klorn 다운로드";
+"update.restoreFailed.dismiss" = "닫기";
 "calendar.addedConfirm" = "✓ 캘린더에 추가됨: %@";
 
 /* Meeting <-> calendar cross-reference (2026-08-13) */
