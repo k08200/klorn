@@ -12,6 +12,9 @@ import zh from "../src/lib/locales/zh";
  * While it is absent the section must render exactly as before this step; that
  * is pinned against markup captured from the pre-A3 component
  * (e2e/golden/api-keys-section-flag-off-*.html), not against a description of it.
+ * Its type and radius classes were since renamed by the Design Language v2
+ * migration (#1470, #1613, #1618, #1619); the elements, text and every other
+ * attribute are still the pre-A3 capture.
  *
  * Run (the API is mocked; nothing else needs to be up):
  *   E2E_BASE_URL=http://localhost:8123 pnpm exec playwright test e2e/api-keys-permission.spec.ts

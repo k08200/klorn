@@ -50,7 +50,7 @@ import { effectivePlan } from "../org/effective-tier.js";
 import { storedFailure } from "../public-failure.js";
 import { logDbFailure } from "../report-db-failure.js";
 import { pushNotification } from "../websocket.js";
-import { resolveActionTarget } from "./action-target.js";
+import { proposalDetailLine, resolveActionTarget } from "./action-target.js";
 import { type AgentContext, gatherAgentContext } from "./agent-context.js";
 import { recordDedupKey, wasRecentlyDeduped } from "./agent-dedup.js";
 import {
@@ -1048,17 +1048,7 @@ Silently ignore. The user does not want a push every time a newsletter arrives o
             // sees "Meet with Alice" instead of a raw UUID in the proposal.
             const argsRecord = args as Record<string, unknown>;
             const targetLabel = await resolveActionTarget(fnName, argsRecord);
-            // delete_*/update_* only carry a useless UUID in args, so we
-            // replace the "요청 내용: {json}" line with the resolved target.
-            // When resolution fails we say so explicitly instead of leaving
-            // the user staring at a truncated UUID.
-            const isTargetOnly = /^(delete|update)_/.test(fnName);
-            const detailLine = (() => {
-              if (targetLabel) return `\n대상: ${targetLabel}`;
-              if (isTargetOnly)
-                return "\n대상: ⚠️ 항목을 찾을 수 없어요 (이미 삭제됐거나 ID가 잘못된 상태)";
-              return `\n\n요청 내용: ${JSON.stringify(args).slice(0, 200)}`;
-            })();
+            const detailLine = proposalDetailLine(fnName, args, targetLabel);
             const proposalMessage =
               riskLevel === "HIGH"
                 ? `[${riskLabel}] ${fnName}을(를) 실행하려 합니다. 되돌리기 어려운 작업입니다.${detailLine}`

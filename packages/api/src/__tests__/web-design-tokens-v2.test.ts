@@ -1,4 +1,6 @@
-// Pins the web side of Design Language v2 (docs/design/design-language-v2.md).
+// Pins the web side of Design Language v2 (docs/design/design-language-v2.md)
+// and its v3 additions (docs/design/redesign-2026-12/platform-design-system.md
+// §3: density modes, interaction-state tokens, forced colors, retirements).
 // The web package has no unit-test runner, so — like web-lane-chip-contrast —
 // the values are read out of globals.css and the ui primitives themselves:
 // retuning a token re-runs these checks instead of trusting a comment.
@@ -8,13 +10,14 @@ import { describe, expect, it } from "vitest";
 import { contrastRatio, parseHex } from "../../../web/src/lib/contrast";
 
 const WEB = resolve(__dirname, "../../../web/src");
-const CSS = readFileSync(resolve(WEB, "app/globals.css"), "utf8");
+// Normalised to LF so a Windows (core.autocrlf) checkout matches the same blocks.
+const CSS = readFileSync(resolve(WEB, "app/globals.css"), "utf8").replace(/\r\n/g, "\n");
 const UI_DIR = resolve(WEB, "components/ui");
 const UI = readdirSync(UI_DIR)
   .filter((f) => f.endsWith(".tsx"))
   .map((f) => ({ file: f, src: readFileSync(resolve(UI_DIR, f), "utf8") }));
 
-function block(selector: ":root" | ".dark" | "@theme" | "@theme inline"): string {
+function block(selector: string): string {
   const start = CSS.indexOf(`\n${selector} {`);
   if (start < 0) throw new Error(`no ${selector} block in globals.css`);
   return CSS.slice(start, CSS.indexOf("\n}", start + 1));
@@ -222,5 +225,159 @@ describe("ui primitives sit on the v2 system", () => {
   it("the lane chip is a chip: radius-chip", () => {
     const chip = UI.find((u) => u.file === "lane-chip.tsx")?.src ?? "";
     expect(chip).toMatch(/rounded-chip\b/);
+  });
+});
+
+describe("v3 interaction-state tokens (§3.1)", () => {
+  it("light: hover / pressed overlays, a 10% accent selected wash, the scrim", () => {
+    expect(value(ROOT, "hover")).toBe("rgba(11, 13, 18, 0.04)");
+    expect(value(ROOT, "pressed")).toBe("rgba(11, 13, 18, 0.08)");
+    expect(value(ROOT, "selected")).toBe("rgba(3, 105, 161, 0.1)");
+    expect(value(ROOT, "selected-strong")).toBe("var(--accent-solid)");
+    expect(value(ROOT, "focus")).toBe("var(--accent-solid)");
+    expect(value(ROOT, "scrim")).toBe("rgba(10, 14, 20, 0.4)");
+  });
+
+  it("dark: white overlays, an 18% accent wash, a deeper scrim", () => {
+    expect(value(DARK, "hover")).toBe("rgba(255, 255, 255, 0.06)");
+    expect(value(DARK, "pressed")).toBe("rgba(255, 255, 255, 0.1)");
+    expect(value(DARK, "selected")).toBe("rgba(56, 189, 248, 0.18)");
+    expect(value(DARK, "scrim")).toBe("rgba(0, 0, 0, 0.55)");
+  });
+
+  it("each is a utility, and the focus ring reads --focus", () => {
+    const inline = block("@theme inline");
+    for (const name of ["hover", "pressed", "selected", "selected-strong", "focus", "scrim"]) {
+      expect(value(inline, `color-${name}`)).toBe(`var(--${name})`);
+    }
+    const ring = CSS.slice(CSS.indexOf("\n.focus-ring:focus-visible {"));
+    expect(ring).toMatch(/^\n\.focus-ring:focus-visible \{[^}]*outline: 2px solid var\(--focus\);/);
+  });
+});
+
+describe("v3 density modes (§3.3)", () => {
+  const DEFAULT = block(':root,\n[data-density="default"]');
+  const COMPACT = block('[data-density="compact"]');
+  const COMFORTABLE = block('[data-density="comfortable"]');
+  const TABLE = {
+    "control-h": ["36px", "32px", "44px"],
+    "control-h-sm": ["28px", "24px", "32px"],
+    "control-hit-sm": ["32px", "28px", "44px"],
+    "row-h-mail": ["64px", "52px", "64px"],
+    "row-h-mail-1": ["64px", "36px", "64px"],
+    "row-h-list": ["40px", "28px", "44px"],
+    "sidebar-item-h": ["36px", "28px", "44px"],
+    "pane-pad": ["24px", "16px", "24px"],
+    "sidebar-w": ["240px", "220px", "240px"],
+    "list-w": ["400px", "360px", "400px"],
+  } as const;
+
+  for (const [token, [def, compact, comfortable]] of Object.entries(TABLE)) {
+    it(`--${token}: default ${def} · compact ${compact} · comfortable ${comfortable}`, () => {
+      expect(value(DEFAULT, token)).toBe(def);
+      expect(value(COMPACT, token)).toBe(compact);
+      expect(value(COMFORTABLE, token)).toBe(comfortable);
+    });
+  }
+
+  it("compact's smallest target still clears WCAG 2.5.8 (24px)", () => {
+    expect(Number.parseInt(value(COMPACT, "control-h-sm"), 10)).toBeGreaterThanOrEqual(24);
+    expect(Number.parseInt(value(COMPACT, "control-hit-sm"), 10)).toBeGreaterThanOrEqual(24);
+  });
+
+  it("a coarse pointer gets 44px targets in every mode, after the mode blocks", () => {
+    const at = CSS.indexOf("\n@media (pointer: coarse) {");
+    expect(at).toBeGreaterThan(CSS.indexOf('\n[data-density="comfortable"] {'));
+    const coarse = CSS.slice(at, CSS.indexOf("\n}", at + 1));
+    expect(coarse).toMatch(/:root,\s*\[data-density\] \{/);
+    for (const token of ["control-h", "control-hit-sm", "row-h-list", "sidebar-item-h"]) {
+      expect(value(coarse, token)).toBe("44px");
+    }
+  });
+
+  it("every size is a spacing utility (h-control, min-h-row-list, w-sidebar, …)", () => {
+    const inline = block("@theme inline");
+    const map = {
+      control: "control-h",
+      "control-sm": "control-h-sm",
+      "hit-sm": "control-hit-sm",
+      "row-mail": "row-h-mail",
+      "row-mail-1": "row-h-mail-1",
+      "row-list": "row-h-list",
+      "sidebar-item": "sidebar-item-h",
+      pane: "pane-pad",
+      sidebar: "sidebar-w",
+      list: "list-w",
+    };
+    for (const [utility, token] of Object.entries(map)) {
+      expect(value(inline, `spacing-${utility}`)).toBe(`var(--${token})`);
+    }
+  });
+
+  it("compact type (§3.2 desktop column) applies to fine pointers only, before the phone scale", () => {
+    const at = CSS.indexOf("\n@media (pointer: fine) {");
+    expect(at).toBeGreaterThan(0);
+    expect(at).toBeLessThan(CSS.indexOf("\n@media (width < 37.5rem) {"));
+    const fine = CSS.slice(at, CSS.indexOf("\n}", at + 1));
+    const px = { page: 26, title: 20, head: 15, body: 14, meta: 12, mono: 12 };
+    for (const [role, size] of Object.entries(px)) {
+      expect(value(fine, `text-role-${role}`)).toBe(rem(size));
+    }
+    // label (13) and caption (12) keep their size; nothing drops below 12px.
+    expect(fine).not.toMatch(/--text-role-(?:label|caption)\b/);
+  });
+});
+
+describe("v3 forced colors (§3.1)", () => {
+  const at = CSS.indexOf("@media (forced-colors: active) {");
+  const forced = CSS.slice(at, CSS.indexOf("\n}", at));
+
+  it("focus is Highlight; a selected item is Highlight / HighlightText", () => {
+    expect(forced).toMatch(/:focus-visible \{\s*outline: 2px solid Highlight;/);
+    expect(forced).toMatch(
+      /\[aria-selected="true"\],\s*\[data-selected="true"\] \{\s*background-color: Highlight;\s*color: HighlightText;/,
+    );
+  });
+
+  it("lane chips get a CanvasText border; decoration goes", () => {
+    expect(forced).toMatch(/\.lane-chip \{\s*border: 1px solid CanvasText;/);
+    expect(forced).toMatch(/\[class\*="bg-gradient-"\] \{\s*background-image: none;/);
+    expect(forced).toMatch(/\.tier-plane-push,[\s\S]*box-shadow: none;/);
+  });
+});
+
+describe("v3 retirements (§3.1)", () => {
+  it("the AUTO lane, the brand-cream set and the P1 motion names are gone", () => {
+    const declared = [...CSS.matchAll(/(--[\w-]+):/g)].map((m) => m[1]);
+    for (const gone of [
+      "--tier-auto-ink",
+      "--color-tier-auto",
+      "--color-tier-auto-ink",
+      "--color-brand-cream",
+      "--color-brand-cream-soft",
+      "--color-brand-ink",
+      "--color-brand-ink-soft",
+      "--motion-enter",
+      "--motion-exit",
+    ]) {
+      expect(declared).not.toContain(gone);
+    }
+    expect(CSS).not.toMatch(/\.tier-plane-auto\b/);
+    expect(CSS).not.toMatch(/var\(--motion-(?:enter|exit)/);
+  });
+
+  it("the guard allows the burn-down tokens nowhere new and the removed ones nowhere", () => {
+    const guard = readFileSync(
+      resolve(__dirname, "../../../../.github/scripts/check-design-tokens.mjs"),
+      "utf8",
+    );
+    expect(guard).toMatch(/id: "retired-token",/);
+    expect(guard).toMatch(
+      /ink-\(\?:strong\|soft\|mid\|dim\|muted\)\|line\(\?:-soft\|-strong\)\?\|surface-\(\?:hover\|inset\|raised\)\|accent-\(\?:light\|muted\|dim\)/,
+    );
+    for (const id of ["retired-token-gone", "retired-auto-lane"]) {
+      const rule = guard.slice(guard.indexOf(`id: "${id}",`));
+      expect(rule.slice(0, rule.indexOf("},"))).toMatch(/zeroAllowance: true/);
+    }
   });
 });

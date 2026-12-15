@@ -11,52 +11,65 @@
  * metadata.pendingActionIds) that run only through the approve route, which
  * carries its own requireEntitled and the send receipt floor. Mail clean-ups
  * (CHAT_MAIL_ACTIONS_ENABLED) are MailActionPlan cards instead (mailActionDraft).
+ *
+ * Redesign Phase A (docs/design/redesign-2026-12/chat-assistant.md §12), each
+ * behind its own OFF-by-default flag (agentcore/chat-flags.ts):
+ * - CHAT_STEPS_ENABLED: `Accept: text/event-stream` on POST …/messages streams
+ *   the turn's events (chat-turn-events.ts); GET …/turn/events replays them;
+ *   POST …/turn/cancel stops the turn; the reply stores `metadata.steps`.
+ * - CHAT_SOURCES_ENABLED: the reply cites mails as `[S1]` and stores
+ *   `metadata.sources`.
+ * - CHAT_PANEL_V2: rename / pin / delete a conversation. The list's search
+ *   (`q`), paging (`cursor`) and `pinned` filter are read-only and additive,
+ *   so they are not flagged.
+ * Every caller that uses none of these gets exactly the responses it got before.
  */
 
+import type {
+  ChatConversationListResponse,
+  ChatDoneEventData,
+  ChatSendMessageResponse,
+  ChatTurnEvent,
+} from "@klorn/contract";
 import type { Prisma } from "@prisma/client";
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { runChatTurn } from "../agentcore/chat-engine.js";
+import { chatPanelV2OpenTo, chatSourcesOpenTo, chatStepsOpenTo } from "../agentcore/chat-flags.js";
 import { persistSendProposals } from "../agentcore/chat-mail-send.js";
+import { autoTitle } from "../agentcore/chat-title.js";
+import {
+  beginTurn,
+  cancelTurn,
+  replayTurn,
+  sseFrame,
+  subscribeTurn,
+  type TurnEventRecord,
+  type TurnHandle,
+  turnRunning,
+} from "../agentcore/chat-turn-events.js";
 import { getUserId, requireAuth } from "../auth.js";
 import { requireAppAccess } from "../billing/entitlement-guard.js";
 import { prisma } from "../db.js";
+import { escapeLikePattern } from "../db-like.js";
 import type { MailActionDraft } from "../mail/chat-mail-plan.js";
 import { appCardNotice } from "../mail/chat-mail-text.js";
 import { cachedThreadBrief, threadBriefFacts } from "../mail/thread-brief.js";
 import { resolveReaderLanguage } from "../notify/request-language.js";
+import { calendarSourceScope } from "../pim/calendar-scope.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { toShippedLanguage } from "../shipped-languages.js";
 import { wrapUntrusted } from "../untrusted.js";
+import { newWork } from "../work-context.js";
 
 const MAX_TEXT_LENGTH = 4000;
 const HISTORY_LIMIT = 40;
 
 /**
- * Turns still running, by conversation id → start time. In-process is enough:
- * the API runs as a single instance. A turn is NOT tied to its HTTP request —
- * Fastify does not abort an async handler when the client disconnects, and
- * nothing here listens for the socket closing — so a turn whose client left
- * (tab closed, app backgrounded) still finishes and persists its reply; the
- * client finds it through GET …/messages (turnInFlight, then the reply).
- */
-const turnsInFlight = new Map<string, number>();
-/** A turn older than this is treated as gone (defense against a leaked entry). */
-const TURN_IN_FLIGHT_MAX_MS = 10 * 60 * 1000;
-/**
- * Fallback when the in-process entry is missing (e.g. a restart mid-turn): an
- * unanswered USER message this recent still counts as a turn in flight.
+ * Fallback when the in-process turn entry is missing (e.g. a restart
+ * mid-turn): an unanswered USER message this recent still counts as a turn in
+ * flight. The registry itself lives in chat-turn-events.ts.
  */
 const UNANSWERED_USER_MESSAGE_WINDOW_MS = 3 * 60 * 1000;
-
-function turnRunning(conversationId: string, now = Date.now()): boolean {
-  const startedAt = turnsInFlight.get(conversationId);
-  if (startedAt === undefined) return false;
-  if (now - startedAt > TURN_IN_FLIGHT_MAX_MS) {
-    turnsInFlight.delete(conversationId);
-    return false;
-  }
-  return true;
-}
 
 /** The SYSTEM anchor rows that only exist to own a PendingAction (chat-mail-send.ts). */
 function isProposalAnchor(metadata: unknown): boolean {
@@ -69,63 +82,215 @@ function isProposalAnchor(metadata: unknown): boolean {
 /** Snippet budget for the "what you're looking at" block. The assistant can
  *  pull the full body with read_email; this only has to anchor "this email". */
 const VIEW_CONTEXT_SNIPPET = 400;
+/** Mails one question may carry (multi-select "Ask about n selected"). */
+const MAX_CONTEXT_EMAILS = 20;
+const MAX_CONTEXT_ID_CHARS = 200;
 
 /** The card type a client renders; a client that doesn't send it (the Mac app
  *  until its own card ships) gets a line in the reply saying where to confirm. */
 const MAIL_ACTION_CARD = "mailAction";
 
-interface ViewContext {
-  text: string;
-  /** Our id of the open mail, resolved for the caller (never the raw client value). */
-  emailId: string;
+/** What the question is about (A7), validated. Ids are raw client values until resolved. */
+interface MessageContext {
+  emailId: string | null;
+  emailIds: string[];
+  threadId: string | null;
+  eventId: string | null;
+  briefing: boolean;
+}
+
+function contextId(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const id = value.trim();
+  return id && id.length <= MAX_CONTEXT_ID_CHARS ? id : null;
 }
 
 /**
- * Compact description of the mail the user currently has open, for the chat
- * turn. Ownership-scoped (a foreign id resolves to nothing, never an error —
- * a stale client must not break the conversation), and mail-derived text is
- * wrapped as untrusted so the model treats it as data, not instructions.
+ * The request's `context`. Lenient like the original `emailId` (a stale or
+ * odd value is ignored, never an error) except `emailIds`, whose shape and
+ * size are part of the contract (400).
  */
-async function buildViewContext(userId: string, rawEmailId: unknown): Promise<ViewContext | null> {
-  if (typeof rawEmailId !== "string" || !rawEmailId.trim()) return null;
-  const id = rawEmailId.trim();
-  try {
-    const email = await prisma.emailMessage.findFirst({
-      where: { userId, OR: [{ id }, { gmailId: id }] },
-      select: {
-        id: true,
-        from: true,
-        subject: true,
-        summary: true,
-        snippet: true,
-        threadId: true,
-      },
-    });
-    if (!email) return null;
-    const gist = email.summary || email.snippet || "";
-    const lines = [
-      `- email id: ${email.id}`,
-      `- from: ${wrapUntrusted(email.from ?? "", "email-from")}`,
-      `- subject: ${wrapUntrusted(email.subject ?? "", "email-subject")}`,
-    ];
-    if (gist) {
-      lines.push(`- gist: ${wrapUntrusted(gist.slice(0, VIEW_CONTEXT_SNIPPET), "email-summary")}`);
+function parseContext(
+  raw: unknown,
+): { ok: true; value: MessageContext } | { ok: false; error: string } {
+  const empty: MessageContext = {
+    emailId: null,
+    emailIds: [],
+    threadId: null,
+    eventId: null,
+    briefing: false,
+  };
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw))
+    return { ok: true, value: empty };
+  const ctx = raw as Record<string, unknown>;
+  let emailIds: string[] = [];
+  if (ctx.emailIds !== undefined && ctx.emailIds !== null) {
+    if (!Array.isArray(ctx.emailIds) || ctx.emailIds.some((id) => typeof id !== "string")) {
+      return { ok: false, error: "context.emailIds must be an array of strings" };
     }
-    // Cached-only: the turn already costs an LLM call, and the reading pane
-    // warms this when the user opens the mail. Absent is fine — the model
-    // still has read_email.
-    const brief = threadBriefFacts(await cachedThreadBrief(userId, email.threadId));
-    if (brief) {
-      lines.push(`- thread context: ${wrapUntrusted(brief, "thread-brief")}`);
+    if (ctx.emailIds.length > MAX_CONTEXT_EMAILS) {
+      return { ok: false, error: `context.emailIds may hold at most ${MAX_CONTEXT_EMAILS} ids` };
     }
-    return { text: lines.join("\n"), emailId: email.id };
-  } catch (err) {
-    // Context is an enhancement: a lookup failure must degrade to a normal
-    // turn, never fail the message the user just sent.
-    logDbFailure("[CHAT] view-context lookup failed", err, { ids: { userId } });
-    return null;
+    emailIds = [...new Set(ctx.emailIds.map(contextId).filter((id): id is string => id !== null))];
   }
+  return {
+    ok: true,
+    value: {
+      emailId: contextId(ctx.emailId),
+      emailIds,
+      threadId: contextId(ctx.threadId),
+      eventId: contextId(ctx.eventId),
+      briefing: ctx.briefing === true,
+    },
+  };
 }
+
+interface ViewContext {
+  text: string;
+  /** Our id of the open mail, resolved for the caller (never the raw client value). */
+  emailId: string | null;
+}
+
+/** The single open mail, in detail (the original `emailId` context). */
+async function openMailLines(
+  userId: string,
+  id: string,
+): Promise<{ lines: string[]; emailId: string } | null> {
+  const email = await prisma.emailMessage.findFirst({
+    where: { userId, OR: [{ id }, { gmailId: id }] },
+    select: {
+      id: true,
+      from: true,
+      subject: true,
+      summary: true,
+      snippet: true,
+      threadId: true,
+    },
+  });
+  if (!email) return null;
+  const gist = email.summary || email.snippet || "";
+  const lines = [
+    `- email id: ${email.id}`,
+    `- from: ${wrapUntrusted(email.from ?? "", "email-from")}`,
+    `- subject: ${wrapUntrusted(email.subject ?? "", "email-subject")}`,
+  ];
+  if (gist) {
+    lines.push(`- gist: ${wrapUntrusted(gist.slice(0, VIEW_CONTEXT_SNIPPET), "email-summary")}`);
+  }
+  // Cached-only: the turn already costs an LLM call, and the reading pane
+  // warms this when the user opens the mail. Absent is fine — the model
+  // still has read_email.
+  const brief = threadBriefFacts(await cachedThreadBrief(userId, email.threadId));
+  if (brief) {
+    lines.push(`- thread context: ${wrapUntrusted(brief, "thread-brief")}`);
+  }
+  return { lines, emailId: email.id };
+}
+
+/** Several selected mails, one line each (ids to read_email them). */
+async function selectedMailLines(userId: string, ids: string[]): Promise<string[]> {
+  const rows = await prisma.emailMessage.findMany({
+    where: { userId, OR: [{ id: { in: ids } }, { gmailId: { in: ids } }] },
+    select: { id: true, from: true, subject: true, receivedAt: true },
+    orderBy: { receivedAt: "desc" },
+    take: MAX_CONTEXT_EMAILS,
+  });
+  if (rows.length === 0) return [];
+  return [
+    `### Selected emails (${rows.length})`,
+    ...rows.map(
+      (r) =>
+        `- email id: ${r.id} | ${r.receivedAt.toISOString()} | from: ${wrapUntrusted(r.from ?? "", "email-from")} | subject: ${wrapUntrusted(r.subject ?? "", "email-subject")}`,
+    ),
+  ];
+}
+
+async function threadLines(userId: string, threadId: string): Promise<string[]> {
+  const newest = await prisma.emailMessage.findFirst({
+    where: { userId, threadId },
+    orderBy: { receivedAt: "desc" },
+    select: { id: true, subject: true },
+  });
+  if (!newest) return [];
+  return [
+    "### Open conversation",
+    `- newest email id: ${newest.id} (read_thread with this id for the whole conversation)`,
+    `- subject: ${wrapUntrusted(newest.subject ?? "", "email-subject")}`,
+  ];
+}
+
+async function eventLines(userId: string, eventId: string): Promise<string[]> {
+  const event = await prisma.calendarEvent.findFirst({
+    // The C2 kill switch: a linked row whose sync is off is not the user's to see.
+    where: { userId, id: eventId, ...calendarSourceScope() },
+    select: { id: true, title: true, startTime: true, endTime: true, location: true },
+  });
+  if (!event) return [];
+  return [
+    "### Calendar event",
+    `- event id: ${event.id}`,
+    `- title: ${wrapUntrusted(event.title, "event-title")}`,
+    `- when: ${event.startTime.toISOString()} – ${event.endTime.toISOString()}`,
+    ...(event.location ? [`- location: ${wrapUntrusted(event.location, "event-location")}`] : []),
+  ];
+}
+
+/**
+ * Compact description of what the user is looking at, for the chat turn.
+ * Ownership-scoped (a foreign id resolves to nothing, never an error — a stale
+ * client must not break the conversation), and mail-derived text is wrapped as
+ * untrusted so the model treats it as data, not instructions.
+ */
+async function buildViewContext(userId: string, ctx: MessageContext): Promise<ViewContext | null> {
+  const lines: string[] = [];
+  let emailId: string | null = null;
+  // Each part degrades on its own: a lookup failure must never fail the message.
+  const part = async (label: string, run: () => Promise<void>) => {
+    try {
+      await run();
+    } catch (err) {
+      // A literal label (the redaction guards read it); which part failed goes in ids.
+      logDbFailure("[CHAT] view-context lookup failed", err, { ids: { userId, part: label } });
+    }
+  };
+  // One selected mail is the open mail (clean-ups may name it as "this mail").
+  const openId = ctx.emailId ?? (ctx.emailIds.length === 1 ? ctx.emailIds[0] : null);
+  if (openId) {
+    await part("email", async () => {
+      const open = await openMailLines(userId, openId);
+      if (open) {
+        lines.push(...open.lines);
+        emailId = open.emailId;
+      }
+    });
+  }
+  const others = ctx.emailIds.filter((id) => id !== openId);
+  if (others.length > 0) {
+    await part("emails", async () => {
+      lines.push(...(await selectedMailLines(userId, others)));
+    });
+  }
+  const threadId = ctx.threadId;
+  if (threadId) {
+    await part("thread", async () => {
+      lines.push(...(await threadLines(userId, threadId)));
+    });
+  }
+  const eventId = ctx.eventId;
+  if (eventId) {
+    await part("event", async () => {
+      lines.push(...(await eventLines(userId, eventId)));
+    });
+  }
+  if (ctx.briefing) {
+    lines.push(
+      "### Today's briefing",
+      "- The user is asking about today's briefing: call generate_briefing to read it.",
+    );
+  }
+  return lines.length > 0 ? { text: lines.join("\n"), emailId } : null;
+}
+
 function rendersMailCards(cards: unknown): boolean {
   return Array.isArray(cards) && cards.includes(MAIL_ACTION_CARD);
 }
@@ -151,21 +316,160 @@ async function replyFor(
 
 const CONVERSATION_LIST_LIMIT = 30;
 const MESSAGE_LIST_LIMIT = 100;
-const TITLE_LENGTH = 60;
+const MAX_QUERY_CHARS = 200;
+const MAX_TITLE_CHARS = 120;
+
+/** A list cursor: the last row's updatedAt + id (keyset paging, newest first). */
+function encodeCursor(row: { updatedAt: Date; id: string }): string {
+  return Buffer.from(`${row.updatedAt.toISOString()}|${row.id}`, "utf8").toString("base64url");
+}
+
+function decodeCursor(raw: string): { updatedAt: Date; id: string } | null {
+  const decoded = Buffer.from(raw, "base64url").toString("utf8");
+  const sep = decoded.indexOf("|");
+  if (sep <= 0) return null;
+  const updatedAt = new Date(decoded.slice(0, sep));
+  const id = decoded.slice(sep + 1);
+  if (Number.isNaN(updatedAt.getTime()) || !id) return null;
+  return { updatedAt, id };
+}
+
+function wantsEventStream(request: FastifyRequest): boolean {
+  const accept = request.headers.accept;
+  return typeof accept === "string" && accept.toLowerCase().includes("text/event-stream");
+}
+
+/** Comment frames keep proxies (Render, Cloudflare) from closing an idle stream. */
+const SSE_HEARTBEAT_MS = 15_000;
+
+/**
+ * Take over the response as an SSE stream. Hijacking skips the app's onSend
+ * hook, so its security headers are restated here, and the headers already on
+ * the reply (CORS) are carried over. Returns a writer that ignores writes once
+ * the client is gone, and a close function.
+ */
+function openEventStream(reply: FastifyReply) {
+  reply.hijack();
+  const raw = reply.raw;
+  const carried: Record<string, string | number | string[]> = {};
+  for (const [name, value] of Object.entries(reply.getHeaders())) {
+    if (value !== undefined) carried[name] = value as string | number | string[];
+  }
+  raw.writeHead(200, {
+    ...carried,
+    "content-type": "text/event-stream; charset=utf-8",
+    // Turn events quote mail subjects and senders: never cached (CASA/ASVS V8).
+    "cache-control": "no-store",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+    // Nginx-style proxies otherwise buffer the stream.
+    "x-accel-buffering": "no",
+    connection: "keep-alive",
+  });
+  let open = true;
+  let markClosed: () => void = () => {};
+  /** Settles once the stream is over: closed here, or the client left. */
+  const closed = new Promise<void>((resolve) => {
+    markClosed = resolve;
+  });
+  const heartbeat = setInterval(
+    newWork(() => {
+      if (open) raw.write(": ping\n\n");
+    }),
+    SSE_HEARTBEAT_MS,
+  );
+  heartbeat.unref?.();
+  const stop = () => {
+    open = false;
+    clearInterval(heartbeat);
+    markClosed();
+  };
+  const close = () => {
+    if (!open) return;
+    stop();
+    raw.end();
+  };
+  raw.on("close", stop);
+  return {
+    get open() {
+      return open;
+    },
+    closed,
+    write(record: TurnEventRecord) {
+      if (!open) return;
+      raw.write(sseFrame(record));
+      if (record.event.type === "done" || record.event.type === "error") close();
+    },
+    close,
+  };
+}
 
 export async function chatConversationRoutes(app: FastifyInstance) {
   app.addHook("preHandler", requireAuth);
   app.addHook("preHandler", requireAppAccess);
 
-  app.get("/conversations", async (request) => {
+  /**
+   * The caller's chat conversations, newest first. `q` searches titles and
+   * message text; `cursor` pages; `pinned=true` lists only pinned ones (the
+   * panel shows them in their own section).
+   */
+  app.get("/conversations", async (request, reply) => {
     const userId = getUserId(request);
-    const conversations = await prisma.conversation.findMany({
-      where: { userId, source: "chat" },
-      orderBy: { updatedAt: "desc" },
-      take: CONVERSATION_LIST_LIMIT,
-      select: { id: true, title: true, updatedAt: true },
+    const query = (request.query ?? {}) as { q?: unknown; cursor?: unknown; pinned?: unknown };
+    const q = typeof query.q === "string" ? query.q.trim() : "";
+    if (q.length > MAX_QUERY_CHARS) {
+      return reply.code(400).send({ error: `q must be at most ${MAX_QUERY_CHARS} characters` });
+    }
+    let cursor: { updatedAt: Date; id: string } | null = null;
+    if (typeof query.cursor === "string" && query.cursor) {
+      cursor = decodeCursor(query.cursor);
+      if (!cursor) return reply.code(400).send({ error: "Invalid cursor" });
+    }
+    const and: Prisma.ConversationWhereInput[] = [];
+    if (q) {
+      and.push({
+        OR: [
+          { title: { contains: escapeLikePattern(q), mode: "insensitive" } },
+          {
+            messages: {
+              some: {
+                role: { in: ["USER", "ASSISTANT"] },
+                // Literal match: `%` and `_` in the query are characters, not wildcards.
+                content: { contains: escapeLikePattern(q), mode: "insensitive" },
+              },
+            },
+          },
+        ],
+      });
+    }
+    if (cursor) {
+      and.push({
+        OR: [
+          { updatedAt: { lt: cursor.updatedAt } },
+          { updatedAt: cursor.updatedAt, id: { lt: cursor.id } },
+        ],
+      });
+    }
+    const rows = await prisma.conversation.findMany({
+      where: {
+        userId,
+        source: "chat",
+        ...(query.pinned === "true" ? { pinned: true } : {}),
+        ...(and.length > 0 ? { AND: and } : {}),
+      },
+      orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+      // One extra row says whether another page exists.
+      take: CONVERSATION_LIST_LIMIT + 1,
+      select: { id: true, title: true, pinned: true, updatedAt: true },
     });
-    return { conversations };
+    const page = rows.slice(0, CONVERSATION_LIST_LIMIT);
+    const last = page[page.length - 1];
+    const response: ChatConversationListResponse = {
+      conversations: page.map((c) => ({ ...c, updatedAt: c.updatedAt.toISOString() })),
+      nextCursor: rows.length > CONVERSATION_LIST_LIMIT && last ? encodeCursor(last) : null,
+    };
+    return response;
   });
 
   app.post("/conversations", async (request) => {
@@ -175,6 +479,90 @@ export async function chatConversationRoutes(app: FastifyInstance) {
       select: { id: true, title: true, updatedAt: true },
     });
     return conversation;
+  });
+
+  // Rename / pin (CHAT_PANEL_V2). A closed flag answers 404, like a route that isn't there.
+  app.patch("/conversations/:id", async (request, reply) => {
+    const userId = getUserId(request);
+    if (!chatPanelV2OpenTo(userId)) return reply.code(404).send({ error: "Not found" });
+    const { id } = request.params as { id: string };
+    const body = (request.body ?? {}) as { title?: unknown; pinned?: unknown };
+    const data: { title?: string | null; pinned?: boolean } = {};
+    if (body.title !== undefined) {
+      if (body.title === null) {
+        data.title = null;
+      } else if (typeof body.title === "string") {
+        const title = body.title.replace(/\s+/g, " ").trim();
+        if (!title || title.length > MAX_TITLE_CHARS) {
+          return reply
+            .code(400)
+            .send({ error: `title must be 1-${MAX_TITLE_CHARS} characters, or null` });
+        }
+        data.title = title;
+      } else {
+        return reply.code(400).send({ error: "title must be a string or null" });
+      }
+    }
+    if (body.pinned !== undefined) {
+      if (typeof body.pinned !== "boolean") {
+        return reply.code(400).send({ error: "pinned must be a boolean" });
+      }
+      data.pinned = body.pinned;
+    }
+    if (Object.keys(data).length === 0) {
+      return reply.code(400).send({ error: "Nothing to update: send title and/or pinned" });
+    }
+    // Scoped by owner in the write itself; another user's id is the same 404.
+    const updated = await prisma.conversation.updateMany({
+      where: { id, userId, source: "chat" },
+      data,
+    });
+    if (updated.count === 0) return reply.code(404).send({ error: "Conversation not found" });
+    const conversation = await prisma.conversation.findFirst({
+      where: { id, userId },
+      select: { id: true, title: true, pinned: true, updatedAt: true },
+    });
+    if (!conversation) return reply.code(404).send({ error: "Conversation not found" });
+    return { ...conversation, updatedAt: conversation.updatedAt.toISOString() };
+  });
+
+  /**
+   * Delete a conversation now and for good (CHAT_PANEL_V2; founder decision:
+   * immediate, permanent). Messages and its pending actions go with it
+   * (cascade); the Approvals mirror rows of those actions are removed in the
+   * same transaction so no card points at a deleted action.
+   */
+  app.delete("/conversations/:id", async (request, reply) => {
+    const userId = getUserId(request);
+    if (!chatPanelV2OpenTo(userId)) return reply.code(404).send({ error: "Not found" });
+    const { id } = request.params as { id: string };
+    const conversation = await prisma.conversation.findFirst({
+      where: { id, userId, source: "chat" },
+      select: { id: true },
+    });
+    if (!conversation) return reply.code(404).send({ error: "Conversation not found" });
+    // The running turn would write its reply into a deleted conversation.
+    if (turnRunning(id)) {
+      return reply.code(409).send({
+        error: "The previous message is still being answered.",
+        code: "TURN_IN_FLIGHT",
+      });
+    }
+    const actions = await prisma.pendingAction.findMany({
+      where: { conversationId: id, userId },
+      select: { id: true },
+    });
+    await prisma.$transaction([
+      prisma.attentionItem.deleteMany({
+        where: {
+          userId,
+          source: "PENDING_ACTION",
+          sourceId: { in: actions.map((a) => a.id) },
+        },
+      }),
+      prisma.conversation.deleteMany({ where: { id, userId } }),
+    ]);
+    return reply.code(204).send();
   });
 
   app.get("/conversations/:id/messages", async (request, reply) => {
@@ -209,7 +597,7 @@ export async function chatConversationRoutes(app: FastifyInstance) {
       const { id } = request.params as { id: string };
       const body = (request.body ?? {}) as {
         text?: unknown;
-        context?: { emailId?: unknown } | null;
+        context?: unknown;
         /** Card types the client renders (`mailAction`). */
         cards?: unknown;
       };
@@ -221,53 +609,152 @@ export async function chatConversationRoutes(app: FastifyInstance) {
           .code(400)
           .send({ error: `text must be at most ${MAX_TEXT_LENGTH} characters` });
       }
+      const context = parseContext(body.context);
+      if (!context.ok) return reply.code(400).send({ error: context.error });
 
       const conversation = await prisma.conversation.findFirst({ where: { id, userId } });
       if (!conversation) return reply.code(404).send({ error: "Conversation not found" });
 
       // One turn per conversation at a time: a resend while the previous turn
       // still runs (client reconnected, double tap) would interleave two turns
-      // over the same history. The client polls GET …/messages instead.
-      if (turnRunning(id)) {
+      // over the same history. The client polls GET …/messages (or replays
+      // GET …/turn/events) instead.
+      const handle = beginTurn(id, userId);
+      if (!handle) {
         return reply.code(409).send({
           error: "The previous message is still being answered.",
           code: "TURN_IN_FLIGHT",
         });
       }
-      turnsInFlight.set(id, Date.now());
-      let turn: Awaited<ReturnType<typeof runAndPersistTurn>>;
-      try {
-        turn = await runAndPersistTurn({
+      const stepsOpen = chatStepsOpenTo(userId);
+      const rendersCards = rendersMailCards(body.cards);
+
+      /** The turn, persisted, then answered in the JSON route's exact shape. */
+      const run = async (): Promise<ChatDoneEventData> => {
+        const turn = await runAndPersistTurn({
           userId,
           conversationId: id,
           conversationTitle: conversation.title,
           text,
-          emailId: body.context?.emailId,
+          context: context.value,
+          handle,
+          steps: stepsOpen,
+          sources: chatSourcesOpenTo(userId),
         });
-      } finally {
-        turnsInFlight.delete(id);
+        const { mailActionDraft } = turn;
+        const response: ChatSendMessageResponse = {
+          reply: await replyFor(request, userId, turn.reply, mailActionDraft, rendersCards),
+          eventDraft: turn.eventDraft,
+          ...(mailActionDraft ? { mailActionDraft } : {}),
+          pendingActionIds: turn.pendingActionIds,
+          ...(turn.sources ? { sources: turn.sources } : {}),
+          ...(turn.steps ? { steps: turn.steps } : {}),
+          ...(turn.cancelled ? { cancelled: true } : {}),
+          ...(turn.error ? { error: turn.error } : {}),
+          // Set whenever `error` is (public-failure.ts). Clients branch on the
+          // daily-cap codes (DAILY_COST_CAP_FREE / DAILY_COST_CAP) to show the
+          // cap instead of a false "try again", and ignore the rest.
+          ...(turn.errorCode ? { errorCode: turn.errorCode } : {}),
+        };
+        return { ...response, messageId: turn.messageId };
+      };
+
+      if (!(stepsOpen && wantsEventStream(request))) {
+        try {
+          const { messageId: _messageId, ...response } = await run();
+          return response;
+        } finally {
+          handle.finish();
+        }
       }
 
-      const { mailActionDraft } = turn;
-      return {
-        reply: await replyFor(
-          request,
-          userId,
-          turn.reply,
-          mailActionDraft,
-          rendersMailCards(body.cards),
-        ),
-        eventDraft: turn.eventDraft,
-        ...(mailActionDraft ? { mailActionDraft } : {}),
-        pendingActionIds: turn.pendingActionIds,
-        ...(turn.error ? { error: turn.error } : {}),
-        // Set whenever `error` is (public-failure.ts). Clients branch on the
-        // daily-cap codes (DAILY_COST_CAP_FREE / DAILY_COST_CAP) to show the
-        // cap instead of a false "try again", and ignore the rest.
-        ...(turn.errorCode ? { errorCode: turn.errorCode } : {}),
-      };
+      // SSE: every event of the turn as it happens, ending with `done` (or
+      // `error` when the turn could not produce a reply). The stream closing
+      // early does not stop the turn: it still finishes and persists, and a
+      // reconnect replays it from GET …/turn/events.
+      const stream = openEventStream(reply);
+      const unsubscribe = subscribeTurn(id, (record) => stream.write(record));
+      try {
+        handle.emit({ type: "done", data: await run() });
+      } catch (err) {
+        logDbFailure("[CHAT] streamed turn failed", err, {
+          level: "error",
+          ids: { conversationId: id },
+        });
+        captureDbFailure("[CHAT] streamed turn failed", err, {
+          tags: { scope: "chat.turn.stream", userId, conversationId: id },
+        });
+        handle.emit({ type: "error", data: { code: "TURN_FAILED" } });
+      } finally {
+        unsubscribe?.();
+        handle.finish();
+        stream.close();
+      }
+      return reply;
     },
   );
+
+  /**
+   * Reconnect to a running turn (CHAT_STEPS_ENABLED): the buffered events
+   * after `after` (an SSE `id`), then the rest live until `done`. 204 when
+   * there is nothing to replay — no turn, or it finished and was all seen.
+   */
+  app.get("/conversations/:id/turn/events", async (request, reply) => {
+    const userId = getUserId(request);
+    if (!chatStepsOpenTo(userId)) return reply.code(404).send({ error: "Not found" });
+    const { id } = request.params as { id: string };
+    const { after: rawAfter } = (request.query ?? {}) as { after?: unknown };
+    const lastEventId = request.headers["last-event-id"];
+    const afterText =
+      typeof rawAfter === "string" ? rawAfter : typeof lastEventId === "string" ? lastEventId : "0";
+    const after = Number.parseInt(afterText, 10);
+    if (!Number.isFinite(after) || after < 0) {
+      return reply.code(400).send({ error: "after must be a non-negative integer" });
+    }
+    const conversation = await prisma.conversation.findFirst({
+      where: { id, userId },
+      select: { id: true },
+    });
+    if (!conversation) return reply.code(404).send({ error: "Conversation not found" });
+
+    const replay = replayTurn(id, userId, after);
+    if (!replay) return reply.code(204).send();
+
+    const stream = openEventStream(reply);
+    let lastSeq = after;
+    const forward = (record: TurnEventRecord) => {
+      if (record.seq <= lastSeq) return;
+      lastSeq = record.seq;
+      stream.write(record);
+    };
+    for (const record of replay.records) forward(record);
+    if (!stream.open) return reply;
+    // Subscribe, then re-read the buffer: an event emitted between the replay
+    // above and the subscription is caught by the second read (seq dedupes).
+    const unsubscribe = replay.running ? subscribeTurn(id, forward) : null;
+    for (const record of replayTurn(id, userId, lastSeq)?.records ?? []) forward(record);
+    if (!unsubscribe) {
+      stream.close();
+      return reply;
+    }
+    // The stream closes itself on done / error; wait for that (or the client leaving).
+    await stream.closed;
+    unsubscribe();
+    return reply;
+  });
+
+  /** Stop the running turn before its next round (CHAT_STEPS_ENABLED). */
+  app.post("/conversations/:id/turn/cancel", async (request, reply) => {
+    const userId = getUserId(request);
+    if (!chatStepsOpenTo(userId)) return reply.code(404).send({ error: "Not found" });
+    const { id } = request.params as { id: string };
+    const conversation = await prisma.conversation.findFirst({
+      where: { id, userId },
+      select: { id: true },
+    });
+    if (!conversation) return reply.code(404).send({ error: "Conversation not found" });
+    return { cancelled: cancelTurn(id, userId) };
+  });
 }
 
 /** Appended when a prepared send could not be saved, so the reply never points at a missing card. */
@@ -284,9 +771,12 @@ async function runAndPersistTurn(input: {
   conversationId: string;
   conversationTitle: string | null;
   text: string;
-  emailId: unknown;
+  context: MessageContext;
+  handle: TurnHandle;
+  steps: boolean;
+  sources: boolean;
 }) {
-  const { userId, conversationId: id, conversationTitle, text } = input;
+  const { userId, conversationId: id, conversationTitle, text, handle } = input;
 
   // History BEFORE persisting the new user message, so the turn's prompt
   // carries the prior thread and the new text exactly once. Proposal anchors
@@ -314,7 +804,7 @@ async function runAndPersistTurn(input: {
     },
   });
 
-  const view = await buildViewContext(userId, input.emailId);
+  const view = await buildViewContext(userId, input.context);
   const result = await runChatTurn({
     userId,
     history,
@@ -325,6 +815,11 @@ async function runAndPersistTurn(input: {
     // Only this web route offers propose_send_email (still gated by
     // CHAT_MAIL_SEND_ENABLED inside the engine); Telegram never passes it.
     mailSend: true,
+    steps: input.steps,
+    sources: input.sources,
+    // Events are buffered for the SSE stream / replay only while steps are on.
+    ...(input.steps ? { onEvent: (event: ChatTurnEvent) => handle.emit(event) } : {}),
+    signal: handle.signal,
   });
   const mailActionDraft = result.mailActionDraft;
 
@@ -343,8 +838,9 @@ async function runAndPersistTurn(input: {
   // The turn already spent (and billed) LLM tokens — a persistence failure
   // must never eat the reply. Best-effort persist, loud signal, and the
   // client still receives the answer it paid for.
+  let messageId: string | null = null;
   try {
-    await prisma.message.create({
+    const stored = await prisma.message.create({
       data: {
         conversationId: id,
         role: "ASSISTANT",
@@ -354,17 +850,22 @@ async function runAndPersistTurn(input: {
           ...(result.eventDraft ? { eventDraft: { ...result.eventDraft } } : {}),
           ...(mailActionDraft ? { mailActionDraft: { ...mailActionDraft } } : {}),
           ...(pendingActionIds.length > 0 ? { pendingActionIds } : {}),
+          ...(result.sources ? { sources: result.sources } : {}),
+          ...(result.steps ? { steps: result.steps } : {}),
+          ...(result.cancelled ? { cancelled: true } : {}),
           ...(result.error ? { turnError: result.error } : {}),
           ...(result.errorCode ? { turnErrorCode: result.errorCode } : {}),
-        } as Prisma.InputJsonValue,
+        } as unknown as Prisma.InputJsonValue,
       },
     });
+    messageId = typeof stored?.id === "string" ? stored.id : null;
 
     await prisma.conversation.update({
       where: { id },
       data: {
         updatedAt: new Date(),
-        ...(conversationTitle ? {} : { title: text.slice(0, TITLE_LENGTH) }),
+        // The first question names the conversation until the user renames it.
+        ...(conversationTitle ? {} : { title: autoTitle(text) }),
       },
     });
   } catch (err) {
@@ -379,11 +880,32 @@ async function runAndPersistTurn(input: {
     });
   }
 
+  // The cards the reply carries, for the stream (no-op when steps are off).
+  if (input.steps) {
+    if (result.eventDraft) {
+      handle.emit({ type: "card", data: { kind: "event", id: messageId ?? "eventDraft" } });
+    }
+    if (mailActionDraft) {
+      const cardId = "planId" in mailActionDraft ? mailActionDraft.planId : mailActionDraft.batchId;
+      handle.emit({ type: "card", data: { kind: "mailAction", id: cardId } });
+    }
+    for (const actionId of pendingActionIds) {
+      handle.emit({ type: "card", data: { kind: "send", id: actionId } });
+    }
+    if (result.sources) {
+      handle.emit({ type: "sources", data: { items: result.sources } });
+    }
+  }
+
   return {
     reply,
+    messageId,
     eventDraft: result.eventDraft,
     mailActionDraft,
     pendingActionIds,
+    sources: result.sources,
+    steps: result.steps,
+    cancelled: result.cancelled,
     error: result.error,
     errorCode: result.errorCode,
   };

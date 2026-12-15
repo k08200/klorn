@@ -55,6 +55,7 @@ export function ForceGraph3DView({ nodes, edges }: { nodes: GraphNode[]; edges: 
       const ForceGraph3D = (await import("3d-force-graph")).default;
       if (disposed || !containerRef.current) return;
       const height = Math.round(window.innerHeight * 0.72);
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       graph = new ForceGraph3D(containerRef.current)
         .backgroundColor("#0c0c10")
         // The library's built-in hint ("Left-click: rotate, Mouse-wheel…") is
@@ -80,7 +81,7 @@ export function ForceGraph3DView({ nodes, edges }: { nodes: GraphNode[]; edges: 
         .linkColor(() => "#57534e")
         .linkOpacity(0.35)
         .linkWidth(0.4)
-        .linkDirectionalParticles(2)
+        .linkDirectionalParticles(reduce ? 0 : 2)
         .linkDirectionalParticleWidth(1.4)
         .linkDirectionalParticleSpeed(0.006);
 
@@ -88,7 +89,7 @@ export function ForceGraph3DView({ nodes, edges }: { nodes: GraphNode[]; edges: 
       // Slow auto-orbit for the "alive" feel; users can still drag/zoom.
       const controls = graph.controls?.();
       if (controls) {
-        controls.autoRotate = true;
+        controls.autoRotate = !reduce;
         controls.autoRotateSpeed = 0.55;
       }
     })();

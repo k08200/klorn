@@ -12,8 +12,19 @@ vi.mock("../auth.js", () => ({
 
 // Mock the autonomous-agent module so importing the route doesn't pull in
 // openai/googleapis/etc.
-vi.mock("../agentcore/autonomous-agent.js", () => ({
-  runAgentForUser: vi.fn(),
+const runAgentForUser = vi.hoisted(() => vi.fn());
+vi.mock("../agentcore/autonomous-agent.js", () => ({ runAgentForUser }));
+
+// run-now plan gate: control the feature check and the resolved tier.
+const planHasFeature = vi.hoisted(() => vi.fn());
+vi.mock("../billing/stripe.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../billing/stripe.js")>()),
+  planHasFeature,
+}));
+const userFindUnique = vi.hoisted(() => vi.fn());
+vi.mock("../org/effective-tier.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../org/effective-tier.js")>()),
+  effectiveTier: async (u: { plan: string }) => u.plan,
 }));
 
 // Only createCompletion is replaced (the guideline-advice LLM call); the rest
@@ -35,6 +46,7 @@ vi.mock("../db.js", () => {
       upsert: (...args: unknown[]) => upsertSpy(...args),
     },
     notification: { create: vi.fn() },
+    user: { findUnique: (...args: unknown[]) => userFindUnique(...args) },
   };
   return { prisma, db: prisma };
 });
@@ -712,5 +724,71 @@ describe("notificationLanguage — en, ko and zh only", () => {
     const res = await app.inject({ method: "GET", url: "/api/automations" });
     await app.close();
     expect(res.json().notificationLanguage).toBe("en");
+  });
+});
+
+describe("POST /api/automations/run-now", () => {
+  const FEATURES_BY_PLAN: Record<string, string[]> = {
+    FREE: [],
+    PRO: ["autonomous_agent"],
+    TEAM: ["autonomous_agent", "agent_mode_auto"],
+  };
+
+  beforeEach(() => {
+    runAgentForUser.mockReset();
+    runAgentForUser.mockResolvedValue(undefined);
+    findUniqueSpy.mockReset();
+    userFindUnique.mockReset();
+    planHasFeature.mockReset();
+    planHasFeature.mockImplementation(
+      (plan: string, feature: string) => FEATURES_BY_PLAN[plan]?.includes(feature) ?? false,
+    );
+  });
+
+  async function post(config: Record<string, unknown> | null, plan: string) {
+    findUniqueSpy.mockResolvedValue(config);
+    userFindUnique.mockResolvedValue({ plan, role: "USER" });
+    const app = await buildApp();
+    const res = await app.inject({ method: "POST", url: "/api/automations/run-now" });
+    await app.close();
+    return res;
+  }
+
+  it("refuses with 409 AGENT_DISABLED when the agent is off, without running it", async () => {
+    const res = await post({ autonomousAgent: false, agentMode: "SUGGEST" }, "PRO");
+    expect(res.statusCode).toBe(409);
+    expect(res.json()).toEqual({
+      error: "The agent is turned off. Turn it on in Settings to run it.",
+      code: "AGENT_DISABLED",
+    });
+    expect(runAgentForUser).not.toHaveBeenCalled();
+  });
+
+  it("refuses a plan without the feature with the entitlement shape", async () => {
+    const res = await post({ autonomousAgent: true, agentMode: "SUGGEST" }, "FREE");
+    expect(res.statusCode).toBe(403);
+    expect(res.json()).toEqual({
+      error: "An active subscription is required to use this feature.",
+      code: "ENTITLEMENT_REQUIRED",
+    });
+    expect(runAgentForUser).not.toHaveBeenCalled();
+  });
+
+  it("runs a Pro user with the agent on in the scheduler's effective mode (AUTO downgraded)", async () => {
+    const res = await post({ autonomousAgent: true, agentMode: "AUTO" }, "PRO");
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ triggered: true, mode: "SUGGEST" });
+    expect(runAgentForUser).toHaveBeenCalledWith("test-user-id", "SUGGEST");
+  });
+
+  it("keeps AUTO for a plan that allows it", async () => {
+    const res = await post({ autonomousAgent: true, agentMode: "AUTO" }, "TEAM");
+    expect(res.json()).toEqual({ triggered: true, mode: "AUTO" });
+    expect(runAgentForUser).toHaveBeenCalledWith("test-user-id", "AUTO");
+  });
+
+  it("a user with no config row still runs in SUGGEST (matches the email trigger)", async () => {
+    const res = await post(null, "PRO");
+    expect(res.json()).toEqual({ triggered: true, mode: "SUGGEST" });
   });
 });

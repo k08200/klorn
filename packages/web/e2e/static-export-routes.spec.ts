@@ -28,6 +28,9 @@ const READER_FRAME = 'div.max-w-5xl:has(> a[href="/email"])';
 async function signedIn(page: Page) {
   const apiPaths: string[] = [];
   await page.addInitScript(() => localStorage.setItem("klorn-token", "e2e-test-token"));
+  // page.route does not cover WebSockets, and this build carries the production
+  // API origin: unanswered, the notification bell would connect to production.
+  await page.routeWebSocket(/\/ws\?/, () => {});
   await page.route("**/api/**", (route) => {
     const path = new URL(route.request().url()).pathname;
     apiPaths.push(path);

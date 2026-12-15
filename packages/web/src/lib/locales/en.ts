@@ -360,6 +360,7 @@ const en: Record<string, string> = {
   // Auth — toasts, deep-link banner, sign-in shell copy
   "auth.signInToContinue": "Sign in to continue to {destination}.",
   "auth.googleSignInError": "Google sign-in could not be completed. Please try again.",
+  "auth.appleSignInError": "Apple sign-in could not be completed. Please try again.",
   "auth.desktopPairingCode":
     "Your browser will ask you to confirm. Continue there only if it shows {code}.",
   "auth.googleDenied": "Google connection was canceled — just try again whenever you're ready.",
@@ -384,7 +385,6 @@ const en: Record<string, string> = {
   "auth.passwordMinChars": "Use at least {count} characters.",
   "auth.genericError": "Something went wrong.",
   "auth.formGroupLabel": "Sign in or create an account",
-  "auth.destMemory": "Memory settings",
   "auth.destUsage": "Usage settings",
   "auth.destStatus": "System status",
   "auth.destFeedback": "Mail feedback",
@@ -802,7 +802,7 @@ const en: Record<string, string> = {
   "settings.confirm.deleteWorkspace.confirmLabel": "Delete workspace",
   "settings.confirm.deleteAccount.title": "Delete your account",
   "settings.confirm.deleteAccount.message":
-    "This permanently deletes your Klorn account and ALL of your data — emails, classifications, tasks, memories, calendar events, connected Google access, and settings. This cannot be undone.",
+    "This permanently deletes your Klorn account and ALL of your data — emails, classifications, tasks, memories, calendar events, connected Google access, and settings. A Klorn Pro subscription is cancelled first, so it does not renew. This cannot be undone.",
   "settings.confirm.deleteAccount.confirmLabel": "Delete my account",
   "settings.section.connections": "Connections",
   "settings.section.apiKeys": "MCP API keys",
@@ -927,12 +927,14 @@ const en: Record<string, string> = {
   "settings.deleteWorkspace.desc":
     "Permanently delete decision threads, tasks, memories, contacts, and reminders.",
   "settings.deleteAccount.desc":
-    "Permanently delete your account, Google access, and all data. This cannot be undone.",
+    "Permanently delete your account, Google access, and all data. A Klorn Pro subscription is cancelled first. This cannot be undone.",
   "settings.toast.deleteWorkspaceFailed": "Could not delete workspace data.",
   "settings.toast.workspaceDeleted": "Workspace data deleted.",
   "settings.toast.workspaceDeletionPending":
     "Deletion started. Klorn's access is already removed, and the rest is finishing in the background.",
   "settings.toast.deleteAccountFailed": "Could not delete your account.",
+  "settings.toast.deleteAccountSubscriptionFailed":
+    "Your subscription could not be cancelled, so your account was not deleted. Try again later.",
   "settings.about.tagline": "Decision OS",
   "settings.about.desc": "Built to reduce scattered tabs and make the next decision clearer.",
   "settings.about.support": "Questions, or something broken?",
@@ -1813,6 +1815,7 @@ const en: Record<string, string> = {
   // Keyboard triage (productization plan P4): hotkey names, the `?` sheet, undo.
   "keys.palette": "Command palette",
   "keys.briefing": "Open briefing",
+  "keys.assistant": "Open Assistant",
   "keys.help": "Keyboard shortcuts",
   "keys.next": "Next mail",
   "keys.prev": "Previous mail",
@@ -3869,6 +3872,32 @@ const en: Record<string, string> = {
   "senderBlock.error.rateLimited": "Too many requests. Try again in a minute.",
   "senderBlock.error.failed": "Something went wrong. Try again.",
   "senderBlock.error.loadFailed": "Couldn't load your blocked senders.",
+
+  // Capacitor shell push (lib/native/native-push-layer.tsx, local-notify.ts).
+  "nativePush.priming.title": "Only rings when it matters",
+  "nativePush.priming.body":
+    "Klorn notifies you for PUSH mail — and MEETING, for scheduling. QUEUE, INFO and SILENT wait quietly in Mail.",
+  "nativePush.priming.point.push":
+    "One notification per important email, with the reason it got through",
+  "nativePush.priming.point.actions":
+    "Long-press for quick actions; sending a draft always asks you to unlock first",
+  "nativePush.priming.point.settings": "Change what notifies you anytime in Settings",
+  "nativePush.priming.enable": "Turn on notifications",
+  "nativePush.priming.later": "Not now",
+  "nativePush.priming.now": "now",
+  "nativePush.priming.sampleTitle": "PUSH · Seoyeon Park",
+  "nativePush.priming.sampleBody": "Contract due today at 6 PM — reply draft ready.",
+  "nativePush.priming.quietSample": "47 emails today, sorted without a sound",
+  "nativePush.denied": "Notifications are off. You can turn them on in the device's settings.",
+  "nativePush.done": "Marked done.",
+  "nativePush.notUrgent": "Moved to QUEUE.",
+  "nativePush.action.later": "Later",
+  "nativePush.action.notUrgent": "Not urgent",
+  "nativePush.action.done": "Done",
+  "nativePush.channel.push": "PUSH mail",
+  "nativePush.channel.pushBody":
+    "Only mail that needs you now, with Later, Not urgent and Done on the notification.",
+  "nativePush.channel.other": "Other notifications",
 };
 
 export default en;
