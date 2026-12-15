@@ -170,6 +170,18 @@ describe("GET /conversations", () => {
     await app.close();
   });
 
+  it("matches % and _ in the query literally", async () => {
+    const app = await buildApp();
+    await app.inject({
+      method: "GET",
+      url: "/api/chat/conversations?q=50%25_off",
+      headers: auth(),
+    });
+    const where = db.conversationFindMany.mock.calls[0]?.[0].where;
+    expect(where.AND[0].OR[0]).toEqual({ title: { contains: "50\\%\\_off", mode: "insensitive" } });
+    await app.close();
+  });
+
   it("searches titles and USER/ASSISTANT message text, case-insensitively", async () => {
     const app = await buildApp();
     await app.inject({

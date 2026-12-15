@@ -50,6 +50,7 @@ import {
 import { getUserId, requireAuth } from "../auth.js";
 import { requireAppAccess } from "../billing/entitlement-guard.js";
 import { prisma } from "../db.js";
+import { escapeLikePattern } from "../db-like.js";
 import type { MailActionDraft } from "../mail/chat-mail-plan.js";
 import { appCardNotice } from "../mail/chat-mail-text.js";
 import { cachedThreadBrief, threadBriefFacts } from "../mail/thread-brief.js";
@@ -58,6 +59,7 @@ import { calendarSourceScope } from "../pim/calendar-scope.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { toShippedLanguage } from "../shipped-languages.js";
 import { wrapUntrusted } from "../untrusted.js";
+import { newWork } from "../work-context.js";
 
 const MAX_TEXT_LENGTH = 4000;
 const HISTORY_LIMIT = 40;
@@ -371,9 +373,12 @@ function openEventStream(reply: FastifyReply) {
   const closed = new Promise<void>((resolve) => {
     markClosed = resolve;
   });
-  const heartbeat = setInterval(() => {
-    if (open) raw.write(": ping\n\n");
-  }, SSE_HEARTBEAT_MS);
+  const heartbeat = setInterval(
+    newWork(() => {
+      if (open) raw.write(": ping\n\n");
+    }),
+    SSE_HEARTBEAT_MS,
+  );
   heartbeat.unref?.();
   const stop = () => {
     open = false;
@@ -425,12 +430,13 @@ export async function chatConversationRoutes(app: FastifyInstance) {
     if (q) {
       and.push({
         OR: [
-          { title: { contains: q, mode: "insensitive" } },
+          { title: { contains: escapeLikePattern(q), mode: "insensitive" } },
           {
             messages: {
               some: {
                 role: { in: ["USER", "ASSISTANT"] },
-                content: { contains: q, mode: "insensitive" },
+                // Literal match: `%` and `_` in the query are characters, not wildcards.
+                content: { contains: escapeLikePattern(q), mode: "insensitive" },
               },
             },
           },
