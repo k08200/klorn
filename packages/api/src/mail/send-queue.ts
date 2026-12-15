@@ -38,6 +38,7 @@ import { Prisma } from "@prisma/client";
 import type { OutboxRow } from "../agentcore/action-outbox.js";
 import { db, prisma } from "../db.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
+import { newWork } from "../work-context.js";
 import { mailV3OpenTo } from "./mail-v3-flag.js";
 import {
   type ManualSendOutcome,
@@ -538,11 +539,16 @@ export function startSendQueue(): void {
       tags: { scope: "email.send-queue.boot" },
     });
   });
-  sweep = setInterval(() => {
-    void flushDueHeldSends().catch((err) => {
-      logDbFailure("[SEND-QUEUE] sweep failed", err, { level: "error" });
-    });
-  }, SWEEP_INTERVAL_MS);
+  // Each tick is its own unit of work (work-context.ts), so a tick's writes
+  // carry its own start for the data-wipe fence, never the process start's.
+  sweep = setInterval(
+    newWork(() => {
+      void flushDueHeldSends().catch((err) => {
+        logDbFailure("[SEND-QUEUE] sweep failed", err, { level: "error" });
+      });
+    }),
+    SWEEP_INTERVAL_MS,
+  );
   sweep.unref?.();
 }
 

@@ -39,3 +39,13 @@ CREATE INDEX "HeldSend_userId_status_idx" ON "HeldSend"("userId", "status");
 
 -- AddForeignKey
 ALTER TABLE "HeldSend" ADD CONSTRAINT "HeldSend_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- HeldSend holds a message the user is about to send (recipient, subject, body)
+-- for the undo window. Tenant RLS like every user table (docs/rls-rollout.md),
+-- and fenced by the data-wipe trigger (privacy/data-wipe-fence.ts
+-- FENCED_MODELS): a send held during a wipe must not re-create its content.
+ALTER TABLE "HeldSend" ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "HeldSend_tenant_isolation" ON "HeldSend" USING ("userId" = current_setting('app.current_user_id', true));
+CREATE POLICY "HeldSend_system_bypass" ON "HeldSend" USING (current_setting('app.bypass_rls', true) = 'on');
+
+CREATE TRIGGER "HeldSend_data_wipe_fence" BEFORE INSERT ON "HeldSend" FOR EACH ROW EXECUTE FUNCTION public.klorn_data_wipe_fence();
