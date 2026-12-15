@@ -1,8 +1,10 @@
 import type { FastifyInstance } from "fastify";
+import { resolveAgentEligibility } from "../agentcore/agent-eligibility.js";
 import { PRE_APPROVABLE_TOOLS } from "../agentcore/agent-logic.js";
 import { listAgentModePolicies, normalizeAgentMode } from "../agentcore/agent-mode.js";
 import { runAgentForUser } from "../agentcore/autonomous-agent.js";
 import { getUserId, requireAuth } from "../auth.js";
+import { ENTITLEMENT_REQUIRED_BODY } from "../billing/entitlement-guard.js";
 import { db, prisma } from "../db.js";
 import { isJudgeV3PolicyEnabled } from "../judge/v3/flags.js";
 import {
@@ -20,6 +22,7 @@ import { COST_CAP_HTTP_STATUS, costCapRefusal } from "../llm/cost-cap-refusal.js
 import { createCompletion, DRAFT_MODEL } from "../llm/openai.js";
 import { captureLlmFailure, logLlmFailure } from "../llm/report-llm-failure.js";
 import { URGENT_EMAIL_TITLES } from "../notify/notification-strings.js";
+import { effectiveTier } from "../org/effective-tier.js";
 import { SHIPPED_LANGUAGES, toShippedLanguage } from "../shipped-languages.js";
 import { normalizeTimeZone, normalizeTimeZoneMode, parseTimeZoneInput } from "../time-zone.js";
 
@@ -318,14 +321,37 @@ export async function automationRoutes(app: FastifyInstance) {
   app.post(
     "/run-now",
     { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } },
-    async (request) => {
+    async (request, reply) => {
       const userId = getUserId(request);
       if (userId === "demo-user") {
         return { error: "Agent not available for demo user" };
       }
 
-      const config = await prisma.automationConfig.findUnique({ where: { userId } });
-      const mode = normalizeAgentMode((config as Record<string, unknown>)?.agentMode);
+      const [config, user] = await Promise.all([
+        prisma.automationConfig.findUnique({ where: { userId } }),
+        prisma.user.findUnique({ where: { id: userId }, select: { plan: true, role: true } }),
+      ]);
+      const cfg = config as Record<string, unknown> | null;
+      // Same rule as the scheduler (agent-eligibility.ts). A missing config row
+      // still runs in SUGGEST, like the email-action trigger; only an explicit
+      // off or a plan without the feature is refused.
+      const eligibility = resolveAgentEligibility({
+        autonomousAgent: cfg?.autonomousAgent as boolean | null | undefined,
+        agentMode: cfg?.agentMode,
+        plan: await effectiveTier({ id: userId, plan: user?.plan ?? "FREE" }),
+        role: user?.role ?? undefined,
+        optIn: "unless-off",
+      });
+      if (!eligibility.ok) {
+        if (eligibility.reason === "AGENT_OFF") {
+          return reply.code(409).send({
+            error: "The agent is turned off. Turn it on in Settings to run it.",
+            code: "AGENT_DISABLED",
+          });
+        }
+        return reply.code(403).send(ENTITLEMENT_REQUIRED_BODY);
+      }
+      const mode = eligibility.mode;
 
       // Run in background so the response returns immediately
       runAgentForUser(userId, mode).catch((err) => {

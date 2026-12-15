@@ -44,13 +44,16 @@ test.describe("Mobile responsive — no horizontal overflow", () => {
     }
   });
 
-  test("CTA buttons are tappable size on mobile (>= 44px tall)", async ({ page }) => {
+  // The landing CTA left the app (#719); these are the actions `/` leads to now.
+  test("sign-in actions are tappable size on mobile (>= 44px tall)", async ({ page }) => {
     await page.goto("/");
-    const cta = page.getByRole("link", { name: "Request early access from hero" });
-    const box = await cta.boundingBox();
-    expect(box).not.toBeNull();
-    if (box) {
-      expect(box.height).toBeGreaterThanOrEqual(44);
+    for (const action of [
+      page.getByRole("link", { name: "Continue with Google" }),
+      page.getByRole("button", { name: "Sign in", exact: true }),
+    ]) {
+      await expect(action).toBeVisible();
+      const box = await action.boundingBox();
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
     }
   });
 });

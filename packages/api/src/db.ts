@@ -1,11 +1,14 @@
 import { PrismaClient } from "@prisma/client";
-import { withUtcSessionTimeZone } from "./db-url.js";
+import { withSessionPoolerConnectionLimit, withUtcSessionTimeZone } from "./db-url.js";
 import { assertFencedWriteAllowed, setDataWipeSources } from "./privacy/data-wipe-fence.js";
 import { PROCESS_STARTED_AT } from "./work-context.js";
 
 // Pin the DB session to UTC so timezone-naive timestamp columns never drift
-// under a non-UTC session (see db-url.ts).
-const databaseUrl = withUtcSessionTimeZone(process.env.DATABASE_URL);
+// under a non-UTC session, and cap the pool on Supabase's session pooler so
+// the old and new instance of a deploy fit in it together (see db-url.ts).
+const databaseUrl = withUtcSessionTimeZone(
+  withSessionPoolerConnectionLimit(process.env.DATABASE_URL),
+);
 
 const baseClient = databaseUrl
   ? new PrismaClient({ datasources: { db: { url: databaseUrl } } })

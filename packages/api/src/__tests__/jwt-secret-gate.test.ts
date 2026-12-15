@@ -43,6 +43,73 @@ describe("resolveEffectiveJwtSecret", () => {
     delete process.env.NODE_ENV;
     expect(() => resolveEffectiveJwtSecret()).toThrow(/JWT_SECRET must be set/);
   });
+
+  describe("example placeholder values", () => {
+    const PLACEHOLDERS = [
+      "change-me-in-production", // .env.example
+      "change-me-long-random-string", // .env.selfhost.example
+      "klorn-dev-secret-do-not-use-in-production", // public dev fallback
+    ];
+
+    it("refuses every shipped placeholder outside dev/test", () => {
+      for (const env of ["production", "staging", "prod"]) {
+        process.env.NODE_ENV = env;
+        for (const value of PLACEHOLDERS) {
+          process.env.JWT_SECRET = value;
+          expect(() => resolveEffectiveJwtSecret()).toThrow(
+            /JWT_SECRET.*example value.*openssl rand -hex 32/s,
+          );
+        }
+      }
+      delete process.env.NODE_ENV;
+      process.env.JWT_SECRET = PLACEHOLDERS[0];
+      expect(() => resolveEffectiveJwtSecret()).toThrow(/example value/);
+    });
+
+    it("refuses a placeholder with surrounding whitespace", () => {
+      process.env.NODE_ENV = "production";
+      process.env.JWT_SECRET = `  ${PLACEHOLDERS[1]}\n`;
+      expect(() => resolveEffectiveJwtSecret()).toThrow(/example value/);
+    });
+
+    it("refuses a placeholder in other letter case", () => {
+      process.env.NODE_ENV = "production";
+      process.env.JWT_SECRET = "Change-Me-In-Production";
+      expect(() => resolveEffectiveJwtSecret()).toThrow(/example value/);
+    });
+
+    it("accepts a real random value (and returns it unchanged)", () => {
+      process.env.NODE_ENV = "production";
+      const real = "9f2c1d7a5b8e4f60a3c9d2e1b7f84a65c0d3e9a1b2c4d5e6f708192a3b4c5d6e";
+      process.env.JWT_SECRET = real;
+      expect(resolveEffectiveJwtSecret()).toBe(real);
+    });
+
+    it("leaves dev/test behaviour unchanged for placeholders", () => {
+      for (const env of ["development", "test"]) {
+        process.env.NODE_ENV = env;
+        for (const value of PLACEHOLDERS) {
+          process.env.JWT_SECRET = value;
+          expect(resolveEffectiveJwtSecret()).toBe(value);
+        }
+      }
+    });
+
+    it("never puts the secret value in the error message", () => {
+      process.env.NODE_ENV = "production";
+      for (const value of PLACEHOLDERS) {
+        process.env.JWT_SECRET = `  ${value} `;
+        let message = "";
+        try {
+          resolveEffectiveJwtSecret();
+        } catch (err) {
+          message = (err as Error).message;
+        }
+        expect(message).not.toBe("");
+        expect(message).not.toContain(value);
+      }
+    });
+  });
 });
 
 describe("isDemoAccessEnabled", () => {

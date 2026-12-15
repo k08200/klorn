@@ -1,7 +1,19 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("Static/public pages render without errors", () => {
-  const publicPages = ["/", "/login", "/download"];
+  // The sign-in probes are answered here: with no API up, each one logs a
+  // console error that says nothing about the page.
+  test.beforeEach(async ({ page }) => {
+    await page.route("**/api/**", (route) => route.fulfill({ json: {} }));
+    await page.route("**/api/auth/signup-status", (route) =>
+      route.fulfill({ json: { open: true } }),
+    );
+    await page.route("**/api/auth/providers", (route) =>
+      route.fulfill({ json: { providers: [{ id: "google" }] } }),
+    );
+  });
+
+  const publicPages = ["/", "/login", "/reset-password", "/privacy", "/terms", "/refund"];
 
   for (const path of publicPages) {
     test(`${path} returns 2xx and has no console errors`, async ({ page }) => {
@@ -19,6 +31,11 @@ test.describe("Static/public pages render without errors", () => {
       expect(realErrors).toHaveLength(0);
     });
   }
+
+  test("the retired /download page is a 404", async ({ request }) => {
+    // Removed in #448; nothing in the product links to it.
+    expect((await request.get("/download")).status()).toBe(404);
+  });
 
   test("login page has accessible form labels", async ({ page }) => {
     await page.goto("/login");

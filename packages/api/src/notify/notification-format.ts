@@ -13,6 +13,7 @@
  */
 
 import { boundedFromValue, extractEmailAddress } from "../mail/email-address.js";
+import { isVerificationSubject } from "../mail/verification-code.js";
 import { notificationCopy } from "./notification-strings.js";
 
 interface ToolArgs {
@@ -84,6 +85,11 @@ export function formatUrgentEmailBody(
   if (emails.length === 0) return "";
   const copy = notificationCopy(language);
   const top = emails[0];
+  if (isVerificationSubject(top.subject ?? "")) {
+    return emails.length === 1
+      ? copy.verificationEmail
+      : copy.urgentDigest(emails.length, copy.unknownSender, copy.verificationEmail);
+  }
   const who = senderName(top.from, language);
   const what = truncate(top.summary || top.subject || copy.newMail, 60);
   if (emails.length === 1) return `${who}: ${what}`;
