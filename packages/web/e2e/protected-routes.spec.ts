@@ -8,7 +8,7 @@ const LEGACY_PROTECTED_ROUTES = [
   ["/notes", "/files"],
   ["/contacts", "/email/candidates"],
   ["/reminders", "/inbox"],
-  ["/skills", "/settings/memory"],
+  ["/skills", "/settings"],
   ["/notifications", "/briefing"],
   ["/workspace", "/files"],
 ] as const;

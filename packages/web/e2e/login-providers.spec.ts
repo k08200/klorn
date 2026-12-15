@@ -203,7 +203,8 @@ test.describe("Login — contrast floors", () => {
       await page.emulateMedia({ colorScheme: scheme });
       await mockAuthProbes(page, { signupOpen: true, providers: ["google"] });
       await page.goto("/login");
-      await expect(page.getByRole("link", { name: "Privacy" })).toBeVisible();
+      // Exact: the consent line above the footer links "Privacy Policy" (#1579).
+      await expect(page.getByRole("link", { name: "Privacy", exact: true })).toBeVisible();
 
       const ratio = await contrastOf(
         page,
