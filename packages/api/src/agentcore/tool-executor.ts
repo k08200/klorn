@@ -19,7 +19,7 @@ import { upsertAttentionForCalendarEvent } from "../judge/attention-mirror.js";
 import { forget, MEMORY_TOOLS, recall, remember } from "../learning/memory.js";
 import { captureLlmFailure } from "../llm/report-llm-failure.js";
 import { findUserEmail } from "../mail/email-lookup.js";
-import { classifyEmails, GMAIL_TOOLS, listEmails, readEmail } from "../mail/gmail.js";
+import { classifyEmails, GMAIL_TOOLS, listEmails, readEmail, readThread } from "../mail/gmail.js";
 import { mailActionsFor } from "../mail/providers/dispatch.js";
 import { markEmailReplied } from "../mail/reply-state.js";
 import { resolveReplyThreading } from "../mail/reply-threading.js";
@@ -221,6 +221,12 @@ function requireString(val: unknown, name: string): string {
   return val.trim();
 }
 
+/** The optional `account` (inbox) selector of the mail read tools; any other value is ignored. */
+function accountOption(args: Record<string, unknown>): { account?: string } {
+  const account = typeof args.account === "string" ? args.account.trim() : "";
+  return account && account.length <= 320 ? { account } : {};
+}
+
 /** Clamp numeric arg to a safe range */
 function safeInt(val: unknown, fallback: number, max: number): number {
   const n = typeof val === "number" ? val : Number(val);
@@ -348,12 +354,19 @@ async function executeToolCallInternal(
         return JSON.stringify(
           await listEmails(
             userId,
-            safeInt(args.max_results, 10, 100),
+            safeInt(args.max_results, 10, 50),
             typeof args.query === "string" ? args.query : undefined,
+            accountOption(args),
           ),
         );
       case "read_email":
-        return JSON.stringify(await readEmail(userId, requireString(args.email_id, "email_id")));
+        return JSON.stringify(
+          await readEmail(userId, requireString(args.email_id, "email_id"), accountOption(args)),
+        );
+      case "read_thread":
+        return JSON.stringify(
+          await readThread(userId, requireString(args.email_id, "email_id"), accountOption(args)),
+        );
       case "sender_context": {
         const sender = requireString(args.sender_email, "sender_email").trim().toLowerCase();
         if (!sender.includes("@")) {

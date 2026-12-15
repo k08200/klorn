@@ -71,7 +71,11 @@ export function htmlToPlainText(html: string): string {
     .replace(/<\/(p|div|li|tr|h[1-6]|blockquote)\s*>/gi, "$&\n");
 
   const text = sanitizeHtml(withBreaks, {
-    allowedTags: [],
+    // `a` stays allowed (with no attributes) only so sanitize-html closes it
+    // properly: a transformTags `text` on a DISALLOWED tag never resets the
+    // parser's "text already added" flag, which silently dropped every word
+    // after the first link in the mail. The bare <a></a> pair is removed below.
+    allowedTags: ["a"],
     allowedAttributes: {},
     // Surface the link TARGET: replace anchor children with the href so
     // "click here" becomes the actual verification URL. Unsafe schemes drop.
@@ -85,7 +89,9 @@ export function htmlToPlainText(html: string): string {
     },
   });
 
-  return trimBlanksBeforeNewlines(decodeEntities(text))
+  // Every literal "<" in the sanitizer output belongs to a tag it emitted (text
+  // is escaped to &lt;), and the only tag it may emit is the bare <a>/</a>.
+  return trimBlanksBeforeNewlines(decodeEntities(text.replace(/<\/?a>/g, "")))
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }

@@ -18,7 +18,8 @@ import { captureClientError } from "./sentry";
 const URL_PATTERN = /(https?:\/\/[^\s<>"')\]]+|mailto:[^\s<>"')\]]+)/gi;
 const TRAILING_PUNCTUATION = /[.,;:!?）)\]}>'"]+$/;
 
-function openExternal(url: string, event: React.MouseEvent) {
+/** An anchor's click in the native shell: the system browser, not the WebView. */
+export function openExternal(url: string, event: React.MouseEvent) {
   if (!isNativePlatform()) return; // web: let the anchor navigate normally
   event.preventDefault();
   void import("@capacitor/browser")

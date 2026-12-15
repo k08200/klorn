@@ -92,6 +92,7 @@ describe("surfaces other than MCP are pinned (A2a adds nothing to them)", () => 
       "get_current_time",
       "list_emails",
       "read_email",
+      "read_thread",
       "classify_emails",
       "send_email",
       "mark_read",

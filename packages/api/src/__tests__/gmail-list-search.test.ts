@@ -34,6 +34,8 @@ vi.mock("../db.js", () => {
         expiresAt: null,
       })),
     },
+    // No linked inboxes: listEmails searches the primary account alone.
+    linkedInboxAccount: { findMany: vi.fn(async () => []) },
   };
   return { prisma, db: prisma };
 });

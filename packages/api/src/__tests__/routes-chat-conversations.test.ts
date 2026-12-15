@@ -20,6 +20,11 @@ vi.mock("../notify/request-language.js", async (importOriginal) => {
   return { ...original, resolveReaderLanguage: readerLanguage };
 });
 
+const persistSendProposals = vi.fn(async (): Promise<string[]> => []);
+vi.mock("../agentcore/chat-mail-send.js", () => ({
+  persistSendProposals: (...args: unknown[]) => persistSendProposals(...(args as [])),
+}));
+
 const requireAppAccess = vi.fn(async () => {});
 vi.mock("../billing/entitlement-guard.js", () => ({
   requireAppAccess: (...args: unknown[]) => requireAppAccess(...args),
@@ -86,6 +91,8 @@ beforeEach(() => {
   messageCreate.mockClear();
   emailFindFirst.mockReset();
   emailFindFirst.mockResolvedValue(null);
+  persistSendProposals.mockReset();
+  persistSendProposals.mockResolvedValue([]);
 });
 
 describe("chat conversation routes", () => {
@@ -368,6 +375,7 @@ describe("chat conversation routes", () => {
         reply: "Check the card.",
         eventDraft: null,
         mailActionDraft: planDraft,
+        pendingActionIds: [],
       });
       const assistantCall = messageCreate.mock.calls[1]?.[0] as {
         data: { content: string; metadata: Record<string, unknown> };
@@ -444,7 +452,11 @@ describe("chat conversation routes", () => {
         payload: { text: "hi" },
       });
 
-      expect(res.json()).toEqual({ reply: "assistant says hi", eventDraft: null });
+      expect(res.json()).toEqual({
+        reply: "assistant says hi",
+        eventDraft: null,
+        pendingActionIds: [],
+      });
       const assistantCall = messageCreate.mock.calls[1]?.[0] as {
         data: { metadata: Record<string, unknown> };
       };
@@ -529,6 +541,7 @@ describe("chat conversation routes", () => {
     expect(res.json()).toEqual({
       reply: message,
       eventDraft: null,
+      pendingActionIds: [],
       error: message,
       errorCode: "DAILY_COST_CAP_FREE",
     });
@@ -540,6 +553,208 @@ describe("chat conversation routes", () => {
       turnError: message,
       turnErrorCode: "DAILY_COST_CAP_FREE",
     });
+    await app.close();
+  });
+});
+
+describe("send proposals (CHAT_MAIL_SEND_ENABLED)", () => {
+  const proposal = {
+    toolName: "send_email",
+    toolArgs: { to: "kim@acme.com", subject: "Re: Contract", body: "Signed." },
+    description: "Reply to kim@acme.com: Re: Contract",
+  };
+
+  it("offers sends to the engine (web route only) and stores proposals as pending actions", async () => {
+    conversationFindFirst.mockResolvedValue({ id: "conv-1", userId: "user-1", title: "t" });
+    runChatTurn.mockResolvedValueOnce({
+      reply: "Ready — approve the card to send.",
+      eventDraft: null,
+      proposals: [proposal],
+    } as never);
+    persistSendProposals.mockResolvedValueOnce(["pa-1"]);
+
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/chat/conversations/conv-1/messages",
+      headers: auth(),
+      payload: { text: "reply to kim" },
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({
+      reply: "Ready — approve the card to send.",
+      pendingActionIds: ["pa-1"],
+    });
+    expect(runChatTurn).toHaveBeenCalledWith(expect.objectContaining({ mailSend: true }));
+    expect(persistSendProposals).toHaveBeenCalledWith({
+      userId: "user-1",
+      conversationId: "conv-1",
+      proposals: [proposal],
+    });
+    const assistantCall = messageCreate.mock.calls[1]?.[0] as {
+      data: { role: string; metadata: Record<string, unknown> };
+    };
+    expect(assistantCall.data.role).toBe("ASSISTANT");
+    expect(assistantCall.data.metadata).toMatchObject({ pendingActionIds: ["pa-1"] });
+    await app.close();
+  });
+
+  it("says so in the reply when a proposal could not be saved", async () => {
+    conversationFindFirst.mockResolvedValue({ id: "conv-1", userId: "user-1", title: "t" });
+    runChatTurn.mockResolvedValueOnce({
+      reply: "Ready.",
+      eventDraft: null,
+      proposals: [proposal],
+    } as never);
+    persistSendProposals.mockResolvedValueOnce([]);
+
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/chat/conversations/conv-1/messages",
+      headers: auth(),
+      payload: { text: "reply to kim" },
+    });
+
+    expect(res.json().pendingActionIds).toEqual([]);
+    expect(res.json().reply).toContain("could not be saved");
+    const assistantCall = messageCreate.mock.calls[1]?.[0] as {
+      data: { metadata: Record<string, unknown> };
+    };
+    expect(assistantCall.data.metadata).not.toHaveProperty("pendingActionIds");
+    await app.close();
+  });
+
+  it("does not create pending actions for a turn without proposals", async () => {
+    conversationFindFirst.mockResolvedValue({ id: "conv-1", userId: "user-1", title: "t" });
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/chat/conversations/conv-1/messages",
+      headers: auth(),
+      payload: { text: "hi" },
+    });
+    expect(res.json().pendingActionIds).toEqual([]);
+    expect(persistSendProposals).not.toHaveBeenCalled();
+    await app.close();
+  });
+});
+
+describe("turn continuity", () => {
+  it("GET reports turnInFlight while a turn runs, and a second POST gets 409", async () => {
+    conversationFindFirst.mockResolvedValue({ id: "conv-1", userId: "user-1", title: "t" });
+    let finish: (v: unknown) => void = () => {};
+    runChatTurn.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }) as never,
+    );
+
+    const app = await buildApp();
+    const pending = app.inject({
+      method: "POST",
+      url: "/api/chat/conversations/conv-1/messages",
+      headers: auth(),
+      payload: { text: "long question" },
+    });
+    await vi.waitFor(() => expect(runChatTurn).toHaveBeenCalled());
+
+    const during = await app.inject({
+      method: "GET",
+      url: "/api/chat/conversations/conv-1/messages",
+      headers: auth(),
+    });
+    expect(during.json().turnInFlight).toBe(true);
+
+    const second = await app.inject({
+      method: "POST",
+      url: "/api/chat/conversations/conv-1/messages",
+      headers: auth(),
+      payload: { text: "again" },
+    });
+    expect(second.statusCode).toBe(409);
+    expect(second.json().code).toBe("TURN_IN_FLIGHT");
+
+    finish({ reply: "done", eventDraft: null });
+    expect((await pending).statusCode).toBe(200);
+
+    messageFindMany.mockResolvedValueOnce([
+      { id: "a", role: "ASSISTANT", content: "done", metadata: {}, createdAt: new Date() },
+    ]);
+    const after = await app.inject({
+      method: "GET",
+      url: "/api/chat/conversations/conv-1/messages",
+      headers: auth(),
+    });
+    expect(after.json().turnInFlight).toBe(false);
+    await app.close();
+  });
+
+  it("falls back to an unanswered USER message under 3 minutes old (e.g. after a restart)", async () => {
+    conversationFindFirst.mockResolvedValue({ id: "conv-1", userId: "user-1", title: "t" });
+    const app = await buildApp();
+
+    messageFindMany.mockResolvedValueOnce([
+      { id: "u", role: "USER", content: "q", metadata: {}, createdAt: new Date() },
+    ]);
+    const fresh = await app.inject({
+      method: "GET",
+      url: "/api/chat/conversations/conv-1/messages",
+      headers: auth(),
+    });
+    expect(fresh.json().turnInFlight).toBe(true);
+
+    messageFindMany.mockResolvedValueOnce([
+      {
+        id: "u",
+        role: "USER",
+        content: "q",
+        metadata: {},
+        createdAt: new Date(Date.now() - 4 * 60 * 1000),
+      },
+    ]);
+    const stale = await app.inject({
+      method: "GET",
+      url: "/api/chat/conversations/conv-1/messages",
+      headers: auth(),
+    });
+    expect(stale.json().turnInFlight).toBe(false);
+    await app.close();
+  });
+
+  it("GET returns the newest page oldest-first and hides proposal anchor rows", async () => {
+    conversationFindFirst.mockResolvedValue({ id: "conv-1", userId: "user-1", title: "t" });
+    const t = (s: number) => new Date(Date.UTC(2026, 11, 1, 0, 0, s));
+    // findMany is called newest-first.
+    messageFindMany.mockResolvedValueOnce([
+      {
+        id: "a2",
+        role: "ASSISTANT",
+        content: "card",
+        metadata: { pendingActionIds: ["pa-1"] },
+        createdAt: t(3),
+      },
+      {
+        id: "anchor",
+        role: "SYSTEM",
+        content: "Prepared for approval",
+        metadata: { source: "chat", chatProposalAnchor: true },
+        createdAt: t(2),
+      },
+      { id: "u1", role: "USER", content: "reply", metadata: null, createdAt: t(1) },
+    ]);
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "GET",
+      url: "/api/chat/conversations/conv-1/messages",
+      headers: auth(),
+    });
+    expect(res.json().messages.map((m: { id: string }) => m.id)).toEqual(["u1", "a2"]);
+    expect(messageFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({ orderBy: { createdAt: "desc" } }),
+    );
     await app.close();
   });
 });

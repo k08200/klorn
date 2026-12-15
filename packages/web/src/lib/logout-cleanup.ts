@@ -1,4 +1,5 @@
 import { API_BASE, getStoredAuthToken } from "./api";
+import { resetChatSession } from "./chat-turn-store";
 
 /**
  * localStorage keys that hold SECRETS (beyond the session token, which
@@ -52,6 +53,9 @@ export function keysWithPrefix(storage: Pick<Storage, "length" | "key">, prefix:
 
 export function clearSensitiveStorage(): void {
   if (typeof window === "undefined") return;
+  // The assistant chat's draft and chosen conversation live in memory for the
+  // life of the tab (lib/chat-turn-store.ts): the next account starts fresh.
+  resetChatSession();
   for (const key of SENSITIVE_STORAGE_KEYS) {
     localStorage.removeItem(key);
   }

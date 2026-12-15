@@ -3,14 +3,29 @@
 // Shared assistant-chat engine used by BOTH the floating AssistantDock (every
 // page, bottom-right) and the full /chat page. One hook, one React Query
 // cache — opening the dock after using the page (or vice versa) resumes the
-// same conversation with no refetch drift.
+// same conversation with no refetch drift. The turn in flight, the chosen
+// conversation and the draft live in lib/chat-turn-store.ts, outside any
+// component, so leaving the page mid-turn and coming back keeps "Thinking…"
+// and shows the reply when it lands.
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 import type { EventDraft } from "../components/event-draft-card";
 import { apiFetch } from "./api";
 import { MAIL_ACTION_CARD } from "./chat-mail-card";
-import { type CapTurn, capCodeForMessage, capTurnFrom, type DailyCapCode } from "./daily-cap";
+import {
+  baseUserCountOf,
+  chatViewers,
+  getChatSession,
+  isAwaitingReply,
+  markChatViewing,
+  pendingEcho,
+  resolveActiveId,
+  subscribeChatSession,
+  turnPollInterval,
+  updateChatSession,
+} from "./chat-turn-store";
+import { capCodeForMessage, capTurnFrom, type DailyCapCode } from "./daily-cap";
 import { queryKeys } from "./query-keys";
 import { captureClientError } from "./sentry";
 
@@ -30,8 +45,16 @@ export interface AssistantChatMessage {
     mailActionDraft?: unknown;
     turnError?: string;
     turnErrorCode?: string;
+    /** PendingAction rows (send_email) this turn proposed; each renders an approval card. */
+    pendingActionIds?: string[];
   } | null;
   createdAt: string;
+}
+
+export interface MessagesResponse {
+  messages: AssistantChatMessage[];
+  /** True while the server is still running an assistant turn for this conversation. */
+  turnInFlight?: boolean;
 }
 
 interface TurnResponse {
@@ -40,6 +63,86 @@ interface TurnResponse {
   error?: string;
   /** DAILY_COST_CAP_FREE | DAILY_COST_CAP when the daily AI allowance is spent; absent on an older API. */
   errorCode?: string;
+  pendingActionIds?: string[];
+}
+
+type InputUpdate = string | ((prev: string) => string);
+
+function setChatInput(update: InputUpdate): void {
+  updateChatSession((prev) => ({
+    input: typeof update === "function" ? update(prev.input) : update,
+  }));
+}
+
+/**
+ * Runs one turn at module scope: a view that unmounts mid-turn does not stop
+ * it, and the next view to mount picks up its state from the store.
+ */
+async function runTurn(
+  queryClient: QueryClient,
+  text: string,
+  activeId: string | null,
+  contextEmailId: string | null,
+  onSendError?: () => void,
+): Promise<void> {
+  const cached = activeId
+    ? queryClient.getQueryData<MessagesResponse>(queryKeys.chat.messages(activeId))
+    : undefined;
+  updateChatSession({
+    sendError: false,
+    input: "",
+    pending: {
+      conversationId: activeId,
+      text,
+      baseUserCount: activeId ? baseUserCountOf(cached?.messages) : 0,
+    },
+  });
+  let id = activeId;
+  try {
+    if (!id) {
+      const created = await apiFetch<ConversationSummary>("/api/chat/conversations", {
+        method: "POST",
+      });
+      const newId = created.id;
+      id = newId;
+      updateChatSession((prev) => ({
+        selection: { kind: "id", id: newId },
+        pending: prev.pending ? { ...prev.pending, conversationId: newId } : prev.pending,
+      }));
+    }
+    const turn = await apiFetch<TurnResponse>(`/api/chat/conversations/${id}/messages`, {
+      method: "POST",
+      body: JSON.stringify({
+        text,
+        ...(contextEmailId ? { context: { emailId: contextEmailId } } : {}),
+        // This client renders the clean-up card; without it the API adds a
+        // line telling the user where to confirm (the Mac app).
+        cards: [MAIL_ACTION_CARD],
+      }),
+    });
+    updateChatSession({ capTurn: capTurnFrom(turn) });
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.chat.messages(id) }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.chat.conversations() }),
+      ...(turn.pendingActionIds?.length
+        ? [queryClient.invalidateQueries({ queryKey: queryKeys.chat.pendingActions(id) })]
+        : []),
+    ]);
+    if (chatViewers() === 0) updateChatSession({ unseenReply: true });
+  } catch (err) {
+    console.error("[CHAT] send failed:", err);
+    captureClientError(err);
+    // Never eat the user's words: put the failed message back in the box.
+    updateChatSession((prev) => ({
+      input: prev.input.trim() ? prev.input : text,
+      sendError: true,
+    }));
+    onSendError?.();
+    // The server may have stored the message before failing: show what it has.
+    if (id) void queryClient.invalidateQueries({ queryKey: queryKeys.chat.messages(id) });
+  } finally {
+    updateChatSession({ pending: null });
+  }
 }
 
 export function useAssistantChat(options?: {
@@ -50,14 +153,12 @@ export function useAssistantChat(options?: {
 }) {
   const enabled = options?.enabled ?? true;
   const contextEmailId = options?.contextEmailId ?? null;
+  const onSendError = options?.onSendError;
   const queryClient = useQueryClient();
-  const [conversationId, setConversationId] = useState<string | null>(null);
-  // Optimistic echo of the user's message while the turn is in flight.
-  const [pendingText, setPendingText] = useState<string | null>(null);
-  const [sendError, setSendError] = useState<boolean>(false);
-  const [input, setInput] = useState("");
-  // The last turn, when it hit the daily AI allowance (lib/daily-cap.ts).
-  const [capTurn, setCapTurn] = useState<CapTurn | null>(null);
+  const session = useSyncExternalStore(subscribeChatSession, getChatSession, getChatSession);
+
+  // A view that shows the thread counts as seeing the reply when it lands.
+  useEffect(() => (enabled ? markChatViewing() : undefined), [enabled]);
 
   const conversationsQuery = useQuery({
     queryKey: queryKeys.chat.conversations(),
@@ -65,84 +166,54 @@ export function useAssistantChat(options?: {
     enabled,
   });
 
-  // Latest conversation resumes by default; "New chat" resets to null.
-  const activeId = conversationId ?? conversationsQuery.data?.conversations[0]?.id ?? null;
+  // Latest conversation resumes by default; "New chat" starts an empty one.
+  const activeId = resolveActiveId(
+    session.selection,
+    conversationsQuery.data?.conversations[0]?.id ?? null,
+  );
 
   const messagesQuery = useQuery({
     queryKey: queryKeys.chat.messages(activeId ?? "none"),
-    queryFn: () =>
-      apiFetch<{ messages: AssistantChatMessage[] }>(
-        `/api/chat/conversations/${activeId}/messages`,
-      ),
+    queryFn: () => apiFetch<MessagesResponse>(`/api/chat/conversations/${activeId}/messages`),
     enabled: enabled && !!activeId,
+    // A turn still running on the server (sent before a reload, or from
+    // another tab): re-read until it lands.
+    refetchInterval: (query) => turnPollInterval(query.state.data),
   });
 
-  const sendMutation = useMutation({
-    mutationFn: async (text: string) => {
-      let id = activeId;
-      if (!id) {
-        const created = await apiFetch<ConversationSummary>("/api/chat/conversations", {
-          method: "POST",
-        });
-        id = created.id;
-        setConversationId(id);
-      }
-      const turn = await apiFetch<TurnResponse>(`/api/chat/conversations/${id}/messages`, {
-        method: "POST",
-        body: JSON.stringify({
-          text,
-          ...(contextEmailId ? { context: { emailId: contextEmailId } } : {}),
-          // This client renders the clean-up card; without it the API adds a
-          // line telling the user where to confirm (the Mac app).
-          cards: [MAIL_ACTION_CARD],
-        }),
-      });
-      return { id, turn };
-    },
-    onSuccess: async ({ id, turn }) => {
-      setCapTurn(capTurnFrom(turn));
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.chat.messages(id) }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.chat.conversations() }),
-      ]);
-    },
-    onError: (err, text) => {
-      console.error("[CHAT] send failed:", err);
-      captureClientError(err);
-      // Never eat the user's words: put the failed message back in the box.
-      setInput((prev) => (prev.trim() ? prev : text));
-      setSendError(true);
-      options?.onSendError?.();
-    },
-    onSettled: () => setPendingText(null),
-  });
+  const messages = messagesQuery.data?.messages ?? [];
+  const sending = isAwaitingReply(session.pending, activeId, messagesQuery.data?.turnInFlight);
+  const busy = sending || session.pending !== null;
 
-  const send = (raw: string) => {
-    const text = raw.trim();
-    if (!text || sendMutation.isPending) return;
-    setSendError(false);
-    setPendingText(text);
-    setInput("");
-    sendMutation.mutate(text);
-  };
+  const send = useCallback(
+    (raw: string) => {
+      const text = raw.trim();
+      if (!text || getChatSession().pending) return;
+      void runTurn(queryClient, text, activeId, contextEmailId, onSendError);
+    },
+    [queryClient, activeId, contextEmailId, onSendError],
+  );
 
-  const newChat = () => setConversationId(null);
+  const newChat = useCallback(() => updateChatSession({ selection: { kind: "new" } }), []);
 
   /** The cap code an assistant bubble stands for; null renders it as written. */
   const capCodeFor = (message: AssistantChatMessage): DailyCapCode | null =>
-    capCodeForMessage(message, capTurn);
+    capCodeForMessage(message, session.capTurn);
 
   return {
     activeId,
-    input,
-    setInput,
+    input: session.input,
+    setInput: setChatInput,
     send,
     newChat,
-    pendingText,
-    sendError,
+    pendingText: pendingEcho(session.pending, activeId, messages),
+    sendError: session.sendError,
     capCodeFor,
-    sending: sendMutation.isPending,
-    messages: messagesQuery.data?.messages ?? [],
+    /** Waiting on a reply in the thread on screen. */
+    sending,
+    /** A turn is running anywhere: one at a time. */
+    busy,
+    messages,
     messagesLoading: !!activeId && messagesQuery.isLoading,
   };
 }
