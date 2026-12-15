@@ -4,6 +4,7 @@ import { Resend } from "resend";
 import { runAllScenarios, summarizeEval } from "../agentcore/agent-eval.js";
 import { getRetentionMetrics } from "../analytics.js";
 import { getUserId, requireAdmin } from "../auth.js";
+import { SubscriptionCancelError } from "../billing/cancel-on-account-deletion.js";
 import { checkGlobalCostGate } from "../billing/cost-guard.js";
 import { getCostTripSnapshot } from "../billing/cost-trip-alert.js";
 import { getUsageSummary } from "../billing/llm-usage.js";
@@ -324,7 +325,13 @@ export async function adminRoutes(app: FastifyInstance) {
     }
 
     // Shared with the self-service delete route so the two can never drift.
-    await deleteUserAndAllData(id);
+    try {
+      await deleteUserAndAllData(id);
+    } catch (err) {
+      // The subscription still renews, so the account was kept: say so.
+      if (err instanceof SubscriptionCancelError) return reply.code(502).send(err.responseBody);
+      throw err;
+    }
 
     return reply.code(204).send();
   });
