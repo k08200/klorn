@@ -1,0 +1,555 @@
+/**
+ * Undo send (MAIL_V3, docs/design/redesign-2026-12/mail.md §12 A3).
+ *
+ * A user-initiated send — POST /api/email/send, /compose, /:id/reply, and a
+ * chat-approved `send_email` — is held for the user's `sendDelaySeconds`
+ * (0–30; null = 10 while MAIL_V3 is open to the user) before it leaves, so
+ * POST /api/email/outbox/:id/cancel can take it back. While MAIL_V3 is closed
+ * to the user the delay is 0 and nothing here runs: every route sends exactly
+ * as before the flag existed.
+ *
+ * Two holds, one cancel:
+ * - The mail routes write a HeldSend row with the bytes to send. When the hold
+ *   runs out the row is claimed (CAS HELD → SENDING) and sent through the same
+ *   code an immediate send uses (manual-send.ts, reply-send.ts), so the
+ *   ActionReceipt is written at the actual send, from the stored bytes, and a
+ *   cancelled send leaves no receipt at all.
+ * - A chat-approved send already has a durable queue, ActionOutbox: its row is
+ *   written with `nextAttemptAt` = the end of the hold and the inline attempt
+ *   is skipped. Its receipt is still minted at /approve from the approved bytes
+ *   and verified at execution (tool-executor) — the floor is unchanged; a
+ *   cancel dead-letters the row before any attempt, so nothing is sent.
+ * Both are claimed with a compare-and-set, so a cancel and a flush can never
+ * both win: whichever flips the row first decides it.
+ *
+ * Restart policy (documented in the PR and mail.md): held items are flushed
+ * immediately on boot. A HeldSend still HELD when the API starts is sent at
+ * once, and a held chat send (QUEUED, never attempted, nextAttemptAt ahead) is
+ * made due now — the undo window is lost across a restart, the mail never is.
+ * A HeldSend left SENDING by a crash mid-send is NOT retried (the provider may
+ * have accepted it): it is marked FAILED with OUTCOME_UNKNOWN, which clients
+ * show as "may have been sent, check Sent".
+ *
+ * Timers are in-process (one per held row) with a slow sweep as the backstop,
+ * so a send leaves within about a second of its time on a running instance.
+ */
+
+import { Prisma } from "@prisma/client";
+import type { OutboxRow } from "../agentcore/action-outbox.js";
+import { db, prisma } from "../db.js";
+import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
+import { mailV3OpenTo } from "./mail-v3-flag.js";
+import {
+  type ManualSendOutcome,
+  reloadAnsweredEmail,
+  sendComposedMessage,
+  sendNewMessage,
+} from "./manual-send.js";
+import { sendReplyToEmail } from "./reply-send.js";
+
+export const SEND_DELAY_MAX_SECONDS = 30;
+export const SEND_DELAY_DEFAULT_SECONDS = 10;
+/** How often the backstop sweep looks for due rows a timer missed. */
+const SWEEP_INTERVAL_MS = 30_000;
+/** A SENDING row older than this at boot was cut off mid-send. */
+const STALE_SENDING_MS = 5 * 60_000;
+const FLUSH_BATCH = 50;
+
+export type HeldSendKind = "send" | "compose" | "reply";
+
+/** What a held /send stores: the bytes, the account, and the answered mail. */
+export interface HeldNewMessagePayload {
+  to: string;
+  subject: string;
+  body: string;
+  originalEmailId: string | null;
+}
+
+/** What a held /compose stores; attachments as base64 (cleared once terminal). */
+export interface HeldComposePayload {
+  to: string;
+  subject: string;
+  body: string;
+  attachments: Array<{ filename: string; mimeType: string; contentBase64: string }>;
+}
+
+/** What a held /:id/reply stores: the caller's own EmailMessage id and the body. */
+export interface HeldReplyPayload {
+  emailId: string;
+  body: string;
+}
+
+/** A send delay the user may store: an integer 0–30, or null (the default). */
+export function parseSendDelaySeconds(value: unknown): number | null | undefined {
+  if (value === null) return null;
+  if (typeof value !== "number" || !Number.isInteger(value)) return undefined;
+  if (value < 0 || value > SEND_DELAY_MAX_SECONDS) return undefined;
+  return value;
+}
+
+/** The delay that applies: 0 while MAIL_V3 is closed to the user, else stored ?? 10. */
+export function effectiveSendDelaySeconds(userId: string, stored: number | null): number {
+  if (!mailV3OpenTo(userId)) return 0;
+  if (stored === null) return SEND_DELAY_DEFAULT_SECONDS;
+  return Math.min(SEND_DELAY_MAX_SECONDS, Math.max(0, Math.trunc(stored)));
+}
+
+/**
+ * The user's send delay in seconds. No database read while MAIL_V3 is closed
+ * to them, so the send routes do exactly what they did before the flag.
+ */
+export async function sendDelayFor(userId: string): Promise<number> {
+  if (!mailV3OpenTo(userId)) return 0;
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { sendDelaySeconds: true },
+  });
+  return effectiveSendDelaySeconds(userId, user?.sendDelaySeconds ?? null);
+}
+
+/** What a held send answers the client with (HTTP 202). */
+export interface HeldSendWire {
+  held: true;
+  outboxId: string;
+  sendAt: string;
+  delaySeconds: number;
+}
+
+const timers = new Map<string, NodeJS.Timeout>();
+
+function scheduleTimer(id: string, sendAt: Date, run: () => Promise<unknown>): void {
+  const wait = Math.max(0, sendAt.getTime() - Date.now());
+  const existing = timers.get(id);
+  if (existing) clearTimeout(existing);
+  const timer = setTimeout(() => {
+    timers.delete(id);
+    void run().catch((err) => {
+      logDbFailure("[SEND-QUEUE] held send flush failed", err, { level: "error", ids: { id } });
+    });
+  }, wait);
+  // Never keeps the process alive on its own (tests, shutdown).
+  timer.unref?.();
+  timers.set(id, timer);
+}
+
+function clearTimer(id: string): void {
+  const timer = timers.get(id);
+  if (timer) clearTimeout(timer);
+  timers.delete(id);
+}
+
+/** Hold a mail-route send; it leaves at `now + delaySeconds` unless cancelled. */
+export async function holdSend(input: {
+  userId: string;
+  kind: HeldSendKind;
+  linkedInboxAccountId: string | null;
+  payload: HeldNewMessagePayload | HeldComposePayload | HeldReplyPayload;
+  delaySeconds: number;
+  now?: Date;
+}): Promise<HeldSendWire> {
+  const now = input.now ?? new Date();
+  const sendAt = new Date(now.getTime() + input.delaySeconds * 1000);
+  const row = await prisma.heldSend.create({
+    data: {
+      userId: input.userId,
+      kind: input.kind,
+      linkedInboxAccountId: input.linkedInboxAccountId,
+      payload: input.payload as unknown as Prisma.InputJsonValue,
+      status: "HELD",
+      sendAt,
+    },
+    select: { id: true },
+  });
+  scheduleTimer(row.id, sendAt, () => flushHeldSend(row.id));
+  return {
+    held: true,
+    outboxId: row.id,
+    sendAt: sendAt.toISOString(),
+    delaySeconds: input.delaySeconds,
+  };
+}
+
+/** The fixed codes a flushed send can fail with (stored in errorCode). */
+export type HeldSendErrorCode =
+  | "RECEIPT_UNAVAILABLE"
+  | "OUTCOME_UNKNOWN"
+  | "UNSUPPORTED"
+  | "REFUSED"
+  | "SEND_FAILED"
+  | "INBOX_UNLINKED"
+  | "EMAIL_NOT_FOUND";
+
+interface Settled {
+  status: "SENT" | "FAILED";
+  result: Record<string, unknown> | null;
+  errorCode: HeldSendErrorCode | null;
+}
+
+function settledFromManual(outcome: ManualSendOutcome): Settled {
+  switch (outcome.kind) {
+    case "sent":
+      return { status: "SENT", result: outcome.response, errorCode: null };
+    case "receipt_unavailable":
+      return { status: "FAILED", result: null, errorCode: "RECEIPT_UNAVAILABLE" };
+    case "outcome_unknown":
+      return { status: "FAILED", result: null, errorCode: "OUTCOME_UNKNOWN" };
+    case "unsupported":
+      return { status: "FAILED", result: { error: outcome.error }, errorCode: "UNSUPPORTED" };
+    case "refused":
+      return {
+        status: "FAILED",
+        result: outcome.result as Record<string, unknown>,
+        errorCode: "REFUSED",
+      };
+    case "failed":
+      return { status: "FAILED", result: null, errorCode: "SEND_FAILED" };
+  }
+}
+
+/** The linked inbox is still the caller's (it may have been unlinked during the hold). */
+async function stillOwnsInbox(userId: string, linkedId: string | null): Promise<boolean> {
+  if (!linkedId) return true;
+  const row = await prisma.linkedInboxAccount.findFirst({
+    where: { id: linkedId, userId },
+    select: { id: true },
+  });
+  return Boolean(row);
+}
+
+async function executeHeld(row: {
+  userId: string;
+  kind: string;
+  linkedInboxAccountId: string | null;
+  payload: unknown;
+}): Promise<Settled> {
+  const userId = row.userId;
+  const linkedId = row.linkedInboxAccountId;
+  if (!(await stillOwnsInbox(userId, linkedId))) {
+    return { status: "FAILED", result: null, errorCode: "INBOX_UNLINKED" };
+  }
+  if (row.kind === "send") {
+    const p = row.payload as HeldNewMessagePayload;
+    const original = p.originalEmailId
+      ? await reloadAnsweredEmail(userId, p.originalEmailId)
+      : null;
+    return settledFromManual(
+      await sendNewMessage({
+        userId,
+        to: p.to,
+        subject: p.subject,
+        body: p.body,
+        linkedId,
+        original,
+      }),
+    );
+  }
+  if (row.kind === "compose") {
+    const p = row.payload as HeldComposePayload;
+    return settledFromManual(
+      await sendComposedMessage({
+        userId,
+        to: p.to,
+        subject: p.subject,
+        body: p.body,
+        linkedId,
+        attachments: p.attachments.map((a) => ({
+          filename: a.filename,
+          mimeType: a.mimeType,
+          content: Buffer.from(a.contentBase64, "base64"),
+        })),
+      }),
+    );
+  }
+  const p = row.payload as HeldReplyPayload;
+  const outcome = await sendReplyToEmail({
+    userId,
+    emailRef: p.emailId,
+    body: p.body,
+    receipt: "if-enabled",
+    route: "reply",
+  });
+  switch (outcome.kind) {
+    case "sent":
+      return { status: "SENT", result: outcome.response, errorCode: null };
+    case "not_found":
+      return { status: "FAILED", result: null, errorCode: "EMAIL_NOT_FOUND" };
+    case "receipt_unavailable":
+      return { status: "FAILED", result: null, errorCode: "RECEIPT_UNAVAILABLE" };
+    case "outcome_unknown":
+      return { status: "FAILED", result: null, errorCode: "OUTCOME_UNKNOWN" };
+    case "unsupported":
+      return { status: "FAILED", result: { error: outcome.error }, errorCode: "UNSUPPORTED" };
+    default:
+      return { status: "FAILED", result: null, errorCode: "REFUSED" };
+  }
+}
+
+/**
+ * Send one held row now, if it is still HELD (and, unless `force`, due). The
+ * CAS claim is the single gate between this, a second instance and a cancel.
+ * Never throws for a send failure: the row records it.
+ */
+export async function flushHeldSend(
+  id: string,
+  options: { now?: Date; force?: boolean } = {},
+): Promise<"sent" | "failed" | "skipped"> {
+  const now = options.now ?? new Date();
+  const claim = await prisma.heldSend.updateMany({
+    where: { id, status: "HELD", ...(options.force ? {} : { sendAt: { lte: now } }) },
+    data: { status: "SENDING" },
+  });
+  if (claim.count === 0) return "skipped";
+  clearTimer(id);
+  const row = await prisma.heldSend.findUnique({
+    where: { id },
+    select: { userId: true, kind: true, linkedInboxAccountId: true, payload: true },
+  });
+  if (!row) return "skipped";
+  let settled: Settled;
+  try {
+    settled = await executeHeld(row);
+  } catch (err) {
+    // A receipt mismatch or an unexpected provider error: nothing more is
+    // known than that this send did not complete here. Not retried.
+    captureDbFailure("[SEND-QUEUE] held send threw", err, {
+      tags: { scope: "email.send-queue.flush" },
+      extra: { userId: row.userId, kind: row.kind },
+    });
+    settled = { status: "FAILED", result: null, errorCode: "SEND_FAILED" };
+  }
+  await prisma.heldSend.update({
+    where: { id },
+    data: {
+      status: settled.status,
+      result: (settled.result ?? Prisma.DbNull) as Prisma.InputJsonValue,
+      errorCode: settled.errorCode,
+      // The bytes are not kept once the row is terminal.
+      payload: Prisma.DbNull,
+      completedAt: new Date(),
+    },
+  });
+  return settled.status === "SENT" ? "sent" : "failed";
+}
+
+export type CancelOutcome =
+  | { kind: "cancelled" }
+  | { kind: "not_found" }
+  | { kind: "too_late"; status: string };
+
+/**
+ * Take a held send back. The id is a HeldSend (mail routes) or an ActionOutbox
+ * row (a chat-approved send); either way only the caller's own row, and only
+ * while it has not started to leave. Another user's id is not_found.
+ */
+export async function cancelHeldSend(
+  userId: string,
+  id: string,
+  now: Date = new Date(),
+): Promise<CancelOutcome> {
+  const held = await prisma.heldSend.updateMany({
+    where: { id, userId, status: "HELD" },
+    data: { status: "CANCELLED", payload: Prisma.DbNull, completedAt: now },
+  });
+  if (held.count === 1) {
+    clearTimer(id);
+    return { kind: "cancelled" };
+  }
+  const existing = await prisma.heldSend.findFirst({
+    where: { id, userId },
+    select: { status: true },
+  });
+  if (existing) return { kind: "too_late", status: existing.status };
+  return cancelHeldChatSend(userId, id, now);
+}
+
+/** A chat-approved send still inside its hold: never attempted, due in the future. */
+function heldChatSendWhere(now: Date) {
+  return {
+    toolName: "send_email",
+    status: "QUEUED" as const,
+    attempts: 0,
+    nextAttemptAt: { gt: now },
+  };
+}
+
+async function cancelHeldChatSend(userId: string, id: string, now: Date): Promise<CancelOutcome> {
+  const claim = await db.actionOutbox.updateMany({
+    where: { id, userId, ...heldChatSendWhere(now) },
+    data: {
+      status: "DEAD",
+      lastError: "[cancelled] The user cancelled the send before it left.",
+      completedAt: now,
+    },
+  });
+  if (claim.count === 1) {
+    clearTimer(id);
+    const row = await db.actionOutbox.findUnique({
+      where: { id },
+      select: { pendingActionId: true },
+    });
+    if (row) {
+      // The approval is withdrawn: the action reads as rejected, never executed.
+      await db.pendingAction.updateMany({
+        where: { id: row.pendingActionId, userId },
+        data: { status: "REJECTED", result: "Cancelled before sending" },
+      });
+    }
+    return { kind: "cancelled" };
+  }
+  const existing = await db.actionOutbox.findFirst({
+    where: { id, userId, toolName: "send_email" },
+    select: { status: true },
+  });
+  return existing ? { kind: "too_late", status: existing.status } : { kind: "not_found" };
+}
+
+/** The status of the caller's own held send (either kind), or null. */
+export async function heldSendStatus(
+  userId: string,
+  id: string,
+): Promise<{
+  status: string;
+  sendAt: string | null;
+  errorCode: string | null;
+  result: unknown;
+} | null> {
+  const row = await prisma.heldSend.findFirst({
+    where: { id, userId },
+    select: { status: true, sendAt: true, errorCode: true, result: true },
+  });
+  if (row) {
+    return {
+      status: row.status,
+      sendAt: row.status === "HELD" ? row.sendAt.toISOString() : null,
+      errorCode: row.errorCode,
+      result: row.result ?? null,
+    };
+  }
+  const outbox = await db.actionOutbox.findFirst({
+    where: { id, userId, toolName: "send_email" },
+    select: { status: true, nextAttemptAt: true, attempts: true, result: true, lastError: true },
+  });
+  if (!outbox) return null;
+  const held = outbox.status === "QUEUED" && outbox.attempts === 0;
+  return {
+    status: chatSendStatus(outbox.status, outbox.attempts, outbox.lastError),
+    sendAt: held ? outbox.nextAttemptAt.toISOString() : null,
+    errorCode: null,
+    result: null,
+  };
+}
+
+/** An ActionOutbox row's state in the held-send vocabulary. */
+function chatSendStatus(status: string, attempts: number, lastError: string | null): string {
+  if (status === "DEAD") return lastError?.startsWith("[cancelled]") ? "CANCELLED" : "FAILED";
+  if (status === "COMPLETED") return "SENT";
+  if (status === "QUEUED" && attempts === 0) return "HELD";
+  return "SENDING";
+}
+
+/**
+ * When a chat-approved send_email should run: null = at once (the inline
+ * attempt, as before), else the end of the user's hold.
+ */
+export async function chatSendHoldUntil(
+  userId: string,
+  toolName: string,
+  now: Date = new Date(),
+): Promise<Date | null> {
+  if (toolName !== "send_email") return null;
+  const delay = await sendDelayFor(userId);
+  return delay > 0 ? new Date(now.getTime() + delay * 1000) : null;
+}
+
+/** Run a held chat send when its hold runs out (the outbox worker is the backstop). */
+export function scheduleHeldChatSend(outboxId: string, sendAt: Date): void {
+  scheduleTimer(outboxId, sendAt, async () => {
+    const row = (await db.actionOutbox.findUnique({ where: { id: outboxId } })) as OutboxRow | null;
+    if (!row || row.status !== "QUEUED") return;
+    // Make it due, then claim it the one way every outbox row is run.
+    await db.actionOutbox.updateMany({
+      where: { id: outboxId, status: "QUEUED", attempts: 0 },
+      data: { nextAttemptAt: new Date() },
+    });
+    // Lazy: the outbox pulls in the whole tool executor, which the mail routes
+    // (and their tests) must not load just to hold a send.
+    const { claimAndRunOutboxRow } = await import("../agentcore/action-outbox.js");
+    await claimAndRunOutboxRow(row);
+  });
+}
+
+/** Send every HELD row that is due (or every one, with `force`: the boot flush). */
+export async function flushDueHeldSends(
+  options: { now?: Date; force?: boolean } = {},
+): Promise<number> {
+  const now = options.now ?? new Date();
+  const due = await prisma.heldSend.findMany({
+    where: { status: "HELD", ...(options.force ? {} : { sendAt: { lte: now } }) },
+    orderBy: { sendAt: "asc" },
+    take: FLUSH_BATCH,
+    select: { id: true },
+  });
+  let flushed = 0;
+  for (const row of due) {
+    const outcome = await flushHeldSend(row.id, { now, force: options.force });
+    if (outcome !== "skipped") flushed += 1;
+  }
+  return flushed;
+}
+
+/**
+ * The restart policy, run once at boot: every held item leaves now. HeldSend
+ * rows still HELD are sent; held chat sends are made due for the outbox
+ * worker; a row cut off mid-send is marked FAILED/OUTCOME_UNKNOWN, never resent.
+ */
+export async function flushHeldOnBoot(now: Date = new Date()): Promise<void> {
+  await prisma.heldSend.updateMany({
+    where: { status: "SENDING", updatedAt: { lt: new Date(now.getTime() - STALE_SENDING_MS) } },
+    data: {
+      status: "FAILED",
+      errorCode: "OUTCOME_UNKNOWN",
+      payload: Prisma.DbNull,
+      completedAt: now,
+    },
+  });
+  await db.actionOutbox.updateMany({
+    where: heldChatSendWhere(now),
+    data: { nextAttemptAt: now },
+  });
+  // Every batch until none is left: a boot flush leaves nothing HELD behind.
+  for (let i = 0; i < 100; i += 1) {
+    const flushed = await flushDueHeldSends({ now, force: true });
+    if (flushed < FLUSH_BATCH) break;
+  }
+}
+
+let sweep: NodeJS.Timeout | null = null;
+
+/**
+ * Start the queue once per process (index.ts, at boot). Restart policy: held
+ * items are flushed immediately — whatever MAIL_V3 says now, so a send held
+ * before the flag was turned off is never stranded. Then a slow sweep backs up
+ * the per-send timers. Both are cheap indexed reads when nothing is held.
+ */
+export function startSendQueue(): void {
+  if (sweep) return;
+  void flushHeldOnBoot().catch((err) => {
+    captureDbFailure("[SEND-QUEUE] boot flush failed", err, {
+      tags: { scope: "email.send-queue.boot" },
+    });
+  });
+  sweep = setInterval(() => {
+    void flushDueHeldSends().catch((err) => {
+      logDbFailure("[SEND-QUEUE] sweep failed", err, { level: "error" });
+    });
+  }, SWEEP_INTERVAL_MS);
+  sweep.unref?.();
+}
+
+/** Stop the sweep and every pending timer (tests, shutdown). */
+export function stopSendQueue(): void {
+  if (sweep) clearInterval(sweep);
+  sweep = null;
+  for (const timer of timers.values()) clearTimeout(timer);
+  timers.clear();
+}
