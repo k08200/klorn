@@ -12,12 +12,14 @@ import CommandPalette from "../components/command-palette";
 import DesktopToastRouter from "../components/desktop-toast-router";
 import GoogleReconnectBanner from "../components/google-reconnect-banner";
 import KeyboardShortcuts from "../components/keyboard-shortcuts";
+import NativeBridgeMount from "../components/native-bridge-mount";
 import Providers from "../components/providers";
 import PushOnboardingBanner from "../components/push-onboarding-banner";
 import PushRegister from "../components/push-register";
 import PwaPrompts from "../components/pwa-prompts";
 import SkipLink from "../components/skip-link";
 import ServiceWorkerRegister from "../components/sw-register";
+import { densityV3Enabled, platformStampScript } from "../lib/platform-stamp";
 import "./globals.css";
 
 // Self-hosted at build time by next/font (no runtime request to Google —
@@ -74,6 +76,12 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+// data-shell / data-os / data-density on <html> before first paint
+// (lib/platform-stamp.ts), so the density tokens in globals.css are right on
+// the first frame. Built once at build time; the only input is the
+// DENSITY_V3 build flag (default OFF: every device stamps "default").
+const PLATFORM_STAMP = platformStampScript(densityV3Enabled());
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
@@ -91,6 +99,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               '(function(){try{var t=localStorage.getItem("klorn-theme");var d=t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",d)}catch(e){}})()',
           }}
         />
+        {/* Stamp data-shell / data-os / data-density before first paint, for
+            the same reason (Design System v3). */}
+        <script
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: a build-time constant, no request data
+          dangerouslySetInnerHTML={{ __html: PLATFORM_STAMP }}
+        />
       </head>
       <body className="font-sans bg-surface-app text-ink antialiased">
         <Providers>
@@ -105,6 +119,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <PwaPrompts />
           <AutostartPrompt />
           <DesktopToastRouter />
+          <NativeBridgeMount />
         </Providers>
       </body>
     </html>

@@ -1,11 +1,11 @@
 {
   "name": "Klorn — The clear signal worth acting on",
   "short_name": "Klorn",
-  "description": "Klorn filters mail, calendar, and AI signals into one clear decision queue — with approval before any action.",
-  "start_url": "/chat",
+  "description": "All your mail and calendars in one calm place. Klorn sorts every message into one of five lanes, says why, and asks before it acts.",
+  "start_url": "/",
   "display": "standalone",
-  "background_color": "#10100d",
-  "theme_color": "#d8a45d",
+  "background_color": "#0a0a0b",
+  "theme_color": "#0a0a0b",
   "icons": [
     {
       "src": "/icon-192.png",
@@ -28,15 +28,16 @@
   ],
   "shortcuts": [
     {
-      "name": "New decision thread",
-      "short_name": "Thread",
-      "url": "/chat",
+      "name": "Mail",
+      "short_name": "Mail",
+      "url": "/email",
       "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
-      "name": "Today briefing",
-      "short_name": "Briefing",
-      "url": "/briefing"
+      "name": "Calendar",
+      "short_name": "Calendar",
+      "url": "/calendar",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }

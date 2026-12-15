@@ -18,6 +18,7 @@ import { registerJsonBodyParser } from "./json-body-parser.js";
 import { warnRetiredJudgeHealthEnv } from "./judge/judge-fallback-check.js";
 import { reportJudgeModelResolution, reportJudgeServing } from "./llm/judge-model-gate.js";
 import { JUDGE_MODEL, JUDGE_MODEL_RESOLUTION } from "./llm/openai.js";
+import { startSendQueue } from "./mail/send-queue.js";
 import { attachPerfMonitor } from "./perf-monitor.js";
 import { getProviderChain } from "./providers/index.js";
 import { registerApiRoutes } from "./register-api-routes.js";
@@ -310,6 +311,11 @@ try {
   void checkStoragePurgesAtStartup({ backgroundDisabled: BG_DISABLED });
   // The Klorn drive refuses every upload without KLORN_DRIVE_QUOTA_BYTES (P3).
   warnIfKlornDriveQuotaMissing();
+  // Undo send (MAIL_V3): user-initiated sends still held when the process
+  // stopped leave now (restart policy, mail/send-queue.ts), whatever the flag
+  // says today; then the sweep backs up the per-send timers. Not an agent loop:
+  // it only sends what a user already sent. Never rejects.
+  startSendQueue();
   reportRolloutCohort([
     "DRIVE_ENABLED",
     "KLORN_DRIVE_ENABLED",

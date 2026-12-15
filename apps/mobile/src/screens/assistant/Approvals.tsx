@@ -2,25 +2,49 @@
  * Approvals ("승인 N"): everything waiting for the user's decision. Each card
  * says exactly what approving does — the action, who it goes to, when, the
  * draft itself, why Klorn proposes it — and a send says it cannot be taken
- * back. Approve waits for the server (a send mints its ActionReceipt there);
- * reject asks for an optional reason first. Nothing is decided by a swipe.
+ * back. Reject asks for an optional reason first. Nothing is decided by a swipe.
+ *
+ * A mail send is never one tap: "보내기" opens a confirm sheet with the exact
+ * mail (recipient, subject, whole body, the account it leaves from), and the
+ * confirmed send then waits SEND_UNDO_MS with "취소" before the approve call
+ * goes out (the server mints the ActionReceipt there). Any other approval runs
+ * after ACT_UNDO_MS with the same cancel. Leaving the app or the screen sends
+ * what is waiting at once, so a confirm-then-close still lands.
+ * "수정" takes the draft into the mail composer; that send is a manual one
+ * (its own confirm + receipt) and the proposal closes as "edited and sent".
  */
 import { useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useState } from "react";
-import { qk, usePendingApprovals } from "../../api/queries";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { holdApproval, releaseApproval } from "../../api/held-approvals";
+import { qk, useInboxes, usePendingApprovals } from "../../api/queries";
 import { hk } from "../../api/queries-hub";
 import { getServices } from "../../app/services";
+import type { MessageKey, Params } from "../../i18n";
 import { formatClock, formatRelativeFromNow } from "../../i18n/format";
 import { useI18n } from "../../i18n/I18nProvider";
 import { ListDetail } from "../../layout/ListDetail";
 import { hapticSuccess } from "../../platform/haptics";
 import { useLinkProps, useRouter } from "../../router/Router";
 import { Icon } from "../../ui/Icon";
+import { MailGlyph } from "../../ui/MailGlyph";
 import { Sheet } from "../../ui/Sheet";
+import { Snackbar } from "../../ui/Snackbar";
 import { EmptyState, ProblemState, SkeletonRows } from "../../ui/StateView";
 import { notify } from "../../ui/StatusNote";
 import { useNow } from "../../ui/useNow";
+import {
+  type ComposerMode,
+  ComposerSheet,
+  ConfirmSendSheet,
+  type OutgoingMail,
+} from "../mail/compose";
+import { sendableAccounts } from "../mail/model";
 import { type ApprovalModel, approvalModel } from "./model";
+
+/** A confirmed mail send waits this long, cancellable, before it goes out. */
+export const SEND_UNDO_MS = 10_000;
+/** Any other approval waits this long, cancellable. */
+export const ACT_UNDO_MS = 5_000;
 
 function useDecisions() {
   const { t } = useI18n();
@@ -37,8 +61,9 @@ function useDecisions() {
     );
   return {
     busy,
+    // No busy guard here: approvals arrive one at a time from the undo window,
+    // which already dedupes, and two windows can close together.
     approve: async (model: ApprovalModel): Promise<boolean> => {
-      if (busy) return false;
       setBusy(model.id);
       try {
         await getServices().ep.assistant.approve(model.id);
@@ -54,6 +79,16 @@ function useDecisions() {
       } finally {
         setBusy(null);
       }
+    },
+    /** The user sent their own edit of this draft: close the proposal, nothing runs. */
+    editedSent: async (model: ApprovalModel): Promise<void> => {
+      drop(model.id);
+      try {
+        await getServices().ep.assistant.editedSent(model.id);
+      } catch {
+        // The mail already went out; a proposal left open is only a stale card.
+      }
+      void refresh();
     },
     reject: async (model: ApprovalModel, reason: string): Promise<boolean> => {
       setBusy(model.id);
@@ -92,6 +127,7 @@ function ApprovalCard({
   selected,
   busy,
   onApprove,
+  onEdit,
   onReject,
 }: {
   model: ApprovalModel;
@@ -100,6 +136,8 @@ function ApprovalCard({
   selected: boolean;
   busy: boolean;
   onApprove: () => void;
+  /** Mail only: open the draft in the composer. */
+  onEdit?: () => void;
   onReject: () => void;
 }) {
   const { t, intlTag } = useI18n();
@@ -170,6 +208,17 @@ function ApprovalCard({
         <button type="button" className="button button--quiet" disabled={busy} onClick={onReject}>
           {t("assistant.approvals.reject")}
         </button>
+        {onEdit ? (
+          <button
+            type="button"
+            className="button button--quiet"
+            disabled={busy}
+            onClick={onEdit}
+            aria-label={`${t("assistant.approvals.edit")}: ${model.subject ?? title}`}
+          >
+            {t("assistant.approvals.edit")}
+          </button>
+        ) : null}
         <button
           type="button"
           className="button button--primary"
@@ -251,11 +300,41 @@ export function ApprovalsView({
   const query = usePendingApprovals();
   const decisions = useDecisions();
   const [rejecting, setRejecting] = useState<ApprovalModel | null>(null);
-  const models = (query.data ?? []).map(approvalModel);
+  const [confirming, setConfirming] = useState<ApprovalModel | null>(null);
+  const [editing, setEditing] = useState<{ model: ApprovalModel; mode: ComposerMode } | null>(null);
+  const [outgoing, setOutgoing] = useState<{ model: ApprovalModel; mail: OutgoingMail } | null>(
+    null,
+  );
+  const inboxes = useInboxes().data?.inboxes ?? [];
+  const primary = inboxes.find((i) => i.kind === "primary") ?? null;
+  const senders = sendableAccounts(inboxes);
+  const deferred = useDeferredApprovals((model) =>
+    decisions.approve(model).then((ok) => ok && after(model)),
+  );
+  const models = (query.data ?? []).map(approvalModel).filter((m) => !deferred.has(m.id));
   const selected = id ? models.find((m) => m.id === id) : undefined;
 
-  const after = (model: ApprovalModel) => {
+  function after(model: ApprovalModel) {
     if (id === model.id) navigate({ name: "assistant", section: "approvals" }, { replace: true });
+  }
+
+  const startEdit = (model: ApprovalModel) => {
+    const m = model.mail;
+    if (!m) return;
+    setConfirming(null);
+    setEditing({
+      model,
+      mode: m.inReplyTo
+        ? {
+            kind: "reply",
+            emailId: m.inReplyTo,
+            to: m.to,
+            subject: m.subject,
+            body: m.body,
+            from: null,
+          }
+        : { kind: "new", to: m.to, subject: m.subject, body: m.body, from: primary },
+    });
   };
 
   const card = (model: ApprovalModel, full: boolean) => (
@@ -266,7 +345,15 @@ export function ApprovalsView({
       full={full}
       selected={!full && model.id === id}
       busy={decisions.busy === model.id}
-      onApprove={() => void decisions.approve(model).then((ok) => ok && after(model))}
+      onApprove={() => {
+        if (model.sendsMail) {
+          setConfirming(model);
+          return;
+        }
+        deferred.schedule(model, ACT_UNDO_MS);
+        after(model);
+      }}
+      onEdit={model.mail ? () => startEdit(model) : undefined}
       onReject={() => setRejecting(model)}
     />
   );
@@ -333,6 +420,268 @@ export function ApprovalsView({
           if (model) void decisions.reject(model, reason).then((ok) => ok && after(model));
         }}
       />
+      <ConfirmApprovalSheet
+        model={confirming}
+        from={primary}
+        onClose={() => setConfirming(null)}
+        onEdit={startEdit}
+        onSend={(model) => {
+          setConfirming(null);
+          deferred.schedule(model, SEND_UNDO_MS);
+          after(model);
+        }}
+      />
+      <ComposerSheet
+        open={editing !== null}
+        mode={editing?.mode ?? null}
+        accounts={senders}
+        keepable={false}
+        onClose={() => setEditing(null)}
+        onReview={(mail) => {
+          const model = editing?.model;
+          setEditing(null);
+          if (model) setOutgoing({ model, mail });
+        }}
+      />
+      <ConfirmSendSheet
+        mail={outgoing?.mail ?? null}
+        onClose={() => setOutgoing(null)}
+        onEdit={() => {
+          const o = outgoing;
+          setOutgoing(null);
+          if (!o) return;
+          setEditing({
+            model: o.model,
+            mode:
+              o.mail.kind === "reply" && o.mail.emailId
+                ? {
+                    kind: "reply",
+                    emailId: o.mail.emailId,
+                    to: o.mail.to,
+                    subject: o.mail.subject,
+                    body: o.mail.body,
+                    from: o.mail.from,
+                  }
+                : {
+                    kind: "new",
+                    to: o.mail.to,
+                    subject: o.mail.subject,
+                    body: o.mail.body,
+                    from: o.mail.from,
+                  },
+          });
+        }}
+        onSent={(mail) => {
+          const model = outgoing?.model;
+          if (!model) return;
+          void decisions.editedSent(model);
+          after(model);
+        }}
+      />
+      <Snackbar
+        fixed
+        message={deferred.current ? deferred.current.message(t) : null}
+        icon="info"
+        actionLabel={deferred.current ? t("assistant.approvals.cancelPending") : undefined}
+        onAction={deferred.current ? () => deferred.cancel(deferred.current?.id ?? "") : undefined}
+        onClose={
+          deferred.current ? () => deferred.commitNow(deferred.current?.id ?? "") : undefined
+        }
+      />
     </>
+  );
+}
+
+// ── Deferred approvals (the undo window) ────────────────────────────────────
+
+interface Deferred {
+  model: ApprovalModel;
+  until: number;
+  timer: ReturnType<typeof setTimeout>;
+}
+
+/**
+ * Approvals that wait before they go out. The card leaves at once; `cancel`
+ * puts it back, the window's end (or leaving the app / this screen) commits it.
+ */
+function useDeferredApprovals(commit: (model: ApprovalModel) => Promise<unknown>) {
+  const waiting = useRef(new Map<string, Deferred>());
+  const commitRef = useRef(commit);
+  commitRef.current = commit;
+  const [, setVersion] = useState(0);
+  const bump = useCallback(() => setVersion((v) => v + 1), []);
+
+  const commitNow = useCallback(
+    (id: string) => {
+      const entry = waiting.current.get(id);
+      if (!entry) return;
+      clearTimeout(entry.timer);
+      waiting.current.delete(id);
+      bump();
+      // Still held through the round trip; a failure puts the card back.
+      void commitRef.current(entry.model).finally(() => releaseApproval(id));
+    },
+    [bump],
+  );
+
+  const schedule = useCallback(
+    (model: ApprovalModel, ms: number) => {
+      const existing = waiting.current.get(model.id);
+      if (existing) clearTimeout(existing.timer);
+      waiting.current.set(model.id, {
+        model,
+        until: Date.now() + ms,
+        timer: setTimeout(() => commitNow(model.id), ms),
+      });
+      holdApproval(model.id);
+      bump();
+    },
+    [bump, commitNow],
+  );
+
+  const cancel = useCallback(
+    (id: string) => {
+      const entry = waiting.current.get(id);
+      if (!entry) return;
+      clearTimeout(entry.timer);
+      waiting.current.delete(id);
+      releaseApproval(id);
+      bump();
+    },
+    [bump],
+  );
+
+  // Leaving the app, or this screen, sends what is waiting right away.
+  useEffect(() => {
+    const flushAll = () => {
+      for (const id of [...waiting.current.keys()]) commitNow(id);
+    };
+    const onHide = () => {
+      if (document.visibilityState === "hidden") flushAll();
+    };
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", flushAll);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", flushAll);
+      flushAll();
+    };
+  }, [commitNow]);
+
+  // The countdown on the snackbar.
+  const size = waiting.current.size;
+  useEffect(() => {
+    if (size === 0) return;
+    const tick = setInterval(bump, 250);
+    return () => clearInterval(tick);
+  }, [size, bump]);
+
+  const newest = [...waiting.current.values()].at(-1);
+  const current = newest
+    ? {
+        id: newest.model.id,
+        message: (t: (key: MessageKey, params?: Params) => string) => {
+          const seconds = Math.max(1, Math.ceil((newest.until - Date.now()) / 1000));
+          return t(
+            newest.model.sendsMail
+              ? "assistant.approvals.sendingIn"
+              : "assistant.approvals.runningIn",
+            { seconds },
+          );
+        },
+      }
+    : null;
+
+  return {
+    has: (id: string) => waiting.current.has(id),
+    schedule,
+    cancel,
+    commitNow,
+    current,
+  };
+}
+
+// ── Confirm a mail send ─────────────────────────────────────────────────────
+
+function ConfirmApprovalSheet({
+  model,
+  from,
+  onClose,
+  onEdit,
+  onSend,
+}: {
+  model: ApprovalModel | null;
+  from: { email: string | null } | null;
+  onClose: () => void;
+  onEdit: (model: ApprovalModel) => void;
+  onSend: (model: ApprovalModel) => void;
+}) {
+  const { t } = useI18n();
+  const mail = model?.mail ?? null;
+  return (
+    <Sheet
+      open={model !== null}
+      onClose={onClose}
+      title={t("assistant.approvals.confirmTitle")}
+      subtitle={t("assistant.approvals.confirmSubtitle")}
+      width={520}
+      footer={
+        <>
+          <button
+            type="button"
+            className="sheet-cta"
+            data-autofocus
+            disabled={!mail}
+            onClick={() => model && onSend(model)}
+          >
+            <MailGlyph name="send" size={18} />
+            {t("assistant.approvals.send")}
+          </button>
+          {mail ? (
+            <button
+              type="button"
+              className="button button--quiet confirm-approval__edit"
+              onClick={() => model && onEdit(model)}
+            >
+              {t("assistant.approvals.edit")}
+            </button>
+          ) : null}
+        </>
+      }
+    >
+      {mail ? (
+        <div className="confirm-approval">
+          <dl className="draft-facts">
+            <div>
+              <dt>{t("assistant.fact.to")}</dt>
+              <dd className="selectable">{mail.to}</dd>
+            </div>
+            <div>
+              <dt>{t("mail.compose.subject")}</dt>
+              <dd className="selectable">{mail.subject || t("mail.noSubject")}</dd>
+            </div>
+            <div>
+              <dt>{t("mail.compose.from")}</dt>
+              <dd>
+                {mail.inReplyTo
+                  ? t("assistant.approvals.fromReplyAccount")
+                  : (from?.email ?? t("mail.account.primary"))}
+              </dd>
+            </div>
+          </dl>
+          <blockquote className="approval-card__preview confirm-approval__body selectable">
+            {mail.body}
+          </blockquote>
+          <p className="approval-card__warn">
+            <Icon name="info" size={16} />
+            {t("assistant.approvals.irreversible")}
+          </p>
+        </div>
+      ) : (
+        <p className="form-note" role="status">
+          {t("assistant.approvals.cannotConfirm")}
+        </p>
+      )}
+    </Sheet>
   );
 }

@@ -16,6 +16,9 @@
  *    light sheet (mail-html.ts frameTheme).
  *  - cid: inline images are fetched through the authed API and inlined as
  *    data: urls (they come from Klorn, so they carry no tracking).
+ *  - Size: the body follows the OS text size, and a two-finger pinch makes it
+ *    bigger — the text re-wraps in a text mail, the picture zooms and pans in
+ *    a wide (designed) one (reader-zoom.ts).
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getServices } from "../../app/services";
@@ -30,6 +33,16 @@ import {
   MAIL_FRAME_MIN_HEIGHT,
   mailLinkAction,
 } from "./mail-html";
+import {
+  type BodyKind,
+  bodyKindOf,
+  distanceOf,
+  loadTextScale,
+  osTextFactor,
+  pinchScale,
+  saveTextScale,
+  textZoom,
+} from "./reader-zoom";
 
 /** Frame sandbox: allow-same-origin only — never allow-scripts (the two together would void it). */
 export const FRAME_SANDBOX = "allow-same-origin";
@@ -131,6 +144,36 @@ export function MailFrame({
   const mailtoRef = useRef(onMailto);
   mailtoRef.current = onMailto;
 
+  // Size: the OS text size, the remembered pinch, and the mail's kind.
+  const [textScale, setTextScale] = useState(1);
+  const [wideScale, setWideScale] = useState(1);
+  const [kind, setKind] = useState<BodyKind>("text");
+  const [osFactor, setOsFactor] = useState(1);
+  useEffect(() => {
+    void loadTextScale().then(setTextScale);
+    const read = () =>
+      setOsFactor(
+        osTextFactor(Number.parseFloat(getComputedStyle(document.documentElement).fontSize)),
+      );
+    read();
+    window.addEventListener("resize", read);
+    return () => window.removeEventListener("resize", read);
+  }, []);
+  const sizeRef = useRef({ textScale, wideScale, kind, osFactor });
+  sizeRef.current = { textScale, wideScale, kind, osFactor };
+  const measureRef = useRef<() => void>(() => {});
+
+  // A text mail re-wraps at its zoom; a wide one keeps its width and scales as a picture.
+  useEffect(() => {
+    const doc = frameRef.current?.contentDocument;
+    if (!doc?.documentElement) return;
+    doc.documentElement.style.setProperty(
+      "zoom",
+      kind === "text" ? String(textZoom(osFactor, textScale)) : "1",
+    );
+    measureRef.current();
+  }, [kind, osFactor, textScale]);
+
   // Reset the image choice when a different mail opens.
   useEffect(() => setAllowRemote(false), [emailId]);
 
@@ -139,13 +182,77 @@ export function MailFrame({
     const doc = frame?.contentDocument;
     if (!frame || !doc) return;
     const measure = () => {
-      const h = Math.max(doc.documentElement.scrollHeight, doc.body?.scrollHeight ?? 0);
+      // The drawn height, zoom included (scrollHeight's treatment of `zoom`
+      // differs between engines; the root's box does not).
+      const h = Math.max(
+        doc.documentElement.getBoundingClientRect().height,
+        doc.body?.getBoundingClientRect().height ?? 0,
+      );
       setHeight(Math.max(MAIL_FRAME_MIN_HEIGHT, Math.ceil(h)));
     };
+    measureRef.current = measure;
+    // Text or wide: measured once, at zoom 1, against the frame's own width.
+    doc.documentElement.style.setProperty("zoom", "1");
+    const nextKind = bodyKindOf(doc.documentElement.scrollWidth, frame.clientWidth);
+    setKind(nextKind);
+    doc.documentElement.style.setProperty(
+      "zoom",
+      nextKind === "text"
+        ? String(textZoom(sizeRef.current.osFactor, sizeRef.current.textScale))
+        : "1",
+    );
+    if (nextKind === "wide") {
+      // A wide mail is laid out at its own width; the frame scrolls sideways.
+      frame.style.width = `${doc.documentElement.scrollWidth}px`;
+    }
     measure();
     for (const img of doc.images) img.addEventListener("load", measure, { once: true });
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
     if (doc.body) ro?.observe(doc.body);
+    // Two-finger pinch: text size for a text mail, a zoom for a wide one.
+    let pinch: { distance: number; scale: number } | null = null;
+    let frameRequest = 0;
+    doc.addEventListener(
+      "touchstart",
+      (event) => {
+        const [a, b] = [event.touches[0], event.touches[1]];
+        if (event.touches.length !== 2 || !a || !b) return;
+        const current = sizeRef.current;
+        pinch = {
+          distance: distanceOf(a, b),
+          scale: current.kind === "text" ? current.textScale : current.wideScale,
+        };
+      },
+      { passive: true },
+    );
+    doc.addEventListener(
+      "touchmove",
+      (event) => {
+        const [a, b] = [event.touches[0], event.touches[1]];
+        if (!pinch || event.touches.length !== 2 || !a || !b) return;
+        // The pinch is ours: the app itself must not zoom.
+        event.preventDefault();
+        const next = pinchScale(
+          pinch.scale,
+          pinch.distance,
+          distanceOf(a, b),
+          sizeRef.current.kind,
+        );
+        cancelAnimationFrame(frameRequest);
+        frameRequest = requestAnimationFrame(() =>
+          sizeRef.current.kind === "text" ? setTextScale(next) : setWideScale(next),
+        );
+      },
+      { passive: false },
+    );
+    const endPinch = (event: TouchEvent) => {
+      if (!pinch || event.touches.length >= 2) return;
+      pinch = null;
+      if (sizeRef.current.kind === "text") saveTextScale(sizeRef.current.textScale);
+    };
+    doc.addEventListener("touchend", endPinch);
+    doc.addEventListener("touchcancel", endPinch);
+
     // Links belong to the app: system browser for https, Klorn compose for mailto.
     doc.addEventListener("click", (event) => {
       const anchor = (event.target as Element | null)?.closest?.("a");
@@ -176,17 +283,43 @@ export function MailFrame({
       {inline === null ? (
         <div className="skeleton skeleton--block mail-frame__skeleton" aria-busy="true" />
       ) : (
-        <iframe
-          ref={frameRef}
-          title={t("reader.frameTitle")}
-          sandbox={FRAME_SANDBOX}
-          referrerPolicy="no-referrer"
-          srcDoc={srcDoc}
-          onLoad={onLoad}
-          style={{ height }}
-          className="mail-frame__iframe"
-        />
+        <div
+          className="mail-frame__viewport"
+          data-kind={kind}
+          style={
+            kind === "wide" ? { height: height * wideScale * fitOf(frameRef.current) } : undefined
+          }
+        >
+          <iframe
+            ref={frameRef}
+            title={t("reader.frameTitle")}
+            sandbox={FRAME_SANDBOX}
+            referrerPolicy="no-referrer"
+            srcDoc={srcDoc}
+            onLoad={onLoad}
+            style={
+              kind === "wide"
+                ? {
+                    height,
+                    transform: `scale(${wideScale * fitOf(frameRef.current)})`,
+                    transformOrigin: "0 0",
+                  }
+                : { height }
+            }
+            className="mail-frame__iframe"
+          />
+        </div>
       )}
     </div>
   );
+}
+
+/**
+ * A wide mail opens fitted to the screen: its own width scaled down to the
+ * viewport's (the pinch then zooms from there, up to 300%).
+ */
+function fitOf(frame: HTMLIFrameElement | null): number {
+  const viewport = frame?.parentElement?.clientWidth ?? 0;
+  const width = frame?.offsetWidth ?? 0;
+  return viewport > 0 && width > viewport ? viewport / width : 1;
 }

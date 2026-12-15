@@ -14,6 +14,9 @@ import { hapticSuccess } from "../../platform/haptics";
 import { Icon } from "../../ui/Icon";
 import { PlansLink } from "../../ui/PlansLink";
 import { saveStateAfterFailure, slotDay, slotLabel } from "./model";
+// The card also renders in the Assistant thread before Calendar has ever
+// loaded its styles (a cold start or a push straight to Assistant).
+import "./calendar.css";
 
 export type SaveState = "idle" | "saving" | "saved" | "paywalled" | "error";
 

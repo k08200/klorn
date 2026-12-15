@@ -25,6 +25,7 @@
 
 import type { NotificationPresentation, NotificationReason } from "@klorn/contract";
 import { boundedFromValue, displayNameOf, parseAddress } from "../mail/email-address.js";
+import { isVerificationSubject } from "../mail/verification-code.js";
 import { type NotificationLanguage, notificationCopy } from "./notification-strings.js";
 import { pushActionCopy } from "./push-action-strings.js";
 
@@ -139,6 +140,10 @@ function subjectLine(input: MailPushInput): string {
 }
 
 export function mailPushContent(input: MailPushInput): MailPushContent {
+  if (isVerificationSubject(input.subject ?? "")) {
+    const copy = notificationCopy(input.language);
+    return { title: copy.verificationEmail, body: copy.newMail };
+  }
   const title = senderTitle(input.from);
   const subject = subjectLine(input);
   const line2 = reasonLine(input.reason, input.allowQuote === true);
@@ -165,11 +170,15 @@ export function presentedDisplayName(from: string | null | undefined): string | 
 export function mailPushPresentation(
   input: MailPushInput & { lane: MailPushLane; threadId?: string | null },
 ): NotificationPresentation {
+  const kind = input.lane === "MEETING" ? "meet" : "push";
+  if (isVerificationSubject(input.subject ?? "")) {
+    return { kind, subject: notificationCopy(input.language).verificationEmail };
+  }
   const name = presentedDisplayName(input.from);
   const quote = shownQuote(input.reason, input.allowQuote === true);
   const reason = reasonText(input.reason);
   return {
-    kind: input.lane === "MEETING" ? "meet" : "push",
+    kind,
     ...(name ? { senderDisplayName: name } : {}),
     subject: subjectLine(input),
     ...(quote ? { quote } : {}),

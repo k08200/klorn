@@ -247,6 +247,56 @@ describe("POST /api/chat/pending-actions/:actionId/reject — reject with feedba
   });
 });
 
+describe("POST /api/chat/pending-actions/:actionId/edited-sent — edited and sent by the user", () => {
+  it("closes the proposal without running it and records EDITED, not REJECTED", async () => {
+    row = makeRow({ toolName: "send_email", toolArgs: { to: "a@b.c", subject: "Hi", body: "Yo" } });
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/chat/pending-actions/pa-1/edited-sent",
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(row.status).toBe("REJECTED");
+    expect(row.result).toBe("Edited and sent by the user");
+    // No reason: rejection-hint.ts only reads rows with one, so this never
+    // comes back to the agent as a "no".
+    expect(row.rejectionReason).toBeNull();
+    expect(executeToolCallSpy).not.toHaveBeenCalled();
+    expect(recordFeedbackSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ signal: "EDITED", sourceId: "pa-1" }),
+    );
+    expect(recordFeedbackSpy).not.toHaveBeenCalledWith(
+      expect.objectContaining({ signal: "REJECTED" }),
+    );
+    await app.close();
+  });
+
+  it("refuses an action that is no longer pending", async () => {
+    row = makeRow({ status: "EXECUTED" });
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/chat/pending-actions/pa-1/edited-sent",
+    });
+    expect(res.statusCode).toBe(400);
+    expect(recordFeedbackSpy).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it("answers 404 for another user's action", async () => {
+    row = makeRow({ userId: "someone-else" });
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/chat/pending-actions/pa-1/edited-sent",
+    });
+    expect(res.statusCode).toBe(404);
+    expect(row.status).toBe("PENDING");
+    await app.close();
+  });
+});
+
 describe("POST /api/chat/pending-actions/:actionId/approve — execution idempotency", () => {
   it("executes exactly once when two approve requests race past the pre-check", async () => {
     staleReads = true; // both requests read status=PENDING before either claims

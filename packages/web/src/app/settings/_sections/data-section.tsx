@@ -4,6 +4,7 @@ import { useConfirm } from "../../../components/confirm-dialog";
 import { useToast } from "../../../components/toast";
 import Button from "../../../components/ui/button";
 import { API_BASE, authHeaders } from "../../../lib/api";
+import { deleteAccountFailureMessage } from "../../../lib/delete-account";
 import { useT } from "../../../lib/i18n";
 import { PROFILE_KEY } from "./profile-save-plan";
 import { PANEL, SECTION_TITLE } from "./shared";
@@ -68,7 +69,7 @@ export function DataSection() {
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({ error: t("settings.toast.requestFailed") }));
-        toast(body.error || t("settings.toast.deleteAccountFailed"), "error");
+        toast(deleteAccountFailureMessage(body, t), "error");
         return;
       }
       // Wipe local session and leave the app entirely.
@@ -172,7 +173,7 @@ export function DataSection() {
             {t("settings.about.support")}{" "}
             <a
               href="mailto:k0820086@gmail.com"
-              className="text-accent-deep underline underline-offset-2 hover:text-accent"
+              className="text-accent-deep underline underline-offset-2"
             >
               k0820086@gmail.com
             </a>

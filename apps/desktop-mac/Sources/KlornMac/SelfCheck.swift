@@ -157,6 +157,22 @@ func runSelfChecks() async -> Bool {
     let noEng = try? JSONDecoder().decode(
         EmailDetail.self, from: Data(#"{"id":"e2","from":"b@co.com"}"#.utf8))
     check("EmailDetail no-engagement is nil", noEng != nil && noEng?.engagement == nil)
+    // The server always sent these; the pane once dropped them (#1150), and
+    // nothing failed. An unsummarized mail sends [] (routes/email.ts); null
+    // must leave the rest readable too.
+    let cardDetail = try? JSONDecoder().decode(EmailDetail.self, from: Data(
+        #"{"id":"e3","summary":"S","keyPoints":["k1","k2"],"actionItems":["a1"],"needsReply":true}"#.utf8))
+    check("EmailDetail decodes the summary card's fields",
+          cardDetail?.summary == "S" && cardDetail?.keyPoints == ["k1", "k2"]
+              && cardDetail?.actionItems == ["a1"] && cardDetail?.needsReply == true)
+    let emptyDetail = try? JSONDecoder().decode(EmailDetail.self, from: Data(
+        #"{"id":"e5","summary":null,"keyPoints":[],"actionItems":[]}"#.utf8))
+    check("EmailDetail for an unsummarized mail decodes to empty lists",
+          emptyDetail?.keyPoints == [] && emptyDetail?.actionItems == [])
+    let bareDetail = try? JSONDecoder().decode(EmailDetail.self, from: Data(
+        #"{"id":"e4","subject":"Hi","summary":null,"keyPoints":null,"actionItems":null}"#.utf8))
+    check("EmailDetail without a summary still decodes",
+          bareDetail?.subject == "Hi" && bareDetail?.keyPoints == nil && bareDetail?.actionItems == nil)
 
     // Engagement display logic — reply-count phrasing, learned-importance buckets,
     // clamping, and the color-independent accessibility label.
@@ -862,6 +878,27 @@ func runSelfChecks() async -> Bool {
     check("relaunch quotes embedded double-quotes",
           SelfUpdate.relaunchScript(pid: 1, appPath: "/x/\"odd\"/K.app")
               .contains("open \"/x/\\\"odd\\\"/K.app\""))
+
+    check("swap: copy ok → installed",
+          SelfUpdate.swapResult(copySucceeded: true, restoreSucceeded: false) == .installed)
+    check("swap: copy failed, restore ok → previous app restored",
+          SelfUpdate.swapResult(copySucceeded: false, restoreSucceeded: true) == .restoredPrevious)
+    check("swap: copy failed, restore failed → previous app stranded",
+          SelfUpdate.swapResult(copySucceeded: false, restoreSucceeded: false) == .previousAppStranded)
+    check("swap backup sits next to the target",
+          SelfUpdate.backupPath(forTarget: "/Applications/Klorn.app")
+              == "/Applications/Klorn.app.updating")
+    check("stranded: backup only → a new update must not run",
+          SelfUpdate.previousAppOnlyInBackup(targetExists: false, backupExists: true))
+    check("stale backup next to an installed app → update may run",
+          !SelfUpdate.previousAppOnlyInBackup(targetExists: true, backupExists: true))
+    check("no backup → update may run",
+          !SelfUpdate.previousAppOnlyInBackup(targetExists: true, backupExists: false)
+              && !SelfUpdate.previousAppOnlyInBackup(targetExists: false, backupExists: false))
+    for lang in L10n.shipped {
+        let body = L10n.value("update.restoreFailed.body", language: lang)
+        check("restore-failed body (\(lang)) names the path slot", body?.contains("%@") == true)
+    }
 
     print("Calendar write:")
     var utcCal = Calendar(identifier: .gregorian)
@@ -1615,6 +1652,8 @@ func runSelfChecks() async -> Bool {
     for (name, ok) in await polishOct23SelfChecks(sourceDir: sourceDir) { check(name, ok) }
     print("IMAP connect form (Naver + iCloud Mail):")
     for (name, ok) in await imapConnectSelfChecks(sourceDir: sourceDir) { check(name, ok) }
+    print("Format strings (every key, every literal-key call):")
+    for (name, ok) in formatSelfChecks(sourceDir: sourceDir) { check(name, ok) }
     print("Account-link hand-off (link binding):")
     for (name, ok) in await linkHandoffSelfChecks(sourceDir: sourceDir) { check(name, ok) }
 

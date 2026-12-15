@@ -52,6 +52,7 @@ import { mcpOAuthGrantRoutes } from "./routes/mcp-oauth-grants.js";
 import { mcpOAuthMetadataRoutes } from "./routes/mcp-oauth-metadata.js";
 import { mcpOAuthTokenRoutes } from "./routes/mcp-oauth-token.js";
 import { memoryRoutes } from "./routes/memory.js";
+import { notificationActionRoutes } from "./routes/notification-actions.js";
 import { notificationRoutes } from "./routes/notifications.js";
 import { opsRoutes } from "./routes/ops.js";
 import { orgRoutes } from "./routes/orgs.js";
@@ -109,6 +110,8 @@ export async function registerApiRoutes(app: FastifyInstance): Promise<void> {
   await app.register(linkCompleteRoutes(), { prefix: "/api/auth" });
   await app.register(briefingRoutes, { prefix: "/api/briefing" });
   await app.register(notificationRoutes, { prefix: "/api/notifications" });
+  // Toast Done / Later by a signed per-notification token (MAIL_V3, dark while off).
+  await app.register(notificationActionRoutes, { prefix: "/api/notification-actions" });
   await app.register(alertEndpointRoutes, { prefix: "/api/notifications/alert-endpoints" });
   await app.register(desktopReceiptRoutes, { prefix: "/api/notifications/desktop/receipts" });
   await app.register(opsRoutes, { prefix: "/api/ops" });

@@ -342,6 +342,7 @@ const zh: Record<string, string> = {
   "auth.resetYourPassword": "重置你的密码",
   "auth.signInToContinue": "登录后继续前往 {destination}。",
   "auth.googleSignInError": "Google 登录未能完成。请重试。",
+  "auth.appleSignInError": "Apple 登录未能完成。请重试。",
   "auth.desktopPairingCode": "浏览器会请您确认。仅当它显示 {code} 时才继续。",
   "auth.googleDenied": "Google 连接已取消 — 准备好了随时再试。",
   "auth.googleUnverified":
@@ -361,7 +362,6 @@ const zh: Record<string, string> = {
   "auth.passwordMinChars": "请至少使用 {count} 个字符。",
   "auth.genericError": "出了点问题。",
   "auth.formGroupLabel": "登录或创建账户",
-  "auth.destMemory": "记忆设置",
   "auth.destUsage": "用量设置",
   "auth.destStatus": "系统状态",
   "auth.destFeedback": "邮件反馈",
@@ -760,7 +760,7 @@ const zh: Record<string, string> = {
   "settings.confirm.deleteWorkspace.confirmLabel": "删除工作区",
   "settings.confirm.deleteAccount.title": "删除你的账户",
   "settings.confirm.deleteAccount.message":
-    "这将永久删除你的 Klorn 账户和全部数据 — 邮件、分类、任务、记忆、日历事件、已连接的 Google 授权和设置。此操作不可撤销。",
+    "这将永久删除你的 Klorn 账户和全部数据 — 邮件、分类、任务、记忆、日历事件、已连接的 Google 授权和设置。Klorn Pro 订阅会先被取消，不再续订。此操作不可撤销。",
   "settings.confirm.deleteAccount.confirmLabel": "删除我的账户",
   "settings.section.connections": "连接",
   "settings.section.apiKeys": "MCP API 密钥",
@@ -872,12 +872,15 @@ const zh: Record<string, string> = {
   "settings.toast.exportFailed": "数据导出失败。",
   "settings.toast.exported": "数据已导出。",
   "settings.deleteWorkspace.desc": "永久删除决策会话、任务、记忆、联系人和提醒。",
-  "settings.deleteAccount.desc": "永久删除你的账户、Google 授权和全部数据。此操作不可撤销。",
+  "settings.deleteAccount.desc":
+    "永久删除你的账户、Google 授权和全部数据。Klorn Pro 订阅会先被取消。此操作不可撤销。",
   "settings.toast.deleteWorkspaceFailed": "无法删除工作区数据。",
   "settings.toast.workspaceDeleted": "工作区数据已删除。",
   "settings.toast.workspaceDeletionPending":
     "已开始删除。Klorn 的访问权限已被移除，其余部分正在后台完成。",
   "settings.toast.deleteAccountFailed": "无法删除你的账户。",
+  "settings.toast.deleteAccountSubscriptionFailed":
+    "无法取消你的订阅，因此未删除你的账户。请稍后重试。",
   "settings.about.tagline": "Decision OS",
   "settings.about.desc": "为减少散乱的标签页、让下一个决定更清晰而生。",
   "settings.about.support": "有疑问或遇到问题？",
@@ -1695,6 +1698,7 @@ const zh: Record<string, string> = {
   // Keyboard triage (productization plan P4): hotkey names, the `?` sheet, undo.
   "keys.palette": "命令面板",
   "keys.briefing": "打开简报",
+  "keys.assistant": "打开助理",
   "keys.help": "键盘快捷键",
   "keys.next": "下一封邮件",
   "keys.prev": "上一封邮件",
@@ -3626,6 +3630,30 @@ const zh: Record<string, string> = {
   "senderBlock.error.rateLimited": "请求过多。请稍后再试。",
   "senderBlock.error.failed": "出了点问题。请重试。",
   "senderBlock.error.loadFailed": "无法加载已屏蔽的发件人。",
+
+  // Capacitor shell push (lib/native/native-push-layer.tsx, local-notify.ts).
+  "nativePush.priming.title": "只在重要时响起",
+  "nativePush.priming.body":
+    "Klorn 只为 PUSH 邮件和用于日程协调的 MEETING 邮件发送通知。QUEUE、INFO 和 SILENT 会在邮件中安静等待。",
+  "nativePush.priming.point.push": "一封重要邮件一条通知，并告诉你原因",
+  "nativePush.priming.point.actions": "长按即可快速处理 — 发送草稿前总会先要求解锁",
+  "nativePush.priming.point.settings": "随时可以在设置中更改通知内容",
+  "nativePush.priming.enable": "开启通知",
+  "nativePush.priming.later": "以后再说",
+  "nativePush.priming.now": "现在",
+  "nativePush.priming.sampleTitle": "PUSH · 朴瑞妍",
+  "nativePush.priming.sampleBody": "合同今天 18 点截止 — 回复草稿已备好。",
+  "nativePush.priming.quietSample": "今天 47 封邮件，已悄悄整理好",
+  "nativePush.denied": "通知已关闭，可以在设备设置中开启。",
+  "nativePush.done": "已标记为完成。",
+  "nativePush.notUrgent": "已移到 QUEUE。",
+  "nativePush.action.later": "稍后",
+  "nativePush.action.notUrgent": "不紧急",
+  "nativePush.action.done": "已处理",
+  "nativePush.channel.push": "PUSH 邮件",
+  "nativePush.channel.pushBody":
+    "只有现在需要你处理的邮件，可在通知上直接选择“稍后”“不紧急”或“已处理”。",
+  "nativePush.channel.other": "其他通知",
 };
 
 export default zh;

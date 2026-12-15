@@ -1,92 +1,181 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
-// Command Center tests run against the /inbox page.
-// They verify layout structure and section presence without needing live data.
+/**
+ * /inbox, the Approvals queue with UNIFIED_HOME off: the layout and sections of
+ * the 2026-07-22 rebuild (#943) and what each shows with and without data. The
+ * API is mocked, so no account is created.
+ */
 
-test.describe("Command Center layout", () => {
-  test.beforeEach(async ({ page }) => {
-    // Inject a fake auth token so AuthGuard passes
-    await page.goto("/login");
-    await page.evaluate(() => {
-      localStorage.setItem("auth_token", "e2e-test-token");
-    });
+const APPROVAL = {
+  id: "act-1",
+  conversationId: "c-1",
+  conversationTitle: "Term sheet reply",
+  status: "PENDING",
+  toolName: "send_email",
+  toolArgs: "{}",
+  preview: null,
+  targetLabel: null,
+  reasoning: null,
+  result: null,
+  createdAt: "2026-11-30T08:00:00.000Z",
+};
+
+const COMMITMENT = {
+  id: "cm-1",
+  title: "Send the signed NDA",
+  description: null,
+  status: "OPEN",
+  kind: "DELIVERABLE",
+  owner: "USER",
+  dueAt: null,
+  dueText: null,
+  sourceType: "EMAIL",
+  confidence: 0.9,
+  createdAt: "2026-11-30T08:00:00.000Z",
+};
+
+const REPLY_NEEDED = {
+  id: "e-1",
+  subject: "Can you confirm Friday?",
+  from: "Dana Park <dana@example.com>",
+  snippet: "Does 10am still work?",
+  needsReplyReason: null,
+  needsReplyConfidence: 0.9,
+  receivedAt: "2026-11-30T08:00:00.000Z",
+};
+
+interface InboxData {
+  actions?: unknown[];
+  commitments?: unknown[];
+  replyNeeded?: unknown[];
+}
+
+/** A signed-in user with mail. Returns the calls the page made, as "METHOD /path". */
+async function openInbox(page: Page, data: InboxData = {}) {
+  const calls: string[] = [];
+  await page.addInitScript(() => localStorage.setItem("klorn-token", "e2e-test-token"));
+  await page.route("**/api/**", (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    calls.push(`${request.method()} ${path}`);
+    const bodies: Record<string, unknown> = {
+      "/api/auth/me": {
+        user: {
+          id: "u1",
+          email: "jane@example.com",
+          name: "Jane Doe",
+          plan: "FREE",
+          role: "USER",
+          googleConnected: false,
+          hasAnyMailSource: true,
+        },
+      },
+      "/api/chat/pending-actions": { actions: data.actions ?? [] },
+      "/api/commitments": { commitments: data.commitments ?? [] },
+      "/api/inbox/reply-needed": { emails: data.replyNeeded ?? [] },
+      "/api/inbox/summary": { top3: [], today: { events: [], overdueTasks: [], todayTasks: [] } },
+      "/api/notifications": { notifications: [] },
+      "/api/pmf/eligible": { eligible: false },
+    };
+    return route.fulfill({ json: bodies[path] ?? {} });
+  });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/inbox");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  return calls;
+}
+
+const queue = (page: Page) => page.getByRole("region", { name: "Approval queue" });
+
+test("a signed-out visitor is sent to sign-in", async ({ page }) => {
+  await page.route("**/api/**", (route) => route.fulfill({ status: 404, json: {} }));
+  await page.goto("/inbox");
+  await expect(page).toHaveURL(/\/login\?next=%2Finbox/);
+});
+
+test.describe("Approvals layout", () => {
+  test("greets the user by first name", async ({ page }) => {
+    await openInbox(page);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      /^Good (morning|afternoon|evening), Jane$/,
+    );
   });
 
-  test("unauthenticated user is redirected to login", async ({ page }) => {
-    await page.evaluate(() => localStorage.removeItem("auth_token"));
-    await page.goto("/inbox");
-    await expect(page).toHaveURL(/\/login/);
-  });
-
-  test("page title is Command Center", async ({ page }) => {
-    await page.goto("/inbox");
-    // If auth redirects to login (no real token), check that — otherwise check heading
-    const url = page.url();
-    if (/login/.test(url)) {
-      // Auth guard working correctly in E2E — skip layout checks
-      return;
-    }
-    await expect(page.getByRole("heading", { name: /command center/i })).toBeVisible();
-  });
-
-  test("renders in 2-column layout on wide viewport", async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto("/inbox");
-
-    const url = page.url();
-    if (/login/.test(url)) return;
-
-    // The grid wrapper has the lg:grid-cols class
-    const grid = page.locator(".grid.grid-cols-1");
-    await expect(grid).toBeVisible();
+  test("a wide screen puts the queue left of the side column", async ({ page }) => {
+    await openInbox(page, { actions: [APPROVAL], replyNeeded: [REPLY_NEEDED] });
+    const main = await queue(page).boundingBox();
+    const side = await page.getByRole("region", { name: "Reply needed" }).boundingBox();
+    if (!main || !side) throw new Error("a column is missing");
+    expect(side.x).toBeGreaterThanOrEqual(main.x + main.width);
+    expect(main.width).toBeGreaterThan(side.width);
   });
 });
 
-test.describe("Command Center sections — authenticated", () => {
-  let authToken: string;
-
-  test.beforeEach(async ({ page }) => {
-    // Register a fresh account to get a real token
-    const email = `cc-test-${Date.now()}@example.com`;
-    await page.goto("/login");
-    await page.getByRole("button", { name: "Create an account" }).click();
-    await page.locator('input[type="email"]').fill(email);
-    await page.locator('input[type="password"]').fill("password123!");
-    await page.getByRole("button", { name: /create account/i }).click();
-
-    // After registration, land on /onboarding — skip to inbox
-    await expect(page).toHaveURL(/\/onboarding/, { timeout: 10_000 });
-    await page.getByRole("button", { name: /skip for now/i }).click();
-    await expect(page).toHaveURL(/\/inbox/, { timeout: 10_000 });
-
-    authToken = (await page.evaluate(() => localStorage.getItem("auth_token"))) ?? "";
+test.describe("Approvals sections", () => {
+  test("a pending approval is listed with its actions", async ({ page }) => {
+    await openInbox(page, { actions: [APPROVAL] });
+    await expect(queue(page).getByRole("heading", { name: "Decisions" })).toBeVisible();
+    await expect(queue(page).getByText("1 pending")).toBeVisible();
+    const card = queue(page).getByRole("article").filter({ hasText: "Term sheet reply" });
+    for (const name of ["Act now", "Skip", "Snooze 1h"]) {
+      await expect(card.getByRole("button", { name })).toBeVisible();
+    }
   });
 
-  test("shows Approval Queue section header", async ({ page }) => {
-    await expect(page.getByText(/approval queue/i)).toBeVisible();
+  test("with nothing to approve, the queue says so", async ({ page }) => {
+    await openInbox(page);
+    await expect(queue(page).getByText("All clear")).toBeVisible();
+    await expect(queue(page).getByRole("heading", { name: "Decisions" })).toHaveCount(0);
   });
 
-  test("shows Reply Needed section", async ({ page }) => {
-    await expect(page.getByText(/reply needed/i)).toBeVisible();
+  test("Reply Needed lists mail waiting on the user", async ({ page }) => {
+    await openInbox(page, { replyNeeded: [REPLY_NEEDED] });
+    const section = page.getByRole("region", { name: "Reply needed" });
+    await expect(section.getByRole("heading", { name: "Reply Needed" })).toBeVisible();
+    await expect(section.getByText("Can you confirm Friday?")).toBeVisible();
   });
 
-  test("shows Commitment Ledger section", async ({ page }) => {
-    await expect(page.getByText(/commitment ledger/i)).toBeVisible();
+  test("Reply Needed is hidden when no mail needs a reply", async ({ page }) => {
+    const calls = await openInbox(page);
+    await expect(queue(page).getByText("All clear")).toBeVisible();
+    await expect.poll(() => calls).toContain("GET /api/inbox/reply-needed");
+    await expect(page.getByRole("region", { name: "Reply needed" })).toHaveCount(0);
   });
 
-  test("shows Quick Links panel", async ({ page }) => {
-    await expect(page.getByText(/quick links/i)).toBeVisible();
+  test("Commitments lists confident ones only", async ({ page }) => {
+    const unsure = { ...COMMITMENT, id: "cm-2", title: "Maybe call Sam", confidence: 0.4 };
+    await openInbox(page, { commitments: [COMMITMENT, unsure] });
+    const section = page.getByRole("region", { name: "Commitments" });
+    await expect(section.getByText("Send the signed NDA")).toBeVisible();
+    await expect(section.getByText("Maybe call Sam")).toHaveCount(0);
   });
 
-  test("refresh button is present in header", async ({ page }) => {
-    await expect(page.getByRole("button", { name: /refresh/i })).toBeVisible();
+  test("the side column links to the lanes, the receipt and the full briefing", async ({
+    page,
+  }) => {
+    await openInbox(page);
+    const links = page
+      .getByRole("navigation")
+      .filter({ has: page.getByRole("link", { name: /Full briefing/ }) })
+      .last();
+    for (const [name, href] of [
+      [/^Lanes/, "/inbox/firewall"],
+      [/^Today's receipt/, "/inbox/receipt"],
+      [/^Full briefing/, "/briefing"],
+    ] as const) {
+      await expect(links.getByRole("link", { name })).toHaveAttribute("href", href);
+    }
   });
 
-  test("Approval Queue shows empty state when no approvals", async ({ page }) => {
-    await expect(page.getByText(/no pending approvals/i)).toBeVisible();
-  });
-
-  test("Reply Needed shows empty state when no emails need reply", async ({ page }) => {
-    await expect(page.getByText(/all caught up/i).or(page.getByText(/no emails/i))).toBeVisible();
+  test("Refresh pulls new mail, then reads the queue again", async ({ page }) => {
+    const calls = await openInbox(page);
+    await expect(queue(page).getByText("All clear")).toBeVisible();
+    calls.length = 0;
+    // The phone layout has its own Refresh, hidden at this width.
+    await page.getByRole("button", { name: "Refresh" }).click();
+    await expect.poll(() => calls).toContain("POST /api/email/sync");
+    await expect
+      .poll(() => calls.slice(calls.indexOf("POST /api/email/sync")))
+      .toContain("GET /api/chat/pending-actions");
   });
 });

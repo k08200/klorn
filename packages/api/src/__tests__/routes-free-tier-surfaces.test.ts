@@ -125,12 +125,17 @@ const OPEN_TO_FREE: Array<Call & { status: number }> = [
   { method: "GET", url: "/api/chat/conversations/conv-1/pending-actions", status: 200 },
   // Dismissing or snoozing executes nothing — the handler runs (404: no row).
   { method: "POST", url: "/api/chat/pending-actions/a1/reject", payload: {}, status: 404 },
+  // Closing a proposal the user rewrote and sent themselves executes nothing
+  // either: the send already went through the compose route.
+  { method: "POST", url: "/api/chat/pending-actions/a1/edited-sent", status: 404 },
   {
     method: "POST",
     url: "/api/chat/pending-actions/a1/snooze",
     payload: { snoozeUntil: "2999-01-01T00:00:00.000Z" },
     status: 404,
   },
+  // Editing a draft executes nothing (404 while CHAT_DRAFT_EDIT_ENABLED is off).
+  { method: "PATCH", url: "/api/chat/pending-actions/a1", payload: { body: "x" }, status: 404 },
   // Commitment ledger: read + triage of the user's own rows.
   { method: "GET", url: "/api/commitments", status: 200 },
   { method: "GET", url: "/api/commitments/c1", status: 200 },
@@ -340,6 +345,9 @@ const ROUTE_CLASSIFICATION: Record<string, "free" | "paid"> = {
   "GET /api/chat/conversations/:id/pending-actions": "free",
   "POST /api/chat/pending-actions/:actionId/reject": "free",
   "POST /api/chat/pending-actions/:actionId/snooze": "free",
+  "POST /api/chat/pending-actions/:actionId/edited-sent": "free",
+  // Edits a prepared draft; nothing runs until the (paid) approve.
+  "PATCH /api/chat/pending-actions/:actionId": "free",
   "POST /api/chat/pending-actions/:actionId/approve": "paid",
   "GET /api/commitments": "free",
   "GET /api/commitments/:id": "free",

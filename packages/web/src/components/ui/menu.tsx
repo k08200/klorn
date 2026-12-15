@@ -11,7 +11,12 @@
  * or the first. Up/Down move, Home/End jump, Escape closes and returns focus
  * to the trigger, Tab and an outside press close. Every key the menu handles —
  * and any plain character typed while it is open — is `preventDefault`ed, so
- * the app hotkeys never act on a key meant for the menu. Items are 44px tall.
+ * the app hotkeys never act on a key meant for the menu. Items follow the
+ * density tokens (v3): 40px by default, 28px in compact, 44px on any coarse
+ * pointer (globals.css `--row-h-list`) — no longer 44px everywhere. An item
+ * with a `shortcut` shows it on the right as a Kbd; a `destructive` item is
+ * drawn in the danger ink. ContextMenu (./context-menu) reuses the rows and
+ * the keyboard handling exported here.
  */
 
 import Link from "next/link";
@@ -24,6 +29,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { Kbd } from "./kbd";
 
 export interface MenuItem {
   id: string;
@@ -36,6 +42,10 @@ export interface MenuItem {
   kind?: "action" | "radio" | "checkbox";
   checked?: boolean;
   disabled?: boolean;
+  /** HOTKEYS notation of the item's keyboard shortcut, shown on the right. */
+  shortcut?: string;
+  /** A destructive action (delete, block): danger ink. Put it last. */
+  destructive?: boolean;
   /** Navigate instead of acting. */
   href?: string;
   onSelect?: () => void;
@@ -79,9 +89,9 @@ interface MenuProps {
   className?: string;
 }
 
-const ITEM_SELECTOR = '[role^="menuitem"]:not([aria-disabled="true"])';
+export const MENU_ITEM_SELECTOR = '[role^="menuitem"]:not([aria-disabled="true"])';
 const ITEM_CLASS =
-  "focus-ring flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-chip px-2 text-left text-role-body text-ink hover:bg-surface-hover focus-visible:bg-surface-hover aria-disabled:cursor-not-allowed aria-disabled:opacity-50";
+  "focus-ring flex min-h-row-list w-full cursor-pointer items-center gap-2 rounded-chip px-2 text-left text-role-body hover:bg-hover focus-visible:bg-hover aria-disabled:cursor-not-allowed aria-disabled:opacity-50";
 
 const ALIGN_CLASS = {
   start: "left-0",
@@ -123,19 +133,22 @@ function CheckMark({ shown }: { shown: boolean }) {
   );
 }
 
-function MenuRow({ item, onDone }: { item: MenuItem; onDone: () => void }) {
+/** One menu row: shared by Menu and ContextMenu. */
+export function MenuRow({ item, onDone }: { item: MenuItem; onDone: () => void }) {
   const checkable = item.kind === "radio" || item.kind === "checkbox";
+  const itemClass = `${ITEM_CLASS} ${item.destructive ? "text-state-danger-ink" : "text-ink"}`;
   const content = (
     <>
       {checkable && <CheckMark shown={item.checked === true} />}
       {item.leading}
       <span className="min-w-0 flex-1 truncate">{item.label}</span>
-      {item.hint && <span className="shrink-0 text-role-caption text-ink-muted">{item.hint}</span>}
+      {item.hint && <span className="shrink-0 text-role-caption text-ink-3">{item.hint}</span>}
+      {item.shortcut && <Kbd keys={item.shortcut} className="ml-4" />}
     </>
   );
   if (item.href && !item.disabled) {
     return (
-      <Link href={item.href} role="menuitem" tabIndex={-1} onClick={onDone} className={ITEM_CLASS}>
+      <Link href={item.href} role="menuitem" tabIndex={-1} onClick={onDone} className={itemClass}>
         {content}
       </Link>
     );
@@ -149,7 +162,7 @@ function MenuRow({ item, onDone }: { item: MenuItem; onDone: () => void }) {
       item.onSelect?.();
       onDone();
     },
-    className: ITEM_CLASS,
+    className: itemClass,
   };
   const checked = item.checked === true;
   // One literal role per branch, so the role / aria-checked pairing is checkable.
@@ -172,6 +185,47 @@ function MenuRow({ item, onDone }: { item: MenuItem; onDone: () => void }) {
       {content}
     </button>
   );
+}
+
+/**
+ * Keyboard handling for an open role="menu": Tab closes (focus back to the
+ * trigger first), Escape closes, Up/Down/Home/End move, and any plain
+ * character is prevented so an app hotkey never acts on it. Shared by Menu
+ * and ContextMenu.
+ */
+export function handleMenuKeyDown(
+  event: KeyboardEvent<HTMLElement>,
+  items: HTMLElement[],
+  close: (restoreFocus: boolean) => void,
+): void {
+  if (event.key === "Tab") {
+    // Not prevented: focus goes back to the trigger first, so Tab continues
+    // from there instead of from the top of the page once the menu unmounts.
+    close(true);
+    return;
+  }
+  if (event.key === "Escape") {
+    event.preventDefault();
+    close(true);
+    return;
+  }
+  if (items.length === 0) return;
+  const at = items.indexOf(document.activeElement as HTMLElement);
+  const moves: Record<string, number> = {
+    ArrowDown: (at + 1) % items.length,
+    ArrowUp: (at - 1 + items.length) % items.length,
+    Home: 0,
+    End: items.length - 1,
+  };
+  if (event.key in moves) {
+    event.preventDefault();
+    items[moves[event.key]]?.focus();
+    return;
+  }
+  // A plain character belongs to the open menu, not to an app hotkey.
+  if (event.key.length === 1 && event.key !== " " && !event.metaKey && !event.ctrlKey) {
+    event.preventDefault();
+  }
 }
 
 type MenuVariant = "chip" | "secondary" | "icon" | "secondaryIcon";
@@ -211,7 +265,7 @@ export function Menu({
   const menuId = useId();
 
   const items = useCallback(
-    () => Array.from(menuRef.current?.querySelectorAll<HTMLElement>(ITEM_SELECTOR) ?? []),
+    () => Array.from(menuRef.current?.querySelectorAll<HTMLElement>(MENU_ITEM_SELECTOR) ?? []),
     [],
   );
 
@@ -236,37 +290,8 @@ export function Menu({
     return () => document.removeEventListener("pointerdown", onPointerDown);
   }, [open]);
 
-  const onMenuKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === "Tab") {
-      // Not prevented: focus goes back to the trigger first, so Tab continues
-      // from there instead of from the top of the page once the menu unmounts.
-      close(true);
-      return;
-    }
-    if (event.key === "Escape") {
-      event.preventDefault();
-      close(true);
-      return;
-    }
-    const all = items();
-    if (all.length === 0) return;
-    const at = all.indexOf(document.activeElement as HTMLElement);
-    const moves: Record<string, number> = {
-      ArrowDown: (at + 1) % all.length,
-      ArrowUp: (at - 1 + all.length) % all.length,
-      Home: 0,
-      End: all.length - 1,
-    };
-    if (event.key in moves) {
-      event.preventDefault();
-      all[moves[event.key]]?.focus();
-      return;
-    }
-    // A plain character belongs to the open menu, not to an app hotkey.
-    if (event.key.length === 1 && event.key !== " " && !event.metaKey && !event.ctrlKey) {
-      event.preventDefault();
-    }
-  };
+  const onMenuKeyDown = (event: KeyboardEvent<HTMLDivElement>) =>
+    handleMenuKeyDown(event, items(), close);
 
   const onTriggerKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;

@@ -490,6 +490,16 @@ AI가 하지 않는 것: 자동 발송, 행마다 요약 반복, 레인 이름 �
 | A7 Export .eml | 새 `api/src/routes/email-export.ts` | Mac 드래그→Finder용 raw RFC822 (Gmail `format=raw`, IMAP fetch) |
 | A8 Suggested replies | `api/src/routes/email-replies.ts` | 짧은 답 3개 (기존 draft 생성 재사용), 캐시 |
 
+**A3 restart policy (as implemented, `api/src/mail/send-queue.ts`).** Held items are
+flushed immediately on boot, whatever `MAIL_V3` says at that moment: a `HeldSend` still
+`HELD` is sent at once, and a held chat `send_email` (ActionOutbox, never attempted,
+`nextAttemptAt` ahead) is made due now. The undo window is lost across a restart; the
+mail never is. A row cut off mid-send (`SENDING` for more than 5 minutes at boot) is
+marked `FAILED` / `OUTCOME_UNKNOWN` and is never resent, because the provider may already
+have accepted it. The ActionReceipt is written at the actual send (mail routes) or minted
+at approve and verified at execution (chat): a cancelled mail-route send leaves no
+receipt; a cancelled chat send keeps its approve-time receipt on an action marked REJECTED.
+
 ### Phase W — Web (+ Windows 공용 웹 코드). A 이후 병렬 4 세션
 
 | 세션 | 소유 파일 (이 세션만 수정) | 내용 |

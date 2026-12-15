@@ -357,6 +357,7 @@ const ko: Record<string, string> = {
   // Auth — 토스트, 딥링크 배너, 로그인 화면 문구
   "auth.signInToContinue": "{destination}(으)로 이어가려면 로그인하세요.",
   "auth.googleSignInError": "Google 로그인을 완료하지 못했습니다. 다시 시도해 주세요.",
+  "auth.appleSignInError": "Apple 로그인을 완료하지 못했습니다. 다시 시도해 주세요.",
   "auth.desktopPairingCode": "브라우저에서 확인을 요청합니다. {code}가 표시될 때만 계속하세요.",
   "auth.googleDenied": "Google 연결이 취소되었어요 — 준비되면 다시 시도하면 됩니다.",
   "auth.googleUnverified":
@@ -380,7 +381,6 @@ const ko: Record<string, string> = {
   "auth.passwordMinChars": "최소 {count}자 이상 입력해 주세요.",
   "auth.genericError": "문제가 발생했습니다.",
   "auth.formGroupLabel": "로그인 또는 계정 만들기",
-  "auth.destMemory": "메모리 설정",
   "auth.destUsage": "사용량 설정",
   "auth.destStatus": "시스템 상태",
   "auth.destFeedback": "메일 피드백",
@@ -797,7 +797,7 @@ const ko: Record<string, string> = {
   "settings.confirm.deleteWorkspace.confirmLabel": "워크스페이스 삭제",
   "settings.confirm.deleteAccount.title": "계정 삭제",
   "settings.confirm.deleteAccount.message":
-    "Klorn 계정과 이메일, 분류 결과, 할 일, 메모리, 캘린더 일정, 연결된 Google 액세스, 설정을 포함한 모든 데이터가 영구히 삭제됩니다. 되돌릴 수 없습니다.",
+    "Klorn 계정과 이메일, 분류 결과, 할 일, 메모리, 캘린더 일정, 연결된 Google 액세스, 설정을 포함한 모든 데이터가 영구히 삭제됩니다. Klorn Pro 구독은 먼저 해지되어 다시 갱신되지 않습니다. 되돌릴 수 없습니다.",
   "settings.confirm.deleteAccount.confirmLabel": "내 계정 삭제",
   "settings.section.connections": "연결",
   "settings.section.apiKeys": "MCP API 키",
@@ -918,12 +918,14 @@ const ko: Record<string, string> = {
   "settings.deleteWorkspace.desc":
     "모든 결정 스레드, 할 일, 메모리, 연락처, 리마인더를 영구히 삭제합니다.",
   "settings.deleteAccount.desc":
-    "계정, Google 액세스, 모든 데이터를 영구히 삭제합니다. 되돌릴 수 없습니다.",
+    "계정, Google 액세스, 모든 데이터를 영구히 삭제합니다. Klorn Pro 구독은 먼저 해지됩니다. 되돌릴 수 없습니다.",
   "settings.toast.deleteWorkspaceFailed": "워크스페이스 데이터를 삭제하지 못했습니다.",
   "settings.toast.workspaceDeleted": "워크스페이스 데이터가 삭제되었습니다.",
   "settings.toast.workspaceDeletionPending":
     "삭제를 시작했습니다. Klorn의 접근은 이미 끊겼고, 나머지는 백그라운드에서 마무리 중입니다.",
   "settings.toast.deleteAccountFailed": "계정을 삭제하지 못했습니다.",
+  "settings.toast.deleteAccountSubscriptionFailed":
+    "구독을 해지하지 못해 계정을 삭제하지 않았습니다. 나중에 다시 시도해 주세요.",
   "settings.about.tagline": "Decision OS",
   "settings.about.desc": "흩어진 탭을 줄이고 다음 결정을 더 명확하게 만들기 위해 만들었습니다.",
   "settings.about.support": "문의하거나 문제가 있나요?",
@@ -1799,6 +1801,7 @@ const ko: Record<string, string> = {
   // Keyboard triage (productization plan P4): hotkey names, the `?` sheet, undo.
   "keys.palette": "명령 팔레트",
   "keys.briefing": "브리핑 열기",
+  "keys.assistant": "어시스턴트 열기",
   "keys.help": "키보드 단축키",
   "keys.next": "다음 메일",
   "keys.prev": "이전 메일",
@@ -3866,6 +3869,31 @@ const ko: Record<string, string> = {
   "senderBlock.error.rateLimited": "요청이 너무 많습니다. 잠시 후 다시 시도하세요.",
   "senderBlock.error.failed": "문제가 생겼습니다. 다시 시도하세요.",
   "senderBlock.error.loadFailed": "차단한 발신자를 불러오지 못했습니다.",
+
+  // Capacitor shell push (lib/native/native-push-layer.tsx, local-notify.ts).
+  "nativePush.priming.title": "꼭 필요할 때만 울려요",
+  "nativePush.priming.body":
+    "PUSH 메일과 일정 조율 MEETING 메일만 알려 드려요. QUEUE·INFO·SILENT는 메일에서 조용히 기다려요.",
+  "nativePush.priming.point.push": "중요한 메일 한 통에 알림 하나, 왜 알렸는지와 함께",
+  "nativePush.priming.point.actions":
+    "길게 누르면 바로 처리 — 초안 보내기는 항상 잠금 해제를 먼저 물어요",
+  "nativePush.priming.point.settings": "무엇을 알릴지는 설정에서 언제든 바꿀 수 있어요",
+  "nativePush.priming.enable": "알림 켜기",
+  "nativePush.priming.later": "나중에",
+  "nativePush.priming.now": "지금",
+  "nativePush.priming.sampleTitle": "PUSH · 박서연",
+  "nativePush.priming.sampleBody": "계약서 오늘 18시 마감 — 답장 초안을 준비해 뒀어요.",
+  "nativePush.priming.quietSample": "오늘 메일 47통, 소리 없이 정리했어요",
+  "nativePush.denied": "알림이 꺼져 있어요. 기기 설정에서 켤 수 있어요.",
+  "nativePush.done": "처리 완료로 표시했어요.",
+  "nativePush.notUrgent": "QUEUE로 옮겼어요.",
+  "nativePush.action.later": "나중에",
+  "nativePush.action.notUrgent": "급하지 않음",
+  "nativePush.action.done": "처리 완료",
+  "nativePush.channel.push": "PUSH 메일",
+  "nativePush.channel.pushBody":
+    "지금 챙겨야 할 메일만 알려요. 알림에서 바로 나중에·급하지 않음·처리 완료를 고를 수 있어요.",
+  "nativePush.channel.other": "기타 알림",
 };
 
 export default ko;

@@ -1,39 +1,82 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
-test.describe("Landing page", () => {
-  test("displays Klorn hero with concept message", async ({ page }) => {
+/**
+ * The app root. The marketing landing moved to https://klorn.ai (website/) in
+ * #719; `/` here only routes visitors (components/root-redirect.tsx).
+ */
+
+async function mockAuthProbes(page: Page) {
+  await page.route("**/api/**", (route) => route.fulfill({ status: 404, json: {} }));
+  await page.route("**/api/auth/signup-status", (route) => route.fulfill({ json: { open: true } }));
+  await page.route("**/api/auth/providers", (route) =>
+    route.fulfill({ json: { providers: [{ id: "google" }] } }),
+  );
+}
+
+test.describe("App root", () => {
+  test("a signed-out visitor lands on sign-in", async ({ page }) => {
+    await mockAuthProbes(page);
     await page.goto("/");
-    await expect(page.getByRole("link", { name: "KLORN" })).toBeVisible();
-    await expect(page.locator("h1")).toContainText("Decide what matters");
-    await expect(page.locator("h1")).toContainText("before work scatters");
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.locator("h1")).toContainText("All your mail and calendars,");
+    await expect(page.locator("h1")).toContainText("in one calm place.");
   });
 
-  test("shows early access CTA", async ({ page }) => {
-    await page.goto("/");
-    const cta = page.locator('a:has-text("Request early access")').first();
-    await expect(cta).toBeVisible();
-    await expect(cta).toHaveAttribute("href", "/early-access");
+  test("on the hosted app origin, a signed-out visitor goes to klorn.ai", async ({
+    page,
+    baseURL,
+  }) => {
+    await mockAuthProbes(page);
+    // The server under test, answering as app.klorn.ai; nothing leaves the machine.
+    await page.route("https://app.klorn.ai/**", async (route) => {
+      const { pathname, search } = new URL(route.request().url());
+      const response = await route.fetch({ url: new URL(pathname + search, baseURL).href });
+      await route.fulfill({ response });
+    });
+    await page.route("https://klorn.ai/**", (route) =>
+      route.fulfill({ contentType: "text/html", body: "<h1>klorn.ai</h1>" }),
+    );
+    await page.goto("https://app.klorn.ai/");
+    await expect(page).toHaveURL("https://klorn.ai/");
   });
 
-  test("shows decision queue example", async ({ page }) => {
+  test("a signed-in visitor goes to their home, not to sign-in", async ({ page }) => {
+    await mockAuthProbes(page);
+    await page.addInitScript(() => localStorage.setItem("klorn-token", "e2e-test-token"));
+    await page.route("**/api/auth/me", (route) =>
+      route.fulfill({
+        json: {
+          user: {
+            id: "u1",
+            email: "operator@example.com",
+            name: "Operator",
+            plan: "FREE",
+            role: "USER",
+            googleConnected: false,
+            hasAnyMailSource: true,
+          },
+        },
+      }),
+    );
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Investor follow-up ready" })).toBeVisible();
-    await expect(page.getByText("Approval needed")).toBeVisible();
+    await expect(page).toHaveURL(/\/inbox$/);
   });
 
-  test("shows work graph and trust ladder sections", async ({ page }) => {
-    await page.goto("/");
-    await expect(
-      page.getByRole("heading", { name: "The important work fits on one card." }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: "Prepare quietly. Confirm clearly." }),
-    ).toBeVisible();
+  test("sign-in shows one example message per lane", async ({ page }) => {
+    await mockAuthProbes(page);
+    await page.goto("/login");
+    const preview = page.getByRole("figure", {
+      name: "Example of Klorn sorting mail into five lanes",
+    });
+    await expect(preview).toBeVisible();
+    await expect(preview.getByRole("listitem")).toHaveCount(5);
+    await expect(preview.getByText("Contract redline: sign-off by 3 pm")).toBeVisible();
   });
 
-  test("no pricing section visible", async ({ page }) => {
-    await page.goto("/");
-    // Pricing was removed per concept-first approach
-    await expect(page.locator("text=$29/mo")).not.toBeVisible();
+  test("the root is kept out of search and carries no landing or pricing", async ({ request }) => {
+    const html = await (await request.get("/")).text();
+    expect(html).toMatch(/<meta name="robots" content="noindex/);
+    expect(html).not.toContain("$29");
+    expect(html).not.toContain("Decide what matters");
   });
 });

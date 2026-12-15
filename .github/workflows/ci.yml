@@ -62,7 +62,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: biomejs/setup-biome@4c91541eaada48f67d7dbd7833600ce162b68f51 # v2.7.1
+      - uses: biomejs/setup-biome@77af1e9ce0cc32955e83b0c3e30c28ae3b81cab7 # v2.8.0
         with:
           version: "2.4.12"
       - name: Run Biome lint (errors only)
@@ -285,6 +285,11 @@ jobs:
       # on any drift — these are the headers the CASA DAST was assessed on.
       - name: Web Cloudflare _headers/_redirects match next.config.ts
         run: node --test packages/web/scripts/cloudflare-pages.test.mjs
+      # The mobile shell serves this export from the app bundle, where
+      # _redirects never runs; its native routers read
+      # apps/mobile/shell/shell-routes.json, generated from the same rules.
+      - name: Mobile shell route table matches next.config.ts and src/app
+        run: node --test packages/web/scripts/mobile-shell-routes.test.mjs
       - name: Build all packages
         run: pnpm -r build
       # Node links (and loads) every module the API entry imports from the

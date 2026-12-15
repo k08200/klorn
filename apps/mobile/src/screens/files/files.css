@@ -52,7 +52,7 @@
   border: 0;
   outline: none;
   background: transparent;
-  font-size: 16px;
+  font-size: max(16px, var(--role-body));
   color: var(--ink);
   -webkit-user-select: text;
   user-select: text;
@@ -238,7 +238,7 @@
   width: 36px;
   height: 44px;
   border-radius: 8px;
-  font-size: calc(9.5 * var(--u));
+  font-size: var(--role-caption);
   font-weight: 700;
   letter-spacing: 0.04em;
   display: flex;
@@ -274,7 +274,7 @@
   width: 56px;
   height: 68px;
   border-radius: var(--radius-control);
-  font-size: calc(12 * var(--u));
+  font-size: var(--role-caption);
   padding-bottom: 10px;
 }
 
