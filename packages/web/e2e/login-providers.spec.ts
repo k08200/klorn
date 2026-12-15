@@ -104,11 +104,18 @@ test.describe("Login — provider lane", () => {
   });
 
   test("provider rows meet the 44px touch-target floor", async ({ page }) => {
+    // Apple and Naver arrive through a 500ms grid-row reveal once the providers
+    // probe answers. Measured mid-reveal, the box sits at a fractional offset and
+    // its float height reads 43.99997. Reduced motion turns the reveal off
+    // (motion-reduce:transition-none), so this measures the settled layout.
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await mockAuthProbes(page, { signupOpen: true, providers: ["google", "apple", "naver"] });
     await page.goto("/login");
 
     for (const name of ["Continue with Google", "Continue with Apple", "Continue with Naver"]) {
-      const box = await page.getByRole("link", { name }).boundingBox();
+      const link = page.getByRole("link", { name });
+      await expect(link).toBeVisible();
+      const box = await link.boundingBox();
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
     }
   });
