@@ -25,6 +25,7 @@ import { useT } from "../../../lib/i18n";
 import { linkifyText } from "../../../lib/linkify";
 import { openExternal } from "../../../lib/native/shell";
 import { isFreeUser } from "../../../lib/pro-moments";
+import { hapticSuccess, hapticWarning } from "../../../lib/native/haptics";
 import { queryKeys } from "../../../lib/query-keys";
 import { blockMovedExisting } from "../../../lib/sender-blocks";
 import { joinToastParts, type SenderRef, unsubscribeToast } from "../../../lib/sender-unsubscribe";
@@ -537,7 +538,9 @@ function EmailDetailView() {
       });
       setDraft(null);
       setReplySentCount((count) => count + 1);
+      void hapticSuccess();
     } catch (err) {
+      void hapticWarning();
       if (isEntitlementRefusal(err)) {
         setProGate("reply");
         return;
