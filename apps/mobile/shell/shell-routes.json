@@ -22,7 +22,7 @@
     },
     {
       "from": "/skills",
-      "to": "/settings/memory"
+      "to": "/settings"
     },
     {
       "from": "/notifications",

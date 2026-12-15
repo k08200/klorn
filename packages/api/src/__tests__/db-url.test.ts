@@ -29,7 +29,8 @@ describe("withUtcSessionTimeZone", () => {
 });
 
 describe("withSessionPoolerConnectionLimit", () => {
-  const SESSION = "postgresql://postgres.ref:pw@aws-1-ap-northeast-2.pooler.supabase.com:5432/postgres";
+  const SESSION =
+    "postgresql://postgres.ref:pw@aws-1-ap-northeast-2.pooler.supabase.com:5432/postgres";
 
   it("caps a Supabase session-pooler URL without connection_limit at 7", () => {
     expect(withSessionPoolerConnectionLimit(SESSION)).toBe(`${SESSION}?connection_limit=7`);
@@ -46,7 +47,8 @@ describe("withSessionPoolerConnectionLimit", () => {
   });
 
   it("leaves the transaction pooler, other hosts and empty URLs alone", () => {
-    const txn = "postgresql://u:p@aws-1-ap-northeast-2.pooler.supabase.com:6543/postgres?pgbouncer=true";
+    const txn =
+      "postgresql://u:p@aws-1-ap-northeast-2.pooler.supabase.com:6543/postgres?pgbouncer=true";
     expect(withSessionPoolerConnectionLimit(txn)).toBe(txn);
     const local = "postgresql://klorn:pw@localhost:5432/klorn";
     expect(withSessionPoolerConnectionLimit(local)).toBe(local);

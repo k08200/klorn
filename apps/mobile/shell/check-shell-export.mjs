@@ -6,6 +6,7 @@
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
+import { pathToFileURL } from "node:url";
 import { parseShellRoutes, resolveShellPath } from "./resolve-route.mjs";
 
 function htmlFiles(dir) {
@@ -65,7 +66,7 @@ export function deadRedirects(root) {
     .map(({ from, to, got }) => `redirect ${from} → ${to} lands on ${got}`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const root = process.argv[2];
   if (!root) {
     console.error("usage: node shell/check-shell-export.mjs <bundle dir>");

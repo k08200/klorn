@@ -16,6 +16,7 @@
 
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import {
   appRoutes,
   expectedRedirects,
@@ -50,7 +51,9 @@ export function renderMobileShellRoutes(routes) {
   return `${JSON.stringify(routes, null, 2)}\n`;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// pathToFileURL, not `file://${argv[1]}`: on Windows argv[1] is C:\…, so a
+// string-built URL never matched and --write silently did nothing.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const text = renderMobileShellRoutes(mobileShellRoutes());
   if (process.argv.includes("--write")) {
     writeFileSync(MOBILE_SHELL_ROUTES_FILE, text);
