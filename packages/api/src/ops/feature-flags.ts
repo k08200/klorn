@@ -117,6 +117,10 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // Read per request by config.ts kakaoImportLive/kakaoImportOpenTo
       // (routes/kakao-import.ts, /me user.kakaoImport). True for "true" or "cohort".
       KAKAO_IMPORT_ENABLED: cohortCapableFlag(env, "KAKAO_IMPORT_ENABLED"),
+      // Read per request by config.ts shellV3Live/shellV3OpenTo (only on top of
+      // UNIFIED_HOME; routes/today-needs-you.ts, /me user.shellV3). True for
+      // "true" or "cohort".
+      SHELL_V3: cohortCapableFlag(env, "SHELL_V3"),
       // Read per tick by config.ts waitDigestOpenTo (agentcore/proactive-actions.ts):
       // the merged reply-wait reminder in the morning window. True for "true" or "cohort".
       NOTIFY_WAIT_DIGEST: cohortCapableFlag(env, "NOTIFY_WAIT_DIGEST"),
