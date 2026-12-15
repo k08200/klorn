@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import UserNotifications
 
@@ -34,10 +35,48 @@ func bannerActionSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
     let categories = BannerActions.categories()
     let mail = categories.first { $0.identifier == BannerCategory.mail.rawValue }
     let join = categories.first { $0.identifier == BannerCategory.meetingJoin.rawValue }
-    check("two categories: mail (Reply, Later, Done) and meeting join (Join)",
-          categories.count == 2
+    let verification = categories.first { $0.identifier == BannerCategory.verification.rawValue }
+    check("mail, meeting and verification are separate notification categories",
+          categories.count == 3
           && mail?.actions.map(\.identifier) == [BannerAction.reply, .later, .done].map(\.rawValue)
           && join?.actions.map(\.identifier) == [BannerAction.join.rawValue])
+    check("the copy action requires the device to be unlocked",
+          verification?.actions.map(\.identifier) == [BannerAction.copyVerificationCode.rawValue]
+          && verification?.actions.first?.options.contains(.authenticationRequired) == true)
+    let emailID = "f92dc8e4-2242-4a25-8a1f-643932627047"
+    let alert = VerificationAlert(id: emailID, expiresAt: "2026-12-05T12:00:00.000Z")
+    let codeBanner = alert.banner()
+    let codeContent = SystemPushNotifier.content(for: codeBanner, entitled: false)
+    check("verification content contains no mail data or code",
+          codeContent.title == L("verification.banner.title")
+          && codeContent.body == L("verification.banner.body")
+          && codeContent.subtitle.isEmpty && codeContent.userInfo.isEmpty)
+    check("the copy action requires a verification identifier",
+          PushNotifier.responseAction(
+            identifier: codeBanner.identifier, actionIdentifier: BannerAction.copyVerificationCode.rawValue,
+            info: [:], isKnownItem: { _ in false }) == .copyVerificationCode(emailID: emailID)
+          && PushNotifier.responseAction(
+            identifier: VerificationAlert.prefix + "wrong-format",
+            actionIdentifier: BannerAction.copyVerificationCode.rawValue,
+            info: [:], isKnownItem: { _ in false }) == .tap(.ignore))
+    let pasteboard = NSPasteboard.withUniqueName()
+    defer { pasteboard.releaseGlobally() }
+    let copyPath = VerificationAlert.path + "/" + emailID
+    let copyBase = SessionStubProtocol.reset(["POST " + copyPath: .init(body: #"{"code":"004219"}"#)])
+        .replacingOccurrences(of: "http://", with: "https://")
+    let configuration = URLSessionConfiguration.ephemeral
+    configuration.protocolClasses = [SessionStubProtocol.self]
+    let copyToken = InMemoryTokenStore(token: "token-A")
+    let copyAPI = APIClient(base: copyBase, session: URLSession(configuration: configuration), token: { copyToken.load() })
+    let copyModel = AppModel(tokenStore: copyToken, api: copyAPI)
+    let copyError = await copyModel.copyVerificationCode(emailID: emailID, to: pasteboard)
+    let written = pasteboard.changeCount
+    check("copy fetches only on demand and writes the code with leading zeroes and a concealed marker",
+          copyError == nil && pasteboard.string(forType: .string) == "004219"
+          && SessionStubProtocol.calls.contains { $0.path == copyPath && $0.method == "POST" }
+          && pasteboard.types?.contains(.init("org.nspasteboard.ConcealedType")) == true)
+    VerificationCodeClipboard.clear(pasteboard, ifUnchanged: written)
+    check("temporary code is removed when the pasteboard is unchanged", pasteboard.string(forType: .string) == nil)
     check("Reply brings Klorn forward; Later, Done and Join run in the background",
           mail?.actions.first?.options.contains(.foreground) == true
           && mail?.actions.dropFirst().allSatisfy { !$0.options.contains(.foreground) } == true
@@ -58,7 +97,9 @@ func bannerActionSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
           && en.contains(#""banner.action.done" = "Done";"#) && en.contains(#""banner.action.join" = "Join";"#))
     let newKeys = ["banner.action.reply", "banner.action.later", "banner.action.done",
                    "banner.action.join", "meeting.banner.soon", "meeting.provider.meet",
-                   "meeting.provider.zoom", "meeting.provider.teams", "meeting.provider.webex"]
+                   "meeting.provider.zoom", "meeting.provider.teams", "meeting.provider.webex",
+                   "verification.banner.title", "verification.banner.body",
+                   "verification.banner.copy", "verification.banner.unavailable", "verification.banner.open"]
     check("the new strings exist in every locale; the retired meeting body is gone",
           L10n.shipped.allSatisfy { locale in
               let strings = text("Resources/\(locale).lproj/Localizable.strings")
@@ -73,6 +114,15 @@ func bannerActionSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
     // MARK: the mail banner (NT3): sender / subject / reason
 
     let push = PushBanner.make(for: item("p1", "PUSH"))
+    let sensitive = item("code", "PUSH", subject: "Your verification code is 004219")
+    let empty = try! JSONDecoder().decode(
+        FirewallResponse.self, from: Data(SessionScenarios.emptyQueue.utf8))
+    let snapshot = FirewallResponse(tiers: ["PUSH": [sensitive]], summary: empty.summary)
+    let safeVerification = PushBanner.make(for: sensitive)
+    check("regular Mac mail banners redact verification mail and defer to the dedicated alert when shown",
+          safeVerification.body == L("verification.banner.open")
+          && safeVerification.subtitle == nil && safeVerification.userInfo.isEmpty
+          && BannerMail.from(snapshot).withoutAlreadyAnnouncedVerification(["d-code"]).isEmpty)
     check("a mail banner: title = sender name, subtitle = subject, body = the reason line",
           push.title == "Kim & Co" && push.subtitle == "Q4 budget" && push.body == "asks you to sign today")
     let verifiedJSON = #"{"notifications":[{"id":"r1","type":"email","sourceEmailId":"d-p1","createdAt":"2026-11-17T08:00:00Z","reason":{"text":"Sign","verified":true,"quote":"Please sign by 5pm","quoteIn":"body"}}]}"#
