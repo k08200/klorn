@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klorn Mail redesign — low-fi wireframes (2026-12)</title>
+<style>
+  /* Low-fi only: greys, one accent, lane dots. Tokens from design-language-v2. */
+  :root{--canvas:#FAFAFA;--surface:#fff;--ink:#0B0D12;--ink2:#3B4250;--ink3:#5B6270;--line:rgba(10,14,20,.10);--accent:#0369A1;
+    --push:#BE123C;--meeting:#4F46E5;--queue:#B45309;--info:#0E7490;--silent:#57534E}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--canvas);color:var(--ink);font:13px/1.4 system-ui,-apple-system,"Segoe UI",Pretendard,sans-serif}
+  main{max-width:1280px;margin:0 auto;padding:32px 24px 80px}
+  h1{font-size:28px;margin:0 0 4px} h2{font-size:18px;margin:48px 0 6px} p.note{color:var(--ink2);margin:0 0 14px;max-width:820px}
+  .frame{border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden}
+  .chrome{height:30px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px;padding:0 10px;color:var(--ink3);font-size:11px}
+  .dot3 i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#ddd;margin-right:4px}
+  .win{display:flex;height:560px}
+  .side{width:200px;border-right:1px solid var(--line);padding:10px;color:var(--ink2);font-size:12px}
+  .side b{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3);margin:12px 0 4px}
+  .side div{padding:4px 6px;border-radius:6px;display:flex;justify-content:space-between}
+  .side .on{background:rgba(3,105,161,.08);color:var(--ink);font-weight:600}
+  .list{width:520px;border-right:1px solid var(--line);display:flex;flex-direction:column}
+  .bar{display:flex;gap:6px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .seg{border:1px solid var(--line);border-radius:6px;padding:3px 8px;font-size:12px;display:flex;align-items:center;gap:5px}
+  .seg.on{border-color:var(--ink);font-weight:600}
+  .ld{width:7px;height:7px;border-radius:50%;display:inline-block}
+  .search{flex:1;min-width:140px;border:1px solid var(--line);border-radius:10px;padding:4px 8px;color:var(--ink3)}
+  .btn{border:1px solid var(--line);border-radius:10px;padding:4px 10px;font-size:12px;background:#fff}
+  .btn.pri{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .row{display:flex;align-items:center;gap:8px;height:36px;padding:0 10px;border-bottom:1px solid rgba(10,14,20,.05);white-space:nowrap;overflow:hidden}
+  .row .u{width:6px;height:6px;border-radius:50%;background:var(--accent);flex:none}
+  .row .u.r{background:transparent}
+  .row .s{width:130px;flex:none;overflow:hidden;text-overflow:ellipsis}
+  .row .s.b{font-weight:650}
+  .acct{border:1px solid var(--line);border-radius:999px;padding:0 6px;font-size:10.5px;color:var(--ink3);flex:none}
+  .row .subj{overflow:hidden;text-overflow:ellipsis;flex:1}
+  .row .snip{color:var(--ink3)}
+  .row .t{color:var(--ink3);font-variant-numeric:tabular-nums;flex:none}
+  .row.sel{background:rgba(3,105,161,.06);box-shadow:inset 3px 0 0 var(--accent)}
+  .row.hov .t{display:none}
+  .hoverbar{display:flex;gap:4px;flex:none}
+  .hoverbar span{border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:11px;background:#fff}
+  .reader{flex:1;padding:14px 20px;overflow:hidden}
+  .rtop{display:flex;gap:8px;align-items:center;color:var(--ink3);font-size:12px;margin-bottom:10px}
+  .rtop .sp{flex:1}
+  .subjH{font-size:20px;font-weight:650;margin:0 0 6px}
+  .meta{color:var(--ink2);font-size:12px;display:flex;gap:8px;align-items:center;margin-bottom:10px}
+  .chip{border-radius:6px;padding:1px 7px;font-size:11px;font-weight:600}
+  .brief{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px;background:#FCFCFD}
+  .brief b{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}
+  .brief p{margin:4px 0}
+  .sugg{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  .sugg span{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:12px}
+  .body{border-top:1px dashed var(--line);padding-top:10px;color:var(--ink2)}
+  .lines i{display:block;height:8px;background:#EEF0F3;border-radius:4px;margin:7px 0}
+  .compose{position:absolute;right:16px;bottom:0;width:380px;border:1px solid var(--line);border-radius:10px 10px 0 0;background:#fff;box-shadow:0 12px 32px -8px rgba(10,14,20,.18)}
+  .compose .h{background:#F4F5F7;padding:6px 10px;display:flex;justify-content:space-between;font-weight:600;font-size:12px}
+  .field{border-bottom:1px solid var(--line);padding:6px 10px;color:var(--ink3);font-size:12px}
+  .field b{color:var(--ink);font-weight:600}
+  .toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:#1C1C1F;color:#fff;border-radius:10px;padding:8px 14px;font-size:12px;display:flex;gap:14px}
+  .toast u{color:#7DD3FC;text-decoration:none;font-weight:600}
+  .rel{position:relative}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .phone{width:300px;height:600px;border:1px solid var(--line);border-radius:28px;background:#fff;overflow:hidden;display:flex;flex-direction:column}
+  .prow{display:flex;gap:10px;padding:10px 12px;border-bottom:1px solid rgba(10,14,20,.05)}
+  .av{width:34px;height:34px;border-radius:50%;background:#E6E8EC;flex:none}
+  .pr{flex:1;min-width:0}
+  .pr div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tabs{margin-top:auto;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:10px 0 18px;color:var(--ink3);font-size:11px}
+  .menu{position:absolute;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 2px rgba(10,14,20,.06),0 4px 12px -4px rgba(10,14,20,.10);padding:4px;font-size:12px;width:220px}
+  .menu div{padding:5px 8px;border-radius:6px;display:flex;justify-content:space-between}
+  .menu div span{color:var(--ink3)}
+  .menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+  .menu .d{color:#9F1239}
+  .empty{padding:60px 20px;text-align:center;color:var(--ink2)}
+  table{border-collapse:collapse;font-size:12px;width:100%;background:#fff}
+  td,th{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+  th{background:#F4F5F7}
+  .toastwin{width:360px;background:#202020;color:#fff;border-radius:8px;padding:12px;font-size:12px}
+  .toastwin .btns{display:flex;gap:6px;margin-top:10px}
+  .toastwin .btns span{flex:1;text-align:center;background:#3A3A3A;border-radius:4px;padding:6px}
+</style>
+</head>
+<body>
+<main>
+<h1>Klorn Mail — low-fi wireframes</h1>
+<p class="note">Companion to <code>mail.md</code> (design-mail, 2026-12-14). Grey boxes only: layout, density and placement, not final visuals. Labels are the proposed English UI strings. Account chips are neutral (no colour) by the design-language rule; lane dots are the only colour besides the accent.</p>
+
+<!-- 1. Web desktop / Windows: 3-pane compact -->
+<h2>1 · Web desktop (≥1200) and Windows app — 3-pane, Compact density</h2>
+<p class="note">Entry lands on the topmost non-empty lane (MD-1). <kbd>[</kbd> / <kbd>]</kbd> cycle lanes. Row hover shows Done · Later · Lane · ⋯ where the time was. Reader carries the Brief block. Windows adds the Outlook key layer, toast buttons and pop-out compose windows; layout is identical.</p>
+<div class="frame">
+  <div class="chrome"><span class="dot3"><i></i><i></i><i></i></span> Klorn — Mail</div>
+  <div class="win">
+    <div class="side">
+      <div>Today</div><div class="on">Mail</div><div>Calendar</div><div>Assistant</div>
+      <b>Lanes</b>
+      <div><span><span class="ld" style="background:var(--push)"></span> PUSH</span><span>2</span></div>
+      <div><span><span class="ld" style="background:var(--meeting)"></span> MEETING</span><span>1</span></div>
+      <div class="on"><span><span class="ld" style="background:var(--queue)"></span> QUEUE</span><span>34</span></div>
+      <div><span><span class="ld" style="background:var(--info)"></span> INFO</span><span>120</span></div>
+      <b>Places</b>
+      <div>Later</div><div>Waiting on</div><div>Sent</div><div>Drafts</div><div>Subscriptions</div>
+      <b>Accounts</b>
+      <div class="on">All accounts</div>
+      <div><span>Work</span><span>12</span></div><div><span>Personal</span><span>9</span></div><div><span>Side</span><span>3</span></div>
+      <div><span>Naver</span><span>8</span></div><div><span>iCloud ⚠</span><span>2</span></div>
+    </div>
+    <div class="list">
+      <div class="bar">
+        <span class="seg"><span class="ld" style="background:var(--push)"></span>PUSH <b>2</b></span>
+        <span class="seg"><span class="ld" style="background:var(--meeting)"></span>MEETING <b>1</b></span>
+        <span class="seg on"><span class="ld" style="background:var(--queue)"></span>QUEUE <b>34</b></span>
+        <span class="seg"><span class="ld" style="background:var(--info)"></span>INFO</span>
+        <span class="seg">All</span><span class="seg">⋯</span>
+      </div>
+      <div class="bar"><span class="search">Search mail — try from:anna has:attachment  /</span><span class="btn pri">✎ New</span></div>
+      <div class="row sel"><span class="u"></span><span class="s b">Anna Kim</span><span class="acct">Work</span><span class="subj">Q1 contract renewal <span class="snip">— Can you confirm the revised terms by Friday?</span></span><span class="t">09:41</span></div>
+      <div class="row hov"><span class="u"></span><span class="s b">Naver Pay</span><span class="acct">Naver</span><span class="subj">결제 확인 요청 <span class="snip">— 12월 정기결제 카드 정보를 확인해…</span></span><span class="hoverbar"><span>Done E</span><span>Later H</span><span>Lane ▾</span><span>⋯</span></span></div>
+      <div class="row"><span class="u"></span><span class="s b">Jae Park</span><span class="acct">Side</span><span class="subj">Re: design review notes <span class="snip">— 3 · Attached the deck with comments</span></span><span class="t">08:12</span></div>
+      <div class="row"><span class="u r"></span><span class="s">GitHub</span><span class="acct">Personal</span><span class="subj">[klorn] CI passed on main <span class="snip">— All checks have passed</span></span><span class="t">07:58</span></div>
+      <div class="row"><span class="u r"></span><span class="s">Mina Lee</span><span class="acct">iCloud</span><span class="subj">Dinner Saturday? <span class="snip">— Let me know if 7pm works</span></span><span class="t">Mon</span></div>
+      <div class="row"><span class="u"></span><span class="s b">Stripe</span><span class="acct">Work</span><span class="subj">Your invoice is ready 📎 <span class="snip">— Invoice #2026-1204</span></span><span class="t">Mon</span></div>
+      <div class="row"><span class="u r"></span><span class="s">Notion</span><span class="acct">Personal</span><span class="subj">Weekly digest <span class="snip">— 4 pages updated in Klorn HQ</span></span><span class="t">Sun</span></div>
+      <div class="row"><span class="u r"></span><span class="s">Coupang</span><span class="acct">Naver</span><span class="subj">배송 완료 안내 <span class="snip">— 주문하신 상품이 도착했습니다</span></span><span class="t">Sun</span></div>
+      <div class="row"><span class="u r"></span><span class="s">Daniel O.</span><span class="acct">Work</span><span class="subj">Intro: Klorn × Acme <span class="snip">— Happy to connect you two</span></span><span class="t">Sat</span></div>
+      <div class="row"><span class="u r"></span><span class="s">Figma</span><span class="acct">Side</span><span class="subj">Comment on Mail v3 <span class="snip">— "row height looks right at 36"</span></span><span class="t">Sat</span></div>
+    </div>
+    <div class="reader rel">
+      <div class="rtop">← QUEUE · 1 of 34 &nbsp; ↑ ↓<span class="sp"></span><span class="btn">Done</span><span class="btn">Later</span><span class="btn">⋯</span></div>
+      <p class="subjH">Q1 contract renewal</p>
+      <div class="meta">◯ <b>Anna Kim</b> &lt;anna@acme.com&gt; · to <span class="acct">Work</span> · 09:41 <span class="sp" style="flex:1"></span><span class="chip" style="background:rgba(180,83,9,.12);color:#92400E">● QUEUE ▾</span></div>
+      <div class="brief">
+        <b>Brief</b>
+        <p>Acme sent revised renewal terms (price +4%, 24-month term) and asks for confirmation by Fri 19 Dec.</p>
+        <p style="color:var(--ink2)">Why QUEUE: “Can you confirm the revised terms by Friday?” &nbsp;<u style="color:var(--accent)">Not right?</u></p>
+        <div class="sugg"><span>Confirmed — send the final copy</span><span>Can we keep 12 months?</span><span>I'll review and reply Thursday</span><span>✦ Draft…</span></div>
+      </div>
+      <div class="body"><div class="lines"><i style="width:92%"></i><i style="width:80%"></i><i style="width:88%"></i><i style="width:60%"></i><i style="width:85%"></i><i style="width:40%"></i></div>
+        <div style="margin-top:12px"><span class="btn">Reply R</span> <span class="btn">Reply all A</span> <span class="btn">Forward F</span></div></div>
+      <div class="toast">Done · “Q1 contract renewal” → Next: Naver Pay <u>Undo Z</u></div>
+    </div>
+  </div>
+</div>
+
+<!-- 2. Context menu + lane empty -->
+<h2>2 · Right-click menu (web/Windows/Mac) and the empty-lane hand-off</h2>
+<div class="grid2">
+  <div class="frame rel" style="height:300px">
+    <div class="row"><span class="u"></span><span class="s b">Naver Pay</span><span class="acct">Naver</span><span class="subj">결제 확인 요청</span><span class="t">09:02</span></div>
+    <div class="menu" style="left:120px;top:30px">
+      <div>Reply <span>R</span></div><div>Reply all <span>A</span></div><div>Forward <span>F</span></div><hr>
+      <div>Done <span>E</span></div><div>Later… <span>H</span></div><div>Move to lane ▸ <span>1–5</span></div><div>Mark as read <span>U</span></div><div>Star <span>S</span></div><hr>
+      <div>Unsubscribe…</div><div>Block sender…</div><div>Report spam <span>!</span></div><div class="d">Delete <span>#</span></div>
+    </div>
+  </div>
+  <div class="frame" style="height:300px">
+    <div class="bar"><span class="seg"><span class="ld" style="background:var(--push)"></span>PUSH</span><span class="seg on"><span class="ld" style="background:var(--meeting)"></span>MEETING <b>0</b></span><span class="seg"><span class="ld" style="background:var(--queue)"></span>QUEUE <b>34</b></span></div>
+    <div class="empty"><b style="font-size:15px;color:var(--ink)">MEETING is clear.</b><br>Last done 09:44.<br><br><span class="btn pri">Next: QUEUE · 34 &nbsp; ]</span></div>
+  </div>
+</div>
+
+<!-- 3. Compose with From + undo send -->
+<h2>3 · Compose — From picker and Undo send (all platforms)</h2>
+<p class="note">Web: docked card, minimise to a tab (max 3). Windows: “Pop out” opens a real OS window. Mac: every draft is its own window (⌘N). From defaults to the account facet, then last used, then primary; replies always use the answered mail's account.</p>
+<div class="frame rel" style="height:330px">
+  <div class="compose">
+    <div class="h"><span>New message</span><span>_ ⤢ ✕</span></div>
+    <div class="field">From <b>Work · k0820086@gmail.com ▾</b></div>
+    <div class="field">To &nbsp; anna@acme.com</div>
+    <div class="field">Subject &nbsp; Re: Q1 contract renewal</div>
+    <div class="field" style="height:110px;border:0"><div class="lines"><i style="width:80%"></i><i style="width:60%"></i></div></div>
+    <div style="display:flex;gap:6px;padding:8px 10px;border-top:1px solid var(--line)"><span class="btn pri">Send ⌘↵</span><span class="btn">✦ Draft</span><span class="btn">📎</span><span style="flex:1"></span><span class="btn">Discard</span></div>
+  </div>
+  <div class="menu" style="left:24px;top:20px;width:300px">
+    <div><b>Work</b> <span>k0820086@gmail.com</span></div>
+    <div>Personal <span>…@gmail.com</span></div>
+    <div>Side <span>…@gmail.com</span></div>
+    <div>Naver <span>…@naver.com</span></div>
+    <div style="color:var(--ink3)">iCloud — Actions limited <span>read only</span></div>
+  </div>
+  <div class="toast" style="left:30%">Sent from Work · <u>Undo (10s)</u></div>
+</div>
+
+<!-- 4. Mac -->
+<h2>4 · Mac — native 3-column, menu bar, notification actions</h2>
+<div class="grid2">
+  <div>
+    <table>
+      <tr><th>Menu</th><th>Items (shortcut)</th></tr>
+      <tr><td>File</td><td>New Message ⌘N · New Window ⌥⌘N · Open in New Window ⌘O</td></tr>
+      <tr><td>Edit</td><td>Undo ⌘Z · Find… ⌘F · Find in Message ⌥⌘F</td></tr>
+      <tr><td>View</td><td>Density ▸ · Reading Pane ▸ · Show Silenced ⇧⌘S · Conversation View · Show Assistant ⌘J</td></tr>
+      <tr><td>Message</td><td>Reply ⌘R · Reply All ⇧⌘R · Forward ⇧⌘F · Reply with AI ⌥⌘R · Done ⌃⌘A · Later… ⌘L · Delete ⌘⌫ · Report Spam ⇧⌘J · Mark Read ⇧⌘U · Move to Lane ▸ ⌃1–⌃5</td></tr>
+      <tr><td>Go</td><td>Next Lane ⌘] · Previous Lane ⌘[ · PUSH…INFO ⌥⌘1–4 · All ⌥⌘0 · Later · Sent · Drafts</td></tr>
+      <tr><td>List keys</td><td>j k o ↩ esc e r a f # ! h x u s z [ ] 1–5 / ? — same table as web</td></tr>
+    </table>
+  </div>
+  <div>
+    <div class="toastwin" style="background:#F2F2F2;color:#111;border:1px solid #ddd">
+      <b>Anna Kim · Work</b><br>Q1 contract renewal<br><span style="color:#666">Why PUSH: “confirm the revised terms by Friday”</span>
+      <div class="btns"><span style="background:#e3e3e3">Done</span><span style="background:#e3e3e3">Later</span><span style="background:#e3e3e3">Reply…</span></div>
+    </div>
+    <p class="note" style="margin-top:8px">macOS banner (UNNotificationCategory “PUSH_MAIL”). Reply… is a text field that saves a draft for approval (Q5).</p>
+    <div class="toastwin" style="margin-top:14px">
+      <b>Klorn</b><br>Anna Kim · Work — Q1 contract renewal<br><span style="color:#aaa">“confirm the revised terms by Friday”</span>
+      <div class="btns"><span>Done</span><span>Later</span></div>
+    </div>
+    <p class="note" style="margin-top:8px">Windows toast: each button carries its own <code>klorn://toast?action=…</code> protocol URI.</p>
+  </div>
+</div>
+
+<!-- 5. Phone -->
+<h2>5 · Phone — unchanged MB1 structure, account label rule only</h2>
+<div class="phone">
+  <div style="padding:14px 14px 6px;font-size:22px;font-weight:650">Mail</div>
+  <div class="bar" style="border:0"><span class="seg on">QUEUE 34</span><span class="seg">PUSH 2</span><span class="seg">MEETING 1</span><span class="seg">INFO</span></div>
+  <div class="prow"><span class="av"></span><div class="pr"><div><b>Anna Kim</b> <span class="acct">Work</span> <span style="float:right;color:var(--ink3)">09:41</span></div><div>Q1 contract renewal</div><div style="color:var(--ink2)">“Can you confirm the revised terms by Friday?”</div></div></div>
+  <div class="prow"><span class="av"></span><div class="pr"><div><b>Naver Pay</b> <span class="acct">Naver</span> <span style="float:right;color:var(--ink3)">09:02</span></div><div>결제 확인 요청</div><div style="color:var(--ink3)">Klorn's call · payment needs action</div></div></div>
+  <div class="prow"><span class="av"></span><div class="pr"><div><b>Jae Park</b> <span class="acct">Side</span> <span style="float:right;color:var(--ink3)">08:12</span></div><div>Re: design review notes</div><div style="color:var(--ink3)">Attached the deck with comments</div></div></div>
+  <div class="tabs"><span>Today</span><span><b>Mail</b></span><span>Calendar</span><span>Assistant</span><span>More</span></div>
+</div>
+
+<!-- 6. Density table -->
+<h2>6 · Density</h2>
+<table>
+  <tr><th>Density</th><th>Height</th><th>Default on</th><th>Lines</th></tr>
+  <tr><td>Compact</td><td>36 px / 36 pt</td><td>Web ≥1200, Windows, Mac (pointer: fine)</td><td>Sender · Acct · (Lane) · Subject — snippet · time</td></tr>
+  <tr><td>Default</td><td>52 px</td><td>Web 600–1199; any touch pointer on desktop</td><td>Sender · Acct · time / Subject — why</td></tr>
+  <tr><td>Comfortable</td><td>≈72 px</td><td>Phone (MB1 brief, LOCKED)</td><td>Avatar · Sender · time / Subject / why</td></tr>
+</table>
+</main>
+</body>
+</html>
