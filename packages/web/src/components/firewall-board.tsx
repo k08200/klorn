@@ -67,13 +67,15 @@ export const TIER_VISUAL: Record<
   AUTO: {
     label: "AUTO",
     // Retired v1 lane: kept only because the Record is keyed by the wire Tier.
-    // Never rendered as a lane — see visibleColumns.
+    // Never rendered as a lane — see visibleColumns. normalizeTier folds AUTO
+    // into QUEUE, so a legacy row wears QUEUE's colours (the AUTO tokens are
+    // gone in Design System v3).
     description: "Legacy classification. Shown in QUEUE.",
     plane:
-      "tier-plane-auto border-tier-auto/30 bg-gradient-to-b from-tier-auto/[0.05] to-transparent",
-    card: "border-tier-auto/15 bg-surface-panel hover:border-tier-auto/40",
-    accent: "text-tier-auto-ink",
-    dot: "text-tier-auto-ink",
+      "tier-plane-queue border-tier-queue/25 bg-gradient-to-b from-tier-queue/[0.05] to-transparent",
+    card: "border-tier-queue/10 bg-surface-panel hover:border-tier-queue/35",
+    accent: "text-tier-queue-ink",
+    dot: "text-tier-queue-ink",
   },
   // Ontology v2 lanes. TIER_V2_ENABLED has been default-on since #1138
   // (2026-08-18); the "dedicated lane design lands with the flip work" that
@@ -107,7 +109,7 @@ const TARGET_BUTTON: Record<Tier, string> = {
   PUSH: "hover:border-tier-push/50 hover:text-tier-push-ink",
   QUEUE: "hover:border-tier-queue/50 hover:text-tier-queue-ink",
   SILENT: "hover:border-line-strong hover:text-ink-muted",
-  AUTO: "hover:border-tier-auto/50 hover:text-tier-auto-ink",
+  AUTO: "hover:border-tier-queue/50 hover:text-tier-queue-ink", // folds into QUEUE
   MEETING: "hover:border-tier-meeting/50 hover:text-tier-meeting-ink",
   INFO: "hover:border-tier-info/50 hover:text-tier-info-ink",
 };

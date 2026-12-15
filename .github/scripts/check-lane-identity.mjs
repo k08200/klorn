@@ -20,9 +20,12 @@
  *   3. every lane's TIER_VISUAL accent/dot/plane is unique to it
  *   4. every lane has a TIER_COLORS entry, and no two share a hex
  *
- * AUTO is a retired v1 value kept for pre-flip rows, so it is checked like any
- * other renderable lane — it still shows up on screen until a backfill clears
- * the last row.
+ * AUTO is a retired v1 value kept in `TIERS` for pre-flip rows, but it never
+ * renders as a lane: `displayLaneTier` folds it into QUEUE. Design System v3
+ * deleted its hue, ink and plane, so for a RETIRED lane the checks invert:
+ *   5. it owns no hue/ink token at all (a token would invite a sixth lane)
+ *   6. its TIER_VISUAL / TIER_COLORS entries, kept only for stored rows, are
+ *      exactly the lane it folds into
  */
 
 import { readFileSync } from "node:fs";
@@ -43,11 +46,15 @@ if (!tiersMatch) {
   console.error(`✗ lane identity: could not read TIERS from ${TIERS_FILE}`);
   process.exit(1);
 }
-const lanes = [...tiersMatch[1].matchAll(/"(\w+)"/g)].map((m) => m[1]);
-if (lanes.length === 0) {
+const allLanes = [...tiersMatch[1].matchAll(/"(\w+)"/g)].map((m) => m[1]);
+if (allLanes.length === 0) {
   console.error(`✗ lane identity: TIERS parsed as empty in ${TIERS_FILE}`);
   process.exit(1);
 }
+// Retired lane → the live lane it is displayed as (mirrors displayLaneTier).
+const RETIRED = { AUTO: "QUEUE" };
+const lanes = allLanes.filter((lane) => !(lane in RETIRED));
+const retired = allLanes.filter((lane) => lane in RETIRED);
 
 // ── 2. tokens ──────────────────────────────────────────────────────────────
 const css = read(CSS_FILE);
@@ -133,9 +140,39 @@ if (!colorsBlock) {
   }
 }
 
+// ── 5/6. retired lanes ─────────────────────────────────────────────────────
+for (const lane of retired) {
+  const key = lane.toLowerCase();
+  const target = RETIRED[lane];
+  if (!lanes.includes(target)) note(`${lane}: folds into ${target}, which is not a live lane`);
+  for (const token of [`--color-tier-${key}`, `--tier-${key}-ink`, `.tier-plane-${key}`]) {
+    if (css.includes(token)) note(`${lane}: retired lane still has ${token} in ${CSS_FILE}`);
+  }
+  const entryOf = (src, name) => src.match(new RegExp(`\\n  ${name}: \\{([\\s\\S]*?)\\n  \\},`))?.[1];
+  const mine = entryOf(board, lane);
+  const theirs = entryOf(board, target);
+  // Label and description may differ (they explain the fold); the visuals may not.
+  const visual = (body, field) =>
+    body.match(new RegExp(`${field}:\\s*"([^"]+)"`))?.[1].replace(/\s+/g, " ").trim();
+  for (const field of ["plane", "card", "accent", "dot"]) {
+    if (mine && theirs && visual(mine, field) !== visual(theirs, field)) {
+      note(`${lane}: TIER_VISUAL.${field} differs from ${target}'s — a retired lane renders as ${target}`);
+    }
+  }
+  if (colorsBlock) {
+    const hexOf = (name) => colorsBlock[1].match(new RegExp(`${name}: "(#[0-9a-fA-F]{6})"`))?.[1];
+    const mineHex = hexOf(lane);
+    if (mineHex && mineHex !== hexOf(target)) {
+      note(`${lane}: TIER_COLORS ${mineHex} differs from ${target}'s — a retired lane renders as ${target}`);
+    }
+  }
+}
+
 if (problems.length > 0) {
   console.error(`✗ lane identity: ${problems.length} problem(s) across ${lanes.length} lanes`);
   for (const p of problems) console.error(`    ${p}`);
   process.exit(1);
 }
-console.log(`✓ lane identity: ${lanes.length} lanes (${lanes.join(", ")}) each own their hue, ink, plane and graph colour.`);
+console.log(
+  `✓ lane identity: ${lanes.length} lanes (${lanes.join(", ")}) each own their hue, ink, plane and graph colour; retired ${retired.map((l) => `${l}→${RETIRED[l]}`).join(", ") || "none"} render as their fold.`,
+);

@@ -28,6 +28,17 @@
   }
 }
 
+/* Shell, OS and density (Design System v3, platform-design-system.md §4.1).
+   The pre-paint script in app/layout.tsx (lib/platform.ts) stamps
+   data-shell="web|tauri|capacitor", data-os="win|mac|other" and
+   data-density="compact|default|comfortable" on <html> before first paint.
+   Components do not branch on these: they read the density tokens below.
+   The variants are for window chrome only (title-bar strip, drag regions). */
+@custom-variant compact (&:where([data-density="compact"], [data-density="compact"] *));
+@custom-variant shell-tauri (&:where([data-shell="tauri"], [data-shell="tauri"] *));
+@custom-variant shell-win (&:where([data-shell="tauri"][data-os="win"], [data-shell="tauri"][data-os="win"] *));
+@custom-variant os-mac (&:where([data-os="mac"], [data-os="mac"] *));
+
 /* ── Theme palettes ─────────────────────────────────────────────────
    Semantic tokens carry the theme: light values here are byte-identical to
    what the app hardcoded before dark mode, so the light theme cannot drift.
@@ -56,6 +67,28 @@
   /* v2 depth: flat hairline (1px) and the control border. */
   --hairline: rgba(10, 14, 20, 0.08);
   --hairline-control: rgba(10, 14, 20, 0.14);
+  /* v3 interaction states (platform-design-system.md §3.1). Overlays, not
+     fills, so they work on any surface: hover and pressed darken whatever is
+     under them, selected is a 10% accent wash, selected-strong the solid
+     accent (multi-select check, the leading bar of a focused selected row).
+     focus is the one focus-ring colour; scrim sits behind sheets, dialogs
+     and the palette. */
+  --hover: rgba(11, 13, 18, 0.04);
+  --pressed: rgba(11, 13, 18, 0.08);
+  --selected: rgba(3, 105, 161, 0.1);
+  --selected-strong: var(--accent-solid);
+  --focus: var(--accent-solid);
+  --scrim: rgba(10, 14, 20, 0.4);
+  /* ── RETIRED in v3 (legacy slate ramp) ──────────────────────────────
+     ink-strong / ink-soft / ink-mid / ink-dim / ink-muted, line /
+     line-soft / line-strong and surface-hover / surface-inset /
+     surface-raised predate the v2 ramp and overlap it in meaning. They keep
+     their measured values so every existing screen renders unchanged, but
+     `retired-token` in .github/scripts/check-design-tokens.mjs allows them
+     nowhere new: a file may only lose uses (baseline burn-down, Wave 4
+     takes it to 0). New code uses ink / ink-2 / ink-3, hairline /
+     hairline-control, surface-* (app, canvas, elevated, panel) and the
+     hover / pressed / selected overlays above. */
   --ink-strong: #1e293b; /* slate-800 */
   --ink-soft: #334155; /* slate-700 */
   /* NOT the slate-500/400 pair they used to be. Measured 2026-08-23 against
@@ -104,7 +137,7 @@
      the light-side text values, measured on every surface a lane accent
      actually lands on (panel #ffffff / raised #f8fafc / hover #f1f5f9); the
      hue tokens stay unchanged so planes, borders and tints keep their design.
-     queue and auto are the same literals the --state-*-ink ramp already uses. */
+     queue is the same literal the --state-warn-ink ramp already uses. */
   --tier-push-ink: #be123c; /* 5.74:1 worst-surface */
   --tier-queue-ink: #b45309; /* 4.58:1 worst-surface */
   --tier-meeting-ink: #4f46e5; /* 5.74:1 worst-surface */
@@ -120,9 +153,6 @@
   --tier-queue-chip-ink: #92400e; /* 5.45:1 */
   --tier-info-chip-ink: #155e75; /* 5.56:1 */
   --tier-silent-chip-ink: #57534e; /* 5.76:1 */
-  /* RETIRED v1 lane — kept only so Record<Tier, …> visuals for legacy rows
-     still resolve. No new usage: check-design-tokens.mjs burns this down. */
-  --tier-auto-ink: #047857; /* 5.01:1 worst-surface — retired v1 lane */
   /* Filled destructive control. Unlike --accent-solid this does NOT invert in
      the dark: a destructive button has to keep reading as red-with-white, and
      a red fill carries white in both themes anyway. Only the depth changes. */
@@ -157,9 +187,8 @@
   --motion-state: 120ms; /* hover, press, toggle */
   --motion-move: 200ms; /* popovers, toasts, anything that moves */
   --motion-sheet: 320ms; /* sheets and drawers */
-  /* Legacy (pre-v2) names — kept for page call sites until they migrate. */
-  --motion-enter: 200ms;
-  --motion-exit: 160ms;
+  /* The P1 names --motion-enter / --motion-exit are retired (v3): one motion
+     set, guarded by `retired-token` with zero allowance. */
 }
 
 /* Dark: a neutral, hue-free ramp (design detail pass X2) — the same #0a0a0b
@@ -180,6 +209,11 @@
   --ink-3: #8e8e9a; /* v2 leaves dark ink-3 open; = ink-dim, AA pinned by test */
   --hairline: rgba(255, 255, 255, 0.08);
   --hairline-control: rgba(255, 255, 255, 0.14);
+  --hover: rgba(255, 255, 255, 0.06);
+  --pressed: rgba(255, 255, 255, 0.1);
+  --selected: rgba(56, 189, 248, 0.18);
+  --scrim: rgba(0, 0, 0, 0.55);
+  /* RETIRED in v3 — see the :root block. */
   --ink-strong: #e4e4e8; /* 12.5:1 */
   --ink-soft: #c9c9d1; /* 9.6:1 */
   --ink-mid: #9d9da8; /* 5.9:1 */
@@ -219,8 +253,12 @@
   --tier-meeting-chip-ink: #c7d2fe; /* 8.9:1 */
   --tier-queue-chip-ink: #fcd34d; /* 8.4:1 */
   --tier-info-chip-ink: #a5f3fc; /* 10.0:1 */
-  --tier-silent-chip-ink: #a8a29e; /* 5.1:1 — muted on purpose, a silenced lane must not glow */
-  --tier-auto-ink: #34d399; /* 7.61:1 worst-surface — retired v1 lane */
+  /* v3: #a8a29e fell to 3.9:1 once rows took the selected / pressed overlays
+     (a selected row on the raised surface), so it moves one step up — the
+     smallest that clears 4.5:1 on every surface under every overlay (4.6:1
+     worst), still well below the other lanes: a silenced lane must not glow.
+     Pinned by api web-lane-chip-contrast.test.ts. */
+  --tier-silent-chip-ink: #bcb6b1; /* 4.6:1 worst surface + overlay */
   --danger-solid: #dc2626; /* white 4.8:1 */
   --danger-solid-hover: #b91c1c; /* hover goes DARKER, 6.5:1 */
   --danger-solid-ink: #ffffff;
@@ -253,10 +291,19 @@
   --color-ink-3: var(--ink-3);
   --color-hairline: var(--hairline);
   --color-hairline-control: var(--hairline-control);
+  /* v3 interaction states (bg-hover, bg-pressed, bg-selected,
+     bg-selected-strong, outline-focus, bg-scrim). */
+  --color-hover: var(--hover);
+  --color-pressed: var(--pressed);
+  --color-selected: var(--selected);
+  --color-selected-strong: var(--selected-strong);
+  --color-focus: var(--focus);
+  --color-scrim: var(--scrim);
   /* v2 surface names → the existing surface tokens (one value each). */
   --color-canvas: var(--surface-app);
   --color-surface: var(--surface-canvas);
   --color-raised: var(--surface-elevated);
+  /* RETIRED in v3 (legacy ramp, burn-down only — see :root). */
   --color-ink-strong: var(--ink-strong);
   --color-ink-soft: var(--ink-soft);
   --color-ink-mid: var(--ink-mid);
@@ -287,7 +334,6 @@
   --color-tier-queue-chip-ink: var(--tier-queue-chip-ink);
   --color-tier-info-chip-ink: var(--tier-info-chip-ink);
   --color-tier-silent-chip-ink: var(--tier-silent-chip-ink);
-  --color-tier-auto-ink: var(--tier-auto-ink);
   --color-danger-solid: var(--danger-solid);
   --color-danger-solid-hover: var(--danger-solid-hover);
   --color-danger-solid-ink: var(--danger-solid-ink);
@@ -309,6 +355,20 @@
      browser default (ease) rushes the last 40%, which is what makes stock
      transitions read as cheap. */
   --ease-fluid: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* Density sizes (v3, §3.3) as spacing utilities, so a component writes
+     h-control / min-h-row-list / w-sidebar and follows data-density: the
+     values live in the density blocks after the palettes. */
+  --spacing-control: var(--control-h);
+  --spacing-control-sm: var(--control-h-sm);
+  --spacing-hit-sm: var(--control-hit-sm);
+  --spacing-row-mail: var(--row-h-mail);
+  --spacing-row-mail-1: var(--row-h-mail-1);
+  --spacing-row-list: var(--row-h-list);
+  --spacing-sidebar-item: var(--sidebar-item-h);
+  --spacing-pane: var(--pane-pad);
+  --spacing-sidebar: var(--sidebar-w);
+  --spacing-list: var(--list-w);
 }
 
 @theme {
@@ -335,18 +395,14 @@
     -apple-system, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Accent tints. The base `accent` lives in the theme-following block above
-     (= --accent-solid); these lighter steps stay for washes and gradients. */
+  /* RETIRED in v3: static accent tints. They do not follow the theme (the
+     base `accent` above does), so they burn down under `retired-token` in
+     .github/scripts/check-design-tokens.mjs — no new use anywhere. Use
+     accent / accent-solid, or the selected wash. The old brand-cream /
+     brand-ink marketing tokens are gone (zero allowance). */
   --color-accent-light: #38bdf8;
   --color-accent-muted: #7dd3fc;
   --color-accent-dim: #e0f2fe;
-
-  /* Text / brand tokens — gold accent and cream foreground used on the
-     marketing surface. Same logic: rename here, not 30 className strings. */
-  --color-brand-cream: #f8f4ec;
-  --color-brand-cream-soft: #f2eadc;
-  --color-brand-ink: #11100d;
-  --color-brand-ink-soft: #12100d;
 
   /* Lane hues — one per lane in the v2 ontology (PUSH/MEETING/QUEUE/INFO/
      SILENT). Single source of truth for the classifier's core mental model —
@@ -362,19 +418,16 @@
      lanes on the page whose entire claim is that you can see which lane a
      message landed in.
 
-     These are TINT/BORDER hues. Text uses --tier-*-ink above, which is
-     theme-aware; these are not. */
+     These are TINT/BORDER hues (the dark dot values of the v3 lane table,
+     platform-design-system.md §3.1). Text uses --tier-*-ink above, which is
+     theme-aware; these are not. The retired v1 AUTO lane has no token: its
+     legacy rows render in QUEUE's colours (normalizeTier folds AUTO into
+     QUEUE), and `retired-auto-lane` allows none anywhere. */
   --color-tier-push: #fb7185; /* rose-400 */
   --color-tier-meeting: #818cf8; /* indigo-400 */
   --color-tier-queue: #fbbf24; /* amber-400 */
   --color-tier-info: #22d3ee; /* cyan-400 */
   --color-tier-silent: #a8a29e; /* stone-400 */
-  /* RETIRED v1 lane. normalizeTier folds AUTO away on read, but rows written
-     before the flip still render, so the hue stays until a backfill removes
-     the last one. Never emit AUTO in new code — `tier-auto` is a burn-down
-     rule in .github/scripts/check-design-tokens.mjs, so a new call site fails
-     CI. */
-  --color-tier-auto: #34d399; /* emerald-400 */
 
   /* ── Design system (productization plan §2, P1) ──────────────────────
      Type: the Design Language v2 roles below (text-role-page … mono). The
@@ -447,6 +500,85 @@
      web-design-tokens-v2.test.ts. */
   --shadow-menu: 0 1px 2px rgba(10, 14, 20, 0.06), 0 4px 12px -4px rgba(10, 14, 20, 0.1);
   --shadow-sheet: 0 12px 32px -8px rgba(10, 14, 20, 0.18);
+}
+
+/* ── Density (Design System v3, platform-design-system.md §3.3) ───────────
+   Three modes on <html data-density> (stamped pre-paint, lib/platform.ts):
+   `default` is the web layout as it has always been sized (the v2 values),
+   `compact` the desktop one (Windows/Tauri, and the web at >= 1200px with a
+   fine pointer), `comfortable` the touch one. Components read the tokens
+   (h-control, min-h-row-list, … — the --spacing-* utilities above), never
+   the attribute.
+
+   Touch always gets 44px targets (WCAG 2.5.8, CLAUDE.md): the coarse-pointer
+   block at the end overrides every mode, compact included, so a tablet
+   that somehow carries data-density="compact" still gets full-size targets.
+   Compact's smallest in-row target is 24px drawn in a 28px hit area. */
+:root,
+[data-density="default"] {
+  --control-h: 36px; /* button / field / select */
+  --control-h-sm: 28px; /* chip, in-row control */
+  --control-hit-sm: 32px; /* hit area around a small control */
+  --row-h-mail: 64px; /* two-line mail row */
+  --row-h-mail-1: 64px; /* one-line row exists in compact only */
+  --row-h-list: 40px; /* settings row, menu item */
+  --sidebar-item-h: 36px;
+  --pane-pad: 24px;
+  --sidebar-w: 240px;
+  --list-w: 400px;
+}
+[data-density="compact"] {
+  --control-h: 32px;
+  --control-h-sm: 24px;
+  --control-hit-sm: 28px;
+  --row-h-mail: 52px;
+  --row-h-mail-1: 36px;
+  --row-h-list: 28px;
+  --sidebar-item-h: 28px;
+  --pane-pad: 16px;
+  --sidebar-w: 220px; /* the Mac sidebar's width */
+  --list-w: 360px; /* resizable 280–560 */
+}
+[data-density="comfortable"] {
+  --control-h: 44px;
+  --control-h-sm: 32px;
+  --control-hit-sm: 44px;
+  --row-h-mail: 64px;
+  --row-h-mail-1: 64px;
+  --row-h-list: 44px;
+  --sidebar-item-h: 44px;
+  --pane-pad: 24px;
+  --sidebar-w: 240px;
+  --list-w: 400px;
+}
+@media (pointer: coarse) {
+  :root,
+  [data-density] {
+    --control-h: 44px;
+    --control-hit-sm: 44px;
+    --row-h-list: 44px;
+    --sidebar-item-h: 44px;
+  }
+}
+
+/* Compact type (§3.2, the "Desktop compact" column): fine pointers only, and
+   before the mobile scale below, so a narrow desktop window (< 600px) still
+   steps down to the phone sizes. label and caption keep their size. */
+@media (pointer: fine) {
+  [data-density="compact"] {
+    --text-role-page: 1.625rem; /* 26 */
+    --text-role-page--line-height: 2rem;
+    --text-role-title: 1.25rem; /* 20 */
+    --text-role-title--line-height: 1.625rem;
+    --text-role-head: 0.9375rem; /* 15 */
+    --text-role-head--line-height: 1.375rem;
+    --text-role-body: 0.875rem; /* 14 */
+    --text-role-body--line-height: 1.25rem;
+    --text-role-meta: 0.75rem; /* 12 */
+    --text-role-meta--line-height: 1rem;
+    --text-role-mono: 0.75rem; /* 12 */
+    --text-role-mono--line-height: 1.125rem;
+  }
 }
 
 body {
@@ -842,11 +974,6 @@ body {
 .tier-plane-silent {
   box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.02);
 }
-.tier-plane-auto {
-  box-shadow:
-    0 0 40px -26px rgba(52, 211, 153, 0.35),
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.03);
-}
 /* MEETING sits just under PUSH on the ladder — a scheduling request is
    time-bound but it is not an interruption, so the glow is tighter than
    push's and wider than queue's. indigo #818cf8 == --color-tier-meeting. */
@@ -990,22 +1117,51 @@ body {
 
 /* ── Forced colors (Windows High Contrast / Contrast themes) ────────────
    Backgrounds and box-shadows are dropped in forced-colors mode, so chips,
-   selected rows and the focus ring would vanish. Keep a system-colored
-   outline/border so they stay visible. */
+   selected rows and the focus ring would vanish. v3 (§3.1): the focus ring
+   is Highlight; a selected row or option is a Highlight fill with
+   HighlightText (system colours survive the forcing); a pressed or current
+   item keeps a Highlight outline; lane chips — which already carry their
+   label — swap colour for a CanvasText border; decorative gradients and
+   glows go. The hover / pressed / selected overlays are background colours,
+   so forcing removes them by itself. */
 @media (forced-colors: active) {
   .focus-ring:focus-visible,
   :focus-visible {
     outline: 2px solid Highlight;
     outline-offset: 2px;
   }
-  [aria-pressed="true"],
   [aria-selected="true"],
+  [data-selected="true"] {
+    background-color: Highlight;
+    color: HighlightText;
+  }
+  [aria-pressed="true"],
   [aria-current="page"] {
     outline: 1px solid Highlight;
     outline-offset: -1px;
   }
   .lane-chip {
     border: 1px solid CanvasText;
+  }
+  .split-pane-line {
+    background-color: CanvasText;
+  }
+  .sky-bg,
+  .row-wash:hover,
+  [class*="bg-gradient-"] {
+    background-image: none;
+  }
+  .panel-elevated,
+  .glow-primary,
+  .seg-active,
+  .avatar-ring,
+  .lift:hover,
+  .tier-plane-push,
+  .tier-plane-meeting,
+  .tier-plane-queue,
+  .tier-plane-info,
+  .tier-plane-silent {
+    box-shadow: none;
   }
 }
 
@@ -1019,8 +1175,9 @@ body {
      previous box-shadow faked that gap with a hardcoded white ring, which in
      the dark theme rendered as a bright white line around the control. The
      stroke uses --accent-solid (5.9:1 light / 8.3:1 dark) rather than the
-     55%-alpha accent, which sat near the 3:1 non-text floor on white. */
-  outline: 2px solid var(--accent-solid);
+     55%-alpha accent, which sat near the 3:1 non-text floor on white.
+     v3: the colour is the --focus token (= --accent-solid). */
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -1056,7 +1213,7 @@ body {
 /* `both` holds the from-state before the delay elapses, so a staggered child
    cannot flash at full opacity for one frame before its turn. */
 .rise {
-  animation: rise var(--motion-enter, 200ms) var(--ease-fluid) both;
+  animation: rise var(--motion-move) var(--ease-fluid) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

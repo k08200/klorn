@@ -1695,6 +1695,7 @@ const zh: Record<string, string> = {
   // Keyboard triage (productization plan P4): hotkey names, the `?` sheet, undo.
   "keys.palette": "命令面板",
   "keys.briefing": "打开简报",
+  "keys.assistant": "打开助理",
   "keys.help": "键盘快捷键",
   "keys.next": "下一封邮件",
   "keys.prev": "上一封邮件",

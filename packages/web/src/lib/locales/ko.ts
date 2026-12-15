@@ -1799,6 +1799,7 @@ const ko: Record<string, string> = {
   // Keyboard triage (productization plan P4): hotkey names, the `?` sheet, undo.
   "keys.palette": "명령 팔레트",
   "keys.briefing": "브리핑 열기",
+  "keys.assistant": "어시스턴트 열기",
   "keys.help": "키보드 단축키",
   "keys.next": "다음 메일",
   "keys.prev": "이전 메일",
