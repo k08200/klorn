@@ -54,6 +54,7 @@ import {
   onboardingV2Enabled,
   rulesDslOpenTo,
   senderBlockOpenTo,
+  shellV3OpenTo,
   slackOpenTo,
   smartActionsOpenTo,
   teamModeEnabled,
@@ -915,6 +916,11 @@ export function authRoutes(app: FastifyInstance) {
           // import: Settings then shows the list and delete only, the routes'
           // way out (routes/kakao-import.ts), so a closed flag traps no chat.
           kakaoImportWayOut: await kakaoImportWayOut(user.id),
+          // Server-driven client flag (SHELL_V3 on top of UNIFIED_HOME,
+          // cohort-aware): the web, Windows and Mac shells switch to the v3
+          // nav, the Assistant panel and Today's "Needs you" only when this is
+          // true — the same answer GET /api/today/needs-you gives this user.
+          shellV3: shellV3OpenTo(user.id),
         },
       });
     } catch {

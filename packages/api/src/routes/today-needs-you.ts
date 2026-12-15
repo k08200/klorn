@@ -1,0 +1,545 @@
+/**
+ * GET /api/today/needs-you?inbox= — Today's "Needs you" list and the app's one
+ * number badge (docs/design/redesign-2026-12/shell-ia.md §4.2, §8.2). Dark
+ * until SHELL_V3 (on top of UNIFIED_HOME); `cohort` opens it only to
+ * ROLLOUT_COHORT_USER_IDS, with the default 404 for everyone else.
+ *
+ * Before this route the same question had five answers (shell-ia.md §2.2):
+ * Today's header strip and lane blocks, Today's customer replies, the
+ * Approvals page, the notification bell and the sidebar badges each counted
+ * on their own. This route reads the SAME sources those surfaces read — it
+ * reuses their queries, it does not restate them:
+ *
+ * - reply deadlines: mail/today-customer-replies.ts `todayCustomerReplies`
+ *   (Today's customer replies block, `GET /api/inbox/customer-replies`);
+ * - PUSH / MEETING mail: judge/email-lanes.ts `pageEmailIdsInLane` with Today's
+ *   PUSH window (judge/today-push-window.ts) and the cross-device handled rule
+ *   (`hideHandled`), as Today's lane blocks page `GET /api/email`;
+ * - approvals: PendingAction PENDING, as `GET /api/chat/pending-actions`
+ *   (Approvals, the bell, the sidebar badge) lists them;
+ * - accounts: mail/account-health.ts `listAccountHealth`
+ *   (`GET /api/email/accounts/health`).
+ *
+ * QUEUE is never read: it is the default lane and would turn the badge into
+ * the 99+ the redesign removes. A row leaves the list only once handled:
+ * answered, Done / Later, decided, or reconnected. Each source fails on its
+ * own: a failed one is named in `incomplete` and the rest still answer.
+ *
+ * Multi-inbox: every item carries its account id (null = primary) and label,
+ * and `?inbox=` narrows the whole list to one account. An id that is not one
+ * of the caller's own accounts is a 404, never someone else's data.
+ */
+
+import type {
+  AccountHealthEntry,
+  NeedsYouAction,
+  NeedsYouItem,
+  NeedsYouKind,
+  NeedsYouResponse,
+} from "@klorn/contract";
+import type { FastifyInstance } from "fastify";
+import { resolveActionTarget } from "../agentcore/action-target.js";
+import { isRetiredAgentMailTool } from "../agentcore/retired-agent-mail-tools.js";
+import { isUndoProposal } from "../agentcore/undo-proposal.js";
+import { getUserId, requireAuth } from "../auth.js";
+import { requireAppAccess } from "../billing/entitlement-guard.js";
+import { SHELL_V3_FLAGS, shellV3Live } from "../config.js";
+import { prisma } from "../db.js";
+import {
+  type InboxScope,
+  listLaneInfoByEmail,
+  pageEmailIdsInLane,
+  resolveInboxScope,
+} from "../judge/email-lanes.js";
+import { resolveTierReason } from "../judge/tier-reason-strings.js";
+import { todayPushCutoff } from "../judge/today-push-window.js";
+import { listAccountHealth } from "../mail/account-health.js";
+import { todayCustomerReplies } from "../mail/today-customer-replies.js";
+import { LANG_QUERY_PROPERTY, readerLanguageFor } from "../notify/request-language.js";
+import { captureDbFailure } from "../report-db-failure.js";
+import { cohortGate } from "./cohort-gate.js";
+import { darkRouteGate } from "./dark-route-gate.js";
+
+/** Lane mail read per lane before filtering; far above a day's PUSH / MEETING mail. */
+export const NEEDS_YOU_LANE_SCAN = 200;
+/** Pending actions read, as `GET /api/chat/pending-actions` reads them. */
+export const NEEDS_YOU_APPROVAL_SCAN = 100;
+
+// Polled by every badge (nav, bell, Dock, tray, tab title): well above one
+// client's poll, well below a scripted loop. Same shape as lane-counts.
+const NEEDS_YOU_RATE_LIMIT = { max: 120, timeWindow: "1 minute" } as const;
+
+const needsYouQuerySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    // "all" / absent, "primary", or one of the caller's LinkedInboxAccount ids.
+    inbox: { type: "string", maxLength: 500 },
+    // The client's UI language for lane reasons (request-language.ts).
+    lang: LANG_QUERY_PROPERTY,
+  },
+} as const;
+
+/** The rank of each group, lowest first (shell-ia.md §4.2). */
+type RankGroup =
+  | "datedDeadline"
+  | "pushMail"
+  | "meeting"
+  | "approval"
+  | "undatedDeadline"
+  | "account";
+const RANK: Record<RankGroup, number> = {
+  datedDeadline: 1,
+  pushMail: 2,
+  meeting: 3,
+  approval: 4,
+  undatedDeadline: 5,
+  account: 6,
+};
+
+/** An item before ranking: the group it ranks in and its thread (mail only). */
+export interface RankedCandidate {
+  item: NeedsYouItem;
+  group: RankGroup;
+  /** `JSON.stringify([linkedInboxAccountId, threadId])`, as customer replies key threads. */
+  threadKey: string | null;
+}
+
+/** A mail thread's key, the same string today-customer-replies.ts builds. */
+export function mailThreadKey(linkedInboxAccountId: string | null, threadId: string | null) {
+  return threadId ? JSON.stringify([linkedInboxAccountId, threadId]) : null;
+}
+
+function timeOf(item: NeedsYouItem): number {
+  const at = item.at ? Date.parse(item.at) : Number.NaN;
+  return Number.isFinite(at) ? at : 0;
+}
+
+/**
+ * Rank and dedupe. Pure. Groups in RANK order; inside a group a deadline sorts
+ * soonest first, anything else newest first, then by id so the order is
+ * stable. One row per mail thread: a thread that is both a reply deadline and
+ * PUSH mail shows once, as its best-ranked row.
+ */
+export function rankNeedsYou(candidates: readonly RankedCandidate[]): NeedsYouItem[] {
+  const sorted = [...candidates].sort((a, b) => {
+    const byGroup = RANK[a.group] - RANK[b.group];
+    if (byGroup) return byGroup;
+    const byTime =
+      a.group === "datedDeadline"
+        ? timeOf(a.item) - timeOf(b.item)
+        : timeOf(b.item) - timeOf(a.item);
+    return byTime || a.item.id.localeCompare(b.item.id);
+  });
+  const threads = new Set<string>();
+  const ids = new Set<string>();
+  const items: NeedsYouItem[] = [];
+  for (const { item, threadKey } of sorted) {
+    if (ids.has(item.id)) continue;
+    if (threadKey !== null && threads.has(threadKey)) continue;
+    ids.add(item.id);
+    if (threadKey !== null) threads.add(threadKey);
+    items.push(item);
+  }
+  return items;
+}
+
+/** Whether a mail account id (null = primary) is inside the requested scope. */
+function inScope(scope: InboxScope, accountId: string | null): boolean {
+  if (scope.kind === "all") return true;
+  if (scope.kind === "primary") return accountId === null;
+  if (scope.kind === "linked") return accountId === scope.id;
+  return false;
+}
+
+type Labels = ReadonlyMap<string | null, string>;
+
+function makeItem(
+  kind: NeedsYouKind,
+  sourceId: string,
+  fields: Omit<NeedsYouItem, "id" | "kind" | "sourceId" | "inboxLabel" | "overdue"> & {
+    overdue?: boolean;
+  },
+  labels: Labels,
+): NeedsYouItem {
+  return {
+    id: `${kind}:${sourceId}`,
+    kind,
+    sourceId,
+    ...fields,
+    inboxLabel: labels.get(fields.inboxAccountId) ?? null,
+    overdue: fields.overdue ?? false,
+  };
+}
+
+const SYNC_FAILURE_WHY: Record<NonNullable<AccountHealthEntry["errorCode"]>, string> = {
+  auth: "Sign-in to this account failed. Check its password or app password.",
+  unreachable: "Klorn can't reach this mail server. It keeps trying.",
+  throttled: "The provider is limiting Klorn's requests. It keeps trying.",
+  error: "Syncing this account failed. Klorn keeps trying.",
+};
+
+/** Accounts that need the user: credentials refused, or the last sync failed. Pure. */
+export function accountCandidates(
+  accounts: readonly AccountHealthEntry[],
+  scope: InboxScope,
+  labels: Labels,
+): RankedCandidate[] {
+  return accounts
+    .filter(
+      ({ status, id }) => (status === "reconnect" || status === "error") && inScope(scope, id),
+    )
+    .map((account) => {
+      const reconnect = account.status === "reconnect";
+      const action: NeedsYouAction = reconnect ? "reconnect" : "checkAccount";
+      return {
+        group: "account" as const,
+        threadKey: null,
+        item: makeItem(
+          "account",
+          account.id ?? "primary",
+          {
+            title: account.email ?? "Mail account",
+            why: reconnect
+              ? "The provider refused Klorn's access. Reconnect to keep this account syncing."
+              : SYNC_FAILURE_WHY[account.errorCode ?? "error"],
+            inboxAccountId: account.id,
+            primaryAction: action,
+            href: "/settings/accounts",
+            at: account.errorAt,
+          },
+          labels,
+        ),
+      };
+    });
+}
+
+/** Account id → label. Today the label is the address; null keys the primary. */
+function labelsOf(accounts: readonly AccountHealthEntry[]): Map<string | null, string> {
+  const labels = new Map<string | null, string>();
+  for (const { id, email } of accounts) if (email) labels.set(id, email);
+  return labels;
+}
+
+async function replyDeadlineCandidates(
+  userId: string,
+  now: Date,
+  scope: InboxScope,
+  labels: Labels,
+): Promise<RankedCandidate[]> {
+  const { replies, undatedQuotes = [] } = await todayCustomerReplies(userId, now);
+  const dated = replies
+    .filter(({ linkedInboxAccountId = null }) => inScope(scope, linkedInboxAccountId))
+    .map((reply) => ({
+      group: "datedDeadline" as const,
+      threadKey: reply.threadKey,
+      item: makeItem(
+        "replyDeadline",
+        reply.emailId,
+        {
+          title: reply.subject || reply.from,
+          why: reply.overdue ? `Overdue: ${reply.deadline}` : `Due ${reply.deadline}`,
+          inboxAccountId: reply.linkedInboxAccountId ?? null,
+          primaryAction: "reply",
+          href: `/email/${encodeURIComponent(reply.emailId)}`,
+          at: reply.dueAt,
+          overdue: reply.overdue,
+        },
+        labels,
+      ),
+    }));
+  const undated = undatedQuotes
+    .filter(({ linkedInboxAccountId = null }) => inScope(scope, linkedInboxAccountId))
+    .map((quote) => ({
+      group: "undatedDeadline" as const,
+      threadKey: quote.threadKey,
+      item: makeItem(
+        "replyDeadline",
+        quote.emailId,
+        {
+          title: quote.subject || quote.from,
+          why: "A quote request with no deadline yet. Set one so Klorn can remind you.",
+          inboxAccountId: quote.linkedInboxAccountId ?? null,
+          primaryAction: "setDeadline",
+          href: `/email/${encodeURIComponent(quote.emailId)}`,
+          at: null,
+        },
+        labels,
+      ),
+    }));
+  return [...dated, ...undated];
+}
+
+/**
+ * PUSH or MEETING mail inside Today's window, not yet Done / Later on any
+ * device, that is unread or still needs a reply. Read mail that needs no reply
+ * is handled; read mail that still needs one is not (reading is not handling).
+ */
+async function laneCandidates(
+  userId: string,
+  lane: "PUSH" | "MEETING",
+  now: Date,
+  scope: InboxScope,
+  labels: Labels,
+  language: string,
+): Promise<RankedCandidate[]> {
+  const { ids } = await pageEmailIdsInLane({
+    userId,
+    lane,
+    scope,
+    hideHandled: true,
+    receivedSince: todayPushCutoff(now),
+    skip: 0,
+    take: NEEDS_YOU_LANE_SCAN,
+  });
+  if (ids.length === 0) return [];
+  const [rows, laneInfo] = await Promise.all([
+    prisma.emailMessage.findMany({
+      where: { userId, id: { in: ids } },
+      select: {
+        id: true,
+        subject: true,
+        from: true,
+        isRead: true,
+        needsReply: true,
+        receivedAt: true,
+        threadId: true,
+        linkedInboxAccountId: true,
+      },
+    }),
+    listLaneInfoByEmail(userId, ids),
+  ]);
+  const kind: NeedsYouKind = lane === "PUSH" ? "pushMail" : "meeting";
+  const fallbackWhy =
+    lane === "PUSH" ? "Klorn put this in PUSH: it needs you now." : "A meeting request.";
+  return rows
+    .filter(({ isRead, needsReply }) => !isRead || needsReply)
+    .map((row) => {
+      const action: NeedsYouAction =
+        lane === "MEETING" ? "respond" : row.needsReply ? "reply" : "open";
+      return {
+        group: lane === "PUSH" ? ("pushMail" as const) : ("meeting" as const),
+        threadKey: mailThreadKey(row.linkedInboxAccountId, row.threadId),
+        item: makeItem(
+          kind,
+          row.id,
+          {
+            title: row.subject || row.from,
+            why: resolveTierReason(laneInfo.get(row.id)?.reason, language) ?? fallbackWhy,
+            inboxAccountId: row.linkedInboxAccountId,
+            primaryAction: action,
+            href: `/email/${encodeURIComponent(row.id)}`,
+            at: row.receivedAt.toISOString(),
+          },
+          labels,
+        ),
+      };
+    });
+}
+
+/** "send_email" → "Send email": a readable fallback title for a proposal. */
+function toolTitle(toolName: string): string {
+  const words = toolName.replace(/[_-]+/g, " ").trim();
+  return words ? words[0].toUpperCase() + words.slice(1) : "Proposed action";
+}
+
+function argsOf(raw: unknown): Record<string, unknown> {
+  if (raw && typeof raw === "object" && !Array.isArray(raw)) return raw as Record<string, unknown>;
+  if (typeof raw === "string") {
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        return parsed as Record<string, unknown>;
+      }
+    } catch {
+      // Malformed args: no title and no source mail, like the pending list.
+    }
+  }
+  return {};
+}
+
+/** The mail a proposal acts on, as the executor resolves it (tool-executor.ts). */
+function sourceMailId(args: Record<string, unknown>): string | null {
+  for (const key of ["in_reply_to_email_id", "email_id"]) {
+    const value = args[key];
+    if (typeof value === "string" && value.trim()) return value;
+  }
+  return null;
+}
+
+/**
+ * Undecided proposals. A proposal on Later (its attention item SNOOZED with a
+ * wake-up time ahead) waits; a retired proposal kind can only be dismissed,
+ * never run, so it is not a decision. The account is the source mail's, read
+ * from the caller's own rows only — never from the model's arguments.
+ */
+async function approvalCandidates(
+  userId: string,
+  now: Date,
+  scope: InboxScope,
+  labels: Labels,
+): Promise<RankedCandidate[]> {
+  const pending = await prisma.pendingAction.findMany({
+    where: { userId, status: "PENDING" },
+    orderBy: { createdAt: "desc" },
+    take: NEEDS_YOU_APPROVAL_SCAN,
+    select: {
+      id: true,
+      toolName: true,
+      toolArgs: true,
+      reasoning: true,
+      createdAt: true,
+      conversation: { select: { title: true } },
+    },
+  });
+  const live = pending.filter(
+    ({ toolName }) => !isUndoProposal(toolName) && !isRetiredAgentMailTool(toolName),
+  );
+  if (live.length === 0) return [];
+  const parsed = live.map((action) => ({ action, args: argsOf(action.toolArgs) }));
+  const mailIds = [
+    ...new Set(parsed.map(({ args }) => sourceMailId(args)).filter((id) => id !== null)),
+  ];
+  const [snoozed, mails] = await Promise.all([
+    prisma.attentionItem.findMany({
+      where: {
+        userId,
+        source: "PENDING_ACTION",
+        sourceId: { in: live.map(({ id }) => id) },
+        status: "SNOOZED",
+        snoozedUntil: { gt: now },
+      },
+      select: { sourceId: true },
+    }),
+    mailIds.length
+      ? prisma.emailMessage.findMany({
+          where: { userId, OR: [{ id: { in: mailIds } }, { gmailId: { in: mailIds } }] },
+          select: { id: true, gmailId: true, linkedInboxAccountId: true },
+        })
+      : Promise.resolve([]),
+  ]);
+  const later = new Set(snoozed.map(({ sourceId }) => sourceId));
+  const accountByMail = new Map<string, string | null>();
+  for (const mail of mails) {
+    accountByMail.set(mail.id, mail.linkedInboxAccountId);
+    if (mail.gmailId) accountByMail.set(mail.gmailId, mail.linkedInboxAccountId);
+  }
+  const candidates: RankedCandidate[] = [];
+  for (const { action, args } of parsed) {
+    if (later.has(action.id)) continue;
+    const mailId = sourceMailId(args);
+    const inboxAccountId = mailId ? (accountByMail.get(mailId) ?? null) : null;
+    // A proposal with no source mail belongs to no account: only the
+    // unnarrowed list shows it.
+    if (scope.kind !== "all" && (!mailId || !accountByMail.has(mailId))) continue;
+    if (!inScope(scope, inboxAccountId)) continue;
+    const subject = typeof args.subject === "string" && args.subject.trim() ? args.subject : null;
+    const target = await resolveActionTarget(action.toolName, args).catch(() => null);
+    candidates.push({
+      group: "approval",
+      threadKey: null,
+      item: makeItem(
+        "approval",
+        action.id,
+        {
+          title: subject ?? target ?? action.conversation?.title ?? toolTitle(action.toolName),
+          why: action.reasoning?.trim() || "The assistant is waiting for your go-ahead.",
+          inboxAccountId,
+          primaryAction: "review",
+          href: "/assistant/approvals",
+          at: action.createdAt.toISOString(),
+        },
+        labels,
+      ),
+    });
+  }
+  return candidates;
+}
+
+/** Run one source; on failure report it and name it in `incomplete`. */
+async function settle(
+  kind: NeedsYouKind,
+  userId: string,
+  incomplete: Set<NeedsYouKind>,
+  read: () => Promise<RankedCandidate[]>,
+): Promise<RankedCandidate[]> {
+  try {
+    return await read();
+  } catch (err) {
+    captureDbFailure("[NEEDS-YOU] source failed", err, {
+      tags: { scope: `today.needsYou.${kind}` },
+      extra: { userId },
+    });
+    incomplete.add(kind);
+    return [];
+  }
+}
+
+/** The whole answer for one user. Exported for tests and future readers (bell, Dock). */
+export async function buildNeedsYou(
+  userId: string,
+  scope: InboxScope,
+  { now = new Date(), language = "en" }: { now?: Date; language?: string } = {},
+): Promise<NeedsYouResponse> {
+  const incomplete = new Set<NeedsYouKind>();
+  // Labels come from the account list; without it rows still carry their ids.
+  let accounts: AccountHealthEntry[] = [];
+  try {
+    accounts = (await listAccountHealth(userId)).accounts;
+  } catch (err) {
+    captureDbFailure("[NEEDS-YOU] source failed", err, {
+      tags: { scope: "today.needsYou.account" },
+      extra: { userId },
+    });
+    incomplete.add("account");
+  }
+  const labels = labelsOf(accounts);
+  const groups = await Promise.all([
+    settle("replyDeadline", userId, incomplete, () =>
+      replyDeadlineCandidates(userId, now, scope, labels),
+    ),
+    settle("pushMail", userId, incomplete, () =>
+      laneCandidates(userId, "PUSH", now, scope, labels, language),
+    ),
+    settle("meeting", userId, incomplete, () =>
+      laneCandidates(userId, "MEETING", now, scope, labels, language),
+    ),
+    settle("approval", userId, incomplete, () => approvalCandidates(userId, now, scope, labels)),
+  ]);
+  const items = rankNeedsYou([...groups.flat(), ...accountCandidates(accounts, scope, labels)]);
+  const order: NeedsYouKind[] = ["replyDeadline", "pushMail", "meeting", "approval", "account"];
+  return {
+    items,
+    needsYouCount: items.length,
+    incomplete: order.filter((kind) => incomplete.has(kind)),
+    generatedAt: now.toISOString(),
+  };
+}
+
+export async function todayNeedsYouRoutes(app: FastifyInstance) {
+  // Dark (Fastify's own 404) until SHELL_V3 is on or in cohort on top of
+  // UNIFIED_HOME; then requireAuth and the cohort check on the route itself.
+  app.addHook("onRequest", darkRouteGate(shellV3Live));
+
+  app.get(
+    "/needs-you",
+    {
+      preHandler: [requireAuth, cohortGate(SHELL_V3_FLAGS), requireAppAccess],
+      schema: { querystring: needsYouQuerySchema },
+      config: { rateLimit: NEEDS_YOU_RATE_LIMIT },
+    },
+    async (request, reply): Promise<NeedsYouResponse> => {
+      const userId = getUserId(request);
+      const { inbox } = request.query as { inbox?: string };
+      // The owner is part of the lookup: an id that is not the caller's own
+      // account is a 404, and nothing below runs for it.
+      const scope = await resolveInboxScope(userId, inbox);
+      if (scope.kind === "unknown") {
+        return reply.code(404).send({ error: "Inbox not found" } as never);
+      }
+      const language = await readerLanguageFor(request, reply, userId);
+      reply.header("Cache-Control", "private, no-store");
+      return buildNeedsYou(userId, scope, { language });
+    },
+  );
+}

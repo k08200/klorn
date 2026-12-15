@@ -1589,6 +1589,35 @@ describe("GET /api/auth/me", () => {
     await app.close();
   });
 
+  it("reports SHELL_V3 as user.shellV3: cohort-aware, and only on top of UNIFIED_HOME", async () => {
+    const app = await buildApp();
+    const token = await registerAndGetToken(app, "shell-v3-flag@example.com");
+    const me = async () =>
+      (await app.inject({ method: "GET", url: "/api/auth/me", headers: authHeader(token) })).json()
+        .user as { id: string; shellV3: boolean };
+
+    delete process.env.SHELL_V3;
+    const { id, shellV3 } = await me();
+    expect(shellV3).toBe(false);
+    try {
+      process.env.SHELL_V3 = "true";
+      delete process.env.UNIFIED_HOME;
+      expect((await me()).shellV3).toBe(false);
+      process.env.UNIFIED_HOME = "true";
+      expect((await me()).shellV3).toBe(true);
+      process.env.SHELL_V3 = "cohort";
+      process.env.ROLLOUT_COHORT_USER_IDS = "someone-else";
+      expect((await me()).shellV3).toBe(false);
+      process.env.ROLLOUT_COHORT_USER_IDS = `someone-else,${id}`;
+      expect((await me()).shellV3).toBe(true);
+    } finally {
+      delete process.env.SHELL_V3;
+      delete process.env.UNIFIED_HOME;
+      delete process.env.ROLLOUT_COHORT_USER_IDS;
+    }
+    await app.close();
+  });
+
   it("reports KAKAO_IMPORT_ENABLED as user.kakaoImport, cohort-aware, false unless open", async () => {
     const app = await buildApp();
     const token = await registerAndGetToken(app, "kakao-flag@example.com");

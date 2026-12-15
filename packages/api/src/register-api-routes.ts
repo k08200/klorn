@@ -73,6 +73,7 @@ import { smsRoutes } from "./routes/sms.js";
 import { appleAuthProvider, naverAuthProvider, socialAuthRoutes } from "./routes/social-auth.js";
 import { teamRoutes } from "./routes/teams.js";
 import { telegramRoutes } from "./routes/telegram.js";
+import { todayNeedsYouRoutes } from "./routes/today-needs-you.js";
 import { tokenUsageRoutes } from "./routes/token-usage.js";
 import { vaultExportRoutes } from "./routes/vault-export.js";
 import { webhookRoutes } from "./routes/webhook.js";
@@ -114,6 +115,7 @@ export async function registerApiRoutes(app: FastifyInstance): Promise<void> {
   await app.register(cronRoutes, { prefix: "/api/cron" });
   await app.register(diagnosticsRoutes, { prefix: "/api/diagnostics" });
   await app.register(inboxRoutes, { prefix: "/api/inbox" });
+  await app.register(todayNeedsYouRoutes, { prefix: "/api/today" });
   await app.register(firewallRoutes, { prefix: "/api/inbox/firewall" });
   await app.register(receiptRoutes, { prefix: "/api/inbox/receipt" });
   await app.register(playbookRoutes, { prefix: "/api/playbooks" });

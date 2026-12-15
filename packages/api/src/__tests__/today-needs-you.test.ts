@@ -1,0 +1,614 @@
+/**
+ * GET /api/today/needs-you (shell-ia.md §4.2, §8.2): dark until SHELL_V3 on top
+ * of UNIFIED_HOME, cohort-aware, one ranked list and one count from the same
+ * sources Today, Approvals, the bell and the sidebar read — never QUEUE.
+ */
+
+import type {
+  AccountHealthEntry,
+  CustomerRepliesResponse,
+  NeedsYouResponse,
+} from "@klorn/contract";
+import Fastify from "fastify";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { signToken } from "../auth.js";
+
+vi.mock("../mail/email.js", () => ({
+  sendVerificationEmail: vi.fn(),
+  sendPasswordResetEmail: vi.fn(),
+}));
+vi.mock("../mail/gmail.js", () => ({
+  getAuthUrl: vi.fn(),
+  getLoginAuthUrl: vi.fn(),
+  getAuthedClient: vi.fn(),
+  getGoogleUserInfo: vi.fn(),
+  getOAuth2Client: vi.fn(),
+  resolveMailClient: vi.fn(),
+}));
+vi.mock("../agentcore/action-target.js", () => ({
+  resolveActionTarget: vi.fn(async () => null),
+}));
+
+const customerReplies = vi.fn<(userId: string, now: Date) => Promise<CustomerRepliesResponse>>();
+vi.mock("../mail/today-customer-replies.js", () => ({
+  todayCustomerReplies: (userId: string, now: Date) => customerReplies(userId, now),
+}));
+
+const accountHealth = vi.fn<(userId: string) => Promise<{ accounts: AccountHealthEntry[] }>>();
+vi.mock("../mail/account-health.js", () => ({
+  listAccountHealth: (userId: string) => accountHealth(userId),
+}));
+
+interface LaneQuery {
+  userId: string;
+  lane: string;
+  scope: { kind: string; id?: string };
+  hideHandled?: boolean;
+  receivedSince?: Date;
+  take: number;
+}
+const laneIds = new Map<string, string[]>();
+const laneReasons = new Map<string, string>();
+const pageEmailIdsInLane = vi.fn(async (query: LaneQuery) => {
+  if (query.lane === "FAIL") throw new Error("never");
+  const ids = laneIds.get(query.lane) ?? [];
+  const scoped = ids.filter((id) => {
+    const row = emails.find((email) => email.id === id);
+    if (!row) return false;
+    if (query.scope.kind === "primary") return row.linkedInboxAccountId === null;
+    if (query.scope.kind === "linked") return row.linkedInboxAccountId === query.scope.id;
+    return true;
+  });
+  return { ids: scoped, total: scoped.length };
+});
+vi.mock("../judge/email-lanes.js", () => ({
+  pageEmailIdsInLane: (query: LaneQuery) => pageEmailIdsInLane(query),
+  listLaneInfoByEmail: async (_userId: string, ids: string[]) =>
+    new Map(
+      ids
+        .filter((id) => laneReasons.has(id))
+        .map((id) => [id, { tier: "PUSH", reason: laneReasons.get(id) ?? null }]),
+    ),
+  resolveInboxScope: async (userId: string, inbox: string | undefined) => {
+    if (!inbox || inbox === "all") return { kind: "all" };
+    if (inbox === "primary") return { kind: "primary" };
+    const own = linkedAccounts.find((account) => account.id === inbox && account.userId === userId);
+    return own ? { kind: "linked", id: own.id } : { kind: "unknown" };
+  },
+}));
+
+interface EmailRow {
+  id: string;
+  gmailId: string | null;
+  userId: string;
+  subject: string;
+  from: string;
+  isRead: boolean;
+  needsReply: boolean;
+  receivedAt: Date;
+  threadId: string | null;
+  linkedInboxAccountId: string | null;
+}
+const emails: EmailRow[] = [];
+interface PendingRow {
+  id: string;
+  userId: string;
+  status: string;
+  toolName: string;
+  toolArgs: unknown;
+  reasoning: string | null;
+  createdAt: Date;
+  conversation: { title: string | null } | null;
+}
+const pending: PendingRow[] = [];
+const snoozedPending: Array<{ userId: string; sourceId: string; snoozedUntil: Date }> = [];
+const linkedAccounts = [
+  { id: "linked-work", userId: "user-1" },
+  { id: "linked-foreign", userId: "user-2" },
+];
+
+vi.mock("../db.js", () => {
+  const prisma = {
+    emailMessage: {
+      findMany: vi.fn(
+        async ({
+          where,
+        }: {
+          where: {
+            userId: string;
+            id?: { in: string[] };
+            OR?: Array<{ id?: { in: string[] }; gmailId?: { in: string[] } }>;
+          };
+        }) =>
+          emails.filter((row) => {
+            if (row.userId !== where.userId) return false;
+            if (where.id) return where.id.in.includes(row.id);
+            if (where.OR) {
+              return where.OR.some(
+                (clause) =>
+                  (clause.id && clause.id.in.includes(row.id)) ||
+                  (clause.gmailId &&
+                    row.gmailId !== null &&
+                    clause.gmailId.in.includes(row.gmailId)),
+              );
+            }
+            return true;
+          }),
+      ),
+    },
+    pendingAction: {
+      findMany: vi.fn(async ({ where }: { where: { userId: string; status: string } }) =>
+        pending
+          .filter((row) => row.userId === where.userId && row.status === where.status)
+          .sort((a, b) => +b.createdAt - +a.createdAt),
+      ),
+    },
+    attentionItem: {
+      findMany: vi.fn(
+        async ({
+          where,
+        }: {
+          where: { userId: string; sourceId: { in: string[] }; snoozedUntil: { gt: Date } };
+        }) =>
+          snoozedPending.filter(
+            (row) =>
+              row.userId === where.userId &&
+              where.sourceId.in.includes(row.sourceId) &&
+              row.snoozedUntil > where.snoozedUntil.gt,
+          ),
+      ),
+    },
+    automationConfig: { findUnique: vi.fn(async () => null) },
+    user: {
+      findUnique: vi.fn(async () => ({ id: "user-1", plan: "FREE", role: "USER" })),
+    },
+    device: {
+      findUnique: vi.fn(async () => ({ id: "device-1" })),
+      findMany: vi.fn(async () => []),
+      count: vi.fn(async () => 1),
+      update: vi.fn(async () => ({})),
+    },
+  };
+  return { prisma, db: prisma };
+});
+
+const TOKEN = signToken({ userId: "user-1", email: "test@example.com" });
+const auth = { authorization: `Bearer ${TOKEN}` };
+
+async function buildApp() {
+  const { todayNeedsYouRoutes } = await import("../routes/today-needs-you.js");
+  const app = Fastify();
+  await app.register(todayNeedsYouRoutes, { prefix: "/api/today" });
+  return app;
+}
+
+async function get(url = "/api/today/needs-you?lang=en") {
+  const app = await buildApp();
+  try {
+    return await app.inject({ method: "GET", url, headers: auth });
+  } finally {
+    await app.close();
+  }
+}
+
+const NOW = Date.now();
+const hoursAgo = (hours: number) => new Date(NOW - hours * 3_600_000);
+
+function email(row: Partial<EmailRow> & { id: string }): EmailRow {
+  return {
+    gmailId: null,
+    userId: "user-1",
+    subject: `Subject ${row.id}`,
+    from: "Someone <someone@example.com>",
+    isRead: false,
+    needsReply: false,
+    receivedAt: hoursAgo(1),
+    threadId: `thread-${row.id}`,
+    linkedInboxAccountId: null,
+    ...row,
+  };
+}
+
+function account(row: Partial<AccountHealthEntry>): AccountHealthEntry {
+  return {
+    id: null,
+    email: "me@gmail.com",
+    provider: "GOOGLE",
+    kind: "primary",
+    status: "ok",
+    lastSyncedAt: null,
+    errorCode: null,
+    errorAt: null,
+    action: null,
+    ...row,
+  };
+}
+
+/** The full fixture: one item of every kind, plus everything that must stay out. */
+function seedEverything() {
+  accountHealth.mockResolvedValue({
+    accounts: [
+      account({ id: null, email: "me@gmail.com", status: "ok" }),
+      account({
+        id: "linked-work",
+        email: "me@work.com",
+        kind: "linked",
+        status: "reconnect",
+        action: "reconnect",
+      }),
+      account({
+        id: "linked-naver",
+        email: "me@naver.com",
+        kind: "linked",
+        provider: "NAVER",
+        status: "error",
+        errorCode: "unreachable",
+        errorAt: hoursAgo(2).toISOString(),
+      }),
+    ],
+  });
+  customerReplies.mockResolvedValue({
+    replies: [
+      {
+        emailId: "quote-due",
+        threadKey: JSON.stringify([null, "thread-shared"]),
+        from: "Buyer <buyer@example.com>",
+        subject: "Quote for 40 units",
+        reason: "Asks for a quote by today",
+        deadline: "Today 17:00",
+        dueAt: hoursAgo(1).toISOString(),
+        overdue: true,
+        linkedInboxAccountId: null,
+      },
+    ],
+    undatedQuotes: [
+      {
+        emailId: "quote-undated",
+        threadKey: JSON.stringify(["linked-work", "thread-undated"]),
+        from: "Client <client@example.com>",
+        subject: "Pricing?",
+        reason: "Asks for pricing",
+        linkedInboxAccountId: "linked-work",
+      },
+    ],
+    gmailCheckIncomplete: false,
+    nextCursor: null,
+  });
+  emails.push(
+    // Same thread as the overdue quote: shows once, as the quote.
+    email({ id: "push-dup", threadId: "thread-shared", needsReply: true }),
+    email({ id: "push-unread", receivedAt: hoursAgo(2) }),
+    email({
+      id: "push-reply",
+      isRead: true,
+      needsReply: true,
+      receivedAt: hoursAgo(3),
+      linkedInboxAccountId: "linked-work",
+    }),
+    // Read and needs no reply: handled.
+    email({ id: "push-read-done", isRead: true, needsReply: false }),
+    email({ id: "meet-1", receivedAt: hoursAgo(4) }),
+    // The source mail of a proposal, on the linked account (by gmailId).
+    email({ id: "src-mail", gmailId: "gm-src", isRead: true, linkedInboxAccountId: "linked-work" }),
+  );
+  laneIds.set("PUSH", ["push-dup", "push-unread", "push-reply", "push-read-done"]);
+  laneIds.set("MEETING", ["meet-1"]);
+  laneReasons.set("push-unread", "From your investor");
+  pending.push(
+    {
+      id: "pa-send",
+      userId: "user-1",
+      status: "PENDING",
+      toolName: "send_email",
+      toolArgs: { to: "x@example.com", subject: "Re: Contract", in_reply_to_email_id: "gm-src" },
+      reasoning: "They asked for the signed copy.",
+      createdAt: hoursAgo(5),
+      conversation: null,
+    },
+    {
+      id: "pa-snoozed",
+      userId: "user-1",
+      status: "PENDING",
+      toolName: "create_reminder",
+      toolArgs: JSON.stringify({ title: "Call back" }),
+      reasoning: null,
+      createdAt: hoursAgo(6),
+      conversation: null,
+    },
+    {
+      id: "pa-plain",
+      userId: "user-1",
+      status: "PENDING",
+      toolName: "create_reminder",
+      toolArgs: "{not json",
+      reasoning: null,
+      createdAt: hoursAgo(7),
+      conversation: { title: "Planning" },
+    },
+    {
+      id: "pa-done",
+      userId: "user-1",
+      status: "EXECUTED",
+      toolName: "send_email",
+      toolArgs: {},
+      reasoning: null,
+      createdAt: hoursAgo(1),
+      conversation: null,
+    },
+    {
+      id: "pa-foreign",
+      userId: "user-2",
+      status: "PENDING",
+      toolName: "send_email",
+      toolArgs: {},
+      reasoning: null,
+      createdAt: hoursAgo(1),
+      conversation: null,
+    },
+  );
+  snoozedPending.push({
+    userId: "user-1",
+    sourceId: "pa-snoozed",
+    snoozedUntil: new Date(NOW + 3_600_000),
+  });
+}
+
+beforeEach(() => {
+  vi.stubEnv("UNIFIED_HOME", "true");
+  vi.stubEnv("SHELL_V3", "true");
+  vi.stubEnv("ROLLOUT_COHORT_USER_IDS", "");
+  emails.length = 0;
+  pending.length = 0;
+  snoozedPending.length = 0;
+  laneIds.clear();
+  laneReasons.clear();
+  pageEmailIdsInLane.mockClear();
+  customerReplies.mockReset();
+  accountHealth.mockReset();
+  customerReplies.mockResolvedValue({ replies: [], gmailCheckIncomplete: false, nextCursor: null });
+  accountHealth.mockResolvedValue({ accounts: [] });
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+describe("GET /api/today/needs-you — the flag", () => {
+  it("answers Fastify's own 404 while SHELL_V3 is off, before authentication", async () => {
+    vi.stubEnv("SHELL_V3", "");
+    const app = await buildApp();
+    const res = await app.inject({ method: "GET", url: "/api/today/needs-you" });
+    await app.close();
+    expect(res.statusCode).toBe(404);
+    expect(res.json()).toEqual({
+      message: "Route GET:/api/today/needs-you not found",
+      error: "Not Found",
+      statusCode: 404,
+    });
+    expect(customerReplies).not.toHaveBeenCalled();
+  });
+
+  it("stays dark while UNIFIED_HOME is off, even with SHELL_V3 on", async () => {
+    vi.stubEnv("UNIFIED_HOME", "");
+    expect((await get()).statusCode).toBe(404);
+  });
+
+  it("requires a session once the flag is on", async () => {
+    const app = await buildApp();
+    const res = await app.inject({ method: "GET", url: "/api/today/needs-you" });
+    await app.close();
+    expect(res.statusCode).toBe(401);
+  });
+
+  it("in cohort mode answers 404 outside the cohort and 200 inside it", async () => {
+    vi.stubEnv("SHELL_V3", "cohort");
+    vi.stubEnv("ROLLOUT_COHORT_USER_IDS", "someone-else");
+    expect((await get()).statusCode).toBe(404);
+    vi.stubEnv("ROLLOUT_COHORT_USER_IDS", "someone-else, user-1");
+    expect((await get()).statusCode).toBe(200);
+  });
+
+  it("config: shellV3OpenTo is false without UNIFIED_HOME and follows the cohort", async () => {
+    const { shellV3OpenTo, shellV3Live } = await import("../config.js");
+    expect(shellV3OpenTo("user-1")).toBe(true);
+    vi.stubEnv("UNIFIED_HOME", "false");
+    expect(shellV3OpenTo("user-1")).toBe(false);
+    expect(shellV3Live()).toBe(false);
+    vi.stubEnv("UNIFIED_HOME", "1");
+    vi.stubEnv("SHELL_V3", "cohort");
+    vi.stubEnv("ROLLOUT_COHORT_USER_IDS", "user-9");
+    expect(shellV3Live()).toBe(true);
+    expect(shellV3OpenTo("user-1")).toBe(false);
+    expect(shellV3OpenTo("user-9")).toBe(true);
+  });
+});
+
+describe("GET /api/today/needs-you — the list", () => {
+  it("is empty with a zero count when nothing needs the user", async () => {
+    const res = await get();
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["cache-control"]).toBe("private, no-store");
+    const body = res.json() as NeedsYouResponse;
+    expect(body.items).toEqual([]);
+    expect(body.needsYouCount).toBe(0);
+    expect(body.incomplete).toEqual([]);
+  });
+
+  it("ranks every source into one list with one count, deduped by thread", async () => {
+    seedEverything();
+    const body = (await get()).json() as NeedsYouResponse;
+    expect(body.items.map(({ id }) => id)).toEqual([
+      "replyDeadline:quote-due",
+      "pushMail:push-unread",
+      "pushMail:push-reply",
+      "meeting:meet-1",
+      "approval:pa-send",
+      "approval:pa-plain",
+      "replyDeadline:quote-undated",
+      "account:linked-naver",
+      "account:linked-work",
+    ]);
+    expect(body.needsYouCount).toBe(body.items.length);
+    expect(body.incomplete).toEqual([]);
+    expect(Date.parse(body.generatedAt)).not.toBeNaN();
+  });
+
+  it("gives each row its action, deep link, why and account", async () => {
+    seedEverything();
+    const items = new Map(((await get()).json() as NeedsYouResponse).items.map((i) => [i.id, i]));
+    expect(items.get("replyDeadline:quote-due")).toMatchObject({
+      kind: "replyDeadline",
+      sourceId: "quote-due",
+      title: "Quote for 40 units",
+      why: "Overdue: Today 17:00",
+      primaryAction: "reply",
+      href: "/email/quote-due",
+      overdue: true,
+      inboxAccountId: null,
+      inboxLabel: "me@gmail.com",
+    });
+    expect(items.get("pushMail:push-unread")).toMatchObject({
+      primaryAction: "open",
+      why: "From your investor",
+      inboxAccountId: null,
+    });
+    expect(items.get("pushMail:push-reply")).toMatchObject({
+      primaryAction: "reply",
+      inboxAccountId: "linked-work",
+      inboxLabel: "me@work.com",
+      href: "/email/push-reply",
+    });
+    expect(items.get("meeting:meet-1")).toMatchObject({ primaryAction: "respond" });
+    expect(items.get("approval:pa-send")).toMatchObject({
+      title: "Re: Contract",
+      why: "They asked for the signed copy.",
+      primaryAction: "review",
+      href: "/assistant/approvals",
+      // The source mail's account, read from the user's own row.
+      inboxAccountId: "linked-work",
+      inboxLabel: "me@work.com",
+    });
+    expect(items.get("approval:pa-plain")).toMatchObject({
+      title: "Planning",
+      inboxAccountId: null,
+    });
+    expect(items.get("replyDeadline:quote-undated")).toMatchObject({
+      primaryAction: "setDeadline",
+      inboxAccountId: "linked-work",
+      at: null,
+    });
+    expect(items.get("account:linked-work")).toMatchObject({
+      primaryAction: "reconnect",
+      href: "/settings/accounts",
+      title: "me@work.com",
+    });
+    expect(items.get("account:linked-naver")).toMatchObject({ primaryAction: "checkAccount" });
+  });
+
+  it("never reads QUEUE, and reads PUSH / MEETING inside Today's window without handled mail", async () => {
+    await get();
+    const lanes = pageEmailIdsInLane.mock.calls.map(([query]) => query.lane).sort();
+    expect(lanes).toEqual(["MEETING", "PUSH"]);
+    for (const [query] of pageEmailIdsInLane.mock.calls) {
+      expect(query.userId).toBe("user-1");
+      expect(query.hideHandled).toBe(true);
+      const cutoff = query.receivedSince?.getTime() ?? 0;
+      expect(Math.abs(NOW - 72 * 3_600_000 - cutoff)).toBeLessThan(60_000);
+    }
+  });
+
+  it("narrows every source to one account with ?inbox=", async () => {
+    seedEverything();
+    const body = (
+      await get("/api/today/needs-you?inbox=linked-work&lang=en")
+    ).json() as NeedsYouResponse;
+    expect(body.items.map(({ id }) => id)).toEqual([
+      "pushMail:push-reply",
+      "approval:pa-send",
+      "replyDeadline:quote-undated",
+      "account:linked-work",
+    ]);
+    expect(body.items.every(({ inboxAccountId }) => inboxAccountId === "linked-work")).toBe(true);
+    const lanes = pageEmailIdsInLane.mock.calls.map(([query]) => query.scope);
+    expect(lanes).toEqual([
+      { kind: "linked", id: "linked-work" },
+      { kind: "linked", id: "linked-work" },
+    ]);
+  });
+
+  it("narrows to the primary account with ?inbox=primary", async () => {
+    seedEverything();
+    const body = (
+      await get("/api/today/needs-you?inbox=primary&lang=en")
+    ).json() as NeedsYouResponse;
+    expect(body.items.map(({ id }) => id)).toEqual([
+      "replyDeadline:quote-due",
+      "pushMail:push-unread",
+      "meeting:meet-1",
+    ]);
+  });
+
+  it("answers 404 for an account that is not the caller's, reading nothing", async () => {
+    seedEverything();
+    const res = await get("/api/today/needs-you?inbox=linked-foreign");
+    expect(res.statusCode).toBe(404);
+    expect(customerReplies).not.toHaveBeenCalled();
+    expect(pageEmailIdsInLane).not.toHaveBeenCalled();
+    expect((await get("/api/today/needs-you?inbox=no-such-id")).statusCode).toBe(404);
+  });
+
+  it("keeps answering when a source fails, and names it in incomplete", async () => {
+    seedEverything();
+    customerReplies.mockRejectedValue(new Error("gmail down"));
+    accountHealth.mockRejectedValue(new Error("db down"));
+    const res = await get();
+    expect(res.statusCode).toBe(200);
+    const body = res.json() as NeedsYouResponse;
+    expect(body.incomplete).toEqual(["replyDeadline", "account"]);
+    // Without the deadline row, the PUSH mail of its thread shows instead.
+    expect(body.items.map(({ id }) => id)).toEqual([
+      "pushMail:push-dup",
+      "pushMail:push-unread",
+      "pushMail:push-reply",
+      "meeting:meet-1",
+      "approval:pa-send",
+      "approval:pa-plain",
+    ]);
+    // No account list: ids still travel, labels are unknown.
+    expect(body.items.find(({ id }) => id === "pushMail:push-reply")).toMatchObject({
+      inboxAccountId: "linked-work",
+      inboxLabel: null,
+    });
+    expect(body.needsYouCount).toBe(6);
+  });
+});
+
+describe("rankNeedsYou", () => {
+  it("sorts deadlines soonest first, everything else newest first, ids breaking ties", async () => {
+    const { rankNeedsYou } = await import("../routes/today-needs-you.js");
+    const item = (id: string, at: string | null) => ({
+      id,
+      kind: "pushMail" as const,
+      sourceId: id,
+      title: id,
+      why: "",
+      inboxAccountId: null,
+      inboxLabel: null,
+      primaryAction: "open" as const,
+      href: `/email/${id}`,
+      at,
+      overdue: false,
+    });
+    const ranked = rankNeedsYou([
+      { group: "pushMail", threadKey: null, item: item("b", "2026-12-15T10:00:00.000Z") },
+      { group: "pushMail", threadKey: null, item: item("a", "2026-12-15T10:00:00.000Z") },
+      { group: "pushMail", threadKey: null, item: item("c", "2026-12-15T11:00:00.000Z") },
+      { group: "datedDeadline", threadKey: "t", item: item("late", "2026-12-15T18:00:00.000Z") },
+      { group: "datedDeadline", threadKey: null, item: item("soon", "2026-12-15T09:00:00.000Z") },
+      { group: "pushMail", threadKey: "t", item: item("same-thread", "2026-12-15T12:00:00.000Z") },
+      { group: "account", threadKey: null, item: item("acct", null) },
+      { group: "pushMail", threadKey: null, item: item("a", "2026-12-15T10:00:00.000Z") },
+    ]);
+    expect(ranked.map(({ id }) => id)).toEqual(["soon", "late", "c", "a", "b", "acct"]);
+  });
+});
