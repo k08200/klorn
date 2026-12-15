@@ -55,7 +55,7 @@ function InlineNodes({ nodes }: { nodes: Inline[] }): ReactNode {
         return (
           <code
             key={i}
-            className="rounded-[4px] bg-surface-hover px-1 py-0.5 font-mono text-[0.9em] text-ink-strong"
+            className="rounded-chip bg-surface-hover px-1 py-0.5 font-mono text-[0.9em] text-ink-strong"
           >
             {node.v}
           </code>
@@ -180,7 +180,7 @@ function Blocks({ blocks, tight = false }: { blocks: Block[]; tight?: boolean })
               <span
                 role="img"
                 aria-label={t(item.checked ? "chat.md.taskDone" : "chat.md.taskOpen")}
-                className="mt-[3px] inline-flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-line-strong text-[11px] leading-none text-ink"
+                className="mt-[3px] inline-flex size-4 shrink-0 items-center justify-center rounded-chip border border-line-strong text-role-caption leading-none text-ink"
               >
                 {item.checked ? "✓" : ""}
               </span>
