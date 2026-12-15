@@ -30,6 +30,31 @@ vi.mock("../pim/calendar.js", () => ({
   createEvent: (...a: unknown[]) => legacyCreate(...(a as [])),
   updateEvent: (...a: unknown[]) => legacyUpdate(...(a as [])),
   deleteEvent: (...a: unknown[]) => legacyDelete(...(a as [])),
+  // The CALENDAR_V2 writers: the same thin delegation to the chosen session.
+  createEventInCalendar: (s: { createEvent: (i: unknown) => unknown }, input: unknown) =>
+    s.createEvent(input),
+  updateEventInCalendar: async (
+    s: {
+      updateEvent: (id: string, p: unknown) => Promise<unknown>;
+      moveEvent?: (id: string, from: string, to: string) => Promise<void>;
+    },
+    id: string,
+    patch: unknown,
+    move?: { from: string; to: string },
+  ) => {
+    if (move && move.from !== move.to) {
+      if (!s.moveEvent) throw new Error("move not supported");
+      await s.moveEvent(id, move.from, move.to);
+    }
+    await s.updateEvent(id, patch);
+  },
+  deleteEventInCalendar: async (
+    s: { deleteEvent: (id: string, c?: string) => Promise<void> },
+    id: string,
+    calendarId: string,
+  ) => {
+    await s.deleteEvent(id, calendarId);
+  },
 }));
 vi.mock("../judge/attention-mirror.js", () => ({
   upsertAttentionForCalendarEvent: vi.fn(async () => {}),

@@ -27,6 +27,11 @@ import { ActionReceiptMismatchError, sendInvitesPayloadHash } from "../judge/att
 import { upsertAttentionForCalendarEvent } from "../judge/attention-mirror.js";
 import { isGoogleAuthError, markGoogleTokenForReconnect } from "../mail/gmail.js";
 import {
+  createEventInCalendar,
+  deleteEventInCalendar,
+  updateEventInCalendar,
+} from "../pim/calendar.js";
+import {
   INVITE_RECEIPT_UNAVAILABLE_MESSAGE,
   type InvitePayload,
   type InviteReceiptHandle,
@@ -308,7 +313,7 @@ export async function createEventV2(
 
   let written: Awaited<ReturnType<CalendarSession["createEvent"]>>;
   try {
-    written = await session.createEvent(input);
+    written = await createEventInCalendar(session, input);
   } catch (err) {
     // An error after the request left may still have sent: UNKNOWN reads "may have gone out".
     if (handle) await settleInviteReceipt(handle, userId, { status: "UNKNOWN" });
@@ -487,11 +492,12 @@ export async function patchEventV2(
   }
 
   try {
-    if (target && target.calendarId !== current) {
-      if (!session.moveEvent) throw new Error("move not supported");
-      await session.moveEvent(existing.googleId, current, target.calendarId);
-    }
-    await session.updateEvent(existing.googleId, patch);
+    await updateEventInCalendar(
+      session,
+      existing.googleId,
+      patch,
+      target ? { from: current, to: target.calendarId } : undefined,
+    );
   } catch (err) {
     if (handle) await settleInviteReceipt(handle, userId, { status: "UNKNOWN" });
     await handleProviderError(userId, err);
@@ -544,7 +550,7 @@ export async function deleteFromLocatedCalendar(
   try {
     const calendarId = await locateEventCalendar(session, googleId);
     if (!calendarId || calendarId === PRIMARY_CALENDAR_ID) return false;
-    await session.deleteEvent(googleId, calendarId);
+    await deleteEventInCalendar(session, googleId, calendarId);
     return true;
   } catch (err) {
     await handleProviderError(userId, err);
