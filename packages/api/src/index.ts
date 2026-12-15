@@ -334,6 +334,7 @@ try {
     "LIST_UNSUBSCRIBE_ALL_PROVIDERS",
     "SLACK_ENABLED",
     "KAKAO_IMPORT_ENABLED",
+    "SHELL_V3",
   ]);
 
   // Start autonomous background agent

@@ -974,6 +974,23 @@ export function kakaoImportOpenTo(userId: string): boolean {
   return featureOpenTo(userId, KAKAO_IMPORT_FLAGS);
 }
 
+// Shell v3 (docs/design/redesign-2026-12/shell-ia.md §11): the web / Windows
+// shell with Today · Mail · Calendar, the Assistant as a right-side panel, and
+// Today's "Needs you" list with its one number (GET /api/today/needs-you). OFF
+// by default (repo doctrine). It only means something on top of UNIFIED_HOME,
+// so it is open to nobody while UNIFIED_HOME is off. `cohort` opens it only to
+// ROLLOUT_COHORT_USER_IDS (the founder first, shell-ia.md rollout step 4).
+// While closed /api/today/needs-you answers the default 404 and `/me` reports
+// `user.shellV3: false`. Read per call: a flip needs no redeploy.
+export const SHELL_V3_FLAG = "SHELL_V3";
+export const SHELL_V3_FLAGS = [SHELL_V3_FLAG] as const;
+export function shellV3Live(): boolean {
+  return unifiedHomeEnabled() && flagMode(SHELL_V3_FLAG) !== "off";
+}
+export function shellV3OpenTo(userId: string): boolean {
+  return unifiedHomeEnabled() && featureOpenTo(userId, SHELL_V3_FLAGS);
+}
+
 export function appleLoginEnabled(): boolean {
   return ["true", "1", "yes", "on"].includes(
     (process.env.APPLE_LOGIN_ENABLED ?? "").trim().toLowerCase(),
