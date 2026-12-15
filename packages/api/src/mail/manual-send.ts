@@ -47,6 +47,12 @@ export interface NewMessageInput {
   to: string;
   subject: string;
   body: string;
+  /**
+   * Cc / Bcc (COMPOSE_V2), already validated by the route with
+   * checkExtraRecipients. Absent or empty = the one-recipient send it always was.
+   */
+  cc?: readonly string[];
+  bcc?: readonly string[];
   /** The caller's own LinkedInboxAccount id, or null for the primary inbox. */
   linkedId: string | null;
   /** The answered mail (POST /send with inReplyToEmailId), or null. */
@@ -68,6 +74,17 @@ export type ManualSendOutcome =
  */
 export async function sendNewMessage(input: NewMessageInput): Promise<ManualSendOutcome> {
   const { userId: uid, to, subject, body, linkedId, original } = input;
+  const cc = input.cc ?? [];
+  const bcc = input.bcc ?? [];
+  const hasExtra = cc.length > 0 || bcc.length > 0;
+  // What the receipt covers and what is verified: Cc / Bcc join only when present.
+  const payload = {
+    to,
+    subject,
+    body,
+    ...(cc.length > 0 ? { cc } : {}),
+    ...(bcc.length > 0 ? { bcc } : {}),
+  };
   // The provider is dispatched from the chosen account's row (a linked
   // Outlook or IMAP mailbox has its own surface), and the id rides into the
   // send options so the provider uses THAT account's credentials. The primary
@@ -92,9 +109,7 @@ export async function sendNewMessage(input: NewMessageInput): Promise<ManualSend
     receipt = await openSendReceipt({
       userId: uid,
       route: "send",
-      to,
-      subject,
-      body,
+      ...payload,
       inbox: linkedId ?? "primary",
       emailId: original?.id ?? null,
     });
@@ -107,14 +122,16 @@ export async function sendNewMessage(input: NewMessageInput): Promise<ManualSend
   }
 
   // The exact bytes handed to the provider, verified against the receipt.
-  if (receipt) await verifySendOrRefuse(receipt, uid, { to, subject, body });
+  if (receipt) await verifySendOrRefuse(receipt, uid, payload);
   let result: SendMailResult;
   try {
     result =
-      linkedId || threading
+      linkedId || threading || hasExtra
         ? await actions.sendEmail(uid, to, subject, body, [], {
             ...threading,
             ...(linkedId ? { linkedInboxAccountId: linkedId } : {}),
+            ...(cc.length > 0 ? { cc } : {}),
+            ...(bcc.length > 0 ? { bcc } : {}),
           })
         : await actions.sendEmail(uid, to, subject, body);
   } catch (err) {
@@ -136,7 +153,9 @@ export async function sendNewMessage(input: NewMessageInput): Promise<ManualSend
   if (result && "error" in result) return { kind: "refused", result };
   // Manual send = genuine engagement with this recipient (an importance-graph
   // edge). Only user-initiated routes record this — never the auto-reply path.
-  await recordContactEngagement(uid, to, "outbound");
+  for (const recipient of [to, ...cc, ...bcc]) {
+    await recordContactEngagement(uid, recipient, "outbound");
+  }
   if (original) {
     // The answered mail's reply chip flips to "replied" and its decision-ledger
     // row is stamped REPLIED (lane quality), as POST /:id/reply records them.

@@ -345,6 +345,22 @@ export function bulkUnsubscribeEnabled(): boolean {
 export function bulkUnsubscribeOpenTo(userId: string): boolean {
   return featureOpenTo(userId, BULK_UNSUBSCRIBE_FLAGS);
 }
+// Compose v2 (mobile stage 2b): Cc / Bcc on POST /api/email/send and the
+// recipient autocomplete, GET /api/email/recipients. OFF by default (repo
+// doctrine). While off: /send refuses a non-empty cc or bcc with a 400 and
+// stays the one-recipient send it was, and /recipients answers Fastify's
+// default 404 (darkRouteGate), so the apps hide the fields. "cohort" limits
+// both to ROLLOUT_COHORT_USER_IDS. Read at request time, so a flip needs no
+// redeploy.
+export const COMPOSE_V2_FLAG = "COMPOSE_V2_ENABLED";
+export const COMPOSE_V2_FLAGS = [COMPOSE_V2_FLAG] as const;
+/** Not off: the /recipients route exists (who may use it is composeV2OpenTo). */
+export function composeV2Enabled(): boolean {
+  return flagMode(COMPOSE_V2_FLAG) !== "off";
+}
+export function composeV2OpenTo(userId: string): boolean {
+  return featureOpenTo(userId, COMPOSE_V2_FLAGS);
+}
 // The drive: a metadata index of files across sources — step D2 of
 // docs/providers/unified-platform-plan.md. OFF by default (repo doctrine). While
 // off: every /api/drive route answers Fastify's default 404 (darkRouteGate), and

@@ -64,6 +64,9 @@ export interface HeldNewMessagePayload {
   subject: string;
   body: string;
   originalEmailId: string | null;
+  /** COMPOSE_V2 Cc / Bcc; absent on rows held before it (and on one-recipient sends). */
+  cc?: string[];
+  bcc?: string[];
 }
 
 /** What a held /compose stores; attachments as base64 (cleared once terminal). */
@@ -239,6 +242,8 @@ async function executeHeld(row: {
         to: p.to,
         subject: p.subject,
         body: p.body,
+        cc: p.cc,
+        bcc: p.bcc,
         linkedId,
         original,
       }),

@@ -98,13 +98,29 @@ export const RECEIPT_SCHEMA_VERSION = "v1" as const;
  * verification at execute time. Body and subject get NFC normalization
  * so composed/decomposed Unicode (Korean, in particular) hashes the same.
  */
-export function sendEmailPayloadHash(input: { to: string; subject: string; body: string }): string {
+export function sendEmailPayloadHash(input: {
+  to: string;
+  subject: string;
+  body: string;
+  cc?: readonly string[];
+  bcc?: readonly string[];
+}): string {
+  const address = (a: string) => a.normalize("NFC").trim().toLowerCase();
+  // Cc / Bcc (COMPOSE_V2) join the hash only when a send has them, as sorted
+  // normalized lists: every one-recipient hash stays byte-identical, and a
+  // recipient added, dropped or moved between Cc and Bcc changes the hash.
+  const extra = (list: readonly string[] | undefined) =>
+    list && list.length > 0 ? [...new Set(list.map(address))].sort() : null;
+  const cc = extra(input.cc);
+  const bcc = extra(input.bcc);
   const canonical = {
     v: RECEIPT_SCHEMA_VERSION,
     action: "send_email" as const,
-    to: input.to.normalize("NFC").trim().toLowerCase(),
+    to: address(input.to),
     subject: input.subject.normalize("NFC"),
     body: input.body.normalize("NFC"),
+    ...(cc ? { cc } : {}),
+    ...(bcc ? { bcc } : {}),
   };
   return crypto.createHash("sha256").update(JSON.stringify(canonical)).digest("hex");
 }

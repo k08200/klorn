@@ -317,6 +317,7 @@ try {
   // it only sends what a user already sent. Never rejects.
   startSendQueue();
   reportRolloutCohort([
+    "COMPOSE_V2_ENABLED",
     "DRIVE_ENABLED",
     "KLORN_DRIVE_ENABLED",
     "GOOGLE_DRIVE_ENABLED",

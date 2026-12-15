@@ -27,6 +27,7 @@ import { requireAppAccess, requireEntitled } from "../billing/entitlement-guard.
 import { planHasFeature } from "../billing/stripe.js";
 import {
   bulkUnsubscribeEnabled,
+  composeV2Enabled,
   laneReadsEnabled,
   MULTI_INBOX_SYNC_ENABLED,
   providerInboxSelectorEnabled,
@@ -133,6 +134,7 @@ import { registerEmailOutboxRoutes } from "./email-outbox.js";
 import { registerEmailRepliesRoutes } from "./email-replies.js";
 import { registerEmailRulesRoutes } from "./email-rules.js";
 import { registerEmailSenderLabelRoutes } from "./email-sender-labels.js";
+import { emailRecipientsRoutes } from "./email-recipients.js";
 import { emailSubscriptionsRoutes } from "./email-subscriptions.js";
 import { registerEmailWaitingRoutes } from "./email-waiting.js";
 import { laneThreadsUserLimit, replyIfQueryTimedOut } from "./lane-read-guards.js";
@@ -808,6 +810,8 @@ export async function emailRoutes(app: FastifyInstance) {
   // A child plugin (not a register* call) so its dark-route gate wraps only
   // these routes; it inherits the auth + app-access hooks above.
   await app.register(emailSubscriptionsRoutes({ gate: bulkUnsubscribeEnabled }));
+  // Recipient autocomplete (COMPOSE_V2): its own child plugin for the same reason.
+  await app.register(emailRecipientsRoutes({ gate: composeV2Enabled }));
 
   // ─── Sync & List Emails ───────────────────────────────────────────────
   // GET /api/email?filter=unread|urgent|reply-needed|attachments|candidates&search=keyword&category=billing&page=1
