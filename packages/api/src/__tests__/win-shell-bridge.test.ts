@@ -1,0 +1,440 @@
+// Pins apps/desktop-win/src-tauri/src/bridge.js — the script the Windows
+// shell injects into every Klorn window (bridge.rs) — and the seams between
+// the Rust shell and the web app it wraps: the API origin the page's CSP
+// allows, the Quick Ask preference key of Settings, the title bar geometry
+// the native Snap Layouts overlay mirrors, and the commands each window's
+// capability grants. The script itself is run in a vm sandbox with stubbed
+// browser globals, so the exact file that ships is what is tested.
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { runInNewContext } from "node:vm";
+import { describe, expect, it, vi } from "vitest";
+
+const ROOT = resolve(__dirname, "../../../..");
+const readLf = (path: string) => readFileSync(resolve(ROOT, path), "utf8").replace(/\r\n/g, "\n");
+const SHELL = "apps/desktop-win/src-tauri";
+const BRIDGE_JS = readLf(`${SHELL}/src/bridge.js`);
+const BRIDGE_RS = readLf(`${SHELL}/src/bridge.rs`);
+const CHROME_RS = readLf(`${SHELL}/src/chrome.rs`);
+const MAIN_RS = readLf(`${SHELL}/src/main.rs`);
+const BUILD_RS = readLf(`${SHELL}/build.rs`);
+const capability = (name: string) =>
+  JSON.parse(readLf(`${SHELL}/capabilities/${name}.json`)) as {
+    windows: string[];
+    remote: { urls: string[] };
+    permissions: (string | { identifier: string })[];
+  };
+
+interface Pure {
+  trayPayload: (
+    needsYou: unknown,
+    next: unknown,
+    formatTime: (iso: string) => string,
+  ) => {
+    count: number | null;
+    events: { title: string; when: string; inProgress: boolean; joinUrl: string | null }[];
+  };
+  pickJoin: (next: unknown, nowMs: number) => { id: string } | null;
+  popoutTarget: (pathname: string) => string | null;
+  isPopoutKey: (e: unknown) => boolean;
+  titlebarCss: (t: { height: number; captionWidth: number }) => string;
+}
+
+interface Shell {
+  role: string;
+  os: string;
+  dispatch: (name: string, detail: unknown) => void;
+  on: (name: string, fn: (detail: unknown) => void) => () => void;
+  setSettings: (patch: unknown) => Promise<unknown>;
+  openPopout: (id: string) => Promise<unknown>;
+  quickHide: () => Promise<unknown>;
+  quickHandoff: (id?: string | null) => Promise<unknown>;
+  pure: Pure;
+}
+
+interface Env {
+  role?: "main" | "quick" | "reader";
+  chrome?: "system" | "mica" | "custom";
+  origin?: string;
+  stored?: Record<string, string>;
+  /** The document has a body already (the title bar mounts at once). */
+  body?: boolean;
+}
+
+interface FakeNode {
+  tag: string;
+  attrs: Record<string, string>;
+  children: FakeNode[];
+  listeners: Record<string, () => void>;
+  className: string;
+  textContent: string;
+  setAttribute: (k: string, v: string) => void;
+  appendChild: (child: FakeNode) => void;
+  replaceChildren: (...children: FakeNode[]) => void;
+  addEventListener: (type: string, fn: () => void) => void;
+  classList: { toggle: (name: string, on: boolean) => void };
+}
+
+/** Just enough of an element for the custom title bar. */
+function node(tag: string): FakeNode {
+  const n: FakeNode = {
+    tag,
+    attrs: {},
+    children: [],
+    listeners: {},
+    className: "",
+    textContent: "",
+    setAttribute: (k, v) => {
+      n.attrs[k] = v;
+    },
+    appendChild: (child) => {
+      n.children.push(child);
+    },
+    replaceChildren: (...children) => {
+      n.children = children;
+    },
+    addEventListener: (type, fn) => {
+      n.listeners[type] = fn;
+    },
+    classList: { toggle: () => {} },
+  };
+  return n;
+}
+
+const walk = (n: FakeNode): FakeNode[] => [n, ...n.children.flatMap(walk)];
+
+/** Run bridge.js against fake globals, as the shell would inject it. */
+function load(env: Env = {}) {
+  const attrs: Record<string, string> = {};
+  const listeners = new Map<string, ((event: unknown) => void)[]>();
+  const invoke = vi.fn((_cmd: string, _args?: unknown) => Promise.resolve(null));
+  const stored = env.stored ?? {};
+  class FakeEvent {
+    type: string;
+    detail: unknown;
+    constructor(type: string, init?: { detail?: unknown }) {
+      this.type = type;
+      this.detail = init?.detail;
+    }
+  }
+  const window: Record<string, unknown> = {
+    location: { origin: env.origin ?? "https://app.klorn.ai", pathname: "/today" },
+    localStorage: { getItem: (key: string) => stored[key] ?? null },
+    __TAURI_INTERNALS__: { invoke },
+    addEventListener: (type: string, fn: (event: unknown) => void) => {
+      listeners.set(type, [...(listeners.get(type) ?? []), fn]);
+    },
+    removeEventListener: (type: string, fn: (event: unknown) => void) => {
+      listeners.set(
+        type,
+        (listeners.get(type) ?? []).filter((f) => f !== fn),
+      );
+    },
+    dispatchEvent: (event: { type: string }) => {
+      for (const fn of listeners.get(event.type) ?? []) fn(event);
+      return true;
+    },
+  };
+  const body = node("body");
+  const document = {
+    documentElement: {
+      setAttribute: (k: string, v: string) => (attrs[k] = v),
+      appendChild: () => {},
+    },
+    body: env.body ? body : null,
+    head: null,
+    createElement: (tag: string) => node(tag),
+    createElementNS: (_ns: string, tag: string) => node(tag),
+    getElementById: () => null,
+    addEventListener: () => {},
+  };
+  const config = {
+    version: "0.4.0",
+    role: env.role ?? "main",
+    appOrigin: "https://app.klorn.ai",
+    apiOrigin: "https://klorn-api.onrender.com",
+    chrome: env.chrome ?? "system",
+    trayUpNext: true,
+    toastActions: false,
+    titlebar: {
+      height: 48,
+      captionWidth: 46,
+      search: "Search Klorn",
+      minimize: "Minimize",
+      maximize: "Maximize",
+      restore: "Restore",
+      close: "Close",
+      label: "Title bar",
+    },
+  };
+  const source = `${BRIDGE_JS.trimEnd().replace(/;$/, "")}(${JSON.stringify(config)});`;
+  runInNewContext(source, {
+    window,
+    document,
+    CustomEvent: FakeEvent,
+    MutationObserver: class {},
+    setTimeout: () => 0,
+    setInterval: () => 0,
+    fetch: () => Promise.reject(new Error("offline")),
+  });
+  const shell = window.__klornShell as Shell;
+  return { shell, attrs, invoke, window, source, body };
+}
+
+const pure = load().shell.pure;
+
+describe("bridge.js — the stamps and the public object", () => {
+  it("stamps the shell, the OS and the window's role", () => {
+    expect(load({ role: "quick" }).attrs).toEqual({
+      "data-shell": "tauri",
+      "data-os": "win",
+      "data-win-role": "quick",
+    });
+    expect(load({ role: "main", chrome: "custom" }).attrs["data-win-chrome"]).toBe("custom");
+    expect(load({ role: "main", chrome: "mica" }).attrs["data-win-chrome"]).toBeUndefined();
+  });
+
+  it("exposes a frozen, non-writable __klornShell once", () => {
+    const { shell, window, source } = load({ role: "reader" });
+    expect(shell.role).toBe("reader");
+    expect(shell.os).toBe("win");
+    expect(Object.isFrozen(shell)).toBe(true);
+    const descriptor = Object.getOwnPropertyDescriptor(window, "__klornShell");
+    expect(descriptor?.writable).toBe(false);
+    expect(descriptor?.configurable).toBe(false);
+    // A second injection (a reload of the same document) changes nothing.
+    runInNewContext(source, { window, document: { documentElement: null } });
+    expect(window.__klornShell).toBe(shell);
+  });
+
+  it("routes the window commands to the shell's own IPC names", async () => {
+    const { shell, invoke } = load({ role: "quick" });
+    await shell.quickHide();
+    await shell.quickHandoff("c0a8-12");
+    await shell.quickHandoff();
+    await shell.openPopout("mail-1");
+    expect(invoke.mock.calls).toEqual([
+      ["quick_hide", {}],
+      ["quick_handoff", { conversation: "c0a8-12" }],
+      ["quick_handoff", { conversation: null }],
+      ["open_popout", { kind: "mail", id: "mail-1" }],
+    ]);
+  });
+
+  it("raises shell events as klorn-shell:<name> DOM events", () => {
+    const { shell } = load({ role: "quick" });
+    const seen: unknown[] = [];
+    const off = shell.on("quick-open", (detail) => seen.push(detail));
+    shell.dispatch("quick-open", null);
+    off();
+    shell.dispatch("quick-open", 2);
+    expect(seen).toEqual([null]);
+  });
+});
+
+describe("bridge.js — the custom title bar", () => {
+  it("draws search and three labelled caption buttons that drive the shell", () => {
+    const { body, invoke, shell } = load({ role: "main", chrome: "custom", body: true });
+    const bar = body.children[0];
+    expect(bar.attrs.id).toBe("klorn-titlebar");
+    expect(bar.attrs.role).toBe("group");
+    expect(bar.attrs["aria-label"]).toBe("Title bar");
+    const buttons = walk(bar).filter((n) => n.tag === "button");
+    expect(buttons.map((b) => b.attrs["aria-label"] ?? b.attrs["aria-keyshortcuts"])).toEqual([
+      "Control+K",
+      "Minimize",
+      "Maximize",
+      "Close",
+    ]);
+    for (const b of buttons.slice(1)) b.listeners.click();
+    expect(invoke.mock.calls).toEqual([
+      ["chrome_control", { action: "minimize" }],
+      ["chrome_control", { action: "toggleMaximize" }],
+      ["chrome_control", { action: "close" }],
+    ]);
+    // Maximized, the middle button says Restore.
+    shell.dispatch("window-state", { maximized: true });
+    expect(buttons[2].attrs["aria-label"]).toBe("Restore");
+  });
+
+  it("is drawn only in the main window with the custom frame", () => {
+    expect(load({ role: "main", chrome: "mica", body: true }).body.children).toEqual([]);
+    expect(load({ role: "quick", chrome: "custom", body: true }).body.children).toEqual([]);
+  });
+});
+
+describe("bridge.js — the Quick Ask preference of Settings", () => {
+  it("applies the stored choice on load, in the main window on the app origin only", () => {
+    const off = load({ role: "main", stored: { "klorn.quickAsk.enabled": "0" } });
+    expect(off.invoke).toHaveBeenCalledWith("set_shell_settings", {
+      patch: { quickAskEnabled: false },
+    });
+    expect(load({ role: "main" }).invoke).not.toHaveBeenCalled();
+    expect(
+      load({ role: "quick", stored: { "klorn.quickAsk.enabled": "0" } }).invoke,
+    ).not.toHaveBeenCalled();
+    expect(
+      load({ origin: "https://evil.example", stored: { "klorn.quickAsk.enabled": "0" } }).invoke,
+    ).not.toHaveBeenCalled();
+  });
+
+  it("follows the Settings switch's event", () => {
+    const { window, invoke } = load({ role: "main" });
+    const dispatch = window.dispatchEvent as (e: unknown) => void;
+    dispatch({ type: "klorn:quick-ask-pref", detail: { enabled: true } });
+    dispatch({ type: "klorn:quick-ask-pref", detail: { enabled: "yes" } });
+    expect(invoke.mock.calls).toEqual([
+      ["set_shell_settings", { patch: { quickAskEnabled: true } }],
+    ]);
+  });
+
+  it("uses the web app's own key and event name", () => {
+    const prefs = readLf("packages/web/src/app/settings/_sections/v3/app-prefs.ts");
+    const key = /QUICK_ASK_STORAGE_KEY = "([^"]+)"/.exec(prefs)?.[1];
+    const event = /QUICK_ASK_EVENT = "([^"]+)"/.exec(prefs)?.[1];
+    expect(BRIDGE_JS).toContain(`var QUICK_ASK_KEY = "${key}";`);
+    expect(BRIDGE_JS).toContain(`var QUICK_ASK_EVENT = "${event}";`);
+    expect(readLf(`${SHELL}/src/settings.rs`)).toContain(`localStorage.setItem(\\"${key}\\"`);
+  });
+});
+
+describe("bridge.js — pure helpers", () => {
+  it("pops out only a mail reader path", () => {
+    expect(pure.popoutTarget("/email/cm3abc_9-Z")).toBe("cm3abc_9-Z");
+    expect(pure.popoutTarget("/email/a/b")).toBeNull();
+    expect(pure.popoutTarget("/email/")).toBeNull();
+    expect(pure.popoutTarget("/today")).toBeNull();
+    expect(pure.popoutTarget(`/email/${"a".repeat(65)}`)).toBeNull();
+  });
+
+  it("takes Ctrl+O and nothing else as the pop-out key", () => {
+    const key = (over: Record<string, unknown>) => ({
+      key: "o",
+      ctrlKey: true,
+      altKey: false,
+      shiftKey: false,
+      metaKey: false,
+      ...over,
+    });
+    expect(pure.isPopoutKey(key({}))).toBe(true);
+    expect(pure.isPopoutKey(key({ key: "O" }))).toBe(true);
+    expect(pure.isPopoutKey(key({ shiftKey: true }))).toBe(false);
+    expect(pure.isPopoutKey(key({ ctrlKey: false }))).toBe(false);
+    expect(pure.isPopoutKey(key({ altKey: true }))).toBe(false);
+    expect(pure.isPopoutKey(key({ key: "p" }))).toBe(false);
+  });
+
+  it("builds the tray feed from the one needs-you count and two events", () => {
+    const time = (iso: string) => `at ${iso.slice(11, 16)}`;
+    const next = {
+      events: [
+        {
+          title: "Standup",
+          startTime: "2026-12-16T09:00:00Z",
+          inProgress: true,
+          joinUrl: "https://meet.google.com/x",
+        },
+        { title: "1:1", startTime: "2026-12-16T10:00:00Z", inProgress: false, joinUrl: null },
+        { title: "Review", startTime: "2026-12-16T11:00:00Z" },
+        { title: 3, startTime: "2026-12-16T12:00:00Z" },
+      ],
+    };
+    expect(pure.trayPayload({ needsYouCount: 4 }, next, time)).toEqual({
+      count: 4,
+      events: [
+        { title: "Standup", when: "", inProgress: true, joinUrl: "https://meet.google.com/x" },
+        { title: "1:1", when: "at 10:00", inProgress: false, joinUrl: null },
+      ],
+    });
+    for (const bad of [
+      null,
+      {},
+      { needsYouCount: -1 },
+      { needsYouCount: 1.5 },
+      { needsYouCount: "3" },
+    ]) {
+      expect(pure.trayPayload(bad, null, time)).toEqual({ count: null, events: [] });
+    }
+  });
+
+  it("joins only a meeting under way or starting within 15 minutes, with a link", () => {
+    const now = Date.parse("2026-12-16T09:00:00Z");
+    const at = (min: number) => new Date(now + min * 60_000).toISOString();
+    const ev = (id: string, start: number, end: number, extra: Record<string, unknown> = {}) => ({
+      id,
+      startTime: at(start),
+      endTime: at(end),
+      joinUrl: "https://zoom.us/j/1",
+      inProgress: false,
+      ...extra,
+    });
+    expect(pure.pickJoin({ events: [ev("soon", 10, 40)] }, now)?.id).toBe("soon");
+    expect(pure.pickJoin({ events: [ev("later", 20, 50)] }, now)).toBeNull();
+    expect(pure.pickJoin({ events: [ev("on", -10, 20, { inProgress: true })] }, now)?.id).toBe(
+      "on",
+    );
+    expect(pure.pickJoin({ events: [ev("over", -40, -5, { inProgress: true })] }, now)).toBeNull();
+    expect(pure.pickJoin({ events: [ev("nolink", 5, 30, { joinUrl: null })] }, now)).toBeNull();
+    expect(pure.pickJoin(null, now)).toBeNull();
+  });
+
+  it("styles the custom title bar to the native overlay's geometry, AA, and forced colours", () => {
+    const css = pure.titlebarCss({ height: 48, captionWidth: 46 });
+    expect(css).toContain("--klorn-titlebar-h:48px");
+    expect(css).toContain("width:46px;height:48px");
+    expect(css).toContain("background:#F3F3F3;color:#1A1A1A");
+    expect(css).toContain("background:#202020;color:#FFFFFF");
+    expect(css).toContain("@media (forced-colors:active)");
+    expect(css).toContain("prefers-reduced-motion:no-preference");
+    expect(css).toContain(":focus-visible");
+    // The 44px hit area of the search control (WCAG 2.5.8 target size).
+    expect(css).toContain(".kt-search{height:44px");
+    // The Snap Layouts overlay (chrome.rs) places itself from the same numbers.
+    expect(CHROME_RS).toContain("pub const CAPTION_W: i32 = 46;");
+    expect(CHROME_RS).toContain("pub const TITLEBAR_H: i32 = 48;");
+  });
+});
+
+describe("the shell's seams with the web app", () => {
+  it("calls the API origin the production page's CSP allows", () => {
+    const origin = /pub const API_ORIGIN: &str = "([^"]+)";/.exec(BRIDGE_RS)?.[1];
+    expect(origin).toBe("https://klorn-api.onrender.com");
+    expect(readLf("packages/web/next.config.ts")).toContain(`"${origin}"`);
+  });
+
+  it("registers exactly the commands it declares, and each window gets only its own", () => {
+    const declared = [...BUILD_RS.matchAll(/^\s+"([a-z_]+)",$/gm)].map((m) => m[1]).sort();
+    const handlerBlock = /generate_handler!\[([\s\S]*?)\]/.exec(MAIN_RS)?.[1] ?? "";
+    const registered = [...handlerBlock.matchAll(/::([a-z_]+)/g)].map((m) => m[1]).sort();
+    expect(registered).toEqual(declared);
+
+    const grants = (name: string) =>
+      capability(name)
+        .permissions.map((p) => (typeof p === "string" ? p : p.identifier))
+        .filter((p) => p.startsWith("allow-"))
+        .sort();
+    expect(grants("default")).toEqual([
+      "allow-chrome-control",
+      "allow-get-shell-settings",
+      "allow-open-popout",
+      "allow-set-shell-settings",
+      "allow-set-tray-state",
+      "allow-show-banner",
+      "allow-toast-action-result",
+    ]);
+    expect(grants("quick")).toEqual(["allow-quick-handoff", "allow-quick-hide"]);
+    expect(grants("reader")).toEqual([]);
+    for (const name of ["default", "quick", "reader"]) {
+      const cap = capability(name);
+      expect(cap.remote.urls).toEqual(["https://app.klorn.ai"]);
+      const all = cap.permissions.map((p) => (typeof p === "string" ? p : p.identifier));
+      // No page may create windows, run programs or touch files.
+      expect(all.some((p) => /create-webview|shell:|fs:|process:|global-shortcut:/.test(p))).toBe(
+        false,
+      );
+    }
+    expect(capability("default").windows).toEqual(["main"]);
+    expect(capability("quick").windows).toEqual(["quick"]);
+    expect(capability("reader").windows).toEqual(["reader-*"]);
+  });
+});
