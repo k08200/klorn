@@ -18,6 +18,18 @@ struct AssistantPanel: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
+        Group {
+            // CHAT_PANEL_V2 (chat-assistant.md E1–E3): the redesigned panel.
+            if model.assistantV2.isOn {
+                AssistantPanelV2(store: model.assistantV2)
+            } else {
+                legacyPanel
+            }
+        }
+        .task { if !Theme.isRenderingOffscreen { await model.assistantV2.refreshFeatures() } }
+    }
+
+    private var legacyPanel: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
             // The anchor line: what the assistant is looking at with
