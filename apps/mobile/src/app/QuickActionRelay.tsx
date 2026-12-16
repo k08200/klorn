@@ -28,6 +28,9 @@ export function QuickActionRelay() {
           case "urgent":
             navigate({ name: "mail", lane: "PUSH" });
             return;
+          case "calendar":
+            navigate({ name: "calendar" });
+            return;
         }
       }),
     [navigate],

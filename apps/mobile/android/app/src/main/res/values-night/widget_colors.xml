@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dark tokens (surface-card, ink, ink-mid in dark mode). -->
+<resources>
+    <color name="widget_surface">#141416</color>
+    <color name="widget_ink">#F4F4F6</color>
+    <color name="widget_ink_mid">#A2A2AD</color>
+    <color name="widget_push">#FDA4AF</color>
+</resources>

@@ -77,6 +77,19 @@
 
         </activity>
 
+        <!-- Home screen widget (stage 3): PUSH mail · next meeting · approvals,
+             numbers and a start time only (widget/KlornWidgetProvider). -->
+        <receiver
+            android:name=".widget.KlornWidgetProvider"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/klorn_widget_info" />
+        </receiver>
+
         <!-- FCM notification messages (no channel of their own) land on the PUSH
              channel the app creates at launch (src/platform/local-notify.ts,
              importance high). Data-only messages are posted with action buttons
