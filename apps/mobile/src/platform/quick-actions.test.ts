@@ -3,10 +3,11 @@ import { oneShot } from "../app/requests";
 import { parseQuickAction } from "./quick-actions";
 
 describe("parseQuickAction", () => {
-  it("reads the three long-press actions", () => {
+  it("reads the long-press and Siri actions", () => {
     expect(parseQuickAction("ai.klorn.app://quick/compose")).toBe("compose");
     expect(parseQuickAction("ai.klorn.app://quick/approvals")).toBe("approvals");
     expect(parseQuickAction("ai.klorn.app://quick/search")).toBe("search");
+    expect(parseQuickAction("ai.klorn.app://quick/urgent")).toBe("urgent");
   });
 
   it("ignores everything else", () => {

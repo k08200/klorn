@@ -45,6 +45,13 @@ test("Search opens the search sheet", async ({ page }) => {
   await expect(sheet.getByRole("searchbox")).toBeVisible();
 });
 
+test("Siri's \"what's urgent\" opens Mail on the PUSH lane", async ({ page }) => {
+  await phone(page, "/calendar");
+  await quick(page, "urgent");
+  await expect(page).toHaveURL(/\/mail\?lane=PUSH/);
+  await expect(page.getByRole("tab", { name: /PUSH/, selected: true })).toBeVisible();
+});
+
 test("an unknown action does nothing", async ({ page }) => {
   await phone(page, "/calendar");
   await quick(page, "send");

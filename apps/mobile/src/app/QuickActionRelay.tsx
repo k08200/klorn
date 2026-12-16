@@ -1,7 +1,7 @@
 /**
- * Long-press app-icon actions (platform/quick-actions.ts) → the app: New mail
- * opens Mail's composer, Approvals the approval list, Search the search
- * sheet. Mounted once while signed in, under the app lock, so an action taken
+ * Long-press app-icon actions and Siri phrases (platform/quick-actions.ts) →
+ * the app: New mail opens Mail's composer, Approvals the approval list,
+ * Search the search sheet, "What's urgent" Mail on the PUSH lane. Mounted once while signed in, under the app lock, so an action taken
  * on a locked app lands once it is unlocked. Renders nothing.
  */
 import { useEffect } from "react";
@@ -24,6 +24,9 @@ export function QuickActionRelay() {
             return;
           case "search":
             searchRequest.request();
+            return;
+          case "urgent":
+            navigate({ name: "mail", lane: "PUSH" });
             return;
         }
       }),
