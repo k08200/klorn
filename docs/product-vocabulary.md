@@ -66,6 +66,7 @@ drive answers for the person. Localized as on the Mac: "Klorn 드라이브" (ko)
 | **Assistant panel** | The conversation panel that opens on the right of any screen (Ctrl/⌘+J, the toolbar button; a full page on phones). "Assistant" stays the name of the AI itself. Replaces the Assistant nav section behind `SHELL_V3`. | Every desktop screen; phone tab "Assistant" | A nav section, Approvals, or agent mode. |
 | **Plan & usage** | One Settings screen for the plan, billing and AI usage. Extends "Plan and billing"; replaces the separate Billing and Usage pages behind `SHELL_V3`. | Settings → Plan & usage (`/settings/plan`) | **Subscriptions** (mailing lists in Mail). |
 | **Chats** | The user's past conversations with the Assistant: pin, search, rename, delete, the same list on every platform. | The Assistant panel's conversation list | **Activity** / its History view (what Klorn did), or Approvals. |
+| **Account name** | The user's own short name for one connected mail account ("Work", "Naver"), at most 24 characters. Asked once at first run, edited in Settings → Accounts. With none set the account goes by its Gmail local part, or by its provider's name. | First run ("Name your accounts", `SHELL_V3`), Settings → Accounts → "Account names", and wherever the account is shown | An account switcher, or a colour tag. Labels only (README §2.1). |
 
 ## The lanes
 

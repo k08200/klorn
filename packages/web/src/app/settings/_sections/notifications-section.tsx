@@ -17,7 +17,11 @@ import { PANEL, SECTION_TITLE } from "./shared";
 import { useAutomationConfig } from "./use-automation-config";
 import { usePush } from "./use-push";
 
-export function NotificationsSection() {
+/**
+ * `launchAtLogin` false: SHELL_V3 moves "Start at sign-in" to Keyboard & app
+ * (shell-ia.md §6.1), so the row is not shown twice.
+ */
+export function NotificationsSection({ launchAtLogin = true }: { launchAtLogin?: boolean }) {
   const config = useAutomationConfig();
   const displayZone = useDisplayTimeZone();
   const { pushStatus, enablePush, disablePush } = usePush();
@@ -224,7 +228,7 @@ export function NotificationsSection() {
             <Button onClick={enablePush}>{t("settings.turnOn")}</Button>
           )}
         </div>
-        <LaunchAtLoginRow />
+        {launchAtLogin && <LaunchAtLoginRow />}
 
         {/* Granular Notification Preferences */}
         <div className="p-5 space-y-3">

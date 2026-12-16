@@ -17,9 +17,11 @@ import { homePath } from "../../../lib/home";
 import { useT } from "../../../lib/i18n";
 import { type ConnectResult, takeConnectResult } from "../../../lib/onboarding-return";
 import { useConnectedAccounts } from "../../../lib/use-connected-accounts";
+import { shellV3Enabled } from "../../settings/shell-v3";
 import { ConnectStep } from "./connect-step";
 import { FinishStep } from "./finish-step";
-import { STEPS, type Step } from "./model";
+import { type Step, stepsFor } from "./model";
+import { NameStep } from "./name-step";
 import { ReviewStepV2 } from "./review-step";
 import { SyncStep } from "./sync-step";
 
@@ -28,6 +30,7 @@ const ACCOUNTS_ROUTE = "/settings/accounts";
 
 const STEP_LABEL_KEY: ReadonlyMap<Step, string> = new Map([
   ["connect", "onboardingV2.steps.connect"],
+  ["name", "firstRun.steps.name"],
   ["sync", "onboardingV2.steps.sync"],
   ["review", "onboardingV2.steps.review"],
   ["finish", "onboardingV2.steps.finish"],
@@ -35,6 +38,8 @@ const STEP_LABEL_KEY: ReadonlyMap<Step, string> = new Map([
 
 export function OnboardingV2() {
   const { user } = useAuth();
+  // SHELL_V3 adds the "name" step after connect (shell-ia.md §11 S6).
+  const shellV3 = shellV3Enabled(user);
   const accounts = useConnectedAccounts();
   const [step, setStep] = useState<Step>("connect");
   const [returned, setReturned] = useState<ConnectResult | null>(null);
@@ -79,7 +84,7 @@ export function OnboardingV2() {
     <div className="mx-auto flex min-h-[calc(100dvh-3.5rem)] w-full max-w-2xl flex-col px-4 py-8 md:py-14">
       <header className="mb-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <p className="text-role-label font-semibold tracking-wide text-ink">Klorn</p>
-        <StepTrail step={step} />
+        <StepTrail step={step} shellV3={shellV3} />
       </header>
 
       <div ref={frameRef} className="flex-1 [word-break:keep-all]">
@@ -88,10 +93,11 @@ export function OnboardingV2() {
             accounts={accounts}
             returned={returned}
             onDismissReturned={() => setReturned(null)}
-            onContinue={() => setStep("sync")}
+            onContinue={() => setStep(shellV3 ? "name" : "sync")}
             onSkip={leave}
           />
         )}
+        {step === "name" && <NameStep onContinue={() => setStep("sync")} />}
         {step === "sync" && (
           <SyncStep
             accounts={accounts.accounts}
@@ -113,12 +119,13 @@ export function OnboardingV2() {
   );
 }
 
-function StepTrail({ step }: { step: Step }) {
+function StepTrail({ step, shellV3 }: { step: Step; shellV3: boolean }) {
   const { t } = useT();
-  const current = STEPS.indexOf(step);
+  const steps = stepsFor(shellV3);
+  const current = steps.indexOf(step);
   return (
     <ol aria-label={t("onboardingV2.steps.label")} className="flex items-center gap-3">
-      {STEPS.map((name, index) => {
+      {steps.map((name, index) => {
         const active = index === current;
         const done = index < current;
         return (
