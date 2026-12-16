@@ -390,7 +390,8 @@
       "snippet": "Reminder: the remaining DD documents are due this Friday.",
       "labels": [],
       "receivedAt": "2026-06-01T14:10:00.000Z",
-      "label": "PUSH"
+      "label": "PUSH",
+      "labelV2": "QUEUE"
     },
     {
       "id": "eval-037",

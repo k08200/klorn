@@ -12,7 +12,7 @@ regression-test the judge. It is NOT the founder's private ground truth (that
 file is gitignored and never leaves the machine) — it encodes the same locked
 mental model. It was a 50-item, 4-tier set at introduction; #1134 dual-labelled
 it for v2 and grew it to 56, and #1138 made v2 the default, so the live label
-distribution is **14 QUEUE / 13 PUSH / 12 SILENT / 13 INFO / 4 MEETING** (three receipts moved QUEUE → INFO on 2026-11-04; see "Labels reconciled" in the P1 section):
+distribution is **15 QUEUE / 12 PUSH / 12 SILENT / 13 INFO / 4 MEETING** (three receipts moved QUEUE → INFO on 2026-11-04, and eval-036 "due Friday" PUSH → QUEUE on 2026-12-16; see "Labels reconciled" in the P1 section):
 
 - **QUEUE** is the default ("I'll look at this on my own schedule")
 - **SILENT** is narrow: clear marketing/promo only
@@ -678,6 +678,33 @@ Not changed: eval-048 "Accepted: Roadmap sync" (an RSVP notice, `labelV2` QUEUE)
 Effect:
 - Gate labels: 14 QUEUE / 13 INFO (were 17 / 10). Real labels: 17 QUEUE / 11 INFO (24 / 4 on 2026-10-31; 28 / 0 before P1).
 - The CI gate measures Claude Haiku on v2. The relabel moves only its overall accuracy (50–52/56, above the 80% floor); PUSH recall and SILENT precision do not depend on these labels. The deterministic no-LLM test (`judge-eval-set.test.ts`) still passes.
+
+**3. eval-036 "Due diligence docs due Friday" → QUEUE (2026-12-16).** `label` stays PUSH; `labelV2` is QUEUE.
+
+The PUSH label contradicted every rule the judge is held to:
+
+- The v2 prompt scores urgency *"1.0 = today / time-bound; 0.5 = this week"* (`src/judge/poc-judge.ts`). PUSH needs urgency ≥ 0.70 (`src/judge/tier-policy.ts`). The mail was received on a Monday and is due on Friday, four days later.
+- The ontology defines PUSH as *"needs a human within hours"* (`docs/design/tier-ontology-v2.md`).
+- Attention engine v3 already records the item as QUEUE under every policy variant, because the ask is due more than 24h out (`docs/design/attention-engine-v3.md`, P3 policy notes). The facts set labels its due `later` (`facts/synthetic-facts.json`).
+- It was the only one of the 13 PUSH items with a clock beyond 24h. The other 12 say today, tomorrow, EOD, ASAP, or describe an outage.
+
+Haiku followed the rubric and scored it urgency 0.6 → QUEUE. It did that in 104 of 163 recorded gate attempts (2026-11-08 to 12-16; 89% of attempts after 11-28). The gate counted each of those as a missed urgent mail.
+
+What the gate looked like before the relabel:
+
+- PUSH n=13 allows one miss. Every PUSH miss in those 163 attempts was eval-036 (104) or eval-039 "Wire confirmation needed today" (35).
+- 27 attempts missed both, and the floor failed. 20 of 143 runs failed their first attempt, all of them after 11-28.
+- Re-scored with this label, 0 of the 163 attempts fail the PUSH floor. Overall accuracy stays at 49–52/56.
+
+The floor is unchanged. With PUSH n=12, the 0.90 floor still allows exactly one miss (11/12 = 91.7%).
+
+Not changed: **eval-039 stays PUSH.** It is due the same day and the model agrees (urgency 0.9 in every miss). The miss is the PUSH branch's confidence gate: Haiku grades itself 0.6 there. The `v2 calibration on urgent items` table above shows the same shape. The tier rule was not loosened, for three reasons:
+
+- Production PUSH volume rose from 5–8 to about 23 a week after 11-28.
+- Only about 5% of PUSH alerts get a reaction within 4 hours.
+- Mail that was urgent but held back by confidence is 0–5 a week.
+
+A lower confidence bar would add interrupts where they are already mostly ignored. eval-039 therefore remains the gate's one allowed miss. A run that misses it and any other urgent item still fails.
 
 ### Conclusion: what P2 and P3 should adopt
 
