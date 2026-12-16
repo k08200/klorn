@@ -655,9 +655,7 @@
       "labels": {
         "addressedTo": "me_direct",
         "asksPresent": true,
-        "askKinds": [
-          "provide"
-        ],
+        "askKinds": ["provide"],
         "due": "within24h",
         "transaction": null,
         "risk": []
@@ -668,9 +666,7 @@
       "labels": {
         "addressedTo": "me_direct",
         "asksPresent": true,
-        "askKinds": [
-          "provide"
-        ],
+        "askKinds": ["provide"],
         "due": "later",
         "transaction": null,
         "risk": []
@@ -681,9 +677,7 @@
       "labels": {
         "addressedTo": "me_direct",
         "asksPresent": true,
-        "askKinds": [
-          "provide"
-        ],
+        "askKinds": ["provide"],
         "due": "within24h",
         "transaction": null,
         "risk": []
@@ -694,9 +688,7 @@
       "labels": {
         "addressedTo": "me_direct",
         "asksPresent": true,
-        "askKinds": [
-          "provide"
-        ],
+        "askKinds": ["provide"],
         "due": "later",
         "transaction": null,
         "risk": []

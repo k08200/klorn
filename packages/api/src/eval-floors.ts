@@ -349,7 +349,10 @@ export interface PooledGateReport extends FloorReport {
   unstable: Array<{ id: string; truth: Tier; wrong: number; predicted: Tier[] }>;
 }
 
-export function poolGateRuns(runs: GateRunRow[][], overrides: FloorOverrides = {}): PooledGateReport {
+export function poolGateRuns(
+  runs: GateRunRow[][],
+  overrides: FloorOverrides = {},
+): PooledGateReport {
   if (runs.length === 0) throw new Error("poolGateRuns: no runs to pool");
   const ids = (rows: GateRunRow[]) =>
     rows

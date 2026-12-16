@@ -256,8 +256,10 @@ describe("poolGateRuns (the gate decides on 3 pooled runs, 2026-12-16)", () => {
       const id = `push-${i}`;
       rows.push({ id, truth: "PUSH", predicted: misses.includes(id) ? "QUEUE" : "PUSH" });
     }
-    for (let i = 0; i < 12; i++) rows.push({ id: `silent-${i}`, truth: "SILENT", predicted: "SILENT" });
-    for (let i = 0; i < 34; i++) rows.push({ id: `queue-${i}`, truth: "QUEUE", predicted: "QUEUE" });
+    for (let i = 0; i < 12; i++)
+      rows.push({ id: `silent-${i}`, truth: "SILENT", predicted: "SILENT" });
+    for (let i = 0; i < 34; i++)
+      rows.push({ id: `queue-${i}`, truth: "QUEUE", predicted: "QUEUE" });
     return rows;
   }
 
