@@ -1,6 +1,7 @@
 "use client";
 
 import type { NotificationBudget, NotificationListResponse } from "@klorn/contract";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   type KeyboardEvent as ReactKeyboardEvent,
@@ -16,6 +17,7 @@ import { postReminder } from "../app/email/_v2/post-reminder";
 import { REMINDER_LABEL_KEYS, type ReminderKey } from "../app/email/_v2/reminders";
 import { apiFetch } from "../lib/api";
 import { isEntitlementRefusal } from "../lib/entitlement";
+import { ASSISTANT_ACTIVITY } from "../lib/home";
 import { useT } from "../lib/i18n";
 import { deliverInPageAlert } from "../lib/in-page-notify";
 import { openExternal, shellKind } from "../lib/native/shell";
@@ -27,7 +29,9 @@ import {
   parseNotifBudget,
 } from "../lib/notification-center";
 import { notificationClickTarget } from "../lib/notification-target";
+import { type BellTab, bellTabForKey, needsYouBadgeText } from "../lib/shell-v3";
 import { AlertStrip } from "./notification-center/alert-strip";
+import { NeedsYouList } from "./notification-center/needs-you-list";
 import { NotificationRow, type RowBusy } from "./notification-center/notification-row";
 import { MoreGlyph } from "./notification-center/type-icon";
 import { useDeliveredTo } from "./notification-center/use-delivered-to";
@@ -45,19 +49,29 @@ const ROW_SELECTOR = "[data-nc-row]";
  * `touch`: the phone header's bell (app-shell.tsx, below 600px) — a 44px
  * target whatever the pointer, since a narrow window on a laptop still shows
  * the phone shell.
+ *
+ * `centerV3` (SHELL_V3, shell-ia.md §8): the panel has two tabs — For you
+ * (the needs-you list; the badge is `needsYouCount`, the app's one number)
+ * and Activity (this center's list, with Mark all read and Clear). The
+ * socket, desktop banners and polling below are the same either way.
  */
 export default function NotificationBell({
   userId,
   touch = false,
+  centerV3 = false,
+  needsYouCount = null,
 }: {
   userId: string;
   touch?: boolean;
+  centerV3?: boolean;
+  needsYouCount?: number | null;
 }) {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [budget, setBudget] = useState<NotificationBudget | null>(null);
   // The header's overflow menu (holds "Clear").
   const [menuOpen, setMenuOpen] = useState(false);
   const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<BellTab>("forYou");
   const [flash, setFlash] = useState(false);
   // Notification awaiting the reject-with-reason dialog; null when closed.
   const [rejectTarget, setRejectTarget] = useState<Notification | null>(null);
@@ -454,6 +468,9 @@ export default function NotificationBell({
 
   const groups = useMemo(() => groupForCenter(notifications), [notifications]);
   const badgeCount = bellBadgeCount(notifications);
+  // SHELL_V3: the bell's number is needsYouCount, never the unread total.
+  const v3Badge = needsYouBadgeText(needsYouCount);
+  const tabsId = useId();
   const unreadTotal = notifications.filter((n) => !n.isRead).length;
   const deliveredLabels = useDeliveredTo(open, notifications);
 
@@ -467,6 +484,16 @@ export default function NotificationBell({
     });
     return () => cancelAnimationFrame(id);
   }, [open]);
+
+  // Tabs (ARIA pattern, automatic activation): ←/→/Home/End move and select.
+  const onTabKeyDown = (e: ReactKeyboardEvent<HTMLButtonElement>) => {
+    const next = bellTabForKey(tab, e.key);
+    if (!next) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setTab(next);
+    document.getElementById(`${tabsId}-tab-${next}`)?.focus();
+  };
 
   // Arrow keys / Home / End walk the rows; Tab still reaches every action.
   const onPanelKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
@@ -504,9 +531,13 @@ export default function NotificationBell({
         onClick={() => setOpen(!open)}
         className={`focus-ring relative inline-flex items-center justify-center rounded-chip text-ink-mid hover:text-ink transition ${touch ? "size-11" : "p-1 pointer-coarse:size-11"} ${flash ? "animate-bounce" : ""}`}
         aria-label={
-          badgeCount > 0
-            ? `${t("notif.title")} · ${t("notifCenter.unread", { count: String(badgeCount) })}`
-            : t("notif.title")
+          centerV3
+            ? v3Badge
+              ? `${t("notif.title")} · ${t("shellV3.needsYou.badge", { count: v3Badge })}`
+              : t("notif.title")
+            : badgeCount > 0
+              ? `${t("notif.title")} · ${t("notifCenter.unread", { count: String(badgeCount) })}`
+              : t("notif.title")
         }
         aria-expanded={open}
         aria-haspopup="dialog"
@@ -525,14 +556,24 @@ export default function NotificationBell({
           <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
           <path d="M13.73 21a2 2 0 0 1-3.46 0" />
         </svg>
-        {badgeCount > 0 && (
-          <span
-            aria-hidden="true"
-            className={`absolute ${touch ? "top-1.5 right-1.5" : "-top-1 -right-1"} bg-danger-solid text-danger-solid-ink text-role-caption font-bold rounded-full w-4 h-4 flex items-center justify-center`}
-          >
-            {badgeCount > 9 ? "9+" : badgeCount}
-          </span>
-        )}
+        {centerV3
+          ? v3Badge && (
+              <span
+                aria-hidden="true"
+                data-testid="bell-needs-you-badge"
+                className={`absolute ${touch ? "top-1 right-0.5" : "-top-1 -right-1.5"} min-w-4 h-4 rounded-full bg-accent-solid px-1 text-center text-role-caption font-bold leading-4 tabular-nums text-accent-solid-ink`}
+              >
+                {v3Badge}
+              </span>
+            )
+          : badgeCount > 0 && (
+              <span
+                aria-hidden="true"
+                className={`absolute ${touch ? "top-1.5 right-1.5" : "-top-1 -right-1"} bg-danger-solid text-danger-solid-ink text-role-caption font-bold rounded-full w-4 h-4 flex items-center justify-center`}
+              >
+                {badgeCount > 9 ? "9+" : badgeCount}
+              </span>
+            )}
       </button>
 
       {open &&
@@ -564,13 +605,13 @@ export default function NotificationBell({
               <h2 id={titleId} className="text-role-body font-semibold text-ink">
                 {t("notif.title")}
               </h2>
-              {unreadTotal > 0 && (
+              {(!centerV3 || tab === "activity") && unreadTotal > 0 && (
                 <span className="text-role-caption text-ink-muted">
                   {t("notifCenter.unread", { count: String(unreadTotal) })}
                 </span>
               )}
               <span className="ml-auto" />
-              {budget && (
+              {budget && (!centerV3 || tab === "activity") && (
                 <span className="rounded-chip border border-line px-2 py-0.5 text-role-caption text-ink-muted">
                   {t("notifCenter.budget", {
                     used: String(budget.used),
@@ -578,7 +619,7 @@ export default function NotificationBell({
                   })}
                 </span>
               )}
-              {unreadTotal > 0 && (
+              {(!centerV3 || tab === "activity") && unreadTotal > 0 && (
                 <button
                   type="button"
                   onClick={markAllRead}
@@ -588,7 +629,7 @@ export default function NotificationBell({
                   {t("notifCenter.markAllRead")}
                 </button>
               )}
-              {notifications.length > 0 && (
+              {(!centerV3 || tab === "activity") && notifications.length > 0 && (
                 <div className="relative">
                   <button
                     type="button"
@@ -618,44 +659,112 @@ export default function NotificationBell({
                 </div>
               )}
             </div>
-            <div className="flex-1 overflow-y-auto overscroll-contain">
-              {approveProGated && <ProFeatureNotice className="m-3" />}
-              {notifications.length === 0 ? (
-                <p className="border-t border-line py-8 text-center text-role-body text-ink-dim">
-                  {t("notif.empty")}
-                </p>
-              ) : (
-                groups.map((group) => {
-                  const label = t(`notifCenter.group.${group.key}`);
+            {centerV3 && (
+              <div
+                role="tablist"
+                aria-label={t("shellV3.bell.tabsLabel")}
+                className="flex gap-1 px-3 pb-2"
+              >
+                {(["forYou", "activity"] as const).map((key) => {
+                  const selected = tab === key;
                   return (
-                    <section key={group.key} aria-labelledby={`${titleId}-${group.key}`}>
-                      <h3
-                        id={`${titleId}-${group.key}`}
-                        className="px-4 pt-3 pb-1.5 text-role-caption font-semibold uppercase tracking-[0.06em] text-ink-muted"
-                      >
-                        {label} · {group.items.length}
-                      </h3>
-                      <ul>
-                        {group.items.map((n) => (
-                          <NotificationRow
-                            key={n.id}
-                            n={n}
-                            busy={rowBusy[n.id] ?? null}
-                            deliveredLabel={deliveredLabels[n.id]}
-                            onOpen={handleNotificationClick}
-                            onReply={handleReply}
-                            onLater={(x) => void handleLater(x)}
-                            onJoin={handleJoin}
-                            onApprove={(x) => void handleApprovePendingAction(x)}
-                            onReject={handleRejectPendingAction}
-                          />
-                        ))}
-                      </ul>
-                    </section>
+                    <button
+                      key={key}
+                      id={`${tabsId}-tab-${key}`}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      aria-controls={`${tabsId}-panel-${key}`}
+                      tabIndex={selected ? 0 : -1}
+                      onClick={() => setTab(key)}
+                      onKeyDown={onTabKeyDown}
+                      className={`focus-ring inline-flex min-h-8 items-center gap-1.5 rounded-chip px-3 text-role-meta transition-colors duration-120 ease-fluid pointer-coarse:min-h-11 ${
+                        selected
+                          ? "bg-selected font-medium text-ink"
+                          : "text-ink-mid hover:bg-hover"
+                      }`}
+                    >
+                      {t(key === "forYou" ? "shellV3.bell.forYou" : "shellV3.bell.activity")}
+                      {key === "forYou" && v3Badge && (
+                        <span className="rounded-full bg-accent-solid px-1.5 text-role-caption font-semibold tabular-nums text-accent-solid-ink">
+                          {v3Badge}
+                        </span>
+                      )}
+                    </button>
                   );
-                })
-              )}
-            </div>
+                })}
+              </div>
+            )}
+            {centerV3 && tab === "forYou" ? (
+              <div
+                id={`${tabsId}-panel-forYou`}
+                role="tabpanel"
+                aria-labelledby={`${tabsId}-tab-forYou`}
+                className="flex-1 overflow-y-auto overscroll-contain"
+              >
+                <NeedsYouList enabled={open} onNavigate={() => closePanel(false)} />
+              </div>
+            ) : (
+              <div
+                // The Activity tab's panel under SHELL_V3; a plain list otherwise.
+                {...(centerV3
+                  ? {
+                      id: `${tabsId}-panel-activity`,
+                      role: "tabpanel",
+                      "aria-labelledby": `${tabsId}-tab-activity`,
+                    }
+                  : {})}
+                className="flex-1 overflow-y-auto overscroll-contain"
+              >
+                {approveProGated && <ProFeatureNotice className="m-3" />}
+                {notifications.length === 0 ? (
+                  <p className="border-t border-line py-8 text-center text-role-body text-ink-dim">
+                    {t("notif.empty")}
+                  </p>
+                ) : (
+                  groups.map((group) => {
+                    const label = t(`notifCenter.group.${group.key}`);
+                    return (
+                      <section key={group.key} aria-labelledby={`${titleId}-${group.key}`}>
+                        <h3
+                          id={`${titleId}-${group.key}`}
+                          className="px-4 pt-3 pb-1.5 text-role-caption font-semibold uppercase tracking-[0.06em] text-ink-muted"
+                        >
+                          {label} · {group.items.length}
+                        </h3>
+                        <ul>
+                          {group.items.map((n) => (
+                            <NotificationRow
+                              key={n.id}
+                              n={n}
+                              busy={rowBusy[n.id] ?? null}
+                              deliveredLabel={deliveredLabels[n.id]}
+                              onOpen={handleNotificationClick}
+                              onReply={handleReply}
+                              onLater={(x) => void handleLater(x)}
+                              onJoin={handleJoin}
+                              onApprove={(x) => void handleApprovePendingAction(x)}
+                              onReject={handleRejectPendingAction}
+                            />
+                          ))}
+                        </ul>
+                      </section>
+                    );
+                  })
+                )}
+                {centerV3 && (
+                  <div className="border-t border-line px-4 py-2">
+                    <Link
+                      href={ASSISTANT_ACTIVITY}
+                      onClick={() => closePanel(false)}
+                      className="focus-ring inline-flex min-h-9 items-center rounded-chip text-role-meta font-medium text-accent-deep hover:underline pointer-coarse:min-h-11"
+                    >
+                      {t("shellV3.bell.viewAllActivity")}
+                    </Link>
+                  </div>
+                )}
+              </div>
+            )}
             <AlertStrip onNavigate={() => closePanel(false)} />
           </div>,
           document.body,

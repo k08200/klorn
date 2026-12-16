@@ -58,6 +58,11 @@ interface User {
   // P6). True makes Today (/today) the home and switches the nav to Today ·
   // Mail · Calendar · Assistant. Undefined (older API) = off.
   unifiedHome?: boolean;
+  // Server-driven client flag: the API's SHELL_V3 (shell-ia.md §3), only ever
+  // true on top of UNIFIED_HOME. True renders the v3 shell: Today · Mail ·
+  // Calendar, the Assistant panel (Ctrl/⌘+J), the bell's For you / Activity.
+  // Undefined (older API) = off.
+  shellV3?: boolean;
   // Server-driven client flag: the API's ONBOARDING_V2 (productization plan
   // P8). True renders /onboarding as the multi-provider first run. Undefined
   // (older API) = off.

@@ -106,6 +106,12 @@ const linkedAccounts = [
   { id: "linked-work", userId: "user-1" },
   { id: "linked-foreign", userId: "user-2" },
 ];
+/** The user's own account names (MAIL_V3 labels); empty = never named. */
+const ownLabels: { primary: string | null; linked: Array<{ id: string; label: string | null }> } = {
+  primary: null,
+  linked: [],
+};
+let labelsFail = false;
 
 vi.mock("../db.js", () => {
   const prisma = {
@@ -160,7 +166,21 @@ vi.mock("../db.js", () => {
     },
     automationConfig: { findUnique: vi.fn(async () => null) },
     user: {
-      findUnique: vi.fn(async () => ({ id: "user-1", plan: "FREE", role: "USER" })),
+      findUnique: vi.fn(async (args?: { select?: Record<string, boolean> }) => {
+        // Only the label read fails: the auth / entitlement guards read this row too.
+        if (labelsFail && args?.select?.primaryInboxLabel) throw new Error("labels down");
+        return {
+          id: "user-1",
+          plan: "FREE",
+          role: "USER",
+          primaryInboxLabel: ownLabels.primary,
+        };
+      }),
+    },
+    linkedInboxAccount: {
+      findMany: vi.fn(async ({ where }: { where: { userId: string } }) =>
+        where.userId === "user-1" ? ownLabels.linked : [],
+      ),
     },
     device: {
       findUnique: vi.fn(async () => ({ id: "device-1" })),
@@ -358,6 +378,9 @@ beforeEach(() => {
   vi.stubEnv("SHELL_V3", "true");
   vi.stubEnv("ROLLOUT_COHORT_USER_IDS", "");
   emails.length = 0;
+  ownLabels.primary = null;
+  ownLabels.linked = [];
+  labelsFail = false;
   pending.length = 0;
   snoozedPending.length = 0;
   laneIds.clear();
@@ -580,6 +603,72 @@ describe("GET /api/today/needs-you — the list", () => {
       inboxLabel: null,
     });
     expect(body.needsYouCount).toBe(6);
+  });
+});
+
+describe("GET /api/today/needs-you — account labels", () => {
+  it("names each row's account with the user's own label, else its address", async () => {
+    seedEverything();
+    ownLabels.primary = "Personal";
+    ownLabels.linked = [
+      { id: "linked-work", label: "Work" },
+      { id: "linked-naver", label: "   " },
+    ];
+    const items = new Map(((await get()).json() as NeedsYouResponse).items.map((i) => [i.id, i]));
+    expect(items.get("replyDeadline:quote-due")?.inboxLabel).toBe("Personal");
+    expect(items.get("pushMail:push-reply")?.inboxLabel).toBe("Work");
+    expect(items.get("approval:pa-send")?.inboxLabel).toBe("Work");
+    // A blank label is no label: the address stands in.
+    const naver = items.get("account:linked-naver");
+    expect(naver?.inboxLabel).not.toBe("   ");
+    expect(naver?.inboxLabel).toBe(naver?.title);
+    // The account row's title stays the address, so the user knows which one to fix.
+    expect(items.get("account:linked-work")).toMatchObject({
+      title: "me@work.com",
+      inboxLabel: "Work",
+    });
+  });
+
+  it("falls back to addresses when the labels cannot be read, without marking a source incomplete", async () => {
+    seedEverything();
+    ownLabels.primary = "Personal";
+    labelsFail = true;
+    const body = (await get()).json() as NeedsYouResponse;
+    expect(body.incomplete).toEqual([]);
+    expect(body.items.find(({ id }) => id === "replyDeadline:quote-due")?.inboxLabel).toBe(
+      "me@gmail.com",
+    );
+  });
+});
+
+describe("labelsOf", () => {
+  it("prefers a non-blank own label and skips accounts with neither", async () => {
+    const { labelsOf } = await import("../routes/today-needs-you.js");
+    const entry = (id: string | null, email: string | null): AccountHealthEntry => ({
+      id,
+      email,
+      provider: "GOOGLE",
+      kind: id ? "linked" : "primary",
+      status: "ok",
+      lastSyncedAt: null,
+      errorCode: null,
+      errorAt: null,
+      action: null,
+    });
+    const labels = labelsOf(
+      [entry(null, "me@gmail.com"), entry("a", "a@x.com"), entry("b", null), entry("c", null)],
+      new Map<string | null, string>([
+        [null, " Home "],
+        ["a", ""],
+        ["c", "Shared"],
+      ]),
+    );
+    expect([...labels]).toEqual([
+      [null, "Home"],
+      ["a", "a@x.com"],
+      ["c", "Shared"],
+    ]);
+    expect(labelsOf([entry(null, "me@gmail.com")]).get(null)).toBe("me@gmail.com");
   });
 });
 
