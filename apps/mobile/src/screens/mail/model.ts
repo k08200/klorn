@@ -385,7 +385,9 @@ export function replyAllOthers(
   own: readonly (string | null | undefined)[],
 ): string[] {
   const skip = new Set(
-    [addressOf(mail.from), ...own].filter((a): a is string => Boolean(a)).map((a) => a.toLowerCase()),
+    [addressOf(mail.from), ...own]
+      .filter((a): a is string => Boolean(a))
+      .map((a) => a.toLowerCase()),
   );
   const out: string[] = [];
   for (const header of [mail.to, mail.cc ?? ""]) {

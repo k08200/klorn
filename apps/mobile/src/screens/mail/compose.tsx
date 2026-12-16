@@ -444,9 +444,7 @@ export function ComposerSheet({
     subject.trim() !== "" &&
     body.trim() !== "";
   const others = mode?.kind === "reply" && v2 ? (mode.others ?? []) : [];
-  const ccNow = new Set(
-    (ccList ?? []).concat(bccList ?? []).map((a) => a.toLowerCase()),
-  );
+  const ccNow = new Set((ccList ?? []).concat(bccList ?? []).map((a) => a.toLowerCase()));
   const missingOthers = others.filter((a) => !ccNow.has(a.toLowerCase()));
   const replyAll = () => {
     const kept = cc.trim().replace(/[,;]\s*$/, "");
@@ -537,7 +535,7 @@ export function ComposerSheet({
               value={to}
               suggest={v2 && mode?.kind === "new"}
               readOnly={mode?.kind === "reply"}
-              invalid={touched && (recipients === null || !oneTo)}
+              invalid={(touched && recipients === null) || !oneTo}
               onChange={setTo}
             />
             {v2 && !showExtra ? (
@@ -668,11 +666,12 @@ export function ComposerSheet({
             <p className="reply-form__error" role="alert">
               {t("mail.compose.badRecipient")}
             </p>
-          ) : touched && !oneTo ? (
+          ) : !oneTo ? (
+            // Shown at once: Review stays disabled, so it must say why.
             <p className="reply-form__error" role="alert">
               {t("mail.compose.oneTo")}
             </p>
-          ) : touched && total > MAX_RECIPIENTS ? (
+          ) : total > MAX_RECIPIENTS ? (
             <p className="reply-form__error" role="alert">
               {t("mail.compose.tooMany", { max: MAX_RECIPIENTS })}
             </p>

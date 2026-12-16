@@ -226,7 +226,7 @@ export const ko: Messages = {
   "mail.compose.cc": "참조",
   "mail.compose.bcc": "숨은 참조",
   "mail.compose.showCcBcc": "참조 / 숨은 참조 추가",
-  "mail.compose.suggestions": "추천 받는 사람",
+  "mail.compose.suggestions": "추천 주소",
   "mail.compose.replyAll": "전체 답장 (+{count})",
   "mail.compose.oneTo": "받는 사람은 한 명만 넣어 주세요. 나머지는 참조나 숨은 참조로 넣어 주세요.",
   "mail.compose.tooMany": "한 메일에 받는 사람은 최대 {max}명이에요.",

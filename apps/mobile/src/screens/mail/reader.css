@@ -870,6 +870,10 @@
 }
 
 .recipient-input__option {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
   display: flex;
   flex-direction: column;
   justify-content: center;

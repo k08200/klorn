@@ -70,22 +70,45 @@ export function RecipientInput({
   };
   const optionId = (i: number) => `${listId}-${i}`;
 
+  if (!suggest) {
+    return (
+      <div className="recipient-input">
+        <input
+          id={id}
+          className="composer__input"
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          multiple
+          value={value}
+          readOnly={readOnly}
+          aria-invalid={invalid || undefined}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="recipient-input">
       <input
         id={id}
         className="composer__input"
-        type="email"
+        // Text, not email+multiple: the browser trims the spaces around an
+        // email list's commas under the user's cursor.
+        type="text"
         inputMode="email"
-        autoComplete={suggest ? "off" : "email"}
-        multiple
+        autoComplete="off"
+        autoCapitalize="off"
+        autoCorrect="off"
+        spellCheck={false}
         value={value}
         readOnly={readOnly}
         aria-invalid={invalid || undefined}
-        role={suggest ? "combobox" : undefined}
-        aria-autocomplete={suggest ? "list" : undefined}
-        aria-expanded={suggest ? open : undefined}
-        aria-controls={suggest ? listId : undefined}
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded={open}
+        aria-controls={listId}
         aria-activedescendant={open && active >= 0 ? optionId(active) : undefined}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
@@ -111,33 +134,34 @@ export function RecipientInput({
           }
         }}
       />
-      {suggest ? (
-        <ul
-          id={listId}
-          className="recipient-input__list"
-          role="listbox"
-          aria-label={t("mail.compose.suggestions")}
-          hidden={!open}
-        >
-          {open
-            ? options.map((r, i) => (
-                <li
-                  key={r.address}
-                  id={optionId(i)}
-                  role="option"
-                  aria-selected={i === active}
-                  className="recipient-input__option"
-                  // Keeps the focus in the field, so the list does not close first.
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => pick(r.address)}
-                >
-                  {r.name ? <span className="recipient-input__name">{r.name}</span> : null}
-                  <span className="recipient-input__address">{r.address}</span>
-                </li>
-              ))
-            : null}
-        </ul>
-      ) : null}
+      <div
+        id={listId}
+        className="recipient-input__list"
+        role="listbox"
+        aria-label={t("mail.compose.suggestions")}
+        hidden={!open}
+      >
+        {open
+          ? options.map((r, i) => (
+              <button
+                type="button"
+                key={r.address}
+                id={optionId(i)}
+                role="option"
+                aria-selected={i === active}
+                // Not a tab stop: the field keeps focus (aria-activedescendant).
+                tabIndex={-1}
+                className="recipient-input__option"
+                // Keeps the focus in the field, so the list does not close first.
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => pick(r.address)}
+              >
+                {r.name ? <span className="recipient-input__name">{r.name}</span> : null}
+                <span className="recipient-input__address">{r.address}</span>
+              </button>
+            ))
+          : null}
+      </div>
     </div>
   );
 }

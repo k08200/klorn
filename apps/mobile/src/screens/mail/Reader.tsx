@@ -298,7 +298,14 @@ export function Reader(props: ReaderProps) {
     : [];
   const reply = (body: string) =>
     target
-      ? { emailId: id, to: target.to, subject: target.subject, body, from: account, others: replyOthers }
+      ? {
+          emailId: id,
+          to: target.to,
+          subject: target.subject,
+          body,
+          from: account,
+          others: replyOthers,
+        }
       : null;
 
   const actions = [
