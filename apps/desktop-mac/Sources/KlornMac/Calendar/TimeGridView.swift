@@ -213,7 +213,7 @@ struct TimeGridView: View {
             get: { selectedEventId == event.id },
             set: { if !$0, selectedEventId == event.id { selectedEventId = nil } }
         ), arrowEdge: .trailing) {
-            EventDetailPopover(
+            EventV2DetailPopover(
                 event: event, calendarInfo: cal,
                 accountLabel: accounts.first { $0.account == cal?.ref.account }.map(CalendarAccountRules.label),
                 calendar: calendar,
@@ -282,7 +282,7 @@ enum EventDetailRules {
 /// The details of one event: when, where, which calendar of which account,
 /// who is invited; Join (checked https link), Edit, Delete, Ask Assistant.
 /// A linked calendar's read-only event offers neither Edit nor Delete.
-struct EventDetailPopover: View {
+struct EventV2DetailPopover: View {
     let event: CalendarEventV2Wire
     let calendarInfo: WritableCalendarWire?
     let accountLabel: String?
