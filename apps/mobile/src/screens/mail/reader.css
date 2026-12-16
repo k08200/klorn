@@ -966,6 +966,81 @@
   color: var(--ink-mid);
 }
 
+/* AI draft for a new mail (stage 2b-4): the "Write with AI" chip and the ask
+   form. Every control is a 44px target. */
+.composer__ai {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 0 8px;
+}
+
+.composer__ai-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+}
+
+.composer__ai-note {
+  margin: 0;
+  font-size: var(--type-footnote);
+  line-height: var(--type-footnote-lh);
+  color: var(--ink-soft);
+}
+
+.ai-ask {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line-selected);
+  border-radius: 16px;
+  background: var(--surface-card);
+}
+
+.ai-ask__label {
+  font-size: var(--type-subhead);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.ai-ask__input {
+  width: 100%;
+  min-height: 72px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-nav);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  font-size: max(16px, calc(16 * var(--u)));
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.ai-ask__input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.ai-ask__actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ai-ask__write {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.ai-ask__write[aria-busy="true"] {
+  color: var(--accent-ink);
+}
+
 .send-review__note {
   display: block;
   margin-top: 2px;
