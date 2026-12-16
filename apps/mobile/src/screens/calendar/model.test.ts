@@ -195,3 +195,28 @@ describe("saveStateAfterFailure", () => {
     expect(saveStateAfterFailure(new Error("boom"))).toBe("error");
   });
 });
+
+describe("month grid", () => {
+  it("adds months, clamped to the target month's last day", async () => {
+    const { addMonths } = await import("./model");
+    expect(addMonths("2026-01-31", 1)).toBe("2026-02-28");
+    expect(addMonths("2028-01-31", 1)).toBe("2028-02-29");
+    expect(addMonths("2026-12-16", 1)).toBe("2027-01-16");
+    expect(addMonths("2026-01-15", -1)).toBe("2025-12-15");
+    expect(addMonths("2026-03-31", -13)).toBe("2025-02-28");
+  });
+
+  it("lays out six whole weeks from the week that holds the 1st", async () => {
+    const { monthGridOf, sameMonth } = await import("./model");
+    // December 2026 starts on a Tuesday.
+    const monday = monthGridOf("2026-12-16", 1);
+    expect(monday).toHaveLength(42);
+    expect(monday[0]).toBe("2026-11-30");
+    expect(monday[1]).toBe("2026-12-01");
+    expect(monday[41]).toBe("2027-01-10");
+    const sunday = monthGridOf("2026-12-16", 0);
+    expect(sunday[0]).toBe("2026-11-29");
+    expect(sameMonth("2026-12-01", "2026-12-31")).toBe(true);
+    expect(sameMonth("2026-11-30", "2026-12-01")).toBe(false);
+  });
+});
