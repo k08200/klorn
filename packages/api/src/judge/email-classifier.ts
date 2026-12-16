@@ -52,6 +52,11 @@ export interface ClassifiableEmail {
    * skips its email-address shortcuts and floors. `body` holds the messages.
    */
   slack?: { conversation: SlackConversationKind };
+  /**
+   * When the mail arrived. Read by the judge only while JUDGE_TIME_ANCHOR is
+   * on: it anchors "today" / "Friday" / "next week" in the mail to a date.
+   */
+  receivedAt?: Date | string | null;
 }
 
 /** How a Slack episode reached the user: DM, group DM, @mention, or a followed channel. */

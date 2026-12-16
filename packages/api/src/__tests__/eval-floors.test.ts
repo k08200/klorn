@@ -11,6 +11,8 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
+  anchoredGateOverrides,
+  evaluateContrastPairs,
   evaluateTierFloors,
   type GateRunRow,
   parseGateFloorOverrides,
@@ -91,7 +93,8 @@ describe("evaluateTierFloors", () => {
         ),
         "PUSH recall",
       ).pass;
-    expect(pushN).toBe(14);
+    // 15 since the time-anchor set added eval-069 (2026-12-16).
+    expect(pushN).toBe(15);
     expect(withMisses(1)).toBe(true);
     expect(withMisses(2)).toBe(false);
   });
@@ -176,6 +179,53 @@ describe("evaluateTierFloors", () => {
     // No data must never green-light a gate.
     const empty = evaluateTierFloors([]);
     expect(empty.pass).toBe(false);
+  });
+});
+
+describe("PUSH precision (S0 §16-4 B-1: report-only until JUDGE_TIME_ANCHOR)", () => {
+  // Stage SA's readout: 14 gold PUSH right, plus eval-058/060 pushed.
+  const saRun = pairs([
+    ["PUSH", "PUSH", 14],
+    ["QUEUE", "PUSH", 2],
+    ["QUEUE", "QUEUE", 44],
+  ]);
+
+  it("is reported but does not gate a flag-off run", () => {
+    const report = evaluateTierFloors(saRun);
+    const precision = check(report, "PUSH precision");
+    expect(precision.value).toBeCloseTo(14 / 16);
+    expect(precision.floor).toBe(0.9);
+    expect(precision.pass).toBe(false);
+    expect(precision.gating).toBe(false);
+    expect(precision.detail).toMatch(/^14\/16 predicted-PUSH.*report-only/);
+    expect(report.pass).toBe(true);
+  });
+
+  it("gates a time-anchored run at 0.90: one false PUSH in 16 passes, two in 16 fail", () => {
+    const anchored = anchoredGateOverrides(true);
+    expect(anchored).toEqual({ "push-precision": 0.9 });
+    expect(anchoredGateOverrides(false)).toEqual({});
+    expect(evaluateTierFloors(saRun, anchored).pass).toBe(false);
+    const oneFalse = evaluateTierFloors(
+      pairs([
+        ["PUSH", "PUSH", 15],
+        ["QUEUE", "PUSH", 1],
+        ["QUEUE", "QUEUE", 44],
+      ]),
+      anchored,
+    );
+    expect(check(oneFalse, "PUSH precision").gating).toBe(true);
+    expect(oneFalse.pass).toBe(true);
+  });
+
+  it("is vacuous when nothing is predicted PUSH (recall catches that)", () => {
+    const none = evaluateTierFloors(pairs([["QUEUE", "QUEUE", 10]]), anchoredGateOverrides(true));
+    expect(check(none, "PUSH precision").detail).toMatch(/vacuous/);
+    expect(check(none, "PUSH precision").pass).toBe(true);
+  });
+
+  it("parses as a gate-floor override", () => {
+    expect(parseGateFloorOverrides("push-precision=0.95")).toEqual({ "push-precision": 0.95 });
   });
 });
 
@@ -305,5 +355,59 @@ describe("poolGateRuns (the gate decides on 3 pooled runs, 2026-12-16)", () => {
   it("refuses runs that scored different items, and an empty pool", () => {
     expect(() => poolGateRuns([run(), run().slice(1)])).toThrow(/different items/);
     expect(() => poolGateRuns([])).toThrow(/no runs/);
+  });
+});
+
+describe("24h contrast pairs (S0 §16-4 B-2)", () => {
+  // A near (truth PUSH) / far (truth QUEUE) pair; `pushed` lists the ids
+  // predicted PUSH in this run.
+  function pairRun(pushed: string[]): GateRunRow[] {
+    return [
+      { id: "near", truth: "PUSH", predicted: pushed.includes("near") ? "PUSH" : "QUEUE" },
+      { id: "far", truth: "QUEUE", predicted: pushed.includes("far") ? "PUSH" : "QUEUE" },
+      // Filler so the tier floors pass and only the pair can decide.
+      ...Array.from({ length: 20 }, (_, i) => ({
+        id: `q-${i}`,
+        truth: "QUEUE" as const,
+        predicted: "QUEUE" as const,
+      })),
+    ];
+  }
+  const PAIRS = [["near", "far"]] as const;
+  const held = pairRun(["near"]);
+  const farPushed = pairRun(["near", "far"]);
+  const nearMissed = pairRun([]);
+
+  it("holds when near is PUSH and far is not in at least 2 of 3 runs", () => {
+    const two = evaluateContrastPairs([held, held, farPushed], PAIRS);
+    expect(two).toEqual([{ near: "near", far: "far", held: 2, required: 2, pass: true }]);
+    const one = evaluateContrastPairs([held, farPushed, nearMissed], PAIRS);
+    expect(one[0]).toMatchObject({ held: 1, pass: false });
+    // Stage SA: far pushed in 9 of 9 runs → 0 of 3.
+    expect(evaluateContrastPairs([farPushed, farPushed, farPushed], PAIRS)[0].pass).toBe(false);
+  });
+
+  it("one run needs its one run; a missing item is an error", () => {
+    expect(evaluateContrastPairs([held], PAIRS)[0]).toMatchObject({ required: 1, pass: true });
+    expect(() => evaluateContrastPairs([[held[0]]], PAIRS)).toThrow(/no item far/);
+  });
+
+  it("decides the pool only when gating (a time-anchored run)", () => {
+    const runs = [farPushed, farPushed, held];
+    const reportOnly = poolGateRuns(runs, {}, { pairs: PAIRS, gating: false });
+    expect(reportOnly.contrast[0].pass).toBe(false);
+    expect(reportOnly.contrastGating).toBe(false);
+    expect(reportOnly.pass).toBe(true);
+    const gating = poolGateRuns(runs, {}, { pairs: PAIRS, gating: true });
+    expect(gating.contrastGating).toBe(true);
+    expect(gating.pass).toBe(false);
+    const fine = poolGateRuns([held, held, held], {}, { pairs: PAIRS, gating: true });
+    expect(fine.pass).toBe(true);
+  });
+
+  it("no pairs: nothing to gate, the pool's own verdict stands", () => {
+    const report = poolGateRuns([held, held, held], {}, { pairs: [], gating: true });
+    expect(report.contrast).toEqual([]);
+    expect(report.contrastGating).toBe(false);
   });
 });
