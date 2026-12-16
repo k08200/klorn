@@ -43,13 +43,13 @@ func mailV3SelfChecks(sourceDir: URL) -> [(String, Bool)] {
     var named = InboxOption(
         id: "li-2", email: "ops@corp.example", kind: "linked", needsReconnect: false,
         provider: "GOOGLE", purpose: nil)
-    named.label = "  Work account  "
+    named.label = "  work account  "
     let inboxes = [primary, naver, named]
     check("account name: the label, else the Gmail local part, else the provider's name",
-          R.accountName(named) == "Work account" && R.accountName(primary) == "dana.lee"
+          R.accountName(named) == "work account" && R.accountName(primary) == "dana.lee"
               && R.accountName(naver) == sourceName(provider: "NAVER"))
     check("monogram: initials of two words, else the first two letters, upper-cased",
-          R.monogram("Work account") == "WA" && R.monogram("dana.lee") == "DL" && R.monogram("ops") == "OP")
+          R.monogram("work account") == "WA" && R.monogram("dana.lee") == "DL" && R.monogram("ops") == "OP")
     let chip = R.accountChip(accountId: "li-2", address: nil, inboxes: inboxes)
     check("[Acct] chip: hidden with one account; label clipped to 10; reconnect flagged",
           R.accountChip(accountId: nil, address: nil, inboxes: [primary]) == nil
@@ -124,7 +124,7 @@ func mailV3SelfChecks(sourceDir: URL) -> [(String, Bool)] {
           options.map(\.value) == ["primary", "li-1", "li-2"]
               && options.first { $0.value == "li-1" }?.enabled == false
               && options.first { $0.value == "li-1" }?.reason != nil
-              && options.first { $0.value == "li-2" }?.title == "Work account")
+              && options.first { $0.value == "li-2" }?.title == "work account")
     check("From default: the list's account, else the last used, else the primary; never a dead one",
           R.defaultFrom(options: options, facet: "li-2", lastUsed: nil) == "li-2"
               && R.defaultFrom(options: options, facet: "all", lastUsed: "li-2") == "li-2"
@@ -177,8 +177,8 @@ func mailV3SelfChecks(sourceDir: URL) -> [(String, Bool)] {
           wire?.emails.count == 1 && wire?.total == 7 && wire?.searchIgnored == ["foo:bar"]
               && older?.total == 0 && older?.searchIgnored == [])
     let suggested = try? JSONDecoder().decode(SuggestedRepliesWire.self, from: Data(
-        #"{"emailId":"e1","replies":[{"tone":"accept","text":"Thursday works."}],"cached":false}"#.utf8))
-    check("suggested replies decode from the A8 shape", suggested?.replies.first?.text == "Thursday works.")
+        #"{"emailId":"e1","replies":[{"tone":"accept","text":"thursday works."}],"cached":false}"#.utf8))
+    check("suggested replies decode from the A8 shape", suggested?.replies.first?.text == "thursday works.")
 
     // MARK: M6 drag and M5 keys
 
@@ -219,7 +219,7 @@ func mailV3SelfChecks(sourceDir: URL) -> [(String, Bool)] {
           network.contains("exchange(\"/api/email/send\", method: \"POST\"")
               && network.contains("linkedInboxAccountId: MailV3Rules.wireAccount(draft.from)")
               && network.contains("\"/api/email/\\(emailDbId)/reply\", method: \"POST\""))
-    check("Done advances to the next mail from the row, the reader, e and the menus",
+    check("done advances to the next mail from the row, the reader, e and the menus",
           network.contains("func doneV3(_ item: FirewallItem)")
               && text("Mail/MailV3Row.swift").contains("model.doneV3(item)")
               && reader.contains("onDone: model.mailV3On ? { model.doneV3(item) } : nil")

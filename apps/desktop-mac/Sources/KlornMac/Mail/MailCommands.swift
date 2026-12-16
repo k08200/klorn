@@ -1,19 +1,15 @@
 import AppKit
 import SwiftUI
 
-// Mail's half of the menu bar and shortcuts (mail.md §6.3, M5), behind
-// MAIL_V3. The app menus (`AppCommands`, owned by the shell) read the
-// focused window's `mailCommands` and call these; Mail decides what each one
-// does to the mail on screen. Published by `MailSection` only while Mail v3
-// is on, so with the flag off nothing here is reachable.
-//
-// Hook-up for AppCommands (W3-mac-shell):
-//   @FocusedValue(\.mailCommands) private var mail
-//   Button("Done") { mail?.done() }.keyboardShortcut("a", modifiers: [.control, .command])
-//     .disabled(mail?.canAct != true)
-//   Go ▸ Next Lane ⌘], Previous Lane ⌘[, PUSH…INFO ⌥⌘1…⌥⌘4, All ⌥⌘0 → mail?.showLane(_:)
-//   Message ▸ Move to Lane ⌃1…⌃5 → mail?.moveToLane(_:)
-//   View ▸ Density → mail?.setDensity(_:);  Edit ▸ Undo Send → mail?.undoSend()
+// Mail's half of the menu bar and shortcuts (mail.md §6.3), behind MAIL_V3.
+// The shell owns the menus and their chords (`MailMenuActions` in
+// Shell/MenuActions.swift, PR #1968). Once that lands, `MailSection`
+// publishes `.mailMenuActions(MailMenuActions(...))` built from this adapter:
+//   reply → reply, done → done, later → later,
+//   cycleLane(±1) → nextLane / previousLane, filterLane → showLane,
+//   moveToLane / undoSend → the fields the shell adds for them.
+// Until then the bare list keys (`[ ] 1-5 h z`) reach these same paths
+// through `MailV3KeyCatcher`; no chord here carries a .keyboardShortcut.
 
 /// What the Mail screen answers to from the menus and shortcuts.
 @MainActor
@@ -35,17 +31,6 @@ protocol MailCommandHandling {
     func find()
     func setDensity(_ density: MailV3Rules.Density)
     func newMessage()
-}
-
-struct MailCommandsKey: FocusedValueKey {
-    typealias Value = any MailCommandHandling
-}
-
-extension FocusedValues {
-    var mailCommands: (any MailCommandHandling)? {
-        get { self[MailCommandsKey.self] }
-        set { self[MailCommandsKey.self] = newValue }
-    }
 }
 
 /// The model-backed handler `MailSection` publishes.

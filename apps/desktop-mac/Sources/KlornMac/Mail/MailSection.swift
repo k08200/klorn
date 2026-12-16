@@ -63,7 +63,6 @@ struct MailSection: View {
         .onChange(of: model.selectedItemId) { _, _ in keyZone = .list }
         // MD-1: the first arrival opens on the first lane that holds mail.
         .onChange(of: model.queue == nil, initial: true) { _, _ in model.enterMailV3IfNeeded() }
-        .focusedSceneValue(\.mailCommands, MailCommands(model: model))
     }
 
     private var v3List: some View {
