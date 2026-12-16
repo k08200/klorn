@@ -83,9 +83,9 @@
       root + " .min-h-dvh," + root + " .min-h-screen{min-height:calc(100dvh - var(--klorn-titlebar-h))!important}",
       "#klorn-titlebar{position:fixed;top:0;left:0;right:0;height:" + h +
         ";z-index:2147483000;display:flex;align-items:center;gap:8px;padding-left:12px;box-sizing:border-box;" +
-        "background:#F3F3F3;color:#1A1A1A;font:400 12px/16px 'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;" +
+        "background:" + t.light + ";color:#1A1A1A;font:400 12px/16px 'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;" +
         "user-select:none;-webkit-user-select:none}",
-      ":root.dark #klorn-titlebar{background:#202020;color:#FFFFFF}",
+      ":root.dark #klorn-titlebar{background:" + t.dark + ";color:#FFFFFF}",
       "#klorn-titlebar[data-active=false]{color:#616161}",
       ":root.dark #klorn-titlebar[data-active=false]{color:#ABABAB}",
       "#klorn-titlebar .kt-mark{width:16px;height:16px;flex:none}",

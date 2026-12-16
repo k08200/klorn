@@ -69,6 +69,12 @@ pub fn max_button_rect(client_width: i32, dpi: u32) -> (i32, i32, i32, i32) {
     (left, 0, (right - left).max(0), scaled(TITLEBAR_H, dpi))
 }
 
+/// A colour as CSS `#RRGGBB` (the bridge's title bar CSS). Pure.
+pub fn css_hex(color: Color) -> String {
+    let Color(r, g, b, _) = color;
+    format!("#{r:02X}{g:02X}{b:02X}")
+}
+
 /// A COLORREF (0x00BBGGRR) for a colour. Pure.
 pub fn colorref(color: Color) -> u32 {
     let Color(r, g, b, _) = color;
@@ -368,7 +374,8 @@ mod tests {
 
     #[test]
     fn the_bar_colours_are_the_mica_fallbacks() {
-        assert_eq!(BAR_LIGHT, Color(0xF3, 0xF3, 0xF3, 0xFF));
-        assert_eq!(BAR_DARK, Color(0x20, 0x20, 0x20, 0xFF));
+        assert_eq!(css_hex(BAR_LIGHT), "#F3F3F3");
+        assert_eq!(css_hex(BAR_DARK), "#202020");
+        assert_eq!(css_hex(Color(0x0a, 0xbc, 0x01, 0xFF)), "#0ABC01");
     }
 }

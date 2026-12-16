@@ -24,7 +24,7 @@
 
 use serde::Serialize;
 
-use crate::chrome::{CAPTION_W, TITLEBAR_H};
+use crate::chrome::{css_hex, BAR_DARK, BAR_LIGHT, CAPTION_W, TITLEBAR_H};
 use crate::settings::{ShellSettings, WindowChrome};
 use crate::strings::Strings;
 
@@ -50,6 +50,9 @@ pub enum Role {
 struct TitlebarConfig {
     height: i32,
     caption_width: i32,
+    /// The bar's surfaces, light and dark (chrome.rs, the Mica fallbacks).
+    light: String,
+    dark: String,
     search: &'static str,
     minimize: &'static str,
     maximize: &'static str,
@@ -94,6 +97,8 @@ pub fn config_json(
         titlebar: TitlebarConfig {
             height: TITLEBAR_H,
             caption_width: CAPTION_W,
+            light: css_hex(BAR_LIGHT),
+            dark: css_hex(BAR_DARK),
             search: strings.search,
             minimize: strings.minimize,
             maximize: strings.maximize,
@@ -160,6 +165,8 @@ mod tests {
         assert_eq!(c["toastActions"], false);
         assert_eq!(c["titlebar"]["height"], 48);
         assert_eq!(c["titlebar"]["captionWidth"], 46);
+        assert_eq!(c["titlebar"]["light"], "#F3F3F3");
+        assert_eq!(c["titlebar"]["dark"], "#202020");
     }
 
     #[test]

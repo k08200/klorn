@@ -37,7 +37,7 @@ interface Pure {
   pickJoin: (next: unknown, nowMs: number) => { id: string } | null;
   popoutTarget: (pathname: string) => string | null;
   isPopoutKey: (e: unknown) => boolean;
-  titlebarCss: (t: { height: number; captionWidth: number }) => string;
+  titlebarCss: (t: { height: number; captionWidth: number; light: string; dark: string }) => string;
 }
 
 interface Shell {
@@ -159,6 +159,8 @@ function load(env: Env = {}) {
     titlebar: {
       height: 48,
       captionWidth: 46,
+      light: "#F3F3F3",
+      dark: "#202020",
       search: "Search Klorn",
       minimize: "Minimize",
       maximize: "Maximize",
@@ -379,7 +381,12 @@ describe("bridge.js — pure helpers", () => {
   });
 
   it("styles the custom title bar to the native overlay's geometry, AA, and forced colours", () => {
-    const css = pure.titlebarCss({ height: 48, captionWidth: 46 });
+    const css = pure.titlebarCss({
+      height: 48,
+      captionWidth: 46,
+      light: "#F3F3F3",
+      dark: "#202020",
+    });
     expect(css).toContain("--klorn-titlebar-h:48px");
     expect(css).toContain("width:46px;height:48px");
     expect(css).toContain("background:#F3F3F3;color:#1A1A1A");
@@ -392,6 +399,10 @@ describe("bridge.js — pure helpers", () => {
     // The Snap Layouts overlay (chrome.rs) places itself from the same numbers.
     expect(CHROME_RS).toContain("pub const CAPTION_W: i32 = 46;");
     expect(CHROME_RS).toContain("pub const TITLEBAR_H: i32 = 48;");
+    // …and its surfaces are the Rust-owned Mica fallbacks the config carries.
+    expect(CHROME_RS).toContain("pub const BAR_LIGHT: Color = Color(0xF3, 0xF3, 0xF3, 0xFF);");
+    expect(CHROME_RS).toContain("pub const BAR_DARK: Color = Color(0x20, 0x20, 0x20, 0xFF);");
+    expect(BRIDGE_RS).toContain("light: css_hex(BAR_LIGHT),");
   });
 });
 
