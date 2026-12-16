@@ -21,6 +21,7 @@ import { ReadySignal } from "../ui/ReadySignal";
 import { StatusNoteHost } from "../ui/StatusNote";
 import { AppBadge } from "./AppBadge";
 import { AppLockGate } from "./AppLock";
+import { QuickActionRelay } from "./QuickActionRelay";
 import { ThemeProvider } from "./theme";
 
 // Today, Welcome and the Flip cover are first screens and ship in the main
@@ -115,6 +116,7 @@ function Root() {
       <StatusNoteHost />
       <LinkRelay />
       <AppBadge />
+      <QuickActionRelay />
       <PushLayer />
     </>
   );
