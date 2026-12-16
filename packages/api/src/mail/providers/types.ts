@@ -96,7 +96,22 @@ export interface AutoResponseMarking {
   autoSubmitted?: "auto-replied";
 }
 
-export interface SendMailOptions extends ReplyThreadingHeaders, ReplyTarget, AutoResponseMarking {
+/**
+ * Extra recipients of a user-initiated send (COMPOSE_V2_ENABLED). Each entry is
+ * one plain address, already checked with `checkExtraRecipients`; every provider
+ * checks again before anything leaves. Bcc never appears in a header a
+ * recipient or the Sent copy can read.
+ */
+export interface ExtraRecipients {
+  cc?: readonly string[];
+  bcc?: readonly string[];
+}
+
+export interface SendMailOptions
+  extends ReplyThreadingHeaders,
+    ReplyTarget,
+    AutoResponseMarking,
+    ExtraRecipients {
   threadId?: string | null;
   linkedInboxAccountId?: string | null;
 }

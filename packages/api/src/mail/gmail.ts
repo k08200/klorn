@@ -25,6 +25,7 @@ import {
 } from "./mime-text.js";
 import {
   buildPlainTextRawEmail,
+  checkExtraRecipients,
   checkSendRecipient,
   invalidAddressMessage,
   isNoReplyAddress,
@@ -1635,6 +1636,9 @@ export async function sendEmail(
   // shared with the IMAP providers (outbound-message.ts `checkSendRecipient`).
   const recipientError = checkSendRecipient(to);
   if (recipientError) return { error: recipientError };
+  // Cc / Bcc (COMPOSE_V2): each one address, checked the same way.
+  const extra = checkExtraRecipients(to, { cc: options?.cc, bcc: options?.bcc });
+  if ("error" in extra) return { error: extra.error };
 
   // A message that arrived via a linked secondary inbox lives on THAT
   // account's Gmail, not the primary — sending/threading against the
@@ -1648,6 +1652,8 @@ export async function sendEmail(
     inReplyTo: options?.inReplyTo,
     references: options?.references,
     autoSubmitted: options?.autoSubmitted,
+    cc: extra.cc,
+    bcc: extra.bcc,
   });
 
   let res: { data: { id?: string | null; threadId?: string | null } };

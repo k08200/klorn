@@ -40,6 +40,7 @@
 import { logDbFailure } from "../../report-db-failure.js";
 import { markLinkedInboxForReconnect } from "../gmail.js";
 import type { MailAction } from "../mail-action-ledger.js";
+import { checkExtraRecipients } from "../outbound-message.js";
 import { resolveOutlookBearer } from "../outlook-token.js";
 import { asciiLower } from "../text-normalize.js";
 import { SendOutcomeUnknownError } from "./send-outcome-unknown.js";
@@ -239,11 +240,15 @@ function buildGraphMessage(
   subject: string,
   body: string,
   attachments: MailAttachment[],
+  extra: { cc: readonly string[]; bcc: readonly string[] } = { cc: [], bcc: [] },
 ): Record<string, unknown> {
   return {
     subject,
     body: { contentType: "Text", content: body },
     toRecipients: [{ emailAddress: { address: to } }],
+    // Cc / Bcc (COMPOSE_V2): only when given, so a one-recipient body is unchanged.
+    ...(extra.cc.length ? { ccRecipients: extra.cc.map(asAddress) } : {}),
+    ...(extra.bcc.length ? { bccRecipients: extra.bcc.map(asAddress) } : {}),
     ...(attachments.length ? { attachments: attachments.map(fileAttachmentJson) } : {}),
   };
 }
@@ -255,6 +260,9 @@ interface ReplyContent {
   subject: string;
   body: string;
   attachments: MailAttachment[];
+  /** Cc / Bcc (COMPOSE_V2), already checked; absent = none. */
+  cc?: readonly string[];
+  bcc?: readonly string[];
 }
 
 interface ReplyDraft {
@@ -278,18 +286,33 @@ function addressesOf(list: unknown): string[] | null {
   });
 }
 
+/** The same addresses, ignoring order and ASCII case; a missing list never matches. */
+function sameAddresses(held: string[] | null, wanted: readonly string[]): boolean {
+  if (!held || held.length !== wanted.length) return false;
+  const norm = (list: readonly string[]) => list.map((a) => asciiLower(a.trim())).sort();
+  const a = norm(held);
+  const b = norm(wanted);
+  return a.every((address, i) => address === b[i]);
+}
+
 /**
- * Fail closed: the draft may be sent only if Graph says it is addressed to `to` alone.
- * To must hold exactly that address, and Cc and Bcc must be present and empty; a list
- * that is missing is a refusal, not "nobody".
+ * Fail closed: the draft may be sent only if Graph says it is addressed to exactly
+ * the approved recipients: To holds `to` alone, and Cc and Bcc hold exactly the
+ * approved lists (empty unless COMPOSE_V2 gave some). A list that is missing is a
+ * refusal, not "nobody".
  */
-function assertAddressedOnlyTo(draft: Record<string, unknown>, to: string): void {
+function assertAddressedOnlyTo(
+  draft: Record<string, unknown>,
+  to: string,
+  cc: readonly string[] = [],
+  bcc: readonly string[] = [],
+): void {
   const toList = addressesOf(draft.toRecipients);
   const ccList = addressesOf(draft.ccRecipients);
   const bccList = addressesOf(draft.bccRecipients);
   const pinned =
     toList?.length === 1 && asciiLower(toList[0]?.trim() ?? "") === asciiLower(to.trim());
-  if (!pinned || ccList?.length !== 0 || bccList?.length !== 0) {
+  if (!pinned || !sameAddresses(ccList, cc) || !sameAddresses(bccList, bcc)) {
     throw new Error("Graph reply draft is not addressed to exactly the requested recipient");
   }
 }
@@ -374,12 +397,12 @@ async function fillReplyDraft(
     subject: content.subject,
     body: { contentType: "Text", content: content.body },
     toRecipients: [asAddress(content.to)],
-    ccRecipients: [],
-    bccRecipients: [],
+    ccRecipients: (content.cc ?? []).map(asAddress),
+    bccRecipients: (content.bcc ?? []).map(asAddress),
   });
   if ("error" in patched) return patched;
   const held = (patched.body ?? {}) as Record<string, unknown>;
-  assertAddressedOnlyTo(held, content.to);
+  assertAddressedOnlyTo(held, content.to, content.cc, content.bcc);
   assertApprovedText(held, content);
   const cleared = await clearInheritedAttachments(ctx, draft);
   if (cleared) return cleared;
@@ -500,6 +523,9 @@ export const outlookMailActions: MailProviderActions = {
         error: "Automatic replies are not available for this mailbox yet.",
       };
     }
+    // Cc / Bcc (COMPOSE_V2): each one address, checked as every provider checks them.
+    const extra = checkExtraRecipients(to, { cc: options?.cc, bcc: options?.bcc });
+    if ("error" in extra) return { error: extra.error };
     const ctx = await ctxFor(userId, options?.linkedInboxAccountId);
     if ("error" in ctx) return ctx;
     if (options?.replyToProviderMessageId) {
@@ -508,10 +534,12 @@ export const outlookMailActions: MailProviderActions = {
         subject,
         body,
         attachments,
+        cc: extra.cc,
+        bcc: extra.bcc,
       });
     }
     const out = await graphCall(ctx, "POST", "/me/sendMail", {
-      message: buildGraphMessage(to, subject, body, attachments),
+      message: buildGraphMessage(to, subject, body, attachments, extra),
       saveToSentItems: true,
     });
     if ("error" in out) return out;

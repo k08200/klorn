@@ -51,10 +51,22 @@ export interface SendReceiptInput {
   to: string;
   subject: string;
   body: string;
+  /** Cc / Bcc (COMPOSE_V2), covered by the payload hash when present. */
+  cc?: readonly string[];
+  bcc?: readonly string[];
   /** "primary" or the LinkedInboxAccount id the mail leaves from. */
   inbox: string;
   /** The EmailMessage being answered: reply, or send with `inReplyToEmailId`. */
   emailId?: string | null;
+}
+
+/** The bytes a receipt covers: the message, plus Cc / Bcc when it has them. */
+export interface SendPayload {
+  to: string;
+  subject: string;
+  body: string;
+  cc?: readonly string[];
+  bcc?: readonly string[];
 }
 
 export interface SendReceiptHandle {
@@ -100,6 +112,8 @@ export async function recordSendReceipt(input: SendReceiptInput): Promise<SendRe
     to: input.to,
     subject: input.subject,
     body: input.body,
+    cc: input.cc,
+    bcc: input.bcc,
   });
   const receipt = mintReceipt({
     action: "send_email",
@@ -131,10 +145,7 @@ export async function recordSendReceipt(input: SendReceiptInput): Promise<SendRe
  * Verify the bytes about to be handed to the provider against the receipt.
  * Throws ActionReceiptMismatchError on any difference — the send is refused.
  */
-export function assertSendMatchesReceipt(
-  handle: SendReceiptHandle,
-  payload: { to: string; subject: string; body: string },
-): void {
+export function assertSendMatchesReceipt(handle: SendReceiptHandle, payload: SendPayload): void {
   verifyReceipt(handle.receipt, {
     action: "send_email",
     currentPayloadHash: sendEmailPayloadHash(payload),
@@ -149,7 +160,7 @@ export function assertSendMatchesReceipt(
 export async function verifySendOrRefuse(
   handle: SendReceiptHandle,
   userId: string,
-  payload: { to: string; subject: string; body: string },
+  payload: SendPayload,
 ): Promise<void> {
   try {
     assertSendMatchesReceipt(handle, payload);

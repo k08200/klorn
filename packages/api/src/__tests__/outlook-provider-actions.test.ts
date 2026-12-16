@@ -163,6 +163,30 @@ describe("sendEmail / createDraft / getReplyHeaders", () => {
     });
   });
 
+  it("sendEmail adds ccRecipients and bccRecipients when given", async () => {
+    fetchMock.mockResolvedValue(graphResponse(null, 202));
+    await outlookMailActions.sendEmail("u1", "to@x.com", "Subj", "Body", [], {
+      linkedInboxAccountId: ROW,
+      cc: ["cc@x.com"],
+      bcc: ["bcc@x.com"],
+    });
+    const [, init] = fetchMock.mock.calls[0];
+    expect(JSON.parse(init.body).message).toMatchObject({
+      toRecipients: [{ emailAddress: { address: "to@x.com" } }],
+      ccRecipients: [{ emailAddress: { address: "cc@x.com" } }],
+      bccRecipients: [{ emailAddress: { address: "bcc@x.com" } }],
+    });
+  });
+
+  it("sendEmail refuses a smuggled Cc list before calling Graph", async () => {
+    const result = await outlookMailActions.sendEmail("u1", "to@x.com", "S", "B", [], {
+      linkedInboxAccountId: ROW,
+      cc: ["a@x.com, b@x.com"],
+    });
+    expect(result).toHaveProperty("error");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("sendEmail base64-encodes attachments as fileAttachment", async () => {
     fetchMock.mockResolvedValue(graphResponse(null, 202));
     await outlookMailActions.sendEmail(
