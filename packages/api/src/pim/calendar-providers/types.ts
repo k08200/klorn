@@ -308,6 +308,23 @@ export interface CalendarSession {
   listCalendars?(): Promise<ProviderCalendar[]>;
   /** Whether the event exists in that calendar (a 404 / 410 is false). THROWS on other failures. */
   hasEvent?(calendarId: string, eventId: string): Promise<boolean>;
+  /**
+   * The calendar owner's place on an event's guest list, for answering the
+   * invitation (POST /api/calendar/:id/rsvp). null when the event is gone (404 /
+   * 410 / cancelled). Optional: only Google implements it. THROWS on other failures.
+   */
+  readInvitation?(calendarId: string, eventId: string): Promise<SelfInvitation | null>;
+  /**
+   * Set the calendar owner's own answer on an event they are invited to. Changes
+   * only their attendee entry; nobody is emailed (the organizer sees the answer on
+   * the guest list). Returns false when the event is gone or lists no entry for
+   * the owner. THROWS on other failures.
+   */
+  answerInvitation?(
+    calendarId: string,
+    eventId: string,
+    answer: InvitationAnswer,
+  ): Promise<boolean>;
   /** Move an event between two calendars of the account. */
   moveEvent?(eventId: string, fromCalendarId: string, toCalendarId: string): Promise<void>;
   /**
@@ -320,6 +337,19 @@ export interface CalendarSession {
   primaryBusyBlocks(window: CalendarWindow): Promise<ConflictSummary[]>;
   /** Other people's free/busy by email, for the addresses this account can see. */
   peopleFreeBusy(emails: readonly string[], window: CalendarWindow): Promise<PersonFreeBusy[]>;
+}
+
+/** An answer to an invitation, as Google's attendee `responseStatus` names it. */
+export type InvitationAnswer = "accepted" | "tentative" | "declined";
+
+/** The calendar owner's place on one event's guest list. */
+export interface SelfInvitation {
+  /** The owner organised the event (Google `organizer.self`). */
+  readonly organizer: boolean;
+  /** The guest list carries an entry for the owner (`self: true`). */
+  readonly invited: boolean;
+  /** Their answer; "needsAction" = not answered, null when not invited. */
+  readonly response: InvitationAnswer | "needsAction" | null;
 }
 
 export interface CalendarProviderActions {

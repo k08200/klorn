@@ -16,6 +16,8 @@ struct MailSection: View {
             // The list would show its loading skeleton forever; say what
             // happened instead (offline, or the server's reason).
             SurfaceStateView(state: model.surfaceState)
+        } else if model.mailV3On {
+            v3Body
         } else {
             HStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 0) {
@@ -33,6 +35,54 @@ struct MailSection: View {
             .onChange(of: model.selectedItemId) { _, _ in keyZone = .list }
         }
     }
+
+    // MARK: Mail v3 (MAIL_V3, mail.md §6.3)
+
+    /// List | reader, the list 360–520 wide and dragged by its divider;
+    /// the undo-send toast at the bottom centre; the menus' Mail commands.
+    private var v3Body: some View {
+        Group {
+            if Theme.isRenderingOffscreen {
+                // ImageRenderer paints an NSSplitView as a placeholder.
+                HStack(spacing: 0) {
+                    v3List.frame(width: NavRules.listColumnWidth)
+                    Rectangle().fill(Theme.line).frame(width: Theme.hairline)
+                    ReadingPane(actions: actions, keyZone: keyZone).frame(maxWidth: .infinity)
+                }
+            } else {
+                HSplitView {
+                    v3List.frame(
+                        minWidth: MailSectionV3.listMinWidth, idealWidth: NavRules.listColumnWidth,
+                        maxWidth: MailSectionV3.listMaxWidth)
+                    ReadingPane(actions: actions, keyZone: keyZone)
+                        .frame(minWidth: MailSectionV3.readerMinWidth, maxWidth: .infinity)
+                }
+            }
+        }
+        .overlay(alignment: .bottom) { UndoSendToast() }
+        .onChange(of: model.selectedItemId) { _, _ in keyZone = .list }
+        // MD-1: the first arrival opens on the first lane that holds mail.
+        .onChange(of: model.queue == nil, initial: true) { _, _ in model.enterMailV3IfNeeded() }
+        .mailMenuActions(MailCommands(model: model).menuActions, id: model.mailV3.pendingUndo?.outboxId)
+    }
+
+    private var v3List: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            MailV3LaneBar()
+            Rectangle().fill(Theme.line).frame(height: Theme.hairline)
+            FullList(
+                mode: model.listMode, actions: actions, keyZone: $keyZone,
+                hidesLaneTitle: NavRules.laneFilter(for: model.listMode) != nil)
+        }
+    }
+}
+
+/// The v3 three-pane measures (§6.3: the list 360–520, dragged).
+enum MailSectionV3 {
+    static let listMinWidth: CGFloat = 360
+    static let listMaxWidth: CGFloat = 520
+    /// Sidebar 220 + list 360 + reader 300 fits the 880pt window floor.
+    static let readerMinWidth: CGFloat = 300
 }
 
 /// Push · Meeting · Queue · Info · All, and the menu that holds "Show

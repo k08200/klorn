@@ -7,7 +7,7 @@
  */
 import type { LiveTier } from "@klorn/contract";
 import { useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { isApiError } from "../../api/client";
 import {
   useEvents,
@@ -223,6 +223,52 @@ function LaneStrip({
 }
 
 // ── Next event ──────────────────────────────────────────────────────────────
+
+/**
+ * Today's other meetings, under the next-event card: a disclosure that lists
+ * every meeting still ahead today (time · title), each opening the event.
+ */
+function TodayMeetings({ events, zone }: { events: readonly CalendarEventWire[]; zone: string }) {
+  const { t, intlTag } = useI18n();
+  const { navigate } = useRouter();
+  const [open, setOpen] = useState(false);
+  const listId = useId();
+  if (events.length < 2) return null;
+  return (
+    <div className="today-meetings">
+      <button
+        type="button"
+        className="today-meetings__toggle"
+        aria-expanded={open}
+        aria-controls={listId}
+        onClick={() => setOpen((o) => !o)}
+      >
+        {t("today.next.all", { count: events.length })}
+        <span className="today-meetings__chevron" data-open={open || undefined}>
+          <Icon name="chevronDown" size={16} strokeWidth={2.2} />
+        </span>
+      </button>
+      {open ? (
+        <ol id={listId} className="today-meetings__list card" aria-label={t("today.next.allLabel")}>
+          {events.map((event) => (
+            <li key={event.id}>
+              <button
+                type="button"
+                className="today-meetings__row"
+                onClick={() => navigate({ name: "calendar", id: event.id })}
+              >
+                <span className="today-meetings__time">
+                  {formatClock(new Date(event.startTime), intlTag, zone)}
+                </span>
+                <span className="today-meetings__title">{event.title}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      ) : null}
+    </div>
+  );
+}
 
 function NextEventCard({
   event,
@@ -490,7 +536,14 @@ export function TodayScreen() {
     <BriefCard items={brief} state={fwState} queueCount={counts.data?.counts.QUEUE.total ?? null} />
   );
   const lanes = <LaneStrip counts={counts.data?.counts ?? null} state={countState} />;
-  const nextCard = <NextEventCard event={next} now={now} zone={zone} state={eventState} />;
+  const nextCard = (
+    <>
+      <NextEventCard event={next} now={now} zone={zone} state={eventState} />
+      {events.data ? (
+        <TodayMeetings events={remainingEvents(events.data, now)} zone={zone} />
+      ) : null}
+    </>
+  );
 
   const navWidth = plan.nav === "sidebar" ? SIDEBAR_WIDTH : plan.nav === "rail" ? RAIL_WIDTH : 0;
   const contentWidth = plan.width - navWidth;

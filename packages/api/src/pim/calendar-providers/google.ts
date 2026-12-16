@@ -33,9 +33,11 @@ import type {
   CalendarWindow,
   CancelledEventsQuery,
   CancelledEventsResult,
+  InvitationAnswer,
   PersonFreeBusy,
   ProviderCalendar,
   ProviderCalendarEvent,
+  SelfInvitation,
 } from "./types.js";
 
 type GoogleAuth = InstanceType<typeof google.auth.OAuth2>;
@@ -448,6 +450,95 @@ async function hasEventVia(
   }
 }
 
+const INVITATION_ANSWERS = new Set(["accepted", "tentative", "declined", "needsAction"]);
+
+/**
+ * The fields an invitation read needs. The whole guest list comes back because a
+ * patch of `attendees` replaces the list: an answer is written by resending every
+ * entry with only the owner's changed.
+ */
+const INVITATION_FIELDS =
+  "status,attendeesOmitted,organizer(self),attendees(email,displayName,self,organizer,resource,optional,responseStatus,comment,additionalGuests)";
+
+async function getInvitationEvent(
+  api: calendar_v3.Calendar,
+  calendarId: string,
+  eventId: string,
+): Promise<calendar_v3.Schema$Event | null> {
+  try {
+    const res = await api.events.get({ calendarId, eventId, fields: INVITATION_FIELDS });
+    return res.data.status === "cancelled" ? null : res.data;
+  } catch (err) {
+    const status = googleStatusOf(err);
+    if (status === 404 || status === 410) return null;
+    throw err;
+  }
+}
+
+/** The owner's place on a Google event's guest list. Exported for tests. */
+export function selfInvitationOf(item: calendar_v3.Schema$Event): SelfInvitation {
+  const self = item.attendees?.find((a) => a.self === true);
+  const raw = self?.responseStatus ?? "needsAction";
+  return {
+    organizer: item.organizer?.self === true,
+    invited: self !== undefined,
+    response: self
+      ? INVITATION_ANSWERS.has(raw)
+        ? (raw as SelfInvitation["response"])
+        : "needsAction"
+      : null,
+  };
+}
+
+async function readInvitationVia(
+  api: calendar_v3.Calendar,
+  calendarId: string,
+  eventId: string,
+): Promise<SelfInvitation | null> {
+  const item = await getInvitationEvent(api, calendarId, eventId);
+  return item ? selfInvitationOf(item) : null;
+}
+
+/**
+ * The guest list to write back for an answer: every entry as read, the owner's
+ * with the new response. When Google omitted the others (attendeesOmitted), the
+ * owner's entry alone with attendeesOmitted set, which Google documents as
+ * "update only the participant's response". null when the owner is not listed.
+ * Exported for tests.
+ */
+export function answeredAttendees(
+  item: calendar_v3.Schema$Event,
+  answer: InvitationAnswer,
+): Pick<calendar_v3.Schema$Event, "attendees" | "attendeesOmitted"> | null {
+  const listed = item.attendees ?? [];
+  if (!listed.some((a) => a.self === true)) return null;
+  const attendees = listed.map((a) => (a.self === true ? { ...a, responseStatus: answer } : a));
+  if (item.attendeesOmitted === true) {
+    return { attendeesOmitted: true, attendees: attendees.filter((a) => a.self === true) };
+  }
+  return { attendees };
+}
+
+async function answerInvitationVia(
+  api: calendar_v3.Calendar,
+  calendarId: string,
+  eventId: string,
+  answer: InvitationAnswer,
+): Promise<boolean> {
+  const item = await getInvitationEvent(api, calendarId, eventId);
+  if (!item) return false;
+  const body = answeredAttendees(item, answer);
+  if (!body) return false;
+  await api.events.patch({
+    calendarId,
+    eventId,
+    // The owner's own answer, not mail: Klorn asks Google to email no one.
+    sendUpdates: "none",
+    requestBody: body,
+  });
+  return true;
+}
+
 /** Primary-only busy blocks (events.list) for tokens that lack calendar.readonly.
  *  Still timezone-correct and all-day-safe - just blind to other calendars. */
 async function primaryBusyVia(api: calendar_v3.Calendar, window: CalendarWindow) {
@@ -503,6 +594,9 @@ export function googleSessionFromClient(
     },
     listCalendars: () => listCalendarsVia(api(), grantMayWrite),
     hasEvent: (calendarId, eventId) => hasEventVia(api(), calendarId, eventId),
+    readInvitation: (calendarId, eventId) => readInvitationVia(api(), calendarId, eventId),
+    answerInvitation: (calendarId, eventId, answer) =>
+      answerInvitationVia(api(), calendarId, eventId, answer),
     moveEvent: async (eventId, fromCalendarId, toCalendarId) => {
       await api().events.move({ calendarId: fromCalendarId, eventId, destination: toCalendarId });
     },

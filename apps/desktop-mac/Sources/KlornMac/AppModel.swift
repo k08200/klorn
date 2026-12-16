@@ -395,6 +395,7 @@ final class AppModel {
         self.notificationCenter = NotificationCenterStore(api: api)
         self.shell = ShellStore(api: api)
         self.mailCleanup = MailCleanupStore(api: api)
+        self.mailV3 = MailV3Store(api: api)
         self.phase = tokenStore.load() != nil ? .signedIn : .signedOut
         self.selectedInbox =
             UserDefaults.standard.string(forKey: Self.selectedInboxKey) ?? "all"
@@ -464,6 +465,8 @@ final class AppModel {
     let mailCleanup: MailCleanupStore
     /// The toolbar bell's rows and panel (NC2-A).
     let notificationCenter: NotificationCenterStore
+    /// Mail v3 (MAIL_V3): density, undo send, Brief suggestions, `?q=` search.
+    let mailV3: MailV3Store
     /// The redesigned shell's state: Needs you, the menu-action registry,
     /// Quick Ask (W3-mac-shell, `Shell/ShellStore.swift`).
     let shell: ShellStore
