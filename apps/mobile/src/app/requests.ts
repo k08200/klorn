@@ -68,3 +68,20 @@ export function valueShot<T>(): ValueShot<T> {
 
 /** Mail opens a new message filled with what another app shared. */
 export const shareRequest = valueShot<SharedContent>();
+
+/** The keyboard shortcut list (app/Shortcuts.tsx) opens — from Settings too. */
+export const shortcutsHelpRequest = oneShot();
+
+/** A mail shortcut (⌘↓, ⌘↑, ⌘⌫, ⌘L, Esc) for Mail to act on when it shows. */
+export type MailKey = "next" | "prev" | "done" | "lane" | "close";
+const mailKeyListeners = new Set<(key: MailKey) => void>();
+export const mailShortcuts = {
+  emit(key: MailKey): boolean {
+    for (const l of mailKeyListeners) l(key);
+    return mailKeyListeners.size > 0;
+  },
+  on(listener: (key: MailKey) => void): () => void {
+    mailKeyListeners.add(listener);
+    return () => mailKeyListeners.delete(listener);
+  },
+};
