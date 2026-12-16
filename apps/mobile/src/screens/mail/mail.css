@@ -32,6 +32,85 @@
   background: var(--surface-app);
 }
 
+/* Phones: the title + search fold away on scroll (MailList useCollapsingHeader);
+   a slim bar takes the title and the lane tabs stay where they are. */
+.mail-head__bar,
+.mail-head__fold {
+  display: grid;
+  transition:
+    grid-template-rows var(--motion-state) var(--ease),
+    opacity var(--motion-state) var(--ease),
+    margin var(--motion-state) var(--ease);
+}
+
+.mail-head__bar {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  margin-bottom: -12px;
+}
+
+.mail-head__fold {
+  grid-template-rows: 1fr;
+}
+
+.mail-head__fold-inner,
+.mail-head__bar > * {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.mail-head__fold-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mail-head[data-collapsed] .mail-head__bar {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  margin-bottom: 0;
+}
+
+.mail-head[data-collapsed] .mail-head__fold {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  margin-bottom: -12px;
+}
+
+/* Out of sight is out of reach: hidden once folded (after the fold animates),
+   shown at once when it opens. */
+.mail-head__bar,
+.mail-head[data-collapsed] .mail-head__fold {
+  visibility: hidden;
+  transition-property: grid-template-rows, opacity, margin, visibility;
+  transition-delay: 0s, 0s, 0s, var(--motion-state);
+}
+
+.mail-head[data-collapsed] .mail-head__bar {
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.mail-head__bar-title {
+  display: block;
+  text-align: center;
+  font-size: var(--type-headline);
+  line-height: 32px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mail-head[data-collapsed] {
+  box-shadow: 0 1px 0 var(--line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mail-head__bar,
+  .mail-head__fold {
+    transition: none;
+  }
+}
+
 .mail-list[data-variant="card"] .mail-head {
   padding: calc(var(--safe-top) + 40px) 14px 12px;
   gap: 10px;
@@ -200,27 +279,79 @@
 }
 
 /* ── Lane tabs ──────────────────────────────────────────────────────────── */
+/* The row bleeds to the screen edges; the account chip is pinned at its start
+   and the lanes scroll beside it. */
+.lane-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin: -6px calc(-1 * (var(--gutter) + var(--safe-right))) -6px
+    calc(-1 * (var(--gutter) + var(--safe-left)));
+}
+
+.lane-row__lead {
+  flex: none;
+  display: flex;
+  padding: 6px 0 6px calc(var(--gutter) + var(--safe-left));
+}
+
+.lane-row__lead .account-button {
+  margin: 0;
+  height: 32px;
+  max-width: 132px;
+}
+
+.account-button[data-filtered] {
+  background: var(--accent-soft);
+  border-color: transparent;
+  color: var(--accent-soft-ink);
+}
+
 .lane-tabs {
+  flex: 1 1 auto;
+  min-width: 0;
   display: flex;
   gap: 8px;
-  margin: 0 calc(-1 * (var(--gutter) + var(--safe-right))) 0
-    calc(-1 * (var(--gutter) + var(--safe-left)));
   padding: 6px calc(var(--gutter) + var(--safe-right)) 6px calc(var(--gutter) + var(--safe-left));
   overflow-x: auto;
   scrollbar-width: none;
-  margin-block: -6px;
+}
+
+.lane-row__lead + .lane-tabs {
+  padding-left: 8px;
+  /* The lanes slide under a soft edge next to the pinned chip. */
+  mask-image: linear-gradient(to right, transparent 0, #000 12px);
 }
 
 .lane-tabs::-webkit-scrollbar {
   display: none;
 }
 
+/* Wide windows: the lanes wrap instead of scrolling. They sit beside the
+   account chip while the whole set fits (a half-height tabletop pane needs that
+   line back); when it does not, they move under the chip as one block instead
+   of being squeezed into a column beside it. */
+.mail-list[data-variant="card"] .lane-row {
+  margin: -6px 0;
+  flex-wrap: wrap;
+  column-gap: 6px;
+}
+
+.mail-list[data-variant="card"] .lane-row__lead {
+  padding: 6px 2px;
+}
+
+.mail-list[data-variant="card"] .lane-row__lead + .lane-tabs {
+  padding-left: 2px;
+}
+
 .mail-list[data-variant="card"] .lane-tabs {
+  flex: 1 1 max-content;
   flex-wrap: wrap;
   gap: 6px;
-  margin: -6px 0;
   padding: 6px 2px;
   overflow: visible;
+  mask-image: none;
 }
 
 .lane-tab {

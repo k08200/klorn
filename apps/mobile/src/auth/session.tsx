@@ -21,6 +21,7 @@ import { clearToken, readToken, writeToken } from "../platform/secure-store";
 import { clearDrafts } from "../screens/mail/compose-drafts";
 import { clearHidden } from "../screens/mail/hidden-store";
 import { clearLaneMoves } from "../screens/mail/lane-history";
+import { clearRecent } from "../screens/search/recent-searches";
 
 export type SessionStatus = "loading" | "signedOut" | "signedIn";
 
@@ -71,6 +72,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     await clearLaneMoves();
     // Unsent mail on this device belongs to the account that wrote it.
     await clearDrafts();
+    // So are the searches typed on it.
+    await clearRecent();
   }, [queryClient]);
 
   useEffect(
