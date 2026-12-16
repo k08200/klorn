@@ -19,6 +19,7 @@ import { WelcomeScreen } from "../screens/login/WelcomeScreen";
 import { TodayScreen } from "../screens/today/TodayScreen";
 import { ReadySignal } from "../ui/ReadySignal";
 import { StatusNoteHost } from "../ui/StatusNote";
+import { AppBadge } from "./AppBadge";
 import { AppLockGate } from "./AppLock";
 import { ThemeProvider } from "./theme";
 
@@ -113,6 +114,7 @@ function Root() {
       <ReadySignal />
       <StatusNoteHost />
       <LinkRelay />
+      <AppBadge />
       <PushLayer />
     </>
   );
