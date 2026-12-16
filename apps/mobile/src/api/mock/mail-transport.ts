@@ -44,6 +44,8 @@ export interface MailMockState {
     bcc?: string[];
     /** The mail a /send answers (reply-all goes through /send). */
     inReplyTo?: string;
+    /** POST /:id/forward: the mail forwarded (`body` is then the note). */
+    forwardOf?: string;
   }>;
 }
 
@@ -283,6 +285,50 @@ export function mockMailRoute(ctx: MailMockContext): Response | null {
         ...detail,
         isRead: detail.isRead || state.read.has(row.id),
         tier: tierOf(row),
+      });
+    }
+    if (rest === "forward" && method === "POST") {
+      // routes/email-forward.ts: dark unless COMPOSE_V2_ENABLED.
+      if (flagsOff) return darkRoute(method, pathname);
+      const body = bodyOf(init);
+      const list = (v: unknown) => (Array.isArray(v) ? v.map(String) : []);
+      const cc = list(body.cc);
+      const bcc = list(body.bcc);
+      const to = typeof body.to === "string" ? body.to.trim() : "";
+      if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(to)) {
+        return json(400, { error: "to must be an address." });
+      }
+      if (1 + cc.length + bcc.length > 20) {
+        return json(400, { error: "Send to at most 20 recipients at once." });
+      }
+      const note = typeof body.note === "string" ? body.note : "";
+      const subject = /^\s*(?:fwd?|fw|전달)\s*:/i.test(row.subject)
+        ? row.subject
+        : `Fwd: ${row.subject}`;
+      state.sent.push({
+        to,
+        subject,
+        body: note,
+        forwardOf: row.id,
+        ...(cc.length > 0 ? { cc } : {}),
+        ...(bcc.length > 0 ? { bcc } : {}),
+      });
+      // The real server refuses a confirmedHash that differs from its own, so
+      // a forward that went out always carries the hash the device showed.
+      return json(200, {
+        success: true,
+        messageId: `msg-${state.sent.length}`,
+        threadId: null,
+        subject,
+        omittedAttachments: row.attachments ?? 0,
+        receipt: {
+          ...mockReceipt(state.sent.length, now),
+          action: "forward_external",
+          payloadHash:
+            typeof body.confirmedHash === "string"
+              ? body.confirmedHash
+              : mockReceipt(state.sent.length, now).payloadHash,
+        },
       });
     }
     if (rest === "read" && method === "PATCH") {

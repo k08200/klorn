@@ -114,3 +114,82 @@ test("with COMPOSE_V2 dark there is no Cc / Bcc and no reply-all", async ({ page
   await expect(reply.getByRole("button", { name: /전체 답장/ })).toHaveCount(0);
   await expect(reply.getByRole("button", { name: "참조 / 숨은 참조 추가" })).toHaveCount(0);
 });
+
+test("forward: To and a note, the mail it carries, then a receipt of what was confirmed", async ({
+  page,
+}) => {
+  await phone(page, "/mail/email-att-push-1");
+  await page
+    .getByRole("navigation", { name: "메일 동작" })
+    .getByRole("button", { name: "전달" })
+    .click();
+  const composer = page.getByRole("dialog", { name: "전달" });
+  const to = composer.getByLabel("받는 사람", { exact: true });
+  await expect(to).toBeFocused();
+  await expect(composer.getByLabel("제목")).toHaveValue(
+    "Fwd: 계약서 수정본 — 오늘 서명 가능할까요?",
+  );
+  await expect(composer.getByLabel("제목")).toHaveAttribute("readonly", "");
+  await expect(composer).toContainText("첨부 1개는 함께 가지 않아요");
+  // One person in To, as for a new mail.
+  await to.fill("haeun@hanbit.example, doyun@studio.example");
+  await expect(composer.getByRole("button", { name: "검토", exact: true })).toBeDisabled();
+  await to.fill("haeun@hanbit.example");
+  // The note is optional.
+  await expect(composer.getByRole("button", { name: "검토", exact: true })).toBeEnabled();
+  await composer.getByLabel("메모").fill("확인 부탁드려요.");
+  await composer.getByRole("button", { name: "검토", exact: true }).click();
+
+  const confirm = page.getByRole("dialog", { name: "보내기 전에 확인" });
+  await expect(confirm).toContainText("haeun@hanbit.example");
+  await expect(confirm).toContainText("확인 부탁드려요.");
+  await expect(confirm).toContainText("전달할 메일");
+  await expect(confirm).toContainText("seoyeon@hanbitpartners.example");
+  await expect(confirm).toContainText("첨부 1개는 함께 가지 않아요");
+  expect((await mockState(page)).sent).toEqual([]);
+  await confirm.getByRole("button", { name: "보내기", exact: true }).click();
+  const receipt = page.getByRole("dialog", { name: "보냈어요" });
+  await expect(receipt).toContainText(/내용 지문 [0-9a-f]{12}/);
+  await expect(receipt).toContainText("영수증 번호 rcpt-mock-1");
+  // The server's receipt names the hash the device computed: no "differs" line.
+  await expect(receipt.getByRole("alert")).toHaveCount(0);
+  expect((await mockState(page)).sent).toEqual([
+    {
+      to: "haeun@hanbit.example",
+      subject: "Fwd: 계약서 수정본 — 오늘 서명 가능할까요?",
+      body: "확인 부탁드려요.",
+      forwardOf: "email-att-push-1",
+    },
+  ]);
+});
+
+test("Edit from the forward's confirm sheet comes back to the forward, nothing lost", async ({
+  page,
+}) => {
+  await phone(page, "/mail/email-att-push-1");
+  await page
+    .getByRole("navigation", { name: "메일 동작" })
+    .getByRole("button", { name: "전달" })
+    .click();
+  const composer = page.getByRole("dialog", { name: "전달" });
+  await expect(composer.getByLabel("받는 사람", { exact: true })).toBeFocused();
+  await composer.getByLabel("받는 사람", { exact: true }).fill("haeun@hanbit.example");
+  await composer.getByLabel("메모").fill("참고하세요.");
+  await composer.getByRole("button", { name: "검토", exact: true }).click();
+  await page
+    .getByRole("dialog", { name: "보내기 전에 확인" })
+    .getByRole("button", { name: "고치기" })
+    .click();
+  await expect(composer.getByLabel("받는 사람", { exact: true })).toHaveValue(
+    "haeun@hanbit.example",
+  );
+  await expect(composer.getByLabel("메모")).toHaveValue("참고하세요.");
+  await expect(composer).toContainText("첨부 1개는 함께 가지 않아요");
+});
+
+test("with COMPOSE_V2 dark there is no Forward", async ({ page }) => {
+  await phone(page, "/mail/email-att-push-1", "flagsOff");
+  const bar = page.getByRole("navigation", { name: "메일 동작" });
+  await expect(bar.getByRole("button", { name: "답장" })).toBeVisible();
+  await expect(bar.getByRole("button", { name: "전달" })).toHaveCount(0);
+});
