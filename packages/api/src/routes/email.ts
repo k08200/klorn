@@ -126,6 +126,7 @@ import { registerEmailAttachmentsRoutes } from "./email-attachments.js";
 import { registerEmailBulkRoutes } from "./email-bulk.js";
 import { registerEmailCandidatesRoutes } from "./email-candidates.js";
 import { registerEmailFeedbackRoutes } from "./email-feedback.js";
+import { emailForwardRoutes } from "./email-forward.js";
 import { registerEmailLaneRoutes } from "./email-lanes.js";
 import { registerEmailLaterRoutes } from "./email-later.js";
 import { registerEmailMailboxRoutes } from "./email-mailbox.js";
@@ -812,6 +813,7 @@ export async function emailRoutes(app: FastifyInstance) {
   await app.register(emailSubscriptionsRoutes({ gate: bulkUnsubscribeEnabled }));
   // Recipient autocomplete (COMPOSE_V2): its own child plugin for the same reason.
   await app.register(emailRecipientsRoutes({ gate: composeV2Enabled }));
+  await app.register(emailForwardRoutes({ gate: composeV2Enabled }));
 
   // ─── Sync & List Emails ───────────────────────────────────────────────
   // GET /api/email?filter=unread|urgent|reply-needed|attachments|candidates&search=keyword&category=billing&page=1
