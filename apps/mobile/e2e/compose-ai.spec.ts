@@ -21,9 +21,7 @@ async function newMail(page: Page) {
   return composer;
 }
 
-test("write with AI fills subject and body, sends nothing, and Undo restores", async ({
-  page,
-}) => {
+test("write with AI fills subject and body, sends nothing, and Undo restores", async ({ page }) => {
   await phone(page, "/mail");
   const composer = await newMail(page);
   await composer.getByLabel("받는 사람", { exact: true }).fill("haeun@hanbit.example");
@@ -47,7 +45,9 @@ test("write with AI fills subject and body, sends nothing, and Undo restores", a
 
   // A rewrite sends what is in the body now.
   await composer.getByRole("button", { name: "더 짧게" }).click();
-  await expect(composer.getByLabel("내용", { exact: true })).toHaveValue(/rewritten: Rewrite the email shorter/);
+  await expect(composer.getByLabel("내용", { exact: true })).toHaveValue(
+    /rewritten: Rewrite the email shorter/,
+  );
   expect((await mockState(page)).aiDrafts[1]).toMatchObject({
     intent: "Rewrite the email shorter: two sentences at most.",
     subject: "Meeting next week",
