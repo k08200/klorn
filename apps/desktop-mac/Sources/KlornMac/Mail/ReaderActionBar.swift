@@ -13,6 +13,8 @@ struct ReaderActionBar: View {
     var doneArchives = false
     /// The More menu's clean-up entries; empty hides it (flags off).
     var cleanupEntries: [MailCleanupEntry] = []
+    /// Mail v3: Done, then the next mail (auto-advance). nil = `actions.onDismiss`.
+    var onDone: (() -> Void)? = nil
     let onReply: () -> Void
 
     var body: some View {
@@ -105,7 +107,7 @@ struct ReaderActionBar: View {
 
     private func dismiss(iconOnly: Bool) -> some View {
         let title = MailCleanupRules.doneTitle(archives: doneArchives)
-        return Button { actions.onDismiss(item) } label: {
+        return Button { (onDone ?? { actions.onDismiss(item) })() } label: {
             if iconOnly {
                 Image(systemName: MailCleanupRules.doneIcon(archives: doneArchives))
             } else {

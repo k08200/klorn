@@ -394,6 +394,7 @@ final class AppModel {
         self.replyApprovals = ReplyApprovalsStore(api: api)
         self.notificationCenter = NotificationCenterStore(api: api)
         self.mailCleanup = MailCleanupStore(api: api)
+        self.mailV3 = MailV3Store(api: api)
         self.phase = tokenStore.load() != nil ? .signedIn : .signedOut
         self.selectedInbox =
             UserDefaults.standard.string(forKey: Self.selectedInboxKey) ?? "all"
@@ -462,6 +463,8 @@ final class AppModel {
     let mailCleanup: MailCleanupStore
     /// The toolbar bell's rows and panel (NC2-A).
     let notificationCenter: NotificationCenterStore
+    /// Mail v3 (MAIL_V3): density, undo send, Brief suggestions, `?q=` search.
+    let mailV3: MailV3Store
     /// `user.files` / `user.teamMode` from GET /api/auth/me; both false until read.
     private(set) var clientFlags = ClientFlags()
     @ObservationIgnored private var clientFlagsFetchedAt: Date?
