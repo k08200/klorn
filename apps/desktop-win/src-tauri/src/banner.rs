@@ -15,8 +15,16 @@
 //! Action Center too, and starts Klorn when it was quit (toast_link.rs). The
 //! notification plugin only reports a click while the toast is on screen; it
 //! still posts the toast elsewhere (dev builds) and if the shell's own post
-//! fails. The toast has no Reply / Later buttons: a protocol launch carries
-//! one URI, not a button choice.
+//! fails.
+//!
+//! Buttons (W-4, `toastActions`, OFF by default): a mail toast gets Later and
+//! Done, a meeting toast Join and Snooze — each a protocol button with its
+//! own `klorn://toast?act=…` URI (toast_link.rs `action_uri`), handled without
+//! bringing the window forward (actions.rs). No "Open" button (the toast
+//! itself opens), no Reply, and never an approval. The page says which kind
+//! a toast is (`kind`: "push" or "meeting"); without it — a web build older
+//! than the shell — a toast gets no buttons. Only the main window's page may
+//! post: the same bell runs in a pop-out reader, which must not toast twice.
 //!
 //! Receipts (POST /api/notifications/desktop/receipts): the page passes the
 //! bell row id as `receipt`; `show_banner` answers whether it posted the toast
@@ -24,13 +32,17 @@
 //! (`click_script`), which reports `clicked`. The shell itself sends nothing:
 //! the session lives in the page.
 
+use std::collections::VecDeque;
 use std::path::{Component, Path};
+use std::sync::Mutex;
 
 use tauri::plugin::PermissionState;
-use tauri::{AppHandle, Runtime};
+use tauri::{AppHandle, Manager, Runtime, Window};
 use tauri_plugin_notification::{ActionPerformed, NotificationExt};
 
-use crate::toast_link::{self, ToastClick};
+use crate::settings::SettingsState;
+use crate::strings::{self, Strings};
+use crate::toast_link::{self, ToastAct, ToastClick};
 
 pub const TITLE_MAX: usize = 120;
 pub const BODY_MAX: usize = 240;
@@ -164,6 +176,7 @@ pub fn on_action<R: Runtime>(app: &AppHandle<R>, performed: &ActionPerformed) {
     let click = ToastClick {
         open: tap_route(performed.action_id(), extra(OPEN_KEY)),
         receipt: tap_receipt(performed.action_id(), extra(RECEIPT_KEY)),
+        act: None,
     };
     toast_link::deliver(app, &click);
 }
@@ -188,18 +201,71 @@ fn xml_escape(text: &str) -> String {
     out
 }
 
+/// One toast button: its label and the URI it launches.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ToastButton {
+    pub label: String,
+    pub uri: String,
+}
+
+/// The buttons a toast gets (W-4): Later / Done on a toast about one mail,
+/// Join / Snooze on a meeting toast, none otherwise — and none at all while
+/// `enabled` (the `toastActions` setting) is off. Pure.
+pub fn buttons(
+    kind: Option<&str>,
+    open: Option<&str>,
+    receipt: Option<&str>,
+    enabled: bool,
+    s: &Strings,
+) -> Vec<ToastButton> {
+    if !enabled {
+        return Vec::new();
+    }
+    let acts: Vec<(ToastAct, &str)> = match kind {
+        Some("push") => vec![(ToastAct::Later, s.later), (ToastAct::Done, s.done)],
+        Some("meeting") if open.is_none() => {
+            vec![(ToastAct::Join, s.join), (ToastAct::Snooze, s.snooze)]
+        }
+        _ => Vec::new(),
+    };
+    acts.into_iter()
+        .filter_map(|(act, label)| {
+            toast_link::action_uri(act, open, receipt).map(|uri| ToastButton {
+                label: label.to_string(),
+                uri,
+            })
+        })
+        .collect()
+}
+
 /// The toast the shell posts on Windows: the title, then each body line, as
-/// plain text, and a click that launches `launch` by protocol activation
-/// (toast_link.rs). Inputs come from `sanitize` (no control characters but
-/// the body's one line break) and `toast_link::launch_uri`. Pure.
+/// plain text, a click that launches `launch` by protocol activation
+/// (toast_link.rs), and its buttons, each launching its own URI. Inputs come
+/// from `sanitize` (no control characters but the body's one line break),
+/// `toast_link::launch_uri` and `buttons`. Pure.
 #[cfg_attr(not(windows), allow(dead_code))]
-pub fn toast_xml(title: &str, body: &str, launch: &str) -> String {
+pub fn toast_xml(title: &str, body: &str, launch: &str, actions: &[ToastButton]) -> String {
     let texts: String = std::iter::once(title)
         .chain(body.lines().filter(|line| !line.is_empty()))
         .map(|text| format!("<text>{}</text>", xml_escape(text)))
         .collect();
+    let actions = if actions.is_empty() {
+        String::new()
+    } else {
+        let buttons: String = actions
+            .iter()
+            .map(|b| {
+                format!(
+                    "<action content=\"{}\" activationType=\"protocol\" arguments=\"{}\"/>",
+                    xml_escape(&b.label),
+                    xml_escape(&b.uri)
+                )
+            })
+            .collect();
+        format!("<actions>{buttons}</actions>")
+    };
     format!(
-        "<toast activationType=\"protocol\" launch=\"{}\"><visual><binding template=\"ToastGeneric\">{texts}</binding></visual></toast>",
+        "<toast activationType=\"protocol\" launch=\"{}\"><visual><binding template=\"ToastGeneric\">{texts}</binding></visual>{actions}</toast>",
         xml_escape(launch)
     )
 }
@@ -249,15 +315,45 @@ fn post_protocol_toast<R: Runtime>(app: &AppHandle<R>, xml: &str) -> windows::co
     ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(app_id))?.Show(&toast)
 }
 
-/// Posts the toast. `Ok(true)` once posted, `Ok(false)` when the OS refused
-/// permission (nothing shown, so no `shown` receipt).
-#[tauri::command]
-pub fn show_banner<R: Runtime>(
-    app: AppHandle<R>,
+/// A meeting toast's text, kept so Snooze can post it again (actions.rs).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Posted {
+    pub receipt: String,
+    pub title: String,
+    pub body: String,
+}
+
+/// The last few meeting toasts (managed): Snooze reposts one of them.
+#[derive(Default)]
+pub struct RecentToasts(Mutex<VecDeque<Posted>>);
+
+impl RecentToasts {
+    const KEEP: usize = 16;
+
+    pub fn remember(&self, posted: Posted) {
+        let mut slot = self.0.lock().unwrap_or_else(|p| p.into_inner());
+        slot.retain(|p| p.receipt != posted.receipt);
+        slot.push_back(posted);
+        while slot.len() > Self::KEEP {
+            slot.pop_front();
+        }
+    }
+
+    pub fn find(&self, receipt: &str) -> Option<Posted> {
+        let slot = self.0.lock().unwrap_or_else(|p| p.into_inner());
+        slot.iter().find(|p| p.receipt == receipt).cloned()
+    }
+}
+
+/// Post a toast whose text, page, receipt and buttons already passed the
+/// shell's checks. `Ok(false)` when the OS refused permission.
+pub fn post<R: Runtime>(
+    app: &AppHandle<R>,
     title: String,
     body: String,
     open: Option<String>,
     receipt: Option<String>,
+    actions: &[ToastButton],
 ) -> Result<bool, String> {
     let notifier = app.notification();
     // Desktop reports Granted; ask anyway so a future platform that prompts
@@ -270,19 +366,19 @@ pub fn show_banner<R: Runtime>(
     if state != PermissionState::Granted {
         return Ok(false);
     }
-    let (title, body) = sanitize(&title, &body);
-    let open = open_path(open.as_deref());
-    let receipt = receipt_id(receipt.as_deref());
     #[cfg(windows)]
     {
         let launch = toast_link::launch_uri(open.as_deref(), receipt.as_deref());
-        match post_protocol_toast(&app, &toast_xml(&title, &body, &launch)) {
+        match post_protocol_toast(app, &toast_xml(&title, &body, &launch, actions)) {
             Ok(()) => return Ok(true),
             // Still a toast, through the plugin: only an on-screen click
-            // reaches the app then (on_action), not one from the Action Center.
+            // reaches the app then (on_action), not one from the Action Center,
+            // and without buttons.
             Err(err) => eprintln!("[banner] protocol toast failed, posting via the plugin: {err}"),
         }
     }
+    #[cfg(not(windows))]
+    let _ = actions;
     let mut builder = notifier.builder().title(title).body(body);
     if let Some(path) = open {
         builder = builder.extra(OPEN_KEY, path);
@@ -292,6 +388,53 @@ pub fn show_banner<R: Runtime>(
     }
     builder.show().map_err(|e| e.to_string())?;
     Ok(true)
+}
+
+/// A notice from the shell itself (a toast button that could not finish):
+/// fixed text, no receipt, no buttons.
+pub fn post_notice<R: Runtime>(app: &AppHandle<R>, title: &str, body: &str, open: Option<String>) {
+    let (title, body) = sanitize(title, body);
+    if let Err(err) = post(app, title, body, open_path(open.as_deref()), None, &[]) {
+        eprintln!("[banner] notice failed: {err}");
+    }
+}
+
+/// Posts the toast. `Ok(true)` once posted, `Ok(false)` when the OS refused
+/// permission (nothing shown, so no `shown` receipt) or when a window other
+/// than the main one asks (a pop-out's bell: the main window posts it).
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub fn show_banner<R: Runtime>(
+    app: AppHandle<R>,
+    window: Window<R>,
+    title: String,
+    body: String,
+    open: Option<String>,
+    receipt: Option<String>,
+    kind: Option<String>,
+) -> Result<bool, String> {
+    if window.label() != "main" {
+        return Ok(false);
+    }
+    let (title, body) = sanitize(&title, &body);
+    let open = open_path(open.as_deref());
+    let receipt = receipt_id(receipt.as_deref());
+    let enabled = app.state::<SettingsState>().get().toast_actions;
+    let actions = buttons(
+        kind.as_deref(),
+        open.as_deref(),
+        receipt.as_deref(),
+        enabled,
+        strings::current(),
+    );
+    if let (Some("meeting"), Some(id)) = (kind.as_deref(), receipt.as_deref()) {
+        app.state::<RecentToasts>().remember(Posted {
+            receipt: id.to_string(),
+            title: title.clone(),
+            body: body.clone(),
+        });
+    }
+    post(&app, title, body, open, receipt, &actions)
 }
 
 #[cfg(test)]
@@ -411,7 +554,7 @@ mod tests {
     #[test]
     fn the_windows_toast_launches_its_click_by_protocol() {
         assert_eq!(
-            toast_xml("Kim", "Signed contract\nWhy it matters", "klorn://toast?open=/today"),
+            toast_xml("Kim", "Signed contract\nWhy it matters", "klorn://toast?open=/today", &[]),
             "<toast activationType=\"protocol\" launch=\"klorn://toast?open=/today\"><visual><binding template=\"ToastGeneric\"><text>Kim</text><text>Signed contract</text><text>Why it matters</text></binding></visual></toast>"
         );
     }
@@ -423,6 +566,7 @@ mod tests {
             "<b>\"Kim\" & 'Lee'</b>",
             "</text><action/>",
             &toast_link::launch_uri(Some("/email/x1"), Some(ROW)),
+            &[],
         );
         assert!(
             xml.contains("<text>&lt;b&gt;&quot;Kim&quot; &amp; &apos;Lee&apos;&lt;/b&gt;</text>")
@@ -438,7 +582,7 @@ mod tests {
     fn the_windows_toast_drops_characters_xml_cannot_hold() {
         // U+FFFE / U+FFFF are no control characters (`clean` keeps them) but
         // are not XML: LoadXml would refuse the whole toast.
-        let xml = toast_xml("Kim\u{FFFE}", "a\u{FFFF}b", "klorn://toast");
+        let xml = toast_xml("Kim\u{FFFE}", "a\u{FFFF}b", "klorn://toast", &[]);
         assert!(xml.contains("<text>Kim</text><text>ab</text>"));
     }
 
@@ -455,6 +599,77 @@ mod tests {
                 "{cargo}"
             );
         }
+    }
+
+    #[test]
+    fn a_mail_toast_gets_later_and_done_only_when_turned_on() {
+        let on = buttons(Some("push"), Some("/email/x1"), Some(ROW), true, &crate::strings::EN);
+        assert_eq!(
+            on,
+            vec![
+                ToastButton {
+                    label: "Later".into(),
+                    uri: format!("klorn://toast?act=later&open=/email/x1&receipt={ROW}"),
+                },
+                ToastButton {
+                    label: "Done".into(),
+                    uri: format!("klorn://toast?act=done&open=/email/x1&receipt={ROW}"),
+                },
+            ]
+        );
+        assert!(buttons(Some("push"), Some("/email/x1"), Some(ROW), false, &crate::strings::EN).is_empty());
+    }
+
+    #[test]
+    fn a_meeting_toast_gets_join_and_snooze() {
+        let b = buttons(Some("meeting"), None, Some(ROW), true, &crate::strings::KO);
+        let labels: Vec<&str> = b.iter().map(|b| b.label.as_str()).collect();
+        assert_eq!(labels, ["참여", "5분 뒤 다시 알림"]);
+        assert!(b[0].uri.starts_with("klorn://toast?act=join&receipt="));
+    }
+
+    #[test]
+    fn no_buttons_without_what_they_act_on() {
+        let en = &crate::strings::EN;
+        // Unknown kind (an older web build), a summary (no row), a PUSH frame
+        // that names no single mail, a meeting with a page.
+        assert!(buttons(None, Some("/email/x1"), Some(ROW), true, en).is_empty());
+        assert!(buttons(Some("push"), Some("/today"), None, true, en).is_empty());
+        assert!(buttons(Some("push"), None, Some(ROW), true, en).is_empty());
+        assert!(buttons(Some("meeting"), Some("/today"), Some(ROW), true, en).is_empty());
+        assert!(buttons(Some("approval"), Some("/email/x1"), Some(ROW), true, en).is_empty());
+    }
+
+    #[test]
+    fn buttons_are_protocol_actions_in_the_toast() {
+        let b = buttons(Some("push"), Some("/email/x1"), Some(ROW), true, &crate::strings::EN);
+        let xml = toast_xml("Kim", "Hi", "klorn://toast?open=/email/x1", &b);
+        assert!(xml.contains(&format!(
+            "<actions><action content=\"Later\" activationType=\"protocol\" arguments=\"klorn://toast?act=later&amp;open=/email/x1&amp;receipt={ROW}\"/>"
+        )));
+        assert!(xml.ends_with("</actions></toast>"));
+        // Never more than Windows' five.
+        assert!(xml.matches("<action ").count() <= 5);
+    }
+
+    #[test]
+    fn snooze_remembers_only_recent_meeting_toasts() {
+        let recent = RecentToasts::default();
+        for i in 0..20 {
+            recent.remember(Posted {
+                receipt: format!("r{i}"),
+                title: format!("t{i}"),
+                body: String::new(),
+            });
+        }
+        assert_eq!(recent.find("r0"), None);
+        assert_eq!(recent.find("r19").unwrap().title, "t19");
+        recent.remember(Posted {
+            receipt: "r19".into(),
+            title: "again".into(),
+            body: String::new(),
+        });
+        assert_eq!(recent.find("r19").unwrap().title, "again");
     }
 
     #[test]
