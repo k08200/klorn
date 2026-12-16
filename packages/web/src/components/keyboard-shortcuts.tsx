@@ -13,6 +13,7 @@ import {
 import { useT } from "../lib/i18n";
 import { modalStack } from "../lib/modal-stack";
 import { isApplePlatform, modKeyLabel } from "../lib/platform";
+import { shellV3On } from "../lib/shell-v3";
 import { useHotkeys, useKeyboardTriage } from "../lib/use-hotkeys";
 import { ShortcutSheet } from "./shortcut-sheet";
 import { useToast } from "./toast";
@@ -37,7 +38,12 @@ const SHORTCUTS = [
 export default function KeyboardShortcuts() {
   const router = useRouter();
   const triage = useKeyboardTriage();
-  const unifiedHome = useAuth().user?.unifiedHome === true;
+  const { user } = useAuth();
+  const unifiedHome = user?.unifiedHome === true;
+  // SHELL_V3: mod+J toggles the Assistant panel, which the shell's right
+  // panel owns (components/shell-v3/right-panel.tsx); this component steps
+  // aside so only one handler answers.
+  const shellV3 = shellV3On(user);
   const { toast } = useToast();
   const [showHelp, setShowHelp] = useState(false);
   // UNIFIED_HOME: Briefing is a page of the Assistant hub (P7).
@@ -51,7 +57,7 @@ export default function KeyboardShortcuts() {
   useHotkeys(
     "global",
     {
-      "assistant.toggle": { run: () => router.push(assistantChatHref) },
+      ...(shellV3 ? {} : { "assistant.toggle": { run: () => router.push(assistantChatHref) } }),
       "help.toggle": { run: () => setShowHelp((prev) => !prev) },
       "help.open": { run: () => setShowHelp(true) },
       "go.mail": { run: () => router.push("/email") },

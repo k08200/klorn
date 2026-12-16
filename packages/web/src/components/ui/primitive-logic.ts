@@ -99,6 +99,32 @@ export function keyResize(
   }
 }
 
+/**
+ * Which pane the divider sizes: `start` (the list | reader split) or `end`
+ * (a panel on the right edge, such as the Assistant). Sizing the end pane
+ * mirrors the geometry: dragging left grows it, and so does ←.
+ */
+export type SplitAnchor = "start" | "end";
+
+/** The sized pane's width for a pointer at `clientX` over a container's box. */
+export function splitSizeAt(
+  clientX: number,
+  box: { left: number; right: number },
+  anchor: SplitAnchor,
+  min: number,
+  max: number,
+): number {
+  return clampSize(anchor === "end" ? box.right - clientX : clientX - box.left, min, max);
+}
+
+/** The key `keyResize` should read: ← and → trade places when the end pane is sized. */
+export function splitKeyFor(key: string, anchor: SplitAnchor): string {
+  if (anchor !== "end") return key;
+  if (key === "ArrowLeft") return "ArrowRight";
+  if (key === "ArrowRight") return "ArrowLeft";
+  return key;
+}
+
 // ── Toolbar ───────────────────────────────────────────────────────────────
 
 export const TOOLBAR_ITEM_SELECTOR = [

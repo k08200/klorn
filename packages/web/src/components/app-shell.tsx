@@ -6,12 +6,14 @@ import { useAuth } from "../lib/auth";
 import { homePath, landingStep, TODAY_HOME, takeLegacyLanding } from "../lib/home";
 import { useT } from "../lib/i18n";
 import { isFullScreenReader } from "../lib/mail-routes";
+import { shellV3On } from "../lib/shell-v3";
 import AssistantDock from "./assistant-dock";
 import BottomTabs from "./bottom-tabs";
 import IosInstallHint from "./ios-install-hint";
 import NavRail from "./nav-rail";
 import PhoneHeaderActions from "./phone-header-actions";
 import ShellSkeleton from "./shell-skeleton";
+import ShellV3 from "./shell-v3/shell-v3";
 import Sidebar from "./sidebar";
 
 const NO_SIDEBAR_ROUTES = [
@@ -146,6 +148,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   if (!user) {
     return <>{children}</>;
+  }
+
+  // SHELL_V3 (shell-ia.md §3, §5.1): Today · Mail · Calendar, the Assistant
+  // as a right panel, the bell's For you / Activity. Off: everything below,
+  // unchanged.
+  if (shellV3On(user)) {
+    return <ShellV3 sectionLabel={sectionLabel}>{children}</ShellV3>;
   }
 
   return (

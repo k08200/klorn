@@ -3,15 +3,15 @@
 /**
  * SplitPane (Design System v3, platform-design-system.md §3.8) — two panes
  * side by side with a draggable divider: the desktop list | reader split.
- * The width of the start pane is remembered per `storageKey` in localStorage
- * (`klorn.split.<storageKey>`).
+ * The width of the start pane (or, with `anchor="end"`, the end pane) is
+ * remembered per `storageKey` in localStorage (`klorn.split.<storageKey>`).
  *
  * The divider is a focusable window splitter (ARIA `separator`, vertical):
  *   - drag it with a pointer (pointer capture, so a fast drag never drops it);
  *   - ←/→ resize by 16px, Shift+←/→ by 64px, Home/End jump to min/max;
  *   - double-click (or Enter) puts back the default width.
  * aria-valuenow / min / max carry the width in px, aria-controls names the
- * start pane. The visible line is the 1px hairline; the hit area is 9px wide
+ * sized pane. The visible line is the 1px hairline; the hit area is 9px wide
  * (and the whole line highlights while hovered, focused or dragged). Dragging
  * is never the only way: the keyboard does everything a pointer does (WCAG
  * 2.5.7).
@@ -34,6 +34,9 @@ import {
   SPLIT_KEY_STEP,
   SPLIT_KEY_STEP_LARGE,
   SPLIT_STORAGE_PREFIX,
+  type SplitAnchor,
+  splitKeyFor,
+  splitSizeAt,
 } from "./primitive-logic";
 
 export {
@@ -43,6 +46,9 @@ export {
   SPLIT_KEY_STEP,
   SPLIT_KEY_STEP_LARGE,
   SPLIT_STORAGE_PREFIX,
+  type SplitAnchor,
+  splitKeyFor,
+  splitSizeAt,
 };
 
 export interface SplitPaneProps {
@@ -57,6 +63,11 @@ export interface SplitPaneProps {
   start: ReactNode;
   end: ReactNode;
   className?: string;
+  /**
+   * The pane whose width the divider sets: `start` (default) or `end`, for a
+   * panel on the right edge (the shell's Assistant). The other pane flexes.
+   */
+  anchor?: SplitAnchor;
 }
 
 function readStored(key: string, min: number, max: number): number | null {
@@ -84,8 +95,9 @@ export function SplitPane({
   start,
   end,
   className = "",
+  anchor = "start",
 }: SplitPaneProps) {
-  const startId = useId();
+  const sizedId = useId();
   // The server and the first client render use the default; the stored
   // width arrives in an effect, so hydration never mismatches.
   const [size, setSize] = useState(() => clampSize(defaultSize, min, max));
@@ -108,8 +120,14 @@ export function SplitPane({
   );
 
   const sizeAt = (clientX: number) => {
-    const left = containerRef.current?.getBoundingClientRect().left ?? 0;
-    return clampSize(clientX - left, min, max);
+    const rect = containerRef.current?.getBoundingClientRect();
+    return splitSizeAt(
+      clientX,
+      { left: rect?.left ?? 0, right: rect?.right ?? 0 },
+      anchor,
+      min,
+      max,
+    );
   };
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
@@ -131,7 +149,11 @@ export function SplitPane({
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const next = keyResize(event.key, event.shiftKey, size, { min, max, defaultSize });
+    const next = keyResize(splitKeyFor(event.key, anchor), event.shiftKey, size, {
+      min,
+      max,
+      defaultSize,
+    });
     if (next === null) return;
     event.preventDefault();
     commit(next);
@@ -143,15 +165,19 @@ export function SplitPane({
       data-dragging={dragging || undefined}
       className={`flex min-h-0 min-w-0 ${dragging ? "cursor-col-resize select-none" : ""} ${className}`}
     >
-      <div id={startId} className="min-h-0 shrink-0 overflow-hidden" style={{ width: size }}>
-        {start}
-      </div>
+      {anchor === "start" ? (
+        <div id={sizedId} className="min-h-0 shrink-0 overflow-hidden" style={{ width: size }}>
+          {start}
+        </div>
+      ) : (
+        <div className="min-h-0 min-w-0 flex-1">{start}</div>
+      )}
       {/* biome-ignore lint/a11y/useSemanticElements: a focusable window splitter is role="separator" by the ARIA pattern; <hr> cannot take focus or a value */}
       <div
         role="separator"
         aria-orientation="vertical"
         aria-label={label}
-        aria-controls={startId}
+        aria-controls={sizedId}
         aria-valuenow={size}
         aria-valuemin={min}
         aria-valuemax={max}
@@ -172,7 +198,13 @@ export function SplitPane({
           }`}
         />
       </div>
-      <div className="min-h-0 min-w-0 flex-1">{end}</div>
+      {anchor === "start" ? (
+        <div className="min-h-0 min-w-0 flex-1">{end}</div>
+      ) : (
+        <div id={sizedId} className="min-h-0 shrink-0 overflow-hidden" style={{ width: size }}>
+          {end}
+        </div>
+      )}
     </div>
   );
 }

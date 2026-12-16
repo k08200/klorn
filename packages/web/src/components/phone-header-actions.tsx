@@ -19,7 +19,14 @@ const PHONE_QUERY = "(width < 37.5rem)";
  * its socket and polling next to the rail's and the sidebar's. The avatar
  * opens the account sheet the bottom tab bar used to own.
  */
-export default function PhoneHeaderActions() {
+export default function PhoneHeaderActions({
+  centerV3 = false,
+  needsYouCount = null,
+}: {
+  /** SHELL_V3: the bell opens For you / Activity and badges needsYouCount. */
+  centerV3?: boolean;
+  needsYouCount?: number | null;
+} = {}) {
   const pathname = usePathname();
   const { t } = useT();
   const { user } = useAuth();
@@ -32,7 +39,14 @@ export default function PhoneHeaderActions() {
 
   return (
     <div className="ml-auto flex items-center gap-1">
-      {user && phone && <NotificationBell userId={user.id} touch />}
+      {user && phone && (
+        <NotificationBell
+          userId={user.id}
+          touch
+          centerV3={centerV3}
+          needsYouCount={needsYouCount}
+        />
+      )}
       <button
         type="button"
         onClick={() => setAccountOpen(true)}
