@@ -759,3 +759,23 @@ export interface ForwardEmailResponse {
   omittedAttachments: number;
   receipt: SendReceiptWire;
 }
+
+/**
+ * POST /api/email/compose-draft (COMPOSE_V2, mobile stage 2b-4). Writes a
+ * new-mail draft from what the user asks for. It only drafts: nothing is
+ * sent or saved, and the send still goes through the confirm sheet + receipt.
+ */
+export interface ComposeDraftRequest {
+  /** What the mail should say, in the user's words. */
+  intent: string;
+  /** The recipient so far; their history with the user shapes the tone. */
+  to?: string;
+  subject?: string;
+  /** The text already in the body, which the draft rewrites or continues. */
+  body?: string;
+}
+
+export interface ComposeDraftResponse {
+  subject: string;
+  body: string;
+}
