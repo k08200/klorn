@@ -745,6 +745,8 @@ export interface ForwardEmailRequest {
   note?: string;
   cc?: string[];
   bcc?: string[];
+  /** The original's attachments (EmailAttachment ids) to carry along; at most 10. */
+  attachmentIds?: string[];
   /** The hash the confirm sheet showed; any difference is a 409 and nothing is sent. */
   confirmedHash?: string;
 }
@@ -755,7 +757,25 @@ export interface ForwardEmailResponse {
   threadId?: string;
   /** The subject that left ("Fwd: …"). */
   subject: string;
-  /** The original's attachments that were not carried (stage 2b-3 adds them). */
+  /** The original's attachments carried along. */
+  attachedCount: number;
+  /** The original's attachments that were not carried. */
   omittedAttachments: number;
   receipt: SendReceiptWire;
+}
+
+/**
+ * POST /api/email/compose (multipart/form-data) answers this when the message
+ * left at once. Form fields: to, subject, body, linkedInboxAccountId?; with
+ * COMPOSE_V2 also cc / bcc (JSON lists of addresses), inReplyToEmailId and
+ * confirmedHash (sendEmailPayloadHash with each file as an AttachmentDigest);
+ * files as `files` parts. A held send answers 202 with HeldSendWire instead.
+ */
+export interface ComposeEmailResponse {
+  success: true;
+  messageId?: string;
+  threadId?: string | null;
+  attachedCount: number;
+  /** Present when a receipt was written (MANUAL_SEND_RECEIPTS_ENABLED). */
+  receipt?: SendReceiptWire;
 }
