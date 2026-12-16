@@ -5,18 +5,17 @@
  * table itself, filtered to what is live on the current screen: an entry shows
  * only when it is enabled and a surface has mounted a handler for it, so the
  * sheet can never advertise a key that does nothing here.
+ *
+ * Keys are drawn with the v3 `Kbd` primitive (mail.md §12 W5): ⌘ ⇧ ⌥ on a
+ * Mac and Ctrl / Shift / Alt elsewhere, from `usePlatform()`, with a spoken
+ * form for screen readers. An action without a key (Ask about this) is a
+ * palette entry, not a shortcut, and is not listed.
  */
 
 import { useMemo } from "react";
-import {
-  type HotkeyGroup,
-  hotkeyCaps,
-  hotkeyRegistry,
-  type LiveHotkey,
-  liveHotkeys,
-} from "../lib/hotkeys";
+import { type HotkeyGroup, hotkeyRegistry, type LiveHotkey, liveHotkeys } from "../lib/hotkeys";
 import { useT } from "../lib/i18n";
-import { isApplePlatform } from "../lib/platform";
+import { Kbd } from "./ui/kbd";
 import { Sheet } from "./ui/sheet";
 
 const GROUP_ORDER: readonly HotkeyGroup[] = [
@@ -25,6 +24,7 @@ const GROUP_ORDER: readonly HotkeyGroup[] = [
   "lane",
   "select",
   "go",
+  "assistant",
   "general",
 ];
 
@@ -32,7 +32,7 @@ const GROUP_ORDER: readonly HotkeyGroup[] = [
 function rowsOf(live: readonly LiveHotkey[], group: HotkeyGroup) {
   const rows = new Map<string, string[]>();
   for (const { def } of live) {
-    if (def.group !== group) continue;
+    if (def.group !== group || def.keys.length === 0) continue;
     rows.set(def.labelKey, [...(rows.get(def.labelKey) ?? []), ...def.keys]);
   }
   return [...rows.entries()].map(([labelKey, keys]) => ({ labelKey, keys }));
@@ -53,7 +53,6 @@ export function ShortcutSheet({ open, onClose, unifiedHome = false }: ShortcutSh
       open ? liveHotkeys({ triage: true, scopes: hotkeyRegistry.activeScopes(), unifiedHome }) : [],
     [open, unifiedHome],
   );
-  const mac = isApplePlatform();
 
   return (
     <Sheet
@@ -86,15 +85,7 @@ export function ShortcutSheet({ open, onClose, unifiedHome = false }: ShortcutSh
                               {t("keys.sheet.or")}
                             </span>
                           )}
-                          {hotkeyCaps(keys, mac).map((cap, capIndex) => (
-                            <kbd
-                              // biome-ignore lint/suspicious/noArrayIndexKey: caps of one chord are positional and never reorder
-                              key={`${keys}-${capIndex}`}
-                              className="min-w-6 rounded-chip border border-line bg-surface-raised px-1.5 py-0.5 text-center font-mono text-role-caption text-ink-soft"
-                            >
-                              {cap}
-                            </kbd>
-                          ))}
+                          <Kbd keys={keys} />
                         </span>
                       ))}
                     </dd>

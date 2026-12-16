@@ -15,6 +15,11 @@ final class AppSettings {
     static let readingBandExpandedKey = "klorn.reading.bandExpanded"
     static let appearanceKey = "klorn.appearance"
     static let dockBadgeKey = "klorn.dockBadge"
+    /// W3-mac-shell: Settings ▸ General ▸ Appearance ▸ Density, and
+    /// Settings ▸ General ▸ Keyboard ▸ Quick Ask. Both read only under the
+    /// native shell (`nativeChrome`).
+    static let densityKey = "klorn.density"
+    static let quickAskKey = "klorn.quickAsk"
     /// Settings retired when the pill and the expanded panel were removed
     /// (founder decision 2026-10-15): the pill switch, show-in-Dock (Klorn is
     /// always in the Dock now), the panel's saved size, the first-launch
@@ -56,6 +61,19 @@ final class AppSettings {
 
     /// Fired when "Show count on Dock icon" changes (wired at launch).
     var onDockBadgeChanged: ((Bool) -> Void)?
+
+    /// Row and control density (platform-design-system.md §3.3). Compact is
+    /// the Mac's default — the value every surface already had — so an
+    /// unset value changes nothing.
+    var density: Theme.Density {
+        didSet { defaults.set(density.rawValue, forKey: Self.densityKey) }
+    }
+
+    /// ⌥⌘K opens Quick Ask (ON by default, founder decision 2026-12-15).
+    /// Off: the global shortcut raises the main window, as it always did.
+    var quickAskEnabled: Bool {
+        didSet { defaults.set(quickAskEnabled, forKey: Self.quickAskKey) }
+    }
 
     /// Whether HTML mail may fetch remote resources (images, styles). ON by
     /// default — the founder call is real rendering first — but turning it
@@ -133,7 +151,19 @@ final class AppSettings {
         self.appearance = Self.resolveAppearance(defaults.object(forKey: Self.appearanceKey))
         self.mainWindowOpenAtQuit = defaults.object(forKey: Self.mainWindowOpenAtQuitKey) as? Bool ?? false
         self.shortcut = Self.resolveShortcut(defaults.object(forKey: Self.shortcutKey))
+        self.density = Self.resolveDensity(defaults.object(forKey: Self.densityKey))
+        self.quickAskEnabled = Self.resolveQuickAsk(defaults.object(forKey: Self.quickAskKey))
         Self.retiredKeys.forEach(defaults.removeObject(forKey:))
+    }
+
+    /// Compact unless the user picked comfortable. Pure.
+    nonisolated static func resolveDensity(_ stored: Any?) -> Theme.Density {
+        Theme.Density(rawValue: stored as? String ?? "") ?? Theme.Density.mac
+    }
+
+    /// Quick Ask: ON unless the user turned it off. Pure.
+    nonisolated static func resolveQuickAsk(_ stored: Any?) -> Bool {
+        (stored as? Bool) ?? true
     }
 
     /// "Show count on Dock icon": ON unless the user turned it off. Pure.

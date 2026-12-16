@@ -100,6 +100,8 @@ struct PreferencesView: View {
                     Text(L("lang.detail"))
                 }
                 .pickerStyle(.menu)
+                // W3-mac-shell: the native shell's density (compact default).
+                if model.nativeChrome { DensityPicker() }
             }
         case .dock:
             // The Dock count is not an interrupt: quiet hours leave it.
@@ -112,7 +114,14 @@ struct PreferencesView: View {
         case .updates:
             Section(L("prefs.group.updates")) { updatesRow }
         case .keyboard:
-            Section(L("prefs.group.keyboard")) { shortcutRow }
+            Section(L("prefs.group.keyboard")) {
+                shortcutRow
+                // W3-mac-shell: Quick Ask and the §6 shortcut list.
+                if model.nativeChrome {
+                    QuickAskToggle()
+                    KeyboardShortcutsList()
+                }
+            }
         case .support:
             Section(L("prefs.group.support")) { SupportSection() }
         case .about:

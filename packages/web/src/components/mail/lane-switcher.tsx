@@ -7,58 +7,67 @@
  * Lanes are colour + name + dot, never colour alone.
  *
  * A radio group (one tab stop, ←/→/Home/End move and select, as
- * SegmentedControl does); `[` / `]` cycle the lanes from anywhere in Mail
+ * SegmentedControl does). `[` / `]` cycle the lanes from anywhere in Mail
  * while the single-key shortcuts are on (KEYBOARD_TRIAGE — off, no single key
- * fires: WCAG 2.1.4). Rows scroll sideways on a narrow list column.
+ * fires: WCAG 2.1.4); they are `lane.filter.prev/next` in the hotkey table
+ * (lib/hotkeys.ts), answered by the list (mail-v2.tsx), so the `?` sheet and
+ * the palette list them. Rows scroll sideways on a narrow list column.
+ *
+ * W6 (mail.md §12): with `onDropMail`, each lane segment (not All) accepts
+ * mail rows dragged from the list (lib/actions/mail-drag.ts) and moves them
+ * there; the segment under the drag is highlighted. The same move is always
+ * reachable without dragging (Lane ▾, the context menu, keys 1–5).
  */
 
 import type { EmailLaneCounts, LiveTier } from "@klorn/contract";
-import { type KeyboardEvent, useEffect, useRef } from "react";
+import { type DragEvent, type KeyboardEvent, useRef, useState } from "react";
+import { decodeMailDrag, isMailDrag, MAIL_DRAG_TYPE } from "../../lib/actions/mail-drag";
 import { useT } from "../../lib/i18n";
 import { LANE_DOT_CLASS, LANE_INK_CLASS, useLaneName } from "../ui/lane-chip";
-import {
-  cycleLane,
-  LANE_SWITCHER,
-  laneCycleKey,
-  laneSegmentCounts,
-  type V3Lane,
-} from "./mail-v3-model";
+import { LANE_SWITCHER, laneSegmentCounts, type V3Lane } from "./mail-v3-model";
 
 interface LaneSwitcherProps {
   value: V3Lane | null;
   counts: EmailLaneCounts | null;
   onChange: (lane: V3Lane) => void;
-  /** `[` / `]` cycle the lanes (the single-key shortcuts are on). */
-  cycleKeys: boolean;
   disabled?: boolean;
+  /** W6: mail rows dropped on a lane segment (their ids); absent = no drop targets. */
+  onDropMail?: (lane: LiveTier, ids: string[]) => void;
 }
 
-export function LaneSwitcher({ value, counts, onChange, cycleKeys, disabled }: LaneSwitcherProps) {
+export function LaneSwitcher({ value, counts, onChange, disabled, onDropMail }: LaneSwitcherProps) {
   const { t, locale } = useT();
   const laneName = useLaneName();
   const number = new Intl.NumberFormat(locale);
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const latest = useRef({ value, onChange, disabled });
-  latest.current = { value, onChange, disabled };
+  const [dropLane, setDropLane] = useState<LiveTier | null>(null);
 
-  useEffect(() => {
-    if (!cycleKeys) return;
-    const onKey = (event: globalThis.KeyboardEvent) => {
-      const direction = laneCycleKey({
-        key: event.key,
-        metaKey: event.metaKey,
-        ctrlKey: event.ctrlKey,
-        altKey: event.altKey,
-        target: event.target as HTMLElement | null,
-      });
-      const { value: current, onChange: change, disabled: off } = latest.current;
-      if (direction === null || off || event.defaultPrevented) return;
-      event.preventDefault();
-      change(cycleLane(current ?? "ALL", direction));
+  // Only mail rows are accepted; anything else (a link, a file) is left to the browser.
+  const dropProps = (lane: V3Lane) => {
+    if (!onDropMail || lane === "ALL" || disabled) return {};
+    const tier = lane as LiveTier;
+    return {
+      onDragOver: (event: DragEvent<HTMLButtonElement>) => {
+        if (!isMailDrag(event.dataTransfer.types)) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "move";
+        if (dropLane !== tier) setDropLane(tier);
+      },
+      onDragLeave: (event: DragEvent<HTMLButtonElement>) => {
+        // Moving onto the segment's own dot or count is not leaving it.
+        const to = event.relatedTarget;
+        if (to instanceof Node && event.currentTarget.contains(to)) return;
+        setDropLane((current) => (current === tier ? null : current));
+      },
+      onDrop: (event: DragEvent<HTMLButtonElement>) => {
+        if (!isMailDrag(event.dataTransfer.types)) return;
+        event.preventDefault();
+        setDropLane(null);
+        const ids = decodeMailDrag(event.dataTransfer.getData(MAIL_DRAG_TYPE));
+        if (ids.length > 0) onDropMail(tier, ids);
+      },
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [cycleKeys]);
+  };
 
   const select = (lane: V3Lane) => {
     onChange(lane);
@@ -120,7 +129,9 @@ export function LaneSwitcher({ value, counts, onChange, cycleKeys, disabled }: L
             data-empty={tally?.empty || undefined}
             onClick={() => select(lane)}
             onKeyDown={(event) => onKeyDown(event, lane)}
-            className={`focus-ring inline-flex h-control-sm shrink-0 items-center gap-1.5 whitespace-nowrap rounded-chip px-2.5 text-role-label transition-colors duration-120 motion-reduce:transition-none pointer-coarse:min-h-11 disabled:cursor-not-allowed ${
+            {...dropProps(lane)}
+            data-drop-target={dropLane === lane || undefined}
+            className={`focus-ring inline-flex h-control-sm shrink-0 data-drop-target:bg-selected data-drop-target:outline-2 data-drop-target:outline-dashed data-drop-target:outline-focus items-center gap-1.5 whitespace-nowrap rounded-chip px-2.5 text-role-label transition-colors duration-120 motion-reduce:transition-none pointer-coarse:min-h-11 disabled:cursor-not-allowed ${
               checked
                 ? `bg-selected-strong font-semibold ${ink} forced-colors:outline forced-colors:outline-2`
                 : `hover:bg-hover ${tally?.empty ? "text-ink-3" : "text-ink-2"}`

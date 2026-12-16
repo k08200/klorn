@@ -28,13 +28,15 @@ struct NavSidebar: View {
             .frame(maxHeight: .infinity, alignment: .top)
             footer
         }
-        .frame(width: NavRules.sidebarWidth)
+        .frame(width: model.nativeChrome ? model.density.metrics.sidebarWidth : NavRules.sidebarWidth)
         // The native chrome's inks on the sidebar material (NativeChrome.swift).
         .environment(\.sidebarPalette, palette)
     }
 
     /// Read here, not from the environment: this view is the one that sets it.
-    private var palette: SidebarPalette { model.nativeChrome ? .native : .tinted }
+    private var palette: SidebarPalette {
+        model.nativeChrome ? .nativePalette(density: model.density) : .tinted
+    }
 
     private func sectionRow(_ section: NavSection) -> some View {
         let selected = FilesRules.displayed(model.mainNav.section, files: model.clientFlags.files) == section
@@ -51,8 +53,14 @@ struct NavSidebar: View {
     }
 
     /// Mail counts what its lanes can show; Assistant counts what waits on
-    /// the user. Today and Calendar carry no number.
+    /// the user. Today and Calendar carry no number. Under the native shell
+    /// the ONE number (shell-ia §8.2) is Today's: the server's needsYouCount,
+    /// and no other row carries a count.
     private func count(for section: NavSection) -> Int? {
+        if model.nativeChrome {
+            guard section == .today, let count = model.shell.needsYou?.needsYouCount, count > 0 else { return nil }
+            return count
+        }
         switch section {
         case .mail:
             guard let summary = model.queue?.summary else { return nil }

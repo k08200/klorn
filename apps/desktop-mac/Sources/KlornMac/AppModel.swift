@@ -393,6 +393,7 @@ final class AppModel {
         self.freeTime = FreeTimeStore(api: api)
         self.replyApprovals = ReplyApprovalsStore(api: api)
         self.notificationCenter = NotificationCenterStore(api: api)
+        self.shell = ShellStore(api: api)
         self.mailCleanup = MailCleanupStore(api: api)
         self.calendarV2 = CalendarV2Store(api: api)
         self.assistantV2 = AssistantStore(api: api)
@@ -400,6 +401,7 @@ final class AppModel {
         self.selectedInbox =
             UserDefaults.standard.string(forKey: Self.selectedInboxKey) ?? "all"
         notificationCenter.onUnauthorized = { [weak self] in self?.sessionRejected() }
+        shell.onUnauthorized = { [weak self] in self?.sessionRejected() }
     }
 
     // MARK: Multi-inbox
@@ -467,6 +469,9 @@ final class AppModel {
     /// The redesigned calendar (calendar.md Phase 5, CALENDAR_V2).
     let calendarV2: CalendarV2Store
     let assistantV2: AssistantStore
+    /// The redesigned shell's state: Needs you, the menu-action registry,
+    /// Quick Ask (W3-mac-shell, `Shell/ShellStore.swift`).
+    let shell: ShellStore
     /// `user.files` / `user.teamMode` from GET /api/auth/me; both false until read.
     private(set) var clientFlags = ClientFlags()
     @ObservationIgnored private var clientFlagsFetchedAt: Date?
@@ -1751,6 +1756,15 @@ final class AppModel {
         } catch {
             Log.app.debug("chat history restore failed: \(String(describing: error), privacy: .private)")
         }
+    }
+
+    /// Quick Ask's hand-off (W3-mac-shell): the main window's thread becomes
+    /// the conversation Quick Ask held, so "Continue in Klorn" picks up where
+    /// the question left off. Nothing is sent.
+    func adoptChatConversation(id: String, messages: [ChatMessage]) {
+        chatConversationId = id
+        chatMessages = messages
+        didRestoreChat = true
     }
 
     /// One synchronous agent turn: optimistic user bubble → POST → assistant
