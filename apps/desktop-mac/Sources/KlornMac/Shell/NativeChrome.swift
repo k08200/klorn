@@ -111,11 +111,36 @@ struct SidebarPalette: Sendable {
         hoverFill: Theme.sidebarHover, rowHeight: 32, indentedRowHeight: 28,
         outlinesSelectionInHighContrast: false)
 
-    static let native = SidebarPalette(
-        ink: Theme.text, inkDim: Theme.textDim, selectedFill: Theme.selected, hoverFill: Theme.hover,
-        rowHeight: Theme.Density.mac.metrics.sidebarItemHeight,
-        indentedRowHeight: Theme.Density.mac.metrics.sidebarItemHeight,
-        outlinesSelectionInHighContrast: true)
+    static let native = nativePalette(density: Theme.Density.mac)
+
+    /// The native palette at a density (Settings ▸ General ▸ Density,
+    /// W3-mac-shell): only the row heights move.
+    static func nativePalette(density: Theme.Density) -> SidebarPalette {
+        SidebarPalette(
+            ink: Theme.text, inkDim: Theme.textDim, selectedFill: Theme.selected, hoverFill: Theme.hover,
+            rowHeight: density.metrics.sidebarItemHeight,
+            indentedRowHeight: density.metrics.sidebarItemHeight,
+            outlinesSelectionInHighContrast: true)
+    }
+}
+
+/// The density the native shell draws at (W3-mac-shell): the Settings
+/// choice under the native chrome, the Mac's compact otherwise. Screens
+/// read `@Environment(\.klornDensity)` and take their metrics from it.
+private struct KlornDensityKey: EnvironmentKey {
+    static let defaultValue = Theme.Density.mac
+}
+
+extension EnvironmentValues {
+    var klornDensity: Theme.Density {
+        get { self[KlornDensityKey.self] }
+        set { self[KlornDensityKey.self] = newValue }
+    }
+}
+
+extension AppModel {
+    /// The density in force: the setting under the native chrome, else compact.
+    var density: Theme.Density { nativeChrome ? settings.density : Theme.Density.mac }
 }
 
 private struct SidebarPaletteKey: EnvironmentKey {

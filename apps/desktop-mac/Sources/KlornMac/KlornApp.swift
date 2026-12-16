@@ -67,6 +67,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     private var mainWindow: MainWindowController?
     private var composeWindow: ComposeWindowController?
     private var onboarding: OnboardingWindowController?
+    /// The native shell's menu routes (W3-mac-shell, `MenusV3.swift`).
+    let shellRouter = ShellMenuRouter()
+    /// Quick Ask (W3-mac-shell): built on first use.
+    private var quickAsk: QuickAskPanelController?
     /// Read from the launch Apple event before it is gone (see
     /// `applicationWillFinishLaunching`).
     private var loginLaunch = false
@@ -189,13 +193,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         model.onVoiceOverOnly = { [weak alerter] message in alerter?.announceOnly(message) }
         // The Dock badge: Today's "Needs you now" mail still unread (N4). Not
         // an interrupt, so quiet hours leave it alone; the Settings switch hides it.
+        // Under the native shell it is the ONE number, the server's
+        // needsYouCount (shell-ia §8.2, `NeedsYouRules.dockCount`).
         let applyDockBadge = { [weak model] in
             guard let model else { return }
             NSApp.dockTile.badgeLabel = DockBadge.label(
-                count: model.dockBadgeCount, enabled: model.settings.showDockBadge)
+                count: NeedsYouRules.dockCount(
+                    native: model.nativeChrome, needsYou: model.shell.needsYou, legacy: model.dockBadgeCount),
+                enabled: model.settings.showDockBadge)
         }
         model.onDockBadgeCountChanged = { _ in applyDockBadge() }
         model.settings.onDockBadgeChanged = { _ in applyDockBadge() }
+        model.shell.onNeedsYouCountChanged = { applyDockBadge() }
+        // Needs you is read every minute while the native shell is on.
+        model.shell.startPolling(
+            isActive: { [weak model] in model?.phase == .signedIn && model?.nativeChrome == true },
+            language: { L10n.activeLocale.identifier })
         // Sign-out (and a rejected session, which signs out) drops the queue:
         // the count reports 0 and the badge goes.
         // A meeting entering its lead window is a banner too (the floating
@@ -203,8 +216,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         model.onMeetingSoon = { [weak alerter] event in alerter?.handleMeetingSoon(event) ?? false }
         // Sign-out (or another account signing in): the banners still show
         // the account that left. Take them down with the session.
-        model.onSessionEnded = { [weak model] in
+        model.onSessionEnded = { [weak model, weak self] in
             model?.pushNotifier.clearAll()
+            // Needs you, the history and Quick Ask's conversation go too.
+            self?.quickAsk?.hide()
+            model?.shell.reset()
         }
         // No account yet: the onboarding window. Signing in there continues
         // into the main window.
@@ -217,7 +233,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
 
         // Global shortcut (default ⌥⌘K, user-configurable in Settings): raise
         // and focus the main window; when it is already frontmost, hide Klorn.
-        let key = HotKey(onFire: { [weak router] in router?.handleHotKey() })
+        // Under the native shell with Quick Ask on (the default) it toggles
+        // Quick Ask instead (W3-mac-shell, `QuickAskRules.hotKeyAction`).
+        let key = HotKey(onFire: { [weak self] in self?.handleGlobalShortcut() })
         key.register(model.settings.shortcut)
         hotKey = key
         // Re-register live when the user records a new shortcut.
@@ -233,7 +251,92 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             }
         }
 
+        // The v3 menus' routes (inert while the native shell is off).
+        shellRouter.ensureMainWindow = { [weak self] in self?.ensureMainWindow() }
+        shellRouter.openQuickAsk = { [weak self] in self?.askKlorn() }
+        shellRouter.openSettings = { [weak opener] tab in
+            UserDefaults.standard.set(tab.rawValue, forKey: SettingsTab.storageKey)
+            opener?.open()
+        }
+
         model.start()
+    }
+
+    // MARK: Quick Ask and the Dock menu (W3-mac-shell)
+
+    /// ⌥⌘K: Quick Ask under the native shell with the switch on, else the
+    /// shipped raise / hide. Quick Ask needs a session; signed out, the
+    /// window comes forward instead.
+    private func handleGlobalShortcut() {
+        let action = QuickAskRules.hotKeyAction(
+            native: model.nativeChrome, quickAskEnabled: model.settings.quickAskEnabled,
+            panelVisible: quickAsk?.isVisible ?? false,
+            mainWindowFrontmost: mainWindow?.isFrontmost ?? false)
+        switch action {
+        case .showQuickAsk where model.phase == .signedIn:
+            quickAskController().show()
+        case .hideQuickAsk:
+            quickAsk?.hide()
+        case .showQuickAsk, .raise, .hide:
+            router?.handleHotKey()
+        }
+    }
+
+    /// "Ask Klorn…" from a menu or the Dock: Quick Ask when it is on, else
+    /// the main window's Assistant panel.
+    private func askKlorn() {
+        if model.nativeChrome, model.settings.quickAskEnabled, model.phase == .signedIn {
+            quickAskController().show()
+        } else {
+            ensureMainWindow()
+            model.showAssistantPanel = true
+        }
+    }
+
+    private func quickAskController() -> QuickAskPanelController {
+        if let quickAsk { return quickAsk }
+        let controller = QuickAskPanelController(model: model)
+        controller.onContinue = { [weak self] in self?.continueQuickAsk() }
+        quickAsk = controller
+        return controller
+    }
+
+    /// ⌘↩ / "Review in Klorn": the main window with the Assistant panel on
+    /// the same conversation. Anything to approve is reviewed there.
+    private func continueQuickAsk() {
+        quickAsk?.hide()
+        let store = model.shell.quickAsk
+        if let id = store.conversationId {
+            model.adoptChatConversation(id: id, messages: store.messages)
+        }
+        NSApp.activate()
+        router?.openMainWindow()
+        model.showAssistantPanel = true
+        store.startOver()
+    }
+
+    /// The Dock icon's menu (native shell only; nil keeps the system's).
+    func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
+        let items = DockMenuRules.items(
+            native: model.nativeChrome, signedIn: model.phase == .signedIn,
+            current: model.today?.current, next: model.today?.nextEvent,
+            needsYouCount: model.shell.needsYou?.needsYouCount,
+            timeLabel: { eventTimeLabel(startISO: $0.startTime, endISO: $0.endTime, allDay: $0.allDay) })
+        return DockMenuBuilder.menu(
+            items,
+            actions: DockMenuActions(
+                join: { NSWorkspace.shared.open($0) },
+                newMail: { [weak self] in
+                    NSApp.activate()
+                    self?.model.showCompose = true
+                },
+                askKlorn: { [weak self] in self?.askKlorn() },
+                today: { [weak self] in
+                    guard let self else { return }
+                    NSApp.activate()
+                    self.ensureMainWindow()
+                    self.model.navigate(to: .today)
+                }))
     }
 
     /// Remembered so a launch at login can bring the window back (AppRules).
@@ -311,7 +414,7 @@ struct KlornApp: App {
             SettingsRoot().environment(appDelegate.model)
         }
         .commands {
-            KlornCommands(model: appDelegate.model) { [appDelegate] command in
+            KlornCommands(model: appDelegate.model, router: appDelegate.shellRouter) { [appDelegate] command in
                 appDelegate.perform(command)
             }
         }
