@@ -31,6 +31,7 @@ import {
   addressOf,
   dedupeExtra,
   draftErrorKey,
+  forwardPayloadHash,
   MAX_RECIPIENTS,
   PRO_REFUSAL_KEY,
   parseOptionalRecipients,
@@ -63,8 +64,8 @@ export const TONES = [
 ] as const satisfies ReadonlyArray<{ key: string; label: MessageKey; intent: string }>;
 
 export interface OutgoingMail {
-  kind: "reply" | "new";
-  /** The mail being answered (reply only). */
+  kind: "reply" | "new" | "forward";
+  /** The mail being answered (reply) or forwarded (forward). */
   emailId?: string;
   to: string;
   subject: string;
@@ -77,6 +78,20 @@ export interface OutgoingMail {
   bcc?: string[];
   /** The account it goes out from, as far as the app can name it. */
   from: InboxOption | null;
+  /**
+   * Forward only (COMPOSE_V2): the mail it carries. `body` is then the user's
+   * note; the server writes the forwarded text from the stored mail.
+   */
+  forward?: ForwardedMail;
+}
+
+/** The mail a forward carries, as the confirm sheet names it. */
+export interface ForwardedMail {
+  gmailId: string;
+  from: string;
+  subject: string;
+  /** Attachments the forward leaves behind (they are not carried yet). */
+  attachments: number;
 }
 
 /**
@@ -269,6 +284,21 @@ export type ComposerMode =
       cc?: string;
       bcc?: string;
       from: InboxOption | null;
+    }
+  | {
+      /** Forward (COMPOSE_V2): To and the note are the user's; the mail is the server's. */
+      kind: "forward";
+      emailId: string;
+      to: string;
+      /** "Fwd: …", shown read-only. */
+      subject: string;
+      /** The note above the forwarded mail. */
+      body?: string;
+      cc?: string;
+      bcc?: string;
+      /** The inbox the mail arrived in: a forward leaves from it. */
+      from: InboxOption | null;
+      original: ForwardedMail;
     };
 
 /** The fields a composer holds; Cc / Bcc are absent while COMPOSE_V2 is off. */
@@ -286,6 +316,7 @@ const accountKey = (inbox: InboxOption | null) => inbox?.id ?? "primary";
 
 /** The device-draft slot a composer writes to (compose-drafts.ts). */
 export function composerDraftKey(mode: ComposerMode): string {
+  if (mode.kind === "forward") return `forward:${mode.emailId}`;
   return mode.kind === "reply" ? replyDraftKey(mode.emailId) : NEW_DRAFT_KEY;
 }
 
@@ -346,6 +377,9 @@ export function ComposerSheet({
 }) {
   const { t } = useI18n();
   const inset = useKeyboardInset();
+  // A forward is not kept as a device draft: it is a few words above a mail
+  // that is still in the inbox.
+  const canKeep = keepable && mode?.kind !== "forward";
   const v2 = useComposeV2() && extraRecipients;
   const ccId = useId();
   const bccId = useId();
@@ -375,13 +409,13 @@ export function ComposerSheet({
     setBcc(mode.bcc ?? "");
     setShowExtra(Boolean(mode.cc?.trim() || mode.bcc?.trim()));
     setFrom(
-      mode.kind === "reply"
+      mode.kind !== "new"
         ? mode.from
         : (accounts.find((a) => accountKey(a) === accountKey(mode.from)) ?? accounts[0] ?? null),
     );
     setTouched(false);
     setAskDiscard(false);
-    setFromSaved(keepable && getDraft(composerDraftKey(mode)) !== undefined);
+    setFromSaved(canKeep && getDraft(composerDraftKey(mode)) !== undefined);
   }, [modeKey]);
 
   const initial: ComposerFields = {
@@ -394,10 +428,10 @@ export function ComposerSheet({
   const now: ComposerFields = { to, subject, body, cc, bcc };
   const dirty = mode !== null && composerDirty(initial, now);
   const keep = () => {
-    if (!mode || !keepable) return;
+    if (!mode || !canKeep) return;
     saveDraft({
       key: composerDraftKey(mode),
-      kind: mode.kind,
+      kind: mode.kind === "reply" ? "reply" : "new",
       emailId: mode.kind === "reply" ? mode.emailId : undefined,
       to,
       subject,
@@ -419,13 +453,13 @@ export function ComposerSheet({
   const keepRef = useRef(keep);
   keepRef.current = keep;
   useEffect(() => {
-    if (!open || !dirty || !keepable) return;
+    if (!open || !dirty || !canKeep) return;
     const onHide = () => {
       if (document.visibilityState === "hidden") keepRef.current();
     };
     document.addEventListener("visibilitychange", onHide);
     return () => document.removeEventListener("visibilitychange", onHide);
-  }, [open, dirty, keepable]);
+  }, [open, dirty, canKeep]);
   const pickAccount = mode?.kind === "new" && accounts.length > 1;
 
   const recipients = parseRecipients(to);
@@ -433,7 +467,10 @@ export function ComposerSheet({
   const ccList = v2 ? parseOptionalRecipients(cc) : [];
   const bccList = v2 ? parseOptionalRecipients(bcc) : [];
   // With Cc available, To is one person (the server's single-recipient guard).
-  const oneTo = !v2 || mode?.kind === "reply" || (recipients?.length ?? 0) <= 1;
+  const forwarding = mode?.kind === "forward";
+  // With Cc available a new mail has one To; a forward always does (the server
+  // forwards to one address, others go in Cc / Bcc).
+  const oneTo = mode?.kind === "reply" || (!v2 && !forwarding) || (recipients?.length ?? 0) <= 1;
   const total = (recipients?.length ?? 0) + (ccList?.length ?? 0) + (bccList?.length ?? 0);
   const valid =
     recipients !== null &&
@@ -442,7 +479,8 @@ export function ComposerSheet({
     oneTo &&
     total <= MAX_RECIPIENTS &&
     subject.trim() !== "" &&
-    body.trim() !== "";
+    // A forward's note is optional.
+    (forwarding || body.trim() !== "");
   const others = mode?.kind === "reply" && v2 ? (mode.others ?? []) : [];
   const ccNow = new Set((ccList ?? []).concat(bccList ?? []).map((a) => a.toLowerCase()));
   const missingOthers = others.filter((a) => !ccNow.has(a.toLowerCase()));
@@ -476,7 +514,13 @@ export function ComposerSheet({
         onClose={requestClose}
         size="full"
         width={640}
-        title={mode?.kind === "reply" ? t("reader.compose.replyTitle") : t("mail.compose.title")}
+        title={
+          mode?.kind === "reply"
+            ? t("reader.compose.replyTitle")
+            : forwarding
+              ? t("mail.forward.title")
+              : t("mail.compose.title")
+        }
         initialFocus={() => document.getElementById(mode?.kind === "reply" ? bodyId : toId)}
         headerStart={
           <button type="button" className="sheet-head-btn" onClick={requestClose}>
@@ -499,6 +543,19 @@ export function ComposerSheet({
                 ...(extra.cc.length > 0 ? { cc: extra.cc } : {}),
                 ...(extra.bcc.length > 0 ? { bcc: extra.bcc } : {}),
               };
+              if (mode.kind === "forward") {
+                onReview({
+                  kind: "forward",
+                  emailId: mode.emailId,
+                  to: toValue,
+                  subject: mode.subject,
+                  body,
+                  from: mode.from,
+                  forward: mode.original,
+                  ...extras,
+                });
+                return;
+              }
               onReview(
                 mode.kind === "reply"
                   ? {
@@ -533,7 +590,7 @@ export function ComposerSheet({
             <RecipientInput
               id={toId}
               value={to}
-              suggest={v2 && mode?.kind === "new"}
+              suggest={v2 && mode?.kind !== "reply"}
               readOnly={mode?.kind === "reply"}
               invalid={(touched && recipients === null) || !oneTo}
               onChange={setTo}
@@ -593,7 +650,7 @@ export function ComposerSheet({
               id={subjectId}
               className="composer__input"
               value={subject}
-              readOnly={mode?.kind === "reply"}
+              readOnly={mode?.kind !== "new"}
               onChange={(e) => setSubject(e.target.value)}
             />
           </div>
@@ -632,15 +689,22 @@ export function ComposerSheet({
             </div>
           ) : null}
           <label className="sr-only" htmlFor={bodyId}>
-            {mode?.kind === "reply" ? t("reader.draft.bodyLabel") : t("reader.confirm.body")}
+            {mode?.kind === "reply"
+              ? t("reader.draft.bodyLabel")
+              : forwarding
+                ? t("mail.forward.note")
+                : t("reader.confirm.body")}
           </label>
           <textarea
             id={bodyId}
-            className="composer__body"
+            className={forwarding ? "composer__body composer__body--note" : "composer__body"}
             value={body}
-            placeholder={t("mail.compose.bodyPlaceholder")}
+            placeholder={
+              forwarding ? t("mail.forward.notePlaceholder") : t("mail.compose.bodyPlaceholder")
+            }
             onChange={(e) => setBody(e.target.value)}
           />
+          {mode?.kind === "forward" ? <ForwardedCard mail={mode.original} /> : null}
           {mode?.kind === "reply" ? (
             <div className="tone-chips" role="group" aria-label={t("reader.tone.label")}>
               {TONES.map((tone) => (
@@ -685,7 +749,7 @@ export function ComposerSheet({
         width={400}
       >
         <div className="discard-actions">
-          {keepable ? (
+          {canKeep ? (
             <button
               type="button"
               className="sheet-cta"
@@ -761,35 +825,52 @@ export function ConfirmSendSheet({
       ...(bcc.length > 0 ? { bcc } : {}),
     };
     // Hash exactly what was shown, before anything leaves.
-    const hash = await sendPayloadHash({
-      to: mail.to,
-      subject: mail.subject,
-      body: mail.body,
-      ...extras,
-    });
+    const forward = mail.kind === "forward" && mail.emailId ? mail.forward : undefined;
+    const hash = forward
+      ? await forwardPayloadHash({
+          gmailId: forward.gmailId,
+          to: mail.to,
+          note: mail.body,
+          ...extras,
+        })
+      : await sendPayloadHash({
+          to: mail.to,
+          subject: mail.subject,
+          body: mail.body,
+          ...extras,
+        });
     try {
       const { ep } = getServices();
-      const result =
-        mail.kind === "reply" && mail.emailId
-          ? cc.length > 0 || bcc.length > 0
-            ? // A reply with Cc / Bcc (reply-all) goes through /send: it answers
-              // the mail (inReplyToEmailId: threaded, recorded as a reply) and
-              // leaves from the mail's own account, as /:id/reply does.
-              await ep.compose.send({
+      const result: SendMailResponse =
+        forward && mail.emailId
+          ? // The server builds the forwarded text from the stored mail and
+            // refuses (409) when its hash of this request is not the one shown.
+            await ep.compose.forward(mail.emailId, {
+              to: mail.to,
+              ...(mail.body.trim() ? { note: mail.body } : {}),
+              ...extras,
+              confirmedHash: hash,
+            })
+          : mail.kind === "reply" && mail.emailId
+            ? cc.length > 0 || bcc.length > 0
+              ? // A reply with Cc / Bcc (reply-all) goes through /send: it answers
+                // the mail (inReplyToEmailId: threaded, recorded as a reply) and
+                // leaves from the mail's own account, as /:id/reply does.
+                await ep.compose.send({
+                  to: mail.to,
+                  subject: mail.subject,
+                  body: mail.body,
+                  inReplyToEmailId: mail.emailId,
+                  ...extras,
+                })
+              : await ep.compose.sendReply(mail.emailId, mail.body)
+            : await ep.compose.send({
                 to: mail.to,
                 subject: mail.subject,
                 body: mail.body,
-                inReplyToEmailId: mail.emailId,
+                linkedInboxAccountId: sendAccountId(mail.from),
                 ...extras,
-              })
-            : await ep.compose.sendReply(mail.emailId, mail.body)
-          : await ep.compose.send({
-              to: mail.to,
-              subject: mail.subject,
-              body: mail.body,
-              linkedInboxAccountId: sendAccountId(mail.from),
-              ...extras,
-            });
+              });
       hapticSuccess();
       setState({ kind: "sent", hash, result, at: new Date() });
       onSent(mail);
@@ -894,10 +975,27 @@ export function ConfirmSendSheet({
             <dt>{t("mail.compose.subject")}</dt>
             <dd className="selectable">{mail.subject}</dd>
           </div>
-          <div className="send-review__row send-review__row--body">
-            <dt>{t("reader.confirm.body")}</dt>
-            <dd className="send-review__body selectable">{mail.body}</dd>
-          </div>
+          {mail.forward ? (
+            <>
+              {mail.body.trim() ? (
+                <div className="send-review__row send-review__row--body">
+                  <dt>{t("mail.forward.note")}</dt>
+                  <dd className="send-review__body selectable">{mail.body}</dd>
+                </div>
+              ) : null}
+              <div className="send-review__row send-review__row--body">
+                <dt>{t("mail.forward.original")}</dt>
+                <dd>
+                  <ForwardedCard mail={mail.forward} />
+                </dd>
+              </div>
+            </>
+          ) : (
+            <div className="send-review__row send-review__row--body">
+              <dt>{t("reader.confirm.body")}</dt>
+              <dd className="send-review__body selectable">{mail.body}</dd>
+            </div>
+          )}
           {sent ? <ReceiptRow hash={sent.hash} result={sent.result} /> : null}
           {mismatch ? (
             <p className="reply-form__error" role="alert">
@@ -907,6 +1005,22 @@ export function ConfirmSendSheet({
         </dl>
       ) : null}
     </Sheet>
+  );
+}
+
+/** The mail a forward carries: who sent it, its subject, and what stays behind. */
+function ForwardedCard({ mail }: { mail: ForwardedMail }) {
+  const { t } = useI18n();
+  return (
+    <div className="forwarded-card">
+      <span className="forwarded-card__from">{mail.from}</span>
+      <span className="forwarded-card__subject">{mail.subject}</span>
+      {mail.attachments > 0 ? (
+        <span className="forwarded-card__note">
+          {t("mail.forward.attachmentsLeft", { count: mail.attachments })}
+        </span>
+      ) : null}
+    </div>
   );
 }
 

@@ -144,7 +144,7 @@ export function mailWriteBlocked(user: { entitled?: boolean } | null | undefined
 /** What the confirm sheet says when a send did not complete; `unknown` forbids a blind retry. */
 export function sendFailure(
   err: unknown,
-  mail: { kind: "reply" | "new"; accountId: string | null },
+  mail: { kind: "reply" | "new" | "forward"; accountId: string | null },
 ): { unknown: boolean; message: MessageKey } {
   const status = isApiError(err) ? err.status : null;
   // 502 = the provider could not say whether it went out.
@@ -154,11 +154,14 @@ export function sendFailure(
       ? "reader.send.offline"
       : isEntitlementRefusal(err)
         ? PRO_REFUSAL_KEY
-        : status === 501 && mail.kind === "new"
-          ? "reader.send.unsupportedAccount"
-          : status === 404 && mail.kind === "new" && mail.accountId
-            ? "reader.send.accountGone"
-            : "reader.send.failed";
+        : status === 409 && mail.kind === "forward"
+          ? // The server's hash of the request differs from the one confirmed.
+            "mail.forward.changed"
+          : status === 501 && mail.kind !== "reply"
+            ? "reader.send.unsupportedAccount"
+            : status === 404 && mail.kind === "new" && mail.accountId
+              ? "reader.send.accountGone"
+              : "reader.send.failed";
   return { unknown: false, message };
 }
 
@@ -321,9 +324,52 @@ export function sendPayloadCanonical(input: SendPayload): string {
 }
 
 export async function sendPayloadHash(input: SendPayload): Promise<string> {
-  const bytes = new TextEncoder().encode(sendPayloadCanonical(input));
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return sha256Hex(sendPayloadCanonical(input));
+}
+
+async function sha256Hex(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** "Fwd: …" once; a subject that already says it is a forward keeps its prefix (mail/forward.ts). */
+export function forwardSubject(subject: string): string {
+  const trimmed = subject.trim();
+  return /^\s*(?:fwd?|fw|전달|转发|転送)\s*[:：]/i.test(trimmed) ? trimmed : `Fwd: ${trimmed}`;
+}
+
+/** What a forward's receipt covers (forwardExternalPayloadHash): the mail, To, the note, Cc / Bcc. */
+export interface ForwardPayload {
+  gmailId: string;
+  to: string;
+  note: string;
+  cc?: readonly string[];
+  bcc?: readonly string[];
+}
+
+/**
+ * The server's forwardExternalPayloadHash canonical form (packages/api
+ * judge/attention-floor.ts): note, Cc and Bcc join only when present.
+ */
+export function forwardPayloadCanonical(input: ForwardPayload): string {
+  const extra = (list: readonly string[] | undefined) =>
+    list && list.length > 0 ? [...new Set(list.map(canonicalAddress))].sort() : null;
+  const note = input.note.normalize("NFC");
+  const cc = extra(input.cc);
+  const bcc = extra(input.bcc);
+  return JSON.stringify({
+    v: "v1",
+    action: "forward_external",
+    gmailId: input.gmailId,
+    to: canonicalAddress(input.to),
+    ...(note.trim() ? { note } : {}),
+    ...(cc ? { cc } : {}),
+    ...(bcc ? { bcc } : {}),
+  });
+}
+
+export async function forwardPayloadHash(input: ForwardPayload): Promise<string> {
+  return sha256Hex(forwardPayloadCanonical(input));
 }
 
 // ── Recipients ──────────────────────────────────────────────────────────────

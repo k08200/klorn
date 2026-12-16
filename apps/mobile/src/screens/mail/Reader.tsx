@@ -21,12 +21,13 @@ import { openExternal } from "../../platform/external";
 import { MailGlyph, type MailGlyphName } from "../../ui/MailGlyph";
 import { SourceBadge } from "../../ui/SourceBadge";
 import { EmptyState, ProblemState } from "../../ui/StateView";
-import { replyTarget, WriteError } from "./compose";
+import { type ForwardedMail, replyTarget, WriteError } from "./compose";
 import { replyDraftKey, useDrafts } from "./compose-drafts";
 import type { MailTarget } from "./controller";
 import {
   cachedRow,
   patchMailRead,
+  useComposeV2,
   useReaderContext,
   useSenderDossier,
   useThreadBrief,
@@ -73,6 +74,16 @@ export interface ReaderProps {
     from: InboxOption | null;
     /** Everyone else on the mail: what reply-all adds to Cc (COMPOSE_V2). */
     others?: readonly string[];
+  }) => void;
+  /**
+   * Forward this mail (COMPOSE_V2): the composer opens on it, leaving from
+   * the inbox it arrived in. Absent = no Forward action.
+   */
+  onForward?: (forward: {
+    emailId: string;
+    subject: string;
+    from: InboxOption | null;
+    original: ForwardedMail;
   }) => void;
   /** Straight to the confirm sheet with the draft as it stands. */
   onReview: (reply: {
@@ -308,6 +319,7 @@ export function Reader(props: ReaderProps) {
         }
       : null;
 
+  const composeV2 = useComposeV2();
   const actions = [
     {
       key: "reply",
@@ -318,6 +330,29 @@ export function Reader(props: ReaderProps) {
         if (r) props.onReply(r);
       },
     },
+    ...(composeV2 && props.onForward
+      ? [
+          {
+            key: "forward",
+            icon: "forward" as const,
+            label: t("reader.action.forward"),
+            run: () => {
+              if (!data || !props.onForward) return;
+              props.onForward({
+                emailId: id,
+                subject: data.subject,
+                from: account,
+                original: {
+                  gmailId: data.gmailId,
+                  from: data.from,
+                  subject: data.subject,
+                  attachments: data.attachmentCount ?? 0,
+                },
+              });
+            },
+          },
+        ]
+      : []),
     {
       key: "done",
       icon: "done" as const,
