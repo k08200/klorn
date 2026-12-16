@@ -45,7 +45,7 @@ struct FeatureIcon: View {
             .frame(width: 20, height: 20)
             .overlay(
                 Image(systemName: systemName)
-                    .font(.system(size: 10.5, weight: .semibold))
+                    .font(Theme.Typo.tileGlyph)
                     .foregroundStyle(tint ?? Theme.textDim))
             .accessibilityHidden(true)
     }
@@ -64,7 +64,7 @@ struct ColumnHeader: View {
     }
 
     var body: some View {
-        Text(title).font(Theme.Typo.micro)
+        Text(title).font(Theme.Typo.captionStrong)
             .foregroundStyle(Theme.textDim).tracking(Self.tracking(for: title))
     }
 }

@@ -89,7 +89,7 @@ struct WaitingOnRow: View {
                 Spacer(minLength: 8)
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(L("waiting.days", item.daysWaiting))
-                        .font(Theme.Typo.micro)
+                        .font(Theme.Typo.captionStrong)
                         .foregroundStyle(Theme.labelTint(.needsReply))
                         .padding(.horizontal, 6).padding(.vertical, 2)
                         .background(Theme.labelTint(.needsReply).opacity(0.13), in: Capsule())

@@ -17,7 +17,7 @@ struct BriefingCard: View {
                     Text(L("section.briefing")).font(.caption2.weight(.semibold)).foregroundStyle(Theme.textDim)
                     Spacer(minLength: 4)
                     if let date = structure?.dateLabel {
-                        Text(date).font(Theme.Typo.micro).foregroundStyle(Theme.textDim)
+                        Text(date).font(Theme.Typo.captionStrong).foregroundStyle(Theme.textDim)
                             .lineLimit(1)
                     }
                 }
@@ -35,7 +35,7 @@ struct BriefingCard: View {
                     BriefingSegmentsRow(segments: structure.segments)
                     if let top = structure.attention.first {
                         HStack(alignment: .firstTextBaseline, spacing: 5) {
-                            Text("\(top.rank)").font(Theme.Typo.micro)
+                            Text("\(top.rank)").font(Theme.Typo.captionStrong)
                                 .foregroundStyle(Theme.textDim)
                             Text(top.action).font(.caption).foregroundStyle(Theme.text)
                                 .lineLimit(1)
@@ -138,7 +138,7 @@ private struct BriefingSegmentsRow: View {
     private func cell(_ seg: BriefingStructure.Segment) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(seg.label)
-                .font(Theme.Typo.micro)
+                .font(Theme.Typo.captionStrong)
                 .foregroundStyle(seg.kind == "busy" ? Theme.accent : Theme.textDim)
             Text(seg.summary)
                 .font(.caption2).foregroundStyle(Theme.text)

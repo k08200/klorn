@@ -17,13 +17,13 @@ extension Theme {
         case (.push, false): hex(0x9F1239)  // rose-800
         case (.push, true): hex(0xFDA4AF)  // rose-300
         case (.meeting, false): hex(0x4338CA)  // indigo-700
-        case (.meeting, true): hex(0xA5B4FC)  // indigo-300
+        case (.meeting, true): hex(0xC7D2FE)  // indigo-200 (v3: the web's dark chip ink)
         case (.queue, false): hex(0x92400E)  // amber-800
-        case (.queue, true): hex(0xFBBF24)  // amber-400
+        case (.queue, true): hex(0xFCD34D)  // amber-300 (v3: the web's dark chip ink)
         case (.info, false): hex(0x155E75)  // cyan-800
-        case (.info, true): hex(0x22D3EE)  // cyan-400
+        case (.info, true): hex(0xA5F3FC)  // cyan-200 (v3: the web's dark chip ink)
         case (.silent, false): hex(0x57534E)  // stone-600
-        case (.silent, true): hex(0xA8A29E)  // stone-400
+        case (.silent, true): hex(0xBCB6B1)  // (v3: the web's dark chip ink)
         }
     }
 
