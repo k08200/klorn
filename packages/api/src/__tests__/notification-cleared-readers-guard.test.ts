@@ -439,7 +439,7 @@ function helperHidesCleared({ path, text }: Source, name: string): boolean {
 }
 
 const sources: Source[] = sourceFiles(srcDir).map((full) => ({
-  path: posixRelative(srcDir, full).split("\\").join("/"),
+  path: posixRelative(srcDir, full),
   text: readFileSync(full, "utf8"),
 }));
 const scans = sources.filter((s) => /notification/i.test(s.text)).map(scanSource);
