@@ -10,12 +10,15 @@ import Observation
 // existing approve route, which records the ActionReceipt; nothing here sends
 // on its own.
 
-/// The keyboard hookup for the app's menus (w3-mac-shell). The panel's own
-/// shortcuts call the same methods.
+/// The keyboard hookup for the app's menus: `commandNewChat` and
+/// `commandFocusComposer` map onto w3-mac-shell's `AssistantMenuActions`.
+/// The panel's own shortcuts call the same methods.
 @MainActor
 protocol AssistantCommandHandling: AnyObject {
     /// ⇧⌘O: a new, empty chat.
     func commandNewChat()
+    /// ⌘J on an open panel: put the cursor in the composer.
+    func commandFocusComposer()
     /// Esc while generating: stop the turn.
     func commandStop()
     /// Show or hide Chats history in the panel.
@@ -192,6 +195,8 @@ final class AssistantStore: AssistantCommandHandling {
     private(set) var reconnectAttempt: Int?
     private(set) var loadingThread = false
     var draftText = ""
+    /// Bumped to ask the composer for keyboard focus.
+    private(set) var composerFocusRequest = 0
     var errorMessage: String?
 
     // What the next question is about.
@@ -300,6 +305,10 @@ final class AssistantStore: AssistantCommandHandling {
         generation += 1
         clearChat()
         showHistory = false
+    }
+
+    func commandFocusComposer() {
+        composerFocusRequest += 1
     }
 
     func commandStop() {

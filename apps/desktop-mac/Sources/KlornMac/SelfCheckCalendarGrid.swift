@@ -260,6 +260,13 @@ func calendarGridSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
     check("save with invitations asks first and writes nothing yet",
           store.confirmingInvites && store.composer != nil && !store.saving)
     store.dismissComposer()
+    store.selectedEventId = "a"
+    let tokenBefore = store.composerToken
+    store.commandEditSelected()
+    check("⌘I edits the selected event in a fresh composer",
+          store.composer?.eventId == "a" && store.composerToken == tokenBefore + 1 && store.selectedEventId == nil)
+    store.commandFindATime()
+    check("find a time replaces an open composer in the one pane", store.composer == nil && store.showFindATime)
     store.reset()
     check("sign-out clears everything the account fetched", store.isClean && store.hiddenCalendars.isEmpty)
     check("the saved notice says whether invitations went out",

@@ -294,6 +294,7 @@ struct ChatComposerV2: View {
             }
         }
         .onAppear { focused = true }
+        .onChange(of: store.composerFocusRequest) { _, _ in focused = true }
     }
 }
 

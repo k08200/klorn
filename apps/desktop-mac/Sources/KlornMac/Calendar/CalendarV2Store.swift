@@ -2,21 +2,25 @@ import AppKit
 import Observation
 
 /// What the menu bar, the Dock and the keyboard can ask of the calendar
-/// screen. The app shell's commands (w3-mac-shell owns `AppCommands.swift`)
-/// call these on `model.calendarV2`; until they are wired, the screen's own
-/// hidden shortcut buttons do the same.
+/// screen (platform-design-system.md §6). Each maps one-to-one onto a field
+/// of w3-mac-shell's `CalendarMenuActions`; until that lands, the screen's
+/// own hidden shortcut buttons call the same methods.
 @MainActor
 protocol CalendarCommandHandling: AnyObject {
-    /// New event at the next half hour (⌘N on the calendar screen).
+    /// New event at the next half hour (⇧⌘E).
     func commandNewEvent()
     /// Jump to today (⌘T).
     func commandGoToToday()
     /// ‹ / › by the scope's own unit (⌘← / ⌘→).
     func commandStep(_ direction: Int)
-    /// Day / Work week / Week / Month (⌘1–⌘4).
+    /// Day / Work week / Week / Month (⌥⌘1–4).
     func commandSetScope(_ scope: CalendarV2Scope)
-    /// Find a time (⇧⌘F on the calendar screen).
+    /// Find a time (⌥⌘F).
     func commandFindATime()
+    /// Edit the selected event (⌘I); nothing when none is selected.
+    func commandEditSelected()
+    /// Join the next meeting with a link (⌥⌘J).
+    func commandJoinNext()
 }
 
 /// The redesigned calendar's state (calendar.md Phase 5): the flags, the
@@ -245,6 +249,17 @@ final class CalendarV2Store: CalendarCommandHandling {
     func commandSetScope(_ scope: CalendarV2Scope) {
         scopeChosen = true
         self.scope = scope
+    }
+
+    func commandEditSelected() {
+        guard let event = selectedEvent, !event.readOnly else { return }
+        selectedEventId = nil
+        beginEditing(event)
+    }
+
+    func commandJoinNext() {
+        guard let next = upNext.first(where: { UpNextRules.joinURL($0) != nil }) else { return }
+        join(next)
     }
 
     func commandFindATime() {

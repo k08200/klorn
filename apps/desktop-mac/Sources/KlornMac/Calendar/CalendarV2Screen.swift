@@ -182,10 +182,8 @@ struct CalendarV2Screen: View {
                     .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: [.command, .option])
             }
             Button("") { store.commandFindATime() }.keyboardShortcut("f", modifiers: [.command, .option])
-            Button("") {
-                if let next = store.upNext.first { store.join(next) }
-            }
-            .keyboardShortcut("j", modifiers: [.command, .option])
+            Button("") { store.commandJoinNext() }.keyboardShortcut("j", modifiers: [.command, .option])
+            Button("") { store.commandEditSelected() }.keyboardShortcut("i", modifiers: .command)
         }
         .buttonStyle(.plain)
         .frame(width: 0, height: 0)
