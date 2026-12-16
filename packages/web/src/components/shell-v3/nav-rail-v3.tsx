@@ -38,7 +38,7 @@ export default function NavRailV3({ needsYouCount }: { needsYouCount: number | n
         data-testid="nav-rail"
         data-shell-v3=""
         aria-label={t("shellV3.nav.sidebar")}
-        className="hidden h-dvh w-[calc(72px+env(safe-area-inset-left))] shrink-0 flex-col items-center phone-landscape:w-[calc(56px+env(safe-area-inset-left))] phone-landscape:overflow-y-auto border-r border-line/70 bg-surface-panel/55 pb-safe pl-safe pt-safe backdrop-blur-xl rail:flex shell-wide:hidden"
+        className="hidden h-dvh w-[calc(72px+env(safe-area-inset-left))] shrink-0 flex-col items-center phone-landscape:w-[calc(56px+env(safe-area-inset-left))] phone-landscape:overflow-y-auto border-r border-hairline bg-surface-panel/55 pb-safe pl-safe pt-safe backdrop-blur-xl rail:flex shell-wide:hidden"
       >
         <div className="flex flex-col items-center gap-1 py-3 phone-landscape:gap-0 phone-landscape:py-1">
           <Link
@@ -62,7 +62,7 @@ export default function NavRailV3({ needsYouCount }: { needsYouCount: number | n
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     className={`focus-ring flex min-h-14 flex-col items-center justify-center gap-1 rounded-control py-1.5 text-center text-role-caption leading-tight transition phone-landscape:min-h-11 phone-landscape:py-0 ${
-                      active ? "text-accent-deep" : "text-ink-mid hover:text-ink"
+                      active ? "text-accent-deep" : "text-ink-2 hover:text-ink"
                     }`}
                   >
                     <span
@@ -94,7 +94,7 @@ export default function NavRailV3({ needsYouCount }: { needsYouCount: number | n
             aria-haspopup="dialog"
             aria-expanded={accountOpen}
             className={`focus-ring flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-control py-1.5 text-role-caption leading-tight transition phone-landscape:min-h-11 phone-landscape:py-0 ${
-              accountActive ? "text-accent-deep" : "text-ink-mid hover:text-ink"
+              accountActive ? "text-accent-deep" : "text-ink-2 hover:text-ink"
             }`}
           >
             <span

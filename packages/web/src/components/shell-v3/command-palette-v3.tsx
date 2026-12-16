@@ -168,9 +168,9 @@ export default function CommandPaletteV3() {
         aria-modal="true"
         aria-label={t("palette.label")}
         onKeyDown={onKeyDown}
-        className="relative flex max-h-[min(32rem,70vh)] w-full max-w-xl flex-col overflow-hidden rounded-sheet border border-line bg-surface-panel shadow-sheet"
+        className="relative flex max-h-[min(32rem,70vh)] w-full max-w-xl flex-col overflow-hidden rounded-sheet border border-hairline bg-surface-panel shadow-sheet"
       >
-        <div className="border-b border-line p-3">
+        <div className="border-b border-hairline p-3">
           <input
             ref={inputRef}
             value={query}
@@ -187,7 +187,7 @@ export default function CommandPaletteV3() {
             aria-activedescendant={
               current ? `${optionPrefix}-${indexOf.get(current.id) ?? 0}` : undefined
             }
-            className="w-full bg-transparent text-role-body text-ink placeholder-ink-dim focus:outline-none"
+            className="w-full bg-transparent text-role-body text-ink placeholder-ink-3 focus:outline-none"
           />
         </div>
         <div aria-live="polite" className="sr-only">
@@ -204,9 +204,7 @@ export default function CommandPaletteV3() {
           className="flex-1 overflow-y-auto py-1"
         >
           {count === 0 ? (
-            <p className="px-4 py-3 text-role-body text-ink-dim">
-              {t("palette.noMatchesSentence")}
-            </p>
+            <p className="px-4 py-3 text-role-body text-ink-3">{t("palette.noMatchesSentence")}</p>
           ) : (
             sections.map((section) => {
               const headingId = `${listboxId}-${section.group}`;
@@ -215,7 +213,7 @@ export default function CommandPaletteV3() {
                   <div
                     id={headingId}
                     role="presentation"
-                    className="px-4 pt-2 pb-1 text-role-caption font-semibold uppercase tracking-[0.06em] text-ink-muted"
+                    className="px-4 pt-2 pb-1 text-role-caption font-semibold uppercase tracking-[0.06em] text-ink-3"
                   >
                     {t(GROUP_LABEL_KEY[section.group])}
                   </div>
@@ -235,12 +233,12 @@ export default function CommandPaletteV3() {
                           if (!selected) setActive(index);
                         }}
                         className={`mx-1 flex min-h-row-list cursor-pointer items-center justify-between gap-3 rounded-control px-3 text-role-body ${
-                          selected ? "bg-selected text-ink" : "text-ink-mid"
+                          selected ? "bg-selected text-ink" : "text-ink-2"
                         }`}
                       >
                         <span className="truncate">{entry.label}</span>
                         {entry.sublabel && (
-                          <span className="shrink-0 text-role-caption text-ink-muted">
+                          <span className="shrink-0 text-role-caption text-ink-3">
                             {entry.sublabel}
                           </span>
                         )}
@@ -252,7 +250,7 @@ export default function CommandPaletteV3() {
             })
           )}
         </div>
-        <div className="flex items-center justify-between border-t border-line px-4 py-2 text-role-caption text-ink-mid">
+        <div className="flex items-center justify-between border-t border-hairline px-4 py-2 text-role-caption text-ink-2">
           <span>{t("palette.hintMove")}</span>
           <span>{t("palette.hintClose")}</span>
         </div>

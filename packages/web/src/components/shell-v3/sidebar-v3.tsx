@@ -77,7 +77,7 @@ export default function SidebarV3({ needsYouCount }: { needsYouCount: number | n
   if (!user) return null;
   const initials = userInitials(user);
   const menuLink =
-    "focus-ring mx-1 flex min-h-9 items-center rounded-chip px-3 text-role-body text-ink-mid hover:bg-hover hover:text-ink pointer-coarse:min-h-11";
+    "focus-ring mx-1 flex min-h-9 items-center rounded-chip px-3 text-role-body text-ink-2 hover:bg-hover hover:text-ink pointer-coarse:min-h-11";
 
   return (
     <aside
@@ -86,7 +86,7 @@ export default function SidebarV3({ needsYouCount }: { needsYouCount: number | n
       aria-label={t("shellV3.nav.sidebar")}
       className="hidden shell-wide:block w-[calc(220px+env(safe-area-inset-left))] lg:w-[calc(240px+env(safe-area-inset-left))] h-dvh shrink-0 sticky top-0"
     >
-      <div className="relative flex h-full flex-col overflow-hidden border-r border-line/70 bg-surface-panel/55 backdrop-blur-xl pt-safe pb-safe pl-safe">
+      <div className="relative flex h-full flex-col overflow-hidden border-r border-hairline bg-surface-panel/55 backdrop-blur-xl pt-safe pb-safe pl-safe">
         <div className="flex items-center justify-between gap-1 px-3 py-3">
           <Link
             href={TODAY_HOME}
@@ -94,7 +94,7 @@ export default function SidebarV3({ needsYouCount }: { needsYouCount: number | n
             className="focus-ring flex items-center gap-2 rounded-chip px-1 py-1 text-role-label font-semibold text-ink pointer-coarse:min-h-11"
           >
             <img src="/brand/mark.svg?v=matte2" alt="" className="h-7 w-7" />
-            <span className="text-[15px] leading-none tracking-tight">Klorn</span>
+            <span className="text-role-label leading-none tracking-tight">Klorn</span>
           </Link>
           <div className="flex items-center gap-0.5">
             <NotificationBell userId={user.id} centerV3 needsYouCount={needsYouCount} />
@@ -108,7 +108,7 @@ export default function SidebarV3({ needsYouCount }: { needsYouCount: number | n
             type="button"
             onClick={openPalette}
             data-testid="search-or-ask"
-            className="focus-ring flex min-h-9 w-full items-center gap-2 rounded-control border border-line bg-surface-app/60 px-3 text-left text-role-meta text-ink-muted hover:bg-hover pointer-coarse:min-h-11"
+            className="focus-ring flex min-h-9 w-full items-center gap-2 rounded-control border border-hairline bg-surface-app/60 px-3 text-left text-role-meta text-ink-3 hover:bg-hover pointer-coarse:min-h-11"
           >
             <Icon icon={Icons.search} size={16} />
             <span className="flex-1 truncate">{t("shellV3.searchOrAsk")}</span>
@@ -128,7 +128,7 @@ export default function SidebarV3({ needsYouCount }: { needsYouCount: number | n
                     className={`focus-ring relative flex h-sidebar-item min-h-9 items-center gap-3 rounded-control px-3 text-role-label transition-colors duration-120 ease-fluid pointer-coarse:min-h-11 ${
                       active
                         ? "bg-selected font-medium text-ink"
-                        : "text-ink-mid hover:bg-hover hover:text-ink"
+                        : "text-ink-2 hover:bg-hover hover:text-ink"
                     }`}
                   >
                     <Icon icon={Icons[item.icon]} size={16} />
@@ -145,7 +145,7 @@ export default function SidebarV3({ needsYouCount }: { needsYouCount: number | n
 
         <AccountChip />
 
-        <div className="border-t border-line/70 p-2" ref={menuRef}>
+        <div className="border-t border-hairline p-2" ref={menuRef}>
           <div className="relative">
             <button
               ref={menuButtonRef}
@@ -167,17 +167,15 @@ export default function SidebarV3({ needsYouCount }: { needsYouCount: number | n
                   {user.name || user.email}
                 </span>
                 {user.name && (
-                  <span className="block truncate text-role-caption text-ink-muted">
-                    {user.email}
-                  </span>
+                  <span className="block truncate text-role-caption text-ink-3">{user.email}</span>
                 )}
               </span>
-              <Icon icon={Icons.expand} size={16} className="text-ink-muted" />
+              <Icon icon={Icons.expand} size={16} className="text-ink-3" />
             </button>
             {menuOpen && (
               <div
                 id={menuId}
-                className="absolute bottom-full left-0 right-0 z-50 mb-1 rounded-control border border-line bg-surface-panel py-1 shadow-menu"
+                className="absolute bottom-full left-0 right-0 z-50 mb-1 rounded-control border border-hairline bg-surface-panel py-1 shadow-menu"
               >
                 <Link href="/settings" onClick={() => setMenuOpen(false)} className={menuLink}>
                   {t("settings.title")}
@@ -203,7 +201,7 @@ export default function SidebarV3({ needsYouCount }: { needsYouCount: number | n
                 >
                   {t("shellV3.menu.help")}
                 </a>
-                <div className="my-1 border-t border-line" />
+                <div className="my-1 border-t border-hairline" />
                 <button
                   type="button"
                   onClick={() => {

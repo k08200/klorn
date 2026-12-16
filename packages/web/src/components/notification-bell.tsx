@@ -679,9 +679,7 @@ export default function NotificationBell({
                       onClick={() => setTab(key)}
                       onKeyDown={onTabKeyDown}
                       className={`focus-ring inline-flex min-h-8 items-center gap-1.5 rounded-chip px-3 text-role-meta transition-colors duration-120 ease-fluid pointer-coarse:min-h-11 ${
-                        selected
-                          ? "bg-selected font-medium text-ink"
-                          : "text-ink-mid hover:bg-hover"
+                        selected ? "bg-selected font-medium text-ink" : "text-ink-2 hover:bg-hover"
                       }`}
                     >
                       {t(key === "forYou" ? "shellV3.bell.forYou" : "shellV3.bell.activity")}
@@ -753,7 +751,7 @@ export default function NotificationBell({
                   })
                 )}
                 {centerV3 && (
-                  <div className="border-t border-line px-4 py-2">
+                  <div className="border-t border-hairline px-4 py-2">
                     <Link
                       href={ASSISTANT_ACTIVITY}
                       onClick={() => closePanel(false)}

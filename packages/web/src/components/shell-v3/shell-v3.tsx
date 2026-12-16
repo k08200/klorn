@@ -76,7 +76,7 @@ export default function ShellV3({
           {!phoneReader && (
             <div
               data-testid="phone-header"
-              className="relative z-10 rail:hidden flex items-center gap-3 pl-4 pr-2 h-12 pt-safe border-b border-line bg-surface-panel/95 backdrop-blur-xl shrink-0 box-content"
+              className="relative z-10 rail:hidden flex items-center gap-3 pl-4 pr-2 h-12 pt-safe border-b border-hairline bg-surface-panel/95 backdrop-blur-xl shrink-0 box-content"
             >
               <img src="/brand/mark.svg?v=matte2" alt="" className="h-6 w-6" />
               <div className="min-w-0">

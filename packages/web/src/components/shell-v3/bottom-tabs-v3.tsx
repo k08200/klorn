@@ -27,7 +27,7 @@ export default function BottomTabsV3({ needsYouCount }: { needsYouCount: number 
       aria-label={t("bottomTabs.nav")}
       data-testid="bottom-tabs"
       data-shell-v3=""
-      className="rail:hidden fixed bottom-0 inset-x-0 z-30 border-t border-line bg-surface-panel/92 pb-safe backdrop-blur-xl"
+      className="rail:hidden fixed bottom-0 inset-x-0 z-30 border-t border-hairline bg-surface-panel/92 pb-safe backdrop-blur-xl"
     >
       <ul className={tabs.length > 4 ? "grid grid-cols-5" : "grid grid-cols-4"}>
         {tabs.map((tab) => {
@@ -38,7 +38,7 @@ export default function BottomTabsV3({ needsYouCount }: { needsYouCount: number 
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
                 className={`focus-ring flex min-h-[62px] max-tiny:min-h-14 flex-col items-center justify-center gap-1 py-2 text-role-caption transition ${
-                  active ? "text-accent-deep" : "text-ink-mid"
+                  active ? "text-accent-deep" : "text-ink-2"
                 }`}
               >
                 <span className="relative flex">

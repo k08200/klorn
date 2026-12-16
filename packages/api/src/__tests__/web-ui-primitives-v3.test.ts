@@ -170,7 +170,8 @@ describe("SplitPane", () => {
     expect(src).toMatch(/aria-orientation="vertical"/);
     for (const attr of [
       "aria-label={label}",
-      "aria-controls={startId}",
+      // The pane the divider sizes: the start pane, or the end pane with anchor="end".
+      "aria-controls={sizedId}",
       "aria-valuenow={size}",
       "aria-valuemin={min}",
       "aria-valuemax={max}",
@@ -178,6 +179,14 @@ describe("SplitPane", () => {
     ]) {
       expect(src).toContain(attr);
     }
+  });
+
+  it('names whichever pane it sizes: start by default, end with anchor="end"', () => {
+    expect(src).toMatch(/anchor = "start"/);
+    // Both branches put the controlled id on the sized pane, nowhere else.
+    expect(src.match(/id=\{sizedId\}/g)).toHaveLength(2);
+    expect(src).toMatch(/splitSizeAt\(/);
+    expect(src).toMatch(/keyResize\(splitKeyFor\(event\.key, anchor\)/);
   });
 
   it("drags with pointer capture, resets on double-click, remembers the width", () => {

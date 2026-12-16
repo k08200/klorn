@@ -49,14 +49,14 @@ export default function AccountChip() {
         href={ACCOUNTS_SETTINGS_HREF}
         data-testid="account-chip"
         aria-label={`${countLabel} · ${t("shellV3.accounts.manage")}`}
-        className="focus-ring flex min-h-9 items-center gap-2 rounded-control px-3 text-role-caption text-ink-mid hover:bg-hover hover:text-ink pointer-coarse:min-h-11"
+        className="focus-ring flex min-h-9 items-center gap-2 rounded-control px-3 text-role-caption text-ink-2 hover:bg-hover hover:text-ink pointer-coarse:min-h-11"
       >
         <span aria-hidden="true" className="flex -space-x-1">
           {model.names.map((name, index) => (
             <span
               // biome-ignore lint/suspicious/noArrayIndexKey: two accounts may share a name
               key={`${name}-${index}`}
-              className="flex size-5 items-center justify-center rounded-full border border-surface-panel bg-surface-hover text-role-caption leading-none font-semibold uppercase text-ink-mid"
+              className="flex size-5 items-center justify-center rounded-full border border-surface-panel bg-hover text-role-caption leading-none font-semibold uppercase text-ink-2"
             >
               {name.slice(0, 1)}
             </span>

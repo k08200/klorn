@@ -26,7 +26,7 @@ export function AssistantToggle({ size = "default" }: { size?: "default" | "rail
         data-testid="assistant-toggle"
         className={`focus-ring inline-flex items-center justify-center rounded-control transition-colors duration-120 ease-fluid ${
           size === "rail" ? "size-11" : "size-8 pointer-coarse:size-11"
-        } ${panel.open ? "bg-selected text-accent-deep" : "text-ink-mid hover:bg-hover hover:text-ink"}`}
+        } ${panel.open ? "bg-selected text-accent-deep" : "text-ink-2 hover:bg-hover hover:text-ink"}`}
       >
         <Icon icon={Icons.assistant} size={size === "rail" ? 20 : 16} />
       </button>

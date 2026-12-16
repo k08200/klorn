@@ -59,7 +59,7 @@ export default function AssistantSlotContent({
       onKeyDown={onKeyDown}
       className="flex h-full min-h-0 flex-col bg-surface-panel"
     >
-      <header className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-3">
+      <header className="flex h-12 shrink-0 items-center gap-2 border-b border-hairline px-3">
         <Icon icon={Icons.assistant} size={16} className="text-accent-deep" />
         <h2 id={titleId} className="flex-1 text-role-body font-semibold text-ink">
           {t("nav.assistant")}
@@ -69,7 +69,7 @@ export default function AssistantSlotContent({
           type="button"
           onClick={onClose}
           aria-label={t("shellV3.assistant.close")}
-          className="focus-ring inline-flex size-9 items-center justify-center rounded-control text-ink-mid hover:bg-hover hover:text-ink pointer-coarse:size-11"
+          className="focus-ring inline-flex size-9 items-center justify-center rounded-control text-ink-2 hover:bg-hover hover:text-ink pointer-coarse:size-11"
         >
           <Icon icon={Icons.close} size={16} />
         </button>
@@ -78,9 +78,9 @@ export default function AssistantSlotContent({
         <p className="text-role-body font-medium text-ink">
           {t("shellV3.assistant.placeholderTitle")}
         </p>
-        <p className="text-role-meta text-ink-mid">{t("shellV3.assistant.placeholderBody")}</p>
+        <p className="text-role-meta text-ink-2">{t("shellV3.assistant.placeholderBody")}</p>
         {pendingAsk && (
-          <p className="rounded-control border border-line bg-surface-app px-3 py-2 text-role-meta text-ink">
+          <p className="rounded-control border border-hairline bg-surface-app px-3 py-2 text-role-meta text-ink">
             {t("shellV3.assistant.pendingAsk", { text: pendingAsk })}
           </p>
         )}

@@ -178,7 +178,7 @@ export function RightPanelSlot({ children }: { children: ReactNode }) {
       {open && (
         <div
           data-testid="assistant-overlay"
-          className="panel-elevated fixed inset-y-0 right-0 z-[70] flex w-[min(400px,calc(100vw-72px))] flex-col border-l border-line bg-surface-panel pt-safe pb-safe pr-safe motion-safe:transition-transform motion-safe:duration-200 starting:motion-safe:translate-x-4"
+          className="panel-elevated fixed inset-y-0 right-0 z-[70] flex w-[min(400px,calc(100vw-72px))] flex-col border-l border-hairline bg-surface-panel pt-safe pb-safe pr-safe motion-safe:transition-transform motion-safe:duration-200 starting:motion-safe:translate-x-4"
         >
           {content}
         </div>

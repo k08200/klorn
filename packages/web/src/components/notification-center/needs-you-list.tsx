@@ -27,7 +27,7 @@ export function NeedsYouList({
 
   if (query.isPending) {
     return (
-      <p className="border-t border-line py-8 text-center text-role-body text-ink-dim">
+      <p className="border-t border-hairline py-8 text-center text-role-body text-ink-3">
         {t("common.loading")}
       </p>
     );
@@ -36,7 +36,7 @@ export function NeedsYouList({
     return (
       <p
         role="alert"
-        className="border-t border-line px-4 py-8 text-center text-role-body text-state-danger-ink"
+        className="border-t border-hairline px-4 py-8 text-center text-role-body text-state-danger-ink"
       >
         {t("shellV3.bell.loadError")}
       </p>
@@ -44,12 +44,12 @@ export function NeedsYouList({
   }
   const { items, incomplete } = query.data;
   return (
-    <div className="border-t border-line">
+    <div className="border-t border-hairline">
       {incomplete.length > 0 && (
-        <p className="px-4 pt-3 text-role-caption text-ink-muted">{t("shellV3.bell.incomplete")}</p>
+        <p className="px-4 pt-3 text-role-caption text-ink-3">{t("shellV3.bell.incomplete")}</p>
       )}
       {items.length === 0 ? (
-        <p className="py-8 text-center text-role-body text-ink-dim">
+        <p className="py-8 text-center text-role-body text-ink-3">
           {t("shellV3.bell.forYouEmpty")}
         </p>
       ) : (
@@ -59,7 +59,7 @@ export function NeedsYouList({
           ))}
         </ul>
       )}
-      <div className="border-t border-line px-4 py-2">
+      <div className="border-t border-hairline px-4 py-2">
         <Link
           href={TODAY_HOME}
           onClick={onNavigate}
@@ -86,7 +86,7 @@ function NeedsYouRow({ item, onNavigate }: { item: NeedsYouItem; onNavigate: () 
       >
         <span className="min-w-0 flex-1">
           <span className="block truncate text-role-body font-medium text-ink">{item.title}</span>
-          <span className="block truncate text-role-meta text-ink-mid">
+          <span className="block truncate text-role-meta text-ink-2">
             {item.overdue && (
               <span className="font-medium text-state-danger-ink">
                 {t("shellV3.needsYou.overdue")} ·{" "}
@@ -95,14 +95,12 @@ function NeedsYouRow({ item, onNavigate }: { item: NeedsYouItem; onNavigate: () 
             {item.why}
           </span>
           {item.inboxLabel && (
-            <span className="block truncate text-role-caption text-ink-muted">
-              {item.inboxLabel}
-            </span>
+            <span className="block truncate text-role-caption text-ink-3">{item.inboxLabel}</span>
           )}
         </span>
         <span
           aria-hidden="true"
-          className="shrink-0 self-center rounded-chip border border-line px-2 py-0.5 text-role-caption text-ink-mid"
+          className="shrink-0 self-center rounded-chip border border-hairline px-2 py-0.5 text-role-caption text-ink-2"
         >
           {action}
         </span>
