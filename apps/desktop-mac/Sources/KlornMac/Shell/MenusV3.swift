@@ -36,6 +36,11 @@ enum MenuScope: Equatable, Sendable {
 
 /// Pure menu rules for the v3 items, pinned by the self-check.
 enum MenuRulesV3 {
+    /// Message ▸ Undo Send: only while the Mail screen says its window is open.
+    static func undoSendEnabled(live: Bool, mail: MailMenuActions?) -> Bool {
+        live && mail?.undoSend != nil && mail?.canUndoSend == true
+    }
+
     /// ⌘N's title: New Event in Calendar, New Email elsewhere.
     static func newItemTitleKey(scope: MenuScope) -> String {
         scope == .calendar ? "menu.newEvent" : "menu.compose"
@@ -319,6 +324,8 @@ struct MessageMenuItemsV3: View {
         ) {
             if let action = mail?.replyWithAI { action() } else { perform(.reply) }
         }
+        Button(L("menu.mail.undoSend")) { mail?.undoSend?() }
+            .disabled(!MenuRulesV3.undoSendEnabled(live: live, mail: mail))
         Divider()
         MapButton(
             title: MailCleanupRules.doneTitle(archives: state.doneArchives), id: "mail.done",
@@ -352,9 +359,9 @@ struct MessageMenuItemsV3: View {
             ForEach(Tier.allCases) { tier in
                 MapButton(
                     title: tier.label, id: "lane.\(tier.rawValue.lowercased())",
-                    enabled: MenuRules.isEnabled(.moveTo(tier), in: state)
+                    enabled: mail?.moveToLane != nil ? live : MenuRules.isEnabled(.moveTo(tier), in: state)
                 ) {
-                    perform(.moveTo(tier))
+                    if let action = mail?.moveToLane { action(tier) } else { perform(.moveTo(tier)) }
                 }
             }
         }

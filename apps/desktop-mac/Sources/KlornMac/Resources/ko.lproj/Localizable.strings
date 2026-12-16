@@ -1196,3 +1196,4 @@
 "prefs.density.detail" = "목록과 사이드바에 보이는 양을 정해요.";
 "prefs.density.compact" = "촘촘하게";
 "prefs.density.comfortable" = "여유 있게";
+"menu.mail.undoSend" = "보내기 취소";

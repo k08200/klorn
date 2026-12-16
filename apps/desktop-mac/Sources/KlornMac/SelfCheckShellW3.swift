@@ -79,6 +79,13 @@ private func shortcutTableChecks(_ check: (String, Bool) -> Void) {
 @MainActor
 private func menuRuleChecks(_ check: (String, Bool) -> Void) {
     typealias R = MenuRulesV3
+    let undoable = MailMenuActions(undoSend: {}, canUndoSend: true)
+    check("menus: Undo Send is live only while Mail says its send can be undone",
+          R.undoSendEnabled(live: true, mail: undoable)
+              && !R.undoSendEnabled(live: false, mail: undoable)
+              && !R.undoSendEnabled(live: true, mail: MailMenuActions(undoSend: {}, canUndoSend: false))
+              && !R.undoSendEnabled(live: true, mail: MailMenuActions(canUndoSend: true))
+              && !R.undoSendEnabled(live: true, mail: nil))
     check("menus: the scope is the section only while the main window is key",
           MenuScope.of(section: .mail, mainWindowKey: true) == .mail
               && MenuScope.of(section: .calendar, mainWindowKey: true) == .calendar

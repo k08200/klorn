@@ -1196,3 +1196,4 @@
 "prefs.density.detail" = "How much fits in lists and the sidebar.";
 "prefs.density.compact" = "Compact";
 "prefs.density.comfortable" = "Comfortable";
+"menu.mail.undoSend" = "Undo Send";

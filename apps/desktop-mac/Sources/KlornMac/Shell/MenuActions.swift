@@ -42,13 +42,21 @@ struct MailMenuActions: Sendable {
     var cycleLane: (@MainActor @Sendable (Int) -> Void)?
     /// View ▸ Show Silenced ⌥⌘S.
     var showSilenced: Action?
+    /// Message ▸ Move to Lane ⌃⌘1–5. Nil: the shipped lane move.
+    var moveToLane: (@MainActor @Sendable (Tier) -> Void)?
+    /// Message ▸ Undo Send (no key: ⌘Z stays Edit ▸ Undo). Enabled only
+    /// while `canUndoSend` — the send's undo window is open.
+    var undoSend: Action?
+    var canUndoSend: Bool
 
     init(
         reply: Action? = nil, replyAll: Action? = nil, forward: Action? = nil,
         replyWithAI: Action? = nil, done: Action? = nil, later: Action? = nil,
         toggleRead: Action? = nil, toggleStar: Action? = nil, openInNewWindow: Action? = nil,
         filterLane: (@MainActor @Sendable (LaneFilter) -> Void)? = nil,
-        cycleLane: (@MainActor @Sendable (Int) -> Void)? = nil, showSilenced: Action? = nil
+        cycleLane: (@MainActor @Sendable (Int) -> Void)? = nil, showSilenced: Action? = nil,
+        moveToLane: (@MainActor @Sendable (Tier) -> Void)? = nil,
+        undoSend: Action? = nil, canUndoSend: Bool = false
     ) {
         self.reply = reply
         self.replyAll = replyAll
@@ -62,6 +70,9 @@ struct MailMenuActions: Sendable {
         self.filterLane = filterLane
         self.cycleLane = cycleLane
         self.showSilenced = showSilenced
+        self.moveToLane = moveToLane
+        self.undoSend = undoSend
+        self.canUndoSend = canUndoSend
     }
 }
 
