@@ -110,7 +110,7 @@ describe("component contracts", () => {
   it("the Brief folds with aria-expanded and never sends a suggestion", () => {
     const brief = code(read(`${MAIL}/mail-brief.tsx`));
     expect(brief).toMatch(/aria-expanded=\{open\}/);
-    expect(brief).toMatch(/onClick=\{\(\) => props\.onUseReply\(chip\.text\)\}/);
+    expect(brief).toMatch(/onClick=\{\(\) => onUseReply\(chip\.text\)\}/);
     expect(brief).not.toMatch(/\/send\b/);
   });
 
