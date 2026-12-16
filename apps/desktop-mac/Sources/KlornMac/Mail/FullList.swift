@@ -101,11 +101,11 @@ struct FullList: View {
                 Image(systemName: "magnifyingglass").font(metrics.fieldIcon).foregroundStyle(Theme.textDim)
                     .accessibilityHidden(true)
                 if Theme.isRenderingOffscreen {
-                    Text(L("mail.searchPlaceholder"))
+                    Text(searchPlaceholder)
                         .font(metrics.field).foregroundStyle(Theme.textDim)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                TextField(L("mail.searchPlaceholder"), text: $query)
+                TextField(searchPlaceholder, text: $query)
                     .opacity(Theme.isRenderingOffscreen ? 0 : 1)
                     .textFieldStyle(.plain).font(metrics.field).foregroundStyle(Theme.text)
                     .focused($searchFocused)
@@ -148,11 +148,21 @@ struct FullList: View {
                 // 300ms debounce: only the last keystroke's task survives.
                 try? await Task.sleep(for: .milliseconds(300))
                 guard !Task.isCancelled else { return }
-                await model.search(query)
+                // Mail v3 speaks the `?q=` operators (A4); the scope rides
+                // as `account:` in the query, not as a parameter.
+                if model.mailV3On {
+                    await model.searchV3(query)
+                } else {
+                    await model.search(query)
+                }
             }
 
             if searching {
-                searchResultsList
+                if model.mailV3On {
+                    MailV3SearchPanel(query: $query)
+                } else {
+                    searchResultsList
+                }
             } else if model.queue == nil {
                 // Never claim "empty" before the first load (P1): the queue
                 // hasn't arrived yet — say so, with placeholder rows.
@@ -164,6 +174,8 @@ struct FullList: View {
                     EmptyState(icon: filter.icon, title: L("label.empty", filter.label))
                 } else if inboxMode {
                     EmptyState(icon: "tray", title: L("inbox.empty"))
+                } else if model.mailV3On {
+                    MailV3EmptyLane(tier: tier)
                 } else {
                     EmptyState(icon: tier.emptyIcon, title: tier.emptyTitle, hint: tier.blurb)
                 }
@@ -226,14 +238,46 @@ struct FullList: View {
                     })
             }
         }
+        // Mail v3's extra list keys: `[` `]` `1`–`5` `h` `z`.
+        .background {
+            if !Theme.isRenderingOffscreen, model.mailV3On {
+                MailV3KeyCatcher { handleV3Key($0) }
+            }
+        }
         .onDisappear { keyZone = .list }
     }
 
-    /// Right-click on a row: the clean-up entries for that mail (PR7a).
-    private func cleanupMenu(_ item: FirewallItem) -> MailCleanupContextMenu {
-        MailCleanupContextMenu(entries: model.mailContextEntries(for: item)) { entry in
-            actions.onCleanUp(item, entry)
+    /// Right-click on a row: the clean-up entries for that mail (PR7a);
+    /// under Mail v3 the whole row menu (Done, Later, Move to lane, …).
+    private func cleanupMenu(_ item: FirewallItem) -> MailRowMenu {
+        MailRowMenu(
+            v3: model.mailV3On, item: item, actions: actions,
+            entries: model.mailContextEntries(for: item))
+    }
+
+    private var searchPlaceholder: String {
+        L(model.mailV3On ? "mail.v3.search.placeholder" : "mail.searchPlaceholder")
+    }
+
+    /// A v3 list key: the same paths the menus and the hover actions run.
+    private func handleV3Key(_ key: MailV3Rules.Key) -> Bool {
+        guard model.mailV3On, !searching, !model.fullViewModalOpen, !model.readerReplying else { return false }
+        switch key {
+        case .previousLane:
+            model.cycleLane(by: -1)
+        case .nextLane:
+            model.cycleLane(by: 1)
+        case .moveToLane(let tier):
+            guard let item = model.menuTargetItem else { return false }
+            model.moveV3(item, to: tier)
+        case .later:
+            guard let item = model.menuTargetItem else { return false }
+            model.laterV3(item)
+        case .undo:
+            guard model.mailV3.pendingUndo != nil else { return false }
+            Task { await model.undoHeldSend() }
         }
+        return true
     }
 
     /// The hairline under a row, inset to the row's text.
@@ -283,8 +327,13 @@ struct FullList: View {
             MailReaderFocus.leave(in: press.window)
         case .dismiss:
             guard let item = model.menuTargetItem else { return true }
-            actions.onDismiss(item)
-            selectNext(after: item, ids: ids)
+            if model.mailV3On {
+                // Done, then the next mail (README §2.1 auto-advance).
+                model.doneV3(item)
+            } else {
+                actions.onDismiss(item)
+                selectNext(after: item, ids: ids)
+            }
         case .cleanUp(let entry):
             guard let item = model.menuTargetItem else { return true }
             actions.onCleanUp(item, entry)

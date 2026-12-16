@@ -4338,6 +4338,17 @@ const ko: Record<string, string> = {
   "mailV3.search.op.after": "이 날짜 이후 (2026/12/01)",
   "mailV3.search.op.before": "이 날짜 이전 (2026/12/01)",
   "mailV3.search.op.newer": "최근 기간 (7d, 1m, 1y)",
+  // Quick Ask: the small Ask window of the Windows shell (app/assistant/quick).
+  "quickAsk.title": "Ask Klorn",
+  "quickAsk.openInApp": "Klorn에서 열기",
+  "quickAsk.openToReview": "Klorn에서 열어 검토",
+  "quickAsk.reviewInApp":
+    "이 답변에 승인할 항목이 있어요. Klorn에서 검토하세요. 여기서는 아무것도 승인되지 않아요.",
+  "quickAsk.hide": "Ask Klorn 숨기기",
+  "quickAsk.unavailable":
+    "이 계정에서는 아직 Ask Klorn을 쓸 수 없어요. Klorn을 열어 어시스턴트를 사용하세요.",
+  "quickAsk.empty": "메일이나 일정에 대해 물어보세요. 답변만 하고, 승인은 Klorn에서 해요.",
+  "quickAsk.hint": "Enter로 보내기 · Esc로 숨기기",
 };
 
 export default ko;

@@ -970,6 +970,9 @@ struct InboxOption: Codable, Sendable, Identifiable, Hashable {
     /// the user (feeds the analysis prompts). Nil = never answered, or an
     /// older server. Optional decode keeps both directions compatible.
     let purpose: String?
+    /// The user's short name for the account (MAIL_V3 A2, `label: string | null`).
+    /// nil = never named, or an older server.
+    var label: String? = nil
 
     /// Selector value ("primary" for the nil-id primary row) — matches the
     /// web InboxSelector's value scheme and the API's `inbox=` param.

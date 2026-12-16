@@ -28,11 +28,13 @@ struct ClientFlags: Equatable, Sendable, Decodable {
     /// Mac it turns on the native chrome (vibrancy sidebar, unified toolbar,
     /// Today · Mail · Calendar nav — `ChromeRules`). Off: today's shell.
     var shellV3 = false
+    /// `user.mailV3` (MAIL_V3, mail.md M1–M6): the redesigned Mail. Off: today's Mail.
+    var mailV3 = false
 
     init(
         files: Bool = false, teamMode: Bool = false, mailCleanup: Bool = false,
         mailSpamActions: Bool = false, senderBlock: Bool = false, unsubscribeActions: Bool = false,
-        chatMailActions: Bool = false, shellV3: Bool = false
+        chatMailActions: Bool = false, shellV3: Bool = false, mailV3: Bool = false
     ) {
         self.files = files
         self.teamMode = teamMode
@@ -42,6 +44,7 @@ struct ClientFlags: Equatable, Sendable, Decodable {
         self.unsubscribeActions = unsubscribeActions
         self.chatMailActions = chatMailActions
         self.shellV3 = shellV3
+        self.mailV3 = mailV3
     }
 
     init(from decoder: Decoder) throws {
@@ -56,16 +59,17 @@ struct ClientFlags: Equatable, Sendable, Decodable {
         unsubscribeActions = flag(.unsubscribeActions)
         chatMailActions = flag(.chatMailActions)
         shellV3 = flag(.shellV3)
+        mailV3 = flag(.mailV3)
     }
 
     /// The same flags with the mail clean-up ones (chat cards included) off:
     /// what a new account starts with until its own `/me` answers.
     func withoutMailCleanup() -> ClientFlags {
-        ClientFlags(files: files, teamMode: teamMode, shellV3: shellV3)
+        ClientFlags(files: files, teamMode: teamMode, shellV3: shellV3, mailV3: mailV3)
     }
 
     private enum CodingKeys: String, CodingKey {
-        case files, teamMode, mailCleanup, mailSpamActions, senderBlock, unsubscribeActions, chatMailActions, shellV3
+        case files, teamMode, mailCleanup, mailSpamActions, senderBlock, unsubscribeActions, chatMailActions, shellV3, mailV3
     }
 }
 

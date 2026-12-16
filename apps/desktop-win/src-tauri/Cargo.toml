@@ -1,6 +1,6 @@
 [package]
 name = "klorn-desktop-win"
-version = "0.3.0"
+version = "0.4.0"
 description = "Klorn for Windows — a thin shell around the hosted web app"
 edition = "2021"
 license = "AGPL-3.0-only"
@@ -30,6 +30,12 @@ tauri-plugin-autostart = "2"
 # tauri::generate_context! emits serde_json for tauri.conf.json's `plugins`
 # block (the klorn:// scheme the installer registers). Already in the tree.
 serde_json = "1"
+# Typed command arguments and the settings file (src/settings.rs, tray.rs).
+# Already in the tree through tauri.
+serde = { version = "1", features = ["derive"] }
+# Quick Ask's shortcut, Ctrl+Alt+K by default (src/hotkey.rs). Registered from
+# Rust only: none of its commands are granted to any page.
+tauri-plugin-global-shortcut = "2"
 
 # Windows: the shell posts its toasts with WinRT itself (src/banner.rs) so a
 # click carries a klorn:// launch URI (protocol activation), which reaches the

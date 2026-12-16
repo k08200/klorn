@@ -345,16 +345,112 @@
       "description": "Permission identifier",
       "oneOf": [
         {
+          "description": "Enables the chrome_control command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-chrome-control",
+          "markdownDescription": "Enables the chrome_control command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the get_shell_settings command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-get-shell-settings",
+          "markdownDescription": "Enables the get_shell_settings command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the open_popout command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-open-popout",
+          "markdownDescription": "Enables the open_popout command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the quick_handoff command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-quick-handoff",
+          "markdownDescription": "Enables the quick_handoff command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the quick_hide command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-quick-hide",
+          "markdownDescription": "Enables the quick_hide command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the set_shell_settings command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-set-shell-settings",
+          "markdownDescription": "Enables the set_shell_settings command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the set_tray_state command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-set-tray-state",
+          "markdownDescription": "Enables the set_tray_state command without any pre-configured scope."
+        },
+        {
           "description": "Enables the show_banner command without any pre-configured scope.",
           "type": "string",
           "const": "allow-show-banner",
           "markdownDescription": "Enables the show_banner command without any pre-configured scope."
         },
         {
+          "description": "Enables the toast_action_result command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-toast-action-result",
+          "markdownDescription": "Enables the toast_action_result command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the chrome_control command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-chrome-control",
+          "markdownDescription": "Denies the chrome_control command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the get_shell_settings command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-get-shell-settings",
+          "markdownDescription": "Denies the get_shell_settings command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the open_popout command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-open-popout",
+          "markdownDescription": "Denies the open_popout command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the quick_handoff command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-quick-handoff",
+          "markdownDescription": "Denies the quick_handoff command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the quick_hide command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-quick-hide",
+          "markdownDescription": "Denies the quick_hide command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the set_shell_settings command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-set-shell-settings",
+          "markdownDescription": "Denies the set_shell_settings command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the set_tray_state command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-set-tray-state",
+          "markdownDescription": "Denies the set_tray_state command without any pre-configured scope."
+        },
+        {
           "description": "Denies the show_banner command without any pre-configured scope.",
           "type": "string",
           "const": "deny-show-banner",
           "markdownDescription": "Denies the show_banner command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the toast_action_result command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-toast-action-result",
+          "markdownDescription": "Denies the toast_action_result command without any pre-configured scope."
         },
         {
           "description": "This permission set configures if your\napplication can enable or disable auto\nstarting the application on boot.\n\n#### Granted Permissions\n\nIt allows all to check, enable and\ndisable the automatic start on boot.\n\n\n#### This default permission set includes:\n\n- `allow-enable`\n- `allow-disable`\n- `allow-is-enabled`",
@@ -2437,6 +2533,72 @@
           "type": "string",
           "const": "core:window:deny-unminimize",
           "markdownDescription": "Denies the unminimize command without any pre-configured scope."
+        },
+        {
+          "description": "No features are enabled by default, as we believe\nthe shortcuts can be inherently dangerous and it is\napplication specific if specific shortcuts should be\nregistered or unregistered.\n",
+          "type": "string",
+          "const": "global-shortcut:default",
+          "markdownDescription": "No features are enabled by default, as we believe\nthe shortcuts can be inherently dangerous and it is\napplication specific if specific shortcuts should be\nregistered or unregistered.\n"
+        },
+        {
+          "description": "Enables the is_registered command without any pre-configured scope.",
+          "type": "string",
+          "const": "global-shortcut:allow-is-registered",
+          "markdownDescription": "Enables the is_registered command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the register command without any pre-configured scope.",
+          "type": "string",
+          "const": "global-shortcut:allow-register",
+          "markdownDescription": "Enables the register command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the register_all command without any pre-configured scope.",
+          "type": "string",
+          "const": "global-shortcut:allow-register-all",
+          "markdownDescription": "Enables the register_all command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the unregister command without any pre-configured scope.",
+          "type": "string",
+          "const": "global-shortcut:allow-unregister",
+          "markdownDescription": "Enables the unregister command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the unregister_all command without any pre-configured scope.",
+          "type": "string",
+          "const": "global-shortcut:allow-unregister-all",
+          "markdownDescription": "Enables the unregister_all command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the is_registered command without any pre-configured scope.",
+          "type": "string",
+          "const": "global-shortcut:deny-is-registered",
+          "markdownDescription": "Denies the is_registered command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the register command without any pre-configured scope.",
+          "type": "string",
+          "const": "global-shortcut:deny-register",
+          "markdownDescription": "Denies the register command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the register_all command without any pre-configured scope.",
+          "type": "string",
+          "const": "global-shortcut:deny-register-all",
+          "markdownDescription": "Denies the register_all command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the unregister command without any pre-configured scope.",
+          "type": "string",
+          "const": "global-shortcut:deny-unregister",
+          "markdownDescription": "Denies the unregister command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the unregister_all command without any pre-configured scope.",
+          "type": "string",
+          "const": "global-shortcut:deny-unregister-all",
+          "markdownDescription": "Denies the unregister_all command without any pre-configured scope."
         },
         {
           "description": "This permission set configures which\nnotification features are by default exposed.\n\n#### Granted Permissions\n\nIt allows all notification related features.\n\n\n#### This default permission set includes:\n\n- `allow-is-permission-granted`\n- `allow-request-permission`\n- `allow-notify`\n- `allow-register-action-types`\n- `allow-register-listener`\n- `allow-remove-listener`\n- `allow-cancel`\n- `allow-get-pending`\n- `allow-remove-active`\n- `allow-get-active`\n- `allow-check-permissions`\n- `allow-show`\n- `allow-batch`\n- `allow-list-channels`\n- `allow-delete-channel`\n- `allow-create-channel`\n- `allow-permission-state`",

@@ -17,6 +17,26 @@ app.klorn.ai; the shell adds exactly these things:
   Settings → Notifications; see *Start at sign-in* below.
 - **theme-matched window background** — `#0A0A0B` on a dark OS, white on a
   light one, so the frame does not flash before the page paints
+- **the shell bridge** (`src/bridge.rs`, `src/bridge.js`) — an initialization
+  script that stamps `data-shell="tauri"`, `data-os="win"` and
+  `data-win-role="main|quick|reader"` on `<html>` and exposes
+  `window.__klornShell` (settings, pop-out, Quick Ask handoff, tray feed)
+- **the window frame** (`src/chrome.rs`) — Windows' own title bar by default;
+  `mica` or Klorn's own 48px title bar by setting, Snap Layouts kept in both
+  (see *Window frame* below)
+- **tray + taskbar badge** (`src/tray.rs`, `src/badge.rs`) — the one "needs
+  you" count on the tray tooltip, the tray menu and a taskbar overlay badge,
+  plus the next two events (*Join* only for known meeting links)
+- **toast buttons** (`src/actions.rs`) — Later / Done on mail, Join / Snooze on
+  meetings, behind the `toastActions` setting (OFF by default). Never an
+  approval
+- **pop-out readers** (`src/windows.rs`) — Ctrl+O on an open mail opens it in
+  its own window
+- **Quick Ask** (`src/quick.rs`, `src/hotkey.rs`) — Ctrl+Alt+K from anywhere
+  opens a small Assistant window (`/assistant/quick`) that answers and never
+  approves; the shortcut can be changed or turned off
+- **shell settings** (`src/settings.rs`) — `shell-settings.json` in the app
+  config folder (see *Shell settings* below)
 
 The web app detects this shell through the IPC global Tauri injects
 (`window.__TAURI_INTERNALS__`) — see `packages/web/src/lib/native/shell.ts` —
@@ -110,11 +130,20 @@ from the Action Center needs a shell built with protocol activation, and a
 click on a running Klorn is not reported while the page's router is not
 mounted (the same case in which a click falls back to a plain navigation).
 
-**No Reply / Later buttons.** A protocol launch carries the toast's one URI,
-and buttons posted through the plugin would only work while the toast is on
-screen: from the Action Center they would silently do nothing, and Later
-would then never set its reminder. Reply / Later stay on the phone, Web Push
-and in-app.
+**Toast buttons (`toastActions`, OFF by default).** Each button is its own
+protocol launch, `klorn://toast?act=<later|done|join|snooze>&open=…&receipt=…`,
+so it works from the Action Center too (buttons posted through the plugin
+would only work while the toast is on screen). Mail toasts (`/email/<id>`)
+carry **Later** and **Done**: the page asks the notification-action API for a
+one-time token (`POST /api/notification-actions/token`) and spends it on
+`POST /api/notification-actions/:id/later|done`. Meeting toasts carry **Join**
+(the meeting link from `/api/calendar/next`, opened only when its host is a
+known meeting service and the meeting is on or starts within 15 minutes) and
+**Snooze** (the same toast again in 5 minutes, posted by the shell). A button
+acts where it is: the window is not brought forward. When an act cannot finish
+(signed out, offline, the API off) the shell posts one notice that says so and
+opens the mail on click. No button ever approves, sends, deletes or forwards:
+approvals stay in the Assistant.
 
 Real-time banners only arrive while Klorn is running (window open or in the
 tray) and its websocket is connected; there is no server push to a quit app,
@@ -227,6 +256,43 @@ Opt-in, like the Mac's login item; the shell never enables it on its own.
   user sees if the session has expired (a hidden `/login` — no banners until
   they open Klorn).
 
+## Window frame
+
+`windowChrome` in the shell settings picks the main window's frame (read at
+start; a change applies on the next start):
+
+- `system` (default) — Windows' own title bar, as before.
+- `mica` — Windows' title bar and caption buttons over the Mica backdrop,
+  dark mode following the OS theme. Where Mica is unavailable (Windows 10,
+  Windows 11 before 22H2) the caption is painted in the canvas colour.
+- `custom` — Klorn's 48px title bar with search, drawn by the page over an
+  undecorated window. Its maximize button is covered by a small native child
+  window that answers `WM_NCHITTEST` with `HTMAXBUTTON`, so hovering it still
+  shows Windows 11's Snap Layouts flyout (WebView2 covers the client area, so
+  an HTML button alone never would). The bar paints the Mica fallback
+  surfaces `#F3F3F3` / `#202020`, not live Mica.
+
+With Windows' high-contrast mode on at start both fall back to `system`; the
+custom bar's CSS also follows `forced-colors`. `KLORN_WIN_CHROME` overrides the
+setting for one run (testing).
+
+## Shell settings
+
+`%APPDATA%\ai.klorn.desktop.win\shell-settings.json`, read at start and
+written by `set_shell_settings` (validated field by field in Rust; an unknown
+field is refused):
+
+| Field | Default | |
+|---|---|---|
+| `quickAskEnabled` | `true` | the global Quick Ask shortcut (founder decision: ON by default) |
+| `quickAskShortcut` | `"Ctrl+Alt+K"` | 2–3 modifiers including Ctrl or Alt, plus a letter, digit or F1–F12; Win, Space and Alt+F4 are refused |
+| `windowChrome` | `"system"` | `system` / `mica` / `custom` |
+| `toastActions` | `false` | toast buttons (`KLORN_TOAST_ACTIONS=1` for one run) |
+| `trayUpNext` | `true` | the tray's Up next section |
+
+The tray menu also has a *Quick Ask shortcut* check item. A shortcut another
+app already holds is refused and the old one kept.
+
 ## Security: what the remote origin may call
 
 The whole UI is a remote origin, so `capabilities/default.json` exposes the
@@ -240,6 +306,21 @@ least privilege:
 | `allow-show-banner` (the app's own command, `src/banner.rs`) | post a banner: title + body (control characters removed except one line break in the body, clamped to 120 / 240 characters in Rust) the page a click opens (`/today` or `/email/<id>` only, checked in Rust) and the bell row id a click's receipt names (a uuid only, checked in Rust); permission checked in Rust |
 | `autostart:allow-enable`, `allow-disable`, `allow-is-enabled` | start at sign-in. No command takes an argument: the `Run` entry's program path and `--autostart` are fixed in `src/autostart.rs` |
 | `core:app/event/path/webview/window:default` | `core:default` spelled out minus `core:tray`, `core:menu`, `core:image`, `core:resources` |
+| `allow-get-shell-settings`, `allow-set-shell-settings` | the shell settings above: a closed set of fields, each validated in Rust |
+| `allow-set-tray-state` | the tray feed: a count (clamped) and two up-next rows (clamped text; a Join link kept only for https meeting hosts on an allowlist) |
+| `allow-toast-action-result` | an act name and a boolean, so the shell can say when a button's act failed |
+| `allow-chrome-control`, `core:window:allow-start-dragging` | the custom title bar: minimize, maximize / restore, hide; dragging |
+| `allow-open-popout` | one mail id (checked in Rust) into a reader window on app.klorn.ai |
+
+Every shell command refuses any window but the one it is for: the main
+window's commands answer only `main`. Quick Ask (`capabilities/quick.json`)
+gets the read-only core sets, the opener (https) and its own `quick_hide` /
+`quick_handoff`; pop-out readers (`capabilities/reader.json`) get the
+read-only core sets and the opener, nothing else. Banners stay with the main
+window: the web app's `tauri-notify.ts` skips any window whose bridge role is
+not `main`, so a second window never posts or swallows one. No
+page can create a window itself: no `create-webview-window` permission is
+granted anywhere.
 
 Why `core:default` is spelled out: enabling the `tray-icon` feature compiles
 the tray commands, and `core:default` would then let the page create, replace
@@ -252,9 +333,10 @@ icon becomes a `file:///` toast image source, so a compromised page could
 point it at a UNC path. `show_banner` fixes everything but the text and the
 in-app page a click opens.
 
-No shell, fs, http, process or window-mutating permission is granted. A
-compromised page (XSS on app.klorn.ai) could at worst open a browser tab,
-post a toast, or switch Klorn's own start-at-sign-in on or off — it cannot
+No shell, fs, http or process permission is granted. A compromised page (XSS
+on app.klorn.ai) could at worst open a browser tab, post a toast, open a mail
+in a second window, minimize or move Klorn's own window, change the shell
+settings above, or switch Klorn's own start-at-sign-in on or off — it cannot
 choose what Windows runs. The only custom IPC input is `show_banner`'s
 strings, sanitized in Rust (and already validated and capped by
 `desktop-alerts.ts` on the web side); `open` can only name Today or one mail
@@ -274,7 +356,7 @@ only. Anything else in the link is dropped.
 ```
 cd apps/desktop-win/src-tauri
 cargo check          # compiles on any OS
-cargo test           # banner sanitizing, toast XML, click routes and receipt ids, klorn:// links, tray labels, theme colour, sign-in launch flag
+cargo test           # banner sanitizing, toast XML and buttons, click routes and receipt ids, klorn:// links, tray menu and Join allowlist, badge, settings, shortcuts, frame geometry, bridge config, theme colour, sign-in launch flag
 cargo tauri build    # NSIS installer, Windows only
 ```
 
@@ -286,5 +368,10 @@ cargo tauri build    # NSIS installer, Windows only
 - ~~Windows release workflow~~ → `.github/workflows/desktop-win-release.yml`, tag `desktop-win-v*`
 - Code signing (separate founder decision; SmartScreen warns until then).
 - In-app updater (the web content is live; only shell changes need a reinstall).
+- A settings screen for the shell settings in the web app (the bridge exposes
+  `__klornShell.getSettings` / `setSettings`; until then, the tray's Quick Ask
+  check item and the JSON file).
+- A pop-out layout on the web side (`?popout=1`, `data-win-role="reader"`):
+  the reader window loads the normal mail page for now.
 - The landing's Windows card still points at the web app until an installer
   exists — flip `data-win-href` only after the first release is live.
