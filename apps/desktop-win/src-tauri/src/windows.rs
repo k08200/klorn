@@ -1,0 +1,152 @@
+//! Extra windows (W-5) and the custom title bar's caption buttons (W-2).
+//!
+//! **Pop-out reader.** `open_popout("mail", id)` — from the page's Ctrl+O on
+//! an open mail (bridge.js) or any other caller in the main window — opens
+//! that mail in its own window, labelled `reader-<id>` (one per mail: asking
+//! again focuses it). The window loads `/email/<id>?popout=1` on the app
+//! origin; the id passes the same check as a toast's page (`open_path`). The
+//! page cannot create windows itself: no `create-webview-window` permission
+//! is granted, only this command, and the reader windows get their own
+//! narrower capability (capabilities/reader.json). Closing a reader closes it
+//! for real (only the main window hides to the tray).
+//!
+//! **Caption buttons.** With the custom title bar the page draws minimize /
+//! maximize / close; `chrome_control` carries them out for the main window,
+//! and close hides to the tray exactly like the system close button.
+
+use tauri::{AppHandle, Manager, Runtime, Url, WebviewUrl, WebviewWindowBuilder, Window};
+
+use crate::banner::open_path;
+use crate::bridge::{self, Role, APP_ORIGIN};
+use crate::settings::{SettingsState, WindowChrome};
+use crate::strings;
+
+pub const READER_PREFIX: &str = "reader-";
+
+/// The mail id a pop-out may open, or None. Pure.
+pub fn reader_id(kind: &str, id: &str) -> Option<String> {
+    if kind != "mail" {
+        return None;
+    }
+    open_path(Some(&format!("/email/{id}"))).map(|_| id.to_string())
+}
+
+/// The reader window's label for a checked id. Pure.
+pub fn reader_label(id: &str) -> String {
+    format!("{READER_PREFIX}{id}")
+}
+
+/// The page a reader window loads for a checked id. Pure.
+pub fn reader_url(id: &str) -> Option<Url> {
+    Url::parse(APP_ORIGIN)
+        .ok()?
+        .join(&format!("/email/{id}?popout=1"))
+        .ok()
+}
+
+/// A caption button's action. Pure.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Caption {
+    Minimize,
+    ToggleMaximize,
+    Close,
+}
+
+impl Caption {
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw {
+            "minimize" => Some(Self::Minimize),
+            "toggleMaximize" => Some(Self::ToggleMaximize),
+            "close" => Some(Self::Close),
+            _ => None,
+        }
+    }
+}
+
+/// Open (or focus) a pop-out reader. Async: creating a window from a
+/// synchronous command deadlocks on Windows.
+#[tauri::command]
+pub async fn open_popout<R: Runtime>(
+    app: AppHandle<R>,
+    window: Window<R>,
+    kind: String,
+    id: String,
+) -> Result<(), String> {
+    if window.label() != "main" {
+        return Err("pop-outs open from the main window".into());
+    }
+    let id = reader_id(&kind, &id).ok_or("not a mail id")?;
+    let label = reader_label(&id);
+    if let Some(existing) = app.get_webview_window(&label) {
+        let _ = existing.unminimize();
+        let _ = existing.show();
+        let _ = existing.set_focus();
+        return Ok(());
+    }
+    let url = reader_url(&id).ok_or("bad reader url")?;
+    let settings = app.state::<SettingsState>().get();
+    let script = bridge::script(Role::Reader, &settings, WindowChrome::System, strings::current());
+    WebviewWindowBuilder::new(&app, label, WebviewUrl::External(url))
+        .title("Klorn")
+        .inner_size(880.0, 900.0)
+        .min_inner_size(480.0, 400.0)
+        .disable_drag_drop_handler()
+        .initialization_script(script)
+        .build()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+/// The custom title bar's caption buttons. Main window only.
+#[tauri::command]
+pub fn chrome_control<R: Runtime>(window: Window<R>, action: String) -> Result<(), String> {
+    if window.label() != "main" {
+        return Err("only the main window has caption buttons".into());
+    }
+    let result = match Caption::parse(&action).ok_or("unknown caption action")? {
+        Caption::Minimize => window.minimize(),
+        Caption::ToggleMaximize => {
+            if window.is_maximized().unwrap_or(false) {
+                window.unmaximize()
+            } else {
+                window.maximize()
+            }
+        }
+        // Close-to-tray, as the system close button.
+        Caption::Close => window.hide(),
+    };
+    result.map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_popout_opens_only_one_mail_by_id() {
+        assert_eq!(reader_id("mail", "cm3abc_9-Z").as_deref(), Some("cm3abc_9-Z"));
+        for bad in ["", "a/b", "a?x=1", "../today", "a'b", &"a".repeat(65)] {
+            assert_eq!(reader_id("mail", bad), None, "{bad}");
+        }
+        assert_eq!(reader_id("compose", "x1"), None);
+        assert_eq!(reader_id("window", "x1"), None);
+    }
+
+    #[test]
+    fn one_reader_window_per_mail_on_the_app_origin() {
+        assert_eq!(reader_label("x1"), "reader-x1");
+        assert_eq!(
+            reader_url("x1").unwrap().as_str(),
+            "https://app.klorn.ai/email/x1?popout=1"
+        );
+    }
+
+    #[test]
+    fn caption_actions_are_a_closed_set() {
+        assert_eq!(Caption::parse("minimize"), Some(Caption::Minimize));
+        assert_eq!(Caption::parse("toggleMaximize"), Some(Caption::ToggleMaximize));
+        assert_eq!(Caption::parse("close"), Some(Caption::Close));
+        assert_eq!(Caption::parse("quit"), None);
+        assert_eq!(Caption::parse("setPosition"), None);
+    }
+}

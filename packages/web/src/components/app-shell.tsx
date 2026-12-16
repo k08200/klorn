@@ -26,6 +26,8 @@ const NO_SIDEBAR_ROUTES = [
   "/terms",
   "/early-access",
   "/playground",
+  // Quick Ask: the Windows shell's small Ask window, chrome-free.
+  "/assistant/quick",
 ];
 
 const APP_SHELL_ROUTES = [
