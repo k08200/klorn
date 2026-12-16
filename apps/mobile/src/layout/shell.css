@@ -47,7 +47,7 @@
   padding-top: calc(var(--safe-top) + 32px);
 }
 
-/* ── Tab bar (compact): 49 + home indicator, translucent blur ──────────── */
+/* ── Tab bar (compact): 49 + home indicator, Liquid Glass ──────────────── */
 .tabbar {
   position: absolute;
   left: 0;
@@ -58,10 +58,41 @@
   /* Five tabs, then the round search button (plan Q13). */
   grid-template-columns: repeat(5, minmax(0, 1fr)) 56px;
   padding: 0 calc(4px + var(--safe-right)) var(--safe-bottom) calc(4px + var(--safe-left));
-  background: var(--surface-bar);
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
+  /* Liquid Glass, web edition: a stronger, saturated blur, a specular rim
+     along the top edge and a soft sheen that fades down the bar. Falls back
+     to an opaque bar below. */
+  background: linear-gradient(to bottom, var(--glass-sheen), transparent 60%), var(--surface-bar);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
   border-top: 0.5px solid var(--line-bar);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim),
+    0 -8px 24px -12px rgba(15, 23, 42, 0.18);
+}
+
+/* No backdrop blur (old WebView): a see-through tint would hurt legibility. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .tabbar {
+    background: var(--surface-nav);
+  }
+}
+
+/* Reduce Transparency / Increase Contrast: solid bar, plain hairline. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .tabbar {
+    background: var(--surface-nav);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+    border-top-color: var(--line-nav);
+  }
+}
+
+@media (forced-colors: active) {
+  .tabbar {
+    background: Canvas;
+    border-top: 1px solid CanvasText;
+  }
 }
 
 .tabbar__item {
