@@ -7,7 +7,7 @@
  * saw) is the worst failure, a real mail buried in SILENT is second.
  *
  * Floors are calibrated to the committed synthetic set's support
- * (PUSH n=13 → recall 0.90 allows exactly one miss; SILENT precision 0.90
+ * (PUSH n=12 → recall 0.90 allows exactly one miss; SILENT precision 0.90
  * allows one false-silent at ~12 predictions). Tighten toward 0.95 when
  * the set grows enough for the rate to have finer granularity. Like the
  * keyword-pipeline floor, these are ratchets: raise when the judge

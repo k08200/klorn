@@ -4,9 +4,11 @@
  * Floors encode asymmetric failure costs: a missed PUSH (urgent mail the
  * user never saw) is the worst failure; a real mail buried in SILENT is
  * second. Boundaries are calibrated to the committed synthetic set
- * (PUSH n=13 → recall 0.90 allows exactly one miss).
+ * (PUSH n=12 → recall 0.90 allows exactly one miss).
  */
 
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { evaluateTierFloors, parseGateFloorOverrides, type TierPair } from "../eval-floors.js";
 
@@ -60,6 +62,32 @@ describe("evaluateTierFloors", () => {
     );
     expect(check(twoMisses, "PUSH recall").pass).toBe(false);
     expect(twoMisses.pass).toBe(false);
+  });
+
+  it("PUSH recall on the committed gate set allows exactly one miss", () => {
+    // The gate scores labelV2 when present (scripts/poc-accuracy.ts). If a
+    // relabel moves the PUSH count so the 0.90 floor allows zero or two
+    // misses, the gate's meaning changed: re-derive the floor, don't drift.
+    const set = JSON.parse(
+      readFileSync(
+        fileURLToPath(new URL("../../eval/judge-eval-set.json", import.meta.url)),
+        "utf8",
+      ),
+    ) as { items: Array<{ label: string; labelV2?: string }> };
+    const pushN = set.items.filter((i) => (i.labelV2 ?? i.label) === "PUSH").length;
+    const withMisses = (misses: number) =>
+      check(
+        evaluateTierFloors(
+          pairs([
+            ["PUSH", "PUSH", pushN - misses],
+            ["PUSH", "QUEUE", misses],
+          ]),
+        ),
+        "PUSH recall",
+      ).pass;
+    expect(pushN).toBe(12);
+    expect(withMisses(1)).toBe(true);
+    expect(withMisses(2)).toBe(false);
   });
 
   it("SILENT precision: one real mail in 10 predicted-SILENT passes (0.90), two fail", () => {
