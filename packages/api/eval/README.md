@@ -7,12 +7,13 @@
 > `google/gemini-2.5-flash`), and their "default pin" labels mean the pin at
 > the time. Their numbers are kept as measured.
 
-`judge-eval-set.json` is a **synthetic, PII-free** 56-email set used to
+`judge-eval-set.json` is a **synthetic, PII-free** 60-email set used to
 regression-test the judge. It is NOT the founder's private ground truth (that
 file is gitignored and never leaves the machine) — it encodes the same locked
 mental model. It was a 50-item, 4-tier set at introduction; #1134 dual-labelled
-it for v2 and grew it to 56, and #1138 made v2 the default, so the live label
-distribution is **15 QUEUE / 12 PUSH / 12 SILENT / 13 INFO / 4 MEETING** (three receipts moved QUEUE → INFO on 2026-11-04, and eval-036 "due Friday" PUSH → QUEUE on 2026-12-16; see "Labels reconciled" in the P1 section):
+it for v2 and grew it to 56, #1138 made v2 the default, and two 24h contrast pairs
+made it 60 on 2026-12-16, so the live label
+distribution is **17 QUEUE / 14 PUSH / 12 SILENT / 13 INFO / 4 MEETING** (three receipts moved QUEUE → INFO on 2026-11-04, and eval-036 "due Friday" PUSH → QUEUE on 2026-12-16; see "Labels reconciled" entries 3 and 4 in the P1 section):
 
 - **QUEUE** is the default ("I'll look at this on my own schedule")
 - **SILENT** is narrow: clear marketing/promo only
@@ -493,6 +494,9 @@ pass rate (say from 4/5 to 1/2) still passes the gate about 3 times in 4. Watch
 the `::warning::A floor failed on the first run` annotation — first-run failures
 that keep coming back are a regression even while the gate is green.
 
+*(2026-12-16: the one-re-run rule is replaced. The gate scores the set 3 times
+and applies the same floors to the pooled runs; see "Labels reconciled", entry 4.)*
+
 ## Facts v1 (attention engine v3)
 
 - `facts/synthetic-facts.json`: fact-level labels for the synthetic set (docs/design/attention-engine-v3.md §3(1)). An absent field is ambiguous for that item and is not scored. Run with `pnpm eval:facts --model=<id>` (needs a provider key; see the script header). It reports per-field accuracy, ask-kind precision/recall and evidence validity.
@@ -705,6 +709,37 @@ Not changed: **eval-039 stays PUSH.** It is due the same day and the model agree
 - Mail that was urgent but held back by confidence is 0–5 a week.
 
 A lower confidence bar would add interrupts where they are already mostly ignored. eval-039 therefore remains the gate's one allowed miss. A run that misses it and any other urgent item still fails.
+
+**4. Founder decision: only an ask due within 24h is PUSH; 24h contrast pairs; the gate pools 3 runs (2026-12-16).**
+
+The founder decided on 2026-12-16:
+
+1. An immediate PUSH is only for mail due within 24h. Mail due later is QUEUE (later shown with a D-n chip, sorted by due date).
+2. eval-036 moves to QUEUE (entry 3), and the set gets items that pin the 24h line from both sides.
+3. The gate decides on 3 runs, not on one run plus a re-run.
+
+Why the pairs. eval-036 was the set's only item on the far side of the 24h line, and it carried the wrong label. With it relabelled, nothing in the set showed the judge the line itself. Each pair has one sender and one wording, and differs only in when the ask is due. Both pairs were received on a Monday afternoon, like eval-036:
+
+| pair | due within 24h → PUSH | due later this week → QUEUE |
+|---|---|---|
+| investor documents (the eval-036 shape) | eval-057 Harbor Ventures "Board consent due today" (by 5pm) | eval-058 "Board consent due Thursday" |
+| customer contract (a human, non-investor) | eval-059 Daniel Park "Signed SOW needed by 9am tomorrow" | eval-060 "Signed SOW needed by Friday" |
+
+`facts/synthetic-facts.json` labels the four with `due` `within24h` / `later`. `judge-eval-set.test.ts` pins the pairs: same sender, PUSH on the near side, QUEUE on the far side.
+
+Why 3 pooled runs. Claude Haiku 5.5 takes no temperature, so the same code scores differently run to run. eval-039 "Wire confirmation needed today" was missed in about 45% of attempts after 2026-11-28, and a run that missed it plus one more urgent item failed the PUSH floor. One re-run cut the false-fail rate, but each verdict still rested on one or two draws of a coin. `scripts/judge-gate.sh` now scores the set 3 times. `scripts/judge-gate-pool.ts` pools the three runs' (truth, predicted) pairs and applies the committed floors to the pool (`poolGateRuns` in `src/eval-floors.ts`):
+
+- **The floors are unchanged**: overall ≥80%, PUSH recall ≥90%, SILENT precision ≥90%. Every run scores the same items, so each pooled rate is the mean of the three runs' rates.
+- With PUSH n=14, one run allows 1 miss (13/14 = 92.9%; 2 misses = 85.7%). The pool of 42 allows 4 (38/42 = 90.5%; 5 = 88.1%).
+- An urgent mail the judge misses in every run costs 3 of those 4, as much as before. Two such mails fail the gate, as before.
+- A coin-flip item costs its flip rate. eval-039 alone, even missed in all three runs, cannot fail the gate.
+- An outage (exit 3) is still retried once per run, and a second outage still stops the gate without a verdict. A crash in any run still fails it closed.
+
+The log prints each run's own verdict and every item wrong in at least one run, with its count out of 3. A `::warning::` notes a pass in which a run failed alone. An item that is wrong in most runs is a regression even while the gate is green.
+
+Cost: three runs of 60 items, about 180 Haiku calls at about $0.0002 each per gate, where it was usually one run of 56 before. The decision table is pinned by `src/__tests__/judge-gate-script.test.ts`, and the pooling arithmetic by `src/__tests__/eval-floors.test.ts`.
+
+Not changed: the prompt, `tier-policy.ts` and every floor. eval-039 stays PUSH (entry 3). The 24h rule is the founder's, so a label on either side of it is a product decision, not a tuning choice.
 
 ### Conclusion: what P2 and P3 should adopt
 

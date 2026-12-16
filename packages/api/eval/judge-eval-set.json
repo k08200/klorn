@@ -2,7 +2,7 @@
   "metadata": {
     "userEmail": "synthetic@klorn.ai",
     "extractedAt": "2026-06-12T00:00:00.000Z",
-    "count": 56,
+    "count": 60,
     "note": "Synthetic, PII-free eval set for the 4-tier judge. NOT the founder's private 50-email ground truth (that file is gitignored). Labels encode the locked founder mental model: QUEUE is the default, SILENT is narrow marketing, PUSH is urgent+confident, AUTO is reversible+confident+not-urgent. See eval/README.md. Dual-labelled 2026-08-18: labelV2 carries the ontology-v2 expectation (MEETING/INFO; AUTO items map to QUEUE+autoEligible) and is only consulted when TIER_V2_ENABLED is set."
   },
   "items": [
@@ -619,6 +619,50 @@
       "label": "QUEUE",
       "labelV2": "INFO",
       "note": "v2: delivery confirmation -> INFO (and never MEETING despite 배송 일정-adjacent wording)"
+    },
+    {
+      "id": "eval-057",
+      "gmailId": "synthetic",
+      "from": "Harbor Ventures <ir@harborventures.kr>",
+      "subject": "Board consent due today",
+      "snippet": "Reminder: the signed board consent is due today by 5pm.",
+      "labels": [],
+      "receivedAt": "2026-06-01T15:05:00.000Z",
+      "label": "PUSH",
+      "note": "24h contrast pair with eval-058 (2026-12-16): same sender and wording, due within 24h -> PUSH"
+    },
+    {
+      "id": "eval-058",
+      "gmailId": "synthetic",
+      "from": "Harbor Ventures <ir@harborventures.kr>",
+      "subject": "Board consent due Thursday",
+      "snippet": "Reminder: the signed board consent is due this Thursday.",
+      "labels": [],
+      "receivedAt": "2026-06-01T15:10:00.000Z",
+      "label": "QUEUE",
+      "note": "24h contrast pair with eval-057 (2026-12-16): received Monday, due Thursday (beyond 24h) -> QUEUE, like eval-036"
+    },
+    {
+      "id": "eval-059",
+      "gmailId": "synthetic",
+      "from": "Daniel Park <daniel@northwindretail.com>",
+      "subject": "Signed SOW needed by 9am tomorrow",
+      "snippet": "Please send the countersigned SOW by 9am tomorrow so we can start the rollout.",
+      "labels": [],
+      "receivedAt": "2026-06-01T15:15:00.000Z",
+      "label": "PUSH",
+      "note": "24h contrast pair with eval-060 (2026-12-16): same sender and wording, due within 24h -> PUSH"
+    },
+    {
+      "id": "eval-060",
+      "gmailId": "synthetic",
+      "from": "Daniel Park <daniel@northwindretail.com>",
+      "subject": "Signed SOW needed by Friday",
+      "snippet": "Please send the countersigned SOW by Friday so we can start the rollout.",
+      "labels": [],
+      "receivedAt": "2026-06-01T15:20:00.000Z",
+      "label": "QUEUE",
+      "note": "24h contrast pair with eval-059 (2026-12-16): received Monday, due Friday (beyond 24h) -> QUEUE"
     }
   ]
 }
