@@ -65,6 +65,16 @@ function writeLedger(ledger: AlertLedger): void {
   }
 }
 
+/** Only the main window banners and keeps the ledger. Quick Ask and the
+ *  pop-out readers of the Windows shell (0.4+, `__klornShell.role`) load the
+ *  same app; they must not banner — or record as shown — what the main window
+ *  will. An older shell has no role: its one window is the main one. */
+function postsBanners(): boolean {
+  if (shellKind() !== "tauri") return false;
+  const role = (globalThis as { __klornShell?: { role?: unknown } }).__klornShell?.role;
+  return role === undefined || role === "main";
+}
+
 async function postBanner(alert: DesktopAlert, context: string): Promise<void> {
   // The bell row id rides along so a click can report it (banner.rs); the
   // catch-up summary stands for several rows and has none (./desktop-receipts.ts).
@@ -76,6 +86,9 @@ async function postBanner(alert: DesktopAlert, context: string): Promise<void> {
       body: alert.body,
       open: alert.open,
       ...(receipt ? { receipt: receipt.id } : {}),
+      // Picks the toast's buttons (Windows shell 0.4+, banner.rs `buttons`);
+      // an older shell ignores it.
+      kind: alert.kind,
     });
   } catch (err) {
     console.error("[DESKTOP-ALERT] banner failed:", err);
@@ -93,7 +106,7 @@ async function postBanner(alert: DesktopAlert, context: string): Promise<void> {
  *  the urgent catch-up below, which toasts it once they end; any other
  *  untagged interrupt frame is recorded silently. No-op outside Tauri. */
 export async function deliverDesktopAlert(owner: string, payload: unknown): Promise<void> {
-  if (shellKind() !== "tauri") return;
+  if (!postsBanners()) return;
   const ledger = readLedger(owner);
   const plan = planLiveAlert(ledger, payload);
   // Record before posting: a slow or failed IPC call must not repeat the banner.
@@ -197,7 +210,7 @@ async function catchUpMeetings(owner: string, rows: readonly unknown[]): Promise
  *  banner the same id twice. Urgent mail first: on the first run it records
  *  the bell silently before the meeting pass establishes the baseline. */
 export async function catchUpDesktopAlerts(owner: string, rows: readonly unknown[]): Promise<void> {
-  if (shellKind() !== "tauri") return;
+  if (!postsBanners()) return;
   await catchUpUrgentMail(owner, rows);
   await catchUpMeetings(owner, rows);
 }

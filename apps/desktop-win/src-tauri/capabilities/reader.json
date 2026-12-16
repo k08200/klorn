@@ -1,0 +1,31 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "reader-remote",
+  "description": "Pop-out readers (src/windows.rs): one mail per window, labelled reader-<id>, on the hosted app. The read-only core sets and the opener scoped to https and mailto (links in a mail, Reply in the mail client). Banners stay with the main window (the web app's tauri-notify.ts skips any window whose bridge role is not main), so no shell command is granted: no banner, tray, settings, autostart, caption or window-creating permission.",
+  "windows": [
+    "reader-*"
+  ],
+  "remote": {
+    "urls": [
+      "https://app.klorn.ai"
+    ]
+  },
+  "permissions": [
+    "core:app:default",
+    "core:event:default",
+    "core:path:default",
+    "core:webview:default",
+    "core:window:default",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        {
+          "url": "https://**"
+        },
+        {
+          "url": "mailto:*"
+        }
+      ]
+    }
+  ]
+}

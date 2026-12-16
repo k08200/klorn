@@ -20,6 +20,16 @@
 //! Today or one mail by id (`open_path`), and report `clicked` for a bell row
 //! id (`receipt_id`) — which the receipts endpoint accepts only for the
 //! caller's own rows, stamping the first report only.
+//!
+//! **Toast buttons (W-4).** A button carries its own launch URI with an `act`:
+//! `klorn://toast?act=done|later&open=/email/<id>&receipt=<row>` on a mail
+//! toast, `act=join|snooze&receipt=<row>` on a meeting toast. Windows runs a
+//! button's URI the same way as the toast's own. An `act` survives `parse`
+//! only with what it needs (Done / Later: one mail and its bell row; Join /
+//! Snooze: the bell row) and is otherwise dropped, leaving a plain click.
+//! A button never brings the window forward (actions.rs). It can do no more
+//! than the in-app Done / Later on that bell row: the notification-action API
+//! answers only for the signed-in user's own row, by its unguessable id.
 
 use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, Instant};
@@ -31,6 +41,7 @@ use crate::tray;
 
 const PREFIX: &str = "klorn://toast";
 const OPEN_PARAM: &str = "open";
+const ACT_PARAM: &str = "act";
 const RECEIPT_PARAM: &str = "receipt";
 /// Longest argument read as a toast link. The longest valid one is about 130
 /// characters (a 64-character mail id and a 36-character row id).
@@ -39,13 +50,56 @@ const URI_MAX: usize = 256;
 const HOOK_POLL_MS: u32 = 200;
 const HOOK_POLL_TRIES: u32 = 50;
 
-/// What a toast click asks for. Both parts already passed the shell's checks.
+/// A toast button (W-4). Mail toasts: Later / Done. Meeting toasts: Join /
+/// Snooze. Never an approval: no button can send, delete or forward.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ToastAct {
+    Done,
+    Later,
+    Join,
+    Snooze,
+}
+
+impl ToastAct {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Done => "done",
+            Self::Later => "later",
+            Self::Join => "join",
+            Self::Snooze => "snooze",
+        }
+    }
+
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw {
+            "done" => Some(Self::Done),
+            "later" => Some(Self::Later),
+            "join" => Some(Self::Join),
+            "snooze" => Some(Self::Snooze),
+            _ => None,
+        }
+    }
+
+    /// Whether a click carries what this act needs: Done / Later act on one
+    /// mail's bell row, Join / Snooze on a meeting's bell row. Pure.
+    pub fn fits(self, open: Option<&str>, receipt: Option<&str>) -> bool {
+        let mail = open.is_some_and(|path| path.starts_with("/email/"));
+        match self {
+            Self::Done | Self::Later => mail && receipt.is_some(),
+            Self::Join | Self::Snooze => receipt.is_some(),
+        }
+    }
+}
+
+/// What a toast click asks for. Every part already passed the shell's checks.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ToastClick {
     /// The page to open (`open_path`).
     pub open: Option<String>,
     /// The bell row id to report `clicked` for (`receipt_id`).
     pub receipt: Option<String>,
+    /// A toast button, when the click came from one.
+    pub act: Option<ToastAct>,
 }
 
 /// The URI a toast launches when clicked. A value that fails the shell's
@@ -67,6 +121,25 @@ pub fn launch_uri(open: Option<&str>, receipt: Option<&str>) -> String {
     }
 }
 
+/// The URI a toast button launches, or None when the act lacks what it
+/// needs (`ToastAct::fits`). Pure.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn action_uri(act: ToastAct, open: Option<&str>, receipt: Option<&str>) -> Option<String> {
+    let open = open_path(open);
+    let receipt = receipt_id(receipt);
+    if !act.fits(open.as_deref(), receipt.as_deref()) {
+        return None;
+    }
+    let mut params = vec![format!("{ACT_PARAM}={}", act.name())];
+    if let Some(path) = open {
+        params.push(format!("{OPEN_PARAM}={path}"));
+    }
+    if let Some(id) = receipt {
+        params.push(format!("{RECEIPT_PARAM}={id}"));
+    }
+    Some(format!("{PREFIX}?{}", params.join("&")))
+}
+
 /// The click a launch argument carries, or None when it is not a toast link.
 /// Unknown parameters and values that fail the shell's checks are dropped; of
 /// a repeated parameter, the first valid value counts. Pure.
@@ -82,13 +155,16 @@ pub fn parse(arg: &str) -> Option<ToastClick> {
         rest.strip_prefix('?')?
     };
     let mut click = ToastClick::default();
+    let mut act = None;
     for (key, value) in query.split('&').filter_map(|pair| pair.split_once('=')) {
         match key {
             OPEN_PARAM if click.open.is_none() => click.open = open_path(Some(value)),
             RECEIPT_PARAM if click.receipt.is_none() => click.receipt = receipt_id(Some(value)),
+            ACT_PARAM if act.is_none() => act = ToastAct::parse(value),
             _ => {}
         }
     }
+    click.act = act.filter(|a| a.fits(click.open.as_deref(), click.receipt.as_deref()));
     Some(click)
 }
 
@@ -106,6 +182,11 @@ where
 /// single-instance plugin forwarded): bring the window back, hand the receipt
 /// to the web app, then open the page.
 pub fn deliver<R: Runtime>(app: &AppHandle<R>, click: &ToastClick) {
+    // A button acts where it is (actions.rs): the window stays where it was.
+    if click.act.is_some() {
+        crate::actions::run(app, click);
+        return;
+    }
     tray::show_main(app);
     let Some(win) = app.get_webview_window("main") else {
         return;
@@ -277,6 +358,7 @@ mod tests {
             Some(ToastClick {
                 open: Some("/email/x1".into()),
                 receipt: Some(ROW.into()),
+                act: None,
             })
         );
         assert_eq!(parse("klorn://toast"), Some(ToastClick::default()));
@@ -285,6 +367,7 @@ mod tests {
             Some(ToastClick {
                 open: Some("/today".into()),
                 receipt: None,
+                act: None,
             })
         );
     }
@@ -337,6 +420,7 @@ mod tests {
                 Some(ToastClick {
                     open: open.map(Into::into),
                     receipt: receipt.map(Into::into),
+                    act: None,
                 }),
                 "{uri}"
             );
@@ -354,6 +438,7 @@ mod tests {
             Some(ToastClick {
                 open: Some("/today".into()),
                 receipt: None,
+                act: None,
             })
         );
         // The program path is never read as a link, even a hostile one.
@@ -450,6 +535,52 @@ mod tests {
         assert_eq!(
             pending.for_page(&url("https://evil.example/today"), now),
             None
+        );
+    }
+
+    #[test]
+    fn a_button_launches_its_act_with_what_it_needs() {
+        assert_eq!(
+            action_uri(ToastAct::Done, Some("/email/x1"), Some(ROW)).as_deref(),
+            Some(&format!("klorn://toast?act=done&open=/email/x1&receipt={ROW}")[..])
+        );
+        assert_eq!(
+            action_uri(ToastAct::Snooze, None, Some(ROW)).as_deref(),
+            Some(&format!("klorn://toast?act=snooze&receipt={ROW}")[..])
+        );
+        // Done / Later need one mail; every act needs a bell row.
+        assert_eq!(action_uri(ToastAct::Later, Some("/today"), Some(ROW)), None);
+        assert_eq!(action_uri(ToastAct::Done, Some("/email/x1"), None), None);
+        assert_eq!(action_uri(ToastAct::Join, None, Some("n1")), None);
+    }
+
+    #[test]
+    fn a_button_round_trips_and_a_misfit_act_is_dropped() {
+        let uri = action_uri(ToastAct::Later, Some("/email/x1"), Some(ROW)).unwrap();
+        assert_eq!(
+            parse(&uri),
+            Some(ToastClick {
+                open: Some("/email/x1".into()),
+                receipt: Some(ROW.into()),
+                act: Some(ToastAct::Later),
+            })
+        );
+        // No such act, or one missing what it needs: a plain click.
+        for uri in [
+            format!("klorn://toast?act=approve&open=/email/x1&receipt={ROW}"),
+            format!("klorn://toast?act=send&receipt={ROW}"),
+            format!("klorn://toast?act=done&open=/today&receipt={ROW}"),
+            "klorn://toast?act=join".to_string(),
+            format!("klorn://toast?act=DONE&open=/email/x1&receipt={ROW}"),
+        ] {
+            assert_eq!(parse(&uri).unwrap().act, None, "{uri}");
+        }
+        // The first act counts.
+        assert_eq!(
+            parse(&format!("klorn://toast?act=join&act=snooze&receipt={ROW}"))
+                .unwrap()
+                .act,
+            Some(ToastAct::Join)
         );
     }
 
