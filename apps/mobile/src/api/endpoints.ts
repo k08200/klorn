@@ -8,6 +8,8 @@ import type {
   AttentionByEmailSnoozeResponse,
   AuthProvidersResponse,
   BriefingStatus,
+  ComposeDraftRequest,
+  ComposeDraftResponse,
   DailyReceipt,
   DriveDownloadResponse,
   DriveFileResponse,
@@ -262,6 +264,12 @@ export function endpoints(api: ApiClient) {
        * the hash (sha256 each): 409 when what arrived is not what was shown.
        */
       sendWithFiles: (form: FormData) => api.post<SendMailResponse>("/api/email/compose", form),
+      /**
+       * routes/email-compose-draft.ts POST /compose-draft (COMPOSE_V2) — an AI
+       * draft for a new mail from the user's request. Drafts only, sends nothing.
+       */
+      newDraft: (req: ComposeDraftRequest) =>
+        api.post<ComposeDraftResponse>("/api/email/compose-draft", req),
       /**
        * routes/email-forward.ts POST /:id/forward (COMPOSE_V2; dark 404 while
        * off) — from the mail's own inbox, always against a forward_external
