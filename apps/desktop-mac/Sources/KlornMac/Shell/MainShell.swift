@@ -19,48 +19,44 @@ struct MainShell: View {
     var renderDate: Date? = nil
 
     var body: some View {
+        let native = model.nativeChrome
         // .top: any overflow must be cut at the bottom, never eat the top
         // row (clipping lessons, 2026-08-20).
         ZStack(alignment: .top) {
-            // The account-tinted chrome (M1, 2026-11-13), under the
-            // transparent title bar too; the shell itself stays inside the
-            // safe area, below the traffic lights.
-            Theme.chromeGradient(identity: chromeIdentity).ignoresSafeArea()
+            if !native {
+                // The account-tinted chrome (M1, 2026-11-13), under the
+                // transparent title bar too; the shell itself stays inside the
+                // safe area, below the traffic lights.
+                Theme.chromeGradient(identity: chromeIdentity).ignoresSafeArea()
+            }
             HStack(spacing: 0) {
                 NavSidebar(actions: actions)
-                VStack(spacing: 0) {
-                    // Loaded mail whose refresh is failing (M6).
-                    if let notice = model.connectionNotice { ConnectionBanner(notice: notice) }
-                    if let message = model.actionError { ActionErrorBanner(message: message) }
-                    // What a clean-up did, with its Undo (PR7a).
-                    if let notice = model.mailCleanup.notice { MailCleanupNoticeBanner(notice: notice) }
-                    HStack(spacing: 0) {
-                        content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                            // A zone the web pins (or un-pins) redraws every time.
-                            .id(model.displayTimeZoneID ?? "")
-                        // The assistant keeps the mail or the day on screen
-                        // beside it (M3): its own card INSIDE the content
-                        // card, below the title bar (founder, 2026-11-13 —
-                        // under the title bar its close button was covered).
-                        if model.assistantPanelVisible {
-                            AssistantPanel()
-                                .padding([.trailing, .bottom], AssistantPanelRules.inset)
-                        }
-                    }
-                }
-                .clipShape(UnevenRoundedRectangle(cornerRadii: ShellChrome.contentCorners))
-                // Inside the card: under a title bar the top is extra air.
-                .padding(.top, Theme.s2)
-                // The floating content card, inset from the window's edges.
-                // It reaches up under the title bar; the content does not.
-                .background {
-                    RoundedRectangle(cornerRadius: Theme.Radius.contentCard)
-                        .fill(Theme.todayCard)
-                        .shadow(color: Theme.todayCardShadow, radius: ShellChrome.shadowRadius, y: ShellChrome.shadowY)
+                    // The native chrome (N-mac-chrome): the macOS sidebar
+                    // material, up under the traffic lights.
+                    .background { if native { SidebarBackdrop().ignoresSafeArea() } }
+                if native {
+                    // Chrome is the OS, content is Klorn: an opaque canvas
+                    // beside the material, one hairline between them.
+                    Rectangle().fill(Theme.chromeSeparator).frame(width: Theme.hairline)
+                        .ignoresSafeArea()
+                    mainColumn
+                        .background { Theme.bg.ignoresSafeArea(.container, edges: .top) }
+                } else {
+                    mainColumn
+                        .clipShape(UnevenRoundedRectangle(cornerRadii: ShellChrome.contentCorners))
+                        // Inside the card: under a title bar the top is extra air.
                         .padding(.top, Theme.s2)
-                        .ignoresSafeArea(.container, edges: .top)
+                        // The floating content card, inset from the window's edges.
+                        // It reaches up under the title bar; the content does not.
+                        .background {
+                            RoundedRectangle(cornerRadius: Theme.Radius.contentCard)
+                                .fill(Theme.todayCard)
+                                .shadow(color: Theme.todayCardShadow, radius: ShellChrome.shadowRadius, y: ShellChrome.shadowY)
+                                .padding(.top, Theme.s2)
+                                .ignoresSafeArea(.container, edges: .top)
+                        }
+                        .padding([.trailing, .bottom], Theme.s2)
                 }
-                .padding([.trailing, .bottom], Theme.s2)
             }
             // Keyboard focus must not wander behind a modal.
             .disabled(model.fullViewModalOpen)
@@ -83,6 +79,31 @@ struct MainShell: View {
         // No overlay layer here: the guide, the event editor and the
         // connect-time question are native sheets on the window (M5,
         // `MainWindowController.syncSheet`); the composer is its own window.
+    }
+
+    /// The banners over the section and the assistant panel beside it: the
+    /// same column in either chrome.
+    private var mainColumn: some View {
+        VStack(spacing: 0) {
+            // Loaded mail whose refresh is failing (M6).
+            if let notice = model.connectionNotice { ConnectionBanner(notice: notice) }
+            if let message = model.actionError { ActionErrorBanner(message: message) }
+            // What a clean-up did, with its Undo (PR7a).
+            if let notice = model.mailCleanup.notice { MailCleanupNoticeBanner(notice: notice) }
+            HStack(spacing: 0) {
+                content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    // A zone the web pins (or un-pins) redraws every time.
+                    .id(model.displayTimeZoneID ?? "")
+                // The assistant keeps the mail or the day on screen
+                // beside it (M3): its own card INSIDE the content
+                // card, below the title bar (founder, 2026-11-13 —
+                // under the title bar its close button was covered).
+                if model.assistantPanelVisible {
+                    AssistantPanel()
+                        .padding([.trailing, .bottom], AssistantPanelRules.inset)
+                }
+            }
+        }
     }
 
     /// The chrome takes the selected account's tone; all accounts is espresso.

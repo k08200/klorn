@@ -24,11 +24,15 @@ struct ClientFlags: Equatable, Sendable, Decodable {
     /// folded by the server): the assistant may propose clean-ups as confirm
     /// cards (PR7b). Off: the chat request and the thread are today's.
     var chatMailActions = false
+    /// `user.shellV3` (SHELL_V3, shell-ia.md S0): the redesigned shell. On the
+    /// Mac it turns on the native chrome (vibrancy sidebar, unified toolbar,
+    /// Today · Mail · Calendar nav — `ChromeRules`). Off: today's shell.
+    var shellV3 = false
 
     init(
         files: Bool = false, teamMode: Bool = false, mailCleanup: Bool = false,
         mailSpamActions: Bool = false, senderBlock: Bool = false, unsubscribeActions: Bool = false,
-        chatMailActions: Bool = false
+        chatMailActions: Bool = false, shellV3: Bool = false
     ) {
         self.files = files
         self.teamMode = teamMode
@@ -37,6 +41,7 @@ struct ClientFlags: Equatable, Sendable, Decodable {
         self.senderBlock = senderBlock
         self.unsubscribeActions = unsubscribeActions
         self.chatMailActions = chatMailActions
+        self.shellV3 = shellV3
     }
 
     init(from decoder: Decoder) throws {
@@ -50,16 +55,17 @@ struct ClientFlags: Equatable, Sendable, Decodable {
         senderBlock = flag(.senderBlock)
         unsubscribeActions = flag(.unsubscribeActions)
         chatMailActions = flag(.chatMailActions)
+        shellV3 = flag(.shellV3)
     }
 
     /// The same flags with the mail clean-up ones (chat cards included) off:
     /// what a new account starts with until its own `/me` answers.
     func withoutMailCleanup() -> ClientFlags {
-        ClientFlags(files: files, teamMode: teamMode)
+        ClientFlags(files: files, teamMode: teamMode, shellV3: shellV3)
     }
 
     private enum CodingKeys: String, CodingKey {
-        case files, teamMode, mailCleanup, mailSpamActions, senderBlock, unsubscribeActions, chatMailActions
+        case files, teamMode, mailCleanup, mailSpamActions, senderBlock, unsubscribeActions, chatMailActions, shellV3
     }
 }
 

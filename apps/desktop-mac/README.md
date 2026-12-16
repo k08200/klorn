@@ -361,6 +361,45 @@ is no `z`/`⌘Z`: dismiss and lane moves have no undo path yet. The search
 field no longer takes the keyboard when the full view first opens (it would
 swallow every list key); `/` or `⌘F` puts it there.
 
+### Native chrome and Design System v3 (redesign 2026-12, behind `shellV3`)
+
+"Content is Klorn, chrome is the OS" (`docs/design/redesign-2026-12/`,
+platform-design-system.md §8.2, README F4). With the server's `user.shellV3`
+on (SHELL_V3, off by default) the main window wears the native chrome:
+
+- the macOS **sidebar material** (`NSVisualEffectView`, `.sidebar`,
+  behind-window blending) instead of the espresso / account-tinted gradient,
+  and an opaque Klorn canvas beside it with one hairline between — no
+  floating content card;
+- a **unified toolbar** (`.unified`, the taller title bar + toolbar);
+- the sidebar's sections are **Today · Mail · Calendar** (Files with a drive
+  source); the Assistant is the ⌘J panel and the toolbar button, its Go-menu
+  destinations stay;
+- Mail's **category axis** (the label facets) leaves the sidebar; a label the
+  user is on stays until they leave it.
+
+Accessibility: **Reduce transparency** swaps the material for an opaque,
+hue-free ground (`Theme.sidebarOpaque`); **Increase contrast** steps the
+hairlines up (control edge .14 → .24, rule .08 → .14) through the
+high-contrast appearances, and outlines the selected sidebar row. Every ink
+on the sidebar is measured on the opaque ground, a hovered and a selected row
+(≥4.5:1 text, ≥3:1 icons) by the self-check.
+
+To try it before the server flag is on:
+
+```bash
+defaults write <bundle id> klorn.nativeChrome -bool YES   # NO forces it off
+defaults delete <bundle id> klorn.nativeChrome            # back to the server flag
+```
+
+The tokens (`Shared/DesignTokensV3.swift`) add v3's overlays (`hover`,
+`pressed`, `selected`, `scrim`), the density table (the Mac is `compact`),
+the Increase Contrast hairlines and the 11pt type floor; the dark lane chip
+inks now equal the web's (M-f) and the 10pt `micro` step is retired. Checked
+by `SelfCheckDesignV3.swift`. The calendar's 8/9pt glyphs
+(`Calendar/CalendarScreen.swift`, `Calendar/EventRows.swift`) belong to the
+calendar track.
+
 ### Row actions (on each PUSH item)
 
 | Action | What it does |
