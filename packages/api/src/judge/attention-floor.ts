@@ -144,12 +144,30 @@ export function deletePermanentPayloadHash(input: { gmailId: string }): string {
  * send, so same kind of floor. Forwarding the wrong message OR forwarding
  * to the wrong external party would both flip the hash.
  */
-export function forwardExternalPayloadHash(input: { gmailId: string; to: string }): string {
+export function forwardExternalPayloadHash(input: {
+  gmailId: string;
+  to: string;
+  /** The user's own text above the forwarded mail (POST /:id/forward). */
+  note?: string;
+  cc?: readonly string[];
+  bcc?: readonly string[];
+}): string {
+  const address = (a: string) => a.normalize("NFC").trim().toLowerCase();
+  // Note, Cc and Bcc join only when present, like send_email's lists: a bare
+  // { gmailId, to } forward hashes exactly as before they existed.
+  const extra = (list: readonly string[] | undefined) =>
+    list && list.length > 0 ? [...new Set(list.map(address))].sort() : null;
+  const note = input.note?.normalize("NFC") ?? "";
+  const cc = extra(input.cc);
+  const bcc = extra(input.bcc);
   const canonical = {
     v: RECEIPT_SCHEMA_VERSION,
     action: "forward_external" as const,
     gmailId: input.gmailId,
-    to: input.to.normalize("NFC").trim().toLowerCase(),
+    to: address(input.to),
+    ...(note.trim() ? { note } : {}),
+    ...(cc ? { cc } : {}),
+    ...(bcc ? { bcc } : {}),
   };
   return crypto.createHash("sha256").update(JSON.stringify(canonical)).digest("hex");
 }
