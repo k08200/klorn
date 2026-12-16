@@ -721,6 +721,18 @@ export function calendarV2Live(): boolean {
 export function calendarV2OpenTo(userId: string): boolean {
   return featureOpenTo(userId, CALENDAR_V2_FLAGS);
 }
+// Answering invitations (mobile stage 2c): GET and POST /api/calendar/:id/rsvp
+// (routes/calendar-rsvp.ts). OFF by default (repo doctrine); cohort-capable.
+// While off both answer the default 404, even unauthenticated, so the apps hide
+// Accept / Maybe / Decline. Primary Google calendar only (linked accounts are
+// read-only). An answer changes only the user's own attendee entry and emails no
+// one (sendUpdates "none"), so it is not a floor action: the user can change it
+// again from Klorn or Google at any time. Read per call.
+export const CALENDAR_RSVP_FLAG = "CALENDAR_RSVP_ENABLED";
+export const CALENDAR_RSVP_FLAGS = [CALENDAR_RSVP_FLAG] as const;
+export function calendarRsvpLive(): boolean {
+  return flagMode(CALENDAR_RSVP_FLAG) !== "off";
+}
 export function schedulingPanelLive(): boolean {
   return flagMode(SCHEDULING_PANEL_FLAG) !== "off";
 }

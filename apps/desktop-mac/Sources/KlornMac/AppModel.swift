@@ -397,6 +397,7 @@ final class AppModel {
         self.mailCleanup = MailCleanupStore(api: api)
         self.calendarV2 = CalendarV2Store(api: api)
         self.assistantV2 = AssistantStore(api: api)
+        self.mailV3 = MailV3Store(api: api)
         self.phase = tokenStore.load() != nil ? .signedIn : .signedOut
         self.selectedInbox =
             UserDefaults.standard.string(forKey: Self.selectedInboxKey) ?? "all"
@@ -469,6 +470,8 @@ final class AppModel {
     /// The redesigned calendar (calendar.md Phase 5, CALENDAR_V2).
     let calendarV2: CalendarV2Store
     let assistantV2: AssistantStore
+    /// Mail v3 (MAIL_V3): density, undo send, Brief suggestions, `?q=` search.
+    let mailV3: MailV3Store
     /// The redesigned shell's state: Needs you, the menu-action registry,
     /// Quick Ask (W3-mac-shell, `Shell/ShellStore.swift`).
     let shell: ShellStore
