@@ -4343,6 +4343,17 @@ const en: Record<string, string> = {
   "mailV3.search.op.after": "After a date (2026/12/01)",
   "mailV3.search.op.before": "Before a date (2026/12/01)",
   "mailV3.search.op.newer": "Newer than (7d, 1m, 1y)",
+  // Quick Ask: the small Ask window of the Windows shell (app/assistant/quick).
+  "quickAsk.title": "Ask Klorn",
+  "quickAsk.openInApp": "Open in Klorn",
+  "quickAsk.openToReview": "Open in Klorn to review",
+  "quickAsk.reviewInApp":
+    "This answer has something to approve. Review it in Klorn — nothing is approved from here.",
+  "quickAsk.hide": "Hide Ask Klorn",
+  "quickAsk.unavailable":
+    "Ask Klorn isn't available on this account yet. Open Klorn to use the Assistant.",
+  "quickAsk.empty": "Ask about your mail or calendar. Answers only — approvals stay in Klorn.",
+  "quickAsk.hint": "Enter to send · Esc to hide",
 };
 
 export default en;
