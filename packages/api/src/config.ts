@@ -1271,3 +1271,30 @@ export const SCHEDULER_WATCH_RENEWAL_INTERVAL_MS = intEnv(
   "SCHEDULER_WATCH_RENEWAL_INTERVAL_MS",
   60 * 60 * 1000,
 );
+
+// ── v3 facts on every new mail (V3_FACTS_ALL_MAIL) ────────────────────
+// The flag itself is read per call (judge/v3/facts-all-mail-flag.ts: off /
+// cohort / on, default OFF). These bound what the extraction may take; it
+// never draws on the judge reserve and only takes a background pacer slot
+// nobody is waiting for (judge/v3/facts-all-mail.ts).
+// Extraction calls in flight per process. Also held under the pacer's
+// concurrency minus one, so the v2 judge always keeps a slot.
+export const V3_FACTS_MAX_IN_FLIGHT = intEnv("V3_FACTS_MAX_IN_FLIGHT", 1);
+// Mails waiting for extraction per process. Past this a new mail is skipped
+// (logged); the sweep queues it again later.
+export const V3_FACTS_QUEUE_MAX = intEnv("V3_FACTS_QUEUE_MAX", 2000);
+// Per user per UTC day: mails extracted, and the extraction spend in cents.
+export const V3_FACTS_USER_DAILY_MAX = intEnv("V3_FACTS_USER_DAILY_MAX", 300);
+export const V3_FACTS_USER_DAILY_CENTS = intEnv("V3_FACTS_USER_DAILY_CENTS", 30);
+// All users together per UTC day, in cents (0 = no extraction-only ceiling;
+// the global cost ceiling still applies).
+export const V3_FACTS_GLOBAL_DAILY_CENTS = intEnv("V3_FACTS_GLOBAL_DAILY_CENTS", 500);
+// Share (percent) of the user's background call count (LLM_USER_BACKGROUND_DAILY_CAP)
+// and RPM past which extraction stops, so the judge keeps the rest.
+export const V3_FACTS_CALL_SHARE_PCT = intEnv("V3_FACTS_CALL_SHARE_PCT", 50);
+// Only mail received this recently is extracted (an initial sync of old mail is not "new").
+export const V3_FACTS_MAX_AGE_HOURS = intEnv("V3_FACTS_MAX_AGE_HOURS", 72);
+// How long a queued mail may wait for a free slot before it is dropped (the sweep retries it).
+export const V3_FACTS_MAX_WAIT_MS = intEnv("V3_FACTS_MAX_WAIT_MS", 30 * 60 * 1000);
+// Per-user catch-up sweep: judged mail with no facts row (restart, queue drop, wait timeout).
+export const V3_FACTS_SWEEP_INTERVAL_MS = intEnv("V3_FACTS_SWEEP_INTERVAL_MS", 10 * 60 * 1000);

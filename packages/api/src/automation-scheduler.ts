@@ -60,6 +60,7 @@ import { sweepOverrideUndoSnapshots } from "./judge/attention-override.js";
 import { findRungEmailIds, stampDecisionRang } from "./judge/decision-label.js";
 import { sweepFallbackRejudge } from "./judge/fallback-rejudge.js";
 import { FIREWALL_PUSH_RECENCY_MS } from "./judge/firewall-push.js";
+import { startFactsAllMailSweep } from "./judge/v3/facts-all-mail-flag.js";
 import { isJudgeV3PolicyEnabled } from "./judge/v3/flags.js";
 import {
   effectiveAutoReplyGuideline,
@@ -1759,6 +1760,12 @@ async function runUserCycle(
   const configUserRole = configUserEntry?.role;
   const timeZone = normalizeTimeZone(config.timezone);
   const today = localDateKey(new Date(), timeZone);
+
+  // v3 facts catch-up (V3_FACTS_ALL_MAIL, OFF by default: no query). Judged
+  // recent mail with no facts row is queued again, whatever the provider.
+  // Detached: throttled per user inside, never rejects, and its LLM calls only
+  // take a free background pacer slot, so it cannot eat this tick's budget.
+  void startFactsAllMailSweep(config.userId);
 
   // --- Daily Briefing ---
   if (
