@@ -51,7 +51,7 @@ score_with_outage_retry() {
 
 results=()
 failed_alone=0
-for run in $(seq 1 "$RUNS"); do
+for ((run = 1; run <= RUNS; run++)); do
   echo "=== Judge gate: run ${run} of ${RUNS} ==="
   out="${out_dir}/run-${run}.json"
   score_with_outage_retry "$out"

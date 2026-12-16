@@ -741,6 +741,15 @@ Cost: three runs of 60 items, about 180 Haiku calls at about $0.0002 each per ga
 
 Not changed: the prompt, `tier-policy.ts` and every floor. eval-039 stays PUSH (entry 3). The 24h rule is the founder's, so a label on either side of it is a product decision, not a tuning choice.
 
+First measurement (2026-12-16, PR #1979: the PR run 49793887635 and a dispatch 49793950564, 3 runs each, so 6 runs in all):
+
+- Every run passed on its own: 53–54/60 overall, PUSH 14/14, pooled PUSH 42/42 in both gates. eval-036 and eval-039 were right in all 6 runs.
+- The near side of both pairs was right 6/6 (eval-057, eval-059 → PUSH).
+- **The far side was wrong 6/6. eval-058 ("due Thursday") and eval-060 ("by Friday") were both predicted PUSH.** The v2 judge does not hold the 24h line on these two. The labels follow the founder's rule, so they stay QUEUE: the pairs exist to show this gap.
+- No gating floor sees a false PUSH. PUSH recall counts missed urgent mail, and there is no PUSH-precision floor. The two misses cost 2 points of overall accuracy (about 88% against the 80% floor).
+- Closing the gap is classifier work under `src/judge/`. The v3 policy decides the 24h line from the extracted due date (`DUE_SOON_MS`, flag `JUDGE_V3_POLICY`, off).
+- Also wrong in every run, as before: eval-012, eval-018, eval-031 and eval-047. eval-017 was wrong 5/6.
+
 ### Conclusion: what P2 and P3 should adopt
 
 **P2 (fact extractor):**

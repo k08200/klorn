@@ -19,10 +19,11 @@ const API_DIR = resolve(__dirname, "../..");
 const SCRIPT = join(API_DIR, "scripts/judge-gate.sh");
 const TSX_CLI = createRequire(join(API_DIR, "package.json")).resolve("tsx/cli");
 
-// poc-accuracy stand-in: pops the next exit code; on 0 or 2 it writes the
-// next scripted result (or an empty one) to --out, as poc-accuracy does.
-// The pool call runs the real script when REAL_TSX is set, else exits
-// FAKE_POOL_CODE.
+// poc-accuracy stand-in: replays the next scripted exit code; on 0 or 2 it
+// writes the next scripted result (or an empty one) to --out, as poc-accuracy
+// does. The pool call runs the real script when REAL_TSX is set, else exits
+// FAKE_POOL_CODE. Bash builtins only: every fork costs seconds on a loaded
+// Windows runner, and the first version (head/tail/mv/cat/cp) hit 60 s there.
 const FAKE_NPX = `#!/usr/bin/env bash
 echo "$*" >> "$FAKE_LOG"
 case "$*" in
@@ -31,19 +32,28 @@ case "$*" in
     exit "\${FAKE_POOL_CODE:-0}"
     ;;
 esac
-code=$(head -n 1 "$FAKE_CODES")
-tail -n +2 "$FAKE_CODES" > "$FAKE_CODES.next" && mv "$FAKE_CODES.next" "$FAKE_CODES"
-code="\${code:-0}"
+read -r call < "$FAKE_RESULTS/call" 2>/dev/null || call=0
+call=$((call + 1))
+echo "$call" > "$FAKE_RESULTS/call"
+mapfile -t codes < "$FAKE_CODES"
+code="\${codes[call - 1]:-0}"
 if [ "$code" = "0" ] || [ "$code" = "2" ]; then
-  for arg in "$@"; do
+  for arg; do
     case "$arg" in --out=*) out="\${arg#--out=}" ;; esac
   done
-  n=$(cat "$FAKE_RESULTS/next" 2>/dev/null || echo 1)
-  if [ -f "$FAKE_RESULTS/$n.json" ]; then cp "$FAKE_RESULTS/$n.json" "$out"; else echo '{"rows":[]}' > "$out"; fi
+  read -r n < "$FAKE_RESULTS/next" 2>/dev/null || n=1
+  body='{"rows":[]}'
+  if [ -f "$FAKE_RESULTS/$n.json" ]; then IFS= read -r -d '' body < "$FAKE_RESULTS/$n.json"; fi
+  printf '%s\\n' "$body" > "$out"
   echo $((n + 1)) > "$FAKE_RESULTS/next"
 fi
 exit "$code"
 `;
+
+// Each case runs the real gate script: bash plus 4-5 stub calls (and a tsx
+// start for the real-pool cases). That is under a second on Linux CI but took
+// 30-80 s per case on a Windows machine running the full suite (2026-12-16).
+const GATE_TIMEOUT_MS = 180_000;
 
 const dirs: string[] = [];
 
@@ -110,18 +120,17 @@ describe("judge-gate.sh decision table", () => {
     { codes: [0, 3, 3], pool: 0, exit: 3, scored: 3, why: "a second outage stops, no verdict" },
     { codes: [1], pool: 0, exit: 1, scored: 1, why: "a crash stops the gate (fails closed)" },
     { codes: [0, 0, 1], pool: 0, exit: 1, scored: 3, why: "a crash on the last run fails closed" },
-  ])("$codes, pool $pool → exit $exit after $scored scored run(s): $why", ({
-    codes,
-    pool,
-    exit,
-    scored,
-  }) => {
-    const result = runGate(codes, { poolCode: pool });
-    expect(result.exit).toBe(exit);
-    expect(result.scored).toHaveLength(scored);
-    // The pool decides only when every run produced a measurement.
-    expect(result.pooled).toHaveLength(exit === 0 || exit === 2 ? 1 : 0);
-  });
+  ])(
+    "$codes, pool $pool → exit $exit after $scored scored run(s): $why",
+    ({ codes, pool, exit, scored }) => {
+      const result = runGate(codes, { poolCode: pool });
+      expect(result.exit).toBe(exit);
+      expect(result.scored).toHaveLength(scored);
+      // The pool decides only when every run produced a measurement.
+      expect(result.pooled).toHaveLength(exit === 0 || exit === 2 ? 1 : 0);
+    },
+    GATE_TIMEOUT_MS,
+  );
 
   it("scores the eval set it was given and pools the three results", () => {
     const { scored, pooled } = runGate([0, 0, 0], { evalSet: "eval/real-eval-set.json" });
@@ -138,10 +147,14 @@ describe("judge-gate.sh decision table", () => {
     );
   });
 
-  it("says in the log when the pool passed although a run failed alone", () => {
-    const { out } = runGate([2, 0, 0]);
-    expect(out).toMatch(/::warning::1 of 3 runs missed a floor on their own/);
-  });
+  it(
+    "says in the log when the pool passed although a run failed alone",
+    () => {
+      const { out } = runGate([2, 0, 0]);
+      expect(out).toMatch(/::warning::1 of 3 runs missed a floor on their own/);
+    },
+    GATE_TIMEOUT_MS,
+  );
 
   it("refuses to run without an eval set", () => {
     const result = spawnSync("bash", [SCRIPT], { encoding: "utf8" });
@@ -162,19 +175,27 @@ describe("judge-gate.sh with the real pool script", () => {
     return out;
   }
 
-  it("passes when a flipping item fails one run alone", () => {
-    const result = runGate([2, 0, 0], {
-      results: [rows(["push-0", "push-1"]), rows(["push-0"]), rows([])],
-    });
-    expect(result.out).toMatch(/\[PASS\] PUSH recall: 92\.9% \(floor 90%\) — 39\/42/);
-    expect(result.out).toMatch(/push-0 truth PUSH: wrong 2\/3/);
-    expect(result.exit).toBe(0);
-  }, 60_000);
+  it(
+    "passes when a flipping item fails one run alone",
+    () => {
+      const result = runGate([2, 0, 0], {
+        results: [rows(["push-0", "push-1"]), rows(["push-0"]), rows([])],
+      });
+      expect(result.out).toMatch(/\[PASS\] PUSH recall: 92\.9% \(floor 90%\) — 39\/42/);
+      expect(result.out).toMatch(/push-0 truth PUSH: wrong 2\/3/);
+      expect(result.exit).toBe(0);
+    },
+    GATE_TIMEOUT_MS,
+  );
 
-  it("fails when two urgent mails are missed in every run", () => {
-    const always = rows(["push-0", "push-1"]);
-    const result = runGate([2, 2, 2], { results: [always, always, always] });
-    expect(result.out).toMatch(/\[FAIL\] PUSH recall: 85\.7% \(floor 90%\) — 36\/42/);
-    expect(result.exit).toBe(2);
-  }, 60_000);
+  it(
+    "fails when two urgent mails are missed in every run",
+    () => {
+      const always = rows(["push-0", "push-1"]);
+      const result = runGate([2, 2, 2], { results: [always, always, always] });
+      expect(result.out).toMatch(/\[FAIL\] PUSH recall: 85\.7% \(floor 90%\) — 36\/42/);
+      expect(result.exit).toBe(2);
+    },
+    GATE_TIMEOUT_MS,
+  );
 });
