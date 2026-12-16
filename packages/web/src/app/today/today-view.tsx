@@ -51,7 +51,7 @@ const COVER_QUERY = "(max-width: 359.98px)";
 /** How often the clock moves: the "now" marker and the row times follow it. */
 const CLOCK_TICK_MS = 60_000;
 
-function useNow(): Date {
+export function useNow(): Date {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), CLOCK_TICK_MS);

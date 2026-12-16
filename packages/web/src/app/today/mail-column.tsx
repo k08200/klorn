@@ -177,7 +177,7 @@ function LaneRow({
 }
 
 /** INFO, collapsed: one row, opening Mail on that lane. */
-function InfoRow() {
+export function InfoRow() {
   const { t } = useT();
   const counts = useLaneCounts(true);
   const headingId = "today-lane-INFO";
