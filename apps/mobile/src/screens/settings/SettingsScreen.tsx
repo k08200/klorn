@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { useInboxes, useMe } from "../../api/queries";
 import { useBillingStatus } from "../../api/queries-hub";
 import { useAppLock } from "../../app/AppLock";
+import { shortcutsHelpRequest } from "../../app/requests";
 import { getServices } from "../../app/services";
 import { useTheme } from "../../app/theme";
 import { useSession } from "../../auth/session";
@@ -134,6 +135,11 @@ function SettingsHome() {
                   )
             }
             to={{ name: "settings", section: "notifications" }}
+          />
+          <SettingsRow
+            icon="info"
+            label={t("settings.keys")}
+            onClick={() => shortcutsHelpRequest.request()}
           />
           {lock?.support?.available ? (
             <li className="set-row">

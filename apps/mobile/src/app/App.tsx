@@ -23,6 +23,7 @@ import { AppBadge } from "./AppBadge";
 import { AppLockGate } from "./AppLock";
 import { QuickActionRelay } from "./QuickActionRelay";
 import { ShareRelay } from "./ShareRelay";
+import { Shortcuts } from "./Shortcuts";
 import { ThemeProvider } from "./theme";
 import { WidgetSync } from "./WidgetSync";
 
@@ -131,6 +132,8 @@ function Root() {
       ) : (
         <Shell plan={plan}>
           <Screen route={router.route} />
+          {/* Inside Shell: its list sheet needs the layout. */}
+          <Shortcuts />
         </Shell>
       )}
       {signedIn}

@@ -16,7 +16,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { isApiError } from "../../api/client";
 import type { InboxScope } from "../../api/endpoints";
 import { useFirewall, useInboxes, useLaneCounts, useMe } from "../../api/queries";
-import { composeRequest, shareRequest } from "../../app/requests";
+import { composeRequest, type MailKey, mailShortcuts, shareRequest } from "../../app/requests";
 import { getServices } from "../../app/services";
 import { useI18n } from "../../i18n/I18nProvider";
 import { useLayout } from "../../layout/LayoutContext";
@@ -330,6 +330,37 @@ function MailScreenBody({
     }
     return ok;
   };
+
+  // Hardware-keyboard mail keys (app/Shortcuts.tsx): ⌘↓ / ⌘↑ step through the
+  // list (opening the first or last when none is open), ⌘⌫ marks the open
+  // mail done, ⌘L opens its lane sheet, Esc closes it.
+  const keyRef = useRef<(key: MailKey) => void>(() => {});
+  keyRef.current = (key) => {
+    const i = id ? rows.findIndex((r) => r.id === id) : -1;
+    const open = i >= 0 ? rows[i] : undefined;
+    switch (key) {
+      case "next": {
+        const next = i >= 0 ? rows[i + 1] : rows[0];
+        if (next) openMail(next.id);
+        return;
+      }
+      case "prev": {
+        const prev = i >= 0 ? rows[i - 1] : rows[rows.length - 1];
+        if (prev) openMail(prev.id);
+        return;
+      }
+      case "done":
+        if (open) doDone([targetOf(open)]);
+        return;
+      case "lane":
+        if (open) setLaneRequest({ targets: [targetOf(open)], origin: "menu" });
+        return;
+      case "close":
+        if (id) backToList();
+        return;
+    }
+  };
+  useEffect(() => mailShortcuts.on((key) => keyRef.current(key)), []);
 
   const startSelect = (email: EmailListItem) => setSelection(new Set([email.id]));
   const toggleSelect = (email: EmailListItem) =>
