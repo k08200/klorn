@@ -20,6 +20,8 @@ import Button from "../../../components/ui/button";
 import ErrorAlert from "../../../components/ui/error-alert";
 import LoadingState from "../../../components/ui/loading-state";
 import { UnsubscribeSheet } from "../../../components/unsubscribe-sheet";
+import { askContextForMails } from "../../../lib/actions/ask-about";
+import { useAskAbout } from "../../../lib/actions/use-ask-about";
 import { API_BASE, apiFetch, authHeaders } from "../../../lib/api";
 import { useAuth } from "../../../lib/auth";
 import { isEntitlementRefusal } from "../../../lib/entitlement";
@@ -52,6 +54,7 @@ import {
 } from "../_v2/mail-cleanup-model";
 import { postReminder } from "../_v2/post-reminder";
 import { REMINDER_LABEL_KEYS } from "../_v2/reminders";
+import { QUICK_LATER } from "../_v2/row-action-sheet";
 import { undoBatches } from "../_v2/use-mail-cleanup";
 import { readUndoAccount, UNDO_ACCOUNT_PARAM, undoRequest, writeUndoAccount } from "../mail-undo";
 import { useLaneMove } from "../use-lane-move";
@@ -252,6 +255,9 @@ function EmailDetailView() {
   // MAIL_V3 (redesign 2026-12, mail.md §12 W3–W4): the reader's Brief, and a
   // held reply handed to the undo-send toast. Off: exactly the v2 reader.
   const mailV3 = mailV3On(authUser);
+  // B4 (chat-assistant.md §12): hand this mail to the Assistant panel (SHELL_V3 + CHAT_PANEL_V2).
+  const ask = useAskAbout();
+  const askAbout = mailV3 ? ask : null;
   // MAIL_CLEANUP (mail-cleanup-actions PR3): the v2 reader's Done, Delete and
   // spam entries run on the action service, and its undo is the batch's. Off,
   // or in the legacy reader: today's routes, untouched.
@@ -974,6 +980,17 @@ function EmailDetailView() {
     archive: () => void doneFromV2Reader(),
     laneMove,
     undoLastAction: undoNotice ? () => void undoLastAction() : null,
+    extra: mailV3
+      ? {
+          later: () =>
+            void createEmailReminder({
+              key: QUICK_LATER,
+              label: t(REMINDER_LABEL_KEYS[QUICK_LATER]),
+            }),
+          toggleRead: () => void toggleRead(),
+          askAbout: askAbout && email ? () => askAbout(askContextForMails([email], t)) : undefined,
+        }
+      : undefined,
   });
 
   // ?focus=reply lands on the reply entry: `r` on the list (KEYBOARD_TRIAGE)
@@ -1044,6 +1061,8 @@ function EmailDetailView() {
                     setGmailDraftUrl(null);
                     focusReplyEntry();
                   },
+                  // B4: the reader's right-click menu offers "Ask about this".
+                  onAskAbout: askAbout ? () => askAbout(askContextForMails([email], t)) : null,
                 }
               : null
           }

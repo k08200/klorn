@@ -30,17 +30,33 @@
  * empty lane points to the next one; Sync moves into More; and New mail is
  * the docked compose with From and undo send. Off: none of it renders and
  * every request is the one the v2 list sent before.
+ *
+ * MAIL_V3, Wave 3 (mail.md §12 W5–W7, chat-assistant.md §12 B4): the list's
+ * keys come from the action registry (lib/actions) — `h` Later, `u` read
+ * toggle, `#` / Delete and `!` under the clean-up flags, `[` / `]` the lane
+ * filter, Ctrl/⌘+F search; a row has a right-click / Shift+F10 menu with the
+ * same actions and keys, and can be dragged onto a lane of the switcher; the
+ * search field takes the API's operators with suggestions and chips, and the
+ * page reads `?q=` so the palette (and any link) can open a search; "Ask
+ * about this" hands the mail or the selection to the Assistant panel.
  */
 
 import type { EmailListItem, EmailUndoActionResponse, LiveTier } from "@klorn/contract";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BlockSenderSheet } from "../../../components/block-sender-sheet";
 import { ComposeModal } from "../../../components/compose-modal";
 import { type ComposeDraft, ComposeV3 } from "../../../components/mail/compose-v3";
 import { LaneSwitcher } from "../../../components/mail/lane-switcher";
-import { accountChips, mailV3On, nextNonEmptyLane } from "../../../components/mail/mail-v3-model";
+import {
+  accountChips,
+  cycleLane,
+  mailV3On,
+  nextNonEmptyLane,
+} from "../../../components/mail/mail-v3-model";
+import { MailSearchBar, SearchChipRow } from "../../../components/mail/search-bar";
+import { mailSearchHref, SEARCH_MAX_CHARS } from "../../../components/mail/search-model";
 import {
   useConversations,
   useEntryLane,
@@ -51,12 +67,17 @@ import { useToast } from "../../../components/toast";
 import Button from "../../../components/ui/button";
 import { useLaneName } from "../../../components/ui/lane-chip";
 import { UnsubscribeSheet } from "../../../components/unsubscribe-sheet";
+import { askContextForMails } from "../../../lib/actions/ask-about";
+import { laneDropMoves } from "../../../lib/actions/mail-drag";
+import { useAskAbout } from "../../../lib/actions/use-ask-about";
 import { apiFetch } from "../../../lib/api";
+import { askAssistant } from "../../../lib/assistant-ask";
 import { useAuth } from "../../../lib/auth";
 import { useT } from "../../../lib/i18n";
 import { joinToastParts, type SenderRef, unsubscribeToast } from "../../../lib/sender-unsubscribe";
 import { captureClientError } from "../../../lib/sentry";
 import { useKeyboardTriage } from "../../../lib/use-hotkeys";
+import { useMediaQuery } from "../../../lib/use-media-query";
 import { useDisplayTimeZone } from "../../../lib/use-time-zone";
 import { readUndoAccount, undoRequest } from "../mail-undo";
 import { UNDO_NOTICE_SECONDS } from "../use-lane-move";
@@ -88,10 +109,13 @@ import {
   saveListScroll,
 } from "./reader-handoff";
 import { RecentlyCleaned } from "./recently-cleaned";
+import { QUICK_LATER } from "./row-action-sheet";
+import { useRowContextMenu } from "./row-context-menu";
 import { useMailActions } from "./use-mail-actions";
 import { useMailCleanup } from "./use-mail-cleanup";
 import { useMailList } from "./use-mail-list";
 import { useReaderBatch } from "./use-reader-batch";
+import { useRowDrag } from "./use-row-drag";
 import { useViewState } from "./use-view-state";
 
 /** The element the list scrolls in: the split view's list column, else the page. */
@@ -159,12 +183,21 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
   const laneName = useLaneName();
   const [composeDraft, setComposeDraft] = useState<ComposeDraft | null>(null);
 
-  const list = useMailList(view, v3 && conversations);
+  const list = useMailList(view, v3 && conversations, v3);
   const actions = useMailActions(list);
   const { emails, threads, isDemo, needsConnection } = list;
   const readerUndo = useMemo(() => readerUndoFrom(searchParams), [searchParams]);
   const flags = cleanupFlags(authUser);
   const chips = useMemo(() => accountChips(list.inboxes), [list.inboxes]);
+  // W7: what `account:` takes — the label when the user named the account, else the address.
+  const searchAccounts = useMemo(
+    () =>
+      list.inboxes.flatMap((inbox) => {
+        const value = inbox.label?.trim() || inbox.email;
+        return value ? [value] : [];
+      }),
+    [list.inboxes],
+  );
   const cleanup = useMailCleanup({ list, setError: actions.setError });
   const readerBatch = useReaderBatch({
     enabled: flags.cleanup,
@@ -188,6 +221,17 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
   };
 
   const { lane, account, filter, search } = view;
+  const pathname = usePathname();
+  // W7: `?q=` opens a search (the palette's "Search mail for …", a shared
+  // link). Read only when present: in the split view the URL is the reader's,
+  // which carries none, and must not clear the search the list is showing.
+  const urlQuery = v3 ? (searchParams?.get("q") ?? null) : null;
+  useEffect(() => {
+    if (urlQuery === null) return;
+    const q = urlQuery.trim().slice(0, SEARCH_MAX_CHARS);
+    setSearchDraft(q);
+    setView((prev) => (prev.search === q ? prev : { ...prev, search: q }));
+  }, [urlQuery, setView]);
 
   // A selection must never outlive the rows it was made on: every dimension
   // that changes the visible set clears it, or a bulk action could hit mail
@@ -258,6 +302,26 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
     changeView({ account: ALL_ACCOUNTS, filter: "none", search: "" });
   };
 
+  // W7: run (or clear) an operator search, and keep the URL in step on the
+  // Mail page itself so the search can be shared and survives a reload.
+  const runSearch = (query: string, patch: Partial<ListView> = {}) => {
+    changeView({ ...patch, search: query });
+    if (pathname === "/email" && !readerOpen) {
+      if (query) router.replace(mailSearchHref(query));
+      else if (urlQuery !== null) router.replace("/email");
+    }
+  };
+  // Choosing a lane (click, `[` / `]`) while searching leaves the search.
+  const runSearchOrLane = (next: ListView["lane"]) => {
+    if (search) {
+      setSearchDraft("");
+      runSearch("", { lane: next });
+    } else changeView({ lane: next });
+  };
+  const ask = useAskAbout();
+  const askAbout = v3 ? ask : null;
+  const finePointer = useMediaQuery("(pointer: fine)");
+
   const openEmail = (email: EmailListItem, intent?: "reply") => {
     const params = new URLSearchParams({ markRead: "false", queue: readerQueue(filter) });
     if (intent) params.set("focus", intent);
@@ -320,7 +384,48 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
       !busy,
     compose: () => setComposeOpen(true),
     focusSearch: () => searchRef.current?.focus(),
+    // MAIL_V3 keys (W5); off, none of them is mounted.
+    extra: v3
+      ? {
+          later: (email) => void actions.remind(email, QUICK_LATER),
+          setRead: (email, isRead) => void actions.setRead([email], isRead),
+          deleteMail: flags.cleanup ? (email) => void cleanup.act("trash", [email]) : undefined,
+          spam:
+            flags.cleanup && flags.spam ? (email) => void cleanup.act("spam", [email]) : undefined,
+          askAbout: askAbout ? (email) => askAbout(askContextForMails([email], t)) : undefined,
+          cycleLane:
+            filter === "threads"
+              ? undefined
+              : (direction) => runSearchOrLane(cycleLane(lane, direction)),
+        }
+      : undefined,
   });
+
+  // W6: the right-click / Shift+F10 menu of a row (the action registry), and
+  // rows dragged onto a lane of the switcher.
+  const rowMenu = useRowContextMenu({
+    emails,
+    pickedIds,
+    avail: { readOnly: isDemo, busy, cleanup: flags.cleanup, spam: flags.cleanup && flags.spam },
+    open: openEmail,
+    archive,
+    remind: (email, key) => void actions.remind(email, key),
+    moveLane,
+    setRead: (picks, isRead) => void actions.setRead(picks, isRead),
+    trash: (picks) => void cleanup.act("trash", picks),
+    spam: (picks) => void cleanup.act("spam", picks),
+    ask: askAbout,
+  });
+  const rowDrag = useRowDrag({ enabled: v3 && finePointer && !isDemo, emails, pickedIds });
+  const dropOnLane = (tier: LiveTier, ids: string[]) => {
+    const moves = laneDropMoves(emails, ids, tier);
+    if (moves.length === 0) {
+      toast(t("mailV3.drag.nothing", { lane: laneName(tier) }), "info");
+      return;
+    }
+    for (const email of moves) moveLane(email, tier);
+    toast(t("mailV3.drag.moved", { count: String(moves.length), lane: laneName(tier) }), "success");
+  };
 
   // Back from the reader: same scroll position, and the row it was on takes
   // the focus and the cursor. Once, as soon as there are rows to land on.
@@ -415,11 +520,21 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
               ? {
                   laneControl: (
                     <LaneSwitcher
-                      value={filter === "threads" ? null : lane}
+                      value={filter === "threads" || search ? null : lane}
                       counts={list.counts}
-                      onChange={(next) => changeView({ lane: next })}
-                      cycleKeys={keyboardTriage && !readerOpen}
+                      onChange={runSearchOrLane}
                       disabled={filter === "threads"}
+                      onDropMail={isDemo ? undefined : dropOnLane}
+                    />
+                  ),
+                  search: (
+                    <MailSearchBar
+                      draft={searchDraft}
+                      onDraft={setSearchDraft}
+                      onSearch={(query) => runSearch(query)}
+                      inputRef={searchRef}
+                      accounts={searchAccounts}
+                      onAsk={askAbout ? (text) => askAssistant(text) : null}
                     />
                   ),
                   moreSection: {
@@ -455,6 +570,19 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
               : null
           }
         />
+
+        {v3 && search && filter !== "threads" && (
+          <SearchChipRow
+            query={search}
+            onQuery={(query) => {
+              setSearchDraft(query);
+              runSearch(query);
+            }}
+            accounts={searchAccounts.map((value) => ({ value, label: value }))}
+            laneName={(searchLane) => laneName(searchLane.toUpperCase() as LiveTier)}
+            ignored={list.searchIgnored}
+          />
+        )}
 
         {isDemo && (
           <p className="flex flex-wrap items-center gap-x-2 rounded-control border border-state-info-line bg-state-info-bg px-3 py-2 text-role-body text-state-info-ink">
@@ -532,7 +660,7 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
                   cursorId={pane?.selectedId ?? cursorId}
                   compact={Boolean(pane)}
                   pickedIds={pickedIds}
-                  v3={v3 ? { density, chips } : null}
+                  v3={v3 ? { density, chips, contextMenu: rowMenu, drag: rowDrag } : null}
                   readOnly={isDemo}
                   busy={busy}
                   onArchive={(email) => archive([email])}
