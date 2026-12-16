@@ -8,6 +8,7 @@ describe("parseQuickAction", () => {
     expect(parseQuickAction("ai.klorn.app://quick/approvals")).toBe("approvals");
     expect(parseQuickAction("ai.klorn.app://quick/search")).toBe("search");
     expect(parseQuickAction("ai.klorn.app://quick/urgent")).toBe("urgent");
+    expect(parseQuickAction("ai.klorn.app://quick/calendar")).toBe("calendar");
   });
 
   it("ignores everything else", () => {
