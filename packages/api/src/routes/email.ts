@@ -48,6 +48,7 @@ import { resolveTierReason } from "../judge/tier-reason-strings.js";
 import { isTier } from "../judge/tiers.js";
 import { TODAY_WINDOW, todayPushCutoff } from "../judge/today-push-window.js";
 import { noteEmailOutcome } from "../judge/user-outcome.js";
+import { isDueHorizonOpenTo } from "../judge/v3/due-source.js";
 import { isJudgeV3PolicyEnabled } from "../judge/v3/flags.js";
 import { HELD_WINDOW, heldTodayCutoff } from "../judge/v3/held-today.js";
 import { budgetDayFor } from "../judge/v3/push-budget-gate.js";
@@ -496,10 +497,21 @@ async function v3ListFields(
   userId: string,
   inbox: string | undefined,
   rows: ReadonlyArray<{ id: string; subject: string | null }>,
-  opts: { rankedAt: Date; rankFrom: number | null; today: boolean },
+  opts: {
+    /** Set for a user under the v3 policy only: ranks and Today's fields. */
+    rankedAt: Date | undefined;
+    /** Set while DUE_HORIZON is on for the user: each block's deadline fields. */
+    dueAt: Date | undefined;
+    rankFrom: number | null;
+    today: boolean;
+  },
 ): Promise<{ blocks: Map<string, V3ItemBlock>; response: V3TodayFields }> {
   const { v3BlocksFor, v3TodayFields } = await import("../judge/v3/read-fields.js");
-  const blocks = await v3BlocksFor(userId, rows, opts.rankFrom, opts.rankedAt);
+  const now = opts.rankedAt ?? opts.dueAt ?? new Date();
+  const blocks = await v3BlocksFor(userId, rows, opts.rankedAt ? opts.rankFrom : null, now, {
+    dueHorizon: opts.dueAt !== undefined,
+  });
+  if (!opts.rankedAt) return { blocks, response: {} };
   if (opts.today) {
     return { blocks, response: await v3TodayFields(userId, inbox, opts.rankedAt) };
   }
@@ -882,6 +894,9 @@ export async function emailRoutes(app: FastifyInstance) {
       // ranked order, a v3 block per mail, and Today's fields. Everyone else gets
       // today's order and shape.
       const rankedAt = isJudgeV3PolicyEnabled(uid) ? new Date() : undefined;
+      // DUE_HORIZON (deadline plan stage SB): the QUEUE lane by deadline and a
+      // v3 block with each mail's deadline on lane pages. Lanes are not touched.
+      const dueSortedAt = isDueHorizonOpenTo(uid) ? (rankedAt ?? new Date()) : undefined;
       // Today's "Held back" group: a hold is only written as QUEUE and only
       // under the policy, so anything else is refused rather than answered
       // with the whole lane.
@@ -1034,6 +1049,7 @@ export async function emailRoutes(app: FastifyInstance) {
           receivedSince,
           heldSince,
           rankedAt,
+          dueSortedAt,
           skip: (pageNum - 1) * pageSize,
           take: pageSize,
         });
@@ -1059,6 +1075,7 @@ export async function emailRoutes(app: FastifyInstance) {
           receivedSince,
           heldSince,
           rankedAt,
+          dueSortedAt,
           skip: (pageNum - 1) * pageSize,
           take: pageSize,
         });
@@ -1214,7 +1231,7 @@ export async function emailRoutes(app: FastifyInstance) {
       });
 
       // v3 blocks ride lane pages only (the contract); the plain list is unchanged.
-      if (!rankedAt || !lane) {
+      if ((!rankedAt && !dueSortedAt) || !lane) {
         return {
           emails: mapped,
           source: "gmail",
@@ -1226,6 +1243,7 @@ export async function emailRoutes(app: FastifyInstance) {
       }
       const v3 = await v3ListFields(uid, inbox, mapped, {
         rankedAt,
+        dueAt: dueSortedAt,
         rankFrom: laneOnly === "QUEUE" ? (pageNum - 1) * pageSize + 1 : null,
         today: window === TODAY_WINDOW,
       });
