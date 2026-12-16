@@ -32,8 +32,14 @@ struct CalendarSection: View {
             }
             switch pane {
             case .calendar:
-                CalendarScreen(
-                    actions: actions, initialScope: initialScope, initialAnchor: initialAnchor)
+                // CALENDAR_V2 (calendar.md Phase 5): the time grid, rail and
+                // composer. Off: today's screen, unchanged.
+                if model.calendarV2.isOn {
+                    CalendarV2Screen(store: model.calendarV2)
+                } else {
+                    CalendarScreen(
+                        actions: actions, initialScope: initialScope, initialAnchor: initialAnchor)
+                }
             case .teams:
                 // Built for the list column; keep its measure readable.
                 TeamsColumn()
@@ -41,5 +47,6 @@ struct CalendarSection: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .task { if !Theme.isRenderingOffscreen { await model.calendarV2.refreshFlags() } }
     }
 }
