@@ -105,6 +105,11 @@ interface MailHeaderProps {
 export interface HeaderV3 {
   laneControl: ReactNode;
   moreSection: MenuSection;
+  /**
+   * W7 (mail.md §7.5): the operator search field (components/mail/search-bar)
+   * in place of the plain one. Absent = the plain field, as before.
+   */
+  search?: ReactNode;
 }
 
 export interface HeaderCleanup {
@@ -330,31 +335,43 @@ export function MailHeader(props: MailHeaderProps) {
             <SearchIcon />
           </Button>
         </span>
-        {/* biome-ignore lint/a11y/useSemanticElements: <search> is not yet in the JSX types this repo targets; role="search" names the same landmark */}
-        <form
-          role="search"
-          onSubmit={submitSearch}
-          className={`relative max-md:order-last max-md:basis-full ${compact ? "order-last basis-full" : "md:w-72"} ${
-            searchOpen
-              ? "phone-landscape:order-none! phone-landscape:min-w-0 phone-landscape:flex-1 phone-landscape:basis-auto!"
-              : "phone-landscape:hidden"
-          }`}
-        >
-          <SearchIcon className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
-          <input
-            ref={props.searchRef}
-            type="search"
-            value={props.searchDraft}
-            onChange={(event) => {
-              props.onSearchDraft(event.target.value);
-              if (event.target.value === "") onChange({ search: "" });
-            }}
-            onKeyDown={onSearchKeyDown}
-            placeholder={t("mail.searchMail")}
-            aria-label={t("mail.searchMail")}
-            className="focus-ring h-9 w-full rounded-control border border-line-strong bg-surface-panel pl-9 pr-3 text-role-meta text-ink placeholder:text-ink-muted pointer-coarse:h-11 pointer-coarse:text-field"
-          />
-        </form>
+        {props.v3?.search ? (
+          <div
+            className={`relative max-md:order-last max-md:basis-full ${compact ? "order-last basis-full" : "md:w-80"} ${
+              searchOpen
+                ? "phone-landscape:order-none! phone-landscape:min-w-0 phone-landscape:flex-1 phone-landscape:basis-auto!"
+                : "phone-landscape:hidden"
+            }`}
+          >
+            {props.v3.search}
+          </div>
+        ) : (
+          // biome-ignore lint/a11y/useSemanticElements: <search> is not yet in the JSX types this repo targets; role="search" names the same landmark
+          <form
+            role="search"
+            onSubmit={submitSearch}
+            className={`relative max-md:order-last max-md:basis-full ${compact ? "order-last basis-full" : "md:w-72"} ${
+              searchOpen
+                ? "phone-landscape:order-none! phone-landscape:min-w-0 phone-landscape:flex-1 phone-landscape:basis-auto!"
+                : "phone-landscape:hidden"
+            }`}
+          >
+            <SearchIcon className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
+            <input
+              ref={props.searchRef}
+              type="search"
+              value={props.searchDraft}
+              onChange={(event) => {
+                props.onSearchDraft(event.target.value);
+                if (event.target.value === "") onChange({ search: "" });
+              }}
+              onKeyDown={onSearchKeyDown}
+              placeholder={t("mail.searchMail")}
+              aria-label={t("mail.searchMail")}
+              className="focus-ring h-9 w-full rounded-control border border-line-strong bg-surface-panel pl-9 pr-3 text-role-meta text-ink placeholder:text-ink-muted pointer-coarse:h-11 pointer-coarse:text-field"
+            />
+          </form>
+        )}
         {!compact && (
           <Button
             variant="primary"

@@ -22,6 +22,8 @@
 import type { SuggestedSlotWire } from "@klorn/contract";
 import { useQueryClient } from "@tanstack/react-query";
 import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { askContextForEvent } from "../../lib/actions/ask-about";
+import { useAskAbout } from "../../lib/actions/use-ask-about";
 import { isComposingEvent, isTypingTarget } from "../../lib/hotkeys";
 import { useT } from "../../lib/i18n";
 import { safeMeetingHref } from "../../lib/meeting-link";
@@ -117,6 +119,9 @@ interface Status {
 
 export function CalendarV2({ flags }: { flags: CalendarClientFlags }) {
   const { t, locale } = useT();
+  // B4 (chat-assistant.md §12): an event's right-click menu can hand it to the
+  // Assistant panel; without the panel (SHELL_V3 + CHAT_PANEL_V2) there is no menu.
+  const askAbout = useAskAbout();
   const timeZone = useDisplayTimeZone();
   const queryClient = useQueryClient();
   const now = useNow();
@@ -535,6 +540,32 @@ export function CalendarV2({ flags }: { flags: CalendarClientFlags }) {
               timeLabel={timeLabel}
               onOpen={(e) => setSelectedId(e.id)}
               onOpenDay={openDay}
+              contextMenu={
+                askAbout
+                  ? (e) => ({
+                      label: t("actions.menu.event"),
+                      sections: [
+                        {
+                          id: "event",
+                          items: [
+                            {
+                              id: "open",
+                              label: t("actions.open"),
+                              shortcut: "Enter",
+                              onSelect: () => setSelectedId(e.id),
+                            },
+                            {
+                              id: "ask",
+                              label: t("keys.askAbout"),
+                              onSelect: () =>
+                                askAbout(askContextForEvent({ id: e.id, title: e.title })),
+                            },
+                          ],
+                        },
+                      ],
+                    })
+                  : undefined
+              }
               onNudge={(e, d) => void onNudge(e, d)}
               onCreate={(dayKey, from, to) =>
                 openNew(

@@ -81,7 +81,8 @@ export default function CommandPaletteV3() {
         .map(({ def, handler }) => ({
           id: def.id,
           label: t(def.labelKey),
-          sublabel: hotkeyCaps(def.keys[0], isMac).join(" "),
+          // An action with no key of its own (Ask about this) shows none.
+          sublabel: def.keys[0] ? hotkeyCaps(def.keys[0], isMac).join(" ") : undefined,
           run: () => {
             const reason = handler.disabledReason?.() ?? null;
             if (reason) toast(reason, "info");

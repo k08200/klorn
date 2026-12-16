@@ -23,6 +23,7 @@ import {
 } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo } from "react";
 import { withConversations } from "../../../components/mail/mail-v3-model";
+import { operatorSearchPath } from "../../../components/mail/search-model";
 import { apiFetch } from "../../../lib/api";
 import { queryKeys } from "../../../lib/query-keys";
 import { captureClientError } from "../../../lib/sentry";
@@ -43,29 +44,42 @@ interface ListPage {
   needsConnection: boolean;
   total: number;
   page: number;
+  /** MAIL_V3 search: operators the server did not understand. */
+  searchIgnored: string[];
 }
 
 type ListData = InfiniteData<ListPage, number>;
 
 const NO_PAGES: ListPage[] = [];
 const NO_INBOXES: InboxesResponse["inboxes"] = [];
+const NO_IGNORED: string[] = [];
 
 /** Under `queryKeys.email.all`, so every existing invalidation reaches v2 too. */
 const v2Keys = {
-  list: (view: ListView, conversations: boolean) =>
+  list: (view: ListView, conversations: boolean, operators: boolean) =>
     [
       ...queryKeys.email.all,
       "v2",
       "list",
       view,
       conversations ? "conversations" : "messages",
+      ...(operators ? ["q"] : []),
     ] as const,
   laneCounts: (account: string) => [...queryKeys.email.all, "v2", "lane-counts", account] as const,
 };
 
-async function fetchPage(view: ListView, page: number, conversations: boolean): Promise<ListPage> {
-  // MAIL_V3 conversation view: the same lane page, one row per thread (threads=1).
-  const path = withConversations(listRequestPath(view, page), view, conversations);
+async function fetchPage(
+  view: ListView,
+  page: number,
+  conversations: boolean,
+  operators: boolean,
+): Promise<ListPage> {
+  // MAIL_V3 search (W7): a search is the operator query `q` over every lane
+  // (search-model.ts operatorSearchPath). Otherwise, and always with the flag
+  // off, the lane page — one row per thread in the v3 conversation view.
+  const path =
+    (operators ? operatorSearchPath(view, page) : null) ??
+    withConversations(listRequestPath(view, page), view, conversations);
   try {
     if (view.filter === "threads") {
       const data = await apiFetch<EmailThreadListResponse>(path);
@@ -76,6 +90,7 @@ async function fetchPage(view: ListView, page: number, conversations: boolean): 
         needsConnection: data.needsConnection === true,
         total: data.total,
         page,
+        searchIgnored: NO_IGNORED,
       };
     }
     const data = await apiFetch<EmailListResponse>(path);
@@ -86,6 +101,7 @@ async function fetchPage(view: ListView, page: number, conversations: boolean): 
       needsConnection: data.needsConnection === true,
       total: data.total,
       page,
+      searchIgnored: data.searchIgnored ?? NO_IGNORED,
     };
   } catch (err) {
     captureClientError(err, { scope: "email.v2.load", lane: view.lane, page });
@@ -95,16 +111,18 @@ async function fetchPage(view: ListView, page: number, conversations: boolean): 
 
 /**
  * `conversations` (MAIL_V3 only, default false): group the lane page by thread
- * (mail-v3-model.ts withConversations). False sends exactly the v2 request.
+ * (mail-v3-model.ts withConversations). `operators` (MAIL_V3 only, default
+ * false): a search goes out as the operator query `q` (W7). Both false send
+ * exactly the v2 request.
  */
-export function useMailList(view: ListView, conversations = false) {
+export function useMailList(view: ListView, conversations = false, operators = false) {
   const queryClient = useQueryClient();
   const { lane, account, filter, search } = view;
   // A stable object per view, so the query key and the callbacks below only
   // change when the view does.
   const key = useMemo(
-    () => v2Keys.list({ lane, account, filter, search }, conversations),
-    [lane, account, filter, search, conversations],
+    () => v2Keys.list({ lane, account, filter, search }, conversations, operators),
+    [lane, account, filter, search, conversations, operators],
   );
 
   const inboxesQuery = useQuery({
@@ -131,7 +149,7 @@ export function useMailList(view: ListView, conversations = false) {
     refetchInterval: LIST_POLL_MS,
     initialPageParam: 1,
     queryFn: ({ pageParam }) =>
-      fetchPage({ lane, account, filter, search }, pageParam, conversations),
+      fetchPage({ lane, account, filter, search }, pageParam, conversations, operators),
     getNextPageParam: (last) => (last.page * PAGE_SIZE < last.total ? last.page + 1 : undefined),
   });
 
@@ -176,6 +194,7 @@ export function useMailList(view: ListView, conversations = false) {
     emails: useMemo(() => pages.flatMap((page) => page.emails), [pages]),
     threads: useMemo(() => pages.flatMap((page) => page.threads), [pages]),
     total: pages[pages.length - 1]?.total ?? 0,
+    searchIgnored: pages[0]?.searchIgnored ?? NO_IGNORED,
     isDemo: pages[0]?.source === "demo",
     needsConnection: pages[0]?.needsConnection === true,
     loading: listQuery.isLoading,
