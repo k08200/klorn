@@ -114,3 +114,22 @@ export function pendingActionIdsOf(metadata: unknown): string[] {
   const ids = (metadata as { pendingActionIds?: unknown }).pendingActionIds;
   return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string" && !!id) : [];
 }
+
+/**
+ * The PATCH body for an edited send draft (CHAT_DRAFT_EDIT_ENABLED): only the
+ * fields that changed, To and Subject trimmed. The server re-validates it like
+ * the model's own proposal and pins the final text in the ActionReceipt when
+ * the user approves.
+ */
+export function sendDraftPatch(
+  card: Pick<ChatActionCard, "to" | "subject" | "body">,
+  edited: { to: string; subject: string; body: string },
+): { to?: string; subject?: string; body?: string } {
+  const patch: { to?: string; subject?: string; body?: string } = {};
+  const to = edited.to.trim();
+  const subject = edited.subject.trim();
+  if (to !== (card.to ?? "")) patch.to = to;
+  if (subject !== (card.subject ?? "")) patch.subject = subject;
+  if (edited.body !== (card.body ?? "")) patch.body = edited.body;
+  return patch;
+}

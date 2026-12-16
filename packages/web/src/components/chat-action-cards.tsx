@@ -11,7 +11,7 @@
  */
 
 import { useMutation, useMutationState, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useId, useRef } from "react";
+import { useId, useRef, useState } from "react";
 import { apiFetch } from "../lib/api";
 import {
   actionsPollInterval,
@@ -19,6 +19,7 @@ import {
   type ChatActionPhase,
   type ChatPendingAction,
   chatActionCards,
+  sendDraftPatch,
 } from "../lib/chat-action-model";
 import { isEntitlementRefusal } from "../lib/entitlement";
 import { useT } from "../lib/i18n";
@@ -37,9 +38,16 @@ const decisionKey = (actionId: string) => ["chat", "action-decision", actionId] 
 export function ChatActionCards({
   conversationId,
   ids,
+  editable = false,
 }: {
   conversationId: string;
   ids: readonly string[];
+  /**
+   * Offer Edit on a pending send (CHAT_DRAFT_EDIT_ENABLED, Assistant panel
+   * only). The edit is saved on the server before Send can be pressed, so the
+   * approval — and its ActionReceipt — covers exactly the text on screen.
+   */
+  editable?: boolean;
 }) {
   const { t } = useT();
   // Polling stops at a deadline: an outbox that never reports must not keep
@@ -84,6 +92,7 @@ export function ChatActionCards({
           key={card.id}
           card={card}
           conversationId={conversationId}
+          editable={editable}
           onApproved={() => {
             pollUntil.current = Date.now() + RUNNING_POLL_WINDOW_MS;
           }}
@@ -115,13 +124,16 @@ const PHASE: Record<Exclude<ChatActionPhase, "pending">, { key: string; style: s
 function ActionCard({
   card,
   conversationId,
+  editable,
   onApproved,
 }: {
   card: ChatActionCard;
   conversationId: string;
+  editable: boolean;
   onApproved: () => void;
 }) {
   const { t } = useT();
+  const [editing, setEditing] = useState(false);
   const headingId = useId();
   const queryClient = useQueryClient();
 
@@ -157,7 +169,8 @@ function ActionCard({
   const decideError = decide.error;
 
   const run = (verdict: Verdict) => {
-    if (deciding) return;
+    // Never approve while an edit is open: what is sent must be what was saved.
+    if (deciding || editing) return;
     if (verdict === "approve") onApproved();
     decide.mutate(verdict);
   };
@@ -181,30 +194,38 @@ function ActionCard({
         )}
       </div>
 
-      <div className="mt-3 space-y-2">
-        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-role-body">
-          <dt className="text-ink-muted">{t("chat.action.send.to")}</dt>
-          <dd className="min-w-0 break-words text-ink-strong">{card.to ?? "—"}</dd>
-          <dt className="text-ink-muted">{t("chat.action.send.subject")}</dt>
-          <dd className="min-w-0 break-words text-ink-strong">{card.subject ?? "—"}</dd>
-        </dl>
-        {card.body && (
-          <section
-            // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region
-            tabIndex={0}
-            aria-label={t("chat.action.send.body")}
-            className="focus-ring max-h-64 overflow-y-auto whitespace-pre-wrap break-words rounded-control border border-line-soft bg-surface-raised px-3 py-2 text-role-body text-ink"
-          >
-            {card.body}
-          </section>
-        )}
-      </div>
+      {editing ? (
+        <SendDraftEditor
+          card={card}
+          conversationId={conversationId}
+          onDone={() => setEditing(false)}
+        />
+      ) : (
+        <div className="mt-3 space-y-2">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-role-body">
+            <dt className="text-ink-muted">{t("chat.action.send.to")}</dt>
+            <dd className="min-w-0 break-words text-ink-strong">{card.to ?? "—"}</dd>
+            <dt className="text-ink-muted">{t("chat.action.send.subject")}</dt>
+            <dd className="min-w-0 break-words text-ink-strong">{card.subject ?? "—"}</dd>
+          </dl>
+          {card.body && (
+            <section
+              // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region
+              tabIndex={0}
+              aria-label={t("chat.action.send.body")}
+              className="focus-ring max-h-64 overflow-y-auto whitespace-pre-wrap break-words rounded-control border border-line-soft bg-surface-raised px-3 py-2 text-role-body text-ink"
+            >
+              {card.body}
+            </section>
+          )}
+        </div>
+      )}
 
       {card.phase === "failed" && card.error && (
         <p className="mt-3 break-words text-role-meta text-state-danger-ink">{card.error}</p>
       )}
 
-      {card.phase === "pending" && (
+      {card.phase === "pending" && !editing && (
         <>
           {decideError &&
             (isEntitlementRefusal(decideError) ? (
@@ -225,6 +246,16 @@ function ActionCard({
               >
                 {t("chat.action.send.approve")}
               </Button>
+              {editable && (
+                <Button
+                  variant="secondary"
+                  disabled={deciding !== null}
+                  onClick={() => setEditing(true)}
+                  className="max-sm:flex-1"
+                >
+                  {t("chat.action.edit")}
+                </Button>
+              )}
               <Button
                 variant="secondary"
                 loading={deciding === "reject"}
@@ -242,5 +273,107 @@ function ActionCard({
         </>
       )}
     </article>
+  );
+}
+
+/** The inline To / Subject / Body editor of a pending send (CHAT_DRAFT_EDIT_ENABLED). */
+function SendDraftEditor({
+  card,
+  conversationId,
+  onDone,
+}: {
+  card: ChatActionCard;
+  conversationId: string;
+  onDone: () => void;
+}) {
+  const { t } = useT();
+  const queryClient = useQueryClient();
+  const toId = useId();
+  const subjectId = useId();
+  const bodyId = useId();
+  const [to, setTo] = useState(card.to ?? "");
+  const [subject, setSubject] = useState(card.subject ?? "");
+  const [body, setBody] = useState(card.body ?? "");
+  const save = useMutation({
+    mutationFn: async () => {
+      const patch = sendDraftPatch(card, { to, subject, body });
+      // Nothing changed: no request, no audit line.
+      if (Object.keys(patch).length === 0) return;
+      await apiFetch(`/api/chat/pending-actions/${encodeURIComponent(card.id)}`, {
+        method: "PATCH",
+        body: JSON.stringify(patch),
+      });
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.chat.pendingActions(conversationId) }),
+        // The same draft is a card on Approvals too.
+        queryClient.invalidateQueries({ queryKey: queryKeys.inbox.pending() }),
+      ]);
+      onDone();
+    },
+    onError: (err) => captureClientError(err, { scope: "chat.action.edit", actionId: card.id }),
+  });
+  const valid = to.trim() !== "" && body.trim() !== "";
+  const field =
+    "focus-ring w-full rounded-control border border-hairline-control bg-surface-panel px-3 py-2 text-role-body text-ink pointer-coarse:text-field";
+
+  return (
+    <form
+      className="mt-3 space-y-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (valid && !save.isPending) save.mutate();
+      }}
+    >
+      <div className="space-y-1">
+        <label htmlFor={toId} className="block text-role-label text-ink-2">
+          {t("chat.action.send.to")}
+        </label>
+        <input
+          id={toId}
+          value={to}
+          onChange={(event) => setTo(event.target.value)}
+          autoComplete="off"
+          className={`${field} min-h-11`}
+        />
+      </div>
+      <div className="space-y-1">
+        <label htmlFor={subjectId} className="block text-role-label text-ink-2">
+          {t("chat.action.send.subject")}
+        </label>
+        <input
+          id={subjectId}
+          value={subject}
+          onChange={(event) => setSubject(event.target.value)}
+          className={`${field} min-h-11`}
+        />
+      </div>
+      <div className="space-y-1">
+        <label htmlFor={bodyId} className="block text-role-label text-ink-2">
+          {t("chat.action.send.body")}
+        </label>
+        <textarea
+          id={bodyId}
+          value={body}
+          onChange={(event) => setBody(event.target.value)}
+          rows={8}
+          className={`${field} resize-y`}
+        />
+      </div>
+      {save.isError && (
+        <p role="alert" className="text-role-label text-state-danger-ink">
+          {t("chat.action.editFailed")}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" variant="primary" loading={save.isPending} disabled={!valid}>
+          {t("chat.action.saveEdit")}
+        </Button>
+        <Button type="button" variant="secondary" disabled={save.isPending} onClick={onDone}>
+          {t("chat.action.cancelEdit")}
+        </Button>
+      </div>
+    </form>
   );
 }
