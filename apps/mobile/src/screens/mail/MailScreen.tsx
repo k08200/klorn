@@ -12,10 +12,11 @@
  */
 import type { EmailListItem, FirewallResponse, InboxOption, LiveTier } from "@klorn/contract";
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { isApiError } from "../../api/client";
 import type { InboxScope } from "../../api/endpoints";
 import { useFirewall, useInboxes, useLaneCounts, useMe } from "../../api/queries";
+import { composeRequest } from "../../app/requests";
 import { getServices } from "../../app/services";
 import { useI18n } from "../../i18n/I18nProvider";
 import { useLayout } from "../../layout/LayoutContext";
@@ -240,6 +241,23 @@ function MailScreenBody({
           bcc: d.bcc,
           from: senders.find((a) => (a.id ?? null) === d.fromId) ?? primary,
         };
+  const composeNew = () => {
+    const saved = getDraft(NEW_DRAFT_KEY);
+    openComposer(saved ? fromDraft(saved) : { kind: "new", to: "", from: primary });
+  };
+  // The long-press "New mail" action (app/QuickActionRelay.tsx), taken once
+  // the accounts are known so the composer starts from the right sender.
+  const composeNewRef = useRef(composeNew);
+  composeNewRef.current = composeNew;
+  const accountsKnown = inboxesQuery.data !== undefined;
+  useEffect(() => {
+    if (!accountsKnown) return;
+    const take = () => {
+      if (composeRequest.take()) composeNewRef.current();
+    };
+    take();
+    return composeRequest.on(take);
+  }, [accountsKnown]);
   const openDrafts = () => {
     const only = drafts.length === 1 ? drafts[0] : undefined;
     if (only) openComposer(fromDraft(only));
@@ -335,10 +353,7 @@ function MailScreenBody({
       onRetry={() => void feed.refetch()}
       onOpenAccounts={() => setAccountsOpen(true)}
       onOpenMenu={() => setMenuOpen(true)}
-      onCompose={() => {
-        const saved = getDraft(NEW_DRAFT_KEY);
-        openComposer(saved ? fromDraft(saved) : { kind: "new", to: "", from: primary });
-      }}
+      onCompose={composeNew}
       draftCount={drafts.length}
       onOpenDrafts={openDrafts}
       onDone={(email) => doDone([targetOf(email)])}

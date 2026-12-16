@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="shortcut_compose">新規メール</string>
+    <string name="shortcut_approvals">承認</string>
+    <string name="shortcut_search">検索</string>
+</resources>
