@@ -779,6 +779,8 @@ Two checks were added to the pooled gate (`src/eval-floors.ts`, `scripts/judge-g
 
 Both are **report-only while the flag is off** and **gate when the run has `JUDGE_TIME_ANCHOR` on**. Each `poc-accuracy.ts --out` records `timeAnchor`, and the pool refuses runs that disagree. A judge PR therefore stays green on the date-blind prompt, and the flag cannot be turned on without both checks passing. Run the anchored gate with `gh workflow run eval.yml --ref <branch> -f time_anchor=true`. The pool log prints each run's predicted-PUSH count, which is the eval's stand-in for the change in weekly PUSH.
 
+A set without `metadata.now` (the real-mail readout, `real-eval-set.json`) is judged with "now" at each item's own `receivedAt`, the moment production judges new mail. The wall clock would put every deadline in that months-old mail in the past.
+
 ### Conclusion: what P2 and P3 should adopt
 
 **P2 (fact extractor):**

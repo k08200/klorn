@@ -51,6 +51,7 @@ interface EvalItem {
   snippet: string | null;
   labels: string[];
   label: PocTier;
+  receivedAt: string;
   note?: string;
 }
 
@@ -176,7 +177,7 @@ describe("eval-set gate (no-LLM pipeline)", () => {
     expect(new Date(now).getUTCDay()).toBe(1);
     expect(file.metadata.timeZone).toBe("UTC");
     for (const item of file.items) {
-      const at = Date.parse((item as { receivedAt: string }).receivedAt);
+      const at = Date.parse(item.receivedAt);
       expect(Number.isNaN(at), item.id).toBe(false);
       expect(at, item.id).toBeLessThan(now);
       // Same day: a "today" in any item still means the run's Monday.

@@ -432,14 +432,15 @@ async function runJudge(
   contextFor: ContextFor | undefined,
 ): Promise<Row[]> {
   const clock = args.clock;
-  // The clock rides on every item's context, whichever context mode is on.
-  const clocked: ContextFor | undefined = clock
-    ? async (email, index) => ({
-        ...(contextFor ? await contextFor(email, index) : EMPTY_JUDGE_CONTEXT),
-        now: clock.now,
-        timeZone: clock.timeZone,
-      })
-    : contextFor;
+  // The clock rides on every item's context, whichever context mode is on. A
+  // set without metadata.now (the real-mail set) is judged as production
+  // judges new mail: "now" is the item's own receipt time, never the wall
+  // clock, which would put every deadline in an old mail in the past.
+  const clocked: ContextFor = async (email, index) => ({
+    ...(contextFor ? await contextFor(email, index) : EMPTY_JUDGE_CONTEXT),
+    now: clock ? clock.now : new Date(labelled[index].receivedAt),
+    ...(clock ? { timeZone: clock.timeZone } : {}),
+  });
   const judgements = await judgeEmails(
     labelled.map((i) => ({
       id: i.id,
@@ -596,7 +597,7 @@ async function runSingle(
   console.log(`Running judge with concurrency=${args.concurrency}, context=${args.contextMode}...`);
   console.log(
     isJudgeTimeAnchorEnabled()
-      ? `JUDGE_TIME_ANCHOR on — now=${args.clock ? `${args.clock.now.toISOString()} (${args.clock.timeZone})` : "wall clock"}`
+      ? `JUDGE_TIME_ANCHOR on — now=${args.clock ? `${args.clock.now.toISOString()} (${args.clock.timeZone})` : "each item's receivedAt"}`
       : "JUDGE_TIME_ANCHOR off — date-blind rubric",
   );
 
