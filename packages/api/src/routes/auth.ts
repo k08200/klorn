@@ -44,6 +44,7 @@ import { isEntitled, isHardPaywalled, isWebCheckoutAvailable } from "../billing/
 import { subscriptionSummary } from "../billing/trial-state.js";
 import {
   appleLoginEnabled,
+  calendarV2OpenTo,
   chatMailActionsOpenTo,
   INIT_SYNC_EMAIL_COUNT,
   kakaoImportOpenTo,
@@ -54,6 +55,7 @@ import {
   naverLoginEnabled,
   onboardingV2Enabled,
   rulesDslOpenTo,
+  schedulingPanelOpenTo,
   senderBlockOpenTo,
   shellV3OpenTo,
   slackOpenTo,
@@ -88,6 +90,7 @@ import {
   isGoogleAuthError,
   markGoogleTokenForReconnect,
 } from "../mail/gmail.js";
+import { mailV3OpenTo } from "../mail/mail-v3-flag.js";
 import { maybeSendWelcomeEmail } from "../notify/welcome-email.js";
 import {
   EMAIL_VERIFY_TOKEN_TTL_MS,
@@ -849,6 +852,11 @@ export function authRoutes(app: FastifyInstance) {
           // Server-driven client flag (MAIL_V2, productization plan P5): the
           // web renders /email as the lane-first list only when this is true.
           mailV2: mailV2Enabled(),
+          // Server-driven client flag (MAIL_V3, cohort-aware; redesign 2026-12 mail.md
+          // §12 W1–W4): the web renders Mail's compact rows, lane switcher, Brief
+          // and the From / undo-send compose only when this is true — the same
+          // answer the MAIL_V3 routes give this user.
+          mailV3: mailV3OpenTo(user.id),
           // Server-driven client flag (UNIFIED_HOME, productization plan P6):
           // the web makes Today the home and switches to the unified nav only
           // when this is true.
@@ -922,6 +930,12 @@ export function authRoutes(app: FastifyInstance) {
           // nav, the Assistant panel and Today's "Needs you" only when this is
           // true — the same answer GET /api/today/needs-you gives this user.
           shellV3: shellV3OpenTo(user.id),
+          // Server-driven client flags (CALENDAR_V2 / SCHEDULING_PANEL,
+          // cohort-aware): the web shows the week grid, calendars rail and event
+          // composer, and the Find a time / Schedule panels, only when these are
+          // true — the same answers the /api/calendar v2 routes give this user.
+          calendarV2: calendarV2OpenTo(user.id),
+          schedulingPanel: schedulingPanelOpenTo(user.id),
         },
       });
     } catch {

@@ -20,17 +20,36 @@
  * With `user.senderBlock` / `user.unsubscribeActions` (PR4 / PR5) a row's entries
  * also hold "Block sender…" and, on list mail, "Unsubscribe…"; each opens its
  * own confirm sheet, mounted only under its flag.
+ *
+ * MAIL_V3 (`mailV3On(user)`, redesign 2026-12 mail.md §12 W1–W2, W4): the rows
+ * follow the row density (one-line compact on the desktop, two-line default,
+ * the brief row on touch) with an account chip from two accounts on; the lane
+ * switcher (all five lanes and All, `[` / `]`) replaces the chips and the
+ * segmented control; the first visit in a tab opens on the first non-empty
+ * lane (PUSH first); conversation view groups each lane page by thread; an
+ * empty lane points to the next one; Sync moves into More; and New mail is
+ * the docked compose with From and undo send. Off: none of it renders and
+ * every request is the one the v2 list sent before.
  */
 
 import type { EmailListItem, EmailUndoActionResponse, LiveTier } from "@klorn/contract";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BlockSenderSheet } from "../../../components/block-sender-sheet";
 import { ComposeModal } from "../../../components/compose-modal";
+import { type ComposeDraft, ComposeV3 } from "../../../components/mail/compose-v3";
+import { LaneSwitcher } from "../../../components/mail/lane-switcher";
+import { accountChips, mailV3On, nextNonEmptyLane } from "../../../components/mail/mail-v3-model";
+import {
+  useConversations,
+  useEntryLane,
+  useRowDensity,
+} from "../../../components/mail/use-mail-v3";
 import { PAGE_SHELL } from "../../../components/page-shell";
 import { useToast } from "../../../components/toast";
 import Button from "../../../components/ui/button";
+import { useLaneName } from "../../../components/ui/lane-chip";
 import { UnsubscribeSheet } from "../../../components/unsubscribe-sheet";
 import { apiFetch } from "../../../lib/api";
 import { useAuth } from "../../../lib/auth";
@@ -132,11 +151,20 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
   const [pickedIds, setPickedIds] = useState<Set<string>>(new Set());
   const [readerUndoBusy, setReaderUndoBusy] = useState(false);
 
-  const list = useMailList(view);
+  const authUser = useAuth().user;
+  // MAIL_V3 (redesign 2026-12): off unless the API says so (and MAIL_V2 is on).
+  const v3 = mailV3On(authUser);
+  const density = useRowDensity();
+  const [conversations, setConversations] = useConversations();
+  const laneName = useLaneName();
+  const [composeDraft, setComposeDraft] = useState<ComposeDraft | null>(null);
+
+  const list = useMailList(view, v3 && conversations);
   const actions = useMailActions(list);
   const { emails, threads, isDemo, needsConnection } = list;
   const readerUndo = useMemo(() => readerUndoFrom(searchParams), [searchParams]);
-  const flags = cleanupFlags(useAuth().user);
+  const flags = cleanupFlags(authUser);
+  const chips = useMemo(() => accountChips(list.inboxes), [list.inboxes]);
   const cleanup = useMailCleanup({ list, setError: actions.setError });
   const readerBatch = useReaderBatch({
     enabled: flags.cleanup,
@@ -211,6 +239,20 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
     actions.setError(null);
     setView((prev) => ({ ...prev, ...patch }));
   };
+
+  // MAIL_V3 (F2 / MD-1): the first visit in this tab opens on the first lane with mail.
+  const setEntryLane = useCallback(
+    (entry: LiveTier) => setView((prev) => ({ ...prev, lane: entry })),
+    [setView],
+  );
+  useEntryLane({
+    enabled: v3,
+    skip: listReturn !== null || readerOpen,
+    counts: list.counts,
+    countsLoaded: list.countsLoaded,
+    onLane: setEntryLane,
+  });
+  const nextLane = v3 && filter === "none" && !search ? nextNonEmptyLane(lane, list.counts) : null;
   const clearNarrowing = () => {
     setSearchDraft("");
     changeView({ account: ALL_ACCOUNTS, filter: "none", search: "" });
@@ -325,9 +367,27 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
 
   return (
     <>
-      <ComposeModal open={composeOpen} onClose={() => setComposeOpen(false)} />
+      {v3 ? (
+        <ComposeV3
+          open={composeOpen}
+          facet={account}
+          initial={composeDraft}
+          onClose={() => {
+            setComposeOpen(false);
+            setComposeDraft(null);
+          }}
+          onRestore={(draft) => {
+            setComposeDraft(draft);
+            setComposeOpen(true);
+          }}
+        />
+      ) : (
+        <ComposeModal open={composeOpen} onClose={() => setComposeOpen(false)} />
+      )}
       <div
         ref={rootRef}
+        // MAIL_V3: the density tokens (row heights, controls) follow the row density.
+        data-density={v3 ? density : undefined}
         className={
           pane
             ? "flex flex-col gap-3 pb-6 pt-[18px] phone-landscape:gap-2 phone-landscape:pt-0 [&>*:not(section)]:mx-4"
@@ -350,6 +410,39 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
           onCompose={() => setComposeOpen(true)}
           onSync={() => void actions.sync()}
           onReanalyze={() => void actions.reanalyzeAttachments()}
+          v3={
+            v3
+              ? {
+                  laneControl: (
+                    <LaneSwitcher
+                      value={filter === "threads" ? null : lane}
+                      counts={list.counts}
+                      onChange={(next) => changeView({ lane: next })}
+                      cycleKeys={keyboardTriage && !readerOpen}
+                      disabled={filter === "threads"}
+                    />
+                  ),
+                  moreSection: {
+                    id: "v3",
+                    items: [
+                      {
+                        id: "conversations",
+                        label: t("mailV3.more.conversations"),
+                        kind: "checkbox",
+                        checked: conversations,
+                        onSelect: () => setConversations(!conversations),
+                      },
+                      {
+                        id: "sync",
+                        label: actions.busy === "sync" ? t("common.syncing") : t("common.syncNow"),
+                        disabled: actions.busy === "sync" || isDemo,
+                        onSelect: () => void actions.sync(),
+                      },
+                    ],
+                  },
+                }
+              : null
+          }
           cleanup={
             flags.cleanup
               ? {
@@ -413,7 +506,19 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
           ) : list.failed ? (
             <MailListError onRetry={list.retry} />
           ) : rowCount === 0 ? (
-            <MailListEmpty view={view} onClear={clearNarrowing} />
+            <MailListEmpty
+              view={view}
+              onClear={clearNarrowing}
+              next={
+                nextLane && {
+                  label: t("mailV3.empty.next", {
+                    lane: laneName(nextLane.lane),
+                    count: String(nextLane.count),
+                  }),
+                  onGo: () => changeView({ lane: nextLane.lane }),
+                }
+              }
+            />
           ) : (
             <>
               {filter === "threads" ? (
@@ -427,6 +532,7 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
                   cursorId={pane?.selectedId ?? cursorId}
                   compact={Boolean(pane)}
                   pickedIds={pickedIds}
+                  v3={v3 ? { density, chips } : null}
                   readOnly={isDemo}
                   busy={busy}
                   onArchive={(email) => archive([email])}
