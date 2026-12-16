@@ -57,7 +57,8 @@ const PERSONAL = { provider: "GOOGLE", sourceAccountId: null };
 
 /**
  * The Calendar artboard's days, relative to `now`'s KST day: busy three and two
- * days before, today (five events, one conflict) and tomorrow; the day before is free.
+ * days before, today (five events, one conflict) and tomorrow (with an
+ * invitation); the day before is free.
  */
 export function mockWeekEvents(now: number): CalendarEventWire[] {
   const ev = (
@@ -102,6 +103,11 @@ export function mockWeekEvents(now: number): CalendarEventWire[] {
     ev("evt-1on1", 0, "14:30", "15:00", "하은 님 1:1", WORK),
     ev("evt-doctor", 1, "10:30", "11:30", "병원 예약", PERSONAL, { location: "연세정형외과" }),
     ev("evt-dinner", 1, "18:30", "20:00", "가족 저녁", ICLOUD),
+    // An invitation on the primary Google calendar: the one event that takes an
+    // answer (GET/POST /api/calendar/:id/rsvp in routes-hub.ts).
+    ev("evt-offsite", 1, "15:00", "16:00", "분기 오프사이트 킥오프", PERSONAL, {
+      location: "판교 본사 3층",
+    }),
   ];
 }
 

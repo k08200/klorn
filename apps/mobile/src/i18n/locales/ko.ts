@@ -483,6 +483,18 @@ export const ko: Messages = {
   "calendar.detail.readOnly":
     "{source}의 일정이에요. 바꾸려면 그 캘린더에서 바꿔 주세요. Klorn은 보여 주기만 해요.",
   "calendar.detail.readOnlyShort": "보기 전용",
+  "calendar.rsvp.title": "참석하시나요?",
+  "calendar.rsvp.accepted": "참석",
+  "calendar.rsvp.tentative": "미정",
+  "calendar.rsvp.declined": "불참",
+  "calendar.rsvp.confirmDecline": "초대 거절하기",
+  "calendar.rsvp.cancel": "취소",
+  "calendar.rsvp.saving": "저장 중…",
+  "calendar.rsvp.note": "내 응답만 바뀌어요. Klorn은 아무에게도 메일을 보내지 않아요.",
+  "calendar.rsvp.confirmNote":
+    "거절하면 이 일정이 캘린더 목록에서 빠질 수 있어요. 한 번 더 누르면 거절해요.",
+  "calendar.rsvp.current": "{answer}(으)로 답했어요. 언제든 바꿀 수 있어요.",
+  "calendar.rsvp.failed": "응답을 저장하지 못했어요. 다시 시도해 주세요.",
   "calendar.new.title": "새 일정",
   "calendar.new.quick": "말로 적기",
   "calendar.new.quickPlaceholder": "예) 내일 12시 반 민지와 점심",
