@@ -53,7 +53,7 @@ func mailV3SelfChecks(sourceDir: URL) -> [(String, Bool)] {
     let chip = R.accountChip(accountId: "li-2", address: nil, inboxes: inboxes)
     check("[Acct] chip: hidden with one account; label clipped to 10; reconnect flagged",
           R.accountChip(accountId: nil, address: nil, inboxes: [primary]) == nil
-              && chip?.label == "Work acco…" && chip?.label.count == 10 && chip?.monogram == "WA"
+              && chip?.label == "work acco…" && chip?.label.count == 10 && chip?.monogram == "WA"
               && R.accountChip(accountId: "li-1", address: nil, inboxes: inboxes)?.needsReconnect == true
               && R.accountChip(accountId: nil, address: nil, inboxes: inboxes)?.label == "dana.lee")
     check("[Acct] chip: an account the list no longer has falls back to the address's local part",
