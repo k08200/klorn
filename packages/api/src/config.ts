@@ -351,8 +351,8 @@ export function bulkUnsubscribeOpenTo(userId: string): boolean {
 // (repo doctrine). While off: /send refuses a non-empty cc or bcc with a 400
 // and stays the one-recipient send it was, and /recipients and /:id/forward
 // answer Fastify's default 404 (darkRouteGate), so the apps hide them.
-// "cohort" limits all of them to ROLLOUT_COHORT_USER_IDS. Read at request time, so a flip needs no
-// redeploy.
+// "cohort" limits all of them to ROLLOUT_COHORT_USER_IDS. Read at request
+// time, so a flip needs no redeploy.
 export const COMPOSE_V2_FLAG = "COMPOSE_V2_ENABLED";
 export const COMPOSE_V2_FLAGS = [COMPOSE_V2_FLAG] as const;
 /** Not off: /recipients and /:id/forward exist (who may use them is composeV2OpenTo). */
