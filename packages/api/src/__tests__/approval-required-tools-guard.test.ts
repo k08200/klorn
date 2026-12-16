@@ -88,7 +88,7 @@ describe("calendar changes need per-action approval", () => {
   it("only pim/calendar.ts and the Google provider write calendar events", () => {
     // Google is the only provider Klorn writes to; the others refuse every write.
     // A session's write methods, under any receiver name:
-    expect(filesCalling(/\.\s*(?:createEvent|updateEvent|deleteEvent)\(/)).toEqual([
+    expect(filesCalling(/\.\s*(?:createEvent|updateEvent|deleteEvent|moveEvent)\(/)).toEqual([
       "pim/calendar.ts",
     ]);
     // The Google API's own event writes:
@@ -113,13 +113,16 @@ describe("calendar changes need per-action approval", () => {
     // createUserCalendarEvent, after the user taps Save on that one event.
     // agentcore/receipt-undo.ts deletes only the one event an executed
     // create_event made, after the user taps Undo on that action; its id comes
-    // from the executor's own result.)
+    // from the executor's own result.
+    // routes/calendar-v2-writes.ts is routes/calendar.ts's CALENDAR_V2 branch:
+    // the user saving, editing or deleting that one event, its invitations
+    // behind the send_invites ActionReceipt.)
     const callers = sourceFiles()
       .filter(
         ([path, text]) =>
           path !== "pim/calendar.ts" &&
           /calendar\.js["']/.test(text) &&
-          /\b(?:createEvent|updateEvent|deleteEvent)\b/.test(text),
+          /\b(?:createEvent|updateEvent|deleteEvent)(?:InCalendar)?\b/.test(text),
       )
       .map(([path]) => path)
       .sort();
@@ -127,6 +130,7 @@ describe("calendar changes need per-action approval", () => {
     expect(callers).toEqual([
       "agentcore/receipt-undo.ts",
       "agentcore/tool-executor.ts",
+      "routes/calendar-v2-writes.ts",
       "routes/calendar.ts",
     ]);
   });

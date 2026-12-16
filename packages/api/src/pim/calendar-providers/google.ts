@@ -34,6 +34,7 @@ import type {
   CancelledEventsQuery,
   CancelledEventsResult,
   PersonFreeBusy,
+  ProviderCalendar,
   ProviderCalendarEvent,
 } from "./types.js";
 
@@ -315,8 +316,9 @@ async function createEventVia(
   input: CalendarCreateInput,
 ): Promise<CalendarEventWritten> {
   const attendees = input.attendees ?? [];
+  const sendUpdates = input.sendUpdates ?? (attendees.length > 0 ? "all" : undefined);
   const res = await api.events.insert({
-    calendarId: PRIMARY_CALENDAR_ID,
+    calendarId: input.calendarId ?? PRIMARY_CALENDAR_ID,
     requestBody: {
       summary: input.summary,
       description: input.description || "",
@@ -339,7 +341,8 @@ async function createEventVia(
     },
     // Invitations go out only when the human-approved draft carries
     // attendees (team mode P2) - the assistant's tool path never passes them.
-    ...(attendees.length > 0 ? { sendUpdates: "all" as const } : {}),
+    // A CALENDAR_V2 write says so itself: "none" adds the guests silently.
+    ...(sendUpdates ? { sendUpdates } : {}),
   });
   // Canonical timestamps come back from Google's response - these are the
   // values Google actually stored, after applying its own offset/timeZone
@@ -364,9 +367,85 @@ async function updateEventVia(
           timeZone: patch.timeZone,
         })
       : {}),
+    ...(patch.attendees !== undefined
+      ? { attendees: patch.attendees.map((email) => ({ email })) }
+      : {}),
   };
-  const res = await api.events.patch({ calendarId: PRIMARY_CALENDAR_ID, eventId, requestBody });
+  const res = await api.events.patch({
+    calendarId: patch.calendarId ?? PRIMARY_CALENDAR_ID,
+    eventId,
+    requestBody,
+    ...(patch.sendUpdates ? { sendUpdates: patch.sendUpdates } : {}),
+  });
   return canonicalTimes(res.data);
+}
+
+/** Roles that let the account write events (calendarList `accessRole`). */
+const WRITER_ROLES = new Set(["owner", "writer"]);
+/** A colour as Google gives it: `#rrggbb`; anything else is dropped. */
+const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+
+function hexColor(value: string | null | undefined): string | null {
+  return typeof value === "string" && HEX_COLOR.test(value) ? value.toLowerCase() : null;
+}
+
+/**
+ * The account's calendars with their colours. `writable` needs both a writer
+ * role on the calendar and a grant that may write: a linked account holds
+ * calendar.readonly only, so nothing of it is writable from Klorn.
+ */
+export function toProviderCalendars(
+  items: calendar_v3.Schema$CalendarListEntry[] | undefined,
+  grantMayWrite: boolean,
+): ProviderCalendar[] {
+  const out: ProviderCalendar[] = [];
+  for (const item of items ?? []) {
+    if (!item.id || item.deleted === true) continue;
+    out.push({
+      id: item.id,
+      name: (item.summaryOverride || item.summary || item.id).slice(0, 200),
+      color: hexColor(item.backgroundColor),
+      foregroundColor: hexColor(item.foregroundColor),
+      primary: item.primary === true,
+      timeZone: item.timeZone || null,
+      writable: grantMayWrite && WRITER_ROLES.has(item.accessRole ?? ""),
+    });
+  }
+  return out;
+}
+
+async function listCalendarsVia(
+  api: calendar_v3.Calendar,
+  grantMayWrite: boolean,
+): Promise<ProviderCalendar[]> {
+  const res = await api.calendarList.list({ maxResults: CALENDAR_LIST_PAGE_SIZE });
+  return toProviderCalendars(res.data.items, grantMayWrite);
+}
+
+/** The status of a googleapis (gaxios) error, when it carries one. */
+function googleStatusOf(err: unknown): number | null {
+  if (!err || typeof err !== "object") return null;
+  const direct = (err as { status?: unknown }).status;
+  if (typeof direct === "number") return direct;
+  const code = (err as { code?: unknown }).code;
+  if (typeof code === "number") return code;
+  const nested = (err as { response?: { status?: unknown } }).response?.status;
+  return typeof nested === "number" ? nested : null;
+}
+
+async function hasEventVia(
+  api: calendar_v3.Calendar,
+  calendarId: string,
+  eventId: string,
+): Promise<boolean> {
+  try {
+    const res = await api.events.get({ calendarId, eventId, fields: "id,status" });
+    return res.data.status !== "cancelled";
+  } catch (err) {
+    const status = googleStatusOf(err);
+    if (status === 404 || status === 410) return false;
+    throw err;
+  }
 }
 
 /** Primary-only busy blocks (events.list) for tokens that lack calendar.readonly.
@@ -398,8 +477,15 @@ async function peopleFreeBusyVia(
   return emails.map((email) => toPersonFreeBusy(email, calendars[email]));
 }
 
-/** A session over one already-resolved OAuth client. */
-export function googleSessionFromClient(auth: GoogleAuth): CalendarSession {
+/**
+ * A session over one already-resolved OAuth client. `grantMayWrite` false (a
+ * linked account: calendar.readonly) lists every calendar as not writable.
+ */
+export function googleSessionFromClient(
+  auth: GoogleAuth,
+  options: { grantMayWrite?: boolean } = {},
+): CalendarSession {
+  const grantMayWrite = options.grantMayWrite ?? true;
   // Built per call, not once: constructing the API object is cheap, and it keeps
   // the moment of construction where it always was (after the caller's own
   // validation), which characterisation tests can observe.
@@ -412,8 +498,13 @@ export function googleSessionFromClient(auth: GoogleAuth): CalendarSession {
     listMeetingAttendees: (window) => listMeetingAttendeesVia(api(), window),
     createEvent: (input) => createEventVia(api(), input),
     updateEvent: (eventId, patch) => updateEventVia(api(), eventId, patch),
-    deleteEvent: async (eventId) => {
-      await api().events.delete({ calendarId: PRIMARY_CALENDAR_ID, eventId });
+    deleteEvent: async (eventId, calendarId) => {
+      await api().events.delete({ calendarId: calendarId ?? PRIMARY_CALENDAR_ID, eventId });
+    },
+    listCalendars: () => listCalendarsVia(api(), grantMayWrite),
+    hasEvent: (calendarId, eventId) => hasEventVia(api(), calendarId, eventId),
+    moveEvent: async (eventId, fromCalendarId, toCalendarId) => {
+      await api().events.move({ calendarId: fromCalendarId, eventId, destination: toCalendarId });
     },
     busyBlocks: (window) => freeBusyAcrossCalendars(api(), window),
     primaryBusyBlocks: (window) => primaryBusyVia(api(), window),
@@ -430,6 +521,8 @@ export const googleCalendarActions: CalendarProviderActions = {
   provider: "GOOGLE",
   async connect(account) {
     const auth = await resolveClient(account);
-    return auth ? googleSessionFromClient(auth) : null;
+    return auth
+      ? googleSessionFromClient(auth, { grantMayWrite: account.linkedAccountId === null })
+      : null;
   },
 };

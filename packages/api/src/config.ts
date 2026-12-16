@@ -701,6 +701,31 @@ export function onboardingV2Enabled(): boolean {
 export function laneReadsEnabled(): boolean {
   return mailV2Enabled() || unifiedHomeEnabled();
 }
+// Calendar redesign Phase 0 (docs/design/redesign-2026-12/calendar.md §11).
+// OFF by default (repo doctrine); both take the rollout cohort (flagMode above).
+//   - CALENDAR_V2: GET /api/calendar/calendars and /api/calendar/next, and the
+//     calendarRef / timeZone / attendees / sendInvites fields of POST and PATCH
+//     /api/calendar. While off those routes answer the default 404, even
+//     unauthenticated, and the write routes ignore the new fields as before.
+//   - SCHEDULING_PANEL: POST /api/calendar/freebusy and /suggest-slots (Find a
+//     time) and GET /api/email/:id/scheduling (the mail reader's Schedule panel).
+// Read per call: a flip needs no redeploy.
+export const CALENDAR_V2_FLAG = "CALENDAR_V2";
+export const SCHEDULING_PANEL_FLAG = "SCHEDULING_PANEL";
+export const CALENDAR_V2_FLAGS = [CALENDAR_V2_FLAG] as const;
+export const SCHEDULING_PANEL_FLAGS = [SCHEDULING_PANEL_FLAG] as const;
+export function calendarV2Live(): boolean {
+  return flagMode(CALENDAR_V2_FLAG) !== "off";
+}
+export function calendarV2OpenTo(userId: string): boolean {
+  return featureOpenTo(userId, CALENDAR_V2_FLAGS);
+}
+export function schedulingPanelLive(): boolean {
+  return flagMode(SCHEDULING_PANEL_FLAG) !== "off";
+}
+export function schedulingPanelOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, SCHEDULING_PANEL_FLAGS);
+}
 // MCP write tools — API key permission level and the MCP write set (steps A1
 // and A2a of docs/providers/unified-platform-plan.md). OFF by default (repo
 // doctrine). It gates minting a read-write API key, using one, the MCP-only
