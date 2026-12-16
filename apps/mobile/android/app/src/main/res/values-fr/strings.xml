@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="shortcut_compose">Nouvel e-mail</string>
+    <string name="shortcut_approvals">Approbations</string>
+    <string name="shortcut_search">Rechercher</string>
+</resources>

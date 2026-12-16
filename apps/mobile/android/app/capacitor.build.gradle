@@ -9,6 +9,7 @@ android {
 
 apply from: "../capacitor-cordova-android-plugins/cordova.variables.gradle"
 dependencies {
+    implementation project(':aparajita-capacitor-biometric-auth')
     implementation project(':aparajita-capacitor-secure-storage')
     implementation project(':capacitor-community-speech-recognition')
     implementation project(':capacitor-app')
@@ -22,6 +23,7 @@ dependencies {
     implementation project(':capacitor-share')
     implementation project(':capacitor-splash-screen')
     implementation project(':capawesome-team-capacitor-file-opener')
+    implementation project(':capawesome-capacitor-badge')
     implementation project(':revenuecat-purchases-capacitor')
 
 }

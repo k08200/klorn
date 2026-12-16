@@ -4,7 +4,8 @@
  * through useLayout(); the selected item lives in the route, so rotating,
  * folding or resizing a window re-lays out without losing it.
  */
-import { type CSSProperties, type ReactNode, useCallback, useState } from "react";
+import { type CSSProperties, type ReactNode, useCallback, useEffect, useState } from "react";
+import { searchRequest } from "../app/requests";
 import { SearchSheet } from "../screens/search/SearchSheet";
 import { LayoutContext } from "./LayoutContext";
 import { AssistantFab, NavRail, Sidebar, TabBar } from "./Navigation";
@@ -20,6 +21,14 @@ export function Shell({ plan, children }: { plan: LayoutPlan; children: ReactNod
   // Mounted on first use, then kept, so the app start reads nothing for it.
   const [search, setSearch] = useState<"never" | "open" | "closed">("never");
   const openSearch = useCallback(() => setSearch("open"), []);
+  // The long-press "Search" action (app/QuickActionRelay.tsx).
+  useEffect(() => {
+    const take = () => {
+      if (searchRequest.take()) openSearch();
+    };
+    take();
+    return searchRequest.on(take);
+  }, [openSearch]);
   return (
     <LayoutContext.Provider value={plan}>
       <div

@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="shortcut_compose">写新邮件</string>
+    <string name="shortcut_approvals">待批准</string>
+    <string name="shortcut_search">搜索</string>
+</resources>
