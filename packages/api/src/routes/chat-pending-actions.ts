@@ -9,11 +9,14 @@
  * PendingAction.
  */
 
-import type { ActionStatus } from "@prisma/client";
+import { createHash } from "node:crypto";
+import type { ActionStatus, Prisma } from "@prisma/client";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { claimAndRunOutboxRow, enqueueAction, type OutboxRow } from "../agentcore/action-outbox.js";
 import { resolveActionTarget } from "../agentcore/action-target.js";
 import { PRE_APPROVABLE_TOOLS } from "../agentcore/agent-logic.js";
+import { chatDraftEditOpenTo } from "../agentcore/chat-flags.js";
+import { validateSendProposal } from "../agentcore/chat-mail-send.js";
 import { isRetiredAgentMailTool } from "../agentcore/retired-agent-mail-tools.js";
 import { isUndoProposal } from "../agentcore/undo-proposal.js";
 import { getUserId, requireAuth } from "../auth.js";
@@ -29,6 +32,7 @@ import {
 import { upsertAttentionForPendingAction } from "../judge/attention-mirror.js";
 import { noteReplyIfSent } from "../judge/user-outcome.js";
 import { recipientFromToolArgs, recordFeedback } from "../learning/feedback.js";
+import { chatSendHoldUntil, scheduleHeldChatSend } from "../mail/send-queue.js";
 import { logDbFailure } from "../report-db-failure.js";
 
 /**
@@ -97,6 +101,25 @@ function hasMeaningfulText(value: string | undefined): value is string {
   return typeof value === "string" && value.trim().length > 0;
 }
 
+const draftEditBodySchema = {
+  type: "object",
+  additionalProperties: false,
+  minProperties: 1,
+  properties: {
+    to: { type: "string", maxLength: 2000 },
+    subject: { type: "string", maxLength: 1000 },
+    body: { type: "string", maxLength: 40_000 },
+  },
+} as const;
+
+/** A short digest of a draft's content for the audit trail — never the content itself. */
+function draftDigest(args: { to: string; subject: string; body: string }): string {
+  return createHash("sha256")
+    .update(JSON.stringify([args.to, args.subject, args.body]))
+    .digest("hex")
+    .slice(0, 16);
+}
+
 const pendingActionsQuerySchema = {
   type: "object",
   additionalProperties: false,
@@ -160,7 +183,7 @@ export async function chatRoutes(app: FastifyInstance) {
         conversationId: string;
         status: string;
         toolName: string;
-        toolArgs: string;
+        toolArgs: string | Record<string, unknown> | null;
         reasoning: string | null;
         result: string | null;
         createdAt: Date;
@@ -227,7 +250,7 @@ export async function chatRoutes(app: FastifyInstance) {
         messageId: string;
         status: string;
         toolName: string;
-        toolArgs: string;
+        toolArgs: string | Record<string, unknown> | null;
         reasoning: string | null;
         result: string | null;
         createdAt: Date;
@@ -295,18 +318,14 @@ export async function chatRoutes(app: FastifyInstance) {
 
       // toolArgs is JSONB post-#332 (already parsed), but legacy rows can
       // still be JSON strings.
-      const toolArgs =
-        typeof action.toolArgs === "string" ? JSON.parse(action.toolArgs) : (action.toolArgs ?? {});
-      // Floor: mint the receipt from the bytes the user just approved. It is
-      // persisted on both the PendingAction and the outbox row so a replay
-      // (worker retry) verifies the same payloadHash — the floor survives
-      // deferral. NULL for non-floor actions.
-      const receipt = mintReceiptForToolArgs({
-        toolName: action.toolName,
-        toolArgs,
-        approvedBy: userId,
-        inputHash: "",
-      });
+      const parseArgs = (raw: unknown) => (typeof raw === "string" ? JSON.parse(raw) : (raw ?? {}));
+      let toolArgs = parseArgs(action.toolArgs);
+
+      // Undo send (MAIL_V3, mail/send-queue.ts): a send_email is held for the
+      // user's delay — written due at the end of the hold, run then, and
+      // cancellable until then. null (MAIL_V3 closed: always) = run now, as before.
+      // The receipt above is still minted now and verified at execution.
+      const holdUntil = await chatSendHoldUntil(userId, action.toolName);
 
       // Transactional outbox: claim the PendingAction AND write the execution
       // intent in ONE transaction, so "user approved" and "this must run"
@@ -325,6 +344,26 @@ export async function chatRoutes(app: FastifyInstance) {
           data: { status: "EXECUTED", updatedAt: new Date() },
         });
         if (claim.count === 0) return false;
+        // The draft as claimed: an edit (PATCH, PENDING only) that landed after
+        // the read above is what the user approved, so it is what runs and what
+        // the receipt pins. After the claim no edit can land any more.
+        const claimedRow = (await (
+          tx.pendingAction as unknown as {
+            findUnique: (a: unknown) => Promise<{ toolArgs: unknown } | null>;
+          }
+        ).findUnique({ where: { id: actionId } })) as { toolArgs: unknown } | null;
+        if (claimedRow) toolArgs = parseArgs(claimedRow.toolArgs);
+        // Floor: mint the receipt from the bytes the user just approved — the
+        // final content, edits included. It is persisted on both the
+        // PendingAction and the outbox row so a replay (worker retry) verifies
+        // the same payloadHash — the floor survives deferral. NULL for
+        // non-floor actions.
+        const receipt = mintReceiptForToolArgs({
+          toolName: action.toolName,
+          toolArgs,
+          approvedBy: userId,
+          inputHash: "",
+        });
         await enqueueAction(tx as unknown as Parameters<typeof enqueueAction>[0], {
           pendingActionId: actionId,
           userId,
@@ -332,6 +371,7 @@ export async function chatRoutes(app: FastifyInstance) {
           toolName: action.toolName,
           toolArgs,
           actionReceipt: receipt,
+          ...(holdUntil ? { nextAttemptAt: holdUntil } : {}),
         });
         if (receipt) {
           await (
@@ -383,6 +423,22 @@ export async function chatRoutes(app: FastifyInstance) {
         // Should never happen — just enqueued in the committed txn.
         return { success: true, queued: true, autoAllowed: !!autoAllow };
       }
+      if (holdUntil) {
+        // Held: no inline attempt. It runs when the hold ends (the outbox
+        // worker is the backstop); the completion arrives over the websocket.
+        scheduleHeldChatSend(outboxRow.id, holdUntil);
+        return {
+          success: true,
+          queued: true,
+          held: {
+            held: true,
+            outboxId: outboxRow.id,
+            sendAt: holdUntil.toISOString(),
+            delaySeconds: Math.round((holdUntil.getTime() - Date.now()) / 1000),
+          },
+          autoAllowed: !!autoAllow,
+        };
+      }
       const runStartedAt = new Date();
       const outcome = await claimAndRunOutboxRow({
         ...outboxRow,
@@ -407,6 +463,91 @@ export async function chatRoutes(app: FastifyInstance) {
       }
       // retry | lost — execution is durably queued; the worker will finish it.
       return { success: true, queued: true, autoAllowed: !!autoAllow };
+    },
+  );
+
+  // PATCH /api/chat/pending-actions/:actionId — edit a prepared send before
+  // approving it (CHAT_DRAFT_EDIT_ENABLED). Only a PENDING send_email; the
+  // edited draft is re-validated exactly like the model's proposal, and the
+  // approve route mints the ActionReceipt from the final content. Every edit
+  // leaves an EDITED feedback row (fields changed + content digests, never the
+  // content) as its audit entry.
+  app.patch(
+    "/pending-actions/:actionId",
+    { schema: { params: actionIdParamSchema, body: draftEditBodySchema } },
+    async (request, reply) => {
+      const userId = getUserId(request);
+      if (!chatDraftEditOpenTo(userId)) return reply.code(404).send({ error: "Not found" });
+      const { actionId } = request.params as { actionId: string };
+      const edit = request.body as { to?: string; subject?: string; body?: string };
+
+      const action = await db.pendingAction.findFirst({
+        where: { id: actionId, userId },
+      });
+      if (!action) return reply.code(404).send({ error: "Action not found" });
+      if (action.status !== "PENDING") {
+        return reply.code(409).send({ error: `Action already ${action.status.toLowerCase()}` });
+      }
+      if (action.toolName !== "send_email") {
+        return reply.code(400).send({ error: "Only a prepared email can be edited" });
+      }
+
+      const current = (
+        typeof action.toolArgs === "string" ? JSON.parse(action.toolArgs) : (action.toolArgs ?? {})
+      ) as Record<string, unknown>;
+      const before = {
+        to: typeof current.to === "string" ? current.to : "",
+        subject: typeof current.subject === "string" ? current.subject : "",
+        body: typeof current.body === "string" ? current.body : "",
+      };
+      // Same rules as the model's proposal: bare addresses, one-line subject,
+      // a body, and an in-reply-to that is still the user's own mail.
+      const validation = await validateSendProposal(userId, {
+        ...current,
+        ...(edit.to !== undefined ? { to: edit.to } : {}),
+        ...(edit.subject !== undefined ? { subject: edit.subject } : {}),
+        ...(edit.body !== undefined ? { body: edit.body } : {}),
+      });
+      if (!validation.ok) return reply.code(400).send({ error: validation.error });
+      const { toolArgs, description } = validation.proposal;
+      const changed = (["to", "subject", "body"] as const).filter(
+        (field) => toolArgs[field] !== before[field],
+      );
+
+      if (changed.length > 0) {
+        // Compare-and-swap on PENDING: an approve or reject that claimed the
+        // row first wins, and this edit changes nothing.
+        const written = await db.pendingAction.updateMany({
+          where: { id: actionId, userId, status: "PENDING" },
+          data: {
+            toolArgs: toolArgs as unknown as Prisma.InputJsonValue,
+            reasoning: description,
+          },
+        });
+        if (written.count === 0) {
+          return reply.code(409).send({ error: "Action already processed by another request" });
+        }
+        await recordFeedback({
+          userId,
+          source: "PENDING_ACTION",
+          sourceId: actionId,
+          signal: "EDITED",
+          toolName: action.toolName,
+          recipient: recipientFromToolArgs(toolArgs),
+          threadId: action.conversationId,
+          evidence: JSON.stringify({
+            edited: changed,
+            before: draftDigest(before),
+            after: draftDigest(toolArgs),
+          }),
+        });
+      }
+
+      return {
+        id: actionId,
+        toolArgs,
+        reasoning: changed.length > 0 ? description : action.reasoning,
+      };
     },
   );
 

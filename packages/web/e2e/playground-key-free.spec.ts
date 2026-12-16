@@ -135,7 +135,11 @@ test.describe("playground: key-free is the default door", () => {
     await stubVerdict(page);
     await page.goto("/playground");
 
-    await expect(page.getByText(/No key needed/)).toBeVisible();
+    // Scoped to the form the visitor reads. In CI the DOM once held a second
+    // copy of the note that no role query reaches (outside the accessibility
+    // tree), and an unscoped getByText failed strict mode on it.
+    const form = page.getByRole("region", { name: en["playground.form.label"] });
+    await expect(form.getByText(/No key needed/)).toBeVisible();
     await expect(keyField(page)).toBeHidden();
     await expect(byokToggle(page)).toHaveAttribute("aria-pressed", "false");
 

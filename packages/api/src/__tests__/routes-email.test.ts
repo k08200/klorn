@@ -399,6 +399,7 @@ describe("email routes (demo mode)", () => {
           purpose: null,
           needsReconnect: false,
           provider: "GOOGLE",
+          label: null,
         },
         {
           id: "linked-1",
@@ -407,6 +408,7 @@ describe("email routes (demo mode)", () => {
           purpose: null,
           needsReconnect: false,
           provider: "GOOGLE",
+          label: null,
         },
       ],
       companyDomains: [],
@@ -737,6 +739,7 @@ describe("email routes (demo mode)", () => {
           purpose: null,
           needsReconnect: false,
           provider: "GOOGLE",
+          label: null,
         },
         {
           id: "linked-1",
@@ -745,6 +748,7 @@ describe("email routes (demo mode)", () => {
           purpose: null,
           needsReconnect: false,
           provider: "GOOGLE",
+          label: null,
         },
         {
           id: "linked-2",
@@ -753,6 +757,7 @@ describe("email routes (demo mode)", () => {
           purpose: null,
           needsReconnect: false,
           provider: "NAVER",
+          label: null,
         },
       ]);
       // Flag on → every connected mailbox joins the selector, except the Klorn
@@ -1557,6 +1562,158 @@ describe("POST /api/email/:id/create-tasks — dedup via createTask", () => {
     expect(body.tasks).toHaveLength(1);
     expect(body.skipped).toEqual([]);
     expect(prisma.task.create).toHaveBeenCalledTimes(1);
+    await app.close();
+  });
+});
+
+describe("MAIL_V3 — account labels (A2)", () => {
+  it("parseInboxLabel: trimmed, collapsed, at most 24 characters, no control characters", async () => {
+    const { parseInboxLabel } = await import("../routes/email.js");
+    expect(parseInboxLabel("  Side   project ")).toBe("Side project");
+    expect(parseInboxLabel("")).toBeNull();
+    expect(parseInboxLabel("   ")).toBeNull();
+    expect(parseInboxLabel(null)).toBeNull();
+    expect(parseInboxLabel("x".repeat(24))).toBe("x".repeat(24));
+    expect(parseInboxLabel("x".repeat(25))).toBeUndefined();
+    // Counted in characters, not UTF-16 units: 24 Hangul syllables fit.
+    expect(parseInboxLabel("회".repeat(24))).toBe("회".repeat(24));
+    expect(parseInboxLabel("bad\u0007bell")).toBeUndefined();
+    expect(parseInboxLabel(42)).toBeUndefined();
+  });
+
+  it("PATCH /inboxes/label is the default 404 while MAIL_V3 is closed", async () => {
+    delete process.env.MAIL_V3;
+    const { prisma } = await import("../db.js");
+    vi.mocked(prisma.user.update).mockClear();
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "PATCH",
+      url: "/api/email/inboxes/label",
+      headers: auth(),
+      payload: { inbox: "primary", label: "Home" },
+    });
+    expect(res.statusCode).toBe(404);
+    expect(res.json()).toMatchObject({ error: "Not Found" });
+    expect(prisma.user.update).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it("PATCH /inboxes/label sets the primary's label and a linked inbox's, owner-scoped", async () => {
+    process.env.MAIL_V3 = "true";
+    try {
+      const { prisma } = await import("../db.js");
+      vi.mocked(prisma.user.update).mockClear();
+      const app = await buildApp();
+      const primary = await app.inject({
+        method: "PATCH",
+        url: "/api/email/inboxes/label",
+        headers: auth(),
+        payload: { inbox: "primary", label: " Home " },
+      });
+      expect(primary.statusCode).toBe(200);
+      expect(primary.json()).toEqual({ success: true, inbox: "primary", label: "Home" });
+      expect(prisma.user.update).toHaveBeenCalledWith({
+        where: { id: "user-1" },
+        data: { primaryInboxLabel: "Home" },
+      });
+
+      const updateMany = vi.fn(async () => ({ count: 1 }));
+      (prisma.linkedInboxAccount as unknown as { updateMany: typeof updateMany }).updateMany =
+        updateMany;
+      const linked = await app.inject({
+        method: "PATCH",
+        url: "/api/email/inboxes/label",
+        headers: auth(),
+        payload: { inbox: "li-1", label: null },
+      });
+      expect(linked.statusCode).toBe(200);
+      expect(updateMany).toHaveBeenCalledWith({
+        where: { id: "li-1", userId: "user-1" },
+        data: { label: null },
+      });
+
+      // Another user's inbox: nothing matched under the caller's id → 404.
+      updateMany.mockResolvedValueOnce({ count: 0 });
+      const foreign = await app.inject({
+        method: "PATCH",
+        url: "/api/email/inboxes/label",
+        headers: auth(),
+        payload: { inbox: "li-foreign", label: "Mine" },
+      });
+      expect(foreign.statusCode).toBe(404);
+
+      const tooLong = await app.inject({
+        method: "PATCH",
+        url: "/api/email/inboxes/label",
+        headers: auth(),
+        payload: { inbox: "primary", label: "x".repeat(25) },
+      });
+      expect(tooLong.statusCode).toBe(400);
+      await app.close();
+    } finally {
+      delete process.env.MAIL_V3;
+    }
+  });
+
+  it("GET /inboxes returns each account's label", async () => {
+    const { prisma } = await import("../db.js");
+    const owner = {
+      id: "user-1",
+      email: "primary@example.com",
+      plan: "PRO",
+      role: "USER",
+      primaryInboxLabel: "Home",
+    } as never;
+    vi.mocked(prisma.user.findUnique).mockResolvedValueOnce(owner).mockResolvedValueOnce(owner);
+    vi.mocked(prisma.linkedInboxAccount.findMany).mockResolvedValueOnce([
+      {
+        id: "linked-1",
+        email: "me@work.example",
+        needsReconnect: false,
+        provider: "GOOGLE",
+        label: "Work",
+      },
+    ] as never);
+    const app = await buildApp();
+    const res = await app.inject({ method: "GET", url: "/api/email/inboxes", headers: auth() });
+    expect(res.json().inboxes.map((i: { label: string | null }) => i.label)).toEqual([
+      "Home",
+      "Work",
+    ]);
+    await app.close();
+  });
+});
+
+describe("MAIL_V3 — list search ?q= (A4)", () => {
+  it("refuses q next to the lane-page params instead of dropping either", async () => {
+    process.env.MAIL_V3 = "true";
+    try {
+      const app = await buildApp();
+      for (const extra of ["&tier=PUSH", "&search=x", "&filter=unread", "&hideHandled=1"]) {
+        const res = await app.inject({
+          method: "GET",
+          url: `/api/email?q=lane:push${extra}`,
+          headers: auth(),
+        });
+        expect(res.statusCode).toBe(400);
+        expect(res.json().error).toMatch(/^q cannot be combined/);
+      }
+      await app.close();
+    } finally {
+      delete process.env.MAIL_V3;
+    }
+  });
+
+  it("while MAIL_V3 is closed q is ignored, as an undeclared param was", async () => {
+    delete process.env.MAIL_V3;
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "GET",
+      url: "/api/email?q=lane:push&tier=PUSH",
+      headers: auth(),
+    });
+    expect(res.statusCode).not.toBe(400);
+    expect(res.json().searchIgnored).toBeUndefined();
     await app.close();
   });
 });

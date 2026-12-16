@@ -126,6 +126,9 @@ function tenantIdsBound(): string[] {
     .map((c) => String(c.values[1]));
 }
 
+const deleteUserAndAllData = vi.hoisted(() => vi.fn(async (_id: string) => {}));
+vi.mock("../user-deletion.js", () => ({ deleteUserAndAllData }));
+
 vi.mock("../db.js", () => {
   const prisma = {
     user: {
@@ -313,7 +316,7 @@ vi.mock("../db.js", () => {
     senderTrait: {
       findMany: vi.fn(
         async ({ take, select }: { take?: number; select?: Record<string, boolean> }) =>
-          take === 200 || select?.evidenceText
+          take === 200 || select?.evidenceText || select?.conflictEvidence
             ? [
                 {
                   sender: "vc@fund.com",
@@ -321,11 +324,15 @@ vi.mock("../db.js", () => {
                   factValue: "investor",
                   confidence: 0.9,
                   evidenceText: "we want to invest",
+                  conflictEvidence: "quoted mail text",
                   status: "active",
                   conflictValue: null,
                   observedCount: 2,
                 },
-              ]
+              ].map((row) =>
+                // Behave like Prisma: return only the selected columns.
+                select ? Object.fromEntries(Object.entries(row).filter(([k]) => select[k])) : row,
+              )
             : [],
       ),
     },
@@ -347,6 +354,37 @@ async function buildApp() {
   await app.register(adminRoutes, { prefix: "/api/admin" });
   return app;
 }
+
+describe("DELETE /api/admin/users/:id", () => {
+  beforeEach(() => {
+    delete process.env.ADMIN_EMAILS;
+    deleteUserAndAllData.mockReset().mockResolvedValue(undefined);
+  });
+
+  const remove = (app: Awaited<ReturnType<typeof buildApp>>) =>
+    app.inject({
+      method: "DELETE",
+      url: "/api/admin/users/user-1",
+      headers: { authorization: `Bearer ${ADMIN_TOKEN}` },
+    });
+
+  it("deletes through the shared deletion function", async () => {
+    const app = await buildApp();
+    expect((await remove(app)).statusCode).toBe(204);
+    expect(deleteUserAndAllData).toHaveBeenCalledWith("user-1");
+    await app.close();
+  });
+
+  it("answers 502 with SUBSCRIPTION_CANCEL_FAILED when the subscription could not be cancelled", async () => {
+    const { SubscriptionCancelError } = await import("../billing/cancel-on-account-deletion.js");
+    deleteUserAndAllData.mockRejectedValueOnce(new SubscriptionCancelError());
+    const app = await buildApp();
+    const res = await remove(app);
+    expect(res.statusCode).toBe(502);
+    expect(res.json()).toEqual(new SubscriptionCancelError().responseBody);
+    await app.close();
+  });
+});
 
 describe("admin routes", () => {
   beforeEach(() => {
@@ -1171,7 +1209,7 @@ describe("GET /api/admin/sender-traits — cross-user evidence gate", () => {
   const evidenceCalls = (calls: unknown[][]) =>
     calls.filter(([arg]) => {
       const a = arg as { take?: number; select?: Record<string, boolean> } | undefined;
-      return a?.take === 200 || Boolean(a?.select?.evidenceText);
+      return a?.take === 200;
     });
 
   it("returns metrics but NO evidence rows when userId is absent", async () => {
@@ -1195,7 +1233,7 @@ describe("GET /api/admin/sender-traits — cross-user evidence gate", () => {
   // hex + hyphens, so use a UUID-shaped id here rather than the "user-1" fixture.
   const TRAIT_USER_ID = "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9";
 
-  it("returns that user's evidence rows when an explicit userId is given", async () => {
+  it("returns that user's trait rows WITHOUT mail quotes when an explicit userId is given", async () => {
     const { prisma } = await import("../db.js");
     const app = await buildApp();
     const res = await app.inject({
@@ -1206,9 +1244,16 @@ describe("GET /api/admin/sender-traits — cross-user evidence gate", () => {
     expect(res.statusCode).toBe(200);
     const body = res.json();
     expect(body.traits).toHaveLength(1);
-    expect(body.traits[0].evidenceText).toBe("we want to invest");
+    expect(body.traits[0]).toMatchObject({ sender: "vc@fund.com", factValue: "investor" });
+    // Verbatim mail quotes are never returned to an admin (Limited Use).
+    expect(body.traits[0]).not.toHaveProperty("evidenceText");
+    expect(body.traits[0]).not.toHaveProperty("conflictEvidence");
     const calls = evidenceCalls(vi.mocked(prisma.senderTrait.findMany).mock.calls);
     expect(calls).toHaveLength(1);
+    const select = (calls[0][0] as { select: Record<string, boolean> }).select;
+    expect(select.evidenceText).toBeUndefined();
+    expect(select.conflictEvidence).toBeUndefined();
+    expect(JSON.stringify(body)).not.toContain("we want to invest");
     expect((calls[0][0] as { where: { userId: string } }).where).toEqual({
       userId: TRAIT_USER_ID,
     });

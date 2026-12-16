@@ -32,6 +32,7 @@ import {
   signToken,
   verifyToken,
 } from "../auth.js";
+import { SubscriptionCancelError } from "../billing/cancel-on-account-deletion.js";
 import { requireEntitled } from "../billing/entitlement-guard.js";
 import {
   canConnectNewMailAccount,
@@ -54,6 +55,7 @@ import {
   onboardingV2Enabled,
   rulesDslOpenTo,
   senderBlockOpenTo,
+  shellV3OpenTo,
   slackOpenTo,
   smartActionsOpenTo,
   teamModeEnabled,
@@ -915,6 +917,11 @@ export function authRoutes(app: FastifyInstance) {
           // import: Settings then shows the list and delete only, the routes'
           // way out (routes/kakao-import.ts), so a closed flag traps no chat.
           kakaoImportWayOut: await kakaoImportWayOut(user.id),
+          // Server-driven client flag (SHELL_V3 on top of UNIFIED_HOME,
+          // cohort-aware): the web, Windows and Mac shells switch to the v3
+          // nav, the Assistant panel and Today's "Needs you" only when this is
+          // true — the same answer GET /api/today/needs-you gives this user.
+          shellV3: shellV3OpenTo(user.id),
         },
       });
     } catch {
@@ -1709,11 +1716,24 @@ export function authRoutes(app: FastifyInstance) {
   // and ALL their data (Google restricted-scope review requires a user-facing
   // way to request full deletion). Shares deleteUserAndAllData with the admin
   // route so the deletion is identical and complete. Irreversible.
-  app.delete("/account", { preHandler: requireAuth }, async (request, reply) => {
-    const userId = getUserId(request);
-    await deleteUserAndAllData(userId);
-    return reply.code(204).send();
-  });
+  // Each attempt may call Paddle twice (cancel, then a read), so it gets the
+  // same per-IP ceiling as the other sensitive auth routes, on top of the
+  // app-wide one.
+  app.delete(
+    "/account",
+    { preHandler: requireAuth, config: { rateLimit: { max: 5, timeWindow: "15 minutes" } } },
+    async (request, reply) => {
+      const userId = getUserId(request);
+      try {
+        await deleteUserAndAllData(userId);
+      } catch (err) {
+        // The subscription still renews, so the account was kept: say so.
+        if (err instanceof SubscriptionCancelError) return reply.code(502).send(err.responseBody);
+        throw err;
+      }
+      return reply.code(204).send();
+    },
+  );
 
   // GET /api/auth/google/linked-calendars — list the user's linked secondary
   // calendar accounts (never returns tokens — id + email + connectedAt only).

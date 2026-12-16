@@ -313,6 +313,20 @@ export function deviceCalendarEnabled(): boolean {
     (process.env.DEVICE_CALENDAR_ENABLED ?? "").trim().toLowerCase(),
   );
 }
+// Cancelling a Paddle subscription whose Klorn account no longer exists
+// (billing/cancel-orphan-subscription.ts) — OFF by default (repo doctrine).
+// The webhook cannot tell an account this deployment deleted from one its
+// database never held: a staging or restored database receiving live Paddle
+// events, or a second deployment on the same Paddle account, would cancel
+// real subscribers at once. Turn it on only where the database is the source
+// of truth for the live Paddle account. While OFF such an event is reported
+// (orphanCancel: "off") and nothing is cancelled. Read at request time with
+// the same lenient truthy parse.
+export function paddleCancelOrphansEnabled(): boolean {
+  return ["true", "1", "yes", "on"].includes(
+    (process.env.PADDLE_CANCEL_ORPHANS_ENABLED ?? "").trim().toLowerCase(),
+  );
+}
 // Subscriptions: the per-sender, per-account bulk unsubscriber (Mail →
 // Subscriptions). OFF by default (repo doctrine). Takes the rollout cohort
 // (flagMode below; docs/design/mail-cleanup-actions.md, PR5): `cohort` opens the
@@ -983,6 +997,23 @@ export function kakaoImportLive(): boolean {
 }
 export function kakaoImportOpenTo(userId: string): boolean {
   return featureOpenTo(userId, KAKAO_IMPORT_FLAGS);
+}
+
+// Shell v3 (docs/design/redesign-2026-12/shell-ia.md §11): the web / Windows
+// shell with Today · Mail · Calendar, the Assistant as a right-side panel, and
+// Today's "Needs you" list with its one number (GET /api/today/needs-you). OFF
+// by default (repo doctrine). It only means something on top of UNIFIED_HOME,
+// so it is open to nobody while UNIFIED_HOME is off. `cohort` opens it only to
+// ROLLOUT_COHORT_USER_IDS (the founder first, shell-ia.md rollout step 4).
+// While closed /api/today/needs-you answers the default 404 and `/me` reports
+// `user.shellV3: false`. Read per call: a flip needs no redeploy.
+export const SHELL_V3_FLAG = "SHELL_V3";
+export const SHELL_V3_FLAGS = [SHELL_V3_FLAG] as const;
+export function shellV3Live(): boolean {
+  return unifiedHomeEnabled() && flagMode(SHELL_V3_FLAG) !== "off";
+}
+export function shellV3OpenTo(userId: string): boolean {
+  return unifiedHomeEnabled() && featureOpenTo(userId, SHELL_V3_FLAGS);
 }
 
 export function appleLoginEnabled(): boolean {

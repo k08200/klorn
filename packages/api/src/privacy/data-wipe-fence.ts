@@ -133,6 +133,8 @@ export const FENCED_MODELS = [
   "EmailRule",
   "PendingAction",
   "ActionOutbox",
+  // Undo send (MAIL_V3): a message held for its undo window, with its content.
+  "HeldSend",
   "AgentLog",
   "McpWriteAudit",
   // What the user was told.

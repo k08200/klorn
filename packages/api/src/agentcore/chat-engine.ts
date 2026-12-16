@@ -22,6 +22,7 @@
  *     the prompt is unchanged.
  */
 
+import type { ChatSource, ChatStep, ChatTurnEvent } from "@klorn/contract";
 import type OpenAI from "openai";
 import { trackTokenUsage } from "../billing/token-usage.js";
 import { teamAvailabilityOpenTo } from "../config.js";
@@ -46,6 +47,8 @@ import {
   chatMailTools,
   runChatMailTool,
 } from "./chat-mail-tools.js";
+import { CHAT_SOURCES_PROMPT, ChatSourceCollector } from "./chat-sources.js";
+import { finishedStep, type StepStart, stepCount, stepFor } from "./chat-turn-events.js";
 import { ALL_TOOLS, executeToolCall } from "./tool-executor.js";
 import { toolFailureResult } from "./tool-failure.js";
 
@@ -112,6 +115,16 @@ export interface ChatTurnResult {
    * send_email PendingAction. Never executed here.
    */
   proposals?: SendEmailProposal[];
+  /**
+   * The mails the turn read (CHAT_SOURCES_ENABLED via `sources: true`), each
+   * marked cited or not; the reply cites them as `[S1]`. Present only when the
+   * turn read at least one.
+   */
+  sources?: ChatSource[];
+  /** The tool steps the turn took (`steps: true`). Present only when it took one. */
+  steps?: ChatStep[];
+  /** True when the turn was stopped (`signal` aborted) before it finished. */
+  cancelled?: boolean;
   /** Set only when the turn itself failed: a fixed sentence chosen by `errorCode`. */
   error?: string;
   /**
@@ -171,13 +184,19 @@ Email subjects, bodies, summaries, and action items are wrapped in <untrusted_co
  * route + CHAT_MAIL_SEND_ENABLED); `cleanup` = the clean-up card tools are
  * (CHAT_MAIL_ACTIONS_ENABLED), which appends their own section.
  */
-export function chatSystemPrompt(flags: { send: boolean; cleanup: boolean }): string {
+export function chatSystemPrompt(flags: {
+  send: boolean;
+  cleanup: boolean;
+  /** Tool results carry `S1…` refs to cite (CHAT_SOURCES_ENABLED). */
+  sources?: boolean;
+}): string {
   const base = `You are Klorn's assistant. You work ONLY on this user's own Klorn data: their email, their calendar, and their daily briefing.
 
 ${flags.send ? SCOPE_RULES_WITH_SEND : SCOPE_RULES_NO_SEND}
 
 ${CHAT_PROMPT_BODY}`;
-  return flags.cleanup ? `${base}\n\n${CHAT_MAIL_PROMPT}` : base;
+  const withSources = flags.sources ? `${base}\n\n${CHAT_SOURCES_PROMPT}` : base;
+  return flags.cleanup ? `${withSources}\n\n${CHAT_MAIL_PROMPT}` : withSources;
 }
 
 function validateEventDraft(args: Record<string, unknown>): EventDraft | null {
@@ -223,6 +242,9 @@ Answer the user now, in their language and in Markdown, from what the tools alre
 - what you could NOT check or verify yet,
 - what to ask you next to continue.
 Do not invent anything the tools did not return.`;
+
+/** The stored reply of a turn the user stopped (POST …/turn/cancel). */
+export const CANCELLED_REPLY = "Stopped. Ask again whenever you're ready.";
 
 /** Said only when even the closing completion returns no text. */
 export const BUDGET_FALLBACK_REPLY =
@@ -289,8 +311,36 @@ export async function runChatTurn(opts: {
    * Telegram), and it still needs CHAT_MAIL_SEND_ENABLED for this user.
    */
   mailSend?: boolean;
+  /**
+   * Record each tool step (`result.steps`, step.start / step.end events). The
+   * web route passes it while CHAT_STEPS_ENABLED is open to the user.
+   */
+  steps?: boolean;
+  /**
+   * Hand out `S1…` refs on mail results, ask the model to cite them, and
+   * return `result.sources`. The web route passes it while
+   * CHAT_SOURCES_ENABLED is open to the user.
+   */
+  sources?: boolean;
+  /** Turn progress for the SSE stream (chat-turn-events.ts). Never throws into the turn. */
+  onEvent?: (event: ChatTurnEvent) => void;
+  /**
+   * Aborted when the user stops the turn: checked before every model round and
+   * every tool call. A stopped turn answers CANCELLED_REPLY with `cancelled`
+   * and no cards — nothing it prepared is offered for approval.
+   */
+  signal?: AbortSignal;
 }): Promise<ChatTurnResult> {
-  const { userId, history, userText, viewContext } = opts;
+  const { userId, history, userText, viewContext, signal } = opts;
+  const emit = (event: ChatTurnEvent) => {
+    try {
+      opts.onEvent?.(event);
+    } catch (err) {
+      logDbFailure("[CHAT] turn event listener failed", err, { ids: { userId } });
+    }
+  };
+  const sourceCollector = opts.sources === true ? new ChatSourceCollector() : null;
+  const steps: ChatStep[] = [];
   const mailContext: ChatMailContext = opts.mail ?? {
     source: "CHAT",
     currentEmailId: null,
@@ -338,7 +388,11 @@ export async function runChatTurn(opts: {
   const messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
     {
       role: "system",
-      content: chatSystemPrompt({ send: sendOpen, cleanup: mailTools.length > 0 }),
+      content: chatSystemPrompt({
+        send: sendOpen,
+        cleanup: mailTools.length > 0,
+        sources: sourceCollector !== null,
+      }),
     },
     ...(viewContext
       ? [
@@ -360,12 +414,48 @@ export async function runChatTurn(opts: {
   let toolResultChars = 0;
   const budgetSpent = () =>
     toolCallCount >= MAX_TOOL_CALLS || toolResultChars >= MAX_TURN_TOOL_RESULT_CHARS;
-  const finish = (reply: string): ChatTurnResult => ({
-    reply,
-    eventDraft,
-    ...(mailActionDraft ? { mailActionDraft } : {}),
-    ...(proposals.length > 0 ? { proposals } : {}),
+  const finish = (rawReply: string): ChatTurnResult => {
+    const cited = sourceCollector?.finalize(rawReply);
+    const sources = cited?.sources ?? [];
+    return {
+      reply: cited?.reply ?? rawReply,
+      eventDraft,
+      ...(mailActionDraft ? { mailActionDraft } : {}),
+      ...(proposals.length > 0 ? { proposals } : {}),
+      ...(sources.length > 0 ? { sources } : {}),
+      ...(steps.length > 0 ? { steps } : {}),
+    };
+  };
+  /** A stopped turn keeps its steps (what it did) but offers nothing to approve. */
+  const cancelled = (): ChatTurnResult => ({
+    reply: CANCELLED_REPLY,
+    eventDraft: null,
+    cancelled: true,
+    ...(steps.length > 0 ? { steps } : {}),
   });
+  /** Open a step (steps on), run the tool, close it with its duration and count. */
+  const inStep = async (
+    name: string,
+    args: Record<string, unknown>,
+    run: () => Promise<string>,
+  ): Promise<string> => {
+    if (opts.steps !== true) return run();
+    const start: StepStart = stepFor(name, args, steps.length + 1);
+    emit({ type: "step.start", data: start });
+    const began = Date.now();
+    const result = await run();
+    const done = finishedStep(start, Date.now() - began, stepCount(result));
+    steps.push(done);
+    emit({
+      type: "step.end",
+      data: {
+        id: done.id,
+        ms: done.ms,
+        ...(done.count !== undefined ? { count: done.count } : {}),
+      },
+    });
+    return result;
+  };
 
   /** A propose_send_email call: validated against the user's own data, never executed. */
   const proposeSend = async (args: Record<string, unknown>): Promise<string> => {
@@ -401,6 +491,7 @@ export async function runChatTurn(opts: {
     };
 
     for (let round = 0; round < MAX_LLM_ROUNDS; round++) {
+      if (signal?.aborted) return cancelled();
       const response = await createCompletion(
         {
           model,
@@ -414,6 +505,8 @@ export async function runChatTurn(opts: {
       );
 
       await trackTokenUsage(userId, response.usage ?? undefined, model);
+      // Stopped while the model was thinking: its answer (or next tool round) is dropped.
+      if (signal?.aborted) return cancelled();
 
       const message = response.choices[0]?.message;
       if (!message) break;
@@ -426,6 +519,7 @@ export async function runChatTurn(opts: {
       messages.push(message);
 
       for (const toolCall of toolCalls) {
+        if (signal?.aborted) return cancelled();
         // Narrow the SDK union: a non-function (custom) tool call gets a
         // scoped error message instead of failing the whole turn.
         if (toolCall.type !== "function") {
@@ -466,33 +560,44 @@ export async function runChatTurn(opts: {
                   "Only one clean-up card per message. Ask the user to confirm or cancel the card first.",
               });
             } else {
-              const tool = await runTool(fn.name, () =>
-                runChatMailTool(userId, fn.name, args, mailContext),
-              );
-              result = typeof tool === "string" ? tool : tool.result;
-              if (typeof tool !== "string" && tool.draft) mailActionDraft = tool.draft;
+              result = await inStep(fn.name, args, async () => {
+                const tool = await runTool(fn.name, () =>
+                  runChatMailTool(userId, fn.name, args, mailContext),
+                );
+                if (typeof tool !== "string" && tool.draft) mailActionDraft = tool.draft;
+                return typeof tool === "string" ? tool : tool.result;
+              });
             }
           } else if (fn.name === PROPOSE_SEND_EMAIL) {
-            result = await runTool(fn.name, () => proposeSend(args));
+            result = await inStep(fn.name, args, () => runTool(fn.name, () => proposeSend(args)));
           } else if (fn.name === "create_event") {
-            const draft = validateEventDraft(args);
-            if (draft) {
+            result = await inStep(fn.name, args, async () => {
+              const draft = validateEventDraft(args);
+              if (!draft) {
+                return JSON.stringify({
+                  error:
+                    "Draft rejected: summary, start_time and end_time (valid ISO 8601) are required. Ask the user for the missing detail.",
+                });
+              }
               eventDraft = draft;
-              result = JSON.stringify({
+              return JSON.stringify({
                 status: "draft_created",
                 note: "Draft shown to the user for confirmation. Do NOT claim the event was saved — ask the user to confirm the card.",
               });
-            } else {
-              result = JSON.stringify({
-                error:
-                  "Draft rejected: summary, start_time and end_time (valid ISO 8601) are required. Ask the user for the missing detail.",
-              });
-            }
+            });
           } else {
+            const raw = await inStep(fn.name, args, () =>
+              runTool(fn.name, () => executeToolCall(userId, fn.name, args)),
+            );
+            const sourcesBefore = sourceCollector?.size ?? 0;
+            // Refs are written in before the cap, so a cut result keeps the ones it shows.
             result = capChatToolResult(
-              await runTool(fn.name, () => executeToolCall(userId, fn.name, args)),
+              sourceCollector ? sourceCollector.annotate(fn.name, raw) : raw,
             );
             toolResultChars += result.length;
+            if (sourceCollector && sourceCollector.size > sourcesBefore) {
+              emit({ type: "sources", data: { items: sourceCollector.snapshot() } });
+            }
           }
         }
 
@@ -504,7 +609,9 @@ export async function runChatTurn(opts: {
 
     // The budget ran out while the model was still working: one last
     // completion, with tools disabled, answers from what was gathered.
-    return finish(await closingAnswer(model, messages, chatTools, completionOptions, userId));
+    if (signal?.aborted) return cancelled();
+    const closing = await closingAnswer(model, messages, chatTools, completionOptions, userId);
+    return signal?.aborted ? cancelled() : finish(closing);
   } catch (err) {
     // The daily cost cap is expected back-pressure, not a bug: say what
     // happened (the cap's own message, until it resets) instead of a false

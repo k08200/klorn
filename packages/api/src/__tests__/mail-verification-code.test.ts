@@ -1,0 +1,272 @@
+import Fastify, { type FastifyInstance } from "fastify";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { signToken } from "../auth.js";
+import { isVerificationSubject, parseVerificationCode } from "../mail/verification-code.js";
+import { mailPushContent, mailPushPresentation } from "../notify/mail-push-content.js";
+import { formatUrgentEmailBody } from "../notify/notification-format.js";
+
+process.env.PUSH_ALLOWED_ORIGINS = "https://app.klorn.ai";
+
+it("hides the code from standard notification text, summaries, quotes, and structured presentation", () => {
+  const mail = {
+    from: "004219 <login@example.test>",
+    subject: "Your verification code is 004219",
+    summary: "The code is 004219",
+    reason: { text: "004219", quote: "004219", verified: true, quoteIn: "body" as const },
+    allowQuote: true,
+    language: "en",
+  };
+  expect(
+    JSON.stringify([
+      mailPushContent(mail),
+      mailPushPresentation({ ...mail, lane: "PUSH" }),
+      formatUrgentEmailBody([mail]),
+      formatUrgentEmailBody([mail, mail]),
+    ]),
+  ).not.toContain("004219");
+  expect(
+    parseVerificationCode("Hotel booking confirmation code", "Confirmation code is 274815"),
+  ).toBeNull();
+});
+
+const mocks = vi.hoisted(() => ({
+  readMail: vi.fn(),
+  readRecentMail: vi.fn(),
+  readAccounts: vi.fn(),
+  checkGate: vi.fn(),
+}));
+
+vi.mock("../mail/email.js", () => ({
+  sendVerificationEmail: vi.fn(),
+  sendPasswordResetEmail: vi.fn(),
+}));
+vi.mock("../mail/gmail.js", () => ({
+  getAuthUrl: vi.fn(),
+  getLoginAuthUrl: vi.fn(),
+  getAuthedClient: vi.fn(),
+  getGoogleUserInfo: vi.fn(),
+  getOAuth2Client: vi.fn(),
+}));
+vi.mock("../background.js", () => ({
+  getNotifications: vi.fn(),
+  markNotificationRead: vi.fn(),
+  markAllNotificationsRead: vi.fn(),
+  clearNotifications: vi.fn(),
+}));
+vi.mock("../notify/push.js", () => ({
+  getVapidPublicKey: vi.fn(),
+  sendPushNotification: vi.fn(),
+}));
+vi.mock("../notify/push-device.js", () => ({ sendDevicePush: vi.fn() }));
+vi.mock("../notify/push-delivery.js", () => ({
+  recordPushReceipt: vi.fn(),
+  getPushDeliveryStats: vi.fn(),
+}));
+vi.mock("../notify/notification-prefs.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../notify/notification-prefs.js")>()),
+  evaluateNotificationGate: mocks.checkGate,
+}));
+vi.mock("../db.js", () => {
+  const prisma = {
+    emailMessage: { findFirst: mocks.readMail, findMany: mocks.readRecentMail },
+    linkedInboxAccount: { findMany: mocks.readAccounts },
+    user: { findUnique: vi.fn(async () => ({ id: "user-1", plan: "FREE", role: "USER" })) },
+    device: {
+      findUnique: vi.fn(async () => ({ id: "device-1" })),
+      update: vi.fn(async () => ({})),
+    },
+  };
+  return { prisma, db: prisma };
+});
+
+describe("Gmail verification code copy", () => {
+  it("recognizes an English verification subject and extracts an explicitly labeled code", () => {
+    const subject = "Your account verification code";
+    expect(isVerificationSubject(subject)).toBe(true);
+    expect(
+      parseVerificationCode(subject, "Your verification code is 274815. It expires soon."),
+    ).toBe("274815");
+  });
+
+  it("recognizes Korean verification mail and preserves leading zeros", () => {
+    const subject = "로그인 인증번호";
+    expect(isVerificationSubject(subject)).toBe(true);
+    expect(parseVerificationCode(subject, "인증번호는 004219입니다.")).toBe("004219");
+  });
+
+  it("does not mistake an order number in ordinary mail for a verification code", () => {
+    const subject = "Your order confirmation";
+    expect(isVerificationSubject(subject)).toBe(false);
+    expect(parseVerificationCode(subject, "Your order number is 274815.")).toBeNull();
+  });
+
+  it("does not expose a bare invoice number from the signature of a code email", () => {
+    expect(
+      parseVerificationCode("Your verification code", "Need help? Reference 274815."),
+    ).toBeNull();
+  });
+
+  it("refuses ambiguous mail with two different candidate codes", () => {
+    expect(
+      parseVerificationCode(
+        "Your verification code",
+        "Your verification code is 274815. Your verification code is 381902.",
+      ),
+    ).toBeNull();
+  });
+});
+
+const path = "/api/notifications/desktop-verification-codes";
+const userId = "user-1";
+const id = "11111111-2222-4333-8444-555555555555";
+const fixtureCode = "274815";
+const codeURL = `${path}/${id}`;
+const headers = {
+  authorization: `Bearer ${signToken({ userId, email: "fixture@example.test" })}`,
+};
+
+function message(receivedAt: Date) {
+  return {
+    id,
+    userId,
+    gmailId: "19b3456c78abdf",
+    linkedInboxAccountId: null,
+    isRead: false,
+    labels: ["INBOX", "UNREAD"],
+    subject: "Your verification code",
+    snippet: `Your verification code is ${fixtureCode}.`,
+    body: null,
+    receivedAt,
+    createdAt: receivedAt,
+  };
+}
+
+interface MailQuery {
+  where: {
+    userId?: string;
+    id?: string;
+    receivedAt?: { gt?: Date; gte?: Date };
+    OR?: Array<{ linkedInboxAccountId: null | { in: string[] } }>;
+    labels?: { has: string };
+    NOT?: { labels: { hasSome: string[] } };
+  };
+}
+
+type FixtureMail = Omit<ReturnType<typeof message>, "linkedInboxAccountId"> & {
+  linkedInboxAccountId: string | null;
+};
+
+function matchingMail({ where }: MailQuery, row: FixtureMail) {
+  if (where.userId !== row.userId || (where.id !== undefined && where.id !== row.id)) return null;
+  if (where.receivedAt?.gt && row.receivedAt <= where.receivedAt.gt) return null;
+  if (where.receivedAt?.gte && row.receivedAt < where.receivedAt.gte) return null;
+  if (where.labels && !row.labels.includes(where.labels.has)) return null;
+  if (where.NOT?.labels.hasSome.some((label) => row.labels.includes(label))) return null;
+  const account = row.linkedInboxAccountId;
+  if (
+    where.OR &&
+    !where.OR.some(({ linkedInboxAccountId }) =>
+      linkedInboxAccountId === null
+        ? account === null
+        : account !== null && linkedInboxAccountId.in.includes(account),
+    )
+  )
+    return null;
+  return row;
+}
+
+describe("authenticated desktop code routes", () => {
+  let app: FastifyInstance;
+
+  beforeEach(async () => {
+    vi.resetAllMocks();
+    mocks.checkGate.mockResolvedValue({ allowed: true });
+    mocks.readAccounts.mockResolvedValue([]);
+    const row = message(new Date());
+    mocks.readMail.mockImplementation(async (query: MailQuery) => matchingMail(query, row));
+    mocks.readRecentMail.mockImplementation(async (query: MailQuery) =>
+      matchingMail(query, row) ? [row] : [],
+    );
+    const { notificationRoutes } = await import("../routes/notifications.js");
+    app = Fastify();
+    await app.register(notificationRoutes, { prefix: "/api/notifications" });
+  });
+
+  afterEach(async () => {
+    await app?.close();
+  });
+
+  it("sends only opaque identity and expiry to notification discovery", async () => {
+    const response = await app.inject({ method: "GET", url: path, headers });
+    expect(response.statusCode).toBe(200);
+    expect(response.body).not.toContain(fixtureCode);
+    expect(response.json()).toEqual({ items: [{ id, expiresAt: expect.any(String) }] });
+    expect(mocks.checkGate).toHaveBeenCalledWith(userId, "email_urgent", expect.any(Date));
+    expect(mocks.readRecentMail).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ userId, isRead: false }) }),
+    );
+  });
+
+  it("discovery respects quiet hours and does not read the user's mail", async () => {
+    mocks.checkGate.mockResolvedValueOnce({ allowed: false, reason: "quiet_hours" });
+    const response = await app.inject({ method: "GET", url: path, headers });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ items: [] });
+    expect(mocks.readRecentMail).not.toHaveBeenCalled();
+  });
+
+  it("returns the code only on the authenticated copy request and forbids caching", async () => {
+    const response = await app.inject({ method: "POST", url: codeURL, headers });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ code: fixtureCode });
+    expect(response.headers["cache-control"]).toContain("no-store");
+    expect(mocks.readMail).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ id, userId }) }),
+    );
+  });
+
+  it("does not reveal an expired code", async () => {
+    const old = message(new Date(Date.now() - 181_000));
+    mocks.readMail.mockImplementation(async (query: MailQuery) => matchingMail(query, old));
+    const response = await app.inject({ method: "POST", url: codeURL, headers });
+    expect(response.statusCode).toBe(404);
+    expect(response.body).not.toContain(fixtureCode);
+  });
+
+  it("only accepts an inbox message from a Gmail account owned by the caller", async () => {
+    const linked = { ...message(new Date()), linkedInboxAccountId: "linked-gmail-1" };
+    mocks.readMail.mockImplementation(async (query: MailQuery) => matchingMail(query, linked));
+    const noLinkedGmail = await app.inject({ method: "POST", url: codeURL, headers });
+    expect(noLinkedGmail.statusCode).toBe(404);
+    expect(mocks.readAccounts).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ userId, provider: "GOOGLE" }) }),
+    );
+
+    mocks.readAccounts.mockResolvedValue([{ id: "linked-gmail-1" }]);
+    const allowed = await app.inject({ method: "POST", url: codeURL, headers });
+    expect(allowed.json()).toEqual({ code: fixtureCode });
+
+    const spam = { ...linked, labels: [...linked.labels, "SPAM"] };
+    mocks.readMail.mockImplementation(async (query: MailQuery) => matchingMail(query, spam));
+    const blocked = await app.inject({ method: "POST", url: codeURL, headers });
+    expect(blocked.statusCode).toBe(404);
+    expect(blocked.body).not.toContain(fixtureCode);
+  });
+
+  it("does not reveal an unauthenticated or foreign message", async () => {
+    const discovery = await app.inject({ method: "GET", url: path });
+    expect(discovery.statusCode).toBe(401);
+    expect(mocks.readRecentMail).not.toHaveBeenCalled();
+    const unauthorized = await app.inject({ method: "POST", url: codeURL });
+    expect(unauthorized.statusCode).toBe(401);
+    expect(mocks.readMail).not.toHaveBeenCalled();
+    const otherUser = signToken({ userId: "user-2", email: "other@example.test" });
+    const foreign = await app.inject({
+      method: "POST",
+      url: codeURL,
+      headers: { authorization: `Bearer ${otherUser}` },
+    });
+    expect(foreign.statusCode).toBe(404);
+    expect(foreign.body).not.toContain(fixtureCode);
+  });
+});

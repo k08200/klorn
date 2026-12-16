@@ -10,8 +10,18 @@ vi.mock("../db.js", () => ({
     automationConfig: {
       findUnique: vi.fn(),
     },
+    user: {
+      findUnique: vi.fn(),
+    },
   },
 }));
+
+// The plan rule itself is agent-eligibility.ts's (its own tests); here the
+// trigger must ask it, with the effective plan.
+const planHasFeature = vi.hoisted(() => vi.fn());
+vi.mock("../billing/stripe.js", () => ({ planHasFeature }));
+const effectiveTier = vi.hoisted(() => vi.fn());
+vi.mock("../org/effective-tier.js", () => ({ effectiveTier }));
 
 import { runAgentForUser } from "../agentcore/autonomous-agent.js";
 import {
@@ -31,6 +41,10 @@ describe("scheduleAgentForActionableEmail", () => {
       agentMode: "SUGGEST",
       autonomousAgent: true,
     } as never);
+    vi.mocked(prisma.user.findUnique).mockReset();
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({ plan: "PRO", role: "USER" } as never);
+    effectiveTier.mockReset().mockResolvedValue("PRO");
+    planHasFeature.mockReset().mockReturnValue(true);
   });
 
   afterEach(() => {
@@ -165,6 +179,53 @@ describe("scheduleAgentForActionableEmail", () => {
     await flushImmediate();
     await flushImmediate();
     expect(runAgentForUser).toHaveBeenCalledWith("user-a", "SUGGEST");
+  });
+
+  it("does not run the agent when the effective plan lacks it", async () => {
+    effectiveTier.mockResolvedValue("FREE");
+    planHasFeature.mockImplementation((plan: string) => plan !== "FREE");
+
+    scheduleAgentForActionableEmail("user-a", "PUSH");
+    await flushImmediate();
+    await flushImmediate();
+    expect(effectiveTier).toHaveBeenCalledWith({ id: "user-a", plan: "PRO" });
+    expect(runAgentForUser).not.toHaveBeenCalled();
+  });
+
+  it("runs AUTO as SUGGEST when the plan lacks the AUTO mode", async () => {
+    vi.mocked(prisma.automationConfig.findUnique).mockResolvedValue({
+      agentMode: "AUTO",
+      autonomousAgent: true,
+    } as never);
+    planHasFeature.mockImplementation(
+      (_plan: string, feature: string) => feature !== "agent_mode_auto",
+    );
+
+    scheduleAgentForActionableEmail("user-a", "PUSH");
+    await flushImmediate();
+    await flushImmediate();
+    expect(runAgentForUser).toHaveBeenCalledWith("user-a", "SUGGEST");
+  });
+
+  it("keeps AUTO when the plan includes it", async () => {
+    vi.mocked(prisma.automationConfig.findUnique).mockResolvedValue({
+      agentMode: "AUTO",
+      autonomousAgent: true,
+    } as never);
+
+    scheduleAgentForActionableEmail("user-a", "PUSH");
+    await flushImmediate();
+    await flushImmediate();
+    expect(runAgentForUser).toHaveBeenCalledWith("user-a", "AUTO");
+  });
+
+  it("does not run the agent for an account that no longer exists", async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue(null as never);
+
+    scheduleAgentForActionableEmail("user-a", "PUSH");
+    await flushImmediate();
+    await flushImmediate();
+    expect(runAgentForUser).not.toHaveBeenCalled();
   });
 
   it("swallows downstream agent errors so email-sync is never broken by trigger failures", async () => {
