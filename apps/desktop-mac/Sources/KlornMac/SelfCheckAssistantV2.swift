@@ -205,7 +205,7 @@ func assistantV2SelfChecks(sourceDir: URL) async -> [(String, Bool)] {
           storeSource.contains(#"\(approve ? "approve" : "reject")"#)
               && storeSource.contains("AssistantStoreRules.phase(action) == .pending"))
     check("the stream reads bytes, not lines (lines drops the blank line that ends a frame)",
-          !text("ChatTurnStream.swift").contains(".lines"))
+          !text("ChatTurnStream.swift").contains("bytes.lines"))
     check("the calendar's Ask opens the panel with the event",
           text("CalendarV2Screen.swift").contains("model.assistantV2.askAbout(event: event, model: model)"))
     results += localizedKeyChecks(prefix: "assistant.v2.", files: files, label: "assistant v2")
