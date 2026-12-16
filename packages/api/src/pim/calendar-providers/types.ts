@@ -193,7 +193,17 @@ export interface CalendarCreateInput {
   readonly attendees?: readonly string[];
   /** One popup reminder this many minutes before the start; the calendar's default when absent. */
   readonly reminderMinutes?: number;
+  /** The calendar of the account to write to; the account's primary when absent. */
+  readonly calendarId?: string;
+  /**
+   * Whether the provider emails the attendees. Absent keeps the older rule
+   * (invitations exactly when attendees are given); "none" adds them silently.
+   */
+  readonly sendUpdates?: CalendarSendUpdates;
 }
+
+/** Whether a write emails its attendees. */
+export type CalendarSendUpdates = "all" | "none";
 
 /** Both or neither of startTime/endTime - a provider needs a consistent pair. */
 export interface CalendarEventPatch {
@@ -204,6 +214,24 @@ export interface CalendarEventPatch {
   readonly endTime?: string;
   readonly allDay?: boolean;
   readonly timeZone: string;
+  /** Replaces the invitee list when present. */
+  readonly attendees?: readonly string[];
+  /** The calendar the event lives in; the account's primary when absent. */
+  readonly calendarId?: string;
+  /** As on create; absent sends nothing (the provider's default for an edit). */
+  readonly sendUpdates?: CalendarSendUpdates;
+}
+
+/** One calendar of an account, as `listCalendars` reports it. */
+export interface ProviderCalendar {
+  readonly id: string;
+  readonly name: string;
+  readonly color: string | null;
+  readonly foregroundColor: string | null;
+  readonly primary: boolean;
+  readonly timeZone: string | null;
+  /** Klorn can write events to it through this account's grant. */
+  readonly writable: boolean;
 }
 
 /** What the provider stored, after its own offset/zone resolution (the canonical values). */
@@ -271,7 +299,17 @@ export interface CalendarSession {
   listMeetingAttendees?(window: CalendarWindow): Promise<MeetingListing>;
   createEvent(input: CalendarCreateInput): Promise<CalendarEventWritten>;
   updateEvent(eventId: string, patch: CalendarEventPatch): Promise<CalendarEventWritten>;
-  deleteEvent(eventId: string): Promise<void>;
+  /** `calendarId` absent = the account's primary calendar. */
+  deleteEvent(eventId: string, calendarId?: string): Promise<void>;
+  /**
+   * The account's calendars with their colours (calendar redesign Phase 0).
+   * Optional: a provider without it lists none. THROWS on a hard failure.
+   */
+  listCalendars?(): Promise<ProviderCalendar[]>;
+  /** Whether the event exists in that calendar (a 404 / 410 is false). THROWS on other failures. */
+  hasEvent?(calendarId: string, eventId: string): Promise<boolean>;
+  /** Move an event between two calendars of the account. */
+  moveEvent?(eventId: string, fromCalendarId: string, toCalendarId: string): Promise<void>;
   /**
    * Busy blocks across every calendar the account writes to. A 403 means the
    * token predates the calendar.readonly scope; callers may degrade to

@@ -74,6 +74,9 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // bulkUnsubscribeOpenTo(); the user-initiated Subscriptions page
       // (dark-routed while off, cohort-capable since PR5).
       BULK_UNSUBSCRIBE_ENABLED: cohortCapableFlag(env, "BULK_UNSUBSCRIBE_ENABLED"),
+      // Read per request by config.ts composeV2Enabled() and composeV2OpenTo():
+      // Cc / Bcc on /api/email/send and GET /api/email/recipients (dark while off).
+      COMPOSE_V2_ENABLED: cohortCapableFlag(env, "COMPOSE_V2_ENABLED"),
       // Read per call by config.ts listUnsubscribeAllOpenTo and
       // unsubscribeActionsOpenTo (docs/design/mail-cleanup-actions.md, PR5): the
       // IMAP and Outlook List-Unsubscribe headers, /api/email/senders.
@@ -117,6 +120,10 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // Read per request by config.ts kakaoImportLive/kakaoImportOpenTo
       // (routes/kakao-import.ts, /me user.kakaoImport). True for "true" or "cohort".
       KAKAO_IMPORT_ENABLED: cohortCapableFlag(env, "KAKAO_IMPORT_ENABLED"),
+      // Read per request by config.ts shellV3Live/shellV3OpenTo (only on top of
+      // UNIFIED_HOME; routes/today-needs-you.ts, /me user.shellV3). True for
+      // "true" or "cohort".
+      SHELL_V3: cohortCapableFlag(env, "SHELL_V3"),
       // Read per tick by config.ts waitDigestOpenTo (agentcore/proactive-actions.ts):
       // the merged reply-wait reminder in the morning window. True for "true" or "cohort".
       NOTIFY_WAIT_DIGEST: cohortCapableFlag(env, "NOTIFY_WAIT_DIGEST"),

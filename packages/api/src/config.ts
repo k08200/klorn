@@ -345,6 +345,22 @@ export function bulkUnsubscribeEnabled(): boolean {
 export function bulkUnsubscribeOpenTo(userId: string): boolean {
   return featureOpenTo(userId, BULK_UNSUBSCRIBE_FLAGS);
 }
+// Compose v2 (mobile stage 2b): Cc / Bcc on POST /api/email/send and the
+// recipient autocomplete, GET /api/email/recipients. OFF by default (repo
+// doctrine). While off: /send refuses a non-empty cc or bcc with a 400 and
+// stays the one-recipient send it was, and /recipients answers Fastify's
+// default 404 (darkRouteGate), so the apps hide the fields. "cohort" limits
+// both to ROLLOUT_COHORT_USER_IDS. Read at request time, so a flip needs no
+// redeploy.
+export const COMPOSE_V2_FLAG = "COMPOSE_V2_ENABLED";
+export const COMPOSE_V2_FLAGS = [COMPOSE_V2_FLAG] as const;
+/** Not off: the /recipients route exists (who may use it is composeV2OpenTo). */
+export function composeV2Enabled(): boolean {
+  return flagMode(COMPOSE_V2_FLAG) !== "off";
+}
+export function composeV2OpenTo(userId: string): boolean {
+  return featureOpenTo(userId, COMPOSE_V2_FLAGS);
+}
 // The drive: a metadata index of files across sources — step D2 of
 // docs/providers/unified-platform-plan.md. OFF by default (repo doctrine). While
 // off: every /api/drive route answers Fastify's default 404 (darkRouteGate), and
@@ -685,6 +701,31 @@ export function onboardingV2Enabled(): boolean {
 export function laneReadsEnabled(): boolean {
   return mailV2Enabled() || unifiedHomeEnabled();
 }
+// Calendar redesign Phase 0 (docs/design/redesign-2026-12/calendar.md §11).
+// OFF by default (repo doctrine); both take the rollout cohort (flagMode above).
+//   - CALENDAR_V2: GET /api/calendar/calendars and /api/calendar/next, and the
+//     calendarRef / timeZone / attendees / sendInvites fields of POST and PATCH
+//     /api/calendar. While off those routes answer the default 404, even
+//     unauthenticated, and the write routes ignore the new fields as before.
+//   - SCHEDULING_PANEL: POST /api/calendar/freebusy and /suggest-slots (Find a
+//     time) and GET /api/email/:id/scheduling (the mail reader's Schedule panel).
+// Read per call: a flip needs no redeploy.
+export const CALENDAR_V2_FLAG = "CALENDAR_V2";
+export const SCHEDULING_PANEL_FLAG = "SCHEDULING_PANEL";
+export const CALENDAR_V2_FLAGS = [CALENDAR_V2_FLAG] as const;
+export const SCHEDULING_PANEL_FLAGS = [SCHEDULING_PANEL_FLAG] as const;
+export function calendarV2Live(): boolean {
+  return flagMode(CALENDAR_V2_FLAG) !== "off";
+}
+export function calendarV2OpenTo(userId: string): boolean {
+  return featureOpenTo(userId, CALENDAR_V2_FLAGS);
+}
+export function schedulingPanelLive(): boolean {
+  return flagMode(SCHEDULING_PANEL_FLAG) !== "off";
+}
+export function schedulingPanelOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, SCHEDULING_PANEL_FLAGS);
+}
 // MCP write tools — API key permission level and the MCP write set (steps A1
 // and A2a of docs/providers/unified-platform-plan.md). OFF by default (repo
 // doctrine). It gates minting a read-write API key, using one, the MCP-only
@@ -972,6 +1013,23 @@ export function kakaoImportLive(): boolean {
 }
 export function kakaoImportOpenTo(userId: string): boolean {
   return featureOpenTo(userId, KAKAO_IMPORT_FLAGS);
+}
+
+// Shell v3 (docs/design/redesign-2026-12/shell-ia.md §11): the web / Windows
+// shell with Today · Mail · Calendar, the Assistant as a right-side panel, and
+// Today's "Needs you" list with its one number (GET /api/today/needs-you). OFF
+// by default (repo doctrine). It only means something on top of UNIFIED_HOME,
+// so it is open to nobody while UNIFIED_HOME is off. `cohort` opens it only to
+// ROLLOUT_COHORT_USER_IDS (the founder first, shell-ia.md rollout step 4).
+// While closed /api/today/needs-you answers the default 404 and `/me` reports
+// `user.shellV3: false`. Read per call: a flip needs no redeploy.
+export const SHELL_V3_FLAG = "SHELL_V3";
+export const SHELL_V3_FLAGS = [SHELL_V3_FLAG] as const;
+export function shellV3Live(): boolean {
+  return unifiedHomeEnabled() && flagMode(SHELL_V3_FLAG) !== "off";
+}
+export function shellV3OpenTo(userId: string): boolean {
+  return unifiedHomeEnabled() && featureOpenTo(userId, SHELL_V3_FLAGS);
 }
 
 export function appleLoginEnabled(): boolean {

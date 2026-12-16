@@ -622,13 +622,33 @@ export interface SendEmailRequest {
   body: string;
   linkedInboxAccountId?: string | null;
   inReplyToEmailId?: string | null;
+  /**
+   * Extra recipients (COMPOSE_V2_ENABLED), one plain address each. Absent or
+   * empty = the one-recipient send. While the flag is closed to the caller a
+   * non-empty list is 400 (never dropped). Duplicates of `to` or of each other
+   * are removed; at most 20 recipients in all. Bcc never appears in a header.
+   * When present, the receipt's `payloadHash` covers them too.
+   */
+  cc?: string[];
+  bcc?: string[];
+}
+
+/** One suggestion from `GET /api/email/recipients?q=&limit=` (COMPOSE_V2_ENABLED; 404 while off). */
+export interface RecipientSuggestion {
+  name: string | null;
+  address: string;
+}
+
+export interface RecipientsResponse {
+  recipients: RecipientSuggestion[];
 }
 
 /**
  * The deterministic-floor receipt of a user-initiated send, added to the
  * success response of `POST /api/email/send` and `POST /api/email/:id/reply`
  * while MANUAL_SEND_RECEIPTS_ENABLED is on (absent otherwise). `payloadHash` is
- * `sendEmailPayloadHash({ to, subject, body })` (packages/api
+ * `sendEmailPayloadHash({ to, subject, body })` — plus `cc` / `bcc` as sorted,
+ * lowercased lists when the send has them — (packages/api
  * judge/attention-floor.ts, schema `v`) over the bytes the provider received —
  * a client that hashes what its confirm sheet showed gets the same hex. `id` is
  * the server's SendReceipt row. No recipient or content is echoed.

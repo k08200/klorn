@@ -12,10 +12,12 @@ import type { FastifyInstance } from "fastify";
 import { recordEvent } from "../analytics.js";
 import { getUserId, requireAuth } from "../auth.js";
 import { requireEntitled } from "../billing/entitlement-guard.js";
+import { composeV2OpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import { noteEmailOutcome } from "../judge/user-outcome.js";
 import { closeLeftInboxAttention, removeLeftInboxRow } from "../mail/left-inbox.js";
 import { type AnsweredEmail, sendComposedMessage, sendNewMessage } from "../mail/manual-send.js";
+import { checkExtraRecipients } from "../mail/outbound-message.js";
 import { mailActionsFor } from "../mail/providers/dispatch.js";
 import { isImapFamily } from "../mail/providers/error-semantics.js";
 import { logProviderSoftFailure } from "../mail/providers/log-soft-failure.js";
@@ -210,6 +212,29 @@ async function resolveAnsweredEmail(userId: string, value: unknown): Promise<Ans
  * owns (unlinked; the tag has no FK) is not_found, never a silent primary send.
  * Neither a reply nor an account named: the primary inbox, as before.
  */
+/**
+ * The body's cc / bcc (COMPOSE_V2): absent, null or [] = none. While the flag is
+ * closed to the caller a non-empty list is refused, never dropped: a send must
+ * not leave with fewer recipients than the user confirmed. Each address is one
+ * plain address (checkExtraRecipients), deduplicated against To and each other.
+ */
+export function parseExtraRecipients(
+  userId: string,
+  to: string,
+  cc: unknown,
+  bcc: unknown,
+): { cc: string[]; bcc: string[] } | { error: string } {
+  const list = (value: unknown): unknown[] | null =>
+    value === undefined || value === null ? [] : Array.isArray(value) ? value : null;
+  const ccList = list(cc);
+  const bccList = list(bcc);
+  if (!ccList || !bccList) return { error: "cc and bcc must be lists of addresses." };
+  if (ccList.length === 0 && bccList.length === 0) return { cc: [], bcc: [] };
+  if (!composeV2OpenTo(userId)) return { error: "Cc and Bcc are not available yet." };
+  if (typeof to !== "string") return { error: "to must be an address." };
+  return checkExtraRecipients(to, { cc: ccList as string[], bcc: bccList as string[] });
+}
+
 function sendAccountValue(named: unknown, original: AnsweredEmail | null): unknown {
   return named ?? original?.linkedInboxAccountId ?? null;
 }
@@ -245,23 +270,30 @@ export async function registerEmailMutationsRoutes(app: FastifyInstance) {
     },
     async (request, reply) => {
       const uid = getUserId(request);
-      const { to, subject, body, linkedInboxAccountId, inReplyToEmailId } = request.body as {
-        to: string;
-        subject: string;
-        body: string;
-        // Optional: the LinkedInboxAccount to send from (multi-inbox rule —
-        // every mail action threads the account id end to end). "primary" = the
-        // primary inbox. Absent / null = the primary inbox, as before — or, on a
-        // reply (inReplyToEmailId), the inbox the answered mail arrived in.
-        linkedInboxAccountId?: unknown;
-        // Optional: the caller's own EmailMessage this message answers (the web
-        // AI-draft reply). Absent / null = a new message, as before.
-        inReplyToEmailId?: unknown;
-      };
+      const { to, subject, body, linkedInboxAccountId, inReplyToEmailId, cc, bcc } =
+        request.body as {
+          to: string;
+          subject: string;
+          body: string;
+          // Optional (COMPOSE_V2): extra recipients, each one address. Absent or
+          // empty = the one-recipient send this route always was.
+          cc?: unknown;
+          bcc?: unknown;
+          // Optional: the LinkedInboxAccount to send from (multi-inbox rule —
+          // every mail action threads the account id end to end). "primary" = the
+          // primary inbox. Absent / null = the primary inbox, as before — or, on a
+          // reply (inReplyToEmailId), the inbox the answered mail arrived in.
+          linkedInboxAccountId?: unknown;
+          // Optional: the caller's own EmailMessage this message answers (the web
+          // AI-draft reply). Absent / null = a new message, as before.
+          inReplyToEmailId?: unknown;
+        };
 
       if (!to || !subject || !body) {
         return reply.code(400).send({ error: "Missing required fields: to, subject, body" });
       }
+      const extra = parseExtraRecipients(uid, to, cc, bcc);
+      if ("error" in extra) return reply.code(400).send({ error: extra.error });
 
       const answered = await resolveAnsweredEmail(uid, inReplyToEmailId);
       if (answered.kind === "invalid") {
@@ -295,13 +327,29 @@ export async function registerEmailMutationsRoutes(app: FastifyInstance) {
           userId: uid,
           kind: "send",
           linkedInboxAccountId: linkedId,
-          payload: { to, subject, body, originalEmailId: original?.id ?? null },
+          payload: {
+            to,
+            subject,
+            body,
+            originalEmailId: original?.id ?? null,
+            ...(extra.cc.length > 0 ? { cc: extra.cc } : {}),
+            ...(extra.bcc.length > 0 ? { bcc: extra.bcc } : {}),
+          },
           delaySeconds,
         });
         return reply.code(202).send(held);
       }
 
-      const outcome = await sendNewMessage({ userId: uid, to, subject, body, linkedId, original });
+      const outcome = await sendNewMessage({
+        userId: uid,
+        to,
+        subject,
+        body,
+        cc: extra.cc,
+        bcc: extra.bcc,
+        linkedId,
+        original,
+      });
       switch (outcome.kind) {
         case "receipt_unavailable":
           return reply.code(503).send({ error: SEND_RECEIPT_UNAVAILABLE_MESSAGE });
