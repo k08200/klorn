@@ -33,31 +33,43 @@ function cpuMs(run: () => unknown): number {
 }
 
 /**
- * The shortest stretch of CPU time one sample of the doubling check may cover.
- * Windows counts process CPU time in clock ticks (15.625 ms), so a 60-100 ms
- * run reads as anything from 4 to 16 ticks and the fastest of five catches an
- * undercount of the small size: on Windows 11 the large/small ratio of
- * neutralizeMailHtml's linear scan ranged 1.1-4.3 across trials (3 of 8 over
- * the limit), against 1.8-2.8 with samples of 300 ms. Elsewhere the counter is
- * precise to the microsecond and one run is one sample, as before.
+ * How the doubling check reads CPU time on Windows, where two things skew the
+ * process-wide counter (measured on an 8-core Windows 11 machine):
+ *
+ * - It counts in clock ticks (15.625 ms), so a 60-100 ms run reads as 4 to 16
+ *   ticks and the fastest of five catches an undercount of the small size:
+ *   neutralizeMailHtml's large/small ratio ranged 1.1-4.3 across trials. A
+ *   sample there repeats the run until it spans MIN_RATIO_SAMPLE_MS, with one
+ *   reading at each end, and reports the mean (1.8-2.8).
+ * - It bills the background GC threads, whose work grew faster than the input:
+ *   decodeHtmlEntities on "&#x110000;" read 3.5-4.6 process-wide but 2.1-2.5
+ *   on the calling thread. The check is about the scan's own complexity, so
+ *   there it reads the calling thread (process.threadCpuUsage, Node 22.x+).
+ *
+ * Elsewhere one run is one sample on the process-wide counter, as before.
  */
-const MIN_RATIO_SAMPLE_MS = process.platform === "win32" ? 300 : 0;
+const ON_WINDOWS = process.platform === "win32";
+const MIN_RATIO_SAMPLE_MS = ON_WINDOWS ? 300 : 0;
+
+type CpuReading = () => NodeJS.CpuUsage;
+const threadCpuUsage = (process as { threadCpuUsage?: CpuReading }).threadCpuUsage;
+const readRatioCpu: CpuReading =
+  ON_WINDOWS && threadCpuUsage ? () => threadCpuUsage.call(process) : () => process.cpuUsage();
 
 /**
- * cpuMs per run, repeating `run` until one sample spans MIN_RATIO_SAMPLE_MS.
- * Only for expectLinear, whose runs are pure scans of a prepared input:
- * fastestCpuMs callers may count work on every call and get one run a sample.
+ * CPU ms per run for expectLinear, whose runs are pure scans of a prepared
+ * input. fastestCpuMs callers may count work on every call and get one run a
+ * sample, on the process-wide counter.
  */
 function meanCpuMs(run: () => unknown): number {
-  // One reading at each end of the sample, so its tick error is paid once.
-  const start = process.cpuUsage();
+  const start = readRatioCpu();
   let runs = 0;
   let usedMs: number;
   do {
     run();
     runs++;
-    const used = process.cpuUsage(start);
-    usedMs = (used.user + used.system) / MICROS_PER_MS;
+    const now = readRatioCpu();
+    usedMs = (now.user - start.user + now.system - start.system) / MICROS_PER_MS;
   } while (usedMs < MIN_RATIO_SAMPLE_MS);
   return usedMs / runs;
 }
