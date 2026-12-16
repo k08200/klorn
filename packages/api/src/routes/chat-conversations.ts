@@ -28,13 +28,19 @@
 import type {
   ChatConversationListResponse,
   ChatDoneEventData,
+  ChatFeaturesResponse,
   ChatSendMessageResponse,
   ChatTurnEvent,
 } from "@klorn/contract";
 import type { Prisma } from "@prisma/client";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { runChatTurn } from "../agentcore/chat-engine.js";
-import { chatPanelV2OpenTo, chatSourcesOpenTo, chatStepsOpenTo } from "../agentcore/chat-flags.js";
+import {
+  chatDraftEditOpenTo,
+  chatPanelV2OpenTo,
+  chatSourcesOpenTo,
+  chatStepsOpenTo,
+} from "../agentcore/chat-flags.js";
 import { persistSendProposals } from "../agentcore/chat-mail-send.js";
 import { autoTitle } from "../agentcore/chat-title.js";
 import {
@@ -408,6 +414,23 @@ function openEventStream(reply: FastifyReply) {
 export async function chatConversationRoutes(app: FastifyInstance) {
   app.addHook("preHandler", requireAuth);
   app.addHook("preHandler", requireAppAccess);
+
+  /**
+   * Which chat redesign flags are open to the caller, so a client can pick
+   * its surface (the web's Assistant panel, the Mac app) without a build
+   * flag. Read per call, like the routes they gate; every value is false
+   * while its flag is off.
+   */
+  app.get("/features", async (request) => {
+    const userId = getUserId(request);
+    const response: ChatFeaturesResponse = {
+      panelV2: chatPanelV2OpenTo(userId),
+      steps: chatStepsOpenTo(userId),
+      sources: chatSourcesOpenTo(userId),
+      draftEdit: chatDraftEditOpenTo(userId),
+    };
+    return response;
+  });
 
   /**
    * The caller's chat conversations, newest first. `q` searches titles and

@@ -167,3 +167,16 @@ export interface ChatPendingDraftPatchResponse {
   toolArgs: { to: string; subject: string; body: string; in_reply_to_email_id?: string };
   reasoning: string;
 }
+
+/**
+ * GET /api/chat/features: the chat redesign flags open to the caller
+ * (CHAT_PANEL_V2, CHAT_STEPS_ENABLED, CHAT_SOURCES_ENABLED,
+ * CHAT_DRAFT_EDIT_ENABLED). A client that gets a 404 (an older API) treats
+ * every one as off.
+ */
+export interface ChatFeaturesResponse {
+  panelV2: boolean;
+  steps: boolean;
+  sources: boolean;
+  draftEdit: boolean;
+}

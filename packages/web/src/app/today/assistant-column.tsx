@@ -42,7 +42,7 @@ export function AssistantColumn({ className = "" }: { className?: string }) {
 }
 
 /** "It arrives at 08:00", or how to switch it on — never an empty box. */
-function dayOneCopy(
+export function dayOneCopy(
   status: BriefingStatus | null,
   t: (key: string, vars?: Record<string, string>) => string,
 ) {
