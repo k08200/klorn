@@ -7,8 +7,9 @@ import { getUserId, requireAdmin } from "../auth.js";
 import { SubscriptionCancelError } from "../billing/cancel-on-account-deletion.js";
 import { checkGlobalCostGate } from "../billing/cost-guard.js";
 import { getCostTripSnapshot } from "../billing/cost-trip-alert.js";
+import { loadUnitEconomicsReport, MAX_WINDOW_DAYS } from "../billing/llm-unit-economics-query.js";
 import { getUsageSummary } from "../billing/llm-usage.js";
-import { appleLoginEnabled, naverLoginEnabled } from "../config.js";
+import { appleLoginEnabled, llmUnitEconomicsEnabled, naverLoginEnabled } from "../config.js";
 import { db, prisma } from "../db.js";
 import { withTenant } from "../db-tenant.js";
 import type { CalibrationSnapshotPayload } from "../judge/calibration-snapshot.js";
@@ -91,6 +92,12 @@ const waitlistQuerySchema = {
   properties: {
     status: { type: "string", maxLength: 500 },
   },
+} as const;
+
+const llmUnitEconomicsQuerySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: { days: { type: "string", maxLength: 3 } },
 } as const;
 
 const llmUsageQuerySchema = {
@@ -769,6 +776,28 @@ export async function adminRoutes(app: FastifyInstance) {
         return reply.code(400).send({ error: "days must be an integer between 1 and 90" });
       }
       return await getUsageSummary(userId || undefined, sinceDays);
+    },
+  );
+
+  // GET /api/admin/llm-unit-economics — what each feature costs per Free / Pro
+  // user-day and the Pro margin (billing/llm-unit-economics.ts), aggregated in
+  // the database: no user id or mail text in the answer. ?days=1..90 (default
+  // 7), the last complete UTC days. Dark (the default 404) while
+  // LLM_UNIT_ECONOMICS_ENABLED is off.
+  app.get(
+    "/llm-unit-economics",
+    { schema: { querystring: llmUnitEconomicsQuerySchema } },
+    async (request, reply) => {
+      if (!llmUnitEconomicsEnabled()) return reply.callNotFound();
+      const { days } = request.query as { days?: string };
+      const windowDays =
+        days === undefined ? 7 : /^\d{1,3}$/.test(days) ? Number(days) : Number.NaN;
+      if (!Number.isInteger(windowDays) || windowDays < 1 || windowDays > MAX_WINDOW_DAYS) {
+        return reply
+          .code(400)
+          .send({ error: `days must be an integer between 1 and ${MAX_WINDOW_DAYS}` });
+      }
+      return await loadUnitEconomicsReport(windowDays);
     },
   );
 

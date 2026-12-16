@@ -151,6 +151,10 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // and the QUEUE lane sorts by it. Lanes are not touched. True for "true"
       // or "cohort".
       DUE_HORIZON: cohortCapableFlag(env, "DUE_HORIZON"),
+      // Read per call by config.ts llmUnitEconomicsEnabled(): the plan snapshot
+      // on LlmUsageLog, GET /api/admin/llm-unit-economics and the daily
+      // unit-cost alert (billing/llm-unit-economics.ts).
+      LLM_UNIT_ECONOMICS_ENABLED: dynamicFlag(env, "LLM_UNIT_ECONOMICS_ENABLED"),
     },
     configured: {
       GMAIL_PUBSUB_TOPIC: Boolean(env.GMAIL_PUBSUB_TOPIC),
