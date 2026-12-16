@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseVersion, up, upgrade } from "../commands/stack.js";
 import { CliError, UsageError } from "../errors.js";
+import { POSIX_FILE_MODES } from "../lib/file-modes.js";
 import {
   GOOD_ENV,
   HEALTH_OK,
@@ -209,19 +210,24 @@ describe("klorn upgrade", () => {
     expect(h.err.join("\n")).toMatch(/not answering/);
   });
 
-  it("explains the rollback when the version cannot be pinned after migrating", async () => {
-    const s = upgradeStack();
-    const h = harness({ handler: s.handler, fetch: s.fetch, opts: { yes: true } });
-    chmodSync(h.repoRoot, 0o555);
-    try {
-      const err = await upgrade(h.ctx, "0.4.1").catch((e: unknown) => e);
-      expect(err).toBeInstanceOf(CliError);
-      expect(String(err)).toMatch(/could not pin KLORN_VERSION[\s\S]*to roll back/);
-      expect(h.commands().some((c) => c.includes("--force-recreate"))).toBe(false);
-    } finally {
-      chmodSync(h.repoRoot, 0o755);
-    }
-  });
+  // A read-only directory is how this case makes the env-file write fail;
+  // Windows ignores mode bits on directories, so there it cannot fail that way.
+  it.skipIf(!POSIX_FILE_MODES)(
+    "explains the rollback when the version cannot be pinned after migrating",
+    async () => {
+      const s = upgradeStack();
+      const h = harness({ handler: s.handler, fetch: s.fetch, opts: { yes: true } });
+      chmodSync(h.repoRoot, 0o555);
+      try {
+        const err = await upgrade(h.ctx, "0.4.1").catch((e: unknown) => e);
+        expect(err).toBeInstanceOf(CliError);
+        expect(String(err)).toMatch(/could not pin KLORN_VERSION[\s\S]*to roll back/);
+        expect(h.commands().some((c) => c.includes("--force-recreate"))).toBe(false);
+      } finally {
+        chmodSync(h.repoRoot, 0o755);
+      }
+    },
+  );
 
   it("skips the backup with --no-backup", async () => {
     const s = upgradeStack();

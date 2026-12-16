@@ -3,4 +3,12 @@
     <string name="shortcut_compose">Neue E-Mail</string>
     <string name="shortcut_approvals">Freigaben</string>
     <string name="shortcut_search">Suchen</string>
+    <!-- Home screen widget (widget/KlornWidgetProvider) -->
+    <string name="widget_push_label">Dringend</string>
+    <string name="widget_meeting_label">Nächstes Meeting</string>
+    <string name="widget_approvals_label">Freigaben</string>
+    <string name="widget_no_meeting">Heute keins</string>
+    <string name="widget_meeting_now">Läuft</string>
+    <string name="widget_signed_out">Öffne Klorn, um dich anzumelden</string>
+    <string name="widget_description">Dringende E-Mails, nächstes Meeting und Freigaben – nur Zahlen</string>
 </resources>

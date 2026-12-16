@@ -14,9 +14,10 @@
  */
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { posixRelative } from "./helpers/posix-relative.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const srcDir = join(here, "..");
@@ -101,7 +102,7 @@ function blankComments(text: string): string {
 }
 
 const sources = walk(srcDir).map((path) =>
-  source(relative(srcDir, path), readFileSync(path, "utf8")),
+  source(posixRelative(srcDir, path), readFileSync(path, "utf8")),
 );
 
 /** The text of a call's argument list (balanced parentheses), starting at `(`. */

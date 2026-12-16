@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home screen widget (widget/KlornWidgetProvider): the app's light tokens
+     (src/styles/tokens.css: surface-card, ink, ink-mid, lane-push-ink).
+     Ink on surface ≥ 7:1, label ≥ 4.5:1 (WCAG 2.2 AA). -->
+<resources>
+    <color name="widget_surface">#FFFFFF</color>
+    <color name="widget_ink">#0B0D12</color>
+    <color name="widget_ink_mid">#556275</color>
+    <color name="widget_push">#9F1239</color>
+</resources>

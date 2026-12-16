@@ -6,7 +6,7 @@
  */
 
 import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
@@ -16,6 +16,7 @@ import {
   describeClientAddressConfig,
   resolveClientAddressConfig,
 } from "../security/client-address.js";
+import { posixRelative } from "./helpers/posix-relative.js";
 
 type Headers = Record<string, string | string[] | undefined>;
 
@@ -254,7 +255,7 @@ describe("guard: one place derives the client address", () => {
           .map((line, index) => ({ line, index }))
           .filter(({ line }) => !/^\s*(\/\/|\*|\/\*)/.test(line))
           .filter(({ line }) => FORBIDDEN.some((pattern) => pattern.test(line)))
-          .map(({ index }) => `${relative(SRC, path)}:${index + 1}`),
+          .map(({ index }) => `${posixRelative(SRC, path)}:${index + 1}`),
       );
     expect(offenders).toEqual([]);
   });

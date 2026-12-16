@@ -9,10 +9,12 @@
  */
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { posixRelative } from "./helpers/posix-relative.js";
 
-const repoRoot = new URL("../../../../", import.meta.url).pathname;
+const repoRoot = fileURLToPath(new URL("../../../../", import.meta.url));
 
 const SCANNED_DIRS = ["packages/web/src", "website", "apps/desktop-mac/Sources", "apps/mobile/src"];
 const SKIPPED_PATH = /(__tests__|\.test\.|\.spec\.|node_modules|\/build\/|\/dist\/|\.next)/;
@@ -28,7 +30,7 @@ function walk(dir: string): string[] {
   }
   return entries.flatMap((name) => {
     const path = join(dir, name);
-    if (SKIPPED_PATH.test(path)) return [];
+    if (SKIPPED_PATH.test(path.split(sep).join("/"))) return [];
     return statSync(path).isDirectory() ? walk(path) : TEXT_FILE.test(path) ? [path] : [];
   });
 }
@@ -46,14 +48,14 @@ describe("published contact addresses", () => {
     const offenders = publishedFiles().flatMap((file) => {
       const text = readFileSync(file, "utf8");
       return [...text.matchAll(KLORN_ADDRESS)].map(
-        (match) => `${relative(repoRoot, file)}: ${match[0]}`,
+        (match) => `${posixRelative(repoRoot, file)}: ${match[0]}`,
       );
     });
     expect(offenders).toEqual([]);
   });
 
   it("scans the files people read", () => {
-    const scanned = publishedFiles().map((file) => relative(repoRoot, file));
+    const scanned = publishedFiles().map((file) => posixRelative(repoRoot, file));
     expect(scanned).toContain("CODE_OF_CONDUCT.md");
     expect(scanned).toContain("SECURITY.md");
     expect(scanned).toContain("docs/EDITIONS.md");

@@ -13,11 +13,12 @@
  * them in) are leaves for the same reason.
  */
 import { readFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { walk } from "./helpers/catch-sink-scan.js";
+import { posixRelative } from "./helpers/posix-relative.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const srcDir = join(here, "..");
@@ -94,7 +95,7 @@ function runtimeImports(file: string, code: string, known: ReadonlySet<string>):
   return specs
     .filter((spec) => spec.startsWith("."))
     .map((spec) => {
-      const base = relative(srcDir, join(srcDir, dirname(file), spec))
+      const base = posixRelative(srcDir, join(srcDir, dirname(file), spec))
         .split("\\")
         .join("/")
         .replace(/\.js$/, "");
@@ -131,7 +132,7 @@ function cycleThrough(start: string, graph: ReadonlyMap<string, string[]>): stri
 
 function importGraph(): Map<string, string[]> {
   const files = walk(srcDir).map((full) => ({
-    file: relative(srcDir, full).split("\\").join("/"),
+    file: posixRelative(srcDir, full).split("\\").join("/"),
     code: readFileSync(full, "utf8"),
   }));
   const known = new Set(files.map(({ file }) => file));

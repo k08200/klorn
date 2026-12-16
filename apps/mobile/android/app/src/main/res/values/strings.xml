@@ -8,4 +8,12 @@
     <string name="shortcut_compose">New email</string>
     <string name="shortcut_approvals">Approvals</string>
     <string name="shortcut_search">Search</string>
+    <!-- Home screen widget (widget/KlornWidgetProvider) -->
+    <string name="widget_push_label">Urgent</string>
+    <string name="widget_meeting_label">Next meeting</string>
+    <string name="widget_approvals_label">Approvals</string>
+    <string name="widget_no_meeting">None today</string>
+    <string name="widget_meeting_now">Now</string>
+    <string name="widget_signed_out">Open Klorn to sign in</string>
+    <string name="widget_description">Urgent mail, next meeting and approvals — numbers only</string>
 </resources>

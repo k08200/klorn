@@ -23,6 +23,7 @@ import { AppBadge } from "./AppBadge";
 import { AppLockGate } from "./AppLock";
 import { QuickActionRelay } from "./QuickActionRelay";
 import { ThemeProvider } from "./theme";
+import { WidgetSync } from "./WidgetSync";
 
 // Today, Welcome and the Flip cover are first screens and ship in the main
 // chunk. Every other screen is its own chunk, loaded from the bundle on first
@@ -116,6 +117,7 @@ function Root() {
       <StatusNoteHost />
       <LinkRelay />
       <AppBadge />
+      <WidgetSync />
       <QuickActionRelay />
       <PushLayer />
     </>

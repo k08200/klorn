@@ -19,6 +19,7 @@ import {
 import { parseDbSpec } from "../db/target.js";
 import { CliError } from "../errors.js";
 import type { CommandSpec, RunOptions, RunResult } from "../lib/exec.js";
+import { POSIX_FILE_MODES } from "../lib/file-modes.js";
 
 const compose = {
   composeFile: "/srv/klorn/docker-compose.selfhost.yml",
@@ -172,7 +173,7 @@ describe("createPgTools — url", () => {
       PGPASSWORD: "",
     });
     expect(seen?.content).toBe("*:*:*:*:pa\\:ss\n");
-    expect(seen?.mode).toBe(0o600);
+    if (POSIX_FILE_MODES) expect(seen?.mode).toBe(0o600);
     expect(existsSync(seen?.path ?? "")).toBe(false);
   });
 

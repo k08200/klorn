@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { redact, spawnRunner, tail } from "../lib/exec.js";
+import { POSIX_FILE_MODES } from "../lib/file-modes.js";
 
 // These run real (tiny) node children: the runner is the one module that owns
 // child_process, so it is tested against the real thing rather than a mock.
@@ -49,7 +50,7 @@ describe("spawnRunner", () => {
     );
     expect(result.code).toBe(0);
     expect(readFileSync(out, "utf8")).toBe("archive-bytes");
-    expect(statSync(out).mode & 0o777).toBe(0o600);
+    if (POSIX_FILE_MODES) expect(statSync(out).mode & 0o777).toBe(0o600);
   });
 
   it("refuses to overwrite an existing stdout file", async () => {

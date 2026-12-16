@@ -11,5 +11,11 @@
 	     system browser, which needs no entitlement. -->
 	<key>aps-environment</key>
 	<string>development</string>
+	<!-- App Group shared with the home screen widget (KlornWidgets): the app
+	     writes the widget's snapshot there (App/KlornWidgetPlugin.swift). -->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.ai.klorn.app</string>
+	</array>
 </dict>
 </plist>
