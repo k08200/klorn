@@ -19,8 +19,8 @@
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
 		4B1E0C2A2E9F000100000003 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 4B1E0C2A2E9F000100000002 /* PrivacyInfo.xcprivacy */; };
 		A1C0FFEE0000000000000012 /* KlornIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0FFEE0000000000000011 /* KlornIntents.swift */; };
-		A1C0FFEE0000000000000014 /* AppShortcuts.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A1C0FFEE0000000000000013 /* AppShortcuts.xcstrings */; };
 		A1C0FFEE0000000000000016 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A1C0FFEE0000000000000015 /* Localizable.xcstrings */; };
+		A1C0FFEE0000000000000018 /* AppShortcuts.strings in Resources */ = {isa = PBXBuildFile; fileRef = A1C0FFEE0000000000000017 /* AppShortcuts.strings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -39,8 +39,14 @@
 		4B1E0C2A2E9F000100000001 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		4B1E0C2A2E9F000100000002 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		A1C0FFEE0000000000000011 /* KlornIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KlornIntents.swift; sourceTree = "<group>"; };
-		A1C0FFEE0000000000000013 /* AppShortcuts.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = AppShortcuts.xcstrings; sourceTree = "<group>"; };
 		A1C0FFEE0000000000000015 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		A1C0FFEE0000000000000020 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
+		A1C0FFEE0000000000000021 /* ko */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ko; path = ko.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
+		A1C0FFEE0000000000000022 /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
+		A1C0FFEE0000000000000023 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/AppShortcuts.strings"; sourceTree = "<group>"; };
+		A1C0FFEE0000000000000024 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
+		A1C0FFEE0000000000000025 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
+		A1C0FFEE0000000000000026 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -80,7 +86,7 @@
 				A1C0FFEE0000000000000003 /* ShellBridgeViewController.swift */,
 				A1C0FFEE0000000000000001 /* ShellRouteResolver.swift */,
 				A1C0FFEE0000000000000011 /* KlornIntents.swift */,
-				A1C0FFEE0000000000000013 /* AppShortcuts.xcstrings */,
+				A1C0FFEE0000000000000017 /* AppShortcuts.strings */,
 				A1C0FFEE0000000000000015 /* Localizable.xcstrings */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
@@ -172,8 +178,8 @@
 				504EC30D1FED79650016851F /* Main.storyboard in Resources */,
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
 				4B1E0C2A2E9F000100000003 /* PrivacyInfo.xcprivacy in Resources */,
-				A1C0FFEE0000000000000014 /* AppShortcuts.xcstrings in Resources */,
 				A1C0FFEE0000000000000016 /* Localizable.xcstrings in Resources */,
+				A1C0FFEE0000000000000018 /* AppShortcuts.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -194,6 +200,20 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXVariantGroup section */
+		A1C0FFEE0000000000000017 /* AppShortcuts.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				A1C0FFEE0000000000000020 /* en */,
+				A1C0FFEE0000000000000021 /* ko */,
+				A1C0FFEE0000000000000022 /* ja */,
+				A1C0FFEE0000000000000023 /* zh-Hans */,
+				A1C0FFEE0000000000000024 /* es */,
+				A1C0FFEE0000000000000025 /* fr */,
+				A1C0FFEE0000000000000026 /* de */,
+			);
+			name = AppShortcuts.strings;
+			sourceTree = "<group>";
+		};
 		504EC30B1FED79650016851F /* Main.storyboard */ = {
 			isa = PBXVariantGroup;
 			children = (
@@ -408,3 +428,4 @@
 	};
 	rootObject = 504EC2FC1FED79650016851F /* Project object */;
 }
+

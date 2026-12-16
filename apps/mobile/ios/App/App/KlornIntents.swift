@@ -10,7 +10,8 @@ import UIKit
 // aloud and nothing is sent: Siri only opens the right screen, so the app
 // lock and every approval stay in front of any action.
 //
-// Phrases per language: AppShortcuts.xcstrings; titles: Localizable.xcstrings.
+// Phrases per language: <lang>.lproj/AppShortcuts.strings (iOS 15 target;
+// AppShortcuts.xcstrings would need iOS 17); titles: Localizable.xcstrings.
 
 @available(iOS 16.0, *)
 enum KlornIntentRoute {
