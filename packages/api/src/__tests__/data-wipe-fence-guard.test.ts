@@ -8,7 +8,7 @@
  */
 
 import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
@@ -16,6 +16,7 @@ import {
   PARENT_SCOPED_MODELS,
   UNFENCED_MODELS,
 } from "../privacy/data-wipe-fence.js";
+import { posixRelative } from "./helpers/posix-relative.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const srcDir = join(here, "..");
@@ -125,7 +126,7 @@ describe("scheduler intervals start a new work per tick", () => {
     const unwrapped = sourceFiles(srcDir).flatMap((file) => {
       const text = readFileSync(file, "utf8");
       return [...text.matchAll(/setInterval\((?!\s*newWork\()/g)].map(
-        (m) => `${relative(srcDir, file)}@${m.index}`,
+        (m) => `${posixRelative(srcDir, file)}@${m.index}`,
       );
     });
     expect(unwrapped).toEqual([]);
@@ -135,7 +136,7 @@ describe("scheduler intervals start a new work per tick", () => {
     const unwrapped = sourceFiles(srcDir).flatMap((file) => {
       const text = readFileSync(file, "utf8");
       return [...text.matchAll(/\b\w*[Ff]irst\w*Timer\s*=\s*setTimeout\((?!\s*newWork\()/g)].map(
-        (m) => `${relative(srcDir, file)}@${m.index}`,
+        (m) => `${posixRelative(srcDir, file)}@${m.index}`,
       );
     });
     expect(unwrapped).toEqual([]);
@@ -145,7 +146,7 @@ describe("scheduler intervals start a new work per tick", () => {
     // A runAsNewWork inside work would give that work a later start and let
     // its writes past the fence. Works start where ticks are scheduled.
     const offenders = sourceFiles(srcDir).flatMap((file) => {
-      const name = relative(srcDir, file);
+      const name = posixRelative(srcDir, file);
       if (name === "work-context.ts") return [];
       const text = readFileSync(file, "utf8");
       const starts = /\b(newWork|runAsNewWork)\(/.test(text);

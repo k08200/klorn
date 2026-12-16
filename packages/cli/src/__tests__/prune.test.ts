@@ -16,8 +16,9 @@ import { planPrune, prune } from "../backup/prune.js";
 import { listBackups } from "../backup/store.js";
 import { backupPrune } from "../commands/backup.js";
 import { CliError, UsageError } from "../errors.js";
+import { POSIX_FILE_MODES } from "../lib/file-modes.js";
 import { run } from "../main.js";
-import { type HarnessInput, harness } from "./helpers.js";
+import { CAN_SYMLINK, type HarnessInput, harness } from "./helpers.js";
 
 // "Now" in the harness is 2026-11-15T08:30:00Z. Ages below are against it.
 const N1 = "klorn-20261114T020000Z.dump"; //                     ~1 day
@@ -212,45 +213,54 @@ describe("klorn backup prune only touches the CLI's own backups", () => {
     expect(existsSync(join(h.backupDir, N5))).toBe(false);
   });
 
-  it("never follows or removes a symlink that is named like a backup", async () => {
-    const h = prunable({ opts: { keep: 1, yes: true } });
-    const victim = join(h.repoRoot, "precious.txt");
-    writeFileSync(victim, "do not delete");
-    const link = join(h.backupDir, "klorn-20260108T000000Z.dump");
-    symlinkSync(victim, link);
-    symlinkSync(victim, `${link}.sha256`);
-    await expect(backupPrune(h.ctx)).resolves.toBe(0);
-    expect(lstatSync(link).isSymbolicLink()).toBe(true);
-    expect(lstatSync(`${link}.sha256`).isSymbolicLink()).toBe(true);
-    expect(readFileSync(victim, "utf8")).toBe("do not delete");
-  });
+  it.skipIf(!CAN_SYMLINK)(
+    "never follows or removes a symlink that is named like a backup",
+    async () => {
+      const h = prunable({ opts: { keep: 1, yes: true } });
+      const victim = join(h.repoRoot, "precious.txt");
+      writeFileSync(victim, "do not delete");
+      const link = join(h.backupDir, "klorn-20260108T000000Z.dump");
+      symlinkSync(victim, link);
+      symlinkSync(victim, `${link}.sha256`);
+      await expect(backupPrune(h.ctx)).resolves.toBe(0);
+      expect(lstatSync(link).isSymbolicLink()).toBe(true);
+      expect(lstatSync(`${link}.sha256`).isSymbolicLink()).toBe(true);
+      expect(readFileSync(victim, "utf8")).toBe("do not delete");
+    },
+  );
 
-  it("does not delete a backup whose sidecar is a symlink, and exits non-zero", async () => {
-    const h = prunable({ opts: { keep: 1, yes: true, json: true } });
-    const victim = join(h.repoRoot, "precious.txt");
-    writeFileSync(victim, "do not delete");
-    const sidecar = join(h.backupDir, `${N3}.sha256`);
-    rmSync(sidecar);
-    symlinkSync(victim, sidecar);
-    await expect(backupPrune(h.ctx)).resolves.toBe(1);
-    // N3 stays whole; the other candidates are still pruned.
-    expect(existsSync(join(h.backupDir, N3))).toBe(true);
-    expect(lstatSync(sidecar).isSymbolicLink()).toBe(true);
-    expect(readFileSync(victim, "utf8")).toBe("do not delete");
-    expect(dumps(h.backupDir)).toEqual([N1, N3].sort());
-    const report = JSON.parse(h.out.join("\n"));
-    expect(report.deleted).toEqual([N2, N4, N5]);
-    expect(report.errors).toHaveLength(1);
-    expect(report.errors[0]).toMatchObject({ file: sidecar });
-    expect(report.errors[0].error).toMatch(/not a regular file/);
-  });
+  it.skipIf(!CAN_SYMLINK)(
+    "does not delete a backup whose sidecar is a symlink, and exits non-zero",
+    async () => {
+      const h = prunable({ opts: { keep: 1, yes: true, json: true } });
+      const victim = join(h.repoRoot, "precious.txt");
+      writeFileSync(victim, "do not delete");
+      const sidecar = join(h.backupDir, `${N3}.sha256`);
+      rmSync(sidecar);
+      symlinkSync(victim, sidecar);
+      await expect(backupPrune(h.ctx)).resolves.toBe(1);
+      // N3 stays whole; the other candidates are still pruned.
+      expect(existsSync(join(h.backupDir, N3))).toBe(true);
+      expect(lstatSync(sidecar).isSymbolicLink()).toBe(true);
+      expect(readFileSync(victim, "utf8")).toBe("do not delete");
+      expect(dumps(h.backupDir)).toEqual([N1, N3].sort());
+      const report = JSON.parse(h.out.join("\n"));
+      expect(report.deleted).toEqual([N2, N4, N5]);
+      expect(report.errors).toHaveLength(1);
+      expect(report.errors[0]).toMatchObject({ file: sidecar });
+      expect(report.errors[0].error).toMatch(/not a regular file/);
+    },
+  );
 
-  it("refuses a backup directory that other users can write to", async () => {
-    const h = prunable({ opts: { keep: 1, yes: true } });
-    chmodSync(h.backupDir, 0o777);
-    await expect(backupPrune(h.ctx)).rejects.toThrow(/writable by other users/);
-    expect(dumps(h.backupDir)).toHaveLength(5);
-  });
+  it.skipIf(!POSIX_FILE_MODES)(
+    "refuses a backup directory that other users can write to",
+    async () => {
+      const h = prunable({ opts: { keep: 1, yes: true } });
+      chmodSync(h.backupDir, 0o777);
+      await expect(backupPrune(h.ctx)).rejects.toThrow(/writable by other users/);
+      expect(dumps(h.backupDir)).toHaveLength(5);
+    },
+  );
 });
 
 describe("klorn backup prune refuses dangerous directories", () => {
@@ -265,9 +275,11 @@ describe("klorn backup prune refuses dangerous directories", () => {
     const home = h.ctx.deps.homeDir;
     writeFileSync(join(home, N5), "not a backup dir, but named like one");
     await expect(backupPrune({ ...h.ctx, backupDir: home })).rejects.toThrow(/home/);
-    const link = join(home, "link-to-home");
-    symlinkSync(home, link);
-    await expect(backupPrune({ ...h.ctx, backupDir: link })).rejects.toThrow(/home/);
+    if (CAN_SYMLINK) {
+      const link = join(home, "link-to-home");
+      symlinkSync(home, link);
+      await expect(backupPrune({ ...h.ctx, backupDir: link })).rejects.toThrow(/home/);
+    }
     expect(existsSync(join(home, N5))).toBe(true);
   });
 });
@@ -304,7 +316,7 @@ describe("klorn backup prune reports every failure", () => {
     expect(report.freedBytes).toBe(DUMP_BYTES);
   });
 
-  it("the command exits 1 and prints each error on stderr", async () => {
+  it.skipIf(!CAN_SYMLINK)("the command exits 1 and prints each error on stderr", async () => {
     const h = prunable({ opts: { keep: 1, yes: true } });
     const sidecar = join(h.backupDir, `${N4}.sha256`);
     rmSync(sidecar);
@@ -314,14 +326,17 @@ describe("klorn backup prune reports every failure", () => {
     expect(h.out.join("\n")).toContain("deleted 3 backup(s)");
   });
 
-  it("a dry run also exits 1 when it can already see a backup it could not prune", async () => {
-    const h = prunable({ opts: { keep: 1 } });
-    const sidecar = join(h.backupDir, `${N4}.sha256`);
-    rmSync(sidecar);
-    symlinkSync(join(h.repoRoot, "elsewhere"), sidecar);
-    await expect(backupPrune(h.ctx)).resolves.toBe(1);
-    expect(dumps(h.backupDir)).toHaveLength(5);
-  });
+  it.skipIf(!CAN_SYMLINK)(
+    "a dry run also exits 1 when it can already see a backup it could not prune",
+    async () => {
+      const h = prunable({ opts: { keep: 1 } });
+      const sidecar = join(h.backupDir, `${N4}.sha256`);
+      rmSync(sidecar);
+      symlinkSync(join(h.repoRoot, "elsewhere"), sidecar);
+      await expect(backupPrune(h.ctx)).resolves.toBe(1);
+      expect(dumps(h.backupDir)).toHaveLength(5);
+    },
+  );
 });
 
 describe("klorn backup prune on the command line", () => {

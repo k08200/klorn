@@ -15,9 +15,10 @@
  */
 
 import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { posixRelative } from "./helpers/posix-relative.js";
 
 const srcDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -63,7 +64,7 @@ describe("no session-level advisory lock in the API", () => {
   it("no source file takes or releases one", () => {
     const offenders = sourceFiles(srcDir)
       .filter((full) => SESSION_LOCK.test(codeOf(readFileSync(full, "utf8"))))
-      .map((full) => relative(srcDir, full));
+      .map((full) => posixRelative(srcDir, full));
     expect(offenders).toEqual([]);
   });
 });

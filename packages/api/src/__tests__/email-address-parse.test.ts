@@ -11,7 +11,7 @@
  */
 
 import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { recipientFromHeader } from "../agentcore/auto-mode-sweep.js";
@@ -24,6 +24,7 @@ import {
   parseAddress,
 } from "../mail/email-address.js";
 import { expectLinear, repeatTo } from "./helpers/linear-timing.js";
+import { posixRelative } from "./helpers/posix-relative.js";
 
 describe("parseAddress", () => {
   it.each([
@@ -193,12 +194,12 @@ describe("From-header parsing in the source", () => {
       "mail/outbound-message.ts",
     ]);
     const offenders = files(srcDir)
-      .filter((full) => !allowed.has(relative(srcDir, full)))
+      .filter((full) => !allowed.has(posixRelative(srcDir, full)))
       .filter((full) => {
         const text = readFileSync(full, "utf8");
         return text.includes("<([^") || text.includes('lastIndexOf("<")');
       })
-      .map((full) => relative(srcDir, full));
+      .map((full) => posixRelative(srcDir, full));
     expect(offenders).toEqual([]);
   });
 });
