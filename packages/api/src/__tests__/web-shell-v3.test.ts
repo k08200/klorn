@@ -36,6 +36,7 @@ import {
   NEEDS_YOU_ACTION_KEY,
   needsYouBadgeText,
   panelModeFor,
+  seededComposerInput,
   shellV3Nav,
   shellV3On,
   shellV3Tabs,
@@ -498,5 +499,56 @@ describe("shell wiring", () => {
     expect(BELL).toMatch(/role="tab"/);
     expect(BELL).toMatch(/role="tabpanel"/);
     expect(BELL).toMatch(/role: "tabpanel"/);
+  });
+});
+
+// ── The real Assistant panel in the slot (#1961 mount contract) ──────────
+
+describe("assistant panel slot", () => {
+  const SLOT = read("components/shell-v3/assistant-slot-content.tsx");
+  const PANEL = read("components/shell-v3/right-panel.tsx");
+
+  it("mounts AssistantPanel from the public surface, only when panelV2 is on", () => {
+    expect(SLOT).toMatch(
+      /import \{ type AssistantContext, AssistantPanel, useChatFeatures \} from "\.\.\/assistant";/,
+    );
+    expect(SLOT).toContain("const panelV2 = features.panelV2 === true;");
+    expect(SLOT).toMatch(/if \(panelV2\) \{[\s\S]*<AssistantPanel/);
+    // Flag off: the placeholder that links to the chat page stays.
+    expect(SLOT).toContain("<AssistantPlaceholder");
+    expect(SLOT).toContain("href={ASSISTANT_PAGE}");
+    // Undecided flags render nothing rather than flash the wrong surface.
+    expect(SLOT).toContain("if (!open || loading) return null;");
+  });
+
+  it("passes open, onClose and context, and nothing that would take over the shell's job", () => {
+    const mount = SLOT.match(/<AssistantPanel[\s\S]*?\/>/)?.[0] ?? "";
+    expect(mount).toContain("open={open}");
+    expect(mount).toContain("onClose={onClose}");
+    expect(mount).toContain("context={context}");
+    // The page variant is for routes; the slot is the panel variant (default).
+    expect(mount).not.toContain('variant="page"');
+    // aria-controls on the toggles still points at the slot.
+    expect(SLOT).toMatch(/<div id=\{panelId\}[^>]*>\s*<AssistantPanel/);
+  });
+
+  it("keeps the open state, mod+J, focus return and context in the shell", () => {
+    expect(PANEL).toContain("const [open, setOpen] = useState(false);");
+    expect(PANEL).toContain("returnFocusRef");
+    expect(PANEL).toContain("target.focus()");
+    expect(PANEL).toContain(
+      "const [context, setContext] = useState<AssistantContext | null>(null);",
+    );
+    expect(PANEL).toContain("context={panel.context}");
+    // The panel itself never registers the toggle chord.
+    expect(read("components/assistant/AssistantPanel.tsx")).not.toContain("assistant.toggle");
+  });
+
+  it("a handed-over question seeds the composer but never overwrites a draft", () => {
+    expect(seededComposerInput("", "What's due Friday?")).toBe("What's due Friday?");
+    expect(seededComposerInput("   ", "  trim me  ")).toBe("trim me");
+    expect(seededComposerInput("my draft", "What's due Friday?")).toBe("my draft");
+    expect(seededComposerInput("", "   ")).toBe("");
+    expect(SLOT).toContain("seededComposerInput(prev.input, text)");
   });
 });

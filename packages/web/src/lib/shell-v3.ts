@@ -225,3 +225,14 @@ export const ACCOUNTS_SETTINGS_HREF = "/settings/accounts";
  * the billing page itself until then.
  */
 export const PLAN_USAGE_HREF = "/billing";
+
+/**
+ * The Assistant composer after a question is handed over (palette "Ask
+ * Klorn: …", Today's ask box): the question, unless the user already typed a
+ * draft — that is never overwritten.
+ */
+export function seededComposerInput(current: string, handed: string): string {
+  const text = handed.trim();
+  if (!text || current.trim()) return current;
+  return text;
+}

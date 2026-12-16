@@ -17,6 +17,7 @@ import {
   ASSISTANT_OPEN_EVENT,
   type AssistantAskDetail,
 } from "../../lib/assistant-ask";
+import type { AssistantContext } from "../../lib/chat-context";
 import { useT } from "../../lib/i18n";
 import { ASSISTANT_PAGE, ASSISTANT_PANEL, PANEL_PUSH_QUERY, PHONE_QUERY } from "../../lib/shell-v3";
 import { useHotkeys } from "../../lib/use-hotkeys";
@@ -35,9 +36,10 @@ import AssistantSlotContent from "./assistant-slot-content";
  * - From 600px it is an overlay sheet on the right edge.
  * - Below 600px there is no side: the toggle opens the chat route.
  *
- * What renders INSIDE is `AssistantSlotContent` — one file to swap when the
- * chat track's `AssistantPanel` lands (its mount contract: `open`, `onClose`,
- * `context`). Focus returns to whatever opened the panel when it closes.
+ * What renders INSIDE is `AssistantSlotContent`: the chat track's
+ * `AssistantPanel` (mount contract: `open`, `onClose`, `context`). The shell
+ * owns the open state, Ctrl/⌘+J and the focus return — focus goes back to
+ * whatever opened the panel when it closes.
  */
 
 export interface RightPanelState {
@@ -51,6 +53,10 @@ export interface RightPanelState {
   takeAsk: () => string | null;
   /** id of the panel's landmark, for aria-controls on the toggles. */
   panelId: string;
+  /** What the current screen shows, passed to the panel as its `context`. */
+  context: AssistantContext | null;
+  /** A screen announces what it shows (null when it unmounts). */
+  setContext: (context: AssistantContext | null) => void;
 }
 
 const RightPanelContext = createContext<RightPanelState | null>(null);
@@ -64,6 +70,7 @@ export function RightPanelProvider({ children }: { children: ReactNode }) {
   const phone = useMediaQuery(PHONE_QUERY);
   const [open, setOpen] = useState(false);
   const [pendingAsk, setPendingAsk] = useState<string | null>(null);
+  const [context, setContext] = useState<AssistantContext | null>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const panelId = useId();
 
@@ -126,8 +133,8 @@ export function RightPanelProvider({ children }: { children: ReactNode }) {
   }, [phone]);
 
   const value = useMemo(
-    () => ({ open, pendingAsk, toggle, openPanel, close, takeAsk, panelId }),
-    [open, pendingAsk, toggle, openPanel, close, takeAsk, panelId],
+    () => ({ open, pendingAsk, toggle, openPanel, close, takeAsk, panelId, context, setContext }),
+    [open, pendingAsk, toggle, openPanel, close, takeAsk, panelId, context],
   );
   return <RightPanelContext.Provider value={value}>{children}</RightPanelContext.Provider>;
 }
@@ -150,6 +157,7 @@ export function RightPanelSlot({ children }: { children: ReactNode }) {
     <AssistantSlotContent
       open={open}
       onClose={panel.close}
+      context={panel.context}
       pendingAsk={panel.pendingAsk}
       takeAsk={panel.takeAsk}
       panelId={panel.panelId}

@@ -2,33 +2,83 @@
 
 import Link from "next/link";
 import { type KeyboardEvent, useEffect, useId, useRef } from "react";
+import { updatePanelSession } from "../../lib/assistant-panel-store";
 import { useT } from "../../lib/i18n";
-import { ASSISTANT_PAGE } from "../../lib/shell-v3";
+import { ASSISTANT_PAGE, seededComposerInput } from "../../lib/shell-v3";
+import { type AssistantContext, AssistantPanel, useChatFeatures } from "../assistant";
 import { Icon, Icons } from "../icons";
 
 /**
- * What the right panel slot renders. Until the chat track's `AssistantPanel`
- * (components/assistant, w2-web-chat) is on main this is a placeholder with
- * the same mount contract — `open`, `onClose` — so the swap is this one file:
+ * What the right panel slot renders: the chat track's `AssistantPanel`
+ * (components/assistant, #1961) when the user's `panelV2` chat flag is on,
+ * otherwise a placeholder that links to the chat page. Mount contract
+ * (#1961): the panel gets `open`, `onClose` and `context`; the shell owns the
+ * open state, Ctrl/⌘+J and returning focus to the toggle (right-panel.tsx).
  *
- *   const { features } = useChatFeatures();
- *   return features.panelV2
- *     ? <AssistantPanel open={open} onClose={onClose} context={context} />
- *     : <placeholder below>;
+ * A question handed over while the panel was closed (palette "Ask Klorn: …",
+ * Today's ask box) becomes the composer draft — unless the user already has
+ * one, which is never overwritten.
  *
- * Closed, it renders nothing. It is the complementary landmark (an <aside>
- * named "Assistant"), takes focus when it opens and closes on Esc.
+ * Closed, it renders nothing; while the flags are loading it renders nothing
+ * rather than flash the wrong surface.
  */
 export default function AssistantSlotContent({
   open,
   onClose,
+  context,
   pendingAsk,
   takeAsk,
   panelId,
 }: {
   open: boolean;
   onClose: () => void;
+  /** What the current screen shows, for the panel's context chip. */
+  context: AssistantContext | null;
   /** A question handed over (palette "Ask Klorn: …", Today's ask box). */
+  pendingAsk: string | null;
+  takeAsk: () => string | null;
+  panelId: string;
+}) {
+  const { features, loading } = useChatFeatures(open);
+  const panelV2 = features.panelV2 === true;
+
+  useEffect(() => {
+    if (!open || !panelV2 || !pendingAsk) return;
+    const text = takeAsk();
+    if (text) seedComposer(text);
+  }, [open, panelV2, pendingAsk, takeAsk]);
+
+  if (!open || loading) return null;
+  if (panelV2) {
+    return (
+      <div id={panelId} data-testid="assistant-panel-slot" className="flex h-full min-h-0 flex-col">
+        <AssistantPanel open={open} onClose={onClose} context={context} features={features} />
+      </div>
+    );
+  }
+  return (
+    <AssistantPlaceholder
+      onClose={onClose}
+      pendingAsk={pendingAsk}
+      takeAsk={takeAsk}
+      panelId={panelId}
+    />
+  );
+}
+
+/** Put a handed-over question in the panel's composer, keeping a typed draft. */
+function seedComposer(text: string): void {
+  updatePanelSession((prev) => ({ input: seededComposerInput(prev.input, text) }));
+}
+
+/** Without `panelV2`: the panel's frame, pointing at the chat page. */
+function AssistantPlaceholder({
+  onClose,
+  pendingAsk,
+  takeAsk,
+  panelId,
+}: {
+  onClose: () => void;
   pendingAsk: string | null;
   takeAsk: () => string | null;
   panelId: string;
@@ -38,12 +88,9 @@ export default function AssistantSlotContent({
   const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (!open) return;
     const id = window.requestAnimationFrame(() => closeRef.current?.focus());
     return () => window.cancelAnimationFrame(id);
-  }, [open]);
-
-  if (!open) return null;
+  }, []);
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key !== "Escape" || event.defaultPrevented) return;
