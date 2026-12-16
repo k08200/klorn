@@ -11,4 +11,6 @@
     <string name="widget_meeting_now">Läuft</string>
     <string name="widget_signed_out">Öffne Klorn, um dich anzumelden</string>
     <string name="widget_description">Dringende E-Mails, nächstes Meeting und Freigaben – nur Zahlen</string>
+    <!-- Share sheet target (share/KlornSharePlugin) -->
+    <string name="share_label">Mit Klorn senden</string>
 </resources>

@@ -97,13 +97,18 @@ test("a drafting failure keeps what was written and says so", async ({ page }) =
   await expect(composer.getByLabel("무엇을 쓸까요?")).toHaveValue("정중하게");
 });
 
-test("hidden on a reply, and when compose v2 is off", async ({ page }) => {
+test("hidden on a reply", async ({ page }) => {
   await phone(page, "/mail/email-att-push-1");
   await page.getByRole("button", { name: "고쳐 쓰기" }).click();
   const reply = page.getByRole("dialog", { name: "답장" });
   await expect(reply.getByRole("button", { name: "더 짧게" })).toBeVisible();
   await expect(reply.getByRole("button", { name: "AI로 쓰기" })).toHaveCount(0);
+});
 
+// Its own test, so its own browser context: reopening in the same tab would
+// restore the persisted query cache — the default scenario's /me, with
+// COMPOSE_V2 on — whenever the persister had written it before the reload.
+test("hidden when compose v2 is off", async ({ page }) => {
   await phone(page, "/mail", "flagsOff");
   const composer = await newMail(page);
   await expect(composer.getByLabel("내용", { exact: true })).toBeVisible();

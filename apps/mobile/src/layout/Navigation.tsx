@@ -10,6 +10,7 @@ import { useInboxes, useLaneCounts, usePendingApprovals } from "../api/queries";
 import { useI18n } from "../i18n/I18nProvider";
 import { useRouter } from "../router/Router";
 import { formatRoute, LIVE_LANES, type Tab, tabOf } from "../router/routes";
+import { useLaneDropTarget } from "../screens/mail/drag";
 import { Icon } from "../ui/Icon";
 import { SourceBadge } from "../ui/SourceBadge";
 import { NAV_ITEMS } from "./nav-items";
@@ -198,29 +199,14 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
         <h2 id="sidebar-lanes" className="sidebar__heading">
           {t("nav.lanes")}
         </h2>
-        {LIVE_LANES.map((lane) => {
-          const count = counts?.[lane].total;
-          return (
-            <a
-              key={lane}
-              className="sidebar__lane"
-              href={formatRoute({ name: "mail", lane })}
-              aria-label={count === undefined ? lane : tn("today.lanes.count", count, { lane })}
-              onClick={(e) => {
-                e.preventDefault();
-                navigate({ name: "mail", lane });
-              }}
-            >
-              <span
-                className="sidebar__dot"
-                style={{ background: LANE_DOT[lane] }}
-                aria-hidden="true"
-              />
-              {lane}
-              <span className="sidebar__badge">{count ?? ""}</span>
-            </a>
-          );
-        })}
+        {LIVE_LANES.map((lane) => (
+          <SidebarLane
+            key={lane}
+            lane={lane}
+            count={counts?.[lane].total}
+            onOpen={() => navigate({ name: "mail", lane })}
+          />
+        ))}
       </section>
       {inboxes.length > 0 ? (
         <section className="sidebar__section" aria-labelledby="sidebar-accounts">
@@ -276,5 +262,35 @@ export function AssistantFab() {
         </Suspense>
       ) : null}
     </>
+  );
+}
+
+/** A sidebar lane: opens Mail on it, and takes a mail dragged onto it (screens/mail/drag.ts). */
+function SidebarLane({
+  lane,
+  count,
+  onOpen,
+}: {
+  lane: LiveTier;
+  count: number | undefined;
+  onOpen: () => void;
+}) {
+  const { tn } = useI18n();
+  const drop = useLaneDropTarget(lane);
+  return (
+    <a
+      className="sidebar__lane"
+      href={formatRoute({ name: "mail", lane })}
+      aria-label={count === undefined ? lane : tn("today.lanes.count", count, { lane })}
+      onClick={(e) => {
+        e.preventDefault();
+        onOpen();
+      }}
+      {...drop.props}
+    >
+      <span className="sidebar__dot" style={{ background: LANE_DOT[lane] }} aria-hidden="true" />
+      {lane}
+      <span className="sidebar__badge">{count ?? ""}</span>
+    </a>
   );
 }

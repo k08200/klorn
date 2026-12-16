@@ -25,6 +25,10 @@
 		B2D0FACE0000000000000004 /* KlornWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2D0FACE0000000000000003 /* KlornWidgets.swift */; };
 		B2D0FACE0000000000000008 /* KlornWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B2D0FACE0000000000000007 /* KlornWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B2D0FACE0000000000000021 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B2D0FACE0000000000000020 /* PrivacyInfo.xcprivacy */; };
+		C3D0BEEF0000000000000002 /* KlornSharePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3D0BEEF0000000000000001 /* KlornSharePlugin.swift */; };
+		C3D0BEEF0000000000000004 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3D0BEEF0000000000000003 /* ShareViewController.swift */; };
+		C3D0BEEF0000000000000008 /* KlornShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C3D0BEEF0000000000000007 /* KlornShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		C3D0BEEF0000000000000021 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C3D0BEEF0000000000000020 /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -34,6 +38,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = B2D0FACE000000000000000A;
 			remoteInfo = KlornWidgets;
+		};
+		C3D0BEEF000000000000000F /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C3D0BEEF000000000000000A;
+			remoteInfo = KlornShare;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -45,6 +56,7 @@
 			dstSubfolderSpec = 13;
 			files = (
 				B2D0FACE0000000000000008 /* KlornWidgets.appex in Embed Foundation Extensions */,
+				C3D0BEEF0000000000000008 /* KlornShare.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -81,6 +93,12 @@
 		B2D0FACE0000000000000006 /* KlornWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = KlornWidgets.entitlements; sourceTree = "<group>"; };
 		B2D0FACE0000000000000007 /* KlornWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = KlornWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		B2D0FACE0000000000000020 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		C3D0BEEF0000000000000001 /* KlornSharePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KlornSharePlugin.swift; sourceTree = "<group>"; };
+		C3D0BEEF0000000000000003 /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
+		C3D0BEEF0000000000000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		C3D0BEEF0000000000000006 /* KlornShare.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = KlornShare.entitlements; sourceTree = "<group>"; };
+		C3D0BEEF0000000000000007 /* KlornShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = KlornShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		C3D0BEEF0000000000000020 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -99,6 +117,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C3D0BEEF000000000000000C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -108,6 +133,7 @@
 				958DCC722DB07C7200EA8C5F /* debug.xcconfig */,
 				504EC3061FED79650016851F /* App */,
 				B2D0FACE0000000000000009 /* KlornWidgets */,
+				C3D0BEEF0000000000000009 /* KlornShare */,
 				504EC3051FED79650016851F /* Products */,
 			);
 			sourceTree = "<group>";
@@ -117,6 +143,7 @@
 			children = (
 				504EC3041FED79650016851F /* App.app */,
 				B2D0FACE0000000000000007 /* KlornWidgets.appex */,
+				C3D0BEEF0000000000000007 /* KlornShare.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -130,6 +157,7 @@
 				A1C0FFEE0000000000000001 /* ShellRouteResolver.swift */,
 				A1C0FFEE0000000000000011 /* KlornIntents.swift */,
 				B2D0FACE0000000000000001 /* KlornWidgetPlugin.swift */,
+				C3D0BEEF0000000000000001 /* KlornSharePlugin.swift */,
 				A1C0FFEE0000000000000017 /* AppShortcuts.strings */,
 				A1C0FFEE0000000000000015 /* Localizable.xcstrings */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
@@ -155,6 +183,17 @@
 			path = KlornWidgets;
 			sourceTree = "<group>";
 		};
+		C3D0BEEF0000000000000009 /* KlornShare */ = {
+			isa = PBXGroup;
+			children = (
+				C3D0BEEF0000000000000003 /* ShareViewController.swift */,
+				C3D0BEEF0000000000000005 /* Info.plist */,
+				C3D0BEEF0000000000000006 /* KlornShare.entitlements */,
+				C3D0BEEF0000000000000020 /* PrivacyInfo.xcprivacy */,
+			);
+			path = KlornShare;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -171,6 +210,7 @@
 			);
 			dependencies = (
 				B2D0FACE0000000000000010 /* PBXTargetDependency */,
+				C3D0BEEF0000000000000010 /* PBXTargetDependency */,
 			);
 			name = App;
 			packageProductDependencies = (
@@ -197,6 +237,23 @@
 			productReference = B2D0FACE0000000000000007 /* KlornWidgets.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		C3D0BEEF000000000000000A /* KlornShare */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C3D0BEEF0000000000000011 /* Build configuration list for PBXNativeTarget "KlornShare" */;
+			buildPhases = (
+				C3D0BEEF000000000000000B /* Sources */,
+				C3D0BEEF000000000000000C /* Frameworks */,
+				C3D0BEEF000000000000000D /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = KlornShare;
+			productName = KlornShare;
+			productReference = C3D0BEEF0000000000000007 /* KlornShare.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -212,6 +269,10 @@
 						ProvisioningStyle = Automatic;
 					};
 					B2D0FACE000000000000000A = {
+						CreatedOnToolsVersion = 15.0;
+						ProvisioningStyle = Automatic;
+					};
+					C3D0BEEF000000000000000A = {
 						CreatedOnToolsVersion = 15.0;
 						ProvisioningStyle = Automatic;
 					};
@@ -241,6 +302,7 @@
 			targets = (
 				504EC3031FED79650016851F /* App */,
 				B2D0FACE000000000000000A /* KlornWidgets */,
+				C3D0BEEF000000000000000A /* KlornShare */,
 			);
 		};
 /* End PBXProject section */
@@ -270,6 +332,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C3D0BEEF000000000000000D /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C3D0BEEF0000000000000021 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -282,6 +352,7 @@
 				A1C0FFEE0000000000000002 /* ShellRouteResolver.swift in Sources */,
 				A1C0FFEE0000000000000012 /* KlornIntents.swift in Sources */,
 				B2D0FACE0000000000000002 /* KlornWidgetPlugin.swift in Sources */,
+				C3D0BEEF0000000000000002 /* KlornSharePlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -293,6 +364,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C3D0BEEF000000000000000B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C3D0BEEF0000000000000004 /* ShareViewController.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -300,6 +379,11 @@
 			isa = PBXTargetDependency;
 			target = B2D0FACE000000000000000A /* KlornWidgets */;
 			targetProxy = B2D0FACE000000000000000F /* PBXContainerItemProxy */;
+		};
+		C3D0BEEF0000000000000010 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C3D0BEEF000000000000000A /* KlornShare */;
+			targetProxy = C3D0BEEF000000000000000F /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -541,6 +625,55 @@
 			};
 			name = Release;
 		};
+		C3D0BEEF0000000000000012 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = KlornShare/KlornShare.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = KlornShare/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = ai.klorn.app.share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		C3D0BEEF0000000000000013 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = KlornShare/KlornShare.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = KlornShare/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = ai.klorn.app.share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -567,6 +700,15 @@
 			buildConfigurations = (
 				B2D0FACE0000000000000012 /* Debug */,
 				B2D0FACE0000000000000013 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C3D0BEEF0000000000000011 /* Build configuration list for PBXNativeTarget "KlornShare" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C3D0BEEF0000000000000012 /* Debug */,
+				C3D0BEEF0000000000000013 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

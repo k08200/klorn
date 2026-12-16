@@ -46,8 +46,9 @@ import { extractEmailAddress } from "../mail/email-address.js";
 import { pinnedTierFromRules } from "../mail/pin-match.js";
 import { fetchTriagePriorities } from "../mail/triage-priorities.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
+import { getUserTimeZone } from "../user-timezone.js";
 import { NOT_AGENT_SET } from "./agent-tier.js";
-import { EMPTY_JUDGE_CONTEXT, type JudgeContext } from "./poc-judge.js";
+import { EMPTY_JUDGE_CONTEXT, isJudgeTimeAnchorEnabled, type JudgeContext } from "./poc-judge.js";
 import { isTier, type Tier } from "./tiers.js";
 
 // Sender-prior thresholds live in sender-policy.ts (the single source). Aliased
@@ -578,6 +579,26 @@ async function fetchUserPriorities(userId: string): Promise<string | null> {
   }
 }
 
+/**
+ * The user's zone for the judge's time anchor — read only while
+ * JUDGE_TIME_ANCHOR is on, so the flag-off context (and its DB reads) is
+ * unchanged. A failed read leaves it null: the anchor then uses the default
+ * zone rather than dropping the judgement.
+ */
+async function fetchJudgeTimeZone(userId: string): Promise<string | null> {
+  if (!isJudgeTimeAnchorEnabled()) return null;
+  try {
+    return await getUserTimeZone(userId);
+  } catch (err) {
+    logDbFailure("[judge-context] time zone fetch failed", err);
+    captureDbFailure("[judge-context] time zone fetch failed", err, {
+      tags: { scope: "judge-context-time-zone" },
+      extra: { userId },
+    });
+    return null;
+  }
+}
+
 async function fetchLearnedRules(userId: string): Promise<LearnedRule[]> {
   if (!LEARNED_RULES_IN_JUDGE) return [];
   try {
@@ -656,6 +677,7 @@ export async function buildJudgeContext(
       engagement,
       readBehavior,
       userPriorities,
+      timeZone,
     ] = await Promise.all([
       fetchCorrections(userId, senderAddress, correctionExcludeId, incomingText),
       fetchSenderItems(userId, senderAddress, input.excludeEmailId),
@@ -667,6 +689,7 @@ export async function buildJudgeContext(
       fetchLearnedImportanceFact(userId, senderAddress),
       fetchReadBehaviorFact(userId, senderAddress),
       fetchUserPriorities(userId),
+      fetchJudgeTimeZone(userId),
     ]);
 
     const senderPrior = senderItems.length > 0 ? buildPrior(senderItems) : null;
@@ -691,6 +714,7 @@ export async function buildJudgeContext(
       learnedRules,
       pinnedTier,
       userPriorities,
+      ...(timeZone ? { timeZone } : {}),
     };
   } catch (err) {
     // console + captureError: captureError is a no-op when Sentry is off, so a

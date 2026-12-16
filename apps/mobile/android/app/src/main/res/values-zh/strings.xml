@@ -11,4 +11,6 @@
     <string name="widget_meeting_now">进行中</string>
     <string name="widget_signed_out">打开 Klorn 登录</string>
     <string name="widget_description">紧急邮件、下一个会议和待批准——仅显示数字</string>
+    <!-- Share sheet target (share/KlornSharePlugin) -->
+    <string name="share_label">用 Klorn 发送</string>
 </resources>

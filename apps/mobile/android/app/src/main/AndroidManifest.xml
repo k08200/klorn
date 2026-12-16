@@ -40,6 +40,15 @@
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
 
+            <!-- "Send with Klorn" from another app's share sheet: text and
+                 links open a new mail (share/KlornSharePlugin,
+                 src/platform/share-intake.ts). -->
+            <intent-filter android:label="@string/share_label">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+
             <!-- OAuth deep-link relay (login-CSRF fix): routes the
                  ai.klorn.app://oauth-callback redirect back to the app. The
                  bundled app always signs in through it (src/auth/oauth.ts).
