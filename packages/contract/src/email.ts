@@ -656,7 +656,8 @@ export interface RecipientsResponse {
 export interface SendReceiptWire {
   id: string;
   v: "v1";
-  action: "send_email";
+  /** "forward_external": POST /:id/forward (COMPOSE_V2). */
+  action: "send_email" | "forward_external";
   payloadHash: string;
   /** ISO time the receipt was minted (the send's approval). */
   approvedAt: string;
@@ -731,4 +732,30 @@ export interface SuggestedRepliesResponse {
   emailId: string;
   replies: Array<{ tone: "accept" | "decline" | "info"; text: string }>;
   cached: boolean;
+}
+
+/**
+ * POST /api/email/:id/forward (COMPOSE_V2). The forwarded text is built by
+ * the server from the stored mail; the receipt hash covers the mail's
+ * `gmailId`, `to`, `note`, `cc` and `bcc` (forwardExternalPayloadHash).
+ */
+export interface ForwardEmailRequest {
+  to: string;
+  /** The user's own text above the forwarded mail. */
+  note?: string;
+  cc?: string[];
+  bcc?: string[];
+  /** The hash the confirm sheet showed; any difference is a 409 and nothing is sent. */
+  confirmedHash?: string;
+}
+
+export interface ForwardEmailResponse {
+  success: true;
+  messageId?: string;
+  threadId?: string;
+  /** The subject that left ("Fwd: …"). */
+  subject: string;
+  /** The original's attachments that were not carried (stage 2b-3 adds them). */
+  omittedAttachments: number;
+  receipt: SendReceiptWire;
 }
