@@ -90,6 +90,7 @@ import {
   isGoogleAuthError,
   markGoogleTokenForReconnect,
 } from "../mail/gmail.js";
+import { mailV3OpenTo } from "../mail/mail-v3-flag.js";
 import { maybeSendWelcomeEmail } from "../notify/welcome-email.js";
 import {
   EMAIL_VERIFY_TOKEN_TTL_MS,
@@ -851,6 +852,11 @@ export function authRoutes(app: FastifyInstance) {
           // Server-driven client flag (MAIL_V2, productization plan P5): the
           // web renders /email as the lane-first list only when this is true.
           mailV2: mailV2Enabled(),
+          // Server-driven client flag (MAIL_V3, cohort-aware; redesign 2026-12 mail.md
+          // §12 W1–W4): the web renders Mail's compact rows, lane switcher, Brief
+          // and the From / undo-send compose only when this is true — the same
+          // answer the MAIL_V3 routes give this user.
+          mailV3: mailV3OpenTo(user.id),
           // Server-driven client flag (UNIFIED_HOME, productization plan P6):
           // the web makes Today the home and switches to the unified nav only
           // when this is true.

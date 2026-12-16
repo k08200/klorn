@@ -16,16 +16,17 @@ import { captureClientError } from "../../../lib/sentry";
  * Windows desktop shell only: start Klorn at sign-in (tauri-plugin-autostart).
  * Opt-in — OFF until the user turns it on here or accepts the one-time prompt
  * (components/autostart-prompt.tsx). Renders nothing outside the shell, or
- * when the shell cannot report the current state.
+ * when the shell cannot report the current state, or when `hidden` (SHELL_V3
+ * shows the row in Keyboard & app instead of Notifications).
  */
-export function LaunchAtLoginRow() {
+export function LaunchAtLoginRow({ hidden = false }: { hidden?: boolean }) {
   const { t } = useT();
   const { toast } = useToast();
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (shellKind() !== "tauri") return;
+    if (hidden || shellKind() !== "tauri") return;
     let cancelled = false;
     isAutostartEnabled()
       .then((value) => {
@@ -35,9 +36,9 @@ export function LaunchAtLoginRow() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [hidden]);
 
-  if (enabled === null) return null;
+  if (hidden || enabled === null) return null;
 
   const toggle = async (next: boolean) => {
     setSaving(true);
