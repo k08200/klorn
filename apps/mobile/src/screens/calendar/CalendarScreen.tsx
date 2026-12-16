@@ -57,6 +57,7 @@ import {
   weekStartsOn,
 } from "./model";
 import { NewEventSheet } from "./NewEventSheet";
+import { RsvpBar } from "./RsvpBar";
 import { legendName, purposeOfLinked, sourceColor, sourceName } from "./sources";
 import { TeamFreeSheet } from "./TeamFreeSheet";
 import "./calendar.css";
@@ -569,6 +570,7 @@ function EventDetail({
             {service ? t("calendar.detail.joinWith", { service }) : t("calendar.detail.join")}
           </button>
         ) : null}
+        <RsvpBar event={event} past={isPast(event, now)} />
         {conflict ? (
           <section className="event-detail__conflict">
             <span className="event-detail__conflict-title">

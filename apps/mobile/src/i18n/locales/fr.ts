@@ -506,6 +506,18 @@ export const fr: Messages = {
   "calendar.detail.readOnly":
     "Cet évènement vient de {source}. Modifiez-le là-bas ; Klorn se contente de l'afficher.",
   "calendar.detail.readOnlyShort": "lecture seule",
+  "calendar.rsvp.title": "Vous participez ?",
+  "calendar.rsvp.accepted": "Oui",
+  "calendar.rsvp.tentative": "Peut-être",
+  "calendar.rsvp.declined": "Non",
+  "calendar.rsvp.confirmDecline": "Refuser l’invitation",
+  "calendar.rsvp.cancel": "Annuler",
+  "calendar.rsvp.saving": "Enregistrement…",
+  "calendar.rsvp.note": "Seule votre réponse change. Klorn n’envoie d’e-mail à personne.",
+  "calendar.rsvp.confirmNote":
+    "Refuser peut retirer cet événement de votre liste. Touchez à nouveau pour refuser.",
+  "calendar.rsvp.current": "Vous avez répondu {answer}. Vous pouvez changer d’avis à tout moment.",
+  "calendar.rsvp.failed": "Impossible d’enregistrer votre réponse. Réessayez.",
   "calendar.new.title": "Nouvel évènement",
   "calendar.new.quick": "Décrivez-le",
   "calendar.new.quickPlaceholder": "ex. Déjeuner avec Minji demain à 12h30",

@@ -678,6 +678,33 @@
   margin-top: 2px;
 }
 
+/* Accept / Maybe / Decline (RsvpBar.tsx): the shared chips, 44pt tall. */
+.rsvp {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rsvp__title {
+  font-size: var(--type-headline);
+  line-height: var(--type-headline-lh);
+  font-weight: 600;
+}
+
+.rsvp__option:disabled {
+  opacity: 0.6;
+}
+
+.rsvp__note {
+  font-size: var(--type-footnote);
+  line-height: var(--type-footnote-lh);
+  color: var(--ink-mid);
+}
+
+.rsvp__note--error {
+  color: var(--state-danger-ink);
+}
+
 .event-detail__description {
   white-space: pre-wrap;
   font-size: var(--type-body);

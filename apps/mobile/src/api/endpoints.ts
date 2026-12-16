@@ -8,6 +8,8 @@ import type {
   AttentionByEmailSnoozeResponse,
   AuthProvidersResponse,
   BriefingStatus,
+  CalendarRsvpAnswer,
+  CalendarRsvpStatus,
   ComposeDraftRequest,
   ComposeDraftResponse,
   DailyReceipt,
@@ -384,10 +386,25 @@ export function endpoints(api: ApiClient) {
       event: (id: string, o?: RequestOptions) =>
         api.get<CalendarEventWire>(`/api/calendar/${encodeURIComponent(id)}`, o),
       /**
-       * routes/calendar.ts POST / — the ONLY calendar write the app makes, sent
-       * after the user confirms the draft card (Pro-gated: 403 ENTITLEMENT_REQUIRED → Plans).
+       * routes/calendar.ts POST / — the only calendar write besides answering an
+       * invitation (`answer`), sent after the user confirms the draft card (Pro-gated: 403 ENTITLEMENT_REQUIRED → Plans).
        */
       create: (draft: EventDraftWire) => api.post<CalendarEventWire>("/api/calendar", draft),
+      /**
+       * routes/calendar-rsvp.ts GET /:id/rsvp — whether the event takes an answer
+       * and the user's current one (404 while CALENDAR_RSVP_ENABLED is off).
+       */
+      rsvp: (id: string, o?: RequestOptions) =>
+        api.get<CalendarRsvpStatus>(`/api/calendar/${encodeURIComponent(id)}/rsvp`, o),
+      /**
+       * routes/calendar-rsvp.ts POST /:id/rsvp — Accept / Maybe / Decline. Sets only
+       * the user's own answer; nobody is emailed. A decline may remove the event
+       * (`removed`).
+       */
+      answer: (id: string, response: CalendarRsvpAnswer) =>
+        api.post<CalendarRsvpStatus>(`/api/calendar/${encodeURIComponent(id)}/rsvp`, {
+          response,
+        }),
       /** routes/calendar.ts POST /parse-event — free text → a draft; writes nothing. */
       parseEvent: (text: string) =>
         api.post<{ event: Partial<EventDraftWire> | null }>("/api/calendar/parse-event", { text }),

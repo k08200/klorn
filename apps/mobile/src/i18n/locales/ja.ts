@@ -497,6 +497,18 @@ export const ja: Messages = {
   "calendar.detail.readOnly":
     "{source}の予定です。変更はそのカレンダーで行ってください。Klornは表示するだけです。",
   "calendar.detail.readOnlyShort": "表示のみ",
+  "calendar.rsvp.title": "参加しますか？",
+  "calendar.rsvp.accepted": "参加",
+  "calendar.rsvp.tentative": "未定",
+  "calendar.rsvp.declined": "不参加",
+  "calendar.rsvp.confirmDecline": "招待を辞退",
+  "calendar.rsvp.cancel": "キャンセル",
+  "calendar.rsvp.saving": "保存中…",
+  "calendar.rsvp.note": "変わるのはあなたの回答だけです。Klornは誰にもメールを送りません。",
+  "calendar.rsvp.confirmNote":
+    "辞退するとこの予定がカレンダー一覧から消えることがあります。もう一度タップで辞退します。",
+  "calendar.rsvp.current": "「{answer}」と回答しました。いつでも変更できます。",
+  "calendar.rsvp.failed": "回答を保存できませんでした。もう一度お試しください。",
   "calendar.new.title": "新しい予定",
   "calendar.new.quick": "文章で入力",
   "calendar.new.quickPlaceholder": "例）明日12時半にミンジとランチ",
