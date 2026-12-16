@@ -601,3 +601,82 @@ html[data-large-text] .next-event__sub {
 html[data-large-text] .lanes {
   grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
 }
+
+/* Today's other meetings: a disclosure under the next-event card. */
+.today-meetings {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: -4px;
+}
+
+.today-meetings__toggle {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--touch);
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: var(--type-subhead);
+  font-weight: 600;
+  border-radius: var(--radius-control);
+}
+
+.today-meetings__toggle:focus-visible,
+.today-meetings__row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.today-meetings__chevron {
+  display: inline-flex;
+  transition: transform 160ms ease;
+}
+
+.today-meetings__chevron[data-open] {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .today-meetings__chevron {
+    transition: none;
+  }
+}
+
+.today-meetings__list {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+}
+
+.today-meetings__row {
+  width: 100%;
+  min-height: var(--touch);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: start;
+}
+
+.today-meetings__time {
+  flex: none;
+  min-width: 3.2em;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.today-meetings__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
