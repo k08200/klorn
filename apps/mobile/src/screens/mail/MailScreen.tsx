@@ -225,6 +225,8 @@ function MailScreenBody({
           to: d.to,
           subject: d.subject,
           body: d.body,
+          cc: d.cc,
+          bcc: d.bcc,
           from: inboxes.find((i) => (i.id ?? null) === d.fromId) ?? null,
         }
       : {
@@ -232,6 +234,8 @@ function MailScreenBody({
           to: d.to,
           subject: d.subject,
           body: d.body,
+          cc: d.cc,
+          bcc: d.bcc,
           from: senders.find((a) => (a.id ?? null) === d.fromId) ?? primary,
         };
   const openDrafts = () => {
@@ -361,7 +365,11 @@ function MailScreenBody({
     onReply: (r: ReplyDraft) => {
       // A reply kept on this device wins over the generated draft.
       const saved = getDraft(replyDraftKey(r.emailId));
-      openComposer({ kind: "reply", ...r, ...(saved ? { body: saved.body } : {}) });
+      openComposer({
+        kind: "reply",
+        ...r,
+        ...(saved ? { body: saved.body, cc: saved.cc, bcc: saved.bcc } : {}),
+      });
     },
     onReview: (r: ReplyDraft) => openOutgoing({ kind: "reply", ...r }),
     onMailto: (address: string) => openComposer({ kind: "new", to: address, from: primary }),
@@ -592,8 +600,18 @@ function MailScreenBody({
                   subject: m.subject,
                   body: m.body,
                   from: m.from,
+                  cc: m.cc?.join(", "),
+                  bcc: m.bcc?.join(", "),
                 }
-              : { kind: "new", to: m.to, subject: m.subject, body: m.body, from: m.from },
+              : {
+                  kind: "new",
+                  to: m.to,
+                  subject: m.subject,
+                  body: m.body,
+                  from: m.from,
+                  cc: m.cc?.join(", "),
+                  bcc: m.bcc?.join(", "),
+                },
           );
         }}
         onSent={(m) => {

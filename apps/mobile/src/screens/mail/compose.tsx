@@ -26,16 +26,21 @@ import { PlansLink } from "../../ui/PlansLink";
 import { Sheet } from "../../ui/Sheet";
 import { SourceBadge } from "../../ui/SourceBadge";
 import { getDraft, NEW_DRAFT_KEY, removeDraft, replyDraftKey, saveDraft } from "./compose-drafts";
+import { useComposeV2 } from "./data";
 import {
   addressOf,
+  dedupeExtra,
   draftErrorKey,
+  MAX_RECIPIENTS,
   PRO_REFUSAL_KEY,
+  parseOptionalRecipients,
   parseRecipients,
   replySubject,
   sendAccountId,
   sendFailure,
   sendPayloadHash,
 } from "./model";
+import { RecipientInput } from "./recipient-input";
 import { useAccountLabel } from "./useAccountLabel";
 
 /** Tone chips → the reply-draft route's `intent` (it regenerates with instructions). */
@@ -64,6 +69,12 @@ export interface OutgoingMail {
   to: string;
   subject: string;
   body: string;
+  /**
+   * Cc / Bcc (COMPOSE_V2), already deduplicated as the server keeps them
+   * (model.ts dedupeExtra). Absent or empty = the one-recipient send.
+   */
+  cc?: string[];
+  bcc?: string[];
   /** The account it goes out from, as far as the app can name it. */
   from: InboxOption | null;
 }
@@ -244,8 +255,32 @@ export type ComposerMode =
       subject: string;
       body: string;
       from: InboxOption | null;
+      /** Cc / Bcc as typed, comma-separated (a kept draft, or back from the confirm step). */
+      cc?: string;
+      bcc?: string;
+      /** Everyone else on the mail (model.ts replyAllOthers): what reply-all adds to Cc. */
+      others?: readonly string[];
     }
-  | { kind: "new"; to: string; subject?: string; body?: string; from: InboxOption | null };
+  | {
+      kind: "new";
+      to: string;
+      subject?: string;
+      body?: string;
+      cc?: string;
+      bcc?: string;
+      from: InboxOption | null;
+    };
+
+/** The fields a composer holds; Cc / Bcc are absent while COMPOSE_V2 is off. */
+export interface ComposerFields {
+  to: string;
+  subject: string;
+  body: string;
+  cc?: string;
+  bcc?: string;
+}
+
+const FIELDS = ["to", "subject", "body", "cc", "bcc"] as const;
 
 const accountKey = (inbox: InboxOption | null) => inbox?.id ?? "primary";
 
@@ -258,16 +293,13 @@ export function composerDraftKey(mode: ComposerMode): string {
  * Whether closing would lose something the user wrote: any field differs from
  * what the composer opened with, and something is there. Pure.
  */
-export function composerDirty(
-  initial: { to: string; subject: string; body: string },
-  now: { to: string; subject: string; body: string },
-): boolean {
-  const changed =
-    initial.to.trim() !== now.to.trim() ||
-    initial.subject.trim() !== now.subject.trim() ||
-    initial.body.trim() !== now.body.trim();
-  const anything = Boolean(now.to.trim() || now.subject.trim() || now.body.trim());
-  return changed && anything;
+export function composerDirty(initial: ComposerFields, now: ComposerFields): boolean {
+  const changed = FIELDS.some((f) => (initial[f] ?? "").trim() !== (now[f] ?? "").trim());
+  return changed && hasText(now);
+}
+
+function hasText(now: ComposerFields): boolean {
+  return FIELDS.some((f) => (now[f] ?? "").trim() !== "");
 }
 
 /**
@@ -277,12 +309,11 @@ export function composerDirty(
  * reachable even when nothing changed. Pure.
  */
 export function composerCloseAction(
-  initial: { to: string; subject: string; body: string },
-  now: { to: string; subject: string; body: string },
+  initial: ComposerFields,
+  now: ComposerFields,
   fromSaved: boolean,
 ): "close" | "ask" | "drop-saved" {
-  const anything = Boolean(now.to.trim() || now.subject.trim() || now.body.trim());
-  if (fromSaved) return anything ? "ask" : "drop-saved";
+  if (fromSaved) return hasText(now) ? "ask" : "drop-saved";
   return composerDirty(initial, now) ? "ask" : "close";
 }
 
@@ -293,6 +324,7 @@ export function ComposerSheet({
   onClose,
   onReview,
   keepable = true,
+  extraRecipients = true,
 }: {
   open: boolean;
   mode: ComposerMode | null;
@@ -306,9 +338,17 @@ export function ComposerSheet({
    * Approvals — so closing offers only Delete / Keep writing.
    */
   keepable?: boolean;
+  /**
+   * Whether Cc / Bcc and reply-all may be offered (they still need COMPOSE_V2).
+   * Off where the send path takes one recipient only — an approval's draft.
+   */
+  extraRecipients?: boolean;
 }) {
   const { t } = useI18n();
   const inset = useKeyboardInset();
+  const v2 = useComposeV2() && extraRecipients;
+  const ccId = useId();
+  const bccId = useId();
   const accountLabel = useAccountLabel(accounts);
   const toId = useId();
   const subjectId = useId();
@@ -318,6 +358,9 @@ export function ComposerSheet({
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [from, setFrom] = useState<InboxOption | null>(null);
+  const [cc, setCc] = useState("");
+  const [bcc, setBcc] = useState("");
+  const [showExtra, setShowExtra] = useState(false);
   const [touched, setTouched] = useState(false);
   const [askDiscard, setAskDiscard] = useState(false);
   const [fromSaved, setFromSaved] = useState(false);
@@ -328,6 +371,9 @@ export function ComposerSheet({
     setTo(mode.to);
     setSubject(mode.subject ?? "");
     setBody(mode.body ?? "");
+    setCc(mode.cc ?? "");
+    setBcc(mode.bcc ?? "");
+    setShowExtra(Boolean(mode.cc?.trim() || mode.bcc?.trim()));
     setFrom(
       mode.kind === "reply"
         ? mode.from
@@ -338,12 +384,15 @@ export function ComposerSheet({
     setFromSaved(keepable && getDraft(composerDraftKey(mode)) !== undefined);
   }, [modeKey]);
 
-  const initial = {
+  const initial: ComposerFields = {
     to: mode?.to ?? "",
     subject: mode?.subject ?? "",
     body: mode?.body ?? "",
+    cc: mode?.cc ?? "",
+    bcc: mode?.bcc ?? "",
   };
-  const dirty = mode !== null && composerDirty(initial, { to, subject, body });
+  const now: ComposerFields = { to, subject, body, cc, bcc };
+  const dirty = mode !== null && composerDirty(initial, now);
   const keep = () => {
     if (!mode || !keepable) return;
     saveDraft({
@@ -353,13 +402,15 @@ export function ComposerSheet({
       to,
       subject,
       body,
+      ...(cc.trim() ? { cc } : {}),
+      ...(bcc.trim() ? { bcc } : {}),
       fromId: from?.id ?? null,
     });
   };
   // Every way out (Cancel, drag down, the scrim, Escape, Android back) asks
   // first when there is unsent text; nothing written is ever dropped silently.
   const requestClose = () => {
-    const action = mode ? composerCloseAction(initial, { to, subject, body }, fromSaved) : "close";
+    const action = mode ? composerCloseAction(initial, now, fromSaved) : "close";
     if (action === "ask") return setAskDiscard(true);
     if (action === "drop-saved" && mode) removeDraft(composerDraftKey(mode));
     onClose();
@@ -378,7 +429,30 @@ export function ComposerSheet({
   const pickAccount = mode?.kind === "new" && accounts.length > 1;
 
   const recipients = parseRecipients(to);
-  const valid = recipients !== null && subject.trim() !== "" && body.trim() !== "";
+  // Cc / Bcc only count while they can be sent; hidden fields hold nothing.
+  const ccList = v2 ? parseOptionalRecipients(cc) : [];
+  const bccList = v2 ? parseOptionalRecipients(bcc) : [];
+  // With Cc available, To is one person (the server's single-recipient guard).
+  const oneTo = !v2 || mode?.kind === "reply" || (recipients?.length ?? 0) <= 1;
+  const total = (recipients?.length ?? 0) + (ccList?.length ?? 0) + (bccList?.length ?? 0);
+  const valid =
+    recipients !== null &&
+    ccList !== null &&
+    bccList !== null &&
+    oneTo &&
+    total <= MAX_RECIPIENTS &&
+    subject.trim() !== "" &&
+    body.trim() !== "";
+  const others = mode?.kind === "reply" && v2 ? (mode.others ?? []) : [];
+  const ccNow = new Set(
+    (ccList ?? []).concat(bccList ?? []).map((a) => a.toLowerCase()),
+  );
+  const missingOthers = others.filter((a) => !ccNow.has(a.toLowerCase()));
+  const replyAll = () => {
+    const kept = cc.trim().replace(/[,;]\s*$/, "");
+    setCc([kept, ...missingOthers].filter(Boolean).join(", "));
+    setShowExtra(true);
+  };
   const [rewriting, setRewriting] = useState<string | null>(null);
   const [rewriteError, setRewriteError] = useState<MessageKey | null>(null);
   const rewrite = async (tone: (typeof TONES)[number]) => {
@@ -421,15 +495,30 @@ export function ComposerSheet({
               if (!valid || !mode) return;
               // Kept until it is sent: backing out of the confirm step loses nothing.
               if (dirty) keep();
+              const toValue = mode.kind === "reply" ? to : (recipients ?? []).join(", ");
+              const extra = dedupeExtra(toValue, ccList ?? [], bccList ?? []);
+              const extras = {
+                ...(extra.cc.length > 0 ? { cc: extra.cc } : {}),
+                ...(extra.bcc.length > 0 ? { bcc: extra.bcc } : {}),
+              };
               onReview(
                 mode.kind === "reply"
-                  ? { kind: "reply", emailId: mode.emailId, to, subject, body, from: mode.from }
+                  ? {
+                      kind: "reply",
+                      emailId: mode.emailId,
+                      to,
+                      subject,
+                      body,
+                      from: mode.from,
+                      ...extras,
+                    }
                   : {
                       kind: "new",
-                      to: (recipients ?? []).join(", "),
+                      to: toValue,
                       subject: subject.trim(),
                       body,
                       from,
+                      ...extras,
                     },
               );
             }}
@@ -443,19 +532,61 @@ export function ComposerSheet({
             <label className="composer__label" htmlFor={toId}>
               {t("mail.compose.to")}
             </label>
-            <input
+            <RecipientInput
               id={toId}
-              className="composer__input"
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              multiple
               value={to}
+              suggest={v2 && mode?.kind === "new"}
               readOnly={mode?.kind === "reply"}
-              aria-invalid={touched && recipients === null ? true : undefined}
-              onChange={(e) => setTo(e.target.value)}
+              invalid={touched && (recipients === null || !oneTo)}
+              onChange={setTo}
             />
+            {v2 && !showExtra ? (
+              <button
+                type="button"
+                className="composer__extra-toggle"
+                aria-expanded={false}
+                onClick={() => setShowExtra(true)}
+              >
+                {t("mail.compose.showCcBcc")}
+              </button>
+            ) : null}
           </div>
+          {v2 && showExtra ? (
+            <>
+              <div className="composer__row">
+                <label className="composer__label" htmlFor={ccId}>
+                  {t("mail.compose.cc")}
+                </label>
+                <RecipientInput
+                  id={ccId}
+                  value={cc}
+                  suggest
+                  invalid={touched && ccList === null}
+                  onChange={setCc}
+                />
+              </div>
+              <div className="composer__row">
+                <label className="composer__label" htmlFor={bccId}>
+                  {t("mail.compose.bcc")}
+                </label>
+                <RecipientInput
+                  id={bccId}
+                  value={bcc}
+                  suggest
+                  invalid={touched && bccList === null}
+                  onChange={setBcc}
+                />
+              </div>
+            </>
+          ) : null}
+          {missingOthers.length > 0 ? (
+            <div className="composer__reply-all">
+              <button type="button" className="tone-chip" onClick={replyAll}>
+                <MailGlyph name="reply" size={15} />
+                {t("mail.compose.replyAll", { count: missingOthers.length })}
+              </button>
+            </div>
+          ) : null}
           <div className="composer__row">
             <label className="composer__label" htmlFor={subjectId}>
               {t("mail.compose.subject")}
@@ -533,9 +664,17 @@ export function ComposerSheet({
               <WriteError messageKey={rewriteError} discards />
             </p>
           ) : null}
-          {touched && recipients === null ? (
+          {touched && (recipients === null || ccList === null || bccList === null) ? (
             <p className="reply-form__error" role="alert">
               {t("mail.compose.badRecipient")}
+            </p>
+          ) : touched && !oneTo ? (
+            <p className="reply-form__error" role="alert">
+              {t("mail.compose.oneTo")}
+            </p>
+          ) : touched && total > MAX_RECIPIENTS ? (
+            <p className="reply-form__error" role="alert">
+              {t("mail.compose.tooMany", { max: MAX_RECIPIENTS })}
             </p>
           ) : null}
         </div>
@@ -616,18 +755,41 @@ export function ConfirmSendSheet({
     if (!mail || sending.current) return;
     sending.current = true;
     setState({ kind: "sending" });
+    const cc = mail.cc ?? [];
+    const bcc = mail.bcc ?? [];
+    const extras = {
+      ...(cc.length > 0 ? { cc } : {}),
+      ...(bcc.length > 0 ? { bcc } : {}),
+    };
     // Hash exactly what was shown, before anything leaves.
-    const hash = await sendPayloadHash({ to: mail.to, subject: mail.subject, body: mail.body });
+    const hash = await sendPayloadHash({
+      to: mail.to,
+      subject: mail.subject,
+      body: mail.body,
+      ...extras,
+    });
     try {
       const { ep } = getServices();
       const result =
         mail.kind === "reply" && mail.emailId
-          ? await ep.compose.sendReply(mail.emailId, mail.body)
+          ? cc.length > 0 || bcc.length > 0
+            ? // A reply with Cc / Bcc (reply-all) goes through /send: it answers
+              // the mail (inReplyToEmailId: threaded, recorded as a reply) and
+              // leaves from the mail's own account, as /:id/reply does.
+              await ep.compose.send({
+                to: mail.to,
+                subject: mail.subject,
+                body: mail.body,
+                inReplyToEmailId: mail.emailId,
+                ...extras,
+              })
+            : await ep.compose.sendReply(mail.emailId, mail.body)
           : await ep.compose.send({
               to: mail.to,
               subject: mail.subject,
               body: mail.body,
               linkedInboxAccountId: sendAccountId(mail.from),
+              ...extras,
             });
       hapticSuccess();
       setState({ kind: "sent", hash, result, at: new Date() });
@@ -714,6 +876,21 @@ export function ConfirmSendSheet({
             <dt>{t("mail.compose.to")}</dt>
             <dd className="selectable">{sent?.result.to ?? mail.to}</dd>
           </div>
+          {mail.cc && mail.cc.length > 0 ? (
+            <div className="send-review__row">
+              <dt>{t("mail.compose.cc")}</dt>
+              <dd className="selectable">{mail.cc.join(", ")}</dd>
+            </div>
+          ) : null}
+          {mail.bcc && mail.bcc.length > 0 ? (
+            <div className="send-review__row">
+              <dt>{t("mail.compose.bcc")}</dt>
+              <dd className="selectable">
+                {mail.bcc.join(", ")}
+                <span className="send-review__note">{t("mail.compose.bccNote")}</span>
+              </dd>
+            </div>
+          ) : null}
           <div className="send-review__row">
             <dt>{t("mail.compose.subject")}</dt>
             <dd className="selectable">{mail.subject}</dd>

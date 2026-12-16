@@ -436,6 +436,7 @@ export function ApprovalsView({
         mode={editing?.mode ?? null}
         accounts={senders}
         keepable={false}
+        extraRecipients={false}
         onClose={() => setEditing(null)}
         onReview={(mail) => {
           const model = editing?.model;

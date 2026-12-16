@@ -26,6 +26,8 @@ export const mailKeys = {
   threadBrief: (id: string, lang: string) => ["mail", "thread-brief", id, lang] as const,
   dossier: (id: string, lang: string) => ["mail", "dossier", id, lang] as const,
   subscriptions: ["mail", "subscriptions"] as const,
+  composeV2: ["mail", "compose-v2"] as const,
+  recipients: (q: string) => ["mail", "recipients", q] as const,
 };
 
 /** A route that answers Fastify's bare 404 is dark (its flag is off), not a missing record. */
@@ -107,6 +109,41 @@ export function useSenderDossier(id: string, lang: "ko" | "en", enabled: boolean
  * Subscriptions — null when the route is dark (BULK_UNSUBSCRIBE_ENABLED off):
  * Mail then hides its entry point.
  */
+/**
+ * Compose v2 (COMPOSE_V2_ENABLED): Cc / Bcc, reply-all and address suggestions.
+ * Probed through its suggestions route — a dark 404 (or any failure) means off,
+ * and the composer stays the one-recipient form it was.
+ */
+export function useComposeV2(): boolean {
+  const probe = useQuery({
+    queryKey: mailKeys.composeV2,
+    queryFn: async ({ signal }) => {
+      try {
+        await getServices().ep.compose.recipients("", 1, { signal });
+        return true;
+      } catch (err) {
+        if (isDarkRoute(err)) return false;
+        throw err;
+      }
+    },
+    retry: false,
+    staleTime: 10 * 60_000,
+  });
+  return probe.data === true;
+}
+
+/** Address suggestions for the token being typed (2+ characters), debounced by the caller. */
+export function useRecipientSuggestions(q: string, enabled: boolean) {
+  return useQuery({
+    queryKey: mailKeys.recipients(q),
+    queryFn: ({ signal }) => getServices().ep.compose.recipients(q, 6, { signal }),
+    enabled: enabled && q.length >= 2,
+    retry: false,
+    staleTime: 60_000,
+    meta: { persist: false },
+  });
+}
+
 export function useSubscriptions(enabled = true) {
   return useQuery({
     queryKey: mailKeys.subscriptions,
