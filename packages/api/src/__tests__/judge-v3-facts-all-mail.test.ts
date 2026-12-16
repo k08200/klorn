@@ -24,6 +24,7 @@ import {
   v3FactsAllMailMode,
 } from "../judge/v3/facts-all-mail-flag.js";
 import type { ShadowMail } from "../judge/v3/shadow.js";
+import { collectFeatureFlags } from "../ops/feature-flags.js";
 
 const NOW = new Date("2026-12-16T09:00:00Z");
 
@@ -172,6 +173,16 @@ describe("V3_FACTS_ALL_MAIL flag", () => {
   it("the scheduler's sweep starter does nothing (no module load, no query) while off", async () => {
     delete process.env.V3_FACTS_ALL_MAIL;
     await expect(startFactsAllMailSweep("u1")).resolves.toBeUndefined();
+  });
+
+  it("the admin flags report shows it: off by default, on for true and cohort", () => {
+    const on = (v?: string) =>
+      collectFeatureFlags((v === undefined ? {} : { V3_FACTS_ALL_MAIL: v }) as NodeJS.ProcessEnv)
+        .dynamic.V3_FACTS_ALL_MAIL;
+    expect(on()).toBe(false);
+    expect(on("true")).toBe(true);
+    expect(on("cohort")).toBe(true);
+    expect(on("off")).toBe(false);
   });
 });
 
