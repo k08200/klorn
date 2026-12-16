@@ -22,7 +22,14 @@
  */
 
 import type { EmailLaneCounts, LiveTier } from "@klorn/contract";
-import { type FormEvent, type KeyboardEvent, type RefObject, useEffect, useState } from "react";
+import {
+  type FormEvent,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useState,
+} from "react";
 import Button from "../../../components/ui/button";
 import { LANE_INK_CLASS, useLaneName } from "../../../components/ui/lane-chip";
 import { Menu, type MenuSection } from "../../../components/ui/menu";
@@ -87,6 +94,17 @@ interface MailHeaderProps {
   compact?: boolean;
   /** MAIL_CLEANUP (PR3); absent while the flag is off. */
   cleanup?: HeaderCleanup | null;
+  /**
+   * MAIL_V3 (mail.md §7.2): the lane switcher in place of the chips / the
+   * segmented control, More's extra entries (conversation view, Sync), and
+   * Sync out of the header row. Absent while the flag is off.
+   */
+  v3?: HeaderV3 | null;
+}
+
+export interface HeaderV3 {
+  laneControl: ReactNode;
+  moreSection: MenuSection;
 }
 
 export interface HeaderCleanup {
@@ -254,6 +272,7 @@ export function MailHeader(props: MailHeaderProps) {
       ],
     },
     ...(cleanupItems.length > 0 ? [{ id: "cleanup", items: cleanupItems }] : []),
+    ...(props.v3 ? [props.v3.moreSection] : []),
   ];
 
   const submitSearch = (event: FormEvent<HTMLFormElement>) => {
@@ -358,17 +377,19 @@ export function MailHeader(props: MailHeaderProps) {
         >
           <ComposeIcon />
         </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={props.syncing ? t("common.syncing") : t("common.syncNow")}
-          title={t("common.syncNow")}
-          onClick={props.onSync}
-          disabled={props.syncing || isDemo}
-          className="phone-landscape:hidden"
-        >
-          <SyncIcon spinning={props.syncing} />
-        </Button>
+        {!props.v3 && (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={props.syncing ? t("common.syncing") : t("common.syncNow")}
+            title={t("common.syncNow")}
+            onClick={props.onSync}
+            disabled={props.syncing || isDemo}
+            className="phone-landscape:hidden"
+          >
+            <SyncIcon spinning={props.syncing} />
+          </Button>
+        )}
         <Menu
           label={t("mailV2.more.label")}
           variant="icon"
@@ -383,22 +404,28 @@ export function MailHeader(props: MailHeaderProps) {
       <div
         className={`flex items-center gap-2 max-md:flex-col max-md:items-stretch max-md:gap-0 phone-landscape:hidden ${compact ? "flex-col items-stretch" : ""}`}
       >
-        <LaneChips
-          value={view.lane}
-          counts={counts}
-          onChange={(lane) => onChange({ lane })}
-          disabled={threads}
-          className="rail:hidden"
-        />
-        <SegmentedControl
-          ariaLabel={t("mailV2.lanes.label")}
-          segments={segments}
-          // Threads are not a lane view, so no segment claims to be the current one.
-          value={threads ? null : view.lane}
-          onChange={(lane) => onChange({ lane })}
-          disabled={threads}
-          className="flex-1 max-rail:hidden max-md:-mx-4 max-md:scroll-px-4 max-md:px-4"
-        />
+        {props.v3 ? (
+          <div className="min-w-0 flex-1">{props.v3.laneControl}</div>
+        ) : (
+          <>
+            <LaneChips
+              value={view.lane}
+              counts={counts}
+              onChange={(lane) => onChange({ lane })}
+              disabled={threads}
+              className="rail:hidden"
+            />
+            <SegmentedControl
+              ariaLabel={t("mailV2.lanes.label")}
+              segments={segments}
+              // Threads are not a lane view, so no segment claims to be the current one.
+              value={threads ? null : view.lane}
+              onChange={(lane) => onChange({ lane })}
+              disabled={threads}
+              className="flex-1 max-rail:hidden max-md:-mx-4 max-md:scroll-px-4 max-md:px-4"
+            />
+          </>
+        )}
         <div className={`flex items-center gap-2 ${compact ? "justify-end" : ""}`}>
           {cleanLane && cleanup && (
             <Button

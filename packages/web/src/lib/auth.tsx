@@ -54,6 +54,10 @@ interface User {
   // Server-driven client flag: the API's MAIL_V2 (productization plan P5).
   // True renders /email as the lane-first list. Undefined (older API) = off.
   mailV2?: boolean;
+  // Server-driven client flag: the API's MAIL_V3, cohort-aware (redesign
+  // 2026-12, mail.md §12 W1–W4). True turns on Mail's compact rows, lane
+  // switcher, reader Brief and the From / undo-send compose. Undefined = off.
+  mailV3?: boolean;
   // Server-driven client flag: the API's UNIFIED_HOME (productization plan
   // P6). True makes Today (/today) the home and switches the nav to Today ·
   // Mail · Calendar · Assistant. Undefined (older API) = off.
