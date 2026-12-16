@@ -18,6 +18,7 @@
  * pure is what makes accuracy measurement and prompt iteration cheap.
  */
 
+import { featureOpenTo, flagMode } from "../config.js";
 import { type LearnedRule, matchLearnedRules } from "../learning/learned-rules.js";
 import { getEffectiveThresholds } from "../learning/ontology-overrides.js";
 import {
@@ -361,10 +362,19 @@ function reasonLanguageInstruction(language?: string | null): string {
  * Off, the prompt is byte-identical to the date-blind rubric before it, which
  * could not tell "due Friday" from "due today" (eval-058/060 PUSH 9 of 9).
  * Read per call, like JUDGE_INCLUDE_BODY.
+ *
+ * Takes the rollout cohort (config.ts flagMode): "true"/"1"/"yes"/"on" anchor
+ * every user, "cohort" only the users in ROLLOUT_COHORT_USER_IDS. A call with
+ * no user (the eval, scripts, the playground) is anchored only when the flag is
+ * on for everyone, so `cohort` never reaches it.
  */
-export function isJudgeTimeAnchorEnabled(): boolean {
-  const v = process.env.JUDGE_TIME_ANCHOR?.toLowerCase();
-  return v === "1" || v === "true" || v === "yes" || v === "on";
+export const JUDGE_TIME_ANCHOR_FLAG = "JUDGE_TIME_ANCHOR";
+
+export function isJudgeTimeAnchorEnabled(userId?: string | null): boolean {
+  const mode = flagMode(JUDGE_TIME_ANCHOR_FLAG);
+  if (mode === "on") return true;
+  if (mode === "off" || !userId) return false;
+  return featureOpenTo(userId, [JUDGE_TIME_ANCHOR_FLAG]);
 }
 
 /**
@@ -402,14 +412,18 @@ function asValidDate(value: Date | string | null | undefined): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-/** The anchor for this call, or null while JUDGE_TIME_ANCHOR is off. */
+/**
+ * The anchor for this call, or null while JUDGE_TIME_ANCHOR is off for this
+ * user (`userId` absent: on only when the flag is on for everyone).
+ */
 export function judgeTimeAnchor(
   email: ClassifiableEmail,
   context: Pick<JudgeContext, "timeZone" | "now"> = {},
+  userId?: string | null,
 ): JudgeTimeAnchor | null {
   // A Slack episode is scored as it happens and carries no receipt time; its
   // prompt stays as it was.
-  if (!isJudgeTimeAnchorEnabled() || email.slack) return null;
+  if (!isJudgeTimeAnchorEnabled(userId) || email.slack) return null;
   const timeZone = normalizeTimeZone(context.timeZone ?? DEFAULT_TIME_ZONE);
   const now = asValidDate(context.now) ?? new Date();
   const received = asValidDate(email.receivedAt);
@@ -1037,7 +1051,7 @@ export async function judgeEmail(
     language,
     context.userPriorities ?? null,
     options.backlog ?? false,
-    judgeTimeAnchor(email, context),
+    judgeTimeAnchor(email, context, userId),
   );
   if (llm) {
     if (senderFacts) {

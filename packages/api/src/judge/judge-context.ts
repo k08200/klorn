@@ -581,12 +581,12 @@ async function fetchUserPriorities(userId: string): Promise<string | null> {
 
 /**
  * The user's zone for the judge's time anchor — read only while
- * JUDGE_TIME_ANCHOR is on, so the flag-off context (and its DB reads) is
+ * JUDGE_TIME_ANCHOR is on for this user, so the flag-off context (and its DB reads) is
  * unchanged. A failed read leaves it null: the anchor then uses the default
  * zone rather than dropping the judgement.
  */
 async function fetchJudgeTimeZone(userId: string): Promise<string | null> {
-  if (!isJudgeTimeAnchorEnabled()) return null;
+  if (!isJudgeTimeAnchorEnabled(userId)) return null;
   try {
     return await getUserTimeZone(userId);
   } catch (err) {
