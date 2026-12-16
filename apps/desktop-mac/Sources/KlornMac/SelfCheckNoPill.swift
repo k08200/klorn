@@ -390,9 +390,12 @@ func noPillSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
             floatingOffenders.insert(name)
         }
     }
-    check("only the main, onboarding and compose windows are ever created (Settings is a scene)",
-          windowMakers == ["MainWindow.swift", "OnboardingWindow.swift", "ComposeWindow.swift"])
-    check("no NSPanel, floating level or all-Spaces overlay anywhere", floatingOffenders.isEmpty)
+    // Quick Ask (README F3, founder decision 2026-12-15) is the one
+    // exception: summoned by ⌥⌘K, gone on Esc / focus loss, never resident.
+    check("only the main, onboarding, compose and Quick Ask windows are ever created (Settings is a scene)",
+          windowMakers == ["MainWindow.swift", "OnboardingWindow.swift", "ComposeWindow.swift", "QuickAskPanel.swift"])
+    check("no NSPanel, floating level or all-Spaces overlay anywhere but Quick Ask",
+          floatingOffenders.subtracting(["QuickAskPanel.swift"]).isEmpty)
     if !floatingOffenders.isEmpty { print("    floating: \(floatingOffenders.sorted())") }
     check("the meeting card files are gone",
           !shipping.contains { ["MeetingCard.swift", "MeetingCardController.swift"].contains($0.lastPathComponent) }

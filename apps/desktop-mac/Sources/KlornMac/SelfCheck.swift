@@ -1692,6 +1692,8 @@ func runSelfChecks() async -> Bool {
     for (name, ok) in await macFeedbackSelfChecks(sourceDir: sourceDir) { check(name, ok) }
     // Design System v3 tokens and the native chrome (T-mac, N-mac-chrome, 2026-12-15).
     for (name, ok) in await designV3SelfChecks(sourceDir: sourceDir) { check(name, ok) }
+    // Menus, shortcuts, Needs you, Quick Ask, the Dock (W3-mac-shell, 2026-12-16).
+    for (name, ok) in await shellW3SelfChecks(sourceDir: sourceDir) { check(name, ok) }
 
     print("Localization:")
     // A key present in one language and missing in another ships a raw key
