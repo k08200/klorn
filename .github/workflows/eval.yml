@@ -6,8 +6,9 @@ name: Judge Eval
 # synthetic set (packages/api/eval/judge-eval-set.json) through the LLM
 # pipeline and fails when a floor is missed (overall ≥80%, PUSH recall ≥90%,
 # SILENT precision ≥90% — see packages/api/src/eval-floors.ts). The judge
-# takes no temperature, so scripts/judge-gate.sh re-runs once on a floor
-# failure; the decision table is pinned by src/__tests__/judge-gate-script.test.ts.
+# takes no temperature, so scripts/judge-gate.sh scores the set 3 times and
+# applies the floors to the pooled runs; the decision table is pinned by
+# src/__tests__/judge-gate-script.test.ts.
 #
 # Anthropic is the ONLY provider in this job: a provider failure drops items to
 # the keyword fallback and the run reports INSTRUMENT DEGRADED (exit 3) instead
@@ -128,8 +129,9 @@ jobs:
           cd packages/api
           npx tsx scripts/anthropic-smoke.ts || echo "::warning::Anthropic adapter smoke failed — see this step's log"
 
-      # Exit 3 (provider unreachable) is retried once after a pause; exit 2
-      # (floor failure) is re-run once because the judge takes no temperature.
+      # Three runs, pooled: the judge takes no temperature, so the floors are
+      # applied to the mean of 3 runs. Exit 3 (provider unreachable) is
+      # retried once per run after a pause.
       # Token totals per run come from the usage tap (no mail content).
       - name: Run judge accuracy gate
         if: steps.key.outputs.present == 'true'

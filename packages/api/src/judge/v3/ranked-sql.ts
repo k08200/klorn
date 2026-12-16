@@ -14,6 +14,7 @@
  */
 
 import { Prisma } from "@prisma/client";
+import { dueAtSql } from "./due-source.js";
 import { IMPORTANCE_PRIOR } from "./importance.js";
 import { DEADLINE_HORIZON_MS, HELD_WINDOW_MS } from "./ranking.js";
 
@@ -58,4 +59,38 @@ export const RANKED_GROUPED_ORDER = Prisma.sql`"rkHeld" DESC,
     CASE WHEN "rkHeld" THEN "rkImportance" END DESC NULLS LAST,
     CASE WHEN "rkHeld" THEN "rkHeldAt" END ASC NULLS LAST,
     CASE WHEN "rkHeld" THEN NULL ELSE "rkScore" END DESC NULLS LAST,
+    "receivedAt" DESC, id ASC`;
+
+/**
+ * DUE_HORIZON's QUEUE order (deadline plan stage SB): held mail keeps the top
+ * exactly as above (the interrupt budget's promise), then the rest by deadline
+ * (due-source.ts dueAtSql, soonest first, overdue before today; no deadline
+ * last), then importance, then the newer mail, then id ascending. It replaces
+ * the importance × proximity score only; lanes are not touched.
+ */
+export function dueOrderSql(now: Date): Prisma.Sql {
+  const isHeld = held(now);
+  return Prisma.sql`${isHeld} DESC,
+    CASE WHEN ${isHeld} THEN ${IMPORTANCE} END DESC NULLS LAST,
+    CASE WHEN ${isHeld} THEN a."heldAt" END ASC NULLS LAST,
+    CASE WHEN ${isHeld} THEN NULL ELSE ${dueAtSql()} END ASC NULLS LAST,
+    CASE WHEN ${isHeld} THEN NULL ELSE ${IMPORTANCE} END DESC NULLS LAST,
+    e."receivedAt" DESC, e."id" ASC`;
+}
+
+/** dueOrderSql's keys as columns, for a grouped (thread) page's inner select. */
+export function dueKeyColumnsSql(now: Date): Prisma.Sql {
+  return Prisma.sql`,
+    ${held(now)} AS "rkHeld",
+    ${IMPORTANCE} AS "rkImportance",
+    a."heldAt" AS "rkHeldAt",
+    ${dueAtSql()} AS "rkDue"`;
+}
+
+/** ORDER BY body over dueKeyColumnsSql's aliases plus "receivedAt" and id. */
+export const DUE_GROUPED_ORDER = Prisma.sql`"rkHeld" DESC,
+    CASE WHEN "rkHeld" THEN "rkImportance" END DESC NULLS LAST,
+    CASE WHEN "rkHeld" THEN "rkHeldAt" END ASC NULLS LAST,
+    CASE WHEN "rkHeld" THEN NULL ELSE "rkDue" END ASC NULLS LAST,
+    CASE WHEN "rkHeld" THEN NULL ELSE "rkImportance" END DESC NULLS LAST,
     "receivedAt" DESC, id ASC`;

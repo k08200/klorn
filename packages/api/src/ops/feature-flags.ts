@@ -142,6 +142,11 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // Attention engine v3 policy (P3): interrupt budget on PUSH notifications.
       // Founder flip only, after replay + shadow data. Requires JUDGE_V3_SHADOW.
       JUDGE_V3_POLICY: dynamicFlag(env, "JUDGE_V3_POLICY"),
+      // Read per request by judge/v3/due-source.ts isDueHorizonOpenTo (deadline
+      // plan stage SB): each lane page's v3 block carries the mail's deadline,
+      // and the QUEUE lane sorts by it. Lanes are not touched. True for "true"
+      // or "cohort".
+      DUE_HORIZON: cohortCapableFlag(env, "DUE_HORIZON"),
     },
     configured: {
       GMAIL_PUBSUB_TOPIC: Boolean(env.GMAIL_PUBSUB_TOPIC),

@@ -123,16 +123,37 @@ describe("eval-set gate (no-LLM pipeline)", () => {
     createCompletionMock.mockReset();
   });
 
-  it("eval set is well-formed: 56 items, valid tiers (v1 and v2), unique ids", () => {
-    // 50 v1 items + 6 dual-labelled ontology-v2 items (2026-08-18).
-    expect(file.items).toHaveLength(56);
+  it("eval set is well-formed: 60 items, valid tiers (v1 and v2), unique ids", () => {
+    // 50 v1 items + 6 dual-labelled ontology-v2 items (2026-08-18) + two
+    // 24h contrast pairs (2026-12-16, eval-057..060).
+    expect(file.items).toHaveLength(60);
     const ids = new Set(file.items.map((i) => i.id));
-    expect(ids.size).toBe(56);
+    expect(ids.size).toBe(60);
     for (const item of file.items) {
       expect(POC_TIERS).toContain(item.label);
       const v2 = (item as { labelV2?: string }).labelV2;
       if (v2 !== undefined) expect(POC_TIERS).toContain(v2);
     }
+  });
+
+  it("24h contrast pairs: same sender and wording, PUSH only when due within 24h", () => {
+    // Founder decision 2026-12-16 (eval/README.md, "Labels reconciled" 4):
+    // only an ask due within 24h is PUSH; one due later in the week is QUEUE.
+    const byId = new Map(file.items.map((i) => [i.id, i]));
+    const truth = (id: string) => {
+      const item = byId.get(id);
+      if (!item) throw new Error(`missing ${id}`);
+      return (item as { labelV2?: PocTier }).labelV2 ?? item.label;
+    };
+    for (const [soon, later] of [
+      ["eval-057", "eval-058"],
+      ["eval-059", "eval-060"],
+    ]) {
+      expect(byId.get(soon)?.from).toBe(byId.get(later)?.from);
+      expect(truth(soon), soon).toBe("PUSH");
+      expect(truth(later), later).toBe("QUEUE");
+    }
+    expect(truth("eval-036")).toBe("QUEUE");
   });
 
   it(`fast-path + keyword fallback stays ≥${KEYWORD_PIPELINE_ACCURACY_FLOOR * 100}% with safety invariants`, async () => {
