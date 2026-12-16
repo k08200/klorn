@@ -1,0 +1,31 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "quick-remote",
+  "description": "Quick Ask (src/quick.rs): the frameless window the global shortcut opens, loading /assistant/quick on the hosted app. It answers and never approves, so it gets less than the main window: the read-only core sets, the opener scoped to https (links in an answer), core:window:allow-start-dragging (its header moves the frameless window), quick_hide (Esc) and quick_handoff (\"Open in Klorn\": one conversation id, checked in Rust). No banner, tray, settings, autostart or window-creating permission.",
+  "windows": [
+    "quick"
+  ],
+  "remote": {
+    "urls": [
+      "https://app.klorn.ai"
+    ]
+  },
+  "permissions": [
+    "core:app:default",
+    "core:event:default",
+    "core:path:default",
+    "core:webview:default",
+    "core:window:default",
+    "core:window:allow-start-dragging",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        {
+          "url": "https://**"
+        }
+      ]
+    },
+    "allow-quick-hide",
+    "allow-quick-handoff"
+  ]
+}

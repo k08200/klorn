@@ -4086,6 +4086,15 @@ const zh: Record<string, string> = {
   "mailV3.search.op.after": "某日期之后（2026/12/01）",
   "mailV3.search.op.before": "某日期之前（2026/12/01）",
   "mailV3.search.op.newer": "近期（7d、1m、1y）",
+  // Quick Ask: the small Ask window of the Windows shell (app/assistant/quick).
+  "quickAsk.title": "Ask Klorn",
+  "quickAsk.openInApp": "在 Klorn 中打开",
+  "quickAsk.openToReview": "在 Klorn 中打开以审核",
+  "quickAsk.reviewInApp": "此回答包含需要批准的内容。请在 Klorn 中审核——这里不会批准任何操作。",
+  "quickAsk.hide": "隐藏 Ask Klorn",
+  "quickAsk.unavailable": "此账户暂不支持 Ask Klorn。请打开 Klorn 使用助手。",
+  "quickAsk.empty": "询问你的邮件或日程。这里只回答问题——批准请在 Klorn 中进行。",
+  "quickAsk.hint": "Enter 发送 · Esc 隐藏",
 };
 
 export default zh;
