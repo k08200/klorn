@@ -62,6 +62,9 @@ export interface PaletteContext {
   user: {
     unifiedHome?: boolean;
     shellV3?: boolean;
+    /** Mail v3 search (`?q=`, mail W7) needs both, as `mailV3On` reads them. */
+    mailV2?: boolean;
+    mailV3?: boolean;
     files?: boolean;
     role?: string;
   } | null;

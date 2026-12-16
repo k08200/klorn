@@ -81,6 +81,8 @@ struct TodayScreen: View {
         let push = lanes.first { $0.tier == .push }
         return VStack(alignment: .leading, spacing: Theme.s6) {
             TodayHeadline(dateLabel: dateLabel, pushCount: push?.count ?? 0)
+            // The native shell's ranked list (W3-mac-shell, NeedsYouSection).
+            if model.nativeChrome { NeedsYouSection(actions: actions, open: open) }
             if !Theme.isRenderingOffscreen { TodayCustomerRepliesPanel(onOpen: open) }
             if strip { TodayCalendarStrip(now: now) }
             if let push {

@@ -333,7 +333,8 @@ describe("non-Latin layouts resolve by key position (event.code), like the Mac a
 
   it("Latin layouts resolve by character, not position (Dvorak)", () => {
     // Dvorak: the physical J key types "h", and "j" is on the physical C key.
-    expect(idOf(feed(key("h", { code: "KeyJ" })))).toBe("none");
+    // "h" is its own key (Later, MAIL_V3 W5) — never the J key's "next".
+    expect(idOf(feed(key("h", { code: "KeyJ" })))).toBe("mail.later");
     expect(idOf(feed(key("j", { code: "KeyC" })))).toBe("mail.next");
     // The physical E key types "." on Dvorak: not "done".
     expect(idOf(feed(key(".", { code: "KeyE" })))).toBe("none");

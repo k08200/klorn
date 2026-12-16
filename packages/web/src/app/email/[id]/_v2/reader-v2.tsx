@@ -35,9 +35,12 @@ import { MailBrief } from "../../../../components/mail/mail-brief";
 import MailHtmlBody from "../../../../components/mail-html-body";
 import { useToast } from "../../../../components/toast";
 import Button from "../../../../components/ui/button";
+import { ContextMenu } from "../../../../components/ui/context-menu";
 import EmptyState from "../../../../components/ui/empty-state";
 import { useLaneName } from "../../../../components/ui/lane-chip";
 import { Skeleton, SkeletonGroup } from "../../../../components/ui/skeleton";
+import { mailLink } from "../../../../lib/actions/ask-about";
+import { mailMenuSections } from "../../../../lib/actions/mail-menu";
 import { openAssistant } from "../../../../lib/assistant-ask";
 import { useT } from "../../../../lib/i18n";
 import { linkifyText } from "../../../../lib/linkify";
@@ -45,7 +48,7 @@ import { useDisplayTimeZone } from "../../../../lib/use-time-zone";
 import { pushWhy } from "../../../today/brief-model";
 import { BackIcon, ChevronDownIcon, ChevronUpIcon } from "../../_v2/icons";
 import { DONE_KEYS, type MailEntry } from "../../_v2/mail-cleanup-model";
-import type { ReminderKey } from "../../_v2/reminders";
+import { REMINDER_KEYS, REMINDER_LABEL_KEYS, type ReminderKey } from "../../_v2/reminders";
 import { UndoBar } from "../../_v2/undo-bar";
 import { UNDO_NOTICE_SECONDS, type useLaneMove } from "../../use-lane-move";
 import type { EmailDetail, UndoNotice } from "../types";
@@ -120,6 +123,8 @@ export interface ReaderV2Props {
 export interface ReaderV3 {
   /** A suggested reply goes into the reply box (never sent from here). */
   onUseReply: (text: string) => void;
+  /** B4: hand this mail to the Assistant panel; null = the panel cannot take it. */
+  onAskAbout?: (() => void) | null;
 }
 
 interface TopBarProps extends ReaderV2Props {
@@ -390,36 +395,50 @@ export function ReaderV2(props: ReaderV2Props) {
 
       {current && actions && (
         <article className="flex flex-col gap-5 pt-2">
-          <ReaderHeader
-            lanes={actions}
-            email={current}
-            context={reader.context}
-            contextPending={reader.pending}
-            account={reader.account}
-            facts={props.facts}
-            locale={locale}
-            timeZone={timeZone}
-            senderLabel={
-              senderLabel.label && (
-                <SenderLabelMenu label={senderLabel.label} onCorrect={senderLabel.correct} />
-              )
-            }
-            unsubscribe={
-              props.unsubscribeInHeader &&
-              current.unsubscribe && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={actions.isDemo || actions.busy !== null}
-                  loading={actions.busy === "unsubscribe"}
-                  onClick={props.onUnsubscribe}
-                  className="max-rail:min-h-11"
-                >
-                  {t("emailDetail.toolbar.action.unsubscribe")}
-                </Button>
-              )
-            }
-          />
+          <ReaderMenu
+            enabled={Boolean(props.v3)}
+            mail={{ id: current.id, tier, isRead: current.isRead !== false }}
+            readOnly={actions.isDemo}
+            busy={actions.busy !== null}
+            onReply={actions.onReply}
+            onArchive={props.onArchive}
+            onRemind={props.onRemind}
+            onMoveLane={moveLane}
+            onToggleRead={props.onToggleRead}
+            onDelete={props.onDelete}
+            onAskAbout={props.v3?.onAskAbout ?? null}
+          >
+            <ReaderHeader
+              lanes={actions}
+              email={current}
+              context={reader.context}
+              contextPending={reader.pending}
+              account={reader.account}
+              facts={props.facts}
+              locale={locale}
+              timeZone={timeZone}
+              senderLabel={
+                senderLabel.label && (
+                  <SenderLabelMenu label={senderLabel.label} onCorrect={senderLabel.correct} />
+                )
+              }
+              unsubscribe={
+                props.unsubscribeInHeader &&
+                current.unsubscribe && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={actions.isDemo || actions.busy !== null}
+                    loading={actions.busy === "unsubscribe"}
+                    onClick={props.onUnsubscribe}
+                    className="max-rail:min-h-11"
+                  >
+                    {t("emailDetail.toolbar.action.unsubscribe")}
+                  </Button>
+                )
+              }
+            />
+          </ReaderMenu>
           <ReaderActionsRow {...actions} />
           {props.v3 && (
             <MailBrief
@@ -499,3 +518,66 @@ export function ReaderV2(props: ReaderV2Props) {
 }
 
 export default ReaderV2;
+
+/**
+ * MAIL_V3 (mail.md §12 W6, chat-assistant.md §12 B4): the reader header's
+ * right-click / Shift+F10 menu — the list row's actions from the registry
+ * (lib/actions), minus Open, with "Ask about this". Only the header: the mail
+ * body keeps the browser's own menu (copy, look up, translate). Off: the
+ * header renders as before.
+ */
+function ReaderMenu(props: {
+  enabled: boolean;
+  mail: { id: string; tier: LiveTier | null; isRead: boolean };
+  readOnly: boolean;
+  busy: boolean;
+  onReply: () => void;
+  onArchive: () => void;
+  onRemind: (key: ReminderKey) => void;
+  onMoveLane: (lane: LiveTier) => void;
+  onToggleRead: () => void;
+  onDelete: () => void;
+  onAskAbout: (() => void) | null;
+  children: ReactNode;
+}) {
+  const { t } = useT();
+  const { toast } = useToast();
+  const laneName = useLaneName();
+  if (!props.enabled) return <>{props.children}</>;
+  const sections = mailMenuSections({
+    mails: [props.mail],
+    avail: {
+      readOnly: props.readOnly,
+      busy: props.busy,
+      cleanup: true,
+      spam: false,
+      ask: props.onAskAbout !== null,
+    },
+    t,
+    exclude: ["open"],
+    reminders: REMINDER_KEYS.map((key) => ({ key, labelKey: REMINDER_LABEL_KEYS[key] })),
+    laneName,
+    handlers: {
+      open: () => {},
+      reply: props.onReply,
+      done: props.onArchive,
+      later: (key) => props.onRemind(key as ReminderKey),
+      moveLane: props.onMoveLane,
+      setRead: () => props.onToggleRead(),
+      copyLink: () => {
+        navigator.clipboard?.writeText(mailLink(window.location.origin, props.mail.id)).then(
+          () => toast(t("mailV3.action.linkCopied"), "success"),
+          () => toast(t("mailV3.action.linkFailed"), "error"),
+        );
+      },
+      askAbout: () => props.onAskAbout?.(),
+      delete: props.onDelete,
+      spam: () => {},
+    },
+  });
+  return (
+    <ContextMenu label={t("mailV3.action.menu")} sections={sections}>
+      {props.children}
+    </ContextMenu>
+  );
+}
