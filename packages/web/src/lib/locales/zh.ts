@@ -311,7 +311,8 @@ const zh: Record<string, string> = {
   "today.needsYou.loading": "正在加载待你处理的事项",
   "today.needsYou.error": "无法加载待你处理的事项。",
   "today.needsYou.sorting": "正在整理你的邮件。整理好的事项会先显示在这里。",
-  "today.needsYou.sortingCount": "正在整理你的邮件 · 已读取 {count} 封。整理好的事项会先显示在这里。",
+  "today.needsYou.sortingCount":
+    "正在整理你的邮件 · 已读取 {count} 封。整理好的事项会先显示在这里。",
   "today.needsYou.none": "目前没有需要你处理的事项。",
   "today.needsYou.laterToday": "邮件中今天稍后处理 {count} 封",
   "today.needsYou.incomplete": "部分事项未能加载，此列表可能有遗漏。",

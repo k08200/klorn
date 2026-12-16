@@ -324,7 +324,8 @@ const ko: Record<string, string> = {
   "today.needsYou.loading": "처리할 일 불러오는 중",
   "today.needsYou.error": "처리할 일을 불러오지 못했습니다.",
   "today.needsYou.sorting": "메일을 분류하는 중입니다. 분류된 항목부터 여기에 나타납니다.",
-  "today.needsYou.sortingCount": "메일을 분류하는 중 · 지금까지 {count}통 읽음. 분류된 항목부터 여기에 나타납니다.",
+  "today.needsYou.sortingCount":
+    "메일을 분류하는 중 · 지금까지 {count}통 읽음. 분류된 항목부터 여기에 나타납니다.",
   "today.needsYou.none": "지금 처리할 일이 없습니다.",
   "today.needsYou.laterToday": "메일에 오늘 나중에 볼 메일 {count}개",
   "today.needsYou.incomplete": "일부 항목을 불러오지 못해 목록에서 빠진 것이 있을 수 있습니다.",
@@ -332,7 +333,8 @@ const ko: Record<string, string> = {
   "today.needsYou.showFewer": "접기",
   "today.needsYou.allApprovals": "전체 승인 목록",
   "today.needsYou.review.title": "승인 전에 확인",
-  "today.needsYou.review.body": "Klorn이 무엇을 할지 정확히 확인하세요. 승인하기 전에는 아무것도 실행되지 않습니다.",
+  "today.needsYou.review.body":
+    "Klorn이 무엇을 할지 정확히 확인하세요. 승인하기 전에는 아무것도 실행되지 않습니다.",
   "today.needsYou.review.gone": "이미 처리된 승인입니다.",
   "today.needsYou.action.reply": "답장",
   "today.needsYou.action.open": "열기",

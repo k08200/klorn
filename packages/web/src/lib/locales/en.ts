@@ -327,7 +327,8 @@ const en: Record<string, string> = {
   "today.needsYou.loading": "Loading what needs you",
   "today.needsYou.error": "Could not load what needs you.",
   "today.needsYou.sorting": "Sorting your mail. Rows appear here as Klorn sorts them.",
-  "today.needsYou.sortingCount": "Sorting your mail · {count} read so far. Rows appear here as Klorn sorts them.",
+  "today.needsYou.sortingCount":
+    "Sorting your mail · {count} read so far. Rows appear here as Klorn sorts them.",
   "today.needsYou.none": "Nothing needs you right now.",
   "today.needsYou.laterToday": "{count} later today in Mail",
   "today.needsYou.incomplete": "Some items could not be loaded, so this list may be missing a few.",
