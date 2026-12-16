@@ -147,7 +147,7 @@ extension Theme.Typo {
     static let cardTitle = Font.system(size: 17, weight: .semibold)
     static let cardSender = Font.system(size: 13, weight: .semibold)
     static let cardTime = Font.system(size: 11.5)
-    static let cardKicker = Font.system(size: 10.5, weight: .bold)
+    static let cardKicker = Font.system(size: Theme.TypeSize.caption, weight: .bold)
     static let rowSender = Font.system(size: 13, weight: .medium)
     static let reasonChip = Font.system(size: 11.5)
     static let scopeLabel = Font.system(size: 12)

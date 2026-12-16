@@ -70,7 +70,7 @@ struct WeekEventChip: View {
                     }
                     Text(event.title).lineLimit(2)
                 }
-                .font(Theme.Typo.micro).foregroundStyle(Theme.text)
+                .font(Theme.Typo.captionStrong).foregroundStyle(Theme.text)
                 if !event.allDay, !timeLabel.isEmpty {
                     Text(String(timeLabel.prefix(5)))
                         .font(.system(size: 9).monospacedDigit()).foregroundStyle(Theme.textDim)

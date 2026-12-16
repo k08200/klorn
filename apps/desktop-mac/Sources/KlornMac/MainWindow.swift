@@ -59,6 +59,9 @@ struct MainWindowRoot: View {
     /// Tells the controller the bell's count or the panel's state changed
     /// (NC2-A): the toolbar badge and the Esc monitor follow it.
     var onNotificationCenterChange: () -> Void = {}
+    /// Tells the controller the chrome flag changed (N-mac-chrome): the
+    /// toolbar style and the title-bar inset follow it.
+    var onChromeChange: () -> Void = {}
 
     var body: some View {
         MainShell(actions: actions)
@@ -71,6 +74,7 @@ struct MainWindowRoot: View {
                 of: [model.notificationCenter.badgeCount, model.notificationCenter.panelOpen ? 1 : 0],
                 initial: true
             ) { _, _ in onNotificationCenterChange() }
+            .onChange(of: model.nativeChrome, initial: true) { _, _ in onChromeChange() }
             // L() is not observable; rebuild on a language change.
             .id(model.settings.languageRevision)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -196,6 +200,19 @@ final class MainWindowController: NSObject, NSWindowDelegate, NSToolbarDelegate,
         clampOnScreen(window)
     }
 
+    /// Match the toolbar style to the chrome flag (N-mac-chrome): native is
+    /// the taller `.unified` bar. The title bar's height changes with it, so
+    /// the inset is measured again and the width floor re-applied.
+    func syncChrome() {
+        guard let window else { return }
+        let style = ChromeRules.toolbarStyle(native: model.nativeChrome)
+        guard window.toolbarStyle != style else { return }
+        window.toolbarStyle = style
+        titlebarInset = MainWindowRules.titlebarInset(
+            frameHeight: window.frame.height, layoutHeight: window.contentLayoutRect.height)
+        syncAssistantPanel()
+    }
+
     @objc func toggleAssistantPanel(_ sender: Any?) {
         if model.canToggleAssistantPanel { model.showAssistantPanel.toggle() }
         syncAssistantPanel()
@@ -291,7 +308,8 @@ final class MainWindowController: NSObject, NSWindowDelegate, NSToolbarDelegate,
                 model: model, actions: actions,
                 onSheetChange: { [weak self] in self?.syncSheet() },
                 onAssistantPanelChange: { [weak self] in self?.syncAssistantPanel() },
-                onNotificationCenterChange: { [weak self] in self?.syncNotificationCenter() }))
+                onNotificationCenterChange: { [weak self] in self?.syncNotificationCenter() },
+                onChromeChange: { [weak self] in self?.syncChrome() }))
         // The window owns its frame; SwiftUI content must never resize it
         // (clipping lessons, 2026-08-19).
         host.sizingOptions = []
@@ -309,7 +327,8 @@ final class MainWindowController: NSObject, NSWindowDelegate, NSToolbarDelegate,
         toolbar.displayMode = .iconOnly
         toolbar.allowsUserCustomization = false
         window.toolbar = toolbar
-        window.toolbarStyle = .unifiedCompact
+        // Compact today; the taller unified bar with the native chrome.
+        window.toolbarStyle = ChromeRules.toolbarStyle(native: model.nativeChrome)
         observeAppearance()
         let titlebar = MainWindowRules.titlebarInset(
             frameHeight: window.frame.height, layoutHeight: window.contentLayoutRect.height)
