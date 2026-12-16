@@ -22,6 +22,7 @@ import { StatusNoteHost } from "../ui/StatusNote";
 import { AppBadge } from "./AppBadge";
 import { AppLockGate } from "./AppLock";
 import { QuickActionRelay } from "./QuickActionRelay";
+import { ShareRelay } from "./ShareRelay";
 import { ThemeProvider } from "./theme";
 import { WidgetSync } from "./WidgetSync";
 
@@ -119,6 +120,7 @@ function Root() {
       <AppBadge />
       <WidgetSync />
       <QuickActionRelay />
+      <ShareRelay />
       <PushLayer />
     </>
   );

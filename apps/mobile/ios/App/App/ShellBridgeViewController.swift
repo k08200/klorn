@@ -9,9 +9,11 @@ class ShellBridgeViewController: CAPBridgeViewController {
         ShellRouter()
     }
 
-    /// The app's own plugins (not from npm): the home screen widget feed.
+    /// The app's own plugins (not from npm): the home screen widget feed and
+    /// what the share extension left for the app.
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(KlornWidgetPlugin())
+        bridge?.registerPluginInstance(KlornSharePlugin())
     }
 }
 

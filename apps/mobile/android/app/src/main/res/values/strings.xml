@@ -16,4 +16,6 @@
     <string name="widget_meeting_now">Now</string>
     <string name="widget_signed_out">Open Klorn to sign in</string>
     <string name="widget_description">Urgent mail, next meeting and approvals — numbers only</string>
+    <!-- Share sheet target (share/KlornSharePlugin) -->
+    <string name="share_label">Send with Klorn</string>
 </resources>

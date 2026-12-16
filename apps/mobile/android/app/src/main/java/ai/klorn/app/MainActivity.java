@@ -8,6 +8,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import androidx.core.app.NotificationManagerCompat;
 import ai.klorn.app.push.KlornMessagingService;
+import ai.klorn.app.share.KlornSharePlugin;
 import ai.klorn.app.shell.ShellWebViewClient;
 import ai.klorn.app.widget.KlornWidgetPlugin;
 import com.getcapacitor.BridgeActivity;
@@ -24,6 +25,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         // The app's own plugins register before the bridge starts.
         registerPlugin(KlornWidgetPlugin.class);
+        registerPlugin(KlornSharePlugin.class);
         super.onCreate(savedInstanceState);
         ShellWebViewClient client = new ShellWebViewClient(bridge);
         bridge.setWebViewClient(client);
