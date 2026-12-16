@@ -236,6 +236,26 @@ describe("facts-all-mail runner", () => {
     expect(peak).toBe(1);
   });
 
+  it("arms no timer while every slot is busy (the finished call pumps the queue)", async () => {
+    let release: () => void = () => undefined;
+    const h = harness({
+      extractAndStore: vi.fn(
+        () =>
+          new Promise<void>((res) => {
+            release = res;
+          }),
+      ),
+    });
+    const r = createFactsAllMailRunner(h.deps, settings);
+    for (const id of ["e1", "e2"]) r.enqueue("u1", mail(id), "QUEUE");
+    await vi.waitFor(() => expect(h.deps.extractAndStore).toHaveBeenCalledTimes(1));
+    expect(h.timers).toHaveLength(0);
+    release();
+    await vi.waitFor(() => expect(h.deps.extractAndStore).toHaveBeenCalledTimes(2));
+    release();
+    await r.whenIdle();
+  });
+
   it("waits while the judge holds or waits for the pacer, then extracts (no skip)", async () => {
     const h = harness();
     h.load.waiting = 1;

@@ -389,7 +389,9 @@ export function createFactsAllMailRunner(
       });
       running.add(p);
     }
-    armTimer(nowMs);
+    // Every slot busy: the running call's finally pumps again, so a timer
+    // here would only spin while the call is in flight.
+    if (running.size < limit) armTimer(nowMs);
   }
 
   function enqueue(userId: string, mail: ShadowMail, v2Tier: string | null): EnqueueResult {
