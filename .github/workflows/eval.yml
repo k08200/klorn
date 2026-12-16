@@ -23,6 +23,14 @@ name: Judge Eval
 
 on:
   workflow_dispatch:
+    inputs:
+      time_anchor:
+        # S0 §16-4 A-1/B: run the judge with JUDGE_TIME_ANCHOR on. The gate then
+        # also requires PUSH precision ≥ 0.90 and the 24h contrast pairs (near
+        # PUSH, far not, in 2 of 3 runs); a flag-off run reports them only.
+        description: "Score with JUDGE_TIME_ANCHOR=true (gates PUSH precision and the 24h contrast pairs)"
+        type: boolean
+        default: false
   pull_request:
     paths:
       # The classifier now lives under src/judge/ (module slice 7, see
@@ -79,6 +87,9 @@ jobs:
       # judge as deployed. Inert on the committed synthetic set (no `body`
       # fields) until the body-bearing eval set (#648) lands — see #650.
       JUDGE_INCLUDE_BODY: "true"
+      # Default OFF, like prod. A dispatch with time_anchor=true measures the
+      # time-anchored rubric; PR runs measure the judge as deployed.
+      JUDGE_TIME_ANCHOR: ${{ inputs.time_anchor && 'true' || 'false' }}
     steps:
       - name: Check for Anthropic key
         id: key

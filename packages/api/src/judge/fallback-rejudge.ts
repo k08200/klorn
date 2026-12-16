@@ -161,6 +161,7 @@ export async function rejudgeFallbackItems(
           snippet: email.snippet,
           body: email.body,
           labels: email.labels ?? [],
+          receivedAt: email.receivedAt,
         },
         userId,
         context,

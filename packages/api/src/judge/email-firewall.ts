@@ -662,6 +662,7 @@ export async function judgeAndMirrorEmail(
       body: email.body,
       labels: email.labels,
       hasListUnsubscribe: email.hasListUnsubscribe,
+      receivedAt: email.receivedAt,
     },
     userId,
     judgeContext,
