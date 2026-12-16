@@ -17,7 +17,7 @@
  * gate; this table never gates anything.
  */
 
-import { LLM_USAGE_LOG_DISABLED } from "../config.js";
+import { LLM_USAGE_LOG_DISABLED, llmUnitEconomicsEnabled } from "../config.js";
 import { estimateModelCostUsd, promptCacheUsageOf } from "../llm/model-fallback.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 // NOTE: db.js (Prisma) is imported LAZILY inside the async functions below.
@@ -26,6 +26,7 @@ import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 // injecting real API keys into unit tests and flipping them from offline to
 // live-LLM on any machine with a local .env. cents.ts exists for the same
 // reason (usdToCents without the cost-guard → db.js chain).
+import { type BillingPlan, billingPlanForUser } from "./billing-plan.js";
 import { usdToFractionalCents } from "./cents.js";
 
 export type LlmCallSource = "foreground" | "background";
@@ -205,6 +206,21 @@ export async function trueUpCostLedgers(input: {
 }
 
 /**
+ * The caller's billing plan for the unit-economics report, only while
+ * LLM_UNIT_ECONOMICS_ENABLED is on (off: no extra read, the column stays null).
+ * A failed lookup records null rather than losing the usage row.
+ */
+async function billingPlanAtCall(userId: string | null): Promise<BillingPlan | null> {
+  if (!userId || !llmUnitEconomicsEnabled()) return null;
+  try {
+    return await billingPlanForUser(userId);
+  } catch (err) {
+    logDbFailure("[llm-usage] billing plan lookup failed; row recorded without a plan", err);
+    return null;
+  }
+}
+
+/**
  * Record one successful LLM call to the ground-truth ledger.
  *
  * NEVER throws and never blocks the caller meaningfully — callers invoke it
@@ -225,6 +241,7 @@ export async function recordLlmUsage(input: RecordLlmUsageInput): Promise<void> 
     const completionTokens = usage?.completion_tokens ?? 0;
     const totalTokens = usage?.total_tokens ?? promptTokens + completionTokens;
 
+    const billingPlan = await billingPlanAtCall(input.userId);
     const { prisma } = await import("../db.js");
     await prisma.llmUsageLog.create({
       data: {
@@ -236,6 +253,7 @@ export async function recordLlmUsage(input: RecordLlmUsageInput): Promise<void> 
         costMicroCents: actualCostMicroCents(input.model, usage),
         feature: cleanFeature(input.feature),
         ownedByUser: input.ownedByUser === true,
+        billingPlan,
         promptTokens,
         cachedPromptTokens,
         completionTokens,

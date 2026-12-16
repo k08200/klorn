@@ -194,6 +194,12 @@ let lastJudgeFallbackCheckAt =
 // same reason.
 const DB_SIZE_CHECK_INTERVAL_MS = 60 * 60 * 1000;
 let lastDbSizeCheckAt = Date.now() - DB_SIZE_CHECK_INTERVAL_MS + JUDGE_FALLBACK_CHECK_BOOT_DELAY_MS;
+// LLM unit-cost alert (billing/llm-unit-cost-alert.ts): once per UTC day for
+// the day before, after the same boot delay. No-op while
+// LLM_UNIT_ECONOMICS_ENABLED is off; the ops Notification is deduped by day,
+// so a restart re-running it sends nothing twice.
+let lastUnitCostCheckDay = "";
+const unitCostCheckEarliestAt = Date.now() + JUDGE_FALLBACK_CHECK_BOOT_DELAY_MS;
 // Once-per-user-per-UTC-day Sentry alert for the "Gmail not connected"
 // per-tick skip: every tick warns to stdout only, which is how a dead
 // primary token ran silently for weeks (2026-08-10 diagnosis). One alert a
@@ -1386,6 +1392,20 @@ async function runAutomationTick(): Promise<void> {
           logDbFailure("[AUTOMATION] Database size check failed", err);
           captureDbFailure("[AUTOMATION] Database size check failed", err, {
             tags: { scope: "automation.db-size-check" },
+          });
+        });
+    }
+
+    // --- Daily: LLM unit-cost alert (flagged, see above) ---
+    const unitCostDay = new Date().toISOString().slice(0, 10);
+    if (unitCostDay !== lastUnitCostCheckDay && Date.now() >= unitCostCheckEarliestAt) {
+      lastUnitCostCheckDay = unitCostDay;
+      import("./billing/llm-unit-cost-alert.js")
+        .then(({ runUnitCostAlertCheck }) => runUnitCostAlertCheck())
+        .catch((err) => {
+          logDbFailure("[AUTOMATION] LLM unit-cost check failed", err);
+          captureDbFailure("[AUTOMATION] LLM unit-cost check failed", err, {
+            tags: { scope: "automation.llm-unit-cost-check" },
           });
         });
     }

@@ -1181,6 +1181,28 @@ export const GLOBAL_DAILY_COST_CAP_CENTS = intEnv("GLOBAL_DAILY_COST_CAP_CENTS",
 // fire-and-forget write doesn't warn + Sentry-capture on every LLM call.
 export const LLM_USAGE_LOG_DISABLED = process.env.LLM_USAGE_LOG_DISABLED === "true";
 
+// LLM unit economics (billing/llm-unit-economics.ts): what each feature costs
+// per Free / Pro user-day and whether the Pro price covers it. OFF by default
+// (repo doctrine). While off: LlmUsageLog.billingPlan is not written (no extra
+// plan lookup on the LLM path), GET /api/admin/llm-unit-economics answers the
+// default 404 and the daily threshold check does nothing. Read per call, so a
+// flip needs no redeploy. Admin-only data, so no cohort mode.
+export const LLM_UNIT_ECONOMICS_FLAG = "LLM_UNIT_ECONOMICS_ENABLED";
+export function llmUnitEconomicsEnabled(): boolean {
+  return flagMode(LLM_UNIT_ECONOMICS_FLAG) === "on";
+}
+
+// The alert line: a feature whose Klorn-paid cost per user-day (on the days a
+// user used it) is above this, for any plan, raises a once-a-day ops alert and
+// is marked on the admin page. Cents, default 5¢ = half the Free daily cap.
+// Read per call. 0 or less turns the alert off.
+export const DEFAULT_LLM_UNIT_COST_ALERT_CENTS = 5;
+export function llmUnitCostAlertCents(): number {
+  const raw = (process.env.LLM_UNIT_COST_ALERT_CENTS ?? "").trim();
+  const cents = Number(raw);
+  return raw !== "" && Number.isFinite(cents) ? cents : DEFAULT_LLM_UNIT_COST_ALERT_CENTS;
+}
+
 // ── Playground key-free demo ──────────────────────────────────────────
 // Server-paid, no-key demo path on POST /api/playground/classify. OFF by
 // default (doctrine: new features ship dark) — while false the playground
