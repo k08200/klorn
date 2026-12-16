@@ -225,6 +225,14 @@ func mailV3SelfChecks(sourceDir: URL) -> [(String, Bool)] {
               && reader.contains("onDone: model.mailV3On ? { model.doneV3(item) } : nil")
               && list.contains("model.doneV3(item)")
               && text("Mail/MailCommands.swift").contains("model.doneV3(item)"))
+    let commands = text("Mail/MailCommands.swift")
+    check("the shell's menus reach Mail v3 through MailMenuActions, republished as undo opens and closes",
+          text("Mail/MailSection.swift").contains(
+              ".mailMenuActions(MailCommands(model: model).menuActions, id: model.mailV3.pendingUndo?.outboxId)")
+              && commands.contains("moveToLane: { tier in MailCommands(model: model).moveToLane(tier) }")
+              && commands.contains("undoSend: { MailCommands(model: model).undoSend() }")
+              && commands.contains("canUndoSend: canUndoSend)")
+              && !commands.contains("FocusedValueKey") && !commands.contains(".keyboardShortcut("))
 
     // MARK: Strings
 

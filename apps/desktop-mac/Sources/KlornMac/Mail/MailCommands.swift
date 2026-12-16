@@ -2,14 +2,12 @@ import AppKit
 import SwiftUI
 
 // Mail's half of the menu bar and shortcuts (mail.md §6.3), behind MAIL_V3.
-// The shell owns the menus and their chords (`MailMenuActions` in
-// Shell/MenuActions.swift, PR #1968). Once that lands, `MailSection`
-// publishes `.mailMenuActions(MailMenuActions(...))` built from this adapter:
-//   reply → reply, done → done, later → later,
-//   cycleLane(±1) → nextLane / previousLane, filterLane → showLane,
-//   moveToLane / undoSend → the fields the shell adds for them.
-// Until then the bare list keys (`[ ] 1-5 h z`) reach these same paths
-// through `MailV3KeyCatcher`; no chord here carries a .keyboardShortcut.
+// The shell owns the menus and their chords (`MailMenuActions`,
+// Shell/MenuActions.swift); `MailSection`'s v3 body publishes
+// `menuActions` below. Reply, Reply with AI and the lane filters stay nil:
+// the shell's fallbacks (`requestReply`, `showLane`) are already what v3
+// does. The bare list keys (`[ ] 1-5 h z`) reach the same paths through
+// `MailV3KeyCatcher`; no chord here carries a .keyboardShortcut.
 
 /// What the Mail screen answers to from the menus and shortcuts.
 @MainActor
@@ -94,6 +92,19 @@ struct MailCommands: MailCommandHandling {
 
     func newMessage() {
         model.showCompose = true
+    }
+
+    /// The menu bar's view of Mail v3. Each action reads the model when it
+    /// runs, so only `canUndoSend` is a snapshot: republish on its change.
+    var menuActions: MailMenuActions {
+        let model = model
+        return MailMenuActions(
+            done: { MailCommands(model: model).done() },
+            later: { MailCommands(model: model).later() },
+            cycleLane: { step in model.cycleLane(by: step) },
+            moveToLane: { tier in MailCommands(model: model).moveToLane(tier) },
+            undoSend: { MailCommands(model: model).undoSend() },
+            canUndoSend: canUndoSend)
     }
 }
 
