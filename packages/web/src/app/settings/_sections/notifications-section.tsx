@@ -228,7 +228,7 @@ export function NotificationsSection({ launchAtLogin = true }: { launchAtLogin?:
             <Button onClick={enablePush}>{t("settings.turnOn")}</Button>
           )}
         </div>
-        {launchAtLogin && <LaunchAtLoginRow />}
+        <LaunchAtLoginRow hidden={!launchAtLogin} />
 
         {/* Granular Notification Preferences */}
         <div className="p-5 space-y-3">

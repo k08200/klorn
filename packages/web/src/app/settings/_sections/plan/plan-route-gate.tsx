@@ -30,5 +30,5 @@ export function PlanRouteGate({
 
   // Never mount the old page on its way out: its Paddle loader would act on a
   // `_ptxn` the destination is about to handle.
-  return v3 ? null : <>{children}</>;
+  return v3 ? null : children;
 }

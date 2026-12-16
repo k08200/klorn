@@ -233,17 +233,8 @@ function BillingContent({ embedded }: { embedded: boolean }) {
           : "";
 
   return (
-    <div className={embedded ? "mb-10" : PAGE_SHELL}>
-      <header className={embedded ? "mb-6" : "mb-8"}>
-        {embedded ? (
-          <h2 id={PLAN_BILLING_ANCHOR} className="scroll-mt-6 text-role-head text-ink">
-            {t("billing.title")}
-          </h2>
-        ) : (
-          <h1 className="text-role-page text-ink">{t("billing.title")}</h1>
-        )}
-        <p className="mt-2 max-w-3xl text-role-body text-ink-mid">{t("billing.subtitle")}</p>
-      </header>
+    <div className={billingFrameClass(embedded)}>
+      <BillingHeader embedded={embedded} />
 
       {success && (
         <div className="mb-6 rounded-control border border-state-ok-line bg-state-ok-bg p-4 text-role-body text-state-ok-ink">
@@ -327,21 +318,7 @@ function BillingContent({ embedded }: { embedded: boolean }) {
                 {t("billing.aboutCostThisMonth", { amount: formatUsd(status.estimatedCost) })}
               </span>
             )}
-            {embedded ? (
-              <a
-                href={`#${PLAN_USAGE_ANCHOR}`}
-                className="focus-ring inline-flex min-h-11 items-center rounded font-medium text-accent-deeper hover:underline"
-              >
-                {t("billing.viewDetailedUsage")}
-              </a>
-            ) : (
-              <Link
-                href="/usage"
-                className="focus-ring inline-flex min-h-11 items-center rounded font-medium text-accent-deeper hover:underline"
-              >
-                {t("billing.viewDetailedUsage")}
-              </Link>
-            )}
+            <DetailedUsageLink embedded={embedded} />
           </div>
         </div>
       )}
@@ -457,6 +434,45 @@ function BillingContent({ embedded }: { embedded: boolean }) {
 
       <PlanDetails embedded={embedded} />
     </div>
+  );
+}
+
+/** The page frame on /billing; a block with room below it inside Settings. */
+function billingFrameClass(embedded: boolean): string {
+  return embedded ? "mb-10" : PAGE_SHELL;
+}
+
+/** h1 on /billing; under Settings it is an h2 below the section heading. */
+function BillingHeader({ embedded }: { embedded: boolean }) {
+  const { t } = useT();
+  return (
+    <header className={embedded ? "mb-6" : "mb-8"}>
+      {embedded ? (
+        <h2 id={PLAN_BILLING_ANCHOR} className="scroll-mt-6 text-role-head text-ink">
+          {t("billing.title")}
+        </h2>
+      ) : (
+        <h1 className="text-role-page text-ink">{t("billing.title")}</h1>
+      )}
+      <p className="mt-2 max-w-3xl text-role-body text-ink-mid">{t("billing.subtitle")}</p>
+    </header>
+  );
+}
+
+const USAGE_LINK_CLASS =
+  "focus-ring inline-flex min-h-11 items-center rounded font-medium text-accent-deeper hover:underline";
+
+/** To /usage on its own page; to the usage block below inside Settings. */
+function DetailedUsageLink({ embedded }: { embedded: boolean }) {
+  const { t } = useT();
+  return embedded ? (
+    <a href={`#${PLAN_USAGE_ANCHOR}`} className={USAGE_LINK_CLASS}>
+      {t("billing.viewDetailedUsage")}
+    </a>
+  ) : (
+    <Link href="/usage" className={USAGE_LINK_CLASS}>
+      {t("billing.viewDetailedUsage")}
+    </Link>
   );
 }
 
