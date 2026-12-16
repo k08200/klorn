@@ -2,7 +2,7 @@
   "metadata": {
     "factsVersion": 1,
     "source": "eval/judge-eval-set.json (synthetic, PII-free)",
-    "count": 56,
+    "count": 60,
     "note": "Fact-level labels for docs/design/attention-engine-v3.md §3(1). An absent field is not scored (ambiguous for that item). due: none | within24h | later, relative to the item's receivedAt. transaction.kind null = any kind. askKinds is scored as a set (precision/recall) where present."
   },
   "items": [
@@ -647,6 +647,50 @@
           "kind": "shipping",
           "actionRequired": false
         },
+        "risk": []
+      }
+    },
+    {
+      "id": "eval-057",
+      "labels": {
+        "addressedTo": "me_direct",
+        "asksPresent": true,
+        "askKinds": ["provide"],
+        "due": "within24h",
+        "transaction": null,
+        "risk": []
+      }
+    },
+    {
+      "id": "eval-058",
+      "labels": {
+        "addressedTo": "me_direct",
+        "asksPresent": true,
+        "askKinds": ["provide"],
+        "due": "later",
+        "transaction": null,
+        "risk": []
+      }
+    },
+    {
+      "id": "eval-059",
+      "labels": {
+        "addressedTo": "me_direct",
+        "asksPresent": true,
+        "askKinds": ["provide"],
+        "due": "within24h",
+        "transaction": null,
+        "risk": []
+      }
+    },
+    {
+      "id": "eval-060",
+      "labels": {
+        "addressedTo": "me_direct",
+        "asksPresent": true,
+        "askKinds": ["provide"],
+        "due": "later",
+        "transaction": null,
         "risk": []
       }
     }

@@ -1,0 +1,8 @@
+/* Siri / Shortcuts phrases (KlornIntents.swift). A .strings table, not
+   .xcstrings: the app still deploys to iOS 15, and AppShortcuts.xcstrings
+   needs iOS 17. Keys are the English phrases with ${applicationName}. */
+
+"What's urgent in ${applicationName}" = "Qu’est-ce qui est urgent dans ${applicationName}";
+"Show urgent mail in ${applicationName}" = "Affiche les e-mails urgents dans ${applicationName}";
+"Open approvals in ${applicationName}" = "Ouvre les approbations dans ${applicationName}";
+"Show ${applicationName} approvals" = "Affiche les approbations ${applicationName}";
