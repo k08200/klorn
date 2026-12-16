@@ -74,6 +74,8 @@
 	<!-- Voice input (@capacitor-community/speech-recognition): dictate chat
 	     messages and calendar events. Speech is handled by Apple's on-device /
 	     system speech APIs; the app receives only the transcribed text. -->
+	<key>NSFaceIDUsageDescription</key>
+	<string>Klorn uses Face ID to unlock the app, so only you can open your mail and calendar.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Klorn uses the microphone so you can dictate messages and calendar events by voice.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

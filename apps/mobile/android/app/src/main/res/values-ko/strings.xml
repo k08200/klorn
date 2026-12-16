@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="shortcut_compose">새 메일 쓰기</string>
+    <string name="shortcut_approvals">승인</string>
+    <string name="shortcut_search">검색</string>
+</resources>
