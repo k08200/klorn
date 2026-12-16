@@ -11,8 +11,8 @@ import Observation
 // on its own.
 
 /// The keyboard hookup for the app's menus: `commandNewChat` and
-/// `commandFocusComposer` map onto w3-mac-shell's `AssistantMenuActions`.
-/// The panel's own shortcuts call the same methods.
+/// `commandFocusComposer` map onto the shell's `AssistantMenuActions`, which
+/// `AssistantPanelV2` publishes; the keys live in `ShortcutMap`.
 @MainActor
 protocol AssistantCommandHandling: AnyObject {
     /// ⇧⌘O: a new, empty chat.
@@ -475,6 +475,12 @@ final class AssistantStore: AssistantCommandHandling {
         conversationTitle = summary.title
         showHistory = false
         await reloadThread()
+    }
+
+    /// Quick Ask's "Review in Klorn" hands its conversation over
+    /// (`AppModel.adoptChatConversation`): the panel opens it from the server.
+    func adopt(conversationId id: String) async {
+        await open(conversation: ChatConversationSummaryWire(id: id, title: nil))
     }
 
     func reloadThread() async {

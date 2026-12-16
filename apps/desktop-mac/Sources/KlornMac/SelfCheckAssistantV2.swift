@@ -200,6 +200,11 @@ func assistantV2SelfChecks(sourceDir: URL) async -> [(String, Bool)] {
     check("flag off keeps today's panel; flag on mounts the v2 panel",
           panel.contains("if model.assistantV2.isOn") && panel.contains("AssistantPanelV2(store: model.assistantV2)")
               && panel.contains("AssistantThread(showsStarters: false)"))
+    let panelV2 = text("AssistantPanelV2.swift")
+    check("the panel's keys are the shell menu's: actions published, no ⇧⌘O of its own",
+          panelV2.contains(".assistantMenuActions(menuActions") && !panelV2.contains(".keyboardShortcut(\"o\""))
+    check("quick ask's hand-over opens the same chat in the v2 panel",
+          text("AppModel.swift").contains("if assistantV2.isOn { Task { await assistantV2.adopt(conversationId: id) } }"))
     let storeSource = text("AssistantStore.swift")
     check("a send card sends only through the approve route, on a pending card",
           storeSource.contains(#"\(approve ? "approve" : "reject")"#)

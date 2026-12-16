@@ -330,8 +330,8 @@ struct EventV2DetailPopover: View {
                         .buttonStyle(PrimaryButtonStyle())
                 }
                 if !event.readOnly {
+                    // ⌘I is the shell's Event ▸ Edit (CalendarMenuActions.editEvent).
                     Button(L("calendar.v2.event.edit"), action: onEdit)
-                        .keyboardShortcut("i", modifiers: .command)
                     Button(L("calendar.v2.event.delete"), role: .destructive) { confirmingDelete = true }
                 }
                 Spacer(minLength: 0)

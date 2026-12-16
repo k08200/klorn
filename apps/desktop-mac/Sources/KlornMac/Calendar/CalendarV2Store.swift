@@ -3,8 +3,8 @@ import Observation
 
 /// What the menu bar, the Dock and the keyboard can ask of the calendar
 /// screen (platform-design-system.md §6). Each maps one-to-one onto a field
-/// of w3-mac-shell's `CalendarMenuActions`; until that lands, the screen's
-/// own hidden shortcut buttons call the same methods.
+/// of the shell's `CalendarMenuActions`, which `CalendarV2Screen` publishes;
+/// the keys themselves live in `ShortcutMap`.
 @MainActor
 protocol CalendarCommandHandling: AnyObject {
     /// New event at the next half hour (⇧⌘E).

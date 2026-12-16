@@ -33,7 +33,7 @@ struct CalendarV2Screen: View {
                 }
             }
         }
-        .background(alignment: .topLeading) { commandShortcuts }
+        .calendarMenuActions(menuActions, id: "calendar.v2")
         .background {
             GeometryReader { geo in
                 Color.clear.onAppear {
@@ -164,31 +164,21 @@ struct CalendarV2Screen: View {
         }
     }
 
-    // MARK: Keyboard
+    // MARK: Menus
 
-    /// The calendar's own keys (platform-design-system.md §6): ⇧⌘E new
-    /// event, ⌘T today, ⌘← / ⌘→ previous / next, ⌥⌘1–4 the scopes, ⌥⌘F
-    /// Find a time, ⌥⌘J join the next meeting. Zero-size buttons, so the
-    /// keys work while the calendar is on screen; the shell's menu items
-    /// (w3-mac-shell) call the same `CalendarCommandHandling` methods.
-    private var commandShortcuts: some View {
-        Group {
-            Button("") { store.commandNewEvent() }.keyboardShortcut("e", modifiers: [.command, .shift])
-            Button("") { store.commandGoToToday() }.keyboardShortcut("t", modifiers: .command)
-            Button("") { store.commandStep(-1) }.keyboardShortcut(.leftArrow, modifiers: .command)
-            Button("") { store.commandStep(1) }.keyboardShortcut(.rightArrow, modifiers: .command)
-            ForEach(Array(CalendarV2Scope.allCases.enumerated()), id: \.offset) { index, scope in
-                Button("") { store.commandSetScope(scope) }
-                    .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: [.command, .option])
-            }
-            Button("") { store.commandFindATime() }.keyboardShortcut("f", modifiers: [.command, .option])
-            Button("") { store.commandJoinNext() }.keyboardShortcut("j", modifiers: [.command, .option])
-            Button("") { store.commandEditSelected() }.keyboardShortcut("i", modifiers: .command)
-        }
-        .buttonStyle(.plain)
-        .frame(width: 0, height: 0)
-        .opacity(0)
-        .accessibilityHidden(true)
+    /// The calendar's §6 keys belong to the shell's menus (`ShortcutMap`):
+    /// the screen publishes what each one does.
+    private var menuActions: CalendarMenuActions {
+        let store = store
+        return CalendarMenuActions(
+            newEvent: { store.commandNewEvent() },
+            today: { store.commandGoToToday() },
+            next: { store.commandStep(1) },
+            previous: { store.commandStep(-1) },
+            showView: { slot in store.commandSetScope(CalendarV2ScreenMenuRules.scope(for: slot)) },
+            editEvent: { store.commandEditSelected() },
+            findTime: { store.commandFindATime() },
+            joinNext: { store.commandJoinNext() })
     }
 }
 
@@ -222,6 +212,19 @@ enum CalendarV2HeaderRules {
             formatter.locale = L10n.activeLocale
             formatter.setLocalizedDateFormatFromTemplate("yMMMM")
             return formatter.string(from: anchor)
+        }
+    }
+}
+
+/// The shell's View ▸ Day / Week / Month / Agenda slots on the v2 scopes.
+/// There is no Agenda view yet: its slot shows the work week.
+enum CalendarV2ScreenMenuRules {
+    static func scope(for slot: CalendarViewSlot) -> CalendarV2Scope {
+        switch slot {
+        case .day: .day
+        case .week: .week
+        case .month: .month
+        case .agenda: .workWeek
         }
     }
 }

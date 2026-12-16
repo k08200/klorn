@@ -1765,6 +1765,7 @@ final class AppModel {
         chatConversationId = id
         chatMessages = messages
         didRestoreChat = true
+        if assistantV2.isOn { Task { await assistantV2.adopt(conversationId: id) } }
     }
 
     /// One synchronous agent turn: optimistic user bubble → POST → assistant

@@ -37,7 +37,7 @@ struct AssistantPanelV2: View {
         .frame(maxHeight: .infinity, alignment: .top)
         .background(Theme.todayRaised, in: RoundedRectangle(cornerRadius: Theme.Radius.contentCard))
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.contentCard))
-        .background(shortcuts)
+        .assistantMenuActions(menuActions, id: store.conversationId ?? "assistant.v2.new")
         .task { store.syncContext(openedEmail: model.openedEmail) }
         .onChange(of: model.openedEmail?.id) { _, _ in store.syncContext(openedEmail: model.openedEmail) }
         .onAppear { store.onUnauthorized = { [weak model] in model?.sessionRejected() } }
@@ -169,13 +169,14 @@ struct AssistantPanelV2: View {
             .accessibilityHidden(true)
     }
 
-    // MARK: Shortcuts
+    // MARK: Menus
 
-    /// The panel's own keys while it shows: ⇧⌘O starts a new chat.
-    private var shortcuts: some View {
-        Button("") { store.commandNewChat() }
-            .keyboardShortcut("o", modifiers: [.command, .shift])
-            .frame(width: 0, height: 0).opacity(0).accessibilityHidden(true)
+    /// ⇧⌘O and ⌘J-to-focus belong to the shell's menus (`ShortcutMap`).
+    private var menuActions: AssistantMenuActions {
+        let store = store
+        return AssistantMenuActions(
+            newChat: { store.commandNewChat() },
+            focusComposer: { store.commandFocusComposer() })
     }
 }
 

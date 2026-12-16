@@ -284,6 +284,12 @@ func calendarGridSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
     check("flag off keeps today's calendar screen; flag on mounts the v2 screen",
           section.contains("if model.calendarV2.isOn") && section.contains("CalendarV2Screen(store: model.calendarV2)")
               && section.contains("CalendarScreen(\n"))
+    let screenSource = text("CalendarV2Screen.swift")
+    check("the calendar's keys are the shell menu's: actions published, no keys of its own",
+          screenSource.contains(".calendarMenuActions(menuActions") && !screenSource.contains(".keyboardShortcut(")
+              && !text("TimeGridView.swift").contains(".keyboardShortcut(\"i\""))
+    check("view slots map onto the v2 scopes; agenda shows the work week",
+          CalendarViewSlot.allCases.map(CalendarV2ScreenMenuRules.scope(for:)) == [.day, .week, .month, .workWeek])
     let storeSource = text("CalendarV2Store.swift")
     check("invitations need the extra confirmation; nothing else posts invites",
           storeSource.contains("if EventComposerRules.sendsInvites(draft), !confirmingInvites")
