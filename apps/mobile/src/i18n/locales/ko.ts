@@ -191,6 +191,8 @@ export const ko: Messages = {
   "mail.select.cancel": "취소",
   "mail.select.count.one": "{count}개 선택됨",
   "mail.select.count.other": "{count}개 선택됨",
+  "mail.drag.count.one": "메일 {count}통",
+  "mail.drag.count.other": "메일 {count}통",
   "mail.done.one": "처리 완료 — 목록에서 뺐어요",
   "mail.done.many.one": "{count}통 처리 완료 — 목록에서 뺐어요",
   "mail.done.many.other": "{count}통 처리 완료 — 목록에서 뺐어요",

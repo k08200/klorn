@@ -198,6 +198,8 @@ export const en = {
   "mail.select.cancel": "Cancel",
   "mail.select.count.one": "{count} selected",
   "mail.select.count.other": "{count} selected",
+  "mail.drag.count.one": "{count} email",
+  "mail.drag.count.other": "{count} emails",
   "mail.done.one": "Done — cleared from your lists",
   "mail.done.many.one": "{count} done — cleared from your lists",
   "mail.done.many.other": "{count} done — cleared from your lists",

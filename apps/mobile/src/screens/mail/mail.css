@@ -1222,3 +1222,43 @@ html[data-large-text] .mail-row__top {
   border-radius: 5px;
   background: var(--accent-ink);
 }
+
+/* A mail dragged over a lane tab (drag.ts). */
+.lane-tab[data-drop-over] {
+  outline: 2px solid var(--line-selected);
+  outline-offset: -2px;
+  background: var(--surface-selected);
+}
+
+/* The row's label following the pointer on its way to a lane (drag.ts). */
+.mail-drag-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 280px;
+  padding: 8px 12px;
+  border: 1px solid var(--line-bar);
+  border-radius: 12px;
+  background: var(--surface-raised);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+  color: var(--ink);
+  font-size: 14px;
+  pointer-events: none;
+}
+
+.mail-drag-ghost__label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mail-drag-ghost__lane {
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+}

@@ -189,6 +189,8 @@ export const zh: Messages = {
   "mail.select.cancel": "取消",
   "mail.select.count.one": "已选 {count} 封",
   "mail.select.count.other": "已选 {count} 封",
+  "mail.drag.count.one": "{count} 封邮件",
+  "mail.drag.count.other": "{count} 封邮件",
   "mail.done.one": "已处理 — 已从列表移除",
   "mail.done.many.one": "{count} 封已处理 — 已从列表移除",
   "mail.done.many.other": "{count} 封已处理 — 已从列表移除",

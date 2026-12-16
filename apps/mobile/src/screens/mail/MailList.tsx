@@ -17,6 +17,7 @@ import { MailGlyph } from "../../ui/MailGlyph";
 import { SourceBadge } from "../../ui/SourceBadge";
 import { EmptyState, OfflineBanner, ProblemState, SkeletonRows } from "../../ui/StateView";
 import { PULL_THRESHOLD, usePullToRefresh } from "../../ui/usePullToRefresh";
+import { startMailDrag, useLaneDropTarget, useMailDrag } from "./drag";
 import { MailRow } from "./MailRow";
 import { accountOf, allLanesTotal, groupByDay } from "./model";
 import { useAccountLabel } from "./useAccountLabel";
@@ -85,29 +86,79 @@ function LaneTabs({
           const on = l === lane;
           const count = l === "ALL" ? total : (counts?.[l as LiveTier].total ?? null);
           const name = l === "ALL" ? t("mail.lane.all") : l;
-          return (
-            <button
-              key={l}
-              type="button"
-              role="tab"
-              aria-selected={on}
-              aria-label={count === null ? name : tn("mail.lane.tabCount", count, { lane: name })}
-              className={`lane-tab${l === "ALL" ? "" : ` lane-tab--${l.toLowerCase()}`}`}
-              data-on={on || undefined}
-              onClick={() =>
-                navigate(l === "ALL" ? { name: "mail" } : { name: "mail", lane: l }, {
-                  replace: true,
-                })
-              }
-            >
-              {name}
-              {count === null ? null : <span className="lane-tab__count">{count}</span>}
-            </button>
+          const props = {
+            on,
+            label: count === null ? name : tn("mail.lane.tabCount", count, { lane: name }),
+            className: `lane-tab${l === "ALL" ? "" : ` lane-tab--${l.toLowerCase()}`}`,
+            onSelect: () =>
+              navigate(l === "ALL" ? { name: "mail" } : { name: "mail", lane: l }, {
+                replace: true,
+              }),
+            children: (
+              <>
+                {name}
+                {count === null ? null : <span className="lane-tab__count">{count}</span>}
+              </>
+            ),
+          };
+          return l === "ALL" ? (
+            <LaneTab key={l} {...props} />
+          ) : (
+            <DroppableLaneTab key={l} tier={l as LiveTier} {...props} />
           );
         })}
       </div>
     </div>
   );
+}
+
+/** The label that follows the pointer while a mail is dragged toward a lane (drag.ts). */
+function MailDragGhost() {
+  const drag = useMailDrag();
+  if (!drag) return null;
+  return (
+    <div
+      className="mail-drag-ghost"
+      aria-hidden="true"
+      data-over={drag.over ?? undefined}
+      style={{ transform: `translate(${drag.x + 14}px, ${drag.y + 14}px)` }}
+    >
+      {drag.over ? <span className="mail-drag-ghost__lane">{drag.over}</span> : null}
+      <span className="mail-drag-ghost__label">{drag.label}</span>
+    </div>
+  );
+}
+
+interface LaneTabProps {
+  on: boolean;
+  label: string;
+  className: string;
+  onSelect: () => void;
+  children: ReactNode;
+  drop?: ReturnType<typeof useLaneDropTarget>;
+}
+
+function LaneTab({ on, label, className, onSelect, children, drop }: LaneTabProps) {
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={on}
+      aria-label={label}
+      className={className}
+      data-on={on || undefined}
+      onClick={onSelect}
+      {...drop?.props}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** A lane tab a dragged mail can be dropped on (drag.ts). */
+function DroppableLaneTab({ tier, ...props }: Omit<LaneTabProps, "drop"> & { tier: LiveTier }) {
+  const drop = useLaneDropTarget(tier);
+  return <LaneTab {...props} drop={drop} />;
 }
 
 /**
@@ -288,6 +339,14 @@ export function MailList(props: MailListProps) {
         onLongPress={() => (selecting ? props.onToggleSelect(email) : props.onStartSelect(email))}
         onToggle={() => props.onToggleSelect(email)}
         onActions={() => props.onRowActions(email)}
+        onLift={(x, y) => {
+          const ids = selection?.has(email.id) ? [...selection] : [email.id];
+          const label =
+            ids.length > 1
+              ? tn("mail.drag.count", ids.length)
+              : email.subject || t("mail.noSubject");
+          startMailDrag(ids, label, x, y);
+        }}
       />
     );
   };
@@ -336,6 +395,7 @@ export function MailList(props: MailListProps) {
 
   return (
     <div className="mail-list" data-variant={variant}>
+      <MailDragGhost />
       {selecting ? (
         <div className="mail-select-bar" role="toolbar" aria-label={t("mail.select.toolbar")}>
           <button

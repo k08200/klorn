@@ -194,6 +194,8 @@ export const de: Messages = {
   "mail.select.cancel": "Abbrechen",
   "mail.select.count.one": "{count} ausgewählt",
   "mail.select.count.other": "{count} ausgewählt",
+  "mail.drag.count.one": "{count} E-Mail",
+  "mail.drag.count.other": "{count} E-Mails",
   "mail.done.one": "Erledigt – aus deinen Listen entfernt",
   "mail.done.many.one": "{count} erledigt – aus deinen Listen entfernt",
   "mail.done.many.other": "{count} erledigt – aus deinen Listen entfernt",
