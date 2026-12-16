@@ -32,6 +32,36 @@ function cpuMs(run: () => unknown): number {
   return (used.user + used.system) / MICROS_PER_MS;
 }
 
+/**
+ * The shortest stretch of CPU time one sample of the doubling check may cover.
+ * Windows counts process CPU time in clock ticks (15.625 ms), so a 60-100 ms
+ * run reads as anything from 4 to 16 ticks and the fastest of five catches an
+ * undercount of the small size: on Windows 11 the large/small ratio of
+ * neutralizeMailHtml's linear scan ranged 1.1-4.3 across trials (3 of 8 over
+ * the limit), against 1.8-2.8 with samples of 300 ms. Elsewhere the counter is
+ * precise to the microsecond and one run is one sample, as before.
+ */
+const MIN_RATIO_SAMPLE_MS = process.platform === "win32" ? 300 : 0;
+
+/**
+ * cpuMs per run, repeating `run` until one sample spans MIN_RATIO_SAMPLE_MS.
+ * Only for expectLinear, whose runs are pure scans of a prepared input:
+ * fastestCpuMs callers may count work on every call and get one run a sample.
+ */
+function meanCpuMs(run: () => unknown): number {
+  // One reading at each end of the sample, so its tick error is paid once.
+  const start = process.cpuUsage();
+  let runs = 0;
+  let usedMs: number;
+  do {
+    run();
+    runs++;
+    const used = process.cpuUsage(start);
+    usedMs = (used.user + used.system) / MICROS_PER_MS;
+  } while (usedMs < MIN_RATIO_SAMPLE_MS);
+  return usedMs / runs;
+}
+
 export function fastestCpuMs(run: () => unknown, attempts = ATTEMPTS): number {
   let best = Number.POSITIVE_INFINITY;
   for (let i = 0; i < attempts; i++) best = Math.min(best, cpuMs(run));
@@ -55,8 +85,8 @@ export function expectLinear(
   let largeMs = Number.POSITIVE_INFINITY;
   // Taking turns, so neither size gets a quieter stretch of the machine.
   for (let i = 0; i < ATTEMPTS; i++) {
-    smallMs = Math.min(smallMs, cpuMs(runSmall));
-    largeMs = Math.min(largeMs, cpuMs(runLarge));
+    smallMs = Math.min(smallMs, meanCpuMs(runSmall));
+    largeMs = Math.min(largeMs, meanCpuMs(runLarge));
   }
   expect(smallMs).toBeLessThan(BUDGET_MS);
   expect(largeMs).toBeLessThan(Math.max(smallMs * MAX_DOUBLING_RATIO, RATIO_FLOOR_MS));
