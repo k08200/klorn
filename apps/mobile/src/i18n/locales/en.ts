@@ -290,6 +290,8 @@ export const en = {
   "reader.empty": "This email has no text.",
   "reader.attachments.label": "Attachments",
   "reader.attachments.open": "Open {name}",
+  "reader.attachments.share": "Share or save {name}",
+  "reader.attachments.loading": "Opening…",
   "reader.attachments.summary": "Summary: {summary}",
   "reader.attachments.failed": "Couldn't open this file. Try again.",
   "reader.draft.title": "A reply in your voice",

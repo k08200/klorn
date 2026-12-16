@@ -280,6 +280,8 @@ export const ko: Messages = {
   "reader.empty": "본문이 없는 메일이에요.",
   "reader.attachments.label": "첨부 파일",
   "reader.attachments.open": "{name} 열기",
+  "reader.attachments.share": "{name} 공유 또는 저장",
+  "reader.attachments.loading": "여는 중…",
   "reader.attachments.summary": "요약: {summary}",
   "reader.attachments.failed": "파일을 열지 못했어요. 다시 시도해 주세요.",
   "reader.draft.title": "내 말투로 쓴 답장",

@@ -17,6 +17,7 @@ import type { MessageKey } from "../../i18n";
 import { useI18n } from "../../i18n/I18nProvider";
 import { useLayout } from "../../layout/LayoutContext";
 import { RAIL_WIDTH, SIDEBAR_WIDTH } from "../../layout/size-class";
+import { openDeviceFile, shareDeviceFile } from "../../platform/device-file";
 import { openExternal } from "../../platform/external";
 import { MailGlyph, type MailGlyphName } from "../../ui/MailGlyph";
 import { SourceBadge } from "../../ui/SourceBadge";
@@ -151,30 +152,19 @@ function Attachments({ email }: { email: EmailDetailWire }) {
   const [failed, setFailed] = useState<string | null>(null);
   const list = email.attachments ?? [];
   if (list.length === 0) return null;
-  const open = async (a: EmailAttachmentWire) => {
-    setBusy(a.id);
+  // Open = the app that handles the type (falls back to the share sheet when
+  // none does); Share = save to Files / Drive or send. platform/device-file.ts.
+  const run = async (a: EmailAttachmentWire, how: "open" | "share") => {
+    setBusy(`${how}:${a.id}`);
     setFailed(null);
     try {
       const blob = await getServices().api.getBlob(
         getServices().ep.mail.attachmentPath(email.id, a.id),
       );
-      const file = new File([blob], a.filename, { type: a.mimeType || blob.type });
-      const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean };
-      if (nav.canShare?.({ files: [file] }) && nav.share) {
-        await nav.share({ files: [file], title: a.filename });
-      } else {
-        const url = URL.createObjectURL(file);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = a.filename;
-        link.rel = "noopener";
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 30_000);
-      }
-    } catch (err) {
-      if ((err as { name?: string })?.name !== "AbortError") setFailed(a.id);
+      const file = { blob, name: a.filename, type: a.mimeType || blob.type, key: a.id };
+      await (how === "open" ? openDeviceFile(file) : shareDeviceFile(file));
+    } catch {
+      setFailed(a.id);
     } finally {
       setBusy(null);
     }
@@ -183,27 +173,39 @@ function Attachments({ email }: { email: EmailDetailWire }) {
     <section className="attachments" aria-label={t("reader.attachments.label")}>
       {list.map((a) => (
         <div key={a.id} className="attachment">
-          <span className="attachment__tile" aria-hidden="true">
-            {extLabel(a.filename)}
-          </span>
-          <span className="attachment__text">
-            <span className="attachment__name">{a.filename}</span>
-            <span className="attachment__sub">
-              {failed === a.id
-                ? t("reader.attachments.failed")
-                : a.summary
-                  ? t("reader.attachments.summary", { summary: a.summary })
-                  : humanSize(a.size, intlTag)}
+          <button
+            type="button"
+            className="attachment__main"
+            onClick={() => void run(a, "open")}
+            disabled={busy !== null}
+            aria-busy={busy === `open:${a.id}` || undefined}
+            aria-label={t("reader.attachments.open", { name: a.filename })}
+          >
+            <span className="attachment__tile" aria-hidden="true">
+              {extLabel(a.filename)}
             </span>
-          </span>
+            <span className="attachment__text">
+              <span className="attachment__name">{a.filename}</span>
+              <span className="attachment__sub">
+                {busy === `open:${a.id}` || busy === `share:${a.id}`
+                  ? t("reader.attachments.loading")
+                  : failed === a.id
+                    ? t("reader.attachments.failed")
+                    : a.summary
+                      ? t("reader.attachments.summary", { summary: a.summary })
+                      : humanSize(a.size, intlTag)}
+              </span>
+            </span>
+          </button>
           <button
             type="button"
             className="attachment__open"
-            onClick={() => void open(a)}
+            onClick={() => void run(a, "share")}
             disabled={busy !== null}
-            aria-label={t("reader.attachments.open", { name: a.filename })}
+            aria-busy={busy === `share:${a.id}` || undefined}
+            aria-label={t("reader.attachments.share", { name: a.filename })}
           >
-            <MailGlyph name="download" size={20} />
+            <MailGlyph name="share" size={20} />
           </button>
         </div>
       ))}

@@ -281,6 +281,8 @@ export const ja: Messages = {
   "reader.empty": "本文のないメールです。",
   "reader.attachments.label": "添付ファイル",
   "reader.attachments.open": "{name} を開く",
+  "reader.attachments.share": "{name} を共有・保存",
+  "reader.attachments.loading": "開いています…",
   "reader.attachments.summary": "要約：{summary}",
   "reader.attachments.failed": "ファイルを開けませんでした。もう一度お試しください。",
   "reader.draft.title": "あなたの口調で書いた返信",

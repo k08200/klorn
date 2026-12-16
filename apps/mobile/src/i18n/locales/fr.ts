@@ -285,6 +285,8 @@ export const fr: Messages = {
   "reader.empty": "Cet e-mail ne contient pas de texte.",
   "reader.attachments.label": "Pièces jointes",
   "reader.attachments.open": "Ouvrir {name}",
+  "reader.attachments.share": "Partager ou enregistrer {name}",
+  "reader.attachments.loading": "Ouverture…",
   "reader.attachments.summary": "Résumé : {summary}",
   "reader.attachments.failed": "Impossible d'ouvrir ce fichier. Réessayez.",
   "reader.draft.title": "Une réponse à votre façon",

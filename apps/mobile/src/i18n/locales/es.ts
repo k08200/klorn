@@ -286,6 +286,8 @@ export const es: Messages = {
   "reader.empty": "Este correo no tiene texto.",
   "reader.attachments.label": "Adjuntos",
   "reader.attachments.open": "Abrir {name}",
+  "reader.attachments.share": "Compartir o guardar {name}",
+  "reader.attachments.loading": "Abriendo…",
   "reader.attachments.summary": "Resumen: {summary}",
   "reader.attachments.failed": "No se pudo abrir el archivo. Inténtalo de nuevo.",
   "reader.draft.title": "Una respuesta con tu estilo",
