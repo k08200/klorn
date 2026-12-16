@@ -29,8 +29,15 @@ import {
 import { gmailCategoryOf, rowSignalFor } from "../judge/row-signals.js";
 import { resolveTierReason } from "../judge/tier-reason-strings.js";
 import { toLiveTier } from "../judge/tiers.js";
+import { dueInputsFor, isDueHorizonOpenTo, NO_DUE_INPUTS } from "../judge/v3/due-source.js";
 import { isJudgeV3PolicyEnabled } from "../judge/v3/flags.js";
-import { toV3ItemRow, V3_ITEM_SELECT, type V3ItemRow, v3ItemWire } from "../judge/v3/item-wire.js";
+import {
+  type DueWireInputs,
+  toV3ItemRow,
+  V3_ITEM_SELECT,
+  type V3ItemRow,
+  v3ItemWire,
+} from "../judge/v3/item-wire.js";
 import { isInternalSender } from "../mail/company-domains.js";
 import { hasAnyMailSource } from "../mail/mail-source.js";
 import { labelableDomain, senderLabelEntriesFor } from "../mail/sender-labels.js";
@@ -102,13 +109,23 @@ function demoReaderContext(
   };
 }
 
-/** The reader's v3 block: no rank (the reader is one mail), undecided mail decides nothing. */
+/**
+ * The reader's v3 block: no rank (the reader is one mail), undecided mail
+ * decides nothing. `due` (DUE_HORIZON) adds the mail's deadline fields.
+ */
 function readerV3Block(
   item: Partial<V3ItemRow> | null,
   subject: string | null,
   now: Date,
+  due?: DueWireInputs,
 ): V3ItemBlock {
-  return v3ItemWire(toV3ItemRow(item), { rank: null, subject, now });
+  return v3ItemWire(toV3ItemRow(item), { rank: null, subject, now, ...(due ? { due } : {}) });
+}
+
+/** DUE_HORIZON's inputs for the one mail the reader is on. */
+async function readerDueInputs(userId: string, emailId: string): Promise<DueWireInputs> {
+  const due = await dueInputsFor(userId, [emailId]);
+  return { inputs: due.byEmail.get(emailId) ?? NO_DUE_INPUTS, timeZone: due.timeZone };
 }
 
 interface SenderFacts {
@@ -264,18 +281,23 @@ export function registerEmailLaneRoutes(
       // Attention engine v3, for a user under the policy only: the v3 block, and
       // previous / next in the ranked QUEUE.
       const rankedAt = isJudgeV3PolicyEnabled(uid) ? new Date() : undefined;
-      const [item, language, facts, scope] = await Promise.all([
+      // DUE_HORIZON: the deadline on the v3 block, and previous / next in the
+      // QUEUE's deadline order (the list's own order).
+      const dueSortedAt = isDueHorizonOpenTo(uid) ? (rankedAt ?? new Date()) : undefined;
+      const [item, language, facts, scope, due] = await Promise.all([
         prisma.attentionItem.findFirst({
           where: { userId: uid, source: "EMAIL", sourceId: email.id },
-          select: rankedAt
-            ? { tierReason: true, ...V3_ITEM_SELECT }
-            : { tier: true, tierReason: true },
+          select:
+            rankedAt || dueSortedAt
+              ? { tierReason: true, ...V3_ITEM_SELECT }
+              : { tier: true, tierReason: true },
         }),
         readerLanguageFor(request, reply, uid),
         senderFactsFor(uid, email),
         // A linked id is checked against its owner; one that is not the
         // caller's has no neighbours.
         resolveInboxScope(uid, inbox),
+        dueSortedAt ? readerDueInputs(uid, email.id) : undefined,
       ]);
       let neighbours: Awaited<ReturnType<typeof neighbourEmailIdsInLane>>;
       try {
@@ -286,6 +308,7 @@ export function registerEmailLaneRoutes(
           filter,
           search: search?.trim() || undefined,
           rankedAt,
+          dueSortedAt,
           emailId: email.id,
         });
       } catch (err) {
@@ -301,7 +324,11 @@ export function registerEmailLaneRoutes(
         linkedInboxAccountId: email.linkedInboxAccountId,
         ...facts,
         ...neighbours,
-        ...(rankedAt ? { v3: readerV3Block(item, email.subject, rankedAt) } : {}),
+        ...(rankedAt || dueSortedAt
+          ? {
+              v3: readerV3Block(item, email.subject, rankedAt ?? dueSortedAt ?? new Date(), due),
+            }
+          : {}),
       };
     },
   );

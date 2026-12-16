@@ -30,6 +30,30 @@ export interface V3ItemBlock {
   due: string | null;
   threadTurn: "mine_to_reply" | "theirs" | "none" | null;
   reasons: V3Reason[];
+  /**
+   * DUE_HORIZON (absent while it is off): where `due` sits from the user's
+   * local today (AutomationConfig.timezone, weeks start on Monday). Chips:
+   * overdue "마감 지남 · n일", today "오늘 마감", within24h "D-1", thisWeek
+   * "D-n · 요일", nextWeek "다음 주 요일", later the date. null with `due` null.
+   */
+  dueBucket?: DueBucket | null;
+  /**
+   * DUE_HORIZON: the mail's words the deadline was read from. A verbatim quote,
+   * so render it exactly like V3Reason.evidence (literal, attributed to the
+   * mail, never as Klorn's own statement). null when there is none.
+   */
+  dueEvidence?: string | null;
+  /**
+   * DUE_HORIZON: where `due` came from: the v3 decision (AttentionItem.v3Due),
+   * a request in this mail (AttentionFacts asks[].due), or an open Commitment
+   * in the same thread and account. null with `due` null.
+   */
+  dueSource?: DueSource | null;
+  /**
+   * DUE_HORIZON: local calendar days from today to the due day (0 today, 1
+   * tomorrow, -2 two days overdue). null with `due` null.
+   */
+  dueDays?: number | null;
 }
 
 export interface InterruptBudgetStatus {
@@ -47,3 +71,9 @@ export interface V3TodayFields {
   /** When the ranks were computed (ISO). Also on a ranked QUEUE lane page. */
   rankedAt?: string;
 }
+
+/** judge/v3/due-bucket.ts DUE_BUCKETS, nearest first. */
+export type DueBucket = "overdue" | "today" | "within24h" | "thisWeek" | "nextWeek" | "later";
+
+/** judge/v3/due-source.ts: the deadline's origin, in the order it is chosen. */
+export type DueSource = "decision" | "ask" | "commitment";

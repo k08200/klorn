@@ -15,7 +15,14 @@ import { captureDbFailure } from "../report-db-failure.js";
 import { toLiveTier } from "./tiers.js";
 import { heldTodaySql } from "./v3/held-today.js";
 import { V3_ITEM_SELECT, type V3ItemRow } from "./v3/item-wire.js";
-import { RANKED_GROUPED_ORDER, rankedOrderSql, rankKeyColumnsSql } from "./v3/ranked-sql.js";
+import {
+  DUE_GROUPED_ORDER,
+  dueKeyColumnsSql,
+  dueOrderSql,
+  RANKED_GROUPED_ORDER,
+  rankedOrderSql,
+  rankKeyColumnsSql,
+} from "./v3/ranked-sql.js";
 
 /**
  * Map each email id on a list page to its normalized lane. Deliberately no
@@ -284,6 +291,12 @@ export interface LanePageQuery {
    * Absent = newest first, as today.
    */
   rankedAt?: Date;
+  /**
+   * DUE_HORIZON: the QUEUE lane by deadline as of this time (held mail first,
+   * then soonest due, then importance; v3/ranked-sql.ts dueOrderSql). Wins
+   * over rankedAt. Ignored for every other lane. Absent = as above.
+   */
+  dueSortedAt?: Date;
   skip: number;
   take: number;
 }
@@ -303,8 +316,8 @@ export async function pageEmailIdsInLane(
 ): Promise<{ ids: string[]; total: number }> {
   if (query.scope.kind === "unknown") return { ids: [], total: 0 };
   const from = laneFromSql(query);
-  const rankedAt = rankedTime(query);
-  if (rankedAt) return rankedLanePage(query, from, rankedAt);
+  const order = queueOrder(query);
+  if (order) return rankedLanePage(query, from, order.flat);
   const [rows, totals] = await Promise.all([
     prisma.$queryRaw<Array<{ id: string }>>(Prisma.sql`
       SELECT e."id" AS id
@@ -326,13 +339,13 @@ export async function pageEmailIdsInLane(
 async function rankedLanePage(
   query: LanePageQuery,
   from: Prisma.Sql,
-  rankedAt: Date,
+  order: Prisma.Sql,
 ): Promise<{ ids: string[]; total: number }> {
   return withStatementTimeout(async (tx) => {
     const rows = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
       SELECT e."id" AS id
       ${from}
-      ORDER BY ${rankedOrderSql(rankedAt)}
+      ORDER BY ${order}
       LIMIT ${query.take} OFFSET ${query.skip}`);
     const totals = await tx.$queryRaw<Array<{ total: number }>>(Prisma.sql`
       SELECT COUNT(*)::int AS total
@@ -370,11 +383,11 @@ export async function pageThreadsInLane(
 ): Promise<{ rows: Array<{ id: string; threadCount: number }>; total: number }> {
   if (query.scope.kind === "unknown") return { rows: [], total: 0 };
   const from = laneFromSql(query);
-  const rankedAt = rankedTime(query);
+  const queue = queueOrder(query);
   // Ranked: a thread ranks by its newest message in the view (the row DISTINCT
   // ON keeps), so its rank keys ride the grouped row.
-  const rankKeys = rankedAt ? rankKeyColumnsSql(rankedAt) : Prisma.empty;
-  const order = rankedAt ? RANKED_GROUPED_ORDER : Prisma.sql`"receivedAt" DESC, id DESC`;
+  const rankKeys = queue ? queue.keys : Prisma.empty;
+  const order = queue ? queue.grouped : Prisma.sql`"receivedAt" DESC, id DESC`;
   return withStatementTimeout(async (tx) => {
     const rows = await tx.$queryRaw<Array<{ id: string; threadCount: number; total: number }>>(
       Prisma.sql`
@@ -413,6 +426,7 @@ type LaneViewQuery = Pick<
   | "receivedSince"
   | "heldSince"
   | "rankedAt"
+  | "dueSortedAt"
 > & {
   /** One live lane, or ALL for every lane (no join at all). */
   lane: LaneFilter;
@@ -450,8 +464,8 @@ export async function neighbourEmailIdsInLane(
   query: LaneNeighbourQuery,
 ): Promise<{ newerId: string | null; olderId: string | null }> {
   if (query.scope.kind === "unknown") return { newerId: null, olderId: null };
-  const rankedAt = rankedTime(query);
-  if (rankedAt) return rankedNeighbours(query, rankedAt);
+  const order = queueOrder(query);
+  if (order) return rankedNeighbours(query, order.flat);
   const from = laneFromSql(query);
   const anchor = Prisma.sql`(SELECT c."receivedAt", c."id" FROM "EmailMessage" c
     WHERE c."id" = ${query.emailId} AND c."userId" = ${query.userId})`;
@@ -472,9 +486,36 @@ export async function neighbourEmailIdsInLane(
   return { newerId: newer[0]?.id ?? null, olderId: older[0]?.id ?? null };
 }
 
-/** The ranking time when this view is the ranked QUEUE; undefined otherwise. */
-function rankedTime(query: Pick<LaneViewQuery, "lane" | "rankedAt">): Date | undefined {
-  return query.lane === "QUEUE" ? query.rankedAt : undefined;
+/** A sorted QUEUE's order: flat ORDER BY, the grouped page's key columns, and its ORDER BY. */
+interface QueueOrder {
+  flat: Prisma.Sql;
+  keys: Prisma.Sql;
+  grouped: Prisma.Sql;
+}
+
+/**
+ * The order when this view is a sorted QUEUE (DUE_HORIZON's deadline order,
+ * else the v3 ranked order); undefined otherwise (newest first).
+ */
+function queueOrder(
+  query: Pick<LaneViewQuery, "lane" | "rankedAt" | "dueSortedAt">,
+): QueueOrder | undefined {
+  if (query.lane !== "QUEUE") return undefined;
+  if (query.dueSortedAt) {
+    return {
+      flat: dueOrderSql(query.dueSortedAt),
+      keys: dueKeyColumnsSql(query.dueSortedAt),
+      grouped: DUE_GROUPED_ORDER,
+    };
+  }
+  if (query.rankedAt) {
+    return {
+      flat: rankedOrderSql(query.rankedAt),
+      keys: rankKeyColumnsSql(query.rankedAt),
+      grouped: RANKED_GROUPED_ORDER,
+    };
+  }
+  return undefined;
 }
 
 /**
@@ -487,7 +528,7 @@ function rankedTime(query: Pick<LaneViewQuery, "lane" | "rankedAt">): Date | und
  */
 async function rankedNeighbours(
   query: LaneNeighbourQuery,
-  rankedAt: Date,
+  order: Prisma.Sql,
 ): Promise<{ newerId: string | null; olderId: string | null }> {
   // Numbering sorts the whole lane: bounded like the ranked page.
   const rows = await withStatementTimeout((tx) =>
@@ -499,7 +540,7 @@ async function rankedNeighbours(
       WHERE c."id" = ${query.emailId} AND c."userId" = ${query.userId}
     ),
     numbered AS (
-      SELECT e."id" AS id, ROW_NUMBER() OVER (ORDER BY ${rankedOrderSql(rankedAt)}) AS rn
+      SELECT e."id" AS id, ROW_NUMBER() OVER (ORDER BY ${order}) AS rn
       FROM candidates
       JOIN "EmailMessage" e ON e."id" = candidates.id AND e."userId" = ${query.userId}
       LEFT JOIN "AttentionItem" a ON ${LANE_JOIN_ON}

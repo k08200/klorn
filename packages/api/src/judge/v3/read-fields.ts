@@ -8,23 +8,27 @@
 import type { V3ItemBlock, V3TodayFields } from "@klorn/contract";
 import { captureDbFailure } from "../../report-db-failure.js";
 import { listV3RowsByEmail, pageEmailIdsInLane, resolveInboxScope } from "../email-lanes.js";
+import { dueInputsFor, NO_DUE_INPUTS } from "./due-source.js";
 import { UNDECIDED_V3_ROW, v3ItemWire } from "./item-wire.js";
 import { interruptBudgetStatus } from "./push-budget-gate.js";
 
 /**
  * The `v3` block per mail, in list order. `rankFrom` is the 1-based rank of
  * the first mail when the list is a ranked QUEUE page, else null (no rank).
+ * `dueHorizon` (DUE_HORIZON on for the user) adds each mail's deadline fields.
  */
 export async function v3BlocksFor(
   userId: string,
   mails: ReadonlyArray<{ id: string; subject: string | null }>,
   rankFrom: number | null,
   now: Date,
+  opts: { dueHorizon?: boolean } = {},
 ): Promise<Map<string, V3ItemBlock>> {
-  const rows = await listV3RowsByEmail(
-    userId,
-    mails.map((m) => m.id),
-  );
+  const ids = mails.map((m) => m.id);
+  const [rows, due] = await Promise.all([
+    listV3RowsByEmail(userId, ids),
+    opts.dueHorizon ? dueInputsFor(userId, ids) : null,
+  ]);
   return new Map(
     mails.map((mail, index) => [
       mail.id,
@@ -32,6 +36,14 @@ export async function v3BlocksFor(
         rank: rankFrom === null ? null : rankFrom + index,
         subject: mail.subject,
         now,
+        ...(due
+          ? {
+              due: {
+                inputs: due.byEmail.get(mail.id) ?? NO_DUE_INPUTS,
+                timeZone: due.timeZone,
+              },
+            }
+          : {}),
       }),
     ]),
   );
