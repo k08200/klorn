@@ -77,6 +77,7 @@ describe("agenda", () => {
     expect(eventsOnDay(EVENTS, "2026-10-15", ZONE)).toEqual([]);
     expect(eventsOnDay(EVENTS, "2026-10-17", ZONE).map((e) => e.id)).toEqual([
       "evt-doctor",
+      "evt-offsite",
       "evt-dinner",
     ]);
   });

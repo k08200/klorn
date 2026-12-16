@@ -497,6 +497,18 @@ export const en = {
   "calendar.detail.readOnly":
     "This event comes from {source}. Change it there; Klorn only shows it.",
   "calendar.detail.readOnlyShort": "view only",
+  "calendar.rsvp.title": "Going?",
+  "calendar.rsvp.accepted": "Yes",
+  "calendar.rsvp.tentative": "Maybe",
+  "calendar.rsvp.declined": "No",
+  "calendar.rsvp.confirmDecline": "Decline invitation",
+  "calendar.rsvp.cancel": "Cancel",
+  "calendar.rsvp.saving": "Saving…",
+  "calendar.rsvp.note": "Only your answer changes. Klorn emails no one.",
+  "calendar.rsvp.confirmNote":
+    "Declining can take this event off your calendar list. Tap again to decline.",
+  "calendar.rsvp.current": "You answered {answer}. You can change it any time.",
+  "calendar.rsvp.failed": "Couldn't save your answer. Try again.",
   "calendar.new.title": "New event",
   "calendar.new.quick": "Describe it",
   "calendar.new.quickPlaceholder": "e.g. Lunch with Minji tomorrow at 12:30",
