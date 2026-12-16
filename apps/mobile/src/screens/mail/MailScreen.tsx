@@ -29,6 +29,7 @@ import {
   type ComposerMode,
   ComposerSheet,
   ConfirmSendSheet,
+  type ForwardedMail,
   type OutgoingMail,
   ProGateSheet,
   ReplyForm,
@@ -50,6 +51,7 @@ import { blockState, MailList } from "./MailList";
 import {
   attentionByEmail,
   flattenPages,
+  forwardSubject,
   mailWriteBlocked,
   PRO_REFUSAL_KEY,
   sendableAccounts,
@@ -372,6 +374,20 @@ function MailScreenBody({
       });
     },
     onReview: (r: ReplyDraft) => openOutgoing({ kind: "reply", ...r }),
+    onForward: (f: {
+      emailId: string;
+      subject: string;
+      from: InboxOption | null;
+      original: ForwardedMail;
+    }) =>
+      openComposer({
+        kind: "forward",
+        emailId: f.emailId,
+        to: "",
+        subject: forwardSubject(f.subject),
+        from: f.from,
+        original: f.original,
+      }),
     onMailto: (address: string) => openComposer({ kind: "new", to: address, from: primary }),
   };
 
@@ -592,30 +608,45 @@ function MailScreenBody({
           setOutgoing(null);
           if (!m) return;
           setComposer(
-            m.kind === "reply" && m.emailId
+            m.kind === "forward" && m.emailId && m.forward
               ? {
-                  kind: "reply",
+                  kind: "forward",
                   emailId: m.emailId,
                   to: m.to,
                   subject: m.subject,
                   body: m.body,
                   from: m.from,
+                  original: m.forward,
                   cc: m.cc?.join(", "),
                   bcc: m.bcc?.join(", "),
                 }
-              : {
-                  kind: "new",
-                  to: m.to,
-                  subject: m.subject,
-                  body: m.body,
-                  from: m.from,
-                  cc: m.cc?.join(", "),
-                  bcc: m.bcc?.join(", "),
-                },
+              : m.kind === "reply" && m.emailId
+                ? {
+                    kind: "reply",
+                    emailId: m.emailId,
+                    to: m.to,
+                    subject: m.subject,
+                    body: m.body,
+                    from: m.from,
+                    cc: m.cc?.join(", "),
+                    bcc: m.bcc?.join(", "),
+                  }
+                : {
+                    kind: "new",
+                    to: m.to,
+                    subject: m.subject,
+                    body: m.body,
+                    from: m.from,
+                    cc: m.cc?.join(", "),
+                    bcc: m.bcc?.join(", "),
+                  },
           );
         }}
         onSent={(m) => {
-          removeDraft(m.kind === "reply" && m.emailId ? replyDraftKey(m.emailId) : NEW_DRAFT_KEY);
+          // A forward keeps no device draft (compose.tsx canKeep).
+          if (m.kind !== "forward") {
+            removeDraft(m.kind === "reply" && m.emailId ? replyDraftKey(m.emailId) : NEW_DRAFT_KEY);
+          }
           if (m.emailId) void qc.invalidateQueries({ queryKey: ["mail", "detail", m.emailId] });
           void qc.invalidateQueries({ queryKey: mailKeys.feeds });
         }}
