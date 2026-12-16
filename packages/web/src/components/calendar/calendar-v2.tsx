@@ -1,0 +1,591 @@
+"use client";
+
+/**
+ * Calendar v2 (calendar.md §4–§7, CALENDAR_V2; Find a time behind
+ * SCHEDULING_PANEL). Rendered by app/calendar/page.tsx only while
+ * `user.calendarV2` is true; with the flag off the older month page is untouched.
+ *
+ * Layout: header (‹ › Today, the range, Day · 3 days · Week · Month · Agenda,
+ * Find a time, the one primary New event) · NL bar · left rail (≥1200px: Up
+ * next, mini month, Calendars) · the view · the peek beside it (≥1200px) or as
+ * a dialog. Default view by width: Week (Mon–Fri under 1000px), 3 days under
+ * 840px, Agenda on a phone (README §2.1). Sync is automatic (no Sync button).
+ *
+ * Calendar keys (only while focus is inside the calendar — WCAG 2.1.4; never
+ * with a modifier, while typing, or right after `g` so the global `g c` / `g t`
+ * sequences keep working): t today · j/n next · k/p previous · d w m a x and
+ * 1 2 3 5 views (VIEW_KEYS) · c New event (the NL bar) · f Find a time ·
+ * Shift+J join the next meeting when it starts within 5 minutes · Esc closes
+ * the peek.
+ */
+
+import type { SuggestedSlotWire } from "@klorn/contract";
+import { useQueryClient } from "@tanstack/react-query";
+import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { isComposingEvent, isTypingTarget } from "../../lib/hotkeys";
+import { useT } from "../../lib/i18n";
+import { safeMeetingHref } from "../../lib/meeting-link";
+import { captureClientError } from "../../lib/sentry";
+import { useDisplayTimeZone } from "../../lib/use-time-zone";
+import Button from "../ui/button";
+import Dialog from "../ui/dialog";
+import SegmentedControl from "../ui/segmented-control";
+import { CalendarsList, MiniMonth, UpNext } from "./calendar-rail";
+import {
+  type CalendarEventV2,
+  deleteEvent,
+  type ParsedEvent,
+  type SavedEvent,
+  updateEvent,
+  useCalendarEvents,
+  useCalendarList,
+  useUpNext,
+} from "./calendar-v2-api";
+import {
+  type CalendarClientFlags,
+  colorMap,
+  eventAccountLabel,
+  eventColor,
+  HIDDEN_STORAGE_KEY,
+  isEventHidden,
+  parseHidden,
+  railAccounts,
+  serializeHidden,
+  toggleHidden,
+  writableCalendars,
+} from "./calendars-model";
+import {
+  buildWriteBody,
+  type ComposerDraft,
+  draftForEvent,
+  draftForSpan,
+  emptyDraft,
+  writeErrorKey,
+} from "./composer/composer-model";
+import { EventComposerDialog } from "./composer/event-composer";
+import { EventPeek } from "./event-peek";
+import { FindATimePanel } from "./find-a-time/find-a-time-panel";
+import { AgendaView, MonthView } from "./list-views";
+import { formatTime } from "./month-utils";
+import { NlBar } from "./nl-bar";
+import { layoutDays, overlapCount, type PositionedEvent } from "./time-grid/layout";
+import { TimeGrid } from "./time-grid/time-grid";
+import { joinableSoon } from "./up-next-model";
+import {
+  type CalendarViewKind,
+  defaultViewForWidth,
+  RAIL_MIN,
+  rangeForDays,
+  rangeTitle,
+  shiftAnchor,
+  VIEW_KEYS,
+  visibleDays,
+  workWeekForWidth,
+} from "./view-model";
+import { dayKeyIn, zonedInstant } from "./zoned-time";
+
+type ViewEvent = CalendarEventV2 & { readOnly: boolean };
+
+function useWidth<T extends HTMLElement>(): [React.RefObject<T | null>, number] {
+  const ref = useRef<T>(null);
+  const [width, setWidth] = useState(() =>
+    typeof window === "undefined" ? 1280 : window.innerWidth,
+  );
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, width];
+}
+
+function useNow(intervalMs = 60_000): Date {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), intervalMs);
+    return () => window.clearInterval(id);
+  }, [intervalMs]);
+  return now;
+}
+
+interface Status {
+  text: string;
+  undoId?: string;
+}
+
+export function CalendarV2({ flags }: { flags: CalendarClientFlags }) {
+  const { t, locale } = useT();
+  const timeZone = useDisplayTimeZone();
+  const queryClient = useQueryClient();
+  const now = useNow();
+  const todayKey = dayKeyIn(now, timeZone);
+  const [rootRef, width] = useWidth<HTMLDivElement>();
+  const nlRef = useRef<HTMLInputElement>(null);
+
+  // ── View state ──────────────────────────────────────────────────────────
+  const [anchor, setAnchor] = useState(todayKey);
+  const [chosenView, setChosenView] = useState<CalendarViewKind | null>(null);
+  const view = chosenView ?? defaultViewForWidth(width);
+  const days = useMemo(
+    () => visibleDays(view, anchor, workWeekForWidth(width)),
+    [view, anchor, width],
+  );
+  const range = useMemo(() => rangeForDays(days, timeZone), [days, timeZone]);
+  const showRail = width >= RAIL_MIN;
+
+  // ── Data ────────────────────────────────────────────────────────────────
+  const eventsQuery = useCalendarEvents(range.start, range.end);
+  const calendarsQuery = useCalendarList();
+  const upNext = useUpNext();
+  const accounts = useMemo(() => railAccounts(calendarsQuery.data), [calendarsQuery.data]);
+  const colors = useMemo(() => colorMap(accounts), [accounts]);
+  const writable = useMemo(() => writableCalendars(accounts), [accounts]);
+
+  const [hidden, setHidden] = useState<Set<string>>(() => new Set());
+  useEffect(() => {
+    try {
+      setHidden(parseHidden(window.localStorage.getItem(HIDDEN_STORAGE_KEY)));
+    } catch {
+      // Storage blocked: everything stays shown.
+    }
+  }, []);
+  const onToggleCalendar = (key: string) => {
+    setHidden((prev) => {
+      const next = toggleHidden(prev, key);
+      try {
+        window.localStorage.setItem(HIDDEN_STORAGE_KEY, serializeHidden(next));
+      } catch {
+        // Not persisted; the toggle still applies to this visit.
+      }
+      return next;
+    });
+  };
+
+  const events: ViewEvent[] = useMemo(
+    () =>
+      (eventsQuery.data ?? [])
+        .filter((e) => !isEventHidden(e, hidden))
+        .map((e) => ({ ...e, readOnly: e.readOnly === true })),
+    [eventsQuery.data, hidden],
+  );
+  const layout = useMemo(() => layoutDays(events, days, timeZone), [events, days, timeZone]);
+  const overlaps = overlapCount(layout);
+  const conflictIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const list of layout.values()) for (const p of list) if (p.overlaps) ids.add(p.event.id);
+    return ids;
+  }, [layout]);
+  const byId = useMemo(() => new Map(events.map((e) => [e.id, e])), [events]);
+
+  // ── Labels ──────────────────────────────────────────────────────────────
+  const timeLabel = useCallback(
+    (e: CalendarEventV2) =>
+      `${formatTime(new Date(e.startTime), timeZone, locale)}–${formatTime(new Date(e.endTime), timeZone, locale)}`,
+    [timeZone, locale],
+  );
+  const whenLabel = (e: CalendarEventV2) => {
+    const day = new Intl.DateTimeFormat(locale, {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      timeZone,
+    }).format(new Date(e.startTime));
+    return e.allDay ? `${day} · ${t("calendar.v2.allDay")}` : `${day} · ${timeLabel(e)}`;
+  };
+  const describe = (e: ViewEvent, p?: PositionedEvent<ViewEvent> | null) => {
+    const parts = [e.title || t("common.untitled"), whenLabel(e)];
+    const account = eventAccountLabel(e, accounts) ?? e.sourceLabel;
+    if (account) parts.push(account);
+    const others = (p?.overlapsWith ?? []).map((id) => byId.get(id)?.title).filter(Boolean);
+    if (others.length > 0) parts.push(t("calendar.v2.overlapsWith", { titles: others.join(", ") }));
+    else if (!p && conflictIds.has(e.id)) parts.push(t("calendar.v2.overlaps"));
+    if (e.readOnly) parts.push(t("calendar.v2.readOnly"));
+    return parts.join(", ");
+  };
+  const colorOf = (e: CalendarEventV2) => eventColor(e, colors);
+
+  // ── Selection, composer, panels ─────────────────────────────────────────
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = selectedId ? (byId.get(selectedId) ?? null) : null;
+  const [composer, setComposer] = useState<ComposerDraft | null>(null);
+  // A new key per opening, so the form starts from the draft it was opened with.
+  const [composerKey, setComposerKey] = useState(0);
+  const openComposer = (draft: ComposerDraft) => {
+    setComposerKey((k) => k + 1);
+    setComposer(draft);
+  };
+  const [finding, setFinding] = useState(false);
+  const [status, setStatus] = useState<Status | null>(null);
+  const undoTimer = useRef<number | null>(null);
+
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ["calendar"] });
+
+  const announce = (next: Status | null) => {
+    if (undoTimer.current) window.clearTimeout(undoTimer.current);
+    setStatus(next);
+    if (next?.undoId) {
+      // Undo is offered for 6 seconds (calendar.md §6.1), then the line stays without it.
+      undoTimer.current = window.setTimeout(
+        () => setStatus((s) => (s ? { text: s.text } : s)),
+        6000,
+      );
+    }
+  };
+  useEffect(
+    () => () => {
+      if (undoTimer.current) window.clearTimeout(undoTimer.current);
+    },
+    [],
+  );
+
+  const openNew = (draft?: ComposerDraft) => {
+    setFinding(false);
+    openComposer(draft ?? emptyDraft(now, timeZone));
+  };
+
+  const onSaved = (event: SavedEvent, draft: ComposerDraft) => {
+    setComposer(null);
+    const where =
+      writable.find(
+        (c) =>
+          c.ref &&
+          event.calendarRef &&
+          c.ref.account === event.calendarRef.account &&
+          c.ref.calendarId === event.calendarRef.calendarId,
+      )?.name ?? null;
+    const text = event.invitesSent
+      ? t("calendar.v2.savedInvited", { title: event.title })
+      : where
+        ? t("calendar.v2.savedTo", { title: event.title, calendar: where })
+        : t("calendar.v2.saved", { title: event.title });
+    announce({ text, undoId: draft.eventId ? undefined : event.id });
+    setSelectedId(event.id);
+    void refresh();
+  };
+
+  const undoCreate = async (id: string) => {
+    announce(null);
+    try {
+      await deleteEvent(id);
+      announce({ text: t("calendar.v2.undone") });
+      setSelectedId(null);
+    } catch (err) {
+      captureClientError(err, { scope: "calendar.v2.undo" });
+      announce({ text: t(writeErrorKey(err)) });
+    }
+    void refresh();
+  };
+
+  const onDelete = async (event: CalendarEventV2) => {
+    try {
+      await deleteEvent(event.id);
+      setSelectedId(null);
+      announce({ text: t("calendar.v2.deleted", { title: event.title || t("common.untitled") }) });
+    } catch (err) {
+      captureClientError(err, { scope: "calendar.v2.delete" });
+      announce({ text: t(writeErrorKey(err)) });
+    }
+    void refresh();
+  };
+
+  // Alt+↑/↓: move an editable event 15 minutes (the keyboard path for a drag).
+  const onNudge = async (event: ViewEvent, deltaMin: number) => {
+    const base = draftForEvent(event, timeZone);
+    const minutes = Number(base.start.slice(0, 2)) * 60 + Number(base.start.slice(3)) + deltaMin;
+    const start = zonedInstant(base.date, minutes, timeZone);
+    const moved = draftForSpan(
+      start,
+      new Date(start.getTime() + base.durationMin * 60_000),
+      timeZone,
+      { ...base },
+    );
+    const body = buildWriteBody({ ...moved, eventId: event.id }, base);
+    if (!body) return;
+    try {
+      await updateEvent(event.id, body);
+      announce({ text: t("calendar.v2.moved", { title: event.title, time: moved.start }) });
+    } catch (err) {
+      announce({ text: t(writeErrorKey(err)) });
+    }
+    void refresh();
+  };
+
+  const onParsed = (text: string, parsed: ParsedEvent | null) => {
+    if (parsed) {
+      const start = new Date(parsed.startTime);
+      const end = new Date(parsed.endTime);
+      if (Number.isFinite(start.getTime()) && Number.isFinite(end.getTime())) {
+        openNew(
+          draftForSpan(start, end, timeZone, {
+            title: parsed.title || text,
+            location: parsed.location ?? "",
+          }),
+        );
+        return;
+      }
+    }
+    openNew({ ...emptyDraft(now, timeZone), title: text.slice(0, 200) });
+  };
+
+  const onFindDraft = (slot: SuggestedSlotWire, emails: string[]) => {
+    openNew(
+      draftForSpan(new Date(slot.start), new Date(slot.end), timeZone, {
+        guests: emails,
+        sendInvites: false,
+      }),
+    );
+  };
+
+  const goView = (next: CalendarViewKind) => setChosenView(next);
+  const openDay = (dayKey: string) => {
+    setAnchor(dayKey);
+    setChosenView("day");
+  };
+
+  // ── Keys (only while focus is inside the calendar) ─────────────────────
+  const lastKey = useRef<{ key: string; at: number }>({ key: "", at: 0 });
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const previous = lastKey.current;
+    lastKey.current = { key: event.key, at: Date.now() };
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (isComposingEvent(event.nativeEvent) || isTypingTarget(event.target as HTMLElement)) return;
+    if (composer || document.querySelector("[aria-modal='true']")) return;
+    // `g` then a letter is a global go-to sequence (lib/hotkeys.ts): not ours.
+    if (previous.key === "g" && Date.now() - previous.at < 1000) return;
+    const key = event.key;
+    let handled = true;
+    if (key === "t") setAnchor(todayKey);
+    else if (key === "j" || key === "n") setAnchor((a) => shiftAnchor(view, a, 1));
+    else if (key === "k" || key === "p") setAnchor((a) => shiftAnchor(view, a, -1));
+    else if (key === "c") nlRef.current?.focus();
+    else if (key === "f" && flags.schedulingPanel) setFinding(true);
+    else if (key === "J") {
+      const next = upNext.data?.events[0];
+      const href = next ? safeMeetingHref(next.joinUrl) : null;
+      if (next && href && joinableSoon(next, now))
+        window.open(href, "_blank", "noopener,noreferrer");
+      else if (next) setSelectedId(next.id);
+    } else if (key === "Escape" && selectedId) setSelectedId(null);
+    else if (VIEW_KEYS[key]) goView(VIEW_KEYS[key]);
+    else handled = false;
+    if (handled) event.preventDefault();
+  };
+
+  // Land focus in the calendar so its keys work, unless something else has it.
+  useEffect(() => {
+    if (document.activeElement === document.body) rootRef.current?.focus({ preventScroll: true });
+  }, [rootRef]);
+
+  const viewSegments = [
+    { id: "day" as const, label: t("calendar.v2.view.day") },
+    { id: "3day" as const, label: t("calendar.v2.view.3day") },
+    { id: "week" as const, label: t("calendar.v2.view.week") },
+    { id: "month" as const, label: t("calendar.v2.view.month") },
+    { id: "agenda" as const, label: t("calendar.v2.view.agenda") },
+  ];
+
+  const peek = selected && (
+    <EventPeek
+      event={selected}
+      whenLabel={whenLabel(selected)}
+      accountLabel={eventAccountLabel(selected, accounts) ?? selected.sourceLabel ?? null}
+      color={colorOf(selected)}
+      overlapsWith={[...layout.values()]
+        .flat()
+        .filter((p) => p.event.id === selected.id)
+        .flatMap((p) => p.overlapsWith)
+        .map((id) => byId.get(id)?.title || t("common.untitled"))}
+      onClose={() => setSelectedId(null)}
+      onEdit={() => {
+        openComposer(draftForEvent(selected, timeZone));
+      }}
+      onDelete={() => onDelete(selected)}
+    />
+  );
+
+  const commonView = {
+    days,
+    events,
+    timeZone,
+    todayKey,
+    colorOf,
+    timeLabel,
+    conflicts: conflictIds,
+    onOpen: (e: ViewEvent) => setSelectedId(e.id),
+    onOpenDay: openDay,
+  };
+
+  return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: the calendar's single-key shortcuts listen on its region (WCAG 2.1.4: active only while focus is inside); every action also has a button.
+    <div
+      ref={rootRef}
+      tabIndex={-1}
+      onKeyDown={onKeyDown}
+      className="flex h-[calc(100dvh-4rem)] min-h-[32rem] flex-col gap-3 p-pane outline-none max-rail:h-auto"
+    >
+      <header className="flex flex-wrap items-center gap-2">
+        <h1 className="sr-only">{t("nav.calendar")}</h1>
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setAnchor((a) => shiftAnchor(view, a, -1))}
+            aria-label={t("calendar.v2.prev")}
+          >
+            ‹
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setAnchor((a) => shiftAnchor(view, a, 1))}
+            aria-label={t("calendar.v2.next")}
+          >
+            ›
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => setAnchor(todayKey)}>
+            {t("calendar.v2.today")}
+          </Button>
+        </div>
+        <h2 className="min-w-0 truncate text-role-head text-ink" aria-live="polite">
+          {rangeTitle(view, days, locale)}
+          {overlaps > 0 && view !== "month" && (
+            <span className="ml-2 text-role-meta text-state-warn-ink">
+              ⚠ {t("calendar.v2.overlapCount", { count: String(overlaps) })}
+            </span>
+          )}
+        </h2>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <SegmentedControl
+            segments={viewSegments}
+            value={view}
+            onChange={goView}
+            ariaLabel={t("calendar.v2.viewLabel")}
+          />
+          {flags.schedulingPanel && (
+            <Button
+              variant="secondary"
+              onClick={() => setFinding((v) => !v)}
+              aria-expanded={finding}
+            >
+              {t("calendar.v2.find.title")}
+            </Button>
+          )}
+          <Button variant="primary" onClick={() => openNew()}>
+            {t("calendar.newEvent")}
+          </Button>
+        </div>
+      </header>
+
+      <NlBar ref={nlRef} onParsed={onParsed} />
+
+      {status && (
+        <div
+          role="status"
+          className="flex items-center gap-2 rounded-control border border-hairline bg-surface-canvas px-3 py-1.5 text-role-meta text-ink"
+        >
+          <span className="min-w-0 flex-1">{status.text}</span>
+          {status.undoId && (
+            <Button variant="link" onClick={() => void undoCreate(status.undoId as string)}>
+              {t("calendar.v2.undo")}
+            </Button>
+          )}
+        </div>
+      )}
+      {eventsQuery.isError && (
+        <p role="alert" className="text-role-meta text-state-danger-ink">
+          {t("calendar.error.load")}
+        </p>
+      )}
+
+      <div className="flex min-h-0 flex-1 gap-3">
+        {showRail && (
+          <nav aria-label={t("calendar.v2.rail")} className="w-60 shrink-0 overflow-y-auto">
+            <UpNext data={upNext.data} timeZone={timeZone} onOpen={setSelectedId} />
+            <MiniMonth anchor={anchor} shown={days} todayKey={todayKey} onPick={openDay} />
+            <CalendarsList
+              accounts={accounts}
+              hidden={hidden}
+              onToggle={onToggleCalendar}
+              loading={calendarsQuery.isLoading}
+            />
+          </nav>
+        )}
+
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          {eventsQuery.isLoading ? (
+            <p className="rounded-card border border-hairline bg-surface-panel px-4 py-5 text-center text-role-body text-ink-2">
+              {t("calendar.gathering")}
+            </p>
+          ) : view === "month" ? (
+            <MonthView {...commonView} describe={(e) => describe(e, null)} />
+          ) : view === "agenda" ? (
+            <AgendaView {...commonView} describe={(e) => describe(e, null)} />
+          ) : (
+            <TimeGrid
+              days={days}
+              events={events}
+              timeZone={timeZone}
+              todayKey={todayKey}
+              now={now}
+              selectedId={selectedId}
+              colorOf={colorOf}
+              describe={describe}
+              timeLabel={timeLabel}
+              onOpen={(e) => setSelectedId(e.id)}
+              onOpenDay={openDay}
+              onNudge={(e, d) => void onNudge(e, d)}
+              onCreate={(dayKey, from, to) =>
+                openNew(
+                  draftForSpan(
+                    zonedInstant(dayKey, from, timeZone),
+                    zonedInstant(dayKey, to, timeZone),
+                    timeZone,
+                  ),
+                )
+              }
+            />
+          )}
+        </div>
+
+        {(finding || (selected && showRail)) && (
+          <div className="flex w-[22.5rem] shrink-0 flex-col gap-3 overflow-y-auto">
+            {finding && flags.schedulingPanel && (
+              <FindATimePanel
+                todayKey={todayKey}
+                displayZone={timeZone}
+                onDraft={onFindDraft}
+                onClose={() => setFinding(false)}
+              />
+            )}
+            {showRail && peek}
+          </div>
+        )}
+      </div>
+
+      {/* Under 1200px the peek is a dialog over the view. */}
+      {!showRail && selected && (
+        <Dialog
+          open
+          onClose={() => setSelectedId(null)}
+          size="md"
+          title={selected.title || t("common.untitled")}
+        >
+          {peek}
+        </Dialog>
+      )}
+
+      <EventComposerDialog
+        key={composerKey}
+        open={composer !== null}
+        initial={composer ?? emptyDraft(now, timeZone)}
+        calendars={writable}
+        events={eventsQuery.data ?? []}
+        displayZone={timeZone}
+        onCancel={() => setComposer(null)}
+        onSaved={onSaved}
+      />
+    </div>
+  );
+}

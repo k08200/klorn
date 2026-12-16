@@ -1,0 +1,369 @@
+"use client";
+
+/**
+ * TimeGrid (calendar.md §5.1, §6) — Day / 3-day / Week on a time axis.
+ *
+ *  - 30-minute rows 48px tall (desktop), scrolled to 08:00 on open; a Now line
+ *    (accent, 1px + dot) on today. Times are read in the display zone.
+ *  - Overlapping events sit side by side (layout.ts); ⚠ marks them.
+ *  - A click on an empty slot, or a press-and-drag down a column, opens the
+ *    composer for that span. Nothing is ever created by dragging alone: the
+ *    composer is always the confirm step, and New event (or `c`) does the same
+ *    from the keyboard (WCAG 2.5.7 — no drag-only action).
+ *  - Keyboard: the events form one tab stop (roving tabindex). ↑/↓ go to the
+ *    previous / next event of the day, ←/→ to the nearest event of the
+ *    neighbouring day, Home/End to the first / last; Enter or Space opens it.
+ */
+
+import { type KeyboardEvent, type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
+import { useT } from "../../../lib/i18n";
+import { EventBlock } from "../event-block";
+import { formatHhMm, noonOfKey } from "../zoned-time";
+import {
+  allDayEventsFor,
+  type GridEventInput,
+  layoutDays,
+  nowMinutes,
+  type PositionedEvent,
+  snapSlot,
+} from "./layout";
+
+/** px per minute: a 30-minute row is 48px. */
+export const PX_PER_MINUTE = 1.6;
+const DAY_PX = 1440 * PX_PER_MINUTE;
+const SCROLL_TO_MINUTES = 8 * 60;
+
+export interface GridEvent extends GridEventInput {
+  title: string;
+  readOnly: boolean;
+  draft?: boolean;
+}
+
+export interface TimeGridProps<E extends GridEvent> {
+  days: readonly string[];
+  events: readonly E[];
+  timeZone: string;
+  todayKey: string;
+  now: Date;
+  selectedId: string | null;
+  colorOf: (event: E) => string | null;
+  /** The accessible name of a block. */
+  describe: (event: E, positioned: PositionedEvent<E> | null) => string;
+  /** "15:00–15:30" in the display zone. */
+  timeLabel: (event: E) => string;
+  onOpen: (event: E) => void;
+  /** A span picked on the grid: minutes from local midnight of `dayKey`. */
+  onCreate?: (dayKey: string, startMin: number, endMin: number) => void;
+  /** Alt+↑/↓ on an editable event: move it by `deltaMin` (keyboard alternative to dragging). */
+  onNudge?: (event: E, deltaMin: number) => void;
+  /** Weekday + date headers link to the day view. */
+  onOpenDay?: (dayKey: string) => void;
+}
+
+interface DragState {
+  dayKey: string;
+  from: number;
+  to: number;
+  pointerId: number;
+}
+
+export function TimeGrid<E extends GridEvent>({
+  days,
+  events,
+  timeZone,
+  todayKey,
+  now,
+  selectedId,
+  colorOf,
+  describe,
+  timeLabel,
+  onOpen,
+  onCreate,
+  onNudge,
+  onOpenDay,
+}: TimeGridProps<E>) {
+  const { t, locale } = useT();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const layout = useMemo(() => layoutDays(events, days, timeZone), [events, days, timeZone]);
+  const allDay = useMemo(
+    () => new Map(days.map((d) => [d, allDayEventsFor(events, d, timeZone)])),
+    [events, days, timeZone],
+  );
+  const hasAllDay = [...allDay.values()].some((list) => list.length > 0);
+
+  // Roving focus over the positioned blocks, in column then time order.
+  const order = useMemo(() => {
+    const list: Array<{ id: string; dayIndex: number; top: number }> = [];
+    days.forEach((day, dayIndex) => {
+      for (const p of layout.get(day) ?? []) list.push({ id: p.event.id, dayIndex, top: p.top });
+    });
+    return list;
+  }, [days, layout]);
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const activeId =
+    (focusId && order.some((o) => o.id === focusId) ? focusId : null) ??
+    (selectedId && order.some((o) => o.id === selectedId) ? selectedId : null) ??
+    order[0]?.id ??
+    null;
+  const blockRefs = useRef(new Map<string, HTMLButtonElement>());
+
+  useEffect(() => {
+    // Open on the working day, not at midnight.
+    const el = scrollRef.current;
+    if (el) el.scrollTop = SCROLL_TO_MINUTES * PX_PER_MINUTE - 8;
+  }, []);
+
+  const moveFocus = (id: string | undefined) => {
+    if (!id) return;
+    setFocusId(id);
+    blockRefs.current.get(id)?.focus();
+  };
+
+  const onBlockKey = (event: KeyboardEvent<HTMLButtonElement>, item: E, dayIndex: number) => {
+    const index = order.findIndex((o) => o.id === item.id);
+    if (index === -1) return;
+    const current = order[index];
+    if (event.altKey && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
+      if (onNudge && !item.readOnly && !item.draft) {
+        event.preventDefault();
+        onNudge(item, event.key === "ArrowUp" ? -15 : 15);
+      }
+      return;
+    }
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    let target: string | undefined;
+    switch (event.key) {
+      case "ArrowDown":
+        target = order[index + 1]?.dayIndex === dayIndex ? order[index + 1].id : undefined;
+        break;
+      case "ArrowUp":
+        target = order[index - 1]?.dayIndex === dayIndex ? order[index - 1].id : undefined;
+        break;
+      case "ArrowRight":
+      case "ArrowLeft": {
+        const step = event.key === "ArrowRight" ? 1 : -1;
+        for (let d = dayIndex + step; d >= 0 && d < days.length; d += step) {
+          const candidates = order.filter((o) => o.dayIndex === d);
+          if (candidates.length > 0) {
+            target = candidates.reduce((best, o) =>
+              Math.abs(o.top - current.top) < Math.abs(best.top - current.top) ? o : best,
+            ).id;
+            break;
+          }
+        }
+        break;
+      }
+      case "Home":
+        target = order[0]?.id;
+        break;
+      case "End":
+        target = order[order.length - 1]?.id;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    moveFocus(target);
+  };
+
+  // ── Pointer: click or drag down an empty column to pick a span ──────────
+  const [drag, setDrag] = useState<DragState | null>(null);
+  const minutesAt = (event: PointerEvent<HTMLElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    return Math.max(0, Math.min(1439, (event.clientY - rect.top) / PX_PER_MINUTE));
+  };
+  const onColumnDown = (event: PointerEvent<HTMLElement>, dayKey: string) => {
+    if (!onCreate || event.button !== 0) return;
+    if ((event.target as HTMLElement).closest("[data-calendar-event]")) return;
+    const start = snapSlot(minutesAt(event), 15, 15);
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    setDrag({ dayKey, from: start, to: start + 30, pointerId: event.pointerId });
+  };
+  const onColumnMove = (event: PointerEvent<HTMLElement>) => {
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const at = snapSlot(minutesAt(event), 15, 0) + 15;
+    setDrag({ ...drag, to: Math.max(drag.from + 15, Math.min(1440, at)) });
+  };
+  const onColumnUp = (event: PointerEvent<HTMLElement>) => {
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    setDrag(null);
+    onCreate?.(drag.dayKey, drag.from, drag.to);
+  };
+
+  const weekday = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" });
+  const dayNum = new Intl.DateTimeFormat(locale, { day: "numeric", timeZone: "UTC" });
+  const dayLong = new Intl.DateTimeFormat(locale, {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+  const columns = `3.5rem repeat(${days.length}, minmax(0, 1fr))`;
+
+  return (
+    <div
+      ref={scrollRef}
+      className="relative min-h-0 flex-1 overflow-y-auto rounded-card border border-hairline bg-surface-panel"
+    >
+      {/* Day headers and all-day row stay on top while the hours scroll. */}
+      <div className="sticky top-0 z-20 bg-surface-panel">
+        <div className="grid border-b border-hairline" style={{ gridTemplateColumns: columns }}>
+          <div aria-hidden="true" />
+          {days.map((day) => {
+            const isToday = day === todayKey;
+            const label = `${dayLong.format(noonOfKey(day))}${isToday ? `, ${t("calendar.v2.today")}` : ""}`;
+            return (
+              <div key={day} className="flex justify-center py-1.5">
+                <button
+                  type="button"
+                  onClick={() => onOpenDay?.(day)}
+                  aria-label={label}
+                  aria-current={isToday ? "date" : undefined}
+                  className="focus-ring flex min-h-hit-sm items-baseline gap-1.5 rounded-control px-2 text-role-label text-ink-2 hover:bg-hover"
+                >
+                  <span>{weekday.format(noonOfKey(day))}</span>
+                  <span
+                    className={`inline-flex min-w-6 justify-center rounded-full px-1 tabular-nums ${
+                      isToday ? "bg-accent-solid text-accent-solid-ink" : "text-ink"
+                    }`}
+                  >
+                    {dayNum.format(noonOfKey(day))}
+                  </span>
+                </button>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* All-day row */}
+        {hasAllDay && (
+          <div className="grid border-b border-hairline" style={{ gridTemplateColumns: columns }}>
+            <div className="px-1 py-1 text-right text-role-caption text-ink-3">
+              {t("calendar.v2.allDay")}
+            </div>
+            {days.map((day) => (
+              <ul key={day} className="flex min-w-0 flex-col gap-0.5 px-0.5 py-1">
+                {(allDay.get(day) ?? []).map((event) => {
+                  const color = colorOf(event) ?? "var(--color-accent)";
+                  return (
+                    <li key={event.id} className="min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => onOpen(event)}
+                        aria-label={describe(event, null)}
+                        className="focus-ring flex w-full min-h-hit-sm items-center gap-1 truncate rounded-chip border-l-[3px] px-1.5 text-left text-role-caption text-ink hover:bg-hover"
+                        style={{
+                          borderLeftColor: color,
+                          backgroundColor: `color-mix(in srgb, ${color} 12%, var(--color-surface-panel))`,
+                        }}
+                      >
+                        <span className="truncate">{event.title || t("common.untitled")}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Time axis */}
+      <div className="grid" style={{ gridTemplateColumns: columns, height: DAY_PX }}>
+        <div aria-hidden="true" className="relative">
+          {Array.from({ length: 23 }, (_, i) => i + 1).map((hour) => (
+            <span
+              key={hour}
+              className="absolute right-1.5 -translate-y-1/2 text-role-caption tabular-nums text-ink-3"
+              style={{ top: hour * 60 * PX_PER_MINUTE }}
+            >
+              {formatHhMm(hour * 60)}
+            </span>
+          ))}
+        </div>
+        {days.map((day, dayIndex) => {
+          const positioned = layout.get(day) ?? [];
+          const nowAt = nowMinutes(now, day, timeZone);
+          return (
+            <section
+              key={day}
+              aria-label={dayLong.format(noonOfKey(day))}
+              className={`relative border-l border-hairline ${onCreate ? "cursor-cell" : ""}`}
+              onPointerDown={(e) => onColumnDown(e, day)}
+              onPointerMove={onColumnMove}
+              onPointerUp={onColumnUp}
+              onPointerCancel={() => setDrag(null)}
+            >
+              {/* Hour and half-hour lines */}
+              {Array.from({ length: 48 }, (_, i) => i).map((slot) => (
+                <div
+                  key={slot}
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-x-0 border-t ${
+                    slot % 2 === 0 ? "border-hairline" : "border-dashed border-hairline/60"
+                  }`}
+                  style={{ top: slot * 30 * PX_PER_MINUTE }}
+                />
+              ))}
+              {drag?.dayKey === day && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-1 rounded-chip border border-dashed border-focus bg-selected"
+                  style={{
+                    top: drag.from * PX_PER_MINUTE,
+                    height: (drag.to - drag.from) * PX_PER_MINUTE,
+                  }}
+                />
+              )}
+              {positioned.map((p) => {
+                const width = 100 / p.columns;
+                const heightPx = p.height * PX_PER_MINUTE - 2;
+                return (
+                  <EventBlock
+                    key={`${p.event.id}:${day}`}
+                    buttonRef={(el) => {
+                      if (el) blockRefs.current.set(p.event.id, el);
+                      else blockRefs.current.delete(p.event.id);
+                    }}
+                    title={p.event.title || t("common.untitled")}
+                    timeLabel={timeLabel(p.event)}
+                    ariaLabel={describe(p.event, p)}
+                    color={colorOf(p.event)}
+                    heightPx={heightPx}
+                    style={{
+                      top: p.top * PX_PER_MINUTE + 1,
+                      height: heightPx,
+                      left: `calc(${p.column * width}% + 2px)`,
+                      width: `calc(${width}% - 4px)`,
+                    }}
+                    overlaps={p.overlaps}
+                    readOnly={p.event.readOnly}
+                    draft={p.event.draft}
+                    selected={p.event.id === selectedId}
+                    tabIndex={p.event.id === activeId ? 0 : -1}
+                    onOpen={() => onOpen(p.event)}
+                    onFocus={() => setFocusId(p.event.id)}
+                    onKeyDown={(e) => onBlockKey(e, p.event, dayIndex)}
+                    draftLabel={t("calendar.v2.draft")}
+                    readOnlyLabel={t("calendar.v2.readOnly")}
+                  />
+                );
+              })}
+              {nowAt !== null && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 z-10 border-t border-accent"
+                  style={{ top: nowAt * PX_PER_MINUTE }}
+                >
+                  <span className="absolute -top-1 -left-1 size-2 rounded-full bg-accent" />
+                </div>
+              )}
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export default TimeGrid;

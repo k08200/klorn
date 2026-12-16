@@ -25,7 +25,7 @@ import {
 import { dedupeCalendarEvents } from "../pim/calendar-dedupe.js";
 import { readNextEvents } from "../pim/calendar-next.js";
 import { connectPrimaryCalendar } from "../pim/calendar-providers/dispatch.js";
-import { eventSourceForGoogleId } from "../pim/calendar-rows.js";
+import { eventSourceForGoogleId, PRIMARY_CALENDAR_REF_ID } from "../pim/calendar-rows.js";
 import {
   calendarSourceScope,
   isCalendarRowVisible,
@@ -179,6 +179,7 @@ export async function insertUserCalendarRow(
   >,
   googleId: string | null,
   instants?: { start: Date; end: Date },
+  calendarId?: string,
 ): Promise<CalendarEvent> {
   const event = await prisma.calendarEvent.create({
     data: {
@@ -193,6 +194,9 @@ export async function insertUserCalendarRow(
       color: input.color || null,
       allDay: input.allDay,
       googleId,
+      // Which calendar holds it: the one the write named, else the account's
+      // own (the older create writes the primary calendar). A LOCAL row has none.
+      calendarId: googleId ? (calendarId ?? PRIMARY_CALENDAR_REF_ID) : null,
       // C1 dual-write: a Google id makes the row GOOGLE, none makes it LOCAL.
       // Never taken from the request body.
       ...eventSourceForGoogleId(googleId),
@@ -531,7 +535,7 @@ export async function calendarRoutes(app: FastifyInstance) {
     // writable calendar holds it (an event can be written to a secondary one).
     const deletedElsewhere =
       event.googleId && calendarV2OpenTo(userId)
-        ? await deleteFromLocatedCalendar(userId, event.googleId)
+        ? await deleteFromLocatedCalendar(userId, event.googleId, event.calendarId)
         : false;
     if (event.googleId && !deletedElsewhere) {
       try {

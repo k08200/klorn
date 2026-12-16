@@ -57,6 +57,8 @@ describe("collectFeatureFlags", () => {
     "SLACK_ENABLED",
     "KAKAO_IMPORT_ENABLED",
     "SHELL_V3",
+    "CALENDAR_V2",
+    "SCHEDULING_PANEL",
   ])("lists the cohort-capable flag %s: true for true or cohort, false otherwise", (key) => {
     const at = (value?: string) =>
       collectFeatureFlags((value === undefined ? {} : { [key]: value }) as NodeJS.ProcessEnv)

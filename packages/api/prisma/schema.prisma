@@ -1195,6 +1195,13 @@ model CalendarEvent {
   // `calendarKeyOf`). A row whose calendar a later discovery does not list is
   // unknown, never removed for being absent. NULL for every other provider.
   caldavCalendarKey String?
+  // Calendar redesign (CALENDAR_V2): which calendar of the source account holds
+  // the event, as the provider names it ("primary" = the account's own
+  // calendar, else e.g. a Google calendar id). Written by the Google syncs
+  // ("primary") and by the user's CALENDAR_V2 writes (the calendar they chose).
+  // NULL = not known (rows written before the column, or a provider that does
+  // not name calendars this way); an edit then locates the event by asking.
+  calendarId        String?
   createdAt         DateTime               @default(now())
   updatedAt         DateTime               @updatedAt
 
