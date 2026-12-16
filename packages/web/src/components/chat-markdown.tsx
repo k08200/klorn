@@ -8,7 +8,15 @@
  * carry a Copy button.
  */
 
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { type Block, blocksText, type Inline, parseMarkdown } from "../lib/chat-markdown";
 import { useT } from "../lib/i18n";
 import { openExternal } from "../lib/linkify";
@@ -44,11 +52,22 @@ export function CopyButton({ text, className = "" }: { text: string; className?:
   );
 }
 
+/**
+ * Draws a `[S1]` citation. Only the Assistant panel provides one (it knows the
+ * message's sources); everywhere else the token shows as written.
+ */
+export const CitationContext = createContext<((ref: string, key: number) => ReactNode) | null>(
+  null,
+);
+
 function InlineNodes({ nodes }: { nodes: Inline[] }): ReactNode {
+  const renderCitation = useContext(CitationContext);
   return nodes.map((node, i) => {
     switch (node.t) {
       case "text":
         return node.v;
+      case "cite":
+        return renderCitation ? renderCitation(node.ref, i) : `[${node.ref}]`;
       case "br":
         return <br key={i} />;
       case "code":

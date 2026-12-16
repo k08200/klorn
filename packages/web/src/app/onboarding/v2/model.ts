@@ -18,7 +18,25 @@ import { IMAP_PRESETS, type ImapPresetProvider, imapPresetFor } from "../../../l
 import { CORE_TIERS, toLiveTier } from "../../../lib/tiers";
 
 export const STEPS = ["connect", "sync", "review", "finish"] as const;
-export type Step = (typeof STEPS)[number];
+
+/**
+ * SHELL_V3 first run (shell-ia.md §11 S6): right after the accounts are in,
+ * one "name" step asks what to call each account and says in a few lines
+ * how the five lanes sort mail. Everything else is unchanged.
+ */
+export const SHELL_V3_STEPS = ["connect", "name", "sync", "review", "finish"] as const;
+export type Step = (typeof SHELL_V3_STEPS)[number];
+
+export function stepsFor(shellV3: boolean): readonly Step[] {
+  return shellV3 ? SHELL_V3_STEPS : STEPS;
+}
+
+/** The step after `step`, or null at the end. */
+export function nextStep(step: Step, shellV3: boolean): Step | null {
+  const steps = stepsFor(shellV3);
+  const index = steps.indexOf(step);
+  return index >= 0 && index < steps.length - 1 ? steps[index + 1] : null;
+}
 
 /** How a tile's connection is made. Both are the flows Settings already uses. */
 export type ConnectKind = "oauth" | "form";

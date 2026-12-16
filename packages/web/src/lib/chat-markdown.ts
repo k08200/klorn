@@ -18,6 +18,12 @@ export type Inline =
   | { t: "del"; c: Inline[] }
   /** href null: the target was not a safe scheme; only the text is shown. */
   | { t: "link"; href: string | null; c: Inline[] }
+  /**
+   * A source citation the reply made (`[S1]`, chat-assistant.md §5.3). The
+   * renderer decides: the Assistant panel draws a numbered chip, a view
+   * without sources shows the token as written.
+   */
+  | { t: "cite"; ref: string }
   | { t: "br" };
 
 export type Align = "left" | "center" | "right" | null;
@@ -128,6 +134,9 @@ function closingDelimiter(src: string, delim: string, from: number): number {
   return -1;
 }
 
+/** A citation token, not the text of a link (`[S1](…)` stays a link). */
+const CITE = /^\[S(\d{1,2})\](?!\()/;
+
 export function parseInline(src: string, inLink = false): Inline[] {
   const out: Inline[] = [];
   let buf = "";
@@ -167,6 +176,13 @@ export function parseInline(src: string, inLink = false): Inline[] {
       continue;
     }
     if (ch === "[" && !inLink) {
+      const cite = CITE.exec(rest);
+      if (cite) {
+        flush();
+        out.push({ t: "cite", ref: `S${Number.parseInt(cite[1], 10)}` });
+        i += cite[0].length;
+        continue;
+      }
       const close = closingBracket(src, i);
       if (close !== -1 && src[close + 1] === "(") {
         const paren = closingParen(src, close + 1);
@@ -501,6 +517,9 @@ export function inlineText(nodes: Inline[]): string {
           return node.v;
         case "br":
           return "\n";
+        case "cite":
+          // A copied answer reads as prose; the numbers mean nothing off screen.
+          return "";
         default:
           return inlineText(node.c);
       }

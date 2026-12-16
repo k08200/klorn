@@ -507,3 +507,42 @@ describe("context (A7)", () => {
     expect((runChatTurn.mock.calls[0]?.[0] as { viewContext: unknown }).viewContext).toBeNull();
   });
 });
+
+describe("GET /features (the chat flags a client reads)", () => {
+  const FLAGS = [
+    "CHAT_PANEL_V2",
+    "CHAT_STEPS_ENABLED",
+    "CHAT_SOURCES_ENABLED",
+    "CHAT_DRAFT_EDIT_ENABLED",
+  ] as const;
+  const clear = () => {
+    for (const flag of FLAGS) delete process.env[flag];
+  };
+
+  it("is all false while the flags are off", async () => {
+    clear();
+    const app = await buildApp();
+    const res = await app.inject({ method: "GET", url: "/api/chat/features", headers: auth() });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ panelV2: false, steps: false, sources: false, draftEdit: false });
+  });
+
+  it("reports each flag as the routes read it, per call", async () => {
+    clear();
+    process.env.CHAT_PANEL_V2 = "true";
+    process.env.CHAT_DRAFT_EDIT_ENABLED = "true";
+    try {
+      const app = await buildApp();
+      const res = await app.inject({ method: "GET", url: "/api/chat/features", headers: auth() });
+      expect(res.json()).toEqual({ panelV2: true, steps: false, sources: false, draftEdit: true });
+    } finally {
+      clear();
+    }
+  });
+
+  it("needs a session", async () => {
+    const app = await buildApp();
+    const res = await app.inject({ method: "GET", url: "/api/chat/features" });
+    expect(res.statusCode).toBe(401);
+  });
+});
