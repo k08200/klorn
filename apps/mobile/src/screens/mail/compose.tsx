@@ -28,14 +28,22 @@ import { SourceBadge } from "../../ui/SourceBadge";
 import { getDraft, NEW_DRAFT_KEY, removeDraft, replyDraftKey, saveDraft } from "./compose-drafts";
 import { useComposeV2 } from "./data";
 import {
+  type AttachRefusal,
+  acceptFiles,
   addressOf,
   dedupeExtra,
   draftErrorKey,
+  fileSizeLabel,
   forwardPayloadHash,
+  MAX_ATTACHMENT_BYTES,
+  MAX_ATTACHMENTS,
   MAX_RECIPIENTS,
+  normalizeAttachmentType,
+  type PickedFile,
   PRO_REFUSAL_KEY,
   parseOptionalRecipients,
   parseRecipients,
+  pickFile,
   replySubject,
   sendAccountId,
   sendFailure,
@@ -83,6 +91,10 @@ export interface OutgoingMail {
    * note; the server writes the forwarded text from the stored mail.
    */
   forward?: ForwardedMail;
+  /** Forward only: the original's attachments the user kept (their ids). */
+  forwardIds?: string[];
+  /** New mail and replies (COMPOSE_V2): files picked on the device. */
+  files?: PickedFile[];
 }
 
 /** The mail a forward carries, as the confirm sheet names it. */
@@ -90,8 +102,17 @@ export interface ForwardedMail {
   gmailId: string;
   from: string;
   subject: string;
-  /** Attachments the forward leaves behind (they are not carried yet). */
+  /** How many attachments the mail has in all. */
   attachments: number;
+  /** The ones the reader lists, which a forward can carry (stage 2b-3). */
+  files?: ForwardableFile[];
+}
+
+/** One of the original's attachments, as a forward can carry it. */
+export interface ForwardableFile {
+  id: string;
+  filename: string;
+  size: number | null;
 }
 
 /**
@@ -275,6 +296,8 @@ export type ComposerMode =
       bcc?: string;
       /** Everyone else on the mail (model.ts replyAllOthers): what reply-all adds to Cc. */
       others?: readonly string[];
+      /** Files picked before (back from the confirm step); never kept as a draft. */
+      files?: PickedFile[];
     }
   | {
       kind: "new";
@@ -284,6 +307,7 @@ export type ComposerMode =
       cc?: string;
       bcc?: string;
       from: InboxOption | null;
+      files?: PickedFile[];
     }
   | {
       /** Forward (COMPOSE_V2): To and the note are the user's; the mail is the server's. */
@@ -299,6 +323,8 @@ export type ComposerMode =
       /** The inbox the mail arrived in: a forward leaves from it. */
       from: InboxOption | null;
       original: ForwardedMail;
+      /** The original's attachments kept (ids); absent = all of them, within the caps. */
+      attachmentIds?: string[];
     };
 
 /** The fields a composer holds; Cc / Bcc are absent while COMPOSE_V2 is off. */
@@ -395,6 +421,11 @@ export function ComposerSheet({
   const [cc, setCc] = useState("");
   const [bcc, setBcc] = useState("");
   const [showExtra, setShowExtra] = useState(false);
+  const [files, setFiles] = useState<PickedFile[]>([]);
+  const [forwardIds, setForwardIds] = useState<string[]>([]);
+  const [attaching, setAttaching] = useState(false);
+  const [attachError, setAttachError] = useState<AttachRefusal | "read" | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const [touched, setTouched] = useState(false);
   const [askDiscard, setAskDiscard] = useState(false);
   const [fromSaved, setFromSaved] = useState(false);
@@ -408,6 +439,13 @@ export function ComposerSheet({
     setCc(mode.cc ?? "");
     setBcc(mode.bcc ?? "");
     setShowExtra(Boolean(mode.cc?.trim() || mode.bcc?.trim()));
+    setFiles(mode.kind !== "forward" ? (mode.files ?? []) : []);
+    setForwardIds(
+      mode.kind === "forward"
+        ? (mode.attachmentIds ?? defaultForwardIds(mode.original.files ?? []))
+        : [],
+    );
+    setAttachError(null);
     setFrom(
       mode.kind !== "new"
         ? mode.from
@@ -426,7 +464,10 @@ export function ComposerSheet({
     bcc: mode?.bcc ?? "",
   };
   const now: ComposerFields = { to, subject, body, cc, bcc };
-  const dirty = mode !== null && composerDirty(initial, now);
+  // Files are never kept as a device draft, so picking one is something to lose.
+  const filesAdded =
+    mode !== null && mode.kind !== "forward" && files.length !== (mode.files?.length ?? 0);
+  const dirty = mode !== null && (composerDirty(initial, now) || filesAdded);
   const keep = () => {
     if (!mode || !canKeep) return;
     saveDraft({
@@ -444,7 +485,8 @@ export function ComposerSheet({
   // Every way out (Cancel, drag down, the scrim, Escape, Android back) asks
   // first when there is unsent text; nothing written is ever dropped silently.
   const requestClose = () => {
-    const action = mode ? composerCloseAction(initial, now, fromSaved) : "close";
+    const closing = mode ? composerCloseAction(initial, now, fromSaved) : "close";
+    const action = closing === "close" && filesAdded ? "ask" : closing;
     if (action === "ask") return setAskDiscard(true);
     if (action === "drop-saved" && mode) removeDraft(composerDraftKey(mode));
     onClose();
@@ -488,6 +530,31 @@ export function ComposerSheet({
     const kept = cc.trim().replace(/[,;]\s*$/, "");
     setCc([kept, ...missingOthers].filter(Boolean).join(", "));
     setShowExtra(true);
+  };
+  // Files (COMPOSE_V2): checked against the server's caps before a byte is
+  // read, then digested once (sha256) exactly as the server will hash them.
+  const canAttach = v2 && !forwarding;
+  const pick = async (list: FileList | null) => {
+    if (!list || list.length === 0) return;
+    const raw = Array.from(list);
+    const { accepted, refused } = acceptFiles(
+      files,
+      raw.map((file) => ({ file, type: normalizeAttachmentType(file.type), size: file.size })),
+    );
+    setAttachError(refused);
+    if (accepted.length === 0) return;
+    setAttaching(true);
+    try {
+      const stamp = Date.now();
+      const picked = await Promise.all(
+        accepted.map((a, i) => pickFile(a.file, `${stamp}-${i}-${a.file.name}`)),
+      );
+      setFiles((prev) => [...prev, ...picked]);
+    } catch {
+      setAttachError("read");
+    } finally {
+      setAttaching(false);
+    }
   };
   const [rewriting, setRewriting] = useState<string | null>(null);
   const [rewriteError, setRewriteError] = useState<MessageKey | null>(null);
@@ -552,6 +619,7 @@ export function ComposerSheet({
                   body,
                   from: mode.from,
                   forward: mode.original,
+                  ...(forwardIds.length > 0 ? { forwardIds } : {}),
                   ...extras,
                 });
                 return;
@@ -565,6 +633,7 @@ export function ComposerSheet({
                       subject,
                       body,
                       from: mode.from,
+                      ...(files.length > 0 ? { files } : {}),
                       ...extras,
                     }
                   : {
@@ -573,6 +642,7 @@ export function ComposerSheet({
                       subject: subject.trim(),
                       body,
                       from,
+                      ...(files.length > 0 ? { files } : {}),
                       ...extras,
                     },
               );
@@ -704,7 +774,57 @@ export function ComposerSheet({
             }
             onChange={(e) => setBody(e.target.value)}
           />
-          {mode?.kind === "forward" ? <ForwardedCard mail={mode.original} /> : null}
+          {canAttach ? (
+            <div className="composer__attach">
+              <button
+                type="button"
+                className="tone-chip composer__attach-btn"
+                disabled={attaching}
+                aria-busy={attaching || undefined}
+                onClick={() => fileInput.current?.click()}
+              >
+                <MailGlyph name="paperclip" size={16} />
+                {attaching ? t("mail.attach.reading") : t("mail.attach.add")}
+              </button>
+              <input
+                ref={fileInput}
+                type="file"
+                multiple
+                hidden
+                data-testid="composer-file-input"
+                onChange={(e) => {
+                  void pick(e.target.files);
+                  e.target.value = "";
+                }}
+              />
+              <FileList
+                files={files}
+                onRemove={(key) => {
+                  setFiles((prev) => prev.filter((f) => f.key !== key));
+                  setAttachError(null);
+                }}
+              />
+              {attachError ? (
+                <p className="reply-form__error" role="alert">
+                  {t(ATTACH_ERROR[attachError], {
+                    max: MAX_ATTACHMENTS,
+                    mb: MAX_ATTACHMENT_BYTES / (1024 * 1024),
+                  })}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+          {mode?.kind === "forward" ? (
+            <ForwardedCard
+              mail={mode.original}
+              selected={forwardIds}
+              onToggle={(id) =>
+                setForwardIds((prev) =>
+                  prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+                )
+              }
+            />
+          ) : null}
           {mode?.kind === "reply" ? (
             <div className="tone-chips" role="group" aria-label={t("reader.tone.label")}>
               {TONES.map((tone) => (
@@ -826,18 +946,24 @@ export function ConfirmSendSheet({
     };
     // Hash exactly what was shown, before anything leaves.
     const forward = mail.kind === "forward" && mail.emailId ? mail.forward : undefined;
+    const forwardIds = forward ? (mail.forwardIds ?? []) : [];
+    const files = forward ? [] : (mail.files ?? []);
+    // POST /compose trims the subject it receives; hash what it will hash.
+    const subject = files.length > 0 ? mail.subject.trim() : mail.subject;
     const hash = forward
       ? await forwardPayloadHash({
           gmailId: forward.gmailId,
           to: mail.to,
           note: mail.body,
           ...extras,
+          ...(forwardIds.length > 0 ? { attachmentIds: forwardIds } : {}),
         })
       : await sendPayloadHash({
           to: mail.to,
-          subject: mail.subject,
+          subject,
           body: mail.body,
           ...extras,
+          ...(files.length > 0 ? { attachments: files } : {}),
         });
     try {
       const { ep } = getServices();
@@ -849,28 +975,46 @@ export function ConfirmSendSheet({
               to: mail.to,
               ...(mail.body.trim() ? { note: mail.body } : {}),
               ...extras,
+              ...(forwardIds.length > 0 ? { attachmentIds: forwardIds } : {}),
               confirmedHash: hash,
             })
-          : mail.kind === "reply" && mail.emailId
-            ? cc.length > 0 || bcc.length > 0
-              ? // A reply with Cc / Bcc (reply-all) goes through /send: it answers
-                // the mail (inReplyToEmailId: threaded, recorded as a reply) and
-                // leaves from the mail's own account, as /:id/reply does.
-                await ep.compose.send({
+          : files.length > 0
+            ? // Files go as multipart to /compose; it hashes what arrived and
+              // refuses (409) when that is not what this sheet showed.
+              await ep.compose.sendWithFiles(
+                composeForm({
+                  to: mail.to,
+                  subject,
+                  body: mail.body,
+                  cc,
+                  bcc,
+                  files,
+                  confirmedHash: hash,
+                  ...(mail.kind === "reply" && mail.emailId
+                    ? { inReplyToEmailId: mail.emailId }
+                    : { linkedInboxAccountId: sendAccountId(mail.from) }),
+                }),
+              )
+            : mail.kind === "reply" && mail.emailId
+              ? cc.length > 0 || bcc.length > 0
+                ? // A reply with Cc / Bcc (reply-all) goes through /send: it answers
+                  // the mail (inReplyToEmailId: threaded, recorded as a reply) and
+                  // leaves from the mail's own account, as /:id/reply does.
+                  await ep.compose.send({
+                    to: mail.to,
+                    subject: mail.subject,
+                    body: mail.body,
+                    inReplyToEmailId: mail.emailId,
+                    ...extras,
+                  })
+                : await ep.compose.sendReply(mail.emailId, mail.body)
+              : await ep.compose.send({
                   to: mail.to,
                   subject: mail.subject,
                   body: mail.body,
-                  inReplyToEmailId: mail.emailId,
+                  linkedInboxAccountId: sendAccountId(mail.from),
                   ...extras,
-                })
-              : await ep.compose.sendReply(mail.emailId, mail.body)
-            : await ep.compose.send({
-                to: mail.to,
-                subject: mail.subject,
-                body: mail.body,
-                linkedInboxAccountId: sendAccountId(mail.from),
-                ...extras,
-              });
+                });
       hapticSuccess();
       setState({ kind: "sent", hash, result, at: new Date() });
       onSent(mail);
@@ -986,15 +1130,25 @@ export function ConfirmSendSheet({
               <div className="send-review__row send-review__row--body">
                 <dt>{t("mail.forward.original")}</dt>
                 <dd>
-                  <ForwardedCard mail={mail.forward} />
+                  <ForwardedCard mail={mail.forward} selected={mail.forwardIds ?? []} />
                 </dd>
               </div>
             </>
           ) : (
-            <div className="send-review__row send-review__row--body">
-              <dt>{t("reader.confirm.body")}</dt>
-              <dd className="send-review__body selectable">{mail.body}</dd>
-            </div>
+            <>
+              <div className="send-review__row send-review__row--body">
+                <dt>{t("reader.confirm.body")}</dt>
+                <dd className="send-review__body selectable">{mail.body}</dd>
+              </div>
+              {mail.files && mail.files.length > 0 ? (
+                <div className="send-review__row">
+                  <dt>{t("mail.attach.label")}</dt>
+                  <dd>
+                    <FileList files={mail.files} />
+                  </dd>
+                </div>
+              ) : null}
+            </>
           )}
           {sent ? <ReceiptRow hash={sent.hash} result={sent.result} /> : null}
           {mismatch ? (
@@ -1008,20 +1162,145 @@ export function ConfirmSendSheet({
   );
 }
 
-/** The mail a forward carries: who sent it, its subject, and what stays behind. */
-function ForwardedCard({ mail }: { mail: ForwardedMail }) {
-  const { t } = useI18n();
+/**
+ * The mail a forward carries: who sent it, its subject, and its attachments.
+ * With `onToggle` (the composer) each file is a checkbox; without it (the
+ * confirm sheet) only the files that go are listed. Either way it says how
+ * many stay behind.
+ */
+function ForwardedCard({
+  mail,
+  selected,
+  onToggle,
+}: {
+  mail: ForwardedMail;
+  selected: readonly string[];
+  onToggle?: (id: string) => void;
+}) {
+  const { t, intlTag } = useI18n();
+  const files = mail.files ?? [];
+  const going = files.filter((f) => selected.includes(f.id));
+  const left = Math.max(0, mail.attachments - going.length);
+  const shown = onToggle ? files : going;
   return (
     <div className="forwarded-card">
       <span className="forwarded-card__from">{mail.from}</span>
       <span className="forwarded-card__subject">{mail.subject}</span>
-      {mail.attachments > 0 ? (
+      {shown.length > 0 ? (
+        <ul className="forwarded-card__files" aria-label={t("mail.attach.label")}>
+          {shown.map((f) => (
+            <li key={f.id}>
+              {onToggle ? (
+                <label className="forwarded-card__file">
+                  <input
+                    type="checkbox"
+                    checked={selected.includes(f.id)}
+                    onChange={() => onToggle(f.id)}
+                  />
+                  <span className="attach-chip__name">{f.filename}</span>
+                  {f.size !== null ? (
+                    <span className="attach-chip__size">{fileSizeLabel(f.size, intlTag)}</span>
+                  ) : null}
+                </label>
+              ) : (
+                <span className="forwarded-card__file">
+                  <MailGlyph name="paperclip" size={15} />
+                  <span className="attach-chip__name">{f.filename}</span>
+                  {f.size !== null ? (
+                    <span className="attach-chip__size">{fileSizeLabel(f.size, intlTag)}</span>
+                  ) : null}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {left > 0 ? (
         <span className="forwarded-card__note">
-          {t("mail.forward.attachmentsLeft", { count: mail.attachments })}
+          {t("mail.forward.attachmentsLeft", { count: left })}
         </span>
       ) : null}
     </div>
   );
+}
+
+/** Files picked on the device: name and size, with a remove button in the composer. */
+function FileList({
+  files,
+  onRemove,
+}: {
+  files: readonly PickedFile[];
+  onRemove?: (key: string) => void;
+}) {
+  const { t, intlTag } = useI18n();
+  if (files.length === 0) return null;
+  return (
+    <ul className="attach-list" aria-label={t("mail.attach.label")}>
+      {files.map((f) => (
+        <li key={f.key} className="attach-chip">
+          <MailGlyph name="paperclip" size={15} />
+          <span className="attach-chip__name selectable">{f.name}</span>
+          <span className="attach-chip__size">{fileSizeLabel(f.size, intlTag)}</span>
+          {onRemove ? (
+            <button
+              type="button"
+              className="attach-chip__remove"
+              aria-label={t("mail.attach.remove", { name: f.name })}
+              onClick={() => onRemove(f.key)}
+            >
+              <MailGlyph name="close" size={16} />
+            </button>
+          ) : null}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const ATTACH_ERROR: Record<AttachRefusal | "read", MessageKey> = {
+  type: "mail.attach.type",
+  count: "mail.attach.tooManyFiles",
+  size: "mail.attach.tooLarge",
+  read: "mail.attach.readFailed",
+};
+
+/**
+ * Which of the original's attachments a forward keeps by default: all of them,
+ * in the reader's order, while they fit the server's caps (a size it does not
+ * know counts as 0 here; the server checks again).
+ */
+export function defaultForwardIds(files: readonly ForwardableFile[]): string[] {
+  const { accepted } = acceptFiles(
+    [],
+    files.map((f) => ({ id: f.id, type: "application/octet-stream", size: f.size ?? 0 })),
+  );
+  return accepted.map((f) => f.id);
+}
+
+/** The multipart form POST /compose reads (routes/email-mutations.ts). */
+export function composeForm(input: {
+  to: string;
+  subject: string;
+  body: string;
+  cc: readonly string[];
+  bcc: readonly string[];
+  files: readonly PickedFile[];
+  confirmedHash: string;
+  inReplyToEmailId?: string;
+  linkedInboxAccountId?: string | null;
+}): FormData {
+  const form = new FormData();
+  form.append("to", input.to);
+  form.append("subject", input.subject);
+  form.append("body", input.body);
+  if (input.cc.length > 0) form.append("cc", JSON.stringify(input.cc));
+  if (input.bcc.length > 0) form.append("bcc", JSON.stringify(input.bcc));
+  if (input.inReplyToEmailId) form.append("inReplyToEmailId", input.inReplyToEmailId);
+  if (input.linkedInboxAccountId) form.append("linkedInboxAccountId", input.linkedInboxAccountId);
+  form.append("confirmedHash", input.confirmedHash);
+  // Each file under the name and type that were hashed.
+  for (const f of input.files) form.append("files", new Blob([f.blob], { type: f.type }), f.name);
+  return form;
 }
 
 /**

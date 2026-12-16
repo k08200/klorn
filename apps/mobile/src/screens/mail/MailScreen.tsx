@@ -617,6 +617,7 @@ function MailScreenBody({
                   body: m.body,
                   from: m.from,
                   original: m.forward,
+                  attachmentIds: m.forwardIds ?? [],
                   cc: m.cc?.join(", "),
                   bcc: m.bcc?.join(", "),
                 }
@@ -630,6 +631,7 @@ function MailScreenBody({
                     from: m.from,
                     cc: m.cc?.join(", "),
                     bcc: m.bcc?.join(", "),
+                    files: m.files,
                   }
                 : {
                     kind: "new",
@@ -639,6 +641,7 @@ function MailScreenBody({
                     from: m.from,
                     cc: m.cc?.join(", "),
                     bcc: m.bcc?.join(", "),
+                    files: m.files,
                   },
           );
         }}

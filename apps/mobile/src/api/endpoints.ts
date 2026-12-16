@@ -256,6 +256,13 @@ export function endpoints(api: ApiClient) {
        */
       send: (mail: SendEmailRequest) => api.post<SendMailResponse>("/api/email/send", mail),
       /**
+       * routes/email-mutations.ts POST /compose — a mail with files
+       * (multipart: to, subject, body, linkedInboxAccountId | inReplyToEmailId,
+       * cc / bcc as JSON lists, confirmedHash; `files` parts). The files are in
+       * the hash (sha256 each): 409 when what arrived is not what was shown.
+       */
+      sendWithFiles: (form: FormData) => api.post<SendMailResponse>("/api/email/compose", form),
+      /**
        * routes/email-forward.ts POST /:id/forward (COMPOSE_V2; dark 404 while
        * off) — from the mail's own inbox, always against a forward_external
        * receipt; 409 when the server's hash differs from `confirmedHash`.

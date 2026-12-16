@@ -51,6 +51,10 @@ export interface MailMockState {
     inReplyTo?: string;
     /** POST /:id/forward: the mail forwarded (`body` is then the note). */
     forwardOf?: string;
+    forwardIds?: string[];
+    /** POST /compose: the files as they arrived. */
+    files?: Array<{ name: string; type: string; size: number }>;
+    confirmedHash?: string;
   }>;
   tiers: Array<[string, string]>;
   unsubscribed: string[];

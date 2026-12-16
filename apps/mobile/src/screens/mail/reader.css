@@ -942,6 +942,114 @@
   color: var(--ink-mid);
 }
 
+/* Attachments (stage 2b-3): the composer's Attach chip, picked files, and the
+   original's files a forward carries. Every control is a 44px target. */
+.composer__attach {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 0 12px;
+}
+
+.composer__attach-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.attach-list,
+.forwarded-card__files {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.attach-chip,
+.forwarded-card__file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--touch);
+  min-width: 0;
+  padding: 0 4px 0 12px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--line);
+  background: var(--surface-card);
+  color: var(--ink-mid);
+}
+
+.forwarded-card__files {
+  margin-top: 8px;
+}
+
+/* On the confirm sheet the whole name is shown: it is part of what is approved. */
+.send-review .attach-chip__name,
+.send-review .forwarded-card__file .attach-chip__name {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.attach-chip > svg,
+.forwarded-card__file > svg {
+  flex: none;
+}
+
+.forwarded-card__file {
+  padding-right: 12px;
+}
+
+label.forwarded-card__file {
+  cursor: pointer;
+}
+
+.forwarded-card__file input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.attach-chip__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+  font-size: var(--type-callout);
+}
+
+.attach-chip__size {
+  flex: none;
+  font-size: var(--type-footnote);
+  color: var(--ink-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.attach-chip__remove {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: var(--touch);
+  height: var(--touch);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink-mid);
+}
+
+.attach-chip__remove:focus-visible,
+.forwarded-card__file:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .send-review__note {
   display: block;
   margin-top: 2px;
