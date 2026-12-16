@@ -318,6 +318,7 @@ try {
   startSendQueue();
   reportRolloutCohort([
     "COMPOSE_V2_ENABLED",
+    "CALENDAR_RSVP_ENABLED",
     "DRIVE_ENABLED",
     "KLORN_DRIVE_ENABLED",
     "GOOGLE_DRIVE_ENABLED",

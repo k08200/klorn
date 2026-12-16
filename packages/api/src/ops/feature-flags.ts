@@ -129,6 +129,8 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // calendar-freebusy.ts, email-scheduling.ts, /me user.calendarV2 and
       // user.schedulingPanel). True for "true" or "cohort".
       CALENDAR_V2: cohortCapableFlag(env, "CALENDAR_V2"),
+      // Read per request by config.ts calendarRsvpLive() (routes/calendar-rsvp.ts).
+      CALENDAR_RSVP_ENABLED: cohortCapableFlag(env, "CALENDAR_RSVP_ENABLED"),
       SCHEDULING_PANEL: cohortCapableFlag(env, "SCHEDULING_PANEL"),
       // Read per tick by config.ts waitDigestOpenTo (agentcore/proactive-actions.ts):
       // the merged reply-wait reminder in the morning window. True for "true" or "cohort".
