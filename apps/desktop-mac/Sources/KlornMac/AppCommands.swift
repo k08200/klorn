@@ -230,22 +230,66 @@ enum MenuRules {
 /// is the frontmost app, with or without a window open.
 struct KlornCommands: Commands {
     let model: AppModel
+    /// The native shell's own routes (W3-mac-shell, `MenusV3.swift`).
+    let router: ShellMenuRouter
     let perform: @MainActor (MenuCommand) -> Void
 
     var body: some Commands {
-        // No document model: Compose is the app's "New".
+        // No document model: Compose is the app's "New". Under the native
+        // shell (`nativeChrome`) the v3 items replace these (MenusV3.swift);
+        // flag off, the shipped items below run unchanged.
         CommandGroup(replacing: .newItem) {
-            CommandButton(model: model, command: .compose, title: L("menu.compose"), perform: perform)
-            DriveImportMenuItem(model: model, perform: perform)
+            LegacyNewItems(model: model, perform: perform)
+            FileMenuItemsV3(model: model, router: router, perform: perform)
         }
         CommandGroup(after: .textEditing) {
             CommandButton(model: model, command: .find, title: L("menu.find"), perform: perform)
         }
+        CommandGroup(before: .toolbar) {
+            ViewMenuItemsV3(model: model)
+        }
         // View ▸ Show/Hide Assistant, ⌘J: the toolbar button's key (M3).
         CommandGroup(after: .toolbar) {
             AssistantPanelMenuItem(model: model)
+            AssistantMenuItemsV3(model: model, router: router)
         }
         CommandMenu(L("menu.message")) {
+            MessageMenuItems(model: model, perform: perform)
+        }
+        CommandMenu(L("menu.go")) {
+            GoMenuItems(model: model, router: router, perform: perform)
+        }
+        CommandGroup(before: .windowList) {
+            WindowMenuItemsV3(model: model, router: router)
+        }
+        CommandGroup(after: .help) {
+            HelpMenuItemsV3(model: model, router: router)
+        }
+    }
+}
+
+/// File ▸ New Email and Import to Klorn Drive…, as shipped (flag off).
+private struct LegacyNewItems: View {
+    let model: AppModel
+    let perform: @MainActor (MenuCommand) -> Void
+
+    var body: some View {
+        if !model.nativeChrome {
+            CommandButton(model: model, command: .compose, title: L("menu.compose"), perform: perform)
+            DriveImportMenuItem(model: model, perform: perform)
+        }
+    }
+}
+
+/// The Message menu: the v3 items under the native shell, else as shipped.
+private struct MessageMenuItems: View {
+    let model: AppModel
+    let perform: @MainActor (MenuCommand) -> Void
+
+    var body: some View {
+        if model.nativeChrome {
+            MessageMenuItemsV3(model: model, perform: perform)
+        } else {
             CommandButton(
                 model: model, command: .reply, title: L("reading.replyWithAI"), perform: perform)
             DoneMenuItem(model: model, perform: perform)
@@ -258,9 +302,6 @@ struct KlornCommands: Commands {
                 }
             }
         }
-        CommandMenu(L("menu.go")) {
-            GoMenuItems(model: model, perform: perform)
-        }
     }
 }
 
@@ -268,9 +309,19 @@ struct KlornCommands: Commands {
 /// model and can hide Teams exactly when the sidebar does.
 private struct GoMenuItems: View {
     let model: AppModel
+    let router: ShellMenuRouter
     let perform: @MainActor (MenuCommand) -> Void
 
     var body: some View {
+        if model.nativeChrome {
+            GoMenuItemsV3(model: model, router: router, perform: perform)
+        } else {
+            legacy
+        }
+    }
+
+    @ViewBuilder
+    private var legacy: some View {
         ForEach(FilesRules.sections(files: model.clientFlags.files)) { section in
             CommandButton(
                 model: model, command: .section(section), title: section.title,

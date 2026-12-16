@@ -30,15 +30,20 @@ struct MainShell: View {
                 Theme.chromeGradient(identity: chromeIdentity).ignoresSafeArea()
             }
             HStack(spacing: 0) {
-                NavSidebar(actions: actions)
-                    // The native chrome (N-mac-chrome): the macOS sidebar
-                    // material, up under the traffic lights.
-                    .background { if native { SidebarBackdrop().ignoresSafeArea() } }
+                // View ▸ Hide Sidebar (⌃⌘S, W3-mac-shell): native chrome only.
+                let showsSidebar = !(native && model.shell.sidebarHidden)
+                if showsSidebar {
+                    NavSidebar(actions: actions)
+                        // The native chrome (N-mac-chrome): the macOS sidebar
+                        // material, up under the traffic lights.
+                        .background { if native { SidebarBackdrop().ignoresSafeArea() } }
+                }
                 if native {
                     // Chrome is the OS, content is Klorn: an opaque canvas
                     // beside the material, one hairline between them.
                     Rectangle().fill(Theme.chromeSeparator).frame(width: Theme.hairline)
                         .ignoresSafeArea()
+                        .opacity(showsSidebar ? 1 : 0)
                     mainColumn
                         .background { Theme.bg.ignoresSafeArea(.container, edges: .top) }
                 } else {
@@ -73,6 +78,11 @@ struct MainShell: View {
                 model.presentPurposePromptIfNeeded()
             }
         }
+        // Go ▸ Back / Forward (⌘[ ⌘]) walk the sections visited here.
+        .onChange(of: model.mainNav.section, initial: true) { _, section in
+            model.shell.recordVisit(section)
+        }
+        .environment(\.klornDensity, model.density)
         .frame(
             minWidth: MainWindowRules.minSize.width, maxWidth: .infinity,
             minHeight: MainWindowRules.minSize.height, maxHeight: .infinity, alignment: .top)
