@@ -16,6 +16,10 @@ func chatMailCardSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
     results += await chatMailRefusalFlowChecks()
     results += await chatMailCancelRestoreChecks()
     results += chatMailWiringChecks(sourceDir: sourceDir)
+    // The W3 calendar and Assistant checks ride here, so SelfCheck.swift
+    // (shared by every session) keeps its list.
+    results += await calendarGridSelfChecks(sourceDir: sourceDir)
+    results += await assistantV2SelfChecks(sourceDir: sourceDir)
     return results
 }
 

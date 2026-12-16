@@ -1,9 +1,19 @@
 fn main() {
-    // Declaring the app's commands generates `allow-show-banner`, so the
-    // remote capability must name it explicitly (capabilities/default.json).
-    tauri_build::try_build(
-        tauri_build::Attributes::new()
-            .app_manifest(tauri_build::AppManifest::new().commands(&["show_banner"])),
-    )
+    // Declaring the app's commands generates one `allow-<command>` permission
+    // each, so every capability must name the ones its windows may call
+    // (capabilities/*.json): none is granted by default.
+    tauri_build::try_build(tauri_build::Attributes::new().app_manifest(
+        tauri_build::AppManifest::new().commands(&[
+            "show_banner",
+            "get_shell_settings",
+            "set_shell_settings",
+            "set_tray_state",
+            "toast_action_result",
+            "chrome_control",
+            "open_popout",
+            "quick_hide",
+            "quick_handoff",
+        ]),
+    ))
     .expect("failed to run tauri-build");
 }

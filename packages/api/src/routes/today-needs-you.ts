@@ -25,7 +25,8 @@
  * answered, Done / Later, decided, or reconnected. Each source fails on its
  * own: a failed one is named in `incomplete` and the rest still answer.
  *
- * Multi-inbox: every item carries its account id (null = primary) and label,
+ * Multi-inbox: every item carries its account id (null = primary) and label
+ * (the user's own account name when set, else the address),
  * and `?inbox=` narrows the whole list to one account. An id that is not one
  * of the caller's own accounts is a 404, never someone else's data.
  */
@@ -214,11 +215,47 @@ export function accountCandidates(
     });
 }
 
-/** Account id → label. Today the label is the address; null keys the primary. */
-function labelsOf(accounts: readonly AccountHealthEntry[]): Map<string | null, string> {
+/**
+ * Account id → label; null keys the primary. The user's own name for the
+ * account (MAIL_V3 account labels: `User.primaryInboxLabel`,
+ * `LinkedInboxAccount.label`) when one is set, else the address. Pure.
+ */
+export function labelsOf(
+  accounts: readonly AccountHealthEntry[],
+  custom: ReadonlyMap<string | null, string> = new Map(),
+): Map<string | null, string> {
   const labels = new Map<string | null, string>();
-  for (const { id, email } of accounts) if (email) labels.set(id, email);
+  for (const { id, email } of accounts) {
+    const own = custom.get(id)?.trim();
+    const label = own || email;
+    if (label) labels.set(id, label);
+  }
   return labels;
+}
+
+/**
+ * The user's own account labels, keyed as `labelsOf` reads them. A failed read
+ * is not a failed source: rows then fall back to the address.
+ */
+async function customLabelsOf(userId: string): Promise<Map<string | null, string>> {
+  const custom = new Map<string | null, string>();
+  try {
+    const [user, linked] = await Promise.all([
+      prisma.user.findUnique({ where: { id: userId }, select: { primaryInboxLabel: true } }),
+      prisma.linkedInboxAccount.findMany({
+        where: { userId },
+        select: { id: true, label: true },
+      }),
+    ]);
+    if (user?.primaryInboxLabel) custom.set(null, user.primaryInboxLabel);
+    for (const { id, label } of linked) if (label) custom.set(id, label);
+  } catch (err) {
+    captureDbFailure("[NEEDS-YOU] account labels failed", err, {
+      tags: { scope: "today.needsYou.labels" },
+      extra: { userId },
+    });
+  }
+  return custom;
 }
 
 async function replyDeadlineCandidates(
@@ -484,6 +521,7 @@ export async function buildNeedsYou(
   const incomplete = new Set<NeedsYouKind>();
   // Labels come from the account list; without it rows still carry their ids.
   let accounts: AccountHealthEntry[] = [];
+  const customLabels = customLabelsOf(userId);
   try {
     accounts = (await listAccountHealth(userId)).accounts;
   } catch (err) {
@@ -493,7 +531,7 @@ export async function buildNeedsYou(
     });
     incomplete.add("account");
   }
-  const labels = labelsOf(accounts);
+  const labels = labelsOf(accounts, await customLabels);
   const groups = await Promise.all([
     settle("replyDeadline", userId, incomplete, () =>
       replyDeadlineCandidates(userId, now, scope, labels),

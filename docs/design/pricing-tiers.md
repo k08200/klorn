@@ -352,6 +352,22 @@ not (break-even would be $31.62 / month, above the monthly price).
   without new mail.
 - Typical user (≈50 emails, 10 chat messages a day): ≈ $0.08 / day.
 
+These are estimates. The measured figures come from Klorn's own usage log,
+with nothing leaving the database:
+
+- `packages/api/scripts/sql/llm-unit-economics.sql` is a read-only,
+  aggregate-only run by hand over the last 7 and 30 complete UTC days. It gives
+  cost per feature per user-day for each plan (mean, p50, p90 and max), each
+  plan's cost per user-day, the Pro margin against the $27.99 net, and the
+  per-call cost of each feature.
+- Admin → AI unit economics (`/admin/unit-economics`, behind
+  `LLM_UNIT_ECONOMICS_ENABLED`) shows the same figures in the product, with a
+  daily ops alert when a feature goes over `LLM_UNIT_COST_ALERT_CENTS` per
+  user-day.
+- Plans are recorded per call only while the flag is on. Older rows use the
+  user's plan now, so turn the flag on at least a week before reading Free and
+  Pro separately.
+
 ## Implementation order
 
 | Step | Work | Status |

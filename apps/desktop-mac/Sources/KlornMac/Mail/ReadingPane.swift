@@ -87,6 +87,14 @@ struct ReadingPane: View {
         .onChange(of: model.replyRequest) { _, _ in startRequestedReply() }
         // Today's card asks before the mail has loaded: answer once it has.
         .onChange(of: model.openedEmail?.id, initial: true) { _, _ in startRequestedReply() }
+        // Mail v3: Undo send put a held reply back; reopen it on its mail.
+        .onChange(of: model.mailV3.restoredReply) { _, restored in
+            guard let restored, restored.itemId == model.selectedItemId else { return }
+            replying = true
+            replyText = restored.body
+            showingPreparedDraft = false
+            model.mailV3.restoredReply = nil
+        }
         // Mirror the inline composer so the menu can disable Reply while it is open.
         .onChange(of: replying, initial: true) { _, now in model.readerReplying = now }
         .onDisappear { model.readerReplying = false }
@@ -170,7 +178,8 @@ struct ReadingPane: View {
                     ReaderActionBar(
                         item: item, hasDraft: email.preparedDraft != nil, actions: actions,
                         doneArchives: model.doneArchives(item),
-                        cleanupEntries: model.mailCleanupEntries(for: item)
+                        cleanupEntries: model.mailCleanupEntries(for: item),
+                        onDone: model.mailV3On ? { model.doneV3(item) } : nil
                     ) { startReply(item) }
                     .padding(.top, 2)
                 }
@@ -179,7 +188,16 @@ struct ReadingPane: View {
             Divider().overlay(Theme.line)
             klornBand(email)
             if let item, !replying {
-                quickReplyStrip(item)
+                if model.mailV3On {
+                    // Mail v3: the Brief's suggestions fill the composer (§7.3).
+                    ReaderBrief(item: item) { text in
+                        replying = true
+                        replyText = text
+                        showingPreparedDraft = false
+                    }
+                } else {
+                    quickReplyStrip(item)
+                }
             }
             if let renderHtml = email.renderHtml, !renderHtml.isEmpty {
                 // Designed (HTML) mail renders as the sender built it — the
@@ -251,7 +269,7 @@ struct ReadingPane: View {
                 .padding(Theme.s2)
                 .background(Theme.surfaceRaised, in: RoundedRectangle(cornerRadius: m.editorRadius))
                 .overlay(RoundedRectangle(cornerRadius: m.editorRadius).strokeBorder(Theme.field))
-            if let err = model.replyError {
+            if let err = model.mailV3On ? model.mailV3.replyError : model.replyError {
                 Text(err).font(m.caption).foregroundStyle(m.warning)
                 if PlanUpgrade.offersUpgrade(for: err) { UpgradeToProLink() }
             }
@@ -661,7 +679,13 @@ struct ReadingPane: View {
     private func send(_ item: FirewallItem) {
         sending = true
         Task {
-            let ok = await model.reply(item, body: replyText)
+            // Mail v3: a held reply gets the undo toast (MD-6).
+            let ok: Bool
+            if model.mailV3On {
+                ok = await model.replyV3(item, body: replyText)
+            } else {
+                ok = await model.reply(item, body: replyText)
+            }
             sending = false
             if ok { replying = false; replyText = ""; showingPreparedDraft = false }
         }

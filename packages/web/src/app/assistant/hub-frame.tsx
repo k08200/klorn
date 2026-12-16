@@ -23,6 +23,7 @@ import {
 } from "../../lib/home";
 import { useT } from "../../lib/i18n";
 import { usePendingApprovals } from "../today/use-today-data";
+import { QUICK_ASK_PATH } from "./quick/quick-model";
 
 export const HUB_PAGES = [
   { href: ASSISTANT_APPROVALS, labelKey: "nav.v2.approvals" },
@@ -38,10 +39,14 @@ export function HubGate({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const enabled = user?.unifiedHome === true;
+  // Quick Ask (the Windows shell's Ask window) is not a hub page: no tabs,
+  // and it gates itself on the chat flags, not UNIFIED_HOME.
+  const quick = pathname === QUICK_ASK_PATH;
   useEffect(() => {
-    if (!user || enabled) return;
+    if (!user || enabled || quick) return;
     router.replace(legacyRouteFor(pathname, window.location.search));
-  }, [user, enabled, pathname, router]);
+  }, [user, enabled, quick, pathname, router]);
+  if (quick) return <>{children}</>;
   // The bare hub route renders nothing of its own; its page redirects.
   if (!enabled) return null;
   if (pathname === ASSISTANT_HUB) return <>{children}</>;

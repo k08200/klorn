@@ -51,7 +51,7 @@ export interface NeedsYouItem {
    * Every follow-up call must pass this id on (multi-inbox rule).
    */
   inboxAccountId: string | null;
-  /** The account's display label (today its address), or null when unknown. */
+  /** The account's display label: the user's own name for it when set, else its address; null when unknown. */
   inboxLabel: string | null;
   primaryAction: NeedsYouAction;
   /** In-app path the row opens, e.g. `/email/<id>`, `/assistant/approvals`, `/settings/accounts`. */

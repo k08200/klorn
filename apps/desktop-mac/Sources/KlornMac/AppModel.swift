@@ -393,11 +393,16 @@ final class AppModel {
         self.freeTime = FreeTimeStore(api: api)
         self.replyApprovals = ReplyApprovalsStore(api: api)
         self.notificationCenter = NotificationCenterStore(api: api)
+        self.shell = ShellStore(api: api)
         self.mailCleanup = MailCleanupStore(api: api)
+        self.calendarV2 = CalendarV2Store(api: api)
+        self.assistantV2 = AssistantStore(api: api)
+        self.mailV3 = MailV3Store(api: api)
         self.phase = tokenStore.load() != nil ? .signedIn : .signedOut
         self.selectedInbox =
             UserDefaults.standard.string(forKey: Self.selectedInboxKey) ?? "all"
         notificationCenter.onUnauthorized = { [weak self] in self?.sessionRejected() }
+        shell.onUnauthorized = { [weak self] in self?.sessionRejected() }
     }
 
     // MARK: Multi-inbox
@@ -462,6 +467,14 @@ final class AppModel {
     let mailCleanup: MailCleanupStore
     /// The toolbar bell's rows and panel (NC2-A).
     let notificationCenter: NotificationCenterStore
+    /// The redesigned calendar (calendar.md Phase 5, CALENDAR_V2).
+    let calendarV2: CalendarV2Store
+    let assistantV2: AssistantStore
+    /// Mail v3 (MAIL_V3): density, undo send, Brief suggestions, `?q=` search.
+    let mailV3: MailV3Store
+    /// The redesigned shell's state: Needs you, the menu-action registry,
+    /// Quick Ask (W3-mac-shell, `Shell/ShellStore.swift`).
+    let shell: ShellStore
     /// `user.files` / `user.teamMode` from GET /api/auth/me; both false until read.
     private(set) var clientFlags = ClientFlags()
     @ObservationIgnored private var clientFlagsFetchedAt: Date?
@@ -523,6 +536,8 @@ final class AppModel {
         freeTime.reset()
         replyApprovals.reset()
         mailCleanup.reset()
+        calendarV2.reset()
+        assistantV2.reset()
         // The next account's own /me decides its clean-up entries.
         clientFlags = clientFlags.withoutMailCleanup()
         clientFlagsFetchedAt = nil
@@ -1744,6 +1759,16 @@ final class AppModel {
         } catch {
             Log.app.debug("chat history restore failed: \(String(describing: error), privacy: .private)")
         }
+    }
+
+    /// Quick Ask's hand-off (W3-mac-shell): the main window's thread becomes
+    /// the conversation Quick Ask held, so "Continue in Klorn" picks up where
+    /// the question left off. Nothing is sent.
+    func adoptChatConversation(id: String, messages: [ChatMessage]) {
+        chatConversationId = id
+        chatMessages = messages
+        didRestoreChat = true
+        if assistantV2.isOn { Task { await assistantV2.adopt(conversationId: id) } }
     }
 
     /// One synchronous agent turn: optimistic user bubble → POST → assistant

@@ -9,7 +9,29 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         KlornNotificationCategories.register()
+        KlornQuickActions.install()
+        // Cold launch from a long-press action: hand its URL to Capacitor now
+        // (App.getLaunchUrl reads it once the web app boots) and return false
+        // so iOS does not also call performActionFor for the same item.
+        if let item = launchOptions?[.shortcutItem] as? UIApplicationShortcutItem,
+           let url = KlornQuickActions.url(for: item) {
+            _ = ApplicationDelegateProxy.shared.application(application, open: url, options: [:])
+            return false
+        }
         return true
+    }
+
+    // Long-press action on a running app: the same URL, as an appUrlOpen event.
+    func application(
+        _ application: UIApplication,
+        performActionFor shortcutItem: UIApplicationShortcutItem,
+        completionHandler: @escaping (Bool) -> Void
+    ) {
+        guard let url = KlornQuickActions.url(for: shortcutItem) else {
+            completionHandler(false)
+            return
+        }
+        completionHandler(ApplicationDelegateProxy.shared.application(application, open: url, options: [:]))
     }
 
     func applicationWillResignActive(_ application: UIApplication) {
@@ -139,6 +161,55 @@ enum KlornNotificationCategories {
         case "fr": return ("Envoyer le brouillon", "Répondre", "Plus tard", "Pas urgent", "Traité")
         case "de": return ("Entwurf senden", "Antworten", "Später", "Nicht dringend", "Erledigt")
         default: return ("Send draft", "Reply", "Later", "Not urgent", "Done")
+        }
+    }
+}
+
+// --- Long-press the app icon (stage 3) ---
+// New mail · Approvals · Search, each as ai.klorn.app://quick/<action>, which
+// the web app routes (src/platform/quick-actions.ts). Android declares the
+// same three in res/xml/shortcuts.xml. Set in code (not Info.plist) so the
+// titles follow the device language like the notification actions above;
+// iOS shows them from the second launch on.
+enum KlornQuickActions {
+    static let actions = ["compose", "approvals", "search"]
+
+    static func install() {
+        let t = titles()
+        UIApplication.shared.shortcutItems = [
+            item("compose", t.compose, "square.and.pencil"),
+            item("approvals", t.approvals, "checkmark.circle"),
+            item("search", t.search, "magnifyingglass"),
+        ]
+    }
+
+    static func url(for item: UIApplicationShortcutItem) -> URL? {
+        guard let action = item.type.split(separator: ".").last.map(String.init),
+              actions.contains(action) else { return nil }
+        return URL(string: "ai.klorn.app://quick/\(action)")
+    }
+
+    private static func item(_ action: String, _ title: String, _ symbol: String) -> UIApplicationShortcutItem {
+        UIApplicationShortcutItem(
+            type: "ai.klorn.app.quick.\(action)",
+            localizedTitle: title,
+            localizedSubtitle: nil,
+            icon: UIApplicationShortcutIcon(systemImageName: symbol),
+            userInfo: nil
+        )
+    }
+
+    /// The titles in the device's language (the app's 7 languages, English otherwise).
+    private static func titles() -> (compose: String, approvals: String, search: String) {
+        let lang = Locale.preferredLanguages.first.map { String($0.prefix(2)) } ?? "en"
+        switch lang {
+        case "ko": return ("새 메일 쓰기", "승인", "검색")
+        case "ja": return ("新規メール", "承認", "検索")
+        case "zh": return ("写新邮件", "待批准", "搜索")
+        case "es": return ("Nuevo correo", "Aprobaciones", "Buscar")
+        case "fr": return ("Nouvel e-mail", "Approbations", "Rechercher")
+        case "de": return ("Neue E-Mail", "Freigaben", "Suchen")
+        default: return ("New email", "Approvals", "Search")
         }
     }
 }

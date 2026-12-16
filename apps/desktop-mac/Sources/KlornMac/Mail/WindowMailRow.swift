@@ -227,11 +227,16 @@ private struct WindowRowChrome: ViewModifier {
     let selected: Bool
     let hovering: Bool
     let focused: Bool
+    /// Mail v3's density (nil = the legacy three-line row).
+    var density: MailV3Rules.Density? = nil
+
+    private var minHeight: CGFloat { density.map(MailV3Rules.rowHeight) ?? Theme.mailRowHeight }
+    private var vertical: CGFloat { density == .compact ? Theme.s1 : Theme.s2 }
 
     func body(content: Content) -> some View {
         content
-            .padding(.horizontal, Theme.s3).padding(.vertical, Theme.s2)
-            .frame(maxWidth: .infinity, minHeight: Theme.mailRowHeight, alignment: .leading)
+            .padding(.horizontal, Theme.s3).padding(.vertical, vertical)
+            .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .leading)
             .background(alignment: .leading) {
                 if selected {
                     Capsule().fill(Theme.accent).frame(width: 3).padding(.vertical, Theme.s3)
@@ -270,27 +275,53 @@ struct WindowMailRow: View {
             opened: model.openedEmailIds,
             now: MailClock.now(renderingOffscreen: Theme.isRenderingOffscreen),
             relativeDays: Theme.isRenderingOffscreen)
+        let v3 = model.mailV3On
+        let density: MailV3Rules.Density? = v3 ? model.mailV3.density : nil
         // A real Button (role, keyboard, focus), as in the bar's row.
         Button { actions.onSelect(item) } label: {
-            WindowRowBody(content: content)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
+            Group {
+                if let density {
+                    MailV3RowBody(
+                        content: content,
+                        chip: MailV3Rules.accountChip(
+                            accountId: item.email?.source?.accountId, address: item.email?.source?.label,
+                            inboxes: model.inboxes),
+                        density: density)
+                } else {
+                    WindowRowBody(content: content)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .focused($focused)
         .accessibilityLabel(
             WindowRowRules.a11yLabel(content, lead: WindowRowRules.listLead(content)))
         .accessibilityAddTraits(selected ? .isSelected : [])
-        .modifier(WindowRowChrome(selected: selected, hovering: hovering, focused: focused))
+        // Compact hides the lane reason; the tooltip keeps it (§7.1).
+        .modifier(MailV3ReasonTip(reason: v3 ? content.reason : nil))
+        .modifier(WindowRowChrome(selected: selected, hovering: hovering, focused: focused, density: density))
         .overlay(alignment: .trailing) {
             if !Theme.isRenderingOffscreen {
-                rowActions
-                    .opacity(showsActions ? 1 : 0)
-                    .allowsHitTesting(showsActions)
+                Group {
+                    if v3 {
+                        MailV3RowActions(item: item, actions: actions).modifier(rowActionPatch)
+                    } else {
+                        rowActions
+                    }
+                }
+                .opacity(showsActions ? 1 : 0)
+                .allowsHitTesting(showsActions)
             }
         }
         .onHover { hovering = $0 }
+        // M6: drag a row onto a lane in the switcher to move it (v3 only).
+        .modifier(MailV3DragSource(enabled: v3, itemId: item.id, title: content.subject))
     }
+
+    /// The hover actions sit on an opaque patch of the row's own surface.
+    private var rowActionPatch: RowActionPatch { RowActionPatch(selected: selected) }
 
     /// Move to lane, snooze, dismiss. They cover the time while shown, on an
     /// opaque patch of the row's own surface.
@@ -333,6 +364,24 @@ struct WindowMailRow: View {
             .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.chip))
         }
         .padding(.trailing, Theme.s3)
+    }
+}
+
+/// The opaque patch under a row's hover actions, so they cover the time.
+private struct RowActionPatch: ViewModifier {
+    let selected: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, Theme.s1)
+            .background {
+                ZStack {
+                    Theme.bg
+                    selected ? Theme.surfaceSelected : Theme.surfaceHover
+                }
+                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.chip))
+            }
+            .padding(.trailing, Theme.s3)
     }
 }
 

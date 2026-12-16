@@ -3575,6 +3575,11 @@ model LlmUsageLog {
   feature            String?
   // Served on the user's own provider key (BYOK): Klorn did not pay for it.
   ownedByUser        Boolean  @default(false)
+  // The caller's billing plan when the call was made (billing/billing-plan.ts):
+  // "FREE" | "PRO" | "PRO_TRIAL" | "TEAM" | "ENTERPRISE" | "ADMIN". Written only
+  // while LLM_UNIT_ECONOMICS_ENABLED is on; null = not recorded (the report then
+  // falls back to the user's plan now). null for system calls.
+  billingPlan        String?
   source             String   @default("foreground") // "foreground" | "background"
   createdAt          DateTime @default(now())
 

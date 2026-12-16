@@ -13,8 +13,10 @@ import {
 import { hotkeyCaps, hotkeyRegistry, liveHotkeys } from "../lib/hotkeys";
 import { useT } from "../lib/i18n";
 import { isApplePlatform } from "../lib/platform";
+import { shellV3On } from "../lib/shell-v3";
 import { useHotkeys, useKeyboardTriage } from "../lib/use-hotkeys";
 import { useMailSubscriptionsAvailable } from "../lib/use-mail-subscriptions";
+import CommandPaletteV3 from "./shell-v3/command-palette-v3";
 import { useToast } from "./toast";
 
 interface Command {
@@ -24,7 +26,16 @@ interface Command {
   action: () => void;
 }
 
+/**
+ * The Ctrl/⌘+K palette. SHELL_V3 renders the new frame (lib/palette sources:
+ * go, actions, settings, ask); otherwise the legacy list below, unchanged.
+ */
 export default function CommandPalette() {
+  const { user } = useAuth();
+  return shellV3On(user) ? <CommandPaletteV3 /> : <LegacyCommandPalette />;
+}
+
+function LegacyCommandPalette() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState(0);

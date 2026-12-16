@@ -100,7 +100,12 @@ describe("catchUpDesktopAlerts — urgent mail", () => {
     const rows = [mailRow("n1"), mailRow("n2")];
     await Promise.all([catchUpDesktopAlerts("u2", rows), catchUpDesktopAlerts("u2", rows)]);
     expect(banners()).toEqual([
-      { title: "2 urgent emails while Klorn was closed", body: "Kim, Lee", open: "/today" },
+      {
+        title: "2 urgent emails while Klorn was closed",
+        body: "Kim, Lee",
+        open: "/today",
+        kind: "push",
+      },
     ]);
     // The next refetch asks nothing.
     apiFetch.mockClear();
@@ -113,7 +118,9 @@ describe("catchUpDesktopAlerts — urgent mail", () => {
     await catchUpDesktopAlerts("u3", []);
     serve({ held: false, summaryTitle: SUMMARY, items: [missed("n1", "Kim")] });
     await catchUpDesktopAlerts("u3", [mailRow("n1")]);
-    expect(banners()).toEqual([{ title: "Kim", body: "Subject", open: "/email/mail-n1" }]);
+    expect(banners()).toEqual([
+      { title: "Kim", body: "Subject", open: "/email/mail-n1", kind: "push" },
+    ]);
   });
 
   it("quiet hours: nothing shown, no question for 5 minutes, then the toast", async () => {
@@ -129,7 +136,9 @@ describe("catchUpDesktopAlerts — urgent mail", () => {
     vi.setSystemTime(NOW + 5 * 60_000 + 1);
     serve({ held: false, summaryTitle: SUMMARY, items: [missed("n1", "Kim")] });
     await catchUpDesktopAlerts("u4", rows);
-    expect(banners()).toEqual([{ title: "Kim", body: "Subject", open: "/email/mail-n1" }]);
+    expect(banners()).toEqual([
+      { title: "Kim", body: "Subject", open: "/email/mail-n1", kind: "push" },
+    ]);
   });
 
   it("mail that rang live during quiet hours: no toast, then ONE summary after they end", async () => {
@@ -152,7 +161,12 @@ describe("catchUpDesktopAlerts — urgent mail", () => {
     await catchUpDesktopAlerts("u6", rows);
     await catchUpDesktopAlerts("u6", rows);
     expect(banners()).toEqual([
-      { title: "2 urgent emails during quiet hours", body: "Kim, Lee", open: "/today" },
+      {
+        title: "2 urgent emails during quiet hours",
+        body: "Kim, Lee",
+        open: "/today",
+        kind: "push",
+      },
     ]);
   });
 
@@ -180,7 +194,12 @@ describe("catchUpDesktopAlerts — urgent mail", () => {
       expect(apiFetch).toHaveBeenCalledWith("/api/notifications/desktop-catchup?ids=n1,n2");
       // Still titled for quiet hours: the holds survived the restart.
       expect(banners()).toEqual([
-        { title: "2 urgent emails during quiet hours", body: "Kim, Lee", open: "/today" },
+        {
+          title: "2 urgent emails during quiet hours",
+          body: "Kim, Lee",
+          open: "/today",
+          kind: "push",
+        },
       ]);
     } finally {
       vi.unstubAllGlobals();

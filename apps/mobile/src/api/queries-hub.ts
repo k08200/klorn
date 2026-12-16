@@ -13,6 +13,7 @@ import type { CalendarEventWire } from "./wire";
 export const hk = {
   calendarWeek: (from: string, to: string) => ["calendar", "week", from, to] as const,
   calendarEvent: (id: string) => ["calendar", "event", id] as const,
+  calendarRsvp: (id: string) => ["calendar", "rsvp", id] as const,
   teams: ["calendar", "teams"] as const,
   teamSlots: (id: string, from: string, minutes: number) =>
     ["calendar", "team-slots", id, from, minutes] as const,
@@ -67,6 +68,19 @@ export function useCalendarEvent(id: string | undefined, cached: CalendarEventWi
     queryFn: ({ signal }) => getServices().ep.calendar.event(id ?? "", { signal }),
     enabled: !!id && !cached,
     initialData: cached,
+  });
+}
+
+/**
+ * Whether an event takes an answer and the user's current one; null while
+ * CALENDAR_RSVP_ENABLED is off (the route 404s), so the detail hides the buttons.
+ */
+export function useEventRsvp(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: hk.calendarRsvp(id),
+    queryFn: ({ signal }) => orNull(() => getServices().ep.calendar.rsvp(id, { signal })),
+    enabled,
+    staleTime: 60_000,
   });
 }
 

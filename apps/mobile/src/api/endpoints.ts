@@ -8,6 +8,10 @@ import type {
   AttentionByEmailSnoozeResponse,
   AuthProvidersResponse,
   BriefingStatus,
+  CalendarRsvpAnswer,
+  CalendarRsvpStatus,
+  ComposeDraftRequest,
+  ComposeDraftResponse,
   DailyReceipt,
   DriveDownloadResponse,
   DriveFileResponse,
@@ -256,6 +260,12 @@ export function endpoints(api: ApiClient) {
        */
       send: (mail: SendEmailRequest) => api.post<SendMailResponse>("/api/email/send", mail),
       /**
+       * routes/email-compose-draft.ts POST /compose-draft (COMPOSE_V2) — an AI
+       * draft for a new mail from the user's request. Drafts only, sends nothing.
+       */
+      newDraft: (req: ComposeDraftRequest) =>
+        api.post<ComposeDraftResponse>("/api/email/compose-draft", req),
+      /**
        * routes/email-forward.ts POST /:id/forward (COMPOSE_V2; dark 404 while
        * off) — from the mail's own inbox, always against a forward_external
        * receipt; 409 when the server's hash differs from `confirmedHash`.
@@ -376,10 +386,25 @@ export function endpoints(api: ApiClient) {
       event: (id: string, o?: RequestOptions) =>
         api.get<CalendarEventWire>(`/api/calendar/${encodeURIComponent(id)}`, o),
       /**
-       * routes/calendar.ts POST / — the ONLY calendar write the app makes, sent
-       * after the user confirms the draft card (Pro-gated: 403 ENTITLEMENT_REQUIRED → Plans).
+       * routes/calendar.ts POST / — the only calendar write besides answering an
+       * invitation (`answer`), sent after the user confirms the draft card (Pro-gated: 403 ENTITLEMENT_REQUIRED → Plans).
        */
       create: (draft: EventDraftWire) => api.post<CalendarEventWire>("/api/calendar", draft),
+      /**
+       * routes/calendar-rsvp.ts GET /:id/rsvp — whether the event takes an answer
+       * and the user's current one (404 while CALENDAR_RSVP_ENABLED is off).
+       */
+      rsvp: (id: string, o?: RequestOptions) =>
+        api.get<CalendarRsvpStatus>(`/api/calendar/${encodeURIComponent(id)}/rsvp`, o),
+      /**
+       * routes/calendar-rsvp.ts POST /:id/rsvp — Accept / Maybe / Decline. Sets only
+       * the user's own answer; nobody is emailed. A decline may remove the event
+       * (`removed`).
+       */
+      answer: (id: string, response: CalendarRsvpAnswer) =>
+        api.post<CalendarRsvpStatus>(`/api/calendar/${encodeURIComponent(id)}/rsvp`, {
+          response,
+        }),
       /** routes/calendar.ts POST /parse-event — free text → a draft; writes nothing. */
       parseEvent: (text: string) =>
         api.post<{ event: Partial<EventDraftWire> | null }>("/api/calendar/parse-event", { text }),

@@ -28,7 +28,14 @@ import { CORE_TIERS } from "./tiers";
  */
 export type HotkeyScope = "global" | "mail-list" | "mail-detail" | "mail-reader" | "approvals";
 
-export type HotkeyGroup = "general" | "navigate" | "triage" | "lane" | "select" | "go";
+export type HotkeyGroup =
+  | "general"
+  | "navigate"
+  | "triage"
+  | "lane"
+  | "select"
+  | "go"
+  | "assistant";
 
 /** What decides whether an entry is live right now. */
 export interface HotkeyContext {
@@ -49,6 +56,8 @@ export interface HotkeyDef {
   /**
    * Alternatives, each a chord or a two-chord sequence: "j", "shift+j",
    * "mod+k", "g m", "Enter". `mod` is Cmd on macOS and Ctrl elsewhere.
+   * Empty for an action that has no key of its own (it is reached from the
+   * palette and the menus only, e.g. "Ask about this").
    */
   keys: readonly string[];
   scopes: readonly HotkeyScope[];
@@ -160,7 +169,10 @@ export const HOTKEYS: readonly HotkeyDef[] = [
   }),
   triage({
     id: "mail.search",
-    keys: "/",
+    // Ctrl/⌘+F as well as `/` (redesign README §2.1: Ctrl+F is search). It
+    // fires only while focus is not in a text field, so a second Ctrl/⌘+F
+    // pressed inside the search box is the browser's own find again.
+    keys: ["/", "mod+f"],
     scopes: LIST,
     labelKey: "keys.search",
     group: "navigate",
@@ -182,6 +194,41 @@ export const HOTKEYS: readonly HotkeyDef[] = [
     group: "triage",
     palette: true,
   }),
+  // MAIL_V3 keys (platform-design-system.md §6.2), answered only where a
+  // surface mounts a handler: Later, the read toggle, Delete and Report spam
+  // (the last two under MAIL_CLEANUP / its spam flag).
+  triage({
+    id: "mail.later",
+    keys: "h",
+    scopes: MAIL,
+    labelKey: "keys.later",
+    group: "triage",
+    palette: true,
+  }),
+  triage({
+    id: "mail.toggleRead",
+    keys: "u",
+    scopes: MAIL,
+    labelKey: "keys.toggleRead",
+    group: "triage",
+    palette: true,
+  }),
+  triage({
+    id: "mail.delete",
+    keys: ["#", "Delete"],
+    scopes: MAIL,
+    labelKey: "keys.delete",
+    group: "triage",
+    palette: true,
+  }),
+  triage({
+    id: "mail.spam",
+    keys: "!",
+    scopes: MAIL,
+    labelKey: "keys.spam",
+    group: "triage",
+    palette: true,
+  }),
   triage({
     id: "mail.compose",
     keys: "c",
@@ -200,6 +247,35 @@ export const HOTKEYS: readonly HotkeyDef[] = [
   }),
 
   ...laneDefs,
+
+  // `[` / `]` move the lane FILTER (the switcher), not the mail (MAIL_V3,
+  // mail.md §7.2; platform §6.2 `lane.filter.prev/next`). Grouped under
+  // navigate: the "lane" group is the five moves 1–5, never more.
+  triage({
+    id: "lane.filter.prev",
+    keys: "[",
+    scopes: LIST,
+    labelKey: "keys.laneFilter.prev",
+    group: "navigate",
+  }),
+  triage({
+    id: "lane.filter.next",
+    keys: "]",
+    scopes: LIST,
+    labelKey: "keys.laneFilter.next",
+    group: "navigate",
+  }),
+
+  // B4 (chat-assistant.md §12): hand the mail on screen to the Assistant
+  // panel. No key of its own — the palette and the context menus reach it.
+  triage({
+    id: "assistant.askAbout",
+    keys: [],
+    scopes: MAIL,
+    labelKey: "keys.askAbout",
+    group: "assistant",
+    palette: true,
+  }),
 
   triage({
     id: "select.toggle",

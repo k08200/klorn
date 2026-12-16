@@ -30,6 +30,15 @@ interface UseReaderTriageOptions {
   laneMove: ReturnType<typeof useLaneMove>;
   /** The reader's own undo (after archive / delete), when its notice is up. */
   undoLastAction: (() => void) | null;
+  /**
+   * MAIL_V3 (mail.md §12 W5, chat-assistant.md §12 B4): `h` Later, `u` read
+   * toggle and the palette's "Ask about this", each mounted only when passed.
+   */
+  extra?: {
+    later?: () => void;
+    toggleRead?: () => void;
+    askAbout?: () => void;
+  };
 }
 
 export function useReaderTriage(options: UseReaderTriageOptions): void {
@@ -50,6 +59,13 @@ export function useReaderTriage(options: UseReaderTriageOptions): void {
   );
 
   const mounted = active && email !== null;
+  const { later, toggleRead, askAbout } = options.extra ?? {};
+  const blocked = () => options.blockedReason;
+  const extraHandlers: Record<string, HotkeyHandler> = {
+    ...(later ? { "mail.later": { run: later, disabledReason: blocked } } : {}),
+    ...(toggleRead ? { "mail.toggleRead": { run: toggleRead, disabledReason: blocked } } : {}),
+    ...(askAbout ? { "assistant.askAbout": { run: askAbout } } : {}),
+  };
   useHotkeys(
     "mail-detail",
     {
@@ -71,6 +87,7 @@ export function useReaderTriage(options: UseReaderTriageOptions): void {
           laneMove.notice || options.undoLastAction ? null : t("keys.reason.nothingToUndo"),
       },
       ...laneHandlers,
+      ...extraHandlers,
     },
     mounted,
   );

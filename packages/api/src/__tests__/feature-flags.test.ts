@@ -24,6 +24,16 @@ describe("collectFeatureFlags", () => {
     expect(report.dynamic.PHONE_ESCALATION_ENABLED).toBe(false);
   });
 
+  it("reports the request-time LLM unit economics flag, off by default", () => {
+    expect(collectFeatureFlags({} as NodeJS.ProcessEnv).dynamic.LLM_UNIT_ECONOMICS_ENABLED).toBe(
+      false,
+    );
+    expect(
+      collectFeatureFlags({ LLM_UNIT_ECONOMICS_ENABLED: "true" } as NodeJS.ProcessEnv).dynamic
+        .LLM_UNIT_ECONOMICS_ENABLED,
+    ).toBe(true);
+  });
+
   it("reports the request-time provider inbox selector flag", () => {
     expect(
       collectFeatureFlags({ PROVIDER_INBOX_SELECTOR_ENABLED: "on" } as NodeJS.ProcessEnv).dynamic

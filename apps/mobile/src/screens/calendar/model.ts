@@ -100,6 +100,34 @@ export function weekOf(key: DayKey, firstDay: 0 | 1): DayKey[] {
   return Array.from({ length: 7 }, (_, i) => addDays(start, i));
 }
 
+/** The first day of the month that holds `key`. */
+export function monthStart(key: DayKey): DayKey {
+  return `${key.slice(0, 8)}01`;
+}
+
+/** The same day `months` months away, clamped to that month's last day (Jan 31 + 1 → Feb 28/29). */
+export function addMonths(key: DayKey, months: number): DayKey {
+  const m = DAY_KEY.exec(key);
+  if (!m) return key;
+  const total = Number(m[1]) * 12 + (Number(m[2]) - 1) + months;
+  const year = Math.floor(total / 12);
+  const month = total - year * 12;
+  const last = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const day = Math.min(Number(m[3]), last);
+  return `${String(year).padStart(4, "0")}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+/** Whether two days are in the same calendar month. */
+export function sameMonth(a: DayKey, b: DayKey): boolean {
+  return a.slice(0, 7) === b.slice(0, 7);
+}
+
+/** The month grid: six whole weeks (42 days) from the week that holds the 1st. */
+export function monthGridOf(key: DayKey, firstDay: 0 | 1): DayKey[] {
+  const start = weekOf(monthStart(key), firstDay)[0] ?? monthStart(key);
+  return Array.from({ length: 42 }, (_, i) => addDays(start, i));
+}
+
 /** The instants the week's events are read for: [first day's midnight, the day after the last). */
 export function weekRange(days: readonly DayKey[], timeZone: string): { start: Date; end: Date } {
   const first = days[0] ?? dayKeyOf(new Date(), timeZone);

@@ -32,6 +32,7 @@ import { handOffToAssistant } from "../assistant/handoff";
 import { isKnownZone, isOngoing, meetingService } from "../today/model";
 import {
   addDays,
+  addMonths,
   agendaTime,
   busyDays,
   type Conflict,
@@ -43,9 +44,11 @@ import {
   eventsOnDay,
   isPast,
   legendOf,
+  monthGridOf,
   monthTitle,
   nowLineIndex,
   overlapOf,
+  sameMonth,
   sourceOf,
   weekdayLong,
   weekdayShort,
@@ -54,6 +57,7 @@ import {
   weekStartsOn,
 } from "./model";
 import { NewEventSheet } from "./NewEventSheet";
+import { RsvpBar } from "./RsvpBar";
 import { legendName, purposeOfLinked, sourceColor, sourceName } from "./sources";
 import { TeamFreeSheet } from "./TeamFreeSheet";
 import "./calendar.css";
@@ -152,6 +156,89 @@ function WeekStrip({
   );
 }
 
+function MonthGrid({
+  days,
+  selected,
+  today,
+  busy,
+  onSelect,
+  onShift,
+}: {
+  days: DayKey[];
+  selected: DayKey;
+  today: DayKey;
+  busy: Set<DayKey>;
+  onSelect: (day: DayKey) => void;
+  onShift: (months: number) => void;
+}) {
+  const { t, intlTag } = useI18n();
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const onTouchStart = (e: TouchEvent) => {
+    const p = e.touches[0];
+    touch.current = p ? { x: p.clientX, y: p.clientY } : null;
+  };
+  const onTouchEnd = (e: TouchEvent) => {
+    const start = touch.current;
+    const p = e.changedTouches[0];
+    touch.current = null;
+    if (!start || !p) return;
+    const dx = p.clientX - start.x;
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(p.clientY - start.y) * 1.5) {
+      onShift(dx < 0 ? 1 : -1);
+    }
+  };
+  const weeks = Array.from({ length: days.length / 7 }, (_, i) => days.slice(i * 7, i * 7 + 7));
+  return (
+    <div className="month" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+      <button type="button" className="week__shift" onClick={() => onShift(-1)}>
+        <Icon name="chevronLeft" size={20} strokeWidth={2} label={t("calendar.prevMonth")} />
+      </button>
+      <table className="month__grid" aria-label={t("calendar.monthGrid")}>
+        <thead>
+          <tr>
+            {(weeks[0] ?? []).map((day) => (
+              <th key={day} scope="col" className="month__dow">
+                {weekdayShort(day, intlTag)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {weeks.map((week) => (
+            <tr key={week[0]}>
+              {week.map((day) => {
+                const isToday = day === today;
+                const isSelected = day === selected;
+                return (
+                  <td key={day}>
+                    <button
+                      type="button"
+                      className="month__day"
+                      data-today={isToday || undefined}
+                      data-selected={isSelected || undefined}
+                      data-outside={!sameMonth(day, selected) || undefined}
+                      aria-pressed={isSelected}
+                      aria-current={isToday ? "date" : undefined}
+                      aria-label={`${dayLong(day, intlTag)}${busy.has(day) ? `, ${t("calendar.busy")}` : ""}`}
+                      onClick={() => onSelect(day)}
+                    >
+                      <span className="month__num">{dayOfMonth(day)}</span>
+                      <span className="week__dot" data-on={busy.has(day) || undefined} />
+                    </button>
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <button type="button" className="week__shift" onClick={() => onShift(1)}>
+        <Icon name="chevronRight" size={20} strokeWidth={2} label={t("calendar.nextMonth")} />
+      </button>
+    </div>
+  );
+}
+
 function CalendarHeader({
   selected,
   today,
@@ -159,10 +246,14 @@ function CalendarHeader({
   teamAvailable,
   onTeam,
   onNew,
+  view,
+  onToggleView,
 }: {
   selected: DayKey;
   today: DayKey;
   onToday: () => void;
+  view: "week" | "month";
+  onToggleView: () => void;
   teamAvailable: boolean;
   onTeam: () => void;
   onNew: () => void;
@@ -181,8 +272,19 @@ function CalendarHeader({
           ) : null}
         </span>
         <h1 className="cal-head__month">
-          <span className="sr-only">{t("tab.calendar")} · </span>
-          {month}
+          <button
+            type="button"
+            className="cal-head__month-btn"
+            aria-expanded={view === "month"}
+            onClick={onToggleView}
+          >
+            <span className="sr-only">{t("tab.calendar")} · </span>
+            {month}
+            <span className="sr-only"> · {t("calendar.monthView")}</span>
+            <span className="cal-head__chevron" data-open={view === "month" || undefined}>
+              <Icon name="chevronDown" size={20} strokeWidth={2.2} />
+            </span>
+          </button>
         </h1>
       </div>
       <div className="cal-head__actions">
@@ -468,6 +570,7 @@ function EventDetail({
             {service ? t("calendar.detail.joinWith", { service }) : t("calendar.detail.join")}
           </button>
         ) : null}
+        <RsvpBar event={event} past={isPast(event, now)} />
         {conflict ? (
           <section className="event-detail__conflict">
             <span className="event-detail__conflict-title">
@@ -518,9 +621,16 @@ export function CalendarScreen({ id }: { id?: string }) {
   const today = dayKeyOf(now, zone);
   const [selected, setSelected] = useState<DayKey>(today);
   const [sheet, setSheet] = useState<"new" | "team" | null>(null);
+  const [view, setView] = useState<"week" | "month">("week");
   const [teamDraft, setTeamDraft] = useState<EventDraftWire | null>(null);
 
-  const days = useMemo(() => weekOf(selected, weekStartsOn(intlTag)), [selected, intlTag]);
+  const days = useMemo(
+    () =>
+      view === "month"
+        ? monthGridOf(selected, weekStartsOn(intlTag))
+        : weekOf(selected, weekStartsOn(intlTag)),
+    [selected, intlTag, view],
+  );
   const range = useMemo(() => weekRange(days, zone), [days, zone]);
   const events = useCalendarRange(range.start, range.end);
   const teams = useTeams(me.data?.teamMode !== false);
@@ -551,15 +661,28 @@ export function CalendarScreen({ id }: { id?: string }) {
             setTeamDraft(null);
             setSheet("new");
           }}
+          view={view}
+          onToggleView={() => setView((v) => (v === "month" ? "week" : "month"))}
         />
-        <WeekStrip
-          days={days}
-          selected={selected}
-          today={today}
-          busy={busy}
-          onSelect={setSelected}
-          onShift={(weeks) => setSelected((d) => addDays(d, weeks * 7))}
-        />
+        {view === "month" ? (
+          <MonthGrid
+            days={days}
+            selected={selected}
+            today={today}
+            busy={busy}
+            onSelect={setSelected}
+            onShift={(months) => setSelected((d) => addMonths(d, months))}
+          />
+        ) : (
+          <WeekStrip
+            days={days}
+            selected={selected}
+            today={today}
+            busy={busy}
+            onSelect={setSelected}
+            onShift={(weeks) => setSelected((d) => addDays(d, weeks * 7))}
+          />
+        )}
       </header>
       <div className="cal-scroll">
         {!online || (offline && events.data) ? <OfflineBanner /> : null}

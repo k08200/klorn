@@ -340,6 +340,7 @@ describe("every AttentionItem reader is accounted for", () => {
     "judge/rejudge-open-items.ts",
     "judge/user-outcome.ts", // one item by id: source and sourceId to stamp, never shown
     "judge/v3/live-judge.ts", // one mail's EMAIL item: its budget hold only
+    "judge/v3/facts-all-mail.ts", // EMAIL items of recent mail: sourceId + tier (judged yet?), never shown
     "learning/learned-rule-store.ts",
     "mail/proactive-drafts.ts", // OPEN PUSH email items, ids only
     "mcp/set-tier.ts",

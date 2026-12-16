@@ -282,6 +282,7 @@ describe("CalendarEvent readers: one event can be two rows (C2)", () => {
     "org/org-availability.ts", // a co-member's busy times under their free/busy grant
     "pim/busy-strict/read-busy-strict.ts", // strict busy read: Klorn's LOCAL rows only, busy or not
     "routes/chat-conversations.ts", // a chat question's event context: one row by id
+    "routes/calendar-rsvp.ts", // answering an invitation: one primary row by id
   ];
   // Returns every row on purpose.
   const EXPORTS_EVERYTHING = [
