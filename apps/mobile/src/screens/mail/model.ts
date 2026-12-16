@@ -288,21 +288,39 @@ export function allLanesTotal(
  * what the confirm sheet showed. The receipt the app shows after a send
  * carries it, so "what I approved" and "what went out" can be compared.
  */
-export function sendPayloadCanonical(input: { to: string; subject: string; body: string }): string {
-  return JSON.stringify({
-    v: "v1",
-    action: "send_email",
-    to: input.to.normalize("NFC").trim().toLowerCase(),
-    subject: input.subject.normalize("NFC"),
-    body: input.body.normalize("NFC"),
-  });
-}
-
-export async function sendPayloadHash(input: {
+/** What a send's receipt covers: the message, plus Cc / Bcc when it has them (COMPOSE_V2). */
+export interface SendPayload {
   to: string;
   subject: string;
   body: string;
-}): Promise<string> {
+  cc?: readonly string[];
+  bcc?: readonly string[];
+}
+
+const canonicalAddress = (a: string) => a.normalize("NFC").trim().toLowerCase();
+
+/**
+ * The server's sendEmailPayloadHash canonical form (packages/api
+ * judge/attention-floor.ts). Cc / Bcc join only when non-empty, as sorted,
+ * deduplicated, lowercased lists — so a one-recipient send hashes exactly as v1.
+ */
+export function sendPayloadCanonical(input: SendPayload): string {
+  const extra = (list: readonly string[] | undefined) =>
+    list && list.length > 0 ? [...new Set(list.map(canonicalAddress))].sort() : null;
+  const cc = extra(input.cc);
+  const bcc = extra(input.bcc);
+  return JSON.stringify({
+    v: "v1",
+    action: "send_email",
+    to: canonicalAddress(input.to),
+    subject: input.subject.normalize("NFC"),
+    body: input.body.normalize("NFC"),
+    ...(cc ? { cc } : {}),
+    ...(bcc ? { bcc } : {}),
+  });
+}
+
+export async function sendPayloadHash(input: SendPayload): Promise<string> {
   const bytes = new TextEncoder().encode(sendPayloadCanonical(input));
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
@@ -320,6 +338,67 @@ export function parseRecipients(raw: string): string[] | null {
     .filter(Boolean);
   if (parts.length === 0) return null;
   return parts.every((p) => ADDRESS.test(p)) ? parts : null;
+}
+
+/** The server's cap on one send: To plus Cc plus Bcc (outbound-message.ts MAX_RECIPIENTS). */
+export const MAX_RECIPIENTS = 20;
+
+/**
+ * Cc / Bcc as the server will keep them (checkExtraRecipients): trimmed, blanks
+ * dropped, duplicates of To and of each other removed case-insensitively, Cc
+ * first. Sending exactly these keeps the device hash equal to the server's.
+ */
+export function dedupeExtra(
+  to: string,
+  cc: readonly string[],
+  bcc: readonly string[],
+): { cc: string[]; bcc: string[] } {
+  const seen = new Set([to.trim().toLowerCase()]);
+  const keep = (list: readonly string[]) => {
+    const out: string[] = [];
+    for (const raw of list) {
+      const address = raw.trim();
+      const key = address.toLowerCase();
+      if (!address || seen.has(key)) continue;
+      seen.add(key);
+      out.push(address);
+    }
+    return out;
+  };
+  const keptCc = keep(cc);
+  return { cc: keptCc, bcc: keep(bcc) };
+}
+
+/** Optional recipients: empty is fine; otherwise every entry a plain address. */
+export function parseOptionalRecipients(raw: string): string[] | null {
+  return raw.trim() === "" ? [] : parseRecipients(raw);
+}
+
+const HEADER_ADDRESS = /[^\s<>,;"'()]+@[^\s<>,;"'()]+\.[^\s<>,;"'()]+/g;
+
+/**
+ * Reply-all: everyone on the mail's To and Cc headers except the sender (who
+ * becomes To) and the user's own addresses, first-seen order, case-insensitive.
+ */
+export function replyAllOthers(
+  mail: { from: string; to: string; cc?: string | null },
+  own: readonly (string | null | undefined)[],
+): string[] {
+  const skip = new Set(
+    [addressOf(mail.from), ...own]
+      .filter((a): a is string => Boolean(a))
+      .map((a) => a.toLowerCase()),
+  );
+  const out: string[] = [];
+  for (const header of [mail.to, mail.cc ?? ""]) {
+    for (const match of header.matchAll(HEADER_ADDRESS)) {
+      const key = match[0].toLowerCase();
+      if (skip.has(key)) continue;
+      skip.add(key);
+      out.push(match[0]);
+    }
+  }
+  return out;
 }
 
 // ── Subscriptions ───────────────────────────────────────────────────────────

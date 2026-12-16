@@ -39,6 +39,7 @@ import {
   draftErrorKey,
   monogram,
   neighbours,
+  replyAllOthers,
   senderLabel,
   splitSender,
 } from "./model";
@@ -70,6 +71,8 @@ export interface ReaderProps {
     subject: string;
     body: string;
     from: InboxOption | null;
+    /** Everyone else on the mail: what reply-all adds to Cc (COMPOSE_V2). */
+    others?: readonly string[];
   }) => void;
   /** Straight to the confirm sheet with the draft as it stands. */
   onReview: (reply: {
@@ -287,8 +290,23 @@ export function Reader(props: ReaderProps) {
   const mailTarget: MailTarget | null = data
     ? { id, from: data.from, subject: data.subject, tier }
     : null;
+  const replyOthers = data
+    ? replyAllOthers(
+        data,
+        props.inboxes.map((i) => i.email),
+      )
+    : [];
   const reply = (body: string) =>
-    target ? { emailId: id, to: target.to, subject: target.subject, body, from: account } : null;
+    target
+      ? {
+          emailId: id,
+          to: target.to,
+          subject: target.subject,
+          body,
+          from: account,
+          others: replyOthers,
+        }
+      : null;
 
   const actions = [
     {
