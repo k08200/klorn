@@ -3,7 +3,7 @@
  * it is typechecked and tested; the script stays a thin shell around it.
  */
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { resolve, sep } from "node:path";
 import { fixtureToJudgeContext } from "../eval-context.js";
 import type { JudgeContext } from "../judge/poc-judge.js";
 import { TIERS, type Tier } from "../judge/tiers.js";
@@ -98,7 +98,7 @@ export function assertEvalEnv(env: Record<string, string | undefined>): void {
 /** Only the committed eval sets, never a real-mail export. */
 export function assertEvalSet(path: string, evalDir: string): string {
   const abs = resolve(path);
-  if (!abs.startsWith(`${evalDir}/`) || !abs.endsWith(".json")) {
+  if (!abs.startsWith(`${evalDir}${sep}`) || !abs.endsWith(".json")) {
     throw new Error(`--in must be a committed eval set under ${evalDir}/*.json`);
   }
   return abs;

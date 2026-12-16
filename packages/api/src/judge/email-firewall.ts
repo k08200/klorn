@@ -47,6 +47,7 @@ import { recordJudgeSource } from "./judge-health.js";
 import { isClearMarketing } from "./keyword-policy.js";
 import { reconcileLabelCorrection } from "./label-correction.js";
 import { judgeEmail, type PocJudgement, type PocTier } from "./poc-judge.js";
+import { isV3FactsAllMailEnabled } from "./v3/facts-all-mail-flag.js";
 import { isJudgeV3PolicyEnabled, isJudgeV3ShadowEnabled } from "./v3/flags.js";
 import type { V3ItemFields } from "./v3/live-item.js";
 import type { V3PushPlan } from "./v3/live-judge.js";
@@ -368,13 +369,9 @@ export async function persistGmailEmail(
       // user sees a draft proposal without waiting for the cron. Debounced
       // inside the trigger to bound LLM cost.
       scheduleAgentForActionableEmail(userId, tier);
-      // Attention engine v3 facts shadow (JUDGE_V3_SHADOW, OFF by default):
-      // after the v2 lane is decided, never changing it. Fire-and-forget. A
-      // user under policy v3 already got live facts inside the judge, so the
-      // shadow would only spend a second call.
-      if (isJudgeV3ShadowEnabled(userId) && !isJudgeV3PolicyEnabled(userId)) {
-        void startFactsShadow(userId, createdEmail.id, email, tier);
-      }
+      // Attention engine v3 facts (shadow or every mail): after the v2 lane
+      // is decided, never changing it. Fire-and-forget.
+      startFactsAfterJudge(userId, createdEmail.id, email, tier);
       // Promotional / marketing mail (the judge's fast-path SILENT bucket) is
       // noise the user never needs to open — mark it read in Gmail so it
       // doesn't sit unread. Promotional-ONLY by product decision: QUEUE/PUSH/
@@ -572,6 +569,48 @@ async function startFactsShadow(
   } catch (err) {
     captureLlmFailure("[FIREWALL] v3 facts shadow failed", err, {
       tags: { scope: "judge-v3-shadow-load" },
+      extra: { userId, emailId },
+    });
+  }
+}
+
+/**
+ * v3 facts for a new mail, after its v2 lane is decided. A user under policy
+ * v3 already got live facts inside the judge, so either path would only spend
+ * a second call. V3_FACTS_ALL_MAIL (OFF by default) extracts every new mail
+ * and replaces the sampled JUDGE_V3_SHADOW (OFF by default) for that user.
+ */
+function startFactsAfterJudge(
+  userId: string,
+  emailId: string,
+  email: GmailRawEmail,
+  tier: PocTier,
+): void {
+  if (isJudgeV3PolicyEnabled(userId)) return;
+  if (isV3FactsAllMailEnabled(userId)) {
+    void startFactsAllMail(userId, emailId, email, tier);
+  } else if (isJudgeV3ShadowEnabled(userId)) {
+    void startFactsShadow(userId, emailId, email, tier);
+  }
+}
+
+/**
+ * Queue a new mail for v3 facts extraction (V3_FACTS_ALL_MAIL). Like the
+ * shadow, the runner's module graph loads only when the flag is on; it never
+ * throws, and the catch covers a failed module load.
+ */
+async function startFactsAllMail(
+  userId: string,
+  emailId: string,
+  email: GmailRawEmail,
+  tier: PocTier,
+): Promise<void> {
+  try {
+    const { enqueueFactsForNewMail } = await import("./v3/facts-all-mail.js");
+    enqueueFactsForNewMail(userId, emailId, email, tier);
+  } catch (err) {
+    captureLlmFailure("[FIREWALL] v3 facts-all-mail failed", err, {
+      tags: { scope: "judge-v3-facts-all-mail-load" },
       extra: { userId, emailId },
     });
   }

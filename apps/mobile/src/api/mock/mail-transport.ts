@@ -47,6 +47,8 @@ export interface MailMockState {
     /** POST /:id/forward: the mail forwarded (`body` is then the note). */
     forwardOf?: string;
   }>;
+  /** POST /compose-draft: every request, as sent (drafts are never sent mail). */
+  aiDrafts: Array<{ intent: string; to?: string; subject?: string; body?: string }>;
 }
 
 export function createMailMockState(): MailMockState {
@@ -59,6 +61,7 @@ export function createMailMockState(): MailMockState {
     read: new Set(),
     unsubscribed: new Set(),
     sent: [],
+    aiDrafts: [],
   };
 }
 
@@ -76,6 +79,20 @@ function darkRoute(method: string, pathname: string): Response {
     error: "Not Found",
     statusCode: 404,
   });
+}
+
+/**
+ * POST /api/email/compose-draft (mock): a short draft that echoes the request,
+ * so a test can tell a first draft from a rewrite.
+ */
+function mockComposeDraft(intent: string, subject: string, body: string) {
+  if (body.trim()) {
+    return { subject: subject || "Following up", body: `${body.trim()}\n\n(rewritten: ${intent})` };
+  }
+  return {
+    subject: subject || "Meeting next week",
+    body: `Hi,\n\n${intent}\n\nThanks,`,
+  };
 }
 
 /** GET /api/email/recipients: people written to, contacts, recent senders (mock). */
@@ -213,6 +230,19 @@ export function mockMailRoute(ctx: MailMockContext): Response | null {
 
   if (pathname === "/api/email/sync" && method === "POST") {
     return json(200, { synced: rows.length, newCount: 0 });
+  }
+  if (pathname === "/api/email/compose-draft" && method === "POST") {
+    // routes/email-compose-draft.ts: dark unless COMPOSE_V2_ENABLED.
+    if (flagsOff) return darkRoute(method, pathname);
+    const req = bodyOf(init) as { intent?: string; to?: string; subject?: string; body?: string };
+    if (typeof req.intent !== "string" || !req.intent.trim()) {
+      return json(400, { error: "intent is required" });
+    }
+    state.aiDrafts.push({ intent: req.intent, to: req.to, subject: req.subject, body: req.body });
+    if (scenario === "draftUnavailable") {
+      return json(503, { error: "Drafting is temporarily unavailable (timeout)." });
+    }
+    return json(200, mockComposeDraft(req.intent, req.subject ?? "", req.body ?? ""));
   }
   if (pathname === "/api/email/recipients" && method === "GET") {
     // routes/email-recipients.ts: dark unless COMPOSE_V2_ENABLED.

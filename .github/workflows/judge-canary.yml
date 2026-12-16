@@ -3,8 +3,8 @@
 # The PR-gate eval (eval.yml) only fires when a PR touches judge files, so it
 # cannot see a provider-side change or outage while the code stands still.
 # Every Monday this canary:
-#   1. ALARMS when the synthetic gate set misses a floor on both runs of
-#      scripts/judge-gate.sh, or when the instrument is degraded (at least one
+#   1. ALARMS when the synthetic gate set misses a floor over the 3 pooled runs
+#      of scripts/judge-gate.sh, or when the instrument is degraded (at least one
 #      item fell to the keyword fallback, which cannot emit PUSH), and
 #   2. REPORTS per-item verdict flips + per-floor margins on the real set
 #      against last week's baseline (scripts/canary-compare.ts).
@@ -15,8 +15,8 @@
 # flip no longer means the decision boundary moved, so flips are a readout,
 # not an alarm, and the floors on the gate set carry the alarm instead.
 #
-# Cost: usually one gate-set run (56 items) + one real-set run (53) per week,
-# ~110 Haiku calls at ≈ $0.0002 each; each re-run or retry adds one set.
+# Cost: three gate-set runs (60 items each) + one real-set run (53) per week,
+# ~230 Haiku calls at ≈ $0.0002 each; each outage retry adds one set.
 #
 # Baseline lifecycle: stored via actions/cache (rolling key) and refreshed on
 # every scored run — with flips report-only there is nothing to hold it for.
@@ -98,7 +98,7 @@ jobs:
         run: cd packages/api && npx prisma generate
 
       # The alarm: the gate set's floors, decided the same way as the PR gate
-      # (one re-run on a floor failure, one retry on an outage). The exit code
+      # (3 runs pooled, one retry per run on an outage). The exit code
       # tells the verdict and the alarm issue which failure it was.
       - name: Gate floors on the synthetic set
         if: steps.key.outputs.present == 'true'
@@ -211,7 +211,7 @@ jobs:
               exit 1
               ;;
             2)
-              echo "::error::Judge canary: the gate set missed a floor on both runs — see the 'Gate floors on the synthetic set' step."
+              echo "::error::Judge canary: the gate set missed a floor over the 3 pooled runs — see the 'Gate floors on the synthetic set' step."
               exit 1
               ;;
             *)
@@ -237,7 +237,7 @@ jobs:
           if [ "$KEY_PRESENT" != "true" ]; then
             reason="the ANTHROPIC_API_KEY repo secret is missing, so the canary could not run at all"
           elif [ "$FLOORS_CODE" = "2" ]; then
-            reason="the synthetic gate set missed a floor (overall ≥80%, PUSH recall ≥90%, SILENT precision ≥90%) on both runs, on an unchanged codebase"
+            reason="the synthetic gate set missed a floor (overall ≥80%, PUSH recall ≥90%, SILENT precision ≥90%) over the 3 pooled runs, on an unchanged codebase"
           elif [ "$FLOORS_CODE" = "3" ]; then
             reason="instrument degraded — at least one item fell to the keyword fallback on both attempts, so the scores measure the fallback, not the judge"
           else

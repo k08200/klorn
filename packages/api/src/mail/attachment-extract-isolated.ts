@@ -14,6 +14,7 @@
  */
 
 import { existsSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { Worker } from "node:worker_threads";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
@@ -103,13 +104,19 @@ function releaseSlot(): void {
   else active--;
 }
 
-/** The compiled worker in production; from source, a bootstrap that loads it through tsx. */
-function extractorWorker(): { url: URL; entry?: string } {
+/**
+ * The compiled worker in production; from source, a bootstrap that loads it
+ * through tsx. The bootstrap also gets this process's temp directory: tsx keeps
+ * its cache there, and under the worker's empty env Windows has no TEMP, so
+ * os.tmpdir() would be "undefined\temp" under the working directory.
+ */
+function extractorWorker(): { url: URL; entry?: string; tmpdir?: string } {
   const compiled = new URL("./attachment-extract-worker.js", import.meta.url);
   if (existsSync(fileURLToPath(compiled))) return { url: compiled };
   return {
     url: new URL("./attachment-extract-worker-dev.mjs", import.meta.url),
     entry: new URL("./attachment-extract-worker.ts", import.meta.url).href,
+    tmpdir: tmpdir(),
   };
 }
 
@@ -183,7 +190,7 @@ function runInWorker(
   return new Promise((resolve, reject) => {
     let settled = false;
     const worker = new Worker(target.url, {
-      workerData: { entry: target.entry, job },
+      workerData: { entry: target.entry, tmpdir: target.tmpdir, job },
       // The extractor needs no configuration; the worker gets none of the API's secrets.
       env: {},
       resourceLimits: {

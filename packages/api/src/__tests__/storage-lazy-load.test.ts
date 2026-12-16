@@ -8,7 +8,7 @@
  */
 
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -80,6 +80,8 @@ describe("lazy loading of the S3 implementation", () => {
 describe("who may import the S3 implementation", () => {
   const SRC = fileURLToPath(new URL("..", import.meta.url));
   const sources = (readdirSync(SRC, { recursive: true }) as string[])
+    // "/" separators, so the names below read the same on Windows.
+    .map((path) => path.split(sep).join("/"))
     .filter((path) => path.endsWith(".ts") && !path.includes("__tests__"))
     .map((path) => ({ path, text: readFileSync(join(SRC, path), "utf8") }));
 

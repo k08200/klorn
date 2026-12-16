@@ -7,7 +7,7 @@
  * saw) is the worst failure, a real mail buried in SILENT is second.
  *
  * Floors are calibrated to the committed synthetic set's support
- * (PUSH n=12 → recall 0.90 allows exactly one miss; SILENT precision 0.90
+ * (PUSH n=14 → recall 0.90 allows exactly one miss per run; SILENT precision 0.90
  * allows one false-silent at ~12 predictions). Tighten toward 0.95 when
  * the set grows enough for the rate to have finer granularity. Like the
  * keyword-pipeline floor, these are ratchets: raise when the judge
@@ -322,4 +322,77 @@ export function diffTierMetrics(before: TierMetric[], after: TierMetric[]): Tier
       recallDelta: delta(b?.recall ?? null, a?.recall ?? null),
     };
   });
+}
+
+/**
+ * The gate's verdict over several scoring runs of the same set (2026-12-16).
+ *
+ * The judge (Claude Haiku 5.5) takes no temperature, so one item can flip
+ * between runs of the same code. Deciding on a single run let one flipping
+ * item fail a PR at random. Pooling the runs' (truth, predicted) pairs and
+ * applying the SAME floors to the pool makes each floor the mean of the runs'
+ * rates (every run scores the same items). A mail the judge misses in every
+ * run still costs as much as before, while a coin-flip item costs its flip
+ * rate. The floors themselves do not change.
+ */
+export interface GateRunRow {
+  id: string;
+  truth: Tier;
+  predicted: Tier;
+}
+
+export interface PooledGateReport extends FloorReport {
+  runs: number;
+  /** Each run's own verdict, for the log; it does not decide anything. */
+  perRun: Array<{ correct: number; total: number; pass: boolean }>;
+  /** Items wrong in at least one run, most often wrong first. */
+  unstable: Array<{ id: string; truth: Tier; wrong: number; predicted: Tier[] }>;
+}
+
+export function poolGateRuns(
+  runs: GateRunRow[][],
+  overrides: FloorOverrides = {},
+): PooledGateReport {
+  if (runs.length === 0) throw new Error("poolGateRuns: no runs to pool");
+  const ids = (rows: GateRunRow[]) =>
+    rows
+      .map((r) => r.id)
+      .sort()
+      .join("\n");
+  const first = ids(runs[0]);
+  runs.forEach((rows, i) => {
+    if (ids(rows) !== first) {
+      throw new Error(
+        `poolGateRuns: run ${i + 1} scored different items than run 1 — runs must score the same set`,
+      );
+    }
+  });
+
+  const pooled = evaluateTierFloors(
+    runs.flat().map((r) => ({ truth: r.truth, predicted: r.predicted })),
+    overrides,
+  );
+  const perRun = runs.map((rows) => ({
+    correct: rows.filter((r) => r.truth === r.predicted).length,
+    total: rows.length,
+    pass: evaluateTierFloors(rows, overrides).pass,
+  }));
+
+  const byId = new Map<string, { truth: Tier; predicted: Tier[] }>();
+  for (const r of runs.flat()) {
+    const entry = byId.get(r.id) ?? { truth: r.truth, predicted: [] };
+    entry.predicted.push(r.predicted);
+    byId.set(r.id, entry);
+  }
+  const unstable = [...byId.entries()]
+    .map(([id, e]) => ({
+      id,
+      truth: e.truth,
+      wrong: e.predicted.filter((p) => p !== e.truth).length,
+      predicted: e.predicted,
+    }))
+    .filter((e) => e.wrong > 0)
+    .sort((a, b) => b.wrong - a.wrong || a.id.localeCompare(b.id));
+
+  return { ...pooled, runs: runs.length, perRun, unstable };
 }

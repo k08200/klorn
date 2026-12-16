@@ -15,7 +15,7 @@
  * for both events too and would report the canary as a test failure.
  */
 import { readFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as Sentry from "@sentry/node";
 import ts from "typescript";
@@ -37,6 +37,7 @@ import {
   uncaughtExceptionFactsIntegration,
 } from "../sentry-process-faults.js";
 import { walk } from "./helpers/catch-sink-scan.js";
+import { posixRelative } from "./helpers/posix-relative.js";
 import {
   initCapturingSentry,
   SENTRY_FLUSH_MS,
@@ -381,7 +382,7 @@ describe("process fault listeners across packages/api/src", () => {
   it("are registered by sentry-process-faults.ts and nowhere else", () => {
     const registrations = walk(srcDir).flatMap((full) =>
       faultListenerRegistrations(
-        relative(srcDir, full).split("\\").join("/"),
+        posixRelative(srcDir, full).split("\\").join("/"),
         readFileSync(full, "utf8"),
       ),
     );

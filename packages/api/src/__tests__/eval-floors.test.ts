@@ -4,13 +4,19 @@
  * Floors encode asymmetric failure costs: a missed PUSH (urgent mail the
  * user never saw) is the worst failure; a real mail buried in SILENT is
  * second. Boundaries are calibrated to the committed synthetic set
- * (PUSH n=12 → recall 0.90 allows exactly one miss).
+ * (PUSH n=14 → recall 0.90 allows exactly one miss per run).
  */
 
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { evaluateTierFloors, parseGateFloorOverrides, type TierPair } from "../eval-floors.js";
+import {
+  evaluateTierFloors,
+  type GateRunRow,
+  parseGateFloorOverrides,
+  poolGateRuns,
+  type TierPair,
+} from "../eval-floors.js";
 
 function pairs(spec: Array<[truth: string, predicted: string, count: number]>): TierPair[] {
   const out: TierPair[] = [];
@@ -85,7 +91,7 @@ describe("evaluateTierFloors", () => {
         ),
         "PUSH recall",
       ).pass;
-    expect(pushN).toBe(12);
+    expect(pushN).toBe(14);
     expect(withMisses(1)).toBe(true);
     expect(withMisses(2)).toBe(false);
   });
@@ -238,5 +244,66 @@ describe("parseGateFloorOverrides", () => {
     // gate at any floor — they had no committed floor to lower.
     expect(parseGateFloorOverrides("push-recall=0.9")).toEqual({ "push-recall": 0.9 });
     expect(parseGateFloorOverrides("queue-recall=0.1")).toEqual({ "queue-recall": 0.1 });
+  });
+});
+
+describe("poolGateRuns (the gate decides on 3 pooled runs, 2026-12-16)", () => {
+  // The shape of the committed gate set: 14 PUSH, 12 SILENT, 34 other.
+  // `misses` lists the PUSH items predicted QUEUE in this run.
+  function run(misses: string[] = []): GateRunRow[] {
+    const rows: GateRunRow[] = [];
+    for (let i = 0; i < 14; i++) {
+      const id = `push-${i}`;
+      rows.push({ id, truth: "PUSH", predicted: misses.includes(id) ? "QUEUE" : "PUSH" });
+    }
+    for (let i = 0; i < 12; i++)
+      rows.push({ id: `silent-${i}`, truth: "SILENT", predicted: "SILENT" });
+    for (let i = 0; i < 34; i++)
+      rows.push({ id: `queue-${i}`, truth: "QUEUE", predicted: "QUEUE" });
+    return rows;
+  }
+
+  it("a flipping item cannot fail the gate: one run alone fails, the pool passes", () => {
+    // The 2026-11-28 shape: eval-039 flips, and in one run a second urgent
+    // item misses with it. Under the old gate that run decided the verdict.
+    const report = poolGateRuns([run(["push-0", "push-1"]), run(["push-0"]), run([])]);
+    expect(report.perRun.map((r) => r.pass)).toEqual([false, true, true]);
+    expect(check(report, "PUSH recall").detail).toMatch(/^39\/42/);
+    expect(report.pass).toBe(true);
+  });
+
+  it("an urgent mail missed in every run still counts in full: two of them fail", () => {
+    const always = ["push-0", "push-1"];
+    const report = poolGateRuns([run(always), run(always), run(always)]);
+    expect(check(report, "PUSH recall").detail).toMatch(/^36\/42/);
+    expect(report.pass).toBe(false);
+  });
+
+  it("the floors are unchanged: the pool allows the per-run miss budget on average", () => {
+    // 0.90 of 42 pooled PUSH = 37.8 → at most 4 misses over 3 runs.
+    const four = poolGateRuns([run(["push-0", "push-1"]), run(["push-0"]), run(["push-2"])]);
+    const five = poolGateRuns([
+      run(["push-0", "push-1"]),
+      run(["push-0", "push-1"]),
+      run(["push-2"]),
+    ]);
+    expect(four.pass).toBe(true);
+    expect(five.pass).toBe(false);
+    expect(check(four, "PUSH recall").floor).toBe(0.9);
+    expect(check(four, "overall accuracy").floor).toBe(0.8);
+    expect(check(four, "SILENT precision").floor).toBe(0.9);
+  });
+
+  it("lists the items wrong in any run, most often wrong first", () => {
+    const report = poolGateRuns([run(["push-3", "push-0"]), run(["push-3"]), run([])]);
+    expect(report.unstable).toEqual([
+      { id: "push-3", truth: "PUSH", wrong: 2, predicted: ["QUEUE", "QUEUE", "PUSH"] },
+      { id: "push-0", truth: "PUSH", wrong: 1, predicted: ["QUEUE", "PUSH", "PUSH"] },
+    ]);
+  });
+
+  it("refuses runs that scored different items, and an empty pool", () => {
+    expect(() => poolGateRuns([run(), run().slice(1)])).toThrow(/different items/);
+    expect(() => poolGateRuns([])).toThrow(/no runs/);
   });
 });

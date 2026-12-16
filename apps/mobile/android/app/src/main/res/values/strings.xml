@@ -4,4 +4,8 @@
     <string name="title_activity_main">Klorn</string>
     <string name="package_name">ai.klorn.app</string>
     <string name="custom_url_scheme">ai.klorn.app</string>
+    <!-- App-icon shortcuts (res/xml/shortcuts.xml) -->
+    <string name="shortcut_compose">New email</string>
+    <string name="shortcut_approvals">Approvals</string>
+    <string name="shortcut_search">Search</string>
 </resources>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-press the app icon (stage 3): New mail, Approvals, Search. Each opens
+     ai.klorn.app://quick/<action>, which the app routes in
+     src/platform/quick-actions.ts. The same three are set on iOS in
+     AppDelegate.swift (KlornQuickActions). -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="compose"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_compose"
+        android:shortcutShortLabel="@string/shortcut_compose"
+        android:shortcutLongLabel="@string/shortcut_compose">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="ai.klorn.app"
+            android:targetClass="ai.klorn.app.MainActivity"
+            android:data="ai.klorn.app://quick/compose" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="approvals"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_approvals"
+        android:shortcutShortLabel="@string/shortcut_approvals"
+        android:shortcutLongLabel="@string/shortcut_approvals">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="ai.klorn.app"
+            android:targetClass="ai.klorn.app.MainActivity"
+            android:data="ai.klorn.app://quick/approvals" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="search"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_search"
+        android:shortcutShortLabel="@string/shortcut_search"
+        android:shortcutLongLabel="@string/shortcut_search">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="ai.klorn.app"
+            android:targetClass="ai.klorn.app.MainActivity"
+            android:data="ai.klorn.app://quick/search" />
+    </shortcut>
+</shortcuts>

@@ -60,6 +60,7 @@ import { sweepOverrideUndoSnapshots } from "./judge/attention-override.js";
 import { findRungEmailIds, stampDecisionRang } from "./judge/decision-label.js";
 import { sweepFallbackRejudge } from "./judge/fallback-rejudge.js";
 import { FIREWALL_PUSH_RECENCY_MS } from "./judge/firewall-push.js";
+import { startFactsAllMailSweep } from "./judge/v3/facts-all-mail-flag.js";
 import { isJudgeV3PolicyEnabled } from "./judge/v3/flags.js";
 import {
   effectiveAutoReplyGuideline,
@@ -194,6 +195,12 @@ let lastJudgeFallbackCheckAt =
 // same reason.
 const DB_SIZE_CHECK_INTERVAL_MS = 60 * 60 * 1000;
 let lastDbSizeCheckAt = Date.now() - DB_SIZE_CHECK_INTERVAL_MS + JUDGE_FALLBACK_CHECK_BOOT_DELAY_MS;
+// LLM unit-cost alert (billing/llm-unit-cost-alert.ts): once per UTC day for
+// the day before, after the same boot delay. No-op while
+// LLM_UNIT_ECONOMICS_ENABLED is off; the ops Notification is deduped by day,
+// so a restart re-running it sends nothing twice.
+let lastUnitCostCheckDay = "";
+const unitCostCheckEarliestAt = Date.now() + JUDGE_FALLBACK_CHECK_BOOT_DELAY_MS;
 // Once-per-user-per-UTC-day Sentry alert for the "Gmail not connected"
 // per-tick skip: every tick warns to stdout only, which is how a dead
 // primary token ran silently for weeks (2026-08-10 diagnosis). One alert a
@@ -1390,6 +1397,20 @@ async function runAutomationTick(): Promise<void> {
         });
     }
 
+    // --- Daily: LLM unit-cost alert (flagged, see above) ---
+    const unitCostDay = new Date().toISOString().slice(0, 10);
+    if (unitCostDay !== lastUnitCostCheckDay && Date.now() >= unitCostCheckEarliestAt) {
+      lastUnitCostCheckDay = unitCostDay;
+      import("./billing/llm-unit-cost-alert.js")
+        .then(({ runUnitCostAlertCheck }) => runUnitCostAlertCheck())
+        .catch((err) => {
+          logDbFailure("[AUTOMATION] LLM unit-cost check failed", err);
+          captureDbFailure("[AUTOMATION] LLM unit-cost check failed", err, {
+            tags: { scope: "automation.llm-unit-cost-check" },
+          });
+        });
+    }
+
     // Gmail watch renewal runs once per hour regardless of configs.
     // It is a no-op when GMAIL_PUBSUB_TOPIC is unset or no watches are due.
     if (Date.now() - lastWatchRenewalAt >= WATCH_RENEWAL_INTERVAL_MS) {
@@ -1759,6 +1780,12 @@ async function runUserCycle(
   const configUserRole = configUserEntry?.role;
   const timeZone = normalizeTimeZone(config.timezone);
   const today = localDateKey(new Date(), timeZone);
+
+  // v3 facts catch-up (V3_FACTS_ALL_MAIL, OFF by default: no query). Judged
+  // recent mail with no facts row is queued again, whatever the provider.
+  // Detached: throttled per user inside, never rejects, and its LLM calls only
+  // take a free background pacer slot, so it cannot eat this tick's budget.
+  void startFactsAllMailSweep(config.userId);
 
   // --- Daily Briefing ---
   if (

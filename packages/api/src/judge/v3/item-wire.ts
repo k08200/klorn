@@ -7,6 +7,8 @@
 
 import type { V3ItemBlock } from "@klorn/contract";
 import { toLiveTier } from "../tiers.js";
+import { dueBucket } from "./due-bucket.js";
+import { type DueCandidate, type DueInputs, resolveDue } from "./due-source.js";
 import { cleanText, MAX_EVIDENCE_CHARS, THREAD_TURNS, type ThreadTurn } from "./facts-schema.js";
 import {
   CLIENT_RELATIONSHIP_KEYS,
@@ -119,22 +121,72 @@ export function isShownHeld(row: V3ItemRow, now: Date): boolean {
   );
 }
 
+/**
+ * DUE_HORIZON's inputs for one mail (due-source.ts dueInputsFor). Absent while
+ * the flag is off: the block then keeps exactly its earlier shape.
+ */
+export interface DueWireInputs {
+  inputs: DueInputs;
+  /** The user's zone (AutomationConfig.timezone) for the bucket. */
+  timeZone: string;
+}
+
 export function v3ItemWire(
   row: V3ItemRow,
-  opts: { rank: number | null; subject: string | null; now: Date },
+  opts: { rank: number | null; subject: string | null; now: Date; due?: DueWireInputs },
 ): V3ItemWire {
   const decision = isRecord(row.v3Decision) ? row.v3Decision : null;
   const policyVersion =
     row.v3PolicyVersion && KNOWN_VERSIONS.has(row.v3PolicyVersion) ? row.v3PolicyVersion : null;
-  return {
+  const reasons = reasonsFor(row, decision, policyVersion).map((r) =>
+    withEvidenceLocation(r, opts.subject),
+  );
+  const block: V3ItemWire = {
     policyVersion,
     rank: opts.rank,
     held: isShownHeld(row, opts.now),
     due: row.v3Due ? row.v3Due.toISOString() : null,
     threadTurn: parseThreadTurn(decision?.threadTurn),
-    reasons: reasonsFor(row, decision, policyVersion).map((r) =>
-      withEvidenceLocation(r, opts.subject),
-    ),
+    reasons,
+  };
+  return opts.due ? { ...block, ...dueFields(row, reasons, opts.now, opts.due) } : block;
+}
+
+/** Reason codes whose evidence quotes the ask a v3Due was read from. */
+const DUE_REASON_CODES: readonly ReasonCode[] = ["ask_due_soon", "ask"];
+
+/**
+ * The DUE_HORIZON fields: the deadline (due-source.ts resolveDue: the v3
+ * decision's, else the mail's earliest ask, else an open commitment in the
+ * thread), where it sits for the user (due-bucket.ts), and the mail's words.
+ * `due` carries the resolved deadline, so it equals v3Due whenever there is one.
+ */
+function dueFields(
+  row: V3ItemRow,
+  reasons: readonly PolicyReason[],
+  now: Date,
+  due: DueWireInputs,
+): Pick<V3ItemWire, "due" | "dueBucket" | "dueEvidence" | "dueSource" | "dueDays"> {
+  const decisionDue: DueCandidate | null = row.v3Due
+    ? {
+        at: row.v3Due,
+        evidence:
+          DUE_REASON_CODES.flatMap((code) =>
+            reasons.filter((r) => r.code === code && r.evidence).map((r) => r.evidence),
+          )[0] ?? null,
+      }
+    : null;
+  const resolved = resolveDue(decisionDue, row.tier, due.inputs);
+  if (!resolved) {
+    return { due: null, dueBucket: null, dueEvidence: null, dueSource: null, dueDays: null };
+  }
+  const position = dueBucket(resolved.at, now, due.timeZone);
+  return {
+    due: resolved.at.toISOString(),
+    dueBucket: position.bucket,
+    dueEvidence: resolved.evidence,
+    dueSource: resolved.source,
+    dueDays: position.days,
   };
 }
 
