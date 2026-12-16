@@ -14,13 +14,14 @@
  */
 
 import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import Fastify from "fastify";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { signToken } from "../auth.js";
 import { sendEmailPayloadHash } from "../judge/attention-floor.js";
 import { PENDING_IN_FLIGHT_MS } from "../mail/reply-send.js";
+import { posixRelative } from "./helpers/posix-relative.js";
 
 const order = vi.hoisted(() => [] as string[]);
 const db = vi.hoisted(() => ({
@@ -539,7 +540,7 @@ describe("no send path from a notification", () => {
       return entry.name.endsWith(".ts") ? [full] : [];
     });
   const files = sources(srcDir).map((full) => ({
-    path: relative(srcDir, full),
+    path: posixRelative(srcDir, full),
     text: readFileSync(full, "utf8"),
   }));
 

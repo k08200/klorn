@@ -11,7 +11,7 @@
  */
 
 import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -66,6 +66,7 @@ vi.mock("../user-timezone.js", () => ({ getUserTimeZone: vi.fn(async () => "Asia
 import { prisma } from "../db.js";
 import { withoutHiddenCalendarItems } from "../pim/attention-calendar-visibility.js";
 import { buildBriefingStructure } from "../pim/briefing-structure.js";
+import { posixRelative } from "./helpers/posix-relative.js";
 
 const ENV_KEYS = [
   "LINKED_CALENDAR_SYNC_ENABLED",
@@ -316,7 +317,7 @@ describe("every AttentionItem reader is accounted for", () => {
   }
 
   const readers = sources(srcDir)
-    .map((full) => ({ path: relative(srcDir, full), text: readFileSync(full, "utf8") }))
+    .map((full) => ({ path: posixRelative(srcDir, full), text: readFileSync(full, "utf8") }))
     .filter((f) => READ.test(f.text))
     .map((f) => f.path)
     .sort();

@@ -11,8 +11,9 @@
  */
 
 import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { posixRelative } from "./posix-relative.js";
 
 export interface SourceFile {
   readonly path: string;
@@ -209,7 +210,7 @@ export function apiSourceFiles(): SourceFile[] {
       return entry.name.endsWith(".ts") && !entry.name.endsWith(".test.ts") ? [full] : [];
     });
   return walk(srcDir).map((full) => ({
-    path: relative(srcDir, full),
+    path: posixRelative(srcDir, full),
     text: readFileSync(full, "utf8"),
   }));
 }

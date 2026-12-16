@@ -12,9 +12,10 @@
  */
 
 import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { posixRelative } from "./helpers/posix-relative.js";
 
 const srcDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 const webLibDir = join(srcDir, "../../web/src/lib");
@@ -42,7 +43,7 @@ function sourceFiles(dir: string): string[] {
 
 const connector = [
   ...sourceFiles(srcDir)
-    .map((full) => ({ path: relative(srcDir, full), full }))
+    .map((full) => ({ path: posixRelative(srcDir, full), full }))
     .filter((f) => CONNECTOR_FILE.some((pattern) => pattern.test(f.path))),
   { path: "web:lib/google-picker.ts", full: join(webLibDir, "google-picker.ts") },
 ].map((f) => ({ path: f.path, text: readFileSync(f.full, "utf8") }));

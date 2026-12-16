@@ -19,11 +19,12 @@
  * Aliases (`const e = err as …`) count as the caught value.
  */
 import { readFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { walk } from "./helpers/catch-sink-scan.js";
+import { posixRelative } from "./helpers/posix-relative.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const srcDir = join(here, "..");
@@ -396,7 +397,7 @@ const allowedFor = (read: Read) => ALLOWED.find((entry) => matches(entry, read))
 
 function sourceReads(): Read[] {
   return walk(srcDir)
-    .map((path) => relative(srcDir, path))
+    .map((path) => posixRelative(srcDir, path))
     .filter((file) => !SKIPPED_DIRS.some((dir) => file.startsWith(dir)))
     .flatMap((file) => scan(file, readFileSync(join(srcDir, file), "utf8")));
 }

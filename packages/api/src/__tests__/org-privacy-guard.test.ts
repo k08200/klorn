@@ -8,10 +8,11 @@
  */
 
 import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { NEVER_VISIBLE_TO_ORG, VISIBLE_TO_ORG } from "../org/privacy.js";
+import { posixRelative } from "./helpers/posix-relative.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const srcDir = join(here, "..");
@@ -45,7 +46,7 @@ describe("org code reaches no member data", () => {
     expect(sources.length).toBeGreaterThanOrEqual(6);
     // Seat management after purchase (cancel, seats, billing portal) is org
     // code like the rest: the same allow-list holds it to the org tables.
-    expect(sources.map(({ path }) => path.split("/").pop())).toEqual(
+    expect(sources.map(({ path }) => basename(path))).toEqual(
       expect.arrayContaining(["seat-billing.ts", "seat-management.ts"]),
     );
   });
@@ -129,7 +130,7 @@ describe("the judge's one read of the organization (company domains)", () => {
       for (const [statement] of text.matchAll(
         /(?:(?:import|export)[^;]*from\s+|import\(\s*)"[./]*org\/[^"]+"/g,
       )) {
-        imports.push(`${path.slice(srcDir.length)}: ${statement.replace(/\s+/g, " ")}`);
+        imports.push(`/${posixRelative(srcDir, path)}: ${statement.replace(/\s+/g, " ")}`);
       }
     }
     expect(imports).toEqual([

@@ -11,9 +11,10 @@
  */
 
 import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { posixRelative } from "./helpers/posix-relative.js";
 
 const routesDir = join(dirname(fileURLToPath(import.meta.url)), "..", "routes");
 
@@ -58,7 +59,7 @@ describe("an owner mismatch is answered as not found", () => {
   it("no route answers another user's row with 403", () => {
     const offenders = routeFiles(routesDir)
       .filter((path) => OWNER_MISMATCH_403.test(readFileSync(path, "utf8")))
-      .map((path) => relative(routesDir, path));
+      .map((path) => posixRelative(routesDir, path));
     expect(offenders).toEqual([]);
   });
 });
