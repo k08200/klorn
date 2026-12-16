@@ -1619,6 +1619,37 @@ describe("GET /api/auth/me", () => {
     await app.close();
   });
 
+  it.each([
+    ["CALENDAR_V2", "calendarV2"],
+    ["SCHEDULING_PANEL", "schedulingPanel"],
+  ] as const)("reports %s as user.%s: cohort-aware, false unless open", async (env, field) => {
+    const app = await buildApp();
+    const token = await registerAndGetToken(app, `${field.toLowerCase()}-flag@example.com`);
+    const me = async () =>
+      (await app.inject({ method: "GET", url: "/api/auth/me", headers: authHeader(token) })).json()
+        .user as { id: string } & Record<typeof field, boolean>;
+
+    delete process.env[env];
+    const first = await me();
+    expect(first[field]).toBe(false);
+    try {
+      process.env[env] = "cohort";
+      process.env.ROLLOUT_COHORT_USER_IDS = "someone-else";
+      expect((await me())[field]).toBe(false);
+      process.env.ROLLOUT_COHORT_USER_IDS = `someone-else,${first.id}`;
+      expect((await me())[field]).toBe(true);
+      process.env[env] = "true";
+      process.env.ROLLOUT_COHORT_USER_IDS = "";
+      expect((await me())[field]).toBe(true);
+      process.env[env] = "false";
+      expect((await me())[field]).toBe(false);
+    } finally {
+      delete process.env[env];
+      delete process.env.ROLLOUT_COHORT_USER_IDS;
+    }
+    await app.close();
+  });
+
   it("reports KAKAO_IMPORT_ENABLED as user.kakaoImport, cohort-aware, false unless open", async () => {
     const app = await buildApp();
     const token = await registerAndGetToken(app, "kakao-flag@example.com");

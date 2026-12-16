@@ -44,6 +44,7 @@ import { isEntitled, isHardPaywalled, isWebCheckoutAvailable } from "../billing/
 import { subscriptionSummary } from "../billing/trial-state.js";
 import {
   appleLoginEnabled,
+  calendarV2OpenTo,
   chatMailActionsOpenTo,
   INIT_SYNC_EMAIL_COUNT,
   kakaoImportOpenTo,
@@ -54,6 +55,7 @@ import {
   naverLoginEnabled,
   onboardingV2Enabled,
   rulesDslOpenTo,
+  schedulingPanelOpenTo,
   senderBlockOpenTo,
   shellV3OpenTo,
   slackOpenTo,
@@ -922,6 +924,12 @@ export function authRoutes(app: FastifyInstance) {
           // nav, the Assistant panel and Today's "Needs you" only when this is
           // true — the same answer GET /api/today/needs-you gives this user.
           shellV3: shellV3OpenTo(user.id),
+          // Server-driven client flags (CALENDAR_V2 / SCHEDULING_PANEL,
+          // cohort-aware): the web shows the week grid, calendars rail and event
+          // composer, and the Find a time / Schedule panels, only when these are
+          // true — the same answers the /api/calendar v2 routes give this user.
+          calendarV2: calendarV2OpenTo(user.id),
+          schedulingPanel: schedulingPanelOpenTo(user.id),
         },
       });
     } catch {

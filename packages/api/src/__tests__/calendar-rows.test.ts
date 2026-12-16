@@ -83,6 +83,7 @@ describe("upsertGoogleEventRow", () => {
     expect(arg.create).toEqual({
       userId: "u1",
       ...FIELDS,
+      calendarId: "primary",
       googleId: "g-1",
       provider: "GOOGLE",
       externalId: "g-1",
@@ -91,10 +92,29 @@ describe("upsertGoogleEventRow", () => {
     });
   });
 
+  it("records the calendar: the primary sync lists the account's own calendar", async () => {
+    await upsertGoogleEventRow("u1", "g-1", FIELDS);
+    const arg = upsert.mock.calls[0]?.[0] as {
+      create: Record<string, unknown>;
+      update: Record<string, unknown>;
+    };
+    expect(arg.create.calendarId).toBe("primary");
+    expect(arg.update.calendarId).toBe("primary");
+    upsert.mockClear();
+    await upsertGoogleEventRow("u1", "g-1", { ...FIELDS, calendarId: "team@group.calendar" });
+    const named = upsert.mock.calls[0]?.[0] as { update: Record<string, unknown> };
+    expect(named.update.calendarId).toBe("team@group.calendar");
+  });
+
   it("re-stamps provider and externalId on update so rows written by the previous release converge", async () => {
     await upsertGoogleEventRow("u1", "g-1", FIELDS);
     const arg = upsert.mock.calls[0]?.[0] as { update: Record<string, unknown> };
-    expect(arg.update).toEqual({ ...FIELDS, provider: "GOOGLE", externalId: "g-1" });
+    expect(arg.update).toEqual({
+      ...FIELDS,
+      calendarId: "primary",
+      provider: "GOOGLE",
+      externalId: "g-1",
+    });
   });
 
   it("never lets the update move a row to another user or rewrite its googleId", async () => {

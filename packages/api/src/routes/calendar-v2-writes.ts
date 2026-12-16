@@ -269,7 +269,7 @@ export async function createEventV2(
         .send({ error: "Google Calendar is not connected.", code: "CALENDAR_NOT_CONNECTED" });
     }
     // Not connected, nothing to send, the primary calendar: a local row, as the older path.
-    const event = await insertRow(userId, base, null, null);
+    const event = await insertRow(userId, base, null, null, PRIMARY_CALENDAR_ID);
     return { ...event, ...meta(primaryRef(), target.fallback, false, null) };
   }
 
@@ -328,10 +328,16 @@ export async function createEventV2(
     });
   }
 
-  const event = await insertRow(userId, base, written.eventId ?? null, {
-    start: storedInstant(written.canonicalStart, base.startTime, base.allDay),
-    end: storedInstant(written.canonicalEnd, base.endTime, base.allDay),
-  });
+  const event = await insertRow(
+    userId,
+    base,
+    written.eventId ?? null,
+    {
+      start: storedInstant(written.canonicalStart, base.startTime, base.allDay),
+      end: storedInstant(written.canonicalEnd, base.endTime, base.allDay),
+    },
+    target.ref.calendarId,
+  );
   return {
     ...event,
     ...meta(target.ref, target.fallback, invite, handle ? inviteReceiptWire(handle) : null),
@@ -352,9 +358,10 @@ function insertRow(
   base: CreateV2Input,
   googleId: string | null,
   instants: { start: Date; end: Date } | null,
+  calendarId: string,
 ): Promise<CalendarEvent> {
   // Through the one user-write insert (C1 guard: it states the row's source).
-  return insertUserCalendarRow(userId, base, googleId, instants ?? undefined);
+  return insertUserCalendarRow(userId, base, googleId, instants ?? undefined, calendarId);
 }
 
 /** What PATCH /:id hands over: the older merged fields plus the CALENDAR_V2 ones. */
@@ -421,7 +428,12 @@ export async function patchEventV2(
 
   let current: string | null;
   try {
-    current = await locateEventCalendar(session, existing.googleId, target?.calendarId);
+    // The stored calendar (when the row knows it) is asked first: no probing.
+    current = await locateEventCalendar(
+      session,
+      existing.googleId,
+      target?.calendarId ?? existing.calendarId ?? undefined,
+    );
   } catch (err) {
     await handleProviderError(userId, err);
     if (strict) {
@@ -517,7 +529,7 @@ export async function patchEventV2(
   }
   return updateRow(
     existing.id,
-    input.data,
+    { ...input.data, calendarId: finalCalendar },
     finalRef,
     invite,
     handle ? inviteReceiptWire(handle) : null,
@@ -544,11 +556,13 @@ async function updateRow(
 export async function deleteFromLocatedCalendar(
   userId: string,
   googleId: string,
+  storedCalendarId?: string | null,
 ): Promise<boolean> {
   const session = await connectPrimaryCalendar(userId);
   if (!session) return false;
   try {
-    const calendarId = await locateEventCalendar(session, googleId);
+    // The row's stored calendar (CalendarEvent.calendarId) is asked first.
+    const calendarId = await locateEventCalendar(session, googleId, storedCalendarId ?? undefined);
     if (!calendarId || calendarId === PRIMARY_CALENDAR_ID) return false;
     await deleteEventInCalendar(session, googleId, calendarId);
     return true;

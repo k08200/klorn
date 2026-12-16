@@ -336,6 +336,8 @@ try {
     "SLACK_ENABLED",
     "KAKAO_IMPORT_ENABLED",
     "SHELL_V3",
+    "CALENDAR_V2",
+    "SCHEDULING_PANEL",
   ]);
 
   // Start autonomous background agent

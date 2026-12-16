@@ -99,7 +99,15 @@ export interface CalendarEventFields {
   readonly allDay: boolean;
   /** Absent: the provider does not report attendees and the column is left as it is. */
   readonly attendeeCount?: number | null;
+  /**
+   * The provider's calendar the event was listed from ("primary" = the
+   * account's own calendar). Absent: not known, and the column is left as it is.
+   */
+  readonly calendarId?: string | null;
 }
+
+/** `calendarId` of an event in an account's own (default) calendar. */
+export const PRIMARY_CALENDAR_REF_ID = "primary";
 
 /**
  * Upsert one primary-calendar Google event. Matching stays on (userId,
@@ -114,10 +122,13 @@ export async function upsertGoogleEventRow(
   fields: CalendarEventFields,
 ): Promise<void> {
   const source = googleEventSource(googleId);
+  // The primary sync lists the account's own calendar only, so that is where
+  // the row lives unless the caller says otherwise.
+  const located = { ...fields, calendarId: fields.calendarId ?? PRIMARY_CALENDAR_REF_ID };
   await prisma.calendarEvent.upsert({
     where: { userId_googleId: { userId, googleId } },
-    create: { userId, ...fields, googleId, ...source },
-    update: { ...fields, provider: source.provider, externalId: source.externalId },
+    create: { userId, ...located, googleId, ...source },
+    update: { ...located, provider: source.provider, externalId: source.externalId },
   });
 }
 
