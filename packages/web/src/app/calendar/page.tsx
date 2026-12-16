@@ -6,6 +6,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import AuthGuard from "../../components/auth-guard";
+import { CalendarV2 } from "../../components/calendar/calendar-v2";
+import { calendarFlagsOf } from "../../components/calendar/calendars-model";
 import { CompactMonth } from "../../components/calendar/compact-month";
 import {
   addMonths,
@@ -25,6 +27,7 @@ import { PAGE_SHELL } from "../../components/page-shell";
 import ErrorAlert from "../../components/ui/error-alert";
 import VoiceButton from "../../components/voice-button";
 import { apiFetch, startGoogleConnect } from "../../lib/api";
+import { useAuth } from "../../lib/auth";
 import { useT } from "../../lib/i18n";
 import { providerFailureText } from "../../lib/provider-failure";
 import { queryKeys } from "../../lib/query-keys";
@@ -36,9 +39,20 @@ import { PhoneAgenda, type PhoneCalendarView, PhoneDayHeader } from "./phone-age
 export default function CalendarPage() {
   return (
     <AuthGuard>
-      <CalendarView />
+      <CalendarSwitch />
     </AuthGuard>
   );
+}
+
+/**
+ * CALENDAR_V2 (server-driven, cohort-aware, /api/auth/me `user.calendarV2`):
+ * the week grid, calendars rail and event composer. Off — the default — keeps
+ * this page exactly as it was.
+ */
+function CalendarSwitch() {
+  const { user } = useAuth();
+  const flags = calendarFlagsOf(user);
+  return flags.calendarV2 ? <CalendarV2 flags={flags} /> : <CalendarView />;
 }
 
 function pad2(n: number): string {

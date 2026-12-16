@@ -894,3 +894,115 @@ describe("DELETE /api/calendar/:id", () => {
     await app.close();
   });
 });
+
+describe("CalendarEvent.calendarId (Wave 2)", () => {
+  it("stores the calendar a create wrote to", async () => {
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/calendar",
+      headers: auth,
+      payload: { ...baseEvent, calendarRef: { account: "primary", calendarId: "work@corp.com" } },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(events.get(res.json().id)?.calendarId).toBe("work@corp.com");
+    await app.close();
+  });
+
+  it("a local-only row records no calendar", async () => {
+    primaryConnected = false;
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/calendar",
+      headers: auth,
+      payload: { ...baseEvent, calendarRef: { account: "primary", calendarId: "primary" } },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(events.get(res.json().id)?.calendarId).toBeNull();
+    await app.close();
+  });
+
+  it("a move records the new calendar", async () => {
+    events.set("ev-m", {
+      id: "ev-m",
+      userId: "user-1",
+      title: "Sync",
+      description: null,
+      location: null,
+      startTime: new Date("2026-12-20T01:00:00Z"),
+      endTime: new Date("2026-12-20T02:00:00Z"),
+      allDay: false,
+      googleId: "g-m",
+      provider: "GOOGLE",
+      sourceAccountId: null,
+      calendarId: "primary",
+    });
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "PATCH",
+      url: "/api/calendar/ev-m",
+      headers: auth,
+      payload: { calendarRef: { account: "primary", calendarId: "work@corp.com" } },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(events.get("ev-m")?.calendarId).toBe("work@corp.com");
+    await app.close();
+  });
+
+  it("an edit asks the stored calendar first, so it never probes primary", async () => {
+    events.set("ev-s", {
+      id: "ev-s",
+      userId: "user-1",
+      title: "Sync",
+      description: null,
+      location: null,
+      startTime: new Date("2026-12-20T01:00:00Z"),
+      endTime: new Date("2026-12-20T02:00:00Z"),
+      allDay: false,
+      googleId: "g-s",
+      provider: "GOOGLE",
+      sourceAccountId: null,
+      calendarId: "work@corp.com",
+    });
+    session.hasEvent.mockImplementation(async (cal: string) => cal === "work@corp.com");
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "PATCH",
+      url: "/api/calendar/ev-s",
+      headers: auth,
+      payload: { title: "Renamed" },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(session.hasEvent).toHaveBeenCalledTimes(1);
+    expect(session.hasEvent).toHaveBeenCalledWith("work@corp.com", "g-s");
+    expect(session.updateEvent).toHaveBeenCalledWith(
+      "g-s",
+      expect.objectContaining({ calendarId: "work@corp.com" }),
+    );
+    session.hasEvent.mockImplementation(async (cal: string) => cal === "primary");
+    await app.close();
+  });
+
+  it("a delete asks the stored calendar first", async () => {
+    events.set("ev-sd", {
+      id: "ev-sd",
+      userId: "user-1",
+      title: "x",
+      startTime: new Date(),
+      endTime: new Date(Date.now() + 1000),
+      googleId: "g-sd",
+      sourceAccountId: null,
+      provider: "GOOGLE",
+      calendarId: "work@corp.com",
+    });
+    session.hasEvent.mockImplementation(async (cal: string) => cal === "work@corp.com");
+    const app = await buildApp();
+    const res = await app.inject({ method: "DELETE", url: "/api/calendar/ev-sd", headers: auth });
+    expect(res.statusCode).toBe(204);
+    expect(session.hasEvent).toHaveBeenCalledTimes(1);
+    expect(session.deleteEvent).toHaveBeenCalledWith("g-sd", "work@corp.com");
+    session.hasEvent.mockImplementation(async (cal: string) => cal === "primary");
+    await app.close();
+  });
+});

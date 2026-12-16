@@ -1,10 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useId, useState } from "react";
 import Button from "../../../components/ui/button";
 import { useT } from "../../../lib/i18n";
-import { SETTINGS_SECTIONS, settingsSectionHref } from "../sections";
+import {
+  matchSettingsSections,
+  SETTINGS_SECTIONS,
+  SETTINGS_V3_GROUPS,
+  type SettingsSectionId,
+  sectionLabelKey,
+  settingsSectionHref,
+  settingsSectionsFor,
+} from "../sections";
 
 const LIST_ID = "settings-section-list";
 
@@ -33,13 +41,59 @@ function Chevron({ open }: { open: boolean }) {
  * Settings section nav. From 768px it is a left column that is always open;
  * below that it collapses to a full-width picker showing the current section,
  * which expands to the same list of links.
+ *
+ * SHELL_V3 (`v3`): the sections are grouped (You · Mail & AI · Workspace,
+ * shell-ia.md §6.1) and a search field above them narrows the list to the
+ * sections whose name or contents match.
  */
-export function SettingsNav({ pathname, showTeam }: { pathname: string; showTeam: boolean }) {
+export function SettingsNav({
+  pathname,
+  showTeam,
+  v3 = false,
+}: {
+  pathname: string;
+  showTeam: boolean;
+  v3?: boolean;
+}) {
   const { t } = useT();
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const searchId = useId();
 
-  const sections = SETTINGS_SECTIONS.filter((section) => section.id !== "team" || showTeam);
-  const current = SETTINGS_SECTIONS.find((section) => settingsSectionHref(section.id) === pathname);
+  const offered = settingsSectionsFor(v3).filter((id) => id !== "team" || showTeam);
+  const matching = new Set(
+    v3
+      ? matchSettingsSections(
+          query,
+          offered.map((id) => ({
+            id,
+            label: t(sectionLabelKey(id)),
+            keywords: t(`settings.search.keywords.${id}`),
+          })),
+        )
+      : offered,
+  );
+  const current = offered.find((id) => settingsSectionHref(id) === pathname);
+  const currentLabel = current ? t(sectionLabelKey(current)) : t("settings.title");
+
+  const link = (id: SettingsSectionId) => {
+    const href = settingsSectionHref(id);
+    const active = href === pathname;
+    return (
+      <li key={id}>
+        <Link
+          href={href}
+          aria-current={active ? "page" : undefined}
+          onClick={() => setOpen(false)}
+          className={`focus-ring flex min-h-11 items-center rounded-control px-3 text-role-label transition-colors duration-120 ease-fluid ${
+            active ? "bg-pressed text-ink" : "text-ink-2 hover:bg-hover hover:text-ink"
+          }`}
+        >
+          {t(sectionLabelKey(id))}
+        </Link>
+      </li>
+    );
+  };
 
   return (
     <nav
@@ -56,32 +110,59 @@ export function SettingsNav({ pathname, showTeam }: { pathname: string; showTeam
       >
         <span className="min-w-0 flex-1 truncate text-left">
           <span className="sr-only">{t("settings.nav.label")}: </span>
-          {current ? t(current.labelKey) : t("settings.title")}
+          {currentLabel}
         </span>
         <Chevron open={open} />
       </Button>
-      <ul id={LIST_ID} className={`${open ? "mt-2" : "hidden"} space-y-1 md:mt-0 md:block`}>
-        {sections.map((section) => {
-          const href = settingsSectionHref(section.id);
-          const active = href === pathname;
-          return (
-            <li key={section.id}>
-              <Link
-                href={href}
-                aria-current={active ? "page" : undefined}
-                onClick={() => setOpen(false)}
-                className={`focus-ring flex min-h-11 items-center rounded-control px-3 text-role-label transition-colors duration-120 ease-fluid ${
-                  active
-                    ? "bg-surface-hover text-ink"
-                    : "text-ink-mid hover:bg-surface-hover hover:text-ink"
-                }`}
-              >
-                {t(section.labelKey)}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+      <div id={LIST_ID} className={`${open ? "mt-2" : "hidden"} md:mt-0 md:block`}>
+        {v3 ? (
+          <>
+            <search className="mb-3 block">
+              <label htmlFor={searchId} className="sr-only">
+                {t("settings.search.label")}
+              </label>
+              <input
+                id={searchId}
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder={t("settings.search.placeholder")}
+                autoComplete="off"
+                className="focus-ring min-h-11 w-full rounded-control border border-hairline-control bg-surface-panel px-3 text-role-body text-ink placeholder-ink-3"
+              />
+            </search>
+            {matching.size === 0 && (
+              <p role="status" className="px-3 text-role-caption text-ink-2">
+                {t("settings.search.none")}
+              </p>
+            )}
+            {SETTINGS_V3_GROUPS.map((group) => {
+              const ids = group.sections.filter((id) => offered.includes(id) && matching.has(id));
+              if (ids.length === 0) return null;
+              const headingId = `settings-group-${group.id}`;
+              return (
+                <div key={group.id} className="mb-3 last:mb-0">
+                  <p
+                    id={headingId}
+                    className="px-3 pb-1 pt-2 text-role-caption font-semibold uppercase tracking-wider text-ink-3"
+                  >
+                    {t(group.labelKey)}
+                  </p>
+                  <ul aria-labelledby={headingId} className="space-y-1">
+                    {ids.map(link)}
+                  </ul>
+                </div>
+              );
+            })}
+          </>
+        ) : (
+          <ul className="space-y-1">
+            {SETTINGS_SECTIONS.filter((section) => offered.includes(section.id)).map((section) =>
+              link(section.id),
+            )}
+          </ul>
+        )}
+      </div>
     </nav>
   );
 }

@@ -19,7 +19,7 @@
  */
 
 import Link from "next/link";
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import { AiAllowanceBanner } from "../../components/ai-allowance-banner";
 import { AlertHealthBanner } from "../../components/alert-health-banner";
 import { TrialEndingBanner } from "../../components/trial-ending-banner";
@@ -49,9 +49,15 @@ interface PhoneTodayProps {
   accounts: ConnectedAccountsState;
   /** Below 360px: one-line next event, icon-only Later, no lower sections. */
   compact: boolean;
+  /**
+   * SHELL_V3 (shell-ia.md §4.3 phone): Needs you right under the PUSH cards,
+   * and the Brief in place of the Assistant card. Reply deadlines and account
+   * problems are rows of Needs you then, so their own blocks step aside.
+   */
+  v3?: { needsYou: ReactNode; brief: ReactNode };
 }
 
-export function PhoneToday({ time, accounts, compact }: PhoneTodayProps) {
+export function PhoneToday({ time, accounts, compact, v3 }: PhoneTodayProps) {
   const { t } = useT();
   const { user } = useAuth();
   const mail = useLaneMail("PUSH", true);
@@ -73,8 +79,8 @@ export function PhoneToday({ time, accounts, compact }: PhoneTodayProps) {
         {meter && <InterruptMeter meter={meter} />}
         {!calendar.failed && <NextEvents events={calendar.events} time={time} compact={compact} />}
       </header>
-      <CustomerReplies time={time} accounts={accounts.accounts} />
-      <AccountAttention accounts={accounts} time={time} />
+      {!v3 && <CustomerReplies time={time} accounts={accounts.accounts} />}
+      {!v3 && <AccountAttention accounts={accounts} time={time} />}
       <AlertHealthBanner place="today" />
       <AiAllowanceBanner />
       <TrialEndingBanner />
@@ -104,6 +110,7 @@ export function PhoneToday({ time, accounts, compact }: PhoneTodayProps) {
           )}
         </section>
       )}
+      {v3?.needsYou}
       <HeldBackGroup time={time} idPrefix="brief-held" />
       <QuietLine />
       {compact ? (
@@ -119,7 +126,7 @@ export function PhoneToday({ time, accounts, compact }: PhoneTodayProps) {
           <LaneBlock lane="MEETING" accounts={accounts.accounts} time={time} />
           <CalendarColumn time={time} className="order-3" />
           {filesEnabled(user) && <RecentFilesBlock timeZone={time.timeZone} className="order-6" />}
-          <AssistantColumn className="order-7" />
+          {v3 ? <div className="order-7">{v3.brief}</div> : <AssistantColumn className="order-7" />}
         </div>
       )}
     </div>

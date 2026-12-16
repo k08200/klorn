@@ -20,6 +20,7 @@ import type {
 } from "./calendar-providers/types.js";
 import {
   type CalendarEventFields,
+  PRIMARY_CALENDAR_REF_ID,
   upsertGoogleEventRow,
   upsertLinkedEventRow,
 } from "./calendar-rows.js";
@@ -214,7 +215,11 @@ export async function syncLinkedCalendarWindow(
       userId,
       linkedAccountId,
       row.externalId,
-      row.fields,
+      // A Google session lists the account's own calendar (google.ts lists
+      // PRIMARY_CALENDAR_ID); other providers do not name calendars this way.
+      session.provider === "GOOGLE"
+        ? { ...row.fields, calendarId: PRIMARY_CALENDAR_REF_ID }
+        : row.fields,
       row.calendarKey,
     );
   }

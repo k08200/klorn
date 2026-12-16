@@ -8,6 +8,8 @@ import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import AuthGuard from "../../../components/auth-guard";
 import { BlockSenderSheet } from "../../../components/block-sender-sheet";
 import { useConfirm } from "../../../components/confirm-dialog";
+import { holdSend } from "../../../components/mail/held-send-store";
+import { isHeldSend, mailV3On, replyFromSuggestion } from "../../../components/mail/mail-v3-model";
 import MailHtmlBody from "../../../components/mail-html-body";
 import { ProFeatureNotice, ProTeaser } from "../../../components/pro-feature-notice";
 import { ProTrialOffer } from "../../../components/pro-trial-offer";
@@ -247,6 +249,9 @@ function EmailDetailView() {
   // explicit `true` keeps the legacy reader below exactly as it was.
   const authUser = useAuth().user;
   const mailV2 = authUser?.mailV2 === true;
+  // MAIL_V3 (redesign 2026-12, mail.md §12 W3–W4): the reader's Brief, and a
+  // held reply handed to the undo-send toast. Off: exactly the v2 reader.
+  const mailV3 = mailV3On(authUser);
   // MAIL_CLEANUP (mail-cleanup-actions PR3): the v2 reader's Done, Delete and
   // spam entries run on the action service, and its undo is the batch's. Off,
   // or in the legacy reader: today's routes, untouched.
@@ -532,10 +537,15 @@ function EmailDetailView() {
     try {
       // Names the mail it answers, so the API records the reply (reply-draft-send.ts).
       const request = replyDraftSendRequest(email.id, draft);
-      await apiFetch(request.path, {
+      const result = await apiFetch<unknown>(request.path, {
         method: "POST",
         body: JSON.stringify(request.body),
       });
+      // MAIL_V3 undo send: the API held it (202); Undo puts the draft back.
+      if (mailV3 && isHeldSend(result)) {
+        const sent = draft;
+        holdSend(result, { subject: sent.subject || null, restore: () => setDraft(sent) });
+      }
       setDraft(null);
       setReplySentCount((count) => count + 1);
       void hapticSuccess();
@@ -1026,6 +1036,17 @@ function EmailDetailView() {
           }}
           drafting={drafting}
           replySentCount={replySentCount}
+          v3={
+            mailV3 && email
+              ? {
+                  onUseReply: (text) => {
+                    setDraft({ ...replyFromSuggestion(email, text), candidateProfile: null });
+                    setGmailDraftUrl(null);
+                    focusReplyEntry();
+                  },
+                }
+              : null
+          }
           onArchive={() => void doneFromV2Reader()}
           onDelete={deleteEmailNow}
           mailEntries={

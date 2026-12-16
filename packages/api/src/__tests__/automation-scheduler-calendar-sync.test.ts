@@ -387,6 +387,8 @@ describe("scheduler calendar step — primary calendar", () => {
       attendeeCount: null,
       startTime: new Date("2026-10-02T00:00:00.000Z"),
       endTime: new Date("2026-10-02T01:00:00.000Z"),
+      // The calendar it was read from (CalendarEvent.calendarId): the account's own.
+      calendarId: "primary",
     });
     expect(rows[1]?.create).toEqual({
       userId: USER,
@@ -403,10 +405,16 @@ describe("scheduler calendar step — primary calendar", () => {
       attendeeCount: null,
       startTime: new Date("2026-10-03"),
       endTime: new Date("2026-10-04"),
+      calendarId: "primary",
     });
-    // The update path never touches googleId and re-stamps provider/externalId.
+    // The update path never touches googleId and re-stamps provider/externalId
+    // and the calendar.
     expect(rows[0]?.update).not.toHaveProperty("googleId");
-    expect(rows[0]?.update).toMatchObject({ provider: "GOOGLE", externalId: "g-timed" });
+    expect(rows[0]?.update).toMatchObject({
+      provider: "GOOGLE",
+      externalId: "g-timed",
+      calendarId: "primary",
+    });
   });
 
   it("stores only an https meetingLink: an unsafe one is written as null on create and on update", async () => {

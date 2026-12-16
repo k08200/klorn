@@ -36,6 +36,13 @@
 
 import type { EmailListItem, EmailThreadRow, LiveTier } from "@klorn/contract";
 import { useEffect, useRef, useState } from "react";
+import { MailRowV3 } from "../../../components/mail/mail-row-v3";
+import {
+  type AccountChipInfo,
+  chipFor,
+  type RowDensity,
+  showsAccountChip,
+} from "../../../components/mail/mail-v3-model";
 import { useToast } from "../../../components/toast";
 import Button from "../../../components/ui/button";
 import EmptyState from "../../../components/ui/empty-state";
@@ -114,6 +121,13 @@ interface MailRowsProps {
   /** MAIL_CLEANUP (PR3): a row's clean-up entries; absent with the flags off. */
   entriesFor?: (email: EmailListItem) => readonly MailEntry[];
   onEntry?: (entry: MailEntry, email: EmailListItem) => void;
+  /** MAIL_V3 (mail.md §7.1): the row density and the account chips; absent while off. */
+  v3?: RowsV3 | null;
+}
+
+export interface RowsV3 {
+  density: RowDensity;
+  chips: readonly AccountChipInfo[];
 }
 
 interface RowPickProps {
@@ -271,6 +285,100 @@ function RowActions(props: RowActionsProps) {
 }
 
 /**
+ * MAIL_V3 hover actions (mail.md §7.1): four — Done · Later · Lane ▾ · ⋯ —
+ * each named with its key. The read toggle, the other reminders and the
+ * clean-up entries live in ⋯; nothing the v2 overlay offered is lost.
+ */
+function RowActionsV3(props: RowActionsProps & { laterBlocked: string | null }) {
+  const {
+    email,
+    plan,
+    busy,
+    archiveBlocked,
+    laterBlocked,
+    menuSide,
+    entries,
+    entriesBlocked,
+    ...on
+  } = props;
+  const { t } = useT();
+  const readKey = email.isRead ? "mailV2.row.markUnread" : "mailV2.row.markRead";
+  return (
+    <>
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label={t("mailV2.reader.done")}
+        title={archiveBlocked ?? t("mailV3.row.doneHint")}
+        disabled={busy || archiveBlocked !== null}
+        onClick={on.onArchive}
+      >
+        <ArchiveIcon />
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label={t("mailV2.reader.later")}
+        title={laterBlocked ?? t("mailV2.reader.later")}
+        disabled={busy || laterBlocked !== null}
+        onClick={() => on.onRemind(QUICK_LATER)}
+      >
+        <ClockIcon />
+      </Button>
+      <Menu
+        label={t("mailV2.reader.moveTo")}
+        variant="icon"
+        align="end"
+        side={menuSide}
+        disabled={busy}
+        sections={[laneMenuSection(email, plan, t, on.onMoveLane)]}
+      >
+        <LanesIcon />
+      </Menu>
+      <Menu
+        label={t("mailV3.row.more")}
+        variant="icon"
+        align="end"
+        side={menuSide}
+        disabled={busy}
+        sections={[
+          {
+            id: "read",
+            items: [{ id: "read", label: t(readKey), onSelect: () => on.onSetRead(!email.isRead) }],
+          },
+          {
+            id: "remind",
+            heading: t("mailV2.list.remind"),
+            items: REMINDER_KEYS.map((key) => ({
+              id: key,
+              label: t(REMINDER_LABEL_KEYS[key]),
+              disabled: laterBlocked !== null,
+              onSelect: () => on.onRemind(key),
+            })),
+          },
+          ...(entries.length > 0 && on.onEntry
+            ? [
+                {
+                  id: "cleanup",
+                  heading: entriesBlocked ?? undefined,
+                  items: entries.map((entry) => ({
+                    id: entry.id,
+                    label: t(entry.labelKey),
+                    disabled: entriesBlocked !== null,
+                    onSelect: () => on.onEntry?.(entry),
+                  })),
+                },
+              ]
+            : []),
+        ]}
+      >
+        <MoreIcon />
+      </Menu>
+    </>
+  );
+}
+
+/**
  * A touch screen's way to every row action (hover: none, where the overlay
  * never shows): one 44px button, named for the mail, that opens the row's
  * action sheet (row-action-sheet.tsx).
@@ -334,6 +442,35 @@ function MailRowItem(props: MailRowItemProps) {
     needsReconnect: account?.needsReconnect === true,
   });
   const entriesBlocked = entriesBlockedKey ? t(entriesBlockedKey) : null;
+  const href = `/email/${email.id}?markRead=false&queue=${readerQueue(view.filter)}`;
+  const leading = props.readOnly ? undefined : (
+    <RowPick
+      label={t("mailV2.list.select", { subject })}
+      picked={picked}
+      onPick={(range) => props.onPick(email, range)}
+    />
+  );
+  const touchActions =
+    props.readOnly || selecting ? undefined : (
+      <TouchActions
+        subject={subject}
+        onOpen={() =>
+          props.onActions({
+            email,
+            subject,
+            blocked: { archive: archiveBlocked, later: laterBlocked, lanes: laneBlocked },
+            entries,
+            entriesBlocked,
+          })
+        }
+      />
+    );
+  // MAIL_V3: the compact / default rows; the phone's comfortable row stays MB1's brief row.
+  const v3Row = props.v3 && props.v3.density !== "comfortable" ? props.v3.density : null;
+  const chip =
+    props.v3 && showsAccountChip(props.v3.chips)
+      ? chipFor(email.linkedInboxAccountId, props.v3.chips)
+      : null;
   return (
     <li {...{ [TRIAGE_ROW_ATTR]: email.id }}>
       {picked && <span className="sr-only">{t("mailV2.bulk.rowSelected")}</span>}
@@ -352,71 +489,95 @@ function MailRowItem(props: MailRowItemProps) {
         }}
         onBlocked={(_direction, reason) => toast(reason, "info")}
       >
-        <MailRow
-          variant="brief"
-          sender={senderName(email.from)}
-          subject={subject}
-          snippet={email.snippet ?? undefined}
-          why={why}
-          threadCount={email.threadCount}
-          lane={email.tier}
-          time={formatRowTime(email.date, time.now, time.locale, time.timeZone)}
-          timeIso={email.date}
-          tier={rowLane(view, email.tier)}
-          compact={props.compact}
-          // No AttentionItem yet: the mail is listed, but no lane is claimed.
-          tierPending={email.tier === null ? t("mailV2.row.sorting") : undefined}
-          source={account ? { provider: account.provider, nickname: account.nickname } : null}
-          unread={!email.isRead}
-          hasAttachment={email.attachmentCount > 0}
-          selected={cursor}
-          href={`/email/${email.id}?markRead=false&queue=${readerQueue(view.filter)}`}
-          className={!cursor && picked ? PICKED_CLASS : ""}
-          leading={
-            props.readOnly ? undefined : (
-              <RowPick
-                label={t("mailV2.list.select", { subject })}
-                picked={picked}
-                onPick={(range) => props.onPick(email, range)}
-              />
-            )
-          }
-          leadingPinned={selecting}
-          actions={
-            props.readOnly ? undefined : (
-              <RowActions
-                email={email}
-                plan={plan}
-                busy={props.busy}
-                archiveBlocked={archiveBlocked}
-                onArchive={() => props.onArchive(email)}
-                onSetRead={(isRead) => props.onSetRead(email, isRead)}
-                onRemind={(key) => props.onRemind(email, key)}
-                onMoveLane={(tier) => props.onMoveLane(email, tier)}
-                menuSide={menuSide}
-                entries={entries}
-                entriesBlocked={entriesBlocked}
-                onEntry={props.onEntry && ((entry) => props.onEntry?.(entry, email))}
-              />
-            )
-          }
-          touchActions={
-            props.readOnly || selecting ? undefined : (
-              <TouchActions
-                subject={subject}
-                onOpen={() =>
-                  props.onActions({
-                    email,
-                    subject,
-                    blocked: { archive: archiveBlocked, later: laterBlocked, lanes: laneBlocked },
-                    entries,
-                    entriesBlocked,
-                  })
-                }
-              />
-            )
-          }
-        />
+        {v3Row ? (
+          <MailRowV3
+            density={v3Row}
+            sender={senderName(email.from)}
+            subject={subject}
+            snippet={email.snippet}
+            why={why}
+            threadCount={email.threadCount}
+            time={formatRowTime(email.date, time.now, time.locale, time.timeZone)}
+            timeIso={email.date}
+            tier={rowLane(view, email.tier)}
+            tierPending={email.tier === null ? t("mailV2.row.sorting") : undefined}
+            account={chip}
+            unread={!email.isRead}
+            hasAttachment={email.attachmentCount > 0}
+            selected={cursor}
+            href={href}
+            className={!cursor && picked ? PICKED_CLASS : ""}
+            leading={leading}
+            leadingPinned={selecting}
+            actions={
+              props.readOnly ? undefined : (
+                <RowActionsV3
+                  email={email}
+                  plan={plan}
+                  busy={props.busy}
+                  archiveBlocked={archiveBlocked}
+                  laterBlocked={laterBlocked}
+                  onArchive={() => props.onArchive(email)}
+                  onSetRead={(isRead) => props.onSetRead(email, isRead)}
+                  onRemind={(key) => props.onRemind(email, key)}
+                  onMoveLane={(tier) => props.onMoveLane(email, tier)}
+                  menuSide={menuSide}
+                  entries={entries}
+                  entriesBlocked={entriesBlocked}
+                  onEntry={props.onEntry && ((entry) => props.onEntry?.(entry, email))}
+                />
+              )
+            }
+            touchActions={touchActions}
+          />
+        ) : (
+          <MailRow
+            variant="brief"
+            sender={senderName(email.from)}
+            subject={subject}
+            snippet={email.snippet ?? undefined}
+            why={why}
+            threadCount={email.threadCount}
+            lane={email.tier}
+            time={formatRowTime(email.date, time.now, time.locale, time.timeZone)}
+            timeIso={email.date}
+            tier={rowLane(view, email.tier)}
+            compact={props.compact}
+            // No AttentionItem yet: the mail is listed, but no lane is claimed.
+            tierPending={email.tier === null ? t("mailV2.row.sorting") : undefined}
+            source={
+              account
+                ? { provider: account.provider, nickname: chip?.short ?? account.nickname }
+                : null
+            }
+            unread={!email.isRead}
+            hasAttachment={email.attachmentCount > 0}
+            selected={cursor}
+            href={href}
+            className={!cursor && picked ? PICKED_CLASS : ""}
+            leading={leading}
+            leadingPinned={selecting}
+            actions={
+              props.readOnly ? undefined : (
+                <RowActions
+                  email={email}
+                  plan={plan}
+                  busy={props.busy}
+                  archiveBlocked={archiveBlocked}
+                  onArchive={() => props.onArchive(email)}
+                  onSetRead={(isRead) => props.onSetRead(email, isRead)}
+                  onRemind={(key) => props.onRemind(email, key)}
+                  onMoveLane={(tier) => props.onMoveLane(email, tier)}
+                  menuSide={menuSide}
+                  entries={entries}
+                  entriesBlocked={entriesBlocked}
+                  onEntry={props.onEntry && ((entry) => props.onEntry?.(entry, email))}
+                />
+              )
+            }
+            touchActions={touchActions}
+          />
+        )}
       </SwipeRow>
     </li>
   );
@@ -531,7 +692,16 @@ const EMPTY_COPY: Record<LaneView, { title: string; body: string }> = {
  * Nothing in this view. A narrowed view says so and offers the way out; a
  * plain lane gets day-one copy: what will show up here, not that it is missing.
  */
-export function MailListEmpty({ view, onClear }: { view: ListView; onClear: () => void }) {
+export function MailListEmpty({
+  view,
+  onClear,
+  next,
+}: {
+  view: ListView;
+  onClear: () => void;
+  /** MAIL_V3 (MD-1, §7.8): the next lane with mail in it — "Next: MEETING · 1". */
+  next?: { label: string; onGo: () => void } | null;
+}) {
   const { t } = useT();
   if (isNarrowed(view)) {
     return (
@@ -551,6 +721,7 @@ export function MailListEmpty({ view, onClear }: { view: ListView; onClear: () =
       icon={<InboxIcon />}
       title={t(copy.title)}
       description={t(copy.body)}
+      primaryAction={next ? { label: next.label, onClick: next.onGo } : undefined}
     />
   );
 }
