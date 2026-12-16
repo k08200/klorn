@@ -29,6 +29,22 @@ interface UseListTriageOptions {
   canUndo: boolean;
   compose: () => void;
   focusSearch: () => void;
+  /**
+   * MAIL_V3 keys (mail.md §12 W5, platform §6.2), each mounted only when
+   * passed: `h` Later, `u` read toggle, `#` / Delete, `!` spam, `[` / `]`
+   * lane filter, and the palette's "Ask about this". Absent = the key does
+   * not exist here (the `?` sheet and the palette never list it).
+   */
+  extra?: ListTriageExtra;
+}
+
+export interface ListTriageExtra {
+  later?: (email: EmailListItem) => void;
+  setRead?: (email: EmailListItem, isRead: boolean) => void;
+  deleteMail?: (email: EmailListItem) => void;
+  spam?: (email: EmailListItem) => void;
+  askAbout?: (email: EmailListItem) => void;
+  cycleLane?: (direction: 1 | -1) => void;
 }
 
 /** Marks the desktop row the cursor is on; used to scroll it into view. */
@@ -105,6 +121,31 @@ export function useListTriage(options: UseListTriageOptions): {
     ]),
   );
 
+  const extra = options.extra ?? {};
+  // Changing mail needs the same rule as Done: demo data and a running action refuse.
+  const onCurrentChange = (run: (email: EmailListItem) => void): HotkeyHandler => ({
+    run: () => {
+      if (current) run(current);
+    },
+    disabledReason: () => noCursor() ?? (current ? options.archiveBlockedReason(current) : null),
+  });
+  const { later, setRead, deleteMail, spam, askAbout, cycleLane } = extra;
+  const extraHandlers: Record<string, HotkeyHandler> = {
+    ...(later ? { "mail.later": onCurrentChange(later) } : {}),
+    ...(setRead
+      ? { "mail.toggleRead": onCurrentChange((email) => setRead(email, !email.isRead)) }
+      : {}),
+    ...(deleteMail ? { "mail.delete": onCurrentChange(deleteMail) } : {}),
+    ...(spam ? { "mail.spam": onCurrentChange(spam) } : {}),
+    ...(askAbout ? { "assistant.askAbout": onCurrent(askAbout) } : {}),
+    ...(cycleLane
+      ? {
+          "lane.filter.prev": { run: () => cycleLane(-1) },
+          "lane.filter.next": { run: () => cycleLane(1) },
+        }
+      : {}),
+  };
+
   useHotkeys(
     "mail-list",
     {
@@ -142,6 +183,7 @@ export function useListTriage(options: UseListTriageOptions): {
       "mail.compose": { run: options.compose },
       "mail.search": { run: options.focusSearch },
       ...laneHandlers,
+      ...extraHandlers,
     },
     active,
   );

@@ -17,6 +17,8 @@
 
 import { type KeyboardEvent, type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useT } from "../../../lib/i18n";
+import { ContextMenu } from "../../ui/context-menu";
+import type { MenuSection } from "../../ui/menu";
 import { EventBlock } from "../event-block";
 import { formatHhMm, noonOfKey } from "../zoned-time";
 import {
@@ -58,6 +60,11 @@ export interface TimeGridProps<E extends GridEvent> {
   onNudge?: (event: E, deltaMin: number) => void;
   /** Weekday + date headers link to the day view. */
   onOpenDay?: (dayKey: string) => void;
+  /**
+   * An event's right-click / Shift+F10 menu (mail.md §12 W6, platform §5);
+   * null or absent = the browser's own menu, as before.
+   */
+  contextMenu?: (event: E) => { label: string; sections: MenuSection[] } | null;
 }
 
 interface DragState {
@@ -81,6 +88,7 @@ export function TimeGrid<E extends GridEvent>({
   onCreate,
   onNudge,
   onOpenDay,
+  contextMenu,
 }: TimeGridProps<E>) {
   const { t, locale } = useT();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -318,7 +326,8 @@ export function TimeGrid<E extends GridEvent>({
               {positioned.map((p) => {
                 const width = 100 / p.columns;
                 const heightPx = p.height * PX_PER_MINUTE - 2;
-                return (
+                const menu = contextMenu?.(p.event) ?? null;
+                const block = (
                   <EventBlock
                     key={`${p.event.id}:${day}`}
                     buttonRef={(el) => {
@@ -347,6 +356,20 @@ export function TimeGrid<E extends GridEvent>({
                     draftLabel={t("calendar.v2.draft")}
                     readOnlyLabel={t("calendar.v2.readOnly")}
                   />
+                );
+                // `contents`: the menu's wrapper adds no box, so the block keeps
+                // its absolute place in the day column.
+                return menu ? (
+                  <ContextMenu
+                    key={`${p.event.id}:${day}`}
+                    label={menu.label}
+                    sections={menu.sections}
+                    className="contents"
+                  >
+                    {block}
+                  </ContextMenu>
+                ) : (
+                  block
                 );
               })}
               {nowAt !== null && (
