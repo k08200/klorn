@@ -260,6 +260,8 @@ export const zh: Messages = {
   "reader.empty": "这封邮件没有正文。",
   "reader.attachments.label": "附件",
   "reader.attachments.open": "打开 {name}",
+  "reader.attachments.share": "共享或保存 {name}",
+  "reader.attachments.loading": "正在打开…",
   "reader.attachments.summary": "摘要：{summary}",
   "reader.attachments.failed": "无法打开此文件，请重试。",
   "reader.draft.title": "以您的语气写的回复",

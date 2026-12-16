@@ -268,6 +268,8 @@ export const de: Messages = {
   "reader.empty": "Diese E-Mail hat keinen Text.",
   "reader.attachments.label": "Anhänge",
   "reader.attachments.open": "{name} öffnen",
+  "reader.attachments.share": "{name} teilen oder sichern",
+  "reader.attachments.loading": "Wird geöffnet…",
   "reader.attachments.summary": "Zusammenfassung: {summary}",
   "reader.attachments.failed": "Die Datei konnte nicht geöffnet werden. Versuche es erneut.",
   "reader.draft.title": "Eine Antwort in deinem Ton",
