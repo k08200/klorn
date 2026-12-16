@@ -24,7 +24,7 @@ import {
   toProviderEvent,
 } from "./outlook-events.js";
 import { busyBlocksVia, peopleFreeBusyVia, primaryBusyVia } from "./outlook-freebusy.js";
-import { GraphRequestError } from "./outlook-graph.js";
+import { GRAPH_BASE_URL, GraphRequestError, graphRequest } from "./outlook-graph.js";
 import {
   createOutlookCalendarTokenSource,
   type OutlookCalendarTokenSource,
@@ -33,6 +33,7 @@ import {
   type CalendarProviderActions,
   CalendarReadOnlyError,
   type CalendarSession,
+  type ProviderCalendar,
 } from "./types.js";
 
 function refuseWrite(): Promise<never> {
@@ -40,6 +41,50 @@ function refuseWrite(): Promise<never> {
 }
 
 const HTTP_UNAUTHORIZED = 401;
+
+/** One calendar of GET /me/calendars, the fields asked for. */
+interface GraphCalendar {
+  id?: unknown;
+  name?: unknown;
+  hexColor?: unknown;
+  isDefaultCalendar?: unknown;
+}
+
+/** The most calendars listed for one account (Graph's page; a mailbox has far fewer). */
+const OUTLOOK_CALENDAR_PAGE = 50;
+const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+
+/**
+ * The account's calendars with their colours (calendar redesign Phase 0). The
+ * token carries Calendars.Read only, so none is writable from Klorn, whatever
+ * Graph's `canEdit` says for the mailbox owner.
+ */
+export function toOutlookCalendars(items: readonly GraphCalendar[]): ProviderCalendar[] {
+  const out: ProviderCalendar[] = [];
+  for (const item of items) {
+    if (typeof item.id !== "string" || item.id === "") continue;
+    const name = typeof item.name === "string" && item.name.trim() ? item.name : "Calendar";
+    out.push({
+      id: item.id,
+      name: name.slice(0, 200),
+      color:
+        typeof item.hexColor === "string" && HEX_COLOR.test(item.hexColor)
+          ? item.hexColor.toLowerCase()
+          : null,
+      foregroundColor: null,
+      primary: item.isDefaultCalendar === true,
+      timeZone: null,
+      writable: false,
+    });
+  }
+  return out;
+}
+
+async function listOutlookCalendars(token: string): Promise<ProviderCalendar[]> {
+  const url = `${GRAPH_BASE_URL}/me/calendars?$select=id,name,hexColor,isDefaultCalendar&$top=${OUTLOOK_CALENDAR_PAGE}`;
+  const page = await graphRequest<{ value?: GraphCalendar[] }>(token, url, { method: "GET" });
+  return toOutlookCalendars(Array.isArray(page.value) ? page.value : []);
+}
 
 /**
  * The one calendar an Outlook account lists (its default calendar), named like a
@@ -106,6 +151,9 @@ function outlookSession(tokens: OutlookCalendarTokenSource, accountEmail: string
     createEvent: refuseWrite,
     updateEvent: refuseWrite,
     deleteEvent: refuseWrite,
+    async listCalendars() {
+      return withToken(tokens, (token) => listOutlookCalendars(token));
+    },
     async busyBlocks(window) {
       return withToken(tokens, (token) => busyBlocksVia(token, accountEmail, window));
     },

@@ -20,6 +20,7 @@ import { autonomyGrantRoutes } from "./routes/autonomy-grants.js";
 import { billingRoutes } from "./routes/billing.js";
 import { caldavCalendarRoutes } from "./routes/caldav-calendar.js";
 import { calendarRoutes } from "./routes/calendar.js";
+import { calendarFreeBusyRoutes } from "./routes/calendar-freebusy.js";
 import { chatConversationRoutes } from "./routes/chat-conversations.js";
 import { chatMailActionRoutes } from "./routes/chat-mail-actions.js";
 import { chatRoutes } from "./routes/chat-pending-actions.js";
@@ -33,6 +34,7 @@ import { diagnosticsRoutes } from "./routes/diagnostics.js";
 import { driveRoutes } from "./routes/drive.js";
 import { emailRoutes } from "./routes/email.js";
 import { emailActionRoutes } from "./routes/email-actions.js";
+import { emailSchedulingRoutes } from "./routes/email-scheduling.js";
 import { emailSenderBlockRoutes } from "./routes/email-sender-blocks.js";
 import { emailSenderRoutes } from "./routes/email-senders.js";
 import { feedbackRoutes } from "./routes/feedback.js";
@@ -52,6 +54,7 @@ import { mcpOAuthGrantRoutes } from "./routes/mcp-oauth-grants.js";
 import { mcpOAuthMetadataRoutes } from "./routes/mcp-oauth-metadata.js";
 import { mcpOAuthTokenRoutes } from "./routes/mcp-oauth-token.js";
 import { memoryRoutes } from "./routes/memory.js";
+import { notificationActionRoutes } from "./routes/notification-actions.js";
 import { notificationRoutes } from "./routes/notifications.js";
 import { opsRoutes } from "./routes/ops.js";
 import { orgRoutes } from "./routes/orgs.js";
@@ -73,6 +76,7 @@ import { smsRoutes } from "./routes/sms.js";
 import { appleAuthProvider, naverAuthProvider, socialAuthRoutes } from "./routes/social-auth.js";
 import { teamRoutes } from "./routes/teams.js";
 import { telegramRoutes } from "./routes/telegram.js";
+import { todayNeedsYouRoutes } from "./routes/today-needs-you.js";
 import { tokenUsageRoutes } from "./routes/token-usage.js";
 import { vaultExportRoutes } from "./routes/vault-export.js";
 import { webhookRoutes } from "./routes/webhook.js";
@@ -108,18 +112,23 @@ export async function registerApiRoutes(app: FastifyInstance): Promise<void> {
   await app.register(linkCompleteRoutes(), { prefix: "/api/auth" });
   await app.register(briefingRoutes, { prefix: "/api/briefing" });
   await app.register(notificationRoutes, { prefix: "/api/notifications" });
+  // Toast Done / Later by a signed per-notification token (MAIL_V3, dark while off).
+  await app.register(notificationActionRoutes, { prefix: "/api/notification-actions" });
   await app.register(alertEndpointRoutes, { prefix: "/api/notifications/alert-endpoints" });
   await app.register(desktopReceiptRoutes, { prefix: "/api/notifications/desktop/receipts" });
   await app.register(opsRoutes, { prefix: "/api/ops" });
   await app.register(cronRoutes, { prefix: "/api/cron" });
   await app.register(diagnosticsRoutes, { prefix: "/api/diagnostics" });
   await app.register(inboxRoutes, { prefix: "/api/inbox" });
+  await app.register(todayNeedsYouRoutes, { prefix: "/api/today" });
   await app.register(firewallRoutes, { prefix: "/api/inbox/firewall" });
   await app.register(receiptRoutes, { prefix: "/api/inbox/receipt" });
   await app.register(playbookRoutes, { prefix: "/api/playbooks" });
   await app.register(commitmentRoutes, { prefix: "/api/commitments" });
   await app.register(feedbackRoutes, { prefix: "/api/feedback" });
   await app.register(calendarRoutes, { prefix: "/api/calendar" });
+  // Find a time (SCHEDULING_PANEL, dark while off).
+  await app.register(calendarFreeBusyRoutes, { prefix: "/api/calendar" });
   await app.register(smartActionsRoutes, { prefix: "/api/smart-actions" });
   await app.register(vaultExportRoutes, { prefix: "/api/user/me/vault" });
   await app.register(rulesDslRoutes, { prefix: "/api/email/rules/dsl" });
@@ -133,6 +142,8 @@ export async function registerApiRoutes(app: FastifyInstance): Promise<void> {
   // LIST_UNSUBSCRIBE_ALL_PROVIDERS is off (PR5).
   await app.register(emailSenderRoutes, { prefix: "/api/email/senders" });
   await app.register(emailRoutes, { prefix: "/api/email" });
+  // The mail reader's Schedule panel (SCHEDULING_PANEL, dark while off).
+  await app.register(emailSchedulingRoutes, { prefix: "/api/email" });
   await app.register(apiKeyRoutes, { prefix: "/api/keys" });
   await app.register(mcpRoutes, { prefix: "/api/mcp" });
   // Step A7: OAuth discovery documents at the API root (/.well-known/*), dark until

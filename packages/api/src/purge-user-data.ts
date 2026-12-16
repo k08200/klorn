@@ -118,6 +118,9 @@ export async function purgeUserData(tx: PurgeTx, userId: string): Promise<void> 
   // SendClaim: an in-flight smart-action Send's claim (mail id + payload hash),
   // normally gone once its receipt is written; a dead request's row stays until taken over.
   await tx.sendClaim.deleteMany(scope);
+  // HeldSend: a message held for its undo window (MAIL_V3): recipient, subject
+  // and body until it is sent, then the send outcome.
+  await tx.heldSend.deleteMany(scope);
   // ImapMovedMessage: where trash/archive parked the user's Naver and iCloud mail
   // (folder, UID, subject and Message-ID of each message).
   await tx.imapMovedMessage.deleteMany(scope);

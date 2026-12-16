@@ -27,6 +27,7 @@ import { requireAppAccess, requireEntitled } from "../billing/entitlement-guard.
 import { planHasFeature } from "../billing/stripe.js";
 import {
   bulkUnsubscribeEnabled,
+  composeV2Enabled,
   laneReadsEnabled,
   MULTI_INBOX_SYNC_ENABLED,
   providerInboxSelectorEnabled,
@@ -88,7 +89,13 @@ import { coercePlainBody, htmlToPlainText, renderableEmailHtmlFor } from "../mai
 import { getLinkedInboxClients } from "../mail/gmail.js";
 import { rehydrateHtmlBody } from "../mail/html-body-prune.js";
 import { NOT_KLORN_ADDRESS } from "../mail/klorn-mailbox.js";
+import {
+  pageMailSearchIds,
+  parseMailQuery,
+  resolveAccountOperators,
+} from "../mail/mail-local-search.js";
 import { hasAnyMailSource } from "../mail/mail-source.js";
+import { MAIL_V3_FLAGS, mailV3OpenTo } from "../mail/mail-v3-flag.js";
 import { getMeetingContext } from "../mail/meeting-context.js";
 import { needsReplyReasonText } from "../mail/needs-reply-reason-strings.js";
 import {
@@ -114,14 +121,18 @@ import { createTask } from "../pim/tasks.js";
 import { publicFailure } from "../public-failure.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { toShippedLanguage } from "../shipped-languages.js";
+import { cohortGate } from "./cohort-gate.js";
 import { registerEmailAttachmentsRoutes } from "./email-attachments.js";
 import { registerEmailBulkRoutes } from "./email-bulk.js";
 import { registerEmailCandidatesRoutes } from "./email-candidates.js";
 import { registerEmailFeedbackRoutes } from "./email-feedback.js";
+import { emailForwardRoutes } from "./email-forward.js";
 import { registerEmailLaneRoutes } from "./email-lanes.js";
 import { registerEmailLaterRoutes } from "./email-later.js";
 import { registerEmailMailboxRoutes } from "./email-mailbox.js";
 import { registerEmailMutationsRoutes } from "./email-mutations.js";
+import { registerEmailOutboxRoutes } from "./email-outbox.js";
+import { emailRecipientsRoutes } from "./email-recipients.js";
 import { registerEmailRepliesRoutes } from "./email-replies.js";
 import { registerEmailRulesRoutes } from "./email-rules.js";
 import { registerEmailSenderLabelRoutes } from "./email-sender-labels.js";
@@ -673,6 +684,25 @@ export function serializeReplyFeedback(row: {
   };
 }
 
+/** Longest account label (A2): it is a chip, not a sentence. */
+export const INBOX_LABEL_MAX_CHARS = 24;
+
+/**
+ * An account label as stored: trimmed, inner whitespace runs collapsed, at
+ * most 24 characters, no control characters. null / "" / spaces clear it
+ * (null); undefined = refused.
+ */
+export function parseInboxLabel(value: unknown): string | null | undefined {
+  if (value === null) return null;
+  if (typeof value !== "string") return undefined;
+  const label = value.replace(/\s+/g, " ").trim();
+  if (label === "") return null;
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: rejecting them is the point
+  if (/[\u0000-\u001f\u007f]/.test(label)) return undefined;
+  if ([...label].length > INBOX_LABEL_MAX_CHARS) return undefined;
+  return label;
+}
+
 export function safeAttachmentFilename(filename: string): string {
   const trimmed = filename.replace(/[\r\n"]/g, "_").trim();
   return trimmed || "attachment";
@@ -684,6 +714,10 @@ const listEmailsQuerySchema = {
   properties: {
     filter: { type: "string", maxLength: 500 },
     search: { type: "string", maxLength: 500 },
+    // MAIL_V3 (A4): a search with operators (mail-local-search.ts, list
+    // operators on). Ignored while MAIL_V3 is closed to the caller, as an
+    // undeclared param was; `search=` keeps working either way.
+    q: { type: "string", maxLength: 500 },
     category: { type: "string", maxLength: 500 },
     page: { type: "string", maxLength: 500 },
     inbox: { type: "string", maxLength: 500 },
@@ -766,6 +800,8 @@ export async function emailRoutes(app: FastifyInstance) {
   await registerEmailAttachmentsRoutes(app);
   await registerEmailRepliesRoutes(app);
   await registerEmailMutationsRoutes(app);
+  // Undo send (MAIL_V3): cancel / status of a held send and the delay setting.
+  registerEmailOutboxRoutes(app);
   registerEmailMailboxRoutes(app);
   registerEmailSenderLabelRoutes(app);
   registerEmailWaitingRoutes(app);
@@ -775,6 +811,9 @@ export async function emailRoutes(app: FastifyInstance) {
   // A child plugin (not a register* call) so its dark-route gate wraps only
   // these routes; it inherits the auth + app-access hooks above.
   await app.register(emailSubscriptionsRoutes({ gate: bulkUnsubscribeEnabled }));
+  // Recipient autocomplete (COMPOSE_V2): its own child plugin for the same reason.
+  await app.register(emailRecipientsRoutes({ gate: composeV2Enabled }));
+  await app.register(emailForwardRoutes({ gate: composeV2Enabled }));
 
   // ─── Sync & List Emails ───────────────────────────────────────────────
   // GET /api/email?filter=unread|urgent|reply-needed|attachments|candidates&search=keyword&category=billing&page=1
@@ -787,10 +826,13 @@ export async function emailRoutes(app: FastifyInstance) {
       preHandler: laneThreadsUserLimit(app),
     },
     async (request, reply): Promise<EmailListResponse> => {
-      const { filter, search, category, page, inbox, tier, hideHandled, threads, window } =
+      const { filter, search, q, category, page, inbox, tier, hideHandled, threads, window } =
         request.query as {
           filter?: string;
           search?: string;
+          // MAIL_V3: a search with operators (from: to: subject: is: has:attachment
+          // account: lane: after: before: newer_than: older_than: "phrases").
+          q?: string;
           category?: string;
           page?: string;
           // Multi-account: "all"/absent = every inbox, "primary" = the user's own
@@ -850,6 +892,25 @@ export async function emailRoutes(app: FastifyInstance) {
           ? heldTodayCutoff(rankedAt, (await budgetDayFor(uid, rankedAt)).zone)
           : undefined;
       const groupByThread = Boolean(lane) && (threads === "1" || threads === "true");
+      // MAIL_V3 search (A4): its own page over every lane, so the lane-page
+      // params are refused next to it rather than silently dropped — the
+      // operators (lane:, is:unread, has:attachment, account:) say the same.
+      const searchQuery = q !== undefined && q.trim() !== "" && mailV3OpenTo(uid) ? q : undefined;
+      if (
+        searchQuery !== undefined &&
+        (tier !== undefined ||
+          window !== undefined ||
+          hideHandledRows ||
+          (threads !== undefined && threads !== "0" && threads !== "false") ||
+          search ||
+          filter ||
+          category)
+      ) {
+        return reply.code(400).send({
+          error:
+            "q cannot be combined with tier, window, threads, hideHandled, search, filter or category; use lane:, is:unread or has:attachment inside q.",
+        } as never);
+      }
       // Grouping pages through the SQL lane view (ALL included), so it takes the
       // filters that view can apply — candidates is refused, not silently dropped.
       if (groupByThread && !isLanePageFilter(filter)) {
@@ -1006,16 +1067,40 @@ export async function emailRoutes(app: FastifyInstance) {
         const byId = new Map(rows.map((row) => [row.id, row]));
         return [page.rows.flatMap((row) => byId.get(row.id) ?? []), page.total];
       };
+      // MAIL_V3 search page: ids from the operator query, then the rows by id
+      // in its order. Operators it did not understand ride back as `searchIgnored`.
+      let searchIgnored: string[] | undefined;
+      const searchPage = async (query: string): Promise<[EmailMessage[], number]> => {
+        const parsed = parseMailQuery(query, new Date(), { listOperators: true });
+        searchIgnored = parsed.ignored;
+        const page = await pageMailSearchIds({
+          userId: uid,
+          parsed,
+          accounts:
+            parsed.accounts.length > 0 ? await resolveAccountOperators(uid, parsed.accounts) : null,
+          inbox: await resolveInboxScope(uid, inbox),
+          skip: (pageNum - 1) * pageSize,
+          take: pageSize,
+        });
+        if (page.ids.length === 0) return [[], page.total];
+        const rows = await prisma.emailMessage.findMany({
+          where: { userId: uid, id: { in: page.ids } },
+        });
+        const byId = new Map(rows.map((row) => [row.id, row]));
+        return [page.ids.flatMap((id) => byId.get(id) ?? []), page.total];
+      };
       let pageResult: [[EmailMessage[], number], number];
       try {
         pageResult = await Promise.all([
-          groupByThread && lane
-            ? threadPage(lane)
-            : laneOnly
-              ? lanePage(laneOnly)
-              : hideHandledRows
-                ? lanePage("ALL")
-                : listPage(),
+          searchQuery !== undefined
+            ? searchPage(searchQuery)
+            : groupByThread && lane
+              ? threadPage(lane)
+              : laneOnly
+                ? lanePage(laneOnly)
+                : hideHandledRows
+                  ? lanePage("ALL")
+                  : listPage(),
           prisma.emailMessage.count({ where: { userId: uid, isRead: false } }),
         ]);
       } catch (err) {
@@ -1127,7 +1212,14 @@ export async function emailRoutes(app: FastifyInstance) {
 
       // v3 blocks ride lane pages only (the contract); the plain list is unchanged.
       if (!rankedAt || !lane) {
-        return { emails: mapped, source: "gmail", total, unread: unreadCount, page: pageNum };
+        return {
+          emails: mapped,
+          source: "gmail",
+          total,
+          unread: unreadCount,
+          page: pageNum,
+          ...(searchIgnored ? { searchIgnored } : {}),
+        };
       }
       const v3 = await v3ListFields(uid, inbox, mapped, {
         rankedAt,
@@ -1699,6 +1791,7 @@ export async function emailRoutes(app: FastifyInstance) {
       select: {
         email: true,
         primaryInboxPurpose: true,
+        primaryInboxLabel: true,
         companyDomains: true,
         triagePriorities: true,
       },
@@ -1719,7 +1812,14 @@ export async function emailRoutes(app: FastifyInstance) {
       where: providerInboxSelectorEnabled()
         ? { userId: uid, ...NOT_KLORN_ADDRESS }
         : { userId: uid, provider: "GOOGLE" },
-      select: { id: true, email: true, needsReconnect: true, provider: true, purpose: true },
+      select: {
+        id: true,
+        email: true,
+        needsReconnect: true,
+        provider: true,
+        purpose: true,
+        label: true,
+      },
       orderBy: { email: "asc" },
     });
     // A pre-guard row that mirrors the primary address (user OAuth-linked
@@ -1738,6 +1838,8 @@ export async function emailRoutes(app: FastifyInstance) {
           needsReconnect: Boolean(googleToken) && !googleToken?.refreshToken,
           provider: "GOOGLE" as const,
           purpose: asPurpose(user?.primaryInboxPurpose),
+          // The user's own name for the account (A2); null = show the address.
+          label: user?.primaryInboxLabel ?? null,
         },
         ...distinctLinked.map((l) => ({
           id: l.id,
@@ -1745,6 +1847,7 @@ export async function emailRoutes(app: FastifyInstance) {
           kind: "linked" as const,
           needsReconnect: l.needsReconnect,
           purpose: asPurpose(l.purpose),
+          label: l.label ?? null,
           // No cast on purpose: the Prisma enum and the contract union are the
           // same six values today, and this assignment is what fails the
           // build the day a migration adds a provider the contract lacks.
@@ -1791,6 +1894,38 @@ export async function emailRoutes(app: FastifyInstance) {
       return reply.code(404).send({ success: false, error: "Unknown inbox" });
     }
     return { success: true };
+  });
+
+  // PATCH /api/email/inboxes/label {inbox, label} (MAIL_V3, A2) — the user's
+  // own short name for a mailbox ("Work", "Home"), shown on the account chip.
+  // `inbox` is "primary" or one of the caller's linked inbox ids (another
+  // user's id is 404, never a cross-user write); `label` is trimmed, at most
+  // 24 characters, no control characters; null or "" clears it.
+  app.patch("/inboxes/label", { preHandler: cohortGate(MAIL_V3_FLAGS) }, async (request, reply) => {
+    const uid = getUserId(request);
+    const { inbox, label } = (request.body ?? {}) as { inbox?: unknown; label?: unknown };
+    if (typeof inbox !== "string" || !inbox.trim() || inbox.length > 128) {
+      return reply.code(400).send({ success: false, error: "inbox is required" });
+    }
+    const parsed = parseInboxLabel(label);
+    if (parsed === undefined) {
+      return reply.code(400).send({
+        success: false,
+        error: `label must be text of at most ${INBOX_LABEL_MAX_CHARS} characters, or null.`,
+      });
+    }
+    if (inbox === "primary") {
+      await prisma.user.update({ where: { id: uid }, data: { primaryInboxLabel: parsed } });
+      return { success: true, inbox: "primary", label: parsed };
+    }
+    const updated = await prisma.linkedInboxAccount.updateMany({
+      where: { id: inbox, userId: uid },
+      data: { label: parsed },
+    });
+    if (updated.count === 0) {
+      return reply.code(404).send({ success: false, error: "Unknown inbox" });
+    }
+    return { success: true, inbox, label: parsed };
   });
 
   // The user's company email domains — a sender on one is 회사 as a recorded

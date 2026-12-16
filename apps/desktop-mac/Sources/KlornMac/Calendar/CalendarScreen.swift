@@ -229,7 +229,7 @@ struct CalendarScreen: View {
         let isToday = key == todayKey
         return VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
-                Text(symbol).font(Theme.Typo.micro).foregroundStyle(Theme.textDim)
+                Text(symbol).font(Theme.Typo.captionStrong).foregroundStyle(Theme.textDim)
                 Text("\(calendar.component(.day, from: day))")
                     .font(Theme.Typo.caption.monospacedDigit().weight(isToday ? .bold : .regular))
                     .foregroundStyle(isToday ? Theme.onAccentSolid : Theme.text)

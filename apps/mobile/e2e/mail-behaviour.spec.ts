@@ -416,6 +416,8 @@ test("closing a composer with text asks: keep on this device, delete, or keep wr
   await expect(composer).toHaveCount(0);
 
   await fab.click();
+  // The sheet focuses To on its first frame; typing before that can land in To.
+  await expect(composer.getByLabel("받는 사람")).toBeFocused();
   await composer.getByLabel("받는 사람").fill("haeun@hanbit.example");
   await composer.getByLabel("제목").fill("회의록");
   await composer.getByLabel("내용", { exact: true }).fill("초안입니다.");

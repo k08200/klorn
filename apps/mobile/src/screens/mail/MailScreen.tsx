@@ -29,6 +29,7 @@ import {
   type ComposerMode,
   ComposerSheet,
   ConfirmSendSheet,
+  type ForwardedMail,
   type OutgoingMail,
   ProGateSheet,
   ReplyForm,
@@ -50,6 +51,7 @@ import { blockState, MailList } from "./MailList";
 import {
   attentionByEmail,
   flattenPages,
+  forwardSubject,
   mailWriteBlocked,
   PRO_REFUSAL_KEY,
   sendableAccounts,
@@ -58,6 +60,7 @@ import {
 } from "./model";
 import { Reader } from "./Reader";
 import { SubscriptionsScreen } from "./SubscriptionsScreen";
+import { onMailSearchRequest, takeMailSearch } from "./search-request";
 import {
   AccountSheet,
   type ActionItem,
@@ -131,8 +134,17 @@ function MailScreenBody({
     sessionInbox = next;
     setInboxState(next);
   }, []);
-  const [searchInput, setSearchInput] = useState("");
+  const [searchInput, setSearchInput] = useState(() => takeMailSearch() ?? "");
   const search = useDebounced(searchInput.trim(), 300);
+  // Unified search's "See all in Mail" / a person: take the query when asked.
+  useEffect(
+    () =>
+      onMailSearchRequest(() => {
+        const q = takeMailSearch();
+        if (q !== null) setSearchInput(q);
+      }),
+    [],
+  );
   const [selection, setSelection] = useState<Set<string> | null>(null);
 
   const [laneRequest, setLaneRequest] = useState<LaneSheetRequest | null>(null);
@@ -215,6 +227,8 @@ function MailScreenBody({
           to: d.to,
           subject: d.subject,
           body: d.body,
+          cc: d.cc,
+          bcc: d.bcc,
           from: inboxes.find((i) => (i.id ?? null) === d.fromId) ?? null,
         }
       : {
@@ -222,6 +236,8 @@ function MailScreenBody({
           to: d.to,
           subject: d.subject,
           body: d.body,
+          cc: d.cc,
+          bcc: d.bcc,
           from: senders.find((a) => (a.id ?? null) === d.fromId) ?? primary,
         };
   const openDrafts = () => {
@@ -351,9 +367,27 @@ function MailScreenBody({
     onReply: (r: ReplyDraft) => {
       // A reply kept on this device wins over the generated draft.
       const saved = getDraft(replyDraftKey(r.emailId));
-      openComposer({ kind: "reply", ...r, ...(saved ? { body: saved.body } : {}) });
+      openComposer({
+        kind: "reply",
+        ...r,
+        ...(saved ? { body: saved.body, cc: saved.cc, bcc: saved.bcc } : {}),
+      });
     },
     onReview: (r: ReplyDraft) => openOutgoing({ kind: "reply", ...r }),
+    onForward: (f: {
+      emailId: string;
+      subject: string;
+      from: InboxOption | null;
+      original: ForwardedMail;
+    }) =>
+      openComposer({
+        kind: "forward",
+        emailId: f.emailId,
+        to: "",
+        subject: forwardSubject(f.subject),
+        from: f.from,
+        original: f.original,
+      }),
     onMailto: (address: string) => openComposer({ kind: "new", to: address, from: primary }),
   };
 
@@ -574,20 +608,45 @@ function MailScreenBody({
           setOutgoing(null);
           if (!m) return;
           setComposer(
-            m.kind === "reply" && m.emailId
+            m.kind === "forward" && m.emailId && m.forward
               ? {
-                  kind: "reply",
+                  kind: "forward",
                   emailId: m.emailId,
                   to: m.to,
                   subject: m.subject,
                   body: m.body,
                   from: m.from,
+                  original: m.forward,
+                  cc: m.cc?.join(", "),
+                  bcc: m.bcc?.join(", "),
                 }
-              : { kind: "new", to: m.to, subject: m.subject, body: m.body, from: m.from },
+              : m.kind === "reply" && m.emailId
+                ? {
+                    kind: "reply",
+                    emailId: m.emailId,
+                    to: m.to,
+                    subject: m.subject,
+                    body: m.body,
+                    from: m.from,
+                    cc: m.cc?.join(", "),
+                    bcc: m.bcc?.join(", "),
+                  }
+                : {
+                    kind: "new",
+                    to: m.to,
+                    subject: m.subject,
+                    body: m.body,
+                    from: m.from,
+                    cc: m.cc?.join(", "),
+                    bcc: m.bcc?.join(", "),
+                  },
           );
         }}
         onSent={(m) => {
-          removeDraft(m.kind === "reply" && m.emailId ? replyDraftKey(m.emailId) : NEW_DRAFT_KEY);
+          // A forward keeps no device draft (compose.tsx canKeep).
+          if (m.kind !== "forward") {
+            removeDraft(m.kind === "reply" && m.emailId ? replyDraftKey(m.emailId) : NEW_DRAFT_KEY);
+          }
           if (m.emailId) void qc.invalidateQueries({ queryKey: ["mail", "detail", m.emailId] });
           void qc.invalidateQueries({ queryKey: mailKeys.feeds });
         }}

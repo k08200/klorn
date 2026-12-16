@@ -121,10 +121,12 @@ export async function createSmtpTransport(
  */
 export function sendRaw(
   transport: Transporter<SMTPSentMessageInfo>,
-  message: { from: string; to: string; raw: Buffer },
+  message: { from: string; to: string | readonly string[]; raw: Buffer },
 ): Promise<SMTPSentMessageInfo> {
+  // Every recipient, Bcc included, is named here and nowhere else (RCPT TO).
+  const to = typeof message.to === "string" ? [message.to] : [...message.to];
   return transport.sendMail({
-    envelope: { from: message.from, to: [message.to] },
+    envelope: { from: message.from, to },
     raw: message.raw,
   });
 }
@@ -144,7 +146,11 @@ export function sendRaw(
  * DATA and a connect timeout both surface as `ETIMEDOUT command=CONN`.
  */
 export interface SmtpSession {
-  send(message: { from: string; to: string; raw: Buffer }): Promise<SMTPSentMessageInfo>;
+  send(message: {
+    from: string;
+    to: string | readonly string[];
+    raw: Buffer;
+  }): Promise<SMTPSentMessageInfo>;
   readonly connected: boolean;
   /** Destroy the socket and close the transport. Safe to call more than once. */
   abort(): void;

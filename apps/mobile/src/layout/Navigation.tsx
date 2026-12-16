@@ -64,7 +64,23 @@ function TabBadge({ badge }: { badge?: { text: string; label: string } }) {
   );
 }
 
-export function TabBar() {
+/** The round search button (plan Q13): beside the tab bar, atop the rail / sidebar. */
+function SearchButton({ onSearch, className }: { onSearch: () => void; className: string }) {
+  const { t } = useI18n();
+  return (
+    <button
+      type="button"
+      className={className}
+      onClick={onSearch}
+      aria-haspopup="dialog"
+      aria-label={t("search.open")}
+    >
+      <Icon name="search" size={20} strokeWidth={2} />
+    </button>
+  );
+}
+
+export function TabBar({ onSearch }: { onSearch: () => void }) {
   const { t } = useI18n();
   const link = useTabLink();
   const badges = useTabBadges();
@@ -82,6 +98,9 @@ export function TabBar() {
           </a>
         );
       })}
+      <span className="tabbar__search">
+        <SearchButton onSearch={onSearch} className="search-button" />
+      </span>
     </nav>
   );
 }
@@ -102,13 +121,14 @@ function Brand({ withName }: { withName: boolean }) {
   );
 }
 
-export function NavRail() {
+export function NavRail({ onSearch }: { onSearch: () => void }) {
   const { t } = useI18n();
   const link = useTabLink();
   const badges = useTabBadges();
   return (
     <nav className="rail" aria-label={t("nav.primary")}>
       <Brand withName={false} />
+      <SearchButton onSearch={onSearch} className="search-button search-button--rail" />
       {NAV_ITEMS.map((item) => {
         const { active, ...props } = link(item.tab);
         return (
@@ -133,7 +153,7 @@ const LANE_DOT: Record<LiveTier, string> = {
   SILENT: "var(--lane-silent-dot)",
 };
 
-export function Sidebar() {
+export function Sidebar({ onSearch }: { onSearch: () => void }) {
   const { t, tn } = useI18n();
   const link = useTabLink();
   const { navigate } = useRouter();
@@ -153,6 +173,10 @@ export function Sidebar() {
   return (
     <aside className="sidebar">
       <Brand withName />
+      <button type="button" className="sidebar__search" onClick={onSearch} aria-haspopup="dialog">
+        <Icon name="search" size={18} strokeWidth={2} />
+        {t("search.placeholder")}
+      </button>
       <nav className="sidebar__nav" aria-label={t("nav.primary")}>
         {NAV_ITEMS.map((item) => {
           const { active, ...props } = link(item.tab);

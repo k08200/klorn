@@ -34,7 +34,19 @@ export interface MailMockState {
   read: Set<string>;
   unsubscribed: Set<string>;
   /** `from` = the linked inbox id a new mail was sent from (absent = primary). */
-  sent: Array<{ to: string; subject: string; body: string; from?: string }>;
+  sent: Array<{
+    to: string;
+    subject: string;
+    body: string;
+    from?: string;
+    /** COMPOSE_V2: present only when the send had them. */
+    cc?: string[];
+    bcc?: string[];
+    /** The mail a /send answers (reply-all goes through /send). */
+    inReplyTo?: string;
+    /** POST /:id/forward: the mail forwarded (`body` is then the note). */
+    forwardOf?: string;
+  }>;
 }
 
 export function createMailMockState(): MailMockState {
@@ -65,6 +77,15 @@ function darkRoute(method: string, pathname: string): Response {
     statusCode: 404,
   });
 }
+
+/** GET /api/email/recipients: people written to, contacts, recent senders (mock). */
+const MOCK_RECIPIENTS: ReadonlyArray<{ name: string | null; address: string }> = [
+  { name: "박서연", address: "seoyeon@hanbit.example" },
+  { name: "김법무", address: "kim.legal@hanbit.example" },
+  { name: "Mark Chen", address: "mark@partners.example" },
+  { name: "이도윤", address: "doyun@studio.example" },
+  { name: null, address: "finance@hanbit.example" },
+];
 
 /** The server receipt of a send (contract SendReceiptWire), for `?scenario=sendReceipts`. */
 function mockReceipt(n: number, now: number) {
@@ -193,10 +214,30 @@ export function mockMailRoute(ctx: MailMockContext): Response | null {
   if (pathname === "/api/email/sync" && method === "POST") {
     return json(200, { synced: rows.length, newCount: 0 });
   }
+  if (pathname === "/api/email/recipients" && method === "GET") {
+    // routes/email-recipients.ts: dark unless COMPOSE_V2_ENABLED.
+    if (flagsOff) return darkRoute(method, pathname);
+    const q = (searchParams.get("q") ?? "").trim().toLowerCase();
+    const limit = Number(searchParams.get("limit") ?? 6);
+    const recipients = MOCK_RECIPIENTS.filter(
+      (r) => !q || r.address.includes(q) || (r.name ?? "").toLowerCase().includes(q),
+    ).slice(0, limit);
+    return json(200, { recipients });
+  }
   if (pathname === "/api/email/send" && method === "POST") {
     const body = bodyOf(init);
     if (!body.to || !body.subject || !body.body) {
       return json(400, { error: "Missing required fields: to, subject, body" });
+    }
+    // COMPOSE_V2: a non-empty cc / bcc is refused while the flag is off.
+    const list = (v: unknown) => (Array.isArray(v) ? v.map(String) : []);
+    const cc = list(body.cc);
+    const bcc = list(body.bcc);
+    if (flagsOff && (cc.length > 0 || bcc.length > 0)) {
+      return json(400, { error: "Cc and Bcc are not available yet." });
+    }
+    if (1 + cc.length + bcc.length > 20) {
+      return json(400, { error: "Send to at most 20 recipients at once." });
     }
     // routes/email-mutations.ts resolveSendInbox: absent / null / "primary" =
     // the primary inbox; else one of the caller's linked inboxes, or 404.
@@ -216,6 +257,9 @@ export function mockMailRoute(ctx: MailMockContext): Response | null {
       subject: String(body.subject),
       body: String(body.body),
       ...(account ? { from: account } : {}),
+      ...(cc.length > 0 ? { cc } : {}),
+      ...(bcc.length > 0 ? { bcc } : {}),
+      ...(typeof body.inReplyToEmailId === "string" ? { inReplyTo: body.inReplyToEmailId } : {}),
     });
     return json(200, {
       success: true,
@@ -241,6 +285,50 @@ export function mockMailRoute(ctx: MailMockContext): Response | null {
         ...detail,
         isRead: detail.isRead || state.read.has(row.id),
         tier: tierOf(row),
+      });
+    }
+    if (rest === "forward" && method === "POST") {
+      // routes/email-forward.ts: dark unless COMPOSE_V2_ENABLED.
+      if (flagsOff) return darkRoute(method, pathname);
+      const body = bodyOf(init);
+      const list = (v: unknown) => (Array.isArray(v) ? v.map(String) : []);
+      const cc = list(body.cc);
+      const bcc = list(body.bcc);
+      const to = typeof body.to === "string" ? body.to.trim() : "";
+      if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(to)) {
+        return json(400, { error: "to must be an address." });
+      }
+      if (1 + cc.length + bcc.length > 20) {
+        return json(400, { error: "Send to at most 20 recipients at once." });
+      }
+      const note = typeof body.note === "string" ? body.note : "";
+      const subject = /^\s*(?:fwd?|fw|전달)\s*:/i.test(row.subject)
+        ? row.subject
+        : `Fwd: ${row.subject}`;
+      state.sent.push({
+        to,
+        subject,
+        body: note,
+        forwardOf: row.id,
+        ...(cc.length > 0 ? { cc } : {}),
+        ...(bcc.length > 0 ? { bcc } : {}),
+      });
+      // The real server refuses a confirmedHash that differs from its own, so
+      // a forward that went out always carries the hash the device showed.
+      return json(200, {
+        success: true,
+        messageId: `msg-${state.sent.length}`,
+        threadId: null,
+        subject,
+        omittedAttachments: row.attachments ?? 0,
+        receipt: {
+          ...mockReceipt(state.sent.length, now),
+          action: "forward_external",
+          payloadHash:
+            typeof body.confirmedHash === "string"
+              ? body.confirmedHash
+              : mockReceipt(state.sent.length, now).payloadHash,
+        },
       });
     }
     if (rest === "read" && method === "PATCH") {

@@ -144,7 +144,7 @@ export function mailWriteBlocked(user: { entitled?: boolean } | null | undefined
 /** What the confirm sheet says when a send did not complete; `unknown` forbids a blind retry. */
 export function sendFailure(
   err: unknown,
-  mail: { kind: "reply" | "new"; accountId: string | null },
+  mail: { kind: "reply" | "new" | "forward"; accountId: string | null },
 ): { unknown: boolean; message: MessageKey } {
   const status = isApiError(err) ? err.status : null;
   // 502 = the provider could not say whether it went out.
@@ -154,11 +154,14 @@ export function sendFailure(
       ? "reader.send.offline"
       : isEntitlementRefusal(err)
         ? PRO_REFUSAL_KEY
-        : status === 501 && mail.kind === "new"
-          ? "reader.send.unsupportedAccount"
-          : status === 404 && mail.kind === "new" && mail.accountId
-            ? "reader.send.accountGone"
-            : "reader.send.failed";
+        : status === 409 && mail.kind === "forward"
+          ? // The server's hash of the request differs from the one confirmed.
+            "mail.forward.changed"
+          : status === 501 && mail.kind !== "reply"
+            ? "reader.send.unsupportedAccount"
+            : status === 404 && mail.kind === "new" && mail.accountId
+              ? "reader.send.accountGone"
+              : "reader.send.failed";
   return { unknown: false, message };
 }
 
@@ -288,24 +291,85 @@ export function allLanesTotal(
  * what the confirm sheet showed. The receipt the app shows after a send
  * carries it, so "what I approved" and "what went out" can be compared.
  */
-export function sendPayloadCanonical(input: { to: string; subject: string; body: string }): string {
-  return JSON.stringify({
-    v: "v1",
-    action: "send_email",
-    to: input.to.normalize("NFC").trim().toLowerCase(),
-    subject: input.subject.normalize("NFC"),
-    body: input.body.normalize("NFC"),
-  });
-}
-
-export async function sendPayloadHash(input: {
+/** What a send's receipt covers: the message, plus Cc / Bcc when it has them (COMPOSE_V2). */
+export interface SendPayload {
   to: string;
   subject: string;
   body: string;
-}): Promise<string> {
-  const bytes = new TextEncoder().encode(sendPayloadCanonical(input));
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  cc?: readonly string[];
+  bcc?: readonly string[];
+}
+
+const canonicalAddress = (a: string) => a.normalize("NFC").trim().toLowerCase();
+
+/**
+ * The server's sendEmailPayloadHash canonical form (packages/api
+ * judge/attention-floor.ts). Cc / Bcc join only when non-empty, as sorted,
+ * deduplicated, lowercased lists — so a one-recipient send hashes exactly as v1.
+ */
+export function sendPayloadCanonical(input: SendPayload): string {
+  const extra = (list: readonly string[] | undefined) =>
+    list && list.length > 0 ? [...new Set(list.map(canonicalAddress))].sort() : null;
+  const cc = extra(input.cc);
+  const bcc = extra(input.bcc);
+  return JSON.stringify({
+    v: "v1",
+    action: "send_email",
+    to: canonicalAddress(input.to),
+    subject: input.subject.normalize("NFC"),
+    body: input.body.normalize("NFC"),
+    ...(cc ? { cc } : {}),
+    ...(bcc ? { bcc } : {}),
+  });
+}
+
+export async function sendPayloadHash(input: SendPayload): Promise<string> {
+  return sha256Hex(sendPayloadCanonical(input));
+}
+
+async function sha256Hex(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** "Fwd: …" once; a subject that already says it is a forward keeps its prefix (mail/forward.ts). */
+export function forwardSubject(subject: string): string {
+  const trimmed = subject.trim();
+  return /^\s*(?:fwd?|fw|전달|转发|転送)\s*[:：]/i.test(trimmed) ? trimmed : `Fwd: ${trimmed}`;
+}
+
+/** What a forward's receipt covers (forwardExternalPayloadHash): the mail, To, the note, Cc / Bcc. */
+export interface ForwardPayload {
+  gmailId: string;
+  to: string;
+  note: string;
+  cc?: readonly string[];
+  bcc?: readonly string[];
+}
+
+/**
+ * The server's forwardExternalPayloadHash canonical form (packages/api
+ * judge/attention-floor.ts): note, Cc and Bcc join only when present.
+ */
+export function forwardPayloadCanonical(input: ForwardPayload): string {
+  const extra = (list: readonly string[] | undefined) =>
+    list && list.length > 0 ? [...new Set(list.map(canonicalAddress))].sort() : null;
+  const note = input.note.normalize("NFC");
+  const cc = extra(input.cc);
+  const bcc = extra(input.bcc);
+  return JSON.stringify({
+    v: "v1",
+    action: "forward_external",
+    gmailId: input.gmailId,
+    to: canonicalAddress(input.to),
+    ...(note.trim() ? { note } : {}),
+    ...(cc ? { cc } : {}),
+    ...(bcc ? { bcc } : {}),
+  });
+}
+
+export async function forwardPayloadHash(input: ForwardPayload): Promise<string> {
+  return sha256Hex(forwardPayloadCanonical(input));
 }
 
 // ── Recipients ──────────────────────────────────────────────────────────────
@@ -320,6 +384,67 @@ export function parseRecipients(raw: string): string[] | null {
     .filter(Boolean);
   if (parts.length === 0) return null;
   return parts.every((p) => ADDRESS.test(p)) ? parts : null;
+}
+
+/** The server's cap on one send: To plus Cc plus Bcc (outbound-message.ts MAX_RECIPIENTS). */
+export const MAX_RECIPIENTS = 20;
+
+/**
+ * Cc / Bcc as the server will keep them (checkExtraRecipients): trimmed, blanks
+ * dropped, duplicates of To and of each other removed case-insensitively, Cc
+ * first. Sending exactly these keeps the device hash equal to the server's.
+ */
+export function dedupeExtra(
+  to: string,
+  cc: readonly string[],
+  bcc: readonly string[],
+): { cc: string[]; bcc: string[] } {
+  const seen = new Set([to.trim().toLowerCase()]);
+  const keep = (list: readonly string[]) => {
+    const out: string[] = [];
+    for (const raw of list) {
+      const address = raw.trim();
+      const key = address.toLowerCase();
+      if (!address || seen.has(key)) continue;
+      seen.add(key);
+      out.push(address);
+    }
+    return out;
+  };
+  const keptCc = keep(cc);
+  return { cc: keptCc, bcc: keep(bcc) };
+}
+
+/** Optional recipients: empty is fine; otherwise every entry a plain address. */
+export function parseOptionalRecipients(raw: string): string[] | null {
+  return raw.trim() === "" ? [] : parseRecipients(raw);
+}
+
+const HEADER_ADDRESS = /[^\s<>,;"'()]+@[^\s<>,;"'()]+\.[^\s<>,;"'()]+/g;
+
+/**
+ * Reply-all: everyone on the mail's To and Cc headers except the sender (who
+ * becomes To) and the user's own addresses, first-seen order, case-insensitive.
+ */
+export function replyAllOthers(
+  mail: { from: string; to: string; cc?: string | null },
+  own: readonly (string | null | undefined)[],
+): string[] {
+  const skip = new Set(
+    [addressOf(mail.from), ...own]
+      .filter((a): a is string => Boolean(a))
+      .map((a) => a.toLowerCase()),
+  );
+  const out: string[] = [];
+  for (const header of [mail.to, mail.cc ?? ""]) {
+    for (const match of header.matchAll(HEADER_ADDRESS)) {
+      const key = match[0].toLowerCase();
+      if (skip.has(key)) continue;
+      skip.add(key);
+      out.push(match[0]);
+    }
+  }
+  return out;
 }
 
 // ── Subscriptions ───────────────────────────────────────────────────────────

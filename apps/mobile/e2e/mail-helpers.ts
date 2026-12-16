@@ -41,7 +41,17 @@ export interface MailMockState {
   snoozed: Array<[string, string]>;
   pins: Array<{ emailId: string; tier: string }>;
   /** `from` = the linked inbox a new mail left from (absent = primary). */
-  sent: Array<{ to: string; subject: string; body: string; from?: string }>;
+  sent: Array<{
+    to: string;
+    subject: string;
+    body: string;
+    from?: string;
+    cc?: string[];
+    bcc?: string[];
+    inReplyTo?: string;
+    /** POST /:id/forward: the mail forwarded (`body` is then the note). */
+    forwardOf?: string;
+  }>;
   tiers: Array<[string, string]>;
   unsubscribed: string[];
 }

@@ -254,6 +254,9 @@ describe("CalendarEvent readers: one event can be two rows (C2)", () => {
     "agentcore/proactive-actions.ts",
     "mail/meeting-context.ts",
     "pim/calendar-read.ts",
+    // Up next (calendar redesign Phase 0): its own read for the meeting link
+    // the shared read path does not select, deduped like the others.
+    "pim/calendar-next.ts",
     "pim/focus-digest.ts",
     "pim/inbox-summary.ts",
     "routes/calendar.ts",

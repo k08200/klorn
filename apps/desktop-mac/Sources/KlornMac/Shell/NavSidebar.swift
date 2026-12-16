@@ -12,7 +12,7 @@ struct NavSidebar: View {
         VStack(alignment: .leading, spacing: 0) {
             OffscreenFriendlyScroll {
                 VStack(alignment: .leading, spacing: 2) {
-                    ForEach(FilesRules.sections(files: model.clientFlags.files)) { section in
+                    ForEach(ChromeRules.navSections(native: model.nativeChrome, files: model.clientFlags.files)) { section in
                         sectionRow(section)
                         if section == .mail, model.mainNav.section == .mail {
                             MailFacetRows()
@@ -29,13 +29,20 @@ struct NavSidebar: View {
             footer
         }
         .frame(width: NavRules.sidebarWidth)
+        // The native chrome's inks on the sidebar material (NativeChrome.swift).
+        .environment(\.sidebarPalette, palette)
     }
+
+    /// Read here, not from the environment: this view is the one that sets it.
+    private var palette: SidebarPalette { model.nativeChrome ? .native : .tinted }
 
     private func sectionRow(_ section: NavSection) -> some View {
         let selected = FilesRules.displayed(model.mainNav.section, files: model.clientFlags.files) == section
+        let native = model.nativeChrome
         return Button { model.navigate(to: section) } label: {
             NavRowLabel(
-                icon: section.icon, selectedIcon: section.selectedIcon, title: section.title,
+                icon: native ? section.nativeIcon : section.icon,
+                selectedIcon: native ? section.nativeSelectedIcon : section.selectedIcon, title: section.title,
                 count: count(for: section), selected: selected)
         }
         .buttonStyle(.plain)
@@ -71,7 +78,7 @@ struct NavSidebar: View {
                     Text(L("prefs.title")).font(Theme.Typo.body)
                     Spacer(minLength: 0)
                 }
-                .foregroundStyle(Theme.sidebarInkDim)
+                .foregroundStyle(palette.inkDim)
                 .frame(height: NavFooterLayout.rowHeight)
                 .contentShape(Rectangle())
             }
@@ -94,6 +101,7 @@ struct NavRowLabel: View {
     let selected: Bool
     var indented = false
     @State private var hovering = false
+    @Environment(\.sidebarPalette) private var palette
 
     var body: some View {
         HStack(spacing: Theme.s2) {
@@ -104,22 +112,20 @@ struct NavRowLabel: View {
                 .accessibilityHidden(true)
             Text(title)
                 .font(indented ? Theme.Typo.body : Theme.Typo.body.weight(selected ? .semibold : .regular))
-                .foregroundStyle(Theme.sidebarInk)
+                .foregroundStyle(palette.ink)
                 .lineLimit(1)
             Spacer(minLength: Theme.s1)
             if let count {
                 Text("\(count)")
                     .font(Theme.Typo.caption.monospacedDigit())
-                    .foregroundStyle(Theme.sidebarInkDim)
+                    .foregroundStyle(palette.inkDim)
             }
         }
         .padding(.leading, indented ? Theme.s6 : Theme.s2).padding(.trailing, Theme.s3)
-        .frame(height: indented ? 28 : 32)
-        // On the tinted chrome (M1): a white (dark) / black (light) pill,
-        // with the semibold title as the non-color cue.
-        .background(
-            selected ? Theme.sidebarPill : hovering ? Theme.sidebarHover : .clear,
-            in: RoundedRectangle(cornerRadius: Theme.Radius.control))
+        .frame(height: indented ? palette.indentedRowHeight : palette.rowHeight)
+        // On the tinted chrome (M1): a white (dark) / black (light) pill;
+        // native, the v3 selected wash. The semibold title is the non-color cue.
+        .sidebarRowBackground(selected: selected, hovering: hovering)
         .contentShape(Rectangle())
         .onHover { hovering = $0 }
     }
@@ -127,12 +133,13 @@ struct NavRowLabel: View {
 
 /// Group label in the sidebar: 11pt caption, never the retired 10pt micro.
 struct NavGroupHeader: View {
+    @Environment(\.sidebarPalette) private var palette
     let title: String
 
     var body: some View {
         Text(title)
             .font(Theme.Typo.caption.weight(.semibold))
-            .foregroundStyle(Theme.sidebarInkDim)
+            .foregroundStyle(palette.inkDim)
             .padding(.horizontal, Theme.s2).padding(.bottom, Theme.s1)
             .accessibilityAddTraits(.isHeader)
     }
@@ -150,9 +157,12 @@ private struct MailFacetRows: View {
             facet(.mailbox(box), icon: box.icon, title: box.label,
                   count: model.mailboxItems[box]?.count)
         }
+        // The category axis: cut from the native chrome (README §2.1).
         ForEach(LabelFilter.allCases) { filter in
             let count = model.queue?.items(matching: filter).count ?? 0
-            if count > 0 || model.listMode == .label(filter) {
+            if ChromeRules.showsLabelFacet(
+                native: model.nativeChrome, listed: count > 0, current: model.listMode == .label(filter))
+            {
                 facet(.label(filter), icon: filter.icon, title: filter.label, count: count)
             }
         }
@@ -178,17 +188,19 @@ private struct AccountRows: View {
     @Environment(AppModel.self) private var model
     let actions: ShellActions
 
+    @Environment(\.sidebarPalette) private var palette
+
     private var selects: Bool { model.inboxes.count >= 2 }
 
     var body: some View {
         if model.phase != .signedIn {
             Text(L("nav.accounts.signedOut"))
-                .font(Theme.Typo.caption).foregroundStyle(Theme.sidebarInkDim)
+                .font(Theme.Typo.caption).foregroundStyle(palette.inkDim)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, Theme.s2)
         } else if model.inboxes.isEmpty {
             Text(L("nav.accounts.none"))
-                .font(Theme.Typo.caption).foregroundStyle(Theme.sidebarInkDim)
+                .font(Theme.Typo.caption).foregroundStyle(palette.inkDim)
                 .padding(.horizontal, Theme.s2)
         } else {
             if selects {
@@ -243,7 +255,7 @@ private struct AccountRows: View {
         return AccountRowLabel(
             title: inboxDisplayLabel(email: inbox.email, kind: inbox.kind),
             detail: inbox.needsReconnect ? L("nav.accounts.needsReconnect") : nil,
-            dot: AnyShapeStyle(color ?? Theme.sidebarInkDim), selected: isSelected(inbox))
+            dot: AnyShapeStyle(color ?? palette.inkDim), selected: isSelected(inbox))
     }
 }
 
@@ -255,6 +267,7 @@ private struct AccountRowLabel: View {
     let dot: AnyShapeStyle
     let selected: Bool
     @State private var hovering = false
+    @Environment(\.sidebarPalette) private var palette
 
     var body: some View {
         HStack(spacing: Theme.s2) {
@@ -264,7 +277,7 @@ private struct AccountRowLabel: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
                     .font(Theme.Typo.sidebarRow.weight(selected ? .semibold : .regular))
-                    .foregroundStyle(Theme.sidebarInk)
+                    .foregroundStyle(palette.ink)
                     .lineLimit(1).truncationMode(.middle)
                 if let detail {
                     Text(detail).font(Theme.Typo.caption).foregroundStyle(Theme.warningInk)
@@ -274,10 +287,8 @@ private struct AccountRowLabel: View {
             Spacer(minLength: Theme.s1)
         }
         .padding(.horizontal, Theme.s2)
-        .frame(minHeight: 32)
-        .background(
-            selected ? Theme.sidebarPill : hovering ? Theme.sidebarHover : .clear,
-            in: RoundedRectangle(cornerRadius: Theme.Radius.control))
+        .frame(minHeight: palette.rowHeight)
+        .sidebarRowBackground(selected: selected, hovering: hovering)
         .contentShape(Rectangle())
         .onHover { hovering = $0 }
     }

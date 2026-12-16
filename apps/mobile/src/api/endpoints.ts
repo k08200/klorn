@@ -20,11 +20,14 @@ import type {
   EmailListResponse,
   EmailReaderContextResponse,
   FirewallResponse,
+  ForwardEmailRequest,
+  ForwardEmailResponse,
   GoogleDriveAccountsResponse,
   InboxesResponse,
   LaneOverrideByEmailResponse,
   LaneOverrideUndoResponse,
   LiveTier,
+  RecipientsResponse,
   SendEmailRequest,
   TeamAvailabilityResponse,
   TeamsListResponse,
@@ -252,6 +255,20 @@ export function endpoints(api: ApiClient) {
        * primary send; 501 when that provider cannot send from Klorn).
        */
       send: (mail: SendEmailRequest) => api.post<SendMailResponse>("/api/email/send", mail),
+      /**
+       * routes/email-forward.ts POST /:id/forward (COMPOSE_V2; dark 404 while
+       * off) — from the mail's own inbox, always against a forward_external
+       * receipt; 409 when the server's hash differs from `confirmedHash`.
+       */
+      forward: (id: string, body: ForwardEmailRequest) =>
+        api.post<ForwardEmailResponse>(`/api/email/${encodeURIComponent(id)}/forward`, body),
+      /**
+       * routes/email-recipients.ts GET /recipients — the composer's address
+       * suggestions. Dark (404) unless COMPOSE_V2_ENABLED; the composer then
+       * hides Cc / Bcc and reply-all.
+       */
+      recipients: (q: string, limit = 6, o?: RequestOptions) =>
+        api.get<RecipientsResponse>(`/api/email/recipients${query({ q, limit })}`, o),
     },
     /**
      * routes/email-subscriptions.ts — dark (404) unless BULK_UNSUBSCRIBE_ENABLED;

@@ -549,7 +549,13 @@ describe("no send path from a notification", () => {
       .filter((f) => /\bsendReplyToEmail\s*\(/.test(f.text) && f.path !== "mail/reply-send.ts")
       .map((f) => f.path)
       .sort();
-    expect(callers).toEqual(["routes/email-replies.ts", "routes/smart-actions.ts"]);
+    // mail/send-queue.ts sends a reply the user already sent through
+    // POST /:id/reply and held for undo (MAIL_V3): that route, later.
+    expect(callers).toEqual([
+      "mail/send-queue.ts",
+      "routes/email-replies.ts",
+      "routes/smart-actions.ts",
+    ]);
   });
 
   it("nothing under notify/ reaches the smart actions", () => {

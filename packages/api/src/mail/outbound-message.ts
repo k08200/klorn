@@ -24,6 +24,7 @@ import { randomUUID } from "node:crypto";
 
 import type {
   AutoResponseMarking,
+  ExtraRecipients,
   MailAttachment,
   ReplyThreadingHeaders,
 } from "./providers/types.js";
@@ -127,6 +128,46 @@ export function checkSendRecipient(to: string): string | null {
     return `This address (${to}) is a no-reply system sender, so Klorn will not send a reply.`;
   }
   return null;
+}
+
+/** At most this many recipients in one send: To plus Cc plus Bcc. */
+export const MAX_RECIPIENTS = 20;
+
+/**
+ * Cc / Bcc of a send (COMPOSE_V2), checked the way To is: each entry one plain
+ * address (`checkSendRecipient`, so no comma / semicolon smuggling, no no-reply
+ * sender). Blank entries are dropped; duplicates of To and of each other are
+ * removed case-insensitively (Cc keeps an address Bcc also names). At most
+ * MAX_RECIPIENTS in all. The error is user-facing, as `checkSendRecipient`'s is.
+ */
+export function checkExtraRecipients(
+  to: string,
+  extra: ExtraRecipients,
+): { cc: string[]; bcc: string[] } | { error: string } {
+  const seen = new Set([to.trim().toLowerCase()]);
+  const clean = (list: readonly unknown[] | undefined): string[] | { error: string } => {
+    const out: string[] = [];
+    for (const raw of list ?? []) {
+      if (typeof raw !== "string") return { error: "Cc and Bcc must be lists of addresses." };
+      const address = raw.trim();
+      if (!address) continue;
+      const error = checkSendRecipient(address);
+      if (error) return { error };
+      const key = address.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(address);
+    }
+    return out;
+  };
+  const cc = clean(extra.cc);
+  if ("error" in cc) return cc;
+  const bcc = clean(extra.bcc);
+  if ("error" in bcc) return bcc;
+  if (1 + cc.length + bcc.length > MAX_RECIPIENTS) {
+    return { error: `Send to at most ${MAX_RECIPIENTS} recipients at once.` };
+  }
+  return { cc, bcc };
 }
 
 // What an SMTP command may carry: the RFC 5322 "atext" set plus the dot, ASCII
@@ -387,18 +428,34 @@ function autoResponseLines(marking: unknown): string[] {
 }
 
 /**
- * From, To, Subject, then (standalone only) Date and Message-ID, then reply
- * headers, then the unattended-reply marking.
+ * Cc, and Bcc for the Gmail API only: Gmail delivers to a Bcc header and strips
+ * it from what it sends. A standalone message (SMTP wire, IMAP Sent copy) never
+ * carries Bcc; those recipients ride the SMTP envelope alone. Absent / empty
+ * lists add no line, so a one-recipient message is byte-identical to before.
+ */
+function extraRecipientLines(extra: unknown, standalone: boolean): string[] {
+  const { cc, bcc } = (extra ?? {}) as ExtraRecipients;
+  const list = (values: readonly string[]) => values.map(safeHeaderValue).join(", ");
+  return [
+    ...(cc && cc.length > 0 ? [`Cc: ${list(cc)}`] : []),
+    ...(!standalone && bcc && bcc.length > 0 ? [`Bcc: ${list(bcc)}`] : []),
+  ];
+}
+
+/**
+ * From, To, (Cc / Bcc), Subject, then (standalone only) Date and Message-ID,
+ * then reply headers, then the unattended-reply marking.
  */
 function addressingLines(
   to: string,
   subject: string,
-  threading: (ReplyThreadingHeaders & AutoResponseMarking) | undefined,
+  threading: (ReplyThreadingHeaders & AutoResponseMarking & ExtraRecipients) | undefined,
   standalone: StandaloneHeaders | undefined,
 ): string[] {
   return [
     ...(standalone ? [`From: ${safeHeaderValue(standalone.from)}`] : []),
     `To: ${safeHeaderValue(to)}`,
+    ...extraRecipientLines(threading, standalone !== undefined),
     standalone
       ? `Subject: ${subjectWords(subject).join("\r\n ")}`
       : `Subject: ${encodeSubject(subject)}`,
@@ -423,7 +480,7 @@ export function buildPlainTextMime(
   subject: string,
   body: string,
   attachments: readonly MailAttachment[] = [],
-  threading?: ReplyThreadingHeaders & AutoResponseMarking,
+  threading?: ReplyThreadingHeaders & AutoResponseMarking & ExtraRecipients,
   standalone?: StandaloneHeaders,
 ): string {
   const head = addressingLines(to, subject, threading, standalone);
@@ -454,7 +511,7 @@ export function buildPlainTextRawEmail(
   subject: string,
   body: string,
   attachments: readonly MailAttachment[] = [],
-  threading?: ReplyThreadingHeaders & AutoResponseMarking,
+  threading?: ReplyThreadingHeaders & AutoResponseMarking & ExtraRecipients,
 ): string {
   return Buffer.from(buildPlainTextMime(to, subject, body, attachments, threading)).toString(
     "base64url",

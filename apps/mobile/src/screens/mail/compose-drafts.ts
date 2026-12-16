@@ -26,6 +26,9 @@ export interface ComposeDraft {
   to: string;
   subject: string;
   body: string;
+  /** Cc / Bcc as typed (COMPOSE_V2); absent on drafts kept before it. */
+  cc?: string;
+  bcc?: string;
   /** The account a new mail leaves from (InboxOption id; null = primary). */
   fromId: string | null;
   savedAt: number;
@@ -53,6 +56,8 @@ function isDraft(value: unknown): value is ComposeDraft {
     typeof d.body === "string" &&
     typeof d.savedAt === "number" &&
     (d.emailId === undefined || typeof d.emailId === "string") &&
+    (d.cc === undefined || typeof d.cc === "string") &&
+    (d.bcc === undefined || typeof d.bcc === "string") &&
     (d.fromId === null || typeof d.fromId === "string")
   );
 }

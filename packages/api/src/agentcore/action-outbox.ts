@@ -215,6 +215,11 @@ interface OutboxRowInput {
   toolArgs: unknown;
   actionReceipt: ActionReceipt | null;
   maxAttempts?: number;
+  /**
+   * Not before this time (undo send, mail/send-queue.ts): a held send_email is
+   * written with the end of its hold and run then. Absent = due at once.
+   */
+  nextAttemptAt?: Date;
 }
 
 /**
@@ -240,6 +245,7 @@ export async function enqueueAction(
       idempotencyKey: deriveIdempotencyKey(input.pendingActionId, input.toolName, input.toolArgs),
       status: "QUEUED",
       maxAttempts: input.maxAttempts ?? DEFAULT_MAX_ATTEMPTS,
+      ...(input.nextAttemptAt ? { nextAttemptAt: input.nextAttemptAt } : {}),
     },
   });
 }

@@ -164,6 +164,11 @@ export interface EmailListResponse extends V3TodayFields {
   total: number;
   unread: number;
   page: number;
+  /**
+   * MAIL_V3 search (`GET /api/email?q=`) only: the operators in `q` the server
+   * did not understand and left out of the filter, as typed. Absent otherwise.
+   */
+  searchIgnored?: string[];
 }
 
 /** Mail in one lane: every message, and the unread ones among them. */
@@ -296,6 +301,19 @@ export interface InboxOption {
   provider: InboxProvider;
   /** Null until the user answers. */
   purpose: InboxPurpose | null;
+  /**
+   * The user's own short name for the mailbox ("Work"), at most 24 characters;
+   * null = show the address. Set with `PATCH /api/email/inboxes/label` (MAIL_V3).
+   * Optional on the wire: an older server sends none.
+   */
+  label?: string | null;
+}
+
+/** `PATCH /api/email/inboxes/label` body (MAIL_V3). "" / null clears the label. */
+export interface InboxLabelRequest {
+  /** "primary" or one of the caller's linked inbox ids. */
+  inbox: string;
+  label: string | null;
 }
 
 /** `GET /api/email/inboxes` — the caller's mailboxes for the inbox selector. */
@@ -604,13 +622,33 @@ export interface SendEmailRequest {
   body: string;
   linkedInboxAccountId?: string | null;
   inReplyToEmailId?: string | null;
+  /**
+   * Extra recipients (COMPOSE_V2_ENABLED), one plain address each. Absent or
+   * empty = the one-recipient send. While the flag is closed to the caller a
+   * non-empty list is 400 (never dropped). Duplicates of `to` or of each other
+   * are removed; at most 20 recipients in all. Bcc never appears in a header.
+   * When present, the receipt's `payloadHash` covers them too.
+   */
+  cc?: string[];
+  bcc?: string[];
+}
+
+/** One suggestion from `GET /api/email/recipients?q=&limit=` (COMPOSE_V2_ENABLED; 404 while off). */
+export interface RecipientSuggestion {
+  name: string | null;
+  address: string;
+}
+
+export interface RecipientsResponse {
+  recipients: RecipientSuggestion[];
 }
 
 /**
  * The deterministic-floor receipt of a user-initiated send, added to the
  * success response of `POST /api/email/send` and `POST /api/email/:id/reply`
  * while MANUAL_SEND_RECEIPTS_ENABLED is on (absent otherwise). `payloadHash` is
- * `sendEmailPayloadHash({ to, subject, body })` (packages/api
+ * `sendEmailPayloadHash({ to, subject, body })` — plus `cc` / `bcc` as sorted,
+ * lowercased lists when the send has them — (packages/api
  * judge/attention-floor.ts, schema `v`) over the bytes the provider received —
  * a client that hashes what its confirm sheet showed gets the same hex. `id` is
  * the server's SendReceipt row. No recipient or content is echoed.
@@ -618,8 +656,106 @@ export interface SendEmailRequest {
 export interface SendReceiptWire {
   id: string;
   v: "v1";
-  action: "send_email";
+  /** "forward_external": POST /:id/forward (COMPOSE_V2). */
+  action: "send_email" | "forward_external";
   payloadHash: string;
   /** ISO time the receipt was minted (the send's approval). */
   approvedAt: string;
+}
+
+/**
+ * Undo send (MAIL_V3). While the user's send delay is above 0, `POST
+ * /api/email/send`, `/compose` and `/:id/reply` answer HTTP 202 with this
+ * instead of the provider result: the message leaves at `sendAt` unless `POST
+ * /api/email/outbox/:outboxId/cancel` takes it back first. A chat-approved
+ * send that is held answers the approve route with `held` carrying the same
+ * fields. With the delay at 0 (and always while MAIL_V3 is closed) the routes
+ * answer exactly as before.
+ */
+export interface HeldSendResponse {
+  held: true;
+  /** The id to cancel or poll (`GET /api/email/outbox/:outboxId`). */
+  outboxId: string;
+  /** ISO time the message leaves. */
+  sendAt: string;
+  delaySeconds: number;
+  /** `/compose` only: the attachments held with it. */
+  attachedCount?: number;
+}
+
+/** Where a held send is. SENT / FAILED / CANCELLED are terminal. */
+export type HeldSendStatus = "HELD" | "SENDING" | "SENT" | "FAILED" | "CANCELLED";
+
+/** `GET /api/email/outbox/:id` (MAIL_V3). */
+export interface HeldSendStatusResponse {
+  outboxId: string;
+  status: HeldSendStatus;
+  /** ISO time it leaves while HELD; null otherwise. */
+  sendAt: string | null;
+  /**
+   * Why a FAILED send did not go out, a fixed code: RECEIPT_UNAVAILABLE,
+   * OUTCOME_UNKNOWN (may have been sent — check Sent), UNSUPPORTED, REFUSED,
+   * SEND_FAILED, INBOX_UNLINKED, EMAIL_NOT_FOUND. Null otherwise.
+   */
+  errorCode: string | null;
+  /** The provider's answer once sent (same body an immediate send returns). */
+  result: unknown;
+}
+
+/** `POST /api/email/outbox/:id/cancel` (MAIL_V3); 409 when it already left. */
+export interface CancelHeldSendResponse {
+  cancelled: true;
+  outboxId: string;
+}
+
+/** `GET` / `PATCH /api/email/send-settings` (MAIL_V3). */
+export interface SendSettingsResponse {
+  /** The delay that applies now, 0–30 seconds. */
+  sendDelaySeconds: number;
+  /** What the user stored; null = the default. */
+  stored: number | null;
+  defaultSeconds: number;
+  maxSeconds: number;
+}
+
+/** `PATCH /api/email/send-settings` body: 0–30, or null for the default. */
+export interface SendSettingsRequest {
+  sendDelaySeconds: number | null;
+}
+
+/**
+ * `POST /api/email/:id/suggested-replies` (MAIL_V3): three one-line replies
+ * for the reader's chips, in a fixed order (accept, decline, info). Cached per
+ * mail; `cached` says this answer came from the cache.
+ */
+export interface SuggestedRepliesResponse {
+  emailId: string;
+  replies: Array<{ tone: "accept" | "decline" | "info"; text: string }>;
+  cached: boolean;
+}
+
+/**
+ * POST /api/email/:id/forward (COMPOSE_V2). The forwarded text is built by
+ * the server from the stored mail; the receipt hash covers the mail's
+ * `gmailId`, `to`, `note`, `cc` and `bcc` (forwardExternalPayloadHash).
+ */
+export interface ForwardEmailRequest {
+  to: string;
+  /** The user's own text above the forwarded mail. */
+  note?: string;
+  cc?: string[];
+  bcc?: string[];
+  /** The hash the confirm sheet showed; any difference is a 409 and nothing is sent. */
+  confirmedHash?: string;
+}
+
+export interface ForwardEmailResponse {
+  success: true;
+  messageId?: string;
+  threadId?: string;
+  /** The subject that left ("Fwd: …"). */
+  subject: string;
+  /** The original's attachments that were not carried (stage 2b-3 adds them). */
+  omittedAttachments: number;
+  receipt: SendReceiptWire;
 }

@@ -150,6 +150,16 @@ const SEES_CLEARED: Record<string, { reads: number; why: string }> = {
   },
   "routes/diagnostics.ts#diagnosticsRoutes": { reads: 1, why: "briefing delivery diagnostics" },
   "routes/ops.ts#collectReadinessData": { reads: 1, why: "reminder delivery readiness" },
+  // A toast's Done / Later (MAIL_V3) acts on a row that was delivered; the toast
+  // stays on screen after the bell is cleared, so its owner check must see it.
+  "routes/notification-actions.ts#notificationActionRoutes": {
+    reads: 1,
+    why: "owner check before minting a delivered toast's action token",
+  },
+  "routes/notification-actions.ts#resolveGrant": {
+    reads: 1,
+    why: "owner check for a delivered toast's Done / Later",
+  },
   "scripts/diagnose-push.ts#main": { reads: 2, why: "operator push diagnosis script" },
   // The queue join resolves rows its FOLLOWUP items point at; clearing drops
   // those items, so a cleared row has no item left to resolve.

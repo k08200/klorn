@@ -4,7 +4,8 @@
  * through useLayout(); the selected item lives in the route, so rotating,
  * folding or resizing a window re-lays out without losing it.
  */
-import type { CSSProperties, ReactNode } from "react";
+import { type CSSProperties, type ReactNode, useCallback, useState } from "react";
+import { SearchSheet } from "../screens/search/SearchSheet";
 import { LayoutContext } from "./LayoutContext";
 import { AssistantFab, NavRail, Sidebar, TabBar } from "./Navigation";
 import type { LayoutPlan } from "./size-class";
@@ -16,6 +17,9 @@ export function Shell({ plan, children }: { plan: LayoutPlan; children: ReactNod
     "--hinge-size": plan.hinge ? `${plan.hinge.size}px` : undefined,
     "--list-width": `${plan.listWidth}px`,
   } as CSSProperties;
+  // Mounted on first use, then kept, so the app start reads nothing for it.
+  const [search, setSearch] = useState<"never" | "open" | "closed">("never");
+  const openSearch = useCallback(() => setSearch("open"), []);
   return (
     <LayoutContext.Provider value={plan}>
       <div
@@ -25,10 +29,13 @@ export function Shell({ plan, children }: { plan: LayoutPlan; children: ReactNod
         data-posture={plan.posture}
         style={style}
       >
-        {plan.nav === "sidebar" ? <Sidebar /> : null}
-        {plan.nav === "rail" ? <NavRail /> : null}
+        {plan.nav === "sidebar" ? <Sidebar onSearch={openSearch} /> : null}
+        {plan.nav === "rail" ? <NavRail onSearch={openSearch} /> : null}
         <div className="shell__content">{children}</div>
-        {plan.nav === "tabs" ? <TabBar /> : null}
+        {plan.nav === "tabs" ? <TabBar onSearch={openSearch} /> : null}
+        {search === "never" ? null : (
+          <SearchSheet open={search === "open"} onClose={() => setSearch("closed")} />
+        )}
         {plan.assistantFab ? <AssistantFab /> : null}
       </div>
     </LayoutContext.Provider>

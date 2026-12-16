@@ -11,6 +11,7 @@ export const MAIL_GLYPHS = {
   chevronLeft: "M15 5l-7 7 7 7",
   compose: "M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17zM13.5 8.5l2 2",
   reply: "M9.5 7L4 12l5.5 5M4 12h10a6 6 0 0 1 6 6v1",
+  forward: "M14.5 7L20 12l-5.5 5M20 12H10a6 6 0 0 0-6 6v1",
   done: "M5 12.5l4.5 4.5L19 7.5",
   lane: "M4 7h10M4 12h16M4 17h7M17 4l3 3-3 3",
   later: "M12 7.5V12l3 2M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18z",

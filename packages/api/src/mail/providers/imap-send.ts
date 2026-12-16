@@ -60,6 +60,7 @@ import {
 } from "../imap-providers.js";
 import {
   buildPlainTextMime,
+  checkExtraRecipients,
   checkSendRecipient,
   invalidAddressMessage,
   isNoReplyAddress,
@@ -136,7 +137,7 @@ function compose(
   subject: string,
   body: string,
   attachments: readonly MailAttachment[],
-  threading: ReplyThreadingHeaders & AutoResponseMarking,
+  threading: ReplyThreadingHeaders & AutoResponseMarking & { cc?: readonly string[] },
 ): OutboundMessage {
   const messageId = newMessageId(from);
   const date = new Date();
@@ -205,7 +206,7 @@ function answerForSendFailure(
 async function submit(
   provider: ImapProviderConfig,
   account: SessionAccount,
-  recipient: string,
+  recipients: readonly string[],
   message: OutboundMessage,
   signal: AbortSignal,
 ): Promise<MailActionFailure | null> {
@@ -220,7 +221,7 @@ async function submit(
   signal.addEventListener("abort", abort, { once: true });
   try {
     if (signal.aborted) return unconfirmedFailure(provider);
-    await session.send({ from: account.email, to: recipient, raw: message.raw });
+    await session.send({ from: account.email, to: recipients, raw: message.raw });
     return null;
   } catch (err) {
     return answerForSendFailure(err, session.connected, provider, account);
@@ -389,19 +390,37 @@ async function sendMessage(
   if (recipientError) return fail(recipientError);
   const recipient = toSmtpAddress(to);
   if (recipient === null) return fail(PLAIN_ADDRESS_ONLY_MESSAGE);
+  // Cc / Bcc (COMPOSE_V2): checked as To is, and each must be a plain SMTP address.
+  const extra = checkExtraRecipients(to, { cc: options?.cc, bcc: options?.bcc });
+  if ("error" in extra) return fail(extra.error);
+  const cc: string[] = [];
+  const bcc: string[] = [];
+  for (const [from, into] of [
+    [extra.cc, cc],
+    [extra.bcc, bcc],
+  ] as const) {
+    for (const address of from) {
+      const plain = toSmtpAddress(address);
+      if (plain === null) return fail(PLAIN_ADDRESS_ONLY_MESSAGE);
+      into.push(plain);
+    }
+  }
   const account = await prepareAccount(provider, userId, options?.linkedInboxAccountId);
   if ("error" in account) return account;
 
+  // The header (and so the Sent copy) names Cc only; Bcc rides the envelope alone.
   const message = compose(account.email, recipient, subject, body, attachments, {
     inReplyTo: options?.inReplyTo,
     references: options?.references,
     autoSubmitted: options?.autoSubmitted,
+    cc,
   });
+  const envelope = [recipient, ...cc, ...bcc];
   return runAccountTask<SendMailResult>(
     provider,
     account,
     async ({ signal, afterResult }) => {
-      const failure = await submit(provider, account, recipient, message, signal);
+      const failure = await submit(provider, account, envelope, message, signal);
       if (failure) return failure;
       // Acknowledged. A send that has been aborted since must not act further.
       if (signal.aborted) return unconfirmedFailure(provider);
