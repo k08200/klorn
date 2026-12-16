@@ -16,7 +16,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { isApiError } from "../../api/client";
 import type { InboxScope } from "../../api/endpoints";
 import { useFirewall, useInboxes, useLaneCounts, useMe } from "../../api/queries";
-import { composeRequest } from "../../app/requests";
+import { composeRequest, shareRequest } from "../../app/requests";
 import { getServices } from "../../app/services";
 import { useI18n } from "../../i18n/I18nProvider";
 import { useLayout } from "../../layout/LayoutContext";
@@ -257,6 +257,20 @@ function MailScreenBody({
     };
     take();
     return composeRequest.on(take);
+  }, [accountsKnown]);
+  // "Send with Klorn" from another app (app/ShareRelay.tsx): a new mail with
+  // the shared text, from the primary account (as a mailto: link does).
+  const composeSharedRef = useRef((_subject: string, _body: string) => {});
+  composeSharedRef.current = (subject, body) =>
+    openComposer({ kind: "new", to: "", subject, body, from: primary });
+  useEffect(() => {
+    if (!accountsKnown) return;
+    const take = () => {
+      const shared = shareRequest.take();
+      if (shared) composeSharedRef.current(shared.subject, shared.body);
+    };
+    take();
+    return shareRequest.on(take);
   }, [accountsKnown]);
   const openDrafts = () => {
     const only = drafts.length === 1 ? drafts[0] : undefined;

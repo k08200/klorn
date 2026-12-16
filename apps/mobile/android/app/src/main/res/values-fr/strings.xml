@@ -11,4 +11,6 @@
     <string name="widget_meeting_now">En cours</string>
     <string name="widget_signed_out">Ouvrez Klorn pour vous connecter</string>
     <string name="widget_description">E-mails urgents, prochaine réunion et approbations — chiffres seulement</string>
+    <!-- Share sheet target (share/KlornSharePlugin) -->
+    <string name="share_label">Envoyer avec Klorn</string>
 </resources>

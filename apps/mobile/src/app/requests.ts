@@ -1,3 +1,4 @@
+import type { SharedContent } from "../platform/share-intake";
 /**
  * One-shot requests from outside a screen (a long-press app-icon action, see
  * platform/quick-actions.ts): the caller asks, the screen takes it once when
@@ -36,3 +37,34 @@ export function oneShot(): OneShot {
 export const composeRequest = oneShot();
 /** The shell opens search. */
 export const searchRequest = oneShot();
+
+/** A one-shot request that carries what the screen should open with. */
+export interface ValueShot<T> {
+  request(value: T): void;
+  /** The pending value once per request; null after it is taken. */
+  take(): T | null;
+  on(listener: () => void): () => void;
+}
+
+export function valueShot<T>(): ValueShot<T> {
+  let pending: T | null = null;
+  const listeners = new Set<() => void>();
+  return {
+    request(value) {
+      pending = value;
+      for (const l of listeners) l();
+    },
+    take() {
+      const was = pending;
+      pending = null;
+      return was;
+    },
+    on(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+}
+
+/** Mail opens a new message filled with what another app shared. */
+export const shareRequest = valueShot<SharedContent>();

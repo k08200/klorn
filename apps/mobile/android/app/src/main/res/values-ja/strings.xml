@@ -11,4 +11,6 @@
     <string name="widget_meeting_now">進行中</string>
     <string name="widget_signed_out">Klornを開いてサインイン</string>
     <string name="widget_description">急ぎのメール・次の会議・承認待ち（数字のみ）</string>
+    <!-- Share sheet target (share/KlornSharePlugin) -->
+    <string name="share_label">Klornで送る</string>
 </resources>

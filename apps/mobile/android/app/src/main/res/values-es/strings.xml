@@ -11,4 +11,6 @@
     <string name="widget_meeting_now">Ahora</string>
     <string name="widget_signed_out">Abre Klorn para iniciar sesión</string>
     <string name="widget_description">Correo urgente, próxima reunión y aprobaciones: solo números</string>
+    <!-- Share sheet target (share/KlornSharePlugin) -->
+    <string name="share_label">Enviar con Klorn</string>
 </resources>
