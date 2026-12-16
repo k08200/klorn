@@ -90,6 +90,7 @@ struct SidebarUpdateButton: View {
     @Environment(AppModel.self) private var model
     @State private var state: SidebarUpdateRules.State = .idle
     @State private var started = false
+    @Environment(\.sidebarPalette) private var palette
 
     var body: some View {
         Button(action: tap) {
@@ -106,7 +107,7 @@ struct SidebarUpdateButton: View {
                 .accessibilityHidden(true)
                 Text(SidebarUpdateRules.title(state))
                     .font(SidebarUpdateRules.isEmphasized(state) ? Theme.Typo.label : Theme.Typo.body)
-                    .foregroundStyle(SidebarUpdateRules.isEmphasized(state) ? Theme.accent : Theme.sidebarInkDim)
+                    .foregroundStyle(SidebarUpdateRules.isEmphasized(state) ? Theme.accent : palette.inkDim)
                     .lineLimit(1).truncationMode(.tail)
                 Spacer(minLength: 0)
             }

@@ -15,7 +15,7 @@ struct ReplyStateChip: View {
             let text = Self.label(kind)
             let tint: Color = state == "needsReply" ? Theme.labelTint(.needsReply) : Theme.textDim
             Text(text)
-                .font(Theme.Typo.micro)
+                .font(Theme.Typo.captionStrong)
                 .foregroundStyle(tint)
                 .padding(.horizontal, 6).padding(.vertical, 2)
                 .background(tint.opacity(0.13), in: Capsule())

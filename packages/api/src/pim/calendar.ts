@@ -8,6 +8,11 @@ import { logDbFailure } from "../report-db-failure.js";
 import { normalizeTimeZone } from "../time-zone.js";
 import { wrapUntrusted } from "../untrusted.js";
 import { connectLinkedCalendars, connectPrimaryCalendar } from "./calendar-providers/dispatch.js";
+import type {
+  CalendarCreateInput,
+  CalendarEventPatch,
+  CalendarSession,
+} from "./calendar-providers/types.js";
 import { readOverlappingTimedEvents, readUpcomingEvents } from "./calendar-read.js";
 import {
   mergeConflicts,
@@ -232,6 +237,39 @@ export async function deleteEvent(userId: string, eventId: string) {
   }
 
   return { success: true };
+}
+
+/**
+ * CALENDAR_V2 writes (routes/calendar-v2-writes.ts): the user's own route
+ * acting on the one event they saved, on the session and calendar
+ * resolveWriteTarget already chose and checked as theirs and writable.
+ * Invitations it sends went through the send_invites receipt first. They live
+ * here so every calendar write stays in this module (approval-required-tools
+ * guard); errors propagate, the route settles the receipt and answers.
+ */
+export function createEventInCalendar(session: CalendarSession, input: CalendarCreateInput) {
+  return session.createEvent(input);
+}
+
+export async function updateEventInCalendar(
+  session: CalendarSession,
+  eventId: string,
+  patch: CalendarEventPatch,
+  move?: { from: string; to: string },
+): Promise<void> {
+  if (move && move.from !== move.to) {
+    if (!session.moveEvent) throw new Error("move not supported");
+    await session.moveEvent(eventId, move.from, move.to);
+  }
+  await session.updateEvent(eventId, patch);
+}
+
+export async function deleteEventInCalendar(
+  session: CalendarSession,
+  eventId: string,
+  calendarId: string,
+): Promise<void> {
+  await session.deleteEvent(eventId, calendarId);
 }
 
 /** A 403 from the calendar API. On the multi-calendar path this means the token

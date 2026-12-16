@@ -235,10 +235,8 @@ enum Theme {
         static let caption = Font.system(size: TypeSize.caption)
         /// Code, ids, keys — SF Mono. 12pt.
         static let mono = Font.system(size: TypeSize.mono, design: .monospaced)
-        /// DEPRECATED — the plan retires 10pt text; new code uses `caption`
-        /// (11pt). The main window is free of it (self-check guard); the
-        /// bar's surfaces keep it until they are deleted in M8.
-        static let micro = Font.system(size: 10, weight: .semibold)
+        // The 10pt `micro` step is retired (Design System v3 §3.2, M-1): its
+        // callers use `captionStrong` (11pt semibold, DesignTokensV3.swift).
         /// Counts — monospaced digits so columns of numbers never shimmy.
         static let numeric = Font.system(size: TypeSize.body).monospacedDigit()
         /// Row/nav icons — one size, one weight, everywhere.

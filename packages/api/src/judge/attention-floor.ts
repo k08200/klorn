@@ -57,7 +57,18 @@ import crypto from "node:crypto";
  * (2) the matching payload-hash function below, (3) the tool-executor
  * wiring that refuses to execute without a verified ActionReceipt.
  */
-export const FLOOR_ACTIONS = ["send_email", "delete_permanent", "forward_external"] as const;
+export const FLOOR_ACTIONS = [
+  "send_email",
+  "delete_permanent",
+  "forward_external",
+  // Calendar invitations (calendar redesign Phase 0, founder decision Q5 of
+  // docs/design/redesign-2026-12/calendar.md): an invitation is mail to other
+  // people from the user's account — once Google has emailed it, no click in
+  // Klorn takes it back. Hash: sendInvitesPayloadHash below. No agent tool
+  // carries this name (the assistant's create_event never sends invitations);
+  // tool-executor's isFloorAction refusal covers one that ever does.
+  "send_invites",
+] as const;
 export type FloorAction = (typeof FLOOR_ACTIONS)[number];
 
 export function isFloorAction(name: string): name is FloorAction {
@@ -168,6 +179,42 @@ export function forwardExternalPayloadHash(input: {
     ...(note.trim() ? { note } : {}),
     ...(cc ? { cc } : {}),
     ...(bcc ? { bcc } : {}),
+  };
+  return crypto.createHash("sha256").update(JSON.stringify(canonical)).digest("hex");
+}
+
+/**
+ * Canonical hash for `send_invites` — the invitation Google emails when an
+ * event is written with attendees. Covers what the invitees receive: the
+ * calendar it is written to, title, times (as sent, with their zone), place,
+ * description and the invitee list (trimmed, lowercased, sorted and deduped, so
+ * order and case are cosmetic). Any other change flips the hash.
+ */
+export function sendInvitesPayloadHash(input: {
+  calendar: string;
+  title: string;
+  startTime: string;
+  endTime: string;
+  timeZone: string;
+  allDay: boolean;
+  location?: string | null;
+  description?: string | null;
+  attendees: readonly string[];
+}): string {
+  const canonical = {
+    v: RECEIPT_SCHEMA_VERSION,
+    action: "send_invites" as const,
+    calendar: input.calendar,
+    title: input.title.normalize("NFC"),
+    startTime: input.startTime,
+    endTime: input.endTime,
+    timeZone: input.timeZone,
+    allDay: input.allDay,
+    location: (input.location ?? "").normalize("NFC"),
+    description: (input.description ?? "").normalize("NFC"),
+    attendees: [
+      ...new Set(input.attendees.map((a) => a.normalize("NFC").trim().toLowerCase())),
+    ].sort(),
   };
   return crypto.createHash("sha256").update(JSON.stringify(canonical)).digest("hex");
 }
