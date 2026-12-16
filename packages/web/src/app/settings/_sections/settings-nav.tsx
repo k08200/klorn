@@ -86,9 +86,7 @@ export function SettingsNav({
           aria-current={active ? "page" : undefined}
           onClick={() => setOpen(false)}
           className={`focus-ring flex min-h-11 items-center rounded-control px-3 text-role-label transition-colors duration-120 ease-fluid ${
-            active
-              ? "bg-surface-hover text-ink"
-              : "text-ink-mid hover:bg-surface-hover hover:text-ink"
+            active ? "bg-pressed text-ink" : "text-ink-2 hover:bg-hover hover:text-ink"
           }`}
         >
           {t(sectionLabelKey(id))}
@@ -130,11 +128,11 @@ export function SettingsNav({
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder={t("settings.search.placeholder")}
                 autoComplete="off"
-                className="focus-ring min-h-11 w-full rounded-control border border-line bg-surface-panel px-3 text-role-body text-ink placeholder-ink-dim"
+                className="focus-ring min-h-11 w-full rounded-control border border-hairline-control bg-surface-panel px-3 text-role-body text-ink placeholder-ink-3"
               />
             </search>
             {matching.size === 0 && (
-              <p role="status" className="px-3 text-role-caption text-ink-mid">
+              <p role="status" className="px-3 text-role-caption text-ink-2">
                 {t("settings.search.none")}
               </p>
             )}
@@ -146,7 +144,7 @@ export function SettingsNav({
                 <div key={group.id} className="mb-3 last:mb-0">
                   <p
                     id={headingId}
-                    className="px-3 pb-1 pt-2 text-role-caption font-semibold uppercase tracking-wider text-ink-dim"
+                    className="px-3 pb-1 pt-2 text-role-caption font-semibold uppercase tracking-wider text-ink-3"
                   >
                     {t(group.labelKey)}
                   </p>

@@ -250,7 +250,7 @@ function BillingContent({ embedded }: { embedded: boolean }) {
               ? "border-state-ok-line bg-state-ok-bg text-state-ok-ink"
               : confirm === "slow"
                 ? "border-state-warn-line bg-state-warn-bg text-state-warn-ink"
-                : "border-line bg-surface-raised text-ink-mid"
+                : "border-hairline-control bg-hover text-ink-2"
           }`}
         >
           <p role="status">{confirmMessage}</p>
@@ -276,7 +276,7 @@ function BillingContent({ embedded }: { embedded: boolean }) {
       )}
 
       {!loading && status && (
-        <div className="panel-elevated mb-8 rounded-card border border-line/70 bg-surface-panel p-5">
+        <div className="panel-elevated mb-8 rounded-card border border-hairline bg-surface-panel p-5">
           {/* Identity on the left, actions on the right. The renewal line
               sits under the plan name because it is a fact ABOUT the plan,
               not a caption for the buttons — floated up next to them it read
@@ -284,7 +284,7 @@ function BillingContent({ embedded }: { embedded: boolean }) {
               grid, where the other spend numbers live. */}
           <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
-              <p className="text-role-caption font-medium uppercase tracking-[0.18em] text-ink-mid">
+              <p className="text-role-caption font-medium uppercase tracking-[0.18em] text-ink-2">
                 {t("billing.currentPlan")}
               </p>
               <p className="mt-1 text-role-title text-ink">{status.planName}</p>
@@ -300,7 +300,7 @@ function BillingContent({ embedded }: { embedded: boolean }) {
               decision/token figures were never enforced. What does bound AI
               use is the daily allowance (api billing/cost-guard.ts), which no
               endpoint reports yet. */}
-          <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1 text-role-body text-ink-mid">
+          <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1 text-role-body text-ink-2">
             <span>
               {t("billing.decisions")}{" "}
               <span className="font-medium text-ink tabular-nums">
@@ -331,10 +331,10 @@ function BillingContent({ embedded }: { embedded: boolean }) {
               key={plan.key}
               className={`panel-elevated flex flex-col rounded-card border bg-surface-panel p-6 ${
                 isCurrent
-                  ? "border-accent-muted/70"
+                  ? "border-accent/70"
                   : plan.key === "PRO"
-                    ? "border-accent-light/45 ring-1 ring-accent-light/15"
-                    : "border-line/70"
+                    ? "border-accent/45 ring-1 ring-accent/15"
+                    : "border-hairline"
               }`}
             >
               {plan.key === "PRO" && (
@@ -345,12 +345,12 @@ function BillingContent({ embedded }: { embedded: boolean }) {
               <p className="mb-1 text-role-head text-ink">{t(plan.nameKey)}</p>
               <p className="mb-1 text-role-title text-ink tabular-nums">
                 {plan.priceKey ? t(plan.priceKey) : plan.price}
-                <span className="text-role-body text-ink-mid">
+                <span className="text-role-body text-ink-2">
                   {plan.periodKey ? t(plan.periodKey) : ""}
                 </span>
               </p>
               {plan.limitKey && (
-                <p className="mb-1 text-role-body text-ink-mid">{t(plan.limitKey)}</p>
+                <p className="mb-1 text-role-body text-ink-2">{t(plan.limitKey)}</p>
               )}
               {plan.trialNoteKey ? (
                 <p className="mb-4 text-role-caption font-medium text-state-ok-ink">
@@ -362,7 +362,7 @@ function BillingContent({ embedded }: { embedded: boolean }) {
 
               <ul className="mb-6 flex-1 space-y-2">
                 {plan.featureKeys.map((fKey) => (
-                  <li key={fKey} className="flex items-start gap-2 text-role-body text-ink-mid">
+                  <li key={fKey} className="flex items-start gap-2 text-role-body text-ink-2">
                     <span aria-hidden="true" className="mt-0.5 text-state-ok-ink">
                       ✓
                     </span>
@@ -372,19 +372,19 @@ function BillingContent({ embedded }: { embedded: boolean }) {
               </ul>
 
               {isCurrent ? (
-                <div className="rounded-control border border-accent-muted/45 bg-accent/8 py-2 text-center text-role-body font-medium text-accent-deeper">
+                <div className="rounded-control border border-accent/45 bg-accent/8 py-2 text-center text-role-body font-medium text-accent-deeper">
                   {t("billing.currentPlan")}
                 </div>
               ) : plan.key === "FREE" ? (
                 // Non-current FREE card: render a neutral pill (not an empty div)
                 // so every plan card keeps the same footer height and alignment.
-                <div className="rounded-control border border-line bg-surface-raised py-2 text-center text-role-body font-medium text-ink-mid">
+                <div className="rounded-control border border-hairline-control bg-hover py-2 text-center text-role-body font-medium text-ink-2">
                   {t("billing.includedWithEveryPlan")}
                 </div>
               ) : plan.key === "ENTERPRISE" ? (
                 <a
                   href="mailto:k0820086@gmail.com"
-                  className="ease-strong block rounded-control border border-line bg-surface-panel/70 py-2.5 text-center text-role-label text-ink-mid shadow-[0_1px_1px_rgba(15,23,42,0.04)] transition duration-150 hover:bg-surface-panel hover:text-ink active:scale-[0.97] focus-ring min-h-11"
+                  className="ease-strong block rounded-control border border-hairline-control bg-surface-panel/70 py-2.5 text-center text-role-label text-ink-2 shadow-[0_1px_1px_rgba(15,23,42,0.04)] transition duration-150 hover:bg-surface-panel hover:text-ink active:scale-[0.97] focus-ring min-h-11"
                 >
                   {t("billing.contactSales")}
                 </a>
@@ -395,13 +395,9 @@ function BillingContent({ embedded }: { embedded: boolean }) {
               ) : status?.webCheckoutAvailable === false ? (
                 // Stripe not configured server-side (native-IAP-only launch) —
                 // a live button here would fire a checkout that 400s.
-                <button
-                  type="button"
-                  disabled
-                  className="rounded-control border border-line bg-surface-hover py-2.5 text-role-label font-semibold text-ink-dim min-h-11"
-                >
+                <Button variant="secondary" disabled>
                   {t("billing.subscriptionComingSoon")}
-                </button>
+                </Button>
               ) : awaitingCheckout ? (
                 // Just paid: never a second trial button while the webhook is
                 // on its way (it would open a second subscription).
@@ -413,13 +409,9 @@ function BillingContent({ embedded }: { embedded: boolean }) {
                 // trial button until we know. Same height keeps the card still.
                 <div aria-hidden="true" className="min-h-11" />
               ) : action === "startTrial" ? (
-                <button
-                  type="button"
-                  onClick={() => void handleUpgrade()}
-                  className="glow-primary ease-strong focus-ring min-h-11 rounded-control bg-accent-solid py-2.5 text-role-label font-semibold text-accent-solid-ink transition duration-150 hover:bg-accent-solid-hover active:scale-[0.97]"
-                >
+                <Button variant="primary" onClick={() => void handleUpgrade()}>
                   {t(PLAN_ACTION_LABEL_KEYS.startTrial)}
-                </button>
+                </Button>
               ) : hasPortal ? (
                 <Button variant="primary" onClick={openPortal} disabled={portalBusy}>
                   {t(PLAN_ACTION_LABEL_KEYS[action])}
@@ -454,7 +446,7 @@ function BillingHeader({ embedded }: { embedded: boolean }) {
       ) : (
         <h1 className="text-role-page text-ink">{t("billing.title")}</h1>
       )}
-      <p className="mt-2 max-w-3xl text-role-body text-ink-mid">{t("billing.subtitle")}</p>
+      <p className="mt-2 max-w-3xl text-role-body text-ink-2">{t("billing.subtitle")}</p>
     </header>
   );
 }
@@ -503,10 +495,10 @@ function PlanDetails({ embedded }: { embedded: boolean }) {
         {PLAN_FAQ.map((item) => (
           <div
             key={item.qKey}
-            className="panel-elevated rounded-card border border-line/70 bg-surface-panel p-5"
+            className="panel-elevated rounded-card border border-hairline bg-surface-panel p-5"
           >
             <dt className="text-role-body font-semibold text-ink">{t(item.qKey)}</dt>
-            <dd className="mt-1.5 text-role-body leading-relaxed text-ink-mid">
+            <dd className="mt-1.5 text-role-body leading-relaxed text-ink-2">
               {t(item.aKey, { price: PRO_PRICE_WEB })}
             </dd>
           </div>

@@ -24,7 +24,7 @@ export function NameStep({ onContinue }: NameStepProps) {
       <h1 id="onboarding-name-title" tabIndex={-1} className="text-role-page text-ink outline-none">
         {t("firstRun.name.title")}
       </h1>
-      <p className="mt-2 max-w-xl text-role-body text-ink-mid">{t("firstRun.name.body")}</p>
+      <p className="mt-2 max-w-xl text-role-body text-ink-2">{t("firstRun.name.body")}</p>
 
       <div className="mt-6">
         <AccountLabelsForm
@@ -44,12 +44,12 @@ function LanesNote() {
   return (
     <section
       aria-labelledby="onboarding-lanes-title"
-      className="rounded-card border border-line bg-surface-panel p-4"
+      className="rounded-card border border-hairline-control bg-surface-panel p-4"
     >
       <h2 id="onboarding-lanes-title" className="text-role-head text-ink">
         {t("firstRun.lanes.title")}
       </h2>
-      <p className="mt-1 text-role-body text-ink-mid">{t("firstRun.lanes.body")}</p>
+      <p className="mt-1 text-role-body text-ink-2">{t("firstRun.lanes.body")}</p>
       <dl className="mt-3 space-y-2">
         {CORE_TIERS.map((lane) => (
           <div key={lane} className="flex items-baseline gap-3">

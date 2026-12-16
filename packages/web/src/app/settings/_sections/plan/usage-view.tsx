@@ -74,14 +74,14 @@ function formatDay(iso: string): string {
 
 function StatTile({ label, value, detail }: { label: string; value: string; detail?: string }) {
   return (
-    <div className="panel-elevated rounded-card border border-line/70 bg-surface-panel p-5">
-      <p className="text-role-caption font-medium uppercase tracking-[0.18em] text-ink-dim">
+    <div className="panel-elevated rounded-card border border-hairline bg-surface-panel p-5">
+      <p className="text-role-caption font-medium uppercase tracking-[0.18em] text-ink-3">
         {label}
       </p>
       <p className="mt-2 text-role-title leading-none tracking-[-0.02em] text-ink tabular-nums">
         {value}
       </p>
-      {detail && <p className="mt-2 text-role-caption text-ink-mid tabular-nums">{detail}</p>}
+      {detail && <p className="mt-2 text-role-caption text-ink-2 tabular-nums">{detail}</p>}
     </div>
   );
 }
@@ -90,24 +90,24 @@ function DailyActivity({ daily, heading: Heading }: { daily: DailyUsage[]; headi
   const { t } = useT();
   const maxTokens = Math.max(...daily.map((d) => d.tokens), 1);
   return (
-    <div className="panel-elevated rounded-card border border-line/70 bg-surface-panel p-5">
+    <div className="panel-elevated rounded-card border border-hairline bg-surface-panel p-5">
       <Heading className="text-role-head text-ink">{t("usage.dailyActivity.title")}</Heading>
-      <p className="mt-1 text-role-caption text-ink-mid">{t("usage.dailyActivity.subtitle")}</p>
+      <p className="mt-1 text-role-caption text-ink-2">{t("usage.dailyActivity.subtitle")}</p>
       <ul className="mt-4 space-y-1">
         {daily.map((d) => (
           <li
             key={d.date}
-            className="grid grid-cols-[64px_1fr_72px_64px] items-center gap-3 rounded-control px-2 py-1.5 text-role-caption transition hover:bg-surface-raised"
+            className="grid grid-cols-[64px_1fr_72px_64px] items-center gap-3 rounded-control px-2 py-1.5 text-role-caption transition hover:bg-hover"
           >
-            <span className="text-ink-mid">{formatDay(d.date)}</span>
-            <span className="h-2 overflow-hidden rounded-full bg-surface-hover">
+            <span className="text-ink-2">{formatDay(d.date)}</span>
+            <span className="h-2 overflow-hidden rounded-full bg-pressed">
               <span
                 className="block h-full rounded-full bg-accent"
                 style={{ width: `${Math.max((d.tokens / maxTokens) * 100, 1.5)}%` }}
               />
             </span>
             <span className="text-right text-ink tabular-nums">{formatTokens(d.tokens)}</span>
-            <span className="text-right text-ink-mid tabular-nums">{formatUsd(d.cost)}</span>
+            <span className="text-right text-ink-2 tabular-nums">{formatUsd(d.cost)}</span>
           </li>
         ))}
       </ul>
@@ -124,13 +124,13 @@ function ConversationsTable({
 }) {
   const { t } = useT();
   return (
-    <div className="panel-elevated rounded-card border border-line/70 bg-surface-panel p-5">
+    <div className="panel-elevated rounded-card border border-hairline bg-surface-panel p-5">
       <Heading className="text-role-head text-ink">{t("usage.conversations.title")}</Heading>
-      <p className="mt-1 text-role-caption text-ink-mid">{t("usage.conversations.subtitle")}</p>
+      <p className="mt-1 text-role-caption text-ink-2">{t("usage.conversations.subtitle")}</p>
       <ResponsiveTable className="mt-4">
         <table className="min-w-[520px] w-full text-left text-role-body">
           <thead>
-            <tr className="border-b border-line text-role-caption text-ink-dim">
+            <tr className="border-b border-hairline-control text-role-caption text-ink-3">
               <th scope="col" className="py-2 pr-4 font-medium">
                 {t("usage.conversations.colConversation")}
               </th>
@@ -147,15 +147,15 @@ function ConversationsTable({
           </thead>
           <tbody>
             {conversations.map((c) => (
-              <tr key={c.conversationId} className="border-b border-line-soft last:border-0">
+              <tr key={c.conversationId} className="border-b border-hairline last:border-0">
                 <td className="max-w-[280px] truncate py-2 pr-4 text-ink">
                   {c.title || t("usage.conversations.untitled")}
                 </td>
-                <td className="py-2 pr-4 text-right text-ink-mid tabular-nums">{c.messageCount}</td>
+                <td className="py-2 pr-4 text-right text-ink-2 tabular-nums">{c.messageCount}</td>
                 <td className="py-2 pr-4 text-right text-ink tabular-nums">
                   {formatTokens(c.totalTokens)}
                 </td>
-                <td className="py-2 text-right text-ink-mid tabular-nums">
+                <td className="py-2 text-right text-ink-2 tabular-nums">
                   {formatUsd(c.estimatedCost)}
                 </td>
               </tr>
@@ -224,7 +224,7 @@ export function UsageView({ embedded = false }: UsageViewProps) {
         ) : (
           <h1 className="text-role-page text-ink">{t("usage.title")}</h1>
         )}
-        <p className="mt-2 max-w-3xl text-role-body text-ink-mid">
+        <p className="mt-2 max-w-3xl text-role-body text-ink-2">
           {t("usage.subtitlePre")}{" "}
           {embedded ? (
             <a
@@ -260,7 +260,7 @@ export function UsageView({ embedded = false }: UsageViewProps) {
       {loading && <LoadingState rows={3} />}
 
       {!loading && !error && summary && !hasActivity && (
-        <div className="panel-elevated rounded-card border border-line/70 bg-surface-panel">
+        <div className="panel-elevated rounded-card border border-hairline bg-surface-panel">
           <EmptyState title={t("usage.empty.title")} description={t("usage.empty.description")} />
         </div>
       )}

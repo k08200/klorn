@@ -54,7 +54,7 @@ export function AppearanceV3Section() {
     <>
       <section className="mb-8">
         <h2 className={SECTION_TITLE}>{t("settings.section.appearance")}</h2>
-        <div className={`${PANEL} divide-y divide-line-soft`}>
+        <div className={`${PANEL} divide-y divide-hairline`}>
           <div className="p-5">
             <AppearanceSection />
           </div>
@@ -93,7 +93,7 @@ function DensityRow() {
     <div className="flex flex-col gap-2 p-5 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <p className="text-role-body text-ink">{t("settings.density.title")}</p>
-        <p id={descId} className="mt-0.5 text-role-caption text-ink-mid">
+        <p id={descId} className="mt-0.5 text-role-caption text-ink-2">
           {choice === "auto"
             ? t("settings.density.autoDesc", { density: t(`settings.density.now.${density}`) })
             : t("settings.density.desc")}
@@ -130,7 +130,7 @@ export function AccountsV3Section() {
           {t("accountLabels.title")}
         </h2>
         <div className={`${PANEL} p-5`}>
-          <p className="mb-4 max-w-2xl text-role-body text-ink-mid">
+          <p className="mb-4 max-w-2xl text-role-body text-ink-2">
             {t("accountLabels.settingsDesc")}
           </p>
           <AccountLabelsForm submitLabel={t("accountLabels.save")} />
@@ -150,7 +150,7 @@ export function KeyboardAppSection() {
       {isDesktopShell && (
         <section className="mb-8">
           <h2 className={SECTION_TITLE}>{t("settings.app.desktopTitle")}</h2>
-          <div className={`${PANEL} divide-y divide-line-soft`}>
+          <div className={`${PANEL} divide-y divide-hairline`}>
             <QuickAskRow />
             <LaunchAtLoginRow />
           </div>
@@ -194,7 +194,7 @@ function QuickAskRow() {
     <div className="flex items-start justify-between gap-4 p-5">
       <div>
         <h3 className="font-medium">{t("settings.quickAsk.title")}</h3>
-        <p id={descId} className="text-role-body text-ink-mid">
+        <p id={descId} className="text-role-body text-ink-2">
           {t("settings.quickAsk.desc")} <Kbd keys={QUICK_ASK_HOTKEY} />
         </p>
       </div>
@@ -225,14 +225,14 @@ function ShortcutsPanel() {
       </h2>
       <div className={`${PANEL} space-y-6 p-5`}>
         {user?.keyboardTriage !== true && (
-          <p className="text-role-body text-ink-mid">{t("settings.shortcuts.basicOnly")}</p>
+          <p className="text-role-body text-ink-2">{t("settings.shortcuts.basicOnly")}</p>
         )}
         {groups.map(({ group, rows }) => (
           <section key={group} aria-labelledby={`settings-shortcuts-${group}`}>
-            <h3 id={`settings-shortcuts-${group}`} className="mb-2 text-role-label text-ink-mid">
+            <h3 id={`settings-shortcuts-${group}`} className="mb-2 text-role-label text-ink-2">
               {t(`keys.group.${group}`)}
             </h3>
-            <dl className="divide-y divide-line-soft">
+            <dl className="divide-y divide-hairline">
               {rows.map((row) => (
                 <div key={row.labelKey} className="flex items-center justify-between gap-4 py-2">
                   <dt className="text-role-body text-ink [word-break:keep-all]">

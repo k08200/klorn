@@ -93,7 +93,7 @@ export function AccountLabelsForm({
   };
 
   if (query.isLoading) {
-    return <p className="text-role-body text-ink-mid">{t("accountLabels.loading")}</p>;
+    return <p className="text-role-body text-ink-2">{t("accountLabels.loading")}</p>;
   }
   if (query.isError && !query.data) {
     return (
@@ -113,7 +113,7 @@ export function AccountLabelsForm({
   if (rows.length === 0) {
     return (
       <div className="space-y-3">
-        <p className="text-role-body text-ink-mid">{t("accountLabels.none")}</p>
+        <p className="text-role-body text-ink-2">{t("accountLabels.none")}</p>
         {secondary && (
           <Button variant="secondary" onClick={secondary.onClick}>
             {secondary.label}
@@ -155,7 +155,7 @@ export function AccountLabelsForm({
             {secondary.label}
           </Button>
         )}
-        <p id={statusId} role="status" className="text-role-caption text-ink-mid">
+        <p id={statusId} role="status" className="text-role-caption text-ink-2">
           {state === "saved"
             ? t("accountLabels.saved")
             : state === "failed"
@@ -200,7 +200,7 @@ function LabelField({
           spellCheck={false}
           aria-invalid={check.ok ? undefined : "true"}
           aria-describedby={check.ok ? undefined : errorId}
-          className="focus-ring min-h-11 w-full rounded-control border border-line bg-surface-panel px-3 text-role-body text-ink placeholder-ink-dim"
+          className="focus-ring min-h-11 w-full rounded-control border border-hairline-control bg-surface-panel px-3 text-role-body text-ink placeholder-ink-3"
         />
         {!check.ok && (
           <p id={errorId} className="mt-1 text-role-caption text-state-danger-ink">
