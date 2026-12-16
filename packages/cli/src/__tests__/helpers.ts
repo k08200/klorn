@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildContext, type Context, type Deps, type Options } from "../context.js";
@@ -23,6 +23,22 @@ export interface TestHarness {
   /** argv strings ("docker compose ... exec -T postgres pg_dump ...") in call order. */
   commands(): string[];
 }
+
+/**
+ * Whether this process may create symlinks. Windows refuses (EPERM) unless
+ * Developer Mode is on or the process is elevated; the symlink cases skip there.
+ */
+export const CAN_SYMLINK = (() => {
+  const dir = mkdtempSync(join(tmpdir(), "klorn-cli-ln-"));
+  try {
+    symlinkSync(join(dir, "target"), join(dir, "link"));
+    return true;
+  } catch {
+    return false;
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+})();
 
 export const KEY_32 = Buffer.alloc(32, 7).toString("base64");
 

@@ -30,6 +30,14 @@ const API_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 // few seconds alone and much longer while the full suite saturates the CPU.
 const SMOKE_TIMEOUT_MS = 110_000;
 
+function windowsBaseEnv(): Record<string, string> {
+  if (process.platform !== "win32") return {};
+  const keep = ["SystemRoot", "TEMP", "TMP"] as const;
+  return Object.fromEntries(
+    keep.flatMap((name) => (process.env[name] ? [[name, process.env[name]]] : [])),
+  );
+}
+
 describe("API module graph under Node's ESM loader", () => {
   it(
     "loads every module index imports without a missing-export SyntaxError",
@@ -42,7 +50,15 @@ describe("API module graph under Node's ESM loader", () => {
           // Bare environment: loading must not depend on DATABASE_URL or any
           // secret, and nothing here may reach a real service. NODE_ENV=test
           // lets modules that refuse keyless secrets outside dev/test load.
-          env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", NODE_ENV: "test" },
+          // On Windows a process also needs SystemRoot, and TEMP/TMP for a
+          // temp dir (tsx caches there; without them os.tmpdir() is
+          // "undefined/temp" under the cwd).
+          env: {
+            PATH: process.env.PATH ?? "",
+            HOME: process.env.HOME ?? "",
+            NODE_ENV: "test",
+            ...windowsBaseEnv(),
+          },
           timeout: SMOKE_TIMEOUT_MS,
         },
       ).catch((err: ChildFailure) => ({

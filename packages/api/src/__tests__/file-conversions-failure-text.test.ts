@@ -2,7 +2,8 @@
  * A failed external converter answers a fixed sentence, never its stderr:
  * the route sends a FileConversionError's message to the client as is, and
  * stderr from converting someone's attachment can quote its paths or content.
- * The converter here is /bin/sh, so the child process is real.
+ * The converter here is this Node binary, so the child process is real (and
+ * runs the same on every platform).
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { convertEmailAttachment, FileConversionError } from "../mail/file-conversions.js";
@@ -41,8 +42,11 @@ afterEach(() => vi.unstubAllEnvs());
 describe("external converter failures", () => {
   it("a non-zero exit answers the exit code, never stderr", async () => {
     vi.stubEnv("EVE_DISABLE_CONVERTER_AUTODETECT", "1");
-    vi.stubEnv("EVE_IMAGE_TO_JPG_BIN", "/bin/sh");
-    vi.stubEnv("EVE_IMAGE_TO_JPG_ARGS", JSON.stringify(["-c", "echo CANARY-stderr >&2; exit 3"]));
+    vi.stubEnv("EVE_IMAGE_TO_JPG_BIN", process.execPath);
+    vi.stubEnv(
+      "EVE_IMAGE_TO_JPG_ARGS",
+      JSON.stringify(["-e", 'process.stderr.write("CANARY-stderr\\n"); process.exit(3)']),
+    );
 
     const err = await failure();
 
@@ -52,7 +56,7 @@ describe("external converter failures", () => {
 
   it("malformed converter arguments answer a fixed sentence, not the parser's quote", async () => {
     vi.stubEnv("EVE_DISABLE_CONVERTER_AUTODETECT", "1");
-    vi.stubEnv("EVE_IMAGE_TO_JPG_BIN", "/bin/sh");
+    vi.stubEnv("EVE_IMAGE_TO_JPG_BIN", process.execPath);
     vi.stubEnv("EVE_IMAGE_TO_JPG_ARGS", "[CANARY-args");
 
     const err = await failure();

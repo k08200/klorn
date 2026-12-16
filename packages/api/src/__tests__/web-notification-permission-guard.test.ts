@@ -14,8 +14,9 @@
  */
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { posixRelative } from "./helpers/posix-relative.js";
 
 const WEB_SRC = join(__dirname, "../../../web/src");
 
@@ -44,7 +45,7 @@ function sourceFiles(dir: string): string[] {
 describe("web notification permission prompts", () => {
   const callers = sourceFiles(WEB_SRC)
     .filter((file) => PROMPT.test(readFileSync(file, "utf8")))
-    .map((file) => relative(WEB_SRC, file).split("\\").join("/"))
+    .map((file) => posixRelative(WEB_SRC, file).split("\\").join("/"))
     .sort();
 
   it("only the onboarding banner and the settings toggle prompt", () => {

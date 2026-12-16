@@ -14,6 +14,7 @@ import {
 } from "../checks/runtime-checks.js";
 import { type Check, type CheckStatus, check } from "../checks/types.js";
 import type { Context } from "../context.js";
+import { POSIX_FILE_MODES } from "../lib/file-modes.js";
 
 /**
  * `klorn doctor` — read-only. Every check reports pass / warn / fail / skip;
@@ -23,7 +24,8 @@ import type { Context } from "../context.js";
 function envChecks(ctx: Context, mode: "compose" | "url"): Check[] {
   const { envFile } = ctx;
   if (envFile.exists) {
-    const loose = (statSync(envFile.path).mode & 0o077) !== 0;
+    // Windows reports no real mode bits (see file-modes.ts).
+    const loose = POSIX_FILE_MODES && (statSync(envFile.path).mode & 0o077) !== 0;
     const fileCheck = loose
       ? check("env.file", "warn", `${envFile.path} is readable by other users — chmod 600 it`)
       : check("env.file", "pass", envFile.path);

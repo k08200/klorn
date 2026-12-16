@@ -2,6 +2,7 @@ import { chmodSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Check } from "../checks/types.js";
 import { doctor, runDoctor } from "../commands/doctor.js";
+import { POSIX_FILE_MODES } from "../lib/file-modes.js";
 import { GOOD_ENV, HEALTH_OK, harness, jsonResponse, type RecordedCall, runs } from "./helpers.js";
 
 const A = "20260314151657_init";
@@ -155,7 +156,7 @@ describe("klorn doctor", () => {
     expect(checks.find((c) => c.id === "postgres.tls")).toMatchObject({ status: "warn" });
   });
 
-  it("warns when the env file is readable by other users", async () => {
+  it.skipIf(!POSIX_FILE_MODES)("warns when the env file is readable by other users", async () => {
     const h = harness({ handler: stack(), fetch: okFetch() });
     chmodSync(h.ctx.envFile.path, 0o644);
     const checks = await runDoctor(h.ctx);

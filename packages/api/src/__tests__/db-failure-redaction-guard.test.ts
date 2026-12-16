@@ -27,11 +27,12 @@
  * next to their features.
  */
 import { readFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { scanCatches, scanFunctionSinks, type Violation, walk } from "./helpers/catch-sink-scan.js";
+import { posixRelative } from "./helpers/posix-relative.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const srcDir = join(here, "..");
@@ -101,7 +102,7 @@ const everyCatch = () => true;
 
 function sourceFiles(): Array<{ file: string; code: string }> {
   return walk(srcDir).map((full) => ({
-    file: relative(srcDir, full).split("\\").join("/"),
+    file: posixRelative(srcDir, full).split("\\").join("/"),
     code: readFileSync(full, "utf8"),
   }));
 }
@@ -157,7 +158,7 @@ function importersOf(dir: string, files: ReadonlyArray<{ file: string; code: str
     .filter(({ file, code }) =>
       importedSpecifiers(file, code).some((spec) => {
         if (!spec.startsWith(".")) return false;
-        const target = relative(srcDir, join(srcDir, dirname(file), spec))
+        const target = posixRelative(srcDir, join(srcDir, dirname(file), spec))
           .split("\\")
           .join("/");
         return target.startsWith(dir);

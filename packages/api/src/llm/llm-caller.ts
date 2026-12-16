@@ -22,13 +22,18 @@ const ROOT_MARKERS = ["/packages/api/src/", "/packages/api/dist/"];
 /** Enough frames to get past the plumbing even through a few wrappers. */
 const STACK_DEPTH = 30;
 
+/**
+ * A frame's file path: POSIX ("/app/..."), a file URL ("file:///app/...",
+ * "file:///C:/..."), or a Windows path ("C:\..."), so local runs on Windows
+ * label their calls too.
+ */
 const FRAME_PATH =
-  /(?:\(|\bat\s(?:async\s)?)(?:file:\/\/)?(\/[^():]+?\.(?:ts|js|mts|mjs|cts|cjs)):\d+:\d+\)?\s*$/;
+  /(?:\(|\bat\s(?:async\s)?)(?:file:\/\/\/?)?((?:[A-Za-z]:)?[\\/][^():]+?\.(?:ts|js|mts|mjs|cts|cjs)):\d+:\d+\)?\s*$/;
 
 function moduleOf(frame: string): string | null {
   const match = FRAME_PATH.exec(frame);
   if (!match) return null;
-  const path = match[1];
+  const path = match[1].replace(/\\/g, "/");
   if (path.includes("/node_modules/")) return null;
   for (const marker of ROOT_MARKERS) {
     const at = path.lastIndexOf(marker);

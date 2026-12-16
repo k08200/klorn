@@ -11,7 +11,7 @@
  * not, until createOpenAIClient.
  */
 import { readFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import OpenAI from "openai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -19,6 +19,7 @@ import { createAnthropicClient } from "../providers/anthropic-native.js";
 import { createOpenAIClient } from "../providers/openai-client.js";
 import { callText, LLM_CANARY } from "./helpers/canary.js";
 import { walk } from "./helpers/catch-sink-scan.js";
+import { posixRelative } from "./helpers/posix-relative.js";
 
 const CONSOLE_METHODS = ["debug", "info", "log", "warn", "error"] as const;
 
@@ -157,7 +158,7 @@ describe("no OpenAI client is built around the factory", () => {
 
   it("constructs the SDK only in providers/openai-client.ts", () => {
     const offenders = walk(srcDir)
-      .map((full) => relative(srcDir, full).split("\\").join("/"))
+      .map((full) => posixRelative(srcDir, full).split("\\").join("/"))
       .filter((file) => file !== FACTORY)
       .filter((file) => CONSTRUCTION.test(readFileSync(join(srcDir, file), "utf8")));
     expect(offenders).toEqual([]);

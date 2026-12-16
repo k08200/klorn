@@ -16,6 +16,7 @@ import { verifyChecksum } from "../backup/store.js";
 import { type Deps, realDeps } from "../context.js";
 import { HOSTED_PROD_REF } from "../db/target.js";
 import { spawnRunner } from "../lib/exec.js";
+import { POSIX_FILE_MODES } from "../lib/file-modes.js";
 import { REPO_ROOT, run } from "../main.js";
 
 /**
@@ -189,8 +190,10 @@ describe.skipIf(!CONTAINER || !BASE_URL)("klorn CLI against a real Postgres", ()
     );
     expect(code, stderr).toBe(0);
     dumpPath = JSON.parse(stdout).backup.path;
-    expect(statSync(dumpPath).mode & 0o777).toBe(0o600);
-    expect(statSync(backupDir).mode & 0o777).toBe(0o700);
+    if (POSIX_FILE_MODES) {
+      expect(statSync(dumpPath).mode & 0o777).toBe(0o600);
+      expect(statSync(backupDir).mode & 0o777).toBe(0o700);
+    }
     await expect(verifyChecksum(dumpPath)).resolves.toBe("ok");
     const list = await cli("backup", "list", "--json");
     expect(JSON.parse(list.stdout).backups).toHaveLength(1);
