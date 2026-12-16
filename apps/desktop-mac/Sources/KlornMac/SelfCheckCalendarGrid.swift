@@ -9,6 +9,7 @@ import SwiftUI
 /// Every calendar v2 check, as (name, passed).
 @MainActor
 func calendarGridSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
+    let fixtureId = "e"
     print("Calendar v2 (Phase 5: time grid, rail, composer, Find a time):")
     var results: [(String, Bool)] = []
     func check(_ name: String, _ passed: Bool) { results.append((name, passed)) }
@@ -206,7 +207,7 @@ func calendarGridSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
     check("changing the zone keeps the wall-clock (09:00 Seoul → 09:00 New York)",
           CalendarGridRules.isoString(moved) == "2026-12-16T14:00:00.000Z")
     let editing = EventComposerRules.draft(
-        editing: CalendarEventV2Wire(id: "e", title: "x", startTime: "2026-12-16T00:00:00.000Z",
+        editing: CalendarEventV2Wire(id: fixtureId, title: "x", startTime: "2026-12-16T00:00:00.000Z",
                                      endTime: "2026-12-18T00:00:00.000Z", allDay: true,
                                      attendees: [CalendarAttendeeWire(email: "a@acme.test")]),
         zone: zone, fallback: .primary)

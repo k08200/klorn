@@ -10,22 +10,6 @@ struct CalendarV2Screen: View {
     /// Render seam: the offscreen shots pin the clock.
     var now: Date? = nil
 
-    private enum Sheet: String, Identifiable {
-        case composer, findATime
-        var id: String { rawValue }
-    }
-
-    private var activeSheet: Binding<Sheet?> {
-        Binding(
-            get: { store.composer != nil ? .composer : (store.showFindATime ? .findATime : nil) },
-            set: { next in
-                if next == nil {
-                    store.dismissComposer()
-                    store.showFindATime = false
-                }
-            })
-    }
-
     var body: some View {
         TimelineView(.everyMinute) { context in
             let clock = now ?? context.date
@@ -40,6 +24,12 @@ struct CalendarV2Screen: View {
                     Rectangle().fill(Theme.line).frame(width: Theme.hairline)
                     grid(now: clock)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    // The composer and Find a time open as a trailing pane:
+                    // the main window presents no SwiftUI sheets.
+                    if store.composer != nil || store.showFindATime {
+                        Rectangle().fill(Theme.line).frame(width: Theme.hairline)
+                        editorPane.frame(width: CalendarV2HeaderRules.editorPaneWidth)
+                    }
                 }
             }
         }
@@ -54,16 +44,18 @@ struct CalendarV2Screen: View {
             }
         }
         .task(id: reloadKey) { await store.load() }
-        .sheet(item: activeSheet) { sheet in
-            switch sheet {
-            case .composer:
-                if let draft = store.composer {
-                    EventComposerV2(store: store, initial: draft)
-                }
-            case .findATime:
+    }
+
+    @ViewBuilder
+    private var editorPane: some View {
+        ScrollView {
+            if let draft = store.composer {
+                EventComposerV2(store: store, initial: draft).id(store.composerToken)
+            } else {
                 FindATimeView(store: store)
             }
         }
+        .background(Theme.bg)
     }
 
     /// Reload when the days on screen change.
@@ -168,7 +160,7 @@ struct CalendarV2Screen: View {
                 onCreate: { start in store.beginNewEvent(at: start) },
                 onEdit: { event in store.beginEditing(event) },
                 onDelete: { event in Task { await store.delete(event) } },
-                onAsk: { _ in model.showAssistantPanel = true })
+                onAsk: { event in model.assistantV2.askAbout(event: event, model: model) })
         }
     }
 
@@ -203,6 +195,9 @@ struct CalendarV2Screen: View {
 }
 
 enum CalendarV2HeaderRules {
+    /// The trailing composer / Find a time pane.
+    static let editorPaneWidth: CGFloat = 420
+
     /// "December 2026" for a month, "Dec 14 – 20, 2026" for a week, the full
     /// date for a day.
     static func title(days: [Date], scope: CalendarV2Scope, anchor: Date, calendar: Calendar) -> String {

@@ -91,7 +91,7 @@ struct EventComposerV2: View {
             }
             .padding(Theme.s4)
         }
-        .frame(width: 480)
+        .frame(maxWidth: .infinity)
         .onAppear { titleFocused = true }
         .onChange(of: draft) { _, next in store.composer = next }
         .confirmationDialog(

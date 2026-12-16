@@ -105,16 +105,17 @@ enum ChatMarkdownRules {
                 i += 1
                 while i < lines.count {
                     let t = lines[i].trimmingCharacters(in: .whitespaces)
-                    if let next = listItem(t), next.ordered == first.ordered {
-                        items.append(next.text)
-                        i += 1
-                    } else if !t.isEmpty, lines[i].hasPrefix("  "), listItem(t) == nil {
-                        // A wrapped line of the item above.
-                        items[items.count - 1] += " " + t
-                        i += 1
-                    } else if let nested = listItem(t), lines[i].hasPrefix("  ") {
+                    let indented = lines[i].hasPrefix("  ")
+                    if indented, let nested = listItem(t) {
                         // A nested item: drawn flat, one level in.
                         items.append("  " + nested.text)
+                        i += 1
+                    } else if let next = listItem(t), next.ordered == first.ordered {
+                        items.append(next.text)
+                        i += 1
+                    } else if !t.isEmpty, indented {
+                        // A wrapped line of the item above.
+                        items[items.count - 1] += " " + t
                         i += 1
                     } else {
                         break

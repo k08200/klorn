@@ -212,12 +212,14 @@ final class AssistantStore: AssistantCommandHandling {
 
     // Layout.
     var expanded = false
-    var panelWidth: Double {
-        didSet {
-            let clamped = AssistantStoreRules.clampWidth(panelWidth)
-            if clamped != panelWidth { panelWidth = clamped; return }
-            UserDefaults.standard.set(clamped, forKey: AssistantStoreRules.widthDefaultsKey)
-        }
+    /// The panel's width; set it through `setPanelWidth`, which clamps and
+    /// remembers it.
+    private(set) var panelWidth: Double
+
+    func setPanelWidth(_ width: Double) {
+        let clamped = AssistantStoreRules.clampWidth(width)
+        panelWidth = clamped
+        UserDefaults.standard.set(clamped, forKey: AssistantStoreRules.widthDefaultsKey)
     }
 
     /// Asks the session owner to end the session (a 401).
@@ -227,7 +229,7 @@ final class AssistantStore: AssistantCommandHandling {
         self.api = api
         self.streamer = ChatTurnStreamer(api: api)
         let stored = UserDefaults.standard.double(forKey: AssistantStoreRules.widthDefaultsKey)
-        self.panelWidth = stored > 0 ? AssistantStoreRules.clampWidth(stored) : AssistantPanelRules.width
+        self.panelWidth = stored > 0 ? AssistantStoreRules.clampWidth(stored) : Double(AssistantPanelRules.width)
     }
 
     /// Sign-out / account switch: nothing of the last account stays.
@@ -332,6 +334,16 @@ final class AssistantStore: AssistantCommandHandling {
 
     // MARK: Turn
 
+    /// Quick Ask (w3-mac-shell): one question into the open chat. The answer
+    /// is `latestAnswer`, drawn with `AssistantCompactAnswerView`.
+    func ask(_ text: String) {
+        draftText = text
+        send()
+    }
+
+    /// The newest answer, live while it streams.
+    var latestAnswer: AssistantTurnV2? { turns.last { $0.role == .assistant } }
+
     /// Sends the composer's text. Creates the chat on the first question.
     func send() {
         let text = draftText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -392,7 +404,8 @@ final class AssistantStore: AssistantCommandHandling {
                 $0.errorCode = code
             }
         } catch {
-            guard gen == generation else { return }
+            // A local stop cancels the request: not a failure to report.
+            guard gen == generation, !Task.isCancelled else { return }
             if case APIError.unauthorized = error {
                 onUnauthorized?()
                 return
@@ -631,12 +644,13 @@ final class AssistantStore: AssistantCommandHandling {
         guard calendar.isOn,
               let start = CalendarGridRules.parseISO(draft.startTime),
               let end = CalendarGridRules.parseISO(draft.endTime) else { return }
+        var prefill = calendar.newDraft(at: start)
+        prefill.end = end
+        prefill.title = draft.title
+        prefill.location = draft.location ?? ""
+        prefill.attendeesText = (draft.attendees ?? []).joined(separator: ", ")
         model.navigate(to: .calendar)
-        calendar.beginNewEvent(at: start)
-        calendar.composer?.end = end
-        calendar.composer?.title = draft.title
-        calendar.composer?.location = draft.location ?? ""
-        calendar.composer?.attendeesText = (draft.attendees ?? []).joined(separator: ", ")
+        calendar.beginDraft(prefill)
     }
 
     // MARK: Render seeds (self-check, snapshots)

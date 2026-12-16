@@ -75,7 +75,7 @@ struct FindATimeView: View {
             }
         }
         .padding(Theme.s4)
-        .frame(width: 460)
+        .frame(maxWidth: .infinity)
         .onAppear { peopleFocused = true }
     }
 

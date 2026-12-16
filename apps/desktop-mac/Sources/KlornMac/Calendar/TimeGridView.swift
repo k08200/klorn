@@ -336,7 +336,7 @@ struct EventV2DetailPopover: View {
                 }
                 Spacer(minLength: 0)
                 Button(action: onAsk) {
-                    Label(L("calendar.v2.event.ask"), systemImage: "sparkles")
+                    Label(L("calendar.v2.event.ask"), systemImage: AssistantToolbar.symbol)
                 }
                 .help(L("calendar.v2.event.ask.help"))
             }

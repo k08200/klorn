@@ -395,6 +395,7 @@ final class AppModel {
         self.notificationCenter = NotificationCenterStore(api: api)
         self.mailCleanup = MailCleanupStore(api: api)
         self.calendarV2 = CalendarV2Store(api: api)
+        self.assistantV2 = AssistantStore(api: api)
         self.phase = tokenStore.load() != nil ? .signedIn : .signedOut
         self.selectedInbox =
             UserDefaults.standard.string(forKey: Self.selectedInboxKey) ?? "all"
@@ -465,6 +466,7 @@ final class AppModel {
     let notificationCenter: NotificationCenterStore
     /// The redesigned calendar (calendar.md Phase 5, CALENDAR_V2).
     let calendarV2: CalendarV2Store
+    let assistantV2: AssistantStore
     /// `user.files` / `user.teamMode` from GET /api/auth/me; both false until read.
     private(set) var clientFlags = ClientFlags()
     @ObservationIgnored private var clientFlagsFetchedAt: Date?
@@ -527,6 +529,7 @@ final class AppModel {
         replyApprovals.reset()
         mailCleanup.reset()
         calendarV2.reset()
+        assistantV2.reset()
         // The next account's own /me decides its clean-up entries.
         clientFlags = clientFlags.withoutMailCleanup()
         clientFlagsFetchedAt = nil

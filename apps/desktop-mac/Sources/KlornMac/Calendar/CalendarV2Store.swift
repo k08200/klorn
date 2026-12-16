@@ -60,6 +60,8 @@ final class CalendarV2Store: CalendarCommandHandling {
 
     // MARK: Composer
     var composer: EventComposerDraft?
+    /// Bumped by every `beginDraft`: the composer pane's identity.
+    private(set) var composerToken = 0
     /// The composer asked the user to confirm sending invitations.
     var confirmingInvites = false
     private(set) var saving = false
@@ -247,6 +249,8 @@ final class CalendarV2Store: CalendarCommandHandling {
 
     func commandFindATime() {
         guard flags.schedulingPanel else { return }
+        // One trailing pane: Find a time replaces an open composer.
+        dismissComposer()
         slots = []
         slotsPhase = .idle
         unknownMembers = []
@@ -258,24 +262,37 @@ final class CalendarV2Store: CalendarCommandHandling {
     /// The zone the composer starts in: the app's display zone.
     var displayZone: TimeZone { calendar.timeZone }
 
-    func beginNewEvent(at start: Date, allDay: Bool = false, sourceEmailId: String? = nil) {
+    /// A new draft at `start`, on the default calendar, in the display zone.
+    func newDraft(at start: Date, allDay: Bool = false) -> EventComposerDraft {
         let target = CalendarAccountRules.defaultTarget(
             preferred: nil, defaultRef: defaultRef, accounts: accounts)
-        var draft = EventComposerRules.newDraft(start: start, zone: displayZone, target: target, allDay: allDay)
-        draft.sourceEmailId = sourceEmailId
+        return EventComposerRules.newDraft(start: start, zone: displayZone, target: target, allDay: allDay)
+    }
+
+    /// Opens the composer on `draft`. Each call is a new composer
+    /// (`composerToken`), so an open one is replaced, never half-merged.
+    func beginDraft(_ draft: EventComposerDraft) {
         composerError = nil
         confirmingInvites = false
+        showFindATime = false
+        composerToken += 1
         composer = draft
+    }
+
+    func beginNewEvent(at start: Date, allDay: Bool = false, sourceEmailId: String? = nil) {
+        var draft = newDraft(at: start, allDay: allDay)
+        draft.sourceEmailId = sourceEmailId
+        beginDraft(draft)
     }
 
     /// A draft prefilled from Find a time: the slot, the people searched for.
     func beginNewEvent(slot: SuggestedSlotWire, attendees: [String]) {
         guard let start = CalendarGridRules.parseISO(slot.start),
               let end = CalendarGridRules.parseISO(slot.end) else { return }
-        beginNewEvent(at: start)
-        composer?.end = end
-        composer?.attendeesText = attendees.joined(separator: ", ")
-        showFindATime = false
+        var draft = newDraft(at: start)
+        draft.end = end
+        draft.attendeesText = attendees.joined(separator: ", ")
+        beginDraft(draft)
     }
 
     func beginEditing(_ event: CalendarEventV2Wire) {
@@ -285,9 +302,7 @@ final class CalendarV2Store: CalendarCommandHandling {
         guard let draft = EventComposerRules.draft(editing: event, zone: displayZone, fallback: fallback) else {
             return
         }
-        composerError = nil
-        confirmingInvites = false
-        composer = draft
+        beginDraft(draft)
     }
 
     func dismissComposer() {
