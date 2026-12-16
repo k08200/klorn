@@ -193,6 +193,8 @@ export const es: Messages = {
   "mail.select.cancel": "Cancelar",
   "mail.select.count.one": "{count} seleccionado",
   "mail.select.count.other": "{count} seleccionados",
+  "mail.drag.count.one": "{count} correo",
+  "mail.drag.count.other": "{count} correos",
   "mail.done.one": "Hecho: quitado de tus listas",
   "mail.done.many.one": "{count} hecho: quitado de tus listas",
   "mail.done.many.other": "{count} hechos: quitados de tus listas",

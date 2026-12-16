@@ -457,3 +457,10 @@ html.keyboard-open .shell[data-nav="tabs"] .tabbar {
     color: #0a0a0b;
   }
 }
+
+/* A mail dragged over a sidebar lane (screens/mail/drag.ts). */
+.sidebar__lane[data-drop-over] {
+  outline: 2px solid var(--line-selected);
+  outline-offset: -2px;
+  background: var(--surface-selected);
+}

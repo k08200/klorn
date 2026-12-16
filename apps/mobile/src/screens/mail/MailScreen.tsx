@@ -47,6 +47,7 @@ import {
 } from "./compose-drafts";
 import { MailProvider, type MailTarget, targetOf, useMail } from "./controller";
 import { inLane, mailKeys, useMailFeed, useSubscriptions } from "./data";
+import { setLaneDropHandler } from "./drag";
 import { useHiddenMail } from "./hidden-store";
 import { blockState, MailList } from "./MailList";
 import {
@@ -321,8 +322,7 @@ function MailScreenBody({
     mail.done(targets);
   };
 
-  const submitLane = async (tier: LiveTier, pin: boolean) => {
-    const targets = laneRequest?.targets ?? [];
+  const moveTo = async (targets: MailTarget[], tier: LiveTier, pin: boolean) => {
     const ok = await mail.moveLane(targets, tier, pin);
     if (ok) {
       setSelection(null);
@@ -330,6 +330,22 @@ function MailScreenBody({
     }
     return ok;
   };
+  const submitLane = (tier: LiveTier, pin: boolean) =>
+    moveTo(laneRequest?.targets ?? [], tier, pin);
+  // A mail dragged onto a lane (sidebar or lane tab, drag.ts): the same move,
+  // without pinning the sender.
+  const moveToRef = useRef(moveTo);
+  moveToRef.current = moveTo;
+  const rowsRef = useRef(rows);
+  rowsRef.current = rows;
+  useEffect(
+    () =>
+      setLaneDropHandler((ids, tier) => {
+        const targets = rowsRef.current.filter((r) => ids.includes(r.id)).map(targetOf);
+        if (targets.length > 0) void moveToRef.current(targets, tier, false);
+      }),
+    [],
+  );
 
   // Hardware-keyboard mail keys (app/Shortcuts.tsx): ⌘↓ / ⌘↑ step through the
   // list (opening the first or last when none is open), ⌘⌫ marks the open

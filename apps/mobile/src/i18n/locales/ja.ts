@@ -189,6 +189,8 @@ export const ja: Messages = {
   "mail.select.cancel": "キャンセル",
   "mail.select.count.one": "{count}件を選択中",
   "mail.select.count.other": "{count}件を選択中",
+  "mail.drag.count.one": "メール{count}件",
+  "mail.drag.count.other": "メール{count}件",
   "mail.done.one": "完了 — リストから外しました",
   "mail.done.many.one": "{count}通を完了 — リストから外しました",
   "mail.done.many.other": "{count}通を完了 — リストから外しました",

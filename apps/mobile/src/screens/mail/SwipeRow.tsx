@@ -7,6 +7,7 @@
  *   right past 88px (or a fling) → onDone      green "처리 완료" underlay
  *   left  past 88px (or a fling) → onLane      "레인 옮기기" underlay
  *   hold 450ms without moving    → onLongPress (multi-select)
+ *   mouse / trackpad drag up or down → onLift (drag onto a lane, drag.ts)
  *
  * A light haptic marks each threshold crossing. Reduced motion: no slide-out
  * animation, the row just goes. Gestures are not discoverable to screen
@@ -16,6 +17,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import { useI18n } from "../../i18n/I18nProvider";
 import { hapticLight, hapticSelection } from "../../platform/haptics";
 import { MailGlyph } from "../../ui/MailGlyph";
+import { cancelMailDrag, endMailDrag, moveMailDrag } from "./drag";
 import {
   armedAction,
   COMMIT_DISTANCE,
@@ -34,6 +36,11 @@ interface SwipeRowProps {
   onLongPress: () => void;
   /** Multi-select is on: no swiping, taps select. */
   disabled?: boolean;
+  /**
+   * A mouse or trackpad drag that is not a swipe: start a lane drag at this
+   * point (drag.ts startMailDrag). Touch never lifts — vertical is scrolling.
+   */
+  onLift?: (x: number, y: number) => void;
   className?: string;
 }
 
@@ -47,6 +54,7 @@ export function SwipeRow({
   onLane,
   onLongPress,
   disabled,
+  onLift,
   className,
 }: SwipeRowProps) {
   const { t } = useI18n();
@@ -54,7 +62,7 @@ export function SwipeRow({
   const [leaving, setLeaving] = useState<"right" | null>(null);
   const [settling, setSettling] = useState(false);
   const start = useRef<{ x: number; y: number; id: number } | null>(null);
-  const intent = useRef<"pending" | "horizontal" | "vertical">("pending");
+  const intent = useRef<"pending" | "horizontal" | "vertical" | "lift">("pending");
   const lastDx = useRef(0);
   const velocity = useRef(new VelocityTracker());
   const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -104,7 +112,17 @@ export function SwipeRow({
           : "vertical"
         : swipeIntent(mx, my);
       if (intent.current !== "pending") clearPress();
-      if (intent.current === "horizontal") e.currentTarget.setPointerCapture?.(e.pointerId);
+      if (intent.current === "vertical" && onLift && e.pointerType === "mouse") {
+        intent.current = "lift";
+        onLift(e.clientX, e.clientY);
+      }
+      if (intent.current === "horizontal" || intent.current === "lift") {
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+      }
+    }
+    if (intent.current === "lift") {
+      moveMailDrag(e.clientX, e.clientY);
+      return;
     }
     if (intent.current !== "horizontal") return;
     velocity.current.add(e.clientX, e.timeStamp);
@@ -116,7 +134,14 @@ export function SwipeRow({
   const finish = (e: React.PointerEvent<HTMLDivElement>, cancelled: boolean) => {
     const s = start.current;
     const wasHorizontal = intent.current === "horizontal";
+    const wasLift = intent.current === "lift";
     reset();
+    if (wasLift) {
+      suppressClick.current = true;
+      if (cancelled) cancelMailDrag();
+      else endMailDrag(e.clientX, e.clientY);
+      return;
+    }
     if (!s || !wasHorizontal) return;
     suppressClick.current = true;
     const outcome = cancelled
