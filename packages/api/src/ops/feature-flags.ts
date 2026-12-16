@@ -155,6 +155,11 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // on LlmUsageLog, GET /api/admin/llm-unit-economics and the daily
       // unit-cost alert (billing/llm-unit-economics.ts).
       LLM_UNIT_ECONOMICS_ENABLED: dynamicFlag(env, "LLM_UNIT_ECONOMICS_ENABLED"),
+      // Read per call by judge/poc-judge.ts isJudgeTimeAnchorEnabled (S0 §16-4
+      // A-1): the v2 judge sees the received time and "now" in the user's zone
+      // and scores urgency in absolute hours. Judge Eval gates push-precision
+      // and the 24h contrast pairs only when this is on.
+      JUDGE_TIME_ANCHOR: dynamicFlag(env, "JUDGE_TIME_ANCHOR"),
     },
     configured: {
       GMAIL_PUBSUB_TOPIC: Boolean(env.GMAIL_PUBSUB_TOPIC),

@@ -141,6 +141,7 @@ async function rejudgeOne(
       snippet: email.snippet,
       body: email.body,
       labels: email.labels,
+      receivedAt: email.receivedAt,
     },
     run.userId,
     ctx,

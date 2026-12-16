@@ -24,6 +24,12 @@
  * Gating floors (#650): --gate-floor=auto-recall=0.5,push-recall=0.95
  * promotes/tightens per-tier floors (ratchet: committed gates only tighten).
  *
+ * Time anchor (S0 §16-4 B-4): the set's metadata.now and metadata.timeZone
+ * pin "now" for every item, and each item's receivedAt goes to the judge, so a
+ * relative deadline ("due Friday") means the same hours on every run. They are
+ * read by the judge only while JUDGE_TIME_ANCHOR is on; that run also gates
+ * PUSH precision (anchoredGateOverrides) and records timeAnchor in --out.
+ *
  * The script does not persist anything. It only reads the JSON and calls
  * the LLM via poc-judge.ts.
  */
@@ -36,6 +42,7 @@ import {
   fixtureToJudgeContext,
 } from "../src/eval-context.js";
 import {
+  anchoredGateOverrides,
   computePerTierMetrics,
   diffTierMetrics,
   evaluateTierFloors,
@@ -45,6 +52,8 @@ import {
 } from "../src/eval-floors.js";
 import type { ClassifiableEmail } from "../src/judge/email-classifier.js";
 import {
+  EMPTY_JUDGE_CONTEXT,
+  isJudgeTimeAnchorEnabled,
   type JudgeContext,
   judgeEmails,
   POC_TIERS,
@@ -53,6 +62,7 @@ import {
 } from "../src/judge/poc-judge.js";
 import { TIERS, type Tier } from "../src/judge/tiers.js";
 import { tierV2Enabled } from "../src/ops/feature-flags.js";
+import { parseTimeZoneInput } from "../src/time-zone.js";
 
 interface GroundTruthItem {
   id: string;
@@ -89,7 +99,17 @@ interface GroundTruthItem {
 }
 
 interface GroundTruthFile {
-  metadata: { userEmail: string; extractedAt: string; count: number };
+  metadata: {
+    userEmail: string;
+    extractedAt: string;
+    count: number;
+    /** The run's fixed "now" (ISO), read by the time anchor. */
+    now?: string;
+    /** The recipient's IANA zone for the time anchor. */
+    timeZone?: string;
+    /** 24h contrast pairs [near, far], checked by judge-gate-pool.ts. */
+    contrastPairs?: Array<[string, string]>;
+  };
   items: GroundTruthItem[];
 }
 
@@ -109,6 +129,27 @@ interface CliArgs {
   user?: string;
   /** Per-tier gating floor overrides (#650), e.g. auto-recall=0.5. */
   gateFloors: FloorOverrides;
+  /** The set's fixed clock for the time anchor (metadata.now / timeZone). */
+  clock?: RunClock;
+}
+
+interface RunClock {
+  now: Date;
+  timeZone: string;
+}
+
+/**
+ * The set's fixed "now" and zone, or undefined when it has none. A malformed
+ * value fails the run: a silently wrong clock would score every relative
+ * deadline against the wall clock instead.
+ */
+function readRunClock(metadata: GroundTruthFile["metadata"]): RunClock | undefined {
+  if (metadata.now === undefined) return undefined;
+  const now = new Date(metadata.now);
+  if (Number.isNaN(now.getTime())) throw new Error(`metadata.now is not a date: ${metadata.now}`);
+  const timeZone = parseTimeZoneInput(metadata.timeZone ?? "Asia/Seoul");
+  if (!timeZone) throw new Error(`metadata.timeZone is not an IANA zone: ${metadata.timeZone}`);
+  return { now, timeZone };
 }
 
 function parseArgs(argv: string[]): CliArgs {
@@ -390,6 +431,15 @@ async function runJudge(
   args: CliArgs,
   contextFor: ContextFor | undefined,
 ): Promise<Row[]> {
+  const clock = args.clock;
+  // The clock rides on every item's context, whichever context mode is on.
+  const clocked: ContextFor | undefined = clock
+    ? async (email, index) => ({
+        ...(contextFor ? await contextFor(email, index) : EMPTY_JUDGE_CONTEXT),
+        now: clock.now,
+        timeZone: clock.timeZone,
+      })
+    : contextFor;
   const judgements = await judgeEmails(
     labelled.map((i) => ({
       id: i.id,
@@ -398,8 +448,9 @@ async function runJudge(
       snippet: i.snippet ?? null,
       body: i.body ?? null,
       labels: i.labels,
+      receivedAt: i.receivedAt,
     })),
-    { concurrency: args.concurrency, interCallDelayMs: args.delayMs, contextFor },
+    { concurrency: args.concurrency, interCallDelayMs: args.delayMs, contextFor: clocked },
   );
   return labelled.map((item, i) => {
     const j = judgements[i];
@@ -543,6 +594,11 @@ async function runSingle(
   console.log(`Loaded ${file.items.length} item(s) from ${loaded.inPath}`);
   console.log(`  ${labelled.length} labelled, ${skipped} skipped (label: null)`);
   console.log(`Running judge with concurrency=${args.concurrency}, context=${args.contextMode}...`);
+  console.log(
+    isJudgeTimeAnchorEnabled()
+      ? `JUDGE_TIME_ANCHOR on — now=${args.clock ? `${args.clock.now.toISOString()} (${args.clock.timeZone})` : "wall clock"}`
+      : "JUDGE_TIME_ANCHOR off — date-blind rubric",
+  );
 
   const startedAt = Date.now();
   const rows = await runJudge(labelled, args, contextFor);
@@ -555,9 +611,11 @@ async function runSingle(
   // Per-tier floors on top of the overall bar — asymmetric failure costs:
   // a missed PUSH is the worst failure, a real mail buried in SILENT is
   // second. See src/eval-floors.ts for the floor rationale.
+  // A time-anchored run gates PUSH precision; explicit --gate-floor wins.
+  const timeAnchor = isJudgeTimeAnchorEnabled();
   const floors = evaluateTierFloors(
     rows.map((r) => ({ truth: r.truth, predicted: r.predicted })),
-    args.gateFloors,
+    { ...anchoredGateOverrides(timeAnchor), ...args.gateFloors },
   );
   const passed = floors.pass;
 
@@ -624,6 +682,7 @@ async function runSingle(
             floorChecks: floors.checks,
             contextMode: args.contextMode,
             gateFloorOverrides: args.gateFloors,
+            timeAnchor,
             labelledCount: labelled.length,
             skippedCount: skipped,
           },
@@ -643,6 +702,7 @@ async function runSingle(
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const loaded = loadLabelledSet(args.in);
+  args.clock = readRunClock(loaded.file.metadata);
   const contextFor = await resolveContextFor(loaded.labelled, args);
   try {
     if (args.compareBody) {
