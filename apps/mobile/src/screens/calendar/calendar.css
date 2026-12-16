@@ -211,6 +211,124 @@
   background: var(--ink-faint);
 }
 
+/* ── Month grid (tap the month title) ───────────────────────────────────── */
+.cal-head__month-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--touch);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  border-radius: var(--radius-control);
+}
+
+.cal-head__month-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.cal-head__chevron {
+  display: inline-flex;
+  color: var(--accent);
+  transition: transform 160ms ease;
+}
+
+.cal-head__chevron[data-open] {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cal-head__chevron {
+    transition: none;
+  }
+}
+
+.month {
+  touch-action: pan-y;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.shell:not([data-nav="tabs"]) .month {
+  grid-template-columns: 28px minmax(0, 1fr) 28px;
+  align-items: center;
+  margin: 0 -8px;
+}
+
+.month__grid {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.month__grid td,
+.month__grid th {
+  padding: 0;
+}
+
+.month__dow {
+  padding-bottom: 4px;
+  font-size: var(--role-caption);
+  font-weight: 600;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+.month__day {
+  width: 100%;
+  min-width: 0;
+  height: var(--touch);
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-radius: var(--radius-control);
+}
+
+.month__day:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.month__num {
+  width: min(32px, 100%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(16 * var(--u));
+  font-variant-numeric: tabular-nums;
+}
+
+.month__day[data-outside] .month__num {
+  color: var(--ink-faint);
+}
+
+.month__day[data-today] .month__num {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.month__day[data-selected] .month__num {
+  background: var(--ink);
+  color: var(--surface-app);
+}
+
+.month__day[data-selected][data-today] .month__num {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
 /* ── Agenda ─────────────────────────────────────────────────────────────── */
 .cal-scroll {
   flex: 1 1 auto;
