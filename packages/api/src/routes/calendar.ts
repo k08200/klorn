@@ -3,10 +3,12 @@
  *
  * Provides local calendar events stored in DB + optional Google Calendar sync.
  */
+import type { CalendarListResponse } from "@klorn/contract";
 import type { CalendarEvent } from "@prisma/client";
 import type { FastifyInstance } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
 import { requireAppAccess, requireEntitled } from "../billing/entitlement-guard.js";
+import { CALENDAR_V2_FLAGS, calendarV2Live, calendarV2OpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import {
   deleteAttentionForCalendarEvents,
@@ -21,6 +23,7 @@ import {
   updateEvent as googleUpdateEvent,
 } from "../pim/calendar.js";
 import { dedupeCalendarEvents } from "../pim/calendar-dedupe.js";
+import { readNextEvents } from "../pim/calendar-next.js";
 import { connectPrimaryCalendar } from "../pim/calendar-providers/dispatch.js";
 import { eventSourceForGoogleId } from "../pim/calendar-rows.js";
 import {
@@ -30,10 +33,20 @@ import {
 } from "../pim/calendar-scope.js";
 import { withSourceLabels } from "../pim/calendar-source-label.js";
 import { readSyncTimezone, syncPrimaryCalendarWindow } from "../pim/calendar-sync.js";
+import { listCalendarAccounts, primaryRef } from "../pim/calendar-targets.js";
 import { safeMeetingLink } from "../pim/meeting-link.js";
 import { buildMeetingPrepPack } from "../pim/meeting-prep-pack.js";
 import { publicFailure } from "../public-failure.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
+import {
+  createEventV2,
+  deleteFromLocatedCalendar,
+  hasV2Fields,
+  parseV2Fields,
+  patchEventV2,
+} from "./calendar-v2-writes.js";
+import { cohortGate } from "./cohort-gate.js";
+import { darkRouteGate } from "./dark-route-gate.js";
 
 const listEventsQuerySchema = {
   type: "object",
@@ -113,7 +126,7 @@ export async function createUserCalendarEvent(
   userId: string,
   input: UserCalendarEventInput,
 ): Promise<{ event: CalendarEvent; googleId: string | null }> {
-  const { title, description, startTime, endTime, location, meetingLink, color } = input;
+  const { title, description, startTime, endTime, location } = input;
   // Try to sync to Google Calendar
   let googleId: string | null = null;
   try {
@@ -140,17 +153,44 @@ export async function createUserCalendarEvent(
     });
   }
 
+  const event = await insertUserCalendarRow(userId, input, googleId);
+  return { event, googleId };
+}
+
+/**
+ * The local row of an event the user saved, and its attention mirror. The one
+ * CalendarEvent insert for user writes: createUserCalendarEvent above and the
+ * CALENDAR_V2 write (routes/calendar-v2-writes.ts), which passes the instants
+ * the provider stored (`instants`) so a naive start read in a named zone is
+ * stored where the provider put it.
+ */
+export async function insertUserCalendarRow(
+  userId: string,
+  input: Pick<
+    UserCalendarEventInput,
+    | "title"
+    | "description"
+    | "startTime"
+    | "endTime"
+    | "location"
+    | "meetingLink"
+    | "color"
+    | "allDay"
+  >,
+  googleId: string | null,
+  instants?: { start: Date; end: Date },
+): Promise<CalendarEvent> {
   const event = await prisma.calendarEvent.create({
     data: {
       userId,
-      title,
-      description: description || null,
-      startTime: new Date(startTime),
-      endTime: new Date(endTime),
-      location: location || null,
+      title: input.title,
+      description: input.description || null,
+      startTime: instants?.start ?? new Date(input.startTime),
+      endTime: instants?.end ?? new Date(input.endTime),
+      location: input.location || null,
       // Shown as a link and handed to the model: https only, else none.
-      meetingLink: safeMeetingLink(meetingLink),
-      color: color || null,
+      meetingLink: safeMeetingLink(input.meetingLink),
+      color: input.color || null,
       allDay: input.allDay,
       googleId,
       // C1 dual-write: a Google id makes the row GOOGLE, none makes it LOCAL.
@@ -159,7 +199,7 @@ export async function createUserCalendarEvent(
     },
   });
   await upsertAttentionForCalendarEvent(event);
-  return { event, googleId };
+  return event;
 }
 
 export async function calendarRoutes(app: FastifyInstance) {
@@ -201,6 +241,45 @@ export async function calendarRoutes(app: FastifyInstance) {
     const events = dedupeCalendarEvents(rows).map(withReadOnlyFlag);
     return { events: await withSourceLabels(uid, events) };
   });
+
+  // CALENDAR_V2 (OFF by default): dark while off, even unauthenticated; in
+  // cohort mode the same 404 for a user outside it.
+  const calendarV2Gate = {
+    onRequest: darkRouteGate(calendarV2Live),
+    preHandler: cohortGate(CALENDAR_V2_FLAGS),
+  };
+
+  // The accounts' calendars Klorn can write to, with their colours (the
+  // composer's calendar picker). ?include=readonly lists the linked accounts'
+  // own calendars too (one provider call each), all `writable: false`.
+  app.get(
+    "/calendars",
+    {
+      ...calendarV2Gate,
+      schema: {
+        querystring: {
+          type: "object",
+          additionalProperties: false,
+          properties: { include: { type: "string", enum: ["readonly"] } },
+        },
+      },
+    },
+    async (request) => {
+      const uid = getUserId(request);
+      const { include } = request.query as { include?: string };
+      const accounts = await listCalendarAccounts(uid, { includeReadOnly: include === "readonly" });
+      return { accounts, defaultRef: primaryRef() } satisfies CalendarListResponse;
+    },
+  );
+
+  // Up next: the next two timed events, for the tray, the menu bar and the
+  // Dock. One indexed read, no provider call; join links on known meeting
+  // hosts only (pim/calendar-next.ts).
+  app.get(
+    "/next",
+    { ...calendarV2Gate, config: { rateLimit: { max: 120, timeWindow: "1 minute" } } },
+    async (request) => readNextEvents(getUserId(request)),
+  );
 
   // Get deterministic prep pack for a meeting/event
   app.get("/:id/prep-pack", async (request, reply) => {
@@ -279,6 +358,29 @@ export async function calendarRoutes(app: FastifyInstance) {
       endTime: endTime ?? "",
     });
     if (invalid) return reply.code(400).send({ error: invalid });
+
+    // CALENDAR_V2: calendarRef / timeZone / attendees / sendInvites.
+    const rawBody = (request.body ?? {}) as Record<string, unknown>;
+    if (calendarV2OpenTo(userId) && hasV2Fields(rawBody)) {
+      const fields = parseV2Fields(rawBody);
+      if (typeof fields === "string") return reply.code(400).send({ error: fields });
+      return createEventV2(
+        reply,
+        userId,
+        {
+          title,
+          description,
+          startTime,
+          endTime,
+          location,
+          meetingLink,
+          color,
+          allDay: allDay === true,
+        },
+        fields,
+      );
+    }
+
     // Team mode P2: invitees from the human-approved draft. Validated here —
     // this endpoint is the approval gate that actually sends invitations.
     const rawAttendees = (request.body as { attendees?: unknown }).attendees;
@@ -344,6 +446,33 @@ export async function calendarRoutes(app: FastifyInstance) {
     if (typeof body.startTime === "string") data.startTime = mergedStart;
     if (typeof body.endTime === "string") data.endTime = mergedEnd;
 
+    // CALENDAR_V2: a Google event may live in a calendar other than the
+    // primary one, and the edit may move it or change its guests.
+    if (
+      calendarV2OpenTo(uid) &&
+      (hasV2Fields(body) || body.attendees !== undefined || existing.googleId)
+    ) {
+      const fields = parseV2Fields(body);
+      if (typeof fields === "string") return reply.code(400).send({ error: fields });
+      return patchEventV2(
+        reply,
+        uid,
+        {
+          existing,
+          data,
+          title: typeof title === "string" ? title : undefined,
+          description:
+            body.description !== undefined ? (body.description as string | null) : undefined,
+          location: body.location !== undefined ? (body.location as string | null) : undefined,
+          mergedStart,
+          mergedEnd,
+          timesChanged: typeof body.startTime === "string" || typeof body.endTime === "string",
+          allDay: typeof body.allDay === "boolean" ? body.allDay : existing.allDay,
+        },
+        fields,
+      );
+    }
+
     // Push the edit to Google FIRST when the event is synced — the next
     // sync upserts by googleId and would otherwise revert a local-only
     // edit. Best-effort like delete: a Google failure is logged, the local
@@ -398,8 +527,13 @@ export async function calendarRoutes(app: FastifyInstance) {
     }
     if (isLinkedCalendarRow(event)) return reply.code(409).send({ error: LINKED_READ_ONLY });
 
-    // Delete from Google Calendar if synced
-    if (event.googleId) {
+    // Delete from Google Calendar if synced. CALENDAR_V2: from whichever
+    // writable calendar holds it (an event can be written to a secondary one).
+    const deletedElsewhere =
+      event.googleId && calendarV2OpenTo(userId)
+        ? await deleteFromLocatedCalendar(userId, event.googleId)
+        : false;
+    if (event.googleId && !deletedElsewhere) {
       try {
         await googleDeleteEvent(userId, event.googleId);
       } catch (err) {

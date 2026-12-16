@@ -35,11 +35,16 @@ const approvedBy = "approver@example.com";
 const inputHash = "a".repeat(64);
 
 describe("FLOOR_ACTIONS list discipline", () => {
-  it("locks the doctrine list to three actions", () => {
+  it("locks the doctrine list to four actions", () => {
     // If you're adding to this list, also: (1) write a justification of
     // why client-side undo is impossible, (2) add a matching *PayloadHash
     // function, (3) wire the new action into tool-executor refusal.
-    expect(FLOOR_ACTIONS).toEqual(["send_email", "delete_permanent", "forward_external"]);
+    expect(FLOOR_ACTIONS).toEqual([
+      "send_email",
+      "delete_permanent",
+      "forward_external",
+      "send_invites",
+    ]);
   });
 
   it.each(FLOOR_ACTIONS)("isFloorAction recognizes %s", (name) => {
