@@ -1134,7 +1134,6 @@
 "menu.go.forward" = "前进";
 "menu.window.main" = "Klorn";
 "menu.help.shortcuts" = "键盘快捷键";
-"menu.help.web" = "在网页上打开 Klorn";
 "menu.askKlorn" = "询问 Klorn…（%@）";
 "menu.assistant.newChat" = "新对话";
 "menu.mail.reply" = "回复";

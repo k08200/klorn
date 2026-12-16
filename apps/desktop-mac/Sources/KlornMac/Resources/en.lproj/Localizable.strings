@@ -1134,7 +1134,6 @@
 "menu.go.forward" = "Forward";
 "menu.window.main" = "Klorn";
 "menu.help.shortcuts" = "Keyboard Shortcuts";
-"menu.help.web" = "Klorn on the Web";
 "menu.askKlorn" = "Ask Klorn… (%@)";
 "menu.assistant.newChat" = "New Chat";
 "menu.mail.reply" = "Reply";

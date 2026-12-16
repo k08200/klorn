@@ -1134,7 +1134,6 @@
 "menu.go.forward" = "앞으로";
 "menu.window.main" = "Klorn";
 "menu.help.shortcuts" = "키보드 단축키";
-"menu.help.web" = "웹에서 Klorn 열기";
 "menu.askKlorn" = "Klorn에게 묻기… (%@)";
 "menu.assistant.newChat" = "새 대화";
 "menu.mail.reply" = "답장";

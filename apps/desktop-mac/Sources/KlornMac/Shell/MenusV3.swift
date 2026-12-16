@@ -441,7 +441,7 @@ struct WindowMenuItemsV3: View {
 }
 
 /// Help ▸ Keyboard Shortcuts ⌘/ (Settings ▸ General ▸ Keyboard, the whole
-/// §6 list) and Klorn on the Web.
+/// §6 list). No "on the Web" item: nothing navigates to the web app.
 struct HelpMenuItemsV3: View {
     let model: AppModel
     let router: ShellMenuRouter
@@ -451,9 +451,6 @@ struct HelpMenuItemsV3: View {
             MapButton(title: L("menu.help.shortcuts"), id: "help.open") {
                 UserDefaults.standard.set(true, forKey: KeyboardShortcutsList.expandedKey)
                 router.openSettings(.general)
-            }
-            Button(L("menu.help.web")) {
-                if let url = URL(string: Config.webBaseURL) { NSWorkspace.shared.open(url) }
             }
         }
     }

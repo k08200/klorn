@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// Quick Ask's content: one field, the answer under it, and the hand-off.
-/// Return asks, ⌘↩ continues in Klorn, ⌘N starts over, Esc closes (the
-/// panel's own cancel). No approve control exists here by construction:
+/// Return asks, ⌘↩ continues in Klorn, Esc closes (the panel's own
+/// cancel); ⌘N stays the app menu's. No approval control exists here by construction:
 /// a proposal only ever reads "Review in Klorn".
 struct QuickAskView: View {
     @Environment(AppModel.self) private var model
@@ -85,7 +85,7 @@ struct QuickAskView: View {
     }
 
     /// A reply that proposed a send, a clean-up or an event: it is reviewed
-    /// in the main window, never approved here.
+    /// in the main window, never decided here.
     private var reviewRow: some View {
         HStack(alignment: .firstTextBaseline, spacing: Theme.s2) {
             Text(L("quickAsk.review.note"))
@@ -101,7 +101,6 @@ struct QuickAskView: View {
     private var footer: some View {
         HStack(spacing: Theme.s3) {
             Button(L("quickAsk.newQuestion")) { model.shell.quickAsk.startOver() }
-                .keyboardShortcut("n", modifiers: .command)
                 .buttonStyle(.borderless)
             Spacer()
             Button(L("quickAsk.continue"), action: onContinue)

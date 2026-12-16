@@ -94,7 +94,7 @@ final class QuickAskStore {
 
     func requestFocus() { focusRequest &+= 1 }
 
-    /// ⌘N in the panel, or the idle rule: a blank question, a new conversation.
+    /// New Question in the panel, or the idle rule: a blank question, a new conversation.
     func startOver() {
         generation &+= 1
         messages = []

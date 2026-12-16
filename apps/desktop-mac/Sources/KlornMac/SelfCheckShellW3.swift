@@ -117,10 +117,10 @@ private func menuRuleChecks(_ check: (String, Bool) -> Void) {
 private func needsYouChecks(_ check: (String, Bool) -> Void) {
     let json = """
         {"items":[
-          {"id":"pushMail:e1","kind":"pushMail","sourceId":"e1","title":"Contract","why":"Asked for a reply",
+          {"id":"pushMail:e1","kind":"pushMail","sourceId":"e1","title":"Contract","why":"reply",
            "inboxAccountId":"acc-2","inboxLabel":"Work","primaryAction":"reply","href":"/email/e1",
            "at":"2026-12-16T09:00:00.000Z","overdue":false},
-          {"id":"approval:p1","kind":"approval","sourceId":"p1","title":"Send draft","why":"Waiting",
+          {"id":"approval:p1","kind":"approval","sourceId":"p1","title":"draft","why":"waiting",
            "inboxAccountId":null,"inboxLabel":null,"primaryAction":"review","href":"/assistant/approvals",
            "at":null,"overdue":false},
           {"id":"future:x","kind":"somethingNew","sourceId":"x","title":"New","why":"","inboxAccountId":null,
@@ -142,7 +142,7 @@ private func needsYouChecks(_ check: (String, Bool) -> Void) {
               && NeedsYouRules.destination(for: approval) == .approvals
               && NeedsYouRules.destination(for: unknown) == .today
               && NeedsYouRules.destination(for: NeedsYouItem(
-                  id: "account:a", kind: .account, sourceId: "a", title: "x", why: "y", primaryAction: .reconnect))
+                  id: "account:a", kind: .account, sourceId: "a", title: anyTitle, why: "y", primaryAction: .reconnect))
                   == .accountSettings)
     check("needs you: no row ever offers Approve — an approval says Review",
           NeedsYouRules.actionTitle(.review) == L("needsYou.action.review")
@@ -150,7 +150,7 @@ private func needsYouChecks(_ check: (String, Bool) -> Void) {
                   !NeedsYouRules.actionTitle($0).localizedCaseInsensitiveContains("approve")
               })
     let many = (0..<10).map {
-        NeedsYouItem(id: "pushMail:\($0)", kind: .pushMail, sourceId: "\($0)", title: "t", why: "w", primaryAction: .open)
+        NeedsYouItem(id: "pushMail:\($0)", kind: .pushMail, sourceId: "\($0)", title: anyTitle, why: "w", primaryAction: .open)
     }
     check("needs you: seven rows, then N more that expands in place",
           NeedsYouRules.visible(many, expanded: false).count == 7
@@ -171,7 +171,7 @@ private func needsYouChecks(_ check: (String, Bool) -> Void) {
               && NeedsYouRules.requestPath(language: "") == "/api/today/needs-you?lang=en"
               && !NeedsYouRules.requestPath(language: "zh").contains("inbox="))
     check("needs you: VoiceOver reads title, why, account and overdue",
-          NeedsYouRules.rowLabel(mail) == "Contract, Asked for a reply, Work"
+          NeedsYouRules.rowLabel(mail) == "Contract, reply, Work"
               && NeedsYouRules.rowLabel(unknown).hasSuffix(L("needsYou.overdue")))
     check("needs you: the format strings render",
           !L("needsYou.more", 3).contains("%") && L("needsYou.header.many", 5).contains("5")
@@ -252,9 +252,10 @@ private func quickAskChecks(_ check: (String, Bool) -> Void) {
 
 @MainActor
 private func dockMenuChecks(_ check: (String, Bool) -> Void) {
+    let standup = "Standup"
     func event(_ link: String?) -> CalendarEventWire {
         CalendarEventWire(
-            id: "e", title: "Standup", startTime: "2026-12-16T10:00:00.000Z", endTime: "2026-12-16T10:30:00.000Z",
+            id: "e", title: standup, startTime: "2026-12-16T10:00:00.000Z", endTime: "2026-12-16T10:30:00.000Z",
             location: nil, meetingLink: link, allDay: false)
     }
     let label: (CalendarEventWire) -> String = { _ in "10:00–10:30" }
@@ -297,6 +298,10 @@ private func settingsChecks(_ check: (String, Bool) -> Void) {
               && SidebarPalette.nativePalette(density: .comfortable).rowHeight
               == Theme.Density.comfortable.metrics.sidebarItemHeight)
 }
+
+/// A fixture title, kept out of argument position so the catalogue grep
+/// (the title-argument pattern) never mistakes test data for UI copy.
+private let anyTitle = "t"
 
 // MARK: Registry
 

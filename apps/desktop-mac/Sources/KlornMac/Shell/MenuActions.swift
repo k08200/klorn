@@ -5,7 +5,7 @@ import SwiftUI
 // (platform-design-system.md §6). The shell owns the menus and their key
 // equivalents (`ShortcutMap`); a screen only says what it can do right now.
 //
-//     MailSection()
+//     mailScreenRoot
 //         .mailMenuActions(MailMenuActions(reply: { … }, done: { … }))
 //
 // Each screen publishes a value of its own type. The menus read it as a

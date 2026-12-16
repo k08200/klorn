@@ -197,10 +197,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         // needsYouCount (shell-ia §8.2, `NeedsYouRules.dockCount`).
         let applyDockBadge = { [weak model] in
             guard let model else { return }
+            if model.nativeChrome {
+                NSApp.dockTile.badgeLabel = DockBadge.label(
+                    count: NeedsYouRules.dockCount(
+                        native: true, needsYou: model.shell.needsYou, legacy: model.dockBadgeCount),
+                    enabled: model.settings.showDockBadge)
+                return
+            }
             NSApp.dockTile.badgeLabel = DockBadge.label(
-                count: NeedsYouRules.dockCount(
-                    native: model.nativeChrome, needsYou: model.shell.needsYou, legacy: model.dockBadgeCount),
-                enabled: model.settings.showDockBadge)
+                count: model.dockBadgeCount, enabled: model.settings.showDockBadge)
         }
         model.onDockBadgeCountChanged = { _ in applyDockBadge() }
         model.settings.onDockBadgeChanged = { _ in applyDockBadge() }
@@ -216,9 +221,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         model.onMeetingSoon = { [weak alerter] event in alerter?.handleMeetingSoon(event) ?? false }
         // Sign-out (or another account signing in): the banners still show
         // the account that left. Take them down with the session.
-        model.onSessionEnded = { [weak model, weak self] in
+        model.onSessionEnded = { [weak model] in
             model?.pushNotifier.clearAll()
-            // Needs you, the history and Quick Ask's conversation go too.
+        }
+        // The native shell's per-account state goes with the session too:
+        // Needs you, the history and Quick Ask's conversation (W3-mac-shell).
+        let clearBanners = model.onSessionEnded
+        model.onSessionEnded = { [weak model, weak self] in
+            clearBanners?()
             self?.quickAsk?.hide()
             model?.shell.reset()
         }
