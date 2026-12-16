@@ -21,6 +21,7 @@ import { billingRoutes } from "./routes/billing.js";
 import { caldavCalendarRoutes } from "./routes/caldav-calendar.js";
 import { calendarRoutes } from "./routes/calendar.js";
 import { calendarFreeBusyRoutes } from "./routes/calendar-freebusy.js";
+import { calendarRsvpRoutes } from "./routes/calendar-rsvp.js";
 import { chatConversationRoutes } from "./routes/chat-conversations.js";
 import { chatMailActionRoutes } from "./routes/chat-mail-actions.js";
 import { chatRoutes } from "./routes/chat-pending-actions.js";
@@ -129,6 +130,8 @@ export async function registerApiRoutes(app: FastifyInstance): Promise<void> {
   await app.register(calendarRoutes, { prefix: "/api/calendar" });
   // Find a time (SCHEDULING_PANEL, dark while off).
   await app.register(calendarFreeBusyRoutes, { prefix: "/api/calendar" });
+  // Answering invitations (CALENDAR_RSVP_ENABLED, dark while off).
+  await app.register(calendarRsvpRoutes, { prefix: "/api/calendar" });
   await app.register(smartActionsRoutes, { prefix: "/api/smart-actions" });
   await app.register(vaultExportRoutes, { prefix: "/api/user/me/vault" });
   await app.register(rulesDslRoutes, { prefix: "/api/email/rules/dsl" });

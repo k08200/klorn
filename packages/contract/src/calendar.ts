@@ -267,3 +267,34 @@ export interface NextEventResponse {
   timeZone: string;
   events: NextEventWire[];
 }
+
+/**
+ * An answer to a calendar invitation (`POST /api/calendar/:id/rsvp`, behind
+ * CALENDAR_RSVP_ENABLED). Google's own attendee response values.
+ */
+export type CalendarRsvpAnswer = "accepted" | "tentative" | "declined";
+
+/** `POST /api/calendar/:id/rsvp` body. */
+export interface CalendarRsvpRequest {
+  response: CalendarRsvpAnswer;
+}
+
+/**
+ * Why an event takes no answer from Klorn: the user organised it, it lists no
+ * invitation for them, or it is not on the primary Google calendar (a local
+ * row, another provider, or a linked account, which Klorn only reads).
+ */
+export type CalendarRsvpUnavailable = "organizer" | "not_invited" | "not_writable";
+
+/**
+ * `GET /api/calendar/:id/rsvp`, and the answer to a POST. `response` is the
+ * user's current answer as the calendar holds it ("needsAction" = not answered);
+ * null when `canRsvp` is false.
+ */
+export interface CalendarRsvpStatus {
+  canRsvp: boolean;
+  response: CalendarRsvpAnswer | "needsAction" | null;
+  unavailable?: CalendarRsvpUnavailable;
+  /** POST only: a decline removed the event from the user's list (CALENDAR_HIDE_DECLINED_ENABLED). */
+  removed?: boolean;
+}
