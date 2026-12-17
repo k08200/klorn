@@ -5,7 +5,9 @@
  *  - flag ON: "received" and "now" in the user's zone with the weekday, and the
  *    absolute-hours urgency rubric (24h–7d capped at 0.6, never PUSH);
  *  - the prompt cache keys on the day of "now", not its minute;
- *  - a Slack episode keeps its prompt.
+ *  - a Slack episode keeps its prompt;
+ *  - "cohort" anchors only ROLLOUT_COHORT_USER_IDS: anyone else, and a call
+ *    with no user, gets the flag-off prompt and its own cache entry.
  * createCompletion is mocked and its prompt captured.
  */
 
@@ -176,5 +178,130 @@ describe("judgeEmail — time anchor", () => {
     const [prompt] = prompts();
     expect(prompt).not.toMatch(/^now: /m);
     expect(prompt).toContain(DATE_BLIND_RUBRIC);
+  });
+});
+
+describe("JUDGE_TIME_ANCHOR — rollout cohort", () => {
+  const FOUNDER = "user-founder";
+  const OTHER = "user-other";
+
+  function score(urgency: number) {
+    return {
+      choices: [
+        {
+          message: {
+            content: JSON.stringify({
+              confidence: 0.9,
+              senderTrust: 0.8,
+              reversibility: 0.5,
+              urgency,
+              reason: "board consent",
+            }),
+          },
+        },
+      ],
+    };
+  }
+
+  beforeEach(() => {
+    vi.stubEnv("ROLLOUT_COHORT_USER_IDS", `${FOUNDER}, someone-else`);
+  });
+
+  it("unset: off for every user and for a call with no user", async () => {
+    vi.stubEnv("JUDGE_TIME_ANCHOR", "");
+    expect(isJudgeTimeAnchorEnabled(FOUNDER)).toBe(false);
+    expect(isJudgeTimeAnchorEnabled(OTHER)).toBe(false);
+    expect(isJudgeTimeAnchorEnabled()).toBe(false);
+    expect(judgeTimeAnchor(EMAIL, CONTEXT, FOUNDER)).toBeNull();
+    await judgeEmail(EMAIL, FOUNDER, CONTEXT);
+    const [prompt] = prompts();
+    expect(prompt).toContain(DATE_BLIND_RUBRIC);
+    expect(prompt).not.toMatch(/^now: /m);
+  });
+
+  it('"true": anchored for everyone, in the cohort or not, and with no user', async () => {
+    vi.stubEnv("JUDGE_TIME_ANCHOR", "true");
+    for (const userId of [FOUNDER, OTHER, undefined]) {
+      expect(isJudgeTimeAnchorEnabled(userId), String(userId)).toBe(true);
+    }
+    await judgeEmail(EMAIL, OTHER, CONTEXT);
+    await judgeEmail(EMAIL, undefined, CONTEXT);
+    for (const prompt of prompts()) {
+      expect(prompt).toContain("now: 2026-06-01T23:00+09:00 (Monday)");
+      expect(prompt).not.toContain(DATE_BLIND_RUBRIC);
+    }
+  });
+
+  it('"cohort" with the user in ROLLOUT_COHORT_USER_IDS: the anchored prompt', async () => {
+    vi.stubEnv("JUDGE_TIME_ANCHOR", "cohort");
+    expect(isJudgeTimeAnchorEnabled(FOUNDER)).toBe(true);
+    await judgeEmail(EMAIL, FOUNDER, CONTEXT);
+    const [prompt] = prompts();
+    expect(prompt).toContain("received: 2026-06-01T22:07+09:00 (Monday)\n");
+    expect(prompt).toContain(
+      "now: 2026-06-01T23:00+09:00 (Monday) — the recipient's time zone is Asia/Seoul\n",
+    );
+    expect(prompt).toContain("within 7 days → 0.4–0.6, never 0.7 or more");
+    expect(prompt).not.toContain(DATE_BLIND_RUBRIC);
+  });
+
+  it('"cohort" with a user outside the cohort: byte-identical to the flag-off prompt', async () => {
+    vi.stubEnv("JUDGE_TIME_ANCHOR", "");
+    await judgeEmail(EMAIL, OTHER, CONTEXT);
+    vi.stubEnv("JUDGE_TIME_ANCHOR", "cohort");
+    __resetJudgeCache();
+    expect(isJudgeTimeAnchorEnabled(OTHER)).toBe(false);
+    expect(judgeTimeAnchor(EMAIL, CONTEXT, OTHER)).toBeNull();
+    await judgeEmail(EMAIL, OTHER, CONTEXT);
+    const [off, cohortOther] = prompts();
+    expect(cohortOther).toBe(off);
+  });
+
+  it('"cohort" with no user (Judge Eval, scripts): off — only "true" anchors them', async () => {
+    vi.stubEnv("JUDGE_TIME_ANCHOR", "cohort");
+    expect(isJudgeTimeAnchorEnabled()).toBe(false);
+    expect(isJudgeTimeAnchorEnabled(null)).toBe(false);
+    expect(judgeTimeAnchor(EMAIL, CONTEXT)).toBeNull();
+    await judgeEmail(EMAIL, undefined, CONTEXT);
+    expect(prompts()[0]).toContain(DATE_BLIND_RUBRIC);
+  });
+
+  it('"cohort" with an empty cohort anchors no one', () => {
+    vi.stubEnv("JUDGE_TIME_ANCHOR", "cohort");
+    vi.stubEnv("ROLLOUT_COHORT_USER_IDS", "");
+    expect(isJudgeTimeAnchorEnabled(FOUNDER)).toBe(false);
+  });
+
+  it('the flags endpoint reports "cohort" as on', () => {
+    expect(
+      collectFeatureFlags({ JUDGE_TIME_ANCHOR: "cohort" } as NodeJS.ProcessEnv).dynamic
+        .JUDGE_TIME_ANCHOR,
+    ).toBe(true);
+    expect(
+      collectFeatureFlags({ JUDGE_TIME_ANCHOR: "off" } as NodeJS.ProcessEnv).dynamic
+        .JUDGE_TIME_ANCHOR,
+    ).toBe(false);
+  });
+
+  it("cache: a cohort user and a non-cohort user never share a verdict for the same mail", async () => {
+    vi.stubEnv("JUDGE_TIME_ANCHOR", "cohort");
+    createCompletionMock.mockReset();
+    createCompletionMock
+      .mockResolvedValueOnce(score(0.5)) // FOUNDER, anchored: "due Thursday" is D-3
+      .mockResolvedValueOnce(score(0.9)); // OTHER, date-blind
+    const founder1 = await judgeEmail(EMAIL, FOUNDER, CONTEXT);
+    const other1 = await judgeEmail(EMAIL, OTHER, CONTEXT);
+    // Two prompts, two keys: the second call was not served the first verdict.
+    expect(createCompletionMock).toHaveBeenCalledTimes(2);
+    const [anchored, dateBlind] = prompts();
+    expect(anchored).not.toBe(dateBlind);
+    expect(founder1.features.urgency).toBe(0.5);
+    expect(other1.features.urgency).toBe(0.9);
+    // Each prompt keeps its own cached verdict.
+    const founder2 = await judgeEmail(EMAIL, FOUNDER, CONTEXT);
+    const other2 = await judgeEmail(EMAIL, OTHER, CONTEXT);
+    expect(createCompletionMock).toHaveBeenCalledTimes(2);
+    expect(founder2.features.urgency).toBe(0.5);
+    expect(other2.features.urgency).toBe(0.9);
   });
 });
