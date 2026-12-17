@@ -416,28 +416,34 @@ export function ComposerSheet({
   const [fromSaved, setFromSaved] = useState(false);
   const modeKey = mode ? `${mode.kind}:${"emailId" in mode ? mode.emailId : mode.to}` : "";
 
-  useEffect(() => {
-    if (!mode) return;
-    setTo(mode.to);
-    setSubject(mode.subject ?? "");
-    setBody(mode.body ?? "");
-    setCc(mode.cc ?? "");
-    setBcc(mode.bcc ?? "");
-    setShowExtra(Boolean(mode.cc?.trim() || mode.bcc?.trim()));
-    setAiOpen(false);
-    setAiIntent("");
-    setAiBusy(null);
-    setAiError(null);
-    setAiUndo(null);
-    setFrom(
-      mode.kind !== "new"
-        ? mode.from
-        : (accounts.find((a) => accountKey(a) === accountKey(mode.from)) ?? accounts[0] ?? null),
-    );
-    setTouched(false);
-    setAskDiscard(false);
-    setFromSaved(canKeep && getDraft(composerDraftKey(mode)) !== undefined);
-  }, [modeKey]);
+  // A new mode resets the fields during render, not in an effect: an effect
+  // runs after the sheet has painted, and on a slow device anything typed in
+  // that gap was wiped (subject and body emptied, Review stuck disabled).
+  const [seenModeKey, setSeenModeKey] = useState("");
+  if (modeKey !== seenModeKey) {
+    setSeenModeKey(modeKey);
+    if (mode) {
+      setTo(mode.to);
+      setSubject(mode.subject ?? "");
+      setBody(mode.body ?? "");
+      setCc(mode.cc ?? "");
+      setBcc(mode.bcc ?? "");
+      setShowExtra(Boolean(mode.cc?.trim() || mode.bcc?.trim()));
+      setAiOpen(false);
+      setAiIntent("");
+      setAiBusy(null);
+      setAiError(null);
+      setAiUndo(null);
+      setFrom(
+        mode.kind !== "new"
+          ? mode.from
+          : (accounts.find((a) => accountKey(a) === accountKey(mode.from)) ?? accounts[0] ?? null),
+      );
+      setTouched(false);
+      setAskDiscard(false);
+      setFromSaved(canKeep && getDraft(composerDraftKey(mode)) !== undefined);
+    }
+  }
 
   const initial: ComposerFields = {
     to: mode?.to ?? "",
