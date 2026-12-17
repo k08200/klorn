@@ -4115,6 +4115,20 @@ const zh: Record<string, string> = {
   "today.dueSoon.notice.undone": "“{title}”已回到列表。",
   "today.dueSoon.notice.handledError": "无法将“{title}”标记为已处理，请重试。",
   "today.dueSoon.notice.undoError": "无法撤销“{title}”，可能已超过可撤销的时间。",
+  // DUE_HORIZON stage SD: the mail D-n chip and the reader deadline line.
+  "mailV3.due.chip.overdue": "已逾期 · {days}天",
+  "mailV3.due.chip.overdueToday": "已逾期",
+  "mailV3.due.chip.today": "今天截止",
+  "mailV3.due.chip.dayN": "D-{days}",
+  "mailV3.due.chip.thisWeek": "D-{days} · {weekday}",
+  "mailV3.due.chip.nextWeek": "下{weekday}",
+  "mailV3.due.chip.date": "{month}/{day}",
+  "mailV3.due.chip.aria": "截止：{label}，{when}",
+  "mailV3.due.reader.title": "截止",
+  "mailV3.due.reader.quote": "邮件原文：",
+  "mailV3.due.source.decision": "Klorn 从这封邮件读出",
+  "mailV3.due.source.ask": "这封邮件中的请求",
+  "mailV3.due.source.commitment": "此会话中未完成的承诺",
 };
 
 export default zh;

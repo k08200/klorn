@@ -660,7 +660,17 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
                   cursorId={pane?.selectedId ?? cursorId}
                   compact={Boolean(pane)}
                   pickedIds={pickedIds}
-                  v3={v3 ? { density, chips, contextMenu: rowMenu, drag: rowDrag } : null}
+                  v3={
+                    v3
+                      ? {
+                          density,
+                          chips,
+                          contextMenu: rowMenu,
+                          drag: rowDrag,
+                          due: authUser?.dueHorizon === true,
+                        }
+                      : null
+                  }
                   readOnly={isDemo}
                   busy={busy}
                   onArchive={(email) => archive([email])}

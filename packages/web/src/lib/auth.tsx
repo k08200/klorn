@@ -85,6 +85,11 @@ interface User {
   // Server-driven client flag: the API's DUE_DIGEST, cohort-aware. True shows
   // Today's "Due soon" group. Undefined (older API) = off.
   dueDigest?: boolean;
+  /**
+   * Server-driven client flag (DUE_HORIZON, cohort-aware): with MAIL_V3 the
+   * mail rows show their D-n chip and the reader its deadline line.
+   */
+  dueHorizon?: boolean;
   // Server-driven client flag: the API's VAULT_EXPORT_ENABLED, cohort-aware.
   // True offers "Export as markdown" in Settings → Data. Undefined = off.
   vaultExport?: boolean;

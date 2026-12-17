@@ -4371,6 +4371,20 @@ const ko: Record<string, string> = {
     "“{title}”을(를) 처리함으로 표시하지 못했어요. 다시 시도해 주세요.",
   "today.dueSoon.notice.undoError":
     "“{title}” 실행 취소를 하지 못했어요. 취소할 수 있는 시간이 지났을 수 있어요.",
+  // DUE_HORIZON stage SD: the mail D-n chip and the reader deadline line.
+  "mailV3.due.chip.overdue": "마감 지남 · {days}일",
+  "mailV3.due.chip.overdueToday": "마감 지남",
+  "mailV3.due.chip.today": "오늘 마감",
+  "mailV3.due.chip.dayN": "D-{days}",
+  "mailV3.due.chip.thisWeek": "D-{days} · {weekday}",
+  "mailV3.due.chip.nextWeek": "다음 주 {weekday}",
+  "mailV3.due.chip.date": "{month}/{day}",
+  "mailV3.due.chip.aria": "마감: {label}, {when}",
+  "mailV3.due.reader.title": "마감",
+  "mailV3.due.reader.quote": "메일 원문:",
+  "mailV3.due.source.decision": "Klorn이 이 메일에서 읽은 마감",
+  "mailV3.due.source.ask": "이 메일의 요청",
+  "mailV3.due.source.commitment": "이 스레드의 열린 약속",
 };
 
 export default ko;
