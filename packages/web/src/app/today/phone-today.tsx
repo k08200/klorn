@@ -33,6 +33,7 @@ import { BlockError, LaneMoreLink, MailRowsSkeleton } from "./block";
 import { briefHeadlineKey, meetingCount, quietLanes } from "./brief-model";
 import { CalendarColumn } from "./calendar-column";
 import { CustomerReplies } from "./customer-replies";
+import { DueSoonGroup } from "./due-soon";
 import { RecentFilesBlock } from "./files-block";
 import { HeldBackGroup } from "./held-back";
 import { InterruptMeter } from "./interrupt-meter";
@@ -79,6 +80,7 @@ export function PhoneToday({ time, accounts, compact, v3 }: PhoneTodayProps) {
         {meter && <InterruptMeter meter={meter} />}
         {!calendar.failed && <NextEvents events={calendar.events} time={time} compact={compact} />}
       </header>
+      <DueSoonGroup accounts={accounts.accounts} />
       {!v3 && <CustomerReplies time={time} accounts={accounts.accounts} />}
       {!v3 && <AccountAttention accounts={accounts} time={time} />}
       <AlertHealthBanner place="today" />

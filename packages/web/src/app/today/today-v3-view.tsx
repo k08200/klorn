@@ -34,6 +34,7 @@ import { useMediaQuery } from "../../lib/use-media-query";
 import { useDisplayTimeZone } from "../../lib/use-time-zone";
 import { meetingCount } from "./brief-model";
 import { CalendarColumn } from "./calendar-column";
+import { DueSoonGroup } from "./due-soon";
 import { RecentFilesBlock } from "./files-block";
 import { InfoRow, LaneBlock, type TimeContext } from "./mail-column";
 import { NeedsYou } from "./needs-you";
@@ -99,6 +100,7 @@ export function TodayV3View() {
   return (
     <div className={`${PAGE_SHELL} flex flex-col gap-6`}>
       <TodayV3Header time={time} needsYou={needsYou.data} />
+      <DueSoonGroup accounts={accounts.accounts} />
       <AlertHealthBanner place="today" />
       <AiAllowanceBanner />
       <TrialEndingBanner />
