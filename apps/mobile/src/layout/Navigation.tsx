@@ -253,7 +253,7 @@ export function AssistantFab() {
           setOpen(true);
         }}
       >
-        <Icon name="sparkSmall" size={18} strokeWidth={2} className="assistant-fab__icon" />
+        <Icon name="assistant" size={18} strokeWidth={2} className="assistant-fab__icon" />
         {t("nav.assistantFab")}
       </button>
       {used ? (

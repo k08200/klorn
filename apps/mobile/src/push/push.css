@@ -68,7 +68,7 @@
   background: #0b0d12;
   color: #7dd3fc;
   font-size: calc(17 * var(--u));
-  font-weight: 700;
+  font-weight: 650;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -117,7 +117,7 @@
 .priming__title {
   font-size: calc(26 * var(--u));
   line-height: 1.25;
-  font-weight: 700;
+  font-weight: 650;
   letter-spacing: var(--tracking-title);
 }
 

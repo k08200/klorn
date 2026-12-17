@@ -284,10 +284,10 @@ test("the expanded assistant side sheet closes with Escape", async ({ page }) =>
   await page.setViewportSize({ width: 1366, height: 1024 });
   await openApp(page, "/files");
   await settle(page);
-  await page.getByRole("button", { name: "도우미에게 묻기" }).click();
-  await expect(page.getByRole("dialog", { name: "도우미" })).toBeVisible();
+  await page.getByRole("button", { name: "비서에게 묻기" }).click();
+  await expect(page.getByRole("dialog", { name: "비서" })).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog", { name: "도우미" })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "비서" })).toHaveCount(0);
   await expect(page).toHaveURL(/\/files(\?|$)/);
 });
 

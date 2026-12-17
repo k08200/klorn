@@ -28,7 +28,7 @@ const CHIPS = ["assistant.chip.urgent", "assistant.chip.receipts", "assistant.ch
 function SparkAvatar() {
   return (
     <span className="chat-avatar" aria-hidden="true">
-      <Icon name="sparkSmall" size={15} strokeWidth={2} />
+      <Icon name="assistant" size={15} strokeWidth={2} />
     </span>
   );
 }

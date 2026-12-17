@@ -34,7 +34,7 @@
   margin: 8px 0 0;
   font-size: var(--type-title);
   line-height: var(--type-title-lh);
-  font-weight: 700;
+  font-weight: 650;
 }
 
 .app-lock__body {

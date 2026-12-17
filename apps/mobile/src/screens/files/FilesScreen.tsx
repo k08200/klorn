@@ -246,7 +246,7 @@ function FileDetail({ item, line }: { item: FileItem | null; line: string }) {
         </p>
         <section className="file-summary" aria-labelledby="file-sum-h">
           <h2 id="file-sum-h" className="file-summary__title">
-            <Icon name="sparkSmall" size={14} />
+            <Icon name="assistant" size={14} />
             {t("files.detail.summary")}
           </h2>
           {summaryText ? (

@@ -130,7 +130,7 @@ function Activity({ zone }: { zone: string }) {
       {note ? (
         <section className="activity-brief" aria-labelledby="brief-note-h">
           <h2 id="brief-note-h" className="activity-brief__title">
-            <Icon name="sparkSmall" size={14} />
+            <Icon name="assistant" size={14} />
             {t("assistant.activity.briefing")}
           </h2>
           <p className="activity-brief__text selectable">{note.preview || note.content}</p>

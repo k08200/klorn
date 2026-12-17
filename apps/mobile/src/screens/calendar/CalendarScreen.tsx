@@ -590,7 +590,7 @@ function EventDetail({
                 navigate({ name: "assistant", section: "chat" });
               }}
             >
-              <Icon name="sparkSmall" size={16} />
+              <Icon name="assistant" size={16} />
               {t("calendar.conflict.cta")}
             </button>
           </section>

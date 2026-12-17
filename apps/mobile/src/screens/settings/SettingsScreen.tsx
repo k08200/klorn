@@ -100,7 +100,7 @@ function SettingsHome() {
           </li>
           <li className="set-row set-row--stack">
             <span className="set-row__control set-row__control--static">
-              <Icon name="sparkSmall" size={20} className="set-row__icon" />
+              <Icon name="assistant" size={20} className="set-row__icon" />
               <span className="set-row__label" id="theme-label">
                 {t("accounts.theme")}
               </span>
