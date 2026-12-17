@@ -69,7 +69,7 @@ html:has(.shell[data-nav="tabs"]) .snackbar-region--fixed {
   padding: 0 12px;
   border-radius: var(--radius-control);
   color: var(--snackbar-action);
-  font-weight: 700;
+  font-weight: 650;
 }
 
 .snackbar--error .snackbar__action {

@@ -581,7 +581,7 @@ html.keyboard-open .shell[data-nav="tabs"] .chat-composer {
   margin: 0;
   font-size: var(--type-stat);
   line-height: var(--type-stat-lh);
-  font-weight: 700;
+  font-weight: 650;
 }
 
 .activity-group {

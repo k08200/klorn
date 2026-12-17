@@ -4,16 +4,16 @@
  * styles/tokens.css: the two dark blocks must stay identical.
  */
 :root {
-  --lane-push-soft: #f6f7f9;
-  --lane-meeting-soft: #f6f7f9;
-  --lane-queue-soft: #f6f7f9;
-  --lane-info-soft: #f6f7f9;
-  --lane-silent-soft: #f6f7f9;
-  --lane-push-soft-line: rgba(15, 23, 42, 0.08);
-  --lane-meeting-soft-line: rgba(15, 23, 42, 0.08);
-  --lane-queue-soft-line: rgba(15, 23, 42, 0.08);
-  --lane-info-soft-line: rgba(15, 23, 42, 0.08);
-  --lane-silent-soft-line: rgba(15, 23, 42, 0.08);
+  --lane-push-soft: #fff1f2;
+  --lane-meeting-soft: #eef2ff;
+  --lane-queue-soft: #fffbeb;
+  --lane-info-soft: #ecfeff;
+  --lane-silent-soft: #f5f5f4;
+  --lane-push-soft-line: #fecdd3;
+  --lane-meeting-soft-line: #c7d2fe;
+  --lane-queue-soft-line: #fde68a;
+  --lane-info-soft-line: #a5f3fc;
+  --lane-silent-soft-line: #e7e5e4;
   --avatar-0-bg: #f1f5f9;
   --avatar-0-ink: #334155;
   --avatar-1-bg: var(--avatar-0-bg);
@@ -43,23 +43,23 @@
   --meter-warn: #b45309;
   --meter-ok: #047857;
   --ok-ink: #047857;
-  --attachment-tile-bg: var(--surface-control);
-  --attachment-tile-ink: var(--ink-mid);
+  --attachment-tile-bg: #ffe4e6;
+  --attachment-tile-ink: #9f1239;
   --select-check: #0369a1;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --lane-push-soft: rgba(255, 255, 255, 0.04);
-    --lane-meeting-soft: rgba(255, 255, 255, 0.04);
-    --lane-queue-soft: rgba(255, 255, 255, 0.04);
-    --lane-info-soft: rgba(255, 255, 255, 0.04);
-    --lane-silent-soft: rgba(255, 255, 255, 0.04);
-    --lane-push-soft-line: rgba(255, 255, 255, 0.1);
-    --lane-meeting-soft-line: rgba(255, 255, 255, 0.1);
-    --lane-queue-soft-line: rgba(255, 255, 255, 0.1);
-    --lane-info-soft-line: rgba(255, 255, 255, 0.1);
-    --lane-silent-soft-line: rgba(255, 255, 255, 0.1);
+    --lane-push-soft: rgba(251, 113, 133, 0.1);
+    --lane-meeting-soft: rgba(129, 140, 248, 0.1);
+    --lane-queue-soft: rgba(251, 191, 36, 0.08);
+    --lane-info-soft: rgba(34, 211, 238, 0.08);
+    --lane-silent-soft: rgba(168, 162, 158, 0.1);
+    --lane-push-soft-line: rgba(251, 113, 133, 0.28);
+    --lane-meeting-soft-line: rgba(129, 140, 248, 0.3);
+    --lane-queue-soft-line: rgba(251, 191, 36, 0.25);
+    --lane-info-soft-line: rgba(34, 211, 238, 0.25);
+    --lane-silent-soft-line: rgba(168, 162, 158, 0.25);
     --avatar-0-bg: rgba(255, 255, 255, 0.08);
     --avatar-0-ink: #cbd5e1;
     --avatar-1-bg: var(--avatar-0-bg);
@@ -89,23 +89,23 @@
     --meter-warn: #fbbf24;
     --meter-ok: #34d399;
     --ok-ink: #6ee7b7;
-    --attachment-tile-bg: var(--surface-control);
-    --attachment-tile-ink: var(--ink-mid);
+    --attachment-tile-bg: rgba(251, 113, 133, 0.16);
+    --attachment-tile-ink: #fda4af;
     --select-check: #38bdf8;
   }
 }
 
 :root[data-theme="dark"] {
-  --lane-push-soft: rgba(255, 255, 255, 0.04);
-  --lane-meeting-soft: rgba(255, 255, 255, 0.04);
-  --lane-queue-soft: rgba(255, 255, 255, 0.04);
-  --lane-info-soft: rgba(255, 255, 255, 0.04);
-  --lane-silent-soft: rgba(255, 255, 255, 0.04);
-  --lane-push-soft-line: rgba(255, 255, 255, 0.1);
-  --lane-meeting-soft-line: rgba(255, 255, 255, 0.1);
-  --lane-queue-soft-line: rgba(255, 255, 255, 0.1);
-  --lane-info-soft-line: rgba(255, 255, 255, 0.1);
-  --lane-silent-soft-line: rgba(255, 255, 255, 0.1);
+  --lane-push-soft: rgba(251, 113, 133, 0.1);
+  --lane-meeting-soft: rgba(129, 140, 248, 0.1);
+  --lane-queue-soft: rgba(251, 191, 36, 0.08);
+  --lane-info-soft: rgba(34, 211, 238, 0.08);
+  --lane-silent-soft: rgba(168, 162, 158, 0.1);
+  --lane-push-soft-line: rgba(251, 113, 133, 0.28);
+  --lane-meeting-soft-line: rgba(129, 140, 248, 0.3);
+  --lane-queue-soft-line: rgba(251, 191, 36, 0.25);
+  --lane-info-soft-line: rgba(34, 211, 238, 0.25);
+  --lane-silent-soft-line: rgba(168, 162, 158, 0.25);
   --avatar-0-bg: rgba(255, 255, 255, 0.08);
   --avatar-0-ink: #cbd5e1;
   --avatar-1-bg: var(--avatar-0-bg);
@@ -135,7 +135,7 @@
   --meter-warn: #fbbf24;
   --meter-ok: #34d399;
   --ok-ink: #6ee7b7;
-  --attachment-tile-bg: var(--surface-control);
-  --attachment-tile-ink: var(--ink-mid);
+  --attachment-tile-bg: rgba(251, 113, 133, 0.16);
+  --attachment-tile-ink: #fda4af;
   --select-check: #38bdf8;
 }

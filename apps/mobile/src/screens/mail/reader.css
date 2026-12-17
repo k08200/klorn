@@ -110,7 +110,7 @@
   border-radius: 11px;
   font-size: var(--type-caption);
   line-height: 22px;
-  font-weight: 700;
+  font-weight: 650;
   letter-spacing: 0.04em;
 }
 
@@ -125,7 +125,7 @@
 .reader__subject {
   font-size: calc(22 * var(--u));
   line-height: calc(28 * var(--u));
-  font-weight: 700;
+  font-weight: 650;
   letter-spacing: -0.015em;
   overflow-wrap: anywhere;
 }
@@ -238,14 +238,50 @@
 }
 
 /* ── Klorn's note (why this lane + folded sender context) ──────────────── */
-/* One quiet block in place of a tinted card plus three icon lines: neutral
-   ground for every lane, the PUSH label the only colour in it. */
+/* One block in place of a card plus three icon lines, tinted by its lane
+   (PUSH red, MEETING indigo, …); the sender context folds inside it. */
 .reader-note {
   border-radius: var(--radius-row);
-  background: var(--lane-queue-soft);
+  background: var(--surface-sunken);
   padding: 12px 14px 4px;
   display: flex;
   flex-direction: column;
+}
+
+.reader-note--push {
+  background: var(--lane-push-soft);
+  border: 1px solid var(--lane-push-soft-line);
+}
+.reader-note--push .why-card__title {
+  color: var(--lane-push-ink);
+}
+.reader-note--meeting {
+  background: var(--lane-meeting-soft);
+  border: 1px solid var(--lane-meeting-soft-line);
+}
+.reader-note--meeting .why-card__title {
+  color: var(--lane-meeting-ink);
+}
+.reader-note--queue {
+  background: var(--lane-queue-soft);
+  border: 1px solid var(--lane-queue-soft-line);
+}
+.reader-note--queue .why-card__title {
+  color: var(--lane-queue-ink);
+}
+.reader-note--info {
+  background: var(--lane-info-soft);
+  border: 1px solid var(--lane-info-soft-line);
+}
+.reader-note--info .why-card__title {
+  color: var(--lane-info-ink);
+}
+.reader-note--silent {
+  background: var(--lane-silent-soft);
+  border: 1px solid var(--lane-silent-soft-line);
+}
+.reader-note--silent .why-card__title {
+  color: var(--lane-silent-ink);
 }
 
 .reader-note:not(:has(.reader-context)) {
@@ -337,6 +373,8 @@
 
 /* ── Body ───────────────────────────────────────────────────────────────── */
 .reader__text {
+  font-family: var(--font-mail);
+  letter-spacing: normal;
   font-size: var(--type-headline);
   line-height: calc(26 * var(--u));
   color: var(--ink-strong);
@@ -477,7 +515,7 @@
   background: var(--attachment-tile-bg);
   color: var(--attachment-tile-ink);
   font-size: var(--role-caption);
-  font-weight: 700;
+  font-weight: 650;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -692,7 +730,7 @@
 
 .reply-form__title {
   font-size: calc(18 * var(--u));
-  font-weight: 700;
+  font-weight: 650;
 }
 
 .reply-form__meta {

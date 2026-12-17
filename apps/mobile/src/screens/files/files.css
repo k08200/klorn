@@ -240,15 +240,35 @@
   border-radius: 8px;
   /* "DOCX" and "XLSX" fit on one line in the 36px tile. */
   font-size: calc(10 * var(--u));
-  font-weight: 700;
+  font-weight: 650;
   white-space: nowrap;
   display: flex;
   align-items: flex-end;
   justify-content: center;
   padding-bottom: 7px;
-  /* One neutral tile for every type: the label says what it is. */
   background: var(--surface-control);
   color: var(--ink-mid);
+}
+
+.file-tile--pdf {
+  background: var(--lane-push-chip-bg);
+  color: var(--lane-push-ink);
+}
+.file-tile--doc {
+  background: var(--accent-soft);
+  color: var(--accent-soft-ink);
+}
+.file-tile--sheet {
+  background: var(--state-ok-bg);
+  color: var(--state-ok-ink);
+}
+.file-tile--slides {
+  background: var(--lane-queue-chip-bg);
+  color: var(--lane-queue-ink);
+}
+.file-tile--image {
+  background: var(--meeting-tile-bg);
+  color: var(--meeting-tile-ink);
 }
 
 .file-tile--large {
@@ -322,7 +342,7 @@
 .file-detail__name {
   font-size: calc(22 * var(--u));
   line-height: 1.3;
-  font-weight: 700;
+  font-weight: 650;
   overflow-wrap: anywhere;
 }
 

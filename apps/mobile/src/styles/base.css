@@ -26,6 +26,8 @@ body {
   font-size: var(--type-body);
   line-height: var(--type-body-lh);
   font-variant-numeric: tabular-nums;
+  /* Pretendard reads friendlier set a touch tight (Korean product UI norm). */
+  letter-spacing: -0.01em;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overscroll-behavior: none;
@@ -113,7 +115,7 @@ a {
 .screen-title {
   font-size: var(--type-large-title);
   line-height: var(--type-large-title-lh);
-  font-weight: 700;
+  font-weight: 650;
   letter-spacing: var(--tracking-title);
 }
 

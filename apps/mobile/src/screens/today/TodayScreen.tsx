@@ -125,7 +125,6 @@ function BriefCard({
   return (
     <section className="brief" aria-labelledby="brief-h" aria-busy={items === null || undefined}>
       <h2 id="brief-h" className="brief__title">
-        <Icon name="sparkSmall" size={14} />
         {t("today.brief.title")}
       </h2>
       {items === null ? (

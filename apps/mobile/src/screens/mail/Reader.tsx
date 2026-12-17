@@ -543,7 +543,7 @@ export function Reader(props: ReaderProps) {
               }}
             >
               <span className="reader-draft-chip__pill">
-                <MailGlyph name={savedReply ? "compose" : "spark"} size={14} />
+                {savedReply ? <MailGlyph name="compose" size={14} /> : null}
                 {t(savedReply ? "reader.chip.savedReply" : "reader.chip.draftReady")}
               </span>
             </button>
@@ -577,7 +577,7 @@ export function Reader(props: ReaderProps) {
           attachmentNote ? (
             // One quiet note above the mail: why it is in this lane, and —
             // folded until asked for — what Klorn knows about the sender.
-            <div className="reader-note">
+            <div className={`reader-note${tier ? ` reader-note--${tier.toLowerCase()}` : ""}`}>
               {tier && (tierReason || tier !== "QUEUE") ? (
                 <section
                   className={`why-card why-card--${tier.toLowerCase()}`}
@@ -629,7 +629,6 @@ export function Reader(props: ReaderProps) {
             <section className="draft-card" aria-labelledby="draft-h">
               <div className="draft-card__head">
                 <h2 id="draft-h" ref={draftCardRef} tabIndex={-1} className="draft-card__title">
-                  <MailGlyph name="spark" size={15} />
                   {t("reader.draft.title")}
                 </h2>
                 <span className="draft-card__hint">{t("reader.draft.hint")}</span>
@@ -661,7 +660,6 @@ export function Reader(props: ReaderProps) {
           ) : data.needsReply ? (
             <section className="draft-card draft-card--empty" aria-labelledby="draft-h">
               <h2 id="draft-h" className="draft-card__title">
-                <MailGlyph name="spark" size={15} />
                 {t("reader.draft.title")}
               </h2>
               {draftError ? (

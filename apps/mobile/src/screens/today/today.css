@@ -94,7 +94,7 @@
 .today-header__title {
   font-size: var(--type-large-title);
   line-height: var(--type-large-title-lh);
-  font-weight: 700;
+  font-weight: 650;
   letter-spacing: var(--tracking-title);
 }
 
@@ -335,7 +335,7 @@
 .lanes__count {
   font-size: var(--type-stat);
   line-height: var(--type-stat-lh);
-  font-weight: 700;
+  font-weight: 650;
   color: var(--ink);
 }
 
@@ -399,7 +399,7 @@
 .next-event__time {
   font-size: var(--type-body);
   line-height: calc(18 * var(--u));
-  font-weight: 700;
+  font-weight: 650;
 }
 
 .next-event__rel {
@@ -513,12 +513,19 @@
   justify-content: center;
 }
 
-/* One neutral tile for every kind: the glyph says what it is. */
-.approval__icon--email,
-.approval__icon--calendar,
+.approval__icon--email {
+  background: var(--accent-soft);
+  color: var(--accent-soft-ink);
+}
+
+.approval__icon--calendar {
+  background: var(--meeting-tile-bg);
+  color: var(--meeting-tile-ink);
+}
+
 .approval__icon--other {
-  background: var(--surface-control);
-  color: var(--ink-mid);
+  background: var(--state-ok-bg);
+  color: var(--state-ok-ink);
 }
 
 .approval__text {

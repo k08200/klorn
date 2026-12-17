@@ -28,13 +28,20 @@
   color-scheme: light dark;
 
   /* ── Type ─────────────────────────────────────────────────────────────
-     Geist for Latin; the OS's own CJK face for Hangul / Kana / Han (no
-     network fonts at runtime). Per-language order below via :lang(). */
+     Pretendard (bundled, OFL; Hangul + Inter-based Latin) for the UI — a
+     softer, rounder face than Geist + the OS's Gothic. Kana / Han fall
+     through to the OS's CJK face. Shipped in the app (dynamic-subset
+     slices, only the ones a screen needs load); no network fonts. */
   --font-cjk:
     "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Pretendard", "PingFang SC",
     "Hiragino Sans", "Noto Sans CJK JP", "Noto Sans CJK SC";
-  --font-sans: "Geist", var(--font-cjk), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans:
+    "Pretendard Variable", "Pretendard", var(--font-cjk), system-ui, -apple-system, "Segoe UI",
+    Roboto, sans-serif;
   --font-serif: "Instrument Serif", var(--font-cjk), Georgia, serif;
+  /* A mail's own text keeps the reading face it has always had, whatever the
+     app's UI face: Geist for Latin, the OS's CJK face for the rest. */
+  --font-mail: "Geist", var(--font-cjk), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
   /* One design pixel in rem, so every text size scales with the OS text size
      (Dynamic Type on iOS via -apple-system-body, font scale on Android). */
@@ -78,7 +85,7 @@
   --type-tab-lh: calc(13 * var(--u));
   --type-stat: calc(22 * var(--u));
   --type-stat-lh: calc(26 * var(--u));
-  --tracking-caption: 0.06em;
+  --tracking-caption: 0.03em;
   --tracking-title: -0.02em;
 
   /* ── Space · radius · elevation ─────────────────────────────────────── */
@@ -154,49 +161,47 @@
   --skeleton-strong: #eef1f5;
   --skeleton-soft: #f3f5f8;
 
-  /* The "Needs you now" brief: a plain card in light, raised in dark. */
-  --brief-bg: #ffffff;
-  --brief-line: rgba(15, 23, 42, 0.08);
-  --brief-shadow: var(--shadow-card);
-  --brief-title: #0369a1;
+  /* The "Needs you now" brief: a soft accent-tinted card in both themes. */
+  --brief-bg: #eff7fd;
+  --brief-line: rgba(3, 105, 161, 0.12);
+  --brief-shadow: none;
+  --brief-title: #075985;
   --brief-ink: #0b0d12;
   --brief-sub: #5f6e84;
-  --brief-sep: rgba(15, 23, 42, 0.08);
+  --brief-sep: rgba(3, 105, 161, 0.1);
   --brief-chevron: #94a3b8;
 
-  /* Lanes. Calm palette: only PUSH carries colour in text and chips; the
-     other lanes are neutral and keep their hue in the small -dot alone.
-     -ink = text on a surface; -chip-bg/-chip-ink = the lane chip;
+  /* Lanes. -ink = text/dot on a surface; -chip-bg/-chip-ink = the lane chip;
      -brief-* = a chip on the dark brief card. Never a sixth lane. */
   --lane-push-ink: #9f1239;
-  --lane-meeting-ink: #3b4250;
-  --lane-queue-ink: #3b4250;
-  --lane-info-ink: #3b4250;
-  --lane-silent-ink: #3b4250;
+  --lane-meeting-ink: #4338ca;
+  --lane-queue-ink: #92400e;
+  --lane-info-ink: #155e75;
+  --lane-silent-ink: #57534e;
   --lane-push-dot: #be123c;
   --lane-meeting-dot: #4f46e5;
   --lane-queue-dot: #b45309;
   --lane-info-dot: #0e7490;
   --lane-silent-dot: #57534e;
   --lane-push-chip-bg: #ffe4e6;
-  --lane-meeting-chip-bg: #f1f2f4;
-  --lane-queue-chip-bg: #f1f2f4;
-  --lane-info-chip-bg: #f1f2f4;
-  --lane-silent-chip-bg: #f1f2f4;
+  --lane-meeting-chip-bg: #e0e7ff;
+  --lane-queue-chip-bg: #fef3c7;
+  --lane-info-chip-bg: #cffafe;
+  --lane-silent-chip-bg: #f5f5f4;
   --lane-push-brief-bg: #ffe4e6;
   --lane-push-brief-ink: #9f1239;
-  --lane-meeting-brief-bg: #f1f2f4;
-  --lane-meeting-brief-ink: #3b4250;
-  --lane-queue-brief-bg: #f1f2f4;
-  --lane-queue-brief-ink: #3b4250;
-  --lane-info-brief-bg: #f1f2f4;
-  --lane-info-brief-ink: #3b4250;
-  --lane-silent-brief-bg: #f1f2f4;
-  --lane-silent-brief-ink: #3b4250;
+  --lane-meeting-brief-bg: #e0e7ff;
+  --lane-meeting-brief-ink: #4338ca;
+  --lane-queue-brief-bg: #fef3c7;
+  --lane-queue-brief-ink: #92400e;
+  --lane-info-brief-bg: #cffafe;
+  --lane-info-brief-ink: #155e75;
+  --lane-silent-brief-bg: #f5f5f4;
+  --lane-silent-brief-ink: #57534e;
 
   /* Calendar / meeting tint (next-event tile, calendar approvals). */
-  --meeting-tile-bg: #f1f2f4;
-  --meeting-tile-ink: #0b0d12;
+  --meeting-tile-bg: #eef2ff;
+  --meeting-tile-ink: #4338ca;
 
   /* States. */
   --state-ok-bg: #ecfdf5;
@@ -282,8 +287,8 @@
     --hairline: rgba(255, 255, 255, 0.08);
     --skeleton-strong: rgba(255, 255, 255, 0.08);
     --skeleton-soft: rgba(255, 255, 255, 0.05);
-    --brief-bg: #1c1c1f;
-    --brief-line: rgba(255, 255, 255, 0.08);
+    --brief-bg: #0f1d29;
+    --brief-line: rgba(56, 189, 248, 0.16);
     --brief-shadow: none;
     --brief-title: #7dd3fc;
     --brief-ink: #f1f5f9;
@@ -292,31 +297,31 @@
     --brief-chevron: #7d8ba1;
     --lane-push-brief-bg: rgba(251, 113, 133, 0.16);
     --lane-push-brief-ink: #fda4af;
-    --lane-meeting-brief-bg: rgba(255, 255, 255, 0.1);
-    --lane-meeting-brief-ink: #e2e8f0;
-    --lane-queue-brief-bg: rgba(255, 255, 255, 0.1);
-    --lane-queue-brief-ink: #e2e8f0;
-    --lane-info-brief-bg: rgba(255, 255, 255, 0.1);
-    --lane-info-brief-ink: #e2e8f0;
-    --lane-silent-brief-bg: rgba(255, 255, 255, 0.1);
-    --lane-silent-brief-ink: #e2e8f0;
+    --lane-meeting-brief-bg: rgba(129, 140, 248, 0.18);
+    --lane-meeting-brief-ink: #a5b4fc;
+    --lane-queue-brief-bg: rgba(251, 191, 36, 0.16);
+    --lane-queue-brief-ink: #fcd34d;
+    --lane-info-brief-bg: rgba(34, 211, 238, 0.16);
+    --lane-info-brief-ink: #67e8f9;
+    --lane-silent-brief-bg: rgba(168, 162, 158, 0.18);
+    --lane-silent-brief-ink: #d6d3d1;
     --lane-push-ink: #fda4af;
-    --lane-meeting-ink: #c4c4cc;
-    --lane-queue-ink: #c4c4cc;
-    --lane-info-ink: #c4c4cc;
-    --lane-silent-ink: #c4c4cc;
+    --lane-meeting-ink: #a5b4fc;
+    --lane-queue-ink: #fbbf24;
+    --lane-info-ink: #22d3ee;
+    --lane-silent-ink: #a8a29e;
     --lane-push-dot: #fb7185;
     --lane-meeting-dot: #818cf8;
     --lane-queue-dot: #fbbf24;
     --lane-info-dot: #22d3ee;
     --lane-silent-dot: #a8a29e;
     --lane-push-chip-bg: rgba(251, 113, 133, 0.16);
-    --lane-meeting-chip-bg: rgba(255, 255, 255, 0.08);
-    --lane-queue-chip-bg: rgba(255, 255, 255, 0.08);
-    --lane-info-chip-bg: rgba(255, 255, 255, 0.08);
-    --lane-silent-chip-bg: rgba(255, 255, 255, 0.08);
-    --meeting-tile-bg: rgba(255, 255, 255, 0.08);
-    --meeting-tile-ink: #f4f4f6;
+    --lane-meeting-chip-bg: rgba(129, 140, 248, 0.18);
+    --lane-queue-chip-bg: rgba(251, 191, 36, 0.16);
+    --lane-info-chip-bg: rgba(34, 211, 238, 0.16);
+    --lane-silent-chip-bg: rgba(168, 162, 158, 0.18);
+    --meeting-tile-bg: rgba(129, 140, 248, 0.16);
+    --meeting-tile-ink: #a5b4fc;
     --state-ok-bg: #0c2a20;
     --state-ok-ink: #6ee7b7;
     --snackbar-bg: #f4f4f6;
@@ -368,8 +373,8 @@
   --hairline: rgba(255, 255, 255, 0.08);
   --skeleton-strong: rgba(255, 255, 255, 0.08);
   --skeleton-soft: rgba(255, 255, 255, 0.05);
-  --brief-bg: #1c1c1f;
-  --brief-line: rgba(255, 255, 255, 0.08);
+  --brief-bg: #0f1d29;
+  --brief-line: rgba(56, 189, 248, 0.16);
   --brief-shadow: none;
   --brief-title: #7dd3fc;
   --brief-ink: #f1f5f9;
@@ -378,31 +383,31 @@
   --brief-chevron: #7d8ba1;
   --lane-push-brief-bg: rgba(251, 113, 133, 0.16);
   --lane-push-brief-ink: #fda4af;
-  --lane-meeting-brief-bg: rgba(255, 255, 255, 0.1);
-  --lane-meeting-brief-ink: #e2e8f0;
-  --lane-queue-brief-bg: rgba(255, 255, 255, 0.1);
-  --lane-queue-brief-ink: #e2e8f0;
-  --lane-info-brief-bg: rgba(255, 255, 255, 0.1);
-  --lane-info-brief-ink: #e2e8f0;
-  --lane-silent-brief-bg: rgba(255, 255, 255, 0.1);
-  --lane-silent-brief-ink: #e2e8f0;
+  --lane-meeting-brief-bg: rgba(129, 140, 248, 0.18);
+  --lane-meeting-brief-ink: #a5b4fc;
+  --lane-queue-brief-bg: rgba(251, 191, 36, 0.16);
+  --lane-queue-brief-ink: #fcd34d;
+  --lane-info-brief-bg: rgba(34, 211, 238, 0.16);
+  --lane-info-brief-ink: #67e8f9;
+  --lane-silent-brief-bg: rgba(168, 162, 158, 0.18);
+  --lane-silent-brief-ink: #d6d3d1;
   --lane-push-ink: #fda4af;
-  --lane-meeting-ink: #c4c4cc;
-  --lane-queue-ink: #c4c4cc;
-  --lane-info-ink: #c4c4cc;
-  --lane-silent-ink: #c4c4cc;
+  --lane-meeting-ink: #a5b4fc;
+  --lane-queue-ink: #fbbf24;
+  --lane-info-ink: #22d3ee;
+  --lane-silent-ink: #a8a29e;
   --lane-push-dot: #fb7185;
   --lane-meeting-dot: #818cf8;
   --lane-queue-dot: #fbbf24;
   --lane-info-dot: #22d3ee;
   --lane-silent-dot: #a8a29e;
   --lane-push-chip-bg: rgba(251, 113, 133, 0.16);
-  --lane-meeting-chip-bg: rgba(255, 255, 255, 0.08);
-  --lane-queue-chip-bg: rgba(255, 255, 255, 0.08);
-  --lane-info-chip-bg: rgba(255, 255, 255, 0.08);
-  --lane-silent-chip-bg: rgba(255, 255, 255, 0.08);
-  --meeting-tile-bg: rgba(255, 255, 255, 0.08);
-  --meeting-tile-ink: #f4f4f6;
+  --lane-meeting-chip-bg: rgba(129, 140, 248, 0.18);
+  --lane-queue-chip-bg: rgba(251, 191, 36, 0.16);
+  --lane-info-chip-bg: rgba(34, 211, 238, 0.16);
+  --lane-silent-chip-bg: rgba(168, 162, 158, 0.18);
+  --meeting-tile-bg: rgba(129, 140, 248, 0.16);
+  --meeting-tile-ink: #a5b4fc;
   --state-ok-bg: #0c2a20;
   --state-ok-ink: #6ee7b7;
   --snackbar-bg: #f4f4f6;
