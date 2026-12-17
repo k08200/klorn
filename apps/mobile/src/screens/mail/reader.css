@@ -237,63 +237,35 @@
   outline-offset: 2px;
 }
 
-/* ── Why card ───────────────────────────────────────────────────────────── */
-.why-card {
+/* ── Klorn's note (why this lane + folded sender context) ──────────────── */
+/* One quiet block in place of a tinted card plus three icon lines: neutral
+   ground for every lane, the PUSH label the only colour in it. */
+.reader-note {
   border-radius: var(--radius-row);
-  padding: 12px 14px;
+  background: var(--lane-queue-soft);
+  padding: 12px 14px 4px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
 }
 
-.reader[data-wide] .why-card {
-  border: 1px solid transparent;
+.reader-note:not(:has(.reader-context)) {
+  padding-bottom: 12px;
 }
 
-.why-card--push {
-  background: var(--lane-push-soft);
-  border-color: var(--lane-push-soft-line);
-}
-.why-card--meeting {
-  background: var(--lane-meeting-soft);
-  border-color: var(--lane-meeting-soft-line);
-}
-.why-card--queue {
-  background: var(--lane-queue-soft);
-  border-color: var(--lane-queue-soft-line);
-}
-.why-card--info {
-  background: var(--lane-info-soft);
-  border-color: var(--lane-info-soft-line);
-}
-.why-card--silent {
-  background: var(--lane-silent-soft);
-  border-color: var(--lane-silent-soft-line);
+.why-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .why-card__title {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: var(--type-subhead);
-  line-height: var(--type-subhead-lh);
+  font-size: var(--type-footnote);
+  line-height: var(--type-footnote-lh);
   font-weight: 600;
-}
-
-.why-card--push .why-card__title {
-  color: var(--lane-push-ink);
-}
-.why-card--meeting .why-card__title {
-  color: var(--lane-meeting-ink);
-}
-.why-card--queue .why-card__title {
-  color: var(--lane-queue-ink);
-}
-.why-card--info .why-card__title {
-  color: var(--lane-info-ink);
-}
-.why-card--silent .why-card__title {
-  color: var(--lane-silent-ink);
+  color: var(--ink-dim);
 }
 
 .lane-chip--why {
@@ -301,17 +273,51 @@
 }
 
 .why-card__text {
-  font-size: var(--type-callout);
-  line-height: var(--type-callout-lh);
+  font-size: var(--type-subhead);
+  line-height: var(--type-subhead-lh);
   color: var(--ink-soft);
 }
 
-/* ── Sender / thread context ────────────────────────────────────────────── */
-.reader-context {
+.reader-context__summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--type-footnote);
+  font-weight: 600;
+  color: var(--ink-dim);
+  cursor: pointer;
+  list-style: none;
+}
+
+.reader-context__summary::-webkit-details-marker {
+  display: none;
+}
+
+.why-card + .reader-context .reader-context__summary {
+  margin-top: 4px;
+  border-top: 1px solid var(--line);
+}
+
+.reader-context__chevron {
+  transition: transform var(--motion-state) var(--ease);
+}
+
+.reader-context[open] .reader-context__chevron {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reader-context__chevron {
+    transition: none;
+  }
+}
+
+.reader-context__lines {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 0 2px;
+  padding-bottom: 12px;
 }
 
 .reader-context__line {

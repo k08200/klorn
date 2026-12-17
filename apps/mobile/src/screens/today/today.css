@@ -332,10 +332,6 @@
   color: var(--ink);
 }
 
-.lanes__cell + .lanes__cell {
-  border-left: 1px solid var(--line);
-}
-
 .lanes__count {
   font-size: var(--type-stat);
   line-height: var(--type-stat-lh);
@@ -517,19 +513,12 @@
   justify-content: center;
 }
 
-.approval__icon--email {
-  background: var(--accent-soft);
-  color: var(--accent-soft-ink);
-}
-
-.approval__icon--calendar {
-  background: var(--meeting-tile-bg);
-  color: var(--meeting-tile-ink);
-}
-
+/* One neutral tile for every kind: the glyph says what it is. */
+.approval__icon--email,
+.approval__icon--calendar,
 .approval__icon--other {
-  background: var(--state-ok-bg);
-  color: var(--state-ok-ink);
+  background: var(--surface-control);
+  color: var(--ink-mid);
 }
 
 .approval__text {

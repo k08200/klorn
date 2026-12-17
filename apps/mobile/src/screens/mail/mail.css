@@ -449,7 +449,7 @@
 }
 
 .mail-day + .mail-day {
-  margin-top: 12px;
+  margin-top: 4px;
 }
 
 .mail-day__title {
@@ -468,17 +468,17 @@
 }
 
 .mail-day__rows {
-  background: var(--surface-card);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
+  /* A flat list on the page, hairlines between rows: no card around it. */
   overflow: hidden;
-  box-shadow: var(--shadow-card);
 }
 
 .mail-cards {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+}
+
+.mail-item--card + .mail-item--card {
+  border-top: 1px solid var(--line);
 }
 
 .mail-item {
@@ -499,7 +499,7 @@
   position: relative;
   touch-action: pan-y;
   -webkit-user-drag: none;
-  background: var(--surface-card);
+  background: var(--surface-app);
   will-change: transform;
 }
 
@@ -606,10 +606,10 @@
 
 .mail-avatar {
   flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 20px;
-  font-size: calc(15 * var(--u));
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+  font-size: calc(14 * var(--u));
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -701,6 +701,7 @@
 
 .mail-row__lane {
   flex: none;
+  color: var(--ink-dim);
   font-size: var(--type-caption);
   line-height: var(--type-caption-lh);
   font-weight: 600;
@@ -718,7 +719,7 @@
 .mail-row__reason {
   font-size: var(--type-subhead);
   line-height: var(--type-subhead-lh);
-  color: var(--ink-mid);
+  color: var(--ink-dim);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -753,8 +754,8 @@
   gap: 4px;
   padding: 12px 14px;
   border-radius: var(--radius-row);
-  border: 1px solid var(--line-nav);
-  background: var(--surface-card);
+  border: 1px solid transparent;
+  background: var(--surface-app);
   color: var(--ink);
   -webkit-touch-callout: none;
 }
@@ -786,7 +787,7 @@
 
 .mail-card__from {
   font-size: var(--type-callout);
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1261,4 +1262,17 @@ html[data-large-text] .mail-row__top {
   font-size: 12px;
   font-weight: 600;
   color: var(--ink-2);
+}
+
+/* Calm rows: the account badge is a quiet monochrome mark, the lane label
+   keeps colour for PUSH alone (the row's one loud signal). */
+.mail-row .source-badge,
+.mail-card .source-badge,
+.reader-sender .source-badge {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.mail-row__lane.lane-ink--push {
+  color: var(--lane-push-ink);
 }

@@ -571,34 +571,48 @@ export function Reader(props: ReaderProps) {
             </span>
           </div>
 
-          {tier && (tierReason || tier !== "QUEUE") ? (
-            <section
-              className={`why-card why-card--${tier.toLowerCase()}`}
-              aria-label={t("reader.why.label")}
-            >
-              <span className="why-card__title">
-                <span className={`lane-chip lane-chip--why lane-chip--${tier.toLowerCase()}`}>
-                  {tier}
-                </span>
-                {t(WHY_TITLE[tier])}
-              </span>
-              <p className="why-card__text">{tierReason ?? t("reader.why.none")}</p>
-            </section>
-          ) : null}
-
-          {dossierText || briefText || attachmentNote ? (
-            <section className="reader-context" aria-label={t("reader.context.label")}>
-              {dossierText ? <ContextLine icon="people">{dossierText}</ContextLine> : null}
-              {briefText ? <ContextLine icon="thread">{briefText}</ContextLine> : null}
-              {attachmentNote ? (
-                <ContextLine icon="paperclip">
-                  {t("reader.context.attachment", {
-                    name: attachmentNote.filename,
-                    summary: attachmentNote.summary ?? "",
-                  })}
-                </ContextLine>
+          {(tier && (tierReason || tier !== "QUEUE")) ||
+          dossierText ||
+          briefText ||
+          attachmentNote ? (
+            // One quiet note above the mail: why it is in this lane, and —
+            // folded until asked for — what Klorn knows about the sender.
+            <div className="reader-note">
+              {tier && (tierReason || tier !== "QUEUE") ? (
+                <section
+                  className={`why-card why-card--${tier.toLowerCase()}`}
+                  aria-label={t("reader.why.label")}
+                >
+                  <span className="why-card__title">
+                    <span className={`lane-chip lane-chip--why lane-chip--${tier.toLowerCase()}`}>
+                      {tier}
+                    </span>
+                    {t(WHY_TITLE[tier])}
+                  </span>
+                  <p className="why-card__text">{tierReason ?? t("reader.why.none")}</p>
+                </section>
               ) : null}
-            </section>
+              {dossierText || briefText || attachmentNote ? (
+                <details className="reader-context">
+                  <summary className="reader-context__summary">
+                    {t("reader.context.label")}
+                    <MailGlyph name="chevronDown" size={14} className="reader-context__chevron" />
+                  </summary>
+                  <section className="reader-context__lines" aria-label={t("reader.context.label")}>
+                    {dossierText ? <ContextLine icon="people">{dossierText}</ContextLine> : null}
+                    {briefText ? <ContextLine icon="thread">{briefText}</ContextLine> : null}
+                    {attachmentNote ? (
+                      <ContextLine icon="paperclip">
+                        {t("reader.context.attachment", {
+                          name: attachmentNote.filename,
+                          summary: attachmentNote.summary ?? "",
+                        })}
+                      </ContextLine>
+                    ) : null}
+                  </section>
+                </details>
+              ) : null}
+            </div>
           ) : null}
 
           {data.renderHtml ? (
