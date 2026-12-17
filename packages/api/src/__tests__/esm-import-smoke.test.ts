@@ -26,9 +26,11 @@ type ChildFailure = {
   signal?: string | null;
 };
 const API_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-// Generous: compiling and linking the whole graph in a fresh process takes a
-// few seconds alone and much longer while the full suite saturates the CPU.
-const SMOKE_TIMEOUT_MS = 110_000;
+// Only a hang guard: the check is the loader's verdict, not its speed.
+// Compiling and linking the whole graph in a fresh process takes a few seconds
+// alone, about a minute on an 8-core Windows machine already at 100%, and past
+// 110 s there while the full suite's other forks compete for the same cores.
+const SMOKE_TIMEOUT_MS = 240_000;
 
 function windowsBaseEnv(): Record<string, string> {
   if (process.platform !== "win32") return {};
