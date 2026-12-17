@@ -68,7 +68,7 @@
 .cal-head__month {
   font-size: var(--type-large-title);
   line-height: var(--type-large-title-lh);
-  font-weight: 700;
+  font-weight: 650;
   letter-spacing: var(--tracking-title);
 }
 
@@ -316,7 +316,7 @@
 
 .month__day[data-today] .month__num {
   color: var(--accent);
-  font-weight: 700;
+  font-weight: 650;
 }
 
 .month__day[data-selected] .month__num {
@@ -422,23 +422,11 @@
   background: var(--surface-card);
 }
 
-.agenda__row[data-conflict] {
-  background: var(--conflict-row, #fffdf5);
-}
-
 .agenda__row[data-selected] {
   background: var(--surface-selected);
 }
 
-:root[data-theme="dark"] .agenda__row[data-conflict]:not([data-selected]) {
-  --conflict-row: rgba(252, 211, 77, 0.05);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .agenda__row[data-conflict]:not([data-selected]) {
-    --conflict-row: rgba(252, 211, 77, 0.05);
-  }
-}
+/* A conflicting row is not tinted: its conflict chip says it once. */
 
 /* As wide as its longest time ("9:30 AM" stays one line), never under 44px. */
 .agenda__time {
@@ -573,7 +561,7 @@
 .now-line__time {
   font-size: var(--role-caption);
   line-height: var(--role-caption-lh);
-  font-weight: 700;
+  font-weight: 650;
   color: var(--state-danger-ink);
   background: var(--surface-card);
   padding-right: 4px;
@@ -616,7 +604,7 @@
 .event-detail__title {
   font-size: calc(26 * var(--u));
   line-height: 1.3;
-  font-weight: 700;
+  font-weight: 650;
   letter-spacing: var(--tracking-title);
 }
 

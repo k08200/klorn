@@ -93,7 +93,7 @@ export function mockWeekEvents(now: number): CalendarEventWire[] {
     }),
     ev("evt-review", 0, "11:00", "12:00", "디자인 리뷰 — 모바일 v1", WORK, {
       meetingLink: "https://meet.google.com/abc-defg-hij",
-      description: "모바일 v1 시안 최종 검토. 캘린더·파일·도우미 화면을 함께 봐요.",
+      description: "모바일 v1 시안 최종 검토. 캘린더·파일·비서 화면을 함께 봐요.",
     }),
     ev("evt-lunch", 0, "12:30", "13:30", "점심 — 민지", ICLOUD, { location: "성수동" }),
     ev("evt-investor", 0, "14:00", "15:00", "투자사 미팅 · Mark Chen", PARTNERS, {

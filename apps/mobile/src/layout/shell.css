@@ -189,7 +189,7 @@
   border-radius: var(--radius-control);
   background: #0b0d12;
   color: #7dd3fc;
-  font-weight: 700;
+  font-weight: 650;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -269,7 +269,7 @@
 
 .brand__name {
   font-size: calc(17 * var(--u));
-  font-weight: 700;
+  font-weight: 650;
 }
 
 .sidebar__nav,
@@ -353,7 +353,7 @@
   align-items: center;
   justify-content: center;
   color: #ffffff;
-  font-weight: 700;
+  font-weight: 650;
   line-height: 1;
 }
 
@@ -471,7 +471,7 @@ html.keyboard-open .shell[data-nav="tabs"] .tabbar {
   color: #ffffff;
   font-size: var(--type-tab);
   line-height: 18px;
-  font-weight: 700;
+  font-weight: 650;
   text-align: center;
   font-variant-numeric: tabular-nums;
   /* Separates the badge from the icon and the bar behind it. */

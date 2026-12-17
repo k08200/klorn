@@ -436,9 +436,8 @@ html.keyboard-open .shell[data-nav="tabs"] .chat-composer {
 .approval-card__preview {
   margin: 0;
   padding: 10px 12px;
-  border-radius: 14px;
-  background: var(--surface-app);
-  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-sunken);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -462,7 +461,7 @@ html.keyboard-open .shell[data-nav="tabs"] .chat-composer {
   line-height: var(--type-caption-lh);
   font-weight: 600;
   letter-spacing: var(--tracking-caption);
-  color: var(--accent-soft-ink);
+  color: var(--ink-dim);
 }
 
 .approval-card__why {
@@ -482,18 +481,23 @@ html.keyboard-open .shell[data-nav="tabs"] .chat-composer {
   gap: 6px;
   font-size: var(--type-footnote);
   line-height: var(--type-footnote-lh);
-  color: var(--state-warn-ink);
+  color: var(--ink-dim);
 }
 
+/* The irreversible-send note: the icon carries the warning colour, the
+   sentence reads as plain fine print. */
 .approval-card__warn svg {
   flex: none;
+  color: var(--state-warn-ink);
 }
 
 .approval-card__actions {
   position: relative;
   z-index: 1;
+  /* One row, equal widths, however many actions the card has. */
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 8px;
   margin-top: 2px;
 }
@@ -577,7 +581,7 @@ html.keyboard-open .shell[data-nav="tabs"] .chat-composer {
   margin: 0;
   font-size: var(--type-stat);
   line-height: var(--type-stat-lh);
-  font-weight: 700;
+  font-weight: 650;
 }
 
 .activity-group {

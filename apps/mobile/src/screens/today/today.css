@@ -94,7 +94,7 @@
 .today-header__title {
   font-size: var(--type-large-title);
   line-height: var(--type-large-title-lh);
-  font-weight: 700;
+  font-weight: 650;
   letter-spacing: var(--tracking-title);
 }
 
@@ -332,14 +332,10 @@
   color: var(--ink);
 }
 
-.lanes__cell + .lanes__cell {
-  border-left: 1px solid var(--line);
-}
-
 .lanes__count {
   font-size: var(--type-stat);
   line-height: var(--type-stat-lh);
-  font-weight: 700;
+  font-weight: 650;
   color: var(--ink);
 }
 
@@ -403,7 +399,7 @@
 .next-event__time {
   font-size: var(--type-body);
   line-height: calc(18 * var(--u));
-  font-weight: 700;
+  font-weight: 650;
 }
 
 .next-event__rel {

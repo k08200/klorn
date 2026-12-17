@@ -80,7 +80,7 @@ const SCREENS: Screen[] = [
       await expect(p.getByRole("radio", { name: /10월 21일/ })).toBeVisible();
     },
   },
-  { name: "assistant-chat", path: "/assistant/chat", ready: (p) => heading(p, "도우미") },
+  { name: "assistant-chat", path: "/assistant/chat", ready: (p) => heading(p, "비서") },
   {
     name: "assistant-approvals",
     path: "/assistant/approvals",
@@ -167,8 +167,8 @@ for (const theme of ["light", "dark"] as const) {
     const device = DEVICES[DEVICES.length - 1] as Device;
     await open(page, device, "/today", theme);
     await settle(page);
-    await page.getByRole("button", { name: "도우미에게 묻기" }).click();
-    const sheet = page.getByRole("dialog", { name: "도우미" });
+    await page.getByRole("button", { name: "비서에게 묻기" }).click();
+    const sheet = page.getByRole("dialog", { name: "비서" });
     await expect(sheet.getByText("디자인팀 회의")).toBeVisible();
     await snap(page, `${SHOTS_DIR}/assistant-sheet-${device.name}-${theme}.png`);
   });

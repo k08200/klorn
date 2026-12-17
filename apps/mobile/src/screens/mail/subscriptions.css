@@ -83,7 +83,7 @@
 .subs-stat__n {
   font-size: var(--type-stat);
   line-height: var(--type-stat-lh);
-  font-weight: 700;
+  font-weight: 650;
 }
 
 .subs-stat__label {

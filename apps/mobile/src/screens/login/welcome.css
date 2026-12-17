@@ -98,7 +98,7 @@
   border-radius: 7px;
   color: #ffffff;
   font-size: var(--type-caption);
-  font-weight: 700;
+  font-weight: 650;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -153,7 +153,7 @@
 .welcome__headline {
   font-size: var(--type-large-title);
   line-height: calc(38 * var(--u));
-  font-weight: 700;
+  font-weight: 650;
   letter-spacing: -0.025em;
 }
 
@@ -281,7 +281,7 @@
 .welcome__form-title {
   font-size: var(--type-large-title);
   line-height: var(--type-large-title-lh);
-  font-weight: 700;
+  font-weight: 650;
   letter-spacing: var(--tracking-title);
 }
 

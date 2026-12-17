@@ -8,14 +8,14 @@ export const ko: Messages = {
   "tab.mail": "메일",
   "tab.calendar": "캘린더",
   "tab.files": "파일",
-  "tab.assistant": "도우미",
+  "tab.assistant": "비서",
 
   "nav.primary": "주요 메뉴",
   "nav.lanes": "레인",
   "nav.accounts": "계정",
   "nav.approvalsBadge": "승인 {count}",
   "nav.pushBadge": "PUSH {count}건",
-  "nav.assistantFab": "도우미에게 묻기",
+  "nav.assistantFab": "비서에게 묻기",
   "nav.accountButton": "계정과 설정",
 
   "today.title": "오늘",
@@ -507,7 +507,7 @@ export const ko: Messages = {
   "calendar.source.personalCalendar": "개인 캘린더",
   "calendar.source.device": "이 기기",
   "calendar.conflict.chip": "{title} 일정과 겹쳐요 · 다른 시간 제안",
-  "calendar.conflict.cta": "도우미에게 다른 시간 묻기",
+  "calendar.conflict.cta": "비서에게 다른 시간 묻기",
   "calendar.conflict.ask":
     "‘{a}’ 일정이 ‘{b}’ 일정과 겹쳐요. 모든 캘린더에서 비어 있는 다른 시간을 제안해 줘.",
   "calendar.detail.label": "일정",
@@ -592,7 +592,7 @@ export const ko: Messages = {
   "calendar.team.draft": "초대 초안 만들기",
   "calendar.team.meetingTitle": "{team} 회의",
 
-  "assistant.segment.label": "도우미 보기",
+  "assistant.segment.label": "비서 보기",
   "assistant.segment.chat": "대화",
   "assistant.segment.approvals": "승인 {count}",
   "assistant.segment.approvalsShort": "승인",
@@ -601,7 +601,7 @@ export const ko: Messages = {
   "assistant.chat.welcome":
     "무엇을 도와드릴까요? 메일·캘린더·브리핑을 살펴보고, 확인만 하면 되는 일정 초안을 만들어 드려요.",
   "assistant.chat.scope": "메일을 보내거나 캘린더를 바꾸는 일은 제가 혼자 하지 않아요.",
-  "assistant.chat.composer": "도우미에게 묻기",
+  "assistant.chat.composer": "비서에게 묻기",
   "assistant.chat.message": "메시지",
   "assistant.chat.placeholder": "메일·일정·파일에 대해 물어보세요",
   "assistant.chat.send": "보내기",
@@ -636,7 +636,7 @@ export const ko: Messages = {
     "이 내용 그대로 나가요. 보낸 뒤 10초 안에 취소할 수 있어요.",
   "assistant.approvals.fromReplyAccount": "답장하는 메일을 받은 계정",
   "assistant.approvals.cannotConfirm":
-    "받는 사람이나 본문이 빠진 초안이라 여기서 보낼 수 없어요. 거절하거나 도우미에게 다시 요청해 주세요.",
+    "받는 사람이나 본문이 빠진 초안이라 여기서 보낼 수 없어요. 거절하거나 비서에게 다시 요청해 주세요.",
   "assistant.approvals.sendingIn": "{seconds}초 후 보내요",
   "assistant.approvals.runningIn": "{seconds}초 후 실행해요",
   "assistant.approvals.cancelPending": "취소",
@@ -871,7 +871,7 @@ export const ko: Messages = {
   "plans.pro.send": "Klorn에서 메일 답장과 발송",
   "plans.pro.accounts": "더 많은 메일 계정 연결",
   "plans.pro.calendar": "Klorn에서 일정 만들기와 초대",
-  "plans.pro.assistant": "매일 더 넉넉한 도우미",
+  "plans.pro.assistant": "매일 더 넉넉한 비서",
   "plans.pro.files": "파일 요약",
   "plans.subscribe": "Pro 구독하기",
   "plans.subscribePrice": "Pro 구독하기 · {price}",
