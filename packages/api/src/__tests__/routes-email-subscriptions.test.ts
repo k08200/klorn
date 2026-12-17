@@ -56,6 +56,11 @@ function matches(row: Row, where: Where): boolean {
   });
 }
 
+function ascending(a: string | Date, b: string | Date): number {
+  if (a instanceof Date && b instanceof Date) return a.getTime() - b.getTime();
+  return String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0;
+}
+
 function newestFirst(a: Row, b: Row) {
   return b.receivedAt.getTime() - a.receivedAt.getTime();
 }
@@ -81,7 +86,9 @@ function groupBy(args: {
         const values = rows
           .map((r) => r[field as keyof Row])
           .filter((v) => v !== null && v !== undefined) as (string | Date)[];
-        max[field] = values.length === 0 ? null : values.sort().at(-1);
+        // Dates by instant: a bare sort() compares their toString(), which
+        // starts with the weekday ("Thu Dec 17" < "Wed Dec 16").
+        max[field] = values.length === 0 ? null : values.sort(ascending).at(-1);
       }
       g._max = max;
     }

@@ -20,21 +20,13 @@ const ATTEMPTS = 5;
 const MICROS_PER_MS = 1000;
 
 /**
- * CPU time (user + system) this process spent in `run`. process.cpuUsage counts
- * all threads of the process, GC and JIT helpers included (the run's own cost).
+ * How runs read CPU time. Off Windows: process.cpuUsage, which counts all
+ * threads of the process, GC and JIT helpers included (the run's own cost).
  * vitest.config.ts pins the forks pool so each test file has its own process; a
  * threads pool would bill other files' work here.
- */
-function cpuMs(run: () => unknown): number {
-  const start = process.cpuUsage();
-  run();
-  const used = process.cpuUsage(start);
-  return (used.user + used.system) / MICROS_PER_MS;
-}
-
-/**
- * How the doubling check reads CPU time on Windows, where two things skew the
- * process-wide counter (measured on an 8-core Windows 11 machine):
+ *
+ * On Windows two things skew that process-wide counter (measured on an 8-core
+ * Windows 11 machine):
  *
  * - It counts in clock ticks (15.625 ms), so a 60-100 ms run reads as 4 to 16
  *   ticks and the fastest of five catches an undercount of the small size:
@@ -43,33 +35,46 @@ function cpuMs(run: () => unknown): number {
  *   reading at each end, and reports the mean (1.8-2.8).
  * - It bills the background GC threads, whose work grew faster than the input:
  *   decodeHtmlEntities on "&#x110000;" read 3.5-4.6 process-wide but 2.1-2.5
- *   on the calling thread. The check is about the scan's own complexity, so
- *   there it reads the calling thread (process.threadCpuUsage, Node 22.x+).
- *
- * Elsewhere one run is one sample on the process-wide counter, as before.
+ *   on the calling thread. While the full suite saturates the cores those
+ *   threads also burn CPU waiting on each other: the kakao windowing run read
+ *   453-1078 ms process-wide but 360-548 ms on the calling thread, over a
+ *   600 ms budget that the regression it guards (a zone conversion per
+ *   message) overshoots by more than ten times on the calling thread alone.
+ *   So on Windows both the budgets and the doubling check read the calling
+ *   thread (process.threadCpuUsage, Node 22.x+). Every run timed here is
+ *   synchronous, so all of its work is on that thread.
  */
 const ON_WINDOWS = process.platform === "win32";
 const MIN_RATIO_SAMPLE_MS = ON_WINDOWS ? 300 : 0;
 
 type CpuReading = () => NodeJS.CpuUsage;
 const threadCpuUsage = (process as { threadCpuUsage?: CpuReading }).threadCpuUsage;
-const readRatioCpu: CpuReading =
+const readCpu: CpuReading =
   ON_WINDOWS && threadCpuUsage ? () => threadCpuUsage.call(process) : () => process.cpuUsage();
+
+const elapsedMs = (start: NodeJS.CpuUsage, now: NodeJS.CpuUsage) =>
+  (now.user - start.user + now.system - start.system) / MICROS_PER_MS;
+
+/** CPU ms `run` took, read as above. */
+function cpuMs(run: () => unknown): number {
+  const start = readCpu();
+  run();
+  return elapsedMs(start, readCpu());
+}
 
 /**
  * CPU ms per run for expectLinear, whose runs are pure scans of a prepared
  * input. fastestCpuMs callers may count work on every call and get one run a
- * sample, on the process-wide counter.
+ * sample.
  */
 function meanCpuMs(run: () => unknown): number {
-  const start = readRatioCpu();
+  const start = readCpu();
   let runs = 0;
   let usedMs: number;
   do {
     run();
     runs++;
-    const now = readRatioCpu();
-    usedMs = (now.user - start.user + now.system - start.system) / MICROS_PER_MS;
+    usedMs = elapsedMs(start, readCpu());
   } while (usedMs < MIN_RATIO_SAMPLE_MS);
   return usedMs / runs;
 }
