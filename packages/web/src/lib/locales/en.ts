@@ -4354,6 +4354,26 @@ const en: Record<string, string> = {
     "Ask Klorn isn't available on this account yet. Open Klorn to use the Assistant.",
   "quickAsk.empty": "Ask about your mail or calendar. Answers only — approvals stay in Klorn.",
   "quickAsk.hint": "Enter to send · Esc to hide",
+  // The Due soon group on Today (DUE_DIGEST): app/today/due-soon.tsx.
+  "today.dueSoon.title": "Due soon",
+  "today.dueSoon.hint": "Due within 24 hours, or overdue",
+  "today.dueSoon.error": "Couldn't load what's due soon.",
+  "today.dueSoon.chip.overdue": "Overdue · {days}d",
+  "today.dueSoon.chip.overdueToday": "Overdue",
+  "today.dueSoon.chip.today": "Due today",
+  "today.dueSoon.chip.dayN": "D-{days}",
+  "today.dueSoon.origin.ask": "Asked by {name}",
+  "today.dueSoon.origin.askAnon": "Asked in a mail",
+  "today.dueSoon.origin.promise": "You promised this",
+  "today.dueSoon.origin.ledger": "Owed to {name}",
+  "today.dueSoon.suggested": "Looks done: a later message in the thread suggests so",
+  "today.dueSoon.handled": "Already handled",
+  "today.dueSoon.undo": "Undo",
+  "today.dueSoon.dismiss": "Dismiss",
+  "today.dueSoon.notice.handled": "Marked “{title}” as handled.",
+  "today.dueSoon.notice.undone": "“{title}” is back on your list.",
+  "today.dueSoon.notice.handledError": "Couldn't mark “{title}” as handled. Try again.",
+  "today.dueSoon.notice.undoError": "Couldn't undo “{title}”. It may be too late to undo.",
 };
 
 export default en;

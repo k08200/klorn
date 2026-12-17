@@ -17,6 +17,7 @@ import { prisma } from "../db.js";
 import { sendEmailPayloadHash } from "../judge/attention-floor.js";
 import { noteEmailOutcome } from "../judge/user-outcome.js";
 import { recordContactEngagement } from "../learning/contact-engagement.js";
+import { ingestUserReplyPromise } from "../pim/reply-promise.js";
 import { captureDbFailure } from "../report-db-failure.js";
 import { parseAddress } from "./email-address.js";
 import { mailActionsFor } from "./providers/dispatch.js";
@@ -304,6 +305,16 @@ export async function sendReplyToEmail(input: ReplySendInput): Promise<ReplySend
       sentAt: new Date(),
       inbox: dbEmail.linkedInboxAccountId ?? "primary",
       origin: "user",
+    });
+    // A reply that promises something ("I'll send it Thursday") is a new
+    // commitment the user owes (DUE_DIGEST; off: no query). Never rejects.
+    void ingestUserReplyPromise(uid, {
+      messageId: result.messageId,
+      threadId: dbEmail.threadId ?? null,
+      inbox: dbEmail.linkedInboxAccountId ?? "primary",
+      sentAt: new Date(),
+      text: body,
+      answeredEmailId: dbEmail.id,
     });
   }
 

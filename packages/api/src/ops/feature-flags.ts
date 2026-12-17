@@ -161,6 +161,11 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // and the 24h contrast pairs only when this is on. True for "true" or
       // "cohort" (ROLLOUT_COHORT_USER_IDS only; the eval needs "true").
       JUDGE_TIME_ANCHOR: cohortCapableFlag(env, "JUDGE_TIME_ANCHOR"),
+      // Read per call by pim/due-digest.ts dueDigestOpenTo (the deadline plan,
+      // decision 4): open USER commitments from mail asks and the user's own
+      // promises, the daily due-soon bundle, Today's "Due soon" group and its
+      // "Already handled". True for "true" or "cohort".
+      DUE_DIGEST: cohortCapableFlag(env, "DUE_DIGEST"),
     },
     configured: {
       GMAIL_PUBSUB_TOPIC: Boolean(env.GMAIL_PUBSUB_TOPIC),

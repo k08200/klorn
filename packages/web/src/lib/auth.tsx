@@ -82,6 +82,9 @@ interface User {
   // True shows "Draft reply" / "Add to calendar" on the briefing picks and in
   // the mail reader. Undefined (older API) = off.
   smartActions?: boolean;
+  // Server-driven client flag: the API's DUE_DIGEST, cohort-aware. True shows
+  // Today's "Due soon" group. Undefined (older API) = off.
+  dueDigest?: boolean;
   // Server-driven client flag: the API's VAULT_EXPORT_ENABLED, cohort-aware.
   // True offers "Export as markdown" in Settings → Data. Undefined = off.
   vaultExport?: boolean;

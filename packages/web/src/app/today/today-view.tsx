@@ -29,6 +29,7 @@ import { useDisplayTimeZone } from "../../lib/use-time-zone";
 import { AssistantColumn } from "./assistant-column";
 import { CalendarColumn } from "./calendar-column";
 import { CustomerReplies } from "./customer-replies";
+import { DueSoonGroup } from "./due-soon";
 import { RecentFilesBlock } from "./files-block";
 import { MailColumn, type TimeContext } from "./mail-column";
 import { PhoneToday } from "./phone-today";
@@ -80,6 +81,7 @@ export function TodayView() {
   return (
     <div className={`${PAGE_SHELL} flex flex-col gap-6`}>
       <TodayHeader time={time} accounts={accounts} showAccounts={!noSource} />
+      {!noSource && <DueSoonGroup accounts={accounts.accounts} />}
       {!noSource && <CustomerReplies time={time} accounts={accounts.accounts} />}
       {!noSource && <AlertHealthBanner place="today" />}
       {!noSource && <AiAllowanceBanner />}

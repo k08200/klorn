@@ -4095,6 +4095,26 @@ const zh: Record<string, string> = {
   "quickAsk.unavailable": "此账户暂不支持 Ask Klorn。请打开 Klorn 使用助手。",
   "quickAsk.empty": "询问你的邮件或日程。这里只回答问题——批准请在 Klorn 中进行。",
   "quickAsk.hint": "Enter 发送 · Esc 隐藏",
+  // The Due soon group on Today (DUE_DIGEST): app/today/due-soon.tsx.
+  "today.dueSoon.title": "即将到期",
+  "today.dueSoon.hint": "24 小时内到期或已逾期",
+  "today.dueSoon.error": "无法加载即将到期的事项。",
+  "today.dueSoon.chip.overdue": "已逾期 · {days} 天",
+  "today.dueSoon.chip.overdueToday": "已逾期",
+  "today.dueSoon.chip.today": "今天到期",
+  "today.dueSoon.chip.dayN": "D-{days}",
+  "today.dueSoon.origin.ask": "{name} 的请求",
+  "today.dueSoon.origin.askAnon": "邮件中的请求",
+  "today.dueSoon.origin.promise": "你的承诺",
+  "today.dueSoon.origin.ledger": "需交给 {name}",
+  "today.dueSoon.suggested": "似乎已完成：根据会话中之后的消息",
+  "today.dueSoon.handled": "已处理",
+  "today.dueSoon.undo": "撤销",
+  "today.dueSoon.dismiss": "关闭",
+  "today.dueSoon.notice.handled": "已将“{title}”标记为已处理。",
+  "today.dueSoon.notice.undone": "“{title}”已回到列表。",
+  "today.dueSoon.notice.handledError": "无法将“{title}”标记为已处理，请重试。",
+  "today.dueSoon.notice.undoError": "无法撤销“{title}”，可能已超过可撤销的时间。",
 };
 
 export default zh;

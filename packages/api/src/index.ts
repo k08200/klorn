@@ -339,6 +339,7 @@ try {
     "SHELL_V3",
     "CALENDAR_V2",
     "SCHEDULING_PANEL",
+    "DUE_DIGEST",
   ]);
 
   // Start autonomous background agent

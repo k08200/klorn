@@ -112,6 +112,7 @@ import {
 import { autoModeSendEnabled, tierV2Enabled } from "./ops/feature-flags.js";
 import { AutoReplyBlockedByOrgError } from "./org/ceilings.js";
 import { effectivePlansOrOwn } from "./org/effective-tier.js";
+import { maybeSyncAskCommitments } from "./pim/ask-commitments.js";
 import { createDailyBriefingDelivery } from "./pim/briefing.js";
 import { connectPrimaryCalendar } from "./pim/calendar-providers/dispatch.js";
 import {
@@ -121,6 +122,7 @@ import {
 } from "./pim/calendar-sync.js";
 import { enqueueCoAttendance } from "./pim/coattendance/coattendance-job.js";
 import { expireStaleDeviceSources } from "./pim/device-calendar/device-sources.js";
+import { maybeSendDueDigest } from "./pim/due-digest.js";
 import { sendFocusWindowDigests } from "./pim/focus-digest.js";
 import { captureDbFailure, logDbFailure } from "./report-db-failure.js";
 import { draftReplyForEmailId } from "./routes/email-replies.js";
@@ -1786,6 +1788,16 @@ async function runUserCycle(
   // Detached: throttled per user inside, never rejects, and its LLM calls only
   // take a free background pacer slot, so it cannot eat this tick's budget.
   void startFactsAllMailSweep(config.userId);
+
+  // Due soon (DUE_DIGEST, OFF by default: no query). The asks of recent mail
+  // into the ledger (throttled inside), then the one bundle a day in the
+  // user's local morning. Detached; neither rejects.
+  void maybeSyncAskCommitments(config.userId).catch((err: unknown) => {
+    logDbFailure("[SCHEDULER] ask commitments sync failed", err, {
+      ids: { userId: config.userId },
+    });
+  });
+  void maybeSendDueDigest(config.userId, timeZone);
 
   // --- Daily Briefing ---
   if (

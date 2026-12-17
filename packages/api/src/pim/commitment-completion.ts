@@ -10,6 +10,15 @@
  * Either is only a suggestion. It stamps completionSuggestedAt (the evidence's
  * own time) and the user confirms DONE with one tap; nothing here sets DONE.
  *
+ * Under DUE_DIGEST (deadline plan decision 4) two more rules, for the user:
+ *   - owner USER, the person the user owes (counterpartyEmail, set on rows
+ *     read from their ask or answered by the user's promise) wrote again in
+ *     the thread with a receipt acknowledgement ("잘 받았습니다", "thanks, got
+ *     it", "已收到") → "likely done" (isAcknowledgement);
+ *   - a send that is itself a promise ("I'll send it Thursday", recorded as a
+ *     new USER row by pim/reply-promise.ts) is the new commitment, not
+ *     completion: it never counts as a USER row's evidence.
+ *
  * Sources: the user's sends are SentMessage rows (the Sent-folder scan plus
  * Klorn's own sends; the Gmail-side stamps in mail/provider-replies.ts read
  * the same table). Klorn's autonomous sends (auto_reply, unsubscribe) are not
@@ -30,7 +39,10 @@
 import type { CommitmentOwner } from "@prisma/client";
 import { prisma } from "../db.js";
 import { extractEmailAddress } from "../mail/email-address.js";
+import { decodeEntities } from "../mail/email-text.js";
 import { captureDbFailure } from "../report-db-failure.js";
+import { dueDigestOpenTo } from "./due-digest-flag.js";
+import { PROMISE_DEDUP_PREFIX, promiseSendIdOf } from "./promise-keys.js";
 
 /** Open rows examined per read — the ledger's own list cap. */
 const SWEEP_LIMIT = 200;
@@ -58,6 +70,11 @@ export interface CompletionCandidate {
   sourceGmailId: string;
   /** Lowercased mailbox of the counterparty (owner COUNTERPARTY only). */
   counterpartyAddress: string | null;
+  /**
+   * Owner USER under DUE_DIGEST: the lowercased mailbox of the person the user
+   * owes; their acknowledgement in the thread suggests it was done. Null otherwise.
+   */
+  acknowledgerAddress?: string | null;
 }
 
 export interface ThreadSend {
@@ -75,6 +92,8 @@ export interface ThreadInbound {
   receivedAt: Date;
   /** Lowercased sender mailbox. */
   fromAddress: string;
+  /** The start of the mail's body (Gmail's snippet), for the acknowledgement rule only. */
+  text?: string;
 }
 
 export interface CompletionSuggestion {
@@ -104,6 +123,7 @@ const inboxOf = (linkedInboxAccountId: string | null): string =>
 export function toCompletionCandidate(
   row: OpenCommitmentRow,
   source: SourceMailRow | undefined,
+  opts: { acknowledgements?: boolean } = {},
 ): CompletionCandidate | null {
   if (row.owner !== "USER" && row.owner !== "COUNTERPARTY") return null;
   if (!row.threadId || !source) return null;
@@ -111,7 +131,12 @@ export function toCompletionCandidate(
     row.owner === "COUNTERPARTY" && row.counterpartyEmail
       ? extractEmailAddress(row.counterpartyEmail) || null
       : null;
+  const acknowledgerAddress =
+    opts.acknowledgements && row.owner === "USER" && row.counterpartyEmail
+      ? extractEmailAddress(row.counterpartyEmail) || null
+      : null;
   return {
+    ...(acknowledgerAddress ? { acknowledgerAddress } : {}),
     id: row.id,
     owner: row.owner,
     threadId: row.threadId,
@@ -129,20 +154,54 @@ function earliest(times: readonly Date[]): Date | null {
   return first;
 }
 
+/**
+ * A receipt acknowledgement ("잘 받았습니다", "thanks, got it", "已收到"), and
+ * not its negation ("haven't received it yet", "아직 못 받았습니다"). Pure.
+ */
+const ACK_NEGATED_RE =
+  /\b(?:have\s*n['’]?t|has\s*n['’]?t|have not|has not|did\s*n['’]?t|did not|not yet|never)\s+(?:yet\s+)?(?:received|got(?:ten)?)\b|\bnot (?:been )?received\b|못\s*받|안\s*받|받지\s*못|아직\s*(?:안|못)|没(?:有)?收到|未收到|还没收到/i;
+const ACK_RE =
+  /\b(?:got it|got (?:them|the \w+|your \w+)|(?:well |all |safely )?received(?: (?:it|them|the \w+|your \w+))?|thanks? (?:you )?for (?:sending|sharing|the (?:file|files|deck|document|report|update))|this is (?:well )?received)\b|(?:잘\s*)?받았습니다|잘\s*받았|받았어요|수령했습니다|수신했습니다|전달\s*받았습니다|已收到|收到了|收到，谢谢|收到,谢谢/i;
+
+export function isAcknowledgement(text: string): boolean {
+  if (!text) return false;
+  return !ACK_NEGATED_RE.test(text) && ACK_RE.test(text);
+}
+
 function evidenceFor(
   c: CompletionCandidate,
   sends: readonly ThreadSend[],
   inbound: readonly ThreadInbound[],
+  promiseSendIds: ReadonlySet<string>,
 ): Date | null {
   const inThread = (row: { threadId: string | null; inbox: string }) =>
     row.threadId === c.threadId && row.inbox === c.inbox;
   const afterPromise = (at: Date) => at.getTime() > c.after.getTime();
   if (c.owner === "USER") {
-    return earliest(
-      sends
-        .filter((s) => inThread(s) && s.gmailId !== c.sourceGmailId && afterPromise(s.sentAt))
-        .map((s) => s.sentAt),
-    );
+    const sent = sends
+      .filter(
+        (s) =>
+          inThread(s) &&
+          s.gmailId !== c.sourceGmailId &&
+          // A send that is itself a promise is the next commitment, not this one kept.
+          !promiseSendIds.has(s.gmailId) &&
+          afterPromise(s.sentAt),
+      )
+      .map((s) => s.sentAt);
+    const acknowledged = c.acknowledgerAddress
+      ? inbound
+          .filter(
+            (m) =>
+              inThread(m) &&
+              m.id !== c.sourceEmailId &&
+              m.gmailId !== c.sourceGmailId &&
+              m.fromAddress === c.acknowledgerAddress &&
+              afterPromise(m.receivedAt) &&
+              isAcknowledgement(m.text ?? ""),
+          )
+          .map((m) => m.receivedAt)
+      : [];
+    return earliest([...sent, ...acknowledged]);
   }
   if (!c.counterpartyAddress) return null;
   return earliest(
@@ -164,9 +223,10 @@ export function matchCompletionSuggestions(
   candidates: readonly CompletionCandidate[],
   sends: readonly ThreadSend[],
   inbound: readonly ThreadInbound[],
+  promiseSendIds: ReadonlySet<string> = new Set(),
 ): CompletionSuggestion[] {
   return candidates.flatMap((c) => {
-    const at = evidenceFor(c, sends, inbound);
+    const at = evidenceFor(c, sends, inbound, promiseSendIds);
     return at ? [{ id: c.id, at }] : [];
   });
 }
@@ -195,10 +255,35 @@ async function loadCandidates(userId: string): Promise<CompletionCandidate[]> {
     select: { id: true, gmailId: true, receivedAt: true, linkedInboxAccountId: true },
   });
   const sourceById = new Map(sources.map((s) => [s.id, s]));
+  const acknowledgements = dueDigestOpenTo(userId);
   return open.flatMap((row) => {
-    const c = toCompletionCandidate(row, row.sourceId ? sourceById.get(row.sourceId) : undefined);
+    const c = toCompletionCandidate(row, row.sourceId ? sourceById.get(row.sourceId) : undefined, {
+      acknowledgements,
+    });
     return c ? [c] : [];
   });
+}
+
+/**
+ * The sends in these threads that are themselves promises (pim/reply-promise.ts
+ * rows name their send in the dedupKey). Only under DUE_DIGEST, which is the
+ * only writer of such rows: off, no query.
+ */
+async function loadPromiseSendIds(
+  userId: string,
+  candidates: readonly CompletionCandidate[],
+): Promise<Set<string>> {
+  if (!dueDigestOpenTo(userId) || !candidates.some((c) => c.owner === "USER")) return new Set();
+  const rows = await prisma.commitment.findMany({
+    where: {
+      userId,
+      threadId: { in: [...new Set(candidates.map((c) => c.threadId))] },
+      dedupKey: { startsWith: PROMISE_DEDUP_PREFIX },
+    },
+    select: { dedupKey: true },
+    take: EVIDENCE_READ_LIMIT,
+  });
+  return new Set(rows.flatMap((r) => promiseSendIdOf(r.dedupKey) ?? []));
 }
 
 interface EvidenceScope {
@@ -247,6 +332,7 @@ async function loadInbound(
       linkedInboxAccountId: true,
       from: true,
       fromAddress: true,
+      snippet: true,
     },
     orderBy: { receivedAt: "asc" },
     take: EVIDENCE_READ_LIMIT,
@@ -258,6 +344,9 @@ async function loadInbound(
     inbox: inboxOf(m.linkedInboxAccountId),
     receivedAt: m.receivedAt,
     fromAddress: (m.fromAddress ?? extractEmailAddress(m.from)).toLowerCase(),
+    // The body's start only: a subject ("Re: 자료 받았습니다?") is the thread's, not theirs.
+    // Gmail stores it HTML-escaped ("haven&#39;t received").
+    text: decodeEntities(m.snippet ?? ""),
   }));
 }
 
@@ -273,7 +362,11 @@ async function loadEvidence(
   const addresses = [
     ...new Set(
       candidates.flatMap((c) =>
-        c.owner === "COUNTERPARTY" && c.counterpartyAddress ? [c.counterpartyAddress] : [],
+        c.owner === "COUNTERPARTY" && c.counterpartyAddress
+          ? [c.counterpartyAddress]
+          : c.acknowledgerAddress
+            ? [c.acknowledgerAddress]
+            : [],
       ),
     ),
   ];
@@ -295,11 +388,16 @@ export async function refreshCompletionSuggestions(userId: string): Promise<numb
   try {
     const candidates = await loadCandidates(userId);
     if (candidates.length === 0) return 0;
-    const { sends, inbound } = await loadEvidence(userId, candidates);
-    const suggestions = matchCompletionSuggestions(candidates, sends, inbound).slice(
-      0,
-      MAX_STAMPS_PER_REFRESH,
-    );
+    const [{ sends, inbound }, promiseSendIds] = await Promise.all([
+      loadEvidence(userId, candidates),
+      loadPromiseSendIds(userId, candidates),
+    ]);
+    const suggestions = matchCompletionSuggestions(
+      candidates,
+      sends,
+      inbound,
+      promiseSendIds,
+    ).slice(0, MAX_STAMPS_PER_REFRESH);
     let stamped = 0;
     for (const suggestion of suggestions) {
       // Scoped by owner and still-open-and-unsuggested, so a row settled in

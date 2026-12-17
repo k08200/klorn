@@ -4349,6 +4349,28 @@ const ko: Record<string, string> = {
     "이 계정에서는 아직 Ask Klorn을 쓸 수 없어요. Klorn을 열어 어시스턴트를 사용하세요.",
   "quickAsk.empty": "메일이나 일정에 대해 물어보세요. 답변만 하고, 승인은 Klorn에서 해요.",
   "quickAsk.hint": "Enter로 보내기 · Esc로 숨기기",
+  // The Due soon group on Today (DUE_DIGEST): app/today/due-soon.tsx.
+  "today.dueSoon.title": "마감 임박",
+  "today.dueSoon.hint": "24시간 안에 마감이거나 이미 지난 일",
+  "today.dueSoon.error": "마감 임박 항목을 불러오지 못했어요.",
+  "today.dueSoon.chip.overdue": "마감 지남 · {days}일",
+  "today.dueSoon.chip.overdueToday": "마감 지남",
+  "today.dueSoon.chip.today": "오늘 마감",
+  "today.dueSoon.chip.dayN": "D-{days}",
+  "today.dueSoon.origin.ask": "{name} 님의 요청",
+  "today.dueSoon.origin.askAnon": "메일 속 요청",
+  "today.dueSoon.origin.promise": "내가 한 약속",
+  "today.dueSoon.origin.ledger": "{name} 님께 할 일",
+  "today.dueSoon.suggested": "처리된 것 같아요: 스레드의 이후 메시지 기준",
+  "today.dueSoon.handled": "이미 처리함",
+  "today.dueSoon.undo": "실행 취소",
+  "today.dueSoon.dismiss": "닫기",
+  "today.dueSoon.notice.handled": "“{title}”을(를) 처리함으로 표시했어요.",
+  "today.dueSoon.notice.undone": "“{title}”을(를) 목록에 다시 넣었어요.",
+  "today.dueSoon.notice.handledError":
+    "“{title}”을(를) 처리함으로 표시하지 못했어요. 다시 시도해 주세요.",
+  "today.dueSoon.notice.undoError":
+    "“{title}” 실행 취소를 하지 못했어요. 취소할 수 있는 시간이 지났을 수 있어요.",
 };
 
 export default ko;
