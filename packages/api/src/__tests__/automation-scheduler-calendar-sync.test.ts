@@ -148,7 +148,7 @@ vi.mock("../db.js", () => {
 
 const USER = "user-1";
 const NOW = new Date("2026-09-30T03:00:00.000Z"); // a Wednesday: no weekly jobs
-const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 const AUTH = { tag: "primary-auth-client" };
 
 function override(key: string, fn: (...args: unknown[]) => unknown) {
@@ -256,7 +256,7 @@ afterEach(() => {
 });
 
 describe("scheduler calendar step — primary calendar", () => {
-  it("asks Google for the next 30 days of the primary calendar, capped at 100, in the user's zone", async () => {
+  it("asks Google for the past 60 through the next 400 days of the primary calendar, paged by 250, in the user's zone", async () => {
     await runOneTick();
 
     expect(m.getAuthedClient).toHaveBeenCalledWith(USER);
@@ -264,11 +264,11 @@ describe("scheduler calendar step — primary calendar", () => {
     expect(m.eventsList).toHaveBeenCalledTimes(1);
     expect(m.eventsList).toHaveBeenCalledWith({
       calendarId: "primary",
-      timeMin: NOW.toISOString(),
-      timeMax: new Date(NOW.getTime() + THIRTY_DAYS_MS).toISOString(),
+      timeMin: new Date(NOW.getTime() - 60 * DAY_MS).toISOString(),
+      timeMax: new Date(NOW.getTime() + 400 * DAY_MS).toISOString(),
       singleEvents: true,
       orderBy: "startTime",
-      maxResults: 100,
+      maxResults: 250,
       timeZone: "Asia/Seoul",
     });
   });
@@ -636,7 +636,7 @@ describe("scheduler calendar step — linked calendars (LINKED_CALENDAR_SYNC_ENA
 
       const [primary, linked] = m.eventsList.mock.calls.map((c) => c[0] as Record<string, unknown>);
       expect(linked).toEqual(primary);
-      expect(linked).toMatchObject({ maxResults: 100, calendarId: "primary" });
+      expect(linked).toMatchObject({ maxResults: 250, calendarId: "primary" });
     });
 
     it("still syncs linked calendars when the primary sync fails, and alerts once for the primary only", async () => {

@@ -14,7 +14,7 @@ import type {
   SuggestSlotsRequest,
   SuggestSlotsResponse,
 } from "@klorn/contract";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { apiFetch } from "../../lib/api";
 import type { ComposerBody } from "./composer/composer-model";
 import type { CalendarEvent } from "./month-utils";
@@ -34,7 +34,11 @@ export const calendarV2Keys = {
   scheduling: (emailId: string) => ["calendar", "v2", "scheduling", emailId] as const,
 };
 
-/** Events between two instants (the same key the legacy page uses for a range). */
+/**
+ * Events between two instants (the same key the legacy page uses for a range).
+ * While a new range loads, `isPlaceholderData` is true and the data is the
+ * previous range's.
+ */
 export function useCalendarEvents(start: Date, end: Date) {
   const from = start.toISOString();
   const to = end.toISOString();
@@ -47,6 +51,9 @@ export function useCalendarEvents(start: Date, end: Date) {
       return Array.isArray(data.events) ? data.events : [];
     },
     enabled: Number.isFinite(start.getTime()) && Number.isFinite(end.getTime()),
+    // R8: moving to the next range keeps the current events on screen until
+    // the new ones arrive, instead of unmounting the view.
+    placeholderData: keepPreviousData,
   });
 }
 
