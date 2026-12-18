@@ -372,11 +372,13 @@
 }
 
 /* ── Body ───────────────────────────────────────────────────────────────── */
+/* Mail body reads at 1.7 (mobile v2 plan, Q8) — the same rhythm as an HTML
+   mail's frame (mail-html.ts); the app's own UI stays at 1.5. */
 .reader__text {
   font-family: var(--font-mail);
   letter-spacing: normal;
   font-size: var(--type-headline);
-  line-height: calc(26 * var(--u));
+  line-height: 1.7;
   color: var(--ink-strong);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
