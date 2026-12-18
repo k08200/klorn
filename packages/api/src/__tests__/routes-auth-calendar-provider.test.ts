@@ -209,17 +209,17 @@ describe("POST /api/auth/init-sync — Google request (characterisation, C2)", (
     return res;
   }
 
-  it("asks Google for the next 30 days of the primary calendar, capped at 100, in the user's zone", async () => {
+  it("asks Google for the past 60 through the next 400 days of the primary calendar, paged by 250, in the user's zone", async () => {
     eventsList.mockResolvedValue({ data: { items: [] } });
     await initSync();
     expect(eventsList).toHaveBeenCalledTimes(1);
     expect(eventsList).toHaveBeenCalledWith({
       calendarId: "primary",
-      timeMin: "2026-09-30T05:00:00.000Z",
-      timeMax: "2026-10-30T05:00:00.000Z",
+      timeMin: "2026-08-01T05:00:00.000Z",
+      timeMax: "2027-11-04T05:00:00.000Z",
       singleEvents: true,
       orderBy: "startTime",
-      maxResults: 100,
+      maxResults: 250,
       timeZone: "Asia/Seoul",
     });
   });

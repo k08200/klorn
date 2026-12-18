@@ -556,11 +556,29 @@ export const CALENDAR_TOOLS = [
           summary: { type: "string", description: "Event title" },
           start_time: {
             type: "string",
-            description: "Start time in ISO 8601 format (e.g. 2026-03-25T14:00:00+09:00)",
+            description:
+              "Start in ISO 8601 with the user's UTC offset from the current time " +
+              "(e.g. 2026-03-25T14:00:00 plus that offset). All-day: the date only, YYYY-MM-DD.",
           },
           end_time: {
             type: "string",
-            description: "End time in ISO 8601 format (e.g. 2026-03-25T15:00:00+09:00)",
+            description:
+              "End in ISO 8601 with the user's UTC offset. All-day: the EXCLUSIVE end date " +
+              "as YYYY-MM-DD (a one-day event on 2026-06-01 ends 2026-06-02).",
+          },
+          all_day: {
+            type: "boolean",
+            description:
+              "True for a date with no time (pay day, birthday, a deadline day). " +
+              "start_time/end_time are then dates.",
+          },
+          reminder_minutes: {
+            type: "integer",
+            minimum: 0,
+            maximum: 40320,
+            description:
+              "One popup reminder this many minutes before the start (optional). For an " +
+              "all-day event it counts back from 00:00 of that day: 900 = 09:00 the day before.",
           },
           description: { type: "string", description: "Event description (optional)" },
           location: { type: "string", description: "Event location (optional)" },
@@ -595,11 +613,13 @@ export const CALENDAR_TOOLS = [
         properties: {
           start_time: {
             type: "string",
-            description: "Start time in ISO 8601 format (e.g. 2026-03-25T14:00:00+09:00)",
+            description:
+              "Start in ISO 8601 with the user's UTC offset (e.g. 2026-03-25T14:00:00 plus it)",
           },
           end_time: {
             type: "string",
-            description: "End time in ISO 8601 format (e.g. 2026-03-25T15:00:00+09:00)",
+            description:
+              "End in ISO 8601 with the user's UTC offset (e.g. 2026-03-25T15:00:00 plus it)",
           },
         },
         required: ["start_time", "end_time"],

@@ -45,7 +45,7 @@ export const NlBar = forwardRef<HTMLInputElement, NlBarProps>(function NlBar({ o
         e.preventDefault();
         void submit(text);
       }}
-      className="flex min-w-0 flex-1 items-center gap-1"
+      className="flex min-w-0 shrink-0 items-center gap-1"
     >
       <label htmlFor="calendar-nl-bar" className="sr-only">
         {t("calendar.v2.nl.label")}

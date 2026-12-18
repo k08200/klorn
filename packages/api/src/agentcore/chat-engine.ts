@@ -26,6 +26,7 @@ import type { ChatSource, ChatStep, ChatTurnEvent } from "@klorn/contract";
 import type OpenAI from "openai";
 import { trackTokenUsage } from "../billing/token-usage.js";
 import { teamAvailabilityOpenTo } from "../config.js";
+import { hasExplicitOffset, naiveLocalToUtc } from "../google-calendar-time.js";
 import { costCapRefusal } from "../llm/cost-cap-refusal.js";
 import { getUserLlmCredentials } from "../llm/llm-credentials.js";
 import { AGENT_MODEL, createCompletion, type DailyCostCapCode } from "../llm/openai.js";
@@ -33,6 +34,13 @@ import { captureLlmFailure, logLlmFailure } from "../llm/report-llm-failure.js";
 import type { MailActionDraft } from "../mail/chat-mail-plan.js";
 import { type ProviderFailureCode, publicFailure } from "../public-failure.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
+import {
+  addDaysToDateKey,
+  DEFAULT_TIME_ZONE,
+  localDateKey,
+  offsetStringFor,
+} from "../time-zone.js";
+import { getUserTimeZone } from "../user-timezone.js";
 import {
   chatMailSendOpenTo,
   MAX_SEND_PROPOSALS_PER_TURN,
@@ -93,12 +101,110 @@ const MAX_TURN_TOOL_RESULT_CHARS = 150_000;
 
 export interface EventDraft {
   title: string;
+  /**
+   * Timed: ISO 8601 with the offset of `timeZone` (a naive model time is read
+   * in that zone). All-day: a date only, YYYY-MM-DD.
+   */
   startTime: string;
+  /** Timed: ISO with offset. All-day: the EXCLUSIVE end date (Google's convention). */
   endTime: string;
   location?: string;
   /** Team mode P2: invitees carried into the confirm card; the human
    *  approval (POST /api/calendar) is what actually sends invitations. */
   attendees?: string[];
+  /** A date with no time (pay day, birthday): start/end are YYYY-MM-DD. */
+  allDay?: boolean;
+  /** One popup reminder this many minutes before the start (0–40320). */
+  reminderMinutes?: number;
+  description?: string;
+  /** The user's IANA zone the draft was resolved in (getUserTimeZone). */
+  timeZone: string;
+  /**
+   * Stable id of this draft, assigned where the message metadata is written
+   * (routes/chat-conversations.ts). POST /api/calendar uses it to refuse a
+   * second save and to mark the stored card saved.
+   */
+  draftId?: string;
+  /** Set by POST /api/calendar once the draft was written. */
+  savedEventId?: string;
+  savedAt?: string;
+}
+
+/** Google's popup reminder ceiling: four weeks. */
+export const MAX_REMINDER_MINUTES = 40_320;
+const MAX_DESCRIPTION_CHARS = 4000;
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** ISO 8601 of `date` in `timeZone`, with that zone's offset: 2027-06-01T09:00:00-07:00. */
+export function isoInZone(date: Date, timeZone: string): string {
+  const offset = offsetStringFor(date, timeZone);
+  const sign = offset.startsWith("-") ? -1 : 1;
+  const [hours = 0, minutes = 0] = offset.slice(1).split(":").map(Number);
+  const local = new Date(date.getTime() + sign * (hours * 60 + minutes) * 60_000);
+  return `${local.toISOString().slice(0, 19)}${offset}`;
+}
+
+/**
+ * The system line that anchors every relative date in a chat turn to the
+ * user's own zone (never KST by default):
+ * "Current time: 2026-12-18T09:00:00-08:00 (America/Los_Angeles), Friday".
+ */
+export function currentTimeLine(now: Date, timeZone: string): string {
+  const weekday = new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone }).format(now);
+  return `Current time: ${isoInZone(now, timeZone)} (${timeZone}), ${weekday}`;
+}
+
+/** The date key (YYYY-MM-DD) a model or client value names in `timeZone` (D2). */
+export function allDayDateKey(value: string, timeZone: string): string | null {
+  const trimmed = value.trim();
+  if (DATE_ONLY.test(trimmed)) {
+    return Number.isNaN(Date.parse(`${trimmed}T00:00:00Z`)) ? null : trimmed;
+  }
+  const instant = parseInZone(trimmed, timeZone);
+  return instant ? localDateKey(instant, timeZone) : null;
+}
+
+/**
+ * All-day start/end as date keys with an exclusive end (D1/D2). An end on or
+ * before the start (the model's "same day" end, or an inclusive end) becomes
+ * the day after the start; an end instant past local midnight counts its day.
+ */
+export function allDayRange(
+  start: string,
+  end: string | undefined,
+  timeZone: string,
+): { startDate: string; endDate: string } | null {
+  const startDate = allDayDateKey(start, timeZone);
+  if (!startDate) return null;
+  let endDate = end ? allDayDateKey(end, timeZone) : null;
+  if (endDate && end && !DATE_ONLY.test(end.trim())) {
+    // A full ISO end: midnight local is already exclusive; anything later
+    // means the event covers that day too.
+    const instant = parseInZone(end.trim(), timeZone);
+    if (instant && isoInZone(instant, timeZone).slice(11, 19) !== "00:00:00") {
+      endDate = addDaysToDateKey(endDate, 1);
+    }
+  }
+  if (!endDate || endDate <= startDate) endDate = addDaysToDateKey(startDate, 1);
+  return { startDate, endDate };
+}
+
+/** A timed value as an instant: an explicit offset as given, a naive one read in `timeZone`. */
+function parseInZone(value: string, timeZone: string): Date | null {
+  if (!value) return null;
+  if (!hasExplicitOffset(value)) {
+    if (DATE_ONLY.test(value)) return null;
+    return naiveLocalToUtc(value, timeZone);
+  }
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/** A reminder the provider accepts, else undefined (dropped, never guessed). */
+export function parseReminderMinutes(value: unknown): number | undefined {
+  const n = typeof value === "string" && value.trim() !== "" ? Number(value) : value;
+  if (typeof n !== "number" || !Number.isInteger(n)) return undefined;
+  return n >= 0 && n <= MAX_REMINDER_MINUTES ? n : undefined;
 }
 
 export interface ChatTurnResult {
@@ -159,8 +265,12 @@ const CHAT_PROMPT_BODY = `## Working like a careful assistant (accuracy first)
 - If a tool fails or returns nothing, say what you could not verify rather than filling the gap.
 
 ## Calendar drafts
-When the user asks to schedule something, call create_event with summary, start_time, end_time (ISO 8601 with +09:00 offset unless another timezone is explicit). The system turns it into a confirmation card — tell the user to confirm the card.
-Use get_current_time first to resolve relative dates ("내일", "다음주 화요일", "tomorrow").
+When the user asks to schedule something, call create_event with summary, start_time, end_time. Timed events: ISO 8601 in the user's zone with its offset, taken from the "Current time" line, unless the user names another zone. The system turns it into a confirmation card — tell the user to confirm the card.
+Resolve relative dates ("내일", "다음주 화요일", "tomorrow") from the "Current time" line (get_current_time returns the same clock).
+- A date with no time (pay day, birthday, a deadline day, "6월 1일에 넣어줘") is ALL-DAY: pass all_day true and start_time/end_time as YYYY-MM-DD, with an EXCLUSIVE end date (a one-day event on 2027-06-01 ends 2027-06-02). Never invent a time for it.
+- "알림", "remind me", "리마인더": pass reminder_minutes (minutes before the start; for an all-day event, before 00:00 of that day — 900 = 09:00 the day before). You CAN set one popup reminder this way.
+- Put useful details the user gave (amount, recipient, link) in description.
+- You prepare cards only; saving happens when the user confirms. Never say you cannot make all-day events or set reminders.
 
 ### AM/PM disambiguation for Korean times (MANDATORY)
 - "N시" with 오전/AM → morning; with 오후/PM → afternoon/evening.
@@ -199,14 +309,51 @@ ${CHAT_PROMPT_BODY}`;
   return flags.cleanup ? `${withSources}\n\n${CHAT_MAIL_PROMPT}` : withSources;
 }
 
-function validateEventDraft(args: Record<string, unknown>): EventDraft | null {
+/** A draft's start/end: all-day as date keys (exclusive end), timed as ISO in the user's zone. */
+function draftTimes(
+  rawStart: string,
+  rawEnd: string,
+  allDay: boolean,
+  timeZone: string,
+): { startTime: string; endTime: string } | null {
+  if (allDay) {
+    const range = allDayRange(rawStart, rawEnd || undefined, timeZone);
+    return range ? { startTime: range.startDate, endTime: range.endDate } : null;
+  }
+  if (!rawEnd) return null;
+  const start = parseInZone(rawStart, timeZone);
+  const end = parseInZone(rawEnd, timeZone);
+  if (!start || !end || end.getTime() <= start.getTime()) return null;
+  return { startTime: isoInZone(start, timeZone), endTime: isoInZone(end, timeZone) };
+}
+
+/**
+ * The model's create_event arguments as a draft the card can show and POST
+ * /api/calendar can save: all-day as date keys with an exclusive end (D2),
+ * timed values as ISO with the user's offset (a naive time is read in the
+ * user's zone, never the server's).
+ */
+export function validateEventDraft(
+  args: Record<string, unknown>,
+  timeZone: string,
+): EventDraft | null {
   const title = typeof args.summary === "string" ? args.summary.trim() : "";
-  const startTime = typeof args.start_time === "string" ? args.start_time.trim() : "";
-  const endTime = typeof args.end_time === "string" ? args.end_time.trim() : "";
-  if (!title || !startTime || !endTime) return null;
-  if (Number.isNaN(Date.parse(startTime)) || Number.isNaN(Date.parse(endTime))) return null;
+  const rawStart = typeof args.start_time === "string" ? args.start_time.trim() : "";
+  const rawEnd = typeof args.end_time === "string" ? args.end_time.trim() : "";
+  if (!title || !rawStart) return null;
+  const allDay = args.all_day === true || args.all_day === "true" || DATE_ONLY.test(rawStart);
+
+  const times = draftTimes(rawStart, rawEnd, allDay, timeZone);
+  if (!times) return null;
+  const { startTime, endTime } = times;
+
   const location =
     typeof args.location === "string" && args.location.trim() ? args.location.trim() : undefined;
+  const description =
+    typeof args.description === "string" && args.description.trim()
+      ? args.description.trim().slice(0, MAX_DESCRIPTION_CHARS)
+      : undefined;
+  const reminderMinutes = parseReminderMinutes(args.reminder_minutes);
   const attendees = Array.isArray(args.attendees)
     ? [
         ...new Set(
@@ -221,9 +368,23 @@ function validateEventDraft(args: Record<string, unknown>): EventDraft | null {
     title,
     startTime,
     endTime,
+    timeZone,
+    ...(allDay ? { allDay: true } : {}),
+    ...(reminderMinutes !== undefined ? { reminderMinutes } : {}),
+    ...(description ? { description } : {}),
     ...(location ? { location } : {}),
     ...(attendees.length > 0 ? { attendees } : {}),
   };
+}
+
+/** The user's zone; a failed lookup falls back to the product default, never the server zone. */
+async function resolveUserZone(userId: string): Promise<string> {
+  try {
+    return await getUserTimeZone(userId);
+  } catch (err) {
+    logDbFailure("[CHAT] user time zone lookup failed", err, { ids: { userId } });
+    return DEFAULT_TIME_ZONE;
+  }
 }
 
 /** A tool result as it enters the turn's context: capped per result (see MAX_CHAT_TOOL_RESULT_CHARS). */
@@ -385,6 +546,8 @@ export async function runChatTurn(opts: {
     }
   }
 
+  // The user's zone, once per turn (D3): the clock line and every draft use it.
+  const userZone = await resolveUserZone(userId);
   const messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
     {
       role: "system",
@@ -394,6 +557,8 @@ export async function runChatTurn(opts: {
         sources: sourceCollector !== null,
       }),
     },
+    // Its own message, after the stable prompt, so the prompt stays cacheable.
+    { role: "system", content: currentTimeLine(new Date(), userZone) },
     ...(viewContext
       ? [
           {
@@ -572,11 +737,11 @@ export async function runChatTurn(opts: {
             result = await inStep(fn.name, args, () => runTool(fn.name, () => proposeSend(args)));
           } else if (fn.name === "create_event") {
             result = await inStep(fn.name, args, async () => {
-              const draft = validateEventDraft(args);
+              const draft = validateEventDraft(args, userZone);
               if (!draft) {
                 return JSON.stringify({
                   error:
-                    "Draft rejected: summary, start_time and end_time (valid ISO 8601) are required. Ask the user for the missing detail.",
+                    "Draft rejected: summary and start_time are required; a timed event also needs an end_time after its start (ISO 8601), an all-day one YYYY-MM-DD dates. Ask the user for the missing detail.",
                 });
               }
               eventDraft = draft;
