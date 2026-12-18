@@ -1265,7 +1265,7 @@ html[data-large-text] .mail-row__top {
 
 .mail-drag-ghost__lane {
   flex: none;
-  font-size: 12px;
+  font-size: var(--type-footnote);
   font-weight: 600;
   color: var(--ink-2);
 }
