@@ -318,6 +318,8 @@ export type ComposerMode =
       bcc?: string;
       from: InboxOption | null;
       files?: PickedFile[];
+      /** Shared files the caps or a failed read left out (screens/mail/shared-files.ts). */
+      attachRefusal?: AttachRefusal | "read" | null;
     }
   | {
       /** Forward (COMPOSE_V2): To and the note are the user's; the mail is the server's. */
@@ -474,7 +476,7 @@ export function ComposerSheet({
           ? (mode.attachmentIds ?? defaultForwardIds(mode.original.files ?? []))
           : [],
       );
-      setAttachError(null);
+      setAttachError(mode.kind === "new" ? (mode.attachRefusal ?? null) : null);
       setDriveOpen(false);
       setFrom(
         mode.kind !== "new"

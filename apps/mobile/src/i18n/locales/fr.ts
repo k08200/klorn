@@ -245,6 +245,8 @@ export const fr: Messages = {
   "mail.attach.driveType": "Envoi impossible",
   "mail.attach.driveCount": "Limite de fichiers atteinte",
   "mail.attach.driveSize": "Plus de 25 Mo au total",
+  "mail.attach.shareOff":
+    "Les fichiers partagés ne peuvent pas encore être joints : seul le texte a été repris.",
   "mail.attach.changed":
     "Le contenu a changé après votre confirmation, rien n’a donc été envoyé. Vérifiez-le à nouveau.",
   "mail.ai.open": "Écrire avec l’IA",

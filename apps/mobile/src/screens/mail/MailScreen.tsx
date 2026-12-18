@@ -21,6 +21,7 @@ import { getServices } from "../../app/services";
 import { useI18n } from "../../i18n/I18nProvider";
 import { useLayout } from "../../layout/LayoutContext";
 import { ListDetail } from "../../layout/ListDetail";
+import type { SharedContent } from "../../platform/share-intake";
 import { useRouter } from "../../router/Router";
 import type { LaneParam, MailView } from "../../router/routes";
 import { Snackbar } from "../../ui/Snackbar";
@@ -46,7 +47,7 @@ import {
   useDrafts,
 } from "./compose-drafts";
 import { MailProvider, type MailTarget, targetOf, useMail } from "./controller";
-import { inLane, mailKeys, useMailFeed, useSubscriptions } from "./data";
+import { composeV2Query, inLane, mailKeys, useMailFeed, useSubscriptions } from "./data";
 import { setLaneDropHandler } from "./drag";
 import { useHiddenMail } from "./hidden-store";
 import { blockState, MailList } from "./MailList";
@@ -63,6 +64,7 @@ import {
 import { Reader } from "./Reader";
 import { SubscriptionsScreen } from "./SubscriptionsScreen";
 import { onMailSearchRequest, takeMailSearch } from "./search-request";
+import { loadSharedFiles } from "./shared-files";
 import {
   AccountSheet,
   type ActionItem,
@@ -260,15 +262,42 @@ function MailScreenBody({
     return composeRequest.on(take);
   }, [accountsKnown]);
   // "Send with Klorn" from another app (app/ShareRelay.tsx): a new mail with
-  // the shared text, from the primary account (as a mailto: link does).
-  const composeSharedRef = useRef((_subject: string, _body: string) => {});
-  composeSharedRef.current = (subject, body) =>
-    openComposer({ kind: "new", to: "", subject, body, from: primary });
+  // the shared text, from the primary account (as a mailto: link does). Shared
+  // files ride along where mail can carry them (COMPOSE_V2); where it cannot,
+  // the text still opens and the user is told the files stayed behind.
+  const composeSharedRef = useRef((_shared: SharedContent) => {});
+  composeSharedRef.current = (shared) => {
+    const { subject, body } = shared;
+    const refs = shared.files ?? [];
+    if (refs.length === 0 && !shared.skipped) {
+      openComposer({ kind: "new", to: "", subject, body, from: primary });
+      return;
+    }
+    void (async () => {
+      // A share can arrive before Mail has probed compose v2; ask, don't guess.
+      const v2 = await qc.fetchQuery(composeV2Query).catch(() => false);
+      if (!v2) {
+        openComposer({ kind: "new", to: "", subject, body, from: primary });
+        mail.showNotice(t("mail.attach.shareOff"));
+        return;
+      }
+      const { files, refused } = await loadSharedFiles(refs, { skipped: shared.skipped });
+      openComposer({
+        kind: "new",
+        to: "",
+        subject,
+        body,
+        from: primary,
+        ...(files.length > 0 ? { files } : {}),
+        attachRefusal: refused,
+      });
+    })();
+  };
   useEffect(() => {
     if (!accountsKnown) return;
     const take = () => {
       const shared = shareRequest.take();
-      if (shared) composeSharedRef.current(shared.subject, shared.body);
+      if (shared) composeSharedRef.current(shared);
     };
     take();
     return shareRequest.on(take);
