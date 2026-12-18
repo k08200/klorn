@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { apiFetch } from "../lib/api";
 import type { AttentionItem, InboxSummary, TodaySection } from "../lib/inbox-summary";
+import { useDisplayTimeZone } from "../lib/use-time-zone";
 
 const EMPTY_SUMMARY: InboxSummary = {
   top3: [],
@@ -87,7 +88,8 @@ function Top3Section({ items }: { items: AttentionItem[] }) {
 
 function AttentionRow({ item, index }: { item: AttentionItem; index: number }) {
   const badge = badgeFor(item);
-  const body = bodyFor(item);
+  const timeZone = useDisplayTimeZone();
+  const body = bodyFor(item, timeZone);
   const href = hrefFor(item);
   const content = (
     <div className="flex items-start gap-3 px-4 py-3 pl-5">
@@ -120,6 +122,7 @@ function AttentionRow({ item, index }: { item: AttentionItem; index: number }) {
 }
 
 function DecisionTrace({ item }: { item: AttentionItem }) {
+  const timeZone = useDisplayTimeZone();
   const decision = item.decision;
   const facts = decision.evidence.slice(0, 2);
   if (!decision.costOfIgnoring && facts.length === 0) return null;
@@ -128,7 +131,7 @@ function DecisionTrace({ item }: { item: AttentionItem }) {
     <div className="mt-2 grid gap-1.5 rounded-control border border-line-soft bg-surface-raised/60 p-2">
       {decision.costOfIgnoring && (
         <p className="line-clamp-2 text-role-caption leading-4 text-ink-mid">
-          Cost: {displayText(decision.costOfIgnoring)}
+          Cost: {displayText(decision.costOfIgnoring, timeZone)}
         </p>
       )}
       <div className="flex flex-wrap items-center gap-1.5">
@@ -137,7 +140,7 @@ function DecisionTrace({ item }: { item: AttentionItem }) {
         </span>
         {decision.suggestedAction && (
           <span className="rounded-chip bg-accent/10 px-1.5 py-0.5 text-role-caption font-medium text-accent-deep ring-1 ring-inset ring-accent/20">
-            {displayText(decision.suggestedAction)}
+            {displayText(decision.suggestedAction, timeZone)}
           </span>
         )}
         {facts.map((fact) => (
@@ -145,7 +148,7 @@ function DecisionTrace({ item }: { item: AttentionItem }) {
             key={`${fact.label}:${fact.value}`}
             className="max-w-full truncate rounded-chip bg-surface-hover px-1.5 py-0.5 text-role-caption font-medium text-ink-mid"
           >
-            {displayText(fact.label)}: {displayText(fact.value)}
+            {displayText(fact.label, timeZone)}: {displayText(fact.value, timeZone)}
           </span>
         ))}
       </div>
@@ -195,33 +198,39 @@ function badgeFor(item: AttentionItem): { label: string; className: string } {
   }
 }
 
-function bodyFor(item: AttentionItem): { title: string; subtitle: string | null } {
+function bodyFor(
+  item: AttentionItem,
+  timeZone: string,
+): { title: string; subtitle: string | null } {
   switch (item.kind) {
     case "pending_action":
       return {
-        title: displayText(item.label),
-        subtitle: item.reasoning ? displayText(item.reasoning) : null,
+        title: displayText(item.label, timeZone),
+        subtitle: item.reasoning ? displayText(item.reasoning, timeZone) : null,
       };
     case "overdue_task":
       return {
-        title: displayText(item.title),
+        title: displayText(item.title, timeZone),
         subtitle: `${item.daysOverdue}d overdue`,
       };
     case "today_event":
       return {
-        title: displayText(item.title),
-        subtitle: formatEventSubtitle(item.startTime, item.minutesAway, item.location),
+        title: displayText(item.title, timeZone),
+        subtitle: formatEventSubtitle(item.startTime, item.minutesAway, item.location, timeZone),
       };
     case "agent_proposal":
-      return { title: stripEvePrefix(item.title), subtitle: displayText(item.message) };
+      return {
+        title: stripEvePrefix(item.title, timeZone),
+        subtitle: displayText(item.message, timeZone),
+      };
     case "commitment":
       return {
-        title: displayText(item.title),
+        title: displayText(item.title, timeZone),
         subtitle:
           [
             ownerLabel(item.owner),
-            dueLabel(item),
-            item.description ? displayText(item.description) : null,
+            dueLabel(item, timeZone),
+            item.description ? displayText(item.description, timeZone) : null,
           ]
             .filter(Boolean)
             .join(" · ") || null,
@@ -259,21 +268,24 @@ function ownerLabel(owner: string): string | null {
   }
 }
 
-function dueLabel(item: Extract<AttentionItem, { kind: "commitment" }>): string | null {
+function dueLabel(
+  item: Extract<AttentionItem, { kind: "commitment" }>,
+  timeZone: string,
+): string | null {
   if (item.dueText) return item.dueText;
   if (!item.dueAt) return null;
-  return formatDate(item.dueAt);
+  return formatDate(item.dueAt, timeZone);
 }
 
-function stripEvePrefix(title: string): string {
+function stripEvePrefix(title: string, timeZone: string): string {
   const legacyPrefix = "[EV" + "E]";
   if (title.startsWith("[Klorn]")) return title.slice(8).trim();
   if (title.startsWith("[Eve]")) return title.slice(5).trim();
   if (title.startsWith(legacyPrefix)) return title.slice(5).trim();
-  return displayText(title);
+  return displayText(title, timeZone);
 }
 
-function displayText(value: string | null | undefined): string {
+function displayText(value: string | null | undefined, timeZone: string): string {
   const text = value ?? "";
   if (/^\d{4}-\d{2}-\d{2}T/.test(text)) {
     return new Date(text).toLocaleString("en-US", {
@@ -281,6 +293,7 @@ function displayText(value: string | null | undefined): string {
       day: "numeric",
       hour: "2-digit",
       minute: "2-digit",
+      timeZone,
     });
   }
   return text.replace(/\bEVE\b/g, "Klorn").replace(/\bEve\b/g, "Klorn");
@@ -290,10 +303,12 @@ function formatEventSubtitle(
   startTime: string,
   minutesAway: number,
   location: string | null,
+  timeZone: string,
 ): string {
   const time = new Date(startTime).toLocaleTimeString("en-US", {
     hour: "2-digit",
     minute: "2-digit",
+    timeZone,
   });
   const inMin =
     minutesAway <= 0
@@ -305,6 +320,7 @@ function formatEventSubtitle(
 }
 
 function TodaySectionView({ section }: { section: TodaySection }) {
+  const timeZone = useDisplayTimeZone();
   return (
     <div className="panel-elevated rounded-card border border-line/70 bg-surface-panel p-4">
       <h2 className="mb-3 text-role-head text-ink">Today at a glance</h2>
@@ -315,7 +331,7 @@ function TodaySectionView({ section }: { section: TodaySection }) {
             items={section.events.map((e) => ({
               key: e.id,
               primary: e.title,
-              secondary: formatTime(e.startTime),
+              secondary: formatTime(e.startTime, timeZone),
             }))}
           />
         )}
@@ -326,7 +342,7 @@ function TodaySectionView({ section }: { section: TodaySection }) {
             items={section.overdueTasks.map((t) => ({
               key: t.id,
               primary: t.title,
-              secondary: t.dueDate ? formatDate(t.dueDate) : null,
+              secondary: t.dueDate ? formatDate(t.dueDate, timeZone) : null,
             }))}
           />
         )}
@@ -378,12 +394,16 @@ function SubList({ label, items, tone }: { label: string; items: SubListItem[]; 
   );
 }
 
-function formatTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+function formatTime(iso: string, timeZone: string): string {
+  return new Date(iso).toLocaleTimeString("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone,
+  });
 }
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+function formatDate(iso: string, timeZone: string): string {
+  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone });
 }
 
 function priorityLabel(p: string): string | null {
