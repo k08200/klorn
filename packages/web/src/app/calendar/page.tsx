@@ -435,7 +435,7 @@ function CalendarView() {
       )}
 
       {refetchingRange && (
-        <p role="status" className="mb-2 text-role-caption text-ink-dim">
+        <p role="status" className="mb-2 text-role-caption text-ink-3">
           {t("calendar.v2.updating")}
         </p>
       )}
