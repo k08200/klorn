@@ -1051,6 +1051,8 @@ const en: Record<string, string> = {
   "chat.typeMessage": "Ask for a decision, context trace, or next move...",
   "chat.send": "Send",
   "chat.newChat": "New chat",
+  "chat.sessions.title": "Chats",
+  "chat.sessions.close": "Close chats",
   "chat.suggestion1": "Summarize my unread mail",
   "chat.suggestion2": "Find the last email from my boss",
   "chat.suggestion3": "What's on my calendar tomorrow?",
