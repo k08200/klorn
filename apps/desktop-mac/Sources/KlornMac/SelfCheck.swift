@@ -922,6 +922,50 @@ func runSelfChecks() async -> Bool {
     "endTime":"2026-07-21T06:00:00Z","location":null}}
     """.utf8))
     check("turn decodes an event draft", draftTurn?.eventDraft?.title == "Sync")
+    // A chat card saves with everything it carries (calendar plan F8): all-day,
+    // reminder, notes and the draft id the API saves once on.
+    let allDayTurn = try? JSONDecoder().decode(ChatTurnResponse.self, from: Data("""
+    {"reply":"ok","eventDraft":{"title":"Rent","startTime":"2027-06-01","endTime":"2027-06-02",
+    "allDay":true,"reminderMinutes":900,"description":"Pay rent","draftId":"d-1"}}
+    """.utf8))
+    let allDayDraft = allDayTurn?.eventDraft
+    check("turn decodes an all-day card with its reminder, notes and draft id",
+          allDayDraft?.allDay == true && allDayDraft?.reminderMinutes == 900
+              && allDayDraft?.details == "Pay rent" && allDayDraft?.draftId == "d-1")
+    check("all-day card label says all day, not a midnight time",
+          allDayDraft.map { eventDraftLabel($0, calendar: utcCal) } == "Rent · \(L("calendar.allDay"))")
+    let saveJSON = allDayDraft.flatMap { try? JSONEncoder().encode(ChatEventSaveBody($0)) }
+    let saved = saveJSON.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+    check("saving a chat card posts allDay, reminderMinutes, description and draftId",
+          saved?["allDay"] as? Bool == true && saved?["reminderMinutes"] as? Int == 900
+              && saved?["description"] as? String == "Pay rent" && saved?["draftId"] as? String == "d-1")
+    check("a date-only card value reads as its UTC midnight; instants stay as they are",
+          EventComposerRules.instantISO("2027-06-01") == "2027-06-01T00:00:00Z"
+              && EventComposerRules.instantISO("2027-06-01T09:00:00+09:00") == "2027-06-01T09:00:00+09:00"
+              && EventComposerRules.instantISO("2027/06/01") == "2027/06/01")
+    if let seoul = TimeZone(identifier: "Asia/Seoul"), let la = TimeZone(identifier: "America/Los_Angeles"),
+       let s0 = CalendarGridRules.parseISO("2027-06-01T00:00:00Z"),
+       let e0 = CalendarGridRules.parseISO("2027-06-02T00:00:00Z"),
+       let e2 = CalendarGridRules.parseISO("2027-06-04T00:00:00Z") {
+        func dayKey(_ date: Date, _ zone: TimeZone) -> String {
+            var cal = Calendar(identifier: .gregorian)
+            cal.timeZone = zone
+            let c = cal.dateComponents([.year, .month, .day], from: date)
+            return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
+        }
+        let one = EventComposerRules.allDayDays(start: s0, endExclusive: e0, zone: la)
+        let three = EventComposerRules.allDayDays(start: s0, endExclusive: e2, zone: seoul)
+        check("an all-day card opens on its own date in any zone (exclusive end → last day)",
+              dayKey(one.start, la) == "2027-06-01" && dayKey(one.end, la) == "2027-06-01"
+                  && dayKey(three.start, seoul) == "2027-06-01" && dayKey(three.end, seoul) == "2027-06-03")
+    } else {
+        check("an all-day card opens on its own date in any zone (exclusive end → last day)", false)
+    }
+    let plainJSON = try? JSONEncoder().encode(ChatEventSaveBody(draft))
+    let plain = plainJSON.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+    check("a card without them leaves the keys out",
+          plain != nil && plain?["draftId"] == nil && plain?["allDay"] == nil
+              && plain?["reminderMinutes"] == nil)
     check("turn without a draft stays nil-draft",
           (try? JSONDecoder().decode(ChatTurnResponse.self,
                                      from: Data(#"{"reply":"ok"}"#.utf8)))?.eventDraft == nil)
