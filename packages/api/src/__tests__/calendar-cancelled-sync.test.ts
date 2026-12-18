@@ -311,16 +311,16 @@ describe("kill switch: CALENDAR_CANCELLATION_SYNC_ENABLED", () => {
 });
 
 describe("the sync's own listing", () => {
-  it("is unchanged: next 30 days, 100 events, the user's zone, nothing about cancelled events", async () => {
+  it("is the sync window: past 60 through next 400 days, 2500 events, the user's zone, nothing about cancelled events", async () => {
     const { session, listEvents } = makeSession();
 
     await syncPrimaryCalendarWindow(session, "u1", ZONE, NOW);
 
     expect(listEvents).toHaveBeenCalledTimes(1);
     expect(listEvents.mock.calls[0]?.[0]).toStrictEqual({
-      timeMin: "2026-09-30T05:00:00.000Z",
-      timeMax: "2026-10-30T05:00:00.000Z",
-      maxResults: 100,
+      timeMin: "2026-08-01T05:00:00.000Z",
+      timeMax: "2027-11-04T05:00:00.000Z",
+      maxResults: 2500,
       timeZone: ZONE,
     });
   });
@@ -336,7 +336,7 @@ describe("the sync's own listing", () => {
 
     expect(written).toBe(2);
     expect(listEvents).toHaveBeenCalledTimes(1);
-    expect(listEvents.mock.calls[0]?.[0]).toMatchObject({ maxResults: 100 });
+    expect(listEvents.mock.calls[0]?.[0]).toMatchObject({ maxResults: 2500 });
     expect(h.prisma.calendarEvent.upsert).toHaveBeenCalledTimes(2);
   });
 
