@@ -551,8 +551,15 @@ const ko: Record<string, string> = {
   "settings.language": "언어",
   "settings.timezone": "시간대",
   "settings.tz.automatic": "자동 — 이 기기 ({zone}, {offset})",
-  "settings.tz.autoHint": "이 기기의 시간대를 따릅니다. 여행 중에도 자동으로 바뀝니다.",
+  "settings.tz.autoHint":
+    "컴퓨터나 휴대폰이 현재 위치에 맞춰 정하는 이 기기의 시간대를 따릅니다. 여행 중에도 자동으로 바뀝니다.",
   "settings.tz.search": "시간대 검색",
+  "settings.tz.travel.title": "이 기기는 {zone} 시간({offset})입니다. 이 시간대를 사용할까요?",
+  "settings.tz.travel.body":
+    "지금은 설정에서 고른 {zone}({offset}) 기준으로 시간을 표시하고 있습니다.",
+  "settings.tz.travel.use": "기기 시간대 사용",
+  "settings.tz.travel.keep": "{zone} 유지",
+  "settings.tz.travel.failed": "시간대를 바꾸지 못했습니다. 다시 시도하거나 설정에서 바꿔 주세요.",
   "settings.tz.groupCommon": "자주 쓰는 시간대",
   "settings.tz.groupAll": "전체 시간대",
   "settings.tz.noMatches": "“{query}”와 일치하는 시간대가 없습니다.",
