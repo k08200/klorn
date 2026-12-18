@@ -35,6 +35,16 @@ describe("buildPreview", () => {
     );
   });
 
+  it("shows a create_event time in the display zone it is given (D4)", () => {
+    const args = { title: "Team sync", startTime: "2027-03-01T17:00:00Z" };
+    expect(buildPreview("create_event", args, null, "America/Los_Angeles")).toBe(
+      "Team sync · Mar 1, 09:00 AM",
+    );
+    expect(buildPreview("create_event", args, null, "Asia/Seoul")).toBe(
+      "Team sync · Mar 2, 02:00 AM",
+    );
+  });
+
   it("prefers the resolved target for delete", () => {
     expect(buildPreview("delete_note", { note_id: "n1" }, "Meeting notes")).toBe(
       "Delete: Meeting notes",

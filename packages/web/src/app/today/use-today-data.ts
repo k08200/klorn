@@ -28,7 +28,13 @@ import { apiFetch } from "../../lib/api";
 import { queryKeys } from "../../lib/query-keys";
 import { captureClientError } from "../../lib/sentry";
 import { ALL_ACCOUNTS, listRequestPath } from "../email/_v2/model";
-import { type CalendarEventWire, dayRangeInZone, todayHeldQuery, todayLaneQuery } from "./model";
+import {
+  type CalendarEventWire,
+  dayRangeInZone,
+  eventsOnToday,
+  todayHeldQuery,
+  todayLaneQuery,
+} from "./model";
 
 const MAIL_STALE_MS = 30_000;
 /** Safety net behind the WebSocket: refetch while the tab is visible. */
@@ -218,8 +224,13 @@ export function useTodayEvents(now: Date, timeZone: string, enabled: boolean) {
     staleTime: CALENDAR_STALE_MS,
     enabled,
   });
+  // D1: drop the neighbouring date's all-day rows the overlap query returns.
+  const events = useMemo(
+    () => eventsOnToday(query.data ?? [], now, timeZone),
+    [query.data, now, timeZone],
+  );
   return {
-    events: query.data ?? [],
+    events,
     loading: enabled && query.isLoading,
     failed: query.isError && !query.data,
     retry: () => void query.refetch(),
