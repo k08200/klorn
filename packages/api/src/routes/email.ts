@@ -788,6 +788,15 @@ const emailDetailQuerySchema = {
   },
 } as const;
 
+/**
+ * What the list never reads: the full bodies. The list maps only headers,
+ * snippet (a stored column) and AI fields, and the bodies are most of the
+ * table (EmailMessage: 13 MB heap, 119 MB with TOAST on 2026-12-18), so a
+ * 50-row page reading them detoasted ~14 kB a row for nothing.
+ */
+const EMAIL_LIST_OMIT = { body: true, htmlBody: true } as const;
+type EmailListRow = Omit<EmailMessage, keyof typeof EMAIL_LIST_OMIT>;
+
 export async function emailRoutes(app: FastifyInstance) {
   // Every email route is private user mail. Gate the whole plugin (including
   // the sub-route groups registered below, which share this encapsulation
@@ -1027,6 +1036,7 @@ export async function emailRoutes(app: FastifyInstance) {
         Promise.all([
           prisma.emailMessage.findMany({
             where,
+            omit: EMAIL_LIST_OMIT,
             // Mail v2's All view (MAIL_V2 on and `tier=ALL`) breaks a timestamp
             // tie by id, as the lane pages and the reader's previous / next do,
             // so the list and the reader agree on the order. Without the lane
@@ -1041,7 +1051,7 @@ export async function emailRoutes(app: FastifyInstance) {
       // Lane page (MAIL_V2): paged by a join on the lane, so `total` is the
       // lane's own count; the rows are then read by id and put back in the
       // join's order. A failure throws — never the unfiltered list.
-      const lanePage = async (laneView: LiveTier | "ALL"): Promise<[EmailMessage[], number]> => {
+      const lanePage = async (laneView: LiveTier | "ALL"): Promise<[EmailListRow[], number]> => {
         const page = await pageEmailIdsInLane({
           userId: uid,
           lane: laneView,
@@ -1060,6 +1070,7 @@ export async function emailRoutes(app: FastifyInstance) {
         if (page.ids.length === 0) return [[], page.total];
         const rows = await prisma.emailMessage.findMany({
           where: { userId: uid, id: { in: page.ids } },
+          omit: EMAIL_LIST_OMIT,
         });
         const byId = new Map(rows.map((row) => [row.id, row]));
         return [page.ids.flatMap((id) => byId.get(id) ?? []), page.total];
@@ -1067,7 +1078,7 @@ export async function emailRoutes(app: FastifyInstance) {
       // Thread-grouped lane page (`threads=1` with a lane): one row per thread,
       // its newest message in the view; `total` counts threads. A failure throws.
       const threadCounts = new Map<string, number>();
-      const threadPage = async (laneView: LiveTier | "ALL"): Promise<[EmailMessage[], number]> => {
+      const threadPage = async (laneView: LiveTier | "ALL"): Promise<[EmailListRow[], number]> => {
         const page = await pageThreadsInLane({
           userId: uid,
           lane: laneView,
@@ -1087,6 +1098,7 @@ export async function emailRoutes(app: FastifyInstance) {
         for (const row of page.rows) threadCounts.set(row.id, row.threadCount);
         const rows = await prisma.emailMessage.findMany({
           where: { userId: uid, id: { in: page.rows.map((row) => row.id) } },
+          omit: EMAIL_LIST_OMIT,
         });
         const byId = new Map(rows.map((row) => [row.id, row]));
         return [page.rows.flatMap((row) => byId.get(row.id) ?? []), page.total];
@@ -1094,7 +1106,7 @@ export async function emailRoutes(app: FastifyInstance) {
       // MAIL_V3 search page: ids from the operator query, then the rows by id
       // in its order. Operators it did not understand ride back as `searchIgnored`.
       let searchIgnored: string[] | undefined;
-      const searchPage = async (query: string): Promise<[EmailMessage[], number]> => {
+      const searchPage = async (query: string): Promise<[EmailListRow[], number]> => {
         const parsed = parseMailQuery(query, new Date(), { listOperators: true });
         searchIgnored = parsed.ignored;
         const page = await pageMailSearchIds({
@@ -1109,11 +1121,12 @@ export async function emailRoutes(app: FastifyInstance) {
         if (page.ids.length === 0) return [[], page.total];
         const rows = await prisma.emailMessage.findMany({
           where: { userId: uid, id: { in: page.ids } },
+          omit: EMAIL_LIST_OMIT,
         });
         const byId = new Map(rows.map((row) => [row.id, row]));
         return [page.ids.flatMap((id) => byId.get(id) ?? []), page.total];
       };
-      let pageResult: [[EmailMessage[], number], number];
+      let pageResult: [[EmailListRow[], number], number];
       try {
         pageResult = await Promise.all([
           searchQuery !== undefined
@@ -1138,28 +1151,34 @@ export async function emailRoutes(app: FastifyInstance) {
 
       // Map to API format
       const emailIds = emails.map((email) => email.id);
-      // Lane chips and their reasons ride each row (next to the sender); batched
-      // like the other enrichments below so a 50-row page costs one
-      // AttentionItem query. A failed lookup is no chip and no reason, never a 500.
-      const laneInfo = await listLaneInfoByEmail(uid, emailIds);
-      timing.mark("lane-info");
+      // The read-only enrichments of the page run together: each is one batched
+      // query (or none for an empty page) and none writes, so their order never
+      // mattered — run one after another they cost a cross-region round trip
+      // each. Lane chips and their reasons ride each row (next to the sender); a
+      // failed lane lookup is no chip and no reason, never a 500. Trust Scores
+      // are bulk-fetched for every unique sender, so a row's dot is no N+1.
+      const senderAddresses = Array.from(
+        new Set(emails.map((e) => senderEmail(e.from)).filter(Boolean)),
+      );
+      const [laneInfo, attachmentSummaries, candidateProfiles, candidateIntakes, trustMap] =
+        await Promise.all([
+          listLaneInfoByEmail(uid, emailIds),
+          summarizeEmailAttachmentsByEmail(emailIds, uid),
+          listCandidateProfilesByEmail(emailIds, uid),
+          listCandidateIntakesByEmail(emailIds, uid),
+          getTrustScoresBulk(uid, senderAddresses),
+        ]);
+      timing.mark("enrich");
       // One language read per request, and only when some row has a reason.
       const reasonLanguage = Array.from(laneInfo.values()).some((info) => info.reason)
         ? await readerLanguageFor(request, reply, uid)
         : null;
       timing.mark("language");
-      const attachmentSummaries = await summarizeEmailAttachmentsByEmail(emailIds, uid);
-      timing.mark("attachments");
-      const candidateProfiles = await listCandidateProfilesByEmail(emailIds, uid);
-      timing.mark("cand-profiles");
-      const candidateIntakes = await listCandidateIntakesByEmail(emailIds, uid);
-      timing.mark("cand-intakes");
       // Backfill candidate intake for résumé/candidate emails that have a
-      // profile but no intake row yet. Run these concurrently instead of
-      // awaiting each in sequence — the old loop added up to ~2 DB round trips
-      // × pageSize serial hops to a single inbox page-load. Each sync writes its
-      // own emailId key so concurrent writes don't race; Prisma's pool provides
-      // backpressure on the fan-out.
+      // profile but no intake row yet. It WRITES, so it stays out of the
+      // read-only group above and runs after it. Its own syncs run concurrently
+      // (each writes its own emailId key, so they do not race; Prisma's pool
+      // provides backpressure on the fan-out).
       await Promise.all(
         emailIds
           .filter((emailId) => candidateProfiles[emailId] && !candidateIntakes[emailId])
@@ -1169,13 +1188,6 @@ export async function emailRoutes(app: FastifyInstance) {
           }),
       );
       timing.mark("cand-backfill");
-      // Bulk-fetch Trust Scores for every unique sender on this page so the
-      // inbox row can render a dot without an N+1 query per email.
-      const senderAddresses = Array.from(
-        new Set(emails.map((e) => senderEmail(e.from)).filter(Boolean)),
-      );
-      const trustMap = await getTrustScoresBulk(uid, senderAddresses);
-      timing.mark("trust");
       // Mail clean-up PR5 follow-up: the row menu offers Unsubscribe… on list mail.
       // Only while those actions are open to the user; off, the rows are unchanged.
       const unsubscribeOpen = unsubscribeActionsOpenTo(uid);

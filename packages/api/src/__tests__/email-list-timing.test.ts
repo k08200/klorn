@@ -99,3 +99,34 @@ describe("EMAIL_LIST_TIMING", () => {
     expect(ROUTE).toMatch(/timing\.finish\(reply\);\s+return \{\s+emails: mapped\.map/);
   });
 });
+
+describe("GET /api/email list reads (B1, B2)", () => {
+  it("never reads the full bodies for a list page: every row fetch omits them", () => {
+    expect(ROUTE).toContain("const EMAIL_LIST_OMIT = { body: true, htmlBody: true } as const;");
+    const handler = ROUTE.slice(
+      ROUTE.indexOf("const listPage = () =>"),
+      ROUTE.indexOf("const [[emails, total], unreadCount] = pageResult;"),
+    );
+    const fetches = handler.match(/prisma\.emailMessage\.findMany\(\{[\s\S]*?\}\)/g) ?? [];
+    expect(fetches.length).toBe(4);
+    for (const fetch of fetches) expect(fetch).toContain("omit: EMAIL_LIST_OMIT");
+  });
+
+  it("runs only the read-only enrichments together; the writing backfill runs after them", () => {
+    const group =
+      ROUTE.match(/await Promise\.all\(\[\s*listLaneInfoByEmail[\s\S]*?\]\);/)?.[0] ?? "";
+    for (const read of [
+      "listLaneInfoByEmail(",
+      "summarizeEmailAttachmentsByEmail(",
+      "listCandidateProfilesByEmail(",
+      "listCandidateIntakesByEmail(",
+      "getTrustScoresBulk(",
+    ]) {
+      expect(group, read).toContain(read);
+    }
+    expect(group).not.toContain("syncCandidateIntakeForEmail");
+    expect(ROUTE.indexOf("syncCandidateIntakeForEmail({ userId: uid, emailId })")).toBeGreaterThan(
+      ROUTE.indexOf(group),
+    );
+  });
+});
