@@ -552,3 +552,34 @@ describe("assistant panel slot", () => {
     expect(SLOT).toContain("seededComposerInput(prev.input, text)");
   });
 });
+
+// ── Founder review 2026-12-18 ─────────────────────────────────────────────
+
+describe("founder review fixes (2026-12-18)", () => {
+  it("names the Assistant in the sidebar as a row that toggles the panel", () => {
+    const sidebar = read("components/shell-v3/sidebar-v3.tsx");
+    const toggle = read("components/shell-v3/assistant-toggle.tsx");
+    expect(sidebar).toContain("<AssistantNavItem />");
+    expect(toggle).toMatch(/export function AssistantNavItem[\s\S]*onClick=\{panel\.toggle\}/);
+    expect(toggle).toMatch(/AssistantNavItem[\s\S]*aria-expanded=\{panel\.open\}/);
+  });
+
+  it("raises a mail row above the rows after it while its menu is open", () => {
+    const row = read("components/mail/mail-row-v3.tsx");
+    expect(row).toContain("has-[[aria-expanded=true]]:z-30");
+    expect(row).toContain("focus-within:z-20");
+  });
+
+  it("keeps the selected lane readable: a wash, not lane ink on solid accent", () => {
+    const lanes = read("components/mail/lane-switcher.tsx");
+    expect(lanes).not.toContain("bg-selected-strong font-semibold ${ink}");
+  });
+
+  it("frames the work area on a tinted shell and sizes the week to fit a day", () => {
+    expect(read("app/globals.css")).toMatch(/--surface-shell: #eef1f5;/);
+    expect(read("components/shell-v3/shell-v3.tsx")).toContain("shell-wide:bg-surface-shell");
+    const grid = read("components/calendar/time-grid/time-grid.tsx");
+    expect(grid).toContain("export const PX_PER_MINUTE = 0.8;");
+    expect(grid).toContain("new ResizeObserver(place)");
+  });
+});

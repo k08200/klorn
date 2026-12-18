@@ -54,6 +54,9 @@
      light surface still holds. The slate-tinted ink/line/surface ramp keeps
      its measured values until those pairs are re-measured (P2). */
   --surface-app: #fafafa;
+  /* v3 shell canvas: the tinted frame the sidebar sits on and the white work
+     surface floats over (founder 2026-12-18: all-white read as flat). */
+  --surface-shell: #eef1f5;
   --surface-canvas: #ffffff;
   --surface-elevated: #ffffff;
   --surface-panel: #ffffff;
@@ -201,6 +204,7 @@
    (--surface-hover #222226), worst case shown. */
 .dark {
   --surface-app: #0a0a0b;
+  --surface-shell: #0a0a0b;
   --surface-canvas: #141416;
   --surface-elevated: #1c1c1f; /* v2 raised */
   --surface-panel: #141416;
@@ -283,6 +287,7 @@
    at use time, so the .dark swap above applies everywhere. */
 @theme inline {
   --color-surface-app: var(--surface-app);
+  --color-surface-shell: var(--surface-shell);
   --color-surface-canvas: var(--surface-canvas);
   --color-surface-elevated: var(--surface-elevated);
   --color-surface-panel: var(--surface-panel);
