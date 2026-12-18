@@ -158,7 +158,7 @@ deployment: the values are inlined at build time). Names only here:
 | `NEXT_PUBLIC_REVENUECAT_IOS_KEY` | if set |
 | `NEXT_PUBLIC_REVENUECAT_ANDROID_KEY` | if set |
 | `NEXT_PUBLIC_NATIVE_OAUTH_SCHEME` | if set |
-| `NEXT_PUBLIC_API_URL` | **leave unset** (or exactly `https://klorn-api.onrender.com`). Production's CSP connects to that origin; any other value fails the build on purpose (`check-static-export.mjs`) because `_headers` would need a new CSP. |
+| `NEXT_PUBLIC_API_URL` | **leave unset** (or exactly `https://api.klorn.ai`). Production's CSP connects to that origin (and, during the move off Render, to `klorn-api.onrender.com` for older Windows builds; [`oracle-cloud.md`](oracle-cloud.md)); any other value fails the build on purpose (`check-static-export.mjs`) because `_headers` would need a new CSP. |
 | `NEXT_PUBLIC_GOOGLE_DRIVE_PICKER` | **leave unset** — production runs without the Picker, and `_headers` pins the CSP without it. |
 
 Do **not** set `KLORN_STATIC_EXPORT`; the build script sets it. Set nothing

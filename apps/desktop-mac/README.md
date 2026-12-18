@@ -41,7 +41,7 @@ cd apps/desktop-mac
 swift run KlornMac
 
 # against prod (the API host — NOT app.klorn.ai, which only serves the web UI)
-KLORN_API_URL=https://klorn-api.onrender.com swift run KlornMac
+KLORN_API_URL=https://api.klorn.ai swift run KlornMac
 ```
 
 On launch the onboarding window (signed out) or the main window (signed in)

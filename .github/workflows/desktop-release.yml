@@ -133,7 +133,7 @@ jobs:
         working-directory: apps/desktop-mac
         # 3rd arg = bundle version from the tag, so the in-app update check
         # compares real versions (a hardcoded one would nag forever).
-        run: scripts/make-app.sh release "https://klorn-api.onrender.com" "${TAG#desktop-v}"
+        run: scripts/make-app.sh release "https://api.klorn.ai" "${TAG#desktop-v}"
         env:
           TAG: ${{ steps.meta.outputs.tag }}
           KLORN_ARCHS: "arm64 x86_64"

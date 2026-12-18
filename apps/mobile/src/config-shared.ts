@@ -2,9 +2,9 @@
  * The parts of the app config that are pure and environment-free, so the Vite
  * config (Node) can share them with the app. See config.ts for the rest.
  *
- * Prod is `api.klorn.ai`, Klorn's own name for the API (a CNAME to the same
- * Render service the web and Mac apps reach as klorn-api.onrender.com; live and
- * TLS-audited in docs/casa/evidence-map.md). A store binary cannot be hot-fixed,
+ * Prod is `api.klorn.ai`, Klorn's own name for the API, which the web, Mac and
+ * Windows apps call too (TLS-audited in docs/casa/evidence-map.md). A store
+ * binary cannot be hot-fixed,
  * so it pins the domain Klorn controls: the API can move hosts without an app
  * update. Nothing in the app depends on the host name — OAuth state is a signed
  * token in the URL, not a cookie (routes/auth.ts), and the CSP's connect-src is
