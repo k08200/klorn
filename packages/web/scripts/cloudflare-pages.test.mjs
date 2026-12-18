@@ -99,7 +99,7 @@ test("the CSP Cloudflare serves is the pinned production policy", () => {
   );
   assert.match(
     csp,
-    /connect-src 'self' https:\/\/klorn-api\.onrender\.com wss:\/\/klorn-api\.onrender\.com /,
+    /connect-src 'self' https:\/\/api\.klorn\.ai wss:\/\/api\.klorn\.ai https:\/\/klorn-api\.onrender\.com wss:\/\/klorn-api\.onrender\.com /,
   );
   assert.match(csp, /frame-ancestors 'none'; upgrade-insecure-requests$/);
 });

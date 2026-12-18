@@ -17,7 +17,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."   # → apps/desktop-mac
 
 CONFIG="${1:-release}"
-API_URL="${2:-https://klorn-api.onrender.com}"
+API_URL="${2:-https://api.klorn.ai}"
 # Bundle version: 3rd arg (the release workflow passes the tag) → latest
 # desktop-v* tag → "dev". The in-app update check compares this against the
 # newest release tag, so a hardcoded value would nag about updates forever

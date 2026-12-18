@@ -30,7 +30,7 @@ const PINNED = [
   "style-src 'self' 'unsafe-inline' https://*.paddle.com",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  "connect-src 'self' https://klorn-api.onrender.com wss://klorn-api.onrender.com https://*.sentry.io https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.paddle.com",
+  "connect-src 'self' https://api.klorn.ai wss://api.klorn.ai https://klorn-api.onrender.com wss://klorn-api.onrender.com https://*.sentry.io https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.paddle.com",
   "media-src 'self'",
   "worker-src 'self'",
   "manifest-src 'self'",
@@ -52,10 +52,12 @@ const WITH_PICKER = PINNED.replace(
 );
 
 /**
- * With NEXT_PUBLIC_MCP_OAUTH_API_URL set (step A7, the MCP OAuth consent page):
- * the pinned policy plus exactly that origin in connect-src, and nothing else.
+ * With NEXT_PUBLIC_MCP_OAUTH_API_URL set (step A7, the MCP OAuth consent page)
+ * to an origin other than the API base: the pinned policy plus exactly that
+ * origin in connect-src, and nothing else. Production's issuer is api.klorn.ai,
+ * the API base itself, so a separate origin stands in for the variant.
  */
-const MCP_OAUTH_ORIGIN = "https://api.klorn.ai";
+const MCP_OAUTH_ORIGIN = "https://auth.klorn.example";
 const WITH_MCP_OAUTH = PINNED.replace(
   "wss://klorn-api.onrender.com https://*.sentry.io",
   `wss://klorn-api.onrender.com ${MCP_OAUTH_ORIGIN} https://*.sentry.io`,
@@ -135,7 +137,7 @@ expectPolicy(
   undefined,
   PINNED,
   "MCP OAuth origin equal to the API base: unchanged",
-  "https://klorn-api.onrender.com",
+  "https://api.klorn.ai",
 );
 for (const bad of [
   "https://api.klorn.ai; script-src *",

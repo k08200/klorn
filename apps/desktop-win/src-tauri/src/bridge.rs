@@ -30,9 +30,11 @@ use crate::strings::Strings;
 
 /// The hosted web app: the only origin the capabilities expose IPC to.
 pub const APP_ORIGIN: &str = "https://app.klorn.ai";
-/// The API the hosted web app calls: its production API_BASE, the one origin
-/// its CSP lets a page connect to (docs/deploy/cloudflare-pages.md).
-pub const API_ORIGIN: &str = "https://klorn-api.onrender.com";
+/// The API the hosted web app calls: its production API_BASE, the origin its
+/// CSP lets a page connect to (docs/deploy/cloudflare-pages.md). Klorn's own
+/// name, so the host behind it can move without a release
+/// (docs/deploy/oracle-cloud.md).
+pub const API_ORIGIN: &str = "https://api.klorn.ai";
 
 const BRIDGE_JS: &str = include_str!("bridge.js");
 
@@ -159,7 +161,7 @@ mod tests {
         let c = parsed(Role::Main, WindowChrome::Mica);
         assert_eq!(c["role"], "main");
         assert_eq!(c["appOrigin"], "https://app.klorn.ai");
-        assert_eq!(c["apiOrigin"], "https://klorn-api.onrender.com");
+        assert_eq!(c["apiOrigin"], "https://api.klorn.ai");
         assert_eq!(c["chrome"], "mica");
         assert_eq!(c["trayUpNext"], true);
         assert_eq!(c["toastActions"], false);

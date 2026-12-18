@@ -43,8 +43,8 @@ npm run open:android # / open:ios — then Run in Android Studio / Xcode
 API base: `VITE_KLORN_API_URL` at build time (https only, or http to
 localhost / `10.0.2.2` for the Android emulator); unset → dev
 `http://localhost:3001`, production build `https://api.klorn.ai` (Klorn's own
-domain, a CNAME to the same Render service the web and Mac apps reach as
-`klorn-api.onrender.com`; pinned so the API can move without an app update).
+domain, which the web, Mac and Windows apps call too; pinned so the API can
+move hosts without an app update).
 
 Screenshots: `KLORN_SHOTS_DIR=/some/dir npm run e2e` (default
 `test-results/shots`). Specs cover 390×844, 412×915, 360×400 (Flip cover),

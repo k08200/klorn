@@ -10,8 +10,8 @@ import { createPendingHandleStore } from "./pending-handle-store";
  * The page talks only to this origin, from the build switch
  * NEXT_PUBLIC_MCP_OAUTH_API_URL — never from the URL. The browser binding
  * cookie lives on the OAuth issuer host (api.klorn.ai), which is same-site with
- * the web app; production's API base (klorn-api.onrender.com) is another site,
- * where the cookie would never be sent. Taking the host from the link instead
+ * the web app; an API base on another site would never be sent the cookie.
+ * Taking the host from the link instead
  * would hand the session token to whoever wrote the link.
  */
 export function mcpOAuthApiBase(

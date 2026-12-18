@@ -168,5 +168,5 @@ PUSH recall regression as a P0 for this app, not a background eval number.
 ## 10. Toolchain reality (unchanged, carry forward)
 - Machine has **Command Line Tools only, no full Xcode** → `swift build`/`swift run` only,
   no `xcodebuild`/`.xcodeproj`, no XCTest → tests stay in `SelfCheck.swift` (`--self-check`).
-- Run: `KLORN_API_URL=https://klorn-api.onrender.com swift run KlornMac`.
+- Run: `KLORN_API_URL=https://api.klorn.ai swift run KlornMac`.
 - Packaged `.app` via `scripts/make-app.sh` (ad-hoc codesign). Notarization/APNs = later, needs Xcode.
