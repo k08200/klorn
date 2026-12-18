@@ -29,6 +29,7 @@ import { captureClientError } from "../../lib/sentry";
 import { formatRelative } from "../../lib/text";
 import { TIER_NAMES } from "../../lib/tiers";
 import { toolLabelKey } from "../../lib/tool-labels";
+import { useDisplayTimeZone } from "../../lib/use-time-zone";
 
 interface PendingActionItem {
   id: string;
@@ -1296,7 +1297,8 @@ function ActionCard({
   const toolName = action.toolName || "prepared_action";
   const toolArgs = action.toolArgs ?? {};
   const emailPreview = toolName === "send_email" ? buildEmailPreview(toolArgs) : null;
-  const toolPreview = buildPreview(toolName, toolArgs, action.targetLabel);
+  const displayZone = useDisplayTimeZone();
+  const toolPreview = buildPreview(toolName, toolArgs, action.targetLabel, displayZone);
   const reasoning = splitReasoning(action.reasoning);
   const isPending = action.status === "PENDING";
   const risk = riskForTool(toolName);
@@ -1722,7 +1724,8 @@ function MobileActionCard({
   const toolName = action.toolName || "prepared_action";
   const toolArgs = action.toolArgs ?? {};
   const emailPreview = toolName === "send_email" ? buildEmailPreview(toolArgs) : null;
-  const toolPreview = buildPreview(toolName, toolArgs, action.targetLabel);
+  const displayZone = useDisplayTimeZone();
+  const toolPreview = buildPreview(toolName, toolArgs, action.targetLabel, displayZone);
   const reasoning = splitReasoning(action.reasoning);
   const isPending = action.status === "PENDING";
   const risk = riskForTool(toolName);

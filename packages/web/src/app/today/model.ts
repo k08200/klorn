@@ -6,6 +6,8 @@
  */
 
 import type { InboxProvider, InterruptBudgetStatus, LiveTier } from "@klorn/contract";
+import { allDayCovers } from "../../components/calendar/day-keys";
+import { dayKeyIn } from "../../components/calendar/zoned-time";
 
 /** Rows shown in an expanded lane (PUSH, MEETING) before "N more in Mail". */
 export const EXPANDED_LANE_ROWS = 8;
@@ -243,6 +245,23 @@ export function dayRangeInZone(now: Date, timeZone: string): { start: Date; end:
     // Date.UTC rolls a day past the month's end into the next month.
     end: zoneMidnight(year, month, day + 1, zone),
   };
+}
+
+/**
+ * The rows that are on today. The server returns every row overlapping the
+ * zone's day; an all-day row is stored at UTC midnight of its date (D1), so in
+ * a zone off UTC the neighbouring date's all-day row overlaps too. An all-day
+ * row stays only when its date range covers today's date in the zone; a timed
+ * row stays as the server sent it.
+ */
+export function eventsOnToday(
+  events: CalendarEventWire[],
+  now: Date,
+  timeZone: string,
+): CalendarEventWire[] {
+  const zone = isKnownZone(timeZone) ? timeZone : "UTC";
+  const today = dayKeyIn(now, zone);
+  return events.filter((event) => !event.allDay || allDayCovers(event, today, zone));
 }
 
 interface Span {
