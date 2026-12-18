@@ -812,9 +812,11 @@ struct EventDraft: Codable, Sendable, Hashable {
     var details: String? = nil
     /// Minted with the chat message: POST /api/calendar saves the card once.
     var draftId: String? = nil
+    /// Set by the API once the card was saved: a restored card reads Saved.
+    var savedEventId: String? = nil
 
     private enum CodingKeys: String, CodingKey {
-        case title, startTime, endTime, location, attendees, allDay, reminderMinutes, draftId
+        case title, startTime, endTime, location, attendees, allDay, reminderMinutes, draftId, savedEventId
         case details = "description"
     }
 }
