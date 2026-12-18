@@ -187,10 +187,10 @@ describe("syncing an OUTLOOK account", () => {
     expect(m.fetch).toHaveBeenCalledTimes(1);
     const url = new URL(fetchUrls()[0] as string);
     expect(url.origin + url.pathname).toBe(`${GRAPH}/me/calendarView`);
-    expect(url.searchParams.get("startDateTime")).toBe("2026-09-30T05:00:00.000Z");
-    expect(url.searchParams.get("endDateTime")).toBe("2026-10-30T05:00:00.000Z");
-    // The sync's listing is complete up to the Outlook cap (500), not Google's page of 100.
-    expect(url.searchParams.get("$top")).toBe("500");
+    expect(url.searchParams.get("startDateTime")).toBe("2026-08-01T05:00:00.000Z");
+    expect(url.searchParams.get("endDateTime")).toBe("2027-11-04T05:00:00.000Z");
+    // The sync cap (2500) is over Graph's largest page, so the first page asks for 1000.
+    expect(url.searchParams.get("$top")).toBe("1000");
     const init = m.fetch.mock.calls[0]?.[1] as { headers: Record<string, string> };
     expect(init.headers.Authorization).toBe("Bearer at-acct-out");
     expect(init.headers.Prefer).toContain('outlook.timezone="Asia/Seoul"');
@@ -513,8 +513,10 @@ describe("removing the rows of events gone upstream (a complete listing)", () =>
     expect(m.eventDeleteMany).not.toHaveBeenCalled();
   });
 
-  it("a listing over the Outlook cap removes nothing", async () => {
-    m.fetch.mockResolvedValue(page(Array.from({ length: 501 }, (_, k) => graphEvent(`AAMk-${k}`))));
+  it("a listing over the sync cap (2500) removes nothing", async () => {
+    m.fetch.mockResolvedValue(
+      page(Array.from({ length: 2501 }, (_, k) => graphEvent(`AAMk-${k}`))),
+    );
     m.existingRows = [existing("r-gone", "AAMk-gone")];
     await syncLinkedCalendars("u1", NOW);
     expect(m.eventDeleteMany).not.toHaveBeenCalled();
