@@ -234,6 +234,10 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://klorn.ai/pricing/"/>
   </url>
   <url>
+    <loc>https://klorn.ai/print-shops/</loc>
+    <lastmod>2026-12-17</lastmod>
+  </url>
+  <url>
     <loc>https://klorn.ai/security/</loc>
     <lastmod>2026-11-11</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://klorn.ai/security/"/>
