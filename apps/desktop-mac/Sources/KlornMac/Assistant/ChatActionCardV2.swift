@@ -134,6 +134,15 @@ struct ChatEventDraftCardView: View {
     let canReview: Bool
     let onReview: () -> Void
 
+    /// "All day" for an all-day card (its times are dates), else HH:mm–HH:mm.
+    nonisolated static func timeLabel(_ draft: EventDraft, calendar: Calendar = DisplayTimeZone.calendar) -> String {
+        eventTimeLabel(
+            startISO: draft.startTime, endISO: draft.endTime, allDay: draft.allDay == true, calendar: calendar)
+    }
+
+    /// A card the API marked saved (from any client) offers no second save.
+    nonisolated static func isSaved(_ draft: EventDraft) -> Bool { draft.savedEventId?.isEmpty == false }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.s2) {
             HStack(spacing: Theme.s1) {
@@ -142,13 +151,15 @@ struct ChatEventDraftCardView: View {
                 Text(verbatim: draft.title).font(Theme.Typo.captionStrong).foregroundStyle(Theme.todayInk1)
                     .lineLimit(2)
             }
-            Text(verbatim: eventTimeLabel(
-                startISO: draft.startTime, endISO: draft.endTime, allDay: false, calendar: DisplayTimeZone.calendar))
+            Text(verbatim: Self.timeLabel(draft))
                 .font(Theme.Typo.caption).foregroundStyle(Theme.todayInk2)
             if let location = draft.location, !location.isEmpty {
                 Text(verbatim: location).font(Theme.Typo.caption).foregroundStyle(Theme.todayInk3).lineLimit(1)
             }
-            if canReview {
+            if Self.isSaved(draft) {
+                Label(L("assistant.v2.card.eventSaved"), systemImage: "checkmark.circle.fill")
+                    .font(Theme.Typo.caption).foregroundStyle(Theme.todayInk2)
+            } else if canReview {
                 Button(L("assistant.v2.card.reviewEvent"), action: onReview)
                     .buttonStyle(PrimaryButtonStyle()).controlSize(.large)
             }

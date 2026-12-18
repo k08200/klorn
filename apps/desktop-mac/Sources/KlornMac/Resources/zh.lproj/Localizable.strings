@@ -1263,6 +1263,7 @@
 "assistant.v2.card.phase.running" = "正在发送…";
 "assistant.v2.card.reply" = "回复草稿";
 "assistant.v2.card.reviewEvent" = "在日历中查看";
+"assistant.v2.card.eventSaved" = "已保存到日历";
 "assistant.v2.card.saveDraft" = "保存草稿";
 "assistant.v2.card.send" = "邮件草稿";
 "assistant.v2.card.sendNow" = "发送";

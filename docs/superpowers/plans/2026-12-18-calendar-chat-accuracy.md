@@ -292,3 +292,72 @@ read the same wire, so D1/D2 and the S6 cards reach them too:
    branch. Do not open a PR; the coordinating session decides.
 6. Report: what changed per root cause, files touched (must be ⊆ owned files),
    gate output, anything left undone or out of scope.
+
+## 5. Completion (2026-12-18)
+
+Every item above was re-checked against `main` after the session PRs merged;
+each gap the audit found was fixed in its own PR. Evidence: the PR, the test
+that pins it (`packages/api/src/__tests__/…` unless a path is given), and a
+screenshot where the item is visual. Screenshots were taken with Playwright
+against `pnpm build && pnpm start`, every API call mocked with neutral data,
+in `screenshots-2026-12-18/` next to this file.
+
+### Root causes
+
+| Item | Fixed in | Pinned by |
+|---|---|---|
+| R1 zone on the chat path | #2000 | `chat-event-draft-tz.test.ts`, `chat-event-draft-current-time.test.ts`; no `+09:00`/KST in the tool schema: `chat-event-draft-tools.test.ts` (#2021) |
+| R2 card time range | #2000; year on a next-year card #2034 | `web-chat-event-draft-card.test.ts` (zone line, all-day / multi-day range, year, save body); `chat-event-cards-1440x900.png` |
+| R3 all-day | #2000 | `chat-event-draft-save.test.ts`, `chat-event-draft-tools.test.ts` |
+| R4 reminder | #2000; Mac #2011; mobile #2025 | `chat-event-draft-save.test.ts`; Mac `SelfCheck.swift`; `apps/mobile/src/api/wire.test.ts` |
+| R5 description | #2000; tests #2021 | `chat-event-draft-tools.test.ts` (trim / cap / blank) |
+| R6 save once | #2000, #2015 (`CalendarEvent.chatDraftId` + partial unique index); mobile #2025; Mac #2030 (+ #2032) | `chat-event-draft-id.test.ts`, `calendar-chat-draft-id-pg.test.ts` (two concurrent saves → one row), `web-chat-event-draft-card.test.ts` (`isSavedCard`) |
+| R7 edit / delete from chat | #2006 | `chat-event-change.test.ts`, `chat-event-change-routes.test.ts`, `web-chat-event-change-card.test.ts` |
+| R8 no blanking on navigation | #2002; tests #2034 | `web-calendar-no-blanking.test.ts`, `web-calendar-v2-wiring.test.ts` |
+| R9 sync window | #2001 | `calendar-s2-sync-window.test.ts` |
+| R10 all-day by UTC date | #2001 (read/sync), #2002 (web), #2018 (Today), #2021 (PATCH) | `calendar-s2-all-day-times.test.ts`, `web-calendar-all-day-keys.test.ts`, `web-today-all-day.test.ts`, `calendar-patch-all-day.test.ts` |
+| R11 multi-day at range start | #2000; exclusive end #2021 | `calendar-unified-read.test.ts`, `chat-event-draft-save.test.ts` |
+| R12 Day / Week / Month / Year / Schedule | #2002 (inside `CALENDAR_V2`) | `web-calendar-year-view.test.ts`, `web-calendar-no-blanking.test.ts` (Year → Day, view keys, labels en/ko/zh); `calendar-{day,week,month,year,schedule}-1440x900.png` |
+| R13 zone follows the device | #2003 (`TIME_ZONE_TRAVEL_PROMPT`), #2008 | `web-time-zone.test.ts`, `web-time-zone-travel-prompt.test.ts`, `packages/web/e2e/calendar-timezone.spec.ts` |
+| R14 pick an earlier chat | #2004 | `web-chat-sessions.test.ts`, `packages/web/e2e/chat-sessions-layout.spec.ts` |
+| R15 chat page fills, never scrolls | #2004; re-measure #2033 | `packages/web/e2e/chat-sessions-layout.spec.ts` (2000×990, 1280×800, 800×700, 390×844, Windows title bar, time-zone card shown then dismissed at 1440×900 and 1280×800); `chat-2000x990.png`, `chat-1280x800.png` |
+
+### Decisions
+
+| Item | Evidence |
+|---|---|
+| D1 UTC-midnight all-day, exclusive end | every writer: create #2000, sync #2001, PATCH #2021; every reader: web #2002, Today #2018, mobile #2007 — tests as R10 |
+| D2 date-only on the wire | `chat-event-draft-save.test.ts`, `calendar-patch-all-day.test.ts` (a full ISO is the local date in the user's zone) |
+| D3 `getUserTimeZone` on the chat path | `chat-event-draft-tz.test.ts` |
+| D4 `useDisplayTimeZone()` for event times | #2002, #2018 (Today summary, inbox previews) — `web-pending-action-preview.test.ts` |
+| D5 flags | no flag flipped; Year inside `CALENDAR_V2`, travel prompt behind `TIME_ZONE_TRAVEL_PROMPT` |
+| D6 confirm-first | create / edit / delete are cards (#2000, #2006) |
+| D7 zone = OS zone | #2003; no geolocation or IP lookup |
+
+### Follow-ups
+
+| Item | Evidence |
+|---|---|
+| F1 Year view scroll cue | #2002 — bottom fade while months sit below the fold; `calendar-year-1440x900.png`, `calendar-year-1280x800.png` |
+| F2 calendar `<main>` overflow | #2002 — `main.scrollHeight − clientHeight = 0` and document overflow 0 in Day, Week, Month, Year and Schedule at 1440×900 and 1280×800 (Playwright, this audit); `calendar-month-1440x900.png` |
+| F3 `.env.example` | #2003 |
+| F4 Settings time-zone section | `settings-time-zone-1440x900.png` (device zone America/Los_Angeles, Automatic) |
+| F5 mobile | #2007; save body #2025 |
+| F6 change cards only to clients that declare them | #2006 — `routes-chat-conversations.test.ts`, `web-chat-cards.test.ts` |
+| F7 `timeZoneTravelPrompt` typed on `User` | #2008 |
+| F8 Mac cards (all-day, reminder, draft id) | #2011; V2 card label and Saved state #2030 (+ #2032) (`SelfCheck.swift`) |
+
+### Known limits (not fixed here; each needs a founder decision or is out of scope)
+
+- Mac Assistant panel V2 "Review in Calendar" opens the Calendar V2 editor, which
+  has no reminder field, and the V2 write path (`createEventV2`) ignores
+  `draftId` and reminders. Making it save-once is feature work behind
+  `CALENDAR_V2` + `CHAT_PANEL_V2`.
+- The legacy Mac chat history drops event cards; a Mac multi-day all-day label
+  shows no dates.
+- Edit / delete cards are not at-most-once across API instances: a second tap
+  shows "gone" / "stale" instead of acting twice.
+- R14's side-by-side breakpoint is a 42rem container query, not 840px.
+- Rename / pin / delete in the chat list stay hidden while `CHAT_PANEL_V2` is off
+  (flag flip = founder decision), as do `CALENDAR_V2` and `TIME_ZONE_TRAVEL_PROMPT`.
+- KST remains the fallback zone for an account with no zone and no device signal.

@@ -5,6 +5,7 @@ import {
   FLAGS_OFF,
   type Handler,
   MINUTE,
+  signedInUser,
   signIn,
   test,
 } from "./support/mail-cleanup";
@@ -23,7 +24,7 @@ import {
  *   Delete show only while CHAT_PANEL_V2 answers them, and deleting the chat
  *   on screen leaves it for an empty new chat.
  *
- * Runs locally with Chromium; CI runs it only once the web e2e workflow exists.
+ * CI runs it in the Web E2E workflow.
  */
 
 const NOW = Date.now();
@@ -148,6 +149,65 @@ for (const [width, height] of [
       await openChat(page);
       await windowsTitleBar(page);
       await expectFilled(page);
+    });
+  });
+}
+
+// TIME_ZONE_TRAVEL_PROMPT: the card renders in <main> above the chat after the
+// first frame (it reads storage once mounted) and goes away on Keep, so the
+// chat's height must follow it both ways (useFillMain observes <main>'s children).
+for (const [width, height] of [
+  [1440, 900],
+  [1280, 800],
+] as const) {
+  test.describe(`hub chat with the time-zone card ${width}×${height}`, () => {
+    test.use({ viewport: { width, height } });
+
+    test("the page does not scroll with the card shown, nor leaves a gap once it is kept", async ({
+      page,
+    }) => {
+      const chat = chatApi({ panelV2: false });
+      await signIn(page, {
+        flags: FLAGS_OFF,
+        handler: (call) => {
+          if (call.path === "/api/auth/me") {
+            return {
+              body: {
+                user: {
+                  ...signedInUser(FLAGS_OFF),
+                  timeZoneTravelPrompt: true,
+                  timezoneMode: "MANUAL",
+                  timezone: "Asia/Seoul",
+                },
+              },
+            };
+          }
+          return chat(call);
+        },
+      });
+      await page.goto("/assistant/chat");
+      await expect(page.getByText("Question 6 in chat 1")).toBeVisible();
+      const card = page.getByTestId("time-zone-prompt");
+      await expect(card).toBeVisible();
+      await expectFilled(page);
+      const sectionBottom = () =>
+        page.evaluate(() => {
+          const main = document.getElementById("main");
+          const send = Array.from(document.querySelectorAll("button")).find(
+            (b) => b.textContent?.trim() === "Send",
+          );
+          if (!main || !send) return -1;
+          return Math.round(
+            main.getBoundingClientRect().bottom - send.getBoundingClientRect().bottom,
+          );
+        });
+      const withCard = await sectionBottom();
+
+      await card.getByRole("button", { name: /^Keep/ }).click();
+      await expect(card).toHaveCount(0);
+      await expectFilled(page);
+      // The composer stays at the same distance from <main>'s bottom: no gap opened.
+      await expect.poll(sectionBottom).toBe(withCard);
     });
   });
 }
