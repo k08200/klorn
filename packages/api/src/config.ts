@@ -362,6 +362,14 @@ export function composeV2Enabled(): boolean {
 export function composeV2OpenTo(userId: string): boolean {
   return featureOpenTo(userId, COMPOSE_V2_FLAGS);
 }
+// GET /api/email phase timing (ops/phase-timer.ts): a Server-Timing header and
+// one log line per list request. COHORT ONLY by design — a measurement tool,
+// never for everyone: "true"/"on" is treated as off, so a mistyped value
+// cannot start sending timings to every user. OFF by default.
+export const EMAIL_LIST_TIMING_FLAG = "EMAIL_LIST_TIMING";
+export function emailListTimingOpenTo(userId: string): boolean {
+  return flagMode(EMAIL_LIST_TIMING_FLAG) === "cohort" && rolloutCohortUserIds().has(userId);
+}
 // The drive: a metadata index of files across sources — step D2 of
 // docs/providers/unified-platform-plan.md. OFF by default (repo doctrine). While
 // off: every /api/drive route answers Fastify's default 404 (darkRouteGate), and

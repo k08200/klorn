@@ -28,6 +28,7 @@ import { planHasFeature } from "../billing/stripe.js";
 import {
   bulkUnsubscribeEnabled,
   composeV2Enabled,
+  emailListTimingOpenTo,
   laneReadsEnabled,
   MULTI_INBOX_SYNC_ENABLED,
   providerInboxSelectorEnabled,
@@ -117,6 +118,7 @@ import { recordUnsubscribeIfOpen } from "../mail/unsubscribe-ledger.js";
 import { noteEmailBellRowsRead } from "../notify/email-bell.js";
 import { senderEmail } from "../notify/notification-format.js";
 import { LANG_QUERY_PROPERTY, readerLanguageFor } from "../notify/request-language.js";
+import { phaseTimer } from "../ops/phase-timer.js";
 import { effectivePlan } from "../org/effective-tier.js";
 import { createTask } from "../pim/tasks.js";
 import { publicFailure } from "../public-failure.js";
@@ -871,6 +873,9 @@ export async function emailRoutes(app: FastifyInstance) {
           window?: string;
         };
       const uid = getUserId(request);
+      // EMAIL_LIST_TIMING (cohort only): per-phase Server-Timing and one log line,
+      // to measure where this list spends its time. Off: no header, no log.
+      const timing = phaseTimer("email-list-timing", emailListTimingOpenTo(uid));
       const hideHandledRows = hideHandled === "1" || hideHandled === "true";
       const pageNum = parsePageNum(page);
       const lane = laneReadsEnabled() && tier !== undefined ? parseLaneFilter(tier) : undefined;
@@ -959,6 +964,7 @@ export async function emailRoutes(app: FastifyInstance) {
       // Gmail. No source at all is an honest empty inbox flagged
       // needsConnection, never demo mail dressed up as the user's.
       if (!(await hasAnyMailSource(uid))) return noMailSourceList();
+      timing.mark("source");
 
       // Build query (reads from DB only — sync via POST /api/email/sync)
       // biome-ignore lint/suspicious/noExplicitAny: dynamic Prisma where clause
@@ -1128,6 +1134,7 @@ export async function emailRoutes(app: FastifyInstance) {
         throw err;
       }
       const [[emails, total], unreadCount] = pageResult;
+      timing.mark("page");
 
       // Map to API format
       const emailIds = emails.map((email) => email.id);
@@ -1135,13 +1142,18 @@ export async function emailRoutes(app: FastifyInstance) {
       // like the other enrichments below so a 50-row page costs one
       // AttentionItem query. A failed lookup is no chip and no reason, never a 500.
       const laneInfo = await listLaneInfoByEmail(uid, emailIds);
+      timing.mark("lane-info");
       // One language read per request, and only when some row has a reason.
       const reasonLanguage = Array.from(laneInfo.values()).some((info) => info.reason)
         ? await readerLanguageFor(request, reply, uid)
         : null;
+      timing.mark("language");
       const attachmentSummaries = await summarizeEmailAttachmentsByEmail(emailIds, uid);
+      timing.mark("attachments");
       const candidateProfiles = await listCandidateProfilesByEmail(emailIds, uid);
+      timing.mark("cand-profiles");
       const candidateIntakes = await listCandidateIntakesByEmail(emailIds, uid);
+      timing.mark("cand-intakes");
       // Backfill candidate intake for résumé/candidate emails that have a
       // profile but no intake row yet. Run these concurrently instead of
       // awaiting each in sequence — the old loop added up to ~2 DB round trips
@@ -1156,12 +1168,14 @@ export async function emailRoutes(app: FastifyInstance) {
             if (intake) candidateIntakes[emailId] = intake;
           }),
       );
+      timing.mark("cand-backfill");
       // Bulk-fetch Trust Scores for every unique sender on this page so the
       // inbox row can render a dot without an N+1 query per email.
       const senderAddresses = Array.from(
         new Set(emails.map((e) => senderEmail(e.from)).filter(Boolean)),
       );
       const trustMap = await getTrustScoresBulk(uid, senderAddresses);
+      timing.mark("trust");
       // Mail clean-up PR5 follow-up: the row menu offers Unsubscribe… on list mail.
       // Only while those actions are open to the user; off, the rows are unchanged.
       const unsubscribeOpen = unsubscribeActionsOpenTo(uid);
@@ -1230,6 +1244,8 @@ export async function emailRoutes(app: FastifyInstance) {
 
       // v3 blocks ride lane pages only (the contract); the plain list is unchanged.
       if ((!rankedAt && !dueSortedAt) || !lane) {
+        timing.mark("map");
+        timing.finish(reply);
         return {
           emails: mapped,
           source: "gmail",
@@ -1239,12 +1255,15 @@ export async function emailRoutes(app: FastifyInstance) {
           ...(searchIgnored ? { searchIgnored } : {}),
         };
       }
+      timing.mark("map");
       const v3 = await v3ListFields(uid, inbox, mapped, {
         rankedAt,
         dueAt: dueSortedAt,
         rankFrom: laneOnly === "QUEUE" ? (pageNum - 1) * pageSize + 1 : null,
         today: window === TODAY_WINDOW,
       });
+      timing.mark("v3");
+      timing.finish(reply);
       return {
         emails: mapped.map((row) => ({ ...row, v3: v3.blocks.get(row.id) })),
         source: "gmail",
