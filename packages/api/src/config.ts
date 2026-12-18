@@ -1257,6 +1257,13 @@ export const SCHEDULER_RECONCILE_INTERVAL_MS = intEnv(
   "SCHEDULER_RECONCILE_INTERVAL_MS",
   30 * 60 * 1000,
 );
+// Proactive checks (agentcore/proactive-actions.ts) cadence per user. Default
+// 60s = every scheduler tick, exactly as before. They are ~10 small queries per
+// user per tick, about half of all database calls the API makes; a host paying
+// for outbound traffic can widen it. Up to 5 minutes keeps every meeting
+// heads-up (its window is 5 minutes wide); the other checks are once-a-day or
+// deduped nudges, so they only move later by at most the interval.
+export const PROACTIVE_CHECK_INTERVAL_MS = intEnv("PROACTIVE_CHECK_INTERVAL_MS", 60_000);
 // LLM per-user rate limit (token bucket). Protects against runaway loops and
 // avoids tripping upstream provider RPM caps. Numbers were chosen for a 20 RPM
 // upstream free tier — we cap each user well below so background agents can
