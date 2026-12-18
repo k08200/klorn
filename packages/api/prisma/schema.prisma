@@ -1203,6 +1203,12 @@ model CalendarEvent {
   // NULL = not known (rows written before the column, or a provider that does
   // not name calendars this way); an edit then locates the event by asking.
   calendarId        String?
+  // The chat card (eventDraft.draftId) this row was saved from, NULL for every
+  // other row. At most one row per (userId, chatDraftId) — the partial unique
+  // index "CalendarEvent_userId_chatDraftId_key" (raw SQL in the migration) —
+  // so two instances saving the same card write one event (routes/calendar.ts
+  // saveDraftOnce). Deleting the row frees the card to be saved again.
+  chatDraftId       String?
   createdAt         DateTime               @default(now())
   updatedAt         DateTime               @updatedAt
 
