@@ -241,6 +241,7 @@ export const zh: Messages = {
   "mail.attach.driveType": "无法发送此类型",
   "mail.attach.driveCount": "已达文件数上限",
   "mail.attach.driveSize": "总计超过 25 MB",
+  "mail.attach.shareOff": "共享的文件暂时无法附加，因此只带入了文字。",
   "mail.attach.changed": "确认后要发送的内容发生了变化，因此未发送。请重新确认。",
   "mail.ai.open": "用 AI 撰写",
   "mail.ai.group": "AI 草稿",

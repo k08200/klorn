@@ -114,21 +114,23 @@ export function useSenderDossier(id: string, lang: "ko" | "en", enabled: boolean
  * Probed through its suggestions route — a dark 404 (or any failure) means off,
  * and the composer stays the one-recipient form it was.
  */
+export const composeV2Query = {
+  queryKey: mailKeys.composeV2,
+  queryFn: async ({ signal }: { signal?: AbortSignal }): Promise<boolean> => {
+    try {
+      await getServices().ep.compose.recipients("", 1, { signal });
+      return true;
+    } catch (err) {
+      if (isDarkRoute(err)) return false;
+      throw err;
+    }
+  },
+  retry: false,
+  staleTime: 10 * 60_000,
+} as const;
+
 export function useComposeV2(): boolean {
-  const probe = useQuery({
-    queryKey: mailKeys.composeV2,
-    queryFn: async ({ signal }) => {
-      try {
-        await getServices().ep.compose.recipients("", 1, { signal });
-        return true;
-      } catch (err) {
-        if (isDarkRoute(err)) return false;
-        throw err;
-      }
-    },
-    retry: false,
-    staleTime: 10 * 60_000,
-  });
+  const probe = useQuery(composeV2Query);
   return probe.data === true;
 }
 

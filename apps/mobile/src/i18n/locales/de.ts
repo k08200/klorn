@@ -248,6 +248,8 @@ export const de: Messages = {
   "mail.attach.driveType": "Kann nicht gesendet werden",
   "mail.attach.driveCount": "Dateilimit erreicht",
   "mail.attach.driveSize": "Über 25 MB insgesamt",
+  "mail.attach.shareOff":
+    "Geteilte Dateien können noch nicht angehängt werden, daher wurde nur der Text übernommen.",
   "mail.attach.changed":
     "Der Inhalt hat sich nach deiner Bestätigung geändert, daher wurde nichts gesendet. Bitte prüfe ihn erneut.",
   "mail.ai.open": "Mit KI schreiben",

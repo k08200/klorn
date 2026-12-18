@@ -251,6 +251,7 @@ export const en = {
   "mail.attach.driveType": "Can't be sent",
   "mail.attach.driveCount": "File limit reached",
   "mail.attach.driveSize": "Over 25 MB in total",
+  "mail.attach.shareOff": "Shared files can't be attached yet, so only the text came over.",
   "mail.attach.changed":
     "What would be sent changed after you confirmed it, so nothing was sent. Please review it again.",
   "mail.ai.open": "Write with AI",

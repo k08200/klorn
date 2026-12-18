@@ -49,3 +49,65 @@ test("an empty share does nothing", async ({ page }) => {
   await expect(page).toHaveURL(/\/calendar/);
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
+
+// ── Files (stage 2b-3 follow-up) ─────────────────────────────────────────────
+// The shells copy shared files into the app's own storage and hand over their
+// paths; in a browser a data: URL stands in for that path.
+
+const dataUrl = (text: string, type: string) =>
+  `data:${type};base64,${Buffer.from(text).toString("base64")}`;
+
+test("shared files open a new mail with them attached", async ({ page }) => {
+  await phone(page, "/today");
+  await share(page, {
+    text: "Signed copy attached",
+    files: [
+      {
+        name: "계약서.pdf",
+        type: "application/pdf",
+        path: dataUrl("%PDF-1.7\n", "application/pdf"),
+      },
+      { name: "photo.png", type: "image/png", path: dataUrl("png-bytes", "image/png") },
+    ],
+  });
+  await expect(page).toHaveURL(/\/mail(\?|$)/);
+  const composer = page.getByRole("dialog", { name: "새 메일" });
+  await expect(composer.getByLabel("내용", { exact: true })).toHaveValue("Signed copy attached");
+  const list = composer.getByRole("list", { name: "첨부 파일" });
+  await expect(list).toContainText("계약서.pdf");
+  await expect(list).toContainText("photo.png");
+  await expect(composer.getByRole("alert")).toHaveCount(0);
+});
+
+test("a shared file the server would refuse is named, the rest still come", async ({ page }) => {
+  await phone(page, "/mail");
+  await share(page, {
+    files: [
+      { name: "notes.txt", type: "text/plain", path: dataUrl("hi", "text/plain") },
+      {
+        name: "setup.exe",
+        type: "application/x-msdownload",
+        path: dataUrl("MZ", "application/x-msdownload"),
+      },
+    ],
+  });
+  const composer = page.getByRole("dialog", { name: "새 메일" });
+  await expect(composer.getByRole("list", { name: "첨부 파일" })).toContainText("notes.txt");
+  await expect(composer.getByRole("alert")).toHaveText("이 형식의 파일은 보낼 수 없어요.");
+});
+
+test("with COMPOSE_V2 dark the text still opens and the files are said to stay behind", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openApp(page, "/mail", { scenario: "flagsOff", insets: "47,0,34,0" });
+  await settle(page);
+  await share(page, {
+    text: "Here it is",
+    files: [{ name: "a.pdf", type: "application/pdf", path: dataUrl("%PDF", "application/pdf") }],
+  });
+  const composer = page.getByRole("dialog", { name: "새 메일" });
+  await expect(composer.getByLabel("내용", { exact: true })).toHaveValue("Here it is");
+  await expect(composer.getByRole("list", { name: "첨부 파일" })).toHaveCount(0);
+  await expect(page.getByText("공유한 파일은 아직 첨부할 수 없어 글만 옮겼어요.")).toBeVisible();
+});

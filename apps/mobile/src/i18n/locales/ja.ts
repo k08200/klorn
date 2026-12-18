@@ -242,6 +242,7 @@ export const ja: Messages = {
   "mail.attach.driveType": "送信できない形式",
   "mail.attach.driveCount": "ファイル数の上限",
   "mail.attach.driveSize": "合計 25 MB 超過",
+  "mail.attach.shareOff": "共有したファイルはまだ添付できないため、テキストだけを移しました。",
   "mail.attach.changed":
     "確認後に送信内容が変わったため、送信しませんでした。もう一度確認してください。",
   "mail.ai.open": "AIで書く",

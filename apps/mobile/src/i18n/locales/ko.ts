@@ -243,6 +243,7 @@ export const ko: Messages = {
   "mail.attach.driveType": "보낼 수 없는 형식",
   "mail.attach.driveCount": "파일 개수 초과",
   "mail.attach.driveSize": "합계 25MB 초과",
+  "mail.attach.shareOff": "공유한 파일은 아직 첨부할 수 없어 글만 옮겼어요.",
   "mail.attach.changed": "확인한 뒤 보낼 내용이 달라져서 보내지 않았어요. 다시 확인해 주세요.",
   "mail.ai.open": "AI로 쓰기",
   "mail.ai.group": "AI 초안",

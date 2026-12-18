@@ -11,19 +11,33 @@
  *   when the app starts or comes back to the foreground (an extension may not
  *   open its app).
  *
- * Text and links only: mobile compose has no attachments yet. Taking is
- * one-shot — the native side clears what it handed over.
+ * Files (stage 2b-3 follow-up): the shells copy what was shared into the
+ * app's own temporary storage (at most SHARE_MAX_FILES) and hand over their
+ * paths; the composer reads and digests them like files picked on the device
+ * (screens/mail/shared-files.ts). Taking is one-shot — the native side clears
+ * what it handed over.
  *
  * In a browser a `klorn:share` DOM event (detail: the raw payload) stands in,
  * so e2e drives the same path.
  */
 import { App } from "@capacitor/app";
-import { registerPlugin } from "@capacitor/core";
+import { Capacitor, registerPlugin } from "@capacitor/core";
 import { hasPlugin, isNative } from "./native";
+
+/** A file a shell copied for the app: its name, declared type, and where it is. */
+export interface SharedFileRef {
+  name: string;
+  type: string;
+  path: string;
+}
 
 export interface SharedContent {
   subject: string;
   body: string;
+  /** Present only when files came with the share. */
+  files?: SharedFileRef[];
+  /** The shell's cap that left files out ("count" / "size"), when one did. */
+  skipped?: "count" | "size";
 }
 
 export const SHARE_EVENT = "klorn:share";
@@ -31,6 +45,8 @@ export const SHARE_MAX_SUBJECT = 300;
 export const SHARE_MAX_BODY = 20_000;
 /** An iOS share the app was never opened for goes stale after a day. */
 export const SHARE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+/** The server's per-mail file cap (MAX_ATTACHMENTS); the shells stop there too. */
+export const SHARE_MAX_FILES = 10;
 
 function str(value: unknown): string {
   return typeof value === "string" ? value : "";
@@ -45,8 +61,35 @@ function webUrl(value: string): string {
   }
 }
 
+function sharedFiles(value: unknown): SharedFileRef[] {
+  if (!Array.isArray(value)) return [];
+  const out: SharedFileRef[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object") continue;
+    const f = item as Record<string, unknown>;
+    const path = str(f.path).trim();
+    if (!path) continue;
+    out.push({ name: str(f.name).trim().slice(0, 255), type: str(f.type).trim(), path });
+    if (out.length >= SHARE_MAX_FILES) break;
+  }
+  return out;
+}
+
 /**
- * What the shells hand over — `{ text?, subject?, url?, at? }`, `at` in epoch
+ * Where the app can read a shared file: on native a path in the app's own
+ * storage, served to the WebView by Capacitor; in a browser (e2e) only a
+ * data: URL. Anything else — another scheme, a relative path — is refused.
+ */
+export function sharedFileSource(path: string, native = isNative()): string | null {
+  if (native) {
+    const local = path.startsWith("file://") ? path : path.startsWith("/") ? `file://${path}` : "";
+    return local ? Capacitor.convertFileSrc(local) : null;
+  }
+  return path.startsWith("data:") ? path : null;
+}
+
+/**
+ * What the shells hand over — `{ text?, subject?, url?, at?, files? }`, `at` in epoch
  * ms — as a subject and body for a new mail, or null when there is nothing to
  * write or it is too old. The link goes on its own line under the text unless
  * the text already carries it.
@@ -67,10 +110,14 @@ export function sharedContent(raw: unknown, now = Date.now()): SharedContent | n
         : url
       : text;
   const subject = str(r.subject).replace(/\s+/g, " ").trim();
-  if (!body && !subject) return null;
+  const files = sharedFiles(r.files);
+  const skipped = r.skipped === "count" || r.skipped === "size" ? r.skipped : undefined;
+  if (!body && !subject && files.length === 0 && !skipped) return null;
   return {
     subject: subject.slice(0, SHARE_MAX_SUBJECT),
     body: body.slice(0, SHARE_MAX_BODY),
+    ...(files.length > 0 ? { files } : {}),
+    ...(skipped ? { skipped } : {}),
   };
 }
 

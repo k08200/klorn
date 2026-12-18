@@ -40,13 +40,15 @@
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
 
-            <!-- "Send with Klorn" from another app's share sheet: text and
-                 links open a new mail (share/KlornSharePlugin,
-                 src/platform/share-intake.ts). -->
+            <!-- "Send with Klorn" from another app's share sheet: text,
+                 links and files open a new mail (share/KlornSharePlugin,
+                 src/platform/share-intake.ts). The plugin reads files only
+                 from other apps' content:// streams. -->
             <intent-filter android:label="@string/share_label">
                 <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
                 <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
+                <data android:mimeType="*/*" />
             </intent-filter>
 
             <!-- OAuth deep-link relay (login-CSRF fix): routes the
