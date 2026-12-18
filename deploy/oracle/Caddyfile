@@ -1,0 +1,14 @@
+# TLS in front of the Klorn API (docs/deploy/oracle-cloud.md).
+#
+# API_DOMAINS comes from .env through compose.yml, e.g.
+#   API_DOMAINS=api.klorn.ai
+# Caddy fetches and renews a Let's Encrypt certificate for each name, serves
+# TLS 1.2 and 1.3 only, and forwards WebSocket upgrades (/ws) and streamed
+# responses unchanged. HSTS and every other security header come from the API.
+#
+# Caddy writes the address it saw last into X-Forwarded-For, which is what
+# CLIENT_IP_SOURCE=x-forwarded-for with TRUSTED_PROXY_HOPS=1 reads.
+
+{$API_DOMAINS} {
+	reverse_proxy api:3001
+}

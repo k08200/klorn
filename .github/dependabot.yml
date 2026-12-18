@@ -65,3 +65,9 @@ updates:
       time: "09:00"
       timezone: "Asia/Seoul"
     open-pull-requests-limit: 3
+    groups:
+      # init and analyze must run the same codeql-action commit, so they
+      # move in one PR. Bumping only init failed CodeQL on main from 2026-12-16.
+      codeql-action:
+        patterns:
+          - "github/codeql-action*"
