@@ -208,7 +208,7 @@ export function EventConfirmFrame({
       {state === "saved" ? (
         <div className="mt-2" role="status">
           <p className="text-state-ok-ink">{t("draft.saved")}</p>
-          {savedNote && <p className="mt-0.5 text-role-caption text-ink-mid">{savedNote}</p>}
+          {savedNote && <p className="mt-0.5 text-role-caption text-ink-2">{savedNote}</p>}
         </div>
       ) : state === "paywalled" ? (
         <p className="mt-2 text-ink-mid">
@@ -286,11 +286,11 @@ export default function EventDraftCard({ draft }: { draft: EventDraft }) {
   return (
     <EventConfirmFrame save={save} initiallySaved={typeof draft.savedEventId === "string"}>
       <p className="mt-1.5 font-medium text-ink">{draft.title}</p>
-      <p className="mt-0.5 text-ink-mid">
+      <p className="mt-0.5 text-ink-2">
         {formatDraftRange(draft, displayZone, allDayLabel, locale)}
       </p>
       {draftZone && !allDay && (
-        <p className="mt-0.5 text-role-caption text-ink-mid">
+        <p className="mt-0.5 text-role-caption text-ink-2">
           {t("chat.eventDraft.inZone", {
             range: formatDraftRange(draft, draftZone, allDayLabel, locale),
             zone: draftZone,
@@ -298,18 +298,18 @@ export default function EventDraftCard({ draft }: { draft: EventDraft }) {
         </p>
       )}
       {draft.reminderMinutes !== undefined && (
-        <p className="mt-0.5 text-ink-mid">
+        <p className="mt-0.5 text-ink-2">
           {formatDraftReminder(draft.reminderMinutes, allDay, t)}
         </p>
       )}
-      {draft.location && <p className="mt-0.5 text-ink-mid">{draft.location}</p>}
+      {draft.location && <p className="mt-0.5 text-ink-2">{draft.location}</p>}
       {draft.description && (
-        <p className="mt-0.5 whitespace-pre-line text-role-caption text-ink-mid">
+        <p className="mt-0.5 whitespace-pre-line text-role-caption text-ink-2">
           {draft.description}
         </p>
       )}
       {draft.attendees && draft.attendees.length > 0 && (
-        <p className="mt-0.5 text-ink-mid">{draft.attendees.join(", ")}</p>
+        <p className="mt-0.5 text-ink-2">{draft.attendees.join(", ")}</p>
       )}
     </EventConfirmFrame>
   );
