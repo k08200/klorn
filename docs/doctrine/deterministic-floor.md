@@ -138,5 +138,14 @@ the caller's own mail, and only its server-read thread and headers are added.
 When the request names no account, the reply leaves from the inbox that mail
 arrived in, checked as the caller's own like a named one.
 The source email id and the account are stored next to the receipt for audit.
-`POST /api/email/compose` is not wired in, because the v1 hash does not cover
-attachments. Covering it needs a new payload hash and a schema bump.
+`POST /api/email/compose` is wired in the same way (route `compose`, under
+the same flag). Its attachments are covered by the hash as a list of
+`{ name, type, sha256, size }`, one entry per file (`AttachmentDigest`), sorted
+so file order is cosmetic. Like Cc / Bcc, the list joins the canonical object
+only when a send has files. So every hash without files is byte-identical to the
+v1 hash, and `RECEIPT_SCHEMA_VERSION` is not bumped. No receipt minted before
+the change can carry files, so none changes meaning. A device that sends
+`confirmedHash` is refused with 409 when the files received differ from what it
+hashed. Forward (`forward_external`) covers the original's attachments it
+carries the same way, by their attachment ids (`attachmentIds`). Their bytes are
+read from the mail's own mailbox, never from the request.

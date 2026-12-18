@@ -316,6 +316,49 @@ describe("A3 — the flush sends the stored bytes and writes the receipt then", 
     );
   });
 
+  it("a held /compose sends its stored files and Cc, and the receipt covers the files", async () => {
+    const { flushHeldSend } = await import("../mail/send-queue.js");
+    const { digestAttachment } = await import("../mail/attachment-digest.js");
+    const file = { filename: "a.pdf", mimeType: "application/pdf", content: Buffer.from("PDF") };
+    db.heldUpdateMany.mockResolvedValue({ count: 1 });
+    db.heldFindUnique.mockResolvedValue({
+      userId: "user-1",
+      kind: "compose",
+      linkedInboxAccountId: null,
+      payload: {
+        ...MAIL,
+        cc: ["bob@example.com"],
+        attachments: [
+          {
+            filename: "a.pdf",
+            mimeType: "application/pdf",
+            contentBase64: file.content.toString("base64"),
+          },
+        ],
+      },
+    });
+    expect(await flushHeldSend("held-1", { force: true })).toBe("sent");
+    expect(receipts.open).toHaveBeenCalledWith(
+      expect.objectContaining({
+        route: "compose",
+        ...MAIL,
+        cc: ["bob@example.com"],
+        attachments: [digestAttachment(file)],
+        inbox: "primary",
+      }),
+    );
+    expect(gmail.sendEmail).toHaveBeenCalledWith(
+      "user-1",
+      "alice@example.com",
+      "Hi",
+      "Hello",
+      [file],
+      {
+        cc: ["bob@example.com"],
+      },
+    );
+  });
+
   it("an account unlinked during the hold fails the send instead of using the primary", async () => {
     const { flushHeldSend } = await import("../mail/send-queue.js");
     db.heldUpdateMany.mockResolvedValue({ count: 1 });

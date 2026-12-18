@@ -14,7 +14,9 @@ import { getUserId, requireAuth } from "../auth.js";
 import { requireEntitled } from "../billing/entitlement-guard.js";
 import { composeV2OpenTo } from "../config.js";
 import { prisma } from "../db.js";
+import { sendEmailPayloadHash } from "../judge/attention-floor.js";
 import { noteEmailOutcome } from "../judge/user-outcome.js";
+import { digestAttachments, normalizeAttachmentMime } from "../mail/attachment-digest.js";
 import { closeLeftInboxAttention, removeLeftInboxRow } from "../mail/left-inbox.js";
 import { type AnsweredEmail, sendComposedMessage, sendNewMessage } from "../mail/manual-send.js";
 import { checkExtraRecipients } from "../mail/outbound-message.js";
@@ -89,12 +91,6 @@ const ALLOWED_ATTACHMENT_MIME_TYPES = new Set([
   "application/x-iwork-numbers-sffnumbers",
   "application/x-iwork-keynote-sffkey",
 ]);
-
-/** Lowercase and strip parameters: "TEXT/Plain; charset=utf-8" → "text/plain". */
-function normalizeAttachmentMime(raw: string | undefined): string {
-  const bare = (raw || "").split(";")[0].trim().toLowerCase();
-  return bare || "application/octet-stream";
-}
 
 function isAllowedAttachmentMime(mimeType: string): boolean {
   if (ALLOWED_ATTACHMENT_MIME_TYPES.has(mimeType)) return true;
@@ -235,6 +231,44 @@ export function parseExtraRecipients(
   return checkExtraRecipients(to, { cc: ccList as string[], bcc: bccList as string[] });
 }
 
+export const COMPOSE_HASH_MISMATCH_MESSAGE =
+  "What would be sent no longer matches what you confirmed. Nothing was sent.";
+
+/**
+ * POST /compose's COMPOSE_V2 form fields. `cc` / `bcc` are JSON lists of
+ * addresses (a form field is one string); `inReplyToEmailId` and
+ * `confirmedHash` as on /send and /:id/forward. All absent = the compose this
+ * route always was. While COMPOSE_V2 is closed to the caller, any of them is
+ * refused rather than ignored.
+ */
+export function parseComposeV2Fields(
+  userId: string,
+  to: string,
+  fields: Record<string, string>,
+):
+  | { cc: string[]; bcc: string[]; inReplyToEmailId: string | null; confirmedHash: string | null }
+  | { error: string } {
+  const json = (raw: string | undefined): unknown => {
+    if (raw === undefined || raw === "") return undefined;
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return "invalid";
+    }
+  };
+  const extra = parseExtraRecipients(userId, to, json(fields.cc), json(fields.bcc));
+  if ("error" in extra) return extra;
+  const inReply = fields.inReplyToEmailId?.trim() || null;
+  const hash = fields.confirmedHash?.trim() || null;
+  if ((inReply || hash) && !composeV2OpenTo(userId)) {
+    return { error: "This compose option is not available yet." };
+  }
+  if (hash && !/^[0-9a-f]{64}$/.test(hash)) {
+    return { error: "confirmedHash must be a sha256 hex digest." };
+  }
+  return { ...extra, inReplyToEmailId: inReply, confirmedHash: hash };
+}
+
 function sendAccountValue(named: unknown, original: AnsweredEmail | null): unknown {
   return named ?? original?.linkedInboxAccountId ?? null;
 }
@@ -371,7 +405,9 @@ export async function registerEmailMutationsRoutes(app: FastifyInstance) {
   // POST /api/email/compose — send a brand-new email with optional file
   // attachments uploaded from the user's device (multipart/form-data).
   // Fields: to, subject, body, and optionally linkedInboxAccountId (the account
-  // it leaves from, A1). Files: any number of `files` parts (<= cap).
+  // it leaves from, A1); with COMPOSE_V2 also cc / bcc (JSON lists),
+  // inReplyToEmailId and confirmedHash (parseComposeV2Fields). Files: any
+  // number of `files` parts (<= cap).
   app.post(
     "/compose",
     {
@@ -458,17 +494,54 @@ export async function registerEmailMutationsRoutes(app: FastifyInstance) {
         return reply.code(400).send({ error: "Missing required fields: to, subject, body" });
       }
 
+      // COMPOSE_V2 fields: cc / bcc (JSON lists), the answered mail and the
+      // hash the device confirmed. Refused, never dropped, while closed.
+      const v2 = parseComposeV2Fields(uid, to, fields);
+      if ("error" in v2) return reply.code(400).send({ error: v2.error });
+      const extra = { cc: v2.cc, bcc: v2.bcc };
+
+      const answered = await resolveAnsweredEmail(uid, v2.inReplyToEmailId);
+      if (answered.kind === "invalid") {
+        return reply.code(400).send({ error: "inReplyToEmailId must be an email id." });
+      }
+      if (answered.kind === "not_found") {
+        return reply.code(404).send({ error: "Email not found" });
+      }
+      const original = answered.kind === "found" ? answered.email : null;
+
       // A1: the account the new message leaves from, by the same rules and
       // ownership guard as POST /send (resolveSendInbox): absent / "primary" =
-      // the primary inbox; another user's id is 404, never a silent primary send.
-      const inbox = await resolveSendInbox(uid, fields.linkedInboxAccountId);
+      // the primary inbox (on a reply, the answered mail's inbox); another
+      // user's id is 404, never a silent primary send.
+      const accountValue = sendAccountValue(fields.linkedInboxAccountId, original);
+      const inbox = await resolveSendInbox(uid, accountValue);
       if (inbox.kind === "invalid") {
         return reply.code(400).send({ error: "linkedInboxAccountId must be a linked inbox id." });
       }
       if (inbox.kind === "not_found") {
-        return reply.code(404).send({ error: "Linked inbox not found" });
+        const derived = accountValue !== fields.linkedInboxAccountId;
+        return reply
+          .code(404)
+          .send({ error: derived ? ANSWERED_INBOX_UNLINKED_MESSAGE : "Linked inbox not found" });
       }
       const linkedId = inbox.kind === "linked" ? inbox.id : null;
+
+      // The device's confirm sheet hashed what it showed (attachments as
+      // sha256 digests): any difference from these bytes refuses, nothing sent.
+      if (
+        v2.confirmedHash &&
+        v2.confirmedHash !==
+          sendEmailPayloadHash({
+            to,
+            subject,
+            body,
+            cc: extra.cc,
+            bcc: extra.bcc,
+            attachments: digestAttachments(attachments),
+          })
+      ) {
+        return reply.code(409).send({ error: COMPOSE_HASH_MISMATCH_MESSAGE });
+      }
 
       // Undo send (MAIL_V3): held with its attachments, then sent by the queue.
       const delaySeconds = await sendDelayFor(uid);
@@ -481,6 +554,9 @@ export async function registerEmailMutationsRoutes(app: FastifyInstance) {
             to,
             subject,
             body,
+            ...(original ? { originalEmailId: original.id } : {}),
+            ...(extra.cc.length > 0 ? { cc: extra.cc } : {}),
+            ...(extra.bcc.length > 0 ? { bcc: extra.bcc } : {}),
             attachments: attachments.map((a) => ({
               filename: a.filename,
               mimeType: a.mimeType,
@@ -499,6 +575,9 @@ export async function registerEmailMutationsRoutes(app: FastifyInstance) {
         body,
         attachments,
         linkedId,
+        cc: extra.cc,
+        bcc: extra.bcc,
+        original,
       });
       switch (outcome.kind) {
         case "failed":
@@ -508,8 +587,8 @@ export async function registerEmailMutationsRoutes(app: FastifyInstance) {
         case "refused":
           return reply.code(400).send(outcome.result);
         case "receipt_unavailable":
+          return reply.code(503).send({ error: SEND_RECEIPT_UNAVAILABLE_MESSAGE });
         case "outcome_unknown":
-          // Not produced by the compose path (no receipt); answered as a failure.
           return reply.code(502).send({ error: SEND_OUTCOME_UNKNOWN_MESSAGE });
         case "sent":
           return outcome.response;
