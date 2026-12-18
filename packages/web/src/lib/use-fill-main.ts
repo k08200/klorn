@@ -37,12 +37,26 @@ export function useFillMain(
     };
     measure();
     // <main> resizes with the window, the tab bar, the title bar and the
-    // rail / sidebar switching over; nothing else above the section moves.
+    // rail / sidebar switching over. Its other children move the section's top:
+    // a card shown above the page after the first frame (TimeZonePrompt,
+    // IosInstallHint) or dismissed, so each is observed too, and a child added
+    // or removed re-measures and is observed in turn.
     const observer = new ResizeObserver(measure);
-    observer.observe(main);
+    const observeAll = () => {
+      observer.disconnect();
+      observer.observe(main);
+      for (const child of Array.from(main.children)) observer.observe(child);
+    };
+    observeAll();
+    const children = new MutationObserver(() => {
+      observeAll();
+      measure();
+    });
+    children.observe(main, { childList: true });
     window.addEventListener("resize", measure);
     return () => {
       observer.disconnect();
+      children.disconnect();
       window.removeEventListener("resize", measure);
     };
   }, [active, sectionRef, minPx]);

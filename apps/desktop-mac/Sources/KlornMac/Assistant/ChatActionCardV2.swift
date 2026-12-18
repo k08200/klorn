@@ -135,13 +135,13 @@ struct ChatEventDraftCardView: View {
     let onReview: () -> Void
 
     /// "All day" for an all-day card (its times are dates), else HH:mm–HH:mm.
-    static func timeLabel(_ draft: EventDraft, calendar: Calendar = DisplayTimeZone.calendar) -> String {
+    nonisolated static func timeLabel(_ draft: EventDraft, calendar: Calendar = DisplayTimeZone.calendar) -> String {
         eventTimeLabel(
             startISO: draft.startTime, endISO: draft.endTime, allDay: draft.allDay == true, calendar: calendar)
     }
 
     /// A card the API marked saved (from any client) offers no second save.
-    static func isSaved(_ draft: EventDraft) -> Bool { draft.savedEventId?.isEmpty == false }
+    nonisolated static func isSaved(_ draft: EventDraft) -> Bool { draft.savedEventId?.isEmpty == false }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.s2) {
