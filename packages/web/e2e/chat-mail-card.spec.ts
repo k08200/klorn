@@ -194,7 +194,7 @@ for (const [name, viewport] of [
       await expect.poll(() => mock.turns.length).toBe(1);
       expect(mock.turns[0]?.body).toEqual({
         text: "clean up the newsletters",
-        cards: ["mailAction"],
+        cards: ["mailAction", "eventChange"],
       });
 
       const frame = card(page);
@@ -314,7 +314,7 @@ test.describe("chat page, desktop 1440×900", () => {
     await expect(page.getByText("Clean-up", { exact: true })).toHaveCount(0);
     expect(mock.turns[0]?.body).toEqual({
       text: "clean up the newsletters",
-      cards: ["mailAction"],
+      cards: ["mailAction", "eventChange"],
     });
     expect(api.calls.some((call) => call.path.startsWith("/api/chat/mail-plans"))).toBe(false);
   });
