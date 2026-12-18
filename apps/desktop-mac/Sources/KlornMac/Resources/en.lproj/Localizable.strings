@@ -1404,3 +1404,18 @@
 "prefs.density.compact" = "Compact";
 "prefs.density.comfortable" = "Comfortable";
 "menu.mail.undoSend" = "Undo Send";
+
+/* DUE_HORIZON stage SD: the mail D-n chip and the reader deadline line. */
+"mail.v3.due.chip.overdue" = "Overdue · %dd";
+"mail.v3.due.chip.overdueToday" = "Overdue";
+"mail.v3.due.chip.today" = "Due today";
+"mail.v3.due.chip.dayN" = "D-%d";
+"mail.v3.due.chip.thisWeek" = "D-%d · %@";
+"mail.v3.due.chip.nextWeek" = "Next %@";
+"mail.v3.due.chip.date" = "%d/%d";
+"mail.v3.due.chip.a11y" = "Deadline: %@, %@";
+"mail.v3.due.reader.title" = "Deadline";
+"mail.v3.due.reader.quote" = "In the mail:";
+"mail.v3.due.source.decision" = "read from this mail by Klorn";
+"mail.v3.due.source.ask" = "asked in this mail";
+"mail.v3.due.source.commitment" = "an open commitment in this thread";

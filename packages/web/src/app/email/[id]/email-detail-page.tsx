@@ -1063,6 +1063,8 @@ function EmailDetailView() {
                   },
                   // B4: the reader's right-click menu offers "Ask about this".
                   onAskAbout: askAbout ? () => askAbout(askContextForMails([email], t)) : null,
+                  // DUE_HORIZON: the deadline line over the Brief.
+                  due: authUser?.dueHorizon === true,
                 }
               : null
           }

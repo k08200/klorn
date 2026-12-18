@@ -426,6 +426,95 @@ describe("chat conversation routes", () => {
       await app.close();
     });
 
+    it("hands an edit / delete calendar card only to a client that names eventChange", async () => {
+      conversationFindFirst.mockResolvedValue({ id: "conv-1", userId: "user-1", title: "t" });
+      const change = {
+        kind: "update",
+        eventId: "evt-1",
+        before: {
+          title: "Team sync",
+          startTime: "2027-06-01T09:00:00+09:00",
+          endTime: "2027-06-01T10:00:00+09:00",
+          allDay: false,
+        },
+        changes: { startTime: "2027-06-01T10:00:00+09:00", endTime: "2027-06-01T11:00:00+09:00" },
+        timeZone: "Asia/Seoul",
+      };
+      runChatTurn.mockResolvedValue({ reply: "Moved it.", eventDraft: change } as never);
+
+      const app = await buildApp();
+      // The shipped Mac app: mail cards only.
+      const mac = await app.inject({
+        method: "POST",
+        url: "/api/chat/conversations/conv-1/messages",
+        headers: auth(),
+        payload: { text: "move team sync to 10", cards: ["mailAction"] },
+      });
+      const web = await app.inject({
+        method: "POST",
+        url: "/api/chat/conversations/conv-1/messages",
+        headers: { ...auth(), "accept-language": "ko-KR,ko;q=0.9" },
+        payload: { text: "move team sync to 10", cards: ["mailAction", "eventChange"] },
+      });
+      const koMac = await app.inject({
+        method: "POST",
+        url: "/api/chat/conversations/conv-1/messages",
+        headers: { ...auth(), "accept-language": "ko-KR,ko;q=0.9" },
+        payload: { text: "move team sync to 10" },
+      });
+      runChatTurn.mockReset();
+      runChatTurn.mockResolvedValue({ reply: "assistant says hi", eventDraft: null });
+
+      const macBody = mac.json() as { reply: string; eventDraft: unknown };
+      expect(macBody.eventDraft).toBeNull();
+      expect(macBody.reply.startsWith("Moved it.\n\n")).toBe(true);
+      expect(macBody.reply).toContain("open Klorn on the web");
+      expect((koMac.json() as { reply: string }).reply).toContain("웹에서 Klorn");
+
+      const webBody = web.json() as { reply: string; eventDraft: Record<string, unknown> };
+      expect(webBody.reply).toBe("Moved it.");
+      expect(webBody.eventDraft).toMatchObject({ kind: "update", eventId: "evt-1" });
+      expect(typeof webBody.eventDraft.draftId).toBe("string");
+
+      // Stored with the card either way: the web history shows it.
+      const stored = messageCreate.mock.calls
+        .map(
+          (c) =>
+            (c as unknown as [{ data: { role: string; metadata?: { eventDraft?: unknown } } }])[0]
+              .data,
+        )
+        .filter((d) => d.role === "ASSISTANT");
+      expect(stored).toHaveLength(3);
+      for (const row of stored) expect(row.metadata?.eventDraft).toMatchObject({ kind: "update" });
+      await app.close();
+    });
+
+    it("still hands a create draft to every client", async () => {
+      conversationFindFirst.mockResolvedValue({ id: "conv-1", userId: "user-1", title: "t" });
+      runChatTurn.mockResolvedValue({
+        reply: "Drafted it.",
+        eventDraft: {
+          title: "Team sync",
+          startTime: "2027-06-01T09:00:00+09:00",
+          endTime: "2027-06-01T10:00:00+09:00",
+          timeZone: "Asia/Seoul",
+        },
+      } as never);
+      const app = await buildApp();
+      const res = await app.inject({
+        method: "POST",
+        url: "/api/chat/conversations/conv-1/messages",
+        headers: auth(),
+        payload: { text: "team sync at 9" },
+      });
+      runChatTurn.mockReset();
+      runChatTurn.mockResolvedValue({ reply: "assistant says hi", eventDraft: null });
+      const body = res.json() as { reply: string; eventDraft: Record<string, unknown> };
+      expect(body.reply).toBe("Drafted it.");
+      expect(body.eventDraft).toMatchObject({ title: "Team sync" });
+      await app.close();
+    });
+
     it("still answers the paid-for turn when the reader's language can't be read", async () => {
       conversationFindFirst.mockResolvedValue({ id: "conv-1", userId: "user-1", title: "t" });
       runChatTurn.mockResolvedValueOnce({

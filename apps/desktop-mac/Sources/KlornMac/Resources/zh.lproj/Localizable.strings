@@ -1404,3 +1404,18 @@
 "prefs.density.compact" = "紧凑";
 "prefs.density.comfortable" = "宽松";
 "menu.mail.undoSend" = "撤销发送";
+
+/* DUE_HORIZON stage SD: the mail D-n chip and the reader deadline line. */
+"mail.v3.due.chip.overdue" = "已逾期 · %d天";
+"mail.v3.due.chip.overdueToday" = "已逾期";
+"mail.v3.due.chip.today" = "今天截止";
+"mail.v3.due.chip.dayN" = "D-%d";
+"mail.v3.due.chip.thisWeek" = "D-%d · %@";
+"mail.v3.due.chip.nextWeek" = "下%@";
+"mail.v3.due.chip.date" = "%d/%d";
+"mail.v3.due.chip.a11y" = "截止：%@，%@";
+"mail.v3.due.reader.title" = "截止";
+"mail.v3.due.reader.quote" = "邮件原文：";
+"mail.v3.due.source.decision" = "Klorn 从这封邮件读出";
+"mail.v3.due.source.ask" = "这封邮件中的请求";
+"mail.v3.due.source.commitment" = "此会话中未完成的承诺";

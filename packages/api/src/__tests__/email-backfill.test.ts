@@ -159,6 +159,43 @@ describe("backfillEmailAttentionItems", () => {
     expect(judgedSubjects()).toEqual(["old", "mid", "new"]);
   });
 
+  it("scans ids only and reads the judgeable columns of the unjudged rows alone", async () => {
+    // The scan runs every sync tick for every user and nearly always finds
+    // nothing; reading 200 bodies to discard them was ~1.5 GB a day from the DB.
+    emailFindMany.mockImplementation(async (args: { select: Record<string, boolean> }) =>
+      args.select.body
+        ? [recent("c", 3)]
+        : [{ id: "a" }, { id: "b" }, { id: "c" }].map((row) => ({ ...row })),
+    );
+    attentionFindMany.mockResolvedValue([{ sourceId: "a" }, { sourceId: "b" }]);
+
+    const n = await backfillEmailAttentionItems("u1");
+
+    expect(n).toBe(1);
+    expect(judgedSubjects()).toEqual(["c"]);
+    const [scan, read] = emailFindMany.mock.calls.map((call) => call[0]);
+    expect(scan.select).toEqual({ id: true });
+    expect(scan.take).toBe(200);
+    expect(read.where).toEqual({ userId: "u1", id: { in: ["c"] } });
+    expect(read.select).toMatchObject({ id: true, body: true, subject: true });
+  });
+
+  it("reads no row at all when every scanned mail is judged", async () => {
+    emailFindMany.mockResolvedValue([{ id: "a" }]);
+    attentionFindMany.mockResolvedValue([{ sourceId: "a" }]);
+    expect(await backfillEmailAttentionItems("u1")).toBe(0);
+    expect(emailFindMany).toHaveBeenCalledTimes(1);
+  });
+
+  it("skips a row deleted between the scan and the read", async () => {
+    emailFindMany.mockImplementation(async (args: { select: Record<string, boolean> }) =>
+      args.select.body ? [recent("b", 2)] : [{ id: "a" }, { id: "b" }],
+    );
+    attentionFindMany.mockResolvedValue([]);
+    expect(await backfillEmailAttentionItems("u1")).toBe(1);
+    expect(judgedSubjects()).toEqual(["b"]);
+  });
+
   it("swallows a per-email failure and keeps going (count excludes the failure)", async () => {
     emailFindMany.mockResolvedValue([recent("a", 1), recent("b", 2), recent("c", 3)]);
     attentionFindMany.mockResolvedValue([]);

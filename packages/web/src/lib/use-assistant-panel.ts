@@ -28,8 +28,8 @@ import {
   withFlag,
   withTurn,
 } from "./assistant-panel-store";
+import { CHAT_CARDS } from "./chat-cards";
 import { type AssistantContext, contextBody } from "./chat-context";
-import { MAIL_ACTION_CARD } from "./chat-mail-card";
 import { streamTurn } from "./chat-stream";
 import {
   baseUserCountOf,
@@ -110,7 +110,7 @@ async function runPanelTurn(
     }
     const conversationId = id;
     const ctx = contextBody(context);
-    const body = { text, ...(ctx ? { context: ctx } : {}), cards: [MAIL_ACTION_CARD] };
+    const body = { text, ...(ctx ? { context: ctx } : {}), cards: CHAT_CARDS };
     let done: Omit<ChatDoneEventData, "messageId"> | null;
     if (features.steps) {
       done = await streamTurn(
