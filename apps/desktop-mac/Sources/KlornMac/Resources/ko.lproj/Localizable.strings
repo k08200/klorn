@@ -1263,6 +1263,7 @@
 "assistant.v2.card.phase.running" = "보내는 중…";
 "assistant.v2.card.reply" = "답장 초안";
 "assistant.v2.card.reviewEvent" = "캘린더에서 확인";
+"assistant.v2.card.eventSaved" = "캘린더에 저장됨";
 "assistant.v2.card.saveDraft" = "초안 저장";
 "assistant.v2.card.send" = "메일 초안";
 "assistant.v2.card.sendNow" = "보내기";

@@ -961,6 +961,19 @@ func runSelfChecks() async -> Bool {
     } else {
         check("an all-day card opens on its own date in any zone (exclusive end → last day)", false)
     }
+    check("the V2 panel card labels an all-day card all day, not 00:00–00:00",
+          allDayDraft.map { ChatEventDraftCardView.timeLabel($0, calendar: utcCal) } == L("calendar.allDay"))
+    let savedTurn = try? JSONDecoder().decode(ChatTurnResponse.self, from: Data("""
+    {"reply":"ok","eventDraft":{"title":"Rent","startTime":"2027-06-01","endTime":"2027-06-02",
+    "allDay":true,"draftId":"d-1","savedEventId":"ev-1","timeZone":"America/Los_Angeles"}}
+    """.utf8))
+    check("a card the API marked saved reads Saved and offers no second save",
+          savedTurn?.eventDraft.map(ChatEventDraftCardView.isSaved) == true
+              && allDayDraft.map(ChatEventDraftCardView.isSaved) == false)
+    let savedBodyJSON = savedTurn?.eventDraft.flatMap { try? JSONEncoder().encode(ChatEventSaveBody($0)) }
+    let savedBody = savedBodyJSON.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+    check("a save body never carries the card's savedEventId or timeZone",
+          savedBody != nil && savedBody?["savedEventId"] == nil && savedBody?["timeZone"] == nil)
     let plainSaveJSON = try? JSONEncoder().encode(ChatEventSaveBody(draft))
     let plainSave = plainSaveJSON.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
     check("a card without them leaves the keys out",
