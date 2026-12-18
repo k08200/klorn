@@ -149,7 +149,40 @@ export interface EventDraftWire {
   description?: string;
   /** Invitees; saving the draft is what sends the invitations. */
   attendees?: string[];
+  /**
+   * All-day: true. Then startTime/endTime may be dates ("2027-06-01", end
+   * exclusive) rather than instants (calendar plan 2026-12-18, D2).
+   */
   allDay?: boolean;
+  /** Minutes before the start to remind (0 = at the start); absent = none. */
+  reminderMinutes?: number;
+  /**
+   * Chat cards only: the id the API minted with the message. Posting it back
+   * saves the card at most once, however often Save is tapped.
+   */
+  draftId?: string;
+  /** Chat cards only: set once the card was saved (it reads Saved after a reload). */
+  savedEventId?: string;
+}
+
+/**
+ * The assistant's `eventDraft` slot also carries edit and delete cards
+ * (`kind: "update" | "delete"`, agentcore/chat-engine.ts EventChangeDraft),
+ * which this app does not apply. Only a create draft is offered for saving:
+ * anything else, or a shape that is missing its times, is no card.
+ */
+export function createDraftOf(value: unknown): EventDraftWire | null {
+  if (typeof value !== "object" || value === null) return null;
+  const draft = value as Record<string, unknown>;
+  if ("kind" in draft) return null;
+  if (
+    typeof draft.title !== "string" ||
+    typeof draft.startTime !== "string" ||
+    typeof draft.endTime !== "string"
+  ) {
+    return null;
+  }
+  return value as EventDraftWire;
 }
 
 /** GET /api/chat/conversations (routes/chat-conversations.ts), newest first. */
@@ -169,7 +202,8 @@ export interface ChatMessageWire {
   role: "USER" | "ASSISTANT" | "SYSTEM";
   content: string;
   metadata: {
-    eventDraft?: EventDraftWire;
+    /** A create draft, or an edit/delete card this app skips: read it through createDraftOf. */
+    eventDraft?: unknown;
     turnError?: string;
     /** Why the turn stopped, as ChatTurnResponse.errorCode (stored by the API; absent on older servers). */
     turnErrorCode?: string;

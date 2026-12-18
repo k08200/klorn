@@ -4,11 +4,14 @@ import { mockWeekEvents } from "../../api/mock/fixtures-hub";
 import {
   addDays,
   agendaTime,
+  allDayLabel,
+  allDayRange,
   busyDays,
   conflictsOf,
   dayKeyOf,
   defaultFormFor,
   draftFromForm,
+  eventDayKey,
   eventsOnDay,
   formFromDraft,
   isDayKey,
@@ -18,6 +21,7 @@ import {
   nowLineIndex,
   overlapOf,
   parseAttendees,
+  reminderLabel,
   saveStateAfterFailure,
   slotLabel,
   weekOf,
@@ -154,9 +158,13 @@ describe("new event draft", () => {
       location: "성수동",
       attendees: ["a@x.io", "b@y.io"],
     });
+    // D2: an all-day draft carries its dates, end exclusive, in any zone.
     const allDay = draftFromForm({ ...base, title: "휴가", allDay: true }, ZONE).draft;
-    expect(allDay?.startTime).toBe("2026-10-15T15:00:00.000Z");
+    expect(allDay?.startTime).toBe("2026-10-16");
+    expect(allDay?.endTime).toBe("2026-10-17");
     expect(allDay?.allDay).toBe(true);
+    const la = draftFromForm({ ...base, title: "Off", allDay: true }, "America/Los_Angeles").draft;
+    expect(la?.startTime).toBe("2026-10-16");
     expect(parseAttendees("x@y.z;;w@v.u").valid).toEqual(["x@y.z", "w@v.u"]);
   });
 
@@ -219,5 +227,86 @@ describe("month grid", () => {
     expect(sunday[0]).toBe("2026-11-29");
     expect(sameMonth("2026-12-01", "2026-12-31")).toBe(true);
     expect(sameMonth("2026-11-30", "2026-12-01")).toBe(false);
+  });
+});
+
+describe("all-day events (calendar plan D1/D2)", () => {
+  const rent = {
+    id: "evt-rent",
+    title: "Rent",
+    startTime: "2026-10-20T00:00:00.000Z",
+    endTime: "2026-10-21T00:00:00.000Z",
+    allDay: true,
+  } as unknown as Parameters<typeof eventsOnDay>[0][number];
+
+  it("reads a UTC-midnight event as its UTC date in every zone", () => {
+    for (const zone of ["Asia/Seoul", "America/Los_Angeles", "UTC"]) {
+      expect(allDayRange(rent, zone)).toEqual({ first: "2026-10-20", endExclusive: "2026-10-21" });
+      expect(eventsOnDay([rent], "2026-10-20", zone).map((e) => e.id)).toEqual(["evt-rent"]);
+      expect(eventsOnDay([rent], "2026-10-19", zone)).toEqual([]);
+      expect(eventsOnDay([rent], "2026-10-21", zone)).toEqual([]);
+      expect(eventDayKey(rent, zone)).toBe("2026-10-20");
+    }
+  });
+
+  it("reads date-only values, multi-day spans and legacy local-midnight rows", () => {
+    expect(allDayRange({ startTime: "2026-10-20", endTime: "2026-10-23" }, ZONE)).toEqual({
+      first: "2026-10-20",
+      endExclusive: "2026-10-23",
+    });
+    // Legacy: Seoul midnight of Oct 20 written as an instant.
+    expect(
+      allDayRange(
+        { startTime: "2026-10-19T15:00:00.000Z", endTime: "2026-10-20T15:00:00.000Z" },
+        ZONE,
+      ),
+    ).toEqual({ first: "2026-10-20", endExclusive: "2026-10-21" });
+    // A missing or reversed end still covers the start day.
+    expect(allDayRange({ startTime: "2026-10-20", endTime: "2026-10-20" }, ZONE)).toEqual({
+      first: "2026-10-20",
+      endExclusive: "2026-10-21",
+    });
+    expect(allDayRange({ startTime: "nope", endTime: "2026-10-20" }, ZONE)).toBeNull();
+  });
+
+  it("labels an all-day draft by its dates, not shifted by the zone", () => {
+    const one = allDayLabel(
+      { startTime: "2026-10-20", endTime: "2026-10-21" },
+      "en",
+      "America/Los_Angeles",
+    );
+    expect(one).toBe("Tue, October 20");
+    const span = allDayLabel({ startTime: "2026-10-20", endTime: "2026-10-23" }, "en", ZONE);
+    expect(span).toBe("Tue, October 20 – Thu, October 22");
+  });
+
+  it("turns an all-day draft back into a form on its own date", () => {
+    const form = formFromDraft(
+      { title: "Rent", startTime: "2026-10-20", endTime: "2026-10-21", allDay: true },
+      defaultFormFor(TODAY, NOW, ZONE),
+      "America/Los_Angeles",
+    );
+    expect(form).toMatchObject({ day: "2026-10-20", allDay: true });
+  });
+});
+
+describe("reminder line", () => {
+  const t = (key: string, params?: Record<string, string | number>) =>
+    params ? `${key}:${JSON.stringify(params)}` : key;
+
+  it("counts back from the start of a timed event", () => {
+    expect(reminderLabel(0, false, t)).toBe("calendar.draft.remind.atStart");
+    expect(reminderLabel(30, false, t)).toBe('calendar.draft.remind.minutesBefore:{"n":30}');
+    expect(reminderLabel(120, false, t)).toBe('calendar.draft.remind.hoursBefore:{"n":2}');
+    expect(reminderLabel(1440, false, t)).toBe("calendar.draft.remind.dayBefore");
+    expect(reminderLabel(2880, false, t)).toBe('calendar.draft.remind.daysBefore:{"n":2}');
+  });
+
+  it("counts back from 00:00 of an all-day event's day", () => {
+    expect(reminderLabel(0, true, t)).toBe('calendar.draft.remind.sameDayAt:{"time":"00:00"}');
+    expect(reminderLabel(900, true, t)).toBe('calendar.draft.remind.dayBeforeAt:{"time":"09:00"}');
+    expect(reminderLabel(2340, true, t)).toBe(
+      'calendar.draft.remind.daysBeforeAt:{"n":2,"time":"09:00"}',
+    );
   });
 });

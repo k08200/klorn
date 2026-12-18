@@ -7,6 +7,7 @@
 import type { InboxPurpose } from "@klorn/contract";
 import { isEntitlementRefusal } from "../../api/client";
 import type { CalendarEventWire, EventDraftWire } from "../../api/wire";
+import type { MessageKey, Params } from "../../i18n";
 
 /** "2026-10-16" — a calendar day in the user's zone. */
 export type DayKey = string;
@@ -147,6 +148,50 @@ function valid(e: CalendarEventWire): boolean {
   return Number.isFinite(startOf(e)) && Number.isFinite(endOf(e));
 }
 
+const DAY_MS = 86_400_000;
+
+/**
+ * First day and EXCLUSIVE end day of an all-day event (calendar plan
+ * 2026-12-18, D1; the web's components/calendar/day-keys.ts allDayRange).
+ * The API stores an all-day event at UTC midnight of its date, end at UTC
+ * midnight of the day after, so its days are the UTC dates: "Jun 1" is Jun 1
+ * in Seoul and in Los Angeles alike. A legacy row whose start is not on a UTC
+ * midnight was written as a local-midnight instant; the zone reads that one.
+ * A date-only value ("2027-06-01") parses as UTC midnight, so it reads the same.
+ */
+export function allDayRange(
+  event: { startTime: string; endTime: string },
+  timeZone: string,
+): { first: DayKey; endExclusive: DayKey } | null {
+  const start = Date.parse(event.startTime);
+  if (!Number.isFinite(start)) return null;
+  let end = Date.parse(event.endTime);
+  const d1 = start % DAY_MS === 0;
+  const keyOf = (ms: number) =>
+    d1 ? new Date(ms).toISOString().slice(0, 10) : dayKeyOf(new Date(ms), timeZone);
+  const first = keyOf(start);
+  if (!Number.isFinite(end) || end <= start) end = start + DAY_MS;
+  let endExclusive = keyOf(end);
+  // An end that is not on a day boundary still covers its day.
+  if (d1 ? end % DAY_MS !== 0 : dayKeyOf(new Date(end - 1), timeZone) === endExclusive) {
+    endExclusive = addDays(endExclusive, 1);
+  }
+  if (endExclusive <= first) endExclusive = addDays(first, 1);
+  return { first, endExclusive };
+}
+
+/** The day an event is shown under: an all-day one's first date (D1), else its start in the zone. */
+export function eventDayKey(
+  event: { startTime: string; endTime: string; allDay?: boolean },
+  timeZone: string,
+): DayKey {
+  if (event.allDay) {
+    const range = allDayRange(event, timeZone);
+    if (range) return range.first;
+  }
+  return dayKeyOf(new Date(event.startTime), timeZone);
+}
+
 /**
  * The day's agenda: all-day events first, then timed ones by start. A timed
  * event belongs to the day it starts on; an all-day one to every day it covers.
@@ -156,15 +201,13 @@ export function eventsOnDay(
   key: DayKey,
   timeZone: string,
 ): CalendarEventWire[] {
-  const from = dayStart(key, timeZone).getTime();
-  const to = dayStart(addDays(key, 1), timeZone).getTime();
   return events
     .filter(valid)
-    .filter((e) =>
-      e.allDay
-        ? startOf(e) < to && endOf(e) > from
-        : dayKeyOf(new Date(e.startTime), timeZone) === key,
-    )
+    .filter((e) => {
+      if (!e.allDay) return dayKeyOf(new Date(e.startTime), timeZone) === key;
+      const range = allDayRange(e, timeZone);
+      return range !== null && range.first <= key && key < range.endExclusive;
+    })
     .sort(
       (a, b) =>
         Number(b.allDay) - Number(a.allDay) || startOf(a) - startOf(b) || endOf(a) - endOf(b),
@@ -350,6 +393,53 @@ export function slotDay(iso: string, intlTag: string, timeZone: string): string 
   }).format(date);
 }
 
+/**
+ * An all-day draft's dates, "Sat, June 1" or "Sat, June 1 – Mon, June 3":
+ * the D1/D2 dates, never shifted by the zone (allDayRange).
+ */
+export function allDayLabel(
+  draft: { startTime: string; endTime: string },
+  intlTag: string,
+  timeZone: string,
+): string {
+  const range = allDayRange(draft, timeZone);
+  if (!range) return draft.startTime;
+  const fmt = (key: DayKey) => slotDay(`${key}T00:00:00Z`, intlTag, "UTC");
+  const last = addDays(range.endExclusive, -1);
+  return last === range.first ? fmt(range.first) : `${fmt(range.first)} – ${fmt(last)}`;
+}
+
+function hhmm(minutes: number): string {
+  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+}
+
+/**
+ * When a draft's reminder fires (the web's formatDraftReminder): a timed
+ * event counts back from its start ("30 min before"); an all-day one from
+ * 00:00 of its day, as Google does ("the day before at 09:00" for 900).
+ */
+export function reminderLabel(
+  minutes: number,
+  allDay: boolean,
+  t: (key: MessageKey, params?: Params) => string,
+): string {
+  if (allDay) {
+    const days = Math.ceil(minutes / 1440);
+    const time = hhmm(days * 1440 - minutes);
+    if (days === 0) return t("calendar.draft.remind.sameDayAt", { time });
+    if (days === 1) return t("calendar.draft.remind.dayBeforeAt", { time });
+    return t("calendar.draft.remind.daysBeforeAt", { n: days, time });
+  }
+  if (minutes === 0) return t("calendar.draft.remind.atStart");
+  if (minutes % 1440 === 0) {
+    return minutes === 1440
+      ? t("calendar.draft.remind.dayBefore")
+      : t("calendar.draft.remind.daysBefore", { n: minutes / 1440 });
+  }
+  if (minutes % 60 === 0) return t("calendar.draft.remind.hoursBefore", { n: minutes / 60 });
+  return t("calendar.draft.remind.minutesBefore", { n: minutes });
+}
+
 /** "화 10월 21일 · 10:00–11:00" — a proposed slot or a draft's time. */
 export function slotLabel(
   startIso: string,
@@ -405,8 +495,11 @@ export function draftFromForm(
   let start: Date;
   let end: Date;
   if (form.allDay) {
-    start = dayStart(form.day, timeZone);
-    end = dayStart(addDays(form.day, 1), timeZone);
+    // D2: an all-day event goes on the wire as its dates (end exclusive), so
+    // the day the user picked is the day saved, whatever the zone.
+    if (!isDayKey(form.day)) return { draft: null, problem: "time" };
+    start = new Date(keyToUtc(form.day));
+    end = new Date(keyToUtc(addDays(form.day, 1)));
   } else {
     if (!/^\d{2}:\d{2}$/.test(form.start) || !/^\d{2}:\d{2}$/.test(form.end)) {
       return { draft: null, problem: "time" };
@@ -419,8 +512,8 @@ export function draftFromForm(
     problem: null,
     draft: {
       title,
-      startTime: start.toISOString(),
-      endTime: end.toISOString(),
+      startTime: form.allDay ? form.day : start.toISOString(),
+      endTime: form.allDay ? addDays(form.day, 1) : end.toISOString(),
       ...(form.location.trim() ? { location: form.location.trim() } : {}),
       ...(people.valid.length ? { attendees: people.valid } : {}),
       ...(form.allDay ? { allDay: true } : {}),
@@ -458,10 +551,14 @@ export function formFromDraft(
   const end = draft.endTime ? new Date(draft.endTime) : null;
   const okStart = start && Number.isFinite(start.getTime()) ? start : null;
   const okEnd = end && Number.isFinite(end.getTime()) ? end : null;
+  const allDayFirst =
+    draft.allDay && draft.startTime && draft.endTime
+      ? allDayRange({ startTime: draft.startTime, endTime: draft.endTime }, timeZone)?.first
+      : undefined;
   return {
     ...fallback,
     title: draft.title ?? fallback.title,
-    day: okStart ? dayKeyOf(okStart, timeZone) : fallback.day,
+    day: allDayFirst ?? (okStart ? dayKeyOf(okStart, timeZone) : fallback.day),
     start: okStart ? wallTime(okStart, timeZone) : fallback.start,
     end: okEnd ? wallTime(okEnd, timeZone) : fallback.end,
     location: draft.location ?? fallback.location,
