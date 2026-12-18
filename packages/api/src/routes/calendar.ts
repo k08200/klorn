@@ -350,7 +350,8 @@ const DRAFT_ID = /^[A-Za-z0-9_-]{8,64}$/;
 /**
  * Saves of one chat draft in flight on this instance: a double tap (or two
  * open copies of the card) waits for the first save instead of writing a
- * second event. Across instances the stored `savedEventId` is the guard.
+ * second event. Across instances the stored `savedEventId` and the
+ * (userId, chatDraftId) unique row are the guard.
  */
 const draftSavesInFlight = new Map<string, Promise<DraftSave>>();
 
@@ -654,6 +655,25 @@ async function applyChangeDraft(
 }
 
 /** PATCH /api/calendar/:id, with or without a card: the one update write. */
+/** Exactly UTC midnight: an all-day bound in the stored convention (D1). */
+const UTC_MIDNIGHT = /^(\d{4}-\d{2}-\d{2})T00:00(?::00(?:\.0+)?)?(?:Z|[+-]00:?00)$/;
+
+/**
+ * One all-day bound of a PATCH as allDayInstants reads it: the request's value,
+ * else the stored one. UTC midnight is a D1 date (a stored bound read back and
+ * sent again, as the Google write reads it — pim/calendar-providers/google.ts
+ * allDayDateOf), any other value is read in the user's zone (D2).
+ */
+function allDayPatchValue(requested: unknown, stored: Date, storedAllDay: boolean): string {
+  if (typeof requested === "string") {
+    const midnight = UTC_MIDNIGHT.exec(requested.trim());
+    return midnight ? midnight[1] : requested;
+  }
+  // A stored all-day bound is a D1 date; a stored timed bound is an instant.
+  const iso = stored.toISOString();
+  return storedAllDay ? iso.slice(0, 10) : iso;
+}
+
 async function patchEvent(
   reply: FastifyReply,
   uid: string,
@@ -676,11 +696,27 @@ async function patchEvent(
   });
   if (invalid) return reply.code(400).send({ error: invalid });
   // A moved start with the old end (or vice versa) must still be ordered.
-  const mergedStart =
+  let mergedStart =
     typeof body.startTime === "string" ? new Date(body.startTime) : existing.startTime;
-  const mergedEnd = typeof body.endTime === "string" ? new Date(body.endTime) : existing.endTime;
+  let mergedEnd = typeof body.endTime === "string" ? new Date(body.endTime) : existing.endTime;
   if (mergedEnd.getTime() <= mergedStart.getTime()) {
     return reply.code(400).send({ error: "endTime must be after startTime" });
+  }
+  // D1: an edit that leaves the event all-day stores UTC midnight of its dates
+  // (exclusive end), as create does — whether it moved the times or turned a
+  // timed event all-day.
+  const mergedAllDay = typeof body.allDay === "boolean" ? body.allDay : existing.allDay;
+  const timesChanged = typeof body.startTime === "string" || typeof body.endTime === "string";
+  if (mergedAllDay && (timesChanged || !existing.allDay)) {
+    const d1 = await allDayInstants(
+      uid,
+      allDayPatchValue(body.startTime, existing.startTime, existing.allDay),
+      allDayPatchValue(body.endTime, existing.endTime, existing.allDay),
+    );
+    if (d1) {
+      mergedStart = d1.start;
+      mergedEnd = d1.end;
+    }
   }
 
   // Only allow safe fields — prevent userId/id overwrite
@@ -689,8 +725,10 @@ async function patchEvent(
   if (body.description !== undefined) data.description = body.description;
   if (body.location !== undefined) data.location = body.location;
   if (body.allDay !== undefined) data.allDay = body.allDay;
-  if (typeof body.startTime === "string") data.startTime = mergedStart;
-  if (typeof body.endTime === "string") data.endTime = mergedEnd;
+  if (typeof body.startTime === "string" || mergedStart !== existing.startTime) {
+    data.startTime = mergedStart;
+  }
+  if (typeof body.endTime === "string" || mergedEnd !== existing.endTime) data.endTime = mergedEnd;
 
   // CALENDAR_V2: a Google event may live in a calendar other than the
   // primary one, and the edit may move it or change its guests.
@@ -712,8 +750,8 @@ async function patchEvent(
         location: body.location !== undefined ? (body.location as string | null) : undefined,
         mergedStart,
         mergedEnd,
-        timesChanged: typeof body.startTime === "string" || typeof body.endTime === "string",
-        allDay: typeof body.allDay === "boolean" ? body.allDay : existing.allDay,
+        timesChanged: timesChanged || data.startTime !== undefined,
+        allDay: mergedAllDay,
       },
       fields,
     );
@@ -731,11 +769,11 @@ async function patchEvent(
           ? { description: body.description as string | null }
           : {}),
         ...(body.location !== undefined ? { location: body.location as string | null } : {}),
-        ...(typeof body.startTime === "string" || typeof body.endTime === "string"
+        ...(data.startTime !== undefined || data.endTime !== undefined
           ? {
               startTime: mergedStart.toISOString(),
               endTime: mergedEnd.toISOString(),
-              allDay: typeof body.allDay === "boolean" ? body.allDay : existing.allDay,
+              allDay: mergedAllDay,
             }
           : {}),
       });
@@ -829,9 +867,10 @@ export async function calendarRoutes(app: FastifyInstance) {
       where: {
         userId: uid,
         // R11: every event that OVERLAPS the range — one starting in it, or a
-        // multi-day one that started before it and is still running.
+        // multi-day one that started before it and is still running. The end
+        // is exclusive: an event starting exactly at it belongs to the next range.
         OR: [
-          { startTime: { gte: rangeStart, lte: rangeEnd } },
+          { startTime: { gte: rangeStart, lt: rangeEnd } },
           { startTime: { lt: rangeStart }, endTime: { gt: rangeStart } },
         ],
         ...calendarSourceScope(),

@@ -1263,6 +1263,7 @@
 "assistant.v2.card.phase.running" = "Sending…";
 "assistant.v2.card.reply" = "Reply draft";
 "assistant.v2.card.reviewEvent" = "Review in Calendar";
+"assistant.v2.card.eventSaved" = "Saved to calendar";
 "assistant.v2.card.saveDraft" = "Save draft";
 "assistant.v2.card.send" = "Email draft";
 "assistant.v2.card.sendNow" = "Send";
