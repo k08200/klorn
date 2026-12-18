@@ -54,6 +54,7 @@ import {
   type TurnHandle,
   turnRunning,
 } from "../agentcore/chat-turn-events.js";
+import { isChangeCardValue } from "../agentcore/event-change-kind.js";
 import { getUserId, requireAuth } from "../auth.js";
 import { requireAppAccess } from "../billing/entitlement-guard.js";
 import { prisma } from "../db.js";
@@ -64,7 +65,7 @@ import { cachedThreadBrief, threadBriefFacts } from "../mail/thread-brief.js";
 import { resolveReaderLanguage } from "../notify/request-language.js";
 import { calendarSourceScope } from "../pim/calendar-scope.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
-import { toShippedLanguage } from "../shipped-languages.js";
+import { type ShippedLanguage, toShippedLanguage } from "../shipped-languages.js";
 import { wrapUntrusted } from "../untrusted.js";
 import { newWork } from "../work-context.js";
 
@@ -96,6 +97,21 @@ const MAX_CONTEXT_ID_CHARS = 200;
 /** The card type a client renders; a client that doesn't send it (the Mac app
  *  until its own card ships) gets a line in the reply saying where to confirm. */
 const MAIL_ACTION_CARD = "mailAction";
+
+/**
+ * An edit / delete calendar card (S6): `eventDraft` with a `kind`. A client
+ * that doesn't name it gets no such card (shipped Mac builds decode
+ * `eventDraft` as a create draft and fail the whole reply on one), only the
+ * reply text and a line saying where to confirm. The card stays stored on the
+ * message, so the web shows it in the history.
+ */
+const EVENT_CHANGE_CARD = "eventChange";
+
+const EVENT_CHANGE_NOTICE = {
+  en: "I prepared this calendar change for your confirmation — open Klorn on the web to review and apply it.",
+  ko: "캘린더 변경을 확인용으로 준비해 두었습니다 — 웹에서 Klorn을 열어 확인하고 적용해 주세요.",
+  zh: "已准备好日历更改，等待你确认 — 请在网页版 Klorn 中查看并应用。",
+} as const satisfies Record<ShippedLanguage, string>;
 
 /** What the question is about (A7), validated. Ids are raw client values until resolved. */
 interface MessageContext {
@@ -298,19 +314,22 @@ async function buildViewContext(userId: string, ctx: MessageContext): Promise<Vi
   return lines.length > 0 ? { text: lines.join("\n"), emailId } : null;
 }
 
-function rendersMailCards(cards: unknown): boolean {
-  return Array.isArray(cards) && cards.includes(MAIL_ACTION_CARD);
+function rendersCard(cards: unknown, card: string): boolean {
+  return Array.isArray(cards) && cards.includes(card);
 }
 
-/** The reply as answered: a client that can't render the card is told where to confirm. */
+/**
+ * The reply as answered: a client that can't render a card it was handed is
+ * told where to confirm it (a mail action card, an event change card).
+ */
 async function replyFor(
   request: { headers: { "accept-language"?: string | string[] } },
   userId: string,
   reply: string,
-  draft: MailActionDraft | undefined,
-  rendersCards: boolean,
+  hidden: { mailDraft: MailActionDraft | undefined; eventChange: boolean },
 ): Promise<string> {
-  if (!draft || rendersCards) return reply;
+  const { mailDraft, eventChange } = hidden;
+  if (!mailDraft && !eventChange) return reply;
   // The turn is already paid for and stored: a failed lookup reads as English.
   const language = toShippedLanguage(
     await resolveReaderLanguage({
@@ -318,7 +337,11 @@ async function replyFor(
       acceptLanguage: request.headers["accept-language"],
     }).catch(() => "en"),
   );
-  return `${reply}\n\n${appCardNotice(language, draft)}`;
+  const notices = [
+    ...(mailDraft ? [appCardNotice(language, mailDraft)] : []),
+    ...(eventChange ? [EVENT_CHANGE_NOTICE[language]] : []),
+  ];
+  return [reply, ...notices].join("\n\n");
 }
 
 const CONVERSATION_LIST_LIMIT = 30;
@@ -622,7 +645,7 @@ export async function chatConversationRoutes(app: FastifyInstance) {
       const body = (request.body ?? {}) as {
         text?: unknown;
         context?: unknown;
-        /** Card types the client renders (`mailAction`). */
+        /** Card types the client renders (`mailAction`, `eventChange`). */
         cards?: unknown;
       };
 
@@ -651,7 +674,8 @@ export async function chatConversationRoutes(app: FastifyInstance) {
         });
       }
       const stepsOpen = chatStepsOpenTo(userId);
-      const rendersCards = rendersMailCards(body.cards);
+      const rendersMailCards = rendersCard(body.cards, MAIL_ACTION_CARD);
+      const rendersChangeCards = rendersCard(body.cards, EVENT_CHANGE_CARD);
 
       /** The turn, persisted, then answered in the JSON route's exact shape. */
       const run = async (): Promise<ChatDoneEventData> => {
@@ -664,11 +688,18 @@ export async function chatConversationRoutes(app: FastifyInstance) {
           handle,
           steps: stepsOpen,
           sources: chatSourcesOpenTo(userId),
+          changeCards: rendersChangeCards,
         });
         const { mailActionDraft } = turn;
+        // A client that can't render an edit / delete card gets the old shape:
+        // no eventDraft, and the reply says where to confirm.
+        const hideChange = !rendersChangeCards && isChangeCardValue(turn.eventDraft);
         const response: ChatSendMessageResponse = {
-          reply: await replyFor(request, userId, turn.reply, mailActionDraft, rendersCards),
-          eventDraft: turn.eventDraft,
+          reply: await replyFor(request, userId, turn.reply, {
+            mailDraft: rendersMailCards ? undefined : mailActionDraft,
+            eventChange: hideChange,
+          }),
+          eventDraft: hideChange ? null : turn.eventDraft,
           ...(mailActionDraft ? { mailActionDraft } : {}),
           pendingActionIds: turn.pendingActionIds,
           ...(turn.sources ? { sources: turn.sources } : {}),
@@ -799,6 +830,8 @@ async function runAndPersistTurn(input: {
   handle: TurnHandle;
   steps: boolean;
   sources: boolean;
+  /** The client renders edit / delete cards: only then does the stream announce one. */
+  changeCards: boolean;
 }) {
   const { userId, conversationId: id, conversationTitle, text, handle } = input;
 
@@ -909,7 +942,7 @@ async function runAndPersistTurn(input: {
 
   // The cards the reply carries, for the stream (no-op when steps are off).
   if (input.steps) {
-    if (eventDraft) {
+    if (eventDraft && (input.changeCards || !isChangeCardValue(eventDraft))) {
       handle.emit({ type: "card", data: { kind: "event", id: messageId ?? "eventDraft" } });
     }
     if (mailActionDraft) {

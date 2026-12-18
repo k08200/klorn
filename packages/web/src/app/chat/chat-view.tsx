@@ -6,16 +6,20 @@
 // Pro-gated POST /api/calendar. Mail clean-ups render as MailActionCard: the
 // chat only proposes, the user's Confirm there runs it.
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { ChatHistory } from "../../components/assistant/history";
 import { ChatActionCards } from "../../components/chat-action-cards";
 import { ChatMarkdown } from "../../components/chat-markdown";
 import { DailyCapLine } from "../../components/daily-cap-line";
 import EventDraftCard from "../../components/event-draft-card";
 import MailActionCard from "../../components/mail-action-card";
+import Button from "../../components/ui/button";
 import ErrorAlert from "../../components/ui/error-alert";
 import LoadingState from "../../components/ui/loading-state";
+import { Sheet } from "../../components/ui/sheet";
 import VoiceButton from "../../components/voice-button";
 import { pendingActionIdsOf } from "../../lib/chat-action-model";
+import { useChatFeatures } from "../../lib/chat-features";
 import { readMailActionCard } from "../../lib/chat-mail-card";
 import type { DailyCapCode } from "../../lib/daily-cap";
 import { useT } from "../../lib/i18n";
@@ -24,6 +28,7 @@ import {
   useAssistantChat,
 } from "../../lib/use-assistant-chat";
 import { useAutosizeTextarea } from "../../lib/use-autosize-textarea";
+import { useFillMain } from "../../lib/use-fill-main";
 import { useMediaQuery } from "../../lib/use-media-query";
 import { useVisualViewport } from "../../lib/use-visual-viewport";
 
@@ -31,6 +36,8 @@ import { useVisualViewport } from "../../lib/use-visual-viewport";
 const PHONE_QUERY = "(width < 37.5rem)";
 /** Room left between the composer and the top of the on-screen keyboard. */
 const KEYBOARD_GAP_PX = 8;
+/** The hub chat never measures shorter than this (a tiny window scrolls instead). */
+const MIN_FILL_PX = 240;
 
 /**
  * The hub chat on a phone (mobile redesign PR5): while the on-screen keyboard
@@ -65,6 +72,11 @@ const SUGGESTION_KEYS = [
 /** The reader's own message. The legacy page keeps its classes byte for byte. */
 const LEGACY_USER_BUBBLE =
   "max-w-[85%] rounded-card rounded-br-chip bg-slate-900 px-4 py-2.5 text-role-body text-slate-50 shadow-[0_1px_2px_rgba(15,23,42,0.16)]";
+/** The header's New chat / Chats buttons: 44px tall on every pointer (WCAG 2.5.8). */
+const HEADER_BUTTON =
+  "focus-ring ease-strong inline-flex min-h-[44px] shrink-0 items-center rounded-control border border-line bg-surface-panel/70 px-3 text-role-label text-ink-mid shadow-[0_1px_1px_rgba(15,23,42,0.04)] transition duration-150 hover:bg-surface-panel hover:text-ink active:scale-[0.97] disabled:opacity-40";
+/** The hub tracks no unseen replies per chat (the dock's single dot covers it). */
+const NO_IDS: readonly string[] = [];
 const HUB_USER_BUBBLE =
   "max-w-[85%] rounded-card rounded-br-chip bg-accent-solid px-4 py-2.5 text-role-body text-accent-solid-ink";
 
@@ -81,6 +93,9 @@ export function ChatView({ hub = false }: { hub?: boolean }) {
     setInput,
     send,
     newChat,
+    select,
+    forget,
+    runningIds,
     pendingText,
     sendError,
     capCodeFor,
@@ -94,25 +109,46 @@ export function ChatView({ hub = false }: { hub?: boolean }) {
   const sectionRef = useRef<HTMLElement>(null);
   const phone = useMediaQuery(PHONE_QUERY);
   const keyboardCap = useKeyboardCap(hub && phone, sectionRef);
+  const fillHeight = useFillMain(hub, sectionRef, MIN_FILL_PX);
+  // Rename / Pin / Delete answer 404 while CHAT_PANEL_V2 is closed.
+  const { features } = useChatFeatures(hub);
+  const [chatsOpen, setChatsOpen] = useState(false);
+  const chatsHeadingId = useId();
   useAutosizeTextarea(inputRef, input);
 
-  // Keep the newest message in view as the thread grows.
+  // Keep the newest message in view as the thread grows, and on opening another chat.
   // biome-ignore lint/correctness/useExhaustiveDependencies: scroll on thread growth
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     threadEndRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "end" });
-  }, [messages.length, pendingText, sending]);
+  }, [messages.length, pendingText, sending, activeId]);
 
-  return (
-    <section
-      ref={sectionRef}
-      style={keyboardCap === undefined ? undefined : { maxHeight: keyboardCap }}
-      className={
-        hub
-          ? "flex h-[calc(100dvh-154px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-full max-w-3xl flex-col pb-4 pt-6 md:h-dvh md:pb-6 md:pt-8"
-          : "mx-auto flex h-[calc(100dvh-4rem)] w-full max-w-3xl flex-col px-4 pb-24 pt-4 md:pb-6"
-      }
-    >
+  const sectionStyle =
+    fillHeight === undefined && keyboardCap === undefined
+      ? undefined
+      : { height: fillHeight, maxHeight: keyboardCap };
+
+  /** The Chats list (R14): beside the thread when there is room, else in a sheet. */
+  const chatList = (inSheet: boolean) => (
+    <ChatHistory
+      activeId={activeId}
+      runningIds={runningIds}
+      unseenIds={NO_IDS}
+      actions={features.panelV2}
+      onSelect={(id) => {
+        select(id);
+        if (inSheet) setChatsOpen(false);
+      }}
+      onNewChat={() => {
+        newChat();
+        if (inSheet) setChatsOpen(false);
+      }}
+      onDeleted={forget}
+    />
+  );
+
+  const column = (
+    <>
       <div className="mb-4 flex items-start justify-between gap-4">
         <div className="min-w-0">
           <h1 className={hub ? "text-role-page text-ink" : "text-role-page text-ink"}>
@@ -125,14 +161,31 @@ export function ChatView({ hub = false }: { hub?: boolean }) {
             </p>
           )}
         </div>
-        <button
-          type="button"
-          onClick={newChat}
-          disabled={!activeId || busy}
-          className="focus-ring ease-strong inline-flex min-h-[44px] shrink-0 items-center rounded-control border border-line bg-surface-panel/70 px-3 text-role-label text-ink-mid shadow-[0_1px_1px_rgba(15,23,42,0.04)] transition duration-150 hover:bg-surface-panel hover:text-ink active:scale-[0.97] disabled:opacity-40 md:min-h-9"
-        >
-          {t("chat.newChat")}
-        </button>
+        {hub ? (
+          // Beside the list (≥ 42rem of chat), its own New chat is the one.
+          <div className="flex shrink-0 items-center gap-2 @2xl:hidden">
+            <Button
+              variant="secondary"
+              onClick={() => setChatsOpen(true)}
+              aria-haspopup="dialog"
+              aria-expanded={chatsOpen}
+            >
+              {t("chat.sessions.title")}
+            </Button>
+            <Button variant="secondary" onClick={newChat} disabled={!activeId || busy}>
+              {t("chat.newChat")}
+            </Button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={newChat}
+            disabled={!activeId || busy}
+            className={`${HEADER_BUTTON} md:min-h-9`}
+          >
+            {t("chat.newChat")}
+          </button>
+        )}
       </div>
 
       <div className="flex-1 space-y-5 overflow-y-auto pr-1" aria-live="polite">
@@ -236,6 +289,49 @@ export function ChatView({ hub = false }: { hub?: boolean }) {
           {t("chat.send")}
         </button>
       </form>
+    </>
+  );
+
+  if (!hub) {
+    return (
+      <section
+        ref={sectionRef}
+        className="mx-auto flex h-[calc(100dvh-4rem)] w-full max-w-3xl flex-col px-4 pb-24 pt-4 md:pb-6"
+      >
+        {column}
+      </section>
+    );
+  }
+
+  return (
+    <section
+      ref={sectionRef}
+      style={sectionStyle}
+      // The class height is only the first frame's guess; useFillMain sets the real one.
+      className="@container flex h-[calc(100dvh-154px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-full min-w-0 flex-col pb-4 pt-6 md:pb-6 md:pt-8"
+    >
+      <div className="flex min-h-0 flex-1 gap-6">
+        <aside
+          aria-labelledby={chatsHeadingId}
+          className="hidden min-h-0 w-72 shrink-0 flex-col border-r border-hairline pr-2 @2xl:flex"
+        >
+          <h2 id={chatsHeadingId} className="px-pane pb-3 pt-2 text-role-label text-ink-2">
+            {t("chat.sessions.title")}
+          </h2>
+          {chatList(false)}
+        </aside>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">{column}</div>
+      </div>
+      <Sheet
+        open={chatsOpen}
+        onClose={() => setChatsOpen(false)}
+        title={t("chat.sessions.title")}
+        closeLabel={t("chat.sessions.close")}
+        handle
+      >
+        {/* The sheet pads its body; the list pads its own rows. */}
+        <div className="-mx-3">{chatList(true)}</div>
+      </Sheet>
     </section>
   );
 }

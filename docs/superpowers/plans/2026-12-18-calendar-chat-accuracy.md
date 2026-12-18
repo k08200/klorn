@@ -255,6 +255,27 @@ uses v3 tokens only — `node .github/scripts/check-design-tokens.mjs` must pass
 - F2 (S3, #2002): calendar page `<main>` overflows 8px at 1440×900 (908 vs 900).
 - F3 (S4, #2003): `.env.example` documents `TIME_ZONE_TRAVEL_PROMPT=false`.
 - F4 (S4, #2003): screenshot the Settings time-zone section.
+
+### Follow-ups after the merges (other clients and loose ends)
+
+The web was the only client the sessions above changed. The other clients
+read the same wire, so D1/D2 and the S6 cards reach them too:
+
+- F5 (`apps/mobile`, branch `claude/mobile-chat-card-compat`): the mobile
+  agenda places all-day events by the zone instant, so a D1 event (UTC
+  midnight) shows on two days east of UTC and on the day before west of it.
+  Port the web's `allDayRange` (D1 reading, legacy local-midnight rows by the
+  zone) to agenda, detail, search and the draft card; New event sends dates
+  (D2). The chat thread offers only create drafts (an S6 `kind` card is no
+  card), shows a stored card as Saved, and shows the reminder line.
+- F6 (api + web, after #2006 merges): S6 change cards go to every chat
+  client in `eventDraft`. Shipped Mac builds decode `eventDraft` strictly
+  (the legacy reply throws on a missing `title`), so a change card can fail
+  the whole reply there. Send a change card only to a client that declares
+  `cards: ["eventChange"]` (the web does); other clients get the reply text
+  and a line saying the change is confirmed in the web app.
+- F7 (web, after #2003 merges): `timeZoneTravelPrompt` on the web `User`
+  type in `lib/auth.tsx`; drop the cast in `components/time-zone-prompt.tsx`.
 - Founder decision, not done: rename / pin / delete in the chat list stay hidden
   while `CHAT_PANEL_V2` is off; flag flips (`CALENDAR_V2`, `TIME_ZONE_TRAVEL_PROMPT`).
 

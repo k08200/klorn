@@ -12,7 +12,7 @@ import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-quer
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import type { EventDraft } from "../components/event-draft-card";
 import { apiFetch } from "./api";
-import { MAIL_ACTION_CARD } from "./chat-mail-card";
+import { CHAT_CARDS } from "./chat-cards";
 import {
   baseUserCountOf,
   chatViewers,
@@ -21,6 +21,8 @@ import {
   markChatViewing,
   pendingEcho,
   resolveActiveId,
+  runningConversationIds,
+  selectionAfterDelete,
   subscribeChatSession,
   turnPollInterval,
   updateChatSession,
@@ -115,9 +117,9 @@ async function runTurn(
       body: JSON.stringify({
         text,
         ...(contextEmailId ? { context: { emailId: contextEmailId } } : {}),
-        // This client renders the clean-up card; without it the API adds a
-        // line telling the user where to confirm (the Mac app).
-        cards: [MAIL_ACTION_CARD],
+        // This client renders the clean-up and calendar change cards; without
+        // them the API adds a line telling the user where to confirm (the Mac app).
+        cards: CHAT_CARDS,
       }),
     });
     updateChatSession({ capTurn: capTurnFrom(turn) });
@@ -196,6 +198,21 @@ export function useAssistantChat(options?: {
 
   const newChat = useCallback(() => updateChatSession({ selection: { kind: "new" } }), []);
 
+  /** Opens an earlier conversation (the Chats list). */
+  const select = useCallback(
+    (id: string) => updateChatSession({ selection: { kind: "id", id }, sendError: false }),
+    [],
+  );
+
+  /** A conversation was deleted from the Chats list: leave it if it is on screen. */
+  const forget = useCallback(
+    (deletedId: string) =>
+      updateChatSession((prev) => ({
+        selection: selectionAfterDelete(prev.selection, activeId, deletedId),
+      })),
+    [activeId],
+  );
+
   /** The cap code an assistant bubble stands for; null renders it as written. */
   const capCodeFor = (message: AssistantChatMessage): DailyCapCode | null =>
     capCodeForMessage(message, session.capTurn);
@@ -206,6 +223,10 @@ export function useAssistantChat(options?: {
     setInput: setChatInput,
     send,
     newChat,
+    select,
+    forget,
+    /** Conversations with a turn running (the Chats list's running dot). */
+    runningIds: runningConversationIds(session.pending, activeId, messagesQuery.data?.turnInFlight),
     pendingText: pendingEcho(session.pending, activeId, messages),
     sendError: session.sendError,
     capCodeFor,

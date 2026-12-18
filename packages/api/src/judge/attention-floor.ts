@@ -109,12 +109,46 @@ export const RECEIPT_SCHEMA_VERSION = "v1" as const;
  * verification at execute time. Body and subject get NFC normalization
  * so composed/decomposed Unicode (Korean, in particular) hashes the same.
  */
+/**
+ * One attached file as a payload hash covers it (COMPOSE_V2 attachments): the
+ * name and type the recipient sees, and the exact bytes (sha256 hex) and their
+ * length. Names are the server's safe form (safeAttachmentFilename) and types
+ * the normalized MIME type, so a device that hashes what it shows gets the
+ * same hex.
+ */
+export interface AttachmentDigest {
+  name: string;
+  type: string;
+  sha256: string;
+  size: number;
+}
+
+/** Attachments as hashed: NFC names, sorted by content then name (order is cosmetic). */
+function canonicalAttachments(list: readonly AttachmentDigest[] | undefined) {
+  if (!list || list.length === 0) return null;
+  return list
+    .map((a) => ({ name: a.name.normalize("NFC"), type: a.type, sha256: a.sha256, size: a.size }))
+    .sort((a, b) =>
+      a.sha256 === b.sha256
+        ? a.name < b.name
+          ? -1
+          : a.name > b.name
+            ? 1
+            : 0
+        : a.sha256 < b.sha256
+          ? -1
+          : 1,
+    );
+}
+
 export function sendEmailPayloadHash(input: {
   to: string;
   subject: string;
   body: string;
   cc?: readonly string[];
   bcc?: readonly string[];
+  /** Files sent with the message (POST /compose); absent or [] = none. */
+  attachments?: readonly AttachmentDigest[];
 }): string {
   const address = (a: string) => a.normalize("NFC").trim().toLowerCase();
   // Cc / Bcc (COMPOSE_V2) join the hash only when a send has them, as sorted
@@ -124,6 +158,9 @@ export function sendEmailPayloadHash(input: {
     list && list.length > 0 ? [...new Set(list.map(address))].sort() : null;
   const cc = extra(input.cc);
   const bcc = extra(input.bcc);
+  // Attachments join like Cc / Bcc: only when a send has them, so every hash
+  // without files stays byte-identical.
+  const attachments = canonicalAttachments(input.attachments);
   const canonical = {
     v: RECEIPT_SCHEMA_VERSION,
     action: "send_email" as const,
@@ -132,6 +169,7 @@ export function sendEmailPayloadHash(input: {
     body: input.body.normalize("NFC"),
     ...(cc ? { cc } : {}),
     ...(bcc ? { bcc } : {}),
+    ...(attachments ? { attachments } : {}),
   };
   return crypto.createHash("sha256").update(JSON.stringify(canonical)).digest("hex");
 }
@@ -162,12 +200,22 @@ export function forwardExternalPayloadHash(input: {
   note?: string;
   cc?: readonly string[];
   bcc?: readonly string[];
+  /**
+   * The original's attachments carried along (EmailAttachment ids of that
+   * mail); absent or [] = none. Which files go is what the user chose; their
+   * bytes come from the mail's own mailbox, never from the request.
+   */
+  attachmentIds?: readonly string[];
 }): string {
   const address = (a: string) => a.normalize("NFC").trim().toLowerCase();
-  // Note, Cc and Bcc join only when present, like send_email's lists: a bare
+  // Note, Cc, Bcc and attachments join only when present, like send_email's lists: a bare
   // { gmailId, to } forward hashes exactly as before they existed.
   const extra = (list: readonly string[] | undefined) =>
     list && list.length > 0 ? [...new Set(list.map(address))].sort() : null;
+  const attachmentIds =
+    input.attachmentIds && input.attachmentIds.length > 0
+      ? [...new Set(input.attachmentIds)].sort()
+      : null;
   const note = input.note?.normalize("NFC") ?? "";
   const cc = extra(input.cc);
   const bcc = extra(input.bcc);
@@ -179,6 +227,7 @@ export function forwardExternalPayloadHash(input: {
     ...(note.trim() ? { note } : {}),
     ...(cc ? { cc } : {}),
     ...(bcc ? { bcc } : {}),
+    ...(attachmentIds ? { attachmentIds } : {}),
   };
   return crypto.createHash("sha256").update(JSON.stringify(canonical)).digest("hex");
 }
