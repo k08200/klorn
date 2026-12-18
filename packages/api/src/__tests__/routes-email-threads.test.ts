@@ -175,9 +175,10 @@ describe("GET /api/email?threads=1", () => {
     expect(page.values).toEqual(expect.arrayContaining(["user-1", 50, 0]));
     expect(page.text).not.toContain("user-1");
     expect(page.text).not.toContain("COUNT(DISTINCT");
-    // Rows are re-read by id, owner-scoped.
+    // Rows are re-read by id, owner-scoped, without the full bodies.
     expect(emailFindMany).toHaveBeenCalledWith({
       where: { userId: "user-1", id: { in: ["e9", "e4"] } },
+      omit: { body: true, htmlBody: true },
     });
     await app.close();
   });
