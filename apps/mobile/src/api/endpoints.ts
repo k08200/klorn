@@ -260,6 +260,13 @@ export function endpoints(api: ApiClient) {
        */
       send: (mail: SendEmailRequest) => api.post<SendMailResponse>("/api/email/send", mail),
       /**
+       * routes/email-mutations.ts POST /compose — a mail with files
+       * (multipart: to, subject, body, linkedInboxAccountId | inReplyToEmailId,
+       * cc / bcc as JSON lists, confirmedHash; `files` parts). The files are in
+       * the hash (sha256 each): 409 when what arrived is not what was shown.
+       */
+      sendWithFiles: (form: FormData) => api.post<SendMailResponse>("/api/email/compose", form),
+      /**
        * routes/email-compose-draft.ts POST /compose-draft (COMPOSE_V2) — an AI
        * draft for a new mail from the user's request. Drafts only, sends nothing.
        */

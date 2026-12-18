@@ -46,6 +46,12 @@ export interface MailMockState {
     inReplyTo?: string;
     /** POST /:id/forward: the mail forwarded (`body` is then the note). */
     forwardOf?: string;
+    /** POST /:id/forward: the original's attachments carried (ids). */
+    forwardIds?: string[];
+    /** POST /compose: the files as they arrived (name, type, size). */
+    files?: Array<{ name: string; type: string; size: number }>;
+    /** The hash the device confirmed, as sent with the request. */
+    confirmedHash?: string;
   }>;
   /** POST /compose-draft: every request, as sent (drafts are never sent mail). */
   aiDrafts: Array<{ intent: string; to?: string; subject?: string; body?: string }>;
@@ -254,6 +260,69 @@ export function mockMailRoute(ctx: MailMockContext): Response | null {
     ).slice(0, limit);
     return json(200, { recipients });
   }
+  if (pathname === "/api/email/compose" && method === "POST") {
+    // routes/email-mutations.ts POST /compose (multipart). The real server
+    // re-hashes what arrived and refuses a confirmedHash that differs (409);
+    // the mock records it so tests can check the device's hash themselves.
+    const form = init.body instanceof FormData ? init.body : null;
+    if (!form) return json(415, { error: "Expected multipart/form-data." });
+    const field = (name: string) => {
+      const v = form.get(name);
+      return typeof v === "string" ? v : undefined;
+    };
+    const to = (field("to") ?? "").trim();
+    const subject = (field("subject") ?? "").trim();
+    const text = field("body") ?? "";
+    if (!to || !subject || !text.trim()) {
+      return json(400, { error: "Missing required fields: to, subject, body" });
+    }
+    const parseList = (raw: string | undefined) => {
+      if (raw === undefined) return [];
+      const v = JSON.parse(raw) as unknown;
+      return Array.isArray(v) ? v.map(String) : [];
+    };
+    const cc = parseList(field("cc"));
+    const bcc = parseList(field("bcc"));
+    const inReplyTo = field("inReplyToEmailId");
+    const confirmedHash = field("confirmedHash");
+    if (flagsOff && (cc.length > 0 || bcc.length > 0 || inReplyTo || confirmedHash)) {
+      return json(400, { error: "This compose option is not available yet." });
+    }
+    const files = form
+      .getAll("files")
+      .filter((v): v is File => typeof v !== "string")
+      .map((f) => ({ name: f.name, type: f.type, size: f.size }));
+    if (files.length > 10) return json(413, { error: "You can attach at most 10 files." });
+    if (files.reduce((sum, f) => sum + f.size, 0) > 25 * 1024 * 1024) {
+      return json(413, { error: "Attachments exceed the 25 MB total limit." });
+    }
+    const account = field("linkedInboxAccountId") ?? null;
+    state.sent.push({
+      to,
+      subject,
+      body: text,
+      ...(account && account !== "primary" ? { from: account } : {}),
+      ...(cc.length > 0 ? { cc } : {}),
+      ...(bcc.length > 0 ? { bcc } : {}),
+      ...(inReplyTo ? { inReplyTo } : {}),
+      files,
+      ...(confirmedHash ? { confirmedHash } : {}),
+    });
+    return json(200, {
+      success: true,
+      messageId: `msg-${state.sent.length}`,
+      threadId: null,
+      attachedCount: files.length,
+      ...(scenario === "sendReceipts"
+        ? {
+            receipt: {
+              ...mockReceipt(state.sent.length, now),
+              payloadHash: confirmedHash ?? mockReceipt(state.sent.length, now).payloadHash,
+            },
+          }
+        : {}),
+    });
+  }
   if (pathname === "/api/email/send" && method === "POST") {
     const body = bodyOf(init);
     if (!body.to || !body.subject || !body.body) {
@@ -332,6 +401,7 @@ export function mockMailRoute(ctx: MailMockContext): Response | null {
         return json(400, { error: "Send to at most 20 recipients at once." });
       }
       const note = typeof body.note === "string" ? body.note : "";
+      const forwardIds = [...new Set(list(body.attachmentIds))];
       const subject = /^\s*(?:fwd?|fw|전달)\s*:/i.test(row.subject)
         ? row.subject
         : `Fwd: ${row.subject}`;
@@ -342,6 +412,8 @@ export function mockMailRoute(ctx: MailMockContext): Response | null {
         forwardOf: row.id,
         ...(cc.length > 0 ? { cc } : {}),
         ...(bcc.length > 0 ? { bcc } : {}),
+        ...(forwardIds.length > 0 ? { forwardIds } : {}),
+        ...(typeof body.confirmedHash === "string" ? { confirmedHash: body.confirmedHash } : {}),
       });
       // The real server refuses a confirmedHash that differs from its own, so
       // a forward that went out always carries the hash the device showed.
@@ -350,7 +422,8 @@ export function mockMailRoute(ctx: MailMockContext): Response | null {
         messageId: `msg-${state.sent.length}`,
         threadId: null,
         subject,
-        omittedAttachments: row.attachments ?? 0,
+        attachedCount: forwardIds.length,
+        omittedAttachments: Math.max(0, (row.attachments ?? 0) - forwardIds.length),
         receipt: {
           ...mockReceipt(state.sent.length, now),
           action: "forward_external",

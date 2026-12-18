@@ -154,14 +154,20 @@ export function sendFailure(
       ? "reader.send.offline"
       : isEntitlementRefusal(err)
         ? PRO_REFUSAL_KEY
-        : status === 409 && mail.kind === "forward"
+        : status === 409
           ? // The server's hash of the request differs from the one confirmed.
-            "mail.forward.changed"
-          : status === 501 && mail.kind !== "reply"
-            ? "reader.send.unsupportedAccount"
-            : status === 404 && mail.kind === "new" && mail.accountId
-              ? "reader.send.accountGone"
-              : "reader.send.failed";
+            mail.kind === "forward"
+            ? "mail.forward.changed"
+            : "mail.attach.changed"
+          : status === 413
+            ? "mail.attach.tooLarge"
+            : status === 415
+              ? "mail.attach.type"
+              : status === 501 && mail.kind !== "reply"
+                ? "reader.send.unsupportedAccount"
+                : status === 404 && mail.kind === "new" && mail.accountId
+                  ? "reader.send.accountGone"
+                  : "reader.send.failed";
   return { unknown: false, message };
 }
 
@@ -298,6 +304,34 @@ export interface SendPayload {
   body: string;
   cc?: readonly string[];
   bcc?: readonly string[];
+  /** Files sent with the mail (POST /compose), as the server hashes them. */
+  attachments?: readonly AttachmentDigest[];
+}
+
+/** One attached file as the payload hash covers it (attachment-digest.ts). */
+export interface AttachmentDigest {
+  name: string;
+  type: string;
+  sha256: string;
+  size: number;
+}
+
+/** Attachments as hashed: NFC names, sorted by content then name (order is cosmetic). */
+function canonicalAttachments(list: readonly AttachmentDigest[] | undefined) {
+  if (!list || list.length === 0) return null;
+  return list
+    .map((a) => ({ name: a.name.normalize("NFC"), type: a.type, sha256: a.sha256, size: a.size }))
+    .sort((a, b) =>
+      a.sha256 === b.sha256
+        ? a.name < b.name
+          ? -1
+          : a.name > b.name
+            ? 1
+            : 0
+        : a.sha256 < b.sha256
+          ? -1
+          : 1,
+    );
 }
 
 const canonicalAddress = (a: string) => a.normalize("NFC").trim().toLowerCase();
@@ -312,6 +346,7 @@ export function sendPayloadCanonical(input: SendPayload): string {
     list && list.length > 0 ? [...new Set(list.map(canonicalAddress))].sort() : null;
   const cc = extra(input.cc);
   const bcc = extra(input.bcc);
+  const attachments = canonicalAttachments(input.attachments);
   return JSON.stringify({
     v: "v1",
     action: "send_email",
@@ -320,6 +355,7 @@ export function sendPayloadCanonical(input: SendPayload): string {
     body: input.body.normalize("NFC"),
     ...(cc ? { cc } : {}),
     ...(bcc ? { bcc } : {}),
+    ...(attachments ? { attachments } : {}),
   });
 }
 
@@ -327,9 +363,128 @@ export async function sendPayloadHash(input: SendPayload): Promise<string> {
   return sha256Hex(sendPayloadCanonical(input));
 }
 
-async function sha256Hex(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+async function sha256Hex(text: string | ArrayBuffer): Promise<string> {
+  const bytes = typeof text === "string" ? new TextEncoder().encode(text) : text;
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// ── Attachments (COMPOSE_V2, stage 2b-3) ────────────────────────────────────
+
+/** The server's caps on one message (routes/email-mutations.ts). */
+export const MAX_ATTACHMENTS = 10;
+export const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
+
+/**
+ * The name a file leaves with: what the server's multipart parser keeps (the
+ * part after the last "/" or "\\", never "." or "..") through its
+ * safeAttachmentFilename (attachment-digest.ts). The form is sent with this
+ * name already, so the server hashes exactly what the device did.
+ */
+export function safeAttachmentName(name: string): string {
+  const cut = Math.max(name.lastIndexOf("/"), name.lastIndexOf("\\"));
+  const base = cut >= 0 ? name.slice(cut + 1) : name;
+  const kept = base === "." || base === ".." ? "" : base;
+  const trimmed = kept.replace(/[\r\n"]/g, "_").trim();
+  return trimmed || "attachment";
+}
+
+/** Lowercase, no parameters, octet-stream when unknown (normalizeAttachmentMime). */
+export function normalizeAttachmentType(raw: string | undefined | null): string {
+  const bare = ((raw || "").split(";")[0] ?? "").trim().toLowerCase();
+  return bare || "application/octet-stream";
+}
+
+const ALLOWED_TYPE_PREFIXES = [
+  "image/",
+  "video/",
+  "audio/",
+  "text/",
+  "font/",
+  "application/vnd.openxmlformats-officedocument.",
+  "application/vnd.oasis.opendocument.",
+];
+const ALLOWED_TYPES = new Set([
+  "application/octet-stream",
+  "application/pdf",
+  "application/json",
+  "application/xml",
+  "application/rtf",
+  "application/msword",
+  "application/vnd.ms-excel",
+  "application/vnd.ms-powerpoint",
+  "application/vnd.ms-outlook",
+  "message/rfc822",
+  "application/zip",
+  "application/gzip",
+  "application/x-tar",
+  "application/x-7z-compressed",
+  "application/x-rar-compressed",
+  "application/vnd.rar",
+  "application/x-bzip2",
+  "application/epub+zip",
+  "application/vnd.apple.pages",
+  "application/vnd.apple.numbers",
+  "application/vnd.apple.keynote",
+  "application/x-iwork-pages-sffpages",
+  "application/x-iwork-numbers-sffnumbers",
+  "application/x-iwork-keynote-sffkey",
+]);
+
+/** The server's attachment type allowlist (email-mutations.ts): executables are refused. */
+export function isSendableType(type: string): boolean {
+  return ALLOWED_TYPES.has(type) || ALLOWED_TYPE_PREFIXES.some((p) => type.startsWith(p));
+}
+
+/** A file picked on the device, digested once as the server will hash it. */
+export interface PickedFile extends AttachmentDigest {
+  /** Stable within the composer (list keys, removal). */
+  key: string;
+  blob: Blob;
+}
+
+export async function pickFile(file: File, key: string): Promise<PickedFile> {
+  const bytes = await file.arrayBuffer();
+  return {
+    key,
+    blob: file,
+    name: safeAttachmentName(file.name),
+    type: normalizeAttachmentType(file.type),
+    size: bytes.byteLength,
+    sha256: await sha256Hex(bytes),
+  };
+}
+
+export type AttachRefusal = "type" | "count" | "size";
+
+/**
+ * Which of `incoming` may join `current` under the server's caps: the first
+ * refusal reason stops the rest, so the list never silently drops a file the
+ * user did not see refused.
+ */
+export function acceptFiles<T extends { type: string; size: number }>(
+  current: readonly { size: number }[],
+  incoming: readonly T[],
+): { accepted: T[]; refused: AttachRefusal | null } {
+  const accepted: T[] = [];
+  let total = current.reduce((sum, f) => sum + f.size, 0);
+  for (const file of incoming) {
+    if (!isSendableType(file.type)) return { accepted, refused: "type" };
+    if (current.length + accepted.length >= MAX_ATTACHMENTS) return { accepted, refused: "count" };
+    if (total + file.size > MAX_ATTACHMENT_BYTES) return { accepted, refused: "size" };
+    total += file.size;
+    accepted.push(file);
+  }
+  return { accepted, refused: null };
+}
+
+/** "512 B", "48 KB", "3.2 MB" — the file size a chip shows. */
+export function fileSizeLabel(bytes: number, locale?: string): string {
+  const fmt = (n: number, digits: number) =>
+    new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(n);
+  if (bytes < 1024) return `${fmt(bytes, 0)} B`;
+  if (bytes < 1024 * 1024) return `${fmt(bytes / 1024, 0)} KB`;
+  return `${fmt(bytes / (1024 * 1024), 1)} MB`;
 }
 
 /** "Fwd: …" once; a subject that already says it is a forward keeps its prefix (mail/forward.ts). */
@@ -345,6 +500,8 @@ export interface ForwardPayload {
   note: string;
   cc?: readonly string[];
   bcc?: readonly string[];
+  /** The original's attachments carried along (their ids); absent or [] = none. */
+  attachmentIds?: readonly string[];
 }
 
 /**
@@ -357,6 +514,10 @@ export function forwardPayloadCanonical(input: ForwardPayload): string {
   const note = input.note.normalize("NFC");
   const cc = extra(input.cc);
   const bcc = extra(input.bcc);
+  const attachmentIds =
+    input.attachmentIds && input.attachmentIds.length > 0
+      ? [...new Set(input.attachmentIds)].sort()
+      : null;
   return JSON.stringify({
     v: "v1",
     action: "forward_external",
@@ -365,6 +526,7 @@ export function forwardPayloadCanonical(input: ForwardPayload): string {
     ...(note.trim() ? { note } : {}),
     ...(cc ? { cc } : {}),
     ...(bcc ? { bcc } : {}),
+    ...(attachmentIds ? { attachmentIds } : {}),
   });
 }
 
