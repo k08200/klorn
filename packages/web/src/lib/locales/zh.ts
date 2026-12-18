@@ -982,6 +982,8 @@ const zh: Record<string, string> = {
   "chat.typeMessage": "问一个决定、来龙去脉，或下一步...",
   "chat.send": "发送",
   "chat.newChat": "新会话",
+  "chat.sessions.title": "会话列表",
+  "chat.sessions.close": "关闭会话列表",
   "chat.suggestion1": "帮我总结未读邮件",
   "chat.suggestion2": "找出老板最近的一封邮件",
   "chat.suggestion3": "我明天的日程是什么？",
