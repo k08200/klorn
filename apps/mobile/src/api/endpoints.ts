@@ -70,6 +70,7 @@ import type {
   SendMailResponse,
   ThreadBriefResponse,
 } from "./wire";
+import { saveBodyOf } from "./wire";
 
 /** The IMAP-connected providers and their route prefixes (routes/imap-connect.ts). */
 export type ImapKind = "naver" | "icloud" | "generic";
@@ -396,7 +397,8 @@ export function endpoints(api: ApiClient) {
        * routes/calendar.ts POST / — the only calendar write besides answering an
        * invitation (`answer`), sent after the user confirms the draft card (Pro-gated: 403 ENTITLEMENT_REQUIRED → Plans).
        */
-      create: (draft: EventDraftWire) => api.post<CalendarEventWire>("/api/calendar", draft),
+      create: (draft: EventDraftWire) =>
+        api.post<CalendarEventWire>("/api/calendar", saveBodyOf(draft)),
       /**
        * routes/calendar-rsvp.ts GET /:id/rsvp — whether the event takes an answer
        * and the user's current one (404 while CALENDAR_RSVP_ENABLED is off).
