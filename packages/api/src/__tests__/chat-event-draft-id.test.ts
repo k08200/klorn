@@ -108,7 +108,7 @@ describe("event draft id", () => {
   it("stores and returns the draft with one minted draftId", async () => {
     conversationFindFirst.mockResolvedValue({ id: "conv-1", userId: "user-1", title: "t" });
     const draft = {
-      title: "Remitly",
+      title: "Rent",
       startTime: "2027-06-01",
       endTime: "2027-06-02",
       allDay: true,
@@ -122,7 +122,7 @@ describe("event draft id", () => {
       method: "POST",
       url: "/api/chat/conversations/conv-1/messages",
       headers: auth(),
-      payload: { text: "6월 1일 Remitly" },
+      payload: { text: "6월 1일 월세" },
     });
     expect(res.statusCode).toBe(200);
     const returned = res.json().eventDraft as Record<string, unknown>;

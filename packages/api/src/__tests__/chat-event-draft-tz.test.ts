@@ -123,10 +123,10 @@ describe("validateEventDraft", () => {
     expect(draft?.startTime).toBe("2027-05-31T17:00:00-07:00");
   });
 
-  it("makes the founder's Remitly request an all-day draft on Jun 1 with a reminder", () => {
+  it("makes a dated, time-less request an all-day draft on Jun 1 with a reminder", () => {
     const draft = validateEventDraft(
       {
-        summary: "Remitly 55달러 보내기",
+        summary: "월세 보내기",
         start_time: "2027-06-01",
         end_time: "2027-06-01",
         all_day: true,
@@ -136,7 +136,7 @@ describe("validateEventDraft", () => {
       LA,
     );
     expect(draft).toEqual({
-      title: "Remitly 55달러 보내기",
+      title: "월세 보내기",
       startTime: "2027-06-01",
       endTime: "2027-06-02",
       timeZone: LA,
@@ -211,7 +211,7 @@ describe("runChatTurn create_event", () => {
     createCompletion
       .mockResolvedValueOnce(
         toolCall("create_event", {
-          summary: "Remitly",
+          summary: "Rent",
           start_time: "2027-06-01",
           end_time: "2027-06-02",
           all_day: true,
@@ -219,7 +219,7 @@ describe("runChatTurn create_event", () => {
         }),
       )
       .mockResolvedValueOnce(text("카드를 확인해 주세요."));
-    const result = await runChatTurn({ userId: "u1", history: [], userText: "6월 1일 Remitly" });
+    const result = await runChatTurn({ userId: "u1", history: [], userText: "6월 1일 월세" });
     expect(result.eventDraft).toMatchObject({
       allDay: true,
       startTime: "2027-06-01",

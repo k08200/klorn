@@ -113,7 +113,7 @@ async function buildApp() {
 
 const DRAFT_ID = "0b6e7d8a-1111-4c3b-9a55-2f1e0c9d7a10";
 const REMITLY = {
-  title: "Remitly 55달러 보내기",
+  title: "월세 보내기",
   startTime: "2027-06-01",
   endTime: "2027-06-02",
   allDay: true,
