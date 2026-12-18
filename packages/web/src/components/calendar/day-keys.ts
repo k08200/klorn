@@ -1,7 +1,7 @@
 /**
  * Which calendar days an event covers (calendar plan 2026-12-18, D1 / R10).
  * Import-free apart from zoned-time, so the api package's vitest pins it
- * (packages/api/src/__tests__/web-calendar-day-keys.test.ts).
+ * (packages/api/src/__tests__/web-calendar-all-day-keys.test.ts).
  *
  * D1 — an all-day event is stored as UTC midnight of its calendar date, with
  * the end at UTC midnight of the EXCLUSIVE end date (Google's convention, what
