@@ -185,6 +185,34 @@ export function createDraftOf(value: unknown): EventDraftWire | null {
   return value as EventDraftWire;
 }
 
+/**
+ * The POST /api/calendar body for a draft: only the fields the save route
+ * reads. A stored chat card also carries the server's `timeZone` (and
+ * `savedEventId` / `savedAt`); `timeZone` is a CALENDAR_V2 field
+ * (routes/calendar-v2-writes.ts V2_FIELDS), so sending the whole card routed a
+ * V2 user's save to the path that ignores `draftId` and the reminder — a second
+ * tap wrote a second event. The web card sends the same allow-list.
+ */
+export function saveBodyOf(draft: EventDraftWire): EventDraftWire {
+  const body: EventDraftWire = {
+    title: draft.title,
+    startTime: draft.startTime,
+    endTime: draft.endTime,
+  };
+  if (typeof draft.location === "string" && draft.location) body.location = draft.location;
+  if (typeof draft.description === "string" && draft.description) {
+    body.description = draft.description;
+  }
+  if (Array.isArray(draft.attendees)) {
+    const attendees = draft.attendees.filter((a): a is string => typeof a === "string");
+    if (attendees.length > 0) body.attendees = attendees;
+  }
+  if (draft.allDay === true) body.allDay = true;
+  if (typeof draft.reminderMinutes === "number") body.reminderMinutes = draft.reminderMinutes;
+  if (typeof draft.draftId === "string" && draft.draftId) body.draftId = draft.draftId;
+  return body;
+}
+
 /** GET /api/chat/conversations (routes/chat-conversations.ts), newest first. */
 export interface ConversationWire {
   id: string;
