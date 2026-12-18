@@ -87,7 +87,6 @@ jobs:
         with:
           # Upload results to Security tab only, no PR comments
           upload: always
-          add-snippets: false
 
   alert:
     name: Alert on audit failure
