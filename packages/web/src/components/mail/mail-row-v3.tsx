@@ -180,7 +180,7 @@ export function MailRowV3(props: MailRowV3Props) {
     <div
       data-testid="mail-row"
       data-row-density={density}
-      className={`group relative flex items-stretch transition-colors duration-120 ease-fluid motion-reduce:transition-none ${
+      className={`group relative flex items-stretch hover:z-10 focus-within:z-20 has-[[aria-expanded=true]]:z-30 transition-colors duration-120 ease-fluid motion-reduce:transition-none ${
         selected
           ? "bg-selected"
           : "hover:bg-hover focus-within:bg-hover [@media(hover:none)]:hover:bg-transparent"
