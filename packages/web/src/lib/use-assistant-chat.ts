@@ -12,7 +12,7 @@ import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-quer
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import type { EventDraft } from "../components/event-draft-card";
 import { apiFetch } from "./api";
-import { MAIL_ACTION_CARD } from "./chat-mail-card";
+import { CHAT_CARDS } from "./chat-cards";
 import {
   baseUserCountOf,
   chatViewers,
@@ -117,9 +117,9 @@ async function runTurn(
       body: JSON.stringify({
         text,
         ...(contextEmailId ? { context: { emailId: contextEmailId } } : {}),
-        // This client renders the clean-up card; without it the API adds a
-        // line telling the user where to confirm (the Mac app).
-        cards: [MAIL_ACTION_CARD],
+        // This client renders the clean-up and calendar change cards; without
+        // them the API adds a line telling the user where to confirm (the Mac app).
+        cards: CHAT_CARDS,
       }),
     });
     updateChatSession({ capTurn: capTurnFrom(turn) });
