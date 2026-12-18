@@ -10,6 +10,21 @@ set -e
 
 cd "$(dirname "$0")/.."
 
+# The migrate steps run while the previous instance of a deploy still holds
+# its pool on Supabase's session pooler (15 clients: old 7 + new 7, see
+# src/db-url.ts). Give them one connection, so they fit in the one client that
+# math leaves, and hand the server its own URL back before exec. An explicit
+# connection_limit in DATABASE_URL is left alone.
+SERVER_DATABASE_URL="$DATABASE_URL"
+if [ -n "$DATABASE_URL" ]; then
+  case "$DATABASE_URL" in
+    *connection_limit=*) ;;
+    *\?*) DATABASE_URL="${DATABASE_URL}&connection_limit=1" ;;
+    *) DATABASE_URL="${DATABASE_URL}?connection_limit=1" ;;
+  esac
+  export DATABASE_URL
+fi
+
 deploy_with_retry() {
   attempt=1
   max_attempts=6
@@ -79,4 +94,6 @@ if ! deploy_with_retry; then
   deploy_with_retry || exit 1
 fi
 
+DATABASE_URL="$SERVER_DATABASE_URL"
+export DATABASE_URL
 exec node dist/index.js
