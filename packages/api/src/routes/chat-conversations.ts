@@ -25,6 +25,7 @@
  * Every caller that uses none of these gets exactly the responses it got before.
  */
 
+import { randomUUID } from "node:crypto";
 import type {
   ChatConversationListResponse,
   ChatDoneEventData,
@@ -845,6 +846,9 @@ async function runAndPersistTurn(input: {
     signal: handle.signal,
   });
   const mailActionDraft = result.mailActionDraft;
+  // The draft's stable id, minted with the message that carries it: POST
+  // /api/calendar saves a draft at most once and marks this stored card saved.
+  const eventDraft = result.eventDraft ? { ...result.eventDraft, draftId: randomUUID() } : null;
 
   // Sends become PENDING PendingActions before the reply is stored, so the
   // reply can carry their ids. They run only via the approve route.
@@ -870,7 +874,7 @@ async function runAndPersistTurn(input: {
         content: reply,
         metadata: {
           source: "chat",
-          ...(result.eventDraft ? { eventDraft: { ...result.eventDraft } } : {}),
+          ...(eventDraft ? { eventDraft } : {}),
           ...(mailActionDraft ? { mailActionDraft: { ...mailActionDraft } } : {}),
           ...(pendingActionIds.length > 0 ? { pendingActionIds } : {}),
           ...(result.sources ? { sources: result.sources } : {}),
@@ -905,7 +909,7 @@ async function runAndPersistTurn(input: {
 
   // The cards the reply carries, for the stream (no-op when steps are off).
   if (input.steps) {
-    if (result.eventDraft) {
+    if (eventDraft) {
       handle.emit({ type: "card", data: { kind: "event", id: messageId ?? "eventDraft" } });
     }
     if (mailActionDraft) {
@@ -923,7 +927,7 @@ async function runAndPersistTurn(input: {
   return {
     reply,
     messageId,
-    eventDraft: result.eventDraft,
+    eventDraft,
     mailActionDraft,
     pendingActionIds,
     sources: result.sources,
