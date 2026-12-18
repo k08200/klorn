@@ -113,16 +113,16 @@ describe("syncLinkedCalendars", () => {
     expect(m.eventsList).toHaveBeenCalledTimes(2);
   });
 
-  it("uses the same window and caps as the primary sync: next 30 days, 100 events, the user's zone", async () => {
+  it("uses the same window and caps as the primary sync: past 60 through next 400 days, paged by 250, the user's zone", async () => {
     await syncLinkedCalendars("u1", NOW);
 
     expect(m.eventsList).toHaveBeenCalledWith({
       calendarId: "primary",
-      timeMin: "2026-09-30T05:00:00.000Z",
-      timeMax: "2026-10-30T05:00:00.000Z",
+      timeMin: "2026-08-01T05:00:00.000Z",
+      timeMax: "2027-11-04T05:00:00.000Z",
       singleEvents: true,
       orderBy: "startTime",
-      maxResults: 100,
+      maxResults: 250,
       timeZone: "Asia/Seoul",
     });
   });

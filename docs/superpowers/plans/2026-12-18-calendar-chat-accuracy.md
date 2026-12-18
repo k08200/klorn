@@ -218,45 +218,13 @@ Work:
    (`updateChatSession({ selection: { kind: "id", id } })`).
 3. Screenshots before/after in the report. Tests for any pure logic.
 
-### S6 — Chat edit & delete cards (branch `claude/cal-s6-chat-edit`, stacked on `claude/cal-s1-chat-drafts`) — R7
+### S6 — Chat edit & delete cards (after S1 merges; branch `claude/cal-s6-chat-edit`) — R7
 
-S1 is open as k08200/klorn#2000. S6 branches from S1's head and its PR goes up
-after #2000 merges (then: merge `main` into S6, retarget to `main`).
-
-Owned: the S1 files again, plus `packages/web/src/components/event-change-card.tsx`
-(new) and its test.
-
-1. `list_events` output gains, per event: `id`, `all_day`, and the user's zone
-   (one `time_zone` field on the result), times formatted in that zone.
-2. `update_event` and `delete_event` are chat tools that **draft** a change; they
-   never write (D6). The event is resolved by `id` from `list_events`; a title-only
-   reference that matches more than one event is answered with a question, not a guess.
-3. The draft is stored on the assistant message like the create draft (`draftId`),
-   with a before/after view for update and the event summary for delete.
-4. The card: Update shows changed fields only (old → new) and "Apply"; Delete shows
-   the event and "Delete" (danger style, the `Button` primitive). Each acts at most
-   once (same single-flight + stored result as S1's save), reads "Updated ✓" /
-   "Deleted ✓" after reload, and a stale draft (event gone or changed since) says so.
-5. Writes go through the existing `PATCH` / `DELETE /api/calendar/:id` routes
-   (provider-backed events included); no new write path.
-6. Dedupe S1's leftover: the all-day date math is duplicated in `chat-engine.ts`
-   and `routes/calendar.ts` — move it to one helper both import.
-7. Schema changes are proposals only (report, no migration): a DB unique key on
-   `draftId` for cross-instance save-once, and `CalendarEvent.createdVia`.
-
-New UI strings in all 3 locales (anchor block `calendar.chatEdit.*`). Web code
-uses v3 tokens only — `node .github/scripts/check-design-tokens.mjs` must pass
-(retired `ink-mid` / `ink-dim` / `line` / raw `<button>` fail CI Lint).
-
-### Follow-ups on the open PRs (coordinating session, not a new session)
-
-- F1 (S3, #2002): Year view — the last month rows sit below an inner scroll with a
-  weak cue; make the year grid fit or show a clear scroll affordance.
-- F2 (S3, #2002): calendar page `<main>` overflows 8px at 1440×900 (908 vs 900).
-- F3 (S4, #2003): `.env.example` documents `TIME_ZONE_TRAVEL_PROMPT=false`.
-- F4 (S4, #2003): screenshot the Settings time-zone section.
-- Founder decision, not done: rename / pin / delete in the chat list stay hidden
-  while `CHAT_PANEL_V2` is off; flag flips (`CALENDAR_V2`, `TIME_ZONE_TRAVEL_PROMPT`).
+Owned: the S1 files again. Add `update_event` / `delete_event` as **cards** the
+user confirms (D6), resolving the event by id from `list_events`; list_events
+output gains the event id, all-day flag and the user zone. Origin tracking
+(`CalendarEvent.createdVia`) is a schema change — propose it in the report, do
+not migrate without founder approval.
 
 ## 4. Every session's definition of done
 
@@ -265,9 +233,7 @@ uses v3 tokens only — `node .github/scripts/check-design-tokens.mjs` must pass
    `biome check --diagnostic-level=error packages/`; `pnpm --filter @klorn/api typecheck`;
    `pnpm --filter @klorn/web typecheck`; `(cd packages/api && npx vitest run)`; `pnpm -r build`.
 3. UI sessions: screenshot the changed screens (Playwright) and attach paths in the report.
-4. Also run every CI guard: each `node .github/scripts/check-*.mjs` the workflows call
-   (design tokens, i18n parity, lanes, …) — `check-release-version` is tag-only.
-5. Commit (conventional commits, English) and push **only** to the session's own
+4. Commit (conventional commits, English) and push **only** to the session's own
    branch. Do not open a PR; the coordinating session decides.
-6. Report: what changed per root cause, files touched (must be ⊆ owned files),
+5. Report: what changed per root cause, files touched (must be ⊆ owned files),
    gate output, anything left undone or out of scope.

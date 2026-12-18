@@ -27,9 +27,20 @@ import {
 import { removeRowsMissingFromWindow } from "./calendar-window-reconcile.js";
 import { handleLinkedCalendarFailure } from "./linked-calendar-failure.js";
 
-export const CALENDAR_SYNC_WINDOW_DAYS = 30;
-/** Per account and per sync; identical for the primary and every linked calendar. */
-export const CALENDAR_SYNC_MAX_RESULTS = 100;
+/**
+ * The synced window: CALENDAR_SYNC_PAST_DAYS back and CALENDAR_SYNC_WINDOW_DAYS
+ * ahead of now, so the calendar's past months and the coming year are rows, not
+ * only the next 30 days (calendar-chat-accuracy plan, R9).
+ */
+export const CALENDAR_SYNC_PAST_DAYS = 60;
+export const CALENDAR_SYNC_WINDOW_DAYS = 400;
+/**
+ * Per account and per sync; identical for the primary and every linked calendar.
+ * A hard cap on the events one listing holds: Google pages up to it, Outlook and
+ * CalDAV read up to it, and a listing that reaches it is incomplete (CalDAV and
+ * Outlook then remove nothing for being absent).
+ */
+export const CALENDAR_SYNC_MAX_RESULTS = 2500;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
@@ -41,10 +52,15 @@ export function readSyncTimezone(userId: string): Promise<string> {
   return getUserTimeZone(userId);
 }
 
-/** The listing every sync asks for: the next 30 days, in the user's zone. */
+/**
+ * The listing every sync asks for: the past 60 days through the next 400, in the
+ * user's zone. The window reconcile (calendar-window-reconcile.ts) removes rows
+ * only inside the listing's own window, which providers build from this query,
+ * so nothing outside it is ever deleted.
+ */
 export function syncQuery(now: Date, userTimezone: string): CalendarListQuery {
   return {
-    timeMin: now.toISOString(),
+    timeMin: new Date(now.getTime() - CALENDAR_SYNC_PAST_DAYS * DAY_MS).toISOString(),
     timeMax: new Date(now.getTime() + CALENDAR_SYNC_WINDOW_DAYS * DAY_MS).toISOString(),
     maxResults: CALENDAR_SYNC_MAX_RESULTS,
     timeZone: userTimezone,

@@ -13,6 +13,7 @@ import { type calendar_v3, google } from "googleapis";
 import {
   type CalendarConflictItem,
   calendarLabelMap,
+  hasExplicitOffset,
   mapGoogleEventTimes,
   selectFreeBusyCalendarIds,
   summarizeConflicts,
@@ -51,14 +52,65 @@ export const CANCELLED_SCAN_PAGE_SIZE = 250;
 export const CANCELLED_SCAN_MAX_PAGES = 4;
 /** One scan page waits at most this long (gaxios timeout), so a hung call cannot hold a sync tick. */
 export const CANCELLED_SCAN_TIMEOUT_MS = 10_000;
+/** Window listing: events per page (Google's default page) ... */
+export const LIST_PAGE_SIZE = 250;
+/** ... and a page bound independent of the cap, so a looping token cannot spin forever. */
+export const LIST_MAX_PAGES = 20;
+
+const DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/;
+/** Exactly UTC midnight: the stored all-day convention (plan D1). */
+const UTC_MIDNIGHT_RE = /^(\d{4}-\d{2}-\d{2})T00:00(?::00(?:\.0+)?)?(?:Z|[+-]00:?00)$/;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** The calendar date (YYYY-MM-DD) an instant falls on in `timeZone`. */
+function localDateIn(instant: Date, timeZone: string): string {
+  // en-CA formats as YYYY-MM-DD.
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(instant);
+}
+
+/**
+ * The calendar date an all-day bound means (calendar-chat-accuracy plan, D2):
+ *   - a date-only string ("2027-06-01") is that date, as is;
+ *   - exactly UTC midnight ("2027-06-01T00:00:00.000Z") is the stored all-day
+ *     convention (D1) - a row read back and written again - so it is its UTC date;
+ *   - a naive ISO (no offset) is a wall clock, so its date is the string's date;
+ *   - any other ISO with an offset is an instant, and its date is the LOCAL date
+ *     in the user's zone - never a UTC slice, which put an LA or KST midnight on
+ *     the wrong day.
+ * Exported for its tests.
+ */
+export function allDayDateOf(value: string, timeZone: string): string {
+  if (DATE_ONLY_RE.test(value)) return value;
+  const midnight = UTC_MIDNIGHT_RE.exec(value);
+  if (midnight) return midnight[1];
+  if (!hasExplicitOffset(value)) return value.slice(0, 10);
+  const instant = new Date(value);
+  if (Number.isNaN(instant.getTime())) return value.slice(0, 10);
+  try {
+    return localDateIn(instant, timeZone);
+  } catch {
+    // An unknown zone: UTC is the least surprising fallback.
+    return localDateIn(instant, "UTC");
+  }
+}
+
+/** The date after `date` (YYYY-MM-DD). */
+function nextDate(date: string): string {
+  return new Date(Date.parse(`${date}T00:00:00Z`) + DAY_MS).toISOString().slice(0, 10);
+}
 
 /**
  * The start/end Google wants for an event. Timed events carry the user's
  * IANA zone so a naive dateTime is read in THEIR wall clock (#676). All-day
- * events are DATES (end exclusive, Google's contract) - the date is read
- * off the string, never off an instant, so "2026-08-01T00:00:00Z" and
- * "2026-08-01T00:00:00+09:00" both mean August 1st. Pure, exported for
- * its tests.
+ * events are DATES (end exclusive, Google's contract), each read by
+ * {@link allDayDateOf}. An end that does not fall after the start (an inclusive
+ * end such as 23:59 of the same day) becomes the next day, so Google never
+ * refuses a zero-length all-day event. Pure, exported for its tests.
  */
 export function googleEventTimes(input: {
   startTime: string;
@@ -67,9 +119,11 @@ export function googleEventTimes(input: {
   timeZone: string;
 }): { start: calendar_v3.Schema$EventDateTime; end: calendar_v3.Schema$EventDateTime } {
   if (input.allDay) {
+    const start = allDayDateOf(input.startTime, input.timeZone);
+    const end = allDayDateOf(input.endTime, input.timeZone);
     return {
-      start: { date: input.startTime.slice(0, 10) },
-      end: { date: input.endTime.slice(0, 10) },
+      start: { date: start },
+      end: { date: end > start ? end : nextDate(start) },
     };
   }
   return {
@@ -199,20 +253,40 @@ function toPersonFreeBusy(
   return { email, blocks, anyBusy: (cal.busy?.length ?? 0) > 0 };
 }
 
+/**
+ * The window's events, at most `query.maxResults`, following Google's
+ * `nextPageToken` until the cap is reached or no page is left. A page asks for
+ * at most LIST_PAGE_SIZE events, so a small listing (the agent's "next N
+ * events") is still the one request it always was. A listing cut at the cap is
+ * logged; it is never mistaken for complete by anything that removes rows (the
+ * Google sync removes rows only on an explicit cancellation, see C2b).
+ */
 async function listEventsVia(
   api: calendar_v3.Calendar,
   query: CalendarListQuery,
 ): Promise<ProviderCalendarEvent[]> {
-  const res = await api.events.list({
-    calendarId: PRIMARY_CALENDAR_ID,
-    timeMin: query.timeMin,
-    ...(query.timeMax ? { timeMax: query.timeMax } : {}),
-    singleEvents: true,
-    orderBy: "startTime",
-    maxResults: query.maxResults,
-    ...(query.timeZone ? { timeZone: query.timeZone } : {}),
-  });
-  return (res.data.items || []).map((item) => toProviderEvent(item, query.timeZone));
+  const cap = Math.max(0, Math.floor(query.maxResults));
+  const items: calendar_v3.Schema$Event[] = [];
+  let pageToken: string | undefined;
+  for (let page = 0; page < LIST_MAX_PAGES && items.length < cap; page += 1) {
+    const res = await api.events.list({
+      calendarId: PRIMARY_CALENDAR_ID,
+      timeMin: query.timeMin,
+      ...(query.timeMax ? { timeMax: query.timeMax } : {}),
+      singleEvents: true,
+      orderBy: "startTime",
+      maxResults: Math.min(cap - items.length, LIST_PAGE_SIZE),
+      ...(query.timeZone ? { timeZone: query.timeZone } : {}),
+      ...(pageToken ? { pageToken } : {}),
+    });
+    items.push(...(res.data.items || []));
+    pageToken = res.data.nextPageToken ?? undefined;
+    if (!pageToken) break;
+  }
+  if (pageToken && items.length >= cap) {
+    console.warn(`[CALENDAR] Google listing stopped at the cap of ${cap} events`);
+  }
+  return items.slice(0, cap).map((item) => toProviderEvent(item, query.timeZone));
 }
 
 interface LatestItem {
