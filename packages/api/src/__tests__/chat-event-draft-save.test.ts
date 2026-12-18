@@ -402,7 +402,7 @@ describe("GET /api/calendar overlap (R11)", () => {
     const start = new Date("2027-06-01T00:00:00.000Z");
     const end = new Date("2027-07-01T00:00:00.000Z");
     expect(where.OR).toEqual([
-      { startTime: { gte: start, lte: end } },
+      { startTime: { gte: start, lt: end } },
       { startTime: { lt: start }, endTime: { gt: start } },
     ]);
     expect(where.startTime).toBeUndefined();
