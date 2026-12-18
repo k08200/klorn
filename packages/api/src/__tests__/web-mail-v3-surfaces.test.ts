@@ -45,8 +45,9 @@ describe("every v3 surface is gated (OFF keeps the v2 Mail as it was)", () => {
     const list = code(read(`${WEB}/app/email/_v2/mail-v2.tsx`));
     expect(list).toMatch(/const v3 = mailV3On\(authUser\);/);
     expect(list).toMatch(/useMailList\(view, v3 && conversations, v3\)/);
+    // DUE_HORIZON (stage SD) adds `due` to the same object; still null with MAIL_V3 off.
     expect(list).toMatch(
-      /v3=\{v3 \? \{ density, chips, contextMenu: rowMenu, drag: rowDrag \} : null\}/,
+      /v3=\{\s*v3\s*\?\s*\{\s*density,\s*chips,\s*contextMenu: rowMenu,\s*drag: rowDrag,\s*due: authUser\?\.dueHorizon === true,?\s*\}\s*:\s*null\s*\}/,
     );
     expect(list).toMatch(/\{v3 \? \(\s*<ComposeV3/);
     expect(list).toMatch(/<ComposeModal open=\{composeOpen\}/);

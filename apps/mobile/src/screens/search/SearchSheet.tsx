@@ -16,6 +16,7 @@ import { useRouter } from "../../router/Router";
 import { Icon } from "../../ui/Icon";
 import { MailGlyph } from "../../ui/MailGlyph";
 import { Sheet } from "../../ui/Sheet";
+import { allDayRange } from "../calendar/model";
 import { senderLabel, splitSender } from "../mail/model";
 import { requestMailSearch } from "../mail/search-request";
 import { eventsMatching, peopleOf, searchable, searchWindow } from "./model";
@@ -27,6 +28,10 @@ import {
   useRecentSearches,
 } from "./recent-searches";
 import "./search.css";
+
+function deviceZone(): string {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
 
 function useDebounced(value: string, ms = 250): string {
   const [v, setV] = useState(value);
@@ -253,11 +258,14 @@ export function SearchSheet({ open, onClose }: { open: boolean; onClose: () => v
             <ul className="search-list">
               {eventHits.map((e) => {
                 const start = new Date(e.startTime);
+                // An all-day event's date is its UTC date (D1), never shifted by the zone.
+                const allDayFirst = e.allDay ? allDayRange(e, deviceZone())?.first : undefined;
                 const day = new Intl.DateTimeFormat(intlTag, {
                   month: "short",
                   day: "numeric",
                   weekday: "short",
-                }).format(start);
+                  ...(allDayFirst ? { timeZone: "UTC" } : {}),
+                }).format(allDayFirst ? new Date(`${allDayFirst}T00:00:00Z`) : start);
                 return (
                   <li key={e.id}>
                     <button

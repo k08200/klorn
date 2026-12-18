@@ -41,6 +41,7 @@ import {
   dayKeyOf,
   dayLong,
   dayOfMonth,
+  eventDayKey,
   eventsOnDay,
   isPast,
   legendOf,
@@ -524,7 +525,7 @@ function EventDetail({
       return null;
     }
   })();
-  const day = dayKeyOf(new Date(event.startTime), zone);
+  const day = eventDayKey(event, zone);
   const other = overlapOf(eventsOnDay(events, day, zone), event.id);
   const conflict = other ? { with: other } : null;
   const start = new Date(event.startTime);
@@ -644,7 +645,7 @@ export function CalendarScreen({ id }: { id?: string }) {
   useEffect(() => {
     if (!id || jumped.current === id || !cached) return;
     jumped.current = id;
-    setSelected(dayKeyOf(new Date(cached.startTime), zone));
+    setSelected(eventDayKey(cached, zone));
   }, [id, cached, zone]);
 
   const offline = events.isError && isApiError(events.error) && events.error.isOffline;
@@ -734,7 +735,7 @@ export function CalendarScreen({ id }: { id?: string }) {
         zone={zone}
         now={now}
         initialDraft={teamDraft}
-        onCreated={(draft) => setSelected(dayKeyOf(new Date(draft.startTime), zone))}
+        onCreated={(draft) => setSelected(eventDayKey(draft, zone))}
       />
       {Array.isArray(teams.data) ? (
         <TeamFreeSheet

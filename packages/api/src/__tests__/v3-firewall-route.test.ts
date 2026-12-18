@@ -42,6 +42,18 @@ const attentionRows = [
   row("vip", "QUEUE", { surfacedAt: ago(2), v3Importance: 1 }),
   row("held", "QUEUE", { surfacedAt: ago(3), v3Importance: 0.4, heldAt: ago(3) }),
   row("urgent", "PUSH", { surfacedAt: ago(0.25), v3Importance: 1 }),
+  // DUE_HORIZON (stage SD): a QUEUE mail with a decided deadline tomorrow.
+  row("dated", "QUEUE", {
+    surfacedAt: ago(4),
+    v3Due: new Date("2026-11-08T08:00:00.000Z"),
+    v3Decision: {
+      basis: "llm",
+      threadTurn: "none",
+      reasons: [
+        { code: "ask_due_soon", evidence: "by Sunday 8am please", params: { askKind: "reply" } },
+      ],
+    },
+  }),
 ];
 const emailRows = attentionRows.map((r) => ({
   id: r.sourceId,
@@ -66,6 +78,8 @@ vi.mock("../db.js", () => ({
       ),
     },
     notification: { count: vi.fn(async () => 1) },
+    attentionFacts: { findMany: vi.fn(async () => []) },
+    commitment: { findMany: vi.fn(async () => []) },
     automationConfig: {
       findUnique: vi.fn(async () => ({ timezone: "UTC", interruptBudget: null })),
     },
@@ -87,7 +101,16 @@ const { firewallRoutes } = await import("../routes/firewall.js");
 
 interface Card {
   id: string;
-  v3?: { rank: number | null; held: boolean; policyVersion: string | null };
+  v3?: {
+    rank: number | null;
+    held: boolean;
+    policyVersion: string | null;
+    due?: string | null;
+    dueBucket?: string | null;
+    dueDays?: number | null;
+    dueEvidence?: string | null;
+    dueSource?: string | null;
+  };
 }
 interface Wire {
   tiers: Record<string, Card[]>;
@@ -115,13 +138,14 @@ afterEach(() => {
   vi.useRealTimers();
   delete process.env.JUDGE_V3_POLICY;
   delete process.env.JUDGE_V3_SHADOW;
+  delete process.env.DUE_HORIZON;
 });
 
 describe("GET /api/inbox/firewall and attention engine v3", () => {
   it("is unchanged for a user not under the policy: newest first, no v3 fields", async () => {
     process.env.JUDGE_V3_POLICY = "true";
     const body = await read();
-    expect(body.tiers.QUEUE.map((c) => c.id)).toEqual(["plain", "vip", "held"]);
+    expect(body.tiers.QUEUE.map((c) => c.id)).toEqual(["plain", "vip", "held", "dated"]);
     expect(body.tiers.QUEUE[0]).not.toHaveProperty("v3");
     expect(body).not.toHaveProperty("interruptBudget");
     // The v3 columns are not even selected.
@@ -134,12 +158,44 @@ describe("GET /api/inbox/firewall and attention engine v3", () => {
     process.env.JUDGE_V3_POLICY = "true";
     process.env.JUDGE_V3_SHADOW = "true";
     const body = await read();
-    expect(body.tiers.QUEUE.map((c) => c.id)).toEqual(["held", "vip", "plain"]);
-    expect(body.tiers.QUEUE.map((c) => c.v3?.rank)).toEqual([1, 2, 3]);
+    // The decided deadline (importance × deadline) lifts "dated" over "plain".
+    expect(body.tiers.QUEUE.map((c) => c.id)).toEqual(["held", "vip", "dated", "plain"]);
+    expect(body.tiers.QUEUE.map((c) => c.v3?.rank)).toEqual([1, 2, 3, 4]);
+    // DUE_HORIZON off (the default): the block has no deadline fields.
+    expect(body.tiers.QUEUE[2]?.v3).not.toHaveProperty("dueBucket");
     expect(body.tiers.QUEUE[0]?.v3?.held).toBe(true);
     expect(body.tiers.PUSH[0]?.v3).toMatchObject({ rank: null, policyVersion: "v3.0" });
     expect(body.interruptBudget).toEqual({ limit: 5, used: 1, day: "2026-11-07" });
     expect(body.queueTotal).toBe(3);
     expect(body.rankedAt).toBe(NOW.toISOString());
+  });
+
+  it("adds the deadline fields under DUE_HORIZON (stage SD, the Mac's D-n chip), order unchanged", async () => {
+    process.env.JUDGE_V3_POLICY = "true";
+    process.env.JUDGE_V3_SHADOW = "true";
+    process.env.DUE_HORIZON = "true";
+    const body = await read();
+    // The same order as with the flag off: SD adds fields, it does not re-sort the Mac.
+    expect(body.tiers.QUEUE.map((c) => c.id)).toEqual(["held", "vip", "dated", "plain"]);
+    const dated = body.tiers.QUEUE.find((c) => c.id === "dated");
+    expect(dated?.v3).toMatchObject({
+      due: "2026-11-08T08:00:00.000Z",
+      dueBucket: "within24h",
+      dueDays: 1,
+      dueEvidence: "by Sunday 8am please",
+      dueSource: "decision",
+    });
+    // A mail with no deadline says so with nulls, never a guessed date.
+    expect(body.tiers.QUEUE.find((c) => c.id === "plain")?.v3).toMatchObject({
+      due: null,
+      dueBucket: null,
+    });
+  });
+
+  it("reads no deadline inputs for a user not under the policy", async () => {
+    process.env.JUDGE_V3_POLICY = "true";
+    process.env.DUE_HORIZON = "true";
+    const body = await read();
+    expect(body.tiers.QUEUE[0]).not.toHaveProperty("v3");
   });
 });
