@@ -36,6 +36,8 @@ export function ChatHistory({
   unseenIds,
   onSelect,
   onNewChat,
+  onDeleted,
+  actions = true,
   searchRef,
 }: {
   activeId: string | null;
@@ -43,6 +45,10 @@ export function ChatHistory({
   unseenIds: readonly string[];
   onSelect: (id: string) => void;
   onNewChat: () => void;
+  /** After a delete succeeds, so a host with its own selection can leave the chat. */
+  onDeleted?: (id: string) => void;
+  /** Rename / Pin / Delete per row (their endpoints need CHAT_PANEL_V2). */
+  actions?: boolean;
   searchRef?: React.RefObject<HTMLInputElement | null>;
 }) {
   const { t } = useT();
@@ -63,7 +69,7 @@ export function ChatHistory({
         <label htmlFor={searchId} className="sr-only">
           {t("chat.history.search")}
         </label>
-        <div className="flex min-h-9 flex-1 items-center gap-2 rounded-control border border-hairline-control bg-surface-panel px-2.5 focus-within:outline-2 focus-within:outline-focus pointer-coarse:min-h-11">
+        <div className="flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-control border border-hairline-control bg-surface-panel px-2.5 focus-within:outline-2 focus-within:outline-focus pointer-coarse:min-h-11">
           <Icon icon={Icons.search} size={16} className="text-ink-3" />
           <input
             id={searchId}
@@ -142,48 +148,50 @@ export function ChatHistory({
                           />
                         )}
                       </button>
-                      <Menu
-                        label={t("chat.history.actions", { title })}
-                        variant="icon"
-                        align="end"
-                        sections={[
-                          {
-                            id: "edit",
-                            items: [
-                              {
-                                id: "rename",
-                                label: t("chat.history.rename"),
-                                onSelect: () => setRenaming(conversation),
-                              },
-                              {
-                                id: "pin",
-                                label: conversation.pinned
-                                  ? t("chat.history.unpin")
-                                  : t("chat.history.pin"),
-                                onSelect: () =>
-                                  patch.mutate({
-                                    id: conversation.id,
-                                    body: { pinned: !conversation.pinned },
-                                  }),
-                              },
-                            ],
-                          },
-                          {
-                            id: "danger",
-                            items: [
-                              {
-                                id: "delete",
-                                label: t("chat.history.delete"),
-                                destructive: true,
-                                disabled: running.has(conversation.id),
-                                onSelect: () => setDeleting(conversation),
-                              },
-                            ],
-                          },
-                        ]}
-                      >
-                        <Icon icon={Icons.more} size={16} />
-                      </Menu>
+                      {actions && (
+                        <Menu
+                          label={t("chat.history.actions", { title })}
+                          variant="icon"
+                          align="end"
+                          sections={[
+                            {
+                              id: "edit",
+                              items: [
+                                {
+                                  id: "rename",
+                                  label: t("chat.history.rename"),
+                                  onSelect: () => setRenaming(conversation),
+                                },
+                                {
+                                  id: "pin",
+                                  label: conversation.pinned
+                                    ? t("chat.history.unpin")
+                                    : t("chat.history.pin"),
+                                  onSelect: () =>
+                                    patch.mutate({
+                                      id: conversation.id,
+                                      body: { pinned: !conversation.pinned },
+                                    }),
+                                },
+                              ],
+                            },
+                            {
+                              id: "danger",
+                              items: [
+                                {
+                                  id: "delete",
+                                  label: t("chat.history.delete"),
+                                  destructive: true,
+                                  disabled: running.has(conversation.id),
+                                  onSelect: () => setDeleting(conversation),
+                                },
+                              ],
+                            },
+                          ]}
+                        >
+                          <Icon icon={Icons.more} size={16} />
+                        </Menu>
+                      )}
                     </li>
                   );
                 })}
@@ -241,7 +249,13 @@ export function ChatHistory({
               loading={remove.isPending}
               onClick={() => {
                 if (!deleting) return;
-                remove.mutate(deleting.id, { onSuccess: () => setDeleting(null) });
+                const id = deleting.id;
+                remove.mutate(id, {
+                  onSuccess: () => {
+                    setDeleting(null);
+                    onDeleted?.(id);
+                  },
+                });
               }}
             >
               {t("chat.history.deleteConfirm")}

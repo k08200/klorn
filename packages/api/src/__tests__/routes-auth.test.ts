@@ -1512,6 +1512,32 @@ describe("GET /api/auth/me", () => {
     await app.close();
   });
 
+  it("reports DUE_HORIZON as user.dueHorizon, cohort-aware, false unless open", async () => {
+    const app = await buildApp();
+    const token = await registerAndGetToken(app, "due-horizon@example.com");
+    const me = async () =>
+      (await app.inject({ method: "GET", url: "/api/auth/me", headers: authHeader(token) })).json()
+        .user as { id: string; dueHorizon: boolean };
+
+    delete process.env.DUE_HORIZON;
+    const { id, dueHorizon } = await me();
+    expect(dueHorizon).toBe(false);
+    try {
+      process.env.DUE_HORIZON = "cohort";
+      process.env.ROLLOUT_COHORT_USER_IDS = "someone-else";
+      expect((await me()).dueHorizon).toBe(false);
+      process.env.ROLLOUT_COHORT_USER_IDS = `someone-else,${id}`;
+      expect((await me()).dueHorizon).toBe(true);
+      process.env.DUE_HORIZON = "true";
+      process.env.ROLLOUT_COHORT_USER_IDS = "";
+      expect((await me()).dueHorizon).toBe(true);
+    } finally {
+      delete process.env.DUE_HORIZON;
+      delete process.env.ROLLOUT_COHORT_USER_IDS;
+    }
+    await app.close();
+  });
+
   it("reports VAULT_EXPORT_ENABLED as user.vaultExport, cohort-aware, false unless open", async () => {
     const app = await buildApp();
     const token = await registerAndGetToken(app, "vault-export@example.com");

@@ -1404,3 +1404,18 @@
 "prefs.density.compact" = "촘촘하게";
 "prefs.density.comfortable" = "여유 있게";
 "menu.mail.undoSend" = "보내기 취소";
+
+/* DUE_HORIZON stage SD: the mail D-n chip and the reader deadline line. */
+"mail.v3.due.chip.overdue" = "마감 지남 · %d일";
+"mail.v3.due.chip.overdueToday" = "마감 지남";
+"mail.v3.due.chip.today" = "오늘 마감";
+"mail.v3.due.chip.dayN" = "D-%d";
+"mail.v3.due.chip.thisWeek" = "D-%d · %@";
+"mail.v3.due.chip.nextWeek" = "다음 주 %@";
+"mail.v3.due.chip.date" = "%d/%d";
+"mail.v3.due.chip.a11y" = "마감: %@, %@";
+"mail.v3.due.reader.title" = "마감";
+"mail.v3.due.reader.quote" = "메일 원문:";
+"mail.v3.due.source.decision" = "Klorn이 이 메일에서 읽은 마감";
+"mail.v3.due.source.ask" = "이 메일의 요청";
+"mail.v3.due.source.commitment" = "이 스레드의 열린 약속";

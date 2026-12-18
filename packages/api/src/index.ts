@@ -616,6 +616,13 @@ try {
       });
   }
 
+  // Hourly sent/received byte counts (EGRESS_METER_ENABLED, default OFF).
+  import("./ops/egress-meter.js")
+    .then(({ startEgressMeter }) => startEgressMeter())
+    .catch((err) => {
+      logDbFailure("[STARTUP] egress meter failed to start", err);
+    });
+
   // Self-ping to prevent Render free tier from sleeping after 15 min inactivity
   const RENDER_URL = process.env.RENDER_EXTERNAL_URL;
   if (RENDER_URL) {

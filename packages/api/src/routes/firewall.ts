@@ -70,6 +70,7 @@ import {
   todayPushCutoff,
 } from "../judge/today-push-window.js";
 import { noteAttentionItemOutcome, noteEmailOutcome } from "../judge/user-outcome.js";
+import { dueInputsFor, isDueHorizonOpenTo, NO_DUE_INPUTS } from "../judge/v3/due-source.js";
 import { FIREWALL_V3_SELECT, firewallV3Row, withV3Lanes } from "../judge/v3/firewall-v3.js";
 import { isJudgeV3PolicyEnabled } from "../judge/v3/flags.js";
 import { v3TodayFields } from "../judge/v3/read-fields.js";
@@ -1088,6 +1089,16 @@ export async function firewallRoutes(app: FastifyInstance) {
         }
       }
 
+      // DUE_HORIZON (stage SD): each mail item's deadline, bucket and quote for
+      // the Mac's D-n chip. Read only for a user under both policies; fail-soft
+      // inside dueInputsFor (no deadline fields rather than a failed list).
+      const dueMailIds =
+        policyUser && isDueHorizonOpenTo(userId)
+          ? dedupedItems
+              .filter((row) => row.source === "EMAIL" && emailById.has(row.sourceId))
+              .map((row) => row.sourceId)
+          : null;
+      const dueInputs = dueMailIds ? await dueInputsFor(userId, dueMailIds) : null;
       const lanes = policyUser
         ? withV3Lanes(tiers, {
             rowOf: (itemId) => firewallV3Row(rowById.get(itemId)),
@@ -1096,6 +1107,18 @@ export async function firewallRoutes(app: FastifyInstance) {
               return (row && emailById.get(row.sourceId)?.receivedAt) ?? row?.createdAt ?? now;
             },
             now,
+            ...(dueInputs
+              ? {
+                  dueOf: (itemId: string) => {
+                    const row = rowById.get(itemId);
+                    if (!row || row.source !== "EMAIL") return undefined;
+                    return {
+                      inputs: dueInputs.byEmail.get(row.sourceId) ?? NO_DUE_INPUTS,
+                      timeZone: dueInputs.timeZone,
+                    };
+                  },
+                }
+              : {}),
           })
         : tiers;
       const today = policyUser ? await v3TodayFields(userId, inbox, now) : {};
