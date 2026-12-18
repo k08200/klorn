@@ -1,0 +1,239 @@
+# Calendar & Chat accuracy — master plan (2026-12-18)
+
+Source of truth for the parallel sessions below. Every session reads this file
+first, stays inside its **owned files**, and stops to report instead of editing
+a file another session owns. Root-cause line numbers are as of `c6e3991`.
+
+## 0. What the user hit (founder report, 2026-12-14 → 12-18)
+
+In Assistant › Chat the user asked: "add *Remitly 55달러 보내기* on 2027-06-01,
+with a reminder". Result:
+
+- The draft card showed `5월 31일 (월) · 08:00–08:00`, then `6월 1일 (화) · 00:00–00:00`.
+- The assistant said it cannot make all-day events, set reminders, delete or edit.
+- The calendar ended up with **3** Remitly events; old cards still show "Save to calendar".
+- Calendar page shows "Gathering calendar context…" and blanks on every month change.
+- Only a month view; the user wants Day / Week / Month / **Year** / Schedule.
+- Time zone must follow where the user is (they live in Los Angeles; the app assumed KST).
+- Chat page: the page keeps scrolling past the end, the thread is squeezed, and
+  there is no way to pick an earlier chat session (only "New chat").
+
+## 1. Root causes (verified in code)
+
+| # | Symptom | Root cause |
+|---|---|---|
+| R1 | Jun 1 became May 31 08:00 (LA) | Chat prompt hard-codes `+09:00` (`api/src/agentcore/chat-engine.ts:162`); `get_current_time` is hard-coded to Asia/Seoul (`api/src/agentcore/tool-executor.ts:644-661`); tool examples use `+09:00` (`api/src/pim/calendar.ts:559-563,598-602`). The chat engine never calls `getUserTimeZone`. |
+| R2 | `08:00–08:00`, `00:00–00:00` | `formatRange` in `web/src/components/event-draft-card.tsx:26-43` formats in the **browser** zone (not `useDisplayTimeZone()`), prints only the start date, has no all-day / multi-day branch. |
+| R3 | No all-day | `create_event` tool schema has no `all_day` (`pim/calendar.ts:551-582`); `validateEventDraft` (`chat-engine.ts:202-227`) keeps only title/start/end/location/attendees; the card POST sends no `allDay`. |
+| R4 | No reminder | No reminder field in the tool, the draft, the card POST, or `POST /api/calendar` (`routes/calendar.ts:345-414` never reads `reminderMinutes`). Provider already supports it (`pim/calendar-providers/google.ts:335-342`). |
+| R5 | Description dropped | `validateEventDraft` drops `description`. |
+| R6 | 3 Remitly events, cards keep saying "Save" | Card saved-state is React state only (`event-draft-card.tsx:77,101-113`); nothing writes "saved" back to `Message.metadata.eventDraft` (`routes/chat-conversations.ts:866-882`); `POST /api/calendar` has no idempotency. Event rows have no origin, so the assistant cannot say where an event came from. |
+| R7 | Cannot delete / edit from chat | `delete_event` is not in `CHAT_TOOL_NAMES` (`chat-engine.ts:55-66`); there is no update tool. REST `PATCH/DELETE /api/calendar/:id` exist. |
+| R8 | Calendar blanks on every navigation | Query key changes per range; while `isLoading` the whole grid is unmounted (`web/src/app/calendar/page.tsx:431-435,504`; `components/calendar/calendar-v2.tsx:522`). No `placeholderData` anywhere. |
+| R9 | Past months / >30 days ahead missing | Sync fetches only `now → now+30d`, max 100 (`api/src/pim/calendar-sync.ts:30-52`). |
+| R10 | All-day events land a day early in LA | Sync stores all-day as `new Date("YYYY-MM-DD")` = UTC midnight (`api/src/google-calendar-time.ts:113-124`), but the web places every event by its instant in the display zone (`web/src/app/calendar/page.tsx` ~225, `components/calendar/time-grid/layout.ts:170-186`). Write side slices `startTime.slice(0,10)` (`google.ts:69-73`), wrong for a UTC ISO string. Klorn-created all-day rows store the raw client instant (`routes/calendar.ts` `insertUserCalendarRow`). |
+| R11 | Multi-day events missing at range start | `GET /api/calendar` filters on `startTime` only (`routes/calendar.ts:218-247`). |
+| R12 | No week/day/year views | Legacy page = month only. Day/3-day/Week/Month/Agenda exist in `CalendarV2` behind `CALENDAR_V2` (off). No Year view anywhere. (The 2026-12 redesign spec cut Year on Mac; the founder now asks for it — this plan follows the founder.) |
+| R13 | Zone not "where I am" | Zone = `AutomationConfig.timezone` (default `Asia/Seoul`), synced from the device zone only in AUTO mode (`web/src/lib/time-zone-sync.ts`). A MANUAL zone never follows travel and nothing tells the user. No geolocation (blocked by Permissions-Policy on purpose). |
+| R14 | Chat sessions not selectable | Hub chat (`web/src/app/chat/chat-view.tsx`, used by `/assistant/chat`) always opens the newest conversation and offers only "New chat". The list exists (`GET /api/chat/conversations`, `web/src/components/assistant/history.tsx`) but is mounted only in the `CHAT_PANEL_V2` panel. |
+| R15 | Chat page scrolls past the end / thread squeezed | Hub section height is `md:h-dvh` (`chat-view.tsx:112`) inside a frame that adds the hub tab row and padding, so the page is taller than the viewport. The squeezed thread in the founder's Windows screenshot is **not yet reproduced** — reproduce first (Playwright at 2000×990 and 1280×800), then fix. |
+
+## 2. Decisions all sessions share
+
+- **D1 — All-day storage convention.** An all-day event is stored as UTC midnight
+  of its calendar date: `startTime = YYYY-MM-DDT00:00:00.000Z`, `endTime` = UTC
+  midnight of the **exclusive** end date (Google's convention). This is what sync
+  already stores. Every writer normalizes to it; every reader places an all-day
+  event by its **UTC date** (`iso.slice(0,10)`), never by the display zone.
+- **D2 — All-day on the wire.** Clients send all-day as date-only strings
+  (`"2027-06-01"`, end `"2027-06-02"`) with `allDay: true`. The server also
+  accepts a full ISO for all-day and uses the **local date in the user's zone**
+  (not a UTC slice).
+- **D3 — The user's zone on the server** is `getUserTimeZone(userId)`
+  (`api/src/user-timezone.ts`). Nothing on the chat path may assume KST.
+- **D4 — Display zone on the web** is `useDisplayTimeZone()`. No
+  `Intl.DateTimeFormat(undefined, …)` without `timeZone` for event times.
+- **D5 — Flags.** Bug fixes ship unflagged. New features ship behind an
+  OFF-by-default flag (CLAUDE.md doctrine). Year view lives inside the existing
+  `CALENDAR_V2` surface. Flag flips are a separate founder decision.
+- **D6 — Real-world writes stay confirm-first.** Chat never writes the calendar
+  itself: create / update / delete are cards the user confirms.
+- **D7 — Location = the device's zone.** "Location-based" means the OS zone
+  (Windows/macOS "set time zone automatically" is location-based). No browser
+  geolocation, no IP lookup.
+
+## 3. Sessions, branches and file ownership
+
+Five sessions run **in parallel**, each on its own branch cut from
+`claude/sleepy-shannon-kf5la7` (which carries this file). Session 6 starts only
+after Session 1 is merged. A file not listed under a session is **read-only**
+for that session; if a session finds it must change one, it stops and reports.
+
+### Locale files (shared, conflict-safe rule)
+
+`packages/web/src/lib/locales/{en,ko}.ts` (and `zh.ts` if a key needs it) are
+edited by several sessions. Each session inserts its new keys **only directly
+below its own anchor key**, as one contiguous block, in every locale file:
+
+| Session | Anchor key (insert the new block on the line after it) | Key prefix |
+|---|---|---|
+| S1 | `"calendar.gathering"` | `chat.eventDraft.*` |
+| S3 | `"calendar.v2.view.agenda"` | `calendar.v2.*` |
+| S4 | `"settings.tz.search"` | `settings.tz.*` |
+| S5 | `"chat.newChat"` | `chat.sessions.*` |
+
+S2 adds no strings. Never reorder or reformat existing lines.
+
+### Tests
+
+New tests go in **new** files named after the session (e.g.
+`packages/api/src/__tests__/chat-event-draft-tz.test.ts`). Edit an existing test
+file only when it tests a file the session owns, and say so in the report.
+
+---
+
+### S1 — Chat event drafts (branch `claude/cal-s1-chat-drafts`) — R1–R6, R11, D1 writes
+
+Owned files:
+- `packages/api/src/agentcore/chat-engine.ts`
+- `packages/api/src/agentcore/tool-executor.ts` (**only** the `get_current_time` case and its tool description)
+- `packages/api/src/pim/calendar.ts` (**only** `CALENDAR_TOOLS` schemas/descriptions)
+- `packages/api/src/routes/calendar.ts` (whole file)
+- `packages/api/src/routes/chat-conversations.ts`
+- `packages/web/src/components/event-draft-card.tsx`
+- locale block under `"calendar.gathering"`
+
+Work:
+1. **User zone in chat.** Resolve `getUserTimeZone(userId)` once per turn; inject a
+   system line "Current time: <ISO with the user's offset> (<IANA zone>), weekday".
+   Replace the `+09:00` rule in the prompt with "use the user's zone and offset
+   from Current time unless the user names another zone". Make `get_current_time`
+   return the user's zone (`time_zone`, `local` ISO with offset, `formatted`,
+   `day_of_week`, `utc`); drop the KST-only fields. Remove `+09:00` from the tool
+   examples. Check the autonomous agent still gets a correct offset (it already
+   reads the user zone; do not edit `autonomous-agent.ts`).
+2. **Tool schema.** `create_event` gains `all_day` (boolean), `reminder_minutes`
+   (integer 0–40320, popup), `description` (string). Prompt: "a date with no
+   time (pay day, birthday, '6월 1일에 넣어줘') is all-day; for all-day pass
+   start_time/end_time as YYYY-MM-DD with an exclusive end date".
+3. **Draft.** `EventDraft` gains `allDay?`, `reminderMinutes?`, `description?`,
+   `timeZone` (the user zone used), and a server-made `draftId` (stable, unique;
+   assigned where the message metadata is written in `chat-conversations.ts`).
+   Validation per D2.
+4. **Card.** `formatRange` → display zone (D4); all-day → "6월 1일 (화) · 종일";
+   multi-day → show both dates; timed same-day → `HH:mm–HH:mm`. Show the reminder
+   ("알림: 하루 전 09:00" / "30분 전") and the zone when it differs from the display
+   zone. POST sends `allDay`, `reminderMinutes`, `description`, `draftId`. Do not
+   send v2 fields (they reroute to `createEventV2`).
+5. **Saved state + no duplicates.** `POST /api/calendar` accepts `draftId`: if an
+   event was already created for that draft, return it (200, `duplicate: true`)
+   instead of creating another; on success write `savedEventId` + `savedAt` into
+   the owning message's `metadata.eventDraft` (verify the message belongs to the
+   user). The card renders "Saved" from `draft.savedEventId` after a reload.
+6. **POST reads `reminderMinutes`** (validate range) and passes it to
+   `createUserCalendarEvent` (already supported downstream).
+7. **D1 in `insertUserCalendarRow`**: all-day rows stored as UTC-midnight dates
+   (covers the legacy and the v2 write path).
+8. **R11**: `GET /api/calendar` returns events that **overlap** the range
+   (`startTime < end AND endTime > start`).
+9. Tests: zone injection (LA user → `-07:00/-08:00`), get_current_time zone,
+   draft validation (all-day, reminder, description), draftId idempotency,
+   saved-state write, overlap query, all-day row normalization.
+
+### S2 — Calendar data accuracy (branch `claude/cal-s2-data`) — R9, R10 (provider side)
+
+Owned files:
+- `packages/api/src/pim/calendar-providers/google.ts`
+- `packages/api/src/google-calendar-time.ts`
+- `packages/api/src/pim/calendar-sync.ts`
+- `packages/api/src/pim/calendar-window-reconcile.ts` (only if the window change needs it)
+
+Work:
+1. `googleEventTimes` all-day: date-only input → as is; full ISO → the local date
+   in `input.timeZone` (D2), never a UTC slice.
+2. `mapGoogleEventTimes` all-day: explicit `Date.UTC(y,m,d)` per D1 (behaviour
+   pinned by a test; no change of stored value for date-only strings).
+3. Sync window: past 60 days → next 400 days, paginate Google `nextPageToken`
+   up to a hard cap (e.g. 2,500 events per account per sync). Make sure
+   `removeRowsMissingFromWindow` uses the same window so nothing outside it is
+   deleted.
+4. Tests for all three.
+
+### S3 — Calendar screen (branch `claude/cal-s3-views`) — R8, R10 (web side), R12
+
+Owned files:
+- `packages/web/src/app/calendar/**`
+- `packages/web/src/components/calendar/**` (new `year-view.tsx` here)
+- locale block under `"calendar.v2.view.agenda"`
+
+Work:
+1. **No blanking (R8):** `placeholderData: keepPreviousData` for the range queries
+   (legacy page + `useCalendarEvents`). Show "Gathering…" only on the very first
+   load; later loads keep the grid and show a small non-blocking progress line.
+2. **All-day placement (D1):** every reader (legacy month, compact month, phone
+   agenda, v2 time grid all-day row, month/agenda list, peek labels) keys all-day
+   events by UTC date. Multi-day all-day events appear on every day they cover.
+3. **Year view (R12):** add `"year"` to `CalendarViewKind`, segment and key `y`
+   (matches Google's `y`/`6`), 12 mini months with busy-day dots, click a day →
+   Day view, ‹ › moves a year, fetch range = the whole year.
+4. **Views:** segment order Day · Week · Month · Year · Schedule (rename the
+   Agenda label to "Schedule"/"일정"); 3-day stays for narrow widths.
+5. Tests in new `web-calendar-*.test.ts` files (view-model year math, all-day keys).
+6. Note: the user sees these views only once `CALENDAR_V2` is on for them
+   (founder can add their id to `ROLLOUT_COHORT_USER_IDS` with `CALENDAR_V2=cohort`).
+
+### S4 — Time zone follows the device (branch `claude/cal-s4-timezone`) — R13, D7
+
+Owned files:
+- `packages/web/src/lib/time-zone.ts`, `lib/time-zone-sync.ts`, `lib/use-time-zone.ts`
+- `packages/web/src/app/settings/_sections/time-zone-picker.tsx`, `use-profile.ts`
+- new `packages/web/src/components/time-zone-prompt.tsx`, mounted from `packages/web/src/components/app-shell.tsx`
+- `packages/api/src/config.ts` and the `/me` flag field in `packages/api/src/routes/auth.ts` (new flag `TIME_ZONE_TRAVEL_PROMPT`, default off)
+- locale block under `"settings.tz.search"`
+
+Work:
+1. Behind `TIME_ZONE_TRAVEL_PROMPT`: when the account is MANUAL and the device
+   zone differs, a dismissible prompt "Your device is on Los Angeles time (PT).
+   Use it?" → [Use device time zone] (switches to Automatic) / [Keep Seoul].
+   Dismissal remembered per device zone.
+2. Settings copy: Automatic explains it follows the device's location-based zone.
+3. Tests for the decision function (pure).
+
+### S5 — Chat page sessions & layout (branch `claude/chat-s5-sessions`) — R14, R15
+
+Owned files:
+- `packages/web/src/app/chat/chat-view.tsx`, `packages/web/src/app/chat/page.tsx`
+- `packages/web/src/app/assistant/chat/page.tsx`
+- `packages/web/src/lib/use-assistant-chat.ts` (and its session store module if separate)
+- `packages/web/src/components/assistant/history.tsx` (only if reuse needs a prop)
+- locale block under `"chat.newChat"`
+
+Work:
+1. **R15 first:** reproduce with Playwright (2000×990, 1280×800, 390×844) on the
+   hub chat; find the exact cause of the extra page scroll and the squeezed
+   thread; fix so the page never scrolls and the thread fills the height.
+2. **R14:** a Chats list beside the thread (≥840px) / a "Chats" sheet (phone),
+   reusing `ChatHistory`: select a session, New chat, rename/pin/delete as the
+   component already supports. Selecting sets the session selection
+   (`updateChatSession({ selection: { kind: "id", id } })`).
+3. Screenshots before/after in the report. Tests for any pure logic.
+
+### S6 — Chat edit & delete cards (after S1 merges; branch `claude/cal-s6-chat-edit`) — R7
+
+Owned: the S1 files again. Add `update_event` / `delete_event` as **cards** the
+user confirms (D6), resolving the event by id from `list_events`; list_events
+output gains the event id, all-day flag and the user zone. Origin tracking
+(`CalendarEvent.createdVia`) is a schema change — propose it in the report, do
+not migrate without founder approval.
+
+## 4. Every session's definition of done
+
+1. Read this file and CLAUDE.md first.
+2. Gate (CLAUDE.md): `pnpm install --frozen-lockfile`; `(cd packages/api && npx prisma generate)`;
+   `biome check --diagnostic-level=error packages/`; `pnpm --filter @klorn/api typecheck`;
+   `pnpm --filter @klorn/web typecheck`; `(cd packages/api && npx vitest run)`; `pnpm -r build`.
+3. UI sessions: screenshot the changed screens (Playwright) and attach paths in the report.
+4. Commit (conventional commits, English) and push **only** to the session's own
+   branch. Do not open a PR; the coordinating session decides.
+5. Report: what changed per root cause, files touched (must be ⊆ owned files),
+   gate output, anything left undone or out of scope.
