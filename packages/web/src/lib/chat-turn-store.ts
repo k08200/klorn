@@ -151,3 +151,33 @@ export function isAwaitingReply(
   }
   return turnInFlight === true;
 }
+
+/**
+ * The conversations a turn is running in, for the Chats list's running dot
+ * (and to keep Delete off them: the server refuses it with 409). This tab's
+ * own turn, plus the thread on screen while the server reports one.
+ */
+export function runningConversationIds(
+  pending: PendingTurn | null,
+  activeId: string | null,
+  activeTurnInFlight: boolean | undefined,
+): string[] {
+  const ids = new Set<string>();
+  if (pending?.conversationId) ids.add(pending.conversationId);
+  if (activeId && activeTurnInFlight === true) ids.add(activeId);
+  return [...ids];
+}
+
+/**
+ * The selection once a conversation is deleted from the Chats list: the
+ * thread on screen was the deleted one → an empty new chat (falling back to
+ * "latest" could land on the deleted row until the list refetches);
+ * otherwise unchanged.
+ */
+export function selectionAfterDelete(
+  selection: ChatSelection,
+  activeId: string | null,
+  deletedId: string,
+): ChatSelection {
+  return activeId === deletedId ? { kind: "new" } : selection;
+}

@@ -62,6 +62,7 @@ import {
   smartActionsOpenTo,
   teamModeEnabled,
   teamsOpenTo,
+  timeZoneTravelPromptOpenTo,
   unifiedHomeEnabled,
   unsubscribeActionsOpenTo,
   vaultExportOpenTo,
@@ -893,6 +894,10 @@ export function authRoutes(app: FastifyInstance) {
           // shows the organization pages only when this is true — the same
           // answer the /api/orgs routes give this user.
           teams: teamsOpenTo(user.id),
+          // Server-driven client flag (TIME_ZONE_TRAVEL_PROMPT, cohort-aware):
+          // the web offers "Use device time zone" to a pinned (MANUAL) account
+          // whose device reports another zone only when this is true.
+          timeZoneTravelPrompt: timeZoneTravelPromptOpenTo(user.id),
           // Server-driven client flag (VAULT_EXPORT_ENABLED, cohort-aware): the
           // web offers "Export as markdown" in Settings only when this is true
           // — the same answer GET /api/user/me/vault/export gives this user.

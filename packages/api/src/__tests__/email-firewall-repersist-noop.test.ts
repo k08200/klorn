@@ -14,10 +14,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const findUnique = vi.hoisted(() => vi.fn());
 const create = vi.hoisted(() => vi.fn());
 const update = vi.hoisted(() => vi.fn());
+const findFirst = vi.hoisted(() => vi.fn());
 
 vi.mock("../db.js", () => ({
   prisma: {
-    emailMessage: { findUnique, create, update },
+    emailMessage: { findUnique, findFirst, create, update },
   },
   db: {},
 }));
@@ -102,6 +103,7 @@ function unchangedEmail(overrides: Record<string, unknown> = {}) {
 
 beforeEach(() => {
   findUnique.mockReset();
+  findFirst.mockReset();
   create.mockReset();
   update.mockReset();
   update.mockResolvedValue({ id: "row-1" });
@@ -178,7 +180,7 @@ describe("persistGmailEmail re-sync of a stored message", () => {
     expect(update).toHaveBeenCalledTimes(3);
   });
 
-  it("reads only the columns it compares, and the stored HTML only when it may fill it", async () => {
+  it("reads only the columns it compares, never the stored HTML", async () => {
     findUnique.mockResolvedValue(stored);
 
     await persistGmailEmail("u1", unchangedEmail(), { linkedInboxAccountId: "lia-1" });
@@ -192,7 +194,48 @@ describe("persistGmailEmail re-sync of a stored message", () => {
     expect(gmailRead.where).toEqual({ userId_gmailId: { userId: "u1", gmailId: "g1" } });
     expect(gmailRead.select).toMatchObject({ id: true, isRead: true, labels: true });
     expect(gmailRead.select).not.toHaveProperty("body");
-    expect(gmailRead.select.htmlBody).toBe(false);
-    expect(imapRead.select.htmlBody).toBe(true);
+    expect(gmailRead.select).not.toHaveProperty("htmlBody");
+    expect(imapRead.select).not.toHaveProperty("htmlBody");
+    // No HTML fetched, so nothing to fill and no presence check.
+    expect(findFirst).not.toHaveBeenCalled();
+  });
+
+  it("asks whether HTML is missing without reading it, once per row that has it", async () => {
+    // An IMAP message's HTML is ~40 KB and the poll re-touches 50 of them every
+    // five minutes: the check selects the id of a row whose HTML is empty.
+    findUnique.mockResolvedValue({ ...stored, id: "row-html" });
+    findFirst.mockResolvedValue(null); // the stored row already has HTML
+
+    for (let pass = 0; pass < 3; pass++) {
+      await persistGmailEmail("u1", unchangedEmail({ htmlBody: "<p>hi</p>" }), {
+        linkedInboxAccountId: "lia-1",
+        refreshBody: true,
+      });
+    }
+
+    expect(findFirst).toHaveBeenCalledTimes(1);
+    expect(findFirst.mock.calls[0][0]).toEqual({
+      where: { id: "row-html", OR: [{ htmlBody: null }, { htmlBody: "" }] },
+      select: { id: true },
+    });
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("fills HTML on a row that has none, and asks again on the next pass until it has", async () => {
+    findUnique.mockResolvedValue({ ...stored, id: "row-bare" });
+    findFirst.mockResolvedValue({ id: "row-bare" });
+
+    await persistGmailEmail("u1", unchangedEmail({ htmlBody: "<p>hi</p>" }), {
+      linkedInboxAccountId: "lia-1",
+      refreshBody: true,
+    });
+    await persistGmailEmail("u1", unchangedEmail({ htmlBody: "<p>hi</p>" }), {
+      linkedInboxAccountId: "lia-1",
+      refreshBody: true,
+    });
+
+    expect(findFirst).toHaveBeenCalledTimes(2);
+    expect(update).toHaveBeenCalledTimes(2);
+    expect(update.mock.calls[0][0].data).toMatchObject({ htmlBody: "<p>hi</p>" });
   });
 });
