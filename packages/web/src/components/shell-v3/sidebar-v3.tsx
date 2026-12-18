@@ -13,7 +13,7 @@ import { Icon, Icons } from "../icons";
 import NotificationBell from "../notification-bell";
 import { Kbd } from "../ui/kbd";
 import AccountChip from "./account-chip";
-import { AssistantToggle } from "./assistant-toggle";
+import { AssistantNavItem } from "./assistant-toggle";
 import { NeedsYouBadge } from "./needs-you-badge";
 
 /** Opens the command palette through its own hotkey entry (Ctrl/⌘+K). */
@@ -35,13 +35,14 @@ function openPalette() {
  *   ● Today            4        ← the one number badge
  *     Mail
  *     Calendar
+ *     Assistant      Ctrl J   ← opens the right panel
  *     (Files)
  *   (flex)
  *   ⚠ Work needs sign-in       ← only while one does
  *   [W N G] 3 accounts
  *   (◯) Kim Y.                 ← Settings · Plan & usage · Admin* · Help · Sign out
  *
- * No Assistant section (it is the right panel), no Approvals / Briefing /
+ * Assistant is a row that toggles the right panel (not a page); no Approvals / Briefing /
  * Activity (Today and the bell), no Admin row (the account menu).
  */
 export default function SidebarV3({ needsYouCount }: { needsYouCount: number | null }) {
@@ -86,7 +87,7 @@ export default function SidebarV3({ needsYouCount }: { needsYouCount: number | n
       aria-label={t("shellV3.nav.sidebar")}
       className="hidden shell-wide:block w-[calc(220px+env(safe-area-inset-left))] lg:w-[calc(240px+env(safe-area-inset-left))] h-dvh shrink-0 sticky top-0"
     >
-      <div className="relative flex h-full flex-col overflow-hidden border-r border-hairline bg-surface-panel/55 backdrop-blur-xl pt-safe pb-safe pl-safe">
+      <div className="relative flex h-full flex-col overflow-hidden bg-surface-shell pt-safe pb-safe pl-safe">
         <div className="flex items-center justify-between gap-1 px-3 py-3">
           <Link
             href={TODAY_HOME}
@@ -98,7 +99,6 @@ export default function SidebarV3({ needsYouCount }: { needsYouCount: number | n
           </Link>
           <div className="flex items-center gap-0.5">
             <NotificationBell userId={user.id} centerV3 needsYouCount={needsYouCount} />
-            <AssistantToggle />
           </div>
         </div>
 
@@ -108,7 +108,7 @@ export default function SidebarV3({ needsYouCount }: { needsYouCount: number | n
             type="button"
             onClick={openPalette}
             data-testid="search-or-ask"
-            className="focus-ring flex min-h-9 w-full items-center gap-2 rounded-control border border-hairline bg-surface-app/60 px-3 text-left text-role-meta text-ink-3 hover:bg-hover pointer-coarse:min-h-11"
+            className="focus-ring flex min-h-9 w-full items-center gap-2 rounded-control border border-hairline bg-surface-panel px-3 text-left text-role-meta text-ink-3 hover:bg-hover pointer-coarse:min-h-11"
           >
             <Icon icon={Icons.search} size={16} />
             <span className="flex-1 truncate">{t("shellV3.searchOrAsk")}</span>
@@ -138,6 +138,9 @@ export default function SidebarV3({ needsYouCount }: { needsYouCount: number | n
                 </li>
               );
             })}
+            <li>
+              <AssistantNavItem />
+            </li>
           </ul>
         </nav>
 
