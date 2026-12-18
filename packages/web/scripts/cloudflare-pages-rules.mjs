@@ -49,9 +49,10 @@ export function withoutKeys(env, keys) {
 }
 
 /**
- * The environment app.klorn.ai is built with: production, default API origin,
- * no Google Picker. Inferred from the CSP it served on 2026-11-12, which
- * connects to https://klorn-api.onrender.com and allows no apis.google.com.
+ * The environment app.klorn.ai is built with: production, default API origin
+ * (https://api.klorn.ai, plus the Render host while Windows builds that call
+ * it are in use), no Google Picker. First inferred from the CSP it served on
+ * 2026-11-12, which allowed no apis.google.com.
  */
 export const PRODUCTION_BUILD_ENV = Object.freeze({
   ...withoutKeys(process.env, BUILD_SWITCHES),

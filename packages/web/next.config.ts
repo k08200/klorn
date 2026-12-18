@@ -1,9 +1,23 @@
 import path from "node:path";
 import type { NextConfig } from "next";
 
+// Production's API is api.klorn.ai, Klorn's own name for it, so the host
+// behind it can change with a DNS record and no client release
+// (docs/deploy/oracle-cloud.md). It replaced the Render host name the web app
+// called before.
+const PRODUCTION_API_URL = "https://api.klorn.ai";
 const apiUrl =
   process.env.NEXT_PUBLIC_API_URL ||
-  (process.env.NODE_ENV === "production" ? "https://klorn-api.onrender.com" : undefined);
+  (process.env.NODE_ENV === "production" ? PRODUCTION_API_URL : undefined);
+
+// Transitional: Windows app builds released before the switch inject a bridge
+// into this page that still calls the Render host directly
+// (apps/desktop-win/src-tauri/src/bridge.rs, API_ORIGIN). Allowed only next to
+// the production default, and removed once Render is retired
+// (docs/deploy/oracle-cloud.md, step 11).
+const LEGACY_API_URL = "https://klorn-api.onrender.com";
+const legacyConnectSrc =
+  apiUrl === PRODUCTION_API_URL ? ` ${LEGACY_API_URL} wss://klorn-api.onrender.com` : "";
 
 // The Google Picker (step D5c of docs/providers/unified-platform-plan.md) is
 // compiled in only when the web is built with NEXT_PUBLIC_GOOGLE_DRIVE_PICKER=on
@@ -15,9 +29,9 @@ const pickerScriptSrc = googleDrivePicker ? " https://apis.google.com" : "";
 const pickerFrameSrc = googleDrivePicker ? " https://docs.google.com" : "";
 
 // MCP OAuth consent (step A7, docs/mcp/oauth-authorization-server.md): the
-// consent page calls the OAuth issuer host, which in production is not the API
+// consent page calls the OAuth issuer host, which need not be the API
 // base above. The browser binding cookie lives on the issuer host and travels
-// only same-site, so the page cannot use the onrender.com base. Compiled in only
+// only same-site, so the page cannot use another site's API base. Compiled in only
 // when NEXT_PUBLIC_MCP_OAUTH_API_URL is set; unset, the policy is byte for byte
 // what it was (scripts/check-csp.mjs pins both). The value is spliced into the
 // policy, so anything but a bare origin fails the build (loopback http only
@@ -52,7 +66,7 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline' https://*.paddle.com",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  `connect-src 'self' ${apiUrl ?? ""} ${apiWsUrl ?? ""}${mcpOAuthConnectSrc} https://*.sentry.io https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.paddle.com`,
+  `connect-src 'self' ${apiUrl ?? ""} ${apiWsUrl ?? ""}${legacyConnectSrc}${mcpOAuthConnectSrc} https://*.sentry.io https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.paddle.com`,
   "media-src 'self'",
   "worker-src 'self'",
   "manifest-src 'self'",

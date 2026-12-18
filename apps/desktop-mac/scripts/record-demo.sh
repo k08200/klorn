@@ -27,7 +27,7 @@ cd "$(dirname "$0")/.."
 
 DURATION="${1:-14}"
 SCREEN_INDEX="${SCREEN_INDEX:-1}"
-API="${KLORN_API_URL:-https://klorn-api.onrender.com}"
+API="${KLORN_API_URL:-https://api.klorn.ai}"
 OUT_DIR="out"
 OUT="$OUT_DIR/klorn-desktop-demo.mp4"
 mkdir -p "$OUT_DIR"

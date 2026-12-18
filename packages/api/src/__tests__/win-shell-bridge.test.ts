@@ -152,7 +152,7 @@ function load(env: Env = {}) {
     version: "0.4.0",
     role: env.role ?? "main",
     appOrigin: "https://app.klorn.ai",
-    apiOrigin: "https://klorn-api.onrender.com",
+    apiOrigin: "https://api.klorn.ai",
     chrome: env.chrome ?? "system",
     trayUpNext: true,
     toastActions: false,
@@ -409,7 +409,7 @@ describe("bridge.js — pure helpers", () => {
 describe("the shell's seams with the web app", () => {
   it("calls the API origin the production page's CSP allows", () => {
     const origin = /pub const API_ORIGIN: &str = "([^"]+)";/.exec(BRIDGE_RS)?.[1];
-    expect(origin).toBe("https://klorn-api.onrender.com");
+    expect(origin).toBe("https://api.klorn.ai");
     expect(readLf("packages/web/next.config.ts")).toContain(`"${origin}"`);
   });
 
