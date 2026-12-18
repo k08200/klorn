@@ -13,16 +13,16 @@ import { useI18n } from "../../i18n/I18nProvider";
 import { hapticSuccess } from "../../platform/haptics";
 import { Icon } from "../../ui/Icon";
 import { PlansLink } from "../../ui/PlansLink";
-import { saveStateAfterFailure, slotDay, slotLabel } from "./model";
+import { allDayLabel, reminderLabel, saveStateAfterFailure, slotLabel } from "./model";
 // The card also renders in the Assistant thread before Calendar has ever
 // loaded its styles (a cold start or a push straight to Assistant).
 import "./calendar.css";
 
 export type SaveState = "idle" | "saving" | "saved" | "paywalled" | "error";
 
-export function useCreateEvent() {
+export function useCreateEvent(initiallySaved = false) {
   const queryClient = useQueryClient();
-  const [state, setState] = useState<SaveState>("idle");
+  const [state, setState] = useState<SaveState>(initiallySaved ? "saved" : "idle");
   const save = async (draft: EventDraftWire): Promise<boolean> => {
     setState("saving");
     try {
@@ -68,7 +68,7 @@ interface DraftSummaryProps {
 export function DraftSummary({ draft, zone }: DraftSummaryProps) {
   const { t, tn, intlTag } = useI18n();
   const when = draft.allDay
-    ? `${slotDay(draft.startTime, intlTag, zone)} · ${t("calendar.allDay")}`
+    ? `${allDayLabel(draft, intlTag, zone)} · ${t("calendar.allDay")}`
     : slotLabel(draft.startTime, draft.endTime, intlTag, zone);
   return (
     <dl className="draft-facts">
@@ -93,6 +93,12 @@ export function DraftSummary({ draft, zone }: DraftSummaryProps) {
           </dd>
         </div>
       ) : null}
+      {typeof draft.reminderMinutes === "number" ? (
+        <div>
+          <dt>{t("calendar.draft.reminder")}</dt>
+          <dd>{reminderLabel(draft.reminderMinutes, draft.allDay === true, t)}</dd>
+        </div>
+      ) : null}
       <div>
         <dt>{t("calendar.draft.calendar")}</dt>
         <dd>{t("calendar.draft.primaryCalendar")}</dd>
@@ -112,7 +118,7 @@ export function EventDraftCard({
   onNavigate?: () => void;
 }) {
   const { t } = useI18n();
-  const { state, save } = useCreateEvent();
+  const { state, save } = useCreateEvent(typeof draft.savedEventId === "string");
   const invites = (draft.attendees?.length ?? 0) > 0;
   return (
     <section className="event-draft" aria-label={t("calendar.draft.label")}>
