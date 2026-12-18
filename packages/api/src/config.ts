@@ -817,6 +817,16 @@ export function teamsLive(): boolean {
 export function teamsOpenTo(userId: string): boolean {
   return featureOpenTo(userId, [TEAMS_FLAG]);
 }
+// Time zone travel prompt (calendar/chat accuracy plan, R13 under D7): when an
+// account pinned a zone (MANUAL) and the device reports another, the web
+// offers "Use device time zone". The zone is the device's own (location-based
+// on the OS) — no geolocation, no IP lookup. Web-only: the server learns
+// nothing new, so the flag's only reader is GET /api/auth/me. OFF by default
+// (repo doctrine); takes the rollout cohort (flagMode above); read per call.
+export const TIME_ZONE_TRAVEL_PROMPT_FLAG = "TIME_ZONE_TRAVEL_PROMPT";
+export function timeZoneTravelPromptOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, [TIME_ZONE_TRAVEL_PROMPT_FLAG]);
+}
 /** The team_availability tool: saved teams (team mode) or organization members. */
 export function teamAvailabilityOpenTo(userId: string): boolean {
   return teamModeEnabled() || teamsOpenTo(userId);

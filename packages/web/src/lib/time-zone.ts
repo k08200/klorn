@@ -94,3 +94,102 @@ export function timeZonePreferenceBody(
   }
   return isValidTimeZone(selection) ? { timezoneMode: "MANUAL", timezone: selection } : null;
 }
+
+/**
+ * TIME_ZONE_TRAVEL_PROMPT (calendar/chat accuracy plan, R13 under D7): an
+ * account pinned to a zone (MANUAL) never follows travel, so when the device
+ * reports another zone the app offers to switch to Automatic. "Where I am" is
+ * the device's zone — the OS sets it from location — never browser
+ * geolocation or an IP lookup.
+ */
+export interface TravelPromptInputs extends TimeZoneInputs {
+  /** The server's /me flag (TIME_ZONE_TRAVEL_PROMPT, cohort-aware). */
+  enabled: boolean;
+  /** Device zones the user already answered "Keep" for, on this device. */
+  dismissedZones?: readonly string[];
+  /** Clock for the offset comparison; tests pin it. */
+  now?: Date;
+}
+
+export type TravelPromptDecision =
+  | { show: false }
+  | { show: true; deviceZone: string; savedZone: string };
+
+/** localStorage key holding the device zones a "Keep" answer was given for. */
+export const TRAVEL_PROMPT_DISMISSED_KEY = "klorn-tz-travel-dismissed";
+
+/** Minutes `zone` is ahead of UTC at `at`, or null for an unusable zone. */
+function zoneOffsetMinutes(zone: string, at: Date): number | null {
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: zone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).formatToParts(at);
+    const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
+    const wall = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"));
+    const minute = Math.floor(at.getTime() / 60_000) * 60_000;
+    return Math.round((wall - minute) / 60_000);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Whether to offer "Use device time zone": the flag is on, the account pinned
+ * a real zone, the device reports a real zone (not a headless UTC alias) that
+ * shows a different clock right now, and the user has not already said Keep
+ * for this device zone. Two names for the same clock (Berlin vs Paris)
+ * do not prompt — nothing on screen would change.
+ */
+export function travelPromptDecision({
+  enabled,
+  mode,
+  savedZone,
+  deviceZone,
+  dismissedZones = [],
+  now = new Date(),
+}: TravelPromptInputs): TravelPromptDecision {
+  if (!enabled || mode !== "MANUAL") return { show: false };
+  if (!isValidTimeZone(savedZone) || !isValidTimeZone(deviceZone)) return { show: false };
+  if (UTC_ALIASES.has(deviceZone) || deviceZone === savedZone) return { show: false };
+  if (dismissedZones.includes(deviceZone)) return { show: false };
+  const deviceOffset = zoneOffsetMinutes(deviceZone, now);
+  if (deviceOffset === null || deviceOffset === zoneOffsetMinutes(savedZone, now)) {
+    return { show: false };
+  }
+  return { show: true, deviceZone, savedZone };
+}
+
+/** The stored "Keep" answers; junk or blocked storage reads as none. */
+export function parseDismissedZones(raw: string | null): string[] {
+  if (!raw) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((z): z is string => isValidTimeZone(z)) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** The list after a "Keep" for `deviceZone`: deduplicated, newest last, capped. */
+export function addDismissedZone(existing: readonly string[], deviceZone: string): string[] {
+  return [...existing.filter((z) => z !== deviceZone), deviceZone].slice(-20);
+}
+
+/**
+ * The short place name for a zone: the city of a "Korea — Seoul" style
+ * label when one exists, else the zone's last segment ("Los Angeles").
+ */
+export function zonePlaceName(zone: string, label?: string | null): string {
+  if (label) {
+    const dash = label.lastIndexOf(" — ");
+    return dash >= 0 ? label.slice(dash + 3) : label;
+  }
+  const last = zone.split("/").pop() ?? zone;
+  return last.replace(/_/g, " ");
+}
