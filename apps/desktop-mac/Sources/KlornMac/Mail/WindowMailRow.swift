@@ -277,6 +277,8 @@ struct WindowMailRow: View {
             relativeDays: Theme.isRenderingOffscreen)
         let v3 = model.mailV3On
         let density: MailV3Rules.Density? = v3 ? model.mailV3.density : nil
+        // DUE_HORIZON: the D-n chip on v3 rows that carry a deadline bucket.
+        let due = MailDueRules.isOn(mailV3: v3, flags: model.clientFlags) ? MailDueRules.chip(item.v3) : nil
         // A real Button (role, keyboard, focus), as in the bar's row.
         Button { actions.onSelect(item) } label: {
             Group {
@@ -286,7 +288,7 @@ struct WindowMailRow: View {
                         chip: MailV3Rules.accountChip(
                             accountId: item.email?.source?.accountId, address: item.email?.source?.label,
                             inboxes: model.inboxes),
-                        density: density)
+                        density: density, due: due)
                 } else {
                     WindowRowBody(content: content)
                 }
@@ -297,7 +299,8 @@ struct WindowMailRow: View {
         .buttonStyle(.plain)
         .focused($focused)
         .accessibilityLabel(
-            WindowRowRules.a11yLabel(content, lead: WindowRowRules.listLead(content)))
+            [WindowRowRules.a11yLabel(content, lead: WindowRowRules.listLead(content)), due?.a11y]
+                .compactMap { $0 }.joined(separator: ", "))
         .accessibilityAddTraits(selected ? .isSelected : [])
         // Compact hides the lane reason; the tooltip keeps it (§7.1).
         .modifier(MailV3ReasonTip(reason: v3 ? content.reason : nil))

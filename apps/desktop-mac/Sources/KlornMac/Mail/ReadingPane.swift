@@ -187,6 +187,11 @@ struct ReadingPane: View {
             .padding(m.inset)
             Divider().overlay(Theme.line)
             klornBand(email)
+            // DUE_HORIZON: the deadline line and its quote, over the Brief.
+            if let item, !replying, MailDueRules.isOn(mailV3: model.mailV3On, flags: model.clientFlags),
+               let line = MailDueRules.line(item.v3) {
+                MailDueReaderLine(line: line)
+            }
             if let item, !replying {
                 if model.mailV3On {
                     // Mail v3: the Brief's suggestions fill the composer (§7.3).

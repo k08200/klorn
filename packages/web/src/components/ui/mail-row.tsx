@@ -93,6 +93,8 @@ export interface MailRowProps {
   why?: MailRowWhy | null;
   /** brief: always-visible actions on a touch screen (hover: none). */
   touchActions?: ReactNode;
+  /** DUE_HORIZON: the D-n chip (components/mail/due-chip.tsx), after the lane chip. */
+  due?: ReactNode;
   className?: string;
 }
 
@@ -172,6 +174,7 @@ function MetaLine(props: MailRowProps) {
           {tierPending}
         </span>
       )}
+      {props.due}
       {hasAttachment && (
         <>
           <PaperclipGlyph />
@@ -236,6 +239,7 @@ function BriefMeta(props: MailRowProps) {
           {tierPending}
         </span>
       )}
+      {props.due}
       {hasAttachment && (
         <>
           <PaperclipGlyph />

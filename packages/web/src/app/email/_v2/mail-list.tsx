@@ -36,6 +36,8 @@
 
 import type { EmailListItem, EmailThreadRow, LiveTier } from "@klorn/contract";
 import { useEffect, useRef, useState } from "react";
+import { DueChipView } from "../../../components/mail/due-chip";
+import { dueChipFor } from "../../../components/mail/due-chip-model";
 import { MailRowV3 } from "../../../components/mail/mail-row-v3";
 import {
   type AccountChipInfo,
@@ -138,6 +140,8 @@ export interface RowsV3 {
   contextMenu?: ((email: EmailListItem) => RowMenu) | null;
   /** W6: the row is a drag source for the lane switcher; absent = not draggable. */
   drag?: ((email: EmailListItem) => RowDragProps) | null;
+  /** DUE_HORIZON (`user.dueHorizon`): a row with a deadline bucket shows its D-n chip. */
+  due?: boolean;
 }
 
 interface RowPickProps {
@@ -486,6 +490,9 @@ function MailRowItem(props: MailRowItemProps) {
       : null;
   const drag = props.readOnly ? null : (props.v3?.drag?.(email) ?? null);
   const menu = props.v3?.contextMenu?.(email) ?? null;
+  // DUE_HORIZON: only rows with a deadline bucket (the server sends none while it is off).
+  const dueChip = props.v3?.due ? dueChipFor(email.v3, t, time.locale, time.timeZone) : null;
+  const due = dueChip ? <DueChipView chip={dueChip} /> : undefined;
   const row = (
     <SwipeRow
       disabled={selecting || props.busy}
@@ -515,6 +522,7 @@ function MailRowItem(props: MailRowItemProps) {
           tier={rowLane(view, email.tier)}
           tierPending={email.tier === null ? t("mailV2.row.sorting") : undefined}
           account={chip}
+          due={due}
           unread={!email.isRead}
           hasAttachment={email.attachmentCount > 0}
           selected={cursor}
@@ -563,6 +571,7 @@ function MailRowItem(props: MailRowItemProps) {
               ? { provider: account.provider, nickname: chip?.short ?? account.nickname }
               : null
           }
+          due={due}
           unread={!email.isRead}
           hasAttachment={email.attachmentCount > 0}
           selected={cursor}

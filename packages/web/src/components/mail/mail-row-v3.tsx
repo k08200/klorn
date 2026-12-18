@@ -46,6 +46,8 @@ export interface MailRowV3Props {
   tierPending?: string;
   /** Shown from two connected accounts (showsAccountChip). */
   account?: AccountChipInfo | null;
+  /** DUE_HORIZON: the D-n chip (due-chip.tsx), after the lane chip; absent = none. */
+  due?: ReactNode;
   unread?: boolean;
   hasAttachment?: boolean;
   threadCount?: number;
@@ -115,6 +117,7 @@ export function MailRowV3(props: MailRowV3Props) {
           {props.tierPending}
         </span>
       )}
+      {props.due}
     </>
   );
   const trailing = (

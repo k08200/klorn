@@ -31,6 +31,8 @@ import type { LiveTier } from "@klorn/contract";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
+import { ReaderDueLine } from "../../../../components/mail/due-chip";
+import { dueLineFor } from "../../../../components/mail/due-chip-model";
 import { MailBrief } from "../../../../components/mail/mail-brief";
 import MailHtmlBody from "../../../../components/mail-html-body";
 import { useToast } from "../../../../components/toast";
@@ -125,6 +127,8 @@ export interface ReaderV3 {
   onUseReply: (text: string) => void;
   /** B4: hand this mail to the Assistant panel; null = the panel cannot take it. */
   onAskAbout?: (() => void) | null;
+  /** DUE_HORIZON (`user.dueHorizon`): the deadline line and its quote, when the mail has one. */
+  due?: boolean;
 }
 
 interface TopBarProps extends ReaderV2Props {
@@ -296,6 +300,7 @@ export function ReaderV2(props: ReaderV2Props) {
   // it in the new mail's lane and neighbours.
   const current = email && (email.id === emailId || email.gmailId === emailId) ? email : null;
   const tier = reader.context?.tier ?? null;
+  const dueLine = props.v3?.due ? dueLineFor(reader.context?.v3, t, locale, timeZone) : null;
   const senderLabel = useSenderLabelCorrection(emailId, reader);
   const composerMode = useComposerMode();
   const [replyOpen, setReplyOpen] = useState(false);
@@ -440,6 +445,13 @@ export function ReaderV2(props: ReaderV2Props) {
             />
           </ReaderMenu>
           <ReaderActionsRow {...actions} />
+          {dueLine && (
+            <ReaderDueLine
+              line={dueLine}
+              title={t("mailV3.due.reader.title")}
+              quoteLabel={t("mailV3.due.reader.quote")}
+            />
+          )}
           {props.v3 && (
             <MailBrief
               emailId={current.id}

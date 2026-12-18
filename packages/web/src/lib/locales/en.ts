@@ -4419,6 +4419,20 @@ const en: Record<string, string> = {
   "today.dueSoon.notice.undone": "“{title}” is back on your list.",
   "today.dueSoon.notice.handledError": "Couldn't mark “{title}” as handled. Try again.",
   "today.dueSoon.notice.undoError": "Couldn't undo “{title}”. It may be too late to undo.",
+  // DUE_HORIZON stage SD: the mail D-n chip and the reader deadline line.
+  "mailV3.due.chip.overdue": "Overdue · {days}d",
+  "mailV3.due.chip.overdueToday": "Overdue",
+  "mailV3.due.chip.today": "Due today",
+  "mailV3.due.chip.dayN": "D-{days}",
+  "mailV3.due.chip.thisWeek": "D-{days} · {weekday}",
+  "mailV3.due.chip.nextWeek": "Next {weekday}",
+  "mailV3.due.chip.date": "{month}/{day}",
+  "mailV3.due.chip.aria": "Deadline: {label}, {when}",
+  "mailV3.due.reader.title": "Deadline",
+  "mailV3.due.reader.quote": "In the mail:",
+  "mailV3.due.source.decision": "read from this mail by Klorn",
+  "mailV3.due.source.ask": "asked in this mail",
+  "mailV3.due.source.commitment": "an open commitment in this thread",
 };
 
 export default en;

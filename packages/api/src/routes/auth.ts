@@ -75,6 +75,7 @@ import {
   googleDriveRoutesEnabled,
 } from "../drive/drive-scope.js";
 import { DRIVE_LINK_STATE_MARKER } from "../drive/providers/google-auth.js";
+import { isDueHorizonOpenTo } from "../judge/v3/due-source.js";
 import { kakaoImportWayOut } from "../kakao-import/store.js";
 import { sendPasswordResetEmail, sendVerificationEmail } from "../mail/email.js";
 import { boundedFromValue, extractEmailAddress } from "../mail/email-address.js";
@@ -885,6 +886,10 @@ export function authRoutes(app: FastifyInstance) {
           // Today's "Due soon" group only when this is true — the same answer
           // the /api/commitments/due-soon routes give this user.
           dueDigest: dueDigestOpenTo(user.id),
+          // Server-driven client flag (DUE_HORIZON, cohort-aware): with MAIL_V3 the
+          // web and the Mac show each mail's D-n chip and the reader's deadline
+          // line — the same answer that adds the deadline fields to the v3 blocks.
+          dueHorizon: isDueHorizonOpenTo(user.id),
           // Server-driven client flag (TEAMS_ENABLED, cohort-aware): the web
           // shows the organization pages only when this is true — the same
           // answer the /api/orgs routes give this user.

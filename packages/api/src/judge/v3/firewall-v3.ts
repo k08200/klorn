@@ -8,7 +8,13 @@
 
 import type { FirewallItem, Tier } from "@klorn/contract";
 import { IMPORTANCE_PRIOR } from "./importance.js";
-import { isShownHeld, toV3ItemRow, type V3ItemRow, v3ItemWire } from "./item-wire.js";
+import {
+  type DueWireInputs,
+  isShownHeld,
+  toV3ItemRow,
+  type V3ItemRow,
+  v3ItemWire,
+} from "./item-wire.js";
 import { rankQueue } from "./ranking.js";
 
 /** The stored columns per item the ranking and the block read. */
@@ -48,6 +54,12 @@ export interface FirewallV3Input {
   /** The mail's received time, else the item's createdAt (no mail behind it). */
   receivedAtOf: (itemId: string) => Date;
   now: Date;
+  /**
+   * DUE_HORIZON (deadline plan stage SD, the Mac's D-n chip): the item's
+   * deadline inputs; absent (the flag off) leaves the block as it was. Adds
+   * fields only: the lanes and the QUEUE order are not changed here.
+   */
+  dueOf?: (itemId: string) => DueWireInputs | undefined;
 }
 
 export function withV3Lanes(
@@ -69,14 +81,18 @@ export function withV3Lanes(
     }),
     input.now,
   ).map((ranked) => ranked.item);
-  const block = (item: FirewallItem, rank: number | null): FirewallItem => ({
-    ...item,
-    v3: v3ItemWire(input.rowOf(item.id) ?? toV3ItemRow({ tier: item.tier }), {
-      rank,
-      subject: item.email?.subject ?? null,
-      now: input.now,
-    }),
-  });
+  const block = (item: FirewallItem, rank: number | null): FirewallItem => {
+    const due = input.dueOf?.(item.id);
+    return {
+      ...item,
+      v3: v3ItemWire(input.rowOf(item.id) ?? toV3ItemRow({ tier: item.tier }), {
+        rank,
+        subject: item.email?.subject ?? null,
+        now: input.now,
+        ...(due ? { due } : {}),
+      }),
+    };
+  };
   const lanes = Object.fromEntries(
     (Object.keys(tiers) as Tier[]).map((tier) => [
       tier,
