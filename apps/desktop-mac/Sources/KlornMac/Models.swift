@@ -274,6 +274,47 @@ struct FirewallItem: Codable, Sendable, Identifiable, Hashable {
     let email: EmailContext?
     let href: String?
     let hashStale: Bool?
+    /// The deadline fields of the item's `v3` block (DUE_HORIZON); nil when
+    /// the server sent none. Decoded leniently: a bad value never drops the row.
+    var v3: MailDueBlock? = nil
+}
+
+/// DUE_HORIZON (deadline plan stage SD): the deadline fields of a v3 block
+/// (packages/contract attention-v3.ts V3ItemBlock). The server picks the
+/// bucket and the day count in the user's zone; `MailDueRules` words them.
+struct MailDueBlock: Codable, Sendable, Hashable {
+    let due: String?
+    let dueBucket: String?
+    let dueDays: Int?
+    let dueEvidence: String?
+    let dueSource: String?
+
+    init(
+        due: String? = nil, dueBucket: String? = nil, dueDays: Int? = nil,
+        dueEvidence: String? = nil, dueSource: String? = nil
+    ) {
+        self.due = due
+        self.dueBucket = dueBucket
+        self.dueDays = dueDays
+        self.dueEvidence = dueEvidence
+        self.dueSource = dueSource
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try? decoder.container(keyedBy: CodingKeys.self)
+        func text(_ key: CodingKeys) -> String? {
+            (try? c?.decodeIfPresent(String.self, forKey: key)) ?? nil
+        }
+        due = text(.due)
+        dueBucket = text(.dueBucket)
+        dueDays = (try? c?.decodeIfPresent(Int.self, forKey: .dueDays)) ?? nil
+        dueEvidence = text(.dueEvidence)
+        dueSource = text(.dueSource)
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case due, dueBucket, dueDays, dueEvidence, dueSource
+    }
 }
 
 /// Per-tier open counts (the daily receipt header). The v2 lanes decode as
@@ -368,7 +409,7 @@ struct FirewallResponse: Codable, Sendable {
             id: item.id, source: item.source, sourceId: item.sourceId, type: item.type,
             title: item.title, tier: tier, tierReason: item.tierReason,
             priority: item.priority, surfacedAt: item.surfacedAt, email: item.email,
-            href: item.href, hashStale: item.hashStale)
+            href: item.href, hashStale: item.hashStale, v3: item.v3)
         var newTiers = tiers
         newTiers[item.tier.rawValue] = (tiers[item.tier.rawValue] ?? []).filter { $0.id != id }
         newTiers[tier.rawValue] = [moved] + (tiers[tier.rawValue] ?? [])

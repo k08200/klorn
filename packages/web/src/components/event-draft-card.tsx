@@ -14,8 +14,10 @@ import { useT } from "../lib/i18n";
 import { queryKeys } from "../lib/query-keys";
 import { captureClientError } from "../lib/sentry";
 import { useDisplayTimeZone } from "../lib/use-time-zone";
+import EventChangeCard, { type EventChangeDraft } from "./event-change-card";
 
-export interface EventDraft {
+/** A new event the assistant drafted (create_event). */
+export interface EventCreateDraft {
   title: string;
   /** Timed: ISO 8601 with an offset. All-day: YYYY-MM-DD. */
   startTime: string;
@@ -35,6 +37,17 @@ export interface EventDraft {
   /** Set once saved, so a reloaded card still reads "Saved". */
   savedEventId?: string;
   savedAt?: string;
+}
+
+/**
+ * The calendar card a chat message carries (`metadata.eventDraft`): a new
+ * event, or an edit / delete of an existing one (`kind`, S6).
+ */
+export type EventDraft = EventCreateDraft | EventChangeDraft;
+
+function isChangeDraft(draft: EventDraft): draft is EventChangeDraft {
+  const kind = (draft as { kind?: unknown }).kind;
+  return kind === "update" || kind === "delete";
 }
 
 type Translate = (key: string, vars?: Record<string, string>) => string;
@@ -70,7 +83,7 @@ function dateKeyInZone(date: Date, timeZone: string): string {
  * "Jun 1 (Tue) – Jun 3 (Thu) · All day" (the stored end date is exclusive).
  */
 export function formatDraftRange(
-  draft: Pick<EventDraft, "startTime" | "endTime" | "allDay">,
+  draft: Pick<EventCreateDraft, "startTime" | "endTime" | "allDay">,
   timeZone: string,
   allDayLabel: string,
   locale?: string,
@@ -245,6 +258,11 @@ export function EventConfirmFrame({
 }
 
 export default function EventDraftCard({ draft }: { draft: EventDraft }) {
+  if (isChangeDraft(draft)) return <EventChangeCard draft={draft} />;
+  return <EventCreateCard draft={draft} />;
+}
+
+function EventCreateCard({ draft }: { draft: EventCreateDraft }) {
   const queryClient = useQueryClient();
   const { t, locale } = useT();
   const displayZone = useDisplayTimeZone();

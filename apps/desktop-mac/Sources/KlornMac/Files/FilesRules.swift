@@ -30,11 +30,15 @@ struct ClientFlags: Equatable, Sendable, Decodable {
     var shellV3 = false
     /// `user.mailV3` (MAIL_V3, mail.md M1–M6): the redesigned Mail. Off: today's Mail.
     var mailV3 = false
+    /// `user.dueHorizon` (DUE_HORIZON, deadline plan stage SD): with Mail v3 the
+    /// rows show their D-n chip and the reader its deadline line. Off: no change.
+    var dueHorizon = false
 
     init(
         files: Bool = false, teamMode: Bool = false, mailCleanup: Bool = false,
         mailSpamActions: Bool = false, senderBlock: Bool = false, unsubscribeActions: Bool = false,
-        chatMailActions: Bool = false, shellV3: Bool = false, mailV3: Bool = false
+        chatMailActions: Bool = false, shellV3: Bool = false, mailV3: Bool = false,
+        dueHorizon: Bool = false
     ) {
         self.files = files
         self.teamMode = teamMode
@@ -45,6 +49,7 @@ struct ClientFlags: Equatable, Sendable, Decodable {
         self.chatMailActions = chatMailActions
         self.shellV3 = shellV3
         self.mailV3 = mailV3
+        self.dueHorizon = dueHorizon
     }
 
     init(from decoder: Decoder) throws {
@@ -60,16 +65,18 @@ struct ClientFlags: Equatable, Sendable, Decodable {
         chatMailActions = flag(.chatMailActions)
         shellV3 = flag(.shellV3)
         mailV3 = flag(.mailV3)
+        dueHorizon = flag(.dueHorizon)
     }
 
     /// The same flags with the mail clean-up ones (chat cards included) off:
     /// what a new account starts with until its own `/me` answers.
     func withoutMailCleanup() -> ClientFlags {
-        ClientFlags(files: files, teamMode: teamMode, shellV3: shellV3, mailV3: mailV3)
+        ClientFlags(files: files, teamMode: teamMode, shellV3: shellV3, mailV3: mailV3, dueHorizon: dueHorizon)
     }
 
     private enum CodingKeys: String, CodingKey {
-        case files, teamMode, mailCleanup, mailSpamActions, senderBlock, unsubscribeActions, chatMailActions, shellV3, mailV3
+        case files, teamMode, mailCleanup, mailSpamActions, senderBlock, unsubscribeActions, chatMailActions, shellV3, mailV3,
+            dueHorizon
     }
 }
 

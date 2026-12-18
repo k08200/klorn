@@ -135,7 +135,14 @@ describe("runChatTurn", () => {
     expect(names).toContain("get_current_time");
     expect(names).not.toContain("send_email");
     expect(names).not.toContain("mark_read");
-    expect(names).not.toContain("delete_event");
+    // delete_event / update_event are chat's own card tools (S6), never the
+    // executor's delete: their definitions say nothing is changed until the tap.
+    for (const name of ["delete_event", "update_event"]) {
+      const tool = params.tools.find((t) => t.function.name === name) as
+        | { function: { description: string } }
+        | undefined;
+      expect(tool?.function.description).toMatch(/card the user confirms/);
+    }
     expect(names).not.toContain("remember");
     expect(names).not.toContain("calculate");
   });

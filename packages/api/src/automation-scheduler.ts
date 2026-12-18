@@ -46,6 +46,7 @@ import {
   keyboardTriageEnabled,
   linkedCalendarSyncEnabled,
   MULTI_INBOX_SYNC_ENABLED,
+  PROACTIVE_CHECK_INTERVAL_MS,
   SCHEDULER_CALENDAR_SYNC_INTERVAL_MS,
   SCHEDULER_CHECK_INTERVAL_MS,
   SCHEDULER_EMAIL_SYNC_INTERVAL_MS,
@@ -124,6 +125,7 @@ import { enqueueCoAttendance } from "./pim/coattendance/coattendance-job.js";
 import { expireStaleDeviceSources } from "./pim/device-calendar/device-sources.js";
 import { maybeSendDueDigest } from "./pim/due-digest.js";
 import { sendFocusWindowDigests } from "./pim/focus-digest.js";
+import { createProactiveCadence } from "./proactive-cadence.js";
 import { captureDbFailure, logDbFailure } from "./report-db-failure.js";
 import { draftReplyForEmailId } from "./routes/email-replies.js";
 import { recordSchedulerTick, registerScheduler } from "./scheduler-heartbeat.js";
@@ -275,6 +277,13 @@ function isReconcileDue(userId: string): boolean {
   if (!last) return true;
   return Date.now() - last >= SCHEDULER_RECONCILE_INTERVAL_MS;
 }
+
+// Every tick unless PROACTIVE_CHECK_INTERVAL_MS is set wider than the tick.
+const proactiveCadence = createProactiveCadence(
+  PROACTIVE_CHECK_INTERVAL_MS,
+  SCHEDULER_CHECK_INTERVAL_MS,
+);
+const lastProactiveAt = proactiveCadence.lastRunAt;
 
 const lastCalendarSyncAt = new Map<string, number>();
 function isCalendarSyncDue(userId: string): boolean {
@@ -1539,7 +1548,13 @@ async function runAutomationTick(): Promise<void> {
     // Reclaim per-user dedup Map entries for users no longer in any automation
     // config (deleted/disabled). Pruned once against the full active set so a
     // user paginated into another batch is never wrongly evicted.
-    for (const map of [briefingSentToday, lastEmailSyncAt, lastReconcileAt, lastCalendarSyncAt]) {
+    for (const map of [
+      briefingSentToday,
+      lastEmailSyncAt,
+      lastReconcileAt,
+      lastCalendarSyncAt,
+      lastProactiveAt,
+    ]) {
       for (const userId of map.keys()) {
         if (!activeUserIds.has(userId)) map.delete(userId);
       }
@@ -2369,7 +2384,10 @@ async function runUserCycle(
   // Enabled either via global env flag (PROACTIVE_ACTIONS_ENABLED=true for all users)
   // or the per-user AutomationConfig.proactiveActions toggle.
   const perUserProactive = config.proactiveActions === true;
-  if (PROACTIVE_ACTIONS_ENABLED || perUserProactive) {
+  if (
+    (PROACTIVE_ACTIONS_ENABLED || perUserProactive) &&
+    proactiveCadence.isDue(config.userId, Date.now())
+  ) {
     runProactiveActions(config.userId).catch((err) => {
       logDbFailure("[PROACTIVE] Failed", err, { level: "error", ids: { userId: config.userId } });
       captureDbFailure("[PROACTIVE] Failed", err, {
