@@ -108,7 +108,7 @@ export default function TimeZonePrompt() {
     <section
       aria-labelledby={titleId}
       data-testid="time-zone-prompt"
-      className="mx-4 mt-3 rounded-card border border-line bg-surface-raised p-4"
+      className="mx-4 mt-3 rounded-card border border-hairline bg-surface-panel p-4"
     >
       {/* Not a heading: the card renders above the page's own h1. */}
       <p id={titleId} className="text-role-label text-ink">
@@ -117,7 +117,7 @@ export default function TimeZonePrompt() {
           offset: utcOffsetLabel(decision.deviceZone),
         })}
       </p>
-      <p className="mt-0.5 text-role-caption text-ink-mid">
+      <p className="mt-0.5 text-role-caption text-ink-2">
         {t("settings.tz.travel.body", {
           zone: saved,
           offset: utcOffsetLabel(decision.savedZone),
