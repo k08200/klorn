@@ -1,0 +1,9 @@
+[Unit]
+Description=Pull and apply the latest Klorn API image
+After=docker.service network-online.target
+Requires=docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/klorn/update.sh
