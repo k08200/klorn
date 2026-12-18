@@ -133,7 +133,7 @@ export function LaneSwitcher({ value, counts, onChange, disabled, onDropMail }: 
             data-drop-target={dropLane === lane || undefined}
             className={`focus-ring inline-flex h-control-sm shrink-0 data-drop-target:bg-selected data-drop-target:outline-2 data-drop-target:outline-dashed data-drop-target:outline-focus items-center gap-1.5 whitespace-nowrap rounded-chip px-2.5 text-role-label transition-colors duration-120 motion-reduce:transition-none pointer-coarse:min-h-11 disabled:cursor-not-allowed ${
               checked
-                ? `bg-selected-strong font-semibold ${ink} forced-colors:outline forced-colors:outline-2`
+                ? `bg-selected font-semibold ${ink} ring-1 ring-inset ring-hairline-control forced-colors:outline forced-colors:outline-2`
                 : `hover:bg-hover ${tally?.empty ? "text-ink-3" : "text-ink-2"}`
             }`}
           >

@@ -1,0 +1,169 @@
+# Build, boot-test and publish the production API image for the Oracle Cloud
+# VM (docs/deploy/oracle-cloud.md).
+#
+# Every run builds Dockerfile.api for linux/arm64 on a native arm64 runner
+# (free for public repositories; QEMU emulation of the 4 GB tsc build would
+# take far longer), then boots that exact image against a throwaway Postgres:
+# start.sh must apply every migration, /api/health must report "ok" with this
+# commit, and /api/health/ready must answer 200. Only then, on a push to main,
+# is the image pushed as ghcr.io/<repo>-api:prod-<sha> and :prod.
+#
+# On a pull request the same build and boot test run and nothing is pushed, so
+# an image that cannot start never reaches the VM.
+#
+# The VM never runs "whatever :prod is now": deploy/oracle/update.sh reads the
+# commit inside :prod, pins the immutable :prod-<sha> tag in /opt/klorn/.env
+# and applies that. Rolling back is one edit of that file.
+#
+# Every main commit is published, docs-only ones included, on purpose: the
+# prod-lag tripwire compares the commit /api/health reports against main HEAD,
+# so a skipped commit would read as a stuck deploy. GIT_COMMIT_SHA is the last
+# layer of the image, so such a commit reuses every cached build layer.
+#
+# The tags live in the same package as the self-host images
+# (publish-image.yml), which self-hosters pull as `latest` or a version.
+
+name: Deploy API image (Oracle)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - Dockerfile.api
+      - packages/api/**
+      - packages/contract/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - deploy/oracle/**
+      - .github/workflows/deploy-api-oracle.yml
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-api-oracle-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: true
+
+env:
+  REGISTRY: ghcr.io
+  LOCAL_TAG: klorn-api:boot-test
+
+jobs:
+  build:
+    name: Build and boot-test arm64 API image
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build (load into the runner's Docker)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: Dockerfile.api
+          platforms: linux/arm64
+          load: true
+          build-args: |
+            GIT_COMMIT_SHA=${{ github.sha }}
+          tags: ${{ env.LOCAL_TAG }}
+          cache-from: type=gha,scope=api-arm64-prod
+          cache-to: type=gha,scope=api-arm64-prod,mode=max
+
+      # Postgres 16 pinned by digest (the multi-arch index, so the arm64 image
+      # is picked): the same pin ci.yml uses for the CLI suite.
+      - name: Boot the image against a throwaway Postgres
+        env:
+          COMMIT: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          docker network create boot-test
+          docker run -d --name boot-pg --network boot-test \
+            -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=klorn \
+            postgres:16@sha256:dd2bf3ce2dc83a81674cf7f217fcfd8a5009a4b325dda5b843bfee82a06cff6f \
+            -c fsync=off -c synchronous_commit=off -c full_page_writes=off
+          for _ in $(seq 1 30); do
+            docker exec boot-pg pg_isready -U postgres -d klorn >/dev/null 2>&1 && break
+            sleep 2
+          done
+
+          # Production mode with throwaway secrets: the same fail-closed boot
+          # checks the VM runs. Nothing here reaches a real service.
+          docker run -d --name boot-api --network boot-test -p 127.0.0.1:3001:3001 \
+            -e NODE_ENV=production \
+            -e PORT=3001 \
+            -e DATABASE_URL=postgresql://postgres:postgres@boot-pg:5432/klorn \
+            -e JWT_SECRET="$(openssl rand -hex 32)" \
+            -e TOKEN_ENCRYPTION_KEY="$(openssl rand -base64 32)" \
+            -e GOOGLE_CLIENT_ID=boot-test.apps.googleusercontent.com \
+            -e GOOGLE_CLIENT_SECRET=boot-test \
+            -e GOOGLE_REDIRECT_URI=https://api.boot-test.invalid/api/auth/google/callback \
+            -e WEB_URL=https://app.boot-test.invalid \
+            -e CORS_ORIGINS=https://app.boot-test.invalid \
+            -e CLIENT_IP_SOURCE=x-forwarded-for \
+            -e TRUSTED_PROXY_HOPS=1 \
+            "$LOCAL_TAG"
+
+          ok=""
+          body=""
+          for _ in $(seq 1 90); do
+            if body=$(curl -fsS --max-time 5 http://127.0.0.1:3001/api/health 2>/dev/null); then
+              if [ "$(echo "$body" | jq -r '.status // empty')" = "ok" ]; then ok=1; break; fi
+            fi
+            if [ "$(docker inspect -f '{{.State.Running}}' boot-api)" != "true" ]; then
+              echo "::error::The API container exited during boot."
+              break
+            fi
+            sleep 2
+          done
+          if [ -z "$ok" ]; then
+            echo "::error::/api/health never reported ok. Last body: $body"
+            exit 1
+          fi
+          echo "health: $body"
+          commit=$(echo "$body" | jq -r '.commit // empty')
+          if [ "$commit" != "$COMMIT" ]; then
+            echo "::error::/api/health reports commit '$commit', expected $COMMIT."
+            exit 1
+          fi
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3001/api/health/ready)
+          if [ "$code" != "200" ]; then
+            echo "::error::/api/health/ready answered $code."
+            exit 1
+          fi
+          echo "ready: 200"
+          # The VM is a 2 GB instance: record what the idle API uses.
+          docker stats --no-stream --format 'memory after boot: {{.Name}} {{.MemUsage}}' boot-api
+
+      - name: Container logs
+        if: always()
+        run: docker logs boot-api 2>&1 | tail -150 || true
+
+      - name: Log in to GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Same inputs as the tested build, so every layer comes from the cache:
+      # what is pushed is what booted above.
+      - name: Push :prod-<sha> and :prod
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: Dockerfile.api
+          platforms: linux/arm64
+          push: true
+          build-args: |
+            GIT_COMMIT_SHA=${{ github.sha }}
+          tags: |
+            ${{ env.REGISTRY }}/${{ github.repository }}-api:prod-${{ github.sha }}
+            ${{ env.REGISTRY }}/${{ github.repository }}-api:prod
+          cache-from: type=gha,scope=api-arm64-prod
