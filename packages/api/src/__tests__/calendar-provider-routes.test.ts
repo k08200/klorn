@@ -220,13 +220,10 @@ describe("GET /api/calendar — reads are unchanged", () => {
     const arg = eventFindMany.mock.calls[0]?.[0] as { where: Record<string, unknown> };
     // No externalId filter; the only addition is the kill switch: linked rows are
     // excluded while LINKED_CALENDAR_SYNC_ENABLED is off (C2), and OUTLOOK rows
-    // while its flags are off (C4).
-    expect(Object.keys(arg.where).sort()).toEqual([
-      "provider",
-      "sourceAccountId",
-      "startTime",
-      "userId",
-    ]);
+    // while its flags are off (C4). The time range is an overlap (R11, the
+    // 2026-12-18 calendar accuracy plan): an `OR` of "starts in it" and
+    // "started before it and still runs".
+    expect(Object.keys(arg.where).sort()).toEqual(["OR", "provider", "sourceAccountId", "userId"]);
     expect(arg.where.sourceAccountId).toBeNull();
     // C3: ICLOUD and NAVER rows too, while CALDAV_CALENDAR_ENABLED is off; C6: DEVICE rows, while DEVICE_CALENDAR_ENABLED is off.
     expect(arg.where.provider).toEqual({ notIn: ["OUTLOOK", "ICLOUD", "NAVER", "DEVICE"] });

@@ -205,6 +205,8 @@ describe("runChatTurn", () => {
       startTime: "2026-07-07T15:00:00+09:00",
       endTime: "2026-07-07T16:00:00+09:00",
       location: "강남",
+      // The user's zone (the db mock has no AutomationConfig → product default).
+      timeZone: "Asia/Seoul",
     });
     expect(result.reply).toBe("일정 초안을 확인해 주세요.");
   });

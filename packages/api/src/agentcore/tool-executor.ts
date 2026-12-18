@@ -58,7 +58,8 @@ const TIME_TOOL = {
   type: "function" as const,
   function: {
     name: "get_current_time",
-    description: "Get current date and time in KST (Korean Standard Time) and UTC.",
+    description:
+      "Get the current date and time in the user's own time zone (IANA zone, local ISO 8601 with its offset, weekday) and in UTC.",
     parameters: { type: "object", properties: {}, required: [] },
   },
 };
@@ -642,22 +643,35 @@ async function executeToolCallInternal(
         return JSON.stringify({ briefing, note, notification, reused });
       }
       case "get_current_time": {
+        // The user's zone, never a fixed KST (D3): a Los Angeles user's
+        // "tomorrow" is Los Angeles' tomorrow.
         const now = new Date();
-        const kstFmt = new Intl.DateTimeFormat("sv-SE", {
-          timeZone: "Asia/Seoul",
+        const { getUserTimeZone } = await import("../user-timezone.js");
+        const { offsetStringFor } = await import("../time-zone.js");
+        const timeZone = await getUserTimeZone(userId);
+        const offset = offsetStringFor(now, timeZone);
+        const wall = new Intl.DateTimeFormat("sv-SE", {
+          timeZone,
           year: "numeric",
           month: "2-digit",
           day: "2-digit",
           hour: "2-digit",
           minute: "2-digit",
           second: "2-digit",
-          hour12: false,
-        });
+          hourCycle: "h23",
+        })
+          .format(now)
+          .replace(" ", "T");
         return JSON.stringify({
+          time_zone: timeZone,
+          local: `${wall}${offset}`,
+          formatted: now.toLocaleString("en-US", {
+            timeZone,
+            dateStyle: "full",
+            timeStyle: "short",
+          }),
+          day_of_week: now.toLocaleDateString("en-US", { weekday: "long", timeZone }),
           utc: now.toISOString(),
-          kst: kstFmt.format(now).replace(" ", "T") + "+09:00",
-          formatted_kst: now.toLocaleString("ko-KR", { timeZone: "Asia/Seoul" }),
-          day_of_week: now.toLocaleDateString("ko-KR", { weekday: "long", timeZone: "Asia/Seoul" }),
         });
       }
       case "get_upcoming_meetings": {
