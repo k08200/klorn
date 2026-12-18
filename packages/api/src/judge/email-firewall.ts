@@ -63,15 +63,16 @@ function normalizedFromAddress(from: string): string | null {
 
 /// The body, snippet and HTML to write on re-sync: only when asked and only when
 /// they changed, so a poll that re-touches its window does not churn TOAST rows.
-function refreshedBodyFields(
-  existing: { snippet: string | null; htmlBody?: string | null },
+async function refreshedBodyFields(
+  existing: { id: string; snippet: string | null },
   email: GmailRawEmail,
   refresh: boolean,
-): { body?: string | null; snippet?: string; htmlBody?: string } {
+): Promise<{ body?: string | null; snippet?: string; htmlBody?: string }> {
   if (!refresh) return {};
   // A row stored before the IMAP poll read HTML gets it once; a stored HTML
   // body is never rewritten.
-  const html = !existing.htmlBody && email.htmlBody ? { htmlBody: email.htmlBody } : {};
+  const html =
+    email.htmlBody && (await storedHtmlMissing(existing.id)) ? { htmlBody: email.htmlBody } : {};
   // The snippet decides, as a cheap compare: a poll that re-touches its window
   // never runs coercePlainBody on an unchanged row. Every raw-MIME row's
   // snippet differs from its decoded one (a boundary, base64, or a QP soft
@@ -95,10 +96,32 @@ function dmarcPassColumn(email: GmailRawEmail): { dmarcPass?: boolean } {
   return {};
 }
 
+/// Rows this process has seen with a stored HTML body. A stored htmlBody is never
+/// rewritten or cleared by a re-sync, so once seen it stays; the IMAP poll then
+/// skips the presence check for that row on every later pass. Bounded: cleared
+/// when full (the next pass re-checks, which is only one small read per row).
+const STORED_HTML_SEEN_MAX = 20_000;
+const storedHtmlSeen = new Set<string>();
+
+/// Whether the stored row lacks an HTML body, without reading the HTML itself
+/// (an IMAP message's HTML averages ~40 KB, and the poll re-touches its whole
+/// window every five minutes). Asked only when the fetched mail has HTML to fill.
+async function storedHtmlMissing(rowId: string): Promise<boolean> {
+  if (storedHtmlSeen.has(rowId)) return false;
+  const missing = await prisma.emailMessage.findFirst({
+    where: { id: rowId, OR: [{ htmlBody: null }, { htmlBody: "" }] },
+    select: { id: true },
+  });
+  if (missing) return true;
+  if (storedHtmlSeen.size >= STORED_HTML_SEEN_MAX) storedHtmlSeen.clear();
+  storedHtmlSeen.add(rowId);
+  return false;
+}
+
 /// The columns a re-sync of a stored message compares, instead of the whole row
 /// (the select names its columns in the SQL, which leaves the API on every pass).
-/// The stored HTML only when the caller may fill it (refreshedBodyFields).
-function resyncSelect(refreshBody: boolean) {
+/// Never the stored HTML: its presence is checked apart (storedHtmlMissing).
+function resyncSelect() {
   return {
     id: true,
     isRead: true,
@@ -106,7 +129,6 @@ function resyncSelect(refreshBody: boolean) {
     labels: true,
     fromAddress: true,
     snippet: true,
-    htmlBody: refreshBody,
     listUnsubscribeMailto: true,
     listUnsubscribeUrl: true,
     listUnsubscribeOneClick: true,
@@ -148,7 +170,7 @@ export async function persistGmailEmail(
 ): Promise<{ emailId: string; isNew: boolean }> {
   const existing = await prisma.emailMessage.findUnique({
     where: { userId_gmailId: { userId, gmailId: email.gmailId } },
-    select: resyncSelect(options.refreshBody === true),
+    select: resyncSelect(),
   });
 
   if (existing) {
@@ -159,7 +181,7 @@ export async function persistGmailEmail(
       // Backfill the normalized address on re-sync so already-persisted mail
       // gets an indexed fromAddress without a separate backfill pass.
       fromAddress: normalizedFromAddress(email.from),
-      ...refreshedBodyFields(existing, email, options.refreshBody === true),
+      ...(await refreshedBodyFields(existing, email, options.refreshBody === true)),
       // Same backfill contract for the List-Unsubscribe targets: rows that
       // predate the columns pick them up on the next re-sync. Guarded on
       // "the producer parsed the header at all" so a non-Gmail path that
@@ -862,26 +884,17 @@ export async function backfillEmailAttentionItems(userId: string): Promise<numbe
   const youngest = isJudgeV3PolicyEnabled(userId)
     ? { createdAt: { lte: new Date(Date.now() - V3_BACKFILL_MIN_AGE_MS) } }
     : {};
-  const recent = (
-    (await prisma.emailMessage.findMany({
-      where: { userId, receivedAt: { gte: cutoff }, ...youngest },
-      select: {
-        id: true,
-        gmailId: true,
-        from: true,
-        subject: true,
-        snippet: true,
-        body: true,
-        labels: true,
-        receivedAt: true,
-        linkedInboxAccountId: true,
-        listUnsubscribeMailto: true,
-        listUnsubscribeUrl: true,
-      },
-      orderBy: { receivedAt: "desc" },
-      take: BACKFILL_SCAN_LIMIT,
-    })) as StoredJudgeableEmailRow[]
-  ).map(toJudgeableEmailRow);
+  // The scan reads ids only. It runs on every sync tick for every user and
+  // almost always finds nothing to judge, so reading the judgeable columns
+  // (the body above all) for all BACKFILL_SCAN_LIMIT rows moved ~1.5 GB a day
+  // from the database to throw away. Those columns are read below for the at
+  // most BACKFILL_BATCH rows that are actually judged.
+  const recent = (await prisma.emailMessage.findMany({
+    where: { userId, receivedAt: { gte: cutoff }, ...youngest },
+    select: { id: true },
+    orderBy: { receivedAt: "desc" },
+    take: BACKFILL_SCAN_LIMIT,
+  })) as Array<{ id: string }>;
   if (recent.length === 0) return 0;
 
   const judged = (await prisma.attentionItem.findMany({
@@ -891,10 +904,35 @@ export async function backfillEmailAttentionItems(userId: string): Promise<numbe
   const judgedIds = new Set(judged.map((a) => a.sourceId));
 
   // Oldest-first within the batch so a backlog drains in arrival order.
-  const unjudged = recent
+  const unjudgedIds = recent
     .filter((e) => !judgedIds.has(e.id))
     .reverse()
-    .slice(0, BACKFILL_BATCH);
+    .slice(0, BACKFILL_BATCH)
+    .map((e) => e.id);
+  if (unjudgedIds.length === 0) return 0;
+
+  const rows = (await prisma.emailMessage.findMany({
+    where: { userId, id: { in: unjudgedIds } },
+    select: {
+      id: true,
+      gmailId: true,
+      from: true,
+      subject: true,
+      snippet: true,
+      body: true,
+      labels: true,
+      receivedAt: true,
+      linkedInboxAccountId: true,
+      listUnsubscribeMailto: true,
+      listUnsubscribeUrl: true,
+    },
+  })) as StoredJudgeableEmailRow[];
+  // Back in the scan's order; a row deleted between the two reads is skipped.
+  const rowById = new Map(rows.map((row) => [row.id, row]));
+  const unjudged = unjudgedIds
+    .map((id) => rowById.get(id))
+    .filter((row): row is StoredJudgeableEmailRow => row !== undefined)
+    .map(toJudgeableEmailRow);
 
   // Resolve the user's BYOK credentials once for the whole sweep — a backlog
   // can be hundreds of emails for the same user, so fetching per email would
