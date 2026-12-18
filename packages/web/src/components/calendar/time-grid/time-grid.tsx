@@ -3,7 +3,9 @@
 /**
  * TimeGrid (calendar.md §5.1, §6) — Day / 3-day / Week on a time axis.
  *
- *  - 30-minute rows 48px tall (desktop), scrolled to 08:00 on open; a Now line
+ *  - An hour is 48px (30-minute rows of 24px), so a working day fits one
+ *    screen; scrolled to the earlier of 07:00 and the first event once the
+ *    scroller has its real height; a Now line
  *    (accent, 1px + dot) on today. Times are read in the display zone.
  *  - Overlapping events sit side by side (layout.ts); ⚠ marks them.
  *  - A click on an empty slot, or a press-and-drag down a column, opens the
@@ -30,10 +32,10 @@ import {
   snapSlot,
 } from "./layout";
 
-/** px per minute: a 30-minute row is 48px. */
-export const PX_PER_MINUTE = 1.6;
+/** px per minute: an hour is 48px (founder 2026-12-18: a week was not readable at a glance at 96px). */
+export const PX_PER_MINUTE = 0.8;
 const DAY_PX = 1440 * PX_PER_MINUTE;
-const SCROLL_TO_MINUTES = 8 * 60;
+const SCROLL_TO_MINUTES = 7 * 60;
 
 export interface GridEvent extends GridEventInput {
   title: string;
@@ -115,11 +117,30 @@ export function TimeGrid<E extends GridEvent>({
     null;
   const blockRefs = useRef(new Map<string, HTMLButtonElement>());
 
+  // Open on the working day, not at midnight: the earlier of 07:00 and the
+  // first timed event in view. Set once the scroller is shorter than the day —
+  // on mount the flex parent may not have constrained it yet, and a scrollTop
+  // set then clamps to 0 (founder report 2026-12-18: the week opened at 00:00).
+  const firstEventMin = useMemo(() => {
+    let first = SCROLL_TO_MINUTES;
+    for (const list of layout.values()) for (const p of list) first = Math.min(first, p.top);
+    return first;
+  }, [layout]);
+  const scrolled = useRef(false);
   useEffect(() => {
-    // Open on the working day, not at midnight.
     const el = scrollRef.current;
-    if (el) el.scrollTop = SCROLL_TO_MINUTES * PX_PER_MINUTE - 8;
-  }, []);
+    if (!el || scrolled.current) return;
+    const place = () => {
+      if (scrolled.current || el.scrollHeight <= el.clientHeight) return;
+      el.scrollTop = Math.max(0, (firstEventMin - 30) * PX_PER_MINUTE);
+      scrolled.current = true;
+    };
+    place();
+    if (scrolled.current || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(place);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [firstEventMin]);
 
   const moveFocus = (id: string | undefined) => {
     if (!id) return;
