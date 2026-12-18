@@ -29,6 +29,8 @@ import { isComposingEvent, isTypingTarget } from "../../lib/hotkeys";
 import { useT } from "../../lib/i18n";
 import { safeMeetingHref } from "../../lib/meeting-link";
 import { captureClientError } from "../../lib/sentry";
+import { useFillMain } from "../../lib/use-fill-main";
+import { useMediaQuery } from "../../lib/use-media-query";
 import { useDisplayTimeZone } from "../../lib/use-time-zone";
 import Button from "../ui/button";
 import Dialog from "../ui/dialog";
@@ -131,6 +133,11 @@ export function CalendarV2({ flags }: { flags: CalendarClientFlags }) {
   const now = useNow();
   const todayKey = dayKeyIn(now, timeZone);
   const [rootRef, width] = useWidth<HTMLDivElement>();
+  // Rail and up (≥ 37.5rem) the calendar fills <main>'s room exactly; the
+  // class's `100dvh - 4rem` overshot <main>'s 72px bottom clearance by 8px,
+  // so the page scrolled. Below the rail it is `h-auto` and <main> scrolls.
+  const railUp = useMediaQuery("(min-width: 37.5rem)");
+  const fillHeight = useFillMain(railUp, rootRef, 512);
   const nlRef = useRef<HTMLInputElement>(null);
 
   // ── View state ──────────────────────────────────────────────────────────
@@ -466,6 +473,7 @@ export function CalendarV2({ flags }: { flags: CalendarClientFlags }) {
       ref={rootRef}
       tabIndex={-1}
       onKeyDown={onKeyDown}
+      style={fillHeight === undefined ? undefined : { height: fillHeight }}
       className="flex h-[calc(100dvh-4rem)] min-h-[32rem] flex-col gap-3 p-pane outline-none max-rail:h-auto"
     >
       <header className="flex flex-wrap items-center gap-2">
