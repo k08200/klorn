@@ -11,6 +11,7 @@
  * only signal, WCAG 1.4.1).
  */
 
+import { allDayCovers } from "../day-keys";
 import { addDays, dayKeyIn, minutesIn, zonedInstant } from "../zoned-time";
 
 export const MINUTES_PER_DAY = 1440;
@@ -167,22 +168,17 @@ export function layoutDays<E extends GridEventInput>(
 }
 
 /**
- * All-day events that cover `dayKey`. An all-day event is stored from local
- * midnight to the next local midnight (end exclusive), so its days are read
- * in the display zone like everything else.
+ * All-day events that cover `dayKey`. Per D1 an all-day event is stored at UTC
+ * midnight of its date (end exclusive), so its days are read from the UTC
+ * date, not the display zone (day-keys.ts; a legacy non-midnight row falls
+ * back to the zone).
  */
 export function allDayEventsFor<E extends GridEventInput>(
   events: readonly E[],
   dayKey: string,
   timeZone: string,
 ): E[] {
-  return events.filter((event) => {
-    if (!event.allDay) return false;
-    const startKey = dayKeyIn(new Date(event.startTime), timeZone);
-    const endInstant = new Date(Math.max(instant(event.startTime), instant(event.endTime) - 1));
-    const endKey = dayKeyIn(endInstant, timeZone);
-    return startKey <= dayKey && dayKey <= endKey;
-  });
+  return events.filter((event) => event.allDay && allDayCovers(event, dayKey, timeZone));
 }
 
 /** Events (timed or all-day) that touch `dayKey`, in start order: the agenda and the month cells. */

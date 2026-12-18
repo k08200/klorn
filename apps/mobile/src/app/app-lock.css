@@ -1,0 +1,60 @@
+/* The gate's wrapper adds no box: the shell lays out as if it were not there. */
+.app-lock-content {
+  display: contents;
+}
+
+/* The lock screen and the privacy cover: an opaque layer over everything. */
+.app-lock {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: calc(var(--safe-top, 0px) + 24px) 24px calc(var(--safe-bottom, 0px) + 24px);
+  background: var(--surface-app);
+  color: var(--ink);
+  text-align: center;
+}
+
+.app-lock__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  background: var(--accent-soft);
+  color: var(--accent-soft-ink);
+}
+
+.app-lock__title {
+  margin: 8px 0 0;
+  font-size: var(--type-title);
+  line-height: var(--type-title-lh);
+  font-weight: 650;
+}
+
+.app-lock__body {
+  margin: 0;
+  max-width: 32ch;
+  color: var(--ink-mid);
+  font-size: var(--type-callout);
+  line-height: var(--type-callout-lh);
+}
+
+.app-lock__unlock {
+  margin-top: 12px;
+  min-width: 220px;
+  min-height: var(--touch, 44px);
+}
+
+.app-lock__note {
+  margin: 0;
+  min-height: var(--type-callout-lh);
+  color: var(--state-danger-ink);
+  font-size: var(--type-callout);
+  line-height: var(--type-callout-lh);
+}

@@ -260,7 +260,7 @@
 .plan-card__name {
   font-size: var(--type-large-title);
   line-height: var(--type-large-title-lh);
-  font-weight: 700;
+  font-weight: 650;
 }
 
 .plan-card__line {
@@ -317,7 +317,7 @@
 .plan-offer__title {
   font-size: var(--type-title);
   line-height: var(--type-title-lh);
-  font-weight: 700;
+  font-weight: 650;
 }
 
 .plan-offer__facts {

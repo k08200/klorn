@@ -18,11 +18,12 @@
  * tests next to their features (calendar-conflicts.test.ts).
  */
 import { readFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { calleeName, sinkArguments, walk } from "./helpers/catch-sink-scan.js";
+import { posixRelative } from "./helpers/posix-relative.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const srcDir = join(here, "..");
@@ -160,7 +161,7 @@ function isAllowed(f: Finding): boolean {
 
 describe("address log guard (all of packages/api/src)", () => {
   const scans = walk(srcDir).map((full) => {
-    const file = relative(srcDir, full).split("\\").join("/");
+    const file = posixRelative(srcDir, full).split("\\").join("/");
     return { file, ...scanFile(file, readFileSync(full, "utf8")) };
   });
   const findings = scans.flatMap((s) => s.findings);

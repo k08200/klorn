@@ -129,6 +129,14 @@ function tenantIdsBound(): string[] {
 const deleteUserAndAllData = vi.hoisted(() => vi.fn(async (_id: string) => {}));
 vi.mock("../user-deletion.js", () => ({ deleteUserAndAllData }));
 
+const loadUnitEconomicsReport = vi.hoisted(() =>
+  vi.fn(async (days: number) => ({ window: { days }, features: [], alerts: [] })),
+);
+vi.mock("../billing/llm-unit-economics-query.js", () => ({
+  loadUnitEconomicsReport,
+  MAX_WINDOW_DAYS: 90,
+}));
+
 vi.mock("../db.js", () => {
   const prisma = {
     user: {
@@ -1531,5 +1539,59 @@ describe("GET /api/admin/email-config", () => {
     const body = res.json();
     expect(body).toMatchObject({ ok: false, code: "VALIDATION_ERROR", status: 403 });
     expect(JSON.stringify(body)).not.toContain("not verified");
+  });
+});
+
+describe("GET /api/admin/llm-unit-economics", () => {
+  const get = (app: Awaited<ReturnType<typeof buildApp>>, url: string, token = ADMIN_TOKEN) =>
+    app.inject({ method: "GET", url, headers: { authorization: `Bearer ${token}` } });
+
+  beforeEach(() => {
+    delete process.env.ADMIN_EMAILS;
+    delete process.env.LLM_UNIT_ECONOMICS_ENABLED;
+    loadUnitEconomicsReport.mockClear();
+  });
+
+  it("answers the default 404 while LLM_UNIT_ECONOMICS_ENABLED is off", async () => {
+    const app = await buildApp();
+    const res = await get(app, "/api/admin/llm-unit-economics");
+    expect(res.statusCode).toBe(404);
+    expect(loadUnitEconomicsReport).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it("stays admin-only when on", async () => {
+    process.env.LLM_UNIT_ECONOMICS_ENABLED = "true";
+    const app = await buildApp();
+    expect((await get(app, "/api/admin/llm-unit-economics", USER_TOKEN)).statusCode).toBe(403);
+    expect(
+      (await app.inject({ method: "GET", url: "/api/admin/llm-unit-economics" })).statusCode,
+    ).toBe(401);
+    expect(loadUnitEconomicsReport).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it("returns the report for the last 7 days by default, or ?days", async () => {
+    process.env.LLM_UNIT_ECONOMICS_ENABLED = "true";
+    const app = await buildApp();
+    const res = await get(app, "/api/admin/llm-unit-economics");
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ window: { days: 7 } });
+    expect((await get(app, "/api/admin/llm-unit-economics?days=30")).json()).toMatchObject({
+      window: { days: 30 },
+    });
+    expect(loadUnitEconomicsReport.mock.calls.map((c) => c[0])).toEqual([7, 30]);
+    await app.close();
+  });
+
+  it("refuses a window outside 1..90 days", async () => {
+    process.env.LLM_UNIT_ECONOMICS_ENABLED = "true";
+    const app = await buildApp();
+    for (const days of ["0", "91", "abc", "1.5"]) {
+      const res = await get(app, `/api/admin/llm-unit-economics?days=${days}`);
+      expect(res.statusCode, days).toBe(400);
+    }
+    expect(loadUnitEconomicsReport).not.toHaveBeenCalled();
+    await app.close();
   });
 });

@@ -721,6 +721,18 @@ export function calendarV2Live(): boolean {
 export function calendarV2OpenTo(userId: string): boolean {
   return featureOpenTo(userId, CALENDAR_V2_FLAGS);
 }
+// Answering invitations (mobile stage 2c): GET and POST /api/calendar/:id/rsvp
+// (routes/calendar-rsvp.ts). OFF by default (repo doctrine); cohort-capable.
+// While off both answer the default 404, even unauthenticated, so the apps hide
+// Accept / Maybe / Decline. Primary Google calendar only (linked accounts are
+// read-only). An answer changes only the user's own attendee entry and emails no
+// one (sendUpdates "none"), so it is not a floor action: the user can change it
+// again from Klorn or Google at any time. Read per call.
+export const CALENDAR_RSVP_FLAG = "CALENDAR_RSVP_ENABLED";
+export const CALENDAR_RSVP_FLAGS = [CALENDAR_RSVP_FLAG] as const;
+export function calendarRsvpLive(): boolean {
+  return flagMode(CALENDAR_RSVP_FLAG) !== "off";
+}
 export function schedulingPanelLive(): boolean {
   return flagMode(SCHEDULING_PANEL_FLAG) !== "off";
 }
@@ -1169,6 +1181,28 @@ export const GLOBAL_DAILY_COST_CAP_CENTS = intEnv("GLOBAL_DAILY_COST_CAP_CENTS",
 // fire-and-forget write doesn't warn + Sentry-capture on every LLM call.
 export const LLM_USAGE_LOG_DISABLED = process.env.LLM_USAGE_LOG_DISABLED === "true";
 
+// LLM unit economics (billing/llm-unit-economics.ts): what each feature costs
+// per Free / Pro user-day and whether the Pro price covers it. OFF by default
+// (repo doctrine). While off: LlmUsageLog.billingPlan is not written (no extra
+// plan lookup on the LLM path), GET /api/admin/llm-unit-economics answers the
+// default 404 and the daily threshold check does nothing. Read per call, so a
+// flip needs no redeploy. Admin-only data, so no cohort mode.
+export const LLM_UNIT_ECONOMICS_FLAG = "LLM_UNIT_ECONOMICS_ENABLED";
+export function llmUnitEconomicsEnabled(): boolean {
+  return flagMode(LLM_UNIT_ECONOMICS_FLAG) === "on";
+}
+
+// The alert line: a feature whose Klorn-paid cost per user-day (on the days a
+// user used it) is above this, for any plan, raises a once-a-day ops alert and
+// is marked on the admin page. Cents, default 5¢ = half the Free daily cap.
+// Read per call. 0 or less turns the alert off.
+export const DEFAULT_LLM_UNIT_COST_ALERT_CENTS = 5;
+export function llmUnitCostAlertCents(): number {
+  const raw = (process.env.LLM_UNIT_COST_ALERT_CENTS ?? "").trim();
+  const cents = Number(raw);
+  return raw !== "" && Number.isFinite(cents) ? cents : DEFAULT_LLM_UNIT_COST_ALERT_CENTS;
+}
+
 // ── Playground key-free demo ──────────────────────────────────────────
 // Server-paid, no-key demo path on POST /api/playground/classify. OFF by
 // default (doctrine: new features ship dark) — while false the playground
@@ -1259,3 +1293,30 @@ export const SCHEDULER_WATCH_RENEWAL_INTERVAL_MS = intEnv(
   "SCHEDULER_WATCH_RENEWAL_INTERVAL_MS",
   60 * 60 * 1000,
 );
+
+// ── v3 facts on every new mail (V3_FACTS_ALL_MAIL) ────────────────────
+// The flag itself is read per call (judge/v3/facts-all-mail-flag.ts: off /
+// cohort / on, default OFF). These bound what the extraction may take; it
+// never draws on the judge reserve and only takes a background pacer slot
+// nobody is waiting for (judge/v3/facts-all-mail.ts).
+// Extraction calls in flight per process. Also held under the pacer's
+// concurrency minus one, so the v2 judge always keeps a slot.
+export const V3_FACTS_MAX_IN_FLIGHT = intEnv("V3_FACTS_MAX_IN_FLIGHT", 1);
+// Mails waiting for extraction per process. Past this a new mail is skipped
+// (logged); the sweep queues it again later.
+export const V3_FACTS_QUEUE_MAX = intEnv("V3_FACTS_QUEUE_MAX", 2000);
+// Per user per UTC day: mails extracted, and the extraction spend in cents.
+export const V3_FACTS_USER_DAILY_MAX = intEnv("V3_FACTS_USER_DAILY_MAX", 300);
+export const V3_FACTS_USER_DAILY_CENTS = intEnv("V3_FACTS_USER_DAILY_CENTS", 30);
+// All users together per UTC day, in cents (0 = no extraction-only ceiling;
+// the global cost ceiling still applies).
+export const V3_FACTS_GLOBAL_DAILY_CENTS = intEnv("V3_FACTS_GLOBAL_DAILY_CENTS", 500);
+// Share (percent) of the user's background call count (LLM_USER_BACKGROUND_DAILY_CAP)
+// and RPM past which extraction stops, so the judge keeps the rest.
+export const V3_FACTS_CALL_SHARE_PCT = intEnv("V3_FACTS_CALL_SHARE_PCT", 50);
+// Only mail received this recently is extracted (an initial sync of old mail is not "new").
+export const V3_FACTS_MAX_AGE_HOURS = intEnv("V3_FACTS_MAX_AGE_HOURS", 72);
+// How long a queued mail may wait for a free slot before it is dropped (the sweep retries it).
+export const V3_FACTS_MAX_WAIT_MS = intEnv("V3_FACTS_MAX_WAIT_MS", 30 * 60 * 1000);
+// Per-user catch-up sweep: judged mail with no facts row (restart, queue drop, wait timeout).
+export const V3_FACTS_SWEEP_INTERVAL_MS = intEnv("V3_FACTS_SWEEP_INTERVAL_MS", 10 * 60 * 1000);

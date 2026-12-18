@@ -15,9 +15,10 @@
  */
 
 import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { posixRelative } from "./helpers/posix-relative.js";
 
 const srcDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 const ROWS_MODULE = "pim/calendar-rows.ts";
@@ -31,7 +32,7 @@ function sourceFiles(dir: string): string[] {
 }
 
 const files = sourceFiles(srcDir).map((full) => ({
-  path: relative(srcDir, full),
+  path: posixRelative(srcDir, full),
   text: readFileSync(full, "utf8"),
 }));
 
@@ -281,6 +282,7 @@ describe("CalendarEvent readers: one event can be two rows (C2)", () => {
     "org/org-availability.ts", // a co-member's busy times under their free/busy grant
     "pim/busy-strict/read-busy-strict.ts", // strict busy read: Klorn's LOCAL rows only, busy or not
     "routes/chat-conversations.ts", // a chat question's event context: one row by id
+    "routes/calendar-rsvp.ts", // answering an invitation: one primary row by id
   ];
   // Returns every row on purpose.
   const EXPORTS_EVERYTHING = [

@@ -8,6 +8,13 @@ class ShellBridgeViewController: CAPBridgeViewController {
     override func router() -> Router {
         ShellRouter()
     }
+
+    /// The app's own plugins (not from npm): the home screen widget feed and
+    /// what the share extension left for the app.
+    override func capacitorDidLoad() {
+        bridge?.registerPluginInstance(KlornWidgetPlugin())
+        bridge?.registerPluginInstance(KlornSharePlugin())
+    }
 }
 
 /// Capacitor sets `basePath` (the bundle's public/ folder) once the asset

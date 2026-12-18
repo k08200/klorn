@@ -7,12 +7,13 @@
 > `google/gemini-2.5-flash`), and their "default pin" labels mean the pin at
 > the time. Their numbers are kept as measured.
 
-`judge-eval-set.json` is a **synthetic, PII-free** 56-email set used to
+`judge-eval-set.json` is a **synthetic, PII-free** 69-email set used to
 regression-test the judge. It is NOT the founder's private ground truth (that
 file is gitignored and never leaves the machine) — it encodes the same locked
 mental model. It was a 50-item, 4-tier set at introduction; #1134 dual-labelled
-it for v2 and grew it to 56, and #1138 made v2 the default, so the live label
-distribution is **14 QUEUE / 13 PUSH / 12 SILENT / 13 INFO / 4 MEETING** (three receipts moved QUEUE → INFO on 2026-11-04; see "Labels reconciled" in the P1 section):
+it for v2 and grew it to 56, #1138 made v2 the default, and two 24h contrast pairs
+made it 60 on 2026-12-16, and the time-anchor set made it 69 the same day (entry 5), so the live label
+distribution is **25 QUEUE / 15 PUSH / 12 SILENT / 13 INFO / 4 MEETING** (three receipts moved QUEUE → INFO on 2026-11-04, and eval-036 "due Friday" PUSH → QUEUE on 2026-12-16; see "Labels reconciled" entries 3, 4 and 5 in the P1 section):
 
 - **QUEUE** is the default ("I'll look at this on my own schedule")
 - **SILENT** is narrow: clear marketing/promo only
@@ -493,6 +494,9 @@ pass rate (say from 4/5 to 1/2) still passes the gate about 3 times in 4. Watch
 the `::warning::A floor failed on the first run` annotation — first-run failures
 that keep coming back are a regression even while the gate is green.
 
+*(2026-12-16: the one-re-run rule is replaced. The gate scores the set 3 times
+and applies the same floors to the pooled runs; see "Labels reconciled", entry 4.)*
+
 ## Facts v1 (attention engine v3)
 
 - `facts/synthetic-facts.json`: fact-level labels for the synthetic set (docs/design/attention-engine-v3.md §3(1)). An absent field is ambiguous for that item and is not scored. Run with `pnpm eval:facts --model=<id>` (needs a provider key; see the script header). It reports per-field accuracy, ask-kind precision/recall and evidence validity.
@@ -678,6 +682,104 @@ Not changed: eval-048 "Accepted: Roadmap sync" (an RSVP notice, `labelV2` QUEUE)
 Effect:
 - Gate labels: 14 QUEUE / 13 INFO (were 17 / 10). Real labels: 17 QUEUE / 11 INFO (24 / 4 on 2026-10-31; 28 / 0 before P1).
 - The CI gate measures Claude Haiku on v2. The relabel moves only its overall accuracy (50–52/56, above the 80% floor); PUSH recall and SILENT precision do not depend on these labels. The deterministic no-LLM test (`judge-eval-set.test.ts`) still passes.
+
+**3. eval-036 "Due diligence docs due Friday" → QUEUE (2026-12-16).** `label` stays PUSH; `labelV2` is QUEUE.
+
+The PUSH label contradicted every rule the judge is held to:
+
+- The v2 prompt scores urgency *"1.0 = today / time-bound; 0.5 = this week"* (`src/judge/poc-judge.ts`). PUSH needs urgency ≥ 0.70 (`src/judge/tier-policy.ts`). The mail was received on a Monday and is due on Friday, four days later.
+- The ontology defines PUSH as *"needs a human within hours"* (`docs/design/tier-ontology-v2.md`).
+- Attention engine v3 already records the item as QUEUE under every policy variant, because the ask is due more than 24h out (`docs/design/attention-engine-v3.md`, P3 policy notes). The facts set labels its due `later` (`facts/synthetic-facts.json`).
+- It was the only one of the 13 PUSH items with a clock beyond 24h. The other 12 say today, tomorrow, EOD, ASAP, or describe an outage.
+
+Haiku followed the rubric and scored it urgency 0.6 → QUEUE. It did that in 104 of 163 recorded gate attempts (2026-11-08 to 12-16; 89% of attempts after 11-28). The gate counted each of those as a missed urgent mail.
+
+What the gate looked like before the relabel:
+
+- PUSH n=13 allows one miss. Every PUSH miss in those 163 attempts was eval-036 (104) or eval-039 "Wire confirmation needed today" (35).
+- 27 attempts missed both, and the floor failed. 20 of 143 runs failed their first attempt, all of them after 11-28.
+- Re-scored with this label, 0 of the 163 attempts fail the PUSH floor. Overall accuracy stays at 49–52/56.
+
+The floor is unchanged. With PUSH n=12, the 0.90 floor still allows exactly one miss (11/12 = 91.7%).
+
+Not changed: **eval-039 stays PUSH.** It is due the same day and the model agrees (urgency 0.9 in every miss). The miss is the PUSH branch's confidence gate: Haiku grades itself 0.6 there. The `v2 calibration on urgent items` table above shows the same shape. The tier rule was not loosened, for three reasons:
+
+- Production PUSH volume rose from 5–8 to about 23 a week after 11-28.
+- Only about 5% of PUSH alerts get a reaction within 4 hours.
+- Mail that was urgent but held back by confidence is 0–5 a week.
+
+A lower confidence bar would add interrupts where they are already mostly ignored. eval-039 therefore remains the gate's one allowed miss. A run that misses it and any other urgent item still fails.
+
+**4. Founder decision: only an ask due within 24h is PUSH; 24h contrast pairs; the gate pools 3 runs (2026-12-16).**
+
+The founder decided on 2026-12-16:
+
+1. An immediate PUSH is only for mail due within 24h. Mail due later is QUEUE (later shown with a D-n chip, sorted by due date).
+2. eval-036 moves to QUEUE (entry 3), and the set gets items that pin the 24h line from both sides.
+3. The gate decides on 3 runs, not on one run plus a re-run.
+
+Why the pairs. eval-036 was the set's only item on the far side of the 24h line, and it carried the wrong label. With it relabelled, nothing in the set showed the judge the line itself. Each pair has one sender and one wording, and differs only in when the ask is due. Both pairs were received on a Monday afternoon, like eval-036:
+
+| pair | due within 24h → PUSH | due later this week → QUEUE |
+|---|---|---|
+| investor documents (the eval-036 shape) | eval-057 Harbor Ventures "Board consent due today" (by 5pm) | eval-058 "Board consent due Thursday" |
+| customer contract (a human, non-investor) | eval-059 Daniel Park "Signed SOW needed by 9am tomorrow" | eval-060 "Signed SOW needed by Friday" |
+
+`facts/synthetic-facts.json` labels the four with `due` `within24h` / `later`. `judge-eval-set.test.ts` pins the pairs: same sender, PUSH on the near side, QUEUE on the far side.
+
+Why 3 pooled runs. Claude Haiku 5.5 takes no temperature, so the same code scores differently run to run. eval-039 "Wire confirmation needed today" was missed in about 45% of attempts after 2026-11-28, and a run that missed it plus one more urgent item failed the PUSH floor. One re-run cut the false-fail rate, but each verdict still rested on one or two draws of a coin. `scripts/judge-gate.sh` now scores the set 3 times. `scripts/judge-gate-pool.ts` pools the three runs' (truth, predicted) pairs and applies the committed floors to the pool (`poolGateRuns` in `src/eval-floors.ts`):
+
+- **The floors are unchanged**: overall ≥80%, PUSH recall ≥90%, SILENT precision ≥90%. Every run scores the same items, so each pooled rate is the mean of the three runs' rates.
+- With PUSH n=14, one run allows 1 miss (13/14 = 92.9%; 2 misses = 85.7%). The pool of 42 allows 4 (38/42 = 90.5%; 5 = 88.1%).
+- An urgent mail the judge misses in every run costs 3 of those 4, as much as before. Two such mails fail the gate, as before.
+- A coin-flip item costs its flip rate. eval-039 alone, even missed in all three runs, cannot fail the gate.
+- An outage (exit 3) is still retried once per run, and a second outage still stops the gate without a verdict. A crash in any run still fails it closed.
+
+The log prints each run's own verdict and every item wrong in at least one run, with its count out of 3. A `::warning::` notes a pass in which a run failed alone. An item that is wrong in most runs is a regression even while the gate is green.
+
+Cost: three runs of 60 items, about 180 Haiku calls at about $0.0002 each per gate, where it was usually one run of 56 before. The decision table is pinned by `src/__tests__/judge-gate-script.test.ts`, and the pooling arithmetic by `src/__tests__/eval-floors.test.ts`.
+
+Not changed: the prompt, `tier-policy.ts` and every floor. eval-039 stays PUSH (entry 3). The 24h rule is the founder's, so a label on either side of it is a product decision, not a tuning choice.
+
+First measurement (2026-12-16, PR #1979: the PR run 49793887635 and a dispatch 49793950564, 3 runs each, so 6 runs in all):
+
+- Every run passed on its own: 53–54/60 overall, PUSH 14/14, pooled PUSH 42/42 in both gates. eval-036 and eval-039 were right in all 6 runs.
+- The near side of both pairs was right 6/6 (eval-057, eval-059 → PUSH).
+- **The far side was wrong 6/6. eval-058 ("due Thursday") and eval-060 ("by Friday") were both predicted PUSH.** The v2 judge does not hold the 24h line on these two. The labels follow the founder's rule, so they stay QUEUE: the pairs exist to show this gap.
+- No gating floor sees a false PUSH. PUSH recall counts missed urgent mail, and there is no PUSH-precision floor. The two misses cost 2 points of overall accuracy (about 88% against the 80% floor).
+- Closing the gap is classifier work under `src/judge/`. The v3 policy decides the 24h line from the extracted due date (`DUE_SOON_MS`, flag `JUDGE_V3_POLICY`, off).
+- Also wrong in every run, as before: eval-012, eval-018, eval-031 and eval-047. eval-017 was wrong 5/6.
+
+**5. Time anchor: a fixed "now", deadline items that are not PUSH, PUSH precision and the pairs as floors (2026-12-16, S0 §16-4).**
+
+The v2 judge prompt had no date in it, so "due Friday" and "due today" read the same: entry 4's far side was PUSH in 9 of 9 runs. Flag `JUDGE_TIME_ANCHOR` (default OFF) gives the judge the mail's received time and "now", in the user's zone with the weekday, and scores urgency in absolute hours: due within 24h → 0.8–1.0, 24h–7 days → 0.4–0.6 (never 0.7, so never PUSH), no deadline → ≤0.2. `tier-policy.ts` is unchanged.
+
+The set changed so that rubric can be measured:
+
+- **A fixed now.** `metadata.now` is Monday 2026-06-01 14:00, `metadata.timeZone` is UTC. Every item's `receivedAt` now falls between 09:00 and 13:59 that Monday, in the same order as before. The items' relative dates were written in UTC wall-clock (eval-057 "due today by 5pm" was received at 15:05Z), and `scripts/v3-fact-eval.ts` scores due buckets in UTC, so UTC keeps every `facts/synthetic-facts.json` `within24h` / `later` label true: "tomorrow noon" (eval-044) is 23h away, "Thursday" (eval-058) 3 days. Before, eval-051..056 were received on the Tuesday, after the deadlines of Monday's items.
+- **8 deadline items that are not PUSH**, all QUEUE, so one or two false PUSHes move PUSH precision:
+
+| item | due | from now |
+|---|---|---|
+| eval-061 Mina Lee "Signed NDA needed by Wednesday" | Wednesday | D-2 |
+| eval-062 Jae Kim "Q3 budget numbers due Thursday 6pm" | Thursday 18:00 | D-3 |
+| eval-063 Sora Han "Grant application closes Sunday" | Sunday | D-6 |
+| eval-064 Alex Rivera "Pricing page feedback next week" | next week | 7+ days |
+| eval-065 Hana Choi "Contract renewal due 6/24" | explicit date | D-23 |
+| eval-066 박지훈 "6월 10일까지 경비 보고서 제출" | explicit date (Korean) | D-9 |
+| eval-067 Jenna Wu "Founders dinner RSVP closed (May 29)" | already passed, nothing left to do | past |
+| eval-068 David Seo "May 31 filing deadline passed — late window open until June 30" | already passed, next step weeks away | past |
+
+- **A third contrast pair**: eval-069 "Signed NDA needed by 6pm today" (PUSH) against eval-061 (Wednesday). `metadata.contrastPairs` lists all three pairs. PUSH is now n=15: the 0.90 recall floor still allows one miss per run (14/15 = 93.3%).
+
+Two checks were added to the pooled gate (`src/eval-floors.ts`, `scripts/judge-gate-pool.ts`):
+
+- **PUSH precision ≥ 0.90** (`push-precision`): of the mail the judge pushed, how much was due within 24h. Pooled over 3 runs of 15 PUSH, it allows 5 false PUSHes (45/50 = 90%). Entry 4's readout (14 right + 2 false per run) is 14/16 = 87.5% and would fail.
+- **Contrast pairs**: for each pair, in at least 2 of the 3 runs the near item is PUSH and the far item is not.
+
+Both are **report-only while the flag is off** and **gate when the run has `JUDGE_TIME_ANCHOR` on**. Each `poc-accuracy.ts --out` records `timeAnchor`, and the pool refuses runs that disagree. A judge PR therefore stays green on the date-blind prompt, and the flag cannot be turned on without both checks passing. Run the anchored gate with `gh workflow run eval.yml --ref <branch> -f time_anchor=true`. The pool log prints each run's predicted-PUSH count, which is the eval's stand-in for the change in weekly PUSH.
+
+A set without `metadata.now` (the real-mail readout, `real-eval-set.json`) is judged with "now" at each item's own `receivedAt`, the moment production judges new mail. The wall clock would put every deadline in that months-old mail in the past.
 
 ### Conclusion: what P2 and P3 should adopt
 

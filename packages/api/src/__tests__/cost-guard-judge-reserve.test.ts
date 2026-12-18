@@ -203,12 +203,14 @@ describe("the judge is actually wired to the reserve", () => {
 
   it("no other surface claims the reserve", async () => {
     const { readdirSync, readFileSync, statSync } = await import("node:fs");
-    const { join } = await import("node:path");
-    const root = new URL("..", import.meta.url).pathname;
+    const { join, sep } = await import("node:path");
+    const { fileURLToPath } = await import("node:url");
+    const root = fileURLToPath(new URL("..", import.meta.url));
     const offenders: string[] = [];
     const walk = (dir: string) => {
       for (const entry of readdirSync(dir)) {
-        const path = join(dir, entry);
+        // "/" separators, so the allowances below read the same on Windows.
+        const path = join(dir, entry).split(sep).join("/");
         if (statSync(path).isDirectory()) {
           if (entry === "__tests__" || entry === "node_modules") continue;
           walk(path);

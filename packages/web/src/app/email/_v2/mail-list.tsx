@@ -45,12 +45,16 @@ import {
 } from "../../../components/mail/mail-v3-model";
 import { useToast } from "../../../components/toast";
 import Button from "../../../components/ui/button";
+import { ContextMenu } from "../../../components/ui/context-menu";
 import EmptyState from "../../../components/ui/empty-state";
 import { MailRow, type MailRowWhy } from "../../../components/ui/mail-row";
 import { Menu, type MenuSection } from "../../../components/ui/menu";
 import { MailRowSkeleton, SkeletonGroup } from "../../../components/ui/skeleton";
 import { SwipeRow } from "../../../components/ui/swipe-row";
+import { actionShortcut, actionTitle } from "../../../lib/actions/mail-actions";
+import { hotkeyCaps } from "../../../lib/hotkeys";
 import { useT } from "../../../lib/i18n";
+import { usePlatform } from "../../../lib/platform";
 import { CORE_TIERS } from "../../../lib/tiers";
 import { pushWhy } from "../../today/brief-model";
 import { TRIAGE_ROW_ATTR } from "../use-list-triage";
@@ -79,6 +83,8 @@ import {
 import { REMINDER_KEYS, REMINDER_LABEL_KEYS, type ReminderKey } from "./reminders";
 import { QUICK_LATER, RowActionSheet, type RowActionTarget } from "./row-action-sheet";
 import { type RowActionPlan, rowActionPlan } from "./row-actions";
+import type { RowMenu } from "./row-context-menu";
+import type { RowDragProps } from "./use-row-drag";
 
 const SKELETON_ROWS = ["a", "b", "c", "d", "e", "f", "g", "h"];
 /** Start loading the next page this far before the end scrolls into view. */
@@ -128,6 +134,10 @@ interface MailRowsProps {
 export interface RowsV3 {
   density: RowDensity;
   chips: readonly AccountChipInfo[];
+  /** W6: the row's right-click / Shift+F10 menu (the action registry); absent = none. */
+  contextMenu?: ((email: EmailListItem) => RowMenu) | null;
+  /** W6: the row is a drag source for the lane switcher; absent = not draggable. */
+  drag?: ((email: EmailListItem) => RowDragProps) | null;
 }
 
 interface RowPickProps {
@@ -303,13 +313,16 @@ function RowActionsV3(props: RowActionsProps & { laterBlocked: string | null }) 
   } = props;
   const { t } = useT();
   const readKey = email.isRead ? "mailV2.row.markUnread" : "mailV2.row.markRead";
+  // Tooltips name the key from the action registry (mail.md §7.1 "Done (E)").
+  const isMac = usePlatform().os === "mac";
+  const caps = (keys: string) => hotkeyCaps(keys, isMac);
   return (
     <>
       <Button
         variant="ghost"
         size="icon"
         aria-label={t("mailV2.reader.done")}
-        title={archiveBlocked ?? t("mailV3.row.doneHint")}
+        title={archiveBlocked ?? actionTitle(t("mailV2.reader.done"), actionShortcut("done"), caps)}
         disabled={busy || archiveBlocked !== null}
         onClick={on.onArchive}
       >
@@ -319,7 +332,7 @@ function RowActionsV3(props: RowActionsProps & { laterBlocked: string | null }) 
         variant="ghost"
         size="icon"
         aria-label={t("mailV2.reader.later")}
-        title={laterBlocked ?? t("mailV2.reader.later")}
+        title={laterBlocked ?? actionTitle(t("mailV2.reader.later"), actionShortcut("later"), caps)}
         disabled={busy || laterBlocked !== null}
         onClick={() => on.onRemind(QUICK_LATER)}
       >
@@ -471,114 +484,125 @@ function MailRowItem(props: MailRowItemProps) {
     props.v3 && showsAccountChip(props.v3.chips)
       ? chipFor(email.linkedInboxAccountId, props.v3.chips)
       : null;
+  const drag = props.readOnly ? null : (props.v3?.drag?.(email) ?? null);
+  const menu = props.v3?.contextMenu?.(email) ?? null;
+  const row = (
+    <SwipeRow
+      disabled={selecting || props.busy}
+      right={{
+        label: t("mailV2.reader.done"),
+        icon: <ArchiveIcon />,
+        blockedReason: archiveBlocked,
+        exits: true,
+      }}
+      left={{ label: t("mailV2.reader.later"), icon: <ClockIcon />, blockedReason: laterBlocked }}
+      onCommit={(direction) => {
+        if (direction === "right") props.onArchive(email);
+        else props.onRemind(email, QUICK_LATER);
+      }}
+      onBlocked={(_direction, reason) => toast(reason, "info")}
+    >
+      {v3Row ? (
+        <MailRowV3
+          density={v3Row}
+          sender={senderName(email.from)}
+          subject={subject}
+          snippet={email.snippet}
+          why={why}
+          threadCount={email.threadCount}
+          time={formatRowTime(email.date, time.now, time.locale, time.timeZone)}
+          timeIso={email.date}
+          tier={rowLane(view, email.tier)}
+          tierPending={email.tier === null ? t("mailV2.row.sorting") : undefined}
+          account={chip}
+          unread={!email.isRead}
+          hasAttachment={email.attachmentCount > 0}
+          selected={cursor}
+          href={href}
+          className={!cursor && picked ? PICKED_CLASS : ""}
+          leading={leading}
+          leadingPinned={selecting}
+          actions={
+            props.readOnly ? undefined : (
+              <RowActionsV3
+                email={email}
+                plan={plan}
+                busy={props.busy}
+                archiveBlocked={archiveBlocked}
+                laterBlocked={laterBlocked}
+                onArchive={() => props.onArchive(email)}
+                onSetRead={(isRead) => props.onSetRead(email, isRead)}
+                onRemind={(key) => props.onRemind(email, key)}
+                onMoveLane={(tier) => props.onMoveLane(email, tier)}
+                menuSide={menuSide}
+                entries={entries}
+                entriesBlocked={entriesBlocked}
+                onEntry={props.onEntry && ((entry) => props.onEntry?.(entry, email))}
+              />
+            )
+          }
+          touchActions={touchActions}
+        />
+      ) : (
+        <MailRow
+          variant="brief"
+          sender={senderName(email.from)}
+          subject={subject}
+          snippet={email.snippet ?? undefined}
+          why={why}
+          threadCount={email.threadCount}
+          lane={email.tier}
+          time={formatRowTime(email.date, time.now, time.locale, time.timeZone)}
+          timeIso={email.date}
+          tier={rowLane(view, email.tier)}
+          compact={props.compact}
+          // No AttentionItem yet: the mail is listed, but no lane is claimed.
+          tierPending={email.tier === null ? t("mailV2.row.sorting") : undefined}
+          source={
+            account
+              ? { provider: account.provider, nickname: chip?.short ?? account.nickname }
+              : null
+          }
+          unread={!email.isRead}
+          hasAttachment={email.attachmentCount > 0}
+          selected={cursor}
+          href={href}
+          className={!cursor && picked ? PICKED_CLASS : ""}
+          leading={leading}
+          leadingPinned={selecting}
+          actions={
+            props.readOnly ? undefined : (
+              <RowActions
+                email={email}
+                plan={plan}
+                busy={props.busy}
+                archiveBlocked={archiveBlocked}
+                onArchive={() => props.onArchive(email)}
+                onSetRead={(isRead) => props.onSetRead(email, isRead)}
+                onRemind={(key) => props.onRemind(email, key)}
+                onMoveLane={(tier) => props.onMoveLane(email, tier)}
+                menuSide={menuSide}
+                entries={entries}
+                entriesBlocked={entriesBlocked}
+                onEntry={props.onEntry && ((entry) => props.onEntry?.(entry, email))}
+              />
+            )
+          }
+          touchActions={touchActions}
+        />
+      )}
+    </SwipeRow>
+  );
   return (
-    <li {...{ [TRIAGE_ROW_ATTR]: email.id }}>
+    <li {...{ [TRIAGE_ROW_ATTR]: email.id }} {...(drag ?? {})}>
       {picked && <span className="sr-only">{t("mailV2.bulk.rowSelected")}</span>}
-      <SwipeRow
-        disabled={selecting || props.busy}
-        right={{
-          label: t("mailV2.reader.done"),
-          icon: <ArchiveIcon />,
-          blockedReason: archiveBlocked,
-          exits: true,
-        }}
-        left={{ label: t("mailV2.reader.later"), icon: <ClockIcon />, blockedReason: laterBlocked }}
-        onCommit={(direction) => {
-          if (direction === "right") props.onArchive(email);
-          else props.onRemind(email, QUICK_LATER);
-        }}
-        onBlocked={(_direction, reason) => toast(reason, "info")}
-      >
-        {v3Row ? (
-          <MailRowV3
-            density={v3Row}
-            sender={senderName(email.from)}
-            subject={subject}
-            snippet={email.snippet}
-            why={why}
-            threadCount={email.threadCount}
-            time={formatRowTime(email.date, time.now, time.locale, time.timeZone)}
-            timeIso={email.date}
-            tier={rowLane(view, email.tier)}
-            tierPending={email.tier === null ? t("mailV2.row.sorting") : undefined}
-            account={chip}
-            unread={!email.isRead}
-            hasAttachment={email.attachmentCount > 0}
-            selected={cursor}
-            href={href}
-            className={!cursor && picked ? PICKED_CLASS : ""}
-            leading={leading}
-            leadingPinned={selecting}
-            actions={
-              props.readOnly ? undefined : (
-                <RowActionsV3
-                  email={email}
-                  plan={plan}
-                  busy={props.busy}
-                  archiveBlocked={archiveBlocked}
-                  laterBlocked={laterBlocked}
-                  onArchive={() => props.onArchive(email)}
-                  onSetRead={(isRead) => props.onSetRead(email, isRead)}
-                  onRemind={(key) => props.onRemind(email, key)}
-                  onMoveLane={(tier) => props.onMoveLane(email, tier)}
-                  menuSide={menuSide}
-                  entries={entries}
-                  entriesBlocked={entriesBlocked}
-                  onEntry={props.onEntry && ((entry) => props.onEntry?.(entry, email))}
-                />
-              )
-            }
-            touchActions={touchActions}
-          />
-        ) : (
-          <MailRow
-            variant="brief"
-            sender={senderName(email.from)}
-            subject={subject}
-            snippet={email.snippet ?? undefined}
-            why={why}
-            threadCount={email.threadCount}
-            lane={email.tier}
-            time={formatRowTime(email.date, time.now, time.locale, time.timeZone)}
-            timeIso={email.date}
-            tier={rowLane(view, email.tier)}
-            compact={props.compact}
-            // No AttentionItem yet: the mail is listed, but no lane is claimed.
-            tierPending={email.tier === null ? t("mailV2.row.sorting") : undefined}
-            source={
-              account
-                ? { provider: account.provider, nickname: chip?.short ?? account.nickname }
-                : null
-            }
-            unread={!email.isRead}
-            hasAttachment={email.attachmentCount > 0}
-            selected={cursor}
-            href={href}
-            className={!cursor && picked ? PICKED_CLASS : ""}
-            leading={leading}
-            leadingPinned={selecting}
-            actions={
-              props.readOnly ? undefined : (
-                <RowActions
-                  email={email}
-                  plan={plan}
-                  busy={props.busy}
-                  archiveBlocked={archiveBlocked}
-                  onArchive={() => props.onArchive(email)}
-                  onSetRead={(isRead) => props.onSetRead(email, isRead)}
-                  onRemind={(key) => props.onRemind(email, key)}
-                  onMoveLane={(tier) => props.onMoveLane(email, tier)}
-                  menuSide={menuSide}
-                  entries={entries}
-                  entriesBlocked={entriesBlocked}
-                  onEntry={props.onEntry && ((entry) => props.onEntry?.(entry, email))}
-                />
-              )
-            }
-            touchActions={touchActions}
-          />
-        )}
-      </SwipeRow>
+      {menu ? (
+        <ContextMenu label={menu.label} heading={menu.heading} sections={menu.sections}>
+          {row}
+        </ContextMenu>
+      ) : (
+        row
+      )}
     </li>
   );
 }

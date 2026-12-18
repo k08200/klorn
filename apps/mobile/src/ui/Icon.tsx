@@ -13,6 +13,9 @@ export const ICONS = {
   spark:
     "M12 3.5l1.8 5.2 5.2 1.8-5.2 1.8L12 17.5l-1.8-5.2-5.2-1.8 5.2-1.8zM18.5 15.5l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z",
   sparkSmall: "M12 3.5l1.8 5.2 5.2 1.8-5.2 1.8L12 17.5l-1.8-5.2-5.2-1.8 5.2-1.8z",
+  // The Assistant (비서): a clipboard with a tick — it drafts, you sign off.
+  assistant:
+    "M9 4.5H7.5A1.5 1.5 0 0 0 6 6v13.5A1.5 1.5 0 0 0 7.5 21h9a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H15M9.5 3h5a.5.5 0 0 1 .5.5V5.5a.5.5 0 0 1-.5.5h-5a.5.5 0 0 1-.5-.5V3.5a.5.5 0 0 1 .5-.5zM9 13.5l2.2 2.2L15.5 11",
   chevronRight: "M9 6l6 6-6 6",
   chevronLeft: "M15 5l-7 7 7 7",
   chevronDown: "M6 9l6 6 6-6",

@@ -5,7 +5,8 @@
  * SCHEDULING_PANEL). Rendered by app/calendar/page.tsx only while
  * `user.calendarV2` is true; with the flag off the older month page is untouched.
  *
- * Layout: header (‹ › Today, the range, Day · 3 days · Week · Month · Agenda,
+ * Layout: header (‹ › Today, the range, Day · Week · Month · Year · Schedule
+ * (3 days too on a narrow calendar),
  * Find a time, the one primary New event) · NL bar · left rail (≥1200px: Up
  * next, mini month, Calendars) · the view · the peek beside it (≥1200px) or as
  * a dialog. Default view by width: Week (Mon–Fri under 1000px), 3 days under
@@ -13,8 +14,8 @@
  *
  * Calendar keys (only while focus is inside the calendar — WCAG 2.1.4; never
  * with a modifier, while typing, or right after `g` so the global `g c` / `g t`
- * sequences keep working): t today · j/n next · k/p previous · d w m a x and
- * 1 2 3 5 views (VIEW_KEYS) · c New event (the NL bar) · f Find a time ·
+ * sequences keep working): t today · j/n next · k/p previous · d w m y a x and
+ * 1 2 3 5 6 views (VIEW_KEYS) · c New event (the NL bar) · f Find a time ·
  * Shift+J join the next meeting when it starts within 5 minutes · Esc closes
  * the peek.
  */
@@ -22,10 +23,14 @@
 import type { SuggestedSlotWire } from "@klorn/contract";
 import { useQueryClient } from "@tanstack/react-query";
 import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { askContextForEvent } from "../../lib/actions/ask-about";
+import { useAskAbout } from "../../lib/actions/use-ask-about";
 import { isComposingEvent, isTypingTarget } from "../../lib/hotkeys";
 import { useT } from "../../lib/i18n";
 import { safeMeetingHref } from "../../lib/meeting-link";
 import { captureClientError } from "../../lib/sentry";
+import { useFillMain } from "../../lib/use-fill-main";
+import { useMediaQuery } from "../../lib/use-media-query";
 import { useDisplayTimeZone } from "../../lib/use-time-zone";
 import Button from "../ui/button";
 import Dialog from "../ui/dialog";
@@ -63,6 +68,7 @@ import {
   writeErrorKey,
 } from "./composer/composer-model";
 import { EventComposerDialog } from "./composer/event-composer";
+import { allDayRange } from "./day-keys";
 import { EventPeek } from "./event-peek";
 import { FindATimePanel } from "./find-a-time/find-a-time-panel";
 import { AgendaView, MonthView } from "./list-views";
@@ -77,12 +83,14 @@ import {
   RAIL_MIN,
   rangeForDays,
   rangeTitle,
+  segmentViews,
   shiftAnchor,
   VIEW_KEYS,
   visibleDays,
   workWeekForWidth,
 } from "./view-model";
-import { dayKeyIn, zonedInstant } from "./zoned-time";
+import { YearView } from "./year-view";
+import { addDays, dayKeyIn, noonOfKey, zonedInstant } from "./zoned-time";
 
 type ViewEvent = CalendarEventV2 & { readOnly: boolean };
 
@@ -117,11 +125,19 @@ interface Status {
 
 export function CalendarV2({ flags }: { flags: CalendarClientFlags }) {
   const { t, locale } = useT();
+  // B4 (chat-assistant.md §12): an event's right-click menu can hand it to the
+  // Assistant panel; without the panel (SHELL_V3 + CHAT_PANEL_V2) there is no menu.
+  const askAbout = useAskAbout();
   const timeZone = useDisplayTimeZone();
   const queryClient = useQueryClient();
   const now = useNow();
   const todayKey = dayKeyIn(now, timeZone);
   const [rootRef, width] = useWidth<HTMLDivElement>();
+  // Rail and up (≥ 37.5rem) the calendar fills <main>'s room exactly; the
+  // class's `100dvh - 4rem` overshot <main>'s 72px bottom clearance by 8px,
+  // so the page scrolled. Below the rail it is `h-auto` and <main> scrolls.
+  const railUp = useMediaQuery("(min-width: 37.5rem)");
+  const fillHeight = useFillMain(railUp, rootRef, 512);
   const nlRef = useRef<HTMLInputElement>(null);
 
   // ── View state ──────────────────────────────────────────────────────────
@@ -170,7 +186,11 @@ export function CalendarV2({ flags }: { flags: CalendarClientFlags }) {
         .map((e) => ({ ...e, readOnly: e.readOnly === true })),
     [eventsQuery.data, hidden],
   );
-  const layout = useMemo(() => layoutDays(events, days, timeZone), [events, days, timeZone]);
+  // The Year view shows busy dots only: no per-day layout for 365 days.
+  const layout = useMemo(
+    () => layoutDays(events, view === "year" ? [] : days, timeZone),
+    [events, view, days, timeZone],
+  );
   const overlaps = overlapCount(layout);
   const conflictIds = useMemo(() => {
     const ids = new Set<string>();
@@ -186,6 +206,24 @@ export function CalendarV2({ flags }: { flags: CalendarClientFlags }) {
     [timeZone, locale],
   );
   const whenLabel = (e: CalendarEventV2) => {
+    if (e.allDay) {
+      // D1: an all-day event's days are its UTC dates, not the display zone's.
+      const range = allDayRange(e, timeZone);
+      if (range) {
+        const dayOf = new Intl.DateTimeFormat(locale, {
+          weekday: "long",
+          month: "long",
+          day: "numeric",
+          timeZone: "UTC",
+        });
+        const last = addDays(range.endExclusive, -1);
+        const span =
+          last === range.first
+            ? dayOf.format(noonOfKey(range.first))
+            : `${dayOf.format(noonOfKey(range.first))} – ${dayOf.format(noonOfKey(last))}`;
+        return `${span} · ${t("calendar.v2.allDay")}`;
+      }
+    }
     const day = new Intl.DateTimeFormat(locale, {
       weekday: "long",
       month: "long",
@@ -339,6 +377,10 @@ export function CalendarV2({ flags }: { flags: CalendarClientFlags }) {
   };
 
   const goView = (next: CalendarViewKind) => setChosenView(next);
+  const openMonth = (monthKey: string) => {
+    setAnchor(monthKey);
+    setChosenView("month");
+  };
   const openDay = (dayKey: string) => {
     setAnchor(dayKey);
     setChosenView("day");
@@ -378,13 +420,21 @@ export function CalendarV2({ flags }: { flags: CalendarClientFlags }) {
     if (document.activeElement === document.body) rootRef.current?.focus({ preventScroll: true });
   }, [rootRef]);
 
-  const viewSegments = [
-    { id: "day" as const, label: t("calendar.v2.view.day") },
-    { id: "3day" as const, label: t("calendar.v2.view.3day") },
-    { id: "week" as const, label: t("calendar.v2.view.week") },
-    { id: "month" as const, label: t("calendar.v2.view.month") },
-    { id: "agenda" as const, label: t("calendar.v2.view.agenda") },
-  ];
+  // Day · Week · Month · Year · Schedule; 3 days only on a narrow calendar (R12).
+  const viewLabels: Record<CalendarViewKind, string> = {
+    day: t("calendar.v2.view.day"),
+    "3day": t("calendar.v2.view.3day"),
+    week: t("calendar.v2.view.week"),
+    month: t("calendar.v2.view.month"),
+    year: t("calendar.v2.view.year"),
+    agenda: t("calendar.v2.view.schedule"),
+  };
+  const viewSegments = segmentViews(width, view).map((id) => ({ id, label: viewLabels[id] }));
+
+  // R8: the range query keeps the previous range's events while the next one
+  // loads, so the view never blanks. "Gathering…" is only the very first load.
+  const firstLoad = eventsQuery.isLoading;
+  const refetchingRange = eventsQuery.isFetching && eventsQuery.isPlaceholderData;
 
   const peek = selected && (
     <EventPeek
@@ -423,6 +473,7 @@ export function CalendarV2({ flags }: { flags: CalendarClientFlags }) {
       ref={rootRef}
       tabIndex={-1}
       onKeyDown={onKeyDown}
+      style={fillHeight === undefined ? undefined : { height: fillHeight }}
       className="flex h-[calc(100dvh-4rem)] min-h-[32rem] flex-col gap-3 p-pane outline-none max-rail:h-auto"
     >
       <header className="flex flex-wrap items-center gap-2">
@@ -450,7 +501,7 @@ export function CalendarV2({ flags }: { flags: CalendarClientFlags }) {
         </div>
         <h2 className="min-w-0 truncate text-role-head text-ink" aria-live="polite">
           {rangeTitle(view, days, locale)}
-          {overlaps > 0 && view !== "month" && (
+          {overlaps > 0 && view !== "month" && view !== "year" && (
             <span className="ml-2 text-role-meta text-state-warn-ink">
               ⚠ {t("calendar.v2.overlapCount", { count: String(overlaps) })}
             </span>
@@ -493,6 +544,11 @@ export function CalendarV2({ flags }: { flags: CalendarClientFlags }) {
           )}
         </div>
       )}
+      {refetchingRange && (
+        <p role="status" className="text-role-meta text-ink-2">
+          {t("calendar.v2.updating")}
+        </p>
+      )}
       {eventsQuery.isError && (
         <p role="alert" className="text-role-meta text-state-danger-ink">
           {t("calendar.error.load")}
@@ -513,11 +569,25 @@ export function CalendarV2({ flags }: { flags: CalendarClientFlags }) {
           </nav>
         )}
 
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          {eventsQuery.isLoading ? (
+        <div
+          aria-busy={refetchingRange || undefined}
+          className={`flex min-h-0 min-w-0 flex-1 flex-col transition-opacity motion-reduce:transition-none ${
+            refetchingRange ? "opacity-70" : ""
+          }`}
+        >
+          {firstLoad ? (
             <p className="rounded-card border border-hairline bg-surface-panel px-4 py-5 text-center text-role-body text-ink-2">
               {t("calendar.gathering")}
             </p>
+          ) : view === "year" ? (
+            <YearView
+              anchor={anchor}
+              events={events}
+              timeZone={timeZone}
+              todayKey={todayKey}
+              onOpenDay={openDay}
+              onOpenMonth={openMonth}
+            />
           ) : view === "month" ? (
             <MonthView {...commonView} describe={(e) => describe(e, null)} />
           ) : view === "agenda" ? (
@@ -535,6 +605,32 @@ export function CalendarV2({ flags }: { flags: CalendarClientFlags }) {
               timeLabel={timeLabel}
               onOpen={(e) => setSelectedId(e.id)}
               onOpenDay={openDay}
+              contextMenu={
+                askAbout
+                  ? (e) => ({
+                      label: t("actions.menu.event"),
+                      sections: [
+                        {
+                          id: "event",
+                          items: [
+                            {
+                              id: "open",
+                              label: t("actions.open"),
+                              shortcut: "Enter",
+                              onSelect: () => setSelectedId(e.id),
+                            },
+                            {
+                              id: "ask",
+                              label: t("keys.askAbout"),
+                              onSelect: () =>
+                                askAbout(askContextForEvent({ id: e.id, title: e.title })),
+                            },
+                          ],
+                        },
+                      ],
+                    })
+                  : undefined
+              }
               onNudge={(e, d) => void onNudge(e, d)}
               onCreate={(dayKey, from, to) =>
                 openNew(

@@ -17,6 +17,7 @@ import type { MessageKey } from "../../i18n";
 import { useI18n } from "../../i18n/I18nProvider";
 import { useLayout } from "../../layout/LayoutContext";
 import { RAIL_WIDTH, SIDEBAR_WIDTH } from "../../layout/size-class";
+import { openDeviceFile, shareDeviceFile } from "../../platform/device-file";
 import { openExternal } from "../../platform/external";
 import { MailGlyph, type MailGlyphName } from "../../ui/MailGlyph";
 import { SourceBadge } from "../../ui/SourceBadge";
@@ -151,30 +152,19 @@ function Attachments({ email }: { email: EmailDetailWire }) {
   const [failed, setFailed] = useState<string | null>(null);
   const list = email.attachments ?? [];
   if (list.length === 0) return null;
-  const open = async (a: EmailAttachmentWire) => {
-    setBusy(a.id);
+  // Open = the app that handles the type (falls back to the share sheet when
+  // none does); Share = save to Files / Drive or send. platform/device-file.ts.
+  const run = async (a: EmailAttachmentWire, how: "open" | "share") => {
+    setBusy(`${how}:${a.id}`);
     setFailed(null);
     try {
       const blob = await getServices().api.getBlob(
         getServices().ep.mail.attachmentPath(email.id, a.id),
       );
-      const file = new File([blob], a.filename, { type: a.mimeType || blob.type });
-      const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean };
-      if (nav.canShare?.({ files: [file] }) && nav.share) {
-        await nav.share({ files: [file], title: a.filename });
-      } else {
-        const url = URL.createObjectURL(file);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = a.filename;
-        link.rel = "noopener";
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 30_000);
-      }
-    } catch (err) {
-      if ((err as { name?: string })?.name !== "AbortError") setFailed(a.id);
+      const file = { blob, name: a.filename, type: a.mimeType || blob.type, key: a.id };
+      await (how === "open" ? openDeviceFile(file) : shareDeviceFile(file));
+    } catch {
+      setFailed(a.id);
     } finally {
       setBusy(null);
     }
@@ -183,27 +173,39 @@ function Attachments({ email }: { email: EmailDetailWire }) {
     <section className="attachments" aria-label={t("reader.attachments.label")}>
       {list.map((a) => (
         <div key={a.id} className="attachment">
-          <span className="attachment__tile" aria-hidden="true">
-            {extLabel(a.filename)}
-          </span>
-          <span className="attachment__text">
-            <span className="attachment__name">{a.filename}</span>
-            <span className="attachment__sub">
-              {failed === a.id
-                ? t("reader.attachments.failed")
-                : a.summary
-                  ? t("reader.attachments.summary", { summary: a.summary })
-                  : humanSize(a.size, intlTag)}
+          <button
+            type="button"
+            className="attachment__main"
+            onClick={() => void run(a, "open")}
+            disabled={busy !== null}
+            aria-busy={busy === `open:${a.id}` || undefined}
+            aria-label={t("reader.attachments.open", { name: a.filename })}
+          >
+            <span className="attachment__tile" aria-hidden="true">
+              {extLabel(a.filename)}
             </span>
-          </span>
+            <span className="attachment__text">
+              <span className="attachment__name">{a.filename}</span>
+              <span className="attachment__sub">
+                {busy === `open:${a.id}` || busy === `share:${a.id}`
+                  ? t("reader.attachments.loading")
+                  : failed === a.id
+                    ? t("reader.attachments.failed")
+                    : a.summary
+                      ? t("reader.attachments.summary", { summary: a.summary })
+                      : humanSize(a.size, intlTag)}
+              </span>
+            </span>
+          </button>
           <button
             type="button"
             className="attachment__open"
-            onClick={() => void open(a)}
+            onClick={() => void run(a, "share")}
             disabled={busy !== null}
-            aria-label={t("reader.attachments.open", { name: a.filename })}
+            aria-busy={busy === `share:${a.id}` || undefined}
+            aria-label={t("reader.attachments.share", { name: a.filename })}
           >
-            <MailGlyph name="download" size={20} />
+            <MailGlyph name="share" size={20} />
           </button>
         </div>
       ))}
@@ -546,7 +548,7 @@ export function Reader(props: ReaderProps) {
               }}
             >
               <span className="reader-draft-chip__pill">
-                <MailGlyph name={savedReply ? "compose" : "spark"} size={14} />
+                {savedReply ? <MailGlyph name="compose" size={14} /> : null}
                 {t(savedReply ? "reader.chip.savedReply" : "reader.chip.draftReady")}
               </span>
             </button>
@@ -574,34 +576,48 @@ export function Reader(props: ReaderProps) {
             </span>
           </div>
 
-          {tier && (tierReason || tier !== "QUEUE") ? (
-            <section
-              className={`why-card why-card--${tier.toLowerCase()}`}
-              aria-label={t("reader.why.label")}
-            >
-              <span className="why-card__title">
-                <span className={`lane-chip lane-chip--why lane-chip--${tier.toLowerCase()}`}>
-                  {tier}
-                </span>
-                {t(WHY_TITLE[tier])}
-              </span>
-              <p className="why-card__text">{tierReason ?? t("reader.why.none")}</p>
-            </section>
-          ) : null}
-
-          {dossierText || briefText || attachmentNote ? (
-            <section className="reader-context" aria-label={t("reader.context.label")}>
-              {dossierText ? <ContextLine icon="people">{dossierText}</ContextLine> : null}
-              {briefText ? <ContextLine icon="thread">{briefText}</ContextLine> : null}
-              {attachmentNote ? (
-                <ContextLine icon="paperclip">
-                  {t("reader.context.attachment", {
-                    name: attachmentNote.filename,
-                    summary: attachmentNote.summary ?? "",
-                  })}
-                </ContextLine>
+          {(tier && (tierReason || tier !== "QUEUE")) ||
+          dossierText ||
+          briefText ||
+          attachmentNote ? (
+            // One quiet note above the mail: why it is in this lane, and —
+            // folded until asked for — what Klorn knows about the sender.
+            <div className={`reader-note${tier ? ` reader-note--${tier.toLowerCase()}` : ""}`}>
+              {tier && (tierReason || tier !== "QUEUE") ? (
+                <section
+                  className={`why-card why-card--${tier.toLowerCase()}`}
+                  aria-label={t("reader.why.label")}
+                >
+                  <span className="why-card__title">
+                    <span className={`lane-chip lane-chip--why lane-chip--${tier.toLowerCase()}`}>
+                      {tier}
+                    </span>
+                    {t(WHY_TITLE[tier])}
+                  </span>
+                  <p className="why-card__text">{tierReason ?? t("reader.why.none")}</p>
+                </section>
               ) : null}
-            </section>
+              {dossierText || briefText || attachmentNote ? (
+                <details className="reader-context">
+                  <summary className="reader-context__summary">
+                    {t("reader.context.label")}
+                    <MailGlyph name="chevronDown" size={14} className="reader-context__chevron" />
+                  </summary>
+                  <section className="reader-context__lines" aria-label={t("reader.context.label")}>
+                    {dossierText ? <ContextLine icon="people">{dossierText}</ContextLine> : null}
+                    {briefText ? <ContextLine icon="thread">{briefText}</ContextLine> : null}
+                    {attachmentNote ? (
+                      <ContextLine icon="paperclip">
+                        {t("reader.context.attachment", {
+                          name: attachmentNote.filename,
+                          summary: attachmentNote.summary ?? "",
+                        })}
+                      </ContextLine>
+                    ) : null}
+                  </section>
+                </details>
+              ) : null}
+            </div>
           ) : null}
 
           {data.renderHtml ? (
@@ -618,7 +634,6 @@ export function Reader(props: ReaderProps) {
             <section className="draft-card" aria-labelledby="draft-h">
               <div className="draft-card__head">
                 <h2 id="draft-h" ref={draftCardRef} tabIndex={-1} className="draft-card__title">
-                  <MailGlyph name="spark" size={15} />
                   {t("reader.draft.title")}
                 </h2>
                 <span className="draft-card__hint">{t("reader.draft.hint")}</span>
@@ -650,7 +665,6 @@ export function Reader(props: ReaderProps) {
           ) : data.needsReply ? (
             <section className="draft-card draft-card--empty" aria-labelledby="draft-h">
               <h2 id="draft-h" className="draft-card__title">
-                <MailGlyph name="spark" size={15} />
                 {t("reader.draft.title")}
               </h2>
               {draftError ? (

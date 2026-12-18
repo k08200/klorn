@@ -26,6 +26,9 @@
 
 import { prisma } from "../db.js";
 import { senderEmail } from "../notify/notification-format.js";
+import { dueDigestOpenTo } from "../pim/due-digest-flag.js";
+import { ingestUserReplyPromise } from "../pim/reply-promise.js";
+import { decodeEntities } from "./email-text.js";
 import { listGmailMailbox, type MailboxItemWire } from "./gmail-mailbox.js";
 import { UNKNOWN_DATE } from "./mailbox-dates.js";
 import { noteProviderReplies } from "./provider-replies.js";
@@ -230,11 +233,41 @@ export async function syncSentMessages(userId: string, now = Date.now()): Promis
       rows.filter((r) => !known.has(r.gmailId)),
     );
     const { written, ownSends } = await recordScannedRows(userId, rows, known, labels);
-    if (ownSends.length > 0) await noteProviderReplies(userId, ownSends);
+    if (ownSends.length > 0) {
+      await noteProviderReplies(userId, ownSends);
+      await notePromisesInOwnSends(userId, page.items, ownSends);
+    }
     return written;
   } catch (err) {
     reportSentError("sent-messages.sync", err, userId);
     return 0;
+  }
+}
+
+/**
+ * The user's own Gmail sends found now may promise something ("I'll send it
+ * Thursday"): each becomes a commitment the user owes (pim/reply-promise.ts,
+ * DUE_DIGEST; off: no query). The scan has Gmail's snippet only, the start of
+ * the new text, HTML-escaped ("I&#39;ll"), so it is decoded first.
+ */
+async function notePromisesInOwnSends(
+  userId: string,
+  items: readonly MailboxItemWire[],
+  ownSends: readonly string[],
+): Promise<void> {
+  if (!dueDigestOpenTo(userId)) return;
+  const own = new Set(ownSends);
+  for (const item of items) {
+    if (!own.has(item.gmailId) || !item.snippet) continue;
+    const sentAt = new Date(item.receivedAt);
+    if (Number.isNaN(sentAt.getTime())) continue;
+    await ingestUserReplyPromise(userId, {
+      messageId: item.gmailId,
+      threadId: item.threadId,
+      inbox: item.inbox,
+      sentAt,
+      text: decodeEntities(item.snippet),
+    });
   }
 }
 

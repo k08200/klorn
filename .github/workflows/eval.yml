@@ -6,8 +6,9 @@ name: Judge Eval
 # synthetic set (packages/api/eval/judge-eval-set.json) through the LLM
 # pipeline and fails when a floor is missed (overall ≥80%, PUSH recall ≥90%,
 # SILENT precision ≥90% — see packages/api/src/eval-floors.ts). The judge
-# takes no temperature, so scripts/judge-gate.sh re-runs once on a floor
-# failure; the decision table is pinned by src/__tests__/judge-gate-script.test.ts.
+# takes no temperature, so scripts/judge-gate.sh scores the set 3 times and
+# applies the floors to the pooled runs; the decision table is pinned by
+# src/__tests__/judge-gate-script.test.ts.
 #
 # Anthropic is the ONLY provider in this job: a provider failure drops items to
 # the keyword fallback and the run reports INSTRUMENT DEGRADED (exit 3) instead
@@ -22,6 +23,14 @@ name: Judge Eval
 
 on:
   workflow_dispatch:
+    inputs:
+      time_anchor:
+        # S0 §16-4 A-1/B: run the judge with JUDGE_TIME_ANCHOR on. The gate then
+        # also requires PUSH precision ≥ 0.90 and the 24h contrast pairs (near
+        # PUSH, far not, in 2 of 3 runs); a flag-off run reports them only.
+        description: "Score with JUDGE_TIME_ANCHOR=true (gates PUSH precision and the 24h contrast pairs)"
+        type: boolean
+        default: false
   pull_request:
     paths:
       # The classifier now lives under src/judge/ (module slice 7, see
@@ -78,6 +87,9 @@ jobs:
       # judge as deployed. Inert on the committed synthetic set (no `body`
       # fields) until the body-bearing eval set (#648) lands — see #650.
       JUDGE_INCLUDE_BODY: "true"
+      # Default OFF, like prod. A dispatch with time_anchor=true measures the
+      # time-anchored rubric; PR runs measure the judge as deployed.
+      JUDGE_TIME_ANCHOR: ${{ inputs.time_anchor && 'true' || 'false' }}
     steps:
       - name: Check for Anthropic key
         id: key
@@ -128,8 +140,9 @@ jobs:
           cd packages/api
           npx tsx scripts/anthropic-smoke.ts || echo "::warning::Anthropic adapter smoke failed — see this step's log"
 
-      # Exit 3 (provider unreachable) is retried once after a pause; exit 2
-      # (floor failure) is re-run once because the judge takes no temperature.
+      # Three runs, pooled: the judge takes no temperature, so the floors are
+      # applied to the mean of 3 runs. Exit 3 (provider unreachable) is
+      # retried once per run after a pause.
       # Token totals per run come from the usage tap (no mail content).
       - name: Run judge accuracy gate
         if: steps.key.outputs.present == 'true'

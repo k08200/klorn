@@ -9,6 +9,7 @@ import { type PaletteSection, rankPalette } from "./rank";
 import { actionsSource } from "./sources/actions";
 import { askSource } from "./sources/ask";
 import { goSource } from "./sources/go";
+import { mailSearchSource } from "./sources/mail-search";
 import { settingsSource } from "./sources/settings";
 import type { PaletteContext, PaletteEntry, PaletteSource } from "./types";
 
@@ -16,6 +17,7 @@ export const PALETTE_SOURCES: readonly PaletteSource[] = [
   goSource,
   actionsSource,
   settingsSource,
+  mailSearchSource,
   askSource,
 ];
 

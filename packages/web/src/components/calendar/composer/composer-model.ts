@@ -17,6 +17,7 @@
  */
 
 import type { CalendarEventWriteV2, CalendarRef } from "@klorn/contract";
+import { allDayRange } from "../day-keys";
 import {
   addDays,
   dayKeyIn,
@@ -140,10 +141,13 @@ export interface EditableEvent {
 export function draftForEvent(event: EditableEvent, timeZone: string): ComposerDraft {
   const start = new Date(event.startTime);
   const end = new Date(event.endTime);
+  // D1: an all-day event's date is its UTC date, not the display zone's.
+  const allDayFirst = event.allDay ? allDayRange(event, timeZone)?.first : undefined;
   return draftForSpan(start, end, timeZone, {
     eventId: event.id,
     title: event.title,
     allDay: event.allDay,
+    ...(allDayFirst ? { date: allDayFirst } : {}),
     location: event.location ?? "",
     // Only the user's own (primary-login) calendars are writable here.
     calendarRef:

@@ -13,7 +13,7 @@
  */
 
 import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -98,6 +98,7 @@ import { toRowConflict, toToolEvent } from "../pim/calendar-read-format.js";
 import { isReadOnlyCalendarRow, withReadOnlyFlag } from "../pim/calendar-scope.js";
 import { withSourceLabels } from "../pim/calendar-source-label.js";
 import { wrapUntrusted } from "../untrusted.js";
+import { posixRelative } from "./helpers/posix-relative.js";
 
 const NOW = new Date("2026-10-01T00:00:00.000Z");
 const START = "2026-10-03T14:00:00+09:00";
@@ -435,7 +436,7 @@ describe("no calendar reader branches on a provider name", () => {
   const REGISTRY = ["pim/calendar-scope.ts"];
 
   const readers = sources(srcDir)
-    .map((full) => ({ path: relative(srcDir, full), text: readFileSync(full, "utf8") }))
+    .map((full) => ({ path: posixRelative(srcDir, full), text: readFileSync(full, "utf8") }))
     .filter(
       (f) =>
         !NOT_READERS.includes(f.path) &&

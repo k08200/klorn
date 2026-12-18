@@ -107,6 +107,7 @@ export const FENCED_MODELS = [
   "ContactDossier",
   "ThreadBrief",
   "Commitment",
+  "CommitmentActionReceipt",
   "FeedbackEvent",
   "FeedbackPolicyPreference",
   "CalibrationSnapshot",

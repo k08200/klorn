@@ -117,11 +117,27 @@ export function mapGoogleEventTimes(
   const isTimed = Boolean(item.start?.dateTime);
   const startTime = isTimed
     ? parseGoogleDateTime(startRaw, item.start?.timeZone ?? null, userTimezone)
-    : new Date(startRaw);
+    : allDayDateToUtc(startRaw);
   const endTime = isTimed
     ? parseGoogleDateTime(endRaw, item.end?.timeZone ?? null, userTimezone)
-    : new Date(endRaw);
+    : allDayDateToUtc(endRaw);
   return { startTime, endTime, allDay: !isTimed };
+}
+
+const DATE_ONLY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/**
+ * The stored instant of an all-day date (calendar-chat-accuracy plan, D1): UTC
+ * midnight of that calendar date, built explicitly with `Date.UTC` so the value
+ * never depends on how a runtime parses a date-only string. Readers place an
+ * all-day row by its UTC date (`iso.slice(0, 10)`), never by a display zone.
+ * Google's `end.date` is exclusive, and so is the stored end. A string that is
+ * not `YYYY-MM-DD` falls back to `new Date(raw)` rather than dropping the event.
+ */
+export function allDayDateToUtc(date: string): Date {
+  const m = DATE_ONLY_RE.exec(date);
+  if (!m) return new Date(date);
+  return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
 }
 
 /**

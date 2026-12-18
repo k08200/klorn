@@ -58,6 +58,7 @@ export interface MailMockState {
   }>;
   tiers: Array<[string, string]>;
   unsubscribed: string[];
+  aiDrafts: Array<{ intent: string; to?: string; subject?: string; body?: string }>;
 }
 
 export async function mockState(page: Page): Promise<MailMockState> {
@@ -71,6 +72,7 @@ export async function mockState(page: Page): Promise<MailMockState> {
       sent: s.sent,
       tiers: arr(s.tiers),
       unsubscribed: arr(s.unsubscribed),
+      aiDrafts: s.aiDrafts,
     } as never;
   });
 }

@@ -201,6 +201,9 @@ export async function purgeUserData(tx: PurgeTx, userId: string): Promise<void> 
   await tx.contact.deleteMany(scope);
   await tx.reminder.deleteMany(scope);
   await tx.commitment.deleteMany(scope);
+  // CommitmentActionReceipt: receipts of the due-soon bundle and of "Already
+  // handled" (DUE_DIGEST): commitment ids and hashes of what was sent.
+  await tx.commitmentActionReceipt.deleteMany(scope);
   await tx.feedbackEvent.deleteMany(scope);
   await tx.attentionItem.deleteMany(scope);
   // Built from the user's mail (Gmail data): summaries of contacts and threads,

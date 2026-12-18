@@ -53,6 +53,14 @@ import { RecipientInput } from "./recipient-input";
 import { useAccountLabel } from "./useAccountLabel";
 
 /** Tone chips → the reply-draft route's `intent` (it regenerates with instructions). */
+/** The server's cap on the request (routes/email-compose-draft.ts). */
+export const AI_INTENT_MAX = 1000;
+
+/** The reply tones, reworded for a new mail. */
+export function newMailIntent(replyIntent: string): string {
+  return replyIntent.replace(/\bthe reply\b/g, "the email");
+}
+
 export const TONES = [
   {
     key: "shorter",
@@ -426,35 +434,54 @@ export function ComposerSheet({
   const [attaching, setAttaching] = useState(false);
   const [attachError, setAttachError] = useState<AttachRefusal | "read" | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  // New-mail AI draft (COMPOSE_V2, stage 2b-4): drafts only, the user still
+  // reviews, confirms and sends. `aiUndo` restores what the draft replaced.
+  const aiId = useId();
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiIntent, setAiIntent] = useState("");
+  const [aiBusy, setAiBusy] = useState<string | null>(null);
+  const [aiError, setAiError] = useState<MessageKey | null>(null);
+  const [aiUndo, setAiUndo] = useState<{ subject: string; body: string } | null>(null);
   const [touched, setTouched] = useState(false);
   const [askDiscard, setAskDiscard] = useState(false);
   const [fromSaved, setFromSaved] = useState(false);
   const modeKey = mode ? `${mode.kind}:${"emailId" in mode ? mode.emailId : mode.to}` : "";
 
-  useEffect(() => {
-    if (!mode) return;
-    setTo(mode.to);
-    setSubject(mode.subject ?? "");
-    setBody(mode.body ?? "");
-    setCc(mode.cc ?? "");
-    setBcc(mode.bcc ?? "");
-    setShowExtra(Boolean(mode.cc?.trim() || mode.bcc?.trim()));
-    setFiles(mode.kind !== "forward" ? (mode.files ?? []) : []);
-    setForwardIds(
-      mode.kind === "forward"
-        ? (mode.attachmentIds ?? defaultForwardIds(mode.original.files ?? []))
-        : [],
-    );
-    setAttachError(null);
-    setFrom(
-      mode.kind !== "new"
-        ? mode.from
-        : (accounts.find((a) => accountKey(a) === accountKey(mode.from)) ?? accounts[0] ?? null),
-    );
-    setTouched(false);
-    setAskDiscard(false);
-    setFromSaved(canKeep && getDraft(composerDraftKey(mode)) !== undefined);
-  }, [modeKey]);
+  // A new mode resets the fields during render, not in an effect: an effect
+  // runs after the sheet has painted, and on a slow device anything typed in
+  // that gap was wiped (subject and body emptied, Review stuck disabled).
+  const [seenModeKey, setSeenModeKey] = useState("");
+  if (modeKey !== seenModeKey) {
+    setSeenModeKey(modeKey);
+    if (mode) {
+      setTo(mode.to);
+      setSubject(mode.subject ?? "");
+      setBody(mode.body ?? "");
+      setCc(mode.cc ?? "");
+      setBcc(mode.bcc ?? "");
+      setShowExtra(Boolean(mode.cc?.trim() || mode.bcc?.trim()));
+      setAiOpen(false);
+      setAiIntent("");
+      setAiBusy(null);
+      setAiError(null);
+      setAiUndo(null);
+      setFiles(mode.kind !== "forward" ? (mode.files ?? []) : []);
+      setForwardIds(
+        mode.kind === "forward"
+          ? (mode.attachmentIds ?? defaultForwardIds(mode.original.files ?? []))
+          : [],
+      );
+      setAttachError(null);
+      setFrom(
+        mode.kind !== "new"
+          ? mode.from
+          : (accounts.find((a) => accountKey(a) === accountKey(mode.from)) ?? accounts[0] ?? null),
+      );
+      setTouched(false);
+      setAskDiscard(false);
+      setFromSaved(canKeep && getDraft(composerDraftKey(mode)) !== undefined);
+    }
+  }
 
   const initial: ComposerFields = {
     to: mode?.to ?? "",
@@ -569,6 +596,32 @@ export function ComposerSheet({
       setRewriteError(draftErrorKey(err));
     } finally {
       setRewriting(null);
+    }
+  };
+
+  const canAiDraft = v2 && mode?.kind === "new";
+  useEffect(() => {
+    if (aiOpen) document.getElementById(aiId)?.focus();
+  }, [aiOpen, aiId]);
+  const askAi = async (intent: string, key: string) => {
+    setAiBusy(key);
+    setAiError(null);
+    try {
+      const draft = await getServices().ep.compose.newDraft({
+        intent,
+        ...(to.trim() ? { to: to.trim() } : {}),
+        ...(subject.trim() ? { subject: subject.trim() } : {}),
+        ...(body.trim() ? { body } : {}),
+      });
+      setAiUndo({ subject, body });
+      setSubject(draft.subject || subject);
+      setBody(draft.body);
+      setAiOpen(false);
+      setAiIntent("");
+    } catch (err) {
+      setAiError(draftErrorKey(err));
+    } finally {
+      setAiBusy(null);
     }
   };
 
@@ -810,6 +863,99 @@ export function ComposerSheet({
                     max: MAX_ATTACHMENTS,
                     mb: MAX_ATTACHMENT_BYTES / (1024 * 1024),
                   })}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+          {canAiDraft ? (
+            <div className="composer__ai">
+              {aiOpen ? (
+                <form
+                  className="ai-ask"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (aiIntent.trim() && aiBusy === null) void askAi(aiIntent.trim(), "draft");
+                  }}
+                >
+                  <label className="ai-ask__label" htmlFor={aiId}>
+                    {t("mail.ai.label")}
+                  </label>
+                  <textarea
+                    id={aiId}
+                    className="ai-ask__input"
+                    rows={3}
+                    maxLength={AI_INTENT_MAX}
+                    value={aiIntent}
+                    placeholder={t("mail.ai.placeholder")}
+                    onChange={(e) => setAiIntent(e.target.value)}
+                  />
+                  <div className="ai-ask__actions">
+                    <button
+                      type="button"
+                      className="tone-chip"
+                      disabled={aiBusy !== null}
+                      onClick={() => setAiOpen(false)}
+                    >
+                      {t("mail.ai.close")}
+                    </button>
+                    <button
+                      type="submit"
+                      className="tone-chip ai-ask__write"
+                      disabled={!aiIntent.trim() || aiBusy !== null}
+                      aria-busy={aiBusy === "draft" || undefined}
+                    >
+                      {aiBusy === "draft" ? t("mail.ai.working") : t("mail.ai.write")}
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <div className="tone-chips" role="group" aria-label={t("mail.ai.group")}>
+                  <button
+                    type="button"
+                    className="tone-chip composer__ai-open"
+                    disabled={aiBusy !== null}
+                    onClick={() => {
+                      setAiError(null);
+                      setAiOpen(true);
+                    }}
+                  >
+                    <span aria-hidden="true">✦</span>
+                    {t("mail.ai.open")}
+                  </button>
+                  {body.trim()
+                    ? TONES.map((tone) => (
+                        <button
+                          key={tone.key}
+                          type="button"
+                          className="tone-chip"
+                          disabled={aiBusy !== null}
+                          aria-busy={aiBusy === tone.key || undefined}
+                          onClick={() => void askAi(newMailIntent(tone.intent), tone.key)}
+                        >
+                          {aiBusy === tone.key ? t("reader.tone.working") : t(tone.label)}
+                        </button>
+                      ))
+                    : null}
+                  {aiUndo ? (
+                    <button
+                      type="button"
+                      className="tone-chip"
+                      disabled={aiBusy !== null}
+                      onClick={() => {
+                        setSubject(aiUndo.subject);
+                        setBody(aiUndo.body);
+                        setAiUndo(null);
+                      }}
+                    >
+                      {t("mail.ai.undo")}
+                    </button>
+                  ) : null}
+                </div>
+              )}
+              {aiUndo && !aiOpen ? <p className="composer__ai-note">{t("mail.ai.note")}</p> : null}
+              {aiError ? (
+                <p className="reply-form__error" role="alert">
+                  <WriteError messageKey={aiError} discards />
                 </p>
               ) : null}
             </div>

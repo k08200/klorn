@@ -20,6 +20,7 @@ export type * from "./chat.js";
 export type * from "./connected-apps.js";
 export type * from "./customer-replies.js";
 export type * from "./drive.js";
+export type * from "./due-soon.js";
 export type * from "./email.js";
 export type * from "./email-rules.js";
 export type * from "./firewall.js";

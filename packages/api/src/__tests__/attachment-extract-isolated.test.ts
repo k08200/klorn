@@ -7,6 +7,8 @@
  * text, never the server.
  */
 
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
@@ -36,6 +38,18 @@ describe("extractAttachmentContentIsolated", () => {
       });
       expect(isolated).toEqual(extractAttachmentContent(bytes, name, type));
     }
+  }, 120_000);
+
+  it("leaves no tsx cache in the working directory when run from source", async () => {
+    // The worker runs with an empty env. Without the parent's temp directory,
+    // os.tmpdir() on Windows is "undefined\temp", and tsx made it under the cwd.
+    await extractAttachmentContentIsolated(
+      Buffer.from("%PDF-1.4\nBT (cache) Tj ET\n%%EOF"),
+      "cache.pdf",
+      "application/pdf",
+      { timeoutMs: REAL_WORKER_TIMEOUT_MS },
+    );
+    expect(existsSync(resolve("undefined"))).toBe(false);
   }, 120_000);
 
   it("stops an extraction that never finishes, and the event loop keeps running meanwhile", async () => {

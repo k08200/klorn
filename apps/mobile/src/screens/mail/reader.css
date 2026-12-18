@@ -110,7 +110,7 @@
   border-radius: 11px;
   font-size: var(--type-caption);
   line-height: 22px;
-  font-weight: 700;
+  font-weight: 650;
   letter-spacing: 0.04em;
 }
 
@@ -125,7 +125,7 @@
 .reader__subject {
   font-size: calc(22 * var(--u));
   line-height: calc(28 * var(--u));
-  font-weight: 700;
+  font-weight: 650;
   letter-spacing: -0.015em;
   overflow-wrap: anywhere;
 }
@@ -237,63 +237,71 @@
   outline-offset: 2px;
 }
 
-/* ── Why card ───────────────────────────────────────────────────────────── */
-.why-card {
+/* ── Klorn's note (why this lane + folded sender context) ──────────────── */
+/* One block in place of a card plus three icon lines, tinted by its lane
+   (PUSH red, MEETING indigo, …); the sender context folds inside it. */
+.reader-note {
   border-radius: var(--radius-row);
-  padding: 12px 14px;
+  background: var(--surface-sunken);
+  padding: 12px 14px 4px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
 }
 
-.reader[data-wide] .why-card {
-  border: 1px solid transparent;
-}
-
-.why-card--push {
+.reader-note--push {
   background: var(--lane-push-soft);
-  border-color: var(--lane-push-soft-line);
+  border: 1px solid var(--lane-push-soft-line);
 }
-.why-card--meeting {
+.reader-note--push .why-card__title {
+  color: var(--lane-push-ink);
+}
+.reader-note--meeting {
   background: var(--lane-meeting-soft);
-  border-color: var(--lane-meeting-soft-line);
+  border: 1px solid var(--lane-meeting-soft-line);
 }
-.why-card--queue {
+.reader-note--meeting .why-card__title {
+  color: var(--lane-meeting-ink);
+}
+.reader-note--queue {
   background: var(--lane-queue-soft);
-  border-color: var(--lane-queue-soft-line);
+  border: 1px solid var(--lane-queue-soft-line);
 }
-.why-card--info {
+.reader-note--queue .why-card__title {
+  color: var(--lane-queue-ink);
+}
+.reader-note--info {
   background: var(--lane-info-soft);
-  border-color: var(--lane-info-soft-line);
+  border: 1px solid var(--lane-info-soft-line);
 }
-.why-card--silent {
+.reader-note--info .why-card__title {
+  color: var(--lane-info-ink);
+}
+.reader-note--silent {
   background: var(--lane-silent-soft);
-  border-color: var(--lane-silent-soft-line);
+  border: 1px solid var(--lane-silent-soft-line);
+}
+.reader-note--silent .why-card__title {
+  color: var(--lane-silent-ink);
+}
+
+.reader-note:not(:has(.reader-context)) {
+  padding-bottom: 12px;
+}
+
+.why-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .why-card__title {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: var(--type-subhead);
-  line-height: var(--type-subhead-lh);
+  font-size: var(--type-footnote);
+  line-height: var(--type-footnote-lh);
   font-weight: 600;
-}
-
-.why-card--push .why-card__title {
-  color: var(--lane-push-ink);
-}
-.why-card--meeting .why-card__title {
-  color: var(--lane-meeting-ink);
-}
-.why-card--queue .why-card__title {
-  color: var(--lane-queue-ink);
-}
-.why-card--info .why-card__title {
-  color: var(--lane-info-ink);
-}
-.why-card--silent .why-card__title {
-  color: var(--lane-silent-ink);
+  color: var(--ink-dim);
 }
 
 .lane-chip--why {
@@ -301,17 +309,51 @@
 }
 
 .why-card__text {
-  font-size: var(--type-callout);
-  line-height: var(--type-callout-lh);
+  font-size: var(--type-subhead);
+  line-height: var(--type-subhead-lh);
   color: var(--ink-soft);
 }
 
-/* ── Sender / thread context ────────────────────────────────────────────── */
-.reader-context {
+.reader-context__summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--type-footnote);
+  font-weight: 600;
+  color: var(--ink-dim);
+  cursor: pointer;
+  list-style: none;
+}
+
+.reader-context__summary::-webkit-details-marker {
+  display: none;
+}
+
+.why-card + .reader-context .reader-context__summary {
+  margin-top: 4px;
+  border-top: 1px solid var(--line);
+}
+
+.reader-context__chevron {
+  transition: transform var(--motion-state) var(--ease);
+}
+
+.reader-context[open] .reader-context__chevron {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reader-context__chevron {
+    transition: none;
+  }
+}
+
+.reader-context__lines {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 0 2px;
+  padding-bottom: 12px;
 }
 
 .reader-context__line {
@@ -331,6 +373,8 @@
 
 /* ── Body ───────────────────────────────────────────────────────────────── */
 .reader__text {
+  font-family: var(--font-mail);
+  letter-spacing: normal;
   font-size: var(--type-headline);
   line-height: calc(26 * var(--u));
   color: var(--ink-strong);
@@ -439,6 +483,30 @@
   max-width: 720px;
 }
 
+.attachment__main {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: var(--touch);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  border-radius: var(--radius-control);
+}
+
+.attachment__main:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.attachment__main[aria-busy="true"] .attachment__sub {
+  color: var(--accent);
+}
+
 .attachment__tile {
   flex: none;
   width: 36px;
@@ -447,7 +515,7 @@
   background: var(--attachment-tile-bg);
   color: var(--attachment-tile-ink);
   font-size: var(--role-caption);
-  font-weight: 700;
+  font-weight: 650;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -662,7 +730,7 @@
 
 .reply-form__title {
   font-size: calc(18 * var(--u));
-  font-weight: 700;
+  font-weight: 650;
 }
 
 .reply-form__meta {
@@ -1048,6 +1116,81 @@ label.forwarded-card__file {
 .forwarded-card__file:focus-within {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* AI draft for a new mail (stage 2b-4): the "Write with AI" chip and the ask
+   form. Every control is a 44px target. */
+.composer__ai {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 0 8px;
+}
+
+.composer__ai-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+}
+
+.composer__ai-note {
+  margin: 0;
+  font-size: var(--type-footnote);
+  line-height: var(--type-footnote-lh);
+  color: var(--ink-soft);
+}
+
+.ai-ask {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line-selected);
+  border-radius: 16px;
+  background: var(--surface-card);
+}
+
+.ai-ask__label {
+  font-size: var(--type-subhead);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.ai-ask__input {
+  width: 100%;
+  min-height: 72px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-nav);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  font-size: max(16px, calc(16 * var(--u)));
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.ai-ask__input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.ai-ask__actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ai-ask__write {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.ai-ask__write[aria-busy="true"] {
+  color: var(--accent-ink);
 }
 
 .send-review__note {

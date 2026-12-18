@@ -22,6 +22,8 @@ export const MAIL_GLYPHS = {
   more: "M5.5 12h.01M12 12h.01M18.5 12h.01",
   image: "M4 5.5h16v13H4zM4 15.5l5-5 4 4 3-3 4 4M15.5 9h.01",
   download: "M12 4v11M7 10l5 5 5-5M5 20h14",
+  share:
+    "M12 15V3M8 7l4-4 4 4M8 11H6a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-2",
   external: "M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5",
   unsubscribe: "M4 6h16M4 12h9M4 18h6M15 15l5 5M20 15l-5 5",
   select: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.5l3 3 5-6",

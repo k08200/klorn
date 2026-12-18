@@ -91,6 +91,10 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // Read per new mail by judge/v3/flags.ts (attention engine v3 facts shadow).
       // True for "true" or "cohort"; the cohort is ROLLOUT_COHORT_USER_IDS.
       JUDGE_V3_SHADOW: cohortCapableFlag(env, "JUDGE_V3_SHADOW"),
+      // Read per new mail and per scheduler cycle by judge/v3/facts-all-mail-flag.ts:
+      // v3 facts on every new mail (queued, never ahead of the v2 judge),
+      // replacing the sampled shadow for those users. True for "true" or "cohort".
+      V3_FACTS_ALL_MAIL: cohortCapableFlag(env, "V3_FACTS_ALL_MAIL"),
       // Per-user data collection for attention engine v3, read per user by
       // config.ts calendarCoattendanceOpenTo (the co-attendance queue, pass and
       // reader gate) and mail/sent-history-import.ts. True for "true" or "cohort".
@@ -129,6 +133,8 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // calendar-freebusy.ts, email-scheduling.ts, /me user.calendarV2 and
       // user.schedulingPanel). True for "true" or "cohort".
       CALENDAR_V2: cohortCapableFlag(env, "CALENDAR_V2"),
+      // Read per request by config.ts calendarRsvpLive() (routes/calendar-rsvp.ts).
+      CALENDAR_RSVP_ENABLED: cohortCapableFlag(env, "CALENDAR_RSVP_ENABLED"),
       SCHEDULING_PANEL: cohortCapableFlag(env, "SCHEDULING_PANEL"),
       // Read per tick by config.ts waitDigestOpenTo (agentcore/proactive-actions.ts):
       // the merged reply-wait reminder in the morning window. True for "true" or "cohort".
@@ -140,6 +146,26 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // Attention engine v3 policy (P3): interrupt budget on PUSH notifications.
       // Founder flip only, after replay + shadow data. Requires JUDGE_V3_SHADOW.
       JUDGE_V3_POLICY: dynamicFlag(env, "JUDGE_V3_POLICY"),
+      // Read per request by judge/v3/due-source.ts isDueHorizonOpenTo (deadline
+      // plan stage SB): each lane page's v3 block carries the mail's deadline,
+      // and the QUEUE lane sorts by it. Lanes are not touched. True for "true"
+      // or "cohort".
+      DUE_HORIZON: cohortCapableFlag(env, "DUE_HORIZON"),
+      // Read per call by config.ts llmUnitEconomicsEnabled(): the plan snapshot
+      // on LlmUsageLog, GET /api/admin/llm-unit-economics and the daily
+      // unit-cost alert (billing/llm-unit-economics.ts).
+      LLM_UNIT_ECONOMICS_ENABLED: dynamicFlag(env, "LLM_UNIT_ECONOMICS_ENABLED"),
+      // Read per call by judge/poc-judge.ts isJudgeTimeAnchorEnabled (S0 §16-4
+      // A-1): the v2 judge sees the received time and "now" in the user's zone
+      // and scores urgency in absolute hours. Judge Eval gates push-precision
+      // and the 24h contrast pairs only when this is on. True for "true" or
+      // "cohort" (ROLLOUT_COHORT_USER_IDS only; the eval needs "true").
+      JUDGE_TIME_ANCHOR: cohortCapableFlag(env, "JUDGE_TIME_ANCHOR"),
+      // Read per call by pim/due-digest.ts dueDigestOpenTo (the deadline plan,
+      // decision 4): open USER commitments from mail asks and the user's own
+      // promises, the daily due-soon bundle, Today's "Due soon" group and its
+      // "Already handled". True for "true" or "cohort".
+      DUE_DIGEST: cohortCapableFlag(env, "DUE_DIGEST"),
     },
     configured: {
       GMAIL_PUBSUB_TOPIC: Boolean(env.GMAIL_PUBSUB_TOPIC),

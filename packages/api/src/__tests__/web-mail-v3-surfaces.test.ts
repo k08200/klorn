@@ -44,8 +44,10 @@ describe("every v3 surface is gated (OFF keeps the v2 Mail as it was)", () => {
   it("the list renders v3 rows, lane switcher, compose and conversations only when v3", () => {
     const list = code(read(`${WEB}/app/email/_v2/mail-v2.tsx`));
     expect(list).toMatch(/const v3 = mailV3On\(authUser\);/);
-    expect(list).toMatch(/useMailList\(view, v3 && conversations\)/);
-    expect(list).toMatch(/v3=\{v3 \? \{ density, chips \} : null\}/);
+    expect(list).toMatch(/useMailList\(view, v3 && conversations, v3\)/);
+    expect(list).toMatch(
+      /v3=\{v3 \? \{ density, chips, contextMenu: rowMenu, drag: rowDrag \} : null\}/,
+    );
     expect(list).toMatch(/\{v3 \? \(\s*<ComposeV3/);
     expect(list).toMatch(/<ComposeModal open=\{composeOpen\}/);
     expect(list).toMatch(/data-density=\{v3 \? density : undefined\}/);
@@ -55,8 +57,12 @@ describe("every v3 surface is gated (OFF keeps the v2 Mail as it was)", () => {
 
   it("without the flag the list request is the v2 request, byte for byte", () => {
     const hook = code(read(`${WEB}/app/email/_v2/use-mail-list.ts`));
-    expect(hook).toMatch(/export function useMailList\(view: ListView, conversations = false\)/);
+    expect(hook).toMatch(
+      /export function useMailList\(view: ListView, conversations = false, operators = false\)/,
+    );
     expect(hook).toMatch(/withConversations\(listRequestPath\(view, page\), view, conversations\)/);
+    // W7: the operator search path is taken only with `operators` (MAIL_V3).
+    expect(hook).toMatch(/\(operators \? operatorSearchPath\(view, page\) : null\) \?\?/);
   });
 
   it("the header keeps its v2 controls unless given the v3 slot", () => {
@@ -104,7 +110,9 @@ describe("component contracts", () => {
     expect(lanes).toMatch(/role="radio"/);
     expect(lanes).toMatch(/aria-checked=\{checked\}/);
     expect(lanes).toMatch(/tabIndex=\{lane === tabStop \? 0 : -1\}/);
-    expect(lanes).toMatch(/if \(!cycleKeys\) return;/);
+    // `[` / `]` are hotkey-table entries now (lane.filter.prev/next, W5),
+    // answered by the list — the switcher listens for no key of its own.
+    expect(lanes).not.toMatch(/addEventListener\("keydown"/);
   });
 
   it("the Brief folds with aria-expanded and never sends a suggestion", () => {

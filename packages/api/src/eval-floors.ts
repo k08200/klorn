@@ -7,7 +7,7 @@
  * saw) is the worst failure, a real mail buried in SILENT is second.
  *
  * Floors are calibrated to the committed synthetic set's support
- * (PUSH n=13 → recall 0.90 allows exactly one miss; SILENT precision 0.90
+ * (PUSH n=15 → recall 0.90 allows exactly one miss per run; SILENT precision 0.90
  * allows one false-silent at ~12 predictions). Tighten toward 0.95 when
  * the set grows enough for the rate to have finer granularity. Like the
  * keyword-pipeline floor, these are ratchets: raise when the judge
@@ -43,6 +43,15 @@ export interface FloorReport {
 export const OVERALL_ACCURACY_FLOOR = 0.8;
 export const PUSH_RECALL_FLOOR = 0.9;
 export const SILENT_PRECISION_FLOOR = 0.9;
+/**
+ * PUSH precision (S0 §16-4 B-1): of everything the judge interrupted for, how
+ * much was due within 24h. The gate watched only PUSH recall, so the v2 judge
+ * pushing every "due Friday" ask (eval-058/060, PUSH 9 of 9) cost nothing.
+ * Report-only by default: the date-blind judge cannot meet it (14/16 = 0.875
+ * on stage SA's runs), and a gating floor would turn every judge PR red. It
+ * gates when the run had JUDGE_TIME_ANCHOR on (anchoredGateOverrides).
+ */
+export const PUSH_PRECISION_FLOOR = 0.9;
 
 // Report-only targets (NOT gates). QUEUE (n=21) and AUTO (n=4) have no gating
 // floor yet: AUTO's low recall is a known threshold-tuning target and its tiny
@@ -74,6 +83,7 @@ export const FLOOR_CHECK_IDS = [
   "auto-recall",
   "meeting-recall",
   "info-recall",
+  "push-precision",
 ] as const;
 export type FloorCheckId = (typeof FLOOR_CHECK_IDS)[number];
 export type FloorOverrides = Partial<Record<FloorCheckId, number>>;
@@ -86,7 +96,17 @@ const DEFAULT_FLOORS: Record<FloorCheckId, { floor: number; gating: boolean }> =
   "auto-recall": { floor: AUTO_RECALL_TARGET, gating: false },
   "meeting-recall": { floor: MEETING_RECALL_TARGET, gating: false },
   "info-recall": { floor: INFO_RECALL_TARGET, gating: false },
+  "push-precision": { floor: PUSH_PRECISION_FLOOR, gating: false },
 };
+
+/**
+ * The floors a time-anchored run adds (JUDGE_TIME_ANCHOR on): PUSH precision
+ * gates at its committed floor. A flag-off run keeps it report-only, so judge
+ * PRs stay green until the flag lands with the rubric that can meet it.
+ */
+export function anchoredGateOverrides(anchored: boolean): FloorOverrides {
+  return anchored ? { "push-precision": PUSH_PRECISION_FLOOR } : {};
+}
 
 /** Parse "auto-recall=0.5,push-recall=0.95" into overrides. Throws on typos. */
 export function parseGateFloorOverrides(raw: string): FloorOverrides {
@@ -164,6 +184,9 @@ export function evaluateTierFloors(pairs: TierPair[], overrides: FloorOverrides 
   const infoRecall = ratio(infoHit, infoTruth.length);
   const meetingFloor = resolveFloor("meeting-recall", overrides);
   const infoFloor = resolveFloor("info-recall", overrides);
+  const pushPredicted = valid.filter((p) => p.predicted === "PUSH");
+  const pushPrecision = ratio(pushHit, pushPredicted.length);
+  const pushPrecisionFloor = resolveFloor("push-precision", overrides);
 
   const checks: FloorCheck[] = [
     {
@@ -239,6 +262,17 @@ export function evaluateTierFloors(pairs: TierPair[], overrides: FloorOverrides 
         infoTruth.length === 0
           ? "no INFO items — vacuous (flag-off runs have no v2 truth)"
           : `${infoHit}/${infoTruth.length}${infoFloor.gating ? "" : " (report-only)"}`,
+    },
+    {
+      name: "PUSH precision",
+      value: pushPrecision,
+      floor: pushPrecisionFloor.floor,
+      pass: pushPrecision >= pushPrecisionFloor.floor,
+      gating: pushPrecisionFloor.gating,
+      detail:
+        pushPredicted.length === 0
+          ? "nothing predicted PUSH — vacuous"
+          : `${pushHit}/${pushPredicted.length} predicted-PUSH (an interrupt for mail not due within 24h)${pushPrecisionFloor.gating ? "" : " (report-only until JUDGE_TIME_ANCHOR)"}`,
     },
   ];
 
@@ -322,4 +356,140 @@ export function diffTierMetrics(before: TierMetric[], after: TierMetric[]): Tier
       recallDelta: delta(b?.recall ?? null, a?.recall ?? null),
     };
   });
+}
+
+/**
+ * The gate's verdict over several scoring runs of the same set (2026-12-16).
+ *
+ * The judge (Claude Haiku 5.5) takes no temperature, so one item can flip
+ * between runs of the same code. Deciding on a single run let one flipping
+ * item fail a PR at random. Pooling the runs' (truth, predicted) pairs and
+ * applying the SAME floors to the pool makes each floor the mean of the runs'
+ * rates (every run scores the same items). A mail the judge misses in every
+ * run still costs as much as before, while a coin-flip item costs its flip
+ * rate. The floors themselves do not change.
+ */
+export interface GateRunRow {
+  id: string;
+  truth: Tier;
+  predicted: Tier;
+}
+
+export interface PooledGateReport extends FloorReport {
+  runs: number;
+  /** Each run's own verdict, for the log; it does not decide anything. */
+  perRun: Array<{ correct: number; total: number; pass: boolean }>;
+  /** Items wrong in at least one run, most often wrong first. */
+  unstable: Array<{ id: string; truth: Tier; wrong: number; predicted: Tier[] }>;
+  /** The 24h contrast pairs, one result per pair (empty when none were given). */
+  contrast: ContrastPairResult[];
+  /** Whether the contrast pairs decide the verdict (a time-anchored run). */
+  contrastGating: boolean;
+}
+
+/**
+ * A 24h contrast pair (S0 §16-4 B-2): the same sender and wording, one due
+ * within 24h (near, PUSH) and one due later (far, not PUSH). The eval set
+ * lists them in metadata.contrastPairs.
+ */
+export type ContrastPair = readonly [near: string, far: string];
+
+export interface ContrastPairResult {
+  near: string;
+  far: string;
+  /** Runs where the near item was PUSH and the far one was not. */
+  held: number;
+  /** Runs the pair must hold in: two thirds of the runs, rounded up (2 of 3). */
+  required: number;
+  pass: boolean;
+}
+
+/**
+ * Per-pair check over the pooled runs: in at least 2 of 3 runs the near item
+ * is PUSH and the far item is not. PUSH precision alone lets one false PUSH
+ * through, so the pairs are pinned directly.
+ */
+export function evaluateContrastPairs(
+  runs: GateRunRow[][],
+  pairs: readonly ContrastPair[],
+): ContrastPairResult[] {
+  const required = Math.ceil((runs.length * 2) / 3);
+  return pairs.map(([near, far]) => {
+    let held = 0;
+    runs.forEach((rows, i) => {
+      const find = (id: string) => {
+        const row = rows.find((r) => r.id === id);
+        if (!row) throw new Error(`contrast pair ${near}/${far}: run ${i + 1} has no item ${id}`);
+        return row;
+      };
+      if (find(near).predicted === "PUSH" && find(far).predicted !== "PUSH") held++;
+    });
+    return { near, far, held, required, pass: held >= required };
+  });
+}
+
+export interface ContrastOptions {
+  pairs: readonly ContrastPair[];
+  /** True for a time-anchored run; otherwise the pairs are reported only. */
+  gating: boolean;
+}
+
+export function poolGateRuns(
+  runs: GateRunRow[][],
+  overrides: FloorOverrides = {},
+  contrastOptions: ContrastOptions = { pairs: [], gating: false },
+): PooledGateReport {
+  if (runs.length === 0) throw new Error("poolGateRuns: no runs to pool");
+  const ids = (rows: GateRunRow[]) =>
+    rows
+      .map((r) => r.id)
+      .sort()
+      .join("\n");
+  const first = ids(runs[0]);
+  runs.forEach((rows, i) => {
+    if (ids(rows) !== first) {
+      throw new Error(
+        `poolGateRuns: run ${i + 1} scored different items than run 1 — runs must score the same set`,
+      );
+    }
+  });
+
+  const pooled = evaluateTierFloors(
+    runs.flat().map((r) => ({ truth: r.truth, predicted: r.predicted })),
+    overrides,
+  );
+  const perRun = runs.map((rows) => ({
+    correct: rows.filter((r) => r.truth === r.predicted).length,
+    total: rows.length,
+    pass: evaluateTierFloors(rows, overrides).pass,
+  }));
+
+  const byId = new Map<string, { truth: Tier; predicted: Tier[] }>();
+  for (const r of runs.flat()) {
+    const entry = byId.get(r.id) ?? { truth: r.truth, predicted: [] };
+    entry.predicted.push(r.predicted);
+    byId.set(r.id, entry);
+  }
+  const unstable = [...byId.entries()]
+    .map(([id, e]) => ({
+      id,
+      truth: e.truth,
+      wrong: e.predicted.filter((p) => p !== e.truth).length,
+      predicted: e.predicted,
+    }))
+    .filter((e) => e.wrong > 0)
+    .sort((a, b) => b.wrong - a.wrong || a.id.localeCompare(b.id));
+
+  const contrast = evaluateContrastPairs(runs, contrastOptions.pairs);
+  const contrastGating = contrastOptions.gating && contrast.length > 0;
+  const pass = pooled.pass && (!contrastGating || contrast.every((c) => c.pass));
+  return {
+    ...pooled,
+    pass,
+    runs: runs.length,
+    perRun,
+    unstable,
+    contrast,
+    contrastGating,
+  };
 }

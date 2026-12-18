@@ -12,9 +12,10 @@
  */
 
 import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { posixRelative } from "./helpers/posix-relative.js";
 
 const srcDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -27,7 +28,7 @@ function sourceFiles(dir: string): string[] {
 }
 
 const files = sourceFiles(srcDir).map((full) => ({
-  path: relative(srcDir, full).split("\\").join("/"),
+  path: posixRelative(srcDir, full).split("\\").join("/"),
   text: readFileSync(full, "utf8"),
 }));
 
