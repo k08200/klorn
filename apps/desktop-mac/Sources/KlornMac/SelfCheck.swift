@@ -961,11 +961,11 @@ func runSelfChecks() async -> Bool {
     } else {
         check("an all-day card opens on its own date in any zone (exclusive end → last day)", false)
     }
-    let plainJSON = try? JSONEncoder().encode(ChatEventSaveBody(draft))
-    let plain = plainJSON.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+    let plainSaveJSON = try? JSONEncoder().encode(ChatEventSaveBody(draft))
+    let plainSave = plainSaveJSON.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
     check("a card without them leaves the keys out",
-          plain != nil && plain?["draftId"] == nil && plain?["allDay"] == nil
-              && plain?["reminderMinutes"] == nil)
+          plainSave != nil && plainSave?["draftId"] == nil && plainSave?["allDay"] == nil
+              && plainSave?["reminderMinutes"] == nil)
     check("turn without a draft stays nil-draft",
           (try? JSONDecoder().decode(ChatTurnResponse.self,
                                      from: Data(#"{"reply":"ok"}"#.utf8)))?.eventDraft == nil)
