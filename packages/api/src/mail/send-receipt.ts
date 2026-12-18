@@ -25,8 +25,9 @@
  * own row, not supplied by an agent, so the plan's rule for agent-supplied reply
  * context (docs/providers/unified-platform-plan.md, A4) does not apply and
  * RECEIPT_SCHEMA_VERSION is not bumped. The source email id and the account are
- * stored beside the receipt for audit. Attachments are not covered by the v1 hash,
- * which is why POST /compose (multipart attachments) is not wired here.
+ * stored beside the receipt for audit. Attachments joined the hash with
+ * COMPOSE_V2 (sha256 of each file's bytes, AttachmentDigest), which is how POST
+ * /compose is wired here too.
  */
 
 import type { SendReceiptWire } from "@klorn/contract";
@@ -34,6 +35,7 @@ import { manualSendReceiptsEnabled } from "../config.js";
 import { prisma } from "../db.js";
 import {
   type ActionReceipt,
+  type AttachmentDigest,
   mintReceipt,
   sendEmailPayloadHash,
   verifyReceipt,
@@ -47,13 +49,15 @@ export interface SendReceiptInput {
    * "unsubscribe": a List-Unsubscribe mailto sent from the user's account
    * (mail/unsubscribe-action.ts), under the same flag as "send" and "reply".
    */
-  route: "send" | "reply" | "smart-reply" | "unsubscribe";
+  route: "send" | "reply" | "smart-reply" | "unsubscribe" | "compose";
   to: string;
   subject: string;
   body: string;
   /** Cc / Bcc (COMPOSE_V2), covered by the payload hash when present. */
   cc?: readonly string[];
   bcc?: readonly string[];
+  /** Files sent with a POST /compose message (COMPOSE_V2), covered when present. */
+  attachments?: readonly AttachmentDigest[];
   /** "primary" or the LinkedInboxAccount id the mail leaves from. */
   inbox: string;
   /** The EmailMessage being answered: reply, or send with `inReplyToEmailId`. */
@@ -67,6 +71,7 @@ export interface SendPayload {
   body: string;
   cc?: readonly string[];
   bcc?: readonly string[];
+  attachments?: readonly AttachmentDigest[];
 }
 
 export interface SendReceiptHandle {
@@ -114,6 +119,7 @@ export async function recordSendReceipt(input: SendReceiptInput): Promise<SendRe
     body: input.body,
     cc: input.cc,
     bcc: input.bcc,
+    attachments: input.attachments,
   });
   const receipt = mintReceipt({
     action: "send_email",

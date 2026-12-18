@@ -11,14 +11,16 @@
  * before the provider call, from the bytes about to leave (send-receipt.ts),
  * and verifies them against it. For a held send that means the receipt is
  * written when the mail actually leaves, never at hold time, so a cancelled
- * send leaves no receipt behind. /compose (attachments are not covered by the
- * v1 hash) has no receipt, as before.
+ * send leaves no receipt behind. /compose writes one the same way since its
+ * attachments joined the hash (COMPOSE_V2, a sha256 per file).
  */
 
 import { prisma } from "../db.js";
+import { ActionReceiptMismatchError } from "../judge/attention-floor.js";
 import { noteEmailOutcome } from "../judge/user-outcome.js";
 import { recordContactEngagement } from "../learning/contact-engagement.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
+import { digestAttachments } from "./attachment-digest.js";
 import { mailActionsFor } from "./providers/dispatch.js";
 import { SendOutcomeUnknownError } from "./providers/send-outcome-unknown.js";
 import type { MailAttachment, SendMailResult } from "./providers/types.js";
@@ -189,24 +191,83 @@ export interface ComposedMessageInput {
   subject: string;
   body: string;
   attachments: MailAttachment[];
+  /** Cc / Bcc (COMPOSE_V2), validated by the route; absent or [] = none. */
+  cc?: readonly string[];
+  bcc?: readonly string[];
   /** The caller's own LinkedInboxAccount id, or null for the primary inbox (A1). */
   linkedId: string | null;
+  /** The answered mail (COMPOSE_V2 `inReplyToEmailId`), or null/absent. */
+  original?: AnsweredEmail | null;
 }
 
-/** POST /compose's provider call and bookkeeping (no receipt: attachments are outside the v1 hash). */
+/**
+ * POST /compose's provider call and bookkeeping. Attachments are covered by the
+ * payload hash (sha256 of each file, COMPOSE_V2), so the receipt is written here
+ * under the same flag as /send, from the bytes about to leave, and verified
+ * against them; a cancelled held send leaves none.
+ */
 export async function sendComposedMessage(input: ComposedMessageInput): Promise<ManualSendOutcome> {
   const { userId: uid, to, subject, body, attachments, linkedId } = input;
+  const original = input.original ?? null;
+  const cc = input.cc ?? [];
+  const bcc = input.bcc ?? [];
+  const hasExtra = cc.length > 0 || bcc.length > 0;
+  const payload = {
+    to,
+    subject,
+    body,
+    ...(cc.length > 0 ? { cc } : {}),
+    ...(bcc.length > 0 ? { bcc } : {}),
+    ...(attachments.length > 0 ? { attachments: digestAttachments(attachments) } : {}),
+  };
   let result: SendMailResult;
+  let receipt: SendReceiptHandle | null = null;
   try {
     const actions = await mailActionsFor(uid, linkedId);
+    // A reply threads into the original only when it lives on the account
+    // this message leaves from, as /send does.
+    const threading: ReplyThreading | null =
+      original && (original.linkedInboxAccountId ?? null) === linkedId
+        ? await resolveReplyThreading(actions, uid, original)
+        : null;
+    try {
+      receipt = await openSendReceipt({
+        userId: uid,
+        route: "compose",
+        ...payload,
+        inbox: linkedId ?? "primary",
+        emailId: original?.id ?? null,
+      });
+    } catch (err) {
+      captureDbFailure("[EMAIL] compose receipt open failed", err, {
+        tags: { scope: "email.compose.receipt" },
+        extra: { userId: uid },
+      });
+      return { kind: "receipt_unavailable" };
+    }
+    if (receipt) await verifySendOrRefuse(receipt, uid, payload);
     // The primary inbox keeps the exact call it always made; a linked one gets
     // its id in the options so the provider sends with THAT account (A1).
-    result = linkedId
-      ? await actions.sendEmail(uid, to, subject, body, attachments, {
-          linkedInboxAccountId: linkedId,
-        })
-      : await actions.sendEmail(uid, to, subject, body, attachments);
+    result =
+      linkedId || threading || hasExtra
+        ? await actions.sendEmail(uid, to, subject, body, attachments, {
+            ...threading,
+            ...(linkedId ? { linkedInboxAccountId: linkedId } : {}),
+            ...(cc.length > 0 ? { cc } : {}),
+            ...(bcc.length > 0 ? { bcc } : {}),
+          })
+        : await actions.sendEmail(uid, to, subject, body, attachments);
   } catch (err) {
+    if (err instanceof ActionReceiptMismatchError) throw err;
+    // A throw after the receipt was written may come after the mail left.
+    if (receipt) await settleSendReceipt(receipt, uid, { status: "UNKNOWN" });
+    if (err instanceof SendOutcomeUnknownError) {
+      captureDbFailure("[EMAIL] compose outcome unknown", err, {
+        tags: { scope: "email.compose.send-outcome-unknown" },
+        extra: { userId: uid },
+      });
+      return { kind: "outcome_unknown" };
+    }
     // A non-auth Gmail failure (timeout, 5xx) would otherwise surface as an
     // untagged 500. Tag it with send context so it's diagnosable.
     logDbFailure("[EMAIL] compose sendEmail threw", err, {
@@ -219,13 +280,20 @@ export async function sendComposedMessage(input: ComposedMessageInput): Promise<
     });
     return { kind: "failed" };
   }
+  if (receipt) await settleSendReceipt(receipt, uid, outcomeOfSend(result));
   if (result && "unsupported" in result) return { kind: "unsupported", error: result.error };
   if (result && "error" in result) return { kind: "refused", result };
-  await recordContactEngagement(uid, to, "outbound");
+  for (const recipient of [to, ...cc, ...bcc]) {
+    await recordContactEngagement(uid, recipient, "outbound");
+  }
+  if (original) {
+    await markEmailReplied(uid, original.id);
+    noteEmailOutcome(uid, original.id, "REPLIED");
+  }
   if ("success" in result && result.success && result.messageId) {
     await recordSentMessage(uid, {
       gmailId: result.messageId,
-      threadId: result.threadId ?? null,
+      threadId: result.threadId ?? original?.threadId ?? null,
       to,
       subject,
       sentAt: new Date(),
@@ -233,7 +301,11 @@ export async function sendComposedMessage(input: ComposedMessageInput): Promise<
       origin: "user",
     });
   }
-  return { kind: "sent", response: { ...result, attachedCount: attachments.length } };
+  const response: Record<string, unknown> = { ...result, attachedCount: attachments.length };
+  return {
+    kind: "sent",
+    response: receipt ? { ...response, receipt: sendReceiptWire(receipt) } : response,
+  };
 }
 
 /** The answered mail again, at send time (a held send re-reads it; it may be gone). */

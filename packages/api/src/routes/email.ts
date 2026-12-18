@@ -716,10 +716,8 @@ export function parseInboxLabel(value: unknown): string | null | undefined {
   return label;
 }
 
-export function safeAttachmentFilename(filename: string): string {
-  const trimmed = filename.replace(/[\r\n"]/g, "_").trim();
-  return trimmed || "attachment";
-}
+// The one safe-name rule, shared with the attachment payload hash (attachment-digest.ts).
+export { safeAttachmentFilename } from "../mail/attachment-digest.js";
 
 const listEmailsQuerySchema = {
   type: "object",

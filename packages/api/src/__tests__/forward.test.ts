@@ -26,7 +26,9 @@ const db = vi.hoisted(() => ({
   linkedFindFirst: vi.fn(),
   emailFindFirst: vi.fn(),
   attachmentCount: vi.fn(async () => 0),
+  attachmentFindMany: vi.fn(async () => [] as unknown[]),
 }));
+const bytes = vi.hoisted(() => ({ open: vi.fn(), fetch: vi.fn() }));
 const provider = vi.hoisted(() => ({ sendEmail: vi.fn(), mailActionsFor: vi.fn() }));
 const sent = vi.hoisted(() => vi.fn(async () => true));
 const engagement = vi.hoisted(() => vi.fn(async () => {}));
@@ -36,7 +38,7 @@ vi.mock("../db.js", () => {
     sendReceipt: { create: db.receiptCreate, updateMany: db.receiptUpdateMany },
     linkedInboxAccount: { findFirst: db.linkedFindFirst },
     emailMessage: { findFirst: db.emailFindFirst },
-    emailAttachment: { count: db.attachmentCount },
+    emailAttachment: { count: db.attachmentCount, findMany: db.attachmentFindMany },
     user: {
       findUnique: vi.fn(async () => ({
         id: "user-1",
@@ -57,6 +59,7 @@ vi.mock("../db.js", () => {
   return { prisma, db: prisma };
 });
 vi.mock("../mail/providers/dispatch.js", () => ({ mailActionsFor: provider.mailActionsFor }));
+vi.mock("../mail/attachment-bytes.js", () => ({ openAttachmentSource: bytes.open }));
 vi.mock("../mail/sent-messages.js", () => ({ recordSentMessage: sent }));
 vi.mock("../learning/contact-engagement.js", () => ({ recordContactEngagement: engagement }));
 vi.mock("../billing/entitlement-guard.js", () => ({ requireEntitled: vi.fn(async () => {}) }));
@@ -103,6 +106,12 @@ beforeEach(() => {
   db.emailFindFirst.mockResolvedValue(MAIL);
   db.linkedFindFirst.mockResolvedValue({ id: "linked-1" });
   db.attachmentCount.mockResolvedValue(0);
+  db.attachmentFindMany.mockResolvedValue([]);
+  bytes.fetch.mockImplementation(async (part: { gmailAttachmentId: string }) => ({
+    ok: true,
+    bytes: Buffer.from(`bytes-of-${part.gmailAttachmentId}`),
+  }));
+  bytes.open.mockResolvedValue({ ok: true, fetch: bytes.fetch });
   db.receiptCreate.mockImplementation(async () => {
     order.push("receipt");
     return { id: "rcpt-1" };
@@ -210,7 +219,7 @@ describe("parseForwardBody", () => {
     });
     expect(parsed).toEqual({
       ok: true,
-      payload: { to: "a@x.example", note: "", cc: ["b@x.example"], bcc: [] },
+      payload: { to: "a@x.example", note: "", cc: ["b@x.example"], bcc: [], attachmentIds: [] },
       confirmedHash: null,
     });
   });
@@ -337,5 +346,114 @@ describe("POST /api/email/:id/forward", () => {
     const res = await forward({ to: "a@x.example, b@x.example" });
     expect(res.statusCode).toBe(400);
     expect(db.emailFindFirst).not.toHaveBeenCalled();
+  });
+});
+
+describe("forwarding the original's attachments (2b-3)", () => {
+  const ROWS = [
+    {
+      id: "att-1",
+      gmailAttachmentId: "g-1",
+      partKey: "2",
+      filename: "계약서.pdf",
+      mimeType: "application/PDF; name=x",
+      size: 100,
+    },
+    {
+      id: "att-2",
+      gmailAttachmentId: "g-2",
+      partKey: "3",
+      filename: 'sign"1.png',
+      mimeType: "image/png",
+      size: 50,
+    },
+  ];
+
+  it("hashes attachmentIds only when present, order-insensitive", () => {
+    const bare = forwardExternalPayloadHash({ gmailId: "gm-1", to: "a@x.example" });
+    expect(
+      forwardExternalPayloadHash({ gmailId: "gm-1", to: "a@x.example", attachmentIds: [] }),
+    ).toBe(bare);
+    const two = forwardExternalPayloadHash({
+      gmailId: "gm-1",
+      to: "a@x.example",
+      attachmentIds: ["att-2", "att-1"],
+    });
+    expect(two).not.toBe(bare);
+    expect(
+      forwardExternalPayloadHash({
+        gmailId: "gm-1",
+        to: "a@x.example",
+        attachmentIds: ["att-1", "att-2"],
+      }),
+    ).toBe(two);
+  });
+
+  it("carries the picked files from the mail's own mailbox, receipted with their ids", async () => {
+    db.attachmentCount.mockResolvedValue(3);
+    db.attachmentFindMany.mockResolvedValue(ROWS);
+    const hash = forwardExternalPayloadHash({
+      gmailId: "gm-1",
+      to: "a@x.example",
+      attachmentIds: ["att-1", "att-2"],
+    });
+    const res = await forward({
+      to: "a@x.example",
+      attachmentIds: ["att-2", "att-1", "att-2"],
+      confirmedHash: hash,
+    });
+    expect(res.statusCode).toBe(200);
+    expect(db.attachmentFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId: "user-1", emailId: "email-1", id: { in: ["att-2", "att-1"] } },
+      }),
+    );
+    expect(bytes.open).toHaveBeenCalledWith("user-1", expect.objectContaining({ gmailId: "gm-1" }));
+    const attachments = provider.sendEmail.mock.calls[0][4];
+    expect(attachments).toEqual([
+      { filename: "sign_1.png", mimeType: "image/png", content: Buffer.from("bytes-of-g-2") },
+      { filename: "계약서.pdf", mimeType: "application/pdf", content: Buffer.from("bytes-of-g-1") },
+    ]);
+    expect(db.receiptCreate).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ payloadHash: hash }) }),
+    );
+    expect(res.json()).toMatchObject({ attachedCount: 2, omittedAttachments: 1 });
+  });
+
+  it("refuses an id that is not an attachment of this mail, writing nothing", async () => {
+    db.attachmentFindMany.mockResolvedValue([ROWS[0]]);
+    const res = await forward({ to: "a@x.example", attachmentIds: ["att-1", "att-other"] });
+    expect(res.statusCode).toBe(400);
+    expect(bytes.open).not.toHaveBeenCalled();
+    expect(db.receiptCreate).not.toHaveBeenCalled();
+    expect(provider.sendEmail).not.toHaveBeenCalled();
+  });
+
+  it("refuses files over the total cap before fetching any byte", async () => {
+    db.attachmentFindMany.mockResolvedValue([{ ...ROWS[0], size: 26 * 1024 * 1024 }]);
+    const res = await forward({ to: "a@x.example", attachmentIds: ["att-1"] });
+    expect(res.statusCode).toBe(413);
+    expect(bytes.open).not.toHaveBeenCalled();
+    expect(db.receiptCreate).not.toHaveBeenCalled();
+  });
+
+  it("answers the mailbox's failure when a file cannot be fetched, sending nothing", async () => {
+    db.attachmentFindMany.mockResolvedValue(ROWS);
+    bytes.fetch.mockResolvedValueOnce({ ok: false, status: 502, error: "Attachment fetch failed" });
+    const res = await forward({ to: "a@x.example", attachmentIds: ["att-1", "att-2"] });
+    expect(res.statusCode).toBe(502);
+    expect(db.receiptCreate).not.toHaveBeenCalled();
+    expect(provider.sendEmail).not.toHaveBeenCalled();
+  });
+
+  it("rejects a malformed or too long attachment list", () => {
+    for (const attachmentIds of [
+      "att-1",
+      [1],
+      [""],
+      Array.from({ length: 11 }, (_, i) => `a${i}`),
+    ]) {
+      expect(parseForwardBody({ to: "a@x.example", attachmentIds }).ok).toBe(false);
+    }
   });
 });

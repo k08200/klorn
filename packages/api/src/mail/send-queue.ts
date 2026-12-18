@@ -75,6 +75,10 @@ export interface HeldComposePayload {
   subject: string;
   body: string;
   attachments: Array<{ filename: string; mimeType: string; contentBase64: string }>;
+  /** COMPOSE_V2: the answered mail, Cc / Bcc; absent on rows held before it. */
+  originalEmailId?: string;
+  cc?: string[];
+  bcc?: string[];
 }
 
 /** What a held /:id/reply stores: the caller's own EmailMessage id and the body. */
@@ -251,12 +255,18 @@ async function executeHeld(row: {
   }
   if (row.kind === "compose") {
     const p = row.payload as HeldComposePayload;
+    const original = p.originalEmailId
+      ? await reloadAnsweredEmail(userId, p.originalEmailId)
+      : null;
     return settledFromManual(
       await sendComposedMessage({
         userId,
         to: p.to,
         subject: p.subject,
         body: p.body,
+        cc: p.cc,
+        bcc: p.bcc,
+        original,
         linkedId,
         attachments: p.attachments.map((a) => ({
           filename: a.filename,

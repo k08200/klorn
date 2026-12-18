@@ -4,7 +4,8 @@
  * Dark (Fastify's default 404) while the flag is off, which is how the apps
  * learn to hide Forward.
  *
- * Body: { to, note?, cc?, bcc?, confirmedHash? }. `to` is one plain address;
+ * Body: { to, note?, cc?, bcc?, attachmentIds?, confirmedHash? }.
+ * `attachmentIds` are this mail's EmailAttachment ids to carry along. `to` is one plain address;
  * cc / bcc follow POST /send (checkExtraRecipients). `confirmedHash` is the
  * payload hash the device showed on its confirm sheet: when sent, any
  * difference from the server's hash of the same request refuses with 409 and
@@ -19,6 +20,8 @@ import { prisma } from "../db.js";
 import {
   type ForwardPayload,
   forwardPayloadHash,
+  loadForwardAttachments,
+  MAX_FORWARD_ATTACHMENTS,
   MAX_FORWARD_NOTE_LENGTH,
   sendForward,
 } from "../mail/forward.js";
@@ -33,6 +36,8 @@ export const FORWARD_HASH_MISMATCH_MESSAGE =
   "What would be forwarded no longer matches what you confirmed. Nothing was sent.";
 const INBOX_UNLINKED_MESSAGE = "The inbox this email arrived in is no longer connected.";
 
+const MAX_ATTACHMENT_ID_LENGTH = 128;
+
 type ParsedForward =
   | { ok: true; payload: Omit<ForwardPayload, "gmailId">; confirmedHash: string | null }
   | { ok: false; error: string };
@@ -40,7 +45,7 @@ type ParsedForward =
 /** Validate the request body. Every refusal happens before anything is written. */
 export function parseForwardBody(body: unknown): ParsedForward {
   if (!body || typeof body !== "object") return { ok: false, error: "Missing body." };
-  const { to, note, cc, bcc, confirmedHash } = body as Record<string, unknown>;
+  const { to, note, cc, bcc, attachmentIds, confirmedHash } = body as Record<string, unknown>;
   if (typeof to !== "string" || !to.trim()) return { ok: false, error: "to must be an address." };
   const recipient = to.trim();
   const toError = checkSendRecipient(recipient);
@@ -60,6 +65,17 @@ export function parseForwardBody(body: unknown): ParsedForward {
     bcc: bccList as string[],
   });
   if ("error" in extra) return { ok: false, error: extra.error };
+  const ids = list(attachmentIds);
+  if (
+    !ids ||
+    ids.some((v) => typeof v !== "string" || !v.trim() || v.length > MAX_ATTACHMENT_ID_LENGTH)
+  ) {
+    return { ok: false, error: "attachmentIds must be a list of attachment ids." };
+  }
+  const uniqueIds = [...new Set((ids as string[]).map((v) => v.trim()))];
+  if (uniqueIds.length > MAX_FORWARD_ATTACHMENTS) {
+    return { ok: false, error: `You can forward at most ${MAX_FORWARD_ATTACHMENTS} attachments.` };
+  }
   if (
     confirmedHash !== undefined &&
     confirmedHash !== null &&
@@ -69,7 +85,13 @@ export function parseForwardBody(body: unknown): ParsedForward {
   }
   return {
     ok: true,
-    payload: { to: recipient, note: text, cc: extra.cc, bcc: extra.bcc },
+    payload: {
+      to: recipient,
+      note: text,
+      cc: extra.cc,
+      bcc: extra.bcc,
+      attachmentIds: uniqueIds,
+    },
     confirmedHash: typeof confirmedHash === "string" ? confirmedHash : null,
   };
 }
@@ -114,6 +136,7 @@ export function emailForwardRoutes(opts: {
             body: true,
             htmlBody: true,
             snippet: true,
+            messageIdHeader: true,
           },
         });
         if (!mail) return reply.code(404).send({ error: "Email not found" });
@@ -135,7 +158,17 @@ export function emailForwardRoutes(opts: {
         const attachmentCount = await prisma.emailAttachment.count({
           where: { userId: uid, emailId: mail.id },
         });
-        const outcome = await sendForward({ userId: uid, mail, payload, attachmentCount });
+        // The picked files' bytes, fetched before any receipt is written: a
+        // missing or oversized one refuses with nothing recorded or sent.
+        const files = await loadForwardAttachments(uid, mail, payload.attachmentIds);
+        if (!files.ok) return reply.code(files.status).send({ error: files.error });
+        const outcome = await sendForward({
+          userId: uid,
+          mail,
+          payload,
+          attachments: files.attachments,
+          attachmentCount,
+        });
         switch (outcome.kind) {
           case "receipt_unavailable":
             return reply.code(503).send({ error: SEND_RECEIPT_UNAVAILABLE_MESSAGE });

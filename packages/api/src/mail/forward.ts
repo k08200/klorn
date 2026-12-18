@@ -15,9 +15,10 @@
  * showed (`confirmedHash`) is refused on any difference.
  *
  * The forward leaves from the inbox the mail arrived in (multi-inbox rule) and
- * starts a new thread. The original's attachments are not carried yet (stage
- * 2b-3): the response says how many were left behind so the confirm sheet can
- * say so before the tap.
+ * starts a new thread. The original's attachments go along when the user picks
+ * them (`attachmentIds`, stage 2b-3): which ones is part of the hash, their
+ * bytes are fetched from the mail's own mailbox at send time. The response says
+ * how many were left behind.
  */
 
 import type { SendReceiptWire } from "@klorn/contract";
@@ -29,10 +30,12 @@ import {
 } from "../judge/attention-floor.js";
 import { recordContactEngagement } from "../learning/contact-engagement.js";
 import { captureDbFailure } from "../report-db-failure.js";
+import { openAttachmentSource } from "./attachment-bytes.js";
+import { normalizeAttachmentMime, safeAttachmentFilename } from "./attachment-digest.js";
 import { coercePlainBody, htmlToPlainText } from "./email-text.js";
 import { mailActionsFor } from "./providers/dispatch.js";
 import { SendOutcomeUnknownError } from "./providers/send-outcome-unknown.js";
-import type { SendMailResult } from "./providers/types.js";
+import type { MailAttachment, SendMailResult } from "./providers/types.js";
 import { outcomeOfSend, type SendReceiptHandle, settleSendReceipt } from "./send-receipt.js";
 import { recordSentMessage } from "./sent-messages.js";
 
@@ -98,6 +101,8 @@ export interface ForwardPayload {
   note: string;
   cc: readonly string[];
   bcc: readonly string[];
+  /** EmailAttachment ids of this mail to carry along; [] = none. */
+  attachmentIds: readonly string[];
 }
 
 /** The hash a forward's receipt carries (and the device shows). */
@@ -108,7 +113,84 @@ export function forwardPayloadHash(payload: ForwardPayload): string {
     note: payload.note,
     cc: payload.cc,
     bcc: payload.bcc,
+    attachmentIds: payload.attachmentIds,
   });
+}
+
+/** Most files one forward carries (POST /compose's cap). */
+export const MAX_FORWARD_ATTACHMENTS = 10;
+/** Raw-byte total, under Gmail's 25 MB message ceiling as /compose enforces it. */
+export const MAX_FORWARD_ATTACHMENT_BYTES = 25 * 1024 * 1024;
+
+export type ForwardAttachments =
+  | { ok: true; attachments: MailAttachment[] }
+  | { ok: false; status: 400 | 404 | 409 | 413 | 502; error: string };
+
+/**
+ * The picked attachments' bytes, from the mail's own mailbox. Every id must be
+ * an attachment of THIS mail and the caller's (else 400, nothing sent); a total
+ * over the cap is refused before any byte is fetched when the stored sizes say
+ * so, and again after.
+ */
+export async function loadForwardAttachments(
+  userId: string,
+  mail: {
+    id: string;
+    gmailId: string;
+    linkedInboxAccountId: string | null;
+    messageIdHeader?: string | null;
+  },
+  ids: readonly string[],
+): Promise<ForwardAttachments> {
+  if (ids.length === 0) return { ok: true, attachments: [] };
+  const rows = await prisma.emailAttachment.findMany({
+    where: { userId, emailId: mail.id, id: { in: [...ids] } },
+    select: {
+      id: true,
+      gmailAttachmentId: true,
+      partKey: true,
+      filename: true,
+      mimeType: true,
+      size: true,
+    },
+  });
+  if (rows.length !== ids.length) {
+    return { ok: false, status: 400, error: "An attachment is not part of this email." };
+  }
+  const tooLarge = {
+    ok: false as const,
+    status: 413 as const,
+    error: `Attachments exceed the ${MAX_FORWARD_ATTACHMENT_BYTES / (1024 * 1024)} MB total limit.`,
+  };
+  if (rows.reduce((sum, row) => sum + (row.size ?? 0), 0) > MAX_FORWARD_ATTACHMENT_BYTES) {
+    return tooLarge;
+  }
+  const source = await openAttachmentSource(userId, mail);
+  if (!source.ok) return { ok: false, status: source.status, error: source.error };
+  // In the order the user picked them (the hash sorts; the MIME keeps it).
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  const attachments: MailAttachment[] = [];
+  let total = 0;
+  for (const id of ids) {
+    const row = byId.get(id);
+    if (!row) return { ok: false, status: 400, error: "An attachment is not part of this email." };
+    const fetched = await source.fetch(row);
+    if (!fetched.ok) {
+      return {
+        ok: false,
+        status: fetched.status,
+        error: fetched.error,
+      };
+    }
+    total += fetched.bytes.length;
+    if (total > MAX_FORWARD_ATTACHMENT_BYTES) return tooLarge;
+    attachments.push({
+      filename: safeAttachmentFilename(row.filename),
+      mimeType: normalizeAttachmentMime(row.mimeType),
+      content: fetched.bytes,
+    });
+  }
+  return { ok: true, attachments };
 }
 
 /** Write the receipt before anything leaves. Throws when the row cannot be written. */
@@ -169,6 +251,9 @@ export async function sendForward(input: {
   userId: string;
   mail: ForwardedEmail;
   payload: ForwardPayload;
+  /** The picked attachments' bytes (loadForwardAttachments), in payload order. */
+  attachments: MailAttachment[];
+  /** How many attachments the original has in all. */
   attachmentCount: number;
 }): Promise<ForwardOutcome> {
   const { userId: uid, mail, payload } = input;
@@ -206,7 +291,7 @@ export async function sendForward(input: {
   const actions = await mailActionsFor(uid, linkedId);
   let result: SendMailResult;
   try {
-    result = await actions.sendEmail(uid, payload.to, subject, body, [], {
+    result = await actions.sendEmail(uid, payload.to, subject, body, input.attachments, {
       ...(linkedId ? { linkedInboxAccountId: linkedId } : {}),
       ...(payload.cc.length > 0 ? { cc: payload.cc } : {}),
       ...(payload.bcc.length > 0 ? { bcc: payload.bcc } : {}),
@@ -243,7 +328,8 @@ export async function sendForward(input: {
     response: {
       ...(result as Record<string, unknown>),
       subject,
-      omittedAttachments: input.attachmentCount,
+      attachedCount: input.attachments.length,
+      omittedAttachments: Math.max(0, input.attachmentCount - input.attachments.length),
       receipt: forwardReceiptWire(receipt),
     },
   };
