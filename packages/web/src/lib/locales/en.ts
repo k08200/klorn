@@ -553,8 +553,16 @@ const en: Record<string, string> = {
   "settings.language": "Language",
   "settings.timezone": "Time zone",
   "settings.tz.automatic": "Automatic — this device ({zone}, {offset})",
-  "settings.tz.autoHint": "Follows this device's time zone, including when you travel.",
+  "settings.tz.autoHint":
+    "Follows this device's time zone, which your computer or phone sets from where you are — so it changes when you travel.",
   "settings.tz.search": "Search time zones",
+  "settings.tz.travel.title": "Your device is on {zone} time ({offset}). Use it?",
+  "settings.tz.travel.body":
+    "Klorn is showing times in {zone} ({offset}), the time zone picked in Settings.",
+  "settings.tz.travel.use": "Use device time zone",
+  "settings.tz.travel.keep": "Keep {zone}",
+  "settings.tz.travel.failed":
+    "Couldn't switch the time zone. Try again, or change it in Settings.",
   "settings.tz.groupCommon": "Common",
   "settings.tz.groupAll": "All time zones",
   "settings.tz.noMatches": "No time zone matches “{query}”.",

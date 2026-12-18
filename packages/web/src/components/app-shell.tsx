@@ -15,6 +15,7 @@ import PhoneHeaderActions from "./phone-header-actions";
 import ShellSkeleton from "./shell-skeleton";
 import ShellV3 from "./shell-v3/shell-v3";
 import Sidebar from "./sidebar";
+import TimeZonePrompt from "./time-zone-prompt";
 
 const NO_SIDEBAR_ROUTES = [
   "/",
@@ -86,6 +87,16 @@ const READER_CLEARANCE =
 const READER_SCROLL_PADDING =
   "scroll-pb-[calc(76px+env(safe-area-inset-bottom))] rail:scroll-pb-[calc(72px+env(safe-area-inset-bottom))]";
 
+/** TIME_ZONE_TRAVEL_PROMPT's card above a v3 page; it renders nothing while the flag is off. */
+function withTimeZonePrompt(children: React.ReactNode): React.ReactNode {
+  return (
+    <>
+      <TimeZonePrompt />
+      {children}
+    </>
+  );
+}
+
 function isAppShellRoute(pathname: string): boolean {
   return APP_SHELL_ROUTES.some((route) => pathname === route || pathname.startsWith(`${route}/`));
 }
@@ -156,7 +167,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   // as a right panel, the bell's For you / Activity. Off: everything below,
   // unchanged.
   if (shellV3On(user)) {
-    return <ShellV3 sectionLabel={sectionLabel}>{children}</ShellV3>;
+    return <ShellV3 sectionLabel={sectionLabel}>{withTimeZonePrompt(children)}</ShellV3>;
   }
 
   return (
@@ -197,6 +208,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           {/* Inline, so it pushes content down rather than covering it; only on
               the home screen and Settings, where installing is on-topic. */}
           {(pathname === homePath(user) || pathname.startsWith("/settings")) && <IosInstallHint />}
+          {/* TIME_ZONE_TRAVEL_PROMPT: a pinned zone that no longer matches the
+              device's (travel). Renders nothing unless the flag is on. */}
+          <TimeZonePrompt />
           {children}
         </main>
         <BottomTabs />
