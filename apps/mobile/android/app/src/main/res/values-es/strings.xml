@@ -1,0 +1,16 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="shortcut_compose">Nuevo correo</string>
+    <string name="shortcut_approvals">Aprobaciones</string>
+    <string name="shortcut_search">Buscar</string>
+    <!-- Home screen widget (widget/KlornWidgetProvider) -->
+    <string name="widget_push_label">Urgente</string>
+    <string name="widget_meeting_label">Próxima reunión</string>
+    <string name="widget_approvals_label">Aprobaciones</string>
+    <string name="widget_no_meeting">Nada hoy</string>
+    <string name="widget_meeting_now">Ahora</string>
+    <string name="widget_signed_out">Abre Klorn para iniciar sesión</string>
+    <string name="widget_description">Correo urgente, próxima reunión y aprobaciones: solo números</string>
+    <!-- Share sheet target (share/KlornSharePlugin) -->
+    <string name="share_label">Enviar con Klorn</string>
+</resources>

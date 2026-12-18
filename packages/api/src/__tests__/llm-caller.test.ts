@@ -44,6 +44,17 @@ describe("callerFeatureFromStack", () => {
     expect(callerFeatureFromStack(stack)).toBe("automation-scheduler");
   });
 
+  it("reads Windows paths and Windows file URLs", () => {
+    const stack = String.raw`Error
+    at createCompletion (C:\Users\me\klorn\packages\api\src\llm\openai.ts:460:20)
+    at C:\Users\me\klorn\packages\api\src\mail\email-summarize.ts:301:24`;
+    expect(callerFeatureFromStack(stack)).toBe("mail/email-summarize");
+    const esm = `Error
+    at createCompletion (file:///C:/Users/me/klorn/packages/api/dist/llm/openai.js:300:20)
+    at async file:///C:/Users/me/klorn/packages/api/dist/judge/poc-judge.js:420:24`;
+    expect(callerFeatureFromStack(esm)).toBe("judge/poc-judge");
+  });
+
   it("returns null when no app module is on the stack", () => {
     const stack = `Error
     at createCompletion (/app/packages/api/dist/llm/openai.js:300:20)

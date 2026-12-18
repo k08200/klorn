@@ -263,7 +263,7 @@
 }
 
 .sheet-head-btn--primary {
-  font-weight: 700;
+  font-weight: 650;
 }
 
 .sheet-head-btn:disabled {
@@ -309,7 +309,7 @@
 .sheet__title {
   font-size: var(--type-title);
   line-height: var(--type-title-lh);
-  font-weight: 700;
+  font-weight: 650;
 }
 
 .sheet__subtitle {

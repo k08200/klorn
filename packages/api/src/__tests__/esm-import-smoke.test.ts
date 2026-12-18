@@ -26,9 +26,19 @@ type ChildFailure = {
   signal?: string | null;
 };
 const API_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-// Generous: compiling and linking the whole graph in a fresh process takes a
-// few seconds alone and much longer while the full suite saturates the CPU.
-const SMOKE_TIMEOUT_MS = 110_000;
+// Only a hang guard: the check is the loader's verdict, not its speed.
+// Compiling and linking the whole graph in a fresh process takes a few seconds
+// alone, about a minute on an 8-core Windows machine already at 100%, and past
+// 110 s there while the full suite's other forks compete for the same cores.
+const SMOKE_TIMEOUT_MS = 240_000;
+
+function windowsBaseEnv(): Record<string, string> {
+  if (process.platform !== "win32") return {};
+  const keep = ["SystemRoot", "TEMP", "TMP"] as const;
+  return Object.fromEntries(
+    keep.flatMap((name) => (process.env[name] ? [[name, process.env[name]]] : [])),
+  );
+}
 
 describe("API module graph under Node's ESM loader", () => {
   it(
@@ -42,7 +52,15 @@ describe("API module graph under Node's ESM loader", () => {
           // Bare environment: loading must not depend on DATABASE_URL or any
           // secret, and nothing here may reach a real service. NODE_ENV=test
           // lets modules that refuse keyless secrets outside dev/test load.
-          env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", NODE_ENV: "test" },
+          // On Windows a process also needs SystemRoot, and TEMP/TMP for a
+          // temp dir (tsx caches there; without them os.tmpdir() is
+          // "undefined/temp" under the cwd).
+          env: {
+            PATH: process.env.PATH ?? "",
+            HOME: process.env.HOME ?? "",
+            NODE_ENV: "test",
+            ...windowsBaseEnv(),
+          },
           timeout: SMOKE_TIMEOUT_MS,
         },
       ).catch((err: ChildFailure) => ({

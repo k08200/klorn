@@ -61,7 +61,7 @@ export function EmptyState({ title, body, action, tone = "ok", icon, className }
   return (
     <section className={`empty-state ${className ?? ""}`}>
       <span className={`empty-state__icon empty-state__icon--${tone}`} aria-hidden="true">
-        <Icon name={icon ?? (tone === "ok" ? "check" : "spark")} size={28} />
+        <Icon name={icon ?? (tone === "ok" ? "check" : "info")} size={28} />
       </span>
       <span className="empty-state__title">{title}</span>
       {body ? <span className="empty-state__body">{body}</span> : null}

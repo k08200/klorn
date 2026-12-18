@@ -21,6 +21,7 @@ import { billingRoutes } from "./routes/billing.js";
 import { caldavCalendarRoutes } from "./routes/caldav-calendar.js";
 import { calendarRoutes } from "./routes/calendar.js";
 import { calendarFreeBusyRoutes } from "./routes/calendar-freebusy.js";
+import { calendarRsvpRoutes } from "./routes/calendar-rsvp.js";
 import { chatConversationRoutes } from "./routes/chat-conversations.js";
 import { chatMailActionRoutes } from "./routes/chat-mail-actions.js";
 import { chatRoutes } from "./routes/chat-pending-actions.js";
@@ -32,6 +33,7 @@ import { deviceCalendarRoutes } from "./routes/device-calendar.js";
 import { deviceRoutes } from "./routes/devices.js";
 import { diagnosticsRoutes } from "./routes/diagnostics.js";
 import { driveRoutes } from "./routes/drive.js";
+import { dueSoonRoutes } from "./routes/due-soon.js";
 import { emailRoutes } from "./routes/email.js";
 import { emailActionRoutes } from "./routes/email-actions.js";
 import { emailSchedulingRoutes } from "./routes/email-scheduling.js";
@@ -125,10 +127,14 @@ export async function registerApiRoutes(app: FastifyInstance): Promise<void> {
   await app.register(receiptRoutes, { prefix: "/api/inbox/receipt" });
   await app.register(playbookRoutes, { prefix: "/api/playbooks" });
   await app.register(commitmentRoutes, { prefix: "/api/commitments" });
+  // Today's "Due soon" group and "Already handled" (DUE_DIGEST; dark while off).
+  await app.register(dueSoonRoutes, { prefix: "/api/commitments/due-soon" });
   await app.register(feedbackRoutes, { prefix: "/api/feedback" });
   await app.register(calendarRoutes, { prefix: "/api/calendar" });
   // Find a time (SCHEDULING_PANEL, dark while off).
   await app.register(calendarFreeBusyRoutes, { prefix: "/api/calendar" });
+  // Answering invitations (CALENDAR_RSVP_ENABLED, dark while off).
+  await app.register(calendarRsvpRoutes, { prefix: "/api/calendar" });
   await app.register(smartActionsRoutes, { prefix: "/api/smart-actions" });
   await app.register(vaultExportRoutes, { prefix: "/api/user/me/vault" });
   await app.register(rulesDslRoutes, { prefix: "/api/email/rules/dsl" });

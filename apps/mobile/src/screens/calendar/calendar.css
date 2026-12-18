@@ -68,7 +68,7 @@
 .cal-head__month {
   font-size: var(--type-large-title);
   line-height: var(--type-large-title-lh);
-  font-weight: 700;
+  font-weight: 650;
   letter-spacing: var(--tracking-title);
 }
 
@@ -211,6 +211,124 @@
   background: var(--ink-faint);
 }
 
+/* ── Month grid (tap the month title) ───────────────────────────────────── */
+.cal-head__month-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--touch);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  border-radius: var(--radius-control);
+}
+
+.cal-head__month-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.cal-head__chevron {
+  display: inline-flex;
+  color: var(--accent);
+  transition: transform 160ms ease;
+}
+
+.cal-head__chevron[data-open] {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cal-head__chevron {
+    transition: none;
+  }
+}
+
+.month {
+  touch-action: pan-y;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.shell:not([data-nav="tabs"]) .month {
+  grid-template-columns: 28px minmax(0, 1fr) 28px;
+  align-items: center;
+  margin: 0 -8px;
+}
+
+.month__grid {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.month__grid td,
+.month__grid th {
+  padding: 0;
+}
+
+.month__dow {
+  padding-bottom: 4px;
+  font-size: var(--role-caption);
+  font-weight: 600;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+.month__day {
+  width: 100%;
+  min-width: 0;
+  height: var(--touch);
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-radius: var(--radius-control);
+}
+
+.month__day:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.month__num {
+  width: min(32px, 100%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(16 * var(--u));
+  font-variant-numeric: tabular-nums;
+}
+
+.month__day[data-outside] .month__num {
+  color: var(--ink-faint);
+}
+
+.month__day[data-today] .month__num {
+  color: var(--accent);
+  font-weight: 650;
+}
+
+.month__day[data-selected] .month__num {
+  background: var(--ink);
+  color: var(--surface-app);
+}
+
+.month__day[data-selected][data-today] .month__num {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
 /* ── Agenda ─────────────────────────────────────────────────────────────── */
 .cal-scroll {
   flex: 1 1 auto;
@@ -304,23 +422,11 @@
   background: var(--surface-card);
 }
 
-.agenda__row[data-conflict] {
-  background: var(--conflict-row, #fffdf5);
-}
-
 .agenda__row[data-selected] {
   background: var(--surface-selected);
 }
 
-:root[data-theme="dark"] .agenda__row[data-conflict]:not([data-selected]) {
-  --conflict-row: rgba(252, 211, 77, 0.05);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .agenda__row[data-conflict]:not([data-selected]) {
-    --conflict-row: rgba(252, 211, 77, 0.05);
-  }
-}
+/* A conflicting row is not tinted: its conflict chip says it once. */
 
 /* As wide as its longest time ("9:30 AM" stays one line), never under 44px. */
 .agenda__time {
@@ -455,7 +561,7 @@
 .now-line__time {
   font-size: var(--role-caption);
   line-height: var(--role-caption-lh);
-  font-weight: 700;
+  font-weight: 650;
   color: var(--state-danger-ink);
   background: var(--surface-card);
   padding-right: 4px;
@@ -498,7 +604,7 @@
 .event-detail__title {
   font-size: calc(26 * var(--u));
   line-height: 1.3;
-  font-weight: 700;
+  font-weight: 650;
   letter-spacing: var(--tracking-title);
 }
 
@@ -558,6 +664,33 @@
 .event-detail__conflict-title svg {
   flex: none;
   margin-top: 2px;
+}
+
+/* Accept / Maybe / Decline (RsvpBar.tsx): the shared chips, 44pt tall. */
+.rsvp {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rsvp__title {
+  font-size: var(--type-headline);
+  line-height: var(--type-headline-lh);
+  font-weight: 600;
+}
+
+.rsvp__option:disabled {
+  opacity: 0.6;
+}
+
+.rsvp__note {
+  font-size: var(--type-footnote);
+  line-height: var(--type-footnote-lh);
+  color: var(--ink-mid);
+}
+
+.rsvp__note--error {
+  color: var(--state-danger-ink);
 }
 
 .event-detail__description {

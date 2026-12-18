@@ -6,15 +6,25 @@
 
 import { addDays, isDayKey, noonOfKey, weekdayOfKey, zonedInstant } from "./zoned-time";
 
-export type CalendarViewKind = "day" | "3day" | "week" | "month" | "agenda";
+export type CalendarViewKind = "day" | "3day" | "week" | "month" | "year" | "agenda";
 
+/** The views in segment order: Day · (3 days) · Week · Month · Year · Schedule (R12). */
 export const CALENDAR_VIEWS: readonly CalendarViewKind[] = [
   "day",
   "3day",
   "week",
   "month",
+  "year",
   "agenda",
 ];
+
+/**
+ * The segments the header offers at `width`: 3 days only on a narrow calendar
+ * (or while it is the current view, so the control always shows the value).
+ */
+export function segmentViews(width: number, current: CalendarViewKind): CalendarViewKind[] {
+  return CALENDAR_VIEWS.filter((v) => v !== "3day" || width < MEDIUM_MAX || current === "3day");
+}
 
 /** Below this width the rail is hidden and the default is the agenda (phone). */
 export const PHONE_MAX = 600;
@@ -48,6 +58,41 @@ export function monthStartKey(dayKey: string): string {
   return `${dayKey.slice(0, 7)}-01`;
 }
 
+/** First day of the year holding `dayKey`. */
+export function yearStartKey(dayKey: string): string {
+  return `${dayKey.slice(0, 4)}-01-01`;
+}
+
+/** Every day of the year holding `dayKey`, Jan 1 … Dec 31. */
+export function yearDays(dayKey: string): string[] {
+  const start = yearStartKey(dayKey);
+  const nextYear = `${String(Number(dayKey.slice(0, 4)) + 1).padStart(4, "0")}-01-01`;
+  const days: string[] = [];
+  for (let d = start; d < nextYear; d = addDays(d, 1)) days.push(d);
+  return days;
+}
+
+/** A mini month of the Year view: its 1st and its Monday-first weeks (null = padding). */
+export interface MiniMonthGrid {
+  monthKey: string;
+  weeks: Array<Array<string | null>>;
+}
+
+/** The 12 mini months of the year holding `dayKey` (Monday-first, as the Month view). */
+export function yearMonths(dayKey: string): MiniMonthGrid[] {
+  const year = dayKey.slice(0, 4);
+  return Array.from({ length: 12 }, (_, i) => {
+    const monthKey = `${year}-${String(i + 1).padStart(2, "0")}-01`;
+    const lead = (weekdayOfKey(monthKey) + 6) % 7;
+    const cells: Array<string | null> = Array.from({ length: lead }, () => null);
+    for (let d = monthKey; d.slice(0, 7) === monthKey.slice(0, 7); d = addDays(d, 1)) cells.push(d);
+    while (cells.length % 7 !== 0) cells.push(null);
+    const weeks: Array<Array<string | null>> = [];
+    for (let w = 0; w < cells.length; w += 7) weeks.push(cells.slice(w, w + 7));
+    return { monthKey, weeks };
+  });
+}
+
 /** The days a view shows, in order. */
 export function visibleDays(view: CalendarViewKind, anchor: string, workWeek = false): string[] {
   if (!isDayKey(anchor)) return [];
@@ -67,6 +112,8 @@ export function visibleDays(view: CalendarViewKind, anchor: string, workWeek = f
       const start = weekStartKey(monthStartKey(anchor));
       return Array.from({ length: 42 }, (_, i) => addDays(start, i));
     }
+    case "year":
+      return yearDays(anchor);
   }
 }
 
@@ -99,6 +146,16 @@ export function shiftAnchor(view: CalendarViewKind, anchor: string, direction: 1
       const d = new Date(Date.UTC(year, month, 1, 12));
       return d.toISOString().slice(0, 10);
     }
+    case "year": {
+      // Same month and day a year on; Feb 29 falls back to Feb 28.
+      const year = Number(anchor.slice(0, 4)) + direction;
+      const month = Number(anchor.slice(5, 7)) - 1;
+      const day = Number(anchor.slice(8, 10));
+      const lastDay = new Date(Date.UTC(year, month + 1, 0, 12)).getUTCDate();
+      const d = new Date(Date.UTC(year, month, Math.min(day, lastDay), 12));
+      d.setUTCFullYear(year);
+      return d.toISOString().slice(0, 10);
+    }
   }
 }
 
@@ -112,6 +169,11 @@ export function rangeTitle(
   locale: string,
 ): string {
   if (days.length === 0) return "";
+  if (view === "year") {
+    return new Intl.DateTimeFormat(locale, { year: "numeric", timeZone: "UTC" }).format(
+      noonOfKey(days[0]),
+    );
+  }
   if (view === "month") {
     // The 15th of the anchor month sits in the middle of the 6-week grid.
     const mid = days[15] ?? days[0];
@@ -151,7 +213,7 @@ export function viewHoldsDay(days: readonly string[], dayKey: string): boolean {
   return days.includes(dayKey);
 }
 
-/** The keyboard shortcut → view map (calendar.md §7: d w m a, x = 3-day; 1 2 3 5 Google's). */
+/** The keyboard shortcut → view map (calendar.md §7: d w m y a, x = 3-day; 1 2 3 5 6 Google's). */
 export const VIEW_KEYS: Readonly<Record<string, CalendarViewKind>> = {
   d: "day",
   "1": "day",
@@ -159,6 +221,8 @@ export const VIEW_KEYS: Readonly<Record<string, CalendarViewKind>> = {
   "2": "week",
   m: "month",
   "3": "month",
+  y: "year",
+  "6": "year",
   a: "agenda",
   "5": "agenda",
   x: "3day",

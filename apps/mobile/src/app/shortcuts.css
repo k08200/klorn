@@ -1,0 +1,47 @@
+/* Keyboard shortcut list (app/Shortcuts.tsx). */
+.keys-group + .keys-group {
+  margin-top: 20px;
+}
+
+.keys-group__title {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+
+.keys-list {
+  margin: 0;
+}
+
+.keys-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--line);
+}
+
+.keys-row__label {
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.keys-row__keys {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+}
+
+.keys-row__keys kbd {
+  min-width: 28px;
+  padding: 3px 7px;
+  border: 1px solid var(--line-bar);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13px;
+  text-align: center;
+  color: var(--ink);
+  background: var(--surface-card);
+}

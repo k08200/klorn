@@ -7,6 +7,8 @@
 import { useEffect, useState } from "react";
 import { useInboxes, useMe } from "../../api/queries";
 import { useBillingStatus } from "../../api/queries-hub";
+import { useAppLock } from "../../app/AppLock";
+import { shortcutsHelpRequest } from "../../app/requests";
 import { getServices } from "../../app/services";
 import { useTheme } from "../../app/theme";
 import { useSession } from "../../auth/session";
@@ -17,6 +19,7 @@ import { openExternal } from "../../platform/external";
 import { forgetPushToken, type PushPermission, pushPermission } from "../../platform/push";
 import type { SettingsSection } from "../../router/routes";
 import { Icon } from "../../ui/Icon";
+import { Switch } from "../../ui/Switch";
 import { initialsOf } from "../today/model";
 import { DeleteAccountScreen } from "./DeleteAccountScreen";
 import { NotificationsScreen } from "./NotificationsScreen";
@@ -32,6 +35,7 @@ function SettingsHome() {
   const me = useMe();
   const inboxes = useInboxes();
   const billing = useBillingStatus();
+  const lock = useAppLock();
   const [permission, setPermission] = useState<PushPermission>("unsupported");
   useEffect(() => {
     void pushPermission().then(setPermission);
@@ -96,7 +100,7 @@ function SettingsHome() {
           </li>
           <li className="set-row set-row--stack">
             <span className="set-row__control set-row__control--static">
-              <Icon name="sparkSmall" size={20} className="set-row__icon" />
+              <Icon name="assistant" size={20} className="set-row__icon" />
               <span className="set-row__label" id="theme-label">
                 {t("accounts.theme")}
               </span>
@@ -132,6 +136,25 @@ function SettingsHome() {
             }
             to={{ name: "settings", section: "notifications" }}
           />
+          <SettingsRow
+            icon="info"
+            label={t("settings.keys")}
+            onClick={() => shortcutsHelpRequest.request()}
+          />
+          {lock?.support?.available ? (
+            <li className="set-row">
+              <label className="set-row__control set-row__control--toggle">
+                <Icon name="lock" size={20} className="set-row__icon" />
+                <span className="set-row__stack">
+                  <span className="set-row__label">{t("settings.lock.label")}</span>
+                  <span className="set-row__hint">
+                    {t("settings.lock.hint", { method: t(`lock.method.${lock.support.method}`) })}
+                  </span>
+                </span>
+                <Switch checked={lock.preference} onChange={(on) => void lock.setPreference(on)} />
+              </label>
+            </li>
+          ) : null}
         </ul>
       </section>
 

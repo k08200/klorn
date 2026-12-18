@@ -12,10 +12,11 @@
  */
 import type { EmailListItem, FirewallResponse, InboxOption, LiveTier } from "@klorn/contract";
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { isApiError } from "../../api/client";
 import type { InboxScope } from "../../api/endpoints";
 import { useFirewall, useInboxes, useLaneCounts, useMe } from "../../api/queries";
+import { composeRequest, type MailKey, mailShortcuts, shareRequest } from "../../app/requests";
 import { getServices } from "../../app/services";
 import { useI18n } from "../../i18n/I18nProvider";
 import { useLayout } from "../../layout/LayoutContext";
@@ -46,6 +47,7 @@ import {
 } from "./compose-drafts";
 import { MailProvider, type MailTarget, targetOf, useMail } from "./controller";
 import { inLane, mailKeys, useMailFeed, useSubscriptions } from "./data";
+import { setLaneDropHandler } from "./drag";
 import { useHiddenMail } from "./hidden-store";
 import { blockState, MailList } from "./MailList";
 import {
@@ -240,6 +242,37 @@ function MailScreenBody({
           bcc: d.bcc,
           from: senders.find((a) => (a.id ?? null) === d.fromId) ?? primary,
         };
+  const composeNew = () => {
+    const saved = getDraft(NEW_DRAFT_KEY);
+    openComposer(saved ? fromDraft(saved) : { kind: "new", to: "", from: primary });
+  };
+  // The long-press "New mail" action (app/QuickActionRelay.tsx), taken once
+  // the accounts are known so the composer starts from the right sender.
+  const composeNewRef = useRef(composeNew);
+  composeNewRef.current = composeNew;
+  const accountsKnown = inboxesQuery.data !== undefined;
+  useEffect(() => {
+    if (!accountsKnown) return;
+    const take = () => {
+      if (composeRequest.take()) composeNewRef.current();
+    };
+    take();
+    return composeRequest.on(take);
+  }, [accountsKnown]);
+  // "Send with Klorn" from another app (app/ShareRelay.tsx): a new mail with
+  // the shared text, from the primary account (as a mailto: link does).
+  const composeSharedRef = useRef((_subject: string, _body: string) => {});
+  composeSharedRef.current = (subject, body) =>
+    openComposer({ kind: "new", to: "", subject, body, from: primary });
+  useEffect(() => {
+    if (!accountsKnown) return;
+    const take = () => {
+      const shared = shareRequest.take();
+      if (shared) composeSharedRef.current(shared.subject, shared.body);
+    };
+    take();
+    return shareRequest.on(take);
+  }, [accountsKnown]);
   const openDrafts = () => {
     const only = drafts.length === 1 ? drafts[0] : undefined;
     if (only) openComposer(fromDraft(only));
@@ -289,8 +322,7 @@ function MailScreenBody({
     mail.done(targets);
   };
 
-  const submitLane = async (tier: LiveTier, pin: boolean) => {
-    const targets = laneRequest?.targets ?? [];
+  const moveTo = async (targets: MailTarget[], tier: LiveTier, pin: boolean) => {
     const ok = await mail.moveLane(targets, tier, pin);
     if (ok) {
       setSelection(null);
@@ -298,6 +330,53 @@ function MailScreenBody({
     }
     return ok;
   };
+  const submitLane = (tier: LiveTier, pin: boolean) =>
+    moveTo(laneRequest?.targets ?? [], tier, pin);
+  // A mail dragged onto a lane (sidebar or lane tab, drag.ts): the same move,
+  // without pinning the sender.
+  const moveToRef = useRef(moveTo);
+  moveToRef.current = moveTo;
+  const rowsRef = useRef(rows);
+  rowsRef.current = rows;
+  useEffect(
+    () =>
+      setLaneDropHandler((ids, tier) => {
+        const targets = rowsRef.current.filter((r) => ids.includes(r.id)).map(targetOf);
+        if (targets.length > 0) void moveToRef.current(targets, tier, false);
+      }),
+    [],
+  );
+
+  // Hardware-keyboard mail keys (app/Shortcuts.tsx): ⌘↓ / ⌘↑ step through the
+  // list (opening the first or last when none is open), ⌘⌫ marks the open
+  // mail done, ⌘L opens its lane sheet, Esc closes it.
+  const keyRef = useRef<(key: MailKey) => void>(() => {});
+  keyRef.current = (key) => {
+    const i = id ? rows.findIndex((r) => r.id === id) : -1;
+    const open = i >= 0 ? rows[i] : undefined;
+    switch (key) {
+      case "next": {
+        const next = i >= 0 ? rows[i + 1] : rows[0];
+        if (next) openMail(next.id);
+        return;
+      }
+      case "prev": {
+        const prev = i >= 0 ? rows[i - 1] : rows[rows.length - 1];
+        if (prev) openMail(prev.id);
+        return;
+      }
+      case "done":
+        if (open) doDone([targetOf(open)]);
+        return;
+      case "lane":
+        if (open) setLaneRequest({ targets: [targetOf(open)], origin: "menu" });
+        return;
+      case "close":
+        if (id) backToList();
+        return;
+    }
+  };
+  useEffect(() => mailShortcuts.on((key) => keyRef.current(key)), []);
 
   const startSelect = (email: EmailListItem) => setSelection(new Set([email.id]));
   const toggleSelect = (email: EmailListItem) =>
@@ -335,10 +414,7 @@ function MailScreenBody({
       onRetry={() => void feed.refetch()}
       onOpenAccounts={() => setAccountsOpen(true)}
       onOpenMenu={() => setMenuOpen(true)}
-      onCompose={() => {
-        const saved = getDraft(NEW_DRAFT_KEY);
-        openComposer(saved ? fromDraft(saved) : { kind: "new", to: "", from: primary });
-      }}
+      onCompose={composeNew}
       draftCount={drafts.length}
       onOpenDrafts={openDrafts}
       onDone={(email) => doDone([targetOf(email)])}

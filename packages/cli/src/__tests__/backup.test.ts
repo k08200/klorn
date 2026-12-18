@@ -19,7 +19,8 @@ import {
 } from "../backup/store.js";
 import { backupCreate, backupList } from "../commands/backup.js";
 import { CliError, UsageError } from "../errors.js";
-import { harness, runs, writeDump } from "./helpers.js";
+import { POSIX_FILE_MODES } from "../lib/file-modes.js";
+import { CAN_SYMLINK, harness, runs, writeDump } from "./helpers.js";
 
 const NOW = new Date("2026-11-15T08:30:05.123Z");
 
@@ -36,26 +37,29 @@ describe("backup store", () => {
     expect(() => backupFileName(NOW, "Has Space")).toThrow(UsageError);
   });
 
-  it("creates the backup directory private to the owner", () => {
+  it.skipIf(!POSIX_FILE_MODES)("creates the backup directory private to the owner", () => {
     const { backupDir } = harness();
     expect(ensureBackupDir(backupDir)).toEqual({ loosePermissions: false });
     expect(statSync(backupDir).mode & 0o777).toBe(0o700);
   });
 
-  it("reports an existing directory that others can read", () => {
+  it.skipIf(!POSIX_FILE_MODES)("reports an existing directory that others can read", () => {
     const { backupDir } = harness();
     mkdirSync(backupDir, { mode: 0o755 });
     expect(ensureBackupDir(backupDir)).toEqual({ loosePermissions: true });
   });
 
-  it("refuses an existing directory that other users can write to", () => {
-    const { backupDir } = harness();
-    mkdirSync(backupDir);
-    chmodSync(backupDir, 0o777);
-    expect(() => ensureBackupDir(backupDir)).toThrow(/writable by other users/);
-  });
+  it.skipIf(!POSIX_FILE_MODES)(
+    "refuses an existing directory that other users can write to",
+    () => {
+      const { backupDir } = harness();
+      mkdirSync(backupDir);
+      chmodSync(backupDir, 0o777);
+      expect(() => ensureBackupDir(backupDir)).toThrow(/writable by other users/);
+    },
+  );
 
-  it("never writes a checksum through a pre-planted file or symlink", () => {
+  it.skipIf(!CAN_SYMLINK)("never writes a checksum through a pre-planted file or symlink", () => {
     const { backupDir } = harness();
     mkdirSync(backupDir);
     const path = join(backupDir, "klorn-20261101T000000Z.dump");
@@ -120,7 +124,7 @@ describe("klorn backup create", () => {
       "klorn-20261115T083000Z-nightly.dump.sha256",
     ]);
     const dump = join(h.backupDir, files[0] ?? "");
-    expect(statSync(dump).mode & 0o777).toBe(0o600);
+    if (POSIX_FILE_MODES) expect(statSync(dump).mode & 0o777).toBe(0o600);
     await expect(verifyChecksum(dump)).resolves.toBe("ok");
     expect(h.calls[0]?.argv).toContain("pg_dump");
     expect(h.calls[0]?.opts?.stdoutFile).toBe(`${dump}.partial`);

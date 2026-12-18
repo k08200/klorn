@@ -46,6 +46,10 @@ export interface HubRequest {
 
 interface HubState {
   created: CalendarEventWire[];
+  /** Invitation answers by event id (POST /api/calendar/:id/rsvp). */
+  rsvp: Map<string, string>;
+  /** Events a decline removed. */
+  declined: Set<string>;
   decided: Set<string>;
   /** Every decision in order, for Playwright: [actionId, approve|reject|snooze|edited-sent]. */
   decisionLog: Array<[string, string]>;
@@ -63,6 +67,8 @@ interface HubState {
 function freshState(): HubState {
   return {
     created: [],
+    rsvp: new Map(),
+    declined: new Set(),
     decided: new Set(),
     decisionLog: [],
     messages: null,
@@ -133,6 +139,28 @@ function cannedReply(
   };
 }
 
+function allEvents(now: number): CalendarEventWire[] {
+  return [...mockWeekEvents(now), ...state.created].filter((e) => !state.declined.has(e.id));
+}
+
+/**
+ * What GET /api/calendar/:id/rsvp answers for a mock event: a linked calendar's
+ * row is read-only, an event the user made is theirs (organizer), and only the
+ * one invitation (evt-offsite) lists them as a guest.
+ */
+function rsvpStatus(event: CalendarEventWire) {
+  if (event.sourceAccountId || event.provider !== "GOOGLE") {
+    return { canRsvp: false, response: null, unavailable: "not_writable" };
+  }
+  if (event.id.startsWith("evt-new-")) {
+    return { canRsvp: false, response: null, unavailable: "organizer" };
+  }
+  if (event.id !== "evt-offsite") {
+    return { canRsvp: false, response: null, unavailable: "not_invited" };
+  }
+  return { canRsvp: true, response: state.rsvp.get(event.id) ?? "needsAction" };
+}
+
 export function handleHub(req: HubRequest): Response | null {
   const { pathname, searchParams, method, scenario, now } = req;
   const off = scenario === "featuresOff";
@@ -140,7 +168,7 @@ export function handleHub(req: HubRequest): Response | null {
 
   // ── Calendar ──────────────────────────────────────────────────────────
   if (pathname === "/api/calendar" && method === "GET") {
-    const all = empty ? [] : [...mockWeekEvents(now), ...state.created];
+    const all = empty ? [] : allEvents(now);
     return json(200, {
       events: eventsInRange(all, searchParams.get("start"), searchParams.get("end")),
     });
@@ -178,10 +206,34 @@ export function handleHub(req: HubRequest): Response | null {
   }
   const eventId = pathname.match(/^\/api\/calendar\/([^/]+)$/)?.[1];
   if (eventId && method === "GET" && eventId !== "parse-event") {
-    const found = [...mockWeekEvents(now), ...state.created].find(
-      (e) => e.id === decodeURIComponent(eventId),
-    );
+    const found = allEvents(now).find((e) => e.id === decodeURIComponent(eventId));
     return found ? json(200, found) : json(404, { error: "Event not found" });
+  }
+  const rsvpId = pathname.match(/^\/api\/calendar\/([^/]+)\/rsvp$/)?.[1];
+  if (rsvpId && (method === "GET" || method === "POST")) {
+    // Dark while CALENDAR_RSVP_ENABLED is off: the default 404.
+    if (off) return NOT_FOUND();
+    const id = decodeURIComponent(rsvpId);
+    const found = allEvents(now).find((e) => e.id === id);
+    if (!found) return json(404, { error: "Event not found" });
+    const status = rsvpStatus(found);
+    if (method === "GET") return json(200, status);
+    const { response } = readBody<{ response?: string }>(req.body);
+    if (response !== "accepted" && response !== "tentative" && response !== "declined") {
+      return json(400, { error: "response must be one of accepted, tentative, declined" });
+    }
+    if (!status.canRsvp) {
+      return json(409, {
+        error: "This event does not take an answer from Klorn.",
+        code: "RSVP_UNAVAILABLE",
+        unavailable: status.unavailable,
+      });
+    }
+    state.rsvp.set(id, response);
+    // As the server does with CALENDAR_HIDE_DECLINED_ENABLED on.
+    const removed = response === "declined";
+    if (removed) state.declined.add(id);
+    return json(200, { canRsvp: true, response, removed });
   }
 
   // ── Teams ─────────────────────────────────────────────────────────────

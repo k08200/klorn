@@ -8,11 +8,11 @@ export interface NavItem {
   icon: IconName;
 }
 
-/** The five destinations, in the artboards' order: 오늘 · 메일 · 캘린더 · 파일 · 도우미. */
+/** The five destinations, in the artboards' order: 오늘 · 메일 · 캘린더 · 파일 · 비서. */
 export const NAV_ITEMS: readonly NavItem[] = [
   { tab: "today", label: "tab.today", icon: "home" },
   { tab: "mail", label: "tab.mail", icon: "mail" },
   { tab: "calendar", label: "tab.calendar", icon: "calendar" },
   { tab: "files", label: "tab.files", icon: "files" },
-  { tab: "assistant", label: "tab.assistant", icon: "spark" },
+  { tab: "assistant", label: "tab.assistant", icon: "assistant" },
 ];

@@ -171,6 +171,7 @@ model User {
   availabilityGrant          AvailabilityGrant?
   contactAutonomyGrants      ContactAutonomyGrant[]
   commitments                Commitment[]
+  commitmentActionReceipts   CommitmentActionReceipt[]
   feedbackEvents             FeedbackEvent[]
   decisionLabels             DecisionLabel[]
   attentionFacts             AttentionFacts[]
@@ -2011,45 +2012,45 @@ enum OutboxStatus {
 // Persisted copy of Gmail messages for local search, AI summarization, and threading
 
 model EmailMessage {
-  id                      String            @id @default(uuid())
-  userId                  String
-  user                    User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  gmailId                 String // Gmail message ID
+  id                           String            @id @default(uuid())
+  userId                       String
+  user                         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gmailId                      String // Gmail message ID
   // Which linked secondary inbox this mail came from. NULL = the primary Google
   // account (the vast majority). Plain tag (no FK) so unlinking an inbox keeps
   // its already-classified mail; a stale tag just means getAuthedInboxClient
   // returns null and actions fall back. Dedup stays @@unique([userId, gmailId])
   // — Gmail message IDs don't collide across accounts.
-  linkedInboxAccountId    String?
-  threadId                String? // Gmail thread ID for conversation grouping
-  from                    String
+  linkedInboxAccountId         String?
+  threadId                     String? // Gmail thread ID for conversation grouping
+  from                         String
   // Normalized sender address (extractEmailAddress(from): lowercased, display
   // name stripped) for an indexed equality lookup in the judge sender-history
   // query. NULL until backfilled — the query only reads it under the
   // SENDER_ADDRESS_INDEX_ENABLED flag (default off), so existing null rows are
   // never consulted until `pnpm backfill:from-address` has populated them.
-  fromAddress             String?
-  to                      String
-  cc                      String?
-  subject                 String
-  snippet                 String? // Gmail snippet (preview text)
-  body                    String? // Full plain-text body
-  htmlBody                String? // Full HTML body (for rich rendering)
+  fromAddress                  String?
+  to                           String
+  cc                           String?
+  subject                      String
+  snippet                      String? // Gmail snippet (preview text)
+  body                         String? // Full plain-text body
+  htmlBody                     String? // Full HTML body (for rich rendering)
   /// When the retention sweep cleared `htmlBody` to reclaim storage
   /// (mail/html-body-prune.ts). The column is the ONLY way to tell a pruned
   /// row from genuinely-plain mail that never had HTML: without it the reader
   /// would re-fetch every text-only mail on every open. Set = the reader may
   /// rehydrate from the provider; null = `htmlBody` is the whole truth.
-  htmlBodyPrunedAt        DateTime?
-  labels                  String[] // Gmail labels: ["INBOX", "UNREAD", "IMPORTANT"]
+  htmlBodyPrunedAt             DateTime?
+  labels                       String[] // Gmail labels: ["INBOX", "UNREAD", "IMPORTANT"]
   // List-Unsubscribe (RFC 2369) parsed at Gmail sync; IMAP/Outlook don't
   // fetch the header yet, so their rows stay NULL — same "NULL until synced
   // under the new code" contract as fromAddress above. The judge derives its
   // bulk-mail signal from these on the backfill/heal paths, and the
   // unsubscribe endpoint reads them. oneClick = RFC 8058 https POST target.
-  listUnsubscribeMailto   String?
-  listUnsubscribeUrl      String?
-  listUnsubscribeOneClick Boolean           @default(false)
+  listUnsubscribeMailto        String?
+  listUnsubscribeUrl           String?
+  listUnsubscribeOneClick      Boolean           @default(false)
   // The RFC 5322 Message-ID as the IMAP poll read it from the envelope (trimmed,
   // <= 998 chars, no control characters; imap-envelope.ts envelopeMessageId). An
   // IMAP row's gmailId names an INBOX UID, which stops serving once the user moves
@@ -2057,53 +2058,53 @@ model EmailMessage {
   // the account's role folders by this value. NULL for Gmail/Outlook/Klorn rows and
   // for IMAP rows not re-touched since the column was added. No index: it is read
   // from the row the caller already holds, never queried by.
-  messageIdHeader         String?
-  isRead                  Boolean           @default(false)
-  isStarred               Boolean           @default(false)
-  priority                EmailPriority     @default(NORMAL)
-  category                String? // AI classification: billing, meeting, engineering, conversation, automated, other
-  summary                 String? // AI-generated one-line summary
+  messageIdHeader              String?
+  isRead                       Boolean           @default(false)
+  isStarred                    Boolean           @default(false)
+  priority                     EmailPriority     @default(NORMAL)
+  category                     String? // AI classification: billing, meeting, engineering, conversation, automated, other
+  summary                      String? // AI-generated one-line summary
   // JSONB after migration 20260519040000. Always a `string[]` payload
   // when present (AI-extracted bullet points / TODOs); `null` when EVE
   // has not summarized the email yet.
-  keyPoints               Json?
-  actionItems             Json?
+  keyPoints                    Json?
+  actionItems                  Json?
   // The receiving server's SPF, DKIM and DMARC verdicts, `{ spf, dkim, dmarc }`
   // (step E1a). Set only for mail Klorn receives itself (KLORN); null for every
   // other provider. Shown and acted on in E4 (L13).
-  authentication          Json?
+  authentication               Json?
   /// The receiving server's DMARC verdict for the From domain, set on create:
   /// Gmail's own Authentication-Results (gmail-fetch.ts gmailDmarcPass) or the
   /// Klorn mailbox's `authentication.dmarc`. Null = no verdict (Outlook, IMAP,
   /// older mail, or a Gmail row where Gmail left no usable verdict). Every
   /// unattended reply (auto-mode and EmailRule) is refused unless it is true.
-  dmarcPass               Boolean?
+  dmarcPass                    Boolean?
   /// The RFC 3834 headers of the mail as received (mail/auto-response-headers.ts:
   /// Auto-Submitted, Precedence, List-Id, X-Autoreply, X-Autorespond,
   /// X-Auto-Response-Suppress), set on create by the producers that read headers
   /// (Gmail, the Klorn mailbox). Null = not captured (IMAP, Outlook, older
   /// mail): every unattended reply is refused for it, as for machine mail.
-  autoResponseHeaders     Json?
-  needsReply              Boolean           @default(false)
-  needsReplyReason        String?
-  needsReplyConfidence    Float             @default(0.0)
+  autoResponseHeaders          Json?
+  needsReply                   Boolean           @default(false)
+  needsReplyReason             String?
+  needsReplyConfidence         Float             @default(0.0)
   /// When the user answered this mail through Klorn (reply-state.ts). Null = not via Klorn.
-  repliedAt               DateTime?
+  repliedAt                    DateTime?
   /// When Today verified a human reply to this customer in the same Gmail thread.
   gmailCustomerReplyVerifiedAt DateTime?
   /// The user's own deadline for an open Gmail quote request (Today). Null = none set.
-  gmailQuoteManualDueAt   DateTime?
+  gmailQuoteManualDueAt        DateTime?
   /// A reply Klorn drafted ahead of time (proactive-drafts.ts). Offered in the
   /// reading pane — never sent. proactiveDraftAt stamps the ATTEMPT (cap + retry guard).
-  proactiveDraft          String?
-  proactiveDraftAt        DateTime?
-  sentiment               String? // positive | negative | neutral
-  receivedAt              DateTime // Original email date
-  syncedAt                DateTime          @default(now()) // When we synced from Gmail
-  createdAt               DateTime          @default(now())
-  updatedAt               DateTime          @updatedAt
-  attachments             EmailAttachment[]
-  candidateIntakes        CandidateIntake[]
+  proactiveDraft               String?
+  proactiveDraftAt             DateTime?
+  sentiment                    String? // positive | negative | neutral
+  receivedAt                   DateTime // Original email date
+  syncedAt                     DateTime          @default(now()) // When we synced from Gmail
+  createdAt                    DateTime          @default(now())
+  updatedAt                    DateTime          @updatedAt
+  attachments                  EmailAttachment[]
+  candidateIntakes             CandidateIntake[]
 
   @@unique([userId, gmailId])
   @@index([userId, receivedAt])
@@ -2931,6 +2932,49 @@ model Commitment {
   @@index([sourceType, threadId])
 }
 
+/// Receipts for what the due-soon feature does (DUE_DIGEST, pim/due-digest.ts):
+/// the once-a-day "due soon" bundle Klorn sends, the user's "Already handled"
+/// on a commitment and its undo (routes/due-soon.ts), and a commitment closed
+/// because its mail was marked Done or archived in Klorn. The fields follow
+/// ActionReceipt (judge/attention-floor.ts): schema version, action, input
+/// hash, payload hash, target, approvedAt, approvedBy. One row per act; a row
+/// is only ever updated to settle its outcome and to stamp undoneAt.
+model CommitmentActionReceipt {
+  id                   String    @id @default(uuid())
+  userId               String
+  user                 User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// RECEIPT_SCHEMA_VERSION when the row was written.
+  v                    String
+  /// "due_digest_send" | "commitment_mark_handled" | "commitment_undo_handled"
+  /// | "commitment_resolved_in_klorn"
+  action               String
+  /// The commitment id, or "due-digest:<local date>" for a bundle.
+  target               String
+  /// sha256 of what the act was decided on (the items and their deadlines).
+  inputHash            String
+  /// sha256 of what the act did (the push text, or the status change).
+  payloadHash          String
+  commitmentIds        String[]
+  /// The connected inbox the commitment's mail lives in (null = primary), so
+  /// an act on one account is never read as one on another.
+  linkedInboxAccountId String?
+  /// Once-only key: "due-digest:<local date>" makes one bundle a day.
+  dedupeKey            String?
+  /// What an undo restores: the commitment's status fields before the act.
+  snapshot             Json?
+  /// "claimed" until settled, then "sent", "skipped:<reason>", "done" or "undone".
+  outcome              String
+  approvedAt           DateTime
+  /// The user's id, or "klorn" for the scheduled bundle.
+  approvedBy           String
+  undoneAt             DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, action, createdAt])
+}
+
 // AI-generated step-by-step fulfillment plan for a commitment.
 // Built by backward chaining from the due date. Each step can map to a Task
 // or CalendarEvent (taskId / eventId) once the user approves the plan.
@@ -3575,6 +3619,11 @@ model LlmUsageLog {
   feature            String?
   // Served on the user's own provider key (BYOK): Klorn did not pay for it.
   ownedByUser        Boolean  @default(false)
+  // The caller's billing plan when the call was made (billing/billing-plan.ts):
+  // "FREE" | "PRO" | "PRO_TRIAL" | "TEAM" | "ENTERPRISE" | "ADMIN". Written only
+  // while LLM_UNIT_ECONOMICS_ENABLED is on; null = not recorded (the report then
+  // falls back to the user's plan now). null for system calls.
+  billingPlan        String?
   source             String   @default("foreground") // "foreground" | "background"
   createdAt          DateTime @default(now())
 

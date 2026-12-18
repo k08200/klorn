@@ -9,8 +9,9 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { basename, isAbsolute, join, resolve } from "node:path";
+import { basename, isAbsolute, join, resolve, sep } from "node:path";
 import { CliError, UsageError } from "../errors.js";
+import { POSIX_FILE_MODES } from "../lib/file-modes.js";
 
 /**
  * The on-disk backup layout: one directory (0700) of
@@ -65,6 +66,8 @@ export function ensureBackupDir(dir: string): { loosePermissions: boolean } {
       `backup dir ${dir} is owned by another user (uid ${st.uid}); refusing to use it`,
     );
   }
+  // Windows reports no real mode bits (see file-modes.ts): nothing to vet.
+  if (!POSIX_FILE_MODES) return { loosePermissions: false };
   if ((st.mode & 0o022) !== 0) {
     throw new CliError(`backup dir ${dir} is writable by other users; chmod 700 it first`);
   }
@@ -124,8 +127,12 @@ export function listBackups(dir: string): BackupEntry[] {
     .sort((a, b) => b.name.localeCompare(a.name));
 }
 
-/** A bare file name means "in the backup directory"; anything with a slash is a path. */
+/**
+ * A bare file name means "in the backup directory"; anything with a path
+ * separator (or a Windows drive, "C:\backups\x.dump") is a path.
+ */
 export function resolveBackupPath(input: string, dir: string, cwd: string): string {
-  if (input.includes("/")) return isAbsolute(input) ? input : resolve(cwd, input);
+  if (isAbsolute(input)) return input;
+  if (input.includes("/") || input.includes(sep)) return resolve(cwd, input);
   return join(dir, input);
 }

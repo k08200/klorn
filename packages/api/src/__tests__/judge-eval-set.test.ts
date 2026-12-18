@@ -51,6 +51,7 @@ interface EvalItem {
   snippet: string | null;
   labels: string[];
   label: PocTier;
+  receivedAt: string;
   note?: string;
 }
 
@@ -117,22 +118,84 @@ describe("LLM feature-extraction path (mocked provider)", () => {
 });
 
 describe("eval-set gate (no-LLM pipeline)", () => {
-  const file = JSON.parse(readFileSync(EVAL_SET_PATH, "utf8")) as { items: EvalItem[] };
+  const file = JSON.parse(readFileSync(EVAL_SET_PATH, "utf8")) as {
+    items: EvalItem[];
+    metadata: {
+      count: number;
+      now: string;
+      timeZone: string;
+      contrastPairs: Array<[string, string]>;
+    };
+  };
 
   beforeEach(() => {
     createCompletionMock.mockReset();
   });
 
-  it("eval set is well-formed: 56 items, valid tiers (v1 and v2), unique ids", () => {
-    // 50 v1 items + 6 dual-labelled ontology-v2 items (2026-08-18).
-    expect(file.items).toHaveLength(56);
+  it("eval set is well-formed: 69 items, valid tiers (v1 and v2), unique ids", () => {
+    // 50 v1 items + 6 dual-labelled ontology-v2 items (2026-08-18) + two
+    // 24h contrast pairs (2026-12-16, eval-057..060) + the time-anchor set
+    // (2026-12-16, eval-061..069: 8 deadline items that are not PUSH and the
+    // near side of a third pair).
+    expect(file.items).toHaveLength(69);
+    expect(file.metadata.count).toBe(69);
     const ids = new Set(file.items.map((i) => i.id));
-    expect(ids.size).toBe(56);
+    expect(ids.size).toBe(69);
     for (const item of file.items) {
       expect(POC_TIERS).toContain(item.label);
       const v2 = (item as { labelV2?: string }).labelV2;
       if (v2 !== undefined) expect(POC_TIERS).toContain(v2);
     }
+  });
+
+  it("24h contrast pairs: same sender and wording, PUSH only when due within 24h", () => {
+    // Founder decision 2026-12-16 (eval/README.md, "Labels reconciled" 4):
+    // only an ask due within 24h is PUSH; one due later in the week is QUEUE.
+    const byId = new Map(file.items.map((i) => [i.id, i]));
+    const truth = (id: string) => {
+      const item = byId.get(id);
+      if (!item) throw new Error(`missing ${id}`);
+      return (item as { labelV2?: PocTier }).labelV2 ?? item.label;
+    };
+    expect(file.metadata.contrastPairs).toEqual([
+      ["eval-057", "eval-058"],
+      ["eval-059", "eval-060"],
+      ["eval-069", "eval-061"],
+    ]);
+    for (const [soon, later] of file.metadata.contrastPairs) {
+      expect(byId.get(soon)?.from).toBe(byId.get(later)?.from);
+      expect(truth(soon), soon).toBe("PUSH");
+      expect(truth(later), later).toBe("QUEUE");
+    }
+    expect(truth("eval-036")).toBe("QUEUE");
+  });
+
+  it("time anchor: a fixed now, and every item received before it", () => {
+    // S0 §16-4 B-4: without a reference time "due Thursday" is undecidable.
+    const now = Date.parse(file.metadata.now);
+    expect(file.metadata.now).toBe("2026-06-01T14:00:00.000Z"); // a Monday
+    expect(new Date(now).getUTCDay()).toBe(1);
+    expect(file.metadata.timeZone).toBe("UTC");
+    for (const item of file.items) {
+      const at = Date.parse(item.receivedAt);
+      expect(Number.isNaN(at), item.id).toBe(false);
+      expect(at, item.id).toBeLessThan(now);
+      // Same day: a "today" in any item still means the run's Monday.
+      expect(now - at, item.id).toBeLessThanOrEqual(5 * 3600_000);
+    }
+  });
+
+  it("time anchor: at least 8 deadline items that are not PUSH (D-2 … past due)", () => {
+    // S0 §16-4 B-3: enough far-side items that one or two false PUSHes move
+    // PUSH precision.
+    const byId = new Map(file.items.map((i) => [i.id, i]));
+    const ids = ["061", "062", "063", "064", "065", "066", "067", "068"].map((n) => `eval-${n}`);
+    for (const id of ids) {
+      const item = byId.get(id);
+      expect(item, id).toBeDefined();
+      expect((item as { labelV2?: string }).labelV2 ?? item?.label, id).toBe("QUEUE");
+    }
+    expect(byId.get("eval-069")?.label).toBe("PUSH");
   });
 
   it(`fast-path + keyword fallback stays ≥${KEYWORD_PIPELINE_ACCURACY_FLOOR * 100}% with safety invariants`, async () => {

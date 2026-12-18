@@ -105,6 +105,7 @@ import {
 } from "../org/effective-tier.js";
 import { googleSessionFromClient } from "../pim/calendar-providers/google.js";
 import { readSyncTimezone, syncPrimaryCalendarWindow } from "../pim/calendar-sync.js";
+import { dueDigestOpenTo } from "../pim/due-digest-flag.js";
 import { unlinkCalendarAccount } from "../pim/linked-calendar-unlink.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { addressLogTag } from "../security/address-log-tag.js";
@@ -879,6 +880,10 @@ export function authRoutes(app: FastifyInstance) {
           // to calendar" only when this is true — the same answer the
           // /api/smart-actions routes give this user.
           smartActions: smartActionsOpenTo(user.id),
+          // Server-driven client flag (DUE_DIGEST, cohort-aware): the web shows
+          // Today's "Due soon" group only when this is true — the same answer
+          // the /api/commitments/due-soon routes give this user.
+          dueDigest: dueDigestOpenTo(user.id),
           // Server-driven client flag (TEAMS_ENABLED, cohort-aware): the web
           // shows the organization pages only when this is true — the same
           // answer the /api/orgs routes give this user.

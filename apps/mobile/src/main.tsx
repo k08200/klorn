@@ -7,6 +7,7 @@ import { initServices } from "./app/services";
 import { MOCK_API } from "./config";
 import { prepareI18n } from "./i18n/I18nProvider";
 import { platformName } from "./platform/native";
+import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/shared.css";

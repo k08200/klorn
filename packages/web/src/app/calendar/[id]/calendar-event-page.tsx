@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import AuthGuard from "../../../components/auth-guard";
+import { allDayRange } from "../../../components/calendar/day-keys";
+import { addDays } from "../../../components/calendar/zoned-time";
 import { ProFeatureNotice } from "../../../components/pro-feature-notice";
 import ErrorAlert from "../../../components/ui/error-alert";
 import { apiFetch } from "../../../lib/api";
@@ -139,6 +141,23 @@ function formatRange(
   const s = new Date(start);
   const e = new Date(end);
   if (allDay) {
+    // D1: an all-day event's days are its UTC dates (read in the zone, "Jun 1"
+    // showed as May 31 in Los Angeles). A multi-day event shows both ends.
+    const range = allDayRange({ startTime: start, endTime: end }, timeZone);
+    if (range) {
+      const fmt = new Intl.DateTimeFormat(locale, {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+        timeZone: "UTC",
+      });
+      const first = new Date(`${range.first}T12:00:00Z`);
+      const last = new Date(`${addDays(range.endExclusive, -1)}T12:00:00Z`);
+      return range.first === addDays(range.endExclusive, -1)
+        ? fmt.format(first)
+        : `${fmt.format(first)} – ${fmt.format(last)}`;
+    }
     return s.toLocaleDateString(locale, {
       weekday: "long",
       month: "long",

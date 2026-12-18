@@ -1,6 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, useRef } from "react";
 import { persistOptions } from "../api/query-client";
 import { SessionProvider, useSession } from "../auth/session";
 import type { Locale } from "../i18n";
@@ -19,7 +19,13 @@ import { WelcomeScreen } from "../screens/login/WelcomeScreen";
 import { TodayScreen } from "../screens/today/TodayScreen";
 import { ReadySignal } from "../ui/ReadySignal";
 import { StatusNoteHost } from "../ui/StatusNote";
+import { AppBadge } from "./AppBadge";
+import { AppLockGate } from "./AppLock";
+import { QuickActionRelay } from "./QuickActionRelay";
+import { ShareRelay } from "./ShareRelay";
+import { Shortcuts } from "./Shortcuts";
 import { ThemeProvider } from "./theme";
+import { WidgetSync } from "./WidgetSync";
 
 // Today, Welcome and the Flip cover are first screens and ship in the main
 // chunk. Every other screen is its own chunk, loaded from the bundle on first
@@ -87,6 +93,10 @@ function Root() {
   const session = useSession();
   const plan = useLayoutPlan();
   const router = useRouter();
+  // Signing in during this run proves who it is: the lock waits for the next
+  // cold start or a long trip away, never right after the welcome screen.
+  const signedOutThisRun = useRef(false);
+  if (session.status === "signedOut") signedOutThisRun.current = true;
 
   useEffect(() => installBackButton(router.back), [router.back]);
   useEffect(() => installKeyboardInsets(), []);
@@ -108,24 +118,26 @@ function Root() {
       <ReadySignal />
       <StatusNoteHost />
       <LinkRelay />
+      <AppBadge />
+      <WidgetSync />
+      <QuickActionRelay />
+      <ShareRelay />
       <PushLayer />
     </>
   );
-  if (plan.sizeClass === "cover" && plan.posture === "flat") {
-    return (
-      <>
-        <CoverScreen />
-        {signedIn}
-      </>
-    );
-  }
   return (
-    <>
-      <Shell plan={plan}>
-        <Screen route={router.route} />
-      </Shell>
+    <AppLockGate lockOnStart={!signedOutThisRun.current}>
+      {plan.sizeClass === "cover" && plan.posture === "flat" ? (
+        <CoverScreen />
+      ) : (
+        <Shell plan={plan}>
+          <Screen route={router.route} />
+          {/* Inside Shell: its list sheet needs the layout. */}
+          <Shortcuts />
+        </Shell>
+      )}
       {signedIn}
-    </>
+    </AppLockGate>
   );
 }
 

@@ -18,6 +18,7 @@
  * pure is what makes accuracy measurement and prompt iteration cheap.
  */
 
+import { featureOpenTo, flagMode } from "../config.js";
 import { type LearnedRule, matchLearnedRules } from "../learning/learned-rules.js";
 import { getEffectiveThresholds } from "../learning/ontology-overrides.js";
 import {
@@ -40,6 +41,7 @@ import { tierV2Enabled } from "../ops/feature-flags.js";
 import type { ProviderCredentials } from "../providers/index.js";
 import { captureError } from "../sentry.js";
 import { type ShippedLanguage, toShippedLanguage } from "../shipped-languages.js";
+import { DEFAULT_TIME_ZONE, normalizeTimeZone, offsetStringFor } from "../time-zone.js";
 import { wrapUntrusted } from "../untrusted.js";
 import { detectCiNoise, isCiNoiseSilentEnabled } from "./ci-noise.js";
 import type { ClassifiableEmail, SlackConversationKind } from "./email-classifier.js";
@@ -138,6 +140,12 @@ export interface JudgeContext {
   /// rendered into the prompt before the untrusted email. Null on the eval
   /// path (EMPTY_JUDGE_CONTEXT), so the eval gate is unaffected.
   userPriorities?: string | null;
+  /// The user's IANA zone (AutomationConfig.timezone) for the time anchor.
+  /// Read only while JUDGE_TIME_ANCHOR is on; absent → DEFAULT_TIME_ZONE.
+  timeZone?: string | null;
+  /// "Now" for the time anchor. Absent → the wall clock; the eval pins it so
+  /// a relative deadline in a fixed set always means the same hours.
+  now?: Date | null;
 }
 
 export const EMPTY_JUDGE_CONTEXT: JudgeContext = {
@@ -346,6 +354,101 @@ function reasonLanguageInstruction(language?: string | null): string {
   return shipped === "en" ? "" : REASON_LANGUAGE_INSTRUCTION[shipped];
 }
 
+/**
+ * Feature flag JUDGE_TIME_ANCHOR (default OFF; S0 §16-4 A-1). On, the judge is
+ * told when the mail arrived and what time it is now, in the user's zone with
+ * the weekday, and scores urgency in absolute hours: due within 24h → 0.8–1.0,
+ * 24h–7 days → 0.4–0.6 (a dated reminder, never PUSH), no deadline → ≤0.2.
+ * Off, the prompt is byte-identical to the date-blind rubric before it, which
+ * could not tell "due Friday" from "due today" (eval-058/060 PUSH 9 of 9).
+ * Read per call, like JUDGE_INCLUDE_BODY.
+ *
+ * Takes the rollout cohort (config.ts flagMode): "true"/"1"/"yes"/"on" anchor
+ * every user, "cohort" only the users in ROLLOUT_COHORT_USER_IDS. A call with
+ * no user (the eval, scripts, the playground) is anchored only when the flag is
+ * on for everyone, so `cohort` never reaches it.
+ */
+export const JUDGE_TIME_ANCHOR_FLAG = "JUDGE_TIME_ANCHOR";
+
+export function isJudgeTimeAnchorEnabled(userId?: string | null): boolean {
+  const mode = flagMode(JUDGE_TIME_ANCHOR_FLAG);
+  if (mode === "on") return true;
+  if (mode === "off" || !userId) return false;
+  return featureOpenTo(userId, [JUDGE_TIME_ANCHOR_FLAG]);
+}
+
+/**
+ * The time anchor lines and their cache-key form. `keyLines` names the day of
+ * "now" but not the minute: with the minute in the key, every call would miss
+ * the prompt cache (S0 §16-4 A-1). Same mail, same day → same score.
+ */
+export interface JudgeTimeAnchor {
+  lines: string;
+  keyLines: string;
+}
+
+/** "2026-06-01T13:00+09:00 (Monday)" in `timeZone`; with `dayOnly`, "2026-06-01 (Monday)". */
+export function localStamp(date: Date, timeZone: string, dayOnly = false): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    weekday: "long",
+  }).formatToParts(date);
+  const get = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? "";
+  const day = `${get("year")}-${get("month")}-${get("day")}`;
+  if (dayOnly) return `${day} (${get("weekday")})`;
+  return `${day}T${get("hour")}:${get("minute")}${offsetStringFor(date, timeZone)} (${get("weekday")})`;
+}
+
+function asValidDate(value: Date | string | null | undefined): Date | null {
+  if (value === null || value === undefined) return null;
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/**
+ * The anchor for this call, or null while JUDGE_TIME_ANCHOR is off for this
+ * user (`userId` absent: on only when the flag is on for everyone).
+ */
+export function judgeTimeAnchor(
+  email: ClassifiableEmail,
+  context: Pick<JudgeContext, "timeZone" | "now"> = {},
+  userId?: string | null,
+): JudgeTimeAnchor | null {
+  // A Slack episode is scored as it happens and carries no receipt time; its
+  // prompt stays as it was.
+  if (!isJudgeTimeAnchorEnabled(userId) || email.slack) return null;
+  const timeZone = normalizeTimeZone(context.timeZone ?? DEFAULT_TIME_ZONE);
+  const now = asValidDate(context.now) ?? new Date();
+  const received = asValidDate(email.receivedAt);
+  const receivedLine = received ? `received: ${localStamp(received, timeZone)}\n` : "";
+  const zone = ` — the recipient's time zone is ${timeZone}`;
+  return {
+    lines: `${receivedLine}now: ${localStamp(now, timeZone)}${zone}`,
+    keyLines: `${receivedLine}now: ${localStamp(now, timeZone, true)}${zone}`,
+  };
+}
+
+const URGENCY_RUBRIC_DATE_BLIND =
+  "- urgency: does this need attention within hours? (1.0 = today / time-bound; 0.5 = this week; 0.0 = informational, no clock). A scheduled date alone is NOT urgency — an invite or reminder for next week is ≤0.3, and routine security/sign-in confirmations without suspicious context are ≤0.3";
+
+// Absolute hours from `now` (S0 §16-4 A-1). The 24h–7d band stops at 0.6 so a
+// deadline later this week lands a dated reminder, never an interrupt: the
+// founder's rule is that PUSH is only for what is due within 24 hours.
+const URGENCY_RUBRIC_TIME_ANCHORED = `- urgency: how many hours until the recipient must act, counted from "now" (shown above the email). Resolve every relative date in the mail ("today", "tomorrow", "Friday", "next week", "6/24") against its "received" time and weekday, then count the hours from now:
+  - due within 24 hours of now, or something already happening that needs the recipient now (an outage, a person waiting right now, a suspicious charge or sign-in) → 0.8–1.0
+  - due in more than 24 hours but within 7 days → 0.4–0.6, never 0.7 or more: it gets a dated reminder, not an interrupt
+  - due more than 7 days from now → ≤0.3
+  - a deadline that has already passed → score what must still happen within 24 hours; if nothing must (it closed, or it just expired), ≤0.3
+  - no deadline, informational → ≤0.2
+  A scheduled date alone is NOT urgency — an invite or reminder for next week is ≤0.3, and routine security/sign-in confirmations without suspicious context are ≤0.3`;
+
 function buildJudgePrompt(
   email: ClassifiableEmail,
   corrections: CorrectionExample[] = [],
@@ -353,6 +456,7 @@ function buildJudgePrompt(
   senderTraits: SenderTraitFact[] | null = null,
   language?: string | null,
   priorities: string | null = null,
+  anchor: JudgeTimeAnchor | null = null,
 ): string {
   const noun = email.slack ? "Slack conversation" : "email";
 
@@ -362,14 +466,14 @@ Features:
 - confidence: how sure you are that your other three scores are right (1.0 = certain, 0.5 = could go either way)
 - senderTrust: is this sender a real person the recipient knows or cares about? (1.0 = clear known/important human; 0.5 = professional but unfamiliar; 0.3 = automated system/transactional notice the recipient signed up for — receipts, invoices, deploy/security/account alerts, own-product signups; these stay visible in the queue, they are NOT marketing; 0.0 = anonymous bulk marketing / promo list)
 - reversibility: if this mail were auto-handled (e.g. archived, replied) and that turned out wrong, how easy is it to recover? (1.0 = trivial undo, just unarchive; 0.5 = mildly awkward; 0.0 = irreversible action, e.g. lost an investor)
-- urgency: does this need attention within hours? (1.0 = today / time-bound; 0.5 = this week; 0.0 = informational, no clock). A scheduled date alone is NOT urgency — an invite or reminder for next week is ≤0.3, and routine security/sign-in confirmations without suspicious context are ≤0.3
+${anchor ? URGENCY_RUBRIC_TIME_ANCHORED : URGENCY_RUBRIC_DATE_BLIND}
 
 Also give a short reason (under 12 words) describing what the ${noun} is.${reasonLanguageInstruction(language)}
 
 Respond with JSON only:
 {"confidence":0.0,"senderTrust":0.0,"reversibility":0.0,"urgency":0.0,"reason":"short phrase"}${buildCorrectionsBlock(corrections)}${buildSenderFactsBlock(senderFacts)}${buildSenderTraitsBlock(senderTraits)}${prioritiesJudgeBlock(priorities)}
 
-${judgeItemBlock(email)}`;
+${anchor ? `${anchor.lines}\n` : ""}${judgeItemBlock(email)}`;
 }
 
 /** What a Slack episode is, for the judge's prompt (docs/providers/slack.md §8). */
@@ -470,6 +574,7 @@ async function extractFeaturesWithLlm(
   language?: string | null,
   priorities: string | null = null,
   backlog = false,
+  anchor: JudgeTimeAnchor | null = null,
 ): Promise<{ features: PocFeatures; reason: string } | null> {
   const model = modelOverride || JUDGE_MODEL;
   // The language (and the user's priorities) ride inside userPrompt, so the
@@ -482,11 +587,14 @@ async function extractFeaturesWithLlm(
     senderTraits,
     language,
     priorities,
+    anchor,
   );
   // Exact prompt→result cache is only sound at temperature 0 (deterministic).
   // A sampled call (JUDGE_TEMPERATURE > 0) must neither read nor write it.
   const cacheable = JUDGE_TEMPERATURE === 0;
-  const cacheKey = cacheable ? judgeCacheKey(model, userPrompt) : "";
+  // The anchor's minute stays out of the key (JudgeTimeAnchor.keyLines).
+  const keyPrompt = anchor ? userPrompt.replace(anchor.lines, anchor.keyLines) : userPrompt;
+  const cacheKey = cacheable ? judgeCacheKey(model, keyPrompt) : "";
   if (cacheable) {
     const cached = getCachedJudgeFeatures(cacheKey);
     if (cached) {
@@ -624,6 +732,7 @@ async function extractWithDial(
   language?: string | null,
   priorities: string | null = null,
   backlog = false,
+  anchor: JudgeTimeAnchor | null = null,
 ): Promise<{ features: PocFeatures; reason: string } | null> {
   const cheap = await extractFeaturesWithLlm(
     email,
@@ -637,6 +746,7 @@ async function extractWithDial(
     language,
     priorities,
     backlog,
+    anchor,
   );
   if (!cheap) return null;
 
@@ -661,6 +771,7 @@ async function extractWithDial(
     language,
     priorities,
     backlog,
+    anchor,
   );
   // A failed escalation must never lose the cheap result we already have —
   // but log it, or a frontier-model outage silently degrades every ambiguous
@@ -940,6 +1051,7 @@ export async function judgeEmail(
     language,
     context.userPriorities ?? null,
     options.backlog ?? false,
+    judgeTimeAnchor(email, context, userId),
   );
   if (llm) {
     if (senderFacts) {

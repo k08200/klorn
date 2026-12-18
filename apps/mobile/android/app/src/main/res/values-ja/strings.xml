@@ -1,0 +1,16 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="shortcut_compose">新規メール</string>
+    <string name="shortcut_approvals">承認</string>
+    <string name="shortcut_search">検索</string>
+    <!-- Home screen widget (widget/KlornWidgetProvider) -->
+    <string name="widget_push_label">急ぎ</string>
+    <string name="widget_meeting_label">次の会議</string>
+    <string name="widget_approvals_label">承認待ち</string>
+    <string name="widget_no_meeting">今日はなし</string>
+    <string name="widget_meeting_now">進行中</string>
+    <string name="widget_signed_out">Klornを開いてサインイン</string>
+    <string name="widget_description">急ぎのメール・次の会議・承認待ち（数字のみ）</string>
+    <!-- Share sheet target (share/KlornSharePlugin) -->
+    <string name="share_label">Klornで送る</string>
+</resources>

@@ -83,7 +83,7 @@ describe("deliverDesktopAlert — the shown receipt", () => {
     const { deliverDesktopAlert } = await freshModule();
     await deliverDesktopAlert("u1", frame(ROW));
     expect(banners()).toEqual([
-      { title: "Kim", body: "Subject", open: "/email/mail-1", receipt: ROW },
+      { title: "Kim", body: "Subject", open: "/email/mail-1", receipt: ROW, kind: "push" },
     ]);
     expect(reportDesktopReceipt).toHaveBeenCalledExactlyOnceWith("shown", ROW);
   });
@@ -114,7 +114,9 @@ describe("deliverDesktopAlert — the shown receipt", () => {
     tauriInvoke.mockResolvedValue(true);
     const { deliverDesktopAlert } = await freshModule();
     await deliverDesktopAlert("u1", frame("n1"));
-    expect(banners()).toEqual([{ title: "Kim", body: "Subject", open: "/email/mail-1" }]);
+    expect(banners()).toEqual([
+      { title: "Kim", body: "Subject", open: "/email/mail-1", kind: "push" },
+    ]);
     expect(reportDesktopReceipt).not.toHaveBeenCalled();
   });
 });
@@ -148,7 +150,12 @@ describe("catchUpDesktopAlerts — receipts", () => {
     });
     await catchUpDesktopAlerts("u3", [mailRow(ROW), mailRow(ROW2)]);
     expect(banners()).toEqual([
-      { title: "2 urgent emails while Klorn was closed", body: "Kim, Lee", open: "/today" },
+      {
+        title: "2 urgent emails while Klorn was closed",
+        body: "Kim, Lee",
+        open: "/today",
+        kind: "push",
+      },
     ]);
     expect(reportDesktopReceipt).not.toHaveBeenCalled();
   });

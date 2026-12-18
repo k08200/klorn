@@ -14,6 +14,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { posixRelative } from "./helpers/posix-relative.js";
 
 const SRC = fileURLToPath(new URL("..", import.meta.url));
 
@@ -53,7 +54,7 @@ function userCreateCalls(text: string): string[] {
 }
 
 const files = sourceFiles(SRC).map((path) => ({
-  path: path.slice(SRC.length),
+  path: posixRelative(SRC, path),
   text: readFileSync(path, "utf8"),
 }));
 

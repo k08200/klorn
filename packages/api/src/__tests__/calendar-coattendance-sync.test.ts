@@ -18,7 +18,7 @@
  */
 
 import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeDb, type FakeDb } from "./helpers/fake-db.js";
@@ -75,6 +75,7 @@ import {
   runCoAttendancePass,
 } from "../pim/coattendance/coattendance-sync.js";
 import { DataWipeFenceError } from "../privacy/data-wipe-fence.js";
+import { posixRelative } from "./helpers/posix-relative.js";
 
 const FLAG = "CALENDAR_COATTENDANCE_ENABLED";
 const srcDir = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -933,7 +934,7 @@ describe("wiring", () => {
     const callersOf = (fn: string) =>
       sourceFiles(srcDir)
         .filter((file) => new RegExp(`\\b${fn}\\(`).test(readFileSync(file, "utf8")))
-        .map((file) => relative(srcDir, file))
+        .map((file) => posixRelative(srcDir, file))
         .sort();
     expect(callersOf("enqueueCoAttendance")).toEqual([
       "automation-scheduler.ts",

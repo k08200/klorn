@@ -56,6 +56,7 @@ import { _resetCaldavBackoffForTests } from "../pim/caldav/caldav-backoff.js";
 import { CALDAV_MAX_CALENDARS } from "../pim/caldav/caldav-client.js";
 import { CaldavLimitError } from "../pim/caldav/caldav-errors.js";
 import type { CaldavTransport } from "../pim/caldav/caldav-http.js";
+import type { ParseOptions } from "../pim/caldav/ical-bounds.js";
 import {
   CALDAV_LISTING_MAX_OCCURRENCES,
   caldavCalendarActions,
@@ -96,10 +97,12 @@ async function sessionFor(
   provider: "ICLOUD" | "NAVER",
   transport: CaldavTransport,
   row = linkedRow(provider),
+  parse?: ParseOptions,
 ): Promise<CalendarSession> {
   const actions = caldavCalendarActions(provider, {
     transport,
     resolve: async () => ["17.248.1.10"],
+    ...(parse ? { parse } : {}),
   });
   const session = await actions.connect({
     userId: "u1",
@@ -276,7 +279,12 @@ describe("listWindow: complete only when nothing was left out", () => {
         [WORK]: { status: 207, body: icloudReportXml([]) },
       }),
     );
-    const listing = await (await sessionFor("ICLOUD", server)).listWindow?.(QUERY);
+    // A frozen parse clock (as in caldav-ical-events.test.ts): this case is the
+    // iteration cap. On the wall clock, a loaded machine spends the 2 s parse
+    // budget inside the 25,000-step walk and the listing stops before the next
+    // event, which is the budget's behaviour, not the cap's.
+    const session = await sessionFor("ICLOUD", server, linkedRow("ICLOUD"), { now: () => 0 });
+    const listing = await session.listWindow?.(QUERY);
     expect(listing?.events.map((e) => e.externalId)).toEqual(["utc-duration@example.com"]);
     expect(listing?.complete).toBe(false);
   });

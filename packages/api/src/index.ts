@@ -318,6 +318,7 @@ try {
   startSendQueue();
   reportRolloutCohort([
     "COMPOSE_V2_ENABLED",
+    "CALENDAR_RSVP_ENABLED",
     "DRIVE_ENABLED",
     "KLORN_DRIVE_ENABLED",
     "GOOGLE_DRIVE_ENABLED",
@@ -338,6 +339,7 @@ try {
     "SHELL_V3",
     "CALENDAR_V2",
     "SCHEDULING_PANEL",
+    "DUE_DIGEST",
   ]);
 
   // Start autonomous background agent

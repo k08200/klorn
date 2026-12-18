@@ -79,7 +79,7 @@ function compactText(value: string, max = TITLE_MAX_LEN): string {
   return normalized.length > max ? `${normalized.slice(0, max - 1)}…` : normalized;
 }
 
-function kindForCandidate(candidate: CommitmentCandidate): CommitmentKind {
+export function kindForCandidate(candidate: CommitmentCandidate): CommitmentKind {
   const text = candidate.text.toLowerCase();
   if (/회신|연락|follow up|get back|reply|respond/.test(text)) return "FOLLOW_UP";
   if (/회의|미팅|논의|meeting|discuss|sync/.test(text)) return "MEETING";

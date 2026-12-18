@@ -4,12 +4,13 @@
  * Provides local calendar events stored in DB + optional Google Calendar sync.
  */
 import type { CalendarListResponse } from "@klorn/contract";
-import type { CalendarEvent } from "@prisma/client";
+import type { CalendarEvent, Prisma } from "@prisma/client";
 import type { FastifyInstance } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
 import { requireAppAccess, requireEntitled } from "../billing/entitlement-guard.js";
 import { CALENDAR_V2_FLAGS, calendarV2Live, calendarV2OpenTo } from "../config.js";
 import { prisma } from "../db.js";
+import { hasExplicitOffset, naiveLocalToUtc } from "../google-calendar-time.js";
 import {
   deleteAttentionForCalendarEvents,
   upsertAttentionForCalendarEvent,
@@ -38,6 +39,8 @@ import { safeMeetingLink } from "../pim/meeting-link.js";
 import { buildMeetingPrepPack } from "../pim/meeting-prep-pack.js";
 import { publicFailure } from "../public-failure.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
+import { addDaysToDateKey, DEFAULT_TIME_ZONE, localDateKey } from "../time-zone.js";
+import { getUserTimeZone } from "../user-timezone.js";
 import {
   createEventV2,
   deleteFromLocatedCalendar,
@@ -181,13 +184,19 @@ export async function insertUserCalendarRow(
   instants?: { start: Date; end: Date },
   calendarId?: string,
 ): Promise<CalendarEvent> {
+  // D1: an all-day row is stored as UTC midnight of its date, with the
+  // exclusive end date — what sync stores, so every reader keys it by UTC date.
+  const allDay = input.allDay ? await allDayInstants(userId, input.startTime, input.endTime) : null;
   const event = await prisma.calendarEvent.create({
     data: {
       userId,
+      // C1 dual-write: a Google id makes the row GOOGLE, none makes it LOCAL.
+      // Never taken from the request body.
+      ...eventSourceForGoogleId(googleId),
       title: input.title,
       description: input.description || null,
-      startTime: instants?.start ?? new Date(input.startTime),
-      endTime: instants?.end ?? new Date(input.endTime),
+      startTime: allDay?.start ?? instants?.start ?? new Date(input.startTime),
+      endTime: allDay?.end ?? instants?.end ?? new Date(input.endTime),
       location: input.location || null,
       // Shown as a link and handed to the model: https only, else none.
       meetingLink: safeMeetingLink(input.meetingLink),
@@ -197,13 +206,199 @@ export async function insertUserCalendarRow(
       // Which calendar holds it: the one the write named, else the account's
       // own (the older create writes the primary calendar). A LOCAL row has none.
       calendarId: googleId ? (calendarId ?? PRIMARY_CALENDAR_REF_ID) : null,
-      // C1 dual-write: a Google id makes the row GOOGLE, none makes it LOCAL.
-      // Never taken from the request body.
-      ...eventSourceForGoogleId(googleId),
     },
   });
   await upsertAttentionForCalendarEvent(event);
   return event;
+}
+
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Google's popup reminder ceiling: four weeks. */
+const MAX_REMINDER_MINUTES = 40_320;
+
+/** A reminder the provider accepts (whole minutes, 0–40320), else undefined. */
+export function parseReminderMinutes(value: unknown): number | undefined {
+  const n = typeof value === "string" && value.trim() !== "" ? Number(value) : value;
+  if (typeof n !== "number" || !Number.isInteger(n)) return undefined;
+  return n >= 0 && n <= MAX_REMINDER_MINUTES ? n : undefined;
+}
+
+/** An all-day value as a date key (D2): a date as is, a time as its local date in `timeZone`. */
+function dateKeyOf(value: string, timeZone: string): { key: string; midnight: boolean } | null {
+  const trimmed = value.trim();
+  if (DATE_ONLY.test(trimmed)) {
+    return Number.isNaN(Date.parse(`${trimmed}T00:00:00Z`))
+      ? null
+      : { key: trimmed, midnight: true };
+  }
+  const instant = hasExplicitOffset(trimmed)
+    ? new Date(trimmed)
+    : naiveLocalToUtc(trimmed, timeZone);
+  if (!instant || Number.isNaN(instant.getTime())) return null;
+  const key = localDateKey(instant, timeZone);
+  // Local midnight of that date: the instant equals the start of its own day.
+  const dayStart = naiveLocalToUtc(`${key}T00:00:00`, timeZone);
+  return { key, midnight: dayStart !== null && dayStart.getTime() === instant.getTime() };
+}
+
+/**
+ * All-day start/end as date keys with an EXCLUSIVE end (D1/D2). An end instant
+ * past local midnight counts its own day; an end on or before the start (a
+ * "same day" or inclusive end) becomes the day after the start. The same rule
+ * as the chat draft's (agentcore/chat-engine.ts allDayRange).
+ */
+export function allDayRangeIn(
+  start: string,
+  end: string,
+  timeZone: string,
+): { startDate: string; endDate: string } | null {
+  const first = dateKeyOf(start, timeZone);
+  if (!first) return null;
+  const last = dateKeyOf(end, timeZone);
+  let endDate = last ? (last.midnight ? last.key : addDaysToDateKey(last.key, 1)) : null;
+  if (!endDate || endDate <= first.key) endDate = addDaysToDateKey(first.key, 1);
+  return { startDate: first.key, endDate };
+}
+
+/** The user's zone for reading an all-day value; a failed lookup uses the product default. */
+async function zoneFor(userId: string): Promise<string> {
+  try {
+    return await getUserTimeZone(userId);
+  } catch (err) {
+    logDbFailure("[CALENDAR] user time zone lookup failed", err, { ids: { userId } });
+    return DEFAULT_TIME_ZONE;
+  }
+}
+
+/**
+ * All-day start/end as date keys with an exclusive end (D2): date-only input
+ * as is, a full ISO read as its local date in the user's zone. The zone is
+ * looked up only when a value carries a time.
+ */
+export async function allDayDates(
+  userId: string,
+  startTime: string,
+  endTime: string,
+): Promise<{ startDate: string; endDate: string } | null> {
+  const needsZone = !DATE_ONLY.test(startTime.trim()) || !DATE_ONLY.test(endTime.trim());
+  const zone = needsZone ? await zoneFor(userId) : DEFAULT_TIME_ZONE;
+  return allDayRangeIn(startTime, endTime, zone);
+}
+
+/** D1: UTC midnight of the start date and of the exclusive end date. */
+export async function allDayInstants(
+  userId: string,
+  startTime: string,
+  endTime: string,
+): Promise<{ start: Date; end: Date } | null> {
+  const dates = await allDayDates(userId, startTime, endTime);
+  if (!dates) return null;
+  return {
+    start: new Date(`${dates.startDate}T00:00:00.000Z`),
+    end: new Date(`${dates.endDate}T00:00:00.000Z`),
+  };
+}
+
+/** A chat draft's id (routes/chat-conversations.ts mints a UUID). */
+const DRAFT_ID = /^[A-Za-z0-9_-]{8,64}$/;
+
+/**
+ * Saves of one chat draft in flight on this instance: a double tap (or two
+ * open copies of the card) waits for the first save instead of writing a
+ * second event. Across instances the stored `savedEventId` is the guard.
+ */
+const draftSavesInFlight = new Map<string, Promise<DraftSave>>();
+
+interface DraftSave {
+  event: CalendarEvent;
+  duplicate: boolean;
+}
+
+interface DraftMessage {
+  id: string;
+  metadata: Prisma.JsonValue;
+}
+
+/** The user's own assistant message carrying this draft, or null. */
+async function findDraftMessage(userId: string, draftId: string): Promise<DraftMessage | null> {
+  return prisma.message.findFirst({
+    where: {
+      role: "ASSISTANT",
+      conversation: { userId },
+      metadata: { path: ["eventDraft", "draftId"], equals: draftId },
+    },
+    select: { id: true, metadata: true },
+  });
+}
+
+function storedDraft(metadata: Prisma.JsonValue): Record<string, unknown> | null {
+  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) return null;
+  const draft = (metadata as Record<string, unknown>).eventDraft;
+  return draft && typeof draft === "object" && !Array.isArray(draft)
+    ? (draft as Record<string, unknown>)
+    : null;
+}
+
+/**
+ * Save a chat draft at most once: an event already written for it is returned
+ * (`duplicate`), a new one is written and marked on the stored card
+ * (`savedEventId`, `savedAt`) so the card reads "Saved" after a reload.
+ */
+export async function saveDraftOnce(
+  userId: string,
+  draftId: string,
+  create: () => Promise<CalendarEvent>,
+): Promise<DraftSave> {
+  const key = `${userId}:${draftId}`;
+  const running = draftSavesInFlight.get(key);
+  if (running) {
+    const first = await running;
+    return { event: first.event, duplicate: true };
+  }
+  const save = (async (): Promise<DraftSave> => {
+    const message = await findDraftMessage(userId, draftId);
+    const draft = message ? storedDraft(message.metadata) : null;
+    const savedId = typeof draft?.savedEventId === "string" ? draft.savedEventId : null;
+    if (savedId) {
+      const existing = await prisma.calendarEvent.findUnique({ where: { id: savedId } });
+      if (existing && existing.userId === userId && isCalendarRowVisible(existing)) {
+        return { event: existing, duplicate: true };
+      }
+      // Deleted since: the user saving again means a new event.
+    }
+    const event = await create();
+    if (message && draft) {
+      try {
+        const metadata = message.metadata as Record<string, unknown>;
+        await prisma.message.update({
+          where: { id: message.id },
+          data: {
+            metadata: {
+              ...metadata,
+              eventDraft: { ...draft, savedEventId: event.id, savedAt: new Date().toISOString() },
+            } as Prisma.InputJsonValue,
+          },
+        });
+      } catch (err) {
+        // The event stands; only the card's stored state is behind.
+        logDbFailure("[CALENDAR] draft saved-state write failed", err, {
+          level: "error",
+          ids: { userId, messageId: message.id },
+        });
+        captureDbFailure("[CALENDAR] draft saved-state write failed", err, {
+          tags: { scope: "calendar.draft.saved-state", userId },
+        });
+      }
+    }
+    return { event, duplicate: false };
+  })();
+  draftSavesInFlight.set(key, save);
+  try {
+    return await save;
+  } finally {
+    draftSavesInFlight.delete(key);
+  }
 }
 
 export async function calendarRoutes(app: FastifyInstance) {
@@ -235,7 +430,12 @@ export async function calendarRoutes(app: FastifyInstance) {
     const rows = await prisma.calendarEvent.findMany({
       where: {
         userId: uid,
-        startTime: { gte: rangeStart, lte: rangeEnd },
+        // R11: every event that OVERLAPS the range — one starting in it, or a
+        // multi-day one that started before it and is still running.
+        OR: [
+          { startTime: { gte: rangeStart, lte: rangeEnd } },
+          { startTime: { lt: rangeStart }, endTime: { gt: rangeStart } },
+        ],
         ...calendarSourceScope(),
       },
       orderBy: { startTime: "asc" },
@@ -344,17 +544,28 @@ export async function calendarRoutes(app: FastifyInstance) {
   // Create event (local + Google Calendar sync) — Pro (calendar_write)
   app.post("/", { preHandler: requireEntitled }, async (request, reply) => {
     const userId = getUserId(request);
-    const { title, description, startTime, endTime, location, meetingLink, color, allDay } =
-      request.body as {
-        title: string;
-        description?: string;
-        startTime: string;
-        endTime: string;
-        location?: string;
-        meetingLink?: string;
-        color?: string;
-        allDay?: boolean;
-      };
+    const { title, description, location, meetingLink, color, allDay } = request.body as {
+      title: string;
+      description?: string;
+      startTime: string;
+      endTime: string;
+      location?: string;
+      meetingLink?: string;
+      color?: string;
+      allDay?: boolean;
+    };
+    let { startTime, endTime } = request.body as { startTime: string; endTime: string };
+    const rawBody = (request.body ?? {}) as Record<string, unknown>;
+
+    // D2: all-day arrives as dates (or a full ISO read in the user's zone)
+    // and is written as dates with an exclusive end.
+    if (allDay === true && typeof startTime === "string" && typeof endTime === "string") {
+      const dates = await allDayDates(userId, startTime, endTime);
+      if (!dates) return reply.code(400).send({ error: "startTime must be an ISO date-time" });
+      startTime = dates.startDate;
+      endTime = dates.endDate;
+    }
+
     // A create must carry all three; the shared check judges what it sees.
     const invalid = eventWriteError({
       title: title ?? "",
@@ -363,8 +574,25 @@ export async function calendarRoutes(app: FastifyInstance) {
     });
     if (invalid) return reply.code(400).send({ error: invalid });
 
+    let reminderMinutes: number | undefined;
+    if (rawBody.reminderMinutes !== undefined && rawBody.reminderMinutes !== null) {
+      reminderMinutes = parseReminderMinutes(rawBody.reminderMinutes);
+      if (reminderMinutes === undefined) {
+        return reply
+          .code(400)
+          .send({ error: "reminderMinutes must be a whole number from 0 to 40320" });
+      }
+    }
+
+    let draftId: string | null = null;
+    if (rawBody.draftId !== undefined && rawBody.draftId !== null) {
+      if (typeof rawBody.draftId !== "string" || !DRAFT_ID.test(rawBody.draftId)) {
+        return reply.code(400).send({ error: "draftId is invalid" });
+      }
+      draftId = rawBody.draftId;
+    }
+
     // CALENDAR_V2: calendarRef / timeZone / attendees / sendInvites.
-    const rawBody = (request.body ?? {}) as Record<string, unknown>;
     if (calendarV2OpenTo(userId) && hasV2Fields(rawBody)) {
       const fields = parseV2Fields(rawBody);
       if (typeof fields === "string") return reply.code(400).send({ error: fields });
@@ -387,7 +615,7 @@ export async function calendarRoutes(app: FastifyInstance) {
 
     // Team mode P2: invitees from the human-approved draft. Validated here —
     // this endpoint is the approval gate that actually sends invitations.
-    const rawAttendees = (request.body as { attendees?: unknown }).attendees;
+    const rawAttendees = rawBody.attendees;
     const attendees = Array.isArray(rawAttendees)
       ? [
           ...new Set(
@@ -399,18 +627,26 @@ export async function calendarRoutes(app: FastifyInstance) {
         ].slice(0, 20)
       : [];
 
-    const { event } = await createUserCalendarEvent(userId, {
-      title,
-      description,
-      startTime,
-      endTime,
-      location,
-      meetingLink,
-      color,
-      allDay: allDay === true,
-      attendees,
-    });
-    return event;
+    const create = async () =>
+      (
+        await createUserCalendarEvent(userId, {
+          title,
+          description,
+          startTime,
+          endTime,
+          location,
+          meetingLink,
+          color,
+          allDay: allDay === true,
+          attendees,
+          ...(reminderMinutes !== undefined ? { reminderMinutes } : {}),
+        })
+      ).event;
+
+    if (!draftId) return create();
+    // A chat card: one event per draft, however often Save is tapped (R6).
+    const saved = await saveDraftOnce(userId, draftId, create);
+    return saved.duplicate ? { ...saved.event, duplicate: true } : saved.event;
   });
 
   // Update event — Pro (calendar_write)

@@ -23,7 +23,7 @@
  * proactive-drafts, routes-reply-draft, auto-mode-sweep, error-handler, …).
  */
 import { readFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
@@ -34,6 +34,7 @@ import {
   type Violation,
   walk,
 } from "./helpers/catch-sink-scan.js";
+import { posixRelative } from "./helpers/posix-relative.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const srcDir = join(here, "..");
@@ -127,7 +128,7 @@ function scanTree(): ScanResult & { perFile: Map<string, number> } {
   const perFile = new Map<string, number>();
   let taintedCatches = 0;
   for (const full of walk(srcDir)) {
-    const file = relative(srcDir, full).split("\\").join("/");
+    const file = posixRelative(srcDir, full).split("\\").join("/");
     const result = scanSource(file, readFileSync(full, "utf8"));
     violations.push(...result.violations);
     taintedCatches += result.taintedCatches;

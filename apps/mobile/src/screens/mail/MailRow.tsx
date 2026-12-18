@@ -36,6 +36,8 @@ export interface MailRowProps {
   onLongPress: () => void;
   onToggle: () => void;
   onActions: () => void;
+  /** A mouse / trackpad drag up or down: lift this row toward a lane (drag.ts). */
+  onLift?: (x: number, y: number) => void;
 }
 
 /**
@@ -194,6 +196,7 @@ export function MailRow(props: MailRowProps) {
         onLane={props.onLane}
         onLongPress={props.onLongPress}
         disabled={selecting}
+        onLift={props.onLift}
       >
         {body}
       </SwipeRow>

@@ -11,7 +11,7 @@
  */
 
 import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -66,6 +66,7 @@ vi.mock("../user-timezone.js", () => ({ getUserTimeZone: vi.fn(async () => "Asia
 import { prisma } from "../db.js";
 import { withoutHiddenCalendarItems } from "../pim/attention-calendar-visibility.js";
 import { buildBriefingStructure } from "../pim/briefing-structure.js";
+import { posixRelative } from "./helpers/posix-relative.js";
 
 const ENV_KEYS = [
   "LINKED_CALENDAR_SYNC_ENABLED",
@@ -316,7 +317,7 @@ describe("every AttentionItem reader is accounted for", () => {
   }
 
   const readers = sources(srcDir)
-    .map((full) => ({ path: relative(srcDir, full), text: readFileSync(full, "utf8") }))
+    .map((full) => ({ path: posixRelative(srcDir, full), text: readFileSync(full, "utf8") }))
     .filter((f) => READ.test(f.text))
     .map((f) => f.path)
     .sort();
@@ -339,14 +340,17 @@ describe("every AttentionItem reader is accounted for", () => {
     "judge/rejudge-open-items.ts",
     "judge/user-outcome.ts", // one item by id: source and sourceId to stamp, never shown
     "judge/v3/live-judge.ts", // one mail's EMAIL item: its budget hold only
+    "judge/v3/facts-all-mail.ts", // EMAIL items of recent mail: sourceId + tier (judged yet?), never shown
     "learning/learned-rule-store.ts",
     "mail/proactive-drafts.ts", // OPEN PUSH email items, ids only
     "mcp/set-tier.ts",
     "notify/channel-delivery-log.ts", // one item by id and owner: its id only (desktop receipt)
     "notify/notification-center.ts", // EMAIL items of named mails: lane, status, reason, hold; no title
     "notify/open-push-mail.ts", // OPEN PUSH EMAIL items of named mails: id + reason only
+    "pim/ask-commitments.ts", // EMAIL items of recent mail: tier, status, v3Due; no title
     "pim/briefing-push.ts", // open PUSH EMAIL items: a count, no title
     "pim/briefing-window.ts", // EMAIL items of window mail: tier only; OPEN PUSH: ids only
+    "pim/due-soon.ts", // EMAIL items of ledger mails: status and resolvedReason only
     "pim/focus-digest.ts", // a count of arrivals, no title
     "routes/commitments.ts",
     "routes/email-lanes.ts", // one mail's EMAIL item: lane and reason, no title

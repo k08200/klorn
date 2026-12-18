@@ -11,6 +11,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { readEnvFile, upsertEnvVar } from "../lib/env-file.js";
+import { POSIX_FILE_MODES } from "../lib/file-modes.js";
+import { CAN_SYMLINK } from "./helpers.js";
 
 function envFile(content: string): string {
   const path = join(mkdtempSync(join(tmpdir(), "klorn-cli-env-")), ".env.selfhost");
@@ -46,13 +48,13 @@ describe("upsertEnvVar", () => {
     expect(readFileSync(path, "utf8")).toBe("A=1\n# KLORN_VERSION=latest\nKLORN_VERSION=0.4.1\n");
   });
 
-  it("keeps the file's permissions (it holds secrets)", () => {
+  it.skipIf(!POSIX_FILE_MODES)("keeps the file's permissions (it holds secrets)", () => {
     const path = envFile("A=1\n");
     upsertEnvVar(path, "KLORN_VERSION", "latest");
     expect(statSync(path).mode & 0o777).toBe(0o600);
   });
 
-  it("rewrites the target of a symlinked env file and keeps the link", () => {
+  it.skipIf(!CAN_SYMLINK)("rewrites the target of a symlinked env file and keeps the link", () => {
     const real = envFile("A=1\n");
     const link = join(mkdtempSync(join(tmpdir(), "klorn-cli-env-")), ".env.selfhost");
     symlinkSync(real, link);
