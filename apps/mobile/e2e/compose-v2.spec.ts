@@ -3,6 +3,7 @@
  * reply-all (COMPOSE_V2). Every send still goes through the confirm sheet, and
  * the receipt hash covers Cc and Bcc.
  */
+import crypto from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
 import { openApp, settle } from "./helpers";
 import { mockState } from "./mail-helpers";
@@ -130,7 +131,11 @@ test("forward: To and a note, the mail it carries, then a receipt of what was co
     "Fwd: 계약서 수정본 — 오늘 서명 가능할까요?",
   );
   await expect(composer.getByLabel("제목")).toHaveAttribute("readonly", "");
-  await expect(composer).toContainText("첨부 1개는 함께 가지 않아요");
+  // The original's attachment goes along by default; it can be left out.
+  await expect(
+    composer.getByRole("checkbox", { name: /계약서_v3_한빛파트너스\.pdf/ }),
+  ).toBeChecked();
+  await expect(composer).not.toContainText("함께 가지 않아요");
   // One person in To, as for a new mail.
   await to.fill("haeun@hanbit.example, doyun@studio.example");
   await expect(composer.getByRole("button", { name: "검토", exact: true })).toBeDisabled();
@@ -145,7 +150,8 @@ test("forward: To and a note, the mail it carries, then a receipt of what was co
   await expect(confirm).toContainText("확인 부탁드려요.");
   await expect(confirm).toContainText("전달할 메일");
   await expect(confirm).toContainText("seoyeon@hanbitpartners.example");
-  await expect(confirm).toContainText("첨부 1개는 함께 가지 않아요");
+  await expect(confirm).toContainText("계약서_v3_한빛파트너스.pdf");
+  await expect(confirm).not.toContainText("함께 가지 않아요");
   expect((await mockState(page)).sent).toEqual([]);
   await confirm.getByRole("button", { name: "보내기", exact: true }).click();
   const receipt = page.getByRole("dialog", { name: "보냈어요" });
@@ -153,12 +159,29 @@ test("forward: To and a note, the mail it carries, then a receipt of what was co
   await expect(receipt).toContainText("영수증 번호 rcpt-mock-1");
   // The server's receipt names the hash the device computed: no "differs" line.
   await expect(receipt.getByRole("alert")).toHaveCount(0);
+  // The hash the device sent is the server's forwardExternalPayloadHash of
+  // exactly this: the mail, To, the note and the attachment carried.
+  const expected = crypto
+    .createHash("sha256")
+    .update(
+      JSON.stringify({
+        v: "v1",
+        action: "forward_external",
+        gmailId: "g-email-att-push-1",
+        to: "haeun@hanbit.example",
+        note: "확인 부탁드려요.",
+        attachmentIds: ["att-contract-v3"],
+      }),
+    )
+    .digest("hex");
   expect((await mockState(page)).sent).toEqual([
     {
       to: "haeun@hanbit.example",
       subject: "Fwd: 계약서 수정본 — 오늘 서명 가능할까요?",
       body: "확인 부탁드려요.",
       forwardOf: "email-att-push-1",
+      forwardIds: ["att-contract-v3"],
+      confirmedHash: expected,
     },
   ]);
 });
@@ -175,15 +198,21 @@ test("Edit from the forward's confirm sheet comes back to the forward, nothing l
   await expect(composer.getByLabel("받는 사람", { exact: true })).toBeFocused();
   await composer.getByLabel("받는 사람", { exact: true }).fill("haeun@hanbit.example");
   await composer.getByLabel("메모").fill("참고하세요.");
+  // Leaving the attachment out says so, here and on the confirm sheet.
+  await composer.getByRole("checkbox", { name: /계약서_v3_한빛파트너스\.pdf/ }).uncheck();
+  await expect(composer).toContainText("첨부 1개는 함께 가지 않아요");
   await composer.getByRole("button", { name: "검토", exact: true }).click();
-  await page
-    .getByRole("dialog", { name: "보내기 전에 확인" })
-    .getByRole("button", { name: "고치기" })
-    .click();
+  const confirm = page.getByRole("dialog", { name: "보내기 전에 확인" });
+  await expect(confirm).toContainText("첨부 1개는 함께 가지 않아요");
+  await expect(confirm).not.toContainText("계약서_v3_한빛파트너스.pdf");
+  await confirm.getByRole("button", { name: "고치기" }).click();
   await expect(composer.getByLabel("받는 사람", { exact: true })).toHaveValue(
     "haeun@hanbit.example",
   );
   await expect(composer.getByLabel("메모")).toHaveValue("참고하세요.");
+  await expect(
+    composer.getByRole("checkbox", { name: /계약서_v3_한빛파트너스\.pdf/ }),
+  ).not.toBeChecked();
   await expect(composer).toContainText("첨부 1개는 함께 가지 않아요");
 });
 

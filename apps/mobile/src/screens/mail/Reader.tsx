@@ -348,7 +348,12 @@ export function Reader(props: ReaderProps) {
                   gmailId: data.gmailId,
                   from: data.from,
                   subject: data.subject,
-                  attachments: data.attachmentCount ?? 0,
+                  attachments: Math.max(data.attachmentCount ?? 0, data.attachments?.length ?? 0),
+                  files: (data.attachments ?? []).map((a) => ({
+                    id: a.id,
+                    filename: a.filename,
+                    size: a.size,
+                  })),
                 },
               });
             },
