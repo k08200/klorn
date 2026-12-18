@@ -142,8 +142,9 @@ export function useReceipt() {
 // ── Files ───────────────────────────────────────────────────────────────────
 
 /** The drive list (null: the drive is off on this deployment). */
-export function useDriveFiles(q: string, provider: "KLORN" | "GOOGLE" | "" = "") {
+export function useDriveFiles(q: string, provider: "KLORN" | "GOOGLE" | "" = "", enabled = true) {
   return useQuery({
+    enabled,
     queryKey: hk.driveFiles(q.trim(), provider),
     queryFn: ({ signal }) =>
       orNull(() =>

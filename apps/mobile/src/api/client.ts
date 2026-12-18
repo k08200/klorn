@@ -85,6 +85,11 @@ export interface ApiClient {
   del<T>(path: string, options?: RequestOptions): Promise<T>;
   /** Binary GET (attachments): the body as a Blob, same auth / timeout / errors. */
   getBlob(path: string, options?: RequestOptions): Promise<Blob>;
+  /**
+   * Binary GET of a signed https link the API handed out (a drive download).
+   * It goes to another host, so it never carries the session token.
+   */
+  getSignedBlob(url: string, options?: { signal?: AbortSignal }): Promise<Blob>;
   /** Raw status + parsed JSON, for endpoints whose 2xx codes differ in meaning (202). */
   request<T>(
     method: string,
@@ -213,10 +218,36 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     return res.blob();
   }
 
+  async function getSignedBlob(url: string, requestOptions: { signal?: AbortSignal } = {}) {
+    if (!url.startsWith("https://"))
+      throw new ApiError("http", 0, "Signed link is not https", null);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const abort = () => controller.abort();
+    requestOptions.signal?.addEventListener("abort", abort);
+    let res: Response;
+    try {
+      res = await transport(url, { method: "GET", signal: controller.signal });
+    } catch {
+      throw new ApiError(
+        controller.signal.aborted ? "timeout" : "network",
+        0,
+        "GET signed link",
+        null,
+      );
+    } finally {
+      clearTimeout(timer);
+      requestOptions.signal?.removeEventListener("abort", abort);
+    }
+    if (!res.ok) throw new ApiError("http", res.status, `HTTP ${res.status}: signed link`, null);
+    return res.blob();
+  }
+
   return {
     baseUrl: options.baseUrl,
     request,
     getBlob,
+    getSignedBlob,
     async get<T>(path: string, requestOptions?: RequestOptions) {
       return (await request<T>("GET", path, undefined, requestOptions)).data;
     },

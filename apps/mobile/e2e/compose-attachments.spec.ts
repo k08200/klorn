@@ -173,3 +173,66 @@ test("with COMPOSE_V2 dark there is no Attach", async ({ page }) => {
   const composer = await newMail(page);
   await expect(composer.getByRole("button", { name: "첨부", exact: true })).toHaveCount(0);
 });
+
+// ── Klorn drive (stage 2b-3b) ────────────────────────────────────────────────
+
+test("a Klorn-drive file joins a new mail, and the hash covers the bytes that came", async ({
+  page,
+}) => {
+  await phone(page, "/mail");
+  const composer = await newMail(page);
+  await composer.getByLabel("받는 사람", { exact: true }).fill("haeun@hanbit.example");
+  await composer.getByLabel("제목").fill("IR 덱");
+  await composer.getByLabel("내용", { exact: true }).fill("덱 보내드려요.");
+  await composer.getByRole("button", { name: "Klorn 드라이브" }).click();
+
+  const picker = page.getByRole("dialog", { name: "Klorn 드라이브에서 첨부" });
+  // Only files the Klorn drive holds: a Google Drive link has no bytes to send.
+  await expect(picker).toContainText("투자 IR 덱 10월.key");
+  await expect(picker).not.toContainText("2026 Q4 예산.xlsx");
+  await picker.getByRole("button", { name: /투자 IR 덱 10월\.key/ }).click();
+  await expect(picker).toBeHidden();
+
+  const files = composer.getByRole("list", { name: "첨부 파일" });
+  await expect(files).toContainText("투자 IR 덱 10월.key");
+  await composer.getByRole("button", { name: "검토", exact: true }).click();
+  const confirm = page.getByRole("dialog", { name: "보내기 전에 확인" });
+  await expect(confirm.getByRole("list", { name: "첨부 파일" })).toContainText(
+    "투자 IR 덱 10월.key",
+  );
+  await confirm.getByRole("button", { name: "보내기", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "보냈어요" })).toBeVisible();
+
+  // The mock's signed link serves these bytes (api/mock/transport.ts).
+  const bytes = Buffer.from("mock drive file k-ir-deck\n");
+  const type = "application/x-iwork-keynote-sffkey";
+  const [sent] = (await mockState(page)).sent;
+  expect(sent).toMatchObject({
+    files: [{ name: "투자 IR 덱 10월.key", type, size: bytes.length }],
+    confirmedHash: sendHash({
+      to: "haeun@hanbit.example",
+      subject: "IR 덱",
+      body: "덱 보내드려요.",
+      files: [{ name: "투자 IR 덱 10월.key", type, bytes }],
+    }),
+  });
+});
+
+test("a drive file that would break the caps says why, and cannot be picked", async ({ page }) => {
+  await phone(page, "/mail");
+  const composer = await newMail(page);
+  // 8 MB here + the 18 MB deck would pass the 25 MB total.
+  await composer.getByTestId("composer-file-input").setInputFiles([
+    {
+      name: "영상.mp4",
+      mimeType: "video/mp4",
+      buffer: Buffer.alloc(8 * 1024 * 1024),
+    },
+  ]);
+  await expect(composer.getByRole("list", { name: "첨부 파일" })).toContainText("영상.mp4");
+  await composer.getByRole("button", { name: "Klorn 드라이브" }).click();
+  const picker = page.getByRole("dialog", { name: "Klorn 드라이브에서 첨부" });
+  const row = picker.getByRole("button", { name: /투자 IR 덱 10월\.key/ });
+  await expect(row).toBeDisabled();
+  await expect(row).toContainText("합계 25MB 초과");
+});

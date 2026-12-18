@@ -101,6 +101,15 @@ export function createMockTransport(options: MockOptions = {}): Transport {
     if (scenario === "offline") throw new TypeError("Failed to fetch");
     if (latency) await new Promise((r) => setTimeout(r, latency));
 
+    // ── Signed drive links (routes-hub /download): another host, no token ─
+    if (new URL(url).hostname === "storage.mock.klorn.invalid" && method === "GET") {
+      if (headers.has("Authorization")) return json(400, { error: "Signed links take no token" });
+      return new Response(new TextEncoder().encode(`mock drive file ${pathname.slice(1)}\n`), {
+        status: 200,
+        headers: { "content-type": "application/octet-stream" },
+      });
+    }
+
     // ── Auth (public) ────────────────────────────────────────────────────
     if (pathname === "/api/auth/providers") {
       return json(200, { providers: [{ id: "google" }, { id: "apple" }] });
