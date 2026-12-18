@@ -1041,6 +1041,8 @@ const ko: Record<string, string> = {
   "chat.typeMessage": "결정, 맥락 추적, 다음 액션을 물어보세요...",
   "chat.send": "보내기",
   "chat.newChat": "새 대화",
+  "chat.sessions.title": "대화 목록",
+  "chat.sessions.close": "대화 목록 닫기",
   "chat.suggestion1": "안 읽은 메일 요약해줘",
   "chat.suggestion2": "상사에게 온 마지막 메일 찾아줘",
   "chat.suggestion3": "내일 내 일정 뭐가 있지?",
