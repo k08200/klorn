@@ -1,0 +1,79 @@
+# Klorn's production API on an Oracle Cloud Always Free VM.
+# Guide: docs/deploy/oracle-cloud.md. Installed to /opt/klorn by bootstrap.sh.
+#
+# Two containers: the API image CI builds for arm64 on every push to main
+# (.github/workflows/deploy-api-oracle.yml), and Caddy in front of it for TLS.
+# The database stays on Supabase; nothing here keeps state the API needs, so
+# a lost VM is rebuilt from bootstrap.sh plus a copy of .env.
+#
+# Two files configure it, both next to this one on the VM:
+#   .env      what to run: API_IMAGE_TAG (an immutable prod-<sha> tag),
+#             AUTO_UPDATE and API_DOMAINS. Compose reads it for the ${...}
+#             values below. update.sh rewrites API_IMAGE_TAG; rolling back is
+#             one edit of this file (docs/deploy/oracle-cloud.md, Operations).
+#   api.env   the API's own environment (secrets), passed into the container.
+
+name: klorn
+
+services:
+  api:
+    image: ghcr.io/k08200/klorn-api:${API_IMAGE_TAG:?set API_IMAGE_TAG in .env (update.sh does it)}
+    restart: unless-stopped
+    # Every production setting lives in api.env (copied from api.env.example,
+    # then filled in from the Render dashboard). Nothing secret is in this file.
+    env_file: api.env
+    environment:
+      NODE_ENV: production
+      PORT: "3001"
+      # Caddy is the only way in (the port below is not published), and it
+      # puts the client it saw last in X-Forwarded-For.
+      CLIENT_IP_SOURCE: x-forwarded-for
+      TRUSTED_PROXY_HOPS: "1"
+    expose:
+      - "3001"
+    # /api/health answers 200 with {status: "ok" | "degraded"} in the body;
+    # parse it so a database outage marks the container unhealthy. The image
+    # has no curl or wget; node's fetch is always there.
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3001/api/health').then(r=>r.json()).then(j=>process.exit(j.status==='ok'?0:1)).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 6
+      start_period: 120s
+    logging:
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: "5"
+
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      # Space-separated host names Caddy serves and fetches certificates for.
+      # Each must already resolve to this VM, or issuance fails and retries.
+      API_DOMAINS: ${API_DOMAINS:?set API_DOMAINS in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - api
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+volumes:
+  # Certificates and ACME account. Losing it only means Caddy fetches new ones.
+  caddy-data:
+  caddy-config:
