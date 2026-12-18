@@ -1,7 +1,7 @@
 "use client";
 
 import type { ProviderFailureCode } from "@klorn/contract";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -9,6 +9,7 @@ import AuthGuard from "../../components/auth-guard";
 import { CalendarV2 } from "../../components/calendar/calendar-v2";
 import { calendarFlagsOf } from "../../components/calendar/calendars-model";
 import { CompactMonth } from "../../components/calendar/compact-month";
+import { groupEventsByDay } from "../../components/calendar/day-keys";
 import {
   addMonths,
   buildMonthCells,
@@ -135,9 +136,14 @@ function CalendarView() {
   // months. Use the grid's anchor cells so events in the prev/next month
   // padding rows are loaded too.
   const gridRange = monthGridRange(viewMonth, userTimezone);
+  // R8: `placeholderData` keeps the current month on screen while the next
+  // one loads, so ‹ › never blanks the grid. `loading` is only the very first
+  // load (nothing to show yet); later loads show a small progress line.
   const {
     data: events = [],
     isLoading: loading,
+    isFetching,
+    isPlaceholderData,
     error: eventsError,
   } = useQuery({
     queryKey: queryKeys.calendar.events({
@@ -151,7 +157,9 @@ function CalendarView() {
       const data = await apiFetch<{ events: CalendarEvent[] }>(url);
       return Array.isArray(data.events) ? data.events : [];
     },
+    placeholderData: keepPreviousData,
   });
+  const refetchingRange = isFetching && isPlaceholderData;
 
   useEffect(() => {
     if (eventsError) {
@@ -220,20 +228,12 @@ function CalendarView() {
     .filter(({ start }) => start.getTime() >= Date.now())
     .sort((a, b) => a.start.getTime() - b.start.getTime())[0]?.event;
 
-  // Group events by local day key (in user's timezone) so the grid cell
-  // lookup is O(1) per cell.
-  const eventsByDay = new Map<string, CalendarEvent[]>();
-  for (const ev of events) {
-    const key = dayKeyForInZone(new Date(ev.startTime), userTimezone);
-    const list = eventsByDay.get(key);
-    if (list) list.push(ev);
-    else eventsByDay.set(key, [ev]);
-  }
-  // Per-day, sort by start time so chips display in chronological order
-  // within each cell.
-  for (const list of eventsByDay.values()) {
-    list.sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
-  }
+  // Events by every day they cover, so the grid cell lookup is O(1) per cell.
+  // Timed events are keyed in the user's zone; all-day events by their UTC
+  // date (D1 — reading them in the zone put them a day early in Los Angeles),
+  // and a multi-day all-day event lands on each of its days. Per day: all-day
+  // first, then by start.
+  const eventsByDay: Map<string, CalendarEvent[]> = groupEventsByDay(events, userTimezone);
 
   const monthLabel = viewMonth.toLocaleDateString(locale, {
     month: "long",
@@ -434,6 +434,12 @@ function CalendarView() {
         </div>
       )}
 
+      {refetchingRange && (
+        <p role="status" className="mb-2 text-role-caption text-ink-dim">
+          {t("calendar.v2.updating")}
+        </p>
+      )}
+
       {error && <ErrorAlert className="mb-4">{error}</ErrorAlert>}
 
       {syncMessage && !error && (
@@ -502,7 +508,12 @@ function CalendarView() {
       )}
 
       {!loading && (
-        <div className={`@container ${phoneView === "agenda" ? "max-rail:hidden" : ""}`}>
+        <div
+          aria-busy={refetchingRange || undefined}
+          className={`@container transition-opacity motion-reduce:transition-none ${
+            refetchingRange ? "opacity-70" : ""
+          } ${phoneView === "agenda" ? "max-rail:hidden" : ""}`}
+        >
           <div className="block @max-[600px]:hidden pointer-coarse:hidden">
             <MonthGrid
               viewMonth={viewMonth}
