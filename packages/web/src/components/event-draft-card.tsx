@@ -298,9 +298,7 @@ export default function EventDraftCard({ draft }: { draft: EventDraft }) {
         </p>
       )}
       {draft.reminderMinutes !== undefined && (
-        <p className="mt-0.5 text-ink-2">
-          {formatDraftReminder(draft.reminderMinutes, allDay, t)}
-        </p>
+        <p className="mt-0.5 text-ink-2">{formatDraftReminder(draft.reminderMinutes, allDay, t)}</p>
       )}
       {draft.location && <p className="mt-0.5 text-ink-2">{draft.location}</p>}
       {draft.description && (
