@@ -12,6 +12,7 @@
  * check is inlined) → per-user turn budget.
  */
 
+import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { isHardPaywalled } from "../billing/stripe.js";
 import { PAYWALL_ENABLED } from "../config.js";
@@ -24,6 +25,7 @@ import { captureDbFailure } from "../report-db-failure.js";
 import { type ShippedLanguage, toShippedLanguage } from "../shipped-languages.js";
 import { recordDedupKey, wasRecentlyDeduped } from "./agent-dedup.js";
 import { runChatTurn } from "./chat-engine.js";
+import { isChangeCardValue } from "./event-change-kind.js";
 import { sendTelegramMailCard, telegramLanguageOf } from "./telegram-mail-plan.js";
 
 /** Same cap as the HTTP chat route (chat-conversations.ts). */
@@ -89,18 +91,23 @@ const NOTICES = {
     rateLimited: "Too many messages at once — give it a minute and try again.",
     paywalled: "An active subscription is required to chat with Klorn.",
     eventDraft: "I prepared this as a calendar draft — open the Klorn app to confirm it.",
+    eventChange:
+      "I prepared this calendar change for your confirmation — open Klorn on the web to review and apply it.",
   },
   ko: {
     tooLong: "메시지가 너무 깁니다 — Klorn 채팅은 4000자까지 받습니다.",
     rateLimited: "메시지가 너무 잦습니다 — 잠시 후 다시 시도해 주세요.",
     paywalled: "Klorn과 채팅하려면 활성 구독이 필요합니다.",
     eventDraft: "캘린더 초안으로 준비해 두었습니다 — Klorn 앱에서 확인해 주세요.",
+    eventChange:
+      "캘린더 변경을 확인용으로 준비해 두었습니다 — 웹에서 Klorn을 열어 확인하고 적용해 주세요.",
   },
   zh: {
     tooLong: "消息太长 — Klorn 聊天最多接受 4000 个字符。",
     rateLimited: "消息太频繁 — 请稍等一分钟再试。",
     paywalled: "与 Klorn 聊天需要有效的订阅。",
     eventDraft: "已准备好日历草稿 — 请在 Klorn 应用中确认。",
+    eventChange: "已准备好日历更改，等待你确认 — 请在网页版 Klorn 中查看并应用。",
   },
 } as const satisfies Record<ShippedLanguage, Record<string, string>>;
 
@@ -255,8 +262,13 @@ export async function handleTelegramChatMessage(input: {
       mail: { source: "TELEGRAM", currentEmailId: null, conversationId: conversation.id },
     });
     let reply = turn.reply;
-    if (turn.eventDraft) {
-      reply += `\n\n${await noticeFor(userId, "eventDraft")}`;
+    // The card is confirmed in the app, from this stored message: it needs the
+    // id POST / PATCH / DELETE /api/calendar key the save on (once only), as
+    // routes/chat-conversations.ts mints it.
+    const eventDraft = turn.eventDraft ? { ...turn.eventDraft, draftId: randomUUID() } : null;
+    if (eventDraft) {
+      const notice = isChangeCardValue(eventDraft) ? "eventChange" : "eventDraft";
+      reply += `\n\n${await noticeFor(userId, notice)}`;
     }
 
     // Persistence failure must not eat the reply (chat route precedent).
@@ -268,7 +280,7 @@ export async function handleTelegramChatMessage(input: {
           content: reply,
           metadata: {
             source: "telegram",
-            ...(turn.eventDraft ? { eventDraft: { ...turn.eventDraft } } : {}),
+            ...(eventDraft ? { eventDraft } : {}),
             ...(turn.mailActionDraft ? { mailActionDraft: { ...turn.mailActionDraft } } : {}),
             ...(turn.error ? { turnError: turn.error } : {}),
             ...(turn.errorCode ? { turnErrorCode: turn.errorCode } : {}),

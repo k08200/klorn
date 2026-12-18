@@ -1694,6 +1694,8 @@ func runSelfChecks() async -> Bool {
     for (name, ok) in await designV3SelfChecks(sourceDir: sourceDir) { check(name, ok) }
     // Mail v3: rows, lanes, Brief, compose, undo send, search, keys (M1–M6, 2026-12-16).
     for (name, ok) in await mailV3SelfChecks(sourceDir: sourceDir) { check(name, ok) }
+    // Mail deadlines: the D-n chip and the reader's deadline line (DUE_HORIZON stage SD, 2026-12-16).
+    for (name, ok) in await mailDueSelfChecks(sourceDir: sourceDir) { check(name, ok) }
     // Menus, shortcuts, Needs you, Quick Ask, the Dock (W3-mac-shell, 2026-12-16).
     for (name, ok) in await shellW3SelfChecks(sourceDir: sourceDir) { check(name, ok) }
 

@@ -95,3 +95,41 @@ describe("withV3Lanes", () => {
     });
   });
 });
+
+describe("withV3Lanes and DUE_HORIZON (stage SD)", () => {
+  const rows = new Map<string, FirewallV3Row>([
+    ["dated", row({ v3Importance: 0.2, v3Due: new Date(NOW.getTime() + 2 * HOUR) })],
+    ["plain", row({ v3Importance: 0.9 })],
+  ]);
+  const base = {
+    rowOf: (id: string) => rows.get(id),
+    receivedAtOf: () => NOW,
+    now: NOW,
+  };
+  const given = () => lanes([card("plain", "QUEUE"), card("dated", "QUEUE")]);
+
+  it("adds nothing without dueOf (the flag off)", () => {
+    const out = withV3Lanes(given(), base);
+    for (const item of out.QUEUE) expect(item.v3).not.toHaveProperty("dueBucket");
+  });
+
+  it("adds the deadline fields with dueOf, and leaves the order as it was", () => {
+    const plainOrder = withV3Lanes(given(), base).QUEUE.map((i) => i.id);
+    const out = withV3Lanes(given(), {
+      ...base,
+      dueOf: () => ({ inputs: { ask: null, commitment: null }, timeZone: "UTC" }),
+    });
+    expect(out.QUEUE.map((i) => i.id)).toEqual(plainOrder);
+    const dated = out.QUEUE.find((i) => i.id === "dated");
+    expect(dated?.v3).toMatchObject({ dueBucket: "today", dueDays: 0, dueSource: "decision" });
+    expect(out.QUEUE.find((i) => i.id === "plain")?.v3).toMatchObject({
+      due: null,
+      dueBucket: null,
+    });
+  });
+
+  it("an item dueOf skips (no mail behind it) keeps the plain block", () => {
+    const out = withV3Lanes(given(), { ...base, dueOf: () => undefined });
+    for (const item of out.QUEUE) expect(item.v3).not.toHaveProperty("dueBucket");
+  });
+});

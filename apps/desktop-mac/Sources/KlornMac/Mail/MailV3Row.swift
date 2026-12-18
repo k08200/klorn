@@ -40,6 +40,8 @@ struct MailV3RowBody: View {
     let content: WindowRowContent
     let chip: MailV3Rules.AccountChip?
     let density: MailV3Rules.Density
+    /// DUE_HORIZON: the D-n chip after the lane chip; nil draws nothing.
+    var due: MailDueRules.Chip? = nil
 
     var body: some View {
         switch density {
@@ -67,6 +69,7 @@ struct MailV3RowBody: View {
                 .frame(width: MailV3Rules.senderWidth, alignment: .leading)
             if let chip { AccountChipView(chip: chip) }
             if let lane = content.lane { WindowLaneChip(tier: lane) }
+            if let due { MailDueChipView(chip: due) }
             subjectLine.layoutPriority(-1)
             Spacer(minLength: Theme.s1)
             trailing
@@ -82,6 +85,7 @@ struct MailV3RowBody: View {
                 Text(content.sender).font(senderFont).foregroundStyle(Theme.text).lineLimit(1)
                 if let chip { AccountChipView(chip: chip) }
                 if let lane = content.lane { WindowLaneChip(tier: lane) }
+                if let due { MailDueChipView(chip: due) }
                 Spacer(minLength: Theme.s1)
                 trailing
             }

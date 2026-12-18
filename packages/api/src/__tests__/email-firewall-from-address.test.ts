@@ -14,10 +14,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const findUnique = vi.hoisted(() => vi.fn());
 const create = vi.hoisted(() => vi.fn());
 const update = vi.hoisted(() => vi.fn());
+// The stored-HTML presence check (a row id back = the row has no HTML yet).
+const findFirst = vi.hoisted(() => vi.fn());
 
 vi.mock("../db.js", () => ({
   prisma: {
-    emailMessage: { findUnique, create, update },
+    emailMessage: { findUnique, findFirst, create, update },
   },
   db: {},
 }));
@@ -150,7 +152,8 @@ describe("persistGmailEmail refreshBody (IMAP re-poll)", () => {
   });
 
   it("fills a missing htmlBody once (iCloud rows stored before HTML was read)", async () => {
-    findUnique.mockResolvedValue({ id: "row-1", body: "t", snippet: "s", htmlBody: null });
+    findUnique.mockResolvedValue({ id: "row-fill", body: "t", snippet: "s" });
+    findFirst.mockResolvedValue({ id: "row-fill" });
 
     await persistGmailEmail(
       "u1",
@@ -162,19 +165,23 @@ describe("persistGmailEmail refreshBody (IMAP re-poll)", () => {
   });
 
   it("never rewrites a stored htmlBody, nor fills it without the option", async () => {
-    findUnique.mockResolvedValue({ id: "row-1", body: "t", snippet: "s", htmlBody: "<p>old</p>" });
+    findUnique.mockResolvedValue({ id: "row-kept", body: "t", snippet: "s" });
+    findFirst.mockResolvedValue(null); // the stored row has HTML
     await persistGmailEmail(
       "u1",
       rawEmail({ body: "t", snippet: "s", htmlBody: "<p>new</p>" }) as never,
       { refreshBody: true },
     );
-    findUnique.mockResolvedValue({ id: "row-1", body: "t", snippet: "s", htmlBody: null });
+    findUnique.mockResolvedValue({ id: "row-gmail", body: "t", snippet: "s" });
+    findFirst.mockResolvedValue({ id: "row-gmail" });
     await persistGmailEmail(
       "u1",
       rawEmail({ body: "t", snippet: "s", htmlBody: "<p>t</p>" }) as never,
     );
 
     for (const call of update.mock.calls) expect(call[0]?.data).not.toHaveProperty("htmlBody");
+    // The Gmail path never asks whether HTML is missing.
+    expect(findFirst).toHaveBeenCalledTimes(1);
   });
 
   it("never touches the body of an existing row without the option (Gmail path)", async () => {

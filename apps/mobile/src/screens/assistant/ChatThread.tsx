@@ -11,7 +11,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useMe } from "../../api/queries";
 import { hk, useChatMessages, useConversations } from "../../api/queries-hub";
-import type { ChatMessageWire } from "../../api/wire";
+import { type ChatMessageWire, createDraftOf } from "../../api/wire";
 import { getServices } from "../../app/services";
 import { useI18n } from "../../i18n/I18nProvider";
 import { useSpeechInput } from "../../platform/speech";
@@ -49,7 +49,7 @@ function Message({
   if (message.role === "USER") {
     return <p className="chat-bubble selectable">{message.content}</p>;
   }
-  const draft = message.metadata?.eventDraft;
+  const draft = createDraftOf(message.metadata?.eventDraft);
   return (
     <div className="chat-reply">
       <SparkAvatar />

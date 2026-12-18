@@ -214,6 +214,44 @@ describe("handleTelegramChatMessage", () => {
     expect(sent.length).toBeGreaterThan("Drafted it.".length);
   });
 
+  it("stores each calendar card with a draft id, so the app can confirm it once", async () => {
+    runChatTurnMock.mockResolvedValue({
+      reply: "Drafted it.",
+      eventDraft: {
+        title: "Sync",
+        startTime: "2026-08-28T10:00:00Z",
+        endTime: "2026-08-28T11:00:00Z",
+      },
+    });
+    await handleTelegramChatMessage(msg("meet at 10"));
+    const rows = msgCreate.mock.calls.map(
+      (c) =>
+        (
+          c as unknown as [
+            { data: { role: string; metadata: { eventDraft?: { draftId?: unknown } } } },
+          ]
+        )[0].data,
+    );
+    const stored = rows.find((r) => r.role === "ASSISTANT");
+    expect(typeof stored?.metadata.eventDraft?.draftId).toBe("string");
+  });
+
+  it("says an edit / delete card is confirmed on the web, not that a draft was made", async () => {
+    runChatTurnMock.mockResolvedValue({
+      reply: "Moved it.",
+      eventDraft: {
+        kind: "delete",
+        eventId: "evt-1",
+        before: { title: "Rent", startTime: "2026-08-28", endTime: "2026-08-29", allDay: true },
+        timeZone: "UTC",
+      },
+    });
+    await handleTelegramChatMessage(msg("delete rent"));
+    const sent = sendMessage.mock.calls[0][1] as string;
+    expect(sent).toContain("calendar change");
+    expect(sent).not.toContain("calendar draft");
+  });
+
   it("chunks a long reply into multiple sends", async () => {
     runChatTurnMock.mockResolvedValue({ reply: "a".repeat(8000), eventDraft: null });
     await handleTelegramChatMessage(msg("long"));
