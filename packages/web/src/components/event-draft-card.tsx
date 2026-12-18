@@ -82,18 +82,23 @@ function dateKeyInZone(date: Date, timeZone: string): string {
  * → "Jun 1 (Tue) · 09:00–10:00", across days → both dates. All-day events
  * render by their date, never shifted by a zone: "Jun 1 (Tue) · All day", or
  * "Jun 1 (Tue) – Jun 3 (Thu) · All day" (the stored end date is exclusive).
+ * A date outside the current year carries its year ("Tue, Jun 1, 2027"), so a
+ * card for next year never reads as this year.
  */
 export function formatDraftRange(
   draft: Pick<EventCreateDraft, "startTime" | "endTime" | "allDay">,
   timeZone: string,
   allDayLabel: string,
   locale?: string,
+  now: Date = new Date(),
 ): string {
-  const dayFormat = (zone: string) =>
+  const thisYear = dateKeyInZone(now, timeZone).slice(0, 4);
+  const dayFormat = (zone: string, key: string) =>
     new Intl.DateTimeFormat(locale, {
       month: "short",
       day: "numeric",
       weekday: "short",
+      ...(key.slice(0, 4) === thisYear ? {} : { year: "numeric" as const }),
       timeZone: zone,
     });
 
@@ -102,7 +107,7 @@ export function formatDraftRange(
     const endKey = allDayKey(draft.endTime);
     if (!startKey) return `${draft.startTime} · ${allDayLabel}`;
     const lastKey = endKey ? shiftDateKey(endKey, -1) : startKey;
-    const format = dayFormat("UTC");
+    const format = dayFormat("UTC", startKey < lastKey ? lastKey : startKey);
     const first = format.format(new Date(`${startKey}T00:00:00Z`));
     if (lastKey <= startKey) return `${first} · ${allDayLabel}`;
     return `${first} – ${format.format(new Date(`${lastKey}T00:00:00Z`))} · ${allDayLabel}`;
@@ -113,7 +118,7 @@ export function formatDraftRange(
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
     return `${draft.startTime} – ${draft.endTime}`;
   }
-  const day = dayFormat(timeZone);
+  const day = dayFormat(timeZone, dateKeyInZone(end, timeZone));
   const time = new Intl.DateTimeFormat(locale, {
     hour: "2-digit",
     minute: "2-digit",
