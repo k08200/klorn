@@ -250,13 +250,8 @@ describe("time-grid layout", () => {
     expect(segmentForDay(ev("ping", at("00:00"), at("00:00")), addDays(day, -1), SEOUL)).toBeNull();
   });
 
-  it("leaves all-day events to the all-day row and reads their days in the zone", () => {
-    const offsite = ev(
-      "offsite",
-      zonedInstant("2026-12-16", 0, SEOUL).toISOString(),
-      zonedInstant("2026-12-18", 0, SEOUL).toISOString(),
-      true,
-    );
+  it("leaves all-day events to the all-day row and reads their days from the UTC date (D1)", () => {
+    const offsite = ev("offsite", "2026-12-16T00:00:00.000Z", "2026-12-18T00:00:00.000Z", true);
     expect(layoutDay([offsite], "2026-12-16", SEOUL)).toEqual([]);
     expect(allDayEventsFor([offsite], "2026-12-16", SEOUL)).toHaveLength(1);
     expect(allDayEventsFor([offsite], "2026-12-17", SEOUL)).toHaveLength(1);
