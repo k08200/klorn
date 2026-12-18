@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   description: "How Klorn handles Gmail, Calendar, and account data during beta.",
 };
 
-const updatedAt = "November 28, 2026";
+const updatedAt = "December 8, 2026";
 
 /** Stable, URL-safe anchor id so the TOC links line up with each section. */
 function slug(title: string): string {
@@ -106,8 +106,10 @@ export default function PrivacyPage() {
             <p>
               Klorn is an AI attention firewall for your email. It reviews Gmail and Calendar
               context, classifies incoming messages into attention tiers ({TIER_NAMES}), summarizes
-              what matters into daily briefings, and prepares actions — replies, labels, archiving —
-              that touch your mailbox only with your approval.
+              what matters into daily briefings, and prepares actions — replies and archiving — that
+              touch your mailbox only with your approval. One thing happens without asking each
+              time: when lane labels are turned on for your account, Klorn writes its own label onto
+              incoming mail automatically. It never moves mail out of your inbox.
             </p>
           </Section>
 
@@ -370,8 +372,16 @@ export default function PrivacyPage() {
                 <code className="text-ink">gmail.modify</code> — toggle read/star labels, archive,
                 move messages to trash (reversible), report spam (move a message to the spam folder,
                 reversible) and, if you set rules to block senders, move mail from the senders you
-                block out of your inbox, on commands you initiate or approve. Klorn never deletes a
-                message permanently.
+                block out of your inbox, on commands you initiate or approve. One exception: when
+                lane labels are turned on for your account, Klorn writes its own lane label —{" "}
+                <code className="text-ink">Klorn/Push</code>,{" "}
+                <code className="text-ink">Klorn/Meeting</code>,{" "}
+                <code className="text-ink">Klorn/Queue</code>,{" "}
+                <code className="text-ink">Klorn/Info</code> or{" "}
+                <code className="text-ink">Klorn/Silent</code> — onto incoming mail automatically,
+                without asking each time. Exactly one of them is applied per message, your inbox is
+                never touched, and moving the label yourself in Gmail is how you tell Klorn the lane
+                was wrong. Klorn never deletes a message permanently.
               </li>
               <li>
                 <code className="text-ink">gmail.send</code> — send a reply only after you
