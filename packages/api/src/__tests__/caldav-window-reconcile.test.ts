@@ -70,7 +70,7 @@ import type {
   ProviderCalendarEvent,
 } from "../pim/calendar-providers/types.js";
 import { isCalendarUnsupported } from "../pim/calendar-providers/types.js";
-import { syncLinkedCalendarWindow } from "../pim/calendar-sync.js";
+import { CALENDAR_SYNC_MAX_RESULTS, syncLinkedCalendarWindow } from "../pim/calendar-sync.js";
 import {
   _resetDeletionValveForTests,
   CALDAV_DELETE_MAX_SHARE,
@@ -614,24 +614,27 @@ describe("syncLinkedCalendarWindow with a CalDAV session (fake server)", () => {
     expect(db.tx.calendarEvent.deleteMany).not.toHaveBeenCalled();
   });
 
-  it("over the CalDAV occurrence cap: upserts the cap and removes NOTHING", async () => {
+  // The sync asks for CALENDAR_SYNC_MAX_RESULTS (2500), above the CalDAV floor
+  // (CALDAV_LISTING_MAX_OCCURRENCES, 500), so the sync's listing caps at 2500.
+  it("over the sync's occurrence cap: upserts the cap and removes NOTHING", async () => {
     expect(CALDAV_LISTING_MAX_OCCURRENCES).toBe(500);
+    expect(CALENDAR_SYNC_MAX_RESULTS).toBe(2500);
     db.tx.calendarEvent.findMany.mockResolvedValue([STALE]);
     const s = await session({
       [HOME]: {
         status: 207,
-        body: icloudReportXml(bulkEvents(CALDAV_LISTING_MAX_OCCURRENCES + 1)),
+        body: icloudReportXml(bulkEvents(CALENDAR_SYNC_MAX_RESULTS + 1)),
       },
       [WORK]: { status: 207, body: icloudReportXml([]) },
     });
     expect(await syncLinkedCalendarWindow(s, "u1", ACCOUNT, "Asia/Seoul", NOW)).toBe(
-      CALDAV_LISTING_MAX_OCCURRENCES,
+      CALENDAR_SYNC_MAX_RESULTS,
     );
     expect(db.prisma.$transaction).not.toHaveBeenCalled();
   });
 
-  // CALENDAR_SYNC_MAX_RESULTS (100) is Google's page size; a CalDAV month of 150
-  // occurrences is still complete, so the stale row goes.
+  // A CalDAV window of 150 occurrences (over the old 100 sync cap) is still
+  // complete, so the stale row goes.
   it("over 100 occurrences but under the CalDAV cap: complete, the stale row is removed", async () => {
     db.tx.calendarEvent.findMany.mockResolvedValue([STALE]);
     const s = await session({
