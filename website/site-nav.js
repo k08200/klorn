@@ -80,9 +80,15 @@
   var raw = String((uaData && uaData.platform) || navigator.platform ||
                    navigator.userAgent || '');
   if (!/win/i.test(raw) || /mac|iphone|ipad|ipod/i.test(raw)) return;
+  // The landing and /download/ buttons carry the Apple mark beside "Download
+  // for Mac". The label swap keeps that icon, so a Windows visitor saw an Apple
+  // logo on "Download for Windows". The installer gets the Windows mark.
+  var WIN_MARK = 'M3 3h8.5v8.5H3zm9.5 0H21v8.5h-8.5zM3 12.5h8.5V21H3zm9.5 0H21V21h-8.5z';
   document.querySelectorAll('.dl-cta[data-win-href]').forEach(function (a) {
     a.setAttribute('href', a.getAttribute('data-win-href'));
     a.removeAttribute('rel');
+    var mark = a.querySelector('svg path');
+    if (mark) mark.setAttribute('d', WIN_MARK);
   });
 })();
 
