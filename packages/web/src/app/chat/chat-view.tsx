@@ -13,6 +13,7 @@ import { ChatMarkdown } from "../../components/chat-markdown";
 import { DailyCapLine } from "../../components/daily-cap-line";
 import EventDraftCard from "../../components/event-draft-card";
 import MailActionCard from "../../components/mail-action-card";
+import Button from "../../components/ui/button";
 import ErrorAlert from "../../components/ui/error-alert";
 import LoadingState from "../../components/ui/loading-state";
 import { Sheet } from "../../components/ui/sheet";
@@ -207,23 +208,17 @@ export function ChatView({ hub = false }: { hub?: boolean }) {
         {hub ? (
           // Beside the list (≥ 42rem of chat), its own New chat is the one.
           <div className="flex shrink-0 items-center gap-2 @2xl:hidden">
-            <button
-              type="button"
+            <Button
+              variant="secondary"
               onClick={() => setChatsOpen(true)}
               aria-haspopup="dialog"
               aria-expanded={chatsOpen}
-              className={HEADER_BUTTON}
             >
               {t("chat.sessions.title")}
-            </button>
-            <button
-              type="button"
-              onClick={newChat}
-              disabled={!activeId || busy}
-              className={HEADER_BUTTON}
-            >
+            </Button>
+            <Button variant="secondary" onClick={newChat} disabled={!activeId || busy}>
               {t("chat.newChat")}
-            </button>
+            </Button>
           </div>
         ) : (
           <button
@@ -362,9 +357,9 @@ export function ChatView({ hub = false }: { hub?: boolean }) {
       <div className="flex min-h-0 flex-1 gap-6">
         <aside
           aria-labelledby={chatsHeadingId}
-          className="hidden min-h-0 w-72 shrink-0 flex-col border-r border-line pr-2 @2xl:flex"
+          className="hidden min-h-0 w-72 shrink-0 flex-col border-r border-hairline pr-2 @2xl:flex"
         >
-          <h2 id={chatsHeadingId} className="px-pane pb-3 pt-2 text-role-label text-ink-mid">
+          <h2 id={chatsHeadingId} className="px-pane pb-3 pt-2 text-role-label text-ink-2">
             {t("chat.sessions.title")}
           </h2>
           {chatList(false)}
