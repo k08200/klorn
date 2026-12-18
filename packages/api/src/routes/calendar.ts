@@ -5,7 +5,7 @@
  */
 import type { CalendarListResponse } from "@klorn/contract";
 import type { CalendarEvent, Prisma } from "@prisma/client";
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyReply } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
 import { requireAppAccess, requireEntitled } from "../billing/entitlement-guard.js";
 import { CALENDAR_V2_FLAGS, calendarV2Live, calendarV2OpenTo } from "../config.js";
@@ -212,10 +212,15 @@ export async function insertUserCalendarRow(
   return event;
 }
 
-const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+/*
+ * The all-day date math and the reminder check below are the ONE copy: the
+ * chat engine's draft validation (agentcore/chat-engine.ts) imports them, so a
+ * chat draft and the route that saves it can never read a date differently.
+ */
+export const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Google's popup reminder ceiling: four weeks. */
-const MAX_REMINDER_MINUTES = 40_320;
+export const MAX_REMINDER_MINUTES = 40_320;
 
 /** A reminder the provider accepts (whole minutes, 0–40320), else undefined. */
 export function parseReminderMinutes(value: unknown): number | undefined {
@@ -245,17 +250,16 @@ function dateKeyOf(value: string, timeZone: string): { key: string; midnight: bo
 /**
  * All-day start/end as date keys with an EXCLUSIVE end (D1/D2). An end instant
  * past local midnight counts its own day; an end on or before the start (a
- * "same day" or inclusive end) becomes the day after the start. The same rule
- * as the chat draft's (agentcore/chat-engine.ts allDayRange).
+ * "same day" or inclusive end), or none, becomes the day after the start.
  */
 export function allDayRangeIn(
   start: string,
-  end: string,
+  end: string | undefined,
   timeZone: string,
 ): { startDate: string; endDate: string } | null {
   const first = dateKeyOf(start, timeZone);
   if (!first) return null;
-  const last = dateKeyOf(end, timeZone);
+  const last = end ? dateKeyOf(end, timeZone) : null;
   let endDate = last ? (last.midnight ? last.key : addDaysToDateKey(last.key, 1)) : null;
   if (!endDate || endDate <= first.key) endDate = addDaysToDateKey(first.key, 1);
   return { startDate: first.key, endDate };
@@ -359,6 +363,8 @@ export async function saveDraftOnce(
   const save = (async (): Promise<DraftSave> => {
     const message = await findDraftMessage(userId, draftId);
     const draft = message ? storedDraft(message.metadata) : null;
+    // An edit or delete card is applied through PATCH / DELETE, never saved as a new event.
+    if (draft && draft.kind !== undefined) throw new DraftKindMismatch();
     const savedId = typeof draft?.savedEventId === "string" ? draft.savedEventId : null;
     if (savedId) {
       const existing = await prisma.calendarEvent.findUnique({ where: { id: savedId } });
@@ -399,6 +405,339 @@ export async function saveDraftOnce(
   } finally {
     draftSavesInFlight.delete(key);
   }
+}
+
+/** POST /api/calendar named the id of an edit or delete card. */
+class DraftKindMismatch extends Error {
+  constructor() {
+    super("draftId names an edit or delete card");
+  }
+}
+
+/** A draftId from a request, or null when it is not one routes/chat-conversations.ts could mint. */
+function parseDraftId(value: unknown): string | null {
+  return typeof value === "string" && DRAFT_ID.test(value) ? value : null;
+}
+
+// ── Chat edit / delete cards (S6, R7) ───────────────────────────────────────
+//
+// The chat engine never writes the calendar (D6): update_event / delete_event
+// store a change card on the assistant message (`metadata.eventDraft` with
+// `kind: "update" | "delete"`), and the user's tap applies it through the
+// PATCH / DELETE routes below with the card's `draftId`. Then the route
+// applies what the card SHOWED — the stored change, never fields from the
+// request — at most once, and only to the event as the card saw it.
+
+/** What a change card showed of an event; compared before the change is applied. */
+export interface EventSnapshot {
+  title: string;
+  /** Timed: the ISO instant. All-day: its UTC date, YYYY-MM-DD (D1). */
+  startTime: string;
+  /** Timed: the ISO instant. All-day: the EXCLUSIVE end date. */
+  endTime: string;
+  allDay: boolean;
+  location: string | null;
+  description: string | null;
+}
+
+type SnapshotRow = Pick<
+  CalendarEvent,
+  "title" | "startTime" | "endTime" | "allDay" | "location" | "description"
+>;
+
+export function eventSnapshot(row: SnapshotRow): EventSnapshot {
+  const at = (date: Date) => (row.allDay ? date.toISOString().slice(0, 10) : date.toISOString());
+  return {
+    title: row.title,
+    startTime: at(row.startTime),
+    endTime: at(row.endTime),
+    allDay: row.allDay,
+    location: row.location ?? null,
+    description: row.description ?? null,
+  };
+}
+
+function sameInstant(a: unknown, b: string): boolean {
+  if (typeof a !== "string") return false;
+  const left = Date.parse(a);
+  return !Number.isNaN(left) && left === Date.parse(b);
+}
+
+/** True when the event still reads as the stored snapshot: the card is not stale. */
+export function snapshotMatches(stored: unknown, row: SnapshotRow): boolean {
+  if (!stored || typeof stored !== "object" || Array.isArray(stored)) return false;
+  const before = stored as Record<string, unknown>;
+  const now = eventSnapshot(row);
+  return (
+    before.title === now.title &&
+    before.allDay === now.allDay &&
+    sameInstant(before.startTime, now.startTime) &&
+    sameInstant(before.endTime, now.endTime) &&
+    (before.location ?? null) === now.location &&
+    (before.description ?? null) === now.description
+  );
+}
+
+/** The fields a stored update card changes, as the PATCH body; null when it changes nothing. */
+export function changeDraftBody(changes: unknown): Record<string, unknown> | null {
+  if (!changes || typeof changes !== "object" || Array.isArray(changes)) return null;
+  const c = changes as Record<string, unknown>;
+  const body: Record<string, unknown> = {};
+  if (typeof c.title === "string") body.title = c.title;
+  if (typeof c.startTime === "string") body.startTime = c.startTime;
+  if (typeof c.endTime === "string") body.endTime = c.endTime;
+  if (typeof c.allDay === "boolean") body.allDay = c.allDay;
+  for (const field of ["location", "description"] as const) {
+    if (typeof c[field] === "string" || c[field] === null) body[field] = c[field];
+  }
+  return Object.keys(body).length > 0 ? body : null;
+}
+
+interface ChangeDraft {
+  message: DraftMessage;
+  draft: Record<string, unknown>;
+}
+
+/** The user's own change card with this id, for this kind and this event; else null. */
+async function findChangeDraft(
+  userId: string,
+  draftId: string,
+  kind: "update" | "delete",
+  eventId: string,
+): Promise<ChangeDraft | null> {
+  const message = await findDraftMessage(userId, draftId);
+  const draft = message ? storedDraft(message.metadata) : null;
+  if (!message || !draft || draft.kind !== kind || draft.eventId !== eventId) return null;
+  return { message, draft };
+}
+
+/** Mark the stored card applied, so it reads "Updated" / "Deleted" after a reload. */
+async function markChangeApplied(userId: string, found: ChangeDraft): Promise<void> {
+  try {
+    await prisma.message.update({
+      where: { id: found.message.id },
+      data: {
+        metadata: {
+          ...(found.message.metadata as Record<string, unknown>),
+          eventDraft: { ...found.draft, appliedAt: new Date().toISOString() },
+        } as Prisma.InputJsonValue,
+      },
+    });
+  } catch (err) {
+    // The change stands; only the card's stored state is behind.
+    logDbFailure("[CALENDAR] change card applied-state write failed", err, {
+      level: "error",
+      ids: { userId, messageId: found.message.id },
+    });
+    captureDbFailure("[CALENDAR] change card applied-state write failed", err, {
+      tags: { scope: "calendar.draft.applied-state", userId },
+    });
+  }
+}
+
+/**
+ * Change cards being applied on this instance: a second tap (or a second open
+ * copy of the card) waits for the first, then finds the card applied. Across
+ * instances the stored `appliedAt` is the guard (a DB key is proposed).
+ */
+const draftChangesInFlight = new Map<string, Promise<unknown>>();
+
+async function oneChangeAtATime<T>(key: string, run: () => Promise<T>): Promise<T> {
+  for (let running = draftChangesInFlight.get(key); running; ) {
+    await running.catch(() => undefined);
+    running = draftChangesInFlight.get(key);
+  }
+  const current = run();
+  draftChangesInFlight.set(key, current);
+  try {
+    return await current;
+  } finally {
+    if (draftChangesInFlight.get(key) === current) draftChangesInFlight.delete(key);
+  }
+}
+
+const EVENT_GONE = { error: "Event not found", code: "EVENT_GONE" } as const;
+const DRAFT_STALE = {
+  error: "This event changed after the card was made.",
+  code: "DRAFT_STALE",
+} as const;
+const DRAFT_MISMATCH = { error: "draftId does not match this event" } as const;
+
+/**
+ * Apply a stored change card through `write` (the route's own write): at
+ * most once, only to the event as the card saw it, then mark it applied.
+ */
+async function applyChangeDraft(
+  reply: FastifyReply,
+  userId: string,
+  eventId: string,
+  draftId: string,
+  kind: "update" | "delete",
+  write: (found: ChangeDraft) => Promise<unknown>,
+): Promise<unknown> {
+  return oneChangeAtATime(`${userId}:${draftId}`, async () => {
+    const found = await findChangeDraft(userId, draftId, kind, eventId);
+    if (!found) return reply.code(400).send(DRAFT_MISMATCH);
+    const existing = await prisma.calendarEvent.findUnique({ where: { id: eventId } });
+    if (typeof found.draft.appliedAt === "string") {
+      // Applied before: answer it again, write nothing.
+      if (kind === "delete") return { deleted: true, duplicate: true };
+      return existing ? { ...existing, duplicate: true } : reply.code(404).send(EVENT_GONE);
+    }
+    if (!existing || !isCalendarRowVisible(existing) || existing.userId !== userId) {
+      return reply.code(404).send(EVENT_GONE);
+    }
+    if (!snapshotMatches(found.draft.before, existing)) return reply.code(409).send(DRAFT_STALE);
+    const result = await write(found);
+    if (reply.statusCode < 300) await markChangeApplied(userId, found);
+    return result;
+  });
+}
+
+/** PATCH /api/calendar/:id, with or without a card: the one update write. */
+async function patchEvent(
+  reply: FastifyReply,
+  uid: string,
+  id: string,
+  body: Record<string, unknown>,
+): Promise<unknown> {
+  const existing = await prisma.calendarEvent.findUnique({ where: { id } });
+  if (!existing || !isCalendarRowVisible(existing) || existing.userId !== uid) {
+    return reply.code(404).send({ error: "Event not found" });
+  }
+  if (isLinkedCalendarRow(existing)) return reply.code(409).send({ error: LINKED_READ_ONLY });
+
+  // The model's title field is `title`; `summary` stays accepted as an
+  // alias (the old name silently never updated anything — audit 2026-07-20).
+  const title = body.title !== undefined ? body.title : body.summary;
+  const invalid = eventWriteError({
+    title,
+    startTime: body.startTime,
+    endTime: body.endTime,
+  });
+  if (invalid) return reply.code(400).send({ error: invalid });
+  // A moved start with the old end (or vice versa) must still be ordered.
+  const mergedStart =
+    typeof body.startTime === "string" ? new Date(body.startTime) : existing.startTime;
+  const mergedEnd = typeof body.endTime === "string" ? new Date(body.endTime) : existing.endTime;
+  if (mergedEnd.getTime() <= mergedStart.getTime()) {
+    return reply.code(400).send({ error: "endTime must be after startTime" });
+  }
+
+  // Only allow safe fields — prevent userId/id overwrite
+  const data: Record<string, unknown> = {};
+  if (typeof title === "string") data.title = title;
+  if (body.description !== undefined) data.description = body.description;
+  if (body.location !== undefined) data.location = body.location;
+  if (body.allDay !== undefined) data.allDay = body.allDay;
+  if (typeof body.startTime === "string") data.startTime = mergedStart;
+  if (typeof body.endTime === "string") data.endTime = mergedEnd;
+
+  // CALENDAR_V2: a Google event may live in a calendar other than the
+  // primary one, and the edit may move it or change its guests.
+  if (
+    calendarV2OpenTo(uid) &&
+    (hasV2Fields(body) || body.attendees !== undefined || existing.googleId)
+  ) {
+    const fields = parseV2Fields(body);
+    if (typeof fields === "string") return reply.code(400).send({ error: fields });
+    return patchEventV2(
+      reply,
+      uid,
+      {
+        existing,
+        data,
+        title: typeof title === "string" ? title : undefined,
+        description:
+          body.description !== undefined ? (body.description as string | null) : undefined,
+        location: body.location !== undefined ? (body.location as string | null) : undefined,
+        mergedStart,
+        mergedEnd,
+        timesChanged: typeof body.startTime === "string" || typeof body.endTime === "string",
+        allDay: typeof body.allDay === "boolean" ? body.allDay : existing.allDay,
+      },
+      fields,
+    );
+  }
+
+  // Push the edit to Google FIRST when the event is synced — the next
+  // sync upserts by googleId and would otherwise revert a local-only
+  // edit. Best-effort like delete: a Google failure is logged, the local
+  // edit still lands (and the sync will re-align it either way).
+  if (existing.googleId) {
+    try {
+      const result = await googleUpdateEvent(uid, existing.googleId, {
+        ...(typeof title === "string" ? { summary: title } : {}),
+        ...(body.description !== undefined
+          ? { description: body.description as string | null }
+          : {}),
+        ...(body.location !== undefined ? { location: body.location as string | null } : {}),
+        ...(typeof body.startTime === "string" || typeof body.endTime === "string"
+          ? {
+              startTime: mergedStart.toISOString(),
+              endTime: mergedEnd.toISOString(),
+              allDay: typeof body.allDay === "boolean" ? body.allDay : existing.allDay,
+            }
+          : {}),
+      });
+      if ("error" in result) {
+        // result.error quotes the API's message; pim/calendar.ts already
+        // logged the failure's facts.
+        console.warn("[calendar] Google update failed, proceeding with local update");
+      }
+    } catch (err) {
+      logDbFailure("[calendar] Google update threw, proceeding with local update", err, {
+        ids: { userId: uid },
+      });
+      captureDbFailure("[calendar] Google update threw, proceeding with local update", err, {
+        tags: { scope: "calendar.update.google-sync" },
+        extra: { userId: uid, googleId: existing.googleId },
+      });
+    }
+  }
+
+  const event = await prisma.calendarEvent.update({
+    where: { id },
+    data,
+  });
+  await upsertAttentionForCalendarEvent(event);
+  return event;
+}
+
+/** DELETE /api/calendar/:id, with or without a card: the one delete write. */
+async function deleteEventRoute(reply: FastifyReply, userId: string, id: string): Promise<unknown> {
+  const event = await prisma.calendarEvent.findUnique({ where: { id } });
+  if (!event || !isCalendarRowVisible(event) || event.userId !== userId) {
+    return reply.code(404).send({ error: "Event not found" });
+  }
+  if (isLinkedCalendarRow(event)) return reply.code(409).send({ error: LINKED_READ_ONLY });
+
+  // Delete from Google Calendar if synced. CALENDAR_V2: from whichever
+  // writable calendar holds it (an event can be written to a secondary one).
+  const deletedElsewhere =
+    event.googleId && calendarV2OpenTo(userId)
+      ? await deleteFromLocatedCalendar(userId, event.googleId, event.calendarId)
+      : false;
+  if (event.googleId && !deletedElsewhere) {
+    try {
+      await googleDeleteEvent(userId, event.googleId);
+    } catch (err) {
+      // Best-effort: still delete locally. But don't swallow silently — a
+      // systemic Google-delete failure (token/quota/API) would otherwise be
+      // invisible while events resurface on the next sync.
+      logDbFailure("[calendar] Google delete failed, proceeding with local delete", err, {
+        ids: { userId },
+      });
+      captureDbFailure("[calendar] Google delete failed, proceeding with local delete", err, {
+        tags: { scope: "calendar.delete.google-sync" },
+        extra: { userId, googleId: event.googleId },
+      });
+    }
+  }
+
+  await prisma.calendarEvent.delete({ where: { id } });
+  await deleteAttentionForCalendarEvents([id], userId);
+  return reply.code(204).send();
 }
 
 export async function calendarRoutes(app: FastifyInstance) {
@@ -586,10 +925,8 @@ export async function calendarRoutes(app: FastifyInstance) {
 
     let draftId: string | null = null;
     if (rawBody.draftId !== undefined && rawBody.draftId !== null) {
-      if (typeof rawBody.draftId !== "string" || !DRAFT_ID.test(rawBody.draftId)) {
-        return reply.code(400).send({ error: "draftId is invalid" });
-      }
-      draftId = rawBody.draftId;
+      draftId = parseDraftId(rawBody.draftId);
+      if (!draftId) return reply.code(400).send({ error: "draftId is invalid" });
     }
 
     // CALENDAR_V2: calendarRef / timeZone / attendees / sendInvites.
@@ -645,154 +982,46 @@ export async function calendarRoutes(app: FastifyInstance) {
 
     if (!draftId) return create();
     // A chat card: one event per draft, however often Save is tapped (R6).
-    const saved = await saveDraftOnce(userId, draftId, create);
+    let saved: DraftSave;
+    try {
+      saved = await saveDraftOnce(userId, draftId, create);
+    } catch (err) {
+      if (err instanceof DraftKindMismatch) return reply.code(400).send(DRAFT_MISMATCH);
+      throw err;
+    }
     return saved.duplicate ? { ...saved.event, duplicate: true } : saved.event;
   });
 
-  // Update event — Pro (calendar_write)
+  // Update event — Pro (calendar_write). With a chat card's `draftId` the
+  // card's stored change is applied (once, and only to the event it showed).
   app.patch("/:id", { preHandler: requireEntitled }, async (request, reply) => {
     const uid = getUserId(request);
     const { id } = request.params as { id: string };
-    const existing = await prisma.calendarEvent.findUnique({ where: { id } });
-    if (!existing || !isCalendarRowVisible(existing) || existing.userId !== uid) {
-      return reply.code(404).send({ error: "Event not found" });
+    const body = (request.body ?? {}) as Record<string, unknown>;
+    if (body.draftId === undefined || body.draftId === null) {
+      return patchEvent(reply, uid, id, body);
     }
-    if (isLinkedCalendarRow(existing)) return reply.code(409).send({ error: LINKED_READ_ONLY });
-
-    const body = request.body as Record<string, unknown>;
-    // The model's title field is `title`; `summary` stays accepted as an
-    // alias (the old name silently never updated anything — audit 2026-07-20).
-    const title = body.title !== undefined ? body.title : body.summary;
-    const invalid = eventWriteError({
-      title,
-      startTime: body.startTime,
-      endTime: body.endTime,
+    const draftId = parseDraftId(body.draftId);
+    if (!draftId) return reply.code(400).send({ error: "draftId is invalid" });
+    return applyChangeDraft(reply, uid, id, draftId, "update", async (found) => {
+      const change = changeDraftBody(found.draft.changes);
+      if (!change) return reply.code(400).send({ error: "The card changes nothing" });
+      return patchEvent(reply, uid, id, change);
     });
-    if (invalid) return reply.code(400).send({ error: invalid });
-    // A moved start with the old end (or vice versa) must still be ordered.
-    const mergedStart =
-      typeof body.startTime === "string" ? new Date(body.startTime) : existing.startTime;
-    const mergedEnd = typeof body.endTime === "string" ? new Date(body.endTime) : existing.endTime;
-    if (mergedEnd.getTime() <= mergedStart.getTime()) {
-      return reply.code(400).send({ error: "endTime must be after startTime" });
-    }
-
-    // Only allow safe fields — prevent userId/id overwrite
-    const data: Record<string, unknown> = {};
-    if (typeof title === "string") data.title = title;
-    if (body.description !== undefined) data.description = body.description;
-    if (body.location !== undefined) data.location = body.location;
-    if (body.allDay !== undefined) data.allDay = body.allDay;
-    if (typeof body.startTime === "string") data.startTime = mergedStart;
-    if (typeof body.endTime === "string") data.endTime = mergedEnd;
-
-    // CALENDAR_V2: a Google event may live in a calendar other than the
-    // primary one, and the edit may move it or change its guests.
-    if (
-      calendarV2OpenTo(uid) &&
-      (hasV2Fields(body) || body.attendees !== undefined || existing.googleId)
-    ) {
-      const fields = parseV2Fields(body);
-      if (typeof fields === "string") return reply.code(400).send({ error: fields });
-      return patchEventV2(
-        reply,
-        uid,
-        {
-          existing,
-          data,
-          title: typeof title === "string" ? title : undefined,
-          description:
-            body.description !== undefined ? (body.description as string | null) : undefined,
-          location: body.location !== undefined ? (body.location as string | null) : undefined,
-          mergedStart,
-          mergedEnd,
-          timesChanged: typeof body.startTime === "string" || typeof body.endTime === "string",
-          allDay: typeof body.allDay === "boolean" ? body.allDay : existing.allDay,
-        },
-        fields,
-      );
-    }
-
-    // Push the edit to Google FIRST when the event is synced — the next
-    // sync upserts by googleId and would otherwise revert a local-only
-    // edit. Best-effort like delete: a Google failure is logged, the local
-    // edit still lands (and the sync will re-align it either way).
-    if (existing.googleId) {
-      try {
-        const result = await googleUpdateEvent(uid, existing.googleId, {
-          ...(typeof title === "string" ? { summary: title } : {}),
-          ...(body.description !== undefined
-            ? { description: body.description as string | null }
-            : {}),
-          ...(body.location !== undefined ? { location: body.location as string | null } : {}),
-          ...(typeof body.startTime === "string" || typeof body.endTime === "string"
-            ? {
-                startTime: mergedStart.toISOString(),
-                endTime: mergedEnd.toISOString(),
-                allDay: typeof body.allDay === "boolean" ? body.allDay : existing.allDay,
-              }
-            : {}),
-        });
-        if ("error" in result) {
-          // result.error quotes the API's message; pim/calendar.ts already
-          // logged the failure's facts.
-          console.warn("[calendar] Google update failed, proceeding with local update");
-        }
-      } catch (err) {
-        logDbFailure("[calendar] Google update threw, proceeding with local update", err, {
-          ids: { userId: uid },
-        });
-        captureDbFailure("[calendar] Google update threw, proceeding with local update", err, {
-          tags: { scope: "calendar.update.google-sync" },
-          extra: { userId: uid, googleId: existing.googleId },
-        });
-      }
-    }
-
-    const event = await prisma.calendarEvent.update({
-      where: { id },
-      data,
-    });
-    await upsertAttentionForCalendarEvent(event);
-    return event;
   });
 
-  // Delete event (local + Google Calendar sync) — Pro (calendar_write)
+  // Delete event (local + Google Calendar sync) — Pro (calendar_write).
+  // ?draftId= applies a chat delete card (once, and only to the event it showed).
   app.delete("/:id", { preHandler: requireEntitled }, async (request, reply) => {
     const userId = getUserId(request);
     const { id } = request.params as { id: string };
-    const event = await prisma.calendarEvent.findUnique({ where: { id } });
-    if (!event || !isCalendarRowVisible(event) || event.userId !== userId) {
-      return reply.code(404).send({ error: "Event not found" });
-    }
-    if (isLinkedCalendarRow(event)) return reply.code(409).send({ error: LINKED_READ_ONLY });
-
-    // Delete from Google Calendar if synced. CALENDAR_V2: from whichever
-    // writable calendar holds it (an event can be written to a secondary one).
-    const deletedElsewhere =
-      event.googleId && calendarV2OpenTo(userId)
-        ? await deleteFromLocatedCalendar(userId, event.googleId, event.calendarId)
-        : false;
-    if (event.googleId && !deletedElsewhere) {
-      try {
-        await googleDeleteEvent(userId, event.googleId);
-      } catch (err) {
-        // Best-effort: still delete locally. But don't swallow silently — a
-        // systemic Google-delete failure (token/quota/API) would otherwise be
-        // invisible while events resurface on the next sync.
-        logDbFailure("[calendar] Google delete failed, proceeding with local delete", err, {
-          ids: { userId },
-        });
-        captureDbFailure("[calendar] Google delete failed, proceeding with local delete", err, {
-          tags: { scope: "calendar.delete.google-sync" },
-          extra: { userId, googleId: event.googleId },
-        });
-      }
-    }
-
-    await prisma.calendarEvent.delete({ where: { id } });
-    await deleteAttentionForCalendarEvents([id], userId);
-    return reply.code(204).send();
+    const rawDraftId = ((request.query ?? {}) as { draftId?: unknown }).draftId;
+    if (rawDraftId === undefined) return deleteEventRoute(reply, userId, id);
+    const draftId = parseDraftId(rawDraftId);
+    if (!draftId) return reply.code(400).send({ error: "draftId is invalid" });
+    return applyChangeDraft(reply, userId, id, draftId, "delete", () =>
+      deleteEventRoute(reply, userId, id),
+    );
   });
 
   // Sync from Google Calendar
