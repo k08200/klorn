@@ -28,6 +28,7 @@ import {
   useAssistantChat,
 } from "../../lib/use-assistant-chat";
 import { useAutosizeTextarea } from "../../lib/use-autosize-textarea";
+import { useFillMain } from "../../lib/use-fill-main";
 import { useMediaQuery } from "../../lib/use-media-query";
 import { useVisualViewport } from "../../lib/use-visual-viewport";
 
@@ -37,51 +38,6 @@ const PHONE_QUERY = "(width < 37.5rem)";
 const KEYBOARD_GAP_PX = 8;
 /** The hub chat never measures shorter than this (a tiny window scrolls instead). */
 const MIN_FILL_PX = 240;
-
-/**
- * The hub chat's height: whatever <main> has left below the section's top,
- * measured, never assumed from the viewport (R15). The section used to be
- * `md:h-dvh`, but `100dvh` is not the room <main> has: the Windows app's
- * custom title bar takes 48px off the top (its bridge shortens `.h-dvh`, not
- * `md:h-dvh`), and from 768px to 839px the hub tab row sits above the
- * section. Either way the section outgrew <main>, the page scrolled, and the
- * composer slid under the bottom edge while the thread shrank to fit what was
- * left on screen. Undefined until measured (the class's fallback holds).
- */
-function useFillMain(active: boolean, sectionRef: { current: HTMLElement | null }) {
-  const [height, setHeight] = useState<number | undefined>(undefined);
-  useLayoutEffect(() => {
-    const section = sectionRef.current;
-    const main = section?.closest("main");
-    if (!active || !section || !main) {
-      setHeight(undefined);
-      return;
-    }
-    const measure = () => {
-      const padBottom = Number.parseFloat(getComputedStyle(main).paddingBottom) || 0;
-      // The section's top inside <main>'s scrolled content, so a scrolled
-      // <main> measures the same as an unscrolled one.
-      const top =
-        section.getBoundingClientRect().top -
-        main.getBoundingClientRect().top -
-        main.clientTop +
-        main.scrollTop;
-      const next = Math.max(MIN_FILL_PX, Math.floor(main.clientHeight - padBottom - top));
-      setHeight((prev) => (prev === next ? prev : next));
-    };
-    measure();
-    // <main> resizes with the window, the tab bar, the title bar and the
-    // rail / sidebar switching over; nothing else above the section moves.
-    const observer = new ResizeObserver(measure);
-    observer.observe(main);
-    window.addEventListener("resize", measure);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", measure);
-    };
-  }, [active, sectionRef]);
-  return height;
-}
 
 /**
  * The hub chat on a phone (mobile redesign PR5): while the on-screen keyboard
@@ -153,7 +109,7 @@ export function ChatView({ hub = false }: { hub?: boolean }) {
   const sectionRef = useRef<HTMLElement>(null);
   const phone = useMediaQuery(PHONE_QUERY);
   const keyboardCap = useKeyboardCap(hub && phone, sectionRef);
-  const fillHeight = useFillMain(hub, sectionRef);
+  const fillHeight = useFillMain(hub, sectionRef, MIN_FILL_PX);
   // Rename / Pin / Delete answer 404 while CHAT_PANEL_V2 is closed.
   const { features } = useChatFeatures(hub);
   const [chatsOpen, setChatsOpen] = useState(false);
