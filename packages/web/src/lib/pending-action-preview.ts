@@ -51,6 +51,8 @@ export function buildPreview(
   toolName: string,
   rawArgs: ToolArgs,
   targetLabel: string | null,
+  /** The display zone (useDisplayTimeZone); an event's time is shown in it. */
+  timeZone?: string,
 ): string | null {
   const args = parseToolArgs(rawArgs);
   if (!args) return null;
@@ -66,6 +68,7 @@ export function buildPreview(
           day: "numeric",
           hour: "2-digit",
           minute: "2-digit",
+          ...(timeZone ? { timeZone } : {}),
         })
       : "";
     const loc = pick("location");
