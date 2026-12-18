@@ -805,6 +805,45 @@ struct EventDraft: Codable, Sendable, Hashable {
     let location: String?
     /// Invitees (team mode P2) — approving the card is what sends invites.
     let attendees: [String]?
+    /// All-day: then the times may be dates ("2027-06-01", end exclusive).
+    var allDay: Bool? = nil
+    /// Minutes before the start to remind (0 = at the start); nil = none.
+    var reminderMinutes: Int? = nil
+    var details: String? = nil
+    /// Minted with the chat message: POST /api/calendar saves the card once.
+    var draftId: String? = nil
+
+    private enum CodingKeys: String, CodingKey {
+        case title, startTime, endTime, location, attendees, allDay, reminderMinutes, draftId
+        case details = "description"
+    }
+}
+
+/// POST /api/calendar for a chat card: every field the card carries, so an
+/// all-day card stays all-day, its reminder is set, and a second press saves
+/// nothing new (the API keys the save on `draftId`). Nil fields are left out.
+struct ChatEventSaveBody: Encodable, Equatable {
+    let title: String
+    let startTime: String
+    let endTime: String
+    let location: String?
+    let attendees: [String]?
+    let allDay: Bool?
+    let reminderMinutes: Int?
+    let description: String?
+    let draftId: String?
+
+    init(_ draft: EventDraft) {
+        title = draft.title
+        startTime = draft.startTime
+        endTime = draft.endTime
+        location = draft.location
+        attendees = draft.attendees
+        allDay = draft.allDay
+        reminderMinutes = draft.reminderMinutes
+        description = draft.details
+        draftId = draft.draftId
+    }
 }
 
 /// POST /api/chat/conversations/:id/messages → one synchronous agent turn.
@@ -895,7 +934,8 @@ func chatTurnBubbles(_ turn: ChatTurnResponse, mailCards: Bool) -> [ChatMessage]
 func eventDraftLabel(_ draft: EventDraft, calendar: Calendar = DisplayTimeZone.calendar) -> String {
     var parts = [draft.title]
     let time = eventTimeLabel(
-        startISO: draft.startTime, endISO: draft.endTime, allDay: false, calendar: calendar)
+        startISO: draft.startTime, endISO: draft.endTime, allDay: draft.allDay == true,
+        calendar: calendar)
     if !time.isEmpty { parts.append(time) }
     if let location = draft.location, !location.isEmpty { parts.append(location) }
     return parts.joined(separator: " · ")

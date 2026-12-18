@@ -1652,16 +1652,7 @@ final class AppModel {
     /// server-side), clear the card, and confirm in-thread. Failure keeps the
     /// card so the user can retry, plus a visible failure bubble.
     func createEvent(from draft: EventDraft, messageId: UUID) async {
-        struct Body: Encodable {
-            let title: String
-            let startTime: String
-            let endTime: String
-            let location: String?
-            let attendees: [String]?
-        }
-        let body = Body(
-            title: draft.title, startTime: draft.startTime, endTime: draft.endTime,
-            location: draft.location, attendees: draft.attendees)
+        let body = ChatEventSaveBody(draft)
         let session = sessionGeneration
         do {
             try await api.post("/api/calendar", encodable: body)

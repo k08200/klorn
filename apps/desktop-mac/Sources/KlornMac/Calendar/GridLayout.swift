@@ -409,6 +409,29 @@ enum EventComposerRules {
             timeZone: zone.identifier, calendar: target)
     }
 
+    /// A date-only wire value ("2027-06-01", calendar plan D2) as the UTC
+    /// midnight it stands for; any other value as is.
+    static func instantISO(_ value: String) -> String {
+        let isDateOnly = value.count == 10
+            && value.enumerated().allSatisfy { index, ch in
+                index == 4 || index == 7 ? ch == "-" : ch.isASCII && ch.isNumber
+            }
+        return isDateOnly ? "\(value)T00:00:00Z" : value
+    }
+
+    /// All-day bounds as the wire keeps them (UTC midnights, end exclusive,
+    /// D1) → the composer's local days (end inclusive, never before the start).
+    static func allDayDays(start: Date, endExclusive: Date, zone: TimeZone) -> (start: Date, end: Date) {
+        guard let utc = TimeZone(identifier: "UTC") else { return (start, max(start, endExclusive)) }
+        var utcCal = Calendar(identifier: .gregorian)
+        utcCal.timeZone = utc
+        var local = Calendar(identifier: .gregorian)
+        local.timeZone = zone
+        let startDay = local.date(from: utcCal.dateComponents([.year, .month, .day], from: start)) ?? start
+        let endDay = local.date(from: utcCal.dateComponents([.year, .month, .day], from: endExclusive)) ?? endExclusive
+        return (startDay, max(startDay, local.date(byAdding: .day, value: -1, to: endDay) ?? endDay))
+    }
+
     /// The draft for an existing event (edit). nil when its times are unreadable.
     static func draft(editing event: CalendarEventV2Wire, zone: TimeZone, fallback: CalendarRefWire) -> EventComposerDraft? {
         guard let start = CalendarGridRules.parseISO(event.startTime),
@@ -416,16 +439,12 @@ enum EventComposerRules {
         var draft = EventComposerDraft(
             eventId: event.id, title: event.title, allDay: event.allDay, start: start, end: end,
             timeZone: event.timeZone ?? zone.identifier, calendar: event.calendarRef ?? fallback)
-        if event.allDay, let utc = TimeZone(identifier: "UTC") {
+        if event.allDay {
             // The wire's UTC dates are local days; the end is exclusive.
-            var utcCal = Calendar(identifier: .gregorian)
-            utcCal.timeZone = utc
-            var local = Calendar(identifier: .gregorian)
-            local.timeZone = TimeZone(identifier: draft.timeZone) ?? zone
-            let startDay = local.date(from: utcCal.dateComponents([.year, .month, .day], from: start)) ?? start
-            let endExclusive = local.date(from: utcCal.dateComponents([.year, .month, .day], from: end)) ?? end
-            draft.start = startDay
-            draft.end = max(startDay, local.date(byAdding: .day, value: -1, to: endExclusive) ?? endExclusive)
+            let days = allDayDays(
+                start: start, endExclusive: end, zone: TimeZone(identifier: draft.timeZone) ?? zone)
+            draft.start = days.start
+            draft.end = days.end
         }
         draft.attendeesText = event.attendees.map(\.email).joined(separator: ", ")
         draft.location = event.location ?? ""

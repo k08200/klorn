@@ -656,11 +656,20 @@ final class AssistantStore: AssistantCommandHandling {
     /// floor.
     func reviewEventDraft(_ draft: EventDraft, model: AppModel) {
         let calendar = model.calendarV2
+        let allDay = draft.allDay == true
+        // An all-day card carries dates ("2027-06-01"): read as UTC midnights.
         guard calendar.isOn,
-              let start = CalendarGridRules.parseISO(draft.startTime),
-              let end = CalendarGridRules.parseISO(draft.endTime) else { return }
-        var prefill = calendar.newDraft(at: start)
+              let start = CalendarGridRules.parseISO(EventComposerRules.instantISO(draft.startTime)),
+              let end = CalendarGridRules.parseISO(EventComposerRules.instantISO(draft.endTime)) else { return }
+        var prefill = calendar.newDraft(at: start, allDay: allDay)
         prefill.end = end
+        if allDay {
+            let days = EventComposerRules.allDayDays(
+                start: start, endExclusive: end, zone: TimeZone(identifier: prefill.timeZone) ?? .current)
+            prefill.start = days.start
+            prefill.end = days.end
+        }
+        prefill.notes = draft.details ?? ""
         prefill.title = draft.title
         prefill.location = draft.location ?? ""
         prefill.attendeesText = (draft.attendees ?? []).joined(separator: ", ")
