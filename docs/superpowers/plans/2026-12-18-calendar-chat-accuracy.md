@@ -6,15 +6,15 @@ a file another session owns. Root-cause line numbers are as of `c6e3991`.
 
 ## 0. What the user hit (founder report, 2026-12-14 → 12-18)
 
-In Assistant › Chat the user asked: "add *Remitly 55달러 보내기* on 2027-06-01,
-with a reminder". Result:
+In Assistant › Chat a user outside Korea asked for a date-only reminder event
+(a payment due on 2027-06-01, "with a reminder"). Result:
 
 - The draft card showed `5월 31일 (월) · 08:00–08:00`, then `6월 1일 (화) · 00:00–00:00`.
 - The assistant said it cannot make all-day events, set reminders, delete or edit.
-- The calendar ended up with **3** Remitly events; old cards still show "Save to calendar".
+- The calendar ended up with **3** copies of that event; old cards still show "Save to calendar".
 - Calendar page shows "Gathering calendar context…" and blanks on every month change.
 - Only a month view; the user wants Day / Week / Month / **Year** / Schedule.
-- Time zone must follow where the user is (they live in Los Angeles; the app assumed KST).
+- Time zone must follow where the user is (a US-Pacific user; the app assumed KST).
 - Chat page: the page keeps scrolling past the end, the thread is squeezed, and
   there is no way to pick an earlier chat session (only "New chat").
 
@@ -27,7 +27,7 @@ with a reminder". Result:
 | R3 | No all-day | `create_event` tool schema has no `all_day` (`pim/calendar.ts:551-582`); `validateEventDraft` (`chat-engine.ts:202-227`) keeps only title/start/end/location/attendees; the card POST sends no `allDay`. |
 | R4 | No reminder | No reminder field in the tool, the draft, the card POST, or `POST /api/calendar` (`routes/calendar.ts:345-414` never reads `reminderMinutes`). Provider already supports it (`pim/calendar-providers/google.ts:335-342`). |
 | R5 | Description dropped | `validateEventDraft` drops `description`. |
-| R6 | 3 Remitly events, cards keep saying "Save" | Card saved-state is React state only (`event-draft-card.tsx:77,101-113`); nothing writes "saved" back to `Message.metadata.eventDraft` (`routes/chat-conversations.ts:866-882`); `POST /api/calendar` has no idempotency. Event rows have no origin, so the assistant cannot say where an event came from. |
+| R6 | 3 duplicate events, cards keep saying "Save" | Card saved-state is React state only (`event-draft-card.tsx:77,101-113`); nothing writes "saved" back to `Message.metadata.eventDraft` (`routes/chat-conversations.ts:866-882`); `POST /api/calendar` has no idempotency. Event rows have no origin, so the assistant cannot say where an event came from. |
 | R7 | Cannot delete / edit from chat | `delete_event` is not in `CHAT_TOOL_NAMES` (`chat-engine.ts:55-66`); there is no update tool. REST `PATCH/DELETE /api/calendar/:id` exist. |
 | R8 | Calendar blanks on every navigation | Query key changes per range; while `isLoading` the whole grid is unmounted (`web/src/app/calendar/page.tsx:431-435,504`; `components/calendar/calendar-v2.tsx:522`). No `placeholderData` anywhere. |
 | R9 | Past months / >30 days ahead missing | Sync fetches only `now → now+30d`, max 100 (`api/src/pim/calendar-sync.ts:30-52`). |
