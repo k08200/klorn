@@ -24,8 +24,9 @@ const googleCreate = vi.fn(async (..._args: unknown[]) => ({ eventId: "g-1" }));
 vi.mock("../pim/calendar.js", () => ({
   createEvent: (...args: unknown[]) => googleCreate(...args),
   updateEvent: vi.fn(async () => ({ success: true })),
-  deleteEvent: vi.fn(async () => {}),
+  deleteEvent: (...args: unknown[]) => googleDelete(...args),
 }));
+const googleDelete = vi.fn(async (..._args: unknown[]) => {});
 vi.mock("../judge/attention-mirror.js", () => ({
   upsertAttentionForCalendarEvent: vi.fn(async () => {}),
   deleteAttentionForCalendarEvents: vi.fn(async () => {}),
@@ -60,7 +61,22 @@ vi.mock("../db.js", () => {
       findUnique: vi.fn(
         async ({ where }: { where: { id: string } }) => events.get(where.id) ?? null,
       ),
+      findFirst: vi.fn(
+        async ({ where }: { where: { userId: string; chatDraftId: string } }) =>
+          [...events.values()].find(
+            (r) => r.userId === where.userId && r.chatDraftId === where.chatDraftId,
+          ) ?? null,
+      ),
       create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
+        // The partial unique index on (userId, chatDraftId).
+        if (
+          data.chatDraftId &&
+          [...events.values()].some(
+            (r) => r.userId === data.userId && r.chatDraftId === data.chatDraftId,
+          )
+        ) {
+          throw Object.assign(new Error("Unique constraint failed"), { code: "P2002" });
+        }
         const row = { id: `ev-${nextId++}`, ...data } as Row;
         events.set(row.id, row);
         return row;
@@ -126,7 +142,9 @@ beforeEach(() => {
   messages.clear();
   nextId = 1;
   zone.value = "America/Los_Angeles";
-  googleCreate.mockClear();
+  googleCreate.mockReset();
+  googleCreate.mockImplementation(async () => ({ eventId: "g-1" }));
+  googleDelete.mockClear();
   findMany.mockClear();
   messageUpdate.mockClear();
   messages.set("m-1", {
@@ -178,6 +196,76 @@ describe("POST /api/calendar with a chat draft", () => {
     expect(b.statusCode).toBe(200);
     expect(events.size).toBe(1);
     expect([a.json().duplicate, b.json().duplicate].filter(Boolean)).toHaveLength(1);
+    await app.close();
+  });
+
+  it("keys the row by the card (chatDraftId) and leaves a plain save unkeyed", async () => {
+    const app = await buildApp();
+    const carded = await app.inject({
+      method: "POST",
+      url: "/api/calendar",
+      headers: auth(),
+      payload: { ...REMITLY, draftId: DRAFT_ID },
+    });
+    expect(events.get(carded.json().id)?.chatDraftId).toBe(DRAFT_ID);
+    const plain = await app.inject({
+      method: "POST",
+      url: "/api/calendar",
+      headers: auth(),
+      payload: { ...REMITLY },
+    });
+    expect(events.get(plain.json().id)?.chatDraftId).toBeUndefined();
+    await app.close();
+  });
+
+  it("returns the row another instance saved when the card's saved state lags", async () => {
+    events.set("ev-other", { id: "ev-other", userId: "user-1", chatDraftId: DRAFT_ID });
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/calendar",
+      headers: auth(),
+      payload: { ...REMITLY, draftId: DRAFT_ID },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ id: "ev-other", duplicate: true });
+    expect(googleCreate).not.toHaveBeenCalled();
+    expect(events.size).toBe(1);
+    await app.close();
+  });
+
+  it("loses a cross-instance race once: removes its provider copy and returns the first row", async () => {
+    // The other instance's row lands while this one is writing to Google.
+    googleCreate.mockImplementationOnce(async () => {
+      events.set("ev-other", { id: "ev-other", userId: "user-1", chatDraftId: DRAFT_ID });
+      return { eventId: "g-2" };
+    });
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/calendar",
+      headers: auth(),
+      payload: { ...REMITLY, draftId: DRAFT_ID },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ id: "ev-other", duplicate: true });
+    expect(events.size).toBe(1);
+    expect(googleDelete).toHaveBeenCalledWith("user-1", "g-2");
+    await app.close();
+  });
+
+  it("keys the card per user: another user's row with the same id does not count", async () => {
+    events.set("ev-u2", { id: "ev-u2", userId: "user-2", chatDraftId: DRAFT_ID });
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/calendar",
+      headers: auth(),
+      payload: { ...REMITLY, draftId: DRAFT_ID },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().duplicate).toBeUndefined();
+    expect(events.size).toBe(2);
     await app.close();
   });
 

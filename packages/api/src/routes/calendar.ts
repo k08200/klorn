@@ -116,6 +116,23 @@ export interface UserCalendarEventInput {
   attendees: string[];
   /** One popup reminder this many minutes before; only a synced Google event carries it. */
   reminderMinutes?: number;
+  /** The chat card this event is saved from; unique per user (saveDraftOnce). */
+  chatDraftId?: string;
+}
+
+/**
+ * Another instance already saved this chat card: the (userId, chatDraftId)
+ * unique index refused the second row. The provider copy this call wrote has
+ * been removed again (best effort); saveDraftOnce returns the first row.
+ */
+export class ChatDraftAlreadySaved extends Error {
+  constructor() {
+    super("chat draft already saved");
+  }
+}
+
+function isUniqueViolation(err: unknown): boolean {
+  return typeof err === "object" && err !== null && (err as { code?: unknown }).code === "P2002";
 }
 
 /**
@@ -156,7 +173,28 @@ export async function createUserCalendarEvent(
     });
   }
 
-  const event = await insertUserCalendarRow(userId, input, googleId);
+  let event: CalendarEvent;
+  try {
+    event = await insertUserCalendarRow(userId, input, googleId);
+  } catch (err) {
+    if (!input.chatDraftId || !isUniqueViolation(err)) throw err;
+    // Lost the race for this card to another instance: take back the provider
+    // copy so the user's calendar holds one event, not two.
+    if (googleId) {
+      try {
+        await googleDeleteEvent(userId, googleId);
+      } catch (deleteErr) {
+        logDbFailure("[CALENDAR] duplicate draft provider copy not removed", deleteErr, {
+          level: "error",
+          ids: { userId },
+        });
+        captureDbFailure("[CALENDAR] duplicate draft provider copy not removed", deleteErr, {
+          tags: { scope: "calendar.draft.duplicate-provider-copy", userId },
+        });
+      }
+    }
+    throw new ChatDraftAlreadySaved();
+  }
   return { event, googleId };
 }
 
@@ -179,6 +217,7 @@ export async function insertUserCalendarRow(
     | "meetingLink"
     | "color"
     | "allDay"
+    | "chatDraftId"
   >,
   googleId: string | null,
   instants?: { start: Date; end: Date },
@@ -206,6 +245,7 @@ export async function insertUserCalendarRow(
       // Which calendar holds it: the one the write named, else the account's
       // own (the older create writes the primary calendar). A LOCAL row has none.
       calendarId: googleId ? (calendarId ?? PRIMARY_CALENDAR_REF_ID) : null,
+      ...(input.chatDraftId ? { chatDraftId: input.chatDraftId } : {}),
     },
   });
   await upsertAttentionForCalendarEvent(event);
@@ -336,6 +376,13 @@ async function findDraftMessage(userId: string, draftId: string): Promise<DraftM
   });
 }
 
+/** The visible row saved from this chat card, if any (cross-instance save-once). */
+async function findDraftEvent(userId: string, draftId: string): Promise<CalendarEvent | null> {
+  return prisma.calendarEvent.findFirst({
+    where: { userId, chatDraftId: draftId, ...calendarSourceScope() },
+  });
+}
+
 function storedDraft(metadata: Prisma.JsonValue): Record<string, unknown> | null {
   if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) return null;
   const draft = (metadata as Record<string, unknown>).eventDraft;
@@ -373,7 +420,19 @@ export async function saveDraftOnce(
       }
       // Deleted since: the user saving again means a new event.
     }
-    const event = await create();
+    // The card's own saved state can lag (its write failed, or another
+    // instance is still writing it): the row keyed by the card is the record.
+    const keyed = await findDraftEvent(userId, draftId);
+    if (keyed) return { event: keyed, duplicate: true };
+    let event: CalendarEvent;
+    try {
+      event = await create();
+    } catch (err) {
+      if (!(err instanceof ChatDraftAlreadySaved)) throw err;
+      const first = await findDraftEvent(userId, draftId);
+      if (!first) throw err;
+      return { event: first, duplicate: true };
+    }
     if (message && draft) {
       try {
         const metadata = message.metadata as Record<string, unknown>;
@@ -977,6 +1036,7 @@ export async function calendarRoutes(app: FastifyInstance) {
           allDay: allDay === true,
           attendees,
           ...(reminderMinutes !== undefined ? { reminderMinutes } : {}),
+          ...(draftId ? { chatDraftId: draftId } : {}),
         })
       ).event;
 

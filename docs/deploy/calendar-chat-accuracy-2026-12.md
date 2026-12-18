@@ -62,11 +62,11 @@ decisions D1–D7): `docs/superpowers/plans/2026-12-18-calendar-chat-accuracy.md
 
 ## Known limitations (not fixed here)
 
-- **Double save across instances.** A chat draft is saved at most once per API
-  instance (`saveDraftOnce` keeps the in-flight save in memory, then marks the
-  stored card `savedEventId`). If two taps land on two instances within the
-  same moment, both can write an event. A unique key on the draft id needs a
-  schema change, which the founder has not decided yet.
+- **Double save across instances** — fixed by the follow-up migration
+  `20261218120000_calendar_event_chat_draft_id`: a row saved from a chat card
+  carries `chatDraftId`, and a partial unique index on `(userId, chatDraftId)`
+  lets only one instance write it. The instance that loses removes the Google
+  copy it wrote and returns the first event.
 - **Created-via marker.** Events made from chat are not marked as such
   (`CalendarEvent.createdVia` was proposed). Duplicates written before #2000
   stay until the user deletes them.
