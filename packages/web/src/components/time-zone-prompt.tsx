@@ -27,11 +27,6 @@ function readDismissed(): string[] {
   }
 }
 
-/** The /me flag; older APIs and the web User type do not carry it yet. */
-function flagOn(user: unknown): boolean {
-  return (user as { timeZoneTravelPrompt?: boolean } | null)?.timeZoneTravelPrompt === true;
-}
-
 /**
  * "Your device is on Los Angeles time. Use it?" — shown when the account is
  * pinned to a zone (MANUAL) and this device reports another one, behind
@@ -57,7 +52,7 @@ export default function TimeZonePrompt() {
 
   if (dismissed === null) return null;
   const decision = travelPromptDecision({
-    enabled: flagOn(user),
+    enabled: user?.timeZoneTravelPrompt === true,
     mode: user?.timezoneMode,
     savedZone: user?.timezone,
     deviceZone,

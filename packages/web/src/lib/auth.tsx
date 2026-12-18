@@ -118,6 +118,10 @@ interface User {
   // cohort-aware. True shows the organization pages in Settings → Team and the
   // invite accept page. Undefined (older API) = off.
   teams?: boolean;
+  // Server-driven client flag: the API's TIME_ZONE_TRAVEL_PROMPT, cohort-aware.
+  // True offers "Use device time zone" to a pinned (MANUAL) account whose
+  // device reports another zone. Undefined (older API) = off.
+  timeZoneTravelPrompt?: boolean;
   // The plan the user actually gets: `plan`, or a Klorn Teams seat derived
   // from membership (never written to `plan`). Undefined (older API) = `plan`.
   effectiveTier?: string;
