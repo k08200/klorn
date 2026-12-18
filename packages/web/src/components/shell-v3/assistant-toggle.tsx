@@ -2,6 +2,7 @@
 
 import { useT } from "../../lib/i18n";
 import { Icon, Icons } from "../icons";
+import { Kbd } from "../ui/kbd";
 import { Tooltip } from "../ui/tooltip";
 import { useRightPanel } from "./right-panel";
 
@@ -31,5 +32,32 @@ export function AssistantToggle({ size = "default" }: { size?: "default" | "rail
         <Icon icon={Icons.assistant} size={size === "rail" ? 20 : 16} />
       </button>
     </Tooltip>
+  );
+}
+
+/**
+ * The Assistant as a labelled sidebar row under Calendar (founder report
+ * 2026-12-18: the header's icon-only toggle was not found). Same toggle as
+ * the icon: it opens and closes the right panel, never a page.
+ */
+export function AssistantNavItem() {
+  const { t } = useT();
+  const panel = useRightPanel();
+  if (!panel) return null;
+  return (
+    <button
+      type="button"
+      onClick={panel.toggle}
+      aria-expanded={panel.open}
+      aria-controls={panel.open ? panel.panelId : undefined}
+      data-testid="assistant-nav"
+      className={`focus-ring relative flex h-sidebar-item min-h-9 w-full items-center gap-3 rounded-control px-3 text-left text-role-label transition-colors duration-120 ease-fluid pointer-coarse:min-h-11 ${
+        panel.open ? "bg-selected font-medium text-ink" : "text-ink-2 hover:bg-hover hover:text-ink"
+      }`}
+    >
+      <Icon icon={Icons.assistant} size={16} />
+      <span className="flex-1 truncate">{t("shellV3.assistant.toggle")}</span>
+      <Kbd keys="mod+j" />
+    </button>
   );
 }
