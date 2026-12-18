@@ -31,6 +31,8 @@ export const MAIL_GLYPHS = {
   send: "M4 12l16-8-6 16-2.5-6.5z",
   spark: "M12 3.5l1.8 5.2 5.2 1.8-5.2 1.8L12 17.5l-1.8-5.2-5.2-1.8 5.2-1.8z",
   inbox: "M4 13.5l2.5-8h11l2.5 8v5H4zM4 13.5h5l1 2h4l1-2h5",
+  folder:
+    "M3.5 7.5a1.5 1.5 0 0 1 1.5-1.5h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5z",
 } as const;
 
 export type MailGlyphName = keyof typeof MAIL_GLYPHS;

@@ -239,3 +239,31 @@ describe("isEntitlementRefusal: the only refusal that means needs-Pro", () => {
     expect(isEntitlementRefusal(null)).toBe(false);
   });
 });
+
+describe("signed links (drive content)", () => {
+  it("fetches the signed link without the session token", async () => {
+    const { calls, transport } = recording(() => new Response("bytes", { status: 200 }));
+    const api = createApiClient({ baseUrl: "https://api.test", getToken: () => "jwt", transport });
+    const blob = await api.getSignedBlob("https://storage.test/k?sig=1");
+    expect(await blob.text()).toBe("bytes");
+    expect(calls[0]?.url).toBe("https://storage.test/k?sig=1");
+    expect(new Headers(calls[0]?.init.headers).has("Authorization")).toBe(false);
+  });
+
+  it("refuses a link that is not https, before any request", async () => {
+    const { calls, transport } = recording(() => new Response("x"));
+    const api = createApiClient({ baseUrl: "https://api.test", getToken: () => "jwt", transport });
+    await expect(api.getSignedBlob("http://storage.test/k")).rejects.toBeInstanceOf(ApiError);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("drive content: asks the API for the link with the token, then fetches it without", async () => {
+    const api = createApiClient({
+      baseUrl: "https://mock.klorn.invalid",
+      getToken: () => MOCK_TOKEN,
+      transport: createMockTransport(),
+    });
+    const blob = await endpoints(api).files.content("drv-ir");
+    expect(await blob.text()).toBe("mock drive file k-ir-deck\n");
+  });
+});

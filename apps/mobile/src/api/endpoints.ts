@@ -513,6 +513,17 @@ export function endpoints(api: ApiClient) {
       /** A signed storage link (≤ 300 s), opened WITHOUT the Bearer header. */
       download: (id: string) =>
         api.get<DriveDownloadResponse>(`/api/drive/files/${encodeURIComponent(id)}/download`),
+      /**
+       * A Klorn-drive file's bytes: the signed link from /download, fetched
+       * without the session token (the link is the credential).
+       */
+      content: async (id: string, o?: { signal?: AbortSignal }) => {
+        const { url } = await api.get<DriveDownloadResponse>(
+          `/api/drive/files/${encodeURIComponent(id)}/download`,
+          o,
+        );
+        return api.getSignedBlob(url, o);
+      },
       limits: (o?: RequestOptions) => api.get<DriveLimitsResponse>("/api/drive/limits", o),
       /** klorn-drive.ts POST /files — multipart, `size` before `file` (the server reads in order). */
       upload: (file: Blob, name: string) => {

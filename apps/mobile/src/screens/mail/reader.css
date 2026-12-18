@@ -1020,6 +1020,12 @@
   padding: 8px 0 12px;
 }
 
+.composer__attach-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .composer__attach-btn {
   display: inline-flex;
   align-items: center;
@@ -1334,4 +1340,88 @@ label.forwarded-card__file {
 
 .reader-nav__action:hover {
   background: var(--accent-soft);
+}
+
+/* Attach from the Klorn drive (stage 2b-3b): a searchable list of the user's
+   own drive files. Rows are 44px targets; a file that cannot join this mail
+   says why in place of its size. */
+.drive-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 12px;
+}
+
+.drive-pick__search {
+  min-height: var(--touch);
+  padding: 0 14px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--line);
+  background: var(--surface-sunken);
+  color: var(--ink);
+  font: inherit;
+}
+
+.drive-pick__search:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.drive-pick__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.drive-pick__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: var(--touch);
+  padding: 8px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.drive-pick__row > svg {
+  flex: none;
+  color: var(--ink-mid);
+}
+
+.drive-pick__row:disabled {
+  cursor: default;
+  color: var(--ink-dim);
+}
+
+.drive-pick__row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.drive-pick__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.drive-pick__meta {
+  flex: none;
+  font-size: var(--type-footnote);
+  line-height: var(--type-footnote-lh);
+  color: var(--ink-soft);
+}
+
+.drive-pick__empty {
+  margin: 0;
+  color: var(--ink-soft);
 }

@@ -13,8 +13,9 @@
  * provider was called) and the sheet shows that; otherwise it shows the hash
  * this device computed from the confirmed bytes, and says so.
  */
-import type { InboxOption } from "@klorn/contract";
+import type { DriveFileWire, InboxOption } from "@klorn/contract";
 import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
+import { useDriveFiles } from "../../api/queries-hub";
 import type { ReplyDraftResponse, SendMailResponse } from "../../api/wire";
 import { getServices } from "../../app/services";
 import type { MessageKey } from "../../i18n";
@@ -27,6 +28,7 @@ import { Sheet } from "../../ui/Sheet";
 import { SourceBadge } from "../../ui/SourceBadge";
 import { getDraft, NEW_DRAFT_KEY, removeDraft, replyDraftKey, saveDraft } from "./compose-drafts";
 import { useComposeV2 } from "./data";
+import { DrivePickerSheet, driveRefusal } from "./drive-picker";
 import {
   type AttachRefusal,
   acceptFiles,
@@ -434,6 +436,7 @@ export function ComposerSheet({
   const [attaching, setAttaching] = useState(false);
   const [attachError, setAttachError] = useState<AttachRefusal | "read" | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const [driveOpen, setDriveOpen] = useState(false);
   // New-mail AI draft (COMPOSE_V2, stage 2b-4): drafts only, the user still
   // reviews, confirms and sends. `aiUndo` restores what the draft replaced.
   const aiId = useId();
@@ -472,6 +475,7 @@ export function ComposerSheet({
           : [],
       );
       setAttachError(null);
+      setDriveOpen(false);
       setFrom(
         mode.kind !== "new"
           ? mode.from
@@ -577,6 +581,34 @@ export function ComposerSheet({
         accepted.map((a, i) => pickFile(a.file, `${stamp}-${i}-${a.file.name}`)),
       );
       setFiles((prev) => [...prev, ...picked]);
+    } catch {
+      setAttachError("read");
+    } finally {
+      setAttaching(false);
+    }
+  };
+  // Klorn drive (stage 2b-3b): offered only where the drive answers. The bytes
+  // come over its signed link and are digested exactly like a device file.
+  const driveOn = useDriveFiles("", "KLORN", open && canAttach).data != null;
+  const pickDrive = async (item: DriveFileWire) => {
+    setDriveOpen(false);
+    const refusedUpFront = driveRefusal(files, item);
+    setAttachError(refusedUpFront);
+    if (refusedUpFront) return;
+    setAttaching(true);
+    try {
+      const blob = await getServices().ep.files.content(item.id);
+      const type = normalizeAttachmentType(item.mimeType ?? blob.type);
+      const picked = await pickFile(
+        new File([blob], item.name, { type }),
+        `${Date.now()}-drive-${item.id}`,
+      );
+      // The listed size is the drive's word; the caps hold on the bytes that came.
+      setFiles((prev) => {
+        const { refused } = acceptFiles(prev, [picked]);
+        setAttachError(refused);
+        return refused ? prev : [...prev, picked];
+      });
     } catch {
       setAttachError("read");
     } finally {
@@ -829,16 +861,29 @@ export function ComposerSheet({
           />
           {canAttach ? (
             <div className="composer__attach">
-              <button
-                type="button"
-                className="tone-chip composer__attach-btn"
-                disabled={attaching}
-                aria-busy={attaching || undefined}
-                onClick={() => fileInput.current?.click()}
-              >
-                <MailGlyph name="paperclip" size={16} />
-                {attaching ? t("mail.attach.reading") : t("mail.attach.add")}
-              </button>
+              <div className="composer__attach-row">
+                <button
+                  type="button"
+                  className="tone-chip composer__attach-btn"
+                  disabled={attaching}
+                  aria-busy={attaching || undefined}
+                  onClick={() => fileInput.current?.click()}
+                >
+                  <MailGlyph name="paperclip" size={16} />
+                  {attaching ? t("mail.attach.reading") : t("mail.attach.add")}
+                </button>
+                {driveOn ? (
+                  <button
+                    type="button"
+                    className="tone-chip composer__attach-btn"
+                    disabled={attaching}
+                    onClick={() => setDriveOpen(true)}
+                  >
+                    <MailGlyph name="folder" size={16} />
+                    {t("mail.attach.fromDrive")}
+                  </button>
+                ) : null}
+              </div>
               <input
                 ref={fileInput}
                 type="file"
@@ -919,7 +964,7 @@ export function ComposerSheet({
                       setAiOpen(true);
                     }}
                   >
-                    <span aria-hidden="true">✦</span>
+                    <MailGlyph name="compose" size={16} />
                     {t("mail.ai.open")}
                   </button>
                   {body.trim()
@@ -1050,6 +1095,14 @@ export function ComposerSheet({
           </button>
         </div>
       </Sheet>
+      {canAttach ? (
+        <DrivePickerSheet
+          open={open && driveOpen}
+          onClose={() => setDriveOpen(false)}
+          current={files}
+          onPick={(item) => void pickDrive(item)}
+        />
+      ) : null}
     </>
   );
 }
