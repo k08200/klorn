@@ -239,7 +239,6 @@
     "packages/web/src/components/commitment-card.tsx": 25,
     "packages/web/src/components/compose-modal.tsx": 15,
     "packages/web/src/components/confirm-dialog.tsx": 3,
-    "packages/web/src/components/event-draft-card.tsx": 7,
     "packages/web/src/components/feedback-policy-panel.tsx": 22,
     "packages/web/src/components/firewall-board.tsx": 34,
     "packages/web/src/components/generic-imap-accounts-section.tsx": 6,

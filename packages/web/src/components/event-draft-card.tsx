@@ -15,6 +15,7 @@ import { queryKeys } from "../lib/query-keys";
 import { captureClientError } from "../lib/sentry";
 import { useDisplayTimeZone } from "../lib/use-time-zone";
 import EventChangeCard, { type EventChangeDraft } from "./event-change-card";
+import Button from "./ui/button";
 
 /** A new event the assistant drafted (create_event). */
 export interface EventCreateDraft {
@@ -212,7 +213,7 @@ export function EventConfirmFrame({
   };
 
   return (
-    <div className="mt-2 rounded-card border border-line/70 bg-surface-panel p-3 text-role-body shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+    <div className="mt-2 rounded-card border border-hairline bg-surface-panel p-3 text-role-body shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
       <span className="inline-flex rounded-chip bg-accent/10 px-1.5 py-0.5 text-role-caption font-bold uppercase tracking-wide text-accent-deep ring-1 ring-inset ring-accent/20">
         {t("draft.title")}
       </span>
@@ -224,7 +225,7 @@ export function EventConfirmFrame({
           {savedNote && <p className="mt-0.5 text-role-caption text-ink-2">{savedNote}</p>}
         </div>
       ) : state === "paywalled" ? (
-        <p className="mt-2 text-ink-mid">
+        <p className="mt-2 text-ink-2">
           {t("draft.paywall")}{" "}
           <Link href="/billing" className="focus-ring text-accent-deep underline">
             {t("draft.seePlans")}
@@ -232,17 +233,18 @@ export function EventConfirmFrame({
         </p>
       ) : (
         <div className="mt-2 flex items-center gap-3">
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            size="lg"
             onClick={() => void run()}
-            disabled={state === "saving" || !canSave}
+            loading={state === "saving"}
+            disabled={!canSave}
             aria-describedby={!canSave && saveHint ? hintId : undefined}
-            className="focus-ring glow-primary ease-strong min-h-[44px] rounded-control bg-accent-solid px-4 text-role-label text-accent-solid-ink transition duration-150 hover:bg-accent-solid-hover active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
           >
             {state === "saving" ? t("draft.saving") : (saveLabel ?? t("draft.save"))}
-          </button>
+          </Button>
           {!canSave && saveHint && (
-            <p id={hintId} className="text-role-caption text-ink-mid">
+            <p id={hintId} className="text-role-caption text-ink-2">
               {saveHint}
             </p>
           )}
@@ -257,6 +259,40 @@ export function EventConfirmFrame({
   );
 }
 
+/**
+ * POST /api/calendar for a create card: what the card carries, and no
+ * CALENDAR_V2 field (calendarRef / timeZone / sendInvites) — one would reroute
+ * the save to the v2 composer path, which does not save a card once.
+ */
+export function createSaveBody(draft: EventCreateDraft): Record<string, unknown> {
+  return {
+    title: draft.title,
+    startTime: draft.startTime,
+    endTime: draft.endTime,
+    ...(draft.allDay === true ? { allDay: true } : {}),
+    ...(draft.reminderMinutes !== undefined ? { reminderMinutes: draft.reminderMinutes } : {}),
+    ...(draft.description ? { description: draft.description } : {}),
+    ...(draft.location ? { location: draft.location } : {}),
+    ...(draft.attendees?.length ? { attendees: draft.attendees } : {}),
+    ...(draft.draftId ? { draftId: draft.draftId } : {}),
+  };
+}
+
+/**
+ * The zone a timed card was meant in, when this device shows another one (the
+ * assistant resolved the times in the account's zone); null otherwise. An
+ * all-day card is a date in every zone, so it never names one.
+ */
+export function draftZoneLine(draft: EventCreateDraft, displayZone: string): string | null {
+  if (draft.allDay === true) return null;
+  return draft.timeZone && draft.timeZone !== displayZone ? draft.timeZone : null;
+}
+
+/** A stored card the API marked saved (`savedEventId`) reads Saved after a reload. */
+export function isSavedCard(draft: EventCreateDraft): boolean {
+  return typeof draft.savedEventId === "string";
+}
+
 export default function EventDraftCard({ draft }: { draft: EventDraft }) {
   if (isChangeDraft(draft)) return <EventChangeCard draft={draft} />;
   return <EventCreateCard draft={draft} />;
@@ -268,27 +304,13 @@ function EventCreateCard({ draft }: { draft: EventCreateDraft }) {
   const displayZone = useDisplayTimeZone();
   const allDay = draft.allDay === true;
   const allDayLabel = t("chat.eventDraft.allDay");
-  // The assistant resolved the times in the account's zone; when this device
-  // shows another one, say which zone the event was meant in.
-  const draftZone = draft.timeZone && draft.timeZone !== displayZone ? draft.timeZone : null;
+  const draftZone = draftZoneLine(draft, displayZone);
 
   const save = async (): Promise<EventSaveOutcome> => {
     const res = await fetch(`${API_BASE}/api/calendar`, {
       method: "POST",
       headers: authHeaders(),
-      // No CALENDAR_V2 fields (calendarRef / timeZone / sendInvites): they
-      // would reroute the save to the v2 composer path.
-      body: JSON.stringify({
-        title: draft.title,
-        startTime: draft.startTime,
-        endTime: draft.endTime,
-        ...(allDay ? { allDay: true } : {}),
-        ...(draft.reminderMinutes !== undefined ? { reminderMinutes: draft.reminderMinutes } : {}),
-        ...(draft.description ? { description: draft.description } : {}),
-        ...(draft.location ? { location: draft.location } : {}),
-        ...(draft.attendees?.length ? { attendees: draft.attendees } : {}),
-        ...(draft.draftId ? { draftId: draft.draftId } : {}),
-      }),
+      body: JSON.stringify(createSaveBody(draft)),
     });
 
     if (res.status === 402 || res.status === 403) return "paywalled";
@@ -302,12 +324,12 @@ function EventCreateCard({ draft }: { draft: EventCreateDraft }) {
   };
 
   return (
-    <EventConfirmFrame save={save} initiallySaved={typeof draft.savedEventId === "string"}>
+    <EventConfirmFrame save={save} initiallySaved={isSavedCard(draft)}>
       <p className="mt-1.5 font-medium text-ink">{draft.title}</p>
       <p className="mt-0.5 text-ink-2">
         {formatDraftRange(draft, displayZone, allDayLabel, locale)}
       </p>
-      {draftZone && !allDay && (
+      {draftZone && (
         <p className="mt-0.5 text-role-caption text-ink-2">
           {t("chat.eventDraft.inZone", {
             range: formatDraftRange(draft, draftZone, allDayLabel, locale),

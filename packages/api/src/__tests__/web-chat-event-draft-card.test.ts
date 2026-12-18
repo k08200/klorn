@@ -18,6 +18,9 @@ type Card = {
     locale?: string,
   ) => string;
   formatDraftReminder: (minutes: number, allDay: boolean, t: Translate) => string;
+  createSaveBody: (draft: Record<string, unknown>) => Record<string, unknown>;
+  draftZoneLine: (draft: Record<string, unknown>, displayZone: string) => string | null;
+  isSavedCard: (draft: Record<string, unknown>) => boolean;
 };
 const source = readFileSync(
   resolve(__dirname, "../../../web/src/components/event-draft-card.tsx"),
@@ -34,9 +37,10 @@ const compiled = ts
   .outputText.split("\n")
   .filter((line) => !/^import\s/.test(line))
   .join("\n");
-const { formatDraftRange, formatDraftReminder } = (await import(
-  /* @vite-ignore */ `data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`
-)) as Card;
+const { formatDraftRange, formatDraftReminder, createSaveBody, draftZoneLine, isSavedCard } =
+  (await import(
+    /* @vite-ignore */ `data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`
+  )) as Card;
 
 const LA = "America/Los_Angeles";
 const t = (key: string, vars?: Record<string, string>) =>
@@ -84,5 +88,82 @@ describe("formatDraftReminder", () => {
     expect(formatDraftReminder(1440, false, t)).toContain("chat.eventDraft.dayBefore");
     expect(formatDraftReminder(2880, false, t)).toContain('daysBefore{\\"n\\":\\"2\\"}');
     expect(formatDraftReminder(0, false, t)).toContain("atStart");
+  });
+});
+
+// S1.4 / S1.5: what Save posts, the zone line, and Saved after a reload.
+describe("createSaveBody", () => {
+  const card = {
+    title: "Rent",
+    startTime: "2027-06-01",
+    endTime: "2027-06-02",
+    allDay: true,
+    reminderMinutes: 900,
+    description: "Pay by noon",
+    draftId: "0b6e7d8a-1111-4c3b-9a55-2f1e0c9d7a10",
+    timeZone: "America/Los_Angeles",
+    savedEventId: "ev-1",
+  };
+
+  it("posts allDay, reminderMinutes, description and draftId", () => {
+    expect(createSaveBody(card)).toEqual({
+      title: "Rent",
+      startTime: "2027-06-01",
+      endTime: "2027-06-02",
+      allDay: true,
+      reminderMinutes: 900,
+      description: "Pay by noon",
+      draftId: "0b6e7d8a-1111-4c3b-9a55-2f1e0c9d7a10",
+    });
+  });
+
+  it("never posts a CALENDAR_V2 field or the card's saved state", () => {
+    const body = createSaveBody({ ...card, calendarRef: { id: "x" }, sendInvites: true });
+    for (const key of ["timeZone", "calendarRef", "sendInvites", "savedEventId", "savedAt"]) {
+      expect(body).not.toHaveProperty(key);
+    }
+  });
+
+  it("keeps a 0-minute reminder and leaves out empty optional fields", () => {
+    const body = createSaveBody({
+      title: "Team sync",
+      startTime: "2027-03-01T17:00:00.000Z",
+      endTime: "2027-03-01T17:30:00.000Z",
+      reminderMinutes: 0,
+      attendees: [],
+      location: "",
+    });
+    expect(body).toEqual({
+      title: "Team sync",
+      startTime: "2027-03-01T17:00:00.000Z",
+      endTime: "2027-03-01T17:30:00.000Z",
+      reminderMinutes: 0,
+    });
+  });
+});
+
+describe("draftZoneLine", () => {
+  const timed = {
+    title: "Team sync",
+    startTime: "2027-03-01T09:00:00-08:00",
+    endTime: "2027-03-01T09:30:00-08:00",
+    timeZone: "America/Los_Angeles",
+  };
+
+  it("names the card's zone only when this device shows another", () => {
+    expect(draftZoneLine(timed, "Asia/Seoul")).toBe("America/Los_Angeles");
+    expect(draftZoneLine(timed, "America/Los_Angeles")).toBeNull();
+    expect(draftZoneLine({ ...timed, timeZone: undefined }, "Asia/Seoul")).toBeNull();
+  });
+
+  it("never names a zone for an all-day card", () => {
+    expect(draftZoneLine({ ...timed, allDay: true }, "Asia/Seoul")).toBeNull();
+  });
+});
+
+describe("isSavedCard", () => {
+  it("reads a card the API marked saved as Saved after a reload", () => {
+    expect(isSavedCard({ title: "Rent", savedEventId: "ev-1" })).toBe(true);
+    expect(isSavedCard({ title: "Rent" })).toBe(false);
   });
 });
