@@ -8,6 +8,7 @@ import { startBackgroundAgent } from "./background.js";
 import { ADVERTISED_PRO_PRICE_WEB } from "./billing/advertised-price.js";
 import { checkPaddlePriceMatchesAdvertised } from "./billing/paddle-price-check.js";
 import { checkTeamPaddlePrices } from "./billing/paddle-team-price-check.js";
+import { bootSchedulerDelayMs } from "./boot-stagger.js";
 import { makeCorsOriginCallback } from "./cors-origin.js";
 import { prisma } from "./db.js";
 import { withDbRetry } from "./db-retry.js";
@@ -342,286 +343,299 @@ try {
     "DUE_DIGEST",
   ]);
 
-  // Start autonomous background agent
-  if (!BG_DISABLED) startBackgroundAgent();
+  // Background schedulers start 30–45 s after listen, once
+  // the previous instance of a deploy has stopped and released its pool
+  // (boot-stagger.ts). Each scheduler keeps its own interval.
+  const bootDelayMs = bootSchedulerDelayMs();
+  console.log(`[STARTUP] background schedulers start in ${Math.round(bootDelayMs / 1000)}s`);
+  setTimeout(() => {
+    // Start autonomous background agent
+    if (!BG_DISABLED) startBackgroundAgent();
 
-  if (!BG_DISABLED) {
-    void import("./mail/mail-action-drain.js")
-      .then(({ startMailActionRecovery }) => startMailActionRecovery())
+    if (!BG_DISABLED) {
+      void import("./mail/mail-action-drain.js")
+        .then(({ startMailActionRecovery }) => startMailActionRecovery())
+        .catch((err) => {
+          logDbFailure("[MAIL-ACTIONS] Could not start recovery", err);
+          captureDbFailure("[MAIL-ACTIONS] Could not start recovery", err, {
+            tags: { context: "startup:mail-action-recovery" },
+          });
+        });
+    }
+
+    // Start reminder notification scheduler
+    if (!BG_DISABLED) {
+      import("./pim/reminder-scheduler.js")
+        .then(({ startReminderScheduler }) => {
+          startReminderScheduler();
+        })
+        .catch((err) => {
+          logDbFailure("[STARTUP] reminder-scheduler failed to start", err, { level: "error" });
+          captureDbFailure("[STARTUP] reminder-scheduler failed to start", err, {
+            tags: { context: "startup:reminder-scheduler" },
+          });
+        });
+    }
+
+    // Start automation scheduler (daily briefing, email classify)
+    if (!BG_DISABLED) {
+      import("./automation-scheduler.js")
+        .then(({ startAutomationScheduler }) => {
+          startAutomationScheduler();
+        })
+        .catch((err) => {
+          logDbFailure("[STARTUP] automation-scheduler failed to start", err, { level: "error" });
+          captureDbFailure("[STARTUP] automation-scheduler failed to start", err, {
+            tags: { context: "startup:automation-scheduler" },
+          });
+        });
+    }
+
+    // One-shot: retire the AttentionItems the removed GitHub integration left
+    // behind. Idempotent — a no-op on every boot after the first.
+    void import("./judge/github-legacy-cleanup.js")
+      .then(({ purgeLegacyGitHubAttention }) => purgeLegacyGitHubAttention())
       .catch((err) => {
-        logDbFailure("[MAIL-ACTIONS] Could not start recovery", err);
-        captureDbFailure("[MAIL-ACTIONS] Could not start recovery", err, {
-          tags: { context: "startup:mail-action-recovery" },
+        logDbFailure("[STARTUP] github legacy purge failed", err, { level: "error" });
+        captureDbFailure("[STARTUP] github legacy purge failed", err, {
+          tags: { context: "startup:github-purge" },
         });
       });
-  }
 
-  // Start reminder notification scheduler
-  if (!BG_DISABLED) {
-    import("./pim/reminder-scheduler.js")
-      .then(({ startReminderScheduler }) => {
-        startReminderScheduler();
+    // Start IMAP polling scheduler (5min interval per connected user; covers
+    // every enabled app-password provider — Naver always, iCloud behind flag)
+    if (!BG_DISABLED) {
+      import("./mail/imap-scheduler.js")
+        .then(({ startImapScheduler }) => {
+          startImapScheduler();
+        })
+        .catch((err) => {
+          logDbFailure("[STARTUP] imap-scheduler failed to start", err, { level: "error" });
+          captureDbFailure("[STARTUP] imap-scheduler failed to start", err, {
+            tags: { context: "startup:imap-scheduler" },
+          });
+        });
+    }
+
+    // Start Outlook polling scheduler (flag-gated per tick; dark while
+    // OUTLOOK_INBOX_ENABLED is off)
+    if (!BG_DISABLED) {
+      import("./mail/outlook-scheduler.js")
+        .then(({ startOutlookScheduler }) => {
+          startOutlookScheduler();
+        })
+        .catch((err) => {
+          logDbFailure("[STARTUP] outlook-scheduler failed to start", err, { level: "error" });
+          captureDbFailure("[STARTUP] outlook-scheduler failed to start", err, {
+            tags: { context: "startup:outlook-scheduler" },
+          });
+        });
+    }
+
+    // Start autonomous LLM reasoning agent
+    if (!BG_DISABLED) {
+      import("./agentcore/autonomous-agent-scheduler.js")
+        .then(({ startAutonomousAgent }) => {
+          startAutonomousAgent();
+        })
+        .catch((err) => {
+          logDbFailure("[STARTUP] autonomous-agent failed to start", err, { level: "error" });
+          captureDbFailure("[STARTUP] autonomous-agent failed to start", err, {
+            tags: { context: "startup:autonomous-agent" },
+          });
+        });
+    }
+
+    // Start pattern learner (6-hour cycle for learning user behavior patterns)
+    if (!BG_DISABLED) {
+      import("./learning/pattern-learner.js")
+        .then(({ startPatternLearner }) => {
+          startPatternLearner();
+        })
+        .catch((_err) => {});
+    }
+
+    // Start log retention sweep (6h cycle; no-op + disabled heartbeat report
+    // unless LOG_RETENTION_ENABLED is set)
+    if (!BG_DISABLED) {
+      import("./log-retention.js")
+        .then(({ startLogRetentionScheduler }) => {
+          startLogRetentionScheduler();
+        })
+        .catch((err) => {
+          logDbFailure("[STARTUP] log-retention failed to start", err, { level: "error" });
+          captureDbFailure("[STARTUP] log-retention failed to start", err, {
+            tags: { context: "startup:log-retention" },
+          });
+        });
+    }
+
+    // Clear stored HTML bodies past their window (6h cycle; no-op + disabled
+    // heartbeat report unless HTML_BODY_PRUNE_ENABLED is set). Separate from the
+    // log retention sweep above: that one DELETES rows from log tables, this one
+    // clears one column on mail the user still has (mail/html-body-prune.ts).
+    if (!BG_DISABLED) {
+      import("./mail/html-body-prune.js")
+        .then(({ startHtmlBodyPruneScheduler }) => {
+          startHtmlBodyPruneScheduler();
+        })
+        .catch((err) => {
+          logDbFailure("[STARTUP] html-body-prune failed to start", err, { level: "error" });
+          captureDbFailure("[STARTUP] html-body-prune failed to start", err, {
+            tags: { context: "startup:html-body-prune" },
+          });
+        });
+    }
+
+    // Organization audit log retention (daily, under the "org-audit-retention"
+    // scheduler lease). Not behind TEAMS_ENABLED: rows written while Teams was
+    // open must still age out (org/audit-retention.ts).
+    if (!BG_DISABLED) {
+      import("./org/audit-retention.js")
+        .then(({ startOrgAuditRetentionScheduler }) => {
+          startOrgAuditRetentionScheduler();
+        })
+        .catch((err) => {
+          logDbFailure("[STARTUP] org-audit-retention failed to start", err, { level: "error" });
+          captureDbFailure("[STARTUP] org-audit-retention failed to start", err, {
+            tags: { context: "startup:org-audit-retention" },
+          });
+        });
+    }
+
+    // Slack v1 (docs/providers/slack.md). Started even under
+    // BACKGROUND_AGENTS_DISABLED: the webhook keeps storing while the brake is on,
+    // so the 7-day text purge must keep running; the judge pass inside it
+    // (slack/judge-sweep.ts) stands down while the brake is set.
+    import("./slack/scheduler.js")
+      .then(({ startSlackScheduler }) => {
+        startSlackScheduler();
       })
       .catch((err) => {
-        logDbFailure("[STARTUP] reminder-scheduler failed to start", err, { level: "error" });
-        captureDbFailure("[STARTUP] reminder-scheduler failed to start", err, {
-          tags: { context: "startup:reminder-scheduler" },
+        logDbFailure("[STARTUP] slack scheduler failed to start", err, { level: "error" });
+        captureDbFailure("[STARTUP] slack scheduler failed to start", err, {
+          tags: { context: "startup:slack" },
         });
       });
-  }
 
-  // Start automation scheduler (daily briefing, email classify)
-  if (!BG_DISABLED) {
-    import("./automation-scheduler.js")
-      .then(({ startAutomationScheduler }) => {
-        startAutomationScheduler();
+    // KakaoTalk import v1 (docs/providers/kakaotalk-import.md). Started even under
+    // BACKGROUND_AGENTS_DISABLED: uploaded chat text must keep expiring after 7
+    // days; the processing pass inside it (kakao-import/process.ts) stands down
+    // while the brake is set.
+    import("./kakao-import/scheduler.js")
+      .then(({ startKakaoImportScheduler }) => {
+        startKakaoImportScheduler();
       })
       .catch((err) => {
-        logDbFailure("[STARTUP] automation-scheduler failed to start", err, { level: "error" });
-        captureDbFailure("[STARTUP] automation-scheduler failed to start", err, {
-          tags: { context: "startup:automation-scheduler" },
+        logDbFailure("[STARTUP] kakao-import scheduler failed to start", err, { level: "error" });
+        captureDbFailure("[STARTUP] kakao-import scheduler failed to start", err, {
+          tags: { context: "startup:kakao-import" },
         });
       });
-  }
 
-  // One-shot: retire the AttentionItems the removed GitHub integration left
-  // behind. Idempotent — a no-op on every boot after the first.
-  void import("./judge/github-legacy-cleanup.js")
-    .then(({ purgeLegacyGitHubAttention }) => purgeLegacyGitHubAttention())
-    .catch((err) => {
-      logDbFailure("[STARTUP] github legacy purge failed", err, { level: "error" });
-      captureDbFailure("[STARTUP] github legacy purge failed", err, {
-        tags: { context: "startup:github-purge" },
-      });
-    });
+    // Pending account purges in object storage (step D3; hourly). While
+    // OBJECT_STORAGE_ENABLED is off a tick runs no purge and only counts pending
+    // records, to report them once.
+    if (!BG_DISABLED) {
+      import("./storage/purge-sweep.js")
+        .then(({ startStoragePurgeScheduler }) => {
+          startStoragePurgeScheduler();
+        })
+        .catch((err) => {
+          logDbFailure("[STARTUP] storage-purge sweep failed to start", err, { level: "error" });
+          captureDbFailure("[STARTUP] storage-purge sweep failed to start", err, {
+            tags: { context: "startup:storage-purge" },
+          });
+        });
+    }
 
-  // Start IMAP polling scheduler (5min interval per connected user; covers
-  // every enabled app-password provider — Naver always, iCloud behind flag)
-  if (!BG_DISABLED) {
-    import("./mail/imap-scheduler.js")
-      .then(({ startImapScheduler }) => {
-        startImapScheduler();
+    // The data-wipe fence's snapshot of recent wipes (every 30 s), which the
+    // write check reads instead of the database. Always on: the check runs on
+    // every fenced write, background agents or not.
+    import("./privacy/data-wipe-fence.js")
+      .then(({ startDataWipeRefresh }) => {
+        startDataWipeRefresh();
       })
       .catch((err) => {
-        logDbFailure("[STARTUP] imap-scheduler failed to start", err, { level: "error" });
-        captureDbFailure("[STARTUP] imap-scheduler failed to start", err, {
-          tags: { context: "startup:imap-scheduler" },
+        logDbFailure("[STARTUP] data-wipe snapshot refresh failed to start", err, {
+          level: "error",
+        });
+        captureDbFailure("[STARTUP] data-wipe snapshot refresh failed to start", err, {
+          tags: { context: "startup:data-wipe-refresh" },
         });
       });
-  }
 
-  // Start Outlook polling scheduler (flag-gated per tick; dark while
-  // OUTLOOK_INBOX_ENABLED is off)
-  if (!BG_DISABLED) {
-    import("./mail/outlook-scheduler.js")
-      .then(({ startOutlookScheduler }) => {
-        startOutlookScheduler();
-      })
+    // Primary grants' Google addresses, for the revoke's shared-grant check
+    // (every 6 hours); see auth/google-address-backfill.ts.
+    if (!BG_DISABLED) {
+      import("./auth/google-address-backfill.js")
+        .then(({ startGoogleAddressBackfill }) => {
+          startGoogleAddressBackfill();
+        })
+        .catch((err) => {
+          logDbFailure("[STARTUP] Google address backfill failed to start", err, {
+            level: "error",
+          });
+          captureDbFailure("[STARTUP] Google address backfill failed to start", err, {
+            tags: { context: "startup:google-address-backfill" },
+          });
+        });
+    }
+
+    // Data wipes whose purge did not commit (every 10 minutes); see
+    // privacy/data-wipe-sweep.ts.
+    if (!BG_DISABLED) {
+      import("./privacy/data-wipe-sweep.js")
+        .then(({ startDataWipeSweep }) => {
+          startDataWipeSweep();
+        })
+        .catch((err) => {
+          logDbFailure("[STARTUP] data-wipe sweep failed to start", err, { level: "error" });
+          captureDbFailure("[STARTUP] data-wipe sweep failed to start", err, {
+            tags: { context: "startup:data-wipe" },
+          });
+        });
+    }
+
+    // Drive file summaries (step D4; every 5 minutes). While DRIVE_SUMMARIES_ENABLED
+    // or DRIVE_ENABLED is off a sweep reads nothing and runs nothing.
+    if (!BG_DISABLED) {
+      import("./drive/summary-job.js")
+        .then(({ startDriveSummaryScheduler }) => {
+          startDriveSummaryScheduler();
+        })
+        .catch((err) => {
+          logDbFailure("[STARTUP] drive-summary job failed to start", err, { level: "error" });
+          captureDbFailure("[STARTUP] drive-summary job failed to start", err, {
+            tags: { context: "startup:drive-summary" },
+          });
+        });
+    }
+
+    // Google Drive metadata refresh (step D5d; hourly). While DRIVE_ENABLED or
+    // GOOGLE_DRIVE_ENABLED is off a sweep reads nothing and calls nothing.
+    if (!BG_DISABLED) {
+      import("./drive/google-drive-refresh-job.js")
+        .then(({ startDriveGoogleRefreshScheduler }) => {
+          startDriveGoogleRefreshScheduler();
+        })
+        .catch((err) => {
+          logDbFailure("[STARTUP] drive-google-refresh job failed to start", err, {
+            level: "error",
+          });
+          captureDbFailure("[STARTUP] drive-google-refresh job failed to start", err, {
+            tags: { context: "startup:drive-google-refresh" },
+          });
+        });
+    }
+
+    // Hourly sent/received byte counts (EGRESS_METER_ENABLED, default OFF).
+    import("./ops/egress-meter.js")
+      .then(({ startEgressMeter }) => startEgressMeter())
       .catch((err) => {
-        logDbFailure("[STARTUP] outlook-scheduler failed to start", err, { level: "error" });
-        captureDbFailure("[STARTUP] outlook-scheduler failed to start", err, {
-          tags: { context: "startup:outlook-scheduler" },
-        });
+        logDbFailure("[STARTUP] egress meter failed to start", err);
       });
-  }
-
-  // Start autonomous LLM reasoning agent
-  if (!BG_DISABLED) {
-    import("./agentcore/autonomous-agent-scheduler.js")
-      .then(({ startAutonomousAgent }) => {
-        startAutonomousAgent();
-      })
-      .catch((err) => {
-        logDbFailure("[STARTUP] autonomous-agent failed to start", err, { level: "error" });
-        captureDbFailure("[STARTUP] autonomous-agent failed to start", err, {
-          tags: { context: "startup:autonomous-agent" },
-        });
-      });
-  }
-
-  // Start pattern learner (6-hour cycle for learning user behavior patterns)
-  if (!BG_DISABLED) {
-    import("./learning/pattern-learner.js")
-      .then(({ startPatternLearner }) => {
-        startPatternLearner();
-      })
-      .catch((_err) => {});
-  }
-
-  // Start log retention sweep (6h cycle; no-op + disabled heartbeat report
-  // unless LOG_RETENTION_ENABLED is set)
-  if (!BG_DISABLED) {
-    import("./log-retention.js")
-      .then(({ startLogRetentionScheduler }) => {
-        startLogRetentionScheduler();
-      })
-      .catch((err) => {
-        logDbFailure("[STARTUP] log-retention failed to start", err, { level: "error" });
-        captureDbFailure("[STARTUP] log-retention failed to start", err, {
-          tags: { context: "startup:log-retention" },
-        });
-      });
-  }
-
-  // Clear stored HTML bodies past their window (6h cycle; no-op + disabled
-  // heartbeat report unless HTML_BODY_PRUNE_ENABLED is set). Separate from the
-  // log retention sweep above: that one DELETES rows from log tables, this one
-  // clears one column on mail the user still has (mail/html-body-prune.ts).
-  if (!BG_DISABLED) {
-    import("./mail/html-body-prune.js")
-      .then(({ startHtmlBodyPruneScheduler }) => {
-        startHtmlBodyPruneScheduler();
-      })
-      .catch((err) => {
-        logDbFailure("[STARTUP] html-body-prune failed to start", err, { level: "error" });
-        captureDbFailure("[STARTUP] html-body-prune failed to start", err, {
-          tags: { context: "startup:html-body-prune" },
-        });
-      });
-  }
-
-  // Organization audit log retention (daily, under the "org-audit-retention"
-  // scheduler lease). Not behind TEAMS_ENABLED: rows written while Teams was
-  // open must still age out (org/audit-retention.ts).
-  if (!BG_DISABLED) {
-    import("./org/audit-retention.js")
-      .then(({ startOrgAuditRetentionScheduler }) => {
-        startOrgAuditRetentionScheduler();
-      })
-      .catch((err) => {
-        logDbFailure("[STARTUP] org-audit-retention failed to start", err, { level: "error" });
-        captureDbFailure("[STARTUP] org-audit-retention failed to start", err, {
-          tags: { context: "startup:org-audit-retention" },
-        });
-      });
-  }
-
-  // Slack v1 (docs/providers/slack.md). Started even under
-  // BACKGROUND_AGENTS_DISABLED: the webhook keeps storing while the brake is on,
-  // so the 7-day text purge must keep running; the judge pass inside it
-  // (slack/judge-sweep.ts) stands down while the brake is set.
-  import("./slack/scheduler.js")
-    .then(({ startSlackScheduler }) => {
-      startSlackScheduler();
-    })
-    .catch((err) => {
-      logDbFailure("[STARTUP] slack scheduler failed to start", err, { level: "error" });
-      captureDbFailure("[STARTUP] slack scheduler failed to start", err, {
-        tags: { context: "startup:slack" },
-      });
-    });
-
-  // KakaoTalk import v1 (docs/providers/kakaotalk-import.md). Started even under
-  // BACKGROUND_AGENTS_DISABLED: uploaded chat text must keep expiring after 7
-  // days; the processing pass inside it (kakao-import/process.ts) stands down
-  // while the brake is set.
-  import("./kakao-import/scheduler.js")
-    .then(({ startKakaoImportScheduler }) => {
-      startKakaoImportScheduler();
-    })
-    .catch((err) => {
-      logDbFailure("[STARTUP] kakao-import scheduler failed to start", err, { level: "error" });
-      captureDbFailure("[STARTUP] kakao-import scheduler failed to start", err, {
-        tags: { context: "startup:kakao-import" },
-      });
-    });
-
-  // Pending account purges in object storage (step D3; hourly). While
-  // OBJECT_STORAGE_ENABLED is off a tick runs no purge and only counts pending
-  // records, to report them once.
-  if (!BG_DISABLED) {
-    import("./storage/purge-sweep.js")
-      .then(({ startStoragePurgeScheduler }) => {
-        startStoragePurgeScheduler();
-      })
-      .catch((err) => {
-        logDbFailure("[STARTUP] storage-purge sweep failed to start", err, { level: "error" });
-        captureDbFailure("[STARTUP] storage-purge sweep failed to start", err, {
-          tags: { context: "startup:storage-purge" },
-        });
-      });
-  }
-
-  // The data-wipe fence's snapshot of recent wipes (every 30 s), which the
-  // write check reads instead of the database. Always on: the check runs on
-  // every fenced write, background agents or not.
-  import("./privacy/data-wipe-fence.js")
-    .then(({ startDataWipeRefresh }) => {
-      startDataWipeRefresh();
-    })
-    .catch((err) => {
-      logDbFailure("[STARTUP] data-wipe snapshot refresh failed to start", err, { level: "error" });
-      captureDbFailure("[STARTUP] data-wipe snapshot refresh failed to start", err, {
-        tags: { context: "startup:data-wipe-refresh" },
-      });
-    });
-
-  // Primary grants' Google addresses, for the revoke's shared-grant check
-  // (every 6 hours); see auth/google-address-backfill.ts.
-  if (!BG_DISABLED) {
-    import("./auth/google-address-backfill.js")
-      .then(({ startGoogleAddressBackfill }) => {
-        startGoogleAddressBackfill();
-      })
-      .catch((err) => {
-        logDbFailure("[STARTUP] Google address backfill failed to start", err, { level: "error" });
-        captureDbFailure("[STARTUP] Google address backfill failed to start", err, {
-          tags: { context: "startup:google-address-backfill" },
-        });
-      });
-  }
-
-  // Data wipes whose purge did not commit (every 10 minutes); see
-  // privacy/data-wipe-sweep.ts.
-  if (!BG_DISABLED) {
-    import("./privacy/data-wipe-sweep.js")
-      .then(({ startDataWipeSweep }) => {
-        startDataWipeSweep();
-      })
-      .catch((err) => {
-        logDbFailure("[STARTUP] data-wipe sweep failed to start", err, { level: "error" });
-        captureDbFailure("[STARTUP] data-wipe sweep failed to start", err, {
-          tags: { context: "startup:data-wipe" },
-        });
-      });
-  }
-
-  // Drive file summaries (step D4; every 5 minutes). While DRIVE_SUMMARIES_ENABLED
-  // or DRIVE_ENABLED is off a sweep reads nothing and runs nothing.
-  if (!BG_DISABLED) {
-    import("./drive/summary-job.js")
-      .then(({ startDriveSummaryScheduler }) => {
-        startDriveSummaryScheduler();
-      })
-      .catch((err) => {
-        logDbFailure("[STARTUP] drive-summary job failed to start", err, { level: "error" });
-        captureDbFailure("[STARTUP] drive-summary job failed to start", err, {
-          tags: { context: "startup:drive-summary" },
-        });
-      });
-  }
-
-  // Google Drive metadata refresh (step D5d; hourly). While DRIVE_ENABLED or
-  // GOOGLE_DRIVE_ENABLED is off a sweep reads nothing and calls nothing.
-  if (!BG_DISABLED) {
-    import("./drive/google-drive-refresh-job.js")
-      .then(({ startDriveGoogleRefreshScheduler }) => {
-        startDriveGoogleRefreshScheduler();
-      })
-      .catch((err) => {
-        logDbFailure("[STARTUP] drive-google-refresh job failed to start", err, { level: "error" });
-        captureDbFailure("[STARTUP] drive-google-refresh job failed to start", err, {
-          tags: { context: "startup:drive-google-refresh" },
-        });
-      });
-  }
-
-  // Hourly sent/received byte counts (EGRESS_METER_ENABLED, default OFF).
-  import("./ops/egress-meter.js")
-    .then(({ startEgressMeter }) => startEgressMeter())
-    .catch((err) => {
-      logDbFailure("[STARTUP] egress meter failed to start", err);
-    });
+  }, bootDelayMs);
 
   // Self-ping to prevent Render free tier from sleeping after 15 min inactivity
   const RENDER_URL = process.env.RENDER_EXTERNAL_URL;
