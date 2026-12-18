@@ -48,6 +48,11 @@ describe("boot scheduler delay", () => {
     }
     // User-sent mail held at restart is not a background loop: it leaves at once.
     expect(INDEX.indexOf("startSendQueue();")).toBeLessThan(timer);
+    // The data-wipe fence refresh is a safety control on every fenced write: it
+    // starts at listen, never in the boot timer.
+    expect(INDEX.indexOf("startDataWipeRefresh();")).toBeGreaterThan(-1);
+    expect(INDEX.indexOf("startDataWipeRefresh();")).toBeLessThan(timer);
+    expect(delayed).not.toContain("startDataWipeRefresh");
   });
 });
 

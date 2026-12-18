@@ -343,6 +343,25 @@ try {
     "DUE_DIGEST",
   ]);
 
+  // The data-wipe fence's snapshot of recent wipes (every 30 s), which the
+  // write check reads instead of the database. Always on: the check runs on
+  // every fenced write, background agents or not. It starts at listen, NOT in
+  // the boot timer below: it is a safety control, one small read every 30 s,
+  // and an empty snapshot for 30–45 s would leave the first fenced writes to
+  // the stale-refresh fallback and the DB trigger alone.
+  import("./privacy/data-wipe-fence.js")
+    .then(({ startDataWipeRefresh }) => {
+      startDataWipeRefresh();
+    })
+    .catch((err) => {
+      logDbFailure("[STARTUP] data-wipe snapshot refresh failed to start", err, {
+        level: "error",
+      });
+      captureDbFailure("[STARTUP] data-wipe snapshot refresh failed to start", err, {
+        tags: { context: "startup:data-wipe-refresh" },
+      });
+    });
+
   // Background schedulers start 30–45 s after listen, once
   // the previous instance of a deploy has stopped and released its pool
   // (boot-stagger.ts). Each scheduler keeps its own interval.
@@ -548,22 +567,6 @@ try {
           });
         });
     }
-
-    // The data-wipe fence's snapshot of recent wipes (every 30 s), which the
-    // write check reads instead of the database. Always on: the check runs on
-    // every fenced write, background agents or not.
-    import("./privacy/data-wipe-fence.js")
-      .then(({ startDataWipeRefresh }) => {
-        startDataWipeRefresh();
-      })
-      .catch((err) => {
-        logDbFailure("[STARTUP] data-wipe snapshot refresh failed to start", err, {
-          level: "error",
-        });
-        captureDbFailure("[STARTUP] data-wipe snapshot refresh failed to start", err, {
-          tags: { context: "startup:data-wipe-refresh" },
-        });
-      });
 
     // Primary grants' Google addresses, for the revoke's shared-grant check
     // (every 6 hours); see auth/google-address-backfill.ts.
