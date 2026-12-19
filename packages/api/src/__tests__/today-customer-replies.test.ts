@@ -1442,3 +1442,41 @@ describe("today's customer replies and Gmail reconciliation", () => {
     );
   });
 });
+
+describe("the customer mail page query and bulk mail", () => {
+  type Clause = { OR?: Array<Record<string, unknown>> };
+  const headers = [null, "", "x@example.com"];
+  const cases = headers.flatMap((mailto) => headers.map((url) => ({ mailto, url })));
+
+  it.each(cases)("leaves out exactly what the code drops (mailto $mailto, url $url)", async ({
+    mailto,
+    url,
+  }) => {
+    const source = { ...row, listUnsubscribeMailto: mailto, listUnsubscribeUrl: url };
+    mailbox([source]);
+    const response = await todayCustomerReplies("user", today);
+    const keptByCode = response.replies.length === 1;
+
+    const where = mocks.findRows.mock.calls[0]?.[0].where as { AND: Clause[] };
+    const bulk = where.AND.filter(({ OR }) =>
+      OR?.some((c) => "listUnsubscribeMailto" in c || "listUnsubscribeUrl" in c),
+    );
+    expect(bulk).toHaveLength(2);
+    const keptByQuery = bulk.every(({ OR }) =>
+      OR?.some((c) =>
+        Object.entries(c).every(([k, v]) => (source as Record<string, unknown>)[k] === v),
+      ),
+    );
+    expect(keptByQuery).toBe(keptByCode);
+    expect(keptByCode).toBe(!mailto && !url);
+  });
+
+  it("still reads one row past the page of 25, and logs only a count of thread reads", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    mailbox([row]);
+    await todayCustomerReplies("user", today);
+    expect(mocks.findRows.mock.calls[0]?.[0].take).toBe(26);
+    expect(log).toHaveBeenCalledWith("[customer-replies] gmail thread reads=1 max=25");
+    log.mockRestore();
+  });
+});
