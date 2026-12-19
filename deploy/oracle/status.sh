@@ -40,6 +40,12 @@ echo "== Release"
 grep -E '^(API_IMAGE_TAG|AUTO_UPDATE|API_DOMAINS)=' .env 2>/dev/null | sed 's/^/   /'
 tail -n 3 releases.log 2>/dev/null | sed 's/^/   /'
 
+if [ -f api.soak.env ]; then
+  echo "   mode: TEST (api.soak.env present: schedulers off, 2 database connections)"
+else
+  echo "   mode: LIVE (schedulers on)"
+fi
+
 echo "== Containers"
 docker compose ps --format '   {{.Service}}: {{.State}} {{.Health}} ({{.Image}})'
 

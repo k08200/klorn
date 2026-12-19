@@ -139,6 +139,11 @@ jobs:
           # The VM is a 2 GB instance: record what the idle API uses.
           docker stats --no-stream --format 'memory after boot: {{.Name}} {{.MemUsage}}' boot-api
 
+      # import-env.py copies Render's environment onto the VM. A fake Render API
+      # and made-up values; the image built above reports what reached it.
+      - name: Test the environment import
+        run: python3 deploy/oracle/test-import-env.py --image "$LOCAL_TAG"
+
       - name: Container logs
         if: always()
         run: docker logs boot-api 2>&1 | tail -150 || true
