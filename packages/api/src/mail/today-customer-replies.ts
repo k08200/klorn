@@ -65,6 +65,23 @@ const quoteMatches = ["body", "snippet", "subject"].map((field) => ({
 
 const EXCLUDED_LABELS = ["SENT", "DRAFT", "SPAM", "TRASH"];
 
+/** Mail with an unsubscribe header is bulk mail, never a customer request. */
+const isBulkMail = (row: {
+  listUnsubscribeMailto: string | null;
+  listUnsubscribeUrl: string | null;
+}) => Boolean(row.listUnsubscribeMailto || row.listUnsubscribeUrl);
+
+/**
+ * The same rule as isBulkMail (null and "" both mean no header), for the page
+ * query: bulk mail is left out before the keyword match reads its body. In the
+ * largest mailbox that is 4 of 5 rows, and reading their bodies is what made
+ * the query slow.
+ */
+const NOT_BULK_MAIL = [
+  { OR: [{ listUnsubscribeMailto: null }, { listUnsubscribeMailto: "" }] },
+  { OR: [{ listUnsubscribeUrl: null }, { listUnsubscribeUrl: "" }] },
+];
+
 const address = (value: string) => extractEmailAddress(value).toLowerCase();
 const headers = (mail: gmail_v1.Schema$Message | undefined, name: string) =>
   mail?.payload?.headers?.find((header) => header.name?.toLowerCase() === name)?.value ?? "";
@@ -174,6 +191,7 @@ async function listCustomerMail(userId: string, cursor?: string) {
       gmailCustomerReplyVerifiedAt: null,
       NOT: { labels: { hasSome: EXCLUDED_LABELS } },
       AND: [
+        ...NOT_BULK_MAIL,
         { OR: inboxes },
         {
           OR: [
@@ -224,7 +242,7 @@ interface RequestRow {
  * tracked request. Undated quote requests never come from promotions.
  */
 function readRequest(row: RequestRow, byLabel: ReadonlyMap<string, string>, timeZone: string) {
-  if (!row.threadId || row.listUnsubscribeMailto || row.listUnsubscribeUrl) return null;
+  if (!row.threadId || isBulkMail(row)) return null;
   if (row.labels.some((label) => EXCLUDED_LABELS.includes(label))) return null;
   const identity = replySender(row, byLabel);
   if (!identity) return null;
@@ -540,6 +558,10 @@ export async function todayCustomerReplies(
 ): Promise<CustomerRepliesResponse> {
   const timeZone = await getUserTimeZone(userId);
   const { threads, nextCursor } = await findThreads(userId, timeZone, now, cursor);
+  // Watched for a week after bulk mail left the page query (2026-12-19): pages
+  // now fill with real candidates, so one may read more threads than before. At
+  // most PAGE_SIZE, as before. A count only, no user or mail data.
+  console.log(`[customer-replies] gmail thread reads=${threads.length} max=${PAGE_SIZE}`);
   const concurrency = new Semaphore(5);
   const mailboxAuth = new Map<string | null, ReturnType<typeof resolveMailClient>>();
   // The default path keeps its two-argument call; the read-only path must not
