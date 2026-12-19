@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>数据处理与子处理者 — Klorn</title>
-<meta name="description" content="如何获取 DPA，以及托管服务中可能接触数据的全部子处理者——Google、Render、Cloudflare、Anthropic、Paddle 和 Apple。">
+<meta name="description" content="如何获取 DPA，以及托管服务中可能接触数据的全部子处理者——Google、Oracle、Render、Cloudflare、Anthropic、Paddle 和 Apple。">
 <meta property="og:title" content="数据处理与子处理者 — Klorn">
-<meta property="og:description" content="如何获取 DPA，以及托管服务中可能接触数据的全部子处理者——Google、Render、Cloudflare、Anthropic、Paddle 和 Apple。">
+<meta property="og:description" content="如何获取 DPA，以及托管服务中可能接触数据的全部子处理者——Google、Oracle、Render、Cloudflare、Anthropic、Paddle 和 Apple。">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://klorn.ai/zh/dpa/">
 <meta property="og:locale" content="zh_CN">
@@ -15,7 +15,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="数据处理与子处理者 — Klorn">
-<meta name="twitter:description" content="如何获取 DPA，以及托管服务中可能接触数据的全部子处理者——Google、Render、Cloudflare、Anthropic、Paddle 和 Apple。">
+<meta name="twitter:description" content="如何获取 DPA，以及托管服务中可能接触数据的全部子处理者——Google、Oracle、Render、Cloudflare、Anthropic、Paddle 和 Apple。">
 <meta name="twitter:image" content="https://klorn.ai/brand/og-image.png?v=k3">
 <link rel="canonical" href="https://klorn.ai/zh/dpa/">
 <link rel="alternate" hreflang="en" href="https://klorn.ai/dpa/">
@@ -68,7 +68,8 @@
     <thead><tr><th>子处理者</th><th>职责</th><th>能看到什么</th></tr></thead>
     <tbody>
       <tr><th>Google</th><td class="us">Gmail 和日历 API，以及登录</td><td>数据的来源——你的邮箱和日历，限于你授予的权限范围</td></tr>
-      <tr><th>Render</th><td class="us">API 托管，新加坡区域</td><td>API 处理的一切内容，包括传输中和内存中的数据</td></tr>
+      <tr><th>Oracle Cloud</th><td class="us">API 托管，东京区域（ap-tokyo-1）</td><td>API 处理的一切内容，包括传输中和内存中的数据</td></tr>
+      <tr><th>Render</th><td class="us">之前的 API 托管方，新加坡区域。在停用之前，仍会响应发往旧地址的请求，例如来自旧版应用的请求</td><td>这些请求包含的一切内容，包括传输中和内存中的数据</td></tr>
       <tr><th>Supabase</th><td class="us">托管 Postgres，首尔（ap-northeast-2）</td><td>所有已存储的账户、邮件和分类数据</td></tr>
       <tr><th>GitHub</th><td class="us">存储每晚的数据库备份（Actions 工件，14 天后过期）</td><td>仅限加密文件。数据库被复制到一个临时的 GitHub runner 上并在那里加密，只存储密文；用于解密的密钥从不存放在 GitHub 上</td></tr>
       <tr><th>Cloudflare</th><td class="us">网页应用托管（Cloudflare Pages：app.klorn.ai 的静态托管和 CDN）</td><td>传输中的请求和响应</td></tr>
