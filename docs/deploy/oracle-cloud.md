@@ -280,8 +280,9 @@ unset or exactly `https://api.klorn.ai`.
    add `https://api.klorn.ai/api/auth/google/callback` to the Google OAuth
    client's redirect URIs (step 10) if it is not there.
 2. **Stop Render's background work first.** On Render, in this order:
-   - the Blueprint → Settings → Auto Sync **No**, so no `render.yaml` change can
-     redeploy the service or touch its settings;
+   - check that the Blueprint → Settings → Auto Sync is still **No** (it is set
+     ahead of the switch), so no `render.yaml` change can redeploy the
+     service or touch its settings;
    - klorn-api → Settings → Auto-Deploy **Off**;
    - klorn-api → Environment → `BACKGROUND_AGENTS_DISABLED=true`, then wait for
      that deploy to finish. Its log must say `BACKGROUND_AGENTS_DISABLED is set`.
