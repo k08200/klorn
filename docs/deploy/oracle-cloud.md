@@ -278,14 +278,17 @@ unset or exactly `https://api.klorn.ai`.
 
 1. A day before: lower the TTL of the `api` record at Namecheap to 1 minute, and
    add `https://api.klorn.ai/api/auth/google/callback` to the Google OAuth
-   client's redirect URIs (step 10) if it is not there.
+   client's redirect URIs, keeping the Render one. Confirm it is saved before
+   going on: the VM already uses it, so sign-in fails after step 4 without it.
 2. **Stop Render's background work first.** On Render, in this order:
    - check that the Blueprint → Settings → Auto Sync is still **No** (it is set
      ahead of the switch), so no `render.yaml` change can redeploy the
      service or touch its settings;
    - klorn-api → Settings → Auto-Deploy **Off**;
    - klorn-api → Environment → `BACKGROUND_AGENTS_DISABLED=true`, then wait for
-     that deploy to finish. Its log must say `BACKGROUND_AGENTS_DISABLED is set`.
+     that deploy to finish. Its log must say
+     `[STARTUP] BACKGROUND_AGENTS_DISABLED is set`. The undo-send sweep and the
+     Slack and KakaoTalk retention purges still run, as on the VM in step 7.
 
    Render keeps answering requests. All three stay this way while the VM is
    live: a Render deploy (14 connections) next to it (7) does not fit the
