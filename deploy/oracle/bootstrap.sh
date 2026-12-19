@@ -110,6 +110,8 @@ install -m 0644 "$HERE/compose.env.example" "$DEST/compose.env.example"
 install -m 0644 "$HERE/api.env.example" "$DEST/api.env.example"
 install -m 0755 "$HERE/update.sh" "$DEST/update.sh"
 install -m 0755 "$HERE/status.sh" "$DEST/status.sh"
+install -m 0755 "$HERE/import-env.py" "$DEST/import-env.py"
+[ -f "$DEST/.env" ] || install -m 0644 "$HERE/compose.env.example" "$DEST/.env"
 install -m 0644 "$HERE/klorn-update.service" /etc/systemd/system/klorn-update.service
 install -m 0644 "$HERE/klorn-update.timer" /etc/systemd/system/klorn-update.timer
 systemctl daemon-reload
@@ -121,8 +123,6 @@ if [ -f "$DEST/.env" ] && [ -f "$DEST/api.env" ]; then
   echo "Done. Deploy now with: sudo $DEST/update.sh"
 else
   echo "Done. Next (docs/deploy/oracle-cloud.md, step 5):"
-  echo "  sudo cp $DEST/compose.env.example $DEST/.env"
-  echo "  sudo cp $DEST/api.env.example $DEST/api.env && sudo chmod 600 $DEST/api.env"
-  echo "  sudo nano $DEST/api.env"
+  echo "  sudo $DEST/import-env.py"
   echo "  sudo $DEST/update.sh && sudo systemctl start klorn-update.timer"
 fi

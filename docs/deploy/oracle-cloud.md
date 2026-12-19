@@ -13,13 +13,14 @@ uses are in [`deploy/oracle/`](../../deploy/oracle/), and the image is built by
 
 | Piece | Before | After |
 |---|---|---|
-| API | Render free web service, Singapore | OCI VM.Standard.A1.Flex (Arm), Seoul |
+| API | Render free web service, Singapore | OCI VM.Standard.A1.Flex (Arm), Tokyo |
 | TLS for the API | Render's Cloudflare edge | Caddy on the VM, Let's Encrypt |
 | API image | built by Render from `main` | built and boot-tested by GitHub Actions on a native arm64 runner; the VM pins each new `prod-<sha>` tag within 5 minutes |
 | Database | Supabase, Seoul | unchanged |
 | Web app | Cloudflare Pages | unchanged |
 
-Seoul to Seoul also removes the Singapore round trip on every database query.
+Tokyo is closer to the Seoul database than Singapore: roughly 30–35 ms a round
+trip against 70 ms. Both are estimates; measure from the VM in step 7.
 
 ## Why this costs nothing, exactly
 
@@ -57,7 +58,8 @@ all of these are true**:
 Klorn's CPU and network use are far below 20%: the schedulers are short
 database round trips every 30 seconds to 5 minutes. **Memory is the condition
 this setup keeps false.** On a 2 GB instance, Ubuntu, Docker, Caddy and the
-Node API together use roughly 35–45% of memory, well above the 20% line. That
+Node API together are expected to use 35–45% of memory (an estimate until the
+test in step 7 measures it), above the 20% line. That
 is also why the instance is 2 GB and not 12 GB: the same process on 12 GB
 would sit near 6% and count as idle.
 
@@ -78,17 +80,19 @@ going down, and GitHub emails the failure.
 ## Account risks, and what they cost Klorn
 
 - **Home region is permanent.** Always Free instances can only be created in
-  the home region chosen at sign-up. Choose **South Korea Central (Seoul)**.
-  Do not choose Chuncheon: Oracle's page says A1 instances cannot be created
-  there.
-- **Out of host capacity.** Seoul often has no free A1 capacity. The error is
-  temporary: retry the create every few hours. Smaller shapes (1 OCPU / 2 GB)
-  find room sooner than large ones.
+  the home region chosen at sign-up. It is **Japan East (Tokyo)**,
+  `ap-tokyo-1`: the sign-up form did not offer Seoul (2026-12-19). Never choose
+  South Korea North (Chuncheon): Oracle's page says A1 instances cannot be
+  created there.
+- **Out of host capacity.** Free A1 capacity can be out for a while, and Tokyo
+  has a single availability domain, so there is no other one to try. Oracle says
+  the error is temporary but can take several days. Retry the create every hour;
+  Render keeps serving meanwhile. Do not upgrade the account to get past it.
 - **Account suspension.** Free accounts are sometimes closed with little
   notice, and Oracle may treat an account with no activity for 30 days as
   abandoned. Sign in to the Console once a month.
 - **What a lost VM costs.** No data: the database is Supabase, and nothing on
-  the VM is state but `.env` and `api.env`. Keep a copy of both in a password manager. A new
+  the VM is state but `api.env`. Keep a copy in a password manager. A new
   VM is about 30 minutes ([Rebuild a lost VM](#rebuild-a-lost-vm)), and Render
   stays as the fallback during the transition
   ([Rollback](#rollback-to-render)).
@@ -98,18 +102,20 @@ going down, and GitHub emails the failure.
 Steps 1–8 change nothing in production. Step 9 is the switch.
 
 Who does what: steps 1–3 and every console or dashboard change are done by
-the founder. **The DNS switch (step 9) and suspending Render (step 11) each
+the founder. **The switch (step 9) and suspending Render (step 11) each
 need the supervisor's explicit go**, given after the soak evidence of step 7.
 
 ### 1. Oracle account
 
-1. Sign up at oracle.com/cloud/free with a credit card. Home region: **South
-   Korea Central (Seoul)**.
+1. Sign up at oracle.com/cloud/free with a credit card. Home region:
+   **Japan East (Tokyo)**.
 2. Do not upgrade the account, now or later.
 
 ### 2. The instance
 
-Compute → Instances → Create instance:
+Compute → Instances → Create instance, with the Console's region menu on
+**Japan East (Tokyo)**
+(<https://cloud.oracle.com/compute/instances?region=ap-tokyo-1>):
 
 - Image: **Canonical Ubuntu 24.04** (the aarch64 build is offered for Ampere).
 - Shape: **VM.Standard.A1.Flex**, **1 OCPU, 2 GB memory**. The page marks it
@@ -136,36 +142,45 @@ Port 22 is already open. The instance's own iptables is opened by step 4.
 
 ### 4. Bootstrap the VM
 
-From a machine with this repository:
-
 ```bash
-scp -r deploy/oracle ubuntu@<VM_IP>:~/klorn-deploy
-ssh ubuntu@<VM_IP> 'sudo bash ~/klorn-deploy/bootstrap.sh'
+ssh ubuntu@<VM_IP> 'curl -fsSL https://github.com/k08200/klorn/archive/refs/heads/main.tar.gz | tar xz && sudo bash klorn-main/deploy/oracle/bootstrap.sh'
 ```
+
+The VM fetches the files itself: a Windows checkout can hold them with CRLF
+line endings, which break the scripts on Linux.
 
 It adds swap, opens the firewall, installs Docker, caps logs, enables
 security updates, and installs everything to `/opt/klorn` with a 5-minute
 update timer. It is safe to run again.
 
-### 5. Fill in the two env files
+### 5. Copy the environment from Render
+
+The founder does this alone, in their own terminal. No value passes through a
+chat, a Claude session, a log or a file on the PC.
+
+1. Render → Account Settings → API Keys → create one.
+2. Run this and paste the key when asked (it stays hidden):
 
 ```bash
-ssh ubuntu@<VM_IP>
-sudo cp /opt/klorn/compose.env.example /opt/klorn/.env
-sudo cp /opt/klorn/api.env.example /opt/klorn/api.env
-sudo chmod 600 /opt/klorn/api.env
-sudo nano /opt/klorn/api.env
+ssh -t ubuntu@<VM_IP> sudo /opt/klorn/import-env.py
 ```
 
-- `/opt/klorn/.env` says what runs: `API_IMAGE_TAG` (left empty; the first
-  `update.sh` run pins it), `AUTO_UPDATE=on`, and `API_DOMAINS`. No secrets.
-- `/opt/klorn/api.env` is the API's environment. Copy every value from the
-  Render dashboard (klorn-api → Environment), unchanged, except the ones
-  `api.env.example` lists under "Addresses that change with the move". Leave
-  `RENDER_EXTERNAL_URL` unset. Never change `DATABASE_URL`: it is copied as
-  is, and rotating it follows `docs/launch/db-credential-runbook.md`.
+3. Delete the API key on Render.
 
-Save a copy of both files in a password manager.
+The script reads Render and changes nothing there. It writes, readable by root
+only:
+
+- `/opt/klorn/api.env`: every variable of the service, unchanged, except that
+  addresses on `klorn-api.onrender.com` become `api.klorn.ai` and Render's own
+  settings are left out. `DATABASE_URL` is copied as is; rotating it follows
+  `docs/launch/db-credential-runbook.md`.
+- `/opt/klorn/api.soak.env`: the test-period overrides (step 7).
+
+It prints names, never values. Compare the list with the Environment page on
+Render. `/opt/klorn/.env` says what runs (`API_IMAGE_TAG`, `AUTO_UPDATE`,
+`API_DOMAINS`); bootstrap creates it and it holds no secrets.
+
+Save a copy of `api.env` in a password manager.
 
 ### 6. The image
 
@@ -204,25 +219,49 @@ curl -s -o /dev/null -w '%{http_code}\n' https://oracle-api.klorn.ai/api/health/
 You want `"status":"ok"`, the `commit` of the newest `main`, and `200`.
 Then on the VM, `sudo /opt/klorn/status.sh`.
 
-From this moment the VM and Render both run the schedulers against the same
-database. That is safe: every tick holds a database lease
-(`packages/api/src/scheduler-lease.ts`), the same mechanism that covers
-Render's overlapping deploys.
+4. Keep the VM on this one version for the test:
 
-**Soak for at least 24 hours**, then send the supervisor this evidence and ask
-for the go on step 9:
+```bash
+sudo sed -i 's/^AUTO_UPDATE=.*/AUTO_UPDATE=off/' /opt/klorn/.env
+```
 
-- **One leader at a time.** Both logs show the other host holding leases, never
-  both running the same tick. On the VM:
-  `sudo docker compose -f /opt/klorn/compose.yml logs api --since 24h | grep 'scheduler lease'`;
-  on Render, the same text in the service's Logs. A skipped tick reads
-  `scheduler lease "<name>" not acquired (held by <holder> ...)`.
-- **Health.** `/api/health` on `oracle-api.klorn.ai` reports `"status":"ok"` and
-  the newest `main` commit; `/api/health/ready` answers 200.
-- **A real Gmail sync from the VM.** A mail sync or Gmail watch line in the VM's
-  logs during the soak (for example `[GMAIL-WATCH]`), with no errors next to it.
-- **Memory.** `sudo /opt/klorn/status.sh` shows used memory below about 1.5 GB
-  and above 20% of the box; the Console's Memory Utilization agrees.
+**Why the VM runs in test mode.** Render is still production on the same
+database, and the two must not both do the background work:
+
+- **Mail and agent schedulers stay off on the VM** (`BACKGROUND_AGENTS_DISABLED` in
+  `api.soak.env`). Only some hold a database lease
+  (`packages/api/src/scheduler-lease.ts`): the automation, autonomous agent,
+  Slack, KakaoTalk and audit-retention ones do; IMAP, Outlook, the pattern
+  learner and others do not, and would run twice for the whole test. Three small
+  jobs still run, safely: the Slack and KakaoTalk retention purges (leased), and
+  the undo-send sweep, which claims each mail so it is sent once. The VM may
+  therefore send a user's due mail now and then, with the same credentials.
+- **Two database connections.** Supabase's session pooler allows 15 clients
+  (`packages/api/src/db-url.ts`). Render uses up to 7, and 14 while it deploys.
+  14 + 2 is one over, so a Render deploy during the test can still log
+  `EMAXCONNSESSION` if every pool is full. **So main is frozen from the start of
+  the test until step 9 is done:** nothing merges but a hotfix the supervisor
+  approves, and the public-pages change of step 9.
+- **One version, no restarts.** Every API start sends mail still inside its
+  undo window (`packages/api/src/mail/send-queue.ts`), whichever host held it.
+  Each VM restart would cut a Render user's undo short, as a deploy does.
+
+**Run it for at least 24 hours**, then send the supervisor this evidence and
+ask for the go on step 9:
+
+- **Health.** `/api/health` on `oracle-api.klorn.ai`, checked hourly, reports
+  `"status":"ok"` and the pinned commit; `/api/health/ready` answers 200.
+- **No restarts.**
+  `sudo docker inspect -f '{{.RestartCount}} {{.State.StartedAt}}' klorn-api-1`
+  shows 0 and the original start time.
+- **Memory.** `sudo /opt/klorn/status.sh` shows `mode: TEST` and used memory
+  above 20% of the box and below about 1.5 GB; the Console agrees. With the
+  schedulers off this is the low end: live use is higher.
+
+**What this cannot show before the switch:** background mail sync, Gmail push,
+webhooks, and a Google sign-in (Google returns the browser to `api.klorn.ai`,
+which is still Render). Step 9 checks those first, with Render ready to take
+the name back.
 
 ### 8. Clients on `api.klorn.ai`
 
@@ -237,24 +276,68 @@ unset or exactly `https://api.klorn.ai`.
 
 ### 9. The switch
 
-1. A day before: lower the TTL of the `api` record at Namecheap to 1 minute.
-2. Change `api` from **CNAME `klorn-api.onrender.com.`** to **A `<VM_IP>`**.
-3. Wait until public resolvers return the VM:
+1. A day before: lower the TTL of the `api` record at Namecheap to 1 minute, and
+   add `https://api.klorn.ai/api/auth/google/callback` to the Google OAuth
+   client's redirect URIs, keeping the Render one. Confirm it is saved before
+   going on: the VM already uses it, so sign-in fails after step 4 without it.
+2. **Stop Render's background work first.** On Render, in this order:
+   - check that the Blueprint → Settings → Auto Sync is still **No** (it is set
+     ahead of the switch), so no `render.yaml` change can redeploy the
+     service or touch its settings;
+   - klorn-api → Settings → Auto-Deploy **Off**;
+   - klorn-api → Environment → `BACKGROUND_AGENTS_DISABLED=true`, then wait for
+     that deploy to finish. Its log must say
+     `[STARTUP] BACKGROUND_AGENTS_DISABLED is set`. The undo-send sweep and the
+     Slack and KakaoTalk retention purges still run, as on the VM in step 7.
+
+   Render keeps answering requests. All three stay this way while the VM is
+   live: a Render deploy (14 connections) next to it (7) does not fit the
+   pooler's 15.
+3. **Make the VM live**, on the newest `main`:
+
+```bash
+sudo rm /opt/klorn/api.soak.env
+sudo sed -i 's/^AUTO_UPDATE=.*/AUTO_UPDATE=on/' /opt/klorn/.env
+sudo /opt/klorn/update.sh
+sudo /opt/klorn/status.sh
+```
+
+   It must say `mode: LIVE` and health `ok`. Between 2 and 3 nothing syncs in
+   the background, so do them back to back.
+4. Change `api` from **CNAME `klorn-api.onrender.com.`** to **A `<VM_IP>`**, and
+   wait until public resolvers return the VM:
 
 ```bash
 dig +short api.klorn.ai @1.1.1.1
 dig +short api.klorn.ai @8.8.8.8
 ```
 
-4. On the VM, set `API_DOMAINS=oracle-api.klorn.ai api.klorn.ai` in
-   `/opt/klorn/.env`, then `cd /opt/klorn && sudo docker compose up -d`.
-   Caddy fetches the certificate in seconds.
-5. Check `https://api.klorn.ai/api/health` as in step 7, then sign in at
-   `app.klorn.ai`.
+5. **At once**, let Caddy serve the name and fetch its certificate:
+
+```bash
+sudo sed -i 's/^API_DOMAINS=.*/API_DOMAINS=oracle-api.klorn.ai api.klorn.ai/' /opt/klorn/.env
+cd /opt/klorn && sudo docker compose up -d
+```
+
+   Not earlier: while the name still points at Render every attempt fails, and
+   Let's Encrypt limits failed attempts per name. So there is a **short gap**:
+   clients that already resolve to the VM get TLS errors until the certificate
+   arrives. `sudo docker compose logs -f caddy` shows it being obtained.
+6. Check `https://api.klorn.ai/api/health` as in step 7. Then sign in at
+   `app.klorn.ai`, connect Gmail, send one mail to yourself, and look for a mail
+   sync in `sudo docker compose logs api` with no errors next to it. If any of
+   this fails, go to [Rollback](#rollback-to-render).
 
 Clients whose resolver still caches the old record keep reaching Render,
 which keeps serving them. Render's dashboard will report a certificate problem
 for `api.klorn.ai`; leave the custom domain in place, it is the rollback path.
+
+**The same day, correct the public pages.** They name Render in Singapore as the
+API host; from the switch it is Oracle Cloud in Tokyo: `website/dpa`,
+`website/gdpr` and `website/status` in every language that names it, and the
+sub-processor list in `packages/web/src/app/privacy/page.tsx`. Have that change
+reviewed and ready before step 9. Keep Render listed until it is suspended. If a
+customer has signed a DPA, check it for a notice period first.
 
 ### 10. Addresses registered outside Klorn
 
@@ -273,7 +356,8 @@ to Render until it is changed. Nothing breaks in between. Change each to the
 | GitHub → repository variable `KEEPALIVE_URL` | `https://api.klorn.ai/api/health` |
 
 After the Pub/Sub change, also set `GMAIL_PUSH_OIDC_AUDIENCE` in
-`render.yaml` to the new value, so the fallback accepts the new pushes.
+`render.yaml` to the new value. With Auto Sync off (step 9) Render does not pick
+it up until a rollback syncs it by hand.
 
 ### 11. Render: no charge, then retire
 
@@ -321,15 +405,28 @@ AUTO_UPDATE=off
 
 1. Create a new instance (step 2) and open its ports (step 3 is per subnet:
    reuse the VCN and nothing changes).
-2. Bootstrap it (step 4), put the saved `.env` and `api.env` back in
-   `/opt/klorn/` (`api.env` with mode 600), run `sudo /opt/klorn/update.sh`.
+2. Bootstrap it (step 4), put the saved `api.env` back in `/opt/klorn/` (mode
+   600, no `api.soak.env`: this VM is live), set `API_DOMAINS` in `.env` as in
+   step 9, run `sudo /opt/klorn/update.sh`.
 3. Point the `api` and `oracle-api` A records at the new IP.
 
 ## Rollback to Render
 
-1. Resume the Render service if it is suspended, and wait for it to report
-   live.
-2. Change `api` back to **CNAME `klorn-api.onrender.com.`**. Render re-issues
-   the custom-domain certificate once the record points at it.
-3. On the VM, `sudo systemctl stop klorn-update.timer && cd /opt/klorn && sudo
-   docker compose down`, so only one host serves the name.
+Move the name first and stop the VM after, so one of the two always answers.
+Nothing syncs in the background from step 3 until step 4 finishes.
+
+1. If Render is suspended, resume it. Check that
+   `https://klorn-api.onrender.com/api/health` reports `"status":"ok"`.
+2. Change `api` back to **CNAME `klorn-api.onrender.com.`** and wait for public
+   resolvers, as in step 9. Render still holds the custom domain; if it has to
+   re-issue the certificate, clients get TLS errors until it does.
+3. On the VM, stop everything: `sudo systemctl disable --now klorn-update.timer
+   && cd /opt/klorn && sudo docker compose down`.
+4. Only now, with the VM's connections gone, on Render: remove
+   `BACKGROUND_AGENTS_DISABLED`, sync the Blueprint by hand, deploy the latest
+   commit, and turn Auto-Deploy and Auto Sync back on.
+5. If step 10 was done, the Gmail push, Paddle and keepalive addresses use
+   `api.klorn.ai` and follow the name; leave them.
+
+Before trying the VM again, put it back in test mode: remove `api.env` and run
+step 5, then `sudo systemctl enable --now klorn-update.timer`.
