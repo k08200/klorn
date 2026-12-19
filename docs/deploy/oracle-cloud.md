@@ -223,11 +223,14 @@ sudo sed -i 's/^AUTO_UPDATE=.*/AUTO_UPDATE=off/' /opt/klorn/.env
 **Why the VM runs in test mode.** Render is still production on the same
 database, and the two must not both do the background work:
 
-- **Schedulers stay off on the VM** (`BACKGROUND_AGENTS_DISABLED` in
+- **Mail and agent schedulers stay off on the VM** (`BACKGROUND_AGENTS_DISABLED` in
   `api.soak.env`). Only some hold a database lease
   (`packages/api/src/scheduler-lease.ts`): the automation, autonomous agent,
   Slack, KakaoTalk and audit-retention ones do; IMAP, Outlook, the pattern
-  learner and others do not, and would run twice for the whole test.
+  learner and others do not, and would run twice for the whole test. Three small
+  jobs still run, safely: the Slack and KakaoTalk retention purges (leased), and
+  the undo-send sweep, which claims each mail so it is sent once. The VM may
+  therefore send a user's due mail now and then, with the same credentials.
 - **Two database connections.** Supabase's session pooler allows 15 clients
   (`packages/api/src/db-url.ts`). Render uses up to 7, and 14 while it deploys.
   14 + 2 is one over, so a Render deploy during the test can still log
@@ -269,16 +272,21 @@ unset or exactly `https://api.klorn.ai`.
 1. A day before: lower the TTL of the `api` record at Namecheap to 1 minute, and
    add `https://api.klorn.ai/api/auth/google/callback` to the Google OAuth
    client's redirect URIs (step 10) if it is not there.
-2. **Stop Render's background work first.** On Render → klorn-api: Settings →
-   Auto-Deploy **Off**, then Environment → `BACKGROUND_AGENTS_DISABLED=true`, and
-   wait for that deploy to finish. Render keeps answering requests. Auto-Deploy
-   must stay off from here: a Render deploy (14 connections) next to the live VM
-   (7) does not fit the pooler's 15.
+2. **Stop Render's background work first.** On Render, in this order:
+   - the Blueprint → Settings → Auto Sync **No**, so no `render.yaml` change can
+     redeploy the service or touch its settings;
+   - klorn-api → Settings → Auto-Deploy **Off**;
+   - klorn-api → Environment → `BACKGROUND_AGENTS_DISABLED=true`, then wait for
+     that deploy to finish. Its log must say `BACKGROUND_AGENTS_DISABLED is set`.
+
+   Render keeps answering requests. All three stay this way while the VM is
+   live: a Render deploy (14 connections) next to it (7) does not fit the
+   pooler's 15.
 3. **Make the VM live**, on the newest `main`:
 
 ```bash
 sudo rm /opt/klorn/api.soak.env
-sudo sed -i -e 's/^AUTO_UPDATE=.*/AUTO_UPDATE=on/' -e 's/^API_DOMAINS=.*/API_DOMAINS=oracle-api.klorn.ai api.klorn.ai/' /opt/klorn/.env
+sudo sed -i 's/^AUTO_UPDATE=.*/AUTO_UPDATE=on/' /opt/klorn/.env
 sudo /opt/klorn/update.sh
 sudo /opt/klorn/status.sh
 ```
@@ -293,9 +301,18 @@ dig +short api.klorn.ai @1.1.1.1
 dig +short api.klorn.ai @8.8.8.8
 ```
 
-   Caddy gets the certificate once the name points at it. It has been retrying
-   since 3; if it lags, `cd /opt/klorn && sudo docker compose restart caddy`.
-5. Check `https://api.klorn.ai/api/health` as in step 7. Then sign in at
+5. **At once**, let Caddy serve the name and fetch its certificate:
+
+```bash
+sudo sed -i 's/^API_DOMAINS=.*/API_DOMAINS=oracle-api.klorn.ai api.klorn.ai/' /opt/klorn/.env
+cd /opt/klorn && sudo docker compose up -d
+```
+
+   Not earlier: while the name still points at Render every attempt fails, and
+   Let's Encrypt limits failed attempts per name. So there is a **short gap**:
+   clients that already resolve to the VM get TLS errors until the certificate
+   arrives. `sudo docker compose logs -f caddy` shows it being obtained.
+6. Check `https://api.klorn.ai/api/health` as in step 7. Then sign in at
    `app.klorn.ai`, connect Gmail, send one mail to yourself, and look for a mail
    sync in `sudo docker compose logs api` with no errors next to it. If any of
    this fails, go to [Rollback](#rollback-to-render).
@@ -321,7 +338,8 @@ to Render until it is changed. Nothing breaks in between. Change each to the
 | GitHub → repository variable `KEEPALIVE_URL` | `https://api.klorn.ai/api/health` |
 
 After the Pub/Sub change, also set `GMAIL_PUSH_OIDC_AUDIENCE` in
-`render.yaml` to the new value, so the fallback accepts the new pushes.
+`render.yaml` to the new value. With Auto Sync off (step 9) Render does not pick
+it up until a rollback syncs it by hand.
 
 ### 11. Render: no charge, then retire
 
@@ -376,14 +394,21 @@ AUTO_UPDATE=off
 
 ## Rollback to Render
 
-1. On the VM, stop everything, so its background work and connections end:
-   `sudo systemctl disable --now klorn-update.timer && cd /opt/klorn && sudo
-   docker compose down`.
-2. On Render: resume the service if it is suspended, remove
-   `BACKGROUND_AGENTS_DISABLED`, deploy the latest commit by hand, turn
-   Auto-Deploy back on, and wait for it to report live.
-3. Change `api` back to **CNAME `klorn-api.onrender.com.`**. Render re-issues
-   the custom-domain certificate once the record points at it.
+Move the name first and stop the VM after, so one of the two always answers.
+Nothing syncs in the background from step 3 until step 4 finishes.
+
+1. If Render is suspended, resume it. Check that
+   `https://klorn-api.onrender.com/api/health` reports `"status":"ok"`.
+2. Change `api` back to **CNAME `klorn-api.onrender.com.`** and wait for public
+   resolvers, as in step 9. Render still holds the custom domain; if it has to
+   re-issue the certificate, clients get TLS errors until it does.
+3. On the VM, stop everything: `sudo systemctl disable --now klorn-update.timer
+   && cd /opt/klorn && sudo docker compose down`.
+4. Only now, with the VM's connections gone, on Render: remove
+   `BACKGROUND_AGENTS_DISABLED`, sync the Blueprint by hand, deploy the latest
+   commit, and turn Auto-Deploy and Auto Sync back on.
+5. If step 10 was done, the Gmail push, Paddle and keepalive addresses use
+   `api.klorn.ai` and follow the name; leave them.
 
 Before trying the VM again, put it back in test mode: remove `api.env` and run
 step 5, then `sudo systemctl enable --now klorn-update.timer`.
