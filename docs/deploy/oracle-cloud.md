@@ -13,13 +13,14 @@ uses are in [`deploy/oracle/`](../../deploy/oracle/), and the image is built by
 
 | Piece | Before | After |
 |---|---|---|
-| API | Render free web service, Singapore | OCI VM.Standard.A1.Flex (Arm), Seoul |
+| API | Render free web service, Singapore | OCI VM.Standard.A1.Flex (Arm), Tokyo |
 | TLS for the API | Render's Cloudflare edge | Caddy on the VM, Let's Encrypt |
 | API image | built by Render from `main` | built and boot-tested by GitHub Actions on a native arm64 runner; the VM pins each new `prod-<sha>` tag within 5 minutes |
 | Database | Supabase, Seoul | unchanged |
 | Web app | Cloudflare Pages | unchanged |
 
-Seoul to Seoul also removes the Singapore round trip on every database query.
+Tokyo is closer to the Seoul database than Singapore: roughly 30–35 ms a round
+trip against 70 ms. Both are estimates; measure from the VM in step 7.
 
 ## Why this costs nothing, exactly
 
@@ -79,12 +80,14 @@ going down, and GitHub emails the failure.
 ## Account risks, and what they cost Klorn
 
 - **Home region is permanent.** Always Free instances can only be created in
-  the home region chosen at sign-up. Choose **South Korea Central (Seoul)**.
-  Do not choose Chuncheon: Oracle's page says A1 instances cannot be created
-  there.
-- **Out of host capacity.** Seoul often has no free A1 capacity. The error is
-  temporary: retry the create every few hours. Smaller shapes (1 OCPU / 2 GB)
-  find room sooner than large ones.
+  the home region chosen at sign-up. It is **Japan East (Tokyo)**,
+  `ap-tokyo-1`: the sign-up form did not offer Seoul (2026-12-19). Never choose
+  South Korea North (Chuncheon): Oracle's page says A1 instances cannot be
+  created there.
+- **Out of host capacity.** Free A1 capacity can be out for a while, and Tokyo
+  has a single availability domain, so there is no other one to try. Oracle says
+  the error is temporary but can take several days. Retry the create every hour;
+  Render keeps serving meanwhile. Do not upgrade the account to get past it.
 - **Account suspension.** Free accounts are sometimes closed with little
   notice, and Oracle may treat an account with no activity for 30 days as
   abandoned. Sign in to the Console once a month.
@@ -104,13 +107,15 @@ need the supervisor's explicit go**, given after the soak evidence of step 7.
 
 ### 1. Oracle account
 
-1. Sign up at oracle.com/cloud/free with a credit card. Home region: **South
-   Korea Central (Seoul)**.
+1. Sign up at oracle.com/cloud/free with a credit card. Home region:
+   **Japan East (Tokyo)**.
 2. Do not upgrade the account, now or later.
 
 ### 2. The instance
 
-Compute → Instances → Create instance:
+Compute → Instances → Create instance, with the Console's region menu on
+**Japan East (Tokyo)**
+(<https://cloud.oracle.com/compute/instances?region=ap-tokyo-1>):
 
 - Image: **Canonical Ubuntu 24.04** (the aarch64 build is offered for Ampere).
 - Shape: **VM.Standard.A1.Flex**, **1 OCPU, 2 GB memory**. The page marks it
@@ -320,6 +325,13 @@ cd /opt/klorn && sudo docker compose up -d
 Clients whose resolver still caches the old record keep reaching Render,
 which keeps serving them. Render's dashboard will report a certificate problem
 for `api.klorn.ai`; leave the custom domain in place, it is the rollback path.
+
+**The same day, correct the public pages.** They name Render in Singapore as the
+API host; from the switch it is Oracle Cloud in Tokyo: `website/dpa`,
+`website/gdpr` and `website/status` in every language that names it, and the
+sub-processor list in `packages/web/src/app/privacy/page.tsx`. Have that change
+reviewed and ready before step 9. Keep Render listed until it is suspended. If a
+customer has signed a DPA, check it for a notice period first.
 
 ### 10. Addresses registered outside Klorn
 
