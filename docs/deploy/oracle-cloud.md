@@ -239,7 +239,9 @@ database, and the two must not both do the background work:
 - **Two database connections.** Supabase's session pooler allows 15 clients
   (`packages/api/src/db-url.ts`). Render uses up to 7, and 14 while it deploys.
   14 + 2 is one over, so a Render deploy during the test can still log
-  `EMAXCONNSESSION` if every pool is full; avoid merging in bulk that day.
+  `EMAXCONNSESSION` if every pool is full. **So main is frozen from the start of
+  the test until step 9 is done:** nothing merges but a hotfix the supervisor
+  approves, and the public-pages change of step 9.
 - **One version, no restarts.** Every API start sends mail still inside its
   undo window (`packages/api/src/mail/send-queue.ts`), whichever host held it.
   Each VM restart would cut a Render user's undo short, as a deploy does.
