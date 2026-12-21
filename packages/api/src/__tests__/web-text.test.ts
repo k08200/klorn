@@ -23,12 +23,9 @@ afterEach(() => {
 });
 
 describe("formatRelative", () => {
-  it.each([[null], [undefined], ["not a date"]])(
-    "returns Just now for %s",
-    (value) => {
-      expect(formatRelative(value)).toBe("Just now");
-    },
-  );
+  it.each([[null], [undefined], ["not a date"]])("returns Just now for %s", (value) => {
+    expect(formatRelative(value)).toBe("Just now");
+  });
 
   it("returns Just now for a future date and for under a minute", () => {
     expect(formatRelative(ago(-5 * MIN))).toBe("Just now");
@@ -59,12 +56,13 @@ describe("formatRelative", () => {
 });
 
 describe("formatRelativeIntl", () => {
-  it.each([[null], [undefined], ["not a date"]])(
-    "returns the caller's just-now string for %s",
-    (value) => {
-      expect(formatRelativeIntl(value, "en", "just now")).toBe("just now");
-    },
-  );
+  it.each([
+    [null],
+    [undefined],
+    ["not a date"],
+  ])("returns the caller's just-now string for %s", (value) => {
+    expect(formatRelativeIntl(value, "en", "just now")).toBe("just now");
+  });
 
   it("returns just-now for a future date and for under a minute", () => {
     expect(formatRelativeIntl(ago(-5 * MIN), "en", "just now")).toBe("just now");
