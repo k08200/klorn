@@ -21,12 +21,14 @@ describe("serverErrorMessage", () => {
     expect(serverErrorMessage(err, FALLBACK)).toBe("Bad request.");
   });
 
-  it.each([["a string", "boom"], ["null", null], ["undefined", undefined], ["a number", 429]])(
-    "returns the fallback for a non-Error value: %s",
-    (_label, value) => {
-      expect(serverErrorMessage(value, FALLBACK)).toBe(FALLBACK);
-    },
-  );
+  it.each([
+    ["a string", "boom"],
+    ["null", null],
+    ["undefined", undefined],
+    ["a number", 429],
+  ])("returns the fallback for a non-Error value: %s", (_label, value) => {
+    expect(serverErrorMessage(value, FALLBACK)).toBe(FALLBACK);
+  });
 
   it.each([
     ["a network error", "fetch failed"],
