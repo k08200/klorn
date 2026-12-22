@@ -20,6 +20,7 @@ import { warnRetiredJudgeHealthEnv } from "./judge/judge-fallback-check.js";
 import { reportJudgeModelResolution, reportJudgeServing } from "./llm/judge-model-gate.js";
 import { JUDGE_MODEL, JUDGE_MODEL_RESOLUTION } from "./llm/openai.js";
 import { startSendQueue } from "./mail/send-queue.js";
+import { trackOutboundSockets } from "./ops/egress-meter.js";
 import { attachPerfMonitor } from "./perf-monitor.js";
 import { getProviderChain } from "./providers/index.js";
 import { registerApiRoutes } from "./register-api-routes.js";
@@ -49,6 +50,9 @@ import { newWork, registerWorkContextHook } from "./work-context.js";
 // is a silent no-op — the entire error-observability layer was dead in prod.
 // No-op when SENTRY_DSN is unset (local dev).
 initSentry();
+// Before any client opens a connection, so the egress meter sees every
+// outbound socket (EGRESS_METER_ENABLED, default OFF).
+trackOutboundSockets();
 
 const app = Fastify({
   // trustProxy makes request.protocol / request.host follow X-Forwarded-Proto
