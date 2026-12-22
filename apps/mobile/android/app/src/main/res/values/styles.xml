@@ -18,5 +18,7 @@
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
+        <!-- Android 12+ draws its own splash from the launcher icon; match the app surface. -->
+        <item name="windowSplashScreenBackground">#FAFAFA</item>
     </style>
 </resources>
