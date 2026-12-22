@@ -383,7 +383,7 @@ export function MailList(props: MailListProps) {
   } else if (variant === "inset") {
     content = sections.map((section) => (
       <section key={section.key} className="mail-day" aria-labelledby={`day-${section.key}`}>
-        <h2 id={`day-${section.key}`} className="mail-day__title">
+        <h2 id={`day-${section.key}`} className="section-label mail-day__title">
           <DayTitle dayKey={section.key} now={props.now} />
         </h2>
         <ul className="mail-day__rows">{section.rows.map(renderRow)}</ul>

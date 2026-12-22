@@ -106,7 +106,7 @@ export function NotificationsScreen() {
       ) : (
         <>
           <section className="set-group" aria-labelledby="set-what">
-            <h2 id="set-what" className="set-group__title">
+            <h2 id="set-what" className="section-label set-group__title">
               {t("settings.notify.what")}
             </h2>
             <ul className="set-list card">
@@ -128,7 +128,7 @@ export function NotificationsScreen() {
           </section>
 
           <section className="set-group" aria-labelledby="set-quiet">
-            <h2 id="set-quiet" className="set-group__title">
+            <h2 id="set-quiet" className="section-label set-group__title">
               {t("settings.quiet.title")}
             </h2>
             <ul className="set-list card">
@@ -182,7 +182,7 @@ export function NotificationsScreen() {
           <InterruptBudgetGroup data={data} save={save} />
 
           <section className="set-group" aria-labelledby="set-lang">
-            <h2 id="set-lang" className="set-group__title">
+            <h2 id="set-lang" className="section-label set-group__title">
               {t("settings.notifyLanguage.title")}
             </h2>
             <ul className="set-list card">

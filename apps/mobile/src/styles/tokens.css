@@ -102,6 +102,11 @@
   --tabbar-height: 49px;
   --rail-width: 76px;
   --sidebar-width: 248px;
+  /* Klorn glass radii (the redesigned klorn.ai, packages/web/src/app/glass.css):
+     13 for a control, 20 for a card. Their own names — the v2 radius tokens
+     above stay as tokens.test.ts pins them; screens opt into the glass radii. */
+  --glass-radius-control: 13px;
+  --glass-radius-card: 20px;
 
   /* Safe areas: Android injects --safe-area-inset-* (Capacitor SystemBars),
      iOS fills env(). */
@@ -131,11 +136,11 @@
   --glass-rim: rgba(255, 255, 255, 0.9);
   --glass-sheen: rgba(255, 255, 255, 0.55);
   --surface-nav: #ffffff;
-  --surface-selected: #f0f9ff;
+  --surface-selected: #eef3ff;
   --line: rgba(15, 23, 42, 0.08);
   --line-bar: rgba(15, 23, 42, 0.14);
   --line-nav: #e2e8f0;
-  --line-selected: #7dd3fc;
+  --line-selected: #9db6f2;
   --ink: #0b0d12;
   --ink-2: #3b4250;
   --ink-3: #5b6270;
@@ -147,9 +152,9 @@
   --accent: #0369a1;
   --accent-hover: #075985;
   --accent-ink: #ffffff;
-  --accent-soft: #e0f2fe;
-  --accent-soft-ink: #075985;
-  --accent-tab-fill: rgba(3, 105, 161, 0.12);
+  --accent-soft: #e6eeff;
+  --accent-soft-ink: #1744c2;
+  --accent-tab-fill: rgba(23, 68, 194, 0.1);
   /* v2 depth: flat hairline, menu, sheet — no other shadows. Legacy names
      map onto them. */
   --hairline: rgba(10, 14, 20, 0.08);
@@ -226,6 +231,21 @@
   --source-naver: #047857;
   --source-icloud: #475569;
   --source-imap: #334155;
+
+  /* Klorn glass (sidebar v2 and klorn.ai): accent-deep for "now", the
+     selection and the primary action; a blue-tinted label ink for section
+     labels; a hairline blue edge and a soft blue shadow for cards. --accent
+     stays the link / text accent tokens.test.ts pins. */
+  --accent-deep: #1744c2;
+  --accent-deep-ink: #ffffff;
+  --ink-label: #3b5272;
+  --glass-panel: linear-gradient(160deg, #f7fbff 0%, #eaf2ff 100%);
+  --glass-card: linear-gradient(135deg, #f9fcfff5, #e9f2ffed);
+  --glass-edge: rgba(23, 68, 194, 0.12);
+  --glass-hover: rgba(23, 68, 194, 0.06);
+  --glass-selected: rgba(23, 68, 194, 0.1);
+  --shadow-glass: 0 10px 28px -20px rgba(25, 58, 128, 0.4);
+  --shadow-glass-control: 0 1px 3px rgba(16, 38, 73, 0.12);
 }
 
 /* iOS: adopt Dynamic Type. -apple-system-body is 17px at the default size,
@@ -264,11 +284,11 @@
     --glass-rim: rgba(255, 255, 255, 0.16);
     --glass-sheen: rgba(255, 255, 255, 0.07);
     --surface-nav: #141416;
-    --surface-selected: #0d2233;
+    --surface-selected: rgba(162, 195, 255, 0.12);
     --line: rgba(255, 255, 255, 0.08);
     --line-bar: rgba(255, 255, 255, 0.12);
     --line-nav: #2e2e33;
-    --line-selected: #2b5578;
+    --line-selected: rgba(162, 195, 255, 0.4);
     --ink: #f4f4f6;
     --ink-2: #a2a2ad;
     --ink-3: #8e8e9a;
@@ -280,9 +300,9 @@
     --accent: #38bdf8;
     --accent-hover: #7dd3fc;
     --accent-ink: #0a0a0b;
-    --accent-soft: #0d2233;
-    --accent-soft-ink: #7dd3fc;
-    --accent-tab-fill: rgba(56, 189, 248, 0.16);
+    --accent-soft: rgba(162, 195, 255, 0.12);
+    --accent-soft-ink: #a2c3ff;
+    --accent-tab-fill: rgba(162, 195, 255, 0.14);
     --shadow-card: none;
     --hairline: rgba(255, 255, 255, 0.08);
     --skeleton-strong: rgba(255, 255, 255, 0.08);
@@ -337,6 +357,20 @@
     --state-danger-ink: #fca5a5;
     --source-icloud: #6e6e78;
     --source-imap: #52525b;
+    --accent-deep: #a2c3ff;
+    --accent-deep-ink: #0a0a0b;
+    --ink-label: #bfd0eb;
+    --glass-panel: linear-gradient(
+      160deg,
+      rgba(162, 195, 255, 0.07) 0%,
+      rgba(162, 195, 255, 0.02) 100%
+    );
+    --glass-card: linear-gradient(140deg, rgba(162, 195, 255, 0.1), rgba(162, 195, 255, 0.04));
+    --glass-edge: rgba(199, 218, 255, 0.16);
+    --glass-hover: rgba(199, 218, 255, 0.07);
+    --glass-selected: rgba(162, 195, 255, 0.14);
+    --shadow-glass: 0 16px 40px -24px rgba(2, 7, 19, 0.7);
+    --shadow-glass-control: 0 1px 3px rgba(0, 0, 0, 0.4);
   }
 }
 
@@ -350,11 +384,11 @@
   --glass-rim: rgba(255, 255, 255, 0.16);
   --glass-sheen: rgba(255, 255, 255, 0.07);
   --surface-nav: #141416;
-  --surface-selected: #0d2233;
+  --surface-selected: rgba(162, 195, 255, 0.12);
   --line: rgba(255, 255, 255, 0.08);
   --line-bar: rgba(255, 255, 255, 0.12);
   --line-nav: #2e2e33;
-  --line-selected: #2b5578;
+  --line-selected: rgba(162, 195, 255, 0.4);
   --ink: #f4f4f6;
   --ink-2: #a2a2ad;
   --ink-3: #8e8e9a;
@@ -366,9 +400,9 @@
   --accent: #38bdf8;
   --accent-hover: #7dd3fc;
   --accent-ink: #0a0a0b;
-  --accent-soft: #0d2233;
-  --accent-soft-ink: #7dd3fc;
-  --accent-tab-fill: rgba(56, 189, 248, 0.16);
+  --accent-soft: rgba(162, 195, 255, 0.12);
+  --accent-soft-ink: #a2c3ff;
+  --accent-tab-fill: rgba(162, 195, 255, 0.14);
   --shadow-card: none;
   --hairline: rgba(255, 255, 255, 0.08);
   --skeleton-strong: rgba(255, 255, 255, 0.08);
@@ -423,6 +457,20 @@
   --state-danger-ink: #fca5a5;
   --source-icloud: #6e6e78;
   --source-imap: #52525b;
+  --accent-deep: #a2c3ff;
+  --accent-deep-ink: #0a0a0b;
+  --ink-label: #bfd0eb;
+  --glass-panel: linear-gradient(
+    160deg,
+    rgba(162, 195, 255, 0.07) 0%,
+    rgba(162, 195, 255, 0.02) 100%
+  );
+  --glass-card: linear-gradient(140deg, rgba(162, 195, 255, 0.1), rgba(162, 195, 255, 0.04));
+  --glass-edge: rgba(199, 218, 255, 0.16);
+  --glass-hover: rgba(199, 218, 255, 0.07);
+  --glass-selected: rgba(162, 195, 255, 0.14);
+  --shadow-glass: 0 16px 40px -24px rgba(2, 7, 19, 0.7);
+  --shadow-glass-control: 0 1px 3px rgba(0, 0, 0, 0.4);
 }
 
 @media (prefers-reduced-motion: reduce) {

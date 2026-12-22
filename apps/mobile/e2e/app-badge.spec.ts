@@ -1,7 +1,8 @@
 /**
- * Stage 3: the app-icon number = PUSH mail + approvals waiting, the same two
- * counts as the tab badges. A browser has no icon; the module keeps the last
- * value on window.__klornAppBadge.
+ * Stage 3: the app-icon number = the sum of the tab badges (nav-items.ts
+ * tabCounts): needs-you under shell v3 (the mock's default), else PUSH mail +
+ * approvals waiting. A browser has no icon; the module keeps the last value on
+ * window.__klornAppBadge.
  */
 import { expect, test } from "@playwright/test";
 import { openApp, settle } from "./helpers";

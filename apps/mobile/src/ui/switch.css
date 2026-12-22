@@ -55,12 +55,12 @@
 }
 
 .switch__input:checked + .switch__track {
-  background: var(--accent);
+  background: var(--accent-deep);
 }
 
 .switch__input:checked + .switch__track .switch__thumb {
   transform: translateX(20px);
-  background: var(--accent-ink);
+  background: var(--accent-deep-ink);
 }
 
 .switch__input:focus-visible + .switch__track {

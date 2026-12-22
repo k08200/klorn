@@ -23,6 +23,7 @@ import { formatRelativeFromNow } from "../../i18n/format";
 import { useI18n } from "../../i18n/I18nProvider";
 import { ListDetail } from "../../layout/ListDetail";
 import { openExternal } from "../../platform/external";
+import { safeMeetingHref } from "../../platform/meeting-link";
 import { useLinkProps, useRouter } from "../../router/Router";
 import { Icon } from "../../ui/Icon";
 import { EmptyState, OfflineBanner, ProblemState, SkeletonRows } from "../../ui/StateView";
@@ -425,7 +426,7 @@ function Agenda({
   return (
     <section className="agenda" aria-labelledby="agenda-h">
       <div className="agenda__head">
-        <h2 id="agenda-h" className="agenda__heading">
+        <h2 id="agenda-h" className="section-label agenda__heading">
           {heading}
         </h2>
         {legend.length ? (
@@ -516,15 +517,8 @@ function EventDetail({
   const source = sourceOf(event, ctx.primaryPurpose);
   const color = sourceColor(source, ctx.purposeOf(event));
   const service = meetingService(event.meetingLink);
-  const httpsLink = (() => {
-    try {
-      return event.meetingLink && new URL(event.meetingLink).protocol === "https:"
-        ? event.meetingLink
-        : null;
-    } catch {
-      return null;
-    }
-  })();
+  // An invite's link is attacker-controlled: only what safeMeetingHref passes opens.
+  const joinHref = safeMeetingHref(event.meetingLink);
   const day = eventDayKey(event, zone);
   const other = overlapOf(eventsOnDay(events, day, zone), event.id);
   const conflict = other ? { with: other } : null;
@@ -561,11 +555,11 @@ function EventDetail({
             {event.location}
           </p>
         ) : null}
-        {httpsLink ? (
+        {joinHref ? (
           <button
             type="button"
             className="button button--primary event-detail__join"
-            onClick={() => void openExternal(httpsLink)}
+            onClick={() => void openExternal(joinHref)}
           >
             <Icon name="video" size={18} />
             {service ? t("calendar.detail.joinWith", { service }) : t("calendar.detail.join")}

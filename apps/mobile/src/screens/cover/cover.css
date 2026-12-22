@@ -90,13 +90,13 @@
 
 .cover__button--primary {
   border: 0;
-  background: #38bdf8;
+  background: #a2c3ff;
   color: #0a0a0b;
   font-weight: 650;
 }
 
 .cover__button:focus-visible {
-  outline-color: #7dd3fc;
+  outline-color: #a2c3ff;
 }
 
 .cover__hint {

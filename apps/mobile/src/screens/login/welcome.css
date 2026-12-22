@@ -8,7 +8,8 @@
   display: flex;
   flex-direction: column;
   padding: var(--safe-top) var(--safe-right) calc(var(--safe-bottom) + 34px) var(--safe-left);
-  background: var(--surface-app);
+  /* The klorn.ai sign-in tone: the blue glass wash over the canvas. */
+  background: var(--glass-panel), var(--surface-app);
 }
 
 .welcome > * {
@@ -110,7 +111,7 @@
   right: 70px;
   top: 124px;
   background: #0b0d12;
-  border-radius: var(--radius-card);
+  border-radius: var(--glass-radius-card);
   padding: 14px 16px;
   display: flex;
   flex-direction: column;
@@ -162,7 +163,7 @@
   font-style: italic;
   font-weight: 400;
   font-size: calc(34 * var(--u));
-  color: var(--accent);
+  color: var(--accent-deep);
 }
 
 .welcome__body {
@@ -184,7 +185,7 @@
 
 .welcome__button {
   height: 50px;
-  border-radius: 14px;
+  border-radius: var(--glass-radius-control);
   font-size: calc(17 * var(--u));
   font-weight: 600;
   display: flex;
@@ -210,7 +211,7 @@
 
 .welcome__button--text {
   height: var(--touch);
-  color: var(--accent);
+  color: var(--accent-deep);
   font-size: var(--type-headline);
 }
 
@@ -227,7 +228,7 @@
   font-size: var(--type-callout);
   line-height: var(--type-callout-lh);
   padding: 10px 14px;
-  border-radius: var(--radius-control);
+  border-radius: var(--glass-radius-control);
 }
 
 .welcome__notice {
@@ -274,7 +275,7 @@
   align-items: center;
   gap: 2px;
   margin-left: -8px;
-  color: var(--accent);
+  color: var(--accent-deep);
   font-size: calc(17 * var(--u));
 }
 
@@ -300,7 +301,7 @@
 .field input {
   height: 48px;
   padding: 0 14px;
-  border-radius: var(--radius-control);
+  border-radius: var(--glass-radius-control);
   border: 1px solid var(--line-bar);
   background: var(--surface-card);
   font-size: max(
@@ -319,7 +320,7 @@
 
 .welcome__submit {
   height: 50px;
-  border-radius: 14px;
+  border-radius: var(--glass-radius-control);
   font-size: calc(17 * var(--u));
 }
 
@@ -343,7 +344,7 @@
   padding: 0 12px;
   border: 0;
   background: transparent;
-  color: var(--accent);
+  color: var(--accent-deep);
   font: inherit;
   font-size: var(--type-callout);
   font-weight: 500;

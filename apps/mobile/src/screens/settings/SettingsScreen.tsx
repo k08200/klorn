@@ -92,7 +92,7 @@ function SettingsHome() {
       </ul>
 
       <section className="set-group" aria-labelledby="set-app">
-        <h2 id="set-app" className="set-group__title">
+        <h2 id="set-app" className="section-label set-group__title">
           {t("settings.group.app")}
         </h2>
         <ul className="set-list card">
@@ -177,7 +177,7 @@ function SettingsHome() {
       </section>
 
       <section className="set-group" aria-labelledby="set-plan">
-        <h2 id="set-plan" className="set-group__title">
+        <h2 id="set-plan" className="section-label set-group__title">
           {t("settings.group.plan")}
         </h2>
         <ul className="set-list card">
@@ -191,7 +191,7 @@ function SettingsHome() {
       </section>
 
       <section className="set-group" aria-labelledby="set-about">
-        <h2 id="set-about" className="set-group__title">
+        <h2 id="set-about" className="section-label set-group__title">
           {t("settings.group.about")}
         </h2>
         <ul className="set-list card">

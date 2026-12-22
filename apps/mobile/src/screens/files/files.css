@@ -36,7 +36,7 @@
   gap: 8px;
   height: 40px;
   padding: 0 12px;
-  border-radius: var(--radius-control);
+  border-radius: var(--glass-radius-control);
   background: var(--surface-sunken);
   color: var(--ink-dim);
 }
@@ -95,9 +95,9 @@
 }
 
 .files-source[aria-pressed="true"] {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--surface-app);
+  background: var(--accent-deep);
+  border-color: var(--accent-deep);
+  color: var(--accent-deep-ink);
 }
 
 .files-scroll {
@@ -132,7 +132,7 @@
   align-items: center;
   gap: 12px;
   padding: 12px 12px 12px 16px;
-  border-radius: var(--radius-card);
+  border-radius: var(--glass-radius-card);
   background: var(--surface-selected);
   text-align: left;
   color: var(--ink);
@@ -144,7 +144,7 @@
   height: 36px;
   border-radius: 10px;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-deep);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -172,7 +172,7 @@
 
 .files-digest__chevron {
   flex: none;
-  color: var(--accent);
+  color: var(--accent-deep);
 }
 
 .files-listhead {
@@ -183,14 +183,16 @@
 }
 
 .files-listhead__title {
-  font-size: var(--type-subhead);
-  line-height: var(--type-subhead-lh);
-  font-weight: 600;
-  color: var(--ink-mid);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* A search heading quotes what was typed: never upper-cased. */
+.files-listhead__title[data-query] {
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .files-sort {
@@ -201,7 +203,7 @@
   gap: 4px;
   font-size: var(--type-subhead);
   font-weight: 500;
-  color: var(--accent);
+  color: var(--accent-deep);
 }
 
 .files-sort::after {
@@ -274,7 +276,7 @@
 .file-tile--large {
   width: 56px;
   height: 68px;
-  border-radius: var(--radius-control);
+  border-radius: var(--glass-radius-control);
   font-size: var(--role-caption);
   padding-bottom: 10px;
 }
@@ -355,7 +357,7 @@
 .file-summary {
   align-self: stretch;
   padding: 14px 16px;
-  border-radius: var(--radius-card);
+  border-radius: var(--glass-radius-card);
   background: var(--surface-selected);
   display: flex;
   flex-direction: column;

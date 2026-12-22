@@ -28,6 +28,19 @@ export const LIVE_LANES = [
 ] as const satisfies readonly LiveTier[];
 export type LaneParam = LiveTier | "ALL";
 
+/**
+ * The lanes shown anywhere outside Mail's own lane filter (Today's strip, the
+ * sidebar): SILENT is recorded, never rendered (docs/product-vocabulary.md).
+ */
+// lane-subset: SILENT is recorded, never rendered, so only the four visible lanes.
+export const VISIBLE_LANES = [
+  "PUSH",
+  "MEETING",
+  "QUEUE",
+  "INFO",
+] as const satisfies readonly LiveTier[];
+export type VisibleLane = (typeof VISIBLE_LANES)[number];
+
 /** Mail's secondary pages, shown where the reader would be. */
 export const MAIL_VIEWS = ["subscriptions"] as const;
 export type MailView = (typeof MAIL_VIEWS)[number];

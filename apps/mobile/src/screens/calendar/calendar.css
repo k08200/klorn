@@ -188,12 +188,12 @@
 
 .week__day[data-today] .week__dow,
 .week__day[data-today] .week__num {
-  color: var(--accent);
+  color: var(--accent-deep);
 }
 
 .week__day[data-selected] .week__num {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--accent-deep);
+  color: var(--accent-deep-ink);
 }
 
 .week__day[data-selected]:not([data-today]) .week__num {
@@ -223,7 +223,7 @@
   color: inherit;
   font: inherit;
   letter-spacing: inherit;
-  border-radius: var(--radius-control);
+  border-radius: var(--glass-radius-control);
 }
 
 .cal-head__month-btn:focus-visible {
@@ -233,7 +233,7 @@
 
 .cal-head__chevron {
   display: inline-flex;
-  color: var(--accent);
+  color: var(--accent-deep);
   transition: transform 160ms ease;
 }
 
@@ -291,7 +291,7 @@
   align-items: center;
   justify-content: center;
   gap: 2px;
-  border-radius: var(--radius-control);
+  border-radius: var(--glass-radius-control);
 }
 
 .month__day:focus-visible {
@@ -315,7 +315,7 @@
 }
 
 .month__day[data-today] .month__num {
-  color: var(--accent);
+  color: var(--accent-deep);
   font-weight: 650;
 }
 
@@ -325,8 +325,8 @@
 }
 
 .month__day[data-selected][data-today] .month__num {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--accent-deep);
+  color: var(--accent-deep-ink);
 }
 
 /* ── Agenda ─────────────────────────────────────────────────────────────── */
@@ -364,13 +364,6 @@
   gap: 8px;
   padding: 4px 4px 0;
   flex-wrap: wrap;
-}
-
-.agenda__heading {
-  font-size: var(--type-subhead);
-  line-height: var(--type-subhead-lh);
-  font-weight: 600;
-  color: var(--ink-mid);
 }
 
 .legend {
@@ -704,7 +697,7 @@
 .event-draft {
   background: var(--surface-card);
   border: 1px solid var(--line);
-  border-radius: var(--radius-card);
+  border-radius: var(--glass-radius-card);
   box-shadow: var(--shadow-card);
   padding: 14px 16px;
   display: flex;
@@ -749,15 +742,15 @@
 
 :root[data-theme="dark"] .event-draft__save,
 :root[data-theme="dark"] .button--ink {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--accent-deep);
+  color: var(--accent-deep-ink);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .event-draft__save,
   :root:not([data-theme="light"]) .button--ink {
-    background: var(--accent);
-    color: var(--accent-ink);
+    background: var(--accent-deep);
+    color: var(--accent-deep-ink);
   }
 }
 
@@ -848,16 +841,16 @@
 
 .chip[aria-checked="true"],
 .chip[aria-pressed="true"] {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--surface-app);
+  background: var(--accent-deep);
+  border-color: var(--accent-deep);
+  color: var(--accent-deep-ink);
 }
 
 .slots {
   margin: 0;
   padding: 0;
   border: 1px solid var(--line);
-  border-radius: var(--radius-card);
+  border-radius: var(--glass-radius-card);
   background: var(--surface-card);
   box-shadow: var(--shadow-card);
   overflow: hidden;
@@ -881,7 +874,7 @@
   width: 20px;
   height: 20px;
   margin: 0;
-  accent-color: var(--accent);
+  accent-color: var(--accent-deep);
 }
 
 .slots__text {

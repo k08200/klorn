@@ -41,8 +41,23 @@ test("a lane cell opens Mail filtered to that lane", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openApp(page, "/today");
   await settle(page);
+  // Four lanes: SILENT is recorded, never rendered (VISIBLE_LANES).
+  await expect(page.locator(".lanes__cell")).toHaveCount(4);
+  await expect(page.locator(".lanes__cell", { hasText: "SILENT" })).toHaveCount(0);
   await page.getByRole("link", { name: "QUEUE 14통" }).click();
   await expect(page).toHaveURL(/\/mail\?lane=QUEUE$/);
+});
+
+test("shell v3: needs-you on Today is the tab bar's only number", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openApp(page, "/today");
+  await settle(page);
+  const badges = page.locator(".tabbar .tab-badge");
+  await expect(badges).toHaveCount(1);
+  await expect(page.locator('.tabbar__item[href="/today"] .tab-badge')).toHaveAttribute(
+    "data-kind",
+    "needs-you",
+  );
 });
 
 test("email sign-up from Welcome creates the account and lands on Today", async ({ page }) => {

@@ -127,7 +127,7 @@
 
 .sheet--dialog .sheet__panel {
   width: min(var(--sheet-width, 440px), 100%);
-  border-radius: var(--radius-card);
+  border-radius: var(--glass-radius-card);
   border: 1px solid var(--line);
   padding: 20px 20px 20px;
   box-shadow: var(--shadow-float);
@@ -256,9 +256,9 @@
 .sheet-head-btn {
   min-height: var(--touch);
   padding: 0 8px;
-  border-radius: var(--radius-control);
+  border-radius: var(--glass-radius-control);
   font-size: var(--role-head);
-  color: var(--accent);
+  color: var(--accent-deep);
   font-weight: 500;
 }
 
@@ -366,8 +366,8 @@
 .sheet-cta {
   min-height: 50px;
   border-radius: 14px;
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--accent-deep);
+  color: var(--accent-deep-ink);
   font-size: calc(17 * var(--u));
   font-weight: 600;
   display: flex;
@@ -418,7 +418,7 @@
 .form-field textarea {
   min-height: 48px;
   padding: 0 14px;
-  border-radius: var(--radius-control);
+  border-radius: var(--glass-radius-control);
   border: 1px solid var(--line-bar);
   background: var(--surface-card);
   color: var(--ink);
@@ -451,7 +451,7 @@
 
 .form-error {
   padding: 10px 14px;
-  border-radius: var(--radius-control);
+  border-radius: var(--glass-radius-control);
   background: var(--state-danger-bg);
   color: var(--state-danger-ink);
   font-size: var(--type-callout);
@@ -460,7 +460,7 @@
 
 .form-note {
   padding: 10px 14px;
-  border-radius: var(--radius-control);
+  border-radius: var(--glass-radius-control);
   background: var(--state-warn-bg);
   color: var(--state-warn-ink);
   font-size: var(--type-callout);

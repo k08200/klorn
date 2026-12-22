@@ -61,10 +61,6 @@
 
 .set-group__title {
   padding: 0 4px;
-  font-size: var(--type-subhead);
-  line-height: var(--type-subhead-lh);
-  font-weight: 600;
-  color: var(--ink-mid);
 }
 
 .set-group__foot {
@@ -151,7 +147,7 @@
   max-width: 55%;
   border: 0;
   background: transparent;
-  color: var(--accent);
+  color: var(--accent-deep);
   font-size: max(16px, var(--role-body));
   text-align: right;
 }
@@ -369,7 +365,7 @@
   align-items: center;
   min-height: var(--touch);
   font-size: var(--type-callout);
-  color: var(--accent);
+  color: var(--accent-deep);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
