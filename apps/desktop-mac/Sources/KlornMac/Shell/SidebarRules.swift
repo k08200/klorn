@@ -106,8 +106,8 @@ enum SidebarRules {
                 allDay += 1
                 continue
             }
-            guard let start = TodayLayoutRules.parseISO(event.startTime) else { continue }
-            let end = TodayLayoutRules.parseISO(event.endTime).map { $0 < start ? start : $0 } ?? start
+            guard let start = TodayTimelineRules.parseISO(event.startTime) else { continue }
+            let end = TodayTimelineRules.parseISO(event.endTime).map { $0 < start ? start : $0 } ?? start
             // Still to come: not ended yet. A zero-length event counts until its start.
             guard end > now || start >= now else { continue }
             let url = MeetingLink.safeURL(event.meetingLink)

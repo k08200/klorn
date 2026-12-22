@@ -352,14 +352,14 @@ private struct SidebarAgendaRowView: View {
                 .font(Theme.Typo.caption.weight(.semibold))
                 .foregroundStyle(Theme.accentDeep)
         } else {
-            Text(TodayLayoutRules.clock(row.start))
+            Text(TodayTimelineRules.clock(row.start))
                 .font(Theme.Typo.caption.weight(.medium).monospacedDigit())
                 .foregroundStyle(palette.inkDim)
         }
     }
 
     private var a11yLabel: String {
-        let when = row.isNow ? L("sidebar.v2.agenda.now") : TodayLayoutRules.clock(row.start)
+        let when = row.isNow ? L("sidebar.v2.agenda.now") : TodayTimelineRules.clock(row.start)
         return [when, title, SidebarRules.agendaDetail(row)].filter { !$0.isEmpty }.joined(separator: ", ")
     }
 }
