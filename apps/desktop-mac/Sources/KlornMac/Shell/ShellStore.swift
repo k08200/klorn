@@ -25,6 +25,8 @@ final class ShellStore {
     let menuActions = MenuActionRegistry()
     /// Quick Ask's conversation (`QuickAsk/QuickAskStore.swift`).
     let quickAsk: QuickAskStore
+    /// The organization behind the sidebar's Team view (`SidebarOrg.swift`).
+    let org: SidebarOrgStore
 
     /// A 401: the session is over (the model signs out).
     @ObservationIgnored var onUnauthorized: (() -> Void)?
@@ -37,7 +39,9 @@ final class ShellStore {
     init(api: APIClient) {
         self.api = api
         self.quickAsk = QuickAskStore(api: api)
+        self.org = SidebarOrgStore(api: api)
         quickAsk.onUnauthorized = { [weak self] in self?.onUnauthorized?() }
+        org.onUnauthorized = { [weak self] in self?.onUnauthorized?() }
     }
 
     /// Read the list once. `language` is the app language code.
@@ -94,6 +98,7 @@ final class ShellStore {
         needsYouExpanded = false
         history = NavHistory()
         quickAsk.reset()
+        org.reset()
         if hadCount { onNeedsYouCountChanged?() }
     }
 

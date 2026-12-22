@@ -4,9 +4,16 @@ import SwiftUI
 /// facets while Mail is open, the connected accounts with their health, and
 /// Settings at the foot. One unified list across accounts, so the accounts
 /// group reports and never switches (FD-2).
+///
+/// Under the native chrome (sidebar v2, shell-ia §5.1): below the items, a
+/// Me / Team switch for a member of an organization, then Me's mail lanes,
+/// today's agenda and the accounts, or Team's organization and members, and
+/// the profile at the foot instead of the Settings row.
 struct NavSidebar: View {
     @Environment(AppModel.self) private var model
     let actions: ShellActions
+    /// The Me / Team choice, kept on this Mac (`SidebarRules.effectiveScope`).
+    @AppStorage(SidebarRules.scopeKey) private var storedScope = SidebarScope.me.rawValue
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -18,15 +25,19 @@ struct NavSidebar: View {
                             MailFacetRows()
                         }
                     }
-                    NavGroupHeader(title: L("nav.accounts"))
-                        .padding(.top, Theme.s4)
-                    AccountRows(actions: actions)
+                    if model.nativeChrome {
+                        sidebarV2Sections
+                    } else {
+                        NavGroupHeader(title: L("nav.accounts"))
+                            .padding(.top, Theme.s4)
+                        AccountRows(actions: actions)
+                    }
                 }
                 .padding(.horizontal, Theme.s2).padding(.top, Theme.s3).padding(.bottom, Theme.s2)
                 .frame(maxWidth: .infinity, alignment: .topLeading)
             }
             .frame(maxHeight: .infinity, alignment: .top)
-            footer
+            if model.nativeChrome { profileFooter } else { footer }
         }
         .frame(width: model.nativeChrome ? model.density.metrics.sidebarWidth : NavRules.sidebarWidth)
         // The native chrome's inks on the sidebar material (NativeChrome.swift).
@@ -71,6 +82,40 @@ struct NavSidebar: View {
         case .today, .calendar, .files:
             return nil
         }
+    }
+
+    /// Sidebar v2: Me (lanes, agenda, accounts) or Team (the organization),
+    /// with the switch only when the user belongs to one.
+    @ViewBuilder private var sidebarV2Sections: some View {
+        let org = model.shell.org.view
+        let scope = SidebarRules.effectiveScope(stored: storedScope, hasTeam: org != nil)
+        if let org {
+            SidebarScopeTabs(scope: scope, teamName: org.org.name) { storedScope = $0.rawValue }
+        }
+        if scope == .team, let org {
+            SidebarTeamSection(view: org, store: model.shell.org)
+        } else {
+            SidebarLanesSection()
+            SidebarAgendaSection()
+            SidebarSectionHeader(title: L("nav.accounts")) {
+                SidebarHeaderButton(symbol: "plus", label: L("sidebar.v2.accounts.manage")) {
+                    actions.openSettings(.accounts)
+                }
+            }
+            AccountRows(actions: actions)
+        }
+    }
+
+    /// Sidebar v2's foot: updates above the profile, which replaces the
+    /// Settings row (Settings is in its menu, and ⌘,).
+    private var profileFooter: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SidebarUpdateButton()
+                .padding(.horizontal, Theme.s4)
+            SidebarProfile(actions: actions)
+                .padding(.horizontal, Theme.s2)
+        }
+        .padding(.vertical, Theme.s2)
     }
 
     /// Updates above Settings (DMG feedback, 2026-11-13).
@@ -221,12 +266,18 @@ private struct AccountRows: View {
                 .accessibilityLabel(L("nav.accounts.all"))
                 .accessibilityAddTraits(model.selectedInbox == "all" ? .isSelected : [])
             }
-            ForEach(model.inboxes) { inbox in
+            // Sidebar v2: at most four rows, the ones that need sign-in first.
+            let rows = model.nativeChrome
+                ? SidebarRules.accounts(model.inboxes) : (shown: model.inboxes, more: 0)
+            ForEach(rows.shown) { inbox in
                 Button { pick(inbox) } label: { row(inbox) }
                     .buttonStyle(.plain)
                     .help(status(inbox))
                     .accessibilityLabel(a11yLabel(inbox))
                     .accessibilityAddTraits(isSelected(inbox) ? .isSelected : [])
+            }
+            if rows.more > 0 {
+                SidebarCaptionRow(text: L("sidebar.v2.accounts.more", rows.more)) { actions.openSettings(.accounts) }
             }
         }
     }

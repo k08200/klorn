@@ -306,13 +306,17 @@ func runSelfChecks() async -> Bool {
     //     in SelfCheckPlanUpgrade.swift; the Settings plan row borrows its URL);
     //   - whom Klorn may answer: the Mac shows approvals but never changes
     //     them (epic #1844), so ReplyApprovalsLink.swift opens
-    //     <web>/settings/assistant (pinned in SelfCheckReplyApprovals.swift).
+    //     <web>/settings/assistant (pinned in SelfCheckReplyApprovals.swift);
+    //   - running an organization: the sidebar's Team view shows it but never
+    //     changes it (sidebar v2), so TeamSettingsLink.swift opens
+    //     <web>/settings/team (pinned in SelfCheckSidebarV2.swift).
     let sourceDir = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
     let swiftFiles = swiftSources(under: sourceDir)
     check("sources are readable", !swiftFiles.isEmpty)
     let allowedWebBaseUsers: Set<String> = [
         "AuthFlow.swift", "Config.swift", "SelfCheck.swift", "PlanUpgrade.swift", "SelfCheckPlanUpgrade.swift",
         "ReplyApprovalsLink.swift", "SelfCheckReplyApprovals.swift",
+        "TeamSettingsLink.swift", "SelfCheckSidebarV2.swift",
     ]
     let offenders = swiftFiles.filter { url in
         guard !allowedWebBaseUsers.contains(url.lastPathComponent),
@@ -1755,6 +1759,8 @@ func runSelfChecks() async -> Bool {
     for (name, ok) in await mailDueSelfChecks(sourceDir: sourceDir) { check(name, ok) }
     // Menus, shortcuts, Needs you, Quick Ask, the Dock (W3-mac-shell, 2026-12-16).
     for (name, ok) in await shellW3SelfChecks(sourceDir: sourceDir) { check(name, ok) }
+    // Sidebar v2: lanes, agenda, Me / Team, the profile foot (shell-ia §5.1, 2026-12-21).
+    for (name, ok) in await sidebarV2SelfChecks(sourceDir: sourceDir) { check(name, ok) }
 
     print("Localization:")
     // A key present in one language and missing in another ships a raw key

@@ -9,7 +9,8 @@ import SwiftUI
 /// opens the web billing page in the default browser, as does the plan row
 /// in Settings ▸ Accounts (`PlanRow`). Only a 403 `ENTITLEMENT_REQUIRED`
 /// (`APIError.entitlementRequired`) is a needs-Pro refusal. Outside sign-in,
-/// the app links into the Klorn web app only here and in `ReplyApprovalsLink`.
+/// the app links into the Klorn web app only here, in `ReplyApprovalsLink`
+/// and in `TeamSettingsPage` (an organization is run on the web).
 enum PlanUpgrade {
     static let billingPath = "/billing"
 
