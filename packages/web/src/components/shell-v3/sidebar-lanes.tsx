@@ -63,7 +63,7 @@ export function SidebarLanes() {
                 />
                 <span className="flex-1 truncate">{name}</span>
                 <span
-                  className={`font-mono text-role-caption tabular-nums ${
+                  className={`text-role-caption font-medium tabular-nums ${
                     row.unread > 0 ? "text-ink" : "text-ink-3"
                   }`}
                 >

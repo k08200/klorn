@@ -132,9 +132,9 @@ function AgendaRow({ row, timeZone }: { row: SidebarAgendaRow; timeZone: string 
         href={CALENDAR_HREF}
         className={`${SIDEBAR_ROW_BASE} min-w-0 flex-1 items-start py-1.5`}
       >
-        <span className="w-10 shrink-0 pt-px font-mono text-role-caption tabular-nums text-ink-2">
+        <span className="w-10 shrink-0 pt-px text-role-caption font-medium tabular-nums text-ink-2">
           {row.now ? (
-            <span className="font-sans font-semibold text-ink">
+            <span className="font-semibold text-accent-deep">
               {t("shellV3.sidebar.agenda.now")}
             </span>
           ) : (

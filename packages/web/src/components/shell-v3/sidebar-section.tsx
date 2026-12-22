@@ -25,7 +25,7 @@ export function SidebarSection({
       <div className="flex min-h-7 items-center gap-2 px-3">
         <h2
           id={id}
-          className="min-w-0 truncate font-mono text-role-caption uppercase tracking-wide text-ink-3"
+          className="min-w-0 truncate text-role-caption font-semibold uppercase tracking-wider text-ink-3 [:lang(ko)_&]:tracking-wide"
         >
           {title}
           {meta && <span className="ml-1.5 normal-case tracking-normal text-ink-3">· {meta}</span>}

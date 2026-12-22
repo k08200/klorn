@@ -46,7 +46,7 @@ export function SidebarTeam({
 
   return (
     <>
-      <div className="mx-2 mt-3 rounded-card border border-hairline bg-surface-panel p-3">
+      <div className="panel-elevated mx-2 mt-3 rounded-card border border-hairline bg-surface-panel p-3">
         <div className="flex items-center gap-2.5">
           <span
             aria-hidden="true"
