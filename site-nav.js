@@ -1,47 +1,5 @@
-// Shared site chrome behaviour for the landings and every subpage.
-// The site has no build step, so this is the one place the header logic lives;
-// pages load it with <script src="/site-nav.js" defer>.
+// Static links and language choices are localized in each document.
 (function () {
-  // The site's one nav: Accounts · Lanes · Pricing · Security · Blog, then Log
-  // in and Download (static in each page). Every page that uses the floating
-  // pill ships these links in its HTML too, so the header works without
-  // script; this rebuilds them from the table below so the labels and targets
-  // can only come from here. Keep the static copies identical.
-  // The site ships English, Korean and Simplified Chinese only; any other
-  // <html lang> falls back to the English labels and the English home.
-  var NAV_LABELS = {
-    en: ['Accounts', 'Lanes', 'Pricing', 'Security', 'Blog'],
-    ko: ['계정', '레인', '요금', '보안', '블로그'],
-    zh: ['账户', '分类', '定价', '安全', '博客']
-  };
-  var navMenu = document.querySelector('.nav-links[data-site-nav]');
-  if (navMenu) {
-    var lang = (document.documentElement.lang || 'en').slice(0, 2);
-    var labels = NAV_LABELS[lang] || NAV_LABELS.en;
-    var home = lang === 'en' || !NAV_LABELS[lang] ? '/' : '/' + lang + '/';
-    var path = location.pathname.replace(/index\.html$/, '');
-    var onHome = path === home;
-    // Every subpage exists in every language (scripts/site-i18n), so the
-    // Pricing, Security and Blog links stay inside the reader's language.
-    var hrefs = [
-      (onHome ? '' : home) + '#accounts',
-      (onHome ? '' : home) + '#lanes',
-      onHome ? '#pricing' : home + 'pricing/',
-      home + 'security/',
-      home + 'blog/'
-    ];
-    navMenu.textContent = '';
-    hrefs.forEach(function (href, i) {
-      var a = document.createElement('a');
-      a.href = href;
-      a.textContent = labels[i];
-      if (href.charAt(0) === '/' && href.indexOf('#') < 0 && path === href) {
-        a.setAttribute('aria-current', 'page');
-      }
-      navMenu.appendChild(a);
-    });
-  }
-
   // Disclosure menu. Below the header breakpoint the section links collapse
   // behind a button; click toggles, click away or Escape closes, and Escape
   // returns focus to the button so keyboard users are never stranded.
@@ -92,29 +50,40 @@
   });
 })();
 
-// Hero motion (Sig 2), landings only: the inline <head> gate adds
-// html.hero-motion when motion is allowed. Give each hero row its stagger
-// index, then reveal once the lane list is actually on screen (on phones it
-// can sit below the fold). This script owns the reveal from here, so it
-// cancels the gate's failsafe. Desktop hides the list, so nothing moves there.
+// Generate a reading index only for documents with enough sections.
 (function () {
-  var root = document.documentElement;
-  if (!root.classList.contains('hero-motion')) return;
-  var list = document.querySelector('.hero .mlist');
-  function reveal() { root.classList.add('hero-in'); }
-  if (!list || !list.getClientRects().length) return;
-  clearTimeout(window.klornHeroFailsafe);
-  try {
-    list.querySelectorAll('.mrow').forEach(function (row, i) {
-      row.style.setProperty('--i', String(i));
-    });
-    var io = new IntersectionObserver(function (entries) {
-      if (!entries.some(function (e) { return e.isIntersecting; })) return;
-      io.disconnect();
-      requestAnimationFrame(reveal);
-    }, { threshold: 0.2 });
-    io.observe(list);
-  } catch (e) {
-    reveal();
-  }
-})();
+ const article = document.querySelector('.article[data-toc]')
+ if (!article) return
+ const headings = [...article.querySelectorAll('h2')]
+ if (headings.length < 3) return
+ const panel = document.createElement('details')
+ panel.className = 'read-nav'
+ const label = document.createElement('summary')
+ label.textContent = article.dataset.toc
+ panel.append(label)
+ const links = headings.map((heading,i)=>{
+  if (!heading.id) heading.id='section-'+(i+1)
+  const link=document.createElement('a')
+  link.href='#'+heading.id
+  link.textContent=heading.textContent.trim()
+  panel.append(link)
+  return link
+ })
+ const desktop = matchMedia('(min-width:980px)')
+ panel.open=desktop.matches
+ desktop.addEventListener('change',()=>{panel.open=desktop.matches})
+ article.parentElement.classList.add('reading')
+ article.before(panel)
+ let pending=false, selected=-1
+ function update(){
+  pending=false
+  let index=-1
+  headings.forEach((h,i)=>{if(h.getBoundingClientRect().top<155)index=i})
+  if(index===selected)return
+  links[selected]?.removeAttribute('aria-current')
+  links[index]?.setAttribute('aria-current','location')
+  selected=index
+ }
+ addEventListener('scroll',()=>{if(!pending){pending=true;requestAnimationFrame(update)}},{passive:true})
+ update()
+})()

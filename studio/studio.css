@@ -216,3 +216,15 @@ html[lang=en] h1,html[lang=en] #download h2{font-size:min(7.9vw,8.2vh,90px)}
  .installers{grid-template-columns:1fr 1fr;max-width:680px}
  .stage #download small{max-width:90vw}
 }
+.menu-trigger{display:none}
+@media(max-width:1060px){
+ header{gap:10px}
+ header .menu-trigger{display:grid;place-items:center;order:5;width:35px;height:35px;border:1px solid #5278ac45;border-radius:50%}
+ header #site-menu{display:none}
+ header #site-menu.open{display:grid;left:0;top:calc(100% + 8px);translate:none;gap:0;width:100%;padding:9px;border-radius:20px;background:#f0f6fffa;box-shadow:0 16px 40px #203b7933;border:1px solid white}
+ header #site-menu :is(button,a){text-align:left;padding:12px 16px;border-radius:12px;font-size:15px}
+ header #site-menu :is(button,a):hover{background:#fff}
+}
+@media(max-width:450px){header{gap:6px}header>a[href*="login"]{display:none}}
+@media(max-width:360px){header{gap:4px;padding:0 5px 0 9px}.languages{gap:3px}.languages a{font-size:10px}header .glass{padding:6px 8px;font-size:12px}}
+.stage{overflow:clip}

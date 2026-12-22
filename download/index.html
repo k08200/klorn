@@ -26,16 +26,16 @@
 <link rel="icon" href="/brand/favicon.svg?v=matte2" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=matte2">
 <link rel="stylesheet" href="/landing.css">
-<link rel="stylesheet" href="/subpage.css">
-<script src="/site-nav.js" defer></script>
+<link rel="stylesheet" href="/subpage.css?v=10">
+<script src="/site-nav.js?v=10" defer></script>
 </head>
-<body class="sub">
+<body class="sub" data-page="download">
 <a class="skip" href="#main">Skip to content</a>
 
 <nav class="nav" aria-label="Main"><div class="nav-pill">
   <a class="nav-brand" href="/">Klorn</a>
   <button type="button" class="nav-menu-btn" data-menu-toggle aria-expanded="false" aria-controls="nav-menu" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-  <span class="nav-links" id="nav-menu" role="group" aria-label="Sections" data-site-nav><a href="/#accounts">Accounts</a><a href="/#lanes">Lanes</a><a href="/pricing/">Pricing</a><a href="/security/">Security</a><a href="/blog/">Blog</a></span>
+  <span class="nav-links" id="nav-menu" role="group" aria-label="Sections" data-site-nav><a href="/">Product</a><a href="/pricing/">Pricing</a><a href="/security/">Security</a><a href="/blog/">Blog</a></span>
   <span class="nav-lang">
     <button type="button" class="nav-lang-btn" data-menu-toggle
             aria-haspopup="true" aria-expanded="false" aria-controls="lang-menu">English <i aria-hidden="true">▾</i></button>
@@ -46,25 +46,16 @@
     </span>
   </span>
   <a class="nav-login" href="https://app.klorn.ai/login">Log in</a>
-  <a class="nav-cta dl-cta" href="https://github.com/k08200/klorn/releases/latest/download/Klorn.dmg" rel="noreferrer noopener"
-     data-mac-dl data-win-href="https://github.com/k08200/klorn/releases/download/desktop-win-v0.3.0/Klorn-windows-setup.exe" data-win-label="Download">Download</a>
+  <a class="nav-cta" href="/#download">Download</a>
 </div></nav>
 
 <main id="main">
 <header class="sub-hero" id="top">
   <div class="wrap">
     <span class="eyebrow">Download</span>
-    <h1>Download Klorn. <span class="ser">Check this first.</span></h1>
-    <p class="lead">Klorn runs on Mac, on Windows in beta, and in any modern browser, all signed in to the
-      same Klorn account. Here is what it runs on and connects to, including what it does not.</p>
-    <div class="actions">
-      <a class="btn btn-1 dl-cta" href="https://github.com/k08200/klorn/releases/latest/download/Klorn.dmg" rel="noreferrer noopener"
-         data-mac-dl data-win-href="https://github.com/k08200/klorn/releases/download/desktop-win-v0.3.0/Klorn-windows-setup.exe" data-win-label="Download for Windows">
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.05 12.54c.02-2.3 1.87-3.4 1.95-3.45-1.06-1.56-2.71-1.77-3.3-1.8-1.4-.11-2.58.78-3.25.78-.68 0-1.72-.76-2.83-.74-1.46.02-2.8.85-3.55 2.15-1.51 2.63-.39 6.52 1.09 8.66.72 1.04 1.58 2.21 2.71 2.17 1.09-.04 1.5-.7 2.82-.7 1.31 0 1.68.7 2.83.68 1.17-.02 1.92-1.06 2.64-2.11.83-1.2 1.17-2.37 1.19-2.43-.03-.01-2.28-.88-2.3-3.48zM14.9 5.6c.6-.72 1-1.72.89-2.72-.86.04-1.9.57-2.52 1.29-.55.63-1.02 1.65-.89 2.63.96.07 1.92-.49 2.52-1.2z"/></svg>
-        Download for Mac</a>
-      <a class="btn btn-2" href="https://app.klorn.ai/login?mode=register">Open in browser</a>
-    </div>
-    <p class="meta"><span>macOS 14+</span><i aria-hidden="true">·</i><span><a href="https://github.com/k08200/klorn/releases/download/desktop-win-v0.3.0/Klorn-windows-setup.exe">Windows beta</a></span><i aria-hidden="true">·</i><span>Any modern browser</span></p>
+    <h1>Get Klorn</h1>
+    <p class="lead">Use the same account on Mac, Windows and the web.</p>
+    
   </div>
 </header>
 
@@ -76,7 +67,7 @@
     <ul class="opts">
       <li class="opt"><div class="acct-top"><h3>Mac</h3><span class="st st-live">Available</span></div>
         <p>One universal build for Apple Silicon and Intel. Needs macOS 14 or later.</p>
-        <a class="go" href="https://github.com/k08200/klorn/releases/latest/download/Klorn.dmg" rel="noreferrer noopener">Download Klorn.dmg</a></li>
+        <a class="go" href="https://github.com/k08200/klorn/releases/latest/download/Klorn.dmg" rel="noreferrer noopener">Download for Mac</a></li>
       <li class="opt"><div class="acct-top"><h3>Windows</h3><span class="st st-beta">Beta</span></div>
         <p>The desktop app for Windows, in beta. Windows may show a SmartScreen warning on first launch until the app is code-signed.</p>
         <a class="go" href="https://github.com/k08200/klorn/releases/download/desktop-win-v0.3.0/Klorn-windows-setup.exe" rel="noreferrer noopener">Download the installer</a></li>

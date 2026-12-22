@@ -27,16 +27,16 @@
 <link rel="icon" href="/brand/favicon.svg?v=matte2" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=matte2">
 <link rel="stylesheet" href="/landing.css">
-<link rel="stylesheet" href="/subpage.css">
-<script src="/site-nav.js" defer></script>
+<link rel="stylesheet" href="/subpage.css?v=10">
+<script src="/site-nav.js?v=10" defer></script>
 </head>
-<body class="sub">
+<body class="sub" data-page="security">
 <a class="skip" href="#main">본문으로 건너뛰기</a>
 
 <nav class="nav" aria-label="메인"><div class="nav-pill">
   <a class="nav-brand" href="/ko/">Klorn</a>
   <button type="button" class="nav-menu-btn" data-menu-toggle aria-expanded="false" aria-controls="nav-menu" aria-label="메뉴"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-  <span class="nav-links" id="nav-menu" role="group" aria-label="섹션" data-site-nav><a href="/ko/#accounts">계정</a><a href="/ko/#lanes">레인</a><a href="/ko/pricing/">요금</a><a href="/ko/security/" aria-current="page">보안</a><a href="/ko/blog/">블로그</a></span>
+  <span class="nav-links" id="nav-menu" role="group" aria-label="섹션" data-site-nav><a href="/ko/">제품</a><a href="/ko/pricing/">요금제</a><a href="/ko/security/" aria-current="page">보안</a><a href="/ko/blog/">블로그</a></span>
   <span class="nav-lang">
     <button type="button" class="nav-lang-btn" data-menu-toggle
             aria-haspopup="true" aria-expanded="false" aria-controls="lang-menu">한국어 <i aria-hidden="true">▾</i></button>
@@ -47,19 +47,18 @@
     </span>
   </span>
   <a class="nav-login" href="https://app.klorn.ai/login">로그인</a>
-  <a class="nav-cta dl-cta" href="https://github.com/k08200/klorn/releases/latest/download/Klorn.dmg" rel="noreferrer noopener"
-     data-mac-dl data-win-href="https://github.com/k08200/klorn/releases/download/desktop-win-v0.3.0/Klorn-windows-setup.exe" data-win-label="다운로드">다운로드</a>
+  <a class="nav-cta" href="/ko/#download">다운로드</a>
 </div></nav>
 
 <main id="main">
 <header class="sub-hero" id="top">
   <div class="wrap">
     <span class="eyebrow">보안</span>
-    <h1>&ldquo;믿어 주세요&rdquo;는 <span class="ser">답이 아닙니다.</span></h1>
-    <p class="lead">Klorn은 내가 읽지 않아도 되도록 다른 사람들이 보낸 메일을 대신 읽습니다. 그 문장이 <em>곧</em> 위협 모델입니다. 주된 입력은 낯선 사람이 쓴 텍스트이고, 그중 일부는 악의적입니다. 아키텍처가 실제로 보장하는 것을, 각각을 구현한 파일과 함께 정리했습니다.</p>
+    <h1>Klorn이 메일을 보호하는 방법</h1>
+    <p class="lead">Klorn이 요청하는 권한과 메일 데이터의 처리 과정, 보관 기간을 확인하세요.</p>
     <p>이 번역은 편의를 위해 제공되며, 영문판이 우선합니다. <a href="/security/" lang="en" hreflang="en">영문판 보기</a></p>
   </div>
-</header>
+<nav class="jump" aria-label="페이지 목차"><a href="#verification">검증과 권한</a><a href="#guarantees">데이터 보호</a><a href="#retention-sec">보관 기간</a></nav></header>
 
 <section class="sec" id="verification" aria-labelledby="google-verification">
   <div class="wrap">
