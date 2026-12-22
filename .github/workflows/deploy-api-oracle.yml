@@ -1,12 +1,15 @@
 # Build, boot-test and publish the production API image for the Oracle Cloud
 # VM (docs/deploy/oracle-cloud.md).
 #
-# Every run builds Dockerfile.api for linux/arm64 on a native arm64 runner
-# (free for public repositories; QEMU emulation of the 4 GB tsc build would
-# take far longer), then boots that exact image against a throwaway Postgres:
-# start.sh must apply every migration, /api/health must report "ok" with this
-# commit, and /api/health/ready must answer 200. Only then, on a push to main,
-# is the image pushed as ghcr.io/<repo>-api:prod-<sha> and :prod.
+# Every run builds Dockerfile.api twice, each on a native runner (free for
+# public repositories; QEMU emulation of the 4 GB tsc build would take far
+# longer): linux/arm64 for VM.Standard.A1.Flex, and linux/amd64 for
+# VM.Standard.E2.1.Micro, the x86 Always Free shape used while A1 capacity is
+# out. Each image is booted against a throwaway Postgres: start.sh must apply
+# every migration, /api/health must report "ok" with this commit, and
+# /api/health/ready must answer 200. Only when both pass, on a push to main, is
+# ghcr.io/<repo>-api:prod-<sha> (and :prod) published as one multi-arch tag,
+# so `docker pull` on either VM gets its own architecture.
 #
 # On a pull request the same build and boot test run and nothing is pushed, so
 # an image that cannot start never reaches the VM.
@@ -50,9 +53,18 @@ env:
 
 jobs:
   build:
-    name: Build and boot-test arm64 API image
-    runs-on: ubuntu-24.04-arm
+    name: Build and boot-test ${{ matrix.arch }} API image
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
+    strategy:
+      # Both architectures must boot before anything is published.
+      fail-fast: true
+      matrix:
+        include:
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+          - arch: amd64
+            runner: ubuntu-24.04
     permissions:
       contents: read
       packages: write
@@ -66,16 +78,16 @@ jobs:
         with:
           context: .
           file: Dockerfile.api
-          platforms: linux/arm64
+          platforms: linux/${{ matrix.arch }}
           load: true
           build-args: |
             GIT_COMMIT_SHA=${{ github.sha }}
           tags: ${{ env.LOCAL_TAG }}
-          cache-from: type=gha,scope=api-arm64-prod
-          cache-to: type=gha,scope=api-arm64-prod,mode=max
+          cache-from: type=gha,scope=api-${{ matrix.arch }}-prod
+          cache-to: type=gha,scope=api-${{ matrix.arch }}-prod,mode=max
 
-      # Postgres 16 pinned by digest (the multi-arch index, so the arm64 image
-      # is picked): the same pin ci.yml uses for the CLI suite.
+      # Postgres 16 pinned by digest (the multi-arch index, so the runner's own
+      # architecture is picked): the same pin ci.yml uses for the CLI suite.
       - name: Boot the image against a throwaway Postgres
         env:
           COMMIT: ${{ github.sha }}
@@ -136,7 +148,8 @@ jobs:
             exit 1
           fi
           echo "ready: 200"
-          # The VM is a 2 GB instance: record what the idle API uses.
+          # The A1 VM has 2 GB and the E2.1.Micro 1 GB: record what the idle
+          # API uses.
           docker stats --no-stream --format 'memory after boot: {{.Name}} {{.MemUsage}}' boot-api
 
       # import-env.py copies Render's environment onto the VM. A fake Render API
@@ -157,18 +170,52 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       # Same inputs as the tested build, so every layer comes from the cache:
-      # what is pushed is what booted above.
-      - name: Push :prod-<sha> and :prod
+      # what is pushed is what booted above. This tag holds one architecture;
+      # the publish job below joins the two.
+      - name: Push :prod-<sha>-<arch>
         if: github.event_name != 'pull_request'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: Dockerfile.api
-          platforms: linux/arm64
+          platforms: linux/${{ matrix.arch }}
           push: true
           build-args: |
             GIT_COMMIT_SHA=${{ github.sha }}
-          tags: |
-            ${{ env.REGISTRY }}/${{ github.repository }}-api:prod-${{ github.sha }}
-            ${{ env.REGISTRY }}/${{ github.repository }}-api:prod
-          cache-from: type=gha,scope=api-arm64-prod
+          tags: ${{ env.REGISTRY }}/${{ github.repository }}-api:prod-${{ github.sha }}-${{ matrix.arch }}
+          cache-from: type=gha,scope=api-${{ matrix.arch }}-prod
+
+  # One tag for both VMs: an index pointing at the two images that booted
+  # above. update.sh pins :prod-<sha> and the VM's Docker pulls its own
+  # architecture from it.
+  publish:
+    name: Publish multi-arch :prod-<sha> and :prod
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Join arm64 and amd64 under :prod-<sha> and :prod
+        env:
+          REPO: ${{ env.REGISTRY }}/${{ github.repository }}-api
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          docker buildx imagetools create \
+            -t "$REPO:prod-$SHA" \
+            -t "$REPO:prod" \
+            "$REPO:prod-$SHA-arm64" \
+            "$REPO:prod-$SHA-amd64"
+          docker buildx imagetools inspect "$REPO:prod-$SHA"

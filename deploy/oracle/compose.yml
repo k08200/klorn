@@ -1,7 +1,7 @@
 # Klorn's production API on an Oracle Cloud Always Free VM.
 # Guide: docs/deploy/oracle-cloud.md. Installed to /opt/klorn by bootstrap.sh.
 #
-# Two containers: the API image CI builds for arm64 on every push to main
+# Two containers: the API image CI builds for arm64 and amd64 on every push to main
 # (.github/workflows/deploy-api-oracle.yml), and Caddy in front of it for TLS.
 # The database stays on Supabase; nothing here keeps state the API needs, so
 # a lost VM is rebuilt from bootstrap.sh plus a copy of .env.

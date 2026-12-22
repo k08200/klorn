@@ -13,9 +13,9 @@ uses are in [`deploy/oracle/`](../../deploy/oracle/), and the image is built by
 
 | Piece | Before | After |
 |---|---|---|
-| API | Render free web service, Singapore | OCI VM.Standard.A1.Flex (Arm), Tokyo |
+| API | Render free web service, Singapore | OCI VM.Standard.A1.Flex (Arm), Tokyo; VM.Standard.E2.1.Micro (x86) while A1 capacity is out ([fallback](#fallback-vmstandarde21micro)) |
 | TLS for the API | Render's Cloudflare edge | Caddy on the VM, Let's Encrypt |
-| API image | built by Render from `main` | built and boot-tested by GitHub Actions on a native arm64 runner; the VM pins each new `prod-<sha>` tag within 5 minutes |
+| API image | built by Render from `main` | built and boot-tested by GitHub Actions for arm64 and amd64, each on a native runner, and published as one multi-arch tag; the VM pins each new `prod-<sha>` tag within 5 minutes |
 | Database | Supabase, Seoul | unchanged |
 | Web app | Cloudflare Pages | unchanged |
 
@@ -37,6 +37,7 @@ trip against 70 ms. Both are estimates; measure from the VM in step 7.
 | Resource | Always Free allowance (2026-12) | This setup |
 |---|---|---|
 | Arm compute (A1) | 2 OCPU and 12 GB in total | 1 OCPU, 2 GB |
+| x86 compute (E2.1.Micro), fallback only | two instances, each 1/8 OCPU and 1 GB | one instead of the A1 |
 | Block storage | 200 GB in total, boot volumes included | one 50 GB boot volume |
 | Outbound data | 10 TB a month | a few GB a month |
 | Public IPv4 | one ephemeral address per instance | one |
@@ -86,8 +87,10 @@ going down, and GitHub emails the failure.
   created there.
 - **Out of host capacity.** Free A1 capacity can be out for a while, and Tokyo
   has a single availability domain, so there is no other one to try. Oracle says
-  the error is temporary but can take several days. Retry the create every hour;
+  the error is temporary but can take several days. Keep retrying the create;
   Render keeps serving meanwhile. Do not upgrade the account to get past it.
+  If it stays out, the [E2.1.Micro fallback](#fallback-vmstandarde21micro)
+  runs the same image.
 - **Account suspension.** Free accounts are sometimes closed with little
   notice, and Oracle may treat an account with no activity for 30 days as
   abandoned. Sign in to the Console once a month.
@@ -96,6 +99,38 @@ going down, and GitHub emails the failure.
   VM is about 30 minutes ([Rebuild a lost VM](#rebuild-a-lost-vm)), and Render
   stays as the fallback during the transition
   ([Rollback](#rollback-to-render)).
+
+## Fallback: VM.Standard.E2.1.Micro
+
+Tokyo's free A1 capacity was out for days in December 2026. The x86 Always
+Free shape, **VM.Standard.E2.1.Micro** (1/8 OCPU, 1 GB memory), runs the same
+image: the workflow publishes `prod-<sha>` for arm64 and amd64, and Docker on
+the VM pulls its own architecture. `bootstrap.sh`, `update.sh` and `status.sh`
+work on both. It costs the same: nothing, on a Free Tier account.
+
+What is different, and what to check:
+
+- **Memory.** The idle API measures about 245 MiB after boot (the workflow's
+  "memory after boot" line, arm64, 2026-12-22, against an empty database).
+  Ubuntu, Docker and Caddy come on top, and real mail adds more. Render's free
+  instance, which serves production today, is 512 MB, so 1 GB should hold;
+  the 2 GB swap from `bootstrap.sh` covers peaks. Measure it in the soak
+  (step 7) before the switch: `status.sh`, and `free -m` for swap in use.
+- **CPU.** 1/8 OCPU is close to Render free's 0.15 CPU. Migrations at start
+  and the first image pull are slower; the health check allows 120 s.
+- **The idle rule is different.** Memory does not count on this shape, so the
+  instance counts as idle when both CPU p95 and network stay below 20% for
+  7 days. Whether Klorn's CPU p95 on 1/8 OCPU stays above 20% is not known
+  until it is measured: watch the Console's Metrics tab (CPU Utilization)
+  through the first week. If it is reclaimed, it is stopped, not deleted:
+  start it again and plan the move to A1.
+- **Moving to A1 later** is a rebuild on the new instance
+  ([Rebuild a lost VM](#rebuild-a-lost-vm)) and a DNS change to its IP. Then
+  terminate the Micro, so only one VM runs the schedulers.
+
+Create it like step 2, with Shape → Specialty and previous generation →
+**VM.Standard.E2.1.Micro** ("Always Free-eligible") and the x86_64
+**Canonical Ubuntu 24.04** image. Everything after step 2 is the same.
 
 ## Cut-over runbook
 
@@ -184,7 +219,7 @@ Save a copy of `api.env` in a password manager.
 
 ### 6. The image
 
-The workflow builds the arm64 image on every pull request that touches the API
+The workflow builds the arm64 and amd64 images on every pull request that touches the API
 and on every push to `main`, boots it against a throwaway Postgres, and only
 on `main` pushes it as `ghcr.io/k08200/klorn-api:prod-<sha>` and `:prod`.
 Run it once by hand if nothing has merged since it landed (Actions → Deploy
