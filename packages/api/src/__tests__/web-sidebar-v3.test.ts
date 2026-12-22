@@ -1,0 +1,398 @@
+// Pins the SHELL_V3 sidebar v2 (2026-12-21; shell-ia.md §5.1): the pure model
+// in packages/web/src/lib/sidebar-v3.ts — the Me / Team switch, the mail
+// lanes, today's agenda, the connected accounts, the team's members and the
+// profile line — and source guards on the components that draw it. Run from
+// the api suite because the web package has no unit-test runner.
+
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import type { EmailLaneCounts, InboxOption } from "@klorn/contract";
+import { describe, expect, it } from "vitest";
+import {
+  knownMeetingProvider,
+  meetingProviderName,
+} from "../../../web/src/app/calendar/agenda-model";
+import {
+  durationParts,
+  effectiveScope,
+  initialsOf,
+  orderMembers,
+  profileSubtitle,
+  SIDEBAR_AGENDA_MAX,
+  SIDEBAR_LANES,
+  type SidebarEventInput,
+  type SidebarMemberInput,
+  scopeForKey,
+  sidebarAccounts,
+  sidebarAgenda,
+  sidebarLanes,
+} from "../../../web/src/lib/sidebar-v3";
+
+const WEB = resolve(__dirname, "../../../web/src");
+const read = (path: string) => readFileSync(resolve(WEB, path), "utf8");
+
+describe("Me / Team", () => {
+  it("shows Team only when there is a team to show, and remembers the choice", () => {
+    expect(effectiveScope("team", true)).toBe("team");
+    expect(effectiveScope("team", false)).toBe("me");
+    expect(effectiveScope("me", true)).toBe("me");
+    expect(effectiveScope(null, true)).toBe("me");
+    expect(effectiveScope("garbage", true)).toBe("me");
+  });
+
+  it("moves with the arrows, Home and End, and ignores other keys", () => {
+    expect(scopeForKey("me", "ArrowRight")).toBe("team");
+    expect(scopeForKey("team", "ArrowRight")).toBe("me");
+    expect(scopeForKey("me", "ArrowLeft")).toBe("team");
+    expect(scopeForKey("team", "Home")).toBe("me");
+    expect(scopeForKey("me", "End")).toBe("team");
+    expect(scopeForKey("me", "Enter")).toBeNull();
+  });
+});
+
+describe("mail lanes", () => {
+  const count = (threads: number, unread = 0) => ({ total: threads * 2, unread, threads });
+  const counts: EmailLaneCounts = {
+    PUSH: count(4, 2),
+    MEETING: count(2),
+    QUEUE: count(10, 5),
+    INFO: count(24),
+    SILENT: count(300),
+  };
+
+  it("lists Push · Meeting · Queue · Info and never Silent or a sixth lane", () => {
+    expect([...SIDEBAR_LANES]).toEqual(["PUSH", "MEETING", "QUEUE", "INFO"]);
+    expect(sidebarLanes(counts)?.map((row) => row.lane)).toEqual([
+      "PUSH",
+      "MEETING",
+      "QUEUE",
+      "INFO",
+    ]);
+  });
+
+  it("counts as Mail's lane control does, carries unread, and splits the bar", () => {
+    const rows = sidebarLanes(counts) ?? [];
+    // `total`, the figure Mail v2 and v3 show beside each lane — not threads.
+    expect(rows.map((row) => row.total)).toEqual([8, 4, 20, 48]);
+    expect(rows.map((row) => row.unread)).toEqual([2, 0, 5, 0]);
+    const shares = rows.map((row) => row.share);
+    expect(shares.reduce((a, b) => a + b, 0)).toBeCloseTo(100);
+    expect(shares[0]).toBeCloseTo(10);
+    expect(shares[3]).toBeCloseTo(60);
+  });
+
+  it("is unknown, not zero, while the counts are unknown, and flat when all are empty", () => {
+    expect(sidebarLanes(null)).toBeNull();
+    expect(sidebarLanes(undefined)).toBeNull();
+    const empty = sidebarLanes({
+      PUSH: count(0),
+      MEETING: count(0),
+      QUEUE: count(0),
+      INFO: count(0),
+      SILENT: count(0),
+    });
+    expect(empty?.every((row) => row.total === 0 && row.share === 0)).toBe(true);
+  });
+});
+
+describe("today's agenda", () => {
+  const now = new Date("2026-12-21T05:00:00Z"); // 14:00 in Seoul
+  const event = (row: Partial<SidebarEventInput> & { id: string }): SidebarEventInput => ({
+    title: row.id,
+    startTime: "2026-12-21T06:00:00Z",
+    endTime: "2026-12-21T06:30:00Z",
+    allDay: false,
+    ...row,
+  });
+
+  it("keeps what has not ended, soonest first, the running one marked now", () => {
+    const agenda = sidebarAgenda(
+      [
+        event({ id: "later", startTime: "2026-12-21T08:00:00Z", endTime: "2026-12-21T09:00:00Z" }),
+        event({ id: "past", startTime: "2026-12-21T01:00:00Z", endTime: "2026-12-21T02:00:00Z" }),
+        event({
+          id: "running",
+          startTime: "2026-12-21T04:30:00Z",
+          endTime: "2026-12-21T05:30:00Z",
+        }),
+        event({ id: "next" }),
+        event({ id: "holiday", allDay: true }),
+      ],
+      now,
+    );
+    expect(agenda.rows.map((row) => row.id)).toEqual(["running", "next", "later"]);
+    expect(agenda.rows.map((row) => row.now)).toEqual([true, false, false]);
+    expect(agenda.rows.map((row) => row.minutes)).toEqual([60, 30, 60]);
+    expect(agenda.timedToday).toBe(4);
+    expect(agenda.allDay).toBe(1);
+    expect(agenda.more).toBe(0);
+  });
+
+  it("shows at most three rows and counts the rest", () => {
+    const many = Array.from({ length: 5 }, (_, i) =>
+      event({
+        id: `e${i}`,
+        startTime: `2026-12-21T${String(6 + i).padStart(2, "0")}:00:00Z`,
+        endTime: `2026-12-21T${String(6 + i).padStart(2, "0")}:30:00Z`,
+      }),
+    );
+    const agenda = sidebarAgenda(many, now);
+    expect(SIDEBAR_AGENDA_MAX).toBe(3);
+    expect(agenda.rows).toHaveLength(3);
+    expect(agenda.more).toBe(2);
+  });
+
+  it("tells a finished day from an empty one", () => {
+    const done = sidebarAgenda(
+      [event({ id: "past", startTime: "2026-12-21T01:00:00Z", endTime: "2026-12-21T02:00:00Z" })],
+      now,
+    );
+    expect(done.rows).toHaveLength(0);
+    expect(done.timedToday).toBe(1);
+    expect(sidebarAgenda([], now).timedToday).toBe(0);
+  });
+
+  it("offers Join only on a known meeting service over a safe https link", () => {
+    const rows = sidebarAgenda(
+      [
+        event({ id: "zoom", meetingLink: "https://acme.zoom.us/j/123" }),
+        event({ id: "meet", meetingLink: "https://meet.google.com/abc-defg-hij" }),
+        event({ id: "unknown", meetingLink: "https://example.com/room" }),
+        event({ id: "scheme", meetingLink: "zoommtg://zoom.us/join?confno=1" }),
+        event({ id: "script", meetingLink: "javascript:alert(1)" }),
+        event({ id: "userinfo", meetingLink: "https://evil@meet.google.com/x" }),
+      ],
+      now,
+      10,
+    ).rows;
+    const byId = Object.fromEntries(rows.map((row) => [row.id, row]));
+    expect(byId.zoom.provider).toBe("Zoom");
+    expect(byId.zoom.joinHref).toBe("https://acme.zoom.us/j/123");
+    expect(byId.meet.provider).toBe("Google Meet");
+    for (const id of ["unknown", "scheme", "script", "userinfo"]) {
+      expect(byId[id].provider, id).toBeNull();
+      expect(byId[id].joinHref, id).toBeNull();
+    }
+  });
+
+  it("shows Join while the meeting runs or starts within ten minutes, not before", () => {
+    const link = "https://meet.google.com/abc";
+    const rows = sidebarAgenda(
+      [
+        event({ id: "running", startTime: "2026-12-21T04:50:00Z", meetingLink: link }),
+        event({ id: "soon", startTime: "2026-12-21T05:10:00Z", meetingLink: link }),
+        event({ id: "later", startTime: "2026-12-21T05:11:00Z", meetingLink: link }),
+        event({ id: "nolink", startTime: "2026-12-21T05:05:00Z" }),
+      ],
+      now,
+      4,
+    ).rows;
+    const joinable = Object.fromEntries(rows.map((row) => [row.id, row.joinable]));
+    expect(joinable).toEqual({ running: true, soon: true, later: false, nolink: false });
+    expect(read("components/shell-v3/sidebar-agenda.tsx")).toContain(
+      "{row.joinable && row.joinHref && row.provider && (",
+    );
+  });
+
+  it("paints only a hex calendar colour", () => {
+    const rows = sidebarAgenda(
+      [
+        event({ id: "hex", color: "#33b679" }),
+        event({ id: "css", color: "red;background:url(x)" }),
+        event({ id: "none", color: null }),
+      ],
+      now,
+    ).rows;
+    expect(rows.map((row) => row.color)).toEqual(["#33b679", null, null]);
+  });
+
+  it("skips a row with no usable start and treats a bad end as zero length", () => {
+    const agenda = sidebarAgenda(
+      [
+        event({ id: "bad", startTime: "not a date" }),
+        event({ id: "noend", startTime: "2026-12-21T07:00:00Z", endTime: "nope" }),
+      ],
+      now,
+    );
+    expect(agenda.rows.map((row) => row.id)).toEqual(["noend"]);
+    expect(agenda.rows[0].minutes).toBe(0);
+  });
+
+  it("says a length in minutes under an hour, then hours and minutes", () => {
+    expect(durationParts(30)).toEqual({ kind: "minutes", minutes: 30 });
+    expect(durationParts(60)).toEqual({ kind: "hours", hours: 1, minutes: 0 });
+    expect(durationParts(95)).toEqual({ kind: "hours", hours: 1, minutes: 35 });
+    expect(durationParts(0)).toBeNull();
+    expect(durationParts(Number.NaN)).toBeNull();
+  });
+
+  it("names only known services, while the calendar keeps the bare host", () => {
+    expect(knownMeetingProvider("https://teams.microsoft.com/l/x")).toBe("Microsoft Teams");
+    expect(knownMeetingProvider("https://example.com/x")).toBeNull();
+    expect(knownMeetingProvider(null)).toBeNull();
+    expect(meetingProviderName("https://www.example.com/x")).toBe("example.com");
+    expect(meetingProviderName("https://zoom.us/j/1")).toBe("Zoom");
+  });
+});
+
+describe("accounts", () => {
+  const inbox = (row: Partial<InboxOption>): InboxOption => ({
+    id: null,
+    email: "me@gmail.com",
+    kind: "primary",
+    needsReconnect: false,
+    provider: "GOOGLE",
+    purpose: null,
+    ...row,
+  });
+  const state = { googleConnected: true, primarySyncing: false };
+
+  it("names each account as the user does and states its health", () => {
+    const rows = sidebarAccounts(
+      [
+        inbox({ label: "Personal" }),
+        inbox({
+          id: "a",
+          kind: "linked",
+          email: "a@work.com",
+          label: "Work",
+          needsReconnect: true,
+        }),
+        inbox({ id: "b", kind: "linked", email: "b@naver.com", provider: "NAVER" }),
+      ],
+      state,
+    );
+    expect(rows.map((row) => row.name)).toEqual(["Personal", "Work", "b@naver.com"]);
+    expect(rows.map((row) => row.health)).toEqual(["synced", "reconnect", "synced"]);
+    expect(new Set(rows.map((row) => row.key)).size).toBe(3);
+  });
+
+  it("drops a primary without a Google grant and marks the first sync", () => {
+    const inboxes = [inbox({}), inbox({ id: "a", kind: "linked", email: "a@x.com" })];
+    expect(
+      sidebarAccounts(inboxes, { googleConnected: false, primarySyncing: false }).map(
+        (row) => row.key,
+      ),
+    ).toEqual(["a"]);
+    expect(
+      sidebarAccounts(inboxes, { googleConnected: true, primarySyncing: true })[0].health,
+    ).toBe("syncing");
+  });
+});
+
+describe("team", () => {
+  const member = (row: Partial<SidebarMemberInput> & { membershipId: string }) => ({
+    name: null,
+    email: `${row.membershipId}@acme.com`,
+    role: "MEMBER" as const,
+    sharesFreeBusy: false,
+    isYou: false,
+    ...row,
+  });
+
+  it("puts you first, then the owner, then by name", () => {
+    const ordered = orderMembers([
+      member({ membershipId: "z", name: "Zoe" }),
+      member({ membershipId: "o", name: "Olga", role: "OWNER" }),
+      member({ membershipId: "a", name: "Abe" }),
+      member({ membershipId: "y", name: "Yuna", isYou: true }),
+    ]);
+    expect(ordered.map((m) => m.membershipId)).toEqual(["y", "o", "a", "z"]);
+  });
+
+  it("takes initials from a name, else from the address", () => {
+    expect(initialsOf("Kim Yuna", "x@y.com")).toBe("KY");
+    expect(initialsOf("  ", "jon.wells@acme.com")).toBe("JW");
+    expect(initialsOf(null, "nora@acme.com")).toBe("NA");
+  });
+});
+
+describe("profile line", () => {
+  it("is the role in the organization when there is one, else the plan", () => {
+    expect(profileSubtitle({ plan: "PRO" }, { name: "Acme", role: "OWNER" })).toEqual({
+      kind: "org",
+      role: "OWNER",
+      orgName: "Acme",
+    });
+    expect(profileSubtitle({ plan: "FREE", effectiveTier: "TEAM" }, null)).toEqual({
+      kind: "plan",
+      tier: "TEAM",
+    });
+    expect(profileSubtitle({ plan: "pro" }, null)).toEqual({ kind: "plan", tier: "PRO" });
+    expect(profileSubtitle({ plan: "LEGACY_GOLD" }, null)).toEqual({ kind: "plan", tier: "FREE" });
+  });
+});
+
+// ── Source guards ────────────────────────────────────────────────────────
+
+describe("sidebar sources", () => {
+  const SIDEBAR = read("components/shell-v3/sidebar-v3.tsx");
+  const SECTIONS = [
+    "components/shell-v3/sidebar-lanes.tsx",
+    "components/shell-v3/sidebar-agenda.tsx",
+    "components/shell-v3/sidebar-accounts-v3.tsx",
+    "components/shell-v3/sidebar-team.tsx",
+    "components/shell-v3/sidebar-profile.tsx",
+  ].map((path) => [path, read(path)] as const);
+
+  it("keeps needs-you the one number badge: no section draws a filled count pill", () => {
+    expect(SIDEBAR).toContain("<NeedsYouBadge count={needsYouCount} />");
+    for (const [path, source] of SECTIONS) {
+      expect(source, path).not.toContain("NeedsYouBadge");
+      expect(source, path).not.toMatch(/bg-accent-solid[^"]*tabular-nums/);
+      expect(source, path).not.toContain("reply-needed");
+    }
+  });
+
+  it("shows Team only to a member of an organization, behind the Teams flag", () => {
+    expect(SIDEBAR).toContain("useOrg(user?.teams === true)");
+    expect(SIDEBAR).toContain("effectiveScope(storedScope, org.view !== null)");
+    expect(SIDEBAR).toMatch(/\{org\.view && \(\s*<SidebarScopeTabs/);
+    const tabs = read("components/shell-v3/sidebar-scope-tabs.tsx");
+    expect(tabs).toContain('role="tablist"');
+    expect(tabs).toContain('role="tab"');
+    expect(tabs).toContain("aria-selected={selected}");
+    expect(SIDEBAR).toContain('role: "tabpanel"');
+  });
+
+  it("never reads a member's mail or calendar for the team view", () => {
+    const team = read("components/shell-v3/sidebar-team.tsx");
+    const hook = read("components/shell-v3/use-org.ts");
+    for (const source of [team, hook]) {
+      expect(source).not.toMatch(/\/api\/(email|calendar|inbox|chat)/);
+      expect(source).not.toContain("/availability");
+    }
+    expect(hook).toContain('"/api/orgs/current"');
+    expect(hook).toContain('"/api/orgs/current/members"');
+  });
+
+  it("opens a meeting link only through safeMeetingHref, in a new tab without opener", () => {
+    const agenda = read("components/shell-v3/sidebar-agenda.tsx");
+    expect(agenda).toContain("href={row.joinHref}");
+    expect(agenda).toContain('rel="noopener noreferrer"');
+    expect(read("lib/sidebar-v3.ts")).toContain("safeMeetingHref(event.meetingLink)");
+  });
+
+  it("opens Mail on a lane even when Mail is already open", () => {
+    expect(read("components/shell-v3/sidebar-lanes.tsx")).toContain("preselectMailLane(row.lane)");
+    expect(read("app/today/mail-link.ts")).toContain(
+      "new CustomEvent(MAIL_LANE_EVENT, { detail: lane })",
+    );
+    expect(read("app/email/_v2/use-view-state.ts")).toContain(
+      "window.addEventListener(MAIL_LANE_EVENT, onLane)",
+    );
+  });
+
+  it("keeps the account menu's entries and puts the address in it", () => {
+    const profile = read("components/shell-v3/sidebar-profile.tsx");
+    for (const piece of [
+      'href="/settings"',
+      "href={PLAN_USAGE_HREF}",
+      'user.role === "ADMIN"',
+      "logout()",
+      "{user.email}",
+    ]) {
+      expect(profile).toContain(piece);
+    }
+  });
+});

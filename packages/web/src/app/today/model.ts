@@ -164,6 +164,11 @@ export interface CalendarEventWire {
   allDay: boolean;
   /** The calendar's own colour, when the provider recorded one. */
   color?: string | null;
+  /**
+   * The conference link (attacker-controlled: open only through
+   * safeMeetingHref). Absent on an older API.
+   */
+  meetingLink?: string | null;
   /** CalendarProvider on the row: GOOGLE, OUTLOOK, ICLOUD, NAVER, DEVICE, LOCAL. */
   provider?: string;
   /** The linked account's label, on a linked calendar's event only. */

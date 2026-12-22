@@ -6,7 +6,7 @@
  */
 
 import type { LiveTier } from "@klorn/contract";
-import { ALL_ACCOUNTS } from "../email/_v2/model";
+import { ALL_ACCOUNTS, MAIL_LANE_EVENT } from "../email/_v2/model";
 
 const MAIL_VIEW_STORAGE_KEY = "klorn.mailV2.view";
 
@@ -21,4 +21,6 @@ export function preselectMailLane(lane: LiveTier): void {
   } catch {
     // Storage unavailable: Mail opens on its default lane.
   }
+  // Mail already on screen does not remount on the navigation: tell it.
+  window.dispatchEvent(new CustomEvent(MAIL_LANE_EVENT, { detail: lane }));
 }
