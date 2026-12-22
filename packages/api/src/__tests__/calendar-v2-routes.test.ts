@@ -139,6 +139,8 @@ let receiptWriteFails = false;
 let nextId = 1;
 const emails: Row[] = [];
 const inboxes: Row[] = [];
+// Assistant messages carrying a chat card (metadata.eventDraft).
+const messages: Row[] = [];
 
 vi.mock("../db.js", () => {
   const prisma = {
@@ -147,7 +149,22 @@ vi.mock("../db.js", () => {
       findUnique: vi.fn(
         async ({ where }: { where: { id: string } }) => events.get(where.id) ?? null,
       ),
+      findFirst: vi.fn(
+        async ({ where }: { where: { userId: string; chatDraftId?: string } }) =>
+          [...events.values()].find(
+            (e) => e.userId === where.userId && e.chatDraftId === where.chatDraftId,
+          ) ?? null,
+      ),
       create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
+        // The (userId, chatDraftId) partial unique index.
+        if (
+          data.chatDraftId &&
+          [...events.values()].some(
+            (e) => e.userId === data.userId && e.chatDraftId === data.chatDraftId,
+          )
+        ) {
+          throw Object.assign(new Error("unique"), { code: "P2002" });
+        }
         const row = { id: `ev-${nextId++}`, ...data } as Row;
         events.set(row.id, row);
         return row;
@@ -200,6 +217,23 @@ vi.mock("../db.js", () => {
           ) ?? null,
       ),
     },
+    message: {
+      findFirst: vi.fn(
+        async ({ where }: { where: { metadata: { equals: string } } }) =>
+          messages.find(
+            (m) =>
+              (m.metadata as { eventDraft?: { draftId?: string } }).eventDraft?.draftId ===
+              where.metadata.equals,
+          ) ?? null,
+      ),
+      update: vi.fn(
+        async ({ where, data }: { where: { id: string }; data: Record<string, unknown> }) => {
+          const row = messages.find((m) => m.id === where.id) as Row;
+          Object.assign(row, data);
+          return row;
+        },
+      ),
+    },
     automationConfig: { findUnique: vi.fn(async () => ({ timezone: "Asia/Seoul" })) },
     user: { findUnique: vi.fn(async () => ({ id: "user-1", plan: "PRO", role: "USER" })) },
     // The session check (auth.ts isDeviceSessionValid) reads the device row.
@@ -236,6 +270,7 @@ beforeEach(() => {
   receipts.length = 0;
   emails.length = 0;
   inboxes.length = 0;
+  messages.length = 0;
   linkedAccounts.length = 0;
   receiptWriteFails = false;
   primaryConnected = true;
@@ -1003,6 +1038,119 @@ describe("CalendarEvent.calendarId (Wave 2)", () => {
     expect(session.hasEvent).toHaveBeenCalledTimes(1);
     expect(session.deleteEvent).toHaveBeenCalledWith("g-sd", "work@corp.com");
     session.hasEvent.mockImplementation(async (cal: string) => cal === "primary");
+    await app.close();
+  });
+});
+
+describe("POST /api/calendar — a chat card saved through the CALENDAR_V2 composer", () => {
+  const DRAFT = "6f1c2a4e-8b3d-4c5e-9f70-1a2b3c4d5e6f";
+  const composer = {
+    ...baseEvent,
+    timeZone: "Asia/Seoul",
+    calendarRef: { account: "primary", calendarId: "primary" },
+  };
+
+  function seedCard() {
+    messages.push({
+      id: "msg-1",
+      userId: "user-1",
+      metadata: { eventDraft: { draftId: DRAFT, title: baseEvent.title } },
+    });
+  }
+
+  async function save(app: Awaited<ReturnType<typeof buildApp>>, payload: Record<string, unknown>) {
+    return app.inject({ method: "POST", url: "/api/calendar", headers: auth, payload });
+  }
+
+  it("saves once however often Save is pressed, and marks the card saved", async () => {
+    seedCard();
+    const app = await buildApp();
+    const first = await save(app, { ...composer, draftId: DRAFT });
+    const second = await save(app, { ...composer, draftId: DRAFT });
+    expect(first.statusCode).toBe(200);
+    expect(second.statusCode).toBe(200);
+    expect(session.createEvent).toHaveBeenCalledTimes(1);
+    expect(events.size).toBe(1);
+    const [row] = [...events.values()];
+    expect(row.chatDraftId).toBe(DRAFT);
+    expect(first.json().duplicate).toBeUndefined();
+    expect(first.json().calendarRef).toEqual({ account: "primary", calendarId: "primary" });
+    expect(second.json()).toMatchObject({ id: row.id, duplicate: true });
+    const card = (messages[0].metadata as { eventDraft: Record<string, unknown> }).eventDraft;
+    expect(card.savedEventId).toBe(row.id);
+    await app.close();
+  });
+
+  it("a second press with invitations sends nothing again: one receipt, one Google write", async () => {
+    seedCard();
+    const app = await buildApp();
+    const invite = {
+      ...composer,
+      attendees: ["ana@example.com"],
+      sendInvites: true,
+      draftId: DRAFT,
+    };
+    const first = await save(app, invite);
+    const second = await save(app, invite);
+    expect(first.statusCode).toBe(200);
+    expect(first.json().invitesSent).toBe(true);
+    expect(second.json().duplicate).toBe(true);
+    expect(session.createEvent).toHaveBeenCalledTimes(1);
+    expect(receipts).toHaveLength(1);
+    expect(receipts[0].status).toBe("SENT");
+    await app.close();
+  });
+
+  it("hands the card's reminder to the calendar", async () => {
+    seedCard();
+    const app = await buildApp();
+    const res = await save(app, { ...composer, draftId: DRAFT, reminderMinutes: 30 });
+    expect(res.statusCode).toBe(200);
+    expect(session.createEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ reminderMinutes: 30 }),
+    );
+    await app.close();
+  });
+
+  it("without a draftId a composer save behaves exactly as before: no card lookup, no key", async () => {
+    const app = await buildApp();
+    const first = await save(app, composer);
+    const second = await save(app, composer);
+    expect(first.statusCode).toBe(200);
+    expect(second.statusCode).toBe(200);
+    expect(session.createEvent).toHaveBeenCalledTimes(2);
+    expect(events.size).toBe(2);
+    for (const row of events.values()) expect(row.chatDraftId).toBeUndefined();
+    expect(session.createEvent.mock.calls[0][0]).not.toHaveProperty("reminderMinutes");
+    expect(first.json().duplicate).toBeUndefined();
+    await app.close();
+  });
+
+  it("an edit card's id is refused here, as on the older path", async () => {
+    messages.push({
+      id: "msg-2",
+      userId: "user-1",
+      metadata: { eventDraft: { draftId: DRAFT, kind: "update" } },
+    });
+    const app = await buildApp();
+    const res = await save(app, { ...composer, draftId: DRAFT });
+    expect(res.statusCode).toBe(400);
+    expect(session.createEvent).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it("a refused first save writes nothing and leaves the card unsaved", async () => {
+    seedCard();
+    const app = await buildApp();
+    const res = await save(app, {
+      ...composer,
+      calendarRef: { account: "primary", calendarId: "boss@corp.com" },
+      draftId: DRAFT,
+    });
+    expect(res.statusCode).toBeGreaterThanOrEqual(400);
+    expect(events.size).toBe(0);
+    const card = (messages[0].metadata as { eventDraft: Record<string, unknown> }).eventDraft;
+    expect(card.savedEventId).toBeUndefined();
     await app.close();
   });
 });
