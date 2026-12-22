@@ -16,9 +16,9 @@ export default function RefundPage() {
   return (
     <main id="main" className="min-h-screen glass-document text-ink">
       <nav className="mx-auto flex max-w-4xl items-center justify-between px-6 py-5">
-        <a className="glass-logo focus-ring" href="https://klorn.ai/">
+        <Link className="glass-logo focus-ring" href="/">
           Klorn
-        </a>
+        </Link>
         <div className="flex items-center gap-5 text-role-body text-ink-mid">
           <Link href="/terms" className="transition hover:text-ink">
             Terms

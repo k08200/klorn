@@ -11,17 +11,13 @@ interface AuthScreenProps {
 }
 
 export default function AuthScreen({ title, description, children }: AuthScreenProps) {
-  const { locale } = useT();
   return (
     <main id="main" className="glass-auth pt-safe">
       <div className="auth-frame">
         <header>
-          <a
-            className="glass-logo focus-ring"
-            href={locale === "en" ? "https://klorn.ai/" : `https://klorn.ai/${locale}/`}
-          >
+          <Link className="glass-logo focus-ring" href="/">
             Klorn
-          </a>
+          </Link>
         </header>
         <div className="auth-card rise">
           <h1>{title}</h1>
