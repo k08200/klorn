@@ -253,7 +253,7 @@ html[data-large-text] .subs-row__meta-text {
   margin: 0;
   padding: 0;
   border: 1px solid var(--line);
-  border-radius: var(--radius-card);
+  border-radius: var(--glass-radius-card);
   overflow: hidden;
 }
 

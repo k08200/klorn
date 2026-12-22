@@ -1463,3 +1463,4 @@
 "sidebar.v2.profile.teammates" = "%d teammates";
 "sidebar.v2.menu.planUsage" = "Plan & usage";
 "sidebar.v2.menu.help" = "Help";
+"reading.loadFailed" = "Couldn't open this mail.";

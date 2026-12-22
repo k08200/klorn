@@ -18,10 +18,10 @@
 
 .skeleton-card {
   background: var(--surface-card);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--glass-radius-card);
   overflow: hidden;
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-glass);
 }
 
 .skeleton-row {
@@ -65,7 +65,7 @@
 }
 
 .skeleton--block {
-  border-radius: var(--radius-card);
+  border-radius: var(--glass-radius-card);
   background: var(--skeleton-strong);
 }
 
@@ -77,8 +77,8 @@
 
 .empty-state {
   background: var(--surface-card);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--glass-radius-card);
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -122,8 +122,8 @@
 
 .problem-state {
   background: var(--surface-card);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--glass-radius-card);
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -148,7 +148,7 @@
 .problem-state__icon {
   width: 48px;
   height: 48px;
-  border-radius: var(--radius-card);
+  border-radius: var(--glass-radius-card);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -184,11 +184,11 @@
   max-width: 300px;
 }
 
-/* Shared buttons (canvas: controls r12, ≥44px). */
+/* Shared buttons (Klorn glass: controls r13, ≥44px). */
 .button {
   min-height: var(--touch);
   padding: 0 16px;
-  border-radius: var(--radius-control);
+  border-radius: var(--glass-radius-control);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -205,9 +205,10 @@
   opacity: 0.8;
 }
 
+/* The primary action takes accent-deep, as the sidebar's Join and klorn.ai do. */
 .button--primary {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--accent-deep);
+  color: var(--accent-deep-ink);
 }
 
 .button--quiet {
@@ -216,7 +217,7 @@
 }
 
 .button--plain {
-  color: var(--accent);
+  color: var(--accent-deep);
 }
 
 .button[disabled] {

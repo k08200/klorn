@@ -122,6 +122,23 @@ foot with its menu. Below 1024 (rail, tab bar) there is no drawer: the rail ends
 in the account avatar, and Settings carries the same profile block and the team
 card + members.
 
+The tab bar and the rail follow the same badge rule (`layout/nav-items.ts`
+`tabCounts`): while `/me` says `shellV3`, needs-you on Today is the only number
+(and the app-icon number); otherwise Mail = PUSH and Assistant = approvals.
+Today's lane strip shows the four visible lanes (`VISIBLE_LANES`, never SILENT),
+and every Join button (Today, Calendar, sidebar) opens only what
+`safeMeetingHref` passes.
+
+**Tone — Klorn glass** (the redesigned klorn.ai, `packages/web/src/app/glass.css`):
+the tokens at the end of `tokens.css` (`--accent-deep`, `--ink-label`,
+`--glass-*`, `--shadow-glass`, `--glass-radius-control` 13 / `--glass-radius-card`
+20) are app-wide, not sidebar-only. Primary actions, selection, links and the
+tab bar take `--accent-deep`; grouped lists (`.card`) take the blue edge, radius
+20 and the soft blue shadow; section labels use the shared `.section-label`
+(sans semibold caps, light tracking — never monospace). The v2 tokens
+`tokens.test.ts` pins (`--accent`, `--radius-control` 10, `--radius-card` 16) are
+unchanged; `--accent` is left to focus rings.
+
 Two viewport segments side by side (vertical hinge) put one pane on each side
 of the fold; stacked segments (tabletop) put reading on top and the rest below.
 The selected item lives in the route (`/mail/:id`), so rotation, folding and

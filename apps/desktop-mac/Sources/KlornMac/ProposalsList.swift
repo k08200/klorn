@@ -19,32 +19,32 @@ struct ProposalsList: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
+            HStack(spacing: Theme.s2) {
                 Text(title)
-                    .font(.title3.weight(.semibold)).foregroundStyle(Theme.text)
+                    .font(Theme.Typo.head).foregroundStyle(Theme.text)
+                    .accessibilityAddTraits(.isHeader)
                 Text("\(model.pendingActions.count)")
-                    .font(.title3.monospacedDigit()).foregroundStyle(Theme.textDim)
+                    .font(Theme.Typo.head.weight(.regular).monospacedDigit()).foregroundStyle(Theme.textDim)
                 Spacer()
             }
-            .padding(.horizontal, 20).padding(.top, 18).padding(.bottom, 10)
+            // On the rows' text: the list inset (s3) plus the card's (s3).
+            .padding(.horizontal, Theme.s6).padding(.top, Theme.s4).padding(.bottom, Theme.s2)
 
             if let error = model.pendingActionError {
-                Text(error).font(.caption).foregroundStyle(.orange)
+                Text(error).font(Theme.Typo.caption).foregroundStyle(Theme.warningInk)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 20).padding(.bottom, 8)
+                    .padding(.horizontal, Theme.s6).padding(.bottom, Theme.s2)
                 if PlanUpgrade.offersUpgrade(for: error) {
-                    UpgradeToProLink().padding(.horizontal, 20).padding(.bottom, 8)
+                    UpgradeToProLink().padding(.horizontal, Theme.s6).padding(.bottom, Theme.s2)
                 }
             }
 
             if model.pendingActions.isEmpty {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(L("proposals.empty")).font(.title3).foregroundStyle(Theme.textDim)
-                    Text(L("proposals.empty.detail"))
-                        .font(.caption).foregroundStyle(Theme.textDim)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(.horizontal, 20).padding(.top, Theme.s4)
+                // The standard quiet empty state (2026-12-22); a proposal
+                // awaits a signature (FeatureIcon's glyph rule).
+                EmptyState(
+                    icon: "signature", title: L("proposals.empty"), hint: L("proposals.empty.detail"))
+                    .padding(.horizontal, Theme.s6).padding(.top, Theme.s12)
                 Spacer()
             } else {
                 OffscreenFriendlyScroll {
@@ -57,7 +57,7 @@ struct ProposalsList: View {
                                 onDecline: { model.resolvePendingAction(action, approve: false) })
                         }
                     }
-                    .padding(.horizontal, 14).padding(.bottom, 14)
+                    .padding(.horizontal, Theme.s3).padding(.bottom, Theme.s3)
                 }
             }
         }
@@ -72,15 +72,15 @@ private struct ProposalRow: View {
     let onDecline: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(action.title).font(.body.weight(.semibold)).foregroundStyle(Theme.text)
+        VStack(alignment: .leading, spacing: Theme.s1) {
+            Text(action.title).font(Theme.Typo.body.weight(.semibold)).foregroundStyle(Theme.text)
 
             if let target = action.targetLabel, !target.isEmpty {
-                Text(target).font(.callout).foregroundStyle(Theme.text.opacity(0.8))
+                Text(target).font(Theme.Typo.meta).foregroundStyle(Theme.text)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let reasoning = action.reasoning, !reasoning.isEmpty {
-                Text(reasoning).font(.caption).foregroundStyle(Theme.textDim)
+                Text(reasoning).font(Theme.Typo.caption).foregroundStyle(Theme.textDim)
                     .lineLimit(3).fixedSize(horizontal: false, vertical: true)
             }
 
@@ -95,9 +95,9 @@ private struct ProposalRow: View {
                 Spacer()
             }
             .disabled(busy)
-            .padding(.top, 2)
+            .padding(.top, Theme.s1)
             Text(ProposalRules.consequence(action))
-                .font(.system(size: ProposalRules.captionSize))
+                .font(Theme.Typo.meta)  // ProposalRules.captionSize
                 .foregroundStyle(Theme.textDim)
                 .fixedSize(horizontal: false, vertical: true)
         }

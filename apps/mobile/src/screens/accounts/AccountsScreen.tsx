@@ -283,7 +283,7 @@ export function AccountsScreen() {
         </div>
 
         <section className="acc-group" aria-labelledby="acc-mail">
-          <h2 id="acc-mail" className="acc-group__title">
+          <h2 id="acc-mail" className="section-label acc-group__title">
             {t("accounts.group.mail")}
           </h2>
           {inboxes.isError && !inboxes.data ? (
@@ -345,7 +345,7 @@ export function AccountsScreen() {
 
         {limits.data || googleDrive.data ? (
           <section className="acc-group" aria-labelledby="acc-files">
-            <h2 id="acc-files" className="acc-group__title">
+            <h2 id="acc-files" className="section-label acc-group__title">
               {t("accounts.group.files")}
             </h2>
             <ul className="acc-list card">
@@ -378,7 +378,7 @@ export function AccountsScreen() {
         ) : null}
 
         <section className="acc-group" aria-labelledby="acc-device">
-          <h2 id="acc-device" className="acc-group__title">
+          <h2 id="acc-device" className="section-label acc-group__title">
             {t("accounts.group.device")}
           </h2>
           <ul className="acc-list card">

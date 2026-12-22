@@ -10,9 +10,8 @@ interface LoadingStateProps {
 }
 
 /**
- * Shimmer skeleton list — replaces the per-page
- * `<div className="h-20 animate-pulse rounded-xl border border-stone-800 ..." />`
- * pattern that appeared in 6+ pages.
+ * Shimmer skeleton list — replaces the per-page hand-rolled pulsing box that
+ * appeared in 6+ pages. Same fill and card radius as ui/skeleton.
  */
 export default function LoadingState({ rows = 3, rowHeight = "h-20", label }: LoadingStateProps) {
   const { t } = useT();
@@ -22,7 +21,7 @@ export default function LoadingState({ rows = 3, rowHeight = "h-20", label }: Lo
       {Array.from({ length: rows }).map((_, i) => (
         <div
           key={i}
-          className={`${rowHeight} motion-safe:animate-pulse rounded-xl border border-line bg-surface-hover`}
+          className={`${rowHeight} motion-safe:animate-pulse rounded-card bg-surface-inset`}
         />
       ))}
       <span className="sr-only">{spoken}</span>

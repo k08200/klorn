@@ -113,7 +113,7 @@ export function LaneBlock({ lane, accounts, time }: LaneBlockProps) {
       {mail.failed && <BlockError inset message={t("today.mail.error")} onRetry={mail.retry} />}
       {loaded && shown.length === 0 && <BlockNote inset>{t(copy.empty)}</BlockNote>}
       {loaded && shown.length > 0 && (
-        <ul className="flex flex-col divide-y divide-line-soft">
+        <ul className="flex flex-col divide-y divide-hairline">
           {shown.map((email) => (
             <li key={email.id}>
               <LaneRow lane={lane} email={email} accounts={accounts} time={time} />

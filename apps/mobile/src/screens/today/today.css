@@ -127,44 +127,45 @@
   width: 36px;
   height: 36px;
   border-radius: 18px;
-  background: var(--accent-soft);
-  color: var(--accent-soft-ink);
+  background: var(--accent-deep);
+  color: var(--accent-deep-ink);
   font-size: var(--type-subhead);
-  font-weight: 600;
+  font-weight: 650;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 /* ── Cards ──────────────────────────────────────────────────────────────── */
+/* Every grouped list and block on every screen (Klorn glass): an opaque
+   surface so text stays crisp, a hairline blue edge, radius 20 and a soft
+   blue shadow. */
 .card {
   background: var(--surface-card);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--glass-radius-card);
+  box-shadow: var(--shadow-glass);
 }
 
 /* ── Brief ("지금 챙길 것") ─────────────────────────────────────────────── */
 .brief {
-  background: var(--brief-bg);
-  border: 1px solid var(--brief-line);
-  border-radius: var(--radius-card);
+  background: var(--glass-card), var(--surface-card);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--glass-radius-card);
   padding: 16px 16px 6px;
   display: flex;
   flex-direction: column;
-  box-shadow: var(--brief-shadow);
+  box-shadow: var(--shadow-glass);
   color: var(--brief-ink);
 }
 
+/* A .section-label in accent-deep: the "Now" of the screen. */
 .brief__title {
   margin: 0 0 4px;
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--type-footnote);
-  line-height: var(--type-footnote-lh);
-  font-weight: 600;
-  color: var(--brief-title);
+  color: var(--accent-deep);
 }
 
 .brief__row {
@@ -181,7 +182,7 @@
 }
 
 .brief__row:focus-visible {
-  outline-color: var(--brief-title);
+  outline-color: var(--accent-deep);
 }
 
 .brief__row-text {
@@ -216,8 +217,9 @@
   padding: 12px 0 16px;
 }
 
+/* The glass tint, so the lines show on the light card as well as the dark. */
 .brief__skeleton {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--glass-selected);
   height: 12px;
 }
 
@@ -245,9 +247,10 @@
   margin-top: 8px;
   min-height: var(--touch);
   padding: 0 16px;
-  border-radius: var(--radius-control);
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--brief-ink);
+  border-radius: var(--glass-radius-control);
+  background: var(--glass-hover);
+  box-shadow: inset 0 0 0 1px var(--glass-edge);
+  color: var(--accent-deep);
   font-size: var(--type-callout);
   font-weight: 600;
   display: inline-flex;
@@ -316,8 +319,9 @@
 .lanes {
   display: grid;
   /* Equal columns, but never narrower than the lane name: at the 13px floor
-     "MEETING" outgrows a fifth of a small phone and must not break mid-word. */
-  grid-template-columns: repeat(5, minmax(min-content, 1fr));
+     "MEETING" outgrows a quarter of a small phone and must not break mid-word.
+     Four lanes: SILENT is recorded, never rendered. */
+  grid-template-columns: repeat(4, minmax(min-content, 1fr));
   overflow: hidden;
 }
 
@@ -455,25 +459,25 @@
 
 .approvals__head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
+  gap: 8px;
   padding: 0 4px;
 }
 
-.approvals__title {
-  font-size: var(--type-headline);
-  line-height: var(--type-headline-lh);
-  font-weight: 600;
-}
-
+/* .section-label; the count is information, not a badge. */
 .approvals__count {
-  color: var(--accent);
+  font-weight: 650;
+  letter-spacing: 0;
+  color: var(--accent-deep);
+  font-variant-numeric: tabular-nums;
 }
 
 .approvals__all {
   font-size: var(--type-callout);
   line-height: var(--type-callout-lh);
-  font-weight: 500;
+  font-weight: 600;
+  color: var(--accent-deep);
   min-height: var(--touch);
   display: inline-flex;
   align-items: center;
@@ -507,7 +511,7 @@
   flex: none;
   width: 36px;
   height: 36px;
-  border-radius: 10px;
+  border-radius: var(--glass-radius-control);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -558,7 +562,8 @@
   flex: none;
   height: var(--touch);
   padding: 0 12px;
-  border-radius: var(--radius-control);
+  border-radius: var(--glass-radius-control);
+  color: var(--accent-deep);
   font-size: var(--type-callout);
   font-weight: 600;
   display: flex;
@@ -615,10 +620,10 @@ html[data-large-text] .lanes {
   padding: 0 4px;
   border: 0;
   background: transparent;
-  color: var(--accent);
+  color: var(--accent-deep);
   font-size: var(--type-subhead);
   font-weight: 600;
-  border-radius: var(--radius-control);
+  border-radius: var(--glass-radius-control);
 }
 
 .today-meetings__toggle:focus-visible,

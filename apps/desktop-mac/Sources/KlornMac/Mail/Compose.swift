@@ -39,7 +39,7 @@ struct ComposePanel: View {
             .background(Theme.surfaceRaised, in: RoundedRectangle(cornerRadius: Theme.Radius.control))
 
             if let error = model.composeError {
-                Text(error).font(.caption).foregroundStyle(.orange)
+                Text(error).font(.caption).foregroundStyle(Theme.warningInk)
                     .fixedSize(horizontal: false, vertical: true)
                 if PlanUpgrade.offersUpgrade(for: error) { UpgradeToProLink() }
             }

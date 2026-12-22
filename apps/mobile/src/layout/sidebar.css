@@ -1,46 +1,20 @@
 /* ── Sidebar v2 sections (Sidebar.tsx, sidebar-parts.tsx) ────────────────
    "Klorn glass", the redesigned klorn.ai tone (packages/web/src/app/glass.css):
    a blue glass surface, accent-deep for "Now" and the selection, radius 13
-   for controls and 20 for cards. Scoped --sb-* values: the app-wide radius
-   tokens stay as tokens.css pins them. Settings shows the profile and team
-   parts on phones, so these classes are not sidebar-only. */
+   for controls and 20 for cards. The --sb-* names alias the Klorn glass
+   tokens in tokens.css, which every screen shares. Settings shows the
+   profile and team parts on phones, so these classes are not sidebar-only. */
 :root {
-  --sb-radius-control: 13px;
-  --sb-radius-card: 20px;
-  --sb-glass: linear-gradient(160deg, #f7fbff 0%, #eaf2ff 100%);
-  --sb-card: linear-gradient(135deg, #f9fcfff5, #e9f2ffed);
-  --sb-edge: rgba(23, 68, 194, 0.12);
-  --sb-hover: rgba(23, 68, 194, 0.06);
-  --sb-selected: rgba(23, 68, 194, 0.1);
-  --sb-accent-deep: #1744c2;
-  --sb-ink-label: #3b5272;
+  --sb-radius-control: var(--glass-radius-control);
+  --sb-radius-card: var(--glass-radius-card);
+  --sb-glass: var(--glass-panel);
+  --sb-card: var(--glass-card);
+  --sb-edge: var(--glass-edge);
+  --sb-hover: var(--glass-hover);
+  --sb-selected: var(--glass-selected);
+  --sb-accent-deep: var(--accent-deep);
+  --sb-ink-label: var(--ink-label);
   --sb-ok: var(--state-ok-ink);
-}
-
-:root[data-theme="dark"] {
-  --sb-glass: linear-gradient(160deg, rgba(162, 195, 255, 0.07) 0%, rgba(162, 195, 255, 0.02) 100%);
-  --sb-card: linear-gradient(140deg, rgba(162, 195, 255, 0.1), rgba(162, 195, 255, 0.04));
-  --sb-edge: rgba(199, 218, 255, 0.16);
-  --sb-hover: rgba(199, 218, 255, 0.07);
-  --sb-selected: rgba(162, 195, 255, 0.14);
-  --sb-accent-deep: #a2c3ff;
-  --sb-ink-label: #bfd0eb;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --sb-glass: linear-gradient(
-      160deg,
-      rgba(162, 195, 255, 0.07) 0%,
-      rgba(162, 195, 255, 0.02) 100%
-    );
-    --sb-card: linear-gradient(140deg, rgba(162, 195, 255, 0.1), rgba(162, 195, 255, 0.04));
-    --sb-edge: rgba(199, 218, 255, 0.16);
-    --sb-hover: rgba(199, 218, 255, 0.07);
-    --sb-selected: rgba(162, 195, 255, 0.14);
-    --sb-accent-deep: #a2c3ff;
-    --sb-ink-label: #bfd0eb;
-  }
 }
 
 /* The frame takes the glass; shell.css lays it out. */

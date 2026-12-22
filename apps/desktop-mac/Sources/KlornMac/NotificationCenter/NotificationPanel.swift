@@ -144,8 +144,9 @@ struct NotificationPanel: View {
             OffscreenFriendlyScroll {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(groups, id: \.group) { entry in
-                        Text(L("nc.group.count", L(entry.group.titleKey), entry.rows.count))
-                            .font(Theme.Typo.todayCaps).tracking(TodayTracking.kicker)
+                        let heading = L("nc.group.count", L(entry.group.titleKey), entry.rows.count)
+                        Text(heading)
+                            .font(Theme.Typo.todayCaps).tracking(TodayTracking.tracking(TodayTracking.kicker, for: heading))
                             .foregroundStyle(Theme.todayInk3)
                             .padding(.horizontal, Theme.s4)
                             .padding(.top, Theme.s3).padding(.bottom, Theme.s1)

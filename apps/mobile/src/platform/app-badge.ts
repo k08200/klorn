@@ -1,6 +1,6 @@
 /**
- * The number on the app icon (stage 3): the same two counts the tab badges
- * show — PUSH mail and approvals waiting — added up. Native only
+ * The number on the app icon (stage 3): what the tab badges show, added up
+ * (layout/nav-items.ts tabCounts; app/AppBadge.tsx). Native only
  * (@capawesome/capacitor-badge, loaded on first use) and only where the
  * person allowed notifications, which on iOS carries badge permission. Never
  * throws: a badge is a hint, not control flow.
@@ -17,11 +17,6 @@ function plugin(): Promise<BadgeModule | null> {
   if (!isNative() || !hasPlugin("Badge")) return Promise.resolve(null);
   loaded ??= import("@capawesome/capacitor-badge").catch(() => null);
   return loaded;
-}
-
-/** The icon's number: PUSH + approvals, never negative. */
-export function appBadgeCount(push: number, approvals: number): number {
-  return Math.max(0, Math.floor(push)) + Math.max(0, Math.floor(approvals));
 }
 
 function record(count: number) {

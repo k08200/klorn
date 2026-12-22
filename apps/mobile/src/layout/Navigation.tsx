@@ -6,13 +6,13 @@
  *   Sidebar (expanded ≥1024) — 248px, sidebar v2: ./Sidebar.tsx
  */
 import { lazy, type MouseEvent, Suspense, useEffect, useState } from "react";
-import { useLaneCounts, useMe, usePendingApprovals } from "../api/queries";
+import { useLaneCounts, useMe, useNeedsYouCount, usePendingApprovals } from "../api/queries";
 import { useI18n } from "../i18n/I18nProvider";
 import { useLinkProps, useRouter } from "../router/Router";
 import { formatRoute, type Tab, tabOf } from "../router/routes";
 import { initialsOf } from "../screens/today/model";
 import { Icon } from "../ui/Icon";
-import { NAV_ITEMS } from "./nav-items";
+import { NAV_ITEMS, tabCounts } from "./nav-items";
 
 function useTabLink() {
   const { route, selectTab } = useRouter();
@@ -34,29 +34,41 @@ export function badgeText(count: number | null | undefined): string | null {
   return count > 99 ? "99+" : String(count);
 }
 
+type TabBadgeView = { text: string; label: string; needsYou: boolean };
+
 /**
- * The counts on the phone tab bar and the rail: Mail = the PUSH lane (what
- * Today calls urgent), Assistant = approvals waiting. Zero shows nothing.
+ * The numbers on the phone tab bar and the rail (nav-items.ts tabCounts):
+ * under shell v3 only needs-you on Today, as the sidebar shows it; otherwise
+ * Mail = the PUSH lane and Assistant = approvals waiting.
  */
-function useTabBadges(): Partial<Record<Tab, { text: string; label: string }>> {
-  const { t } = useI18n();
+function useTabBadges(): Partial<Record<Tab, TabBadgeView>> {
+  const { t, tn, locale } = useI18n();
+  const shellV3 = useMe().data?.shellV3 === true;
+  const needsYou = useNeedsYouCount(shellV3, locale).data ?? null;
   const push = useLaneCounts().data?.counts.PUSH.total ?? 0;
   const approvals = usePendingApprovals().data?.length ?? 0;
-  const out: Partial<Record<Tab, { text: string; label: string }>> = {};
-  const pushText = badgeText(push);
-  if (pushText) out.mail = { text: pushText, label: t("nav.pushBadge", { count: push }) };
-  const approvalsText = badgeText(approvals);
-  if (approvalsText) {
-    out.assistant = { text: approvalsText, label: t("nav.approvalsBadge", { count: approvals }) };
+  const out: Partial<Record<Tab, TabBadgeView>> = {};
+  for (const { tab, kind, count } of tabCounts({ shellV3, needsYou, push, approvals })) {
+    const text = badgeText(count);
+    if (!text) continue;
+    const label =
+      kind === "needsYou"
+        ? tn("sidebar.needsYou", count)
+        : t(kind === "push" ? "nav.pushBadge" : "nav.approvalsBadge", { count });
+    out[tab] = { text, label, needsYou: kind === "needsYou" };
   }
   return out;
 }
 
-function TabBadge({ badge }: { badge?: { text: string; label: string } }) {
+function TabBadge({ badge }: { badge?: TabBadgeView }) {
   if (!badge) return null;
   return (
     <>
-      <span className="tab-badge" aria-hidden="true">
+      <span
+        className="tab-badge"
+        data-kind={badge.needsYou ? "needs-you" : undefined}
+        aria-hidden="true"
+      >
         {badge.text}
       </span>
       <span className="sr-only">{badge.label}</span>
@@ -91,7 +103,7 @@ export function TabBar({ onSearch }: { onSearch: () => void }) {
         return (
           <a key={item.tab} className="tabbar__item" data-active={active || undefined} {...props}>
             <span className="tab-icon">
-              <Icon name={item.icon} fill={active ? "var(--accent-tab-fill)" : "none"} />
+              <Icon name={item.icon} fill={active ? "var(--glass-selected)" : "none"} />
               <TabBadge badge={badges[item.tab]} />
             </span>
             <span>{t(item.label)}</span>

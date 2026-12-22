@@ -142,7 +142,7 @@ export function SegmentedControl<Id extends string>({
       onKeyDown={onKeyDown}
       data-more-start={overflow.start || undefined}
       data-more-end={overflow.end || undefined}
-      className={`segmented-track flex min-w-0 snap-x snap-proximity items-center gap-0.5 overflow-x-auto rounded-[10px] bg-surface-hover p-[3px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${className}`}
+      className={`segmented-track flex min-w-0 snap-x snap-proximity items-center gap-0.5 overflow-x-auto rounded-control bg-pressed p-[3px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${className}`}
     >
       {segments.map((segment, index) => {
         const checked = index === checkedIndex;
@@ -158,7 +158,7 @@ export function SegmentedControl<Id extends string>({
             tabIndex={index === tabStop ? 0 : -1}
             disabled={disabled}
             onClick={() => onChange(segment.id)}
-            className={`group/segment focus-ring flex ${tall ? "h-11 min-w-11" : "h-[30px]"} min-w-fit pointer-coarse:min-w-11 grow shrink-0 basis-auto snap-start cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-role-caption transition-colors duration-120 ease-fluid disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:h-11 ${
+            className={`group/segment focus-ring flex ${tall ? "h-11 min-w-11" : "h-[30px]"} min-w-fit pointer-coarse:min-w-11 grow shrink-0 basis-auto snap-start cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-[calc(var(--radius-control)-3px)] px-3 text-role-caption transition-colors duration-120 ease-fluid disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:h-11 ${
               checked
                 ? `bg-surface-panel font-semibold ring-1 ring-line ${segment.checkedClass ?? "text-ink"}`
                 : "font-medium text-ink-soft hover:text-ink"

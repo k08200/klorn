@@ -112,7 +112,7 @@
 }
 
 .tabbar__item[data-active] {
-  color: var(--accent);
+  color: var(--accent-deep);
 }
 
 .tabbar__search {
@@ -187,7 +187,7 @@
 .brand__mark {
   width: 40px;
   height: 40px;
-  border-radius: var(--radius-control);
+  border-radius: var(--glass-radius-control);
   background: #0b0d12;
   color: #7dd3fc;
   font-weight: 650;
@@ -236,11 +236,11 @@
 }
 
 .rail__item[data-active] {
-  color: var(--accent);
+  color: var(--accent-deep);
 }
 
 .rail__item[data-active] .rail__pill {
-  background: var(--accent-soft);
+  background: var(--glass-selected);
 }
 
 /* ── Rail foot: the account avatar (opens Settings) ─────────────────────── */
@@ -267,8 +267,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--accent-soft);
-  color: var(--accent-soft-ink);
+  background: var(--accent-deep);
+  color: var(--accent-deep-ink);
   font-size: var(--type-caption);
   font-weight: 650;
 }
@@ -313,7 +313,7 @@
 .sidebar__item {
   min-height: var(--touch);
   padding: 0 12px;
-  border-radius: var(--radius-control);
+  border-radius: var(--glass-radius-control);
   display: flex;
   align-items: center;
   gap: 12px;
@@ -332,7 +332,7 @@
 
 .sidebar__item[data-active] {
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-deep);
 }
 
 .source-badge {
@@ -441,7 +441,9 @@ html.keyboard-open .shell[data-nav="tabs"] .tabbar {
   display: none;
 }
 
-/* ── Tab badges (Mail = PUSH, Assistant = approvals; Navigation.tsx) ────── */
+/* ── Tab badges (nav-items.ts tabCounts; Navigation.tsx) ───────────────────
+   Legacy shell: Mail = PUSH, Assistant = approvals, red. Shell v3: needs-you
+   on Today only, the sidebar's accent-deep pill (.sb-badge). */
 .tab-icon {
   position: relative;
   display: inline-flex;
@@ -482,4 +484,9 @@ html.keyboard-open .shell[data-nav="tabs"] .tabbar {
   outline: 2px solid var(--line-selected);
   outline-offset: -2px;
   background: var(--surface-selected);
+}
+
+.tab-badge[data-kind="needs-you"] {
+  background: var(--accent-deep);
+  color: var(--accent-deep-ink);
 }

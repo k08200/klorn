@@ -77,8 +77,9 @@ const HEADER_BUTTON =
   "focus-ring ease-strong inline-flex min-h-[44px] shrink-0 items-center rounded-control border border-line bg-surface-panel/70 px-3 text-role-label text-ink-mid shadow-[0_1px_1px_rgba(15,23,42,0.04)] transition duration-150 hover:bg-surface-panel hover:text-ink active:scale-[0.97] disabled:opacity-40";
 /** The hub tracks no unseen replies per chat (the dock's single dot covers it). */
 const NO_IDS: readonly string[] = [];
+/** The hub's own message: the accent wash + ink the panel draws (chat-assistant.md §User message). */
 const HUB_USER_BUBBLE =
-  "max-w-[85%] rounded-card rounded-br-chip bg-accent-solid px-4 py-2.5 text-role-body text-accent-solid-ink";
+  "max-w-[85%] rounded-card rounded-br-chip bg-accent-solid/10 px-4 py-2.5 text-role-body text-ink";
 
 /**
  * `hub` is the Assistant hub's Chat page (productization plan P7): the same

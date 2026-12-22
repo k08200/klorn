@@ -146,7 +146,7 @@
 
 .priming__points svg {
   flex: none;
-  color: var(--accent);
+  color: var(--accent-deep);
 }
 
 .priming__actions {

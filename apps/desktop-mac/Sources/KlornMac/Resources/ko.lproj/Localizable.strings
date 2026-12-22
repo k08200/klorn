@@ -1463,3 +1463,4 @@
 "sidebar.v2.profile.teammates" = "팀원 %d명";
 "sidebar.v2.menu.planUsage" = "요금제 및 사용량";
 "sidebar.v2.menu.help" = "도움말";
+"reading.loadFailed" = "메일을 열지 못했어요.";

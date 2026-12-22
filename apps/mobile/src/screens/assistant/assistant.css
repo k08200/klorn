@@ -39,11 +39,11 @@
 .chat__new {
   min-height: var(--touch);
   padding: 0 10px;
-  border-radius: var(--radius-control);
+  border-radius: var(--glass-radius-control);
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--accent);
+  color: var(--accent-deep);
   font-size: var(--type-subhead);
   font-weight: 600;
 }
@@ -97,8 +97,8 @@
 .chat-bubble {
   align-self: flex-end;
   max-width: 78%;
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--accent-deep);
+  color: var(--accent-deep-ink);
   padding: 10px 14px;
   border-radius: 20px 20px 6px 20px;
   font-size: var(--type-body);
@@ -322,8 +322,8 @@ html.keyboard-open .shell[data-nav="tabs"] .chat-composer {
   width: 44px;
   height: 44px;
   border-radius: 22px;
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--accent-deep);
+  color: var(--accent-deep-ink);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -363,7 +363,7 @@ html.keyboard-open .shell[data-nav="tabs"] .chat-composer {
   position: relative;
   background: var(--surface-card);
   border: 1px solid var(--line);
-  border-radius: var(--radius-card);
+  border-radius: var(--glass-radius-card);
   box-shadow: var(--shadow-card);
   padding: 14px 16px 16px;
   display: flex;
@@ -421,7 +421,7 @@ html.keyboard-open .shell[data-nav="tabs"] .chat-composer {
   content: "";
   position: absolute;
   inset: 0;
-  border-radius: var(--radius-card);
+  border-radius: var(--glass-radius-card);
 }
 
 .approval-card__link:focus-visible {
@@ -523,7 +523,7 @@ html.keyboard-open .shell[data-nav="tabs"] .chat-composer {
 .activity-brief {
   background: var(--brief-bg);
   border: 1px solid var(--brief-line);
-  border-radius: var(--radius-card);
+  border-radius: var(--glass-radius-card);
   padding: 16px;
   color: var(--brief-ink);
   display: flex;
@@ -594,14 +594,12 @@ html.keyboard-open .shell[data-nav="tabs"] .chat-composer {
   display: flex;
   justify-content: space-between;
   padding: 0 4px;
-  font-size: var(--type-subhead);
-  line-height: var(--type-subhead-lh);
-  font-weight: 600;
-  color: var(--ink-mid);
 }
 
 .activity-group__title span {
   font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--ink-dim);
 }
 

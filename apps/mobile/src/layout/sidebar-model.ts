@@ -16,6 +16,7 @@ import type {
 } from "@klorn/contract";
 import type { CalendarEventWire } from "../api/wire";
 import { safeMeetingHref } from "../platform/meeting-link";
+import { VISIBLE_LANES } from "../router/routes";
 import { meetingService } from "../screens/today/model";
 
 // ── Me / Team ────────────────────────────────────────────────────────────
@@ -58,13 +59,7 @@ export function scopeForKey(current: SidebarScope, key: string): SidebarScope | 
  * The lanes the sidebar lists, in Mail's order. SILENT is recorded, never
  * rendered (docs/product-vocabulary.md), so it is no row here.
  */
-// lane-subset: SILENT is recorded, never rendered, so the sidebar lists only the four visible lanes.
-export const SIDEBAR_LANES = [
-  "PUSH",
-  "MEETING",
-  "QUEUE",
-  "INFO",
-] as const satisfies readonly LiveTier[];
+export const SIDEBAR_LANES = VISIBLE_LANES;
 export type SidebarLane = (typeof SIDEBAR_LANES)[number];
 
 export interface SidebarLaneRow {

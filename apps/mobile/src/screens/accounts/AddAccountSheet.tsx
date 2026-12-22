@@ -296,11 +296,11 @@ export function AddAccountSheet({
       subtitle={t("accounts.add.lede")}
     >
       <section className="acc-group">
-        <h3 className="acc-group__title">{t("accounts.add.mail")}</h3>
+        <h3 className="section-label acc-group__title">{t("accounts.add.mail")}</h3>
         <ul className="acc-list card">{mailFlows.map(row)}</ul>
       </section>
       <section className="acc-group">
-        <h3 className="acc-group__title">{t("accounts.add.other")}</h3>
+        <h3 className="section-label acc-group__title">{t("accounts.add.other")}</h3>
         <ul className="acc-list card">{otherFlows.map(row)}</ul>
       </section>
       {errorNote}

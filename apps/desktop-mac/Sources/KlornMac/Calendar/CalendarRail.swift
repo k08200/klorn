@@ -26,9 +26,7 @@ struct CalendarRail: View {
 
     private var upNext: some View {
         VStack(alignment: .leading, spacing: Theme.s2) {
-            Text(L("calendar.v2.upNext.title"))
-                .font(Theme.Typo.captionStrong).foregroundStyle(Theme.textDim)
-                .accessibilityAddTraits(.isHeader)
+            SectionLabel(title: L("calendar.v2.upNext.title"))
             if store.upNext.isEmpty {
                 Text(L("calendar.v2.upNext.empty")).font(Theme.Typo.meta).foregroundStyle(Theme.textDim)
             }
@@ -37,7 +35,8 @@ struct CalendarRail: View {
                     Text(UpNextRules.when(
                         event, now: now.addingTimeInterval(store.upNextServerSkew), calendar: store.calendar))
                         .font(Theme.Typo.captionStrong)
-                        .foregroundStyle(event.inProgress ? Theme.accent : Theme.textDim)
+                        // A running meeting speaks in the sidebar's "Now" ink.
+                        .foregroundStyle(event.inProgress ? Theme.accentDeep : Theme.textDim)
                     Text(event.title.isEmpty ? L("calendar.v2.untitled") : event.title)
                         .font(Theme.Typo.body).foregroundStyle(Theme.text).lineLimit(2)
                     if let location = event.location, !location.isEmpty {
@@ -62,9 +61,7 @@ struct CalendarRail: View {
 
     private var calendars: some View {
         VStack(alignment: .leading, spacing: Theme.s2) {
-            Text(L("calendar.v2.calendars.title"))
-                .font(Theme.Typo.captionStrong).foregroundStyle(Theme.textDim)
-                .accessibilityAddTraits(.isHeader)
+            SectionLabel(title: L("calendar.v2.calendars.title"))
             if store.calendarsPhase == .failed {
                 Button(L("calendar.v2.calendars.retry")) { Task { await store.loadCalendars(force: true) } }
                     .controlSize(.small)

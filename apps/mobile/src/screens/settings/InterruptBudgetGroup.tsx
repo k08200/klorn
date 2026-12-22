@@ -49,7 +49,7 @@ export function InterruptBudgetGroup({
 
   return (
     <section className="set-group" aria-labelledby="set-budget">
-      <h2 id="set-budget" className="set-group__title">
+      <h2 id="set-budget" className="section-label set-group__title">
         {t("settings.budget.title")}
       </h2>
       <ul className="set-list card">

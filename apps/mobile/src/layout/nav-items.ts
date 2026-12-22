@@ -16,3 +16,39 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { tab: "files", label: "tab.files", icon: "files" },
   { tab: "assistant", label: "tab.assistant", icon: "assistant" },
 ];
+
+/** One number on a destination: needs-you, PUSH mail or approvals waiting. */
+export interface TabCount {
+  tab: Tab;
+  kind: "needsYou" | "push" | "approvals";
+  count: number;
+}
+
+/**
+ * The numbers on the tab bar and the rail. Under shell v3 (`me.shellV3`;
+ * shell-ia.md §8.2, the web's bottom-tabs-v3) needs-you on Today is the app's
+ * only number badge, exactly as the sidebar shows it; the legacy shell keeps
+ * PUSH on Mail and approvals on Assistant. Unknown (null) or zero shows
+ * nothing. Pure; the app-icon number is the sum of these, so the two never
+ * disagree.
+ */
+export function tabCounts(input: {
+  shellV3: boolean;
+  needsYou: number | null;
+  push: number;
+  approvals: number;
+}): TabCount[] {
+  const out: TabCount[] = [];
+  const add = (tab: Tab, kind: TabCount["kind"], count: number | null) => {
+    if (count !== null && Number.isFinite(count) && count > 0) {
+      out.push({ tab, kind, count: Math.floor(count) });
+    }
+  };
+  if (input.shellV3) {
+    add("today", "needsYou", input.needsYou);
+    return out;
+  }
+  add("mail", "push", input.push);
+  add("assistant", "approvals", input.approvals);
+  return out;
+}

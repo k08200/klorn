@@ -26,10 +26,11 @@ test("the widget gets the badge counts and today's meeting times, nothing else",
   await expect.poll(async () => (await widget(page))?.signedIn).toBe(true);
   const snap = (await widget(page)) as Snapshot;
 
-  const tabs = await page.locator(".tab-badge").allInnerTexts();
-  expect(snap.push + snap.approvals).toBe(
-    tabs.map((t) => Number.parseInt(t, 10)).reduce((a, b) => a + b, 0),
-  );
+  // The same counts Today shows: the PUSH cell of the lane strip and the approvals count.
+  const push = await page.locator(".lanes__cell").first().locator(".lanes__count").innerText();
+  const approvals = await page.locator(".approvals__count").innerText();
+  expect(snap.push).toBe(Number.parseInt(push, 10));
+  expect(snap.approvals).toBe(Number.parseInt(approvals, 10));
   expect(Object.keys(snap).sort()).toEqual(
     ["approvals", "meetings", "push", "signedIn", "updatedAt"].sort(),
   );

@@ -21,7 +21,7 @@ export default function Tabs({ tabs, active, onChange, ariaLabel = "View" }: Tab
     <div
       role="group"
       aria-label={ariaLabel}
-      className="flex gap-1 p-1 bg-surface-hover border border-line rounded-control w-fit"
+      className="flex w-fit gap-1 rounded-control border border-hairline bg-pressed p-1"
     >
       {tabs.map((tab) => (
         <button
@@ -29,17 +29,15 @@ export default function Tabs({ tabs, active, onChange, ariaLabel = "View" }: Tab
           type="button"
           aria-pressed={active === tab.id}
           onClick={() => onChange(tab.id)}
-          className={`inline-flex min-h-11 items-center px-3 py-1.5 rounded-md text-xs font-medium transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/35 ${
+          className={`focus-ring inline-flex min-h-9 items-center rounded-control px-3 text-role-label transition-colors duration-120 ease-fluid pointer-coarse:min-h-11 ${
             active === tab.id
-              ? "bg-surface-panel text-ink"
-              : "text-ink-mid hover:text-ink hover:bg-surface-inset"
+              ? "panel-elevated bg-surface-panel text-accent-deep"
+              : "text-ink-2 hover:bg-hover hover:text-ink"
           }`}
         >
           {tab.label}
           {tab.count !== undefined && (
-            <span className={`ml-1.5 ${active === tab.id ? "text-ink-dim" : "text-ink-dim"}`}>
-              {tab.count}
-            </span>
+            <span className="ml-1.5 tabular-nums text-ink-3">{tab.count}</span>
           )}
         </button>
       ))}

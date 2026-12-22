@@ -164,7 +164,7 @@ function Activity({ zone }: { zone: string }) {
             className="activity-group"
             aria-label={t(PART_KEYS[group.part])}
           >
-            <h2 className="activity-group__title">
+            <h2 className="section-label activity-group__title">
               {t(PART_KEYS[group.part])}
               <span>{tn("assistant.activity.count", group.entries.length)}</span>
             </h2>

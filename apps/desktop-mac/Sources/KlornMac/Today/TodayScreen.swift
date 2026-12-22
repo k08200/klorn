@@ -174,10 +174,11 @@ private struct TodayHeadline: View {
         let parts = TodayBriefRules.kickerParts(
             date: dateLabel, meetings: TodayBriefRules.meetings(model.today),
             freeHours: TodayBriefRules.freeHours(model.briefingStructure))
+        let kicker = parts.joined(separator: " · ")
         VStack(alignment: .leading, spacing: Theme.s1) {
             if !parts.isEmpty {
-                Text(parts.joined(separator: " · "))
-                    .font(Theme.Typo.todayCaps).tracking(TodayTracking.caps)
+                Text(kicker)
+                    .font(Theme.Typo.todayCaps).tracking(TodayTracking.tracking(TodayTracking.caps, for: kicker))
                     .textCase(.uppercase)
                     .foregroundStyle(Theme.todayInk3)
                     .lineLimit(1)
