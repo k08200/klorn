@@ -52,6 +52,17 @@ interface Thread {
 }
 
 const PAGE_SIZE = 25;
+
+/**
+ * How far back Today looks for an unanswered customer request: mail received
+ * in the last 90 days. An unanswered request older than that is stale for a
+ * Today surface. Without a bound the shortlist matched quote words against the
+ * body of every mail the user had (production 2026-12-22: mean 1.1 s, max 15 s,
+ * holding a pooled connection); with it the (userId, receivedAt) index narrows
+ * the scan first.
+ */
+export const CUSTOMER_REPLY_WINDOW_DAYS = 90;
+const DAY_MS = 86_400_000;
 /** Upper bound on single-message quote proof reads per Gmail thread. */
 export const MAX_QUOTE_PROOFS_PER_THREAD = 3;
 
@@ -169,7 +180,7 @@ const candidateSelect = {
   gmailQuoteManualDueAt: true,
 } as const;
 
-async function listCustomerMail(userId: string, cursor?: string) {
+async function listCustomerMail(userId: string, now: Date, cursor?: string) {
   const [inboxes, labels] = await Promise.all([
     connectedGmailInboxes(userId),
     listSenderLabels(userId),
@@ -188,6 +199,7 @@ async function listCustomerMail(userId: string, cursor?: string) {
     where: {
       userId,
       threadId: { not: null },
+      receivedAt: { gte: new Date(now.getTime() - CUSTOMER_REPLY_WINDOW_DAYS * DAY_MS) },
       gmailCustomerReplyVerifiedAt: null,
       NOT: { labels: { hasSome: EXCLUDED_LABELS } },
       AND: [
@@ -355,7 +367,7 @@ function deferredOutsidePage(
 }
 
 async function findThreads(userId: string, timeZone: string, now: Date, cursor?: string) {
-  const page = await listCustomerMail(userId, cursor);
+  const page = await listCustomerMail(userId, now, cursor);
   if (!page) return { threads: [], nextCursor: null };
   const { rows, byLabel } = page;
   const { lt: end } = localDayUtcRange(now, timeZone);
