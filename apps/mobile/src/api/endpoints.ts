@@ -31,6 +31,9 @@ import type {
   LaneOverrideByEmailResponse,
   LaneOverrideUndoResponse,
   LiveTier,
+  NeedsYouResponse,
+  OrgMembersResponse,
+  OrgViewResponse,
   RecipientsResponse,
   SendEmailRequest,
   TeamAvailabilityResponse,
@@ -487,6 +490,25 @@ export function endpoints(api: ApiClient) {
           })}`,
           o,
         ),
+    },
+    /**
+     * routes/orgs.ts — Klorn Teams v1, every route 404 while TEAMS_ENABLED is
+     * off for this user (`user.teams`). Neither read carries a member's mail
+     * or calendar: names, roles and whether each shares free/busy.
+     */
+    orgs: {
+      /** GET /current — `{ org: null }` outside an organization. */
+      current: (o?: RequestOptions) => api.get<OrgViewResponse>("/api/orgs/current", o),
+      /** GET /current/members */
+      members: (o?: RequestOptions) => api.get<OrgMembersResponse>("/api/orgs/current/members", o),
+    },
+    today: {
+      /**
+       * routes/today-needs-you.ts GET /needs-you — the app's one number badge
+       * (`needsYouCount`); 404 while SHELL_V3 is off for this user (`user.shellV3`).
+       */
+      needsYou: (lang: string, o?: RequestOptions) =>
+        api.get<NeedsYouResponse>(`/api/today/needs-you${query({ lang })}`, o),
     },
     /** routes/drive.ts, klorn-drive.ts, google-drive-link.ts — all 404 while their flags are off. */
     files: {

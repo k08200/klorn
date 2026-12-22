@@ -30,6 +30,8 @@ export const hk = {
   linkedCalendars: (source: string) => ["accounts", "calendars", source] as const,
   notifications: ["settings", "notifications"] as const,
   billing: ["settings", "billing"] as const,
+  orgCurrent: ["team", "org"] as const,
+  orgMembers: ["team", "org", "members"] as const,
 };
 
 /** 404 (dark route) or 403 TEAM_REQUIRED / Pro-gated read: the feature is not here for this user. */
@@ -104,6 +106,39 @@ export function useTeamSlots(teamId: string | null, start: Date, end: Date, minu
     meta: { persist: false },
   });
 }
+
+/**
+ * The user's organization (Klorn Teams, TEAMS_ENABLED) for the sidebar's
+ * Team view and Settings' team card. Asked for only while `user.teams` says
+ * the routes answer; members only once an organization exists. A failed or
+ * dark read leaves `view` null: the app then shows Me alone.
+ */
+export function useOrg(enabled: boolean) {
+  const current = useQuery({
+    queryKey: hk.orgCurrent,
+    queryFn: ({ signal }) => orNull(() => getServices().ep.orgs.current({ signal })),
+    staleTime: 5 * 60_000,
+    enabled,
+  });
+  const data = enabled ? current.data : null;
+  const view = data && "me" in data ? data : null;
+  const members = useQuery({
+    queryKey: hk.orgMembers,
+    queryFn: ({ signal }) => getServices().ep.orgs.members({ signal }),
+    staleTime: 5 * 60_000,
+    enabled: enabled && view !== null,
+  });
+  return {
+    /** The organization and the user's membership, or null (none, closed, failed, unknown). */
+    view,
+    members: view ? (members.data?.members ?? null) : null,
+    membersLoading: view !== null && members.isPending && !members.data && !members.isError,
+    membersFailed: members.isError && !members.data,
+    retryMembers: () => void members.refetch(),
+  };
+}
+
+export type OrgState = ReturnType<typeof useOrg>;
 
 // ── Assistant ───────────────────────────────────────────────────────────────
 

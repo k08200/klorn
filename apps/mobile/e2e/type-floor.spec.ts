@@ -12,7 +12,7 @@ test("the drag ghost's lane name is at the 13px floor", async ({ page }) => {
   await openApp(page, "/mail");
   await settle(page);
   const from = page.getByRole("link", { name: /한끼배달/ }).first();
-  const lane = page.locator(".sidebar__lane", { hasText: "SILENT" });
+  const lane = page.locator(".sidebar__lane", { hasText: "QUEUE" });
   const a = await from.boundingBox();
   const b = await lane.boundingBox();
   if (!a || !b) throw new Error("not on screen");
@@ -21,7 +21,7 @@ test("the drag ghost's lane name is at the 13px floor", async ({ page }) => {
   await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2 + 24, { steps: 4 });
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 12 });
   const ghost = page.locator(".mail-drag-ghost__lane");
-  await expect(ghost).toContainText("SILENT");
+  await expect(ghost).toContainText("QUEUE");
   const px = await ghost.evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize));
   expect(px).toBeGreaterThanOrEqual(13);
   await page.keyboard.press("Escape");
