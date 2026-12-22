@@ -59,6 +59,16 @@ window.klornTour = function({paint, button, seconds, initial=0, speed=()=>1, rep
   if(!enabled)return
   target=clamp(to)
   if(play&&!reduce.matches)paused=false
+  if(target===1||to===initial||to===.15/22){
+   for(const el of document.querySelectorAll('#download,.intro,.shell,.inbox-bar,.trays')){
+    for(const animation of el.getAnimations())animation.cancel()
+   }
+   mode=target===1||paused?'idle':'auto'
+   delay=last=v=0;x=target;sync();paint(x);ui()
+   if(target===1)document.getElementById('download').focus({preventScroll:true})
+   else document.querySelector('header .logo').focus({preventScroll:true})
+   queue();return
+  }
   mode='seek'
   if(reduce.matches){mode='idle';x=target;v=0;sync();paint(x)}
   ui();queue()
