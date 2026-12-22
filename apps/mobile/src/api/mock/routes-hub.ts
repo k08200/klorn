@@ -6,7 +6,8 @@
  *
  * Scenario `featuresOff` answers every flag-gated route the way production
  * does with its default flags: the drive, Google Drive, Outlook, iCloud,
- * generic IMAP and CalDAV routes 404, and /api/teams 403 TEAM_REQUIRED.
+ * generic IMAP and CalDAV routes 404, /api/teams 403 TEAM_REQUIRED, and the
+ * /api/orgs and /api/today/needs-you routes 404 (TEAMS_ENABLED, SHELL_V3).
  */
 import type {
   CalendarEventWire,
@@ -25,6 +26,8 @@ import {
   MOCK_GOOGLE_DRIVE_ACCOUNTS,
   MOCK_LINKED_CALENDARS,
   MOCK_NOTIFICATION_SETTINGS,
+  MOCK_ORG_MEMBERS,
+  MOCK_ORG_VIEW,
   MOCK_TEAMS,
   mockAttachmentDetail,
   mockAttachmentList,
@@ -243,6 +246,56 @@ export function handleHub(req: HubRequest): Response | null {
     if (/^\/api\/teams\/[^/]+\/availability$/.test(pathname))
       return json(200, mockTeamAvailability(now));
     return NOT_FOUND();
+  }
+
+  // ── Organization (Klorn Teams v1) ─────────────────────────────────────
+  if (pathname.startsWith("/api/orgs")) {
+    if (off) return NOT_FOUND();
+    if (pathname === "/api/orgs/current" && method === "GET")
+      return json(200, empty ? { org: null } : MOCK_ORG_VIEW);
+    if (pathname === "/api/orgs/current/members" && method === "GET")
+      return empty ? json(404, { error: "Not in an organization" }) : json(200, MOCK_ORG_MEMBERS);
+    return NOT_FOUND();
+  }
+
+  // ── Today's needs-you (SHELL_V3): the one number, as the server ranks it ──
+  if (pathname === "/api/today/needs-you" && method === "GET") {
+    if (off) return NOT_FOUND();
+    const approvals = pendingActions(now, empty);
+    const items = approvals.map((a) => ({
+      id: `approval:${a.id}`,
+      kind: "approval" as const,
+      sourceId: a.id,
+      title: a.targetLabel ?? a.toolName,
+      why: a.reasoning ?? "",
+      inboxAccountId: null,
+      inboxLabel: null,
+      primaryAction: "review" as const,
+      href: "/assistant/approvals",
+      at: a.createdAt,
+      overdue: false,
+    }));
+    const push = empty ? 0 : 2;
+    const mail = Array.from({ length: push }, (_, i) => ({
+      id: `pushMail:mock-${i}`,
+      kind: "pushMail" as const,
+      sourceId: `mock-${i}`,
+      title: "",
+      why: "",
+      inboxAccountId: null,
+      inboxLabel: null,
+      primaryAction: "reply" as const,
+      href: "/email",
+      at: null,
+      overdue: false,
+    }));
+    const all = [...mail, ...items];
+    return json(200, {
+      items: all,
+      needsYouCount: all.length,
+      incomplete: [],
+      generatedAt: new Date(now).toISOString(),
+    });
   }
 
   // ── Assistant ─────────────────────────────────────────────────────────

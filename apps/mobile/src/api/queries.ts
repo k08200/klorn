@@ -19,6 +19,8 @@ export const qk = {
   events: (from: string, to: string) => ["calendar", "events", from, to] as const,
   approvals: ["assistant", "pending-actions"] as const,
   briefing: ["assistant", "briefing"] as const,
+  // Under "mail": every triage action and sync that refreshes Mail refreshes the badge too.
+  needsYou: (lang: string) => ["mail", "today", "needs-you", lang] as const,
 };
 
 export function useMe(enabled = true) {
@@ -123,5 +125,29 @@ export function usePendingApprovals() {
         .then((r) => (Array.isArray(r.actions) ? r.actions : [])),
     refetchInterval: 60_000,
     select: held.size > 0 ? (rows) => rows.filter((r) => !held.has(r.id)) : undefined,
+  });
+}
+
+/**
+ * The app's one number badge (shell-ia.md §8.2): GET /api/today/needs-you's
+ * `needsYouCount`, as the server counts it — never computed here. Asked for
+ * only while `user.shellV3` says the route answers; null when it is dark or
+ * unknown, so nothing is shown rather than a guess.
+ */
+export function useNeedsYouCount(enabled: boolean, lang: string) {
+  return useQuery({
+    queryKey: qk.needsYou(lang),
+    queryFn: async ({ signal }) => {
+      try {
+        const res = await getServices().ep.today.needsYou(lang, { signal });
+        return Math.max(0, Math.trunc(res.needsYouCount));
+      } catch (err) {
+        if (isApiError(err) && err.status === 404) return null;
+        throw err;
+      }
+    },
+    enabled,
+    staleTime: 30_000,
+    refetchInterval: 60_000,
   });
 }

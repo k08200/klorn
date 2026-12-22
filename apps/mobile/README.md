@@ -112,6 +112,16 @@ src/
 | medium | 600–840 | 76px navigation rail + list / detail |
 | expanded | > 840 | list + detail; 248px sidebar from 1024 (rail below — Fold unfolded is ~884), floating "Ask the assistant" |
 
+The sidebar is sidebar v2 (`layout/Sidebar.tsx`, `sidebar-parts.tsx`, pure rules in
+`sidebar-model.ts`; shell-ia.md §5.1, same rules as the web's shell-v3 sidebar):
+destinations with needs-you as Today's only number badge, a Me / Team switch for
+a member of an organization, MAIL LANES (PUSH · MEETING · QUEUE · INFO — never
+SILENT), TODAY's next three meetings (Join only for a safe link within 10 minutes,
+`platform/meeting-link.ts`), ACCOUNTS (status, never a switcher), and the profile
+foot with its menu. Below 1024 (rail, tab bar) there is no drawer: the rail ends
+in the account avatar, and Settings carries the same profile block and the team
+card + members.
+
 Two viewport segments side by side (vertical hinge) put one pane on each side
 of the fold; stacked segments (tabletop) put reading on top and the rest below.
 The selected item lives in the route (`/mail/:id`), so rotation, folding and
@@ -167,6 +177,8 @@ tab → background the app.
 | `GET /api/email/subscriptions` · `POST /subscriptions/unsubscribe` | routes/email-subscriptions.ts | Subscriptions (dark unless BULK_UNSUBSCRIBE_ENABLED — the entry point hides on 404) |
 | `GET /api/calendar?start&end` · `GET /:id` · `POST /` · `POST /parse-event` | routes/calendar.ts | week agenda, event detail; **the only calendar write** (after the confirm card); "Describe it" prefill |
 | `GET /api/teams` · `GET /:id/availability` | routes/teams.ts | "Team free time" (403 TEAM_REQUIRED → hidden) |
+| `GET /api/orgs/current` · `GET /current/members` | routes/orgs.ts | sidebar v2 Me / Team switch, org card and members; Settings' team card on phones (only while `/me` says `teams`; 404 or a failed read → Me only) |
+| `GET /api/today/needs-you?lang=` | routes/today-needs-you.ts | the one number badge on the sidebar's Today row (only while `/me` says `shellV3`; never computed on the device) |
 | `GET` / `POST /api/chat/conversations` · `GET` / `POST /:id/messages` | routes/chat-conversations.ts | chat (resumes the latest thread; `context.emailId`; `eventDraft` → confirm card) |
 | `POST /api/chat/pending-actions/:id/approve` · `/reject` · `/snooze` | routes/chat-pending-actions.ts | Approvals (a send mints its ActionReceipt server-side) |
 | `GET /api/inbox/receipt/today` · `GET /api/briefing/status` | routes/receipt.ts, routes/briefing | Activity |

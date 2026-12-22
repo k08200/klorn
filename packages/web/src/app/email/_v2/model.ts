@@ -26,6 +26,13 @@ export type AccountScope = string;
 export const DEFAULT_LANE: LaneView = "QUEUE";
 export const ALL_ACCOUNTS: AccountScope = "all";
 
+/**
+ * Window event asking an open Mail to switch lane (detail: the lane). Sent
+ * with the stored view by preselectMailLane, so a lane picked while Mail is
+ * already on screen (the sidebar's lanes) takes effect without a remount.
+ */
+export const MAIL_LANE_EVENT = "klorn:mail-lane";
+
 /** The lane control, in order. SILENT is deliberately absent (plan §1). */
 const LANE_SEGMENTS: readonly LaneView[] = [
   ...CORE_TIERS.filter((lane) => lane !== "SILENT"),

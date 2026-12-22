@@ -177,7 +177,13 @@ export function createMockTransport(options: MockOptions = {}): Transport {
     switch (pathname) {
       case "/api/auth/me":
         return json(200, {
-          user: { ...MOCK_USER, hasAnyMailSource: scenario !== "noAccounts" },
+          user: {
+            ...MOCK_USER,
+            hasAnyMailSource: scenario !== "noAccounts",
+            // TEAMS_ENABLED and SHELL_V3 are open in the mock, closed in featuresOff.
+            teams: scenario !== "featuresOff",
+            shellV3: scenario !== "featuresOff",
+          },
         });
       case "/api/inbox/firewall":
         return json(200, mockFirewall(now, empty));

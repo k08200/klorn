@@ -33,12 +33,15 @@ struct ClientFlags: Equatable, Sendable, Decodable {
     /// `user.dueHorizon` (DUE_HORIZON, deadline plan stage SD): with Mail v3 the
     /// rows show their D-n chip and the reader its deadline line. Off: no change.
     var dueHorizon = false
+    /// `user.teams` (TEAMS_ENABLED, cohort-aware): the /api/orgs routes answer
+    /// this user, so the native sidebar may read the organization (sidebar v2).
+    var teams = false
 
     init(
         files: Bool = false, teamMode: Bool = false, mailCleanup: Bool = false,
         mailSpamActions: Bool = false, senderBlock: Bool = false, unsubscribeActions: Bool = false,
         chatMailActions: Bool = false, shellV3: Bool = false, mailV3: Bool = false,
-        dueHorizon: Bool = false
+        dueHorizon: Bool = false, teams: Bool = false
     ) {
         self.files = files
         self.teamMode = teamMode
@@ -50,6 +53,7 @@ struct ClientFlags: Equatable, Sendable, Decodable {
         self.shellV3 = shellV3
         self.mailV3 = mailV3
         self.dueHorizon = dueHorizon
+        self.teams = teams
     }
 
     init(from decoder: Decoder) throws {
@@ -66,30 +70,35 @@ struct ClientFlags: Equatable, Sendable, Decodable {
         shellV3 = flag(.shellV3)
         mailV3 = flag(.mailV3)
         dueHorizon = flag(.dueHorizon)
+        teams = flag(.teams)
     }
 
     /// The same flags with the mail clean-up ones (chat cards included) off:
     /// what a new account starts with until its own `/me` answers.
     func withoutMailCleanup() -> ClientFlags {
-        ClientFlags(files: files, teamMode: teamMode, shellV3: shellV3, mailV3: mailV3, dueHorizon: dueHorizon)
+        ClientFlags(
+            files: files, teamMode: teamMode, shellV3: shellV3, mailV3: mailV3, dueHorizon: dueHorizon, teams: teams)
     }
 
     private enum CodingKeys: String, CodingKey {
         case files, teamMode, mailCleanup, mailSpamActions, senderBlock, unsubscribeActions, chatMailActions, shellV3, mailV3,
-            dueHorizon
+            dueHorizon, teams
     }
 }
 
-/// `GET /api/auth/me`: the flags and the display-zone preference; the rest
-/// of the user is not read here. Both halves decode tolerantly.
+/// `GET /api/auth/me`: the flags, the display-zone preference and who is
+/// signed in (name, address, plan: the sidebar's profile line). Every part
+/// decodes tolerantly.
 struct MeFlagsResponse: Decodable, Sendable {
     let user: ClientFlags
     let zone: DisplayZonePreference
+    let profile: MeProfile
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         user = try c.decode(ClientFlags.self, forKey: .user)
         zone = (try? c.decode(DisplayZonePreference.self, forKey: .user)) ?? DisplayZonePreference()
+        profile = (try? c.decode(MeProfile.self, forKey: .user)) ?? MeProfile()
     }
 
     private enum CodingKeys: String, CodingKey { case user }

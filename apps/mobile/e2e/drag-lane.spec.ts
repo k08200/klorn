@@ -31,17 +31,17 @@ async function dragTo(page: Page, from: Locator, to: Locator, { drop = true } = 
 
 test("a mail dropped on a sidebar lane moves there, and Undo puts it back", async ({ page }) => {
   await tablet(page);
-  const lane = page.locator(".sidebar__lane", { hasText: "SILENT" });
+  // The sidebar lists PUSH · MEETING · QUEUE · INFO; SILENT is never a row (sidebar v2).
+  await expect(page.locator(".sidebar__lane", { hasText: "SILENT" })).toHaveCount(0);
+  const lane = page.locator(".sidebar__lane", { hasText: "QUEUE" });
   await dragTo(page, row(page, /한끼배달/), lane, { drop: false });
   await expect(lane).toHaveAttribute("data-drop-over", "true");
-  await expect(page.locator(".mail-drag-ghost")).toContainText("SILENT");
+  await expect(page.locator(".mail-drag-ghost")).toContainText("QUEUE");
   await page.mouse.up();
   await expect(page.locator(".mail-drag-ghost")).toHaveCount(0);
-  // SILENT is recorded, never rendered in 전체: the row leaves the list.
-  await expect(row(page, /한끼배달/)).toHaveCount(0);
   await expect
     .poll(async () => (await mockState(page)).tiers)
-    .toEqual([["email-att-info-1", "SILENT"]]);
+    .toEqual([["email-att-info-1", "QUEUE"]]);
   expect((await mockState(page)).pins).toEqual([]);
   // Letting go did not open the mail.
   await expect(page).toHaveURL(/\/mail(\?|$)/);
@@ -62,7 +62,7 @@ test("a mail dropped on a lane tab moves there", async ({ page }) => {
 
 test("Escape, or letting go off a lane, moves nothing", async ({ page }) => {
   await tablet(page);
-  await dragTo(page, row(page, /한끼배달/), page.locator(".sidebar__lane", { hasText: "SILENT" }), {
+  await dragTo(page, row(page, /한끼배달/), page.locator(".sidebar__lane", { hasText: "QUEUE" }), {
     drop: false,
   });
   await page.keyboard.press("Escape");

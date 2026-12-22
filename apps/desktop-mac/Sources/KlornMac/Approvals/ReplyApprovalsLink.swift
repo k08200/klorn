@@ -15,8 +15,9 @@ enum ReplyApprovalsPage {
 /// "Manage on the web": opens the web app's Settings ▸ Assistant, where the
 /// user gives and removes approvals.
 ///
-/// The Mac app links to the Klorn web app in two places besides sign-in:
-/// buying Pro (`PlanUpgrade`) and this. The Mac only shows approvals (epic
+/// The Mac app links to the Klorn web app in three places besides sign-in:
+/// buying Pro (`PlanUpgrade`), running an organization (`TeamSettingsPage`)
+/// and this. The Mac only shows approvals (epic
 /// #1844: a read-only summary and a link to the web), so without it the
 /// summary would be a dead end.
 struct ReplyApprovalsLink: View {

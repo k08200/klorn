@@ -226,7 +226,9 @@
     border-right: 1px solid var(--c-edge);
     backdrop-filter: none;
   }
-  :is(.glass-workspace, [data-shell-v3]) > aside a[aria-current="page"] {
+  :is(.glass-workspace, [data-shell-v3])
+    > aside
+    :is(a[aria-current="page"], [role="tab"][aria-selected="true"]) {
     background: var(--surface-panel);
     color: var(--accent-deep);
     box-shadow: 0 2px 8px #15357812;

@@ -1,30 +1,37 @@
 /**
- * Settings: the account, Accounts & sources, app language (this app only —
+ * Settings: the account (the sidebar's profile block on phones and the rail:
+ * name, "Owner · Acme" or the plan, teammates; then the team card and its
+ * members for a member of an organization), Accounts & sources, app language (this app only —
  * notification language is the server's and lives under Notifications),
  * appearance, notifications, the plan, legal links, the version, sign out and
  * account deletion (App Store 5.1.1(v): self-service, reachable in the app).
  */
 import { useEffect, useState } from "react";
 import { useInboxes, useMe } from "../../api/queries";
-import { useBillingStatus } from "../../api/queries-hub";
+import { useBillingStatus, useOrg } from "../../api/queries-hub";
 import { useAppLock } from "../../app/AppLock";
 import { shortcutsHelpRequest } from "../../app/requests";
-import { getServices } from "../../app/services";
 import { useTheme } from "../../app/theme";
 import { useSession } from "../../auth/session";
+import { signOutDevice } from "../../auth/sign-out";
 import { APP_VERSION } from "../../config";
 import { isLocale, LOCALE_NAMES, LOCALES } from "../../i18n";
 import { useI18n } from "../../i18n/I18nProvider";
+import {
+  ProfileIdentity,
+  TeamCard,
+  TeamMembers,
+  useProfileSubtitle,
+} from "../../layout/sidebar-parts";
 import { openExternal } from "../../platform/external";
-import { forgetPushToken, type PushPermission, pushPermission } from "../../platform/push";
+import { type PushPermission, pushPermission } from "../../platform/push";
 import type { SettingsSection } from "../../router/routes";
 import { Icon } from "../../ui/Icon";
 import { Switch } from "../../ui/Switch";
-import { initialsOf } from "../today/model";
 import { DeleteAccountScreen } from "./DeleteAccountScreen";
 import { NotificationsScreen } from "./NotificationsScreen";
 import { PlansScreen } from "./PlansScreen";
-import { PRIVACY_URL, SettingsBack, SettingsRow, TERMS_URL } from "./parts";
+import { HELP_URL, PRIVACY_URL, SettingsBack, SettingsRow, TERMS_URL } from "./parts";
 import { planLabel } from "./plans-model";
 import "./settings.css";
 
@@ -36,6 +43,8 @@ function SettingsHome() {
   const inboxes = useInboxes();
   const billing = useBillingStatus();
   const lock = useAppLock();
+  const org = useOrg(me.data?.teams === true);
+  const subtitle = useProfileSubtitle(me.data, org.view);
   const [permission, setPermission] = useState<PushPermission>("unsupported");
   useEffect(() => {
     void pushPermission().then(setPermission);
@@ -52,13 +61,22 @@ function SettingsHome() {
 
       {user ? (
         <section className="set-profile card" aria-label={t("settings.profile")}>
-          <span className="avatar set-profile__avatar" aria-hidden="true">
-            {initialsOf(user.name, user.email)}
-          </span>
-          <span className="set-profile__text">
-            <span className="set-profile__name">{user.name ?? user.email}</span>
-            <span className="set-profile__email">{user.email}</span>
-          </span>
+          <ProfileIdentity
+            user={user}
+            subtitle={subtitle}
+            members={org.members}
+            size="settings"
+            email
+          />
+        </section>
+      ) : null}
+
+      {org.view ? (
+        <section className="set-team" aria-label={t("sidebar.team.title")}>
+          <TeamCard view={org.view} members={org.members} />
+          <div className="set-team__members card">
+            <TeamMembers view={org.view} org={org} />
+          </div>
         </section>
       ) : null}
 
@@ -189,6 +207,12 @@ function SettingsHome() {
             onClick={() => void openExternal(TERMS_URL)}
             external
           />
+          <SettingsRow
+            icon="info"
+            label={t("sidebar.menu.help")}
+            onClick={() => void openExternal(HELP_URL)}
+            external
+          />
           <SettingsRow icon="info" label={t("settings.version")} value={APP_VERSION} />
         </ul>
       </section>
@@ -196,11 +220,7 @@ function SettingsHome() {
       <button
         type="button"
         className="button button--quiet settings__signout"
-        onClick={() => {
-          void forgetPushToken((token) => getServices().ep.push.unregister(token)).finally(
-            () => void signOut(),
-          );
-        }}
+        onClick={() => signOutDevice(signOut)}
       >
         {t("accounts.signOut")}
       </button>

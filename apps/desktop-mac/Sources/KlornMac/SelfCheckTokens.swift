@@ -17,6 +17,7 @@ enum TokenGuard {
         "Mail/MailSection", "Mail/ComposeWindow", "Mail/WindowMailRow", "Mail/WindowLaneChip",
         "Calendar/CalendarSection", "Assistant/AssistantSection", "Onboarding/",
         "Shared/SurfaceState", "Shared/SegmentedBar", "NotificationCenter/", "Shell/NativeChrome",
+        "Shell/SidebarSections", "Shell/SidebarTeam", "Shell/SidebarProfile",
     ]
 
     static func inScope(_ relativePath: String) -> Bool {

@@ -1,18 +1,17 @@
 /**
  * The three navigation chromes, one per size class:
  *   TabBar  (compact)  — 49pt bar + home-indicator inset, translucent blur
- *   NavRail (medium, and expanded below 1024) — 76px rail, FoldOpen artboard
- *   Sidebar (expanded ≥1024) — 248px, lanes + accounts, TabletLandscape artboard
+ *   NavRail (medium, and expanded below 1024) — 76px rail, FoldOpen artboard,
+ *           with the account avatar at its foot (shell-ia.md §5.1 rail)
+ *   Sidebar (expanded ≥1024) — 248px, sidebar v2: ./Sidebar.tsx
  */
-import type { LiveTier } from "@klorn/contract";
 import { lazy, type MouseEvent, Suspense, useEffect, useState } from "react";
-import { useInboxes, useLaneCounts, usePendingApprovals } from "../api/queries";
+import { useLaneCounts, useMe, usePendingApprovals } from "../api/queries";
 import { useI18n } from "../i18n/I18nProvider";
-import { useRouter } from "../router/Router";
-import { formatRoute, LIVE_LANES, type Tab, tabOf } from "../router/routes";
-import { useLaneDropTarget } from "../screens/mail/drag";
+import { useLinkProps, useRouter } from "../router/Router";
+import { formatRoute, type Tab, tabOf } from "../router/routes";
+import { initialsOf } from "../screens/today/model";
 import { Icon } from "../ui/Icon";
-import { SourceBadge } from "../ui/SourceBadge";
 import { NAV_ITEMS } from "./nav-items";
 
 function useTabLink() {
@@ -142,86 +141,27 @@ export function NavRail({ onSearch }: { onSearch: () => void }) {
           </a>
         );
       })}
+      <RailAccount />
     </nav>
   );
 }
 
-const LANE_DOT: Record<LiveTier, string> = {
-  PUSH: "var(--lane-push-dot)",
-  MEETING: "var(--lane-meeting-dot)",
-  QUEUE: "var(--lane-queue-dot)",
-  INFO: "var(--lane-info-dot)",
-  SILENT: "var(--lane-silent-dot)",
-};
-
-export function Sidebar({ onSearch }: { onSearch: () => void }) {
-  const { t, tn } = useI18n();
-  const link = useTabLink();
-  const { navigate } = useRouter();
-  const counts = useLaneCounts().data?.counts;
-  const approvals = usePendingApprovals().data?.length ?? 0;
-  const inboxes = useInboxes().data?.inboxes ?? [];
-  const mailTotal = counts
-    ? LIVE_LANES.reduce((n, l) => n + (l === "SILENT" ? 0 : counts[l].total), 0)
-    : null;
-
-  const badge = (tab: Tab): string => {
-    if (tab === "mail" && mailTotal !== null) return String(mailTotal);
-    if (tab === "assistant" && approvals > 0) return t("nav.approvalsBadge", { count: approvals });
-    return "";
-  };
-
+/**
+ * The rail's foot: the user's initials, opening Settings, where the profile
+ * (name, organization role or plan, team) lives below the sidebar width.
+ */
+function RailAccount() {
+  const { t } = useI18n();
+  const me = useMe();
+  const settings = useLinkProps({ name: "settings" });
+  if (!me.data) return null;
   return (
-    <aside className="sidebar">
-      <Brand withName />
-      <button type="button" className="sidebar__search" onClick={onSearch} aria-haspopup="dialog">
-        <Icon name="search" size={18} strokeWidth={2} />
-        {t("search.placeholder")}
-      </button>
-      <nav className="sidebar__nav" aria-label={t("nav.primary")}>
-        {NAV_ITEMS.map((item) => {
-          const { active, ...props } = link(item.tab);
-          return (
-            <a
-              key={item.tab}
-              className="sidebar__item"
-              data-active={active || undefined}
-              {...props}
-            >
-              <Icon name={item.icon} size={20} strokeWidth={1.9} />
-              {t(item.label)}
-              <span className="sidebar__badge">{badge(item.tab)}</span>
-            </a>
-          );
-        })}
-      </nav>
-      <section className="sidebar__section" aria-labelledby="sidebar-lanes">
-        <h2 id="sidebar-lanes" className="sidebar__heading">
-          {t("nav.lanes")}
-        </h2>
-        {LIVE_LANES.map((lane) => (
-          <SidebarLane
-            key={lane}
-            lane={lane}
-            count={counts?.[lane].total}
-            onOpen={() => navigate({ name: "mail", lane })}
-          />
-        ))}
-      </section>
-      {inboxes.length > 0 ? (
-        <section className="sidebar__section" aria-labelledby="sidebar-accounts">
-          <h2 id="sidebar-accounts" className="sidebar__heading">
-            {t("nav.accounts")}
-          </h2>
-          {inboxes.map((inbox) => (
-            <span key={inbox.id ?? "primary"} className="sidebar__account">
-              <SourceBadge inbox={inbox} />
-              <span className="sidebar__account-name">{inbox.email ?? inbox.provider}</span>
-            </span>
-          ))}
-        </section>
-      ) : null}
-    </aside>
+    <a className="rail__account" {...settings}>
+      <span className="sr-only">{t("nav.accountButton")}</span>
+      <span className="rail__avatar" aria-hidden="true">
+        {initialsOf(me.data.name, me.data.email)}
+      </span>
+    </a>
   );
 }
 
@@ -262,35 +202,5 @@ export function AssistantFab() {
         </Suspense>
       ) : null}
     </>
-  );
-}
-
-/** A sidebar lane: opens Mail on it, and takes a mail dragged onto it (screens/mail/drag.ts). */
-function SidebarLane({
-  lane,
-  count,
-  onOpen,
-}: {
-  lane: LiveTier;
-  count: number | undefined;
-  onOpen: () => void;
-}) {
-  const { tn } = useI18n();
-  const drop = useLaneDropTarget(lane);
-  return (
-    <a
-      className="sidebar__lane"
-      href={formatRoute({ name: "mail", lane })}
-      aria-label={count === undefined ? lane : tn("today.lanes.count", count, { lane })}
-      onClick={(e) => {
-        e.preventDefault();
-        onOpen();
-      }}
-      {...drop.props}
-    >
-      <span className="sidebar__dot" style={{ background: LANE_DOT[lane] }} aria-hidden="true" />
-      {lane}
-      <span className="sidebar__badge">{count ?? ""}</span>
-    </a>
   );
 }

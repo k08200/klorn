@@ -307,6 +307,31 @@ Graph                      /graph                     팔레트 전용 (nav 없�
   [G G M N iC] 5 accounts · synced ⌄   ← 계정 칩 → 계정 팝오버
   (◯) Kim Y.                  ⚙   ← 계정 메뉴: Settings · Plan & usage · Admin* · Help · Sign out
   ```
+- **사이드바 v2 (2026-12-21, 창업자 요청; 위 W1 를 대체)**: 참고 사례(Roster·Tempo·Accord 의
+  "오늘 일정 · 받은 편지 · 팀 탭 · 연결 상태 · 하단 프로필" 구성)를 Klorn 에 맞춘 것. 목적지
+  (Today · Mail · Calendar · Assistant)와 프로필은 고정, 그 사이 섹션만 스크롤.
+  ```
+  [K] Klorn                          🔔
+  [ Search or ask…             Ctrl K ]
+  ☀ Today                         [4]   ← 여전히 유일한 숫자 배지 (§8.2)
+  ✉ Mail / ▦ Calendar / ✦ Assistant Ctrl J
+  ( 나 | 팀 )                             ← 조직 멤버에게만 (TEAMS_ENABLED + 조직 있음)
+  ── 나 ──
+  MAIL LANES  ▬▬▬▬▬▬ (Push·Meeting·Queue·Info 비율)   ← 행 = 레인 점 · 이름 · 개수(Mail 레인
+     컨트롤과 같은 total). 누르면 그 레인으로 Mail 열기. SILENT 는 행 없음, 6번째 레인 없음.
+  TODAY · Mon, Dec 21           [▦]     ← 남은 미팅 최대 3개: 시작 시각 · 캘린더 색 막대 · 제목 ·
+     "30 min · Google Meet". Join 은 진행 중이거나 10분 안에 시작할 때만, 알려진 서비스 +
+     safeMeetingHref 통과 링크에만. "+N more today · N all-day".
+  ACCOUNTS                       [+]    ← 계정 이름(사용자 라벨) · 상태(✓ / 다시 로그인 필요). 스위처 아님(FD-2).
+  ── 팀 ──
+  [A] Acme  7 of 10 seats  ⚙            ← "팀에는 바쁨 여부만 보이고 메일은 보이지 않아요"
+  MEMBERS · 7                    [+]    ← 나 → 소유자 → 이름순, 바쁨 여부 공유 점. 초대(+)는 소유자만.
+  ──────────────────────────────────
+  (NK) Nora Kim  Owner · Acme  (A I J) ⌄ ← 이름 + 조직 역할(없으면 요금제). 메뉴 첫 줄에 주소.
+  ```
+  개수는 정보일 뿐 배지가 아니다 (채운 알약 모양은 Today 의 needs-you 하나). 팀 보기는
+  `/api/orgs/current`·`/members` 만 읽는다 — 멤버의 메일·캘린더·가용성은 읽지 않는다.
+  Pinned by `web-sidebar-v3.test.ts`.
 - **레일 (600–839)**: 아이콘 4–5개 + 하단 아바타. **폰 (<600)**: 하단 탭 4개 Today · Mail · Calendar · Assistant (현행 유지); Files 가 켜지면 5개. 상단 헤더 = 화면 제목 + 벨 + 아바타 (계정 시트, W3).
 - **Assistant 패널 (≥1200)**: 오른쪽 360px, 내용 영역을 밀어냄 (덮지 않음). 840–1199 에선 오버레이 시트, <600 에선 탭(전체 화면). 플로팅 독 버튼은 **데스크톱에서 제거**, 폰에선 탭이 대신. (패널 내부 = design-chat 소유.)
 - **페이지 헤더**: 각 화면 상단 오른쪽에 검색창 모양 버튼 "Search or ask… Ctrl K" — 마우스 사용자에게 팔레트를 발견시킴 (Linear/Slack 패턴).

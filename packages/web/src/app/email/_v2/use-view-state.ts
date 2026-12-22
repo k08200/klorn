@@ -12,6 +12,7 @@ import {
   DEFAULT_LANE,
   isLaneView,
   type ListView,
+  MAIL_LANE_EVENT,
   SECONDARY_FILTERS,
   type SecondaryFilter,
 } from "./model";
@@ -59,5 +60,16 @@ export function useViewState() {
       // Storage unavailable: the view just does not persist.
     }
   }, [lane, account, filter]);
+  // A lane picked elsewhere while Mail is open (the sidebar): the same view
+  // preselectMailLane stores, applied in place.
+  useEffect(() => {
+    const onLane = (event: Event) => {
+      const next = (event as CustomEvent<unknown>).detail;
+      if (!isLaneView(next)) return;
+      setView((current) => ({ ...current, lane: next, account: ALL_ACCOUNTS, filter: "none" }));
+    };
+    window.addEventListener(MAIL_LANE_EVENT, onLane);
+    return () => window.removeEventListener(MAIL_LANE_EVENT, onLane);
+  }, []);
   return [view, setView] as const;
 }
