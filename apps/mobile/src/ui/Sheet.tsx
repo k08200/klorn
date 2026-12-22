@@ -149,6 +149,11 @@ function SheetBody({
     root?.setAttribute("aria-hidden", "true");
     const focusFirst = () => {
       const panel = panelRef.current;
+      // On a slow device this frame can land after the user has tapped a field:
+      // moving focus then would put the rest of their typing in the wrong one.
+      if (panel && document.activeElement !== panel && panel.contains(document.activeElement)) {
+        return;
+      }
       const target =
         initialFocus?.() ??
         panel?.querySelector<HTMLElement>("[data-autofocus]") ??

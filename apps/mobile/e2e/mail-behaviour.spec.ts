@@ -267,6 +267,22 @@ test("a new mail leaves from the account picked under 보내는 계정", async (
   ]);
 });
 
+test("a sheet's late opening focus never leaves the field the user already tapped", async ({
+  page,
+}) => {
+  await phone(page, "/mail");
+  // A slow device: the opening frame lands three seconds after the sheet shows.
+  await page.evaluate(() => {
+    window.requestAnimationFrame = (cb) =>
+      window.setTimeout(() => cb(performance.now()), 3_000) as unknown as number;
+  });
+  await page.getByRole("button", { name: "새 메일 쓰기" }).click();
+  const body = page.getByRole("dialog", { name: "새 메일" }).getByLabel("내용", { exact: true });
+  await body.focus();
+  await page.clock.runFor(3_200);
+  await expect(body).toBeFocused();
+});
+
 test("an account that cannot send from Klorn says so and sends nothing", async ({ page }) => {
   await phone(page, "/mail");
   await page.getByRole("button", { name: "새 메일 쓰기" }).click();
