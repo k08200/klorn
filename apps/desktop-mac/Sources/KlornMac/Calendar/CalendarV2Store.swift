@@ -320,6 +320,10 @@ final class CalendarV2Store: CalendarCommandHandling {
         beginDraft(draft)
     }
 
+    /// Told when a chat card's event is saved (card id, event id), so the
+    /// card can read "Saved" without a reload. Set by the Assistant panel.
+    var onChatDraftSaved: ((_ draftId: String, _ eventId: String) -> Void)?
+
     func dismissComposer() {
         composer = nil
         confirmingInvites = false
@@ -362,6 +366,9 @@ final class CalendarV2Store: CalendarCommandHandling {
             guard session == generation else { return }
             let result = try? JSONDecoder().decode(CalendarWriteV2Response.self, from: bytes)
             notice = Self.savedNotice(result, sentInvites: body.sendInvites)
+            if let draftId = body.draftId, let eventId = result?.id, !eventId.isEmpty {
+                onChatDraftSaved?(draftId, eventId)
+            }
             composer = nil
             await loadEvents(force: true)
             await loadUpNext()

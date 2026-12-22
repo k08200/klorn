@@ -290,6 +290,12 @@ struct EventComposerDraft: Equatable, Sendable {
     /// The mail the event comes from (its inbox account picks the default
     /// calendar on the server).
     var sourceEmailId: String?
+    /// The chat card this new event comes from ("Review in Calendar"): the API
+    /// keys the save on it, so a second Save returns the first event.
+    var chatDraftId: String?
+    /// The card's reminder (minutes before the start). No field shows it; it
+    /// is carried so the reminder the assistant set is not lost.
+    var reminderMinutes: Int?
 }
 
 enum EventComposerRules {
@@ -387,7 +393,10 @@ enum EventComposerRules {
             description: draft.notes.trimmingCharacters(in: .whitespacesAndNewlines),
             calendarRef: draft.calendar, timeZone: draft.timeZone,
             attendees: people.map { CalendarAttendeeWire(email: $0) },
-            sendInvites: sendsInvites(draft), sourceEmailId: draft.sourceEmailId)
+            sendInvites: sendsInvites(draft), sourceEmailId: draft.sourceEmailId,
+            // A new event only: on PATCH a draftId means "apply an edit card".
+            draftId: draft.eventId == nil ? draft.chatDraftId : nil,
+            reminderMinutes: draft.eventId == nil ? draft.reminderMinutes : nil)
     }
 
     /// The same wall-clock reading in another zone: 09:00 in Seoul becomes
