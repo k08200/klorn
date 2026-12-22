@@ -75,7 +75,7 @@ function formatDay(iso: string): string {
 function StatTile({ label, value, detail }: { label: string; value: string; detail?: string }) {
   return (
     <div className="panel-elevated rounded-card border border-hairline bg-surface-panel p-5">
-      <p className="text-role-caption font-medium uppercase tracking-[0.18em] text-ink-3">
+      <p className="text-role-caption font-semibold uppercase tracking-wider text-ink-3 [:lang(ko)_&]:tracking-wide">
         {label}
       </p>
       <p className="mt-2 text-role-title leading-none tracking-[-0.02em] text-ink tabular-nums">

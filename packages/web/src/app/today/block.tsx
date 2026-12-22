@@ -19,9 +19,9 @@ import Button from "../../components/ui/button";
 import { MailRowSkeleton, Skeleton, SkeletonGroup } from "../../components/ui/skeleton";
 import { useT } from "../../lib/i18n";
 
-/** The card surface: 12px radius, a hairline ring and a contact shadow. */
+/** The card surface: the card radius, a hairline ring and the glass panel shadow. */
 export const CARD_CLASS =
-  "overflow-hidden rounded-card bg-surface-panel shadow-[0_1px_2px_rgb(10_14_20/0.04)] ring-1 ring-line";
+  "panel-elevated overflow-hidden rounded-card bg-surface-panel ring-1 ring-hairline";
 
 interface TodayBlockProps {
   /** Id of the heading; the region is named by it. */
@@ -107,7 +107,7 @@ export function LaneMoreLink({
     <Link
       href={href}
       onClick={onClick}
-      className="focus-ring flex h-10 items-center justify-between border-t border-line-soft px-[18px] text-role-caption text-ink-muted transition-colors duration-120 ease-fluid hover:bg-surface-raised focus-visible:-outline-offset-2 pointer-coarse:h-11"
+      className="focus-ring flex h-10 items-center justify-between border-t border-hairline px-[18px] text-role-caption text-ink-muted transition-colors duration-120 ease-fluid hover:bg-hover focus-visible:-outline-offset-2 pointer-coarse:h-11"
     >
       {children}
       <span aria-hidden="true" className="text-ink-muted">
@@ -196,7 +196,7 @@ const ROW_KEYS = ["a", "b", "c", "d", "e"];
 export function MailRowsSkeleton({ rows, label }: { rows: number; label: string }) {
   return (
     // Same frame and dividers as the rows it stands in for, so nothing shifts.
-    <SkeletonGroup label={label} className="divide-y divide-line-soft">
+    <SkeletonGroup label={label} className="divide-y divide-hairline">
       {ROW_KEYS.slice(0, rows).map((key) => (
         <MailRowSkeleton key={key} />
       ))}

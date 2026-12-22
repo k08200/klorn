@@ -35,7 +35,7 @@ const STATUS_META: Record<Status, StatusMeta> = {
     label: "statusChip.connected",
     chip: "bg-state-ok-bg text-state-ok-ink border-state-ok-line",
     // filled dot
-    dot: "bg-emerald-400",
+    dot: "bg-state-ok-ink",
   },
   failed: {
     label: "statusChip.failed",
@@ -47,9 +47,9 @@ const STATUS_META: Record<Status, StatusMeta> = {
   },
   pending: {
     label: "statusChip.pending",
-    chip: "bg-surface-raised text-ink-mid border-line-strong",
+    chip: "bg-pressed text-ink-2 border-hairline-control",
     // pulsing dot signals in-progress without color reliance
-    dot: "bg-ink-dim animate-pulse",
+    dot: "bg-ink-3 motion-safe:animate-pulse",
   },
 };
 
@@ -58,7 +58,7 @@ export default function StatusChip({ status, label, icon, className = "" }: Stat
   const meta = STATUS_META[status];
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-xs font-medium rounded-md border ${meta.chip} ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-chip border px-2 py-0.5 text-role-caption font-medium ${meta.chip} ${className}`}
     >
       {icon && (
         <span className="shrink-0" aria-hidden="true">

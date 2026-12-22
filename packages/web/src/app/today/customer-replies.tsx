@@ -235,7 +235,7 @@ export function CustomerReplies({ time, accounts }: CustomerRepliesProps) {
         !query.hasNextPage &&
         replies.length === 0 &&
         undated.length === 0 && <BlockNote inset>{t("today.customerReplies.empty")}</BlockNote>}
-      <ul className="divide-y divide-line-soft">
+      <ul className="divide-y divide-hairline">
         {replies.map((item) => {
           const quoteKey = item.quoteStatus ? QUOTE_STATUS_KEYS[item.quoteStatus] : undefined;
           const mailbox = replyMailbox(item, accounts);

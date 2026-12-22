@@ -71,7 +71,7 @@ export function PushBriefCard({ email, time, isDemo, primary, compact }: PushBri
     <article
       data-testid="brief-card"
       aria-labelledby={titleId}
-      className="flex flex-col gap-2 rounded-card bg-surface-panel p-4 shadow-[0_1px_2px_rgb(10_14_20/0.05)] ring-1 ring-inset ring-line"
+      className="panel-elevated flex flex-col gap-2 rounded-card bg-surface-panel p-4 ring-1 ring-inset ring-hairline"
     >
       <div className="flex items-center gap-2.5">
         <MonogramAvatar name={sender} />

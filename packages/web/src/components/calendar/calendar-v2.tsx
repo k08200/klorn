@@ -550,9 +550,14 @@ export function CalendarV2({ flags }: { flags: CalendarClientFlags }) {
         </p>
       )}
       {eventsQuery.isError && (
-        <p role="alert" className="text-role-meta text-state-danger-ink">
-          {t("calendar.error.load")}
-        </p>
+        // The range read failed: say so and offer the retry, like every other
+        // load error in the shell, instead of a dead red line.
+        <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <p className="min-w-0 text-role-meta text-state-danger-ink">{t("calendar.error.load")}</p>
+          <Button variant="secondary" size="sm" onClick={() => void eventsQuery.refetch()}>
+            {t("common.tryAgain")}
+          </Button>
+        </div>
       )}
 
       <div className="flex min-h-0 flex-1 gap-3">

@@ -21,6 +21,23 @@
     --ink-soft: #415777;
     --ink-dim: #4a6080;
     --line: #d3dff1;
+    --line-soft: #e4edfa;
+    --line-strong: #bccbe3;
+    --ink-strong: #1b3358;
+    --ink-muted: #3d5577;
+    /* The v3 ramp in the site's blue (website/subpage.css --ink-2 / --ink-3 /
+       --line / --line-2), so a v3 screen and a legacy one read as one tone.
+       Each ink clears AA on every glass surface (web-glass-tokens.test.ts). */
+    --ink-2: #2e476b;
+    --ink-3: #445f83;
+    --hairline: #274c8719;
+    --hairline-control: #254b872b;
+    --hover: #1744c20d;
+    --pressed: #1744c217;
+    --selected: #1744c21a;
+    --state-info-bg: #eef4ff;
+    --state-info-line: #c4d6fb;
+    --state-info-ink: #1744c2;
     --accent-solid: #204fe1;
     --accent-solid-hover: #173fbd;
     --accent-deep: #1744c2;
@@ -40,10 +57,30 @@
     --surface-elevated: #182942;
     --surface-hover: #203353;
     --line: #314565;
+    --line-soft: #22324d;
+    --line-strong: #435a80;
+    --surface-inset: #1a2a45;
+    --ink: #eef4ff;
+    --ink-strong: #e2ebfa;
     --ink-mid: #bfd0eb;
     --ink-soft: #b5c7e2;
     --ink-dim: #adbfdf;
+    --ink-muted: #b0c2de;
+    --ink-2: #b5c7e2;
+    --ink-3: #8fa3c4;
+    --hairline: #c7daff1a;
+    --hairline-control: #c7daff2e;
+    --hover: #a2c3ff12;
+    --pressed: #a2c3ff1f;
+    --selected: #7aa2ff2e;
+    --state-info-bg: #10224a;
+    --state-info-line: #24427a;
+    --state-info-ink: #a2c3ff;
+    --accent-solid: #7aa2ff;
+    --accent-solid-hover: #a2c3ff;
+    --accent-solid-ink: #06122b;
     --accent-deep: #a2c3ff;
+    --accent-deeper: #c2d7ff;
   }
   :is(.glass-auth, .glass-status, .glass-document, .glass-onboarding, .glass-playground) {
     isolation: isolate;

@@ -34,11 +34,11 @@ export function ReaderWhy({ context }: { context: EmailReaderContextResponse | n
     <section
       data-testid="reader-why"
       aria-labelledby="reader-why-kicker"
-      className="flex flex-col gap-1.5 rounded-control bg-surface-raised p-3.5 ring-1 ring-inset ring-line rail:hidden"
+      className="flex flex-col gap-1.5 rounded-control bg-state-info-bg p-3.5 ring-1 ring-inset ring-hairline rail:hidden"
     >
       <h2
         id="reader-why-kicker"
-        className={`text-role-caption font-semibold uppercase tracking-[0.08em] ${LANE_INK_CLASS[context.tier]}`}
+        className={`text-role-caption font-semibold uppercase tracking-wider [:lang(ko)_&]:tracking-wide ${LANE_INK_CLASS[context.tier]}`}
       >
         {laneName(context.tier)} · {t("mailV2.reader.whyRang")}
       </h2>

@@ -214,7 +214,7 @@ export default function CommandPaletteV3() {
                   <div
                     id={headingId}
                     role="presentation"
-                    className="px-4 pt-2 pb-1 text-role-caption font-semibold uppercase tracking-[0.06em] text-ink-3"
+                    className="px-4 pt-2 pb-1 text-role-caption font-semibold uppercase tracking-wider text-ink-3 [:lang(ko)_&]:tracking-wide"
                   >
                     {t(GROUP_LABEL_KEY[section.group])}
                   </div>

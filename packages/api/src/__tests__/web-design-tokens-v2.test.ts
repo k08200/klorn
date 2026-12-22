@@ -193,6 +193,13 @@ describe("ui primitives sit on the v2 system", () => {
     "segmented-control.tsx",
     "listbox.tsx",
     "lane-chip.tsx",
+    // The state surfaces every screen shares (2026-12-22 glass polish).
+    "error-alert.tsx",
+    "loading-state.tsx",
+    "empty-state.tsx",
+    "tabs.tsx",
+    "status-chip.tsx",
+    "toast.tsx",
   ];
 
   it("no shadow other than shadow-menu / shadow-sheet in components/ui", () => {
@@ -209,6 +216,17 @@ describe("ui primitives sit on the v2 system", () => {
       [
         ...src.matchAll(
           /(?<![\w-])text-(?:display|title|head|body|label|caption|xs|sm|base|lg|xl)(?![\w-])/g,
+        ),
+      ].map((m) => `${file}: ${m[0]}`),
+    );
+    expect(offenders).toEqual([]);
+  });
+
+  it("migrated primitives use only the radius roles (no rounded-sm / md / lg / xl / [Npx])", () => {
+    const offenders = UI.filter(({ file }) => MIGRATED.includes(file)).flatMap(({ file, src }) =>
+      [
+        ...src.matchAll(
+          /(?<![\w-])rounded-(?:[trblse]{1,2}-)?(?:sm|md|lg|xl|2xl|3xl|\[\d+px\])(?![\w-])/g,
         ),
       ].map((m) => `${file}: ${m[0]}`),
     );

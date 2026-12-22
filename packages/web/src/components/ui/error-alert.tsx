@@ -15,7 +15,7 @@ interface ErrorAlertProps {
 
 /**
  * Shared error surface so every page does not invent its own
- * `rounded-lg border border-red-200 bg-red-50 ...` block.
+ * a hand-rolled red box block.
  *
  * Those literals were light-theme values: on the dark panel this box painted
  * as a near-white slab with 2.7:1 text. It runs on --state-danger-* now, which
@@ -38,20 +38,20 @@ export default function ErrorAlert({
     <div
       role="alert"
       className={[
-        "rounded-xl border border-state-danger-line bg-state-danger-bg text-state-danger-ink",
-        variant === "block" ? "px-5 py-4" : "px-4 py-3 text-sm",
+        "rounded-card border border-state-danger-line bg-state-danger-bg text-state-danger-ink [word-break:keep-all]",
+        variant === "block" ? "px-5 py-4 text-role-body" : "px-4 py-3 text-role-meta",
         className ?? "",
       ]
         .filter(Boolean)
         .join(" ")}
     >
-      <p className="font-medium text-state-danger-ink">{title ?? t("errorAlert.title")}</p>
+      <p className="font-semibold text-state-danger-ink">{title ?? t("errorAlert.title")}</p>
       <div className="mt-1 text-state-danger-ink">{children}</div>
       {onRetry && (
         <button
           type="button"
           onClick={onRetry}
-          className="ease-strong mt-3 inline-flex min-h-11 items-center rounded-md border border-state-danger-line bg-surface-panel px-3 py-1.5 text-xs font-medium text-state-danger-ink transition duration-150 hover:bg-state-danger-bg active:scale-[0.97] focus-ring"
+          className="focus-ring mt-3 inline-flex min-h-9 items-center rounded-control border border-state-danger-line bg-surface-panel px-3 text-role-label text-state-danger-ink transition-colors duration-120 ease-fluid hover:bg-state-danger-bg pointer-coarse:min-h-11"
         >
           {t("common.tryAgain")}
         </button>

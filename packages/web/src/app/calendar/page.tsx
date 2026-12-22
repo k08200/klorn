@@ -271,7 +271,7 @@ function CalendarView() {
         type="button"
         onClick={openNewEvent}
         aria-label={t("calendar.newEvent")}
-        className="flex h-11 w-11 items-center justify-center rounded-full bg-accent-solid text-accent-solid-ink transition active:bg-accent-solid-hover"
+        className="focus-ring-on-fill flex h-11 w-11 items-center justify-center rounded-full bg-accent-solid text-accent-solid-ink transition active:bg-accent-solid-hover"
       >
         <svg
           aria-hidden="true"
@@ -480,7 +480,7 @@ function CalendarView() {
               type="button"
               onClick={syncNow}
               disabled={syncing}
-              className="ease-strong min-h-11 rounded-control border border-line bg-surface-panel/70 px-4 py-2 text-role-label text-ink-muted shadow-[0_1px_1px_rgba(15,23,42,0.04)] transition duration-150 hover:bg-surface-panel hover:text-ink active:scale-[0.97] disabled:opacity-50"
+              className="focus-ring ease-strong min-h-11 rounded-control border border-line bg-surface-panel/70 px-4 py-2 text-role-label text-ink-muted shadow-[0_1px_1px_rgba(15,23,42,0.04)] transition duration-150 hover:bg-surface-panel hover:text-ink active:scale-[0.97] disabled:opacity-50"
             >
               {syncing ? t("common.syncing") : t("calendar.syncAgain")}
             </button>
@@ -597,7 +597,7 @@ function MonthGrid({
             type="button"
             onClick={onPrev}
             aria-label={t("calendar.prevMonth")}
-            className="ease-strong flex h-11 w-11 items-center justify-center rounded-control text-ink-mid transition duration-150 hover:bg-surface-hover hover:text-ink active:scale-[0.97]"
+            className="focus-ring ease-strong flex h-11 w-11 items-center justify-center rounded-control text-ink-mid transition duration-150 hover:bg-surface-hover hover:text-ink active:scale-[0.97]"
           >
             ‹
           </button>
@@ -605,7 +605,7 @@ function MonthGrid({
             type="button"
             onClick={onNext}
             aria-label={t("calendar.nextMonth")}
-            className="ease-strong flex h-11 w-11 items-center justify-center rounded-control text-ink-mid transition duration-150 hover:bg-surface-hover hover:text-ink active:scale-[0.97]"
+            className="focus-ring ease-strong flex h-11 w-11 items-center justify-center rounded-control text-ink-mid transition duration-150 hover:bg-surface-hover hover:text-ink active:scale-[0.97]"
           >
             ›
           </button>
@@ -614,7 +614,7 @@ function MonthGrid({
         <button
           type="button"
           onClick={onToday}
-          className="ease-strong rounded-control border border-line bg-surface-panel/70 px-3 py-1 pointer-coarse:min-h-11 text-role-caption font-medium text-ink-mid shadow-[0_1px_1px_rgba(15,23,42,0.04)] transition duration-150 hover:bg-surface-panel hover:text-ink active:scale-[0.97]"
+          className="focus-ring ease-strong rounded-control border border-line bg-surface-panel/70 px-3 py-1 pointer-coarse:min-h-11 text-role-caption font-medium text-ink-mid shadow-[0_1px_1px_rgba(15,23,42,0.04)] transition duration-150 hover:bg-surface-panel hover:text-ink active:scale-[0.97]"
         >
           {t("nav.v2.today")}
         </button>
@@ -623,7 +623,7 @@ function MonthGrid({
         {weekdayLabels.map((d) => (
           <div
             key={d}
-            className="px-2 py-1.5 text-center text-role-caption font-medium uppercase tracking-[0.12em] text-ink-dim"
+            className="px-2 py-1.5 text-center text-role-caption font-semibold uppercase tracking-wider text-ink-3 [:lang(ko)_&]:tracking-wide"
           >
             {d}
           </div>

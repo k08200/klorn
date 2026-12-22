@@ -50,15 +50,15 @@ export default function EmptyState({
       {icon && (
         <div
           aria-hidden="true"
-          className="mb-4 flex size-12 items-center justify-center rounded-control border border-line bg-surface-raised text-ink-muted"
+          className="panel-elevated mb-4 flex size-12 items-center justify-center rounded-card border border-hairline bg-surface-panel text-accent-deep"
         >
           {icon}
         </div>
       )}
-      <Heading className="text-role-title text-ink [word-break:keep-all]">{title}</Heading>
-      <p className="mt-1 max-w-sm text-role-body text-ink-muted [word-break:keep-all]">
-        {description}
-      </p>
+      <Heading className="text-role-title tracking-tight text-ink [word-break:keep-all]">
+        {title}
+      </Heading>
+      <p className="mt-1 max-w-sm text-role-body text-ink-2 [word-break:keep-all]">{description}</p>
       {(primaryAction || action) && (
         <div className="mt-6 flex flex-col items-center gap-2">
           {primaryAction && (
