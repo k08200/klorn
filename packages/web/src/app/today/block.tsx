@@ -19,9 +19,9 @@ import Button from "../../components/ui/button";
 import { MailRowSkeleton, Skeleton, SkeletonGroup } from "../../components/ui/skeleton";
 import { useT } from "../../lib/i18n";
 
-/** The card surface: the card radius, a hairline ring and the glass panel shadow. */
+/** The card surface: the card radius, a hairline border and the glass panel shadow. */
 export const CARD_CLASS =
-  "panel-elevated overflow-hidden rounded-card bg-surface-panel ring-1 ring-hairline";
+  "panel-elevated overflow-hidden rounded-card border border-hairline bg-surface-panel";
 
 interface TodayBlockProps {
   /** Id of the heading; the region is named by it. */

@@ -144,8 +144,24 @@ describe("screens sit on the shared glass surfaces (2026-12-22 polish)", () => {
     const card =
       /export const CARD_CLASS =\s*"([^"]+)"/.exec(read("app/today/block.tsx"))?.[1] ?? "";
     expect(card).toMatch(/\bpanel-elevated\b/);
-    expect(card).toMatch(/\bring-hairline\b/);
+    expect(card).toMatch(/\bborder border-hairline\b/);
     expect(card).not.toMatch(/shadow-\[/);
+    // .panel-elevated sets box-shadow outside any layer, so it erases a
+    // Tailwind ring (also a box-shadow): the card would lose its outline.
+    for (const path of ["app/today/block.tsx", "app/today/push-brief-card.tsx"]) {
+      expect(read(path)).not.toMatch(/panel-elevated[^"]*\bring-/);
+    }
+  });
+
+  it("the content panel is flush with the window, on one sheet of glass", () => {
+    const panel = /className="([^"]*\bpr-safe\b[^"]*)"/.exec(
+      read("components/shell-v3/shell-v3.tsx"),
+    )?.[1];
+    expect(panel).toMatch(/shell-wide:rounded-l-card/);
+    expect(panel).not.toMatch(/shell-wide:m[xytrbl]?-/);
+    expect(block(GLASS, ".glass-workspace > .pr-safe")).not.toMatch(/margin/);
+    // The bare sky behind the panel's corners read as a stray blue wedge.
+    expect(GLASS).toMatch(/:has\(> \.pr-safe\) \{\s*background: var\(--c-glass\), var\(--c-sky\);/);
   });
 
   it("monospace is for code only: a listbox hint ('Needs reconnect') is sans", () => {

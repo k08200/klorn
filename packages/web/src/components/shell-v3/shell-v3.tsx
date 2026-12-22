@@ -75,7 +75,7 @@ export default function ShellV3({
       >
         <NavRailV3 needsYouCount={count} />
         <SidebarV3 needsYouCount={count} />
-        <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden pr-safe bg-surface-panel shell-wide:my-2 shell-wide:mr-2 shell-wide:rounded-card shell-wide:shadow-[0_1px_3px_rgba(10,14,20,0.06),0_8px_24px_-12px_rgba(10,14,20,0.12)] shell-wide:ring-1 shell-wide:ring-hairline">
+        <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden pr-safe bg-surface-panel shell-wide:rounded-l-card shell-wide:shadow-[0_1px_3px_rgba(10,14,20,0.06),0_8px_24px_-12px_rgba(10,14,20,0.12)] shell-wide:ring-1 shell-wide:ring-hairline">
           {!phoneReader && (
             <div
               data-testid="phone-header"

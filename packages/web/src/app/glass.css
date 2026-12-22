@@ -252,15 +252,17 @@
   .glass-document article p {
     line-height: 1.78;
   }
-  :is(.glass-workspace, [data-shell-v3]) {
-    background: var(--c-sky);
+  /* One sheet of glass over the sky: the sidebar and the content panel's
+     rounded corners show the same surface, never the bare sky. */
+  :is(.glass-workspace, [data-shell-v3]):has(> .pr-safe) {
+    background: var(--c-glass), var(--c-sky);
   }
   :is(.glass-workspace, [data-shell-v3]) > .pr-safe {
     background: var(--surface-panel);
   }
   :is(.glass-workspace, [data-shell-v3]) > aside > div:first-child {
-    background: var(--c-glass);
-    border-right: 1px solid var(--c-edge);
+    background: transparent;
+    border-right: 0;
     backdrop-filter: none;
   }
   :is(.glass-workspace, [data-shell-v3])
@@ -284,9 +286,9 @@
     opacity: 0.38;
   }
   @media (min-width: 1024px) {
+    /* Flush with the window: a margin here showed as a blue band. */
     .glass-workspace > .pr-safe {
-      margin: 8px;
-      border-radius: 20px;
+      border-radius: 20px 0 0 20px;
       box-shadow: var(--c-shadow);
     }
   }
