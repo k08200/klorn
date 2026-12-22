@@ -108,7 +108,6 @@
   .auth-card :is(input:not([type="checkbox"]), section button, section a) {
     background-color: var(--surface-panel);
     border: 1px solid var(--line);
-    box-shadow: 0 2px 5px #15337008;
     border-radius: 14px;
   }
   .auth-card :is(section button, section a):hover {

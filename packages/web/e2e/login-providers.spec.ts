@@ -271,7 +271,7 @@ test.describe("Login — contrast floors", () => {
 
       const ratio = await contrastOf(
         page,
-        `[...document.querySelectorAll("h2")].find((el) => el.textContent.trim() === "Sign in to Klorn")`,
+        `[...document.querySelectorAll("h1")].find((el) => el.textContent.trim() === "Sign in to Klorn")`,
       );
       expect(ratio).toBeGreaterThanOrEqual(AA_TEXT);
     });
@@ -306,7 +306,7 @@ test.describe("Login — motion", () => {
     expect(names.every((n) => n === "none")).toBe(true);
   });
 
-  test("the staggered entry settles fully opaque", async ({ page }) => {
+  test("the sign-in card settles fully opaque", async ({ page }) => {
     await mockAuthProbes(page, { signupOpen: true, providers: ["google", "apple"] });
     await page.goto("/login");
     await page.getByRole("link", { name: "Continue with Apple" }).waitFor();

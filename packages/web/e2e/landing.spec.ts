@@ -18,8 +18,7 @@ test.describe("App root", () => {
     await mockAuthProbes(page);
     await page.goto("/");
     await expect(page).toHaveURL(/\/login$/);
-    await expect(page.locator("h1")).toContainText("All your mail and calendars,");
-    await expect(page.locator("h1")).toContainText("in one calm place.");
+    await expect(page.getByRole("heading", { level: 1, name: "Sign in to Klorn" })).toBeVisible();
   });
 
   test("on the hosted app origin, a signed-out visitor goes to klorn.ai", async ({
@@ -62,15 +61,24 @@ test.describe("App root", () => {
     await expect(page).toHaveURL(/\/inbox$/);
   });
 
-  test("sign-in shows one example message per lane", async ({ page }) => {
+  test("the same card carries sign-in, registration and legal links", async ({ page }) => {
     await mockAuthProbes(page);
     await page.goto("/login");
-    const preview = page.getByRole("figure", {
-      name: "Example of Klorn sorting mail into five lanes",
-    });
-    await expect(preview).toBeVisible();
-    await expect(preview.getByRole("listitem")).toHaveCount(5);
-    await expect(preview.getByText("Contract redline: sign-off by 3 pm")).toBeVisible();
+    const card = page.locator(".auth-card");
+    await expect(card.getByRole("link", { name: "Terms of Service" })).toHaveAttribute(
+      "href",
+      "/terms",
+    );
+    await expect(card.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute(
+      "href",
+      "/privacy",
+    );
+    await card.getByRole("button", { name: "Create an account" }).click();
+    await expect(
+      card.getByRole("heading", { level: 1, name: "Create your Klorn account" }),
+    ).toBeVisible();
+    await expect(card.locator("#name")).toBeFocused();
+    await expect(page.getByRole("figure")).toHaveCount(0);
   });
 
   test("the root is kept out of search and carries no landing or pricing", async ({ request }) => {

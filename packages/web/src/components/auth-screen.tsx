@@ -23,7 +23,7 @@ export default function AuthScreen({ title, description, children }: AuthScreenP
             Klorn
           </a>
         </header>
-        <div className="auth-card">
+        <div className="auth-card rise">
           <h1>{title}</h1>
           {description && (
             <p className="mb-5 text-center text-role-body text-ink-mid">{description}</p>
