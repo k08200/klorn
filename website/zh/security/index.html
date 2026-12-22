@@ -26,16 +26,16 @@
 <link rel="icon" href="/brand/favicon.svg?v=matte2" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=matte2">
 <link rel="stylesheet" href="/landing.css">
-<link rel="stylesheet" href="/subpage.css">
-<script src="/site-nav.js" defer></script>
+<link rel="stylesheet" href="/subpage.css?v=10">
+<script src="/site-nav.js?v=10" defer></script>
 </head>
-<body class="sub">
+<body class="sub" data-page="security">
 <a class="skip" href="#main">跳到正文</a>
 
 <nav class="nav" aria-label="主导航"><div class="nav-pill">
   <a class="nav-brand" href="/zh/">Klorn</a>
   <button type="button" class="nav-menu-btn" data-menu-toggle aria-expanded="false" aria-controls="nav-menu" aria-label="菜单"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-  <span class="nav-links" id="nav-menu" role="group" aria-label="页面板块" data-site-nav><a href="/zh/#accounts">账户</a><a href="/zh/#lanes">分类</a><a href="/zh/pricing/">定价</a><a href="/zh/security/" aria-current="page">安全</a><a href="/zh/blog/">博客</a></span>
+  <span class="nav-links" id="nav-menu" role="group" aria-label="页面板块" data-site-nav><a href="/zh/">产品</a><a href="/zh/pricing/">价格</a><a href="/zh/security/" aria-current="page">安全</a><a href="/zh/blog/">博客</a></span>
   <span class="nav-lang">
     <button type="button" class="nav-lang-btn" data-menu-toggle
             aria-haspopup="true" aria-expanded="false" aria-controls="lang-menu">中文 <i aria-hidden="true">▾</i></button>
@@ -46,19 +46,18 @@
     </span>
   </span>
   <a class="nav-login" href="https://app.klorn.ai/login">登录</a>
-  <a class="nav-cta dl-cta" href="https://github.com/k08200/klorn/releases/latest/download/Klorn.dmg" rel="noreferrer noopener"
-     data-mac-dl data-win-href="https://github.com/k08200/klorn/releases/download/desktop-win-v0.3.0/Klorn-windows-setup.exe" data-win-label="下载">下载</a>
+  <a class="nav-cta" href="/zh/#download">下载</a>
 </div></nav>
 
 <main id="main">
 <header class="sub-hero" id="top">
   <div class="wrap">
     <span class="eyebrow">安全</span>
-    <h1>&ldquo;相信我们&rdquo;<span class="ser">不是答案。</span></h1>
-    <p class="lead">Klorn 替你读别人写来的邮件，这样你就不必亲自去读。这句话本身<em>就是</em>威胁模型：主要输入是陌生人写的文字，其中有些人怀有恶意。下面列出这套架构实际能保证的内容，以及实现每一项的文件。</p>
+    <h1>Klorn 如何保护你的邮件</h1>
+    <p class="lead">了解 Klorn 申请的权限、处理邮件数据的方式和数据保留时间。</p>
     <p>本译文仅为方便阅读而提供，以英文版本为准。 <a href="/security/" lang="en" hreflang="en">阅读英文版</a></p>
   </div>
-</header>
+<nav class="jump" aria-label="页面导航"><a href="#verification">审核与权限</a><a href="#guarantees">数据保护</a><a href="#retention-sec">保留期限</a></nav></header>
 
 <section class="sec" id="verification" aria-labelledby="google-verification">
   <div class="wrap">

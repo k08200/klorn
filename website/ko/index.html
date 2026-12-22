@@ -96,12 +96,13 @@
 </script>
 <link rel="stylesheet" href="/fonts/pretendard/pretendard.css">
 <link rel="preload" as="image" href="/media/optical.webp">
-<link rel="stylesheet" href="/studio/base.css?v=klorn9"><link rel="stylesheet" href="/studio/studio.css?v=klorn9">
-<script defer src="/studio/ko-motion.js?v=klorn9"></script><script defer src="/studio/ko-studio.js?v=klorn9"></script>
+<link rel="stylesheet" href="/studio/base.css?v=klorn10"><link rel="stylesheet" href="/studio/studio.css?v=klorn10">
+<script defer src="/studio/ko-motion.js?v=klorn10"></script><script defer src="/studio/ko-studio.js?v=klorn10"></script>
+<script src="/studio/menu.js?v=10" defer></script>
 </head>
 <body>
 <header><a href="#home" class="logo">Klorn</a>
-<nav><button type="button" onclick="document.querySelector('dialog').showModal()">작동 방식</button><a href="/ko/pricing/">요금제</a><a href="/ko/security/">보안</a></nav><div class="languages"><a href="/" data-lang-pick="en">EN</a><a href="/ko/" data-lang-pick="ko" aria-current="true">KO</a><a href="/zh/" data-lang-pick="zh">ZH</a></div>
+<button class="menu-trigger" type="button" aria-label="메뉴" aria-controls="site-menu" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="1.7"><path d="M1 6h16M1 12h16"/></svg></button><nav id="site-menu"><button type="button" onclick="document.querySelector('dialog').showModal()">작동 방식</button><a href="/ko/pricing/">요금제</a><a href="/ko/security/">보안</a><a href="/ko/blog/">블로그</a></nav><div class="languages"><a href="/" data-lang-pick="en">EN</a><a href="/ko/" data-lang-pick="ko" aria-current="true">KO</a><a href="/zh/" data-lang-pick="zh">ZH</a></div>
 <a href="https://app.klorn.ai/login" target="_blank" rel="noopener">로그인</a><a href="#download" class="glass">다운로드</a></header>
 <main id="home">
 <div class="stage">
@@ -146,7 +147,7 @@
 <section id="download" tabindex="-1" aria-labelledby="download-title">
 <h2 id="download-title">Klorn 다운로드</h2>
 <p><a href="/ko/pricing/">무료 플랜 · Pro 월 $29.99</a></p>
-<div class="installers"><a class="installer mac" href="https://github.com/k08200/klorn/releases/latest/download/Klorn.dmg" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M17.1 12.5c0-2 1.6-3.2 1.7-3.3-1-1.5-2.6-1.8-3.2-1.8-1.4-.2-2.7.8-3.5.8-.7 0-1.8-.8-3-.8-1.6 0-3.1 1-3.9 2.4-1.7 3-.4 7.3 1.2 9.7.8 1.2 1.7 2.4 2.9 2.4 1.1 0 1.6-.7 3.1-.7s1.9.7 3.1.7c1.3 0 2-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.7-.1 0-2.5-1-2.5-4.4ZM15.4 5.8c.7-.9 1.2-2.1 1.1-3.4-1 .1-2.3.7-3 1.6-.7.8-1.3 2-1.1 3.2 1.1.1 2.3-.6 3-1.4Z"/></svg><span><b>Mac용 다운로드</b><em>macOS 14 이상 · .dmg</em></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a><a class="installer win" href="https://github.com/k08200/klorn/releases/download/desktop-win-v0.3.0/Klorn-windows-setup.exe" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 2h9v9H2zm11 0h9v9h-9zM2 13h9v9H2zm11 0h9v9h-9z"/></svg><span><b>Windows용 다운로드</b><em>v0.3.0 · .exe</em></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a></div>
+<div class="installers"><a class="installer mac" href="https://github.com/k08200/klorn/releases/latest/download/Klorn.dmg" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M17.1 12.5c0-2 1.6-3.2 1.7-3.3-1-1.5-2.6-1.8-3.2-1.8-1.4-.2-2.7.8-3.5.8-.7 0-1.8-.8-3-.8-1.6 0-3.1 1-3.9 2.4-1.7 3-.4 7.3 1.2 9.7.8 1.2 1.7 2.4 2.9 2.4 1.1 0 1.6-.7 3.1-.7s1.9.7 3.1.7c1.3 0 2-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.7-.1 0-2.5-1-2.5-4.4ZM15.4 5.8c.7-.9 1.2-2.1 1.1-3.4-1 .1-2.3.7-3 1.6-.7.8-1.3 2-1.1 3.2 1.1.1 2.3-.6 3-1.4Z"/></svg><span><b>Mac용 다운로드</b><em>macOS 14 이상</em></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a><a class="installer win" href="https://github.com/k08200/klorn/releases/download/desktop-win-v0.3.0/Klorn-windows-setup.exe" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 2h9v9H2zm11 0h9v9h-9zM2 13h9v9H2zm11 0h9v9h-9z"/></svg><span><b>Windows용 다운로드</b></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a></div>
 <small>Windows 베타 설치 파일은 아직 코드 서명이 없어 첫 실행 시 SmartScreen 경고가 표시될 수 있습니다. <a href="/ko/download/">설치 안내 ↗</a></small>
 <a href="https://app.klorn.ai/login?mode=register" target="_blank" rel="noopener">웹에서 무료로 시작하기 ↗</a>
 </section>
