@@ -1,0 +1,95 @@
+{
+  "supported-platforms": {
+    "squares": "shared"
+  },
+  "groups": [
+    {
+      "translucency": {
+        "value": 0.5,
+        "enabled": false
+      },
+      "shadow": {
+        "kind": "layer-color",
+        "opacity": 0
+      },
+      "specular": false,
+      "layers": [
+        {
+          "name": "01-Cobalt",
+          "image-name": "01-Cobalt.png"
+        }
+      ]
+    },
+    {
+      "translucency": {
+        "value": 0.5,
+        "enabled": false
+      },
+      "shadow": {
+        "kind": "layer-color",
+        "opacity": 0
+      },
+      "specular": false,
+      "layers": [
+        {
+          "name": "02-Ivory",
+          "image-name": "02-Ivory.png"
+        }
+      ]
+    },
+    {
+      "translucency": {
+        "value": 0.5,
+        "enabled": false
+      },
+      "shadow": {
+        "kind": "layer-color",
+        "opacity": 0
+      },
+      "specular": false,
+      "layers": [
+        {
+          "name": "Contact shadow",
+          "image-name": "03-Shadow.png"
+        }
+      ]
+    },
+    {
+      "translucency": {
+        "value": 0.5,
+        "enabled": false
+      },
+      "shadow": {
+        "kind": "layer-color",
+        "opacity": 0
+      },
+      "specular": false,
+      "layers": [
+        {
+          "name": "Klorn B2",
+          "image-name": "04-Mark.png"
+        }
+      ]
+    },
+    {
+      "translucency": {
+        "value": 0.5,
+        "enabled": false
+      },
+      "shadow": {
+        "kind": "layer-color",
+        "opacity": 0
+      },
+      "specular": false,
+      "layers": [
+        {
+          "name": "05-Pocket",
+          "image-name": "05-Pocket.png"
+        }
+      ]
+    }
+  ],
+  "fill": {
+    "solid": "srgb:0.00000,0.00000,0.00000,1.00000"
+  }
+}

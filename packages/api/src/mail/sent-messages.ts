@@ -139,6 +139,49 @@ export async function recordedGmailIds(userId: string, gmailIds: string[]): Prom
 
 type ScannedRow = Omit<SentMessageInput, "origin" | "inferredOrigin">;
 
+/** What a stored row says about where and when a message was sent. */
+interface SentStamp {
+  threadId: string | null;
+  sentAt: Date;
+  inbox: string;
+}
+
+/**
+ * The stored rows for these gmailIds, by gmailId. A sent message does not
+ * change once sent, so the scan compares these fields (never the content) and
+ * writes only when one differs. Rewriting every known row on every scan was up
+ * to 50 upserts per mailbox, one after another, inside the scheduler's 30 s
+ * budget for the user. A row whose stamp cannot be read maps to null: it is
+ * written as before.
+ */
+async function recordedSentStamps(
+  userId: string,
+  gmailIds: string[],
+): Promise<Map<string, SentStamp | null>> {
+  if (gmailIds.length === 0) return new Map();
+  const existing = await prisma.sentMessage.findMany({
+    where: { userId, gmailId: { in: gmailIds } },
+    select: { gmailId: true, threadId: true, sentAt: true, inbox: true },
+  });
+  return new Map(
+    existing.map((r) => [
+      r.gmailId,
+      r.sentAt instanceof Date
+        ? { threadId: r.threadId ?? null, sentAt: r.sentAt, inbox: r.inbox }
+        : null,
+    ]),
+  );
+}
+
+function sameStamp(stamp: SentStamp | null | undefined, row: ScannedRow): boolean {
+  return (
+    !!stamp &&
+    stamp.threadId === (row.threadId ?? null) &&
+    stamp.inbox === row.inbox &&
+    stamp.sentAt.getTime() === row.sentAt.getTime()
+  );
+}
+
 function toScannedRow(item: MailboxItemWire): ScannedRow | null {
   const sentAt = new Date(item.receivedAt);
   // NaN, or the mailbox's "date unknown" epoch: never record a made-up sentAt.
@@ -181,7 +224,8 @@ async function labelFreshRows(
 }
 
 /**
- * Record the scanned rows: known ones as they are, new ones with their label.
+ * Record the scanned rows: known ones only when their stamp changed, new ones
+ * with their label.
  * A new row waits for the next scan when labels could not be read. Returns the
  * rows written and the gmailIds created unlabelled now: the user's own sends
  * from Gmail itself.
@@ -189,7 +233,7 @@ async function labelFreshRows(
 async function recordScannedRows(
   userId: string,
   rows: readonly ScannedRow[],
-  known: ReadonlySet<string>,
+  known: ReadonlyMap<string, SentStamp | null>,
   labels: ReadonlyMap<string, SentOrigin> | null,
 ): Promise<{ written: number; ownSends: string[] }> {
   let written = 0;
@@ -197,6 +241,8 @@ async function recordScannedRows(
   for (const row of rows) {
     const isNew = !known.has(row.gmailId);
     if (isNew && labels === null) continue;
+    // Stored and unchanged: nothing to write.
+    if (!isNew && sameStamp(known.get(row.gmailId), row)) continue;
     const inferredOrigin = isNew ? labels?.get(row.gmailId) : undefined;
     const ok = await recordSentMessage(userId, inferredOrigin ? { ...row, inferredOrigin } : row);
     if (!ok) continue;
@@ -224,7 +270,7 @@ export async function syncSentMessages(userId: string, now = Date.now()): Promis
     const page = await listGmailMailbox(userId, "sent", undefined, "all");
     if (!page) return 0;
     const rows = page.items.flatMap((item) => toScannedRow(item) ?? []);
-    const known = await recordedGmailIds(
+    const known = await recordedSentStamps(
       userId,
       rows.map((r) => r.gmailId),
     );
