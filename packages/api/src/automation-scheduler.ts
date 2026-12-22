@@ -92,6 +92,7 @@ import {
   draftRuleReply,
   type UnattendedDraft,
 } from "./mail/unattended-reply-check.js";
+import { usableGoogleTokenWhere } from "./mail/usable-google-token.js";
 import { announceConsentRolloutOnce } from "./notify/autonomy-notices.js";
 import { notifyConversationsUpdated } from "./notify/conversations-updated.js";
 import { desktopAlertTag } from "./notify/desktop-alert.js";
@@ -251,19 +252,9 @@ export async function hasBriefingBeenSentToday(userId: string, timeZone: string)
  * per-user timestamps removes that class of misses.
  */
 const lastEmailSyncAt = new Map<string, number>();
-/**
- * Google tokens that can still be used: a refresh token, or an access token
- * that has not expired. A row with neither is dead — getAuthedClient returns
- * null and logs "needs reconnect" — so it must not count as connected, or the
- * account attempts a Gmail and Calendar sync on every tick, forever.
- */
-export function usableGoogleTokenWhere(userIds: string[], now: Date) {
-  return {
-    userId: { in: userIds },
-    provider: "google",
-    OR: [{ refreshToken: { not: null } }, { expiresAt: { gt: now } }],
-  };
-}
+
+// Moved next to the push route that shares it; re-exported for existing callers.
+export { usableGoogleTokenWhere };
 
 function isEmailSyncDue(userId: string): boolean {
   const last = lastEmailSyncAt.get(userId);

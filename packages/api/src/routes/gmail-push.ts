@@ -28,6 +28,7 @@ import { verifyGoogleOidcToken } from "../google-oidc.js";
 import { syncEmails } from "../mail/email-sync.js";
 import { getAuthedInboxClient, registerGmailWatch, stopGmailWatch } from "../mail/gmail.js";
 import { createSingleFlight } from "../mail/sync-single-flight.js";
+import { usableGoogleTokenWhere } from "../mail/usable-google-token.js";
 import { notifyConversationsUpdated } from "../notify/conversations-updated.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { addressLogTag } from "../security/address-log-tag.js";
@@ -101,6 +102,96 @@ interface GmailPushPayload {
 // sync independently.
 const pushSyncs = createSingleFlight<Awaited<ReturnType<typeof syncEmails>>>();
 
+interface PushTarget {
+  /** Single-flight key; also names the mailbox in logs ("user:<id>" or "linked:<id>"). */
+  key: string;
+  userId: string;
+  sync: () => ReturnType<typeof syncEmails>;
+}
+
+interface PushTargets {
+  targets: PushTarget[];
+  /** Some row has this address, usable or not: the address is known. */
+  matched: boolean;
+  /** The first client lookup that threw; the other mailboxes are still in `targets`. */
+  failure: { error: unknown } | null;
+}
+
+/**
+ * Every mailbox a pushed address belongs to, usable connections only, each at
+ * most once. `email` is lowercased, and every write path stores User.email and
+ * LinkedInboxAccount.email via normalizeEmail, so an EXACT match finds them and
+ * can use the indexes (this is the hottest path). We NEVER resolve a session
+ * user by this address, only the rows' own user ids.
+ */
+async function resolvePushTargets(email: string): Promise<PushTargets> {
+  const targets: PushTarget[] = [];
+  let failure: PushTargets["failure"] = null;
+
+  const user = await prisma.user.findFirst({ where: { email }, select: { id: true } });
+  // One sync per user and address: the same mailbox can be a user's login and
+  // also linked to it, or linked twice; syncing it twice is duplicate work.
+  const syncedUsers = new Set<string>();
+  if (user) {
+    const uid = user.id;
+    const token = await prisma.userToken.findFirst({
+      where: usableGoogleTokenWhere([uid], new Date()),
+      select: { userId: true },
+    });
+    if (token) {
+      syncedUsers.add(uid);
+      targets.push({ key: `user:${uid}`, userId: uid, sync: () => syncEmails(uid, 30) });
+    } else {
+      console.warn(
+        `[GMAIL-PUSH] Skipped real-time sync for user ${uid} — no usable Google token (needs reconnect)`,
+      );
+    }
+  }
+
+  // Linked secondary inboxes. Gated so nothing routes while the feature is off.
+  // provider: GOOGLE — only a Google row can be the target of a Gmail push; a
+  // same-address IMAP row is another connection.
+  const linkedRows = MULTI_INBOX_SYNC_ENABLED
+    ? await prisma.linkedInboxAccount.findMany({
+        where: { email, provider: "GOOGLE" },
+        select: { id: true, userId: true },
+        orderBy: { id: "asc" },
+      })
+    : [];
+  for (const { id, userId } of linkedRows) {
+    if (syncedUsers.has(userId)) continue;
+    try {
+      const client = await getAuthedInboxClient(userId, id);
+      if (client) {
+        syncedUsers.add(userId);
+        targets.push({
+          key: `linked:${id}`,
+          userId,
+          sync: () => syncEmails(userId, 30, undefined, { id, email, client }),
+        });
+        continue;
+      }
+      // Known linked inbox but its token is unusable (revoked/undecryptable):
+      // getAuthedInboxClient already flags it needsReconnect, but the push sync
+      // is skipped here — surface it so a stalled real-time inbox is observable.
+      console.warn(
+        `[GMAIL-PUSH] Skipped real-time sync for linked inbox ${id} — client unavailable (needs reconnect)`,
+      );
+      captureError(new Error("Linked inbox client unavailable on push"), {
+        tags: { scope: "gmail-push.linked-inbox" },
+        extra: { linkedInboxAccountId: id, userId },
+      });
+    } catch (error) {
+      logDbFailure("[GMAIL-PUSH] linked inbox client lookup failed", error, {
+        ids: { userId, linkedInboxAccountId: id },
+      });
+      failure ??= { error };
+    }
+  }
+
+  return { targets, matched: user !== null || linkedRows.length > 0, failure };
+}
+
 export async function gmailPushRoutes(app: FastifyInstance) {
   // ── Public Pub/Sub push target ────────────────────────────────────────
   // No requireAuth here — Pub/Sub posts as Google, not as the user. The auth
@@ -151,7 +242,11 @@ export async function gmailPushRoutes(app: FastifyInstance) {
     // event) instead of making the user press "Sync". Shared helper so the
     // poll/IMAP fallbacks and the post-judge wake send the identical envelope,
     // with one per-user throttle across all of them.
-    const runSyncAndNotify = (uid: string, syncPromise: Promise<{ newCount: number }>) => {
+    const runSyncAndNotify = (
+      uid: string,
+      syncKey: string,
+      syncPromise: Promise<{ newCount: number }>,
+    ) => {
       syncPromise
         .then((result) => {
           if (result.newCount > 0) {
@@ -159,72 +254,31 @@ export async function gmailPushRoutes(app: FastifyInstance) {
           }
         })
         .catch((err) => {
-          logDbFailure("[GMAIL-PUSH] sync failed", err, { ids: { userId: uid } });
+          logDbFailure("[GMAIL-PUSH] sync failed", err, { ids: { userId: uid, syncKey } });
           captureDbFailure("[GMAIL-PUSH] sync failed", err, {
             tags: { scope: "gmail-push.sync" },
-            extra: { userId: uid },
+            extra: { userId: uid, syncKey },
           });
         });
     };
 
-    // `email` is already lowercased (above), and every write path stores
-    // User.email / LinkedInboxAccount.email via normalizeEmail (lowercased), so
-    // an EXACT match is equivalent to the old case-insensitive one for all stored
-    // rows — but it can use the indexes (User.email @unique, LinkedInboxAccount's
-    // email index) instead of seq-scanning on every push (the hottest path).
-    const user = await prisma.user.findFirst({
-      where: { email },
-      select: { id: true },
-    });
-    if (user) {
-      const uid = user.id;
-      runSyncAndNotify(
-        uid,
-        pushSyncs.run(`user:${uid}`, () => syncEmails(uid, 30)),
+    // One address can be connected in more than one place: the login address of
+    // one account and a linked inbox of another. Every matching mailbox with a
+    // usable connection gets the push. Stopping at the first match starved the
+    // others of real-time sync, always when that first account was disconnected.
+    const { targets, matched, failure } = await resolvePushTargets(email);
+    if (targets.length > 1) {
+      console.log(
+        `[GMAIL-PUSH] one address, ${targets.length} mailboxes: ${targets.map((t) => t.key).join(", ")}`,
       );
-      return reply.code(204).send();
     }
-
-    // Multi-account: the pubsub address may be a LINKED secondary inbox, whose
-    // email is NOT a User.email. Route it to the owning user + account and sync
-    // through that inbox's own client. Gated so nothing routes while the feature
-    // is off. We NEVER resolve the session user by this address — only the
-    // pre-linked LinkedInboxAccount row's userId.
-    if (MULTI_INBOX_SYNC_ENABLED) {
-      // provider: GOOGLE — this is a Gmail Pub/Sub handler, so only a Google
-      // row can be the target. Without the filter, a same-address IMAP row
-      // (possible once the dedup key includes provider) could win findFirst's
-      // undefined ordering and silently starve real-time sync for the real
-      // Google inbox.
-      const linked = await prisma.linkedInboxAccount.findFirst({
-        where: { email, provider: "GOOGLE" },
-        select: { id: true, userId: true },
-      });
-      if (linked) {
-        const client = await getAuthedInboxClient(linked.userId, linked.id);
-        if (client) {
-          runSyncAndNotify(
-            linked.userId,
-            pushSyncs.run(`linked:${linked.id}`, () =>
-              syncEmails(linked.userId, 30, undefined, { id: linked.id, email, client }),
-            ),
-          );
-        } else {
-          // Known linked inbox but its token is unusable (revoked/undecryptable):
-          // getAuthedInboxClient already flags it needsReconnect, but the push
-          // sync is silently skipped here — surface it so a stalled real-time
-          // inbox is observable, not just drained to 204.
-          console.warn(
-            `[GMAIL-PUSH] Skipped real-time sync for linked inbox ${linked.id} — client unavailable (needs reconnect)`,
-          );
-          captureError(new Error("Linked inbox client unavailable on push"), {
-            tags: { scope: "gmail-push.linked-inbox" },
-            extra: { linkedInboxAccountId: linked.id, userId: linked.userId },
-          });
-        }
-        return reply.code(204).send();
-      }
+    for (const { key, userId, sync } of targets) {
+      runSyncAndNotify(userId, key, pushSyncs.run(key, sync));
     }
+    // A mailbox whose client lookup threw (database down) still answers 500, so
+    // Pub/Sub redelivers, but only after the healthy mailboxes have started.
+    if (failure) throw failure.error;
+    if (matched) return reply.code(204).send();
 
     // Unknown address — ack to drain the subscription, but LOG: if a lookup
     // bug (normalization, unmigrated column) ever lands here for a real
