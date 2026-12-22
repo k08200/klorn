@@ -28,6 +28,9 @@ const m = vi.hoisted(() => ({
   sendPushNotification: vi.fn(async () => ({})),
   sendSms: vi.fn(async () => ({})),
   startDetachedReconcile: vi.fn((..._args: unknown[]): Promise<void> | null => null),
+  syncSentMessages: vi.fn(async (_userId: string) => 0),
+  /** Set to shorten the per-user budget (withTimeout) for a test; null = the real one. */
+  timeoutMs: null as null | number,
   realStartDetachedReconcile: null as null | ((...args: never[]) => Promise<void> | null),
   resetReconcileJobs: null as null | (() => void),
   overrides: new Map<string, (...args: unknown[]) => unknown>(),
@@ -62,7 +65,15 @@ vi.mock("../mail/reconcile-job.js", async (importOriginal) => {
   m.resetReconcileJobs = actual.resetReconcileJobsForTests;
   return { ...actual, startDetachedReconcile: m.startDetachedReconcile };
 });
-vi.mock("../mail/sent-messages.js", () => ({ syncSentMessages: vi.fn(async () => {}) }));
+vi.mock("../mail/sent-messages.js", () => ({ syncSentMessages: m.syncSentMessages }));
+vi.mock("../with-timeout.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../with-timeout.js")>();
+  return {
+    ...actual,
+    withTimeout: <T>(work: Promise<T>, ms: number, label: string) =>
+      actual.withTimeout(work, m.timeoutMs ?? ms, label),
+  };
+});
 vi.mock("../mail/email-candidate-intake.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../mail/email-candidate-intake.js")>()),
   syncRecentCandidateIntakes: vi.fn(async () => 0),
@@ -207,6 +218,8 @@ beforeEach(() => {
   m.overrides.clear();
   m.calls.length = 0;
   m.syncEmails.mockResolvedValue({ newCount: 0 });
+  m.syncSentMessages.mockResolvedValue(0);
+  m.timeoutMs = null;
   m.syncLinkedInboxesForUser.mockResolvedValue({ newCount: 0 });
   m.isEntitled.mockReturnValue(true);
   m.reconcileEmails.mockResolvedValue({ removed: 0, updated: 0 });
@@ -303,6 +316,46 @@ describe("reconcile is detached from the per-user cycle", () => {
       ),
     );
     expect(urgentSweepQueried()).toBe(true);
+  });
+});
+
+describe("a user cycle that runs out of time", () => {
+  it("logs the step it was still in", async () => {
+    m.timeoutMs = 50;
+    m.syncSentMessages.mockImplementation(() => new Promise(() => {}));
+    arrangeUser({ plan: "PRO", primary: true, linkedGoogle: false });
+
+    await runOneTick();
+
+    const lines = vi.mocked(console.warn).mock.calls.map((args) => String(args[0]));
+    const skipped = lines.filter((l) => l.startsWith("[scheduler] user cycle skipped"));
+    expect(skipped).toHaveLength(1);
+    expect(skipped[0]).toContain(`userId=${USER}`);
+    expect(skipped[0]).toContain("step=sent-scan");
+    expect(m.captureError).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        tags: expect.objectContaining({ scope: "scheduler.user-cycle", step: "sent-scan" }),
+      }),
+    );
+  });
+
+  it("a step later in the cycle is named too", async () => {
+    m.timeoutMs = 50;
+    // The urgent sweep reads URGENT mail; hang exactly that query.
+    override("emailMessage.findMany", (arg) =>
+      (arg as { where?: { priority?: string } } | undefined)?.where?.priority === "URGENT"
+        ? new Promise(() => {})
+        : [],
+    );
+    arrangeUser({ plan: "PRO", primary: true, linkedGoogle: false });
+
+    await runOneTick();
+
+    const lines = vi.mocked(console.warn).mock.calls.map((args) => String(args[0]));
+    expect(
+      lines.some((l) => l.includes("user cycle skipped") && l.includes("step=urgent-sweep")),
+    ).toBe(true);
   });
 });
 
