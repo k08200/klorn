@@ -1918,8 +1918,12 @@ func runSelfChecks() async -> Bool {
     var proseOffenders: [String] = []
     // The preview harness files hold fixture DATA (demo mail), not UI copy.
     // The contract fixtures are the server's own words: its test mail text,
-    // copied verbatim, and its 404 bodies.
-    let proseExempt: Set<String> = ["SelfCheck.swift", "SelfCheckDetailPass.swift", "SelfCheckNotificationContract.swift"]
+    // copied verbatim, and its 404 bodies. The sidebar fixtures are people's
+    // names (initials need two words).
+    let proseExempt: Set<String> = [
+        "SelfCheck.swift", "SelfCheckDetailPass.swift", "SelfCheckNotificationContract.swift",
+        "SelfCheckSidebarV2.swift",
+    ]
     for url in swiftFiles
     where !proseExempt.contains(url.lastPathComponent)
         && !url.lastPathComponent.hasPrefix("PreviewRender")

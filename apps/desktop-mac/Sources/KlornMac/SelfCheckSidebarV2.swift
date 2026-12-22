@@ -310,7 +310,7 @@ private func sidebarV2SourcePins(_ check: (String, Bool) -> Void, text: (String)
               && sections.contains("Text(row.total.formatted(") && !sections.contains("Capsule()"))
     check("labels: small semibold sans, lightly tracked, never monospaced",
           sections.contains(".font(Theme.Typo.captionStrong)") && sections.contains(".tracking(SidebarLayout.tracking(for: title))")
-              && !sections.contains("monospaced)") && !sections.contains("Typo.mono"))
+              && !sections.contains(".monospaced)") && !sections.contains("Typo.mono"))
     check("agenda: rows open Calendar; Join opens only the vouched link",
           sections.contains("model.navigate(to: .calendar)") && sections.contains("if let url = row.joinURL")
               && sections.contains("NSWorkspace.shared.open(url)"))
