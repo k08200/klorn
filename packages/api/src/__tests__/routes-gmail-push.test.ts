@@ -31,6 +31,8 @@ vi.mock("../db.js", () => {
         return null;
       }),
     },
+    userToken: { findFirst: vi.fn(async () => ({ userId: "user-1" })) },
+    linkedInboxAccount: { findMany: vi.fn(async () => []) },
     device: {
       findUnique: vi.fn(async () => ({ id: "d1" })),
       findMany: vi.fn(async () => []),
