@@ -38,7 +38,11 @@ vi.mock("googleapis", () => ({
   },
 }));
 
-import { setQuoteManualDeadline, todayCustomerReplies } from "../mail/today-customer-replies.js";
+import {
+  CUSTOMER_REPLY_WINDOW_DAYS,
+  setQuoteManualDeadline,
+  todayCustomerReplies,
+} from "../mail/today-customer-replies.js";
 
 const receivedAt = new Date("2026-12-07T17:00:00Z");
 const today = new Date("2026-12-07T22:00:00Z");
@@ -1440,6 +1444,56 @@ describe("today's customer replies and Gmail reconciliation", () => {
     expect(mocks.findRows).toHaveBeenLastCalledWith(
       expect.objectContaining({ cursor: { id: "page-24" }, skip: 1, take: 26 }),
     );
+  });
+});
+
+describe("how far back Today looks", () => {
+  beforeEach(resetMailbox);
+
+  /** The page query as the database would answer it: only rows on or after its receivedAt bound. */
+  function mailboxWithWindow(page: ReadonlyArray<{ receivedAt: Date }>) {
+    mocks.findRows.mockImplementation(
+      async ({
+        where,
+      }: {
+        where: { gmailQuoteManualDueAt?: unknown; receivedAt?: { gte?: Date } };
+      }) => {
+        if (where.gmailQuoteManualDueAt) return [];
+        const since = where.receivedAt?.gte;
+        return since ? page.filter((r) => r.receivedAt >= since) : page;
+      },
+    );
+  }
+
+  const daysAfter = (days: number) => new Date(receivedAt.getTime() + days * 86_400_000);
+
+  it("is 90 days", () => {
+    expect(CUSTOMER_REPLY_WINDOW_DAYS).toBe(90);
+  });
+
+  it("still lists an unanswered request 89 days old", async () => {
+    mailboxWithWindow([undatedRow]);
+    expect((await todayCustomerReplies("user", daysAfter(89))).undatedQuotes).toEqual([
+      undatedItem(),
+    ]);
+  });
+
+  it("no longer lists one 91 days old", async () => {
+    mailboxWithWindow([undatedRow]);
+    const response = await todayCustomerReplies("user", daysAfter(91));
+    expect(response.replies).toEqual([]);
+    expect(response.undatedQuotes ?? []).toEqual([]);
+    expect(mocks.gmailThread).not.toHaveBeenCalled();
+  });
+
+  it("bounds the page query by the window counted from now, and nothing else", async () => {
+    mailbox([row]);
+    const now = today;
+    await todayCustomerReplies("user", now);
+    const page = mocks.findRows.mock.calls.find(([args]) => !isScheduledLookup(args));
+    expect(page?.[0].where.receivedAt).toEqual({
+      gte: new Date(now.getTime() - 90 * 86_400_000),
+    });
   });
 });
 
