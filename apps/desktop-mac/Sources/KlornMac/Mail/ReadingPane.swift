@@ -35,16 +35,18 @@ struct ReadingPane: View {
             // the more recent intent when both selections exist.
             if model.listMode.showsLiveMessages, let picked = model.selectedMailboxItem {
                 if model.mailboxDetailLoading {
-                    centered { ProgressView().controlSize(.small) }
+                    centered { ProgressView().controlSize(.small).accessibilityLabel(L("bar.loading")) }
                 } else if let detail = model.mailboxDetail {
                     mailboxContent(picked, detail)
                 } else {
                     centered { EmptyState(icon: "doc.text", title: L("reading.noPreview")) }
                 }
             } else if model.isLoadingEmail {
-                centered { ProgressView().controlSize(.small) }
+                centered { ProgressView().controlSize(.small).accessibilityLabel(L("bar.loading")) }
             } else if let err = model.emailError {
-                centered { Text(err).font(m.callout).foregroundStyle(Theme.textDim) }
+                // The window's state look (2026-12-22): what failed, then
+                // why; it centres itself in the pane.
+                PaneStateView(icon: "exclamationmark.triangle", title: L("reading.loadFailed"), detail: err)
             } else if let email = model.openedEmail {
                 content(email)
             } else if model.selectedItemId != nil {

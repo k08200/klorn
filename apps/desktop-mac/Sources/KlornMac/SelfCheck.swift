@@ -1619,11 +1619,14 @@ func runSelfChecks() async -> Bool {
     // own internal spacing, so the same value pulls "최근 PUSH" apart and
     // costs legibility — the one tracking value was wrong for one of the two
     // scripts (apple-design: tracking is script- and size-specific).
-    check("Latin headers keep the editorial tracking",
-          ColumnHeader.tracking(for: "RECENT PUSH") == 1.4)
+    // Since the Klorn glass pass (2026-12-22) the Latin value is the sidebar
+    // v2 label's light tracking: one section label across the window.
+    check("Latin headers take the sidebar's light tracking",
+          ColumnHeader.tracking(for: "RECENT PUSH") == SidebarLayout.headerTracking
+              && SidebarLayout.headerTracking == 0.6)
     check("Hangul headers drop it", ColumnHeader.tracking(for: "최근 PUSH") == 0)
     check("a pure-Hangul header drops it", ColumnHeader.tracking(for: "수신함") == 0)
-    check("an empty title is treated as Latin", ColumnHeader.tracking(for: "") == 1.4)
+    check("an empty title is treated as Latin", ColumnHeader.tracking(for: "") == SidebarLayout.headerTracking)
 
     print("Korean josa:")
     // "%@(으)로" is a workaround, not Korean. Pick the particle from the
@@ -1761,6 +1764,8 @@ func runSelfChecks() async -> Bool {
     for (name, ok) in await shellW3SelfChecks(sourceDir: sourceDir) { check(name, ok) }
     // Sidebar v2: lanes, agenda, Me / Team, the profile foot (shell-ia §5.1, 2026-12-21).
     for (name, ok) in await sidebarV2SelfChecks(sourceDir: sourceDir) { check(name, ok) }
+    // The main screens in the sidebar v2 / Klorn glass tone (2026-12-22).
+    for (name, ok) in await glassPolishSelfChecks(sourceDir: sourceDir) { check(name, ok) }
 
     print("Localization:")
     // A key present in one language and missing in another ships a raw key

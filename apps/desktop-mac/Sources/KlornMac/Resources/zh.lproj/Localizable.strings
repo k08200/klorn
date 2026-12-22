@@ -1463,3 +1463,4 @@
 "sidebar.v2.profile.teammates" = "%d 位队友";
 "sidebar.v2.menu.planUsage" = "套餐与用量";
 "sidebar.v2.menu.help" = "帮助";
+"reading.loadFailed" = "无法打开这封邮件。";

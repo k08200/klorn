@@ -253,6 +253,44 @@ struct SurfaceStateView: View {
     }
 }
 
+/// A pane's own error or empty state (the calendar grid that could not
+/// load): the glyph, title, optional line and single action of
+/// `SurfaceStateView`, centred in the pane it replaces. One look for every
+/// state, never a bare dim line and a bare button (2026-12-22).
+struct PaneStateView: View {
+    let icon: String
+    let title: String
+    var detail: String? = nil
+    var actionTitle: String? = nil
+    var action: (() -> Void)? = nil
+
+    var body: some View {
+        VStack(alignment: .center, spacing: Theme.s3) {
+            Image(systemName: icon)
+                .font(Theme.Typo.stateGlyph)
+                .foregroundStyle(Theme.textDim)
+                .accessibilityHidden(true)
+            Text(title).font(Theme.Typo.head).foregroundStyle(Theme.text)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            if let detail {
+                Text(detail).font(Theme.Typo.body).foregroundStyle(Theme.textDim)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let actionTitle, let action {
+                Button(actionTitle, action: action)
+                    .buttonStyle(SolidButtonStyle())
+                    .padding(.top, Theme.s1)
+            }
+        }
+        .frame(maxWidth: 360, alignment: .center)
+        .padding(.horizontal, Theme.s6)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
 /// The banner over loaded content whose refresh is failing: what is wrong,
 /// what is on screen, and a way to try again.
 struct ConnectionBanner: View {

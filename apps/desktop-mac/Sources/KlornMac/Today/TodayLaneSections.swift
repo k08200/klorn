@@ -48,7 +48,7 @@ struct TodayCaps: View {
 
     var body: some View {
         Text(text)
-            .font(Theme.Typo.todayCaps).tracking(TodayTracking.caps)
+            .font(Theme.Typo.todayCaps).tracking(TodayTracking.tracking(TodayTracking.caps, for: text))
             .textCase(.uppercase)
             .foregroundStyle(Theme.todayInk3)
             .lineLimit(1)

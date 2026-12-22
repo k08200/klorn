@@ -88,7 +88,9 @@ struct CalendarV2Screen: View {
                 .font(Theme.Typo.head).foregroundStyle(Theme.text)
                 .lineLimit(1)
                 .accessibilityAddTraits(.isHeader)
-            if store.eventsPhase == .loading { ProgressView().controlSize(.small) }
+            if store.eventsPhase == .loading {
+                ProgressView().controlSize(.small).accessibilityLabel(L("bar.loading"))
+            }
             Spacer(minLength: Theme.s2)
             Picker(L("calendar.v2.scope.label"), selection: Binding(
                 get: { store.scope }, set: { store.commandSetScope($0) }
@@ -137,11 +139,11 @@ struct CalendarV2Screen: View {
     @ViewBuilder
     private func grid(now: Date) -> some View {
         if store.isOn, store.eventsPhase == .failed, store.events.isEmpty {
-            VStack(spacing: Theme.s2) {
-                Text(L("calendar.v2.loadFailed")).font(Theme.Typo.body).foregroundStyle(Theme.textDim)
-                Button(L("calendar.v2.calendars.retry")) { Task { await store.loadEvents(force: true) } }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // The window's state look: glyph, title, one prominent action.
+            PaneStateView(
+                icon: "calendar.badge.exclamationmark", title: L("calendar.v2.loadFailed"),
+                actionTitle: L("calendar.v2.calendars.retry"),
+                action: { Task { await store.loadEvents(force: true) } })
         } else if store.scope == .month {
             ScrollView {
                 MonthGridV2(

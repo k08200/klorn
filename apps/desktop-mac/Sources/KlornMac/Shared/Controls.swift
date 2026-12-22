@@ -59,13 +59,36 @@ struct ColumnHeader: View {
     /// syllable blocks already carry their own internal spacing, so the same
     /// value pulls "최근 PUSH" apart and costs legibility. Tracking is
     /// script-specific; one value was always going to be wrong for one script.
+    /// The Latin value is the sidebar v2 label's light tracking (2026-12-22,
+    /// the Klorn glass tone): one section label across the window, the old
+    /// 1.4 read as a different system next to the sidebar.
     nonisolated static func tracking(for title: String) -> CGFloat {
-        title.contains(where: \.isHangul) ? 0 : 1.4
+        title.contains(where: \.isHangul) ? 0 : SidebarLayout.headerTracking
     }
 
     var body: some View {
         Text(title).font(Theme.Typo.captionStrong)
             .foregroundStyle(Theme.textDim).tracking(Self.tracking(for: title))
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// A section label inside a pane (the calendar rail, the assistant's
+/// history, a turn's sources): the sidebar v2 label — 11pt semibold caps in
+/// the locale's own uppercase, the light Latin tracking, a heading to
+/// VoiceOver, which reads the words as written. Sans, never monospaced.
+struct SectionLabel: View {
+    let title: String
+    var ink: Color = Theme.textDim
+
+    var body: some View {
+        Text(title.uppercased(with: L10n.activeLocale))
+            .font(Theme.Typo.captionStrong)
+            .tracking(ColumnHeader.tracking(for: title))
+            .foregroundStyle(ink)
+            .lineLimit(1)
+            .accessibilityLabel(title)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 

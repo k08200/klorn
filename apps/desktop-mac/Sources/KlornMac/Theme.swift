@@ -34,9 +34,15 @@ enum Theme {
     /// #38BDF8 dark, the web's one blue. The old sky-500 #0EA5E9 is retired:
     /// it was 2.8:1 as text on the light canvas.
     static var accent: Color { accentSolid }
-    /// Deep end of the accent gradient (gauge fill etc.) — sky-600 `#0284c7`
-    /// in light; brightens to sky-400 in the dark like the web's accent-deep.
-    static let accentDeep = dyn(light: (0.008, 0.518, 0.780, 1), dark: (0.220, 0.741, 0.973, 1))
+    /// Deep end of the accent gradient (gauge fill etc.), and the ink of the
+    /// "now" words the sidebar and the calendar print in it. Deeper than the
+    /// accent, as the web's glass accent-deep is (2026-12-22): sky-800
+    /// `#075985` in light — the old sky-600 `#0284c7` was 4.1:1 as text on
+    /// white and 3.6:1 on the opaque sidebar — and sky-400 in the dark.
+    /// Measured on every window surface by the self-check.
+    static let accentDeep = dyn(light: accentDeepLight, dark: accentDeepDark)
+    static let accentDeepLight: RGBA = hex(0x075985)
+    static let accentDeepDark: RGBA = hex(0x38BDF8)
     /// The accent as a solid fill that carries text (productization plan §2:
     /// sky `#0369a1` light / `#38bdf8` dark), with the ink that sits on it.
     /// White on the light fill is 5.9:1, the dark ink on the dark fill 9.2:1.
@@ -373,7 +379,7 @@ struct EmptyState: View {
     var body: some View {
         VStack(spacing: Theme.s3) {
             Image(systemName: icon)
-                .font(.system(size: 28, weight: .light))
+                .font(Theme.Typo.stateGlyph)
                 .foregroundStyle(Theme.textDim)
                 .opacity(0.7)
                 .accessibilityHidden(true)
@@ -426,7 +432,7 @@ struct FirewallRow: View {
             }
             Spacer()
             if item.hashStale == true {
-                Text(L("mail.reclassifying")).font(.caption2).foregroundStyle(.orange)
+                Text(L("mail.reclassifying")).font(.caption2).foregroundStyle(Theme.warningInk)
             }
         }
         .padding(.vertical, 4)
