@@ -9,11 +9,23 @@
  * This meter reads both counters from /proc/net/dev (Linux; loopback excluded),
  * so an hour's line can be set against the dashboard and against a deploy.
  *
- * Counts only, never addresses or payloads. OFF by default: set
- * EGRESS_METER_ENABLED=true. A host without /proc/net/dev logs nothing.
+ * A second line splits the hour by destination. Every outbound TCP socket the
+ * Node process opens (Google, the LLM provider, Sentry, mail and push
+ * services) is counted by the host it looked up. A TLS socket counts the bytes
+ * of the requests and responses themselves; handshakes and record framing
+ * (a few percent, more for short connections) are not in them. Prisma's query
+ * engine opens its database connections outside Node, so the database is what
+ * remains: "rest" is the interface total minus every Node socket, and it also
+ * holds the HTTP responses the API serves and that TLS overhead.
+ *
+ * Counts only, never addresses or payloads: a host is reported only as its
+ * bucket name. OFF by default: set EGRESS_METER_ENABLED=true. A host without
+ * /proc/net/dev logs nothing.
  */
 
+import diagnosticsChannel from "node:diagnostics_channel";
 import { readFile } from "node:fs/promises";
+import type { Socket } from "node:net";
 import { newWork } from "../work-context.js";
 
 export interface InterfaceCounters {
@@ -70,15 +82,140 @@ async function readCounters(): Promise<InterfaceCounters | null> {
   }
 }
 
-/** Starts the hourly line when the flag is on and the counters are readable. */
+/** Where a Node socket's bytes are reported. The database is not here: see the header. */
+export type Destination = "google" | "llm" | "sentry" | "mail" | "other";
+export const DESTINATIONS: readonly Destination[] = ["google", "llm", "sentry", "mail", "other"];
+
+/** The bucket for a looked-up host name. Only the bucket is ever logged. */
+export function destinationOf(host: string | undefined): Destination {
+  const h = (host ?? "").toLowerCase().replace(/\.$/, "");
+  const under = (...domains: string[]) => domains.some((d) => h === d || h.endsWith(`.${d}`));
+  if (under("googleapis.com", "google.com", "gmail.com", "googleusercontent.com")) return "google";
+  if (under("anthropic.com", "openai.com", "openrouter.ai")) return "llm";
+  if (under("sentry.io")) return "sentry";
+  if (under("resend.com", "office.com", "outlook.com", "microsoft.com", "icloud.com", "me.com"))
+    return "mail";
+  return "other";
+}
+
+export type DestinationBytes = Record<Destination, { sent: number; received: number }>;
+
+function emptyBytes(): DestinationBytes {
+  return {
+    google: { sent: 0, received: 0 },
+    llm: { sent: 0, received: 0 },
+    sentry: { sent: 0, received: 0 },
+    mail: { sent: 0, received: 0 },
+    other: { sent: 0, received: 0 },
+  };
+}
+
+interface Tracked {
+  destination: Destination;
+  written: number;
+  read: number;
+}
+
+/**
+ * Counts the bytes of every outbound socket by destination. A socket's
+ * counters are read when it closes and, for long-lived ones (keep-alive
+ * agents), at every take(), so each byte lands in exactly one hour.
+ */
+export class DestinationCounter {
+  private readonly live = new Map<Socket, Tracked>();
+  private hour = emptyBytes();
+
+  /** Starts counting a socket; its bucket follows the host it looks up. */
+  add(socket: Socket): void {
+    const entry: Tracked = { destination: "other", written: 0, read: 0 };
+    this.live.set(socket, entry);
+    socket.on("lookup", (_err: Error | null, _address: string, _family: unknown, host: string) => {
+      entry.destination = destinationOf(host);
+    });
+    socket.once("close", () => {
+      this.collect(socket, entry);
+      this.live.delete(socket);
+    });
+  }
+
+  private collect(socket: Socket, entry: Tracked): void {
+    const written = socket.bytesWritten ?? 0;
+    const read = socket.bytesRead ?? 0;
+    const bucket = this.hour[entry.destination];
+    bucket.sent += Math.max(0, written - entry.written);
+    bucket.received += Math.max(0, read - entry.read);
+    entry.written = written;
+    entry.read = read;
+  }
+
+  /** The bytes since the last take(), live sockets included; starts a new window. */
+  take(): DestinationBytes {
+    for (const [socket, entry] of this.live) this.collect(socket, entry);
+    const out = this.hour;
+    this.hour = emptyBytes();
+    return out;
+  }
+}
+
+const mb = (bytes: number) => (bytes / 1e6).toFixed(1);
+
+/**
+ * The hour by destination. "rest" is the interface total minus every Node
+ * socket: the database (Prisma's engine) and the HTTP responses served.
+ */
+export function destinationLine(
+  previous: InterfaceCounters,
+  current: InterfaceCounters,
+  bytes: DestinationBytes,
+): string {
+  const tx = Math.max(0, current.txBytes - previous.txBytes);
+  const rx = Math.max(0, current.rxBytes - previous.rxBytes);
+  let nodeSent = 0;
+  let nodeReceived = 0;
+  const parts = DESTINATIONS.map((d) => {
+    nodeSent += bytes[d].sent;
+    nodeReceived += bytes[d].received;
+    return `${d} ${mb(bytes[d].sent)}/${mb(bytes[d].received)}`;
+  });
+  parts.push(`rest ${mb(Math.max(0, tx - nodeSent))}/${mb(Math.max(0, rx - nodeReceived))}`);
+  return `[EGRESS] by destination, sent/received MB: ${parts.join(", ")}`;
+}
+
+let counter: DestinationCounter | null = null;
+
+/**
+ * Subscribes to every outbound socket Node opens. Call it as early as
+ * possible, before clients open their first keep-alive connections; it does
+ * nothing unless the flag is on, and nothing twice.
+ */
+export function trackOutboundSockets(env: NodeJS.ProcessEnv = process.env): void {
+  if (counter || !egressMeterEnabled(env)) return;
+  const c = new DestinationCounter();
+  counter = c;
+  diagnosticsChannel.subscribe("net.client.socket", (message) => {
+    const socket = (message as { socket?: Socket }).socket;
+    if (socket) c.add(socket);
+  });
+}
+
+/** The by-destination bytes since the last call, or null when not tracking. */
+export function takeDestinationBytes(): DestinationBytes | null {
+  return counter ? counter.take() : null;
+}
+
+/** Starts the hourly lines when the flag is on and the counters are readable. */
 export async function startEgressMeter(): Promise<void> {
   if (!egressMeterEnabled()) return;
+  trackOutboundSockets();
   let previous = await readCounters();
   if (!previous) return;
+  // Start the by-destination window with the interface window.
+  counter?.take();
   const tick = async (): Promise<void> => {
     const current = await readCounters();
     if (!current || !previous) return;
     console.log(egressLine(previous, current));
+    if (counter) console.log(destinationLine(previous, current, counter.take()));
     previous = current;
   };
   const timer = setInterval(newWork(tick), HOUR_MS);
