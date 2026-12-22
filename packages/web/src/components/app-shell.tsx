@@ -171,7 +171,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-surface-panel text-ink">
+    <div className="glass-workspace flex h-dvh overflow-hidden bg-surface-panel text-ink">
       {/* The skip link is rendered once for every route by the root layout
           (components/skip-link.tsx); it jumps past the sidebar to #main. */}
       {/* Device classes: bottom tabs below 600px, the rail from 600px, the
