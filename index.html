@@ -24,12 +24,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://klorn.ai/brand/og-image.png?v=k3">
 <link rel="preload" as="font" type="font/woff2" href="/fonts/geist-var.woff2" crossorigin>
-<link rel="preload" as="image" type="image/webp" media="(min-width:641px)"
-      imagesrcset="/media/app-2026-10/today-light-1200.webp 1200w, /media/app-2026-10/today-light-2000.webp 2000w, /media/app-2026-10/today-light-2560.webp 2560w"
-      imagesizes="(min-width:1240px) 1176px, 94vw" fetchpriority="high">
-<link rel="icon" href="/brand/favicon.svg?v=matte2" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=matte2">
-<link rel="stylesheet" href="/landing.css">
+<link rel="icon" href="/brand/favicon.svg?v=matte2">
 <script type="application/ld+json">
 {
  "@context": "https://schema.org",
@@ -100,494 +95,72 @@
  "license": "https://github.com/k08200/klorn/blob/main/LICENSE"
 }
 </script>
-<script type="application/ld+json">
-{
- "@context": "https://schema.org",
- "@type": "FAQPage",
- "mainEntity": [
-  {
-   "@type": "Question",
-   "name": "Do I have to connect every account separately?",
-   "acceptedAnswer": {
-    "@type": "Answer",
-    "text": "Yes, once each. Signing in brings your first Google account; add the others from Settings, and from then on they all arrive in the same list."
-   }
-  },
-  {
-   "@type": "Question",
-   "name": "Does Klorn send or delete mail on its own?",
-   "acceptedAnswer": {
-    "@type": "Answer",
-    "text": "Not unless you tell it to. Lanes only sort. Sends, permanent deletes and forwards wait for your approval; an auto-reply rule you create yourself counts as that approval. With automation on, the assistant may run low-risk steps by itself. Every send leaves a receipt."
-   }
-  },
-  {
-   "@type": "Question",
-   "name": "Which accounts work today?",
-   "acceptedAnswer": {
-    "@type": "Answer",
-    "text": "Gmail and Google Calendar, plus Naver Mail and iCloud Mail in beta. That’s the full list today; this page changes the day another account can be connected."
-   }
-  },
-  {
-   "@type": "Question",
-   "name": "Where does my mail go?",
-   "acceptedAnswer": {
-    "@type": "Answer",
-    "text": "To Klorn’s classifier and back. Tokens are encrypted at rest, and the code that touches them is public. If you’d rather hold it yourself, run Klorn on your own server."
-   }
-  },
-  {
-   "@type": "Question",
-   "name": "What does “bring your own AI key” mean?",
-   "acceptedAnswer": {
-    "@type": "Answer",
-    "text": "Klorn can use your own key from a model provider instead of ours. That works on Pro. Self-hosted installs can use any key or a local model."
-   }
-  },
-  {
-   "@type": "Question",
-   "name": "Is there a Windows app?",
-   "acceptedAnswer": {
-    "@type": "Answer",
-    "text": "Yes, in beta. Windows may show a SmartScreen warning on first launch until the app is code-signed. The web app works in any modern browser with the same account."
-   }
-  }
- ]
-}
-</script>
-<script>
-// Hero motion gate (Sig 2): set before first paint so the rows never flash.
-// Skipped for reduced motion; the failsafe reveals the rows if /site-nav.js never runs.
-(function () {
-  try {
-    if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    var d = document.documentElement;
-    d.classList.add('hero-motion');
-    window.klornHeroFailsafe = setTimeout(function () { d.classList.add('hero-in'); }, 3000);
-  } catch (e) {}
-})();
-</script>
-<script src="/site-nav.js" defer></script>
+<link rel="stylesheet" href="/fonts/pretendard/pretendard.css">
+<link rel="preload" as="image" href="/media/optical.webp">
+<link rel="stylesheet" href="/studio/base.css?v=klorn8"><link rel="stylesheet" href="/studio/studio.css?v=klorn8">
+<script defer src="/studio/en-motion.js?v=klorn8"></script><script defer src="/studio/en-studio.js?v=klorn8"></script>
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
-
-<nav class="nav" aria-label="Main"><div class="nav-pill">
-  <a class="nav-brand" href="#top">Klorn</a>
-  <button type="button" class="nav-menu-btn" data-menu-toggle aria-expanded="false" aria-controls="nav-menu" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-  <span class="nav-links" id="nav-menu" role="group" aria-label="Sections" data-site-nav><a href="#accounts">Accounts</a><a href="#lanes">Lanes</a><a href="#pricing">Pricing</a><a href="/security/">Security</a><a href="/blog/">Blog</a></span>
-  <span class="nav-lang">
-    <button type="button" class="nav-lang-btn" data-lang-toggle
-            aria-haspopup="true" aria-expanded="false" aria-controls="lang-menu">English <i aria-hidden="true">▾</i></button>
-    <span class="nav-lang-menu" id="lang-menu" role="menu">
-      <a href="/" data-lang-pick="en" role="menuitem" aria-current="true">English</a>
-      <a href="/ko/" data-lang-pick="ko" role="menuitem">한국어</a>
-      <a href="/zh/" data-lang-pick="zh" role="menuitem">中文（简体）</a>
-    </span>
-  </span>
-  <a class="nav-login" href="https://app.klorn.ai/login">Log in</a>
-  <a class="nav-cta dl-cta" href="https://github.com/k08200/klorn/releases/latest/download/Klorn.dmg" rel="noreferrer noopener"
-     data-mac-dl data-win-href="https://github.com/k08200/klorn/releases/download/desktop-win-v0.3.0/Klorn-windows-setup.exe" data-win-label="Download">Download</a>
-</div></nav>
-
-<main id="main">
-<header class="hero" id="top">
-  <picture class="hero-sky" aria-hidden="true">
-    <source type="image/webp" sizes="100vw"
-            srcset="/media/sky/dusk-1280.webp 1280w, /media/sky/dusk-1920.webp 1920w, /media/sky/dusk-2560.webp 2560w">
-    <img src="/media/sky/dusk-1920.jpg" alt="" decoding="async" width="2560" height="1709">
-  </picture>
-
-  <div class="wrap hero-copy">
-    <h1>All your mail and calendars. <span class="ser">One calm&nbsp;place.</span></h1>
-    <p class="lead">Klorn brings <b>Gmail, Google Calendar, Naver Mail&nbsp;(beta) and iCloud Mail&nbsp;(beta)</b> into one&nbsp;view, sorts every
-      message by what it needs from you, and tells you&nbsp;why.</p>
-    <div class="actions">
-      <a class="btn btn-1 dl-cta" href="https://github.com/k08200/klorn/releases/latest/download/Klorn.dmg" rel="noreferrer noopener"
-         data-mac-dl data-win-href="https://github.com/k08200/klorn/releases/download/desktop-win-v0.3.0/Klorn-windows-setup.exe" data-win-label="Download for Windows">
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.05 12.54c.02-2.3 1.87-3.4 1.95-3.45-1.06-1.56-2.71-1.77-3.3-1.8-1.4-.11-2.58.78-3.25.78-.68 0-1.72-.76-2.83-.74-1.46.02-2.8.85-3.55 2.15-1.51 2.63-.39 6.52 1.09 8.66.72 1.04 1.58 2.21 2.71 2.17 1.09-.04 1.5-.7 2.82-.7 1.31 0 1.68.7 2.83.68 1.17-.02 1.92-1.06 2.64-2.11.83-1.2 1.17-2.37 1.19-2.43-.03-.01-2.28-.88-2.3-3.48zM14.9 5.6c.6-.72 1-1.72.89-2.72-.86.04-1.9.57-2.52 1.29-.55.63-1.02 1.65-.89 2.63.96.07 1.92-.49 2.52-1.2z"/></svg>
-        Download for Mac</a>
-      <a class="btn btn-2" href="https://app.klorn.ai/login?mode=register">Open in browser</a>
-    </div>
-    <p class="try"><a href="https://app.klorn.ai/playground">Try it on one email →</a></p>
-    <p class="meta"><span>$29.99/mo</span><i aria-hidden="true">·</i><span>Free plan</span><i aria-hidden="true">·</i><span>Bring your own AI key</span></p>
-  </div>
-
-  <figure class="shot">
-    <div class="win">
-      <div class="win-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-      <picture>
-      <source media="(max-width:640px)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
-      <img src="/media/app-2026-10/today-light-2000.webp"
-           srcset="/media/app-2026-10/today-light-1200.webp 1200w, /media/app-2026-10/today-light-2000.webp 2000w, /media/app-2026-10/today-light-2560.webp 2560w"
-           sizes="(min-width:1240px) 1176px, 94vw" width="2560" height="1600" fetchpriority="high" decoding="async"
-           alt="Klorn’s Today screen on Mac: mail from three accounts grouped into Push, Meeting and Queue, each row marked with its account, beside today’s calendar and the assistant."></picture>
-    </div>
-    <div class="mlist">
-      <p class="mlist-label">Demo data · Today</p>
-      <div class="mlist-card">
-        <p class="mlist-head"><span class="chip c-push">Push</span><span class="mlist-n">2</span></p>
-        <ul><li class="mrow mrow-push"><span class="mrow-top"><span>Sarah Kim · G</span><time>17:12</time></span><b>Re: Contract review — sign-off needed today</b><span class="mrow-why">A signature request due today</span></li>
-          <li class="mrow mrow-push"><span class="mrow-top"><span>billing@vendor.io · G</span><time>16:40</time></span><b>Invoice #4821 is overdue</b><span class="mrow-why">A vendor payment is past due</span></li></ul>
-        <p class="mlist-head"><span class="chip c-meeting">Meeting</span><span class="mlist-n">1</span></p>
-        <ul><li class="mrow mrow-meeting"><span class="mrow-top"><span>Priya Patel · iC</span><time>14:31</time></span><b>Invite: Q3 board prep, Thursday 14:00</b><span class="mrow-why">Calendar invite, needs a reply</span></li></ul>
-      </div>
-    </div>
-    <picture>
-      <img class="banner" src="/media/app-2026-10/notification-light-396.webp"
-           srcset="/media/app-2026-10/notification-light-396.webp 396w, /media/app-2026-10/notification-light-792.webp 792w"
-           sizes="(min-width:1240px) 396px, 33vw" width="792" height="254" decoding="async"
-           alt="A Klorn notification on Mac: Sarah Kim — Re: Contract review — needs your sign-off today."></picture>
-    <figcaption class="cap"><span class="demo-tag">Demo data</span><b>Today</b>, on Mac. One list across every connected account. Push mail arrives as a Mac notification.</figcaption>
-  </figure>
-</header>
-
-<!-- 2 · Every account, one view -->
-<section class="sec" id="accounts" aria-labelledby="accounts-h">
-  <div class="wrap">
-    <div class="sec-head">
-      <span class="eyebrow">Every account</span>
-      <h2 id="accounts-h">Every account, one view.</h2>
-      <p class="sec-lead">Connect each account once. Mail and events from all of them arrive in a single list,
-        each marked with where it came from.</p>
-    </div>
-    <ul class="acct-grid">
-      <li class="acct"><div class="acct-top"><b>Gmail</b><span class="st st-live">Available</span></div>
-        <p>Sorted, summarised and searchable.</p></li>
-      <li class="acct"><div class="acct-top"><b>Google Calendar</b><span class="st st-live">Available</span></div>
-        <p>Your events beside your mail. New events only when you say so.</p></li>
-      <li class="acct"><div class="acct-top"><b>Naver Mail</b><span class="st st-beta">Beta</span></div>
-        <p>Read and sorted alongside everything else.</p></li>
-      <li class="acct"><div class="acct-top"><b>iCloud Mail</b><span class="st st-beta">Beta</span></div>
-        <p>Your Apple address, in the same list.</p></li>
-    </ul>
-    <figure class="acct-shot">
-      <div class="win">
-        <div class="win-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-        <picture>
-        <source media="(max-width:640px)" sizes="94vw" width="840" height="1000" srcset="/media/app-2026-10/mail-m-light-840.webp 840w">
-        <img src="/media/app-2026-10/mail-light-2000.webp"
-             srcset="/media/app-2026-10/mail-light-1200.webp 1200w, /media/app-2026-10/mail-light-2000.webp 2000w"
-             sizes="(min-width:1240px) 1116px, 94vw" width="2000" height="1250" loading="lazy" decoding="async"
-             alt="Klorn’s Mail screen on Mac: one list mixing messages from several accounts, each with a small account badge and a lane label, with the open message on the right."></picture>
-      </div>
-      <figcaption class="cap"><span class="demo-tag">Demo data</span>Gmail, Naver Mail and iCloud Mail in one list.</figcaption>
-    </figure>
-  </div>
+<header><a href="#home" class="logo">Klorn</a>
+<nav><button type="button" onclick="document.querySelector('dialog').showModal()">How it works</button><a href="/pricing/">Pricing</a><a href="/security/">Security</a></nav><div class="languages"><a href="/" data-lang-pick="en" aria-current="true">EN</a><a href="/ko/" data-lang-pick="ko">KO</a><a href="/zh/" data-lang-pick="zh">ZH</a></div>
+<a href="https://app.klorn.ai/login" target="_blank" rel="noopener">Sign in</a><a href="#download" class="glass">Download</a></header>
+<main id="home">
+<div class="stage">
+<div class="sky"></div>
+<section class="intro">
+<h1>From inbox to reply.</h1>
+<p>Klorn finds key emails,<br class="br"> checks your calendar and drafts a reply.</p>
+<div class="actions"><a href="#download" class="white">Free download</a><a class="glass" href="https://app.klorn.ai/login?mode=register" target="_blank" rel="noopener">Try in browser</a></div>
 </section>
-
-<!-- 3 · Five lanes, with the reason. The lane list is the landing's lane
-     surface: .github/scripts/check-website-lanes.mjs holds data-lane to the
-     API's live TIERS (never AUTO or CALL) in every language. -->
-<section class="sec sec-alt" id="lanes" aria-labelledby="lanes-h">
-  <div class="wrap">
-    <div class="sec-head">
-      <span class="eyebrow">Five lanes</span>
-      <h2 id="lanes-h">Five lanes. Each with its&nbsp;reason.</h2>
-      <p class="sec-lead">Every message lands in one of five lanes, with a sentence that says why it&rsquo;s there.</p>
-    </div>
-    <div class="lanes-grid">
-      <div>
-        <ul class="lane-list">
+<div class="scene" role="group" aria-label="Klorn demo with sample emails">
+<div class="shell">
+<div class="inbox-bar"><b>Klorn</b><div role="group" aria-label="Explore features">
+<button><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="m3 7 9 6 9-6"/></svg>Triage</button>
+<button><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v12H3zM3 9l9 6 9-6"/></svg>Invite</button>
+<button><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 2v6m10-6v6M3 11h18"/></svg>Calendar</button>
+<button><svg viewBox="0 0 24 24"><path d="M9 5 3 11l6 6M3 11h10q8 0 8 9"/></svg>Draft</button>
+</div><aside><span>Demo</span><button class="pause" aria-label="Pause"></button></aside></div><div class="trays"></div></div>
+<article class="letter">
+<div class="surface"></div>
+<div class="summary"><div class="face">M</div><div><b>Mina Kim</b><strong>Gmail · Invite</strong></div><time>09:12</time></div>
+<div class="inside"><div class="detected"><b>Available</b>No conflicts.</div>
+<div class="body"><p>Can we review the designs?</p><p>30 minutes should be enough.</p></div>
+<div class="calendar">
+<div class="days"><span>Wednesday</span><b>Thursday</b><span>Friday</span></div>
+<div class="grid">
+<div><time>13:00</time><i>Check-in</i><i></i><i>Sync</i></div>
+<div><time>13:30</time><i></i><i>Weekly</i><i></i></div>
+<div><time>14:00</time><i>Review</i><i></i><i></i></div>
+<div><time>14:30</time><i></i><i></i><i>Shoot</i></div>
+</div>
+</div>
+<div class="event"><span class="slot">14:00 – 14:30</span></div>
+<div class="subject">Design review</div>
+<div class="date">Thu, 2 PM</div>
+<div class="compose">
+<div class="line"><b>↩　To Mina</b><span>Draft · Pro</span></div>
+<p></p>
+<small>✓　Ready for your review</small>
+</div>
+</div></article>
+</div>
+<section id="download">
+<h2>Download Klorn</h2>
+<p>Install the app or start in your browser.</p>
+<div class="actions"><a class="white" href="https://github.com/k08200/klorn/releases/latest/download/Klorn.dmg">Mac ↓</a><a class="glass" href="https://github.com/k08200/klorn/releases/download/desktop-win-v0.3.0/Klorn-windows-setup.exe">Windows beta ↓</a></div>
+<small>macOS 14 or later · Windows beta installer is unsigned.</small>
+<a href="https://app.klorn.ai/login?mode=register" target="_blank" rel="noopener">Get started free on the web ↗</a>
+</section>
+<footer><a class="logo" href="#home">Klorn</a><a href="#home">Replay ↺</a><a href="/pricing/">Pricing</a><a href="/security/">Security</a><a href="https://klorn.ai/privacy/">Privacy</a><a href="https://github.com/k08200/klorn">GitHub ↗</a></footer>
+</div></main>
+<dialog><form method="dialog"><button aria-label="Close">×</button></form><b>Triage</b><ul class="lane-list">
           <li class="lane" data-lane="push"><span class="chip c-push">Push</span><p>Interrupts you now.<span>The few messages that can&rsquo;t wait.</span></p></li>
           <li class="lane" data-lane="meeting"><span class="chip c-meeting">Meeting</span><p>Scheduling, checked against your calendar.<span>Proposed times, conflicts and free slots.</span></p></li>
           <li class="lane" data-lane="queue"><span class="chip c-queue">Queue</span><p>Worth reading today.<span>No notification, just a place in today&rsquo;s list.</span></p></li>
           <li class="lane" data-lane="info"><span class="chip c-info">Info</span><p>Receipts and notices, filed.<span>No reply expected.</span></p></li>
           <li class="lane" data-lane="silent"><span class="chip c-silent">Silent</span><p>Kept, out of your way.<span>Never deleted.</span></p></li>
-        </ul>
-        <p class="rule">Lanes only sort. They never act.<span>Disagree with one? Move the message, and Klorn learns from the correction.</span></p>
-      </div>
-      <figure>
-        <div class="card-shot">
-          <div class="win-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-          <picture>
-          <img src="/media/app-2026-10/reason-light-1278.webp"
-               srcset="/media/app-2026-10/reason-light-640.webp 640w, /media/app-2026-10/reason-light-1278.webp 1278w"
-               sizes="(min-width:980px) 620px, 92vw" width="1278" height="640" loading="lazy" decoding="async"
-               alt="An open message in the Queue lane. A line under the header reads: Why Queue · A colleague, no deadline, followed by a one-sentence summary."></picture>
-        </div>
-        <figcaption class="cap"><span class="demo-tag">Demo data</span>The reason sits above every message.</figcaption>
-      </figure>
-    </div>
-  </div>
-</section>
-
-<!-- 4 · Your day, merged, plus assistant -->
-<section class="sec" id="day" aria-labelledby="day-h">
-  <div class="wrap">
-    <div class="sec-head">
-      <span class="eyebrow">Your day</span>
-      <h2 id="day-h">Your day, merged. An assistant that knows&nbsp;it.</h2>
-      <p class="sec-lead">Calendars beside your mail, a morning briefing, and an assistant that answers from your own inbox.</p>
-    </div>
-    <div class="day-grid">
-      <article class="tile">
-        <div><h3>Ask, then approve</h3>
-          <p>Ask what still needs you today. Drafts and new events wait in Approvals until you say yes.</p></div>
-        <div class="tile-stage"><div class="tile-media card-shot">
-          <div class="win-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-          <picture>
-          <img src="/media/app-2026-10/approvals-light-656.webp"
-               srcset="/media/app-2026-10/approvals-light-400.webp 400w, /media/app-2026-10/approvals-light-656.webp 656w, /media/app-2026-10/approvals-light-840.webp 840w"
-               sizes="(min-width:1240px) 700px, (min-width:900px) 60vw, 90vw" width="656" height="609" loading="lazy" decoding="async"
-               alt="The Approvals pane of the Assistant on Mac: two approvals waiting, a reply and a calendar event, each with Approve and Decline."></picture>
-        </div></div>
-      </article>
-      <div class="tile-col">
-        <article class="tile tile-day">
-          <div><h3>Every calendar, one day</h3>
-            <p>Events from each connected calendar, next to the mail they came from.</p></div>
-          <div class="tile-media card-shot">
-          <div class="win-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-            <picture>
-            <img src="/media/app-2026-10/day-light-640.webp"
-                 srcset="/media/app-2026-10/day-light-320.webp 320w, /media/app-2026-10/day-light-640.webp 640w"
-                 sizes="(min-width:900px) 380px, 88vw" width="640" height="370" loading="lazy" decoding="async"
-                 alt="Today’s calendar card with four events, and the assistant card summarising the day with 2 approvals waiting."></picture>
-          </div>
-        </article>
-        <article class="tile">
-          <div><h3>A briefing before you start</h3>
-            <p>The shape of your day and the two things that can&rsquo;t slip.</p></div>
-          <div class="tile-media card-shot">
-          <div class="win-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-            <div class="brief">
-              <p class="brief-date">Today</p>
-              <p class="brief-head">A clear morning, then four meetings from 17:00.</p>
-              <svg class="brief-curve" viewBox="-3 0 706 36" aria-hidden="true" focusable="false"><path d="M0,33 L63.6,33 L127.3,33 L190.9,33 L254.5,33 L318.2,33 L381.8,33 L445.5,33 L509.1,33 L572.7,18 L636.4,3 L700,18"/><circle cx="572.7" cy="18" r="3"/><circle cx="636.4" cy="3" r="3"/><circle cx="700" cy="18" r="3"/></svg>
-              <ul class="brief-segs">
-                <li><b>Before 12:00</b><span>Nothing scheduled</span></li>
-                <li><b>12:00 to 17:00</b><span>5 hours free</span></li>
-                <li class="busy"><b>After 17:00</b><span>4 meetings</span></li>
-              </ul>
-              <ol class="brief-list">
-                <li><span>Sign off on Sarah Kim’s contract before 18:00 <i>— the counterparty countersigns today</i></span></li>
-                <li><span>Approve Alex’s copy change <i>— the release is waiting on it</i></span></li>
-              </ol>
-            </div>
-          </div>
-        </article>
-      </div>
-    </div>
-    <p class="cap" style="text-align:left"><span class="demo-tag">Demo data</span>Assistant and calendar on Mac; briefing on the web.</p>
-  </div>
-</section>
-
-<!-- 5 · Proof and trust. Licence, Google verification and the comparisons
-     live here, not in the hero or the meta description (FD-6). -->
-<section class="sec sec-alt" id="trust" aria-labelledby="trust-h">
-  <div class="wrap">
-    <div class="sec-head">
-      <span class="eyebrow">Trust</span>
-      <h2 id="trust-h">Built to be checked.</h2>
-      <p class="sec-lead">Something that reads your mail should show its work. Here is what you can verify yourself.</p>
-    </div>
-    <div class="trust-grid">
-      <article class="trust"><h3>Nothing goes out without your say-so</h3>
-        <p>Sends, permanent deletes and forwards wait for your approval, or for an auto-reply rule you set up yourself.</p><a class="go" href="/security/#approvals">How approvals work →</a></article>
-      <article class="trust"><h3>The test set is public</h3>
-        <p>Every change to the classifier runs against a committed set of labelled messages.</p><a class="go" href="/methodology/">Methodology →</a></article>
-      <article class="trust"><h3>Open source, self-hostable</h3>
-        <p>Every line that touches your mail is public under AGPL-3.0. Run it on your own server.</p><a class="go" href="/self-host/">Self-hosting guide →</a></article>
-      <article class="trust"><h3>Google OAuth verification completed</h3>
-        <p>On 2026-10-03. Independently assessed under CASA Tier&nbsp;2.</p><a class="go" href="/security/#google-verification">Security →</a></article>
-    </div>
-    <p class="vs-row">Deciding between tools? Side by side:
-      <a href="/vs/fyxer/">vs Fyxer</a><a href="/vs/superhuman/">vs Superhuman</a>
-      <a href="/vs/sanebox/">vs SaneBox</a><a href="/vs/inbox-zero/">vs Inbox Zero</a></p>
-    <figure class="note">
-      <figcaption class="note-by"><span class="note-label">From the founder</span><span>The person who built Klorn</span></figcaption>
-      <blockquote class="note-q"><p class="ser">“Klorn has made finding mail so much easier. I can even see mail I’d been missing, and having all my scattered accounts on one screen — that’s the biggest win.”</p></blockquote>
-    </figure>
-  </div>
-</section>
-
-<!-- 6 · Pricing, FAQ, final CTA -->
-<section class="sec" id="pricing" aria-labelledby="pricing-h">
-  <div class="wrap">
-    <div class="sec-head">
-      <span class="eyebrow">Pricing</span>
-      <h2 id="pricing-h">Free to sort. $29.99 to do more.</h2>
-      <p class="sec-lead">The lanes and the reasons are free, with no time limit. Pro adds the parts with a real AI bill behind them.</p>
-    </div>
-    <div class="prices">
-      <article class="price">
-        <div class="phead"><span class="plan">Free</span><span class="psub">For one mail account</span></div>
-        <div class="amt">$0<small>/month</small></div>
-        <p class="pnote">No card, no expiry.</p>
-        <ul>
-          <li>Five lanes, with the reason on every message</li>
-          <li>Morning briefing and calendar</li>
-          <li>Assistant that answers from your mail</li>
-          <li>A daily AI budget</li>
-        </ul>
-        <a class="btn btn-2" href="https://app.klorn.ai/login?mode=register">Start free</a>
-      </article>
-      <article class="price feat">
-        <div class="phead"><span class="plan">Pro</span><span class="psub">For every account you use</span></div>
-        <div class="amt">$29.99<small>/month</small></div>
-        <p class="pnote">7-day trial. Cancel anytime, in the app.</p>
-        <ul>
-          <li>Everything in Free</li>
-          <li>Reply drafts you approve and send</li>
-          <li>More than one mail account</li>
-          <li>A larger daily AI budget</li>
-        </ul>
-        <a class="btn btn-1" href="https://app.klorn.ai/login?mode=register&amp;next=/billing">Start the Pro trial</a>
-      </article>
-      <article class="price org">
-        <div class="phead"><span class="plan">For companies</span><span class="psub">Pricing set with our first teams</span></div>
-        <div class="amt amt-ask">Let&rsquo;s talk</div>
-        <p class="pnote">Pricing is being set with our first company customers — tell us about your team.</p>
-        <ul>
-          <li>Everything in Pro, for each person</li>
-          <li>Run it on your own servers, under AGPL-3.0</li>
-          <li>Find a time that works for your whole team, set up with your company</li>
-        </ul>
-        <a class="btn btn-2" href="mailto:k0820086@gmail.com?subject=Klorn%20for%20companies">Contact us</a>
-      </article>
-    </div>
-    <p class="price-foot">Prices in USD. <a href="/pricing/">Full plan details</a></p>
-
-    <div class="faq-wrap" id="faq">
-      <h2>Questions</h2>
-      <div class="faq">
-        <details><summary>Do I have to connect every account separately?</summary>
-          <p>Yes, once each. Signing in brings your first Google account; add the others from Settings,
-            and from then on they all arrive in the same list.</p></details>
-        <details><summary>Does Klorn send or delete mail on its own?</summary>
-          <p>Not unless you tell it to. Lanes only sort. Sends, permanent deletes and forwards wait for your approval; an auto-reply rule you create yourself counts as that approval. With automation on, the assistant may run low-risk steps by itself. Every send leaves a receipt.</p></details>
-        <details><summary>Which accounts work today?</summary>
-          <p>Gmail and Google Calendar, plus Naver Mail and iCloud Mail in beta. That&rsquo;s the
-            full list today; this page changes the day another account can be connected.</p></details>
-        <details><summary>Where does my mail go?</summary>
-          <p>To Klorn&rsquo;s classifier and back. Tokens are encrypted at rest, and the code that
-            touches them is public. If you&rsquo;d rather hold it yourself, <a href="/self-host/">run Klorn on your own server</a>.</p></details>
-        <details><summary>What does &ldquo;bring your own AI key&rdquo; mean?</summary>
-          <p>Klorn can use your own key from a model provider instead of ours.
-            That works on Pro. Self-hosted installs can use any key or a local model.</p></details>
-        <details><summary>Is there a Windows app?</summary>
-          <p>Yes, in beta. Windows may show a SmartScreen warning on first launch until the app is code-signed.
-            The web app works in any modern browser with the same account.</p></details>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="final" aria-labelledby="final-h">
-  <picture class="hero-sky" aria-hidden="true">
-    <source type="image/webp" sizes="100vw"
-            srcset="/media/sky/dusk-1280.webp 1280w, /media/sky/dusk-1920.webp 1920w, /media/sky/dusk-2560.webp 2560w">
-    <img src="/media/sky/dusk-1920.jpg" alt="" loading="lazy" decoding="async" width="2560" height="1709">
-  </picture>
-  <div class="wrap">
-    <h2 id="final-h">Bring it all into <span class="ser">one calm&nbsp;place.</span></h2>
-    <div class="actions">
-      <a class="btn btn-1 dl-cta" href="https://github.com/k08200/klorn/releases/latest/download/Klorn.dmg" rel="noreferrer noopener"
-         data-mac-dl data-win-href="https://github.com/k08200/klorn/releases/download/desktop-win-v0.3.0/Klorn-windows-setup.exe" data-win-label="Download for Windows">
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.05 12.54c.02-2.3 1.87-3.4 1.95-3.45-1.06-1.56-2.71-1.77-3.3-1.8-1.4-.11-2.58.78-3.25.78-.68 0-1.72-.76-2.83-.74-1.46.02-2.8.85-3.55 2.15-1.51 2.63-.39 6.52 1.09 8.66.72 1.04 1.58 2.21 2.71 2.17 1.09-.04 1.5-.7 2.82-.7 1.31 0 1.68.7 2.83.68 1.17-.02 1.92-1.06 2.64-2.11.83-1.2 1.17-2.37 1.19-2.43-.03-.01-2.28-.88-2.3-3.48zM14.9 5.6c.6-.72 1-1.72.89-2.72-.86.04-1.9.57-2.52 1.29-.55.63-1.02 1.65-.89 2.63.96.07 1.92-.49 2.52-1.2z"/></svg>
-        Download for Mac</a>
-      <a class="btn btn-2" href="https://app.klorn.ai/login?mode=register">Open in browser</a>
-    </div>
-    <!-- The Windows entry stays a visible link so a Windows visitor with
-         scripting off is not left with a page that only offers a .dmg. -->
-    <p class="meta"><span>macOS 14+</span><i aria-hidden="true">·</i><span><a href="https://github.com/k08200/klorn/releases/download/desktop-win-v0.3.0/Klorn-windows-setup.exe">Windows beta</a></span><i aria-hidden="true">·</i><span>Any modern browser</span><i aria-hidden="true">·</i><span><a href="/download/">System requirements</a></span></p>
-  </div>
-</section>
-</main>
-
-<footer class="foot">
-  <div class="wrap foot-grid">
-    <div>
-      <a class="brand" href="#top">Klorn</a>
-      <p class="foot-note">Your mail and calendars, sorted in one place. Open source.</p>
-      <div class="socials">
-        <a href="https://github.com/k08200/klorn" rel="noreferrer noopener" aria-label="GitHub"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a>
-        <a href="https://x.com/klornai" rel="noreferrer noopener" aria-label="X"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a>
-        <a href="https://join.slack.com/t/klorn/shared_invite/zt-3zkj8lqxg-L4LK8dNPkzgupHEdmXgbIg" rel="noreferrer noopener" aria-label="Slack"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52zm1.271 0a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52zm0 1.271a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521zM18.956 8.834a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522zm-1.268 0a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522zM15.165 18.956a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522zm0-1.268a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523z"/></svg></a>
-      </div>
-    </div>
-    <nav aria-label="Product"><h4>Product</h4>
-      <a class="dl-cta" href="https://github.com/k08200/klorn/releases/latest/download/Klorn.dmg" rel="noreferrer noopener"
-         data-mac-dl data-win-href="https://github.com/k08200/klorn/releases/download/desktop-win-v0.3.0/Klorn-windows-setup.exe" data-win-label="Download for Windows">Download for Mac</a>
-      <a href="/download/">All downloads</a>
-      <a href="/pricing/">Pricing</a>
-      <a href="https://app.klorn.ai/login">Log in</a>
-      <a href="/status/">Status</a><a href="/blog/">Blog</a>
-      <a href="/print-shops/">For print &amp; sign shops</a></nav>
-    <nav aria-label="Open source"><h4>Open source</h4>
-      <a href="https://github.com/k08200/klorn" rel="noreferrer noopener">GitHub repository</a>
-      <a href="https://github.com/k08200/klorn/releases/latest" rel="noreferrer noopener">Releases</a>
-      <a href="https://github.com/k08200/klorn/tree/main/packages/api/eval" rel="noreferrer noopener">Eval set</a>
-      <a href="/methodology/">Methodology</a>
-      <a href="https://github.com/k08200/klorn/blob/main/LICENSE" rel="noreferrer noopener">AGPLv3 licence</a>
-      <a href="/open-source/">Why AGPL, with nothing added</a>
-      <a href="/self-host/">Self-host</a></nav>
-    <nav aria-label="Compare"><h4>Compare</h4>
-      <a href="/vs/fyxer/">vs Fyxer</a><a href="/vs/superhuman/">vs Superhuman</a>
-      <a href="/vs/sanebox/">vs SaneBox</a><a href="/vs/inbox-zero/">vs Inbox Zero</a></nav>
-    <nav aria-label="Legal"><h4>Legal</h4>
-      <a href="https://app.klorn.ai/privacy">Privacy</a><a href="https://app.klorn.ai/terms">Terms</a>
-      <a href="https://app.klorn.ai/refund">Refunds</a>
-      <a href="/security/">Security</a><a href="/gdpr/">GDPR</a><a href="/dpa/">DPA</a>
-      <a href="mailto:k0820086@gmail.com">Contact</a></nav>
-  </div>
-  <div class="wrap foot-base">
-    <span>© 2026 Klorn · AGPLv3</span>
-    <span class="langsw">
-      <a href="/" lang="en" data-lang-pick="en" aria-current="true">EN</a><i aria-hidden="true">·</i><a href="/ko/" lang="ko" data-lang-pick="ko">KO</a><i aria-hidden="true">·</i><a href="/zh/" lang="zh" data-lang-pick="zh">ZH</a>
-    </span>
-  </div>
-</footer>
-
+        </ul></dialog>
 <script>
-// Windows visitors get the installer: /site-nav.js swaps the href on every
-// .dl-cta, and this swaps the label to match. Only the text node changes, so
-// the icon survives.
-(function () {
-  var uaData = navigator.userAgentData;
-  var raw = String((uaData && uaData.platform) || navigator.platform || navigator.userAgent || '');
-  if (!/win/i.test(raw) || /mac|iphone|ipad|ipod/i.test(raw)) return;
-  document.querySelectorAll('[data-mac-dl]').forEach(function (a) {
-    var label = a.getAttribute('data-win-label');
-    if (!label) return;
-    Array.prototype.forEach.call(a.childNodes, function (n) {
-      if (n.nodeType !== 3 || !n.textContent.trim()) return;
-      var pad = n.textContent.match(/^(\s*)[\s\S]*?(\s*)$/);
-      n.textContent = pad[1] + label + pad[2];
-    });
-  });
-})();
-
-// The language menu. Click to open, click away or Escape to close; Escape
-// returns focus to the trigger.
-(function () {
-  var btn = document.querySelector('[data-lang-toggle]');
-  var menu = document.getElementById('lang-menu');
-  if (!btn || !menu) return;
-  function setOpen(open) {
-    if (open) menu.setAttribute('data-open', '');
-    else menu.removeAttribute('data-open');
-    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-  }
-  btn.addEventListener('click', function (e) {
-    e.stopPropagation();
-    setOpen(!menu.hasAttribute('data-open'));
-  });
-  menu.addEventListener('click', function () { setOpen(false); });
-  document.addEventListener('click', function (e) {
-    if (!menu.hasAttribute('data-open')) return;
-    if (menu.contains(e.target) || btn.contains(e.target)) return;
-    setOpen(false);
-  });
-  document.addEventListener('keydown', function (e) {
-    if (e.key !== 'Escape' || !menu.hasAttribute('data-open')) return;
-    setOpen(false);
-    btn.focus();
-  });
-})();
-
 // Language: follow the browser preference on a first visit to the root, and
 // never again. An explicit pick is remembered, the redirect fires at most once
 // per browser session, and deep links stay where they point. Only the first
@@ -643,5 +216,7 @@
   } catch (e) {}
 })();
 </script>
-</body>
-</html>
+</body></html>
+
+
+

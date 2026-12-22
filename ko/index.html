@@ -22,13 +22,8 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://klorn.ai/brand/og-image.png?v=k3">
-<link rel="stylesheet" href="/fonts/pretendard/pretendard.css">
-<link rel="preload" as="image" type="image/webp" media="(min-width:641px)"
-      imagesrcset="/media/app-2026-10/today-ko-light-1200.webp 1200w, /media/app-2026-10/today-ko-light-2000.webp 2000w, /media/app-2026-10/today-ko-light-2560.webp 2560w"
-      imagesizes="(min-width:1240px) 1176px, 94vw" fetchpriority="high">
-<link rel="icon" href="/brand/favicon.svg?v=matte2" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=matte2">
-<link rel="stylesheet" href="/landing.css">
+
+<link rel="icon" href="/brand/favicon.svg?v=matte2">
 <script type="application/ld+json">
 {
  "@context": "https://schema.org",
@@ -99,493 +94,72 @@
  "license": "https://github.com/k08200/klorn/blob/main/LICENSE"
 }
 </script>
-<script type="application/ld+json">
-{
- "@context": "https://schema.org",
- "@type": "FAQPage",
- "mainEntity": [
-  {
-   "@type": "Question",
-   "name": "계정마다 따로 연결해야 하나요?",
-   "acceptedAnswer": {
-    "@type": "Answer",
-    "text": "네, 계정마다 한 번씩입니다. 로그인할 때 첫 Google 계정이 연결되고, 나머지는 설정에서 추가하면 그때부터 모두 같은 목록으로 들어옵니다."
-   }
-  },
-  {
-   "@type": "Question",
-   "name": "Klorn이 알아서 메일을 보내거나 지우나요?",
-   "acceptedAnswer": {
-    "@type": "Answer",
-    "text": "시키지 않으면 하지 않습니다. 레인은 분류만 합니다. 보내기, 영구 삭제, 전달은 승인을 기다리고, 내가 직접 만든 자동 답장 규칙은 그 승인으로 칩니다. 자동화를 켜면 어시스턴트가 위험이 낮은 일부 작업을 스스로 처리합니다. 보낸 메일마다 기록이 남습니다."
-   }
-  },
-  {
-   "@type": "Question",
-   "name": "지금 연결할 수 있는 계정은 무엇인가요?",
-   "acceptedAnswer": {
-    "@type": "Answer",
-    "text": "Gmail과 Google 캘린더, 그리고 베타로 네이버 메일과 iCloud 메일입니다. 지금은 여기까지이고, 다른 계정이 연결되는 날 이 페이지를 바로 고칩니다."
-   }
-  },
-  {
-   "@type": "Question",
-   "name": "내 메일은 어디로 가나요?",
-   "acceptedAnswer": {
-    "@type": "Answer",
-    "text": "Klorn의 분류기로 갔다가 돌아옵니다. 토큰은 암호화해 저장하고, 토큰을 다루는 코드는 공개되어 있습니다. 직접 관리하고 싶다면 내 서버에서 Klorn을 실행할 수 있습니다."
-   }
-  },
-  {
-   "@type": "Question",
-   "name": "‘내 AI 키로 사용’은 무슨 뜻인가요?",
-   "acceptedAnswer": {
-    "@type": "Answer",
-    "text": "Klorn이 우리 키 대신 내가 가진 모델 제공사 키를 쓰게 할 수 있다는 뜻입니다. 이 기능은 Pro에서 쓸 수 있습니다. 내 서버에 직접 설치하면 어떤 키나 로컬 모델도 쓸 수 있습니다."
-   }
-  },
-  {
-   "@type": "Question",
-   "name": "Windows 앱도 있나요?",
-   "acceptedAnswer": {
-    "@type": "Answer",
-    "text": "네, 베타로 있습니다. 코드 서명 전까지는 첫 실행 때 Windows SmartScreen 경고가 한 번 뜰 수 있습니다. 웹 앱은 같은 계정으로 최신 브라우저 어디서든 쓸 수 있습니다."
-   }
-  }
- ]
-}
-</script>
-<script>
-// Hero motion gate (Sig 2): set before first paint so the rows never flash.
-// Skipped for reduced motion; the failsafe reveals the rows if /site-nav.js never runs.
-(function () {
-  try {
-    if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    var d = document.documentElement;
-    d.classList.add('hero-motion');
-    window.klornHeroFailsafe = setTimeout(function () { d.classList.add('hero-in'); }, 3000);
-  } catch (e) {}
-})();
-</script>
-<script src="/site-nav.js" defer></script>
+<link rel="stylesheet" href="/fonts/pretendard/pretendard.css">
+<link rel="preload" as="image" href="/media/optical.webp">
+<link rel="stylesheet" href="/studio/base.css?v=klorn8"><link rel="stylesheet" href="/studio/studio.css?v=klorn8">
+<script defer src="/studio/ko-motion.js?v=klorn8"></script><script defer src="/studio/ko-studio.js?v=klorn8"></script>
 </head>
 <body>
-<a class="skip" href="#main">본문으로 건너뛰기</a>
-
-<nav class="nav" aria-label="메인"><div class="nav-pill">
-  <a class="nav-brand" href="#top">Klorn</a>
-  <button type="button" class="nav-menu-btn" data-menu-toggle aria-expanded="false" aria-controls="nav-menu" aria-label="메뉴"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-  <span class="nav-links" id="nav-menu" role="group" aria-label="섹션" data-site-nav><a href="#accounts">계정</a><a href="#lanes">레인</a><a href="#pricing">요금</a><a href="/ko/security/">보안</a><a href="/ko/blog/">블로그</a></span>
-  <span class="nav-lang">
-    <button type="button" class="nav-lang-btn" data-lang-toggle
-            aria-haspopup="true" aria-expanded="false" aria-controls="lang-menu">한국어 <i aria-hidden="true">▾</i></button>
-    <span class="nav-lang-menu" id="lang-menu" role="menu">
-      <a href="/" data-lang-pick="en" role="menuitem">English</a>
-      <a href="/ko/" data-lang-pick="ko" role="menuitem" aria-current="true">한국어</a>
-      <a href="/zh/" data-lang-pick="zh" role="menuitem">中文（简体）</a>
-    </span>
-  </span>
-  <a class="nav-login" href="https://app.klorn.ai/login">로그인</a>
-  <a class="nav-cta dl-cta" href="https://github.com/k08200/klorn/releases/latest/download/Klorn.dmg" rel="noreferrer noopener"
-     data-mac-dl data-win-href="https://github.com/k08200/klorn/releases/download/desktop-win-v0.3.0/Klorn-windows-setup.exe" data-win-label="다운로드">다운로드</a>
-</div></nav>
-
-<main id="main">
-<header class="hero" id="top">
-  <picture class="hero-sky" aria-hidden="true">
-    <source type="image/webp" sizes="100vw"
-            srcset="/media/sky/dusk-1280.webp 1280w, /media/sky/dusk-1920.webp 1920w, /media/sky/dusk-2560.webp 2560w">
-    <img src="/media/sky/dusk-1920.jpg" alt="" decoding="async" width="2560" height="1709">
-  </picture>
-
-  <div class="wrap hero-copy">
-    <h1>모든 메일과 캘린더를, <span class="ser">한&nbsp;곳에서 차분하게.</span></h1>
-    <p class="lead"><b>Gmail, Google 캘린더, 네이버&nbsp;메일(베타), iCloud&nbsp;메일(베타)</b>을 한&nbsp;화면에 모읍니다. 메일마다 지금 무엇이
-      필요한지 나누고, 왜 그런지 한&nbsp;줄로 알려&nbsp;줍니다.</p>
-    <div class="actions">
-      <a class="btn btn-1 dl-cta" href="https://github.com/k08200/klorn/releases/latest/download/Klorn.dmg" rel="noreferrer noopener"
-         data-mac-dl data-win-href="https://github.com/k08200/klorn/releases/download/desktop-win-v0.3.0/Klorn-windows-setup.exe" data-win-label="Windows용 다운로드">
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.05 12.54c.02-2.3 1.87-3.4 1.95-3.45-1.06-1.56-2.71-1.77-3.3-1.8-1.4-.11-2.58.78-3.25.78-.68 0-1.72-.76-2.83-.74-1.46.02-2.8.85-3.55 2.15-1.51 2.63-.39 6.52 1.09 8.66.72 1.04 1.58 2.21 2.71 2.17 1.09-.04 1.5-.7 2.82-.7 1.31 0 1.68.7 2.83.68 1.17-.02 1.92-1.06 2.64-2.11.83-1.2 1.17-2.37 1.19-2.43-.03-.01-2.28-.88-2.3-3.48zM14.9 5.6c.6-.72 1-1.72.89-2.72-.86.04-1.9.57-2.52 1.29-.55.63-1.02 1.65-.89 2.63.96.07 1.92-.49 2.52-1.2z"/></svg>
-        Mac용 다운로드</a>
-      <a class="btn btn-2" href="https://app.klorn.ai/login?mode=register">브라우저에서 열기</a>
-    </div>
-    <p class="try"><a href="https://app.klorn.ai/playground">메일 한 통으로 써보기 →</a></p>
-    <p class="meta"><span>월 $29.99</span><i aria-hidden="true">·</i><span>무료 플랜</span><i aria-hidden="true">·</i><span>내 AI 키로도 사용 가능</span></p>
-  </div>
-
-  <figure class="shot">
-    <div class="win">
-      <div class="win-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-      <picture>
-      <source media="(max-width:640px)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
-      <img src="/media/app-2026-10/today-ko-light-2000.webp"
-           srcset="/media/app-2026-10/today-ko-light-1200.webp 1200w, /media/app-2026-10/today-ko-light-2000.webp 2000w, /media/app-2026-10/today-ko-light-2560.webp 2560w"
-           sizes="(min-width:1240px) 1176px, 94vw" width="2560" height="1600" fetchpriority="high" decoding="async"
-           alt="Mac의 Klorn 오늘 화면: 세 개 계정의 메일이 Push, Meeting, Queue로 나뉘어 있고 각 행에 계정 표시가 붙어 있으며, 옆에 오늘 일정과 어시스턴트가 있습니다."></picture>
-    </div>
-    <div class="mlist">
-      <p class="mlist-label">데모 데이터 · 오늘</p>
-      <div class="mlist-card">
-        <p class="mlist-head"><span class="chip c-push">Push</span><span class="mlist-n">2</span></p>
-        <ul><li class="mrow mrow-push"><span class="mrow-top"><span>김서연 · G</span><time>17:12</time></span><b>계약서 검토 — 오늘 서명 필요</b><span class="mrow-why">마감이 오늘인 서명 요청</span></li>
-          <li class="mrow mrow-push"><span class="mrow-top"><span>한빛솔루션 정산팀 · G</span><time>16:40</time></span><b>청구서 #4821 결제 기한이 지났습니다</b><span class="mrow-why">거래처 결제 기한이 지남</span></li></ul>
-        <p class="mlist-head"><span class="chip c-meeting">Meeting</span><span class="mlist-n">1</span></p>
-        <ul><li class="mrow mrow-meeting"><span class="mrow-top"><span>이지은 · iC</span><time>14:31</time></span><b>초대: 3분기 이사회 준비, 목요일 14:00</b><span class="mrow-why">캘린더 초대, 응답 필요</span></li></ul>
-      </div>
-    </div>
-    <picture>
-      <img class="banner" src="/media/app-2026-10/notification-ko-light-396.webp"
-           srcset="/media/app-2026-10/notification-ko-light-396.webp 396w, /media/app-2026-10/notification-ko-light-792.webp 792w"
-           sizes="(min-width:1240px) 396px, 33vw" width="792" height="228" decoding="async"
-           alt="Mac의 Klorn 알림: 김서연 — 계약서 검토 — 오늘 중 서명 부탁드립니다."></picture>
-    <figcaption class="cap"><span class="demo-tag">데모 데이터</span>Mac의 <b>오늘</b> 화면. 연결한 모든 계정이 한 목록에. Push 메일은 Mac 알림으로 옵니다.</figcaption>
-  </figure>
-</header>
-
-<!-- 2 · Every account, one view -->
-<section class="sec" id="accounts" aria-labelledby="accounts-h">
-  <div class="wrap">
-    <div class="sec-head">
-      <span class="eyebrow">모든 계정</span>
-      <h2 id="accounts-h">계정은 여러 개, 화면은 하나.</h2>
-      <p class="sec-lead">계정마다 한 번만 연결하면 됩니다. 모든 계정의 메일과 일정이 한 목록에 모이고, 어디서 왔는지 표시됩니다.</p>
-    </div>
-    <ul class="acct-grid">
-      <li class="acct"><div class="acct-top"><b>Gmail</b><span class="st st-live">사용 가능</span></div>
-        <p>분류하고, 요약하고, 검색합니다.</p></li>
-      <li class="acct"><div class="acct-top"><b>Google 캘린더</b><span class="st st-live">사용 가능</span></div>
-        <p>메일 옆에 일정을. 새 일정은 내가 말할 때만 만듭니다.</p></li>
-      <li class="acct"><div class="acct-top"><b>네이버 메일</b><span class="st st-beta">베타</span></div>
-        <p>다른 메일과 함께 읽고 분류합니다.</p></li>
-      <li class="acct"><div class="acct-top"><b>iCloud 메일</b><span class="st st-beta">베타</span></div>
-        <p>Apple 주소도 같은 목록에.</p></li>
-    </ul>
-    <figure class="acct-shot">
-      <div class="win">
-        <div class="win-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-        <picture>
-        <source media="(max-width:640px)" sizes="94vw" width="840" height="1000" srcset="/media/app-2026-10/mail-m-ko-light-840.webp 840w">
-        <img src="/media/app-2026-10/mail-ko-light-2000.webp"
-             srcset="/media/app-2026-10/mail-ko-light-1200.webp 1200w, /media/app-2026-10/mail-ko-light-2000.webp 2000w"
-             sizes="(min-width:1240px) 1116px, 94vw" width="2000" height="1250" loading="lazy" decoding="async"
-             alt="Mac의 Klorn 메일 화면: 여러 계정의 메일이 한 목록에 섞여 있고, 각 행에 계정 배지와 레인 표시가 있으며, 오른쪽에 열린 메일이 있습니다."></picture>
-      </div>
-      <figcaption class="cap"><span class="demo-tag">데모 데이터</span>Gmail, 네이버 메일, iCloud 메일이 한 목록에.</figcaption>
-    </figure>
-  </div>
+<header><a href="#home" class="logo">Klorn</a>
+<nav><button type="button" onclick="document.querySelector('dialog').showModal()">작동 방식</button><a href="/ko/pricing/">요금제</a><a href="/ko/security/">보안</a></nav><div class="languages"><a href="/" data-lang-pick="en">EN</a><a href="/ko/" data-lang-pick="ko" aria-current="true">KO</a><a href="/zh/" data-lang-pick="zh">ZH</a></div>
+<a href="https://app.klorn.ai/login" target="_blank" rel="noopener">로그인</a><a href="#download" class="glass">다운로드</a></header>
+<main id="home">
+<div class="stage">
+<div class="sky"></div>
+<section class="intro">
+<h1>메일 정리부터 답장까지.</h1>
+<p>Klorn이 중요한 메일을 골라내고,<br class="br"> 일정을 확인해 답장 초안까지 작성해요.</p>
+<div class="actions"><a href="#download" class="white">무료 다운로드</a><a class="glass" href="https://app.klorn.ai/login?mode=register" target="_blank" rel="noopener">웹에서 시작하기</a></div>
 </section>
-
-<!-- 3 · Five lanes, with the reason. The lane list is the landing's lane
-     surface: .github/scripts/check-website-lanes.mjs holds data-lane to the
-     API's live TIERS (never AUTO or CALL) in every language. -->
-<section class="sec sec-alt" id="lanes" aria-labelledby="lanes-h">
-  <div class="wrap">
-    <div class="sec-head">
-      <span class="eyebrow">다섯 개의 레인</span>
-      <h2 id="lanes-h">레인은 다섯, 이유는 한&nbsp;줄로.</h2>
-      <p class="sec-lead">모든 메일은 다섯 레인 중 하나로 들어가고, 왜 거기 있는지 한 문장으로 적혀 있습니다.</p>
-    </div>
-    <div class="lanes-grid">
-      <div>
-        <ul class="lane-list">
+<div class="scene" role="group" aria-label="가상 메일로 보는 Klorn 작동 예시">
+<div class="shell">
+<div class="inbox-bar"><b>Klorn</b><div role="group" aria-label="기능 바로 보기">
+<button><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="m3 7 9 6 9-6"/></svg>메일 분류</button>
+<button><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v12H3zM3 9l9 6 9-6"/></svg>회의 초대</button>
+<button><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 2v6m10-6v6M3 11h18"/></svg>일정 관리</button>
+<button><svg viewBox="0 0 24 24"><path d="M9 5 3 11l6 6M3 11h10q8 0 8 9"/></svg>답장 초안</button>
+</div><aside><span>예시 데이터</span><button class="pause" aria-label="일시 정지"></button></aside></div><div class="trays"></div></div>
+<article class="letter">
+<div class="surface"></div>
+<div class="summary"><div class="face">김</div><div><b>김서윤</b><strong>Gmail · 회의 초대</strong></div><time>09:12</time></div>
+<div class="inside"><div class="detected"><b>일정 확인</b>겹치는 일정이 없어요.</div>
+<div class="body"><p>새 시안 리뷰 시간으로 어떠세요?</p><p>30분 정도면 충분할 것 같아요.</p></div>
+<div class="calendar">
+<div class="days"><span>수요일</span><b>목요일</b><span>금요일</span></div>
+<div class="grid">
+<div><time>13:00</time><i>팀 체크인</i><i></i><i>정기 미팅</i></div>
+<div><time>13:30</time><i></i><i>주간 회의</i><i></i></div>
+<div><time>14:00</time><i>자료 검토</i><i></i><i></i></div>
+<div><time>14:30</time><i></i><i></i><i>제품 촬영</i></div>
+</div>
+</div>
+<div class="event"><span class="slot">14:00 – 14:30</span></div>
+<div class="subject">브랜드 시안 리뷰</div>
+<div class="date">목요일 오후 2시</div>
+<div class="compose">
+<div class="line"><b>↩　김서윤에게</b><span>답장 초안 · Pro</span></div>
+<p></p>
+<small>✓　발송 전 검토 대기</small>
+</div>
+</div></article>
+</div>
+<section id="download">
+<h2>Klorn 다운로드</h2>
+<p>컴퓨터에 설치하거나 브라우저에서 바로 시작하세요.</p>
+<div class="actions"><a class="white" href="https://github.com/k08200/klorn/releases/latest/download/Klorn.dmg">Mac용 다운로드 ↓</a><a class="glass" href="https://github.com/k08200/klorn/releases/download/desktop-win-v0.3.0/Klorn-windows-setup.exe">Windows 베타 ↓</a></div>
+<small>macOS 14 이상 · Windows 베타는 서명되지 않은 설치 파일입니다.</small>
+<a href="https://app.klorn.ai/login?mode=register" target="_blank" rel="noopener">웹에서 무료로 시작하기 ↗</a>
+</section>
+<footer><a class="logo" href="#home">Klorn</a><a href="#home">다시 보기 ↺</a><a href="/ko/pricing/">요금제</a><a href="/ko/security/">보안</a><a href="https://klorn.ai/privacy/">개인정보</a><a href="https://github.com/k08200/klorn">GitHub ↗</a></footer>
+</div></main>
+<dialog><form method="dialog"><button aria-label="닫기">×</button></form><b>메일 분류</b><ul class="lane-list">
           <li class="lane" data-lane="push"><span class="chip c-push">Push</span><p>지금 바로 알려야 할 메일.<span>미룰 수 없는 몇 통만.</span></p></li>
           <li class="lane" data-lane="meeting"><span class="chip c-meeting">Meeting</span><p>일정 조율, 내 캘린더와 대조해서.<span>제안된 시간, 겹치는 일정, 비어 있는 시간까지.</span></p></li>
           <li class="lane" data-lane="queue"><span class="chip c-queue">Queue</span><p>오늘 읽어 두면 좋은 메일.<span>알림 없이, 오늘 목록에 자리만.</span></p></li>
           <li class="lane" data-lane="info"><span class="chip c-info">Info</span><p>영수증과 안내, 알아서 정리.<span>답장할 필요 없는 메일.</span></p></li>
           <li class="lane" data-lane="silent"><span class="chip c-silent">Silent</span><p>보관은 하되, 눈앞에서는 치웁니다.<span>지우지 않습니다.</span></p></li>
-        </ul>
-        <p class="rule">레인은 나누기만 합니다. 대신 행동하지 않습니다.<span>분류가 마음에 안 들면 옮기세요. Klorn이 그 교정에서 배웁니다.</span></p>
-      </div>
-      <figure>
-        <div class="card-shot">
-          <div class="win-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-          <picture>
-          <img src="/media/app-2026-10/reason-ko-light-1278.webp"
-               srcset="/media/app-2026-10/reason-ko-light-640.webp 640w, /media/app-2026-10/reason-ko-light-1278.webp 1278w"
-               sizes="(min-width:980px) 620px, 92vw" width="1278" height="640" loading="lazy" decoding="async"
-               alt="Queue 레인에 있는 열린 메일. 헤더 아래에 &lsquo;Queue인 이유 · 동료 메일, 기한 없음&rsquo;이라는 이유 줄과 한 문장 요약이 있습니다."></picture>
-        </div>
-        <figcaption class="cap"><span class="demo-tag">데모 데이터</span>모든 메일 위에 이유가 붙습니다.</figcaption>
-      </figure>
-    </div>
-  </div>
-</section>
-
-<!-- 4 · Your day, merged, plus assistant -->
-<section class="sec" id="day" aria-labelledby="day-h">
-  <div class="wrap">
-    <div class="sec-head">
-      <span class="eyebrow">나의 하루</span>
-      <h2 id="day-h">하루가 한&nbsp;화면에. 그&nbsp;하루를 아는&nbsp;어시스턴트.</h2>
-      <p class="sec-lead">메일 옆의 캘린더, 아침 브리핑, 그리고 내 메일함을 근거로 답하는 어시스턴트.</p>
-    </div>
-    <div class="day-grid">
-      <article class="tile">
-        <div><h3>묻고, 승인하고</h3>
-          <p>오늘 아직 남은 일이 뭔지 물어보세요. 답장 초안과 새 일정은 승인할 때까지 &lsquo;승인 대기&rsquo;&#8288;에서 기다립니다.</p></div>
-        <div class="tile-stage"><div class="tile-media card-shot">
-          <div class="win-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-          <picture>
-          <img src="/media/app-2026-10/approvals-ko-light-656.webp"
-               srcset="/media/app-2026-10/approvals-ko-light-400.webp 400w, /media/app-2026-10/approvals-ko-light-656.webp 656w, /media/app-2026-10/approvals-ko-light-840.webp 840w"
-               sizes="(min-width:1240px) 700px, (min-width:900px) 60vw, 90vw" width="656" height="609" loading="lazy" decoding="async"
-               alt="Mac 어시스턴트의 승인 패널: 답장과 일정 생성 두 건이 승인과 거절 버튼과 함께 대기 중입니다."></picture>
-        </div></div>
-      </article>
-      <div class="tile-col">
-        <article class="tile tile-day">
-          <div><h3>모든 캘린더를 하루로</h3>
-            <p>연결한 캘린더의 일정이 관련 메일 옆에 나란히.</p></div>
-          <div class="tile-media card-shot">
-          <div class="win-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-            <picture>
-            <img src="/media/app-2026-10/day-ko-light-640.webp"
-                 srcset="/media/app-2026-10/day-ko-light-320.webp 320w, /media/app-2026-10/day-ko-light-640.webp 640w"
-                 sizes="(min-width:900px) 380px, 88vw" width="640" height="370" loading="lazy" decoding="async"
-                 alt="오늘 일정 네 개가 있는 캘린더 카드와, 하루를 요약하고 승인 대기 2건을 보여주는 어시스턴트 카드."></picture>
-          </div>
-        </article>
-        <article class="tile">
-          <div><h3>시작 전에 읽는 브리핑</h3>
-            <p>오늘 하루의 흐름과, 놓치면 안 되는 두 가지.</p></div>
-          <div class="tile-media card-shot">
-          <div class="win-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-            <div class="brief">
-              <p class="brief-date">오늘</p>
-              <p class="brief-head">오전은 비어 있고, 17:00부터 회의가 4건 있습니다.</p>
-              <svg class="brief-curve" viewBox="-3 0 706 36" aria-hidden="true" focusable="false"><path d="M0,33 L63.6,33 L127.3,33 L190.9,33 L254.5,33 L318.2,33 L381.8,33 L445.5,33 L509.1,33 L572.7,18 L636.4,3 L700,18"/><circle cx="572.7" cy="18" r="3"/><circle cx="636.4" cy="3" r="3"/><circle cx="700" cy="18" r="3"/></svg>
-              <ul class="brief-segs">
-                <li><b>12:00 이전</b><span>일정 없음</span></li>
-                <li><b>12:00 ~ 17:00</b><span>5시간 비어 있음</span></li>
-                <li class="busy"><b>17:00 이후</b><span>회의 4건</span></li>
-              </ul>
-              <ol class="brief-list">
-                <li><span>18:00 전에 김서연 님 계약서 서명 <i>— 상대방이 오늘 날인합니다</i></span></li>
-                <li><span>박준호 님 문구 변경 승인 <i>— 출시가 승인을 기다리고 있습니다</i></span></li>
-              </ol>
-            </div>
-          </div>
-        </article>
-      </div>
-    </div>
-    <p class="cap" style="text-align:left"><span class="demo-tag">데모 데이터</span>어시스턴트와 캘린더는 Mac, 브리핑은 웹 화면입니다.</p>
-  </div>
-</section>
-
-<!-- 5 · Proof and trust. Licence, Google verification and the comparisons
-     live here, not in the hero or the meta description (FD-6). -->
-<section class="sec sec-alt" id="trust" aria-labelledby="trust-h">
-  <div class="wrap">
-    <div class="sec-head">
-      <span class="eyebrow">신뢰</span>
-      <h2 id="trust-h">직접 확인할 수 있게.</h2>
-      <p class="sec-lead">메일을 읽는 서비스라면 근거를 보여줘야 합니다. 직접 확인할 수 있는 것들입니다.</p>
-    </div>
-    <div class="trust-grid">
-      <article class="trust"><h3>내가 허락한 것만 나갑니다</h3>
-        <p>보내기, 영구 삭제, 전달은 내 승인을 기다립니다. 내가 직접 만든 자동 답장 규칙도 승인으로 칩니다.</p><a class="go" href="/ko/security/#approvals">승인 방식 보기 →</a></article>
-      <article class="trust"><h3>테스트 세트는 공개되어 있습니다</h3>
-        <p>분류기를 바꿀 때마다 저장소에 있는 라벨링된 메일 세트로 검사합니다.</p><a class="go" href="/ko/methodology/">측정 방법 →</a></article>
-      <article class="trust"><h3>오픈소스, 직접 설치 가능</h3>
-        <p>메일을 다루는 모든 코드가 AGPL-3.0으로 공개되어 있습니다. 내 서버에서 직접 돌릴 수 있습니다.</p><a class="go" href="/ko/self-host/">설치 가이드 →</a></article>
-      <article class="trust"><h3>Google OAuth 검증 완료</h3>
-        <p>2026-10-03 완료. CASA Tier&nbsp;2 기준으로 독립 평가를 받았습니다.</p><a class="go" href="/ko/security/#google-verification">보안 →</a></article>
-    </div>
-    <p class="vs-row">다른 도구와 비교 중이라면:
-      <a href="/ko/vs/fyxer/">Fyxer와 비교</a><a href="/ko/vs/superhuman/">Superhuman과 비교</a>
-      <a href="/ko/vs/sanebox/">SaneBox와 비교</a><a href="/ko/vs/inbox-zero/">Inbox Zero와 비교</a></p>
-    <figure class="note">
-      <figcaption class="note-by"><span class="note-label">창업자의 말</span><span>Klorn을 만든 사람</span></figcaption>
-      <blockquote class="note-q"><p class="ser">“Klorn 덕분에 메일 찾기가 정말 편해졌어요. 제가 놓치고 있던 메일까지 보이고, 흩어져 있던 계정을 한 화면에서 보니 이게 가장 큰 장점이에요.”</p></blockquote>
-    </figure>
-  </div>
-</section>
-
-<!-- 6 · Pricing, FAQ, final CTA -->
-<section class="sec" id="pricing" aria-labelledby="pricing-h">
-  <div class="wrap">
-    <div class="sec-head">
-      <span class="eyebrow">요금</span>
-      <h2 id="pricing-h">분류는 무료. 더 맡기면 $29.99.</h2>
-      <p class="sec-lead">레인과 이유는 기간 제한 없이 무료입니다. 실제 AI 비용이 드는 기능만 Pro에 있습니다.</p>
-    </div>
-    <div class="prices">
-      <article class="price">
-        <div class="phead"><span class="plan">Free</span><span class="psub">메일 계정 하나</span></div>
-        <div class="amt">$0<small>/월</small></div>
-        <p class="pnote">카드 등록도, 만료도 없습니다.</p>
-        <ul>
-          <li>다섯 레인, 모든 메일에 이유 표시</li>
-          <li>아침 브리핑과 캘린더</li>
-          <li>내 메일을 근거로 답하는 어시스턴트</li>
-          <li>하루 AI 예산</li>
-        </ul>
-        <a class="btn btn-2" href="https://app.klorn.ai/login?mode=register">무료로 시작</a>
-      </article>
-      <article class="price feat">
-        <div class="phead"><span class="plan">Pro</span><span class="psub">사용하는 모든 계정</span></div>
-        <div class="amt">$29.99<small>/월</small></div>
-        <p class="pnote">7일 체험. 앱에서 언제든 해지.</p>
-        <ul>
-          <li>Free의 모든 기능</li>
-          <li>승인 후 보내는 답장 초안</li>
-          <li>메일 계정 여러 개</li>
-          <li>더 넉넉한 하루 AI 사용량</li>
-        </ul>
-        <a class="btn btn-1" href="https://app.klorn.ai/login?mode=register&amp;next=/billing">Pro 체험 시작</a>
-      </article>
-      <article class="price org">
-        <div class="phead"><span class="plan">회사용</span><span class="psub">첫 팀들과 함께 정하는 가격</span></div>
-        <div class="amt amt-ask">가격 문의</div>
-        <p class="pnote">첫 회사 고객과 함께 가격을 정하고 있습니다. 팀에 대해 알려주세요.</p>
-        <ul>
-          <li>구성원마다 Pro의 모든 기능</li>
-          <li>AGPL-3.0으로 자체 서버에서 운영</li>
-          <li>팀 전원이 되는 시간 찾기, 회사와 함께 설정</li>
-        </ul>
-        <a class="btn btn-2" href="mailto:k0820086@gmail.com?subject=Klorn%20for%20companies">문의하기</a>
-      </article>
-    </div>
-    <p class="price-foot">가격은 USD 기준입니다. <a href="/ko/pricing/">플랜 자세히 보기</a></p>
-
-    <div class="faq-wrap" id="faq">
-      <h2>자주 묻는 질문</h2>
-      <div class="faq">
-        <details><summary>계정마다 따로 연결해야 하나요?</summary>
-          <p>네, 계정마다 한 번씩입니다. 로그인할 때 첫 Google 계정이 연결되고, 나머지는 설정에서 추가하면
-            그때부터 모두 같은 목록으로 들어옵니다.</p></details>
-        <details><summary>Klorn이 알아서 메일을 보내거나 지우나요?</summary>
-          <p>시키지 않으면 하지 않습니다. 레인은 분류만 합니다. 보내기, 영구 삭제, 전달은 승인을 기다리고, 내가 직접 만든 자동 답장 규칙은 그 승인으로 칩니다. 자동화를 켜면 어시스턴트가 위험이 낮은 일부 작업을 스스로 처리합니다. 보낸 메일마다 기록이 남습니다.</p></details>
-        <details><summary>지금 연결할 수 있는 계정은 무엇인가요?</summary>
-          <p>Gmail과 Google 캘린더, 그리고 베타로 네이버 메일과 iCloud 메일입니다. 지금은 여기까지이고,
-            다른 계정이 연결되는 날 이 페이지를 바로 고칩니다.</p></details>
-        <details><summary>내 메일은 어디로 가나요?</summary>
-          <p>Klorn의 분류기로 갔다가 돌아옵니다. 토큰은 암호화해 저장하고, 토큰을 다루는 코드는 공개되어 있습니다.
-            직접 관리하고 싶다면 <a href="/ko/self-host/">내 서버에서 Klorn을 실행</a>할 수 있습니다.</p></details>
-        <details><summary>&lsquo;내 AI 키로 사용&rsquo;은 무슨 뜻인가요?</summary>
-          <p>Klorn이 우리 키 대신 내가 가진 모델 제공사 키를 쓰게 할 수 있다는 뜻입니다.
-            이 기능은 Pro에서 쓸 수 있습니다. 내 서버에 직접 설치하면 어떤 키나 로컬 모델도 쓸 수 있습니다.</p></details>
-        <details><summary>Windows 앱도 있나요?</summary>
-          <p>네, 베타로 있습니다. 코드 서명 전까지는 첫 실행 때 Windows SmartScreen 경고가 한 번 뜰 수 있습니다.
-            웹 앱은 같은 계정으로 최신 브라우저 어디서든 쓸 수 있습니다.</p></details>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="final" aria-labelledby="final-h">
-  <picture class="hero-sky" aria-hidden="true">
-    <source type="image/webp" sizes="100vw"
-            srcset="/media/sky/dusk-1280.webp 1280w, /media/sky/dusk-1920.webp 1920w, /media/sky/dusk-2560.webp 2560w">
-    <img src="/media/sky/dusk-1920.jpg" alt="" loading="lazy" decoding="async" width="2560" height="1709">
-  </picture>
-  <div class="wrap">
-    <h2 id="final-h">흩어진 메일과 일정을, <span class="ser">한&nbsp;곳으로.</span></h2>
-    <div class="actions">
-      <a class="btn btn-1 dl-cta" href="https://github.com/k08200/klorn/releases/latest/download/Klorn.dmg" rel="noreferrer noopener"
-         data-mac-dl data-win-href="https://github.com/k08200/klorn/releases/download/desktop-win-v0.3.0/Klorn-windows-setup.exe" data-win-label="Windows용 다운로드">
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.05 12.54c.02-2.3 1.87-3.4 1.95-3.45-1.06-1.56-2.71-1.77-3.3-1.8-1.4-.11-2.58.78-3.25.78-.68 0-1.72-.76-2.83-.74-1.46.02-2.8.85-3.55 2.15-1.51 2.63-.39 6.52 1.09 8.66.72 1.04 1.58 2.21 2.71 2.17 1.09-.04 1.5-.7 2.82-.7 1.31 0 1.68.7 2.83.68 1.17-.02 1.92-1.06 2.64-2.11.83-1.2 1.17-2.37 1.19-2.43-.03-.01-2.28-.88-2.3-3.48zM14.9 5.6c.6-.72 1-1.72.89-2.72-.86.04-1.9.57-2.52 1.29-.55.63-1.02 1.65-.89 2.63.96.07 1.92-.49 2.52-1.2z"/></svg>
-        Mac용 다운로드</a>
-      <a class="btn btn-2" href="https://app.klorn.ai/login?mode=register">브라우저에서 열기</a>
-    </div>
-    <!-- The Windows entry stays a visible link so a Windows visitor with
-         scripting off is not left with a page that only offers a .dmg. -->
-    <p class="meta"><span>macOS 14 이상</span><i aria-hidden="true">·</i><span><a href="https://github.com/k08200/klorn/releases/download/desktop-win-v0.3.0/Klorn-windows-setup.exe">Windows 베타</a></span><i aria-hidden="true">·</i><span>최신 브라우저</span><i aria-hidden="true">·</i><span><a href="/ko/download/">시스템 요구 사항</a></span></p>
-  </div>
-</section>
-</main>
-
-<footer class="foot">
-  <div class="wrap foot-grid">
-    <div>
-      <a class="brand" href="#top">Klorn</a>
-      <p class="foot-note">메일과 캘린더를 한 곳에서, 이유와 함께 정리합니다. 오픈소스.</p>
-      <div class="socials">
-        <a href="https://github.com/k08200/klorn" rel="noreferrer noopener" aria-label="GitHub"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a>
-        <a href="https://x.com/klornai" rel="noreferrer noopener" aria-label="X"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a>
-        <a href="https://join.slack.com/t/klorn/shared_invite/zt-3zkj8lqxg-L4LK8dNPkzgupHEdmXgbIg" rel="noreferrer noopener" aria-label="Slack"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52zm1.271 0a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52zm0 1.271a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521zM18.956 8.834a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522zm-1.268 0a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522zM15.165 18.956a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522zm0-1.268a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523z"/></svg></a>
-      </div>
-    </div>
-    <nav aria-label="제품"><h4>제품</h4>
-      <a class="dl-cta" href="https://github.com/k08200/klorn/releases/latest/download/Klorn.dmg" rel="noreferrer noopener"
-         data-mac-dl data-win-href="https://github.com/k08200/klorn/releases/download/desktop-win-v0.3.0/Klorn-windows-setup.exe" data-win-label="Windows용 다운로드">Mac용 다운로드</a>
-      <a href="/ko/download/">모든 다운로드</a>
-      <a href="/ko/pricing/">요금</a>
-      <a href="https://app.klorn.ai/login">로그인</a>
-      <a href="/ko/status/">서비스 상태</a><a href="/ko/blog/">블로그</a>
-      <a href="/print-shops/" hreflang="en">인쇄·간판 업체용 (영어)</a></nav>
-    <nav aria-label="오픈소스"><h4>오픈소스</h4>
-      <a href="https://github.com/k08200/klorn" rel="noreferrer noopener">GitHub 저장소</a>
-      <a href="https://github.com/k08200/klorn/releases/latest" rel="noreferrer noopener">릴리스</a>
-      <a href="https://github.com/k08200/klorn/tree/main/packages/api/eval" rel="noreferrer noopener">평가 세트</a>
-      <a href="/ko/methodology/">측정 방법</a>
-      <a href="https://github.com/k08200/klorn/blob/main/LICENSE" rel="noreferrer noopener">AGPLv3 라이선스</a>
-      <a href="/ko/open-source/">추가 조항 없는 AGPL인 이유</a>
-      <a href="/ko/self-host/">직접 설치</a></nav>
-    <nav aria-label="비교"><h4>비교</h4>
-      <a href="/ko/vs/fyxer/">Fyxer와 비교</a><a href="/ko/vs/superhuman/">Superhuman과 비교</a>
-      <a href="/ko/vs/sanebox/">SaneBox와 비교</a><a href="/ko/vs/inbox-zero/">Inbox Zero와 비교</a></nav>
-    <nav aria-label="법적 고지"><h4>법적 고지</h4>
-      <a href="https://app.klorn.ai/privacy">개인정보처리방침</a><a href="https://app.klorn.ai/terms">이용약관</a>
-      <a href="https://app.klorn.ai/refund">환불 정책</a>
-      <a href="/ko/security/">보안</a><a href="/ko/gdpr/">GDPR</a><a href="/ko/dpa/">DPA</a>
-      <a href="mailto:k0820086@gmail.com">문의</a></nav>
-  </div>
-  <div class="wrap foot-base">
-    <span>© 2026 Klorn · AGPLv3</span>
-    <span class="langsw">
-      <a href="/" lang="en" data-lang-pick="en">EN</a><i aria-hidden="true">·</i><a href="/ko/" lang="ko" data-lang-pick="ko" aria-current="true">KO</a><i aria-hidden="true">·</i><a href="/zh/" lang="zh" data-lang-pick="zh">ZH</a>
-    </span>
-  </div>
-</footer>
-
+        </ul></dialog>
 <script>
-// Windows visitors get the installer: /site-nav.js swaps the href on every
-// .dl-cta, and this swaps the label to match. Only the text node changes, so
-// the icon survives.
-(function () {
-  var uaData = navigator.userAgentData;
-  var raw = String((uaData && uaData.platform) || navigator.platform || navigator.userAgent || '');
-  if (!/win/i.test(raw) || /mac|iphone|ipad|ipod/i.test(raw)) return;
-  document.querySelectorAll('[data-mac-dl]').forEach(function (a) {
-    var label = a.getAttribute('data-win-label');
-    if (!label) return;
-    Array.prototype.forEach.call(a.childNodes, function (n) {
-      if (n.nodeType !== 3 || !n.textContent.trim()) return;
-      var pad = n.textContent.match(/^(\s*)[\s\S]*?(\s*)$/);
-      n.textContent = pad[1] + label + pad[2];
-    });
-  });
-})();
-
-// The language menu. Click to open, click away or Escape to close; Escape
-// returns focus to the trigger.
-(function () {
-  var btn = document.querySelector('[data-lang-toggle]');
-  var menu = document.getElementById('lang-menu');
-  if (!btn || !menu) return;
-  function setOpen(open) {
-    if (open) menu.setAttribute('data-open', '');
-    else menu.removeAttribute('data-open');
-    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-  }
-  btn.addEventListener('click', function (e) {
-    e.stopPropagation();
-    setOpen(!menu.hasAttribute('data-open'));
-  });
-  menu.addEventListener('click', function () { setOpen(false); });
-  document.addEventListener('click', function (e) {
-    if (!menu.hasAttribute('data-open')) return;
-    if (menu.contains(e.target) || btn.contains(e.target)) return;
-    setOpen(false);
-  });
-  document.addEventListener('keydown', function (e) {
-    if (e.key !== 'Escape' || !menu.hasAttribute('data-open')) return;
-    setOpen(false);
-    btn.focus();
-  });
-})();
-
 // Language: follow the browser preference on a first visit to the root, and
 // never again. An explicit pick is remembered, the redirect fires at most once
 // per browser session, and deep links stay where they point. Only the first
@@ -641,5 +215,7 @@
   } catch (e) {}
 })();
 </script>
-</body>
-</html>
+</body></html>
+
+
+
