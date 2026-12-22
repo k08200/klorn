@@ -2405,6 +2405,9 @@ model AttentionItem {
   // collision), but GITHUB/shared-id sources could collide; a userId-scoped
   // unique makes the multi-tenant invariant explicit and upserts safe.
   @@unique([userId, source, sourceId])
+  // Also "AttentionItem_manual_override_idx" (raw SQL in migration
+  // 20261222080000_attention_item_override_index): (userId, updatedAt DESC)
+  // WHERE isManualOverride AND source = EMAIL, for the correction reads.
   @@index([userId, status, surfacedAt])
   @@index([userId, tier, surfacedAt])
   // The 6-hourly global decay scan (amplifyStaleAttentionItems) filters on
