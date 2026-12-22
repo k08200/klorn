@@ -58,7 +58,15 @@ import { publicFailure } from "../public-failure.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { parseTimeZoneInput } from "../time-zone.js";
 import { getUserTimeZone } from "../user-timezone.js";
-import { insertUserCalendarRow } from "./calendar.js";
+import {
+  ChatDraftAlreadySaved,
+  DRAFT_MISMATCH,
+  DraftKindMismatch,
+  type DraftSave,
+  insertUserCalendarRow,
+  isUniqueViolation,
+  saveDraftOnce,
+} from "./calendar.js";
 
 /** The most invitees one write takes (the older route's cap, now refused instead of cut). */
 export const MAX_ATTENDEES = 20;
@@ -240,12 +248,64 @@ export interface CreateV2Input {
   allDay: boolean;
 }
 
-/** POST /api/calendar with CALENDAR_V2 fields. Answers the reply itself. */
+/** What a chat card adds to a CALENDAR_V2 create (both absent for a plain composer save). */
+export interface CreateV2Extras {
+  /** The card's id: the save is keyed on (userId, chatDraftId), so it happens once. */
+  draftId: string | null;
+  /** One popup reminder this many minutes before the start. */
+  reminderMinutes: number | undefined;
+}
+
+const NO_EXTRAS: CreateV2Extras = { draftId: null, reminderMinutes: undefined };
+
+/** The create answered the reply itself (a refusal or a failure): no event to key the card on. */
+class V2CreateAnswered extends Error {
+  constructor() {
+    super("calendar v2 create answered the reply");
+  }
+}
+
+/**
+ * POST /api/calendar with CALENDAR_V2 fields. Answers the reply itself.
+ *
+ * With a chat card's `draftId` the whole create runs inside saveDraftOnce,
+ * exactly as the older path: an event already saved for the card is returned
+ * (`duplicate: true`) before any receipt is opened, so pressing Save again
+ * never writes a second event and never sends the invitations again.
+ */
 export async function createEventV2(
   reply: FastifyReply,
   userId: string,
   base: CreateV2Input,
   fields: V2Fields,
+  extras: CreateV2Extras = NO_EXTRAS,
+): Promise<unknown> {
+  const { draftId } = extras;
+  if (!draftId) return createEventV2Once(reply, userId, base, fields, extras);
+  let answer: unknown;
+  let saved: DraftSave;
+  try {
+    saved = await saveDraftOnce(userId, draftId, async () => {
+      answer = await createEventV2Once(reply, userId, base, fields, extras);
+      if (reply.sent) throw new V2CreateAnswered();
+      return answer as CalendarEvent;
+    });
+  } catch (err) {
+    if (err instanceof DraftKindMismatch) return reply.code(400).send(DRAFT_MISMATCH);
+    if (!(err instanceof V2CreateAnswered)) throw err;
+    if (reply.sent) return reply;
+    // A second press waited on a first that was refused: say so, write nothing.
+    return reply.code(409).send({ error: "The first save did not finish; try again" });
+  }
+  return saved.duplicate ? { ...saved.event, duplicate: true } : answer;
+}
+
+async function createEventV2Once(
+  reply: FastifyReply,
+  userId: string,
+  base: CreateV2Input,
+  fields: V2Fields,
+  extras: CreateV2Extras,
 ): Promise<unknown> {
   let emailId: string | null = null;
   let inboxAccount: string | null = null;
@@ -269,7 +329,7 @@ export async function createEventV2(
         .send({ error: "Google Calendar is not connected.", code: "CALENDAR_NOT_CONNECTED" });
     }
     // Not connected, nothing to send, the primary calendar: a local row, as the older path.
-    const event = await insertRow(userId, base, null, null, PRIMARY_CALENDAR_ID);
+    const event = await insertRow(userId, base, null, null, PRIMARY_CALENDAR_ID, extras.draftId);
     return { ...event, ...meta(primaryRef(), target.fallback, false, null) };
   }
 
@@ -285,6 +345,7 @@ export async function createEventV2(
     attendees,
     calendarId: target.ref.calendarId,
     sendUpdates: invite ? "all" : "none",
+    ...(extras.reminderMinutes !== undefined ? { reminderMinutes: extras.reminderMinutes } : {}),
   };
 
   let handle: InviteReceiptHandle | null = null;
@@ -328,16 +389,38 @@ export async function createEventV2(
     });
   }
 
-  const event = await insertRow(
-    userId,
-    base,
-    written.eventId ?? null,
-    {
-      start: storedInstant(written.canonicalStart, base.startTime, base.allDay),
-      end: storedInstant(written.canonicalEnd, base.endTime, base.allDay),
-    },
-    target.ref.calendarId,
-  );
+  let event: CalendarEvent;
+  try {
+    event = await insertRow(
+      userId,
+      base,
+      written.eventId ?? null,
+      {
+        start: storedInstant(written.canonicalStart, base.startTime, base.allDay),
+        end: storedInstant(written.canonicalEnd, base.endTime, base.allDay),
+      },
+      target.ref.calendarId,
+      extras.draftId,
+    );
+  } catch (err) {
+    if (!(err instanceof ChatDraftAlreadySaved)) throw err;
+    // Lost the race for this card to another instance: take back the provider
+    // copy so the calendar holds one event, not two (as the older path).
+    if (written.eventId) {
+      try {
+        await deleteEventInCalendar(session, written.eventId, target.ref.calendarId);
+      } catch (deleteErr) {
+        logDbFailure("[CALENDAR] duplicate draft provider copy not removed", deleteErr, {
+          level: "error",
+          ids: { userId },
+        });
+        captureDbFailure("[CALENDAR] duplicate draft provider copy not removed", deleteErr, {
+          tags: { scope: "calendar.draft.duplicate-provider-copy", userId },
+        });
+      }
+    }
+    throw err;
+  }
   return {
     ...event,
     ...meta(target.ref, target.fallback, invite, handle ? inviteReceiptWire(handle) : null),
@@ -353,15 +436,28 @@ function meta(
   return { calendarRef, calendarFallback, invitesSent, inviteReceipt };
 }
 
-function insertRow(
+async function insertRow(
   userId: string,
   base: CreateV2Input,
   googleId: string | null,
   instants: { start: Date; end: Date } | null,
   calendarId: string,
+  chatDraftId: string | null = null,
 ): Promise<CalendarEvent> {
   // Through the one user-write insert (C1 guard: it states the row's source).
-  return insertUserCalendarRow(userId, base, googleId, instants ?? undefined, calendarId);
+  try {
+    return await insertUserCalendarRow(
+      userId,
+      { ...base, ...(chatDraftId ? { chatDraftId } : {}) },
+      googleId,
+      instants ?? undefined,
+      calendarId,
+    );
+  } catch (err) {
+    // The (userId, chatDraftId) unique index: another instance saved this card first.
+    if (chatDraftId && isUniqueViolation(err)) throw new ChatDraftAlreadySaved();
+    throw err;
+  }
 }
 
 /** What PATCH /:id hands over: the older merged fields plus the CALENDAR_V2 ones. */

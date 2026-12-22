@@ -673,8 +673,29 @@ final class AssistantStore: AssistantCommandHandling {
         prefill.title = draft.title
         prefill.location = draft.location ?? ""
         prefill.attendeesText = (draft.attendees ?? []).joined(separator: ", ")
+        // The card's id and reminder ride along: the API saves the card once
+        // (a second Save returns the first event) and keeps its reminder.
+        prefill.chatDraftId = draft.draftId
+        prefill.reminderMinutes = draft.reminderMinutes
+        calendar.onChatDraftSaved = { [weak self] draftId, eventId in
+            guard let self else { return }
+            self.turns = AssistantStore.markingSaved(self.turns, draftId: draftId, eventId: eventId)
+        }
         model.navigate(to: .calendar)
         calendar.beginDraft(prefill)
+    }
+
+    /// The turns with the card `draftId` marked saved as `eventId`, so it
+    /// reads "Saved" and offers no second Review.
+    nonisolated static func markingSaved(
+        _ turns: [AssistantTurnV2], draftId: String, eventId: String
+    ) -> [AssistantTurnV2] {
+        turns.map { turn in
+            guard turn.eventDraft?.draftId == draftId else { return turn }
+            var marked = turn
+            marked.eventDraft?.savedEventId = eventId
+            return marked
+        }
     }
 
     // MARK: Render seeds (self-check, snapshots)

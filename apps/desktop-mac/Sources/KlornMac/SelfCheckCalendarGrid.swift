@@ -184,6 +184,35 @@ func calendarGridSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
     var backwards = draft
     backwards.end = backwards.start.addingTimeInterval(-60)
     check("an end before the start blocks the save", EventComposerRules.problem(backwards, calendar: cal) == .time)
+    let plainKeys = loud.flatMap { try? JSONSerialization.jsonObject(with: JSONEncoder().encode($0)) } as? [String: Any]
+    check("a composer body without a chat card sends no draftId or reminderMinutes",
+          plainKeys != nil && plainKeys?["draftId"] == nil && plainKeys?["reminderMinutes"] == nil)
+    var fromCard = draft
+    fromCard.chatDraftId = "6f1c2a4e-8b3d-4c5e-9f70-1a2b3c4d5e6f"
+    fromCard.reminderMinutes = 30
+    let cardBody = EventComposerRules.body(fromCard, calendar: cal)
+    let cardKeys = cardBody.flatMap { try? JSONSerialization.jsonObject(with: JSONEncoder().encode($0)) } as? [String: Any]
+    check("a new event from a chat card carries the card's id and reminder",
+          cardKeys?["draftId"] as? String == "6f1c2a4e-8b3d-4c5e-9f70-1a2b3c4d5e6f"
+              && cardKeys?["reminderMinutes"] as? Int == 30)
+    var editingCard = fromCard
+    editingCard.eventId = "ev-1"
+    let editBody = EventComposerRules.body(editingCard, calendar: cal)
+    check("an edit never sends a draftId (on PATCH it would apply an edit card)",
+          editBody?.draftId == nil && editBody?.reminderMinutes == nil)
+    let card = EventDraft(
+        title: "sync", startTime: "2026-12-16T01:00:00Z", endTime: "2026-12-16T02:00:00Z",
+        location: nil, attendees: nil, draftId: "d-1")
+    let chatTurns = [
+        AssistantTurnV2(id: "t1", role: .assistant, text: "", eventDraft: card),
+        AssistantTurnV2(id: "t2", role: .assistant, text: "", eventDraft: EventDraft(
+            title: "other", startTime: "2026-12-17T01:00:00Z", endTime: "2026-12-17T02:00:00Z",
+            location: nil, attendees: nil, draftId: "d-2")),
+    ]
+    let marked = AssistantStore.markingSaved(chatTurns, draftId: "d-1", eventId: "ev-9")
+    check("a card saved from the calendar reads Saved; other cards are untouched",
+          marked[0].eventDraft?.savedEventId == "ev-9" && marked[1].eventDraft?.savedEventId == nil
+              && ChatEventDraftCardView.isSaved(marked[0].eventDraft!))
     check("a timed body carries UTC instants and the zone",
           loud?.startTime == "2026-12-16T01:00:00.000Z" && loud?.endTime == "2026-12-16T02:00:00.000Z"
               && loud?.timeZone == zone.identifier && loud?.calendarRef == .primary)
