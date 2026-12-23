@@ -1,0 +1,111 @@
+/* Services' own colours (ProviderMark.tsx); not theme tokens on purpose. */
+.provider-mark {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--surface-card);
+  box-shadow: inset 0 0 0 1px var(--glass-edge);
+  color: var(--ink-mid);
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 700;
+}
+
+.provider-mark[data-service="GOOGLE"] {
+  background: #ffffff;
+}
+
+/* The darker edge keeps the tile at 3:1 on the light sidebar. */
+.provider-mark[data-service="NAVER"] {
+  background: #03c75a;
+  box-shadow: inset 0 0 0 1px #00803a;
+}
+
+.provider-mark[data-service="KAKAO"] {
+  background: #fee500;
+  box-shadow: none;
+  color: #191919;
+}
+
+.provider-mark[data-service="OUTLOOK"] {
+  background: #0f6cbd;
+  box-shadow: none;
+  color: #ffffff;
+}
+
+.provider-mark[data-service="ICLOUD"] {
+  background: #1f7ae0;
+  box-shadow: none;
+  color: #ffffff;
+}
+
+.provider-mark[data-service="DAUM"] {
+  background: #2f6bff;
+  box-shadow: none;
+  color: #ffffff;
+}
+
+.provider-mark[data-service="YAHOO"] {
+  background: #6001d2;
+  box-shadow: none;
+  color: #ffffff;
+}
+
+.provider-mark[data-service="AOL"] {
+  background: #111111;
+  box-shadow: none;
+  color: #ffffff;
+}
+
+.provider-mark[data-service="FASTMAIL"] {
+  background: #0067b9;
+  box-shadow: none;
+  color: #ffffff;
+}
+
+.provider-mark[data-service="ZOHO"] {
+  background: #d8232a;
+  box-shadow: none;
+  color: #ffffff;
+}
+
+.provider-mark[data-service="ZOHOPRO"] {
+  background: #d8232a;
+  box-shadow: none;
+  color: #ffffff;
+}
+
+.provider-mark[data-service="KLORN"] {
+  background: #111111;
+  box-shadow: none;
+  color: #ffffff;
+}
+
+.pm-g1 {
+  fill: #4285f4;
+}
+
+.pm-g2 {
+  fill: #34a853;
+}
+
+.pm-g3 {
+  fill: #fbbc04;
+}
+
+.pm-g4 {
+  fill: #ea4335;
+}
+
+.pm-g5 {
+  fill: #c5221f;
+}
+
+.pm-n {
+  fill: #ffffff;
+}

@@ -4,7 +4,7 @@ import type { Messages } from "./en";
 export const es: Messages = {
   "app.name": "Klorn",
 
-  "tab.today": "Hoy",
+  "tab.today": "Inicio",
   "tab.mail": "Correo",
   "tab.calendar": "Calendario",
   "tab.files": "Archivos",
@@ -18,7 +18,7 @@ export const es: Messages = {
   "nav.assistantFab": "Preguntar al asistente",
   "nav.accountButton": "Cuentas y ajustes",
 
-  "today.title": "Hoy",
+  "today.title": "Inicio",
   "today.replies.one": "{count} correo necesita respuesta",
   "today.replies.other": "{count} correos necesitan respuesta",
   "today.meetings.one": "{count} reunión",
@@ -968,8 +968,6 @@ export const es: Messages = {
   "sidebar.scope.label": "Vista de la barra lateral",
   "sidebar.scope.me": "Yo",
   "sidebar.scope.team": "Equipo",
-  "sidebar.lanes.title": "Carriles de correo",
-  "sidebar.lanes.row": "{lane}, {unread} sin leer de {total}",
   "sidebar.agenda.title": "Hoy",
   "sidebar.agenda.openCalendar": "Abrir Calendario",
   "sidebar.agenda.now": "Ahora",
@@ -986,7 +984,7 @@ export const es: Messages = {
   "sidebar.retry": "Reintentar",
   "sidebar.accounts.title": "Cuentas",
   "sidebar.accounts.manage": "Añadir o gestionar cuentas",
-  "sidebar.accounts.more": "{count} más",
+  "sidebar.accounts.count": "{count} cuentas",
   "sidebar.accounts.synced": "Sincronizada",
   "sidebar.accounts.syncing": "Sincronizando",
   "sidebar.accounts.reconnect": "Hay que volver a iniciar sesión",
