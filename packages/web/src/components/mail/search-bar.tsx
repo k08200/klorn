@@ -211,7 +211,7 @@ export function MailSearchBar(props: MailSearchBarProps) {
           >
             {row.kind === "ask" ? (
               <>
-                <Icon icon={Icons.assistant} size={16} className="shrink-0 text-accent-deep" />
+                <Icon icon={Icons.assistant} size={16} className="shrink-0 text-nav-assistant" />
                 <span className="truncate">{t("mailV3.search.ask", { query: askText })}</span>
               </>
             ) : (

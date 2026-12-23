@@ -40,21 +40,20 @@ import {
   Search,
   Send,
   Settings,
-  Sparkles,
   Star,
-  Sun,
   Tag,
   Trash,
   Undo2,
   X,
 } from "lucide-react";
+import { AssistantBubble, HomeSolid } from "./glyphs";
 
 export const Icons = {
   // Navigation (sidebar, rail, tab bar)
-  today: Sun,
+  today: HomeSolid,
   mail: Inbox,
   calendar: Calendar,
-  assistant: Sparkles,
+  assistant: AssistantBubble,
   files: Files,
   approvals: BadgeCheck,
   notifications: Bell,

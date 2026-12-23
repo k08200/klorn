@@ -285,7 +285,26 @@
 
 /* Theme-following utilities: `inline` makes each utility read the variable
    at use time, so the .dark swap above applies everywhere. */
+/* Destination icons (components/shell-v3/nav-tone.ts): the glyph's hue only,
+   3:1 or more on the sidebar in both themes (web-sidebar-v3.test.ts). */
+:root {
+  --nav-today: #cc7000;
+  --nav-mail: #2563eb;
+  --nav-calendar: #15803d;
+  --nav-assistant: #7c3aed;
+}
+:root.dark {
+  --nav-today: #fbbf4d;
+  --nav-mail: #7aa2ff;
+  --nav-calendar: #5fd08a;
+  --nav-assistant: #b79bff;
+}
+
 @theme inline {
+  --color-nav-today: var(--nav-today);
+  --color-nav-mail: var(--nav-mail);
+  --color-nav-calendar: var(--nav-calendar);
+  --color-nav-assistant: var(--nav-assistant);
   --color-surface-app: var(--surface-app);
   --color-surface-shell: var(--surface-shell);
   --color-surface-canvas: var(--surface-canvas);

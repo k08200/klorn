@@ -11,6 +11,7 @@ import { ACCOUNT_ROUTES, AccountSheet, userInitials } from "../bottom-tabs";
 import { Icon, Icons } from "../icons";
 import NotificationBell from "../notification-bell";
 import { AssistantToggle } from "./assistant-toggle";
+import { navTone } from "./nav-tone";
 import { NeedsYouBadge } from "./needs-you-badge";
 
 /**
@@ -70,7 +71,7 @@ export default function NavRailV3({ needsYouCount }: { needsYouCount: number | n
                         active ? "bg-selected" : ""
                       }`}
                     >
-                      <Icon icon={Icons[item.icon]} size={20} />
+                      <Icon icon={Icons[item.icon]} size={20} className={navTone(item.icon)} />
                       {item.needsYou && <NeedsYouBadge count={needsYouCount} placement="corner" />}
                     </span>
                     <span

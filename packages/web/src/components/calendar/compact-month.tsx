@@ -140,7 +140,7 @@ export function CompactMonth({
             <h2 className="ml-1 truncate text-role-head text-ink">{monthLabel}</h2>
           </div>
           <Button variant="secondary" size="sm" onClick={onToday}>
-            {t("nav.v2.today")}
+            {t("calendar.v2.today")}
           </Button>
         </div>
         {/* biome-ignore lint/a11y/useSemanticElements: an ARIA grid of day buttons has no native element. */}
@@ -279,7 +279,7 @@ function DayAgenda({
         <h3 className="text-role-label font-semibold text-ink-mid">{label}</h3>
         {isToday && (
           <span className="rounded-chip bg-accent/10 px-1.5 py-0.5 text-role-caption font-semibold text-accent-deep ring-1 ring-inset ring-accent/20">
-            {t("nav.v2.today")}
+            {t("calendar.v2.today")}
           </span>
         )}
       </div>

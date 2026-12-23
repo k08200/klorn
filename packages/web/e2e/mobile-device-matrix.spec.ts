@@ -162,7 +162,7 @@ for (const device of DEVICES) {
         await openShell(page);
         const tabs = page.getByTestId("bottom-tabs");
         const firstLink = tabs.getByRole("link").first();
-        await expect(firstLink).toHaveAccessibleName("Today");
+        await expect(firstLink).toHaveAccessibleName("Home");
 
         const labelWidth = await tabs
           .locator("[data-tab-label]")
