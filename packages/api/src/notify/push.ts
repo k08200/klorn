@@ -61,8 +61,17 @@ const AGENT_PROPOSAL_PUSH_COOLDOWN_HOURS = 6;
 // network errors, which empirically account for the bulk of "user said
 // they didn't get the push" reports during dogfood (see memory:
 // project_eve_dogfood_pain).
-const PUSH_RETRY_DELAYS_MS = [3_000, 9_000]; // total ≤12s — bounded so the
-// caller's tick doesn't stall.
+const PUSH_RETRY_DELAYS_MS = [3_000, 9_000]; // sleeps total ≤12s.
+// Per-request timeout for web-push (ms). A push service that accepts the TCP
+// connection but never answers would otherwise hold the attempt — and its
+// retry loop — open indefinitely. A timeout surfaces as a network error with
+// no statusCode, which shouldRetryPushError treats as transient.
+// Worst case per subscription: 3 attempts × this timeout + the 12s of sleeps
+// above ≈ 42s. This is longer than the old ≤12s bound, which only covered the
+// sleeps: a caller that awaits sendPushNotification waits for its slowest
+// subscription. Subscriptions run in parallel (PUSH_FANOUT_CONCURRENCY), so one
+// stalled endpoint does not serialize the others.
+const WEB_PUSH_TIMEOUT_MS = 10_000;
 
 // Fan-out concurrency: how many of a user's subscriptions we deliver to in
 // parallel. Bounded so a user with many subscriptions during an upstream blip
@@ -519,7 +528,7 @@ async function deliverToSubscription(
         // agent: re-validates the resolved IP at connect time (SSRF / DNS
         // rebinding) — the hostname-string check alone can't catch a public
         // name that resolves to an internal address.
-        { topic, agent: ssrfSafeHttpsAgent },
+        { topic, agent: ssrfSafeHttpsAgent, timeout: WEB_PUSH_TIMEOUT_MS },
       );
       delivered = true;
       if (attempt > 0) {
