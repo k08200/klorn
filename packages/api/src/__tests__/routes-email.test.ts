@@ -6,6 +6,10 @@ vi.mock("../mail/email.js", () => ({
   sendVerificationEmail: vi.fn(),
   sendPasswordResetEmail: vi.fn(),
 }));
+// The IMAP poll behind POST /sync has its own suite (imap-poll-now.test.ts).
+vi.mock("../mail/imap-poll-now.js", () => ({
+  pollImapMailboxesNow: vi.fn(async () => ({ mailboxes: 0, inserted: 0, failure: null })),
+}));
 vi.mock("../mail/gmail.js", () => ({
   getAuthUrl: vi.fn(),
   getLoginAuthUrl: vi.fn(),
@@ -802,6 +806,21 @@ describe("email routes (demo mode)", () => {
     expect(body).not.toHaveProperty("updated");
     // ...but reconcile is still kicked off (fire-and-forget cleanup).
     expect(emailSync.reconcileEmails).toHaveBeenCalledWith("user-1");
+    await app.close();
+  });
+
+  it("counts new IMAP mail in the answer, and polls no mailbox for an ad-hoc search", async () => {
+    const poll = vi.mocked((await import("../mail/imap-poll-now.js")).pollImapMailboxesNow);
+    const app = await buildApp();
+    const sync = (payload: object) =>
+      app.inject({ method: "POST", url: "/api/email/sync", headers: auth(), payload });
+    poll.mockClear();
+    poll.mockResolvedValueOnce({ mailboxes: 0, inserted: 2, failure: null });
+    expect((await sync({})).json()).toMatchObject({ newCount: 2, source: "gmail" });
+    expect(poll).toHaveBeenCalledWith("user-1");
+    poll.mockClear();
+    await sync({ query: "from:sam" });
+    expect(poll).not.toHaveBeenCalled();
     await app.close();
   });
 
