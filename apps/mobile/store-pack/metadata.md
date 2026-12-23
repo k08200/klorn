@@ -18,7 +18,7 @@ Grounded in the repo:
   row on the 404). Add it here only
   the day the landing does.
 - Lanes are exactly PUSH / MEETING / QUEUE / INFO / SILENT
-  (`docs/product-vocabulary.md`). Home is **Today**, the approval list is
+  (`docs/product-vocabulary.md`). Home is **Home** (홈), the approval list is
   **Approvals** (KO tab label "승인"), the record is **Activity** ("활동").
 
 Rules this copy follows: no "only / first / unique / best" claims, no numbers

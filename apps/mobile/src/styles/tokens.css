@@ -236,6 +236,13 @@
      selection and the primary action; a blue-tinted label ink for section
      labels; a hairline blue edge and a soft blue shadow for cards. --accent
      stays the link / text accent tokens.test.ts pins. */
+
+  /* Destination icons, the web's --nav-*: the glyph's hue only. */
+  --nav-today: #cc7000;
+  --nav-mail: #2563eb;
+  --nav-calendar: #15803d;
+  --nav-files: #0e7fb8;
+  --nav-assistant: #7c3aed;
   --accent-deep: #1744c2;
   --accent-deep-ink: #ffffff;
   --ink-label: #3b5272;
@@ -357,6 +364,11 @@
     --state-danger-ink: #fca5a5;
     --source-icloud: #6e6e78;
     --source-imap: #52525b;
+    --nav-today: #fbbf4d;
+    --nav-mail: #7aa2ff;
+    --nav-calendar: #5fd08a;
+    --nav-files: #5cc8f5;
+    --nav-assistant: #b79bff;
     --accent-deep: #a2c3ff;
     --accent-deep-ink: #0a0a0b;
     --ink-label: #bfd0eb;
@@ -457,6 +469,11 @@
   --state-danger-ink: #fca5a5;
   --source-icloud: #6e6e78;
   --source-imap: #52525b;
+  --nav-today: #fbbf4d;
+  --nav-mail: #7aa2ff;
+  --nav-calendar: #5fd08a;
+  --nav-files: #5cc8f5;
+  --nav-assistant: #b79bff;
   --accent-deep: #a2c3ff;
   --accent-deep-ink: #0a0a0b;
   --ink-label: #bfd0eb;

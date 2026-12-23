@@ -4,7 +4,6 @@
  * `label` when an icon is the only content of a control.
  */
 export const ICONS = {
-  home: "M3.5 10.5L12 3.5l8.5 7V20a1 1 0 0 1-1 1H15v-6h-6v6H4.5a1 1 0 0 1-1-1z",
   mail: "M3 6.5A1.5 1.5 0 0 1 4.5 5h15A1.5 1.5 0 0 1 21 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5zM3.5 6.5l8.5 6.5 8.5-6.5",
   calendar:
     "M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5v12a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5zM4 10h16M8.5 3v4M15.5 3v4",
@@ -13,9 +12,6 @@ export const ICONS = {
   spark:
     "M12 3.5l1.8 5.2 5.2 1.8-5.2 1.8L12 17.5l-1.8-5.2-5.2-1.8 5.2-1.8zM18.5 15.5l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z",
   sparkSmall: "M12 3.5l1.8 5.2 5.2 1.8-5.2 1.8L12 17.5l-1.8-5.2-5.2-1.8 5.2-1.8z",
-  // The Assistant (비서): a clipboard with a tick — it drafts, you sign off.
-  assistant:
-    "M9 4.5H7.5A1.5 1.5 0 0 0 6 6v13.5A1.5 1.5 0 0 0 7.5 21h9a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H15M9.5 3h5a.5.5 0 0 1 .5.5V5.5a.5.5 0 0 1-.5.5h-5a.5.5 0 0 1-.5-.5V3.5a.5.5 0 0 1 .5-.5zM9 13.5l2.2 2.2L15.5 11",
   chevronRight: "M9 6l6 6-6 6",
   chevronLeft: "M15 5l-7 7 7 7",
   chevronDown: "M6 9l6 6 6-6",
@@ -54,7 +50,17 @@ export const ICONS = {
   gear: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
 } as const;
 
-export type IconName = keyof typeof ICONS;
+/**
+ * Klorn's own solid glyphs, the web's components/icons/glyphs.ts: Home, a
+ * house; Assistant, a speech bubble with Klorn's K cut out of it.
+ */
+export const SOLID_ICONS = {
+  home: "M10.7 2.6a2 2 0 0 1 2.6 0l7.6 6.5A2.6 2.6 0 0 1 21.8 11v8A2.8 2.8 0 0 1 19 21.8h-3.7V16a1.5 1.5 0 0 0-1.5-1.5h-3.6A1.5 1.5 0 0 0 8.7 16v5.8H5A2.8 2.8 0 0 1 2.2 19v-8c0-.75.33-1.45.9-1.9z",
+  assistant:
+    "M7.5 2.5h9A5.5 5.5 0 0 1 22 8v5.5a5.5 5.5 0 0 1-5.5 5.5h-3.6l-4.3 3.2A1 1 0 0 1 7 21.4V19a5.5 5.5 0 0 1-5-5.5V8a5.5 5.5 0 0 1 5.5-5.5zM8.1 6L10.5 6L10.5 9.38L13.06 6L16.1 6L12.66 10.51L16.1 15.4L13.06 15.4L10.5 11.83L10.5 15.4L8.1 15.4z",
+} as const;
+
+export type IconName = keyof typeof ICONS | keyof typeof SOLID_ICONS;
 
 interface IconProps {
   name: IconName;
@@ -73,13 +79,15 @@ export function Icon({
   className,
   label,
 }: IconProps) {
+  const solid = name in SOLID_ICONS;
   return (
     <svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill={fill}
-      stroke="currentColor"
+      fill={solid ? "currentColor" : fill}
+      fillRule={solid ? "evenodd" : undefined}
+      stroke={solid ? "none" : "currentColor"}
       strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -90,7 +98,7 @@ export function Icon({
       focusable="false"
     >
       {label ? <title>{label}</title> : null}
-      <path d={ICONS[name]} />
+      <path d={{ ...ICONS, ...SOLID_ICONS }[name]} />
     </svg>
   );
 }

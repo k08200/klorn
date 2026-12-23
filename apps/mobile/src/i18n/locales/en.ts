@@ -11,7 +11,7 @@
 export const en = {
   "app.name": "Klorn",
 
-  "tab.today": "Today",
+  "tab.today": "Home",
   "tab.mail": "Mail",
   "tab.calendar": "Calendar",
   "tab.files": "Files",
@@ -25,7 +25,7 @@ export const en = {
   "nav.assistantFab": "Ask the assistant",
   "nav.accountButton": "Accounts and settings",
 
-  "today.title": "Today",
+  "today.title": "Home",
   "today.replies.one": "{count} email needs a reply",
   "today.replies.other": "{count} emails need a reply",
   "today.meetings.one": "{count} meeting",
@@ -964,8 +964,6 @@ export const en = {
   "sidebar.scope.label": "Sidebar view",
   "sidebar.scope.me": "Me",
   "sidebar.scope.team": "Team",
-  "sidebar.lanes.title": "Mail lanes",
-  "sidebar.lanes.row": "{lane}, {unread} unread of {total}",
   "sidebar.agenda.title": "Today",
   "sidebar.agenda.openCalendar": "Open Calendar",
   "sidebar.agenda.now": "Now",
@@ -982,7 +980,7 @@ export const en = {
   "sidebar.retry": "Retry",
   "sidebar.accounts.title": "Accounts",
   "sidebar.accounts.manage": "Add or manage accounts",
-  "sidebar.accounts.more": "{count} more",
+  "sidebar.accounts.count": "{count} accounts",
   "sidebar.accounts.synced": "Synced",
   "sidebar.accounts.syncing": "Syncing",
   "sidebar.accounts.reconnect": "Needs sign-in",

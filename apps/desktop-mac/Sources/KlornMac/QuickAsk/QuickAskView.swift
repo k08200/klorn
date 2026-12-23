@@ -20,9 +20,7 @@ struct QuickAskView: View {
         @Bindable var quick = model.shell.quickAsk
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: Theme.s3) {
-                Image(systemName: "text.bubble")
-                    .font(Theme.Typo.head).foregroundStyle(Theme.textDim)
-                    .accessibilityHidden(true)
+                AssistantMark(side: 20)
                 TextField(L("quickAsk.placeholder"), text: $quick.input)
                     .textFieldStyle(.plain)
                     .font(Theme.Typo.title)

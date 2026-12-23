@@ -82,7 +82,7 @@ for (const theme of ["light", "dark"] as const) {
           device.hinge.orientation === "vertical" ? "book" : "tabletop",
         );
       }
-      await expect(page.getByRole("heading", { name: "오늘", level: 1 })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "홈", level: 1 })).toBeVisible();
       await snap(page, `${SHOTS_DIR}/today-${device.name}-${theme}.png`);
     });
   }
