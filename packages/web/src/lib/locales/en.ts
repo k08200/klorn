@@ -257,7 +257,7 @@ const en: Record<string, string> = {
   "today.mail.loading": "Loading mail",
   "today.customerReplies.title": "Customers to reply to today",
   "today.customerReplies.empty":
-    "No outstanding Gmail customer requests with a detectable deadline due today or earlier.",
+    "No outstanding customer requests with a detectable deadline due today or earlier.",
   "today.customerReplies.error":
     "Couldn't verify all Gmail replies. Some answered requests may still appear.",
   "today.customerReplies.due": "Due today",
@@ -265,6 +265,11 @@ const en: Record<string, string> = {
   "today.customerReplies.older": "Check older customer mail",
   "today.customerReplies.quote.awaitingQuote": "Quote requested, not sent yet",
   "today.customerReplies.quote.unverified": "Couldn't verify whether a quote was sent",
+  "today.customerReplies.done.question": "Replied from another app?",
+  "today.customerReplies.done.mark": "Mark as done",
+  "today.customerReplies.done.error": "Couldn't save that. Try again.",
+  "today.customerReplies.done.closed": "{name}: marked as done.",
+  "today.customerReplies.done.undo": "Undo",
   "today.customerReplies.undated.needsReview": "Deadline needs review",
   "today.customerReplies.undated.set": "Set deadline",
   "today.customerReplies.undated.input": "Deadline date and time",
