@@ -16,7 +16,6 @@ import { ImapAccountStatus } from "./imap-account-status";
 import { isGenericImapVerifyFailure } from "./imap-connect-error";
 import { FirstSyncNote } from "./imap-connect-notes";
 import { isEntitlementRefusal, MailAccountProGate } from "./mail-account-pro-gate";
-import { BetaChip } from "./ui/beta-chip";
 import Button from "./ui/button";
 import ErrorAlert from "./ui/error-alert";
 import { Input } from "./ui/input";
@@ -195,7 +194,6 @@ export function ICloudImapSection({ embedded = false, onChanged }: ICloudImapSec
         <div>
           <h2 className="flex items-center gap-2 text-role-head text-ink">
             {t("imap.icloud.title")}
-            <BetaChip />
           </h2>
           <p className="mt-1 text-role-body text-ink-mid">
             {t("imap.icloud.body", { count: String(TIER_COUNT) })}

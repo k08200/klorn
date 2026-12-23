@@ -3330,7 +3330,6 @@ const zh: Record<string, string> = {
   "statusChip.failed": "失败",
   "statusChip.pending": "等待中",
   // web app design pass, 2026-10-21: English that reached localized screens.
-  "imap.beta": "测试版",
   // Public playground (redesign 2026-10-30). Model ids and prices stay untranslated.
   "playground.brand.section": "体验场",
   "playground.nav.methodology": "评分方式",

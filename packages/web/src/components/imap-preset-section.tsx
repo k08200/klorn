@@ -41,7 +41,6 @@ import { ImapAccountStatus } from "./imap-account-status";
 import { classifyImapConnectFailure, type ImapConnectFailure } from "./imap-connect-error";
 import { FirstSyncNote } from "./imap-connect-notes";
 import { isEntitlementRefusal, MailAccountProGate } from "./mail-account-pro-gate";
-import { BetaChip } from "./ui/beta-chip";
 import Button from "./ui/button";
 import ErrorAlert from "./ui/error-alert";
 import { Input } from "./ui/input";
@@ -220,7 +219,6 @@ function PresetHeader({ preset, accounts }: { preset: ImapPreset; accounts: Pres
           className="flex items-center gap-2 text-role-head text-ink"
         >
           {preset.label}
-          <BetaChip />
         </h2>
         <p className="mt-1 text-role-body text-ink-mid">
           {t("imapPreset.body", { provider: preset.label, count: String(TIER_COUNT) })}
