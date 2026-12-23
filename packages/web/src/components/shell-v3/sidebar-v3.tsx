@@ -13,10 +13,10 @@ import { Icon, Icons } from "../icons";
 import NotificationBell from "../notification-bell";
 import { Kbd } from "../ui/kbd";
 import { AssistantNavItem } from "./assistant-toggle";
+import { navTone } from "./nav-tone";
 import { NeedsYouBadge } from "./needs-you-badge";
 import { SidebarAccountsV3 } from "./sidebar-accounts-v3";
 import { SidebarAgenda } from "./sidebar-agenda";
-import { SidebarLanes } from "./sidebar-lanes";
 import { SidebarProfile } from "./sidebar-profile";
 import { SidebarScopeTabs, useStoredScope } from "./sidebar-scope-tabs";
 import { SidebarTeam } from "./sidebar-team";
@@ -38,15 +38,14 @@ function openPalette() {
  *
  *   [K] Klorn                       🔔
  *   [ Search or ask…          Ctrl K ]
- *   ☀ Today                     [4]   ← the one number badge
+ *   ⌂ Home                      [4]   ← the one number badge
  *   ✉ Mail
  *   ▦ Calendar
  *   ✦ Assistant               Ctrl J   ← opens the right panel
  *   ( Me | Team )                      ← only for a member of an organization
  *   ─ scrolls ──────────────────────
- *   Me:   MAIL LANES  ▬▬▬▬▬▬▬▬  • Push 4 · • Meeting 2 · • Queue 18 · • Info 40
- *         TODAY · Mon, Dec 21   09:30 | Design review   30 min · Google Meet  [Join]
- *         ACCOUNTS  W Work ✓ · N Naver  Needs sign-in
+ *   Me:   TODAY · Mon, Dec 21   09:30 | Design review   30 min · Google Meet  [Join]
+ *         3 accounts ✓ ⌄   ← one row; opens to the accounts
  *   Team: ACME  8 members · 8 of 10 seats   MEMBERS  (you) · owner · …
  *   ─────────────────────────────────
  *   (KY) Kim Y.  Owner · Acme   (••)  ⌄  ← Settings · Plan & usage · Admin* · Help · Sign out
@@ -54,8 +53,8 @@ function openPalette() {
  * The header, search, destinations and profile stay put; only the sections
  * scroll. Assistant is a row that toggles the right panel (not a page); no
  * Approvals / Briefing / Activity rows (Today and the bell), no Admin row
- * (the account menu). The lane, agenda and account counts are information,
- * never badges: needs-you on Today stays the only number badge.
+ * (the account menu). The agenda and account counts are information,
+ * never badges: needs-you on Home stays the only number badge.
  */
 export default function SidebarV3({ needsYouCount }: { needsYouCount: number | null }) {
   const pathname = usePathname();
@@ -120,7 +119,7 @@ export default function SidebarV3({ needsYouCount }: { needsYouCount: number | n
                         : "text-ink-2 hover:bg-hover hover:text-ink"
                     }`}
                   >
-                    <Icon icon={Icons[item.icon]} size={16} />
+                    <Icon icon={Icons[item.icon]} size={16} className={navTone(item.icon)} />
                     <span className="flex-1 truncate">{t(item.labelKey)}</span>
                     {item.needsYou && <NeedsYouBadge count={needsYouCount} />}
                   </Link>
@@ -161,7 +160,6 @@ export default function SidebarV3({ needsYouCount }: { needsYouCount: number | n
             />
           ) : (
             <>
-              <SidebarLanes />
               <SidebarAgenda />
               <SidebarAccountsV3 />
             </>

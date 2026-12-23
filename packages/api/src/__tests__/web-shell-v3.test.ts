@@ -369,7 +369,6 @@ describe("shell v3 strings", () => {
     "lib/palette/sources/ask.ts",
     "components/shell-v3/sidebar-accounts-v3.tsx",
     "components/shell-v3/sidebar-agenda.tsx",
-    "components/shell-v3/sidebar-lanes.tsx",
     "components/shell-v3/sidebar-profile.tsx",
     "components/shell-v3/sidebar-scope-tabs.tsx",
     "components/shell-v3/sidebar-team.tsx",
