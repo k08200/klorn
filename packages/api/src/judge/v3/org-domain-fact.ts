@@ -49,7 +49,8 @@ const MULTI_TENANT_PARENTS: ReadonlySet<string> = new Set([
   "googleusercontent.com",
 ]);
 
-function standsForStrangers(domain: string): boolean {
+/** A domain whose subdomains belong to unrelated people, so it never matches by suffix. */
+export function standsForStrangers(domain: string): boolean {
   return (
     isPublicMailboxDomain(domain) ||
     PUBLIC_EMAIL_DOMAINS.has(domain) ||
