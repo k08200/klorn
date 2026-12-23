@@ -36,8 +36,9 @@ func m34SelfChecks(sourceDir: URL) -> [(String, Bool)] {
     check("every sidebar symbol (plain and selected) exists in SF Symbols",
           NavSection.allCases.allSatisfy { symbolExists($0.icon) && symbolExists($0.selectedIcon) })
     let sidebar = text("NavSidebar.swift")
-    check("the sidebar icons wear the accent and the label's font",
-          sidebar.contains(".foregroundStyle(Theme.accent)")
+    check("the sidebar icons wear their own hue (the accent without one) and the label's font",
+          sidebar.contains(".foregroundStyle(tint)") && sidebar.contains("var tint: Color = Theme.accent")
+              && sidebar.contains("tint: native ? section.nativeTint : Theme.accent")
               && sidebar.contains("Image(systemName: selected ? (selectedIcon ?? icon) : icon)")
               && !sidebar.contains(".font(Theme.Typo.icon)"))
     check("the Settings footer keeps gearshape",
@@ -52,8 +53,9 @@ func m34SelfChecks(sourceDir: URL) -> [(String, Bool)] {
                   (try? String(contentsOf: $0, encoding: .utf8))?.contains("struct AssistantDock") ?? false
               }
               && !shell.contains("AssistantDock()"))
-    check("the assistant toolbar item is labelled, uses text.bubble and its symbol exists",
+    check("the assistant toolbar item is labelled and wears the K bubble; the fallback symbol exists",
           AssistantToolbar.symbol == "text.bubble" && symbolExists(AssistantToolbar.symbol)
+              && text("AssistantPanel.swift").contains("image: AssistantMark.toolbarImage()")
               && L(AssistantToolbar.labelKey) != AssistantToolbar.labelKey)
     let window = text("MainWindow.swift")
     check("the main window gets a toolbar with the assistant item, title visible on the button",

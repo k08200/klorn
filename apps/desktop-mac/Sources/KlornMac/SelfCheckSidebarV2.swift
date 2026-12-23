@@ -1,14 +1,14 @@
 import Foundation
 
 // Self-check for sidebar v2 under the native chrome (shell-ia.md §5.1, the
-// "사이드바 v2" block, 2026-12-21): the lanes without SILENT, the agenda and
-// its Join window, the account cap, the member order and initials, the
+// "사이드바 v2" block, 2026-12-21): the agenda and its Join window, the
+// closed accounts row, the member order and initials, the
 // profile line, the /me and /api/orgs decoding, and source pins. Pure rules
 // and source scans; nothing opens a window or reaches the network.
 
 @MainActor
 func sidebarV2SelfChecks(sourceDir: URL) -> [(String, Bool)] {
-    print("Sidebar v2 (lanes, agenda, Me / Team, profile):")
+    print("Sidebar v2 (agenda, accounts, Me / Team, profile):")
     var results: [(String, Bool)] = []
     func check(_ name: String, _ passed: Bool) { results.append((name, passed)) }
     let files = swiftSources(under: sourceDir)
@@ -17,7 +17,7 @@ func sidebarV2SelfChecks(sourceDir: URL) -> [(String, Bool)] {
             .flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
     }
 
-    sidebarV2LaneChecks(check)
+    sidebarV2ScopeChecks(check)
     sidebarV2AgendaChecks(check)
     sidebarV2AccountChecks(check)
     sidebarV2TeamChecks(check)
@@ -28,26 +28,11 @@ func sidebarV2SelfChecks(sourceDir: URL) -> [(String, Bool)] {
     return results
 }
 
-// MARK: lanes and scope
+// MARK: scope
 
 @MainActor
-private func sidebarV2LaneChecks(_ check: (String, Bool) -> Void) {
+private func sidebarV2ScopeChecks(_ check: (String, Bool) -> Void) {
     let R = SidebarRules.self
-    check("lanes: Push · Meeting · Queue · Info, never SILENT, never a sixth lane",
-          R.lanes == [.push, .meeting, .queue, .info] && !R.lanes.contains(.silent))
-    check("lanes: unknown counts draw no section (never a fake zero)", R.laneRows(nil) == nil)
-    let summary = try? JSONDecoder().decode(FirewallSummary.self, from: Data(
-        #"{"PUSH":4,"MEETING":2,"QUEUE":18,"INFO":40,"SILENT":99,"total":163}"#.utf8))
-    let rows = R.laneRows(summary) ?? []
-    check("lanes: each row's total is Mail's own lane count",
-          rows.map(\.tier) == R.lanes && rows.map(\.total) == [4, 2, 18, 40])
-    check("lanes: the bar splits the four listed lanes only (SILENT's 99 left out)",
-          abs(rows.reduce(0) { $0 + $1.share } - 1) < 0.0001 && abs((rows.last?.share ?? 0) - 40.0 / 64) < 0.0001)
-    let empty = try? JSONDecoder().decode(FirewallSummary.self, from: Data(
-        #"{"PUSH":0,"QUEUE":0,"SILENT":3,"total":3}"#.utf8))
-    check("lanes: an empty inbox lists zeros with an empty bar (v1 server without MEETING/INFO too)",
-          (R.laneRows(empty) ?? []).allSatisfy { $0.total == 0 && $0.share == 0 }
-              && R.laneRows(empty)?.count == 4)
     check("scope: Team only with an organization; a stored Team waits for it",
           R.effectiveScope(stored: "team", hasTeam: true) == .team
               && R.effectiveScope(stored: "team", hasTeam: false) == .me
@@ -136,19 +121,33 @@ private func sidebarV2AgendaChecks(_ check: (String, Bool) -> Void) {
 
 @MainActor
 private func sidebarV2AccountChecks(_ check: (String, Bool) -> Void) {
-    func inbox(_ id: String, reconnect: Bool = false) -> InboxOption {
+    func inbox(_ id: String, _ provider: String = "GOOGLE", reconnect: Bool = false) -> InboxOption {
         InboxOption(
             id: id, email: "\(id)@x.example", kind: "linked", needsReconnect: reconnect,
-            provider: "GOOGLE", purpose: nil)
+            provider: provider, purpose: nil)
     }
-    let six = ["i1", "i2", "i3", "i4"].map { inbox($0) } + [inbox("i5", reconnect: true), inbox("i6", reconnect: true)]
-    let capped = SidebarRules.accounts(six)
-    check("accounts: at most four rows, the ones needing sign-in first, the rest one \"N more\"",
-          SidebarRules.accountsMax == 4 && capped.shown.compactMap(\.id) == ["i5", "i6", "i1", "i2"]
-              && capped.more == 2)
-    let few = SidebarRules.accounts(Array(six.prefix(3)))
-    check("accounts: three accounts show all three, in order, no more row",
-          few.shown.compactMap(\.id) == ["i1", "i2", "i3"] && few.more == 0)
+    let R = SidebarRules.self
+    let healthy = [inbox("a"), inbox("b"), inbox("c", "NAVER"), inbox("d", "DAUM"), inbox("e", "KAKAO")]
+    let all = R.accountsSummary(healthy, selected: "all")
+    check("accounts: closed, several read as a count with one mark per service, at most three",
+          all?.count == 5 && all?.name == nil && all?.needsSignIn == false
+              && all?.marks == ["GOOGLE", "NAVER", "DAUM"] && R.accountMarksMax == 3)
+    let broken = healthy + [inbox("f", "ICLOUD", reconnect: true)]
+    let one = R.accountsSummary(broken, selected: "all")
+    check("accounts: the one that needs sign-in is named, with its mark",
+          one?.name == "f@x.example" && one?.needsSignIn == true && one?.signInIsElsewhere == false
+              && one?.marks == ["ICLOUD"])
+    let picked = R.accountsSummary(broken, selected: "c")
+    check("accounts: the account the window shows is named; sign-in elsewhere is never said of it",
+          picked?.name == "c@x.example" && picked?.marks == ["NAVER"] && picked?.needsSignIn == true
+              && picked?.signInIsElsewhere == true)
+    check("accounts: a single account is named; none draws no row",
+          R.accountsSummary([inbox("a")], selected: "all")?.name == "a@x.example"
+              && R.accountsSummary([], selected: "all") == nil && R.accountsKey == "klorn.sidebar.accounts")
+    check("accounts: services wear their own colours; one we do not know stays neutral",
+          ServiceTile.of("NAVER")?.fill == 0x03C75A && ServiceTile.of("google")?.fill == 0xFFFFFF
+              && ServiceTile.of("KAKAO")?.ink == 0x191919 && ServiceTile.of("IMAP") == nil
+              && ServiceTile.of(nil) == nil)
 }
 
 // MARK: team
@@ -257,10 +256,10 @@ private func sidebarV2DecodeChecks(_ check: (String, Bool) -> Void) {
 @MainActor
 private func sidebarV2StringChecks(_ check: (String, Bool) -> Void, sourceDir: URL) {
     let keys = [
-        "sidebar.v2.scope.a11y", "sidebar.v2.scope.me", "sidebar.v2.scope.team", "sidebar.v2.lanes.title",
+        "sidebar.v2.scope.a11y", "sidebar.v2.scope.me", "sidebar.v2.scope.team",
         "sidebar.v2.agenda.title", "sidebar.v2.agenda.openCalendar", "sidebar.v2.agenda.now",
         "sidebar.v2.agenda.join", "sidebar.v2.agenda.join.a11y", "sidebar.v2.agenda.none", "sidebar.v2.agenda.done",
-        "sidebar.v2.accounts.manage", "sidebar.v2.team.members", "sidebar.v2.team.you", "sidebar.v2.team.owner",
+        "sidebar.v2.accounts.manage", "sidebar.v2.accounts.open", "sidebar.v2.accounts.closed", "sidebar.v2.team.members", "sidebar.v2.team.you", "sidebar.v2.team.owner",
         "sidebar.v2.team.member", "sidebar.v2.team.sharing", "sidebar.v2.team.notSharing", "sidebar.v2.team.invite",
         "sidebar.v2.team.settings", "sidebar.v2.team.privacy", "sidebar.v2.team.error", "sidebar.v2.retry",
         "sidebar.v2.plan.FREE", "sidebar.v2.plan.PRO", "sidebar.v2.plan.TEAM", "sidebar.v2.plan.ENTERPRISE",
@@ -270,7 +269,7 @@ private func sidebarV2StringChecks(_ check: (String, Bool) -> Void, sourceDir: U
           L10n.shipped.allSatisfy { code in keys.allSatisfy { L10n.value($0, language: code)?.isEmpty == false } })
     check("strings: the integer formats render", [
         L("sidebar.v2.agenda.minutes", 30), L("sidebar.v2.agenda.hours", 2), L("sidebar.v2.agenda.hoursMinutes", 1, 30),
-        L("sidebar.v2.agenda.more", 2), L("sidebar.v2.agenda.allDay", 1), L("sidebar.v2.accounts.more", 3),
+        L("sidebar.v2.agenda.more", 2), L("sidebar.v2.agenda.allDay", 1), L("sidebar.v2.accounts.count", 3),
         L("sidebar.v2.team.seats", 8, 10), L("sidebar.v2.team.memberCount", 7), L("sidebar.v2.team.more", 2),
         L("sidebar.v2.profile.teammates", 3),
     ].allSatisfy { $0.contains(where: \.isNumber) && !$0.contains("%") })
@@ -286,6 +285,7 @@ private func sidebarV2StringChecks(_ check: (String, Bool) -> Void, sourceDir: U
 private func sidebarV2SourcePins(_ check: (String, Bool) -> Void, text: (String) -> String) {
     let sidebar = text("NavSidebar.swift")
     let sections = text("SidebarSections.swift")
+    let accounts = text("SidebarAccounts.swift")
     let team = text("SidebarTeam.swift")
     let profile = text("SidebarProfile.swift")
     let org = text("SidebarOrg.swift")
@@ -302,12 +302,10 @@ private func sidebarV2SourcePins(_ check: (String, Bool) -> Void, text: (String)
     check("sidebar: the switch shows only with an organization, and the choice is kept",
           sidebar.contains("if let org {\n            SidebarScopeTabs(")
               && sidebar.contains("@AppStorage(SidebarRules.scopeKey)"))
-    check("sidebar: native accounts are capped, the rest one row to Settings ▸ Accounts",
-          sidebar.contains("SidebarRules.accounts(model.inboxes)")
-              && sidebar.contains("actions.openSettings(.accounts)"))
-    check("lanes: a row opens Mail on its lane; the count is a caption, never a badge",
-          sections.contains("model.go(to: .tier(row.tier))")
-              && sections.contains("Text(row.total.formatted(") && !sections.contains("Capsule()"))
+    check("sidebar: native accounts are one row that opens, closed at first; no lanes block",
+          sidebar.contains("SidebarAccountsSection(actions: actions)")
+              && accounts.contains("private var stored = SidebarRules.accountsClosed")
+              && accounts.contains("actions.openSettings(.accounts)") && !sidebar.contains("SidebarLanesSection"))
     check("labels: small semibold sans, lightly tracked, never monospaced",
           sections.contains(".font(Theme.Typo.captionStrong)") && sections.contains(".tracking(SidebarLayout.tracking(for: title))")
               && !sections.contains(".monospaced)") && !sections.contains("Typo.mono"))
@@ -332,9 +330,9 @@ private func sidebarV2SourcePins(_ check: (String, Bool) -> Void, text: (String)
               && link.components(separatedBy: "Config.webBaseURL").count == 2
               && link.components(separatedBy: "NSWorkspace.shared.open(").count == 2)
     check("the v2 sidebar files are held to the main window's token guard",
-          ["Shell/SidebarSections.swift", "Shell/SidebarTeam.swift", "Shell/SidebarProfile.swift"]
+          ["Shell/SidebarSections.swift", "Shell/SidebarAccounts.swift", "Shell/SidebarTeam.swift", "Shell/SidebarProfile.swift"]
               .allSatisfy(TokenGuard.inScope))
-    let lengths = [sidebar, sections, team, profile, org, text("SidebarRules.swift")]
+    let lengths = [sidebar, sections, accounts, team, profile, org, text("SidebarRules.swift")]
         .map { $0.split(separator: "\n", omittingEmptySubsequences: false).count }
     check("every sidebar v2 file exists and stays under 400 lines", lengths.allSatisfy { $0 > 1 && $0 <= 400 })
 }

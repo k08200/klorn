@@ -79,7 +79,7 @@ extension NavSection {
     /// platform (docs/design/redesign-2026-12/icon-map.md).
     var nativeIcon: String {
         switch self {
-        case .today: "sun.max"
+        case .today: "house.fill"
         case .mail: "tray"
         case .calendar: "calendar"
         case .files: "doc.on.doc"
@@ -87,9 +87,21 @@ extension NavSection {
         }
     }
 
-    /// The selected row's `.fill` variant; `calendar` has none.
+    /// The selected row's `.fill` variant; `calendar` has none, and Home is
+    /// solid in both states.
     var nativeSelectedIcon: String {
-        self == .calendar ? nativeIcon : "\(nativeIcon).fill"
+        self == .calendar || nativeIcon.hasSuffix(".fill") ? nativeIcon : "\(nativeIcon).fill"
+    }
+
+    /// The icon's own hue on the native chrome; the title keeps the text ink.
+    var nativeTint: Color {
+        switch self {
+        case .today: Theme.navHome
+        case .mail: Theme.navMail
+        case .calendar: Theme.navCalendar
+        case .files: Theme.navFiles
+        case .assistant: Theme.navAssistant
+        }
     }
 }
 

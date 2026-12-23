@@ -6,8 +6,8 @@ import SwiftUI
 /// group reports and never switches (FD-2).
 ///
 /// Under the native chrome (sidebar v2, shell-ia §5.1): below the items, a
-/// Me / Team switch for a member of an organization, then Me's mail lanes,
-/// today's agenda and the accounts, or Team's organization and members, and
+/// Me / Team switch for a member of an organization, then Me's agenda for
+/// today and the accounts in one row that opens, or Team's organization and members, and
 /// the profile at the foot instead of the Settings row.
 struct NavSidebar: View {
     @Environment(AppModel.self) private var model
@@ -56,7 +56,7 @@ struct NavSidebar: View {
             NavRowLabel(
                 icon: native ? section.nativeIcon : section.icon,
                 selectedIcon: native ? section.nativeSelectedIcon : section.selectedIcon, title: section.title,
-                count: count(for: section), selected: selected)
+                count: count(for: section), selected: selected, tint: native ? section.nativeTint : Theme.accent)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(section.title)
@@ -64,8 +64,8 @@ struct NavSidebar: View {
     }
 
     /// Mail counts what its lanes can show; Assistant counts what waits on
-    /// the user. Today and Calendar carry no number. Under the native shell
-    /// the ONE number (shell-ia §8.2) is Today's: the server's needsYouCount,
+    /// the user. Home and Calendar carry no number. Under the native shell
+    /// the ONE number (shell-ia §8.2) is Home's: the server's needsYouCount,
     /// and no other row carries a count.
     private func count(for section: NavSection) -> Int? {
         if model.nativeChrome {
@@ -84,7 +84,7 @@ struct NavSidebar: View {
         }
     }
 
-    /// Sidebar v2: Me (lanes, agenda, accounts) or Team (the organization),
+    /// Sidebar v2: Me (agenda, accounts) or Team (the organization),
     /// with the switch only when the user belongs to one.
     @ViewBuilder private var sidebarV2Sections: some View {
         let org = model.shell.org.view
@@ -95,14 +95,8 @@ struct NavSidebar: View {
         if scope == .team, let org {
             SidebarTeamSection(view: org, store: model.shell.org)
         } else {
-            SidebarLanesSection()
             SidebarAgendaSection()
-            SidebarSectionHeader(title: L("nav.accounts")) {
-                SidebarHeaderButton(symbol: "plus", label: L("sidebar.v2.accounts.manage")) {
-                    actions.openSettings(.accounts)
-                }
-            }
-            AccountRows(actions: actions)
+            SidebarAccountsSection(actions: actions)
         }
     }
 
@@ -153,6 +147,7 @@ struct NavRowLabel: View {
     var count: Int? = nil
     let selected: Bool
     var indented = false
+    var tint: Color = Theme.accent
     @State private var hovering = false
     @Environment(\.sidebarPalette) private var palette
 
@@ -160,7 +155,7 @@ struct NavRowLabel: View {
         HStack(spacing: Theme.s2) {
             Image(systemName: selected ? (selectedIcon ?? icon) : icon)
                 .font(Theme.Typo.body)
-                .foregroundStyle(Theme.accent)
+                .foregroundStyle(tint)
                 .frame(width: 20)
                 .accessibilityHidden(true)
             Text(title)
@@ -237,7 +232,7 @@ private struct MailFacetRows: View {
 /// accounts" or one account — and the chrome takes that account's tone.
 /// A single account opens Settings, as before. The health is a word too
 /// (tooltip, VoiceOver, and a visible line when it needs the user).
-private struct AccountRows: View {
+struct AccountRows: View {
     @Environment(AppModel.self) private var model
     let actions: ShellActions
 
@@ -266,18 +261,12 @@ private struct AccountRows: View {
                 .accessibilityLabel(L("nav.accounts.all"))
                 .accessibilityAddTraits(model.selectedInbox == "all" ? .isSelected : [])
             }
-            // Sidebar v2: at most four rows, the ones that need sign-in first.
-            let rows = model.nativeChrome
-                ? SidebarRules.accounts(model.inboxes) : (shown: model.inboxes, more: 0)
-            ForEach(rows.shown) { inbox in
+            ForEach(model.inboxes) { inbox in
                 Button { pick(inbox) } label: { row(inbox) }
                     .buttonStyle(.plain)
                     .help(status(inbox))
                     .accessibilityLabel(a11yLabel(inbox))
                     .accessibilityAddTraits(isSelected(inbox) ? .isSelected : [])
-            }
-            if rows.more > 0 {
-                SidebarCaptionRow(text: L("sidebar.v2.accounts.more", rows.more)) { actions.openSettings(.accounts) }
             }
         }
     }
@@ -300,7 +289,8 @@ private struct AccountRows: View {
         let name = inboxDisplayLabel(email: inbox.email, kind: inbox.kind)
         let beta = MailSourceCatalog.isBeta(inbox.provider) ? ", \(L("common.beta"))" : ""
         let lead = selects ? L("nav.accounts.showOnly.a11y", name) : name
-        return "\(lead)\(beta). \(status(inbox))"
+        let service = model.nativeChrome ? sourceName(provider: inbox.provider) + ", " : ""
+        return "\(service)\(lead)\(beta). \(status(inbox))"
     }
 
     private func status(_ inbox: InboxOption) -> String {
@@ -314,7 +304,8 @@ private struct AccountRows: View {
         return AccountRowLabel(
             title: inboxDisplayLabel(email: inbox.email, kind: inbox.kind),
             detail: inbox.needsReconnect ? L("nav.accounts.needsReconnect") : nil,
-            dot: AnyShapeStyle(color ?? palette.inkDim), selected: isSelected(inbox))
+            dot: AnyShapeStyle(color ?? palette.inkDim), selected: isSelected(inbox),
+            mark: model.nativeChrome ? ProviderMark(provider: inbox.provider) : nil)
     }
 }
 
@@ -325,14 +316,18 @@ private struct AccountRowLabel: View {
     let detail: String?
     let dot: AnyShapeStyle
     let selected: Bool
+    /// The service's own mark, in the dot's place on the native chrome.
+    var mark: ProviderMark? = nil
     @State private var hovering = false
     @Environment(\.sidebarPalette) private var palette
 
     var body: some View {
         HStack(spacing: Theme.s2) {
-            Circle().fill(dot).frame(width: 10, height: 10)
-                .frame(width: 20)
-                .accessibilityHidden(true)
+            Group {
+                if let mark { mark } else { Circle().fill(dot).frame(width: 10, height: 10) }
+            }
+            .frame(width: 20)
+            .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
                     .font(Theme.Typo.sidebarRow.weight(selected ? .semibold : .regular))

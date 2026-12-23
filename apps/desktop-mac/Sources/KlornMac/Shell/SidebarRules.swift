@@ -1,11 +1,11 @@
 import Foundation
 
 // Sidebar v2 (shell-ia.md §5.1 "사이드바 v2", 2026-12-21), the pure half:
-// the Me / Team switch, the mail lanes, today's agenda, the account cap,
+// the Me / Team switch, today's agenda, the closed accounts row,
 // the team's member order and initials, and the profile line. The same
 // rules as the web's packages/web/src/lib/sidebar-v3.ts, pinned by
 // `SelfCheckSidebarV2.swift`. The views live in SidebarSections.swift,
-// SidebarTeam.swift and SidebarProfile.swift; native chrome only.
+// SidebarAccounts.swift, SidebarTeam.swift and SidebarProfile.swift; native chrome only.
 
 /// What the sidebar's lower half shows. `team` exists only for a member of
 /// an organization (Klorn Teams); everyone else has `me` alone and no switch.
@@ -27,30 +27,6 @@ enum SidebarRules {
     /// for when the organization answers.
     static func effectiveScope(stored: String?, hasTeam: Bool) -> SidebarScope {
         hasTeam && stored == SidebarScope.team.rawValue ? .team : .me
-    }
-
-    // MARK: Mail lanes
-
-    /// The lanes the sidebar lists, in Mail's order. SILENT is recorded,
-    /// never rendered, so it is no row here; there is no sixth lane.
-    static let lanes: [Tier] = [.push, .meeting, .queue, .info]
-
-    struct LaneRow: Equatable, Sendable {
-        let tier: Tier
-        /// The lane's open count, the figure Mail's own lane control shows.
-        let total: Int
-        /// Share of the listed lanes' mail, 0–1, for the stacked bar.
-        let share: Double
-    }
-
-    /// The lane rows, or nil while the counts are unknown (never a fake zero).
-    static func laneRows(_ summary: FirewallSummary?) -> [LaneRow]? {
-        guard let summary else { return nil }
-        let totals = lanes.map { (tier: $0, total: max(0, summary.count(for: $0))) }
-        let sum = totals.reduce(0) { $0 + $1.total }
-        return totals.map { entry in
-            LaneRow(tier: entry.tier, total: entry.total, share: sum > 0 ? Double(entry.total) / Double(sum) : 0)
-        }
     }
 
     // MARK: Today's agenda
@@ -163,15 +139,43 @@ enum SidebarRules {
 
     // MARK: Accounts
 
-    /// At most this many account rows; the rest are one "N more" row.
-    static let accountsMax = 4
+    /// The UserDefaults key and values of the accounts row's open / closed
+    /// choice (the web keeps the same in localStorage).
+    static let accountsKey = "klorn.sidebar.accounts"
+    static let accountsOpen = "open"
+    static let accountsClosed = "closed"
+    /// At most this many marks on the closed row.
+    static let accountMarksMax = 3
 
-    /// The account rows to draw: an account that needs sign-in always shows,
-    /// whatever its place, then the rest in the server's order.
-    static func accounts(_ inboxes: [InboxOption], max: Int = accountsMax) -> (shown: [InboxOption], more: Int) {
-        let ordered = inboxes.filter(\.needsReconnect) + inboxes.filter { !$0.needsReconnect }
-        let shown = Array(ordered.prefix(max))
-        return (shown, inboxes.count - shown.count)
+    /// What the closed accounts row says.
+    struct AccountsSummary: Equatable, Sendable {
+        let count: Int
+        /// The one account the row is about: the one the window shows, else
+        /// the only one that needs sign-in, else the only account. nil = several.
+        let name: String?
+        let needsSignIn: Bool
+        /// The account that needs sign-in is another one than `name`.
+        let signInIsElsewhere: Bool
+        /// One provider per service, so the same mark is not drawn twice.
+        let marks: [String]
+    }
+
+    /// nil with no account. `selected` is `AppModel.selectedInbox`.
+    static func accountsSummary(_ inboxes: [InboxOption], selected: String) -> AccountsSummary? {
+        guard !inboxes.isEmpty else { return nil }
+        let broken = inboxes.filter(\.needsReconnect)
+        let picked = inboxes.count > 1 ? inboxes.filter { $0.selectionValue == selected } : []
+        let about = !picked.isEmpty ? picked : !broken.isEmpty ? broken : inboxes
+        var marks: [String] = []
+        for provider in about.map({ $0.provider?.uppercased() ?? "" }) where !marks.contains(provider) {
+            marks.append(provider)
+        }
+        return AccountsSummary(
+            count: inboxes.count,
+            name: about.count == 1 ? about.first.map { inboxDisplayLabel(email: $0.email, kind: $0.kind) } : nil,
+            needsSignIn: !broken.isEmpty,
+            signInIsElsewhere: !broken.isEmpty && !about.contains(where: \.needsReconnect),
+            marks: Array(marks.prefix(accountMarksMax)))
     }
 
     // MARK: Team

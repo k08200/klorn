@@ -18,7 +18,7 @@ app (the classification engine in `@klorn/api` stays the moat, served to every s
 
 ## What it looks like
 
-- **Main window** — Today · Mail · Calendar · Assistant (Files when the
+- **Main window** — Home · Mail · Calendar · Assistant (Files when the
   server has a drive) with the connected accounts in the sidebar. See
   *Standard main window* below.
 - **Dock icon, always** — the activation policy is always `.regular`
