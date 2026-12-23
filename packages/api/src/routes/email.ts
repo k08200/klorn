@@ -47,7 +47,7 @@ import {
 } from "../judge/email-lanes.js";
 import { resolveTierReason } from "../judge/tier-reason-strings.js";
 import { isTier } from "../judge/tiers.js";
-import { TODAY_WINDOW, todayPushCutoff } from "../judge/today-push-window.js";
+import { TODAY_WINDOW, todayPushCutoff, todayQueueCutoff } from "../judge/today-push-window.js";
 import { noteEmailOutcome } from "../judge/user-outcome.js";
 import { isDueHorizonOpenTo } from "../judge/v3/due-source.js";
 import { isJudgeV3PolicyEnabled } from "../judge/v3/flags.js";
@@ -744,7 +744,7 @@ const listEmailsQuerySchema = {
     // Opt-in: one row per thread (its newest message in the view). Honoured
     // only together with a lane (`tier`, ALL included); ignored otherwise.
     threads: { type: "string", enum: ["0", "1", "false", "true"] },
-    // Opt-in, lane views only: Today's PUSH block window (today-push-window.ts).
+    // Opt-in, lane views only: Today's PUSH and QUEUE block windows (today-push-window.ts).
     // Only Today sends it; Mail's lane lists never do.
     // "held" (QUEUE only, users under the v3 policy): Today's "Held back"
     // group, mail the daily interrupt budget held today (v3/held-today.ts).
@@ -876,7 +876,7 @@ export async function emailRoutes(app: FastifyInstance) {
           // counts threads. Without a lane it is ignored (the list as before).
           threads?: string;
           // OPT-IN ("today"), lane views only: mail received inside Today's
-          // PUSH window. Narrows rows and `total` alike, so Today's header
+          // window (QUEUE's is longer and leaves out aged-out mail). Narrows rows and `total` alike, so Today's header
           // count and block agree. "held": Today's "Held back" group (QUEUE,
           // v3 policy only). Absent = every lane view as before.
           window?: string;
@@ -900,8 +900,10 @@ export async function emailRoutes(app: FastifyInstance) {
           .code(400)
           .send({ error: "window can only narrow a lane (tier) view." } as never);
       }
-      const receivedSince = window === TODAY_WINDOW ? todayPushCutoff(new Date()) : undefined;
       const laneOnly = lane && lane !== "ALL" ? lane : null;
+      const todayQueue = window === TODAY_WINDOW && laneOnly === "QUEUE";
+      const windowCutoff = todayQueue ? todayQueueCutoff : todayPushCutoff;
+      const receivedSince = window === TODAY_WINDOW ? windowCutoff(new Date()) : undefined;
       // Attention engine v3, for a user under the policy only: the QUEUE lane in
       // ranked order, a v3 block per mail, and Today's fields. Everyone else gets
       // today's order and shape.
@@ -1061,6 +1063,7 @@ export async function emailRoutes(app: FastifyInstance) {
           search,
           hideHandled: hideHandledRows,
           receivedSince,
+          hideAgedOut: todayQueue,
           heldSince,
           rankedAt,
           dueSortedAt,
@@ -1088,6 +1091,7 @@ export async function emailRoutes(app: FastifyInstance) {
           search,
           hideHandled: hideHandledRows,
           receivedSince,
+          hideAgedOut: todayQueue,
           heldSince,
           rankedAt,
           dueSortedAt,
@@ -1272,7 +1276,8 @@ export async function emailRoutes(app: FastifyInstance) {
         rankedAt,
         dueAt: dueSortedAt,
         rankFrom: laneOnly === "QUEUE" ? (pageNum - 1) * pageSize + 1 : null,
-        today: window === TODAY_WINDOW,
+        // Today's own fields ride the PUSH read; the QUEUE block has no use for them.
+        today: window === TODAY_WINDOW && !todayQueue,
       });
       timing.mark("v3");
       timing.finish(reply);
