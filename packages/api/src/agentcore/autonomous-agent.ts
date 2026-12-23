@@ -72,6 +72,7 @@ import {
 } from "./agent-proposal-dedup.js";
 import { notifyRepeatsUrgentMail } from "./agent-urgent-overlap.js";
 import { proposalPushContent } from "./proposal-push-target.js";
+import { NOT_SUPERSEDED } from "./superseded-proposal.js";
 import { ALL_TOOLS, executeToolCall, isToolAllowedForPlan } from "./tool-executor.js";
 
 const MAX_TOOL_CALLS = AGENT_MAX_TOOLS_PER_LOOP;
@@ -188,7 +189,7 @@ async function getAgentFeedback(userId: string): Promise<string> {
 async function getProposalHistory(userId: string): Promise<string> {
   try {
     const recentActions = await db.pendingAction.findMany({
-      where: { userId },
+      where: { userId, ...NOT_SUPERSEDED },
       orderBy: { createdAt: "desc" },
       take: 10,
     });

@@ -134,6 +134,14 @@ describe("connectedAccounts", () => {
     });
     expect(dead[0].health).toBe("reconnect");
   });
+
+  it("reads as synced on a page load once a sync has completed", () => {
+    const [primary] = connectedAccounts([inbox({ lastSyncedAt: "2026-12-22T00:00:00.000Z" })], {
+      googleConnected: true,
+      primarySyncing: true,
+    });
+    expect(primary.health).toBe("synced");
+  });
 });
 
 describe("laneBlock", () => {

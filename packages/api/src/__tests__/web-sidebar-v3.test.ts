@@ -13,6 +13,11 @@ import {
   meetingProviderName,
 } from "../../../web/src/app/calendar/agenda-model";
 import {
+  getOpenMailLane,
+  setOpenMailLane,
+  subscribeOpenMailLane,
+} from "../../../web/src/app/email/_v2/open-lane";
+import {
   durationParts,
   effectiveScope,
   initialsOf,
@@ -277,6 +282,43 @@ describe("accounts", () => {
     expect(
       sidebarAccounts(inboxes, { googleConnected: true, primarySyncing: true })[0].health,
     ).toBe("syncing");
+  });
+
+  it("does not call an account that has synced before syncing on a page load", () => {
+    const loading = { googleConnected: true, primarySyncing: true };
+    const synced = inbox({ lastSyncedAt: "2026-12-22T00:00:00.000Z" });
+    expect(sidebarAccounts([synced], loading)[0].health).toBe("synced");
+    expect(sidebarAccounts([inbox({ lastSyncedAt: null })], loading)[0].health).toBe("syncing");
+  });
+
+  it("gives a truncated account name its full text as a tooltip", () => {
+    expect(read("components/shell-v3/sidebar-accounts-v3.tsx")).toContain("title={account.name}");
+  });
+});
+
+describe("the lane Mail is open on", () => {
+  it("is published to subscribers, once per change, and cleared when Mail closes", () => {
+    const seen: (string | null)[] = [];
+    const stop = subscribeOpenMailLane(() => seen.push(getOpenMailLane()));
+    expect(getOpenMailLane()).toBeNull();
+    for (const lane of [...SIDEBAR_LANES, "INFO", null] as const) setOpenMailLane(lane);
+    stop();
+    setOpenMailLane("PUSH");
+    expect(seen).toEqual([...SIDEBAR_LANES, null]);
+    setOpenMailLane(null);
+  });
+
+  it("is what Mail's view says, and no lane while threads mix them", () => {
+    const view = read("app/email/_v2/use-view-state.ts");
+    expect(view).toContain('const openLane = filter === "threads" ? null : lane;');
+    expect(view).toContain("return () => setOpenMailLane(null);");
+  });
+
+  it("marks its row for the eye and for a screen reader, by one rule for every lane", () => {
+    const lanes = read("components/shell-v3/sidebar-lanes.tsx");
+    expect(lanes).toContain("const open = row.lane === openLane;");
+    expect(lanes).toContain('aria-current={open ? "page" : undefined}');
+    expect(lanes).toContain("className={open ? SIDEBAR_ROW_SELECTED : SIDEBAR_ROW}");
   });
 });
 

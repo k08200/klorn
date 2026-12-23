@@ -307,6 +307,11 @@ export interface InboxOption {
    * Optional on the wire: an older server sends none.
    */
   label?: string | null;
+  /**
+   * ISO time of the last completed sync; null when none has completed yet.
+   * Optional on the wire: an older server sends none.
+   */
+  lastSyncedAt?: string | null;
 }
 
 /** `PATCH /api/email/inboxes/label` body (MAIL_V3). "" / null clears the label. */
