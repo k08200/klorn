@@ -4,7 +4,7 @@ import type { Messages } from "./en";
 export const ja: Messages = {
   "app.name": "Klorn",
 
-  "tab.today": "今日",
+  "tab.today": "ホーム",
   "tab.mail": "メール",
   "tab.calendar": "カレンダー",
   "tab.files": "ファイル",
@@ -18,7 +18,7 @@ export const ja: Messages = {
   "nav.assistantFab": "アシスタントに聞く",
   "nav.accountButton": "アカウントと設定",
 
-  "today.title": "今日",
+  "today.title": "ホーム",
   "today.replies.one": "返信が必要なメール {count} 件",
   "today.replies.other": "返信が必要なメール {count} 件",
   "today.meetings.one": "会議 {count} 件",
@@ -959,8 +959,6 @@ export const ja: Messages = {
   "sidebar.scope.label": "サイドバーの表示",
   "sidebar.scope.me": "自分",
   "sidebar.scope.team": "チーム",
-  "sidebar.lanes.title": "メールのレーン",
-  "sidebar.lanes.row": "{lane}、全 {total} 件中 未読 {unread} 件",
   "sidebar.agenda.title": "今日",
   "sidebar.agenda.openCalendar": "カレンダーを開く",
   "sidebar.agenda.now": "進行中",
@@ -977,7 +975,7 @@ export const ja: Messages = {
   "sidebar.retry": "再試行",
   "sidebar.accounts.title": "アカウント",
   "sidebar.accounts.manage": "アカウントを追加・管理",
-  "sidebar.accounts.more": "あと {count} 件",
+  "sidebar.accounts.count": "アカウント {count} 件",
   "sidebar.accounts.synced": "同期済み",
   "sidebar.accounts.syncing": "同期中",
   "sidebar.accounts.reconnect": "再ログインが必要",

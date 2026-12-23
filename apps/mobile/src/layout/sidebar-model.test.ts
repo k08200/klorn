@@ -1,21 +1,20 @@
-import type { EmailLaneCounts, InboxOption } from "@klorn/contract";
+import type { InboxOption } from "@klorn/contract";
 import { describe, expect, it } from "vitest";
 import { initialsOf } from "../screens/today/model";
 import {
   accountName,
+  accountsSummary,
   durationParts,
   effectiveScope,
   orderMembers,
   orgCaption,
   profileSubtitle,
-  SIDEBAR_LANES,
   type SidebarEventInput,
   type SidebarMemberInput,
   safeColor,
   scopeForKey,
   sidebarAccounts,
   sidebarAgenda,
-  sidebarLanes,
   sidebarMembers,
   teammateStack,
 } from "./sidebar-model";
@@ -52,41 +51,6 @@ describe("Me / Team scope", () => {
     expect(scopeForKey("team", "Home")).toBe("me");
     expect(scopeForKey("me", "End")).toBe("team");
     expect(scopeForKey("me", "Enter")).toBeNull();
-  });
-});
-
-describe("mail lanes", () => {
-  const counts: EmailLaneCounts = {
-    PUSH: { total: 4, unread: 2, threads: 4 },
-    MEETING: { total: 2, unread: 0, threads: 2 },
-    QUEUE: { total: 14, unread: 9, threads: 12 },
-    INFO: { total: 20, unread: 1, threads: 20 },
-    SILENT: { total: 300, unread: 300, threads: 300 },
-  } as EmailLaneCounts;
-
-  it("lists PUSH, MEETING, QUEUE, INFO and never SILENT", () => {
-    expect(SIDEBAR_LANES).toEqual(["PUSH", "MEETING", "QUEUE", "INFO"]);
-    const rows = sidebarLanes(counts);
-    expect(rows?.map((r) => r.lane)).toEqual(["PUSH", "MEETING", "QUEUE", "INFO"]);
-    expect(rows?.map((r) => r.total)).toEqual([4, 2, 14, 20]);
-  });
-
-  it("shares are of the four listed lanes only (SILENT never weighs in)", () => {
-    const rows = sidebarLanes(counts) ?? [];
-    expect(rows.reduce((sum, r) => sum + r.share, 0)).toBeCloseTo(100);
-    expect(rows[0]?.share).toBeCloseTo(10);
-  });
-
-  it("is null while unknown and zero shares on an empty mailbox", () => {
-    expect(sidebarLanes(null)).toBeNull();
-    expect(sidebarLanes(undefined)).toBeNull();
-    const zero = sidebarLanes({ PUSH: { total: 0, unread: 0, threads: 0 } });
-    expect(zero?.map((r) => [r.total, r.share])).toEqual([
-      [0, 0],
-      [0, 0],
-      [0, 0],
-      [0, 0],
-    ]);
   });
 });
 
@@ -179,33 +143,36 @@ describe("accounts", () => {
     ...over,
   });
 
-  it("shows at most four, an account needing sign-in first", () => {
-    const inboxes = [
+  it("closes to one row: a count, or the one account that needs sign-in", () => {
+    const state = { googleConnected: true, primarySyncing: false };
+    const five = [
       inbox({ id: null, kind: "primary", email: "me@gmail.example" }),
       inbox({ id: "a", email: "a@example.com" }),
-      inbox({ id: "b", email: "b@example.com" }),
-      inbox({ id: "c", email: "c@example.com" }),
-      inbox({ id: "d", email: "d@naver.example", provider: "NAVER", needsReconnect: true }),
-      inbox({ id: "e", email: "e@example.com" }),
+      inbox({ id: "b", email: "b@daum.example", provider: "DAUM" }),
+      inbox({ id: "c", email: "c@kakao.example", provider: "KAKAO" }),
+      inbox({ id: "d", email: "d@naver.example", provider: "NAVER" }),
     ];
-    const { rows, more } = sidebarAccounts(inboxes, {
-      googleConnected: true,
-      primarySyncing: false,
-    });
-    expect(rows.map((r) => r.key)).toEqual(["d", "primary-0", "a", "b"]);
-    expect(rows[0]?.health).toBe("reconnect");
-    expect(more).toBe(2);
+    const healthy = accountsSummary(sidebarAccounts(five, state));
+    expect(healthy).toMatchObject({ health: "synced", name: null });
+    // One mark per service, at most three.
+    expect(healthy?.marks.map((a) => a.key)).toEqual(["primary-0", "b", "c"]);
+    const broken = five.map((i) => (i.id === "d" ? { ...i, needsReconnect: true } : i));
+    const summary = accountsSummary(sidebarAccounts(broken, state));
+    expect(summary).toMatchObject({ health: "reconnect", name: "d@naver.example" });
+    expect(summary?.marks.map((a) => a.key)).toEqual(["d"]);
+    expect(accountsSummary(sidebarAccounts(five, { ...state, primarySyncing: true }))?.health).toBe(
+      "syncing",
+    );
+    expect(accountsSummary([])).toBeNull();
   });
 
   it("drops the primary row without a Google grant and marks a syncing primary", () => {
     const inboxes = [inbox({ id: null, kind: "primary" }), inbox({ id: "a" })];
     expect(
-      sidebarAccounts(inboxes, { googleConnected: false, primarySyncing: false }).rows.map(
-        (r) => r.key,
-      ),
+      sidebarAccounts(inboxes, { googleConnected: false, primarySyncing: false }).map((r) => r.key),
     ).toEqual(["a"]);
     expect(
-      sidebarAccounts(inboxes, { googleConnected: true, primarySyncing: true }).rows.map(
+      sidebarAccounts(inboxes, { googleConnected: true, primarySyncing: true }).map(
         (r) => r.health,
       ),
     ).toEqual(["syncing", "synced"]);

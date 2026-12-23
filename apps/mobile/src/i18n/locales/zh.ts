@@ -4,7 +4,7 @@ import type { Messages } from "./en";
 export const zh: Messages = {
   "app.name": "Klorn",
 
-  "tab.today": "今天",
+  "tab.today": "首页",
   "tab.mail": "邮件",
   "tab.calendar": "日历",
   "tab.files": "文件",
@@ -18,7 +18,7 @@ export const zh: Messages = {
   "nav.assistantFab": "问问助手",
   "nav.accountButton": "账户与设置",
 
-  "today.title": "今天",
+  "today.title": "首页",
   "today.replies.one": "{count} 封邮件需要回复",
   "today.replies.other": "{count} 封邮件需要回复",
   "today.meetings.one": "{count} 个会议",
@@ -922,8 +922,6 @@ export const zh: Messages = {
   "sidebar.scope.label": "侧边栏视图",
   "sidebar.scope.me": "我",
   "sidebar.scope.team": "团队",
-  "sidebar.lanes.title": "邮件通道",
-  "sidebar.lanes.row": "{lane}，共 {total} 封，{unread} 封未读",
   "sidebar.agenda.title": "今天",
   "sidebar.agenda.openCalendar": "打开日历",
   "sidebar.agenda.now": "进行中",
@@ -940,7 +938,7 @@ export const zh: Messages = {
   "sidebar.retry": "重试",
   "sidebar.accounts.title": "账户",
   "sidebar.accounts.manage": "添加或管理账户",
-  "sidebar.accounts.more": "还有 {count} 个",
+  "sidebar.accounts.count": "{count} 个账户",
   "sidebar.accounts.synced": "已同步",
   "sidebar.accounts.syncing": "同步中",
   "sidebar.accounts.reconnect": "需要重新登录",
