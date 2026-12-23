@@ -47,8 +47,7 @@ struct AssistantPanelV2: View {
 
     private var header: some View {
         HStack(spacing: Theme.s1) {
-            Image(systemName: AssistantToolbar.symbol).font(Theme.Typo.caption).foregroundStyle(Theme.accent)
-                .accessibilityHidden(true)
+            AssistantMark()
             Text(verbatim: store.conversationTitle ?? L("section.assistant"))
                 .font(Theme.Typo.head).foregroundStyle(Theme.todayInk1)
                 .lineLimit(1).truncationMode(.tail)

@@ -19,7 +19,10 @@ const TAB_SIZED = new Set([
 ]);
 
 /** Text that is artwork: aria-hidden glyphs whose words are said beside them. */
-const ARTWORK = new Set(["screens/files/files.css .file-tile"]);
+const ARTWORK = new Set([
+  "screens/files/files.css .file-tile",
+  "ui/provider-mark.css .provider-mark",
+]);
 
 function cssFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

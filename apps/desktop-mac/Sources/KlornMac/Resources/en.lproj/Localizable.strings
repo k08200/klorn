@@ -124,7 +124,7 @@
 "prefs.banners.denied" = "macOS is blocking Klorn's notifications. Allow them in System Settings ▸ Notifications.";
 "prefs.banners.openSystemSettings" = "Open System Settings";
 "prefs.dockBadge" = "Show Needs-you-now count";
-"prefs.dockBadge.detail" = "The number of urgent emails waiting in Today. Quiet hours don't hide it: it makes no sound and shows no banner.";
+"prefs.dockBadge.detail" = "The number of urgent emails waiting in Home. Quiet hours don't hide it: it makes no sound and shows no banner.";
 "loginPrompt.title" = "Keep Klorn running in the background?";
 "loginPrompt.body" = "Klorn can only alert you about urgent mail while it's running. Open it when you log in so you don't miss anything after a restart.";
 "loginPrompt.notNow" = "Not now";
@@ -735,7 +735,7 @@
 "deviceCalendars.error.generic" = "Couldn't upload a calendar. Klorn will try again.";
 
 /* Main window: five-item navigation and Today (M4b) */
-"nav.today" = "Today";
+"nav.today" = "Home";
 "nav.calendar" = "Calendar";
 "nav.assistant" = "Assistant";
 "nav.accounts" = "Accounts";
@@ -1396,7 +1396,7 @@
 "dock.upNext" = "Up next: %@";
 "dock.join" = "Join";
 "dock.askKlorn" = "Ask Klorn…";
-"dock.today.count" = "Today (%d need you)";
+"dock.today.count" = "Home (%d need you)";
 "prefs.shortcuts.all" = "All keyboard shortcuts";
 "prefs.quickAsk" = "Quick Ask with the global shortcut";
 "prefs.quickAsk.detail" = "%@ opens a small Ask Klorn window over any app. Off: it brings Klorn forward.";
@@ -1425,7 +1425,6 @@
 "sidebar.v2.scope.a11y" = "Sidebar view";
 "sidebar.v2.scope.me" = "Me";
 "sidebar.v2.scope.team" = "Team";
-"sidebar.v2.lanes.title" = "Mail lanes";
 "sidebar.v2.agenda.title" = "Today";
 "sidebar.v2.agenda.openCalendar" = "Open Calendar";
 "sidebar.v2.agenda.now" = "Now";
@@ -1439,7 +1438,9 @@
 "sidebar.v2.agenda.more" = "%d more today";
 "sidebar.v2.agenda.allDay" = "%d all-day";
 "sidebar.v2.accounts.manage" = "Add or manage accounts";
-"sidebar.v2.accounts.more" = "%d more";
+"sidebar.v2.accounts.count" = "%d accounts";
+"sidebar.v2.accounts.open" = "Expanded";
+"sidebar.v2.accounts.closed" = "Collapsed";
 "sidebar.v2.team.members" = "Members";
 "sidebar.v2.team.seats" = "%1$d of %2$d seats";
 "sidebar.v2.team.memberCount" = "%d members";

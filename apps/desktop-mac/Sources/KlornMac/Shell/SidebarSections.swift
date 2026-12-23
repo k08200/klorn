@@ -2,19 +2,16 @@ import AppKit
 import SwiftUI
 
 // Sidebar v2 (shell-ia.md §5.1, 2026-12-21) under the native chrome: the
-// Me / Team switch, the section labels, the mail lanes and today's agenda.
+// Me / Team switch, the section labels and today's agenda.
 // The rules are `SidebarRules`; the Team view is SidebarTeam.swift and the
 // foot SidebarProfile.swift. The counts here are information, never badges:
-// Today's needs-you stays the only number badge (shell-ia §8.2).
+// Home's needs-you stays the only number badge (shell-ia §8.2).
 
 /// Sidebar v2's measures. Spacing and radii come from Theme; these are the
 /// few sizes the sections add (the web's sidebar-section.tsx).
 enum SidebarLayout {
     /// The section labels' light tracking (Latin only, see `tracking(for:)`).
     static let headerTracking: CGFloat = 0.6
-    static let laneBarHeight: CGFloat = 6
-    static let laneBarGap: CGFloat = 2
-    static let dot: CGFloat = 8
     static let timeColumn: CGFloat = 40
     static let accentBar: CGFloat = 2
     static let joinHeight: CGFloat = 22
@@ -173,90 +170,6 @@ struct SidebarScopeTabs: View {
         .buttonStyle(.plain)
         .accessibilityLabel(item == .team ? item.title + ": " + teamName : item.title)
         .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-}
-
-// MARK: Mail lanes
-
-/// Mail by lane: a thin stacked bar of how the open mail splits across
-/// Push · Meeting · Queue · Info, then one row per lane with its total as a
-/// plain caption number. A row opens Mail on that lane. While the counts are
-/// unknown the section is not drawn (never a fake zero).
-struct SidebarLanesSection: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        if let rows = SidebarRules.laneRows(model.queue?.summary) {
-            VStack(alignment: .leading, spacing: 0) {
-                SidebarSectionHeader(title: L("sidebar.v2.lanes.title"))
-                LaneShareBar(rows: rows)
-                    .padding(.horizontal, Theme.s2).padding(.bottom, Theme.s1)
-                ForEach(rows, id: \.tier) { row in
-                    let selected = model.mainNav.section == .mail && model.listMode == .tier(row.tier)
-                    Button { model.go(to: .tier(row.tier)) } label: {
-                        LaneRowLabel(row: row, selected: selected)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(row.tier.label)
-                    .accessibilityValue("\(row.total)")
-                    .accessibilityAddTraits(selected ? .isSelected : [])
-                }
-            }
-        }
-    }
-}
-
-/// The lanes' shares side by side, each in its lane colour; decorative (the
-/// rows say the same in words).
-private struct LaneShareBar: View {
-    let rows: [SidebarRules.LaneRow]
-    @Environment(\.sidebarPalette) private var palette
-
-    var body: some View {
-        GeometryReader { geometry in
-            let filled = rows.filter { $0.share > 0 }
-            let gaps = SidebarLayout.laneBarGap * CGFloat(max(0, filled.count - 1))
-            let width = max(0, geometry.size.width - gaps)
-            HStack(spacing: SidebarLayout.laneBarGap) {
-                ForEach(filled, id: \.tier) { row in
-                    Rectangle().fill(Theme.tint(row.tier)).frame(width: width * CGFloat(row.share))
-                }
-                Spacer(minLength: 0)
-            }
-        }
-        .frame(height: SidebarLayout.laneBarHeight)
-        .background(palette.hoverFill)
-        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.chip))
-        .accessibilityHidden(true)
-    }
-}
-
-private struct LaneRowLabel: View {
-    let row: SidebarRules.LaneRow
-    let selected: Bool
-    @State private var hovering = false
-    @Environment(\.sidebarPalette) private var palette
-
-    var body: some View {
-        HStack(spacing: Theme.s2) {
-            Circle().fill(Theme.tint(row.tier))
-                .frame(width: SidebarLayout.dot, height: SidebarLayout.dot)
-                .frame(width: NavFooterLayout.iconWidth)
-                .accessibilityHidden(true)
-            Text(row.tier.label)
-                .font(Theme.Typo.body.weight(selected ? .semibold : .regular))
-                .foregroundStyle(palette.ink)
-                .lineLimit(1)
-            Spacer(minLength: Theme.s1)
-            Text(row.total.formatted(.number.locale(L10n.activeLocale)))
-                .font(Theme.Typo.caption.monospacedDigit())
-                .foregroundStyle(palette.inkDim)
-        }
-        .padding(.leading, Theme.s2).padding(.trailing, Theme.s3)
-        .frame(height: palette.rowHeight)
-        .sidebarRowBackground(selected: selected, hovering: hovering)
-        .contentShape(Rectangle())
-        .onHover { hovering = $0 }
     }
 }
 

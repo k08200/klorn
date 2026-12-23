@@ -124,7 +124,7 @@
 "prefs.banners.denied" = "macOS 正在阻止 Klorn 的通知。请在“系统设置 ▸ 通知”中允许。";
 "prefs.banners.openSystemSettings" = "打开系统设置";
 "prefs.dockBadge" = "显示“需要你处理”的数量";
-"prefs.dockBadge.detail" = "“今天”中等待处理的紧急邮件数量。它不发声也不显示横幅，所以免打扰时段也会显示。";
+"prefs.dockBadge.detail" = "“首页”中等待处理的紧急邮件数量。它不发声也不显示横幅，所以免打扰时段也会显示。";
 "loginPrompt.title" = "让 Klorn 在后台保持运行？";
 "loginPrompt.body" = "Klorn 只有在运行时才能提醒你紧急邮件。登录时打开它，重启后也不会错过任何邮件。";
 "loginPrompt.notNow" = "以后再说";
@@ -735,7 +735,7 @@
 "deviceCalendars.error.generic" = "无法上传日历。Klorn 会重试。";
 
 /* Main window: five-item navigation and Today (M4b) */
-"nav.today" = "今天";
+"nav.today" = "首页";
 "nav.calendar" = "日历";
 "nav.assistant" = "助理";
 "nav.accounts" = "账户";
@@ -1396,7 +1396,7 @@
 "dock.upNext" = "接下来：%@";
 "dock.join" = "加入";
 "dock.askKlorn" = "询问 Klorn…";
-"dock.today.count" = "今天（%d 项需要你处理）";
+"dock.today.count" = "首页（%d 项需要你处理）";
 "prefs.shortcuts.all" = "所有键盘快捷键";
 "prefs.quickAsk" = "使用全局快捷键快速提问";
 "prefs.quickAsk.detail" = "%@ 会在任何应用上方打开一个小的提问窗口。关闭后，它会将 Klorn 调到前台。";
@@ -1425,7 +1425,6 @@
 "sidebar.v2.scope.a11y" = "侧边栏视图";
 "sidebar.v2.scope.me" = "我";
 "sidebar.v2.scope.team" = "团队";
-"sidebar.v2.lanes.title" = "邮件通道";
 "sidebar.v2.agenda.title" = "今天";
 "sidebar.v2.agenda.openCalendar" = "打开日历";
 "sidebar.v2.agenda.now" = "进行中";
@@ -1439,7 +1438,9 @@
 "sidebar.v2.agenda.more" = "今天还有 %d 个";
 "sidebar.v2.agenda.allDay" = "全天 %d 个";
 "sidebar.v2.accounts.manage" = "添加或管理账户";
-"sidebar.v2.accounts.more" = "还有 %d 个";
+"sidebar.v2.accounts.count" = "%d 个账户";
+"sidebar.v2.accounts.open" = "已展开";
+"sidebar.v2.accounts.closed" = "已折叠";
 "sidebar.v2.team.members" = "成员";
 "sidebar.v2.team.seats" = "已用 %1$d/%2$d 个席位";
 "sidebar.v2.team.memberCount" = "%d 名成员";

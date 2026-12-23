@@ -32,7 +32,7 @@
   color: var(--sb-accent-deep);
 }
 
-/* The one number badge: needs-you on Today. A filled pill; nothing else is. */
+/* The one number badge: needs-you on Home. A filled pill; nothing else is. */
 .sb-badge {
   flex: none;
   min-width: 22px;
@@ -225,38 +225,33 @@
   white-space: nowrap;
 }
 
-/* A lane's count: a plain caption number, never a badge. */
-.sb-row__count {
+/* The accounts row: a button that opens the list under it. */
+.sb-row--toggle {
+  width: 100%;
+  text-align: left;
+}
+
+.sb-row__chevron {
   flex: none;
-  font-size: var(--type-caption);
-  font-weight: 500;
   color: var(--ink-dim);
-  font-variant-numeric: tabular-nums;
+  transition: transform var(--motion-state) var(--ease);
 }
 
-.sb-row__count[data-unread] {
-  color: var(--ink);
+.sb-row--toggle[aria-expanded="true"] .sb-row__chevron {
+  transform: rotate(180deg);
 }
 
-.sb-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
+.sb-marks {
   flex: none;
-}
-
-.sb-lane-bar {
-  height: 6px;
-  margin: 2px 12px 6px;
   display: flex;
-  gap: 2px;
-  overflow: hidden;
-  border-radius: 3px;
-  background: var(--sb-hover);
+  gap: 4px;
 }
 
-.sb-lane-bar > span {
-  height: 100%;
+.sb-row__plus {
+  flex: none;
+  width: 20px;
+  display: flex;
+  justify-content: center;
 }
 
 .sb-empty {

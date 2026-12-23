@@ -75,11 +75,11 @@ of truth. Double-check before the first upload.
 Same eight screens for every target. Captions are for framed marketing shots
 (text above the screenshot); neither console has a caption field, so either
 burn them into a frame or upload the raw screens. Captions use the app's own
-words — Today, Mail, Approvals, Done — and the exact lane names.
+words — Home, Mail, Approvals, Done — and the exact lane names.
 
 | # | File | Screen | Caption EN | Caption KO |
 |---|---|---|---|---|
-| 1 | `01-today.png` | Today: "Needs you now" (PUSH + MEETING with reasons), lane counts, next event, approvals waiting | **What needs you, first.** | **지금 챙길 것부터.** |
+| 1 | `01-today.png` | Home: "Needs you now" (PUSH + MEETING with reasons), lane counts, next event, approvals waiting | **What needs you, first.** | **지금 챙길 것부터.** |
 | 2 | `02-mail.png` | Mail: every account in one list, lane chips PUSH · MEETING · QUEUE · INFO · SILENT, source badges | **Every account, one list, five lanes.** | **모든 계정을 한 목록에, 다섯 레인으로.** |
 | 3 | `03-reader.png` | A PUSH message with "Why we told you now" and context lines | **Every message says why it's there.** | **메일마다 이유가 한 줄로.** |
 | 4 | `08-swipe-done.png` | Mid-swipe right on a row: "Done" | **Swipe right: done. Your mailbox stays as it is.** | **오른쪽으로 밀면 처리 완료. 메일함은 그대로.** |

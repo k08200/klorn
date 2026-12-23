@@ -1,52 +1,44 @@
 /**
  * The sections of the tablet sidebar (sidebar v2, shell-ia.md §5.1; the
- * web's components/shell-v3/sidebar-*.tsx): lanes, today's agenda, accounts,
+ * web's components/shell-v3/sidebar-*.tsx): today's agenda, accounts,
  * the team card and members, and the profile identity. Settings shows the
  * profile and team parts on phones and the rail, where there is no sidebar.
  *
- * The lane, agenda, account and member counts are information, never badges:
- * the one number badge is Today's needs-you (Sidebar.tsx).
+ * The agenda, account and member counts are information, never badges:
+ * the one number badge is Home's needs-you (Sidebar.tsx).
  */
-import type { EmailLaneCounts, OrgMemberWire } from "@klorn/contract";
-import type { ReactNode } from "react";
+import type { OrgMemberWire } from "@klorn/contract";
+import { type ReactNode, useEffect, useId, useState } from "react";
 import { useEvents, useInboxes, useMe } from "../api/queries";
 import type { OrgState } from "../api/queries-hub";
 import type { MeUser } from "../api/wire";
 import { formatClock } from "../i18n/format";
 import { useI18n } from "../i18n/I18nProvider";
 import { openExternal } from "../platform/external";
+import { kv } from "../platform/kv";
 import { useLinkProps } from "../router/Router";
-import { formatRoute } from "../router/routes";
-import { useLaneDropTarget } from "../screens/mail/drag";
 import { WEB_TEAM_SETTINGS_URL } from "../screens/settings/parts";
 import { dayRangeInZone, initialsOf, isKnownZone } from "../screens/today/model";
 import { Icon } from "../ui/Icon";
-import { SourceBadge } from "../ui/SourceBadge";
+import { ProviderMark } from "../ui/ProviderMark";
 import { useNow } from "../ui/useNow";
 import {
+  accountsSummary,
   durationParts,
   type OrgCaption,
   orgCaption,
   profileSubtitle,
+  SIDEBAR_ACCOUNTS_STORAGE_KEY,
   type SidebarAccountHealth,
   type SidebarAgendaRow,
-  type SidebarLaneRow,
   sidebarAccounts,
   sidebarAgenda,
-  sidebarLanes,
   sidebarMembers,
   teammateStack,
 } from "./sidebar-model";
 import "./sidebar.css";
 
 type OrgView = NonNullable<OrgState["view"]>;
-
-export const LANE_DOT: Record<SidebarLaneRow["lane"], string> = {
-  PUSH: "var(--lane-push-dot)",
-  MEETING: "var(--lane-meeting-dot)",
-  QUEUE: "var(--lane-queue-dot)",
-  INFO: "var(--lane-info-dot)",
-};
 
 export function deviceZone(): string {
   try {
@@ -143,80 +135,6 @@ function SkeletonLines({ rows }: { rows: number }) {
         <span key={i} className="skeleton sb-skeleton__line" />
       ))}
     </div>
-  );
-}
-
-// ── Mail lanes ───────────────────────────────────────────────────────────
-
-/**
- * Mail by lane: a stacked bar of PUSH · MEETING · QUEUE · INFO, then one row
- * per lane with the count Mail's lane tabs show. A row opens Mail on that
- * lane and takes a mail dragged onto it (screens/mail/drag.ts). While the
- * counts are unknown the section is not drawn (never a fake zero).
- */
-export function SidebarLanes({
-  counts,
-  exact,
-  onOpen,
-}: {
-  counts: Partial<EmailLaneCounts> | null;
-  /** false while lane-counts is dark and the firewall stands in (no unread figures). */
-  exact: boolean;
-  onOpen: (lane: SidebarLaneRow["lane"]) => void;
-}) {
-  const { t } = useI18n();
-  const rows = sidebarLanes(counts);
-  if (!rows) return null;
-  const filled = rows.filter((row) => row.share > 0);
-  return (
-    <SidebarSection id="sb-lanes" title={t("sidebar.lanes.title")}>
-      <div className="sb-lane-bar" aria-hidden="true">
-        {filled.map((row) => (
-          <span key={row.lane} style={{ width: `${row.share}%`, background: LANE_DOT[row.lane] }} />
-        ))}
-      </div>
-      <ul className="sb-list">
-        {rows.map((row) => (
-          <li key={row.lane}>
-            <LaneRow row={row} exact={exact} onOpen={() => onOpen(row.lane)} />
-          </li>
-        ))}
-      </ul>
-    </SidebarSection>
-  );
-}
-
-function LaneRow({
-  row,
-  exact,
-  onOpen,
-}: {
-  row: SidebarLaneRow;
-  exact: boolean;
-  onOpen: () => void;
-}) {
-  const { t, tn, intlTag } = useI18n();
-  const drop = useLaneDropTarget(row.lane);
-  const label = exact
-    ? t("sidebar.lanes.row", { lane: row.lane, unread: row.unread, total: row.total })
-    : tn("today.lanes.count", row.total, { lane: row.lane });
-  return (
-    <a
-      className="sb-row sidebar__lane"
-      href={formatRoute({ name: "mail", lane: row.lane })}
-      aria-label={label}
-      onClick={(e) => {
-        e.preventDefault();
-        onOpen();
-      }}
-      {...drop.props}
-    >
-      <span className="sb-dot" style={{ background: LANE_DOT[row.lane] }} aria-hidden="true" />
-      <span className="sb-row__name">{row.lane}</span>
-      <span className="sb-row__count" data-unread={row.unread > 0 || undefined}>
-        {new Intl.NumberFormat(intlTag).format(row.total)}
-      </span>
-    </a>
   );
 }
 
@@ -345,63 +263,109 @@ const HEALTH_KEY = {
   reconnect: "sidebar.accounts.reconnect",
 } as const satisfies Record<SidebarAccountHealth, string>;
 
+/** Open or closed, kept on this device; closed until the user opens it. */
+function useStoredOpen(): [boolean, (open: boolean) => void] {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void kv.getItem(SIDEBAR_ACCOUNTS_STORAGE_KEY).then((value) => {
+      if (alive) setOpen(value === "open");
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const save = (next: boolean) => {
+    setOpen(next);
+    void kv.setItem(SIDEBAR_ACCOUNTS_STORAGE_KEY, next ? "open" : "closed");
+  };
+  return [open, save];
+}
+
+function Health({ health }: { health: SidebarAccountHealth }) {
+  const { t } = useI18n();
+  const status = t(HEALTH_KEY[health]);
+  return health === "synced" ? (
+    <span className="sb-ok" title={status}>
+      <Icon name="check" size={16} strokeWidth={2.2} />
+      <span className="sr-only">{status}</span>
+    </span>
+  ) : (
+    <span className="sb-state" data-health={health}>
+      {status}
+    </span>
+  );
+}
+
 /**
- * The connected mail accounts, at most four, one that needs sign-in first: a
- * status list, never a switcher (FD-2). Every row opens Accounts & sources;
- * "+" too. Shares the inboxes cache entry with Mail and Accounts.
+ * The connected mail accounts, as one row that opens and closes. Closed it
+ * says how many there are and the worst state among them, by name when a
+ * single account needs sign-in. A status list, never a switcher (FD-2): every
+ * row opens Accounts & sources. Shares the inboxes cache entry with Mail and
+ * Accounts.
  */
 export function SidebarAccounts() {
   const { t } = useI18n();
   const me = useMe();
   const inboxes = useInboxes();
   const accountsLink = useLinkProps({ name: "accounts" });
+  const [open, setOpen] = useStoredOpen();
+  const listId = useId();
   // Nothing to state while loading or after a failed read: never a guess.
   if (!inboxes.data) return null;
-  const { rows, more } = sidebarAccounts(inboxes.data.inboxes ?? [], {
+  const rows = sidebarAccounts(inboxes.data.inboxes ?? [], {
     googleConnected: me.data?.googleConnected,
     // The app has no initial-sync signal yet; a primary row reads as synced.
     primarySyncing: false,
   });
-  if (rows.length === 0) return null;
+  const summary = accountsSummary(rows);
+  if (!summary) return null;
+  const count =
+    rows.length === 1
+      ? t("sidebar.accounts.title")
+      : t("sidebar.accounts.count", { count: rows.length });
   return (
-    <SidebarSection
-      id="sb-accounts"
-      title={t("sidebar.accounts.title")}
-      action={
-        <HeaderLink to={{ name: "accounts" }} label={t("sidebar.accounts.manage")} icon="plus" />
-      }
-    >
-      <ul className="sb-list">
-        {rows.map((account) => {
-          const status = t(HEALTH_KEY[account.health]);
-          return (
+    <section className="sb-section" aria-label={t("sidebar.accounts.title")}>
+      <button
+        type="button"
+        className="sb-row sb-row--toggle"
+        aria-expanded={open}
+        aria-controls={open ? listId : undefined}
+        onClick={() => setOpen(!open)}
+      >
+        {open ? null : (
+          <span className="sb-marks">
+            {summary.marks.map((account) => (
+              <ProviderMark key={account.key} provider={account.inbox.provider} />
+            ))}
+          </span>
+        )}
+        <span className="sb-row__name">{open ? count : (summary.name ?? count)}</span>
+        {open ? null : <Health health={summary.health} />}
+        <Icon name="chevronDown" size={16} strokeWidth={2} className="sb-row__chevron" />
+      </button>
+      {open ? (
+        <ul id={listId} className="sb-list">
+          {rows.map((account) => (
             <li key={account.key}>
               <a className="sb-row" {...accountsLink}>
-                <SourceBadge inbox={account.inbox} size={20} />
+                <ProviderMark provider={account.inbox.provider} />
                 <span className="sb-row__name">{account.name}</span>
-                {account.health === "synced" ? (
-                  <span className="sb-ok" title={status}>
-                    <Icon name="check" size={16} strokeWidth={2.2} />
-                    <span className="sr-only">{status}</span>
-                  </span>
-                ) : (
-                  <span className="sb-state" data-health={account.health}>
-                    {status}
-                  </span>
-                )}
+                <Health health={account.health} />
               </a>
             </li>
-          );
-        })}
-        {more > 0 ? (
+          ))}
           <li>
-            <a className="sb-row sb-row--quiet" {...accountsLink}>
-              {t("sidebar.accounts.more", { count: more })}
+            <a className="sb-row" {...accountsLink}>
+              <span className="sb-row__plus">
+                <Icon name="plus" size={16} strokeWidth={2} />
+              </span>
+              <span className="sb-row__name">{t("sidebar.accounts.manage")}</span>
             </a>
           </li>
-        ) : null}
-      </ul>
-    </SidebarSection>
+        </ul>
+      ) : null}
+    </section>
   );
 }
 

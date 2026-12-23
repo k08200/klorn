@@ -4,11 +4,11 @@
  *
  *   [K] Klorn
  *   [ Search…                    ]
- *   Today                      [4]   ← the one number badge (needs-you)
+ *   Home                       [4]   ← the one number badge (needs-you)
  *   Mail · Calendar · Files · Assistant
  *   ( Me | Team )                    ← only for a member of an organization
  *   ─ scrolls ──────────────────────
- *   Me:   MAIL LANES · TODAY · date · ACCOUNTS
+ *   Me:   TODAY · date · 3 accounts ✓ ⌄ (one row; opens)
  *   Team: org card · MEMBERS · N
  *   ─────────────────────────────────
  *   (JS) Jisu Shin  Owner · Acme  (••)  ⌄  ← Settings · Plan & usage · Help · Log out
@@ -17,7 +17,7 @@
  * scroll. No account switching anywhere (FD-2).
  */
 import { useEffect, useId, useRef, useState } from "react";
-import { useLaneCounts, useMe, useNeedsYouCount } from "../api/queries";
+import { useMe, useNeedsYouCount } from "../api/queries";
 import { useOrg } from "../api/queries-hub";
 import { useSession } from "../auth/session";
 import { signOutDevice } from "../auth/sign-out";
@@ -29,7 +29,7 @@ import { formatRoute, type Tab, tabOf } from "../router/routes";
 import { HELP_URL } from "../screens/settings/parts";
 import { Icon } from "../ui/Icon";
 import { badgeText } from "./Navigation";
-import { NAV_ITEMS } from "./nav-items";
+import { NAV_ITEMS, navTone } from "./nav-items";
 import {
   effectiveScope,
   SIDEBAR_SCOPE_STORAGE_KEY,
@@ -41,7 +41,6 @@ import {
   ProfileIdentity,
   SidebarAccounts,
   SidebarAgenda,
-  SidebarLanes,
   TeamCard,
   TeamMembers,
   useProfileSubtitle,
@@ -68,11 +67,10 @@ function useStoredScope(): [unknown, (scope: SidebarScope) => void] {
 
 export function Sidebar({ onSearch }: { onSearch: () => void }) {
   const { t, tn, locale } = useI18n();
-  const { route, selectTab, navigate } = useRouter();
+  const { route, selectTab } = useRouter();
   const current = tabOf(route);
   const me = useMe();
   const user = me.data;
-  const counts = useLaneCounts();
   const needsYou = useNeedsYouCount(user?.shellV3 === true, locale);
   const org = useOrg(user?.teams === true);
   const [storedScope, saveScope] = useStoredScope();
@@ -110,7 +108,7 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
                 selectTab(item.tab as Tab);
               }}
             >
-              <Icon name={item.icon} size={20} strokeWidth={1.9} />
+              <Icon name={item.icon} size={20} strokeWidth={1.9} className={navTone(item.tab)} />
               <span className="sidebar__item-label">{t(item.label)}</span>
               {item.tab === "today" && badge && needsYouCount !== null ? (
                 <>
@@ -171,11 +169,6 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
           </>
         ) : (
           <>
-            <SidebarLanes
-              counts={counts.data?.counts ?? null}
-              exact={counts.data?.exact === true}
-              onOpen={(lane) => navigate({ name: "mail", lane })}
-            />
             <SidebarAgenda />
             <SidebarAccounts />
           </>

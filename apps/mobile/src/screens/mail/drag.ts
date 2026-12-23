@@ -2,8 +2,8 @@
  * Drag a mail onto a lane (stage 4: iPad and Fold with a trackpad or mouse).
  *
  * With a mouse or trackpad, a row dragged up or down (rather than sideways,
- * which is the swipe) lifts off and follows the pointer; let go over a lane —
- * the sidebar's lanes or Mail's lane tabs — and it moves there exactly as the
+ * which is the swipe) lifts off and follows the pointer; let go over one
+ * of Mail's lane tabs and it moves there exactly as the
  * lane sheet's move does, Undo included. A checked row carries the whole
  * selection. Escape or letting go anywhere else drops nothing. Touch keeps
  * vertical scrolling, so it never starts here; the lane sheet (swipe, the row
