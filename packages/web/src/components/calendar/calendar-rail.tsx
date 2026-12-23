@@ -24,6 +24,16 @@ import { clockSkewMs, upNextWhen } from "./up-next-model";
 import { visibleDays } from "./view-model";
 import { noonOfKey } from "./zoned-time";
 
+/** "Mon, Dec 28", in the reader's language. */
+function formatDay(date: Date, timeZone: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    timeZone,
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  }).format(date);
+}
+
 export function UpNext({
   data,
   timeZone,
@@ -57,13 +67,16 @@ export function UpNext({
       ) : (
         <ul className="flex flex-col gap-1">
           {events.map((event) => {
-            const when = upNextWhen(event, now);
+            const when = upNextWhen(event, now, timeZone);
+            const start = new Date(event.startTime);
             const whenText =
               when.kind === "now"
                 ? t("calendar.v2.upNextNow")
                 : when.kind === "minutes"
                   ? t("calendar.v2.upNextIn", { count: String(when.minutes) })
-                  : formatTime(new Date(event.startTime), timeZone, locale);
+                  : when.kind === "day"
+                    ? `${formatDay(start, timeZone, locale)} · ${formatTime(start, timeZone, locale)}`
+                    : formatTime(start, timeZone, locale);
             const href = safeMeetingHref(event.joinUrl);
             return (
               <li key={event.id} className="flex items-center gap-1">

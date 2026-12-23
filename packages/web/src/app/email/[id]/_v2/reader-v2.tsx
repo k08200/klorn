@@ -301,6 +301,7 @@ export function ReaderV2(props: ReaderV2Props) {
   const current = email && (email.id === emailId || email.gmailId === emailId) ? email : null;
   const tier = reader.context?.tier ?? null;
   const dueLine = props.v3?.due ? dueLineFor(reader.context?.v3, t, locale, timeZone) : null;
+  const briefWhy = props.v3 && reader.context ? pushWhy(reader.context) : null;
   const senderLabel = useSenderLabelCorrection(emailId, reader);
   const composerMode = useComposerMode();
   const [replyOpen, setReplyOpen] = useState(false);
@@ -420,6 +421,7 @@ export function ReaderV2(props: ReaderV2Props) {
               contextPending={reader.pending}
               account={reader.account}
               facts={props.facts}
+              whyInBrief={briefWhy !== null}
               locale={locale}
               timeZone={timeZone}
               senderLabel={
@@ -456,7 +458,7 @@ export function ReaderV2(props: ReaderV2Props) {
             <MailBrief
               emailId={current.id}
               summary={current.summary}
-              why={reader.context ? pushWhy(reader.context) : null}
+              why={briefWhy}
               lane={tier}
               needsReply={current.needsReply === true}
               isDemo={actions.isDemo}

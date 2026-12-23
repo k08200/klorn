@@ -327,7 +327,7 @@ const ko: Record<string, string> = {
   "today.needsYou.sortingCount":
     "메일을 분류하는 중 · 지금까지 {count}통 읽음. 분류된 항목부터 여기에 나타납니다.",
   "today.needsYou.none": "지금 처리할 일이 없습니다.",
-  "today.needsYou.laterToday": "메일에 오늘 나중에 볼 메일 {count}개",
+  "today.needsYou.queued": "Queue에 시간 날 때 볼 메일 {count}개",
   "today.needsYou.incomplete": "일부 항목을 불러오지 못해 목록에서 빠진 것이 있을 수 있습니다.",
   "today.needsYou.showMore": "{count}개 더 보기",
   "today.needsYou.showFewer": "접기",
