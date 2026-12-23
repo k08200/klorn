@@ -95,7 +95,9 @@ iOS:
 - [ ] App ID `ai.klorn.app` with Push Notifications (+ Sign in with Apple on
       the Services ID used by the web flow) and the App Store Connect app
       record (setup §1).
-- [ ] App Store Connect API key → GitHub secrets `APPLE_TEAM_ID`,
+- [ ] App IDs `ai.klorn.app.widgets` and `ai.klorn.app.share`, and the App
+      Group `group.ai.klorn.app` on all three App IDs (setup §1).
+- [ ] App Store Connect API key (**Admin**) → GitHub secrets `APPLE_TEAM_ID`,
       `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8_BASE64` (setup §2).
 - [ ] APNs key → Render `APNS_KEY_P8`, `APNS_KEY_ID`, `APNS_TEAM_ID`,
       `APNS_BUNDLE_ID=ai.klorn.app`, `APNS_PRODUCTION=true` (TestFlight and
