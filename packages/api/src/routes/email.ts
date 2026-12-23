@@ -1850,7 +1850,7 @@ export async function emailRoutes(app: FastifyInstance) {
     // the refresh token — that IS "needs reconnect" for the primary account.
     const googleToken = await prisma.userToken.findFirst({
       where: { userId: uid, provider: "google" },
-      select: { refreshToken: true },
+      select: { refreshToken: true, lastSyncedAt: true },
     });
     const linked = await prisma.linkedInboxAccount.findMany({
       // Flag OFF keeps the historical GOOGLE-only selector. Flag ON (Phase 1:
@@ -1869,6 +1869,7 @@ export async function emailRoutes(app: FastifyInstance) {
         provider: true,
         purpose: true,
         label: true,
+        lastSyncedAt: true,
       },
       orderBy: { email: "asc" },
     });
@@ -1890,6 +1891,7 @@ export async function emailRoutes(app: FastifyInstance) {
           purpose: asPurpose(user?.primaryInboxPurpose),
           // The user's own name for the account (A2); null = show the address.
           label: user?.primaryInboxLabel ?? null,
+          lastSyncedAt: googleToken?.lastSyncedAt?.toISOString() ?? null,
         },
         ...distinctLinked.map((l) => ({
           id: l.id,
@@ -1898,6 +1900,7 @@ export async function emailRoutes(app: FastifyInstance) {
           needsReconnect: l.needsReconnect,
           purpose: asPurpose(l.purpose),
           label: l.label ?? null,
+          lastSyncedAt: l.lastSyncedAt?.toISOString() ?? null,
           // No cast on purpose: the Prisma enum and the contract union are the
           // same six values today, and this assignment is what fails the
           // build the day a migration adds a provider the contract lacks.

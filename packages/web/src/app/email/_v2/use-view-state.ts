@@ -16,6 +16,7 @@ import {
   SECONDARY_FILTERS,
   type SecondaryFilter,
 } from "./model";
+import { setOpenMailLane } from "./open-lane";
 
 const DEFAULT_VIEW: ListView = {
   lane: DEFAULT_LANE,
@@ -60,6 +61,12 @@ export function useViewState() {
       // Storage unavailable: the view just does not persist.
     }
   }, [lane, account, filter]);
+  // Threads list every lane's mail (listRequestPath), so no one lane is open.
+  const openLane = filter === "threads" ? null : lane;
+  useEffect(() => {
+    setOpenMailLane(openLane);
+    return () => setOpenMailLane(null);
+  }, [openLane]);
   // A lane picked elsewhere while Mail is open (the sidebar): the same view
   // preselectMailLane stores, applied in place.
   useEffect(() => {

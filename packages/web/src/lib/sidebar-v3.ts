@@ -9,6 +9,7 @@
 
 import type { EmailLaneCounts, InboxOption, LiveTier } from "@klorn/contract";
 import { knownMeetingProvider } from "../app/calendar/agenda-model";
+import { isFirstSync } from "./connected-accounts";
 import { safeMeetingHref } from "./meeting-link";
 import { accountName } from "./shell-v3";
 
@@ -223,6 +224,7 @@ export function sidebarAccounts(
   inboxes: readonly InboxOption[],
   state: { googleConnected: boolean | null; primarySyncing: boolean },
 ): SidebarAccountRow[] {
+  const firstSync = isFirstSync(inboxes, state.primarySyncing);
   return inboxes
     .filter((inbox) => inbox.kind !== "primary" || state.googleConnected !== false)
     .map((inbox, index) => ({
@@ -231,7 +233,7 @@ export function sidebarAccounts(
       provider: inbox.provider,
       health: inbox.needsReconnect
         ? "reconnect"
-        : inbox.kind === "primary" && state.primarySyncing
+        : inbox.kind === "primary" && firstSync
           ? "syncing"
           : "synced",
     }));

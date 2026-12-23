@@ -2,18 +2,19 @@
 
 import Link from "next/link";
 import { LANE_DOT } from "../../app/email/_v2/mail-header";
+import { useOpenMailLane } from "../../app/email/_v2/open-lane";
 import { MAIL_HREF, preselectMailLane } from "../../app/today/mail-link";
 import { useLaneCounts } from "../../app/today/use-today-data";
 import { useT } from "../../lib/i18n";
 import { sidebarLanes } from "../../lib/sidebar-v3";
 import { useLaneName } from "../ui/lane-chip";
-import { SIDEBAR_ROW, SidebarSection } from "./sidebar-section";
+import { SIDEBAR_ROW, SIDEBAR_ROW_SELECTED, SidebarSection } from "./sidebar-section";
 
 /**
  * Mail by lane (sidebar v2): a stacked bar of how the mail splits across
  * Push · Meeting · Queue · Info, then one row per lane with its count — the
  * same figure Mail's lane control shows, so the two never disagree.
- * A row opens Mail on that lane. The counts are information, not badges — the
+ * A row opens Mail on that lane, and is marked while Mail shows it. The counts are information, not badges — the
  * only number badge stays needs-you on Today (shell-ia.md §8.2). Shares
  * Today's and Mail's lane-counts cache entry; while it is unknown the section
  * is not drawn (never a fake zero).
@@ -22,6 +23,7 @@ export function SidebarLanes() {
   const { t, locale } = useT();
   const laneName = useLaneName();
   const { counts } = useLaneCounts(true);
+  const openLane = useOpenMailLane();
   const rows = sidebarLanes(counts);
   if (!rows) return null;
   const number = new Intl.NumberFormat(locale);
@@ -45,6 +47,7 @@ export function SidebarLanes() {
       <ul>
         {rows.map((row) => {
           const name = laneName(row.lane);
+          const open = row.lane === openLane;
           return (
             <li key={row.lane}>
               <Link
@@ -55,7 +58,8 @@ export function SidebarLanes() {
                   total: String(row.total),
                   unread: String(row.unread),
                 })}
-                className={SIDEBAR_ROW}
+                aria-current={open ? "page" : undefined}
+                className={open ? SIDEBAR_ROW_SELECTED : SIDEBAR_ROW}
               >
                 <span
                   aria-hidden="true"
