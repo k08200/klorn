@@ -42,6 +42,7 @@ export function AssistantMessage({
   editableDrafts,
   onOpenSource,
   onRetry,
+  onAskAgain,
 }: {
   message: AssistantChatMessage;
   conversationId: string | null;
@@ -51,6 +52,8 @@ export function AssistantMessage({
   onOpenSource?: OpenSource;
   /** Offered on the last answer and on a failed one. */
   onRetry?: () => void;
+  /** Sends the question this message answers once more (an expired clean-up card). */
+  onAskAgain?: () => void;
 }) {
   const { t } = useT();
   const meta = message.metadata as Record<string, unknown> | null;
@@ -95,7 +98,7 @@ export function AssistantMessage({
       {failed && <p className="text-role-label text-state-danger-ink">{t("chat.panel.failed")}</p>}
       <SourcesRow entries={entries} onOpen={onOpenSource} />
       {draft && <EventDraftCard draft={draft} />}
-      {mailCard && <MailActionCard card={mailCard} />}
+      {mailCard && <MailActionCard card={mailCard} onAskAgain={onAskAgain} />}
       {conversationId && actionIds.length > 0 && (
         <ChatActionCards
           conversationId={conversationId}
