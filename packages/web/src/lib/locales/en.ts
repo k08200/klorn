@@ -3533,7 +3533,6 @@ const en: Record<string, string> = {
   "statusChip.failed": "Failed",
   "statusChip.pending": "Pending",
   // web app design pass, 2026-10-21: English that reached localized screens.
-  "imap.beta": "Beta",
   // Public playground (redesign 2026-10-30). Model ids and prices stay untranslated.
   "playground.brand.section": "Playground",
   "playground.nav.methodology": "How it's scored",

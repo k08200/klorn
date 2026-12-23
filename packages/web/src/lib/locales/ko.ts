@@ -3526,7 +3526,6 @@ const ko: Record<string, string> = {
   "statusChip.failed": "실패",
   "statusChip.pending": "대기 중",
   // web app design pass, 2026-10-21: English that reached localized screens.
-  "imap.beta": "베타",
   // Public playground (redesign 2026-10-30). Model ids and prices stay untranslated.
   "playground.brand.section": "플레이그라운드",
   "playground.nav.methodology": "채점 방식",
