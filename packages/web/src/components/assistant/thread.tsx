@@ -111,6 +111,15 @@ export function Thread({
   const working = liveTurn !== null || serverBusy;
   const growth = `${visible.length}:${pendingText ?? ""}:${liveTurn?.steps.length ?? 0}:${working}`;
 
+  /** Re-sends the question before this message; none while a turn runs. */
+  const askAgainFrom = (index: number) => {
+    const question = visible
+      .slice(0, index)
+      .reverse()
+      .find((m) => m.role === "USER")?.content;
+    return working || pendingText || !question ? undefined : () => onAsk(question);
+  };
+
   const scrollToEnd = (smooth: boolean) => {
     const el = scrollRef.current;
     if (!el) return;
@@ -169,7 +178,7 @@ export function Thread({
             <EmptyState context={context} onAsk={onAsk} />
           ) : (
             <>
-              {visible.map((message) =>
+              {visible.map((message, index) =>
                 message.role === "USER" ? (
                   <UserMessage key={message.id} text={message.content} />
                 ) : (
@@ -181,6 +190,7 @@ export function Thread({
                     editableDrafts={editableDrafts}
                     onOpenSource={onOpenSource}
                     onRetry={!working && message.id === lastAssistant?.id ? onRetry : undefined}
+                    onAskAgain={askAgainFrom(index)}
                   />
                 ),
               )}

@@ -324,3 +324,51 @@ test("the Assistant opens on its newest message", async ({ page }) => {
   await expect.poll(gap).toBeLessThan(4);
   await snap(page, "assistant-newest");
 });
+
+test("an expired clean-up card can be asked for again", async ({ page }) => {
+  await page.setViewportSize(DESKTOP);
+  const api = calendarApi();
+  const asked: unknown[] = [];
+  const old = new Date(Date.now() - 3 * 3_600_000).toISOString();
+  const expired = {
+    type: "plan",
+    planId: "11111111-1111-4111-8111-111111111111",
+    idsHash: "a".repeat(64),
+    expiresAt: new Date(Date.now() - 3_600_000).toISOString(),
+    kind: "trash",
+    count: 24,
+    accounts: ["first-user@example.com"],
+    topSenders: [],
+    sample: [],
+    undoable: true,
+  };
+  const messages = [
+    { id: "m-1", role: "USER", content: "Clean up the newsletters", metadata: null },
+    {
+      id: "m-2",
+      role: "ASSISTANT",
+      content: "Review this clean-up.",
+      metadata: { mailActionDraft: expired },
+    },
+  ].map((m) => ({ ...m, createdAt: old }));
+  const handler = (call: { path: string; method: string; body?: unknown }) => {
+    if (call.path === "/api/chat/conversations" && call.method === "GET")
+      return { body: { conversations: [{ id: "c-1", title: "Earlier", updatedAt: old }] } };
+    if (call.path === "/api/chat/conversations/c-1/messages") {
+      if (call.method === "GET") return { body: { messages } };
+      asked.push(call.body);
+      return { body: { reply: "Here is a new card.", eventDraft: null } };
+    }
+    return api(call);
+  };
+  await signIn(page, { flags: V3, handler: handler as never, lane: "PUSH" });
+  await page.goto("/email");
+  // One row per conversation, so the total says conversations.
+  await expect(page.getByText(/\d+ conversations?/).first()).toBeVisible();
+  await page.getByTestId("assistant-nav").click();
+  await expect(page.getByText("This card expired. Ask again to clean up.")).toBeVisible();
+  await snap(page, "assistant-expired-card");
+  await page.getByRole("button", { name: "Ask again" }).click();
+  await expect.poll(() => asked.length).toBe(1);
+  expect(asked[0]).toMatchObject({ text: "Clean up the newsletters" });
+});

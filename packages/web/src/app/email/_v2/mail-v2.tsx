@@ -52,6 +52,7 @@ import { LaneSwitcher } from "../../../components/mail/lane-switcher";
 import {
   accountChips,
   cycleLane,
+  groupsConversations,
   mailV3On,
   nextNonEmptyLane,
   paneRowDensity,
@@ -509,6 +510,7 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
           searchRef={searchRef}
           counts={list.counts}
           tally={list.loading || list.failed ? null : viewTally(view, list.counts, list.total)}
+          tallyConversations={v3 && groupsConversations(view, conversations)}
           accounts={list.accounts}
           isDemo={isDemo}
           hasCandidates={emails.some((email) => (email.attachmentCandidateCount ?? 0) > 0)}
