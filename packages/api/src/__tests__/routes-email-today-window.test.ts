@@ -195,9 +195,9 @@ describe("GET /api/email?window=today", () => {
     expect(cutoff.toISOString()).toBe("2026-10-16T12:00:00.000Z");
     // IS NOT TRUE: mail the judge has not reached (no item) stays in the block.
     expect(page.text).toContain(
-      `(a."status" = 'RESOLVED' AND a."resolvedReason" LIKE ?) IS NOT TRUE`,
+      `(a."status" = 'RESOLVED' AND starts_with(a."resolvedReason", ?)) IS NOT TRUE`,
     );
-    expect(page.values).toContain("aging:%");
+    expect(page.values).toContain("aging:");
     await app.close();
   });
 

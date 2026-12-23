@@ -268,7 +268,7 @@ const HANDLED_EXCLUSION = Prisma.sql`AND NOT EXISTS (
  * "aging:" reason. IS NOT TRUE keeps mail with no AttentionItem, which QUEUE
  * holds too. Reads the lane join's own `a`, so it needs a lane.
  */
-const AGED_OUT_EXCLUSION = Prisma.sql`AND (a."status" = 'RESOLVED' AND a."resolvedReason" LIKE ${`${AGING_REASON_PREFIX}%`}) IS NOT TRUE`;
+const AGED_OUT_EXCLUSION = Prisma.sql`AND (a."status" = 'RESOLVED' AND starts_with(a."resolvedReason", ${AGING_REASON_PREFIX})) IS NOT TRUE`;
 
 export interface LanePageQuery {
   userId: string;

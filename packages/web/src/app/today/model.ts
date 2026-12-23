@@ -33,6 +33,7 @@ export function laneBlock<Row>(
  * (`window=today`, packages/api/src/judge/today-push-window.ts); older mail
  * stays in Mail's lane views. Only these two Today blocks send it.
  */
+// lane-subset: the two Today blocks that list only recent mail
 const TODAY_WINDOWED_LANES: readonly LiveTier[] = ["PUSH", "QUEUE"];
 
 /** Whether a Today lane block lists only the lane's recent mail. */
