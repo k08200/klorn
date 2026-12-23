@@ -259,10 +259,26 @@ describe("never a permanent delete", () => {
 });
 
 describe("destination trust", () => {
-  it("is unsupported when the account has no folder the server flagged as Trash", async () => {
-    const id = deliver(db, NAVER, 101);
+  it.each([
+    ["NAVER", () => naver, NAVER],
+    ["ICLOUD", () => icloud, ICLOUD],
+  ] as const)("%s: trashes into the exactly named folder when the server flags none", async (_name, actions, account) => {
+    const id = deliver(db, account, 101);
     fakeServer.folders.delete("Trash");
     fakeServer.addFolder("Deleted Messages", 9n, {
+      specialUse: "\\Trash",
+      specialUseSource: "name",
+    });
+
+    expect(await actions().trash(USER, id, account.rowId)).toEqual({ success: true });
+    expect(fakeServer.uidsIn("Deleted Messages")).toHaveLength(1);
+    expect(fakeServer.uidsIn("INBOX")).toEqual([]);
+  });
+
+  it("is unsupported when the only candidate is a loose name guess", async () => {
+    const id = deliver(db, NAVER, 101);
+    fakeServer.folders.delete("Trash");
+    fakeServer.addFolder("Trash Mail", 9n, {
       specialUse: "\\Trash",
       specialUseSource: "name",
     });

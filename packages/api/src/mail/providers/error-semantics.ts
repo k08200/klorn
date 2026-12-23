@@ -25,3 +25,16 @@ const IMAP_FAMILY: ReadonlySet<InboxProviderName> = new Set<InboxProviderName>([
 export function isImapFamily(provider: InboxProviderName): boolean {
   return IMAP_FAMILY.has(provider);
 }
+
+/**
+ * Why an IMAP mailbox did not take a read or star change, or null. These
+ * providers answer `{ error }` for every failure (refused, unconfirmed, a dead
+ * password), and saying "done" then left Klorn and the mailbox apart until the
+ * next poll put the old state back. Gmail's `{ error }` means "not connected",
+ * which keeps its local-only update; `unsupported` does too.
+ */
+export function imapRefusal(provider: InboxProviderName, result: unknown): string | null {
+  if (!isImapFamily(provider) || typeof result !== "object" || result === null) return null;
+  const { error, unsupported } = result as { error?: unknown; unsupported?: unknown };
+  return unsupported !== true && typeof error === "string" ? error : null;
+}
