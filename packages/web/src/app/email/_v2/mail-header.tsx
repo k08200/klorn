@@ -82,6 +82,8 @@ interface MailHeaderProps {
   counts: EmailLaneCounts | null;
   /** The numbers under the lane control; null while the list is loading. */
   tally: ViewTally | null;
+  /** The list shows one row per conversation, so the total counts conversations, not mails. */
+  tallyConversations?: boolean;
   accounts: readonly AccountOption[];
   isDemo: boolean;
   /** Recruiting intake: shown only when a loaded row carries a candidate, as Mail v1 does. */
@@ -482,8 +484,10 @@ export function MailHeader(props: MailHeaderProps) {
           </span>
           {" · "}
           {props.tally.total === 1
-            ? t("mailV2.list.tally.one")
-            : t("mailV2.list.tally.many", { count: number.format(props.tally.total) })}
+            ? t(`mailV2.list.tally.${props.tallyConversations ? "oneConversation" : "one"}`)
+            : t(`mailV2.list.tally.${props.tallyConversations ? "manyConversations" : "many"}`, {
+                count: number.format(props.tally.total),
+              })}
           {props.tally.unread !== null && props.tally.unread > 0 && (
             <>
               {" · "}
