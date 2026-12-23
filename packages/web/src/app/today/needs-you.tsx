@@ -55,14 +55,21 @@ interface NeedsYouProps {
   };
   /** How many accounts are connected: labels show only when there are several. */
   accountCount: number;
+  /** The first sync is running: mail is still being sorted. */
+  firstSync: boolean;
   time: TimeContext;
   className?: string;
 }
 
-export function NeedsYou({ needsYou, accountCount, time, className = "" }: NeedsYouProps) {
+export function NeedsYou({
+  needsYou,
+  accountCount,
+  firstSync,
+  time,
+  className = "",
+}: NeedsYouProps) {
   const { t } = useT();
   const { initSync } = useAuth();
-  const syncing = initSync.status === "syncing";
   const [expanded, setExpanded] = useState(false);
   const [reviewing, setReviewing] = useState<string | null>(null);
   const [approved, setApproved] = useState<ReadonlySet<string>>(new Set());
@@ -76,7 +83,7 @@ export function NeedsYou({ needsYou, accountCount, time, className = "" }: Needs
   const state = needsYouState({
     loading: needsYou.loading,
     failed: needsYou.failed,
-    syncing,
+    syncing: firstSync,
     data,
   });
   const { shown, more } = visibleRows(items, expanded);
@@ -90,7 +97,7 @@ export function NeedsYou({ needsYou, accountCount, time, className = "" }: Needs
       <h2 id={HEADING_ID} className="text-role-head text-ink">
         {t("today.needsYou.title")}
       </h2>
-      {syncing && state === "list" && <SortingLine emails={initSync.emails} />}
+      {firstSync && state === "list" && <SortingLine emails={initSync.emails} />}
       <StateBody state={state} needsYou={needsYou} time={time} emails={initSync.emails} />
       {state === "list" && (
         <div className={CARD_CLASS}>

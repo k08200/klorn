@@ -400,6 +400,7 @@ describe("email routes (demo mode)", () => {
           needsReconnect: false,
           provider: "GOOGLE",
           label: null,
+          lastSyncedAt: null,
         },
         {
           id: "linked-1",
@@ -409,6 +410,7 @@ describe("email routes (demo mode)", () => {
           needsReconnect: false,
           provider: "GOOGLE",
           label: null,
+          lastSyncedAt: null,
         },
       ],
       companyDomains: [],
@@ -740,6 +742,7 @@ describe("email routes (demo mode)", () => {
           needsReconnect: false,
           provider: "GOOGLE",
           label: null,
+          lastSyncedAt: null,
         },
         {
           id: "linked-1",
@@ -749,6 +752,7 @@ describe("email routes (demo mode)", () => {
           needsReconnect: false,
           provider: "GOOGLE",
           label: null,
+          lastSyncedAt: null,
         },
         {
           id: "linked-2",
@@ -758,6 +762,7 @@ describe("email routes (demo mode)", () => {
           needsReconnect: false,
           provider: "NAVER",
           label: null,
+          lastSyncedAt: null,
         },
       ]);
       // Flag on → every connected mailbox joins the selector, except the Klorn
@@ -1679,6 +1684,31 @@ describe("MAIL_V3 — account labels (A2)", () => {
     expect(res.json().inboxes.map((i: { label: string | null }) => i.label)).toEqual([
       "Home",
       "Work",
+    ]);
+    await app.close();
+  });
+
+  it("GET /inboxes says when each account last finished syncing", async () => {
+    const { prisma } = await import("../db.js");
+    const owner = { id: "user-1", email: "me@gmail.com", plan: "PRO", role: "USER" } as never;
+    vi.mocked(prisma.user.findUnique).mockResolvedValueOnce(owner).mockResolvedValueOnce(owner);
+    const primaryAt = new Date("2026-12-22T01:00:00.000Z");
+    const linkedAt = new Date("2026-12-22T02:00:00.000Z");
+    vi.mocked(prisma.userToken.findFirst).mockResolvedValueOnce({
+      refreshToken: "r",
+      lastSyncedAt: primaryAt,
+    } as never);
+    const linked = { needsReconnect: false, provider: "GOOGLE" };
+    vi.mocked(prisma.linkedInboxAccount.findMany).mockResolvedValueOnce([
+      { ...linked, id: "l1", email: "a@work.example", lastSyncedAt: linkedAt },
+      { ...linked, id: "l2", email: "b@work.example", lastSyncedAt: null },
+    ] as never);
+    const app = await buildApp();
+    const res = await app.inject({ method: "GET", url: "/api/email/inboxes", headers: auth() });
+    expect(res.json().inboxes.map((i: { lastSyncedAt: string | null }) => i.lastSyncedAt)).toEqual([
+      primaryAt.toISOString(),
+      linkedAt.toISOString(),
+      null,
     ]);
     await app.close();
   });

@@ -39,7 +39,7 @@ export function SidebarSection({
 
 /** What every sidebar row shares: one hover, one focus, one hit floor. */
 export const SIDEBAR_ROW_BASE =
-  "focus-ring flex min-h-9 w-full gap-2.5 rounded-control px-3 text-left text-role-label text-ink-2 transition-colors duration-120 ease-fluid hover:bg-hover hover:text-ink pointer-coarse:min-h-11";
+  "focus-ring flex min-h-9 w-full gap-2.5 rounded-control px-3 text-left text-role-label transition-colors duration-120 ease-fluid pointer-coarse:min-h-11 text-ink-2 hover:bg-hover hover:text-ink";
 
 /** A one-line sidebar row. */
 export const SIDEBAR_ROW = `${SIDEBAR_ROW_BASE} items-center`;

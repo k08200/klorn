@@ -13,6 +13,7 @@
 
 import type { MemoryType } from "@prisma/client";
 import { detectSkillsForAllUsers } from "../agentcore/skill-recorder.js";
+import { NOT_SUPERSEDED } from "../agentcore/superseded-proposal.js";
 import { planHasFeature } from "../billing/stripe.js";
 import { PATTERN_ANALYSIS_HOURS as CFG_PATTERN_HOURS, PATTERN_MIN_OCCURRENCES } from "../config.js";
 import { db, prisma } from "../db.js";
@@ -87,6 +88,7 @@ export async function learnFromRejection(
         userId,
         toolName,
         status: "REJECTED",
+        ...NOT_SUPERSEDED,
         createdAt: { gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) },
       },
     });
@@ -286,6 +288,7 @@ async function analyzeToolPatterns(userId: string): Promise<LearnedPattern[]> {
       userId,
       createdAt: { gte: since },
       status: { in: ["EXECUTED", "REJECTED"] },
+      ...NOT_SUPERSEDED,
     },
     select: { toolName: true, status: true, toolArgs: true },
   });

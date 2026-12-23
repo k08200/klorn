@@ -29,14 +29,14 @@ const LOCALES = [
     tag: "ko-KR",
     short: "ko",
     edit: "고쳐 쓰기",
-    review: "보내기 검토",
+    review: "검토",
     confirm: "보내기 전에 확인",
   },
   {
     tag: "en-US",
     short: "en",
     edit: "Edit",
-    review: "Review & send",
+    review: "Review",
     confirm: "Review before sending",
   },
 ] as const;
@@ -58,7 +58,7 @@ const SCREENS: {
     path: "/mail/email-att-push-1",
     act: async (page, l) => {
       await page.getByRole("button", { name: l.edit }).click();
-      await page.getByRole("button", { name: l.review }).click();
+      await page.getByRole("button", { name: l.review, exact: true }).click();
       await expect(page.getByRole("dialog", { name: l.confirm })).toBeVisible();
     },
   },

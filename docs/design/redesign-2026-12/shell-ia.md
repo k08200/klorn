@@ -317,12 +317,11 @@ Graph                      /graph                     팔레트 전용 (nav 없�
   ✉ Mail / ▦ Calendar / ✦ Assistant Ctrl J
   ( 나 | 팀 )                             ← 조직 멤버에게만 (TEAMS_ENABLED + 조직 있음)
   ── 나 ──
-  MAIL LANES  ▬▬▬▬▬▬ (Push·Meeting·Queue·Info 비율)   ← 행 = 레인 점 · 이름 · 개수(Mail 레인
-     컨트롤과 같은 total). 누르면 그 레인으로 Mail 열기. SILENT 는 행 없음, 6번째 레인 없음.
   TODAY · Mon, Dec 21           [▦]     ← 남은 미팅 최대 3개: 시작 시각 · 캘린더 색 막대 · 제목 ·
      "30 min · Google Meet". Join 은 진행 중이거나 10분 안에 시작할 때만, 알려진 서비스 +
      safeMeetingHref 통과 링크에만. "+N more today · N all-day".
-  ACCOUNTS                       [+]    ← 계정 이름(사용자 라벨) · 상태(✓ / 다시 로그인 필요). 스위처 아님(FD-2).
+  계정 3개                      ✓ ⌄    ← 한 줄로 접힘(기본), 누르면 펼침, 기기에 기억. 접혀 있어도 다시 로그인이
+     필요한 계정은 이름과 함께 표시. 서비스별 색 마크. 스위처 아님(FD-2).
   ── 팀 ──
   [A] Acme  7 of 10 seats  ⚙            ← "팀에는 바쁨 여부만 보이고 메일은 보이지 않아요"
   MEMBERS · 7                    [+]    ← 나 → 소유자 → 이름순, 바쁨 여부 공유 점. 초대(+)는 소유자만.

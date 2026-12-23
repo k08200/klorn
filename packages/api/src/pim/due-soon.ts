@@ -27,9 +27,10 @@ import { prisma } from "../db.js";
 import { AGING_REASON_PREFIX } from "../judge/attention-aging.js";
 import { DUE_SOON_MS, dueBucket } from "../judge/v3/due-bucket.js";
 import { isTombstonedId } from "../mail/imap-tombstone.js";
+import { isVerificationSubject } from "../mail/verification-code.js";
 import { captureDbFailure } from "../report-db-failure.js";
 import { getUserTimeZone } from "../user-timezone.js";
-import { ASK_DEDUP_PREFIX, maybeSyncAskCommitments } from "./ask-commitments.js";
+import { ASK_DEDUP_PREFIX, maybeSyncAskCommitments, pastDueWhenRead } from "./ask-commitments.js";
 import { maybeRefreshCompletionSuggestions } from "./commitment-completion.js";
 import { writeCommitmentReceipt } from "./commitment-receipts.js";
 import { updateCommitment } from "./commitments.js";
@@ -77,9 +78,47 @@ function threadKeyOf(row: DueSoonRow): string | null {
 }
 
 /**
+ * An ask row made before ask-commitments.ts refused such asks: a sign-in code
+ * mail's, or one long past due when Klorn first read it (createdAt, when the
+ * row was made from it). Never a promise or a hand-made row.
+ */
+function neverOwed(row: DueSoonRow): boolean {
+  if (originOf(row.dedupKey) !== "ask") return false;
+  return isVerificationSubject(row.mail?.subject ?? "") || readLate(row);
+}
+
+/** An ask row whose deadline was long past when it was made. */
+function readLate(row: DueSoonRow): boolean {
+  return (
+    originOf(row.dedupKey) === "ask" &&
+    row.dueAt !== null &&
+    pastDueWhenRead(row.dueAt, row.createdAt)
+  );
+}
+
+/** How many of the rows read the late-read rule hides (logged for a week, loadDueSoon). */
+export function countReadLate(rows: readonly DueSoonRow[]): number {
+  return rows.filter(readLate).length;
+}
+
+/** What is still ahead first, soonest first; then what was missed, most recent first. */
+function byWhatIsNext(now: Date): (a: DueSoonRow, b: DueSoonRow) => number {
+  const nowMs = now.getTime();
+  return (a, b) => {
+    const dueA = (a.dueAt as Date).getTime();
+    const dueB = (b.dueAt as Date).getTime();
+    const missedA = dueA < nowMs;
+    if (missedA !== dueB < nowMs) return missedA ? 1 : -1;
+    return missedA ? dueB - dueA : dueA - dueB;
+  };
+}
+
+/**
  * The due-soon list, pure: open rows due at most 24 hours from `now` and at
- * most DUE_SOON_OVERDUE_MAX_DAYS overdue, nearest (most overdue) first.
- * Left out: rows whose mail is snoozed ("Later"); with includeSuggested false
+ * most DUE_SOON_OVERDUE_MAX_DAYS overdue: what is still ahead first (soonest
+ * first), then what was missed (most recent first).
+ * Left out: rows whose mail is snoozed ("Later"); asks the user never owed
+ * (neverOwed); with includeSuggested false
  * (the bundle), rows a later message suggests were done; and an ask the user
  * answered with a promise in the same thread and account, since the promise
  * row (made after it) is what they owe now.
@@ -99,6 +138,7 @@ export function selectDueSoon(
       r.dueAt.getTime() <= horizon &&
       r.dueAt.getTime() >= floor &&
       r.mailItemStatus !== "SNOOZED" &&
+      !neverOwed(r) &&
       (opts.includeSuggested || r.completionSuggestedAt === null),
   );
   // The latest promise per thread: an ask made before it is superseded.
@@ -115,7 +155,7 @@ export function selectDueSoon(
       const at = key ? promiseAt.get(key) : undefined;
       return at === undefined || r.createdAt.getTime() > at;
     })
-    .sort((a, b) => (a.dueAt as Date).getTime() - (b.dueAt as Date).getTime())
+    .sort(byWhatIsNext(now))
     .slice(0, DUE_SOON_LIST_LIMIT)
     .map((r) => {
       const dueAt = r.dueAt as Date;
@@ -167,7 +207,8 @@ export async function loadDueSoonRows(userId: string, now: Date): Promise<DueSoo
       sourceType: true,
       sourceId: true,
     },
-    orderBy: { dueAt: "asc" },
+    // Latest due first: at the read limit it is the oldest misses that fall off.
+    orderBy: { dueAt: "desc" },
     take: DUE_SOON_READ_LIMIT,
   });
   const mailIds = [
@@ -198,6 +239,21 @@ export async function loadDueSoonRows(userId: string, now: Date): Promise<DueSoo
   });
 }
 
+const LATE_LOG_USERS_MAX = 10_000;
+const lastLateCount = new Map<string, number>();
+
+/**
+ * One line each time the number of rows the late-read rule hides from a user's
+ * Today changes. A count only: no user, no mail. Temporary, to see for a week
+ * that the rule hides few rows (remove after 2026-12-30).
+ */
+function logReadLate(userId: string, hidden: number): void {
+  if ((lastLateCount.get(userId) ?? 0) === hidden) return;
+  if (lastLateCount.size >= LATE_LOG_USERS_MAX) lastLateCount.clear();
+  lastLateCount.set(userId, hidden);
+  console.log(`[DUE] late-read asks hidden=${hidden}`);
+}
+
 /** Today's list (suggested rows included, marked) or the bundle's (left out). */
 export async function loadDueSoon(
   userId: string,
@@ -208,6 +264,7 @@ export async function loadDueSoon(
     getUserTimeZone(userId),
     loadDueSoonRows(userId, now),
   ]);
+  if (opts.includeSuggested) logReadLate(userId, countReadLate(rows));
   return { items: selectDueSoon(rows, now, timeZone, opts), timeZone };
 }
 

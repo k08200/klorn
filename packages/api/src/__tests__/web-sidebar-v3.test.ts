@@ -1,31 +1,30 @@
 // Pins the SHELL_V3 sidebar v2 (2026-12-21; shell-ia.md §5.1): the pure model
-// in packages/web/src/lib/sidebar-v3.ts — the Me / Team switch, the mail
-// lanes, today's agenda, the connected accounts, the team's members and the
+// in packages/web/src/lib/sidebar-v3.ts — the Me / Team switch,
+// today's agenda, the connected accounts, the team's members and the
 // profile line — and source guards on the components that draw it. Run from
 // the api suite because the web package has no unit-test runner.
 
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import type { EmailLaneCounts, InboxOption } from "@klorn/contract";
+import type { InboxOption } from "@klorn/contract";
 import { describe, expect, it } from "vitest";
 import {
   knownMeetingProvider,
   meetingProviderName,
 } from "../../../web/src/app/calendar/agenda-model";
 import {
+  accountsSummary,
   durationParts,
   effectiveScope,
   initialsOf,
   orderMembers,
   profileSubtitle,
   SIDEBAR_AGENDA_MAX,
-  SIDEBAR_LANES,
   type SidebarEventInput,
   type SidebarMemberInput,
   scopeForKey,
   sidebarAccounts,
   sidebarAgenda,
-  sidebarLanes,
 } from "../../../web/src/lib/sidebar-v3";
 
 const WEB = resolve(__dirname, "../../../web/src");
@@ -47,51 +46,6 @@ describe("Me / Team", () => {
     expect(scopeForKey("team", "Home")).toBe("me");
     expect(scopeForKey("me", "End")).toBe("team");
     expect(scopeForKey("me", "Enter")).toBeNull();
-  });
-});
-
-describe("mail lanes", () => {
-  const count = (threads: number, unread = 0) => ({ total: threads * 2, unread, threads });
-  const counts: EmailLaneCounts = {
-    PUSH: count(4, 2),
-    MEETING: count(2),
-    QUEUE: count(10, 5),
-    INFO: count(24),
-    SILENT: count(300),
-  };
-
-  it("lists Push · Meeting · Queue · Info and never Silent or a sixth lane", () => {
-    expect([...SIDEBAR_LANES]).toEqual(["PUSH", "MEETING", "QUEUE", "INFO"]);
-    expect(sidebarLanes(counts)?.map((row) => row.lane)).toEqual([
-      "PUSH",
-      "MEETING",
-      "QUEUE",
-      "INFO",
-    ]);
-  });
-
-  it("counts as Mail's lane control does, carries unread, and splits the bar", () => {
-    const rows = sidebarLanes(counts) ?? [];
-    // `total`, the figure Mail v2 and v3 show beside each lane — not threads.
-    expect(rows.map((row) => row.total)).toEqual([8, 4, 20, 48]);
-    expect(rows.map((row) => row.unread)).toEqual([2, 0, 5, 0]);
-    const shares = rows.map((row) => row.share);
-    expect(shares.reduce((a, b) => a + b, 0)).toBeCloseTo(100);
-    expect(shares[0]).toBeCloseTo(10);
-    expect(shares[3]).toBeCloseTo(60);
-  });
-
-  it("is unknown, not zero, while the counts are unknown, and flat when all are empty", () => {
-    expect(sidebarLanes(null)).toBeNull();
-    expect(sidebarLanes(undefined)).toBeNull();
-    const empty = sidebarLanes({
-      PUSH: count(0),
-      MEETING: count(0),
-      QUEUE: count(0),
-      INFO: count(0),
-      SILENT: count(0),
-    });
-    expect(empty?.every((row) => row.total === 0 && row.share === 0)).toBe(true);
   });
 });
 
@@ -278,6 +232,84 @@ describe("accounts", () => {
       sidebarAccounts(inboxes, { googleConnected: true, primarySyncing: true })[0].health,
     ).toBe("syncing");
   });
+
+  it("does not call an account that has synced before syncing on a page load", () => {
+    const loading = { googleConnected: true, primarySyncing: true };
+    const synced = inbox({ lastSyncedAt: "2026-12-22T00:00:00.000Z" });
+    expect(sidebarAccounts([synced], loading)[0].health).toBe("synced");
+    expect(sidebarAccounts([inbox({ lastSyncedAt: null })], loading)[0].health).toBe("syncing");
+  });
+
+  it("gives a truncated account name its full text as a tooltip", () => {
+    expect(read("components/shell-v3/sidebar-accounts-v3.tsx")).toContain("title={account.name}");
+  });
+
+  it("closes to one row: a count, or the one account that needs sign-in", () => {
+    const row = (key: string, health: "synced" | "syncing" | "reconnect") => ({
+      key,
+      name: key,
+      provider: "GOOGLE",
+      health,
+    });
+    const ok = ["a", "b", "c", "d"].map((key) => row(key, "synced"));
+    expect(accountsSummary([])).toBeNull();
+    expect(accountsSummary(ok)).toMatchObject({ health: "synced", name: null });
+    expect(accountsSummary(ok)?.marks).toHaveLength(1);
+    const services = ["GOOGLE", "NAVER", "GOOGLE", "DAUM", "KAKAO"].map((provider, i) => ({
+      ...row(`s${i}`, "synced"),
+      provider,
+    }));
+    expect(accountsSummary(services)?.marks.map((a) => a.provider)).toEqual([
+      "GOOGLE",
+      "NAVER",
+      "DAUM",
+    ]);
+    expect(accountsSummary([ok[0]])?.name).toBe("a");
+    expect(accountsSummary([row("n", "syncing"), ...ok])?.health).toBe("syncing");
+    const broken = accountsSummary([row("n", "syncing"), ...ok, row("z", "reconnect")]);
+    expect(broken).toMatchObject({ health: "reconnect", name: "z" });
+    expect(broken?.marks.map((a) => a.key)).toEqual(["z"]);
+    const two = accountsSummary([row("y", "reconnect"), ...ok, row("z", "reconnect")]);
+    expect(two).toMatchObject({ health: "reconnect", name: null });
+  });
+
+  it("names each service's mark, and keeps marks and icons at 3:1 in both themes", () => {
+    const mark = read("components/ui/provider-mark.tsx");
+    expect(mark).toContain('role="img" aria-label={sourceGlyph(provider).name}');
+    const lum = (hex: string) => {
+      const [r, g, b] = [1, 3, 5]
+        .map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255)
+        .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (a: string, b: string) => {
+      const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+      return (hi + 0.05) / (lo + 0.05);
+    };
+    const [light, dark] = ["#eef5ff", "#121e36"];
+    const tiles = [...mark.matchAll(/bg-\[(#[0-9a-f]{6})\] text-(white|\[(#[0-9a-f]{6})\])/g)];
+    expect(tiles).toHaveLength(9);
+    // The letter carries the mark, so it is what must stand out from its tile.
+    for (const [, tile, , ink] of tiles) {
+      expect(contrast(tile, ink ?? "#ffffff"), tile).toBeGreaterThanOrEqual(3);
+    }
+    const edge = /ring-\[(#[0-9a-f]{6})\]/.exec(mark)?.[1] ?? "";
+    expect(contrast(edge, light)).toBeGreaterThanOrEqual(3);
+    expect(contrast("#03c75a", dark)).toBeGreaterThanOrEqual(3);
+    const css = read("app/globals.css");
+    for (const tone of ["today", "mail", "calendar", "assistant"]) {
+      const [onLight, onDark] = [...css.matchAll(new RegExp(`--nav-${tone}: (#[0-9a-f]{6})`, "g"))];
+      expect(contrast(onLight[1], light), tone).toBeGreaterThanOrEqual(3);
+      expect(contrast(onDark[1], dark), tone).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("is closed until opened, says so, and remembers the choice", () => {
+    const source = read("components/shell-v3/sidebar-accounts-v3.tsx");
+    expect(source).toContain("aria-expanded={open}");
+    expect(source).toContain("useState(false)");
+    expect(source).toContain('getItem(SIDEBAR_ACCOUNTS_STORAGE_KEY) === "open"');
+  });
 });
 
 describe("team", () => {
@@ -326,9 +358,46 @@ describe("profile line", () => {
 // ── Source guards ────────────────────────────────────────────────────────
 
 describe("sidebar sources", () => {
+  it("has no lanes block: lanes are picked in Mail", () => {
+    expect(SIDEBAR).not.toMatch(/SidebarLanes|sidebar\.lanes/);
+  });
+
+  it("calls the /today screen Home, while the calendar keeps its Today button", () => {
+    const names = { en: ["Home", "Today"], ko: ["홈", "오늘"], zh: ["首页", "今天"] };
+    for (const [locale, [home, today]] of Object.entries(names)) {
+      const table = read(`lib/locales/${locale}.ts`);
+      expect(table).toContain(`"nav.v2.today": "${home}"`);
+      expect(table).toContain(`"calendar.v2.today": "${today}"`);
+    }
+    for (const file of [
+      "app/calendar/page.tsx",
+      "app/calendar/phone-agenda.tsx",
+      "components/calendar/compact-month.tsx",
+    ]) {
+      expect(read(file), file).not.toContain("nav.v2.today");
+    }
+  });
+
+  it("tints each destination icon from a token defined for light and dark", () => {
+    const tones = [...read("components/shell-v3/nav-tone.ts").matchAll(/"text-(nav-[a-z]+)"/g)];
+    expect(tones.map((m) => m[1])).toEqual([
+      "nav-today",
+      "nav-mail",
+      "nav-calendar",
+      "nav-assistant",
+    ]);
+    const css = read("app/globals.css");
+    for (const [, tone] of tones) {
+      expect(css.match(new RegExp(`  --${tone}: #`, "g")), tone).toHaveLength(2);
+      expect(css).toContain(`--color-${tone}: var(--${tone});`);
+    }
+    for (const file of ["sidebar-v3", "nav-rail-v3", "bottom-tabs-v3"]) {
+      expect(read(`components/shell-v3/${file}.tsx`), file).toMatch(/navTone\((item|tab)\.icon\)/);
+    }
+  });
+
   const SIDEBAR = read("components/shell-v3/sidebar-v3.tsx");
   const SECTIONS = [
-    "components/shell-v3/sidebar-lanes.tsx",
     "components/shell-v3/sidebar-agenda.tsx",
     "components/shell-v3/sidebar-accounts-v3.tsx",
     "components/shell-v3/sidebar-team.tsx",
@@ -371,16 +440,6 @@ describe("sidebar sources", () => {
     expect(agenda).toContain("href={row.joinHref}");
     expect(agenda).toContain('rel="noopener noreferrer"');
     expect(read("lib/sidebar-v3.ts")).toContain("safeMeetingHref(event.meetingLink)");
-  });
-
-  it("opens Mail on a lane even when Mail is already open", () => {
-    expect(read("components/shell-v3/sidebar-lanes.tsx")).toContain("preselectMailLane(row.lane)");
-    expect(read("app/today/mail-link.ts")).toContain(
-      "new CustomEvent(MAIL_LANE_EVENT, { detail: lane })",
-    );
-    expect(read("app/email/_v2/use-view-state.ts")).toContain(
-      "window.addEventListener(MAIL_LANE_EVENT, onLane)",
-    );
   });
 
   it("keeps the account menu's entries and puts the address in it", () => {

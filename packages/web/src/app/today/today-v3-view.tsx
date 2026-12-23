@@ -84,7 +84,14 @@ export function TodayV3View() {
     );
   }
 
-  const needsYouBlock = <NeedsYou needsYou={needsYou} accountCount={accountCount} time={time} />;
+  const needsYouBlock = (
+    <NeedsYou
+      needsYou={needsYou}
+      accountCount={accountCount}
+      firstSync={accounts.accounts.some((account) => account.health === "syncing")}
+      time={time}
+    />
+  );
 
   if (phone) {
     return (

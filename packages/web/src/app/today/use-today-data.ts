@@ -117,7 +117,7 @@ export function useLaneMail(lane: LiveTier, enabled: boolean) {
       const view = { lane, account: ALL_ACCOUNTS, filter: "none" as const, search: "" };
       try {
         // One row per thread (W2): `total` then counts threads, like the lane
-        // counts. PUSH also asks for Today's window (model.ts todayLaneQuery).
+        // counts. PUSH and QUEUE also ask for Today's window (model.ts todayLaneQuery).
         return await apiFetch<EmailListResponse>(
           `${listRequestPath(view, 1)}${todayLaneQuery(lane)}`,
         );
