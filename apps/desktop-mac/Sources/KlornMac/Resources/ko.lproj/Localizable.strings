@@ -124,7 +124,7 @@
 "prefs.banners.denied" = "macOS가 Klorn 알림을 막고 있습니다. 시스템 설정 ▸ 알림에서 허용하세요.";
 "prefs.banners.openSystemSettings" = "시스템 설정 열기";
 "prefs.dockBadge" = "‘지금 확인 필요’ 개수 표시";
-"prefs.dockBadge.detail" = "오늘 화면에서 기다리는 긴급 메일 수입니다. 소리도 배너도 없으므로 방해 금지 시간에도 표시됩니다.";
+"prefs.dockBadge.detail" = "Klorn 홈에서 기다리는 긴급 메일 수입니다. 소리도 배너도 없으므로 방해 금지 시간에도 표시됩니다.";
 "loginPrompt.title" = "Klorn을 백그라운드에서 계속 실행할까요?";
 "loginPrompt.body" = "Klorn은 실행 중일 때만 긴급 메일을 알려 드릴 수 있습니다. 로그인할 때 열어 두면 재시동 후에도 놓치지 않습니다.";
 "loginPrompt.notNow" = "나중에";
@@ -735,7 +735,7 @@
 "deviceCalendars.error.generic" = "캘린더를 업로드하지 못했습니다. Klorn이 다시 시도합니다.";
 
 /* Main window: five-item navigation and Today (M4b) */
-"nav.today" = "오늘";
+"nav.today" = "홈";
 "nav.calendar" = "캘린더";
 "nav.assistant" = "어시스턴트";
 "nav.accounts" = "계정";
@@ -1396,7 +1396,7 @@
 "dock.upNext" = "다음 일정: %@";
 "dock.join" = "참여";
 "dock.askKlorn" = "Klorn에게 묻기…";
-"dock.today.count" = "오늘 (%d개 확인 필요)";
+"dock.today.count" = "홈 (%d개 확인 필요)";
 "prefs.shortcuts.all" = "모든 키보드 단축키";
 "prefs.quickAsk" = "전역 단축키로 빠른 질문";
 "prefs.quickAsk.detail" = "%@ 키로 어느 앱 위에서든 작은 질문 창을 열어요. 끄면 Klorn 창을 앞으로 가져와요.";
@@ -1425,7 +1425,6 @@
 "sidebar.v2.scope.a11y" = "사이드바 보기";
 "sidebar.v2.scope.me" = "나";
 "sidebar.v2.scope.team" = "팀";
-"sidebar.v2.lanes.title" = "메일 레인";
 "sidebar.v2.agenda.title" = "오늘";
 "sidebar.v2.agenda.openCalendar" = "캘린더 열기";
 "sidebar.v2.agenda.now" = "진행 중";
@@ -1439,7 +1438,9 @@
 "sidebar.v2.agenda.more" = "오늘 %d개 더";
 "sidebar.v2.agenda.allDay" = "종일 %d개";
 "sidebar.v2.accounts.manage" = "계정 추가·관리";
-"sidebar.v2.accounts.more" = "%d개 더";
+"sidebar.v2.accounts.count" = "계정 %d개";
+"sidebar.v2.accounts.open" = "펼쳐짐";
+"sidebar.v2.accounts.closed" = "접힘";
 "sidebar.v2.team.members" = "멤버";
 "sidebar.v2.team.seats" = "좌석 %1$d/%2$d";
 "sidebar.v2.team.memberCount" = "멤버 %d명";

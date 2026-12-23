@@ -57,8 +57,7 @@ struct AssistantPanel: View {
 
     private var header: some View {
         HStack(spacing: Theme.s2) {
-            Image(systemName: AssistantToolbar.symbol).font(Theme.Typo.caption).foregroundStyle(Theme.accent)
-                .accessibilityHidden(true)
+            AssistantMark()
             Text(L("section.assistant"))
                 .font(Theme.Typo.head).foregroundStyle(Theme.todayInk1)
                 .lineLimit(1)
@@ -146,20 +145,20 @@ extension AppModel {
     }
 }
 
-/// The main window's trailing toolbar button: the `text.bubble` symbol with
-/// its "Assistant" label visible beside it (M3). AppKit, because the window
+/// The main window's trailing toolbar button: the K speech bubble
+/// (`AssistantMark`) with its "Assistant" label visible beside it (M3). AppKit, because the window
 /// is an AppKit `NSWindow` (see `MainWindowController`). ⌘J lives on the
 /// View menu item, which owns the key equivalent for every window.
 @MainActor
 enum AssistantToolbar {
     static let itemIdentifier = NSToolbarItem.Identifier("klorn.assistant")
+    /// The SF Symbol where only a symbol fits (an empty state, a Label).
     static let symbol = "text.bubble"
     static let labelKey = "assistant.toolbar.label"
 
     static func makeButton(target: AnyObject, action: Selector) -> NSButton {
-        let image = NSImage(
-            systemSymbolName: symbol, accessibilityDescription: nil)
-        let button = NSButton(title: L(labelKey), image: image ?? NSImage(), target: target, action: action)
+        let button = NSButton(
+            title: L(labelKey), image: AssistantMark.toolbarImage(), target: target, action: action)
         button.imagePosition = .imageLeading
         button.bezelStyle = .toolbar
         button.setButtonType(.pushOnPushOff)
