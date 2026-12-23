@@ -315,6 +315,30 @@ describe("destination trust", () => {
     expect(await naver.trash(USER, id, NAVER.rowId)).toMatchObject({ unsupported: true });
   });
 
+  it.each([
+    ["NAVER", () => naver, NAVER],
+    ["ICLOUD", () => icloud, ICLOUD],
+  ] as const)("%s: two folders with a Trash name are refused in plain words, moving nothing", async (_name, actions, account) => {
+    const id = deliver(db, account, 101);
+    fakeServer.folders.delete("Trash");
+    for (const [path, validity] of [
+      ["Trash", 8n],
+      ["Deleted Messages", 9n],
+    ] as const) {
+      fakeServer.addFolder(path, validity, { specialUse: "\\Trash", specialUseSource: "name" });
+    }
+
+    const result = await actions().trash(USER, id, account.rowId);
+
+    expect(result).toMatchObject({ unsupported: true });
+    expect(errorOf(result)).toMatch(
+      /^Klorn couldn't tell which .+ folder is Trash, so nothing was moved\.$/,
+    );
+    expect(moveCommands()).toEqual([]);
+    expect(fakeServer.uidsIn("INBOX")).toEqual([101]);
+    expect(localIds(db)).toEqual([id]);
+  });
+
   it("asks for the folder list once per session, however many messages move", async () => {
     const ids = [101, 102, 103].map((uid) => deliver(db, NAVER, uid));
 
