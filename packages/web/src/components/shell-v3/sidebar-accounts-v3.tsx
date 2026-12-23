@@ -84,7 +84,7 @@ export function SidebarAccountsV3() {
                 >
                   {glyph.glyph}
                 </span>
-                <span className="min-w-0 flex-1 truncate">
+                <span className="min-w-0 flex-1 truncate" title={account.name}>
                   <span className="sr-only">{glyph.name}: </span>
                   {account.name}
                 </span>
