@@ -616,7 +616,7 @@ function MonthGrid({
           onClick={onToday}
           className="focus-ring ease-strong rounded-control border border-line bg-surface-panel/70 px-3 py-1 pointer-coarse:min-h-11 text-role-caption font-medium text-ink-mid shadow-[0_1px_1px_rgba(15,23,42,0.04)] transition duration-150 hover:bg-surface-panel hover:text-ink active:scale-[0.97]"
         >
-          {t("nav.v2.today")}
+          {t("calendar.v2.today")}
         </button>
       </div>
       <div className="grid grid-cols-7 border-b border-line-soft bg-surface-panel">

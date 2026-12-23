@@ -37,17 +37,12 @@ export function SidebarSection({
   );
 }
 
-const ROW_SHAPE =
-  "focus-ring flex min-h-9 w-full gap-2.5 rounded-control px-3 text-left text-role-label transition-colors duration-120 ease-fluid pointer-coarse:min-h-11";
-
 /** What every sidebar row shares: one hover, one focus, one hit floor. */
-export const SIDEBAR_ROW_BASE = `${ROW_SHAPE} text-ink-2 hover:bg-hover hover:text-ink`;
+export const SIDEBAR_ROW_BASE =
+  "focus-ring flex min-h-9 w-full gap-2.5 rounded-control px-3 text-left text-role-label transition-colors duration-120 ease-fluid pointer-coarse:min-h-11 text-ink-2 hover:bg-hover hover:text-ink";
 
 /** A one-line sidebar row. */
 export const SIDEBAR_ROW = `${SIDEBAR_ROW_BASE} items-center`;
-
-/** The one-line row of the page on screen, drawn like the selected destination. */
-export const SIDEBAR_ROW_SELECTED = `${ROW_SHAPE} items-center bg-selected font-medium text-ink`;
 
 /** A small square icon action in a section header. */
 export const SIDEBAR_HEADER_ACTION =

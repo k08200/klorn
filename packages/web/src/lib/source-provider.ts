@@ -4,7 +4,8 @@
  * Keys are the wire values: `InboxProvider` from @klorn/contract (GOOGLE /
  * NAVER / ICLOUD / OUTLOOK / IMAP, the app-password presets DAUM … ZOHOPRO)
  * plus KLORN for the native mailbox. Glyphs
- * are neutral monograms — never brand colours or logos. Clients must treat an
+ * are neutral monograms; the sidebar's accounts draw the service's own colours
+ * instead (components/ui/provider-mark.tsx). Clients must treat an
  * unknown provider as a generic mail source (contract email.ts), so anything
  * not listed gets a neutral "@" glyph — not IMAP's, which would misname it.
  */

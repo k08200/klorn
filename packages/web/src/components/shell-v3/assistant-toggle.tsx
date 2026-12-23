@@ -4,6 +4,7 @@ import { useT } from "../../lib/i18n";
 import { Icon, Icons } from "../icons";
 import { Kbd } from "../ui/kbd";
 import { Tooltip } from "../ui/tooltip";
+import { navTone } from "./nav-tone";
 import { useRightPanel } from "./right-panel";
 
 /**
@@ -29,7 +30,11 @@ export function AssistantToggle({ size = "default" }: { size?: "default" | "rail
           size === "rail" ? "size-11" : "size-8 pointer-coarse:size-11"
         } ${panel.open ? "bg-selected text-accent-deep" : "text-ink-2 hover:bg-hover hover:text-ink"}`}
       >
-        <Icon icon={Icons.assistant} size={size === "rail" ? 20 : 16} />
+        <Icon
+          icon={Icons.assistant}
+          size={size === "rail" ? 20 : 16}
+          className={navTone("assistant")}
+        />
       </button>
     </Tooltip>
   );
@@ -55,7 +60,7 @@ export function AssistantNavItem() {
         panel.open ? "bg-selected font-medium text-ink" : "text-ink-2 hover:bg-hover hover:text-ink"
       }`}
     >
-      <Icon icon={Icons.assistant} size={16} />
+      <Icon icon={Icons.assistant} size={16} className={navTone("assistant")} />
       <span className="flex-1 truncate">{t("shellV3.assistant.toggle")}</span>
       <Kbd keys="mod+j" />
     </button>
