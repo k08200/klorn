@@ -354,12 +354,16 @@ describePg("DUE_DIGEST against real Postgres", () => {
     // 2026-12-16 01:30 UTC = 10:30 in Seoul (inside 9–12).
     const MORNING = new Date("2026-12-16T01:30:00.000Z");
     const due = (h: number) => new Date(MORNING.getTime() + h * HOUR);
+    // Made two days before MORNING, not at the real clock: an ask made more than
+    // 24 hours after its deadline is one the user never owed, and stays unlisted.
+    const newOwed = (userId: string, over: Parameters<typeof newCommitment>[1]) =>
+      newCommitment(userId, { createdAt: due(-48), ...over });
 
     it("sends one bundle naming what is due, with a receipt; once per local day", async () => {
       const { userId } = await newUser();
-      await newCommitment(userId, { title: "Send the deck", dueAt: due(5) });
-      await newCommitment(userId, { title: "Pay the invoice", dueAt: due(-30) });
-      await newCommitment(userId, { title: "Far away", dueAt: due(72) });
+      await newOwed(userId, { title: "Send the deck", dueAt: due(5) });
+      await newOwed(userId, { title: "Pay the invoice", dueAt: due(-30) });
+      await newOwed(userId, { title: "Far away", dueAt: due(72) });
       expect(await maybeSendDueDigest(userId, "Asia/Seoul", MORNING)).toBe("sent");
       expect(push.sendPushNotification).toHaveBeenCalledTimes(1);
       const [, payload, category, opts] = push.sendPushNotification.mock.calls[0] as unknown as [
@@ -371,7 +375,7 @@ describePg("DUE_DIGEST against real Postgres", () => {
       expect(category).toBe("task_due");
       expect(opts).toEqual({ bucket: "ambient" });
       expect(payload.title).toBe("2 items due soon");
-      expect(payload.body).toBe("Overdue · Pay the invoice, Today · Send the deck");
+      expect(payload.body).toBe("Today · Send the deck, Overdue · Pay the invoice");
       const receipts = await prisma.commitmentActionReceipt.findMany({ where: { userId } });
       expect(receipts).toHaveLength(1);
       expect(receipts[0]).toMatchObject({
@@ -393,7 +397,7 @@ describePg("DUE_DIGEST against real Postgres", () => {
 
     it("a concurrent second claim for the same day loses on the unique key", async () => {
       const { userId } = await newUser();
-      await newCommitment(userId, { dueAt: due(5) });
+      await newOwed(userId, { dueAt: due(5) });
       const [a, b] = await Promise.all([
         maybeSendDueDigest(userId, "Asia/Seoul", MORNING),
         maybeSendDueDigest(userId, "Asia/Seoul", MORNING),
@@ -404,8 +408,8 @@ describePg("DUE_DIGEST against real Postgres", () => {
 
     it("nothing due: no push, no receipt, no bell", async () => {
       const { userId } = await newUser();
-      await newCommitment(userId, { dueAt: due(72) });
-      await newCommitment(userId, { dueAt: due(2), completionSuggestedAt: due(-1) });
+      await newOwed(userId, { dueAt: due(72) });
+      await newOwed(userId, { dueAt: due(2), completionSuggestedAt: due(-1) });
       expect(await maybeSendDueDigest(userId, "Asia/Seoul", MORNING)).toBe("empty");
       expect(push.sendPushNotification).not.toHaveBeenCalled();
       expect(await prisma.commitmentActionReceipt.count({ where: { userId } })).toBe(0);
@@ -414,7 +418,7 @@ describePg("DUE_DIGEST against real Postgres", () => {
 
     it("quiet hours and the early morning hold it; the user's own zone decides", async () => {
       const { userId } = await newUser();
-      await newCommitment(userId, { dueAt: due(5) });
+      await newOwed(userId, { dueAt: due(5) });
       await prisma.automationConfig.create({
         data: { userId, timezone: "Asia/Seoul", quietHoursStart: "09:00", quietHoursEnd: "11:00" },
       });
@@ -427,7 +431,7 @@ describePg("DUE_DIGEST against real Postgres", () => {
 
     it("refused by the rate limit: held, and the day's key is given back", async () => {
       const { userId } = await newUser();
-      await newCommitment(userId, { dueAt: due(5) });
+      await newOwed(userId, { dueAt: due(5) });
       push.sendPushNotification.mockResolvedValueOnce({
         status: "skipped",
         reason: "rate_limited",
@@ -443,7 +447,7 @@ describePg("DUE_DIGEST against real Postgres", () => {
     it("flag off: nothing is read or sent", async () => {
       process.env.DUE_DIGEST = "false";
       const { userId } = await newUser();
-      await newCommitment(userId, { dueAt: due(5) });
+      await newOwed(userId, { dueAt: due(5) });
       expect(await maybeSendDueDigest(userId, "Asia/Seoul", MORNING)).toBe("off");
       expect(push.sendPushNotification).not.toHaveBeenCalled();
     });

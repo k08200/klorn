@@ -4,7 +4,7 @@ import type { Messages } from "./en";
 export const fr: Messages = {
   "app.name": "Klorn",
 
-  "tab.today": "Aujourd’hui",
+  "tab.today": "Accueil",
   "tab.mail": "Mail",
   "tab.calendar": "Calendrier",
   "tab.files": "Fichiers",
@@ -18,7 +18,7 @@ export const fr: Messages = {
   "nav.assistantFab": "Demander à l’assistant",
   "nav.accountButton": "Comptes et réglages",
 
-  "today.title": "Aujourd’hui",
+  "today.title": "Accueil",
   "today.replies.one": "{count} e-mail attend une réponse",
   "today.replies.other": "{count} e-mails attendent une réponse",
   "today.meetings.one": "{count} réunion",
@@ -976,8 +976,6 @@ export const fr: Messages = {
   "sidebar.scope.label": "Vue de la barre latérale",
   "sidebar.scope.me": "Moi",
   "sidebar.scope.team": "Équipe",
-  "sidebar.lanes.title": "Voies de mail",
-  "sidebar.lanes.row": "{lane}, {unread} non lus sur {total}",
   "sidebar.agenda.title": "Aujourd'hui",
   "sidebar.agenda.openCalendar": "Ouvrir le Calendrier",
   "sidebar.agenda.now": "En cours",
@@ -994,7 +992,7 @@ export const fr: Messages = {
   "sidebar.retry": "Réessayer",
   "sidebar.accounts.title": "Comptes",
   "sidebar.accounts.manage": "Ajouter ou gérer des comptes",
-  "sidebar.accounts.more": "{count} de plus",
+  "sidebar.accounts.count": "{count} comptes",
   "sidebar.accounts.synced": "Synchronisé",
   "sidebar.accounts.syncing": "Synchronisation",
   "sidebar.accounts.reconnect": "Reconnexion requise",

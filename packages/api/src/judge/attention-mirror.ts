@@ -299,11 +299,12 @@ export async function bulkResolveAttentionForPendingActions(
   if (pendingActionIds.length === 0) return;
   const status = statusFor(finalStatus);
   try {
-    // Intentionally NOT userId-scoped: the only caller is the system-wide
-    // expiry sweep, which passes an authoritative cross-user set of PendingAction
-    // UUIDs. sourceId is a per-row uuid (no cross-user collision), so matching on
-    // it alone is correct here — adding a single userId would be wrong (the ids
-    // span users) and per-user batching would be needless complexity.
+    // Intentionally NOT userId-scoped: the system-wide expiry sweep passes an
+    // authoritative cross-user set of PendingAction UUIDs (the other caller, a
+    // replaced chat draft, passes ids it read by userId). sourceId is a per-row
+    // uuid (no cross-user collision), so matching on it alone is correct here —
+    // adding a single userId would be wrong (the ids span users) and per-user
+    // batching would be needless complexity.
     await prisma.attentionItem.updateMany({
       where: {
         source: "PENDING_ACTION",

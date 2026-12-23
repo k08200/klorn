@@ -4,7 +4,7 @@ import type { Messages } from "./en";
 export const de: Messages = {
   "app.name": "Klorn",
 
-  "tab.today": "Heute",
+  "tab.today": "Start",
   "tab.mail": "Mail",
   "tab.calendar": "Kalender",
   "tab.files": "Dateien",
@@ -18,7 +18,7 @@ export const de: Messages = {
   "nav.assistantFab": "Assistenten fragen",
   "nav.accountButton": "Konten und Einstellungen",
 
-  "today.title": "Heute",
+  "today.title": "Start",
   "today.replies.one": "{count} Mail wartet auf Antwort",
   "today.replies.other": "{count} Mails warten auf Antwort",
   "today.meetings.one": "{count} Meeting",
@@ -984,8 +984,6 @@ export const de: Messages = {
   "sidebar.scope.label": "Ansicht der Seitenleiste",
   "sidebar.scope.me": "Ich",
   "sidebar.scope.team": "Team",
-  "sidebar.lanes.title": "Mail-Spuren",
-  "sidebar.lanes.row": "{lane}, {unread} ungelesen von {total}",
   "sidebar.agenda.title": "Heute",
   "sidebar.agenda.openCalendar": "Kalender öffnen",
   "sidebar.agenda.now": "Läuft",
@@ -1002,7 +1000,7 @@ export const de: Messages = {
   "sidebar.retry": "Erneut versuchen",
   "sidebar.accounts.title": "Konten",
   "sidebar.accounts.manage": "Konten hinzufügen oder verwalten",
-  "sidebar.accounts.more": "{count} weitere",
+  "sidebar.accounts.count": "{count} Konten",
   "sidebar.accounts.synced": "Synchronisiert",
   "sidebar.accounts.syncing": "Wird synchronisiert",
   "sidebar.accounts.reconnect": "Neu anmelden",

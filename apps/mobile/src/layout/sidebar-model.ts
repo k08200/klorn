@@ -53,40 +53,6 @@ export function scopeForKey(current: SidebarScope, key: string): SidebarScope | 
   }
 }
 
-// ── Mail lanes ───────────────────────────────────────────────────────────
-
-/**
- * The lanes the sidebar lists, in Mail's order. SILENT is recorded, never
- * rendered (docs/product-vocabulary.md), so it is no row here.
- */
-export const SIDEBAR_LANES = VISIBLE_LANES;
-export type SidebarLane = (typeof SIDEBAR_LANES)[number];
-
-export interface SidebarLaneRow {
-  lane: SidebarLane;
-  /** Mail in the lane: the figure Mail's own lane tabs show. */
-  total: number;
-  unread: number;
-  /** Share of the listed lanes' mail, 0–100, for the stacked bar. */
-  share: number;
-}
-
-/** The lane rows, or null while the counts are unknown (never a fake zero). */
-export function sidebarLanes(
-  counts: Partial<EmailLaneCounts> | null | undefined,
-): SidebarLaneRow[] | null {
-  if (!counts) return null;
-  const rows = SIDEBAR_LANES.map((lane) => {
-    const count = counts[lane];
-    const total = Math.max(0, Math.floor(count?.total ?? 0));
-    const unread = Math.max(0, Math.floor(count?.unread ?? 0));
-    return { lane, total, unread, share: 0 };
-  });
-  const sum = rows.reduce((all, row) => all + row.total, 0);
-  if (sum === 0) return rows;
-  return rows.map((row) => ({ ...row, share: (row.total / sum) * 100 }));
-}
-
 // ── Today's agenda ───────────────────────────────────────────────────────
 
 export type SidebarEventInput = Pick<
@@ -211,21 +177,21 @@ export function accountName(inbox: Pick<InboxOption, "label" | "email" | "provid
   return inbox.label?.trim() || inbox.email || inbox.provider;
 }
 
-/** At most this many account rows; the rest are one "N more" line. */
-export const SIDEBAR_ACCOUNTS_MAX = 4;
+/** The accounts row's open / closed choice, on this device. */
+export const SIDEBAR_ACCOUNTS_STORAGE_KEY = "klorn.sidebar.accounts";
+/** At most this many marks on the closed row. */
+export const SIDEBAR_ACCOUNT_MARKS_MAX = 3;
 
 /**
  * The connected accounts, as a status list — never a switcher (FD-2). The
  * primary row without a Google grant is no source and is dropped (the
- * Accounts screen's connectedInboxes rule). An account that needs sign-in is
- * always shown, first; then the rest in the server's order, at most `max`.
+ * Accounts screen's connectedInboxes rule).
  */
 export function sidebarAccounts(
   inboxes: readonly InboxOption[],
   state: { googleConnected: boolean | undefined; primarySyncing: boolean },
-  max = SIDEBAR_ACCOUNTS_MAX,
-): { rows: SidebarAccountRow[]; more: number } {
-  const all = inboxes
+): SidebarAccountRow[] {
+  return inboxes
     .filter((inbox) => inbox.kind !== "primary" || state.googleConnected !== false)
     .map(
       (inbox, index): SidebarAccountRow => ({
@@ -239,12 +205,37 @@ export function sidebarAccounts(
             : "synced",
       }),
     );
-  const ordered = [
-    ...all.filter((a) => a.health === "reconnect"),
-    ...all.filter((a) => a.health !== "reconnect"),
-  ];
-  const rows = ordered.slice(0, max);
-  return { rows, more: all.length - rows.length };
+}
+
+export interface SidebarAccountsSummary {
+  /** The worst state among them: needs sign-in, then syncing, then synced. */
+  health: SidebarAccountHealth;
+  /** The one account the row is about; null when it is about several. */
+  name: string | null;
+  /** One account per service, so the same mark is not drawn twice. */
+  marks: SidebarAccountRow[];
+}
+
+/** What the closed accounts row says, or null with no account (the web's rule). */
+export function accountsSummary(
+  accounts: readonly SidebarAccountRow[],
+): SidebarAccountsSummary | null {
+  const broken = accounts.filter((a) => a.health === "reconnect");
+  const about = broken.length > 0 ? broken : accounts;
+  const [first] = about;
+  if (!first) return null;
+  return {
+    health:
+      broken.length > 0
+        ? "reconnect"
+        : accounts.some((a) => a.health === "syncing")
+          ? "syncing"
+          : "synced",
+    name: about.length === 1 ? first.name : null,
+    marks: about
+      .filter((a, i) => about.findIndex((b) => b.inbox.provider === a.inbox.provider) === i)
+      .slice(0, SIDEBAR_ACCOUNT_MARKS_MAX),
+  };
 }
 
 // ── Team ─────────────────────────────────────────────────────────────────

@@ -13,14 +13,27 @@
 /** How far back Today's PUSH block reaches, in hours. */
 export const TODAY_PUSH_WINDOW_HOURS = 72;
 
+/**
+ * How far back Today's QUEUE block ("Worth reading today") reaches, in days.
+ * Without it the block listed the lane's oldest deadlines, weeks after they
+ * passed. Mail's own Queue view keeps every mail.
+ */
+export const TODAY_QUEUE_WINDOW_DAYS = 7;
+
 /** The only `window` value the mail list accepts; only Today sends it. */
 export const TODAY_WINDOW = "today";
 
 const HOUR_MS = 3_600_000;
+const DAY_MS = 24 * HOUR_MS;
 
 /** The earliest received time inside the window. */
 export function todayPushCutoff(now: Date): Date {
   return new Date(now.getTime() - TODAY_PUSH_WINDOW_HOURS * HOUR_MS);
+}
+
+/** The earliest received time Today's QUEUE block lists. */
+export function todayQueueCutoff(now: Date): Date {
+  return new Date(now.getTime() - TODAY_QUEUE_WINDOW_DAYS * DAY_MS);
 }
 
 /**

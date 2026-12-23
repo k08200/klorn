@@ -38,7 +38,7 @@ store, but it is described here because reviewers and the privacy policy ask.
 
 ### On the device only (not "collected")
 
-- **Offline cache** (`src/api/query-client.ts`): successful reads — Today,
+- **Offline cache** (`src/api/query-client.ts`): successful reads — Home,
   mail lists, **opened mail bodies**, calendar, approvals, accounts — are
   persisted with Capacitor Preferences (iOS `UserDefaults`, Android
   `SharedPreferences`) for at most **24 h** (`CACHE_MAX_AGE_MS`), keyed to the

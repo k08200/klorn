@@ -12,7 +12,7 @@ test("the drag ghost's lane name is at the 13px floor", async ({ page }) => {
   await openApp(page, "/mail");
   await settle(page);
   const from = page.getByRole("link", { name: /한끼배달/ }).first();
-  const lane = page.locator(".sidebar__lane", { hasText: "QUEUE" });
+  const lane = page.getByRole("tab", { name: /^QUEUE/ });
   const a = await from.boundingBox();
   const b = await lane.boundingBox();
   if (!a || !b) throw new Error("not on screen");

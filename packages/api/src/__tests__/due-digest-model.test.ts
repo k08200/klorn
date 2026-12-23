@@ -30,7 +30,13 @@ import {
 } from "../pim/commitment-completion.js";
 import { commitmentReceiptData, receiptHash } from "../pim/commitment-receipts.js";
 import { dueDigestContent, dueDigestKey } from "../pim/due-digest.js";
-import { closedByUser, type DueSoonRow, originOf, selectDueSoon } from "../pim/due-soon.js";
+import {
+  closedByUser,
+  countReadLate,
+  type DueSoonRow,
+  originOf,
+  selectDueSoon,
+} from "../pim/due-soon.js";
 import { promiseDedupKey, promiseSendIdOf } from "../pim/promise-keys.js";
 import { ownReplyText, promiseCandidates } from "../pim/reply-promise.js";
 
@@ -65,6 +71,7 @@ function source(over: Partial<AskSource> = {}, facts: unknown = DEFAULT_FACTS): 
     tier: "QUEUE",
     itemStatus: "OPEN",
     v3Due: null,
+    readAt: new Date("2026-12-16T01:00:00.000Z"),
     ...over,
   };
 }
@@ -125,6 +132,27 @@ describe("askCommitmentDrafts — what the user was asked, with its deadline", (
     const [draft] = askCommitmentDrafts(source({ v3Due }, undated), ME);
     expect(draft.dueAt).toEqual(v3Due);
     expect(draft.kind).toBe("FOLLOW_UP");
+  });
+
+  it("a sign-in code mail makes nothing; any other transaction still does", () => {
+    const facts = source().facts as Record<string, unknown>;
+    const withKind = (kind: string) =>
+      source({}, { ...facts, transaction: { kind, actionRequired: true } });
+    expect(askCommitmentDrafts(withKind("code"), ME)).toEqual([]);
+    expect(askCommitmentDrafts(withKind("bill"), ME)).toHaveLength(1);
+  });
+
+  it("a deadline more than 24 hours past when the mail was read makes nothing", () => {
+    // The ask is due 2026-12-18T09:00Z.
+    const readAt = (iso: string) => source({ readAt: new Date(iso) });
+    expect(askCommitmentDrafts(readAt("2026-12-19T09:00:00.000Z"), ME)).toHaveLength(1);
+    expect(askCommitmentDrafts(readAt("2026-12-19T09:00:01.000Z"), ME)).toEqual([]);
+    // A dated ask dropped this way does not fall back to the policy's deadline.
+    const late = source({
+      readAt: new Date("2026-12-25T00:00:00.000Z"),
+      v3Due: new Date("2026-12-26T00:00:00.000Z"),
+    });
+    expect(askCommitmentDrafts(late, ME)).toEqual([]);
   });
 
   it("attend (a meeting) and unreadable asks are skipped; at most three, earliest first", () => {
@@ -386,7 +414,7 @@ describe("selectDueSoon — what Today lists and the bundle names", () => {
   const SEOUL = "Asia/Seoul";
   const at = (h: number) => new Date(NOW.getTime() + h * HOUR);
 
-  it("due within 24 hours or overdue (up to 30 days), nearest first, with buckets in the user's zone", () => {
+  it("due within 24 hours or overdue (up to 30 days), what is ahead first, with buckets in the user's zone", () => {
     const rows = [
       row({ id: "later", dueAt: at(30) }),
       row({ id: "tomorrow", dueAt: at(23) }),
@@ -398,11 +426,49 @@ describe("selectDueSoon — what Today lists and the bundle names", () => {
     ];
     const items = selectDueSoon(rows, NOW, SEOUL, { includeSuggested: true });
     expect(items.map((i) => [i.id, i.dueBucket, i.dueDays])).toEqual([
-      ["late", "overdue", -2],
       ["today", "today", 0],
       ["tomorrow", "within24h", 1],
+      ["late", "overdue", -2],
     ]);
-    expect(items[1].emailId).toBe("mail-today");
+    expect(items[0].emailId).toBe("mail-today");
+  });
+
+  it("missed rows follow what is ahead, the most recent miss first", () => {
+    const made = { createdAt: at(-30 * 24) };
+    const rows = [
+      row({ id: "missed-20d", dueAt: at(-20 * 24), ...made }),
+      row({ id: "ahead-20h", dueAt: at(20) }),
+      row({ id: "missed-1h", dueAt: at(-1), ...made }),
+      row({ id: "ahead-1h", dueAt: at(1) }),
+      row({ id: "missed-3d", dueAt: at(-72), ...made }),
+    ];
+    expect(selectDueSoon(rows, NOW, SEOUL, { includeSuggested: false }).map((i) => i.id)).toEqual([
+      "ahead-1h",
+      "ahead-20h",
+      "missed-1h",
+      "missed-3d",
+      "missed-20d",
+    ]);
+  });
+
+  it("leaves out asks never owed: a code mail's, or one long past due when it was read", () => {
+    const mail = (subject: string) => ({ id: "m", subject, linkedInboxAccountId: null });
+    const lateRead = { dueAt: at(-100), createdAt: at(-10) };
+    const rows = [
+      row({ id: "code", dueAt: at(2), mail: mail("Your verification code") }),
+      row({ id: "code-ko", dueAt: at(2), mail: mail("인증번호 안내") }),
+      row({ id: "read-late", ...lateRead }),
+      row({ id: "read-in-time", dueAt: at(-20), createdAt: at(-10) }),
+      // Only asks: a promise or a row made by hand is the user's own.
+      row({ id: "hand-made", ...lateRead, dedupKey: null }),
+      row({ id: "hand-made-code", dueAt: at(3), dedupKey: null, mail: mail("Your OTP") }),
+    ];
+    expect(selectDueSoon(rows, NOW, SEOUL, { includeSuggested: true }).map((i) => i.id)).toEqual([
+      "hand-made-code",
+      "read-in-time",
+      "hand-made",
+    ]);
+    expect(countReadLate(rows)).toBe(1);
   });
 
   it("the 24-hour edge: exactly 24 h away is in, a minute past is out", () => {

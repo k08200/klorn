@@ -62,6 +62,11 @@ export const ASK_COMMITMENT_CONFIDENCE = 0.45;
 export const ASK_DEDUP_PREFIX = "ask:";
 const TITLE_MAX = 120;
 const DAY_MS = 24 * 60 * 60 * 1000;
+/**
+ * An ask already this far past its deadline when Klorn first read the mail
+ * makes no row: the user could not have met it, and it would open as overdue.
+ */
+export const ASK_LATE_READ_MAX_MS = DAY_MS;
 const HASH_LEN = 16;
 
 /** Lanes whose asks are the user's to meet (as judge/v3/due-source.ts DUE_LANES). */
@@ -98,6 +103,8 @@ export interface AskSource {
   itemStatus: string | null;
   /** The v3 policy's own deadline (AttentionItem.v3Due), when written. */
   v3Due: Date | null;
+  /** When Klorn read the mail (AttentionFacts.extractedAt). */
+  readAt: Date;
 }
 
 export interface AskDraft {
@@ -128,12 +135,23 @@ export function askDedupKey(emailId: string, kind: string, object: string): stri
   return `${ASK_DEDUP_PREFIX}${emailId}:${hashText(`${kind}\n${object}`)}`;
 }
 
+/** Whether a deadline had passed by more than ASK_LATE_READ_MAX_MS at `readAt`. */
+export function pastDueWhenRead(dueAt: Date, readAt: Date): boolean {
+  return readAt.getTime() - dueAt.getTime() > ASK_LATE_READ_MAX_MS;
+}
+
+/** A sign-in or verification code mail: its "enter this code by…" is not something owed. */
+function isCodeMail(facts: unknown): boolean {
+  return isRecord(facts) && isRecord(facts.transaction) && facts.transaction.kind === "code";
+}
+
 /** Whether the mail is one the user has to act on at all. */
 function mailIsTheUsersToActOn(source: AskSource, userAddresses: ReadonlySet<string>): boolean {
   if (!ASK_LANES.has(toLiveTier(source.tier))) return false;
   if (source.itemStatus && HANDLED_ITEM_STATUSES.has(source.itemStatus)) return false;
   if (source.mail.labels.includes("SENT")) return false;
   if (userAddresses.has(extractEmailAddress(source.mail.from))) return false;
+  if (isCodeMail(source.facts)) return false;
   return !(isRecord(source.facts) && source.facts.addressedTo === "bulk");
 }
 
@@ -166,8 +184,9 @@ function eligibleAsks(facts: unknown): EligibleAsk[] {
 /**
  * The ledger rows one mail's asks make, pure. None when the mail is not the
  * user's to act on: another lane than QUEUE / PUSH, handled in Klorn already,
- * written by the user, sent to a list, or with no ask that has a deadline. An
- * ask without its own due takes the v3 policy's deadline (v3Due) only when no
+ * written by the user, sent to a list, a sign-in code, or with no ask that has a
+ * deadline. A deadline long past when the mail was read makes no row. An ask
+ * without its own due takes the v3 policy's deadline (v3Due) only when no
  * ask has one; at most MAX_ASKS_PER_MAIL, earliest due first.
  */
 export function askCommitmentDrafts(
@@ -182,6 +201,7 @@ export function askCommitmentDrafts(
     chosen = [{ ...eligible[0], due: source.v3Due }];
   }
   return chosen
+    .filter((a) => !pastDueWhenRead(a.due as Date, source.readAt))
     .sort((a, b) => (a.due as Date).getTime() - (b.due as Date).getTime())
     .slice(0, MAX_ASKS_PER_MAIL)
     .map((a) => ({
@@ -240,7 +260,7 @@ async function loadAskDrafts(userId: string, now: Date): Promise<Map<string, Mai
       factsSource: "llm",
       extractedAt: { gte: new Date(now.getTime() - ASK_LOOKBACK_DAYS * DAY_MS) },
     },
-    select: { sourceId: true, facts: true, v2Tier: true },
+    select: { sourceId: true, facts: true, v2Tier: true, extractedAt: true },
     orderBy: { extractedAt: "desc" },
     take: FACTS_READ_LIMIT,
   });
@@ -272,6 +292,7 @@ async function loadAskDrafts(userId: string, now: Date): Promise<Map<string, Mai
         tier: item?.tier ?? row.v2Tier,
         itemStatus: item?.status ?? null,
         v3Due: item?.v3Due ?? null,
+        readAt: row.extractedAt,
       },
       addresses,
     );

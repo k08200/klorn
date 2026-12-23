@@ -10,14 +10,18 @@ together.
 Sizes: 16 (compact / in-row, stroke 1.5) · 20 (toolbar / sidebar, 1.75) · 24
 (touch navigation, 1.75). Colour is `currentColor`.
 
+Home and Assistant are Klorn's own glyphs (`components/icons/glyphs.ts`). In
+the sidebar, rail and tab bar the four destination icons carry a colour
+(`--nav-*`): Home amber, Mail blue, Calendar green, Assistant violet.
+
 Lanes are never icons — a lane is a dot plus its label.
 
 | Concept | Web key | SF Symbol (Mac) | Lucide (web / Windows) |
 |---|---|---|---|
-| Today | `today` | `sun.max` | `Sun` |
+| Home (the `/today` screen) | `today` | `house.fill` | `HomeSolid` (ours) |
 | Mail | `mail` | `tray` | `Inbox` |
 | Calendar | `calendar` | `calendar` | `Calendar` |
-| Assistant | `assistant` | `sparkles` | `Sparkles` |
+| Assistant | `assistant` | own shape | `AssistantBubble` (ours) |
 | Files | `files` | `doc.on.doc` | `Files` |
 | Approvals | `approvals` | `checkmark.seal` | `BadgeCheck` |
 | Notifications | `notifications` | `bell` | `Bell` |

@@ -12,7 +12,7 @@ import { useLinkProps, useRouter } from "../router/Router";
 import { formatRoute, type Tab, tabOf } from "../router/routes";
 import { initialsOf } from "../screens/today/model";
 import { Icon } from "../ui/Icon";
-import { NAV_ITEMS, tabCounts } from "./nav-items";
+import { NAV_ITEMS, navTone, tabCounts } from "./nav-items";
 
 function useTabLink() {
   const { route, selectTab } = useRouter();
@@ -38,7 +38,7 @@ type TabBadgeView = { text: string; label: string; needsYou: boolean };
 
 /**
  * The numbers on the phone tab bar and the rail (nav-items.ts tabCounts):
- * under shell v3 only needs-you on Today, as the sidebar shows it; otherwise
+ * under shell v3 only needs-you on Home, as the sidebar shows it; otherwise
  * Mail = the PUSH lane and Assistant = approvals waiting.
  */
 function useTabBadges(): Partial<Record<Tab, TabBadgeView>> {
@@ -103,7 +103,11 @@ export function TabBar({ onSearch }: { onSearch: () => void }) {
         return (
           <a key={item.tab} className="tabbar__item" data-active={active || undefined} {...props}>
             <span className="tab-icon">
-              <Icon name={item.icon} fill={active ? "var(--glass-selected)" : "none"} />
+              <Icon
+                name={item.icon}
+                fill={active ? "var(--glass-selected)" : "none"}
+                className={navTone(item.tab)}
+              />
               <TabBadge badge={badges[item.tab]} />
             </span>
             <span>{t(item.label)}</span>
@@ -146,7 +150,7 @@ export function NavRail({ onSearch }: { onSearch: () => void }) {
         return (
           <a key={item.tab} className="rail__item" data-active={active || undefined} {...props}>
             <span className="rail__pill tab-icon">
-              <Icon name={item.icon} size={20} strokeWidth={1.9} />
+              <Icon name={item.icon} size={20} strokeWidth={1.9} className={navTone(item.tab)} />
               <TabBadge badge={badges[item.tab]} />
             </span>
             <span>{t(item.label)}</span>

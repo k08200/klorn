@@ -7,6 +7,7 @@ import { useT } from "../../lib/i18n";
 import { isFullScreenReader } from "../../lib/mail-routes";
 import { isNavItemActive, shellV3Tabs } from "../../lib/shell-v3";
 import { Icon, Icons } from "../icons";
+import { navTone } from "./nav-tone";
 import { NeedsYouBadge } from "./needs-you-badge";
 
 /**
@@ -42,7 +43,7 @@ export default function BottomTabsV3({ needsYouCount }: { needsYouCount: number 
                 }`}
               >
                 <span className="relative flex">
-                  <Icon icon={Icons[tab.icon]} size={24} />
+                  <Icon icon={Icons[tab.icon]} size={24} className={navTone(tab.icon)} />
                   {tab.needsYou && <NeedsYouBadge count={needsYouCount} placement="corner" />}
                 </span>
                 <span data-tab-label className={`max-tiny:sr-only ${active ? "font-medium" : ""}`}>

@@ -4,7 +4,7 @@ import type { Messages } from "./en";
 export const ko: Messages = {
   "app.name": "Klorn",
 
-  "tab.today": "오늘",
+  "tab.today": "홈",
   "tab.mail": "메일",
   "tab.calendar": "캘린더",
   "tab.files": "파일",
@@ -18,7 +18,7 @@ export const ko: Messages = {
   "nav.assistantFab": "비서에게 묻기",
   "nav.accountButton": "계정과 설정",
 
-  "today.title": "오늘",
+  "today.title": "홈",
   "today.replies.one": "답장이 필요한 메일 {count}개",
   "today.replies.other": "답장이 필요한 메일 {count}개",
   "today.meetings.one": "회의가 {count}개",
@@ -942,8 +942,6 @@ export const ko: Messages = {
   "sidebar.scope.label": "사이드바 보기",
   "sidebar.scope.me": "나",
   "sidebar.scope.team": "팀",
-  "sidebar.lanes.title": "메일 레인",
-  "sidebar.lanes.row": "{lane}, 전체 {total}개 중 안 읽음 {unread}개",
   "sidebar.agenda.title": "오늘",
   "sidebar.agenda.openCalendar": "캘린더 열기",
   "sidebar.agenda.now": "진행 중",
@@ -960,7 +958,7 @@ export const ko: Messages = {
   "sidebar.retry": "다시 시도",
   "sidebar.accounts.title": "계정",
   "sidebar.accounts.manage": "계정 추가·관리",
-  "sidebar.accounts.more": "{count}개 더",
+  "sidebar.accounts.count": "계정 {count}개",
   "sidebar.accounts.synced": "동기화됨",
   "sidebar.accounts.syncing": "동기화 중",
   "sidebar.accounts.reconnect": "다시 로그인 필요",

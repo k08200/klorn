@@ -10,14 +10,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const emailFindFirst = vi.fn();
 const messageCreate = vi.fn((a: unknown) => ({ op: "message.create", a }));
 const pendingActionCreate = vi.fn((a: unknown) => ({ op: "pendingAction.create", a }));
+const pendingActionFindMany = vi.fn();
+const pendingActionUpdateMany = vi.fn((a: unknown) => ({ op: "pendingAction.updateMany", a }));
 const transaction = vi.fn();
+const bulkResolve = vi.fn(async () => {});
 const upsertAttentionForPendingAction = vi.fn(async () => {});
 
 vi.mock("../db.js", () => {
   const prisma = {
     emailMessage: { findFirst: emailFindFirst },
     message: { create: messageCreate },
-    pendingAction: { create: pendingActionCreate },
+    pendingAction: {
+      create: pendingActionCreate,
+      findMany: pendingActionFindMany,
+      updateMany: pendingActionUpdateMany,
+    },
     $transaction: transaction,
   };
   return { prisma, db: prisma };
@@ -25,6 +32,7 @@ vi.mock("../db.js", () => {
 vi.mock("../judge/attention-mirror.js", () => ({
   upsertAttentionForPendingAction: (...a: unknown[]) =>
     upsertAttentionForPendingAction(...(a as [])),
+  bulkResolveAttentionForPendingActions: (...a: unknown[]) => bulkResolve(...(a as [])),
 }));
 
 const { chatMailSendOpenTo, persistSendProposals, validateSendProposal } = await import(
@@ -34,6 +42,7 @@ const { chatMailSendOpenTo, persistSendProposals, validateSendProposal } = await
 beforeEach(() => {
   vi.clearAllMocks();
   emailFindFirst.mockResolvedValue(null);
+  pendingActionFindMany.mockResolvedValue([]);
 });
 
 afterEach(() => {
