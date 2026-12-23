@@ -63,6 +63,11 @@ const AGENT_PROPOSAL_PUSH_COOLDOWN_HOURS = 6;
 // project_eve_dogfood_pain).
 const PUSH_RETRY_DELAYS_MS = [3_000, 9_000]; // total ≤12s — bounded so the
 // caller's tick doesn't stall.
+// Per-request ceiling for one web push HTTP request. web-push passes it to the
+// socket; a push service that accepts the connection and never answers would
+// otherwise hold the delivery open. A timeout is a network error (no status),
+// so it takes the normal retry path.
+const WEB_PUSH_TIMEOUT_MS = 10_000;
 
 // Fan-out concurrency: how many of a user's subscriptions we deliver to in
 // parallel. Bounded so a user with many subscriptions during an upstream blip
@@ -519,7 +524,7 @@ async function deliverToSubscription(
         // agent: re-validates the resolved IP at connect time (SSRF / DNS
         // rebinding) — the hostname-string check alone can't catch a public
         // name that resolves to an internal address.
-        { topic, agent: ssrfSafeHttpsAgent },
+        { topic, agent: ssrfSafeHttpsAgent, timeout: WEB_PUSH_TIMEOUT_MS },
       );
       delivered = true;
       if (attempt > 0) {
