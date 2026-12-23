@@ -14,7 +14,9 @@ permissions:
 jobs:
   assets:
     name: Store screenshots and Play graphics
-    runs-on: ubuntu-latest
+    # Pinned for the reason mobile.yml gives: Playwright ships no Chromium for
+    # ubuntu-latest's 26.04 image yet.
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: apps/mobile
