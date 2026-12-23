@@ -12,6 +12,7 @@ import { prisma } from "../db.js";
 import { likeContainsPattern } from "../db-like.js";
 import { withStatementTimeout } from "../db-statement-timeout.js";
 import { captureDbFailure } from "../report-db-failure.js";
+import { AGING_REASON_PREFIX } from "./attention-aging.js";
 import { toLiveTier } from "./tiers.js";
 import { heldTodaySql } from "./v3/held-today.js";
 import { V3_ITEM_SELECT, type V3ItemRow } from "./v3/item-wire.js";
@@ -262,6 +263,13 @@ const HANDLED_EXCLUSION = Prisma.sql`AND NOT EXISTS (
       )
   )`;
 
+/**
+ * Leaves out mail the aging sweep closed (attention-aging.ts): RESOLVED with an
+ * "aging:" reason. IS NOT TRUE keeps mail with no AttentionItem, which QUEUE
+ * holds too. Reads the lane join's own `a`, so it needs a lane.
+ */
+const AGED_OUT_EXCLUSION = Prisma.sql`AND (a."status" = 'RESOLVED' AND a."resolvedReason" LIKE ${`${AGING_REASON_PREFIX}%`}) IS NOT TRUE`;
+
 export interface LanePageQuery {
   userId: string;
   /** One live lane, or ALL (no lane join; used by `hideHandled` on the All view). */
@@ -273,11 +281,13 @@ export interface LanePageQuery {
   /** Opt-in (`GET /api/email?hideHandled=1`): leave out DISMISSED / still-SNOOZED mail. */
   hideHandled?: boolean;
   /**
-   * Opt-in (`GET /api/email?window=today`, Today's PUSH block only): mail
+   * Opt-in (`GET /api/email?window=today`, Today's PUSH and QUEUE blocks): mail
    * received at or after this time. EmailMessage.receivedAt is required, so
    * no fallback is needed here. Absent = no time bound (every Mail lane view).
    */
   receivedSince?: Date;
+  /** Opt-in (Today's QUEUE block): leave out mail the aging sweep closed. Needs one live lane. */
+  hideAgedOut?: boolean;
   /**
    * Opt-in (`GET /api/email?tier=QUEUE&window=held`, Today's "Held back"
    * group, users under the v3 policy only): QUEUE mail the interrupt budget
@@ -424,6 +434,7 @@ type LaneViewQuery = Pick<
   | "search"
   | "hideHandled"
   | "receivedSince"
+  | "hideAgedOut"
   | "heldSince"
   | "rankedAt"
   | "dueSortedAt"
@@ -445,6 +456,7 @@ function laneFromSql(query: LaneViewQuery): Prisma.Sql {
       ${searchSql(query.search)}
       ${query.hideHandled ? HANDLED_EXCLUSION : Prisma.empty}
       ${query.receivedSince ? Prisma.sql`AND e."receivedAt" >= ${query.receivedSince}` : Prisma.empty}
+      ${query.hideAgedOut && query.lane !== "ALL" ? AGED_OUT_EXCLUSION : Prisma.empty}
       ${query.heldSince ? heldTodaySql(query.heldSince) : Prisma.empty}`;
 }
 

@@ -28,20 +28,26 @@ export function laneBlock<Row>(
 
 /**
  * Today's "Needs you now" window (founder decision, LOCKED 2026-10-23): the
- * PUSH block lists only PUSH mail received recently. The server owns the
- * window (`window=today`, packages/api/src/judge/today-push-window.ts); older
- * PUSH stays in Mail's lane view. Only Today's PUSH block sends it.
+ * PUSH block lists only PUSH mail received recently. The QUEUE block has its own,
+ * longer window and leaves out mail that aged out. The server owns both
+ * (`window=today`, packages/api/src/judge/today-push-window.ts); older mail
+ * stays in Mail's lane views. Only these two Today blocks send it.
  */
-const TODAY_WINDOWED_LANE: LiveTier = "PUSH";
+const TODAY_WINDOWED_LANES: readonly LiveTier[] = ["PUSH", "QUEUE"];
 
-/** The query a Today lane block adds to the lane page: one row per thread, PUSH windowed. */
+/** Whether a Today lane block lists only the lane's recent mail. */
+export function isTodayWindowed(lane: LiveTier): boolean {
+  return TODAY_WINDOWED_LANES.includes(lane);
+}
+
+/** The query a Today lane block adds to the lane page: one row per thread, PUSH and QUEUE windowed. */
 export function todayLaneQuery(lane: LiveTier): string {
-  return lane === TODAY_WINDOWED_LANE ? "&threads=1&window=today" : "&threads=1";
+  return isTodayWindowed(lane) ? "&threads=1&window=today" : "&threads=1";
 }
 
 /**
  * The count a Today lane shows — in its block header and in the header strip,
- * so the two agree. PUSH is the windowed list's own thread total (null until
+ * so the two agree. A windowed lane is its list's own thread total (null until
  * it lands); every other lane is the lane-counts figure, else the list total.
  */
 export function todayLaneCount(
@@ -49,11 +55,11 @@ export function todayLaneCount(
   laneCountThreads: number | null,
   listTotal: number | null,
 ): number | null {
-  if (lane === TODAY_WINDOWED_LANE) return listTotal;
+  if (isTodayWindowed(lane)) return listTotal;
   return laneCountThreads ?? listTotal;
 }
 
-/** PUSH threads older than Today's window: still in Mail, one link away. */
+/** A windowed lane's threads outside Today's window: still in Mail, one link away. */
 export function olderOutsideWindow(laneThreads: number | null, windowed: number | null): number {
   if (laneThreads === null || windowed === null) return 0;
   return Math.max(laneThreads - windowed, 0);

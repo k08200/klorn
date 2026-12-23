@@ -180,11 +180,50 @@ describe("GET /api/email?window=today", () => {
     await app.close();
   });
 
+  it("QUEUE reaches back 7 days and leaves out mail the aging sweep closed", async () => {
+    threadPage([], 0);
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "GET",
+      url: "/api/email?tier=QUEUE&threads=1&window=today",
+      headers: auth(),
+    });
+    expect(res.statusCode).toBe(200);
+    const [page] = rawCalls();
+    expect(page.text).toContain(`AND e."receivedAt" >= ?`);
+    const cutoff = page.values.find((value) => value instanceof Date) as Date;
+    expect(cutoff.toISOString()).toBe("2026-10-16T12:00:00.000Z");
+    // IS NOT TRUE: mail the judge has not reached (no item) stays in the block.
+    expect(page.text).toContain(
+      `(a."status" = 'RESOLVED' AND a."resolvedReason" LIKE ?) IS NOT TRUE`,
+    );
+    expect(page.values).toContain("aging:%");
+    await app.close();
+  });
+
+  it("only Today's QUEUE block leaves aged-out mail out", async () => {
+    for (const url of [
+      "/api/email?tier=PUSH&threads=1&window=today",
+      "/api/email?tier=QUEUE&threads=1",
+      "/api/email?tier=QUEUE",
+    ]) {
+      queryRaw.mockReset();
+      threadPage([], 0);
+      const app = await buildApp();
+      const res = await app.inject({ method: "GET", url, headers: auth() });
+      expect(res.statusCode).toBe(200);
+      expect(rawCalls().length).toBeGreaterThan(0);
+      for (const call of rawCalls()) expect(call.text).not.toContain("resolvedReason");
+      await app.close();
+    }
+  });
+
   it("leaves Mail's lane pages unchanged when absent (no received-time predicate)", async () => {
     for (const url of [
       "/api/email?tier=PUSH&threads=1",
       "/api/email?tier=PUSH",
       "/api/email?tier=MEETING&threads=1",
+      "/api/email?tier=QUEUE&threads=1",
       "/api/email?tier=ALL&threads=1",
     ]) {
       queryRaw.mockReset();
