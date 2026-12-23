@@ -54,6 +54,7 @@ import {
   cycleLane,
   mailV3On,
   nextNonEmptyLane,
+  paneRowDensity,
 } from "../../../components/mail/mail-v3-model";
 import { MailSearchBar, SearchChipRow } from "../../../components/mail/search-bar";
 import { mailSearchHref, SEARCH_MAX_CHARS } from "../../../components/mail/search-model";
@@ -178,7 +179,7 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
   const authUser = useAuth().user;
   // MAIL_V3 (redesign 2026-12): off unless the API says so (and MAIL_V2 is on).
   const v3 = mailV3On(authUser);
-  const density = useRowDensity();
+  const density = paneRowDensity(useRowDensity(), Boolean(pane));
   const [conversations, setConversations] = useConversations();
   const laneName = useLaneName();
   const [composeDraft, setComposeDraft] = useState<ComposeDraft | null>(null);
@@ -525,6 +526,7 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
                       onChange={runSearchOrLane}
                       disabled={filter === "threads"}
                       onDropMail={isDemo ? undefined : dropOnLane}
+                      wrap={Boolean(pane)}
                     />
                   ),
                   search: (

@@ -330,7 +330,7 @@ const en: Record<string, string> = {
   "today.needsYou.sortingCount":
     "Sorting your mail · {count} read so far. Rows appear here as Klorn sorts them.",
   "today.needsYou.none": "Nothing needs you right now.",
-  "today.needsYou.laterToday": "{count} later today in Mail",
+  "today.needsYou.queued": "{count} in Queue, for when you have time",
   "today.needsYou.incomplete": "Some items could not be loaded, so this list may be missing a few.",
   "today.needsYou.showMore": "Show {count} more",
   "today.needsYou.showFewer": "Show fewer",

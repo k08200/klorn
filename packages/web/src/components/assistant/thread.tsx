@@ -100,6 +100,10 @@ export function Thread({
 }) {
   const { t } = useT();
   const scrollRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  // Following the end: only the reader scrolling up stops it, never our own scroll.
+  const followRef = useRef(true);
+  const lastTopRef = useRef(0);
   const [atBottom, setAtBottom] = useState(true);
   const [fresh, setFresh] = useState(false);
   const visible = messages.filter((m) => m.role !== "SYSTEM");
@@ -116,7 +120,7 @@ export function Thread({
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: follow the thread as it grows
   useLayoutEffect(() => {
-    if (atBottom) scrollToEnd(true);
+    if (followRef.current) scrollToEnd(liveTurn !== null || pendingText !== null);
     else setFresh(true);
   }, [growth]);
 
@@ -125,8 +129,23 @@ export function Thread({
   useEffect(() => {
     setFresh(false);
     setAtBottom(true);
+    followRef.current = true;
+    lastTopRef.current = 0;
     scrollToEnd(false);
   }, [conversationId]);
+
+  // Cards fill in after their message is drawn (a clean-up card's list, a
+  // table): keep the end in view while following, or the newest card is cut off.
+  useEffect(() => {
+    const content = contentRef.current;
+    if (!content || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      const el = scrollRef.current;
+      if (el && followRef.current) el.scrollTop = el.scrollHeight;
+    });
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <div className="relative min-h-0 flex-1">
@@ -135,53 +154,58 @@ export function Thread({
         onScroll={(event) => {
           const el = event.currentTarget;
           const bottom = el.scrollHeight - el.scrollTop - el.clientHeight <= STICK_PX;
-          setAtBottom(bottom);
+          if (bottom) followRef.current = true;
+          else if (el.scrollTop < lastTopRef.current - 1) followRef.current = false;
+          lastTopRef.current = el.scrollTop;
+          setAtBottom(bottom || followRef.current);
           if (bottom) setFresh(false);
         }}
-        className="h-full space-y-5 overflow-y-auto px-pane py-4"
+        className="h-full overflow-y-auto px-pane py-4"
       >
-        {loading ? (
-          <LoadingState rows={3} rowHeight="h-12" label={t("chat.loadingConversation")} />
-        ) : visible.length === 0 && !pendingText && !working ? (
-          <EmptyState context={context} onAsk={onAsk} />
-        ) : (
-          <>
-            {visible.map((message) =>
-              message.role === "USER" ? (
-                <UserMessage key={message.id} text={message.content} />
+        <div ref={contentRef} className="space-y-5">
+          {loading ? (
+            <LoadingState rows={3} rowHeight="h-12" label={t("chat.loadingConversation")} />
+          ) : visible.length === 0 && !pendingText && !working ? (
+            <EmptyState context={context} onAsk={onAsk} />
+          ) : (
+            <>
+              {visible.map((message) =>
+                message.role === "USER" ? (
+                  <UserMessage key={message.id} text={message.content} />
+                ) : (
+                  <AssistantMessage
+                    key={message.id}
+                    message={message}
+                    conversationId={conversationId}
+                    capCode={capCodeFor(message)}
+                    editableDrafts={editableDrafts}
+                    onOpenSource={onOpenSource}
+                    onRetry={!working && message.id === lastAssistant?.id ? onRetry : undefined}
+                  />
+                ),
+              )}
+              {pendingText && <UserMessage text={pendingText} />}
+              {liveTurn ? (
+                <div aria-busy="true">
+                  <LiveStepTrace
+                    steps={liveTurn.steps}
+                    lastActivityAt={liveTurn.lastActivityAt}
+                    reconnecting={liveTurn.phase === "reconnecting"}
+                  />
+                  {liveTurn.stopping && (
+                    <p className="mt-1 text-role-label text-ink-3">{t("chat.panel.stopping")}</p>
+                  )}
+                </div>
               ) : (
-                <AssistantMessage
-                  key={message.id}
-                  message={message}
-                  conversationId={conversationId}
-                  capCode={capCodeFor(message)}
-                  editableDrafts={editableDrafts}
-                  onOpenSource={onOpenSource}
-                  onRetry={!working && message.id === lastAssistant?.id ? onRetry : undefined}
-                />
-              ),
-            )}
-            {pendingText && <UserMessage text={pendingText} />}
-            {liveTurn ? (
-              <div aria-busy="true">
-                <LiveStepTrace
-                  steps={liveTurn.steps}
-                  lastActivityAt={liveTurn.lastActivityAt}
-                  reconnecting={liveTurn.phase === "reconnecting"}
-                />
-                {liveTurn.stopping && (
-                  <p className="mt-1 text-role-label text-ink-3">{t("chat.panel.stopping")}</p>
-                )}
-              </div>
-            ) : (
-              serverBusy && (
-                <p role="status" className="text-role-label text-ink-2">
-                  {t("chat.thinking")}
-                </p>
-              )
-            )}
-          </>
-        )}
+                serverBusy && (
+                  <p role="status" className="text-role-label text-ink-2">
+                    {t("chat.thinking")}
+                  </p>
+                )
+              )}
+            </>
+          )}
+        </div>
       </div>
       {fresh && !atBottom && (
         <div className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center">
@@ -191,6 +215,7 @@ export function Thread({
             className="pointer-events-auto shadow-menu"
             onClick={() => {
               setFresh(false);
+              followRef.current = true;
               scrollToEnd(true);
             }}
           >

@@ -200,7 +200,7 @@ function SortingLine({ emails }: { emails: number }) {
   );
 }
 
-/** Zero, said plainly, with what comes next: the next event and Later today. */
+/** Zero, said plainly, with what comes next: the next event and the Queue lane. */
 function NothingNeedsYou({
   time,
   incomplete,
@@ -213,7 +213,7 @@ function NothingNeedsYou({
   const { t } = useT();
   const calendar = useTodayEvents(time.now, time.timeZone, true);
   const { counts } = useLaneCounts(true);
-  const later = laneThreads(counts, "QUEUE");
+  const queued = laneThreads(counts, "QUEUE");
   return (
     <div className={`${CARD_CLASS} flex flex-col gap-2 px-4 py-3`}>
       {/* An incomplete zero is not a zero: say what is missing instead. */}
@@ -223,13 +223,13 @@ function NothingNeedsYou({
         <p className="text-role-body text-ink">{t("today.needsYou.none")}</p>
       )}
       {!calendar.failed && <NextEvents events={calendar.events} time={time} compact />}
-      {later !== null && later > 0 && (
+      {queued !== null && queued > 0 && (
         <Link
           href={MAIL_HREF}
           onClick={() => preselectMailLane("QUEUE")}
           className="focus-ring inline-flex min-h-9 items-center self-start rounded-control text-role-meta text-accent-deep hover:underline pointer-coarse:min-h-11"
         >
-          {t("today.needsYou.laterToday", { count: String(later) })}
+          {t("today.needsYou.queued", { count: String(queued) })}
         </Link>
       )}
     </div>
