@@ -3,19 +3,21 @@
 import type { InboxesResponse } from "@klorn/contract";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { useEffect, useId, useState } from "react";
 import { apiFetch } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { useT } from "../../lib/i18n";
 import { queryKeys } from "../../lib/query-keys";
 import { ACCOUNTS_SETTINGS_HREF } from "../../lib/shell-v3";
 import {
-  SIDEBAR_ACCOUNTS_MAX,
+  accountsSummary,
+  SIDEBAR_ACCOUNTS_STORAGE_KEY,
   type SidebarAccountHealth,
   sidebarAccounts,
 } from "../../lib/sidebar-v3";
-import { sourceGlyph } from "../../lib/source-provider";
 import { Icon, Icons } from "../icons";
-import { SIDEBAR_HEADER_ACTION, SIDEBAR_ROW, SidebarSection } from "./sidebar-section";
+import { ProviderMark } from "../ui/provider-mark";
+import { SIDEBAR_ROW } from "./sidebar-section";
 
 const HEALTH_KEY: Record<SidebarAccountHealth, string> = {
   synced: "shellV3.sidebar.accounts.synced",
@@ -23,16 +25,63 @@ const HEALTH_KEY: Record<SidebarAccountHealth, string> = {
   reconnect: "shellV3.sidebar.accounts.reconnect",
 };
 
+/** Open or closed, kept on this device; closed until the user opens it. */
+function useStoredOpen(): [boolean, (open: boolean) => void] {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    try {
+      setOpen(window.localStorage.getItem(SIDEBAR_ACCOUNTS_STORAGE_KEY) === "open");
+    } catch {
+      // Storage unavailable: closed.
+    }
+  }, []);
+  const save = (next: boolean) => {
+    setOpen(next);
+    try {
+      window.localStorage.setItem(SIDEBAR_ACCOUNTS_STORAGE_KEY, next ? "open" : "closed");
+    } catch {
+      // Not remembered; still toggled.
+    }
+  };
+  return [open, save];
+}
+
+/** A quiet tick while synced; words while syncing, in red while it needs sign-in. */
+function Health({ health }: { health: SidebarAccountHealth }) {
+  const { t } = useT();
+  const status = t(HEALTH_KEY[health]);
+  if (health === "synced") {
+    return (
+      <span className="shrink-0 text-state-ok-ink" title={status}>
+        <Icon icon={Icons.check} size={16} />
+        <span className="sr-only">{status}</span>
+      </span>
+    );
+  }
+  return (
+    <span
+      className={`shrink-0 text-role-caption ${
+        health === "reconnect" ? "font-medium text-state-danger-ink" : "text-ink-3"
+      }`}
+    >
+      {status}
+    </span>
+  );
+}
+
 /**
- * The connected mail accounts (sidebar v2; the Accord "Connected" pattern),
- * each by the user's own account name with its provider glyph and its state:
- * a quiet tick while synced, words in red while it needs sign-in. A status
- * list, never a switcher (FD-2): every row opens Settings → Accounts. Shares
- * the inboxes cache entry with Mail and Today.
+ * The connected mail accounts, as one row that opens and closes (founder,
+ * 2026-12-22). Closed it says how many there are and the state of the worst
+ * one, by name when a single account needs sign-in. Open, each account by the
+ * user's own name with its service's mark. A status list, never a switcher
+ * (FD-2): every row opens Settings → Accounts. Shares the inboxes cache entry
+ * with Mail and Today.
  */
 export function SidebarAccountsV3() {
   const { t } = useT();
   const { googleConnected, initSync } = useAuth();
+  const [open, setOpen] = useStoredOpen();
+  const listId = useId();
   const query = useQuery({
     queryKey: queryKeys.email.inboxes(),
     queryFn: () => apiFetch<InboxesResponse>("/api/email/inboxes"),
@@ -44,76 +93,72 @@ export function SidebarAccountsV3() {
     googleConnected,
     primarySyncing: initSync.status === "syncing",
   });
-  if (accounts.length === 0) return null;
-  // An account that needs sign-in is always shown, whatever its place.
-  const shown = [
-    ...accounts.filter((a) => a.health === "reconnect"),
-    ...accounts.filter((a) => a.health !== "reconnect"),
-  ].slice(0, SIDEBAR_ACCOUNTS_MAX);
-  const more = accounts.length - shown.length;
+  const summary = accountsSummary(accounts);
+  if (!summary) return null;
+  const count =
+    accounts.length === 1
+      ? t("shellV3.sidebar.accounts.title")
+      : t("shellV3.sidebar.accounts.count", { count: String(accounts.length) });
+  const label = open ? count : (summary.name ?? count);
 
   return (
-    <SidebarSection
-      id="sidebar-accounts"
-      title={t("shellV3.sidebar.accounts.title")}
-      action={
-        <Link
-          href={ACCOUNTS_SETTINGS_HREF}
-          aria-label={t("shellV3.sidebar.accounts.manage")}
-          title={t("shellV3.sidebar.accounts.manage")}
-          className={SIDEBAR_HEADER_ACTION}
-        >
-          <Icon icon={Icons.add} size={16} />
-        </Link>
-      }
-    >
-      <ul>
-        {shown.map((account) => {
-          const glyph = sourceGlyph(account.provider);
-          const status = t(HEALTH_KEY[account.health]);
-          return (
+    <section aria-label={t("shellV3.sidebar.accounts.title")} className="px-2 pt-4">
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        aria-controls={open ? listId : undefined}
+        data-testid="sidebar-accounts-toggle"
+        className={SIDEBAR_ROW}
+      >
+        {!open && (
+          <span className="flex shrink-0 gap-1">
+            {summary.marks.map((account) => (
+              <ProviderMark key={account.key} provider={account.provider} />
+            ))}
+          </span>
+        )}
+        <span className="min-w-0 flex-1 truncate" title={label}>
+          {label}
+        </span>
+        {!open && <Health health={summary.health} />}
+        <Icon
+          icon={Icons.expand}
+          size={16}
+          className={`text-ink-3 transition-transform duration-120 ease-fluid motion-reduce:transition-none ${
+            open ? "rotate-180" : ""
+          }`}
+        />
+      </button>
+      {open && (
+        <ul id={listId}>
+          {accounts.map((account) => (
             <li key={account.key}>
               <Link
                 href={ACCOUNTS_SETTINGS_HREF}
                 data-testid="sidebar-account"
                 className={SIDEBAR_ROW}
               >
-                <span
-                  aria-hidden="true"
-                  className="flex size-5 shrink-0 items-center justify-center rounded-chip border border-hairline bg-surface-panel text-role-caption font-semibold leading-none text-ink-2"
-                >
-                  {glyph.glyph}
-                </span>
+                <ProviderMark provider={account.provider} />
                 <span className="min-w-0 flex-1 truncate" title={account.name}>
-                  <span className="sr-only">{glyph.name}: </span>
                   {account.name}
                 </span>
-                {account.health === "reconnect" ? (
-                  <span className="shrink-0 text-role-caption font-medium text-state-danger-ink">
-                    {status}
-                  </span>
-                ) : account.health === "syncing" ? (
-                  <span className="shrink-0 text-role-caption text-ink-3">{status}</span>
-                ) : (
-                  <span className="shrink-0 text-state-ok-ink" title={status}>
-                    <Icon icon={Icons.check} size={16} />
-                    <span className="sr-only">{status}</span>
-                  </span>
-                )}
+                <Health health={account.health} />
               </Link>
             </li>
-          );
-        })}
-        {more > 0 && (
+          ))}
           <li>
             <Link href={ACCOUNTS_SETTINGS_HREF} className={SIDEBAR_ROW}>
-              <span className="text-role-caption text-ink-3">
-                {t("shellV3.sidebar.accounts.more", { count: String(more) })}
+              <span className="flex size-5 shrink-0 items-center justify-center">
+                <Icon icon={Icons.add} size={16} />
+              </span>
+              <span className="min-w-0 flex-1 truncate">
+                {t("shellV3.sidebar.accounts.manage")}
               </span>
             </Link>
           </li>
-        )}
-      </ul>
-    </SidebarSection>
+        </ul>
+      )}
+    </section>
   );
 }

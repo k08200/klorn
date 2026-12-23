@@ -24,7 +24,10 @@ function route(id: string, label: string, href: string, keywords?: string[]): Pa
 export function goEntries(ctx: PaletteContext): PaletteEntry[] {
   const { t, user } = ctx;
   const entries: PaletteEntry[] = [
-    route("today", t("keys.go.today"), TODAY_HOME, [t("shellV3.needsYou.title")]),
+    route("today", t("keys.go.today"), TODAY_HOME, [
+      t("shellV3.needsYou.title"),
+      t("calendar.v2.today"),
+    ]),
     route("mail", t("keys.go.mail"), "/email"),
     route("calendar", t("keys.go.calendar"), "/calendar"),
   ];

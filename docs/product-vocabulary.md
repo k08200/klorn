@@ -13,6 +13,11 @@ while the schema had moved to five lanes. Realigned to the schema.
 Updated 2026-09-30: added **Key permission** and **Agent activity** (step A3 of
 `providers/unified-platform-plan.md`), the two nouns of the MCP write-tools UI.
 
+Updated 2026-12-22: **Today** is now called **Home** (홈 / 首页) on screen
+(founder's decision): it holds more than the day, and "Today" is also the
+agenda's heading and the calendar's button. Route, flag and code names keep
+`today`. Web first; the mobile and Mac apps follow.
+
 Updated 2026-10-02: Home is **Today** and the approval surface is **Approvals**
 (formerly "Decision queue"); the Firewall board screen is retired as a
 user-facing term. Added **Today**, **Assistant**, **Files**, **SourceBadge**.
@@ -44,7 +49,7 @@ drive answers for the person. Localized as on the Mac: "Klorn 드라이브" (ko)
 | Term | Means | Where it appears | Never means |
 |---|---|---|---|
 | **inbox** | One connected mail account (a Gmail account, a Naver IMAP account). A user can have several. | Settings → "Accounts & sources" (today: "Connected inboxes"), the source badge on each row, the account facet on Mail (no account switcher — FD-2) | A screen. Not Today, not Approvals, not the lane view. |
-| **Today** | The home surface: mail by lane across all connected accounts, the merged calendar, recent files, and an assistant strip. | Sidebar nav (first item), the app's landing view | A mail list or an approval list. Lives at `/today` behind `UNIFIED_HOME` (default OFF, P6); while the flag is off `/inbox` is still home. |
+| **Home** (formerly **Today**) | The home surface: mail by lane across all connected accounts, the merged calendar, recent files, and an assistant strip. | Sidebar nav (first item), the app's landing view | A mail list or an approval list. Lives at `/today` behind `UNIFIED_HOME` (default OFF, P6); while the flag is off `/inbox` is still home. |
 | **Assistant** | The nav section holding chat, **Approvals**, Briefing and Receipt (shown as **Activity**). Lives at `/assistant/*` behind `UNIFIED_HOME` (default OFF, P7). In Korean it is **비서** (formerly 도우미), drawn as a clipboard with a tick — never the sparkle. | Sidebar nav; a tab row on phones | A lane or an agent mode. |
 | **Approvals** | The list of things waiting for the user's approval. Formerly the **Decision queue**. | Under Assistant | A mail list. Nothing lands here unless it needs a decision. With `UNIFIED_HOME` on it is `/assistant/approvals` (P7) and `/inbox` hands over to it; the screener's new senders and open commitments sit on the same page as secondary lists. With the flag off `/inbox` is still the legacy page (formerly the "Decision queue"), and its sidebar, tab and palette labels already read "Approvals". New copy uses "Approvals". |
 | **Files** | Documents from connected drive sources. | Sidebar nav, only when a drive source is enabled | Mail attachments. |

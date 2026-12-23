@@ -1,13 +1,13 @@
 /**
  * The SHELL_V3 sidebar's sections (shell-ia.md §5.1, sidebar v2, 2026-12-21):
- * the Me / Team switch, the mail lanes, today's agenda, the connected
- * accounts, the team's members and the profile line at the foot.
+ * the Me / Team switch, today's agenda, the connected accounts,
+ * the team's members and the profile line at the foot.
  *
  * Pure: no React, no DOM, so the api vitest suite can pin it (the web package
  * has no unit-test runner). The components live in components/shell-v3/.
  */
 
-import type { EmailLaneCounts, InboxOption, LiveTier } from "@klorn/contract";
+import type { InboxOption } from "@klorn/contract";
 import { knownMeetingProvider } from "../app/calendar/agenda-model";
 import { isFirstSync } from "./connected-accounts";
 import { safeMeetingHref } from "./meeting-link";
@@ -46,44 +46,6 @@ export function scopeForKey(current: SidebarScope, key: string): SidebarScope | 
     default:
       return null;
   }
-}
-
-// ── Mail lanes ───────────────────────────────────────────────────────────
-
-/**
- * The lanes the sidebar lists, in the order Mail does. SILENT is recorded,
- * never rendered (docs/product-vocabulary.md), so it is not a row here; there
- * is no sixth lane.
- */
-// lane-subset: SILENT is recorded, never rendered, so the sidebar lists only the four visible lanes.
-export const SIDEBAR_LANES = [
-  "PUSH",
-  "MEETING",
-  "QUEUE",
-  "INFO",
-] as const satisfies readonly LiveTier[];
-
-export interface SidebarLaneRow {
-  lane: (typeof SIDEBAR_LANES)[number];
-  /** Mail in the lane: the figure Mail's own lane control shows (v2 and v3). */
-  total: number;
-  unread: number;
-  /** Share of the listed lanes' mail, 0–100, for the stacked bar. */
-  share: number;
-}
-
-/** The lane rows, or null while the counts are unknown (never a fake zero). */
-export function sidebarLanes(counts: EmailLaneCounts | null | undefined): SidebarLaneRow[] | null {
-  if (!counts) return null;
-  const rows = SIDEBAR_LANES.map((lane) => {
-    const count = counts[lane];
-    const total = Math.max(0, Math.floor(count?.total ?? 0));
-    const unread = Math.max(0, Math.floor(count?.unread ?? 0));
-    return { lane, total, unread, share: 0 };
-  });
-  const sum = rows.reduce((all, row) => all + row.total, 0);
-  if (sum === 0) return rows;
-  return rows.map((row) => ({ ...row, share: (row.total / sum) * 100 }));
 }
 
 // ── Today's agenda ───────────────────────────────────────────────────────
@@ -239,8 +201,41 @@ export function sidebarAccounts(
     }));
 }
 
-/** At most this many account rows; the rest are one "+N" line. */
-export const SIDEBAR_ACCOUNTS_MAX = 4;
+/** The accounts row's open / closed choice, on this device. */
+export const SIDEBAR_ACCOUNTS_STORAGE_KEY = "klorn.sidebar.accounts";
+
+/** At most this many marks on the closed row. */
+export const SIDEBAR_ACCOUNT_MARKS_MAX = 3;
+
+export interface SidebarAccountsSummary {
+  /** The worst state among them: needs sign-in, then syncing, then synced. */
+  health: SidebarAccountHealth;
+  /** The one account the row is about; null when it is about several. */
+  name: string | null;
+  /** One account per service, so the same mark is not drawn twice. */
+  marks: SidebarAccountRow[];
+}
+
+/** What the closed accounts row says, or null with no account. */
+export function accountsSummary(
+  accounts: readonly SidebarAccountRow[],
+): SidebarAccountsSummary | null {
+  if (accounts.length === 0) return null;
+  const broken = accounts.filter((a) => a.health === "reconnect");
+  const about = broken.length > 0 ? broken : accounts;
+  return {
+    health:
+      broken.length > 0
+        ? "reconnect"
+        : accounts.some((a) => a.health === "syncing")
+          ? "syncing"
+          : "synced",
+    name: about.length === 1 ? about[0].name : null,
+    marks: about
+      .filter((a, i) => about.findIndex((b) => b.provider === a.provider) === i)
+      .slice(0, SIDEBAR_ACCOUNT_MARKS_MAX),
+  };
+}
 
 // ── Team ─────────────────────────────────────────────────────────────────
 
