@@ -13,7 +13,7 @@ import { useT } from "../lib/i18n";
 import { captureClientError } from "../lib/sentry";
 import { useConfirm } from "./confirm-dialog";
 import { ImapAccountStatus } from "./imap-account-status";
-import { isGenericImapVerifyFailure } from "./imap-connect-error";
+import { imapConnectFailureCopy } from "./imap-connect-error";
 import { FirstSyncNote } from "./imap-connect-notes";
 import { isEntitlementRefusal, MailAccountProGate } from "./mail-account-pro-gate";
 import Button from "./ui/button";
@@ -139,12 +139,9 @@ export function ICloudImapSection({ embedded = false, onChanged }: ICloudImapSec
         setProGated(true);
         return;
       }
-      if (isGenericImapVerifyFailure(msg)) {
-        setError(t("imap.error.connectFailed"));
-        return;
-      }
-      captureClientError(err, { scope: "icloud-imap.connect" });
-      setError(msg || t("imap.error.connectFailed"));
+      const failure = imapConnectFailureCopy(msg, t("imap.icloud.title"), t);
+      if (failure.report) captureClientError(err, { scope: "icloud-imap.connect" });
+      setError(failure.text);
     } finally {
       setSubmitting(false);
     }
