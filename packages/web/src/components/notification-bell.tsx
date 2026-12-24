@@ -42,6 +42,8 @@ import { useWebSocket } from "./use-websocket";
 
 type Notification = CenterNotification;
 
+/** A socket that first opens this soon after the page has missed nothing worth a second load. */
+const FIRST_CONNECT_GRACE_MS = 10_000;
 const LATER_KEY: ReminderKey = "later-today";
 const ROW_SELECTOR = "[data-nc-row]";
 
@@ -303,8 +305,17 @@ export default function NotificationBell({
   // burst at startup; a reconnect that lands seconds after a resume legitimately
   // fetches again, which is what we want (it may surface items that arrived in
   // between).
+  // The first connect right after the page opened is not a gap: the list was
+  // just asked for, and on a slow server the socket opens well after 1s, so the
+  // page loaded the same list twice.
+  const openedAtRef = useRef(Date.now());
+  const connectedOnceRef = useRef(false);
   useEffect(() => {
-    if (connected) reconcile();
+    if (!connected) return;
+    const first = !connectedOnceRef.current;
+    connectedOnceRef.current = true;
+    if (first && Date.now() - openedAtRef.current < FIRST_CONNECT_GRACE_MS) return;
+    reconcile();
   }, [connected, reconcile]);
 
   const [actionLoading, setActionLoading] = useState(false);
