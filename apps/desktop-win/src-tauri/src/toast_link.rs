@@ -23,9 +23,10 @@
 //!
 //! **Toast buttons (W-4).** A button carries its own launch URI with an `act`:
 //! `klorn://toast?act=done|later&open=/email/<id>&receipt=<row>` on a mail
-//! toast, `act=join|snooze&receipt=<row>` on a meeting toast. Windows runs a
+//! toast (`act=copy` too on one whose mail carries a live sign-in code: the
+//! code itself is never in the link), `act=join|snooze&receipt=<row>` on a meeting toast. Windows runs a
 //! button's URI the same way as the toast's own. An `act` survives `parse`
-//! only with what it needs (Done / Later: one mail and its bell row; Join /
+//! only with what it needs (Done / Later / Copy: one mail and its bell row; Join /
 //! Snooze: the bell row) and is otherwise dropped, leaving a plain click.
 //! A button never brings the window forward (actions.rs). It can do no more
 //! than the in-app Done / Later on that bell row: the notification-action API
@@ -50,7 +51,7 @@ const URI_MAX: usize = 256;
 const HOOK_POLL_MS: u32 = 200;
 const HOOK_POLL_TRIES: u32 = 50;
 
-/// A toast button (W-4). Mail toasts: Later / Done. Meeting toasts: Join /
+/// A toast button (W-4). Mail toasts: Copy code / Later / Done. Meeting toasts: Join /
 /// Snooze. Never an approval: no button can send, delete or forward.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ToastAct {
@@ -58,6 +59,7 @@ pub enum ToastAct {
     Later,
     Join,
     Snooze,
+    Copy,
 }
 
 impl ToastAct {
@@ -67,6 +69,7 @@ impl ToastAct {
             Self::Later => "later",
             Self::Join => "join",
             Self::Snooze => "snooze",
+            Self::Copy => "copy",
         }
     }
 
@@ -76,16 +79,17 @@ impl ToastAct {
             "later" => Some(Self::Later),
             "join" => Some(Self::Join),
             "snooze" => Some(Self::Snooze),
+            "copy" => Some(Self::Copy),
             _ => None,
         }
     }
 
-    /// Whether a click carries what this act needs: Done / Later act on one
+    /// Whether a click carries what this act needs: Done / Later / Copy act on one
     /// mail's bell row, Join / Snooze on a meeting's bell row. Pure.
     pub fn fits(self, open: Option<&str>, receipt: Option<&str>) -> bool {
         let mail = open.is_some_and(|path| path.starts_with("/email/"));
         match self {
-            Self::Done | Self::Later => mail && receipt.is_some(),
+            Self::Done | Self::Later | Self::Copy => mail && receipt.is_some(),
             Self::Join | Self::Snooze => receipt.is_some(),
         }
     }
@@ -548,9 +552,14 @@ mod tests {
             action_uri(ToastAct::Snooze, None, Some(ROW)).as_deref(),
             Some(&format!("klorn://toast?act=snooze&receipt={ROW}")[..])
         );
-        // Done / Later need one mail; every act needs a bell row.
+        assert_eq!(
+            action_uri(ToastAct::Copy, Some("/email/x1"), Some(ROW)).as_deref(),
+            Some(&format!("klorn://toast?act=copy&open=/email/x1&receipt={ROW}")[..])
+        );
+        // Copy / Done / Later need one mail; every act needs a bell row.
         assert_eq!(action_uri(ToastAct::Later, Some("/today"), Some(ROW)), None);
         assert_eq!(action_uri(ToastAct::Done, Some("/email/x1"), None), None);
+        assert_eq!(action_uri(ToastAct::Copy, None, Some(ROW)), None);
         assert_eq!(action_uri(ToastAct::Join, None, Some("n1")), None);
     }
 
@@ -570,6 +579,7 @@ mod tests {
             format!("klorn://toast?act=approve&open=/email/x1&receipt={ROW}"),
             format!("klorn://toast?act=send&receipt={ROW}"),
             format!("klorn://toast?act=done&open=/today&receipt={ROW}"),
+            format!("klorn://toast?act=copy&open=/today&receipt={ROW}"),
             "klorn://toast?act=join".to_string(),
             format!("klorn://toast?act=DONE&open=/email/x1&receipt={ROW}"),
         ] {

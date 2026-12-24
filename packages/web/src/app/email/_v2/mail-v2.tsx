@@ -47,7 +47,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BlockSenderSheet } from "../../../components/block-sender-sheet";
 import { ComposeModal } from "../../../components/compose-modal";
-import { type ComposeDraft, ComposeV3 } from "../../../components/mail/compose-v3";
+import { ComposeV3 } from "../../../components/mail/compose-v3";
 import { LaneSwitcher } from "../../../components/mail/lane-switcher";
 import {
   accountChips,
@@ -185,7 +185,8 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
   const density = paneRowDensity(useRowDensity(), Boolean(pane));
   const [conversations, setConversations] = useConversations();
   const laneName = useLaneName();
-  const [composeDraft, setComposeDraft] = useState<ComposeDraft | null>(null);
+  // Bumped when an undone send comes back, so an open compose card starts over with it.
+  const [composeRound, setComposeRound] = useState(0);
 
   const list = useMailList(view, v3 && conversations, v3);
   const actions = useMailActions(list);
@@ -480,15 +481,12 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
     <>
       {v3 ? (
         <ComposeV3
+          key={composeRound}
           open={composeOpen}
           facet={account}
-          initial={composeDraft}
-          onClose={() => {
-            setComposeOpen(false);
-            setComposeDraft(null);
-          }}
-          onRestore={(draft) => {
-            setComposeDraft(draft);
+          onClose={() => setComposeOpen(false)}
+          onRestore={() => {
+            setComposeRound((round) => round + 1);
             setComposeOpen(true);
           }}
         />
