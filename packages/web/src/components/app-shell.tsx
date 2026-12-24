@@ -12,6 +12,7 @@ import BottomTabs from "./bottom-tabs";
 import IosInstallHint from "./ios-install-hint";
 import NavRail from "./nav-rail";
 import PhoneHeaderActions from "./phone-header-actions";
+import PushOnboardingBanner from "./push-onboarding-banner";
 import ShellSkeleton from "./shell-skeleton";
 import ShellV3 from "./shell-v3/shell-v3";
 import Sidebar from "./sidebar";
@@ -206,8 +207,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           className={`scroll-stable relative z-10 flex-1 overflow-y-auto ${clearance} focus:outline-none`}
         >
           {/* Inline, so it pushes content down rather than covering it; only on
-              the home screen and Settings, where installing is on-topic. */}
-          {(pathname === homePath(user) || pathname.startsWith("/settings")) && <IosInstallHint />}
+              the home screen and Settings, where installing and alerts are on-topic. */}
+          {(pathname === homePath(user) || pathname.startsWith("/settings")) && (
+            <>
+              <IosInstallHint />
+              <PushOnboardingBanner inline />
+            </>
+          )}
           {/* TIME_ZONE_TRAVEL_PROMPT: a pinned zone that no longer matches the
               device's (travel). Renders nothing unless the flag is on. */}
           <TimeZonePrompt />
