@@ -67,6 +67,14 @@ export function rowDensity(inputs: RowDensityInputs): RowDensity {
   return chosen === "compact" && inputs.coarsePointer ? "comfortable" : chosen;
 }
 
+/**
+ * The split view's list column (280–440px) has no room for a one-line row: the
+ * 180px sender leaves the subject a few letters. It gets the two-line row.
+ */
+export function paneRowDensity(density: RowDensity, inPane: boolean): RowDensity {
+  return inPane && density === "compact" ? "default" : density;
+}
+
 /** The chip's label is at most this many characters (mail.md §7.1). */
 export const ACCOUNT_LABEL_MAX = 10;
 

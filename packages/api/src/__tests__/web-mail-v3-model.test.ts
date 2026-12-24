@@ -28,6 +28,7 @@ import {
   laneSegmentCounts,
   mailV3On,
   nextNonEmptyLane,
+  paneRowDensity,
   parseBriefOpen,
   parseConversations,
   readerBrief,
@@ -106,6 +107,12 @@ describe("W1 row density (F2)", () => {
     expect(rowDensity({ ...base, densityV3: true, stamped: "compact", coarsePointer: true })).toBe(
       "comfortable",
     );
+  });
+
+  it("never puts the one-line row in the split view's narrow list column", () => {
+    expect(paneRowDensity("compact", true)).toBe("default");
+    expect(paneRowDensity("compact", false)).toBe("compact");
+    expect(paneRowDensity("comfortable", true)).toBe("comfortable");
   });
 });
 
