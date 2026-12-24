@@ -2,9 +2,12 @@
  * Star, Archive and Move to trash: the actions that change the mail in the
  * user's own mailbox, unlike Done / Later / a lane move (controller.tsx).
  * They live in menus only: there is no archive gesture (founder decision
- * 2026-10-16). Hidden unless the build sets VITE_MAILBOX_ACTIONS=1.
+ * 2026-10-16). Hidden unless the build sets VITE_MAILBOX_ACTIONS=1; archive and
+ * trash also need the server's recorded actions (/me `mailCleanup`), so every
+ * move has a record and a server-side undo.
  */
 import { isApiError } from "../../api/client";
+import type { MailMoveAnswer } from "../../api/wire";
 import type { MessageKey } from "../../i18n";
 import type { ActionItem } from "./sheets";
 
@@ -16,19 +19,20 @@ export interface MailboxHandlers {
 }
 
 export function mailboxItems(
-  enabled: boolean,
+  enabled: { star: boolean; move: boolean },
   isStarred: boolean,
   t: (key: MessageKey) => string,
   on: MailboxHandlers,
 ): ActionItem[] {
-  if (!enabled) return [];
-  return [
+  const star: ActionItem[] = [
     {
       key: "star",
       icon: "star",
       label: t(isStarred ? "mail.action.unstar" : "mail.action.star"),
       run: () => on.star(!isStarred),
     },
+  ];
+  const moves: ActionItem[] = [
     {
       key: "archive",
       icon: "archive",
@@ -44,13 +48,86 @@ export function mailboxItems(
       run: () => on.move("trash"),
     },
   ];
+  return [...(enabled.star ? star : []), ...(enabled.move ? moves : [])];
 }
 
-/** Why a mailbox action failed, in words that say what state the mail is in. */
-export function mailboxErrorKey(err: unknown, action: MailboxMove | "star"): MessageKey {
+export type MoveOutcome =
+  | { kind: "moved"; batchId: string }
+  /** Accepted, but the mailbox did not confirm yet: neither moved nor refused. */
+  | { kind: "pending" }
+  | { kind: "refused"; code: string | null };
+
+export function moveOutcome(answer: MailMoveAnswer): MoveOutcome {
+  const data = answer.data;
+  if (data?.batchId && data.succeeded > 0) return { kind: "moved", batchId: data.batchId };
+  if (data?.batchId && data.status === "RUNNING") return { kind: "pending" };
+  return { kind: "refused", code: data?.failed[0]?.code ?? null };
+}
+
+/** Why the server did not move it, in words that say what state the mail is in. */
+export function refusalKey(code: string | null, move: MailboxMove): MessageKey {
+  switch (code) {
+    case "NOT_FOUND":
+    case "CHANGED":
+      return "mail.error.mailboxChanged";
+    case "UNSUPPORTED":
+      return "mail.error.mailboxUnsupported";
+    case "NOT_CONNECTED":
+      return "mail.error.mailboxReconnect";
+    default:
+      return move === "archive" ? "mail.error.archive" : "mail.error.trash";
+  }
+}
+
+/** The request itself failed. No answer means nobody knows whether it went through. */
+export function moveErrorKey(err: unknown, move: MailboxMove): MessageKey {
+  if (isApiError(err) && err.isOffline) return "mail.error.mailboxUnknown";
+  if (isApiError(err) && err.status === 404) return "mail.error.mailboxChanged";
+  return refusalKey(null, move);
+}
+
+export function starErrorKey(err: unknown): MessageKey {
   if (isApiError(err) && err.isOffline) return "mail.error.offlineAction";
+  if (isApiError(err) && err.status === 404) return "mail.error.mailboxChanged";
   // 501: this provider cannot do it (routes/email-mutations.ts "unsupported").
   if (isApiError(err) && err.status === 501) return "mail.error.mailboxUnsupported";
-  if (action === "star") return "mail.error.star";
-  return action === "archive" ? "mail.error.archive" : "mail.error.trash";
+  return "mail.error.star";
+}
+
+/**
+ * One star request at a time per mail, always ending on the last tap. Without
+ * it a slow or failed answer to an earlier tap could overwrite a later one.
+ */
+export class StarSync {
+  private readonly mails = new Map<string, { saved: boolean; want: boolean }>();
+
+  constructor(
+    private readonly send: (id: string, starred: boolean) => Promise<unknown>,
+    private readonly show: (id: string, starred: boolean) => void,
+  ) {}
+
+  /** Resolves once this mail is settled; rejects when the last wish was refused. */
+  async set(id: string, starred: boolean): Promise<void> {
+    this.show(id, starred);
+    const busy = this.mails.get(id);
+    if (busy) {
+      busy.want = starred;
+      return;
+    }
+    const mail = { saved: !starred, want: starred };
+    this.mails.set(id, mail);
+    try {
+      while (mail.want !== mail.saved) {
+        const sending = mail.want;
+        await this.send(id, sending);
+        mail.saved = sending;
+      }
+    } catch (err) {
+      this.show(id, mail.saved);
+      // The tap that failed was already taken back: the mail is as wished.
+      if (mail.want !== mail.saved) throw err;
+    } finally {
+      this.mails.delete(id);
+    }
+  }
 }

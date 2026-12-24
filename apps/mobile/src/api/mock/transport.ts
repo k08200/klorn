@@ -40,6 +40,7 @@ export const MOCK_SCENARIOS = [
   "featuresOff",
   "sendReceipts",
   "mailboxRefused",
+  "mailboxGone",
 ] as const;
 export type MockScenario = (typeof MOCK_SCENARIOS)[number];
 
@@ -122,6 +123,10 @@ export function createMockTransport(options: MockOptions = {}): Transport {
 
     if (scenario === "offline") throw new TypeError("Failed to fetch");
     if (latency) await new Promise((r) => setTimeout(r, latency));
+    // Playwright holds an archive / trash back to look at the app while it waits.
+    if (method === "POST" && pathname === "/api/email/actions") {
+      await (globalThis as { __klornHoldMove?: Promise<void> }).__klornHoldMove;
+    }
 
     // ── Signed drive links (routes-hub /download): another host, no token ─
     if (new URL(url).hostname === "storage.mock.klorn.invalid" && method === "GET") {
