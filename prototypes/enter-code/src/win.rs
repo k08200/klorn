@@ -635,7 +635,6 @@ pub fn watch_foreground(ms: u64) -> std::thread::JoinHandle<String> {
     })
 }
 
-#[allow(dead_code)]
 pub fn windows_seen() -> String {
     unsafe extern "system" fn each(hwnd: HWND, l: LPARAM) -> BOOL {
         let list = &mut *(l.0 as *mut Vec<String>);
@@ -649,4 +648,63 @@ pub fn windows_seen() -> String {
         let _ = EnumWindows(Some(each), LPARAM(&mut list as *mut Vec<String> as isize));
     }
     list.join(", ")
+}
+
+/// Runs `each` over the shell's own elements until it returns something.
+fn shell_find<T>(each: impl Fn(&IUIAutomationElement) -> windows::core::Result<Option<T>>) -> Option<T> {
+    unsafe {
+        let ui: IUIAutomation = CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER).ok()?;
+        let walker = ui.RawViewWalker().ok()?;
+        let mut top = walker.GetFirstChildElement(&ui.GetRootElement().ok()?).ok()?;
+        loop {
+            let class = top.CurrentClassName().ok()?.to_string();
+            if class.contains("CoreWindow") || class.contains("Xaml") || class.contains("ControlCenter") {
+                if let Ok(all) = top.FindAll(TreeScope_Descendants, &ui.CreateTrueCondition().ok()?) {
+                    for n in 0..all.Length().unwrap_or(0) {
+                        if let Ok(Some(found)) = all.GetElement(n).and_then(|el| each(&el)) {
+                            return Some(found);
+                        }
+                    }
+                }
+            }
+            top = walker.GetNextSiblingElement(&top).ok()?;
+        }
+    }
+}
+
+fn quiet(turn: bool) -> Option<String> {
+    shell_find(|el| unsafe {
+        if !el.CurrentName()?.to_string().eq_ignore_ascii_case("do not disturb") {
+            return Ok(None);
+        }
+        let Ok(t) = el.GetCurrentPatternAs::<IUIAutomationTogglePattern>(UIA_TogglePatternId) else { return Ok(None) };
+        let on = t.CurrentToggleState()? == ToggleState_On;
+        if on && turn {
+            t.Toggle()?;
+        }
+        Ok(Some(format!("on={on}")))
+    })
+}
+
+pub fn quiet_off() -> String {
+    quiet(true).unwrap_or_else(|| format!("no switch found: {}", shell_parts()))
+}
+
+pub fn quiet_off_state() -> String {
+    quiet(false).unwrap_or_default()
+}
+
+/// Opens every folded item in the notification list.
+pub fn unfold() -> bool {
+    shell_find(|el| unsafe {
+        let Ok(p) = el.GetCurrentPatternAs::<IUIAutomationExpandCollapsePattern>(UIA_ExpandCollapsePatternId) else {
+            return Ok(None);
+        };
+        if p.CurrentExpandCollapseState()? == ExpandCollapseState_Collapsed {
+            p.Expand()?;
+            return Ok(Some(true));
+        }
+        Ok(None)
+    })
+    .unwrap_or(false)
 }

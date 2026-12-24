@@ -44,7 +44,7 @@ jobs:
           foreach ($n in 1..4) {
             $id = 0; [void][P.W]::GetWindowThreadProcessId([P.W]::GetForegroundWindow(), [ref]$id)
             "RESULT|INFO|in front at start|$((Get-Process -Id $id -ErrorAction SilentlyContinue).Name)"
-            Get-Process WWAHost, UserOOBEBroker, CloudExperienceHost* -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+            Get-Process WWAHost, UserOOBEBroker, CloudExperienceHost*, SearchHost -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
             Start-Sleep 2
           }
           Get-Service WpnService, 'WpnUserService*' | ForEach-Object { "RESULT|INFO|service|$($_.Name) $($_.Status)" }

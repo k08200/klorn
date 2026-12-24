@@ -94,7 +94,10 @@ fn open(b: &Browser, page: &str) -> Option<isize> {
         .args(["--no-first-run", "--no-default-browser-check", "--new-window"])
         .arg(format!("http://localhost:{PORT}/?p={page}"))
         .spawn();
-    let w = wait_title(&format!("KPROTO|{page}|"), 25000);
+    let w = wait_title(&format!("KPROTO|{page}|"), 12000);
+    if w.is_none() {
+        note(&format!("{}/{page}", b.name), &format!("page slow to open; on screen: {}", windows_seen()));
+    }
     sleep(500);
     w
 }
@@ -315,7 +318,10 @@ fn toast(b: &Browser) {
         if from_list {
             sleep(9000);
             open_list();
-            sleep(1500);
+            sleep(2000);
+            // The list shows it folded.
+            note("unfolded", &unfold().to_string());
+            sleep(800);
         }
         let Some((x, y)) = button("Enter code", 8000) else {
             report(&name, false, &format!("no toast button found; shell: {} | tops: {}", shell_parts(), tops()));
@@ -396,8 +402,28 @@ fn main() {
     note("integrity", &format!("{:x?}", integrity(std::process::id())));
     let (mut klorn, kw) = native("text", "klorn");
     note("own window to front, plain call", &set_foreground(kw).to_string());
+    // The Windows 11 image starts with its search page open: close it, and click
+    // our own window as a person would.
+    for _ in 0..5 {
+        if foreground() == kw {
+            break;
+        }
+        note("in front before the tests", &title(foreground()));
+        tap(0x1B);
+        sleep(500);
+        click(860, 112);
+        sleep(500);
+    }
+    note("own window in front", &(foreground() == kw).to_string());
     let part = args.get(1).cloned().unwrap_or_default();
     if part == "toast" {
+        open_list();
+        sleep(2500);
+        note("do not disturb", &quiet_off());
+        sleep(500);
+        note("do not disturb after", &quiet_off_state());
+        tap(0x1B);
+        sleep(1000);
         elevated();
     }
     let list = browsers();
