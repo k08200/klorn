@@ -267,7 +267,7 @@ interface Refusal {
 const REFUSALS: Readonly<Record<string, Refusal>> = {
   PLAN_USED: { key: "assistant.mailCard.error.used", final: true },
   PLAN_CANCELLED: { key: "assistant.mailCard.cancelled", final: true },
-  PLAN_EXPIRED: { key: "assistant.mailCard.expired", final: true },
+  PLAN_EXPIRED: { key: "assistant.mailCard.error.expired", final: true },
   PLAN_MISMATCH: { key: "assistant.mailCard.error.changed", final: true },
   NOT_FOUND: { key: "assistant.mailCard.error.gone", final: true },
   BATCH_RUNNING: { key: "assistant.mailCard.error.busy", final: false },

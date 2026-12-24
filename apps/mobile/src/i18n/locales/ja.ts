@@ -693,7 +693,8 @@ export const ja: Messages = {
   "assistant.mailCard.undoNote": "あとで元に戻すには、ここで取り消しを頼んでください。",
   "assistant.mailCard.undoBlock": "ブロックはウェブ版の設定で解除できます。",
   "assistant.mailCard.noUndo": "配信停止は元に戻せません。",
-  "assistant.mailCard.expired": "カードの有効期限が切れました。変更はありません。",
+  "assistant.mailCard.expired":
+    "カードの有効期限が切れました。整理するにはもう一度聞いてください。",
   "assistant.mailCard.cancelled": "キャンセルしました。変更はありません。",
   "assistant.mailCard.done.trash.one": "メール{count}通をゴミ箱に移動しました。",
   "assistant.mailCard.done.trash.other": "メール{count}通をゴミ箱に移動しました。",
@@ -720,6 +721,7 @@ export const ja: Messages = {
   "assistant.mailCard.undo.partial": "一部のメールは元に戻せませんでした。",
   "assistant.mailCard.undo.running": "メールを元に戻しています。数分かかることがあります。",
   "assistant.mailCard.undo.expired": "もう元に戻せません。",
+  "assistant.mailCard.error.expired": "カードの有効期限が切れました。変更はありません。",
   "assistant.mailCard.error.used": "このカードは使用済みです。",
   "assistant.mailCard.error.changed": "メールの内容が変わりました。もう一度聞いてください。",
   "assistant.mailCard.error.gone": "このカードは使えなくなりました。もう一度聞いてください。",

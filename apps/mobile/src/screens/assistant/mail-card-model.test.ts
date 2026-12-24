@@ -121,6 +121,8 @@ describe("what the card says afterwards", () => {
 
   it("lets the user retry only what a retry can fix", () => {
     expect(refusalOf("PLAN_USED").final).toBe(true);
+    // Only the server knows an expired plan never ran.
+    expect(refusalOf("PLAN_EXPIRED").key).toBe("assistant.mailCard.error.expired");
     expect(refusalOf("BATCH_RUNNING").final).toBe(false);
     expect(refusalOf(null)).toEqual({ key: "assistant.mailCard.error.unknown", final: false });
     expect(refusalOf(null, "cancel").key).toBe("assistant.mailCard.error.cancel");

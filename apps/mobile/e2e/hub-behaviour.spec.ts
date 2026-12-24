@@ -208,10 +208,14 @@ test("a clean-up card can be cancelled, and one that ran out asks again", async 
   await ask();
   await expect(cards).toHaveCount(2);
   await page.clock.fastForward("16:00");
-  await expect(cards.nth(1).getByText("시간이 지난 카드예요. 바뀐 것은 없어요.")).toBeVisible();
+  await expect(cards.nth(1).getByText("시간이 지난 카드예요.")).toBeVisible();
+  // The app cannot know whether an old card ran, so it never claims nothing changed.
+  await expect(cards.nth(1)).not.toContainText("바뀐 것은 없어요");
+  await page.getByLabel("메시지").fill("쓰던 말");
   await cards.nth(1).getByRole("button", { name: "다시 물어보기" }).click();
   await expect(cards).toHaveCount(3);
   await expect(cards.nth(2).getByRole("button", { name: "휴지통으로 옮기기" })).toBeVisible();
+  await expect(page.getByLabel("메시지")).toHaveValue("쓰던 말");
 });
 
 test("the last clean-up can be undone from its card", async ({ page }) => {

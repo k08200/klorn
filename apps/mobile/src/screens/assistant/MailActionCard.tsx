@@ -46,7 +46,11 @@ function useLine() {
     "plural" in line ? tn(line.plural, line.count, line.params) : t(line.key, line.params);
 }
 
-/** True once the card's time is up, re-rendering at that moment. */
+/**
+ * True once the card's time is up, re-rendering at that moment. It says nothing
+ * about whether the card was used: a card that ran before the app was left looks
+ * the same here, so the text must not claim that nothing changed.
+ */
 function useExpired(card: MailCard): boolean {
   const [expired, setExpired] = useState(() => cardExpired(card, Date.now()));
   useEffect(() => {

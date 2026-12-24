@@ -139,12 +139,13 @@ export function ChatThread({
     if (el) el.scrollTop = el.scrollHeight;
   }, [shown.length, pending]);
 
-  const send = async (raw: string) => {
+  /** `fromBox`: the text is the composer's own. A chip or "Ask again" leaves the box as it is. */
+  const send = async (raw: string, fromBox = false) => {
     const text = raw.trim();
     if (!text || pending) return;
     setFailed(false);
     setPending(text);
-    setInput("");
+    if (fromBox) setInput("");
     try {
       const { ep } = getServices();
       let id = activeId;
@@ -172,7 +173,7 @@ export function ChatThread({
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
-    void send(input);
+    void send(input, true);
   };
 
   const loading =
@@ -271,7 +272,7 @@ export function ChatThread({
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault();
-                  void send(input);
+                  void send(input, true);
                 }
               }}
             />

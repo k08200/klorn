@@ -715,7 +715,7 @@ export const de: Messages = {
   "assistant.mailCard.undoNote": "Zum Rückgängigmachen frag später einfach hier.",
   "assistant.mailCard.undoBlock": "Die Blockierung lässt sich in den Web-Einstellungen aufheben.",
   "assistant.mailCard.noUndo": "Abbestellen lässt sich nicht rückgängig machen.",
-  "assistant.mailCard.expired": "Diese Karte ist abgelaufen. Nichts wurde geändert.",
+  "assistant.mailCard.expired": "Diese Karte ist abgelaufen. Frag zum Aufräumen noch einmal.",
   "assistant.mailCard.cancelled": "Abgebrochen. Nichts wurde geändert.",
   "assistant.mailCard.done.trash.one": "{count} E-Mail in den Papierkorb verschoben.",
   "assistant.mailCard.done.trash.other": "{count} E-Mails in den Papierkorb verschoben.",
@@ -743,6 +743,7 @@ export const de: Messages = {
   "assistant.mailCard.undo.running":
     "Die E-Mails werden zurückgeholt. Es kann ein paar Minuten dauern.",
   "assistant.mailCard.undo.expired": "Das lässt sich nicht mehr rückgängig machen.",
+  "assistant.mailCard.error.expired": "Diese Karte ist abgelaufen. Nichts wurde geändert.",
   "assistant.mailCard.error.used": "Diese Karte wurde schon benutzt.",
   "assistant.mailCard.error.changed": "Die E-Mails haben sich geändert. Frag noch einmal.",
   "assistant.mailCard.error.gone": "Diese Karte gilt nicht mehr. Frag noch einmal.",
