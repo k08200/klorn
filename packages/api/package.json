@@ -21,6 +21,8 @@
     "v3-shadow-report": "tsx scripts/v3-shadow-report.ts",
     "cost-report": "tsx scripts/llm-cost-report.ts",
     "eval:facts": "tsx scripts/v3-fact-eval.ts",
+    "eval:lanes": "tsx scripts/lane-bench.ts",
+    "eval:lanes:report": "tsx scripts/lane-bench-report.ts",
     "label:own-mail": "tsx scripts/v3-label-own-mail.ts",
     "throughput": "tsx scripts/throughput.ts",
     "lane-quality": "tsx scripts/lane-quality.ts",
