@@ -143,6 +143,16 @@ async function main(): Promise<number> {
         source: r.source,
         decidedBy: r.decidedBy,
         confidence: r.confidence ?? undefined,
+        // v2 scores as [confidence, senderTrust, reversibility, urgency], so a rule
+        // change over the same answers can be measured offline.
+        f: r.features
+          ? [
+              r.features.confidence,
+              r.features.senderTrust,
+              r.features.reversibility,
+              r.features.urgency,
+            ]
+          : undefined,
         predictedV32: v32 !== undefined && v32 !== r.predicted ? v32 : undefined,
       };
     }),

@@ -57,6 +57,7 @@ import {
   keywordFeatures,
   looksUrgent,
 } from "./keyword-policy.js";
+import { isJudgeSchedulingV2Enabled, schedulingSignalsV2 } from "./scheduling-signals.js";
 import {
   type TierFeatures,
   type TierRuleV2,
@@ -1318,10 +1319,15 @@ function decideTier(
     // The scheduling / transactional detectors read mail shapes (invite
     // wording, meeting links, receipts); on a Slack episode a pasted Zoom link
     // would pre-empt an urgent PUSH, so Slack is decided by its scores alone.
+    const scheduling = email.slack
+      ? { scheduling: false, schedulingWide: false }
+      : isJudgeSchedulingV2Enabled()
+        ? schedulingSignalsV2(email)
+        : { scheduling: detectSchedulingIntent(email), schedulingWide: false };
     return tierFromFeaturesV2(
       features,
       {
-        scheduling: email.slack ? false : detectSchedulingIntent(email),
+        ...scheduling,
         transactional: email.slack ? false : detectTransactionalNotice(email),
       },
       getEffectiveThresholds(),
