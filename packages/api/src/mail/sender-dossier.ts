@@ -20,6 +20,7 @@ import { createCompletion, MODEL } from "../llm/openai.js";
 import { getProviderChain } from "../providers/index.js";
 import { OUTPUT_LANGUAGE_NAME, type ShippedLanguage } from "../shipped-languages.js";
 import { wrapUntrusted } from "../untrusted.js";
+import { isInLanguage } from "./brief-language.js";
 import { extractEmailAddress } from "./email-address.js";
 
 export interface SenderDossier {
@@ -59,12 +60,15 @@ Rules:
 /**
  * The dossier for one sender. Returns null when no LLM provider is
  * configured (route answers 503); an empty dossier (emailCount 0) when
- * there is no stored history — no LLM call in that case either.
+ * there is no stored history — no LLM call in that case either. `anyLanguage`
+ * serves up-to-date cached text in whatever language it is in: for a caller
+ * that feeds it to a model, which must not rewrite the card the user reads.
  */
 export async function getSenderDossier(
   userId: string,
   senderEmail: string,
   lang: ShippedLanguage,
+  opts: { anyLanguage?: boolean } = {},
 ): Promise<SenderDossier | null> {
   const credentials = await getUserLlmCredentials(userId);
   if (getProviderChain(credentials).length === 0) return null;
@@ -110,15 +114,19 @@ export async function getSenderDossier(
   const cached = await prisma.contactDossier.findUnique({
     where: { userId_senderEmail: { userId, senderEmail } },
   });
-  if (cached && cached.analyzedEmailCount === emailCount) {
-    return {
-      summary: cached.summary,
-      openThreads: asStringArray(cached.openThreads),
-      lastPromise: cached.lastPromise,
-      emailCount,
-      lastEmailAt: cached.lastEmailAt?.toISOString() ?? null,
-      fresh: false,
-    };
+  const current: SenderDossier | null =
+    cached?.analyzedEmailCount === emailCount
+      ? {
+          summary: cached.summary,
+          openThreads: asStringArray(cached.openThreads),
+          lastPromise: cached.lastPromise,
+          emailCount,
+          lastEmailAt: cached.lastEmailAt?.toISOString() ?? null,
+          fresh: false,
+        }
+      : null;
+  if (cached && current && (opts.anyLanguage || isInLanguage(cached, cached.summary, lang))) {
+    return current;
   }
 
   const messages = matches.slice(0, HISTORY_LIMIT);
@@ -147,18 +155,24 @@ export async function getSenderDossier(
       ],
     },
     { userId, priority: "foreground", credentials },
-  );
+  ).catch((err: unknown) => {
+    // Up to date but in the previous language: better than an error.
+    if (current) return null;
+    throw err;
+  });
+  if (!response) return current;
 
   let parsed: { summary?: unknown; openThreads?: unknown; lastPromise?: unknown } = {};
   try {
     const raw = parseLlmJson(response.choices[0]?.message?.content || "{}");
     if (raw && typeof raw === "object" && !Array.isArray(raw)) parsed = raw;
   } catch {
-    // Non-JSON output — store nothing, report no dossier rather than junk.
-    return null;
+    // Non-JSON output — store nothing, and report the up-to-date text in the
+    // previous language if there is one, else no dossier rather than junk.
+    return current;
   }
   const summary = asString(parsed.summary).slice(0, SUMMARY_MAX);
-  if (!summary) return null;
+  if (!summary) return current;
   const openThreads = asStringArray(parsed.openThreads).slice(0, 3);
   const lastPromiseRaw = asString(parsed.lastPromise);
   const lastPromise = lastPromiseRaw ? lastPromiseRaw.slice(0, PROMISE_MAX) : null;
@@ -173,6 +187,7 @@ export async function getSenderDossier(
       openThreads,
       lastPromise,
       analyzedEmailCount: emailCount,
+      language: lang,
       lastEmailAt,
     },
     update: {
@@ -180,6 +195,7 @@ export async function getSenderDossier(
       openThreads,
       lastPromise,
       analyzedEmailCount: emailCount,
+      language: lang,
       lastEmailAt,
     },
   });

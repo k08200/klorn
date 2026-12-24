@@ -52,7 +52,9 @@ describe("sender_context tool", () => {
     });
     const out = JSON.parse(await call({ sender_email: "  Sellers@Paddle.com " }));
     expect(out.summary).toContain("KYC");
-    expect(getSenderDossier).toHaveBeenCalledWith("user-1", "sellers@paddle.com", "en");
+    expect(getSenderDossier).toHaveBeenCalledWith("user-1", "sellers@paddle.com", "en", {
+      anyLanguage: true,
+    });
   });
 
   it("answers structured errors for junk input and empty history", async () => {
