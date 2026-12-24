@@ -233,9 +233,11 @@ test("reads the list under one key, and the strip's sources only where it shows"
   await page.goto("/settings");
   await expect(page.locator("[data-strip=none]")).toBeVisible();
   // The badge's number is still read; its answer has arrived, so the page has settled.
-  await expect.poll(() => reads).toContain("/api/today/needs-you");
+  const onSettings = () => reads.slice(reads.indexOf("/settings"));
+  await expect.poll(onSettings).toContain("/api/today/needs-you");
   await expect(page.getByRole("navigation").getByText("2", { exact: true }).first()).toBeVisible();
-  expect(reads).not.toContain("/api/email/waiting-on");
+  // From the new page on: Home may still have been asking as it was left.
+  expect(onSettings()).not.toContain("/api/email/waiting-on");
 });
 
 test("fits a phone without sideways scrolling, tab bar included", async ({ page }) => {
