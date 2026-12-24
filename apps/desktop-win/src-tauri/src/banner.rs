@@ -18,7 +18,9 @@
 //! fails.
 //!
 //! Buttons (W-4, `toastActions`, OFF by default): a mail toast gets Later and
-//! Done, a meeting toast Join and Snooze — each a protocol button with its
+//! Done — and Copy code first, when the page says the mail carries a live
+//! sign-in code (`has_code`; the code itself never comes with a toast) — a
+//! meeting toast Join and Snooze. Each is a protocol button with its
 //! own `klorn://toast?act=…` URI (toast_link.rs `action_uri`), handled without
 //! bringing the window forward (actions.rs). No "Open" button (the toast
 //! itself opens), no Reply, and never an approval. The page says which kind
@@ -208,13 +210,15 @@ pub struct ToastButton {
     pub uri: String,
 }
 
-/// The buttons a toast gets (W-4): Later / Done on a toast about one mail,
+/// The buttons a toast gets (W-4): Later / Done on a toast about one mail, after
+/// Copy code when the mail carries a live sign-in code (`has_code`),
 /// Join / Snooze on a meeting toast, none otherwise — and none at all while
 /// `enabled` (the `toastActions` setting) is off. Pure.
 pub fn buttons(
     kind: Option<&str>,
     open: Option<&str>,
     receipt: Option<&str>,
+    has_code: bool,
     enabled: bool,
     s: &Strings,
 ) -> Vec<ToastButton> {
@@ -222,6 +226,11 @@ pub fn buttons(
         return Vec::new();
     }
     let acts: Vec<(ToastAct, &str)> = match kind {
+        Some("push") if has_code => vec![
+            (ToastAct::Copy, s.copy_code),
+            (ToastAct::Later, s.later),
+            (ToastAct::Done, s.done),
+        ],
         Some("push") => vec![(ToastAct::Later, s.later), (ToastAct::Done, s.done)],
         Some("meeting") if open.is_none() => {
             vec![(ToastAct::Join, s.join), (ToastAct::Snooze, s.snooze)]
@@ -412,6 +421,7 @@ pub fn show_banner<R: Runtime>(
     open: Option<String>,
     receipt: Option<String>,
     kind: Option<String>,
+    has_code: Option<bool>,
 ) -> Result<bool, String> {
     if window.label() != "main" {
         return Ok(false);
@@ -424,6 +434,7 @@ pub fn show_banner<R: Runtime>(
         kind.as_deref(),
         open.as_deref(),
         receipt.as_deref(),
+        has_code.unwrap_or(false),
         enabled,
         strings::current(),
     );
@@ -603,7 +614,7 @@ mod tests {
 
     #[test]
     fn a_mail_toast_gets_later_and_done_only_when_turned_on() {
-        let on = buttons(Some("push"), Some("/email/x1"), Some(ROW), true, &crate::strings::EN);
+        let on = buttons(Some("push"), Some("/email/x1"), Some(ROW), false, true, &crate::strings::EN);
         assert_eq!(
             on,
             vec![
@@ -617,12 +628,35 @@ mod tests {
                 },
             ]
         );
-        assert!(buttons(Some("push"), Some("/email/x1"), Some(ROW), false, &crate::strings::EN).is_empty());
+        assert!(buttons(Some("push"), Some("/email/x1"), Some(ROW), false, false, &crate::strings::EN).is_empty());
+    }
+
+    #[test]
+    fn a_toast_about_a_code_mail_offers_copy_first() {
+        let b = buttons(
+            Some("push"),
+            Some("/email/x1"),
+            Some(ROW),
+            true,
+            true,
+            &crate::strings::EN,
+        );
+        let labels: Vec<&str> = b.iter().map(|b| b.label.as_str()).collect();
+        assert_eq!(labels, ["Copy code", "Later", "Done"]);
+        assert_eq!(
+            b[0].uri,
+            format!("klorn://toast?act=copy&open=/email/x1&receipt={ROW}")
+        );
+        let ko = &crate::strings::KO;
+        // Off with the other buttons; never on a meeting or a toast with no mail.
+        assert!(buttons(Some("push"), Some("/email/x1"), Some(ROW), true, false, ko).is_empty());
+        assert!(buttons(Some("push"), None, Some(ROW), true, true, ko).is_empty());
+        assert_eq!(buttons(Some("meeting"), None, Some(ROW), true, true, ko).len(), 2);
     }
 
     #[test]
     fn a_meeting_toast_gets_join_and_snooze() {
-        let b = buttons(Some("meeting"), None, Some(ROW), true, &crate::strings::KO);
+        let b = buttons(Some("meeting"), None, Some(ROW), false, true, &crate::strings::KO);
         let labels: Vec<&str> = b.iter().map(|b| b.label.as_str()).collect();
         assert_eq!(labels, ["참여", "5분 뒤 다시 알림"]);
         assert!(b[0].uri.starts_with("klorn://toast?act=join&receipt="));
@@ -633,16 +667,16 @@ mod tests {
         let en = &crate::strings::EN;
         // Unknown kind (an older web build), a summary (no row), a PUSH frame
         // that names no single mail, a meeting with a page.
-        assert!(buttons(None, Some("/email/x1"), Some(ROW), true, en).is_empty());
-        assert!(buttons(Some("push"), Some("/today"), None, true, en).is_empty());
-        assert!(buttons(Some("push"), None, Some(ROW), true, en).is_empty());
-        assert!(buttons(Some("meeting"), Some("/today"), Some(ROW), true, en).is_empty());
-        assert!(buttons(Some("approval"), Some("/email/x1"), Some(ROW), true, en).is_empty());
+        assert!(buttons(None, Some("/email/x1"), Some(ROW), false, true, en).is_empty());
+        assert!(buttons(Some("push"), Some("/today"), None, false, true, en).is_empty());
+        assert!(buttons(Some("push"), None, Some(ROW), false, true, en).is_empty());
+        assert!(buttons(Some("meeting"), Some("/today"), Some(ROW), false, true, en).is_empty());
+        assert!(buttons(Some("approval"), Some("/email/x1"), Some(ROW), false, true, en).is_empty());
     }
 
     #[test]
     fn buttons_are_protocol_actions_in_the_toast() {
-        let b = buttons(Some("push"), Some("/email/x1"), Some(ROW), true, &crate::strings::EN);
+        let b = buttons(Some("push"), Some("/email/x1"), Some(ROW), false, true, &crate::strings::EN);
         let xml = toast_xml("Kim", "Hi", "klorn://toast?open=/email/x1", &b);
         assert!(xml.contains(&format!(
             "<actions><action content=\"Later\" activationType=\"protocol\" arguments=\"klorn://toast?act=later&amp;open=/email/x1&amp;receipt={ROW}\"/>"

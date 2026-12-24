@@ -27,8 +27,8 @@ app.klorn.ai; the shell adds exactly these things:
 - **tray + taskbar badge** (`src/tray.rs`, `src/badge.rs`) — the one "needs
   you" count on the tray tooltip, the tray menu and a taskbar overlay badge,
   plus the next two events (*Join* only for known meeting links)
-- **toast buttons** (`src/actions.rs`) — Later / Done on mail, Join / Snooze on
-  meetings, behind the `toastActions` setting (OFF by default). Never an
+- **toast buttons** (`src/actions.rs`) — Later / Done on mail (Copy code too
+  when it carries a live sign-in code), Join / Snooze on meetings, behind the `toastActions` setting (OFF by default). Never an
   approval
 - **pop-out readers** (`src/windows.rs`) — Ctrl+O on an open mail opens it in
   its own window
@@ -142,7 +142,15 @@ known meeting service and the meeting is on or starts within 15 minutes) and
 **Snooze** (the same toast again in 5 minutes, posted by the shell). A button
 acts where it is: the window is not brought forward. When an act cannot finish
 (signed out, offline, the API off) the shell posts one notice that says so and
-opens the mail on click. No button ever approves, sends, deletes or forwards:
+opens the mail on click. A mail with a
+live sign-in code (the frame's `codeExpiresAt`) carries **Copy code** first: on
+the click the page reads the code
+(`POST /api/notifications/desktop-verification-codes/<emailId>`) and hands it
+to `copy_code` (`src/clipboard.rs`). It is never in the toast, a link or a log,
+it is marked to stay out of Windows' clipboard history and cloud clipboard, and
+it is cleared after 45 seconds, or when Klorn quits, if it is still what Klorn
+put there. Once the code is gone the notice opens the mail. No button ever
+approves, sends, deletes or forwards:
 approvals stay in the Assistant.
 
 Real-time banners only arrive while Klorn is running (window open or in the
@@ -309,6 +317,7 @@ least privilege:
 | `allow-get-shell-settings`, `allow-set-shell-settings` | the shell settings above: a closed set of fields, each validated in Rust |
 | `allow-set-tray-state` | the tray feed: a count (clamped) and two up-next rows (clamped text; a Join link kept only for https meeting hosts on an allowlist) |
 | `allow-toast-action-result` | an act name and a boolean, so the shell can say when a button's act failed |
+| `allow-copy-code` | 4 to 8 digits (checked in Rust) onto the clipboard, cleared after 45 seconds |
 | `allow-chrome-control`, `core:window:allow-start-dragging` | the custom title bar: minimize, maximize / restore, hide; dragging |
 | `allow-open-popout` | one mail id (checked in Rust) into a reader window on app.klorn.ai |
 
@@ -335,8 +344,8 @@ in-app page a click opens.
 
 No shell, fs, http or process permission is granted. A compromised page (XSS
 on app.klorn.ai) could at worst open a browser tab, post a toast, open a mail
-in a second window, minimize or move Klorn's own window, change the shell
-settings above, or switch Klorn's own start-at-sign-in on or off — it cannot
+in a second window, minimize or move Klorn's own window, put a few digits on
+the clipboard, change the shell settings above, or switch Klorn's own start-at-sign-in on or off — it cannot
 choose what Windows runs. The only custom IPC input is `show_banner`'s
 strings, sanitized in Rust (and already validated and capped by
 `desktop-alerts.ts` on the web side); `open` can only name Today or one mail
