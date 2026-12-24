@@ -172,12 +172,20 @@ describe("a record that came as a promotion stays", () => {
     "Your subscription was cancelled",
     "Please verify your account",
     "Your Acme Personal account is almost ready",
+    "Welcome to Acme",
+    "Mina, welcome! Here is how to start",
+    "Acme에 오신 것을 환영합니다",
+    "회원가입을 축하드립니다",
+    "Your test results are ready",
+    "Your appointment on Friday",
+    "건강검진 결과 안내",
   ])("%s", (subject) => expect(kept({ subject })).toBe("record_subject"));
 
   it.each([
     "Take $10 off your next order",
     "Pay less this week",
     "Free delivery all weekend",
+    "Welcome back: 20% off for you",
   ])("but a sale that only mentions one goes: %s", (subject) =>
     expect(outcome({ subject })).toBe("match"));
 });

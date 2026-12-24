@@ -170,6 +170,7 @@
   max-width: 480px;
   margin: 0 auto;
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   border-radius: 22px;
   background: rgba(248, 250, 252, 0.96);
@@ -180,7 +181,7 @@
 }
 
 .push-banner__body {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-width: 0;
   display: flex;
   gap: 10px;
@@ -216,4 +217,16 @@
   align-items: center;
   justify-content: center;
   color: #5f6e84;
+}
+
+/* Copy code: its own row, so a long label or large text never squeezes the mail. */
+.push-banner__copy {
+  flex: 1 0 100%;
+  min-height: var(--touch);
+  padding: 10px 14px;
+  border-top: 1px solid rgba(2, 6, 23, 0.12);
+  color: #0b0d12;
+  font-size: var(--type-body);
+  font-weight: 600;
+  text-align: center;
 }
