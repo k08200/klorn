@@ -806,6 +806,54 @@ describe("offers, existing quotes and other money talk", () => {
   });
 });
 
+// Near-misses written in review to look like shop work, read as a whole mail.
+describe("near-misses that look like shop work", () => {
+  const read = (sentence: string) =>
+    classifyCustomerRequest(
+      `Hi,\n\n${sentence}\n\nThanks,\nSam`,
+      new Date("2026-12-23T18:00:00Z"),
+      "America/New_York",
+      true,
+    );
+
+  // Known false listings. None invents a deadline. When a rule change stops
+  // listing one, this fails: move the sentence to the list below.
+  it.each([
+    "Can you quote me on the banner story for the paper?",
+    "I need a quote for the brochure from a happy customer.",
+    "Can you quote the vendor's price for the signs again?",
+    "How much for the used printer you listed?",
+    "How much would it cost to rent the banner hall?",
+  ])("still lists, wrongly and undated: %s", (sentence) => {
+    expect(read(sentence)?.kind).toBe("undated");
+  });
+
+  it.each([
+    "How much are the shirts you wore on stage?",
+    "How much did you pay for the business cards?",
+    "How much paper do we need for the flyers?",
+    "Can we get a quote from Sam for the poster?",
+    "Send me the quote for the banners when the vendor replies.",
+    "Did they quote you for the 200 shirts yet?",
+    "Our price for 500 flyers is going up in January.",
+    "How much time would 200 embroidered hats take?",
+    "We can quote 40 shirts for you this week.",
+    "Please approve the quote for 60 mugs.",
+    "Would you like a quote for new signs?",
+    "Want a quote on 1,000 flyers? Reply today.",
+    "How much do you make on 100 stickers?",
+    "How much stock of the vinyl banners is left?",
+    "What did the 300 menus cost us?",
+    "How much are the menus at your restaurant?",
+    "Could you estimate how many signs we need?",
+    "Can you give me an estimate of the signs left in the closet?",
+    "Need to quote 80 shirts for a client by Friday.",
+    "Please send the customer a quote for 80 shirts.",
+  ])("does not list: %s", (sentence) => {
+    expect(read(sentence)).toBeNull();
+  });
+});
+
 describe("undated quote requests on Today", () => {
   beforeEach(resetMailbox);
 
