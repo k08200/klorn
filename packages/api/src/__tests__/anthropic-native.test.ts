@@ -16,6 +16,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import type { Message } from "@anthropic-ai/sdk/resources/messages";
 import { describe, expect, it } from "vitest";
 import { isCreditError, isKeyLimitError } from "../llm/model-fallback.js";
+import { CACHE_TOOL_RESULTS } from "../providers/anthropic-config.js";
 import {
   ANTHROPIC_CONTENT,
   type AnthropicCallOptions,
@@ -1061,5 +1062,50 @@ describe("JSON tool answers wrapped in an extra key (measured: 12/55 Haiku calls
     );
     const schema = (body.tools?.[0] as { input_schema: { description?: string } }).input_schema;
     expect(schema.description).toMatch(/top level/i);
+  });
+});
+
+describe("CACHE_TOOL_RESULTS (#2118)", () => {
+  const call = (id: string) => ({
+    id,
+    type: "function",
+    function: { name: "read_email", arguments: "{}" },
+  });
+  const FIRST = [
+    { role: "system", content: "rules" },
+    { role: "user", content: "hi" },
+  ];
+  const ROUND = [
+    { role: "assistant", content: null, tool_calls: [call("a"), call("b")] },
+    { role: "tool", tool_call_id: "a", content: "mail a" },
+    { role: "tool", tool_call_id: "b", content: "mail b" },
+  ];
+  const build = (messages: unknown[], options = CACHE_5M, marked = true) =>
+    buildAnthropicRequest(
+      { model: "x", messages, ...(marked ? { [CACHE_TOOL_RESULTS]: true } : {}) } as Loose,
+      "claude-haiku-5-5",
+      options,
+    ).body;
+  const marks = (body: unknown) => JSON.stringify(body).split("cache_control").length - 1;
+
+  it("marks only the last tool result, for 5 minutes even when the system prompt has 1h", () => {
+    const body = build([...FIRST, ...ROUND], { cacheTtl: "1h", effort: null });
+    expect(marks(body.messages)).toBe(1);
+    expect((body.messages.at(-1)?.content as unknown[]).at(-1)).toEqual({
+      type: "tool_result",
+      tool_use_id: "b",
+      content: "mail b",
+      cache_control: { type: "ephemeral" },
+    });
+  });
+
+  it("changes nothing in a first round, without the option, or with caching off", () => {
+    expect(build(FIRST)).toEqual(build(FIRST, CACHE_5M, false));
+    expect(marks(build([...FIRST, ...ROUND], CACHE_5M, false).messages)).toBe(0);
+    expect(marks(build([...FIRST, ...ROUND], NO_CACHE))).toBe(0);
+  });
+
+  it("never reaches a JSON body", () => {
+    expect(JSON.stringify({ model: "x", [CACHE_TOOL_RESULTS]: true })).toBe('{"model":"x"}');
   });
 });
