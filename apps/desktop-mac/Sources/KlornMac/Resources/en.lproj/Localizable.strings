@@ -124,7 +124,7 @@
 "prefs.banners.denied" = "macOS is blocking Klorn's notifications. Allow them in System Settings ▸ Notifications.";
 "prefs.banners.openSystemSettings" = "Open System Settings";
 "prefs.dockBadge" = "Show Needs-you-now count";
-"prefs.dockBadge.detail" = "The number of urgent emails waiting in Today. Quiet hours don't hide it: it makes no sound and shows no banner.";
+"prefs.dockBadge.detail" = "The number of urgent emails waiting in Home. Quiet hours don't hide it: it makes no sound and shows no banner.";
 "loginPrompt.title" = "Keep Klorn running in the background?";
 "loginPrompt.body" = "Klorn can only alert you about urgent mail while it's running. Open it when you log in so you don't miss anything after a restart.";
 "loginPrompt.notNow" = "Not now";
@@ -735,7 +735,7 @@
 "deviceCalendars.error.generic" = "Couldn't upload a calendar. Klorn will try again.";
 
 /* Main window: five-item navigation and Today (M4b) */
-"nav.today" = "Today";
+"nav.today" = "Home";
 "nav.calendar" = "Calendar";
 "nav.assistant" = "Assistant";
 "nav.accounts" = "Accounts";
@@ -1396,7 +1396,7 @@
 "dock.upNext" = "Up next: %@";
 "dock.join" = "Join";
 "dock.askKlorn" = "Ask Klorn…";
-"dock.today.count" = "Today (%d need you)";
+"dock.today.count" = "Home (%d need you)";
 "prefs.shortcuts.all" = "All keyboard shortcuts";
 "prefs.quickAsk" = "Quick Ask with the global shortcut";
 "prefs.quickAsk.detail" = "%@ opens a small Ask Klorn window over any app. Off: it brings Klorn forward.";
@@ -1420,3 +1420,48 @@
 "mail.v3.due.source.decision" = "read from this mail by Klorn";
 "mail.v3.due.source.ask" = "asked in this mail";
 "mail.v3.due.source.commitment" = "an open commitment in this thread";
+
+/* Sidebar v2 (shell-ia.md §5.1, 2026-12-21): lanes, today's agenda, Me / Team, the profile foot. */
+"sidebar.v2.scope.a11y" = "Sidebar view";
+"sidebar.v2.scope.me" = "Me";
+"sidebar.v2.scope.team" = "Team";
+"sidebar.v2.agenda.title" = "Today";
+"sidebar.v2.agenda.openCalendar" = "Open Calendar";
+"sidebar.v2.agenda.now" = "Now";
+"sidebar.v2.agenda.minutes" = "%d min";
+"sidebar.v2.agenda.hours" = "%d h";
+"sidebar.v2.agenda.hoursMinutes" = "%1$d h %2$d min";
+"sidebar.v2.agenda.join" = "Join";
+"sidebar.v2.agenda.join.a11y" = "Join %@";
+"sidebar.v2.agenda.none" = "No meetings today";
+"sidebar.v2.agenda.done" = "No more meetings today";
+"sidebar.v2.agenda.more" = "%d more today";
+"sidebar.v2.agenda.allDay" = "%d all-day";
+"sidebar.v2.accounts.manage" = "Add or manage accounts";
+"sidebar.v2.accounts.count" = "%d accounts";
+"sidebar.v2.accounts.open" = "Expanded";
+"sidebar.v2.accounts.closed" = "Collapsed";
+"sidebar.v2.team.members" = "Members";
+"sidebar.v2.team.seats" = "%1$d of %2$d seats";
+"sidebar.v2.team.memberCount" = "%d members";
+"sidebar.v2.team.you" = "You";
+"sidebar.v2.team.owner" = "Owner";
+"sidebar.v2.team.member" = "Member";
+"sidebar.v2.team.sharing" = "Shares free/busy";
+"sidebar.v2.team.notSharing" = "Free/busy not shared";
+"sidebar.v2.team.more" = "%d more";
+"sidebar.v2.team.invite" = "Invite people";
+"sidebar.v2.team.settings" = "Team settings";
+"sidebar.v2.team.privacy" = "Your team sees free/busy only, never your mail.";
+"sidebar.v2.team.error" = "Couldn't load your team.";
+"sidebar.v2.retry" = "Retry";
+"sidebar.v2.plan.FREE" = "Free plan";
+"sidebar.v2.plan.PRO" = "Pro plan";
+"sidebar.v2.plan.TEAM" = "Team plan";
+"sidebar.v2.plan.ENTERPRISE" = "Enterprise plan";
+"sidebar.v2.profile.org" = "%1$@ · %2$@";
+"sidebar.v2.profile.menu.a11y" = "Account menu";
+"sidebar.v2.profile.teammates" = "%d teammates";
+"sidebar.v2.menu.planUsage" = "Plan & usage";
+"sidebar.v2.menu.help" = "Help";
+"reading.loadFailed" = "Couldn't open this mail.";

@@ -69,6 +69,8 @@ import {
 } from "./learning/auto-reply-guideline.js";
 import { captureLlmFailure, logLlmFailure } from "./llm/report-llm-failure.js";
 import { autoReplyEmailWhere } from "./mail/auto-reply-scope.js";
+import { sweepPromotions, TIDY_SWEEP_INTERVAL_MS } from "./mail/auto-tidy.js";
+import { CODE_SWEEP_INTERVAL_MS, sweepCodeMail } from "./mail/auto-tidy-codes.js";
 import { syncRecentCandidateIntakes } from "./mail/email-candidate-intake.js";
 import {
   backfillEmailAttentionItems,
@@ -81,6 +83,8 @@ import {
 } from "./mail/email-sync.js";
 import { getLinkedInboxClients, renewExpiringGmailWatches } from "./mail/gmail.js";
 import { findReingestedHistoryFailClosed } from "./mail/imap-history.js";
+import { imapPollOpenTo } from "./mail/imap-poll-now.js";
+import { enabledImapProviderKeys } from "./mail/imap-providers.js";
 import { runProactiveDrafts } from "./mail/proactive-drafts.js";
 import { startDetachedReconcile } from "./mail/reconcile-job.js";
 import { retryBlockedMoves } from "./mail/sender-block-retry.js";
@@ -92,6 +96,7 @@ import {
   draftRuleReply,
   type UnattendedDraft,
 } from "./mail/unattended-reply-check.js";
+import { usableGoogleTokenWhere } from "./mail/usable-google-token.js";
 import { announceConsentRolloutOnce } from "./notify/autonomy-notices.js";
 import { notifyConversationsUpdated } from "./notify/conversations-updated.js";
 import { desktopAlertTag } from "./notify/desktop-alert.js";
@@ -179,6 +184,8 @@ const briefingSentToday = new Map<string, string>(); // userId -> date string
 let lastWatchRenewalAt = 0;
 let lastAttentionAgingAt = 0;
 let lastOverrideUndoSweepAt = 0;
+let lastAutoTidySweepAt = 0;
+let lastCodeSweepAt = 0;
 // Own constant on purpose: piggybacking WATCH_RENEWAL_INTERVAL_MS would let
 // a Gmail-quota retune silently change the aging cadence too.
 const ATTENTION_AGING_INTERVAL_MS = 60 * 60 * 1000;
@@ -251,19 +258,9 @@ export async function hasBriefingBeenSentToday(userId: string, timeZone: string)
  * per-user timestamps removes that class of misses.
  */
 const lastEmailSyncAt = new Map<string, number>();
-/**
- * Google tokens that can still be used: a refresh token, or an access token
- * that has not expired. A row with neither is dead — getAuthedClient returns
- * null and logs "needs reconnect" — so it must not count as connected, or the
- * account attempts a Gmail and Calendar sync on every tick, forever.
- */
-export function usableGoogleTokenWhere(userIds: string[], now: Date) {
-  return {
-    userId: { in: userIds },
-    provider: "google",
-    OR: [{ refreshToken: { not: null } }, { expiresAt: { gt: now } }],
-  };
-}
+
+// Moved next to the push route that shares it; re-exported for existing callers.
+export { usableGoogleTokenWhere };
 
 function isEmailSyncDue(userId: string): boolean {
   const last = lastEmailSyncAt.get(userId);
@@ -1352,6 +1349,18 @@ async function runAutomationTick(): Promise<void> {
     const blockRetries = await retryBlockedMoves();
     if (blockRetries > 0) console.log(`[SENDER-BLOCK] retried moves=${blockRetries}`);
 
+    // Auto-tidy (mail/auto-tidy.ts, mail/auto-tidy-codes.ts): moves clear
+    // promotions and expired code mail to Trash for users who turned it on. No
+    // query at all while MAIL_AUTO_TIDY_ENABLED is off; detached, never rejects.
+    if (Date.now() - lastAutoTidySweepAt >= TIDY_SWEEP_INTERVAL_MS) {
+      lastAutoTidySweepAt = Date.now();
+      void sweepPromotions();
+    }
+    if (Date.now() - lastCodeSweepAt >= CODE_SWEEP_INTERVAL_MS) {
+      lastCodeSweepAt = Date.now();
+      void sweepCodeMail();
+    }
+
     // --- Hourly: device calendar sources no device refreshes any more (C6, P4) ---
     // A Mac wiped, uninstalled or left offline stops sending snapshots; its source
     // and rows go after DEVICE_SOURCE_EXPIRY_DAYS, through the same unlink as a
@@ -1509,10 +1518,21 @@ async function runAutomationTick(): Promise<void> {
         : [];
       const linkedGoogleUserIds = new Set(linkedGoogleRows.map((r) => r.userId));
 
+      // Users with an IMAP mailbox, for the summaries of those WITHOUT a primary
+      // token (the poll itself is mail/imap-scheduler.ts). One query per batch.
+      const imapRows = await prisma.linkedInboxAccount.findMany({
+        where: { userId: { in: configUserIds }, provider: { in: enabledImapProviderKeys() } },
+        select: { userId: true, provider: true },
+      });
+      const imapUserIds = new Set(
+        imapRows.filter((r) => imapPollOpenTo(r.userId, r.provider)).map((r) => r.userId),
+      );
+
       const ctx: UserCycleContext = {
         automationPlanMap,
         googleConnectedUserIds,
         linkedGoogleUserIds,
+        imapUserIds,
       };
 
       for (const config of configs) {
@@ -1525,18 +1545,19 @@ async function runAutomationTick(): Promise<void> {
         // runUserCycle already isolates each sub-step (briefing/calendar/email)
         // in its own try/catch, so this wrapper only catches a top-level hang or
         // an unexpected escape — never double-logs a benign per-step error.
+        const progress: UserCycleProgress = { step: "start" };
         try {
           await withTimeout(
-            runUserCycle(config, ctx),
+            runUserCycle(config, ctx, progress),
             PER_USER_AUTOMATION_TIMEOUT_MS,
             config.userId,
           );
         } catch (err) {
           logLlmFailure("[scheduler] user cycle skipped (timeout or error)", err, {
-            ids: { userId: config.userId },
+            ids: { userId: config.userId, step: progress.step },
           });
           captureLlmFailure("[scheduler] user cycle skipped (timeout or error)", err, {
-            tags: { scope: "scheduler.user-cycle" },
+            tags: { scope: "scheduler.user-cycle", step: progress.step },
             extra: { userId: config.userId },
           });
         }
@@ -1752,24 +1773,33 @@ type PlanRole = { plan: string } & Pick<
  * features by plan/role, `googleConnectedUserIds` pre-filters users who never
  * OAuth-connected Google.
  */
+/**
+ * The stage a user cycle is in, written as it goes. The timeout does not cancel
+ * the cycle, so this is the stage it was still in when the 30 s ran out: the
+ * "user cycle skipped" line carries it, to show which step overran.
+ */
+export interface UserCycleProgress {
+  step: string;
+}
+
 interface UserCycleContext {
   automationPlanMap: Map<string, PlanRole>;
   googleConnectedUserIds: Set<string>;
   /** Users with at least one linked GOOGLE inbox (empty while MULTI_INBOX_SYNC_ENABLED is off). */
   linkedGoogleUserIds: Set<string>;
+  /** Users with at least one IMAP mailbox (Naver, iCloud, presets, generic) that is polled. */
+  imapUserIds: Set<string>;
 }
 
 /**
  * Scheduled sync for a user whose mailbox is a linked Google inbox and who has
- * no primary Google token: sync (billing-scoped inside), then re-judge any
- * stranded rows. Never throws — a failure is logged and reported, and the tick
+ * no primary Google token: sync (billing-scoped inside). Never throws — a failure is logged and reported, and the tick
  * moves on.
  */
 async function syncLinkedOnlyMailbox(userId: string): Promise<void> {
   try {
     const { newCount } = await syncLinkedInboxesForUser(userId);
     if (newCount > 0) notifyConversationsUpdated(userId);
-    await backfillEmailAttentionItems(userId);
   } catch (err) {
     logLlmFailure("[AUTOMATION] Linked-only mailbox sync failed", err, { ids: { userId } });
     captureLlmFailure("[AUTOMATION] Linked-only mailbox sync failed", err, {
@@ -1777,6 +1807,51 @@ async function syncLinkedOnlyMailbox(userId: string): Promise<void> {
     });
   }
 }
+
+/**
+ * The steps that follow a Gmail sync in the primary block, for a user without a
+ * primary Google token: summaries (with candidate intake) and the re-judging of
+ * stranded rows. Their mail arrives through the linked-inbox sync above or the
+ * IMAP poll (mail/imap-scheduler.ts), so nobody ran these for a Naver- or
+ * iCloud-only user. Same daily cost cap and nudge as the primary block. Never throws.
+ */
+async function finishMailWithoutPrimary(
+  userId: string,
+  plan: string,
+  role: string | undefined,
+): Promise<void> {
+  try {
+    const capped = await runBudgetedExtras([
+      () => summarizeUnsummarizedEmails(userId, SUMMARY_FLOOR),
+      () => syncRecentCandidateIntakes(userId, SUMMARY_FLOOR),
+      () => notifyCandidateEmails(userId),
+    ]);
+    if (capped) {
+      console.log(`[AUTOMATION] Summaries paused for ${userId} — daily cost cap`);
+      await maybeNudgeFreeDailyLimit(userId, plan, role);
+    }
+  } catch (err) {
+    logLlmFailure("[AUTOMATION] Summaries without a primary mailbox failed", err, {
+      ids: { userId },
+    });
+    captureLlmFailure("[AUTOMATION] Summaries without a primary mailbox failed", err, {
+      tags: { scope: "automation.no-primary-summaries", userId },
+    });
+  }
+  try {
+    await backfillEmailAttentionItems(userId);
+  } catch (err) {
+    logLlmFailure("[AUTOMATION] Judge backfill without a primary mailbox failed", err, {
+      ids: { userId },
+    });
+    captureLlmFailure("[AUTOMATION] Judge backfill without a primary mailbox failed", err, {
+      tags: { scope: "automation.no-primary-backfill", userId },
+    });
+  }
+}
+
+/** Summaries asked for per tick when the sync itself brought nothing new. */
+const SUMMARY_FLOOR = 10;
 
 /**
  * Runs ONE user's per-tick automation work (briefing, calendar sync, email
@@ -1789,8 +1864,9 @@ async function syncLinkedOnlyMailbox(userId: string): Promise<void> {
 async function runUserCycle(
   config: Awaited<ReturnType<typeof prisma.automationConfig.findMany>>[number],
   ctx: UserCycleContext,
+  progress: UserCycleProgress = { step: "start" },
 ): Promise<void> {
-  const { automationPlanMap, googleConnectedUserIds, linkedGoogleUserIds } = ctx;
+  const { automationPlanMap, googleConnectedUserIds, linkedGoogleUserIds, imapUserIds } = ctx;
   const configUserEntry = automationPlanMap.get(config.userId);
   // effective-tier: resolved (automationPlanMap holds effectivePlansOrOwn)
   const configUserPlan = configUserEntry?.plan || "FREE";
@@ -1822,6 +1898,7 @@ async function runUserCycle(
   ) {
     if (isBriefingDue(config.briefingTime, timeZone)) {
       // DB-based dedup: check if briefing was already sent today (survives restarts)
+      progress.step = "briefing";
       const alreadySent = await hasBriefingBeenSentToday(config.userId, timeZone);
       // Skip ONLY the briefing send when already-sent or cost-capped,
       // then fall through to the rest of this user's tick (calendar +
@@ -1861,6 +1938,7 @@ async function runUserCycle(
   if (isCalendarSyncDue(config.userId) && googleConnectedUserIds.has(config.userId)) {
     lastCalendarSyncAt.set(config.userId, Date.now());
     try {
+      progress.step = "calendar";
       const session = await connectPrimaryCalendar(config.userId);
       if (session) {
         // The user's timezone is passed to Google (canonicalize the response) and
@@ -1895,6 +1973,7 @@ async function runUserCycle(
     // never raises the "Google disconnected" alert (that is about the primary token).
     if (linkedCalendarSyncEnabled() && isEntitled(configUserPlan, configUserRole)) {
       try {
+        progress.step = "calendar-linked";
         await syncLinkedCalendars(config.userId);
       } catch (err) {
         logDbFailure("[AUTOMATION] Linked calendar sync failed", err, {
@@ -1927,6 +2006,7 @@ async function runUserCycle(
       lastEmailSyncAt.set(config.userId, Date.now());
       try {
         // Sync from Gmail → DB
+        progress.step = "email-sync";
         const syncResult = await syncEmails(config.userId, 20);
         // The gmail-push route emits this after every sync with new mail; the
         // poll fallback never did, so mail that arrived via THIS path reached
@@ -1935,10 +2015,12 @@ async function runUserCycle(
         // Spam lane (SPAM_INTAKE_ENABLED, no-op while off): catch real mail
         // Gmail wrongly spammed. Capped snapshot query; never touches the
         // INBOX watermark.
+        progress.step = "spam-lane";
         const spamNew = await syncSpamLane(config.userId);
         if (spamNew > 0) notifyConversationsUpdated(config.userId);
         // Sent-folder scan for "waiting on" — throttled to every 30 min per
         // user inside, fail-soft, so it can ride every sync tick.
+        progress.step = "sent-scan";
         await syncSentMessages(config.userId);
         // One-time import of the last 12 months of Sent headers for the same
         // inboxes (SENT_HISTORY_BACKFILL_ENABLED, default OFF: no DB read, no
@@ -1958,6 +2040,7 @@ async function runUserCycle(
         // linked inboxes, the judge backfill and auto-reply below still run.
         // Ending the cycle used to stop linked-inbox sync for the rest of the
         // day once the cap was reached with unsummarized mail left.
+        progress.step = "summarize";
         const extrasCapped = await runBudgetedExtras([
           () => summarizeUnsummarizedEmails(config.userId, Math.max(syncResult.newCount, 10)),
           () => syncRecentCandidateIntakes(config.userId, Math.max(syncResult.newCount, 10)),
@@ -1998,6 +2081,7 @@ async function runUserCycle(
           // reconcile below.
           let linkedInboxes: Awaited<ReturnType<typeof getLinkedInboxClients>> = [];
           try {
+            progress.step = "linked-inboxes";
             linkedInboxes = await getLinkedInboxClients(config.userId);
           } catch (err) {
             logDbFailure(
@@ -2073,6 +2157,7 @@ async function runUserCycle(
         // the firewall). Runs every sync cycle regardless of newCount so
         // mail that arrived while the instance slept gets tiered on wake.
         // Bounded per call; no-op once caught up.
+        progress.step = "judge-backfill";
         const backfilled = await backfillEmailAttentionItems(config.userId);
         if (backfilled > 0) {
           console.log(
@@ -2092,6 +2177,7 @@ async function runUserCycle(
         // (human-untouched, still OPEN) get re-judged through the real judge.
         // Flag-gated (FALLBACK_REJUDGE_SWEEP, default OFF), bounded per tick,
         // aborts while the provider is still degraded.
+        progress.step = "fallback-rejudge";
         const repaired = await sweepFallbackRejudge(config.userId);
         if (repaired > 0) {
           console.log(
@@ -2218,6 +2304,7 @@ async function runUserCycle(
           // Ordering contracts (dedupe-before-LLM, ledger-before-send,
           // failure-ledger rewrite, draft-retry cap) live in
           // agentcore/auto-mode-sweep.ts and are pinned by its tests.
+          progress.step = "auto-mode";
           await runAutoModeSweep(config.userId, guideline, {
             // Primary + linked-GOOGLE mail only (auto-mode-candidates.ts).
             findCandidates: findAutoModeCandidates,
@@ -2315,6 +2402,7 @@ async function runUserCycle(
           lastReconcileAt.set(config.userId, Date.now());
         }
 
+        progress.step = "urgent-sweep";
         await sweepUrgentEmails(config);
       } catch (err) {
         const errName = err instanceof Error ? err.name : "";
@@ -2362,7 +2450,7 @@ async function runUserCycle(
     }
   }
 
-  // --- Linked-only mailbox (no primary Google token) ---
+  // --- No primary Google token: a linked Google inbox, or IMAP mailboxes ---
   // The fan-out above lives inside the primary Gmail block, so a user whose
   // mailbox is a LINKED Google inbox (e.g. a Free user's first, free mailbox
   // after an Apple or password sign-in) was only synced on a manual /sync.
@@ -2373,11 +2461,16 @@ async function runUserCycle(
     config.emailAutoClassify &&
     planHasFeature(configUserPlan, "email_auto_classify", configUserRole) &&
     !googleConnectedUserIds.has(config.userId) &&
-    linkedGoogleUserIds.has(config.userId) &&
+    (linkedGoogleUserIds.has(config.userId) || imapUserIds.has(config.userId)) &&
     isEmailSyncDue(config.userId)
   ) {
     lastEmailSyncAt.set(config.userId, Date.now());
-    await syncLinkedOnlyMailbox(config.userId);
+    if (linkedGoogleUserIds.has(config.userId)) {
+      progress.step = "linked-only-mailbox";
+      await syncLinkedOnlyMailbox(config.userId);
+    }
+    progress.step = "no-primary-summaries";
+    await finishMailWithoutPrimary(config.userId, configUserPlan, configUserRole);
   }
 
   // --- Proactive Actions (rule-based, no LLM cost) ---

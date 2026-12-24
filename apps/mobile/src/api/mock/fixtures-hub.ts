@@ -2,7 +2,7 @@
  * Fixtures for Calendar, Assistant, Files, Accounts, Settings and Plans — the
  * approved Calendar / Assistant / Files / Accounts artboards, one-to-one.
  * Calendar times are wall-clock times in Asia/Seoul in the week of `now`
- * (fixture clock: Thursday 2026-10-16 10:28 KST), so a fixed clock gives a
+ * (fixture clock: Friday 2026-10-16 10:28 KST), so a fixed clock gives a
  * fixed picture and `dev:mock` with a real clock still looks like a real week.
  *
  * Typed against the real wire contract: if the server shape changes, these
@@ -14,6 +14,8 @@ import type {
   DriveLimitsResponse,
   EmailListItem,
   GoogleDriveAccountWire,
+  OrgMembersResponse,
+  OrgViewResponse,
   TeamAvailabilityResponse,
   TeamWire,
 } from "@klorn/contract";
@@ -124,6 +126,52 @@ export function eventsInRange(
     return at >= from && at <= to;
   });
 }
+
+/**
+ * GET /api/orgs/current and /members (Klorn Teams v1): the mock user owns
+ * 한빛 with 7 of 10 seats; one member keeps free/busy private.
+ */
+export const MOCK_ORG_VIEW: OrgViewResponse = {
+  org: {
+    id: "org-hanbit",
+    name: "한빛",
+    slug: "hanbit",
+    companyDomains: ["hanbit.example"],
+    autoReplyDisabled: false,
+    agentModeCap: null,
+    seats: {
+      purchased: 10,
+      used: 7,
+      status: "active",
+      interval: "month",
+      active: true,
+      checkoutIntervals: [],
+      cancelAt: null,
+    },
+  },
+  me: { membershipId: "mem-jisu", role: "OWNER", seated: true, sharesFreeBusy: true },
+};
+
+export const MOCK_ORG_MEMBERS: OrgMembersResponse = {
+  members: [
+    ["mem-minjun", "김민준", "minjun@hanbit.example", "MEMBER", true],
+    ["mem-haeun", "이하은", "haeun@hanbit.example", "MEMBER", true],
+    ["mem-jisu", "Jisu Shin", "jisu@hanbit.example", "OWNER", true],
+    ["mem-doyun", "박도윤", "doyun@hanbit.example", "MEMBER", false],
+    ["mem-seoyeon", "Seoyeon Park", "seoyeon@hanbit.example", "MEMBER", true],
+    ["mem-alex", null, "alex@hanbit.example", "MEMBER", true],
+    ["mem-yuna", "Yuna Choi", "yuna@hanbit.example", "MEMBER", false],
+  ].map(([membershipId, name, email, role, sharesFreeBusy]) => ({
+    membershipId: membershipId as string,
+    name: name as string | null,
+    email: email as string,
+    role: role as "OWNER" | "MEMBER",
+    joinedAt: "2026-11-02T00:00:00.000Z",
+    seated: true,
+    sharesFreeBusy: sharesFreeBusy as boolean,
+    isYou: membershipId === "mem-jisu",
+  })),
+};
 
 export const MOCK_TEAMS: TeamWire[] = [
   {

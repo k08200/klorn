@@ -59,6 +59,16 @@ describe("Today model", () => {
     expect(meetingService("not a url")).toBeNull();
   });
 
+  it("matches a service host only on a dot boundary", () => {
+    expect(meetingService("https://zoom.us/j/1")).toBe("Zoom");
+    expect(meetingService("https://us02web.zoom.us/j/1")).toBe("Zoom");
+    expect(meetingService("https://evilzoom.us/j/1")).toBeNull();
+    expect(meetingService("https://notwebex.com/x")).toBeNull();
+    expect(meetingService("https://acme.webex.com/x")).toBe("Webex");
+    expect(meetingService("https://teams.microsoft.com/l/x")).toBe("Microsoft Teams");
+    expect(meetingService("https://meet.google.com.evil.example/x")).toBeNull();
+  });
+
   it("classifies approvals and builds initials", () => {
     expect(approvalKind("send_email")).toBe("email");
     expect(approvalKind("update_calendar_event")).toBe("calendar");

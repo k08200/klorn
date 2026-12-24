@@ -1,12 +1,15 @@
 /**
  * Store screenshot set — see playwright.store.config.ts and
  * ../screenshots-plan.md. Each target renders at a pixel size the store
- * accepts (viewport × device scale), light theme, Korean and English chrome.
- * The fixture mail itself is Korean in both locales.
+ * accepts (viewport × device scale), light theme, Korean and English. Each set
+ * shows sample mail in its own language: the fixtures are Korean, and the
+ * English shots ask the mock for its English text (content.ts); a Korean
+ * character left on an English shot fails the test.
  */
 import { expect, type Page, test } from "@playwright/test";
 import { openApp, settle } from "../../e2e/helpers";
 import { holdSwipe } from "../../e2e/mail-helpers";
+import { expectNoKorean, inLanguage } from "./content";
 
 const OUT = process.env.KLORN_STORE_SHOTS_DIR ?? `${process.cwd()}/test-results/store-shots`;
 
@@ -29,15 +32,17 @@ const LOCALES = [
     tag: "ko-KR",
     short: "ko",
     edit: "고쳐 쓰기",
-    review: "보내기 검토",
+    review: "검토",
     confirm: "보내기 전에 확인",
+    swipe: "김도윤",
   },
   {
     tag: "en-US",
     short: "en",
     edit: "Edit",
-    review: "Review & send",
+    review: "Review",
     confirm: "Review before sending",
+    swipe: "Doyun Kim",
   },
 ] as const;
 
@@ -48,7 +53,7 @@ const SCREENS: {
   path: string;
   act?: (page: Page, l: Locale) => Promise<void>;
   /** Screenshot while this is still running (a held swipe), then release. */
-  hold?: (page: Page) => Promise<() => Promise<void>>;
+  hold?: (page: Page, l: Locale) => Promise<() => Promise<void>>;
 }[] = [
   { name: "01-today", path: "/today" },
   { name: "02-mail", path: "/mail" },
@@ -58,7 +63,7 @@ const SCREENS: {
     path: "/mail/email-att-push-1",
     act: async (page, l) => {
       await page.getByRole("button", { name: l.edit }).click();
-      await page.getByRole("button", { name: l.review }).click();
+      await page.getByRole("button", { name: l.review, exact: true }).click();
       await expect(page.getByRole("dialog", { name: l.confirm })).toBeVisible();
     },
   },
@@ -68,7 +73,7 @@ const SCREENS: {
   {
     name: "08-swipe-done",
     path: "/mail",
-    hold: (page) => holdSwipe(page, page.getByRole("link", { name: /김도윤/ }).first(), 96),
+    hold: (page, l) => holdSwipe(page, page.getByRole("link", { name: l.swipe }).first(), 96),
   },
 ];
 
@@ -82,14 +87,18 @@ for (const target of TARGETS) {
       });
       for (const screen of SCREENS) {
         test(screen.name, async ({ page }) => {
-          await openApp(page, screen.path, { theme: "light", insets: target.insets });
+          await openApp(page, inLanguage(screen.path, locale.short), {
+            theme: "light",
+            insets: target.insets,
+          });
           await settle(page);
           if (screen.act) {
             await screen.act(page, locale);
             await settle(page);
           }
-          const release = screen.hold ? await screen.hold(page) : null;
+          const release = screen.hold ? await screen.hold(page, locale) : null;
           await page.waitForTimeout(250);
+          if (locale.short === "en") await expectNoKorean(page);
           await page.screenshot({
             path: `${OUT}/${target.name}/${locale.short}/${screen.name}.png`,
           });

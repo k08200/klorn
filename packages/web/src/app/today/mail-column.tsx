@@ -3,7 +3,7 @@
 /**
  * Today, the lanes column — mail by lane across every connected account
  * (productization plan §1, P6; design detail pass W1/W2). PUSH and MEETING are
- * expanded (PUSH only inside Today's window — older PUSH is a link to Mail),
+ * expanded (PUSH and QUEUE only inside Today's window — older mail is a link to Mail),
  * QUEUE is its top rows, INFO is one collapsed row, and SILENT is never shown.
  * A block header carries no count: Today's header already counts Push and
  * Meeting and the wait in Mail (founder decision 2026-10-24); only the quiet
@@ -31,7 +31,13 @@ import {
 } from "./block";
 import { HeldBackGroup } from "./held-back";
 import { MAIL_HREF, preselectMailLane } from "./mail-link";
-import { EXPANDED_LANE_ROWS, laneBlock, olderOutsideWindow, QUEUE_LANE_ROWS } from "./model";
+import {
+  EXPANDED_LANE_ROWS,
+  isTodayWindowed,
+  laneBlock,
+  olderOutsideWindow,
+  QUEUE_LANE_ROWS,
+} from "./model";
 import { useLaneCounts, useLaneMail } from "./use-today-data";
 
 export interface TimeContext {
@@ -98,10 +104,10 @@ export function LaneBlock({ lane, accounts, time }: LaneBlockProps) {
   const { shown, more } = laneBlock(mail.emails, mail.total, LANE_ROWS[lane]);
   const loaded = !mail.loading && !mail.failed;
   const laneTotal = laneThreads(counts.counts, lane);
-  // PUSH older than Today's window stays in Mail; offer it once the window's
+  // PUSH and QUEUE outside Today's window stay in Mail; offer it once the window's
   // own rows (and their "N more") are exhausted.
   const older =
-    lane === "PUSH" && loaded && more === 0 ? olderOutsideWindow(laneTotal, mail.total) : 0;
+    isTodayWindowed(lane) && loaded && more === 0 ? olderOutsideWindow(laneTotal, mail.total) : 0;
   return (
     <TodayBlock
       headingId={`today-lane-${lane}`}
@@ -113,7 +119,7 @@ export function LaneBlock({ lane, accounts, time }: LaneBlockProps) {
       {mail.failed && <BlockError inset message={t("today.mail.error")} onRetry={mail.retry} />}
       {loaded && shown.length === 0 && <BlockNote inset>{t(copy.empty)}</BlockNote>}
       {loaded && shown.length > 0 && (
-        <ul className="flex flex-col divide-y divide-line-soft">
+        <ul className="flex flex-col divide-y divide-hairline">
           {shown.map((email) => (
             <li key={email.id}>
               <LaneRow lane={lane} email={email} accounts={accounts} time={time} />

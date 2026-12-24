@@ -62,7 +62,7 @@
   display: flex;
   flex-direction: column;
   outline: none;
-  max-height: calc(100% - var(--safe-top) - 24px);
+  max-height: calc(100% - var(--safe-top) - 24px - var(--kb-inset, 0px));
 }
 
 .sheet__panel:focus-visible {
@@ -77,8 +77,9 @@
 .sheet--bottom .sheet__panel {
   width: 100%;
   border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
-  padding: 0 calc(16px + var(--safe-right)) calc(var(--safe-bottom) + 16px)
-    calc(16px + var(--safe-left));
+  margin-bottom: var(--kb-inset, 0px);
+  padding: 0 calc(16px + var(--safe-right))
+    calc(max(0px, var(--safe-bottom) - var(--kb-inset, 0px)) + 16px) calc(16px + var(--safe-left));
   box-shadow: var(--shadow-sheet);
   transform: translateY(calc(100% + 24px));
   transition: transform var(--motion-sheet) var(--ease);
@@ -93,10 +94,9 @@
   transition: none;
 }
 
-/* The composer: fills the screen and rides above the keyboard (--kb-inset). */
+/* The composer: fills the screen. Every sheet rides above the keyboard (--kb-inset, ui/Sheet.tsx). */
 .sheet--bottom.sheet--full .sheet__panel {
   height: calc(100% - var(--safe-top) - 12px - var(--kb-inset, 0px));
-  margin-bottom: var(--kb-inset, 0px);
   padding-bottom: max(16px, calc(var(--safe-bottom) - var(--kb-inset, 0px)));
 }
 
@@ -122,12 +122,15 @@
 .sheet--dialog {
   align-items: center;
   justify-content: center;
-  padding: calc(var(--safe-top) + 24px) 24px calc(var(--safe-bottom) + 24px);
+  padding: calc(var(--safe-top) + 24px) 24px
+    calc(max(var(--safe-bottom), var(--kb-inset, 0px)) + 24px);
 }
 
 .sheet--dialog .sheet__panel {
   width: min(var(--sheet-width, 440px), 100%);
-  border-radius: var(--radius-card);
+  /* The container's padding already keeps the safe areas and the margin. */
+  max-height: 100%;
+  border-radius: var(--glass-radius-card);
   border: 1px solid var(--line);
   padding: 20px 20px 20px;
   box-shadow: var(--shadow-float);
@@ -256,9 +259,9 @@
 .sheet-head-btn {
   min-height: var(--touch);
   padding: 0 8px;
-  border-radius: var(--radius-control);
+  border-radius: var(--glass-radius-control);
   font-size: var(--role-head);
-  color: var(--accent);
+  color: var(--accent-deep);
   font-weight: 500;
 }
 
@@ -358,6 +361,20 @@
   flex: 1 1 0;
 }
 
+/* A short window (a 7" tablet on its side): stacked buttons would leave the
+   body no room, so they share a row, the primary one trailing. */
+@media (max-height: 600px) {
+  .sheet--dialog .sheet__footer:has(> .sheet-cta + .sheet-cta) {
+    flex-flow: row-reverse wrap;
+  }
+  .sheet--dialog .sheet__footer:has(> .sheet-cta + .sheet-cta) > .sheet-cta {
+    flex: 1 1 0;
+  }
+  .sheet--dialog .sheet__footer:has(> .sheet-cta + .sheet-cta) > :not(.sheet-cta) {
+    flex: 1 0 100%;
+  }
+}
+
 .sheet--side .sheet__footer {
   padding: 12px 20px 16px;
 }
@@ -366,8 +383,8 @@
 .sheet-cta {
   min-height: 50px;
   border-radius: 14px;
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--accent-deep);
+  color: var(--accent-deep-ink);
   font-size: calc(17 * var(--u));
   font-weight: 600;
   display: flex;
@@ -418,7 +435,7 @@
 .form-field textarea {
   min-height: 48px;
   padding: 0 14px;
-  border-radius: var(--radius-control);
+  border-radius: var(--glass-radius-control);
   border: 1px solid var(--line-bar);
   background: var(--surface-card);
   color: var(--ink);
@@ -451,7 +468,7 @@
 
 .form-error {
   padding: 10px 14px;
-  border-radius: var(--radius-control);
+  border-radius: var(--glass-radius-control);
   background: var(--state-danger-bg);
   color: var(--state-danger-ink);
   font-size: var(--type-callout);
@@ -460,7 +477,7 @@
 
 .form-note {
   padding: 10px 14px;
-  border-radius: var(--radius-control);
+  border-radius: var(--glass-radius-control);
   background: var(--state-warn-bg);
   color: var(--state-warn-ink);
   font-size: var(--type-callout);

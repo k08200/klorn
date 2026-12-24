@@ -478,6 +478,8 @@ final class AppModel {
     /// `user.files` / `user.teamMode` from GET /api/auth/me; both false until read.
     private(set) var clientFlags = ClientFlags()
     @ObservationIgnored private var clientFlagsFetchedAt: Date?
+    /// Who is signed in, from the same /me read: the sidebar's profile line.
+    private(set) var meProfile = MeProfile()
 
     /// Re-reads the flags at most every `clientFlagsInterval` (the poll runs
     /// every minute; the flags move with a server deploy). A failed read keeps
@@ -491,6 +493,7 @@ final class AppModel {
             guard isCurrent(session) else { return }
             applyClientFlags(me.user)
             applyDisplayZone(me.zone)
+            meProfile = me.profile
         } catch _ where !isCurrent(session) {
             return
         } catch {
@@ -527,6 +530,13 @@ final class AppModel {
         }
         if flags.teamMode, !previous.teamMode { Task { await refreshTeams() } }
         if !flags.teamMode { freeTime.reset() }
+        // Sidebar v2's Team view: the organization is read only while the
+        // server opens Teams to this user, and only for the native sidebar.
+        if flags.teams, nativeChrome {
+            Task { await shell.org.refresh() }
+        } else {
+            shell.org.reset()
+        }
     }
 
     /// The per-account P12 state, at sign-out and when a session begins.
@@ -538,6 +548,7 @@ final class AppModel {
         mailCleanup.reset()
         calendarV2.reset()
         assistantV2.reset()
+        shell.org.reset()
         // The next account's own /me decides its clean-up entries.
         clientFlags = clientFlags.withoutMailCleanup()
         clientFlagsFetchedAt = nil
@@ -2762,6 +2773,7 @@ final class AppModel {
             field(
                 "clientFlags", \.clientFlags, ClientFlags(),
                 dirty: ClientFlags(files: true, teamMode: true)),
+            field("meProfile", \.meProfile, MeProfile(), dirty: MeProfile(name: "x", email: "x@x.example", plan: "PRO")),
             text("displayTimeZoneID", \.displayTimeZoneID),
             field("teamAvailability", \.teamAvailability, nil, isClean: { $0 == nil }),
             text("checkingTeamId", \.checkingTeamId),

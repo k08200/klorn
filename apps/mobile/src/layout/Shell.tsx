@@ -8,7 +8,8 @@ import { type CSSProperties, type ReactNode, useCallback, useEffect, useState } 
 import { searchRequest } from "../app/requests";
 import { SearchSheet } from "../screens/search/SearchSheet";
 import { LayoutContext } from "./LayoutContext";
-import { AssistantFab, NavRail, Sidebar, TabBar } from "./Navigation";
+import { AssistantFab, NavRail, TabBar } from "./Navigation";
+import { Sidebar } from "./Sidebar";
 import type { LayoutPlan } from "./size-class";
 import "./shell.css";
 

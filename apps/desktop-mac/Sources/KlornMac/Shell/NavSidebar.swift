@@ -4,9 +4,16 @@ import SwiftUI
 /// facets while Mail is open, the connected accounts with their health, and
 /// Settings at the foot. One unified list across accounts, so the accounts
 /// group reports and never switches (FD-2).
+///
+/// Under the native chrome (sidebar v2, shell-ia §5.1): below the items, a
+/// Me / Team switch for a member of an organization, then Me's agenda for
+/// today and the accounts in one row that opens, or Team's organization and members, and
+/// the profile at the foot instead of the Settings row.
 struct NavSidebar: View {
     @Environment(AppModel.self) private var model
     let actions: ShellActions
+    /// The Me / Team choice, kept on this Mac (`SidebarRules.effectiveScope`).
+    @AppStorage(SidebarRules.scopeKey) private var storedScope = SidebarScope.me.rawValue
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -18,15 +25,19 @@ struct NavSidebar: View {
                             MailFacetRows()
                         }
                     }
-                    NavGroupHeader(title: L("nav.accounts"))
-                        .padding(.top, Theme.s4)
-                    AccountRows(actions: actions)
+                    if model.nativeChrome {
+                        sidebarV2Sections
+                    } else {
+                        NavGroupHeader(title: L("nav.accounts"))
+                            .padding(.top, Theme.s4)
+                        AccountRows(actions: actions)
+                    }
                 }
                 .padding(.horizontal, Theme.s2).padding(.top, Theme.s3).padding(.bottom, Theme.s2)
                 .frame(maxWidth: .infinity, alignment: .topLeading)
             }
             .frame(maxHeight: .infinity, alignment: .top)
-            footer
+            if model.nativeChrome { profileFooter } else { footer }
         }
         .frame(width: model.nativeChrome ? model.density.metrics.sidebarWidth : NavRules.sidebarWidth)
         // The native chrome's inks on the sidebar material (NativeChrome.swift).
@@ -45,7 +56,7 @@ struct NavSidebar: View {
             NavRowLabel(
                 icon: native ? section.nativeIcon : section.icon,
                 selectedIcon: native ? section.nativeSelectedIcon : section.selectedIcon, title: section.title,
-                count: count(for: section), selected: selected)
+                count: count(for: section), selected: selected, tint: native ? section.nativeTint : Theme.accent)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(section.title)
@@ -53,8 +64,8 @@ struct NavSidebar: View {
     }
 
     /// Mail counts what its lanes can show; Assistant counts what waits on
-    /// the user. Today and Calendar carry no number. Under the native shell
-    /// the ONE number (shell-ia §8.2) is Today's: the server's needsYouCount,
+    /// the user. Home and Calendar carry no number. Under the native shell
+    /// the ONE number (shell-ia §8.2) is Home's: the server's needsYouCount,
     /// and no other row carries a count.
     private func count(for section: NavSection) -> Int? {
         if model.nativeChrome {
@@ -71,6 +82,34 @@ struct NavSidebar: View {
         case .today, .calendar, .files:
             return nil
         }
+    }
+
+    /// Sidebar v2: Me (agenda, accounts) or Team (the organization),
+    /// with the switch only when the user belongs to one.
+    @ViewBuilder private var sidebarV2Sections: some View {
+        let org = model.shell.org.view
+        let scope = SidebarRules.effectiveScope(stored: storedScope, hasTeam: org != nil)
+        if let org {
+            SidebarScopeTabs(scope: scope, teamName: org.org.name) { storedScope = $0.rawValue }
+        }
+        if scope == .team, let org {
+            SidebarTeamSection(view: org, store: model.shell.org)
+        } else {
+            SidebarAgendaSection()
+            SidebarAccountsSection(actions: actions)
+        }
+    }
+
+    /// Sidebar v2's foot: updates above the profile, which replaces the
+    /// Settings row (Settings is in its menu, and ⌘,).
+    private var profileFooter: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SidebarUpdateButton()
+                .padding(.horizontal, Theme.s4)
+            SidebarProfile(actions: actions)
+                .padding(.horizontal, Theme.s2)
+        }
+        .padding(.vertical, Theme.s2)
     }
 
     /// Updates above Settings (DMG feedback, 2026-11-13).
@@ -108,6 +147,7 @@ struct NavRowLabel: View {
     var count: Int? = nil
     let selected: Bool
     var indented = false
+    var tint: Color = Theme.accent
     @State private var hovering = false
     @Environment(\.sidebarPalette) private var palette
 
@@ -115,7 +155,7 @@ struct NavRowLabel: View {
         HStack(spacing: Theme.s2) {
             Image(systemName: selected ? (selectedIcon ?? icon) : icon)
                 .font(Theme.Typo.body)
-                .foregroundStyle(Theme.accent)
+                .foregroundStyle(tint)
                 .frame(width: 20)
                 .accessibilityHidden(true)
             Text(title)
@@ -192,7 +232,7 @@ private struct MailFacetRows: View {
 /// accounts" or one account — and the chrome takes that account's tone.
 /// A single account opens Settings, as before. The health is a word too
 /// (tooltip, VoiceOver, and a visible line when it needs the user).
-private struct AccountRows: View {
+struct AccountRows: View {
     @Environment(AppModel.self) private var model
     let actions: ShellActions
 
@@ -249,7 +289,8 @@ private struct AccountRows: View {
         let name = inboxDisplayLabel(email: inbox.email, kind: inbox.kind)
         let beta = MailSourceCatalog.isBeta(inbox.provider) ? ", \(L("common.beta"))" : ""
         let lead = selects ? L("nav.accounts.showOnly.a11y", name) : name
-        return "\(lead)\(beta). \(status(inbox))"
+        let service = model.nativeChrome ? sourceName(provider: inbox.provider) + ", " : ""
+        return "\(service)\(lead)\(beta). \(status(inbox))"
     }
 
     private func status(_ inbox: InboxOption) -> String {
@@ -263,7 +304,8 @@ private struct AccountRows: View {
         return AccountRowLabel(
             title: inboxDisplayLabel(email: inbox.email, kind: inbox.kind),
             detail: inbox.needsReconnect ? L("nav.accounts.needsReconnect") : nil,
-            dot: AnyShapeStyle(color ?? palette.inkDim), selected: isSelected(inbox))
+            dot: AnyShapeStyle(color ?? palette.inkDim), selected: isSelected(inbox),
+            mark: model.nativeChrome ? ProviderMark(provider: inbox.provider) : nil)
     }
 }
 
@@ -274,14 +316,18 @@ private struct AccountRowLabel: View {
     let detail: String?
     let dot: AnyShapeStyle
     let selected: Bool
+    /// The service's own mark, in the dot's place on the native chrome.
+    var mark: ProviderMark? = nil
     @State private var hovering = false
     @Environment(\.sidebarPalette) private var palette
 
     var body: some View {
         HStack(spacing: Theme.s2) {
-            Circle().fill(dot).frame(width: 10, height: 10)
-                .frame(width: 20)
-                .accessibilityHidden(true)
+            Group {
+                if let mark { mark } else { Circle().fill(dot).frame(width: 10, height: 10) }
+            }
+            .frame(width: 20)
+            .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
                     .font(Theme.Typo.sidebarRow.weight(selected ? .semibold : .regular))

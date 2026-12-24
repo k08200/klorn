@@ -242,7 +242,7 @@ private func chromeRuleChecks(_ check: (String, Bool) -> Void) {
               && flags(#"{}"#)?.shellV3 == false
               && ClientFlags(files: true, mailCleanup: true, shellV3: true).withoutMailCleanup()
                   == ClientFlags(files: true, shellV3: true))
-    check("chrome: native nav is Today · Mail · Calendar (+ Files with a drive); off keeps today's list",
+    check("chrome: native nav is Home · Mail · Calendar (+ Files with a drive); off keeps today's list",
           R.navSections(native: true, files: false) == [.today, .mail, .calendar]
               && R.navSections(native: true, files: true) == [.today, .mail, .calendar, .files]
               && R.navSections(native: false, files: false) == FilesRules.sections(files: false)
@@ -262,7 +262,8 @@ private func chromeRuleChecks(_ check: (String, Bool) -> Void) {
     let symbols = NavSection.allCases.flatMap { [$0.nativeIcon, $0.nativeSelectedIcon] }
     check("chrome: the native symbols follow icon-map.md and exist in SF Symbols",
           [NavSection.today, .mail, .calendar, .files].map(\.nativeIcon)
-              == ["sun.max", "tray", "calendar", "doc.on.doc"]
+              == ["house.fill", "tray", "calendar", "doc.on.doc"]
+              && NavSection.today.nativeSelectedIcon == "house.fill"
               && NavSection.calendar.nativeSelectedIcon == "calendar"
               && NavSection.mail.nativeSelectedIcon == "tray.fill"
               && !symbols.contains("sparkles")

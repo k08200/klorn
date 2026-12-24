@@ -25,11 +25,12 @@
   --avatar-4-bg: var(--avatar-0-bg);
   --avatar-4-ink: var(--avatar-0-ink);
   --tab-chip-bg: #ffffff;
-  --tab-chip-line: rgba(15, 23, 42, 0.1);
+  --tab-chip-line: var(--glass-edge);
   --tab-chip-count: #5f6e84;
-  --tab-chip-on-bg: #0b0d12;
-  --tab-chip-on-ink: #ffffff;
-  --tab-chip-on-count: #cbd5e1;
+  /* The selected lane takes accent-deep, the sidebar's selection colour. */
+  --tab-chip-on-bg: var(--accent-deep);
+  --tab-chip-on-ink: var(--accent-deep-ink);
+  --tab-chip-on-count: rgba(255, 255, 255, 0.8);
   --swipe-done-bg: #047857;
   --swipe-lane-bg: #57534e;
   --swipe-ink: #ffffff;
@@ -73,9 +74,9 @@
     --tab-chip-bg: #141416;
     --tab-chip-line: rgba(255, 255, 255, 0.12);
     --tab-chip-count: #94a3b8;
-    --tab-chip-on-bg: #f1f5f9;
-    --tab-chip-on-ink: #0a0a0b;
-    --tab-chip-on-count: #475569;
+    --tab-chip-on-bg: var(--accent-deep);
+    --tab-chip-on-ink: var(--accent-deep-ink);
+    --tab-chip-on-count: #1e3a6e;
     --swipe-done-bg: #047857;
     --swipe-lane-bg: #57534e;
     --swipe-ink: #ffffff;
@@ -119,9 +120,9 @@
   --tab-chip-bg: #141416;
   --tab-chip-line: rgba(255, 255, 255, 0.12);
   --tab-chip-count: #94a3b8;
-  --tab-chip-on-bg: #f1f5f9;
-  --tab-chip-on-ink: #0a0a0b;
-  --tab-chip-on-count: #475569;
+  --tab-chip-on-bg: var(--accent-deep);
+  --tab-chip-on-ink: var(--accent-deep-ink);
+  --tab-chip-on-count: #1e3a6e;
   --swipe-done-bg: #047857;
   --swipe-lane-bg: #57534e;
   --swipe-ink: #ffffff;

@@ -75,11 +75,11 @@ of truth. Double-check before the first upload.
 Same eight screens for every target. Captions are for framed marketing shots
 (text above the screenshot); neither console has a caption field, so either
 burn them into a frame or upload the raw screens. Captions use the app's own
-words — Today, Mail, Approvals, Done — and the exact lane names.
+words — Home, Mail, Approvals, Done — and the exact lane names.
 
 | # | File | Screen | Caption EN | Caption KO |
 |---|---|---|---|---|
-| 1 | `01-today.png` | Today: "Needs you now" (PUSH + MEETING with reasons), lane counts, next event, approvals waiting | **What needs you, first.** | **지금 챙길 것부터.** |
+| 1 | `01-today.png` | Home: "Needs you now" (PUSH + MEETING with reasons), lane counts, next event, approvals waiting | **What needs you, first.** | **지금 챙길 것부터.** |
 | 2 | `02-mail.png` | Mail: every account in one list, lane chips PUSH · MEETING · QUEUE · INFO · SILENT, source badges | **Every account, one list, five lanes.** | **모든 계정을 한 목록에, 다섯 레인으로.** |
 | 3 | `03-reader.png` | A PUSH message with "Why we told you now" and context lines | **Every message says why it's there.** | **메일마다 이유가 한 줄로.** |
 | 4 | `08-swipe-done.png` | Mid-swipe right on a row: "Done" | **Swipe right: done. Your mailbox stays as it is.** | **오른쪽으로 밀면 처리 완료. 메일함은 그대로.** |
@@ -147,9 +147,11 @@ Note the two iPad mini names (`ipad-mini-portrait-744x1133` in screens,
       sender is fictional (한끼배달, 옷장마켓, 모아페이, 구름보관함, 새벽카드,
       누리항공, the Subscriptions list); the user's own Gmail / Naver / iCloud
       accounts keep their provider names, which are factual integrations.
-- [ ] The English set shows English chrome over Korean fixture mail. Fine for
-      the Korean storefront; for the English listing, consider English
-      fixtures or captions that carry the message.
+- [x] **English sample mail in the English set** (fixed 2026-12-23). The
+      English shots and the English feature graphic open the mock with
+      `?content=en`, which answers with the fixtures' text in English
+      (`src/api/mock/english.ts`). Korean text on an English shot fails the
+      capture, so after a fixture change add its English line there.
 - [ ] Status bar: the mock fakes safe areas but draws no status bar. Leave the
       top as is, or composite a 9:41 status bar in the frame. Never show a
       fake notification or a fake system UI that implies a feature the build

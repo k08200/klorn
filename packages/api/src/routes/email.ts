@@ -47,7 +47,8 @@ import {
 } from "../judge/email-lanes.js";
 import { resolveTierReason } from "../judge/tier-reason-strings.js";
 import { isTier } from "../judge/tiers.js";
-import { TODAY_WINDOW, todayPushCutoff } from "../judge/today-push-window.js";
+import { endedMailIds } from "../judge/today-ended-mail.js";
+import { TODAY_WINDOW, todayPushCutoff, todayQueueCutoff } from "../judge/today-push-window.js";
 import { noteEmailOutcome } from "../judge/user-outcome.js";
 import { isDueHorizonOpenTo } from "../judge/v3/due-source.js";
 import { isJudgeV3PolicyEnabled } from "../judge/v3/flags.js";
@@ -90,6 +91,8 @@ import {
 import { coercePlainBody, htmlToPlainText, renderableEmailHtmlFor } from "../mail/email-text.js";
 import { getLinkedInboxClients } from "../mail/gmail.js";
 import { rehydrateHtmlBody } from "../mail/html-body-prune.js";
+import { imapOnlySync } from "../mail/imap-only-sync.js";
+import { pollImapMailboxesNow } from "../mail/imap-poll-now.js";
 import { NOT_KLORN_ADDRESS } from "../mail/klorn-mailbox.js";
 import {
   pageMailSearchIds,
@@ -125,6 +128,7 @@ import { publicFailure } from "../public-failure.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { toShippedLanguage } from "../shipped-languages.js";
 import { cohortGate } from "./cohort-gate.js";
+import { registerEmailAnswerRoutes } from "./email-answers.js";
 import { registerEmailAttachmentsRoutes } from "./email-attachments.js";
 import { registerEmailBulkRoutes } from "./email-bulk.js";
 import { registerEmailCandidatesRoutes } from "./email-candidates.js";
@@ -744,7 +748,7 @@ const listEmailsQuerySchema = {
     // Opt-in: one row per thread (its newest message in the view). Honoured
     // only together with a lane (`tier`, ALL included); ignored otherwise.
     threads: { type: "string", enum: ["0", "1", "false", "true"] },
-    // Opt-in, lane views only: Today's PUSH block window (today-push-window.ts).
+    // Opt-in, lane views only: Today's PUSH and QUEUE block windows (today-push-window.ts).
     // Only Today sends it; Mail's lane lists never do.
     // "held" (QUEUE only, users under the v3 policy): Today's "Held back"
     // group, mail the daily interrupt budget held today (v3/held-today.ts).
@@ -821,6 +825,7 @@ export async function emailRoutes(app: FastifyInstance) {
   await registerEmailCandidatesRoutes(app);
   await registerEmailAttachmentsRoutes(app);
   await registerEmailRepliesRoutes(app);
+  registerEmailAnswerRoutes(app);
   await registerEmailMutationsRoutes(app);
   // Undo send (MAIL_V3): cancel / status of a held send and the delay setting.
   registerEmailOutboxRoutes(app);
@@ -876,7 +881,7 @@ export async function emailRoutes(app: FastifyInstance) {
           // counts threads. Without a lane it is ignored (the list as before).
           threads?: string;
           // OPT-IN ("today"), lane views only: mail received inside Today's
-          // PUSH window. Narrows rows and `total` alike, so Today's header
+          // window (QUEUE's is longer and leaves out aged-out mail). Narrows rows and `total` alike, so Today's header
           // count and block agree. "held": Today's "Held back" group (QUEUE,
           // v3 policy only). Absent = every lane view as before.
           window?: string;
@@ -900,8 +905,13 @@ export async function emailRoutes(app: FastifyInstance) {
           .code(400)
           .send({ error: "window can only narrow a lane (tier) view." } as never);
       }
-      const receivedSince = window === TODAY_WINDOW ? todayPushCutoff(new Date()) : undefined;
       const laneOnly = lane && lane !== "ALL" ? lane : null;
+      const todayQueue = window === TODAY_WINDOW && laneOnly === "QUEUE";
+      const windowCutoff = todayQueue ? todayQueueCutoff : todayPushCutoff;
+      const windowNow = new Date();
+      const receivedSince = window === TODAY_WINDOW ? windowCutoff(windowNow) : undefined;
+      // Fail-soft inside, so an early return below leaves nothing unhandled.
+      const endedMail = receivedSince ? endedMailIds(uid, receivedSince, windowNow) : undefined;
       // Attention engine v3, for a user under the policy only: the QUEUE lane in
       // ranked order, a v3 block per mail, and Today's fields. Everyone else gets
       // today's order and shape.
@@ -1061,6 +1071,8 @@ export async function emailRoutes(app: FastifyInstance) {
           search,
           hideHandled: hideHandledRows,
           receivedSince,
+          hideAgedOut: todayQueue,
+          leaveOut: await endedMail,
           heldSince,
           rankedAt,
           dueSortedAt,
@@ -1088,6 +1100,8 @@ export async function emailRoutes(app: FastifyInstance) {
           search,
           hideHandled: hideHandledRows,
           receivedSince,
+          hideAgedOut: todayQueue,
+          leaveOut: await endedMail,
           heldSince,
           rankedAt,
           dueSortedAt,
@@ -1272,7 +1286,8 @@ export async function emailRoutes(app: FastifyInstance) {
         rankedAt,
         dueAt: dueSortedAt,
         rankFrom: laneOnly === "QUEUE" ? (pageNum - 1) * pageSize + 1 : null,
-        today: window === TODAY_WINDOW,
+        // Today's own fields ride the PUSH read; the QUEUE block has no use for them.
+        today: window === TODAY_WINDOW && !todayQueue,
       });
       timing.mark("v3");
       timing.finish(reply);
@@ -1706,7 +1721,14 @@ export async function emailRoutes(app: FastifyInstance) {
       const uid = getUserId(request);
       const { query, maxResults } = (request.body as { query?: string; maxResults?: number }) || {};
 
+      // The user's Naver, iCloud and other IMAP mailboxes, at the same time. Never
+      // rejects. An ad-hoc search is a Gmail query, not a sync of every mailbox.
+      const imapPoll = query ? null : pollImapMailboxesNow(uid);
+
       try {
+        const imapOnly = imapPoll ? await imapOnlySync(uid, imapPoll) : null;
+        if (imapOnly) return imapOnly;
+
         const result = await syncEmails(uid, maxResults || 30, query);
 
         // Also fan out to LINKED secondary inboxes (gated by MULTI_INBOX_SYNC_ENABLED
@@ -1766,7 +1788,8 @@ export async function emailRoutes(app: FastifyInstance) {
             });
           });
 
-        return result;
+        const imap = await imapPoll;
+        return imap ? { ...result, newCount: result.newCount + imap.inserted } : result;
       } catch (err) {
         // Still 200 with { error } (clients read that as the dead-token
         // shape), now with a code and its fixed sentence: never the
@@ -1850,7 +1873,7 @@ export async function emailRoutes(app: FastifyInstance) {
     // the refresh token — that IS "needs reconnect" for the primary account.
     const googleToken = await prisma.userToken.findFirst({
       where: { userId: uid, provider: "google" },
-      select: { refreshToken: true },
+      select: { refreshToken: true, lastSyncedAt: true },
     });
     const linked = await prisma.linkedInboxAccount.findMany({
       // Flag OFF keeps the historical GOOGLE-only selector. Flag ON (Phase 1:
@@ -1869,6 +1892,7 @@ export async function emailRoutes(app: FastifyInstance) {
         provider: true,
         purpose: true,
         label: true,
+        lastSyncedAt: true,
       },
       orderBy: { email: "asc" },
     });
@@ -1890,6 +1914,7 @@ export async function emailRoutes(app: FastifyInstance) {
           purpose: asPurpose(user?.primaryInboxPurpose),
           // The user's own name for the account (A2); null = show the address.
           label: user?.primaryInboxLabel ?? null,
+          lastSyncedAt: googleToken?.lastSyncedAt?.toISOString() ?? null,
         },
         ...distinctLinked.map((l) => ({
           id: l.id,
@@ -1898,6 +1923,7 @@ export async function emailRoutes(app: FastifyInstance) {
           needsReconnect: l.needsReconnect,
           purpose: asPurpose(l.purpose),
           label: l.label ?? null,
+          lastSyncedAt: l.lastSyncedAt?.toISOString() ?? null,
           // No cast on purpose: the Prisma enum and the contract union are the
           // same six values today, and this assignment is what fails the
           // build the day a migration adds a provider the contract lacks.

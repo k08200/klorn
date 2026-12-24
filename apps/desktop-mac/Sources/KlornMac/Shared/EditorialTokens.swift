@@ -163,4 +163,12 @@ extension Theme.Typo {
 enum TodayTracking {
     static let caps: CGFloat = 1.2
     static let kicker: CGFloat = 0.84
+
+    /// The tracking a caps line actually gets. Letter spacing is a Latin
+    /// caps device; Hangul syllable blocks carry their own spacing, so a
+    /// Korean date or group name drops it (the rule `ColumnHeader` and the
+    /// sidebar labels already follow; 2026-12-22).
+    static func tracking(_ base: CGFloat, for text: String) -> CGFloat {
+        text.contains(where: \.isHangul) ? 0 : base
+    }
 }

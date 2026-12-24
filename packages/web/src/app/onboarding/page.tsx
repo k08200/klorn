@@ -82,7 +82,7 @@ function OnboardingFlow() {
   };
 
   return (
-    <div className="flex min-h-[calc(100vh-3.5rem)] flex-col items-center justify-center px-4 py-10">
+    <div className="glass-onboarding flex min-h-[calc(100vh-3.5rem)] flex-col items-center justify-center px-4 py-10">
       <div className="w-full max-w-md">
         {/* Brand mark */}
         <p className="mb-10 text-role-caption font-semibold uppercase tracking-[0.22em] text-accent-deep">

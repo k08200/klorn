@@ -307,6 +307,11 @@ export interface InboxOption {
    * Optional on the wire: an older server sends none.
    */
   label?: string | null;
+  /**
+   * ISO time of the last completed sync; null when none has completed yet.
+   * Optional on the wire: an older server sends none.
+   */
+  lastSyncedAt?: string | null;
 }
 
 /** `PATCH /api/email/inboxes/label` body (MAIL_V3). "" / null clears the label. */
@@ -622,6 +627,13 @@ export interface SendEmailRequest {
   body: string;
   linkedInboxAccountId?: string | null;
   inReplyToEmailId?: string | null;
+  /**
+   * The caller's own sent mail this one follows up, by provider id
+   * (`WaitingOnItemWire.gmailId`): it joins that conversation. PEOPLE_HOME only:
+   * ignored while the flag is closed to the caller; 400 together with
+   * `inReplyToEmailId`.
+   */
+  followUpGmailId?: string | null;
   /**
    * Extra recipients (COMPOSE_V2_ENABLED), one plain address each. Absent or
    * empty = the one-recipient send. While the flag is closed to the caller a

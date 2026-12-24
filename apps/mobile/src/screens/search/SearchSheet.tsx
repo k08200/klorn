@@ -144,7 +144,7 @@ export function SearchSheet({ open, onClose }: { open: boolean; onClose: () => v
           recent.length > 0 ? (
             <section className="search-section" aria-labelledby="search-recent">
               <div className="search-section__head">
-                <h2 id="search-recent" className="search-section__title">
+                <h2 id="search-recent" className="section-label search-section__title">
                   {t("search.recent")}
                 </h2>
                 <button
@@ -192,7 +192,7 @@ export function SearchSheet({ open, onClose }: { open: boolean; onClose: () => v
         {mailHits.length > 0 ? (
           <section className="search-section" aria-labelledby="search-mail">
             <div className="search-section__head">
-              <h2 id="search-mail" className="search-section__title">
+              <h2 id="search-mail" className="section-label search-section__title">
                 {t("search.section.mail")}
               </h2>
               <button
@@ -227,7 +227,7 @@ export function SearchSheet({ open, onClose }: { open: boolean; onClose: () => v
 
         {people.length > 0 ? (
           <section className="search-section" aria-labelledby="search-people">
-            <h2 id="search-people" className="search-section__title">
+            <h2 id="search-people" className="section-label search-section__title">
               {t("search.section.people")}
             </h2>
             <ul className="search-list">
@@ -252,7 +252,7 @@ export function SearchSheet({ open, onClose }: { open: boolean; onClose: () => v
 
         {eventHits.length > 0 ? (
           <section className="search-section" aria-labelledby="search-events">
-            <h2 id="search-events" className="search-section__title">
+            <h2 id="search-events" className="section-label search-section__title">
               {t("search.section.calendar")}
             </h2>
             <ul className="search-list">
@@ -290,7 +290,7 @@ export function SearchSheet({ open, onClose }: { open: boolean; onClose: () => v
 
         {fileHits.length > 0 ? (
           <section className="search-section" aria-labelledby="search-files">
-            <h2 id="search-files" className="search-section__title">
+            <h2 id="search-files" className="section-label search-section__title">
               {t("search.section.files")}
             </h2>
             <ul className="search-list">

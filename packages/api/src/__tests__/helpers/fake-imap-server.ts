@@ -191,6 +191,7 @@ interface FetchQuery {
   envelope?: boolean;
   flags?: boolean;
   bodyParts?: string[];
+  headers?: string[];
 }
 
 function envelopeOf(m: FakeMessage): Envelope {
@@ -306,6 +307,9 @@ export class FakeImapFlow {
           ...(query.flags ? { flags: m.flags } : {}),
           ...(query.envelope ? { envelope: envelopeOf(m) } : {}),
           ...(query.bodyParts ? { bodyParts: new Map([["text", Buffer.from(m.body)]]) } : {}),
+          ...(query.headers
+            ? { headers: Buffer.from("Content-Type: text/plain; charset=utf-8\r\n") }
+            : {}),
         };
       }
     })();

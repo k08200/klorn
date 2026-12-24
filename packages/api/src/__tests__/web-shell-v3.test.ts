@@ -28,7 +28,6 @@ import { goEntries } from "../../../web/src/lib/palette/sources/go";
 import { settingsEntries } from "../../../web/src/lib/palette/sources/settings";
 import {
   ASSISTANT_PANEL,
-  accountChipModel,
   accountName,
   BELL_TABS,
   bellTabForKey,
@@ -157,7 +156,7 @@ describe("the bell's tabs", () => {
   });
 });
 
-describe("the account chip", () => {
+describe("account names", () => {
   const inbox = (row: Partial<InboxOption>): InboxOption => ({
     id: null,
     email: "me@gmail.com",
@@ -172,25 +171,6 @@ describe("the account chip", () => {
     expect(accountName(inbox({ label: "Work" }))).toBe("Work");
     expect(accountName(inbox({ label: "   " }))).toBe("me@gmail.com");
     expect(accountName(inbox({ label: null, email: null, provider: "NAVER" }))).toBe("NAVER");
-  });
-
-  it("counts accounts and names the first one that needs sign-in", () => {
-    const model = accountChipModel([
-      inbox({ label: "Personal" }),
-      inbox({ id: "a", kind: "linked", email: "a@work.com", label: "Work", needsReconnect: true }),
-      inbox({ id: "b", kind: "linked", email: "b@naver.com", needsReconnect: true }),
-    ]);
-    expect(model.count).toBe(3);
-    expect(model.problem).toBe("Work");
-    expect(model.names).toEqual(["Personal", "Work", "b@naver.com"]);
-    expect(accountChipModel([inbox({})]).problem).toBeNull();
-    expect(accountChipModel([]).count).toBe(0);
-  });
-
-  it("stacks at most five names", () => {
-    const many = Array.from({ length: 7 }, (_, i) => inbox({ id: `x${i}`, email: `${i}@x.com` }));
-    expect(accountChipModel(many).names).toHaveLength(5);
-    expect(accountChipModel(many).count).toBe(7);
   });
 });
 
@@ -387,7 +367,11 @@ describe("shell v3 strings", () => {
     "lib/shell-v3.ts",
     "lib/palette/sources/go.ts",
     "lib/palette/sources/ask.ts",
-    "components/shell-v3/account-chip.tsx",
+    "components/shell-v3/sidebar-accounts-v3.tsx",
+    "components/shell-v3/sidebar-agenda.tsx",
+    "components/shell-v3/sidebar-profile.tsx",
+    "components/shell-v3/sidebar-scope-tabs.tsx",
+    "components/shell-v3/sidebar-team.tsx",
     "components/shell-v3/assistant-slot-content.tsx",
     "components/shell-v3/assistant-toggle.tsx",
     "components/shell-v3/command-palette-v3.tsx",

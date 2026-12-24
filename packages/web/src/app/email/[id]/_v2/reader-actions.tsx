@@ -26,7 +26,7 @@ import { useAuth } from "../../../../lib/auth";
 import { useT } from "../../../../lib/i18n";
 import { isFreeUser } from "../../../../lib/pro-moments";
 import { CORE_TIERS } from "../../../../lib/tiers";
-import { ArchiveIcon, ClockIcon, MoreIcon, ReplyIcon } from "../../_v2/icons";
+import { ArchiveIcon, ClockIcon, MoreIcon, ReplyIcon, TrashIcon } from "../../_v2/icons";
 import { entriesBlockedReason, type MailEntry } from "../../_v2/mail-cleanup-model";
 import { LANE_DOT } from "../../_v2/mail-header";
 import { REMINDER_KEYS, REMINDER_LABEL_KEYS, type ReminderKey } from "../../_v2/reminders";
@@ -148,6 +148,13 @@ function useReaderMenus(props: ReaderActionsProps) {
     ],
   };
 
+  // From 768px Delete is a button of its own, so More does not repeat it.
+  const rowMore: MenuSection = {
+    ...more,
+    items: more.items.filter((item) => item.id !== "trash" && item.id !== "delete"),
+  };
+
+  const deleteBlocked = entriesBlocked ? t(entriesBlocked) : null;
   const archiveBlocked = isDemo
     ? t("keys.reason.demo")
     : props.accountNeedsReconnect
@@ -155,10 +162,11 @@ function useReaderMenus(props: ReaderActionsProps) {
       : null;
   const hint = (label: string, key: string) => (props.keyboardTriage ? `${label} (${key})` : label);
 
-  return { lanes, remind, more, archiveBlocked, idle, hint };
+  return { lanes, remind, more, rowMore, archiveBlocked, deleteBlocked, idle, hint };
 }
 
 const ARCHIVE_REASON_ID = "reader-archive-reason";
+const DELETE_REASON_ID = "reader-delete-reason";
 
 /**
  * The lane control for the header's lane line (Reader.dc): a chip that opens
@@ -190,12 +198,12 @@ function KeyHint({ k, onAccent = false }: { k: string; onAccent?: boolean }) {
 
 /**
  * From 768px: the actions in a row under the header (Reader.dc): Reply as the
- * one primary, then Draft with Klorn, Later and Done as secondary, then the
- * overflow. Done is the archive; Later sets a reminder.
+ * one primary, then Draft with Klorn, Later, Done and Delete as secondary, then
+ * the overflow. Done is the archive; Later sets a reminder.
  */
 export function ReaderActionsRow(props: ReaderActionsProps) {
   const { t } = useT();
-  const { remind, more, archiveBlocked, idle, hint } = useReaderMenus(props);
+  const { remind, rowMore, archiveBlocked, deleteBlocked, idle, hint } = useReaderMenus(props);
   // Paid-launch B3: a Free user sees that drafting is Pro before clicking;
   // the click opens the trial offer in the reply area.
   const draftPro = isFreeUser(useAuth().user);
@@ -237,7 +245,23 @@ export function ReaderActionsRow(props: ReaderActionsProps) {
           {archiveBlocked}
         </span>
       )}
-      <Menu label={t("mailV2.more.label")} variant="secondaryIcon" align="end" sections={[more]}>
+      <Button
+        variant="secondary"
+        icon={<TrashIcon />}
+        title={deleteBlocked ?? undefined}
+        aria-describedby={deleteBlocked ? DELETE_REASON_ID : undefined}
+        disabled={deleteBlocked !== null || !idle}
+        loading={props.busy === "delete"}
+        onClick={props.onDelete}
+      >
+        {t("common.delete")}
+      </Button>
+      {deleteBlocked && (
+        <span id={DELETE_REASON_ID} className="sr-only">
+          {deleteBlocked}
+        </span>
+      )}
+      <Menu label={t("mailV2.more.label")} variant="secondaryIcon" align="end" sections={[rowMore]}>
         <MoreIcon />
       </Menu>
     </div>

@@ -131,6 +131,8 @@ interface MailRowsProps {
   onEntry?: (entry: MailEntry, email: EmailListItem) => void;
   /** MAIL_V3 (mail.md §7.1): the row density and the account chips; absent while off. */
   v3?: RowsV3 | null;
+  /** PEOPLE_HOME: every row shows its lane tag, not only in mixed lists. */
+  everyTag?: boolean;
 }
 
 export interface RowsV3 {
@@ -438,7 +440,7 @@ interface MailRowItemProps extends Omit<MailRowsProps, "emails" | "cursorId" | "
 }
 
 function MailRowItem(props: MailRowItemProps) {
-  const { email, view, accounts, time, cursor, picked, selecting } = props;
+  const { email, view, accounts, time, cursor, picked, selecting, everyTag } = props;
   const { t } = useT();
   const { toast } = useToast();
   const why = useRowWhy(email);
@@ -519,7 +521,8 @@ function MailRowItem(props: MailRowItemProps) {
           threadCount={email.threadCount}
           time={formatRowTime(email.date, time.now, time.locale, time.timeZone)}
           timeIso={email.date}
-          tier={rowLane(view, email.tier)}
+          // PEOPLE_HOME: every mail carries its tag (founder decision, 2026-12).
+          tier={everyTag ? email.tier : rowLane(view, email.tier)}
           tierPending={email.tier === null ? t("mailV2.row.sorting") : undefined}
           account={chip}
           due={due}

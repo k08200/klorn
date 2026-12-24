@@ -6,6 +6,10 @@ vi.mock("../mail/email.js", () => ({
   sendVerificationEmail: vi.fn(),
   sendPasswordResetEmail: vi.fn(),
 }));
+// The IMAP poll behind POST /sync has its own suite (imap-poll-now.test.ts).
+vi.mock("../mail/imap-poll-now.js", () => ({
+  pollImapMailboxesNow: vi.fn(async () => ({ mailboxes: 0, inserted: 0, failure: null })),
+}));
 vi.mock("../mail/gmail.js", () => ({
   getAuthUrl: vi.fn(),
   getLoginAuthUrl: vi.fn(),
@@ -400,6 +404,7 @@ describe("email routes (demo mode)", () => {
           needsReconnect: false,
           provider: "GOOGLE",
           label: null,
+          lastSyncedAt: null,
         },
         {
           id: "linked-1",
@@ -409,6 +414,7 @@ describe("email routes (demo mode)", () => {
           needsReconnect: false,
           provider: "GOOGLE",
           label: null,
+          lastSyncedAt: null,
         },
       ],
       companyDomains: [],
@@ -740,6 +746,7 @@ describe("email routes (demo mode)", () => {
           needsReconnect: false,
           provider: "GOOGLE",
           label: null,
+          lastSyncedAt: null,
         },
         {
           id: "linked-1",
@@ -749,6 +756,7 @@ describe("email routes (demo mode)", () => {
           needsReconnect: false,
           provider: "GOOGLE",
           label: null,
+          lastSyncedAt: null,
         },
         {
           id: "linked-2",
@@ -758,6 +766,7 @@ describe("email routes (demo mode)", () => {
           needsReconnect: false,
           provider: "NAVER",
           label: null,
+          lastSyncedAt: null,
         },
       ]);
       // Flag on → every connected mailbox joins the selector, except the Klorn
@@ -797,6 +806,21 @@ describe("email routes (demo mode)", () => {
     expect(body).not.toHaveProperty("updated");
     // ...but reconcile is still kicked off (fire-and-forget cleanup).
     expect(emailSync.reconcileEmails).toHaveBeenCalledWith("user-1");
+    await app.close();
+  });
+
+  it("counts new IMAP mail in the answer, and polls no mailbox for an ad-hoc search", async () => {
+    const poll = vi.mocked((await import("../mail/imap-poll-now.js")).pollImapMailboxesNow);
+    const app = await buildApp();
+    const sync = (payload: object) =>
+      app.inject({ method: "POST", url: "/api/email/sync", headers: auth(), payload });
+    poll.mockClear();
+    poll.mockResolvedValueOnce({ mailboxes: 0, inserted: 2, failure: null });
+    expect((await sync({})).json()).toMatchObject({ newCount: 2, source: "gmail" });
+    expect(poll).toHaveBeenCalledWith("user-1");
+    poll.mockClear();
+    await sync({ query: "from:sam" });
+    expect(poll).not.toHaveBeenCalled();
     await app.close();
   });
 
@@ -1679,6 +1703,31 @@ describe("MAIL_V3 — account labels (A2)", () => {
     expect(res.json().inboxes.map((i: { label: string | null }) => i.label)).toEqual([
       "Home",
       "Work",
+    ]);
+    await app.close();
+  });
+
+  it("GET /inboxes says when each account last finished syncing", async () => {
+    const { prisma } = await import("../db.js");
+    const owner = { id: "user-1", email: "me@gmail.com", plan: "PRO", role: "USER" } as never;
+    vi.mocked(prisma.user.findUnique).mockResolvedValueOnce(owner).mockResolvedValueOnce(owner);
+    const primaryAt = new Date("2026-12-22T01:00:00.000Z");
+    const linkedAt = new Date("2026-12-22T02:00:00.000Z");
+    vi.mocked(prisma.userToken.findFirst).mockResolvedValueOnce({
+      refreshToken: "r",
+      lastSyncedAt: primaryAt,
+    } as never);
+    const linked = { needsReconnect: false, provider: "GOOGLE" };
+    vi.mocked(prisma.linkedInboxAccount.findMany).mockResolvedValueOnce([
+      { ...linked, id: "l1", email: "a@work.example", lastSyncedAt: linkedAt },
+      { ...linked, id: "l2", email: "b@work.example", lastSyncedAt: null },
+    ] as never);
+    const app = await buildApp();
+    const res = await app.inject({ method: "GET", url: "/api/email/inboxes", headers: auth() });
+    expect(res.json().inboxes.map((i: { lastSyncedAt: string | null }) => i.lastSyncedAt)).toEqual([
+      primaryAt.toISOString(),
+      linkedAt.toISOString(),
+      null,
     ]);
     await app.close();
   });

@@ -14,7 +14,9 @@ const state = vi.hoisted(() => ({
   mails: [] as Array<Record<string, unknown>>,
   events: [] as Array<Record<string, unknown>>,
   itemsFail: false,
+  ended: [] as string[],
 }));
+vi.mock("../judge/today-ended-mail.js", () => ({ endedMailIds: vi.fn(async () => state.ended) }));
 
 vi.mock("../db.js", () => ({
   prisma: {
@@ -115,6 +117,7 @@ beforeEach(() => {
   vi.setSystemTime(NOW);
   state.config = { timezone: "Asia/Seoul", notificationLanguage: "ko" };
   state.itemsFail = false;
+  state.ended = [];
   arrangeDay();
   delete process.env.NOTIFY_PUSH_PRESENTATION;
 });
@@ -143,6 +146,13 @@ describe("daily briefing push — NT0 brief copy", () => {
       title: "오늘의 브리핑",
       message: BRIEFING,
     });
+  });
+
+  it("does not count mail whose moment has passed as urgent", async () => {
+    process.env.NOTIFY_PUSH_PRESENTATION = "on";
+    state.ended = ["m3"];
+    await ensureDailyBriefingNotification("u1", BRIEFING, "2026-11-19");
+    expect(push()[1].body).toBe("급한 메일 1 · 회의 3 · 빈 시간 8시간");
   });
 
   it("flag on, English: plurals", async () => {

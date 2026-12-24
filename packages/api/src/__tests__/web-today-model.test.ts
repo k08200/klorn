@@ -134,6 +134,14 @@ describe("connectedAccounts", () => {
     });
     expect(dead[0].health).toBe("reconnect");
   });
+
+  it("reads as synced on a page load once a sync has completed", () => {
+    const [primary] = connectedAccounts([inbox({ lastSyncedAt: "2026-12-22T00:00:00.000Z" })], {
+      googleConnected: true,
+      primarySyncing: true,
+    });
+    expect(primary.health).toBe("synced");
+  });
 });
 
 describe("laneBlock", () => {
@@ -418,11 +426,12 @@ describe("the home hint and the landing mark", () => {
   });
 });
 
-describe("Today PUSH window (founder decision 2026-10-23)", () => {
-  it("only the PUSH block asks for Today's window; every other lane reads as Mail does", () => {
+describe("Today's lane windows (PUSH: founder decision 2026-10-23)", () => {
+  it("the PUSH and QUEUE blocks ask for Today's window; every other lane reads as Mail does", () => {
     expect(todayLaneQuery("PUSH")).toBe("&threads=1&window=today");
     expect(todayLaneQuery("MEETING")).toBe("&threads=1");
-    expect(todayLaneQuery("QUEUE")).toBe("&threads=1");
+    expect(todayLaneQuery("QUEUE")).toBe("&threads=1&window=today");
+    expect(todayLaneQuery("INFO")).toBe("&threads=1");
   });
 
   it("the header's Push count is the block's windowed thread total, not the whole lane", () => {
@@ -435,7 +444,9 @@ describe("Today PUSH window (founder decision 2026-10-23)", () => {
 
   it("other lanes keep the lane-counts figure, falling back to the list total", () => {
     expect(todayLaneCount("MEETING", 7, 3)).toBe(7);
-    expect(todayLaneCount("QUEUE", null, 41)).toBe(41);
+    expect(todayLaneCount("MEETING", null, 41)).toBe(41);
+    // QUEUE is windowed like PUSH: its own list total, never the whole lane.
+    expect(todayLaneCount("QUEUE", 900, 41)).toBe(41);
     expect(todayLaneCount("INFO", null, null)).toBeNull();
   });
 

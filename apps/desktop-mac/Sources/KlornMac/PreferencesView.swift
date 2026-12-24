@@ -156,7 +156,7 @@ struct PreferencesView: View {
                     }
                 }
             if let loginItemError {
-                Text(loginItemError).font(.caption).foregroundStyle(.orange)
+                Text(loginItemError).font(.caption).foregroundStyle(Theme.warningInk)
                     .fixedSize(horizontal: false, vertical: true)
             }
         } else {

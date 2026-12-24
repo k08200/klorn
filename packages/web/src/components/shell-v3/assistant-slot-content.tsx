@@ -107,7 +107,7 @@ function AssistantPlaceholder({
       className="flex h-full min-h-0 flex-col bg-surface-panel"
     >
       <header className="flex h-12 shrink-0 items-center gap-2 border-b border-hairline px-3">
-        <Icon icon={Icons.assistant} size={16} className="text-accent-deep" />
+        <Icon icon={Icons.assistant} size={16} className="text-nav-assistant" />
         <h2 id={titleId} className="flex-1 text-role-body font-semibold text-ink">
           {t("nav.assistant")}
         </h2>

@@ -18,6 +18,8 @@ import type {
   CustomerRepliesResponse,
   CustomerReplyDeadlineRequest,
   CustomerReplyDeadlineResponse,
+  CustomerReplyDoneRequest,
+  CustomerReplyDoneResponse,
   EmailLaneCountsResponse,
   EmailListResponse,
   LiveTier,
@@ -96,6 +98,23 @@ export function useSetCustomerReplyDeadline() {
   });
 }
 
+/** Closes (or reopens) a request the user answered in another app, then refetches the list. */
+export function useSetCustomerReplyDone() {
+  const queryClient = useQueryClient();
+  const refresh = () => queryClient.invalidateQueries({ queryKey: customerRepliesKey() });
+  return useMutation({
+    mutationFn: ({ emailId, done }: { emailId: string; done: boolean }) => {
+      const body: CustomerReplyDoneRequest = { done };
+      return apiFetch<CustomerReplyDoneResponse>(
+        `/api/inbox/customer-replies/${encodeURIComponent(emailId)}/done`,
+        { method: "PATCH", body: JSON.stringify(body) },
+      );
+    },
+    onSuccess: () => refresh(),
+    onError: (err) => captureClientError(err, { scope: "today.customerReplies.done" }),
+  });
+}
+
 export function useCustomerReplies() {
   return useInfiniteQuery({
     queryKey: customerRepliesKey(),
@@ -117,7 +136,7 @@ export function useLaneMail(lane: LiveTier, enabled: boolean) {
       const view = { lane, account: ALL_ACCOUNTS, filter: "none" as const, search: "" };
       try {
         // One row per thread (W2): `total` then counts threads, like the lane
-        // counts. PUSH also asks for Today's window (model.ts todayLaneQuery).
+        // counts. PUSH and QUEUE also ask for Today's window (model.ts todayLaneQuery).
         return await apiFetch<EmailListResponse>(
           `${listRequestPath(view, 1)}${todayLaneQuery(lane)}`,
         );

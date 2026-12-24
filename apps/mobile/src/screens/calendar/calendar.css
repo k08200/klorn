@@ -23,11 +23,13 @@
   padding-left: 24px;
 }
 
+/* When the month ("October") and the actions do not fit side by side, the
+   actions take their own line: neither the month nor the pill breaks. */
 .cal-head__row {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 4px;
 }
 
 .cal-head__titles {
@@ -73,13 +75,14 @@
 }
 
 .cal-head__actions {
+  margin-left: auto;
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
 .team-pill {
-  height: 36px;
+  min-height: 36px;
   padding: 0 12px;
   border-radius: 18px;
   background: var(--meeting-tile-bg);
@@ -96,6 +99,11 @@
   content: "";
   position: absolute;
   inset: -4px;
+}
+
+/* Large text: the buttons drop below the month instead of over the week. */
+.cal-head__row {
+  flex-wrap: wrap;
 }
 
 /* ── Week strip ─────────────────────────────────────────────────────────── */
@@ -162,8 +170,8 @@
 }
 
 .week__dow {
-  font-size: var(--type-caption);
-  line-height: var(--type-caption-lh);
+  font-size: calc(var(--type-caption) * var(--tab-text-cap, 1));
+  line-height: calc(var(--type-caption-lh) * var(--tab-text-cap, 1));
   font-weight: 600;
   color: var(--ink-dim);
 }
@@ -176,7 +184,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: calc(17 * var(--u));
+  font-size: calc(17 * var(--u) * var(--tab-text-cap, 1));
   font-weight: 600;
   color: var(--ink);
   transition: background-color var(--motion-state) var(--ease);
@@ -188,12 +196,12 @@
 
 .week__day[data-today] .week__dow,
 .week__day[data-today] .week__num {
-  color: var(--accent);
+  color: var(--accent-deep);
 }
 
 .week__day[data-selected] .week__num {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--accent-deep);
+  color: var(--accent-deep-ink);
 }
 
 .week__day[data-selected]:not([data-today]) .week__num {
@@ -223,7 +231,7 @@
   color: inherit;
   font: inherit;
   letter-spacing: inherit;
-  border-radius: var(--radius-control);
+  border-radius: var(--glass-radius-control);
 }
 
 .cal-head__month-btn:focus-visible {
@@ -233,7 +241,7 @@
 
 .cal-head__chevron {
   display: inline-flex;
-  color: var(--accent);
+  color: var(--accent-deep);
   transition: transform 160ms ease;
 }
 
@@ -272,7 +280,7 @@
 
 .month__dow {
   padding-bottom: 4px;
-  font-size: var(--role-caption);
+  font-size: calc(var(--role-caption) * var(--tab-text-cap, 1));
   font-weight: 600;
   color: var(--ink-soft);
   text-align: center;
@@ -291,7 +299,7 @@
   align-items: center;
   justify-content: center;
   gap: 2px;
-  border-radius: var(--radius-control);
+  border-radius: var(--glass-radius-control);
 }
 
 .month__day:focus-visible {
@@ -306,7 +314,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: calc(16 * var(--u));
+  font-size: calc(16 * var(--u) * var(--tab-text-cap, 1));
   font-variant-numeric: tabular-nums;
 }
 
@@ -315,7 +323,7 @@
 }
 
 .month__day[data-today] .month__num {
-  color: var(--accent);
+  color: var(--accent-deep);
   font-weight: 650;
 }
 
@@ -325,8 +333,8 @@
 }
 
 .month__day[data-selected][data-today] .month__num {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--accent-deep);
+  color: var(--accent-deep-ink);
 }
 
 /* ── Agenda ─────────────────────────────────────────────────────────────── */
@@ -364,13 +372,6 @@
   gap: 8px;
   padding: 4px 4px 0;
   flex-wrap: wrap;
-}
-
-.agenda__heading {
-  font-size: var(--type-subhead);
-  line-height: var(--type-subhead-lh);
-  font-weight: 600;
-  color: var(--ink-mid);
 }
 
 .legend {
@@ -704,7 +705,7 @@
 .event-draft {
   background: var(--surface-card);
   border: 1px solid var(--line);
-  border-radius: var(--radius-card);
+  border-radius: var(--glass-radius-card);
   box-shadow: var(--shadow-card);
   padding: 14px 16px;
   display: flex;
@@ -714,13 +715,13 @@
 
 .event-draft__badge {
   align-self: flex-start;
-  height: 20px;
+  min-height: 20px;
   padding: 0 8px;
   border-radius: 10px;
   background: var(--meeting-tile-bg);
   color: var(--meeting-tile-ink);
   font-size: var(--type-caption);
-  line-height: 20px;
+  line-height: calc(20 * var(--u));
   font-weight: 600;
   letter-spacing: var(--tracking-caption);
 }
@@ -749,15 +750,15 @@
 
 :root[data-theme="dark"] .event-draft__save,
 :root[data-theme="dark"] .button--ink {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--accent-deep);
+  color: var(--accent-deep-ink);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .event-draft__save,
   :root:not([data-theme="light"]) .button--ink {
-    background: var(--accent);
-    color: var(--accent-ink);
+    background: var(--accent-deep);
+    color: var(--accent-deep-ink);
   }
 }
 
@@ -848,16 +849,18 @@
 
 .chip[aria-checked="true"],
 .chip[aria-pressed="true"] {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--surface-app);
+  background: var(--accent-deep);
+  border-color: var(--accent-deep);
+  color: var(--accent-deep-ink);
 }
 
 .slots {
+  /* A clipped flex item may shrink below its rows; the sheet scrolls instead. */
+  flex: none;
   margin: 0;
   padding: 0;
   border: 1px solid var(--line);
-  border-radius: var(--radius-card);
+  border-radius: var(--glass-radius-card);
   background: var(--surface-card);
   box-shadow: var(--shadow-card);
   overflow: hidden;
@@ -881,7 +884,7 @@
   width: 20px;
   height: 20px;
   margin: 0;
-  accent-color: var(--accent);
+  accent-color: var(--accent-deep);
 }
 
 .slots__text {
@@ -906,13 +909,13 @@
 
 .slots__best {
   flex: none;
-  height: 20px;
+  min-height: 20px;
   padding: 0 8px;
   border-radius: 10px;
   background: var(--accent-soft);
   color: var(--accent-soft-ink);
   font-size: var(--type-caption);
-  line-height: 20px;
+  line-height: calc(20 * var(--u));
   font-weight: 600;
 }
 
@@ -926,6 +929,11 @@
 .new-event__quick input {
   flex: 1 1 auto;
   min-width: 0;
+}
+
+.new-event__quick .button {
+  flex: none;
+  white-space: nowrap;
 }
 
 .new-event__switch {

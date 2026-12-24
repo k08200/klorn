@@ -72,13 +72,10 @@ function TableOfContents({ sections }: { sections: string[] }) {
 
 export default function TermsPage() {
   return (
-    <main id="main" className="min-h-screen sky-bg text-ink">
+    <main id="main" className="min-h-screen glass-document text-ink">
       <nav className="mx-auto flex max-w-4xl items-center justify-between px-6 py-5">
-        <Link href="/" className="flex items-center gap-2">
-          <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-control bg-[#f5f0e8]">
-            <img src="/brand/mark.svg?v=matte2" alt="" className="h-9 w-9" />
-          </div>
-          <span className="text-lg font-bold tracking-tight">Klorn</span>
+        <Link className="glass-logo focus-ring" href="/">
+          Klorn
         </Link>
         <div className="flex items-center gap-5 text-role-body text-ink-mid">
           <Link href="/privacy" className="transition hover:text-ink">

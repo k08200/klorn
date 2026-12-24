@@ -86,7 +86,9 @@ export function SettingsNav({
           aria-current={active ? "page" : undefined}
           onClick={() => setOpen(false)}
           className={`focus-ring flex min-h-11 items-center rounded-control px-3 text-role-label transition-colors duration-120 ease-fluid ${
-            active ? "bg-pressed text-ink" : "text-ink-2 hover:bg-hover hover:text-ink"
+            active
+              ? "bg-selected font-medium text-accent-deep"
+              : "text-ink-2 hover:bg-hover hover:text-ink"
           }`}
         >
           {t(sectionLabelKey(id))}
@@ -144,7 +146,7 @@ export function SettingsNav({
                 <div key={group.id} className="mb-3 last:mb-0">
                   <p
                     id={headingId}
-                    className="px-3 pb-1 pt-2 text-role-caption font-semibold uppercase tracking-wider text-ink-3"
+                    className="px-3 pb-1 pt-2 text-role-caption font-semibold uppercase tracking-wider text-ink-3 [:lang(ko)_&]:tracking-wide"
                   >
                     {t(group.labelKey)}
                   </p>

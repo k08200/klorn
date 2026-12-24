@@ -47,8 +47,7 @@ struct AssistantPanelV2: View {
 
     private var header: some View {
         HStack(spacing: Theme.s1) {
-            Image(systemName: AssistantToolbar.symbol).font(Theme.Typo.caption).foregroundStyle(Theme.accent)
-                .accessibilityHidden(true)
+            AssistantMark()
             Text(verbatim: store.conversationTitle ?? L("section.assistant"))
                 .font(Theme.Typo.head).foregroundStyle(Theme.todayInk1)
                 .lineLimit(1).truncationMode(.tail)
@@ -330,7 +329,7 @@ struct ChatHistoryListV2: View {
                             .foregroundStyle(Theme.todayInk3)
                     }
                     if store.historyLoading {
-                        ProgressView().controlSize(.small)
+                        ProgressView().controlSize(.small).accessibilityLabel(L("bar.loading"))
                     } else if store.historyCursor != nil {
                         Button(L("assistant.v2.history.more")) { Task { await store.loadHistory(reset: false) } }
                             .buttonStyle(.plain).foregroundStyle(Theme.accent).font(Theme.Typo.caption)
@@ -366,8 +365,8 @@ struct ChatHistoryListV2: View {
     }
 
     private func sectionHeader(_ title: String) -> some View {
-        Text(title).font(Theme.Typo.captionStrong).foregroundStyle(Theme.todayInk3)
-            .padding(.top, Theme.s2).accessibilityAddTraits(.isHeader)
+        // The sidebar v2 label (2026-12-22): caps, light tracking, a heading.
+        SectionLabel(title: title, ink: Theme.todayInk3).padding(.top, Theme.s2)
     }
 
     private func row(_ summary: ChatConversationSummaryWire) -> some View {

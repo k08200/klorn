@@ -12,7 +12,7 @@ export default function AuthStatus({ label }: { label?: string }) {
   return (
     <main
       id="main"
-      className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-surface-panel px-4 text-ink"
+      className="glass-status flex min-h-dvh flex-col items-center justify-center gap-5 bg-surface-panel px-4 text-ink"
     >
       <img src="/brand/mark.svg?v=matte2" alt="" className="h-9 w-9" />
       <div role="status" aria-live="polite" className="flex items-center gap-2.5">

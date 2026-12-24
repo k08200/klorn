@@ -161,7 +161,7 @@ export default function PlaygroundPage() {
   }
 
   return (
-    <div className="min-h-screen bg-surface-app text-ink">
+    <div className="glass-playground min-h-screen bg-surface-app text-ink">
       <PlaygroundHeader />
       <main id="main" className="mx-auto max-w-310 px-4 pb-16 pt-8 md:px-12 md:pt-12">
         <div className="mb-6 max-w-180 md:mb-8">

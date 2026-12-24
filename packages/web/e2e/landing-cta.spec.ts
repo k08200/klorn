@@ -41,10 +41,13 @@ test.describe("Entry paths", () => {
   });
 
   test("the sign-in page has no broken images", async ({ page }) => {
+    const backdrop = page.waitForResponse((response) =>
+      response.url().endsWith("/brand/optical.webp"),
+    );
     await page.goto("/");
     await expect(page.locator('input[type="email"]')).toBeVisible();
+    expect((await backdrop).ok()).toBe(true);
     const images = page.locator("img");
-    expect(await images.count()).toBeGreaterThan(0);
     for (const img of await images.all()) {
       await expect
         .poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth), {

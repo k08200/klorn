@@ -124,7 +124,7 @@
 "prefs.banners.denied" = "macOS가 Klorn 알림을 막고 있습니다. 시스템 설정 ▸ 알림에서 허용하세요.";
 "prefs.banners.openSystemSettings" = "시스템 설정 열기";
 "prefs.dockBadge" = "‘지금 확인 필요’ 개수 표시";
-"prefs.dockBadge.detail" = "오늘 화면에서 기다리는 긴급 메일 수입니다. 소리도 배너도 없으므로 방해 금지 시간에도 표시됩니다.";
+"prefs.dockBadge.detail" = "Klorn 홈에서 기다리는 긴급 메일 수입니다. 소리도 배너도 없으므로 방해 금지 시간에도 표시됩니다.";
 "loginPrompt.title" = "Klorn을 백그라운드에서 계속 실행할까요?";
 "loginPrompt.body" = "Klorn은 실행 중일 때만 긴급 메일을 알려 드릴 수 있습니다. 로그인할 때 열어 두면 재시동 후에도 놓치지 않습니다.";
 "loginPrompt.notNow" = "나중에";
@@ -735,7 +735,7 @@
 "deviceCalendars.error.generic" = "캘린더를 업로드하지 못했습니다. Klorn이 다시 시도합니다.";
 
 /* Main window: five-item navigation and Today (M4b) */
-"nav.today" = "오늘";
+"nav.today" = "홈";
 "nav.calendar" = "캘린더";
 "nav.assistant" = "어시스턴트";
 "nav.accounts" = "계정";
@@ -1396,7 +1396,7 @@
 "dock.upNext" = "다음 일정: %@";
 "dock.join" = "참여";
 "dock.askKlorn" = "Klorn에게 묻기…";
-"dock.today.count" = "오늘 (%d개 확인 필요)";
+"dock.today.count" = "홈 (%d개 확인 필요)";
 "prefs.shortcuts.all" = "모든 키보드 단축키";
 "prefs.quickAsk" = "전역 단축키로 빠른 질문";
 "prefs.quickAsk.detail" = "%@ 키로 어느 앱 위에서든 작은 질문 창을 열어요. 끄면 Klorn 창을 앞으로 가져와요.";
@@ -1420,3 +1420,48 @@
 "mail.v3.due.source.decision" = "Klorn이 이 메일에서 읽은 마감";
 "mail.v3.due.source.ask" = "이 메일의 요청";
 "mail.v3.due.source.commitment" = "이 스레드의 열린 약속";
+
+/* Sidebar v2 (shell-ia.md §5.1, 2026-12-21): lanes, today's agenda, Me / Team, the profile foot. */
+"sidebar.v2.scope.a11y" = "사이드바 보기";
+"sidebar.v2.scope.me" = "나";
+"sidebar.v2.scope.team" = "팀";
+"sidebar.v2.agenda.title" = "오늘";
+"sidebar.v2.agenda.openCalendar" = "캘린더 열기";
+"sidebar.v2.agenda.now" = "진행 중";
+"sidebar.v2.agenda.minutes" = "%d분";
+"sidebar.v2.agenda.hours" = "%d시간";
+"sidebar.v2.agenda.hoursMinutes" = "%1$d시간 %2$d분";
+"sidebar.v2.agenda.join" = "참여";
+"sidebar.v2.agenda.join.a11y" = "%@ 참여";
+"sidebar.v2.agenda.none" = "오늘 미팅이 없어요";
+"sidebar.v2.agenda.done" = "오늘 남은 미팅이 없어요";
+"sidebar.v2.agenda.more" = "오늘 %d개 더";
+"sidebar.v2.agenda.allDay" = "종일 %d개";
+"sidebar.v2.accounts.manage" = "계정 추가·관리";
+"sidebar.v2.accounts.count" = "계정 %d개";
+"sidebar.v2.accounts.open" = "펼쳐짐";
+"sidebar.v2.accounts.closed" = "접힘";
+"sidebar.v2.team.members" = "멤버";
+"sidebar.v2.team.seats" = "좌석 %1$d/%2$d";
+"sidebar.v2.team.memberCount" = "멤버 %d명";
+"sidebar.v2.team.you" = "나";
+"sidebar.v2.team.owner" = "소유자";
+"sidebar.v2.team.member" = "멤버";
+"sidebar.v2.team.sharing" = "바쁨 여부 공유 중";
+"sidebar.v2.team.notSharing" = "바쁨 여부 비공개";
+"sidebar.v2.team.more" = "%d명 더";
+"sidebar.v2.team.invite" = "팀원 초대";
+"sidebar.v2.team.settings" = "팀 설정";
+"sidebar.v2.team.privacy" = "팀에는 바쁨 여부만 보이고, 메일은 보이지 않아요.";
+"sidebar.v2.team.error" = "팀 정보를 불러오지 못했어요.";
+"sidebar.v2.retry" = "다시 시도";
+"sidebar.v2.plan.FREE" = "무료 요금제";
+"sidebar.v2.plan.PRO" = "Pro 요금제";
+"sidebar.v2.plan.TEAM" = "팀 요금제";
+"sidebar.v2.plan.ENTERPRISE" = "엔터프라이즈 요금제";
+"sidebar.v2.profile.org" = "%1$@ · %2$@";
+"sidebar.v2.profile.menu.a11y" = "계정 메뉴";
+"sidebar.v2.profile.teammates" = "팀원 %d명";
+"sidebar.v2.menu.planUsage" = "요금제 및 사용량";
+"sidebar.v2.menu.help" = "도움말";
+"reading.loadFailed" = "메일을 열지 못했어요.";

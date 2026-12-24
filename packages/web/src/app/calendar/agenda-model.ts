@@ -83,14 +83,30 @@ const PROVIDERS: ReadonlyArray<{ host: string; name: string }> = [
  * that does not parse.
  */
 export function meetingProviderName(safeHref: string | null): string | null {
+  const host = hostOf(safeHref);
+  if (!host) return null;
+  return knownProvider(host) ?? (host.startsWith("www.") ? host.slice(4) : host);
+}
+
+/**
+ * The name of a known meeting service for a link already passed by
+ * safeMeetingHref, or null — never a bare host. For places that only name a
+ * service they recognise (the sidebar's agenda).
+ */
+export function knownMeetingProvider(safeHref: string | null): string | null {
+  const host = hostOf(safeHref);
+  return host ? knownProvider(host) : null;
+}
+
+function hostOf(safeHref: string | null): string | null {
   if (!safeHref) return null;
-  let host: string;
   try {
-    host = new URL(safeHref).hostname.toLowerCase();
+    return new URL(safeHref).hostname.toLowerCase() || null;
   } catch {
     return null;
   }
-  const known = PROVIDERS.find((p) => host === p.host || host.endsWith(`.${p.host}`));
-  if (known) return known.name;
-  return host.startsWith("www.") ? host.slice(4) : host;
+}
+
+function knownProvider(host: string): string | null {
+  return PROVIDERS.find((p) => host === p.host || host.endsWith(`.${p.host}`))?.name ?? null;
 }

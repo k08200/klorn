@@ -11,12 +11,12 @@
 
 import type { NotificationReason } from "@klorn/contract";
 import { HIDDEN_CLAIM_TYPE } from "../agentcore/auto-reply-ledger-keys.js";
-import { pushQuoteOpenTo } from "../config.js";
+import { codeMailRingOpenTo, pushQuoteOpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import { escapeLikePattern } from "../db-like.js";
 import { findReingestedHistory } from "../mail/imap-history.js";
 import { isImapMessageId } from "../mail/imap-message-id.js";
-import { isVerificationSubject } from "../mail/verification-code.js";
+import { isVerificationSubject, verificationCodeExpiry } from "../mail/verification-code.js";
 import { mailOpenPath } from "../notify/mail-path.js";
 import {
   type MailPushLane,
@@ -39,6 +39,7 @@ import { NOTIFIED_LOOKBACK_MS } from "../notify/urgent-dedup.js";
 import { logDbFailure } from "../report-db-failure.js";
 import { findRungEmailIds, stampDecisionRang } from "./decision-label.js";
 import type { JudgeableEmailRow } from "./email-firewall.js";
+import type { PocTier } from "./poc-judge.js";
 import { isJudgeV3PolicyEnabled } from "./v3/flags.js";
 import type { BellRow } from "./v3/push-budget-gate.js";
 
@@ -306,6 +307,7 @@ export async function deliverFirewallPush(
     ...input,
     lane: item?.lane ?? "PUSH",
     threadId: await mailThreadId(userId, email),
+    codeExpiresAt: verificationCodeExpiry(email, new Date()),
   });
 
   pushNotification(userId, {
@@ -366,4 +368,21 @@ export async function pushForFirewallEmail(
   });
   await deliverFirewallPush(userId, email, notification, language);
   return "sent";
+}
+
+/**
+ * Ring for a mail that carries a live sign-in code the judge did not find
+ * urgent: the user is waiting for it, and a push is where it can be copied. Only
+ * while CODE_MAIL_RING_ENABLED is open to the user, never for a mail the judge
+ * silenced (a blocked sender), through the same gates as any firewall push.
+ */
+export async function pushForCodeEmail(
+  userId: string,
+  email: JudgeableEmailRow,
+  tier: PocTier,
+  policyUser: boolean,
+): Promise<"sent" | "skipped"> {
+  if (tier === "SILENT" || !codeMailRingOpenTo(userId)) return "skipped";
+  if (email.labels.includes("SPAM") || !verificationCodeExpiry(email, new Date())) return "skipped";
+  return pushForFirewallEmail(userId, email, policyUser);
 }

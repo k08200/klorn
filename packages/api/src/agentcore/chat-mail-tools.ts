@@ -48,7 +48,8 @@ const SELECTOR_PROPERTIES = {
   from: { type: "string", description: "Exact sender address." },
   from_domain: {
     type: "string",
-    description: "Exact sender domain (e.g. linkedin.com). Public mailbox domains are refused.",
+    description:
+      "A company's domain (e.g. nextdoor.com), its subdomains included (rs.email.nextdoor.com). A block covers the exact domain only. Public mailbox domains are refused.",
   },
   older_than_days: { type: "integer", minimum: 1, maximum: 3650 },
   received_after: { type: "string", description: "ISO 8601, inclusive." },

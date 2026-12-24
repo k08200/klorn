@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { Prisma } from "@prisma/client";
 import Fastify from "fastify";
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import { signToken, verifyToken } from "../auth.js";
@@ -1645,6 +1646,29 @@ describe("GET /api/auth/me", () => {
     await app.close();
   });
 
+  it("reports PEOPLE_HOME as user.peopleHome: only on top of SHELL_V3", async () => {
+    const app = await buildApp();
+    const token = await registerAndGetToken(app, "people-home-flag@example.com");
+    const on = async () =>
+      (await app.inject({ method: "GET", url: "/api/auth/me", headers: authHeader(token) })).json()
+        .user.peopleHome as boolean;
+    try {
+      process.env.UNIFIED_HOME = "true";
+      process.env.SHELL_V3 = "true";
+      delete process.env.PEOPLE_HOME;
+      expect(await on()).toBe(false);
+      process.env.PEOPLE_HOME = "true";
+      expect(await on()).toBe(true);
+      delete process.env.SHELL_V3;
+      expect(await on()).toBe(false);
+    } finally {
+      delete process.env.PEOPLE_HOME;
+      delete process.env.SHELL_V3;
+      delete process.env.UNIFIED_HOME;
+    }
+    await app.close();
+  });
+
   it.each([
     ["CALENDAR_V2", "calendarV2"],
     ["SCHEDULING_PANEL", "schedulingPanel"],
@@ -1747,7 +1771,6 @@ describe("GET /api/auth/me", () => {
       url: "/api/auth/me",
       headers: authHeader(token),
     });
-    // Not the 401 /me answers for anything that throws: the client would sign out.
     expect(res.statusCode).toBe(200);
     expect(res.json().user.kakaoImportWayOut).toBe(false);
     await app.close();
@@ -1817,6 +1840,91 @@ describe("GET /api/auth/me", () => {
     } finally {
       delete process.env.UNIFIED_HOME;
     }
+    await app.close();
+  });
+
+  it.each([
+    "user",
+    "google",
+    "inboxes",
+  ] as const)("answers a retryable 503, never a 401, when the %s read fails", async (failing) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const app = await buildApp();
+    const token = await registerAndGetToken(app, `me-db-${failing}@example.com`);
+    const { prisma } = await import("../db.js");
+    const { getGoogleConnectionStatus } = await import("../mail/gmail.js");
+    const down = new Prisma.PrismaClientKnownRequestError("connection lost at db.internal", {
+      code: "P1017",
+      clientVersion: "test",
+    });
+    if (failing === "google") vi.mocked(getGoogleConnectionStatus).mockRejectedValueOnce(down);
+    if (failing === "inboxes") {
+      vi.mocked(prisma.linkedInboxAccount.count).mockRejectedValueOnce(down);
+    }
+    // requireAuth reads the user too, so fail only the read with the relation.
+    const findUser = vi.mocked(prisma.user.findUnique);
+    const real = findUser.getMockImplementation();
+    if (failing === "user") {
+      findUser.mockImplementation(((args: { include?: object }) =>
+        args.include ? Promise.reject(down) : real?.(args as never)) as never);
+    }
+    const read = () =>
+      app.inject({ method: "GET", url: "/api/auth/me", headers: authHeader(token) });
+    const res = await read();
+    if (real) findUser.mockImplementation(real);
+    expect(res.statusCode).toBe(503);
+    expect(res.headers["retry-after"]).toBeDefined();
+    expect(res.json()).toMatchObject({ retryable: true });
+    expect(res.body).not.toContain("db.internal");
+    // The same token works once the database answers again.
+    expect((await read()).statusCode).toBe(200);
+    await app.close();
+  });
+
+  it("answers 503 with Retry-After once the retries of a cold start run out", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const app = await buildApp();
+    const token = await registerAndGetToken(app, "me-cold-start@example.com");
+    const { prisma } = await import("../db.js");
+    const count = vi.mocked(prisma.linkedInboxAccount.count);
+    count.mockClear();
+    const asleep = new Error("Can't reach database server at db.internal:5432");
+    // withDbRetry's four attempts, about two seconds in all.
+    for (let i = 0; i < 4; i++) count.mockRejectedValueOnce(asleep);
+    const res = await app.inject({
+      method: "GET",
+      url: "/api/auth/me",
+      headers: authHeader(token),
+    });
+    expect(count).toHaveBeenCalledTimes(4);
+    expect(res.statusCode).toBe(503);
+    expect(res.headers["retry-after"]).toBeDefined();
+    expect(res.body).not.toContain("db.internal");
+    await app.close();
+  });
+
+  it("answers a plain 500, not the retryable 503, when the failure is no database's", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { authRoutes } = await import("../routes/auth.js");
+    const lines: string[] = [];
+    const app = Fastify({ logger: { stream: { write: (line: string) => lines.push(line) } } });
+    await app.register(authRoutes, { prefix: "/api/auth" });
+    const token = await registerAndGetToken(app, "me-bug@example.com");
+    const { getGoogleConnectionStatus } = await import("../mail/gmail.js");
+    vi.mocked(getGoogleConnectionStatus).mockRejectedValueOnce(new TypeError("secret detail"));
+    const res = await app.inject({
+      method: "GET",
+      url: "/api/auth/me",
+      headers: authHeader(token),
+    });
+    expect(res.statusCode).toBe(500);
+    expect(res.headers["retry-after"]).toBeUndefined();
+    expect(res.json()).toEqual({ error: "Internal server error" });
+    const errors = lines.map((line) => JSON.parse(line)).filter(({ level }) => level >= 50);
+    expect(errors.map(({ msg }) => msg)).toContain("GET /api/auth/me failed");
+    expect(lines.join()).not.toContain("database unavailable");
+    expect(lines.join()).not.toContain("secret detail");
     await app.close();
   });
 

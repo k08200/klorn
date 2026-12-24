@@ -267,6 +267,22 @@ test("a new mail leaves from the account picked under 보내는 계정", async (
   ]);
 });
 
+test("a sheet's late opening focus never leaves the field the user already tapped", async ({
+  page,
+}) => {
+  await phone(page, "/mail");
+  // A slow device: the opening frame lands three seconds after the sheet shows.
+  await page.evaluate(() => {
+    window.requestAnimationFrame = (cb) =>
+      window.setTimeout(() => cb(performance.now()), 3_000) as unknown as number;
+  });
+  await page.getByRole("button", { name: "새 메일 쓰기" }).click();
+  const body = page.getByRole("dialog", { name: "새 메일" }).getByLabel("내용", { exact: true });
+  await body.focus();
+  await page.clock.runFor(3_200);
+  await expect(body).toBeFocused();
+});
+
 test("an account that cannot send from Klorn says so and sends nothing", async ({ page }) => {
   await phone(page, "/mail");
   await page.getByRole("button", { name: "새 메일 쓰기" }).click();
@@ -347,7 +363,10 @@ test("deep link /mail/:id opens the reader; prev / next walk the list", async ({
   await expect(page).toHaveURL(/\/mail\/email-att-meet-1$/);
 });
 
-test("links in the mail never navigate the app or its frame", async ({ page }) => {
+test("links in the mail never navigate the app or its frame", async ({ page, browserName }) => {
+  // iPhone's engine opens the link as a new window, which the iOS shell hands
+  // to the system; everywhere else the app takes the click.
+  const webkit = browserName === "webkit";
   // The system-browser hand-off is window.open in a browser (@capacitor/browser on native).
   await page.addInitScript(() => {
     const opened: string[] = [];
@@ -359,15 +378,23 @@ test("links in the mail never navigate the app or its frame", async ({ page }) =
   });
   await phone(page, "/mail/email-att-push-1");
   const frame = page.frameLocator("iframe[title='메일 내용']");
-  await frame.getByRole("link", { name: "여기" }).click();
-  await expect
-    .poll(() => page.evaluate(() => (window as unknown as { __opened: string[] }).__opened))
-    .toEqual(["https://docs.hanbitpartners.example/contract/v3"]);
+  const link = "https://docs.hanbitpartners.example/contract/v3";
+  if (webkit) {
+    await expect(frame.getByRole("link", { name: "여기" })).toHaveAttribute("href", link);
+    const popup = page.waitForEvent("popup");
+    await frame.getByRole("link", { name: "여기" }).click();
+    await popup;
+  } else {
+    await frame.getByRole("link", { name: "여기" }).click();
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { __opened: string[] }).__opened))
+      .toEqual([link]);
+  }
   await expect(page).toHaveURL(/\/mail\/email-att-push-1(\?|$)/);
   // The frame itself never navigated away from the mail, and runs nothing.
   await expect(frame.getByText("박서연 드림")).toBeVisible();
   const sandbox = await page.locator("iframe[title='메일 내용']").getAttribute("sandbox");
-  expect(sandbox).toBe("allow-same-origin");
+  expect(sandbox).toBe(webkit ? "allow-same-origin allow-popups" : "allow-same-origin");
   expect(await frame.locator("script").count()).toBe(0);
 });
 

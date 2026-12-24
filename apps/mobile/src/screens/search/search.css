@@ -33,7 +33,8 @@
 
 .search-field input:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 0;
+  /* Inside the field: the sheet's scroll edge would clip an outer ring. */
+  outline-offset: -2px;
 }
 
 .search-field input::-webkit-search-cancel-button {
@@ -44,7 +45,7 @@
   flex: none;
   min-height: 44px;
   padding: 0 4px;
-  color: var(--accent);
+  color: var(--accent-deep);
   font-size: var(--type-body);
   font-weight: 500;
 }
@@ -79,18 +80,12 @@
 
 .search-section__title {
   margin: 0;
-  color: var(--ink-dim);
-  font-size: var(--type-footnote);
-  line-height: var(--type-footnote-lh);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
 }
 
 .search-section__action {
   min-height: 44px;
   padding: 0 2px;
-  color: var(--accent);
+  color: var(--accent-deep);
   font-size: var(--type-subhead);
   font-weight: 500;
 }

@@ -52,8 +52,10 @@ import { LaneSwitcher } from "../../../components/mail/lane-switcher";
 import {
   accountChips,
   cycleLane,
+  groupsConversations,
   mailV3On,
   nextNonEmptyLane,
+  paneRowDensity,
 } from "../../../components/mail/mail-v3-model";
 import { MailSearchBar, SearchChipRow } from "../../../components/mail/search-bar";
 import { mailSearchHref, SEARCH_MAX_CHARS } from "../../../components/mail/search-model";
@@ -62,6 +64,7 @@ import {
   useEntryLane,
   useRowDensity,
 } from "../../../components/mail/use-mail-v3";
+import { MailTidyNotice } from "../../../components/mail-tidy-notice";
 import { PAGE_SHELL } from "../../../components/page-shell";
 import { useToast } from "../../../components/toast";
 import Button from "../../../components/ui/button";
@@ -74,6 +77,7 @@ import { apiFetch } from "../../../lib/api";
 import { askAssistant } from "../../../lib/assistant-ask";
 import { useAuth } from "../../../lib/auth";
 import { useT } from "../../../lib/i18n";
+import { peopleHomeOn } from "../../../lib/people-home-flag";
 import { joinToastParts, type SenderRef, unsubscribeToast } from "../../../lib/sender-unsubscribe";
 import { captureClientError } from "../../../lib/sentry";
 import { useKeyboardTriage } from "../../../lib/use-hotkeys";
@@ -178,7 +182,7 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
   const authUser = useAuth().user;
   // MAIL_V3 (redesign 2026-12): off unless the API says so (and MAIL_V2 is on).
   const v3 = mailV3On(authUser);
-  const density = useRowDensity();
+  const density = paneRowDensity(useRowDensity(), Boolean(pane));
   const [conversations, setConversations] = useConversations();
   const laneName = useLaneName();
   const [composeDraft, setComposeDraft] = useState<ComposeDraft | null>(null);
@@ -285,9 +289,11 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
   };
 
   // MAIL_V3 (F2 / MD-1): the first visit in this tab opens on the first lane with mail.
+  const allMail = peopleHomeOn(authUser);
   const setEntryLane = useCallback(
-    (entry: LiveTier) => setView((prev) => ({ ...prev, lane: entry })),
-    [setView],
+    // PEOPLE_HOME calls this screen "All mail", so it opens on all of it.
+    (entry: LiveTier) => setView((prev) => ({ ...prev, lane: allMail ? "ALL" : entry })),
+    [setView, allMail],
   );
   useEntryLane({
     enabled: v3,
@@ -508,6 +514,7 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
           searchRef={searchRef}
           counts={list.counts}
           tally={list.loading || list.failed ? null : viewTally(view, list.counts, list.total)}
+          tallyConversations={v3 && groupsConversations(view, conversations)}
           accounts={list.accounts}
           isDemo={isDemo}
           hasCandidates={emails.some((email) => (email.attachmentCandidateCount ?? 0) > 0)}
@@ -525,6 +532,7 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
                       onChange={runSearchOrLane}
                       disabled={filter === "threads"}
                       onDropMail={isDemo ? undefined : dropOnLane}
+                      wrap={Boolean(pane)}
                     />
                   ),
                   search: (
@@ -628,6 +636,8 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
           }
         />
 
+        <MailTidyNotice className={pane ? "mx-4" : ""} />
+
         <section aria-label={t("nav.mail")} aria-busy={list.loading}>
           {list.loading ? (
             <MailListLoading />
@@ -659,6 +669,7 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
                   time={time}
                   cursorId={pane?.selectedId ?? cursorId}
                   compact={Boolean(pane)}
+                  everyTag={allMail}
                   pickedIds={pickedIds}
                   v3={
                     v3

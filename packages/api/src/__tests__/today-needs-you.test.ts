@@ -30,7 +30,8 @@ vi.mock("../agentcore/action-target.js", () => ({
 }));
 
 const customerReplies = vi.fn<(userId: string, now: Date) => Promise<CustomerRepliesResponse>>();
-vi.mock("../mail/today-customer-replies.js", () => ({
+vi.mock("../mail/today-customer-replies.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../mail/today-customer-replies.js")>()),
   todayCustomerReplies: (userId: string, now: Date) => customerReplies(userId, now),
 }));
 
@@ -45,6 +46,7 @@ interface LaneQuery {
   scope: { kind: string; id?: string };
   hideHandled?: boolean;
   receivedSince?: Date;
+  leaveOut?: readonly string[];
   take: number;
 }
 const laneIds = new Map<string, string[]>();
@@ -88,8 +90,10 @@ interface EmailRow {
   receivedAt: Date;
   threadId: string | null;
   linkedInboxAccountId: string | null;
+  repliedAt?: Date | null;
 }
 const emails: EmailRow[] = [];
+const reminders: Array<{ description: string }> = [];
 interface PendingRow {
   id: string;
   userId: string;
@@ -112,6 +116,11 @@ const ownLabels: { primary: string | null; linked: Array<{ id: string; label: st
   linked: [],
 };
 let labelsFail = false;
+
+const endedMailIds = vi.hoisted(() =>
+  vi.fn(async (_userId: string, _since: Date, _now: Date) => [] as string[]),
+);
+vi.mock("../judge/today-ended-mail.js", () => ({ endedMailIds }));
 
 vi.mock("../db.js", () => {
   const prisma = {
@@ -162,6 +171,11 @@ vi.mock("../db.js", () => {
               where.sourceId.in.includes(row.sourceId) &&
               row.snoozedUntil > where.snoozedUntil.gt,
           ),
+      ),
+    },
+    reminder: {
+      findMany: vi.fn(async ({ where }: { where: { userId: string; status: string } }) =>
+        where.userId === "user-1" && where.status === "PENDING" ? reminders : [],
       ),
     },
     automationConfig: { findUnique: vi.fn(async () => null) },
@@ -528,6 +542,46 @@ describe("GET /api/today/needs-you — the list", () => {
     expect(items.get("account:linked-naver")).toMatchObject({ primaryAction: "checkAccount" });
   });
 
+  it("names the sender and lane of a mail row, and drops answered mail only under PEOPLE_HOME", async () => {
+    seedEverything();
+    emails.push(email({ id: "push-answered", needsReply: true, repliedAt: hoursAgo(1) }));
+    laneIds.set("PUSH", [...(laneIds.get("PUSH") ?? []), "push-answered"]);
+    laneReasons.set("quote-due", "asked for a quote");
+    const read = async () =>
+      new Map(((await get()).json() as NeedsYouResponse).items.map((i) => [i.id, i]));
+    const before = await read();
+    expect(before.has("pushMail:push-answered")).toBe(true);
+    // Closed, the answer is the one SHELL_V3 always gave: no new field on any row,
+    // no reminder read, nothing more selected.
+    const FIELDS =
+      "at href id inboxAccountId inboxLabel kind overdue primaryAction sourceId title why";
+    for (const row of before.values()) expect(Object.keys(row).sort().join(" ")).toBe(FIELDS);
+    const { prisma } = await import("../db.js");
+    expect(prisma.reminder.findMany).not.toHaveBeenCalled();
+    for (const [query] of vi.mocked(prisma.emailMessage.findMany).mock.calls) {
+      expect(query?.select?.repliedAt ?? false).toBe(false);
+    }
+    process.env.PEOPLE_HOME = "true";
+    try {
+      const after = await read();
+      expect(after.has("pushMail:push-answered")).toBe(false);
+      expect(after.has("pushMail:push-reply")).toBe(true);
+      expect(after.get("replyDeadline:quote-due")?.tier).toBe("PUSH");
+      expect(after.get("pushMail:push-reply")).toMatchObject({
+        from: "Someone <someone@example.com>",
+        tier: "PUSH",
+      });
+      // "Remind me later": gone until the reminder fires.
+      reminders.push({ description: "From: Someone\nOpen: /email/push-reply" });
+      expect((await read()).has("pushMail:push-reply")).toBe(false);
+      delete process.env.PEOPLE_HOME;
+      expect((await read()).has("pushMail:push-reply")).toBe(true);
+    } finally {
+      reminders.length = 0;
+      delete process.env.PEOPLE_HOME;
+    }
+  });
+
   it("never reads QUEUE, and reads PUSH / MEETING inside Today's window without handled mail", async () => {
     await get();
     const lanes = pageEmailIdsInLane.mock.calls.map(([query]) => query.lane).sort();
@@ -538,6 +592,13 @@ describe("GET /api/today/needs-you — the list", () => {
       const cutoff = query.receivedSince?.getTime() ?? 0;
       expect(Math.abs(NOW - 72 * 3_600_000 - cutoff)).toBeLessThan(60_000);
     }
+  });
+
+  it("leaves mail whose moment has passed out of the PUSH rows only", async () => {
+    endedMailIds.mockResolvedValueOnce(["old-code"]);
+    await get();
+    const leftOut = pageEmailIdsInLane.mock.calls.map(([query]) => [query.lane, query.leaveOut]);
+    expect(Object.fromEntries(leftOut)).toEqual({ PUSH: ["old-code"], MEETING: undefined });
   });
 
   it("narrows every source to one account with ?inbox=", async () => {

@@ -108,8 +108,10 @@ function notificationTag(id) {
 
 // Decision N1 (2026-11-08): a mail notification offers Reply and Later only
 // (Chrome / Windows show two actions reliably). Silent / Mute is gone. Any
-// other action id from a payload is dropped.
-const MAIL_ACTIONS = ["reply", "later"];
+// other action id from a payload is dropped. A mail with a live sign-in code
+// offers Copy code in Reply's place: a worker cannot write the clipboard, so it
+// opens the page that reads the code and copies it.
+const MAIL_ACTIONS = ["copy", "reply", "later"];
 const MAX_ACTIONS = 2;
 
 function mailActions(raw) {
@@ -185,6 +187,7 @@ self.addEventListener("push", (event) => {
         deliveryId: data.deliveryId || null,
         receiptUrl: data.receiptUrl || null,
         replyUrl: data.replyUrl || null,
+        copyUrl: data.copyUrl || null,
         laterUrl: data.laterUrl || null,
         laterToken: data.laterToken || null,
       },
@@ -239,14 +242,15 @@ async function remindLater(data, fallbackUrl) {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const data = event.notification.data || {};
-  const url = appPath(data.url) || "/chat";
+  // A code notification opens the code page on a plain tap too: some browsers
+  // show no action buttons.
+  const url = appPath(data.copyUrl) || appPath(data.url) || "/chat";
 
-  // An action button (Reply / Later) is "actioned" on the delivery lifecycle,
+  // An action button (Copy code / Reply / Later) is "actioned" on the delivery lifecycle,
   // a tap on the notification itself "clicked" (opened).
-  const receipt =
-    event.action === "later" || event.action === "reply"
-      ? sendPushReceipt(data, "actioned", event.action)
-      : sendPushReceipt(data, "clicked");
+  const receipt = MAIL_ACTIONS.includes(event.action)
+    ? sendPushReceipt(data, "actioned", event.action)
+    : sendPushReceipt(data, "clicked");
 
   if (event.action === "later") {
     event.waitUntil(Promise.all([receipt, remindLater(data, url)]));

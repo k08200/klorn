@@ -146,8 +146,7 @@ struct ChatSourcesRow: View {
         let ordered = sources.filter(\.cited) + sources.filter { !$0.cited }
         if !ordered.isEmpty {
             VStack(alignment: .leading, spacing: Theme.s1) {
-                Text(L("assistant.v2.sources.title")).font(Theme.Typo.captionStrong).foregroundStyle(Theme.todayInk3)
-                    .accessibilityAddTraits(.isHeader)
+                SectionLabel(title: L("assistant.v2.sources.title"), ink: Theme.todayInk3)
                 ForEach(ordered) { source in
                     Button { onOpen(source) } label: {
                         HStack(alignment: .firstTextBaseline, spacing: Theme.s1) {

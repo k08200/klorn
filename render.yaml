@@ -139,6 +139,12 @@ services:
       # Kill switch for the activity-driven mail pull (ships ON).
       - key: ACTIVITY_MAIL_SYNC_DISABLED
         sync: false
+      # Background kill switch (index.ts). Normally unset. Set to true in the
+      # dashboard while the Oracle VM is live (docs/deploy/oracle-cloud.md,
+      # step 9); declared so a blueprint sync cannot drop it and restart
+      # Render's schedulers beside the VM's.
+      - key: BACKGROUND_AGENTS_DISABLED
+        sync: false
       # Outlook via Microsoft Graph OAuth (Phase 3). Same CASA freeze: while
       # unset/false every /api/auth/outlook route 404s. Client credentials
       # come from the Azure app registration (set in the dashboard).

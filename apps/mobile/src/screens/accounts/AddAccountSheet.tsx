@@ -189,14 +189,12 @@ export function AddAccountSheet({
   }
 
   if (flow && imap) {
-    const beta = flow !== "IMAP" && BETA_PROVIDERS.has(flow as "NAVER" | "ICLOUD");
     return (
       <Sheet
         closeButton
         open={open}
         onClose={onClose}
         title={t(NAME_KEYS[flow])}
-        subtitle={beta ? t("accounts.status.beta") : undefined}
         footer={
           <>
             <button type="button" className="button button--quiet" onClick={() => setFlow(null)}>
@@ -296,11 +294,11 @@ export function AddAccountSheet({
       subtitle={t("accounts.add.lede")}
     >
       <section className="acc-group">
-        <h3 className="acc-group__title">{t("accounts.add.mail")}</h3>
+        <h3 className="section-label acc-group__title">{t("accounts.add.mail")}</h3>
         <ul className="acc-list card">{mailFlows.map(row)}</ul>
       </section>
       <section className="acc-group">
-        <h3 className="acc-group__title">{t("accounts.add.other")}</h3>
+        <h3 className="section-label acc-group__title">{t("accounts.add.other")}</h3>
         <ul className="acc-list card">{otherFlows.map(row)}</ul>
       </section>
       {errorNote}

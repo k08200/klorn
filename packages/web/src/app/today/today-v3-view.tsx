@@ -23,6 +23,7 @@
 import { useRouter } from "next/navigation";
 import { AiAllowanceBanner } from "../../components/ai-allowance-banner";
 import { AlertHealthBanner } from "../../components/alert-health-banner";
+import { MailTidyNotice } from "../../components/mail-tidy-notice";
 import { PAGE_SHELL } from "../../components/page-shell";
 import { TrialEndingBanner } from "../../components/trial-ending-banner";
 import EmptyState from "../../components/ui/empty-state";
@@ -84,7 +85,14 @@ export function TodayV3View() {
     );
   }
 
-  const needsYouBlock = <NeedsYou needsYou={needsYou} accountCount={accountCount} time={time} />;
+  const needsYouBlock = (
+    <NeedsYou
+      needsYou={needsYou}
+      accountCount={accountCount}
+      firstSync={accounts.accounts.some((account) => account.health === "syncing")}
+      time={time}
+    />
+  );
 
   if (phone) {
     return (
@@ -100,6 +108,7 @@ export function TodayV3View() {
   return (
     <div className={`${PAGE_SHELL} flex flex-col gap-6`}>
       <TodayV3Header time={time} needsYou={needsYou.data} />
+      <MailTidyNotice summary />
       <DueSoonGroup accounts={accounts.accounts} />
       <AlertHealthBanner place="today" />
       <AiAllowanceBanner />

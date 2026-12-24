@@ -136,6 +136,18 @@ export function isOngoing(event: CalendarEventWire, now: Date): boolean {
   return Date.parse(event.startTime) <= now.getTime() && Date.parse(event.endTime) > now.getTime();
 }
 
+// A host or a subdomain of one, matched on a dot: "evilzoom.us" is not Zoom.
+// Same list as the web's agenda-model.ts PROVIDERS, known services only.
+const MEETING_SERVICES: ReadonlyArray<{ host: string; name: string }> = [
+  { host: "meet.google.com", name: "Google Meet" },
+  { host: "zoom.us", name: "Zoom" },
+  { host: "zoom.com", name: "Zoom" },
+  { host: "teams.microsoft.com", name: "Microsoft Teams" },
+  { host: "teams.live.com", name: "Microsoft Teams" },
+  { host: "webex.com", name: "Webex" },
+  { host: "whereby.com", name: "Whereby" },
+];
+
 /** The video service a meeting link points at, for the event's subtitle. */
 export function meetingService(link: string | null | undefined): string | null {
   if (!link) return null;
@@ -145,12 +157,7 @@ export function meetingService(link: string | null | undefined): string | null {
   } catch {
     return null;
   }
-  if (host === "meet.google.com") return "Google Meet";
-  if (host.endsWith("zoom.us")) return "Zoom";
-  if (host.endsWith("teams.microsoft.com") || host.endsWith("teams.live.com"))
-    return "Microsoft Teams";
-  if (host.endsWith("webex.com")) return "Webex";
-  return null;
+  return MEETING_SERVICES.find((p) => host === p.host || host.endsWith(`.${p.host}`))?.name ?? null;
 }
 
 // ── Approvals ───────────────────────────────────────────────────────────────

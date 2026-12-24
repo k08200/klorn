@@ -284,7 +284,7 @@ function BillingContent({ embedded }: { embedded: boolean }) {
               grid, where the other spend numbers live. */}
           <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
-              <p className="text-role-caption font-medium uppercase tracking-[0.18em] text-ink-2">
+              <p className="text-role-caption font-semibold uppercase tracking-wider text-ink-3 [:lang(ko)_&]:tracking-wide">
                 {t("billing.currentPlan")}
               </p>
               <p className="mt-1 text-role-title text-ink">{status.planName}</p>

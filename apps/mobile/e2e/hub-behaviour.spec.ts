@@ -308,3 +308,10 @@ test("push priming asks once and explains that only PUSH rings", async ({ page }
   await page.getByRole("button", { name: "나중에" }).click();
   await expect(page.getByRole("dialog", { name: "꼭 필요할 때만 울려요" })).toHaveCount(0);
 });
+
+test("accounts: nothing offers the device calendar before it exists", async ({ page }) => {
+  await openApp(page, "/accounts");
+  await expect(page.getByRole("button", { name: /계정 추가/ })).toBeVisible();
+  await expect(page.getByText("기기 캘린더")).toHaveCount(0);
+  await expect(page.getByText("이 기기", { exact: true })).toHaveCount(0);
+});

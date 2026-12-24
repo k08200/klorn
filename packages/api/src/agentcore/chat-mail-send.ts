@@ -19,9 +19,13 @@ import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { featureOpenTo } from "../config.js";
 import { prisma } from "../db.js";
-import { upsertAttentionForPendingAction } from "../judge/attention-mirror.js";
+import {
+  bulkResolveAttentionForPendingActions,
+  upsertAttentionForPendingAction,
+} from "../judge/attention-mirror.js";
 import { findUserEmail, parseEmailIdArg } from "../mail/email-lookup.js";
 import { logDbFailure } from "../report-db-failure.js";
+import { SUPERSEDED_RESULT, supersededIds } from "./superseded-proposal.js";
 
 export const CHAT_MAIL_SEND_FLAGS = ["CHAT_MAIL_SEND_ENABLED"] as const;
 
@@ -152,6 +156,44 @@ export async function validateSendProposal(
   };
 }
 
+interface PendingSend {
+  id: string;
+  toolArgs: unknown;
+}
+
+/**
+ * The sends already waiting in this conversation, read before the turn adds its
+ * own, so two mails prepared together never replace each other. A failed read
+ * replaces nothing: the new draft matters more than closing the old one.
+ */
+async function waitingSends(userId: string, conversationId: string): Promise<PendingSend[]> {
+  try {
+    return await prisma.pendingAction.findMany({
+      where: { userId, conversationId, toolName: "send_email", status: "PENDING" },
+      select: { id: true, toolArgs: true },
+    });
+  } catch (err) {
+    logDbFailure("[CHAT] waiting sends read failed", err, { ids: { userId, conversationId } });
+    return [];
+  }
+}
+
+/** Take the replaced drafts off Approvals: only those this turn really closed. */
+async function resolveSuperseded(userId: string, ids: string[]): Promise<void> {
+  try {
+    const closed = await prisma.pendingAction.findMany({
+      where: { id: { in: ids }, userId, status: "REJECTED", result: SUPERSEDED_RESULT },
+      select: { id: true },
+    });
+    await bulkResolveAttentionForPendingActions(
+      closed.map((row) => row.id),
+      "REJECTED",
+    );
+  } catch (err) {
+    logDbFailure("[CHAT] replaced draft attention mirror failed", err, { ids: { userId } });
+  }
+}
+
 /**
  * Turn validated sends into PENDING PendingActions in this conversation.
  * PendingAction.messageId is unique, so each action gets its own SYSTEM-role
@@ -160,6 +202,12 @@ export async function validateSendProposal(
  * metadata.pendingActionIds. Each anchor + action pair commits atomically.
  * Returns the ids created, in order; one that fails to persist is logged and
  * left out.
+ *
+ * A draft replaces the waiting one for the same recipients and the same mail
+ * (superseded-proposal.ts), in the same transaction, so the old text can no
+ * longer be approved and sent as a second mail. The close claims the row on
+ * status PENDING like approve and reject do: an approval that got there first
+ * wins. No feedback is recorded, because the user did not turn the draft down.
  */
 export async function persistSendProposals(opts: {
   userId: string;
@@ -168,9 +216,11 @@ export async function persistSendProposals(opts: {
 }): Promise<string[]> {
   const { userId, conversationId, proposals } = opts;
   const ids: string[] = [];
+  const waiting = proposals.length > 0 ? await waitingSends(userId, conversationId) : [];
   for (const proposal of proposals) {
     try {
       const messageId = randomUUID();
+      const replaced = supersededIds(proposal.toolArgs, waiting);
       const [, action] = await prisma.$transaction([
         prisma.message.create({
           data: {
@@ -191,8 +241,17 @@ export async function persistSendProposals(opts: {
             reasoning: proposal.description,
           },
         }),
+        ...(replaced.length > 0
+          ? [
+              prisma.pendingAction.updateMany({
+                where: { id: { in: replaced }, userId, status: "PENDING" },
+                data: { status: "REJECTED", result: SUPERSEDED_RESULT },
+              }),
+            ]
+          : []),
       ]);
       ids.push(action.id);
+      if (replaced.length > 0) await resolveSuperseded(userId, replaced);
       // Approvals mirror (Assistant > Approvals); best-effort, the card in chat
       // already works without it.
       try {

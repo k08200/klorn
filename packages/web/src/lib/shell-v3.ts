@@ -195,29 +195,6 @@ export function accountName(inbox: Pick<InboxOption, "label" | "email" | "provid
   return inbox.label?.trim() || inbox.email || inbox.provider;
 }
 
-export interface AccountChipModel {
-  /** Connected mail accounts. */
-  count: number;
-  /** The first account that needs sign-in again, named; null when none. */
-  problem: string | null;
-  /** Up to five account names for the chip's stacked initials, primary first. */
-  names: string[];
-}
-
-/**
- * The sidebar's one-line account chip (shell-ia.md §3.3, D6): a count, and one
- * warning line only while an account needs the user. A status summary, never
- * a switcher (FD-2): it opens Settings → Accounts.
- */
-export function accountChipModel(inboxes: readonly InboxOption[]): AccountChipModel {
-  const problem = inboxes.find((inbox) => inbox.needsReconnect);
-  return {
-    count: inboxes.length,
-    problem: problem ? accountName(problem) : null,
-    names: inboxes.slice(0, 5).map(accountName),
-  };
-}
-
 export const ACCOUNTS_SETTINGS_HREF = "/settings/accounts";
 /**
  * Plan & usage (shell-ia.md §6.1). Linked through /billing, which forwards to

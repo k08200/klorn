@@ -22,8 +22,9 @@ import { useI18n } from "../../i18n/I18nProvider";
 import { useLayout } from "../../layout/LayoutContext";
 import { RAIL_WIDTH, SIDEBAR_WIDTH } from "../../layout/size-class";
 import { openExternal } from "../../platform/external";
+import { safeMeetingHref } from "../../platform/meeting-link";
 import { useLinkProps, useRouter } from "../../router/Router";
-import { LIVE_LANES, type Route } from "../../router/routes";
+import { type Route, VISIBLE_LANES } from "../../router/routes";
 import { Icon } from "../../ui/Icon";
 import { EmptyState, OfflineBanner, ProblemState, SkeletonRows } from "../../ui/StateView";
 import { useOnline } from "../../ui/useOnline";
@@ -124,7 +125,7 @@ function BriefCard({
   if (state.failed) return <BlockProblem state={state} />;
   return (
     <section className="brief" aria-labelledby="brief-h" aria-busy={items === null || undefined}>
-      <h2 id="brief-h" className="brief__title">
+      <h2 id="brief-h" className="section-label brief__title">
         {t("today.brief.title")}
       </h2>
       {items === null ? (
@@ -194,7 +195,7 @@ function LaneStrip({
       aria-label={t("today.lanes.label")}
       aria-busy={counts === null || undefined}
     >
-      {LIVE_LANES.map((lane) => {
+      {VISIBLE_LANES.map((lane) => {
         const count = counts?.[lane].total;
         return (
           <a
@@ -302,7 +303,8 @@ function NextEventCard({
   const sub = [event.sourceLabel ?? t("calendar.primary"), service ?? event.location]
     .filter(Boolean)
     .join(" · ");
-  const join = Boolean(event.meetingLink && service);
+  // Join only for a known service and a link safeMeetingHref lets through.
+  const joinHref = service ? safeMeetingHref(event.meetingLink) : null;
   return (
     <section className="next-event card" aria-label={t("today.next.label")}>
       <span className="next-event__tile">
@@ -315,11 +317,11 @@ function NextEventCard({
         <span className="next-event__title">{event.title}</span>
         {sub ? <span className="next-event__sub">{sub}</span> : null}
       </span>
-      {join ? (
+      {joinHref ? (
         <button
           type="button"
           className="button button--primary next-event__action"
-          onClick={() => void openExternal(event.meetingLink ?? "")}
+          onClick={() => void openExternal(joinHref)}
         >
           {t("today.next.join")}
         </button>
@@ -353,7 +355,7 @@ function ApprovalsSection({
   return (
     <section className="approvals" aria-labelledby="appr-h">
       <div className="approvals__head">
-        <h2 id="appr-h" className="approvals__title">
+        <h2 id="appr-h" className="section-label approvals__title">
           {t("today.approvals.title")}{" "}
           {count ? <span className="approvals__count">{count}</span> : null}
         </h2>

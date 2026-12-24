@@ -379,6 +379,44 @@ describe("recordSentMessage / syncSentMessages", () => {
     expect(state.providerReplyCalls).toEqual([]);
   });
 
+  it("sync rewrites nothing for a stored row whose thread, date and inbox are unchanged", async () => {
+    state.sentRows = [
+      {
+        gmailId: "g1",
+        threadId: "t1",
+        sentAt: new Date("2026-09-10T00:00:00.000Z"),
+        inbox: "primary",
+      },
+    ];
+    expect(await syncSentMessages("u1", NOW.getTime())).toBe(0);
+    expect(state.upserts).toHaveLength(0);
+    expect(state.classifyCalls).toEqual([]);
+    expect(state.providerReplyCalls).toEqual([]);
+  });
+
+  it("sync rewrites a stored row when its date, thread or inbox differs", async () => {
+    const stored = {
+      gmailId: "g1",
+      threadId: "t1",
+      sentAt: new Date("2026-09-10T00:00:00.000Z"),
+      inbox: "primary",
+    };
+    for (const changed of [
+      { sentAt: new Date("2026-09-09T00:00:00.000Z") },
+      { threadId: "t-other" },
+      { threadId: null },
+      { inbox: "linked-1" },
+    ]) {
+      resetSentSyncThrottleForTests();
+      state.upserts.length = 0;
+      state.sentRows = [{ ...stored, ...changed }];
+      expect(await syncSentMessages("u1", NOW.getTime())).toBe(1);
+      expect(state.upserts).toHaveLength(1);
+      // Still a known row: never labelled, never handed on as the user's own send.
+      expect(state.classifyCalls).toEqual([]);
+    }
+  });
+
   it("sync makes no classifier call when every row already exists", async () => {
     state.sentRows = [{ gmailId: "g1" }];
     await syncSentMessages("u1", NOW.getTime());

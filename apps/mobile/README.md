@@ -55,8 +55,9 @@ emulated with Chromium's display-feature override, so the real Viewport
 Segments API is exercised. Mock builds accept `?insets=top,right,bottom,left`
 to fake safe areas, `?scenario=` to pick a fixture set
 (`src/api/mock/transport.ts`; `sendReceipts` = the server's send receipts on),
-`?iap=ios|android` to fake a store offer on Plans (`src/platform/iap.ts`) and
-`?signup=closed` for invite-only sign-up. `@playwright/test` is pinned to the Chromium
+`?iap=ios|android` to fake a store offer on Plans (`src/platform/iap.ts`),
+`?signup=closed` for invite-only sign-up, `?content=en` for English sample mail
+(store screenshots only). `@playwright/test` is pinned to the Chromium
 revision preinstalled in our images — never run `playwright install` there.
 
 Every screenshot goes through `snap()` (`e2e/helpers.ts`), which waits on a
@@ -111,6 +112,33 @@ src/
 | compact | width < 600 | bottom tab bar (49 + home-indicator inset, translucent blur) |
 | medium | 600–840 | 76px navigation rail + list / detail |
 | expanded | > 840 | list + detail; 248px sidebar from 1024 (rail below — Fold unfolded is ~884), floating "Ask the assistant" |
+
+The sidebar is sidebar v2 (`layout/Sidebar.tsx`, `sidebar-parts.tsx`, pure rules in
+`sidebar-model.ts`; shell-ia.md §5.1, same rules as the web's shell-v3 sidebar):
+destinations with needs-you as Today's only number badge, a Me / Team switch for
+a member of an organization, MAIL LANES (PUSH · MEETING · QUEUE · INFO — never
+SILENT), TODAY's next three meetings (Join only for a safe link within 10 minutes,
+`platform/meeting-link.ts`), ACCOUNTS (status, never a switcher), and the profile
+foot with its menu. Below 1024 (rail, tab bar) there is no drawer: the rail ends
+in the account avatar, and Settings carries the same profile block and the team
+card + members.
+
+The tab bar and the rail follow the same badge rule (`layout/nav-items.ts`
+`tabCounts`): while `/me` says `shellV3`, needs-you on Today is the only number
+(and the app-icon number); otherwise Mail = PUSH and Assistant = approvals.
+Today's lane strip shows the four visible lanes (`VISIBLE_LANES`, never SILENT),
+and every Join button (Today, Calendar, sidebar) opens only what
+`safeMeetingHref` passes.
+
+**Tone — Klorn glass** (the redesigned klorn.ai, `packages/web/src/app/glass.css`):
+the tokens at the end of `tokens.css` (`--accent-deep`, `--ink-label`,
+`--glass-*`, `--shadow-glass`, `--glass-radius-control` 13 / `--glass-radius-card`
+20) are app-wide, not sidebar-only. Primary actions, selection, links and the
+tab bar take `--accent-deep`; grouped lists (`.card`) take the blue edge, radius
+20 and the soft blue shadow; section labels use the shared `.section-label`
+(sans semibold caps, light tracking — never monospace). The v2 tokens
+`tokens.test.ts` pins (`--accent`, `--radius-control` 10, `--radius-card` 16) are
+unchanged; `--accent` is left to focus rings.
 
 Two viewport segments side by side (vertical hinge) put one pane on each side
 of the fold; stacked segments (tabletop) put reading on top and the rest below.
@@ -167,6 +195,8 @@ tab → background the app.
 | `GET /api/email/subscriptions` · `POST /subscriptions/unsubscribe` | routes/email-subscriptions.ts | Subscriptions (dark unless BULK_UNSUBSCRIBE_ENABLED — the entry point hides on 404) |
 | `GET /api/calendar?start&end` · `GET /:id` · `POST /` · `POST /parse-event` | routes/calendar.ts | week agenda, event detail; **the only calendar write** (after the confirm card); "Describe it" prefill |
 | `GET /api/teams` · `GET /:id/availability` | routes/teams.ts | "Team free time" (403 TEAM_REQUIRED → hidden) |
+| `GET /api/orgs/current` · `GET /current/members` | routes/orgs.ts | sidebar v2 Me / Team switch, org card and members; Settings' team card on phones (only while `/me` says `teams`; 404 or a failed read → Me only) |
+| `GET /api/today/needs-you?lang=` | routes/today-needs-you.ts | the one number badge on the sidebar's Today row (only while `/me` says `shellV3`; never computed on the device) |
 | `GET` / `POST /api/chat/conversations` · `GET` / `POST /:id/messages` | routes/chat-conversations.ts | chat (resumes the latest thread; `context.emailId`; `eventDraft` → confirm card) |
 | `POST /api/chat/pending-actions/:id/approve` · `/reject` · `/snooze` | routes/chat-pending-actions.ts | Approvals (a send mints its ActionReceipt server-side) |
 | `GET /api/inbox/receipt/today` · `GET /api/briefing/status` | routes/receipt.ts, routes/briefing | Activity |
@@ -174,7 +204,7 @@ tab → background the app.
 | `GET /api/drive/google/accounts` · `POST /link` · `DELETE /accounts/:id` | routes/google-drive-link.ts | Google Drive source and account rows |
 | `GET /api/email?filter=attachments` · `GET /api/email/:id` | routes/email.ts | the "Mail attachments" source |
 | `POST /api/auth/google/{start,link-inbox,link-calendar}` · `POST /api/auth/outlook/link-inbox` (`?appScheme=ai.klorn.app`) · `POST /api/auth/link/complete` | routes/auth.ts, outlook-auth.ts, link-complete.ts | add Gmail / Outlook / calendar / Drive in the system browser, finished by the `link-complete` deep link |
-| `GET /api/{naver,icloud,generic}-imap/status` · `POST /connect` · `POST /disconnect` | routes/imap-connect.ts | Naver / iCloud / other IMAP (beta; 404 → hidden) |
+| `GET /api/{naver,icloud,generic}-imap/status` · `POST /connect` · `POST /disconnect` | routes/imap-connect.ts | Naver / iCloud / other IMAP (404 → hidden) |
 | `DELETE /api/auth/google` · `/google/linked-inboxes/:id` · `/outlook/linked-inboxes/:id` · `…/linked-calendars[/:id]` | routes/auth.ts, outlook-*.ts, caldav-calendar.ts | disconnect (behind a confirmation) |
 | `GET` / `PATCH /api/automations` | routes/automations.ts | notification toggles, quiet hours, notification language |
 | `DELETE /api/auth/account` | routes/auth.ts | account deletion (typed address; App Store 5.1.1(v)) |
@@ -246,8 +276,8 @@ tab → background the app.
   by name and content (drive: server `q`, which matches summaries while D4 is
   on; attachments: client-side), open = system browser (Google page, Klorn
   signed download link) or the mail. Upload: `<input type=file>` → Klorn Drive.
-- Accounts: Outlook, Naver and iCloud are marked beta; the device calendar row
-  explains it is coming and asks for no permission.
+- Accounts: only Outlook is marked beta; the device calendar row
+  is hidden until the feature exists (`VITE_DEVICE_CALENDAR=1` shows it).
 
 ### Push payload (what the server sends)
 

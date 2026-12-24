@@ -131,7 +131,7 @@ export class ChatDraftAlreadySaved extends Error {
   }
 }
 
-function isUniqueViolation(err: unknown): boolean {
+export function isUniqueViolation(err: unknown): boolean {
   return typeof err === "object" && err !== null && (err as { code?: unknown }).code === "P2002";
 }
 
@@ -355,7 +355,7 @@ const DRAFT_ID = /^[A-Za-z0-9_-]{8,64}$/;
  */
 const draftSavesInFlight = new Map<string, Promise<DraftSave>>();
 
-interface DraftSave {
+export interface DraftSave {
   event: CalendarEvent;
   duplicate: boolean;
 }
@@ -468,7 +468,7 @@ export async function saveDraftOnce(
 }
 
 /** POST /api/calendar named the id of an edit or delete card. */
-class DraftKindMismatch extends Error {
+export class DraftKindMismatch extends Error {
   constructor() {
     super("draftId names an edit or delete card");
   }
@@ -621,7 +621,7 @@ const DRAFT_STALE = {
   error: "This event changed after the card was made.",
   code: "DRAFT_STALE",
 } as const;
-const DRAFT_MISMATCH = { error: "draftId does not match this event" } as const;
+export const DRAFT_MISMATCH = { error: "draftId does not match this event" } as const;
 
 /**
  * Apply a stored change card through `write` (the route's own write): at
@@ -1045,6 +1045,7 @@ export async function calendarRoutes(app: FastifyInstance) {
           allDay: allDay === true,
         },
         fields,
+        { draftId, reminderMinutes },
       );
     }
 

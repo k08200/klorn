@@ -218,6 +218,10 @@ struct CalendarEventWriteV2Body: Encodable, Sendable, Equatable {
     let attendees: [CalendarAttendeeWire]
     let sendInvites: Bool
     let sourceEmailId: String?
+    /// A chat card's id (new events only): the API saves the card once.
+    var draftId: String? = nil
+    /// The card's reminder, minutes before the start (new events only).
+    var reminderMinutes: Int? = nil
 
     func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
@@ -232,11 +236,13 @@ struct CalendarEventWriteV2Body: Encodable, Sendable, Equatable {
         try c.encode(attendees, forKey: .attendees)
         try c.encode(sendInvites, forKey: .sendInvites)
         try c.encodeIfPresent(sourceEmailId, forKey: .sourceEmailId)
+        try c.encodeIfPresent(draftId, forKey: .draftId)
+        try c.encodeIfPresent(reminderMinutes, forKey: .reminderMinutes)
     }
 
     private enum CodingKeys: String, CodingKey {
         case title, startTime, endTime, allDay, location, description, calendarRef, timeZone
-        case attendees, sendInvites, sourceEmailId
+        case attendees, sendInvites, sourceEmailId, draftId, reminderMinutes
     }
 }
 

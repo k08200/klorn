@@ -224,7 +224,7 @@
   gap: 8px;
   height: 40px;
   padding: 0 4px 0 12px;
-  border-radius: var(--radius-control);
+  border-radius: var(--glass-radius-control);
   background: var(--surface-sunken);
 }
 
@@ -454,10 +454,6 @@
 
 .mail-day__title {
   margin: 8px 4px 0;
-  font-size: var(--type-subhead);
-  line-height: var(--type-subhead-lh);
-  font-weight: 600;
-  color: var(--ink-mid);
 }
 
 .mail-day__rows,
@@ -583,7 +579,7 @@
 }
 
 .mail-row[data-unread] .mail-row__dot {
-  background: var(--accent);
+  background: var(--accent-deep);
 }
 
 /* The empty select ring is a control: ≥3:1 against the row (WCAG 1.4.11). */
@@ -592,7 +588,7 @@
 }
 
 [data-checked] .mail-row__check {
-  color: var(--accent-ink);
+  color: var(--accent-deep-ink);
   stroke: var(--surface-card);
 }
 
@@ -738,7 +734,7 @@
   right: 6px;
   width: var(--touch);
   height: var(--touch);
-  border-radius: var(--radius-control);
+  border-radius: var(--glass-radius-control);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -787,7 +783,7 @@
   width: 7px;
   height: 7px;
   border-radius: 4px;
-  background: var(--accent);
+  background: var(--accent-deep);
 }
 
 .mail-card__from {
@@ -865,9 +861,9 @@ html[data-large-text] .mail-row__top {
   z-index: 15;
   width: 56px;
   height: 56px;
-  border-radius: var(--radius-card);
-  background: var(--accent);
-  color: var(--accent-ink);
+  border-radius: var(--glass-radius-card);
+  background: var(--accent-deep);
+  color: var(--accent-deep-ink);
   box-shadow: var(--fab-shadow);
   display: flex;
   align-items: center;
@@ -902,7 +898,7 @@ html[data-large-text] .mail-row__top {
 .mail-select-bar__cancel {
   min-height: var(--touch);
   padding: 0 8px;
-  color: var(--accent);
+  color: var(--accent-deep);
   font-size: calc(17 * var(--u));
 }
 
@@ -924,7 +920,7 @@ html[data-large-text] .mail-row__top {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
   padding: 6px;
-  border-radius: var(--radius-card);
+  border-radius: var(--glass-radius-card);
   background: var(--surface-card);
   border: 1px solid var(--line);
   box-shadow: var(--shadow-float);
@@ -944,7 +940,7 @@ html[data-large-text] .mail-row__top {
   align-items: center;
   justify-content: center;
   gap: 2px;
-  color: var(--accent);
+  color: var(--accent-deep);
   font-size: var(--type-footnote);
   font-weight: 600;
 }
@@ -967,7 +963,7 @@ html[data-large-text] .mail-row__top {
   padding: 0;
   min-width: 0;
   border: 1px solid var(--line);
-  border-radius: var(--radius-card);
+  border-radius: var(--glass-radius-card);
   overflow: hidden;
 }
 
@@ -1041,13 +1037,13 @@ html[data-large-text] .mail-row__top {
 }
 
 .lane-option__tag {
-  height: 18px;
+  min-height: 18px;
   padding: 0 7px;
   border-radius: 9px;
   background: var(--surface-control);
   color: var(--ink-soft);
   font-size: var(--type-caption);
-  line-height: 18px;
+  line-height: calc(18 * var(--u));
   font-weight: 600;
 }
 
@@ -1067,7 +1063,7 @@ html[data-large-text] .mail-row__top {
   width: 22px;
   height: 22px;
   margin: 0;
-  accent-color: var(--accent);
+  accent-color: var(--accent-deep);
 }
 
 .pin-toggle {
@@ -1115,7 +1111,7 @@ html[data-large-text] .mail-row__top {
   margin: 0;
   padding: 0;
   border: 1px solid var(--line);
-  border-radius: var(--radius-card);
+  border-radius: var(--glass-radius-card);
   overflow: hidden;
   background: var(--surface-card);
 }
@@ -1183,7 +1179,7 @@ html[data-large-text] .mail-row__top {
 
 .choice__check {
   flex: none;
-  color: var(--accent);
+  color: var(--accent-deep);
 }
 
 .choice__trail {
@@ -1200,7 +1196,7 @@ html[data-large-text] .mail-row__top {
   min-height: var(--touch);
   margin-top: 4px;
   padding: 10px 14px;
-  border-radius: var(--radius-card);
+  border-radius: var(--glass-radius-card);
   background: var(--accent-soft);
   color: var(--accent-soft-ink);
   font-size: var(--role-label);
@@ -1227,7 +1223,7 @@ html[data-large-text] .mail-row__top {
   width: 10px;
   height: 10px;
   border-radius: 5px;
-  background: var(--accent-ink);
+  background: var(--accent-deep-ink);
 }
 
 /* A mail dragged over a lane tab (drag.ts). */

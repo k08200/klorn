@@ -92,11 +92,14 @@ interface RawCall {
   values: unknown[];
 }
 
+/** The lane page's own statements; today-ended-mail.ts reads the facts apart from them. */
 function rawCalls(): RawCall[] {
-  return queryRaw.mock.calls.map(([sql]) => {
-    const { strings, values } = sql as { strings: string[]; values: unknown[] };
-    return { text: strings.join("?").replace(/\s+/g, " "), values };
-  });
+  return queryRaw.mock.calls
+    .map(([sql]) => {
+      const { strings, values } = sql as { strings: string[]; values: unknown[] };
+      return { text: strings.join("?").replace(/\s+/g, " "), values };
+    })
+    .filter(({ text }) => !text.includes(`JOIN "AttentionFacts"`));
 }
 
 /**
@@ -180,11 +183,84 @@ describe("GET /api/email?window=today", () => {
     await app.close();
   });
 
+  it("QUEUE reaches back 7 days and leaves out mail the aging sweep closed", async () => {
+    threadPage([], 0);
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "GET",
+      url: "/api/email?tier=QUEUE&threads=1&window=today",
+      headers: auth(),
+    });
+    expect(res.statusCode).toBe(200);
+    const [page] = rawCalls();
+    expect(page.text).toContain(`AND e."receivedAt" >= ?`);
+    const cutoff = page.values.find((value) => value instanceof Date) as Date;
+    expect(cutoff.toISOString()).toBe("2026-10-16T12:00:00.000Z");
+    // IS NOT TRUE: mail the judge has not reached (no item) stays in the block.
+    expect(page.text).toContain(
+      `(a."status" = 'RESOLVED' AND starts_with(a."resolvedReason", ?)) IS NOT TRUE`,
+    );
+    expect(page.values).toContain("aging:");
+    await app.close();
+  });
+
+  it.each([
+    "tier=QUEUE&threads=1",
+    "tier=PUSH&threads=1",
+    "tier=QUEUE",
+    "tier=PUSH",
+  ])("leaves out a promotion that is over, on Today only (%s)", async (query) => {
+    const facts = {
+      kind: "promotion",
+      addressedTo: "bulk",
+      transaction: null,
+      risk: [],
+      asks: [{ kind: "decide", object: "sale", due: "2026-10-22T00:00:00Z", evidence: "ends" }],
+    };
+    queryRaw.mockImplementation(async (sql: unknown) =>
+      (sql as { strings: string[] }).strings.join("?").includes(`JOIN "AttentionFacts"`)
+        ? [{ id: "ended-1", receivedAt: new Date("2026-10-21T00:00:00Z"), facts }]
+        : [],
+    );
+    const app = await buildApp();
+    const read = async (suffix: string) => {
+      queryRaw.mockClear();
+      const url = `/api/email?${query}${suffix}`;
+      expect((await app.inject({ method: "GET", url, headers: auth() })).statusCode).toBe(200);
+      expect(rawCalls().length).toBeGreaterThan(0);
+      return rawCalls();
+    };
+    for (const call of await read("&window=today")) {
+      expect(call.text).toContain(`AND e."id" <> ALL(?::text[])`);
+      expect(call.values).toContainEqual(["ended-1"]);
+    }
+    for (const call of await read("")) expect(call.text).not.toContain("<> ALL(");
+    await app.close();
+  });
+
+  it("only Today's QUEUE block leaves aged-out mail out", async () => {
+    for (const url of [
+      "/api/email?tier=PUSH&threads=1&window=today",
+      "/api/email?tier=QUEUE&threads=1",
+      "/api/email?tier=QUEUE",
+    ]) {
+      queryRaw.mockReset();
+      threadPage([], 0);
+      const app = await buildApp();
+      const res = await app.inject({ method: "GET", url, headers: auth() });
+      expect(res.statusCode).toBe(200);
+      expect(rawCalls().length).toBeGreaterThan(0);
+      for (const call of rawCalls()) expect(call.text).not.toContain("resolvedReason");
+      await app.close();
+    }
+  });
+
   it("leaves Mail's lane pages unchanged when absent (no received-time predicate)", async () => {
     for (const url of [
       "/api/email?tier=PUSH&threads=1",
       "/api/email?tier=PUSH",
       "/api/email?tier=MEETING&threads=1",
+      "/api/email?tier=QUEUE&threads=1",
       "/api/email?tier=ALL&threads=1",
     ]) {
       queryRaw.mockReset();

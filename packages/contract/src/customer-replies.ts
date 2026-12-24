@@ -22,6 +22,11 @@ export interface CustomerReplySource {
    * older payloads, where the source is unknown and must not be guessed.
    */
   linkedInboxAccountId?: string | null;
+  /**
+   * True when a reply written in another app cannot be seen (IMAP mailboxes),
+   * so the user may close the request themselves. Omitted otherwise.
+   */
+  canMarkDone?: boolean;
 }
 
 export interface CustomerReply extends CustomerReplySource {
@@ -58,4 +63,14 @@ export interface CustomerReplyDeadlineRequest {
 export interface CustomerReplyDeadlineResponse {
   emailId: string;
   dueAt: string;
+}
+
+/** PATCH /api/inbox/customer-replies/:emailId/done body: close, or reopen, a `canMarkDone` request. */
+export interface CustomerReplyDoneRequest {
+  done: boolean;
+}
+
+export interface CustomerReplyDoneResponse {
+  emailId: string;
+  done: boolean;
 }

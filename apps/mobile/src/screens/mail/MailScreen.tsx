@@ -217,7 +217,13 @@ function MailScreenBody({
   const firstPage = feed.data?.pages[0];
   const anyOffline = feed.isError && isApiError(feed.error) && feed.error.isOffline;
   const primary = inboxes.find((i) => i.kind === "primary") ?? null;
-  const senders = useMemo(() => sendableAccounts(inboxes), [inboxes]);
+  const googleConnected = me.data?.googleConnected;
+  const senders = useMemo(
+    () => sendableAccounts(inboxes, googleConnected),
+    [inboxes, googleConnected],
+  );
+  // The account a new mail starts from: the primary one when it can send.
+  const sender = senders[0] ?? primary;
 
   // Mail still being written on this device (compose-drafts.ts).
   useEffect(() => void loadDrafts(), []);
@@ -242,11 +248,11 @@ function MailScreenBody({
           body: d.body,
           cc: d.cc,
           bcc: d.bcc,
-          from: senders.find((a) => (a.id ?? null) === d.fromId) ?? primary,
+          from: senders.find((a) => (a.id ?? null) === d.fromId) ?? sender,
         };
   const composeNew = () => {
     const saved = getDraft(NEW_DRAFT_KEY);
-    openComposer(saved ? fromDraft(saved) : { kind: "new", to: "", from: primary });
+    openComposer(saved ? fromDraft(saved) : { kind: "new", to: "", from: sender });
   };
   // The long-press "New mail" action (app/QuickActionRelay.tsx), taken once
   // the accounts are known so the composer starts from the right sender.
@@ -270,14 +276,14 @@ function MailScreenBody({
     const { subject, body } = shared;
     const refs = shared.files ?? [];
     if (refs.length === 0 && !shared.skipped) {
-      openComposer({ kind: "new", to: "", subject, body, from: primary });
+      openComposer({ kind: "new", to: "", subject, body, from: sender });
       return;
     }
     void (async () => {
       // A share can arrive before Mail has probed compose v2; ask, don't guess.
       const v2 = await qc.fetchQuery(composeV2Query).catch(() => false);
       if (!v2) {
-        openComposer({ kind: "new", to: "", subject, body, from: primary });
+        openComposer({ kind: "new", to: "", subject, body, from: sender });
         mail.showNotice(t("mail.attach.shareOff"));
         return;
       }
@@ -287,7 +293,7 @@ function MailScreenBody({
         to: "",
         subject,
         body,
-        from: primary,
+        from: sender,
         ...(files.length > 0 ? { files } : {}),
         attachRefusal: refused,
       });
@@ -493,7 +499,7 @@ function MailScreenBody({
         from: f.from,
         original: f.original,
       }),
-    onMailto: (address: string) => openComposer({ kind: "new", to: address, from: primary }),
+    onMailto: (address: string) => openComposer({ kind: "new", to: address, from: sender }),
   };
 
   const detail =

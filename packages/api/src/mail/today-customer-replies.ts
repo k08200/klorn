@@ -11,10 +11,12 @@ import { isAutomatedSender } from "../judge/keyword-policy.js";
 import { Semaphore } from "../semaphore.js";
 import { localDateKey, localDayUtcRange, localMinuteOfDay } from "../time-zone.js";
 import { getUserTimeZone } from "../user-timezone.js";
-import { classifyCustomerRequest, QUOTE_SEARCH_TERMS } from "./customer-reply-deadline.js";
+import { classifyCustomerRequest, QUOTE_SHORT_SEARCH_TERMS } from "./customer-reply-deadline.js";
 import { extractEmailAddress, splitAddressList } from "./email-address.js";
 import { resolveMailClient } from "./gmail.js";
 import { deliversQuote, readQuoteMessage } from "./gmail-quote-delivery.js";
+import { isImapFamily } from "./providers/error-semantics.js";
+import { quoteBodyMailIds, quoteBodyMatch } from "./quote-body-scan.js";
 import { listSenderLabels } from "./sender-labels.js";
 import { reportSentError } from "./sent-errors.js";
 
@@ -43,27 +45,59 @@ interface Candidate {
    * thread cannot resurface in its place, but it is never shown before its day.
    */
   deferred: boolean;
+  /** When the user answered this mail through Klorn (reply-state.ts), if they did. */
+  repliedAt: Date | null;
 }
 
 interface Thread {
-  threadId: string;
+  /** Null for an IMAP mail: IMAP rows have no thread, so each is its own request. */
+  threadId: string | null;
   inboxId: string | null;
   candidates: Candidate[];
 }
 
 const PAGE_SIZE = 25;
+
+/**
+ * How far back Today looks for an unanswered customer request: mail received
+ * in the last 90 days. An unanswered request older than that is stale for a
+ * Today surface. Without a bound the shortlist matched quote words against the
+ * body of every mail the user had (production 2026-12-22: mean 1.1 s, max 15 s,
+ * holding a pooled connection); with it the (userId, receivedAt) index narrows
+ * the scan first.
+ */
+export const CUSTOMER_REPLY_WINDOW_DAYS = 90;
+const DAY_MS = 86_400_000;
 /** Upper bound on single-message quote proof reads per Gmail thread. */
 export const MAX_QUOTE_PROOFS_PER_THREAD = 3;
 
 // Rows naming a quote at all. Whether one is really a (dated or undated)
 // quote request is decided by classifyCustomerRequest, never by this shortlist.
-const quoteMatches = ["body", "snippet", "subject"].map((field) => ({
-  OR: QUOTE_SEARCH_TERMS.map((term) => ({
+// Bodies are matched apart from this query (quote-body-scan.ts).
+const quoteMatches = (["snippet", "subject"] as const).map((field) => ({
+  OR: QUOTE_SHORT_SEARCH_TERMS.map((term) => ({
     [field]: { contains: escapeLikePattern(term), mode: "insensitive" as const },
   })),
 }));
 
 const EXCLUDED_LABELS = ["SENT", "DRAFT", "SPAM", "TRASH"];
+
+/** Mail with an unsubscribe header is bulk mail, never a customer request. */
+const isBulkMail = (row: {
+  listUnsubscribeMailto: string | null;
+  listUnsubscribeUrl: string | null;
+}) => Boolean(row.listUnsubscribeMailto || row.listUnsubscribeUrl);
+
+/**
+ * The same rule as isBulkMail (null and "" both mean no header), for the page
+ * query: bulk mail is left out before the keyword match reads its body. In the
+ * largest mailbox that is 4 of 5 rows, and reading their bodies is what made
+ * the query slow.
+ */
+const NOT_BULK_MAIL = [
+  { OR: [{ listUnsubscribeMailto: null }, { listUnsubscribeMailto: "" }] },
+  { OR: [{ listUnsubscribeUrl: null }, { listUnsubscribeUrl: "" }] },
+];
 
 const address = (value: string) => extractEmailAddress(value).toLowerCase();
 const headers = (mail: gmail_v1.Schema$Message | undefined, name: string) =>
@@ -114,19 +148,35 @@ export function hasGmailCustomerReply(
   return !!context && messages.some((mail) => isCustomerReply(context, mail));
 }
 
-/** The connected Gmail mailboxes: null = the primary account, else a linked inbox id. */
-async function connectedGmailInboxes(userId: string) {
+/** The connected mailboxes Today can check: null = the primary Google account, else a linked id. */
+async function connectedInboxes(userId: string) {
   const [primary, linked] = await Promise.all([
     prisma.userToken.findFirst({ where: { userId, provider: "google" }, select: { id: true } }),
     prisma.linkedInboxAccount.findMany({
-      where: { userId, provider: "GOOGLE" },
-      select: { id: true },
+      where: { userId },
+      select: { id: true, provider: true },
     }),
   ]);
-  return [
-    ...(primary ? [{ linkedInboxAccountId: null }] : []),
-    ...linked.map(({ id }) => ({ linkedInboxAccountId: id })),
-  ];
+  return {
+    gmail: [
+      ...(primary ? [null] : []),
+      ...linked.filter(({ provider }) => provider === "GOOGLE").map(({ id }) => id),
+    ],
+    imap: linked.filter(({ provider }) => isImapFamily(provider)),
+  };
+}
+
+/** One request per Gmail thread; an IMAP mail has no thread and stands alone. */
+export function customerThreadKey(row: {
+  id: string;
+  linkedInboxAccountId: string | null;
+  threadId: string | null;
+}) {
+  return JSON.stringify(
+    row.threadId
+      ? [row.linkedInboxAccountId, row.threadId]
+      : [row.linkedInboxAccountId, null, row.id],
+  );
 }
 
 type SenderLabels = Awaited<ReturnType<typeof listSenderLabels>>;
@@ -150,14 +200,13 @@ const candidateSelect = {
   listUnsubscribeMailto: true,
   listUnsubscribeUrl: true,
   gmailQuoteManualDueAt: true,
+  repliedAt: true,
 } as const;
 
-async function listCustomerMail(userId: string, cursor?: string) {
-  const [inboxes, labels] = await Promise.all([
-    connectedGmailInboxes(userId),
-    listSenderLabels(userId),
-  ]);
-  if (!inboxes.length) return null;
+async function listCustomerMail(userId: string, now: Date, cursor?: string) {
+  const [inboxes, labels] = await Promise.all([connectedInboxes(userId), listSenderLabels(userId)]);
+  const { gmail, imap } = inboxes;
+  if (!gmail.length && !imap.length) return null;
   const byLabel = labelIndex(labels);
   const customerMatches = labels
     .filter((label) => label.category === "customer")
@@ -167,19 +216,28 @@ async function listCustomerMail(userId: string, cursor?: string) {
         mode: "insensitive" as const,
       },
     }));
+  const receivedSince = new Date(now.getTime() - CUSTOMER_REPLY_WINDOW_DAYS * DAY_MS);
+  const quoteIds = await quoteBodyMailIds(userId, receivedSince, NOT_BULK_MAIL);
+  const quoteBody = quoteIds ? { id: { in: quoteIds } } : quoteBodyMatch;
   const rows = await prisma.emailMessage.findMany({
     where: {
       userId,
-      threadId: { not: null },
+      receivedAt: { gte: receivedSince },
       gmailCustomerReplyVerifiedAt: null,
       NOT: { labels: { hasSome: EXCLUDED_LABELS } },
       AND: [
-        { OR: inboxes },
+        ...NOT_BULK_MAIL,
+        {
+          OR: [
+            ...gmail.map((id) => ({ linkedInboxAccountId: id, threadId: { not: null } })),
+            ...imap.map(({ id }) => ({ linkedInboxAccountId: id })),
+          ],
+        },
         {
           OR: [
             { category: "customer" },
             ...customerMatches,
-            { OR: quoteMatches, NOT: { labels: { has: "CATEGORY_PROMOTIONS" } } },
+            { OR: [quoteBody, ...quoteMatches], NOT: { labels: { has: "CATEGORY_PROMOTIONS" } } },
           ],
         },
       ],
@@ -219,15 +277,22 @@ interface RequestRow {
   listUnsubscribeUrl: string | null;
 }
 
+/** Words a mass mailing carries in its text. */
+const MASS_MAIL_TEXT = /unsubscribe|수신\s*거부|退订/i;
+
 /**
- * What an inbound Gmail row asks of the user, or null when it is not a
- * tracked request. Undated quote requests never come from promotions.
+ * What an inbound row asks of the user, or null when it is not a tracked
+ * request. Undated quote requests never come from promotions. An IMAP row (no
+ * thread) has no promotions label and often no stored unsubscribe header, so
+ * there the text itself must not offer to unsubscribe, unless the sender is a
+ * known customer.
  */
 function readRequest(row: RequestRow, byLabel: ReadonlyMap<string, string>, timeZone: string) {
-  if (!row.threadId || row.listUnsubscribeMailto || row.listUnsubscribeUrl) return null;
+  if (isBulkMail(row)) return null;
   if (row.labels.some((label) => EXCLUDED_LABELS.includes(label))) return null;
   const identity = replySender(row, byLabel);
   if (!identity) return null;
+  if (!row.threadId && identity.quoteOnly && MASS_MAIL_TEXT.test(row.body ?? "")) return null;
   const request = classifyCustomerRequest(
     row.body || row.snippet || row.subject,
     row.receivedAt,
@@ -267,7 +332,7 @@ function toCandidate(
   end: Date,
 ): Candidate | null {
   const read = readRequest(row, byLabel, timeZone);
-  if (!read || !row.threadId) return null;
+  if (!read) return null;
   const { identity, request, quote } = read;
   // A user-set deadline wins over the parsed one (or its absence) on quotes.
   const manual = quote ? row.gmailQuoteManualDueAt : null;
@@ -291,7 +356,7 @@ function toCandidate(
   }
   return {
     emailId: row.id,
-    threadKey: JSON.stringify([row.linkedInboxAccountId, row.threadId]),
+    threadKey: customerThreadKey(row),
     gmailId: row.gmailId,
     receivedAt: row.receivedAt,
     from: row.from,
@@ -301,6 +366,7 @@ function toCandidate(
     due,
     quote,
     deferred,
+    repliedAt: row.repliedAt,
   };
 }
 
@@ -317,7 +383,9 @@ function deferredOutsidePage(
   pageIds: readonly string[],
   end: Date,
 ) {
-  const targets = threads.filter(({ candidates }) => candidates.some(({ due }) => !due));
+  const targets = threads.filter(
+    ({ threadId, candidates }) => threadId !== null && candidates.some(({ due }) => !due),
+  );
   if (!targets.length) return Promise.resolve([]);
   return prisma.emailMessage.findMany({
     where: {
@@ -337,14 +405,14 @@ function deferredOutsidePage(
 }
 
 async function findThreads(userId: string, timeZone: string, now: Date, cursor?: string) {
-  const page = await listCustomerMail(userId, cursor);
+  const page = await listCustomerMail(userId, now, cursor);
   if (!page) return { threads: [], nextCursor: null };
   const { rows, byLabel } = page;
   const { lt: end } = localDayUtcRange(now, timeZone);
   const threads = new Map<string, Thread>();
   const add = (row: CandidateRow) => {
     const candidate = toCandidate(row, byLabel, timeZone, now, end);
-    if (!candidate || !row.threadId) return;
+    if (!candidate) return;
     const thread = threads.get(candidate.threadKey) ?? {
       threadId: row.threadId,
       inboxId: row.linkedInboxAccountId,
@@ -363,7 +431,7 @@ async function findThreads(userId: string, timeZone: string, now: Date, cursor?:
   );
   for (const row of outside) {
     // Only joins a thread already on this page; never adds a new one.
-    if (threads.has(JSON.stringify([row.linkedInboxAccountId, row.threadId]))) add(row);
+    if (threads.has(customerThreadKey(row))) add(row);
   }
   return {
     // A thread holding only scheduled quotes has nothing to show today and
@@ -505,6 +573,63 @@ async function checkThread(
 }
 
 /**
+ * Which IMAP mails the user already answered through Klorn. IMAP has no thread to
+ * read, so the evidence is Klorn's own record: the mail is marked replied AND a
+ * mail the user sent or approved went to that customer from the same mailbox
+ * afterwards. An unattended reply does not count, as in Gmail. A reply written in
+ * another app is not seen; the user closes that one (setCustomerReplyDone).
+ */
+async function repliedThroughKlorn(userId: string, threads: readonly Thread[]) {
+  const replied = threads
+    .filter(({ threadId }) => threadId === null)
+    .flatMap(({ inboxId, candidates }) => candidates.map((c) => ({ ...c, inboxId })))
+    .filter(({ repliedAt }) => repliedAt !== null);
+  if (!replied.length) return new Set<string>();
+  const sent = await prisma.sentMessage.findMany({
+    where: {
+      userId,
+      origin: { in: ["user", "approved"] },
+      OR: replied.map(({ inboxId, sender, receivedAt }) => ({
+        inbox: inboxId ?? "primary",
+        sentAt: { gte: receivedAt },
+        to: { contains: escapeLikePattern(sender), mode: "insensitive" as const },
+      })),
+    },
+    select: { inbox: true, to: true, sentAt: true },
+  });
+  return new Set(
+    replied
+      .filter(({ inboxId, sender, receivedAt }) =>
+        sent.some(
+          (mail) =>
+            mail.inbox === inboxId &&
+            mail.sentAt >= receivedAt &&
+            splitAddressList(mail.to).map(address).includes(sender),
+        ),
+      )
+      .map(({ emailId }) => emailId),
+  );
+}
+
+/**
+ * One IMAP request. A plain request closes on the user's reply. Whether that
+ * reply carried the quote is not recorded, so a quote request stays, marked
+ * unverified, until the user closes it.
+ */
+function checkImapMail(ordered: readonly Candidate[], replied: ReadonlySet<string>) {
+  return new Map<string, Outcome>(
+    ordered.map(({ emailId, quote }) => [
+      emailId,
+      {
+        answered: !quote && replied.has(emailId),
+        incomplete: false,
+        ...(quote && replied.has(emailId) ? { quoteStatus: "unverified" as const } : {}),
+      },
+    ]),
+  );
+}
+
+/**
  * Thread order: dated requests first, earliest due (newest mail on a tie, as
  * before); then undated quote requests, newest mail first.
  */
@@ -540,6 +665,12 @@ export async function todayCustomerReplies(
 ): Promise<CustomerRepliesResponse> {
   const timeZone = await getUserTimeZone(userId);
   const { threads, nextCursor } = await findThreads(userId, timeZone, now, cursor);
+  // Watched for a week after bulk mail left the page query (2026-12-19): pages
+  // now fill with real candidates, so one may read more threads than before. At
+  // most PAGE_SIZE, as before. A count only, no user or mail data.
+  const gmailReads = threads.filter(({ threadId }) => threadId !== null).length;
+  console.log(`[customer-replies] gmail thread reads=${gmailReads} max=${PAGE_SIZE}`);
+  const repliedImap = await repliedThroughKlorn(userId, threads);
   const concurrency = new Semaphore(5);
   const mailboxAuth = new Map<string | null, ReturnType<typeof resolveMailClient>>();
   // The default path keeps its two-argument call; the read-only path must not
@@ -550,11 +681,16 @@ export async function todayCustomerReplies(
       : resolveMailClient(userId, inboxId, { markUnusable: false });
   const checked = await concurrency.all(
     threads.map((thread) => async () => {
-      const auth = mailboxAuth.get(thread.inboxId) ?? resolveAuth(thread.inboxId);
-      mailboxAuth.set(thread.inboxId, auth);
-      const read = await readGmailThread(userId, thread.threadId, auth);
       const ordered = [...thread.candidates].sort(compareCandidates);
-      const outcomes = await checkThread(userId, thread, read, ordered);
+      let outcomes: Map<string, Outcome>;
+      if (thread.threadId === null) {
+        outcomes = checkImapMail(ordered, repliedImap);
+      } else {
+        const auth = mailboxAuth.get(thread.inboxId) ?? resolveAuth(thread.inboxId);
+        mailboxAuth.set(thread.inboxId, auth);
+        const read = await readGmailThread(userId, thread.threadId, auth);
+        outcomes = await checkThread(userId, thread, read, ordered);
+      }
       const answered = new Set(
         ordered
           .filter(({ emailId }) => outcomes.get(emailId)?.answered)
@@ -567,6 +703,7 @@ export async function todayCustomerReplies(
         incomplete: [...outcomes.values()].some(({ incomplete }) => incomplete),
         row,
         inboxId: thread.inboxId,
+        canMarkDone: thread.threadId === null,
         quoteStatus: row ? outcomes.get(row.emailId)?.quoteStatus : undefined,
         answered,
       };
@@ -581,7 +718,7 @@ export async function todayCustomerReplies(
   }
   const replies: CustomerReply[] = [];
   const undated: Array<{ item: CustomerUndatedQuote; receivedAt: Date }> = [];
-  for (const { row, inboxId, quoteStatus } of checked) {
+  for (const { row, inboxId, quoteStatus, canMarkDone } of checked) {
     // A thread whose chosen request is scheduled after today shows nothing yet,
     // not an older or newer request of the same thread.
     if (!row || row.deferred) continue;
@@ -597,6 +734,7 @@ export async function todayCustomerReplies(
         dueAt: due.dueAt,
         overdue: due.overdue,
         ...(quoteStatus ? { quoteStatus } : {}),
+        ...(canMarkDone ? { canMarkDone } : {}),
         // The mailbox the thread was read from; null is the primary account.
         linkedInboxAccountId: inboxId,
       });
@@ -610,6 +748,7 @@ export async function todayCustomerReplies(
         subject,
         reason,
         ...(quoteStatus ? { quoteStatus } : {}),
+        ...(canMarkDone ? { canMarkDone } : {}),
         linkedInboxAccountId: inboxId,
       },
       receivedAt: row.receivedAt,
@@ -629,11 +768,11 @@ export async function todayCustomerReplies(
 }
 
 /**
- * Sets the user's own deadline on one of their open inbound Gmail quote
+ * Sets the user's own deadline on one of their open inbound quote
  * requests. Returns false, without saying why, when the mail does not exist,
  * belongs to someone else, is no longer an open quote request from a still
- * connected Gmail mailbox, or changed underneath this call. Only
- * `gmailQuoteManualDueAt` is written; nothing is sent to Gmail.
+ * connected mailbox, or changed underneath this call. Only
+ * `gmailQuoteManualDueAt` is written; nothing is sent to the mail provider.
  */
 export async function setQuoteManualDeadline(
   userId: string,
@@ -644,7 +783,6 @@ export async function setQuoteManualDeadline(
     where: {
       id: emailId,
       userId,
-      threadId: { not: null },
       gmailCustomerReplyVerifiedAt: null,
       listUnsubscribeMailto: null,
       listUnsubscribeUrl: null,
@@ -654,19 +792,19 @@ export async function setQuoteManualDeadline(
   });
   if (!row) return false;
   const [inboxes, labels, timeZone] = await Promise.all([
-    connectedGmailInboxes(userId),
+    connectedInboxes(userId),
     listSenderLabels(userId),
     getUserTimeZone(userId),
   ]);
-  const connected = inboxes.some(
-    ({ linkedInboxAccountId }) => linkedInboxAccountId === row.linkedInboxAccountId,
-  );
-  if (!connected) return false;
+  const imap = inboxes.imap.find(({ id }) => id === row.linkedInboxAccountId);
+  // A Gmail request is tracked by its thread; an IMAP mail has none.
+  const gmail = row.threadId !== null && inboxes.gmail.includes(row.linkedInboxAccountId);
+  if (!imap && !gmail) return false;
   const read = readRequest(row, labelIndex(labels), timeZone);
   if (!read?.quote) return false;
   // Recheck ownership, mailbox and open state on the very row just read, and,
-  // in the same statement, that the row's Google mailbox is still connected
-  // (the primary Google token, or the same linked Google inbox).
+  // in the same statement, that the row's mailbox is still connected (the
+  // primary Google token, or the same linked inbox).
   const { count } = await prisma.emailMessage.updateMany({
     where: {
       id: row.id,
@@ -676,7 +814,7 @@ export async function setQuoteManualDeadline(
           ? { tokens: { some: { provider: "google" } } }
           : {
               linkedInboxAccounts: {
-                some: { id: row.linkedInboxAccountId, provider: "GOOGLE" },
+                some: { id: row.linkedInboxAccountId, provider: imap?.provider ?? "GOOGLE" },
               },
             },
       linkedInboxAccountId: row.linkedInboxAccountId,
@@ -689,6 +827,26 @@ export async function setQuoteManualDeadline(
       NOT: { labels: { hasSome: EXCLUDED_LABELS } },
     },
     data: { gmailQuoteManualDueAt: dueAt },
+  });
+  return count === 1;
+}
+
+/**
+ * The user says they answered this IMAP mail in another app (or takes that
+ * back). Gmail requests are refused: their thread proves the answer. Returns
+ * false when the mail does not exist, belongs to someone else, or is not in a
+ * connected IMAP mailbox. Nothing is sent to the mail provider.
+ */
+export async function setCustomerReplyDone(
+  userId: string,
+  emailId: string,
+  done: boolean,
+): Promise<boolean> {
+  const { imap } = await connectedInboxes(userId);
+  if (!imap.length) return false;
+  const { count } = await prisma.emailMessage.updateMany({
+    where: { id: emailId, userId, linkedInboxAccountId: { in: imap.map(({ id }) => id) } },
+    data: { gmailCustomerReplyVerifiedAt: done ? new Date() : null },
   });
   return count === 1;
 }

@@ -31,13 +31,16 @@ import type {
   LaneOverrideByEmailResponse,
   LaneOverrideUndoResponse,
   LiveTier,
+  NeedsYouResponse,
+  OrgMembersResponse,
+  OrgViewResponse,
   RecipientsResponse,
   SendEmailRequest,
   TeamAvailabilityResponse,
   TeamsListResponse,
 } from "@klorn/contract";
 import { NATIVE_OAUTH_SCHEME } from "../config";
-import type { ApiClient, RequestOptions } from "./client";
+import { type ApiClient, ApiError, type RequestOptions } from "./client";
 import type {
   ApproveActionResponse,
   AttachmentMailWire,
@@ -175,8 +178,14 @@ export function endpoints(api: ApiClient) {
           o,
         ),
       /** routes/email.ts GET /:id */
-      detail: (id: string, o?: RequestOptions) =>
-        api.get<EmailDetailWire>(`/api/email/${encodeURIComponent(id)}`, o),
+      detail: async (id: string, o?: RequestOptions) => {
+        const path = `/api/email/${encodeURIComponent(id)}`;
+        const mail = await api.get<EmailDetailWire | { error: string }>(path, o);
+        // A mail that is gone is answered 200 { error }, not 404.
+        if (!("id" in mail) && "error" in mail)
+          throw new ApiError("http", 404, `HTTP 404: ${path}`, mail.error);
+        return mail;
+      },
       /** routes/email.ts GET /inboxes — the connected accounts ("inboxes"). */
       inboxes: (o?: RequestOptions) => api.get<InboxesResponse>("/api/email/inboxes", o),
       /**
@@ -487,6 +496,25 @@ export function endpoints(api: ApiClient) {
           })}`,
           o,
         ),
+    },
+    /**
+     * routes/orgs.ts — Klorn Teams v1, every route 404 while TEAMS_ENABLED is
+     * off for this user (`user.teams`). Neither read carries a member's mail
+     * or calendar: names, roles and whether each shares free/busy.
+     */
+    orgs: {
+      /** GET /current — `{ org: null }` outside an organization. */
+      current: (o?: RequestOptions) => api.get<OrgViewResponse>("/api/orgs/current", o),
+      /** GET /current/members */
+      members: (o?: RequestOptions) => api.get<OrgMembersResponse>("/api/orgs/current/members", o),
+    },
+    today: {
+      /**
+       * routes/today-needs-you.ts GET /needs-you — the app's one number badge
+       * (`needsYouCount`); 404 while SHELL_V3 is off for this user (`user.shellV3`).
+       */
+      needsYou: (lang: string, o?: RequestOptions) =>
+        api.get<NeedsYouResponse>(`/api/today/needs-you${query({ lang })}`, o),
     },
     /** routes/drive.ts, klorn-drive.ts, google-drive-link.ts — all 404 while their flags are off. */
     files: {

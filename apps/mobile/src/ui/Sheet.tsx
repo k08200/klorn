@@ -27,6 +27,7 @@ import {
 import { createPortal } from "react-dom";
 import { useI18n } from "../i18n/I18nProvider";
 import { useLayout } from "../layout/LayoutContext";
+import { useKeyboardInset } from "../platform/keyboard";
 import { useRouter } from "../router/Router";
 import { Icon } from "./Icon";
 import "./sheet.css";
@@ -60,7 +61,7 @@ export interface SheetProps {
   className?: string;
   /** "full" on compact: the composer — fills the screen above the keyboard. */
   size?: "auto" | "full";
-  /** Extra CSS variables on the sheet root (e.g. --kb-inset). */
+  /** Extra CSS variables on the sheet root. */
   style?: CSSProperties;
   /** "side": a full-height sheet at the trailing edge on medium / expanded. */
   variant?: "auto" | "side";
@@ -149,6 +150,11 @@ function SheetBody({
     root?.setAttribute("aria-hidden", "true");
     const focusFirst = () => {
       const panel = panelRef.current;
+      // On a slow device this frame can land after the user has tapped a field:
+      // moving focus then would put the rest of their typing in the wrong one.
+      if (panel && document.activeElement !== panel && panel.contains(document.activeElement)) {
+        return;
+      }
       const target =
         initialFocus?.() ??
         panel?.querySelector<HTMLElement>("[data-autofocus]") ??
@@ -231,8 +237,11 @@ function SheetBody({
     [onClose],
   );
 
+  // On iPhone the keyboard covers a fixed layer instead of shrinking it.
+  const keyboard = useKeyboardInset();
   const style = {
     ...extraStyle,
+    "--kb-inset": `${keyboard}px`,
     "--sheet-drag": `${drag}px`,
     "--sheet-width": `${width}px`,
   } as CSSProperties;

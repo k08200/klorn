@@ -147,10 +147,10 @@ function ToastItem({
       onBlur={onResume}
       className={`pointer-events-auto flex items-start gap-3 px-4 py-3 rounded-control text-role-label shadow-menu animate-slide-up ${
         toast.type === "success"
-          ? "bg-green-700 text-white"
+          ? "border border-state-ok-line bg-state-ok-bg text-state-ok-ink"
           : toast.type === "error"
             ? "bg-danger-solid text-danger-solid-ink"
-            : "bg-surface-elevated text-ink border border-line"
+            : "border border-hairline-control bg-surface-elevated text-ink"
       }`}
     >
       <span className="min-w-0 flex-1">{toast.message}</span>

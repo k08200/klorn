@@ -5,9 +5,8 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
-import LanePreview from "../../components/auth/lane-preview";
 import ProviderButtons from "../../components/auth/provider-buttons";
-import AuthScreen, { BrandHeadline } from "../../components/auth-screen";
+import AuthScreen from "../../components/auth-screen";
 import InAppBrowserNotice from "../../components/in-app-browser-notice";
 import { useToast } from "../../components/toast";
 import Button from "../../components/ui/button";
@@ -255,7 +254,7 @@ function LoginForm() {
   };
 
   return (
-    <AuthScreen title={<BrandHeadline />} description={t("auth.subline")} preview={<LanePreview />}>
+    <AuthScreen title={mode === "login" ? t("auth.formTitleLogin") : t("auth.formTitleRegister")}>
       {nextPath !== "/inbox" && (
         <p className="mb-6 rounded-control border border-notice-border bg-notice-bg px-3.5 py-2.5 text-role-label text-notice-ink">
           {t("auth.signInToContinue", { destination: returnDestinationLabel(nextPath, t) })}
@@ -288,10 +287,6 @@ function LoginForm() {
           <p className="text-center text-role-caption text-ink-mid">{t("auth.alreadyApproved")}</p>
         </div>
       )}
-
-      <h2 className="mb-4 text-role-head text-ink">
-        {mode === "login" ? t("auth.formTitleLogin") : t("auth.formTitleRegister")}
-      </h2>
 
       <LegalConsent />
 

@@ -101,14 +101,19 @@ export function accountOf(
 /**
  * The accounts a NEW mail can leave from (POST /api/email/send
  * `linkedInboxAccountId`): connected and not waiting for a reconnect, primary
- * first. Generic IMAP has no SMTP endpoint on the server, so it never sends;
+ * first. The server lists a primary row even when no Gmail is connected
+ * (/me `googleConnected: false`); that row can't send. Generic IMAP has no SMTP endpoint on the server, so it never sends;
  * Naver / iCloud send only while the server's IMAP send is on — the route then
  * answers 501 and the confirm sheet asks for another account. A reply always
  * leaves from the mail's own account (the server reads it from the row).
  */
-export function sendableAccounts(inboxes: readonly InboxOption[]): InboxOption[] {
+export function sendableAccounts(
+  inboxes: readonly InboxOption[],
+  googleConnected?: boolean,
+): InboxOption[] {
   return inboxes
     .filter((inbox) => !inbox.needsReconnect && inbox.provider !== "IMAP")
+    .filter((inbox) => inbox.kind === "linked" || googleConnected !== false)
     .sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "primary" ? -1 : 1));
 }
 
@@ -141,6 +146,9 @@ export function mailWriteBlocked(user: { entitled?: boolean } | null | undefined
   return user?.entitled === false;
 }
 
+/** The server names the missing connection in words only ("Gmail not connected."). */
+const NOT_CONNECTED = /not connected|reconnect/i;
+
 /** What the confirm sheet says when a send did not complete; `unknown` forbids a blind retry. */
 export function sendFailure(
   err: unknown,
@@ -149,6 +157,22 @@ export function sendFailure(
   const status = isApiError(err) ? err.status : null;
   // 502 = the provider could not say whether it went out.
   if (status === 502) return { unknown: true, message: "reader.send.unknown" };
+  // The request left the phone but no answer came back: it may have gone out,
+  // so never say "nothing was sent" unless the phone itself has no network.
+  if (isApiError(err) && err.isOffline && (err.kind === "timeout" || navigator.onLine === true)) {
+    return { unknown: true, message: "reader.send.unknown" };
+  }
+  // A reply always leaves from the mail's own account: there is none to pick.
+  if (mail.kind === "reply" && status === 501) {
+    return { unknown: false, message: "reader.send.replyUnsupported" };
+  }
+  if (
+    isApiError(err) &&
+    (status === 409 || status === 400) &&
+    NOT_CONNECTED.test(err.serverMessage ?? "")
+  ) {
+    return { unknown: false, message: "reader.send.notConnected" };
+  }
   const message: MessageKey =
     isApiError(err) && err.isOffline
       ? "reader.send.offline"

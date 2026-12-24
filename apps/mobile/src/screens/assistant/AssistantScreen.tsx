@@ -138,7 +138,7 @@ function Activity({ zone }: { zone: string }) {
       ) : null}
       {summary.totalSeen > 0 ? (
         <section className="activity-summary card" aria-label={t("assistant.activity.summary")}>
-          {summary.narrative ? <p className="activity-summary__text">{summary.narrative}</p> : null}
+          {/* The server's `narrative` is English only and repeats these counts. */}
           <dl className="activity-summary__stats">
             <div>
               <dt>{t("assistant.activity.stat.seen")}</dt>
@@ -164,7 +164,7 @@ function Activity({ zone }: { zone: string }) {
             className="activity-group"
             aria-label={t(PART_KEYS[group.part])}
           >
-            <h2 className="activity-group__title">
+            <h2 className="section-label activity-group__title">
               {t(PART_KEYS[group.part])}
               <span>{tn("assistant.activity.count", group.entries.length)}</span>
             </h2>

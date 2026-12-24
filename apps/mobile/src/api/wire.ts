@@ -25,6 +25,16 @@ export interface MeUser {
   files?: boolean;
   /** Server flag (TEAM_MODE_ENABLED): /api/teams answers; else 403 TEAM_REQUIRED. */
   teamMode?: boolean;
+  /**
+   * Server flag (TEAMS_ENABLED, cohort-aware): the /api/orgs routes answer
+   * this user; else they 404. The sidebar's Me / Team switch needs it.
+   */
+  teams?: boolean;
+  /**
+   * Server flag (SHELL_V3 on UNIFIED_HOME, cohort-aware): GET
+   * /api/today/needs-you answers this user — the app's one number badge.
+   */
+  shellV3?: boolean;
 }
 
 /** POST /api/auth/login (200) and /register (201). */

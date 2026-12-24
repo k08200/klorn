@@ -5,7 +5,7 @@
  * while a mail is open. A stylesheet that slips below it fails here.
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const SRC = join(__dirname, "..");
@@ -19,7 +19,10 @@ const TAB_SIZED = new Set([
 ]);
 
 /** Text that is artwork: aria-hidden glyphs whose words are said beside them. */
-const ARTWORK = new Set(["screens/files/files.css .file-tile"]);
+const ARTWORK = new Set([
+  "screens/files/files.css .file-tile",
+  "ui/provider-mark.css .provider-mark",
+]);
 
 function cssFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -37,7 +40,8 @@ interface Decl {
 /** Each `font-size` with the first selector of its rule, comments stripped. */
 function fontSizes(path: string): Decl[] {
   const css = readFileSync(path, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-  const file = relative(SRC, path);
+  // POSIX separators on every OS, so the allow-lists match on Windows too.
+  const file = relative(SRC, path).split(sep).join("/");
   const out: Decl[] = [];
   const rule = /([^{}]+)\{([^{}]*)\}/g;
   for (let m = rule.exec(css); m; m = rule.exec(css)) {

@@ -41,11 +41,26 @@ test("a lane cell opens Mail filtered to that lane", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openApp(page, "/today");
   await settle(page);
+  // Four lanes: SILENT is recorded, never rendered (VISIBLE_LANES).
+  await expect(page.locator(".lanes__cell")).toHaveCount(4);
+  await expect(page.locator(".lanes__cell", { hasText: "SILENT" })).toHaveCount(0);
   await page.getByRole("link", { name: "QUEUE 14통" }).click();
   await expect(page).toHaveURL(/\/mail\?lane=QUEUE$/);
 });
 
-test("email sign-up from Welcome creates the account and lands on Today", async ({ page }) => {
+test("shell v3: needs-you on Home is the tab bar's only number", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openApp(page, "/today");
+  await settle(page);
+  const badges = page.locator(".tabbar .tab-badge");
+  await expect(badges).toHaveCount(1);
+  await expect(page.locator('.tabbar__item[href="/today"] .tab-badge')).toHaveAttribute(
+    "data-kind",
+    "needs-you",
+  );
+});
+
+test("email sign-up from Welcome creates the account and lands on Home", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openApp(page, "/today", { scenario: "signedOut" });
   await page.getByRole("button", { name: "이메일로 계속하기" }).click();
@@ -62,7 +77,7 @@ test("email sign-up from Welcome creates the account and lands on Today", async 
   await expect(page.getByRole("alert")).toHaveText("이미 가입된 주소예요. 로그인해 주세요.");
   await page.getByLabel("이메일").fill("haeun@new.example");
   await page.getByRole("button", { name: "가입하기" }).click();
-  await expect(page.getByRole("heading", { name: "오늘", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "홈", level: 1 })).toBeVisible();
 });
 
 test("while sign-up is invite-only, Welcome says so and shows the server's refusal", async ({
@@ -85,10 +100,10 @@ test("while sign-up is invite-only, Welcome says so and shows the server's refus
   // An approved address registers.
   await page.getByLabel("이메일").fill("haeun@approved.example");
   await page.getByRole("button", { name: "가입하기" }).click();
-  await expect(page.getByRole("heading", { name: "오늘", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "홈", level: 1 })).toBeVisible();
 });
 
-test("email sign-in from Welcome lands on Today", async ({ page }) => {
+test("email sign-in from Welcome lands on Home", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openApp(page, "/today", { scenario: "signedOut" });
   await page.getByRole("button", { name: "이메일로 계속하기" }).click();
@@ -98,5 +113,5 @@ test("email sign-in from Welcome lands on Today", async ({ page }) => {
   await expect(page.getByRole("alert")).toHaveText("이메일 또는 비밀번호가 맞지 않아요.");
   await page.getByLabel("비밀번호").fill("correct-horse");
   await page.getByRole("button", { name: "로그인" }).click();
-  await expect(page.getByRole("heading", { name: "오늘", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "홈", level: 1 })).toBeVisible();
 });

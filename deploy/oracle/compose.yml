@@ -1,7 +1,7 @@
 # Klorn's production API on an Oracle Cloud Always Free VM.
 # Guide: docs/deploy/oracle-cloud.md. Installed to /opt/klorn by bootstrap.sh.
 #
-# Two containers: the API image CI builds for arm64 on every push to main
+# Two containers: the API image CI builds for arm64 and amd64 on every push to main
 # (.github/workflows/deploy-api-oracle.yml), and Caddy in front of it for TLS.
 # The database stays on Supabase; nothing here keeps state the API needs, so
 # a lost VM is rebuilt from bootstrap.sh plus a copy of .env.
@@ -12,6 +12,10 @@
 #             values below. update.sh rewrites API_IMAGE_TAG; rolling back is
 #             one edit of this file (docs/deploy/oracle-cloud.md, Operations).
 #   api.env   the API's own environment (secrets), passed into the container.
+#
+# A third, api.soak.env, exists only while the VM is being tested next to the
+# live Render service: it turns the background schedulers off and caps the
+# database connections. Deleting it is what makes this VM live (step 9).
 
 name: klorn
 
@@ -19,9 +23,12 @@ services:
   api:
     image: ghcr.io/k08200/klorn-api:${API_IMAGE_TAG:?set API_IMAGE_TAG in .env (update.sh does it)}
     restart: unless-stopped
-    # Every production setting lives in api.env (copied from api.env.example,
-    # then filled in from the Render dashboard). Nothing secret is in this file.
-    env_file: api.env
+    # Every production setting lives in api.env (written by import-env.py from
+    # Render's own values). Nothing secret is in this file. The later file wins.
+    env_file:
+      - path: api.env
+      - path: api.soak.env
+        required: false
     environment:
       NODE_ENV: production
       PORT: "3001"

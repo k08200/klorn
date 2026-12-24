@@ -1,21 +1,35 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useAuth } from "../lib/auth";
 import { homePath, landingStep, TODAY_HOME, takeLegacyLanding } from "../lib/home";
 import { useT } from "../lib/i18n";
 import { isFullScreenReader } from "../lib/mail-routes";
+import { peopleHomeOn } from "../lib/people-home-flag";
 import { shellV3On } from "../lib/shell-v3";
 import AssistantDock from "./assistant-dock";
 import BottomTabs from "./bottom-tabs";
 import IosInstallHint from "./ios-install-hint";
 import NavRail from "./nav-rail";
 import PhoneHeaderActions from "./phone-header-actions";
+import PushOnboardingBanner from "./push-onboarding-banner";
 import ShellSkeleton from "./shell-skeleton";
 import ShellV3 from "./shell-v3/shell-v3";
 import Sidebar from "./sidebar";
 import TimeZonePrompt from "./time-zone-prompt";
+
+function PeopleShellLoading() {
+  const { t } = useT();
+  return <ShellSkeleton label={t("common.loading")} />;
+}
+
+// PEOPLE_HOME: its own chunk and stylesheet, never loaded while the flag is off.
+const PeopleShell = dynamic(() => import("./people-home/people-shell"), {
+  ssr: false,
+  loading: PeopleShellLoading,
+});
 
 const NO_SIDEBAR_ROUTES = [
   "/",
@@ -38,6 +52,7 @@ const APP_SHELL_ROUTES = [
   "/briefing",
   "/calendar",
   "/chat",
+  "/code",
   "/email",
   "/files",
   "/graph",
@@ -110,6 +125,7 @@ function currentSectionLabelKey(pathname: string, unified: boolean): string {
     return unified ? "nav.v2.approvals" : "nav.decisionQueue";
   }
   if (pathname === "/graph" || pathname.startsWith("/graph/")) return "nav.graph";
+  if (pathname === "/code") return "codeCopy.title";
   if (pathname === "/email" || pathname.startsWith("/email/")) return "nav.mail";
   if (pathname === "/calendar" || pathname.startsWith("/calendar/")) return "nav.calendar";
   if (pathname === "/files" || pathname.startsWith("/files/")) return "nav.files";
@@ -163,6 +179,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     return <>{children}</>;
   }
 
+  // PEOPLE_HOME (on top of SHELL_V3): the people-first home and its frame.
+  if (peopleHomeOn(user)) {
+    return <PeopleShell sectionLabel={sectionLabel}>{withTimeZonePrompt(children)}</PeopleShell>;
+  }
   // SHELL_V3 (shell-ia.md §3, §5.1): Today · Mail · Calendar, the Assistant
   // as a right panel, the bell's For you / Activity. Off: everything below,
   // unchanged.
@@ -171,7 +191,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-surface-panel text-ink">
+    <div className="glass-workspace flex h-dvh overflow-hidden bg-surface-panel text-ink">
       {/* The skip link is rendered once for every route by the root layout
           (components/skip-link.tsx); it jumps past the sidebar to #main. */}
       {/* Device classes: bottom tabs below 600px, the rail from 600px, the
@@ -182,32 +202,37 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         {/* Phone header (below 600px) — pt-safe respects iPhone notch in PWA.
             The bottom tab bar, plus the bell and the account avatar here, are
             the whole phone nav. */}
-        {!phoneReader && (
-          <div
-            data-testid="phone-header"
-            className="relative z-10 rail:hidden flex items-center gap-3 pl-4 pr-2 h-12 pt-safe border-b border-line bg-surface-panel/95 backdrop-blur-xl shrink-0 box-content"
-          >
-            <img src="/brand/mark.svg?v=matte2" alt="" className="h-6 w-6" />
-            <div className="min-w-0">
-              <p className="text-role-body font-semibold leading-none text-ink">Klorn</p>
-              {/* The section name is redundant with each screen's large title, so
-                it's visually hidden — kept in the DOM (sr-only) for screen
-                readers and the navigation e2e checks. */}
-              <p className="sr-only" data-testid="mobile-section-label">
-                {sectionLabel}
-              </p>
-            </div>
-            <PhoneHeaderActions />
+        {/* Hidden, not removed, in the full-screen reader: its bell is the only one
+            running below 600px, and it keeps its socket from the list to the mail. */}
+        <div
+          data-testid="phone-header"
+          className={`${phoneReader ? "hidden" : "flex"} relative z-10 rail:hidden items-center gap-3 pl-4 pr-2 h-12 pt-safe border-b border-line bg-surface-panel/95 backdrop-blur-xl shrink-0 box-content`}
+        >
+          <img src="/brand/mark.svg?v=matte2" alt="" className="h-6 w-6" />
+          <div className="min-w-0">
+            <p className="text-role-body font-semibold leading-none text-ink">Klorn</p>
+            {/* The section name is redundant with each screen's large title, so
+              it's visually hidden — kept in the DOM (sr-only) for screen
+              readers and the navigation e2e checks. */}
+            <p className="sr-only" data-testid="mobile-section-label">
+              {sectionLabel}
+            </p>
           </div>
-        )}
+          <PhoneHeaderActions parked={phoneReader} />
+        </div>
         <main
           id="main"
           tabIndex={-1}
           className={`scroll-stable relative z-10 flex-1 overflow-y-auto ${clearance} focus:outline-none`}
         >
           {/* Inline, so it pushes content down rather than covering it; only on
-              the home screen and Settings, where installing is on-topic. */}
-          {(pathname === homePath(user) || pathname.startsWith("/settings")) && <IosInstallHint />}
+              the home screen and Settings, where installing and alerts are on-topic. */}
+          {(pathname === homePath(user) || pathname.startsWith("/settings")) && (
+            <>
+              <IosInstallHint />
+              <PushOnboardingBanner inline />
+            </>
+          )}
           {/* TIME_ZONE_TRAVEL_PROMPT: a pinned zone that no longer matches the
               device's (travel). Renders nothing unless the flag is on. */}
           <TimeZonePrompt />

@@ -17,6 +17,10 @@ enum TokenGuard {
         "Mail/MailSection", "Mail/ComposeWindow", "Mail/WindowMailRow", "Mail/WindowLaneChip",
         "Calendar/CalendarSection", "Assistant/AssistantSection", "Onboarding/",
         "Shared/SurfaceState", "Shared/SegmentedBar", "NotificationCenter/", "Shell/NativeChrome",
+        "Shell/SidebarSections", "Shell/SidebarAccounts", "Shell/SidebarTeam", "Shell/SidebarProfile",
+        // The Klorn glass pass (2026-12-22): the Assistant's panes and the
+        // calendar's header and rail joined the tokens.
+        "ProposalsList", "Mail/CommitmentsList", "Calendar/CalendarRail", "Calendar/CalendarV2Screen",
     ]
 
     static func inScope(_ relativePath: String) -> Bool {

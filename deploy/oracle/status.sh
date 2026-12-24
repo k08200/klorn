@@ -6,22 +6,29 @@
 #
 # Oracle may reclaim an Always Free instance when, over 7 days, ALL of these
 # hold: CPU p95 < 20%, network < 20%, and (A1 shapes) memory < 20%. Klorn's
-# CPU and network sit far below 20%, so memory is the condition that must stay
-# above it. The Console's Metrics tab (Memory Utilization) is the authority;
-# this script shows the same quantity measured on the box.
+# network sits far below 20%. On A1 (aarch64) memory is the condition that
+# must stay above it. On VM.Standard.E2.1.Micro (x86_64) memory does not
+# count, so CPU p95 is the one to watch. The Console's Metrics tab is the
+# authority; this script shows the same quantities measured on the box.
+
+ARCH=$(uname -m)
 
 set -uo pipefail
 cd /opt/klorn 2>/dev/null || { echo "/opt/klorn missing: run bootstrap.sh first" >&2; exit 1; }
 
-echo "== Memory (keep above 20% of the box, the idle line, and below about 1.5 GB)"
-awk '
+if [ "$ARCH" = "x86_64" ]; then
+  echo "== Memory (E2.1.Micro: not part of the idle rule; keep swap use low)"
+else
+  echo "== Memory (keep above 20% of the box, the idle line, and below about 1.5 GB)"
+fi
+awk -v arch="$ARCH" '
   /^MemTotal:/     { total = $2 }
   /^MemAvailable:/ { avail = $2 }
   END {
     used = total - avail
     pct = 100 * used / total
     printf "   used %.0f MiB of %.0f MiB = %.1f%%", used / 1024, total / 1024, pct
-    if (pct < 25) printf "   <-- WARNING: close to the 20%% idle line, see the guide"
+    if (arch != "x86_64" && pct < 25) printf "   <-- WARNING: close to the 20%% idle line, see the guide"
     printf "\n"
   }' /proc/meminfo
 
@@ -31,7 +38,12 @@ sleep 5
 read -r _ u2 n2 s2 i2 w2 x2 y2 z2 _ < /proc/stat
 busy=$(( (u2 + n2 + s2 + x2 + y2 + z2) - (u1 + n1 + s1 + x1 + y1 + z1) ))
 idle=$(( (i2 + w2) - (i1 + w1) ))
-awk -v b="$busy" -v i="$idle" 'BEGIN { printf "   busy %.1f%%\n", (b + i) ? 100 * b / (b + i) : 0 }'
+awk -v b="$busy" -v i="$idle" -v arch="$ARCH" 'BEGIN {
+  pct = (b + i) ? 100 * b / (b + i) : 0
+  printf "   busy %.1f%%", pct
+  if (arch == "x86_64") printf "   (E2.1.Micro: the 7-day p95 must stay above 20%%; the Console Metrics tab is the authority)"
+  printf "\n"
+}'
 
 echo "== Disk"
 df -h / | awk 'NR == 2 { printf "   %s used of %s (%s)\n", $3, $2, $5 }'
@@ -39,6 +51,12 @@ df -h / | awk 'NR == 2 { printf "   %s used of %s (%s)\n", $3, $2, $5 }'
 echo "== Release"
 grep -E '^(API_IMAGE_TAG|AUTO_UPDATE|API_DOMAINS)=' .env 2>/dev/null | sed 's/^/   /'
 tail -n 3 releases.log 2>/dev/null | sed 's/^/   /'
+
+if [ -f api.soak.env ]; then
+  echo "   mode: TEST (api.soak.env present: schedulers off, 2 database connections)"
+else
+  echo "   mode: LIVE (schedulers on)"
+fi
 
 echo "== Containers"
 docker compose ps --format '   {{.Service}}: {{.State}} {{.Health}} ({{.Image}})'

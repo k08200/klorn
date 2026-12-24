@@ -114,7 +114,7 @@ export function PhoneDayHeader({
           <ChevronGlyph direction="left" />
         </Button>
         <Button variant="ghost" className="min-h-11 px-3" onClick={onToday}>
-          {t("nav.v2.today")}
+          {t("calendar.v2.today")}
         </Button>
         <Button
           variant="ghost"

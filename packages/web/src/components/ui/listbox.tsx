@@ -29,7 +29,7 @@ export interface ListboxOption {
   label: string;
   /** Short emphasised tag after the label ("Klorn uses this"). */
   badge?: string;
-  /** Secondary text at the end of the row (a price). */
+  /** Secondary text at the end of the row (a price, "Needs reconnect"). */
   hint?: string;
   /** Render the label in the mono face (ids, codes). */
   mono?: boolean;
@@ -113,7 +113,7 @@ function OptionRow({
         </span>
       )}
       {option.hint && (
-        <span className="shrink-0 font-mono text-role-caption tabular-nums text-ink-mid">
+        <span className="shrink-0 text-role-caption font-medium tabular-nums text-ink-3">
           {option.hint}
         </span>
       )}

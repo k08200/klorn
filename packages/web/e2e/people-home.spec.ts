@@ -1,0 +1,323 @@
+import { expect, type Page, test } from "@playwright/test";
+
+/**
+ * The People home (PEOPLE_HOME; founder design v10): who waits on the strip,
+ * their mail and its answers on the sheet. The rule under test is the send:
+ * picking an answer sends nothing, Send sends exactly what is on screen, and the
+ * next person opens. Signed in with every API call mocked.
+ */
+
+const USER = {
+  id: "user-1",
+  email: "first-user@example.com",
+  name: "First User",
+  plan: "PRO",
+  role: "USER",
+  entitled: true,
+  googleConnected: true,
+  hasAnyMailSource: true,
+  unifiedHome: true,
+  mailV2: true,
+  shellV3: true,
+};
+
+const mail = (id: string, from: string, title: string) => ({
+  id: `pushMail:${id}`,
+  kind: "pushMail",
+  sourceId: id,
+  title,
+  why: "Asked you a question",
+  from,
+  tier: "PUSH",
+  inboxAccountId: null,
+  inboxLabel: null,
+  primaryAction: "reply",
+  href: `/email/${id}`,
+  at: new Date(Date.now() - 60_000).toISOString(),
+  overdue: false,
+});
+
+/** What the mocked server does next; tests change it while the page runs. */
+interface Server {
+  items: ReturnType<typeof mail>[];
+  sent: unknown[];
+  /** Mails whose answers were asked for: each is a model call. */
+  asked: string[];
+  /** Resolves when the send may answer, with its status. */
+  sendAnswer: Promise<number>;
+  cautionStatus: number;
+  answersStatus: number;
+  /** The auto-delete overview, when the server has one. */
+  tidy?: unknown;
+}
+
+async function open(page: Page, user: Record<string, unknown> = { ...USER, peopleHome: true }) {
+  const server: Server = {
+    items: [
+      mail("e1", "Dana Park <dana@example.com>", "Contract"),
+      mail("e2", "Sam Ellis <sam@example.com>", "Lunch"),
+    ],
+    sent: [],
+    asked: [],
+    answersStatus: 200,
+    sendAnswer: Promise.resolve(200),
+    cautionStatus: 200,
+  };
+  await page.addInitScript(() => {
+    localStorage.setItem("klorn-token", "test-token");
+    localStorage.setItem("klorn-profile", JSON.stringify({ language: "en" }));
+  });
+  await page.route(/\/api\//, async (route) => {
+    const url = new URL(route.request().url());
+    const json = (body: unknown, status = 200) => route.fulfill({ status, json: body });
+    const id = /^\/api\/email\/(e\d)(?:\/|$)/.exec(url.pathname)?.[1];
+    if (url.pathname === "/api/auth/me") return json({ user });
+    if (url.pathname === "/api/today/needs-you") {
+      // An API without the flag sends neither the sender nor the lane.
+      const items = user.peopleHome
+        ? server.items
+        : server.items.map(({ from: _from, tier: _tier, ...row }) => row);
+      return json({ items, needsYouCount: items.length, incomplete: [], generatedAt: "" });
+    }
+    if (url.pathname === "/api/email/send") {
+      server.sent.push(route.request().postDataJSON());
+      const status = await server.sendAnswer;
+      return json(status === 200 ? { success: true, messageId: "m-1" } : { error: "no" }, status);
+    }
+    if (url.pathname === "/api/email/tidy" && server.tidy) {
+      return json({ success: true, data: server.tidy });
+    }
+    if (id && url.pathname.endsWith("/caution")) {
+      return json({ emailId: id, caution: null }, server.cautionStatus);
+    }
+    if (id && url.pathname.endsWith("/answer-choices")) {
+      server.asked.push(id);
+      if (server.answersStatus !== 200) return json({ error: "slow down" }, server.answersStatus);
+      return json({
+        emailId: id,
+        to: id === "e1" ? "dana@example.com" : "sam@example.com",
+        subject: "Re: Contract",
+        question: id === "e1" ? "Move payment to 45 days?" : "Lunch on Friday?",
+        change: null,
+        highlights: ["45 days"],
+        choices: [
+          { label: "Yes", reply: "Yes, that works." },
+          { label: "No", reply: "I would rather keep 30 days." },
+        ],
+        cached: false,
+      });
+    }
+    if (id) {
+      return json({
+        id,
+        gmailId: `g-${id}`,
+        threadId: null,
+        linkedInboxAccountId: null,
+        from: "Dana Park <dana@example.com>",
+        senderEmail: "dana@example.com",
+        to: USER.email,
+        subject: "Contract",
+        body: "Can we move payment to 45 days?",
+        snippet: null,
+        date: new Date().toISOString(),
+        attachments: [],
+      });
+    }
+    return json({ error: "not mocked" }, 404);
+  });
+  await page.goto("/today");
+  return server;
+}
+
+test("picking an answer sends nothing; Send sends what is on screen and opens the next person", async ({
+  page,
+}) => {
+  const { sent, asked } = await open(page);
+  await expect(page.getByTestId("people-face")).toHaveCount(2);
+  // Home opened this mail by itself: no model call until the user asks.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Contract");
+  expect(asked).toEqual([]);
+  await page.getByRole("button", { name: "Suggest answers" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Move payment to 45 days?");
+  await expect(page.locator("mark")).toHaveText("45 days");
+
+  await page.getByRole("button", { name: "No I would rather" }).click();
+  await expect(page.getByTestId("people-send-card")).toContainText("I would rather keep 30 days.");
+  expect(sent).toHaveLength(0);
+
+  await page.getByRole("button", { name: "Edit" }).click();
+  await page.getByLabel("Your message").fill("30 days, please.");
+  // Looking at someone else and coming back keeps the words.
+  await page.getByTestId("people-face").nth(1).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lunch on Friday?");
+  await page.getByTestId("people-face").first().click();
+  await expect(page.getByLabel("Your message")).toHaveValue("30 days, please.");
+  expect(sent).toHaveLength(0);
+  await page.getByRole("button", { name: "Send reply" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lunch on Friday?");
+  await expect(page.getByTestId("people-face")).toHaveCount(1);
+  expect(sent).toEqual([
+    {
+      to: "dana@example.com",
+      subject: "Re: Contract",
+      body: "30 days, please.",
+      linkedInboxAccountId: "primary",
+      inReplyToEmailId: "e1",
+    },
+  ]);
+});
+
+test("one click, one send: nothing can send again while it is on its way", async ({ page }) => {
+  const server = await open(page);
+  let answer = (_status: number) => {};
+  server.sendAnswer = new Promise((resolve) => {
+    answer = resolve;
+  });
+  await page.getByRole("button", { name: "Suggest answers" }).click();
+  await page.getByRole("button", { name: "Yes Yes, that works." }).click();
+  await page.getByRole("button", { name: "Send reply" }).click();
+  await expect(page.getByRole("button", { name: "No", exact: true })).toBeDisabled();
+  // Away and back: the same mail is still on its way.
+  await page.getByTestId("people-face").nth(1).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lunch on Friday?");
+  await page.getByTestId("people-face").first().click();
+  await expect(page.getByRole("button", { name: /Sending/ })).toBeDisabled();
+  await page.getByTestId("people-face").nth(1).click();
+
+  // It fails after the user moved on: they hear of it, stay put, and keep the words.
+  answer(502);
+  await expect(page.getByText("Couldn't send to Dana Park.", { exact: false })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lunch on Friday?");
+  await page.getByTestId("people-face").first().click();
+  await expect(page.getByTestId("people-send-card")).toContainText("Yes, that works.");
+  expect(server.sent).toHaveLength(1);
+});
+
+test("new mail never takes the place of the mail on screen", async ({ page }) => {
+  await page.clock.install();
+  const server = await open(page);
+  await page.getByRole("button", { name: "Suggest answers" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Move payment to 45 days?");
+  await page.getByRole("button", { name: "No I would rather" }).click();
+  await page.getByRole("button", { name: "Edit" }).click();
+  await page.getByLabel("Your message").fill("30 days");
+  // Someone else is first now, and the open mail has left the list.
+  server.items = [
+    mail("e3", "Lee Han <lee@example.com>", "Urgent"),
+    mail("e2", "Sam Ellis <sam@example.com>", "Lunch"),
+  ];
+  await page.clock.runFor(130_000);
+  await expect(page.getByTestId("people-face").first()).toContainText("Lee Han");
+  await expect(page.getByLabel("Your message")).toHaveValue("30 days");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Move payment to 45 days?");
+});
+
+test("says so when answers are over the limit, and tries again", async ({ page }) => {
+  const server = await open(page);
+  server.answersStatus = 429;
+  await page.getByRole("button", { name: "Suggest answers" }).click();
+  await expect(page.getByText("Too many at once.", { exact: false })).toBeVisible();
+  server.answersStatus = 200;
+  await page
+    .getByRole("button", { name: "Try again" })
+    .or(page.getByRole("button", { name: "Retry" }))
+    .click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Move payment to 45 days?");
+});
+
+test("reads the list under one key, and the strip's sources only where it shows", async ({
+  page,
+}) => {
+  const reads: string[] = [];
+  page.on("request", (request) => reads.push(new URL(request.url()).pathname));
+  await open(page);
+  await expect(page.getByTestId("people-face")).toHaveCount(2);
+  expect(reads.filter((path) => path === "/api/today/needs-you")).toHaveLength(1);
+  expect(reads).toContain("/api/email/waiting-on");
+  reads.length = 0;
+  await page.goto("/settings");
+  await expect(page.locator("[data-strip=none]")).toBeVisible();
+  // The badge's number is still read; its answer has arrived, so the page has settled.
+  const onSettings = () => reads.slice(reads.indexOf("/settings"));
+  await expect.poll(onSettings).toContain("/api/today/needs-you");
+  await expect(page.getByRole("navigation").getByText("2", { exact: true }).first()).toBeVisible();
+  // From the new page on: Home may still have been asking as it was left.
+  expect(onSettings()).not.toContain("/api/email/waiting-on");
+});
+
+test("says what auto-delete moved, and asks without a second primary button", async ({ page }) => {
+  const server = await open(page, { ...USER, peopleHome: true, mailAutoTidy: true });
+  server.tidy = {
+    settings: { promotions: true, codes: true },
+    stoppedAt: null,
+    questions: [
+      { id: "s1", address: "news@shop.example", name: "Shop", topic: "", count: 4, subjects: [] },
+    ],
+    senders: [],
+    moved: [],
+    movedLastDay: 3,
+  };
+  await page.reload();
+  const notice = page.getByRole("region", { name: "Auto-delete" });
+  await expect(notice).toContainText("3 mails moved to Trash in the last 24 hours.");
+  const [keep, remove] = [/^Keep mail/, /^Auto-delete mail/].map((name) =>
+    notice.getByRole("button", { name }),
+  );
+  const fill = (button: typeof keep) =>
+    button.evaluate((node) => getComputedStyle(node).backgroundColor);
+  expect(await fill(remove)).toBe(await fill(keep));
+});
+
+test("fits a phone without sideways scrolling, tab bar included", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await open(page);
+  await expect(page.getByTestId("people-face").first()).toBeVisible();
+  await expect(page.getByTestId("bottom-tabs")).toBeVisible();
+  const overflow = await page
+    .locator("#main")
+    .evaluate((main) => main.scrollWidth - main.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
+});
+
+test("without the flag the current Home stays", async ({ page }) => {
+  const loaded: string[] = [];
+  page.on("response", async (response) => {
+    if (!/\.(js|css)(\?|$)/.test(response.url())) return;
+    const text = await response.text().catch(() => "");
+    // The home's own class names: neither its code nor its stylesheet may arrive.
+    if (text.includes("ph-send-box")) loaded.push(response.url());
+  });
+  await open(page, USER);
+  await expect(page.getByTestId("search-or-ask").first()).toBeVisible();
+  await expect(page.locator("[data-people-home]")).toHaveCount(0);
+  await page.waitForLoadState("networkidle");
+  expect(loaded).toEqual([]);
+});
+
+// The web deploys before the API: /me then has no `peopleHome` field at all, the
+// new routes do not exist, and the needs-you rows carry no sender or lane.
+test("works against an API that does not know the flag", async ({ page }) => {
+  test.setTimeout(120_000);
+  // Four pages, each built by the dev server on its first visit.
+  const SLOW = { timeout: 25_000 };
+  expect(USER).not.toHaveProperty("peopleHome");
+  const calls: string[] = [];
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url());
+    if (pathname.startsWith("/api/")) calls.push(`${pathname} ${request.postData() ?? ""}`);
+  });
+  await open(page, USER);
+  await expect(page.getByText("Contract").first()).toBeVisible(SLOW);
+  for (const path of ["/email", "/email/e1", "/calendar"]) {
+    await page.goto(path);
+    await expect(page.getByTestId("search-or-ask").first()).toBeVisible(SLOW);
+    await expect(page.locator("[data-people-home]")).toHaveCount(0);
+  }
+  expect(calls.some((call) => call.startsWith("/api/today/needs-you"))).toBe(true);
+  expect(
+    calls.filter((call) => /caution|answer-choices|waiting-on|followUpGmailId/.test(call)),
+  ).toEqual([]);
+  expect(errors).toEqual([]);
+});

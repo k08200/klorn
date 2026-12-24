@@ -9,8 +9,9 @@ import { useT } from "../../lib/i18n";
 import { isNavItemActive, shellV3Nav } from "../../lib/shell-v3";
 import { ACCOUNT_ROUTES, AccountSheet, userInitials } from "../bottom-tabs";
 import { Icon, Icons } from "../icons";
-import NotificationBell from "../notification-bell";
+import SlotBell from "../slot-bell";
 import { AssistantToggle } from "./assistant-toggle";
+import { navTone } from "./nav-tone";
 import { NeedsYouBadge } from "./needs-you-badge";
 
 /**
@@ -48,7 +49,7 @@ export default function NavRailV3({ needsYouCount }: { needsYouCount: number | n
           >
             <img src="/brand/mark.svg?v=matte2" alt="" className="h-8 w-8" />
           </Link>
-          <NotificationBell userId={user.id} centerV3 needsYouCount={needsYouCount} touch />
+          <SlotBell slot="rail" userId={user.id} centerV3 needsYouCount={needsYouCount} touch />
           <AssistantToggle size="rail" />
         </div>
 
@@ -70,7 +71,7 @@ export default function NavRailV3({ needsYouCount }: { needsYouCount: number | n
                         active ? "bg-selected" : ""
                       }`}
                     >
-                      <Icon icon={Icons[item.icon]} size={20} />
+                      <Icon icon={Icons[item.icon]} size={20} className={navTone(item.icon)} />
                       {item.needsYou && <NeedsYouBadge count={needsYouCount} placement="corner" />}
                     </span>
                     <span

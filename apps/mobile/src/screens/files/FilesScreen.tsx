@@ -444,7 +444,10 @@ export function FilesScreen({ id }: { id?: string }) {
           </button>
         ) : null}
         <div className="files-listhead">
-          <h2 className="files-listhead__title">
+          <h2
+            className="section-label files-listhead__title"
+            data-query={q.trim() ? true : undefined}
+          >
             {q.trim() ? t("files.results", { q: q.trim() }) : t("files.recent")}
           </h2>
           <button

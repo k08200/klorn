@@ -26,16 +26,16 @@
 <link rel="icon" href="/brand/favicon.svg?v=matte2" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=matte2">
 <link rel="stylesheet" href="/landing.css">
-<link rel="stylesheet" href="/subpage.css">
-<script src="/site-nav.js" defer></script>
+<link rel="stylesheet" href="/subpage.css?v=10">
+<script src="/site-nav.js?v=10" defer></script>
 </head>
-<body class="sub">
+<body class="sub" data-page="download">
 <a class="skip" href="#main">본문으로 건너뛰기</a>
 
 <nav class="nav" aria-label="메인"><div class="nav-pill">
   <a class="nav-brand" href="/ko/">Klorn</a>
   <button type="button" class="nav-menu-btn" data-menu-toggle aria-expanded="false" aria-controls="nav-menu" aria-label="메뉴"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-  <span class="nav-links" id="nav-menu" role="group" aria-label="섹션" data-site-nav><a href="/ko/#accounts">계정</a><a href="/ko/#lanes">레인</a><a href="/ko/pricing/">요금</a><a href="/ko/security/">보안</a><a href="/ko/blog/">블로그</a></span>
+  <span class="nav-links" id="nav-menu" role="group" aria-label="섹션" data-site-nav><a href="/ko/">제품</a><a href="/ko/pricing/">요금제</a><a href="/ko/security/">보안</a><a href="/ko/blog/">블로그</a></span>
   <span class="nav-lang">
     <button type="button" class="nav-lang-btn" data-menu-toggle
             aria-haspopup="true" aria-expanded="false" aria-controls="lang-menu">한국어 <i aria-hidden="true">▾</i></button>
@@ -46,25 +46,16 @@
     </span>
   </span>
   <a class="nav-login" href="https://app.klorn.ai/login">로그인</a>
-  <a class="nav-cta dl-cta" href="https://github.com/k08200/klorn/releases/latest/download/Klorn.dmg" rel="noreferrer noopener"
-     data-mac-dl data-win-href="https://github.com/k08200/klorn/releases/download/desktop-win-v0.3.0/Klorn-windows-setup.exe" data-win-label="다운로드">다운로드</a>
+  <a class="nav-cta" href="/ko/#download">다운로드</a>
 </div></nav>
 
 <main id="main">
 <header class="sub-hero" id="top">
   <div class="wrap">
     <span class="eyebrow">다운로드</span>
-    <h1>Klorn 다운로드. <span class="ser">먼저 확인하세요.</span></h1>
-    <p class="lead">Klorn은 Mac, 베타인 Windows, 그리고 최신 브라우저에서 같은 Klorn 계정으로 동작합니다.
-      무엇에서 실행되고 무엇에 연결되는지, 되지 않는 것까지 여기 정리했습니다.</p>
-    <div class="actions">
-      <a class="btn btn-1 dl-cta" href="https://github.com/k08200/klorn/releases/latest/download/Klorn.dmg" rel="noreferrer noopener"
-         data-mac-dl data-win-href="https://github.com/k08200/klorn/releases/download/desktop-win-v0.3.0/Klorn-windows-setup.exe" data-win-label="Windows용 다운로드">
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.05 12.54c.02-2.3 1.87-3.4 1.95-3.45-1.06-1.56-2.71-1.77-3.3-1.8-1.4-.11-2.58.78-3.25.78-.68 0-1.72-.76-2.83-.74-1.46.02-2.8.85-3.55 2.15-1.51 2.63-.39 6.52 1.09 8.66.72 1.04 1.58 2.21 2.71 2.17 1.09-.04 1.5-.7 2.82-.7 1.31 0 1.68.7 2.83.68 1.17-.02 1.92-1.06 2.64-2.11.83-1.2 1.17-2.37 1.19-2.43-.03-.01-2.28-.88-2.3-3.48zM14.9 5.6c.6-.72 1-1.72.89-2.72-.86.04-1.9.57-2.52 1.29-.55.63-1.02 1.65-.89 2.63.96.07 1.92-.49 2.52-1.2z"/></svg>
-        Mac용 다운로드</a>
-      <a class="btn btn-2" href="https://app.klorn.ai/login?mode=register">브라우저에서 열기</a>
-    </div>
-    <p class="meta"><span>macOS 14 이상</span><i aria-hidden="true">·</i><span><a href="https://github.com/k08200/klorn/releases/download/desktop-win-v0.3.0/Klorn-windows-setup.exe">Windows 베타</a></span><i aria-hidden="true">·</i><span>최신 브라우저</span></p>
+    <h1>Klorn 설치하기</h1>
+    <p class="lead">Mac, Windows 또는 웹에서 같은 계정으로 시작하세요.</p>
+    
   </div>
 </header>
 
@@ -76,7 +67,7 @@
     <ul class="opts">
       <li class="opt"><div class="acct-top"><h3>Mac</h3><span class="st st-live">사용 가능</span></div>
         <p>애플 실리콘과 인텔 모두에서 도는 유니버설 빌드 하나. macOS 14 이상이 필요합니다.</p>
-        <a class="go" href="https://github.com/k08200/klorn/releases/latest/download/Klorn.dmg" rel="noreferrer noopener">Klorn.dmg 다운로드</a></li>
+        <a class="go" href="https://github.com/k08200/klorn/releases/latest/download/Klorn.dmg" rel="noreferrer noopener">Mac용 다운로드</a></li>
       <li class="opt"><div class="acct-top"><h3>Windows</h3><span class="st st-beta">베타</span></div>
         <p>Windows용 데스크탑 앱, 베타입니다. 코드 서명 전까지는 첫 실행 때 SmartScreen 경고가 뜰 수 있습니다.</p>
         <a class="go" href="https://github.com/k08200/klorn/releases/download/desktop-win-v0.3.0/Klorn-windows-setup.exe" rel="noreferrer noopener">설치 파일 다운로드</a></li>

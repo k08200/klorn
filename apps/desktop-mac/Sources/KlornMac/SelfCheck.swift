@@ -306,13 +306,17 @@ func runSelfChecks() async -> Bool {
     //     in SelfCheckPlanUpgrade.swift; the Settings plan row borrows its URL);
     //   - whom Klorn may answer: the Mac shows approvals but never changes
     //     them (epic #1844), so ReplyApprovalsLink.swift opens
-    //     <web>/settings/assistant (pinned in SelfCheckReplyApprovals.swift).
+    //     <web>/settings/assistant (pinned in SelfCheckReplyApprovals.swift);
+    //   - running an organization: the sidebar's Team view shows it but never
+    //     changes it (sidebar v2), so TeamSettingsLink.swift opens
+    //     <web>/settings/team (pinned in SelfCheckSidebarV2.swift).
     let sourceDir = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
     let swiftFiles = swiftSources(under: sourceDir)
     check("sources are readable", !swiftFiles.isEmpty)
     let allowedWebBaseUsers: Set<String> = [
         "AuthFlow.swift", "Config.swift", "SelfCheck.swift", "PlanUpgrade.swift", "SelfCheckPlanUpgrade.swift",
         "ReplyApprovalsLink.swift", "SelfCheckReplyApprovals.swift",
+        "TeamSettingsLink.swift", "SelfCheckSidebarV2.swift",
     ]
     let offenders = swiftFiles.filter { url in
         guard !allowedWebBaseUsers.contains(url.lastPathComponent),
@@ -1615,11 +1619,14 @@ func runSelfChecks() async -> Bool {
     // own internal spacing, so the same value pulls "최근 PUSH" apart and
     // costs legibility — the one tracking value was wrong for one of the two
     // scripts (apple-design: tracking is script- and size-specific).
-    check("Latin headers keep the editorial tracking",
-          ColumnHeader.tracking(for: "RECENT PUSH") == 1.4)
+    // Since the Klorn glass pass (2026-12-22) the Latin value is the sidebar
+    // v2 label's light tracking: one section label across the window.
+    check("Latin headers take the sidebar's light tracking",
+          ColumnHeader.tracking(for: "RECENT PUSH") == SidebarLayout.headerTracking
+              && SidebarLayout.headerTracking == 0.6)
     check("Hangul headers drop it", ColumnHeader.tracking(for: "최근 PUSH") == 0)
     check("a pure-Hangul header drops it", ColumnHeader.tracking(for: "수신함") == 0)
-    check("an empty title is treated as Latin", ColumnHeader.tracking(for: "") == 1.4)
+    check("an empty title is treated as Latin", ColumnHeader.tracking(for: "") == SidebarLayout.headerTracking)
 
     print("Korean josa:")
     // "%@(으)로" is a workaround, not Korean. Pick the particle from the
@@ -1755,6 +1762,10 @@ func runSelfChecks() async -> Bool {
     for (name, ok) in await mailDueSelfChecks(sourceDir: sourceDir) { check(name, ok) }
     // Menus, shortcuts, Needs you, Quick Ask, the Dock (W3-mac-shell, 2026-12-16).
     for (name, ok) in await shellW3SelfChecks(sourceDir: sourceDir) { check(name, ok) }
+    // Sidebar v2: lanes, agenda, Me / Team, the profile foot (shell-ia §5.1, 2026-12-21).
+    for (name, ok) in await sidebarV2SelfChecks(sourceDir: sourceDir) { check(name, ok) }
+    // The main screens in the sidebar v2 / Klorn glass tone (2026-12-22).
+    for (name, ok) in await glassPolishSelfChecks(sourceDir: sourceDir) { check(name, ok) }
 
     print("Localization:")
     // A key present in one language and missing in another ships a raw key
@@ -1912,8 +1923,12 @@ func runSelfChecks() async -> Bool {
     var proseOffenders: [String] = []
     // The preview harness files hold fixture DATA (demo mail), not UI copy.
     // The contract fixtures are the server's own words: its test mail text,
-    // copied verbatim, and its 404 bodies.
-    let proseExempt: Set<String> = ["SelfCheck.swift", "SelfCheckDetailPass.swift", "SelfCheckNotificationContract.swift"]
+    // copied verbatim, and its 404 bodies. The sidebar fixtures are people's
+    // names (initials need two words).
+    let proseExempt: Set<String> = [
+        "SelfCheck.swift", "SelfCheckDetailPass.swift", "SelfCheckNotificationContract.swift",
+        "SelfCheckSidebarV2.swift",
+    ]
     for url in swiftFiles
     where !proseExempt.contains(url.lastPathComponent)
         && !url.lastPathComponent.hasPrefix("PreviewRender")

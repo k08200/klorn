@@ -242,7 +242,7 @@ struct AutomationPreferences: View {
         }
 
         if let error = model.automationError {
-            Text(error).font(.caption).foregroundStyle(.orange)
+            Text(error).font(.caption).foregroundStyle(Theme.warningInk)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isStaticText)
         }
@@ -399,7 +399,7 @@ private struct QuietHoursField: View {
             }
             Text(invalid ? L("auto.quietHours.invalid") : L("auto.quietHours.detail"))
                 .font(.caption)
-                .foregroundStyle(invalid ? .orange : Theme.textDim)
+                .foregroundStyle(invalid ? Theme.warningInk : Theme.textDim)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.top, Theme.s2)

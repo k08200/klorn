@@ -24,7 +24,7 @@
 <link rel="alternate" hreflang="x-default" href="https://klorn.ai/blog/">
 <link rel="preload" as="font" type="font/woff2" href="/fonts/geist-var.woff2" crossorigin>
 <link rel="stylesheet" href="/landing.css">
-<link rel="stylesheet" href="/subpage.css">
+<link rel="stylesheet" href="/subpage.css?v=10">
 <link rel="stylesheet" href="/fonts/pretendard/pretendard.css">
 <link rel="icon" href="/brand/favicon.svg?v=matte2" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=matte2">
@@ -127,15 +127,15 @@
   ]
 }
 </script>
-<script src="/site-nav.js" defer></script>
+<script src="/site-nav.js?v=10" defer></script>
 </head>
-<body class="sub">
+<body class="sub" data-page="blog">
 <a class="skip" href="#main">본문으로 건너뛰기</a>
 
 <nav class="nav" aria-label="메인"><div class="nav-pill">
   <a class="nav-brand" href="/ko/">Klorn</a>
   <button type="button" class="nav-menu-btn" data-menu-toggle aria-expanded="false" aria-controls="nav-menu" aria-label="메뉴"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-  <span class="nav-links" id="nav-menu" role="group" aria-label="섹션" data-site-nav><a href="/ko/#accounts">계정</a><a href="/ko/#lanes">레인</a><a href="/ko/pricing/">요금</a><a href="/ko/security/">보안</a><a href="/ko/blog/" aria-current="page">블로그</a></span>
+  <span class="nav-links" id="nav-menu" role="group" aria-label="섹션" data-site-nav><a href="/ko/">제품</a><a href="/ko/pricing/">요금제</a><a href="/ko/security/">보안</a><a href="/ko/blog/" aria-current="page">블로그</a></span>
   <span class="nav-lang">
     <button type="button" class="nav-lang-btn" data-menu-toggle
             aria-haspopup="true" aria-expanded="false" aria-controls="lang-menu">한국어 <i aria-hidden="true">▾</i></button>
@@ -146,15 +146,14 @@
     </span>
   </span>
   <a class="nav-login" href="https://app.klorn.ai/login">로그인</a>
-  <a class="nav-cta dl-cta" href="https://github.com/k08200/klorn/releases/latest/download/Klorn.dmg" rel="noreferrer noopener"
-     data-mac-dl data-win-href="https://github.com/k08200/klorn/releases/download/desktop-win-v0.3.0/Klorn-windows-setup.exe" data-win-label="다운로드">다운로드</a>
+  <a class="nav-cta" href="/ko/#download">다운로드</a>
 </div></nav>
 
 <main id="main">
 <header class="sub-hero">
   <div class="wrap">
-    <h1><span class="ser">작업실</span>에서 쓴 노트.</h1>
-    <p class="lead">메일 방화벽을 공개적으로 만들며 쓴 엔지니어링 노트입니다. 원칙 하나: 저장소에서 다시 돌릴 수 있는 수치만 여기에 싣고, 재현되지 않게 되면 내리고 그렇다고 밝힙니다. 글은 현재 영어로만 제공됩니다.</p>
+    <h1>Klorn 블로그</h1>
+    <p class="lead">메일 분류와 보안, 제품을 만드는 과정에 관한 글입니다. 본문은 영어로 제공됩니다.</p>
   </div>
 </header>
 <div class="wrap">

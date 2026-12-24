@@ -11,7 +11,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 10px 14px;
-  border-radius: var(--radius-control);
+  border-radius: var(--glass-radius-control);
   background: var(--surface-card);
   border: 1px solid var(--line);
   font-size: var(--type-callout);
@@ -51,10 +51,6 @@
 
 .acc-group__title {
   padding: 0 4px;
-  font-size: var(--type-subhead);
-  line-height: var(--type-subhead-lh);
-  font-weight: 600;
-  color: var(--ink-mid);
 }
 
 .acc-list {
@@ -107,7 +103,7 @@
 }
 .acc-tile--add {
   background: var(--surface-control);
-  color: var(--accent);
+  color: var(--accent-deep);
   font-size: calc(18 * var(--u));
 }
 
@@ -186,7 +182,7 @@
   color: var(--accent-soft-ink);
 }
 .acc-status--beta .acc-status__dot {
-  background: var(--accent);
+  background: var(--accent-deep);
 }
 .acc-status--reconnect {
   color: var(--state-warn-ink);
@@ -196,17 +192,17 @@
 }
 .acc-status--add,
 .acc-status--ask {
-  color: var(--accent);
+  color: var(--accent-deep);
 }
 
 .acc-beta {
-  height: 18px;
+  min-height: 18px;
   padding: 0 7px;
   border-radius: 9px;
   background: var(--accent-soft);
   color: var(--accent-soft-ink);
   font-size: var(--type-caption);
-  line-height: 18px;
+  line-height: calc(18 * var(--u));
   font-weight: 600;
 }
 
@@ -252,7 +248,7 @@
   height: 56px;
   border-radius: 18px;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-deep);
   display: flex;
   align-items: center;
   justify-content: center;

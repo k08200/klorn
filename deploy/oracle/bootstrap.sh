@@ -2,8 +2,9 @@
 # One-time setup of the Oracle Cloud VM that runs the Klorn API.
 # docs/deploy/oracle-cloud.md, step 4.
 #
-# Run on a fresh Ubuntu 24.04 aarch64 instance (VM.Standard.A1.Flex), from a
-# copy of this folder:
+# Run on a fresh Ubuntu 24.04 instance, from a copy of this folder: aarch64 on
+# VM.Standard.A1.Flex, or x86_64 on VM.Standard.E2.1.Micro (the Always Free
+# fallback while A1 capacity is out). The image is published for both.
 #
 #   sudo bash bootstrap.sh
 #
@@ -12,7 +13,7 @@
 #
 # What it does, in order:
 #   1. a 2 GB swap file, so an image pull or a migration never meets the OOM
-#      killer on a 2 GB instance
+#      killer on a 2 GB A1 or a 1 GB E2.1.Micro instance
 #   2. opens 80 and 443 in the instance's own iptables (Oracle's Ubuntu image
 #      rejects every inbound port but 22 there, on top of the VCN security
 #      list) and saves the rules BEFORE Docker adds chains of its own
@@ -27,10 +28,13 @@ if [ "$(id -u)" -ne 0 ]; then
   echo "Run as root: sudo bash $0" >&2
   exit 1
 fi
-if [ "$(uname -m)" != "aarch64" ]; then
-  echo "This machine is $(uname -m). The production image is built for arm64 (VM.Standard.A1.Flex)." >&2
-  exit 1
-fi
+case "$(uname -m)" in
+  aarch64 | x86_64) ;;
+  *)
+    echo "This machine is $(uname -m). The production image is built for arm64 (VM.Standard.A1.Flex) and amd64 (VM.Standard.E2.1.Micro)." >&2
+    exit 1
+    ;;
+esac
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 DEST=/opt/klorn
@@ -84,7 +88,7 @@ if ! command -v docker >/dev/null 2>&1; then
   chmod a+r /etc/apt/keyrings/docker.asc
   # shellcheck disable=SC1091
   . /etc/os-release
-  echo "deb [arch=arm64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu ${VERSION_CODENAME} stable" \
+  echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu ${VERSION_CODENAME} stable" \
     > /etc/apt/sources.list.d/docker.list
   apt-get update -q
   apt-get install -y -q docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
@@ -110,6 +114,8 @@ install -m 0644 "$HERE/compose.env.example" "$DEST/compose.env.example"
 install -m 0644 "$HERE/api.env.example" "$DEST/api.env.example"
 install -m 0755 "$HERE/update.sh" "$DEST/update.sh"
 install -m 0755 "$HERE/status.sh" "$DEST/status.sh"
+install -m 0755 "$HERE/import-env.py" "$DEST/import-env.py"
+[ -f "$DEST/.env" ] || install -m 0644 "$HERE/compose.env.example" "$DEST/.env"
 install -m 0644 "$HERE/klorn-update.service" /etc/systemd/system/klorn-update.service
 install -m 0644 "$HERE/klorn-update.timer" /etc/systemd/system/klorn-update.timer
 systemctl daemon-reload
@@ -121,8 +127,6 @@ if [ -f "$DEST/.env" ] && [ -f "$DEST/api.env" ]; then
   echo "Done. Deploy now with: sudo $DEST/update.sh"
 else
   echo "Done. Next (docs/deploy/oracle-cloud.md, step 5):"
-  echo "  sudo cp $DEST/compose.env.example $DEST/.env"
-  echo "  sudo cp $DEST/api.env.example $DEST/api.env && sudo chmod 600 $DEST/api.env"
-  echo "  sudo nano $DEST/api.env"
+  echo "  sudo $DEST/import-env.py"
   echo "  sudo $DEST/update.sh && sudo systemctl start klorn-update.timer"
 fi

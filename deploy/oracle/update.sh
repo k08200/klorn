@@ -11,8 +11,8 @@
 #
 # `docker compose up -d` recreates a container only when its image or config
 # changed, so a run with nothing new restarts nothing. A new image restarts the
-# api container (about a minute while start.sh runs migrations); the scheduler
-# lease (packages/api/src/scheduler-lease.ts) keeps ticks single either way.
+# api container (about a minute while start.sh runs migrations). The old
+# container stops before the new one starts, so this VM never overlaps itself.
 
 set -euo pipefail
 cd /opt/klorn

@@ -27,16 +27,16 @@
 <link rel="icon" href="/brand/favicon.svg?v=matte2" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=matte2">
 <link rel="stylesheet" href="/landing.css">
-<link rel="stylesheet" href="/subpage.css">
-<script src="/site-nav.js" defer></script>
+<link rel="stylesheet" href="/subpage.css?v=10">
+<script src="/site-nav.js?v=10" defer></script>
 </head>
-<body class="sub">
+<body class="sub" data-page="pricing">
 <a class="skip" href="#main">본문으로 건너뛰기</a>
 
 <nav class="nav" aria-label="메인"><div class="nav-pill">
   <a class="nav-brand" href="/ko/">Klorn</a>
   <button type="button" class="nav-menu-btn" data-menu-toggle aria-expanded="false" aria-controls="nav-menu" aria-label="메뉴"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-  <span class="nav-links" id="nav-menu" role="group" aria-label="섹션" data-site-nav><a href="/ko/#accounts">계정</a><a href="/ko/#lanes">레인</a><a href="/ko/pricing/" aria-current="page">요금</a><a href="/ko/security/">보안</a><a href="/ko/blog/">블로그</a></span>
+  <span class="nav-links" id="nav-menu" role="group" aria-label="섹션" data-site-nav><a href="/ko/">제품</a><a href="/ko/pricing/" aria-current="page">요금제</a><a href="/ko/security/">보안</a><a href="/ko/blog/">블로그</a></span>
   <span class="nav-lang">
     <button type="button" class="nav-lang-btn" data-menu-toggle
             aria-haspopup="true" aria-expanded="false" aria-controls="lang-menu">한국어 <i aria-hidden="true">▾</i></button>
@@ -47,19 +47,17 @@
     </span>
   </span>
   <a class="nav-login" href="https://app.klorn.ai/login">로그인</a>
-  <a class="nav-cta dl-cta" href="https://github.com/k08200/klorn/releases/latest/download/Klorn.dmg" rel="noreferrer noopener"
-     data-mac-dl data-win-href="https://github.com/k08200/klorn/releases/download/desktop-win-v0.3.0/Klorn-windows-setup.exe" data-win-label="다운로드">다운로드</a>
+  <a class="nav-cta" href="/ko/#download">다운로드</a>
 </div></nav>
 
 <main id="main">
 <header class="sub-hero" id="top">
   <div class="wrap">
     <span class="eyebrow">요금</span>
-    <h1>분류는 무료. <span class="ser">더 맡기면 $29.99.</span></h1>
-    <p class="lead">레인과 이유는 기간 제한 없이 무료입니다. Pro에는 실제 AI 비용이 드는 기능이 더해집니다:
-      승인 후 보내는 답장 초안, 여러 메일 계정, 더 넉넉한 하루 AI 사용량.</p>
-    <p class="meta"><span>가격은 USD 기준</span><i aria-hidden="true">·</i><span>앱에서 언제든 해지</span><i aria-hidden="true">·</i><span>내 AI 키로도 사용 가능</span></p>
-    <p class="try"><a href="https://app.klorn.ai/playground">메일 한 통으로 써보기 →</a></p>
+    <h1>필요한 만큼, 나에게 맞는 플랜</h1>
+    <p class="lead">메일 분류와 아침 브리핑은 무료입니다. 여러 계정을 연결하고 답장 초안까지 받으려면 Pro를 선택하세요.</p>
+    
+    <a class="compare-link" href="#compare">플랜별 비교 ↓</a>
   </div>
 </header>
 
@@ -104,7 +102,7 @@
         </ul>
         <a class="btn btn-2" href="mailto:k0820086@gmail.com?subject=Klorn%20for%20companies">문의하기</a>
       </article>
-    </div>
+    </div><div class="plan-info"><p class="meta"><span>가격은 USD 기준</span><i aria-hidden="true">·</i><span>앱에서 언제든 해지</span><i aria-hidden="true">·</i><span>내 AI 키로도 사용 가능</span></p><p class="try"><a href="https://app.klorn.ai/playground">메일 한 통으로 써보기 →</a></p></div>
   </div>
 </section>
 

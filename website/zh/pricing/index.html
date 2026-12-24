@@ -26,16 +26,16 @@
 <link rel="icon" href="/brand/favicon.svg?v=matte2" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=matte2">
 <link rel="stylesheet" href="/landing.css">
-<link rel="stylesheet" href="/subpage.css">
-<script src="/site-nav.js" defer></script>
+<link rel="stylesheet" href="/subpage.css?v=10">
+<script src="/site-nav.js?v=10" defer></script>
 </head>
-<body class="sub">
+<body class="sub" data-page="pricing">
 <a class="skip" href="#main">跳到正文</a>
 
 <nav class="nav" aria-label="主导航"><div class="nav-pill">
   <a class="nav-brand" href="/zh/">Klorn</a>
   <button type="button" class="nav-menu-btn" data-menu-toggle aria-expanded="false" aria-controls="nav-menu" aria-label="菜单"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-  <span class="nav-links" id="nav-menu" role="group" aria-label="页面板块" data-site-nav><a href="/zh/#accounts">账户</a><a href="/zh/#lanes">分类</a><a href="/zh/pricing/" aria-current="page">定价</a><a href="/zh/security/">安全</a><a href="/zh/blog/">博客</a></span>
+  <span class="nav-links" id="nav-menu" role="group" aria-label="页面板块" data-site-nav><a href="/zh/">产品</a><a href="/zh/pricing/" aria-current="page">价格</a><a href="/zh/security/">安全</a><a href="/zh/blog/">博客</a></span>
   <span class="nav-lang">
     <button type="button" class="nav-lang-btn" data-menu-toggle
             aria-haspopup="true" aria-expanded="false" aria-controls="lang-menu">中文 <i aria-hidden="true">▾</i></button>
@@ -46,19 +46,17 @@
     </span>
   </span>
   <a class="nav-login" href="https://app.klorn.ai/login">登录</a>
-  <a class="nav-cta dl-cta" href="https://github.com/k08200/klorn/releases/latest/download/Klorn.dmg" rel="noreferrer noopener"
-     data-mac-dl data-win-href="https://github.com/k08200/klorn/releases/download/desktop-win-v0.3.0/Klorn-windows-setup.exe" data-win-label="下载">下载</a>
+  <a class="nav-cta" href="/zh/#download">下载</a>
 </div></nav>
 
 <main id="main">
 <header class="sub-hero" id="top">
   <div class="wrap">
     <span class="eyebrow">定价</span>
-    <h1>分拣免费。<span class="ser">想让它多做些，$29.99。</span></h1>
-    <p class="lead">分类和理由免费使用，没有时间限制。Pro 增加的是真正产生 AI 费用的部分：
-      由你批准后发送的回复草稿、多个邮箱账户，以及更高的每日 AI 预算。</p>
-    <p class="meta"><span>价格以美元计</span><i aria-hidden="true">·</i><span>可随时在应用内取消</span><i aria-hidden="true">·</i><span>可使用你自己的 AI 密钥</span></p>
-    <p class="try"><a href="https://app.klorn.ai/playground">用一封邮件试试 →</a></p>
+    <h1>选择适合你的方案</h1>
+    <p class="lead">免费使用邮件分类和晨间简报。升级到 Pro 即可连接多个账户并生成回复草稿。</p>
+    
+    <a class="compare-link" href="#compare">方案对比 ↓</a>
   </div>
 </header>
 
@@ -103,7 +101,7 @@
         </ul>
         <a class="btn btn-2" href="mailto:k0820086@gmail.com?subject=Klorn%20for%20companies">联系我们</a>
       </article>
-    </div>
+    </div><div class="plan-info"><p class="meta"><span>价格以美元计</span><i aria-hidden="true">·</i><span>可随时在应用内取消</span><i aria-hidden="true">·</i><span>可使用你自己的 AI 密钥</span></p><p class="try"><a href="https://app.klorn.ai/playground">用一封邮件试试 →</a></p></div>
   </div>
 </section>
 

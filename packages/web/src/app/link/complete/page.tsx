@@ -153,7 +153,7 @@ export default function LinkCompletePage() {
   return (
     <main
       id="main"
-      className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-surface-panel px-4 text-ink"
+      className="glass-status flex min-h-dvh flex-col items-center justify-center gap-5 bg-surface-panel px-4 text-ink"
     >
       <img src="/brand/mark.svg?v=matte2" alt="" className="h-9 w-9" />
       <p role="status" className="max-w-md text-center text-role-label text-ink-mid">
