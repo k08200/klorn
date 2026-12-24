@@ -1,0 +1,36 @@
+/* The chat's mail clean-up card, on the event draft's surface (calendar.css). */
+.mail-card__facts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--type-callout);
+  line-height: var(--type-callout-lh);
+  color: var(--ink-mid);
+  overflow-wrap: anywhere;
+}
+
+.mail-card__facts ul {
+  margin: 0;
+  padding-inline-start: 10px;
+  border-inline-start: 2px solid var(--line);
+  list-style: none;
+}
+
+.mail-card__subject {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mail-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mail-card__done {
+  font-size: var(--type-callout);
+  line-height: var(--type-callout-lh);
+  font-weight: 600;
+  color: var(--state-ok-ink);
+}

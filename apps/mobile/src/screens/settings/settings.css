@@ -144,12 +144,20 @@
 
 .set-row__select {
   min-height: var(--touch);
-  max-width: 55%;
+  max-width: 100%;
+  margin-inline-start: auto;
+  text-overflow: ellipsis;
   border: 0;
   background: transparent;
   color: var(--accent-deep);
   font-size: max(16px, var(--role-body));
   text-align: right;
+}
+
+/* No room beside the label: the choice goes under it, whole, instead of cut. */
+.set-row__control:has(> .set-row__select) {
+  flex-wrap: wrap;
+  row-gap: 0;
 }
 
 .set-row--stack {
