@@ -45,6 +45,7 @@ import { DEFAULT_TIME_ZONE, normalizeTimeZone, offsetStringFor } from "../time-z
 import { wrapUntrusted } from "../untrusted.js";
 import { detectCiNoise, isCiNoiseSilentEnabled } from "./ci-noise.js";
 import type { ClassifiableEmail, SlackConversationKind } from "./email-classifier.js";
+import { infoSignal, isJudgeInfoV2Enabled } from "./info-signals.js";
 import { getCachedJudgeFeatures, judgeCacheKey, setCachedJudgeFeatures } from "./judge-cache.js";
 import { resolveEscalation } from "./judge-dial.js";
 import {
@@ -1416,7 +1417,11 @@ function decideTier(
       features,
       {
         ...scheduling,
-        transactional: email.slack ? false : detectTransactionalNotice(email),
+        transactional: email.slack
+          ? false
+          : isJudgeInfoV2Enabled()
+            ? infoSignal(email)
+            : detectTransactionalNotice(email),
       },
       getEffectiveThresholds(),
     );
