@@ -127,7 +127,6 @@
 }
 
 .sheet--dialog .sheet__panel {
-  max-height: 100%;
   width: min(var(--sheet-width, 440px), 100%);
   /* The container's padding already keeps the safe areas and the margin. */
   max-height: 100%;
