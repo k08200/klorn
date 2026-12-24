@@ -18,6 +18,16 @@ import type { CalendarEventWire, MeUser, PendingActionWire } from "../wire";
 
 const MIN = 60_000;
 
+/** `hour`:00 KST on the first Friday after `now`'s KST day. */
+export function nextFriday(now: number, hour: number): string {
+  const DAY = 24 * 60 * MIN;
+  const KST = 9 * 60 * MIN;
+  const today = Math.floor((now + KST) / DAY);
+  // 1970-01-01, day 0, was a Thursday.
+  const ahead = (8 - (today % 7)) % 7 || 7;
+  return new Date((today + ahead) * DAY - KST + hour * 60 * MIN).toISOString();
+}
+
 export const MOCK_USER: MeUser = {
   id: "user-mock",
   email: "jisu@hanbit.example",
@@ -297,8 +307,9 @@ export function mockPendingActions(now: number, empty = false): PendingActionWir
       toolName: "schedule_meeting",
       toolArgs: {
         summary: "투자사 미팅 · Mark Chen",
-        start_time: iso(now, 60 * 24 + 272),
-        end_time: iso(now, 60 * 24 + 332),
+        // The card's title says Friday 15:00, so the date must be one too.
+        start_time: nextFriday(now, 15),
+        end_time: nextFriday(now, 16),
         location: "강남 사무실",
       },
       targetLabel: "투자사 미팅을 금 15:00로",
