@@ -1,19 +1,36 @@
 # Mobile app readiness — 2026-12-24
 
-**Answer.** Not ready to submit today. Most features work, but not every web
-feature is in the app, one screen was broken, and nothing has ever run on a
-real phone. Start tester builds as soon as the freeze ends; submit after one
-pass on a real iPhone and a real Android phone. Do not wait for new features.
+**Answer.** Not ready to submit today. The first pass used sample data in a
+desktop browser and looked better than it was. Running the app against a real
+local server, in Safari's engine, on an Android 15 emulator and on an iPhone
+simulator found bugs that would have reached every user: **no phone would have
+received a single notification**, and links in a mail did nothing on iPhone.
+All of them are fixed in open PRs. No physical phone has run the app yet.
 
 **Must be in 1.0.0**
 
-1. [#2090](https://github.com/k08200/klorn/pull/2090) — the Files list was cut
-   off and did not scroll. Broken on `main`; fixed in the PR.
-2. [#2071](https://github.com/k08200/klorn/pull/2071),
-   [#2070](https://github.com/k08200/klorn/pull/2070) and
-   [#2086](https://github.com/k08200/klorn/pull/2086) — open, no conflicts.
-   (#2073, the store text and checklist, was merged on 2026-12-24.)
-3. Decide on **Accounts → Device calendar**. The row says "Turn on" but opens
+1. [#2094](https://github.com/k08200/klorn/pull/2094) — notifications never
+   registered on either platform, and buying Pro could never start. An Android
+   build made without the Firebase file also closed as soon as push was on.
+2. [#2093](https://github.com/k08200/klorn/pull/2093) — links in a mail did
+   nothing on iPhone.
+3. [#2091](https://github.com/k08200/klorn/pull/2091) — a deleted mail left the
+   app blank; a send could say "nothing was sent" when it may have been;
+   invitations were reported as sent when they were not; Korean attachment
+   names broke on Android.
+4. [#2090](https://github.com/k08200/klorn/pull/2090) — the Files list was cut
+   off and did not scroll.
+5. [#2095](https://github.com/k08200/klorn/pull/2095) — forms kept their buttons
+   behind the iPhone keyboard; text at 200% overlapped in the tab bar, Calendar
+   and Assistant; the side menu did not fit a phone held sideways.
+6. [#2092](https://github.com/k08200/klorn/pull/2092) — server only: Activity
+   showed raw codes such as `action.awaitingApproval`.
+7. [#2086](https://github.com/k08200/klorn/pull/2086) — no beta labels.
+   (#2070, #2071 and #2073 are merged.)
+8. **Secret `ANDROID_GOOGLE_SERVICES_JSON_BASE64`** must be set before the first
+   Android build, or it has no notifications. Whether it is set could not be
+   read from here.
+9. Decide on **Accounts → Device calendar**. The row says "Turn on" but opens
    "Coming soon". A placeholder is a likely question in store review. Hide it
    for 1.0.0 (recommended).
 
@@ -28,8 +45,25 @@ pass on a real iPhone and a real Android phone. Do not wait for new features.
   462 passed.
 - Production was read without signing in: which sign-ins are offered, whether
   sign-up is open, and which routes answer 404 (switched off).
-- Not done: a signed-in run against production, a simulator run by hand, any
-  physical device. CI only compiles the native apps.
+- **Real local server.** The app was also run against this repo's own API and a
+  Postgres database with 65 mails, 8 events, long names and wide newsletters: a
+  FREE and a PRO user, each with production-like and all-on flags. Sign-up,
+  sign-in, five lanes, reading, Done, Later, lane move, reply, search, new
+  event, files, approvals, chat, adding an account, settings and account
+  deletion were all driven. No Google, Naver or AI keys were present, so real
+  sending, syncing and AI answers were not exercised. The database had the paywall
+  off, so FREE limits were read in code only.
+- Every call the app makes (about 93) was matched to a server route.
+- **Safari's engine (what iPhone uses):** the whole e2e suite ran in Playwright
+  WebKit: 464 passed, 101 failed. 94 need a Chromium-only fold emulation, 6 use
+  a Ctrl shortcut, and one was real (mail links, #2093).
+- **Android 15 emulator, real WebView:** every main screen, the keyboard, back,
+  sharing text into Klorn, dark mode, text at 200%, sideways, relaunch.
+- **iPhone simulator:** installs, opens, locks, and shows every main screen with
+  the Korean keyboard. Built with sample data on both.
+- Not done: a signed-in run against production, any physical phone, a real push,
+  a real purchase, the Android upload of a Korean file name (the emulator
+  refused the plain-http test server).
 
 ## 1. Features: web and app
 
@@ -43,7 +77,7 @@ pass on a real iPhone and a real Android phone. Do not wait for new features.
 | Mail list, 5 lanes, account filter | WORKS | `mail-behaviour.spec` |
 | Move lane, undo, keep sender, Done, Later, multi-select | WORKS | `mail-behaviour`, `drag-lane` specs |
 | Star, archive, trash, spam, block sender | MISSING | no such call in the app's `endpoints.ts` |
-| Reader, images blocked, links leave the app | WORKS | `mail-behaviour.spec` |
+| Reader, images blocked, links leave the app | BROKEN on iPhone (links) | fixed in #2093. Limits there: a mail address opens the phone's mail app, and pinch-to-enlarge does nothing |
 | Compose, reply, reply all, Cc/Bcc, forward, AI draft | WORKS | `mail-behaviour`, `compose-v2`, `compose-ai` specs |
 | Attachments: add, open, share | WORKS | `compose-attachments`, `reader-attachments` specs · the phone's share sheet not checked |
 | Subscriptions clean-up | WORKS, off in production | `mail-behaviour.spec` · the route answers 404, so the entry is hidden |
@@ -52,8 +86,8 @@ pass on a real iPhone and a real Android phone. Do not wait for new features.
 | Calendar: day/week time grid, year, schedule | MISSING | web only (`view-model.ts`) |
 | Create an event, also from a sentence | WORKS | `hub-behaviour.spec` · the sentence step not tested |
 | Edit or delete an event | MISSING | no such call in the app |
-| Answer an invitation | WORKS | `calendar-rsvp.spec` |
-| Team free time | WORKS | `hub-behaviour.spec` · broken on a phone held sideways, fixed in #2090 |
+| Answer an invitation | WORKS, off in production | `calendar-rsvp.spec` |
+| Team free time | WORKS, team accounts off in production | `hub-behaviour.spec` · broken on a phone held sideways, fixed in #2090 |
 | Assistant chat, event draft card | WORKS | `hub-behaviour.spec`; the card is also in the layout pass |
 | Chat: send-approval card | PARTLY | No card in the chat; the same item is under Approvals |
 | Chat: mail clean-up card | MISSING | The server returns `mailActionDraft`; `ChatThread.tsx` ignores it, so there is nothing to confirm |
@@ -65,13 +99,21 @@ pass on a real iPhone and a real Android phone. Do not wait for new features.
 | Connect Gmail, Outlook | NOT VERIFIED | needs the browser round trip on a phone |
 | Notification settings, quiet hours, languages | WORKS | drawn in the layout pass; saving a change not tested |
 | Plan screen | WORKS | `hub-behaviour.spec` |
-| Buying and restoring Pro | NOT VERIFIED | store keys and a real store account needed |
+| Buying and restoring Pro | BROKEN: never started | fixed in #2094; store keys and a real store account needed |
 | Lane rules, agent mode, connected apps, team management, export, profile and password | MISSING | web only |
 | Delete account | WORKS | `hub-behaviour.spec` |
 | Sidebar v2, Home name | WORKS | `screens.spec` |
-| Push arriving, notification buttons | NOT VERIFIED | needs phones; Android buttons also need `ANDROID_DATA_PUSH_ENABLED` |
+| Push arriving, notification buttons | BROKEN: never registered | fixed in #2094; arrival still needs phones; Android buttons also need `ANDROID_DATA_PUSH_ENABLED` |
 | Widgets | NOT VERIFIED | the data they get is tested (`widget.spec`); the widget itself was not run |
-| Share into Klorn | NOT VERIFIED | the app side is tested (`share.spec`); the phone's share sheet was not run |
+| Share into Klorn | WORKS for text on Android | run on the emulator; files, photos and iPhone not run |
+
+**Switched off in production** (each answers "Route not found" signed out on
+2026-12-24): answering invitations, team accounts, iCloud calendar, every Files
+drive, subscriptions clean-up, other IMAP mailboxes, and undo after a lane move
+(moving itself works through an older route). A user of 1.0.0 will not see
+these until the server flags are on. Turning them on later needs no build, but
+tell Apple about them in the review notes: guideline 2.5.19 (October 2026) bans
+hidden or dormant features.
 
 The missing ones can wait for an update. The clean-up card matters most: if the
 assistant offers a clean-up in the app, the user cannot confirm it.
@@ -102,7 +144,8 @@ bar never hides the end of a list.
 
 ## 3. Never checked on a real device (founder)
 
-- Push arriving with the app open, in the background and closed; its buttons
+- **Push arriving** with the app open, in the background and closed; its buttons
+- Tapping a link in a mail on iPhone
 - Face ID / fingerprint lock
 - Buying, restoring and managing Pro
 - Voice input. Android only: the plugin is not linked on iPhone, where the
@@ -110,7 +153,7 @@ bar never hides the end of a list.
 - Sharing a photo, link or file into Klorn from another app
 - Sign in with Apple and Google; connecting Gmail and Outlook
 - Home-screen widgets, the icon's number badge
-- The keyboard over the composer, swipes with a finger, Android's back button
+- Swipes with a finger
 - Staying signed in after a restart; opening with no network
 
 ## 4. How releases work
@@ -129,15 +172,19 @@ bar never hides the end of a list.
   `npm run build && npx cap sync` without `KLORN_MOBILE_SHELL`. The shell build
   is only compiled in CI.
 - **Updating without the stores:** no such path exists in the repo. So a server
-  change must keep working for people on an older app version.
+  change must keep working for people on an older app version. The app has no
+  "please update" screen and sends no version number; neither can be added later
+  to copies already installed, so both belong in 1.0.0 (not built).
+- **Updates are always reviewed, and that is normal.** Apple reviews one version
+  at a time per platform, and the current version stays on sale meanwhile.
 - **The release workflow has never run** (0 runs). The first one may turn up
   missing keys.
-- **Apple review time:** reported target is 50% of submissions within 24 hours
-  and 90% within 48 hours, with reports of waits of a week or more
-  ([Bitrise](https://bitrise.io/blog/post/app-store-review-times),
-  [Apple forums](https://developer.apple.com/forums/thread/841789)). Read in
-  search results, not on Apple's own page. No typical time for Google Play was
-  looked up.
+- **Apple review time:** Apple states at least 50% of submissions in under 24
+  hours and 90% in under 48
+  ([Apple](https://developer.apple.com/distribute/app-review/)). No official
+  figure for Google Play was found.
+- **Google sign-in approval is done** (OAuth verification, 2026-10-03,
+  `SECURITY.md`), so the 100-user limit does not apply.
 - **Google Play's 12 testers for 14 days:** applies to **personal** developer
   accounts created after 2023-11-13, before the first production release
   ([Google](https://support.google.com/googleplay/android-developer/answer/14151465)).
@@ -147,13 +194,15 @@ bar never hides the end of a list.
 
 ## 5. Timing
 
-Do not submit today, and do not wait for the coming features either. When the
-freeze ends, merge #2090 and the queued mobile PRs, hide the "Coming soon" row,
-and make the first tester build the same day. That build is the only way to
-start the real-phone checks and, if the Play account is personal, the 14-day
-clock, which would then make Android the slower store. Submit the iPhone app
-once section 3 passes on one iPhone, apart from Pro if the first version is
-free. The features on the way are mostly on the server, so they reach the app
-without review; the ones that need app screens (the clean-up card, "Copy code"
-from a notification, editing events) fit a 1.0.1 a week or two later. Holding
-1.0.0 for them only delays what the first real phones will teach us.
+1. **When the freeze ends:** merge the queued mobile PRs, then make the first
+   test builds (TestFlight, Play internal and closed). If the Play account is
+   personal, the 14 days start only with the closed test and 12 testers.
+2. **About two weeks on real phones:** section 3, on at least one iPhone and one
+   Samsung phone. Fix what turns up in one or two batches.
+3. **Then submit 1.0.0.** Two things need not be waited for. The redesign is
+   already in the app (#2055, #2056, #2062, #2049); the remaining waves are web,
+   Windows and Mac. Auto-tidy moves mail on the server, so it reaches the app
+   without a build; its switches are planned for the web only.
+4. **After that:** one app update every two to four weeks, several changes at a
+   time. From 26 October to
+   24 December, 38 commits touched the app against 316 for the server.
