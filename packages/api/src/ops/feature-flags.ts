@@ -65,6 +65,7 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       JUDGE_RELAYED_PUSH: dynamicFlag(env, "JUDGE_RELAYED_PUSH"),
       JUDGE_AUTO_REPLY_INFO: dynamicFlag(env, "JUDGE_AUTO_REPLY_INFO"),
       JUDGE_BULK_KIND: dynamicFlag(env, "JUDGE_BULK_KIND"),
+      JUDGE_FAST_PATH_NEEDS_BULK: dynamicFlag(env, "JUDGE_FAST_PATH_NEEDS_BULK"),
       SENDER_ADDRESS_INDEX_ENABLED: dynamicFlag(env, "SENDER_ADDRESS_INDEX_ENABLED"),
       LOG_RETENTION_ENABLED:
         env.LOG_RETENTION_ENABLED === "true" || env.LOG_RETENTION_ENABLED === "1",
