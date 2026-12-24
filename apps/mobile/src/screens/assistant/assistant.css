@@ -554,11 +554,6 @@ html.keyboard-open .shell[data-nav="tabs"] .chat-composer {
   gap: 12px;
 }
 
-.activity-summary__text {
-  font-size: var(--type-body);
-  line-height: var(--type-body-lh);
-}
-
 .activity-summary__stats {
   margin: 0;
   display: grid;
