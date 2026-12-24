@@ -1,11 +1,24 @@
 "use client";
 
-import { type ChangeEvent, useCallback, useEffect, useId, useRef, useState } from "react";
-import { API_BASE, getStoredAuthToken } from "../lib/api";
+import type { InboxesResponse } from "@klorn/contract";
+import { useQuery } from "@tanstack/react-query";
+import { type ChangeEvent, useEffect, useId, useMemo, useRef, useState } from "react";
+import { API_BASE, apiFetch, getStoredAuthToken } from "../lib/api";
 import { isEntitlementResponse } from "../lib/entitlement";
 import { useT } from "../lib/i18n";
+import { isPlainEscape } from "../lib/modal-stack";
+import { queryKeys } from "../lib/query-keys";
 import { captureClientError } from "../lib/sentry";
 import { useConfirm } from "./confirm-dialog";
+import {
+  forgetComposeDraft,
+  hasContent,
+  keepComposeDraft,
+  markComposeDraftSending,
+  openComposeDraft,
+} from "./mail/compose-draft-store";
+import { FromPicker } from "./mail/from-picker";
+import { accountChips, dialogFrom, fromOptions } from "./mail/mail-v3-model";
 import { ProFeatureNotice } from "./pro-feature-notice";
 import { useToast } from "./toast";
 import ErrorAlert from "./ui/error-alert";
@@ -15,10 +28,13 @@ import { OverlayPortal } from "./ui/overlay-portal";
 // user gets an instant client-side warning instead of a round-trip rejection.
 const MAX_ATTACHMENTS = 10;
 const MAX_TOTAL_BYTES = 25 * 1024 * 1024;
+const INBOXES_STALE_MS = 5 * 60 * 1000;
 
 interface ComposeModalProps {
   open: boolean;
   onClose: () => void;
+  /** The account the list is scoped to ("all", "primary" or a linked id): the default From. */
+  facet: string;
 }
 
 function formatBytes(bytes: number): string {
@@ -30,14 +46,31 @@ function formatBytes(bytes: number): string {
 const fieldClass =
   "w-full rounded-control border border-line bg-surface-panel/80 px-3 py-2 pointer-coarse:min-h-11 text-role-body text-ink outline-none transition duration-150 ease-out placeholder:text-ink-dim focus:border-accent/50 focus:bg-surface-panel focus:ring-2 focus:ring-accent/15 disabled:opacity-60";
 
-export function ComposeModal({ open, onClose }: ComposeModalProps) {
+export function ComposeModal({ open, onClose, facet }: ComposeModalProps) {
+  if (!open) return null;
+  return <ComposeDialog onClose={onClose} facet={facet} />;
+}
+
+function ComposeDialog({ onClose, facet }: Pick<ComposeModalProps, "onClose" | "facet">) {
   const { toast } = useToast();
   const { t } = useT();
   const { confirm } = useConfirm();
-  const [to, setTo] = useState("");
-  const [subject, setSubject] = useState("");
-  const [body, setBody] = useState("");
-  const [files, setFiles] = useState<File[]>([]);
+  const [{ id: draftId, draft: initial }] = useState(openComposeDraft);
+  const inboxes = useQuery({
+    queryKey: queryKeys.email.inboxes(),
+    queryFn: () => apiFetch<InboxesResponse>("/api/email/inboxes"),
+    staleTime: INBOXES_STALE_MS,
+  });
+  const options = useMemo(
+    () => fromOptions(accountChips(inboxes.data?.inboxes ?? [])),
+    [inboxes.data],
+  );
+  const [picked, setPicked] = useState(initial.from);
+  const from = dialogFrom(options, { picked, facet });
+  const [to, setTo] = useState(initial.to);
+  const [subject, setSubject] = useState(initial.subject);
+  const [body, setBody] = useState(initial.body);
+  const [files, setFiles] = useState<File[]>(initial.files);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Sending is Pro: a FREE user's 403 ENTITLEMENT_REQUIRED shows the upgrade notice.
@@ -48,23 +81,43 @@ export function ComposeModal({ open, onClose }: ComposeModalProps) {
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const titleId = useId();
 
-  const reset = useCallback(() => {
-    setTo("");
-    setSubject("");
-    setBody("");
-    setFiles([]);
-    setError(null);
-    setProGated(false);
-    setSending(false);
+  useEffect(() => {
+    keepComposeDraft(draftId, { from, to, subject, body, files });
+  }, [draftId, from, to, subject, body, files]);
+
+  // The page can be left while its own request is still running.
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
   }, []);
 
-  const close = useCallback(() => {
-    reset();
+  // Closing keeps the mail for the next compose (compose-draft-store.ts).
+  const close = () => {
+    if (hasContent({ from, to, subject, body, files })) toast(t("compose.toast.kept"), "info");
     onClose();
-  }, [reset, onClose]);
+  };
+
+  // Cancel is the way to throw a mail away, so it asks when there is one.
+  const discard = async () => {
+    if (hasContent({ from, to, subject, body, files })) {
+      const confirmed = await confirm({
+        title: t("compose.discard.title"),
+        message: t("compose.discard.message"),
+        confirmLabel: t("compose.discard.confirm"),
+        dismissLabel: t("compose.discard.keep"),
+        danger: true,
+      });
+      if (!confirmed) return;
+    }
+    forgetComposeDraft(draftId);
+    onClose();
+  };
 
   // Read sending/close inside the keydown handler via refs so the focus effect
-  // can key on [open] ALONE. Keying it on `sending` too would re-run the effect
+  // can run once per open. Keying it on `sending` too would re-run the effect
   // mid-send, firing its cleanup (focus-restore) and yanking focus out of the
   // modal while a send is in flight.
   const sendingRef = useRef(sending);
@@ -77,12 +130,11 @@ export function ComposeModal({ open, onClose }: ComposeModalProps) {
   // to the trigger on close. Escape dismisses, but never mid-send so a stray
   // keypress can't abandon a request the server may already be running.
   useEffect(() => {
-    if (!open) return;
     previousFocusRef.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const focusTimer = window.setTimeout(() => toInputRef.current?.focus(), 0);
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (isPlainEscape(event)) {
         if (!sendingRef.current) closeRef.current();
         return;
       }
@@ -108,20 +160,18 @@ export function ComposeModal({ open, onClose }: ComposeModalProps) {
       window.removeEventListener("keydown", onKey);
       previousFocusRef.current?.focus();
     };
-  }, [open]);
-
-  if (!open) return null;
+  }, []);
 
   const totalBytes = files.reduce((sum, file) => sum + file.size, 0);
   const overSize = totalBytes > MAX_TOTAL_BYTES;
   const tooMany = files.length > MAX_ATTACHMENTS;
 
-  const addFiles = (incoming: FileList | null) => {
-    if (!incoming || incoming.length === 0) return;
+  const addFiles = (incoming: File[]) => {
+    if (incoming.length === 0) return;
     setError(null);
     setFiles((prev) => {
       const merged = [...prev];
-      for (const file of Array.from(incoming)) {
+      for (const file of incoming) {
         // De-dup by name+size so re-picking the same file doesn't double it.
         if (!merged.some((m) => m.name === file.name && m.size === file.size)) {
           merged.push(file);
@@ -134,7 +184,8 @@ export function ComposeModal({ open, onClose }: ComposeModalProps) {
   };
 
   const onFileInputChange = (event: ChangeEvent<HTMLInputElement>) => {
-    addFiles(event.target.files);
+    // Copied first: clearing the input below empties its live FileList.
+    addFiles(Array.from(event.target.files ?? []));
     // Reset so selecting the same file again still fires onChange.
     event.target.value = "";
   };
@@ -143,35 +194,58 @@ export function ComposeModal({ open, onClose }: ComposeModalProps) {
     setFiles((prev) => prev.filter((_, i) => i !== index));
   };
 
+  // With one account there is nothing to choose, and the server says what is wrong.
+  const choosesFrom = options.length > 1;
+  const fromOption = options.find((option) => option.value === from);
+  const fromUsable = !choosesFrom || (fromOption !== undefined && !fromOption.disabled);
   const canSend =
     to.trim().length > 0 &&
     subject.trim().length > 0 &&
     body.trim().length > 0 &&
     !overSize &&
     !tooMany &&
+    fromUsable &&
     !sending;
 
   const send = async () => {
     if (!canSend) return;
     const confirmed = await confirm({
-      title: "Send this email?",
-      message:
-        `To: ${to.trim()}\nSubject: ${subject.trim()}` +
-        (files.length > 0
-          ? `\nAttachments: ${files.length} file(s), ${formatBytes(totalBytes)}`
-          : ""),
-      confirmLabel: "Send",
+      title: t("chat.action.send.title"),
+      message: [
+        ...(choosesFrom && fromOption
+          ? [`${t("mailV3.from.label")}: ${fromOption.email ?? fromOption.label}`]
+          : []),
+        `${t("chat.action.send.to")}: ${to.trim()}`,
+        `${t("chat.action.send.subject")}: ${subject.trim()}`,
+        ...(files.length > 0
+          ? [
+              t("compose.confirm.attachments", {
+                count: String(files.length),
+                size: formatBytes(totalBytes),
+              }),
+            ]
+          : []),
+      ].join("\n"),
+      confirmLabel: t("chat.action.send.approve"),
     });
     if (!confirmed) return;
 
     setSending(true);
     setError(null);
     setProGated(false);
+    markComposeDraftSending(draftId, true);
+    const failed = (message: string) => {
+      markComposeDraftSending(draftId, false);
+      setSending(false);
+      setError(message);
+      if (!mounted.current) toast(message, "error");
+    };
     try {
       const form = new FormData();
       form.append("to", to.trim());
       form.append("subject", subject.trim());
       form.append("body", body);
+      if (from) form.append("linkedInboxAccountId", from);
       for (const file of files) form.append("files", file);
 
       // Raw fetch (not apiFetch): apiFetch forces Content-Type: application/json,
@@ -187,8 +261,10 @@ export function ComposeModal({ open, onClose }: ComposeModalProps) {
         const payload = (await res.json().catch(() => null)) as { error?: string } | null;
         // Expected for a FREE user, not a fault: no Sentry event.
         if (isEntitlementResponse(res.status, payload)) {
+          markComposeDraftSending(draftId, false);
           setProGated(true);
           setSending(false);
+          if (!mounted.current) toast(t("compose.toast.kept"), "info");
           return;
         }
         const message =
@@ -199,8 +275,7 @@ export function ComposeModal({ open, onClose }: ComposeModalProps) {
         captureClientError(new Error(`compose HTTP ${res.status}: ${message}`), {
           context: "compose.send.http-error",
         });
-        setError(message);
-        setSending(false);
+        failed(message);
         return;
       }
 
@@ -209,11 +284,11 @@ export function ComposeModal({ open, onClose }: ComposeModalProps) {
           ? t("compose.toast.sentWithFiles", { count: String(files.length) })
           : t("compose.toast.sent"),
       );
-      close();
+      forgetComposeDraft(draftId);
+      if (mounted.current) onClose();
     } catch (err) {
       captureClientError(err, { context: "compose.send" });
-      setError(t("compose.error.network"));
-      setSending(false);
+      failed(t("compose.error.network"));
     }
   };
 
@@ -249,6 +324,14 @@ export function ComposeModal({ open, onClose }: ComposeModalProps) {
           </div>
 
           <div className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
+            {choosesFrom && (
+              <FromPicker options={options} value={from} onChange={setPicked} disabled={sending} />
+            )}
+            {!fromUsable && (
+              <p className="m-0 text-role-caption text-state-danger-ink">
+                {t("mailV3.from.reconnect")}
+              </p>
+            )}
             <div>
               <label htmlFor="compose-to" className="sr-only">
                 {t("compose.recipient")}
@@ -350,7 +433,7 @@ export function ComposeModal({ open, onClose }: ComposeModalProps) {
             <div className="flex gap-2">
               <button
                 type="button"
-                onClick={close}
+                onClick={() => void discard()}
                 disabled={sending}
                 className="ease-strong inline-flex min-h-11 items-center rounded-control px-4 text-role-label text-ink-mid transition duration-150 hover:text-ink active:scale-[0.97] disabled:opacity-50"
               >
