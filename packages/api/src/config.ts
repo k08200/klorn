@@ -933,6 +933,15 @@ export function codeMailRingOpenTo(userId: string): boolean {
   return featureOpenTo(userId, [CODE_MAIL_RING_FLAG]);
 }
 
+// "Mark as done" on a Gmail thread in Today's customer replies
+// (mail/today-customer-replies.ts). OFF by default (repo doctrine),
+// cohort-capable, read per call. Off: only an IMAP mail can be closed by hand,
+// as before, and a Gmail row is never offered the control.
+export const CUSTOMER_REPLY_GMAIL_DONE_FLAG = "CUSTOMER_REPLY_GMAIL_DONE_ENABLED";
+export function customerReplyGmailDoneOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, [CUSTOMER_REPLY_GMAIL_DONE_FLAG]);
+}
+
 // Mail auto-tidy (docs/superpowers/plans/2026-12-24-mail-auto-tidy.md). OFF by
 // default (repo doctrine), cohort-capable. It only opens the feature: mail is
 // moved to Trash for users who also turned on their own switch
