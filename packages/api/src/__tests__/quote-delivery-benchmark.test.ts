@@ -96,7 +96,6 @@ function openFlags(v2: boolean, price: boolean) {
 }
 
 describe.each([
-  ["both flags unset (the default)", false, false, 0],
   ["QUOTE_EVIDENCE_V2_ENABLED", true, false, 0.3],
   ["both flags", true, true, 0.75],
 ] as const)("quote delivery with %s", (name, v2, price, floor) => {
@@ -129,7 +128,7 @@ describe.each([
   });
 });
 
-describe("with every flag unset, nothing is removed that main kept", () => {
+describe("with every flag unset, the result is main's", () => {
   // Variants of each fixture: other file names, no file, a second file, and the
   // subject as a forward. They widen the differential beyond the fixtures.
   const FILES = [
@@ -190,23 +189,88 @@ describe("with every flag unset, nothing is removed that main kept", () => {
     return out;
   }
 
-  it("deliversQuote(new, flags unset) implies deliversQuote(main)", () => {
+  it("deliversQuote(new, flags unset) equals deliversQuote(main) on every fixture and variant", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     const messages = variants();
     expect(messages.length).toBeGreaterThan(10_000);
-    const onlyNew = messages.filter(
-      (message) => deliversQuote(message, USER) && !mainDeliversQuote(message),
+    const differs = messages.filter(
+      (message) => deliversQuote(message, USER) !== mainDeliversQuote(message),
     );
     log.mockRestore();
-    expect(onlyNew.map((message) => composedText(message).slice(0, 80))).toEqual([]);
+    expect(differs.map((message) => composedText(message).slice(0, 80))).toEqual([]);
+    // Not vacuous: main does deliver on some of them.
+    expect(messages.filter((message) => mainDeliversQuote(message)).length).toBeGreaterThan(100);
   });
 
-  it("still delivers on main's quote-named attachment forms", () => {
+  it("is main's answer in both directions", () => {
+    // Main closes on a quote-named attachment and on its exact price sentences...
     expect(
       deliversQuote(reply("Please find attached our quote.", [pdf("Quote-1042.pdf")]), USER),
     ).toBe(true);
     expect(deliversQuote(reply("견적서 첨부드립니다.", [pdf("견적서_간판.pdf")]), USER)).toBe(true);
-    expect(deliversQuote(reply("附件是报价单，请查收。", [pdf("报价单.pdf")]), USER)).toBe(true);
+    expect(deliversQuote(reply("Our quote is $450."), USER)).toBe(true);
+    expect(deliversQuote(reply("견적 금액은 450만원입니다."), USER)).toBe(true);
+    // ...and nothing the reworked rules add.
+    expect(deliversQuote(reply("견적서 보내드립니다.", [pdf("scan0012.pdf")]), USER)).toBe(false);
+    expect(deliversQuote(reply("The total is $1,240 for 500 flyers."), USER)).toBe(false);
+    expect(deliversQuote(reply("Here is the quote: https://quotes.example.com/q/1"), USER)).toBe(
+      false,
+    );
+  });
+
+  // HTML-only bodies the bounded extraction may read differently from main's
+  // unbounded one: the customer is kept instead.
+  function htmlOnly(markup: string, attachments: Attachment[] = []) {
+    return quoteCaseMessage({
+      id: "html",
+      lang: "en",
+      delivers: false,
+      form: "",
+      subject: "Re: Quote",
+      html: markup,
+      attachments,
+    });
+  }
+  const QUOTED = "<p>Attached is our quote.</p>";
+  const FILLER = "x".repeat(125_000);
+
+  it.each([
+    [
+      "a long style attribute before class=gmail_quote",
+      `<p>Thanks, noted.</p><div style="${"margin:0;".repeat(60)}" class="gmail_quote">${QUOTED}</div>`,
+    ],
+    [
+      "a 260-character class list ending in gmail_quote",
+      `<p>Thanks, noted.</p><div class="${"a".repeat(260)} gmail_quote">${QUOTED}</div>`,
+    ],
+    [
+      "a 125k comment and then a hedge",
+      `${QUOTED}<!-- ${FILLER} --><p>I will send the final quote tomorrow.</p>`,
+    ],
+    [
+      "a 125k style block and then a hedge",
+      `${QUOTED}<style>.a{content:"${FILLER}"}</style><p>I will send the final quote tomorrow.</p>`,
+    ],
+    [
+      "a 125k data-URI image and then a hedge",
+      `${QUOTED}<img src="data:image/png;base64,${FILLER}"><p>I will send the final quote tomorrow.</p>`,
+    ],
+    [
+      "a 125k comment and then a retraction",
+      `${QUOTED}<!-- ${FILLER} --><p>Wrong quote, sent in error.</p>`,
+    ],
+  ])("keeps the customer on %s, whatever the flags", (_name, markup) => {
+    const message = htmlOnly(markup, [pdf("Quote-1042.pdf")]);
+    expect(deliversQuote(message, USER)).toBe(false);
+    openFlags(true, true);
+    expect(deliversQuote(message, USER)).toBe(false);
+  });
+
+  it("still reads an ordinary HTML reply as main does", () => {
+    const markup = `<div dir="ltr">Please find attached our quote.</div><div class="gmail_quote"><blockquote>Can you send a quote?</blockquote></div>`;
+    const message = htmlOnly(markup, [pdf("Quote-1042.pdf")]);
+    expect(mainDeliversQuote(message)).toBe(true);
+    expect(deliversQuote(message, USER)).toBe(true);
   });
 
   it.each([
@@ -237,11 +301,9 @@ describe("with every flag unset, nothing is removed that main kept", () => {
       "Attached is our quote, but it's not final.",
       [pdf("quote-1042.pdf")],
     ],
-  ] as const)("keeps the customer on %s, with the flags unset and with both open", (_name, text, files) => {
-    const message = reply(text, [...files]);
-    expect(deliversQuote(message, USER)).toBe(false);
+  ] as const)("keeps the customer on %s with both flags open", (_name, text, files) => {
     openFlags(true, true);
-    expect(deliversQuote(message, USER)).toBe(false);
+    expect(deliversQuote(reply(text, [...files]), USER)).toBe(false);
   });
 });
 
@@ -251,7 +313,7 @@ describe("the two flags", () => {
   const linked = reply("Here is the quote: https://quotes.example.com/q/1");
   const named = reply("Please find attached our quote.", [pdf("Quote-1042.pdf")]);
 
-  it("unset: only main's quote-named attachment delivers", () => {
+  it("unset: main's rule decides", () => {
     expect(deliversQuote(named, USER)).toBe(true);
     expect(deliversQuote(neutral, USER)).toBe(false);
     expect(deliversQuote(linked, USER)).toBe(false);
@@ -269,18 +331,6 @@ describe("the two flags", () => {
     openFlags(false, true);
     expect(deliversQuote(priced, USER)).toBe(true);
     expect(deliversQuote(neutral, USER)).toBe(false);
-  });
-
-  it("unset: no reply in any fixture group delivers by price or link", () => {
-    for (const set of SETS) {
-      for (const item of loadQuoteCases(set)) {
-        const message = quoteCaseMessage(item);
-        const evidence = quoteDeliveryEvidence(message);
-        if (evidence === "price" || evidence === "link") {
-          expect(deliversQuote(message, USER), item.id).toBe(false);
-        }
-      }
-    }
   });
 
   it("each flag opens to everyone or to the rollout cohort only", () => {
@@ -508,12 +558,10 @@ describe("what must never remove a waiting customer", () => {
 
   it("ignores forwards and auto-replies", () => {
     const delivered = "Please find attached our quote. Total: $450";
-    expect(deliversQuote(reply(delivered, [pdf("Quote.pdf")]))).toBe(true);
-    expect(deliversQuote(reply(delivered, [pdf("Quote.pdf")], "Fwd: Quote"))).toBe(false);
-    expect(deliversQuote(reply(delivered, [pdf("Quote.pdf")], "Automatic reply: Quote"))).toBe(
-      false,
-    );
-    expect(deliversQuote(reply(`I am out of the office until Monday. ${delivered}`))).toBe(false);
+    expect(rules(reply(delivered, [pdf("Quote.pdf")]))).toBe(true);
+    expect(rules(reply(delivered, [pdf("Quote.pdf")], "Fwd: Quote"))).toBe(false);
+    expect(rules(reply(delivered, [pdf("Quote.pdf")], "Automatic reply: Quote"))).toBe(false);
+    expect(rules(reply(`I am out of the office until Monday. ${delivered}`))).toBe(false);
   });
 });
 

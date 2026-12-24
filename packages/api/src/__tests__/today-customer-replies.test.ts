@@ -1564,22 +1564,6 @@ describe("today's customer replies and Gmail reconciliation", () => {
     expect(mocks.saveReplies).not.toHaveBeenCalled();
   });
 
-  it("keeps a quote request on a stated price while QUOTE_PRICE_EVIDENCE_ENABLED is closed", async () => {
-    vi.stubEnv("QUOTE_PRICE_EVIDENCE_ENABLED", "");
-    try {
-      const reply = sent("customer@example.com", +today);
-      mocks.gmailThread.mockResolvedValueOnce({ data: { messages: [inbound(), reply] } });
-      serve(full(reply, INLINE_QUOTE));
-      expect(await todayCustomerReplies("user", today)).toMatchObject({
-        replies: [{ emailId: row.id, quoteStatus: "awaitingQuote" }],
-        gmailCheckIncomplete: false,
-      });
-      expect(mocks.saveReplies).not.toHaveBeenCalled();
-    } finally {
-      vi.stubEnv("QUOTE_PRICE_EVIDENCE_ENABLED", "true");
-    }
-  });
-
   it("keeps a quote request unverified and signals a partial check when the message read fails", async () => {
     const reply = sent("customer@example.com", +today);
     mocks.gmailThread.mockResolvedValueOnce({ data: { messages: [inbound(), reply] } });

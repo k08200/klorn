@@ -85,7 +85,7 @@
 import type { gmail_v1 } from "googleapis";
 import { featureOpenTo } from "../config.js";
 import { htmlToPlainText } from "./email-text.js";
-import { mainAttachmentRuleDelivers } from "./gmail-quote-delivery-main-rule.js";
+import { mainRuleDelivers } from "./gmail-quote-delivery-main-rule.js";
 
 /**
  * Everything this module adds to what main did ships dark, behind two flags,
@@ -95,10 +95,12 @@ import { mainAttachmentRuleDelivers } from "./gmail-quote-delivery-main-rule.js"
  *     quote, a wider range of "here is the quote" statements, and link
  *     evidence;
  *   - QUOTE_PRICE_EVIDENCE_ENABLED: a price stated in the body.
- * With both unset, a reply delivers only where main's attachment rule
- * (gmail-quote-delivery-main-rule.ts) AND the reworked rules both say so: this
- * module then never removes a customer that main kept. A reply a closed flag
- * held back is counted in the log, once per sent message, with no mail data.
+ * With both unset the result is main's own (gmail-quote-delivery-main-rule.ts),
+ * in both directions: nothing more is removed and nothing more is kept. The
+ * one exception keeps a customer: an HTML-only body that the bounded
+ * extraction may have read differently from main. A reply the reworked rules
+ * would have delivered and main does not is counted in the log, once per sent
+ * message and process, with no mail data.
  */
 export const QUOTE_EVIDENCE_V2_FLAG = "QUOTE_EVIDENCE_V2_ENABLED";
 export const QUOTE_PRICE_EVIDENCE_FLAG = "QUOTE_PRICE_EVIDENCE_ENABLED";
@@ -177,18 +179,36 @@ const HTML_QUOTE_BOUNDARY =
 /** HTML is several times longer than its text; past this the rest is ignored. */
 const MAX_HTML_CHARS = 120_000;
 
-/** The text of the message's own body part, quoted history included (HTML is cut at its quote marker). */
-function bodyText(message: gmail_v1.Schema$Message): string {
+const GMAIL_QUOTE_CLASSES = ["gmail_quote", "gmail_attr", "gmail_extra"] as const;
+
+/**
+ * The text of the message's own body part, quoted history included (HTML is
+ * cut at its quote marker). `exact` is false when the bounded HTML handling may
+ * have read something other than an unbounded one would: the markup was longer
+ * than the cap, or a Gmail quote class stands before the point the bounded
+ * pattern cut at (an attribute longer than its repeats allow).
+ */
+function readBody(message: gmail_v1.Schema$Message): { text: string; exact: boolean } {
   const parts = walk(message.payload, 0, []).filter((part) => !part.filename);
   const plain = parts.find((part) => part.mimeType?.toLowerCase() === "text/plain");
   const html = parts.find((part) => part.mimeType?.toLowerCase() === "text/html");
   let text = decodeText(plain);
+  let exact = true;
   if (!text.trim()) {
-    const markup = decodeText(html).slice(0, MAX_HTML_CHARS);
+    const whole = decodeText(html);
+    const markup = whole.slice(0, MAX_HTML_CHARS);
     const cut = markup.search(HTML_QUOTE_BOUNDARY);
+    const marked = Math.min(
+      ...GMAIL_QUOTE_CLASSES.map((name) => whole.indexOf(name)).filter((at) => at >= 0),
+    );
+    exact = whole.length <= MAX_HTML_CHARS && (marked === Infinity || (cut >= 0 && cut <= marked));
     text = htmlToPlainText(cut >= 0 ? markup.slice(0, cut) : markup);
   }
-  return text.slice(0, MAX_TEXT_CHARS).replace(/[’‘]/g, "'");
+  return { text: text.slice(0, MAX_TEXT_CHARS), exact };
+}
+
+function bodyText(message: gmail_v1.Schema$Message): string {
+  return readBody(message).text.replace(/[’‘]/g, "'");
 }
 
 /** The newly written text of a message; quoted history below a reply boundary is cut. */
@@ -816,6 +836,9 @@ export function quoteDeliveryEvidence(
   const subject =
     message.payload?.headers?.find((entry) => entry.name?.toLowerCase() === "subject")?.value ?? "";
   if (FORWARD_SUBJECT.test(subject) || AUTO_REPLY.test(subject)) return null;
+  // An HTML body the bounded extraction may have misread (quoted history not
+  // cut, or the end not seen) is never evidence.
+  if (!readBody(message).exact) return null;
   const text = withoutSignature(
     simplified(composedText(message)).replace(URL, ` ${LINK} `),
     isNameLine,
@@ -853,29 +876,43 @@ function shadow(flag: string, message: gmail_v1.Schema$Message): void {
   console.log(`[customer-replies] quote evidence shadow=1 flag=${flag} (closed, request kept)`);
 }
 
-/**
- * True only when the newly written text of this reply hands over a quote.
- * With no flag open to the user: by main's attachment rule, where the reworked
- * rules agree. QUOTE_EVIDENCE_V2_ENABLED adds the wider attachment rule and
- * links; QUOTE_PRICE_EVIDENCE_ENABLED adds a price stated in the body.
- */
-export function deliversQuote(message: gmail_v1.Schema$Message, userId?: string): boolean {
-  const evidence = quoteDeliveryEvidence(message);
-  if (evidence === null) return false;
-  if (evidence === "price") {
-    if (openTo(QUOTE_PRICE_EVIDENCE_FLAG, userId)) return true;
-    shadow(QUOTE_PRICE_EVIDENCE_FLAG, message);
-    return false;
-  }
-  if (openTo(QUOTE_EVIDENCE_V2_FLAG, userId)) return true;
+/** Main's rule on this message; a body the bounded extraction may have read differently keeps the customer. */
+function mainDelivers(message: gmail_v1.Schema$Message): boolean {
+  const { text, exact } = readBody(message);
+  if (!exact) return false;
   const subject =
     message.payload?.headers?.find((entry) => entry.name?.toLowerCase() === "subject")?.value ?? "";
-  if (
-    evidence === "attachment" &&
-    mainAttachmentRuleDelivers(subject, bodyText(message), attachmentNames(message))
-  ) {
-    return true;
+  const names = walk(message.payload, 0, [])
+    .map((part) => part.filename?.trim() ?? "")
+    .filter(Boolean);
+  return mainRuleDelivers(subject, text, names);
+}
+
+/**
+ * True only when the newly written text of this reply hands over a quote.
+ *
+ * With both flags closed to the user the answer is main's, unchanged (see
+ * gmail-quote-delivery-main-rule.ts), and what the reworked rules would have
+ * added is only counted. QUOTE_EVIDENCE_V2_ENABLED switches attachment and
+ * link evidence to the reworked rules; QUOTE_PRICE_EVIDENCE_ENABLED does the
+ * same for a price stated in the body.
+ */
+export function deliversQuote(message: gmail_v1.Schema$Message, userId?: string): boolean {
+  const v2 = openTo(QUOTE_EVIDENCE_V2_FLAG, userId);
+  const price = openTo(QUOTE_PRICE_EVIDENCE_FLAG, userId);
+  const evidence = quoteDeliveryEvidence(message);
+  if (!v2 && !price) {
+    const delivered = mainDelivers(message);
+    if (!delivered && evidence !== null) {
+      shadow(evidence === "price" ? QUOTE_PRICE_EVIDENCE_FLAG : QUOTE_EVIDENCE_V2_FLAG, message);
+    }
+    return delivered;
   }
-  shadow(QUOTE_EVIDENCE_V2_FLAG, message);
+  if (evidence === null) return false;
+  if (evidence === "price" ? price : v2) return true;
+  // One flag is open and this kind of evidence belongs to the other: deliver
+  // only where main's rule agrees, and count the rest.
+  if (mainDelivers(message)) return true;
+  shadow(evidence === "price" ? QUOTE_PRICE_EVIDENCE_FLAG : QUOTE_EVIDENCE_V2_FLAG, message);
   return false;
 }
