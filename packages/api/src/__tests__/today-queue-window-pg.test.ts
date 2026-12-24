@@ -101,6 +101,15 @@ describePg("Today's QUEUE block against real Postgres", () => {
     const [endedId] = await queueMail(user.id, "sale over", 2, { status: "OPEN" });
     const [runningId] = await queueMail(user.id, "sale running", 2, { status: "OPEN" });
     const [plainId] = await queueMail(user.id, "no facts", 2, { status: "OPEN" });
+    const [codeId] = await queueMail(user.id, "Your verification code", 2, { status: "OPEN" });
+    const [boughtId] = await queueMail(user.id, "Retrieve Your Codes", 2, { status: "OPEN" });
+    const codeFacts = {
+      kind: "notification",
+      addressedTo: "me_direct",
+      transaction: { kind: "code", actionRequired: true },
+      risk: [],
+      asks: [],
+    };
     const facts = (due: Date) => ({
       kind: "promotion",
       addressedTo: "bulk",
@@ -108,9 +117,11 @@ describePg("Today's QUEUE block against real Postgres", () => {
       risk: [],
       asks: [{ kind: "decide", object: "sale", due: due.toISOString(), evidence: "ends" }],
     });
-    for (const [sourceId, days] of [
-      [endedId, -1],
-      [runningId, 1],
+    for (const [sourceId, stored] of [
+      [endedId, facts(new Date(Date.now() - DAY))],
+      [runningId, facts(new Date(Date.now() + DAY))],
+      [codeId, codeFacts],
+      [boughtId, codeFacts],
     ] as const) {
       await prisma.attentionFacts.create({
         data: {
@@ -120,7 +131,7 @@ describePg("Today's QUEUE block against real Postgres", () => {
           factsVersion: 1,
           factsSource: "llm",
           extractedAt: new Date(),
-          facts: facts(new Date(Date.now() + days * DAY)),
+          facts: stored,
           certainFields: [],
           evidenceCheck: {},
           issues: [],
@@ -131,7 +142,7 @@ describePg("Today's QUEUE block against real Postgres", () => {
     const now = new Date();
     const since = todayQueueCutoff(now);
     const leaveOut = await endedMailIds(user.id, since, now);
-    expect(leaveOut).toEqual([endedId]);
+    expect([...leaveOut].sort()).toEqual([endedId, codeId].sort());
     const today = {
       userId: user.id,
       lane: "QUEUE" as const,
@@ -141,7 +152,7 @@ describePg("Today's QUEUE block against real Postgres", () => {
       skip: 0,
       take: 50,
     };
-    const kept = [runningId, plainId].sort();
+    const kept = [runningId, plainId, boughtId].sort();
     expect((await pageThreadsInLane(today)).rows.map(({ id }) => id).sort()).toEqual(kept);
     expect((await pageEmailIdsInLane(today)).ids.sort()).toEqual(kept);
   });
