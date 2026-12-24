@@ -274,11 +274,62 @@ fn layouts(b: &Browser) {
     t.print(&format!("{}/input methods", b.name));
 }
 
-/// The click comes from another process, so that this one gets no right to the
-/// foreground from having sent the input itself.
-fn click_apart(x: i32, y: i32) {
-    let exe = std::env::current_exe().unwrap();
-    let _ = Command::new(exe).args(["click", &x.to_string(), &y.to_string()]).status();
+fn ask_path() -> std::path::PathBuf {
+    std::env::temp_dir().join("kproto-ask.txt")
+}
+
+fn answer_path() -> std::path::PathBuf {
+    std::env::temp_dir().join("kproto-answer.txt")
+}
+
+/// Has the helper, another process, look at the shell or click: this process
+/// then gets no right to the foreground from having sent the input itself.
+fn ask(what: &str) -> String {
+    let _ = std::fs::remove_file(answer_path());
+    let part = ask_path().with_extension("part");
+    let _ = std::fs::write(&part, what);
+    let _ = std::fs::rename(&part, ask_path());
+    let until = Instant::now() + Duration::from_secs(15);
+    while Instant::now() < until {
+        if let Ok(a) = std::fs::read_to_string(answer_path()) {
+            if a.ends_with('.') {
+                return a.trim_end_matches('.').to_string();
+            }
+        }
+        sleep(10);
+    }
+    "no answer".into()
+}
+
+fn helper() {
+    init();
+    loop {
+        sleep(10);
+        let Ok(what) = std::fs::read_to_string(ask_path()) else { continue };
+        let _ = std::fs::remove_file(ask_path());
+        let said = match what.as_str() {
+            "button" => match button("Enter code", 8000) {
+                Some((x, y)) => {
+                    sleep(400);
+                    click(x, y);
+                    "clicked".to_string()
+                }
+                None => format!("no toast button found: {}", shell_parts()),
+            },
+            "list" => {
+                open_list();
+                sleep(2000);
+                let open = unfold();
+                sleep(800);
+                format!("unfolded={open}")
+            }
+            _ => {
+                click(860, 112);
+                "clicked".into()
+            }
+        };
+        let _ = std::fs::write(answer_path(), said + ".");
+    }
 }
 
 /// Without a toast click, Windows should refuse the plain call.
@@ -288,7 +339,7 @@ fn control(b: &Browser) {
     front(w);
     force_foreground(ow);
     sleep(300);
-    click_apart(860, 112);
+    ask("own window");
     sleep(500);
     let was = title(foreground());
     let got = set_foreground(w);
@@ -310,7 +361,15 @@ fn launched(uri: &str) {
         .ok()
         .and_then(|p| p.parse().ok())
         .unwrap_or(running);
-    let handed = allow_foreground(main);
+    let start = Instant::now();
+    let mut tries = 1;
+    let mut handed = allow_foreground(main);
+    while !handed && start.elapsed() < Duration::from_millis(1000) {
+        sleep(10);
+        tries += 1;
+        handed = allow_foreground(main);
+    }
+    let handed = format!("{handed} after {tries} tries, {} ms", start.elapsed().as_millis());
     let _ = std::fs::write(signal_file(), format!("{uri} handed={handed}"));
 }
 
@@ -326,8 +385,15 @@ fn toast(b: &Browser) {
     let _ = reg(&[&format!(r"{key}\shell\open\command"), "/ve", "/d", &format!("\"{}\" \"%1\"", exe.display())]);
     let _ = reg(&[r"HKCU\Software\Classes\AppUserModelId\Klorn.Prototype", "/v", "DisplayName", "/d", "Klorn prototype"]);
     control(b);
-    for from_list in [false, false, false, true, true, true] {
-        let name = format!("{}/toast {}", b.name, if from_list { "from the list" } else { "on screen" });
+    for (background, from_list) in [
+        (false, false), (false, false), (false, false), (false, false), (false, false), (false, false),
+        (true, false), (true, false), (true, false), (true, false), (true, false), (true, false),
+        (false, true), (false, true), (false, true), (true, true), (true, true), (true, true),
+    ] {
+        let name = format!(
+            "{}/{} toast {}", b.name, if background { "BACKGROUND" } else { "PROTOCOL" },
+            if from_list { "from the list" } else { "on screen" }
+        );
         let _ = std::fs::remove_file(signal_file());
         let Some(w) = open(b, "box-keycode") else {
             report(&name, false, "page did not open");
@@ -335,27 +401,22 @@ fn toast(b: &Browser) {
         };
         front(w);
         field(3000);
-        if let Err(e) = show_toast() {
+        if let Err(e) = show_toast(background, signal_file()) {
             report(&name, false, &format!("toast not posted: {e}"));
             close(w);
             continue;
         }
         if from_list {
             sleep(9000);
-            open_list();
-            sleep(2000);
-            // The list shows it folded.
-            note("unfolded", &unfold().to_string());
-            sleep(800);
+            ask("list");
         }
-        let Some((x, y)) = button("Enter code", 8000) else {
-            report(&name, false, &format!("no toast button found; shell: {} | tops: {}", shell_parts(), tops()));
+        let watch = watch_foreground(5000);
+        let pressed = ask("button");
+        if pressed != "clicked" {
+            report(&name, false, &pressed);
             close(w);
             continue;
-        };
-        sleep(500);
-        let watch = watch_foreground(4000);
-        click_apart(x, y);
+        }
         let until = Instant::now() + Duration::from_secs(6);
         while Instant::now() < until && !signal_file().exists() {
             sleep(10);
@@ -365,6 +426,8 @@ fn toast(b: &Browser) {
         let before = foreground() == w;
         // Plain call only: what the product may do.
         let given = before || set_foreground(w);
+        // Does it come back by itself?
+        let later = given || { sleep(1500); foreground() == w };
         let seen = field(2000);
         let out = type_code(w, CODE, choose(w));
         sleep(500);
@@ -373,7 +436,7 @@ fn toast(b: &Browser) {
         report(
             &name,
             got == CODE,
-            &format!("{said}; browser still in front={before}, given back={given} typed={out:?} got={got} field={seen:?} front was: {trail}"),
+            &format!("{said}; browser still in front={before}, given back={given}, a little later={later} typed={out:?} got={got} field={seen:?} front was: {trail}"),
         );
         close(w);
         sleep(500);
@@ -414,29 +477,7 @@ fn basic(hwnd: isize, out: &str) {
     let _ = std::fs::write(out, format!("mine={mine:x?} theirs={theirs:x?} higher={higher} SendInput said {sent}"));
 }
 
-fn main() {
-    let args: Vec<String> = std::env::args().collect();
-    match args.get(1).map(String::as_str) {
-        Some("native") => return native_window(&args[2], &args[3]),
-        Some(uri) if uri.starts_with("klornproto:") => return launched(uri),
-        Some("click") => return click(args[2].parse().unwrap(), args[3].parse().unwrap()),
-        Some("basic") => return basic(args[2].parse().unwrap(), &args[3]),
-        _ => {}
-    }
-    if args.get(1).map(String::as_str) == Some("toast") && std::env::var_os("KPROTO_MEDIUM").is_none() {
-        // The rest runs without administrator rights, as Klorn does.
-        init();
-        elevated();
-        let exe = std::env::temp_dir().join("kproto-medium.exe");
-        let _ = Command::new(exe).arg("toast").env("KPROTO_MEDIUM", "1").status();
-        return;
-    }
-    init();
-    serve();
-    note("foreground lock", &format!("{} ms", lock_timeout()));
-    note("integrity", &format!("{:x?}", integrity(std::process::id())));
-    let (mut klorn, kw) = native("text", "klorn");
-    note("own window to front, plain call", &set_foreground(kw).to_string());
+fn clear_front(kw: isize) {
     // The Windows 11 image starts with its search page open: close it, and click
     // our own window as a person would.
     for _ in 0..5 {
@@ -450,8 +491,23 @@ fn main() {
         sleep(500);
     }
     note("own window in front", &(foreground() == kw).to_string());
-    let part = args.get(1).cloned().unwrap_or_default();
-    if part == "toast" {
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    match args.get(1).map(String::as_str) {
+        Some("native") => return native_window(&args[2], &args[3]),
+        Some(uri) if uri.starts_with("klornproto:") => return launched(uri),
+        Some("helper") => return helper(),
+        Some("basic") => return basic(args[2].parse().unwrap(), &args[3]),
+        _ => {}
+    }
+    if args.get(1).map(String::as_str) == Some("toast") && std::env::var_os("KPROTO_MEDIUM").is_none() {
+        // The rest runs without administrator rights, as Klorn does.
+        init();
+        elevated();
+        let (mut own, kw) = native("text", "klorn");
+        clear_front(kw);
         open_list();
         sleep(2500);
         note("do not disturb", &quiet_off());
@@ -459,7 +515,23 @@ fn main() {
         note("do not disturb after", &quiet_off_state());
         tap(0x1B);
         sleep(1000);
+        let _ = own.kill();
+        let mut helper = Command::new(std::env::current_exe().unwrap()).arg("helper").spawn().unwrap();
+        let exe = std::env::temp_dir().join("kproto-medium.exe");
+        let _ = Command::new(exe).arg("toast").env("KPROTO_MEDIUM", "1").status();
+        let _ = helper.kill();
+        return;
     }
+    init();
+    serve();
+    note("foreground lock", &format!("{} ms", lock_timeout()));
+    note("integrity", &format!("{:x?}", integrity(std::process::id())));
+    let (mut klorn, kw) = native("text", "klorn");
+    note("own window to front, plain call", &set_foreground(kw).to_string());
+    if args.get(1).map(String::as_str) != Some("toast") {
+        clear_front(kw);
+    }
+    let part = args.get(1).cloned().unwrap_or_default();
     let list = browsers();
     note("browsers", &list.iter().map(|b| b.name).collect::<Vec<_>>().join(" "));
     for b in &list {

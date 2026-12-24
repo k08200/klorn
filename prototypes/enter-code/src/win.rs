@@ -476,13 +476,18 @@ pub fn allow_foreground(pid: u32) -> bool {
     unsafe { AllowSetForegroundWindow(pid).is_ok() }
 }
 
-pub fn show_toast() -> windows::core::Result<()> {
+pub fn show_toast(background: bool, signal: std::path::PathBuf) -> windows::core::Result<()> {
     use windows::Data::Xml::Dom::XmlDocument;
     use windows::UI::Notifications::{ToastNotification, ToastNotificationManager};
     let doc = XmlDocument::new()?;
-    doc.LoadXml(&HSTRING::from(
-        "<toast activationType=\"protocol\" launch=\"klornproto://open\"><visual><binding template=\"ToastGeneric\"><text>Prototype</text><text>Made-up code</text></binding></visual><actions><action content=\"Enter code\" activationType=\"protocol\" arguments=\"klornproto://enter\"/></actions></toast>",
-    ))?;
+    let action = if background {
+        "activationType=\"background\" arguments=\"enter\""
+    } else {
+        "activationType=\"protocol\" arguments=\"klornproto://enter\""
+    };
+    doc.LoadXml(&HSTRING::from(format!(
+        "<toast activationType=\"protocol\" launch=\"klornproto://open\"><visual><binding template=\"ToastGeneric\"><text>Prototype</text><text>Made-up code</text></binding></visual><actions><action content=\"Enter code\" {action}/></actions></toast>"
+    )))?;
     let toast = ToastNotification::CreateToastNotification(&doc)?;
     let notifier = ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from("Klorn.Prototype"))?;
     println!("RESULT|INFO|toast setting|{:?}", notifier.Setting());
@@ -498,6 +503,12 @@ pub fn show_toast() -> windows::core::Result<()> {
             Ok(())
         },
     ))?;
+    if background {
+        toast.Activated(&windows::Foundation::TypedEventHandler::new(move |_, _| {
+            let _ = std::fs::write(&signal, "told in process");
+            Ok(())
+        }))?;
+    }
     notifier.Show(&toast)?;
     std::thread::sleep(Duration::from_millis(500));
     let kept = ToastNotificationManager::History()?.GetHistoryWithId(&HSTRING::from("Klorn.Prototype"))?.Size()?;
