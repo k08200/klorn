@@ -1,0 +1,37 @@
+# Throwaway: lives on prototype/enter-code only and is never merged.
+name: Prototype enter code
+on:
+  push:
+    branches: [prototype/enter-code]
+permissions:
+  contents: read
+concurrency:
+  group: prototype-enter-code
+  cancel-in-progress: true
+jobs:
+  try:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: prototypes/enter-code
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+      - run: cargo build --release
+      - name: Keyboards
+        shell: powershell
+        run: |
+          $l = New-WinUserLanguageList en-US
+          foreach ($t in 'ko','zh-Hans-CN','ja','fr-FR','de-DE') { $l.Add($t) }
+          Set-WinUserLanguageList $l -Force
+          Get-WinUserLanguageList | Format-Table LanguageTag, InputMethodTips
+      - name: Try
+        shell: powershell
+        run: |
+          .\target\release\enter-code-prototype.exe | Tee-Object results.txt
+          exit 0

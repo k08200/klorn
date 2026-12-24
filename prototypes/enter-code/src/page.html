@@ -1,0 +1,45 @@
+<!doctype html><meta charset="utf-8"><title>KPROTO|loading</title>
+<style>input{font-size:28px;width:220px}.b{width:40px}</style>
+<div id="r"></div>
+<script>
+// Test page with made-up digits only. Its title reports what arrived.
+const p = new URLSearchParams(location.search).get("p"), r = document.getElementById("r");
+const keys = [];
+const show = () => {
+  const v = [...document.querySelectorAll("input")].map((i) => i.value).join("");
+  document.title = `KPROTO|${p}|v=${v}|k=${keys.join(",")}|`;
+};
+const add = (cls, type) => {
+  const i = document.createElement("input");
+  i.type = type; i.className = cls; i.autocomplete = "one-time-code"; r.append(i); return i;
+};
+addEventListener("keydown", (e) => { keys.push(`${e.key}:${e.keyCode}`); setTimeout(show); }, true);
+addEventListener("input", () => setTimeout(show));
+if (p === "iframe") {
+  const f = document.createElement("iframe");
+  f.src = `http://127.0.0.1:${location.port}/?p=text`; f.width = 400; f.height = 120; r.append(f);
+  addEventListener("message", (e) => { document.title = `KPROTO|iframe|${e.data}|`; });
+  document.title = "KPROTO|iframe|v=|k=|";
+} else if (p.startsWith("box")) {
+  const boxes = Array.from({ length: 6 }, () => add("b", "text"));
+  boxes.forEach((b, n) => {
+    const next = () => boxes[n + 1]?.focus();
+    b.maxLength = 1;
+    // The three common ways sites write these.
+    if (p === "box-input") b.addEventListener("input", () => { if (/^\d$/.test(b.value)) next(); else b.value = ""; });
+    if (p === "box-key") b.addEventListener("keydown", (e) => {
+      if (/^\d$/.test(e.key)) { b.value = e.key; next(); } if (e.key !== "Tab") e.preventDefault();
+    });
+    if (p === "box-keycode") {
+      b.addEventListener("keydown", (e) => {
+        if (!((e.keyCode >= 48 && e.keyCode <= 57) || (e.keyCode >= 96 && e.keyCode <= 105))) e.preventDefault();
+      });
+      b.addEventListener("keyup", () => { if (b.value) next(); });
+    }
+  });
+  show();
+} else { add("", p); show(); }
+const f = () => { if (!r.contains(document.activeElement)) r.querySelector("input,iframe")?.focus(); };
+f(); addEventListener("focus", f); setInterval(f, 100);
+if (parent !== window) setInterval(() => parent.postMessage(document.title.split("|").slice(2, 4).join("|"), "*"), 50);
+</script>
