@@ -186,7 +186,8 @@ its encrypted backups", and names GitHub as the store of the nightly encrypted
 backups (expiring after 14 days). See .github/workflows/db-backup.yml._
 
 _2026-12-25: the backups move to a private Oracle Cloud bucket in Tokyo (deleted
-within 14 days), with a second encrypted copy on GitHub for 5 days. The privacy
+within 14 days), with a second encrypted copy in a private GitHub
+repository for 5 days. The privacy
 page names both._
 
 <!--

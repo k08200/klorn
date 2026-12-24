@@ -555,20 +555,20 @@ export default function PrivacyPage() {
               requests sent to its old address until it is retired), Cloudflare (web application
               hosting: Cloudflare Pages, static hosting and CDN for app.klorn.ai), Supabase (managed
               Postgres database, hosted in Seoul, ap-northeast-2), and GitHub (making those backups:
-              the database is copied to a temporary GitHub runner and encrypted there; GitHub also
-              keeps a second encrypted copy for 5 days, and copies taken before the move to Oracle
-              for 14 days; the key to read them is never stored at Oracle or GitHub) and Sentry
-              (error reporting: when something fails, a report that can include the failing
-              request's context is sent there so it can be diagnosed); they store and transmit data
-              solely to operate Klorn. Paddle acts as merchant of record for paid subscriptions and
-              receives only billing details — never mail content. Resend delivers Klorn&apos;s own
-              outgoing email (address verification, password reset, invitations, and the daily
-              digest where it is enabled) and therefore receives your address and the contents of
-              those messages. Because the digest lists who your filed mail came from, those sender
-              addresses pass through Resend; the messages themselves never do. Apple (APNs) and
-              Google (Firebase Cloud Messaging) deliver push notifications to devices you register.
-              RevenueCat manages subscriptions bought in the mobile app and receives only purchase
-              records and your Klorn account id.
+              the database is copied to a temporary GitHub runner and encrypted there; a private
+              GitHub repository keeps a second encrypted copy for 5 days, and copies taken before
+              the move to Oracle stay at GitHub for 14 days; the key to read them is never stored at
+              Oracle or GitHub) and Sentry (error reporting: when something fails, a report that can
+              include the failing request's context is sent there so it can be diagnosed); they
+              store and transmit data solely to operate Klorn. Paddle acts as merchant of record for
+              paid subscriptions and receives only billing details — never mail content. Resend
+              delivers Klorn&apos;s own outgoing email (address verification, password reset,
+              invitations, and the daily digest where it is enabled) and therefore receives your
+              address and the contents of those messages. Because the digest lists who your filed
+              mail came from, those sender addresses pass through Resend; the messages themselves
+              never do. Apple (APNs) and Google (Firebase Cloud Messaging) deliver push
+              notifications to devices you register. RevenueCat manages subscriptions bought in the
+              mobile app and receives only purchase records and your Klorn account id.
             </p>
             <p>
               Because Klorn is a beta product, avoid connecting accounts that contain information
