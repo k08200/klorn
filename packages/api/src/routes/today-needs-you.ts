@@ -53,6 +53,7 @@ import {
   resolveInboxScope,
 } from "../judge/email-lanes.js";
 import { resolveTierReason } from "../judge/tier-reason-strings.js";
+import { endedMailIds } from "../judge/today-ended-mail.js";
 import { todayPushCutoff } from "../judge/today-push-window.js";
 import { listAccountHealth } from "../mail/account-health.js";
 import { customerThreadKey, todayCustomerReplies } from "../mail/today-customer-replies.js";
@@ -315,12 +316,15 @@ async function laneCandidates(
   labels: Labels,
   language: string,
 ): Promise<RankedCandidate[]> {
+  const since = todayPushCutoff(now);
   const { ids } = await pageEmailIdsInLane({
     userId,
     lane,
     scope,
     hideHandled: true,
-    receivedSince: todayPushCutoff(now),
+    receivedSince: since,
+    // Only PUSH can hold a sign-in code or a promotion.
+    leaveOut: lane === "PUSH" ? await endedMailIds(userId, since, now) : undefined,
     skip: 0,
     take: NEEDS_YOU_LANE_SCAN,
   });
