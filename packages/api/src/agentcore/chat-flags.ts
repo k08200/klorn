@@ -11,6 +11,9 @@
  * - CHAT_DRAFT_EDIT_ENABLED: PATCH /api/chat/pending-actions/:id.
  * - CHAT_PANEL_V2: conversation rename / pin / delete (the read-only list
  *   search and paging are additive and unflagged).
+ * - CHAT_TURN_CACHE_ENABLED: rounds after the first mark the tool results read
+ *   so far for Anthropic's 5-minute prompt cache, so the next round does not
+ *   pay full price for them again. Puts mail text in that cache.
  */
 
 import { featureOpenTo } from "../config.js";
@@ -19,6 +22,12 @@ export const CHAT_STEPS_FLAGS = ["CHAT_STEPS_ENABLED"] as const;
 export const CHAT_SOURCES_FLAGS = ["CHAT_SOURCES_ENABLED"] as const;
 export const CHAT_DRAFT_EDIT_FLAGS = ["CHAT_DRAFT_EDIT_ENABLED"] as const;
 export const CHAT_PANEL_V2_FLAGS = ["CHAT_PANEL_V2"] as const;
+
+export const CHAT_TURN_CACHE_FLAGS = ["CHAT_TURN_CACHE_ENABLED"] as const;
+
+export function chatTurnCacheOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, CHAT_TURN_CACHE_FLAGS);
+}
 
 export function chatStepsOpenTo(userId: string): boolean {
   return featureOpenTo(userId, CHAT_STEPS_FLAGS);
