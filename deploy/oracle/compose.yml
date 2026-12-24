@@ -23,6 +23,9 @@ services:
   api:
     image: ghcr.io/k08200/klorn-api:${API_IMAGE_TAG:?set API_IMAGE_TAG in .env (update.sh does it)}
     restart: unless-stopped
+    # Docker's default is 10 s, and the live API needs about 14: on 2026-12-24
+    # it was killed (exit 137) in the middle of stopping.
+    stop_grace_period: 30s
     # Every production setting lives in api.env (written by import-env.py from
     # Render's own values). Nothing secret is in this file. The later file wins.
     env_file:

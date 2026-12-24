@@ -18,6 +18,10 @@
 The dates assume the first signed builds exist by 28 December and are followed
 by two weeks on real phones. Each day later moves them by a day.
 
+**Checked later on 24 December:** none of the 12 GitHub secrets for the phone
+builds exist, and the server has no phone push values, so no phone can get a
+notification yet. The Apple membership (team `P89M32649C`) exists from the Mac app.
+
 **Two server settings stay off until Copy code is seen on a real phone.**
 `CODE_MAIL_RING_ENABLED` can then open to a cohort.
 `ANDROID_DATA_PUSH_ENABLED` cannot: it is a plain on/off for every Android

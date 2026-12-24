@@ -9,6 +9,14 @@
 /** Cheapest current Claude model; the default when a pin is not a Claude id. */
 export const RECOMMENDED_ANTHROPIC_MODEL = "claude-haiku-5-5";
 
+/**
+ * Set on the params of a call whose conversation is sent again with more
+ * appended (a tool loop): the adapter then marks its latest tool result for
+ * the prompt cache, so the next round re-reads it at the cached price. A
+ * symbol, so JSON.stringify keeps it out of any other provider's body.
+ */
+export const CACHE_TOOL_RESULTS: unique symbol = Symbol.for("klorn.anthropic.cache-tool-results");
+
 const EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
 export type AnthropicEffort = (typeof EFFORTS)[number];
 
