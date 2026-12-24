@@ -550,7 +550,6 @@ describe("the many ways a customer asks a shop for a price", () => {
   it.each([
     "Hello! I'd love a quote on 40 tote bags.",
     "We're hoping to get pricing for our softball team jerseys.",
-    "Can you let me know the cost of a 6 foot banner?",
     "Please let me know how much 25 mugs would be.",
     "Could you provide pricing on business cards, 500 qty?",
     "I was wondering if you could give me a quote for 30 hoodies.",
@@ -558,7 +557,6 @@ describe("the many ways a customer asks a shop for a price", () => {
     "How much would 100 stickers cost?",
     "What would 200 brochures run me?",
     "What would it cost to print 1,000 postcards?",
-    "What are your rates for screen printing?",
     "What's the price for 24 embroidered hats?",
     "Can you price out 12 polos with our logo?",
     "Looking for a price on 500 business cards, need them Thursday.",
@@ -576,11 +574,21 @@ describe("the many ways a customer asks a shop for a price", () => {
     "If I bring in my own shirts, how much would you charge to print them?",
     "Can I get a ballpark on lettering for my food trailer by end of week?",
     "Would you mind sending over a quote for a lobby sign?",
+    "Would you be able to quote 20 aluminum signs?",
     "Wondering what 36 trucker caps with a stitched logo would cost.",
   ])("lists for review: %s", (text) => {
     expect(read(text)?.kind).toBe("undated");
     // The database shortlist must let the same mail through.
     expect(QUOTE_SHORT_SEARCH_TERMS.some((term) => text.toLowerCase().includes(term))).toBe(true);
+  });
+
+  // No search term covers these: they are listed only for a sender already
+  // labelled as a customer, whose mail is always shortlisted.
+  it.each([
+    "Can you let me know the cost of a 6 foot banner?",
+    "What are your rates for screen printing?",
+  ])("reads, once shortlisted: %s", (text) => {
+    expect(read(text)?.kind).toBe("undated");
   });
 
   it.each([
@@ -787,6 +795,11 @@ describe("offers, existing quotes and other money talk", () => {
     "I need an estimate of how long the job will take.",
     "Can you give me an estimate on when the shirts will be done?",
     "Can I get an estimate for the delivery time?",
+    "What's the price of 2 coffees these days?",
+    "How much are two tickets to the show?",
+    "What's the price of 12 eggs now?",
+    "Can you quote the third paragraph for me?",
+    "How much to invest in two funds?",
     "Can you give me an estimate of the arrival date?",
   ])("is not a request: %s", (text) => {
     expect(classifyCustomerRequest(text, receivedAt, "America/Los_Angeles", true)).toBeNull();

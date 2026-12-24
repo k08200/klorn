@@ -13,23 +13,33 @@ const UNPARSED_TIME = /^\s+(?:at\s+\d|\d{1,2}\s*시)/i;
 // The database uses these terms to shortlist rows. The patterns below decide
 // whether the recipient is being asked for a quote by the extracted deadline.
 // Each body term is one more text match over every mail in the window, so the
-// list stays at six: "quot" stands for quote and quotation, "pric" for price
-// and pricing.
+// list stays at six ("quot" stands for quote and quotation). Home shows the 25
+// newest matches first, so a term that also matches receipts and newsletters
+// (a bare "price" or "cost") would push real requests off the first page.
 export const QUOTE_BODY_SEARCH_TERMS = [
   "quot",
   "estimate",
   "견적",
   "how much",
   "you charge",
-  "pric",
+  "price for",
 ] as const;
-// Subject and snippet are short, so they afford the rarer price wording too. A
+// Subject and snippet are short, so they afford more price phrases. A
 // customer's short question is all in its snippet.
 export const QUOTE_SHORT_SEARCH_TERMS = [
   ...QUOTE_BODY_SEARCH_TERMS,
-  "cost",
+  "price on",
+  "price out",
+  "pricing for",
+  "pricing on",
+  "it cost",
+  "that cost",
+  "would cost",
+  "cost me",
   "run me",
-  "your rate",
+  "set me back",
+  "your rate for",
+  "price check",
   "ballpark",
 ] as const;
 
@@ -65,7 +75,8 @@ const UNDATED_QUOTE_SCOPE = `(?:\\s+(?:for|on)${UNDATED_SCOPE_WORD}{1,8})?`;
 const UNDATED_GREETING =
   "(?:(?:hi|hello|hey|dear|good\\s+(?:morning|afternoon|evening))(?:\\s+[A-Za-z'’.-]+){0,2}\\s*,\\s*)?";
 const QUOTE_NOUN = "(?:quote|quotation|estimate)";
-const PLEASE_OR_CAN_YOU = "(?:please\\s+|(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)";
+const PLEASE_OR_CAN_YOU =
+  "(?:please\\s+|(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?(?:be\\s+able\\s+to\\s+)?)";
 // The openings below say who hands the quote to whom, because the same words
 // carry the opposite meaning: "I'd like to get a quote" is a customer asking,
 // "I'd like to submit a quote" is someone offering, and "I need to finish the
@@ -105,7 +116,7 @@ const NOT_A_REFERENCE =
   "(?!.*\\b(?:number|reference|ref|code|invoice|p\\.?o\\.?|correspondence|subject|repl(?:y|ies)|payment)\\b)";
 // Words quoted from a person, or an estimate of time: not a price.
 const NOT_A_PRICE =
-  /\b(?:press\s+release|article|blog(?:\s+post)?|interview|podcast|testimonial|essay|yearbook|speech|spokes(?:person|man|woman)|ceo|mayor)\b|\bestimates?\s+(?:for|of|on)\s+(?:(?:the|your|an?)\s+)?(?:[a-z]+\s+)?(?:time|date|arrival|timeline|turnaround|eta)\b/i;
+  /\b(?:press\s+release|article|blog(?:\s+post)?|interview|podcast|testimonial|essay|poem|verse|lyrics|passage|paragraph|sentence|chapter|yearbook|speech|spokes(?:person|man|woman)|ceo|mayor)\b|\bestimates?\s+(?:for|of|on)\s+(?:(?:the|your|an?)\s+)?(?:[a-z]+\s+)?(?:time|date|arrival|timeline|turnaround|eta)\b/i;
 // "quote" as the verb, always with the thing to price: "please quote 500 door
 // hangers, 4/4", "could you quote the installation", "can you quote this for me".
 const QUOTE_VERB = `${NOT_A_REFERENCE}${PLEASE_OR_CAN_YOU}quote\\s+(?:(?:me|us)\\s+)?(?:(?:for|on)\\s+)?(?:(?:this|these|it)(?:\\s+for\\s+(?:me|us))?|(?:the|a|an|our|my|\\d[\\d,]*)${UNDATED_SCOPE_WORD}{1,8}${DETAILS})`;
@@ -171,7 +182,7 @@ const PRICE_QUESTIONS = [
 /**
  * Sentences that ask what something costs without naming a quote. A date in
  * them says when the job is needed, not when the answer is due. They count only
- * beside a job (JOB_SIGNAL): "how much to tip a barber" is no request.
+ * beside a job (SHOP_WORK): "how much to tip a barber" is no request.
  */
 const PRICE_REQUESTS = [
   // A question may follow an introduction ("If I bring my own shirts, how much ...").
@@ -184,13 +195,15 @@ const PRICE_REQUESTS = [
   "price\\s+check\\s+(?:on|for)",
   "(?:quote|price|pricing)\\s+(?:for|on)\\s+\\d[\\d,]*(?!.*\\b(?:is|was|are|were|attached|below|approved|accepted|ready|sent|paid)\\b)",
 ].map((pattern) => new RegExp(`^${CASUAL_GREETING}(?:${pattern})${JOB_TAIL}`, "i"));
-const SHOP_WORK =
-  "(?:print|reprint|(?:re)?wrap(?!\\s+up)|embroider|engrav|vinyl|laminat|letter(?:ing|ed)|to\\s+letter\\b|banner|signage|signs?\\b(?!\\s+(?:up|in|off|on)\\b)|decal|sticker|magnet|poster|flyer|brochure|postcard|booklet|business\\s+cards?|invitations?|menus?\\b|logo|(?:t-?|sweat)?shirts?\\b|tees?\\b|hoodies?|polos?\\b|jerseys?|jackets?|hats?\\b|caps?\\b|aprons?|totes?\\b|mugs?\\b|patch(?:es)?\\b|graphics)";
-const COUNT =
-  "(?:(?<![$€£#\\d.,:])(?!(?:19|20)\\d\\d\\b)\\d[\\d,]*|two|three|four|five|six|seven|eight|nine|ten|twelve)";
-/** The job a price is asked for: shop work, or a number of things. */
-const JOB_SIGNAL = new RegExp(
-  `\\b${SHOP_WORK}|\\b${COUNT}\\s+(?!(?:minutes?|hours?|days?|weeks?|months?|years?|percent|people|guests|dollars|bucks|times|of)\\b)[a-z]{3,}`,
+/** Shop work a price is asked for. A bare number of things ("12 eggs") is not. */
+const SHOP_WORK = new RegExp(
+  `\\b(?:${[
+    "print|reprint|(?:re)?wrap(?!\\s+up)|embroider|engrav|laminat|letter(?:ing|ed|head)|to\\s+letter\\b",
+    "vinyl|banner|signage|signs?\\b(?!\\s+(?:up|in|off|on)\\b)|decal|sticker|magnet|poster|graphics|logo|label",
+    "flyer|brochure|postcard|booklet|business\\s+cards?|invitations?|menus?\\b|door\\s+hangers?|envelopes?|raffle\\s+tickets?",
+    "(?:t-?|sweat)?shirts?\\b|tees?\\b|hoodies?|polos?\\b|jerseys?|jackets?|uniforms?|aprons?|(?:safety\\s+)?vests?\\b|hats?\\b|caps?\\b|beanies?",
+    "tote|mugs?\\b|koozies?|lanyards?|patch(?:es)?\\b|name\\s*(?:tags?|plates?)|badges?|plaques?",
+  ].join("|")})`,
   "i",
 );
 // "What would that cost" says nothing by itself; the job is in another sentence.
@@ -198,7 +211,6 @@ const PRICE_OF_THAT = new RegExp(
   `^(?:and\\s+|so\\s+)?(?:how\\s+much|what)\\s+(?:would|will|does)\\s+${IT}\\s+(?:${COSTS}|cost\\s+(?:me|us)|be)[\\s.]*$`,
   "i",
 );
-const SHOP_WORK_WORD = new RegExp(`\\b${SHOP_WORK}`, "i");
 // A whole sentence that is only a Korean quote request ("견적 부탁드립니다",
 // "주방 견적서 보내주세요"). Up to three scope words may precede 견적; none may end
 // like a conditional or time clause (…면, …때, …후, …전, …까지).
@@ -402,8 +414,8 @@ function undatedQuoteSentence(sentences: readonly string[]) {
     if (NOT_A_PRICE.test(reason)) continue;
     if (
       LOOSE_QUOTE_REQUESTS.some((pattern) => pattern.test(reason)) ||
-      (JOB_SIGNAL.test(reason) && PRICE_REQUESTS.some((pattern) => pattern.test(reason))) ||
-      (PRICE_OF_THAT.test(reason) && sentences.some((other) => SHOP_WORK_WORD.test(other)))
+      (SHOP_WORK.test(reason) && PRICE_REQUESTS.some((pattern) => pattern.test(reason))) ||
+      (PRICE_OF_THAT.test(reason) && sentences.some((other) => SHOP_WORK.test(other)))
     ) {
       return reason.slice(0, 240);
     }
