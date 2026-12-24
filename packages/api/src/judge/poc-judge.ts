@@ -44,6 +44,14 @@ import { type ShippedLanguage, toShippedLanguage } from "../shipped-languages.js
 import { DEFAULT_TIME_ZONE, normalizeTimeZone, offsetStringFor } from "../time-zone.js";
 import { wrapUntrusted } from "../untrusted.js";
 import { AUTO_REPLY_INFO_REASON, isAutoReply, isJudgeAutoReplyInfoEnabled } from "./auto-reply.js";
+import {
+  BULK_KIND_SYSTEM,
+  type BulkKind,
+  buildBulkKindPrompt,
+  bulkKindFromAnswer,
+  bulkOutcome,
+  isJudgeBulkKindEnabled,
+} from "./bulk-kind.js";
 import { detectCiNoise, isCiNoiseSilentEnabled } from "./ci-noise.js";
 import type { ClassifiableEmail, SlackConversationKind } from "./email-classifier.js";
 import { infoSignal, isJudgeInfoV2Enabled } from "./info-signals.js";
@@ -930,13 +938,58 @@ async function salesKind(
   modelOverride: string | undefined,
   backlog: boolean,
 ): Promise<SalesKind | null> {
+  const parsed = await kindCheck(
+    "sales",
+    SALES_CHECK_SYSTEM,
+    buildSalesCheckPrompt(email),
+    userId,
+    credentials,
+    modelOverride,
+    backlog,
+  );
+  return parsed ? salesKindFromAnswer(parsed) : null;
+}
+
+/**
+ * JUDGE_BULK_KIND (bulk-kind.ts): the same kind of narrow call for bulk mail
+ * (List-Unsubscribe) left in QUEUE by default. Null leaves the mail in QUEUE.
+ */
+async function bulkKind(
+  email: ClassifiableEmail,
+  userId: string | undefined,
+  credentials: ProviderCredentials | undefined,
+  modelOverride: string | undefined,
+  backlog: boolean,
+): Promise<BulkKind | null> {
+  const parsed = await kindCheck(
+    "bulk kind",
+    BULK_KIND_SYSTEM,
+    buildBulkKindPrompt(email),
+    userId,
+    credentials,
+    modelOverride,
+    backlog,
+  );
+  return parsed ? bulkKindFromAnswer(parsed) : null;
+}
+
+/** One small JSON question about a mail. Null when the call failed. */
+async function kindCheck(
+  label: string,
+  system: string,
+  prompt: string,
+  userId: string | undefined,
+  credentials: ProviderCredentials | undefined,
+  modelOverride: string | undefined,
+  backlog: boolean,
+): Promise<{ kind?: unknown; sure?: unknown } | null> {
   try {
     const response = await createCompletion(
       {
         model: modelOverride || JUDGE_MODEL,
         messages: [
-          { role: "system", content: SALES_CHECK_SYSTEM },
-          { role: "user", content: buildSalesCheckPrompt(email) },
+          { role: "system", content: system },
+          { role: "user", content: prompt },
         ],
         response_format: { type: "json_object" },
         temperature: JUDGE_TEMPERATURE,
@@ -949,9 +1002,9 @@ async function salesKind(
     );
     const raw = response.choices[0]?.message?.content;
     if (!raw) throw new Error("empty completion content");
-    return salesKindFromAnswer(parseLlmJson<{ kind?: unknown; sure?: unknown }>(raw));
+    return parseLlmJson<{ kind?: unknown; sure?: unknown }>(raw);
   } catch (err) {
-    console.warn(`[JUDGE] sales check failed: ${formatLlmFailureFacts(llmFailureFacts(err))}`);
+    console.warn(`[JUDGE] ${label} check failed: ${formatLlmFailureFacts(llmFailureFacts(err))}`);
     return null;
   }
 }
@@ -1285,25 +1338,38 @@ export async function judgeEmail(
     const afterPhishing = applyPhishingFloor(phishing ?? undefined, afterFloors);
     // Only the default QUEUE of an unknown sender is asked about: a known
     // sender's mail, a floored lane and a low-confidence score are left alone.
-    const sales =
+    const defaultQueue =
       !email.slack &&
-      isJudgeSalesSilentEnabled() &&
       afterPhishing === scored &&
       scored.tier === "QUEUE" &&
       decided.rule === "default" &&
-      !context.senderFacts?.interaction &&
-      !hasSpamLabel(email.labels)
+      !hasSpamLabel(email.labels);
+    // Bulk mail (List-Unsubscribe) gets the bulk question whatever the
+    // sender's history; it covers the sales kinds, so that mail is asked once.
+    const bulkAsked = defaultQueue && isJudgeBulkKindEnabled() && email.hasListUnsubscribe === true;
+    const bulk = bulkAsked
+      ? await bulkKind(email, userId, credentials, modelOverride, options.backlog ?? false)
+      : null;
+    const sales =
+      defaultQueue && !bulkAsked && isJudgeSalesSilentEnabled() && !context.senderFacts?.interaction
         ? await salesKind(email, userId, credentials, modelOverride, options.backlog ?? false)
         : null;
-    const floored = sales
-      ? { tier: "SILENT" as const, reason: SALES_SILENT_REASON }
-      : afterPhishing;
+    const quiet = bulk
+      ? bulkOutcome(bulk)
+      : sales
+        ? { tier: "SILENT" as const, reason: SALES_SILENT_REASON }
+        : null;
+    const floored = quiet ?? afterPhishing;
     return {
       tier: floored.tier,
       reason: floored.reason,
       features,
       source: "llm",
-      decidedBy: sales ? "marketing" : decidedByOf(decided.rule, floored === scored),
+      decidedBy: quiet
+        ? quiet.tier === "INFO"
+          ? "transactional"
+          : "marketing"
+        : decidedByOf(decided.rule, floored === scored),
       // An unattended reply to a phish confirms the address, as for spam.
       autoEligible:
         eligibleAfterFloor(decided.autoEligible, floored.tier) &&
