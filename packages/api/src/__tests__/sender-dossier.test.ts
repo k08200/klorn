@@ -152,6 +152,45 @@ describe("getSenderDossier", () => {
     await expect(getSenderDossier("user-1", "sellers@paddle.com", "ko")).rejects.toThrow();
   });
 
+  it("serves the assistant the cached text in any language, without rewriting it (#2116)", async () => {
+    state.cached = {
+      summary: "관계 요약",
+      openThreads: [],
+      lastPromise: null,
+      analyzedEmailCount: 2,
+      language: "ko",
+      lastEmailAt: null,
+    };
+    const get = (count: number) => {
+      state.cached = { ...state.cached, analyzedEmailCount: count } as typeof state.cached;
+      return getSenderDossier("user-1", "sellers@paddle.com", "en", { anyLanguage: true });
+    };
+    expect((await get(2))?.summary).toBe("관계 요약");
+    expect(state.createCompletionCalls).toHaveLength(0);
+    // New mail still makes it stale.
+    expect((await get(1))?.fresh).toBe(true);
+  });
+
+  it.each([
+    "not json",
+    "{}",
+  ])("keeps the up-to-date text when the rewrite answers %j (#2116)", async (reply) => {
+    const good = state.llmContent;
+    state.llmContent = reply;
+    state.cached = {
+      summary: "Cached relationship summary",
+      openThreads: [],
+      lastPromise: null,
+      analyzedEmailCount: 2,
+      language: "en",
+      lastEmailAt: null,
+    };
+    const kept = await getSenderDossier("user-1", "sellers@paddle.com", "ko");
+    state.llmContent = good;
+    expect(kept?.summary).toBe("Cached relationship summary");
+    expect(state.upserts).toHaveLength(0);
+  });
+
   it("prefilters on the address with LIKE's own characters escaped", async () => {
     const { prisma } = await import("../db.js");
     await getSenderDossier("user-1", "john_doe@corp.com", "en");
