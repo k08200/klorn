@@ -240,3 +240,32 @@ describe("FCM / APNs / Telegram attempts", () => {
     expect(mocks.recordChannelSend).not.toHaveBeenCalled();
   });
 });
+
+describe("web push request timeout", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("passes a request timeout on every attempt", async () => {
+    const { sendPushNotification } = await loadPush("https://api.example.com");
+    await sendPushNotification("user-1", PAYLOAD, "email_urgent");
+    expect(mocks.webPushSend).toHaveBeenCalledTimes(1);
+    const options = mocks.webPushSend.mock.calls[0][2] as { timeout?: number };
+    expect(options.timeout).toBe(10_000);
+  });
+
+  it("retries a timed-out request on the normal path, then marks it failed", async () => {
+    vi.useFakeTimers();
+    const { sendPushNotification } = await loadPush("https://api.example.com");
+    mocks.webPushSend.mockRejectedValue(new Error("Socket timeout"));
+    const sending = sendPushNotification("user-1", PAYLOAD, "email_urgent");
+    await vi.runAllTimersAsync();
+    await sending;
+    expect(mocks.webPushSend).toHaveBeenCalledTimes(3);
+    for (const call of mocks.webPushSend.mock.calls) {
+      expect((call[2] as { timeout?: number }).timeout).toBe(10_000);
+    }
+    expect(mocks.markPushFailed).toHaveBeenCalled();
+    expect(mocks.markPushAccepted).not.toHaveBeenCalled();
+  });
+});
