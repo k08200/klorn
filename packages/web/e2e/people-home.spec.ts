@@ -71,7 +71,10 @@ async function open(page: Page, user: Record<string, unknown> = { ...USER, peopl
     const id = /^\/api\/email\/(e\d)(?:\/|$)/.exec(url.pathname)?.[1];
     if (url.pathname === "/api/auth/me") return json({ user });
     if (url.pathname === "/api/today/needs-you") {
-      const { items } = server;
+      // An API without the flag sends neither the sender nor the lane.
+      const items = user.peopleHome
+        ? server.items
+        : server.items.map(({ from: _from, tier: _tier, ...row }) => row);
       return json({ items, needsYouCount: items.length, incomplete: [], generatedAt: "" });
     }
     if (url.pathname === "/api/email/send") {
@@ -259,4 +262,32 @@ test("without the flag the current Home stays", async ({ page }) => {
   await expect(page.locator("[data-people-home]")).toHaveCount(0);
   await page.waitForLoadState("networkidle");
   expect(loaded).toEqual([]);
+});
+
+// The web deploys before the API: /me then has no `peopleHome` field at all, the
+// new routes do not exist, and the needs-you rows carry no sender or lane.
+test("works against an API that does not know the flag", async ({ page }) => {
+  test.setTimeout(120_000);
+  // Four pages, each built by the dev server on its first visit.
+  const SLOW = { timeout: 25_000 };
+  expect(USER).not.toHaveProperty("peopleHome");
+  const calls: string[] = [];
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url());
+    if (pathname.startsWith("/api/")) calls.push(`${pathname} ${request.postData() ?? ""}`);
+  });
+  await open(page, USER);
+  await expect(page.getByText("Contract").first()).toBeVisible(SLOW);
+  for (const path of ["/email", "/email/e1", "/calendar"]) {
+    await page.goto(path);
+    await expect(page.getByTestId("search-or-ask").first()).toBeVisible(SLOW);
+    await expect(page.locator("[data-people-home]")).toHaveCount(0);
+  }
+  expect(calls.some((call) => call.startsWith("/api/today/needs-you"))).toBe(true);
+  expect(
+    calls.filter((call) => /caution|answer-choices|waiting-on|followUpGmailId/.test(call)),
+  ).toEqual([]);
+  expect(errors).toEqual([]);
 });
