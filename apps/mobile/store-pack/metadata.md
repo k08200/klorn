@@ -12,7 +12,7 @@ Grounded in the repo:
   build number is the workflow run number.
 - Positioning and account list follow the landing (`website/index.html`,
   `website/ko/index.html`, same on `main`): Gmail and Google Calendar
-  available; Naver Mail and iCloud Mail **beta**. **Outlook is not listed**:
+  available; Naver Mail and iCloud Mail as well. **Outlook is not listed**:
   the landing does not offer it, and `OUTLOOK_INBOX_ENABLED` is dark by
   default (`render.yaml` declares it `sync: false`; the app hides the Outlook
   row on the 404). Add it here only
@@ -39,7 +39,7 @@ Re-count if you edit: `python3 -c "print(len(open('x.txt').read().rstrip('\n')))
 |---|---|---|
 | "Sign in with Apple" | `APPLE_LOGIN_ENABLED=true` (+ the `APPLE_*` keys) on the API; the app shows the button only when `GET /api/auth/providers` lists Apple | `packages/api/src/auth/apple.ts`, `WelcomeScreen.tsx` |
 | The Klorn Pro paragraph | `VITE_REVENUECAT_IOS_KEY` / `VITE_REVENUECAT_ANDROID_KEY` are set as GitHub secrets (or variables) — `mobile-release.yml` passes them to `npm run build` — and the subscription product is approved | `src/platform/iap.ts` |
-| Naver Mail / iCloud Mail (beta) | the IMAP routes answer in production (the landing says they do; the app hides each row on a 404) | `routes/imap-connect.ts` |
+| Naver Mail / iCloud Mail | the IMAP routes answer in production (the landing says they do; the app hides each row on a 404) | `routes/imap-connect.ts` |
 
 If IAP does not ship in the first build, replace the Pro paragraph with
 "Klorn is free to use." and drop the Terms line only if you also drop the
@@ -78,15 +78,15 @@ All your mail, one calm place
 ### Promotional text (≤ 170, editable without a new build)
 
 ```
-Gmail and Google Calendar, plus Naver Mail and iCloud Mail in beta, in one list. Five lanes, each with a reason. Nothing is sent until you confirm it.
+Gmail and Google Calendar, plus Naver Mail and iCloud Mail, in one list. Five lanes, each with a reason. Nothing is sent until you confirm it.
 ```
 
-(150 chars)
+(142 chars)
 
 ### Description (≤ 4000)
 
 ```
-Klorn brings your mail and calendars into one calm place. Connect Gmail and Google Calendar, plus Naver Mail and iCloud Mail in beta, and every message arrives in a single list, marked with the account it came from.
+Klorn brings your mail and calendars into one calm place. Connect Gmail and Google Calendar, plus Naver Mail and iCloud Mail, and every message arrives in a single list, marked with the account it came from.
 
 FIVE LANES, EACH WITH A REASON
 Every message lands in one of five lanes, with a sentence that says why it is there:
@@ -133,7 +133,7 @@ Terms of Use: https://klorn.ai/terms/
 Privacy Policy: https://klorn.ai/privacy/
 ```
 
-(2,849 chars)
+(2,841 chars)
 
 ### Keywords (≤ 100, comma-separated, no spaces)
 
@@ -179,15 +179,15 @@ Klorn: 메일과 캘린더
 ### 프로모션 텍스트 (≤ 170)
 
 ```
-Gmail과 Google 캘린더, 그리고 베타로 네이버 메일과 iCloud 메일까지 한 목록에. 메일마다 다섯 레인 중 하나와 그 이유를 보여 줍니다. 내가 확인하기 전에는 아무것도 보내지 않습니다.
+Gmail과 Google 캘린더, 그리고 네이버 메일과 iCloud 메일까지 한 목록에. 메일마다 다섯 레인 중 하나와 그 이유를 보여 줍니다. 내가 확인하기 전에는 아무것도 보내지 않습니다.
 ```
 
-(111 chars)
+(107 chars)
 
 ### 설명 (≤ 4000)
 
 ```
-Klorn은 흩어진 메일과 캘린더를 한 곳에 차분하게 모읍니다. Gmail과 Google 캘린더, 그리고 베타로 네이버 메일과 iCloud 메일을 연결하면 모든 메일이 어느 계정에서 왔는지 표시된 채 한 목록으로 들어옵니다.
+Klorn은 흩어진 메일과 캘린더를 한 곳에 차분하게 모읍니다. Gmail과 Google 캘린더, 그리고 네이버 메일과 iCloud 메일을 연결하면 모든 메일이 어느 계정에서 왔는지 표시된 채 한 목록으로 들어옵니다.
 
 레인은 다섯, 이유는 한 줄로
 모든 메일은 다섯 레인 중 하나로 들어가고, 왜 거기 있는지 한 문장으로 적혀 있습니다.
@@ -234,7 +234,7 @@ Klorn은 무료로 쓸 수 있습니다. 앱에서 구독하는 Klorn Pro(자동
 개인정보 처리방침: https://klorn.ai/privacy/
 ```
 
-(1,688 chars)
+(1,684 chars)
 
 ### 키워드 (≤ 100)
 
@@ -275,7 +275,7 @@ Your mail and calendars in one calm list, sorted into five lanes with reasons.
 Same as the App Store description with two blocks swapped. Paste this:
 
 ```
-Klorn brings your mail and calendars into one calm place. Connect Gmail and Google Calendar, plus Naver Mail and iCloud Mail in beta, and every message arrives in a single list, marked with the account it came from.
+Klorn brings your mail and calendars into one calm place. Connect Gmail and Google Calendar, plus Naver Mail and iCloud Mail, and every message arrives in a single list, marked with the account it came from.
 
 FIVE LANES, EACH WITH A REASON
 Every message lands in one of five lanes, with a sentence that says why it is there:
@@ -322,7 +322,7 @@ Terms of Service: https://klorn.ai/terms/
 Privacy Policy: https://klorn.ai/privacy/
 ```
 
-(2,980 chars)
+(2,972 chars)
 
 ---
 

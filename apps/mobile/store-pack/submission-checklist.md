@@ -61,7 +61,7 @@ Done on 2026-10-16 (paths under `apps/mobile/` unless noted):
       purchases (`src/screens/settings/PlansScreen.tsx`,
       `src/screens/settings/plans-model.ts`; 7 languages).
 - [x] **Welcome copy**: `welcome.body` and the illustration chips list Gmail,
-      a company Google Workspace, Naver (beta) and iCloud (beta) — no Outlook,
+      a company Google Workspace, Naver and iCloud — no Outlook,
       no "one sign-in" (`src/screens/login/WelcomeScreen.tsx`,
       `src/i18n/locales/*.ts`).
 - [x] **Store fixtures**: fictional third-party senders only, no Outlook
