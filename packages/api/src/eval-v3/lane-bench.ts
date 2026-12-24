@@ -8,6 +8,7 @@
  * as production does for new mail.
  */
 import type { LiveTier } from "@klorn/contract";
+import { headersSayAutoReply } from "../judge/auto-reply.js";
 import type { ClassifiableEmail } from "../judge/email-classifier.js";
 import { EMPTY_JUDGE_CONTEXT, type JudgeContext } from "../judge/poc-judge.js";
 import type { FactsMailInput } from "../judge/v3/facts-extractor.js";
@@ -318,6 +319,7 @@ export function toClassifiableEmail(item: LaneBenchItem): ClassifiableEmail {
     hasListUnsubscribe: item.headers.listUnsubscribe,
     receivedAt: item.receivedAt,
     senderAuthenticated: senderAuthenticatedOf(item),
+    autoReplied: headersSayAutoReply(item.headers),
   };
 }
 
