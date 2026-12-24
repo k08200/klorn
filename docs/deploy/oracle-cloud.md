@@ -62,7 +62,9 @@ Klorn's CPU and network use are far below 20%: the schedulers are short
 database round trips every 30 seconds to 5 minutes. **Memory is the condition
 this setup keeps false.** On a 2 GB instance, Ubuntu, Docker, Caddy and the
 Node API together are expected to use 35–45% of memory (an estimate until the
-test in step 7 measures it), above the 20% line. That
+test in step 7 measures it), above the 20% line. The Micro's measured use, 53%
+of 1 GB on 2026-12-24, would be only about 26% of 2 GB: measure before relying
+on it. That
 is also why the instance is 2 GB and not 12 GB: the same process on 12 GB
 would sit near 6% and count as idle.
 
@@ -455,7 +457,7 @@ image for that exact commit are green, and `HeldSend` has no `HELD` or
 `SENDING` row, because every start sends what is still in its undo window.
 
 ```bash
-sudo systemctl stop klorn-update.timer
+sudo systemctl disable --now klorn-update.timer
 sudo sh -c 'umask 077; docker logs -t klorn-api-1 2>&1 | gzip > /root/klorn-api-$(date -u +%Y%m%dT%H%M).log.gz'
 sudo docker stop -t 30 klorn-api-1
 sudo timeout 600 docker pull -q ghcr.io/k08200/klorn-api:prod-<SHA>
@@ -541,6 +543,16 @@ hosts do the background work. Once Render is deleted, the way back is
 
 Move the name first and stop the VM after, so one of the two always answers.
 Nothing syncs in the background from step 3 until step 4 finishes.
+
+**First, two things on the VM, if it still runs:**
+
+- Stop the update timer: `sudo systemctl disable --now klorn-update.timer`. It
+  runs `docker compose up -d` every 5 minutes, also with `AUTO_UPDATE=off`, so
+  it would start an API you stopped by hand, and both hosts would do the
+  background work.
+- Both hosts' `connection_limit` together must stay within the pooler's 15. The
+  VM has 10 since Render was suspended, and Render's own value is 10. Lower one
+  of them before resuming Render, or stop the VM's API first and accept the gap.
 
 1. If Render is suspended, resume it. Check that
    `https://klorn-api.onrender.com/api/health` reports `"status":"ok"`.
