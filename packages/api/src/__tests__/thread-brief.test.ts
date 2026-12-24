@@ -287,7 +287,7 @@ describe("getThreadBrief", () => {
     const { create } = state.upserts[0] as { create: Record<string, unknown> };
     expect(create).toMatchObject({ whyNow: "", weOwe: null, analyzedMessageCount: 3 });
 
-    state.cached = create;
+    state.cached = { ...create, updatedAt: new Date() };
     state.completions = [];
     expect((await getThreadBrief("u1", "t1")).whyNow).toBe("");
     expect(state.completions).toHaveLength(0);
@@ -297,6 +297,20 @@ describe("getThreadBrief", () => {
     state.thread = [...THREAD, msg("Sarah <sarah@acme.com>", "Bumping this.", "2026-08-23")];
     await getThreadBrief("u1", "t1");
     expect(state.completions).toHaveLength(1);
+  });
+
+  it("asks again a week after the model had nothing to say, but keeps a real brief (#2117)", async () => {
+    state.thread = THREAD;
+    const days = (n: number) => new Date(Date.now() - n * 24 * 60 * 60 * 1000);
+    const callsWith = async (whyNow: string, updatedAt: Date) => {
+      state.cached = { whyNow, asks: [], analyzedMessageCount: 3, lastMessageAt: null, updatedAt };
+      state.completions = [];
+      await getThreadBrief("u1", "t1");
+      return state.completions.length;
+    };
+    expect(await callsWith("", days(6))).toBe(0);
+    expect(await callsWith("", days(8))).toBe(1);
+    expect(await callsWith("They are chasing the redline", days(80))).toBe(0);
   });
 
   it("does not remember a reply that never answered (#2117)", async () => {
