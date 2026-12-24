@@ -12,14 +12,35 @@ const UNPARSED_TIME = /^\s+(?:at\s+\d|\d{1,2}\s*시)/i;
 
 // The database uses these terms to shortlist rows. The patterns below decide
 // whether the recipient is being asked for a quote by the extracted deadline.
-export const QUOTE_SEARCH_TERMS = [
-  "quote",
-  "quotation",
+// Each body term is one more text match over every mail in the window, so the
+// list stays at six ("quot" stands for quote and quotation). Home shows the 25
+// newest matches first, so a term that also matches receipts and newsletters
+// (a bare "price" or "cost") would push real requests off the first page.
+export const QUOTE_BODY_SEARCH_TERMS = [
+  "quot",
   "estimate",
   "견적",
-  // A price question names no quote (PRICE_QUESTION below).
   "how much",
   "you charge",
+  "price for",
+] as const;
+// Subject and snippet are short, so they afford more price phrases. A
+// customer's short question is all in its snippet.
+export const QUOTE_SHORT_SEARCH_TERMS = [
+  ...QUOTE_BODY_SEARCH_TERMS,
+  "price on",
+  "price out",
+  "pricing for",
+  "pricing on",
+  "it cost",
+  "that cost",
+  "would cost",
+  "cost me",
+  "run me",
+  "set me back",
+  "your rate for",
+  "price check",
+  "ballpark",
 ] as const;
 
 // Words that open another clause ("... if you can deliver by Friday"): the
@@ -32,14 +53,7 @@ const QUOTE_LEAD =
 // ("send us a quote for the kitchen remodel by Friday"). Scope words carry no
 // clause punctuation, never chain another action (and/then/also/...) and never
 // open another clause (if/after/before/...).
-const QUOTE_SCOPE = `(?:\\s+for(?:\\s+(?!(?:and|then|also|plus|or|please|${CLAUSE_STOP})\\b)[^\\s,;:!?()]*[^\\s,;:!?().]){1,8})?`;
-const QUOTE_BEFORE_DEADLINE = new RegExp(
-  `^${QUOTE_LEAD}${QUOTE_SCOPE}\\s+(?:by|before|no later than)\\s*$`,
-  "i",
-);
-// A quote request whose deadline sits in a later clause: no deadline at all,
-// not even a generic reply one.
-const CLAUSED_QUOTE = new RegExp(`^${QUOTE_LEAD}\\b.*?\\b(?:${CLAUSE_STOP})\\s+\\S`, "i");
+const QUOTE_SCOPE = `(?:\\s+(?:for|on)(?:\\s+(?!(?:and|then|also|plus|or|please|${CLAUSE_STOP})\\b)[^\\s,;:!?()]*[^\\s,;:!?().]){1,8})?`;
 const REPLY_BEFORE_DEADLINE =
   /^(?:please\s+|(?:can|could|would|will) you\s+(?:please\s+)?)(?:reply|respond|get back to (?:me|us))\s+(?:by|before|no later than)\s*$/i;
 const QUOTE_AFTER_DEADLINE = /^\s+with\s+(?:a|an|the|your)\s+(?:quote|quotation|estimate)\b/i;
@@ -54,36 +68,147 @@ const DEADLINE_WORDS =
 // The same bounded "for [scope]" as QUOTE_SCOPE, without deadline wording.
 // One bounded scope word: no clause punctuation, never chaining another action
 // (and/then/also/...), opening another clause (if/after/...) or naming a time.
-const UNDATED_SCOPE_WORD = `(?:\\s+(?!(?:and|then|also|plus|or|please|${CLAUSE_STOP}|${DEADLINE_WORDS})\\b)[^\\s,;:!?()]*[^\\s,;:!?().])`;
+const UNDATED_SCOPE_WORD = `(?:\\s+(?!(?:and|then|also|plus|or|please|${CLAUSE_STOP}|${DEADLINE_WORDS})\\b)(?:\\d{1,3}(?:,\\d{3})+|[^\\s,;:!?()]*[^\\s,;:!?().]))`;
 const UNDATED_QUOTE_SCOPE = `(?:\\s+(?:for|on)${UNDATED_SCOPE_WORD}{1,8})?`;
 // An optional opening greeting of at most two more words, closed by a comma
 // ("Hi,", "Hi team,", "Good morning Sam,").
 const UNDATED_GREETING =
   "(?:(?:hi|hello|hey|dear|good\\s+(?:morning|afternoon|evening))(?:\\s+[A-Za-z'’.-]+){0,2}\\s*,\\s*)?";
 const QUOTE_NOUN = "(?:quote|quotation|estimate)";
-// Explicit positive requests, read only for undated quotes (the dated reader
-// keeps QUOTE_LEAD): "send us a quote for …", "can I get a quote for …",
-// "I'd like a quote for …" and "could you quote the …".
-const UNDATED_LEAD = [
-  `${QUOTE_LEAD}${UNDATED_QUOTE_SCOPE}`,
-  `(?:can|could|may)\\s+(?:i|we)\\s+(?:please\\s+)?(?:get|have|request)\\s+(?:a|an)\\s+${QUOTE_NOUN}${UNDATED_QUOTE_SCOPE}`,
-  `(?:i|we)(?:\\s+would|['’]d)\\s+like\\s+(?:to\\s+(?:get|request)\\s+)?(?:a|an)\\s+${QUOTE_NOUN}${UNDATED_QUOTE_SCOPE}`,
-  `(?:i|we)\\s+(?:just\\s+|also\\s+)?(?:need|want)\\s+(?:to\\s+(?:get|request)\\s+)?(?:a|an)\\s+${QUOTE_NOUN}${UNDATED_QUOTE_SCOPE}`,
-  `(?:i(?:\\s+am|['’]m)|we(?:\\s+are|['’]re))\\s+looking\\s+(?:for|to\\s+(?:get|request))\\s+(?:a|an)\\s+${QUOTE_NOUN}${UNDATED_QUOTE_SCOPE}`,
-  `(?:please\\s+|(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)quote\\s+(?:(?:me|us)\\s+)?(?:(?:for|on)\\s+)?(?:the|a|an|our|my)${UNDATED_SCOPE_WORD}{1,8}`,
-].join("|");
-// A whole sentence that is only an English quote request: an optional
-// greeting, the lead (with its scope), an
-// optional courtesy word, then nothing but a full stop.
-const UNDATED_QUOTE = new RegExp(
-  `^${UNDATED_GREETING}(?:${UNDATED_LEAD})(?:\\s*,?\\s*(?:please|thanks|thank you))?[\\s.]*$`,
+const PLEASE_OR_CAN_YOU =
+  "(?:please\\s+|(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?(?:be\\s+able\\s+to\\s+)?)";
+// The openings below say who hands the quote to whom, because the same words
+// carry the opposite meaning: "I'd like to get a quote" is a customer asking,
+// "I'd like to submit a quote" is someone offering, and "I need to finish the
+// quote" is the user's own work. So a first-person opening only accepts verbs
+// of receiving, and "can you" / "please" only verbs of handing over.
+const RECEIVE = "(?:please\\s+|possibly\\s+|maybe\\s+)?(?:get|have|request|receive|see|obtain)";
+const HAND_OVER =
+  "(?:(?:please|possibly|maybe|kindly)\\s+)?(?:be\\s+able\\s+to\\s+)?(?:(?:send|give|provide|share|make|prepare|email|text|shoot|submit|do|work\\s+up|put\\s+together)(?:\\s+(?:me|us))?|get\\s+(?:me|us))(?:\\s+(?:over|back|with))?";
+const I_AM =
+  "(?:i(?:\\s+am|\\s+was|['’]m)|we(?:\\s+are|\\s+were|['’]re))\\s+(?:just\\s+|also\\s+)?";
+const SEEKING = `(?:(?:looking|hoping|trying|reaching\\s+out|writing|asking)\\s+(?:for|to\\s+${RECEIVE})|seeking|requesting|(?:interested\\s+in|inquiring\\s+about|asking\\s+about)(?:\\s+(?:getting|having|receiving))?|wondering\\s+(?:if|whether)\\s+(?:(?:i|we)\\s+(?:can|could)\\s+${RECEIVE}|you\\s+(?:can|could|would)\\s+${HAND_OVER}))`;
+// A sentence without its subject ("Need a quote for 3 decals") must go on to say
+// what for or by when, and never speaks about "your" project, as an advert does.
+const NO_SUBJECT = "(?=.*\\s(?:for|on|by|before|asap)\\b)(?!.*\\byour\\b)";
+const ASK_OPENING = `(?:${[
+  `(?:can|could|would|will)\\s+(?:you|u)\\s+${HAND_OVER}`,
+  "would\\s+you\\s+mind\\s+(?:sending|giving|providing|emailing)(?:\\s+(?:me|us))?(?:\\s+(?:over|with))?",
+  `any\\s+chance\\s+you\\s+(?:can|could)\\s+${HAND_OVER}`,
+  `please\\s+${HAND_OVER}`,
+  "(?:send|give|email|get)\\s+(?:me|us)",
+  `(?:any\\s+chance\\s+(?:i|we)\\s+(?:can|could)|(?:can|could|may)\\s+(?:i|we))\\s+${RECEIVE}`,
+  `(?:i|we)(?:\\s+would|['’]d)\\s+(?:really\\s+|also\\s+)?(?:like|love|appreciate)(?:\\s+to\\s+${RECEIVE})?`,
+  `(?:i|we)\\s+(?:just\\s+|also\\s+)?(?:need|want)(?:\\s+to\\s+${RECEIVE})?`,
+  `${I_AM}${SEEKING}`,
+  `${NO_SUBJECT}(?:need(?:\\s+to\\s+${RECEIVE})?|would\\s+(?:like|love)(?:\\s+to\\s+${RECEIVE})?|${SEEKING})`,
+].join("|")})`;
+// "The quote" is often one that exists already ("can we see the quote"), so it
+// only follows a verb that still asks for it to be handed over.
+const ASK_DETERMINER =
+  "(?:\\s+(?:a|an|some|any|\\d+)|(?<=\\b(?:get|have|receive|need|want|like|me|us|send|share|provide|give|email))\\s+(?:the|your))?(?:\\s+(?:rough|quick|formal|written|ballpark|price|new|updated|best|total|exact)){0,2}";
+const QUOTE_ASK = `${ASK_OPENING}${ASK_DETERMINER}\\s+(?:quotes?|quotations?|estimates?)\\b`;
+// More job details after a comma ("..., one color, front only"). Same bounded
+// words as the scope; "maybe" makes the ask a musing, not a request.
+const DETAILS = `(?:\\s*,(?!\\s*(?:maybe|perhaps|someday|eventually)\\b)${UNDATED_SCOPE_WORD}{1,6}){0,4}`;
+// "Please quote your account number in replies" asks for a reference, not a price.
+const NOT_A_REFERENCE =
+  "(?!.*\\b(?:number|reference|ref|code|invoice|p\\.?o\\.?|correspondence|subject|repl(?:y|ies)|payment)\\b)";
+// Words quoted from a person, or an estimate of time: not a price.
+const NOT_A_PRICE =
+  /\b(?:press\s+release|article|blog(?:\s+post)?|interview|podcast|testimonial|essay|poem|verse|lyrics|passage|paragraph|sentence|chapter|yearbook|speech|spokes(?:person|man|woman)|ceo|mayor)\b|\bestimates?\s+(?:for|of|on)\s+(?:(?:the|your|an?)\s+)?(?:[a-z]+\s+)?(?:time|date|arrival|timeline|turnaround|eta)\b/i;
+// "quote" as the verb, always with the thing to price: "please quote 500 door
+// hangers, 4/4", "could you quote the installation", "can you quote this for me".
+const QUOTE_VERB = `${NOT_A_REFERENCE}${PLEASE_OR_CAN_YOU}quote\\s+(?:(?:me|us)\\s+)?(?:(?:for|on)\\s+)?(?:(?:this|these|it)(?:\\s+for\\s+(?:me|us))?|(?:the|a|an|our|my|\\d[\\d,]*)${UNDATED_SCOPE_WORD}{1,8}${DETAILS})`;
+const QUOTE_BEFORE_DEADLINE = new RegExp(
+  `^${UNDATED_GREETING}(?:(?:${QUOTE_LEAD}|${QUOTE_ASK})${QUOTE_SCOPE}|${QUOTE_VERB})\\s*,?\\s+(?:by|before|no later than)\\s*$`,
   "i",
 );
-// A whole sentence that only asks what a job costs: "how much for 50 shirts by
-// Friday", "what would you charge for a banner". A date in it says when the job is
-// needed, not when the answer is due, so the request stays undated.
-const PRICE_QUESTION = new RegExp(
-  `^${UNDATED_GREETING}(?:how\\s+much\\s+(?:for|(?:would|will|do|does)\\s+(?:you\\s+charge|it\\s+cost)\\s+(?:for|to))|what\\s+(?:would|will|do)\\s+you\\s+charge\\s+(?:for|to))${UNDATED_SCOPE_WORD}{1,8}(?:\\s+(?:by|before)\\s+[^,;:!?()]{1,40})?(?:\\s*,?\\s*(?:please|thanks|thank you))?[\\s.]*$`,
+// A quote request whose deadline sits in a later clause: no deadline at all,
+// not even a generic reply one.
+const CLAUSED_QUOTE = new RegExp(
+  `^${UNDATED_GREETING}(?:${QUOTE_LEAD}|${QUOTE_ASK})\\b.*?\\b(?:${CLAUSE_STOP})\\s+\\S`,
+  "i",
+);
+// A whole sentence that is only an English quote request: an optional
+// greeting, the lead (with its scope), an optional courtesy word, then nothing
+// but a full stop.
+const UNDATED_QUOTE = new RegExp(
+  `^${UNDATED_GREETING}(?:(?:${QUOTE_LEAD}|${QUOTE_ASK})${UNDATED_QUOTE_SCOPE}|${QUOTE_VERB}|quote\\s+request\\s*(?::|for\\b)${UNDATED_SCOPE_WORD}{1,8}${DETAILS})(?:\\s*,?\\s*(?:please|thanks|thank you))?[\\s.]*$`,
+  "i",
+);
+const JOB_VERB =
+  "(?:print|reprint|wrap|rewrap|letter|reletter|paint|repaint|embroider|engrave|install|replace|remove|repair|fix|redo|make|build|design|produce|do|have|get)";
+// What may follow the thing asked for: nothing, the job, or a time this reader
+// does not date ("ASAP", "today", "by end of day"). "A quote from the CEO",
+// "the quote we approved" or "a quote to the customer" is not a request for one.
+const JOB_WORD = `(?:\\s*,)?\\s+(?!(?:then|so|later|maybe|perhaps|someday|eventually|${CLAUSE_STOP.replace("before|", "")})\\b)(?!before\\s+(?:you|i|we)\\b)(?:\\d{1,3}(?:,\\d{3})+|[^\\s,;:!?()]+)`;
+const JOB_TAIL = `(?:${JOB_WORD}){0,20}(?:\\s+if\\s+possible)?[\\s.]*$`;
+const JOB = `(?:\\s*\\([^()]{0,60}\\))?(?:(?:\\s*,)?\\s+(?:for|on|by|before|asap|as\\s+soon\\s+as|today|tonight|tomorrow|please|thanks|to(?=\\s+${JOB_VERB}\\b))\\b(?:${JOB_WORD}){0,16})?(?:\\s+if\\s+possible)?`;
+const CASUAL_GREETING = `${UNDATED_GREETING}(?:(?:hi|hey|hello)(?:\\s+there)?\\s+)?`;
+const PLEASE = "(?:please|pls|plz)";
+const LOOSE_TIME = `(?:asap|as\\s+soon\\s+as|today|tonight|tomorrow|(?:by|before)(?!\\s+(?:you|i|we)\\b))\\b(?:${JOB_WORD}){0,8}[\\s.]*$`;
+/** Sentences that ask for a quote by name, with no date this reader can use. */
+const LOOSE_QUOTE_REQUESTS = [
+  `${QUOTE_ASK}${JOB}[\\s.]*$`,
+  // "Please quote 500 door hangers by end of day".
+  `${QUOTE_VERB}\\s*,?\\s+${LOOSE_TIME}`,
+  // "Quote me 1000 flyers", "pls quote: 300 folders", "can u quote both".
+  `quote\\s+(?:me|us)\\s+(?:(?:for|on)\\s+)?\\d[\\d,]*${JOB_TAIL}`,
+  `${NOT_A_REFERENCE}(?:kindly|${PLEASE})\\s+quote(?:\\s*:|(?=\\s+\\d))${JOB_TAIL}`,
+  `quote\\s+${PLEASE}\\s*:${JOB_TAIL}`,
+  `(?:can|could|would|will)\\s+(?:you|u)\\s+(?:${PLEASE}\\s+)?quote\\s+(?:both|\\d[\\d,]*)${JOB_TAIL}`,
+  `${ASK_OPENING}\\s+a\\s+(?:rough\\s+)?ballpark${JOB_TAIL}`,
+].map((pattern) => new RegExp(`^${CASUAL_GREETING}(?:${pattern})`, "i"));
+const PRICE = "(?:prices?|pricing|cost|rates?)";
+// "The cost of" is also how people talk about money in general ("the cost of
+// delay"), so "of" needs one countable job after it.
+const PRICE_FOR = `${PRICE}\\s+(?:for|on|to|per|by|of(?=\\s+(?:a|an|\\d)))\\b`;
+const TELL_ME =
+  "(?:let\\s+(?:me|us)\\s+know|tell\\s+(?:me|us)|advise(?:\\s+(?:me|us))?(?:\\s+on)?|(?:i|we)(?:\\s+would|['’]d)\\s+like\\s+to\\s+know)";
+const YOU = "(?:you|u|y['’]?all|you\\s+guys)";
+const IT = "(?:it|this|that|something\\s+like\\s+(?:this|that))";
+// "50 shirts", "a 6 foot banner": never "time", "size" or "date", which are what
+// "let me know what ... would be good" usually asks about.
+const ITEM = `(?:a|an|\\d[\\d,]*)${UNDATED_SCOPE_WORD}{1,8}`;
+const COSTS = "(?:cost(?!\\s+you\\b)|run\\s+(?:me|us)|set\\s+(?:me|us)\\s+back)";
+const PRICE_QUESTIONS = [
+  `(?:how\\s+much|what)\\s+(?:would|will|do|does|might)\\s+(?:${YOU}\\s+(?:usually\\s+|normally\\s+)?charge|(?:${IT}|${ITEM})\\s+${COSTS})\\b`,
+  `what(?:['’]?s|\\s+is)\\s+${IT}\\s+(?:gonna|going\\s+to)\\s+${COSTS}\\b`,
+  "how\\s+much\\s+(?:extra\\s+)?(?:to|for|is\\s+it\\s+(?:to|for)|would\\s+(?:it|that|this)\\s+be\\s+(?:to|for))\\b",
+  "how\\s+much\\s+are(?:\\s+your)?(?!\\s+(?:you|we|they|the|these|those|my|our)\\b)",
+  `what(?:['’]?s|\\s+is|\\s+are)\\s+(?:the|your)\\s+(?:minimum\\s+and\\s+)?${PRICE_FOR}`,
+].join("|");
+/**
+ * Sentences that ask what something costs without naming a quote. A date in
+ * them says when the job is needed, not when the answer is due. They count only
+ * beside a job (SHOP_WORK): "how much to tip a barber" is no request.
+ */
+const PRICE_REQUESTS = [
+  // A question may follow an introduction ("If I bring my own shirts, how much ...").
+  `(?:[^:]{1,160}(?:,|\\s(?:and|but))\\s+)?(?:${PRICE_QUESTIONS})`,
+  `${ASK_OPENING}${ASK_DETERMINER}\\s+(?:list\\s+)?${PRICE_FOR}`,
+  `(?:${PLEASE_OR_CAN_YOU})?${TELL_ME}\\s+(?:(?:a|the|your)\\s+)?${PRICE_FOR}`,
+  `(?:[^:]{0,100}\\s)?(?:wondering|curious|${TELL_ME})\\s+(?:what|how\\s+much)\\s+(?:${YOU}\\s+would\\s+charge|(?:${IT}|${ITEM})(?:\\s+would|['’]d)\\s+(?:${COSTS}|(?<=how\\s+much\\s.*)be(?=[\\s.]*$|\\s+(?:for|to|by|with)\\b)))`,
+  `(?:do\\s+you\\s+have|(?:can|could|would)\\s+you\\s+send\\s+(?:me|us))\\s+(?:(?:a|any|your)\\s+)?(?:price\\s+list|${PRICE_FOR})`,
+  `(?:can|could|would|will)\\s+(?:you|u)\\s+(?:${PLEASE}\\s+)?price\\s+(?:out|up|\\d[\\d,]*|(?:this|that|these|it)(?:\\s+(?:out|up))?)`,
+  "price\\s+check\\s+(?:on|for)",
+  "(?:quote|price|pricing)\\s+(?:for|on)\\s+\\d[\\d,]*(?!.*\\b(?:is|was|are|were|attached|below|approved|accepted|ready|sent|paid)\\b)",
+].map((pattern) => new RegExp(`^${CASUAL_GREETING}(?:${pattern})${JOB_TAIL}`, "i"));
+/** Shop work a price is asked for. A bare number of things ("12 eggs") is not. */
+const SHOP_WORK = new RegExp(
+  `\\b(?:${[
+    "print|reprint|(?:re)?wrap(?!\\s+up)|embroider|engrav|laminat|letter(?:ing|ed|head)|to\\s+letter\\b",
+    "vinyl|banner|signage|signs?\\b(?!\\s+(?:up|in|off|on)\\b)|decal|sticker|magnet|poster|graphics|logo|label",
+    "flyer|brochure|postcard|booklet|business\\s+cards?|invitations?|menus?\\b|door\\s+hangers?|envelopes?|raffle\\s+tickets?",
+    "(?:t-?|sweat)?shirts?\\b|tees?\\b|hoodies?|polos?\\b|jerseys?|jackets?|uniforms?|aprons?|(?:safety\\s+)?vests?\\b|hats?\\b|caps?\\b|beanies?",
+    "tote|mugs?\\b|koozies?|lanyards?|patch(?:es)?\\b|name\\s*(?:tags?|plates?)|badges?|plaques?",
+  ].join("|")})`,
+  "i",
+);
+// "What would that cost" says nothing by itself; the job is in another sentence.
+const PRICE_OF_THAT = new RegExp(
+  `^(?:and\\s+|so\\s+)?(?:how\\s+much|what)\\s+(?:would|will|does)\\s+${IT}\\s+(?:${COSTS}|cost\\s+(?:me|us)|be)[\\s.]*$`,
   "i",
 );
 // A whole sentence that is only a Korean quote request ("견적 부탁드립니다",
@@ -132,6 +257,7 @@ function isQuoteDeadline(prefix: string, suffix: string) {
       (KOREAN_QUOTE_BEFORE_DEADLINE.test(prefix) && KOREAN_QUOTE_REQUEST.test(`견적 ${request}`))
     );
   }
+  if (NOT_A_PRICE.test(prefix)) return false;
   return (
     QUOTE_BEFORE_DEADLINE.test(prefix) ||
     (REPLY_BEFORE_DEADLINE.test(prefix) && QUOTE_AFTER_DEADLINE.test(suffix))
@@ -279,12 +405,20 @@ function deadlineSpans(
  * The first sentence that is, as a whole, an explicit quote request carrying
  * no date: a positive request lead, optional bounded scope, and no deadline
  * phrase, deadline wording or conditional clause anywhere in the sentence. A
- * price question may carry the date the job is needed (PRICE_QUESTION).
+ * price question may carry the date the job is needed (PRICE_REQUESTS), and a
+ * request may name a time that is not read as a date (LOOSE_QUOTE_REQUESTS).
  * The mere absence of a parsed date never makes a sentence a request.
  */
 function undatedQuoteSentence(sentences: readonly string[]) {
   for (const reason of sentences) {
-    if (PRICE_QUESTION.test(reason)) return reason.slice(0, 240);
+    if (NOT_A_PRICE.test(reason)) continue;
+    if (
+      LOOSE_QUOTE_REQUESTS.some((pattern) => pattern.test(reason)) ||
+      (SHOP_WORK.test(reason) && PRICE_REQUESTS.some((pattern) => pattern.test(reason))) ||
+      (PRICE_OF_THAT.test(reason) && sentences.some((other) => SHOP_WORK.test(other)))
+    ) {
+      return reason.slice(0, 240);
+    }
     const request = UNDATED_QUOTE.test(reason) || KOREAN_UNDATED_QUOTE.test(reason);
     if (!request || KOREAN_DEADLINE.test(reason) || findDueSpans(reason).length) continue;
     return reason.slice(0, 240);
