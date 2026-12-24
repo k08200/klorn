@@ -13,7 +13,7 @@ import type { AnswerChoicesResponse, MailCautionResponse } from "@klorn/contract
 import type { FastifyInstance } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
 import { requireEntitled } from "../billing/entitlement-guard.js";
-import { PEOPLE_HOME_FLAGS, SHELL_V3_FLAGS, unifiedHomeEnabled } from "../config.js";
+import { PEOPLE_HOME_FLAGS, peopleHomeLive, SHELL_V3_FLAGS } from "../config.js";
 import { prisma } from "../db.js";
 import { buildReplyToneHint } from "../learning/reply-tone.js";
 import { buildVoicePromptHint } from "../learning/voice-profile-extractor.js";
@@ -45,7 +45,7 @@ const langQuerySchema = {
 
 /** The flag's own parts, in the order config.ts peopleHomeOpenTo reads them. */
 const openGates = [cohortGate(SHELL_V3_FLAGS), cohortGate(PEOPLE_HOME_FLAGS)];
-const darkUnlessUnified = darkRouteGate(unifiedHomeEnabled);
+const darkUnlessLive = darkRouteGate(peopleHomeLive);
 
 function ownMail(userId: string, id: string) {
   return prisma.emailMessage.findFirst({ where: { userId, OR: [{ id }, { gmailId: id }] } });
@@ -55,7 +55,7 @@ export function registerEmailAnswerRoutes(app: FastifyInstance) {
   app.get(
     "/:id/caution",
     {
-      onRequest: darkUnlessUnified,
+      onRequest: darkUnlessLive,
       preHandler: [requireAuth, ...openGates],
       config: { rateLimit: { max: 60, timeWindow: "1 minute" } },
     },
@@ -72,7 +72,7 @@ export function registerEmailAnswerRoutes(app: FastifyInstance) {
   app.post(
     "/:id/answer-choices",
     {
-      onRequest: darkUnlessUnified,
+      onRequest: darkUnlessLive,
       preHandler: [requireAuth, ...openGates, requireEntitled],
       schema: { querystring: langQuerySchema },
       config: { rateLimit: { max: 10, timeWindow: "1 minute" } },

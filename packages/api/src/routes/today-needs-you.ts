@@ -262,8 +262,9 @@ async function replyDeadlineCandidates(
   labels: Labels,
 ): Promise<RankedCandidate[]> {
   const { replies, undatedQuotes = [] } = await todayCustomerReplies(userId, now);
-  // PEOPLE_HOME shows each mail's lane; nobody else pays for the lookup.
-  const lanes = peopleHomeOpenTo(userId)
+  // PEOPLE_HOME shows each mail's sender and lane; nobody else gets, or pays for, either.
+  const people = peopleHomeOpenTo(userId);
+  const lanes = people
     ? await listLaneInfoByEmail(
         userId,
         [...replies, ...undatedQuotes].map(({ emailId }) => emailId),
@@ -284,8 +285,7 @@ async function replyDeadlineCandidates(
           primaryAction: "reply",
           href: `/email/${encodeURIComponent(reply.emailId)}`,
           at: reply.dueAt,
-          from: reply.from,
-          tier: lanes?.get(reply.emailId)?.tier,
+          ...(people ? { from: reply.from, tier: lanes?.get(reply.emailId)?.tier } : {}),
           overdue: reply.overdue,
         },
         labels,
@@ -306,8 +306,7 @@ async function replyDeadlineCandidates(
           primaryAction: "setDeadline",
           href: `/email/${encodeURIComponent(quote.emailId)}`,
           at: null,
-          from: quote.from,
-          tier: lanes?.get(quote.emailId)?.tier,
+          ...(people ? { from: quote.from, tier: lanes?.get(quote.emailId)?.tier } : {}),
         },
         labels,
       ),
@@ -341,6 +340,7 @@ async function laneCandidates(
     take: NEEDS_YOU_LANE_SCAN,
   });
   if (ids.length === 0) return [];
+  const people = peopleHomeOpenTo(userId);
   const [rows, laneInfo] = await Promise.all([
     prisma.emailMessage.findMany({
       where: { userId, id: { in: ids } },
@@ -350,7 +350,7 @@ async function laneCandidates(
         from: true,
         isRead: true,
         needsReply: true,
-        repliedAt: true,
+        repliedAt: people,
         receivedAt: true,
         threadId: true,
         linkedInboxAccountId: true,
@@ -363,9 +363,8 @@ async function laneCandidates(
     lane === "PUSH" ? "Klorn put this in PUSH: it needs you now." : "A meeting request.";
   // PEOPLE_HOME: a mail the user answered leaves the list. The sync-time
   // `needsReply` never clears on a reply, so without this it stayed.
-  const answeredLeaves = peopleHomeOpenTo(userId);
   return rows
-    .filter(({ repliedAt }) => !(answeredLeaves && repliedAt))
+    .filter(({ repliedAt }) => !(people && repliedAt))
     .filter(({ isRead, needsReply }) => !isRead || needsReply)
     .map((row) => {
       const action: NeedsYouAction =
@@ -383,8 +382,7 @@ async function laneCandidates(
             primaryAction: action,
             href: `/email/${encodeURIComponent(row.id)}`,
             at: row.receivedAt.toISOString(),
-            from: row.from,
-            tier: lane,
+            ...(people ? { from: row.from, tier: lane } : {}),
           },
           labels,
         ),

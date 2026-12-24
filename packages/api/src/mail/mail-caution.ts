@@ -22,8 +22,8 @@ import { displayNameOf, extractEmailAddress, splitAddressList } from "./email-ad
 export const CAUTION_SENT_SCAN = 500;
 /** Earlier mail counts as history only this long before the mail being read. */
 export const CAUTION_HISTORY_DAYS = 14;
-/** Rows read per substring match before the exact comparison. */
-const MATCH_SCAN = 50;
+/** How long a verdict and the list behind it are kept, in process. */
+const CAUTION_TTL_MS = 10 * 60_000;
 const DAY_MS = 86_400_000;
 /** Mail Klorn sent on its own (auto replies, unsubscribes) is not the user knowing someone. */
 const USER_SENT = [{ origin: null }, { origin: "user" }, { origin: "approved" }];
@@ -143,47 +143,117 @@ export function cautionFor(input: {
   };
 }
 
-/** Read the sender's history with this user and judge the mail. */
-export async function mailCautionFor(
-  userId: string,
-  email: { id: string; from: string; subject: string; body: string | null; receivedAt: Date },
-): Promise<MailCaution | null> {
-  const sender = extractEmailAddress(email.from).toLowerCase();
-  if (!sender.includes("@")) return null;
-  const like = { contains: escapeLikePattern(sender), mode: "insensitive" as const };
-  const [earlier, writtenTo, sent] = await Promise.all([
-    prisma.emailMessage.findMany({
-      where: {
-        userId,
-        id: { not: email.id },
-        from: like,
-        receivedAt: { lt: new Date(email.receivedAt.getTime() - CAUTION_HISTORY_DAYS * DAY_MS) },
-      },
-      orderBy: { receivedAt: "asc" },
-      take: MATCH_SCAN,
-      select: { from: true },
-    }),
-    prisma.sentMessage.findMany({
-      where: { userId, to: like, OR: USER_SENT },
-      orderBy: { sentAt: "desc" },
-      take: MATCH_SCAN,
-      select: { to: true },
-    }),
-    prisma.sentMessage.findMany({
+type CautionMail = {
+  id: string;
+  from: string;
+  subject: string;
+  body: string | null;
+  receivedAt: Date;
+};
+
+/** A map that forgets: entries older than the TTL, and the oldest past `max`. */
+class Recent<T> {
+  private readonly rows = new Map<string, { at: number; value: Promise<T> }>();
+  constructor(private readonly max: number) {}
+  /** The kept value, or `read` once however many ask at the same time. A failure is not kept. */
+  get(key: string, read: () => Promise<T>): Promise<T> {
+    const hit = this.rows.get(key);
+    if (hit && Date.now() - hit.at < CAUTION_TTL_MS) return hit.value;
+    const value = read();
+    this.rows.delete(key);
+    this.rows.set(key, { at: Date.now(), value });
+    value.catch(() => {
+      if (this.rows.get(key)?.value === value) this.rows.delete(key);
+    });
+    if (this.rows.size > this.max) {
+      const oldest = this.rows.keys().next().value;
+      if (oldest !== undefined) this.rows.delete(oldest);
+    }
+    return value;
+  }
+  clear(): void {
+    this.rows.clear();
+  }
+}
+
+const verdicts = new Recent<MailCaution | null>(1_000);
+const correspondents = new Recent<readonly string[]>(50);
+
+/** Tests only. */
+export function clearCautions(): void {
+  verdicts.clear();
+  correspondents.clear();
+}
+
+/** Who the user wrote to lately, one entry per address, newest first. */
+function wroteToLately(userId: string): Promise<readonly string[]> {
+  return correspondents.get(userId, async () => {
+    const sent = await prisma.sentMessage.findMany({
       where: { userId, OR: USER_SENT },
       orderBy: { sentAt: "desc" },
       take: CAUTION_SENT_SCAN,
       select: { to: true },
-    }),
-  ]);
-  const isSender = (value: string) => extractEmailAddress(value) === sender;
-  const wroteTo = sent.flatMap(({ to }) => splitAddressList(to));
-  return cautionFor({
+    });
+    const byAddress = new Map<string, string>();
+    for (const entry of sent.flatMap(({ to }) => splitAddressList(to))) {
+      const address = extractEmailAddress(entry);
+      if (address && !byAddress.has(address)) byAddress.set(address, entry);
+    }
+    return [...byAddress.values()];
+  });
+}
+
+/** `column` holds exactly this address: alone, or in angle brackets after a name. */
+const exactly = (address: string) => [
+  { equals: escapeLikePattern(address), mode: "insensitive" as const },
+  { contains: escapeLikePattern(`<${address}>`), mode: "insensitive" as const },
+];
+
+/**
+ * The slow second look, only for a mail about to be flagged: rows written before
+ * `fromAddress` existed, and mail sent longer ago than wroteToLately reads.
+ */
+async function hasOldHistory(userId: string, sender: string, before: Date): Promise<boolean> {
+  const wrote = await prisma.sentMessage.findFirst({
+    where: { userId, AND: [{ OR: USER_SENT }, { OR: exactly(sender).map((to) => ({ to })) }] },
+    select: { id: true },
+  });
+  if (wrote) return true;
+  const got = await prisma.emailMessage.findFirst({
+    where: {
+      userId,
+      fromAddress: null,
+      receivedAt: { lt: before },
+      OR: exactly(sender).map((from) => ({ from })),
+    },
+    select: { id: true },
+  });
+  return got !== null;
+}
+
+/**
+ * Read the sender's history with this user and judge the mail. One query at a
+ * time, the indexed one first, and once per mail: the screen asks twice.
+ */
+export function mailCautionFor(userId: string, email: CautionMail): Promise<MailCaution | null> {
+  return verdicts.get(`${userId}:${email.id}`, () => judge(userId, email));
+}
+
+async function judge(userId: string, email: CautionMail): Promise<MailCaution | null> {
+  const sender = extractEmailAddress(email.from);
+  if (!sender.includes("@")) return null;
+  const before = new Date(email.receivedAt.getTime() - CAUTION_HISTORY_DAYS * DAY_MS);
+  const earlier = await prisma.emailMessage.findFirst({
+    where: { userId, fromAddress: sender, receivedAt: { lt: before } },
+    select: { id: true },
+  });
+  if (earlier) return null;
+  const wroteTo = await wroteToLately(userId);
+  const caution = cautionFor({
     sender,
     text: `${email.subject}\n${email.body ?? ""}`,
-    hasHistory:
-      earlier.some(({ from }) => isSender(from)) ||
-      writtenTo.some(({ to }) => splitAddressList(to).some(isSender)),
+    hasHistory: wroteTo.some((to) => extractEmailAddress(to) === sender),
     wroteTo,
   });
+  return caution && !(await hasOldHistory(userId, sender, before)) ? caution : null;
 }

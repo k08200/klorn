@@ -1089,6 +1089,9 @@ export function shellV3OpenTo(userId: string): boolean {
 // call: a flip needs no redeploy.
 export const PEOPLE_HOME_FLAG = "PEOPLE_HOME";
 export const PEOPLE_HOME_FLAGS = [PEOPLE_HOME_FLAG] as const;
+export function peopleHomeLive(): boolean {
+  return shellV3Live() && flagMode(PEOPLE_HOME_FLAG) !== "off";
+}
 export function peopleHomeOpenTo(userId: string): boolean {
   return shellV3OpenTo(userId) && featureOpenTo(userId, PEOPLE_HOME_FLAGS);
 }

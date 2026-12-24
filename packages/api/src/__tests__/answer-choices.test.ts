@@ -10,11 +10,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const createCompletion = vi.hoisted(() => vi.fn());
 const emailFindFirst = vi.hoisted(() => vi.fn());
 const mailCautionFor = vi.hoisted(() => vi.fn());
+const signedIn = vi.hoisted(() => ({ value: true }));
 const entitled = vi.hoisted(() => ({ value: true }));
 
 vi.mock("../auth.js", () => ({
   resolveEffectiveJwtSecret: () => "test-secret",
-  requireAuth: async () => {},
+  requireAuth: async (
+    _req: unknown,
+    reply: { code: (n: number) => { send: (b: unknown) => unknown } },
+  ) => (signedIn.value ? undefined : reply.code(401).send({ error: "Unauthorized" })),
   getUserId: () => "user-1",
 }));
 vi.mock("../db.js", () => {
@@ -134,7 +138,18 @@ describe("routes", () => {
   it.each(["UNIFIED_HOME", "SHELL_V3", "PEOPLE_HOME"])("both are 404 without %s", async (flag) => {
     delete process.env[flag];
     expect((await choices()).statusCode).toBe(404);
-    expect((await call("GET", "/api/email/e1/caution")).statusCode).toBe(404);
+    // Nor does a stranger learn that the route exists: 404, not 401.
+    signedIn.value = false;
+    try {
+      for (const res of [await choices(), await call("GET", "/api/email/e1/caution")]) {
+        expect(res.statusCode).toBe(404);
+        expect(res.json()).toMatchObject({ error: "Not Found", statusCode: 404 });
+      }
+      process.env[flag] = "true";
+      expect((await choices()).statusCode).toBe(401);
+    } finally {
+      signedIn.value = true;
+    }
     expect(createCompletion).not.toHaveBeenCalled();
   });
 

@@ -54,10 +54,8 @@ import { Menu, type MenuSection } from "../../../components/ui/menu";
 import { MailRowSkeleton, SkeletonGroup } from "../../../components/ui/skeleton";
 import { SwipeRow } from "../../../components/ui/swipe-row";
 import { actionShortcut, actionTitle } from "../../../lib/actions/mail-actions";
-import { useAuth } from "../../../lib/auth";
 import { hotkeyCaps } from "../../../lib/hotkeys";
 import { useT } from "../../../lib/i18n";
-import { peopleHomeOn } from "../../../lib/people-home";
 import { usePlatform } from "../../../lib/platform";
 import { CORE_TIERS } from "../../../lib/tiers";
 import { pushWhy } from "../../today/brief-model";
@@ -133,6 +131,8 @@ interface MailRowsProps {
   onEntry?: (entry: MailEntry, email: EmailListItem) => void;
   /** MAIL_V3 (mail.md §7.1): the row density and the account chips; absent while off. */
   v3?: RowsV3 | null;
+  /** PEOPLE_HOME: every row shows its lane tag, not only in mixed lists. */
+  everyTag?: boolean;
 }
 
 export interface RowsV3 {
@@ -440,8 +440,7 @@ interface MailRowItemProps extends Omit<MailRowsProps, "emails" | "cursorId" | "
 }
 
 function MailRowItem(props: MailRowItemProps) {
-  const everyTag = peopleHomeOn(useAuth().user);
-  const { email, view, accounts, time, cursor, picked, selecting } = props;
+  const { email, view, accounts, time, cursor, picked, selecting, everyTag } = props;
   const { t } = useT();
   const { toast } = useToast();
   const why = useRowWhy(email);

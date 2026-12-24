@@ -41,9 +41,12 @@ const mail = (id: string, from: string, title: string) => ({
 interface Server {
   items: ReturnType<typeof mail>[];
   sent: unknown[];
+  /** Mails whose answers were asked for: each is a model call. */
+  asked: string[];
   /** Resolves when the send may answer, with its status. */
   sendAnswer: Promise<number>;
   cautionStatus: number;
+  answersStatus: number;
 }
 
 async function open(page: Page, user: Record<string, unknown> = { ...USER, peopleHome: true }) {
@@ -53,6 +56,8 @@ async function open(page: Page, user: Record<string, unknown> = { ...USER, peopl
       mail("e2", "Sam Ellis <sam@example.com>", "Lunch"),
     ],
     sent: [],
+    asked: [],
+    answersStatus: 200,
     sendAnswer: Promise.resolve(200),
     cautionStatus: 200,
   };
@@ -78,6 +83,8 @@ async function open(page: Page, user: Record<string, unknown> = { ...USER, peopl
       return json({ emailId: id, caution: null }, server.cautionStatus);
     }
     if (id && url.pathname.endsWith("/answer-choices")) {
+      server.asked.push(id);
+      if (server.answersStatus !== 200) return json({ error: "slow down" }, server.answersStatus);
       return json({
         emailId: id,
         to: id === "e1" ? "dana@example.com" : "sam@example.com",
@@ -117,8 +124,12 @@ async function open(page: Page, user: Record<string, unknown> = { ...USER, peopl
 test("picking an answer sends nothing; Send sends what is on screen and opens the next person", async ({
   page,
 }) => {
-  const { sent } = await open(page);
+  const { sent, asked } = await open(page);
   await expect(page.getByTestId("people-face")).toHaveCount(2);
+  // Home opened this mail by itself: no model call until the user asks.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Contract");
+  expect(asked).toEqual([]);
+  await page.getByRole("button", { name: "Suggest answers" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Move payment to 45 days?");
   await expect(page.locator("mark")).toHaveText("45 days");
 
@@ -154,6 +165,7 @@ test("one click, one send: nothing can send again while it is on its way", async
   server.sendAnswer = new Promise((resolve) => {
     answer = resolve;
   });
+  await page.getByRole("button", { name: "Suggest answers" }).click();
   await page.getByRole("button", { name: "Yes Yes, that works." }).click();
   await page.getByRole("button", { name: "Send reply" }).click();
   await expect(page.getByRole("button", { name: "No", exact: true })).toBeDisabled();
@@ -176,6 +188,7 @@ test("one click, one send: nothing can send again while it is on its way", async
 test("new mail never takes the place of the mail on screen", async ({ page }) => {
   await page.clock.install();
   const server = await open(page);
+  await page.getByRole("button", { name: "Suggest answers" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Move payment to 45 days?");
   await page.getByRole("button", { name: "No I would rather" }).click();
   await page.getByRole("button", { name: "Edit" }).click();
@@ -191,6 +204,37 @@ test("new mail never takes the place of the mail on screen", async ({ page }) =>
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Move payment to 45 days?");
 });
 
+test("says so when answers are over the limit, and tries again", async ({ page }) => {
+  const server = await open(page);
+  server.answersStatus = 429;
+  await page.getByRole("button", { name: "Suggest answers" }).click();
+  await expect(page.getByText("Too many at once.", { exact: false })).toBeVisible();
+  server.answersStatus = 200;
+  await page
+    .getByRole("button", { name: "Try again" })
+    .or(page.getByRole("button", { name: "Retry" }))
+    .click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Move payment to 45 days?");
+});
+
+test("reads the list under one key, and the strip's sources only where it shows", async ({
+  page,
+}) => {
+  const reads: string[] = [];
+  page.on("request", (request) => reads.push(new URL(request.url()).pathname));
+  await open(page);
+  await expect(page.getByTestId("people-face")).toHaveCount(2);
+  expect(reads.filter((path) => path === "/api/today/needs-you")).toHaveLength(1);
+  expect(reads).toContain("/api/email/waiting-on");
+  reads.length = 0;
+  await page.goto("/settings");
+  await expect(page.locator("[data-strip=none]")).toBeVisible();
+  // The badge's number is still read; its answer has arrived, so the page has settled.
+  await expect.poll(() => reads).toContain("/api/today/needs-you");
+  await expect(page.getByRole("navigation").getByText("2", { exact: true }).first()).toBeVisible();
+  expect(reads).not.toContain("/api/email/waiting-on");
+});
+
 test("fits a phone without sideways scrolling, tab bar included", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await open(page);
@@ -203,7 +247,16 @@ test("fits a phone without sideways scrolling, tab bar included", async ({ page 
 });
 
 test("without the flag the current Home stays", async ({ page }) => {
+  const loaded: string[] = [];
+  page.on("response", async (response) => {
+    if (!/\.(js|css)(\?|$)/.test(response.url())) return;
+    const text = await response.text().catch(() => "");
+    // The home's own class names: neither its code nor its stylesheet may arrive.
+    if (text.includes("ph-send-box")) loaded.push(response.url());
+  });
   await open(page, USER);
   await expect(page.getByTestId("search-or-ask").first()).toBeVisible();
   await expect(page.locator("[data-people-home]")).toHaveCount(0);
+  await page.waitForLoadState("networkidle");
+  expect(loaded).toEqual([]);
 });

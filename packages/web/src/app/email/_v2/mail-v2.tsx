@@ -77,7 +77,7 @@ import { apiFetch } from "../../../lib/api";
 import { askAssistant } from "../../../lib/assistant-ask";
 import { useAuth } from "../../../lib/auth";
 import { useT } from "../../../lib/i18n";
-import { peopleHomeOn } from "../../../lib/people-home";
+import { peopleHomeOn } from "../../../lib/people-home-flag";
 import { joinToastParts, type SenderRef, unsubscribeToast } from "../../../lib/sender-unsubscribe";
 import { captureClientError } from "../../../lib/sentry";
 import { useKeyboardTriage } from "../../../lib/use-hotkeys";
@@ -669,6 +669,7 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
                   time={time}
                   cursorId={pane?.selectedId ?? cursorId}
                   compact={Boolean(pane)}
+                  everyTag={allMail}
                   pickedIds={pickedIds}
                   v3={
                     v3

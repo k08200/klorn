@@ -121,7 +121,7 @@ export function QuietSheet({ people }: { people: PeopleState }) {
             )}
           </div>
           <LetterRows
-            title={t("peopleHome.group.queue")}
+            title={t("lane.name.QUEUE")}
             rows={queue.emails.slice(0, QUEUE_ROWS).map((email) => ({
               key: email.id,
               who: email.from.replace(/<[^>]*>/, "").trim() || email.from,

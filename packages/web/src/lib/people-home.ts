@@ -18,16 +18,8 @@ import type {
   WaitingOnItemWire,
 } from "@klorn/contract";
 import { dayKeyIn } from "../components/calendar/zoned-time";
-import { type ShellV3User, shellV3On } from "./shell-v3";
 
-export interface PeopleHomeUser extends ShellV3User {
-  peopleHome?: boolean;
-}
-
-/** On only when the server says so on top of SHELL_V3; anything else is off. */
-export function peopleHomeOn(user: PeopleHomeUser | null | undefined): boolean {
-  return user?.peopleHome === true && shellV3On(user);
-}
+export { type PeopleHomeUser, peopleHomeOn } from "./people-home-flag";
 
 // ── People ──────────────────────────────────────────────────────────────
 

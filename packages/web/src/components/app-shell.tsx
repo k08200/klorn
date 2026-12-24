@@ -1,24 +1,35 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useAuth } from "../lib/auth";
 import { homePath, landingStep, TODAY_HOME, takeLegacyLanding } from "../lib/home";
 import { useT } from "../lib/i18n";
 import { isFullScreenReader } from "../lib/mail-routes";
-import { peopleHomeOn } from "../lib/people-home";
+import { peopleHomeOn } from "../lib/people-home-flag";
 import { shellV3On } from "../lib/shell-v3";
 import AssistantDock from "./assistant-dock";
 import BottomTabs from "./bottom-tabs";
 import IosInstallHint from "./ios-install-hint";
 import NavRail from "./nav-rail";
-import PeopleShell from "./people-home/people-shell";
 import PhoneHeaderActions from "./phone-header-actions";
 import PushOnboardingBanner from "./push-onboarding-banner";
 import ShellSkeleton from "./shell-skeleton";
 import ShellV3 from "./shell-v3/shell-v3";
 import Sidebar from "./sidebar";
 import TimeZonePrompt from "./time-zone-prompt";
+
+function PeopleShellLoading() {
+  const { t } = useT();
+  return <ShellSkeleton label={t("common.loading")} />;
+}
+
+// PEOPLE_HOME: its own chunk and stylesheet, never loaded while the flag is off.
+const PeopleShell = dynamic(() => import("./people-home/people-shell"), {
+  ssr: false,
+  loading: PeopleShellLoading,
+});
 
 const NO_SIDEBAR_ROUTES = [
   "/",

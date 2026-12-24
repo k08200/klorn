@@ -7,10 +7,10 @@
  */
 
 import type { WaitingOnResponse } from "@klorn/contract";
-import { useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo } from "react";
 import { useDueSoon } from "../../app/today/use-due-soon";
-import { useNeedsYou } from "../../app/today/use-needs-you";
+import { needsYouRootKey, useNeedsYou } from "../../app/today/use-needs-you";
 import { apiFetch } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { useT } from "../../lib/i18n";
@@ -26,9 +26,11 @@ import { captureClientError } from "../../lib/sentry";
 
 const WAITING_ON_STALE_MS = 5 * 60_000;
 
+const waitingOnKey = [...queryKeys.email.all, "people-home", "waiting-on"] as const;
+
 function useWaitingOn(enabled: boolean) {
   return useQuery({
-    queryKey: [...queryKeys.email.all, "people-home", "waiting-on"],
+    queryKey: waitingOnKey,
     queryFn: async () => {
       try {
         return await apiFetch<WaitingOnResponse>("/api/email/waiting-on");
@@ -42,17 +44,34 @@ function useWaitingOn(enabled: boolean) {
   });
 }
 
-/** `hidden`: mails answered or put off here, before the server's list says so. */
-export function usePeople(clock: Clock, hidden: ReadonlySet<string>) {
-  const { locale } = useT();
+/**
+ * One read of the list for the strip, the badge and the title; its key sits under
+ * `email.all`, so a mail handled in Mail leaves the strip too.
+ * `active`: the strip is on this page. Elsewhere only the badge's number is read.
+ * `hidden`: mails answered or put off here, before the server's list says so.
+ */
+export function usePeople(clock: Clock, hidden: ReadonlySet<string>, active: boolean) {
   const { user, hasMailSource } = useAuth();
-  const enabled = user !== null && hasMailSource !== false;
-  const needsYou = useNeedsYou(locale, enabled);
+  const enabled = active && user !== null && hasMailSource !== false;
+  const { locale } = useT();
+  const needsYou = useNeedsYou(locale, user !== null);
   const dueSoon = useDueSoon(enabled && user?.dueDigest === true);
   const waitingOn = useWaitingOn(enabled);
 
   const dueLoading = dueSoon.isLoading;
   const { data, loading, failed, retry } = needsYou;
+
+  // New mail (the bell bridges the server's message to this event).
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    const refresh = () => {
+      void queryClient.invalidateQueries({ queryKey: needsYouRootKey() });
+      void queryClient.invalidateQueries({ queryKey: waitingOnKey });
+    };
+    window.addEventListener("conversations-updated", refresh);
+    return () => window.removeEventListener("conversations-updated", refresh);
+  }, [queryClient]);
+
   const people = useMemo(() => {
     const items = (data?.items ?? []).filter((item) => !hidden.has(item.sourceId));
     const due = (dueSoon.data?.items ?? []).filter(
@@ -66,11 +85,13 @@ export function usePeople(clock: Clock, hidden: ReadonlySet<string>) {
       others: otherNeeds(items),
       loading,
       /** The order will not change by itself any more: every ranked source is here. */
-      settled: !loading && !dueLoading,
+      settled: active && !loading && !dueLoading,
+      /** The one number (null until read). */
+      needsYouCount: data?.needsYouCount ?? null,
       failed,
       incomplete: (data?.incomplete.length ?? 0) > 0,
     };
-  }, [data, loading, failed, dueSoon.data, waitingOn.data, hidden, clock, dueLoading]);
+  }, [data, loading, failed, dueSoon.data, waitingOn.data, hidden, clock, dueLoading, active]);
   return { ...people, retry };
 }
 

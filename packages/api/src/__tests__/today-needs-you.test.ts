@@ -551,17 +551,26 @@ describe("GET /api/today/needs-you — the list", () => {
       new Map(((await get()).json() as NeedsYouResponse).items.map((i) => [i.id, i]));
     const before = await read();
     expect(before.has("pushMail:push-answered")).toBe(true);
-    expect(before.get("pushMail:push-answered")).toMatchObject({
-      from: "Someone <someone@example.com>",
-      tier: "PUSH",
-    });
-    expect(before.get("replyDeadline:quote-due")?.tier).toBeUndefined();
+    // Closed, the answer is the one SHELL_V3 always gave: no new field on any row,
+    // no reminder read, nothing more selected.
+    const FIELDS =
+      "at href id inboxAccountId inboxLabel kind overdue primaryAction sourceId title why";
+    for (const row of before.values()) expect(Object.keys(row).sort().join(" ")).toBe(FIELDS);
+    const { prisma } = await import("../db.js");
+    expect(prisma.reminder.findMany).not.toHaveBeenCalled();
+    for (const [query] of vi.mocked(prisma.emailMessage.findMany).mock.calls) {
+      expect(query?.select?.repliedAt ?? false).toBe(false);
+    }
     process.env.PEOPLE_HOME = "true";
     try {
       const after = await read();
       expect(after.has("pushMail:push-answered")).toBe(false);
       expect(after.has("pushMail:push-reply")).toBe(true);
       expect(after.get("replyDeadline:quote-due")?.tier).toBe("PUSH");
+      expect(after.get("pushMail:push-reply")).toMatchObject({
+        from: "Someone <someone@example.com>",
+        tier: "PUSH",
+      });
       // "Remind me later": gone until the reminder fires.
       reminders.push({ description: "From: Someone\nOpen: /email/push-reply" });
       expect((await read()).has("pushMail:push-reply")).toBe(false);

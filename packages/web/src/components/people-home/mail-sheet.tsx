@@ -34,7 +34,7 @@ import { Face } from "./face";
 import { LetterBody, LetterHead, LetterRows } from "./letter";
 import { type PeopleState, useOpenedFocus, usePeopleHome } from "./people-context";
 import { SendCard } from "./send-card";
-import { useAnswerChoices, useCaution, useMail, useThread } from "./use-mail";
+import { answersFailureKey, useAnswerChoices, useCaution, useMail, useThread } from "./use-mail";
 
 const HISTORY_MAX = 3;
 const readerHref = (id: string) => `/email/${encodeURIComponent(id)}?markRead=false&queue=all`;
@@ -143,7 +143,7 @@ function AnswerSide({
   const { toast } = useToast();
   const refresh = useInvalidateNeedsYou();
   const caution = useCaution(mail.emailId);
-  const answers = useAnswerChoices(mail.emailId, true);
+  const answers = useAnswerChoices(mail.emailId, people.wantsAnswers);
   // Unsent words from an earlier visit open where they were left.
   const [writing, setWriting] = useState<Writing | null>(
     () => people.openDrafts.get(mail.emailId) ?? null,
@@ -169,6 +169,9 @@ function AnswerSide({
   const warning = trusted ? null : (caution.data?.caution ?? null);
   const choices = warning ? [] : (answers.data?.choices ?? []);
   const change = warning ? null : (answers.data?.change ?? null);
+  const failure = answersFailureKey(answers.error);
+  // Not asked for yet: the click that makes the model call.
+  const canPrepare = !warning && !people.wantsAnswers && !answers.data;
   const following = nextWaiting(people.waiting, person.key);
 
   const remind = async (key: ReminderKey) => {
@@ -277,7 +280,7 @@ function AnswerSide({
             </ul>
           </>
         )}
-        {writing === null && !warning && (answers.isLoading || caution.isLoading) && (
+        {writing === null && !warning && (answers.isFetching || caution.isLoading) && (
           <div role="status" className="ph-wait">
             <span className="sr-only">{t("peopleHome.choices.loading")}</span>
             <span aria-hidden="true" />
@@ -357,9 +360,26 @@ function AnswerSide({
             </button>
           </div>
         )}
+        {writing === null && !warning && !answers.isFetching && failure && (
+          <div role="alert" className="ph-failed">
+            <p>{t(failure)}</p>
+            <button
+              type="button"
+              onClick={() => void answers.refetch()}
+              className="ph-pill focus-ring"
+            >
+              {t("today.retry")}
+            </button>
+          </div>
+        )}
         {/* Nothing to answer with until the sender has been checked. */}
         {writing === null && !caution.isLoading && (
           <div className="ph-actions ph-actions-quiet">
+            {canPrepare && (
+              <button type="button" onClick={people.askAnswers} className="ph-primary focus-ring">
+                {t("peopleHome.choices.prepare")}
+              </button>
+            )}
             {warning?.knownContact && (
               <button
                 type="button"
@@ -383,7 +403,7 @@ function AnswerSide({
               <button
                 type="button"
                 onClick={() => setWriting({ kind: "own" })}
-                className={`${choices.length > 0 || answers.isLoading ? "ph-ghost" : "ph-primary"} focus-ring`}
+                className={`${canPrepare || choices.length > 0 || answers.isFetching ? "ph-ghost" : "ph-primary"} focus-ring`}
               >
                 {t("peopleHome.writeOwn")}
               </button>
@@ -426,7 +446,7 @@ export function MailSheet({ person }: { person: PersonWaiting }) {
   const detail = query.data;
   const thread = useThread(detail?.threadId);
   // The same cache entry the right side fills: only a mail without a caution is marked.
-  const answers = useAnswerChoices(mail.emailId, true);
+  const answers = useAnswerChoices(mail.emailId, people?.wantsAnswers === true);
 
   useEffect(() => {
     if (!setContext) return;

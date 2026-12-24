@@ -1,5 +1,6 @@
 "use client";
 
+import "../../app/people-home.css";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -17,12 +18,11 @@ import BottomTabsV3 from "../shell-v3/bottom-tabs-v3";
 import { navTone } from "../shell-v3/nav-tone";
 import { NeedsYouBadge } from "../shell-v3/needs-you-badge";
 import { RightPanelProvider, RightPanelSlot } from "../shell-v3/right-panel";
-import { useNeedsYou } from "../shell-v3/use-needs-you";
 import { useTitleBadge } from "../shell-v3/use-title-badge";
 import { Kbd } from "../ui/kbd";
 import { AccountMenu } from "./account-menu";
 import { FrameLight } from "./frame-light";
-import { PeopleProvider } from "./people-context";
+import { PeopleProvider, usePeopleHome } from "./people-context";
 import { PeopleStrip } from "./people-strip";
 
 /** Opens the command palette through its own hotkey entry (Ctrl/⌘+K). */
@@ -93,62 +93,69 @@ function stripFor(pathname: string): "full" | "compact" | null {
  * (Ctrl/⌘+J), the bell and the one number badge are SHELL_V3's own. Rendered by
  * AppShell only while `peopleHomeOn(user)`; otherwise ShellV3 is unchanged.
  */
-export default function PeopleShell({
+export default function PeopleShell(props: { sectionLabel: string; children: ReactNode }) {
+  const strip = stripFor(usePathname());
+  return (
+    <RightPanelProvider>
+      <PeopleProvider active={strip !== null}>
+        <Frame {...props} strip={strip} />
+      </PeopleProvider>
+    </RightPanelProvider>
+  );
+}
+
+function Frame({
   sectionLabel,
+  strip,
   children,
 }: {
   sectionLabel: string;
+  strip: "full" | "compact" | null;
   children: ReactNode;
 }) {
   const pathname = usePathname();
   const { user } = useAuth();
-  const needsYou = useNeedsYou(user !== null);
-  const count = needsYou.data?.needsYouCount ?? null;
+  const count = usePeopleHome()?.needsYouCount ?? null;
   useTitleBadge(count);
   const phoneReader = isFullScreenReader(pathname, user);
-  const strip = stripFor(pathname);
 
   return (
-    <RightPanelProvider>
-      <PeopleProvider>
-        <div
-          className="ph-frame h-dvh"
-          data-people-home=""
-          data-strip={strip ?? "none"}
-          data-reader={phoneReader || undefined}
-        >
-          <FrameLight />
-          <TopBar needsYouCount={count} />
-          <div className="ph-phone-bar" data-testid="phone-header">
-            <img src="/brand/mark.svg?v=matte2" alt="" className="size-7" />
-            <span className="sr-only" data-testid="mobile-section-label">
-              {sectionLabel}
-            </span>
-            <PhoneHeaderActions centerV3 needsYouCount={count} />
-          </div>
-          {strip && <PeopleStrip compact={strip === "compact"} />}
-          <div className="ph-sheet">
-            <span aria-hidden="true" className="ph-pointer" />
-            <div className="ph-sheet-in">
-              <RightPanelSlot>
-                <main
-                  id="main"
-                  tabIndex={-1}
-                  className={`scroll-stable relative h-full min-w-0 flex-1 overflow-y-auto focus:outline-none ${
-                    phoneReader ? READER_CLEARANCE : MAIN_CLEARANCE
-                  }`}
-                >
-                  {user && (pathname === homePath(user) || pathname.startsWith("/settings")) && (
-                    <IosInstallHint />
-                  )}
-                  {children}
-                </main>
-              </RightPanelSlot>
-            </div>
-          </div>
-          <BottomTabsV3 needsYouCount={count} />
+    <div
+      className="ph-frame h-dvh"
+      data-people-home=""
+      data-strip={strip ?? "none"}
+      data-reader={phoneReader || undefined}
+    >
+      <FrameLight />
+      <TopBar needsYouCount={count} />
+      <div className="ph-phone-bar" data-testid="phone-header">
+        <img src="/brand/mark.svg?v=matte2" alt="" className="size-7" />
+        <span className="sr-only" data-testid="mobile-section-label">
+          {sectionLabel}
+        </span>
+        <PhoneHeaderActions centerV3 needsYouCount={count} />
+      </div>
+      {strip && <PeopleStrip compact={strip === "compact"} />}
+      <div className="ph-sheet">
+        <span aria-hidden="true" className="ph-pointer" />
+        <div className="ph-sheet-in">
+          <RightPanelSlot>
+            <main
+              id="main"
+              tabIndex={-1}
+              className={`scroll-stable relative h-full min-w-0 flex-1 overflow-y-auto focus:outline-none ${
+                phoneReader ? READER_CLEARANCE : MAIN_CLEARANCE
+              }`}
+            >
+              {user && (pathname === homePath(user) || pathname.startsWith("/settings")) && (
+                <IosInstallHint />
+              )}
+              {children}
+            </main>
+          </RightPanelSlot>
         </div>
-      </PeopleProvider>
-    </RightPanelProvider>
+      </div>
+      <BottomTabsV3 needsYouCount={count} />
+    </div>
   );
 }

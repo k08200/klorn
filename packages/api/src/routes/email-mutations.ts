@@ -339,6 +339,7 @@ export async function registerEmailMutationsRoutes(app: FastifyInstance) {
         inReplyToEmailId?: unknown;
         // Optional (PEOPLE_HOME): the caller's own sent mail this one follows
         // up, by provider id, so a reminder stays in the same conversation.
+        // Ignored while the flag is closed, as any unknown field.
         followUpGmailId?: unknown;
       };
 
@@ -357,13 +358,12 @@ export async function registerEmailMutationsRoutes(app: FastifyInstance) {
       }
       const original = answered.kind === "found" ? answered.email : null;
       let followUp: FollowedMessage | null = null;
-      if (followUpGmailId !== undefined && followUpGmailId !== null) {
+      if (followUpGmailId !== undefined && followUpGmailId !== null && peopleHomeOpenTo(uid)) {
         if (
           typeof followUpGmailId !== "string" ||
           !followUpGmailId ||
           followUpGmailId.length > MAX_SENT_ID_LENGTH ||
-          original ||
-          !peopleHomeOpenTo(uid)
+          original
         ) {
           return reply.code(400).send({ error: "followUpGmailId is not valid here." });
         }

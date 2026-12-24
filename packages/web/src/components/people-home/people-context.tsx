@@ -38,6 +38,12 @@ export interface PeopleState extends People {
   /** `focus`: the control that was used goes away, so focus moves to the new heading. */
   select: (key: string, options?: { focus?: boolean }) => void;
   openMail: (key: string, emailId: string) => void;
+  /**
+   * The user opened this mail or asked for its answers. Preparing answers is a
+   * model call, so the mail Home opens by itself waits for a click.
+   */
+  wantsAnswers: boolean;
+  askAnswers: () => void;
   /** Keep this mail open while the user writes (null: they stopped). */
   hold: (held: HeldMail | null) => void;
   /**
@@ -97,9 +103,11 @@ export function useOpenedFocus(ref: RefObject<HTMLElement | null>): void {
 interface Picked {
   key: string;
   mailId: string | null;
+  /** The user opened it; false when Home opened it by itself (first, or after a send). */
+  byUser: boolean;
 }
 
-export function PeopleProvider({ children }: { children: ReactNode }) {
+export function PeopleProvider({ active, children }: { active: boolean; children: ReactNode }) {
   const clock = useClock();
   const [picked, setPicked] = useState<Picked | null>(null);
   const [held, setHeld] = useState<HeldMail | null>(null);
@@ -116,7 +124,7 @@ export function PeopleProvider({ children }: { children: ReactNode }) {
   const [sending, setSending] = useState<ReadonlySet<string>>(new Set());
   const focusAsked = useRef(false);
 
-  const people = usePeople(clock, hidden);
+  const people = usePeople(clock, hidden, active);
   const { waiting, awaited, settled } = people;
   const selected = useMemo(() => {
     const everyone = [...waiting, ...awaited];
@@ -130,6 +138,12 @@ export function PeopleProvider({ children }: { children: ReactNode }) {
   const openId =
     mails.find((mail) => mail.emailId === pickedMail)?.emailId ?? mails[0]?.emailId ?? null;
 
+  // Only for the very mail they opened: another one may have taken its place.
+  const wantsAnswers =
+    selected?.key === picked?.key &&
+    picked?.byUser === true &&
+    (picked.mailId === null || picked.mailId === openId);
+
   // What is on screen stays on screen: later mail must not take its place.
   const selectedKey = selected?.key ?? null;
   useEffect(() => {
@@ -137,7 +151,11 @@ export function PeopleProvider({ children }: { children: ReactNode }) {
     setPicked((now) =>
       now?.key === selectedKey && now.mailId === openId
         ? now
-        : { key: selectedKey, mailId: openId },
+        : {
+            key: selectedKey,
+            mailId: openId,
+            byUser: now?.key === selectedKey && now.mailId === null && now.byUser,
+          },
     );
   }, [settled, selectedKey, openId]);
 
@@ -149,10 +167,14 @@ export function PeopleProvider({ children }: { children: ReactNode }) {
 
   const select = useCallback((key: string, options?: { focus?: boolean }) => {
     focusAsked.current = options?.focus === true;
-    setPicked({ key, mailId: null });
+    setPicked({ key, mailId: null, byUser: true });
   }, []);
+  const askAnswers = useCallback(
+    () => setPicked((now) => (now ? { ...now, byUser: true } : now)),
+    [],
+  );
   const openMail = useCallback(
-    (key: string, emailId: string) => setPicked({ key, mailId: emailId }),
+    (key: string, emailId: string) => setPicked({ key, mailId: emailId, byUser: true }),
     [],
   );
   const hold = useCallback((next: HeldMail | null) => {
@@ -161,6 +183,7 @@ export function PeopleProvider({ children }: { children: ReactNode }) {
       setPicked({
         key: next.person.key,
         mailId: next.person.side === "me" ? next.id : null,
+        byUser: true,
       });
     }
   }, []);
@@ -179,13 +202,13 @@ export function PeopleProvider({ children }: { children: ReactNode }) {
       const more = person?.mails.some((mail) => mail.emailId !== emailId) === true;
       const next = more ? personKey : nextWaiting(now.waiting, personKey)?.key;
       focusAsked.current = true;
-      setPicked(next ? { key: next, mailId: null } : null);
+      setPicked(next ? { key: next, mailId: null, byUser: false } : null);
     },
     [hide],
   );
   const restoreAnswered = useCallback((emailId: string, personKey: string) => {
     setHiddenUntil((prev) => new Map([...prev].filter(([id]) => id !== emailId)));
-    setPicked({ key: personKey, mailId: emailId });
+    setPicked({ key: personKey, mailId: emailId, byUser: true });
   }, []);
   const markReminded = useCallback(
     (gmailId: string) => hide(gmailId, Number.POSITIVE_INFINITY),
@@ -221,6 +244,8 @@ export function PeopleProvider({ children }: { children: ReactNode }) {
       openId,
       select,
       openMail,
+      wantsAnswers,
+      askAnswers,
       hold,
       markAnswered,
       restoreAnswered,
@@ -240,6 +265,8 @@ export function PeopleProvider({ children }: { children: ReactNode }) {
       openId,
       select,
       openMail,
+      wantsAnswers,
+      askAnswers,
       hold,
       markAnswered,
       restoreAnswered,

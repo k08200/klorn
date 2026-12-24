@@ -199,7 +199,7 @@ function Tiles({ people }: { people: PeopleState }) {
       )}
       {queued > 0 && (
         <Tile
-          group={t("peopleHome.group.queue")}
+          group={t("lane.name.QUEUE")}
           tile={
             <span className="ph-pile">
               <span />

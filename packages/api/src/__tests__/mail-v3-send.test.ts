@@ -329,13 +329,20 @@ describe("PEOPLE_HOME — a reminder joins the conversation it follows", () => {
     expect(await flushHeldSend("held-1", { force: true })).toBe("sent");
     expect(gmail.sendEmail.mock.calls.at(-1)?.at(-1)).toMatchObject(threading);
   });
-  it("sends nothing for a mail that is not theirs, or while the flag is closed", async () => {
+  it("sends nothing for a mail that is not theirs, and ignores the field while closed", async () => {
     db.sentFindFirst.mockResolvedValue(null);
     gmail.sendEmail.mockClear();
     expect((await send({ ...FOLLOW, followUpGmailId: "gm-other" })).statusCode).toBe(404);
-    delete process.env.PEOPLE_HOME;
-    expect((await send({ ...FOLLOW, followUpGmailId: "gm-9" })).statusCode).toBe(400);
     expect(gmail.sendEmail).not.toHaveBeenCalled();
+    delete process.env.PEOPLE_HOME;
+    db.sentFindFirst.mockClear();
+    expect((await send({ ...FOLLOW, followUpGmailId: "gm-9" })).statusCode).toBe(200);
+    expect(db.sentFindFirst).not.toHaveBeenCalled();
+    // The very call a send without the field makes: nothing threaded.
+    const ignored = gmail.sendEmail.mock.calls.at(-1);
+    expect((await send(FOLLOW)).statusCode).toBe(200);
+    expect(gmail.sendEmail).toHaveBeenCalledTimes(2);
+    expect(ignored).toEqual(gmail.sendEmail.mock.calls.at(-1));
   });
 });
 

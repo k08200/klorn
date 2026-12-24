@@ -5,12 +5,13 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const emailFindMany = vi.hoisted(() => vi.fn());
+const emailFindFirst = vi.hoisted(() => vi.fn());
+const sentFindFirst = vi.hoisted(() => vi.fn());
 const sentFindMany = vi.hoisted(() => vi.fn());
 vi.mock("../db.js", () => {
   const prisma = {
-    emailMessage: { findMany: emailFindMany },
-    sentMessage: { findMany: sentFindMany },
+    emailMessage: { findFirst: emailFindFirst },
+    sentMessage: { findFirst: sentFindFirst, findMany: sentFindMany },
   };
   return { prisma, db: prisma };
 });
@@ -18,6 +19,7 @@ vi.mock("../db.js", () => {
 import {
   CAUTION_SENT_SCAN,
   cautionFor,
+  clearCautions,
   mailCautionFor,
   ownedDomain,
   resemblesDomain,
@@ -101,38 +103,70 @@ describe("mailCautionFor", () => {
     body: "Please use our new bank account.",
     receivedAt: new Date("2026-12-20T00:00:00Z"),
   };
+  const before = { lt: new Date("2026-12-06T00:00:00Z") };
+  const USER_SENT = [{ origin: null }, { origin: "user" }, { origin: "approved" }];
   beforeEach(() => {
-    emailFindMany.mockReset().mockResolvedValue([]);
+    clearCautions();
+    emailFindFirst.mockReset().mockResolvedValue(null);
+    sentFindFirst.mockReset().mockResolvedValue(null);
     sentFindMany.mockReset().mockResolvedValue([]);
   });
-  it("reads only this user's earlier mail and sent mail", async () => {
+
+  it("flags a stranger, reading only this user's rows and the exact address", async () => {
     const caution = await mailCautionFor("user-1", email);
     expect(caution?.reasons.map((r) => r.kind)).toEqual(["firstMail", "paymentChange"]);
-    expect(emailFindMany.mock.calls[0][0].where).toMatchObject({
+    // The indexed column first; the substring read only for rows without it.
+    expect(emailFindFirst.mock.calls[0][0].where).toEqual({
       userId: "user-1",
-      id: { not: "e1" },
-      receivedAt: { lt: new Date("2026-12-06T00:00:00Z") },
+      fromAddress: "pay@new.example",
+      receivedAt: before,
     });
-    for (const [query] of sentFindMany.mock.calls) {
-      // Never an auto reply or an unsubscribe: the user did not write those.
-      expect(query.where).toMatchObject({
-        userId: "user-1",
-        OR: [{ origin: null }, { origin: "user" }, { origin: "approved" }],
-      });
-    }
-    expect(sentFindMany.mock.calls[1][0].take).toBe(CAUTION_SENT_SCAN);
+    expect(emailFindFirst.mock.calls[1][0].where).toMatchObject({
+      userId: "user-1",
+      fromAddress: null,
+      receivedAt: before,
+      OR: [{ from: { equals: "pay@new.example" } }, { from: { contains: "<pay@new.example>" } }],
+    });
+    // Never an auto reply or an unsubscribe: the user did not write those.
+    expect(sentFindMany.mock.calls[0][0]).toMatchObject({
+      where: { userId: "user-1", OR: USER_SENT },
+      take: CAUTION_SENT_SCAN,
+    });
+    expect(sentFindFirst.mock.calls[0][0].where).toMatchObject({
+      userId: "user-1",
+      AND: [{ OR: USER_SENT }, { OR: [{ to: { equals: "pay@new.example" } }, {}] }],
+    });
   });
-  it("is quiet once the user has written to or heard from the address", async () => {
-    sentFindMany.mockResolvedValue([{ to: "pay@new.example" }]);
+  it("reads once per mail, also when asked twice at once, and one list per user", async () => {
+    await Promise.all([mailCautionFor("user-1", email), mailCautionFor("user-1", email)]);
+    await mailCautionFor("user-1", { ...email, id: "e2" });
+    expect(sentFindMany).toHaveBeenCalledTimes(1);
+    expect(sentFindFirst).toHaveBeenCalledTimes(2);
+    await mailCautionFor("user-2", email);
+    expect(sentFindMany).toHaveBeenCalledTimes(2);
+  });
+  it("does not keep a failed read", async () => {
+    emailFindFirst.mockRejectedValueOnce(new Error("down"));
+    await expect(mailCautionFor("user-1", email)).rejects.toThrow("down");
+    expect(await mailCautionFor("user-1", email)).not.toBeNull();
+  });
+  it("one indexed read settles a known sender", async () => {
+    emailFindFirst.mockResolvedValue({ id: "e0" });
     expect(await mailCautionFor("user-1", email)).toBeNull();
+    expect(emailFindFirst).toHaveBeenCalledTimes(1);
+    expect(sentFindMany).not.toHaveBeenCalled();
+  });
+  it("is quiet once the user has written to the address, lately or long ago", async () => {
+    sentFindMany.mockResolvedValue([{ to: "B <b@else.com>, pay@new.example" }]);
+    expect(await mailCautionFor("user-1", email)).toBeNull();
+    clearCautions();
     sentFindMany.mockResolvedValue([]);
-    emailFindMany.mockResolvedValue([{ from: "Pay <pay@new.example>" }]);
+    sentFindFirst.mockResolvedValue({ id: "s1" });
     expect(await mailCautionFor("user-1", email)).toBeNull();
   });
   it("is not fooled by a real address that only contains the sender's", async () => {
-    // pay@new.example is the start of both.
+    // pay@new.example is the start of this one.
     sentFindMany.mockResolvedValue([{ to: "Pay <pay@new.example.com>, b@else.com" }]);
-    emailFindMany.mockResolvedValue([{ from: "pay@new.example.com" }]);
     expect(await mailCautionFor("user-1", email)).not.toBeNull();
   });
   it("compares every address of a group mail", async () => {

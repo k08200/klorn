@@ -1,15 +1,21 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import AuthGuard from "../../components/auth-guard";
-import { PeopleHome } from "../../components/people-home/people-home";
 import { useAuth } from "../../lib/auth";
 import { LEGACY_HOME } from "../../lib/home";
-import { peopleHomeOn } from "../../lib/people-home";
+import { peopleHomeOn } from "../../lib/people-home-flag";
 import { todayShellV3 } from "./needs-you-model";
 import { TodayV3View } from "./today-v3-view";
 import { TodayView } from "./today-view";
+
+// PEOPLE_HOME: its own chunk, never loaded while the flag is off.
+const PeopleHome = dynamic(
+  () => import("../../components/people-home/people-home").then((m) => m.PeopleHome),
+  { ssr: false },
+);
 
 /**
  * /today — the home under UNIFIED_HOME (productization plan P6). While the

@@ -629,8 +629,8 @@ export interface SendEmailRequest {
   inReplyToEmailId?: string | null;
   /**
    * The caller's own sent mail this one follows up, by provider id
-   * (`WaitingOnItemWire.gmailId`): it joins that conversation. PEOPLE_HOME only;
-   * 400 while the flag is closed to the caller, or together with
+   * (`WaitingOnItemWire.gmailId`): it joins that conversation. PEOPLE_HOME only:
+   * ignored while the flag is closed to the caller; 400 together with
    * `inReplyToEmailId`.
    */
   followUpGmailId?: string | null;

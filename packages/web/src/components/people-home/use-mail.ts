@@ -6,7 +6,7 @@ import type { AnswerChoicesResponse, MailCautionResponse } from "@klorn/contract
 import { useQuery } from "@tanstack/react-query";
 import type { EmailDetail } from "../../app/email/[id]/types";
 import { apiFetch } from "../../lib/api";
-import { isEntitlementRefusal } from "../../lib/entitlement";
+import { apiErrorStatus, isEntitlementRefusal } from "../../lib/entitlement";
 import { useT } from "../../lib/i18n";
 import { queryKeys } from "../../lib/query-keys";
 import { captureClientError } from "../../lib/sentry";
@@ -75,6 +75,12 @@ export function useCaution(emailId: string) {
   });
 }
 
+/** What to say when answers did not come; null when they did, or need a plan. */
+export function answersFailureKey(error: unknown): string | null {
+  if (!error || isEntitlementRefusal(error)) return null;
+  return apiErrorStatus(error) === 429 ? "peopleHome.choices.limited" : "peopleHome.choices.failed";
+}
+
 /**
  * What the mail asks and the answers to pick. A model call, so it is asked once
  * per mail and never repeated by new mail (its key is outside `email.all`).
@@ -90,7 +96,8 @@ export function useAnswerChoices(emailId: string, enabled: boolean) {
           { method: "POST" },
         );
       } catch (err) {
-        if (!isEntitlementRefusal(err)) captureClientError(err, { scope: "peopleHome.answers" });
+        if (!isEntitlementRefusal(err) && apiErrorStatus(err) !== 429)
+          captureClientError(err, { scope: "peopleHome.answers" });
         throw err;
       }
     },
