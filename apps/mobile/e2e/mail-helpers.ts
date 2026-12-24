@@ -38,6 +38,9 @@ export async function holdSwipe(
 
 export interface MailMockState {
   dismissed: string[];
+  starred: string[];
+  /** Mail archived or trashed in the mailbox itself. */
+  moved: Array<[string, "archive" | "trash"]>;
   snoozed: Array<[string, string]>;
   pins: Array<{ emailId: string; tier: string }>;
   /** `from` = the linked inbox a new mail left from (absent = primary). */
@@ -67,6 +70,8 @@ export async function mockState(page: Page): Promise<MailMockState> {
     const arr = (v: unknown) => (v instanceof Set || v instanceof Map ? [...v] : v);
     return {
       dismissed: arr(s.dismissed),
+      starred: arr(s.starred),
+      moved: arr(s.moved),
       snoozed: arr(s.snoozed),
       pins: s.pins,
       sent: s.sent,

@@ -817,3 +817,37 @@ test("a Naver customer answered in another app can be marked done, and brought b
   await expect(section.getByTestId("customer-reply-closed")).toHaveCount(0);
   expect(bodies).toEqual([{ done: true }, { done: false }]);
 });
+
+test("a Gmail thread Klorn could not prove answered can be marked done, and brought back", async ({
+  page,
+}) => {
+  const open = {
+    ...mailboxReply(1, "Banner price", { linkedInboxAccountId: "linked-gmail" }),
+    quoteStatus: "awaitingQuote" as const,
+    canMarkDone: true,
+    doneScope: "thread" as const,
+  };
+  let done = false;
+  const bodies: unknown[] = [];
+  await openToday(page, () => ({
+    replies: done ? [] : [open],
+    gmailCheckIncomplete: false,
+    nextCursor: null,
+  }));
+  await page.route("**/api/inbox/customer-replies/mailbox-1/done", (route) => {
+    const body = route.request().postDataJSON() as { done: boolean };
+    bodies.push(body);
+    done = body.done;
+    return route.fulfill({ json: { emailId: "mailbox-1", done } });
+  });
+  const section = page.getByRole("region", { name: "오늘 답장할 고객" });
+  // Gmail shows replies from any app, so the IMAP question would be wrong here.
+  await expect(section.getByText("이미 처리했나요?")).toBeVisible();
+  await expect(section.getByText("다른 앱에서 답장했나요?")).toHaveCount(0);
+  await section.getByRole("button", { name: "완료로 표시" }).click();
+  await expect(section.getByRole("listitem")).toHaveCount(0);
+  await expect(section.getByTestId("customer-reply-closed")).toContainText("Customer 1");
+  await section.getByRole("button", { name: "되돌리기" }).click();
+  await expect(section.getByRole("listitem").filter({ hasText: "Banner price" })).toBeVisible();
+  expect(bodies).toEqual([{ done: true }, { done: false }]);
+});

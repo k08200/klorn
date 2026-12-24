@@ -850,6 +850,7 @@
   background: transparent;
   font-size: max(16px, calc(16 * var(--u)));
   color: var(--ink);
+  text-overflow: ellipsis;
 }
 
 .composer__input[readonly] {
