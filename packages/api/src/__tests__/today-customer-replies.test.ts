@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   classifyCustomerRequest,
   customerReplyDeadline,
-  QUOTE_SEARCH_TERMS,
+  QUOTE_SHORT_SEARCH_TERMS,
 } from "../mail/customer-reply-deadline.js";
 import { QUOTE_MESSAGE_FIELDS } from "../mail/gmail-quote-delivery.js";
 import { listSenderLabels } from "../mail/sender-labels.js";
@@ -577,11 +577,10 @@ describe("the many ways a customer asks a shop for a price", () => {
     "Can I get a ballpark on lettering for my food trailer by end of week?",
     "Would you mind sending over a quote for a lobby sign?",
     "Wondering what 36 trucker caps with a stitched logo would cost.",
-    "I need a qoute for window decals.",
   ])("lists for review: %s", (text) => {
     expect(read(text)?.kind).toBe("undated");
     // The database shortlist must let the same mail through.
-    expect(QUOTE_SEARCH_TERMS.some((term) => text.toLowerCase().includes(term))).toBe(true);
+    expect(QUOTE_SHORT_SEARCH_TERMS.some((term) => text.toLowerCase().includes(term))).toBe(true);
   });
 
   it.each([
@@ -639,7 +638,7 @@ describe("the many ways a customer asks a shop for a price", () => {
 // The made-up shop sentences this wording was measured on: 30 requests, 8 look-alikes.
 describe("the shop sentences the reader was measured on", () => {
   const listed = (text: string) =>
-    QUOTE_SEARCH_TERMS.some((term) => text.toLowerCase().includes(term)) &&
+    QUOTE_SHORT_SEARCH_TERMS.some((term) => text.toLowerCase().includes(term)) &&
     classifyCustomerRequest(text, receivedAt, "America/Los_Angeles", true) !== null;
 
   it.each([
@@ -688,6 +687,109 @@ describe("the shop sentences the reader was measured on", () => {
     "We already received a quote from another shop.",
   ])("leaves out: %s", (text) => {
     expect(listed(text)).toBe(false);
+  });
+});
+
+// Mail that talks about quotes and prices without asking for one (review of #2085).
+describe("offers, existing quotes and other money talk", () => {
+  it.each([
+    "We'd like to provide a quote for your roof.",
+    "I'm writing to provide a quote for the kitchen remodel.",
+    "I'm reaching out with a quote for 500 stickers.",
+    "I would love to give a free estimate for the driveway.",
+    "We would love to offer a quote for the new sign.",
+    "I am writing to share our pricing for next year.",
+    "I am writing to share the pricing for next year.",
+    "We are writing to update the pricing for 2027.",
+    "I just wanted to resend the quote for the banners.",
+    "I'd like to submit a quote for the project.",
+    "Can we review the quote on Friday?",
+    "I'd like to approve the quote for the sign.",
+    "I'd like to accept the estimate.",
+    "We want to discuss the estimate on Monday.",
+    "I need to cancel the quote for the shirts.",
+    "I want to change the quote for 200 flyers.",
+    "Can I pay the estimate today?",
+    "I was looking at the quote for the banners.",
+    "We need to send the quote by Friday.",
+    "I need to finish the estimate by 5 PM tomorrow.",
+    "We'd like to approve the quote by Friday.",
+    "Can we go over the estimate before Thursday?",
+    "I am trying to understand the quote for the roof.",
+    "Please review the quote by Friday.",
+    "Let me know what time would be good.",
+    "Let me know what day would be best for the install.",
+    "Please let me know what color would be best.",
+    "Let me know what address would be easiest for delivery.",
+    "Tell me what size would be right for the shirts.",
+    "I would like to know what date would be good.",
+    "Let me know what else would be helpful.",
+    "How much does it cost to build an app?",
+    "What does it cost to hire an engineer?",
+    "How much to tip a barber?",
+    "What is the cost of a data breach?",
+    "What's the price of a cup of coffee?",
+    "How much are tickets?",
+    "How much is it to park there?",
+    "If you look at the numbers, how much is it to run this server?",
+    "I love the idea, but how much would it cost to fix the roof?",
+    "Can we lower the cost for the team?",
+    "We need to cut the cost of a new hire.",
+    "I want to lock in the price today.",
+    "Can I get the rate for my mortgage today?",
+    "I need a favorite quote for my essay.",
+    "I need a quote for the article from the CEO.",
+    "Can I get a quote for the press release?",
+    "Please quote the CEO in the article.",
+    "Can you quote this for me in the newsletter?",
+    "How much for lunch?",
+    "Price check on aisle five.",
+    "We'd be happy to prepare an estimate for your office cleaning.",
+    "I want to offer you a quote on new printers.",
+    "We can do a quote for your windows by Friday.",
+    "I'll get you a quote by tomorrow.",
+    "Looking to provide quotes for 3 shops in your area.",
+    "I'd love to share pricing for our vinyl rolls.",
+    "Can I send you a price on 500 blank shirts?",
+    "May we give you a quote for ink?",
+    "Hoping to submit our quote for the signs by Friday.",
+    "We'd like to get you an estimate for the wrap printer lease.",
+    "Can we get the quote approved by Friday?",
+    "I need to get the estimate out by 5pm today.",
+    "We need to get a quote ready for the school by Friday.",
+    "Can you review the quote for the banners by Friday?",
+    "Can you send the quote to Maria by Friday?",
+    "Could you update the quote for the shirts?",
+    "Please revise the estimate for 200 flyers.",
+    "I need to have the quote signed by tomorrow.",
+    "Can we have the quote printed for the meeting?",
+    "Did you send the quote for the banner?",
+    "We need the estimate signed by Friday.",
+    "Please make the quote bigger on the shirt.",
+    "Can you do the quote in script on the hats?",
+    "Let me know what 2 days would be good for the install.",
+    "Let me know how much time that would be.",
+    "Tell me what a good time would be for the call.",
+    "Let me know how much vinyl would be left.",
+    "I'm curious what a realistic timeline would be.",
+    "Let me know what 3 colors would be best on the shirts.",
+    "How much are we charging for the banners?",
+    "What is the cost of living for a family of four?",
+    "How much to feed 40 people?",
+    "How much are the tickets for the print expo?",
+    "What would it cost us if the sign falls?",
+    "I need a quote for my yearbook page.",
+    "Can we get a quote from you for the testimonial page?",
+    "I'd like a quote from a customer for the website.",
+    "Could you give us a quote about the event?",
+    "Can you send me a quote I can use on the flyer?",
+    "Please send a short quote for the brochure about your experience.",
+    "I need an estimate of how long the job will take.",
+    "Can you give me an estimate on when the shirts will be done?",
+    "Can I get an estimate for the delivery time?",
+    "Can you give me an estimate of the arrival date?",
+  ])("is not a request: %s", (text) => {
+    expect(classifyCustomerRequest(text, receivedAt, "America/Los_Angeles", true)).toBeNull();
   });
 });
 
