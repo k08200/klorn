@@ -40,6 +40,18 @@ on:
         type: choice
         options: ["off", "smoke", "full"]
         default: "off"
+      lane_flags:
+        # Judge flags for a lane-benchmark run, e.g. "JUDGE_PHISHING_FLOOR=true".
+        # Comma-separated NAME=value pairs; only JUDGE_*, CI_NOISE_* and TIER_*
+        # names are accepted. Empty measures the judge as deployed.
+        description: "Lane benchmark only: judge flags to set (JUDGE_X=true,JUDGE_Y=cohort)"
+        type: string
+        default: ""
+      lane_pipelines:
+        description: "Lane benchmark only: which pipelines to run (v2, v3, or both)"
+        type: choice
+        options: ["v2 v3", "v2", "v3"]
+        default: "v2 v3"
   pull_request:
     paths:
       # The classifier now lives under src/judge/ (module slice 7, see
@@ -210,6 +222,8 @@ jobs:
       LLM_BACKGROUND_MAX_CONCURRENT: "4"
       LLM_BACKGROUND_MIN_INTERVAL_MS: "200"
       BENCH_MODE: ${{ inputs.lane_bench }}
+      BENCH_FLAGS: ${{ inputs.lane_flags }}
+      BENCH_PIPELINES: ${{ inputs.lane_pipelines }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -235,8 +249,20 @@ jobs:
           cd packages/api
           mkdir -p lane-bench-out
           if [ "$BENCH_MODE" = "smoke" ]; then runs="1"; extra="--limit=60"; else runs="1 2 3"; extra=""; fi
+          # Flags under test. Names are checked so a dispatch cannot repoint the
+          # provider or the database through this input.
+          IFS=',' read -ra pairs <<< "$BENCH_FLAGS"
+          for pair in "${pairs[@]}"; do
+            pair="$(echo "$pair" | xargs)"
+            [ -z "$pair" ] && continue
+            if ! [[ "$pair" =~ ^(JUDGE|CI_NOISE|TIER)_[A-Z0-9_]+=[A-Za-z0-9._-]+$ ]]; then
+              echo "::error::lane_flags entry not accepted: $pair"; exit 1
+            fi
+            export "$pair"
+            echo "flag under test: $pair"
+          done
           npx tsx scripts/lane-bench.ts --pipeline=keyword --run=1 --emit --out=lane-bench-out/keyword.1.json
-          for pipeline in v2 v3; do
+          for pipeline in $BENCH_PIPELINES; do
             for run in $runs; do
               npx tsx scripts/lane-bench.ts --pipeline="$pipeline" --model="$JUDGE_MODEL" --run="$run" \
                 --concurrency=4 --delay=100 $extra --emit --out="lane-bench-out/$pipeline.$run.json" \
