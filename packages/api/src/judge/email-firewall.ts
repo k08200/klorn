@@ -715,6 +715,11 @@ export async function judgeAndMirrorEmail(
       labels: email.labels,
       hasListUnsubscribe: email.hasListUnsubscribe,
       receivedAt: email.receivedAt,
+      // Known only for a message just ingested; read by the judge only while
+      // JUDGE_PHISHING_FLOOR is on.
+      senderAuthenticated: options.liveRaw
+        ? (dmarcPassColumn(options.liveRaw).dmarcPass ?? null)
+        : null,
     },
     userId,
     judgeContext,

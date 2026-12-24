@@ -57,6 +57,12 @@ export interface ClassifiableEmail {
    * on: it anchors "today" / "Friday" / "next week" in the mail to a date.
    */
   receivedAt?: Date | string | null;
+  /**
+   * The receiving server's DMARC verdict for the From domain: false = failed,
+   * null/absent = no verdict. Shown to the judge only while
+   * JUDGE_PHISHING_FLOOR is on, as evidence for its phishing score.
+   */
+  senderAuthenticated?: boolean | null;
 }
 
 /** How a Slack episode reached the user: DM, group DM, @mention, or a followed channel. */

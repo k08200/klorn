@@ -106,6 +106,12 @@ async function main(): Promise<number> {
       (process.env.JUDGE_INCLUDE_BODY ?? "").toLowerCase(),
     ),
     timeAnchor: process.env.JUDGE_TIME_ANCHOR ?? "(unset)",
+    // Every judge flag set for this run, so a report can never mix conditions unnoticed.
+    flags: Object.fromEntries(
+      Object.entries(process.env)
+        .filter(([k]) => /^(JUDGE|CI_NOISE|TIER)_/.test(k) && k !== "JUDGE_MODEL")
+        .sort(([a], [b]) => a.localeCompare(b)),
+    ),
     degraded,
     servedByOther,
     calls: ok.length,
