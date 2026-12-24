@@ -90,10 +90,12 @@ const row = {
 
 const ACK = "Thanks, we received your request and are on it.";
 const INLINE_QUOTE = "Here is our quote: $1,200 for the full job.";
-// Closing a quote on a price stated in the reply is behind this flag (OFF by
-// default). The flows below are about what happens once a quote is delivered,
-// so it is open here; the detector's own tests cover the closed flag.
+// Closing a quote on a stated price, a link or a file whose name does not name
+// a quote is behind these flags (OFF by default). The flows below are about
+// what happens once a quote is delivered, so both are open here; the
+// detector's own tests cover the closed flags.
 vi.stubEnv("QUOTE_PRICE_EVIDENCE_ENABLED", "true");
+vi.stubEnv("QUOTE_EVIDENCE_V2_ENABLED", "true");
 
 /**
  * Explicit quote requests whose written deadline names a zone that is not read

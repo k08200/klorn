@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  composedText,
   deliversQuote,
   QUOTE_MESSAGE_FIELDS,
   quoteDeliveryEvidence,
@@ -11,6 +12,7 @@ import {
   quoteScoreTable,
   scoreQuoteCases,
 } from "./fixtures/quote-delivery/harness.js";
+import { deliversQuote as mainDeliversQuote } from "./fixtures/quote-delivery/main-513db23.js";
 
 /**
  * The quote-delivery benchmark. A reply that delivers a quote takes the
@@ -21,13 +23,9 @@ import {
  *   pnpm --filter @klorn/api bench:quote-delivery
  */
 
-// With QUOTE_PRICE_EVIDENCE_ENABLED open. The price path carries hard vetoes
-// (no word for the customer in the price sentence, at most one sentence after
-// it), so this is a floor against regressions; the numbers are in the PR.
-const MIN_RECALL_WITH_PRICE = 0.75;
-// Closed (the default), only an attachment or a link delivers.
-const MIN_RECALL_WITHOUT_PRICE = 0.3;
-const FLAG = "QUOTE_PRICE_EVIDENCE_ENABLED";
+// Floors against regressions, per flag state; the measured numbers are in the PR.
+const PRICE_FLAG = "QUOTE_PRICE_EVIDENCE_ENABLED";
+const V2_FLAG = "QUOTE_EVIDENCE_V2_ENABLED";
 const USER = "user-1";
 
 afterEach(() => {
@@ -92,17 +90,29 @@ describe("quote-delivery benchmark fixtures", () => {
   });
 });
 
+function openFlags(v2: boolean, price: boolean) {
+  vi.stubEnv(V2_FLAG, v2 ? "true" : "");
+  vi.stubEnv(PRICE_FLAG, price ? "true" : "");
+}
+
 describe.each([
-  ["closed (the default)", "", MIN_RECALL_WITHOUT_PRICE],
-  ["open", "true", MIN_RECALL_WITH_PRICE],
-] as const)("quote delivery with the price flag %s", (_name, value, floor) => {
+  ["both flags unset (the default)", false, false, 0],
+  ["QUOTE_EVIDENCE_V2_ENABLED", true, false, 0.3],
+  ["both flags", true, true, 0.75],
+] as const)("quote delivery with %s", (name, v2, price, floor) => {
   const scores = () => {
-    vi.stubEnv(FLAG, value);
-    return SETS.flatMap((set) => scoreQuoteCases(set, (message) => deliversQuote(message, USER)));
+    openFlags(v2, price);
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const out = SETS.flatMap((set) =>
+      scoreQuoteCases(set, (message) => deliversQuote(message, USER)),
+    );
+    log.mockRestore();
+    return out;
   };
 
   it("prints the table", () => {
-    console.log(`\n${FLAG}=${value || "(unset)"}\n${quoteScoreTable(scores())}\n`);
+    const table = quoteScoreTable(scores());
+    console.log(`\n${name}\n${table}\n`);
   });
 
   it("never removes a waiting customer, in any group or language", () => {
@@ -119,48 +129,192 @@ describe.each([
   });
 });
 
-describe("QUOTE_PRICE_EVIDENCE_ENABLED", () => {
-  const priced = reply("The total is $1,240 for 500 flyers.");
-  const attached = reply("Quote attached.", [pdf("scan0012.pdf")]);
-  const linked = reply("Here is the quote: https://quotes.example.com/q/1");
+describe("with every flag unset, nothing is removed that main kept", () => {
+  // Variants of each fixture: other file names, no file, a second file, and the
+  // subject as a forward. They widen the differential beyond the fixtures.
+  const FILES = [
+    [],
+    [pdf("Quote_1042.pdf")],
+    [pdf("견적서.pdf")],
+    [pdf("报价单.pdf")],
+    [pdf("scan0012.pdf")],
+    [pdf("Doc1.pdf")],
+    [pdf("PrintCo.pdf")],
+    [pdf("양식.pdf")],
+    [pdf("견적서_양식.pdf")],
+    [pdf("quote_form.pdf")],
+    [pdf("brochure.pdf"), pdf("Quote_1042.pdf")],
+    [image("IMG_1234.jpg")],
+  ];
+  const EXTRA = [
+    "Thanks for sending over the quote from PrintCo. Attached is our brochure.",
+    "I've attached the quote from PrintCo that you forwarded, with my notes on what's missing.",
+    "Your quote isn't in the portal yet. You can check here later: https://shop.example.com/quotes/88213",
+    "견적서 양식 첨부드립니다. 작성해서 회신 부탁드립니다.",
+    "在线报价请点这里：https://shop.example.com/baojia",
+    "Attached is our quote request form, please fill it in.",
+    "Please find attached our quote.",
+    "Attached is our quote, but it's not final.",
+    "견적서 첨부드립니다.",
+    "附件是报价单，请查收。",
+    "Our quote is $450.",
+    "Here is our quote: $1,200 for the full job.",
+    "견적 금액은 450만원입니다.",
+  ];
 
-  it("is closed by default: a stated price keeps the customer, a file or a link still delivers", () => {
-    expect(quoteDeliveryEvidence(priced)).toBe("price");
-    expect(deliversQuote(priced, USER)).toBe(false);
-    expect(deliversQuote(attached, USER)).toBe(true);
-    expect(deliversQuote(linked, USER)).toBe(true);
+  function variants() {
+    const cases = SETS.flatMap((set) => loadQuoteCases(set));
+    const bodies = [
+      ...cases.map((item) => ({ subject: item.subject, text: item.text, html: item.html })),
+      ...EXTRA.map((text) => ({ subject: "Re: Quote", text, html: undefined })),
+    ];
+    const out = cases.map(quoteCaseMessage);
+    for (const body of bodies) {
+      for (const attachments of FILES) {
+        for (const subject of [body.subject, `Fwd: ${body.subject}`]) {
+          out.push(
+            quoteCaseMessage({
+              id: "variant",
+              lang: "en",
+              delivers: false,
+              form: "",
+              subject,
+              text: body.text,
+              html: body.html,
+              attachments,
+            }),
+          );
+        }
+      }
+    }
+    return out;
+  }
+
+  it("deliversQuote(new, flags unset) implies deliversQuote(main)", () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const messages = variants();
+    expect(messages.length).toBeGreaterThan(10_000);
+    const onlyNew = messages.filter(
+      (message) => deliversQuote(message, USER) && !mainDeliversQuote(message),
+    );
+    log.mockRestore();
+    expect(onlyNew.map((message) => composedText(message).slice(0, 80))).toEqual([]);
   });
 
-  it("closed: no reply in any fixture group delivers by price", () => {
+  it("still delivers on main's quote-named attachment forms", () => {
+    expect(
+      deliversQuote(reply("Please find attached our quote.", [pdf("Quote-1042.pdf")]), USER),
+    ).toBe(true);
+    expect(deliversQuote(reply("견적서 첨부드립니다.", [pdf("견적서_간판.pdf")]), USER)).toBe(true);
+    expect(deliversQuote(reply("附件是报价单，请查收。", [pdf("报价单.pdf")]), USER)).toBe(true);
+  });
+
+  it.each([
+    [
+      "a brochure next to thanks for another shop's quote",
+      "Thanks for sending over the quote from PrintCo. Attached is our brochure.",
+      [pdf("Doc1.pdf")],
+    ],
+    [
+      "another shop's quote sent back",
+      "I've attached the quote from PrintCo that you forwarded, with my notes on what's missing.",
+      [pdf("PrintCo.pdf")],
+    ],
+    [
+      "a quote that is not in the portal yet",
+      "Your quote isn't in the portal yet. You can check here later: https://shop.example.com/quotes/88213",
+      [],
+    ],
+    ["a blank form", "견적서 양식 첨부드립니다. 작성해서 회신 부탁드립니다.", [pdf("양식.pdf")]],
+    [
+      "a blank form named as a quote",
+      "견적서 양식 첨부드립니다. 작성해서 회신 부탁드립니다.",
+      [pdf("견적서_양식.pdf")],
+    ],
+    ["a link to an online quote page", "在线报价请点这里：https://shop.example.com/baojia", []],
+    [
+      "a quote that main closed and is not final",
+      "Attached is our quote, but it's not final.",
+      [pdf("quote-1042.pdf")],
+    ],
+  ] as const)("keeps the customer on %s, with the flags unset and with both open", (_name, text, files) => {
+    const message = reply(text, [...files]);
+    expect(deliversQuote(message, USER)).toBe(false);
+    openFlags(true, true);
+    expect(deliversQuote(message, USER)).toBe(false);
+  });
+});
+
+describe("the two flags", () => {
+  const priced = reply("The total is $1,240 for 500 flyers.");
+  const neutral = reply("Quote attached.", [pdf("scan0012.pdf")]);
+  const linked = reply("Here is the quote: https://quotes.example.com/q/1");
+  const named = reply("Please find attached our quote.", [pdf("Quote-1042.pdf")]);
+
+  it("unset: only main's quote-named attachment delivers", () => {
+    expect(deliversQuote(named, USER)).toBe(true);
+    expect(deliversQuote(neutral, USER)).toBe(false);
+    expect(deliversQuote(linked, USER)).toBe(false);
+    expect(deliversQuote(priced, USER)).toBe(false);
+  });
+
+  it("QUOTE_EVIDENCE_V2_ENABLED adds neutral file names and links, not prices", () => {
+    openFlags(true, false);
+    expect(deliversQuote(neutral, USER)).toBe(true);
+    expect(deliversQuote(linked, USER)).toBe(true);
+    expect(deliversQuote(priced, USER)).toBe(false);
+  });
+
+  it("QUOTE_PRICE_EVIDENCE_ENABLED adds prices only", () => {
+    openFlags(false, true);
+    expect(deliversQuote(priced, USER)).toBe(true);
+    expect(deliversQuote(neutral, USER)).toBe(false);
+  });
+
+  it("unset: no reply in any fixture group delivers by price or link", () => {
     for (const set of SETS) {
       for (const item of loadQuoteCases(set)) {
         const message = quoteCaseMessage(item);
-        if (quoteDeliveryEvidence(message) === "price") {
+        const evidence = quoteDeliveryEvidence(message);
+        if (evidence === "price" || evidence === "link") {
           expect(deliversQuote(message, USER), item.id).toBe(false);
         }
       }
     }
   });
 
-  it("open to everyone, or to the rollout cohort only", () => {
-    vi.stubEnv(FLAG, "true");
+  it("each flag opens to everyone or to the rollout cohort only", () => {
+    vi.stubEnv(PRICE_FLAG, "true");
     expect(deliversQuote(priced, USER)).toBe(true);
     // Without a user there is no one to open it to.
     expect(deliversQuote(priced)).toBe(false);
-    vi.stubEnv(FLAG, "cohort");
+    vi.stubEnv(PRICE_FLAG, "cohort");
+    vi.stubEnv(V2_FLAG, "cohort");
     vi.stubEnv("ROLLOUT_COHORT_USER_IDS", "someone-else");
     expect(deliversQuote(priced, USER)).toBe(false);
+    expect(deliversQuote(neutral, USER)).toBe(false);
     vi.stubEnv("ROLLOUT_COHORT_USER_IDS", `someone-else,${USER}`);
     expect(deliversQuote(priced, USER)).toBe(true);
+    expect(deliversQuote(neutral, USER)).toBe(true);
   });
 
-  it("counts, without mail data, a reply that would have delivered by price", () => {
+  it("counts once per sent message, without mail data, what a closed flag held back", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    deliversQuote(priced, USER);
-    deliversQuote(attached, USER);
-    expect(log.mock.calls.filter(([line]) => String(line).includes("shadow=1"))).toHaveLength(1);
-    expect(log.mock.calls.flat().join(" ")).not.toContain("1,240");
+    const price = { ...priced, id: "shadow-price" };
+    const file = { ...neutral, id: "shadow-file" };
+    for (let run = 0; run < 3; run++) {
+      deliversQuote(price, USER);
+      deliversQuote(file, USER);
+      deliversQuote(named, USER);
+    }
+    const lines = log.mock.calls
+      .map(([line]) => String(line))
+      .filter((line) => line.includes("shadow=1"));
     log.mockRestore();
+    expect(lines).toHaveLength(2);
+    expect(lines.join(" ")).toContain(PRICE_FLAG);
+    expect(lines.join(" ")).toContain(V2_FLAG);
+    expect(lines.join(" ")).not.toMatch(/1,240|scan0012|shadow-/);
   });
 
   it.each([
@@ -179,18 +333,22 @@ describe("QUOTE_PRICE_EVIDENCE_ENABLED", () => {
       "a price followed by a conversation",
       "The total is $500. We open at nine. The shop is next to the bakery. Parking is behind.",
     ],
-  ])("open: keeps the customer on %s", (_name, text) => {
-    vi.stubEnv(FLAG, "true");
+  ])("both open: keeps the customer on %s", (_name, text) => {
+    openFlags(true, true);
     expect(deliversQuote(reply(text), USER)).toBe(false);
   });
 });
 
+/** The reworked rules themselves, whatever the flags say. */
+const rules = (message: Parameters<typeof quoteDeliveryEvidence>[0]) =>
+  quoteDeliveryEvidence(message) !== null;
+
 describe("Korean tense: 보내드립니다 (now) against 보내드리겠습니다 (later)", () => {
   it("delivers on the present form with a file, whatever the file is called", () => {
-    expect(deliversQuote(reply("견적서 보내드립니다.", [pdf("scan0012.pdf")]))).toBe(true);
-    expect(deliversQuote(reply("견적서 송부드립니다.", [pdf("20261103.pdf")]))).toBe(true);
-    expect(deliversQuote(reply("견적서 전달드립니다.", [pdf("문서1.pdf")]))).toBe(true);
-    expect(deliversQuote(reply("견적서 첨부합니다.", [image("IMG_1234.jpg")]))).toBe(true);
+    expect(rules(reply("견적서 보내드립니다.", [pdf("scan0012.pdf")]))).toBe(true);
+    expect(rules(reply("견적서 송부드립니다.", [pdf("20261103.pdf")]))).toBe(true);
+    expect(rules(reply("견적서 전달드립니다.", [pdf("문서1.pdf")]))).toBe(true);
+    expect(rules(reply("견적서 첨부합니다.", [image("IMG_1234.jpg")]))).toBe(true);
   });
 
   it.each([
@@ -202,23 +360,21 @@ describe("Korean tense: 보내드립니다 (now) against 보내드리겠습니�
     "견적서 보내드릴 예정입니다.",
     "견적서는 내일 드리겠습니다.",
   ])("keeps the customer on the future form even with a quote-named file: %s", (text) => {
-    expect(deliversQuote(reply(text, [pdf("견적서.pdf")]))).toBe(false);
-    expect(deliversQuote(reply(text, [pdf("scan0012.pdf")]))).toBe(false);
+    expect(rules(reply(text, [pdf("견적서.pdf")]))).toBe(false);
+    expect(rules(reply(text, [pdf("scan0012.pdf")]))).toBe(false);
   });
 
   it("keeps the customer when the present form has no file, price or link", () => {
-    expect(deliversQuote(reply("견적서 보내드립니다."))).toBe(false);
+    expect(rules(reply("견적서 보내드립니다."))).toBe(false);
   });
 
   it("reads a promise that depends on the customer as a courtesy", () => {
     expect(
-      deliversQuote(
-        reply("견적서 첨부드립니다. 수정이 필요하시면 다시 보내드리겠습니다.", [pdf("a.pdf")]),
-      ),
+      rules(reply("견적서 첨부드립니다. 수정이 필요하시면 다시 보내드리겠습니다.", [pdf("a.pdf")])),
     ).toBe(true);
     // The same courtesy does not turn a promise into a delivery.
     expect(
-      deliversQuote(
+      rules(
         reply("샘플 사진 첨부드리며 수량 알려주시면 견적서 보내드리겠습니다.", [
           image("IMG_2.jpg"),
         ]),

@@ -7,7 +7,8 @@
  *   pnpm --filter @klorn/api bench:quote-delivery --ids      # plus the ids that fail, held-out aside
  *   pnpm --filter @klorn/api bench:quote-delivery --ids-all  # plus held-out ids (unblinds them)
  *
- * Two tables: with QUOTE_PRICE_EVIDENCE_ENABLED off (the default) and on.
+ * Four tables: main's detector at 513db23, then this one with both flags unset
+ * (the default), with QUOTE_EVIDENCE_V2_ENABLED, and with QUOTE_PRICE_EVIDENCE_ENABLED too.
  * No database, network or model is used.
  */
 
@@ -27,27 +28,25 @@ import {
   quoteScoreTable,
   scoreQuoteCases,
 } from "../src/__tests__/fixtures/quote-delivery/harness.js";
-import { quoteDeliveryEvidence } from "../src/mail/gmail-quote-delivery.js";
+import { deliversQuote as mainDeliversQuote } from "../src/__tests__/fixtures/quote-delivery/main-513db23.js";
+import { deliversQuote } from "../src/mail/gmail-quote-delivery.js";
 
 const SETS = ["dev", "heldout", "reported", "adversarial", "stress"] as const;
 const all = process.argv.includes("--ids-all");
 const ids = all || process.argv.includes("--ids");
+const USER = "bench-user";
+const quiet = console.log;
 
-// QUOTE_PRICE_EVIDENCE_ENABLED off (the default): attachment and link evidence
-// only. On: a price stated in the body also delivers.
-for (const price of [false, true]) {
-  const scores = SETS.flatMap((set) =>
-    scoreQuoteCases(set, (message) => {
-      const evidence = quoteDeliveryEvidence(message);
-      return evidence !== null && (price || evidence !== "price");
-    }),
-  );
-  console.log(`\nQUOTE_PRICE_EVIDENCE_ENABLED ${price ? "on" : "off (default)"}`);
+function table(title: string, detect: Parameters<typeof scoreQuoteCases>[1], listMisses: boolean) {
+  console.log = () => {};
+  const scores = SETS.flatMap((set) => scoreQuoteCases(set, detect));
+  console.log = quiet;
+  console.log(`\n${title}`);
   console.log(quoteScoreTable(scores));
-  if (!ids) continue;
+  if (!ids) return;
   for (const score of scores) {
     if (score.set === "heldout" && !all) continue;
-    if (score.missed.length && price) {
+    if (score.missed.length && listMisses) {
       console.log(`${score.set}/${score.lang} missed: ${score.missed.join(" ")}`);
     }
     if (score.falseRemovals.length) {
@@ -55,3 +54,20 @@ for (const price of [false, true]) {
     }
   }
 }
+
+function withFlags(v2: boolean, price: boolean) {
+  return (message: Parameters<typeof deliversQuote>[0]) => {
+    process.env.QUOTE_EVIDENCE_V2_ENABLED = v2 ? "true" : "";
+    process.env.QUOTE_PRICE_EVIDENCE_ENABLED = price ? "true" : "";
+    return deliversQuote(message, USER);
+  };
+}
+
+table("main at 513db23", mainDeliversQuote, false);
+table("this branch, both flags unset (the default)", withFlags(false, false), false);
+table("this branch, QUOTE_EVIDENCE_V2_ENABLED", withFlags(true, false), false);
+table(
+  "this branch, QUOTE_EVIDENCE_V2_ENABLED + QUOTE_PRICE_EVIDENCE_ENABLED",
+  withFlags(true, true),
+  true,
+);

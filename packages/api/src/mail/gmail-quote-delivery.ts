@@ -85,18 +85,26 @@
 import type { gmail_v1 } from "googleapis";
 import { featureOpenTo } from "../config.js";
 import { htmlToPlainText } from "./email-text.js";
+import { mainAttachmentRuleDelivers } from "./gmail-quote-delivery-main-rule.js";
 
 /**
- * Price evidence (a price stated in the body, with no file and no link) is
- * the one path review kept finding false removals in, so it ships dark: OFF
- * by default, `cohort` for ROLLOUT_COHORT_USER_IDS, read per call. While it is
- * closed, a reply delivers only by attachment or link, and a reply that would
- * have delivered by price is counted in the log (a count, no mail data).
+ * Everything this module adds to what main did ships dark, behind two flags,
+ * each OFF by default, cohort-capable (`cohort` + ROLLOUT_COHORT_USER_IDS) and
+ * read per call:
+ *   - QUOTE_EVIDENCE_V2_ENABLED: an attachment whose name does not name a
+ *     quote, a wider range of "here is the quote" statements, and link
+ *     evidence;
+ *   - QUOTE_PRICE_EVIDENCE_ENABLED: a price stated in the body.
+ * With both unset, a reply delivers only where main's attachment rule
+ * (gmail-quote-delivery-main-rule.ts) AND the reworked rules both say so: this
+ * module then never removes a customer that main kept. A reply a closed flag
+ * held back is counted in the log, once per sent message, with no mail data.
  */
+export const QUOTE_EVIDENCE_V2_FLAG = "QUOTE_EVIDENCE_V2_ENABLED";
 export const QUOTE_PRICE_EVIDENCE_FLAG = "QUOTE_PRICE_EVIDENCE_ENABLED";
 
-export function quotePriceEvidenceOpenTo(userId: string | undefined): boolean {
-  return userId !== undefined && featureOpenTo(userId, [QUOTE_PRICE_EVIDENCE_FLAG]);
+function openTo(flag: string, userId: string | undefined): boolean {
+  return userId !== undefined && featureOpenTo(userId, [flag]);
 }
 
 export const QUOTE_MESSAGE_TIMEOUT_MS = 4_000;
@@ -169,8 +177,8 @@ const HTML_QUOTE_BOUNDARY =
 /** HTML is several times longer than its text; past this the rest is ignored. */
 const MAX_HTML_CHARS = 120_000;
 
-/** The newly written text of a message; quoted history below a reply boundary is cut. */
-export function composedText(message: gmail_v1.Schema$Message): string {
+/** The text of the message's own body part, quoted history included (HTML is cut at its quote marker). */
+function bodyText(message: gmail_v1.Schema$Message): string {
   const parts = walk(message.payload, 0, []).filter((part) => !part.filename);
   const plain = parts.find((part) => part.mimeType?.toLowerCase() === "text/plain");
   const html = parts.find((part) => part.mimeType?.toLowerCase() === "text/html");
@@ -180,8 +188,12 @@ export function composedText(message: gmail_v1.Schema$Message): string {
     const cut = markup.search(HTML_QUOTE_BOUNDARY);
     text = htmlToPlainText(cut >= 0 ? markup.slice(0, cut) : markup);
   }
-  text = text.slice(0, MAX_TEXT_CHARS);
-  return (text.split(TEXT_QUOTE_BOUNDARY, 1)[0] ?? "").replace(/[’‘]/g, "'").trim();
+  return text.slice(0, MAX_TEXT_CHARS).replace(/[’‘]/g, "'");
+}
+
+/** The newly written text of a message; quoted history below a reply boundary is cut. */
+export function composedText(message: gmail_v1.Schema$Message): string {
+  return (bodyText(message).split(TEXT_QUOTE_BOUNDARY, 1)[0] ?? "").trim();
 }
 
 // ── Text preparation ────────────────────────────────────────────────────────
@@ -280,6 +292,8 @@ const OTHER_DELIVERABLE =
   /\b(?:proofs?|artwork|mock-?ups?|samples?|logos?|brochures?|catalog(?:ue)?s?|portfolio|invoices?|receipts?|contracts?|agreement|drawings?|photos\s+(?:of|from)|pictures\s+(?:of|from)|spec(?:ification)?\s+sheet)\b|시안|교정|샘플|로고|소개서|카탈로그|브로슈어|포트폴리오|세금계산서|영수증|계약서|도면|样稿|样品|画册|目录|发票|合同|设计稿|图纸/i;
 
 const QUOTE_FILENAME = /quot|estimat|견적|报价|報價|估价|見積/i;
+/** A blank form or template for the customer to fill in. */
+const FORM_FILENAME = /(?<![a-z])forms?(?![a-z])|template|양식|서식|템플릿|申请表|表格|模板/i;
 /** The customer's own request form, sent back, is not the quote. */
 const REQUEST_FILENAME =
   /request|rfq|inquiry|enquiry|요청|의뢰|문의|询价|supplier|vendor|거래처|供应商/i;
@@ -397,7 +411,7 @@ const IS_FINAL =
 const RETRACTS =
   /\b(?:ignore|disregard|by\s+mistake|in\s+error|my\s+mistake|mistakenly|accidentally|wrong\s+(?:quote|file|attachment|customer|client|person|email|e-mail|thread|size|numbers?|amount|price|quantit(?:y|ies))|meant\s+for|not\s+(?:meant\s+)?for\s+you|not\s+yours)\b|잘못\s*(?:보낸|보냈|보내|간|갔|전송|발송|첨부|전달|나간|들어간)|무시|착오|실수로|发错|错发|误发|寄错|弄错|搞错|忽略|作废|不是您的|不是给您的/i;
 const NOT_READY =
-  /\b(?:(?:not|isn't|aren't)\s+(?:quite\s+)?ready|still\s+being\s+\w+|still\s+(?:in\s+progress|working|preparing))\b|아직\s*(?:입니다|이에요|예요|안|못|준비|작성|진행|정리|산출|나오)|준비\s*되지\s*않|还在(?:做|准备|整理|核算|算|出)|还没(?:好|做|出|算|整理)|尚未(?:完成|出)/i;
+  /\b(?:(?:not|isn't|aren't)\s+(?:quite\s+)?ready|(?:isn't|aren't|not)\s+(?:\w+\s+){0,4}yet|check\s+(?:back|here)\s+later|still\s+being\s+\w+|still\s+(?:in\s+progress|working|preparing))\b|아직\s*(?:입니다|이에요|예요|안|못|준비|작성|진행|정리|산출|나오)|준비\s*되지\s*않|还在(?:做|准备|整理|核算|算|出)|还没(?:好|做|出|算|整理)|尚未(?:完成|出)/i;
 /** The shop answers between the customer's own lines, which then carry no quote marks. */
 const ANSWERS_INLINE =
   /\b(?:answers?|repl(?:y|ies)|responses?|comments?|notes?)\s+(?:are\s+|is\s+)?(?:below|inline|in\s+(?:caps|capitals|red|blue|green|bold|italics|line))\b|\b(?:see|my)\s+(?:answers?|repl(?:y|ies)|responses?|comments?)\s+(?:below|inline|in\s+\w+)\b|\binline\b|(?:아래|본문|사이)에?\s*(?:\S+\s*){0,3}답변|(?:빨간|파란|굵은)\s*(?:색|글씨)|回复见下|见下方回复|逐条回复|红字|蓝字|在您的问题(?:后|下)/i;
@@ -457,7 +471,7 @@ const FORMER_PRICE_ASIDE =
   /[(（]\s*(?:was|were|previously|originally|formerly|before|old\s+price|down\s+from|up\s+from|기존|이전|종전|原价|原来|之前)[^()（）]{0,30}[)）]/gi;
 /** "PrintCo's quote is $380": a named third party's price. Case matters, so no `i` flag. */
 const NAMED_THIRD_PARTY =
-  /\b(?!(?:Here|That|It|What|There|Let|Today|Who|This)'s\b)[A-Z][A-Za-z0-9&.-]*'s\s+(?:\w+\s+)?(?:quote|quotation|estimate|price|offer|bid|rate)\b/;
+  /\b(?!(?:Here|That|It|What|There|Let|Today|Who|This)'s\b)[A-Z][A-Za-z0-9&.-]*'s\s+(?:\w+\s+)?(?:quote|quotation|estimate|price|offer|bid|rate)\b|\b(?:quote|quotation|estimate|price|offer|bid)\s+from\s+(?!us\b|our\b|me\b)[A-Za-z]/;
 /** "The price is not $480": a figure the reply denies. */
 const DENIED_PRICE = new RegExp(
   `(?:\\bnot|n't|\\bno\\s+longer)\\s+(?:${AMOUNT_SOURCE})|(?:${AMOUNT_SOURCE})\\s*(?:이|가|은|는)?\\s*(?:아닙니다|아니에요|아니예요|아니고|아니라|아닌|아니며)|(?:不是|并非|不再是)\\s*(?:${AMOUNT_SOURCE})|(?:${AMOUNT_SOURCE})[^，。,.]{0,6}(?:不对|有误|is\\s+wrong|was\\s+wrong|틀렸|잘못)`,
@@ -508,7 +522,7 @@ const PRICE_NOUN =
 const LINK_POINTER =
   /\b(?:here|below|link|url|following|view|download|open|access|click|online|folder|portal|drive|uploaded|shared)\b|아래|링크|주소|다음|여기|온라인|드라이브|클라우드|以下|链接|网址|地址|点击|下方|这里|此处|在线|网盘|云盘/i;
 const QUOTE_FORM =
-  /\b(?:forms?|fill|submit|requests?|custom|contact|get\s+(?:an?|your)|instant|calculator|sign\s+up|register)\b|신청|양식|작성해|계산기|申请|填写|表格|获取/i;
+  /\b(?:forms?|templates?|fill|submit|requests?|custom|contact|get\s+(?:an?|your)|instant|calculator|sign\s+up|register)\b|신청|양식|서식|작성해|계산기|바로가기|申请|填写|表格|模板|获取|在线报价|点这里|点击这里/i;
 
 const AUTO_REPLY =
   /\b(?:do\s+not\s+reply|ticket\s*(?:#|no\.?|number)\s*\d+|automatic\s+reply|auto(?:matic|mated)?[\s-]*(?:reply|response|responder)|out\s+of\s+(?:the\s+)?office|(?:am|i'm|currently|will\s+be|be)\s+on\s+(?:annual\s+|parental\s+)?leave|away\s+from\s+(?:my|the)\s+(?:desk|office))\b|자동\s*(?:응답|회신|답장)|부재\s*중|휴가\s*중|自动回复|自動回覆|休假|外出中|不在办公室/i;
@@ -655,11 +669,15 @@ function attachmentEvidence(readings: readonly Reading[], names: readonly string
       !named.includes("soon") &&
       !SOMEONE_ELSES.test(text) &&
       !NAMED_THIRD_PARTY.test(text) &&
+      !QUOTE_FORM.test(text) &&
       (!HISTORY.test(text) || AGAIN.test(text)),
   );
   // The file says it is a quote: any sentence that hands something over will do.
   if (
-    names.some((name) => QUOTE_FILENAME.test(name) && !REQUEST_FILENAME.test(name)) &&
+    names.some(
+      (name) =>
+        QUOTE_FILENAME.test(name) && !REQUEST_FILENAME.test(name) && !FORM_FILENAME.test(name),
+    ) &&
     now.some(({ cues, mentions }) => cues.has("attach") || cues.has("send") || mentions)
   ) {
     return true;
@@ -670,6 +688,7 @@ function attachmentEvidence(readings: readonly Reading[], names: readonly string
       (name) =>
         !QUOTE_FILENAME.test(name) &&
         !REQUEST_FILENAME.test(name) &&
+        !FORM_FILENAME.test(name) &&
         !NOT_A_QUOTE_FILENAME.test(name),
     ) &&
     now.some(
@@ -822,15 +841,41 @@ export function quoteDeliveryEvidence(
   return linkEvidence(readings) ? "link" : null;
 }
 
+const MAX_SHADOW_IDS = 5_000;
+const shadowed = new Set<string>();
+
+/** One log line per sent message a closed flag held back. A count: no user, no mail data. */
+function shadow(flag: string, message: gmail_v1.Schema$Message): void {
+  const key = `${flag}:${message.id ?? ""}`;
+  if (shadowed.has(key)) return;
+  if (shadowed.size >= MAX_SHADOW_IDS) shadowed.clear();
+  shadowed.add(key);
+  console.log(`[customer-replies] quote evidence shadow=1 flag=${flag} (closed, request kept)`);
+}
+
 /**
- * True only when the newly written text of this reply hands over a quote: as
- * an attachment or a link, or, for a user QUOTE_PRICE_EVIDENCE_ENABLED is open
- * to, as a price stated in the body.
+ * True only when the newly written text of this reply hands over a quote.
+ * With no flag open to the user: by main's attachment rule, where the reworked
+ * rules agree. QUOTE_EVIDENCE_V2_ENABLED adds the wider attachment rule and
+ * links; QUOTE_PRICE_EVIDENCE_ENABLED adds a price stated in the body.
  */
 export function deliversQuote(message: gmail_v1.Schema$Message, userId?: string): boolean {
   const evidence = quoteDeliveryEvidence(message);
-  if (evidence !== "price" || quotePriceEvidenceOpenTo(userId)) return evidence !== null;
-  // Shadow count for the week before the flag is opened. No user or mail data.
-  console.log("[customer-replies] quote price evidence shadow=1 (flag closed, request kept)");
+  if (evidence === null) return false;
+  if (evidence === "price") {
+    if (openTo(QUOTE_PRICE_EVIDENCE_FLAG, userId)) return true;
+    shadow(QUOTE_PRICE_EVIDENCE_FLAG, message);
+    return false;
+  }
+  if (openTo(QUOTE_EVIDENCE_V2_FLAG, userId)) return true;
+  const subject =
+    message.payload?.headers?.find((entry) => entry.name?.toLowerCase() === "subject")?.value ?? "";
+  if (
+    evidence === "attachment" &&
+    mainAttachmentRuleDelivers(subject, bodyText(message), attachmentNames(message))
+  ) {
+    return true;
+  }
+  shadow(QUOTE_EVIDENCE_V2_FLAG, message);
   return false;
 }
