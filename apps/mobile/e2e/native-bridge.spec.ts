@@ -28,6 +28,7 @@ function phone() {
       plugin("SecureStorage", "internalGetItem", "internalSetItem", "internalRemoveItem"),
       plugin("App", "getState", "getLaunchUrl"),
       plugin("PushNotifications", "checkPermissions", "requestPermissions", "register"),
+      plugin("KlornPush", "available"),
       plugin("LocalNotifications", "checkPermissions", "createChannel", "registerActionTypes"),
       plugin("Keyboard"),
       plugin("SystemBars", "setStyle"),
@@ -44,6 +45,7 @@ function phone() {
     "Preferences.remove": (o) => void prefs.delete(o.key),
     "SecureStorage.internalGetItem": () => ({ data: null }),
     "App.getState": () => ({ isActive: true }),
+    "KlornPush.available": () => ({ available: true }),
     "PushNotifications.checkPermissions": () => ({ receive }),
     "PushNotifications.requestPermissions": () => {
       receive = "granted";
