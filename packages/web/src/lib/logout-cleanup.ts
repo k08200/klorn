@@ -1,3 +1,4 @@
+import { resetComposeDrafts } from "../components/mail/compose-draft-store";
 import { API_BASE, getStoredAuthToken } from "./api";
 import { resetChatSession } from "./chat-turn-store";
 
@@ -56,6 +57,8 @@ export function clearSensitiveStorage(): void {
   // The assistant chat's draft and chosen conversation live in memory for the
   // life of the tab (lib/chat-turn-store.ts): the next account starts fresh.
   resetChatSession();
+  // So do unsent new mails (compose-draft-store.ts).
+  resetComposeDrafts();
   for (const key of SENSITIVE_STORAGE_KEYS) {
     localStorage.removeItem(key);
   }

@@ -15,8 +15,9 @@
  * server-side at the real send (the deterministic floor), never here.
  *
  * Non-modal (aria-modal false): the list stays usable beside it, as a docked
- * compose is. Escape closes it when nothing is being sent; focus goes to To
- * on open and back to the opener on close.
+ * compose is. Escape closes it when nothing is being sent, and an unsent mail
+ * is kept for the next open (compose-draft-store.ts); Cancel discards it,
+ * after asking. Focus goes to To on open and back to the opener on close.
  */
 
 import type { InboxesResponse } from "@klorn/contract";
@@ -25,14 +26,23 @@ import { type ChangeEvent, useEffect, useId, useMemo, useRef, useState } from "r
 import { apiFetch } from "../../lib/api";
 import { isEntitlementRefusal } from "../../lib/entitlement";
 import { useT } from "../../lib/i18n";
+import { isPlainEscape } from "../../lib/modal-stack";
 import { queryKeys } from "../../lib/query-keys";
 import { captureClientError } from "../../lib/sentry";
 import { serverErrorMessage } from "../../lib/server-error";
+import { useConfirm } from "../confirm-dialog";
 import { ProFeatureNotice } from "../pro-feature-notice";
 import { useToast } from "../toast";
 import Button from "../ui/button";
 import ErrorAlert from "../ui/error-alert";
 import { OverlayPortal } from "../ui/overlay-portal";
+import {
+  type ComposeDraft,
+  forgetComposeDraft,
+  hasContent,
+  keepComposeDraft,
+  openComposeDraft,
+} from "./compose-draft-store";
 import { FromPicker } from "./from-picker";
 import { holdSend } from "./held-send-store";
 import {
@@ -47,23 +57,13 @@ const MAX_ATTACHMENTS = 10;
 const MAX_TOTAL_BYTES = 25 * 1024 * 1024;
 const INBOXES_STALE_MS = 5 * 60 * 1000;
 
-export interface ComposeDraft {
-  from: string | null;
-  to: string;
-  subject: string;
-  body: string;
-  files: File[];
-}
-
 interface ComposeV3Props {
   open: boolean;
   onClose: () => void;
   /** The list's account facet ("all", "primary" or a linked id): the default From. */
   facet: string | null;
-  /** A draft to start from (an undone send comes back here). */
-  initial?: ComposeDraft | null;
-  /** Undo send took a mail back: reopen this card with it. */
-  onRestore: (draft: ComposeDraft) => void;
+  /** Undo send took a mail back and kept it: open a fresh card, which shows it. */
+  onRestore: () => void;
 }
 
 const FIELD =
@@ -88,9 +88,10 @@ export function ComposeV3(props: ComposeV3Props) {
   return <ComposeCard {...props} />;
 }
 
-function ComposeCard({ onClose, facet, initial, onRestore }: ComposeV3Props) {
+function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
   const { t } = useT();
   const { toast } = useToast();
+  const { confirm } = useConfirm();
   const titleId = useId();
   const inboxes = useQuery({
     queryKey: queryKeys.email.inboxes(),
@@ -101,17 +102,22 @@ function ComposeCard({ onClose, facet, initial, onRestore }: ComposeV3Props) {
     () => fromOptions(accountChips(inboxes.data?.inboxes ?? [])),
     [inboxes.data],
   );
-  const [from, setFrom] = useState<string | null>(initial?.from ?? null);
-  const [to, setTo] = useState(initial?.to ?? "");
-  const [subject, setSubject] = useState(initial?.subject ?? "");
-  const [body, setBody] = useState(initial?.body ?? "");
-  const [files, setFiles] = useState<File[]>(initial?.files ?? []);
+  const [{ id: draftId, draft: initial }] = useState(openComposeDraft);
+  const [from, setFrom] = useState<string | null>(initial.from);
+  const [to, setTo] = useState(initial.to);
+  const [subject, setSubject] = useState(initial.subject);
+  const [body, setBody] = useState(initial.body);
+  const [files, setFiles] = useState<File[]>(initial.files);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [proGated, setProGated] = useState(false);
   const toRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const opener = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    keepComposeDraft(draftId, { from, to, subject, body, files });
+  }, [draftId, from, to, subject, body, files]);
 
   // The default From, once the accounts are known (and only if none is set).
   useEffect(() => {
@@ -141,6 +147,28 @@ function ComposeCard({ onClose, facet, initial, onRestore }: ComposeV3Props) {
     fromUsable &&
     !sending;
 
+  // Closing keeps the mail for the next compose (compose-draft-store.ts).
+  const close = () => {
+    if (hasContent({ from, to, subject, body, files })) toast(t("compose.toast.kept"), "info");
+    onClose();
+  };
+
+  // Cancel is the way to throw a mail away, so it asks when there is one.
+  const discard = async () => {
+    if (hasContent({ from, to, subject, body, files })) {
+      const confirmed = await confirm({
+        title: t("compose.discard.title"),
+        message: t("compose.discard.message"),
+        confirmLabel: t("compose.discard.confirm"),
+        dismissLabel: t("compose.discard.keep"),
+        danger: true,
+      });
+      if (!confirmed) return;
+    }
+    forgetComposeDraft(draftId);
+    onClose();
+  };
+
   const send = async () => {
     if (!canSend) return;
     setSending(true);
@@ -155,13 +183,20 @@ function ComposeCard({ onClose, facet, initial, onRestore }: ComposeV3Props) {
       if (from) form.append("linkedInboxAccountId", from);
       for (const file of files) form.append("files", file);
       const result = await apiFetch<unknown>("/api/email/compose", { method: "POST", body: form });
+      forgetComposeDraft(draftId);
       try {
         if (from) window.localStorage.setItem(LAST_FROM_STORAGE_KEY, from);
       } catch {
         // Storage blocked: the next mail just starts from the facet / primary.
       }
       if (isHeldSend(result)) {
-        holdSend(result, { subject: subject.trim(), restore: () => onRestore(draft) });
+        holdSend(result, {
+          subject: subject.trim(),
+          restore: () => {
+            keepComposeDraft(draftId, draft);
+            onRestore();
+          },
+        });
       } else {
         toast(
           files.length > 0
@@ -183,12 +218,13 @@ function ComposeCard({ onClose, facet, initial, onRestore }: ComposeV3Props) {
   };
 
   const addFiles = (event: ChangeEvent<HTMLInputElement>) => {
-    const incoming = event.target.files;
+    // Copied first: clearing the input empties its live FileList.
+    const incoming = Array.from(event.target.files ?? []);
     event.target.value = "";
-    if (!incoming) return;
+    if (incoming.length === 0) return;
     setFiles((prev) => {
       const merged = [...prev];
-      for (const file of Array.from(incoming)) {
+      for (const file of incoming) {
         if (!merged.some((m) => m.name === file.name && m.size === file.size)) merged.push(file);
       }
       return merged.slice(0, MAX_ATTACHMENTS + 1);
@@ -203,9 +239,9 @@ function ComposeCard({ onClose, facet, initial, onRestore }: ComposeV3Props) {
         aria-labelledby={titleId}
         data-testid="compose-v3"
         onKeyDown={(event) => {
-          if (event.key === "Escape" && !sending) {
+          if (isPlainEscape(event.nativeEvent) && !sending) {
             event.stopPropagation();
-            onClose();
+            close();
           } else if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
             event.preventDefault();
             void send();
@@ -221,7 +257,7 @@ function ComposeCard({ onClose, facet, initial, onRestore }: ComposeV3Props) {
             variant="ghost"
             size="icon"
             aria-label={t("common.close")}
-            onClick={onClose}
+            onClick={close}
             disabled={sending}
           >
             <svg
@@ -334,7 +370,7 @@ function ComposeCard({ onClose, facet, initial, onRestore }: ComposeV3Props) {
             {t("compose.attach")}
           </Button>
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" onClick={onClose} disabled={sending}>
+            <Button variant="ghost" size="sm" onClick={() => void discard()} disabled={sending}>
               {t("common.cancel")}
             </Button>
             <Button
