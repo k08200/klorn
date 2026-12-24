@@ -23,7 +23,11 @@ import {
 
 const MIN_RECALL = 0.85;
 // "reported" is the short set the problem was first measured on.
-const SETS = ["dev", "heldout", "reported"] as const;
+// "adversarial" was written blind from the review principles: side prices,
+// conditional promises, signature links, ballparks, unusual reply headers.
+// "stress" was written blind to fool a keyword detector: baits (amounts, quote
+// words, files, links) in replies that leave the customer waiting.
+const SETS = ["dev", "heldout", "reported", "adversarial", "stress"] as const;
 
 type Attachment = QuoteCase["attachments"][number];
 const pdf = (filename: string): Attachment => ({
@@ -269,6 +273,181 @@ describe("what must never remove a waiting customer", () => {
   });
 });
 
+describe("review: a reply delivers only this customer's price for this job, with no open condition", () => {
+  it.each([
+    [
+      "a setup fee while the job depends on the art",
+      "Setup is $40 flat. The print itself depends on colors, I need to see the art first.",
+      [],
+    ],
+    [
+      "an hourly rate",
+      "We charge $75/hr for design. I'd need to see the logo to tell you how long it'd take.",
+      [],
+    ],
+    [
+      "a sample price before the quote",
+      "The sample pack is $15 if you'd like to see materials first. I'll work up the banner quote once you pick.",
+      [],
+    ],
+    [
+      "a promise that waits on the customer",
+      "If you can get me the sizes today I'll have the quote to you tomorrow. Design time is $60/hr.",
+      [],
+    ],
+    [
+      "a base rate per square metre",
+      "견적 문의 감사합니다. 저희는 1㎡당 15,000원 기준입니다. 사이즈 알려주세요.",
+      [],
+    ],
+    ["a proofing fee before the real price", "打样费50元，大货价格等打样确认后报给您", []],
+    [
+      "a rough figure that needs the size",
+      "대략 30만원 정도 나올 것 같은데 사이즈 확인해야 정확히 나옵니다",
+      [],
+    ],
+    [
+      "a price list sent ahead of the quote",
+      "等您确认数量后给您报价，价格表先发您参考",
+      [pdf("价格表2026.pdf")],
+    ],
+    [
+      "a mixed-language price list",
+      "Price list 见附件, 具体 quote 等您确认数量后发",
+      [pdf("pricelist.pdf")],
+    ],
+    [
+      "a signature link naming quotes",
+      "Got it, thanks. Let me look at the file.\n\nMike Torres\nTorres Print & Sign\n555-0142\nQuotes & pricing: https://torresprint.example.com/quotes",
+      [],
+    ],
+    [
+      "a Korean signature link",
+      "문의 감사합니다. 담당자 확인 후 회신드리겠습니다.\n\n한빛기획 | 02-000-0000\n실시간 견적 바로가기 https://hanbit.example.com/estimate",
+      [],
+    ],
+    [
+      "a Chinese signature link",
+      "收到，谢谢。\n\n李明\n明亮广告\n在线报价：https://mingliang.example.com/baojia",
+      [],
+    ],
+    [
+      "a signature tagline with a price",
+      "Got it, will check.\n\nMike | Mike's Signs\nBanners $49 each this month only!",
+      [],
+    ],
+    ["a Korean tagline with a price", "확인했습니다.\n\n한빛기획\n명함 200매 5,500원입니다!", []],
+    [
+      "a signature with no blank line above it",
+      "Thanks for reaching out!\nJamie\nSignWorks - free quotes at https://signworks.example.com/quote",
+      [],
+    ],
+    [
+      "another client's quote",
+      "Attached is what we did for a similar client, their quote came to $900 but yours will differ. I'll measure Tuesday.",
+      [image("sample job.jpg")],
+    ],
+    [
+      "a supplier's quote",
+      "Here's the quote from my vinyl supplier so you can see my cost. I'll mark it up and send yours tonight.",
+      [pdf("supplier quote.pdf")],
+    ],
+    [
+      "an expired quote",
+      "The $450 quote I gave you in October has expired. I'll need to requote with current material costs.",
+      [],
+    ],
+    [
+      "a ballpark with a file",
+      "here's a ballpark estimate, final after site visit",
+      [pdf("estimate.pdf")],
+    ],
+    [
+      "a promise next to validity wording",
+      "The quote will be sent tomorrow and is valid for 30 days. Terms attached.",
+      [pdf("Terms.pdf")],
+    ],
+    [
+      "a fee next to work still to price",
+      "Installation is $120 flat, the sign itself I still have to price up.",
+      [],
+    ],
+    [
+      "a day rate and a question",
+      "Our day rate is $400. How many days do you think the shoot needs?",
+      [],
+    ],
+    [
+      "a rate card ahead of the quote",
+      "Here's our standard rate card, I'll put your quote together this week.",
+      [pdf("ratecard.pdf")],
+    ],
+    [
+      "a bold Outlook header as plain text",
+      "Thanks, looking into it.\n\n*From:* Dana Whitfield\n*Sent:* Monday\n\nOur total is $500 for the job.",
+      [],
+    ],
+    [
+      "a date-and-name reply header",
+      "Thanks, looking into it.\n\n12/14/2026 3:02 PM, Dana Whitfield:\nOur total is $500 for the job.",
+      [],
+    ],
+    [
+      "a German reply header",
+      "Danke.\n\nAm 14.12.2026 um 15:02 schrieb Dana Whitfield:\nOur total is $500 for the job.",
+      [],
+    ],
+  ] as const)("keeps the customer on %s", (_name, text, attachments) => {
+    expect(quoteDeliveryEvidence(reply(text, [...attachments]))).toBeNull();
+  });
+
+  it.each([
+    ["a bare price", "$85", []],
+    ["a short all-in price", "No problem. $120 all in.", []],
+    ["a bare Korean price", "35만원이요", []],
+    [
+      "a price introduced by looking at",
+      "you're looking at $2,800 for a full wrap, installed.",
+      [],
+    ],
+    [
+      "a table under an opening thank-you",
+      "Hi Dana,\nThank you!\n\nDesign: $1,800\nHosting: $180\nTotal: $1,980",
+      [],
+    ],
+    [
+      "the final quote that replaces a draft",
+      "Attached is the final quote, replacing the draft I sent Monday.",
+      [pdf("quote.pdf")],
+    ],
+    [
+      "a reply after leave",
+      "Sorry for the slow reply, I was on leave last week. Quote attached.",
+      [pdf("quote.pdf")],
+    ],
+    ["Traditional Chinese", "報價單如附件，請查收", [pdf("a.pdf")]],
+    ["a unit price with the total", "一条45元，10条400元", []],
+    [
+      "a new price next to the old one",
+      "Updated price for your 60 guests: $2,340 (was $2,700).",
+      [],
+    ],
+    ["a price that includes shipping", "A5 전단지 2,000매 견적은 배송비 포함 98,000원입니다.", []],
+    [
+      "a delivered quote above a signature",
+      "Hi Dana,\n\nTotal for 300 mugs: $1,050 delivered.\n\nJamie\nMugWorks | 555-0100\nhttps://mugworks.example.com",
+      [],
+    ],
+    [
+      "a quote link two sentences up",
+      "I've put your quote online. You can view and accept it here:\nhttps://example.com/quotes/view?id=20931",
+      [],
+    ],
+  ] as const)("still delivers on %s", (_name, text, attachments) => {
+    expect(quoteDeliveryEvidence(reply(text, [...attachments]))).not.toBeNull();
+  });
+});
+
 describe("cost", () => {
   it("reads the longest text it accepts in well under a Gmail round trip", () => {
     const line =
@@ -283,5 +462,23 @@ describe("cost", () => {
     const { user, system } = process.cpuUsage(started);
     // 16,000 characters each. Measured about 6 ms a call; the bound leaves room for a busy runner.
     expect((user + system) / 1_000 / 10).toBeLessThan(150);
+  });
+
+  it("stays linear on an HTML-only body of unclosed tags", () => {
+    // 190 KB of "<div class='" took 6.3 s before the boundary regex was bounded.
+    const html = "<div class='".repeat(15_800);
+    const message = {
+      id: "html",
+      payload: {
+        mimeType: "text/html",
+        filename: "",
+        headers: [{ name: "Subject", value: "Re: Quote" }],
+        body: { size: html.length, data: Buffer.from(html).toString("base64url") },
+      },
+    };
+    const started = process.cpuUsage();
+    expect(deliversQuote(message)).toBe(false);
+    const { user, system } = process.cpuUsage(started);
+    expect((user + system) / 1_000).toBeLessThan(1_000);
   });
 });

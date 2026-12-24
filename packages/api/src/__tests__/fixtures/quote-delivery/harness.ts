@@ -5,6 +5,10 @@
  * written separately, without sight of the rules, and is only ever scored.
  * `reported.json` is the small set the problem was first measured on (short
  * one-line replies, partly picked to fail); it is scored, not tuned to.
+ * `adversarial.json` and `stress.json` were each written blind by a separate
+ * pass after a review found false removals: replies that carry a price, a
+ * file, a link or a quote word and still leave the customer waiting. Their
+ * first-pass scores are in the PR; the failures found were then fixed.
  * Every case is synthetic. A case is the shop's reply in a thread where the
  * customer asked for a quote: `delivers` says whether that reply hands over the
  * quote (so the customer may leave Today) or the customer is still waiting.
@@ -18,7 +22,7 @@ import { fileURLToPath } from "node:url";
 import type { gmail_v1 } from "googleapis";
 
 export type QuoteCaseLanguage = "en" | "ko" | "zh";
-export type QuoteCaseSet = "dev" | "heldout" | "reported";
+export type QuoteCaseSet = "dev" | "heldout" | "reported" | "adversarial" | "stress";
 
 export interface QuoteCase {
   id: string;
