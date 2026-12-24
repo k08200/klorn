@@ -25,6 +25,7 @@ import { markEmailReplied } from "../mail/reply-state.js";
 import { resolveReplyThreading } from "../mail/reply-threading.js";
 import { getSenderDossier } from "../mail/sender-dossier.js";
 import { recordSentMessage, type SentOrigin } from "../mail/sent-messages.js";
+import { getUserNotificationLanguage } from "../notify/notification-strings.js";
 import { BRIEFING_TOOLS } from "../pim/briefing.js";
 import {
   CALENDAR_TOOLS,
@@ -373,7 +374,10 @@ async function executeToolCallInternal(
         if (!sender.includes("@")) {
           return JSON.stringify({ error: "sender_email must be a bare email address." });
         }
-        const dossier = await getSenderDossier(userId, sender, "en", { anyLanguage: true });
+        // The app language lives in the client; the notification language is the
+        // nearest the server knows. It only matters when nothing is cached yet.
+        const language = await getUserNotificationLanguage(userId);
+        const dossier = await getSenderDossier(userId, sender, language, { anyLanguage: true });
         if (!dossier) {
           return JSON.stringify({ error: "No AI provider is configured for this account." });
         }
