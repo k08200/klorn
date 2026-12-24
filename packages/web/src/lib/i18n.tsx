@@ -57,6 +57,16 @@ interface I18nContextType {
   t: (key: string, vars?: Record<string, string>) => string;
 }
 
+/** Words in a given language, for a mail that is not in the app's language. */
+export function translateIn(locale: Locale, key: string, vars?: Record<string, string>): string {
+  let str = translations[locale]?.[key] || translations.en[key] || key;
+  for (const [k, v] of Object.entries(vars ?? {})) {
+    // A function replacement: a value such as a file name may hold "$&".
+    str = str.replace(`{${k}}`, () => v);
+  }
+  return str;
+}
+
 const I18nContext = createContext<I18nContextType | null>(null);
 
 function detectLocale(): Locale {
@@ -101,16 +111,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const t = useCallback(
-    (key: string, vars?: Record<string, string>): string => {
-      let str = translations[locale]?.[key] || translations.en[key] || key;
-      if (vars) {
-        for (const [k, v] of Object.entries(vars)) {
-          // A function replacement: a value such as a file name may hold "$&".
-          str = str.replace(`{${k}}`, () => v);
-        }
-      }
-      return str;
-    },
+    (key: string, vars?: Record<string, string>): string => translateIn(locale, key, vars),
     [locale],
   );
 

@@ -30,7 +30,11 @@ vi.mock("../mail/attachment-scan-gate.js", () => ({
   wasAttachmentScanned: vi.fn(() => true),
   rememberAttachmentScan: vi.fn(),
 }));
-vi.mock("../db.js", () => ({ prisma: {}, db: {} }));
+vi.mock("../db.js", () => ({
+  // No rows yet: every listed message is new, so its body is downloaded.
+  prisma: { emailMessage: { findMany: async () => [] } },
+  db: {},
+}));
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 
 const { syncImapInbox, syncImapMessage } = await import("../mail/imap-sync.js");
@@ -74,7 +78,8 @@ const account = {
   host: "imap.mail.me.com:993",
 };
 
-const fetchedFields = () => imap.fetch.mock.calls[0]?.[1]?.headers;
+/** The headers of the FETCH that downloads bodies (the poll lists its window first). */
+const fetchedFields = () => imap.fetch.mock.calls.at(-1)?.[1]?.headers;
 const persistedEmail = () => persistGmailEmail.mock.calls[0]?.[1] as Record<string, unknown>;
 const UNSUB_KEYS = [
   "hasListUnsubscribe",
@@ -95,12 +100,8 @@ afterEach(() => {
 });
 
 describe("imapHeaderFields", () => {
-  it("is the two MIME fields alone with the flag off, as before", () => {
-    expect(imapHeaderFields(false)).toEqual(["content-type", "content-transfer-encoding"]);
-  });
-
-  it("adds the RFC 2369 / RFC 8058 pair in the same fetch item when asked", () => {
-    expect(imapHeaderFields(true)).toEqual([
+  it("is the two MIME fields and the RFC 2369 / RFC 8058 pair in one fetch item", () => {
+    expect(imapHeaderFields()).toEqual([
       "content-type",
       "content-transfer-encoding",
       "list-unsubscribe",
@@ -158,14 +159,22 @@ describe("listUnsubscribeFromImapHeaders", () => {
 });
 
 describe("the IMAP poll with LIST_UNSUBSCRIBE_ALL_PROVIDERS", () => {
-  it("off: asks for the same two fields and persists no List-Unsubscribe key (identity)", async () => {
+  it("off: persists that the header was there, and no unsubscribe key", async () => {
     arm(LIST_HEADERS);
 
     await syncImapInbox(account);
 
-    expect(fetchedFields()).toEqual(["content-type", "content-transfer-encoding"]);
     const email = persistedEmail();
+    expect(email).toMatchObject({ hasListHeader: true });
     for (const key of UNSUB_KEYS) expect(email).not.toHaveProperty(key);
+  });
+
+  it("off: a mail without the header is stored as having none", async () => {
+    arm("Content-Type: text/plain\r\n");
+
+    await syncImapInbox(account);
+
+    expect(persistedEmail()).toMatchObject({ hasListHeader: false });
   });
 
   it("on: asks for the pair in the same FETCH and persists the parsed targets", async () => {
@@ -174,8 +183,9 @@ describe("the IMAP poll with LIST_UNSUBSCRIBE_ALL_PROVIDERS", () => {
 
     await syncImapInbox(account);
 
-    expect(imap.fetch).toHaveBeenCalledTimes(1);
-    expect(fetchedFields()).toEqual(imapHeaderFields(true));
+    // The listing, then one FETCH with the bodies and every header.
+    expect(imap.fetch).toHaveBeenCalledTimes(2);
+    expect(fetchedFields()).toEqual(imapHeaderFields());
     expect(persistedEmail()).toMatchObject({
       hasListUnsubscribe: true,
       listUnsubscribeMailto: "mailto:leave@list.example?subject=stop",
@@ -204,22 +214,23 @@ describe("the IMAP poll with LIST_UNSUBSCRIBE_ALL_PROVIDERS", () => {
 
     await syncImapInbox(account);
 
-    for (const key of UNSUB_KEYS) expect(persistedEmail()).not.toHaveProperty(key);
+    for (const key of [...UNSUB_KEYS, "hasListHeader"])
+      expect(persistedEmail()).not.toHaveProperty(key);
   });
 
-  it("cohort: only a user in ROLLOUT_COHORT_USER_IDS gets the headers fetched", async () => {
+  it("cohort: only a user in ROLLOUT_COHORT_USER_IDS gets the targets stored", async () => {
     vi.stubEnv("LIST_UNSUBSCRIBE_ALL_PROVIDERS", "cohort");
     vi.stubEnv("ROLLOUT_COHORT_USER_IDS", "someone-else");
     arm(LIST_HEADERS);
     await syncImapInbox(account);
-    expect(fetchedFields()).toEqual(imapHeaderFields(false));
+    for (const key of UNSUB_KEYS) expect(persistedEmail()).not.toHaveProperty(key);
 
     vi.clearAllMocks();
     persistGmailEmail.mockResolvedValue({ emailId: "e1", isNew: true });
     vi.stubEnv("ROLLOUT_COHORT_USER_IDS", "u1");
     arm(LIST_HEADERS);
     await syncImapInbox(account);
-    expect(fetchedFields()).toEqual(imapHeaderFields(true));
+    expect(persistedEmail()).toMatchObject({ listUnsubscribeOneClick: true });
   });
 
   it("the single-UID ingest (undo) fetches and persists them the same way", async () => {
@@ -228,7 +239,7 @@ describe("the IMAP poll with LIST_UNSUBSCRIBE_ALL_PROVIDERS", () => {
 
     await syncImapMessage({ ...account, linkedInboxAccountId: "acc-1", uid: 7 });
 
-    expect(fetchedFields()).toEqual(imapHeaderFields(true));
+    expect(fetchedFields()).toEqual(imapHeaderFields());
     expect(persistedEmail()).toMatchObject({ listUnsubscribeOneClick: true });
   });
 

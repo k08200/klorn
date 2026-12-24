@@ -359,7 +359,7 @@ describe("IMAP attachment download beyond INBOX", () => {
   it("looks only in trusted role folders: never INBOX again, never \\Noselect, never a guessed name", async () => {
     server.folders = [
       inbox([]),
-      roleFolder("Archive", "\\Archive", [message(9, MESSAGE_ID)], "name"),
+      roleFolder("Archive Mail", "\\Archive", [message(9, MESSAGE_ID)], "name"),
       {
         ...roleFolder("Trash", "\\Trash", [message(9, MESSAGE_ID)]),
         flags: new Set(["\\Noselect"]),

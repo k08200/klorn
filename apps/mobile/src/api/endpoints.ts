@@ -40,7 +40,7 @@ import type {
   TeamsListResponse,
 } from "@klorn/contract";
 import { NATIVE_OAUTH_SCHEME } from "../config";
-import type { ApiClient, RequestOptions } from "./client";
+import { type ApiClient, ApiError, type RequestOptions } from "./client";
 import type {
   ApproveActionResponse,
   AttachmentMailWire,
@@ -178,8 +178,14 @@ export function endpoints(api: ApiClient) {
           o,
         ),
       /** routes/email.ts GET /:id */
-      detail: (id: string, o?: RequestOptions) =>
-        api.get<EmailDetailWire>(`/api/email/${encodeURIComponent(id)}`, o),
+      detail: async (id: string, o?: RequestOptions) => {
+        const path = `/api/email/${encodeURIComponent(id)}`;
+        const mail = await api.get<EmailDetailWire | { error: string }>(path, o);
+        // A mail that is gone is answered 200 { error }, not 404.
+        if (!("id" in mail) && "error" in mail)
+          throw new ApiError("http", 404, `HTTP 404: ${path}`, mail.error);
+        return mail;
+      },
       /** routes/email.ts GET /inboxes — the connected accounts ("inboxes"). */
       inboxes: (o?: RequestOptions) => api.get<InboxesResponse>("/api/email/inboxes", o),
       /**

@@ -85,7 +85,7 @@ export const fr: Messages = {
   "welcome.headline.em": "au même endroit",
   "welcome.headline.after": "en toute sérénité.",
   "welcome.body":
-    "Gmail, le Google Workspace de votre entreprise, Naver (bêta) et iCloud (bêta) au même endroit. Seul l’important vous parvient, et nous vous disons pourquoi.",
+    "Gmail, le Google Workspace de votre entreprise, Naver et iCloud au même endroit. Seul l’important vous parvient, et nous vous disons pourquoi.",
   "welcome.card.label": "Aujourd’hui · au même endroit",
   "welcome.card.line": "Nous ne signalons que les 2 e-mails qui attendent une réponse",
   "welcome.apple": "Continuer avec Apple",
@@ -344,6 +344,10 @@ export const fr: Messages = {
     "Impossible de confirmer l'envoi. Vérifiez vos éléments envoyés avant de réessayer.",
   "reader.send.unsupportedAccount":
     "Ce compte ne peut pas encore envoyer depuis Klorn. Rien n'est parti — choisissez un autre compte.",
+  "reader.send.replyUnsupported":
+    "Le compte qui a reçu cet e-mail ne peut pas encore répondre depuis Klorn. Rien n'a été envoyé.",
+  "reader.send.notConnected":
+    "Le compte d'envoi n'est pas connecté. Rien n'a été envoyé ; reconnectez-le dans Comptes.",
   "reader.send.accountGone":
     "Ce compte n'est plus connecté. Rien n'est parti — choisissez un autre compte.",
   "reader.receipt.title": "Envoyé",
@@ -605,6 +609,8 @@ export const fr: Messages = {
   "calendar.draft.saveInvite": "Créer et envoyer les invitations",
   "calendar.draft.saving": "Enregistrement…",
   "calendar.draft.saved": "Ajouté à votre agenda.",
+  "calendar.draft.savedNotInvited":
+    "Ajouté à votre agenda. Aucune invitation envoyée : Google Agenda n'est pas connecté.",
   "calendar.draft.savedInvited": "Ajouté à votre agenda. Invitations envoyées.",
   "calendar.draft.error": "Impossible d'enregistrer l'évènement. Réessayez.",
   "calendar.draft.paywall": "Créer des évènements fait partie de Pro.",

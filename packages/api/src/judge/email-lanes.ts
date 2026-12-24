@@ -295,6 +295,8 @@ export interface LanePageQuery {
    * (v3/held-today.ts). Absent = no held bound.
    */
   heldSince?: Date;
+  /** Today's lists only: mail whose moment has passed (today-ended-mail.ts), left out by id. */
+  leaveOut?: readonly string[];
   /**
    * Attention engine v3, for a user under the policy: the QUEUE lane in ranked
    * order as of this time (v3/ranked-sql.ts). Ignored for every other lane.
@@ -436,6 +438,7 @@ type LaneViewQuery = Pick<
   | "receivedSince"
   | "hideAgedOut"
   | "heldSince"
+  | "leaveOut"
   | "rankedAt"
   | "dueSortedAt"
 > & {
@@ -457,6 +460,7 @@ function laneFromSql(query: LaneViewQuery): Prisma.Sql {
       ${query.hideHandled ? HANDLED_EXCLUSION : Prisma.empty}
       ${query.receivedSince ? Prisma.sql`AND e."receivedAt" >= ${query.receivedSince}` : Prisma.empty}
       ${query.hideAgedOut && query.lane !== "ALL" ? AGED_OUT_EXCLUSION : Prisma.empty}
+      ${query.leaveOut?.length ? Prisma.sql`AND e."id" <> ALL(${[...query.leaveOut]}::text[])` : Prisma.empty}
       ${query.heldSince ? heldTodaySql(query.heldSince) : Prisma.empty}`;
 }
 

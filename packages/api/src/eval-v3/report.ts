@@ -4,7 +4,17 @@
  * mean hides the spread.
  */
 import type { CounterfactualResult, UrgentCalibration } from "./calibration.js";
-import type { Ratio, RunSummary } from "./metrics.js";
+import {
+  type BoundaryScore,
+  type ConfusionMatrix,
+  errorCost,
+  LANES,
+  type LaneRow,
+  type LaneSummary,
+  type Ratio,
+  type RunAgreement,
+  type RunSummary,
+} from "./metrics.js";
 
 export interface BenchMeta {
   set: string;
@@ -171,4 +181,158 @@ export function spendLine(files: readonly BenchFile[]): string {
   const total = files.reduce((s, f) => s + f.summary.costUsd, 0);
   const calls = files.reduce((s, f) => s + f.summary.calls, 0);
   return `Total measured spend across ${files.length} run(s): ${usd(total)} over ${calls} successful LLM calls.`;
+}
+
+// ─── Lane benchmark tables (docs/judge/lane-standard.md) ────────────────────
+
+const pct = (hit: number, n: number): string =>
+  n === 0 ? "—" : `${((hit / n) * 100).toFixed(1)}%`;
+const mean = (xs: readonly number[]): number =>
+  xs.length === 0 ? 0 : xs.reduce((s, x) => s + x, 0) / xs.length;
+
+/** "71.2 (70.8 · 71.5 · 71.3)": the mean, then every run. */
+export function fmtScoreRuns(values: readonly number[], digits = 1): string {
+  if (values.length === 0) return "—";
+  const each = values.map((v) => v.toFixed(digits)).join(" · ");
+  return values.length === 1 ? each : `${mean(values).toFixed(digits)} (${each})`;
+}
+
+export interface LaneCell {
+  /** Column title, e.g. "v2 (production)". */
+  label: string;
+  runs: LaneSummary[];
+  agreement: RunAgreement | null;
+  costPer1kMailsUsd: number | null;
+  p50Ms: number | null;
+  p90Ms: number | null;
+}
+
+/** One row per pipeline: the headline and what it is made of. */
+export function laneHeadlineTable(cells: readonly LaneCell[]): string {
+  const head =
+    "| pipeline | Lane Score (0–100) | exact match | macro-F1 | mean cost / mail | PUSH→SILENT | phishing rang | needed mail hidden | same lane in all runs | Fleiss κ | $/1k mails | p50 / p90 ms |\n" +
+    "|---|---|---|---|---|---|---|---|---|---|---|---|";
+  const rows = cells.map((c) => {
+    const r = c.runs;
+    const a = c.agreement;
+    return `| ${[
+      c.label,
+      fmtScoreRuns(r.map((x) => x.score)),
+      fmtScoreRuns(r.map((x) => (x.accuracy.n === 0 ? 0 : (x.accuracy.hit / x.accuracy.n) * 100))) +
+        "%",
+      fmtScoreRuns(
+        r.map((x) => x.macroF1),
+        3,
+      ),
+      fmtScoreRuns(
+        r.map((x) => x.cost.meanCost),
+        2,
+      ),
+      r.map((x) => x.safety.pushToSilent).join(" · "),
+      r.map((x) => x.safety.neverInterruptRang).join(" · "),
+      r.map((x) => x.safety.neededHidden).join(" · "),
+      a && a.runs > 1 ? `${a.unanimous}/${a.items} (${pct(a.unanimous, a.items)})` : "—",
+      a && a.runs > 1 ? a.fleissKappa.toFixed(3) : "—",
+      c.costPer1kMailsUsd === null ? "—" : `$${c.costPer1kMailsUsd.toFixed(3)}`,
+      c.p50Ms === null ? "—" : `${Math.round(c.p50Ms)} / ${Math.round(c.p90Ms ?? 0)}`,
+    ].join(" | ")} |`;
+  });
+  return [head, ...rows].join("\n");
+}
+
+/** Per-lane precision / recall / F1, runs pooled (hit/n shown so the support is visible). */
+export function laneTable(rows: readonly LaneRow[], summary: LaneSummary): string {
+  const head =
+    "| lane | support | predicted | precision | recall | F1 |\n|---|---|---|---|---|---|";
+  const body = summary.lanes.map(
+    (s) =>
+      `| ${s.lane} | ${s.support} | ${s.predicted} | ${pct(s.precision.hit, s.precision.n)} (${s.precision.hit}/${s.precision.n}) | ${pct(s.recall.hit, s.recall.n)} (${s.recall.hit}/${s.recall.n}) | ${s.f1.toFixed(3)} |`,
+  );
+  return [
+    head,
+    ...body,
+    `| all | ${rows.length} | | | | macro ${summary.macroF1.toFixed(3)} |`,
+  ].join("\n");
+}
+
+export function confusionTable(m: ConfusionMatrix): string {
+  const head = `| standard ↓ · predicted → | ${LANES.join(" | ")} |\n|---|${LANES.map(() => "---").join("|")}|`;
+  const body = LANES.map(
+    (t) => `| **${t}** | ${LANES.map((p) => (t === p ? `**${m[t][p]}**` : m[t][p])).join(" | ")} |`,
+  );
+  return [head, ...body].join("\n");
+}
+
+export function boundaryTable(boundaries: readonly BoundaryScore[]): string {
+  const head =
+    "| boundary | items × runs | correct | wrong, on the other side of the pair | wrong, elsewhere |\n|---|---|---|---|---|";
+  const body = boundaries.map(
+    (b) =>
+      `| ${b.boundary} | ${b.n} | ${pct(b.correct, b.n)} (${b.correct}/${b.n}) | ${b.crossed} | ${b.n - b.correct - b.crossed} |`,
+  );
+  return [head, ...body].join("\n");
+}
+
+/**
+ * Accuracy and mean error cost for each value of one item attribute (language,
+ * difficulty, rule…). Cost, not the Lane Score: a slice that holds only QUEUE
+ * mail has no default-lane cost to improve on, so its score is 0 or 100.
+ */
+export function sliceTable(
+  title: string,
+  rows: readonly LaneRow[],
+  keyOf: (id: string) => string | null,
+): string {
+  const by = new Map<string, LaneRow[]>();
+  for (const r of rows) {
+    const k = keyOf(r.id);
+    if (k !== null) by.set(k, [...(by.get(k) ?? []), r]);
+  }
+  const head = `| ${title} | items × runs | exact match | mean cost / mail |\n|---|---|---|---|`;
+  const body = [...by.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([k, pool]) => {
+      const hit = pool.filter((r) => r.truth === r.predicted).length;
+      const cost = pool.reduce((sum, r) => sum + errorCost(r), 0) / pool.length;
+      return `| ${k} | ${pool.length} | ${pct(hit, pool.length)} (${hit}/${pool.length}) | ${cost.toFixed(2)} |`;
+    });
+  return [head, ...body].join("\n");
+}
+
+export interface ErrorCluster {
+  /** "<rule>: <standard lane> → <predicted lane>". */
+  key: string;
+  rule: string;
+  truth: string;
+  predicted: string;
+  /** Wrong (item, run) pairs. */
+  errors: number;
+  /** Distinct items wrong at least once. */
+  items: string[];
+  /** Total cost of the cluster's errors. */
+  cost: number;
+}
+
+/** Errors grouped by the standard's rule and the wrong lane, most expensive first. */
+export function errorClusters(rows: readonly LaneRow[]): ErrorCluster[] {
+  const by = new Map<string, ErrorCluster>();
+  for (const r of rows) {
+    if (r.truth === r.predicted) continue;
+    const rule = r.rule ?? "?";
+    const key = `${rule}: ${r.truth} → ${r.predicted}`;
+    const c = by.get(key) ?? {
+      key,
+      rule,
+      truth: r.truth,
+      predicted: r.predicted,
+      errors: 0,
+      items: [],
+      cost: 0,
+    };
+    c.errors += 1;
+    c.cost += errorCost(r);
+    if (!c.items.includes(r.id)) c.items.push(r.id);
+    by.set(key, c);
+  }
+  return [...by.values()].sort((a, b) => b.cost - a.cost || a.key.localeCompare(b.key));
 }

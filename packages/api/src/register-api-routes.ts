@@ -50,6 +50,7 @@ import { kakaoImportRoutes } from "./routes/kakao-import.js";
 import { klornDriveRoutes, klornDriveRoutesEnabled } from "./routes/klorn-drive.js";
 import { klornMailboxInboundRoutes } from "./routes/klorn-mailbox-inbound.js";
 import { linkCompleteRoutes } from "./routes/link-complete.js";
+import { mailTidyRoutes } from "./routes/mail-tidy.js";
 import { mcpRoutes } from "./routes/mcp.js";
 import { mcpOAuthRoutes } from "./routes/mcp-oauth.js";
 import { mcpOAuthGrantRoutes } from "./routes/mcp-oauth-grants.js";
@@ -144,6 +145,7 @@ export async function registerApiRoutes(app: FastifyInstance): Promise<void> {
   // Same reason: static /senders/blocks paths, dark while SENDER_BLOCK_ENABLED
   // (with the two clean-up flags) is off (mail-cleanup-actions.md, PR4).
   await app.register(emailSenderBlockRoutes, { prefix: "/api/email/senders/blocks" });
+  await app.register(mailTidyRoutes, { prefix: "/api/email/tidy" });
   // Same reason: static /senders paths, dark while MAIL_CLEANUP_ENABLED or
   // LIST_UNSUBSCRIBE_ALL_PROVIDERS is off (PR5).
   await app.register(emailSenderRoutes, { prefix: "/api/email/senders" });

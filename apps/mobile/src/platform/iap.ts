@@ -57,6 +57,7 @@ export function storePlatform(): "ios" | "android" | null {
 
 let configuredFor: string | null = null;
 
+/** Inside an object: a plugin is never what a promise resolves to (see push.ts). */
 async function loadPurchases(appUserId: string) {
   const apiKey = keyForPlatform();
   if (!apiKey) return null;
@@ -69,7 +70,7 @@ async function loadPurchases(appUserId: string) {
     await Purchases.logIn({ appUserID: appUserId });
     configuredFor = appUserId;
   }
-  return Purchases;
+  return { Purchases };
 }
 
 export interface StoreOffer {
@@ -87,8 +88,9 @@ export async function currentOffer(appUserId: string): Promise<StoreOffer | null
     return { priceString: "₩14,000", title: "Klorn Pro", length: { unit: "month", count: 1 } };
   }
   try {
-    const Purchases = await loadPurchases(appUserId);
-    if (!Purchases) return null;
+    const store = await loadPurchases(appUserId);
+    if (!store) return null;
+    const { Purchases } = store;
     const offerings = await Purchases.getOfferings();
     const pkg = offerings.current?.availablePackages?.[0];
     if (!pkg) return null;
@@ -107,8 +109,9 @@ export type PurchaseOutcome = "purchased" | "cancelled" | "unavailable" | "error
 export async function startNativePurchase(appUserId: string): Promise<PurchaseOutcome> {
   if (mockStore()) return "cancelled";
   try {
-    const Purchases = await loadPurchases(appUserId);
-    if (!Purchases) return "unavailable";
+    const store = await loadPurchases(appUserId);
+    if (!store) return "unavailable";
+    const { Purchases } = store;
     const offerings = await Purchases.getOfferings();
     const pkg = offerings.current?.availablePackages?.[0];
     if (!pkg) return "unavailable";
@@ -124,8 +127,9 @@ export async function startNativePurchase(appUserId: string): Promise<PurchaseOu
 export async function restoreNativePurchases(appUserId: string): Promise<boolean> {
   if (mockStore()) return false;
   try {
-    const Purchases = await loadPurchases(appUserId);
-    if (!Purchases) return false;
+    const store = await loadPurchases(appUserId);
+    if (!store) return false;
+    const { Purchases } = store;
     const { customerInfo } = await Purchases.restorePurchases();
     return Object.keys(customerInfo.entitlements.active).length > 0;
   } catch {
@@ -137,8 +141,9 @@ export async function restoreNativePurchases(appUserId: string): Promise<boolean
 export async function managementUrl(appUserId: string): Promise<string | null> {
   if (mockStore()) return null;
   try {
-    const Purchases = await loadPurchases(appUserId);
-    if (!Purchases) return null;
+    const store = await loadPurchases(appUserId);
+    if (!store) return null;
+    const { Purchases } = store;
     const { customerInfo } = await Purchases.getCustomerInfo();
     return customerInfo.managementURL ?? null;
   } catch {

@@ -297,12 +297,17 @@ export function reportSessionCheckFailure(err: unknown): void {
 
 /**
  * The database could not answer a session check (pool timeout, dropped
- * connection). The session was never shown to be ended, so this is not a 401 —
+ * connection), or the reads of GET /api/auth/me after one. The session was
+ * never shown to be ended, so this is not a 401 —
  * a 401 signs the client out. A retryable 503 that lets nothing through: the
  * client retries and keeps its session. Logged and reported; the error text
  * never reaches the caller.
  */
-function sendSessionCheckUnavailable(request: FastifyRequest, reply: FastifyReply, err: unknown) {
+export function sendSessionCheckUnavailable(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  err: unknown,
+) {
   request.log.error({ failure: dbFailureFacts(err) }, "session check failed: database unavailable");
   reportSessionCheckFailure(err);
   return reply.code(503).header("Retry-After", String(SESSION_CHECK_RETRY_AFTER_SECONDS)).send({

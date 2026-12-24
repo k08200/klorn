@@ -1,6 +1,6 @@
 "use client";
 
-import type { CustomerReply, CustomerUndatedQuote } from "@klorn/contract";
+import type { CustomerReply, CustomerReplySource, CustomerUndatedQuote } from "@klorn/contract";
 import Link from "next/link";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import Button from "../../components/ui/button";
@@ -13,6 +13,7 @@ import {
   isDeadlineNotFoundError,
   useCustomerReplies,
   useSetCustomerReplyDeadline,
+  useSetCustomerReplyDone,
 } from "./use-today-data";
 
 const QUOTE_STATUS_KEYS = {
@@ -173,6 +174,7 @@ export function CustomerReplies({ time, accounts }: CustomerRepliesProps) {
   const incomplete = pages.some((page) => page.gmailCheckIncomplete);
   const { replies, undated } = mergeCustomerReplyPages(pages);
   const [saved, setSaved] = useState<SavedNotice | null>(null);
+  const [closed, setClosed] = useState<CustomerReplySource | null>(null);
   const noticeRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // The saved row usually leaves the list; keep focus on its confirmation.
@@ -229,6 +231,9 @@ export function CustomerReplies({ time, accounts }: CustomerRepliesProps) {
           </Button>
         </div>
       ) : null}
+      {closed ? (
+        <ClosedNotice key={closed.emailId} item={closed} onDismiss={() => setClosed(null)} />
+      ) : null}
       {!query.isLoading &&
         !query.isError &&
         !incomplete &&
@@ -266,6 +271,11 @@ export function CustomerReplies({ time, accounts }: CustomerRepliesProps) {
                   <p className="mt-1 break-words text-role-caption text-ink-muted">{t(quoteKey)}</p>
                 ) : null}
               </Link>
+              {item.canMarkDone ? (
+                <div className="px-[18px] pb-3">
+                  <MarkDone item={item} onDone={setClosed} />
+                </div>
+              ) : null}
             </li>
           );
         })}
@@ -275,6 +285,7 @@ export function CustomerReplies({ time, accounts }: CustomerRepliesProps) {
             item={item}
             accounts={accounts}
             displayTimeZone={time.timeZone}
+            onDone={setClosed}
             onSaved={(dueAt) => setSaved({ threadKey: item.threadKey, dueAt, savedAt: Date.now() })}
           />
         ))}
@@ -287,6 +298,75 @@ export function CustomerReplies({ time, accounts }: CustomerRepliesProps) {
         </div>
       )}
     </TodayBlock>
+  );
+}
+
+interface MarkDoneProps {
+  item: CustomerReplySource;
+  onDone: (item: CustomerReplySource) => void;
+}
+
+/** Klorn cannot see a reply written in another app for these mailboxes, so the user closes it. */
+function MarkDone({ item, onDone }: MarkDoneProps) {
+  const { t } = useT();
+  const mutation = useSetCustomerReplyDone();
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2">
+      <span className="break-words text-role-caption text-ink-muted">
+        {t("today.customerReplies.done.question")}
+      </span>
+      <Button
+        variant="secondary"
+        size="sm"
+        loading={mutation.isPending}
+        onClick={() =>
+          mutation.mutate({ emailId: item.emailId, done: true }, { onSuccess: () => onDone(item) })
+        }
+      >
+        {t("today.customerReplies.done.mark")}
+      </Button>
+      {mutation.isError ? (
+        <p role="alert" className="break-words text-role-caption text-state-danger-ink">
+          {t("today.customerReplies.done.error")}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Says which request was closed, takes focus from the row that left, and can bring it back. */
+function ClosedNotice({ item, onDismiss }: { item: CustomerReplySource; onDismiss: () => void }) {
+  const { t } = useT();
+  const mutation = useSetCustomerReplyDone();
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => ref.current?.focus(), []);
+  return (
+    <div
+      ref={ref}
+      tabIndex={-1}
+      role="status"
+      data-testid="customer-reply-closed"
+      className="focus-ring flex flex-wrap items-center gap-2 px-[18px] py-2 text-role-caption text-ink"
+    >
+      <span className="min-w-0 flex-1 break-words">
+        {mutation.isError
+          ? t("today.customerReplies.done.error")
+          : t("today.customerReplies.done.closed", { name: senderName(item.from) })}
+      </span>
+      <Button
+        variant="secondary"
+        size="sm"
+        loading={mutation.isPending}
+        onClick={() =>
+          mutation.mutate({ emailId: item.emailId, done: false }, { onSuccess: onDismiss })
+        }
+      >
+        {t("today.customerReplies.done.undo")}
+      </Button>
+      <Button variant="ghost" size="sm" onClick={onDismiss}>
+        {t("today.customerReplies.undated.dismiss")}
+      </Button>
+    </div>
   );
 }
 
@@ -305,6 +385,7 @@ interface UndatedQuoteRowProps {
   accounts: readonly ConnectedAccount[];
   displayTimeZone: string;
   onSaved: (dueAt: string) => void;
+  onDone: (item: CustomerReplySource) => void;
 }
 
 /**
@@ -313,7 +394,13 @@ interface UndatedQuoteRowProps {
  * is a native `datetime-local`, read in the browser's own zone, which is
  * always shown and called out when it differs from Today's display zone.
  */
-function UndatedQuoteRow({ item, accounts, displayTimeZone, onSaved }: UndatedQuoteRowProps) {
+function UndatedQuoteRow({
+  item,
+  accounts,
+  displayTimeZone,
+  onSaved,
+  onDone,
+}: UndatedQuoteRowProps) {
   const { t } = useT();
   const mutation = useSetCustomerReplyDeadline();
   const [editing, setEditing] = useState(false);
@@ -461,6 +548,7 @@ function UndatedQuoteRow({ item, accounts, displayTimeZone, onSaved }: UndatedQu
             {t("today.customerReplies.undated.set")}
           </Button>
         )}
+        {item.canMarkDone && !editing ? <MarkDone item={item} onDone={onDone} /> : null}
       </div>
     </li>
   );

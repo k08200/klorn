@@ -213,6 +213,8 @@ model User {
   mailActionBatches          MailActionBatch[]
   mailActionItems            MailActionItem[]
   senderBlocks               SenderBlock[]
+  mailTidyShadows            MailTidyShadow[]
+  mailTidySenders            MailTidySender[]
 }
 
 enum UserRole {
@@ -980,7 +982,7 @@ model MailActionBatch {
   userId        String
   user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   action        String // trash | archive | spam | not_spam
-  source        String // UI | CHAT | TELEGRAM | MAC | BLOCK
+  source        String // UI | CHAT | TELEGRAM | MAC | BLOCK | AUTOMATION
   planId        String?
   status        String           @default("RUNNING") // RUNNING | DONE | PARTIAL | FAILED | UNDONE
   requested     Int
@@ -1024,12 +1026,60 @@ model MailActionItem {
   status               String          @default("PENDING") // PENDING | IN_FLIGHT | DONE | FAILED | UNDONE | UNDO_FAILED
   failureCode          String?
   restoredMessageId    String?
+  /// Set only on source AUTOMATION items: why the mail was tidied, and who and
+  /// what it was, because its EmailMessage row is gone. Never a body or snippet.
+  /// They go with the item after 30 days, the provider's own Trash window.
+  reason               String?
+  senderAddress        String?
+  senderName           String?
+  subject              String?
   createdAt            DateTime        @default(now())
   updatedAt            DateTime        @updatedAt
 
   @@index([userId, providerMessageId])
   @@index([userId, restoredMessageId])
   @@index([batchId])
+  @@index([createdAt])
+}
+
+/// Auto-tidy: what one sender's bulk mail is about, and the user's answer to
+/// "auto-delete this sender's mail?" (null until answered).
+model MailTidySender {
+  id          String    @id @default(uuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  address     String // lowercased
+  displayName String?
+  topic       String // mail/auto-tidy-topic.ts TIDY_TOPICS
+  /// The user keeps opening this sender's mail, so even a clear topic is asked about.
+  readByUser  Boolean   @default(false)
+  choice      String? // DELETE | KEEP
+  choiceAt    DateTime?
+  /// The last bulk mail the sweep met, to the day. Its own column: moved mail leaves EmailMessage.
+  lastMailAt  DateTime  @default(now())
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([userId, address])
+  @@index([lastMailAt]) // the retention sweep's range scan
+}
+
+/// No longer written: the shadow step auto-tidy started with. Ids and fixed codes
+/// only. Kept 30 days, then empty; to be dropped once no release has the old code.
+model MailTidyShadow {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  emailId   String
+  rule      String // promotion
+  outcome   String // would_move | no_facts
+  evidence  String[] // list_header | promotions_label | ad_marker
+  /// The mail was read, but only by Klorn's own mark on arrival.
+  autoRead  Boolean
+  createdAt DateTime @default(now())
+
+  @@unique([userId, rule, emailId])
+  @@index([userId, createdAt])
   @@index([createdAt])
 }
 
@@ -1503,20 +1553,20 @@ model StoragePurge {
 }
 
 model AutomationConfig {
-  id                     String   @id @default(uuid())
-  userId                 String   @unique
-  user                   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  meetingAutoJoin        Boolean  @default(true)
-  meetingAutoSummarize   Boolean  @default(true)
-  emailAutoClassify      Boolean  @default(true)
-  reminderAutoCheck      Boolean  @default(true)
-  dailyBriefing          Boolean  @default(true)
+  id                     String    @id @default(uuid())
+  userId                 String    @unique
+  user                   User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  meetingAutoJoin        Boolean   @default(true)
+  meetingAutoSummarize   Boolean   @default(true)
+  emailAutoClassify      Boolean   @default(true)
+  reminderAutoCheck      Boolean   @default(true)
+  dailyBriefing          Boolean   @default(true)
   /// Focus window (aiindigo-derived design, 2026-08-21): during calendar
   /// busy blocks only urgent/meeting/system notifications fire; the rest
   /// arrive as one digest when the block ends.
-  focusWindowEnabled     Boolean  @default(false)
-  briefingTime           String   @default("06:00")
-  timezone               String   @default("Asia/Seoul")
+  focusWindowEnabled     Boolean   @default(false)
+  briefingTime           String    @default("06:00")
+  timezone               String    @default("Asia/Seoul")
   // Daily PUSH interrupt budget for this user (attention engine v3, 1–50).
   // Null = the system default (JUDGE_V3_PUSH_BUDGET, else 5).
   interruptBudget        Int?
@@ -1524,25 +1574,25 @@ model AutomationConfig {
   /// keeps `timezone` synced to it. "MANUAL" = the user pinned `timezone` in
   /// Settings. `timezone` always holds the zone server-side features use.
   timezoneMode           String?
-  downloadAutoOrganize   Boolean  @default(false)
+  downloadAutoOrganize   Boolean   @default(false)
   // OFF by default: a new install is a pure classifying firewall (lanes only),
   // matching the README doctrine ("not a suggestion engine"). The proactive
   // agent loop is opt-in. Existing rows keep their value — this only changes
   // the default for newly-created configs.
-  autonomousAgent        Boolean  @default(false)
-  agentMode              String   @default("SUGGEST") // "SHADOW" | "SUGGEST" | "AUTO"
-  agentIntervalMin       Int      @default(5)
-  alwaysAllowedTools     String[] @default([]) // MEDIUM-risk tools the user has pre-approved for AUTO mode
+  autonomousAgent        Boolean   @default(false)
+  agentMode              String    @default("SUGGEST") // "SHADOW" | "SUGGEST" | "AUTO"
+  agentIntervalMin       Int       @default(5)
+  alwaysAllowedTools     String[]  @default([]) // MEDIUM-risk tools the user has pre-approved for AUTO mode
   // Register Klorn writes replies in. "MATCH_ME" (default) keeps the previous
   // behaviour: infer it from the learned voice profile only. An explicit value
   // outranks that inference — see learning/reply-tone.ts. Applies to every
   // reply surface (all three /reply-options keys and AUTO rule replies); the
   // accept/decline/info axis is unchanged.
-  replyTone              String   @default("MATCH_ME") // "MATCH_ME" | "FORMAL" | "FRIENDLY" | "CASUAL"
+  replyTone              String    @default("MATCH_ME") // "MATCH_ME" | "FORMAL" | "FRIENDLY" | "CASUAL"
   // Ontology v2 account mode: BASIC = notify important+meetings, human answers
   // (autoEligible items get a one-click suggested reply); AUTO = Klorn answers
   // autoEligible items unattended (gated by AUTO_MODE_SEND_ENABLED).
-  attentionMode          String   @default("BASIC") // "BASIC" | "AUTO"
+  attentionMode          String    @default("BASIC") // "BASIC" | "AUTO"
   // auto 모드 답장 지침. null = the founder-authored default applies (editable
   // in settings; see reply guideline UX in docs/design/tier-ontology-v2.md).
   autoReplyGuideline     String?
@@ -1551,32 +1601,42 @@ model AutomationConfig {
   // no browser or Mac to read a locale from — the clients' own language
   // settings only ever governed their own UI chrome. NOT the reply language:
   // a reply follows the mail it answers (mail/email-reply.ts).
-  notificationLanguage   String   @default("en") // "en" | "ko" | "zh" (shipped-languages.ts)
+  notificationLanguage   String    @default("en") // "en" | "ko" | "zh" (shipped-languages.ts)
   // Gmail read-state opt-in: when true, Eve marks the original email as read
   // after AUTO-replying to it. Default off so Gmail's "unread" remains a user signal.
-  autoMarkReadEnabled    Boolean  @default(false)
+  autoMarkReadEnabled    Boolean   @default(false)
   // Notification preferences — granular opt-out by category
-  notifyEmailUrgent      Boolean  @default(true) // urgent email alerts
-  notifyMeeting          Boolean  @default(true) // meeting reminders
-  notifyTaskDue          Boolean  @default(true) // task due soon/overdue
-  notifyAgentProposal    Boolean  @default(true) // autonomous agent proposals
-  notifyDailyBriefing    Boolean  @default(true) // daily briefing notification
-  notifyEmailCandidate   Boolean  @default(true) // candidate/profile attachment intake alerts
+  notifyEmailUrgent      Boolean   @default(true) // urgent email alerts
+  notifyMeeting          Boolean   @default(true) // meeting reminders
+  notifyTaskDue          Boolean   @default(true) // task due soon/overdue
+  notifyAgentProposal    Boolean   @default(true) // autonomous agent proposals
+  notifyDailyBriefing    Boolean   @default(true) // daily briefing notification
+  notifyEmailCandidate   Boolean   @default(true) // candidate/profile attachment intake alerts
   quietHoursStart        String? // "22:00" — suppress push during this window
   quietHoursEnd          String? // "08:00"
   // Phone escalation v0 opt-in. Default false: a phone call is the most
   // intrusive delivery channel Klorn has — nobody gets dialed without
   // explicitly flipping this on (and PHONE_ESCALATION_ENABLED=true globally).
-  phoneEscalationEnabled Boolean  @default(false)
+  phoneEscalationEnabled Boolean   @default(false)
   // Per-user opt-in for rule-based proactive actions (reminders/notifications
   // only — no floor actions, no LLM cost). Complements the global
   // PROACTIVE_ACTIONS_ENABLED env flag; the scheduler runs proactive actions
   // when EITHER is on. Default off so a new install stays classify-only. The
   // settings UI toggle + scheduler already referenced this field before the
   // column existed, so a PATCH carrying it used to 500.
-  proactiveActions       Boolean  @default(false)
-  createdAt              DateTime @default(now())
-  updatedAt              DateTime @updatedAt
+  proactiveActions       Boolean   @default(false)
+  // Mail auto-tidy (docs/superpowers/plans/2026-12-24-mail-auto-tidy.md): move
+  // pure promotions / used verification-code mail to Trash. Off by default, and
+  // read only while MAIL_AUTO_TIDY_ENABLED is open to the user.
+  autoTidyPromotions     Boolean   @default(false)
+  autoTidyCodes          Boolean   @default(false)
+  /// When the user turned each switch on: mail that arrived before is never moved.
+  autoTidyPromotionsAt   DateTime?
+  autoTidyCodesAt        DateTime?
+  /// Three restores in a day turned both off; null once the user turns one on again.
+  autoTidyStoppedAt      DateTime?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
 }
 
 model AgentLog {
@@ -2065,7 +2125,16 @@ model EmailMessage {
   // for IMAP rows not re-touched since the column was added. No index: it is read
   // from the row the caller already holds, never queried by.
   messageIdHeader              String?
+  /// True when an IMAP mail came with a List-Unsubscribe header. Evidence for
+  /// auto-tidy only (mail/auto-tidy-rule.ts): the judge and every unsubscribe
+  /// action read the listUnsubscribe columns above, never this. NULL = not read
+  /// (Gmail and Klorn rows, Outlook, mail synced before the column).
+  hasListHeader                Boolean?
   isRead                       Boolean           @default(false)
+  /// When Klorn itself marked this promotion read on arrival (email-firewall.ts
+  /// markPromotionalEmailRead). Null with isRead = read by the user, as far as
+  /// Klorn knows. Stamped only while MAIL_AUTO_TIDY_ENABLED is open to the user.
+  autoReadAt                   DateTime?
   isStarred                    Boolean           @default(false)
   priority                     EmailPriority     @default(NORMAL)
   category                     String? // AI classification: billing, meeting, engineering, conversation, automated, other

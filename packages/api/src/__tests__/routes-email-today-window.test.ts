@@ -92,11 +92,14 @@ interface RawCall {
   values: unknown[];
 }
 
+/** The lane page's own statements; today-ended-mail.ts reads the facts apart from them. */
 function rawCalls(): RawCall[] {
-  return queryRaw.mock.calls.map(([sql]) => {
-    const { strings, values } = sql as { strings: string[]; values: unknown[] };
-    return { text: strings.join("?").replace(/\s+/g, " "), values };
-  });
+  return queryRaw.mock.calls
+    .map(([sql]) => {
+      const { strings, values } = sql as { strings: string[]; values: unknown[] };
+      return { text: strings.join("?").replace(/\s+/g, " "), values };
+    })
+    .filter(({ text }) => !text.includes(`JOIN "AttentionFacts"`));
 }
 
 /**
@@ -198,6 +201,40 @@ describe("GET /api/email?window=today", () => {
       `(a."status" = 'RESOLVED' AND starts_with(a."resolvedReason", ?)) IS NOT TRUE`,
     );
     expect(page.values).toContain("aging:");
+    await app.close();
+  });
+
+  it.each([
+    "tier=QUEUE&threads=1",
+    "tier=PUSH&threads=1",
+    "tier=QUEUE",
+    "tier=PUSH",
+  ])("leaves out a promotion that is over, on Today only (%s)", async (query) => {
+    const facts = {
+      kind: "promotion",
+      addressedTo: "bulk",
+      transaction: null,
+      risk: [],
+      asks: [{ kind: "decide", object: "sale", due: "2026-10-22T00:00:00Z", evidence: "ends" }],
+    };
+    queryRaw.mockImplementation(async (sql: unknown) =>
+      (sql as { strings: string[] }).strings.join("?").includes(`JOIN "AttentionFacts"`)
+        ? [{ id: "ended-1", receivedAt: new Date("2026-10-21T00:00:00Z"), facts }]
+        : [],
+    );
+    const app = await buildApp();
+    const read = async (suffix: string) => {
+      queryRaw.mockClear();
+      const url = `/api/email?${query}${suffix}`;
+      expect((await app.inject({ method: "GET", url, headers: auth() })).statusCode).toBe(200);
+      expect(rawCalls().length).toBeGreaterThan(0);
+      return rawCalls();
+    };
+    for (const call of await read("&window=today")) {
+      expect(call.text).toContain(`AND e."id" <> ALL(?::text[])`);
+      expect(call.values).toContainEqual(["ended-1"]);
+    }
+    for (const call of await read("")) expect(call.text).not.toContain("<> ALL(");
     await app.close();
   });
 

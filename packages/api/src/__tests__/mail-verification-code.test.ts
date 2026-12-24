@@ -34,6 +34,7 @@ const mocks = vi.hoisted(() => ({
   readRecentMail: vi.fn(),
   readAccounts: vi.fn(),
   checkGate: vi.fn(),
+  markBell: vi.fn(),
 }));
 
 vi.mock("../mail/email.js", () => ({
@@ -70,6 +71,7 @@ vi.mock("../db.js", () => {
   const prisma = {
     emailMessage: { findFirst: mocks.readMail, findMany: mocks.readRecentMail },
     linkedInboxAccount: { findMany: mocks.readAccounts },
+    notification: { updateMany: mocks.markBell },
     user: { findUnique: vi.fn(async () => ({ id: "user-1", plan: "FREE", role: "USER" })) },
     device: {
       findUnique: vi.fn(async () => ({ id: "device-1" })),
@@ -79,7 +81,7 @@ vi.mock("../db.js", () => {
   return { prisma, db: prisma };
 });
 
-describe("Gmail verification code copy", () => {
+describe("verification code copy", () => {
   it("recognizes an English verification subject and extracts an explicitly labeled code", () => {
     const subject = "Your account verification code";
     expect(isVerificationSubject(subject)).toBe(true);
@@ -182,6 +184,7 @@ describe("authenticated desktop code routes", () => {
     vi.resetAllMocks();
     mocks.checkGate.mockResolvedValue({ allowed: true });
     mocks.readAccounts.mockResolvedValue([]);
+    mocks.markBell.mockResolvedValue({ count: 1 });
     const row = message(new Date());
     mocks.readMail.mockImplementation(async (query: MailQuery) => matchingMail(query, row));
     mocks.readRecentMail.mockImplementation(async (query: MailQuery) =>
@@ -218,39 +221,46 @@ describe("authenticated desktop code routes", () => {
   it("returns the code only on the authenticated copy request and forbids caching", async () => {
     const response = await app.inject({ method: "POST", url: codeURL, headers });
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ code: fixtureCode });
+    expect(response.json()).toEqual({ code: fixtureCode, expiresAt: expect.any(String) });
+    expect(mocks.markBell).toHaveBeenCalledTimes(1);
     expect(response.headers["cache-control"]).toContain("no-store");
     expect(mocks.readMail).toHaveBeenCalledWith(
       expect.objectContaining({ where: expect.objectContaining({ id, userId }) }),
     );
   });
 
-  it("does not reveal an expired code", async () => {
-    const old = message(new Date(Date.now() - 181_000));
+  it("still answers nine minutes after the mail arrived", async () => {
+    const recent = message(new Date(Date.now() - 9 * 60_000));
+    mocks.readMail.mockImplementation(async (query: MailQuery) => matchingMail(query, recent));
+    const response = await app.inject({ method: "POST", url: codeURL, headers });
+    expect(response.json().code).toBe(fixtureCode);
+  });
+
+  it("does not reveal a code older than ten minutes", async () => {
+    const old = message(new Date(Date.now() - 601_000));
     mocks.readMail.mockImplementation(async (query: MailQuery) => matchingMail(query, old));
     const response = await app.inject({ method: "POST", url: codeURL, headers });
     expect(response.statusCode).toBe(404);
     expect(response.body).not.toContain(fixtureCode);
   });
 
-  it("only accepts an inbox message from a Gmail account owned by the caller", async () => {
-    const linked = { ...message(new Date()), linkedInboxAccountId: "linked-gmail-1" };
+  it.each([
+    "linked-gmail-1",
+    "outlook-1",
+    "imap-1",
+  ])("reads an inbox message of any of the caller's mailboxes (%s), never spam or trash", async (linkedInboxAccountId) => {
+    const linked = { ...message(new Date()), linkedInboxAccountId };
     mocks.readMail.mockImplementation(async (query: MailQuery) => matchingMail(query, linked));
-    const noLinkedGmail = await app.inject({ method: "POST", url: codeURL, headers });
-    expect(noLinkedGmail.statusCode).toBe(404);
-    expect(mocks.readAccounts).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ userId, provider: "GOOGLE" }) }),
-    );
-
-    mocks.readAccounts.mockResolvedValue([{ id: "linked-gmail-1" }]);
     const allowed = await app.inject({ method: "POST", url: codeURL, headers });
-    expect(allowed.json()).toEqual({ code: fixtureCode });
+    expect(allowed.json().code).toBe(fixtureCode);
 
-    const spam = { ...linked, labels: [...linked.labels, "SPAM"] };
-    mocks.readMail.mockImplementation(async (query: MailQuery) => matchingMail(query, spam));
-    const blocked = await app.inject({ method: "POST", url: codeURL, headers });
-    expect(blocked.statusCode).toBe(404);
-    expect(blocked.body).not.toContain(fixtureCode);
+    for (const label of ["SPAM", "TRASH"]) {
+      const gone = { ...linked, labels: [...linked.labels, label] };
+      mocks.readMail.mockImplementation(async (query: MailQuery) => matchingMail(query, gone));
+      const blocked = await app.inject({ method: "POST", url: codeURL, headers });
+      expect(blocked.statusCode).toBe(404);
+      expect(blocked.body).not.toContain(fixtureCode);
+    }
   });
 
   it("does not reveal an unauthenticated or foreign message", async () => {

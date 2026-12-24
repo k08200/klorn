@@ -376,7 +376,9 @@ export function mockMailRoute(ctx: MailMockContext): Response | null {
     const row = find(id);
     if (!row) {
       if (["lane-counts", "inboxes", "sync"].includes(id)) return null;
-      return json(404, { error: "Email not found" });
+      // GET /:id answers a missing mail with 200 (packages/api routes/email.ts).
+      const status = rest === "" && method === "GET" ? 200 : 404;
+      return json(status, { error: "Email not found" });
     }
     if (rest === "" && method === "GET") {
       const detail = mockMailDetail(now, row);

@@ -337,6 +337,8 @@ try {
     "MAIL_CLEANUP_ENABLED",
     "MAIL_SPAM_ACTIONS_ENABLED",
     "SENDER_BLOCK_ENABLED",
+    "MAIL_AUTO_TIDY_ENABLED",
+    "CODE_MAIL_RING_ENABLED",
     "BULK_UNSUBSCRIBE_ENABLED",
     "LIST_UNSUBSCRIBE_ALL_PROVIDERS",
     "SLACK_ENABLED",
@@ -641,6 +643,13 @@ try {
       .then(({ startEgressMeter }) => startEgressMeter())
       .catch((err) => {
         logDbFailure("[STARTUP] egress meter failed to start", err);
+      });
+
+    // This process's own memory every ten minutes (the free host has no graph).
+    import("./ops/memory-log.js")
+      .then(({ startMemoryLog }) => startMemoryLog())
+      .catch((err) => {
+        logDbFailure("[STARTUP] memory log failed to start", err);
       });
   }, bootDelayMs);
 

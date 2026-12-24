@@ -238,7 +238,7 @@ export const TIER_REASONS: Record<string, string> = {
   "email-otjang-1": "광고 메일이에요. 기록만 하고 보이지 않게 해요.",
 };
 
-const PUSH_HTML =
+export const PUSH_HTML =
   '<div style="font-size:16px;line-height:1.65"><p>지수님,</p>' +
   "<p>어제 말씀하신 <b>3조</b>와 <b>7조</b> 수정 반영했습니다. 오늘 18시까지 서명해 주시면 다음 주 월요일부터 진행 가능합니다.</p>" +
   '<p>수정본은 첨부했고, 변경 이력은 <a href="https://docs.hanbitpartners.example/contract/v3">여기</a>에서도 보실 수 있어요.</p>' +

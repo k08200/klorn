@@ -55,8 +55,9 @@ emulated with Chromium's display-feature override, so the real Viewport
 Segments API is exercised. Mock builds accept `?insets=top,right,bottom,left`
 to fake safe areas, `?scenario=` to pick a fixture set
 (`src/api/mock/transport.ts`; `sendReceipts` = the server's send receipts on),
-`?iap=ios|android` to fake a store offer on Plans (`src/platform/iap.ts`) and
-`?signup=closed` for invite-only sign-up. `@playwright/test` is pinned to the Chromium
+`?iap=ios|android` to fake a store offer on Plans (`src/platform/iap.ts`),
+`?signup=closed` for invite-only sign-up, `?content=en` for English sample mail
+(store screenshots only). `@playwright/test` is pinned to the Chromium
 revision preinstalled in our images — never run `playwright install` there.
 
 Every screenshot goes through `snap()` (`e2e/helpers.ts`), which waits on a
@@ -203,7 +204,7 @@ tab → background the app.
 | `GET /api/drive/google/accounts` · `POST /link` · `DELETE /accounts/:id` | routes/google-drive-link.ts | Google Drive source and account rows |
 | `GET /api/email?filter=attachments` · `GET /api/email/:id` | routes/email.ts | the "Mail attachments" source |
 | `POST /api/auth/google/{start,link-inbox,link-calendar}` · `POST /api/auth/outlook/link-inbox` (`?appScheme=ai.klorn.app`) · `POST /api/auth/link/complete` | routes/auth.ts, outlook-auth.ts, link-complete.ts | add Gmail / Outlook / calendar / Drive in the system browser, finished by the `link-complete` deep link |
-| `GET /api/{naver,icloud,generic}-imap/status` · `POST /connect` · `POST /disconnect` | routes/imap-connect.ts | Naver / iCloud / other IMAP (beta; 404 → hidden) |
+| `GET /api/{naver,icloud,generic}-imap/status` · `POST /connect` · `POST /disconnect` | routes/imap-connect.ts | Naver / iCloud / other IMAP (404 → hidden) |
 | `DELETE /api/auth/google` · `/google/linked-inboxes/:id` · `/outlook/linked-inboxes/:id` · `…/linked-calendars[/:id]` | routes/auth.ts, outlook-*.ts, caldav-calendar.ts | disconnect (behind a confirmation) |
 | `GET` / `PATCH /api/automations` | routes/automations.ts | notification toggles, quiet hours, notification language |
 | `DELETE /api/auth/account` | routes/auth.ts | account deletion (typed address; App Store 5.1.1(v)) |
@@ -275,8 +276,8 @@ tab → background the app.
   by name and content (drive: server `q`, which matches summaries while D4 is
   on; attachments: client-side), open = system browser (Google page, Klorn
   signed download link) or the mail. Upload: `<input type=file>` → Klorn Drive.
-- Accounts: Outlook, Naver and iCloud are marked beta; the device calendar row
-  explains it is coming and asks for no permission.
+- Accounts: only Outlook is marked beta; the device calendar row
+  is hidden until the feature exists (`VITE_DEVICE_CALENDAR=1` shows it).
 
 ### Push payload (what the server sends)
 

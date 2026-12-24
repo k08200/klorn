@@ -1,5 +1,6 @@
 /**
- * Read/star/bulk-read routes write the local row whatever the provider said —
+ * Read/star/bulk-read routes write the local row whatever Gmail said (an IMAP
+ * mailbox that refuses the change is a failure instead, last block) —
  * an accepted local/remote divergence (docs/providers/unified-platform-plan.md,
  * step B1). The responses stay exactly as they were; what this pins is that a
  * provider `{ error }` is no longer discarded silently: it is logged, with the
@@ -23,6 +24,8 @@ const actions = vi.hoisted(() => ({
   toggleRead: vi.fn(),
   toggleStar: vi.fn(),
 }));
+
+const mailbox = vi.hoisted(() => ({ provider: "GOOGLE" }));
 
 vi.mock("../db.js", () => {
   const prisma = {
@@ -54,7 +57,7 @@ vi.mock("../db.js", () => {
   return { prisma, db: prisma };
 });
 vi.mock("../mail/providers/dispatch.js", () => ({
-  mailActionsFor: vi.fn(async () => actions),
+  mailActionsFor: vi.fn(async () => ({ ...actions, provider: mailbox.provider })),
 }));
 vi.mock("../mail/email-sync.js", () => ({ syncEmailByGmailId: vi.fn() }));
 vi.mock("../analytics.js", () => ({ recordEvent: vi.fn() }));
@@ -95,6 +98,7 @@ function warned(): string {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mailbox.provider = "GOOGLE";
   db.emailFindFirst.mockResolvedValue(ROW);
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });
@@ -202,5 +206,54 @@ describe("POST /api/email/bulk (mark-read)", () => {
       payload: { ids: ["r1", "r2", "r3"], action: "mark-unread" },
     });
     expect(warned()).toBe("");
+  });
+});
+
+describe("an IMAP mailbox that did not take the change", () => {
+  beforeEach(() => {
+    mailbox.provider = "NAVER";
+  });
+
+  it.each([
+    ["read", "toggleRead"],
+    ["star", "toggleStar"],
+  ] as const)("%s: answers 502 with the reason and leaves the row alone", async (path, method) => {
+    actions[method].mockResolvedValue({ error: PROVIDER_ERROR });
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "PATCH",
+      url: `/api/email/row-42/${path}`,
+      headers,
+      payload: {},
+    });
+    expect(res.statusCode).toBe(502);
+    expect(res.json()).toEqual({ error: PROVIDER_ERROR });
+    expect(db.emailUpdate).not.toHaveBeenCalled();
+  });
+
+  it("bulk: names the refused mail and marks only the others", async () => {
+    db.emailFindMany.mockResolvedValue([
+      { ...ROW, id: "r1" },
+      { ...ROW, id: "r2" },
+    ]);
+    actions.toggleRead
+      .mockResolvedValueOnce({ success: true })
+      .mockResolvedValueOnce({ error: PROVIDER_ERROR });
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/email/bulk",
+      headers,
+      payload: { ids: ["r1", "r2"], action: "mark-read" },
+    });
+    expect(res.json()).toEqual({
+      success: false,
+      updatedCount: 1,
+      failed: [{ id: "r2", error: PROVIDER_ERROR }],
+    });
+    expect(db.emailUpdateMany).toHaveBeenCalledWith({
+      where: { userId: "user-1", id: { in: ["r1"] } },
+      data: { isRead: true },
+    });
   });
 });

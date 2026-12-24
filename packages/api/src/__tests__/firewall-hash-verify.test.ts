@@ -82,6 +82,8 @@ vi.mock("../judge/email-firewall.js", () => ({
 
 vi.mock("../db.js", () => ({
   prisma: {
+    // today-ended-mail.ts: no facts stored here.
+    $queryRaw: vi.fn(async () => []),
     attentionItem: {
       findMany: vi.fn(async () => [attentionRow]),
       updateMany: attentionUpdateMany,

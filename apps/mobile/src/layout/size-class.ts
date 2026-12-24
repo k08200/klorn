@@ -33,6 +33,8 @@ export interface Segment {
 export const COMPACT_MAX = 600;
 export const MEDIUM_MAX = 840;
 export const SIDEBAR_MIN = 1024;
+/** A phone on its side is at most this tall. */
+export const SHORT_MAX = 480;
 export const RAIL_WIDTH = 76;
 export const SIDEBAR_WIDTH = 248;
 
@@ -155,7 +157,8 @@ export function planLayout(input: {
         listWidth: sidebar
           ? Math.round(clamp((width - navWidth) * 0.36, 340, 400))
           : Math.round(clamp(width / 2 - navWidth, 300, 366)),
-        assistantFab: true,
+        // Not on a phone on its side: the button would cover the list, and the rail has it.
+        assistantFab: height > SHORT_MAX,
       };
     }
   }

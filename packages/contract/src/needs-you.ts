@@ -1,3 +1,5 @@
+import type { LiveTier } from "./firewall.js";
+
 /**
  * `GET /api/today/needs-you` (shell-ia.md §4.2, §8.2; behind SHELL_V3).
  *
@@ -58,6 +60,10 @@ export interface NeedsYouItem {
   href: string;
   /** ISO time the rank used: the deadline for a reply deadline, else when the item arrived. Null when unknown. */
   at: string | null;
+  /** The sender's From value, on mail rows only; the People home groups by it. Absent on an older API. */
+  from?: string;
+  /** The mail's lane, on mail rows whose lane was read. Absent on an older API. */
+  tier?: LiveTier;
   /** True only for a reply deadline already past. */
   overdue: boolean;
 }

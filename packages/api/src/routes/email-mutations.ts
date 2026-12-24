@@ -12,16 +12,22 @@ import type { FastifyInstance } from "fastify";
 import { recordEvent } from "../analytics.js";
 import { getUserId, requireAuth } from "../auth.js";
 import { requireEntitled } from "../billing/entitlement-guard.js";
-import { composeV2OpenTo } from "../config.js";
+import { composeV2OpenTo, peopleHomeOpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import { sendEmailPayloadHash } from "../judge/attention-floor.js";
 import { noteEmailOutcome } from "../judge/user-outcome.js";
 import { digestAttachments, normalizeAttachmentMime } from "../mail/attachment-digest.js";
 import { closeLeftInboxAttention, removeLeftInboxRow } from "../mail/left-inbox.js";
-import { type AnsweredEmail, sendComposedMessage, sendNewMessage } from "../mail/manual-send.js";
+import {
+  type AnsweredEmail,
+  type FollowedMessage,
+  loadFollowedMessage,
+  sendComposedMessage,
+  sendNewMessage,
+} from "../mail/manual-send.js";
 import { checkExtraRecipients } from "../mail/outbound-message.js";
 import { mailActionsFor } from "../mail/providers/dispatch.js";
-import { isImapFamily } from "../mail/providers/error-semantics.js";
+import { imapRefusal, isImapFamily } from "../mail/providers/error-semantics.js";
 import { logProviderSoftFailure } from "../mail/providers/log-soft-failure.js";
 import type { MailAttachment } from "../mail/providers/types.js";
 import { holdSend, sendDelayFor } from "../mail/send-queue.js";
@@ -171,6 +177,8 @@ async function resolveSendInbox(userId: string, value: unknown): Promise<SendInb
 
 /** Longest mail id accepted (EmailMessage ids are UUIDs; the cap only bounds input). */
 const MAX_EMAIL_ID_LENGTH = 128;
+/** Provider message ids are longer (Outlook, "naver-imap:…"). */
+const MAX_SENT_ID_LENGTH = 512;
 
 type AnsweredEmailLookup =
   | { kind: "none" }
@@ -304,24 +312,36 @@ export async function registerEmailMutationsRoutes(app: FastifyInstance) {
     },
     async (request, reply) => {
       const uid = getUserId(request);
-      const { to, subject, body, linkedInboxAccountId, inReplyToEmailId, cc, bcc } =
-        request.body as {
-          to: string;
-          subject: string;
-          body: string;
-          // Optional (COMPOSE_V2): extra recipients, each one address. Absent or
-          // empty = the one-recipient send this route always was.
-          cc?: unknown;
-          bcc?: unknown;
-          // Optional: the LinkedInboxAccount to send from (multi-inbox rule —
-          // every mail action threads the account id end to end). "primary" = the
-          // primary inbox. Absent / null = the primary inbox, as before — or, on a
-          // reply (inReplyToEmailId), the inbox the answered mail arrived in.
-          linkedInboxAccountId?: unknown;
-          // Optional: the caller's own EmailMessage this message answers (the web
-          // AI-draft reply). Absent / null = a new message, as before.
-          inReplyToEmailId?: unknown;
-        };
+      const {
+        to,
+        subject,
+        body,
+        linkedInboxAccountId,
+        inReplyToEmailId,
+        followUpGmailId,
+        cc,
+        bcc,
+      } = request.body as {
+        to: string;
+        subject: string;
+        body: string;
+        // Optional (COMPOSE_V2): extra recipients, each one address. Absent or
+        // empty = the one-recipient send this route always was.
+        cc?: unknown;
+        bcc?: unknown;
+        // Optional: the LinkedInboxAccount to send from (multi-inbox rule —
+        // every mail action threads the account id end to end). "primary" = the
+        // primary inbox. Absent / null = the primary inbox, as before — or, on a
+        // reply (inReplyToEmailId), the inbox the answered mail arrived in.
+        linkedInboxAccountId?: unknown;
+        // Optional: the caller's own EmailMessage this message answers (the web
+        // AI-draft reply). Absent / null = a new message, as before.
+        inReplyToEmailId?: unknown;
+        // Optional (PEOPLE_HOME): the caller's own sent mail this one follows
+        // up, by provider id, so a reminder stays in the same conversation.
+        // Ignored while the flag is closed, as any unknown field.
+        followUpGmailId?: unknown;
+      };
 
       if (!to || !subject || !body) {
         return reply.code(400).send({ error: "Missing required fields: to, subject, body" });
@@ -337,6 +357,19 @@ export async function registerEmailMutationsRoutes(app: FastifyInstance) {
         return reply.code(404).send({ error: "Email not found" });
       }
       const original = answered.kind === "found" ? answered.email : null;
+      let followUp: FollowedMessage | null = null;
+      if (followUpGmailId !== undefined && followUpGmailId !== null && peopleHomeOpenTo(uid)) {
+        if (
+          typeof followUpGmailId !== "string" ||
+          !followUpGmailId ||
+          followUpGmailId.length > MAX_SENT_ID_LENGTH ||
+          original
+        ) {
+          return reply.code(400).send({ error: "followUpGmailId is not valid here." });
+        }
+        followUp = await loadFollowedMessage(uid, followUpGmailId);
+        if (!followUp) return reply.code(404).send({ error: "Email not found" });
+      }
 
       // The caller's named account, or on a reply that names none, the answered
       // mail's own inbox (sendAccountValue) — checked as the caller's either way.
@@ -366,6 +399,7 @@ export async function registerEmailMutationsRoutes(app: FastifyInstance) {
             subject,
             body,
             originalEmailId: original?.id ?? null,
+            ...(followUp ? { followUpGmailId: followUp.gmailId } : {}),
             ...(extra.cc.length > 0 ? { cc: extra.cc } : {}),
             ...(extra.bcc.length > 0 ? { bcc: extra.bcc } : {}),
           },
@@ -383,6 +417,7 @@ export async function registerEmailMutationsRoutes(app: FastifyInstance) {
         bcc: extra.bcc,
         linkedId,
         original,
+        followUp,
       });
       switch (outcome.kind) {
         case "receipt_unavailable":
@@ -608,12 +643,13 @@ export async function registerEmailMutationsRoutes(app: FastifyInstance) {
     });
     if (!email) return reply.code(404).send({ error: "Email not found" });
 
-    // Sync to the provider first, then update DB. An unsupported result (IMAP
-    // providers have no read surface yet) is a silent local-only update — the
-    // same divergence-tolerated contract as a failed Gmail sync. The provider
-    // lookup itself lives inside the same guarded chain: even a DB blip there
-    // must degrade to the local write below, never a 500.
-    await mailActionsFor(uid, email.linkedInboxAccountId)
+    // Sync to the provider first, then update DB. An IMAP mailbox that did not
+    // take the change is a failure (imapRefusal): the row stays as the mailbox has
+    // it. An unsupported result is a silent local-only update, the same
+    // divergence-tolerated contract as a failed Gmail sync. The provider lookup
+    // lives inside the same guarded chain: even a DB blip there must degrade to
+    // the local write below, never a 500.
+    const refused = await mailActionsFor(uid, email.linkedInboxAccountId)
       .then(async (actions) => {
         const result = await actions.toggleRead(
           uid,
@@ -622,6 +658,7 @@ export async function registerEmailMutationsRoutes(app: FastifyInstance) {
           email.linkedInboxAccountId,
         );
         logProviderSoftFailure("EMAIL", email.id, result);
+        return imapRefusal(actions.provider, result);
       })
       .catch((err) => {
         // Provider sync failed — still update local DB, but surface the divergence
@@ -631,7 +668,9 @@ export async function registerEmailMutationsRoutes(app: FastifyInstance) {
           tags: { scope: "email.read-sync" },
           extra: { userId: uid },
         });
+        return null;
       });
+    if (refused) return reply.code(502).send({ error: refused });
     await prisma.emailMessage.update({
       where: { id: email.id },
       data: { isRead: readVal },
@@ -657,7 +696,7 @@ export async function registerEmailMutationsRoutes(app: FastifyInstance) {
     });
     if (!email) return reply.code(404).send({ error: "Email not found" });
 
-    await mailActionsFor(uid, email.linkedInboxAccountId)
+    const refused = await mailActionsFor(uid, email.linkedInboxAccountId)
       .then(async (actions) => {
         const result = await actions.toggleStar(
           uid,
@@ -666,6 +705,7 @@ export async function registerEmailMutationsRoutes(app: FastifyInstance) {
           email.linkedInboxAccountId,
         );
         logProviderSoftFailure("EMAIL", email.id, result);
+        return imapRefusal(actions.provider, result);
       })
       .catch((err) => {
         logDbFailure("[EMAIL] toggleStar failed", err, { ids: { emailId: email.id } });
@@ -673,7 +713,9 @@ export async function registerEmailMutationsRoutes(app: FastifyInstance) {
           tags: { scope: "email.star-sync" },
           extra: { userId: uid },
         });
+        return null;
       });
+    if (refused) return reply.code(502).send({ error: refused });
     await prisma.emailMessage.update({
       where: { id: email.id },
       data: { isStarred: starVal },

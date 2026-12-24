@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "../lib/auth";
 import { useT } from "../lib/i18n";
 import { useMediaQuery } from "../lib/use-media-query";
@@ -18,14 +18,19 @@ const PHONE_QUERY = "(width < 37.5rem)";
  * while the phone shell shows, so a wider window does not run a third copy of
  * its socket and polling next to the rail's and the sidebar's. The avatar
  * opens the account sheet the bottom tab bar used to own.
+ *
+ * `parked`: the full-screen mail reader hides the header. The bell keeps
+ * running there, but nothing it or the avatar opened stays on screen.
  */
 export default function PhoneHeaderActions({
   centerV3 = false,
   needsYouCount = null,
+  parked = false,
 }: {
   /** SHELL_V3: the bell opens For you / Activity and badges needsYouCount. */
   centerV3?: boolean;
   needsYouCount?: number | null;
+  parked?: boolean;
 } = {}) {
   const pathname = usePathname();
   const { t } = useT();
@@ -33,6 +38,9 @@ export default function PhoneHeaderActions({
   const phone = useMediaQuery(PHONE_QUERY);
   const [accountOpen, setAccountOpen] = useState(false);
   const closeAccount = useCallback(() => setAccountOpen(false), []);
+  useEffect(() => {
+    if (parked) setAccountOpen(false);
+  }, [parked]);
   const initials = userInitials(user);
   const accountActive =
     accountOpen || ACCOUNT_ROUTES.some((r) => pathname === r || pathname.startsWith(`${r}/`));
@@ -45,6 +53,7 @@ export default function PhoneHeaderActions({
           touch
           centerV3={centerV3}
           needsYouCount={needsYouCount}
+          parked={parked}
         />
       )}
       <button

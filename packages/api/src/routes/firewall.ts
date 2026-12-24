@@ -64,6 +64,7 @@ import {
 import { gmailCategoryOf, rowSignalFor } from "../judge/row-signals.js";
 import { resolveTierReason } from "../judge/tier-reason-strings.js";
 import { manualOverrideReason, type Tier, toLiveTier } from "../judge/tiers.js";
+import { endedMailIds } from "../judge/today-ended-mail.js";
 import {
   isInTodayPushWindow,
   TODAY_PUSH_WINDOW_HOURS,
@@ -928,12 +929,14 @@ export async function firewallRoutes(app: FastifyInstance) {
       // item's createdAt (no mail behind it).
       const windowTimeOf = (row: (typeof items)[number]): Date | string =>
         emailById.get(row.sourceId)?.receivedAt ?? row.createdAt;
+      const endedMail = new Set(await endedMailIds(userId, todayPushCutoff(now), now));
       const pushThreadInWindow = new Set<string>();
       for (const row of scopedItems) {
         const key = row.source === "EMAIL" ? threadKeyOf(row) : null;
         if (
           key &&
           toLiveTier(row.tier) === "PUSH" &&
+          !endedMail.has(row.sourceId) &&
           isInTodayPushWindow(windowTimeOf(row), row.createdAt, now)
         ) {
           pushThreadInWindow.add(key);
@@ -942,6 +945,7 @@ export async function firewallRoutes(app: FastifyInstance) {
       const inTodayPushWindow = (row: (typeof items)[number], item: FirewallItem): boolean => {
         const key = row.source === "EMAIL" ? threadKeyOf(row) : null;
         if (key) return pushThreadInWindow.has(key);
+        if (row.source === "EMAIL" && endedMail.has(row.sourceId)) return false;
         return isInTodayPushWindow(item.email?.receivedAt, row.createdAt, now);
       };
       const rowById = new Map(dedupedItems.map((row) => [row.id, row]));

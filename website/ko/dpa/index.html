@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>데이터 처리와 하위 처리자 — Klorn</title>
-<meta name="description" content="DPA를 받는 방법, 그리고 호스팅 서비스에서 데이터에 닿을 수 있는 하위 처리자 전체 목록 — Google, Render, Cloudflare, Anthropic, Paddle, Apple.">
+<meta name="description" content="DPA를 받는 방법, 그리고 호스팅 서비스에서 데이터에 닿을 수 있는 하위 처리자 전체 목록 — Google, Oracle, Render, Cloudflare, Anthropic, Paddle, Apple.">
 <meta property="og:title" content="데이터 처리와 하위 처리자 — Klorn">
-<meta property="og:description" content="DPA를 받는 방법, 그리고 호스팅 서비스에서 데이터에 닿을 수 있는 하위 처리자 전체 목록 — Google, Render, Cloudflare, Anthropic, Paddle, Apple.">
+<meta property="og:description" content="DPA를 받는 방법, 그리고 호스팅 서비스에서 데이터에 닿을 수 있는 하위 처리자 전체 목록 — Google, Oracle, Render, Cloudflare, Anthropic, Paddle, Apple.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://klorn.ai/ko/dpa/">
 <meta property="og:locale" content="ko_KR">
@@ -15,7 +15,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="데이터 처리와 하위 처리자 — Klorn">
-<meta name="twitter:description" content="DPA를 받는 방법, 그리고 호스팅 서비스에서 데이터에 닿을 수 있는 하위 처리자 전체 목록 — Google, Render, Cloudflare, Anthropic, Paddle, Apple.">
+<meta name="twitter:description" content="DPA를 받는 방법, 그리고 호스팅 서비스에서 데이터에 닿을 수 있는 하위 처리자 전체 목록 — Google, Oracle, Render, Cloudflare, Anthropic, Paddle, Apple.">
 <meta name="twitter:image" content="https://klorn.ai/brand/og-image.png?v=k3">
 <link rel="canonical" href="https://klorn.ai/ko/dpa/">
 <link rel="alternate" hreflang="en" href="https://klorn.ai/dpa/">
@@ -68,7 +68,8 @@
     <thead><tr><th>하위 처리자</th><th>하는 일</th><th>보는 것</th></tr></thead>
     <tbody>
       <tr><th>Google</th><td class="us">Gmail·캘린더 API, 로그인</td><td>데이터의 출처 — 내가 허용한 권한 범위 안의 메일함과 캘린더</td></tr>
-      <tr><th>Render</th><td class="us">API 호스팅, 싱가포르 리전</td><td>API가 처리하는 모든 것, 전송 중 및 메모리 상에서</td></tr>
+      <tr><th>Oracle Cloud</th><td class="us">API 호스팅, 도쿄 리전(ap-tokyo-1)</td><td>API가 처리하는 모든 것, 전송 중 및 메모리 상에서</td></tr>
+      <tr><th>Render</th><td class="us">이전 API 호스트, 싱가포르 리전. 종료하기 전까지 이전 버전 앱 등이 예전 주소로 보내는 요청에 계속 응답합니다</td><td>그 요청에 담긴 모든 것, 전송 중 및 메모리 상에서</td></tr>
       <tr><th>Supabase</th><td class="us">관리형 Postgres, 서울(ap-northeast-2)</td><td>저장된 모든 계정, 메일, 분류 데이터</td></tr>
       <tr><th>GitHub</th><td class="us">야간 데이터베이스 백업 저장(Actions 아티팩트, 14일 뒤 만료)</td><td>암호화된 파일만. 데이터베이스는 임시 GitHub 러너로 복사되어 그곳에서 암호화되고, 암호문만 저장됩니다. 이를 읽을 키는 GitHub에 절대 저장되지 않습니다</td></tr>
       <tr><th>Cloudflare</th><td class="us">웹 앱 호스팅(Cloudflare Pages: app.klorn.ai 정적 호스팅·CDN)</td><td>전송 중인 요청과 응답</td></tr>
