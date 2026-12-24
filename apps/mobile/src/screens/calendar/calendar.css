@@ -27,7 +27,6 @@
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -97,6 +96,11 @@
   content: "";
   position: absolute;
   inset: -4px;
+}
+
+/* Large text: the buttons drop below the month instead of over the week. */
+.cal-head__row {
+  flex-wrap: wrap;
 }
 
 /* ── Week strip ─────────────────────────────────────────────────────────── */
