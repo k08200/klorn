@@ -1747,7 +1747,6 @@ describe("GET /api/auth/me", () => {
       url: "/api/auth/me",
       headers: authHeader(token),
     });
-    // Not the 401 /me answers for anything that throws: the client would sign out.
     expect(res.statusCode).toBe(200);
     expect(res.json().user.kakaoImportWayOut).toBe(false);
     await app.close();
@@ -1817,6 +1816,41 @@ describe("GET /api/auth/me", () => {
     } finally {
       delete process.env.UNIFIED_HOME;
     }
+    await app.close();
+  });
+
+  it.each([
+    "user",
+    "google",
+    "inboxes",
+  ] as const)("answers a retryable 503, never a 401, when the %s read fails", async (failing) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const app = await buildApp();
+    const token = await registerAndGetToken(app, `me-db-${failing}@example.com`);
+    const { prisma } = await import("../db.js");
+    const { getGoogleConnectionStatus } = await import("../mail/gmail.js");
+    const down = new Error("connection lost at db.internal");
+    if (failing === "google") vi.mocked(getGoogleConnectionStatus).mockRejectedValueOnce(down);
+    if (failing === "inboxes") {
+      vi.mocked(prisma.linkedInboxAccount.count).mockRejectedValueOnce(down);
+    }
+    // requireAuth reads the user too, so fail only the read with the relation.
+    const findUser = vi.mocked(prisma.user.findUnique);
+    const real = findUser.getMockImplementation();
+    if (failing === "user") {
+      findUser.mockImplementation(((args: { include?: object }) =>
+        args.include ? Promise.reject(down) : real?.(args as never)) as never);
+    }
+    const read = () =>
+      app.inject({ method: "GET", url: "/api/auth/me", headers: authHeader(token) });
+    const res = await read();
+    if (real) findUser.mockImplementation(real);
+    expect(res.statusCode).toBe(503);
+    expect(res.headers["retry-after"]).toBeDefined();
+    expect(res.json()).toMatchObject({ retryable: true });
+    expect(res.body).not.toContain("db.internal");
+    // The same token works once the database answers again.
+    expect((await read()).statusCode).toBe(200);
     await app.close();
   });
 
