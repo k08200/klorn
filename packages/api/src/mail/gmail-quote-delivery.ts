@@ -54,11 +54,15 @@
  *     list, terms, a supplier's quote or the customer's own request form). The
  *     file name does not have to name a quote ("scan0012.pdf", "IMG_1234.jpg");
  *     when it does, any NOW sentence or plain mention of the quote is enough.
- *   - price: an amount stated as the shop's own price for the job in a
+ *   - price (only for a user QUOTE_PRICE_EVIDENCE_ENABLED is open to; OFF by
+ *     default): an amount stated as the shop's own price for the job in a
  *     declarative sentence, in a reply that promises nothing later (any
  *     "will send / get back / 明天答复 / 다시 연락" in the reply vetoes price
  *     evidence, whatever it is about) and names no other party as the one who
  *     gave or holds the figure ("your budget", "they quoted", "X给的价格").
+ *     A price sentence that speaks of the customer at all (you / your /
+ *     고객님 / 您) never counts, nor a price followed by more than one further
+ *     sentence that is not a closing line.
  *     Not a question, budget, range, guess, deposit / invoice / refund, past or
  *     expired price, someone else's price, an hourly or unit rate without a
  *     total or the customer's quantity, or a side fee (setup, design, sample,
@@ -79,7 +83,21 @@
  */
 
 import type { gmail_v1 } from "googleapis";
+import { featureOpenTo } from "../config.js";
 import { htmlToPlainText } from "./email-text.js";
+
+/**
+ * Price evidence (a price stated in the body, with no file and no link) is
+ * the one path review kept finding false removals in, so it ships dark: OFF
+ * by default, `cohort` for ROLLOUT_COHORT_USER_IDS, read per call. While it is
+ * closed, a reply delivers only by attachment or link, and a reply that would
+ * have delivered by price is counted in the log (a count, no mail data).
+ */
+export const QUOTE_PRICE_EVIDENCE_FLAG = "QUOTE_PRICE_EVIDENCE_ENABLED";
+
+export function quotePriceEvidenceOpenTo(userId: string | undefined): boolean {
+  return userId !== undefined && featureOpenTo(userId, [QUOTE_PRICE_EVIDENCE_FLAG]);
+}
 
 export const QUOTE_MESSAGE_TIMEOUT_MS = 4_000;
 
@@ -433,7 +451,7 @@ const STARTS_WITH_AMOUNT = new RegExp(`^(?:${AMOUNT_SOURCE})(?![A-Za-z\\d])`, "i
 const BUDGET = /\bbudgets?\b|예산|금액대|预算|价位/i;
 /** A price someone else named: the customer's own figure, or another shop's. */
 const SOMEONE_ELSES =
-  /\byou\s+(?:said|mentioned|wrote|were\s+quoted|paid|got|have|had)\b|\byou(?:'re|\s+are)\s+(?:working\s+with|at|on|thinking)\b|\byour\s+(?:budget|limit|cap|ceiling|figure|number|range|max(?:imum)?|target)\b|\b(?:they|them|their|theirs|his|her)\b|\b(?:suppliers?|vendors?|manufacturers?|subcontractors?)(?:'s)?\b|\b(?:another|similar|other)\s+(?:shop|company|vendor|supplier|client|customer|job|project|quote)s?\b|\bsomeone\s+else\b|\bcompetitors?\b|\belsewhere\b|\bthey\s+(?:quoted|offered|charge)|\byou(?:'re|\s+are)?\s+(?:looking|hoping|wanting|expecting|planning)\s+to\b|\byou\s+(?:want|need|expect|can\s+spend|would\s+like)\b|\b(?:we|i)\s+(?:paid|were\s+quoted|was\s+quoted|got\s+a\s+quote)\b|타사|경쟁\s*(?:업체|사)|그쪽|거기서|고객님\s*(?:예산|말씀)|거래처|협력\s*업체|공급\s*업체|다른\s*(?:업체|곳|고객|건|분|손님)|타\s*고객|타\s*업체|비슷한\s*(?:건|작업|사례)|(?:말씀하신|원하시는|생각하시는|희망하시는)\s*(?:금액|가격|예산|\d[\d,]*\s?[만천]?\s?원)|供应商|供货商|厂商|厂家|别家|其他(?:公司|厂家|家|客户)|别的客户|另一位客户|别人|对方|他们|她们|人家|其他家|给的(?:价格|报价|价)|类似(?:的)?(?:项目|案例|客户)|您说的|您提到的/i;
+  /\byou\s+(?:said|mentioned|wrote|were\s+quoted|paid|got|have|had)\b|\byou(?:'re|\s+are)\s+(?:working\s+with|at|on|thinking)\b|\byour\s+(?:budget|limit|cap|ceiling|figure|number|range|max(?:imum)?|target)\b|\b(?:they|them|their|theirs|his|her)\b|\b(?:suppliers?|vendors?|manufacturers?|subcontractors?)(?:'s)?\b|\b(?:another|similar|other)\s+(?:shop|company|vendor|supplier|client|customer|job|project|quote|place|guy|firm|printer)s?\b|\bsomeone\s+else\b|\bcompetitors?\b|\belsewhere\b|\bthey\s+(?:quoted|offered|charge)|\byou(?:'re|\s+are)?\s+(?:looking|hoping|wanting|expecting|planning)\s+to\b|\byou\s+(?:want|need|expect|can\s+spend|would\s+like)\b|\b(?:we|i)\s+(?:paid|were\s+quoted|was\s+quoted|got\s+a\s+quote)\b|타사|경쟁\s*(?:업체|사)|그쪽|거기서|고객님\s*(?:예산|말씀)|거래처|협력\s*업체|공급\s*업체|다른\s*(?:업체|곳|고객|건|분|손님)|타\s*고객|타\s*업체|비슷한\s*(?:건|작업|사례)|(?:말씀하신|원하시는|생각하시는|희망하시는)\s*(?:금액|가격|예산|\d[\d,]*\s?[만천]?\s?원)|供应商|供货商|厂商|厂家|别家|其他(?:公司|厂家|家|客户)|别的客户|另一位客户|别人|对方|他们|她们|人家|其他家|给的(?:价格|报价|价)|类似(?:的)?(?:项目|案例|客户)|您说的|您提到的/i;
 /** "(was $2,700)" next to the new price is an aside, not the price stated. */
 const FORMER_PRICE_ASIDE =
   /[(（]\s*(?:was|were|previously|originally|formerly|before|old\s+price|down\s+from|up\s+from|기존|이전|종전|原价|原来|之前)[^()（）]{0,30}[)）]/gi;
@@ -445,6 +463,14 @@ const DENIED_PRICE = new RegExp(
   `(?:\\bnot|n't|\\bno\\s+longer)\\s+(?:${AMOUNT_SOURCE})|(?:${AMOUNT_SOURCE})\\s*(?:이|가|은|는)?\\s*(?:아닙니다|아니에요|아니예요|아니고|아니라|아닌|아니며)|(?:不是|并非|不再是)\\s*(?:${AMOUNT_SOURCE})|(?:${AMOUNT_SOURCE})[^，。,.]{0,6}(?:不对|有误|is\\s+wrong|was\\s+wrong|틀렸|잘못)`,
   "i",
 );
+/** Any word for the customer. A price sentence that holds one may be about the customer's figure. */
+const SECOND_PERSON =
+  /\b(?:you|your|yours|you're|you've|you'd|you'll)\b|고객님|귀하|귀사|님\s*쪽|손님|您|你|贵方|贵司|贵公司/i;
+/** A line that only closes the mail. */
+const CLOSING_SENTENCE =
+  /^(?:(?:many\s+)?thanks?(?:\s+you)?(?:\s+(?:again|so\s+much|very\s+much|a\s+lot))?|(?:best|kind|warm)\s+regards|regards|cheers|best|sincerely|have\s+a\s+(?:good|great|nice)\s+\w+|감사합니다|고맙습니다|수고하세요|좋은\s*하루\s*(?:되세요|보내세요)|谢谢|祝好|此致|敬礼)[\s,.!~。！]*$/i;
+/** How many more sentences a reply may hold after the one that states the price. */
+const MAX_SENTENCES_AFTER_PRICE = 1;
 /** The shop states its own offer, even next to someone else's price: "we can do it at their price". */
 const OWN_OFFER =
   /\b(?:we|i)\s+(?:can|could|will|are\s+able\s+to)\s+(?:also\s+)?(?:do|match|offer|make|meet|go)\b|\b(?:we|i)'ll\s+(?:do|match|offer)\b|저희(?:도|가|는)?[^.!?\n]{0,20}(?:해\s*드|가능|맞춰)|我们(?:也)?(?:可以|能|能够)(?:做|按|给|接)/i;
@@ -688,8 +714,22 @@ function isPriceRow(raw: string): boolean {
 }
 
 function priceEvidence(text: string, readings: readonly Reading[]): boolean {
-  if (readings.some((reading) => statesPrice(reading, false))) return true;
-  return text.split(/\r?\n/).filter(isPriceRow).length >= 2;
+  if (readings.some(({ promises }) => promises)) return false;
+  // Nor in a sentence that speaks of the customer ("the ceiling on your side is
+  // $2,000"): whose figure it is cannot be told.
+  const own = (reading: Reading) => !SECOND_PERSON.test(reading.text);
+  const stated = readings.findIndex((reading) => own(reading) && statesPrice(reading, false));
+  if (stated >= 0) {
+    // A price that is followed by more than a closing line is the start of a
+    // conversation, not its answer.
+    const after = readings
+      .slice(stated + 1)
+      .filter((reading) => !CLOSING_SENTENCE.test(reading.text) && !statesPrice(reading, true));
+    return after.length <= MAX_SENTENCES_AFTER_PRICE;
+  }
+  return (
+    text.split(/\r?\n/).filter((line) => !SECOND_PERSON.test(line) && isPriceRow(line)).length >= 2
+  );
 }
 
 function linkEvidence(readings: readonly Reading[]): boolean {
@@ -770,22 +810,27 @@ export function quoteDeliveryEvidence(
   // which of the two the customer should use.
   if (readings.some(({ retracts }) => retracts)) {
     return !readings.some(({ promises }) => promises) &&
-      readings.some((reading) => !reading.retracts && statesPrice(reading, false))
+      readings.some(
+        (reading) =>
+          !reading.retracts && !SECOND_PERSON.test(reading.text) && statesPrice(reading, false),
+      )
       ? "price"
       : null;
   }
   if (attachmentEvidence(readings, attachmentNames(message))) return "attachment";
-  // A stated price never delivers next to a promise to send, answer or check
-  // something later: the figure may be the customer's, another shop's or a
-  // first guess, and the reply says more is coming.
-  if (!readings.some(({ promises }) => promises) && priceEvidence(text, readings)) return "price";
+  if (priceEvidence(text, readings)) return "price";
   return linkEvidence(readings) ? "link" : null;
 }
 
 /**
  * True only when the newly written text of this reply hands over a quote: as
- * an attachment, as a stated price, or as a link.
+ * an attachment or a link, or, for a user QUOTE_PRICE_EVIDENCE_ENABLED is open
+ * to, as a price stated in the body.
  */
-export function deliversQuote(message: gmail_v1.Schema$Message): boolean {
-  return quoteDeliveryEvidence(message) !== null;
+export function deliversQuote(message: gmail_v1.Schema$Message, userId?: string): boolean {
+  const evidence = quoteDeliveryEvidence(message);
+  if (evidence !== "price" || quotePriceEvidenceOpenTo(userId)) return evidence !== null;
+  // Shadow count for the week before the flag is opened. No user or mail data.
+  console.log("[customer-replies] quote price evidence shadow=1 (flag closed, request kept)");
+  return false;
 }

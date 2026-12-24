@@ -90,6 +90,10 @@ const row = {
 
 const ACK = "Thanks, we received your request and are on it.";
 const INLINE_QUOTE = "Here is our quote: $1,200 for the full job.";
+// Closing a quote on a price stated in the reply is behind this flag (OFF by
+// default). The flows below are about what happens once a quote is delivered,
+// so it is open here; the detector's own tests cover the closed flag.
+vi.stubEnv("QUOTE_PRICE_EVIDENCE_ENABLED", "true");
 
 /**
  * Explicit quote requests whose written deadline names a zone that is not read
@@ -1556,6 +1560,22 @@ describe("today's customer replies and Gmail reconciliation", () => {
       gmailCheckIncomplete: false,
     });
     expect(mocks.saveReplies).not.toHaveBeenCalled();
+  });
+
+  it("keeps a quote request on a stated price while QUOTE_PRICE_EVIDENCE_ENABLED is closed", async () => {
+    vi.stubEnv("QUOTE_PRICE_EVIDENCE_ENABLED", "");
+    try {
+      const reply = sent("customer@example.com", +today);
+      mocks.gmailThread.mockResolvedValueOnce({ data: { messages: [inbound(), reply] } });
+      serve(full(reply, INLINE_QUOTE));
+      expect(await todayCustomerReplies("user", today)).toMatchObject({
+        replies: [{ emailId: row.id, quoteStatus: "awaitingQuote" }],
+        gmailCheckIncomplete: false,
+      });
+      expect(mocks.saveReplies).not.toHaveBeenCalled();
+    } finally {
+      vi.stubEnv("QUOTE_PRICE_EVIDENCE_ENABLED", "true");
+    }
   });
 
   it("keeps a quote request unverified and signals a partial check when the message read fails", async () => {
