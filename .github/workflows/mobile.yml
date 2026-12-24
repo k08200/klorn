@@ -79,6 +79,13 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+          # Without it every run downloads every library again, and Maven
+          # Central answers some of those runs with 429 Too Many Requests.
+          cache: gradle
+          cache-dependency-path: |
+            apps/mobile/android/**/*.gradle*
+            apps/mobile/android/gradle/wrapper/gradle-wrapper.properties
+            apps/mobile/package-lock.json
       - run: npm ci
       - run: npm run build
       - run: npx cap sync android
@@ -136,6 +143,13 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+          # Without it every run downloads every library again, and Maven
+          # Central answers some of those runs with 429 Too Many Requests.
+          cache: gradle
+          cache-dependency-path: |
+            apps/mobile/android/**/*.gradle*
+            apps/mobile/android/gradle/wrapper/gradle-wrapper.properties
+            apps/mobile/package-lock.json
       - name: Install workspace dependencies (packages/web)
         working-directory: .
         run: pnpm install --frozen-lockfile
