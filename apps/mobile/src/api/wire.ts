@@ -265,6 +265,8 @@ export interface ChatMessageWire {
   metadata: {
     /** A create draft, or an edit/delete card this app skips: read it through createDraftOf. */
     eventDraft?: unknown;
+    /** A mail clean-up to confirm or undo: read it through readMailCard (screens/assistant). */
+    mailActionDraft?: unknown;
     turnError?: string;
     /** Why the turn stopped, as ChatTurnResponse.errorCode (stored by the API; absent on older servers). */
     turnErrorCode?: string;

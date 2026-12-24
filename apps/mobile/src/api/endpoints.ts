@@ -40,6 +40,11 @@ import type {
   TeamsListResponse,
 } from "@klorn/contract";
 import { NATIVE_OAUTH_SCHEME } from "../config";
+import {
+  type ConfirmAnswer,
+  MAIL_ACTION_CARD,
+  type UndoAnswer,
+} from "../screens/assistant/mail-card-model";
 import { type ApiClient, ApiError, type RequestOptions } from "./client";
 import type {
   ApproveActionResponse,
@@ -494,13 +499,27 @@ export function endpoints(api: ApiClient) {
       /**
        * routes/chat-conversations.ts POST /conversations/:id/messages — one
        * turn. `emailId` names the mail on screen so "this email" resolves.
-       * Chat only ever drafts: an event is written by calendar.create alone.
+       * Chat only ever drafts: an event is written by calendar.create alone, a
+       * mail clean-up by confirmMailPlan. `cards` says which cards this app shows.
        */
       send: (id: string, text: string, emailId?: string | null) =>
         api.post<ChatTurnResponse>(`/api/chat/conversations/${encodeURIComponent(id)}/messages`, {
           text,
+          cards: [MAIL_ACTION_CARD],
           ...(emailId ? { context: { emailId } } : {}),
         }),
+      /** routes/chat-mail-actions.ts POST /:id/confirm — runs the clean-up the card shows, once. */
+      confirmMailPlan: (planId: string, idsHash: string) =>
+        api.post<{ data: ConfirmAnswer }>(
+          `/api/chat/mail-plans/${encodeURIComponent(planId)}/confirm`,
+          { idsHash },
+        ),
+      /** routes/chat-mail-actions.ts POST /:id/cancel */
+      cancelMailPlan: (planId: string) =>
+        api.post<{ success: boolean }>(`/api/chat/mail-plans/${encodeURIComponent(planId)}/cancel`),
+      /** routes/email-actions.ts POST /:batchId/undo — restores a clean-up. */
+      undoMailBatch: (batchId: string) =>
+        api.post<{ data: UndoAnswer }>(`/api/email/actions/${encodeURIComponent(batchId)}/undo`),
       /** routes/receipt.ts GET /today — Activity (what Klorn did and decided today). */
       receipt: (o?: RequestOptions) => api.get<DailyReceipt>("/api/inbox/receipt/today", o),
     },
