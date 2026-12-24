@@ -82,6 +82,13 @@ export interface NotificationPresentation {
   quote?: string;
   /** The one-line request when there is no quote: the judge's short reason, or a wait line. */
   reasonLine?: string;
+  /**
+   * The mail carries a sign-in code that can be copied until this time (ISO
+   * 8601). The code itself is never in a push: fetch it on the user's tap with
+   * POST /api/notifications/desktop-verification-codes/:emailId, which answers
+   * `{ code, expiresAt }`, or 404 once it is gone.
+   */
+  codeExpiresAt?: string;
   /** The provider thread id of the mail (EmailMessage.threadId, as the web reader uses). */
   threadId?: string;
   /**
