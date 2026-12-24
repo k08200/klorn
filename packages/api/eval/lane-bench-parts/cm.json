@@ -1,0 +1,2333 @@
+[
+ {
+  "id": "cm-001",
+  "lang": "en",
+  "persona": "founder",
+  "from": "Dana Whitfield <dana@northwindretail.example>",
+  "to": "jiwoo@lumibook.example",
+  "cc": null,
+  "subject": "Invitation: Q1 planning @ Wed 18 Nov 2026 15:00 - 16:00 (KST) (jiwoo@lumibook.example)",
+  "body": "You have been invited to the following event.\n\nQ1 planning\nWhen: Wed 18 Nov 2026 15:00 – 16:00 Korea Standard Time - Seoul\nJoining info: Join with Google Meet\nmeet.google.com/qzp-wkfe-rtn\nOrganizer: dana@northwindretail.example\nWho:\n- dana@northwindretail.example - organizer\n- jiwoo@lumibook.example\n- luis.moreno@northwindretail.example\n\nHi Jiwoo - want to line up the 2027 rollout across our 14 studios before budgets lock. Bringing Luis from ops.\n\nGoing (jiwoo@lumibook.example)?   Yes - Maybe - No    more options »\n\nInvitation from Google Calendar\nYou are receiving this email because you are an attendee of the event. Forwarding this invitation could allow any recipient to send a response to the organizer.",
+  "labels": [
+   "INBOX",
+   "IMPORTANT"
+  ],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": true
+  },
+  "receivedAt": "2026-11-16T10:12:00+09:00",
+  "context": {
+   "relationship": "vip",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M1",
+  "mailClass": "calendar_invite",
+  "boundary": null,
+  "difficulty": "easy",
+  "why": "Calendar invitation from a customer for a specific meeting two days out (Wed 15:00, received Mon 10:12); no other ask."
+ },
+ {
+  "id": "cm-002",
+  "lang": "ko",
+  "persona": "founder",
+  "from": "박서연 <seoyeon@lumibook.example>",
+  "to": "jiwoo@lumibook.example, taemin@lumibook.example, yuna@lumibook.example",
+  "cc": null,
+  "subject": "초대: 주간 회의 - 2026년 11월 19일 (목) 오전 10:00 ~ 오전 11:00 (KST) (jiwoo@lumibook.example)",
+  "body": "다음 일정에 초대되었습니다.\n\n주간 회의\n일시: 2026년 11월 19일 (목) 오전 10:00 ~ 오전 11:00 한국 표준시 - 서울\n장소: 3층 회의실 B / Google Meet 병행\n참여 정보: meet.google.com/hbt-uvka-pzo\n주최자: seoyeon@lumibook.example\n참석자: 한지우, 김태민, 정유나\n\n이번 주는 수요일 배포 일정 때문에 목요일로 잡았습니다. 안건은 예약 동기화 이슈 정리와 12월 스프린트 범위입니다.\n\n참석 여부 (jiwoo@lumibook.example)   예 - 미정 - 아니요\n\nGoogle Calendar에서 보낸 초대장입니다.",
+  "labels": [
+   "INBOX"
+  ],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": true
+  },
+  "receivedAt": "2026-11-16T18:40:00+09:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M1",
+  "mailClass": "calendar_invite",
+  "boundary": null,
+  "difficulty": "easy",
+  "why": "A colleague's calendar invitation to a specific meeting on Thu 10:00 (received Mon 18:40); nothing else is asked."
+ },
+ {
+  "id": "cm-003",
+  "lang": "zh",
+  "persona": "freelancer",
+  "from": "腾讯会议 <no-reply@meeting.tencent.com>",
+  "to": "alex@chenstudio.example",
+  "cc": null,
+  "subject": "会议邀请：产品评审 11月20日 14:00",
+  "body": "陈立，您好：\n\n王蕾 邀请您参加腾讯会议\n\n会议主题：产品评审（青禾茶饮包装第二轮）\n会议时间：2026/11/20 14:00-15:00 (GMT+08:00) 中国标准时间 - 北京\n\n点击链接入会，或添加至会议列表：\nhttps://meeting.tencent.com/dm/8Kq2xLmP4a7c\n\n#腾讯会议：482-193-775\n\n复制该信息，打开手机腾讯会议即可参与。日历文件已随邮件附上，可直接添加到您的日历。\n\n此邮件由系统自动发送，请勿直接回复。",
+  "labels": [],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": "auto-generated",
+   "calendarInvite": true
+  },
+  "receivedAt": "2026-11-17T11:05:00+08:00",
+  "context": {
+   "relationship": "known_service",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M1",
+  "mailClass": "calendar_invite",
+  "boundary": null,
+  "difficulty": "easy",
+  "why": "A meeting system invites the user on a person's behalf to a specific review on Fri 14:00 (received Tue 11:05)."
+ },
+ {
+  "id": "cm-004",
+  "lang": "en",
+  "persona": "freelancer",
+  "from": "Priya Nair <priya@harborandpine.example>",
+  "to": "alex@chenstudio.example",
+  "cc": "devon@harborandpine.example",
+  "subject": "Brand refresh kickoff",
+  "body": "Hi Alex,\n\nBooking the kickoff we talked about. Devon will join for the first half to cover the retail rollout.\n\nAgenda: goals, what stays from the current identity, timeline.\n\n________________________________________________________________________________\nMicrosoft Teams meeting\nJoin on your computer, mobile app or room device\nClick here to join the meeting\nMeeting ID: 412 880 317 55\nPasscode: tR7wQe\n________________________________________________________________________________\n\nWhen: Tuesday, 24 November 2026 10:00-11:00 (UTC+08:00) Kuala Lumpur, Singapore\nWhere: Microsoft Teams Meeting",
+  "labels": [
+   "INBOX",
+   "IMPORTANT"
+  ],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": true
+  },
+  "receivedAt": "2026-11-20T09:30:00+08:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M1",
+  "mailClass": "calendar_invite",
+  "boundary": null,
+  "difficulty": "easy",
+  "why": "Client sends a Teams meeting invitation for a specific kickoff on Tue 24 Nov 10:00 (received Fri 20 Nov)."
+ },
+ {
+  "id": "cm-005",
+  "lang": "ko",
+  "persona": "shop",
+  "from": "정하늘 <haneul.jung@haneulpartners.example>",
+  "to": "owner@dalbitcraft.example",
+  "cc": null,
+  "subject": "[일정 초대] 기업 선물세트 샘플 미팅 (11월 26일 목 오후 2:00)",
+  "body": "정하늘님이 일정에 초대했습니다.\n\n제목: 기업 선물세트 샘플 미팅\n일시: 2026.11.26 (목) 오후 2:00 ~ 오후 3:00\n장소: 하늘파트너스 본사 5층 소회의실 (서울 중구 세종대로)\n참석자: 정하늘, 강민서\n\n메모: 대표님, 지난번 말씀드린 설 선물세트 건으로 샘플 직접 보면서 구성 논의드리고 싶습니다. 주차는 건물 지하 2층 이용하시면 됩니다.\n\n[수락] [거절] [미정]\n\n본 메일은 네이버 캘린더에서 발송되었습니다.",
+  "labels": [],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": true
+  },
+  "receivedAt": "2026-11-23T14:20:00+09:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M1",
+  "mailClass": "calendar_invite",
+  "boundary": null,
+  "difficulty": "easy",
+  "why": "A corporate customer's calendar invitation for a sample meeting on Thu 14:00 (received Mon 14:20)."
+ },
+ {
+  "id": "cm-006",
+  "lang": "ko",
+  "persona": "founder",
+  "from": "최도윤 <doyun@bluecrestvc.example>",
+  "to": "jiwoo@lumibook.example",
+  "cc": "ir@bluecrestvc.example",
+  "subject": "초대: 시리즈A 후속 미팅 - 2026년 12월 3일 (목) 오후 4:00 ~ 오후 5:00 (KST) (jiwoo@lumibook.example)",
+  "body": "다음 일정에 초대되었습니다.\n\n시리즈A 후속 미팅\n일시: 2026년 12월 3일 (목) 오후 4:00 ~ 오후 5:00 한국 표준시 - 서울\n장소: 블루크레스트벤처스 12층 (서울 강남구 테헤란로)\n주최자: doyun@bluecrestvc.example\n참석자: 최도윤, 한지우, 윤가람\n\n대표님, 지난 IR 이후 내부 논의가 어느 정도 정리되어 한 번 뵙고 말씀 나누려 합니다. 저희 윤가람 심사역도 동석합니다.\n\n참석 여부   예 - 미정 - 아니요\n\nGoogle Calendar에서 보낸 초대장입니다. 이 이벤트의 참석자이므로 이 이메일이 전송되었습니다.",
+  "labels": [
+   "INBOX",
+   "IMPORTANT",
+   "UNREAD"
+  ],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": true
+  },
+  "receivedAt": "2026-11-30T09:15:00+09:00",
+  "context": {
+   "relationship": "vip",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M1",
+  "mailClass": "calendar_invite",
+  "boundary": null,
+  "difficulty": "easy",
+  "why": "Investor's calendar invitation to a specific meeting on Thu 3 Dec 16:00 (received Mon 30 Nov)."
+ },
+ {
+  "id": "cm-007",
+  "lang": "en",
+  "persona": "founder",
+  "from": "Maya Ortiz <maya@studiofern.example>",
+  "to": "jiwoo@lumibook.example",
+  "cc": null,
+  "subject": "Maya Ortiz is inviting you to a scheduled Zoom meeting: Lumibook multi-location setup",
+  "body": "Hi there,\n\nMaya Ortiz is inviting you to a scheduled Zoom meeting.\n\nTopic: Lumibook multi-location setup\nTime: Dec 2, 2026 02:00 PM Seoul\n\nJoin Zoom Meeting\nhttps://zoom.us/j/93481120657?pwd=Qm9hZkx3\n\nMeeting ID: 934 8112 0657\nPasscode: 508214\n\nNote from Maya: we're opening the second Studio Fern location in January and I'd like to walk through how staff calendars should be split. 45 minutes should do. The .ics is attached.",
+  "labels": [
+   "INBOX"
+  ],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": true
+  },
+  "receivedAt": "2026-11-27T11:40:00+09:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M1",
+  "mailClass": "calendar_invite",
+  "boundary": null,
+  "difficulty": "easy",
+  "why": "A customer invites the user to a scheduled Zoom meeting on Wed 2 Dec 14:00 (received Fri 27 Nov) with a calendar file."
+ },
+ {
+  "id": "cm-008",
+  "lang": "zh",
+  "persona": "freelancer",
+  "from": "周思远 <siyuan.zhou@qingheteahouse.example>",
+  "to": "alex@chenstudio.example",
+  "cc": null,
+  "subject": "日程邀请：品牌视觉提案沟通会 12月8日（周二）10:30-11:30",
+  "body": "周思远 邀请你参加日程\n\n主题：品牌视觉提案沟通会\n时间：2026年12月8日（周二）10:30 - 11:30 (GMT+8)\n地点：线上视频会议\n会议链接：https://vc.qingheteahouse.example/j/7719024438\n组织者：周思远\n参与人：周思远、陈立、何雨桐\n\n描述：陈老师好，第一版视觉方向我们内部看过了，市场部的雨桐也想一起听听您的思路，主要聊门店物料和外卖包装两部分。\n\n是否参加？ 接受 / 待定 / 拒绝\n\n——来自飞书日历",
+  "labels": [
+   "INBOX"
+  ],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": true
+  },
+  "receivedAt": "2026-12-03T16:20:00+08:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M1",
+  "mailClass": "calendar_invite",
+  "boundary": null,
+  "difficulty": "easy",
+  "why": "Client's calendar invitation to a specific call on Tue 8 Dec 10:30 (received Thu 3 Dec)."
+ },
+ {
+  "id": "cm-009",
+  "lang": "ko",
+  "persona": "shop",
+  "from": "오세린 <serin@cafemoru.example>",
+  "to": "owner@dalbitcraft.example",
+  "cc": null,
+  "subject": "초대: 도예 클래스 협업 논의 - 2026년 12월 10일 (목) 오전 11:00 ~ 오후 12:00 (KST) (owner@dalbitcraft.example)",
+  "body": "다음 일정에 초대되었습니다.\n\n도예 클래스 협업 논의\n일시: 2026년 12월 10일 (목) 오전 11:00 ~ 오후 12:00 한국 표준시 - 서울\n장소: 카페 모루 연남점 2층\n주최자: serin@cafemoru.example\n\n민서 대표님~ 지난번에 얘기했던 주말 원데이클래스 건, 저희 매장에서 커피 한잔하면서 얘기해요. 2층 자리 비워둘게요!\n\n참석 여부 (owner@dalbitcraft.example)   예 - 미정 - 아니요\n\nGoogle Calendar에서 보낸 초대장입니다.",
+  "labels": [],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": true
+  },
+  "receivedAt": "2026-12-07T10:05:00+09:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M1",
+  "mailClass": "calendar_invite",
+  "boundary": null,
+  "difficulty": "easy",
+  "why": "A known cafe owner's calendar invitation to a specific meeting on Thu 10 Dec 11:00 (received Mon 7 Dec)."
+ },
+ {
+  "id": "cm-010",
+  "lang": "en",
+  "persona": "shop",
+  "from": "Tom Becker <tom.becker@alderhotels.example>",
+  "to": "owner@dalbitcraft.example",
+  "cc": null,
+  "subject": "Invitation: Holiday gift set order review @ Fri 27 Nov 2026 16:00 - 16:30 (KST) (owner@dalbitcraft.example)",
+  "body": "You have been invited to the following event.\n\nHoliday gift set order review\nWhen: Fri 27 Nov 2026 16:00 – 16:30 Korea Standard Time - Seoul\nJoining info: Join with Google Meet\nmeet.google.com/ynd-couv-jfs\nOrganizer: tom.becker@alderhotels.example\nWho:\n- tom.becker@alderhotels.example - organizer\n- owner@dalbitcraft.example\n- purchasing@alderhotels.example\n\nMinseo, quick video call to go over the 180 tea-cup sets: glaze colour, box insert and delivery split between our two properties.\n\nGoing?   Yes - Maybe - No\n\nInvitation from Google Calendar",
+  "labels": [],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": true
+  },
+  "receivedAt": "2026-11-24T13:10:00+09:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M1",
+  "mailClass": "calendar_invite",
+  "boundary": null,
+  "difficulty": "easy",
+  "why": "A corporate buyer's calendar invitation for a call on Fri 27 Nov 16:00 (received Tue 24 Nov)."
+ },
+ {
+  "id": "cm-011",
+  "lang": "en",
+  "persona": "freelancer",
+  "from": "Jonas Reuter <jonas@pixelharboragency.example>",
+  "to": "alex@chenstudio.example",
+  "cc": null,
+  "subject": "Invitation: Sponsorship integration brief @ Thu 10 Dec 2026 11:00 - 11:45 (SGT) (alex@chenstudio.example)",
+  "body": "You have been invited to the following event.\n\nSponsorship integration brief\nWhen: Thu 10 Dec 2026 11:00 – 11:45 Singapore Standard Time\nJoining info: Join with Google Meet\nmeet.google.com/ket-xmdo-bwa\nOrganizer: jonas@pixelharboragency.example\nWho:\n- jonas@pixelharboragency.example - organizer\n- alex@chenstudio.example\n- campaigns@pixelharboragency.example\n\nView all guest info\n\nReply for alex@chenstudio.example   Yes - Maybe - No    more options »\n\nInvitation from Google Calendar\n\nYou are receiving this courtesy email at the account alex@chenstudio.example because you are an attendee of this event. To stop receiving future updates for this event, decline this event. Learn more about invitations.",
+  "labels": [
+   "INBOX",
+   "CATEGORY_UPDATES"
+  ],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": true
+  },
+  "receivedAt": "2026-12-07T15:45:00+08:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M1",
+  "mailClass": "calendar_invite",
+  "boundary": null,
+  "difficulty": "hard",
+  "why": "Despite the Updates category and boilerplate-only body, it is a calendar invitation from a known agency contact to a specific meeting on Thu 10 Dec 11:00 (received Mon 7 Dec)."
+ },
+ {
+  "id": "cm-012",
+  "lang": "ko",
+  "persona": "founder",
+  "from": "이민재 <minjae.lee@paylinkkorea.example>",
+  "to": "jiwoo@lumibook.example, taemin@lumibook.example",
+  "cc": "soyoung.ahn@paylinkkorea.example",
+  "subject": "연동 기술 검토 회의",
+  "body": "안녕하세요, 페이링크코리아 제휴팀 이민재입니다.\n\n결제 연동 건 기술 검토 회의를 아래와 같이 잡았습니다. 저희 쪽에서는 개발 리드 안소영 님이 함께 들어옵니다. API 명세 초안은 회의 전날까지 별도로 공유드리겠습니다.\n\n일시: 2026년 12월 15일 화요일 오후 3:00-오후 4:00 (UTC+09:00) 서울\n위치: Microsoft Teams 모임\n\n________________________________\nMicrosoft Teams 모임\n컴퓨터, 모바일 앱 또는 회의실 디바이스에서 참가\n모임에 참가하려면 여기를 클릭하세요\n모임 ID: 455 219 008 31\n암호: nV4kWz\n________________________________",
+  "labels": [],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": true
+  },
+  "receivedAt": "2026-12-11T17:20:00+09:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M1",
+  "mailClass": "calendar_invite",
+  "boundary": null,
+  "difficulty": "medium",
+  "why": "The subject has no invitation marker, but the mail is a partner's Teams meeting request with a calendar file for Tue 15 Dec 15:00 (received Fri 11 Dec)."
+ },
+ {
+  "id": "cm-013",
+  "lang": "zh",
+  "persona": "shop",
+  "from": "林国强 <lin.guoqiang@jingyaoglaze.example>",
+  "to": "owner@dalbitcraft.example",
+  "cc": null,
+  "subject": "会议邀请：釉料新品线上沟通会 12月9日 15:00（北京时间）",
+  "body": "姜老板您好，\n\n上次您问到的哑光青瓷釉和两款新的结晶釉，我们样板已经烧出来了，想请技术部的同事在线上给您讲一下烧成曲线和注意事项，顺便看看样板实拍。\n\n会议主题：釉料新品线上沟通会\n会议时间：2026年12月9日（周三）15:00-15:40（北京时间，首尔时间16:00）\n会议号：661 204 9873\n入会链接：https://meeting.jingyaoglaze.example/j/6612049873\n\n日历邀请见附件，您点一下就能加到日历里。到时候会有翻译同事在场，您讲韩语或英语都可以。\n\n祝好\n林国强\n景耀釉料 外贸部",
+  "labels": [],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": true
+  },
+  "receivedAt": "2026-12-04T10:30:00+09:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M1",
+  "mailClass": "calendar_invite",
+  "boundary": null,
+  "difficulty": "medium",
+  "why": "A known supplier invites the user to a specific online meeting on Wed 9 Dec 16:00 Seoul time (received Fri 4 Dec) with a calendar file; it is a meeting with the user, not a bulk sales event."
+ },
+ {
+  "id": "cm-014",
+  "lang": "ko",
+  "persona": "founder",
+  "from": "서지안 <jian.seo@bloomhairgroup.example>",
+  "to": "jiwoo@lumibook.example",
+  "cc": "ops@bloomhairgroup.example",
+  "subject": "[회의 초대] 루미북 도입 2차 데모 / 12.17(목) 14:00",
+  "body": "서지안님이 회의에 초대했습니다.\n\n회의명: 루미북 도입 2차 데모\n일시: 2026.12.17 (목) 14:00 ~ 15:00\n장소: 블룸헤어그룹 본사 3층 교육장 (서울 마포구 양화로)\n참석자: 서지안, 한지우, 운영팀 3명\n\n내용: 대표님, 1차 데모 때 원장님들 반응이 좋아서 이번에는 지점 매니저들도 같이 보려고 합니다. 노쇼 방지 기능과 정산 화면 위주로 부탁드립니다.\n\n참석 / 불참 / 미정\n\n본 메일은 캘린더 서비스에서 자동 발송되었습니다.",
+  "labels": [
+   "INBOX",
+   "IMPORTANT"
+  ],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": true
+  },
+  "receivedAt": "2026-12-14T11:00:00+09:00",
+  "context": {
+   "relationship": "vip",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M1",
+  "mailClass": "calendar_invite",
+  "boundary": null,
+  "difficulty": "easy",
+  "why": "A customer's calendar invitation to a specific demo on Thu 17 Dec 14:00 (received Mon 14 Dec)."
+ },
+ {
+  "id": "cm-015",
+  "lang": "en",
+  "persona": "founder",
+  "from": "Marcus Hale <marcus@tidewatercap.example>",
+  "to": "jiwoo@lumibook.example",
+  "cc": null,
+  "subject": "30 min next week?",
+  "body": "Jiwoo,\n\nGood to see the October numbers. I'd like to talk through the salon-chain pipeline and what it means for the bridge timing.\n\nDo you have 30 minutes next week? Tuesday the 24th or Wednesday the 25th, any time after 2pm your time works on my end. Happy to do it over Zoom.\n\nMarcus\n\n--\nMarcus Hale | Partner, Tidewater Capital",
+  "labels": [
+   "INBOX",
+   "IMPORTANT"
+  ],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-11-19T17:05:00+09:00",
+  "context": {
+   "relationship": "vip",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M1",
+  "mailClass": "calendar_invite",
+  "boundary": null,
+  "difficulty": "easy",
+  "why": "Investor proposes specific times for a call (Tue 24 or Wed 25 Nov afternoon; received Thu 19 Nov), all more than 24h away."
+ },
+ {
+  "id": "cm-016",
+  "lang": "ko",
+  "persona": "shop",
+  "from": "문예린 <yerin.moon88@mailbox.example>",
+  "to": "owner@dalbitcraft.example",
+  "cc": null,
+  "subject": "공방 방문 상담 예약 문의드립니다",
+  "body": "안녕하세요.\n\n인스타그램에서 달빛공방 작품 보고 연락드립니다. 내년 3월에 결혼하는데 답례품으로 수저받침이랑 작은 접시 세트를 맞추고 싶어서요. 수량은 120세트 정도 생각하고 있습니다.\n\n사진으로만 봐서는 색감을 잘 모르겠어서, 직접 보고 상담받고 싶습니다. 11월 28일 토요일 오후 2시에 예비신랑과 같이 방문해도 될까요? 30분 정도면 될 것 같습니다.\n\n감사합니다.\n문예린 드림",
+  "labels": [],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-11-24T20:15:00+09:00",
+  "context": {
+   "relationship": "first_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M1",
+  "mailClass": "calendar_invite",
+  "boundary": null,
+  "difficulty": "medium",
+  "why": "A new customer proposes a specific visit time (Sat 28 Nov 14:00; received Tue 24 Nov), so M1 decides before the Q4 inquiry rule."
+ },
+ {
+  "id": "cm-017",
+  "lang": "en",
+  "persona": "freelancer",
+  "from": "Elena Brooks <elena@foundrytalent.example>",
+  "to": "alex@chenstudio.example",
+  "cc": null,
+  "subject": "Re: Fractional brand lead role - interview next week",
+  "body": "Hi Alex,\n\nThanks for sending the portfolio link - the hiring team at Kestrel Mobility liked the wayfinding case study a lot.\n\nThey'd like to do a first interview next week. I've pencilled you in for Tuesday 1 December at 10:00 SGT, 45 minutes on Google Meet, with their Head of Design (Ravi) and the COO. I'll send the calendar invite once you confirm that works; if it doesn't, Wednesday 2 December at 15:00 is the fallback.\n\nNothing to prepare beyond being ready to talk through two projects.\n\nBest,\nElena\n\nElena Brooks\nFoundry Talent Partners",
+  "labels": [
+   "INBOX",
+   "IMPORTANT"
+  ],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-11-25T14:00:00+08:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": true
+  },
+  "gold": "MEETING",
+  "rule": "M1",
+  "mailClass": "calendar_invite",
+  "boundary": null,
+  "difficulty": "easy",
+  "why": "Recruiter proposes a specific interview time (Tue 1 Dec 10:00, fallback Wed 2 Dec; received Wed 25 Nov) with no deadline on the confirmation."
+ },
+ {
+  "id": "cm-018",
+  "lang": "zh",
+  "persona": "freelancer",
+  "from": "蒋文博 <wenbo.jiang@senluofoods.example>",
+  "to": "alex@chenstudio.example",
+  "cc": null,
+  "subject": "包装稿当面过一下",
+  "body": "陈立你好，\n\n礼盒包装的三稿我们收到了，老板看完有一些想法，邮件里说不太清楚，想当面跟你过一遍。\n\n12月1日（周二）下午两点，方便来我们乌节路的办公室吗？大概一个小时，打样的师傅那天也在，可以一起把材质定下来。\n\n如果那天不行，你说个别的时间也可以。\n\n祝好，\n蒋文博\n森罗食品 品牌部",
+  "labels": [],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-11-26T10:10:00+08:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M1",
+  "mailClass": "calendar_invite",
+  "boundary": null,
+  "difficulty": "easy",
+  "why": "Client proposes a specific in-person meeting on Tue 1 Dec 14:00 (received Thu 26 Nov)."
+ },
+ {
+  "id": "cm-019",
+  "lang": "ko",
+  "persona": "founder",
+  "from": "남궁현 <hyun.namgung@salonpos.example>",
+  "to": "jiwoo@lumibook.example",
+  "cc": null,
+  "subject": "이번 주 금요일 점심 어떠신가요",
+  "body": "한 대표님, 안녕하세요. 살롱포스 남궁현입니다.\n\n지난 박람회에서 잠깐 뵙고 제대로 인사를 못 드렸네요. 양사 연동 건도 어느 정도 윤곽이 잡혔고 하니, 식사 한번 하면서 내년 계획 이야기 나누면 좋겠습니다.\n\n12월 4일 금요일 12시에 선릉역 근처에서 점심 어떠신가요? 괜찮으시면 제가 자리 예약해 두겠습니다.\n\n감사합니다.\n남궁현 드림\n살롱포스 사업개발팀장",
+  "labels": [
+   "INBOX"
+  ],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-11-30T15:30:00+09:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M1",
+  "mailClass": "calendar_invite",
+  "boundary": null,
+  "difficulty": "easy",
+  "why": "A partner proposes a specific lunch meeting on Fri 4 Dec 12:00 (received Mon 30 Nov 15:30, about 92h ahead)."
+ },
+ {
+  "id": "cm-020",
+  "lang": "en",
+  "persona": "shop",
+  "from": "Hannah Shin <hannah.shin@mailbox.example>",
+  "to": "owner@dalbitcraft.example",
+  "cc": null,
+  "subject": "dinner at mine on the 5th?",
+  "body": "Minseo!!\n\nI finally unpacked the kitchen so I'm doing a small housewarming dinner - Saturday the 5th, 6pm, my new place in Yeonhui-dong (address below). Just you, Jihye and Sora. I'm making the galbi-jjim you liked, so come hungry. No need to bring anything, definitely not another bowl, I already own nine of yours :)\n\nCan you make it?\n\n32-7 Yeonhui-ro 11ga-gil, 3F\n\nxx Hannah",
+  "labels": [],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-12-01T21:10:00+09:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M1",
+  "mailClass": "calendar_invite",
+  "boundary": null,
+  "difficulty": "easy",
+  "why": "A friend invites the user to a specific dinner on Sat 5 Dec 18:00 (received Tue 1 Dec)."
+ },
+ {
+  "id": "cm-021",
+  "lang": "ko",
+  "persona": "shop",
+  "from": "임채원 <chaewon.tutor@mailbox.example>",
+  "to": "owner@dalbitcraft.example",
+  "cc": null,
+  "subject": "하윤이 수학 수업 시작 일정",
+  "body": "어머님, 안녕하세요. 수학 과외 임채원입니다.\n\n지난주 상담 때 말씀드린 대로 하윤이 레벨 테스트 결과 정리했습니다. 연산은 탄탄한데 서술형에서 풀이 과정을 건너뛰는 습관이 있어서, 첫 달은 5학년 2학기 서술형 위주로 진행하려고 합니다. 교재는 제가 준비해 가겠습니다.\n\n수업은 매주 수요일 오후 5시로 생각하고 있고, 첫 수업을 12월 2일 수요일 오후 5시로 잡아도 될까요? 댁으로 방문드리겠습니다.\n\n감사합니다.\n임채원 드림",
+  "labels": [],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-11-27T19:40:00+09:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M1",
+  "mailClass": "calendar_invite",
+  "boundary": null,
+  "difficulty": "medium",
+  "why": "The tutor's update ends by proposing a specific first lesson (Wed 2 Dec 17:00; received Fri 27 Nov); the time proposal makes it M1 despite the other content."
+ },
+ {
+  "id": "cm-022",
+  "lang": "en",
+  "persona": "founder",
+  "from": "Greg Olsen <greg@olsenfitout.example>",
+  "to": "jiwoo@lumibook.example",
+  "cc": null,
+  "subject": "Re: Quote for meeting-room partition - site visit",
+  "body": "Hello Jiwoo,\n\nThanks for the floor plan and photos. I can give you a rough figure from those, but for a glass partition with a door I really need to measure the ceiling track and check where the sprinkler heads sit.\n\nI can come by your office for the site survey on Thursday 26 November at 10:30. It takes about 40 minutes and I'd need access to the ceiling tiles in that corner. Does that suit?\n\nIf building management needs my details for a visitor pass, my ID number is on the attached card.\n\nRegards,\nGreg Olsen\nOlsen Fit-Out & Interiors | 010-5550-0142",
+  "labels": [
+   "INBOX"
+  ],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-11-23T09:20:00+09:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": true,
+   "userRepliedInThread": true
+  },
+  "gold": "MEETING",
+  "rule": "M1",
+  "mailClass": "calendar_invite",
+  "boundary": null,
+  "difficulty": "medium",
+  "why": "A contractor replying in the user's thread proposes a specific site-visit time (Thu 26 Nov 10:30; received Mon 23 Nov 09:20)."
+ },
+ {
+  "id": "cm-023",
+  "lang": "zh",
+  "persona": "freelancer",
+  "from": "许嘉豪 <jiahao.xu@mailbox.example>",
+  "to": "alex@chenstudio.example",
+  "cc": null,
+  "subject": "周六火锅，来不来",
+  "body": "立哥，\n\n阿凯这周从上海回来待几天，我们几个老同学想聚一下。定了周六（12月12日）晚上七点，牛车水那家我们以前常去的重庆火锅，我已经订了六人位。\n\n你来吗？来的话我就算上你，阿凯说好久没见你了，还想问你做频道的事。\n\n嘉豪",
+  "labels": [
+   "INBOX",
+   "CATEGORY_PERSONAL"
+  ],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-12-08T22:05:00+08:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M1",
+  "mailClass": "calendar_invite",
+  "boundary": null,
+  "difficulty": "easy",
+  "why": "A friend invites the user to a specific gathering on Sat 12 Dec 19:00 (received Tue 8 Dec)."
+ },
+ {
+  "id": "cm-024",
+  "lang": "ko",
+  "persona": "founder",
+  "from": "권나은 <naeun.kwon@pilateslab.example>",
+  "to": "jiwoo@lumibook.example",
+  "cc": "it@pilateslab.example",
+  "subject": "루미북 도입 관련 요구사항 정리본 전달드립니다",
+  "body": "안녕하세요, 필라테스랩 운영총괄 권나은입니다.\n\n지난 통화 이후 내부적으로 요구사항을 정리했습니다. 첨부 문서(요구사항_v2.pdf)에 상세 내용이 있고, 핵심만 말씀드리면 다음과 같습니다.\n\n1. 회원권(횟수권/기간권) 차감이 예약과 자동 연동될 것\n2. 강사별 정산 리포트를 지점 단위로 뽑을 수 있을 것\n3. 기존 엑셀 회원 데이터 약 8,400건 이관\n4. 카카오 알림톡으로 예약 리마인드 발송\n\n3번은 저희 IT 담당자가 데이터 형식을 따로 정리 중이라 추후 보내드리겠습니다. 문서만으로는 전달이 어려운 부분이 있어서, 12월 9일 수요일 오후 3시에 화상으로 30분 정도 설명드려도 될까요? 괜찮으시면 회의 링크 보내드리겠습니다.\n\n감사합니다.\n권나은 드림",
+  "labels": [
+   "INBOX",
+   "IMPORTANT"
+  ],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-12-04T16:50:00+09:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M1",
+  "mailClass": "calendar_invite",
+  "boundary": null,
+  "difficulty": "hard",
+  "why": "Subject and most of the body are a requirements hand-over, but the mail proposes a specific call (Wed 9 Dec 15:00; received Fri 4 Dec), and a mail that sets a specific time alongside other content is MEETING."
+ },
+ {
+  "id": "cm-025",
+  "lang": "en",
+  "persona": "freelancer",
+  "from": "Owen Fairley <owen@lanternbrewing.example>",
+  "to": "alex@chenstudio.example",
+  "cc": null,
+  "subject": "Contract draft + walkthrough",
+  "body": "Hi Alex,\n\nAttached is the draft agreement for the can-label series (six SKUs, two seasonal). Our lawyer kept it close to your template; the only real changes are in clause 5 (usage rights for merchandise) and clause 8 (two revision rounds instead of three).\n\nRather than trade redlines, are you free Thursday 3 December at 2pm to walk through it together? Half an hour on a call should be enough, and I can share my screen.\n\nCheers,\nOwen\n\nOwen Fairley\nLantern Brewing Co.",
+  "labels": [],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-11-30T11:15:00+08:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M1",
+  "mailClass": "calendar_invite",
+  "boundary": null,
+  "difficulty": "medium",
+  "why": "The client attaches a contract and proposes a specific walkthrough (Thu 3 Dec 14:00; received Mon 30 Nov); the time proposal decides."
+ },
+ {
+  "id": "cm-026",
+  "lang": "ko",
+  "persona": "shop",
+  "from": "한소희 MD <sohee.han@hyeondaemall.example>",
+  "to": "owner@dalbitcraft.example",
+  "cc": null,
+  "subject": "신년 팝업스토어 입점 미팅 일정 안내",
+  "body": "안녕하세요, 대표님. 현대몰 리빙팀 한소희 MD입니다.\n\n지난주 보내주신 상품 리스트 잘 받았습니다. 1월 신년 팝업 구성에 달빛공방 다기 세트가 잘 맞을 것 같아, 입점 조건과 매대 위치를 직접 뵙고 말씀드리고자 합니다.\n\n- 일시: 12월 8일(화) 오전 11시\n- 장소: 본점 7층 리빙팀 미팅룸 (안내데스크에서 제 이름 말씀해 주세요)\n- 소요: 약 40분\n\n대표 상품 실물 2~3점 가져와 주시면 좋겠습니다. 시간 괜찮으신지 회신 부탁드립니다.\n\n감사합니다.\n한소희 드림",
+  "labels": [],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-12-02T10:40:00+09:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": true
+  },
+  "gold": "MEETING",
+  "rule": "M1",
+  "mailClass": "calendar_invite",
+  "boundary": null,
+  "difficulty": "easy",
+  "why": "A department-store buyer proposes a specific meeting on Tue 8 Dec 11:00 (received Wed 2 Dec) and asks only whether the time works, with no deadline."
+ },
+ {
+  "id": "cm-027",
+  "lang": "en",
+  "persona": "founder",
+  "from": "Farah Idris <farah@glowbarstudios.example>",
+  "to": "jiwoo@lumibook.example",
+  "cc": null,
+  "subject": "Re: Renewal for 2027",
+  "body": "Hi Jiwoo,\n\nThanks for the updated pricing sheet, that clears up the per-location question.\n\nFor the renewal call we discussed - my calendar is a mess between store visits, so the easiest thing is for you to grab whichever slot suits you here:\n\nhttps://cal.glowbarstudios.example/farah/renewal-30\n\nI've opened up slots from Monday the 14th onward. Our finance lead Tomas will join whichever one you pick.\n\nThanks,\nFarah\n\nFarah Idris | Operations Director, Glowbar Studios",
+  "labels": [
+   "INBOX"
+  ],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-12-09T10:00:00+09:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": true,
+   "userRepliedInThread": true
+  },
+  "gold": "MEETING",
+  "rule": "M1",
+  "mailClass": "calendar_invite",
+  "boundary": null,
+  "difficulty": "medium",
+  "why": "A customer the user is already talking to sends a booking link for the renewal call they discussed (slots from Mon 14 Dec; received Wed 9 Dec), which M1 names explicitly."
+ },
+ {
+  "id": "cm-028",
+  "lang": "zh",
+  "persona": "shop",
+  "from": "顾晓雯 <xiaowen.gu@yunshetea.example>",
+  "to": "owner@dalbitcraft.example",
+  "cc": null,
+  "subject": "想预约到店看样品（12月20日）",
+  "body": "您好，\n\n我是杭州云舍茶空间的顾晓雯，在小红书上看到贵工坊的月白釉茶具，很喜欢。我们明年春天要开第二家店，想定制一批茶杯和壶承，数量大概在两百件左右。\n\n我12月19日到首尔出差，想预约12月20日（周日）下午三点到您的工坊看一下样品，当面聊聊器型和釉色，可以吗？我会带一位会韩语的同事一起过去。\n\n如果周日不营业，麻烦告诉我。\n\n谢谢！\n顾晓雯",
+  "labels": [],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-12-14T13:30:00+09:00",
+  "context": {
+   "relationship": "first_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M1",
+  "mailClass": "calendar_invite",
+  "boundary": null,
+  "difficulty": "medium",
+  "why": "A first-contact customer proposes a specific studio visit (Sun 20 Dec 15:00; received Mon 14 Dec); M1 precedes Q4."
+ },
+ {
+  "id": "cm-029",
+  "lang": "ko",
+  "persona": "founder",
+  "from": "장유진 <yujin.jang@talentbridge.example>",
+  "to": "jiwoo@lumibook.example",
+  "cc": null,
+  "subject": "[탤런트브릿지] 백엔드 리드 후보자 면접 일정 제안",
+  "body": "한지우 대표님, 안녕하세요. 탤런트브릿지 장유진 컨설턴트입니다.\n\n지난주 추천드린 백엔드 리드 후보자(경력 9년, 현 핀테크 재직)께서 루미북 포지션에 관심이 있다고 회신 주셨습니다.\n\n후보자 가능 일정을 확인해 보니 다음 주 화요일(12월 1일) 오후 4시가 가장 좋다고 합니다. 현재 재직 중이셔서 화상 면접을 희망하시며, 1시간 정도 예상합니다. 해당 시간에 대표님 면접 가능하실지요? 어려우시면 12월 3일 목요일 저녁 7시 이후도 가능하다고 합니다.\n\n이력서와 경력기술서는 첨부드렸습니다.\n\n감사합니다.\n장유진 드림 | 탤런트브릿지 IT본부",
+  "labels": [
+   "INBOX"
+  ],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-11-26T13:15:00+09:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M1",
+  "mailClass": "calendar_invite",
+  "boundary": null,
+  "difficulty": "medium",
+  "why": "A recruiter the user works with proposes specific interview times (Tue 1 Dec 16:00 or Thu 3 Dec evening; received Thu 26 Nov)."
+ },
+ {
+  "id": "cm-030",
+  "lang": "en",
+  "persona": "shop",
+  "from": "Claire Dumont <claire@maisonverdier.example>",
+  "to": "owner@dalbitcraft.example",
+  "cc": null,
+  "subject": "Studio visit while I'm in Seoul - Fri 11 Dec?",
+  "body": "Dear Minseo,\n\nI run a small tableware shop in Lyon, Maison Verdier, and came across your celadon dessert plates through a customer who brought a set back from Korea. I'm looking for two or three Korean makers to stock from next spring.\n\nI'll be in Seoul from the 10th to the 12th of December. Could I visit your studio on Friday 11 December at 11am? I'd love to see the pieces in person and talk about wholesale quantities; an hour would be plenty.\n\nWith kind regards,\nClaire Dumont\nMaison Verdier, Lyon",
+  "labels": [],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-12-03T08:50:00+09:00",
+  "context": {
+   "relationship": "first_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M1",
+  "mailClass": "calendar_invite",
+  "boundary": null,
+  "difficulty": "medium",
+  "why": "A first-contact wholesale buyer proposes a specific visit (Fri 11 Dec 11:00; received Thu 3 Dec); a customer proposing a specific visit time is MEETING, ahead of Q4."
+ },
+ {
+  "id": "cm-031",
+  "lang": "ko",
+  "persona": "shop",
+  "from": "윤다혜 <dahye.yoon@mailbox.example>",
+  "to": "owner@dalbitcraft.example",
+  "cc": null,
+  "subject": "이번 주 토요일 저녁 ㅎㅎ",
+  "body": "민서야~\n\n나 드디어 이직 확정됐어!! 한턱 쏠게. 이번 주 토요일(21일) 저녁 7시에 망원동 그 이자카야 어때? 지난번에 웨이팅 길어서 못 갔던 데. 예약은 내가 해둘게.\n\n은지도 부를까 하는데 너 괜찮지? 되는지 알려줘~\n\n다혜",
+  "labels": [],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-11-18T12:30:00+09:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M1",
+  "mailClass": "calendar_invite",
+  "boundary": null,
+  "difficulty": "easy",
+  "why": "A friend proposes a specific dinner on Sat 21 Nov 19:00 (received Wed 18 Nov) with no reply deadline."
+ },
+ {
+  "id": "cm-032",
+  "lang": "en",
+  "persona": "freelancer",
+  "from": "Tessa Lim <tessa@typeandtonic.example>",
+  "to": "alex@chenstudio.example",
+  "cc": null,
+  "subject": "collab recording - two options",
+  "body": "Alex! Script outline is done on my side (logo teardown, 3 brands each, then we swap and redesign one).\n\nFor recording, my studio is free:\n- Wed 16 Dec, 3pm SGT\n- Thu 17 Dec, 10am SGT\n\nEither works for me, Wednesday slightly better because the light's nicer in the afternoon. We'd need about 2.5 hours including setup. Which one do you want?\n\nT.\n\n--\nTessa Lim · Type & Tonic",
+  "labels": [],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-12-10T20:30:00+08:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": true
+  },
+  "gold": "MEETING",
+  "rule": "M1",
+  "mailClass": "calendar_invite",
+  "boundary": null,
+  "difficulty": "easy",
+  "why": "A collaborator proposes two specific recording times (Wed 16 or Thu 17 Dec; received Thu 10 Dec)."
+ },
+ {
+  "id": "cm-033",
+  "lang": "zh",
+  "persona": "freelancer",
+  "from": "罗欣怡 <xinyi.luo@beichenads.example>",
+  "to": "alex@chenstudio.example",
+  "cc": "pm@beichenads.example",
+  "subject": "提案会时间：12月15日周二下午3点",
+  "body": "陈老师您好，\n\n客户那边的时间协调下来了，提案会定在12月15日（周二）下午3点，线上进行，预计一个半小时。客户方出席的是市场总监和两位品牌经理。\n\n会议链接我稍后单独发给您。流程上我们先做15分钟背景介绍，然后请您讲视觉部分，最后留半小时答疑。\n\n这个时间您可以吗？\n\n祝好\n罗欣怡\n北辰广告 客户部",
+  "labels": [
+   "INBOX",
+   "IMPORTANT"
+  ],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-12-09T17:40:00+08:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M1",
+  "mailClass": "calendar_invite",
+  "boundary": null,
+  "difficulty": "easy",
+  "why": "An agency sets a specific presentation meeting (Tue 15 Dec 15:00; received Wed 9 Dec) and asks only whether the time works."
+ },
+ {
+  "id": "cm-034",
+  "lang": "ko",
+  "persona": "founder",
+  "from": "고은별 세무사 <eunbyeol@saebomtax.example>",
+  "to": "jiwoo@lumibook.example",
+  "cc": null,
+  "subject": "결산 사전 미팅 일정 (12/16 수)",
+  "body": "대표님, 안녕하세요. 새봄세무회계 고은별입니다.\n\n올해 결산과 내년 초 법인세 신고 준비를 위해 사전 미팅을 한 번 가지려고 합니다. 12월 16일 수요일 오전 10시에 제가 루미북 사무실로 방문드리면 어떨까요? 1시간 정도 예상합니다.\n\n당일 연구개발비 세액공제 적용 범위와 스톡옵션 비용 처리 두 가지를 주로 말씀드릴 예정입니다.\n\n일정 괜찮으신지 편하실 때 알려주세요.\n\n고은별 드림\n새봄세무회계 | 02-555-0188",
+  "labels": [
+   "INBOX"
+  ],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-12-10T09:50:00+09:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M1",
+  "mailClass": "calendar_invite",
+  "boundary": null,
+  "difficulty": "easy",
+  "why": "The accountant proposes a specific meeting on Wed 16 Dec 10:00 (received Thu 10 Dec), reply at the user's convenience."
+ },
+ {
+  "id": "cm-035",
+  "lang": "en",
+  "persona": "founder",
+  "from": "Ben Arora <ben@lumibook.example>",
+  "to": "jiwoo@lumibook.example, seoyeon@lumibook.example, taemin@lumibook.example",
+  "cc": null,
+  "subject": "Sprint review moved to Monday",
+  "body": "Hi all,\n\nThe staging environment won't have the waitlist feature on it until Friday night, so there's not much point reviewing on Friday afternoon. I've moved the sprint review from Friday 3pm to Monday 23 November at 11:00, same room, same Meet link. Calendar is updated.\n\nBen",
+  "labels": [
+   "INBOX"
+  ],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-11-18T16:10:00+09:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M2",
+  "mailClass": "calendar_change",
+  "boundary": null,
+  "difficulty": "easy",
+  "why": "A colleague moves a meeting the user attends from Friday to Mon 23 Nov 11:00; no ask."
+ },
+ {
+  "id": "cm-036",
+  "lang": "ko",
+  "persona": "founder",
+  "from": "박서연 <seoyeon@lumibook.example>",
+  "to": "jiwoo@lumibook.example, taemin@lumibook.example, yuna@lumibook.example",
+  "cc": null,
+  "subject": "변경된 초대: 주간 회의 - 2026년 11월 19일 (목) 오후 2:00 ~ 오후 3:00 (KST) (jiwoo@lumibook.example)",
+  "body": "이 일정이 변경되었습니다.\n\n주간 회의\n변경됨: 일시: 2026년 11월 19일 (목) 오후 2:00 ~ 오후 3:00 한국 표준시 - 서울\n(이전: 오전 10:00 ~ 오전 11:00)\n장소: 3층 회의실 B / Google Meet 병행\n참여 정보: meet.google.com/hbt-uvka-pzo\n주최자: seoyeon@lumibook.example\n\n오전에 회의실이 겹쳐서 오후로 옮겼습니다.\n\n참석 여부 (jiwoo@lumibook.example)   예 - 미정 - 아니요\n\nGoogle Calendar에서 보낸 초대장입니다.",
+  "labels": [
+   "INBOX"
+  ],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": true
+  },
+  "receivedAt": "2026-11-17T09:30:00+09:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M2",
+  "mailClass": "calendar_change",
+  "boundary": null,
+  "difficulty": "easy",
+  "why": "Updated calendar invitation: the organiser changed the meeting time (Thu 19 Nov 10:00 → 14:00; received Tue 17 Nov)."
+ },
+ {
+  "id": "cm-037",
+  "lang": "en",
+  "persona": "freelancer",
+  "from": "Priya Nair <priya@harborandpine.example>",
+  "to": "alex@chenstudio.example",
+  "cc": null,
+  "subject": "Cancelling Thursday's review call",
+  "body": "Hi Alex,\n\nI'm sorry to do this, but I need to cancel Thursday's review call. Our CEO has been pulled into supplier meetings in Penang for the rest of the week and I don't want to review the logo routes without her in the room.\n\nI'll take the meeting off the calendar now and come back to you with new times once I know when she's back.\n\nThanks for your patience,\nPriya",
+  "labels": [
+   "INBOX"
+  ],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-11-24T18:20:00+08:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M2",
+  "mailClass": "calendar_change",
+  "boundary": null,
+  "difficulty": "easy",
+  "why": "The client cancels a meeting the user is part of (Thu 26 Nov; received Tue 24 Nov) and asks for nothing."
+ },
+ {
+  "id": "cm-038",
+  "lang": "zh",
+  "persona": "freelancer",
+  "from": "蒋文博 <wenbo.jiang@senluofoods.example>",
+  "to": "alex@chenstudio.example",
+  "cc": null,
+  "subject": "拍摄沟通会改时间",
+  "body": "陈立你好，\n\n原定周四（26日）下午的拍摄沟通会，摄影师那边临时有外拍，来不了。我跟他重新对了一下，改到周五（27日）上午十点半，地点不变，还是我们办公室三楼。\n\n日历我已经更新了，给你添麻烦了。\n\n蒋文博",
+  "labels": [],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-11-23T15:00:00+08:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M2",
+  "mailClass": "calendar_change",
+  "boundary": null,
+  "difficulty": "easy",
+  "why": "The client moves a meeting the user attends from Thu 26 to Fri 27 Nov 10:30 (received Mon 23 Nov); no ask."
+ },
+ {
+  "id": "cm-039",
+  "lang": "ko",
+  "persona": "shop",
+  "from": "연세고운치과 <reservation@gounclinic.example>",
+  "to": "owner@dalbitcraft.example",
+  "cc": null,
+  "subject": "[연세고운치과] 진료 예약 변경 안내",
+  "body": "강민서 님, 안녕하세요. 연세고운치과입니다.\n\n담당 원장님의 학회 참석으로 인해 아래와 같이 진료 예약이 변경되었음을 안내드립니다.\n\n■ 기존 예약: 2026년 12월 3일(목) 오후 4:30\n■ 변경 예약: 2026년 12월 7일(월) 오후 4:30\n■ 진료 내용: 정기 검진 및 스케일링\n■ 담당: 조현우 원장\n\n변경된 시간에 내원이 어려우신 경우 홈페이지 또는 전화(02-555-0126)로 예약을 다시 잡아 주시기 바랍니다. 불편을 드려 죄송합니다.\n\n※ 본 메일은 발신 전용입니다.",
+  "labels": [],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": "auto-generated",
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-11-30T11:20:00+09:00",
+  "context": {
+   "relationship": "known_service",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M2",
+  "mailClass": "calendar_change",
+  "boundary": null,
+  "difficulty": "medium",
+  "why": "The clinic's booking system moved the user's appointment (Thu 3 Dec → Mon 7 Dec 16:30); a change made by the other side is M2, not I6 bookkeeping."
+ },
+ {
+  "id": "cm-040",
+  "lang": "en",
+  "persona": "founder",
+  "from": "Luis Moreno <luis.moreno@northwindretail.example>",
+  "to": "jiwoo@lumibook.example",
+  "cc": null,
+  "subject": "Canceled event: Partner sync @ Tue 24 Nov 2026 14:00 - 14:30 (KST) (jiwoo@lumibook.example)",
+  "body": "This event has been canceled and removed from your calendar.\n\nPartner sync\nWhen: Tue 24 Nov 2026 14:00 – 14:30 Korea Standard Time - Seoul\nOrganizer: luis.moreno@northwindretail.example\nWho:\n- luis.moreno@northwindretail.example - organizer\n- jiwoo@lumibook.example\n- dana@northwindretail.example\n\nInvitation from Google Calendar\nYou are receiving this email because you are an attendee of the event.",
+  "labels": [
+   "INBOX"
+  ],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": true
+  },
+  "receivedAt": "2026-11-20T13:00:00+09:00",
+  "context": {
+   "relationship": "vip",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M2",
+  "mailClass": "calendar_change",
+  "boundary": null,
+  "difficulty": "easy",
+  "why": "Calendar cancellation by the organiser of a meeting the user attends (Tue 24 Nov; received Fri 20 Nov)."
+ },
+ {
+  "id": "cm-041",
+  "lang": "ko",
+  "persona": "founder",
+  "from": "서지안 <jian.seo@bloomhairgroup.example>",
+  "to": "jiwoo@lumibook.example",
+  "cc": null,
+  "subject": "12/10(목) 미팅 장소 변경 안내드립니다",
+  "body": "대표님, 안녕하세요. 블룸헤어그룹 서지안입니다.\n\n12월 10일 목요일 오후 2시 미팅 관련하여 장소가 변경되어 안내드립니다. 본사 회의실이 그날 내부 교육으로 전부 사용 중이라, 판교 사무실에서 진행하려고 합니다.\n\n- 변경 전: 마포 본사 3층\n- 변경 후: 판교 사무실 (성남시 분당구 판교역로, 8층 801호)\n\n시간은 그대로 오후 2시입니다. 주차권은 당일 드리겠습니다.\n\n감사합니다.\n서지안 드림",
+  "labels": [
+   "INBOX",
+   "IMPORTANT"
+  ],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-12-07T14:10:00+09:00",
+  "context": {
+   "relationship": "vip",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M2",
+  "mailClass": "calendar_change",
+  "boundary": null,
+  "difficulty": "easy",
+  "why": "The customer changes the place of an agreed meeting (Thu 10 Dec 14:00; received Mon 7 Dec); no ask."
+ },
+ {
+  "id": "cm-042",
+  "lang": "en",
+  "persona": "shop",
+  "from": "Tom Becker <tom.becker@alderhotels.example>",
+  "to": "owner@dalbitcraft.example",
+  "cc": "purchasing@alderhotels.example",
+  "subject": "New link for Thursday's call",
+  "body": "Hi Minseo,\n\nSmall housekeeping note: our IT team switched everyone from Meet to Zoom this week, so the old link for Thursday's 4pm call (10 Dec) won't work any more. Please use this one instead:\n\nhttps://zoom.us/j/95520471836?pwd=aHk3Tnlw\nMeeting ID: 955 2047 1836 / Passcode: 771203\n\nSame time, same agenda (final proof of the box insert and the delivery dates).\n\nBest,\nTom",
+  "labels": [],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-12-08T09:00:00+09:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M2",
+  "mailClass": "calendar_change",
+  "boundary": null,
+  "difficulty": "medium",
+  "why": "The time is unchanged but the meeting's link changes (call on Thu 10 Dec; received Tue 8 Dec), which M2 covers; there is no other ask."
+ },
+ {
+  "id": "cm-043",
+  "lang": "zh",
+  "persona": "shop",
+  "from": "林国强 <lin.guoqiang@jingyaoglaze.example>",
+  "to": "owner@dalbitcraft.example",
+  "cc": null,
+  "subject": "釉料沟通会改期通知",
+  "body": "姜老板您好，\n\n非常抱歉，原定12月9日（周三）的线上沟通会需要改期。技术部的王工那天要去窑厂处理一批货，实在走不开。\n\n新的时间定在12月11日（周五）下午3点（北京时间，首尔时间下午4点），会议号和链接都不变。更新后的日历邀请我稍后会重新发一份。\n\n给您带来不便，还请见谅。样板的实拍照片我先发您邮箱，您可以提前看看。\n\n祝好\n林国强\n景耀釉料 外贸部",
+  "labels": [],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-12-07T11:45:00+09:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M2",
+  "mailClass": "calendar_change",
+  "boundary": null,
+  "difficulty": "medium",
+  "why": "The supplier moves an agreed meeting from Wed 9 Dec to Fri 11 Dec 16:00 Seoul time (received Mon 7 Dec); no ask."
+ },
+ {
+  "id": "cm-044",
+  "lang": "ko",
+  "persona": "shop",
+  "from": "배준호 <junho.bae@greenleafcorp.example>",
+  "to": "owner@dalbitcraft.example",
+  "cc": null,
+  "subject": "Re: 선물세트 샘플 전달 일정",
+  "body": "대표님, 안녕하세요. 그린리프 총무팀 배준호입니다.\n\n제안 주신 목요일(3일) 오전은 제가 외부 감사 대응이 있어 자리를 비울 것 같습니다. 죄송합니다.\n\n대신 금요일(4일) 오후 3시는 어떠실까요? 그 시간이면 팀장님도 같이 샘플 보실 수 있어서 결정이 더 빠를 것 같습니다. 장소는 말씀하신 대로 저희 사옥 1층 접견실로 하겠습니다.\n\n감사합니다.\n배준호 드림",
+  "labels": [],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-12-01T10:25:00+09:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": true,
+   "userRepliedInThread": true
+  },
+  "gold": "MEETING",
+  "rule": "M2",
+  "mailClass": "calendar_change",
+  "boundary": null,
+  "difficulty": "medium",
+  "why": "The customer declines the user's proposed time and counter-proposes Fri 4 Dec 15:00 (received Tue 1 Dec 10:25, about 77h ahead)."
+ },
+ {
+  "id": "cm-045",
+  "lang": "en",
+  "persona": "founder",
+  "from": "Sofia Lindqvist <sofia@lumibook.example>",
+  "to": "jiwoo@lumibook.example",
+  "cc": null,
+  "subject": "Declined: Roadmap review @ Wed 2 Dec 2026 10:00 - 11:30 (KST) (Sofia Lindqvist)",
+  "body": "Sofia Lindqvist has declined this invitation with this note:\n\"I'm on-site at Bloom Hair all of Wednesday for their staff training. Could we do the following Monday (7 Dec) at the same time instead? I'd rather not miss the pricing part.\"\n\nRoadmap review\nWhen: Wed 2 Dec 2026 10:00 – 11:30 Korea Standard Time - Seoul\nWhere: Meeting room A\nOrganizer: jiwoo@lumibook.example\nWho:\n- jiwoo@lumibook.example - organizer\n- sofia@lumibook.example\n- ben@lumibook.example\n\nInvitation from Google Calendar\nYou are receiving this email because you are the organizer of the event.",
+  "labels": [
+   "INBOX"
+  ],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": true
+  },
+  "receivedAt": "2026-11-30T08:40:00+09:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M2",
+  "mailClass": "calendar_change",
+  "boundary": null,
+  "difficulty": "hard",
+  "why": "It looks like a routine 'Declined' response (I6), but the decline carries a note asking to rearrange to Mon 7 Dec, which M2 names explicitly."
+ },
+ {
+  "id": "cm-046",
+  "lang": "ko",
+  "persona": "founder",
+  "from": "이민재 <minjae.lee@paylinkkorea.example>",
+  "to": "jiwoo@lumibook.example",
+  "cc": null,
+  "subject": "새로운 시간 제안: 연동 기술 검토 회의 - 2026년 12월 16일 (수) 오후 2:00 ~ 오후 3:00 (KST)",
+  "body": "이민재님이 다음 일정에 대해 새로운 시간을 제안했습니다.\n\n연동 기술 검토 회의\n\n제안된 시간: 2026년 12월 16일 (수) 오후 2:00 ~ 오후 3:00 한국 표준시 - 서울\n기존 시간: 2026년 12월 15일 (화) 오후 3:00 ~ 오후 4:00\n\n메모: \"화요일에 저희 개발 리드가 장애 대응 당번이라 집중이 어려울 것 같습니다. 수요일 오후로 옮길 수 있을까요?\"\n\n제안 검토하기 | 캘린더에서 보기\n\n주최자만 일정 시간을 변경할 수 있습니다.",
+  "labels": [
+   "INBOX"
+  ],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": true
+  },
+  "receivedAt": "2026-12-14T09:10:00+09:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M2",
+  "mailClass": "calendar_change",
+  "boundary": null,
+  "difficulty": "medium",
+  "why": "An attendee proposes a new time through the calendar (Wed 16 Dec 14:00, received Mon 14 Dec 09:10 → about 53h ahead; no reply deadline)."
+ },
+ {
+  "id": "cm-047",
+  "lang": "en",
+  "persona": "freelancer",
+  "from": "Calendly <notifications@calendly.com>",
+  "to": "alex@chenstudio.example",
+  "cc": null,
+  "subject": "Canceled: Portfolio review with Hannah Lee",
+  "body": "Hi Alex Chen,\n\nThe event below has been canceled.\n\nEvent: Portfolio review (30 min)\nInvitee: Hannah Lee\nInvitee Email: hannah.lee@mossandmortar.example\nEvent Date/Time: 3:00pm - Friday, 4 December 2026 (Singapore Standard Time)\n\nCanceled by: Hannah Lee\nCancellation reason: Our team offsite got moved onto that Friday, sorry! I'll rebook a slot for the week after once I'm back at my desk.\n\nThe event has been removed from your connected calendar.\n\nSent from Calendly",
+  "labels": [
+   "INBOX",
+   "CATEGORY_UPDATES"
+  ],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": "auto-generated",
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-12-02T19:30:00+08:00",
+  "context": {
+   "relationship": "known_service",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M2",
+  "mailClass": "calendar_change",
+  "boundary": null,
+  "difficulty": "medium",
+  "why": "A booking system reports that the other side cancelled an appointment with the user (Fri 4 Dec 15:00); a cancellation by the other side is M2, not bookkeeping."
+ },
+ {
+  "id": "cm-048",
+  "lang": "ko",
+  "persona": "shop",
+  "from": "스튜디오온 대관센터 <booking@studioon-rental.example>",
+  "to": "owner@dalbitcraft.example",
+  "cc": null,
+  "subject": "[스튜디오온] 12월 12일 대관 예약 취소 안내",
+  "body": "강민서 고객님께,\n\n스튜디오온 성수점을 이용해 주셔서 감사합니다.\n\n건물 소방 설비 긴급 점검 공사 일정이 확정되어, 아래 예약을 부득이하게 당사에서 취소하게 되었습니다.\n\n· 예약번호: SO-2612-0431\n· 공간: B홀 (촬영/클래스 겸용)\n· 일시: 2026년 12월 12일(토) 13:00~17:00\n· 결제 금액 132,000원은 영업일 기준 3일 이내 전액 환불됩니다.\n\n다른 날짜로 다시 예약을 원하시면 예약 페이지에서 가능한 시간을 확인해 주세요. 12월 중 재예약 시 20% 할인 쿠폰이 자동 적용됩니다.\n\n불편을 드려 진심으로 죄송합니다.\n스튜디오온 대관센터 드림",
+  "labels": [],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": "auto-generated",
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-12-04T15:00:00+09:00",
+  "context": {
+   "relationship": "known_service",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M2",
+  "mailClass": "calendar_change",
+  "boundary": null,
+  "difficulty": "medium",
+  "why": "The venue itself cancelled the user's booked session (Sat 12 Dec 13:00); like the clinic example this is a cancellation by the other side, and the coupon line is incidental."
+ },
+ {
+  "id": "cm-049",
+  "lang": "en",
+  "persona": "founder",
+  "from": "Luis Moreno <luis.moreno@northwindretail.example>",
+  "to": "jiwoo@lumibook.example",
+  "cc": "dana@northwindretail.example",
+  "subject": "Tomorrow's 9:30 stand-up is off",
+  "body": "Hi Jiwoo,\n\nQuick one: tomorrow's 9:30 rollout stand-up is cancelled. Most of our ops team is at the regional offsite and there's nothing new to report since Monday anyway.\n\nNothing needed from you. We'll pick it up again at the usual time next Wednesday.\n\nLuis",
+  "labels": [
+   "INBOX",
+   "IMPORTANT"
+  ],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-11-17T17:30:00+09:00",
+  "context": {
+   "relationship": "vip",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M2",
+  "mailClass": "calendar_change",
+  "boundary": null,
+  "difficulty": "medium",
+  "why": "A pure cancellation of a meeting that would start within 24h (Wed 09:30, received Tue 17:30) with no ask; a cancelled meeting without an ask is MEETING even when it is that close."
+ },
+ {
+  "id": "cm-050",
+  "lang": "zh",
+  "persona": "freelancer",
+  "from": "罗欣怡 <xinyi.luo@beichenads.example>",
+  "to": "alex@chenstudio.example",
+  "cc": null,
+  "subject": "明天下午的复盘会取消",
+  "body": "陈老师您好，\n\n跟您说一声，明天（17日）下午三点的提案复盘会取消了。客户那边的书面反馈还没出来，现在开会也没有内容可聊。\n\n等反馈到了，我下周再跟您确认新的时间。您这边暂时不需要准备什么。\n\n祝好\n欣怡",
+  "labels": [
+   "INBOX"
+  ],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-12-16T16:00:00+08:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M2",
+  "mailClass": "calendar_change",
+  "boundary": null,
+  "difficulty": "easy",
+  "why": "The agency cancels tomorrow's meeting and explicitly asks for nothing; a cancellation with no ask is M2."
+ },
+ {
+  "id": "cm-051",
+  "lang": "ko",
+  "persona": "founder",
+  "from": "윤가람 <garam.yoon@bluecrestvc.example>",
+  "to": "jiwoo@lumibook.example",
+  "cc": "doyun@bluecrestvc.example",
+  "subject": "12/3 후속 미팅 일정 변경 요청드립니다",
+  "body": "한지우 대표님, 안녕하세요. 블루크레스트벤처스 윤가람 심사역입니다.\n\n12월 3일(목) 오후 4시로 잡혀 있던 후속 미팅 관련입니다. 최도윤 파트너님께서 그 주에 급하게 싱가포르 LP 미팅 출장이 잡혀서, 죄송하지만 일정을 한 주 미뤄야 할 것 같습니다.\n\n12월 10일(목) 같은 시간(오후 4시), 같은 장소로 옮겨도 괜찮으실까요? 가능하시면 캘린더 초대를 수정해서 다시 보내드리겠습니다.\n\n번거롭게 해드려 죄송합니다.\n윤가람 드림",
+  "labels": [
+   "INBOX",
+   "IMPORTANT"
+  ],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-11-26T10:00:00+09:00",
+  "context": {
+   "relationship": "vip",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M2",
+  "mailClass": "calendar_change",
+  "boundary": null,
+  "difficulty": "medium",
+  "why": "The investor's side asks to move an agreed meeting from Thu 3 Dec to Thu 10 Dec 16:00 (received Thu 26 Nov); no reply deadline."
+ },
+ {
+  "id": "cm-052",
+  "lang": "en",
+  "persona": "shop",
+  "from": "Daniel Kwon <daniel@frameandgrain.example>",
+  "to": "owner@dalbitcraft.example",
+  "cc": null,
+  "subject": "Need to move Tuesday's shoot",
+  "body": "Hi Minseo,\n\nBad news and hopefully an easy fix. The softbox kit I rent for product work got double-booked by the rental house, and they can't get it to me before Wednesday. Without it the glaze reflections will look harsh, so I'd rather not shoot the winter set on Tuesday as planned.\n\nCan we move it to Thursday 3 December, 10am, still at your studio? I'll stay as long as it takes to get through all 24 pieces, and there's no extra charge on my side obviously.\n\nSorry for the shuffle.\n\nDaniel\nFrame & Grain Photography",
+  "labels": [],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-11-27T18:45:00+09:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M2",
+  "mailClass": "calendar_change",
+  "boundary": null,
+  "difficulty": "medium",
+  "why": "The photographer asks to move an agreed appointment from Tue 1 Dec to Thu 3 Dec 10:00 (received Fri 27 Nov); no reply deadline."
+ },
+ {
+  "id": "cm-053",
+  "lang": "en",
+  "persona": "freelancer",
+  "from": "Owen Fairley <owen@lanternbrewing.example>",
+  "to": "alex@chenstudio.example",
+  "cc": "mira@lanternbrewing.example",
+  "subject": "Re: Label series - round 1 feedback",
+  "body": "Alex,\n\nRound 1 went down really well here. Collected notes from the team:\n\n- Pale Ale and Stout: approved as is. Mira wants the stout as her phone wallpaper.\n- IPA: the hop illustration reads a bit like a pine cone at shelf distance. Could you try a looser, lighter version?\n- Seasonal (winter): love the lantern motif, but the red is very close to a competitor's. Something warmer or more orange?\n- Back labels: legal says the ABV text has to be at least 1.2mm x-height, yours is fine on the 440ml but tight on the 330ml.\n\nNo rush on any of these, take the time you need.\n\nOne change on our side: the distributor presentation where we show the range is no longer this Friday. They've pushed it to Monday 14 December at 4pm, still at our taproom, and we'd still like you there for the design part.\n\nThanks,\nOwen",
+  "labels": [],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-12-07T21:10:00+08:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": true,
+   "userRepliedInThread": true
+  },
+  "gold": "MEETING",
+  "rule": "M2",
+  "mailClass": "calendar_change",
+  "boundary": null,
+  "difficulty": "hard",
+  "why": "Most of the mail is design feedback with no deadline (Q1), but it also moves a meeting the user attends from Fri 11 Dec to Mon 14 Dec 16:00; M2 precedes Q1 and the time change is the time-bound part."
+ },
+ {
+  "id": "cm-054",
+  "lang": "ko",
+  "persona": "shop",
+  "from": "류시온 <sion.ryu@handmadeseoul.example>",
+  "to": "owner@dalbitcraft.example",
+  "cc": null,
+  "subject": "[핸드메이드서울] 토요일 사전 미팅 장소가 바뀌었습니다",
+  "body": "달빛공방 강민서 작가님, 안녕하세요. 핸드메이드서울 운영팀 류시온입니다.\n\n12월 5일(토) 오전 10시에 뵙기로 한 부스 배치 사전 미팅 관련해서 연락드립니다. 원래 성수 사무실에서 뵙기로 했는데, 사무실 이전 작업이 주말로 당겨져서 장소를 합정 쪽으로 옮기게 되었습니다.\n\n변경 장소: 합정역 7번 출구 앞 '공유라운지 틈' 2층 미팅룸 C\n시간: 그대로 오전 10시\n\n부스 도면은 당일 출력해서 가져가겠습니다. 혼선 드려 죄송합니다.\n\n류시온 드림",
+  "labels": [],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-12-01T16:30:00+09:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M2",
+  "mailClass": "calendar_change",
+  "boundary": null,
+  "difficulty": "medium",
+  "why": "The organiser changes the place of an agreed one-to-one meeting (Sat 5 Dec 10:00; received Tue 1 Dec); it is written to this user, not an event promotion."
+ },
+ {
+  "id": "cm-055",
+  "lang": "zh",
+  "persona": "freelancer",
+  "from": "腾讯会议 <no-reply@meeting.tencent.com>",
+  "to": "alex@chenstudio.example",
+  "cc": null,
+  "subject": "会议变更通知：品牌视觉提案沟通会",
+  "body": "陈立，您好：\n\n周思远 修改了会议信息，请留意最新安排。\n\n会议主题：品牌视觉提案沟通会\n原会议时间：2026/12/08 10:30-11:30 (GMT+08:00)\n新会议时间：2026/12/10 14:00-15:00 (GMT+08:00)\n\n会议号及入会链接保持不变：\nhttps://meeting.tencent.com/dm/Zp41nQw8Ld0e\n#腾讯会议：905-771-264\n\n更新后的日历文件已随邮件附上。\n\n此邮件由系统自动发送，请勿直接回复。",
+  "labels": [
+   "INBOX",
+   "CATEGORY_UPDATES"
+  ],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": "auto-generated",
+   "calendarInvite": true
+  },
+  "receivedAt": "2026-12-07T09:20:00+08:00",
+  "context": {
+   "relationship": "known_service",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M2",
+  "mailClass": "calendar_change",
+  "boundary": null,
+  "difficulty": "medium",
+  "why": "A meeting system reports that the organiser moved the user's meeting from Tue 8 Dec to Thu 10 Dec 14:00; a change by the other side is M2, not a routine notice."
+ },
+ {
+  "id": "cm-056",
+  "lang": "en",
+  "persona": "founder",
+  "from": "Maya Ortiz <maya@studiofern.example>",
+  "to": "jiwoo@lumibook.example",
+  "cc": null,
+  "subject": "Re: Follow-up session on staff calendars",
+  "body": "Hi Jiwoo,\n\nThanks for suggesting Wednesday the 2nd, but that's the day our new location gets its fit-out inspection and I'll be stuck there until evening.\n\nCould we do one of these instead?\n- Thursday 3 Dec, 10:00 KST\n- Friday 4 Dec, 14:00 KST\n\nSame Zoom link is fine. I'll have the manager of the new location with me either way.\n\nMaya",
+  "labels": [
+   "INBOX"
+  ],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-11-30T19:05:00+09:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": true,
+   "userRepliedInThread": true
+  },
+  "gold": "MEETING",
+  "rule": "M2",
+  "mailClass": "calendar_change",
+  "boundary": null,
+  "difficulty": "medium",
+  "why": "The customer turns down the user's proposed time and counter-proposes Thu 3 Dec 10:00 or Fri 4 Dec 14:00 (received Mon 30 Nov 19:05; earliest about 63h ahead)."
+ },
+ {
+  "id": "cm-057",
+  "lang": "en",
+  "persona": "founder",
+  "from": "Dana Whitfield <dana@northwindretail.example>",
+  "to": "jiwoo@lumibook.example",
+  "cc": "luis.moreno@northwindretail.example",
+  "subject": "Implementation kickoff - which day works?",
+  "body": "Hi Jiwoo,\n\nThe order form is signed on our side, so we're clear to start. I'd like to get the implementation kickoff on the calendar: you and whoever leads onboarding on your side, plus Luis and our two regional managers.\n\nWhich days work for you in the week of 30 November? We need about an hour. Once I hear from you I'll send the invite.\n\nBest,\nDana",
+  "labels": [
+   "INBOX",
+   "IMPORTANT"
+  ],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-11-24T10:30:00+09:00",
+  "context": {
+   "relationship": "vip",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M3",
+  "mailClass": "availability_request",
+  "boundary": null,
+  "difficulty": "easy",
+  "why": "The customer asks which days the user is free in order to schedule a named meeting (the implementation kickoff, week of 30 Nov); no reply deadline."
+ },
+ {
+  "id": "cm-058",
+  "lang": "ko",
+  "persona": "founder",
+  "from": "서지안 <jian.seo@bloomhairgroup.example>",
+  "to": "jiwoo@lumibook.example",
+  "cc": null,
+  "subject": "4분기 운영 리뷰 미팅 일정 조율 부탁드립니다",
+  "body": "대표님, 안녕하세요. 블룸헤어그룹 서지안입니다.\n\n분기마다 진행하는 운영 리뷰 미팅 일정을 잡으려고 합니다. 이번에는 노쇼율 추이와 신규 지점 2곳 세팅 일정을 같이 보면 좋겠습니다.\n\n다음 주 중 편하신 시간 두어 개 알려주시면 저희 쪽 일정과 맞춰서 확정드리겠습니다. 방식은 지난번처럼 화상으로 해도 괜찮습니다.\n\n감사합니다.\n서지안 드림",
+  "labels": [
+   "INBOX"
+  ],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-11-18T11:10:00+09:00",
+  "context": {
+   "relationship": "vip",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M3",
+  "mailClass": "availability_request",
+  "boundary": null,
+  "difficulty": "easy",
+  "why": "The customer asks for the user's available times next week to fix a named meeting (the quarterly review); no deadline."
+ },
+ {
+  "id": "cm-059",
+  "lang": "zh",
+  "persona": "freelancer",
+  "from": "周思远 <siyuan.zhou@qingheteahouse.example>",
+  "to": "alex@chenstudio.example",
+  "cc": null,
+  "subject": "品牌升级项目启动会，约个时间",
+  "body": "陈老师您好，\n\n合同已经走完流程了，接下来想把品牌升级项目的启动会定下来。我们这边参加的有我、市场部的何雨桐，还有负责门店运营的同事。\n\n您下周哪天方便？上午下午都可以，大概需要一个小时，线上就行。您给我两三个时间，我来协调我们这边。\n\n祝好\n周思远\n青禾茶饮",
+  "labels": [],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-11-19T14:25:00+08:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M3",
+  "mailClass": "availability_request",
+  "boundary": null,
+  "difficulty": "easy",
+  "why": "The client asks which day next week the user is free to fix a named meeting (the project kickoff); no deadline."
+ },
+ {
+  "id": "cm-060",
+  "lang": "en",
+  "persona": "freelancer",
+  "from": "Jonas Reuter <jonas@pixelharboragency.example>",
+  "to": "alex@chenstudio.example",
+  "cc": null,
+  "subject": "Sponsor briefing call - your availability?",
+  "body": "Hey Alex,\n\nThe tablet brand signed off on the two-video package, so next step is the sponsor briefing call where their product marketer walks you through the talking points and what they can't have said on camera.\n\nWhen are you free in the week of 7 December? They're in Berlin, so late afternoon Singapore time is easiest for them, but tell me what works and I'll make it fit. 45 minutes.\n\nJonas\n\n--\nJonas Reuter | Creator Partnerships | Pixel Harbor",
+  "labels": [],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-12-02T12:00:00+08:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M3",
+  "mailClass": "availability_request",
+  "boundary": null,
+  "difficulty": "easy",
+  "why": "The agency asks when the user is free in the week of 7 Dec to fix a named meeting (the sponsor briefing call); no deadline."
+ },
+ {
+  "id": "cm-061",
+  "lang": "ko",
+  "persona": "shop",
+  "from": "정하늘 <haneul.jung@haneulpartners.example>",
+  "to": "owner@dalbitcraft.example",
+  "cc": null,
+  "subject": "설 선물세트 최종 샘플 확인 미팅 일정 문의",
+  "body": "강민서 대표님, 안녕하세요. 하늘파트너스 정하늘입니다.\n\n수정 요청드렸던 보자기 포장 샘플이 다 되었다고 들었습니다. 저희 대표님이 직접 보고 최종 결정하고 싶어 하셔서, 최종 샘플 확인 미팅을 한 번 잡으려고 합니다.\n\n12월 둘째 주(7일~11일) 중에 가능하신 날짜와 시간대를 알려주시면 대표님 일정과 맞춰 보겠습니다. 저희 사무실로 오셔도 되고, 공방으로 찾아뵈어도 됩니다.\n\n감사합니다.\n정하늘 드림",
+  "labels": [],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-12-02T17:15:00+09:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M3",
+  "mailClass": "availability_request",
+  "boundary": null,
+  "difficulty": "easy",
+  "why": "The customer asks for the user's possible dates in the week of 7–11 Dec to fix a named meeting (final sample check); no deadline."
+ },
+ {
+  "id": "cm-062",
+  "lang": "ko",
+  "persona": "founder",
+  "from": "최도윤 <doyun@bluecrestvc.example>",
+  "to": "jiwoo@lumibook.example",
+  "cc": "garam.yoon@bluecrestvc.example",
+  "subject": "12월 정기 이사회 일정",
+  "body": "한 대표님,\n\n연말 정기 이사회 날짜를 잡아야 할 것 같습니다. 안건은 내년 예산안 승인과 스톡옵션 풀 확대 두 가지로 알고 있습니다.\n\n12월 셋째 주(14일~18일) 중 대표님 가능한 날짜를 두세 개 알려주시면, 다른 이사님들 일정은 윤가람 심사역이 취합해서 확정하겠습니다. 저는 그 주 수요일 오전만 빼면 다 괜찮습니다.\n\n최도윤 드림",
+  "labels": [
+   "INBOX",
+   "IMPORTANT"
+  ],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-11-30T18:00:00+09:00",
+  "context": {
+   "relationship": "vip",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M3",
+  "mailClass": "availability_request",
+  "boundary": null,
+  "difficulty": "easy",
+  "why": "The investor asks for the user's available dates in 14–18 Dec to fix a named meeting (the December board meeting); no deadline."
+ },
+ {
+  "id": "cm-063",
+  "lang": "en",
+  "persona": "founder",
+  "from": "Arjun Mehta <arjun.mehta.dev@mailbox.example>",
+  "to": "jiwoo@lumibook.example",
+  "cc": null,
+  "subject": "Re: Final interview - Senior Frontend Engineer",
+  "body": "Hi Jiwoo,\n\nThank you, I'm really glad to hear the take-home went over well, and yes, I'd love to do the final interview with you and Seoyeon.\n\nI'm flexible next week apart from Tuesday morning, when I have a release at my current job. What times would suit you two? I can come to the office in Seongsu or join by video, whichever you prefer.\n\nOne small note for planning: I've booked a trip home from the 22nd, so anything before then is ideal.\n\nBest regards,\nArjun",
+  "labels": [
+   "INBOX"
+  ],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-12-03T20:40:00+09:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": true,
+   "userRepliedInThread": true
+  },
+  "gold": "MEETING",
+  "rule": "M3",
+  "mailClass": "availability_request",
+  "boundary": null,
+  "difficulty": "medium",
+  "why": "A candidate replying in the user's thread asks what times next week suit the user to fix a named meeting (the final interview); no deadline."
+ },
+ {
+  "id": "cm-064",
+  "lang": "zh",
+  "persona": "shop",
+  "from": "顾晓雯 <xiaowen.gu@yunshetea.example>",
+  "to": "owner@dalbitcraft.example",
+  "cc": null,
+  "subject": "Re: 茶具定制报价 — 想约视频看样",
+  "body": "姜老师您好，\n\n报价单收到了，价格我们这边没有问题，谢谢您做得这么细。\n\n下单之前，合伙人想亲眼看一下两款釉色在自然光下的效果，所以想跟您约一次视频看样会，大概二十分钟，您拿着样品在窗边给我们看看就行。\n\n您下周什么时间方便？我们和首尔只差一个小时，白天基本都可以配合您的时间。\n\n谢谢！\n顾晓雯\n云舍茶空间",
+  "labels": [],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-11-20T15:10:00+09:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": true
+  },
+  "gold": "MEETING",
+  "rule": "M3",
+  "mailClass": "availability_request",
+  "boundary": null,
+  "difficulty": "medium",
+  "why": "In a quote thread the customer asks when the user is free next week to fix a named meeting (the video sample viewing); no deadline, and the quote itself is settled."
+ },
+ {
+  "id": "cm-065",
+  "lang": "ko",
+  "persona": "shop",
+  "from": "백수아 기자 <sua.baek@livingpage.example>",
+  "to": "owner@dalbitcraft.example",
+  "cc": null,
+  "subject": "Re: [리빙페이지] 2월호 공방 인터뷰 건 - 촬영 방문 일정",
+  "body": "강민서 작가님, 안녕하세요. 리빙페이지 백수아입니다.\n\n인터뷰 수락해 주셔서 정말 감사합니다! 편집장님도 무척 기대하고 계세요.\n\n그러면 공방 방문 인터뷰 및 촬영 일정을 잡으려고 하는데요, 12월 14일 주간(14일~18일)에 작가님 가능하신 날짜와 시간대를 알려주시겠어요? 인터뷰 1시간, 촬영 1시간 반 정도로 총 3시간 안쪽으로 예상하고 있고, 자연광이 좋은 오전~이른 오후면 가장 좋습니다. 사진기자 일정은 제가 맞추겠습니다.\n\n질문지는 일정이 정해지면 미리 보내드릴게요.\n\n감사합니다.\n백수아 드림",
+  "labels": [],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-12-07T13:00:00+09:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": true
+  },
+  "gold": "MEETING",
+  "rule": "M3",
+  "mailClass": "availability_request",
+  "boundary": null,
+  "difficulty": "medium",
+  "why": "The interview is already agreed; the journalist now asks for the user's available dates in 14–18 Dec to fix that named visit, with no deadline."
+ },
+ {
+  "id": "cm-066",
+  "lang": "en",
+  "persona": "shop",
+  "from": "Ruth Okafor <ruth@hongdaemakers.example>",
+  "to": "owner@dalbitcraft.example, jinwoo@oakthread.example, sera@papermoonprints.example, min@studiobori.example",
+  "cc": null,
+  "subject": "Spring market planning meeting - which evenings can you do?",
+  "body": "Hi Minseo, Jinwoo, Sera and Min,\n\nIt's that time again. Before the year runs out I'd like the five of us to sit down for the spring makers' market planning meeting: dates, the stall fee, and whether we finally rent the bigger courtyard.\n\nWhich evenings can each of you do in the week of 14 December? I'm thinking 7pm at my studio, about ninety minutes, and I'll order food. Just reply with the evenings that work and I'll pick the one that suits everyone.\n\nRuth\nHongdae Makers Collective",
+  "labels": [],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-12-06T19:20:00+09:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M3",
+  "mailClass": "availability_request",
+  "boundary": null,
+  "difficulty": "medium",
+  "why": "Written to a small group that includes the user (4 recipients), it asks which evenings in the week of 14 Dec work to fix a named planning meeting; no deadline."
+ },
+ {
+  "id": "cm-067",
+  "lang": "ko",
+  "persona": "founder",
+  "from": "천우성 PM <woosung.cheon@codenamu.example>",
+  "to": "jiwoo@lumibook.example, taemin@lumibook.example",
+  "cc": null,
+  "subject": "알림톡 연동 프로젝트 회고 미팅 일정",
+  "body": "안녕하세요, 코드나무 천우성 PM입니다.\n\n알림톡 연동 프로젝트가 지난주 배포로 마무리되었습니다. 그동안 협조해 주셔서 감사합니다.\n\n프로젝트 회고 미팅을 진행하려고 하는데, 다음 주 화~목(15일~17일) 중 가능하신 시간대를 알려주시면 일정 확정해서 초대 드리겠습니다. 1시간 정도 예상하며, 잘된 점/아쉬운 점과 유지보수 계약 범위를 함께 이야기하면 좋겠습니다.\n\n감사합니다.\n천우성 드림\n코드나무 | 프로젝트매니지먼트팀",
+  "labels": [
+   "INBOX"
+  ],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-12-10T15:35:00+09:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M3",
+  "mailClass": "availability_request",
+  "boundary": null,
+  "difficulty": "easy",
+  "why": "A vendor asks for the user's available time slots on 15–17 Dec to fix a named meeting (the project retrospective); no deadline."
+ },
+ {
+  "id": "cm-068",
+  "lang": "en",
+  "persona": "freelancer",
+  "from": "Priya Nair <priya@harborandpine.example>",
+  "to": "alex@chenstudio.example",
+  "cc": "devon@harborandpine.example",
+  "subject": "Brand refresh - status and wrapping up",
+  "body": "Hi Alex,\n\nA status note from our side, since a lot has landed this week.\n\nThe board approved the final identity on Tuesday without changes, which honestly never happens here. The signage vendor has the logo files and confirmed the storefront install for mid-January. Packaging goes to print after the holidays; Devon is chasing the dieline from the box supplier and will forward it when it arrives.\n\nSo we're close to done. The last piece is the handover workshop for our in-house team (four people: two marketers, the web designer, and our store-display lead) so they can use the system without calling you every week. I'd like to hold it before everyone disappears for the break. When are you free in the week of 21 December? Two hours, at our office or remote, your choice.\n\nThanks for everything on this one,\nPriya",
+  "labels": [
+   "INBOX"
+  ],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-12-11T10:50:00+08:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M3",
+  "mailClass": "availability_request",
+  "boundary": null,
+  "difficulty": "hard",
+  "why": "It reads like a status update (Q2), but its one request is when the user is free in the week of 21 Dec to fix a named meeting (the handover workshop); M3 precedes Q2."
+ },
+ {
+  "id": "cm-069",
+  "lang": "zh",
+  "persona": "freelancer",
+  "from": "邓老师 <deng.min@lasalle-designschool.example>",
+  "to": "alex@chenstudio.example",
+  "cc": null,
+  "subject": "Re: 客座讲座安排 — 彩排时间",
+  "body": "陈立老师您好，\n\n谢谢您确认讲座题目，《从接案到建立个人品牌》这个方向学生们一定很感兴趣，海报我们这周就会做出来。\n\n按照学院惯例，正式讲座之前需要在报告厅做一次设备彩排，主要是试一下投影比例、翻页器和录像机位，半个小时左右就够了。\n\n想问一下您下周（12月7日那一周）哪天有空过来？报告厅每天下午两点以后基本都空着，您定个时间，我提前跟技术组打招呼。\n\n祝好\n邓敏\n设计学院 教务协调",
+  "labels": [],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-11-30T10:00:00+08:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": true
+  },
+  "gold": "MEETING",
+  "rule": "M3",
+  "mailClass": "availability_request",
+  "boundary": null,
+  "difficulty": "medium",
+  "why": "The lecture is already agreed; the coordinator asks which day in the week of 7 Dec the user is free to fix a named appointment (the rehearsal); no deadline."
+ },
+ {
+  "id": "cm-070",
+  "lang": "ko",
+  "persona": "shop",
+  "from": "홍기태 <kitae.hong@mailbox.example>",
+  "to": "owner@dalbitcraft.example, dam@claydam.example, sol@solpottery.example, yeon@studioyeon.example, mari@marihands.example",
+  "cc": null,
+  "subject": "연남동 공방 사장 모임 송년회 날짜 정합시다~",
+  "body": "사장님들 안녕하세요, 총무 홍기태입니다 ㅎㅎ\n\n올해도 다들 고생 많으셨습니다. 작년에는 날짜를 너무 늦게 잡아서 두 분이 못 오셨던 터라, 올해는 미리 여쭤봅니다.\n\n송년회를 12월 14일(월)~18일(금) 사이 저녁으로 하려고 하는데, 각자 되는 요일을 답장으로 알려주세요. 제일 많이 겹치는 날로 정하겠습니다. 장소는 작년에 갔던 연남동 숯불갈비집 2층 단체석으로 생각 중이고, 회비는 평소처럼 3만 원입니다.\n\n아, 그리고 단체 사진은 인스타에 올릴 거라 다들 예쁘게 하고 오세요~\n\n홍기태 드림",
+  "labels": [
+   "INBOX",
+   "CATEGORY_SOCIAL"
+  ],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-12-05T21:00:00+09:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false
+  },
+  "gold": "MEETING",
+  "rule": "M3",
+  "mailClass": "availability_request",
+  "boundary": null,
+  "difficulty": "hard",
+  "why": "Chatty tone and a Social category the provider got wrong, but a person writes to a small group (5 recipients) asking which evenings in 14–18 Dec work to fix a named gathering; no deadline."
+ },
+ {
+  "id": "cm-071",
+  "lang": "en",
+  "persona": "founder",
+  "from": "Nora Whitlock <nora@deskpilot-assist.example>",
+  "to": "jiwoo@lumibook.example",
+  "cc": null,
+  "subject": "November expenses filed + two small things",
+  "body": "Hi Jiwoo,\n\nYour remote assistant checking in with the weekly wrap-up:\n\n1. November expense report is filed with the accountant (37 receipts, total 2,184,300 won). Two taxi receipts were unreadable, so I left those out; photos are in the shared folder if you want to add them later.\n2. The hotel for the Busan salon expo refunded the second night as promised. The credit should show on the card statement within a week.\n3. I renewed the meeting-room membership at the coworking space on the monthly plan, same as before.\n\nNothing here needs a reply. I'm offline Friday and back Monday.\n\nNora\nDeskpilot Executive Assistance",
+  "labels": [
+   "INBOX"
+  ],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": null,
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-12-08T17:25:00+09:00",
+  "context": {
+   "relationship": "known_contact",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false,
+   "pinnedLane": "MEETING"
+  },
+  "gold": "MEETING",
+  "rule": "U2",
+  "mailClass": "user_override",
+  "boundary": null,
+  "difficulty": "hard",
+  "why": "The content alone would be a person's FYI (Q2), but the user pinned this sender to MEETING and U2 outranks every content rule."
+ },
+ {
+  "id": "cm-072",
+  "lang": "ko",
+  "persona": "shop",
+  "from": "클래스모아 <booking@classmoa.example>",
+  "to": "owner@dalbitcraft.example",
+  "cc": null,
+  "subject": "[클래스모아] 예약 확정 알림: 12월 19일(토) 물레 원데이클래스 4명",
+  "body": "달빛공방 호스트님, 새로운 예약이 확정되었습니다.\n\n■ 클래스: 물레 원데이클래스 (2시간)\n■ 일시: 2026년 12월 19일(토) 오후 2:00\n■ 인원: 4명\n■ 예약자: 김*영 (010-****-2291)\n■ 결제 금액: 220,000원 (수수료 차감 후 정산 예정 금액 198,000원)\n■ 요청 사항: 없음\n\n예약 내역은 호스트 센터 > 예약 관리에서 확인하실 수 있습니다. 정산은 클래스 진행일 기준 익주 수요일에 입금됩니다.\n\n본 메일은 발신 전용이며, 문의는 호스트 센터 1:1 문의를 이용해 주세요.\n(주)클래스모아",
+  "labels": [],
+  "headers": {
+   "listUnsubscribe": false,
+   "listId": null,
+   "precedence": null,
+   "autoSubmitted": "auto-generated",
+   "calendarInvite": false
+  },
+  "receivedAt": "2026-12-11T08:45:00+09:00",
+  "context": {
+   "relationship": "known_service",
+   "auth": "pass",
+   "userStartedThread": false,
+   "userRepliedInThread": false,
+   "pinnedLane": "MEETING"
+  },
+  "gold": "MEETING",
+  "rule": "U2",
+  "mailClass": "user_override",
+  "boundary": null,
+  "difficulty": "medium",
+  "why": "The user pinned this booking platform to MEETING, so U2 decides regardless of how the confirmation notice would otherwise be read."
+ }
+]

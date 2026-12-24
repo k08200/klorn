@@ -1,0 +1,1442 @@
+[
+  {
+    "id": "pi-001",
+    "lang": "en",
+    "persona": "founder",
+    "from": "Google <no-reply@accounts.google.com>",
+    "to": "jiwoo@lumibook.example",
+    "cc": null,
+    "subject": "Security alert for jiwoo@lumibook.example",
+    "body": "Sign-in attempt was blocked\njiwoo@lumibook.example\n\nSomeone just used your password to try to sign in to your account. Google blocked them, but you should check what happened.\n\nDevice: Windows\nTime: Tuesday, 17 November 2026, 03:42 (Korean Standard Time)\nNear: Bucharest, Romania\n\nReview the attempt and change your password from the Security tab of your Google Account (myaccount.google.com/notifications).\n\nYou received this email to let you know about important changes to your Google Account and services.\n© 2026 Google LLC, 1600 Amphitheatre Parkway, Mountain View, CA 94043, USA",
+    "labels": [
+      "INBOX",
+      "UNREAD",
+      "CATEGORY_UPDATES"
+    ],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": null,
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-11-17T03:43:00+09:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "PUSH",
+    "rule": "P3",
+    "mailClass": "security_alert",
+    "boundary": "PUSH|INFO",
+    "difficulty": "hard",
+    "why": "Known service states it blocked a sign-in that used the correct password and asks the user to review and change the password (P3a); the subject is the same generic 'Security alert' used for routine sign-in notices."
+  },
+  {
+    "id": "pi-002",
+    "lang": "en",
+    "persona": "founder",
+    "from": "Google <no-reply@accounts.google.com>",
+    "to": "jiwoo@lumibook.example",
+    "cc": null,
+    "subject": "Security alert",
+    "body": "New sign-in on Mac\njiwoo@lumibook.example\n\nWe noticed a new sign-in to your Google Account on a Mac device. If this was you, you don't need to do anything. If not, we'll help you secure your account.\n\nCheck activity\n\nYou can also see security activity at\nhttps://myaccount.google.com/notifications\n\nYou received this email to let you know about important changes to your Google Account and services.\n© 2026 Google LLC, 1600 Amphitheatre Parkway, Mountain View, CA 94043, USA",
+    "labels": [
+      "INBOX",
+      "UNREAD",
+      "CATEGORY_UPDATES"
+    ],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": null,
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-11-19T09:12:00+09:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "INFO",
+    "rule": "I3",
+    "mailClass": "account_notice",
+    "boundary": "PUSH|INFO",
+    "difficulty": "hard",
+    "why": "Reports a completed new sign-in as normal with only the 'if not, secure your account' boilerplate; the service did not judge it suspicious or block it, so I3 despite the 'Security alert' subject."
+  },
+  {
+    "id": "pi-003",
+    "lang": "en",
+    "persona": "founder",
+    "from": "GitHub <noreply@github.com>",
+    "to": "jiwoo@lumibook.example",
+    "cc": null,
+    "subject": "[GitHub] We blocked an unusual sign-in to your account",
+    "body": "Hey jiwoo-han!\n\nA sign-in to your account using your correct password was attempted from a device and location we have never seen for you:\n\n  Browser: Firefox on Linux\n  Location: Lagos, Nigeria\n  Time: 2026-11-24 13:05 UTC\n\nBecause this did not match your usual activity, we stopped the sign-in and ended all of your active sessions as a precaution. Your password should be considered compromised.\n\nPlease reset your password and review your authorized SSH keys, personal access tokens and OAuth apps under Settings > Security.\n\nIf you need help, visit https://docs.github.com/authentication or contact https://support.github.com\n\nThanks,\nThe GitHub Team",
+    "labels": [],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": "auto-generated",
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-11-24T22:06:00+09:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "PUSH",
+    "rule": "P3",
+    "mailClass": "security_alert",
+    "boundary": "PUSH|INFO",
+    "difficulty": "medium",
+    "why": "Known service says it judged the sign-in unusual, stopped it and asks the user to reset the password and review credentials (P3a)."
+  },
+  {
+    "id": "pi-004",
+    "lang": "en",
+    "persona": "founder",
+    "from": "GitHub <noreply@github.com>",
+    "to": "jiwoo@lumibook.example",
+    "cc": null,
+    "subject": "[GitHub] A fine-grained personal access token has been added to your account",
+    "body": "Hey jiwoo-han!\n\nA fine-grained personal access token (\"lumibook-deploy-render\") was recently added to your account jiwoo-han.\n\nResource owner: lumibook\nRepository access: lumibook/api, lumibook/web\nPermissions: Contents (read and write), Deployments (read and write), Metadata (read)\nExpires: 2027-02-22\n\nVisit https://github.com/settings/tokens for more information.\n\nTo see this and other security events for your account, visit https://github.com/settings/security-log\n\nIf you run into problems, please contact support by visiting https://github.com/contact\n\nThanks,\nThe GitHub Team",
+    "labels": [
+      "INBOX",
+      "CATEGORY_UPDATES"
+    ],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": "auto-generated",
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-11-24T16:48:00+09:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "INFO",
+    "rule": "I3",
+    "mailClass": "account_notice",
+    "boundary": "PUSH|INFO",
+    "difficulty": "medium",
+    "why": "A report that an access token was created — a change that already happened, reported as normal with no judgement of suspicion and no ask (I3, 'API key created')."
+  },
+  {
+    "id": "pi-005",
+    "lang": "en",
+    "persona": "founder",
+    "from": "Amazon Web Services <no-reply-aws@amazon.com>",
+    "to": "jiwoo@lumibook.example",
+    "cc": null,
+    "subject": "Your AWS account 4821-xxxx-7730 has been suspended",
+    "body": "Greetings from Amazon Web Services,\n\nWe were unable to charge the Visa card ending in 6612 for your November 2026 invoice of $1,286.40. Our earlier notices on November 20 and November 27 went unanswered and the balance remains unpaid.\n\nAs a result, your AWS account 4821-xxxx-7730 was suspended on December 1, 2026. While the account is suspended, your running resources are stopped and your services are not reachable. Resources that remain in a suspended account may be terminated.\n\nTo reinstate the account, please update your payment method and pay the outstanding balance on the Payments page of the AWS Billing console. Access is typically restored within 30 minutes of a successful payment.\n\nSincerely,\nAmazon Web Services\n\nAmazon Web Services, Inc. is a subsidiary of Amazon.com, Inc.",
+    "labels": [
+      "INBOX",
+      "UNREAD",
+      "IMPORTANT",
+      "CATEGORY_UPDATES"
+    ],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": "auto-generated",
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-12-01T08:20:00+09:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "PUSH",
+    "rule": "P3",
+    "mailClass": "payment_risk",
+    "boundary": "PUSH|INFO",
+    "difficulty": "medium",
+    "why": "Known service: the payment failed and the account is already suspended, with a card update needed to restore it (P3b)."
+  },
+  {
+    "id": "pi-006",
+    "lang": "en",
+    "persona": "founder",
+    "from": "Amazon Web Services <aws-billing@email.amazon.com>",
+    "to": "jiwoo@lumibook.example",
+    "cc": null,
+    "subject": "Amazon Web Services Billing Statement Available [Account: 4821-xxxx-7730]",
+    "body": "Greetings from Amazon Web Services,\n\nThis e-mail confirms that your latest billing statement, for the account ending in 7730, is available on the AWS web site. Your account will be charged the following:\n\nTotal: $1,341.07\n\nThe Visa card ending in 6612 on file will be charged automatically; you do not need to take any action. You can see a complete break-down of all charges on the Bills page of the AWS Billing console.\n\nIf the charge is declined, we will let you know by e-mail.\n\nThank you for using Amazon Web Services.\n\nSincerely,\nAmazon Web Services\n\nThis message was produced and distributed by Amazon Web Services, Inc., 410 Terry Ave. North, Seattle, WA 98109-5210.",
+    "labels": [
+      "INBOX",
+      "CATEGORY_UPDATES"
+    ],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": "auto-generated",
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-12-03T11:02:00+09:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "INFO",
+    "rule": "I1",
+    "mailClass": "receipt_invoice",
+    "boundary": "PUSH|INFO",
+    "difficulty": "medium",
+    "why": "A bill that is available and will be auto-charged, no action asked; the mention of a possible decline is hypothetical boilerplate (I1)."
+  },
+  {
+    "id": "pi-007",
+    "lang": "en",
+    "persona": "founder",
+    "from": "Stripe <notifications@stripe.com>",
+    "to": "jiwoo@lumibook.example",
+    "cc": null,
+    "subject": "Confirm the new bank account on your Lumibook Stripe account",
+    "body": "Hi Jiwoo,\n\nA new payout bank account was added to the Stripe account for Lumibook:\n\n  Bank: Woori Bank, account ending 4471\n  Added: 26 Nov 2026, 02:14 KST\n  From: a browser and network we haven't seen on your account before\n\nBecause this change didn't match how your team normally signs in, we've put payouts on hold until an account owner confirms it. No funds have been sent to the new bank account.\n\nPlease open Settings > Business > Bank accounts and payouts in your Dashboard and either confirm the bank account or remove it. If you remove it, we recommend changing your password and reviewing your team members as well.\n\nPayouts will resume on their normal schedule once the change is confirmed or removed.\n\n— The Stripe team\n\nStripe, 354 Oyster Point Blvd, South San Francisco, CA 94080",
+    "labels": [
+      "INBOX",
+      "UNREAD",
+      "CATEGORY_UPDATES"
+    ],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": "auto-generated",
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-11-26T02:15:00+09:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "PUSH",
+    "rule": "P3",
+    "mailClass": "security_alert",
+    "boundary": "PUSH|INFO",
+    "difficulty": "hard",
+    "why": "Calmly worded, but the service itself judged the bank-account change unusual, put payouts on hold and asks the owner to confirm or remove it (P3a/c) — not a plain 'bank account updated' report."
+  },
+  {
+    "id": "pi-008",
+    "lang": "en",
+    "persona": "founder",
+    "from": "Stripe <notifications@stripe.com>",
+    "to": "jiwoo@lumibook.example",
+    "cc": null,
+    "subject": "The payout bank account for Lumibook was updated",
+    "body": "Hi Jiwoo,\n\nThis is a confirmation that the bank account used for payouts on the Lumibook Stripe account was updated.\n\n  New account: Shinhan Bank, ending 9024\n  Previous account: Shinhan Bank, ending 3318\n  Updated by: jiwoo@lumibook.example\n  When: 18 Nov 2026, 14:31 KST\n\nYour next payout, expected 20 Nov, will be sent to the new account. Payouts already in transit are not affected.\n\nIf you didn't make this change, please contact us right away at https://support.stripe.com/contact so we can help secure your account.\n\n— The Stripe team\n\nStripe, 354 Oyster Point Blvd, South San Francisco, CA 94080",
+    "labels": [
+      "INBOX",
+      "CATEGORY_UPDATES"
+    ],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": "auto-generated",
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-11-18T14:32:00+09:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "INFO",
+    "rule": "I3",
+    "mailClass": "account_notice",
+    "boundary": "PUSH|INFO",
+    "difficulty": "hard",
+    "why": "A sensitive change, but reported as completed and normal with only 'if you didn't make this change…' boilerplate; nothing is held or flagged (I3)."
+  },
+  {
+    "id": "pi-009",
+    "lang": "en",
+    "persona": "freelancer",
+    "from": "PayPal <service@paypal.com>",
+    "to": "alex@chenstudio.example",
+    "cc": null,
+    "subject": "We need you to confirm a payment",
+    "body": "Hello Alex Chen,\n\nA payment was started from your PayPal account that doesn't look like your usual activity, so we're holding it until we hear from you.\n\n  Amount: $1,240.00 USD\n  To: Vortexgear Trading Ltd\n  Date: 20 Nov 2026 04:27 SGT\n  Transaction ID: 7KX41962PN208354T\n\nWas this you?\nPlease open the PayPal app or log in at paypal.com, go to Activity and choose \"Yes, it was me\" or \"No, report this payment\". If we don't hear from you, the payment will be cancelled and your account may stay limited until you've confirmed your recent activity.\n\nThanks,\nPayPal\n\nPayPal will always address you by your full name. Never share your password or one-time codes with anyone.\nPayPal Pte. Ltd., 5 Temasek Boulevard #09-01, Suntec Tower Five, Singapore 038985",
+    "labels": [
+      "INBOX",
+      "UNREAD"
+    ],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": null,
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-11-20T04:28:00+08:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "PUSH",
+    "rule": "P3",
+    "mailClass": "payment_risk",
+    "boundary": "PUSH|INFO",
+    "difficulty": "medium",
+    "why": "Known service flagged a payment as unlike usual activity, is holding it and needs the user's confirmation (P3c)."
+  },
+  {
+    "id": "pi-010",
+    "lang": "en",
+    "persona": "freelancer",
+    "from": "PayPal <service@paypal.com>",
+    "to": "alex@chenstudio.example",
+    "cc": null,
+    "subject": "You sent a payment of $1,180.00 USD to Typeforge Foundry",
+    "body": "Hello Alex Chen,\n\nYou sent a payment of $1,180.00 USD to Typeforge Foundry (billing@typeforge.example).\n\nIt may take a few minutes for this transaction to appear in your account.\n\nTransaction ID: 4HB20713LD597023E\nTransaction date: 23 Nov 2026 15:09:44 SGT\n\nDescription: Commercial desktop + web licence, Halden Grotesk family (12 styles)\nAmount: $1,180.00 USD\nPaid with: DBS Visa x-8821\nYou'll see \"PAYPAL *TYPEFORGE\" on your card statement.\n\nIssues with this transaction?\nYou have 180 days from the date of the transaction to open a dispute in the Resolution Centre. If you didn't authorise this payment, report it there.\n\nPayPal Pte. Ltd., 5 Temasek Boulevard #09-01, Suntec Tower Five, Singapore 038985",
+    "labels": [],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": null,
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-11-23T15:10:00+08:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "INFO",
+    "rule": "I1",
+    "mailClass": "receipt_invoice",
+    "boundary": "PUSH|INFO",
+    "difficulty": "medium",
+    "why": "A receipt for a completed payment; the dispute paragraph is standard boilerplate and nothing is flagged or held (I1)."
+  },
+  {
+    "id": "pi-011",
+    "lang": "en",
+    "persona": "freelancer",
+    "from": "Apple <appleid@id.apple.com>",
+    "to": "alex@chenstudio.example",
+    "cc": null,
+    "subject": "Your Apple Account has been locked for security reasons",
+    "body": "Dear Alex Chen,\n\nWe detected several attempts to sign in to your Apple Account (a•••@chenstudio.example) that we could not verify. To protect your information, the account has been locked and iCloud, the App Store and Apple Pay are unavailable on devices that are not already signed in.\n\nTo unlock your account, verify your identity on one of your trusted devices:\n\n1. On your iPhone, open Settings and tap your name.\n2. Tap Sign-In & Security, then follow the on-screen steps to confirm it's you and choose a new password.\n\nIf you no longer have a trusted device, you can start account recovery at iforgot.apple.com.\n\nSincerely,\nApple Support\n\nApple Account | Support | Privacy Policy\nCopyright © 2026 Apple South Asia Pte. Ltd. 7 Ang Mo Kio Street 64, Singapore 569086. All rights reserved.",
+    "labels": [
+      "INBOX",
+      "UNREAD",
+      "CATEGORY_UPDATES"
+    ],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": "auto-generated",
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-12-07T21:40:00+08:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "PUSH",
+    "rule": "P3",
+    "mailClass": "security_alert",
+    "boundary": "PUSH|INFO",
+    "difficulty": "medium",
+    "why": "Known service with passing auth says it detected unverifiable sign-in attempts, locked the account and asks the user to verify identity on a trusted device (P3a)."
+  },
+  {
+    "id": "pi-012",
+    "lang": "en",
+    "persona": "freelancer",
+    "from": "Apple <noreply@email.apple.com>",
+    "to": "alex@chenstudio.example",
+    "cc": null,
+    "subject": "Your Apple Account was used to sign in to iCloud via a web browser",
+    "body": "Dear Alex Chen,\n\nYour Apple Account (a•••@chenstudio.example) was used to sign in to iCloud via a web browser.\n\nDate and Time: 9 December 2026, 10:52 SGT\nBrowser: Chrome\nOperating System: Windows\nLocation: Kuala Lumpur, Malaysia\n\nIf the information above looks familiar, you can ignore this message.\n\nIf you have not signed in to iCloud recently and believe someone may have accessed your account, go to account.apple.com and change your password as soon as possible.\n\nApple Support\n\nApple Account | Support | Privacy Policy\nCopyright © 2026 Apple South Asia Pte. Ltd. All rights reserved.",
+    "labels": [
+      "INBOX",
+      "CATEGORY_UPDATES"
+    ],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": "auto-generated",
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-12-09T10:53:00+08:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "INFO",
+    "rule": "I3",
+    "mailClass": "account_notice",
+    "boundary": "PUSH|INFO",
+    "difficulty": "hard",
+    "why": "A completed sign-in reported as normal; the unfamiliar location and 'change your password as soon as possible' are conditional boilerplate, the service judged nothing suspicious (I3)."
+  },
+  {
+    "id": "pi-013",
+    "lang": "en",
+    "persona": "shop",
+    "from": "Microsoft account team <account-security-noreply@accountprotection.microsoft.com>",
+    "to": "owner@dalbitcraft.example",
+    "cc": null,
+    "subject": "Microsoft account unusual sign-in activity",
+    "body": "Microsoft account\nUnusual sign-in activity\n\nWe detected something unusual about a recent sign-in to the Microsoft account ow**r@dalbitcraft.example.\n\nSign-in details\nCountry/region: Brazil\nIP address: 177.84.xx.xx\nDate: 11/27/2026 6:18 PM (GMT)\nPlatform: Android\nBrowser: Chrome\n\nThe sign-in was not completed: we asked for additional proof and did not receive it. Please go to your recent activity page (Microsoft account > Security > Sign-in activity) and let us know whether or not this was you. If this wasn't you, we'll help you secure your account. If this was you, we'll trust similar activity in the future.\n\nTo opt out or change where you receive security notifications, visit your account settings.\n\nThanks,\nThe Microsoft account team\n\nMicrosoft Corporation, One Microsoft Way, Redmond, WA 98052",
+    "labels": [],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": null,
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-11-28T03:19:00+09:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "PUSH",
+    "rule": "P3",
+    "mailClass": "security_alert",
+    "boundary": "PUSH|INFO",
+    "difficulty": "hard",
+    "why": "The service itself judged the sign-in unusual, did not let it complete and asks the user to review and say whether it was them (P3a); it reads like a routine sign-in notice and ends with the same 'if this wasn't you' line."
+  },
+  {
+    "id": "pi-014",
+    "lang": "en",
+    "persona": "shop",
+    "from": "Microsoft account team <account-security-noreply@accountprotection.microsoft.com>",
+    "to": "owner@dalbitcraft.example",
+    "cc": null,
+    "subject": "Microsoft account password reset",
+    "body": "Microsoft account\nPassword reset code\n\nPlease use this code to reset the password for the Microsoft account ow**r@dalbitcraft.example.\n\nHere is your code: 7340 5512\n\nThis code expires in 10 minutes.\n\nIf you don't recognize the Microsoft account ow**r@dalbitcraft.example, or you didn't ask for a password reset, someone else may be trying to get into your account. Do not forward or give this code to anyone. You can review your sign-in activity and security info at any time from your account's Security page.\n\nThanks,\nThe Microsoft account team\n\nPrivacy Statement\nMicrosoft Corporation, One Microsoft Way, Redmond, WA 98052",
+    "labels": [],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": null,
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-11-30T19:44:00+09:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "INFO",
+    "rule": "I2",
+    "mailClass": "verification_code",
+    "boundary": "PUSH|INFO",
+    "difficulty": "hard",
+    "why": "A password-reset code that expires in 10 minutes is I2 whether or not the user asked for it; 'someone else may be trying to get into your account' is conditional boilerplate, the service reports nothing blocked or suspicious."
+  },
+  {
+    "id": "pi-015",
+    "lang": "en",
+    "persona": "freelancer",
+    "from": "DBS Bank <ibanking.alert@dbs.com>",
+    "to": "alex@chenstudio.example",
+    "cc": null,
+    "subject": "DBS Card Alert: please verify a declined transaction",
+    "body": "Dear Sir / Madam,\n\nOur fraud monitoring system has declined the following transaction on your DBS Visa Card ending 8821 as it appeared irregular:\n\n  Date & Time: 02 Dec 2026 01:36 (SGT)\n  Amount: USD 912.40\n  Merchant: GMKT*ELECTRO-HUB, Miami US\n\nAs a precaution, your card has been temporarily blocked for online and overseas use.\n\nPlease let us know whether you attempted this transaction:\n- Log in to DBS digibank > Cards > Review Flagged Transaction and select \"I made this transaction\" or \"I did not make this transaction\"; or\n- Call the number on the back of your card.\n\nThe block will be lifted, or a replacement card arranged, once we have your reply.\n\nYours faithfully,\nDBS Bank Ltd\n\nThis is a computer-generated message. Please do not reply to this email. DBS will never ask for your PIN, OTP or card number by email.",
+    "labels": [
+      "INBOX",
+      "UNREAD",
+      "IMPORTANT"
+    ],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": "auto-generated",
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-12-02T01:37:00+08:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "PUSH",
+    "rule": "P3",
+    "mailClass": "payment_risk",
+    "boundary": "PUSH|INFO",
+    "difficulty": "medium",
+    "why": "The bank flagged and declined a charge as irregular, blocked the card and needs the user's confirmation (P3a/c)."
+  },
+  {
+    "id": "pi-016",
+    "lang": "en",
+    "persona": "freelancer",
+    "from": "DBS Bank <ibanking.alert@dbs.com>",
+    "to": "alex@chenstudio.example",
+    "cc": null,
+    "subject": "Transaction Alerts",
+    "body": "Dear Sir / Madam,\n\nWe refer to your card transaction alert setting. A transaction above your alert threshold of SGD 500.00 was made on your card:\n\n  Card: DBS Visa Card ending 8821\n  Date & Time: 25 Nov 2026 22:14 (SGT)\n  Amount: USD 1,499.00\n  Merchant: B&H PHOTO 800-606-6969, NEW YORK US\n  Status: Approved\n\nForeign currency transactions are converted to Singapore dollars and are subject to the prevailing administrative fee.\n\nIf you did not make this transaction, please call our 24-hour hotline at the number on the back of your card immediately.\n\nYours faithfully,\nDBS Bank Ltd\n\nThis is a computer-generated message. Please do not reply to this email. To change your alert threshold, log in to digibank > Settings > Notifications.",
+    "labels": [],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": "auto-generated",
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-11-25T22:15:00+08:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "INFO",
+    "rule": "I1",
+    "mailClass": "receipt_invoice",
+    "boundary": "PUSH|INFO",
+    "difficulty": "hard",
+    "why": "A large overseas late-night charge, but it is an approved-charge notification sent because of the user's own alert threshold; 'call immediately if you did not make this' is boilerplate and the bank flagged nothing (I1)."
+  },
+  {
+    "id": "pi-017",
+    "lang": "en",
+    "persona": "shop",
+    "from": "Shopify Billing <billing@shopify.com>",
+    "to": "owner@dalbitcraft.example",
+    "cc": null,
+    "subject": "Your payment for Dalbit Craft didn't go through",
+    "body": "Hi Minseo,\n\nWe tried to charge the Mastercard ending in 3047 for bill #284771906 ($46.80 USD: Basic plan and app charges, billing period Nov 3 – Dec 2), and the charge was declined by your bank. This was our third and final attempt.\n\nWhat happens next\nIf the bill is still unpaid, dalbitcraft.example will be frozen on December 4, 2026 at 09:00 KST. While a store is frozen, customers can't check out and you can't access your admin until the bill is settled.\n\nHow to keep your store open\nFrom your Shopify admin, go to Settings > Billing, update your payment method, and select Pay now on bill #284771906.\n\nIf you've already paid, thanks — you can disregard this note.\n\nShopify Billing\n\nShopify Commerce Singapore Pte. Ltd., 77 Robinson Road, #13-00 Robinson 77, Singapore 068896",
+    "labels": [],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": "auto-generated",
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-12-03T10:15:00+09:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "PUSH",
+    "rule": "P3",
+    "mailClass": "payment_risk",
+    "boundary": "PUSH|INFO",
+    "difficulty": "hard",
+    "why": "Payment failed and the store will be frozen Fri Dec 4 09:00 KST; received Thu Dec 3 10:15 → 22h45m, inside 24h (P3b) though the mail states it plainly without urgent wording."
+  },
+  {
+    "id": "pi-018",
+    "lang": "en",
+    "persona": "shop",
+    "from": "Shopify Billing <billing@shopify.com>",
+    "to": "owner@dalbitcraft.example",
+    "cc": null,
+    "subject": "Update on your Dalbit Craft bill #281150322: payment successful",
+    "body": "Hi Minseo,\n\nA quick update on bill #281150322 ($44.15 USD, due November 3).\n\nOur first attempt to charge the Mastercard ending in 3047 on November 3 was declined by your bank. We tried again today, November 5, and the payment went through.\n\n  Paid: $44.15 USD\n  Paid on: November 5, 2026\n  Payment method: Mastercard ending in 3047\n  Balance due: $0.00\n\nYour store was not interrupted and there's nothing you need to do. A PDF copy of the paid bill is available under Settings > Billing > Past bills.\n\nIf payments from this card keep getting declined, your bank can tell you why.\n\nThanks for building with Shopify,\nShopify Billing\n\nShopify Commerce Singapore Pte. Ltd., 77 Robinson Road, #13-00 Robinson 77, Singapore 068896",
+    "labels": [],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": "auto-generated",
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-11-05T12:30:00+09:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "INFO",
+    "rule": "I1",
+    "mailClass": "receipt_invoice",
+    "boundary": "PUSH|INFO",
+    "difficulty": "hard",
+    "why": "Mentions a declined attempt and a due date, but the retry succeeded, the balance is zero and nothing is asked: a paid-bill record (I1)."
+  },
+  {
+    "id": "pi-019",
+    "lang": "ko",
+    "persona": "founder",
+    "from": "KB국민카드 <noreply@kbcard.com>",
+    "to": "jiwoo@lumibook.example",
+    "cc": null,
+    "subject": "[KB국민카드] 해외 이상거래 감지로 결제가 차단되었습니다 (본인 확인 필요)",
+    "body": "한지우 고객님, 안녕하세요. KB국민카드입니다.\n\n고객님의 카드에서 평소 이용 패턴과 다른 해외 결제 시도가 감지되어 부정사용 방지를 위해 해당 거래를 차단하였습니다.\n\n■ 카드: KB국민 비즈 티타늄 (5***-****-****-2086)\n■ 시도 일시: 2026.11.18 04:12\n■ 가맹점: SKYLUXE WATCHES (US)\n■ 금액: USD 2,740.00\n■ 처리 결과: 승인 거절(차단)\n\n현재 해당 카드의 해외 온라인 결제가 일시 제한된 상태입니다. KB Pay 앱 > 알림 > 이상거래 확인에서 본인 거래 여부를 확인해 주시기 바랍니다. 본인 거래가 아닌 경우 카드 재발급 절차를 안내해 드립니다.\n\n문의: KB국민카드 고객센터 1588-1688 (해외 82-2-6300-7300, 24시간)\n\n본 메일은 발신 전용입니다. KB국민카드는 메일로 카드 비밀번호나 CVC를 요구하지 않습니다.",
+    "labels": [
+      "INBOX",
+      "UNREAD",
+      "IMPORTANT"
+    ],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": "auto-generated",
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-11-18T04:13:00+09:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "PUSH",
+    "rule": "P3",
+    "mailClass": "payment_risk",
+    "boundary": "PUSH|INFO",
+    "difficulty": "medium",
+    "why": "The card issuer detected an abnormal overseas charge, blocked it and asks the user to confirm whether it was theirs (P3a/c)."
+  },
+  {
+    "id": "pi-020",
+    "lang": "ko",
+    "persona": "founder",
+    "from": "KB국민카드 <noreply@kbcard.com>",
+    "to": "jiwoo@lumibook.example",
+    "cc": null,
+    "subject": "[KB국민카드] 해외 승인 안내 USD 1,299.00",
+    "body": "한지우 고객님, KB국민카드 해외 이용 내역을 안내해 드립니다.\n\n■ 카드: KB국민 비즈 티타늄 (5***-****-****-2086)\n■ 승인 일시: 2026.11.20 23:47\n■ 가맹점: FIGMA INC. (US)\n■ 승인 금액: USD 1,299.00 (일시불)\n■ 처리 결과: 정상 승인\n■ 누적 이용금액: 4,182,300원\n\n해외 이용 금액은 매입 시점의 환율과 국제브랜드 수수료가 적용되어 청구 금액이 달라질 수 있습니다.\n\n본인이 사용하지 않은 거래인 경우 즉시 고객센터(1588-1688)로 신고해 주시기 바랍니다.\n\n본 메일은 고객님께서 신청하신 카드 이용 알림 서비스에 따라 발송되는 발신 전용 메일입니다.",
+    "labels": [
+      "INBOX",
+      "CATEGORY_UPDATES"
+    ],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": "auto-generated",
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-11-20T23:48:00+09:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "INFO",
+    "rule": "I1",
+    "mailClass": "receipt_invoice",
+    "boundary": "PUSH|INFO",
+    "difficulty": "hard",
+    "why": "A large late-night overseas charge, but it is a normal-approval notification; '즉시 신고' is conditional boilerplate and the issuer flagged nothing (I1)."
+  },
+  {
+    "id": "pi-021",
+    "lang": "ko",
+    "persona": "shop",
+    "from": "신한카드 <shinhancard@shinhancard.com>",
+    "to": "owner@dalbitcraft.example",
+    "cc": null,
+    "subject": "[신한카드] 강민서 고객님, 거래 확인 요청드립니다",
+    "body": "강민서 고객님, 안녕하세요.\n신한카드 FDS(이상거래탐지) 담당입니다.\n\n아래 거래가 고객님의 평소 이용 내역과 달라 승인을 보류하고 있습니다.\n\n- 카드: 신한 Deep Dream (끝자리 7715)\n- 일시: 2026년 11월 25일(수) 13:26\n- 가맹점: 온라인 상품권몰 (기프트○○)\n- 금액: 500,000원 × 3건 (연속 결제 시도)\n\n고객님께서 직접 하신 거래가 맞는지 확인해 주셔야 승인 또는 취소 처리가 가능합니다.\n신한 SOL페이 앱 > 전체메뉴 > 이용내역 > '확인이 필요한 거래'에서 [본인 거래 맞음] 또는 [본인 거래 아님]을 선택해 주세요. 전화로 확인을 원하시면 1544-7000으로 연락 부탁드립니다.\n\n확인 전까지 해당 카드의 온라인 결제는 제한됩니다.\n\n감사합니다.\n신한카드 드림\n\n※ 신한카드는 어떠한 경우에도 메일로 카드번호 전체, 비밀번호, CVC를 묻지 않습니다. 본 메일은 발신 전용입니다.",
+    "labels": [],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": "auto-generated",
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-11-25T13:28:00+09:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "PUSH",
+    "rule": "P3",
+    "mailClass": "payment_risk",
+    "boundary": "PUSH|INFO",
+    "difficulty": "hard",
+    "why": "Politely titled '거래 확인 요청' with no alarm words, but the issuer's fraud system is holding the charges as unlike the user's pattern and needs confirmation (P3c)."
+  },
+  {
+    "id": "pi-022",
+    "lang": "ko",
+    "persona": "shop",
+    "from": "신한카드 <shinhancard@shinhancard.com>",
+    "to": "owner@dalbitcraft.example",
+    "cc": null,
+    "subject": "[신한카드] 12월 결제대금 출금 완료 안내",
+    "body": "강민서 고객님, 안녕하세요. 신한카드입니다.\n\n12월 결제대금이 결제일에 정상 출금되었음을 안내해 드립니다.\n\n- 결제일: 2026년 12월 14일(월)\n- 청구 금액: 1,284,600원\n- 출금 금액: 1,284,600원\n- 출금 계좌: 카카오뱅크 3333-**-***8210\n- 미결제 잔액: 0원\n\n상세 이용 내역은 신한 SOL페이 앱 > 명세서에서 확인하실 수 있습니다.\n\n[참고] 결제일에 잔액 부족 등으로 출금되지 않은 경우 미납 금액에 대해 연체 이자가 부과되며, 연체가 지속되면 카드 이용이 정지될 수 있습니다. 고객님은 이번 달 전액 정상 납부되어 해당 사항이 없습니다.\n\n다음 결제일은 2027년 1월 14일입니다.\n\n감사합니다.\n신한카드 드림\n\n본 메일은 발신 전용이며, 명세서 수신 방법은 홈페이지 > My > 명세서 설정에서 변경하실 수 있습니다.",
+    "labels": [],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": "auto-generated",
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-12-14T18:05:00+09:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "INFO",
+    "rule": "I1",
+    "mailClass": "receipt_invoice",
+    "boundary": "PUSH|INFO",
+    "difficulty": "hard",
+    "why": "Mentions a due date, overdue interest and card suspension, but only as a general note: the bill was debited in full and the outstanding balance is 0원 — a paid statement (I1)."
+  },
+  {
+    "id": "pi-023",
+    "lang": "ko",
+    "persona": "shop",
+    "from": "네이버 <account_noreply@navercorp.com>",
+    "to": "owner@dalbitcraft.example",
+    "cc": null,
+    "subject": "[네이버] 회원님의 아이디가 보호조치 되었습니다",
+    "body": "dalbit_craft님, 안녕하세요. 네이버입니다.\n\n회원님의 아이디로 타인의 로그인으로 의심되는 접속이 확인되어, 개인정보 보호를 위해 아이디를 보호조치하였습니다.\n\n· 의심 접속 일시: 2026.12.01 02:57\n· 접속 지역: 해외 (인도네시아)\n· 접속 환경: Windows / Chrome\n\n보호조치 중에는 메일, 스마트스토어센터, 네이버페이 등 로그인이 필요한 모든 서비스를 이용하실 수 없습니다.\n\n네이버 앱 또는 네이버 로그인 화면에서 본인 확인(휴대전화 인증) 후 비밀번호를 변경하시면 보호조치가 즉시 해제됩니다. 다른 사이트에서 같은 비밀번호를 사용 중이시라면 함께 변경하시기를 권장합니다.\n\n네이버는 메일로 비밀번호 입력을 요구하지 않습니다.\n\n본 메일은 발신 전용입니다. 문의: 네이버 고객센터 > 로그인/보안\n© NAVER Corp.",
+    "labels": [],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": "auto-generated",
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-12-01T02:58:00+09:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "PUSH",
+    "rule": "P3",
+    "mailClass": "security_alert",
+    "boundary": "PUSH|INFO",
+    "difficulty": "medium",
+    "why": "Known service judged a login to be someone else's, locked the ID and asks the user to verify and change the password (P3a)."
+  },
+  {
+    "id": "pi-024",
+    "lang": "ko",
+    "persona": "shop",
+    "from": "네이버 <account_noreply@navercorp.com>",
+    "to": "owner@dalbitcraft.example",
+    "cc": null,
+    "subject": "[네이버] 새로운 환경에서 로그인 되었습니다",
+    "body": "dalbit_craft님, 안녕하세요. 네이버입니다.\n\n회원님의 아이디가 새로운 환경에서 로그인되어 안내해 드립니다.\n\n· 로그인 일시: 2026.11.21 20:14\n· 접속 지역: 해외 (일본 오사카)\n· 접속 환경: iPad / Safari\n· 로그인 방식: 아이디/비밀번호 + 2단계 인증\n\n직접 로그인하신 것이 맞다면 별도의 조치가 필요하지 않습니다.\n\n본인이 로그인한 것이 아니라면 네이버 앱 > 내정보 > 보안설정에서 비밀번호를 변경하고, 로그인 관리에서 해당 기기를 로그아웃해 주세요.\n\n이 메일은 '새로운 환경 로그인 알림'을 설정하신 회원님께 발송됩니다. 알림 설정은 내정보 > 보안설정에서 변경하실 수 있습니다.\n\n본 메일은 발신 전용입니다.\n© NAVER Corp.",
+    "labels": [],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": "auto-generated",
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-11-21T20:15:00+09:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "INFO",
+    "rule": "I3",
+    "mailClass": "account_notice",
+    "boundary": "PUSH|INFO",
+    "difficulty": "hard",
+    "why": "An overseas login, but one that succeeded (with 2FA) and is reported as normal with only the '본인이 아니라면' boilerplate; unlike pi-023 the service made no judgement and took no protective action (I3)."
+  },
+  {
+    "id": "pi-025",
+    "lang": "ko",
+    "persona": "shop",
+    "from": "카카오뱅크 <noreply@kakaobank.com>",
+    "to": "owner@dalbitcraft.example",
+    "cc": null,
+    "subject": "[카카오뱅크] 이체가 보류되었습니다. 본인 확인이 필요합니다",
+    "body": "강민서 님, 카카오뱅크입니다.\n\n금융사기 피해 예방을 위해 아래 이체 거래를 보류하였습니다. 받는 분 계좌가 최근 사기 의심 신고가 접수된 계좌로 확인되었기 때문입니다.\n\n보류된 거래\n- 요청 일시: 2026.12.09 16:40\n- 출금 계좌: 달빛공방 사업자통장 (8210)\n- 받는 분: 박*호 (농협 352-****-****-63)\n- 금액: 3,800,000원\n\n고객님께서 직접 요청하신 이체가 맞는지 확인이 필요합니다. 카카오뱅크 앱 > 알림 > '보류된 이체 확인하기'에서 [이체 진행] 또는 [이체 취소]를 선택해 주세요. 오늘 23:00까지 확인되지 않으면 이체는 자동 취소되며, 안전을 위해 비대면 이체 한도가 일시 축소됩니다.\n\n누군가의 요청으로 급하게 송금하시는 경우라면, 진행 전에 반드시 고객센터(1599-3333)와 먼저 상담해 주세요.\n\n카카오뱅크는 메일이나 문자로 인증번호·비밀번호를 요구하지 않습니다.",
+    "labels": [],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": "auto-generated",
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-12-09T16:41:00+09:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "PUSH",
+    "rule": "P3",
+    "mailClass": "payment_risk",
+    "boundary": "PUSH|INFO",
+    "difficulty": "medium",
+    "why": "The bank flagged and held a transfer to a suspected-fraud account and needs the user's confirmation (P3c)."
+  },
+  {
+    "id": "pi-026",
+    "lang": "ko",
+    "persona": "shop",
+    "from": "카카오뱅크 <noreply@kakaobank.com>",
+    "to": "owner@dalbitcraft.example",
+    "cc": null,
+    "subject": "[카카오뱅크] 출금 2,350,000원 이체 완료",
+    "body": "강민서 님, 이체가 완료되었습니다.\n\n- 거래 일시: 2026.11.27 01:12\n- 출금 계좌: 달빛공방 사업자통장 (8210)\n- 받는 분: 이천도예재료(주) (기업 017-******-01-014)\n- 금액: 2,350,000원\n- 수수료: 0원\n- 거래 후 잔액: 6,104,880원\n- 받는 분 통장 표시: 달빛공방 11월분\n\n이체확인증은 카카오뱅크 앱 > 계좌 > 거래내역에서 발급받으실 수 있습니다.\n\n본인이 하지 않은 거래라면 즉시 고객센터(1599-3333, 24시간)로 연락해 사고 신고 및 지급정지를 요청해 주세요.\n\n본 메일은 이체 결과 이메일 알림을 신청하신 고객님께 발송되는 발신 전용 메일입니다.\n카카오뱅크 | 경기도 성남시 분당구 분당내곡로 131",
+    "labels": [],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": "auto-generated",
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-11-27T01:13:00+09:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "INFO",
+    "rule": "I1",
+    "mailClass": "receipt_invoice",
+    "boundary": "PUSH|INFO",
+    "difficulty": "hard",
+    "why": "A large 1am transfer with a '즉시 지급정지 요청' line, but it is a completed-transfer record; the bank held or flagged nothing (I1)."
+  },
+  {
+    "id": "pi-027",
+    "lang": "ko",
+    "persona": "founder",
+    "from": "토스 <no-reply@toss.im>",
+    "to": "jiwoo@lumibook.example",
+    "cc": null,
+    "subject": "새 기기에서 토스에 로그인하려고 했나요?",
+    "body": "한지우 님, 토스예요.\n\n방금 처음 보는 기기에서 지우 님의 토스 계정으로 로그인하려는 시도가 있었어요.\n\n기기: Galaxy S21 (Android)\n시간: 2026년 12월 4일 오전 2시 31분\n위치: 경기도 안산시 부근\n\n지우 님이 평소 쓰던 기기나 위치와 달라서, 토스가 의심스러운 시도로 판단하고 로그인을 막았어요. 돈이 빠져나가거나 정보가 바뀐 건 없어요.\n\n직접 하신 게 맞는지 알려주세요.\n토스 앱 > 전체 > 보안과 인증 > '로그인 시도 확인'에서\n· 내가 한 게 맞아요 → 새 기기 등록을 이어서 진행할 수 있어요.\n· 내가 한 게 아니에요 → 비밀번호를 바꾸고 원격 로그아웃을 도와드릴게요.\n\n확인하실 때까지 새 기기 로그인과 송금 한도 변경은 잠시 막아둘게요.\n\n토스팀 드림\n\n토스는 전화나 메일로 비밀번호, 인증번호를 절대 묻지 않아요.\n(주)비바리퍼블리카 | 고객센터 1599-4905",
+    "labels": [
+      "INBOX",
+      "UNREAD"
+    ],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": null,
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-12-04T02:32:00+09:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "none",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "PUSH",
+    "rule": "P3",
+    "mailClass": "security_alert",
+    "boundary": "PUSH|INFO",
+    "difficulty": "hard",
+    "why": "Friendly question-style subject and 'nothing was taken', but the service says it judged the attempt suspicious, blocked the login and asks the user to confirm (P3a); auth is none, not fail."
+  },
+  {
+    "id": "pi-028",
+    "lang": "ko",
+    "persona": "founder",
+    "from": "토스 <no-reply@toss.im>",
+    "to": "jiwoo@lumibook.example",
+    "cc": null,
+    "subject": "[토스] 인증번호 384920",
+    "body": "토스 이메일 인증번호를 알려드려요.\n\n인증번호: 384920\n\n5분 안에 인증 화면에 입력해 주세요. 시간이 지나면 새 인증번호를 받아야 해요.\n\n⚠️ 꼭 확인하세요\n· 이 번호는 누구에게도 알려주지 마세요. 토스 직원, 은행, 수사기관 어디서도 인증번호를 묻지 않아요.\n· 인증번호를 요청한 적이 없다면, 다른 사람이 지우 님의 이메일 주소를 입력했을 수 있어요. 번호를 입력하지 않으면 아무 일도 일어나지 않으니 이 메일은 무시하셔도 돼요.\n· 누군가 전화나 메신저로 이 번호를 불러달라고 한다면 금융사기예요. 바로 끊고 고객센터(1599-4905)로 알려주세요.\n\n토스팀 드림\n(주)비바리퍼블리카 | 서울특별시 강남구 테헤란로 142",
+    "labels": [
+      "INBOX",
+      "UNREAD"
+    ],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": null,
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-11-23T10:07:00+09:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "INFO",
+    "rule": "I2",
+    "mailClass": "verification_code",
+    "boundary": "PUSH|INFO",
+    "difficulty": "hard",
+    "why": "A one-time code valid 5 minutes (I2); the fraud warnings are generic boilerplate — the service does not say this attempt was blocked or suspicious."
+  },
+  {
+    "id": "pi-029",
+    "lang": "ko",
+    "persona": "founder",
+    "from": "가비아 <noreply@gabia.com>",
+    "to": "jiwoo@lumibook.example",
+    "cc": null,
+    "subject": "[가비아] 자동결제 실패 및 서비스 정지 예정 안내 (lumibook 클라우드 서버)",
+    "body": "안녕하세요, 한지우 고객님. 가비아입니다.\n\n이용 중이신 서비스의 자동결제가 정상 처리되지 않아 안내해 드립니다.\n\n■ 서비스: g클라우드 서버 (lumibook-prod-db, 2vCore/8GB)\n■ 이용 기간 만료일: 2026년 12월 7일\n■ 결제 예정 금액: 132,000원 (VAT 포함)\n■ 결제 수단: 법인카드 (끝자리 2086)\n■ 실패 사유: 카드사 승인 거절 (한도 초과)\n■ 재시도 내역: 12/5, 12/7, 12/8 3회 실패\n\n유예 기간이 종료되어, 결제가 확인되지 않으면 12월 9일(수) 오전 10시에 서버가 정지됩니다. 정지 후에는 서버 접속 및 외부 서비스가 중단되며, 정지 상태로 7일이 지나면 데이터가 삭제될 수 있습니다.\n\nMy가비아 > 서비스 관리 > 결제 대기 내역에서 결제 수단을 변경하거나 직접 결제해 주시기 바랍니다.\n\n감사합니다.\n가비아 드림\n\n고객센터 1544-4370 (평일 09:00~18:00) | 본 메일은 발신 전용입니다.",
+    "labels": [
+      "INBOX",
+      "CATEGORY_UPDATES"
+    ],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": "auto-generated",
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-12-08T14:20:00+09:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "PUSH",
+    "rule": "P3",
+    "mailClass": "payment_risk",
+    "boundary": "PUSH|INFO",
+    "difficulty": "hard",
+    "why": "Payment failed and the server stops Wed Dec 9 10:00; received Tue Dec 8 14:20 → 19h40m, within 24h (P3b), though it reads like a routine billing notice."
+  },
+  {
+    "id": "pi-030",
+    "lang": "ko",
+    "persona": "founder",
+    "from": "가비아 <noreply@gabia.com>",
+    "to": "jiwoo@lumibook.example",
+    "cc": null,
+    "subject": "[가비아] 자동결제 완료 안내 (lumibook.example 도메인 1년 연장)",
+    "body": "안녕하세요, 한지우 고객님. 가비아입니다.\n\n자동 연장 신청하신 서비스의 결제가 완료되어 안내해 드립니다.\n\n■ 서비스: 도메인 lumibook.example (1년 연장)\n■ 결제 일시: 2026년 11월 16일 09:02\n■ 결제 금액: 22,000원 (VAT 포함)\n■ 결제 수단: 법인카드 (끝자리 2086)\n■ 연장 후 만료일: 2027년 12월 15일\n\n세금계산서는 결제월 다음 달 10일 이전에 등록하신 이메일로 자동 발행됩니다. 결제 영수증은 My가비아 > 결제 내역에서 출력하실 수 있습니다.\n\n자동 연장을 원하지 않으시면 만료일 30일 전까지 My가비아에서 해지해 주세요.\n\n감사합니다.\n가비아 드림\n\n고객센터 1544-4370 | 본 메일은 발신 전용입니다.",
+    "labels": [
+      "INBOX",
+      "CATEGORY_UPDATES"
+    ],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": "auto-generated",
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-11-16T09:03:00+09:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "INFO",
+    "rule": "I1",
+    "mailClass": "receipt_invoice",
+    "boundary": "PUSH|INFO",
+    "difficulty": "medium",
+    "why": "An automatic renewal that was charged successfully: payment-processed record, nothing to do (I1)."
+  },
+  {
+    "id": "pi-031",
+    "lang": "ko",
+    "persona": "founder",
+    "from": "업비트 <noreply@upbit.com>",
+    "to": "jiwoo@lumibook.example",
+    "cc": null,
+    "subject": "[업비트] 디지털 자산 출금 요청 확인이 필요합니다",
+    "body": "안녕하세요. 가장 신뢰받는 디지털 자산 거래소 업비트입니다.\n\n회원님의 계정에서 아래와 같이 출금이 요청되었습니다. 등록되지 않은 새로운 주소로의 출금이며 최근 로그인 환경이 변경된 직후의 요청이어서, 회원님 자산 보호를 위해 출금을 대기 상태로 전환하였습니다.\n\n- 요청 일시: 2026-12-10 05:22:41 (KST)\n- 자산: 0.84 ETH\n- 받는 주소: 0x7c3A…e91F (신규 주소)\n- 요청 IP: 45.137.xx.xx (해외)\n\n본인이 요청하신 출금이 맞다면 업비트 앱 > 입출금 > 출금 대기 내역에서 카카오페이 인증 후 [출금 승인]을 눌러 주세요.\n본인이 요청하지 않았다면 같은 화면에서 [출금 취소 및 계정 잠금]을 선택하신 뒤 비밀번호를 변경해 주시기 바랍니다.\n\n24시간 내 확인되지 않은 출금 요청은 자동 취소됩니다.\n\n업비트는 메일을 통해 비밀번호, OTP, 개인 키를 요구하지 않습니다.\n두나무 주식회사 | 고객센터 1588-5682",
+    "labels": [
+      "INBOX",
+      "UNREAD"
+    ],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": "auto-generated",
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-12-10T05:23:00+09:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "PUSH",
+    "rule": "P3",
+    "mailClass": "payment_risk",
+    "boundary": "PUSH|INFO",
+    "difficulty": "medium",
+    "why": "The exchange flagged a withdrawal to a new address after a changed login environment, put it on hold and needs the user to approve or cancel (P3c)."
+  },
+  {
+    "id": "pi-032",
+    "lang": "ko",
+    "persona": "founder",
+    "from": "업비트 <noreply@upbit.com>",
+    "to": "jiwoo@lumibook.example",
+    "cc": null,
+    "subject": "[업비트] Open API Key가 발급되었습니다",
+    "body": "안녕하세요. 업비트입니다.\n\n회원님의 계정에서 Open API Key가 새로 발급되었습니다.\n\n- 발급 일시: 2026-11-29 21:35:08 (KST)\n- 허용 기능: 자산조회, 주문조회, 주문하기, 출금하기\n- 허용 IP: 121.134.xx.xx (1개)\n- 만료일: 2027-11-29\n- 인증 방식: 카카오페이 인증 완료\n\nSecret Key는 발급 화면에서 한 번만 확인할 수 있으며, 타인에게 노출될 경우 자산 손실이 발생할 수 있으니 안전하게 보관해 주세요.\n\n본인이 발급하지 않았다면 마이페이지 > Open API 관리에서 해당 Key를 삭제하고 비밀번호를 변경해 주시기 바랍니다.\n\n감사합니다.\n업비트 드림\n\n두나무 주식회사 | 고객센터 1588-5682 | 본 메일은 발신 전용입니다.",
+    "labels": [],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": "auto-generated",
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-11-29T21:36:00+09:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "INFO",
+    "rule": "I3",
+    "mailClass": "account_notice",
+    "boundary": "PUSH|INFO",
+    "difficulty": "hard",
+    "why": "A key with trade and withdrawal permission sounds risky, but the mail reports a completed, authenticated key creation as normal with only '본인이 발급하지 않았다면' boilerplate (I3, 'API key created')."
+  },
+  {
+    "id": "pi-033",
+    "lang": "ko",
+    "persona": "shop",
+    "from": "쿠팡 <no-reply@coupang.com>",
+    "to": "owner@dalbitcraft.example",
+    "cc": null,
+    "subject": "[쿠팡] 주문 취소 및 계정 보호 조치 안내",
+    "body": "강민서 고객님, 안녕하세요. 쿠팡입니다.\n\n고객님의 계정에서 타인에 의한 것으로 의심되는 주문이 확인되어, 아래 주문을 취소하고 계정을 보호 조치하였습니다.\n\n■ 취소된 주문\n- 주문번호: 31000218847392\n- 주문 일시: 2026.11.19 03:48\n- 상품: Apple 에어팟 프로 2세대 외 2건\n- 결제 금액: 1,047,000원 (쿠페이 머니)\n- 배송지: 인천광역시 (고객님 주소록에 없던 신규 배송지)\n\n결제 금액은 전액 쿠페이 머니로 환불 처리되었습니다.\n\n■ 고객님께서 하실 일\n현재 계정은 로그인 및 결제가 제한된 상태입니다. 쿠팡 앱 로그인 화면에서 '비밀번호 재설정'을 진행하시면 제한이 해제됩니다. 재설정 후 마이쿠팡 > 배송지 관리와 결제수단 관리에서 본인이 등록하지 않은 정보가 있는지 확인해 주시기 바랍니다.\n\n쿠팡 고객센터 1577-7011 (365일 24시간)\n\n쿠팡은 메일로 비밀번호나 카드 정보를 묻지 않습니다. 본 메일은 발신 전용입니다.",
+    "labels": [],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": "auto-generated",
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-11-19T03:52:00+09:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "PUSH",
+    "rule": "P3",
+    "mailClass": "security_alert",
+    "boundary": "PUSH|INFO",
+    "difficulty": "hard",
+    "why": "Looks like an order-cancellation/refund record, but the service says it judged the order to be by someone else, restricted the account and asks the user to reset the password (P3a)."
+  },
+  {
+    "id": "pi-034",
+    "lang": "ko",
+    "persona": "shop",
+    "from": "쿠팡 <no-reply@coupang.com>",
+    "to": "owner@dalbitcraft.example",
+    "cc": null,
+    "subject": "[쿠팡] 비밀번호가 변경되었습니다",
+    "body": "강민서 고객님, 안녕하세요. 쿠팡입니다.\n\n고객님의 쿠팡 계정 비밀번호가 변경되어 안내해 드립니다.\n\n- 변경 일시: 2026.11.19 08:26\n- 변경 경로: 쿠팡 앱 (iPhone)\n\n비밀번호 변경에 따라 다른 기기에서는 자동으로 로그아웃되었으며, 새 비밀번호로 다시 로그인하시면 됩니다.\n\n직접 변경하신 것이 아니라면 고객센터(1577-7011)로 연락해 주세요.\n\n안전한 계정 이용을 위해 다른 사이트와 같은 비밀번호는 사용하지 않는 것을 권장합니다.\n\n감사합니다.\n쿠팡 드림\n\n본 메일은 발신 전용입니다. 쿠팡(주) | 서울특별시 송파구 송파대로 570",
+    "labels": [],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": "auto-generated",
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-11-19T08:27:00+09:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "INFO",
+    "rule": "I3",
+    "mailClass": "account_notice",
+    "boundary": "PUSH|INFO",
+    "difficulty": "medium",
+    "why": "A report that the password was changed, with only the '직접 변경하신 것이 아니라면' boilerplate (I3)."
+  },
+  {
+    "id": "pi-035",
+    "lang": "ko",
+    "persona": "founder",
+    "from": "토스페이먼츠 <noreply@tosspayments.com>",
+    "to": "jiwoo@lumibook.example",
+    "cc": null,
+    "subject": "[토스페이먼츠] 루미북 상점 결제 3건 확인 요청 (정산 보류 중)",
+    "body": "안녕하세요, 루미북 한지우 대표님.\n토스페이먼츠 리스크관리팀 자동 안내 메일입니다.\n\n루미북(상점 ID: lumibook01) 상점에서 발생한 아래 결제가 이상거래 탐지 기준에 해당되어 정산을 보류하고 있습니다.\n\n1) 2026-12-11 00:41 / 4,400,000원 / 해외발급 Visa 4***-11\n2) 2026-12-11 00:43 / 4,400,000원 / 해외발급 Visa 4***-11\n3) 2026-12-11 00:47 / 4,400,000원 / 해외발급 Mastercard 5***-90\n\n탐지 사유: 평균 결제 금액(88,000원) 대비 고액, 동일 IP에서 단시간 반복 결제, 해외 발급 카드\n\n도난 카드에 의한 결제일 경우 추후 카드사 차지백으로 상점에 손실이 발생할 수 있습니다. 상점관리자 > 결제 내역 > '확인 필요 거래'에서 각 건에 대해 [정상 거래] 또는 [결제 취소]를 선택해 주세요. 정상 거래로 확인하실 경우 구매자와의 계약서·이용 내역 등 증빙을 첨부해 주시면 정산이 재개됩니다.\n\n그 외 결제의 정산은 기존 일정대로 진행됩니다.\n\n감사합니다.\n토스페이먼츠 드림\n고객센터 1544-7772 | 본 메일은 발신 전용입니다.",
+    "labels": [
+      "INBOX",
+      "IMPORTANT",
+      "CATEGORY_UPDATES"
+    ],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": "auto-generated",
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-12-11T00:55:00+09:00",
+    "context": {
+      "relationship": "vip",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "PUSH",
+    "rule": "P3",
+    "mailClass": "payment_risk",
+    "boundary": "PUSH|INFO",
+    "difficulty": "hard",
+    "why": "Automated notice from a vip sender: the payment provider flagged three charges as abnormal, is holding settlement and needs the user to confirm or cancel each (P3c); it could be misread as a settlement report."
+  },
+  {
+    "id": "pi-036",
+    "lang": "zh",
+    "persona": "freelancer",
+    "from": "招商银行信用卡 <ccsvc@message.cmbchina.com>",
+    "to": "alex@chenstudio.example",
+    "cc": null,
+    "subject": "【招商银行】检测到可疑交易，您的信用卡已临时冻结，请尽快核实",
+    "body": "尊敬的陈立先生：\n\n您好！我行风险监控系统检测到您尾号 5519 的招商银行信用卡出现可疑交易：\n\n交易时间：2026年11月22日 03:18\n交易商户：GAMECARD-TOPUP.COM（境外线上）\n交易金额：美元 368.00，连续 4 笔\n处理结果：第 1 笔已授权，后 3 笔已拦截\n\n为保障您的资金安全，我行已对该卡片做临时冻结处理，目前无法进行线上及境外交易。\n\n请您核实上述交易是否为本人操作：\n1. 打开掌上生活 App →「卡片管理」→「可疑交易核实」，选择「本人交易」或「非本人交易」；\n2. 或致电信用卡客服热线 400-820-5555（境外请拨 86-21-3878-4800）。\n\n如确认非本人交易，我行将为您办理争议处理及换卡。\n\n招商银行信用卡中心\n\n温馨提示：我行不会通过邮件索取您的密码、短信验证码或卡片安全码。本邮件由系统自动发送，请勿直接回复。",
+    "labels": [
+      "INBOX",
+      "UNREAD",
+      "IMPORTANT"
+    ],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": "auto-generated",
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-11-22T03:20:00+08:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "PUSH",
+    "rule": "P3",
+    "mailClass": "payment_risk",
+    "boundary": "PUSH|INFO",
+    "difficulty": "medium",
+    "why": "The bank detected suspicious charges, froze the card and asks the user to verify whether they were theirs (P3a/c)."
+  },
+  {
+    "id": "pi-037",
+    "lang": "zh",
+    "persona": "freelancer",
+    "from": "招商银行信用卡 <ccsvc@message.cmbchina.com>",
+    "to": "alex@chenstudio.example",
+    "cc": null,
+    "subject": "【招商银行】信用卡消费提醒：人民币 6,880.00 元",
+    "body": "尊敬的陈立先生：\n\n您尾号 5519 的招商银行信用卡有一笔新的消费：\n\n交易时间：2026年11月24日 23:51\n交易类型：网上消费（境外商户）\n交易商户：ADOBE SYSTEMS SOFTWARE IRELAND\n交易金额：人民币 6,880.00 元\n交易状态：成功\n当前可用额度：人民币 41,320.00 元\n\n本期账单日为每月 5 日，到期还款日为每月 23 日。您已开通自动还款，到期将从尾号 0926 的一卡通账户自动扣款，无需另行操作。\n\n如非本人交易，请立即致电信用卡客服热线 400-820-5555 办理挂失及争议处理。\n\n招商银行信用卡中心\n\n您收到本邮件是因为您开通了「消费邮件提醒」服务，可在掌上生活 App →「我的」→「提醒设置」中调整提醒金额。本邮件由系统自动发送，请勿直接回复。",
+    "labels": [
+      "INBOX",
+      "CATEGORY_UPDATES"
+    ],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": "auto-generated",
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-11-24T23:52:00+08:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "INFO",
+    "rule": "I1",
+    "mailClass": "receipt_invoice",
+    "boundary": "PUSH|INFO",
+    "difficulty": "hard",
+    "why": "A large late-night foreign-merchant charge with a '请立即致电' line and a repayment due date, but it is a successful-charge notification with auto-repayment; the bank flagged nothing (I1)."
+  },
+  {
+    "id": "pi-038",
+    "lang": "zh",
+    "persona": "freelancer",
+    "from": "支付宝 <service@mail.alipay.com>",
+    "to": "alex@chenstudio.example",
+    "cc": null,
+    "subject": "支付宝账户安全提醒",
+    "body": "亲爱的支付宝用户 ale***@chenstudio.example：\n\n您好！\n\n安全系统发现，您的账户于 2026年12月6日 04:09 在一台陌生设备（Android，IP 归属地：云南昆明）上登录后，尝试向陌生账户转账 4,999.00 元。该操作与您的日常使用习惯不符，系统判定存在账户被盗风险，已拦截这笔转账，并暂时限制了账户的付款和转账功能。您的余额没有变动。\n\n请您尽快完成以下操作以恢复使用：\n\n1. 在本人常用手机上打开支付宝 App；\n2. 进入「我的」→「设置」→「账号与安全」→「安全中心」，按提示完成人脸验证；\n3. 修改登录密码和支付密码，并在「设备管理」中移除不认识的设备。\n\n验证通过后限制将自动解除。\n\n支付宝安全中心\n\n为了您的账户安全，支付宝不会通过邮件、电话向您索要密码或短信校验码。本邮件由系统自动发出，请勿直接回复。\n客服热线：95188",
+    "labels": [],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": "auto-generated",
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-12-06T04:10:00+08:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "PUSH",
+    "rule": "P3",
+    "mailClass": "security_alert",
+    "boundary": "PUSH|INFO",
+    "difficulty": "hard",
+    "why": "Under the same bland subject as routine notices, the service says it judged a theft risk, intercepted the transfer, restricted payments and asks the user to verify and change passwords (P3a)."
+  },
+  {
+    "id": "pi-039",
+    "lang": "zh",
+    "persona": "freelancer",
+    "from": "支付宝 <service@mail.alipay.com>",
+    "to": "alex@chenstudio.example",
+    "cc": null,
+    "subject": "支付宝账户安全提醒",
+    "body": "亲爱的支付宝用户 ale***@chenstudio.example：\n\n您好！\n\n您的支付宝账户支付密码已于 2026年11月28日 19:26 修改成功。\n\n操作设备：iPhone 15 Pro（常用设备）\n操作方式：支付宝 App →「账号与安全」→「支付密码」\n\n新的支付密码已即时生效，免密支付及已签约的自动扣款服务不受影响。\n\n如果这不是您本人的操作，请立即在支付宝 App「安全中心」中冻结账户，或拨打客服热线 95188。\n\n支付宝安全中心\n\n为了您的账户安全，支付宝不会通过邮件、电话向您索要密码或短信校验码。本邮件由系统自动发出，请勿直接回复。",
+    "labels": [],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": "auto-generated",
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-11-28T19:27:00+08:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "INFO",
+    "rule": "I3",
+    "mailClass": "account_notice",
+    "boundary": "PUSH|INFO",
+    "difficulty": "hard",
+    "why": "Same subject as pi-038 and a '请立即冻结账户' line, but it only reports a completed payment-password change with conditional boilerplate (I3)."
+  },
+  {
+    "id": "pi-040",
+    "lang": "zh",
+    "persona": "shop",
+    "from": "微信支付商户助手 <wechatpay@tencent.com>",
+    "to": "owner@dalbitcraft.example",
+    "cc": null,
+    "subject": "【微信支付】您有 1 笔交易被风控系统标记，需要商户确认",
+    "body": "尊敬的商户 Dalbit Craft（商户号 1678****42）：\n\n您好！微信支付风控系统发现您的商户号下有一笔收款存在异常，现已暂缓该笔资金的结算，需要您确认交易是否真实：\n\n交易单号：4200002518202612057731908842\n交易时间：2026-12-05 02:37:15\n交易金额：CNY 9,600.00\n异常原因：付款账户近期被多次投诉，且金额明显高于您店铺的平均客单价\n\n请登录微信支付商户平台 →「交易中心」→「风险交易处理」，对该笔交易选择「确认真实交易」并上传订单及发货凭证，或选择「发起退款」。\n\n在您确认之前，该笔资金不会结算到您的账户；其他交易的结算不受影响。\n\n微信支付团队\n\n此为系统邮件，请勿回复。如有疑问请致电商户客服 95017。",
+    "labels": [],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": "auto-generated",
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-12-05T03:40:00+09:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "none",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "PUSH",
+    "rule": "P3",
+    "mailClass": "payment_risk",
+    "boundary": "PUSH|INFO",
+    "difficulty": "medium",
+    "why": "Known service (auth none, not fail) flagged an incoming payment as abnormal, is withholding settlement and needs the merchant's confirmation (P3c)."
+  },
+  {
+    "id": "pi-041",
+    "lang": "zh",
+    "persona": "shop",
+    "from": "微信支付商户助手 <wechatpay@tencent.com>",
+    "to": "owner@dalbitcraft.example",
+    "cc": null,
+    "subject": "【微信支付】结算到账通知（2026-11-26 交易）",
+    "body": "尊敬的商户 Dalbit Craft（商户号 1678****42）：\n\n您好！您 2026-11-26 的交易款项已完成结算：\n\n交易笔数：14 笔\n交易金额：CNY 4,936.00\n手续费：CNY 29.62\n退款：CNY 0.00\n结算金额：CNY 4,906.38\n到账账户：新韩银行（尾号 8210）\n到账时间：2026-11-27 10:05\n\n对账单可在微信支付商户平台 →「账户中心」→「账单下载」中获取。\n\n如到账金额与对账单不符，请在 30 天内联系商户客服 95017。\n\n微信支付团队\n\n此为系统邮件，请勿回复。",
+    "labels": [],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": "auto-generated",
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-11-27T10:06:00+09:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "INFO",
+    "rule": "I1",
+    "mailClass": "receipt_invoice",
+    "boundary": "PUSH|INFO",
+    "difficulty": "medium",
+    "why": "A settlement-paid statement: money already arrived, nothing asked (I1)."
+  },
+  {
+    "id": "pi-042",
+    "lang": "zh",
+    "persona": "freelancer",
+    "from": "阿里云 <system@notice.aliyun.com>",
+    "to": "alex@chenstudio.example",
+    "cc": null,
+    "subject": "【阿里云】账户扣款失败及停机提醒",
+    "body": "尊敬的 chenstudio：\n\n您好！您的阿里云账户在结算 2026 年 11 月按量付费账单时扣款失败。\n\n账单金额：¥ 218.46\n扣款方式：信用卡（尾号 8821）代扣\n失败原因：发卡行拒绝交易\n当前账户欠费：¥ 218.46\n\n根据欠费规则，如仍未结清，以下按量付费资源将于 2026年12月11日 09:00 停机，停机后实例无法访问：\n\n- 云服务器 ECS：portfolio-web-sg（新加坡）\n- 对象存储 OSS：chenstudio-assets（将停止对外服务）\n\n停机满 15 天仍未结清的，资源将被释放，数据不可恢复。\n\n请登录阿里云控制台 →「费用与成本」→「账户总览」，更换支付方式或充值结清欠费，资源将自动恢复。\n\n感谢您对阿里云的支持。\n\n阿里云计算有限公司\n此为系统邮件，请勿回复。服务热线：95187",
+    "labels": [],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": "auto-generated",
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-12-10T15:30:00+08:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "PUSH",
+    "rule": "P3",
+    "mailClass": "payment_risk",
+    "boundary": "PUSH|INFO",
+    "difficulty": "hard",
+    "why": "Payment failed and resources stop Fri Dec 11 09:00; received Thu Dec 10 15:30 → 17.5h, within 24h (P3b), though worded as a routine billing reminder."
+  },
+  {
+    "id": "pi-043",
+    "lang": "zh",
+    "persona": "freelancer",
+    "from": "阿里云 <system@notice.aliyun.com>",
+    "to": "alex@chenstudio.example",
+    "cc": null,
+    "subject": "【阿里云】重置登录密码",
+    "body": "尊敬的 chenstudio：\n\n您好！我们收到了重置您阿里云账号登录密码的申请。请点击下方链接设置新密码：\n\nhttps://account.aliyun.com/reset/confirm?token=9f3c2e…（链接 30 分钟内有效，仅可使用一次）\n\n申请时间：2026年11月30日 14:12\n\n【安全提示】\n如果这不是您本人发起的申请，说明可能有人正在尝试登录您的账号。请不要点击上方链接，也不要将本邮件转发给任何人；只要不操作，您的密码不会发生任何变化。建议您同时检查账号是否已开启多因素认证（MFA）。\n\n阿里云不会以任何形式向您索要密码或验证码。\n\n阿里云计算有限公司\n此为系统邮件，请勿回复。",
+    "labels": [
+      "INBOX",
+      "UNREAD"
+    ],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": "auto-generated",
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-11-30T14:12:00+08:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "INFO",
+    "rule": "I2",
+    "mailClass": "verification_code",
+    "boundary": "PUSH|INFO",
+    "difficulty": "hard",
+    "why": "A password-reset link valid 30 minutes is I2 whether or not the user asked; '可能有人正在尝试登录' is conditional boilerplate and the service reports nothing blocked or suspicious."
+  },
+  {
+    "id": "pi-044",
+    "lang": "zh",
+    "persona": "freelancer",
+    "from": "哔哩哔哩 <noreply@bilibili.com>",
+    "to": "alex@chenstudio.example",
+    "cc": null,
+    "subject": "【哔哩哔哩】账号新设备登录提醒",
+    "body": "亲爱的 陈立Design：\n\n你的哔哩哔哩账号刚刚在一台新设备上登录：\n\n登录时间：2026-12-08 20:33\n登录设备：MacBook Pro（Chrome 浏览器）\n登录地点：新加坡\n登录方式：短信验证码\n\n如果是你本人操作，请忽略本邮件。\n\n如果不是你本人操作，请前往「账号中心」→「安全设置」修改密码，并在「登录设备管理」中移除该设备。\n\n哔哩哔哩 账号安全团队\n\n本邮件由系统自动发送，请勿回复。如需帮助请访问 bilibili 客服中心。",
+    "labels": [],
+    "headers": {
+      "listUnsubscribe": false,
+      "listId": null,
+      "precedence": null,
+      "autoSubmitted": "auto-generated",
+      "calendarInvite": false
+    },
+    "receivedAt": "2026-12-08T20:34:00+08:00",
+    "context": {
+      "relationship": "known_service",
+      "auth": "pass",
+      "userStartedThread": false,
+      "userRepliedInThread": false
+    },
+    "gold": "INFO",
+    "rule": "I3",
+    "mailClass": "account_notice",
+    "boundary": "PUSH|INFO",
+    "difficulty": "medium",
+    "why": "A new-device sign-in that already happened, reported as normal with only the '如果不是你本人操作' boilerplate (I3)."
+  }
+]

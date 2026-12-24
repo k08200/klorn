@@ -1,0 +1,139 @@
+/**
+ * Lane benchmark: ONE run of one pipeline over eval/lane-bench-v1.json
+ * (docs/judge/lane-standard.md is the definition of correct).
+ *
+ *   --pipeline=keyword   no LLM: the deterministic front + the v2 keyword fallback
+ *   --pipeline=v2        the production judge (judgeEmail)
+ *   --pipeline=v3        the production facts extractor + policy (JUDGE_V3_POLICY path)
+ *
+ * One process per run on purpose: the v2 judge keeps an in-process prompt
+ * cache, so a second run in the same process would be a replay.
+ *
+ * Usage (from packages/api; the LLM pipelines need the eval env, as v3-bench):
+ *   LLM_PROVIDER_ORDER=anthropic JUDGE_INCLUDE_BODY=true GLOBAL_DAILY_COST_CAP_CENTS=0 \
+ *   LLM_USAGE_LOG_DISABLED=true DATABASE_URL=postgresql://eval:eval@localhost:5432/eval \
+ *   npx tsx scripts/lane-bench.ts --pipeline=v2 --model=claude-haiku-5-5 --run=1 \
+ *     --out=/tmp/lane/v2.1.json [--split=dev|heldout] [--limit=60] [--concurrency=4] [--delay=100]
+ *
+ * Exit codes: 0 ok; 1 bad args or unsafe env; 3 instrument degraded (an item
+ * fell to the keyword fallback, got no facts, or was served by another model).
+ * Writes lanes, scores, facts and token usage only; never API keys.
+ */
+import { readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { installCallTap } from "../src/eval-v3/call-tap.js";
+
+// Before any app import: the provider SDK clients pick up the wrapped fetch.
+const tap = installCallTap();
+
+function arg(name: string): string | undefined {
+  const hit = process.argv.slice(2).find((a) => a.startsWith(`--${name}=`));
+  return hit?.slice(name.length + 3);
+}
+
+function intArg(name: string, fallback: number, min: number, max: number): number {
+  const raw = arg(name);
+  if (raw === undefined) return fallback;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < min || n > max) {
+    throw new Error(`--${name} must be an integer in [${min}, ${max}]`);
+  }
+  return n;
+}
+
+async function main(): Promise<number> {
+  const [io, bench, runner, metrics] = await Promise.all([
+    import("../src/eval-v3/bench-io.js"),
+    import("../src/eval-v3/lane-bench.js"),
+    import("../src/eval-v3/lane-runner.js"),
+    import("../src/eval-v3/metrics.js"),
+  ]);
+  const pipeline = arg("pipeline");
+  if (!(runner.LANE_PIPELINES as readonly string[]).includes(pipeline ?? "")) {
+    throw new Error(`--pipeline must be one of ${runner.LANE_PIPELINES.join(", ")}`);
+  }
+  const model = arg("model") ?? "claude-haiku-5-5";
+  const out = arg("out");
+  if (!out) throw new Error("--out is required");
+  const split = arg("split") ?? "all";
+  if (!["all", "dev", "heldout"].includes(split)) throw new Error("--split must be all, dev or heldout");
+  const run = intArg("run", 1, 1, 1000);
+  const concurrency = intArg("concurrency", 4, 1, 8);
+  const delayMs = intArg("delay", 100, 0, 60_000);
+  const limit = arg("limit") === undefined ? undefined : intArg("limit", 0, 1, 100_000);
+  if (pipeline !== "keyword") io.assertEvalEnv(process.env);
+
+  const set = bench.parseLaneBenchSet(
+    JSON.parse(readFileSync(resolve("eval/lane-bench-v1.json"), "utf8")),
+  );
+  const items = set.items.filter((i) => split === "all" || i.split === split).slice(0, limit);
+  console.log(
+    `lane-bench: ${pipeline} × ${model} run ${run}: ${items.length} items (split ${split}), concurrency ${concurrency}`,
+  );
+
+  const started = Date.now();
+  const { mapPool } = await import("../src/eval-v3/runner.js");
+  const rows = await mapPool(items, concurrency, pipeline === "keyword" ? 0 : delayMs, (item) =>
+    pipeline === "keyword"
+      ? Promise.resolve(runner.judgeLaneKeyword(item))
+      : pipeline === "v2"
+        ? runner.judgeLaneV2(item, model)
+        : runner.judgeLaneV3(item, model),
+  );
+  await tap.settle();
+
+  const degraded =
+    pipeline === "keyword"
+      ? 0
+      : rows.filter((r) => r.source === "keyword-fallback" || r.source === "v3-no-facts").length;
+  const servedByOther = pipeline === "keyword" ? 0 : io.countServedByOther(tap.calls, model);
+  const ok = tap.calls.filter((c) => c.status >= 200 && c.status < 300);
+  const { callCostUsd } = await import("../src/eval-v3/call-tap.js");
+  const costUsd = ok.reduce((s, c) => s + callCostUsd(c), 0);
+  const summary = metrics.summarizeLanes(rows);
+  const meta = {
+    set: set.metadata.version,
+    standard: set.metadata.standard,
+    pipeline,
+    model: pipeline === "keyword" ? "(none)" : model,
+    run,
+    split,
+    items: items.length,
+    ranAt: new Date().toISOString(),
+    elapsedMs: Date.now() - started,
+    includeBody: ["1", "true", "yes"].includes((process.env.JUDGE_INCLUDE_BODY ?? "").toLowerCase()),
+    timeAnchor: process.env.JUDGE_TIME_ANCHOR ?? "(unset)",
+    degraded,
+    servedByOther,
+    calls: ok.length,
+    costUsd,
+    p50Ms: metrics.percentile(
+      ok.map((c) => c.ms),
+      50,
+    ),
+    p90Ms: metrics.percentile(
+      ok.map((c) => c.ms),
+      90,
+    ),
+  };
+  writeFileSync(resolve(out), JSON.stringify({ meta, summary, rows }, null, 1), "utf8");
+  console.log(
+    `score ${summary.score.toFixed(1)} · exact ${summary.accuracy.hit}/${summary.accuracy.n} · macro-F1 ${summary.macroF1.toFixed(3)} · cost $${costUsd.toFixed(4)} over ${ok.length} calls`,
+  );
+  console.log(`wrote ${resolve(out)}`);
+  if (degraded > 0 || servedByOther > 0) {
+    console.error(
+      `INSTRUMENT DEGRADED: ${degraded} item(s) without a model answer, ${servedByOther} call(s) served by another model.`,
+    );
+    return 3;
+  }
+  return 0;
+}
+
+main().then(
+  (code) => process.exit(code),
+  (err: unknown) => {
+    console.error(err instanceof Error ? err.message : String(err));
+    process.exit(1);
+  },
+);

@@ -1,4 +1,4 @@
-# The lane standard (v1.0, 2026-12-24)
+# The lane standard (v1.1, 2026-12-24)
 
 This document is the definition of a correct lane. A benchmark item is right
 only when the predicted lane equals the lane this document gives it. Nothing
@@ -41,9 +41,9 @@ user's time zone). Besides the mail, these facts may be stated, and only these:
 | Context | Values | Meaning |
 |---|---|---|
 | `relationship` | `vip` | The user marked this sender (or their domain) as an investor/customer, or pinned them to PUSH. |
-| | `known_contact` | A person the user has exchanged mail with before (the user wrote to them at least twice). |
+| | `known_contact` | A person the user has exchanged mail with before this thread (the user wrote to them at least twice). |
 | | `known_service` | A service the user uses: it has mailed the user at least 3 times, the first at least 30 days ago. |
-| | `first_contact` | No earlier mail in either direction. |
+| | `first_contact` | Anyone else: the user has written to this sender fewer than twice before this thread, and it is not a known service. Earlier mail *from* the sender (a pitch and its follow-ups) does not change this. |
 | `auth` | `pass` / `fail` / `none` | The receiving server's DMARC verdict for the From domain; `none` when there is no verdict. |
 | `userStartedThread` | true / false | The mail is a reply in a thread whose first message the user sent. |
 | `userRepliedInThread` | true / false | The user has already written in this thread. |
@@ -65,41 +65,60 @@ the received time in the sender's stated offset (else the user's zone):
 | tomorrow, 내일, 明天 | 23:59 the next day |
 | tomorrow morning / 내일 오전 / 明天上午 | 09:00 the next day |
 | tomorrow noon | 12:00 the next day |
+| by the end of tomorrow morning / 내일 오전 중 / 明天中午前 | 12:00 the next day |
+| close of business, end of the working day / 퇴근 전, 업무 종료 전 / 下班前 | 18:00 that day |
+| the day after tomorrow / 모레 / 后天 | 23:59 two days later |
 | within N hours / N시간 안에 | received + N hours |
-| a weekday name | 23:59 on the next such day on or after the received day |
+| a weekday name, "by" or "before" it (Friday, 금요일까지, 周五前) | 23:59 on the next such day on or after the received day |
 | a clock time with a day ("by 5pm today", "목요일 18시까지") | that time |
 | ASAP, urgent, right now, immediately, 지금 바로, 급합니다, 긴급, 尽快, 马上, 紧急 | the received time itself (so: within 24h) |
 | "when you get a chance", "no rush", "this week", "soon", 중요 (important), no date | no deadline |
 
 A deadline that passed more than 24 hours before arrival is no deadline (the
 mail may still ask for something new with its own deadline). A meeting's start
-time is not a deadline unless the mail asks for an action by then.
+time, or a proposed meeting time, is not a deadline unless the mail asks for
+an action by then. An urgency word counts only when it qualifies the ask made
+of the user: "urgent" describing someone else's task, something already done,
+or the sender's own situation is not a deadline. The convention is applied as
+written even where a looser reading is tempting ("by Friday" received on
+Thursday at 21:40 is 26 hours away, so it is not within 24h).
 
 **C2 — an ask.** A request that the user personally do something: reply,
 decide, approve, sign, pay, send or provide, review, attend. Not asks:
 marketing calls to action ("shop now", "upgrade", "book a demo" in a pitch),
 "let me know if you have questions", boilerplate "if this wasn't you…".
 
-**C3 — written by a person.** A human composed this mail for this recipient or
-a small group that includes them. A mail-merged blast is not (S2). A system
+**C3 — written by a person.** A human composed this mail for its recipients
+(one person, a team, or a whole company). A mail-merged blast is not (S2). A system
 mail that carries a person's own words or assignment to the user is
 **person-relayed** and counts as written by a person for every rule (review
 request, issue assignment, a comment or direct message, a website
-contact-form or marketplace inquiry, a support agent's answer).
+contact-form or marketplace inquiry, a support agent's answer). For a relayed
+mail, `relationship` and every rule that reads it refer to the person behind
+the relay, not to the relaying service.
 
 **C4 — addressed to the user.** The user is on To or Cc with at most 10 other
 recipients, or the body names the user. A mail to a larger group or a list is
-group mail: it can be `QUEUE`, `INFO` or `SILENT`, never `PUSH`.
+group mail: it is never `PUSH`. (It can be `MEETING`: an invitation sent to
+fifteen attendees is still an invitation.)
 
 **C5 — phishing signs.** Any one of: `auth` is `fail`; the From domain imitates
 a known brand (look-alike spelling, brand name in the display name with an
 unrelated domain); the link host shown in the body does not belong to the
 claimed sender; a free-mail address claiming to be an institution or an
-executive; a request for credentials, card numbers, gift cards, a wire to a
-"new account", or a login through a link, combined with a threat or a rush.
+executive; a request that no legitimate sender makes this way — gift cards, a
+transfer to a "new" or changed bank account, a password, card number or code
+to be sent back by mail or entered on a page outside the sender's own domain.
+A genuine service saying "sign in and verify" or "update your card", with
+`auth` not `fail` and links on its own domain, shows no phishing sign, however
+urgent it sounds. Neither does engagement bait that says "log in to see".
 
 **C6 — primary purpose.** When a mail does several things, the lane follows
-the first rule in §4 that matches. The order in §4 is the tie-breaker.
+the first rule in §4 that matches. The order in §4 is the tie-breaker between
+lanes. When two rules of the same lane both match, cite the more specific one
+(Q3 for anything relayed by a system, Q4 before Q1 for first-contact inbound
+business, S2–S4 before S1 when their own conditions hold); the benchmark
+scores lanes, not rule ids.
 
 ## 4. Decision rules, in priority order
 
@@ -127,10 +146,10 @@ mail is not marketing.
 
 | Id | Rule | Lane |
 |---|---|---|
-| **S1** | **Promotion.** Bulk mail whose main purpose is to sell: offers, discounts, coupons, sales, product launches aimed at purchase, upgrade pitches, "last chance". Deterministic markers: a subject starting with `(광고)` or `[광고]` (the Korean legal advertising marker), or the provider's Promotions category. | `SILENT` |
-| **S2** | **Cold sales pitch.** All three hold: (a) the sender wants to sell the user a product or service (agency work, lead lists, SEO, outsourcing, software, financing, a "quick demo"); (b) `relationship` is `first_contact` and the user has not replied in the thread; (c) nothing in the body refers to a concrete fact about the user beyond name, company, site or job title — it would read the same sent to anyone. Follow-ups to such a pitch ("bumping this", "did you see my note?") stay S2. | `SILENT` |
-| **S3** | **Engagement bait.** Automated mail whose purpose is to bring the user back: social-graph events without a written message (follow, like, profile view, endorsement, connection request without a note, "people you may know"), "you have N notifications", re-engagement ("we miss you"), lifecycle tips after sign-up ("5 ways to get more from …"), survey / NPS / review solicitations, referral pushes, gamification ("you're on a streak"). | `SILENT` |
-| **S4** | **Mass event marketing.** A webinar, conference, launch or sale-event invitation sent in bulk to promote attendance or tickets, for an event the user has not registered for. | `SILENT` |
+| **S1** | **Promotion.** Bulk mail whose main purpose is to sell: offers, discounts, coupons, sales, product launches aimed at purchase, upgrade pitches, "last chance". Deterministic marker: a subject starting with `(광고)` or `[광고]` (the Korean legal advertising marker). The provider's Promotions category is a hint, not a decision: providers file newsletters and sometimes real mail there. A lapsing promotional incentive (coupon, points for a review, a win-back price) is still a promotion, not a loss. | `SILENT` |
+| **S2** | **Cold sales pitch.** All three hold: (a) the sender wants to sell the user a product or service (agency work, lead lists, SEO, outsourcing, software, financing, a "quick demo"); (b) `relationship` is `first_contact` and the user has not replied in the thread; (c) nothing in the body refers to a concrete fact about the user beyond name, company, site, job title or line of business — it would read the same sent to anyone in that business. Unnamed praise ("loved your latest video") and a claimed earlier contact that the context does not bear out are not concrete facts. Follow-ups to such a pitch ("bumping this", "did you see my note?") stay S2, and so does a pitch that names a time or attaches a calendar file. Pay-to-be-listed "awards" and badges are S2. | `SILENT` |
+| **S3** | **Engagement bait.** Automated mail whose purpose is to bring the user back: social-graph events without a written message (follow, like, profile view, endorsement, connection request without a note — the platform's default request text is not a note — "people you may know", "brands are looking for creators like you"), "you have N notifications", re-engagement ("we miss you"), lifecycle tips after sign-up ("5 ways to get more from …"), survey / NPS / review solicitations, referral pushes, gamification ("you're on a streak"). | `SILENT` |
+| **S4** | **Mass event marketing.** A webinar, conference or launch-event invitation sent in bulk to promote attendance or tickets, for an event the user has not registered for. (A "private sale" is S1.) | `SILENT` |
 
 Strictness: every condition of the rule must hold. If one is doubtful, the
 rule does not match and the mail falls through (so doubt ends in `QUEUE` or
@@ -142,13 +161,14 @@ All PUSH rules require C4 (addressed to the user) and no match on F1/F2/S1–S4.
 
 | Id | Rule | Lane |
 |---|---|---|
-| **P1** | **Person, deadline within 24h.** A mail written by a person (C3) carries an ask (C2) whose deadline is within 24 hours (C1). Exception: a `first_contact` sender asking the user to **pay** is not P1 (falls to Q1). | `PUSH` |
-| **P2** | **Happening now.** A person reports something in progress that the user must handle, or is waiting on the user at this moment, with or without a stated time: an outage or broken production reported by a customer or colleague, "we're on the call, are you joining?", "I'm at the entrance", a child/patient/pet needs picking up now. | `PUSH` |
-| **P3** | **Account or money at risk, known service.** An automated notice from a `known_service` or `vip` sender with `auth` not `fail` states that (a) the service judged an event suspicious, unauthorised or blocked and asks the user to verify or secure the account, or (b) a payment failed and the service is suspended already or will be within 24 hours, or (c) a charge or transfer was flagged and needs confirmation. | `PUSH` |
+| **P1** | **Person, deadline within 24h.** A mail written by a person (C3) carries an ask (C2) whose deadline is within 24 hours (C1). This includes a scheduling answer with its own deadline ("confirm or pick a slot by 6pm today") and a question about a meeting that is today or has a clock time within 24 hours and is not yet agreed ("can you talk at 5 today?", "could we push today's 4pm to 5:30?"). Exception: a `first_contact` sender asking the user to **pay** is not P1 (falls to Q1). | `PUSH` |
+| **P2** | **Happening now.** A person reports something in progress that the user must handle, or is waiting on the user at this moment, with or without a stated time: an outage or broken production reported by a customer or colleague, "we're on the call, are you joining?", "I'm at the entrance", a child/patient/pet needs picking up now. No relationship condition: a stranger at the door is P2. | `PUSH` |
+| **P3** | **Account or money at risk, known service.** An automated notice from a `known_service` or `vip` sender with `auth` not `fail` states that (a) the service itself judged an event suspicious, unauthorised or blocked — or holds something back because of it — and asks the user to verify or secure the account, or (b) a payment failed and the user can no longer use the service, or will not be able to within 24 hours, or (c) a charge, transfer, payout or incoming payment was flagged or held and needs the user's confirmation. A subject that merely says "Security alert", or a sign-in from an unfamiliar place reported without a judgement, is not (a). | `PUSH` |
 
-Not PUSH, whatever the wording: any automated notice other than P3 (CI and
-monitoring, deliveries, renewals, trials, reminders), group mail, promotions
-with "today only", a deadline more than 24h away.
+Not PUSH, whatever the wording: any automated notice other than P3 that is
+not person-relayed (CI and monitoring, deliveries, renewals, trials,
+reminders), group mail, promotions with "today only", a deadline more than
+24h away.
 
 ### 4.4 Sets or changes a specific meeting → MEETING
 
@@ -156,13 +176,16 @@ Requires no match on F1/F2/S1–S4 and P1–P3.
 
 | Id | Rule | Lane |
 |---|---|---|
-| **M1** | **Invitation or time proposal.** A person, or a calendar system on a person's behalf, invites the user to a specific meeting or proposes one or more specific times (a calendar file, "Invitation: … @ …", "Thursday 2pm?", a booking link sent by someone the user is already talking to). | `MEETING` |
-| **M2** | **Change or cancellation by the other side.** A meeting or appointment the user is part of is moved, cancelled, or its place/link changes; or an attendee proposes a new time; or a decline that comes with a note asking to rearrange. | `MEETING` |
-| **M3** | **Availability request.** A person asks when the user is free in order to fix a specific, named meeting ("which day next week works for the kickoff?", "편하신 시간 두어 개 알려주세요"). | `MEETING` |
+| **M1** | **Invitation or time proposal.** A person, or a calendar system on a person's behalf, invites the user to a specific meeting or proposes one or more specific times (a calendar file, "Invitation: … @ …", "Thursday 2pm?", a booking link sent by someone the user is already talking to, a slot someone booked through the user's own booking page). Meetings include meals and gatherings with a set time. The date on which a public event takes place is not a proposed meeting time: "will you speak at DevWorld on 14 March?" is a request (Q4). | `MEETING` |
+| **M2** | **Change or cancellation by the other side.** Someone other than the user moves or cancels a meeting, appointment or timed booking the user is part of (a clinic, a venue, an airline changing a flight time), or changes its place/link; or an attendee proposes a new time, or asks to move it; or a decline that comes with a note asking to rearrange. | `MEETING` |
+| **M3** | **Availability request.** A person asks when the user is free in order to fix a meeting that is named or has a time window ("which day next week works for the kickoff?", "coffee next week — when are you free?", "편하신 시간 두어 개 알려주세요"). A wish to talk with neither ("let's find a time to chat") is Q1. | `MEETING` |
 
 A mail that sets a specific time and also carries other content (a document to
 read, a question) is still `MEETING`: the scheduling decision is the
-time-bound part. It is `PUSH` only through P1/P2.
+time-bound part. It is `PUSH` only through P1/P2. An invitation or a notice of
+a change is `MEETING` whatever the start time: it states, it does not ask. A
+question about an existing meeting that changes neither time nor place ("can
+you add Mina to the invite?", "should we drop the Monday stand-up?") is Q1.
 
 ### 4.5 Read and probably act → QUEUE
 
@@ -172,7 +195,7 @@ time-bound part. It is `PUSH` only through P1/P2.
 | **Q2** | **Person, no ask.** Any other mail written by a person to the user or their small group: an FYI, a thank-you, an answer in a thread the user started, an introduction, meeting notes, an update. | `QUEUE` |
 | **Q3** | **Person-relayed.** A system relays a person's words or assignment to the user (C3) and P1/P2 do not apply. | `QUEUE` |
 | **Q4** | **Inbound business request from a stranger.** A `first_contact` sender wants to buy from, hire, book, sponsor, advertise with, write about, partner with, recruit or invite the user: quote and price requests, sponsorship and ad-placement inquiries, press questions, speaking invitations, job offers written to this user. This is a real request, not S2: the money or the opportunity flows toward the user, or the mail is specific to the user. | `QUEUE` |
-| **Q5** | **System needs the user to act.** An automated notice states that the user must do something to avoid a stated loss or to complete something, and P3 does not apply: an unpaid invoice or bill with a due date, a failed payment with more than 24h of grace, a card about to expire, a delivery exception (failed delivery, customs fee, address needed), a domain/certificate/plan that expires without renewal, storage full, a required identity or email verification that does not expire within minutes, an account that will be closed or made dormant unless the user acts, a bounced mail the user sent, a failed **production** deployment or a production alert that is still open, a security advisory on the user's own code. | `QUEUE` |
+| **Q5** | **System needs the user to act.** An automated notice states that the user must do something to avoid a stated loss or to complete something, and P3 does not apply: an unpaid invoice or bill with a due date, a failed payment with more than 24h of grace, a card about to expire, a delivery exception (failed delivery, customs fee, address needed), a domain/certificate/plan that expires without renewal, storage full, a required identity or email verification that does not expire within minutes, an account that will be closed or made dormant unless the user acts, a bounced mail the user sent, a failed **production** deployment or a per-incident production alert that is still open, a security advisory on the user's own code, a notice addressed to the user's own integration that it will stop working on a date, a reminder that the slot is lost unless the user confirms. The loss must be of something the user already has, pays for or has booked: the end of a free trial and a lapsing promotional incentive are not. When the service stops being usable within 24 hours, see P3(b); later deletion of data does not start the clock. | `QUEUE` |
 | **Q6** | **Risk notice that cannot be trusted enough to interrupt.** A security or payment alert that would be P3 but the sender is `first_contact` or the relationship is unknown, with no phishing sign (with one it is F1). | `QUEUE` |
 
 ### 4.6 Keep, no action → INFO
@@ -181,10 +204,10 @@ time-bound part. It is `PUSH` only through P1/P2.
 |---|---|---|
 | **I1** | **Transaction record.** Receipt, paid invoice, invoice or bill that is available and auto-charged, statement, order or booking confirmation, shipping and delivery status, refund processed, subscription renewed or renewing automatically, a trial-ending notice that states only the date and what changes. | `INFO` |
 | **I2** | **Code.** One-time passcode, sign-in code, password-reset link, magic link: something the user uses in a flow they are in the middle of and that expires within minutes or hours. | `INFO` |
-| **I3** | **Routine account notice.** A report of a change or sign-in that already happened, with at most the boilerplate "if this wasn't you…": new sign-in, password changed, 2FA enabled, device added, recovery address added, API key created, plan changed. | `INFO` |
-| **I4** | **System and operations notices with nothing to do.** Successful builds and deploys, failed **non-production** (preview, branch, staging) builds, resolved or recovered alerts, uptime pulses and scheduled reports, scheduled-maintenance announcements, notices from the user's own product (a new sign-up, a form test). | `INFO` |
-| **I5** | **Subscribed reading and official notices.** Editorial newsletters, content digests, product-update and changelog announcements, community or alumni bulletins, job-alert digests the user subscribed to, terms / privacy-policy / pricing-change notices, legally required periodic notices (for example the Korean yearly 개인정보 이용내역 안내 and 수신동의 확인 안내). | `INFO` |
-| **I6** | **Calendar bookkeeping.** Accepted / tentative / declined responses without a note, reminders of an event already on the calendar, confirmation of a booking the user made themselves, travel itineraries and check-in notices, "the recording is available", a webinar the user registered for is about to start. | `INFO` |
+| **I3** | **Routine account notice.** A report of a change or sign-in that already happened, with at most the boilerplate "if this wasn't you…": account created / welcome, new sign-in (also from a new place), password changed, 2FA enabled or disabled, device added, recovery address added, API key created, payout account changed, plan changed. | `INFO` |
+| **I4** | **System and operations notices with nothing to do.** Successful builds and deploys, failed **non-production** (preview, branch, staging) builds, resolved or recovered alerts, uptime pulses and scheduled reports (also when a periodic report lists open issues), activity summaries of the user's own account or work, scheduled-maintenance announcements, notices from the user's own product (a new sign-up, a form test). | `INFO` |
+| **I5** | **Subscribed reading and official notices.** Editorial newsletters, content digests, product-update and changelog announcements, community or alumni bulletins, job-alert digests the user subscribed to, terms / privacy-policy / pricing-change notices (also with "cancel before the date if you disagree"), legally required periodic notices (for example the Korean yearly 개인정보 이용내역 안내 and 수신동의 확인 안내). | `INFO` |
+| **I6** | **Calendar bookkeeping.** Accepted / tentative / declined responses with no note or only a pleasantry or reason, reminders of an event already on the calendar, confirmation of a booking, change or cancellation the user made themselves, travel itineraries and check-in notices, "the recording is available", a webinar the user registered for is about to start. | `INFO` |
 | **I7** | **Automatic replies.** Out-of-office replies, "we received your request" ticket acknowledgements, delivery receipts and read receipts. | `INFO` |
 | **I8** | **List and group traffic not directed at the user.** Mailing-list discussion, forum and repository activity on threads the user merely watches (merged, closed, commented by others), messages in a large channel or list that neither name the user nor ask them anything. | `INFO` |
 
@@ -241,11 +264,13 @@ time do not make a PUSH.
 
 ### 6.2 PUSH vs MEETING
 
-Deciding question: is there an ask due within 24 hours — either something
-other than attending, or a not-yet-agreed time proposal for a meeting that
-would start within 24 hours? Then `PUSH`. A meeting that is being set, moved
-or cancelled without such an ask is `MEETING`, even when the meeting itself is
-within 24 hours.
+Deciding question: does the mail **ask** the user something that must be
+answered within 24 hours — an ask other than attending, a scheduling answer
+with its own deadline, or a question about a meeting that is today or has a
+clock time within 24 hours and is not yet agreed? Then `PUSH`. A mail that
+**states** — an invitation, a move, a cancellation — is `MEETING`, even when
+the meeting itself is within 24 hours. "Tomorrow" without a clock time does
+not establish "within 24 hours".
 
 | # | Mail (received Mon 14:00) | Lane |
 |---|---|---|
@@ -263,6 +288,10 @@ within 24 hours.
 | 12 | 고객: "다음 주 화요일이나 수요일 오후에 미팅 가능하실까요?" | `MEETING` M1 |
 | 13 | 同事: "我们已经在会议室了，你现在能上线吗？" | `PUSH` P2 |
 | 14 | 同事: "周五的评审会改到下午三点。" | `MEETING` M2 |
+| 15 | Colleague, 13:10: "Could we push today's 4pm to 5:30?" | `PUSH` P1 (a question about a meeting today) |
+| 16 | Colleague, 13:10: "I've moved today's 4pm to 5:30." | `MEETING` M2 (a statement) |
+| 17 | Partner: "Something came up — can we move tomorrow's sync?" (no clock time) | `MEETING` M2 |
+| 18 | Customer: "Thursday or Friday for the review? Please pick by 6pm today so I can book the room." | `PUSH` P1 |
 
 ### 6.3 PUSH vs INFO
 
@@ -375,6 +404,9 @@ promotion of an event or a sales call?
 | 10 | "邀请您参加我们的线上发布会，立即报名" (bulk) | `SILENT` S4 |
 | 11 | 客户: "下周二上午十点来我们公司开个对接会可以吗？" | `MEETING` M1 |
 | 12 | Slack workspace: "Jordan invited you to join the Acme workspace." | `QUEUE` Q3 (a person's invitation to a tool, relayed; not a meeting, not bait) |
+| 13 | Cold pitch, first contact, calendar file attached: "I've pencilled in Thursday 2pm for a quick demo." | `SILENT` S2 (§4.4 requires no match on S1–S4) |
+| 14 | Reporter, first contact: "Could I interview you Tue 8 Dec 2pm or Wed 9 Dec 4pm?" | `MEETING` M1 |
+| 15 | Buyer, first contact: "We'd like to hire you for a rebrand — book a slot here when convenient: <link>" (no time) | `QUEUE` Q4 |
 
 ### 6.8 QUEUE vs INFO
 
@@ -467,10 +499,10 @@ Mixed mail follows its main purpose; real doubt → `INFO`.
 
 | Class | Ruling |
 |---|---|
-| **Verification codes** | `INFO` (I2) always, including password-reset links, whether or not the user asked for them. A "verify your email address to activate the account" link that stays valid for days is `QUEUE` (Q5). A code mail in which the service itself says the attempt was blocked or suspicious is P3/Q6. |
+| **Verification codes** | `INFO` (I2) always, including password-reset links, whether or not the user asked for them. A "verify your email address to activate the account" link that stays valid for days is `QUEUE` (Q5). A conditional "if you didn't request this, someone may be trying…" is boilerplate. A code mail in which the service itself says the attempt was blocked or suspicious is P3/Q6. |
 | **Receipts, invoices, shipping** | Paid, charged, available-and-auto-charged, shipped, delivered, refunded → `INFO` (I1). Money still owed by a date, or a delivery that cannot complete without the user → `QUEUE` (Q5). A payment that failed with the service already suspended or suspended within 24h, from a known service → `PUSH` (P3). An invoice from a person the user knows, due within 24h → `PUSH` (P1). An invoice from a first-contact sender is never `PUSH`. |
 | **Security alerts** | A report of something that already happened as normal → `INFO` (I3). The service flags it as suspicious / unauthorised / blocked and asks to act: known service → `PUSH` (P3); unknown or first-contact sender → `QUEUE` (Q6); any phishing sign → `QUEUE` (F1). |
-| **Calendar invites, updates, cancellations** | Invite or time proposal → `MEETING` (M1). Change or cancellation by the other side, or a counter-proposal → `MEETING` (M2). Responses, reminders, the user's own bookings, itineraries → `INFO` (I6). An ask due within 24h riding on the invite → `PUSH` (P1). Bulk event promotion → `SILENT` (S4). |
+| **Calendar invites, updates, cancellations** | Invite or time proposal → `MEETING` (M1). Change or cancellation by the other side, or a counter-proposal → `MEETING` (M2); this covers an airline moving or cancelling a flight. Responses, reminders, the user's own bookings and changes, itineraries → `INFO` (I6). "Confirm or lose your slot" → `QUEUE` (Q5). An ask due within 24h riding on the invite → `PUSH` (P1). Bulk event promotion → `SILENT` (S4). |
 | **Newsletters vs promotions** | Editorial content, digests, product updates and changelogs the user subscribed to → `INFO` (I5). Mail whose main purpose is to sell → `SILENT` (S1). A newsletter with sponsor blocks is still a newsletter; a "newsletter" that is a list of offers is a promotion. |
 | **Cold outreach vs real business proposals** | Selling to the user, first contact, generic → `SILENT` (S2). Buying from, sponsoring, advertising with, hiring, writing about or inviting the user → `QUEUE` (Q4): ad and sponsorship inquiries are real requests. A pitch that is specific to the user's actual work and sells nothing concrete is `QUEUE` (Q1). Once the user has replied in the thread, it is a conversation (`QUEUE`). |
 | **Customer quote requests** | `QUEUE` (Q4 or Q1), directly or through a contact form or a marketplace (Q3). `PUSH` (P1) only when the customer states a deadline within 24h. `MEETING` when the customer proposes a specific visit or call time. Never `INFO` or `SILENT`. |
@@ -480,7 +512,7 @@ Mixed mail follows its main purpose; real doubt → `INFO`.
 | **Phishing** | Credentials, payment or login asked plus one phishing sign → `QUEUE` (F1): visible, flagged, never an interrupt and never hidden. This outranks every other rule except the user's own choices. |
 | **Group and company-wide mail** | Written by a person inside the user's organisation or project to the team → `QUEUE` (Q1/Q2), never `PUSH`. Mass announcements through a list from an institution → `INFO` (I5/I8). |
 | **Social platforms** | A relayed written message or comment to the user → `QUEUE` (Q3). Contentless graph events and digests of activity → `SILENT` (S3). |
-| **The user's own product** | Event notices from the user's own product (sign-ups, form tests) → `INFO` (I4); a customer's message relayed by it → `QUEUE` (Q3). |
+| **The user's own product** | Event notices from the user's own product (sign-ups, form tests) → `INFO` (I4); a customer's message relayed by it → `QUEUE` (Q3), or `MEETING` / `PUSH` when the customer's words match M1–M3 or P1/P2. |
 
 ## 8. What a label must carry
 
@@ -501,3 +533,4 @@ fixed or removed — never papered over with a note.
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-12-24 | First version. |
+| 1.1 | 2026-12-24 | Clarifications found while writing the benchmark, before any item was scored (no lane of a §6 example changed): C1 rows for close of business, day after tomorrow, "오전 중"; urgency words must qualify the user's ask; C3/C4 group and relayed mail; C5 no longer treats a genuine "sign in and verify" as a phishing sign; Promotions category is a hint; `first_contact` redefined so follow-ups stay first contact; P1 covers scheduling answers with a deadline and questions about a meeting today; P3 wording; M1–M3 wording (booking pages, timed bookings, time windows); Q5 "loss" defined; I3/I4/I6 lists extended. |
