@@ -57,6 +57,7 @@ import {
   keywordFeatures,
   looksUrgent,
 } from "./keyword-policy.js";
+import { isJudgeRiskPushEnabled, mayInterruptAsRiskAlert } from "./risk-alert.js";
 import { isJudgeSchedulingV2Enabled, schedulingSignalsV2 } from "./scheduling-signals.js";
 import {
   type TierFeatures,
@@ -1204,7 +1205,7 @@ export async function judgeEmail(
     const features = routineCapUnlessSlack(email, llm.features);
     const decided = decideTier(email, features);
     const scored = { tier: decided.tier, reason: modelReason(llm.reason) || decided.reason };
-    const afterFloors = slackOrFloored(email, scored);
+    const afterFloors = riskAlertKeepsPush(email, context, scored, slackOrFloored(email, scored));
     const phishing =
       !email.slack &&
       isJudgePhishingFloorEnabled() &&
@@ -1282,6 +1283,31 @@ function slackOrFloored(
   scored: { tier: Tier; reason: string },
 ): { tier: Tier; reason: string } {
   return email.slack ? scored : applyAutomatedSenderFloors(email, scored);
+}
+
+/**
+ * JUDGE_RISK_PUSH (default OFF; risk-alert.ts): the automated-sender floor
+ * demoted a PUSH, but the mail is a known service saying it blocked, held or
+ * locked something and asking the user to confirm. That is the one machine
+ * mail the standard lets interrupt (rule P3), so the scored PUSH stands. Only
+ * undoes that one floor: a spam label or CI noise still wins.
+ */
+export const RISK_ALERT_PUSH_REASON =
+  "Your account or money: the service acted and asks you to confirm";
+
+function riskAlertKeepsPush(
+  email: ClassifiableEmail,
+  context: JudgeContext,
+  scored: { tier: Tier; reason: string },
+  floored: { tier: Tier; reason: string },
+): { tier: Tier; reason: string } {
+  if (email.slack || !isJudgeRiskPushEnabled()) return floored;
+  if (scored.tier !== "PUSH" || floored.tier !== "QUEUE") return floored;
+  if (hasSpamLabel(email.labels) || !isAutomatedSender(email.from ?? "")) return floored;
+  if (detectCiNoise(email)) return floored;
+  const knownSender = Boolean(context.senderFacts?.interaction);
+  if (!mayInterruptAsRiskAlert(email, knownSender)) return floored;
+  return { tier: "PUSH", reason: scored.reason || RISK_ALERT_PUSH_REASON };
 }
 
 /**
