@@ -354,7 +354,7 @@ export async function automationRoutes(app: FastifyInstance) {
       const mode = eligibility.mode;
 
       // Run in background so the response returns immediately
-      runAgentForUser(userId, mode).catch((err) => {
+      runAgentForUser(userId, mode, { force: true }).catch((err) => {
         logLlmFailure("[AGENT] Manual run failed", err, { level: "error", ids: { userId } });
       });
 
