@@ -151,6 +151,8 @@ export async function purgeUserData(tx: PurgeTx, userId: string): Promise<void> 
   await tx.senderBlock.deleteMany(scope);
   // MailTidyShadow: which mails auto-tidy would have moved (ids and codes).
   await tx.mailTidyShadow.deleteMany(scope);
+  // MailTidySender: the senders whose bulk mail auto-tidy deletes, keeps or asks about.
+  await tx.mailTidySender.deleteMany(scope);
 
   await tx.emailAttachment.deleteMany(scope);
   await tx.candidateIntake.deleteMany(scope);

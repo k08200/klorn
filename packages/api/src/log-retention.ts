@@ -56,6 +56,9 @@ export const MCP_OAUTH_TOKEN_RETENTION_DAYS = 30;
  */
 export const CLEARED_NOTIFICATION_RETENTION_DAYS = 30;
 
+/** Auto-tidy senders without an answer, after their last bulk mail. */
+export const UNANSWERED_TIDY_SENDER_RETENTION_DAYS = 180;
+
 export interface LogRetentionPolicy {
   name: string;
   column: string;
@@ -218,6 +221,23 @@ export const LOG_RETENTION_POLICIES: LogRetentionPolicy[] = [
         .findMany({ where: { createdAt: { lt: cutoff } }, select: { id: true }, take })
         .then((rows) => rows.map((r) => r.id)),
     deleteByIds: (ids) => prisma.mailTidyShadow.deleteMany({ where: { id: { in: ids } } }),
+  },
+  {
+    // Senders auto-tidy sorted and the user never answered about, once they stop
+    // writing (MailTidySender.lastMailAt). An answered row is the user's setting: it stays.
+    name: "mailTidySender",
+    column: "lastMailAt",
+    days: UNANSWERED_TIDY_SENDER_RETENTION_DAYS,
+    findExpiredIds: (cutoff, take) =>
+      prisma.mailTidySender
+        .findMany({
+          where: { lastMailAt: { lt: cutoff }, choice: null },
+          select: { id: true },
+          take,
+        })
+        .then((rows) => rows.map((r) => r.id)),
+    deleteByIds: (ids) =>
+      prisma.mailTidySender.deleteMany({ where: { id: { in: ids }, choice: null } }),
   },
   {
     name: "mailActionBatch",

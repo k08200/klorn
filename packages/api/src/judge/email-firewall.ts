@@ -17,6 +17,7 @@ import { prisma } from "../db.js";
 import { engagementKindOf } from "../learning/sender-policy.js";
 import { getUserLlmCredentials } from "../llm/llm-credentials.js";
 import { captureLlmFailure, logLlmFailure } from "../llm/report-llm-failure.js";
+import { promotionTidyOn } from "../mail/auto-tidy-settings.js";
 import { extractEmailAddress } from "../mail/email-address.js";
 import {
   analyzePendingEmailAttachments,
@@ -494,6 +495,8 @@ async function markPromotionalEmailRead(
   },
 ): Promise<void> {
   try {
+    // With auto-delete on, "read" must mean the user read it: that is what keeps a mail.
+    if (await promotionTidyOn(userId)) return;
     const actions = await mailActionsFor(userId, email.linkedInboxAccountId);
     const result = await actions.markAsRead(userId, email.gmailId, email.linkedInboxAccountId);
     // An unsupported provider (IMAP read surface doesn't exist yet) lands in

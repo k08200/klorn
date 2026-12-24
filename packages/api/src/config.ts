@@ -925,17 +925,20 @@ export function senderBlockOpenTo(userId: string): boolean {
 }
 
 // Mail auto-tidy (docs/superpowers/plans/2026-12-24-mail-auto-tidy.md). OFF by
-// default (repo doctrine), cohort-capable. Shadow only for now: the scheduler
-// records which promotions it would move to Trash and moves nothing. `cohort`
-// shadows the users in ROLLOUT_COHORT_USER_IDS; `true` shadows only users whose
-// own autoTidyPromotions switch is on. While off, no step runs and no auto-tidy
-// column is read or stamped. Read per call: a flip needs no redeploy.
+// default (repo doctrine), cohort-capable. It only opens the feature: mail is
+// moved to Trash for users who also turned on their own switch
+// (AutomationConfig.autoTidyPromotions / autoTidyCodes). While off, no step
+// runs, no auto-tidy column is read or stamped and /api/email/tidy is a 404.
+// Read per call: a flip needs no redeploy.
 export const MAIL_AUTO_TIDY_FLAG = "MAIL_AUTO_TIDY_ENABLED";
 export function mailAutoTidyReach(): CohortRestriction {
   return cohortRestriction([MAIL_AUTO_TIDY_FLAG]);
 }
 export function mailAutoTidyOpenTo(userId: string): boolean {
   return featureOpenTo(userId, [MAIL_AUTO_TIDY_FLAG]);
+}
+export function mailAutoTidyLive(): boolean {
+  return mailAutoTidyReach().kind !== "none";
 }
 
 // Unsubscribe for every provider (docs/design/mail-cleanup-actions.md, PR5). OFF

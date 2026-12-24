@@ -32,6 +32,7 @@ import {
   MailActionBusyError,
   MailActionNotStartedError,
   type MailActionSource,
+  type TidiedNote,
 } from "./mail-action-ledger.js";
 import type { RunOutcome } from "./mail-action-runners.js";
 
@@ -49,6 +50,8 @@ export interface ExecuteInput {
   planId?: string | null;
   /** Set for a plan: re-check its pinned mails against the selector's own rules. */
   planGuard?: { includeStarred: boolean };
+  /** Source AUTOMATION: what the ledger keeps of the one mail moved. */
+  tidied?: TidiedNote;
 }
 
 export interface ActionFailure {
@@ -148,6 +151,7 @@ async function writeBatch(input: ExecuteInput, targets: LedgerTarget[], claimTok
       planId: input.planId,
       targets,
       claimToken,
+      ...(input.tidied ? { tidied: input.tidied } : {}),
     });
   } catch (err) {
     if (err instanceof MailActionBusyError || isUniqueViolation(err))
