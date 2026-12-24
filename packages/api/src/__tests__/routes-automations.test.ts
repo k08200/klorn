@@ -778,13 +778,13 @@ describe("POST /api/automations/run-now", () => {
     const res = await post({ autonomousAgent: true, agentMode: "AUTO" }, "PRO");
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ triggered: true, mode: "SUGGEST" });
-    expect(runAgentForUser).toHaveBeenCalledWith("test-user-id", "SUGGEST");
+    expect(runAgentForUser).toHaveBeenCalledWith("test-user-id", "SUGGEST", { force: true });
   });
 
   it("keeps AUTO for a plan that allows it", async () => {
     const res = await post({ autonomousAgent: true, agentMode: "AUTO" }, "TEAM");
     expect(res.json()).toEqual({ triggered: true, mode: "AUTO" });
-    expect(runAgentForUser).toHaveBeenCalledWith("test-user-id", "AUTO");
+    expect(runAgentForUser).toHaveBeenCalledWith("test-user-id", "AUTO", { force: true });
   });
 
   it("a user with no config row still runs in SUGGEST (matches the email trigger)", async () => {

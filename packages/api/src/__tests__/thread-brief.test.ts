@@ -76,7 +76,10 @@ function msg(from: string, body: string, day: string) {
   };
 }
 
+const GOOD_REPLY = state.llmJson;
+
 beforeEach(() => {
+  state.llmJson = GOOD_REPLY;
   state.thread = null;
   state.threadThrows = false;
   state.cached = null;
@@ -251,12 +254,35 @@ describe("getThreadBrief", () => {
     expect(brief.asks[0].length).toBe(300);
   });
 
-  it("never persists a brief with no trigger", async () => {
+  it("remembers that the model had nothing to say, until a new message (#2117)", async () => {
     state.thread = THREAD;
-    state.llmJson = JSON.stringify({ whyNow: "", asks: ["something"] });
+    for (const whyNow of ["", null, "null"]) {
+      state.llmJson = JSON.stringify({ whyNow, asks: [], weOwe: "x", theyOwe: null, stance: null });
+      state.upserts = [];
+      expect((await getThreadBrief("u1", "t1")).whyNow).toBe("");
+      expect(state.upserts).toHaveLength(1);
+    }
+    const { create } = state.upserts[0] as { create: Record<string, unknown> };
+    expect(create).toMatchObject({ whyNow: "", weOwe: null, analyzedMessageCount: 3 });
 
-    const brief = await getThreadBrief("u1", "t1");
-    expect(brief.whyNow).toBe("");
+    state.cached = create;
+    state.completions = [];
+    expect((await getThreadBrief("u1", "t1")).whyNow).toBe("");
+    expect(state.completions).toHaveLength(0);
+    // Not a brief to anything that reads the cache.
+    expect(await cachedThreadBrief("u1", "t1")).toBeNull();
+
+    state.thread = [...THREAD, msg("Sarah <sarah@acme.com>", "Bumping this.", "2026-08-23")];
+    await getThreadBrief("u1", "t1");
+    expect(state.completions).toHaveLength(1);
+  });
+
+  it("does not remember a reply that never answered (#2117)", async () => {
+    state.thread = THREAD;
+    for (const reply of ["{}", "[]", "not json", JSON.stringify({ whyNow: { a: 1 } })]) {
+      state.llmJson = reply;
+      expect((await getThreadBrief("u1", "t1")).whyNow).toBe("");
+    }
     expect(state.upserts).toHaveLength(0);
   });
 });
