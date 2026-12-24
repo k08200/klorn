@@ -213,6 +213,8 @@
 }
 
 .file-list {
+  /* A clipped flex item may shrink below its rows; the pane scrolls instead. */
+  flex: none;
   list-style: none;
   margin: 0;
   padding: 0;

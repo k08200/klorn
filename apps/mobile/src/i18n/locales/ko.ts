@@ -83,7 +83,7 @@ export const ko: Messages = {
   "welcome.headline.em": "한 곳에서",
   "welcome.headline.after": "차분하게.",
   "welcome.body":
-    "Gmail·회사 Google Workspace·네이버(베타)·iCloud(베타)를 한 곳에서. 중요한 것만 알리고, 이유를 보여드려요.",
+    "Gmail·회사 Google Workspace·네이버·iCloud를 한 곳에서. 중요한 것만 알리고, 이유를 보여드려요.",
   "welcome.card.label": "오늘 · 한 곳에서",
   "welcome.card.line": "답장이 필요한 메일 2개만 알려드려요",
   "welcome.apple": "Apple로 계속하기",
@@ -337,6 +337,10 @@ export const ko: Messages = {
     "보내졌는지 확인하지 못했어요. 다시 보내기 전에 보낸편지함을 확인해 주세요.",
   "reader.send.unsupportedAccount":
     "이 계정으로는 아직 Klorn에서 보낼 수 없어요. 아무것도 보내지 않았으니 다른 계정을 골라 주세요.",
+  "reader.send.replyUnsupported":
+    "이 메일을 받은 계정으로는 아직 Klorn에서 답장을 보낼 수 없어요. 아무것도 보내지 않았어요.",
+  "reader.send.notConnected":
+    "보내는 계정이 연결되어 있지 않아요. 아무것도 보내지 않았으니 계정 화면에서 다시 연결해 주세요.",
   "reader.send.accountGone":
     "그 계정은 더 이상 연결되어 있지 않아요. 아무것도 보내지 않았으니 다른 계정을 골라 주세요.",
   "reader.receipt.title": "보냈어요",
@@ -588,6 +592,8 @@ export const ko: Messages = {
   "calendar.draft.saveInvite": "만들고 초대 보내기",
   "calendar.draft.saving": "저장하는 중…",
   "calendar.draft.saved": "캘린더에 추가했어요.",
+  "calendar.draft.savedNotInvited":
+    "캘린더에 추가했어요. Google 캘린더가 연결되어 있지 않아 초대는 보내지 않았어요.",
   "calendar.draft.savedInvited": "캘린더에 추가하고 초대를 보냈어요.",
   "calendar.draft.error": "일정을 저장하지 못했어요. 다시 시도해 주세요.",
   "calendar.draft.paywall": "일정 만들기는 Pro 기능이에요.",
