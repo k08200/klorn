@@ -78,6 +78,15 @@ const REPLY_RE = /^\s*(?:re|답장|회신|回复|答复)\s*(?:\[\d+\])?\s*[:：]
 const RECORD_RE =
   /송금|입금|출금|환불|결제\s*(?:완료|내역|실패|확인)|주문\s*(?:확인|완료|접수|번호)|배송\s*(?:완료|시작|출발|조회|안내)|예약\s*(?:확인|완료|번호)|확정|\b(?:receipts?|refund(?:s|ed)?|payment\s+(?:received|failed|confirm\w*|method)|order\s+(?:confirm\w*|number|status|update|#)|your\s+order\s+(?:is|has|was)|your\s+(?:\w+\s+){0,3}account\s+(?:is|has|was|will)|shipped|delivered|out\s+for\s+delivery|tracking|booking|reservation|itinerary|warranty|cancel(?:led|ed|lation)|verify)\b/i;
 /**
+ * More of the same: the first mail after signing up, which often holds the setup
+ * steps ("welcome back" is a sales line and is not one), and mail about the
+ * user's own health care. Not checked under the ad label either.
+ */
+const PERSONAL_RES = [
+  /\bwelcome\b(?!\s+back)|환영합니다|환영해요|환영드|가입\s*(?:완료|축하|을\s*(?:축하|환영))|欢迎/i,
+  /검사\s*결과|검진\s*결과|진료|처방|\b(?:(?:test|lab)\s+results?|appointments?|prescriptions?)\b/i,
+];
+/**
  * What a service must tell its users, from the same sender as its news: changes to
  * the price, plan, terms or account, money due, security. Kept whatever the sender
  * is about and even under the ad label.
@@ -132,7 +141,12 @@ function keepReason(
   if (REPLY_RE.test(mail.subject)) return "reply";
   if (evidence.length === 0) return "no_bulk_evidence";
   if (NOTICE_RES.some((re) => re.test(mail.subject))) return "service_notice";
-  if (!evidence.includes("ad_marker") && RECORD_RE.test(mail.subject)) return "record_subject";
+  if (
+    !evidence.includes("ad_marker") &&
+    (RECORD_RE.test(mail.subject) || PERSONAL_RES.some((re) => re.test(mail.subject)))
+  ) {
+    return "record_subject";
+  }
   if (!isPromotion(mail)) return "not_marketing";
   if (NEWSLETTER_RE.test(mail.from) || NEWSLETTER_RE.test(mail.subject)) return "newsletter";
   if (context.facts?.kind === "newsletter") return "newsletter";
