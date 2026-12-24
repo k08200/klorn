@@ -58,6 +58,14 @@ import {
   looksUrgent,
 } from "./keyword-policy.js";
 import { isJudgeRiskPushEnabled, mayInterruptAsRiskAlert } from "./risk-alert.js";
+import {
+  buildSalesCheckPrompt,
+  isJudgeSalesSilentEnabled,
+  SALES_CHECK_SYSTEM,
+  SALES_SILENT_REASON,
+  type SalesKind,
+  salesKindFromAnswer,
+} from "./sales-check.js";
 import { isJudgeSchedulingV2Enabled, schedulingSignalsV2 } from "./scheduling-signals.js";
 import {
   type TierFeatures,
@@ -907,6 +915,45 @@ async function extractWithDial(
 }
 
 /**
+ * JUDGE_SALES_SILENT (sales-check.ts): one narrow call for a mail left in
+ * QUEUE by default from a sender the user has no history with. Null when the
+ * mail is not one of the SILENT kinds, the model is not sure, or the call
+ * failed: every one of those leaves the mail in QUEUE.
+ */
+async function salesKind(
+  email: ClassifiableEmail,
+  userId: string | undefined,
+  credentials: ProviderCredentials | undefined,
+  modelOverride: string | undefined,
+  backlog: boolean,
+): Promise<SalesKind | null> {
+  try {
+    const response = await createCompletion(
+      {
+        model: modelOverride || JUDGE_MODEL,
+        messages: [
+          { role: "system", content: SALES_CHECK_SYSTEM },
+          { role: "user", content: buildSalesCheckPrompt(email) },
+        ],
+        response_format: { type: "json_object" },
+        temperature: JUDGE_TEMPERATURE,
+        max_tokens: 256,
+      },
+      {
+        ...(userId ? { userId, priority: "background" as const, reserved: !backlog } : {}),
+        ...(credentials ? { credentials } : {}),
+      },
+    );
+    const raw = response.choices[0]?.message?.content;
+    if (!raw) throw new Error("empty completion content");
+    return salesKindFromAnswer(parseLlmJson<{ kind?: unknown; sure?: unknown }>(raw));
+  } catch (err) {
+    console.warn(`[JUDGE] sales check failed: ${formatLlmFailureFacts(llmFailureFacts(err))}`);
+    return null;
+  }
+}
+
+/**
  * Representative feature vector for a short-circuited tier so receipts and
  * accuracy diffs stay shaped like every other judgement. Confidence reflects
  * "repeated identical outcomes", not an LLM score.
@@ -1219,13 +1266,28 @@ export async function judgeEmail(
             options.backlog ?? false,
           )
         : null;
-    const floored = applyPhishingFloor(phishing ?? undefined, afterFloors);
+    const afterPhishing = applyPhishingFloor(phishing ?? undefined, afterFloors);
+    // Only the default QUEUE of an unknown sender is asked about: a known
+    // sender's mail, a floored lane and a low-confidence score are left alone.
+    const sales =
+      !email.slack &&
+      isJudgeSalesSilentEnabled() &&
+      afterPhishing === scored &&
+      scored.tier === "QUEUE" &&
+      decided.rule === "default" &&
+      !context.senderFacts?.interaction &&
+      !hasSpamLabel(email.labels)
+        ? await salesKind(email, userId, credentials, modelOverride, options.backlog ?? false)
+        : null;
+    const floored = sales
+      ? { tier: "SILENT" as const, reason: SALES_SILENT_REASON }
+      : afterPhishing;
     return {
       tier: floored.tier,
       reason: floored.reason,
       features,
       source: "llm",
-      decidedBy: decidedByOf(decided.rule, floored === scored),
+      decidedBy: sales ? "marketing" : decidedByOf(decided.rule, floored === scored),
       // An unattended reply to a phish confirms the address, as for spam.
       autoEligible:
         eligibleAfterFloor(decided.autoEligible, floored.tier) &&
