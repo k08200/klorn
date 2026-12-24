@@ -16,7 +16,8 @@
 
 import { prisma } from "../db.js";
 import { emailThreadKey } from "../judge/firewall-thread-collapse.js";
-import { isInTodayPushWindow } from "../judge/today-push-window.js";
+import { endedMailIds } from "../judge/today-ended-mail.js";
+import { isInTodayPushWindow, todayPushCutoff } from "../judge/today-push-window.js";
 import { briefPushCopy, type PushCopy } from "../notify/kind-push-copy.js";
 import type { BriefCounts } from "../notify/kind-push-strings.js";
 import { getUserNotificationLanguage } from "../notify/notification-strings.js";
@@ -43,10 +44,12 @@ async function countTodayPushMail(userId: string, now: Date): Promise<number> {
     select: { id: true, receivedAt: true, threadId: true, linkedInboxAccountId: true },
   });
   const mailById = new Map(mails.map((mail) => [mail.id, mail]));
+  const ended = new Set(await endedMailIds(userId, todayPushCutoff(now), now));
   const threads = new Set<string>();
   for (const item of items) {
     const mail = mailById.get(item.sourceId);
     if (!isInTodayPushWindow(mail?.receivedAt ?? null, item.createdAt, now)) continue;
+    if (ended.has(item.sourceId)) continue;
     threads.add(emailThreadKey(mail) ?? `mail:${item.sourceId}`);
   }
   return threads.size;

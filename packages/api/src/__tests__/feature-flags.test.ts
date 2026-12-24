@@ -113,10 +113,15 @@ describe("collectFeatureFlags", () => {
     expect(keys).not.toContain("SENTRY");
   });
 
-  it("empty env → documented defaults (two default-ON flags, rest off)", () => {
+  it("empty env → documented defaults (the default-ON flags, rest off)", () => {
     const report = collectFeatureFlags({} as NodeJS.ProcessEnv);
     // Default-ON since 2026-08-18 (founder flip): tier v2 + spam intake.
-    const defaultOn = new Set(["TIER_V2_ENABLED", "SPAM_INTAKE_ENABLED", "AUTO_MODE_SEND_ENABLED"]);
+    const defaultOn = new Set([
+      "TIER_V2_ENABLED",
+      "SPAM_INTAKE_ENABLED",
+      "AUTO_MODE_SEND_ENABLED",
+      "TODAY_ENDED_MAIL_ENABLED",
+    ]);
     for (const [key, value] of Object.entries(report.dynamic)) {
       expect(value, key).toBe(defaultOn.has(key));
     }
@@ -128,10 +133,12 @@ describe("collectFeatureFlags", () => {
       TIER_V2_ENABLED: "false",
       SPAM_INTAKE_ENABLED: "off",
       AUTO_MODE_SEND_ENABLED: "0",
+      TODAY_ENDED_MAIL_ENABLED: "false",
     } as unknown as NodeJS.ProcessEnv);
     expect(report.dynamic.TIER_V2_ENABLED).toBe(false);
     expect(report.dynamic.SPAM_INTAKE_ENABLED).toBe(false);
     expect(report.dynamic.AUTO_MODE_SEND_ENABLED).toBe(false);
+    expect(report.dynamic.TODAY_ENDED_MAIL_ENABLED).toBe(false);
   });
 });
 
