@@ -1,7 +1,7 @@
 /**
  * Accounts & sources (Accounts artboard): every connected mail account
  * ("inbox"), linked calendar and drive, plus this device's calendar. Each
- * row says how it is connected (Outlook, Naver and iCloud are beta); tapping
+ * row says how it is connected (only Outlook is beta); tapping
  * one shows it with "Disconnect" behind a confirmation. "Add an account"
  * offers only the providers this deployment has (a 404 hides one): Gmail and
  * Outlook through the system browser, Naver / iCloud / other IMAP with an app
