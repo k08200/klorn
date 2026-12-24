@@ -2104,19 +2104,51 @@ describe("marking a Gmail thread done by hand (CUSTOMER_REPLY_GMAIL_DONE_ENABLED
       threadId: { not: null },
       OR: [{ linkedInboxAccountId: null }, { linkedInboxAccountId: "linked" }],
     });
+    // The thread's mails are read in the mail's own mailbox: the same thread
+    // id in another mailbox is another thread. A mail the customer sends
+    // later is not read, so it is not closed and reopens the row.
+    expect(mocks.findRows.mock.calls.at(-1)?.[0].where).toEqual({
+      userId: "user",
+      linkedInboxAccountId: inboxId,
+      threadId: row.threadId,
+      receivedAt: { lte: receivedAt },
+      gmailCustomerReplyVerifiedAt: null,
+    });
     expect(mocks.saveReplies).toHaveBeenCalledTimes(1);
     expect(mocks.saveReplies).toHaveBeenCalledWith({
-      where: {
-        userId: "user",
-        // The same thread id in another mailbox is another thread.
-        linkedInboxAccountId: inboxId,
-        threadId: row.threadId,
-        // A mail the customer sends later is not closed: it reopens the row.
-        receivedAt: { lte: receivedAt },
-        gmailCustomerReplyVerifiedAt: null,
-      },
+      where: { userId: "user", id: { in: [row.id] }, gmailCustomerReplyVerifiedAt: null },
       data: { gmailCustomerReplyVerifiedAt: expect.any(Date) },
     });
+  });
+
+  it("closes every open request of the thread, and leaves one that is not shown yet", async () => {
+    vi.useFakeTimers({ now: today });
+    try {
+      const older = { ...undatedRow, id: "older-open" };
+      // Not shown today: a deadline read from the mail, or set by the user, after today.
+      const dueLater = {
+        ...undatedRow,
+        id: "due-later",
+        body: "Please send your quote by Dec 30.",
+      };
+      const scheduled = { ...undatedRow, id: "scheduled", gmailQuoteManualDueAt: tomorrow };
+      const notARequest = { ...undatedRow, id: "thanks", body: "Thanks, talk soon." };
+      mailbox([undatedRow, older, dueLater, scheduled, notARequest]);
+      mocks.findRow.mockResolvedValue(stored(null));
+      expect(await setCustomerReplyDone("user", row.id, true)).toBe(true);
+      expect(mocks.saveReplies.mock.calls[0]?.[0].where.id).toEqual({
+        in: [row.id, "older-open"],
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("refuses a mail that is not an open request today", async () => {
+    mailbox([{ ...undatedRow, gmailQuoteManualDueAt: new Date(Date.now() + 7 * 86_400_000) }]);
+    mocks.findRow.mockResolvedValue(stored(null));
+    expect(await setCustomerReplyDone("user", row.id, true)).toBe(false);
+    expect(mocks.saveReplies).not.toHaveBeenCalled();
   });
 
   it("takes it back for exactly the mails that were closed together", async () => {

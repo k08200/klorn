@@ -316,6 +316,8 @@ function manualDeadlineLabel(dueAt: Date, timeZone: string) {
 
 type CandidateRow = NonNullable<Awaited<ReturnType<typeof listCustomerMail>>>["rows"][number];
 
+/** Upper bound on a thread's mails read when the user closes it by hand, newest first. */
+const MAX_DONE_THREAD_MAILS = 100;
 /** Upper bound on rows read to find scheduled quotes outside the current page. */
 const MAX_DEFERRED_LOOKUP = 50;
 
@@ -845,12 +847,14 @@ export async function setQuoteManualDeadline(
  * - IMAP: a mail has no thread and is its own request, so that one mail is
  *   marked. A reply written in another app cannot be seen there.
  * - Gmail (while CUSTOMER_REPLY_GMAIL_DONE_ENABLED is open to the user): the
- *   request is the thread, so every mail of that thread in that mailbox
- *   received up to and including this one is marked. Marking this mail alone
- *   would let an older request of the thread take its place. A mail the
- *   customer sends after it is not marked and is judged as a new request, also
- *   when it reached Klorn before the user pressed the button. Taking it back
- *   clears exactly the mails that carry this mail's marker instant.
+ *   request is the thread, so every mail of that thread in that mailbox that
+ *   Today counts as an open request now, received up to and including this
+ *   one, is marked. Marking this mail alone would let an older request of the
+ *   thread take its place. Not marked: a request that is not shown yet (its
+ *   deadline is after today), which appears on its day, and a mail the
+ *   customer sends after this one, which is judged as a new request, also when
+ *   it reached Klorn before the user pressed the button. Taking it back clears
+ *   exactly the mails that carry this mail's marker instant.
  */
 export async function setCustomerReplyDone(
   userId: string,
@@ -892,18 +896,40 @@ export async function setCustomerReplyDone(
     linkedInboxAccountId: row.linkedInboxAccountId,
     threadId: row.threadId,
   };
-  const { count } = done
-    ? await prisma.emailMessage.updateMany({
-        where: {
-          ...thread,
-          receivedAt: { lte: row.receivedAt },
-          gmailCustomerReplyVerifiedAt: null,
-        },
-        data: { gmailCustomerReplyVerifiedAt: new Date() },
-      })
-    : await prisma.emailMessage.updateMany({
-        where: { ...thread, gmailCustomerReplyVerifiedAt: marker },
-        data: { gmailCustomerReplyVerifiedAt: null },
-      });
+  if (!done) {
+    const { count } = await prisma.emailMessage.updateMany({
+      where: { ...thread, gmailCustomerReplyVerifiedAt: marker },
+      data: { gmailCustomerReplyVerifiedAt: null },
+    });
+    return count > 0;
+  }
+  // Only what Today shows as open now is closed, as the automatic proof does.
+  // A request of the same thread that is not shown yet (its deadline, read or
+  // set by the user, is after today) keeps its place and appears on its day.
+  const [mails, labels, timeZone] = await Promise.all([
+    prisma.emailMessage.findMany({
+      where: { ...thread, receivedAt: { lte: row.receivedAt }, gmailCustomerReplyVerifiedAt: null },
+      orderBy: [{ receivedAt: "desc" }, { id: "desc" }],
+      take: MAX_DONE_THREAD_MAILS,
+      select: candidateSelect,
+    }),
+    listSenderLabels(userId),
+    getUserTimeZone(userId),
+  ]);
+  const now = new Date();
+  const { lt: end } = localDayUtcRange(now, timeZone);
+  const byLabel = labelIndex(labels);
+  const open = mails
+    .filter((mail) => {
+      const candidate = toCandidate(mail, byLabel, timeZone, now, end);
+      return candidate !== null && !candidate.deferred;
+    })
+    .map(({ id }) => id);
+  // The mail asked about must itself be an open request now.
+  if (!open.includes(emailId)) return false;
+  const { count } = await prisma.emailMessage.updateMany({
+    where: { userId, id: { in: open }, gmailCustomerReplyVerifiedAt: null },
+    data: { gmailCustomerReplyVerifiedAt: now },
+  });
   return count > 0;
 }
