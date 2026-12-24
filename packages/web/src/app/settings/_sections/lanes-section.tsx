@@ -4,6 +4,7 @@ import { useState } from "react";
 import { RulesSection } from "../../../components/rules-section";
 import { useT } from "../../../lib/i18n";
 import { BlockedSendersPanel } from "./blocked-senders-panel";
+import { MailTidyPanel } from "./mail-tidy-panel";
 import { RulesDslPanel } from "./rules-dsl-panel";
 import { PANEL, SECTION_TITLE } from "./shared";
 
@@ -18,6 +19,8 @@ export function LanesSection() {
       <div className={`${PANEL} p-5`}>
         <RulesSection key={rulesVersion} />
       </div>
+      {/* Auto-delete (MAIL_AUTO_TIDY_ENABLED): renders nothing unless /me opens it. */}
+      <MailTidyPanel />
       {/* Rules as text (RULES_DSL_ENABLED): renders nothing unless /me opens it. */}
       <RulesDslPanel onApplied={() => setRulesVersion((v) => v + 1)} />
       {/* Blocked senders (SENDER_BLOCK_ENABLED): renders nothing unless /me opens it. */}

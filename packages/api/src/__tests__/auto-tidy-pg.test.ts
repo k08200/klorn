@@ -1,7 +1,8 @@
 /**
- * Real-Postgres proof of the auto-tidy shadow sweep (mail/auto-tidy.ts): the
- * queries find the mail and what protects it, each match is recorded once, and
- * the mail itself is left exactly as it was.
+ * Real-Postgres proof of auto-tidy (mail/auto-tidy.ts, auto-tidy-codes.ts): the
+ * queries find the mail and what protects it, a moved mail leaves its row and
+ * keeps its ledger note, and nothing is moved twice. The provider and the model
+ * call are faked.
  * Skipped unless KLORN_TEST_PG_URL points at a database with every migration applied.
  */
 
@@ -14,13 +15,32 @@ const url = vi.hoisted(() => {
   return value;
 });
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
+vi.mock("../llm/llm-credentials.js", () => ({ getUserLlmCredentials: async () => null }));
+vi.mock("../llm/openai.js", async (original) => ({
+  ...(await original<typeof import("../llm/openai.js")>()),
+  createCompletion: async () => ({
+    choices: [{ message: { content: '{"topic":"shopping","sure":true}' } }],
+  }),
+}));
+vi.mock("../mail/mail-action-runners.js", async (original) => ({
+  ...(await original<typeof import("../mail/mail-action-runners.js")>()),
+  runProviderStep: async (_userId: string, _step: string, targets: { emailId: string }[]) =>
+    new Map(targets.map((target) => [target.emailId, { ok: true }])),
+}));
 
 import { prisma } from "../db.js";
-import { shadowUser } from "../mail/auto-tidy.js";
+import { tidyPromotions } from "../mail/auto-tidy.js";
+import { tidyCodes } from "../mail/auto-tidy-codes.js";
+import { tidyOverview } from "../mail/auto-tidy-review.js";
+import { setTidySettings } from "../mail/auto-tidy-settings.js";
 
 const describePg = url ? describe : describe.skip;
 const createdUsers: string[] = [];
 const HOUR = 3_600_000;
+const SINCE = new Date(0);
+const sweep = (userId: string) => tidyPromotions(userId, SINCE, new Date());
+const left = async (userId: string) =>
+  (await prisma.emailMessage.findMany({ where: { userId } })).map((mail) => mail.id).sort();
 
 const FACTS = {
   asks: [],
@@ -93,33 +113,77 @@ afterAll(async () => {
 describePg("auto-tidy shadow on Postgres", () => {
   it("records each match once and leaves the mail where it is", async () => {
     const userId = await newUser();
-    const promo = await promotion(userId, "deals@a.example");
-    const marked = await promotion(userId, "ad@b.example", {
-      subject: "(광고) 겨울 세일",
-      labels: ["INBOX"],
+    await promotion(userId, "deals@a.example");
+    await promotion(userId, "ad@b.example", { subject: "(광고) 겨울 세일", labels: ["INBOX"] });
+    const stays = [
+      await promotion(userId, "deals@c.example", { ageHours: 0.5 }),
+      await promotion(userId, "deals@d.example", { ageHours: 30 }),
+      await promotion(userId, "deals@e.example", { tier: "QUEUE" }),
+    ].sort();
+
+    expect(await sweep(userId)).toBe(2);
+    expect(await sweep(userId)).toBe(0);
+    expect(await left(userId)).toEqual(stays);
+
+    const items = await prisma.mailActionItem.findMany({
+      where: { userId },
+      include: { batch: true },
+      orderBy: { senderAddress: "asc" },
     });
-    await promotion(userId, "deals@c.example", { ageHours: 0.5 });
-    await promotion(userId, "deals@d.example", { ageHours: 30 });
-    await promotion(userId, "deals@e.example", { tier: "QUEUE" });
+    expect(items.map((item) => [item.senderAddress, item.reason, item.status])).toEqual([
+      ["ad@b.example", "promotion", "DONE"],
+      ["deals@a.example", "promotion", "DONE"],
+    ]);
+    expect(items[1]).toMatchObject({
+      senderName: "Shop",
+      subject: "Winter sale",
+      batch: { source: "AUTOMATION", action: "trash", status: "DONE", requested: 1 },
+    });
+    const overview = await tidyOverview(userId);
+    expect(overview.moved).toHaveLength(2);
+    expect(overview.movedLastDay).toBe(2);
+    expect(overview.senders).toHaveLength(2);
+  });
 
-    expect(await shadowUser(userId, new Date())).toMatchObject({ would_move: 2 });
-    expect(await shadowUser(userId, new Date())).toMatchObject({ would_move: 0 });
+  it("an answer applies from the next mail, and a question carries the sender's count", async () => {
+    const userId = await newUser();
+    await setTidySettings(userId, { promotions: true });
+    await promotion(userId, "research@a.example");
+    const { id } = await prisma.mailTidySender.create({
+      data: { userId, address: "research@a.example", topic: "finance" },
+    });
+    expect(await sweep(userId)).toBe(0);
+    expect((await tidyOverview(userId)).questions).toMatchObject([
+      { id, count: 1, subjects: ["Winter sale"] },
+    ]);
+    const choose = (hoursAgo: number) =>
+      prisma.mailTidySender.update({
+        where: { id },
+        data: { choice: "DELETE", choiceAt: new Date(Date.now() - hoursAgo * HOUR) },
+      });
+    await choose(1);
+    expect(await sweep(userId)).toBe(0);
+    await choose(3);
+    expect(await sweep(userId)).toBe(1);
+  });
 
-    const rows = await prisma.mailTidyShadow.findMany({ where: { userId } });
-    expect(new Map(rows.map((row) => [row.emailId, row.evidence]))).toEqual(
-      new Map([
-        [promo, ["promotions_label"]],
-        [marked, ["ad_marker"]],
-      ]),
-    );
-    expect(await prisma.emailMessage.count({ where: { userId } })).toBe(5);
-    expect(await prisma.mailActionItem.count({ where: { userId } })).toBe(0);
+  it("an expired code goes, and a newer one waits", async () => {
+    const userId = await newUser();
+    const subject = "Your verification code: 123456";
+    await promotion(userId, "login@a.example", { subject, labels: ["INBOX"], ageHours: 0.5 });
+    const fresh = await promotion(userId, "login@a.example", {
+      subject,
+      labels: ["INBOX"],
+      ageHours: 0.1,
+    });
+    expect(await tidyCodes(userId, SINCE, new Date())).toBe(1);
+    expect(await left(userId)).toEqual([fresh]);
   });
 
   it("a sender the user wrote to stays, a mailto unsubscribe is not writing to it", async () => {
     const userId = await newUser();
-    await promotion(userId, "friend_shop@a.example");
-    const other = await promotion(userId, "deals@b.example");
+    const friend = await promotion(userId, "friend_shop@a.example");
+    await promotion(userId, "deals@b.example");
     const sent = { userId, subject: "x", sentAt: new Date(), inbox: "primary" };
     await prisma.sentMessage.createMany({
       data: [
@@ -127,9 +191,8 @@ describePg("auto-tidy shadow on Postgres", () => {
         { ...sent, gmailId: randomUUID(), to: "deals@b.example", origin: "unsubscribe" },
       ],
     });
-    await shadowUser(userId, new Date());
-    const rows = await prisma.mailTidyShadow.findMany({ where: { userId } });
-    expect(rows.map((row) => row.emailId)).toEqual([other]);
+    expect(await sweep(userId)).toBe(1);
+    expect(await left(userId)).toEqual([friend]);
   });
 
   it("a sender whose mail the user moved up by hand stays", async () => {
@@ -140,7 +203,6 @@ describePg("auto-tidy shadow on Postgres", () => {
       data: { isManualOverride: true },
     });
     await promotion(userId, "deals@a.example");
-    await shadowUser(userId, new Date());
-    expect(await prisma.mailTidyShadow.count({ where: { userId } })).toBe(0);
+    expect(await sweep(userId)).toBe(0);
   });
 });

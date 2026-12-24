@@ -49,6 +49,7 @@ import {
   INIT_SYNC_EMAIL_COUNT,
   kakaoImportOpenTo,
   keyboardTriageEnabled,
+  mailAutoTidyOpenTo,
   mailCleanupOpenTo,
   mailSpamActionsOpenTo,
   mailV2Enabled,
@@ -917,6 +918,9 @@ export function authRoutes(app: FastifyInstance) {
           // Blocked senders only when this is true — the same answer the
           // /api/email/senders/blocks routes give.
           senderBlock: senderBlockOpenTo(user.id),
+          // MAIL_AUTO_TIDY_ENABLED: the web shows the auto-delete switches and
+          // questions only when this is true, as /api/email/tidy answers.
+          mailAutoTidy: mailAutoTidyOpenTo(user.id),
           // Server-driven client flag (MAIL_CLEANUP_ENABLED and
           // LIST_UNSUBSCRIBE_ALL_PROVIDERS, cohort-aware): the web confirms an
           // unsubscribe with "also archive existing mail" and offers the

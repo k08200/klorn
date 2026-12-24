@@ -105,6 +105,9 @@ interface User {
   // above), cohort-aware. True shows "Block sender…" and Settings → Blocked
   // senders. Undefined (older API) = off.
   senderBlock?: boolean;
+  // Server-driven client flag: the API's MAIL_AUTO_TIDY_ENABLED, cohort-aware.
+  // True shows auto-delete in Settings, Home and Mail. Undefined = off.
+  mailAutoTidy?: boolean;
   // Server-driven client flag: the API's MAIL_CLEANUP_ENABLED and
   // LIST_UNSUBSCRIBE_ALL_PROVIDERS, cohort-aware (PR5). True confirms an
   // unsubscribe in a sheet with "also archive existing mail", and offers the

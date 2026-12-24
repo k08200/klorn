@@ -1,0 +1,75 @@
+/**
+ * Auto-tidy's per-user switches (AutomationConfig). Each remembers when it was
+ * turned on: mail that arrived before that is never moved. Every read is behind
+ * MAIL_AUTO_TIDY_ENABLED, so a closed flag costs no query.
+ */
+
+import { mailAutoTidyOpenTo, mailAutoTidyReach } from "../config.js";
+import { prisma } from "../db.js";
+
+export type TidyRule = "promotions" | "codes";
+export interface TidySettings {
+  promotions: boolean;
+  codes: boolean;
+}
+
+const USERS_PER_SWEEP = 1000;
+
+const SELECT = {
+  autoTidyPromotions: true,
+  autoTidyPromotionsAt: true,
+  autoTidyCodes: true,
+  autoTidyCodesAt: true,
+} as const;
+
+/** Users who turned this rule on, with when. Empty, without a query, while the flag is off. */
+export async function usersTidying(rule: TidyRule): Promise<{ userId: string; since: Date }[]> {
+  const reach = mailAutoTidyReach();
+  if (reach.kind === "none") return [];
+  const rows = await prisma.automationConfig.findMany({
+    where: {
+      ...(rule === "promotions" ? { autoTidyPromotions: true } : { autoTidyCodes: true }),
+      ...(reach.kind === "only" ? { userId: { in: reach.userIds } } : {}),
+    },
+    select: { userId: true, ...SELECT },
+    orderBy: { userId: "asc" },
+    take: USERS_PER_SWEEP,
+  });
+  return rows.flatMap((row) => {
+    const since = rule === "promotions" ? row.autoTidyPromotionsAt : row.autoTidyCodesAt;
+    // A switch with no start would reach mail from before it: leave that user alone.
+    return since ? [{ userId: row.userId, since }] : [];
+  });
+}
+
+export async function promotionTidyOn(userId: string): Promise<boolean> {
+  if (!mailAutoTidyOpenTo(userId)) return false;
+  return (await tidySettings(userId)).promotions;
+}
+
+export async function tidySettings(userId: string): Promise<TidySettings> {
+  const row = await prisma.automationConfig.findUnique({ where: { userId }, select: SELECT });
+  return { promotions: row?.autoTidyPromotions ?? false, codes: row?.autoTidyCodes ?? false };
+}
+
+/** Set the given switches. Only a turn from off to on starts a new "since". */
+export async function setTidySettings(
+  userId: string,
+  change: Partial<TidySettings>,
+  now = new Date(),
+): Promise<TidySettings> {
+  const before = await tidySettings(userId);
+  const { promotions, codes } = change;
+  const data = {
+    ...(promotions === undefined ? {} : { autoTidyPromotions: promotions }),
+    ...(promotions && !before.promotions ? { autoTidyPromotionsAt: now } : {}),
+    ...(codes === undefined ? {} : { autoTidyCodes: codes }),
+    ...(codes && !before.codes ? { autoTidyCodesAt: now } : {}),
+  };
+  await prisma.automationConfig.upsert({
+    where: { userId },
+    create: { userId, ...data },
+    update: data,
+  });
+  return { promotions: promotions ?? before.promotions, codes: codes ?? before.codes };
+}

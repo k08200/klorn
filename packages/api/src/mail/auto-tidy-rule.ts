@@ -39,6 +39,7 @@ export interface TidyContext {
 export type KeepReason =
   | "spam_or_trash"
   | "reply"
+  | "record_subject"
   | "no_bulk_evidence"
   | "not_marketing"
   | "newsletter"
@@ -51,18 +52,16 @@ export type KeepReason =
   | "autonomy_grant"
   | "file_attachment"
   | "transaction"
-  | "asks";
+  | "asks"
+  | "no_facts";
 
 /**
- * `would_move`: every condition holds. `no_facts` and `not_bulk`: everything
- * else held and only that check kept the mail; the shadow records them apart, so
- * the check itself can be judged from real mail.
+ * `match`: a promotion sent to many. `not_bulk`: a promotion that reads as
+ * written to the user; it only goes when the user chose that for the sender.
  */
-export type TidyOutcome = "would_move" | "no_facts" | "not_bulk";
-
 export type TidyDecision =
   | { outcome: "keep"; reason: KeepReason }
-  | { outcome: TidyOutcome; evidence: TidyEvidence[]; autoRead: boolean };
+  | { outcome: "match" | "not_bulk" };
 
 /**
  * The label Korean law requires at the start of a commercial mail's subject. At
@@ -70,6 +69,13 @@ export type TidyDecision =
  */
 const AD_MARKER_RE = /^\s*(?:\(광고\)|\[광고\])/;
 const REPLY_RE = /^\s*(?:re|답장|회신|回复|答复)\s*(?:\[\d+\])?\s*[:：]/i;
+/**
+ * Mail worth keeping that shops also send as "promotions": payments, orders,
+ * deliveries, bookings, account notices. A subject with the legal ad label is an
+ * advertisement by law and is not checked.
+ */
+const RECORD_RE =
+  /송금|입금|출금|환불|영수증|청구|결제\s*(?:완료|내역|실패|확인)|주문\s*(?:확인|완료|접수|번호)|배송\s*(?:완료|시작|출발|조회|안내)|예약\s*(?:확인|완료|번호)|확정|해지|약관|개인정보|비밀번호|\b(?:receipts?|invoices?|refund(?:s|ed)?|statements?|payment\s+(?:received|due|failed|confirm\w*|method)|order\s+(?:confirm\w*|number|status|update|#)|your\s+order\s+(?:is|has|was)|your\s+(?:\w+\s+){0,3}account\s+(?:is|has|was|will)|shipped|delivered|out\s+for\s+delivery|tracking|booking|reservation|itinerary|warranty|cancel(?:led|ed|lation)|terms\s+of|privacy\s+policy|password|verify|security\s+(?:alert|notice))\b/i;
 const NEWSLETTER_RE = /newsletter|digest|뉴스레터/i;
 /** "[알림]" means "notice". The judge counts it as marketing; it is no proof of an ad. */
 const NOTICE_MARKER_RE = /\[알림\]/g;
@@ -101,6 +107,7 @@ function keepReason(
   if (mail.labels.includes("SPAM") || mail.labels.includes("TRASH")) return "spam_or_trash";
   if (REPLY_RE.test(mail.subject)) return "reply";
   if (evidence.length === 0) return "no_bulk_evidence";
+  if (!evidence.includes("ad_marker") && RECORD_RE.test(mail.subject)) return "record_subject";
   if (!isPromotion(mail)) return "not_marketing";
   if (NEWSLETTER_RE.test(mail.from) || NEWSLETTER_RE.test(mail.subject)) return "newsletter";
   if (context.facts?.kind === "newsletter") return "newsletter";
@@ -112,8 +119,9 @@ function keepReason(
   if (mail.repliedAt !== null || context.repliedInThread) return "replied_in_thread";
   if (context.hasAutonomyGrant) return "autonomy_grant";
   if (context.hasFileAttachment) return "file_attachment";
-  if (context.facts?.transaction) return "transaction";
-  if (context.facts && context.facts.asks.length > 0) return "asks";
+  if (!context.facts) return "no_facts";
+  if (context.facts.transaction) return "transaction";
+  if (context.facts.asks.length > 0) return "asks";
   return null;
 }
 
@@ -121,8 +129,6 @@ export function decidePromotionTidy(mail: TidyMail, context: TidyContext): TidyD
   const evidence = evidenceOf(mail);
   const reason = keepReason(mail, context, evidence);
   if (reason) return { outcome: "keep", reason };
-  const matched = { evidence, autoRead: mail.isRead };
-  if (!context.facts) return { outcome: "no_facts", ...matched };
-  if (context.facts.addressedTo !== "bulk") return { outcome: "not_bulk", ...matched };
-  return { outcome: "would_move", ...matched };
+  const bulk = context.facts?.addressedTo === "bulk" || evidence.includes("ad_marker");
+  return { outcome: bulk ? "match" : "not_bulk" };
 }
