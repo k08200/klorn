@@ -127,6 +127,8 @@
 
 .sheet--dialog .sheet__panel {
   width: min(var(--sheet-width, 440px), 100%);
+  /* The container's padding already keeps the safe areas and the margin. */
+  max-height: 100%;
   border-radius: var(--glass-radius-card);
   border: 1px solid var(--line);
   padding: 20px 20px 20px;
@@ -356,6 +358,20 @@
 
 .sheet__footer > .button {
   flex: 1 1 0;
+}
+
+/* A short window (a 7" tablet on its side): stacked buttons would leave the
+   body no room, so they share a row, the primary one trailing. */
+@media (max-height: 600px) {
+  .sheet--dialog .sheet__footer:has(> .sheet-cta + .sheet-cta) {
+    flex-flow: row-reverse wrap;
+  }
+  .sheet--dialog .sheet__footer:has(> .sheet-cta + .sheet-cta) > .sheet-cta {
+    flex: 1 1 0;
+  }
+  .sheet--dialog .sheet__footer:has(> .sheet-cta + .sheet-cta) > :not(.sheet-cta) {
+    flex: 1 0 100%;
+  }
 }
 
 .sheet--side .sheet__footer {
