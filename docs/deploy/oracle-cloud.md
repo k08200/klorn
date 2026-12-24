@@ -5,8 +5,10 @@ an Oracle Cloud Infrastructure (OCI) **Always Free** VM, so that hosting costs
 nothing. The database stays on Supabase, the web app stays on Cloudflare
 Pages, and the API keeps its name, **`api.klorn.ai`**.
 
-**Status: prepared, not cut over.** This page is the runbook. The files it
-uses are in [`deploy/oracle/`](../../deploy/oracle/), and the image is built by
+**Status: live since 2026-12-24 11:40 UTC**, on the
+[fallback Micro](#fallback-vmstandarde21micro). Render is suspended, not
+deleted. Read [What the switch taught us](#what-the-switch-taught-us) before
+the next deploy. This page is the runbook. The files it uses are in [`deploy/oracle/`](../../deploy/oracle/), and the image is built by
 [`deploy-api-oracle.yml`](../../.github/workflows/deploy-api-oracle.yml).
 
 ## What runs where
@@ -235,7 +237,7 @@ sudo docker login ghcr.io -u k08200
 
 ### 7. Test on a separate name
 
-1. At the DNS provider (Namecheap), add an **A** record `oracle-api` →
+1. At the DNS provider (Cloudflare, DNS only), add an **A** record `oracle-api` →
    `<VM_IP>`, TTL 1 minute.
 2. Keep `API_DOMAINS=oracle-api.klorn.ai` in `/opt/klorn/.env`, then:
 
@@ -272,9 +274,10 @@ database, and the two must not both do the background work:
   the undo-send sweep, which claims each mail so it is sent once. The VM may
   therefore send a user's due mail now and then, with the same credentials.
 - **Two database connections.** Supabase's session pooler allows 15 clients
-  (`packages/api/src/db-url.ts`). Render uses up to 7, and 14 while it deploys.
-  14 + 2 is one over, so a Render deploy during the test can still log
-  `EMAXCONNSESSION` if every pool is full. **So main is frozen from the start of
+  (`packages/api/src/db-url.ts`). A host may open as many as the
+  `connection_limit` in its own `DATABASE_URL`, and twice that while Render
+  deploys. Read that number; do not assume the code's default of 7. On
+  2026-12-24 it was 10 on Render, and the VM's copy had it too. **So main is frozen from the start of
   the test until step 9 is done:** nothing merges but a hotfix the supervisor
   approves, and the public-pages change of step 9.
 - **One version, no restarts.** Every API start sends mail still inside its
@@ -311,7 +314,7 @@ unset or exactly `https://api.klorn.ai`.
 
 ### 9. The switch
 
-1. A day before: lower the TTL of the `api` record at Namecheap to 1 minute, and
+1. A day before: lower the TTL of the `api` record at Cloudflare to 1 minute, and
    add `https://api.klorn.ai/api/auth/google/callback` to the Google OAuth
    client's redirect URIs, keeping the Render one. Confirm it is saved before
    going on: the VM already uses it, so sign-in fails after step 4 without it.
@@ -326,9 +329,11 @@ unset or exactly `https://api.klorn.ai`.
      Slack and KakaoTalk retention purges still run, as on the VM in step 7.
 
    Render keeps answering requests. All three stay this way while the VM is
-   live: a Render deploy (14 connections) next to it (7) does not fit the
-   pooler's 15.
-3. **Make the VM live**, on the newest `main`:
+   live: a Render deploy next to it does not fit the pooler's 15.
+3. **Make the VM live.** First lower `connection_limit` in the VM's `api.env`
+   so that both hosts' limits together stay within 15 (5 next to Render's 10).
+   Raise it only after Render is suspended. Then, on an A1 instance (on the
+   Micro keep `AUTO_UPDATE=off` and the pinned version):
 
 ```bash
 sudo rm /opt/klorn/api.soak.env
@@ -413,7 +418,52 @@ it up until a rollback syncs it by hand.
   `docs/deploy/cloudflare-pages.md`).
 - Watch Memory Utilization in the Console after the first full week.
 
+## What the switch taught us
+
+All on the Micro, 2026-12-24, UTC.
+
+- **Never pull the image while the API runs.** The image is 1.9 GB. A pull next
+  to the live API took CPU steal to 74% and single answers to 34.8 s; a pull
+  capped at 15% CPU still reached 40% steal. With the API stopped the pull took
+  150 s. So on the Micro `AUTO_UPDATE` stays `off`, and a deploy is a short
+  announced downtime (below).
+- **Count connection refusals in Supabase's pooler log** (`EMAXCONNSESSION`).
+  The API's own log prints only the length of the error, not its text.
+- **Save the container's log before recreating it.** It is deleted with the
+  container.
+- **`/api/health` answered within 0.8 s at p95** for the two hours after the
+  switch (602 checks, none failed), with 5 connections and about 330 MB for the
+  API's memory and swap together.
+
+### Deploying on the Micro
+
+Expect about 5 minutes with a reboot, less without. Before it: CI and the
+image for that exact commit are green, and `HeldSend` has no `HELD` or
+`SENDING` row, because every start sends what is still in its undo window.
+
+```bash
+sudo systemctl stop klorn-update.timer
+sudo sh -c 'umask 077; docker logs -t klorn-api-1 2>&1 | gzip > /root/klorn-api-$(date -u +%Y%m%dT%H%M).log.gz'
+sudo docker stop -t 30 klorn-api-1
+sudo timeout 600 docker pull -q ghcr.io/k08200/klorn-api:prod-<SHA>
+```
+
+If the pull fails or runs out of time, `sudo docker start klorn-api-1` brings
+the old version back. If it worked, set the tag and start:
+
+```bash
+sudo sed -i 's/^API_IMAGE_TAG=.*/API_IMAGE_TAG=prod-<SHA>/' /opt/klorn/.env
+cd /opt/klorn && sudo docker compose up -d
+```
+
+Measured: pull 150 s, start to healthy 49 s, and 79 s more for a reboot. Keep
+the previous image on the VM until the new one has run well: going back is then
+the old tag and `docker compose up -d`, with no pull.
+
 ## Operations
+
+The first point describes `AUTO_UPDATE=on`, for an A1 instance. On the Micro
+see [Deploying on the Micro](#deploying-on-the-micro).
 
 - **Deploys are automatic.** Merge to `main` → the workflow boot-tests and
   pushes `:prod-<sha>` and `:prod` → within 5 minutes `update.sh` writes that
