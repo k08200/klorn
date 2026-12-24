@@ -349,6 +349,10 @@ export const de: Messages = {
     "Wir konnten nicht bestätigen, ob sie gesendet wurde. Prüfe vor einem neuen Versuch den Ordner „Gesendet“.",
   "reader.send.unsupportedAccount":
     "Dieses Konto kann noch nicht aus Klorn senden. Es wurde nichts verschickt – wähle ein anderes Konto.",
+  "reader.send.replyUnsupported":
+    "Das Konto, das diese E-Mail erhalten hat, kann noch nicht über Klorn antworten. Es wurde nichts gesendet.",
+  "reader.send.notConnected":
+    "Das Absenderkonto ist nicht verbunden. Es wurde nichts gesendet – verbinde es unter Konten neu.",
   "reader.send.accountGone":
     "Dieses Konto ist nicht mehr verbunden. Es wurde nichts verschickt – wähle ein anderes Konto.",
   "reader.receipt.title": "Gesendet",
@@ -612,6 +616,8 @@ export const de: Messages = {
   "calendar.draft.saveInvite": "Erstellen und einladen",
   "calendar.draft.saving": "Wird gespeichert…",
   "calendar.draft.saved": "Zu deinem Kalender hinzugefügt.",
+  "calendar.draft.savedNotInvited":
+    "Zum Kalender hinzugefügt. Es wurden keine Einladungen gesendet: Google Kalender ist nicht verbunden.",
   "calendar.draft.savedInvited": "Zu deinem Kalender hinzugefügt. Einladungen verschickt.",
   "calendar.draft.error": "Der Termin konnte nicht gespeichert werden. Versuch es noch einmal.",
   "calendar.draft.paywall": "Termine erstellen gehört zu Pro.",

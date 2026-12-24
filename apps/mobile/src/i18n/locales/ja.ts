@@ -338,6 +338,10 @@ export const ja: Messages = {
     "送信されたか確認できませんでした。再送する前に送信済みフォルダを確認してください。",
   "reader.send.unsupportedAccount":
     "このアカウントはまだKlornから送信できません。何も送信されていないので、別のアカウントを選んでください。",
+  "reader.send.replyUnsupported":
+    "このメールを受け取ったアカウントからは、まだ Klorn で返信できません。何も送信していません。",
+  "reader.send.notConnected":
+    "送信元アカウントが接続されていません。何も送信していません。アカウント画面で再接続してください。",
   "reader.send.accountGone":
     "そのアカウントはもう接続されていません。何も送信されていないので、別のアカウントを選んでください。",
   "reader.receipt.title": "送信しました",
@@ -594,6 +598,8 @@ export const ja: Messages = {
   "calendar.draft.saveInvite": "作成して招待を送る",
   "calendar.draft.saving": "保存中…",
   "calendar.draft.saved": "カレンダーに追加しました。",
+  "calendar.draft.savedNotInvited":
+    "カレンダーに追加しました。Google カレンダーが接続されていないため、招待は送信していません。",
   "calendar.draft.savedInvited": "カレンダーに追加し、招待を送りました。",
   "calendar.draft.error": "予定を保存できませんでした。もう一度お試しください。",
   "calendar.draft.paywall": "予定の作成はProの機能です。",

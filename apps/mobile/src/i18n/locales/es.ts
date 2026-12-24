@@ -344,6 +344,10 @@ export const es: Messages = {
     "No pudimos confirmar si se envió. Revisa Enviados antes de volver a intentarlo.",
   "reader.send.unsupportedAccount":
     "Esta cuenta aún no puede enviar desde Klorn. No salió nada; elige otra cuenta.",
+  "reader.send.replyUnsupported":
+    "La cuenta que recibió este correo aún no puede responder desde Klorn. No se envió nada.",
+  "reader.send.notConnected":
+    "La cuenta de envío no está conectada. No se envió nada; vuelve a conectarla en Cuentas.",
   "reader.send.accountGone": "Esa cuenta ya no está conectada. No salió nada; elige otra cuenta.",
   "reader.receipt.title": "Enviado",
   "reader.receipt.sent": "Enviado a las {time}",
@@ -599,6 +603,8 @@ export const es: Messages = {
   "calendar.draft.saveInvite": "Crear y enviar invitaciones",
   "calendar.draft.saving": "Guardando…",
   "calendar.draft.saved": "Añadido a tu calendario.",
+  "calendar.draft.savedNotInvited":
+    "Añadido a tu calendario. No se enviaron invitaciones: Google Calendar no está conectado.",
   "calendar.draft.savedInvited": "Añadido a tu calendario. Invitaciones enviadas.",
   "calendar.draft.error": "No se pudo guardar el evento. Inténtalo de nuevo.",
   "calendar.draft.paywall": "Crear eventos es parte de Pro.",
