@@ -24,15 +24,21 @@ export interface IncomingPush {
   dataOnly?: boolean;
 }
 
+/**
+ * The plugin comes back inside an object on purpose: a Capacitor plugin answers
+ * to every method name, `then` included, so a promise that resolves to the
+ * plugin itself waits forever on a call the phone never answers.
+ */
 async function plugin() {
   const { PushNotifications } = await import("@capacitor/push-notifications");
-  return PushNotifications;
+  return { push: PushNotifications };
 }
 
 export async function pushPermission(): Promise<PushPermission> {
   if (!isNative()) return "unsupported";
   try {
-    const { receive } = await (await plugin()).checkPermissions();
+    const { push } = await plugin();
+    const { receive } = await push.checkPermissions();
     if (receive === "granted") return "granted";
     if (receive === "denied") return "denied";
     return "prompt";
@@ -52,7 +58,7 @@ export async function enablePush(
   const platform = platformName();
   if (platform === "web") return "unsupported";
   try {
-    const push = await plugin();
+    const { push } = await plugin();
     let state = (await push.checkPermissions()).receive;
     if (state !== "granted" && prompt) state = (await push.requestPermissions()).receive;
     if (state !== "granted") return state === "denied" ? "denied" : "prompt";
@@ -95,7 +101,7 @@ export function installPushListeners(handlers: {
   let alive = true;
   const removers: Array<() => void> = [];
   void plugin()
-    .then(async (push) => {
+    .then(async ({ push }) => {
       const action = await push.addListener("pushNotificationActionPerformed", (event) => {
         const n = event.notification;
         const data = (n.data ?? {}) as Record<string, unknown>;
