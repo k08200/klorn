@@ -55,7 +55,7 @@ import {
 import { resolveTierReason } from "../judge/tier-reason-strings.js";
 import { todayPushCutoff } from "../judge/today-push-window.js";
 import { listAccountHealth } from "../mail/account-health.js";
-import { todayCustomerReplies } from "../mail/today-customer-replies.js";
+import { customerThreadKey, todayCustomerReplies } from "../mail/today-customer-replies.js";
 import { LANG_QUERY_PROPERTY, readerLanguageFor } from "../notify/request-language.js";
 import { captureDbFailure } from "../report-db-failure.js";
 import { cohortGate } from "./cohort-gate.js";
@@ -102,13 +102,8 @@ const RANK: Record<RankGroup, number> = {
 export interface RankedCandidate {
   item: NeedsYouItem;
   group: RankGroup;
-  /** `JSON.stringify([linkedInboxAccountId, threadId])`, as customer replies key threads. */
+  /** today-customer-replies.ts `customerThreadKey`, so one mail or thread shows once. */
   threadKey: string | null;
-}
-
-/** A mail thread's key, the same string today-customer-replies.ts builds. */
-export function mailThreadKey(linkedInboxAccountId: string | null, threadId: string | null) {
-  return threadId ? JSON.stringify([linkedInboxAccountId, threadId]) : null;
 }
 
 function timeOf(item: NeedsYouItem): number {
@@ -356,7 +351,7 @@ async function laneCandidates(
         lane === "MEETING" ? "respond" : row.needsReply ? "reply" : "open";
       return {
         group: lane === "PUSH" ? ("pushMail" as const) : ("meeting" as const),
-        threadKey: mailThreadKey(row.linkedInboxAccountId, row.threadId),
+        threadKey: customerThreadKey(row),
         item: makeItem(
           kind,
           row.id,

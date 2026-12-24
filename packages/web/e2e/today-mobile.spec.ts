@@ -786,3 +786,34 @@ for (const viewport of [
     });
   });
 }
+
+test("a Naver customer answered in another app can be marked done, and brought back", async ({
+  page,
+}) => {
+  const open = {
+    ...mailboxReply(1, "Banner price", { linkedInboxAccountId: "removed-account" }),
+    canMarkDone: true,
+  };
+  let done = false;
+  const bodies: unknown[] = [];
+  await openToday(page, () => ({
+    replies: done ? [] : [open],
+    gmailCheckIncomplete: false,
+    nextCursor: null,
+  }));
+  await page.route("**/api/inbox/customer-replies/mailbox-1/done", (route) => {
+    const body = route.request().postDataJSON() as { done: boolean };
+    bodies.push(body);
+    done = body.done;
+    return route.fulfill({ json: { emailId: "mailbox-1", done } });
+  });
+  const section = page.getByRole("region", { name: "오늘 답장할 고객" });
+  await expect(section.getByText("다른 앱에서 답장했나요?")).toBeVisible();
+  await section.getByRole("button", { name: "완료로 표시" }).click();
+  await expect(section.getByRole("listitem")).toHaveCount(0);
+  await expect(section.getByTestId("customer-reply-closed")).toContainText("Customer 1");
+  await section.getByRole("button", { name: "되돌리기" }).click();
+  await expect(section.getByRole("listitem").filter({ hasText: "Banner price" })).toBeVisible();
+  await expect(section.getByTestId("customer-reply-closed")).toHaveCount(0);
+  expect(bodies).toEqual([{ done: true }, { done: false }]);
+});
