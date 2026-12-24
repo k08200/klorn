@@ -10,6 +10,7 @@ import { useLayoutPlan } from "../layout/viewport";
 import { installBackButton } from "../platform/back-button";
 import { installKeyboardInsets } from "../platform/keyboard";
 import { isNative } from "../platform/native";
+import { installTextSizeCap } from "../platform/text-size";
 import { PushLayer } from "../push/PushLayer";
 import { RouterProvider, useRouter } from "../router/Router";
 import type { Route } from "../router/routes";
@@ -100,6 +101,7 @@ function Root() {
 
   useEffect(() => installBackButton(router.back), [router.back]);
   useEffect(() => installKeyboardInsets(), []);
+  useEffect(() => installTextSizeCap(), []);
   useEffect(() => {
     if (session.status !== "loading") hideSplash();
   }, [session.status]);

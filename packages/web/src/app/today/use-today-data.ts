@@ -18,6 +18,8 @@ import type {
   CustomerRepliesResponse,
   CustomerReplyDeadlineRequest,
   CustomerReplyDeadlineResponse,
+  CustomerReplyDoneRequest,
+  CustomerReplyDoneResponse,
   EmailLaneCountsResponse,
   EmailListResponse,
   LiveTier,
@@ -93,6 +95,23 @@ export function useSetCustomerReplyDeadline() {
       captureClientError(err, { scope: "today.customerReplies.deadline" });
       return undefined;
     },
+  });
+}
+
+/** Closes (or reopens) a request the user answered in another app, then refetches the list. */
+export function useSetCustomerReplyDone() {
+  const queryClient = useQueryClient();
+  const refresh = () => queryClient.invalidateQueries({ queryKey: customerRepliesKey() });
+  return useMutation({
+    mutationFn: ({ emailId, done }: { emailId: string; done: boolean }) => {
+      const body: CustomerReplyDoneRequest = { done };
+      return apiFetch<CustomerReplyDoneResponse>(
+        `/api/inbox/customer-replies/${encodeURIComponent(emailId)}/done`,
+        { method: "PATCH", body: JSON.stringify(body) },
+      );
+    },
+    onSuccess: () => refresh(),
+    onError: (err) => captureClientError(err, { scope: "today.customerReplies.done" }),
   });
 }
 

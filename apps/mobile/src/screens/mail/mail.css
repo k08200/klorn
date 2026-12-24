@@ -1037,13 +1037,13 @@ html[data-large-text] .mail-row__top {
 }
 
 .lane-option__tag {
-  height: 18px;
+  min-height: 18px;
   padding: 0 7px;
   border-radius: 9px;
   background: var(--surface-control);
   color: var(--ink-soft);
   font-size: var(--type-caption);
-  line-height: 18px;
+  line-height: calc(18 * var(--u));
   font-weight: 600;
 }
 

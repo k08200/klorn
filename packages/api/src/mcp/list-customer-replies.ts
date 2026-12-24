@@ -38,8 +38,8 @@ export const LIST_CUSTOMER_REPLIES_TOOL = {
       "customer-reply queue, read-only. Each row carries the request's reason, deadline and dueAt, " +
       "an `overdue` flag (requests past their deadline carry over until answered), the mailbox it " +
       "arrived in (linkedInboxAccountId; null is the primary account) and, for quote requests, a " +
-      "quoteStatus (awaitingQuote: acknowledged but no quote sent yet; unverified: Gmail could not " +
-      "confirm). Quote requests with no readable deadline are listed separately in undatedQuotes " +
+      "quoteStatus (awaitingQuote: acknowledged but no quote sent yet; unverified: it could not " +
+      "be confirmed). Quote requests with no readable deadline are listed separately in undatedQuotes " +
       "(omitted when empty; same fields except deadline, dueAt and overdue, longest-waiting " +
       "first). gmailCheckIncomplete is true when some Gmail checks failed, so the list may " +
       "include requests already answered. Results are paged: pass nextCursor back as `cursor` to " +

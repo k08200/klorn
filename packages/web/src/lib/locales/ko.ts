@@ -253,8 +253,7 @@ const ko: Record<string, string> = {
   "today.mail.count": "메일 {count}개",
   "today.mail.loading": "메일 불러오는 중",
   "today.customerReplies.title": "오늘 답장할 고객",
-  "today.customerReplies.empty":
-    "오늘까지 답장해야 할 명시적 마감이 확인된 Gmail 고객 요청이 없어요.",
+  "today.customerReplies.empty": "오늘까지 답장해야 할 명시적 마감이 확인된 고객 요청이 없어요.",
   "today.customerReplies.error":
     "Gmail 답장 상태를 모두 확인하지 못했어요. 이미 답한 요청이 남아 있을 수 있어요.",
   "today.customerReplies.due": "오늘 마감",
@@ -262,6 +261,11 @@ const ko: Record<string, string> = {
   "today.customerReplies.older": "이전 고객 메일 확인",
   "today.customerReplies.quote.awaitingQuote": "견적 요청됨, 아직 보내지 않음",
   "today.customerReplies.quote.unverified": "견적 발송 여부를 확인하지 못했어요",
+  "today.customerReplies.done.question": "다른 앱에서 답장했나요?",
+  "today.customerReplies.done.mark": "완료로 표시",
+  "today.customerReplies.done.error": "저장하지 못했어요. 다시 시도해 주세요.",
+  "today.customerReplies.done.closed": "{name}: 완료로 표시했어요.",
+  "today.customerReplies.done.undo": "되돌리기",
   "today.customerReplies.undated.needsReview": "마감 확인 필요",
   "today.customerReplies.undated.set": "마감 설정",
   "today.customerReplies.undated.input": "마감 날짜와 시간",

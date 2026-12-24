@@ -17,7 +17,7 @@ import { resolveAttentionForEmails } from "../judge/attention-resolve.js";
 import { noteEmailOutcomes } from "../judge/user-outcome.js";
 import type { EmailPriorityValue } from "../mail/email-label-feedback.js";
 import { mailActionsFor } from "../mail/providers/dispatch.js";
-import { isImapFamily } from "../mail/providers/error-semantics.js";
+import { imapRefusal, isImapFamily } from "../mail/providers/error-semantics.js";
 import { logProviderSoftFailure } from "../mail/providers/log-soft-failure.js";
 import type { MailProviderActions } from "../mail/providers/types.js";
 import { publicFailure } from "../public-failure.js";
@@ -73,6 +73,7 @@ async function applyBulkReadAction(
 ): Promise<BulkEmailActionResult> {
   // The provider lookup sits inside the per-item guarded chain: one item's
   // lookup failure must not abort the batch or the local updateMany below.
+  const failed: EmailBulkActionResponse["failed"] = [];
   await Promise.all(
     emails.map((email) =>
       mailActionsFor(userId, email.linkedInboxAccountId)
@@ -84,6 +85,9 @@ async function applyBulkReadAction(
             email.linkedInboxAccountId,
           );
           logProviderSoftFailure("EMAIL-BULK", email.id, result);
+          // An IMAP mailbox that did not take it: this row stays as it was.
+          const refused = imapRefusal(actions.provider, result);
+          if (refused) failed.push({ id: email.id, error: refused });
         })
         .catch((err) => {
           // Local write below still happens (accepted divergence) — but never silently.
@@ -91,11 +95,15 @@ async function applyBulkReadAction(
         }),
     ),
   );
-  await prisma.emailMessage.updateMany({
-    where: { userId, id: { in: emails.map((email) => email.id) } },
-    data: { isRead },
-  });
-  return { payload: { success: true, updatedCount: emails.length, failed: [] } };
+  const refusedIds = new Set(failed.map(({ id }) => id));
+  const applied = emails.map(({ id }) => id).filter((id) => !refusedIds.has(id));
+  if (applied.length > 0) {
+    await prisma.emailMessage.updateMany({
+      where: { userId, id: { in: applied } },
+      data: { isRead },
+    });
+  }
+  return { payload: { success: failed.length === 0, updatedCount: applied.length, failed } };
 }
 
 async function applyBulkPriorityAction(

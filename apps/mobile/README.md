@@ -55,8 +55,9 @@ emulated with Chromium's display-feature override, so the real Viewport
 Segments API is exercised. Mock builds accept `?insets=top,right,bottom,left`
 to fake safe areas, `?scenario=` to pick a fixture set
 (`src/api/mock/transport.ts`; `sendReceipts` = the server's send receipts on),
-`?iap=ios|android` to fake a store offer on Plans (`src/platform/iap.ts`) and
-`?signup=closed` for invite-only sign-up. `@playwright/test` is pinned to the Chromium
+`?iap=ios|android` to fake a store offer on Plans (`src/platform/iap.ts`),
+`?signup=closed` for invite-only sign-up, `?content=en` for English sample mail
+(store screenshots only). `@playwright/test` is pinned to the Chromium
 revision preinstalled in our images — never run `playwright install` there.
 
 Every screenshot goes through `snap()` (`e2e/helpers.ts`), which waits on a

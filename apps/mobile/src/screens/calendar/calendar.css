@@ -23,11 +23,13 @@
   padding-left: 24px;
 }
 
+/* When the month ("October") and the actions do not fit side by side, the
+   actions take their own line: neither the month nor the pill breaks. */
 .cal-head__row {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 4px;
 }
 
 .cal-head__titles {
@@ -73,13 +75,14 @@
 }
 
 .cal-head__actions {
+  margin-left: auto;
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
 .team-pill {
-  height: 36px;
+  min-height: 36px;
   padding: 0 12px;
   border-radius: 18px;
   background: var(--meeting-tile-bg);
@@ -96,6 +99,11 @@
   content: "";
   position: absolute;
   inset: -4px;
+}
+
+/* Large text: the buttons drop below the month instead of over the week. */
+.cal-head__row {
+  flex-wrap: wrap;
 }
 
 /* ── Week strip ─────────────────────────────────────────────────────────── */
@@ -162,8 +170,8 @@
 }
 
 .week__dow {
-  font-size: var(--type-caption);
-  line-height: var(--type-caption-lh);
+  font-size: calc(var(--type-caption) * var(--tab-text-cap, 1));
+  line-height: calc(var(--type-caption-lh) * var(--tab-text-cap, 1));
   font-weight: 600;
   color: var(--ink-dim);
 }
@@ -176,7 +184,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: calc(17 * var(--u));
+  font-size: calc(17 * var(--u) * var(--tab-text-cap, 1));
   font-weight: 600;
   color: var(--ink);
   transition: background-color var(--motion-state) var(--ease);
@@ -272,7 +280,7 @@
 
 .month__dow {
   padding-bottom: 4px;
-  font-size: var(--role-caption);
+  font-size: calc(var(--role-caption) * var(--tab-text-cap, 1));
   font-weight: 600;
   color: var(--ink-soft);
   text-align: center;
@@ -306,7 +314,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: calc(16 * var(--u));
+  font-size: calc(16 * var(--u) * var(--tab-text-cap, 1));
   font-variant-numeric: tabular-nums;
 }
 
@@ -707,13 +715,13 @@
 
 .event-draft__badge {
   align-self: flex-start;
-  height: 20px;
+  min-height: 20px;
   padding: 0 8px;
   border-radius: 10px;
   background: var(--meeting-tile-bg);
   color: var(--meeting-tile-ink);
   font-size: var(--type-caption);
-  line-height: 20px;
+  line-height: calc(20 * var(--u));
   font-weight: 600;
   letter-spacing: var(--tracking-caption);
 }
@@ -899,13 +907,13 @@
 
 .slots__best {
   flex: none;
-  height: 20px;
+  min-height: 20px;
   padding: 0 8px;
   border-radius: 10px;
   background: var(--accent-soft);
   color: var(--accent-soft-ink);
   font-size: var(--type-caption);
-  line-height: 20px;
+  line-height: calc(20 * var(--u));
   font-weight: 600;
 }
 
