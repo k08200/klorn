@@ -64,6 +64,8 @@ interface HubState {
   uploaded: Array<(typeof MOCK_DRIVE_FILES)[number]>;
   notifications: typeof MOCK_NOTIFICATION_SETTINGS;
   pushTokens: Set<string>;
+  /** What became of the chat's clean-up plan; a plan works once. */
+  mailPlan: "USED" | "CANCELLED" | null;
   /** Mail ids a sign-in code was asked for, in order. */
   codeReads: string[];
   deleted: boolean;
@@ -84,6 +86,7 @@ function freshState(): HubState {
     uploaded: [],
     notifications: { ...MOCK_NOTIFICATION_SETTINGS },
     pushTokens: new Set(),
+    mailPlan: null,
     codeReads: [],
     deleted: false,
   };
@@ -120,11 +123,60 @@ function readBody<T>(body: unknown): T {
   return (body ?? {}) as T;
 }
 
+const MOCK_PLAN_ID = "11111111-1111-4111-8111-111111111111";
+const MOCK_BATCH_ID = "22222222-2222-4222-8222-222222222222";
+
+function mockPlanCard(now: number) {
+  return {
+    type: "plan",
+    planId: MOCK_PLAN_ID,
+    idsHash: "a".repeat(64),
+    expiresAt: new Date(now + 15 * 60_000).toISOString(),
+    kind: "trash",
+    count: 12,
+    accounts: ["minji@studio.example"],
+    topSenders: [
+      { address: "news@shop.example", count: 9 },
+      { address: "deal@market.example", count: 3 },
+    ],
+    sample: [
+      { id: "s1", from: "news@shop.example", subject: "이번 주말만, 전 품목 20% 할인" },
+      { id: "s2", from: "deal@market.example", subject: "장바구니에 담아 둔 상품이 기다려요" },
+    ],
+    undoable: true,
+  };
+}
+
+function mockUndoCard(now: number) {
+  return {
+    type: "undo",
+    batchId: MOCK_BATCH_ID,
+    action: "trash",
+    count: 12,
+    createdAt: new Date(now).toISOString(),
+    undoExpiresAt: new Date(now + 30 * 24 * 60 * 60_000).toISOString(),
+  };
+}
+
 /** A canned reply for a new chat turn, in the spirit of the real assistant. */
 function cannedReply(
   text: string,
   now: number,
-): { reply: string; eventDraft: EventDraftWire | null } {
+): { reply: string; eventDraft: EventDraftWire | null; mailActionDraft?: unknown } {
+  if (/되돌려|undo/i.test(text)) {
+    return {
+      reply: "마지막 정리를 되돌릴 수 있어요. 카드에서 확인해 주세요.",
+      eventDraft: null,
+      mailActionDraft: mockUndoCard(now),
+    };
+  }
+  if (/정리|clean up/i.test(text)) {
+    return {
+      reply: "정리할 메일을 골랐어요. 카드에서 확인하기 전에는 아무것도 옮기지 않아요.",
+      eventDraft: null,
+      mailActionDraft: mockPlanCard(now),
+    };
+  }
   if (/회의|미팅|일정|meeting|schedule/i.test(text) && /잡|만들|schedule|set up|book/i.test(text)) {
     const start = new Date(now + 26 * 60 * 60_000);
     start.setUTCMinutes(0, 0, 0);
@@ -332,6 +384,20 @@ export function handleHub(req: HubRequest): Response | null {
     state.messages = [];
     return json(200, conversation);
   }
+  if (pathname === `/api/chat/mail-plans/${MOCK_PLAN_ID}/confirm` && method === "POST") {
+    if (state.mailPlan) return json(409, { success: false, code: `PLAN_${state.mailPlan}` });
+    state.mailPlan = "USED";
+    const result = { batchId: MOCK_BATCH_ID, status: "DONE", succeeded: 12, failed: [] };
+    return json(200, { success: true, data: { kind: "trash", result } });
+  }
+  if (pathname === `/api/chat/mail-plans/${MOCK_PLAN_ID}/cancel` && method === "POST") {
+    if (state.mailPlan) return json(409, { success: false, code: `PLAN_${state.mailPlan}` });
+    state.mailPlan = "CANCELLED";
+    return json(200, { success: true, data: { planId: MOCK_PLAN_ID, cancelled: true } });
+  }
+  if (pathname === `/api/email/actions/${MOCK_BATCH_ID}/undo` && method === "POST") {
+    return json(200, { success: true, data: { restored: 12, failed: [], late: 0 } });
+  }
   const thread = pathname.match(/^\/api\/chat\/conversations\/([^/]+)\/messages$/);
   if (thread?.[1]) {
     state.messages ??= empty ? [] : mockChatMessages(now);
@@ -353,7 +419,11 @@ export function handleHub(req: HubRequest): Response | null {
         id: `m-${state.messages.length + 2}`,
         role: "ASSISTANT",
         content: turn.reply,
-        metadata: { source: "chat", ...(turn.eventDraft ? { eventDraft: turn.eventDraft } : {}) },
+        metadata: {
+          source: "chat",
+          ...(turn.eventDraft ? { eventDraft: turn.eventDraft } : {}),
+          ...(turn.mailActionDraft ? { mailActionDraft: turn.mailActionDraft } : {}),
+        },
         createdAt: at,
       },
     ];

@@ -456,7 +456,8 @@
 .form-field select:focus,
 .form-field textarea:focus {
   outline: 2px solid var(--accent);
-  outline-offset: 0;
+  /* Inside the box: the scrolling sheet body would cut an outer ring. */
+  outline-offset: -2px;
   border-color: transparent;
 }
 

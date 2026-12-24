@@ -266,6 +266,7 @@ const en: Record<string, string> = {
   "today.customerReplies.quote.awaitingQuote": "Quote requested, not sent yet",
   "today.customerReplies.quote.unverified": "Couldn't verify whether a quote was sent",
   "today.customerReplies.done.question": "Replied from another app?",
+  "today.customerReplies.done.questionThread": "Already taken care of?",
   "today.customerReplies.done.mark": "Mark as done",
   "today.customerReplies.done.error": "Couldn't save that. Try again.",
   "today.customerReplies.done.closed": "{name}: marked as done.",
