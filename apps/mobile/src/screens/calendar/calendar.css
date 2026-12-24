@@ -707,13 +707,13 @@
 
 .event-draft__badge {
   align-self: flex-start;
-  height: 20px;
+  min-height: 20px;
   padding: 0 8px;
   border-radius: 10px;
   background: var(--meeting-tile-bg);
   color: var(--meeting-tile-ink);
   font-size: var(--type-caption);
-  line-height: 20px;
+  line-height: calc(20 * var(--u));
   font-weight: 600;
   letter-spacing: var(--tracking-caption);
 }
@@ -899,13 +899,13 @@
 
 .slots__best {
   flex: none;
-  height: 20px;
+  min-height: 20px;
   padding: 0 8px;
   border-radius: 10px;
   background: var(--accent-soft);
   color: var(--accent-soft-ink);
   font-size: var(--type-caption);
-  line-height: 20px;
+  line-height: calc(20 * var(--u));
   font-weight: 600;
 }
 

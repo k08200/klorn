@@ -104,8 +104,11 @@
   justify-content: center;
   gap: 2px;
   color: var(--ink-dim);
-  font-size: var(--type-tab);
-  line-height: var(--type-tab-lh);
+  /* Five names share one phone width: they stop growing at --tab-text-cap
+     (platform/text-size.ts), as the system's own tab bars do. */
+  font-size: calc(var(--type-tab) * var(--tab-text-cap, 1));
+  line-height: calc(var(--type-tab-lh) * var(--tab-text-cap, 1));
+  white-space: nowrap;
   font-weight: 600;
   text-align: center;
   transition: color var(--motion-state) var(--ease);
@@ -241,6 +244,25 @@
 
 .rail__item[data-active] .rail__pill {
   background: var(--glass-selected);
+}
+
+/* A phone on its side: all five places fit without scrolling the rail. */
+@media (max-height: 480px) {
+  .rail {
+    padding-top: calc(var(--safe-top) + 8px);
+    padding-bottom: calc(var(--safe-bottom) + 8px);
+    gap: 0;
+  }
+  .rail .brand {
+    display: none;
+  }
+  .search-button--rail {
+    margin-bottom: 4px;
+  }
+  .rail__item {
+    min-height: 50px;
+    gap: 2px;
+  }
 }
 
 /* ── Rail foot: the account avatar (opens Settings) ─────────────────────── */
