@@ -39,9 +39,15 @@
  *     after the site visit", "대략", "初步");
  *   - something the customer still has to send or decide (sizes, artwork,
  *     quantity), asked as a question or stated ("I'd need to see the logo").
+ *   - a retraction, or the customer's own quote not being ready ("that quote
+ *     was another customer's, please ignore it", "잘못 보낸", "发错了",
+ *     "yours is still being prepared");
+ *   - a reply that announces inline answers ("answers below in caps"): the
+ *     customer's own lines then stand in the body without quote marks.
  *
  * Evidence, any one of which delivers when no condition is open:
- *   - attachment: a NOW sentence about the quote and a real attachment (not an
+ *   - attachment: a NOW sentence about the quote and a real attachment. The
+ *     file check is a denylist: any file not named as something else counts (not an
  *     image shown inside the body, not a logo, proof, brochure, invoice, price
  *     list, terms, a supplier's quote or the customer's own request form). The
  *     file name does not have to name a quote ("scan0012.pdf", "IMG_1234.jpg");
@@ -252,7 +258,7 @@ const QUOTE_FILENAME = /quot|estimat|견적|报价|報價|估价|見積/i;
 const REQUEST_FILENAME =
   /request|rfq|inquiry|enquiry|요청|의뢰|문의|询价|supplier|vendor|거래처|供应商/i;
 const NOT_A_QUOTE_FILENAME =
-  /price\s*-?_?list|pricing|rate\s*-?_?card|terms|conditions|단가표|가격표|价格表|價目|约款|약관|logo|signature|proof|artwork|mock-?up|sample|brochure|catalog|portfolio|invoice|receipt|contract|agreement|로고|서명|시안|교정|샘플|소개서|카탈로그|브로슈어|포트폴리오|세금계산서|영수증|계약|样品|样稿|画册|目录|发票|合同|设计稿|签名/i;
+  /price\s*-?_?list|pricing|rate\s*-?_?card|terms|conditions|w-?9|nda|tax|photo|(?<![a-z])art(?![a-z])|단가표|가격표|价格表|價目|约款|약관|logo|signature|proof|artwork|mock-?up|sample|brochure|catalog|portfolio|invoice|receipt|contract|agreement|로고|서명|시안|교정|샘플|소개서|카탈로그|브로슈어|포트폴리오|세금계산서|영수증|계약|样品|样稿|画册|目录|发票|合同|设计稿|签名/i;
 const NEVER_A_DOCUMENT = /\.(?:ics|vcf|p7s|p7m|asc|sig)$|^(?:image|img)\d{3}\.(?:png|gif|jpe?g)$/i;
 
 // One concrete amount: a currency symbol, an ISO code or a currency word must
@@ -266,6 +272,10 @@ const AMOUNT_SOURCE = [
   `${NUMBER}\\s?[千万亿]?\\s?(?:元|块钱?|人民币)`,
   "[一二三四五六七八九十百千万两〇零]{1,9}(?:元|块钱?)",
   `${NUMBER}\\s?만(?=\\s?(?:에|으로|입니다|이고|이며|이에요|정도))`,
+  // A number with no currency, only where the words around it leave no doubt.
+  `${NUMBER}(?=\\s+(?:each|apiece|all\\s+in|all-in|even|in\\s+total|total|altogether)\\b)`,
+  `(?<=\\b(?:comes?\\s+(?:out\\s+)?to|came\\s+(?:out\\s+)?to|works?\\s+out\\s+(?:to|at)|total\\s+(?:is|of|comes\\s+to))\\s)${NUMBER}`,
+  `${NUMBER}(?=\\s?에\\s*(?:해\\s*드|맞춰\\s*드|가능))`,
   `${NUMBER}\\s?(?:${CODE}|dollars?|euros?|pounds?|bucks|won|yuan)`,
 ].join("|");
 const AMOUNT = new RegExp(`(?:${AMOUNT_SOURCE})(?![A-Za-z\\d])`, "gi");
@@ -349,6 +359,17 @@ const NOT_FINAL =
 /** "Attached is the final quote, replacing the draft": the draft is not this one. */
 const IS_FINAL =
   /(?<!\bnot\s)(?<!\bnot\s(?:the|a)\s)\bfinal\s+(?:quotes?|quotation|estimate|version|price|numbers?)\b|최종\s*견적|最终报价/i;
+/**
+ * The reply takes something back, or says the customer's own quote is not
+ * there yet: "that quote was another customer's, please ignore it", "sent by
+ * mistake", "yours is still being prepared". Whatever price or file it also
+ * names is not this customer's quote.
+ */
+const RETRACTS_OR_NOT_READY =
+  /\b(?:ignore|disregard|by\s+mistake|in\s+error|my\s+mistake|mistakenly|accidentally|wrong\s+(?:quote|file|attachment|customer|client|person|email|e-mail|thread|numbers?|amount|price|quantit(?:y|ies))|meant\s+for|not\s+(?:meant\s+)?for\s+you|not\s+yours|(?:not|isn't|aren't)\s+(?:quite\s+)?ready|still\s+being\s+\w+|still\s+(?:in\s+progress|working|preparing))\b|잘못\s*(?:보낸|보냈|보내|간|갔|전송|발송|첨부|전달|나간|들어간)|무시|착오|실수로|아직\s*(?:입니다|이에요|예요|안|못|준비|작성|진행|정리|산출|나오)|준비\s*되지\s*않|发错|错发|误发|寄错|弄错|搞错|忽略|作废|不是您的|不是给您的|还在(?:做|准备|整理|核算|算|出)|还没(?:好|做|出|算|整理)|尚未(?:完成|出)/i;
+/** The shop answers between the customer's own lines, which then carry no quote marks. */
+const ANSWERS_INLINE =
+  /\b(?:answers?|repl(?:y|ies)|responses?|comments?|notes?)\s+(?:are\s+|is\s+)?(?:below|inline|in\s+(?:caps|capitals|red|blue|green|bold|italics|line))\b|\b(?:see|my)\s+(?:answers?|repl(?:y|ies)|responses?|comments?)\s+(?:below|inline|in\s+\w+)\b|\binline\b|(?:아래|본문|사이)에?\s*(?:\S+\s*){0,3}답변|(?:빨간|파란|굵은)\s*(?:색|글씨)|回复见下|见下方回复|逐条回复|红字|蓝字|在您的问题(?:后|下)/i;
 /** "Valid until next Friday" is not a promise. */
 const VALIDITY = /\bvalid(?:ity)?\b|\bgood\s+for\b|\bexpires?\b|유효|有效/i;
 
@@ -399,7 +420,7 @@ const STARTS_WITH_AMOUNT = new RegExp(`^(?:${AMOUNT_SOURCE})(?![A-Za-z\\d])`, "i
 const BUDGET = /\bbudgets?\b|예산|금액대|预算|价位/i;
 /** A price someone else named: the customer's own figure, or another shop's. */
 const SOMEONE_ELSES =
-  /\byou\s+(?:said|mentioned|wrote|were\s+quoted|paid|got|have)\b|\b(?:their|his|her)\b|\b(?:suppliers?|vendors?|manufacturers?|subcontractors?)(?:'s)?\b|\b(?:another|similar|other)\s+(?:shop|company|vendor|supplier|client|customer|job|project|quote)s?\b|\bsomeone\s+else\b|\bcompetitors?\b|\belsewhere\b|\bthey\s+(?:quoted|offered|charge)|\byou(?:'re|\s+are)?\s+(?:looking|hoping|wanting|expecting|planning)\s+to\b|\byou\s+(?:want|need|expect|can\s+spend|would\s+like)\b|\b(?:we|i)\s+(?:paid|were\s+quoted|was\s+quoted|got\s+a\s+quote)\b|거래처|협력\s*업체|공급\s*업체|다른\s*(?:업체|곳|고객|건)|타\s*업체|비슷한\s*(?:건|작업|사례)|(?:말씀하신|원하시는|생각하시는|희망하시는)\s*(?:금액|가격|예산|\d[\d,]*\s?[만천]?\s?원)|供应商|供货商|厂商|厂家|别家|其他(?:公司|厂家|家|客户)|类似(?:的)?(?:项目|案例|客户)|您说的|您提到的/i;
+  /\byou\s+(?:said|mentioned|wrote|were\s+quoted|paid|got|have)\b|\b(?:their|his|her)\b|\b(?:suppliers?|vendors?|manufacturers?|subcontractors?)(?:'s)?\b|\b(?:another|similar|other)\s+(?:shop|company|vendor|supplier|client|customer|job|project|quote)s?\b|\bsomeone\s+else\b|\bcompetitors?\b|\belsewhere\b|\bthey\s+(?:quoted|offered|charge)|\byou(?:'re|\s+are)?\s+(?:looking|hoping|wanting|expecting|planning)\s+to\b|\byou\s+(?:want|need|expect|can\s+spend|would\s+like)\b|\b(?:we|i)\s+(?:paid|were\s+quoted|was\s+quoted|got\s+a\s+quote)\b|거래처|협력\s*업체|공급\s*업체|다른\s*(?:업체|곳|고객|건|분|손님)|타\s*고객|타\s*업체|비슷한\s*(?:건|작업|사례)|(?:말씀하신|원하시는|생각하시는|희망하시는)\s*(?:금액|가격|예산|\d[\d,]*\s?[만천]?\s?원)|供应商|供货商|厂商|厂家|别家|其他(?:公司|厂家|家|客户)|别的客户|另一位客户|别人|类似(?:的)?(?:项目|案例|客户)|您说的|您提到的/i;
 /** "(was $2,700)" next to the new price is an aside, not the price stated. */
 const FORMER_PRICE_ASIDE =
   /[(（]\s*(?:was|were|previously|originally|formerly|before|old\s+price|down\s+from|up\s+from|기존|이전|종전|原价|原来|之前)[^()（）]{0,30}[)）]/gi;
@@ -418,7 +439,7 @@ const RANGE = new RegExp(
   "i",
 );
 const PRICE_WORD =
-  /\b(?:quotes?|quotation|estimate|price[ds]?|pricing|costs?|total|subtotal|comes?\s+to|came\s+to|works?\s+out|each|apiece|per\s+\w+|we\s+can\s+do|can\s+offer|charge|rate|fee)\b|[:：=]\s?(?:US|HK|CA|AU)?[$€£¥₩￥]\s?\d|\b(?:is|are|be|it's|that's|for|at|of|to)\s+(?:only\s+|just\s+|about\s+|around\s+|approximately\s+)?(?:US|HK|CA|AU)?[$€£¥₩]|견적|단가|금액|가격|비용|합계|총|기준|[개매부장권]당|부가세|VAT|입니다|이며|이고|이에요|예요|됩니다|나옵니다|나와요|듭니다|들어갑니다|에\s*(?:해\s*드|가능|맞춰)|报价|估价|价格|价钱|费用|收费|单价|总价|合计|总计|共计|一共|总共|含税|优惠价|每[个件张份本套米]|元\s?[/每]|[是为]\s?(?:人民币|[¥￥])?\d|[条个件张份本套米]\s?\d/i;
+  /\b(?:quotes?|quotation|estimate|price[ds]?|pricing|costs?|total|subtotal|comes?\s+(?:out\s+)?to|came\s+(?:out\s+)?to|works?\s+out|each|apiece|per\s+\w+|we\s+can\s+do|can\s+offer|charge|rate|fee)\b|[:：=]\s?(?:US|HK|CA|AU)?[$€£¥₩￥]\s?\d|\b(?:is|are|be|it's|that's|for|at|of|to)\s+(?:only\s+|just\s+|about\s+|around\s+|approximately\s+)?(?:US|HK|CA|AU)?[$€£¥₩]|견적|단가|금액|가격|비용|합계|총|기준|[개매부장권]당|부가세|VAT|입니다|이며|이고|이에요|예요|됩니다|나옵니다|나와요|듭니다|들어갑니다|에\s*(?:해\s*드|가능|맞춰)|报价|估价|价格|价钱|费用|收费|做下来|算下来|包(?:安装|邮|运|送)|单价|总价|合计|总计|共计|一共|总共|含税|优惠价|每[个件张份本套米]|元\s?[/每]|[是为]\s?(?:人民币|[¥￥])?\d|[条个件张份本套米]\s?\d/i;
 /** A rate or a unit price: the job's price only once a total stands next to it. */
 const RATE =
   /\/\s?(?:hr|hour|h|㎡|m2|m²|sq\.?\s?(?:ft|m)|시간|小时)|\bper\s+\S+|\b(?:an|a)\s+(?:hour|hr|day|sq(?:uare)?\.?\s*(?:ft|foot|feet|m|meters?|metres?)|word|page|minute|sheet|box|piece)\b|\bbase\s+(?:rate|price)\b|\bhourly\b|\beach\b|\bapiece\b|시간당|㎡당|m2당|평당|[개매부장권건]당|단가|每小时|每平(?:方|米)?|每[个件张份本套米条]|单价/i;
@@ -428,9 +449,9 @@ const FEE = new RegExp(
   "i",
 );
 const TOTAL =
-  /\b(?:total|in\s+all|altogether|all\s+in|all-in|comes?\s+to|came\s+to)\b|합계|총|모두|合计|总计|共计|总共|一共|总价|共\s?\d/i;
+  /\b(?:total|in\s+all|altogether|all\s+in|all-in|comes?\s+(?:out\s+)?to|came\s+(?:out\s+)?to)\b|합계|총|모두|合计|总计|共计|总共|一共|总价|共\s?\d/i;
 const QUANTITY =
-  /\b\d[\d,]*\s?(?:pcs|pieces|units|copies|sheets|sets|pairs|shirts|mugs|flyers|cards|banners|signs|stickers|posters|people|guests|pages|words)\b|\d[\d,]*\s?(?:개|부|매|장|권|건|명|인분|세트|个|件|张|份|本|套|条|人)(?![가-힣]*당)/i;
+  /\b\d[\d,]*\s?(?:pcs|pieces|units|copies|sheets|sets|pairs|shirts|mugs|flyers|cards|banners|signs|stickers|posters|people|guests|pages|words)\b|\d[\d,]*\s?(?:개|부|매|장|권|건|명|인분|세트|个|件|张|份|本|套|条|人)(?![가-힣]*당)|\bmin(?:imum)?\.?\s+(?:of\s+)?\d|\bMOQ\b|起订|최소\s*\d/i;
 const PRICE_NOUN =
   /\b(?:prices?|pricing|costs?|amount|figures?|numbers)\b|금액|가격|단가|价格|金额/gi;
 
@@ -536,7 +557,12 @@ function read({ text: raw, line }: Sentence): Reading {
     cues,
     mentions: spans(text, QUOTE_WORD).length > 0,
     question: QUESTION.test(text),
-    waits: (promised && !courtesy) || unsettled || asks,
+    waits:
+      (promised && !courtesy) ||
+      unsettled ||
+      asks ||
+      RETRACTS_OR_NOT_READY.test(text) ||
+      ANSWERS_INLINE.test(text),
   };
 }
 

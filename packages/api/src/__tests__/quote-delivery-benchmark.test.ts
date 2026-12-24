@@ -448,6 +448,102 @@ describe("review: a reply delivers only this customer's price for this job, with
   });
 });
 
+describe("review: a price the reply takes back is not this customer's quote", () => {
+  it.each([
+    [
+      "an English retraction",
+      "Sorry, the $1,200 quote I just sent was for another customer, please ignore it. Yours is still being prepared.",
+      [],
+    ],
+    [
+      "a Korean wrong send",
+      "앞서 보낸 메일의 45만원은 다른 분 견적이 잘못 간 겁니다. 고객님 건은 아직입니다.",
+      [],
+    ],
+    [
+      "a Chinese wrong send",
+      "刚才发的报价3500元是另一位客户的，发错了，请忽略。您的还在整理。",
+      [],
+    ],
+    [
+      "a Traditional Chinese wrong send",
+      "剛才寄的報價單是別的客戶的，金額NT$42,000請忽略，您的報價還沒好。",
+      [pdf("報價單.pdf")],
+    ],
+    [
+      "a wrongly attached file",
+      "방금 보내드린 견적서는 잘못 첨부된 파일입니다. 무시해 주세요.",
+      [pdf("견적서.pdf")],
+    ],
+    [
+      "a quote to disregard",
+      "Please disregard the attached quote, it has the wrong quantities.",
+      [pdf("Quote.pdf")],
+    ],
+    [
+      "inline answers in caps",
+      "Answers below in caps.\n\nHow much for 200 shirts? The other shop said $900.\nDEPENDS ON THE PRINT, WILL CHECK.",
+      [],
+    ],
+    [
+      "inline answers in Korean",
+      "아래에 빨간색으로 답변 달았습니다.\n\n200장 얼마인가요? 다른 곳은 90만원이라고 합니다.\n확인 후 말씀드리겠습니다.",
+      [],
+    ],
+  ] as const)("keeps the customer on %s", (_name, text, attachments) => {
+    expect(quoteDeliveryEvidence(reply(text, [...attachments]))).toBeNull();
+  });
+
+  it.each([
+    "we can do the 200 shirts at 7.25 each, so 1450 all in",
+    "That'd be $45 each, min 12.",
+    "comes out to 310 even, tax included",
+    "每平米35元，总价1400元",
+    "灯箱做下来2600块，包安装",
+    "三千五百元",
+    "32에 해드릴게요",
+  ])("still delivers on %s", (text) => {
+    expect(quoteDeliveryEvidence(reply(text))).toBe("price");
+  });
+});
+
+describe("attachment evidence is a denylist of file names", () => {
+  it.each([
+    "notes.pdf",
+    "scan0012.pdf",
+    "Q10233.pdf",
+    "IMG_1234.jpg",
+    "document.pdf",
+  ])("counts %s next to a statement that hands over the quote", (name) => {
+    expect(quoteDeliveryEvidence(reply("Quote attached.", [pdf(name)]))).toBe("attachment");
+  });
+
+  it.each([
+    "W9.pdf",
+    "w-9 form.pdf",
+    "NDA_signed.pdf",
+    "contract.pdf",
+    "tax-form.pdf",
+    "receipt_88.pdf",
+    "site photo.jpg",
+    "logo.png",
+    "art.pdf",
+    "artwork_v2.pdf",
+    "proof.pdf",
+    "sample.pdf",
+    "catalog.pdf",
+    "brochure.pdf",
+    "terms.pdf",
+    "invoice-88.pdf",
+    "pricelist.pdf",
+    "단가표.pdf",
+    "supplier quote.pdf",
+    "견적요청서.pdf",
+  ])("does not count %s", (name) => {
+    expect(quoteDeliveryEvidence(reply("Quote attached.", [pdf(name)]))).toBeNull();
+  });
+});
+
 describe("cost", () => {
   it("reads the longest text it accepts in well under a Gmail round trip", () => {
     const line =
