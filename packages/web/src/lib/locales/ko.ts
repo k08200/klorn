@@ -262,6 +262,7 @@ const ko: Record<string, string> = {
   "today.customerReplies.quote.awaitingQuote": "견적 요청됨, 아직 보내지 않음",
   "today.customerReplies.quote.unverified": "견적 발송 여부를 확인하지 못했어요",
   "today.customerReplies.done.question": "다른 앱에서 답장했나요?",
+  "today.customerReplies.done.questionThread": "이미 처리했나요?",
   "today.customerReplies.done.mark": "완료로 표시",
   "today.customerReplies.done.error": "저장하지 못했어요. 다시 시도해 주세요.",
   "today.customerReplies.done.closed": "{name}: 완료로 표시했어요.",

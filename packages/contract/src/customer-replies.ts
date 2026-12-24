@@ -23,10 +23,17 @@ export interface CustomerReplySource {
    */
   linkedInboxAccountId?: string | null;
   /**
-   * True when a reply written in another app cannot be seen (IMAP mailboxes),
-   * so the user may close the request themselves. Omitted otherwise.
+   * True when the user may close the request themselves: an IMAP mail, where a
+   * reply written in another app cannot be seen, or a Gmail thread whose
+   * answer Klorn could not prove. Omitted otherwise.
    */
   canMarkDone?: boolean;
+  /**
+   * What closing covers, sent only with `canMarkDone`: "thread" for a Gmail
+   * request, where the whole thread up to this mail is closed. Absent for an
+   * IMAP mail, which is closed alone. Optional so older clients keep parsing.
+   */
+  doneScope?: "thread";
 }
 
 export interface CustomerReply extends CustomerReplySource {

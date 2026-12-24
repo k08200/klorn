@@ -128,6 +128,13 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // Read per judged mail by config.ts codeMailRingOpenTo
       // (judge/firewall-push.ts). True for "true" or "cohort".
       CODE_MAIL_RING_ENABLED: cohortCapableFlag(env, "CODE_MAIL_RING_ENABLED"),
+      // Read per request by config.ts customerReplyGmailDoneOpenTo
+      // (mail/today-customer-replies.ts): "Mark as done" on a Gmail thread.
+      // True for "true" or "cohort".
+      CUSTOMER_REPLY_GMAIL_DONE_ENABLED: cohortCapableFlag(
+        env,
+        "CUSTOMER_REPLY_GMAIL_DONE_ENABLED",
+      ),
       // Read per request by config.ts slackLive/slackOpenTo (routes/slack-*.ts,
       // /me user.slack). True for "true" or "cohort".
       SLACK_ENABLED: cohortCapableFlag(env, "SLACK_ENABLED"),

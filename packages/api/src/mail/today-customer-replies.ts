@@ -5,6 +5,7 @@ import type {
   CustomerUndatedQuote,
 } from "@klorn/contract";
 import { type gmail_v1, google } from "googleapis";
+import { customerReplyGmailDoneOpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import { escapeLikePattern } from "../db-like.js";
 import { isAutomatedSender } from "../judge/keyword-policy.js";
@@ -671,6 +672,7 @@ export async function todayCustomerReplies(
   const gmailReads = threads.filter(({ threadId }) => threadId !== null).length;
   console.log(`[customer-replies] gmail thread reads=${gmailReads} max=${PAGE_SIZE}`);
   const repliedImap = await repliedThroughKlorn(userId, threads);
+  const gmailDone = customerReplyGmailDoneOpenTo(userId);
   const concurrency = new Semaphore(5);
   const mailboxAuth = new Map<string | null, ReturnType<typeof resolveMailClient>>();
   // The default path keeps its two-argument call; the read-only path must not
@@ -703,7 +705,9 @@ export async function todayCustomerReplies(
         incomplete: [...outcomes.values()].some(({ incomplete }) => incomplete),
         row,
         inboxId: thread.inboxId,
-        canMarkDone: thread.threadId === null,
+        // An IMAP mail always; a Gmail thread while its flag is open.
+        canMarkDone: thread.threadId === null || gmailDone,
+        doneScope: thread.threadId === null ? undefined : ("thread" as const),
         quoteStatus: row ? outcomes.get(row.emailId)?.quoteStatus : undefined,
         answered,
       };
@@ -718,7 +722,7 @@ export async function todayCustomerReplies(
   }
   const replies: CustomerReply[] = [];
   const undated: Array<{ item: CustomerUndatedQuote; receivedAt: Date }> = [];
-  for (const { row, inboxId, quoteStatus, canMarkDone } of checked) {
+  for (const { row, inboxId, quoteStatus, canMarkDone, doneScope } of checked) {
     // A thread whose chosen request is scheduled after today shows nothing yet,
     // not an older or newer request of the same thread.
     if (!row || row.deferred) continue;
@@ -734,7 +738,7 @@ export async function todayCustomerReplies(
         dueAt: due.dueAt,
         overdue: due.overdue,
         ...(quoteStatus ? { quoteStatus } : {}),
-        ...(canMarkDone ? { canMarkDone } : {}),
+        ...(canMarkDone ? { canMarkDone, ...(doneScope ? { doneScope } : {}) } : {}),
         // The mailbox the thread was read from; null is the primary account.
         linkedInboxAccountId: inboxId,
       });
@@ -748,7 +752,7 @@ export async function todayCustomerReplies(
         subject,
         reason,
         ...(quoteStatus ? { quoteStatus } : {}),
-        ...(canMarkDone ? { canMarkDone } : {}),
+        ...(canMarkDone ? { canMarkDone, ...(doneScope ? { doneScope } : {}) } : {}),
         linkedInboxAccountId: inboxId,
       },
       receivedAt: row.receivedAt,
@@ -832,21 +836,74 @@ export async function setQuoteManualDeadline(
 }
 
 /**
- * The user says they answered this IMAP mail in another app (or takes that
- * back). Gmail requests are refused: their thread proves the answer. Returns
- * false when the mail does not exist, belongs to someone else, or is not in a
- * connected IMAP mailbox. Nothing is sent to the mail provider.
+ * The user closes a request by hand (or takes that back). Only Klorn's own
+ * marker (`gmailCustomerReplyVerifiedAt`) is written; nothing is read from or
+ * sent to the mail provider. Returns false, without saying why, when the mail
+ * does not exist, belongs to someone else, or is not in a connected mailbox
+ * that can be closed by hand.
+ *
+ * - IMAP: a mail has no thread and is its own request, so that one mail is
+ *   marked. A reply written in another app cannot be seen there.
+ * - Gmail (while CUSTOMER_REPLY_GMAIL_DONE_ENABLED is open to the user): the
+ *   request is the thread, so every mail of that thread in that mailbox
+ *   received up to and including this one is marked. Marking this mail alone
+ *   would let an older request of the thread take its place. A mail the
+ *   customer sends after it is not marked and is judged as a new request, also
+ *   when it reached Klorn before the user pressed the button. Taking it back
+ *   clears exactly the mails that carry this mail's marker instant.
  */
 export async function setCustomerReplyDone(
   userId: string,
   emailId: string,
   done: boolean,
 ): Promise<boolean> {
-  const { imap } = await connectedInboxes(userId);
-  if (!imap.length) return false;
-  const { count } = await prisma.emailMessage.updateMany({
-    where: { id: emailId, userId, linkedInboxAccountId: { in: imap.map(({ id }) => id) } },
-    data: { gmailCustomerReplyVerifiedAt: done ? new Date() : null },
+  const { gmail, imap } = await connectedInboxes(userId);
+  if (imap.length) {
+    const { count } = await prisma.emailMessage.updateMany({
+      where: { id: emailId, userId, linkedInboxAccountId: { in: imap.map(({ id }) => id) } },
+      data: { gmailCustomerReplyVerifiedAt: done ? new Date() : null },
+    });
+    if (count === 1) return true;
+  }
+  if (!gmail.length || !customerReplyGmailDoneOpenTo(userId)) return false;
+  const row = await prisma.emailMessage.findFirst({
+    where: {
+      id: emailId,
+      userId,
+      threadId: { not: null },
+      // The mail's own mailbox must still be connected: null is the primary
+      // Google account, anything else a linked Gmail inbox.
+      OR: gmail.map((id) => ({ linkedInboxAccountId: id })),
+    },
+    select: {
+      threadId: true,
+      linkedInboxAccountId: true,
+      receivedAt: true,
+      gmailCustomerReplyVerifiedAt: true,
+    },
   });
-  return count === 1;
+  if (!row) return false;
+  const marker = row.gmailCustomerReplyVerifiedAt;
+  // Already in the asked state: nothing to write.
+  if (done === (marker !== null)) return true;
+  // A Gmail thread id means something only inside its own mailbox.
+  const thread = {
+    userId,
+    linkedInboxAccountId: row.linkedInboxAccountId,
+    threadId: row.threadId,
+  };
+  const { count } = done
+    ? await prisma.emailMessage.updateMany({
+        where: {
+          ...thread,
+          receivedAt: { lte: row.receivedAt },
+          gmailCustomerReplyVerifiedAt: null,
+        },
+        data: { gmailCustomerReplyVerifiedAt: new Date() },
+      })
+    : await prisma.emailMessage.updateMany({
+        where: { ...thread, gmailCustomerReplyVerifiedAt: marker },
+        data: { gmailCustomerReplyVerifiedAt: null },
+      });
+  return count > 0;
 }
