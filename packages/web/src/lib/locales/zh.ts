@@ -4247,6 +4247,9 @@ const zh: Record<string, string> = {
   "mailTidy.restored": "已恢复到收件箱。",
   "mailTidy.restored.kept": "已恢复。今后会保留此发件人的邮件。",
   "mailTidy.restored.stopped": "已恢复。由于您恢复了多封邮件，自动删除已关闭。",
+  "mailTidy.stopped": "您在一天内恢复了 3 封或更多邮件，因此自动删除已关闭。",
+  "mailTidy.stopped.settings": "打开设置",
+  "mailTidy.stopped.again": "如需继续使用，请打开下方的开关。",
   "mailTidy.error": "操作失败，请重试。",
   "mailTidy.loadFailed": "无法加载自动删除信息。",
 };

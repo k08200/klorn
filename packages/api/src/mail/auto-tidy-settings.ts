@@ -12,6 +12,10 @@ export interface TidySettings {
   promotions: boolean;
   codes: boolean;
 }
+export interface TidyState extends TidySettings {
+  /** When repeated restores turned it off; null once the user turns a switch on again. */
+  stoppedAt: Date | null;
+}
 
 const USERS_PER_SWEEP = 1000;
 
@@ -20,6 +24,7 @@ const SELECT = {
   autoTidyPromotionsAt: true,
   autoTidyCodes: true,
   autoTidyCodesAt: true,
+  autoTidyStoppedAt: true,
 } as const;
 
 /** Users who turned this rule on, with when. Empty, without a query, while the flag is off. */
@@ -47,9 +52,21 @@ export async function promotionTidyOn(userId: string): Promise<boolean> {
   return (await tidySettings(userId)).promotions;
 }
 
-export async function tidySettings(userId: string): Promise<TidySettings> {
+export async function tidySettings(userId: string): Promise<TidyState> {
   const row = await prisma.automationConfig.findUnique({ where: { userId }, select: SELECT });
-  return { promotions: row?.autoTidyPromotions ?? false, codes: row?.autoTidyCodes ?? false };
+  return {
+    promotions: row?.autoTidyPromotions ?? false,
+    codes: row?.autoTidyCodes ?? false,
+    stoppedAt: row?.autoTidyStoppedAt ?? null,
+  };
+}
+
+/** Too many restores: both switches off until the user turns one on again. */
+export async function stopTidying(userId: string, now: Date): Promise<void> {
+  await prisma.automationConfig.updateMany({
+    where: { userId },
+    data: { autoTidyPromotions: false, autoTidyCodes: false, autoTidyStoppedAt: now },
+  });
 }
 
 /** Set the given switches. Only a turn from off to on starts a new "since". */
@@ -65,6 +82,7 @@ export async function setTidySettings(
     ...(promotions && !before.promotions ? { autoTidyPromotionsAt: now } : {}),
     ...(codes === undefined ? {} : { autoTidyCodes: codes }),
     ...(codes && !before.codes ? { autoTidyCodesAt: now } : {}),
+    ...(promotions || codes ? { autoTidyStoppedAt: null } : {}),
   };
   await prisma.automationConfig.upsert({
     where: { userId },

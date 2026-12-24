@@ -7,7 +7,7 @@
 import { prisma } from "../db.js";
 import { escapeLikePattern } from "../db-like.js";
 import { DAY_MS, TIDY_SOURCE } from "./auto-tidy-move.js";
-import { setTidySettings, type TidySettings, tidySettings } from "./auto-tidy-settings.js";
+import { stopTidying, type TidySettings, tidySettings } from "./auto-tidy-settings.js";
 import { isClearTopic } from "./auto-tidy-topic.js";
 import { type UndoResult, undoMailBatch } from "./mail-action-undo.js";
 
@@ -34,6 +34,8 @@ export interface TidyQuestion extends SenderView {
 
 export interface TidyOverview {
   settings: TidySettings;
+  /** When repeated restores turned it off, while it is still off. */
+  stoppedAt: string | null;
   questions: TidyQuestion[];
   senders: Array<SenderView & { action: SenderChoice }>;
   moved: Array<{
@@ -69,7 +71,7 @@ async function question(userId: string, sender: SenderView): Promise<TidyQuestio
 
 export async function tidyOverview(userId: string, now = new Date()): Promise<TidyOverview> {
   const movedDone = { userId, source: TIDY_SOURCE, status: { in: ["DONE", "PARTIAL"] } };
-  const [settings, rows, items, movedLastDay] = await Promise.all([
+  const [state, rows, items, movedLastDay] = await Promise.all([
     tidySettings(userId),
     prisma.mailTidySender.findMany({
       where: { userId },
@@ -98,9 +100,10 @@ export async function tidyOverview(userId: string, now = new Date()): Promise<Ti
   const asks = (row: (typeof rows)[number]) =>
     row.choice === null && (row.readByUser || !isClearTopic(row.topic));
   // Off: nothing would be deleted, so there is nothing to ask.
-  const open = settings.promotions ? rows.filter(asks).slice(0, QUESTIONS_SHOWN) : [];
+  const open = state.promotions ? rows.filter(asks).slice(0, QUESTIONS_SHOWN) : [];
   return {
-    settings,
+    settings: { promotions: state.promotions, codes: state.codes },
+    stoppedAt: state.stoppedAt?.toISOString() ?? null,
     questions: await Promise.all(open.map((row) => question(userId, view(row)))),
     senders: rows
       .filter((row) => !asks(row))
@@ -174,6 +177,6 @@ export async function restoreTidied(
   });
   const settings = await tidySettings(userId);
   const stopped = restores >= RESTORES_THAT_STOP && (settings.promotions || settings.codes);
-  if (stopped) await setTidySettings(userId, { promotions: false, codes: false }, now);
+  if (stopped) await stopTidying(userId, now);
   return { kind: "restored", keptSender, stopped };
 }

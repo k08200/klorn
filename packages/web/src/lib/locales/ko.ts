@@ -4508,6 +4508,9 @@ const ko: Record<string, string> = {
   "mailTidy.restored": "받은편지함으로 되돌렸습니다.",
   "mailTidy.restored.kept": "되돌렸습니다. 이 발신자의 메일은 앞으로 남겨 둡니다.",
   "mailTidy.restored.stopped": "되돌렸습니다. 여러 통을 되돌려서 자동 삭제를 껐습니다.",
+  "mailTidy.stopped": "하루에 메일을 3통 이상 되돌리셔서 자동 삭제를 껐습니다.",
+  "mailTidy.stopped.settings": "설정 열기",
+  "mailTidy.stopped.again": "다시 쓰려면 아래 스위치를 켜세요.",
   "mailTidy.error": "처리하지 못했습니다. 다시 시도하세요.",
   "mailTidy.loadFailed": "자동 삭제 정보를 불러오지 못했습니다.",
 };

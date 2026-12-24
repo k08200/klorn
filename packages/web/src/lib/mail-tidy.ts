@@ -40,6 +40,7 @@ export interface TidyMoved {
 
 export interface TidyOverview {
   settings: TidySettings;
+  stoppedAt: string | null;
   questions: TidyQuestion[];
   senders: Array<TidySender & { action: SenderChoice }>;
   moved: TidyMoved[];

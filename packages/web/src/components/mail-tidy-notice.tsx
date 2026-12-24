@@ -14,6 +14,13 @@ import Button from "./ui/button";
 
 export const TIDY_SETTINGS_HREF = "/settings/lanes#auto-delete";
 
+const STOPPED_SHOWN_MS = 7 * 86_400_000;
+
+/** Home says that it stopped for a week; Settings says it until it is on again. */
+function stoppedLately(stoppedAt: string | null): boolean {
+  return stoppedAt !== null && Date.now() - Date.parse(stoppedAt) < STOPPED_SHOWN_MS;
+}
+
 export function TidyQuestionCard({
   question,
   busy,
@@ -73,13 +80,22 @@ export function MailTidyNotice({
   const { t, locale } = useT();
   const { data, busy, choose } = useMailTidy();
   const question = data?.questions[0];
+  const stopped = summary && stoppedLately(data?.stoppedAt ?? null);
   const moved = summary ? (data?.movedLastDay ?? 0) : 0;
-  if (!question && moved === 0) return null;
+  if (!question && !stopped && moved === 0) return null;
   return (
     <section
       aria-label={t("mailTidy.title")}
       className={`flex flex-col gap-3 rounded-card border border-hairline bg-surface-panel px-4 py-3 ${className}`}
     >
+      {stopped && (
+        <p className="text-role-body text-ink">
+          {t("mailTidy.stopped")}{" "}
+          <Link href={TIDY_SETTINGS_HREF} className="focus-ring rounded-chip font-medium underline">
+            {t("mailTidy.stopped.settings")}
+          </Link>
+        </p>
+      )}
       {moved > 0 && (
         <p className="flex flex-wrap items-center gap-x-2 text-role-body text-ink-2">
           {t(moved === 1 ? "mailTidy.summary.one" : "mailTidy.summary.many", {

@@ -132,7 +132,7 @@ describe("code mail", () => {
   });
 
   it.each([
-    ["Push mail", "attentionItem", { sourceId: "a", tier: "PUSH" }],
+    ["Push mail without facts", "attentionItem", { sourceId: "a", tier: "PUSH" }],
     ["Meeting mail", "attentionItem", { sourceId: "a", tier: "MEETING" }],
     ["mail with a file", "emailAttachment", { emailId: "a" }],
     ["mail from someone the user wrote to", "sentMessage", { to: "no-reply@acme.example" }],
@@ -146,6 +146,31 @@ describe("code mail", () => {
     db.emailMessage.findMany.mockResolvedValue([row("a", "Your security code: 123456")]);
     if (model === "attentionItem") judged([found]);
     else db[model].findMany.mockResolvedValue([found]);
+    expect(await tidyCodes("u1", SINCE, NOW)).toBe(0);
+  });
+
+  it("moves Push mail only when its facts say it is a code and nothing else", async () => {
+    const ids = ["code", "risky", "other", "none"];
+    db.emailMessage.findMany.mockResolvedValue(
+      ids.map((id) => row(id, "Your security code: 123456")),
+    );
+    judged(ids.map((sourceId) => ({ sourceId, tier: "PUSH" })));
+    const code = { kind: "code", actionRequired: false };
+    db.attentionFacts.findMany.mockResolvedValue([
+      facts("code", { transaction: code }),
+      facts("risky", { transaction: code, risk: ["account_change"] }),
+      facts("none", {}),
+    ]);
+    await tidyCodes("u1", SINCE, NOW);
+    expect(trashed()).toEqual(["code"]);
+  });
+
+  it("keeps Meeting mail even when its facts say it is a code", async () => {
+    db.emailMessage.findMany.mockResolvedValue([row("a", "Your security code: 123456")]);
+    judged([{ sourceId: "a", tier: "MEETING" }]);
+    db.attentionFacts.findMany.mockResolvedValue([
+      facts("a", { transaction: { kind: "code", actionRequired: false } }),
+    ]);
     expect(await tidyCodes("u1", SINCE, NOW)).toBe(0);
   });
 

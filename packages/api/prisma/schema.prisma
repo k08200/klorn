@@ -1630,6 +1630,8 @@ model AutomationConfig {
   /// When the user turned each switch on: mail that arrived before is never moved.
   autoTidyPromotionsAt   DateTime?
   autoTidyCodesAt        DateTime?
+  /// Three restores in a day turned both off; null once the user turns one on again.
+  autoTidyStoppedAt      DateTime?
   createdAt              DateTime  @default(now())
   updatedAt              DateTime  @updatedAt
 }

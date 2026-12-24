@@ -65,9 +65,10 @@ const REST: Record<string, unknown> = {
   },
 };
 
-function tidy(on = true) {
+function tidy(on = true, stopped = false) {
   const state = {
     settings: { promotions: true, codes: false },
+    stoppedAt: null as string | null,
     questions: [QUESTION] as unknown[],
     senders: [
       {
@@ -91,6 +92,12 @@ function tidy(on = true) {
     ],
     movedLastDay: 7,
   };
+  if (stopped) {
+    state.settings.promotions = false;
+    state.stoppedAt = new Date().toISOString();
+    state.questions = [];
+    state.movedLastDay = 0;
+  }
   const box = mailbox([listMail("e-1", "Hello")]);
   const handler: Handler = (call) => {
     if (call.path === "/api/auth/me") {
@@ -100,7 +107,10 @@ function tidy(on = true) {
     }
     if (call.method === "GET" && call.path in REST) return { body: REST[call.path] };
     if (!call.path.startsWith("/api/email/tidy")) return box.handler(call);
-    if (call.path.endsWith("/settings")) Object.assign(state.settings, call.body);
+    if (call.path.endsWith("/settings")) {
+      Object.assign(state.settings, call.body);
+      state.stoppedAt = null;
+    }
     if (call.path.includes("/senders/")) state.questions = [];
     if (call.path.endsWith("/restore")) {
       state.moved[0].restored = true;
@@ -191,3 +201,34 @@ for (const [size, viewport] of [
     await expect(page.getByText(/앞으로 남겨 둡니다/)).toBeVisible();
   });
 }
+
+test("first day on a 390px phone: Home's line leads to one-tap restore", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const api = await signIn(page, { flags: FLAGS_ON, lang: "ko", handler: tidy() });
+  await page.goto("/today");
+  await expect(page.getByText("최근 24시간 동안 메일 7통을 휴지통으로 옮겼습니다.")).toBeVisible();
+  await page.getByRole("link", { name: "확인하기" }).click();
+  const restore = page.locator("#auto-delete").getByRole("button", { name: /^되돌리기/ });
+  await restore.click();
+  await expect(page.locator("#auto-delete").getByText("되돌림")).toBeVisible();
+  expect(api.writes("/api/email/tidy/moved/b-1/restore")).toHaveLength(1);
+});
+
+test("stopped after three restores: Home and Settings say why, a tap turns it on", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const api = await signIn(page, { flags: FLAGS_ON, lang: "ko", handler: tidy(true, true) });
+  const why = "하루에 메일을 3통 이상 되돌리셔서 자동 삭제를 껐습니다.";
+  await page.goto("/today");
+  await expect(page.getByText(why)).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath("stopped-home.png") });
+  await page.getByRole("link", { name: "설정 열기" }).click();
+  const panel = page.locator("#auto-delete");
+  await expect(panel.getByText(why)).toBeVisible();
+  await panel.screenshot({ path: test.info().outputPath("stopped-settings.png") });
+  expect(api.writes("/api/email/tidy/settings")).toHaveLength(0);
+  await panel.getByRole("switch", { name: "광고와 서비스 소식" }).click();
+  await expect(panel.getByText(why)).toHaveCount(0);
+  expect(api.writes("/api/email/tidy/settings")[0]?.body).toEqual({ promotions: true });
+});

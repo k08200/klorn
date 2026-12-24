@@ -1,10 +1,11 @@
 /**
  * Auto-tidy for sign-in codes: 10 minutes after it arrived, a mail whose code
  * the strict matcher reads (mail/verification-code.ts) goes to Trash, read or
- * not. Anything else stays: a starred or answered mail, Push and Meeting mail, one
- * from a sender the user wrote to or raised, one with a file, one that also warns
- * about the account, and one whose facts name another transaction. Missing facts
- * do not keep it: the matcher alone proves the code.
+ * not. Anything else stays: a starred or answered mail, Meeting mail, one from a
+ * sender the user wrote to or raised, one with a file, one that also warns about
+ * the account, and one whose facts name another transaction. Missing facts do not
+ * keep it (the matcher alone proves the code), except in Push: there the facts must
+ * say it is a code and nothing else.
  */
 
 import { mailAutoTidyReach } from "../config.js";
@@ -23,9 +24,10 @@ const SUBJECT_WORDS = ["code", "password", "passcode", "otp", "인증", "일회�
 
 function protects(context: TidyContext): boolean {
   const { facts, tier } = context;
+  const plainCode = facts?.transaction?.kind === "code" && facts.risk.length === 0;
   return (
-    tier === "PUSH" ||
     tier === "MEETING" ||
+    (tier === "PUSH" && !plainCode) ||
     context.raisedSender ||
     context.wroteToSender ||
     context.repliedInThread ||

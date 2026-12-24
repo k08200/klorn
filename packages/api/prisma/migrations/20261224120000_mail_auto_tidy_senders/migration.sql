@@ -2,10 +2,11 @@
 --
 -- AutomationConfig.autoTidyPromotionsAt / autoTidyCodesAt: when the user turned
 -- each switch on. Mail that arrived before that is never moved.
+-- autoTidyStoppedAt: when repeated restores turned both off.
 -- MailTidySender: per user and sender, what the sender's bulk mail is about and
 -- the user's answer to "auto-delete this sender's mail?".
 --
--- EXPAND ONLY: two nullable columns and one new table. Safe to apply ahead of
+-- EXPAND ONLY: three nullable columns and one new table. Safe to apply ahead of
 -- the code: the previous release never reads or writes them.
 --
 -- RLS as every user-scoped table (docs/rls-rollout.md); fenced by the data-wipe
@@ -17,7 +18,8 @@ SET LOCAL lock_timeout = '5s';
 
 -- AlterTable
 ALTER TABLE "AutomationConfig" ADD COLUMN     "autoTidyCodesAt" TIMESTAMP(3),
-ADD COLUMN     "autoTidyPromotionsAt" TIMESTAMP(3);
+ADD COLUMN     "autoTidyPromotionsAt" TIMESTAMP(3),
+ADD COLUMN     "autoTidyStoppedAt" TIMESTAMP(3);
 
 -- CreateTable
 CREATE TABLE "MailTidySender" (

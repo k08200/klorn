@@ -161,10 +161,7 @@ describe("a record that came as a promotion stays", () => {
     "배송 출발 안내",
     "예약 확인 메일입니다",
     "무료체험 확정됨",
-    "비밀번호 변경 안내",
-    "개인정보 처리방침 변경",
     "Your receipt from Shop",
-    "Invoice 1042",
     "Your refund is on its way",
     "Payment received",
     "Your order has shipped",
@@ -174,7 +171,6 @@ describe("a record that came as a promotion stays", () => {
     "Here's your one-year warranty",
     "Your subscription was cancelled",
     "Please verify your account",
-    "Security alert for your account",
     "Your Acme Personal account is almost ready",
   ])("%s", (subject) => expect(kept({ subject })).toBe("record_subject"));
 
@@ -184,6 +180,63 @@ describe("a record that came as a promotion stays", () => {
     "Free delivery all weekend",
   ])("but a sale that only mentions one goes: %s", (subject) =>
     expect(outcome({ subject })).toBe("match"));
+});
+
+describe("what a service must tell its users stays, even under the ad label", () => {
+  const NOTICES = [
+    "요금제 가격 인상 안내",
+    "구독이 곧 만료됩니다",
+    "멤버십 갱신 예정 안내",
+    "무료체험이 내일 종료됩니다",
+    "이용약관 개정 안내",
+    "개인정보 처리방침 변경",
+    "회원 탈퇴 처리 안내",
+    "휴면 계정 전환 예정",
+    "계정이 일시 정지되었습니다",
+    "서비스 종료 안내",
+    "비밀번호 변경 안내",
+    "개인정보 유출 관련 공지",
+    "보안 점검 안내",
+    "12월 청구 금액",
+    "정기 결제 예정",
+    "We're changing our prices",
+    "Changes to your plan",
+    "Your subscription price is increasing",
+    "An update to our pricing",
+    "Your subscription renews on Friday",
+    "Your trial ends tomorrow",
+    "Your plan expires in 3 days",
+    "Invoice 1042",
+    "Payment due December 30",
+    "We've updated our Terms of Service",
+    "Updates to our privacy policy",
+    "Policy update",
+    "Your account will be closed",
+    "We suspended your account",
+    "We are discontinuing Photos",
+    "Reset your password",
+    "Notice of a data breach",
+    "Security alert for your account",
+    "Suspicious activity",
+    "New sign-in from Chrome",
+  ];
+  it.each(NOTICES)("%s", (subject) => {
+    expect(kept({ subject })).toBe("service_notice");
+    expect(kept({ subject: `(광고) ${subject}` })).toBe("service_notice");
+    expect(kept({ subject: `[광고] ${subject}` })).toBe("service_notice");
+  });
+
+  it.each([
+    "(광고) 겨울 세일 오늘 종료",
+    "가격 인하! 최대 70%",
+    "신상품 입고 소식",
+    "우리 동네 모임 소식",
+    "New: dark mode is here",
+    "Your coupon expires tonight",
+    "Prices so low they won't last",
+    "Plan your winter trip",
+    "Save big on home security cameras",
+  ])("but this is no notice: %s", (subject) => expect(outcome({ subject })).toBe("match"));
 });
 
 describe("what keeps a mail", () => {

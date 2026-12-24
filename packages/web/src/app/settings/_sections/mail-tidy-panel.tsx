@@ -163,6 +163,11 @@ export function MailTidyPanel() {
       {!tidy.failed && !data && <p className="text-role-body text-ink-2">{t("common.loading")}</p>}
       {data && (
         <>
+          {data.stoppedAt && (
+            <p role="status" className="text-role-body font-medium text-ink">
+              {t("mailTidy.stopped")} {t("mailTidy.stopped.again")}
+            </p>
+          )}
           <SwitchRow rule="promotions" settings={data.settings} tidy={tidy} />
           <SwitchRow rule="codes" settings={data.settings} tidy={tidy} />
           {data.questions.length > 0 && (

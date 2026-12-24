@@ -25,7 +25,11 @@ const db = vi.hoisted(() => ({
     })),
     update: vi.fn(async () => ({})),
   },
-  automationConfig: { findUnique: vi.fn(), upsert: vi.fn(async (_args: unknown) => ({})) },
+  automationConfig: {
+    findUnique: vi.fn(),
+    upsert: vi.fn(async (_args: unknown) => ({})),
+    updateMany: vi.fn(async (_args: unknown) => ({ count: 1 })),
+  },
   emailMessage: { count: vi.fn(async () => 3), findMany: vi.fn(async () => [{ subject: "Hi" }]) },
   mailTidySender: {
     findMany: vi.fn(async (): Promise<unknown[]> => []),
@@ -54,6 +58,7 @@ const SETTINGS_ON = {
   autoTidyPromotionsAt: new Date(0),
   autoTidyCodes: true,
   autoTidyCodesAt: new Date(0),
+  autoTidyStoppedAt: null,
 };
 const sender = (id: string, over: Record<string, unknown> = {}) => ({
   id,
@@ -82,6 +87,7 @@ beforeEach(() => {
   vi.stubEnv("MAIL_AUTO_TIDY_ENABLED", "true");
   db.automationConfig.findUnique.mockReset().mockResolvedValue(SETTINGS_ON);
   db.automationConfig.upsert.mockClear();
+  db.automationConfig.updateMany.mockClear();
   db.mailTidySender.findMany.mockReset().mockResolvedValue([]);
   db.mailTidySender.updateMany.mockReset().mockResolvedValue({ count: 1 });
   db.mailTidySender.upsert.mockClear();
@@ -142,12 +148,16 @@ describe("the switches", () => {
     db.automationConfig.findUnique.mockResolvedValue(null);
     const res = await call("PUT", "/settings", { promotions: true });
     expect(res.body.data).toEqual({ promotions: true, codes: false });
-    expect(saved()).toEqual({ autoTidyPromotions: true, autoTidyPromotionsAt: expect.any(Date) });
+    expect(saved()).toEqual({
+      autoTidyPromotions: true,
+      autoTidyPromotionsAt: expect.any(Date),
+      autoTidyStoppedAt: null,
+    });
   });
 
   it("saving on again does not move the start", async () => {
     await call("PUT", "/settings", { promotions: true });
-    expect(saved()).toEqual({ autoTidyPromotions: true });
+    expect(saved()).toEqual({ autoTidyPromotions: true, autoTidyStoppedAt: null });
   });
 
   it.each([[{}], [{ promotions: "yes please" }]])("refuses %j", async (body) => {
@@ -194,13 +204,44 @@ describe("restore", () => {
     expect(db.mailTidySender.upsert).not.toHaveBeenCalled();
   });
 
-  it("the third in 24 hours turns both switches off", async () => {
-    db.mailActionItem.findFirst.mockResolvedValue(item("promotion"));
+  it.each([
+    "promotion",
+    "code",
+  ])("the third in 24 hours turns both switches off and says when: %s", async (reason) => {
+    db.mailActionItem.findFirst.mockResolvedValue(item(reason));
     db.mailActionBatch.count.mockResolvedValue(3);
     expect((await call("POST", "/moved/b1/restore")).body.data.stopped).toBe(true);
-    expect(db.automationConfig.upsert).toHaveBeenCalledWith(
-      expect.objectContaining({ update: { autoTidyPromotions: false, autoTidyCodes: false } }),
+    expect(db.automationConfig.updateMany).toHaveBeenCalledWith({
+      where: { userId: "u1" },
+      data: {
+        autoTidyPromotions: false,
+        autoTidyCodes: false,
+        autoTidyStoppedAt: expect.any(Date),
+      },
+    });
+    // Every restore counts, whatever it was: the count names no reason.
+    expect(db.mailActionBatch.count).toHaveBeenCalledWith({
+      where: { userId: "u1", source: "AUTOMATION", undoneAt: { gte: expect.any(Date) } },
+    });
+  });
+
+  it("the overview says that it stopped; only turning a switch on clears it", async () => {
+    const stoppedAt = new Date("2026-12-24T10:00:00Z");
+    db.automationConfig.findUnique.mockResolvedValue({
+      ...SETTINGS_ON,
+      autoTidyPromotions: false,
+      autoTidyCodes: false,
+      autoTidyStoppedAt: stoppedAt,
+    });
+    expect((await call("GET")).body.data).toMatchObject({
+      settings: { promotions: false, codes: false },
+      stoppedAt: stoppedAt.toISOString(),
+    });
+    await call("PUT", "/settings", { codes: false });
+    const [off] = db.automationConfig.upsert.mock.calls.map(
+      ([args]) => (args as { update: object }).update,
     );
+    expect(off).not.toHaveProperty("autoTidyStoppedAt");
   });
 
   it.each([

@@ -442,3 +442,38 @@ describe("what the user did keeps the sender's mail", () => {
     expect(trashed()).toEqual(["a"]);
   });
 });
+
+describe("what the logs say", () => {
+  it("no address, name or subject, whichever step fails", async () => {
+    const said: unknown[] = [];
+    const spies = (["log", "warn", "error", "info"] as const).map((level) =>
+      vi.spyOn(console, level).mockImplementation((...args) => void said.push(args)),
+    );
+    try {
+      const secret = "deals@leak.example Leaky Shop: Secret subject";
+      arm([row("m1", { from: "Leaky Shop <deals@leak.example>", subject: "Secret subject" })]);
+      createCompletion.mockRejectedValueOnce(new Error(secret));
+      await tidyPromotions("u1", SINCE, NOW);
+      db.mailTidySender.findMany.mockResolvedValue([sender("leak")]);
+      executeMailAction.mockRejectedValueOnce(new Error(secret));
+      await tidyPromotions("u1", SINCE, NOW);
+      vi.stubEnv("MAIL_AUTO_TIDY_ENABLED", "true");
+      db.automationConfig.findMany.mockResolvedValue([
+        { userId: "u1", autoTidyPromotionsAt: SINCE },
+      ]);
+      db.emailMessage.findMany.mockRejectedValueOnce(new Error(secret));
+      await sweepPromotions(NOW);
+      await sweepPromotions(NOW);
+    } finally {
+      for (const spy of spies) spy.mockRestore();
+    }
+    const reported = captureError.mock.calls.map(([err, context]) => [
+      (err as Error).message,
+      (err as Error).stack,
+      (err as { cause?: unknown }).cause,
+      context,
+    ]);
+    expect(reported.length).toBeGreaterThanOrEqual(3);
+    expect(JSON.stringify([said, reported])).not.toMatch(/leak|secret/i);
+  });
+});

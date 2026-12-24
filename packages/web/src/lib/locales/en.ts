@@ -4514,6 +4514,10 @@ const en: Record<string, string> = {
   "mailTidy.restored": "Restored to your inbox.",
   "mailTidy.restored.kept": "Restored. Mail from this sender will stay from now on.",
   "mailTidy.restored.stopped": "Restored. You restored several mails, so auto-delete is now off.",
+  "mailTidy.stopped":
+    "Auto-delete turned itself off because you restored 3 or more mails in a day.",
+  "mailTidy.stopped.settings": "Open settings",
+  "mailTidy.stopped.again": "To use it again, turn a switch on below.",
   "mailTidy.error": "That didn't work. Try again.",
   "mailTidy.loadFailed": "Couldn't load auto-delete.",
 };
