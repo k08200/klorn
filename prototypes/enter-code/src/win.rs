@@ -333,3 +333,123 @@ pub fn native_window(kind: &str, name: &str) {
         }
     }
 }
+
+// ---- a real toast -------------------------------------------------------------
+
+pub fn allow_foreground(pid: u32) -> bool {
+    unsafe { AllowSetForegroundWindow(pid).is_ok() }
+}
+
+pub fn show_toast() -> windows::core::Result<()> {
+    use windows::Data::Xml::Dom::XmlDocument;
+    use windows::UI::Notifications::{ToastNotification, ToastNotificationManager};
+    let doc = XmlDocument::new()?;
+    doc.LoadXml(&HSTRING::from(
+        "<toast activationType=\"protocol\" launch=\"klornproto://open\"><visual><binding template=\"ToastGeneric\"><text>Prototype</text><text>Made-up code</text></binding></visual><actions><action content=\"Enter code\" activationType=\"protocol\" arguments=\"klornproto://enter\"/></actions></toast>",
+    ))?;
+    let toast = ToastNotification::CreateToastNotification(&doc)?;
+    let id = "{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe";
+    ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(id))?.Show(&toast)
+}
+
+/// The middle of a button with this name, anywhere on the desktop.
+pub fn button(name: &str, ms: u64) -> Option<(i32, i32)> {
+    let until = Instant::now() + Duration::from_millis(ms);
+    while Instant::now() < until {
+        let found = unsafe {
+            (|| -> windows::core::Result<(i32, i32)> {
+                let ui: IUIAutomation = CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER)?;
+                let walker = ui.ControlViewWalker()?;
+                let mut top = walker.GetFirstChildElement(&ui.GetRootElement()?)?;
+                loop {
+                    // Only the shell's own surfaces, not whole browser pages.
+                    let class = top.CurrentClassName()?.to_string();
+                    if class.contains("CoreWindow") || class.contains("ControlCenter") || class.contains("Xaml") {
+                        let all = top.FindAll(TreeScope_Descendants, &ui.CreateTrueCondition()?)?;
+                        for n in 0..all.Length()? {
+                            let el = all.GetElement(n)?;
+                            if el.CurrentName()?.to_string() == name {
+                                let r = el.CurrentBoundingRectangle()?;
+                                if r.right > r.left {
+                                    return Ok(((r.left + r.right) / 2, (r.top + r.bottom) / 2));
+                                }
+                            }
+                        }
+                    }
+                    top = walker.GetNextSiblingElement(&top)?;
+                }
+            })()
+        };
+        if let Ok(at) = found {
+            return Some(at);
+        }
+        std::thread::sleep(Duration::from_millis(200));
+    }
+    None
+}
+
+pub fn click(x: i32, y: i32) {
+    unsafe {
+        let _ = SetCursorPos(x, y);
+        std::thread::sleep(Duration::from_millis(200));
+        let mouse = |flags| INPUT {
+            r#type: INPUT_MOUSE,
+            Anonymous: INPUT_0 {
+                mi: MOUSEINPUT { dx: 0, dy: 0, mouseData: 0, dwFlags: flags, time: 0, dwExtraInfo: 0 },
+            },
+        };
+        send(&[mouse(MOUSEEVENTF_LEFTDOWN)]);
+        std::thread::sleep(Duration::from_millis(60));
+        send(&[mouse(MOUSEEVENTF_LEFTUP)]);
+    }
+}
+
+/// Win+N, the notification list.
+pub fn open_list() {
+    let up = KEYEVENTF_KEYUP | KEYEVENTF_EXTENDEDKEY;
+    send(&[
+        key(0x5B, 0x5B, KEYEVENTF_EXTENDEDKEY),
+        key(0x4E, 0x31, KEYBD_EVENT_FLAGS(0)),
+        key(0x4E, 0x31, KEYEVENTF_KEYUP),
+        key(0x5B, 0x5B, up),
+    ]);
+}
+
+fn class(hwnd: HWND) -> String {
+    let mut buf = [0u16; 128];
+    let n = unsafe { GetClassNameW(hwnd, &mut buf) };
+    String::from_utf16_lossy(&buf[..n.max(0) as usize])
+}
+
+/// Every change of the window in front, by class name.
+pub fn watch_foreground(ms: u64) -> std::thread::JoinHandle<String> {
+    std::thread::spawn(move || {
+        let start = Instant::now();
+        let mut last = -1;
+        let mut trail = Vec::new();
+        while start.elapsed() < Duration::from_millis(ms) {
+            let now = foreground();
+            if now != last {
+                trail.push(format!("{}ms {}", start.elapsed().as_millis(), class(h(now))));
+                last = now;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        trail.join(" > ")
+    })
+}
+
+pub fn windows_seen() -> String {
+    unsafe extern "system" fn each(hwnd: HWND, l: LPARAM) -> BOOL {
+        let list = &mut *(l.0 as *mut Vec<String>);
+        if IsWindowVisible(hwnd).as_bool() {
+            list.push(format!("{}:{}", class(hwnd), title(hwnd.0 as isize)));
+        }
+        BOOL(1)
+    }
+    let mut list: Vec<String> = Vec::new();
+    unsafe {
+        let _ = EnumWindows(Some(each), LPARAM(&mut list as *mut Vec<String> as isize));
+    }
+    list.join(", ")
+}

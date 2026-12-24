@@ -1,6 +1,8 @@
 //! Throwaway prototype for "Enter" on a sign-in code notification. It answers
 //! which Windows calls work; none of this is product code. Made-up digits only.
 
+#![windows_subsystem = "windows"]
+
 mod win;
 
 use std::io::{Read, Write};
@@ -115,6 +117,7 @@ fn front(hwnd: isize) -> bool {
     foreground() == hwnd
 }
 
+#[allow(dead_code)]
 fn typing(b: &Browser) {
     for page in ["text", "password", "number", "tel", "box-input", "box-key", "box-keycode", "iframe"] {
         for how in [How::Unicode, How::Key] {
@@ -141,38 +144,37 @@ fn typing(b: &Browser) {
     }
 }
 
+/// The way each keyboard gets its digits: real keys, but plain text where an
+/// IME would turn a digit key into something else.
+fn best(lang: &str) -> How {
+    if matches!(lang, "Japanese" | "Chinese") { How::Unicode } else { How::Key }
+}
+
 fn layouts(b: &Browser) {
-    // Layout id, name, and whether it has an IME to switch on and compose with.
-    for (id, lang, ime) in [
-        ("0000040C", "French", false),
-        ("00000407", "German", false),
-        ("00000412", "Korean", true),
-        ("00000804", "Chinese", true),
-        ("00000411", "Japanese", true),
-    ] {
-        for how in [How::Unicode, How::Key] {
+    for (id, lang) in [("00000412", "Korean"), ("00000804", "Chinese"), ("00000411", "Japanese")] {
+        for page in ["text", "password", "box-input", "box-key", "box-keycode"] {
             for mid_word in [false, true] {
-                if mid_word && !ime {
+                // A box that takes one digit holds no half-written word.
+                if mid_word && page != "text" {
                     continue;
                 }
-                let name = format!("{}/{lang}{}/{how:?}", b.name, if mid_word { " mid-word" } else { "" });
-                let Some(w) = open(b, "text") else {
+                let how = best(lang);
+                let name = format!("{}/{lang}{}/{page}/{how:?}", b.name, if mid_word { " mid-word" } else { "" });
+                let Some(w) = open(b, page) else {
                     report(&name, false, "page did not open");
                     continue;
                 };
                 front(w);
                 let layout = use_layout(w, id);
                 sleep(400);
-                if lang == "Korean" {
-                    tap(0x15); // VK_HANGUL
-                } else if lang == "Japanese" {
-                    tap(0x16); // VK_IME_ON
+                match lang {
+                    "Korean" => tap(0x15),   // VK_HANGUL
+                    "Japanese" => tap(0x16), // VK_IME_ON
+                    _ => {}
                 }
                 sleep(200);
                 if mid_word {
-                    // r, k is one Hangul syllable; n, i is a pinyin start.
-                    let word = if lang == "Korean" { [b'R', b'K'] } else { [b'N', b'I'] };
-                    for k in word {
+                    for k in if lang == "Korean" { [b'R', b'K'] } else { [b'N', b'I'] } {
                         tap(k as u16);
                         sleep(80);
                     }
@@ -195,6 +197,83 @@ fn layouts(b: &Browser) {
     }
 }
 
+fn signal_file() -> std::path::PathBuf {
+    std::env::temp_dir().join("kproto-signal.txt")
+}
+
+/// What Windows starts for the toast's button: hand over the right to set the
+/// foreground, as the single-instance plugin does, and tell the running copy.
+fn launched(uri: &str) {
+    let running = find_window("KPROTO|klorn|").map(pid_of).unwrap_or(0);
+    let main = std::fs::read_to_string(std::env::temp_dir().join("kproto-main.txt"))
+        .ok()
+        .and_then(|p| p.parse().ok())
+        .unwrap_or(running);
+    let handed = allow_foreground(main);
+    let _ = std::fs::write(signal_file(), format!("{uri} handed={handed}"));
+}
+
+/// A real toast, its button clicked with the mouse, on screen and from the
+/// notification list; then the browser gets the focus back and the digits.
+fn toast(b: &Browser) {
+    let _ = std::fs::write(std::env::temp_dir().join("kproto-main.txt"), std::process::id().to_string());
+    let exe = std::env::current_exe().unwrap();
+    let key = r"HKCU\Software\Classes\klornproto";
+    let reg = |args: &[&str]| Command::new("reg").arg("add").args(args).arg("/f").output();
+    let _ = reg(&[key, "/ve", "/d", "URL:klornproto"]);
+    let _ = reg(&[key, "/v", "URL Protocol", "/d", ""]);
+    let _ = reg(&[&format!(r"{key}\shell\open\command"), "/ve", "/d", &format!("\"{}\" \"%1\"", exe.display())]);
+    for from_list in [false, true] {
+        let name = format!("{}/toast {}", b.name, if from_list { "from the list" } else { "on screen" });
+        let _ = std::fs::remove_file(signal_file());
+        let Some(w) = open(b, "box-keycode") else {
+            report(&name, false, "page did not open");
+            continue;
+        };
+        front(w);
+        field(3000);
+        if let Err(e) = show_toast() {
+            report(&name, false, &format!("toast not posted: {e}"));
+            close(w);
+            continue;
+        }
+        if from_list {
+            sleep(9000);
+            open_list();
+            sleep(1500);
+        }
+        let Some((x, y)) = button("Enter code", 8000) else {
+            report(&name, false, &format!("no toast button found; windows: {}", windows_seen()));
+            close(w);
+            continue;
+        };
+        sleep(500);
+        let watch = watch_foreground(4000);
+        click(x, y);
+        let until = Instant::now() + Duration::from_secs(6);
+        while Instant::now() < until && !signal_file().exists() {
+            sleep(10);
+        }
+        sleep(20);
+        let said = std::fs::read_to_string(signal_file()).unwrap_or_else(|_| "no launch".into());
+        let before = foreground() == w;
+        // Plain call only: what the product may do.
+        let given = before || set_foreground(w);
+        let seen = field(2000);
+        let out = type_digits(w, CODE, How::Key, 30);
+        sleep(500);
+        let got = value(w);
+        let trail = watch.join().unwrap_or_default();
+        report(
+            &name,
+            got == CODE,
+            &format!("{said}; browser still in front={before}, given back={given} typed={out:?} got={got} field={seen:?} front was: {trail}"),
+        );
+        close(w);
+        sleep(500);
+    }
+}
+
 fn focus_stolen(b: &Browser) {
     for how in [How::Unicode, How::Key] {
         let name = format!("{}/focus stolen/{how:?}", b.name);
@@ -205,6 +284,7 @@ fn focus_stolen(b: &Browser) {
             continue;
         };
         front(w);
+        field(3000);
         let t = std::thread::spawn(move || {
             sleep(350);
             force_foreground(tw);
@@ -221,6 +301,7 @@ fn focus_stolen(b: &Browser) {
     }
 }
 
+#[allow(dead_code)]
 fn native_app() {
     for kind in ["text", "password", "number"] {
         for how in [How::Unicode, How::Key] {
@@ -248,11 +329,11 @@ fn elevated() {
     front(w);
     let out = std::env::temp_dir().join("kproto-basic.txt");
     let _ = std::fs::remove_file(&out);
-    let exe = std::env::current_exe().unwrap();
-    let _ = Command::new("runas")
-        .arg("/trustlevel:0x20000")
-        .arg(format!("{} basic {w} {}", exe.display(), out.display()))
-        .status();
+    // A program file labelled medium starts at medium, as Klorn does.
+    let exe = std::env::temp_dir().join("kproto-medium.exe");
+    std::fs::copy(std::env::current_exe().unwrap(), &exe).unwrap();
+    let _ = Command::new("icacls").arg(&exe).args(["/setintegritylevel", "M"]).output();
+    let _ = Command::new(&exe).args(["basic", &w.to_string(), &out.display().to_string()]).status();
     let until = Instant::now() + Duration::from_secs(10);
     let mut said = String::new();
     while Instant::now() < until && said.is_empty() {
@@ -279,6 +360,7 @@ fn main() {
     let args: Vec<String> = std::env::args().collect();
     match args.get(1).map(String::as_str) {
         Some("native") => return native_window(&args[2], &args[3]),
+        Some(uri) if uri.starts_with("klornproto:") => return launched(uri),
         Some("basic") => return basic(args[2].parse().unwrap(), &args[3]),
         _ => {}
     }
@@ -287,16 +369,13 @@ fn main() {
     note("integrity", &format!("{:x?}", integrity(std::process::id())));
     let (mut klorn, kw) = native("text", "klorn");
     note("own window to front, plain call", &set_foreground(kw).to_string());
-    native_app();
     elevated();
     let list = browsers();
     for b in &list {
         front(kw);
-        typing(b);
         focus_stolen(b);
-    }
-    if let Some(b) = list.first() {
         layouts(b);
+        toast(b);
     }
     let _ = klorn.kill();
 }
