@@ -32,6 +32,9 @@ export interface MailMockState {
   snoozed: Map<string, string>;
   pins: Array<{ emailId: string; tier: string }>;
   read: Set<string>;
+  starred: Set<string>;
+  /** Mail that left the inbox, and how (PATCH star / POST archive / DELETE). */
+  moved: Map<string, "archive" | "trash">;
   unsubscribed: Set<string>;
   /** `from` = the linked inbox id a new mail was sent from (absent = primary). */
   sent: Array<{
@@ -65,6 +68,8 @@ export function createMailMockState(): MailMockState {
     snoozed: new Map(),
     pins: [],
     read: new Set(),
+    starred: new Set(),
+    moved: new Map(),
     unsubscribed: new Set(),
     sent: [],
     aiDrafts: [],
@@ -172,6 +177,7 @@ export function mockMailRoute(ctx: MailMockContext): Response | null {
     const page = Math.max(1, Number(searchParams.get("page") ?? "1") || 1);
     const hideHandled = ["1", "true"].includes(searchParams.get("hideHandled") ?? "");
     const filtered = rows.filter((row) => {
+      if (state.moved.has(row.id)) return false;
       if (hideHandled && handled(row)) return false;
       if (tier && tier !== "ALL") {
         const lane = tierOf(row) ?? "QUEUE";
@@ -191,6 +197,7 @@ export function mockMailRoute(ctx: MailMockContext): Response | null {
         ...listItem(now, row),
         tier: tierOf(row),
         ...(state.read.has(row.id) ? { isRead: true } : {}),
+        isStarred: state.starred.has(row.id),
       })),
       source: "gmail",
       total: filtered.length,
@@ -385,6 +392,7 @@ export function mockMailRoute(ctx: MailMockContext): Response | null {
       return json(200, {
         ...detail,
         isRead: detail.isRead || state.read.has(row.id),
+        isStarred: state.starred.has(row.id),
         tier: tierOf(row),
       });
     }
@@ -439,6 +447,19 @@ export function mockMailRoute(ctx: MailMockContext): Response | null {
     if (rest === "read" && method === "PATCH") {
       if (bodyOf(init).isRead === false) state.read.delete(row.id);
       else state.read.add(row.id);
+      return json(200, { success: true });
+    }
+    if (rest === "star" && method === "PATCH") {
+      if (scenario === "mailboxRefused") return json(502, { error: "The mailbox refused it." });
+      if (bodyOf(init).isStarred === false) state.starred.delete(row.id);
+      else state.starred.add(row.id);
+      return json(200, { success: true });
+    }
+    if ((rest === "archive" && method === "POST") || (rest === "" && method === "DELETE")) {
+      if (scenario === "mailboxRefused") {
+        return json(501, { error: "This account can't do that yet." });
+      }
+      state.moved.set(row.id, method === "DELETE" ? "trash" : "archive");
       return json(200, { success: true });
     }
     if (rest === "reader-context" && method === "GET") {

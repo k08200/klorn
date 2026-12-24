@@ -1,10 +1,13 @@
 "use client";
 
-import { type ChangeEvent, useEffect, useId, useRef, useState } from "react";
-import { API_BASE, getStoredAuthToken } from "../lib/api";
+import type { InboxesResponse } from "@klorn/contract";
+import { useQuery } from "@tanstack/react-query";
+import { type ChangeEvent, useEffect, useId, useMemo, useRef, useState } from "react";
+import { API_BASE, apiFetch, getStoredAuthToken } from "../lib/api";
 import { isEntitlementResponse } from "../lib/entitlement";
 import { useT } from "../lib/i18n";
 import { isPlainEscape } from "../lib/modal-stack";
+import { queryKeys } from "../lib/query-keys";
 import { captureClientError } from "../lib/sentry";
 import { useConfirm } from "./confirm-dialog";
 import {
@@ -14,6 +17,8 @@ import {
   markComposeDraftSending,
   openComposeDraft,
 } from "./mail/compose-draft-store";
+import { FromPicker } from "./mail/from-picker";
+import { accountChips, dialogFrom, fromOptions } from "./mail/mail-v3-model";
 import { ProFeatureNotice } from "./pro-feature-notice";
 import { useToast } from "./toast";
 import ErrorAlert from "./ui/error-alert";
@@ -23,10 +28,13 @@ import { OverlayPortal } from "./ui/overlay-portal";
 // user gets an instant client-side warning instead of a round-trip rejection.
 const MAX_ATTACHMENTS = 10;
 const MAX_TOTAL_BYTES = 25 * 1024 * 1024;
+const INBOXES_STALE_MS = 5 * 60 * 1000;
 
 interface ComposeModalProps {
   open: boolean;
   onClose: () => void;
+  /** The account the list is scoped to ("all", "primary" or a linked id): the default From. */
+  facet: string;
 }
 
 function formatBytes(bytes: number): string {
@@ -38,17 +46,27 @@ function formatBytes(bytes: number): string {
 const fieldClass =
   "w-full rounded-control border border-line bg-surface-panel/80 px-3 py-2 pointer-coarse:min-h-11 text-role-body text-ink outline-none transition duration-150 ease-out placeholder:text-ink-dim focus:border-accent/50 focus:bg-surface-panel focus:ring-2 focus:ring-accent/15 disabled:opacity-60";
 
-export function ComposeModal({ open, onClose }: ComposeModalProps) {
+export function ComposeModal({ open, onClose, facet }: ComposeModalProps) {
   if (!open) return null;
-  return <ComposeDialog onClose={onClose} />;
+  return <ComposeDialog onClose={onClose} facet={facet} />;
 }
 
-function ComposeDialog({ onClose }: Pick<ComposeModalProps, "onClose">) {
+function ComposeDialog({ onClose, facet }: Pick<ComposeModalProps, "onClose" | "facet">) {
   const { toast } = useToast();
   const { t } = useT();
   const { confirm } = useConfirm();
   const [{ id: draftId, draft: initial }] = useState(openComposeDraft);
-  const { from } = initial;
+  const inboxes = useQuery({
+    queryKey: queryKeys.email.inboxes(),
+    queryFn: () => apiFetch<InboxesResponse>("/api/email/inboxes"),
+    staleTime: INBOXES_STALE_MS,
+  });
+  const options = useMemo(
+    () => fromOptions(accountChips(inboxes.data?.inboxes ?? [])),
+    [inboxes.data],
+  );
+  const [picked, setPicked] = useState(initial.from);
+  const from = dialogFrom(options, { picked, facet });
   const [to, setTo] = useState(initial.to);
   const [subject, setSubject] = useState(initial.subject);
   const [body, setBody] = useState(initial.body);
@@ -176,24 +194,39 @@ function ComposeDialog({ onClose }: Pick<ComposeModalProps, "onClose">) {
     setFiles((prev) => prev.filter((_, i) => i !== index));
   };
 
+  // With one account there is nothing to choose, and the server says what is wrong.
+  const choosesFrom = options.length > 1;
+  const fromOption = options.find((option) => option.value === from);
+  const fromUsable = !choosesFrom || (fromOption !== undefined && !fromOption.disabled);
   const canSend =
     to.trim().length > 0 &&
     subject.trim().length > 0 &&
     body.trim().length > 0 &&
     !overSize &&
     !tooMany &&
+    fromUsable &&
     !sending;
 
   const send = async () => {
     if (!canSend) return;
     const confirmed = await confirm({
-      title: "Send this email?",
-      message:
-        `To: ${to.trim()}\nSubject: ${subject.trim()}` +
-        (files.length > 0
-          ? `\nAttachments: ${files.length} file(s), ${formatBytes(totalBytes)}`
-          : ""),
-      confirmLabel: "Send",
+      title: t("chat.action.send.title"),
+      message: [
+        ...(choosesFrom && fromOption
+          ? [`${t("mailV3.from.label")}: ${fromOption.email ?? fromOption.label}`]
+          : []),
+        `${t("chat.action.send.to")}: ${to.trim()}`,
+        `${t("chat.action.send.subject")}: ${subject.trim()}`,
+        ...(files.length > 0
+          ? [
+              t("compose.confirm.attachments", {
+                count: String(files.length),
+                size: formatBytes(totalBytes),
+              }),
+            ]
+          : []),
+      ].join("\n"),
+      confirmLabel: t("chat.action.send.approve"),
     });
     if (!confirmed) return;
 
@@ -212,6 +245,7 @@ function ComposeDialog({ onClose }: Pick<ComposeModalProps, "onClose">) {
       form.append("to", to.trim());
       form.append("subject", subject.trim());
       form.append("body", body);
+      if (from) form.append("linkedInboxAccountId", from);
       for (const file of files) form.append("files", file);
 
       // Raw fetch (not apiFetch): apiFetch forces Content-Type: application/json,
@@ -290,6 +324,14 @@ function ComposeDialog({ onClose }: Pick<ComposeModalProps, "onClose">) {
           </div>
 
           <div className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
+            {choosesFrom && (
+              <FromPicker options={options} value={from} onChange={setPicked} disabled={sending} />
+            )}
+            {!fromUsable && (
+              <p className="m-0 text-role-caption text-state-danger-ink">
+                {t("mailV3.from.reconnect")}
+              </p>
+            )}
             <div>
               <label htmlFor="compose-to" className="sr-only">
                 {t("compose.recipient")}
