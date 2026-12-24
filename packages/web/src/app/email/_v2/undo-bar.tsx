@@ -6,9 +6,14 @@
  * rows; it clears the bottom tab bar on a phone. Without `onUndo` / `onDismiss`
  * it is a progress notice (a clean-up running in the background, PR3): no
  * button that would do nothing.
+ *
+ * Drawn at the end of <body>, above the cards that share its place at the
+ * bottom (notifications z-90, install / update z-100) and below the compose
+ * window (z-105): inside the shell's <main> those cards hide the Undo button.
  */
 
 import Button from "../../../components/ui/button";
+import { OverlayPortal } from "../../../components/ui/overlay-portal";
 import { useT } from "../../../lib/i18n";
 
 interface UndoBarProps {
@@ -27,48 +32,50 @@ export function UndoBar(props: UndoBarProps) {
   const { title, detail, undoLabel, busy, onUndo, onDismiss, raised = false } = props;
   const { t } = useT();
   return (
-    <div
-      className={`pointer-events-none fixed inset-x-0 z-40 flex justify-center px-4 max-rail:pr-20 rail:bottom-6 ${
-        raised
-          ? "bottom-[calc(158px+env(safe-area-inset-bottom))]"
-          : "bottom-[calc(74px+env(safe-area-inset-bottom))]"
-      }`}
-    >
+    <OverlayPortal>
       <div
-        role="status"
-        className="pointer-events-auto flex w-full max-w-md items-center gap-2 rounded-control border border-line bg-surface-elevated py-1 pl-4 pr-1 shadow-menu"
+        className={`pointer-events-none fixed inset-x-0 z-[102] flex justify-center px-4 max-rail:pr-20 rail:bottom-6 ${
+          raised
+            ? "bottom-[calc(158px+env(safe-area-inset-bottom))]"
+            : "bottom-[calc(74px+env(safe-area-inset-bottom))]"
+        }`}
       >
-        <p className="min-w-0 flex-1 truncate text-role-body text-ink">
-          <span className="font-medium">{title}</span>
-          {detail && <span className="text-ink-muted"> · {detail}</span>}
-        </p>
-        {onUndo && undoLabel && (
-          <Button variant="ghost" size="sm" onClick={onUndo} loading={busy} className="shrink-0">
-            {undoLabel}
-          </Button>
-        )}
-        {onDismiss && (
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={t("mailV2.dismiss")}
-            onClick={onDismiss}
-            className="shrink-0"
-          >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 16 16"
-              className="size-4"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
+        <div
+          role="status"
+          className="pointer-events-auto flex w-full max-w-md items-center gap-2 rounded-control border border-line bg-surface-elevated py-1 pl-4 pr-1 shadow-menu"
+        >
+          <p className="min-w-0 flex-1 truncate text-role-body text-ink">
+            <span className="font-medium">{title}</span>
+            {detail && <span className="text-ink-muted"> · {detail}</span>}
+          </p>
+          {onUndo && undoLabel && (
+            <Button variant="ghost" size="sm" onClick={onUndo} loading={busy} className="shrink-0">
+              {undoLabel}
+            </Button>
+          )}
+          {onDismiss && (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={t("mailV2.dismiss")}
+              onClick={onDismiss}
+              className="shrink-0"
             >
-              <path d="m4 4 8 8M12 4l-8 8" />
-            </svg>
-          </Button>
-        )}
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 16 16"
+                className="size-4"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+              >
+                <path d="m4 4 8 8M12 4l-8 8" />
+              </svg>
+            </Button>
+          )}
+        </div>
       </div>
-    </div>
+    </OverlayPortal>
   );
 }

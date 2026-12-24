@@ -127,6 +127,7 @@ export function RulesSection() {
           onChange={(e) => setText(e.target.value)}
           maxLength={RULE_TEXT_MAX}
           rows={2}
+          aria-label={t("settings.section.rules")}
           placeholder={t("settings.rules.placeholder")}
           className={FIELD}
         />
