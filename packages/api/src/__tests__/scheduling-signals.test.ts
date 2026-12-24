@@ -428,3 +428,220 @@ describe("schedulingSignalsV2 and the tier rule", () => {
     expect(tierFromFeaturesV2({ ...calm, confidence: 0.3 }, signals).tier).toBe("QUEUE");
   });
 });
+
+describe("second review: transactional mail with a date is not a meeting", () => {
+  const sys = (address: string, subject: string, body: string, extra: object = {}) =>
+    mail(subject, body, { from: address, ...extra });
+  // The reviewer's probes.
+  const probes: Array<[string, ReturnType<typeof mail>]> = [
+    [
+      "a cancelled flight",
+      sys(
+        "Air <no-reply@air.example>",
+        "Cancelled: flight KE123 on Dec 28",
+        "Your flight KE123 on Dec 28 at 09:40 was cancelled. Rebook in the app.",
+      ),
+    ],
+    [
+      "a concert listing",
+      sys(
+        "Venue <hello@venue.example>",
+        "New event: Winter Jazz Night, Dec 28",
+        "Doors 19:00. Limited seats.",
+      ),
+    ],
+    [
+      "a Korean store opening",
+      sys(
+        "달빛마켓 <event@dalbitmarket.example>",
+        "초대: 12월 31일 연말 감사제 오픈",
+        "12월 31일 오전 10시 오픈합니다.",
+      ),
+    ],
+    [
+      "an invoice that mentions an appointment",
+      sys(
+        "Clinic <billing@clinic.example>",
+        "Your visit summary",
+        "Invoice #20331 for your appointment on Dec 12 has been changed. The new total is $80.",
+      ),
+    ],
+    [
+      "a Korean package price change",
+      sys(
+        "여행사 <no-reply@tour.example>",
+        "예약하신 상품 안내",
+        "예약하신 상품의 가격이 변경되었습니다. 12월 30일 출발 상품이며 차액은 자동 환불됩니다.",
+      ),
+    ],
+  ];
+  // Twenty more, written before the fix.
+  const more: Array<[string, ReturnType<typeof mail>]> = [
+    [
+      "a rebooked flight",
+      sys(
+        "Air <no-reply@air.example>",
+        "Rescheduled: flight OZ102, Jan 3 14:20",
+        "New departure 14:20.",
+      ),
+    ],
+    [
+      "a train ticket",
+      sys(
+        "Rail <no-reply@rail.example>",
+        "Cancelled: KTX 105 on 12/29 08:00",
+        "Your seat was released.",
+      ),
+    ],
+    [
+      "a hotel booking changed by the hotel's price",
+      sys(
+        "Stay <reservations@stay.example>",
+        "Your reservation",
+        "The rate for your reservation on Dec 20 has been changed to $140 per night.",
+      ),
+    ],
+    [
+      "a hotel booking confirmed",
+      sys(
+        "Stay <reservations@stay.example>",
+        "Reservation confirmed",
+        "Your reservation for Dec 20 15:00 check-in is confirmed.",
+      ),
+    ],
+    [
+      "a courier pickup window",
+      sys(
+        "Courier <no-reply@courier.example>",
+        "New time proposed: pickup Dec 27 10:00",
+        "Reply to choose another window.",
+      ),
+    ],
+    [
+      "a delivery rescheduled",
+      sys(
+        "Courier <no-reply@courier.example>",
+        "Your delivery",
+        "Your delivery booking has been rescheduled to Dec 27 between 10:00 and 12:00.",
+      ),
+    ],
+    [
+      "an invoice due date change",
+      sys(
+        "Vendor <billing@vendor.example>",
+        "Invoice update",
+        "The due date of invoice 4411 has been changed to Dec 30.",
+      ),
+    ],
+    [
+      "a subscription price change",
+      sys(
+        "App <no-reply@app.example>",
+        "Plan update",
+        "The price of your plan has been changed, effective Jan 1.",
+      ),
+    ],
+    [
+      "scheduled maintenance",
+      sys(
+        "Cloud <status@cloud.example>",
+        "New event: scheduled maintenance Dec 29 02:00",
+        "Expect 10 minutes of downtime.",
+      ),
+    ],
+    [
+      "a maintenance window moved",
+      sys(
+        "Cloud <status@cloud.example>",
+        "Rescheduled: database maintenance, Dec 30 03:00",
+        "The window moved by one day.",
+      ),
+    ],
+    [
+      "a promo with an appointment word",
+      sys(
+        "Salon <promo@salon.example>",
+        "Year-end offer",
+        "Book an appointment before Dec 31. Our holiday prices have been changed.",
+      ),
+    ],
+    [
+      "a festival invitation",
+      sys(
+        "Fest <hello@fest.example>",
+        "Invitation: Winter Lights Festival, Dec 24 18:00",
+        "Tickets at the gate.",
+      ),
+    ],
+    [
+      "a Korean flight change",
+      sys(
+        "항공 <no-reply@air.example>",
+        "일정 변경: KE907 12월 28일 13:05 출발",
+        "출발 시각이 변경되었습니다.",
+      ),
+    ],
+    [
+      "a Korean courier visit",
+      sys(
+        "택배 <no-reply@courier.example>",
+        "일정 변경: 택배 방문 12월 27일 오후 2시",
+        "기사님 방문 시간이 변경되었습니다.",
+      ),
+    ],
+    [
+      "a Korean server maintenance",
+      sys(
+        "호스팅 <notice@hosting.example>",
+        "일정 변경: 서버 점검 12월 29일 오전 2시",
+        "점검 시간이 변경되었습니다.",
+      ),
+    ],
+    [
+      "a Korean invoice",
+      sys(
+        "세무 <billing@tax.example>",
+        "세금계산서 안내",
+        "12월 20일 예약 건의 세금계산서 금액이 변경되었습니다.",
+      ),
+    ],
+    [
+      "a Korean promo opening",
+      sys(
+        "스토어 <event@store.example>",
+        "초대: 12월 26일 오후 8시 라이브 특가",
+        "지금 알림 신청하세요.",
+      ),
+    ],
+    [
+      "a Korean reservation price notice",
+      sys(
+        "숙소 <no-reply@stay.example>",
+        "예약 안내",
+        "예약하신 객실 요금이 변경되었습니다. 1월 2일 체크인.",
+      ),
+    ],
+    [
+      "a Korean concert ticket cancellation",
+      sys(
+        "티켓 <no-reply@ticket.example>",
+        "취소된 일정: 12월 30일 콘서트 예매",
+        "예매가 취소되어 환불됩니다.",
+      ),
+    ],
+    [
+      "a Chinese flight cancellation",
+      sys("航空 <no-reply@air.example>", "日程取消：CA123 航班 12月28日 09:40", "您的航班已取消。"),
+    ],
+  ];
+  it.each([...probes, ...more])("%s", (_name, m) => {
+    expect(schedulingVerdict(m).scheduling).toBe(detectSchedulingIntent(m));
+    const v = schedulingVerdict(m);
+    expect(v.scheduling ? v.why : "first-detector").toBe("first-detector");
+  });
+
+  it("has the five probes and twenty more", () => {
+    expect(probes).toHaveLength(5);
+    expect(more).toHaveLength(20);
+  });
+});
