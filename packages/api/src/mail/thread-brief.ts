@@ -158,7 +158,8 @@ export async function cachedThreadBrief(
     const row = await prisma.threadBrief.findUnique({
       where: { userId_threadId: { userId, threadId } },
     });
-    return row ? toBrief(row, false) : null;
+    // A row without a whyNow only records that the model had nothing to say.
+    return row?.whyNow ? toBrief(row, false) : null;
   } catch (err) {
     logDbFailure("[THREAD-BRIEF] cache read failed", err, { ids: { userId, threadId } });
     return null;
@@ -243,9 +244,24 @@ export async function getThreadBrief(
   }
 
   const whyNow = clamp(asString(parsed.whyNow), WHY_NOW_MAX);
-  // No trigger means the model had nothing to say — persisting an empty
-  // brief would poison the cache with a useless row.
-  if (!whyNow) return EMPTY_BRIEF;
+  // No trigger means the model had nothing to say. That answer is remembered
+  // for this thread state, or every open would pay for it again (#2117); the
+  // readers of the row treat it as no brief. A reply without the field is not
+  // an answer, so it is not remembered.
+  if (!whyNow) {
+    if ("whyNow" in parsed && (parsed.whyNow === null || typeof parsed.whyNow === "string")) {
+      await saveBrief(userId, threadId, {
+        whyNow: "",
+        asks: [],
+        weOwe: null,
+        theyOwe: null,
+        stance: null,
+        analyzedMessageCount: messages.length,
+        lastMessageAt: messages[messages.length - 1]?.receivedAt ?? null,
+      });
+    }
+    return EMPTY_BRIEF;
+  }
 
   const lastMessageAt = messages[messages.length - 1]?.receivedAt ?? null;
   const data = {
@@ -263,6 +279,23 @@ export async function getThreadBrief(
     lastMessageAt,
   };
 
+  await saveBrief(userId, threadId, data);
+  return toBrief({ ...data, lastMessageAt }, true);
+}
+
+async function saveBrief(
+  userId: string,
+  threadId: string,
+  data: {
+    whyNow: string;
+    asks: string[];
+    weOwe: string | null;
+    theyOwe: string | null;
+    stance: string | null;
+    analyzedMessageCount: number;
+    lastMessageAt: Date | null;
+  },
+): Promise<void> {
   try {
     await prisma.threadBrief.upsert({
       where: { userId_threadId: { userId, threadId } },
@@ -274,8 +307,6 @@ export async function getThreadBrief(
     // the user is waiting for.
     logDbFailure("[THREAD-BRIEF] persist failed", err, { ids: { userId, threadId } });
   }
-
-  return toBrief({ ...data, lastMessageAt }, true);
 }
 
 /** Compact prompt block for reply drafting / chat context. "" when empty. */
