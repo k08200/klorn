@@ -64,6 +64,8 @@ interface HubState {
   uploaded: Array<(typeof MOCK_DRIVE_FILES)[number]>;
   notifications: typeof MOCK_NOTIFICATION_SETTINGS;
   pushTokens: Set<string>;
+  /** Mail ids a sign-in code was asked for, in order. */
+  codeReads: string[];
   deleted: boolean;
 }
 
@@ -82,6 +84,7 @@ function freshState(): HubState {
     uploaded: [],
     notifications: { ...MOCK_NOTIFICATION_SETTINGS },
     pushTokens: new Set(),
+    codeReads: [],
     deleted: false,
   };
 }
@@ -521,6 +524,14 @@ export function handleHub(req: HubRequest): Response | null {
   }
   if (pathname === "/api/notifications/push/device-token" && method === "DELETE")
     return json(204, null);
+  const codeOf = pathname.match(/^\/api\/notifications\/desktop-verification-codes\/([^/]+)$/)?.[1];
+  if (codeOf && method === "POST") {
+    state.codeReads.push(codeOf);
+    // The PUSH fixture mail holds a code; every other mail's is gone.
+    return codeOf === "email-att-push-1"
+      ? json(200, { code: "482913", expiresAt: new Date(now + 5 * 60_000).toISOString() })
+      : json(404, { error: "Verification code unavailable" });
+  }
   if (pathname === "/api/billing/status") return json(200, MOCK_BILLING);
 
   return null;

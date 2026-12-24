@@ -649,13 +649,22 @@ export function endpoints(api: ApiClient) {
        * routes/notifications.ts POST /push/device-token/register — FCM (Android) / APNs (iOS).
        * `dataMessages`: this Android build posts data-only mail pushes itself, with
        * buttons (android/.../push/KlornMessagingService.java), so the server may send them.
+       * `codeActions`: this iOS build has the Copy code category (AppDelegate.swift).
        */
       register: (token: string, platform: "ios" | "android") =>
         api.post<{ success: true }>("/api/notifications/push/device-token/register", {
           token,
           platform,
-          ...(platform === "android" ? { dataMessages: true } : {}),
+          ...(platform === "android" ? { dataMessages: true } : { codeActions: true }),
         }),
+      /**
+       * routes/notifications.ts POST /desktop-verification-codes/:id — a mail's
+       * sign-in code, on the user's Copy code only; 404 once it is gone.
+       */
+      verificationCode: (emailId: string) =>
+        api.post<{ code: string; expiresAt: string }>(
+          `/api/notifications/desktop-verification-codes/${encodeURIComponent(emailId)}`,
+        ),
       /** routes/notifications.ts DELETE /push/device-token — on sign-out. */
       unregister: (token: string) =>
         api

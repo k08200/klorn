@@ -898,9 +898,13 @@ export const ja: Messages = {
   "push.snoozedToday": "今日のうちにもう一度お知らせします。",
   "push.done": "処理済みにしました。",
   "push.notUrgent": "QUEUE に移しました。",
+  "push.codeCopied": "コードをコピーしました。",
+  "push.codeGone": "このコードはもうコピーできません。",
+  "push.codeFailed": "コードをコピーできませんでした。接続を確認して、もう一度お試しください。",
   "push.action.later": "あとで",
   "push.action.notUrgent": "急ぎではない",
   "push.action.done": "処理済み",
+  "push.action.copyCode": "コードをコピー",
   "push.channel.push": "PUSH メール",
   "push.channel.pushBody":
     "今対応が必要なメールだけ。通知から「あとで」「急ぎではない」「処理済み」を選べます。",

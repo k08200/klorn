@@ -56,6 +56,7 @@ public class KlornMessagingService extends MessagingService {
     static final String ACTION_LATER = "KLORN_LATER";
     static final String ACTION_NOT_URGENT = "KLORN_NOT_URGENT";
     static final String ACTION_DONE = "KLORN_DONE";
+    static final String ACTION_COPY_CODE = "KLORN_COPY_CODE";
 
     /** Written by the app in its language (src/platform/local-notify.ts); Capacitor Preferences' file. */
     private static final String PREFS_GROUP = "CapacitorStorage";
@@ -119,7 +120,11 @@ public class KlornMessagingService extends MessagingService {
             )
             .setContentIntent(intentFor(push, tapId, null, 0));
 
-        if (push.category != null) {
+        if (KlornPushPayload.CATEGORY_CODE.equals(push.category) && labels.copyCode != null) {
+            // Copy code · Done. The app asks the server for the code on the tap.
+            builder.addAction(0, labels.copyCode, intentFor(push, tapId, ACTION_COPY_CODE, 1));
+            builder.addAction(0, labels.done, intentFor(push, tapId, ACTION_DONE, 3));
+        } else if (push.category != null) {
             // Same order as src/push/android.ts androidActionTypes (decision N1):
             // Later · Not urgent · Done; a MEETING mail gets Later only.
             builder.addAction(0, labels.later, intentFor(push, tapId, ACTION_LATER, 1));
@@ -190,13 +195,23 @@ public class KlornMessagingService extends MessagingService {
         final String later;
         final String notUrgent;
         final String done;
+        /** Null when the web layer in the app saved labels without it: it cannot copy a code. */
+        final String copyCode;
         final String pushChannel;
         final String otherChannel;
 
-        Labels(String later, String notUrgent, String done, String pushChannel, String otherChannel) {
+        Labels(
+            String later,
+            String notUrgent,
+            String done,
+            String copyCode,
+            String pushChannel,
+            String otherChannel
+        ) {
             this.later = later;
             this.notUrgent = notUrgent;
             this.done = done;
+            this.copyCode = copyCode;
             this.pushChannel = pushChannel;
             this.otherChannel = otherChannel;
         }
@@ -214,6 +229,7 @@ public class KlornMessagingService extends MessagingService {
                 o.optString("later", fallback.later),
                 o.optString("notUrgent", fallback.notUrgent),
                 o.optString("done", fallback.done),
+                o.optString("copyCode", null),
                 o.optString("pushChannel", fallback.pushChannel),
                 o.optString("otherChannel", fallback.otherChannel)
             );
@@ -226,19 +242,19 @@ public class KlornMessagingService extends MessagingService {
         String lang = Locale.getDefault().getLanguage();
         switch (lang) {
             case "ko":
-                return new Labels("나중에", "급하지 않음", "처리 완료", "PUSH 메일", "기타 알림");
+                return new Labels("나중에", "급하지 않음", "처리 완료", "번호 복사", "PUSH 메일", "기타 알림");
             case "ja":
-                return new Labels("あとで", "急ぎではない", "処理済み", "PUSH メール", "その他の通知");
+                return new Labels("あとで", "急ぎではない", "処理済み", "コードをコピー", "PUSH メール", "その他の通知");
             case "zh":
-                return new Labels("稍后", "不紧急", "已处理", "PUSH 邮件", "其他通知");
+                return new Labels("稍后", "不紧急", "已处理", "复制验证码", "PUSH 邮件", "其他通知");
             case "es":
-                return new Labels("Más tarde", "No urgente", "Hecho", "Correo PUSH", "Otras notificaciones");
+                return new Labels("Más tarde", "No urgente", "Hecho", "Copiar código", "Correo PUSH", "Otras notificaciones");
             case "fr":
-                return new Labels("Plus tard", "Pas urgent", "Traité", "E-mails PUSH", "Autres notifications");
+                return new Labels("Plus tard", "Pas urgent", "Traité", "Copier le code", "E-mails PUSH", "Autres notifications");
             case "de":
-                return new Labels("Später", "Nicht dringend", "Erledigt", "PUSH-Mails", "Weitere Benachrichtigungen");
+                return new Labels("Später", "Nicht dringend", "Erledigt", "Code kopieren", "PUSH-Mails", "Weitere Benachrichtigungen");
             default:
-                return new Labels("Later", "Not urgent", "Done", "PUSH mail", "Other notifications");
+                return new Labels("Later", "Not urgent", "Done", "Copy code", "PUSH mail", "Other notifications");
         }
     }
 }
