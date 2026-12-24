@@ -183,6 +183,26 @@ export const de: Messages = {
   "mail.noSubject": "(kein Betreff)",
   "mail.row.unread": "Ungelesen",
   "mail.row.actions": "Aktionen für {subject}",
+  "mail.action.star": "Markieren",
+  "mail.action.unstar": "Markierung entfernen",
+  "mail.action.archive": "Archivieren",
+  "mail.action.archiveHint":
+    "Verlässt auch den Posteingang deines Postfachs. Dort findest du sie weiterhin.",
+  "mail.action.trash": "In den Papierkorb",
+  "mail.action.trashHint": "Kommt in den Papierkorb deines Postfachs.",
+  "mail.archived": "Archiviert",
+  "mail.trashed": "In den Papierkorb verschoben",
+  "mail.error.archive": "Konnte nicht archiviert werden. Sie ist wieder in der Liste.",
+  "mail.error.trash":
+    "Konnte nicht in den Papierkorb verschoben werden. Sie ist wieder in der Liste.",
+  "mail.error.star": "Die Markierung konnte nicht geändert werden.",
+  "mail.error.mailboxUnsupported":
+    "Das geht mit diesem Konto noch nicht. Nichts hat sich geändert.",
+  "mail.error.mailboxReconnect": "Verbinde dieses Konto zuerst neu. Nichts hat sich geändert.",
+  "mail.error.mailboxLocalOnly":
+    "Nur aus Klorn entfernt. Das Konto ist nicht verbunden, die E-Mail liegt noch in deinem Postfach.",
+  "mail.row.starred": "Markiert",
+  "reader.more": "Mehr",
   "mail.row.actionsTitle": "E-Mail-Aktionen",
   "mail.action.done": "Erledigt",
   "mail.action.doneHint": "Entfernt sie aus Klorns Listen. Die E-Mail selbst bleibt im Postfach.",

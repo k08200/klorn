@@ -22,4 +22,10 @@ export const MOCK_API = import.meta.env.VITE_KLORN_MOCK === "1";
  */
 export const DEVICE_CALENDAR = import.meta.env.VITE_DEVICE_CALENDAR === "1";
 
+/**
+ * Star, Archive and Move to trash in Mail's menus (screens/mail/mailbox-actions.ts).
+ * They change the user's real mailbox, so they ship off until switched on.
+ */
+export const MAILBOX_ACTIONS = import.meta.env.VITE_MAILBOX_ACTIONS === "1";
+
 export const APP_VERSION = "1.0.0";

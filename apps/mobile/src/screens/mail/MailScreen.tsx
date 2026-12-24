@@ -18,6 +18,7 @@ import type { InboxScope } from "../../api/endpoints";
 import { useFirewall, useInboxes, useLaneCounts, useMe } from "../../api/queries";
 import { composeRequest, type MailKey, mailShortcuts, shareRequest } from "../../app/requests";
 import { getServices } from "../../app/services";
+import { MAILBOX_ACTIONS } from "../../config";
 import { useI18n } from "../../i18n/I18nProvider";
 import { useLayout } from "../../layout/LayoutContext";
 import { ListDetail } from "../../layout/ListDetail";
@@ -51,7 +52,9 @@ import { composeV2Query, inLane, mailKeys, useMailFeed, useSubscriptions } from 
 import { setLaneDropHandler } from "./drag";
 import { useHiddenMail } from "./hidden-store";
 import { blockState, MailList } from "./MailList";
+import { type MailboxMove, mailboxItems } from "./mailbox-actions";
 import {
+  accountOf,
   attentionByEmail,
   flattenPages,
   forwardSubject,
@@ -98,6 +101,12 @@ function useMinuteClock(): Date {
     return () => clearInterval(timer);
   }, []);
   return now;
+}
+
+/** A mail as the mailbox actions need it: its star, and the account it is in. */
+interface MailboxTarget extends MailTarget {
+  isStarred: boolean;
+  linkedInboxAccountId: string | null;
 }
 
 export interface ReplyDraft {
@@ -154,6 +163,7 @@ function MailScreenBody({
   const [laneRequest, setLaneRequest] = useState<LaneSheetRequest | null>(null);
   const [accountsOpen, setAccountsOpen] = useState(false);
   const [rowActions, setRowActions] = useState<EmailListItem | null>(null);
+  const [readerActions, setReaderActions] = useState<MailboxTarget | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [snoozeTarget, setSnoozeTarget] = useState<MailTarget | null>(null);
   const [composer, setComposer] = useState<ComposerMode | null>(null);
@@ -357,6 +367,26 @@ function MailScreenBody({
     mail.done(targets);
   };
 
+  /** Star, Archive, Move to trash for one mail; empty while the build flag is off. */
+  const mailboxItemsFor = (m: MailboxTarget): ActionItem[] => {
+    // An account waiting for a reconnect cannot be written to: say so, send nothing.
+    const writable = () => {
+      if (!accountOf(m.linkedInboxAccountId, inboxes)?.needsReconnect) return true;
+      mail.showError(t("mail.error.mailboxReconnect"));
+      return false;
+    };
+    return mailboxItems(MAILBOX_ACTIONS, m.isStarred, t, {
+      star: (starred) => {
+        if (writable()) void mail.star(m.id, starred);
+      },
+      move: (move: MailboxMove) => {
+        if (!writable()) return;
+        leaveReader(m.id);
+        mail.moveInMailbox({ id: m.id, from: m.from, subject: m.subject, tier: m.tier }, move);
+      },
+    });
+  };
+
   const moveTo = async (targets: MailTarget[], tier: LiveTier, pin: boolean) => {
     const ok = await mail.moveLane(targets, tier, pin);
     if (ok) {
@@ -475,6 +505,7 @@ function MailScreenBody({
     onDone: (m: MailTarget) => doDone([m]),
     onLane: (m: MailTarget) => setLaneRequest({ targets: [m], origin: "menu" }),
     onLater: (m: MailTarget) => setSnoozeTarget(m),
+    ...(MAILBOX_ACTIONS ? { onMore: setReaderActions } : {}),
     onReply: (r: ReplyDraft) => {
       // A reply kept on this device wins over the generated draft.
       const saved = getDraft(replyDraftKey(r.emailId));
@@ -592,6 +623,7 @@ function MailScreenBody({
           label: t("reader.action.later"),
           run: () => setSnoozeTarget(targetOf(rowActions)),
         },
+        ...mailboxItemsFor(rowActions),
         {
           key: "select",
           icon: "select",
@@ -673,6 +705,17 @@ function MailScreenBody({
         }
         items={rowItems}
         onClose={() => setRowActions(null)}
+      />
+      <ActionSheet
+        open={readerActions !== null}
+        title={t("mail.row.actionsTitle")}
+        subtitle={
+          readerActions
+            ? `${senderLabel(readerActions.from)} · ${readerActions.subject}`
+            : undefined
+        }
+        items={readerActions ? mailboxItemsFor(readerActions) : []}
+        onClose={() => setReaderActions(null)}
       />
       <ActionSheet
         open={menuOpen}
