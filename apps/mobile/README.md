@@ -279,6 +279,9 @@ tab → background the app.
 - Accounts: only Outlook is marked beta; the device calendar row
   is hidden until the feature exists (`VITE_DEVICE_CALENDAR=1` shows it).
 
+- Assistant: the list of earlier conversations shows only when built with
+  `VITE_CHAT_HISTORY=1` (off in releases, on in mock mode).
+
 ### Push payload (what the server sends)
 
 Built by `packages/api` `notify/push-apns.ts` (`buildApnsBody`) and

@@ -202,6 +202,33 @@ export const MOCK_CONVERSATION: ConversationWire = {
   updatedAt: "2026-10-16T01:20:00.000Z",
 };
 
+/** Earlier conversations, newest first; enough for a second page (20 a page). */
+export const MOCK_OLDER_CONVERSATIONS: ConversationWire[] = [
+  { id: "conv-receipts", title: "10월 영수증 모아줘", updatedAt: "2026-10-12T05:10:00.000Z" },
+  { id: "conv-untitled", title: null, updatedAt: "2026-10-09T02:00:00.000Z" },
+  ...Array.from({ length: 21 }, (_, i) => ({
+    id: `conv-old-${i + 1}`,
+    title: `지난 질문 ${i + 1}`,
+    updatedAt: new Date(Date.UTC(2026, 8, 28 - i, 3)).toISOString(),
+  })),
+];
+
+export function mockOlderMessages(id: string): ChatMessageWire[] {
+  const conversation = MOCK_OLDER_CONVERSATIONS.find((c) => c.id === id);
+  if (!conversation) return [];
+  const row = (role: "USER" | "ASSISTANT", content: string): ChatMessageWire => ({
+    id: `${id}-${role}`,
+    role,
+    content,
+    metadata: { source: "chat" },
+    createdAt: conversation.updatedAt,
+  });
+  return [
+    row("USER", conversation.title ?? "안녕"),
+    row("ASSISTANT", "이번 달 영수증 메일은 4통이에요."),
+  ];
+}
+
 export function mockChatMessages(now: number): ChatMessageWire[] {
   return [
     {

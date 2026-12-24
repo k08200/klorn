@@ -121,6 +121,10 @@ export function createMockTransport(options: MockOptions = {}): Transport {
 
     if (scenario === "offline") throw new TypeError("Failed to fetch");
     if (latency) await new Promise((r) => setTimeout(r, latency));
+    // Playwright holds a chat answer back to look at the app while it waits.
+    if (method === "POST" && /^\/api\/chat\/conversations\/[^/]+\/messages$/.test(pathname)) {
+      await (globalThis as { __klornHoldChat?: Promise<void> }).__klornHoldChat;
+    }
 
     // ── Signed drive links (routes-hub /download): another host, no token ─
     if (new URL(url).hostname === "storage.mock.klorn.invalid" && method === "GET") {

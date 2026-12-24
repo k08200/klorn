@@ -22,4 +22,7 @@ export const MOCK_API = import.meta.env.VITE_KLORN_MOCK === "1";
  */
 export const DEVICE_CALENDAR = import.meta.env.VITE_DEVICE_CALENDAR === "1";
 
+/** Assistant → earlier conversations (screens/assistant/ChatHistorySheet.tsx). Off until switched on. */
+export const CHAT_HISTORY = import.meta.env.VITE_CHAT_HISTORY === "1";
+
 export const APP_VERSION = "1.0.0";

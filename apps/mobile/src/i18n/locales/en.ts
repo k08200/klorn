@@ -646,6 +646,12 @@ export const en = {
   "assistant.segment.approvals": "Approvals {count}",
   "assistant.segment.approvalsShort": "Approvals",
   "assistant.segment.activity": "Activity",
+  "assistant.history.title": "Chats",
+  "assistant.history.search": "Search chats",
+  "assistant.history.empty": "No earlier chats yet.",
+  "assistant.history.noMatches": "No chats match.",
+  "assistant.history.untitled": "Untitled chat",
+  "assistant.history.more": "Show more",
   "assistant.chat.new": "New chat",
   "assistant.chat.welcome":
     "What can I help with? I can look through your mail, calendars and briefing, and draft events for you to confirm.",

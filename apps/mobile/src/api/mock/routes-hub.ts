@@ -26,6 +26,7 @@ import {
   MOCK_GOOGLE_DRIVE_ACCOUNTS,
   MOCK_LINKED_CALENDARS,
   MOCK_NOTIFICATION_SETTINGS,
+  MOCK_OLDER_CONVERSATIONS,
   MOCK_ORG_MEMBERS,
   MOCK_ORG_VIEW,
   MOCK_TEAMS,
@@ -33,6 +34,7 @@ import {
   mockAttachmentList,
   mockChatMessages,
   mockImapStatus,
+  mockOlderMessages,
   mockReceipt,
   mockTeamAvailability,
   mockWeekEvents,
@@ -56,7 +58,8 @@ interface HubState {
   decided: Set<string>;
   /** Every decision in order, for Playwright: [actionId, approve|reject|snooze|edited-sent]. */
   decisionLog: Array<[string, string]>;
-  messages: ChatMessageWire[] | null;
+  /** Per conversation, once it was read or written. */
+  messages: Map<string, ChatMessageWire[]>;
   conversations: Array<{ id: string; title: string | null; updatedAt: string }> | null;
   removedInboxes: Set<string>;
   removedCalendars: Set<string>;
@@ -78,7 +81,7 @@ function freshState(): HubState {
     declined: new Set(),
     decided: new Set(),
     decisionLog: [],
-    messages: null,
+    messages: new Map(),
     conversations: null,
     removedInboxes: new Set(),
     removedCalendars: new Set(),
@@ -371,8 +374,13 @@ export function handleHub(req: HubRequest): Response | null {
     return json(200, { success: true, neverSuggested: false });
   }
   if (pathname === "/api/chat/conversations" && method === "GET") {
-    state.conversations ??= empty ? [] : [MOCK_CONVERSATION];
-    return json(200, { conversations: state.conversations });
+    state.conversations ??= empty ? [] : [MOCK_CONVERSATION, ...MOCK_OLDER_CONVERSATIONS];
+    const q = (searchParams.get("q") ?? "").trim().toLowerCase();
+    const from = Number(searchParams.get("cursor") ?? "0");
+    const hits = state.conversations.filter((c) => (c.title ?? "").toLowerCase().includes(q));
+    const page = hits.slice(from, from + 20).map((c) => ({ pinned: false, ...c }));
+    const nextCursor = hits.length > from + 20 ? String(from + 20) : null;
+    return json(200, { conversations: page, nextCursor });
   }
   if (pathname === "/api/chat/conversations" && method === "POST") {
     const conversation = {
@@ -381,7 +389,7 @@ export function handleHub(req: HubRequest): Response | null {
       updatedAt: new Date(now).toISOString(),
     };
     state.conversations = [conversation, ...(state.conversations ?? [])];
-    state.messages = [];
+    state.messages.set(conversation.id, []);
     return json(200, conversation);
   }
   if (pathname === `/api/chat/mail-plans/${MOCK_PLAN_ID}/confirm` && method === "POST") {
@@ -400,23 +408,26 @@ export function handleHub(req: HubRequest): Response | null {
   }
   const thread = pathname.match(/^\/api\/chat\/conversations\/([^/]+)\/messages$/);
   if (thread?.[1]) {
-    state.messages ??= empty ? [] : mockChatMessages(now);
-    if (method === "GET") return json(200, { messages: state.messages });
+    const id = decodeURIComponent(thread[1]);
+    const messages =
+      state.messages.get(id) ??
+      (id === MOCK_CONVERSATION.id && !empty ? mockChatMessages(now) : mockOlderMessages(id));
+    if (method === "GET") return json(200, { messages });
     const { text } = readBody<{ text?: string }>(req.body);
     if (!text?.trim()) return json(400, { error: "text is required" });
     const turn = cannedReply(text, now);
     const at = new Date(now).toISOString();
-    state.messages = [
-      ...state.messages,
+    state.messages.set(id, [
+      ...messages,
       {
-        id: `m-${state.messages.length + 1}`,
+        id: `m-${messages.length + 1}`,
         role: "USER",
         content: text.trim(),
         metadata: { source: "chat" },
         createdAt: at,
       },
       {
-        id: `m-${state.messages.length + 2}`,
+        id: `m-${messages.length + 2}`,
         role: "ASSISTANT",
         content: turn.reply,
         metadata: {
@@ -426,7 +437,7 @@ export function handleHub(req: HubRequest): Response | null {
         },
         createdAt: at,
       },
-    ];
+    ]);
     return json(200, turn);
   }
   if (pathname === "/api/inbox/receipt/today") return json(200, mockReceipt(now, empty));
