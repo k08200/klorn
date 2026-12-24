@@ -158,6 +158,36 @@ describe("senders and accounts", () => {
   });
 });
 
+describe("a user with no Gmail connected", () => {
+  it("never offers the primary row the server lists anyway", () => {
+    const rows = [
+      { id: null, kind: "primary", provider: "GOOGLE", needsReconnect: false },
+      { id: "n", kind: "linked", provider: "NAVER", needsReconnect: false },
+    ] as never[];
+    expect(sendableAccounts(rows, false).map((a) => a.id)).toEqual(["n"]);
+    expect(sendableAccounts(rows, true).map((a) => a.id)).toEqual([null, "n"]);
+    expect(sendableAccounts(rows).map((a) => a.id)).toEqual([null, "n"]);
+  });
+
+  it("is told the account is not connected, not that the content changed", () => {
+    const refused = new ApiError("http", 409, "x", "Gmail not connected.");
+    expect(sendFailure(refused, { kind: "reply", accountId: null })).toEqual({
+      unknown: false,
+      message: "reader.send.notConnected",
+    });
+  });
+});
+
+describe("a send with no answer", () => {
+  it("is unknown after a timeout: it may have gone out", () => {
+    const timeout = new ApiError("timeout", 0, "x", null);
+    expect(sendFailure(timeout, { kind: "new", accountId: null })).toEqual({
+      unknown: true,
+      message: "reader.send.unknown",
+    });
+  });
+});
+
 describe("list helpers", () => {
   const row = (id: string) => ({ id, emails: [] }) as never;
   it("keeps cleared rows out until their time, and de-duplicates pages", () => {
@@ -315,7 +345,7 @@ describe("write refusals: only the entitlement refusal says Pro", () => {
       "reader.send.unsupportedAccount",
     );
     expect(sendFailure(http(501), { kind: "reply", accountId: null }).message).toBe(
-      "reader.send.failed",
+      "reader.send.replyUnsupported",
     );
     expect(sendFailure(http(404), { kind: "new", accountId: "acc1" }).message).toBe(
       "reader.send.accountGone",

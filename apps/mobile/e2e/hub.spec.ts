@@ -95,7 +95,7 @@ const SCREENS: Screen[] = [
   {
     name: "assistant-activity",
     path: "/assistant/activity",
-    ready: (p) => expect(p.getByText("오늘 메일 48통 중 2통만")).toBeVisible(),
+    ready: (p) => expect(p.getByText("살펴봄")).toBeVisible(),
   },
   { name: "files", path: "/files", ready: (p) => heading(p, "파일") },
   {
