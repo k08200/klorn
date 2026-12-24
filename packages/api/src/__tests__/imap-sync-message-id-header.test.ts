@@ -31,7 +31,11 @@ vi.mock("../mail/attachment-scan-gate.js", () => ({
   wasAttachmentScanned: vi.fn(() => true),
   rememberAttachmentScan: vi.fn(),
 }));
-vi.mock("../db.js", () => ({ prisma: {}, db: {} }));
+vi.mock("../db.js", () => ({
+  // No rows yet: every listed message is new, so its body is downloaded.
+  prisma: { emailMessage: { findMany: async () => [] } },
+  db: {},
+}));
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 
 const { syncImapInbox, syncImapMessage } = await import("../mail/imap-sync.js");

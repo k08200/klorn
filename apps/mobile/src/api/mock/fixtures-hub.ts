@@ -2,7 +2,7 @@
  * Fixtures for Calendar, Assistant, Files, Accounts, Settings and Plans — the
  * approved Calendar / Assistant / Files / Accounts artboards, one-to-one.
  * Calendar times are wall-clock times in Asia/Seoul in the week of `now`
- * (fixture clock: Thursday 2026-10-16 10:28 KST), so a fixed clock gives a
+ * (fixture clock: Friday 2026-10-16 10:28 KST), so a fixed clock gives a
  * fixed picture and `dev:mock` with a real clock still looks like a real week.
  *
  * Typed against the real wire contract: if the server shape changes, these

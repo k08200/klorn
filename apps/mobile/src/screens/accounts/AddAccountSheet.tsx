@@ -189,14 +189,12 @@ export function AddAccountSheet({
   }
 
   if (flow && imap) {
-    const beta = flow !== "IMAP" && BETA_PROVIDERS.has(flow as "NAVER" | "ICLOUD");
     return (
       <Sheet
         closeButton
         open={open}
         onClose={onClose}
         title={t(NAME_KEYS[flow])}
-        subtitle={beta ? t("accounts.status.beta") : undefined}
         footer={
           <>
             <button type="button" className="button button--quiet" onClick={() => setFlow(null)}>

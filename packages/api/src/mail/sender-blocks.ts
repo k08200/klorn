@@ -180,6 +180,9 @@ export async function blockExistingMail(
 ): Promise<{ ids: string[]; truncated: boolean }> {
   const resolved = await resolveSelector(userId, selectorOf(scope, value), action, new Date(), {
     truncate: true,
+    // A domain block matches new mail by equality (sender-block-match.ts), so it
+    // must not move the subdomains' existing mail either.
+    exactDomain: true,
   });
   if (!resolved.ok) return { ids: [], truncated: false };
   const ids =

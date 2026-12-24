@@ -10,20 +10,29 @@
  * by confidence desc then receivedAt desc — used by the Command Center sidebar.
  *
  * PATCH /api/inbox/customer-replies/:emailId/deadline sets the user's own
- * deadline on one of their open inbound Gmail quote requests.
+ * deadline on one of their open inbound quote requests.
+ *
+ * PATCH /api/inbox/customer-replies/:emailId/done closes (or reopens) a request
+ * in an IMAP mailbox that the user answered in another app.
  */
 // The reply-needed wire shape lives in @klorn/contract (single source of
 // truth with the Command Center sidebar).
 import type {
   CustomerReplyDeadlineRequest,
   CustomerReplyDeadlineResponse,
+  CustomerReplyDoneRequest,
+  CustomerReplyDoneResponse,
   ReplyNeededResponse,
 } from "@klorn/contract";
 import type { FastifyInstance } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
 import { requireAppAccess } from "../billing/entitlement-guard.js";
 import { prisma } from "../db.js";
-import { setQuoteManualDeadline, todayCustomerReplies } from "../mail/today-customer-replies.js";
+import {
+  setCustomerReplyDone,
+  setQuoteManualDeadline,
+  todayCustomerReplies,
+} from "../mail/today-customer-replies.js";
 import { buildInboxSummary } from "../pim/inbox-summary.js";
 import { buildOperatingPlan } from "../pim/operating-plan.js";
 
@@ -99,6 +108,35 @@ export function inboxRoutes(app: FastifyInstance) {
       // One answer for missing, foreign, ineligible or changed mail.
       if (!updated) return reply.code(404).send({ error: "Not found" });
       const body: CustomerReplyDeadlineResponse = { emailId, dueAt: dueAt.toISOString() };
+      return body;
+    },
+  );
+
+  app.patch<{ Params: { emailId: string }; Body: CustomerReplyDoneRequest }>(
+    "/customer-replies/:emailId/done",
+    {
+      schema: {
+        params: {
+          type: "object",
+          required: ["emailId"],
+          properties: { emailId: { type: "string", minLength: 1, maxLength: 64 } },
+        },
+        body: {
+          type: "object",
+          required: ["done"],
+          additionalProperties: false,
+          properties: { done: { type: "boolean" } },
+        },
+      },
+      config: { rateLimit: { max: 30, timeWindow: "1 minute" } },
+    },
+    async (request, reply) => {
+      reply.header("Cache-Control", "private, no-store");
+      const { emailId } = request.params;
+      const { done } = request.body;
+      const updated = await setCustomerReplyDone(getUserId(request), emailId, done);
+      if (!updated) return reply.code(404).send({ error: "Not found" });
+      const body: CustomerReplyDoneResponse = { emailId, done };
       return body;
     },
   );

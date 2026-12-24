@@ -13,7 +13,7 @@ import type { RunOutcome, RunTarget } from "./mail-action-runners.js";
 
 export const MAIL_ACTIONS = ["trash", "archive", "spam", "not_spam"] as const;
 export type MailAction = (typeof MAIL_ACTIONS)[number];
-export const MAIL_ACTION_SOURCES = ["UI", "CHAT", "TELEGRAM", "MAC"] as const;
+export const MAIL_ACTION_SOURCES = ["UI", "CHAT", "TELEGRAM", "MAC", "AUTOMATION"] as const;
 export type MailActionSource = (typeof MAIL_ACTION_SOURCES)[number];
 
 export const MAIL_ACTION_RETENTION_DAYS = 30;
