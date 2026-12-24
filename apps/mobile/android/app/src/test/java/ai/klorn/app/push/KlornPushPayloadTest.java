@@ -144,4 +144,37 @@ public class KlornPushPayloadTest {
         assertTrue(p.title.endsWith("…"));
         assertEquals(600, p.body.length());
     }
+
+    @Test
+    public void aLiveSignInCodeGetsTheCodeSetAheadOfEveryOther() {
+        Map<String, String> data = mail();
+        data.put("lane", "PUSH");
+        // NOW is 2027-01-15T08:00:00.000Z.
+        data.put("codeExpiresAt", "2027-01-15T08:01:00.000Z");
+        KlornPushPayload p = KlornPushPayload.parse(false, data, NOW);
+        assertNotNull(p);
+        assertEquals(KlornPushPayload.CATEGORY_CODE, p.category);
+        assertEquals("2027-01-15T08:01:00.000Z", p.data.get("codeExpiresAt"));
+        data.put("pendingActionId", "pa-1");
+        assertEquals(KlornPushPayload.CATEGORY_CODE, KlornPushPayload.parse(false, data, NOW).category);
+    }
+
+    @Test
+    public void aPastOrMalformedCodeExpiryKeepsThePlainSet() {
+        String[] values = {
+            "2027-01-15T08:00:00.000Z", "2027-01-15T07:59:59.999Z", "soon", "2099-13-45T00:00:00.000Z",
+        };
+        for (String value : values) {
+            Map<String, String> data = mail();
+            data.put("codeExpiresAt", value);
+            KlornPushPayload p = KlornPushPayload.parse(false, data, NOW);
+            assertNotNull(p);
+            assertEquals(value, KlornPushPayload.CATEGORY_PLAIN, p.category);
+            assertNull(p.data.get("codeExpiresAt"));
+        }
+        Map<String, String> noMail = mail();
+        noMail.remove("emailId");
+        noMail.put("codeExpiresAt", "2027-01-15T08:01:00.000Z");
+        assertNull(KlornPushPayload.parse(false, noMail, NOW).category);
+    }
 }

@@ -903,10 +903,14 @@ export const en = {
   "push.snoozedToday": "Snoozed until later today.",
   "push.done": "Marked done.",
   "push.notUrgent": "Moved to QUEUE.",
+  "push.codeCopied": "Code copied.",
+  "push.codeGone": "This code is no longer available.",
+  "push.codeFailed": "Couldn't copy the code. Check your connection and try again.",
   // Android notification actions and channels (src/push/android.ts).
   "push.action.later": "Later",
   "push.action.notUrgent": "Not urgent",
   "push.action.done": "Done",
+  "push.action.copyCode": "Copy code",
   "push.channel.push": "PUSH mail",
   "push.channel.pushBody":
     "Only mail that needs you now, with Later, Not urgent and Done on the notification.",

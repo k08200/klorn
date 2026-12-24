@@ -1,5 +1,12 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { de } from "../i18n/locales/de";
+import { en } from "../i18n/locales/en";
+import { es } from "../i18n/locales/es";
+import { fr } from "../i18n/locales/fr";
+import { ja } from "../i18n/locales/ja";
+import { ko } from "../i18n/locales/ko";
+import { zh } from "../i18n/locales/zh";
 import {
   ACTION_CATEGORIES,
   ANDROID_CHANNELS,
@@ -36,12 +43,15 @@ describe("Android data-only pushes", () => {
       withDraft: "KLORN_PUSH_MAIL_DRAFT",
       plain: "KLORN_PUSH_MAIL",
       meeting: "KLORN_PUSH_MEETING",
+      code: "KLORN_PUSH_CODE",
     });
     const swift = readFileSync("ios/App/App/AppDelegate.swift", "utf8");
     expect(swift).toContain(`static let pushWithDraft = "${ACTION_CATEGORIES.withDraft}"`);
     expect(swift).toContain(`static let push = "${ACTION_CATEGORIES.plain}"`);
     expect(swift).toContain(`static let meeting = "${ACTION_CATEGORIES.meeting}"`);
+    expect(swift).toContain(`static let code = "${ACTION_CATEGORIES.code}"`);
     for (const action of [
+      PUSH_ACTIONS.copyCode,
       PUSH_ACTIONS.send,
       PUSH_ACTIONS.reply,
       PUSH_ACTIONS.later,
@@ -130,6 +140,7 @@ describe("Android data-only pushes", () => {
       later: "나중에",
       notUrgent: "급하지 않음",
       done: "처리 완료",
+      copyCode: "번호 복사",
     });
     const byId = Object.fromEntries(types.map((type) => [type.id, type.actions]));
     for (const id of [ACTION_CATEGORIES.withDraft, ACTION_CATEGORIES.plain]) {
@@ -141,6 +152,10 @@ describe("Android data-only pushes", () => {
       ]);
     }
     expect(byId[ACTION_CATEGORIES.meeting]?.map((a) => a.id)).toEqual([PUSH_ACTIONS.later]);
+    expect(byId[ACTION_CATEGORIES.code]).toEqual([
+      { id: PUSH_ACTIONS.copyCode, title: "번호 복사" },
+      { id: PUSH_ACTIONS.done, title: "처리 완료" },
+    ]);
     for (const type of types)
       expect(type.actions.map((a) => a.id)).not.toContain(PUSH_ACTIONS.send);
     const data = parseDataPush({ data: full }, NOW)?.data;
@@ -181,6 +196,47 @@ describe("decision N1: the lane picks the Android action set", () => {
     const odd = parseDataPush({ data: { ...mail, lane: "SILENT" } }, NOW);
     expect(odd?.category).toBe(ACTION_CATEGORIES.plain);
     expect(odd?.data).not.toHaveProperty("lane");
+  });
+});
+
+describe("a mail with a sign-in code", () => {
+  const { pendingActionId: _p, ...mail } = full;
+  const until = (ms: number) => new Date(NOW + ms).toISOString();
+
+  it("takes the code set while the code can be copied, ahead of every other set", () => {
+    const codeExpiresAt = until(60_000);
+    const push = parseDataPush({ data: { ...mail, lane: "PUSH", codeExpiresAt } }, NOW);
+    expect(push?.category).toBe(ACTION_CATEGORIES.code);
+    expect(push?.data.codeExpiresAt).toBe(codeExpiresAt);
+    expect(parseDataPush({ data: { ...full, codeExpiresAt } }, NOW)?.category).toBe(
+      ACTION_CATEGORIES.code,
+    );
+  });
+
+  it("keeps the ordinary buttons for a past, malformed or mail-less expiry", () => {
+    for (const codeExpiresAt of [until(0), until(-1), "soon", "2099-13-45T00:00:00.000Z", 5]) {
+      const push = parseDataPush({ data: { ...mail, codeExpiresAt } }, NOW);
+      expect(push?.category).toBe(ACTION_CATEGORIES.plain);
+      expect(push?.data).not.toHaveProperty("codeExpiresAt");
+    }
+    const { emailId: _e, ...noMail } = mail;
+    expect(
+      parseDataPush({ data: { ...noMail, codeExpiresAt: until(60_000) } }, NOW)?.category,
+    ).toBe(ACTION_CATEGORIES.plain);
+  });
+
+  it("the three native lists name the same action, category and labels", () => {
+    const swift = readFileSync("ios/App/App/AppDelegate.swift", "utf8");
+    const java = "android/app/src/main/java/ai/klorn/app/push";
+    const service = readFileSync(`${java}/KlornMessagingService.java`, "utf8");
+    const payload = readFileSync(`${java}/KlornPushPayload.java`, "utf8");
+    expect(service).toContain(`ACTION_COPY_CODE = "${PUSH_ACTIONS.copyCode}"`);
+    expect(payload).toContain(`CATEGORY_CODE = "${ACTION_CATEGORIES.code}"`);
+    for (const locale of [en, ko, ja, zh, es, fr, de]) {
+      const label = `"${locale["push.action.copyCode"]}"`;
+      expect(swift).toContain(label);
+      expect(service).toContain(label);
+    }
   });
 });
 

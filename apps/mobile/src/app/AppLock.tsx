@@ -49,6 +49,8 @@ export function locksOnReturn(hiddenAt: number | null, now: number): boolean {
 type Phase = "checking" | "open" | "covered" | "locked";
 
 export interface AppLockValue {
+  /** The app can be seen and used: not locked, covered or still checking. */
+  open: boolean;
   /** null until the device has answered. */
   support: LockSupport | null;
   /** The person's choice on this device (on by default). */
@@ -171,12 +173,12 @@ export function AppLockGate({
     [ask, support],
   );
 
+  const open = phase === "open";
   const value = useMemo<AppLockValue>(
-    () => ({ support, preference, setPreference }),
-    [support, preference, setPreference],
+    () => ({ open, support, preference, setPreference }),
+    [open, support, preference, setPreference],
   );
 
-  const open = phase === "open";
   return (
     <AppLockContext.Provider value={value}>
       <div className="app-lock-content" inert={!open} aria-hidden={open ? undefined : true}>
