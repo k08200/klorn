@@ -57,6 +57,7 @@ import type { ClassifiableEmail, SlackConversationKind } from "./email-classifie
 import { infoSignal, isJudgeInfoV2Enabled } from "./info-signals.js";
 import { getCachedJudgeFeatures, judgeCacheKey, setCachedJudgeFeatures } from "./judge-cache.js";
 import { resolveEscalation } from "./judge-dial.js";
+import { judgeFlagOpenTo } from "./judge-flags.js";
 import {
   ACCOUNT_ALERT_ACTION_RE,
   ACCOUNT_CONFIRMATION_RE,
@@ -487,8 +488,9 @@ const URGENCY_RUBRIC_TIME_ANCHORED = `- urgency: how many hours until the recipi
  */
 export const JUDGE_PHISHING_FLOOR_FLAG = "JUDGE_PHISHING_FLOOR";
 
-export function isJudgePhishingFloorEnabled(): boolean {
-  return dynamicFlag(process.env, JUDGE_PHISHING_FLOOR_FLAG);
+/** Default OFF. `cohort` opens it to ROLLOUT_COHORT_USER_IDS only. Read per call. */
+export function isJudgePhishingFloorEnabled(userId?: string | null): boolean {
+  return judgeFlagOpenTo(JUDGE_PHISHING_FLOOR_FLAG, userId);
 }
 
 /** At or above this phishing score the mail does not interrupt. */
@@ -1319,12 +1321,12 @@ export async function judgeEmail(
       );
     }
     const features = routineCapUnlessSlack(email, llm.features);
-    const decided = decideTier(email, features);
+    const decided = decideTier(email, features, userId);
     const scored = { tier: decided.tier, reason: modelReason(llm.reason) || decided.reason };
     const afterFloors = riskAlertKeepsPush(email, context, scored, slackOrFloored(email, scored));
     const phishing =
       !email.slack &&
-      isJudgePhishingFloorEnabled() &&
+      isJudgePhishingFloorEnabled(userId) &&
       (afterFloors.tier === "PUSH" || afterFloors.tier === "MEETING")
         ? await phishingScore(
             email,
@@ -1378,7 +1380,7 @@ export async function judgeEmail(
     };
   }
 
-  return keywordFallbackJudgement(email);
+  return keywordFallbackJudgement(email, userId);
 }
 
 /**
@@ -1397,9 +1399,12 @@ function modelReason(reason: string | undefined): string {
  * real v2 path rather than a re-implementation. The marketing fast-path runs
  * before it in judgeEmail and is not part of it.
  */
-export function keywordFallbackJudgement(email: ClassifiableEmail): PocJudgement {
+export function keywordFallbackJudgement(
+  email: ClassifiableEmail,
+  userId?: string | null,
+): PocJudgement {
   const features = routineCapUnlessSlack(email, keywordFeatures(email));
-  const decided = decideTier(email, features);
+  const decided = decideTier(email, features, userId);
   const floored = slackOrFloored(email, decided);
   return {
     tier: floored.tier,
@@ -1495,6 +1500,7 @@ export function eligibleAfterFloor(eligible: boolean, finalTier: Tier): boolean 
 function decideTier(
   email: ClassifiableEmail,
   features: PocFeatures,
+  userId?: string | null,
 ): { tier: Tier; reason: string; autoEligible: boolean; rule?: TierRuleV2 } {
   if (tierV2Enabled()) {
     // The scheduling / transactional detectors read mail shapes (invite
@@ -1502,7 +1508,7 @@ function decideTier(
     // would pre-empt an urgent PUSH, so Slack is decided by its scores alone.
     const scheduling = email.slack
       ? { scheduling: false, schedulingWide: false }
-      : isJudgeSchedulingV2Enabled()
+      : isJudgeSchedulingV2Enabled(userId)
         ? schedulingSignalsV2(email)
         : { scheduling: detectSchedulingIntent(email), schedulingWide: false };
     return tierFromFeaturesV2(

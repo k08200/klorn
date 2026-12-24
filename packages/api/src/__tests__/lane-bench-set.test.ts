@@ -177,3 +177,19 @@ describe("the no-LLM pipeline on the benchmark", () => {
     expect(summary.score).toBeGreaterThan(0);
   });
 });
+
+describe("fresh slices", () => {
+  it("lane-bench-fresh-sched-1 parses, is all held-out and synthetic", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { parseLaneBenchSet } = await import("../eval-v3/lane-bench.js");
+    const slice = parseLaneBenchSet(
+      JSON.parse(readFileSync("eval/lane-bench-fresh-sched-1.json", "utf8")),
+    );
+    expect(slice.items).toHaveLength(60);
+    expect(slice.items.every((i) => i.split === "heldout" && i.id.startsWith("fs-"))).toBe(true);
+    expect(slice.items.filter((i) => i.gold === "MEETING")).toHaveLength(24);
+    for (const i of slice.items) {
+      expect(/@[^>\s]*\.example>?$/.test(i.from.trim()), i.id).toBe(true);
+    }
+  });
+});

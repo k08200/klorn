@@ -57,14 +57,15 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       JUDGE_INCLUDE_BODY: dynamicFlag(env, "JUDGE_INCLUDE_BODY"),
       AUTO_TIER_EXECUTION: env.AUTO_TIER_EXECUTION === "true",
       CI_NOISE_SILENT_FLOOR: dynamicFlag(env, "CI_NOISE_SILENT_FLOOR"),
-      JUDGE_PHISHING_FLOOR: dynamicFlag(env, "JUDGE_PHISHING_FLOOR"),
-      JUDGE_SCHEDULING_V2: dynamicFlag(env, "JUDGE_SCHEDULING_V2"),
       JUDGE_RISK_PUSH: dynamicFlag(env, "JUDGE_RISK_PUSH"),
       JUDGE_SALES_SILENT: dynamicFlag(env, "JUDGE_SALES_SILENT"),
       JUDGE_INFO_V2: dynamicFlag(env, "JUDGE_INFO_V2"),
       JUDGE_RELAYED_PUSH: dynamicFlag(env, "JUDGE_RELAYED_PUSH"),
       JUDGE_AUTO_REPLY_INFO: dynamicFlag(env, "JUDGE_AUTO_REPLY_INFO"),
       JUDGE_BULK_KIND: dynamicFlag(env, "JUDGE_BULK_KIND"),
+      // Judge behaviour flags (judge/judge-flags.ts). True for "true" or "cohort".
+      JUDGE_PHISHING_FLOOR: cohortCapableFlag(env, "JUDGE_PHISHING_FLOOR"),
+      JUDGE_SCHEDULING_V2: cohortCapableFlag(env, "JUDGE_SCHEDULING_V2"),
       SENDER_ADDRESS_INDEX_ENABLED: dynamicFlag(env, "SENDER_ADDRESS_INDEX_ENABLED"),
       LOG_RETENTION_ENABLED:
         env.LOG_RETENTION_ENABLED === "true" || env.LOG_RETENTION_ENABLED === "1",
