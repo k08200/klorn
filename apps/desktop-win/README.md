@@ -27,8 +27,9 @@ app.klorn.ai; the shell adds exactly these things:
 - **tray + taskbar badge** (`src/tray.rs`, `src/badge.rs`) — the one "needs
   you" count on the tray tooltip, the tray menu and a taskbar overlay badge,
   plus the next two events (*Join* only for known meeting links)
-- **toast buttons** (`src/actions.rs`) — Later / Done on mail (Copy code too
-  when it carries a live sign-in code), Join / Snooze on meetings, behind the `toastActions` setting (OFF by default). Never an
+- **toast buttons** (`src/actions.rs`) — Copy code on mail with a live
+  sign-in code (ON by default); Later / Done on mail and Join / Snooze on
+  meetings, behind the `toastActions` setting (OFF by default). Never an
   approval
 - **pop-out readers** (`src/windows.rs`) — Ctrl+O on an open mail opens it in
   its own window
@@ -130,7 +131,8 @@ from the Action Center needs a shell built with protocol activation, and a
 click on a running Klorn is not reported while the page's router is not
 mounted (the same case in which a click falls back to a plain navigation).
 
-**Toast buttons (`toastActions`, OFF by default).** Each button is its own
+**Toast buttons.** Copy code is ON by default and follows no setting; the
+others need `toastActions`, OFF by default. Each button is its own
 protocol launch, `klorn://toast?act=<later|done|join|snooze>&open=…&receipt=…`,
 so it works from the Action Center too (buttons posted through the plugin
 would only work while the toast is on screen). Mail toasts (`/email/<id>`)
@@ -295,7 +297,7 @@ field is refused):
 | `quickAskEnabled` | `true` | the global Quick Ask shortcut (founder decision: ON by default) |
 | `quickAskShortcut` | `"Ctrl+Alt+K"` | 2–3 modifiers including Ctrl or Alt, plus a letter, digit or F1–F12; Win, Space and Alt+F4 are refused |
 | `windowChrome` | `"system"` | `system` / `mica` / `custom` |
-| `toastActions` | `false` | toast buttons (`KLORN_TOAST_ACTIONS=1` for one run) |
+| `toastActions` | `false` | the toast buttons but Copy code (`KLORN_TOAST_ACTIONS=1` for one run) |
 | `trayUpNext` | `true` | the tray's Up next section |
 
 The tray menu also has a *Quick Ask shortcut* check item. A shortcut another

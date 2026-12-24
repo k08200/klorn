@@ -13,7 +13,7 @@
 //     the window back and opens that page, starting Klorn if it was quit.
 //     With `toastActions` on, mail toasts carry Later / Done and meeting
 //     toasts Join / Snooze (actions.rs) — never an approval. A mail with a live
-//     sign-in code also gets Copy code (clipboard.rs)
+//     sign-in code gets Copy code whatever that setting says (clipboard.rs)
 //   • close-to-tray (tray.rs) — closing hides the window so banners keep
 //     arriving; the tray's Quit really quits. The tray and the taskbar badge
 //     show the one "needs you" count, the tray menu what is up next
