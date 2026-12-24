@@ -32,6 +32,29 @@ test.describe("text at 200%", () => {
     });
   }
 
+  test("calendar days and the assistant's tabs stay on one line", async ({ page }) => {
+    const oneLine = (selector: string) =>
+      page.locator(selector).evaluateAll((els) => {
+        const lines = els.map((el) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+        });
+        return lines.length > 0 && lines.every((n) => n === 1);
+      });
+    await page.goto("/calendar");
+    await page.addStyleTag({ content: "html{font-size:200% !important}" });
+    await expect.poll(() => oneLine(".week__num")).toBe(true);
+    await expect.poll(() => oneLine(".week__dow")).toBe(true);
+    const pill = await page.locator(".team-pill").boundingBox();
+    const week = await page.locator(".week").boundingBox();
+    expect((pill?.y ?? 0) + (pill?.height ?? 0)).toBeLessThanOrEqual(week?.y ?? 0);
+    await page.goto("/assistant/chat");
+    await page.addStyleTag({ content: "html{font-size:200% !important}" });
+    await expect.poll(() => oneLine(".segmented__item")).toBe(true);
+    await expect.poll(() => oneLine(".assistant-head h1")).toBe(true);
+  });
+
   test("a lane chip grows with its text and never covers the title", async ({ page }) => {
     await page.goto("/today");
     await page.addStyleTag({ content: "html{font-size:200% !important}" });

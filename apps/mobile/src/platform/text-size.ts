@@ -1,11 +1,11 @@
 /**
- * How much bigger the phone draws text than designed, and how far the tab
- * bar's names follow it. iOS reports it in the root font size; Android's
+ * How much bigger the phone draws text than designed, and how far text in
+ * fixed columns (tab bar names, week and month days, segmented tabs) follows it. iOS reports it in the root font size; Android's
  * WebView only draws larger, so the drawn width of a sample is compared with
  * the same sample on a canvas, which the setting never touches.
  */
 
-/** Tab names grow this much at most: past it, five of them overlap on a phone. */
+/** Text in fixed columns grows this much at most: past it, neighbours overlap on a phone. */
 export const TAB_TEXT_MAX = 1.15;
 
 /** What to multiply the tab text by so it is drawn at most TAB_TEXT_MAX times its size. */
