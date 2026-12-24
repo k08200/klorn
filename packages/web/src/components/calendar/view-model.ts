@@ -42,6 +42,21 @@ export function defaultViewForWidth(width: number): CalendarViewKind {
   return "week";
 }
 
+/**
+ * Where the view the user picked is kept, per device (#2115). A phone-width
+ * calendar has its own slot: Month picked on a wide window must not decide
+ * what a narrow one opens on.
+ */
+export function viewStorageKey(width: number): string {
+  return width < PHONE_MAX ? "klorn.calendar.view.phone" : "klorn.calendar.view";
+}
+
+/** The view a visit opens on: the stored pick while `width` offers it, else the default. */
+export function openingView(stored: string | null, width: number): CalendarViewKind {
+  const fallback = defaultViewForWidth(width);
+  return segmentViews(width, fallback).find((view) => view === stored) ?? fallback;
+}
+
 /** Week shows Monday–Friday below WORK_WEEK_MAX (a 7-column grid would be too tight). */
 export function workWeekForWidth(width: number): boolean {
   return width < WORK_WEEK_MAX;
