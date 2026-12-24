@@ -10,8 +10,9 @@ Production database: **Supabase**, region `ap-northeast-2`, project ref
 
 ## Why order matters
 
-Render does not kill the running container until a replacement is healthy.
-So if you change the password in Supabase *first*:
+This is what happened on Render, which does not kill the running container
+until a replacement is healthy. If you change the password in Supabase
+*first*:
 
 1. The old container keeps its old `DATABASE_URL` and keeps calling the
    database — the schedulers alone do this every 30–60s.
@@ -22,7 +23,9 @@ So if you change the password in Supabase *first*:
 5. Render keeps the old container alive — go to 1.
 
 A restart does not break this loop, because the old container is the thing
-poisoning the gate. Only stopping it does.
+poisoning the gate. Only stopping it does. The same holds on the VM: a
+container left running with the old password arms the breaker for the one
+that replaces it.
 
 (The app now rides out a short breaker window on its own — `withDbRetry`
 treats `ECIRCUITBREAKER` as retryable since #1005 — but do not lean on that.
@@ -30,18 +33,48 @@ Following this order means the breaker never arms.)
 
 ## Rotating the password
 
-1. **Render → `klorn-api` → Settings → Suspend Web Service.**
-   This stops the old container, so nothing is holding the stale credential.
+The API runs on the Oracle VM (docs/deploy/oracle-cloud.md). The steps on the
+VM cost a minute or two of downtime.
+
+1. **Stop the update timer, then the API on the VM**, so nothing is holding
+   the stale credential. The timer comes first: its script runs
+   `docker compose up -d` every 5 minutes, even with `AUTO_UPDATE=off`, and
+   would start the API again with the old password. Give the API 30 seconds:
+   with Docker's default of 10 it was killed before it had finished
+   (2026-12-24).
+
+   ```bash
+   sudo systemctl stop klorn-update.timer
+   ```
+
+   ```bash
+   cd /opt/klorn && sudo docker compose stop -t 30 api
+   ```
+
 2. **Supabase → Settings → Database → Reset database password.**
    Copy the new password immediately — it is not viewable again.
-3. **Render → `klorn-api` → Environment → `DATABASE_URL`.**
+3. **`/opt/klorn/api.env` on the VM → `DATABASE_URL`.**
    Replace **only** the password (between `:` and `@`). Leave the username
    `postgres.<project-ref>` alone — the project ref suffix is required by the
-   pooler. Save.
-4. **Render → Settings → Resume Web Service.**
+   pooler — and keep the parameters after `?`, `connection_limit` included.
+4. **Start it again.** `up`, not `restart`: a restart keeps the old
+   environment.
+
+   ```bash
+   cd /opt/klorn && sudo docker compose up -d api
+   ```
+
 5. Verify: open `https://api.klorn.ai/api/health`. You want
    `"db":"connected"` **and a small `uptime`** — a large uptime means you are
-   still talking to the old container and nothing was replaced.
+   still talking to the old container and nothing was replaced. If the timer
+   was running before step 1, start it again
+   (`sudo systemctl start klorn-update.timer`).
+6. **Replace the password in the GitHub secret `BACKUP_DATABASE_URL`** and run
+   the **DB backup** workflow once by hand. Skip this and that night's backup
+   fails.
+7. While Render's `klorn-api` still exists as the way back, replace the
+   password in its `DATABASE_URL` too, and leave the service suspended.
+   Resumed with the old password, it would start the loop above.
 
 ## Backup
 
@@ -59,13 +92,13 @@ emails the failure.
 **Setup (once):**
 
 - **Secret `BACKUP_DATABASE_URL`.** The session pooler URL: port 5432, the
-  same host Render uses, `?sslmode=require`. Not the direct host, which is
+  same host the API uses, `?sslmode=require`. Not the direct host, which is
   IPv6 only, and not the transaction pooler on 6543.
 - **Variable `BACKUP_AGE_RECIPIENT`.** The age public key (`age1...`).
 - **Private key.** It lives only with the operator, never in GitHub or in the
-  repo. If it is lost, the backups cannot be read: keep a copy in a password
-  manager. With the secret or the variable missing, the job fails rather than
-  skipping.
+  repo. If it is lost, the backups made for it cannot be read by anyone: keep
+  a second copy in a password manager, not only on one computer. With the
+  secret or the variable missing, the job fails rather than skipping.
 
 **Restore from a nightly backup:**
 
@@ -97,9 +130,22 @@ addresses. Keep it out of the repo directory and delete it once you are done.
 
 **Keep the key honest:**
 
-- **Decrypt drill.** Once a quarter, run the restore above into a throwaway
-  database. A success email from the workflow only proves the dump was
-  encrypted to *some* key; the drill proves you hold the matching one.
+- **Decrypt drill.** Once a quarter, open the newest backup with the private
+  key and run the restore above into a throwaway database. A green run only
+  proves the dump was encrypted to *some* key; the drill proves you hold the
+  matching one. This is not theory: on 2026-12-24 the runs were green and the
+  private key was gone, so none of the stored backups could be opened.
+- **Short check, with no plaintext on disk.** After every new key, decrypt one
+  whole backup into nothing. `age` checks every block, so an error means the
+  wrong key or a damaged file. It does not replace the quarterly restore.
+
+  ```bash
+  age --decrypt --identity /path/to/klorn-db-backup.agekey ./klorn-backup/*/*.dump.age > /dev/null && echo OPENS
+  ```
+
+- **Lost key.** Generate a new pair with `age-keygen`, set the new public key
+  as `BACKUP_AGE_RECIPIENT`, run the workflow by hand, and open that backup
+  the same day. Older backups stay unreadable; they expire after 14 days.
 - **Rotation.** The ciphertext sits in a public repository's artifacts, so
   anyone signed in can keep a copy. If the private key ever leaks, every copy
   someone saved is readable. Generate a new pair with `age-keygen`, set the
@@ -118,7 +164,7 @@ each one does not work:
 
 - **Use the pooler, not the direct host.** `db.<ref>.supabase.co` resolves
   over IPv6 only, so it fails inside Docker with "could not translate host
-  name". The session pooler (port 5432, the same URL Render uses) is IPv4 and
+  name". The session pooler (port 5432, the same URL the API uses) is IPv4 and
   is fine for `pg_dump`. Only *transaction* mode (6543) is unsuitable.
 - **Match the server's major version.** Production runs Postgres **17**;
   `pg_dump` 16 aborts with "server version mismatch" rather than dumping.
@@ -192,7 +238,8 @@ work.
 ## If the app will not start
 
 Since #1005 the startup path prints its cause before exiting; look for
-`[STARTUP] fatal: server did not start —` in the Render logs. Before that
+`[STARTUP] fatal: server did not start —` in the API log
+(`cd /opt/klorn && sudo docker compose logs api` on the VM). Before that
 change the process discarded the error and exited silently, which is why the
 2026-08-04 outage took half an hour to diagnose. If you ever see a bare
 `Exited with status 1` with no preceding line, that logging has regressed.
