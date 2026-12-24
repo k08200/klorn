@@ -1,6 +1,6 @@
 /**
  * Accounts & sources — the pure half: how each connected account is named,
- * which status it shows (Outlook, Naver and iCloud are beta), how it is
+ * which status it shows (only Outlook is beta), how it is
  * disconnected, and which "add" flows a deployment offers. No React
  * (model.test.ts).
  */
@@ -8,7 +8,7 @@ import type { InboxOption, InboxProvider } from "@klorn/contract";
 import type { ImapKind } from "../../api/endpoints";
 import type { MessageKey } from "../../i18n";
 
-export const BETA_PROVIDERS: ReadonlySet<InboxProvider> = new Set(["OUTLOOK", "NAVER", "ICLOUD"]);
+export const BETA_PROVIDERS: ReadonlySet<InboxProvider> = new Set(["OUTLOOK"]);
 
 export type AccountStatus = "connected" | "beta" | "reconnect";
 
