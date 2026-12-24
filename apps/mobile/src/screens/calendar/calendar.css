@@ -847,6 +847,8 @@
 }
 
 .slots {
+  /* A clipped flex item may shrink below its rows; the sheet scrolls instead. */
+  flex: none;
   margin: 0;
   padding: 0;
   border: 1px solid var(--line);
@@ -919,6 +921,11 @@
 .new-event__quick input {
   flex: 1 1 auto;
   min-width: 0;
+}
+
+.new-event__quick .button {
+  flex: none;
+  white-space: nowrap;
 }
 
 .new-event__switch {
