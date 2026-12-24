@@ -507,6 +507,55 @@ describe("review: a price the reply takes back is not this customer's quote", ()
   });
 });
 
+describe("the same rule in English, Korean and Chinese", () => {
+  it.each([
+    ["en: a named third party's price", "PrintCo's quote is $380 total for 20 signs."],
+    ["ko: a named third party's price", "타사 견적은 20개 총 38만원입니다."],
+    ["zh: a named third party's price", "别家报价是20个总共3800元。"],
+    [
+      "en: a promise to get back",
+      "PrintCo's quote is $380 total for 20 signs. We'll see what we can do and get back to you.",
+    ],
+    [
+      "ko: a promise to get back",
+      "타사 견적은 20개 총 38만원이네요. 확인해 보고 다시 연락드리겠습니다.",
+    ],
+    ["zh: a promise to get back", "别家报价是20个总共3800元。我们看一下，回头联系您。"],
+    ["en: a denied price", "The total isn't $480."],
+    ["ko: a denied price", "금액은 48만원이 아닙니다."],
+    ["zh: a denied price", "总价不是4800元。"],
+    [
+      "en: a denied price and a recalculation",
+      "The price is not $480. I'll recalculate and send it over.",
+    ],
+    [
+      "ko: a denied price and a recalculation",
+      "금액은 48만원이 아닙니다. 다시 계산해서 보내드릴게요.",
+    ],
+    ["zh: a denied price and a recalculation", "价格不是4800元。我重新算一下再发您。"],
+    ["en: a retraction with no new price", "Ignore the earlier one, I had the wrong size."],
+    ["ko: a retraction with no new price", "앞서 보낸 건 무시해 주세요."],
+    ["zh: a retraction with no new price", "之前那份请忽略，尺寸弄错了。"],
+    [
+      "en: a retraction while the quote is not ready",
+      "Ignore the earlier one. Yours is still being prepared, the total will be around $480.",
+    ],
+  ])("keeps the customer on %s", (_name, text) => {
+    expect(quoteDeliveryEvidence(reply(text))).toBeNull();
+  });
+
+  it.each([
+    [
+      "en",
+      "Ignore the earlier one, I had the wrong size. The correct total is $480 for all four panels, installed.",
+    ],
+    ["ko", "앞서 보낸 건 무시해 주세요. 정확한 금액은 총 48만원입니다"],
+    ["zh", "之前那份请忽略，尺寸弄错了。正确的总价是4800元。"],
+  ])("delivers on a retraction followed by the correct price (%s)", (_lang, text) => {
+    expect(quoteDeliveryEvidence(reply(text))).toBe("price");
+  });
+});
+
 describe("attachment evidence is a denylist of file names", () => {
   it.each([
     "notes.pdf",
