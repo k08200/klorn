@@ -187,3 +187,37 @@ describe("sw.js — action clicks", () => {
     expect(sw.openWindow).toHaveBeenCalledWith("/chat");
   });
 });
+
+describe("sw.js — a mail with a sign-in code", () => {
+  const CODE = {
+    ...MAIL,
+    title: "Verification email",
+    actions: [
+      { action: "copy", title: "Copy code" },
+      { action: "later", title: "Later" },
+    ],
+    replyUrl: undefined,
+    copyUrl: "/code?mail=email-1",
+    deliveryId: "d-1",
+    receiptUrl: `${API}/api/notifications/push/receipts/d-1`,
+  };
+
+  it.each([
+    "copy",
+    "",
+  ])("opens the code page on the button and on a plain tap (%j)", async (action) => {
+    const sw = loadServiceWorker();
+    await click(sw, CODE, action);
+    expect(sw.openWindow).toHaveBeenCalledWith("/code?mail=email-1");
+    const receipts = sw.fetch.mock.calls.map((call) => (call as unknown[])[1] as { body: string });
+    expect(JSON.parse(receipts.at(-1)?.body ?? "{}")).toEqual(
+      action ? { event: "actioned", action } : { event: "clicked" },
+    );
+  });
+
+  it("falls back to the mail when the payload points off this origin", async () => {
+    const sw = loadServiceWorker();
+    await click(sw, { ...CODE, copyUrl: "https://evil.example/code" }, "copy");
+    expect(sw.openWindow).toHaveBeenCalledWith("/email/email-1");
+  });
+});
