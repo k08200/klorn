@@ -68,6 +68,7 @@ import {
   MAX_TOOL_CALLS,
   runChatTurn,
 } from "../agentcore/chat-engine.js";
+import { CACHE_TOOL_RESULTS } from "../providers/anthropic-config.js";
 import { callText, LLM_CANARY, providerErrorQuotingMail } from "./helpers/canary.js";
 
 function textResponse(content: string) {
@@ -568,5 +569,22 @@ describe("send proposals (CHAT_MAIL_SEND_ENABLED)", () => {
     await runChatTurn({ userId: "u1", history: [], userText: "send", mailSend: true });
 
     expect(executeToolCall).not.toHaveBeenCalled();
+  });
+});
+
+describe("CHAT_TURN_CACHE_ENABLED (#2118)", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each([
+    ["", false],
+    ["true", true],
+  ])("flag %j: tool rounds ask for the turn cache = %s; the closing answer never does", async (flag, on) => {
+    vi.stubEnv("CHAT_TURN_CACHE_ENABLED", flag);
+    createCompletion.mockResolvedValue(toolCallResponse("list_emails", {}));
+    await runChatTurn({ userId: "u1", history: [], userText: "what is new?" });
+    const asked = createCompletion.mock.calls.map(
+      ([params]) => (params as { [CACHE_TOOL_RESULTS]?: boolean })[CACHE_TOOL_RESULTS] === true,
+    );
+    expect(asked).toEqual([...Array(MAX_LLM_ROUNDS).fill(on), false]);
   });
 });

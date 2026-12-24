@@ -43,6 +43,7 @@ import {
 } from "../pim/calendar-read.js";
 import { toToolEvent } from "../pim/calendar-read-format.js";
 import { isReadOnlyCalendarRow } from "../pim/calendar-scope.js";
+import { CACHE_TOOL_RESULTS } from "../providers/anthropic-config.js";
 import { type ProviderFailureCode, publicFailure } from "../public-failure.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import {
@@ -60,6 +61,7 @@ import {
 } from "../time-zone.js";
 import { wrapUntrusted } from "../untrusted.js";
 import { getUserTimeZone } from "../user-timezone.js";
+import { chatTurnCacheOpenTo } from "./chat-flags.js";
 import {
   chatMailSendOpenTo,
   MAX_SEND_PROPOSALS_PER_TURN,
@@ -1060,6 +1062,8 @@ export async function runChatTurn(opts: {
       useUserModel: true,
     };
 
+    const cacheRounds = chatTurnCacheOpenTo(userId);
+
     for (let round = 0; round < MAX_LLM_ROUNDS; round++) {
       if (signal?.aborted) return cancelled();
       const response = await createCompletion(
@@ -1070,6 +1074,7 @@ export async function runChatTurn(opts: {
           tool_choice: "auto",
           temperature: 0.3,
           max_tokens: MAX_COMPLETION_TOKENS,
+          ...(cacheRounds ? { [CACHE_TOOL_RESULTS]: true } : {}),
         },
         completionOptions,
       );
