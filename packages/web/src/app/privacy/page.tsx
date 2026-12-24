@@ -187,6 +187,11 @@ export default function PrivacyPage() {
                 Usage, token, error, and delivery logs needed to operate and improve the beta.
               </li>
               <li>
+                A request log on Klorn&apos;s API server: for each request, the time, the path
+                without its query, and the network address it came from. It is used to operate and
+                protect the service, and holds no mail.
+              </li>
+              <li>
                 For each clean-up action you take in Klorn (delete, archive, report spam or not
                 spam): which messages, by their mail provider&apos;s message id and account, the
                 action, when, its outcome, and the lane each message had; for a clean-up you
