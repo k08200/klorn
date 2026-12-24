@@ -1,11 +1,38 @@
 # Mobile app readiness — 2026-12-24
 
+> **Update, 24 December, 13:45 UTC.** Every fix listed below is merged
+> (#2086, #2089–#2095, #2101, #2102). Copy code on notifications is merged too
+> (#2110). The API is served from the Oracle VM since about 11:40 UTC, so "when
+> the freeze ends" in section 5 now reads "now". What only the founder can do is
+> in [`founder-store-steps.md`](founder-store-steps.md).
+
+| | iOS | Android |
+|---|---|---|
+| App code for 1.0.0 | merged; simulator build passes in CI | merged; debug build passes in CI |
+| Signed build | none: the release workflow has 0 runs | none; the first `.aab` is uploaded by hand |
+| Blocked by | founder account steps, GitHub secrets, APNs values on the server | founder account steps, GitHub secrets, Firebase values on the server |
+| Run on a physical phone | never | never |
+| Store review | not submitted | not submitted; a personal account made after 2023-11-13 first needs 12 testers for 14 days |
+| Earliest submit (estimate) | 2027-01-11 | 2027-01-11, or about 2027-01-18 with a personal account |
+
+The dates assume the first signed builds exist by 28 December and are followed
+by two weeks on real phones. Each day later moves them by a day.
+
+**Two server settings stay off until Copy code is seen on a real phone.**
+`CODE_MAIL_RING_ENABLED` can then open to a cohort.
+`ANDROID_DATA_PUSH_ENABLED` cannot: it is a plain on/off for every Android
+device. A founder-first step needs a small server change first.
+
+---
+
+*As written earlier on 24 December:*
+
 **Answer.** Not ready to submit today. The first pass used sample data in a
 desktop browser and looked better than it was. Running the app against a real
 local server, in Safari's engine, on an Android 15 emulator and on an iPhone
 simulator found bugs that would have reached every user: **no phone would have
 received a single notification**, and links in a mail did nothing on iPhone.
-All of them are fixed in open PRs. No physical phone has run the app yet.
+All of them are fixed (the PRs were open at the time; they are merged now). No physical phone has run the app yet.
 
 **Must be in 1.0.0**
 
