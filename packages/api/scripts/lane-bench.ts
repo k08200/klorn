@@ -64,8 +64,12 @@ async function main(): Promise<number> {
   const limit = arg("limit") === undefined ? undefined : intArg("limit", 0, 1, 100_000);
   if (pipeline !== "keyword") io.assertEvalEnv(process.env);
 
+  // --set=<name>: another set file under eval/ with the same schema (a fresh
+  // slice written after a change was tuned). Letters, digits and dashes only.
+  const setName = arg("set") ?? "lane-bench-v1";
+  if (!/^[a-z0-9-]{1,60}$/.test(setName)) throw new Error("--set must be a file name in eval/");
   const set = bench.parseLaneBenchSet(
-    JSON.parse(readFileSync(resolve("eval/lane-bench-v1.json"), "utf8")),
+    JSON.parse(readFileSync(resolve(`eval/${setName}.json`), "utf8")),
   );
   const items = set.items.filter((i) => split === "all" || i.split === split).slice(0, limit);
   console.log(
