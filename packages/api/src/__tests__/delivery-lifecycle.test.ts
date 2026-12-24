@@ -70,6 +70,7 @@ describe("isReceiptAction", () => {
   it("accepts only the notification action buttons Klorn sends", () => {
     expect(isReceiptAction("reply")).toBe(true);
     expect(isReceiptAction("later")).toBe(true);
+    expect(isReceiptAction("copy")).toBe(true);
     expect(isReceiptAction("mute")).toBe(false);
     expect(isReceiptAction(undefined)).toBe(false);
   });

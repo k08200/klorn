@@ -39,6 +39,7 @@ const APP_SHELL_ROUTES = [
   "/briefing",
   "/calendar",
   "/chat",
+  "/code",
   "/email",
   "/files",
   "/graph",
@@ -111,6 +112,7 @@ function currentSectionLabelKey(pathname: string, unified: boolean): string {
     return unified ? "nav.v2.approvals" : "nav.decisionQueue";
   }
   if (pathname === "/graph" || pathname.startsWith("/graph/")) return "nav.graph";
+  if (pathname === "/code") return "codeCopy.title";
   if (pathname === "/email" || pathname.startsWith("/email/")) return "nav.mail";
   if (pathname === "/calendar" || pathname.startsWith("/calendar/")) return "nav.calendar";
   if (pathname === "/files" || pathname.startsWith("/files/")) return "nav.files";

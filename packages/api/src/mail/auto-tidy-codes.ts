@@ -15,9 +15,9 @@ import { contextReader } from "./auto-tidy-context.js";
 import { DAY_MS, moveToTrash, notInLedger, reportTidyFailure, roomLeft } from "./auto-tidy-move.js";
 import type { TidyContext } from "./auto-tidy-rule.js";
 import { usersTidying } from "./auto-tidy-settings.js";
-import { parseVerificationCode } from "./verification-code.js";
+import { parseVerificationCode, VERIFICATION_CODE_TTL_MS } from "./verification-code.js";
 
-export const CODE_MAIL_TTL_MS = 10 * 60 * 1000;
+export const CODE_MAIL_TTL_MS = VERIFICATION_CODE_TTL_MS;
 export const CODE_SWEEP_INTERVAL_MS = 60 * 1000;
 /** Every subject the matcher accepts has one of these. */
 const SUBJECT_WORDS = ["code", "password", "passcode", "otp", "인증", "일회용"];

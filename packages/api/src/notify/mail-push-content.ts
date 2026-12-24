@@ -168,11 +168,20 @@ export function presentedDisplayName(from: string | null | undefined): string | 
  * name only (absent when it has none, or when it is itself an address).
  */
 export function mailPushPresentation(
-  input: MailPushInput & { lane: MailPushLane; threadId?: string | null },
+  input: MailPushInput & {
+    lane: MailPushLane;
+    threadId?: string | null;
+    /** Set when the mail carries a sign-in code that can still be copied. */
+    codeExpiresAt?: Date | null;
+  },
 ): NotificationPresentation {
   const kind = input.lane === "MEETING" ? "meet" : "push";
   if (isVerificationSubject(input.subject ?? "")) {
-    return { kind, subject: notificationCopy(input.language).verificationEmail };
+    return {
+      kind,
+      subject: notificationCopy(input.language).verificationEmail,
+      ...(input.codeExpiresAt ? { codeExpiresAt: input.codeExpiresAt.toISOString() } : {}),
+    };
   }
   const name = presentedDisplayName(input.from);
   const quote = shownQuote(input.reason, input.allowQuote === true);
@@ -188,17 +197,24 @@ export function mailPushPresentation(
 }
 
 export interface WebPushAction {
-  action: "reply" | "later";
+  action: "reply" | "later" | "copy";
   title: string;
 }
 
 export function mailPushWebActions(
   lane: MailPushLane,
   language: NotificationLanguage | string,
+  hasCode = false,
 ): WebPushAction[] {
   const copy = pushActionCopy(language);
   const later: WebPushAction = { action: "later", title: copy.later };
+  if (hasCode) return [{ action: "copy", title: copy.copyCode }, later];
   return lane === "PUSH" ? [{ action: "reply", title: copy.reply }, later] : [later];
+}
+
+/** The web page that shows the mail's code on a signed-in request; the URL holds only the id. */
+export function mailPushCodePath(emailId: string): string {
+  return `/code?mail=${encodeURIComponent(emailId)}`;
 }
 
 /** The web reader on that mail with the reply composer focused (#1632). */

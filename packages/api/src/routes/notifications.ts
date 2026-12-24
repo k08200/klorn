@@ -20,6 +20,7 @@ import {
   listDesktopVerificationCodes,
   readDesktopVerificationCode,
 } from "../notify/desktop-verification-codes.js";
+import { noteEmailBellRowsRead } from "../notify/email-bell.js";
 import { isSafePushEndpoint } from "../notify/is-safe-push-endpoint.js";
 import {
   enrichNotifications,
@@ -97,7 +98,7 @@ export async function notificationRoutes(app: FastifyInstance) {
       if (event !== "received" && event !== "clicked" && event !== "actioned") {
         return reply.code(400).send({ error: "Invalid receipt event" });
       }
-      // "actioned" names the action button used (Reply / Later); nothing else
+      // "actioned" names the action button used (Copy code / Reply / Later); nothing else
       // carries one. An older service worker still reports a button as "clicked".
       if (event === "actioned" ? !isReceiptAction(action) : action !== undefined) {
         return reply.code(400).send({ error: "Invalid receipt action" });
@@ -258,8 +259,8 @@ export async function notificationRoutes(app: FastifyInstance) {
     },
   );
 
-  // The Mac discovers only opaque ids. The copy action gets the secret on a
-  // fresh authenticated request, with neither preview nor code in the URL.
+  // The Mac discovers only opaque ids. The copy action (Mac, web /code) gets the
+  // secret on a fresh authenticated request, with neither preview nor code in the URL.
   app.get(
     "/desktop-verification-codes",
     { config: { rateLimit: { max: 60, timeWindow: "1 minute" } } },
@@ -278,9 +279,11 @@ export async function notificationRoutes(app: FastifyInstance) {
     async (request, reply) => {
       reply.header("Cache-Control", "private, no-store");
       const { id } = request.params as { id: string };
-      const code = await readDesktopVerificationCode(getUserId(request), id);
-      if (code === null) return reply.code(404).send({ error: "Verification code unavailable" });
-      return { code };
+      const userId = getUserId(request);
+      const read = await readDesktopVerificationCode(userId, id);
+      if (read === null) return reply.code(404).send({ error: "Verification code unavailable" });
+      noteEmailBellRowsRead(userId, read.mail);
+      return { code: read.code, expiresAt: read.expiresAt };
     },
   );
 

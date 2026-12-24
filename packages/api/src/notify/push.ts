@@ -28,7 +28,12 @@ import {
   recordChannelSend,
 } from "./channel-delivery-log.js";
 import { isSafePushEndpoint } from "./is-safe-push-endpoint.js";
-import { type MailPushLane, mailPushReplyPath, mailPushWebActions } from "./mail-push-content.js";
+import {
+  type MailPushLane,
+  mailPushCodePath,
+  mailPushReplyPath,
+  mailPushWebActions,
+} from "./mail-push-content.js";
 import { notificationSuppressionReason } from "./notification-policy.js";
 import { evaluateNotificationGate, type NotifCategory } from "./notification-prefs.js";
 import { sendApnsPush } from "./push-apns.js";
@@ -254,7 +259,7 @@ export async function sendPushNotification(
   const webPayload = {
     ...channelPayload,
     ...(bellNotificationId ? { bellNotificationId } : {}),
-    ...webMailActionFields(userId, emailId, lane, language),
+    ...webMailActionFields(userId, emailId, lane, language, shown.web?.codeExpiresAt !== undefined),
     ...(shown.web ?? {}),
   };
   // First line of defense: drop housekeeping + noise pushes BEFORE any
@@ -719,6 +724,7 @@ function laterUrl(): string | null {
 interface WebMailActionFields {
   actions?: ReturnType<typeof mailPushWebActions>;
   replyUrl?: string;
+  copyUrl?: string;
   laterUrl?: string;
   laterToken?: string;
 }
@@ -729,23 +735,27 @@ interface WebMailActionFields {
  * service worker refuses anything else). Later posts the push-later token, a
  * capability for exactly this (user, email), to the API. Without a base URL
  * Later cannot be wired, so only Reply is offered. A push without a lane or an
- * email id gets {}: no buttons, exactly as a non-mail push always had.
+ * email id gets {}: no buttons, exactly as a non-mail push always had. A mail
+ * with a live sign-in code offers Copy code instead of Reply; the payload names
+ * the page that reads the code, never the code.
  */
 function webMailActionFields(
   userId: string,
   emailId: string | undefined,
   lane: MailPushLane | undefined,
   language: string | undefined,
+  hasCode: boolean,
 ): WebMailActionFields {
   if (!emailId || !lane) return {};
   const url = laterUrl();
-  const actions = mailPushWebActions(lane, language ?? "en").filter(
+  const actions = mailPushWebActions(lane, language ?? "en", hasCode).filter(
     (a) => a.action !== "later" || url !== null,
   );
   if (actions.length === 0) return {};
   return {
     actions,
     ...(actions.some((a) => a.action === "reply") ? { replyUrl: mailPushReplyPath(emailId) } : {}),
+    ...(hasCode ? { copyUrl: mailPushCodePath(emailId) } : {}),
     ...(url ? { laterUrl: url, laterToken: mintPushLaterToken(userId, emailId) } : {}),
   };
 }

@@ -924,6 +924,15 @@ export function senderBlockOpenTo(userId: string): boolean {
   return featureOpenTo(userId, SENDER_BLOCK_FLAGS);
 }
 
+// Ring for every mail with a live sign-in code, not only those the judge calls
+// urgent (judge/firewall-push.ts pushForCodeEmail). OFF by default (repo
+// doctrine), cohort-capable, read per call. Off: a code mail rings exactly when
+// it did before; copying a code from a notification does not depend on it.
+export const CODE_MAIL_RING_FLAG = "CODE_MAIL_RING_ENABLED";
+export function codeMailRingOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, [CODE_MAIL_RING_FLAG]);
+}
+
 // Mail auto-tidy (docs/superpowers/plans/2026-12-24-mail-auto-tidy.md). OFF by
 // default (repo doctrine), cohort-capable. It only opens the feature: mail is
 // moved to Trash for users who also turned on their own switch
