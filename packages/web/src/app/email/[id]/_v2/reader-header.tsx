@@ -45,6 +45,8 @@ interface ReaderHeaderProps {
   senderLabel?: ReactNode;
   /** What the "Move to lane" chip needs; absent while the mail loads. */
   lanes?: ReaderActionsProps | null;
+  /** The Brief under the header already says why (MAIL_V3): the lane line does not repeat it. */
+  whyInBrief?: boolean;
   /** Unsubscribe, beside the sender, for list mail (PR5); absent otherwise. */
   unsubscribe?: ReactNode;
 }
@@ -82,7 +84,7 @@ function useFactLabels({ email, context, facts }: ReaderHeaderProps): string[] {
   ].filter((label): label is string => Boolean(label));
 }
 
-function LaneStatus({ context, contextPending }: ReaderHeaderProps) {
+function LaneStatus({ context, contextPending, whyInBrief }: ReaderHeaderProps) {
   const { t } = useT();
   if (!context) {
     // Still loading, or the context request failed: no lane is claimed.
@@ -101,7 +103,7 @@ function LaneStatus({ context, contextPending }: ReaderHeaderProps) {
   return (
     <div className="flex min-w-0 flex-1 items-start gap-2">
       <LaneChip tier={context.tier} className="mt-0.5" />
-      {context.tierReason && (
+      {context.tierReason && !whyInBrief && (
         // One line until opened: the summary is the reason itself.
         // On a phone the why box already says it (reader-why.tsx).
         <details

@@ -182,7 +182,7 @@ function PlanDetails({ card }: { card: MailPlanCard }) {
   );
 }
 
-function PlanCard({ card }: { card: MailPlanCard }) {
+function PlanCard({ card, onAskAgain }: { card: MailPlanCard; onAskAgain?: () => void }) {
   const { t } = useT();
   const queryClient = useQueryClient();
   const expired = useExpired(card);
@@ -232,9 +232,16 @@ function PlanCard({ card }: { card: MailPlanCard }) {
         {card.undoable ? t("chatMail.undoNote") : t("chatMail.noUndo")}
       </p>
       {expired && actionable(phase) ? (
-        <p className="mt-2 text-ink-mid" role="status">
-          {t("chatMail.expired")}
-        </p>
+        <div className="mt-2">
+          <p className="text-ink-mid" role="status">
+            {t("chatMail.expired")}
+          </p>
+          {onAskAgain && (
+            <Button size="lg" variant="secondary" className="mt-2" onClick={onAskAgain}>
+              {t("chatMail.askAgain")}
+            </Button>
+          )}
+        </div>
       ) : (
         actionable(phase) && (
           <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -321,6 +328,16 @@ function UndoCard({ card }: { card: MailUndoCard }) {
   );
 }
 
-export default function MailActionCard({ card }: { card: Card }) {
-  return card.type === "plan" ? <PlanCard card={card} /> : <UndoCard card={card} />;
+interface MailActionCardProps {
+  card: Card;
+  /** Sends the request that made this card once more; offered when a plan expired. */
+  onAskAgain?: () => void;
+}
+
+export default function MailActionCard({ card, onAskAgain }: MailActionCardProps) {
+  return card.type === "plan" ? (
+    <PlanCard card={card} onAskAgain={onAskAgain} />
+  ) : (
+    <UndoCard card={card} />
+  );
 }

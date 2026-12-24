@@ -11,7 +11,7 @@ export function isGenericImapVerifyFailure(message: string): boolean {
 }
 
 /**
- * What a failed app-password connect tells the user (the preset cards). The Pro
+ * What a failed app-password connect tells the user. The Pro
  * gate is recognised before this (isEntitlementRefusal).
  *   auth            — the provider refused the login: the card's hint says why
  *   verify          — unreachable or unverifiable: the generic sentence
@@ -53,4 +53,30 @@ export function classifyImapConnectFailure(message: string): ImapConnectFailure 
   return typeof text === "string" && text.trim()
     ? { kind: "server", message: text }
     : { kind: "unexpected" };
+}
+
+type Translate = (key: string, vars?: Record<string, string>) => string;
+
+/**
+ * The sentence a failed app-password connect shows, the same on the Naver,
+ * iCloud and preset cards. `provider` is the name the user knows ("Naver Mail").
+ * `report`: worth a client error report. A refusal (4xx) is the user's to fix.
+ */
+export function imapConnectFailureCopy(
+  message: string,
+  provider: string,
+  t: Translate,
+): { text: string; report: boolean } {
+  const failure = classifyImapConnectFailure(message);
+  const report = failure.kind === "unexpected" && !message.startsWith("API 4");
+  switch (failure.kind) {
+    case "auth":
+      return { text: t("imapPreset.error.auth", { provider }), report };
+    case "tooManyAttempts":
+      return { text: t("imapPreset.error.tooManyAttempts"), report };
+    case "server":
+      return { text: failure.message, report };
+    default:
+      return { text: t("imap.error.connectFailed"), report };
+  }
 }

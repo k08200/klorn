@@ -175,18 +175,32 @@ test.describe("phone 390×844", () => {
 test.describe("desktop 1440×900", () => {
   test.use({ viewport: DESKTOP });
 
-  test("More holds Report spam, Block sender…, Delete last; keyboard focus is visible", async ({
+  test("More holds Report spam, Block sender… last; keyboard focus is visible", async ({
     page,
   }) => {
     await openReader(page, FLAGS_ON);
     const menu = await openMore(page);
-    expect(await lastItems(menu, 3)).toEqual(MORE_CLEANUP);
+    expect(await lastItems(menu, 2)).toEqual(["Report spam", "Block sender…"]);
+    // Delete is a button of its own here.
+    await expect(menu.getByRole("menuitem", { name: "Delete" })).toHaveCount(0);
     await shot(page, "desktop-en-light-reader-more");
     await page.keyboard.press("End");
-    await expect(menu.getByRole("menuitem", { name: "Delete" })).toBeFocused();
+    await expect(menu.getByRole("menuitem", { name: "Block sender…" })).toBeFocused();
     expect(await focusVisible(page)).toBe(true);
     await page.keyboard.press("Escape");
     await expect(moreButton(page)).toBeFocused();
+  });
+
+  test("Delete is a button in the action row and trashes this mail without a confirm", async ({
+    page,
+  }) => {
+    const api = await openReader(page, FLAGS_ON);
+    await page
+      .getByRole("toolbar", { name: "Mail actions" })
+      .getByRole("button", { name: "Delete" })
+      .click();
+    await expect.poll(() => api.writes("/api/email/actions").length).toBe(1);
+    expect(api.writes("/api/email/actions")[0]?.body).toEqual({ action: "trash", ids: ["e-1"] });
   });
 
   test("Report spam from More posts the spam action for this mail", async ({ page }) => {
@@ -197,15 +211,17 @@ test.describe("desktop 1440×900", () => {
     expect(api.writes("/api/email/actions")[0]?.body).toEqual({ action: "spam", ids: ["e-1"] });
   });
 
-  test("flags off: More keeps the lone Delete behind its confirm, Unsubscribe stays in More", async ({
-    page,
-  }) => {
+  test("flags off: Delete keeps its confirm, Unsubscribe stays in More", async ({ page }) => {
     const api = await openReader(page, FLAGS_OFF);
     const menu = await openMore(page);
     await expect(menu.getByRole("menuitem", { name: "Report spam" })).toHaveCount(0);
     await expect(menu.getByRole("menuitem", { name: "Block sender…" })).toHaveCount(0);
     await expect(menu.getByRole("menuitem", { name: "Unsubscribe" })).toBeVisible();
-    await menu.getByRole("menuitem", { name: "Delete" }).click();
+    await page.keyboard.press("Escape");
+    await page
+      .getByRole("toolbar", { name: "Mail actions" })
+      .getByRole("button", { name: "Delete" })
+      .click();
     const confirm = page.getByRole("dialog", { name: "Move email to trash?" });
     await expect(confirm).toBeVisible();
     await confirm.getByRole("button", { name: "Move to trash" }).click();
