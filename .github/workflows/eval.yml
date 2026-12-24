@@ -31,6 +31,15 @@ on:
         description: "Score with JUDGE_TIME_ANCHOR=true (gates PUSH precision and the 24h contrast pairs)"
         type: boolean
         default: false
+      lane_bench:
+        # The lane benchmark (docs/judge/lane-standard.md, eval/lane-bench-v1.json):
+        # v2 and v3 over the set, 3 runs each, results uploaded as an artifact.
+        # Dispatch only; never on a pull request. "smoke" scores 60 items once
+        # (about $0.02); "full" is about 5,000 Haiku calls (about $1).
+        description: "Run the lane benchmark instead of the gate (off, smoke, full)"
+        type: choice
+        options: ["off", "smoke", "full"]
+        default: "off"
   pull_request:
     paths:
       # The classifier now lives under src/judge/ (module slice 7, see
@@ -65,6 +74,7 @@ concurrency:
 jobs:
   llm-eval:
     name: LLM judge accuracy — Claude Haiku 5.5 (overall ≥80%, PUSH recall ≥90%, SILENT precision ≥90%)
+    if: github.event_name != 'workflow_dispatch' || inputs.lane_bench == 'off'
     runs-on: ubuntu-latest
     # The Anthropic secrets are set per step, only on the steps that call the
     # API — never on checkout, setup or install.
@@ -175,3 +185,73 @@ jobs:
           NODE_OPTIONS="--import $PWD/scripts/anthropic-usage-tap.mjs" \
             npx tsx scripts/poc-accuracy.ts --in=eval/real-eval-set.json --concurrency=2 --delay=500 \
             || echo "::warning::Real-mail readout exited non-zero (2 = floors not met, report-only until PUSH support ≥10; 3 = instrument degraded) — numbers are in this step's log"
+
+  # The lane benchmark: production v2 and v3 (facts + policy) over
+  # eval/lane-bench-v1.json, scored against docs/judge/lane-standard.md.
+  # Report-only: it gates nothing. One process per run (the v2 judge caches
+  # prompts in-process). A degraded run (exit 3) is kept in the artifact and
+  # skipped by the report.
+  lane-bench:
+    name: Lane benchmark — Claude Haiku 5.5, v2 and v3 (dispatch only)
+    if: github.event_name == 'workflow_dispatch' && inputs.lane_bench != 'off'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      LLM_PROVIDER_ORDER: anthropic
+      JUDGE_MODEL: claude-haiku-5-5
+      DATABASE_URL: "postgresql://eval:eval@localhost:5432/eval"
+      GLOBAL_DAILY_COST_CAP_CENTS: "0"
+      LLM_USAGE_LOG_DISABLED: "true"
+      # As deployed: body on, time anchor off.
+      JUDGE_INCLUDE_BODY: "true"
+      JUDGE_TIME_ANCHOR: "false"
+      # The background pacer spaces calls 4 s apart to protect production's
+      # quota; here it would make one v3 run take an hour. Eval-only.
+      LLM_BACKGROUND_MAX_CONCURRENT: "4"
+      LLM_BACKGROUND_MIN_INTERVAL_MS: "200"
+      BENCH_MODE: ${{ inputs.lane_bench }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma types
+        run: cd packages/api && npx prisma generate
+
+      - name: Run the benchmark
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_WORKSPACE_ID: ${{ secrets.ANTHROPIC_WORKSPACE_ID }}
+        run: |
+          cd packages/api
+          mkdir -p lane-bench-out
+          if [ "$BENCH_MODE" = "smoke" ]; then runs="1"; extra="--limit=60"; else runs="1 2 3"; extra=""; fi
+          npx tsx scripts/lane-bench.ts --pipeline=keyword --run=1 --emit --out=lane-bench-out/keyword.1.json
+          for pipeline in v2 v3; do
+            for run in $runs; do
+              npx tsx scripts/lane-bench.ts --pipeline="$pipeline" --model="$JUDGE_MODEL" --run="$run" \
+                --concurrency=4 --delay=100 $extra --emit --out="lane-bench-out/$pipeline.$run.json" \
+                || echo "::warning::$pipeline run $run exited $? (3 = instrument degraded; the report skips it)"
+            done
+          done
+
+      - name: Report
+        run: |
+          cd packages/api
+          npx tsx scripts/lane-bench-report.ts --dir=lane-bench-out | tee lane-bench-out/report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: lane-bench-${{ inputs.lane_bench }}
+          path: packages/api/lane-bench-out
+          retention-days: 30
