@@ -1143,6 +1143,7 @@ function EmailDetailView() {
                       {proGate === "summary" && <ProFeatureNotice className="mb-3" />}
                       <KlornAnalysis
                         quiet
+                        summaryInBrief={mailV3}
                         email={email}
                         onReplyStateChange={doneFeedback.onReplyStateChange}
                         onPriorityChange={(priority) =>
@@ -2288,6 +2289,7 @@ function KlornAnalysis({
   onSummarize,
   summarizing,
   quiet = false,
+  summaryInBrief = false,
   onReplyStateChange,
 }: {
   email: EmailDetail;
@@ -2302,6 +2304,8 @@ function KlornAnalysis({
    * card. The default is the legacy card, unchanged.
    */
   quiet?: boolean;
+  /** MAIL_V3: the Brief on top of the mail shows the summary; this card does not repeat it. */
+  summaryInBrief?: boolean;
 }) {
   const { t } = useT();
   const hasAnything =
@@ -2316,7 +2320,9 @@ function KlornAnalysis({
               correct the mail in v2. */}
           <SummarizeButton onSummarize={onSummarize} summarizing={summarizing} />
         </div>
-        {email.summary && <p className="text-role-body text-ink">{email.summary}</p>}
+        {email.summary && !summaryInBrief && (
+          <p className="text-role-body text-ink">{email.summary}</p>
+        )}
         {email.keyPoints.length > 0 && (
           <div className="mt-3">
             <p className="mb-1 text-role-caption text-ink-muted">

@@ -7,15 +7,26 @@
 
 import type { NextEventWire } from "@klorn/contract";
 
-export type UpNextWhen = { kind: "now" } | { kind: "minutes"; minutes: number } | { kind: "at" };
+import { dayKeyIn } from "./zoned-time";
 
-/** Minutes until it starts are shown under an hour; past that, the start time. */
-export function upNextWhen(event: NextEventWire, now: Date): UpNextWhen {
+export type UpNextWhen =
+  | { kind: "now" }
+  | { kind: "minutes"; minutes: number }
+  | { kind: "at" }
+  | { kind: "day" };
+
+/**
+ * Minutes until it starts are shown under an hour; past that, the start time.
+ * On another day the day comes with it: a bare "06:00" reads as today's.
+ */
+export function upNextWhen(event: NextEventWire, now: Date, timeZone: string): UpNextWhen {
   if (event.inProgress) return { kind: "now" };
   const ms = new Date(event.startTime).getTime() - now.getTime();
   if (ms <= 0) return { kind: "now" };
   const minutes = Math.ceil(ms / 60_000);
-  return minutes < 60 ? { kind: "minutes", minutes } : { kind: "at" };
+  if (minutes < 60) return { kind: "minutes", minutes };
+  const sameDay = dayKeyIn(new Date(event.startTime), timeZone) === dayKeyIn(now, timeZone);
+  return { kind: sameDay ? "at" : "day" };
 }
 
 /**

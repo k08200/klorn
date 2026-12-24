@@ -125,7 +125,8 @@ function BriefSuggestions({ replies, asked, onAsk, onUseReply }: SuggestionsProp
   } else if (status === 403) {
     body = <p className="m-0 text-role-meta text-ink-3">{t("mailV3.brief.pro")}</p>;
   } else {
-    body = (
+    // Nothing asked for yet: one button, so the mail itself stays high on the page.
+    return (
       <div>
         <Button
           variant="secondary"
@@ -223,7 +224,7 @@ export function MailBrief(props: MailBriefProps) {
         </button>
       </h2>
       {open && (
-        <div id={bodyId} className="flex flex-col gap-3 border-t border-hairline px-4 py-3">
+        <div id={bodyId} className="flex flex-col gap-2 border-t border-hairline px-4 py-2.5">
           {brief?.summary && (
             <p className="m-0 line-clamp-3 text-role-body text-ink">{brief.summary}</p>
           )}
