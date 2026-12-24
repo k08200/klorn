@@ -1464,6 +1464,11 @@ describe("today's customer replies and Gmail reconciliation", () => {
     ],
     ["a Korean quote amount sentence", "견적 금액은 450만원입니다.", undefined],
     ["a quote-named attachment", "Please find attached our quote.", "Quote-1042.pdf"],
+    [
+      "an attached quote whose file name says nothing",
+      "Please find attached our quote.",
+      "scan0012.pdf",
+    ],
   ])("closes a quote request on %s", async (_name, text, attachment) => {
     const reply = sent("customer@example.com", +today);
     mocks.gmailThread.mockResolvedValueOnce({ data: { messages: [inbound(), reply] } });
@@ -1512,9 +1517,9 @@ describe("today's customer replies and Gmail reconciliation", () => {
     ],
     ["a promise of a later quote", "We will send the quote tomorrow.", undefined],
     [
-      "an attachment statement without a quote-named file",
+      "an attachment statement next to a file named as something else",
       "Please find attached our quote.",
-      "notes.pdf",
+      "artwork-proof.pdf",
     ],
     [
       "a follow-up question back to the customer",
