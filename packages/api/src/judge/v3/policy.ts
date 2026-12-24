@@ -35,7 +35,7 @@ import type { FactsV1, MailKind, RelationshipSnapshot } from "./policy-types.js"
 import { type PolicyReason, type ReasonParamValue, reason } from "./reasons.js";
 
 /** Every policy version replay can run. Stored decisions name the one that decided. */
-export const POLICY_VERSIONS = ["v3.0", "v3.1", "v3.2"] as const;
+export const POLICY_VERSIONS = ["v3.0", "v3.1", "v3.2", "v3.3"] as const;
 export type PolicyVersion = (typeof POLICY_VERSIONS)[number];
 /** The version the live judge runs. v3.2 is opt-in (JUDGE_V3_POLICY_VERSION). */
 export const POLICY_VERSION: PolicyVersion = "v3.1";
@@ -72,6 +72,26 @@ export interface PolicyRules {
   readonly narrowSilent: boolean;
   readonly firstContactGate: FirstContactGate;
   readonly dueWindow: DueWindow;
+  /**
+   * v3.3 (lane benchmark, cluster "I3: INFO → PUSH"): a payment or security
+   * risk decides the lane only when the mail also wants something from the
+   * recipient (an ask, or a transaction that needs action). "New sign-in on
+   * your Mac" with nothing to do is a record, not an interruption. A mail
+   * suspected of phishing still stays visible in QUEUE.
+   */
+  readonly riskNeedsAsk: boolean;
+  /**
+   * v3.3 (cluster "S2: SILENT → QUEUE"): mail the extractor itself calls a
+   * promotion is not queued for its call to action ("reply to book a demo")
+   * and its webinar is not a meeting. Risk and the ambiguous floor still win.
+   */
+  readonly promotionNeverAsks: boolean;
+  /**
+   * v3.3 (cluster "P1: PUSH → QUEUE"): an ask due inside the window may
+   * interrupt from an automated address when the extractor read the mail as a
+   * notification relaying a request (notificationAsks) or as a person's mail.
+   */
+  readonly relayedAskMayPush: boolean;
 }
 
 /** What the first-contact gate holds in QUEUE: mail with a pay ask, mail with an event. */
@@ -105,6 +125,12 @@ export const DUE_SOON_MS = 24 * 60 * 60 * 1000;
 export const OVERDUE_GRACE_MS = 24 * 60 * 60 * 1000;
 const DUE_WINDOW_24H: DueWindow = { overdueMs: OVERDUE_GRACE_MS, aheadMs: DUE_SOON_MS };
 
+const NO_V33 = {
+  riskNeedsAsk: false,
+  promotionNeverAsks: false,
+  relayedAskMayPush: false,
+} as const;
+
 const RULES: Readonly<Record<PolicyVersion, PolicyRules>> = {
   "v3.0": {
     pushBeforeMeeting: false,
@@ -113,6 +139,7 @@ const RULES: Readonly<Record<PolicyVersion, PolicyRules>> = {
     narrowSilent: false,
     firstContactGate: NO_GATE,
     dueWindow: DUE_WINDOW_24H,
+    ...NO_V33,
   },
   "v3.1": {
     pushBeforeMeeting: true,
@@ -121,6 +148,7 @@ const RULES: Readonly<Record<PolicyVersion, PolicyRules>> = {
     narrowSilent: true,
     firstContactGate: NO_GATE,
     dueWindow: DUE_WINDOW_24H,
+    ...NO_V33,
   },
   "v3.2": {
     pushBeforeMeeting: true,
@@ -129,6 +157,21 @@ const RULES: Readonly<Record<PolicyVersion, PolicyRules>> = {
     narrowSilent: true,
     firstContactGate: { payAsk: true, event: true },
     dueWindow: DUE_WINDOW_24H,
+    ...NO_V33,
+  },
+  // v3.3 — v3.1's rules (no first-contact gate) plus the three fixes the lane
+  // benchmark measured (docs/judge/baseline-2026-12.md §5, v3 clusters 1–3).
+  // Opt-in through JUDGE_V3_POLICY_VERSION; POLICY_VERSION stays v3.1.
+  "v3.3": {
+    pushBeforeMeeting: true,
+    riskTrustsAuthenticated: true,
+    notificationAsks: true,
+    narrowSilent: true,
+    firstContactGate: NO_GATE,
+    dueWindow: DUE_WINDOW_24H,
+    riskNeedsAsk: true,
+    promotionNeverAsks: true,
+    relayedAskMayPush: true,
   },
 };
 
@@ -258,7 +301,7 @@ function matchFacts(input: PolicyInput, rules: PolicyRules): Match {
   const trusted = trustedSender(f, input.relationship, auth, decidedAt, rules);
   const push = pushMatch(f, { trusted, auth }, decidedAt, input.automatedSender === true, rules);
   if (rules.pushBeforeMeeting && push) return push;
-  if (f.event && f.addressedTo !== "bulk") {
+  if (f.event && f.addressedTo !== "bulk" && !eventIsNotAMeeting(f, rules)) {
     return only(
       "MEETING",
       reason("event", { fact: "event", params: { conflict: f.event.conflict } }),
@@ -266,7 +309,7 @@ function matchFacts(input: PolicyInput, rules: PolicyRules): Match {
   }
   if (push) return push;
   return (
-    queueMatch(f, trusted) ??
+    queueMatch(f, trusted, rules) ??
     infoMatch(f, rules) ??
     silentMatch(f, rules) ??
     only("QUEUE", reason("default_queue"))
@@ -364,6 +407,19 @@ function firstContactHold(f: FactsV1, interrupt: Match, gate: FirstContactGate):
 }
 
 const pushRiskOf = (f: FactsV1) => PUSH_RISKS.find((r) => f.risk.includes(r));
+
+/** The risk that decides the lane: under riskNeedsAsk, only with something to do. */
+function decidingRiskOf(f: FactsV1, rules: PolicyRules) {
+  const risk = pushRiskOf(f);
+  if (!risk || !rules.riskNeedsAsk) return risk;
+  const wantsSomething = f.asks.length > 0 || f.transaction?.actionRequired === true;
+  return wantsSomething || f.risk.includes("phishing_suspect") ? risk : undefined;
+}
+
+/** An event a promotion advertises (promotionNeverAsks) is not a meeting. */
+function eventIsNotAMeeting(f: FactsV1, rules: PolicyRules): boolean {
+  return rules.promotionNeverAsks && f.kind === "promotion";
+}
 const phishingReason = (): PolicyReason =>
   reason("risk", { fact: "risk", params: { risk: "phishing_suspect" } });
 const phishingSuspected = (f: FactsV1) => f.risk.includes("phishing_suspect");
@@ -381,7 +437,7 @@ function pushMatch(
     fact: "addressedTo",
     params: { addressedTo: f.addressedTo },
   });
-  const risk = pushRiskOf(f);
+  const risk = decidingRiskOf(f, rules);
   if (risk && sender.trusted) {
     return {
       lane: "PUSH",
@@ -394,7 +450,7 @@ function pushMatch(
   const notificationMay =
     rules.notificationAsks && f.kind === "notification" && sender.auth !== false;
   const machine = MACHINE_KINDS.has(f.kind) && !notificationMay;
-  if (automatedSender || machine) return null;
+  if (machine || (automatedSender && !rules.relayedAskMayPush)) return null;
   const soonest = earliestAskDueWithin(
     f,
     decidedAt.getTime() - rules.dueWindow.overdueMs,
@@ -423,16 +479,17 @@ function earliestAskDueWithin(f: FactsV1, fromMs: number, toMs: number): number 
   return bestIndex;
 }
 
-function queueMatch(f: FactsV1, trusted: boolean): Match | null {
+function queueMatch(f: FactsV1, trusted: boolean, rules: PolicyRules): Match | null {
   // A payment/security risk that did not interrupt is never filed or hidden,
   // even under a phishing suspicion (a false positive must stay visible).
   // `trusted` says whether the sender was trusted for a risk-only interrupt;
   // never under a phishing suspicion.
-  const risk = pushRiskOf(f);
+  const risk = decidingRiskOf(f, rules);
   if (risk) {
     const shown = trusted && !phishingSuspected(f);
     return only("QUEUE", reason("risk", { fact: "risk", params: { risk, trusted: shown } }));
   }
+  if (rules.promotionNeverAsks && f.kind === "promotion") return null;
   if (f.asks.length > 0) {
     const ask = f.asks[0];
     return only(
