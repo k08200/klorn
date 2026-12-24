@@ -91,7 +91,7 @@ export const en = {
   "welcome.headline.em": "in one place",
   "welcome.headline.after": "— calmly.",
   "welcome.body":
-    "Gmail, your company's Google Workspace, Naver (beta) and iCloud (beta) in one place. Only what matters gets through, and we show you why.",
+    "Gmail, your company's Google Workspace, Naver and iCloud in one place. Only what matters gets through, and we show you why.",
   "welcome.card.label": "Today · in one place",
   "welcome.card.line": "We only flag the 2 emails that need a reply",
   "welcome.apple": "Continue with Apple",
@@ -347,6 +347,10 @@ export const en = {
     "We couldn't confirm whether it was sent. Check your Sent folder before trying again.",
   "reader.send.unsupportedAccount":
     "This account can't send from Klorn yet. Nothing was sent — pick another account.",
+  "reader.send.replyUnsupported":
+    "The account this mail came to can't reply from Klorn yet. Nothing was sent.",
+  "reader.send.notConnected":
+    "The sending account isn't connected. Nothing was sent — reconnect it in Accounts.",
   "reader.send.accountGone":
     "That account is no longer connected. Nothing was sent — pick another account.",
   "reader.receipt.title": "Sent",
@@ -604,6 +608,8 @@ export const en = {
   "calendar.draft.saveInvite": "Create and send invites",
   "calendar.draft.saving": "Saving…",
   "calendar.draft.saved": "Added to your calendar.",
+  "calendar.draft.savedNotInvited":
+    "Added to your calendar. No invitations went out: Google Calendar isn't connected.",
   "calendar.draft.savedInvited": "Added to your calendar. Invitations sent.",
   "calendar.draft.error": "Couldn't save the event. Try again.",
   "calendar.draft.paywall": "Creating events is part of Pro.",
@@ -897,10 +903,14 @@ export const en = {
   "push.snoozedToday": "Snoozed until later today.",
   "push.done": "Marked done.",
   "push.notUrgent": "Moved to QUEUE.",
+  "push.codeCopied": "Code copied.",
+  "push.codeGone": "This code is no longer available.",
+  "push.codeFailed": "Couldn't copy the code. Check your connection and try again.",
   // Android notification actions and channels (src/push/android.ts).
   "push.action.later": "Later",
   "push.action.notUrgent": "Not urgent",
   "push.action.done": "Done",
+  "push.action.copyCode": "Copy code",
   "push.channel.push": "PUSH mail",
   "push.channel.pushBody":
     "Only mail that needs you now, with Later, Not urgent and Done on the notification.",

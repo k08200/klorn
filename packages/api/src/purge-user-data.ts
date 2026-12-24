@@ -140,14 +140,19 @@ export async function purgeUserData(tx: PurgeTx, userId: string): Promise<void> 
   // processing, then the import rows (counts and timestamps, no text).
   await tx.kakaoImportMessage.deleteMany(scope);
   await tx.kakaoImport.deleteMany(scope);
-  // Mail cleanup ledger (docs/design/mail-cleanup-actions.md): provider ids and
-  // the user's own filters, no mail text. Items before their batches.
+  // Mail cleanup ledger (docs/design/mail-cleanup-actions.md): provider ids,
+  // the user's own filters, and the sender and subject of auto-tidied mail.
+  // Items before their batches.
   await tx.mailActionItem.deleteMany(scope);
   await tx.mailActionBatch.deleteMany(scope);
   await tx.mailActionPlan.deleteMany(scope);
   // Sender blocks (PR4): the addresses and domains the user blocked. Their
   // PIN_TIER rules go with the EmailRule rows.
   await tx.senderBlock.deleteMany(scope);
+  // MailTidyShadow: which mails auto-tidy would have moved (ids and codes).
+  await tx.mailTidyShadow.deleteMany(scope);
+  // MailTidySender: the senders whose bulk mail auto-tidy deletes, keeps or asks about.
+  await tx.mailTidySender.deleteMany(scope);
 
   await tx.emailAttachment.deleteMany(scope);
   await tx.candidateIntake.deleteMany(scope);

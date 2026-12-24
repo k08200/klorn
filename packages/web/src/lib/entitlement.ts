@@ -31,6 +31,11 @@ function parseApiError(err: unknown): { status: number; body: unknown } | null {
   }
 }
 
+/** The HTTP status in an apiFetch Error, or null for anything else. */
+export function apiErrorStatus(err: unknown): number | null {
+  return parseApiError(err)?.status ?? null;
+}
+
 function bodyField(body: unknown, field: "code" | "error"): unknown {
   if (typeof body !== "object" || body === null) return undefined;
   return (body as Record<string, unknown>)[field];

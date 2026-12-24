@@ -26,6 +26,7 @@
 		B2D0FACE0000000000000008 /* KlornWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B2D0FACE0000000000000007 /* KlornWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B2D0FACE0000000000000021 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B2D0FACE0000000000000020 /* PrivacyInfo.xcprivacy */; };
 		C3D0BEEF0000000000000002 /* KlornSharePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3D0BEEF0000000000000001 /* KlornSharePlugin.swift */; };
+		C3D0BEEF00000000000000C2 /* KlornClipboardPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3D0BEEF00000000000000C1 /* KlornClipboardPlugin.swift */; };
 		C3D0BEEF0000000000000004 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3D0BEEF0000000000000003 /* ShareViewController.swift */; };
 		C3D0BEEF0000000000000008 /* KlornShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C3D0BEEF0000000000000007 /* KlornShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		C3D0BEEF0000000000000021 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C3D0BEEF0000000000000020 /* PrivacyInfo.xcprivacy */; };
@@ -94,6 +95,7 @@
 		B2D0FACE0000000000000007 /* KlornWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = KlornWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		B2D0FACE0000000000000020 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		C3D0BEEF0000000000000001 /* KlornSharePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KlornSharePlugin.swift; sourceTree = "<group>"; };
+		C3D0BEEF00000000000000C1 /* KlornClipboardPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KlornClipboardPlugin.swift; sourceTree = "<group>"; };
 		C3D0BEEF0000000000000003 /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
 		C3D0BEEF0000000000000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		C3D0BEEF0000000000000006 /* KlornShare.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = KlornShare.entitlements; sourceTree = "<group>"; };
@@ -158,6 +160,7 @@
 				A1C0FFEE0000000000000011 /* KlornIntents.swift */,
 				B2D0FACE0000000000000001 /* KlornWidgetPlugin.swift */,
 				C3D0BEEF0000000000000001 /* KlornSharePlugin.swift */,
+				C3D0BEEF00000000000000C1 /* KlornClipboardPlugin.swift */,
 				A1C0FFEE0000000000000017 /* AppShortcuts.strings */,
 				A1C0FFEE0000000000000015 /* Localizable.xcstrings */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
@@ -353,6 +356,7 @@
 				A1C0FFEE0000000000000012 /* KlornIntents.swift in Sources */,
 				B2D0FACE0000000000000002 /* KlornWidgetPlugin.swift in Sources */,
 				C3D0BEEF0000000000000002 /* KlornSharePlugin.swift in Sources */,
+				C3D0BEEF00000000000000C2 /* KlornClipboardPlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

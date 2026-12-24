@@ -8,6 +8,7 @@
  * is one more explicit tap (and on iOS the button already required unlock).
  */
 import { useEffect, useState } from "react";
+import { useAppLock } from "../app/AppLock";
 import { getServices } from "../app/services";
 import { MOCK_API } from "../config";
 import type { MessageKey } from "../i18n";
@@ -27,14 +28,33 @@ import {
   pushPermission,
   wasPrimed,
 } from "../platform/push";
+import { copySecret } from "../platform/secret-clipboard";
 import { useRouter } from "../router/Router";
 import { Icon } from "../ui/Icon";
 import { notify } from "../ui/StatusNote";
 import { parseDataPush } from "./android";
-import { intentOf, LATER_MS, type PushIntent, routeFromPush } from "./route";
+import { type CopyCodeResult, copyCodeOf } from "./copy-code";
+import {
+  intentOf,
+  LATER_MS,
+  liveCodeExpiry,
+  PUSH_ACTIONS,
+  type PushIntent,
+  routeFromPush,
+} from "./route";
 import "./push.css";
 
 const BANNER_MS = 6000;
+/** A banner with a button to press stays longer. */
+const CODE_BANNER_MS = 15_000;
+
+type CopyIntent = Extract<PushIntent, { kind: "copyCode" }>;
+
+const COPY_TOAST: Record<CopyCodeResult, MessageKey> = {
+  copied: "push.codeCopied",
+  gone: "push.codeGone",
+  failed: "push.codeFailed",
+};
 
 type TriageIntent = Extract<PushIntent, { kind: "snooze" | "done" | "notUrgent" }>;
 
@@ -165,15 +185,25 @@ export function PushPriming({ open, onDone }: { open: boolean; onDone: () => voi
   );
 }
 
-function ForegroundBanner({ push, onClose }: { push: IncomingPush | null; onClose: () => void }) {
+function ForegroundBanner({
+  push,
+  onClose,
+  onCopyCode,
+}: {
+  push: IncomingPush | null;
+  onClose: () => void;
+  onCopyCode: (push: IncomingPush) => void;
+}) {
   const { t } = useI18n();
   const { navigate } = useRouter();
   useEffect(() => {
     if (!push) return;
-    const timer = setTimeout(onClose, BANNER_MS);
+    const hasCode = liveCodeExpiry(push.data, Date.now()) !== null;
+    const timer = setTimeout(onClose, hasCode ? CODE_BANNER_MS : BANNER_MS);
     return () => clearTimeout(timer);
   }, [push, onClose]);
   if (!push) return null;
+  const hasCode = liveCodeExpiry(push.data, Date.now()) !== null;
   return (
     <div className="push-banner" role="status" aria-live="polite">
       <button
@@ -198,6 +228,18 @@ function ForegroundBanner({ push, onClose }: { push: IncomingPush | null; onClos
       <button type="button" className="push-banner__close" onClick={onClose}>
         <Icon name="close" size={18} label={t("settings.ui.close")} />
       </button>
+      {hasCode ? (
+        <button
+          type="button"
+          className="push-banner__copy"
+          onClick={() => {
+            onCopyCode(push);
+            onClose();
+          }}
+        >
+          {t("push.action.copyCode")}
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -209,6 +251,29 @@ export function PushLayer() {
   const forced = useForcedPriming();
   const [priming, setPriming] = useState(forced);
   const [banner, setBanner] = useState<IncomingPush | null>(null);
+  // Copy code waits here until the app lock is passed: no code is asked for,
+  // let alone copied, on a phone whose holder has not unlocked Klorn.
+  const [copyRequest, setCopyRequest] = useState<CopyIntent | null>(null);
+  const unlocked = useAppLock()?.open ?? true;
+
+  useEffect(() => {
+    if (!copyRequest || !unlocked) return;
+    setCopyRequest(null);
+    void copyCodeOf(copyRequest.emailId, getServices().ep.push.verificationCode, copySecret).then(
+      (result) => {
+        if (!result) return;
+        notify(
+          t(COPY_TOAST[result]),
+          result === "copied" ? "ok" : "error",
+          result === "failed"
+            ? { label: t("state.retry"), run: () => setCopyRequest(copyRequest) }
+            : undefined,
+        );
+        // Without the copy, the mail itself is the next best thing.
+        if (result !== "copied") navigate(copyRequest.fallback);
+      },
+    );
+  }, [copyRequest, unlocked, navigate, t]);
 
   // Ask once: only on a device that has not answered (and never on launch by itself).
   useEffect(() => {
@@ -235,6 +300,7 @@ export function PushLayer() {
       later: t("push.action.later"),
       notUrgent: t("push.action.notUrgent"),
       done: t("push.action.done"),
+      copyCode: t("push.action.copyCode"),
       pushChannel: t("push.channel.push"),
       pushChannelBody: t("push.channel.pushBody"),
       otherChannel: t("push.channel.other"),
@@ -247,6 +313,10 @@ export function PushLayer() {
       const intent = intentOf(actionId, push.data);
       if (intent.kind === "open" || intent.kind === "review") {
         navigate(intent.route);
+        return;
+      }
+      if (intent.kind === "copyCode") {
+        setCopyRequest(intent);
         return;
       }
       void triageRun(intent)
@@ -279,7 +349,14 @@ export function PushLayer() {
   return (
     <>
       <PushPriming open={priming} onDone={() => setPriming(false)} />
-      <ForegroundBanner push={banner} onClose={() => setBanner(null)} />
+      <ForegroundBanner
+        push={banner}
+        onClose={() => setBanner(null)}
+        onCopyCode={(push) => {
+          const intent = intentOf(PUSH_ACTIONS.copyCode, push.data);
+          if (intent.kind === "copyCode") setCopyRequest(intent);
+        }}
+      />
     </>
   );
 }

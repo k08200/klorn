@@ -169,7 +169,8 @@ async function recentBatches(userId: string) {
     });
   });
   const batches = await prisma.mailActionBatch.findMany({
-    where: { userId },
+    // Auto-tidy writes one batch per mail and has its own list (routes/mail-tidy.ts).
+    where: { userId, source: { not: "AUTOMATION" } },
     orderBy: { createdAt: "desc" },
     take: RECENT_LIMIT,
     select: {

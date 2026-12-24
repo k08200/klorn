@@ -104,6 +104,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 //   KLORN_PUSH_MAIL_DRAFT — Send draft · Later · Not urgent · Done
 //   KLORN_PUSH_MAIL       — Reply · Later · Not urgent · Done
 //   KLORN_PUSH_MEETING    — Later (Join needs a verified meeting link; a mail has none)
+//   KLORN_PUSH_CODE       — Copy code · Done (a mail with a live sign-in code; sent
+//                           only to a build that registered `codeActions: true`)
 // The app's JS handles each action id (src/push/route.ts):
 //   KLORN_SEND       — "Send draft": requires the device to be unlocked AND
 //                      opens the app on the approval card, where sending is
@@ -112,11 +114,15 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 //   KLORN_LATER      — "Later": snoozes the mail until later today (no UI).
 //   KLORN_NOT_URGENT — "Not urgent": moves the mail to QUEUE (no UI).
 //   KLORN_DONE       — "Done": marks the mail done by its email id (no UI).
+//   KLORN_COPY_CODE  — "Copy code": requires the device to be unlocked AND opens
+//                      the app, which asks the server for the code and copies it
+//                      (src/push/copy-code.ts). The notification never holds it.
 // There is no Silent action: a misclick there costs too much.
 enum KlornNotificationCategories {
     static let pushWithDraft = "KLORN_PUSH_MAIL_DRAFT"
     static let push = "KLORN_PUSH_MAIL"
     static let meeting = "KLORN_PUSH_MEETING"
+    static let code = "KLORN_PUSH_CODE"
 
     static func register() {
         let t = titles()
@@ -129,6 +135,11 @@ enum KlornNotificationCategories {
         let later = UNNotificationAction(identifier: "KLORN_LATER", title: t.later, options: [])
         let notUrgent = UNNotificationAction(identifier: "KLORN_NOT_URGENT", title: t.notUrgent, options: [])
         let done = UNNotificationAction(identifier: "KLORN_DONE", title: t.done, options: [])
+        let copyCode = UNNotificationAction(
+            identifier: "KLORN_COPY_CODE",
+            title: t.copyCode,
+            options: [.authenticationRequired, .foreground]
+        )
         let withDraft = UNNotificationCategory(
             identifier: pushWithDraft,
             actions: [send, later, notUrgent, done],
@@ -147,20 +158,28 @@ enum KlornNotificationCategories {
             intentIdentifiers: [],
             options: []
         )
-        UNUserNotificationCenter.current().setNotificationCategories([withDraft, plain, meetingMail])
+        let codeMail = UNNotificationCategory(
+            identifier: code,
+            actions: [copyCode, done],
+            intentIdentifiers: [],
+            options: []
+        )
+        UNUserNotificationCenter.current().setNotificationCategories([withDraft, plain, meetingMail, codeMail])
     }
 
     /// The action titles in the device's language (the app's 7 languages, English otherwise).
-    private static func titles() -> (send: String, reply: String, later: String, notUrgent: String, done: String) {
+    private static func titles() -> (
+        send: String, reply: String, later: String, notUrgent: String, done: String, copyCode: String
+    ) {
         let lang = Locale.preferredLanguages.first.map { String($0.prefix(2)) } ?? "en"
         switch lang {
-        case "ko": return ("초안 보내기", "답장", "나중에", "급하지 않음", "처리 완료")
-        case "ja": return ("下書きを送信", "返信", "あとで", "急ぎではない", "処理済み")
-        case "zh": return ("发送草稿", "回复", "稍后", "不紧急", "已处理")
-        case "es": return ("Enviar borrador", "Responder", "Más tarde", "No urgente", "Hecho")
-        case "fr": return ("Envoyer le brouillon", "Répondre", "Plus tard", "Pas urgent", "Traité")
-        case "de": return ("Entwurf senden", "Antworten", "Später", "Nicht dringend", "Erledigt")
-        default: return ("Send draft", "Reply", "Later", "Not urgent", "Done")
+        case "ko": return ("초안 보내기", "답장", "나중에", "급하지 않음", "처리 완료", "번호 복사")
+        case "ja": return ("下書きを送信", "返信", "あとで", "急ぎではない", "処理済み", "コードをコピー")
+        case "zh": return ("发送草稿", "回复", "稍后", "不紧急", "已处理", "复制验证码")
+        case "es": return ("Enviar borrador", "Responder", "Más tarde", "No urgente", "Hecho", "Copiar código")
+        case "fr": return ("Envoyer le brouillon", "Répondre", "Plus tard", "Pas urgent", "Traité", "Copier le code")
+        case "de": return ("Entwurf senden", "Antworten", "Später", "Nicht dringend", "Erledigt", "Code kopieren")
+        default: return ("Send draft", "Reply", "Later", "Not urgent", "Done", "Copy code")
         }
     }
 }

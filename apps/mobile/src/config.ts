@@ -16,4 +16,10 @@ export const API_BASE = resolveApiBase(import.meta.env.VITE_KLORN_API_URL, impor
 /** `vite --mode mock`: the API is the in-app fetch shim (src/api/mock). */
 export const MOCK_API = import.meta.env.VITE_KLORN_MOCK === "1";
 
+/**
+ * Accounts → This device → Device calendar. Off until the feature exists: the
+ * row only opens "Coming soon", which store review can refuse.
+ */
+export const DEVICE_CALENDAR = import.meta.env.VITE_DEVICE_CALENDAR === "1";
+
 export const APP_VERSION = "1.0.0";

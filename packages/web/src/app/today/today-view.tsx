@@ -17,6 +17,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AiAllowanceBanner } from "../../components/ai-allowance-banner";
 import { AlertHealthBanner } from "../../components/alert-health-banner";
+import { MailTidyNotice } from "../../components/mail-tidy-notice";
 import { PAGE_SHELL } from "../../components/page-shell";
 import { TrialEndingBanner } from "../../components/trial-ending-banner";
 import EmptyState from "../../components/ui/empty-state";
@@ -81,6 +82,7 @@ export function TodayView() {
   return (
     <div className={`${PAGE_SHELL} flex flex-col gap-6`}>
       <TodayHeader time={time} accounts={accounts} showAccounts={!noSource} />
+      {!noSource && <MailTidyNotice summary />}
       {!noSource && <DueSoonGroup accounts={accounts.accounts} />}
       {!noSource && <CustomerReplies time={time} accounts={accounts.accounts} />}
       {!noSource && <AlertHealthBanner place="today" />}

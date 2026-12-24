@@ -83,7 +83,7 @@ export const ja: Messages = {
   "welcome.headline.em": "ひとつの場所で",
   "welcome.headline.after": "落ち着いて。",
   "welcome.body":
-    "Gmail・会社の Google Workspace・NAVER（ベータ）・iCloud（ベータ）をひとつの場所で。大事なものだけを知らせ、その理由も示します。",
+    "Gmail・会社の Google Workspace・NAVER・iCloud をひとつの場所で。大事なものだけを知らせ、その理由も示します。",
   "welcome.card.label": "今日 · ひとつの場所で",
   "welcome.card.line": "返信が必要なメール 2 件だけをお知らせします",
   "welcome.apple": "Apple で続ける",
@@ -338,6 +338,10 @@ export const ja: Messages = {
     "送信されたか確認できませんでした。再送する前に送信済みフォルダを確認してください。",
   "reader.send.unsupportedAccount":
     "このアカウントはまだKlornから送信できません。何も送信されていないので、別のアカウントを選んでください。",
+  "reader.send.replyUnsupported":
+    "このメールを受け取ったアカウントからは、まだ Klorn で返信できません。何も送信していません。",
+  "reader.send.notConnected":
+    "送信元アカウントが接続されていません。何も送信していません。アカウント画面で再接続してください。",
   "reader.send.accountGone":
     "そのアカウントはもう接続されていません。何も送信されていないので、別のアカウントを選んでください。",
   "reader.receipt.title": "送信しました",
@@ -594,6 +598,8 @@ export const ja: Messages = {
   "calendar.draft.saveInvite": "作成して招待を送る",
   "calendar.draft.saving": "保存中…",
   "calendar.draft.saved": "カレンダーに追加しました。",
+  "calendar.draft.savedNotInvited":
+    "カレンダーに追加しました。Google カレンダーが接続されていないため、招待は送信していません。",
   "calendar.draft.savedInvited": "カレンダーに追加し、招待を送りました。",
   "calendar.draft.error": "予定を保存できませんでした。もう一度お試しください。",
   "calendar.draft.paywall": "予定の作成はProの機能です。",
@@ -892,9 +898,13 @@ export const ja: Messages = {
   "push.snoozedToday": "今日のうちにもう一度お知らせします。",
   "push.done": "処理済みにしました。",
   "push.notUrgent": "QUEUE に移しました。",
+  "push.codeCopied": "コードをコピーしました。",
+  "push.codeGone": "このコードはもうコピーできません。",
+  "push.codeFailed": "コードをコピーできませんでした。接続を確認して、もう一度お試しください。",
   "push.action.later": "あとで",
   "push.action.notUrgent": "急ぎではない",
   "push.action.done": "処理済み",
+  "push.action.copyCode": "コードをコピー",
   "push.channel.push": "PUSH メール",
   "push.channel.pushBody":
     "今対応が必要なメールだけ。通知から「あとで」「急ぎではない」「処理済み」を選べます。",

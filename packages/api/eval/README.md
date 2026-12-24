@@ -23,6 +23,27 @@ distribution is **25 QUEUE / 15 PUSH / 12 SILENT / 13 INFO / 4 MEETING** (three 
   account-level mode. The set carries **zero** truth-AUTO items, so every
   AUTO readout below is vacuous by construction, not a passing score.
 
+## Lane benchmark (2026-12-24)
+
+`lane-bench-v1.json` is the benchmark for the 5-lane judgement: 937 synthetic
+mails (at least 150 per lane, at least 40 on each of the ten lane boundaries,
+English / Korean / Chinese, 30% held out). Its gold lanes follow
+[`docs/judge/lane-standard.md`](../../../docs/judge/lane-standard.md) and every
+item cites the rule that decides it. It is separate from the gate sets below
+and gates nothing yet.
+
+- One run: `pnpm eval:lanes --pipeline=keyword|v2|v3 --run=1 --out=<file>`
+  (`keyword` needs no provider key; `v2` and `v3` need the eval env in the
+  script header). Report: `pnpm eval:lanes:report --dir=<dir of run files>`.
+- In CI: `gh workflow run eval.yml --ref <branch> -f lane_bench=smoke|full`
+  (dispatch only; `full` is about 5,600 Haiku calls, about $1.6).
+- Metrics: `src/eval-v3/metrics.ts` (`summarizeLanes`): per-lane precision /
+  recall / F1, confusion matrix, cost-weighted error, the 0–100 Lane Score,
+  agreement across runs, calibration. Numbers:
+  [`docs/judge/baseline-2026-12.md`](../../../docs/judge/baseline-2026-12.md).
+- `split: "heldout"` items are never used for prompt or rule tuning; report
+  dev and held-out separately (`--split`).
+
 ## The two gates
 
 | Gate | What runs | Where | Bar |

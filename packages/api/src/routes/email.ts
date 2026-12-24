@@ -47,6 +47,7 @@ import {
 } from "../judge/email-lanes.js";
 import { resolveTierReason } from "../judge/tier-reason-strings.js";
 import { isTier } from "../judge/tiers.js";
+import { endedMailIds } from "../judge/today-ended-mail.js";
 import { TODAY_WINDOW, todayPushCutoff, todayQueueCutoff } from "../judge/today-push-window.js";
 import { noteEmailOutcome } from "../judge/user-outcome.js";
 import { isDueHorizonOpenTo } from "../judge/v3/due-source.js";
@@ -90,6 +91,8 @@ import {
 import { coercePlainBody, htmlToPlainText, renderableEmailHtmlFor } from "../mail/email-text.js";
 import { getLinkedInboxClients } from "../mail/gmail.js";
 import { rehydrateHtmlBody } from "../mail/html-body-prune.js";
+import { imapOnlySync } from "../mail/imap-only-sync.js";
+import { pollImapMailboxesNow } from "../mail/imap-poll-now.js";
 import { NOT_KLORN_ADDRESS } from "../mail/klorn-mailbox.js";
 import {
   pageMailSearchIds,
@@ -125,6 +128,7 @@ import { publicFailure } from "../public-failure.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { toShippedLanguage } from "../shipped-languages.js";
 import { cohortGate } from "./cohort-gate.js";
+import { registerEmailAnswerRoutes } from "./email-answers.js";
 import { registerEmailAttachmentsRoutes } from "./email-attachments.js";
 import { registerEmailBulkRoutes } from "./email-bulk.js";
 import { registerEmailCandidatesRoutes } from "./email-candidates.js";
@@ -821,6 +825,7 @@ export async function emailRoutes(app: FastifyInstance) {
   await registerEmailCandidatesRoutes(app);
   await registerEmailAttachmentsRoutes(app);
   await registerEmailRepliesRoutes(app);
+  registerEmailAnswerRoutes(app);
   await registerEmailMutationsRoutes(app);
   // Undo send (MAIL_V3): cancel / status of a held send and the delay setting.
   registerEmailOutboxRoutes(app);
@@ -903,7 +908,10 @@ export async function emailRoutes(app: FastifyInstance) {
       const laneOnly = lane && lane !== "ALL" ? lane : null;
       const todayQueue = window === TODAY_WINDOW && laneOnly === "QUEUE";
       const windowCutoff = todayQueue ? todayQueueCutoff : todayPushCutoff;
-      const receivedSince = window === TODAY_WINDOW ? windowCutoff(new Date()) : undefined;
+      const windowNow = new Date();
+      const receivedSince = window === TODAY_WINDOW ? windowCutoff(windowNow) : undefined;
+      // Fail-soft inside, so an early return below leaves nothing unhandled.
+      const endedMail = receivedSince ? endedMailIds(uid, receivedSince, windowNow) : undefined;
       // Attention engine v3, for a user under the policy only: the QUEUE lane in
       // ranked order, a v3 block per mail, and Today's fields. Everyone else gets
       // today's order and shape.
@@ -1064,6 +1072,7 @@ export async function emailRoutes(app: FastifyInstance) {
           hideHandled: hideHandledRows,
           receivedSince,
           hideAgedOut: todayQueue,
+          leaveOut: await endedMail,
           heldSince,
           rankedAt,
           dueSortedAt,
@@ -1092,6 +1101,7 @@ export async function emailRoutes(app: FastifyInstance) {
           hideHandled: hideHandledRows,
           receivedSince,
           hideAgedOut: todayQueue,
+          leaveOut: await endedMail,
           heldSince,
           rankedAt,
           dueSortedAt,
@@ -1711,7 +1721,14 @@ export async function emailRoutes(app: FastifyInstance) {
       const uid = getUserId(request);
       const { query, maxResults } = (request.body as { query?: string; maxResults?: number }) || {};
 
+      // The user's Naver, iCloud and other IMAP mailboxes, at the same time. Never
+      // rejects. An ad-hoc search is a Gmail query, not a sync of every mailbox.
+      const imapPoll = query ? null : pollImapMailboxesNow(uid);
+
       try {
+        const imapOnly = imapPoll ? await imapOnlySync(uid, imapPoll) : null;
+        if (imapOnly) return imapOnly;
+
         const result = await syncEmails(uid, maxResults || 30, query);
 
         // Also fan out to LINKED secondary inboxes (gated by MULTI_INBOX_SYNC_ENABLED
@@ -1771,7 +1788,8 @@ export async function emailRoutes(app: FastifyInstance) {
             });
           });
 
-        return result;
+        const imap = await imapPoll;
+        return imap ? { ...result, newCount: result.newCount + imap.inserted } : result;
       } catch (err) {
         // Still 200 with { error } (clients read that as the dead-token
         // shape), now with a code and its fixed sentence: never the

@@ -628,6 +628,13 @@ export interface SendEmailRequest {
   linkedInboxAccountId?: string | null;
   inReplyToEmailId?: string | null;
   /**
+   * The caller's own sent mail this one follows up, by provider id
+   * (`WaitingOnItemWire.gmailId`): it joins that conversation. PEOPLE_HOME only:
+   * ignored while the flag is closed to the caller; 400 together with
+   * `inReplyToEmailId`.
+   */
+  followUpGmailId?: string | null;
+  /**
    * Extra recipients (COMPOSE_V2_ENABLED), one plain address each. Absent or
    * empty = the one-recipient send. While the flag is closed to the caller a
    * non-empty list is 400 (never dropped). Duplicates of `to` or of each other

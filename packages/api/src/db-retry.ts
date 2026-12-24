@@ -69,6 +69,14 @@ export function isColdStartError(err: unknown): boolean {
   return COLD_START_PATTERNS.some((p) => p.test(message));
 }
 
+/**
+ * A failure of the database or its client: any Prisma error, or a connection
+ * error in another shape. Anything else a route throws is its own fault.
+ */
+export function isDatabaseError(err: unknown): boolean {
+  return dbFailureFacts(err).errorName.startsWith("PrismaClient") || isColdStartError(err);
+}
+
 export async function withDbRetry<T>(
   fn: () => Promise<T>,
   opts: WithDbRetryOptions = {},

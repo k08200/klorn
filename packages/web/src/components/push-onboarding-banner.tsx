@@ -24,10 +24,16 @@
  *   8. Not on /onboarding: its last step offers alerts inline (finish-extras.tsx),
  *      and one ask at a time is enough. Eligibility is re-checked when the
  *      user leaves /onboarding, so alerts enabled there do not raise this banner.
+ *
+ * Two placements, one per device class, so it never covers a control:
+ *   floating (root layout)  from 600px: a card at the bottom of the window.
+ *   inline (the app shell)  below 600px, on the home screen and Settings: a card
+ *                           at the top of the page. The bottom of a phone holds
+ *                           the tab bar, and Reply / Later / Done in the reader.
  */
 
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { shouldOfferPushBanner } from "../lib/alert-devices";
 import { useAuth } from "../lib/auth";
 import { useT } from "../lib/i18n";
@@ -38,23 +44,31 @@ import {
   getSwRegistration,
   registerSubscriptionWithServer,
 } from "../lib/push";
+import { useMediaMatch } from "./mail/use-media-match";
+import Button from "./ui/button";
 
 const DISMISS_KEY = "klorn-push-banner-dismissed-at";
 const LEGACY_KEY_PREFIX = "ev" + "e";
 const LEGACY_DISMISS_KEY = `${LEGACY_KEY_PREFIX}-push-banner-dismissed-at`;
 const DISMISS_TTL_MS = 24 * 60 * 60 * 1000;
 
-export default function PushOnboardingBanner() {
+/** From the rail breakpoint (globals.css --breakpoint-rail) there is no bottom tab bar. */
+const WIDE = "(min-width: 37.5rem)";
+
+export default function PushOnboardingBanner({ inline = false }: { inline?: boolean }) {
   const { token, loading } = useAuth();
   const { t } = useT();
   const pathname = usePathname();
   const onOnboarding = pathname?.startsWith("/onboarding") === true;
+  const wide = useMediaMatch(WIDE);
+  const placed = wide !== null && wide !== inline;
+  const titleId = useId();
   const [show, setShow] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (loading || !token || onOnboarding) return;
+    if (loading || !token || onOnboarding || !placed) return;
 
     let cancelled = false;
     (async () => {
@@ -65,7 +79,7 @@ export default function PushOnboardingBanner() {
     return () => {
       cancelled = true;
     };
-  }, [token, loading, onOnboarding]);
+  }, [token, loading, onOnboarding, placed]);
 
   const dismiss = () => {
     try {
@@ -106,7 +120,47 @@ export default function PushOnboardingBanner() {
     }
   };
 
-  if (!show || onOnboarding) return null;
+  if (!show || onOnboarding || !placed) return null;
+
+  if (inline) {
+    return (
+      <section
+        aria-labelledby={titleId}
+        className="mx-4 mt-3 rounded-card border border-hairline bg-surface-elevated p-4"
+      >
+        {/* Not a heading: the card renders above the page's own h1. */}
+        <p id={titleId} className="text-role-label text-ink">
+          {t("pushBanner.title")}
+        </p>
+        <p className="mt-0.5 text-role-caption text-ink-2">{t("pushBanner.body")}</p>
+        {error && (
+          <p role="alert" className="mt-1.5 text-role-caption text-state-danger-ink">
+            {error}
+          </p>
+        )}
+        <div className="mt-3 flex justify-end gap-2">
+          <Button
+            variant="secondary"
+            size="lg"
+            className="min-h-11"
+            onClick={dismiss}
+            disabled={submitting}
+          >
+            {t("pwa.update.later")}
+          </Button>
+          <Button
+            variant="primary"
+            size="lg"
+            className="min-h-11"
+            onClick={enable}
+            disabled={submitting}
+          >
+            {submitting ? t("pushBanner.enabling") : t("pushBanner.enable")}
+          </Button>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <div

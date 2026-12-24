@@ -11,6 +11,7 @@
  * drift in the same commit that introduces it.
  */
 
+export type * from "./answer-choices.js";
 export type * from "./api-keys.js";
 export type * from "./attention-v3.js";
 export type * from "./auth-providers.js";

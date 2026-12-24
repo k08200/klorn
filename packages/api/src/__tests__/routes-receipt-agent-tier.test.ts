@@ -26,6 +26,7 @@ vi.mock("../billing/entitlement-guard.js", () => ({
   requireEntitled: vi.fn(async () => {}),
 }));
 
+import { STATIC_TIER_REASONS } from "../judge/tier-reason-strings.js";
 import { receiptRoutes } from "../routes/receipt.js";
 
 const NOON = new Date("2026-09-30T12:00:00.000Z");
@@ -45,11 +46,11 @@ const item = (id: string, tier: string, over: Row = {}): Row => ({
 
 interface ReceiptWire {
   pushed: Array<{ id: string; pushStatus?: string }>;
-  queued: Array<{ id: string; pushStatus?: string }>;
+  queued: Array<{ id: string; pushStatus?: string; tierReason?: string | null }>;
   summary: { totalInterrupted: number };
 }
 
-async function receipt(rows: Row[]): Promise<ReceiptWire> {
+async function receipt(rows: Row[], language?: string): Promise<ReceiptWire> {
   dbHolder.current = createFakeDb({
     attentionItem: rows,
     automationConfig: [],
@@ -59,7 +60,11 @@ async function receipt(rows: Row[]): Promise<ReceiptWire> {
   });
   const app = Fastify();
   await app.register(receiptRoutes, { prefix: "/api/inbox/receipt" });
-  const res = await app.inject({ method: "GET", url: "/api/inbox/receipt/today" });
+  const res = await app.inject({
+    method: "GET",
+    url: "/api/inbox/receipt/today",
+    headers: language ? { "accept-language": language } : {},
+  });
   await app.close();
   return res.json() as ReceiptWire;
 }
@@ -73,6 +78,20 @@ describe("GET /api/inbox/receipt/today", () => {
     expect(r.pushed.map((i) => i.id)).toEqual(["judge-push"]);
     expect(r.pushed[0].pushStatus).toBe("SENT");
     expect(r.summary.totalInterrupted).toBe(1);
+  });
+
+  it("puts a rule-based reason into the reader's words and leaves the judge's own prose alone", async () => {
+    const rows = [
+      item("key", "QUEUE", { tierReason: "action.awaitingApproval" }),
+      item("prose", "QUEUE", { tierReason: "Asked twice" }),
+    ];
+    const ko = await receipt(rows, "ko-KR");
+    expect(ko.queued.map((i) => i.tierReason)).toEqual([
+      STATIC_TIER_REASONS["action.awaitingApproval"].ko,
+      "Asked twice",
+    ]);
+    const en = await receipt(rows, "en-US");
+    expect(en.queued[0].tierReason).toBe(STATIC_TIER_REASONS["action.awaitingApproval"].en);
   });
 
   it("lists an agent-set PUSH as queued with no push outcome, and does not count it as an interruption", async () => {

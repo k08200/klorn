@@ -81,6 +81,8 @@ export const PUSH_ACTIONS = {
   /** Moves the mail to QUEUE (a judge learning signal, like any lane move). */
   notUrgent: "KLORN_NOT_URGENT",
   done: "KLORN_DONE",
+  /** Fetches the mail's sign-in code and copies it (push/copy-code.ts). */
+  copyCode: "KLORN_COPY_CODE",
 } as const;
 
 /** "Later" = later today, the web reader's reminder offset (web _v2/reminders.ts). */
@@ -90,7 +92,7 @@ export const LATER_MS = 4 * 3_600_000;
  * The button behind a tap. A notification the app's native Android service
  * posted (android/.../push/KlornMessagingService.java) comes back through the
  * push plugin as a plain "tap" whose data names the button in `klornAction`;
- * only Later / Done / Review are honoured from it (there is no Send on Android).
+ * only Later / Not urgent / Done / Copy code / Review are honoured from it (there is no Send on Android).
  * Every other action id passes through unchanged.
  */
 export function actionFromTap(actionId: string, data: PushData | null | undefined): string {
@@ -99,6 +101,7 @@ export function actionFromTap(actionId: string, data: PushData | null | undefine
   return named === PUSH_ACTIONS.later ||
     named === PUSH_ACTIONS.done ||
     named === PUSH_ACTIONS.notUrgent ||
+    named === PUSH_ACTIONS.copyCode ||
     named === PUSH_ACTIONS.review
     ? named
     : actionId;
@@ -118,7 +121,18 @@ export type PushIntent =
   | { kind: "snooze"; target: TriageTarget; fallback: Route }
   | { kind: "done"; target: TriageTarget; fallback: Route }
   /** "Not urgent": move the mail to QUEUE. */
-  | { kind: "notUrgent"; target: TriageTarget; fallback: Route };
+  | { kind: "notUrgent"; target: TriageTarget; fallback: Route }
+  /** "Copy code": the code is asked for by the mail's id, never read from the push. */
+  | { kind: "copyCode"; emailId: string; fallback: Route };
+
+const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+
+/** `codeExpiresAt` of a mail push while a code can still be copied, else null. */
+export function liveCodeExpiry(data: PushData | null | undefined, now: number): string | null {
+  const until = data?.codeExpiresAt;
+  if (!idOf(data?.emailId) || typeof until !== "string" || !ISO_UTC.test(until)) return null;
+  return Date.parse(until) > now ? until : null;
+}
 
 export function triageTargetOf(data: PushData | null | undefined): TriageTarget | null {
   const emailId = idOf(data?.emailId);
@@ -164,6 +178,10 @@ export function intentOf(actionId: string, data: PushData | null | undefined): P
       return laneTarget
         ? { kind: "notUrgent", target: laneTarget, fallback: route }
         : { kind: "open", route };
+    }
+    case PUSH_ACTIONS.copyCode: {
+      const emailId = idOf(data?.emailId);
+      return emailId ? { kind: "copyCode", emailId, fallback: route } : { kind: "open", route };
     }
     case PUSH_ACTIONS.done:
       return target ? { kind: "done", target, fallback: route } : { kind: "open", route };

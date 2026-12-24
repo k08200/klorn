@@ -148,6 +148,7 @@ function sendOne(
 export const APNS_MAIL_CATEGORY: ApnsMailCategory = "KLORN_PUSH_MAIL";
 export const APNS_MAIL_DRAFT_CATEGORY: ApnsMailCategory = "KLORN_PUSH_MAIL_DRAFT";
 export const APNS_MEETING_CATEGORY: ApnsMailCategory = "KLORN_PUSH_MEETING";
+export const APNS_CODE_CATEGORY: ApnsMailCategory = "KLORN_PUSH_CODE";
 
 /** The action set: a reply draft wins, then a MEETING mail, else the mail set. */
 function apnsCategoryOf(mail: { pendingActionId?: string; lane?: string }): ApnsMailCategory {
@@ -171,6 +172,8 @@ export function apnsPriorityFor(payload: DevicePushPayload, presentation: boolea
  * extension enrich it; without one iOS shows it as is), and at the top level the
  * deep link: emailId, attentionItemId, pendingActionId, route. Then the NT0
  * structured fields as top-level custom keys (contract NotificationPresentation).
+ * With `codeActions` (the device's app registers KLORN_PUSH_CODE) a mail with a
+ * live sign-in code takes that category; only that value differs.
  * With `presentation` (NOTIFY_PUSH_PRESENTATION open to the user) the alert is
  * laid out title / subtitle / request and `aps` carries thread-id,
  * interruption-level and relevance-score (push-presentation.ts).
@@ -178,7 +181,7 @@ export function apnsPriorityFor(payload: DevicePushPayload, presentation: boolea
 export function buildApnsBody(
   payload: DevicePushPayload,
   category: NotifCategory,
-  opts: { presentation?: boolean } = {},
+  opts: { presentation?: boolean; codeActions?: boolean } = {},
 ): string {
   const mail = mailPushTarget(payload);
   const alert = { title: payload.title, body: payload.body };
@@ -191,7 +194,10 @@ export function buildApnsBody(
     sound: "default",
     ...(mail
       ? {
-          category: apnsCategoryOf(mail),
+          category:
+            opts.codeActions && payload.presentation?.codeExpiresAt
+              ? APNS_CODE_CATEGORY
+              : apnsCategoryOf(mail),
           "mutable-content": 1,
         }
       : {}),
@@ -228,7 +234,7 @@ export async function sendApnsPush(
 
   const rows = await prisma.devicePushToken.findMany({
     where: { userId, platform: "ios", ...(opts.tokenId ? { id: opts.tokenId } : {}) },
-    select: { token: true },
+    select: { token: true, codeActions: true },
   });
   if (rows.length === 0) return skipped("no_device_tokens");
 
@@ -247,6 +253,7 @@ export async function sendApnsPush(
 
   const presentation = pushPresentationOpenTo(userId);
   const body = buildApnsBody(payload, category, { presentation });
+  const codeBody = buildApnsBody(payload, category, { presentation, codeActions: true });
   const priority = apnsPriorityFor(payload, presentation);
 
   let client: http2.ClientHttp2Session;
@@ -268,13 +275,15 @@ export async function sendApnsPush(
   try {
     await Promise.all(
       rows.map((row) =>
-        sendOne(client, jwtToken, row.token, body, priority).then((r) => {
-          if (r.ok) accepted++;
-          else {
-            failed++;
-            if (r.prune) deadTokens.push(row.token);
-          }
-        }),
+        sendOne(client, jwtToken, row.token, row.codeActions ? codeBody : body, priority).then(
+          (r) => {
+            if (r.ok) accepted++;
+            else {
+              failed++;
+              if (r.prune) deadTokens.push(row.token);
+            }
+          },
+        ),
       ),
     );
   } finally {

@@ -10,6 +10,8 @@ import { type NotificationLanguage, resolveNotificationLanguage } from "./notifi
 export interface PushActionCopy {
   /** Opens the mail with the reply composer focused. Sending stays manual. */
   reply: string;
+  /** Opens the page that shows the mail's sign-in code and copies it. */
+  copyCode: string;
   /** A reminder about the mail, later today. */
   later: string;
   /** Moves the mail to QUEUE (phone only; the web keeps it in-app). */
@@ -21,18 +23,21 @@ export interface PushActionCopy {
 const COPY: Record<NotificationLanguage, PushActionCopy> = {
   en: {
     reply: "Reply",
+    copyCode: "Copy code",
     later: "Later",
     notUrgent: "Not urgent",
     laterReminderTitle: (subject) => `Follow up: ${subject}`,
   },
   ko: {
     reply: "답장",
+    copyCode: "번호 복사",
     later: "나중에",
     notUrgent: "급하지 않음",
     laterReminderTitle: (subject) => `다시 보기: ${subject}`,
   },
   zh: {
     reply: "回复",
+    copyCode: "复制验证码",
     later: "稍后",
     notUrgent: "不紧急",
     laterReminderTitle: (subject) => `稍后处理：${subject}`,

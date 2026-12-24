@@ -10,7 +10,7 @@ import { isApplePlatform } from "../../lib/platform";
 import { isNavItemActive, shellV3Nav } from "../../lib/shell-v3";
 import { effectiveScope } from "../../lib/sidebar-v3";
 import { Icon, Icons } from "../icons";
-import NotificationBell from "../notification-bell";
+import SlotBell from "../slot-bell";
 import { Kbd } from "../ui/kbd";
 import { AssistantNavItem } from "./assistant-toggle";
 import { navTone } from "./nav-tone";
@@ -86,7 +86,7 @@ export default function SidebarV3({ needsYouCount }: { needsYouCount: number | n
             <span className="text-role-head leading-none tracking-tight">Klorn</span>
           </Link>
           <div className="flex items-center gap-0.5">
-            <NotificationBell userId={user.id} centerV3 needsYouCount={needsYouCount} />
+            <SlotBell slot="sidebar" userId={user.id} centerV3 needsYouCount={needsYouCount} />
           </div>
         </div>
 

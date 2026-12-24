@@ -57,6 +57,7 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       JUDGE_INCLUDE_BODY: dynamicFlag(env, "JUDGE_INCLUDE_BODY"),
       AUTO_TIER_EXECUTION: env.AUTO_TIER_EXECUTION === "true",
       CI_NOISE_SILENT_FLOOR: dynamicFlag(env, "CI_NOISE_SILENT_FLOOR"),
+      JUDGE_PHISHING_FLOOR: dynamicFlag(env, "JUDGE_PHISHING_FLOOR"),
       SENDER_ADDRESS_INDEX_ENABLED: dynamicFlag(env, "SENDER_ADDRESS_INDEX_ENABLED"),
       LOG_RETENTION_ENABLED:
         env.LOG_RETENTION_ENABLED === "true" || env.LOG_RETENTION_ENABLED === "1",
@@ -67,6 +68,8 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       TIER_V2_ENABLED: defaultOnFlag(env, "TIER_V2_ENABLED"),
       AUTO_MODE_SEND_ENABLED: defaultOnFlag(env, "AUTO_MODE_SEND_ENABLED"),
       SPAM_INTAKE_ENABLED: defaultOnFlag(env, "SPAM_INTAKE_ENABLED"),
+      // Read per request by todayEndedMailEnabled() below (judge/today-ended-mail.ts).
+      TODAY_ENDED_MAIL_ENABLED: defaultOnFlag(env, "TODAY_ENDED_MAIL_ENABLED"),
       // Read at classification time by mail/list-unsubscribe.ts
       // autoUnsubscribeEnabled(); one-click auto-unsubscribe of SILENT promo.
       AUTO_UNSUBSCRIBE_ENABLED: dynamicFlag(env, "AUTO_UNSUBSCRIBE_ENABLED"),
@@ -118,6 +121,13 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // (routes/email-sender-blocks.ts, mail/sender-block-enforce.ts, /me
       // user.senderBlock). True for "true" or "cohort".
       SENDER_BLOCK_ENABLED: cohortCapableFlag(env, "SENDER_BLOCK_ENABLED"),
+      // Read per scheduler tick and per request by config.ts mailAutoTidyReach
+      // (mail/auto-tidy.ts, routes/mail-tidy.ts, /me user.mailAutoTidy).
+      // True for "true" or "cohort".
+      MAIL_AUTO_TIDY_ENABLED: cohortCapableFlag(env, "MAIL_AUTO_TIDY_ENABLED"),
+      // Read per judged mail by config.ts codeMailRingOpenTo
+      // (judge/firewall-push.ts). True for "true" or "cohort".
+      CODE_MAIL_RING_ENABLED: cohortCapableFlag(env, "CODE_MAIL_RING_ENABLED"),
       // Read per request by config.ts slackLive/slackOpenTo (routes/slack-*.ts,
       // /me user.slack). True for "true" or "cohort".
       SLACK_ENABLED: cohortCapableFlag(env, "SLACK_ENABLED"),
@@ -128,6 +138,9 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // UNIFIED_HOME; routes/today-needs-you.ts, /me user.shellV3). True for
       // "true" or "cohort".
       SHELL_V3: cohortCapableFlag(env, "SHELL_V3"),
+      // Read per request by config.ts peopleHomeOpenTo (only on top of SHELL_V3;
+      // routes/email-answers.ts, /me user.peopleHome). True for "true" or "cohort".
+      PEOPLE_HOME: cohortCapableFlag(env, "PEOPLE_HOME"),
       // Read per request by config.ts calendarV2Live/calendarV2OpenTo and
       // schedulingPanelLive/schedulingPanelOpenTo (routes/calendar.ts,
       // calendar-freebusy.ts, email-scheduling.ts, /me user.calendarV2 and
@@ -236,4 +249,13 @@ export function spamIntakeEnabled(): boolean {
   // Default-ON since 2026-08-18 (same founder go as the tier flip; capped at
   // 10/sweep). SPAM_INTAKE_ENABLED=false disables.
   return defaultOnFlag(process.env, "SPAM_INTAKE_ENABLED");
+}
+
+/**
+ * Today leaves out promotions that are over and expired sign-in codes
+ * (judge/today-ended-mail.ts). Default ON; TODAY_ENDED_MAIL_ENABLED=false lists
+ * them again and skips the query.
+ */
+export function todayEndedMailEnabled(): boolean {
+  return defaultOnFlag(process.env, "TODAY_ENDED_MAIL_ENABLED");
 }

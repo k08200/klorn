@@ -87,7 +87,10 @@ describe("one navigation per width", () => {
   });
 
   it("the phone header and the tab bar's clearances switch at the same step", () => {
-    expect(SHELL).toContain("rail:hidden flex items-center");
+    // Also hidden, not removed, in the full-screen reader: its bell keeps running.
+    expect(SHELL).toContain(
+      '${phoneReader ? "hidden" : "flex"} relative z-10 rail:hidden items-center',
+    );
     expect(SHELL).not.toMatch(/\bmd:(hidden|pb-|scroll-pb-)|max-md:/);
   });
 

@@ -82,6 +82,13 @@ export interface NotificationPresentation {
   quote?: string;
   /** The one-line request when there is no quote: the judge's short reason, or a wait line. */
   reasonLine?: string;
+  /**
+   * The mail carries a sign-in code that can be copied until this time (ISO
+   * 8601). The code itself is never in a push: fetch it on the user's tap with
+   * POST /api/notifications/desktop-verification-codes/:emailId, which answers
+   * `{ code, expiresAt }`, or 404 once it is gone.
+   */
+  codeExpiresAt?: string;
   /** The provider thread id of the mail (EmailMessage.threadId, as the web reader uses). */
   threadId?: string;
   /**
@@ -100,8 +107,15 @@ export interface NotificationPresentation {
  *   KLORN_PUSH_MAIL_DRAFT — Send draft · Later · Not urgent · Done
  *   KLORN_PUSH_MAIL       — Reply · Later · Not urgent · Done
  *   KLORN_PUSH_MEETING    — Later (Join needs a verified meeting link; a mail has none)
+ *   KLORN_PUSH_CODE       — Copy code · Done, for a push with `codeExpiresAt`. Sent only
+ *     to a device registered with `codeActions: true`: iOS shows no buttons at all
+ *     for a category the installed app does not know.
  */
-export type ApnsMailCategory = "KLORN_PUSH_MAIL" | "KLORN_PUSH_MAIL_DRAFT" | "KLORN_PUSH_MEETING";
+export type ApnsMailCategory =
+  | "KLORN_PUSH_MAIL"
+  | "KLORN_PUSH_MAIL_DRAFT"
+  | "KLORN_PUSH_MEETING"
+  | "KLORN_PUSH_CODE";
 
 /**
  * The `alert` tag on a real-time websocket `notification` frame. Set by

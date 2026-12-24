@@ -83,7 +83,35 @@ describe("resolveSelector", () => {
     });
   });
 
-  it("matches a company domain exactly, as a bound value, never as a LIKE pattern", async () => {
+  it("matches a company domain's subdomains, on a label boundary", async () => {
+    await resolveSelector("u1", { fromDomain: "nextdoor.com" }, "trash");
+    const { text, values } = ranQuery();
+    expect(text).toMatch(/OR right\(/);
+    expect(values).toContain("nextdoor.com");
+    expect(values).toContain(".nextdoor.com");
+    expect(values).toContain(".nextdoor.com".length);
+  });
+
+  it.each([
+    "co.kr",
+    "vercel.app",
+  ])("matches the shared domain %s only exactly", async (fromDomain) => {
+    await resolveSelector("u1", { fromDomain }, "trash");
+    const { text, values } = ranQuery();
+    expect(text).not.toMatch(/right\(/);
+    expect(values).not.toContain(`.${fromDomain}`);
+  });
+
+  it("leaves subdomains out for a sender block (exactDomain)", async () => {
+    await resolveSelector("u1", { fromDomain: "nextdoor.com" }, "spam", new Date(), {
+      exactDomain: true,
+    });
+    const { text, values } = ranQuery();
+    expect(text).not.toMatch(/right\(/);
+    expect(values).not.toContain(".nextdoor.com");
+  });
+
+  it("matches a company domain as a bound value, never as a LIKE pattern", async () => {
     const out = await resolveSelector("u1", { fromDomain: "LinkedIn.com" }, "trash");
     expect(out).toEqual({ ok: true, ids: ["e1", "e2"] });
     const { text, values } = ranQuery();

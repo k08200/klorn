@@ -20,9 +20,10 @@ import { kv } from "./kv";
 import { platformName } from "./native";
 import type { IncomingPush } from "./push";
 
+/** Inside an object: a plugin is never what a promise resolves to (see push.ts). */
 async function plugin() {
   const { LocalNotifications } = await import("@capacitor/local-notifications");
-  return LocalNotifications;
+  return { ln: LocalNotifications };
 }
 
 export function isAndroid(): boolean {
@@ -51,7 +52,7 @@ export const NATIVE_LABELS_KEY = "klorn-android-push-labels";
 export async function setupAndroidNotifications(labels: ChannelLabels): Promise<void> {
   if (!isAndroid()) return;
   try {
-    const ln = await plugin();
+    const { ln } = await plugin();
     await ln.createChannel({
       id: ANDROID_CHANNELS.push.id,
       name: labels.pushChannel,
@@ -77,6 +78,8 @@ export async function setupAndroidNotifications(labels: ChannelLabels): Promise<
         later: labels.later,
         notUrgent: labels.notUrgent,
         done: labels.done,
+        // Its presence also tells the native side that this bundle can copy a code.
+        copyCode: labels.copyCode,
         pushChannel: labels.pushChannel,
         otherChannel: labels.otherChannel,
       }),
@@ -98,7 +101,7 @@ export async function appIsActive(): Promise<boolean> {
 export async function showDataPush(push: DataPush): Promise<boolean> {
   if (!isAndroid()) return false;
   try {
-    const ln = await plugin();
+    const { ln } = await plugin();
     // Never prompt from a background message: the push priming screen asks.
     if ((await ln.checkPermissions()).display !== "granted") return false;
     await ln.schedule({
@@ -131,7 +134,7 @@ export function installLocalNotificationListeners(
   let alive = true;
   let remove: (() => void) | null = null;
   void plugin()
-    .then((ln) =>
+    .then(({ ln }) =>
       ln.addListener("localNotificationActionPerformed", (event) => {
         const n = event.notification;
         onAction(event.actionId, {

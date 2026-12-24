@@ -1,7 +1,12 @@
 package ai.klorn.app.push;
 
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
+import java.util.TimeZone;
 import java.util.regex.Pattern;
 
 /**
@@ -14,7 +19,9 @@ import java.util.regex.Pattern;
  *   - `title` and `body` are required, trimmed, capped at 120 / 600 chars;
  *   - `sentAt` older than 15 minutes is a replay, dropped;
  *   - ids must match [A-Za-z0-9_-]{1,128}; anything else is ignored;
- *   - the action set follows the ids and the lane (a pendingActionId → the
+ *   - a mail whose `codeExpiresAt` (ISO 8601, UTC) is still ahead gets the code
+ *     set; the code itself is never in a push;
+ *   - else the action set follows the ids and the lane (a pendingActionId → the
  *     draft set, a `lane: "MEETING"` mail → the meeting set, an emailId /
  *     attentionItemId → the plain set, else no buttons), never the server's
  *     `category`, which is the NotifCategory;
@@ -29,17 +36,21 @@ public final class KlornPushPayload {
     public static final String CATEGORY_DRAFT = "KLORN_PUSH_MAIL_DRAFT";
     public static final String CATEGORY_PLAIN = "KLORN_PUSH_MAIL";
     public static final String CATEGORY_MEETING = "KLORN_PUSH_MEETING";
+    public static final String CATEGORY_CODE = "KLORN_PUSH_CODE";
     public static final long STALE_AFTER_MS = 15L * 60_000L;
 
     private static final String URGENT_MAIL_CATEGORY = "email_urgent";
     private static final Pattern ID = Pattern.compile("^[A-Za-z0-9_-]{1,128}$");
+    private static final Pattern ISO_UTC = Pattern.compile(
+        "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+    );
     private static final int TITLE_MAX = 120;
     private static final int BODY_MAX = 600;
 
     public final int notificationId;
     public final String title;
     public final String body;
-    /** CATEGORY_DRAFT, CATEGORY_PLAIN, CATEGORY_MEETING, or null (no buttons; a tap still routes). */
+    /** CATEGORY_CODE, CATEGORY_DRAFT, CATEGORY_PLAIN, CATEGORY_MEETING, or null (no buttons; a tap still routes). */
     public final String category;
     public final String channelId;
     /** Only the validated fields, handed back to the app on tap (src/push/route.ts reads them). */
@@ -86,8 +97,10 @@ public final class KlornPushPayload {
         String rawLane = raw.get("lane");
         String lane = "MEETING".equals(rawLane) || "PUSH".equals(rawLane) ? rawLane : null;
         boolean isMail = emailId != null || attentionItemId != null;
-        String category = pendingActionId != null
-            ? CATEGORY_DRAFT
+        String codeExpiresAt = emailId != null ? liveCodeExpiry(raw.get("codeExpiresAt"), now) : null;
+        String category = codeExpiresAt != null
+            ? CATEGORY_CODE
+            : pendingActionId != null ? CATEGORY_DRAFT
             : isMail && "MEETING".equals(lane) ? CATEGORY_MEETING : isMail ? CATEGORY_PLAIN : null;
         boolean isPush = URGENT_MAIL_CATEGORY.equals(raw.get("category"));
 
@@ -98,6 +111,7 @@ public final class KlornPushPayload {
         if (raw.get("route") != null) kept.put("route", raw.get("route"));
         if (raw.get("url") != null) kept.put("url", raw.get("url"));
         if (lane != null) kept.put("lane", lane);
+        if (codeExpiresAt != null) kept.put("codeExpiresAt", codeExpiresAt);
 
         String key = attentionItemId != null
             ? attentionItemId
@@ -121,6 +135,21 @@ public final class KlornPushPayload {
         }
         int id = hash >>> 1;
         return id == 0 ? 1 : id;
+    }
+
+    /** The value as sent (JS Date.toISOString) while it is still ahead, else null. */
+    private static String liveCodeExpiry(String value, long now) {
+        if (value == null || !ISO_UTC.matcher(value).matches()) return null;
+        // Not java.time: minSdk 24 has none. Not lenient: the 32nd is not a date.
+        SimpleDateFormat iso = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.ROOT);
+        iso.setTimeZone(TimeZone.getTimeZone("UTC"));
+        iso.setLenient(false);
+        try {
+            Date until = iso.parse(value);
+            return until != null && until.getTime() > now ? value : null;
+        } catch (ParseException e) {
+            return null;
+        }
     }
 
     private static String text(String value, int max) {

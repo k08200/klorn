@@ -55,8 +55,9 @@ emulated with Chromium's display-feature override, so the real Viewport
 Segments API is exercised. Mock builds accept `?insets=top,right,bottom,left`
 to fake safe areas, `?scenario=` to pick a fixture set
 (`src/api/mock/transport.ts`; `sendReceipts` = the server's send receipts on),
-`?iap=ios|android` to fake a store offer on Plans (`src/platform/iap.ts`) and
-`?signup=closed` for invite-only sign-up. `@playwright/test` is pinned to the Chromium
+`?iap=ios|android` to fake a store offer on Plans (`src/platform/iap.ts`),
+`?signup=closed` for invite-only sign-up, `?content=en` for English sample mail
+(store screenshots only). `@playwright/test` is pinned to the Chromium
 revision preinstalled in our images — never run `playwright install` there.
 
 Every screenshot goes through `snap()` (`e2e/helpers.ts`), which waits on a
@@ -203,7 +204,7 @@ tab → background the app.
 | `GET /api/drive/google/accounts` · `POST /link` · `DELETE /accounts/:id` | routes/google-drive-link.ts | Google Drive source and account rows |
 | `GET /api/email?filter=attachments` · `GET /api/email/:id` | routes/email.ts | the "Mail attachments" source |
 | `POST /api/auth/google/{start,link-inbox,link-calendar}` · `POST /api/auth/outlook/link-inbox` (`?appScheme=ai.klorn.app`) · `POST /api/auth/link/complete` | routes/auth.ts, outlook-auth.ts, link-complete.ts | add Gmail / Outlook / calendar / Drive in the system browser, finished by the `link-complete` deep link |
-| `GET /api/{naver,icloud,generic}-imap/status` · `POST /connect` · `POST /disconnect` | routes/imap-connect.ts | Naver / iCloud / other IMAP (beta; 404 → hidden) |
+| `GET /api/{naver,icloud,generic}-imap/status` · `POST /connect` · `POST /disconnect` | routes/imap-connect.ts | Naver / iCloud / other IMAP (404 → hidden) |
 | `DELETE /api/auth/google` · `/google/linked-inboxes/:id` · `/outlook/linked-inboxes/:id` · `…/linked-calendars[/:id]` | routes/auth.ts, outlook-*.ts, caldav-calendar.ts | disconnect (behind a confirmation) |
 | `GET` / `PATCH /api/automations` | routes/automations.ts | notification toggles, quiet hours, notification language |
 | `DELETE /api/auth/account` | routes/auth.ts | account deletion (typed address; App Store 5.1.1(v)) |
@@ -275,8 +276,8 @@ tab → background the app.
   by name and content (drive: server `q`, which matches summaries while D4 is
   on; attachments: client-side), open = system browser (Google page, Klorn
   signed download link) or the mail. Upload: `<input type=file>` → Klorn Drive.
-- Accounts: Outlook, Naver and iCloud are marked beta; the device calendar row
-  explains it is coming and asks for no permission.
+- Accounts: only Outlook is marked beta; the device calendar row
+  is hidden until the feature exists (`VITE_DEVICE_CALENDAR=1` shows it).
 
 ### Push payload (what the server sends)
 
@@ -299,14 +300,16 @@ on the device; anything unknown lands on Today.
 {
   "aps": {
     "alert": { "title": "<sender>", "body": "<subject>\n<reason>" }, "sound": "default",
-    "category": "KLORN_PUSH_MAIL",        // _DRAFT with pendingActionId, KLORN_PUSH_MEETING for lane MEETING
+    "category": "KLORN_PUSH_MAIL",        // _DRAFT with pendingActionId, KLORN_PUSH_MEETING for lane MEETING,
+                                          // KLORN_PUSH_CODE with codeExpiresAt (a `codeActions` device only)
     "mutable-content": 1
   },
   "url": "/email/<emailId>", "category": "email_urgent",  // as on every push
   "emailId": "<EmailMessage.id>", "route": "/mail/<emailId>",
   "attentionItemId": "<AttentionItem.id>",               // when one is open
   "pendingActionId": "<PendingAction.id>",               // when a draft / approval exists
-  "lane": "PUSH"                                          // or "MEETING" (firewall ring, one-mail sweep)
+  "lane": "PUSH",                                         // or "MEETING" (firewall ring, one-mail sweep)
+  "codeExpiresAt": "<ISO 8601>"                           // a sign-in code can be copied until then
 }
 ```
 
@@ -321,6 +324,20 @@ and opens the approval card; Reply opens the mail. Later / Done call
 today (4 h). Not urgent moves the item to QUEUE (`POST
 /api/inbox/firewall/:id`, by `emailId` only when no `attentionItemId` came).
 There is no Silent action.
+
+**Copy code** — a mail with a live sign-in code carries `codeExpiresAt`, never
+the code. `KLORN_PUSH_CODE` (Copy code · Done) goes only to an iOS device that
+registered with `codeActions: true` (this build does), because iOS shows no
+buttons for a category an installed app does not know. The button is
+`.authenticationRequired + .foreground`; Android opens the app the same way.
+Once the app lock is passed, `src/push/PushLayer.tsx` asks `POST
+/api/notifications/desktop-verification-codes/:emailId` and hands the code to
+the phone's clipboard (`src/platform/secret-clipboard.ts`): iOS drops it after
+60 s and keeps it on the device; Android marks it sensitive and clears it after
+60 s only when Klorn is on screen, else when the person returns. A code that is
+gone (404) copies nothing and opens the mail. The in-app banner has the same
+button. On Android the notification has it only for data-only messages, so not
+while `ANDROID_DATA_PUSH_ENABLED` is off.
 
 **Android (FCM)** — two message shapes, chosen per device by the server
 (`notify/push-device.ts` `buildFcmMessage`):

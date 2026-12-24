@@ -85,7 +85,7 @@ export const de: Messages = {
   "welcome.headline.em": "an einem Ort",
   "welcome.headline.after": "– in Ruhe.",
   "welcome.body":
-    "Gmail, das Google Workspace deiner Firma, Naver (Beta) und iCloud (Beta) an einem Ort. Nur Wichtiges kommt durch, und wir zeigen dir, warum.",
+    "Gmail, das Google Workspace deiner Firma, Naver und iCloud an einem Ort. Nur Wichtiges kommt durch, und wir zeigen dir, warum.",
   "welcome.card.label": "Heute · an einem Ort",
   "welcome.card.line": "Wir melden nur die 2 Mails, die eine Antwort brauchen",
   "welcome.apple": "Mit Apple fortfahren",
@@ -349,6 +349,10 @@ export const de: Messages = {
     "Wir konnten nicht bestätigen, ob sie gesendet wurde. Prüfe vor einem neuen Versuch den Ordner „Gesendet“.",
   "reader.send.unsupportedAccount":
     "Dieses Konto kann noch nicht aus Klorn senden. Es wurde nichts verschickt – wähle ein anderes Konto.",
+  "reader.send.replyUnsupported":
+    "Das Konto, das diese E-Mail erhalten hat, kann noch nicht über Klorn antworten. Es wurde nichts gesendet.",
+  "reader.send.notConnected":
+    "Das Absenderkonto ist nicht verbunden. Es wurde nichts gesendet – verbinde es unter Konten neu.",
   "reader.send.accountGone":
     "Dieses Konto ist nicht mehr verbunden. Es wurde nichts verschickt – wähle ein anderes Konto.",
   "reader.receipt.title": "Gesendet",
@@ -612,6 +616,8 @@ export const de: Messages = {
   "calendar.draft.saveInvite": "Erstellen und einladen",
   "calendar.draft.saving": "Wird gespeichert…",
   "calendar.draft.saved": "Zu deinem Kalender hinzugefügt.",
+  "calendar.draft.savedNotInvited":
+    "Zum Kalender hinzugefügt. Es wurden keine Einladungen gesendet: Google Kalender ist nicht verbunden.",
   "calendar.draft.savedInvited": "Zu deinem Kalender hinzugefügt. Einladungen verschickt.",
   "calendar.draft.error": "Der Termin konnte nicht gespeichert werden. Versuch es noch einmal.",
   "calendar.draft.paywall": "Termine erstellen gehört zu Pro.",
@@ -918,9 +924,14 @@ export const de: Messages = {
   "push.snoozedToday": "Auf später heute verschoben.",
   "push.done": "Als erledigt markiert.",
   "push.notUrgent": "In QUEUE verschoben.",
+  "push.codeCopied": "Code kopiert.",
+  "push.codeGone": "Dieser Code ist nicht mehr verfügbar.",
+  "push.codeFailed":
+    "Der Code konnte nicht kopiert werden. Prüfe die Verbindung und versuche es noch einmal.",
   "push.action.later": "Später",
   "push.action.notUrgent": "Nicht dringend",
   "push.action.done": "Erledigt",
+  "push.action.copyCode": "Code kopieren",
   "push.channel.push": "PUSH-Mails",
   "push.channel.pushBody":
     "Nur Mails, die dich jetzt brauchen – mit „Später“, „Nicht dringend“ und „Erledigt“ direkt in der Benachrichtigung.",
