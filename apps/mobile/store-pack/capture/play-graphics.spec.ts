@@ -14,6 +14,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { test } from "@playwright/test";
 import { openApp, settle } from "../../e2e/helpers";
+import { expectNoKorean, inLanguage } from "./content";
 
 const OUT = process.env.KLORN_STORE_SHOTS_DIR ?? `${process.cwd()}/test-results/store-shots`;
 const ICON = fileURLToPath(new URL("../../assets/icon-only.png", import.meta.url));
@@ -40,7 +41,8 @@ const LANES = [
   ["SILENT", "#57534e"],
 ] as const;
 
-for (const [short, copy] of Object.entries(COPY)) {
+for (const short of ["en", "ko"] as const) {
+  const copy = COPY[short];
   test(`feature graphic · ${short}`, async ({ browser }) => {
     // 1. The real Today screen, phone-sized, for the device on the right.
     const phone = await browser.newPage({
@@ -48,8 +50,9 @@ for (const [short, copy] of Object.entries(COPY)) {
       deviceScaleFactor: 2,
       locale: copy.tag,
     });
-    await openApp(phone, "/today", { theme: "light", insets: "24,0,16,0" });
+    await openApp(phone, inLanguage("/today", short), { theme: "light", insets: "24,0,16,0" });
     await settle(phone);
+    if (short === "en") await expectNoKorean(phone);
     const shot = (await phone.screenshot()).toString("base64");
     await phone.close();
 

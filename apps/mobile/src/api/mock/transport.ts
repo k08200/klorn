@@ -10,8 +10,12 @@
  *   flagsOff (Mail's dark routes 404) | draftUnavailable (reply drafting 503)
  *   sendReceipts (MANUAL_SEND_RECEIPTS_ENABLED on: sends answer with a server receipt)
  *   featuresOff (every flag-gated route as production's defaults answer it — Mail's too)
+ *
+ * Content (`?content=en`, remembered the same way): the fixtures are Korean;
+ * the English store screenshots ask for their English text (english.ts).
  */
 import type { Transport } from "../client";
+import { englishResponse } from "./english";
 import {
   MOCK_INBOXES,
   MOCK_LANE_COUNTS,
@@ -57,6 +61,21 @@ export function currentScenario(): MockScenario {
   }
 }
 
+const CONTENT_KEY = "klorn-mock-content";
+
+/** The language of the mock's mail and events — separate from the app's own language. */
+function contentLanguage(): "ko" | "en" {
+  if (typeof window === "undefined") return "ko";
+  try {
+    if (new URLSearchParams(window.location.search).get("content") === "en") {
+      window.sessionStorage.setItem(CONTENT_KEY, "en");
+    }
+    return window.sessionStorage.getItem(CONTENT_KEY) === "en" ? "en" : "ko";
+  } catch {
+    return "ko";
+  }
+}
+
 function signupIsClosed(): boolean {
   if (typeof window === "undefined") return false;
   try {
@@ -76,6 +95,8 @@ function json(status: number, body: unknown): Response {
 export interface MockOptions {
   scenario?: () => MockScenario;
   now?: () => number;
+  /** Default: `?content=en`, else Korean. */
+  content?: "ko" | "en";
   /** Artificial latency, so loading states are visible in dev. */
   latencyMs?: number;
 }
@@ -90,7 +111,7 @@ export function createMockTransport(options: MockOptions = {}): Transport {
     (window as unknown as { __klornMailMock?: unknown }).__klornMailMock = mailState;
   }
 
-  return async (url, init) => {
+  const answer: Transport = async (url, init) => {
     const scenario = scenarioOf();
     const { pathname, searchParams } = new URL(url);
     const method = (init.method ?? "GET").toUpperCase();
@@ -233,4 +254,6 @@ export function createMockTransport(options: MockOptions = {}): Transport {
     }
     return json(404, { error: `Mock has no route for ${method} ${pathname}` });
   };
+  if ((options.content ?? contentLanguage()) !== "en") return answer;
+  return async (url, init) => englishResponse(await answer(url, init));
 }
