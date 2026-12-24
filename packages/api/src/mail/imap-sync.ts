@@ -151,7 +151,7 @@ interface ImapFetchMessage {
   bodyParts?: Map<string, Buffer>;
   /// The top-level headers asked for by imapHeaderFields (raw header lines): the two
   /// a MIME parser needs to decode BODY[TEXT] (imap-body.ts), and the List-Unsubscribe
-  /// pair while LIST_UNSUBSCRIBE_ALL_PROVIDERS is open to the user (imap-list-unsubscribe.ts).
+  /// pair (imap-list-unsubscribe.ts).
   headers?: Buffer;
   source?: Buffer;
 }
@@ -175,8 +175,8 @@ type PersistCall = [
  * the poll and by the targeted re-sync after an undo, so both write a row the same
  * way. Pure: the poll runs it outside its per-message error handling, as it always
  * has. `decoded` is the decoded body (decodeImapBody: linear, never throws).
- * `withListUnsubscribe`: the fetch asked for the List-Unsubscribe headers, so their
- * parsed targets are persisted (absent from the call otherwise, as before).
+ * `withListUnsubscribe`: the List-Unsubscribe targets are persisted (absent from
+ * the call otherwise; whether the header was there always is).
  */
 function toPersistCall(
   args: SyncArgs,
@@ -207,6 +207,7 @@ function toPersistCall(
   if (flags.includes("\\Flagged")) labels.push("IMPORTANT");
   const isRead = flags.includes("\\Seen");
   const isStarred = flags.includes("\\Flagged");
+  const listFields = listUnsubscribeFromImapHeaders(msg.headers);
 
   // Shared persist path (Phase 1): the same fetch→normalize→persist→judge pipeline
   // Gmail ingestion uses. We still co-opt gmailId as the canonical "external mail
@@ -233,7 +234,8 @@ function toPersistCall(
       attachments,
       // Finds the message for its attachments after it leaves INBOX (attachment-bytes.ts).
       messageIdHeader: envelopeMessageId(env.messageId),
-      ...(withListUnsubscribe ? (listUnsubscribeFromImapHeaders(msg.headers) ?? {}) : {}),
+      ...(listFields ? { hasListHeader: listFields.hasListUnsubscribe } : {}),
+      ...(withListUnsubscribe ? (listFields ?? {}) : {}),
     },
     {
       linkedInboxAccountId: args.linkedInboxAccountId ?? null,
@@ -366,7 +368,7 @@ export async function syncImapInbox(args: SyncArgs): Promise<SyncResult> {
           flags: true,
           // Whole TEXT for a fixed host; a bounded slice for a user-supplied one.
           bodyParts: [textBodyPart(args.provider)],
-          headers: imapHeaderFields(withListUnsubscribe),
+          headers: imapHeaderFields(),
         },
         { uid: false },
       )) {
@@ -487,7 +489,7 @@ export async function syncImapMessage(args: SyncMessageArgs): Promise<{ emailId:
           envelope: true,
           flags: true,
           bodyParts: [textBodyPart(args.provider)],
-          headers: imapHeaderFields(withListUnsubscribe),
+          headers: imapHeaderFields(),
         },
         { uid: true },
       )) {

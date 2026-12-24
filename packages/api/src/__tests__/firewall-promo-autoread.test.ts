@@ -6,7 +6,7 @@
  * so the two can't drift. The Gmail/judge pipeline is mocked.
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../mail/activity-sync.js", () => ({
   ensureRecentMailSync: vi.fn(async () => {}),
@@ -15,6 +15,7 @@ vi.mock("../mail/activity-sync.js", () => ({
 const findUnique = vi.hoisted(() => vi.fn(async () => null));
 const create = vi.hoisted(() => vi.fn(async () => ({ id: "e1" })));
 const update = vi.hoisted(() => vi.fn(async () => ({})));
+const updateMany = vi.hoisted(() => vi.fn(async () => ({ count: 1 })));
 const markAsRead = vi.hoisted(() => vi.fn(async () => ({ success: true })));
 const judgeEmail = vi.hoisted(() => vi.fn());
 const upsert = vi.hoisted(() => vi.fn(async () => {}));
@@ -22,7 +23,7 @@ const scheduleAgent = vi.hoisted(() => vi.fn());
 const captureError = vi.hoisted(() => vi.fn());
 
 vi.mock("../db.js", () => {
-  const prisma = { emailMessage: { findUnique, create, update } };
+  const prisma = { emailMessage: { findUnique, create, update, updateMany } };
   return { prisma, db: prisma };
 });
 vi.mock("../mail/gmail.js", () => ({ markAsRead }));
@@ -155,5 +156,38 @@ describe("persistGmailEmail — promotional auto mark-read", () => {
     await persistGmailEmail("u1", rawEmail({ labels: ["CATEGORY_PROMOTIONS"] }));
     expect(judgeEmail).not.toHaveBeenCalled();
     expect(markAsRead).not.toHaveBeenCalled();
+  });
+});
+
+describe("the auto-read stamp auto-tidy needs", () => {
+  const promo = (over: Partial<Record<string, unknown>> = {}) =>
+    rawEmail({ labels: ["CATEGORY_PROMOTIONS"], ...over });
+
+  beforeEach(() => updateMany.mockClear());
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("stamps the mail Klorn itself marked read, while auto-tidy is open to the user", async () => {
+    vi.stubEnv("MAIL_AUTO_TIDY_ENABLED", "true");
+    await persistGmailEmail("u1", promo());
+    await vi.waitFor(() => expect(updateMany).toHaveBeenCalledTimes(1));
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { id: "e1", userId: "u1" },
+      data: { autoReadAt: expect.any(Date) },
+    });
+  });
+
+  it.each([
+    ["the flag is off", "", {}, { success: true }],
+    ["the user is not in the cohort", "cohort", {}, { success: true }],
+    ["the user had read it already", "true", { isRead: true }, { success: true }],
+    ["the mark-read failed", "true", {}, { error: "Gmail not connected." }],
+  ])("stamps nothing when %s", async (_name, flag, over, result) => {
+    vi.stubEnv("MAIL_AUTO_TIDY_ENABLED", flag);
+    vi.stubEnv("ROLLOUT_COHORT_USER_IDS", "someone-else");
+    markAsRead.mockResolvedValue(result as { success: boolean });
+    await persistGmailEmail("u1", promo(over));
+    await vi.waitFor(() => expect(markAsRead).toHaveBeenCalledTimes(1));
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(updateMany).not.toHaveBeenCalled();
   });
 });

@@ -12,6 +12,7 @@
 
 import type { Prisma } from "@prisma/client";
 import { scheduleAgentForActionableEmail } from "../agentcore/email-action-trigger.js";
+import { mailAutoTidyOpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import { engagementKindOf } from "../learning/sender-policy.js";
 import { getUserLlmCredentials } from "../llm/llm-credentials.js";
@@ -297,6 +298,8 @@ export async function persistGmailEmail(
         : {}),
       // Only IMAP producers have it (imap-sync.ts); every other row stays null.
       ...(email.messageIdHeader ? { messageIdHeader: email.messageIdHeader } : {}),
+      // Only the IMAP producer reports it (imap-sync.ts); evidence for auto-tidy.
+      ...(email.hasListHeader === undefined ? {} : { hasListHeader: email.hasListHeader }),
     },
   });
   // Gmail code alerts are time-bound. Wake the Mac after the row commits;
@@ -408,6 +411,7 @@ export async function persistGmailEmail(
           id: createdEmail.id,
           gmailId: email.gmailId,
           linkedInboxAccountId: options.linkedInboxAccountId ?? null,
+          wasUnread: !email.isRead,
         });
         // Flag-gated automation (AUTO_UNSUBSCRIBE_ENABLED, default OFF):
         // one-click ONLY — a mailto sends as the user and a link needs a
@@ -469,7 +473,12 @@ export async function persistGmailEmail(
  */
 async function markPromotionalEmailRead(
   userId: string,
-  email: { id: string; gmailId: string; linkedInboxAccountId?: string | null },
+  email: {
+    id: string;
+    gmailId: string;
+    linkedInboxAccountId?: string | null;
+    wasUnread: boolean;
+  },
 ): Promise<void> {
   try {
     const actions = await mailActionsFor(userId, email.linkedInboxAccountId);
@@ -482,6 +491,12 @@ async function markPromotionalEmailRead(
       // would fire on every promo email for every keyless user and bury real
       // signal. The unexpected failures (thrown below) are the ones worth Sentry.
       console.warn(`[FIREWALL] promo auto-read skipped (user ${userId}): ${result.error}`);
+    } else if (email.wasUnread && mailAutoTidyOpenTo(userId)) {
+      // Auto-tidy must tell this read from the user's own (mail/auto-tidy-rule.ts).
+      await prisma.emailMessage.updateMany({
+        where: { id: email.id, userId },
+        data: { autoReadAt: new Date() },
+      });
     }
   } catch (err) {
     logDbFailure("[FIREWALL] promo auto-read failed (ids in Sentry extra)", err);
