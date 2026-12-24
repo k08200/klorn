@@ -21,7 +21,7 @@ import { closeLeftInboxAttention, removeLeftInboxRow } from "../mail/left-inbox.
 import { type AnsweredEmail, sendComposedMessage, sendNewMessage } from "../mail/manual-send.js";
 import { checkExtraRecipients } from "../mail/outbound-message.js";
 import { mailActionsFor } from "../mail/providers/dispatch.js";
-import { isImapFamily } from "../mail/providers/error-semantics.js";
+import { imapRefusal, isImapFamily } from "../mail/providers/error-semantics.js";
 import { logProviderSoftFailure } from "../mail/providers/log-soft-failure.js";
 import type { MailAttachment } from "../mail/providers/types.js";
 import { holdSend, sendDelayFor } from "../mail/send-queue.js";
@@ -608,12 +608,13 @@ export async function registerEmailMutationsRoutes(app: FastifyInstance) {
     });
     if (!email) return reply.code(404).send({ error: "Email not found" });
 
-    // Sync to the provider first, then update DB. An unsupported result (IMAP
-    // providers have no read surface yet) is a silent local-only update — the
-    // same divergence-tolerated contract as a failed Gmail sync. The provider
-    // lookup itself lives inside the same guarded chain: even a DB blip there
-    // must degrade to the local write below, never a 500.
-    await mailActionsFor(uid, email.linkedInboxAccountId)
+    // Sync to the provider first, then update DB. An IMAP mailbox that did not
+    // take the change is a failure (imapRefusal): the row stays as the mailbox has
+    // it. An unsupported result is a silent local-only update, the same
+    // divergence-tolerated contract as a failed Gmail sync. The provider lookup
+    // lives inside the same guarded chain: even a DB blip there must degrade to
+    // the local write below, never a 500.
+    const refused = await mailActionsFor(uid, email.linkedInboxAccountId)
       .then(async (actions) => {
         const result = await actions.toggleRead(
           uid,
@@ -622,6 +623,7 @@ export async function registerEmailMutationsRoutes(app: FastifyInstance) {
           email.linkedInboxAccountId,
         );
         logProviderSoftFailure("EMAIL", email.id, result);
+        return imapRefusal(actions.provider, result);
       })
       .catch((err) => {
         // Provider sync failed — still update local DB, but surface the divergence
@@ -631,7 +633,9 @@ export async function registerEmailMutationsRoutes(app: FastifyInstance) {
           tags: { scope: "email.read-sync" },
           extra: { userId: uid },
         });
+        return null;
       });
+    if (refused) return reply.code(502).send({ error: refused });
     await prisma.emailMessage.update({
       where: { id: email.id },
       data: { isRead: readVal },
@@ -657,7 +661,7 @@ export async function registerEmailMutationsRoutes(app: FastifyInstance) {
     });
     if (!email) return reply.code(404).send({ error: "Email not found" });
 
-    await mailActionsFor(uid, email.linkedInboxAccountId)
+    const refused = await mailActionsFor(uid, email.linkedInboxAccountId)
       .then(async (actions) => {
         const result = await actions.toggleStar(
           uid,
@@ -666,6 +670,7 @@ export async function registerEmailMutationsRoutes(app: FastifyInstance) {
           email.linkedInboxAccountId,
         );
         logProviderSoftFailure("EMAIL", email.id, result);
+        return imapRefusal(actions.provider, result);
       })
       .catch((err) => {
         logDbFailure("[EMAIL] toggleStar failed", err, { ids: { emailId: email.id } });
@@ -673,7 +678,9 @@ export async function registerEmailMutationsRoutes(app: FastifyInstance) {
           tags: { scope: "email.star-sync" },
           extra: { userId: uid },
         });
+        return null;
       });
+    if (refused) return reply.code(502).send({ error: refused });
     await prisma.emailMessage.update({
       where: { id: email.id },
       data: { isStarred: starVal },

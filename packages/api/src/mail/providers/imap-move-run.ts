@@ -148,7 +148,7 @@ async function destinationFor(
   const path = await ctx.folders.find(first.role);
   if (path) return { path };
   return unsupported(
-    `${ctx.provider.label} does not report a ${roleLabel(first.role)} folder Klorn can trust for this mailbox.`,
+    `Klorn couldn't tell which ${ctx.provider.label} folder is ${roleLabel(first.role)}, so nothing was moved.`,
   );
 }
 
