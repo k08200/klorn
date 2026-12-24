@@ -22,6 +22,7 @@ const m = vi.hoisted(() => ({
   syncEmails: vi.fn(async (..._args: unknown[]) => ({ newCount: 0 })),
   syncLinkedInboxesForUser: vi.fn(async (_userId: string) => ({ newCount: 0 })),
   backfill: vi.fn(async (_userId: string) => 0),
+  summarize: vi.fn(async (_userId: string, _limit?: number) => 0),
   getLinkedInboxClients: vi.fn(async (_userId: string) => [] as unknown[]),
   checkAutoReplyRules: vi.fn(async () => null),
   sendPushNotification: vi.fn(async () => ({})),
@@ -45,7 +46,7 @@ vi.mock("../mail/email-sync.js", async (importOriginal) => ({
   checkAutoReplyRules: m.checkAutoReplyRules,
   reconcileEmails: vi.fn(async () => ({ removed: 0 })),
   reconcileLinkedInboxes: vi.fn(async () => {}),
-  summarizeUnsummarizedEmails: vi.fn(async () => 0),
+  summarizeUnsummarizedEmails: m.summarize,
   syncEmails: m.syncEmails,
   syncSpamLane: vi.fn(async () => 0),
   syncLinkedInboxesForUser: m.syncLinkedInboxesForUser,
@@ -171,12 +172,19 @@ async function runOneTick() {
 }
 
 /** Arrange one user: plan, whether a primary Google token exists, and their linked Google rows. */
-function arrangeUser(opts: { plan: string; primary: boolean; linkedGoogle: boolean }) {
+function arrangeUser(opts: {
+  plan: string;
+  primary: boolean;
+  linkedGoogle: boolean;
+  imap?: string;
+}) {
   override("user.findMany", () => [{ id: USER, plan: opts.plan, role: "USER" }]);
   override("userToken.findMany", () => (opts.primary ? [{ userId: USER }] : []));
   override("linkedInboxAccount.findMany", (arg) => {
     const where = (arg as { where?: Record<string, unknown> }).where ?? {};
-    return where.provider === "GOOGLE" && opts.linkedGoogle ? [{ userId: USER }] : [];
+    if (where.provider === "GOOGLE") return opts.linkedGoogle ? [{ userId: USER }] : [];
+    const polled = (where.provider as { in?: string[] } | undefined)?.in ?? [];
+    return opts.imap && polled.includes(opts.imap) ? [{ userId: USER, provider: opts.imap }] : [];
   });
   m.getLinkedInboxClients.mockResolvedValue(
     opts.linkedGoogle ? [{ id: "linked-1", email: "me@gmail.com", client: {} }] : [],
@@ -272,6 +280,44 @@ describe("no primary Google token: the linked inbox is the user's mailbox", () =
         tags: expect.objectContaining({ scope: "automation.linked-only-sync" }),
       }),
     );
+  });
+});
+
+describe("no primary Google token: a Naver mailbox", () => {
+  const naverOnly = { primary: false, linkedGoogle: false, imap: "NAVER" };
+
+  it("gets its mail summarized and re-judged by the scheduler", async () => {
+    arrangeUser({ plan: "PRO", ...naverOnly });
+    await runOneTick();
+    expect(m.summarize).toHaveBeenCalledWith(USER, 10);
+    expect(m.backfill).toHaveBeenCalledWith(USER);
+    // No Google call of any kind for this user.
+    expect(m.syncEmails).not.toHaveBeenCalled();
+    expect(m.syncLinkedInboxesForUser).not.toHaveBeenCalled();
+  });
+
+  it("still re-judges when the daily cost cap stops the summaries", async () => {
+    const capped = Object.assign(new Error("cap"), { name: "DailyCostCapExceededError" });
+    m.summarize.mockRejectedValueOnce(capped);
+    arrangeUser({ plan: "PRO", ...naverOnly });
+    await runOneTick();
+    expect(m.backfill).toHaveBeenCalledWith(USER);
+    expect(m.captureError).not.toHaveBeenCalled();
+  });
+
+  it("honours an explicit emailAutoClassify opt-out", async () => {
+    override("automationConfig.findMany", () => [
+      { userId: USER, emailAutoClassify: false, timezone: "Asia/Seoul" },
+    ]);
+    arrangeUser({ plan: "PRO", ...naverOnly });
+    await runOneTick();
+    expect(m.summarize).not.toHaveBeenCalled();
+  });
+
+  it("no mailbox at all: nothing is summarized", async () => {
+    arrangeUser({ plan: "PRO", primary: false, linkedGoogle: false });
+    await runOneTick();
+    expect(m.summarize).not.toHaveBeenCalled();
   });
 });
 

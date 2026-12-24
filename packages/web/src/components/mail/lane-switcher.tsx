@@ -33,9 +33,22 @@ interface LaneSwitcherProps {
   disabled?: boolean;
   /** W6: mail rows dropped on a lane segment (their ids); absent = no drop targets. */
   onDropMail?: (lane: LiveTier, ids: string[]) => void;
+  /**
+   * The split view's narrow list column: the lanes wrap, so Info, Silent and All
+   * are never hidden past the edge, and each shows one number (unread); the
+   * total stays in the spoken name and the tooltip.
+   */
+  wrap?: boolean;
 }
 
-export function LaneSwitcher({ value, counts, onChange, disabled, onDropMail }: LaneSwitcherProps) {
+export function LaneSwitcher({
+  value,
+  counts,
+  onChange,
+  disabled,
+  onDropMail,
+  wrap = false,
+}: LaneSwitcherProps) {
   const { t, locale } = useT();
   const laneName = useLaneName();
   const number = new Intl.NumberFormat(locale);
@@ -97,7 +110,7 @@ export function LaneSwitcher({ value, counts, onChange, disabled, onDropMail }: 
       role="radiogroup"
       aria-label={t("mailV2.lanes.label")}
       data-testid="lane-switcher"
-      className="flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none]"
+      className={`flex min-w-0 items-center gap-1 ${wrap ? "flex-wrap" : "overflow-x-auto [scrollbar-width:none]"}`}
     >
       {LANE_SWITCHER.map((lane) => {
         const name = lane === "ALL" ? t("mailV2.lane.all") : laneName(lane);
@@ -144,15 +157,17 @@ export function LaneSwitcher({ value, counts, onChange, disabled, onDropMail }: 
               />
             )}
             <span aria-hidden="true">{name}</span>
-            {tally && (
+            {tally && !(wrap && tally.unread === 0) && (
               <span aria-hidden="true" className="tabular-nums">
                 {tally.unread > 0 && (
                   <span className="font-semibold">{number.format(tally.unread)}</span>
                 )}
-                <span className="text-role-caption text-ink-3">
-                  {tally.unread > 0 ? " / " : ""}
-                  {number.format(tally.total)}
-                </span>
+                {!wrap && (
+                  <span className="text-role-caption text-ink-3">
+                    {tally.unread > 0 ? " / " : ""}
+                    {number.format(tally.total)}
+                  </span>
+                )}
               </span>
             )}
           </button>

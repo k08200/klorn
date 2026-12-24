@@ -19,21 +19,39 @@ start that as soon as the first build is on a track.
 
 ## iOS (App Store)
 
-### 1. App ID and app record (~10 min)
+### 1. App IDs, App Group and app record (~15 min)
 
 1. https://developer.apple.com/account → **Certificates, Identifiers & Profiles**
    → Identifiers → check that **`ai.klorn.app`** exists (App IDs). If not: `+` →
    App IDs → App → Bundle ID *Explicit* `ai.klorn.app`. Enable **Push
    Notifications** and **Sign in with Apple**. Save.
-2. https://appstoreconnect.apple.com → My Apps → `+` → **New App**:
+2. Identifiers → `+` → **App Groups** → `group.ai.klorn.app`. The app, the home
+   screen widget and the share sheet hand data to each other through it.
+3. The release is three bundles, and each needs its own App ID:
+
+   | App ID | What it is | Capabilities |
+   |---|---|---|
+   | `ai.klorn.app` | the app | Push Notifications, Sign in with Apple, App Groups |
+   | `ai.klorn.app.widgets` | home screen widget (`KlornWidgets`) | App Groups |
+   | `ai.klorn.app.share` | share sheet (`KlornShare`) | App Groups |
+
+   Create the two extension IDs the same way (*Explicit*). On **each** of the
+   three, App Groups → Configure → tick `group.ai.klorn.app` → Save. Automatic
+   signing may register some of this by itself; doing it first removes one
+   cause of a failed first archive.
+4. https://appstoreconnect.apple.com → My Apps → `+` → **New App**:
    platform iOS, name **Klorn**, primary language Korean or English,
    bundle id `ai.klorn.app`, SKU `klorn-ios`, access *Full*.
 
 ### 2. App Store Connect API key (~5 min) → 4 GitHub secrets
 
 1. App Store Connect → **Users and Access** → **Integrations** → **App Store
-   Connect API** → Team Keys → `+` → name `GitHub CI`, access **App Manager**
-   (Admin also works) → Generate.
+   Connect API** → Team Keys → `+` → name `GitHub CI`, access **Admin** →
+   Generate. The workflow signs with Apple's cloud-managed distribution
+   certificate, and developers report that App Manager keys fail there with
+   "Cloud signing permission error"
+   (https://developer.apple.com/forums/thread/698117). An Admin key is
+   powerful: keep the `.p8` only in the GitHub secret and a password manager.
 2. Download the `.p8` file (it can be downloaded only once). Note the **Key ID**
    and the **Issuer ID** shown above the list.
 3. Your **Team ID**: developer.apple.com/account → Membership details.

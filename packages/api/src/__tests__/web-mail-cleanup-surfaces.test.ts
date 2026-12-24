@@ -63,6 +63,19 @@ describe("flag off: the list and reader are as before", () => {
   });
 });
 
+describe("the reader's Delete button (from 768px)", () => {
+  it("stands in the action row, and More there does not repeat it", () => {
+    const actions = read("[id]/_v2/reader-actions.tsx");
+    const row = functionBody(actions, "ReaderActionsRow");
+    expect(row).toMatch(/onClick=\{props\.onDelete\}/);
+    expect(row).toMatch(/sections=\{\[rowMore\]\}/);
+    // The phone has no such button: its More keeps Delete.
+    expect(functionBody(actions, "ReaderPhoneMore")).toMatch(
+      /sections=\{\[remind, lanes, more\]\}/,
+    );
+  });
+});
+
 describe("Block sender… and Unsubscribe… (PR4 / PR5 wiring), each behind its own flag", () => {
   const list = read("_v2/mail-v2.tsx");
   const page = read("[id]/email-detail-page.tsx");

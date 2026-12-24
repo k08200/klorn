@@ -38,7 +38,7 @@ import type { ImapPreset } from "../lib/imap-presets";
 import { captureClientError } from "../lib/sentry";
 import { useConfirm } from "./confirm-dialog";
 import { ImapAccountStatus } from "./imap-account-status";
-import { classifyImapConnectFailure, type ImapConnectFailure } from "./imap-connect-error";
+import { imapConnectFailureCopy } from "./imap-connect-error";
 import { FirstSyncNote } from "./imap-connect-notes";
 import { isEntitlementRefusal, MailAccountProGate } from "./mail-account-pro-gate";
 import Button from "./ui/button";
@@ -289,32 +289,16 @@ function PresetAccountRow({
   );
 }
 
-function failureText(failure: ImapConnectFailure, preset: ImapPreset, t: Translate): string {
-  switch (failure.kind) {
-    case "auth":
-      return t("imapPreset.error.auth", { provider: preset.label });
-    case "tooManyAttempts":
-      return t("imapPreset.error.tooManyAttempts");
-    case "server":
-      return failure.message;
-    default:
-      return t("imap.error.connectFailed");
-  }
-}
-
 /**
  * What a thrown connect shows: the sentence, or null for the Pro gate (the
- * upgrade note, not an error). Only the unexpected is reported: a refusal (4xx)
- * is the user's to fix.
+ * upgrade note, not an error).
  */
 function connectFailureText(err: unknown, preset: ImapPreset, t: Translate): string | null {
   const message = err instanceof Error ? err.message : String(err);
   if (isEntitlementRefusal(message)) return null;
-  const failure = classifyImapConnectFailure(message);
-  if (failure.kind === "unexpected" && !message.startsWith("API 4")) {
-    captureClientError(err, { scope: `${preset.slug}-imap.connect` });
-  }
-  return failureText(failure, preset, t);
+  const failure = imapConnectFailureCopy(message, preset.label, t);
+  if (failure.report) captureClientError(err, { scope: `${preset.slug}-imap.connect` });
+  return failure.text;
 }
 
 interface PresetConnectFormProps {
