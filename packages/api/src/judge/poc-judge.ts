@@ -1197,7 +1197,7 @@ function shortCircuitJudgement(
     };
   }
 
-  if (isClearMarketing(email)) {
+  if (isClearMarketing(email) && !fastPathHeldForPersonalMail(email)) {
     return {
       tier: "SILENT",
       reason: "Promotional / marketing — no human attention needed",
@@ -1246,6 +1246,27 @@ function shortCircuitJudgement(
   }
 
   return null;
+}
+
+export const JUDGE_FAST_PATH_NEEDS_BULK_FLAG = "JUDGE_FAST_PATH_NEEDS_BULK";
+
+/** Default OFF. Read per call. */
+export function isJudgeFastPathNeedsBulkEnabled(): boolean {
+  return dynamicFlag(process.env, JUDGE_FAST_PATH_NEEDS_BULK_FLAG);
+}
+
+/**
+ * JUDGE_FAST_PATH_NEEDS_BULK (default OFF; lane-standard rule D1 and the
+ * baseline's one "needed mail hidden" case): the marketing fast-path silences
+ * a mail on Gmail's Promotions label or a subject marker alone, with no model
+ * call. Gmail also puts a person's sponsorship inquiry under Promotions, and
+ * "[알림]" opens ordinary reminders. Real promotions are bulk mail and carry
+ * List-Unsubscribe; when that header is KNOWN to be absent the mail was
+ * written to this recipient, so it goes to the model instead. Unknown
+ * (undefined/null) keeps the fast-path, as before.
+ */
+function fastPathHeldForPersonalMail(email: ClassifiableEmail): boolean {
+  return isJudgeFastPathNeedsBulkEnabled() && email.hasListUnsubscribe === false;
 }
 
 /**
