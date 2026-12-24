@@ -43,6 +43,7 @@ import { captureError } from "../sentry.js";
 import { type ShippedLanguage, toShippedLanguage } from "../shipped-languages.js";
 import { DEFAULT_TIME_ZONE, normalizeTimeZone, offsetStringFor } from "../time-zone.js";
 import { wrapUntrusted } from "../untrusted.js";
+import { AUTO_REPLY_INFO_REASON, isAutoReply, isJudgeAutoReplyInfoEnabled } from "./auto-reply.js";
 import { detectCiNoise, isCiNoiseSilentEnabled } from "./ci-noise.js";
 import type { ClassifiableEmail, SlackConversationKind } from "./email-classifier.js";
 import { infoSignal, isJudgeInfoV2Enabled } from "./info-signals.js";
@@ -1175,6 +1176,19 @@ function shortCircuitJudgement(
       reason: `Learned rule — ${rule.pattern} "${rule.value}" → ${rule.tier}`,
       features: priorFeatures(rule.tier),
       source: "learned-rule",
+    };
+  }
+
+  // JUDGE_AUTO_REPLY_INFO (default OFF; auto-reply.ts, standard rule I7): an
+  // out-of-office note or an acknowledgement is a record. Below the pin, the
+  // sender prior and the learned rules, so the user's own choices still win.
+  if (!email.slack && isJudgeAutoReplyInfoEnabled() && isAutoReply(email)) {
+    return {
+      tier: "INFO",
+      reason: AUTO_REPLY_INFO_REASON,
+      features: { confidence: 0.95, senderTrust: 0.5, reversibility: 1.0, urgency: 0.0 },
+      source: "fast-path",
+      decidedBy: "transactional",
     };
   }
 

@@ -43,6 +43,7 @@ import type { ProviderCredentials } from "../providers/index.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { resolveUserEmail } from "../resolve-user-email.js";
 import { upsertAttentionForEmailJudgement } from "./attention-mirror.js";
+import { headersSayAutoReply } from "./auto-reply.js";
 import { deliverFirewallPush, pushForCodeEmail, pushForFirewallEmail } from "./firewall-push.js";
 import { buildJudgeContext } from "./judge-context.js";
 import { recordJudgeSource } from "./judge-health.js";
@@ -719,6 +720,10 @@ export async function judgeAndMirrorEmail(
       // JUDGE_PHISHING_FLOOR is on.
       senderAuthenticated: options.liveRaw
         ? (dmarcPassColumn(options.liveRaw).dmarcPass ?? null)
+        : null,
+      // Same: read only while JUDGE_AUTO_REPLY_INFO is on.
+      autoReplied: options.liveRaw?.autoResponseHeaders
+        ? headersSayAutoReply(options.liveRaw.autoResponseHeaders)
         : null,
     },
     userId,
