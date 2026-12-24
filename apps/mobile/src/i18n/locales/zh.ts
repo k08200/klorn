@@ -333,6 +333,8 @@ export const zh: Messages = {
   "reader.send.unknown": "无法确认是否已发送。重试前请检查已发送文件夹。",
   "reader.send.unsupportedAccount":
     "此账户暂时无法通过 Klorn 发送。没有发出任何内容，请选择其他账户。",
+  "reader.send.replyUnsupported": "收到这封邮件的账户目前还不能通过 Klorn 回复。未发送任何内容。",
+  "reader.send.notConnected": "发件账户未连接。未发送任何内容，请在账户页面重新连接。",
   "reader.send.accountGone": "该账户已不再连接。没有发出任何内容，请选择其他账户。",
   "reader.receipt.title": "已发送",
   "reader.receipt.sent": "已于 {time} 发送",
@@ -577,6 +579,7 @@ export const zh: Messages = {
   "calendar.draft.saveInvite": "创建并发送邀请",
   "calendar.draft.saving": "正在保存…",
   "calendar.draft.saved": "已添加到日历。",
+  "calendar.draft.savedNotInvited": "已添加到日历。由于未连接 Google 日历，未发送邀请。",
   "calendar.draft.savedInvited": "已添加到日历并发送邀请。",
   "calendar.draft.error": "无法保存日程，请重试。",
   "calendar.draft.paywall": "创建日程是 Pro 功能。",

@@ -7,11 +7,14 @@
  *    (without scripts it grants the mail nothing) lets the app — not the mail
  *    — reach into the frame to measure its height and to take link taps: a
  *    script-less frame cannot hand a link to the native shell any other way,
- *    and in a Capacitor WebView a popup would open inside the app.
+ *    and in an Android WebView a popup would open inside the app.
+ *    On iPhone WebKit ignores the app's listeners in such a frame, so there
+ *    the sandbox also has allow-popups and links open as new windows, which
+ *    Capacitor's iOS shell always hands to the system (never inside the app).
  *  - srcdoc from mail-html.ts: second sanitizing pass + a CSP meta allowing no
  *    loads but images, and remote images only after "이미지 보기".
  *  - Links: https → the system browser (@capacitor/browser); mailto → a new
- *    mail in Klorn; anything else does nothing.
+ *    mail in Klorn (on iPhone: the phone's mail app); anything else does nothing.
  *  - Dark mode: uncoloured mail on the dark surface, designed mail on its own
  *    light sheet (mail-html.ts frameTheme).
  *  - cid: inline images are fetched through the authed API and inlined as
@@ -29,6 +32,7 @@ import {
   buildMailSrcdoc,
   cidRefs,
   countRemoteImages,
+  frameListenersBlocked,
   frameTheme,
   MAIL_FRAME_MIN_HEIGHT,
   mailLinkAction,
@@ -44,8 +48,9 @@ import {
   textZoom,
 } from "./reader-zoom";
 
-/** Frame sandbox: allow-same-origin only — never allow-scripts (the two together would void it). */
-export const FRAME_SANDBOX = "allow-same-origin";
+/** Frame sandbox: never allow-scripts (with allow-same-origin it would void the sandbox). */
+const WINDOW_LINKS = frameListenersBlocked(navigator.userAgent);
+export const FRAME_SANDBOX = WINDOW_LINKS ? "allow-same-origin allow-popups" : "allow-same-origin";
 const MAX_INLINE_IMAGE_BYTES = 2 * 1024 * 1024;
 const RASTER = /^image\/(png|gif|jpe?g|webp|bmp|avif)$/i;
 
@@ -138,6 +143,7 @@ export function MailFrame({
         allowRemoteImages: allowRemote,
         inlineImages: inline ?? undefined,
         theme,
+        windowLinks: WINDOW_LINKS,
       }),
     [html, allowRemote, inline, theme],
   );
