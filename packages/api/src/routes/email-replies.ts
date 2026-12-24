@@ -285,7 +285,7 @@ ${wrapUntrusted((input.body || "").slice(0, 3000), "email:body")}`,
  * /:id/reply-draft and the proactive sweep so the two can never drift into
  * different prompts.
  */
-async function replyDraftContextFor(uid: string, dbEmail: EmailMessage) {
+export async function replyDraftContextFor(uid: string, dbEmail: EmailMessage) {
   const actionItems = parseJsonArray(dbEmail.actionItems);
   const attachments = await listEmailAttachments([dbEmail.id], uid);
   const candidateProfile = buildAttachmentCandidateProfile(attachments);

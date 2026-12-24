@@ -1,11 +1,10 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { type ReactNode, useEffect } from "react";
+import type { ReactNode } from "react";
 import { useAuth } from "../../lib/auth";
 import { homePath } from "../../lib/home";
 import { isFullScreenReader } from "../../lib/mail-routes";
-import { titleWithNeedsYou } from "../../lib/shell-v3";
 import IosInstallHint from "../ios-install-hint";
 import PhoneHeaderActions from "../phone-header-actions";
 import PushOnboardingBanner from "../push-onboarding-banner";
@@ -14,6 +13,7 @@ import NavRailV3 from "./nav-rail-v3";
 import { RightPanelProvider, RightPanelSlot } from "./right-panel";
 import SidebarV3 from "./sidebar-v3";
 import { useNeedsYou } from "./use-needs-you";
+import { useTitleBadge } from "./use-title-badge";
 
 /**
  * Bottom clearance for <main> without the floating dock (SHELL_V3 retires it:
@@ -26,26 +26,6 @@ const CLEARANCE =
   "[--main-clear:calc(62px+env(safe-area-inset-bottom))] rail:[--main-clear:env(safe-area-inset-bottom)] pb-(--main-clear) max-rail:scroll-pb-[calc(62px+env(safe-area-inset-bottom))]";
 const READER_CLEARANCE =
   "[--main-clear:env(safe-area-inset-bottom)] rail:[--main-clear:env(safe-area-inset-bottom)] pb-(--main-clear)";
-
-/**
- * Keeps the needs-you count in front of the tab title — `(4) Today — Klorn`
- * (shell-ia.md §5.1) — across route changes, which rewrite <title>.
- */
-function useTitleBadge(count: number | null) {
-  useEffect(() => {
-    const apply = () => {
-      const next = titleWithNeedsYou(document.title, count);
-      if (next !== document.title) document.title = next;
-    };
-    apply();
-    const observer = new MutationObserver(apply);
-    observer.observe(document.head, { childList: true, characterData: true, subtree: true });
-    return () => {
-      observer.disconnect();
-      document.title = titleWithNeedsYou(document.title, 0);
-    };
-  }, [count]);
-}
 
 /**
  * The SHELL_V3 app shell (shell-ia.md §3, §5.1): sidebar from 840px, rail

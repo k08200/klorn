@@ -41,6 +41,7 @@ import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { newWork } from "../work-context.js";
 import { mailV3OpenTo } from "./mail-v3-flag.js";
 import {
+  loadFollowedMessage,
   type ManualSendOutcome,
   reloadAnsweredEmail,
   sendComposedMessage,
@@ -64,6 +65,8 @@ export interface HeldNewMessagePayload {
   subject: string;
   body: string;
   originalEmailId: string | null;
+  /** PEOPLE_HOME: the user's own sent mail this one follows up. */
+  followUpGmailId?: string;
   /** COMPOSE_V2 Cc / Bcc; absent on rows held before it (and on one-recipient sends). */
   cc?: string[];
   bcc?: string[];
@@ -240,6 +243,9 @@ async function executeHeld(row: {
     const original = p.originalEmailId
       ? await reloadAnsweredEmail(userId, p.originalEmailId)
       : null;
+    const followUp = p.followUpGmailId
+      ? await loadFollowedMessage(userId, p.followUpGmailId)
+      : null;
     return settledFromManual(
       await sendNewMessage({
         userId,
@@ -250,6 +256,7 @@ async function executeHeld(row: {
         bcc: p.bcc,
         linkedId,
         original,
+        followUp,
       }),
     );
   }

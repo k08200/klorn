@@ -31,6 +31,7 @@ const db = vi.hoisted(() => ({
   outboxUpdateMany: vi.fn(async () => ({ count: 0 })),
   outboxFindFirst: vi.fn(async () => null),
   sentUpsert: vi.fn(async () => ({})),
+  sentFindFirst: vi.fn(),
 }));
 const gmail = vi.hoisted(() => ({
   sendEmail: vi.fn(),
@@ -67,7 +68,7 @@ vi.mock("../db.js", () => {
       update: db.heldUpdate,
     },
     actionOutbox: { updateMany: db.outboxUpdateMany, findFirst: db.outboxFindFirst },
-    sentMessage: { upsert: db.sentUpsert },
+    sentMessage: { upsert: db.sentUpsert, findFirst: db.sentFindFirst },
     emailMessage: { findFirst: vi.fn(async () => null) },
   };
   return { prisma, db: prisma };
@@ -282,6 +283,66 @@ describe("A3 — undo send on the mail routes", () => {
       payload: { ...MAIL, attachments: [] },
     });
     expect(gmail.sendEmail).not.toHaveBeenCalled();
+  });
+});
+
+describe("PEOPLE_HOME — a reminder joins the conversation it follows", () => {
+  const FOLLOW = { ...MAIL, subject: "Re: Hi", linkedInboxAccountId: "primary" };
+  const threading = { threadId: "t-9", inReplyTo: "<m9@x>", references: "<m1@x> <m9@x>" };
+  beforeEach(() => {
+    process.env.UNIFIED_HOME = "true";
+    process.env.SHELL_V3 = "true";
+    process.env.PEOPLE_HOME = "true";
+    db.sentFindFirst.mockReset().mockResolvedValue({
+      gmailId: "gm-9",
+      threadId: "t-9",
+      inbox: "primary",
+    });
+    gmail.getReplyHeaders.mockResolvedValue({ messageId: "<m9@x>", references: "<m1@x>" });
+    gmail.sendEmail.mockResolvedValue({ success: true, messageId: "gm-10", threadId: "t-9" });
+  });
+  afterEach(() => {
+    delete process.env.UNIFIED_HOME;
+    delete process.env.SHELL_V3;
+    delete process.env.PEOPLE_HOME;
+  });
+
+  it("threads on the caller's own sent mail", async () => {
+    const res = await send({ ...FOLLOW, followUpGmailId: "gm-9" });
+    expect(res.statusCode).toBe(200);
+    expect(db.sentFindFirst.mock.calls[0][0].where).toEqual({ userId: "user-1", gmailId: "gm-9" });
+    expect(gmail.sendEmail.mock.calls.at(-1)?.at(-1)).toMatchObject(threading);
+  });
+  it("is kept through the undo hold", async () => {
+    process.env.MAIL_V3 = "true";
+    expect((await send({ ...FOLLOW, followUpGmailId: "gm-9" })).statusCode).toBe(202);
+    const payload = db.heldCreate.mock.calls.at(-1)?.[0].data.payload;
+    expect(payload.followUpGmailId).toBe("gm-9");
+    const { flushHeldSend } = await import("../mail/send-queue.js");
+    db.heldUpdateMany.mockResolvedValue({ count: 1 });
+    db.heldFindUnique.mockResolvedValue({
+      userId: "user-1",
+      kind: "send",
+      linkedInboxAccountId: null,
+      payload,
+    });
+    expect(await flushHeldSend("held-1", { force: true })).toBe("sent");
+    expect(gmail.sendEmail.mock.calls.at(-1)?.at(-1)).toMatchObject(threading);
+  });
+  it("sends nothing for a mail that is not theirs, and ignores the field while closed", async () => {
+    db.sentFindFirst.mockResolvedValue(null);
+    gmail.sendEmail.mockClear();
+    expect((await send({ ...FOLLOW, followUpGmailId: "gm-other" })).statusCode).toBe(404);
+    expect(gmail.sendEmail).not.toHaveBeenCalled();
+    delete process.env.PEOPLE_HOME;
+    db.sentFindFirst.mockClear();
+    expect((await send({ ...FOLLOW, followUpGmailId: "gm-9" })).statusCode).toBe(200);
+    expect(db.sentFindFirst).not.toHaveBeenCalled();
+    // The very call a send without the field makes: nothing threaded.
+    const ignored = gmail.sendEmail.mock.calls.at(-1);
+    expect((await send(FOLLOW)).statusCode).toBe(200);
+    expect(gmail.sendEmail).toHaveBeenCalledTimes(2);
+    expect(ignored).toEqual(gmail.sendEmail.mock.calls.at(-1));
   });
 });
 

@@ -1,11 +1,13 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useAuth } from "../lib/auth";
 import { homePath, landingStep, TODAY_HOME, takeLegacyLanding } from "../lib/home";
 import { useT } from "../lib/i18n";
 import { isFullScreenReader } from "../lib/mail-routes";
+import { peopleHomeOn } from "../lib/people-home-flag";
 import { shellV3On } from "../lib/shell-v3";
 import AssistantDock from "./assistant-dock";
 import BottomTabs from "./bottom-tabs";
@@ -17,6 +19,17 @@ import ShellSkeleton from "./shell-skeleton";
 import ShellV3 from "./shell-v3/shell-v3";
 import Sidebar from "./sidebar";
 import TimeZonePrompt from "./time-zone-prompt";
+
+function PeopleShellLoading() {
+  const { t } = useT();
+  return <ShellSkeleton label={t("common.loading")} />;
+}
+
+// PEOPLE_HOME: its own chunk and stylesheet, never loaded while the flag is off.
+const PeopleShell = dynamic(() => import("./people-home/people-shell"), {
+  ssr: false,
+  loading: PeopleShellLoading,
+});
 
 const NO_SIDEBAR_ROUTES = [
   "/",
@@ -166,6 +179,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     return <>{children}</>;
   }
 
+  // PEOPLE_HOME (on top of SHELL_V3): the people-first home and its frame.
+  if (peopleHomeOn(user)) {
+    return <PeopleShell sectionLabel={sectionLabel}>{withTimeZonePrompt(children)}</PeopleShell>;
+  }
   // SHELL_V3 (shell-ia.md §3, §5.1): Today · Mail · Calendar, the Assistant
   // as a right panel, the bell's For you / Activity. Off: everything below,
   // unchanged.

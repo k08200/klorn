@@ -56,6 +56,7 @@ import {
   mailV2Enabled,
   naverLoginEnabled,
   onboardingV2Enabled,
+  peopleHomeOpenTo,
   rulesDslOpenTo,
   schedulingPanelOpenTo,
   senderBlockOpenTo,
@@ -953,6 +954,11 @@ export function authRoutes(app: FastifyInstance) {
           // nav, the Assistant panel and Today's "Needs you" only when this is
           // true — the same answer GET /api/today/needs-you gives this user.
           shellV3: shellV3OpenTo(user.id),
+          // Server-driven client flag (PEOPLE_HOME on top of SHELL_V3,
+          // cohort-aware): the web and Windows shells switch to the people-first
+          // home only when this is true — the same answer the answer-choices
+          // and caution routes give this user.
+          peopleHome: peopleHomeOpenTo(user.id),
           // Server-driven client flags (CALENDAR_V2 / SCHEDULING_PANEL,
           // cohort-aware): the web shows the week grid, calendars rail and event
           // composer, and the Find a time / Schedule panels, only when these are
