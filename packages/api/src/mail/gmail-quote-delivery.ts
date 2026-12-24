@@ -54,7 +54,11 @@
  *     list, terms, a supplier's quote or the customer's own request form). The
  *     file name does not have to name a quote ("scan0012.pdf", "IMG_1234.jpg");
  *     when it does, any NOW sentence or plain mention of the quote is enough.
- *   - price: an amount stated as the job's price in a declarative sentence.
+ *   - price: an amount stated as the shop's own price for the job in a
+ *     declarative sentence, in a reply that promises nothing later (any
+ *     "will send / get back / 明天答复 / 다시 연락" in the reply vetoes price
+ *     evidence, whatever it is about) and names no other party as the one who
+ *     gave or holds the figure ("your budget", "they quoted", "X给的价格").
  *     Not a question, budget, range, guess, deposit / invoice / refund, past or
  *     expired price, someone else's price, an hourly or unit rate without a
  *     total or the customer's quantity, or a side fee (setup, design, sample,
@@ -354,6 +358,9 @@ const DEPENDS_ON_CUSTOMER =
   /\b(?:if|should|in\s+case|once|when|after|unless)\s+(?:you|your|it's|it\s+is|that|this|there|everything|all|any(?:thing)?)\b|\bif\s+(?:needed|required|necessary|helpful|useful|preferred|it\s+helps)\b|\b(?:on|upon)\s+request\b|\blet\s+(?:me|us)\s+know\b|\bfeel\s+free\b|시면|신다면|실\s*경우|시는\s*경우|필요하면|如果|如有|如需|如您|若|需要的话/i;
 const CHANGE_OR_GO_AHEAD =
   /\b(?:updat\w+|revis\w+|chang\w+|adjust\w*|amend\w*|different|another|again|re-?send|approv\w+|accept\w*|go\s+ahead|proceed|happy\s+with|sign\s+off|questions?)\b|다시|수정|변경|조정|승인|진행|문의|궁금|重新|修改|调整|变更|更新|同意|接受|疑问|问题/i;
+/** With a time word ("next week", "明天", "내일"), these make a promise whatever the object. */
+const ANSWER_VERB =
+  /\b(?:send|sending|quote|proposal|answer|reply|respond|confirm|check|call|e-?mail|update)\b|보내|드리|답변|회신|연락|확인|안내|答复|回复|回覆|报|发|联系|确认|问/i;
 /** A promise with the object left out: "I'll send it tonight", "I'll need to requote". */
 const PROMISE_WITHOUT_NOUN =
   /(?:\b(?:will|shall|going\s+to)|'ll)\s+(?:\w+\s+){0,3}?(?:send|e-?mail|forward|get|have|do|sort|finish|prepare)\s+(?:it|yours|that|this|one|them)\b|\bre-?quot(?:e|ing)\b|\byours\s+will\b|\b(?:have|has|need|needs|got|yet)\s+to\s+(?:price|cost|quote|work\s+out|calculate|figure)\b|\bprice\s+(?:it|this|that|them)?\s?up\b|\b(?:can|could|to)\s+price\s+(?:it|this|that|the|your)\b|\bget\s+(?:you\s+)?(?:an?|the|some)\s+(?:price|prices|number|numbers|figure|figures)\b|\b(?:haven't|not)\s+(?:yet\s+)?(?:priced|costed|quoted)\b|\blet\s+me\s+(?:see|check|look|work)\b|\bbefore\s+(?:i|we)\s+can\s+(?:tell|give|quote|price|say|confirm|send)\b|\b(?:get|come)\s+back\s+to\s+you\b|\bbe\s+in\s+touch\b|\bsee\s+what\s+(?:we|i)\s+can\s+do\b|다시\s*(?:계산|확인|산출|작성|정리)[^.!?\n]{0,10}(?:드릴게|드리겠|할게|하겠|보낼게|보내겠)|다시\s*연락\s*(?:드리|하|주)|回头|再(?:联系|回复|答复)您|重新(?:算|核算|计算|报)|\b(?:still\s+waiting|waiting\s+to\s+hear|waiting\s+(?:on|for)\s+(?:my|our|the|a)\b)|(?:\bwill|'ll)\s+(?:\w+\s+)?(?:update\s+you|get\s+back\s+to\s+you|come\s+back\s+to\s+you|be\s+in\s+touch|let\s+you\s+know|follow\s+up)\b|계산해\s*(?:드릴|드리겠|보고|볼)|확인\s*(?:해\s*보고|후)\s*(?:다시\s*)?(?:연락|회신|말씀|안내)\s*(?:드리겠|드릴게|하겠|할게)|알아보고|看一下|算一下|核算一下|确认一下再/i;
@@ -426,7 +433,7 @@ const STARTS_WITH_AMOUNT = new RegExp(`^(?:${AMOUNT_SOURCE})(?![A-Za-z\\d])`, "i
 const BUDGET = /\bbudgets?\b|예산|금액대|预算|价位/i;
 /** A price someone else named: the customer's own figure, or another shop's. */
 const SOMEONE_ELSES =
-  /\byou\s+(?:said|mentioned|wrote|were\s+quoted|paid|got|have)\b|\b(?:their|his|her)\b|\b(?:suppliers?|vendors?|manufacturers?|subcontractors?)(?:'s)?\b|\b(?:another|similar|other)\s+(?:shop|company|vendor|supplier|client|customer|job|project|quote)s?\b|\bsomeone\s+else\b|\bcompetitors?\b|\belsewhere\b|\bthey\s+(?:quoted|offered|charge)|\byou(?:'re|\s+are)?\s+(?:looking|hoping|wanting|expecting|planning)\s+to\b|\byou\s+(?:want|need|expect|can\s+spend|would\s+like)\b|\b(?:we|i)\s+(?:paid|were\s+quoted|was\s+quoted|got\s+a\s+quote)\b|타사|경쟁\s*(?:업체|사)|거래처|협력\s*업체|공급\s*업체|다른\s*(?:업체|곳|고객|건|분|손님)|타\s*고객|타\s*업체|비슷한\s*(?:건|작업|사례)|(?:말씀하신|원하시는|생각하시는|희망하시는)\s*(?:금액|가격|예산|\d[\d,]*\s?[만천]?\s?원)|供应商|供货商|厂商|厂家|别家|其他(?:公司|厂家|家|客户)|别的客户|另一位客户|别人|对方|他们的|其他家|类似(?:的)?(?:项目|案例|客户)|您说的|您提到的/i;
+  /\byou\s+(?:said|mentioned|wrote|were\s+quoted|paid|got|have|had)\b|\byou(?:'re|\s+are)\s+(?:working\s+with|at|on|thinking)\b|\byour\s+(?:budget|limit|cap|ceiling|figure|number|range|max(?:imum)?|target)\b|\b(?:they|them|their|theirs|his|her)\b|\b(?:suppliers?|vendors?|manufacturers?|subcontractors?)(?:'s)?\b|\b(?:another|similar|other)\s+(?:shop|company|vendor|supplier|client|customer|job|project|quote)s?\b|\bsomeone\s+else\b|\bcompetitors?\b|\belsewhere\b|\bthey\s+(?:quoted|offered|charge)|\byou(?:'re|\s+are)?\s+(?:looking|hoping|wanting|expecting|planning)\s+to\b|\byou\s+(?:want|need|expect|can\s+spend|would\s+like)\b|\b(?:we|i)\s+(?:paid|were\s+quoted|was\s+quoted|got\s+a\s+quote)\b|타사|경쟁\s*(?:업체|사)|그쪽|거기서|고객님\s*(?:예산|말씀)|거래처|협력\s*업체|공급\s*업체|다른\s*(?:업체|곳|고객|건|분|손님)|타\s*고객|타\s*업체|비슷한\s*(?:건|작업|사례)|(?:말씀하신|원하시는|생각하시는|희망하시는)\s*(?:금액|가격|예산|\d[\d,]*\s?[만천]?\s?원)|供应商|供货商|厂商|厂家|别家|其他(?:公司|厂家|家|客户)|别的客户|另一位客户|别人|对方|他们|她们|人家|其他家|给的(?:价格|报价|价)|类似(?:的)?(?:项目|案例|客户)|您说的|您提到的/i;
 /** "(was $2,700)" next to the new price is an aside, not the price stated. */
 const FORMER_PRICE_ASIDE =
   /[(（]\s*(?:was|were|previously|originally|formerly|before|old\s+price|down\s+from|up\s+from|기존|이전|종전|原价|原来|之前)[^()（）]{0,30}[)）]/gi;
@@ -438,6 +445,9 @@ const DENIED_PRICE = new RegExp(
   `(?:\\bnot|n't|\\bno\\s+longer)\\s+(?:${AMOUNT_SOURCE})|(?:${AMOUNT_SOURCE})\\s*(?:이|가|은|는)?\\s*(?:아닙니다|아니에요|아니예요|아니고|아니라|아닌|아니며)|(?:不是|并非|不再是)\\s*(?:${AMOUNT_SOURCE})|(?:${AMOUNT_SOURCE})[^，。,.]{0,6}(?:不对|有误|is\\s+wrong|was\\s+wrong|틀렸|잘못)`,
   "i",
 );
+/** The shop states its own offer, even next to someone else's price: "we can do it at their price". */
+const OWN_OFFER =
+  /\b(?:we|i)\s+(?:can|could|will|are\s+able\s+to)\s+(?:also\s+)?(?:do|match|offer|make|meet|go)\b|\b(?:we|i)'ll\s+(?:do|match|offer)\b|저희(?:도|가|는)?[^.!?\n]{0,20}(?:해\s*드|가능|맞춰)|我们(?:也)?(?:可以|能|能够)(?:做|按|给|接)/i;
 /** A price that was, not the price that is. */
 const PAST_PRICE = /\b(?:was|were|charged|used\s+to|back\s+in)\b|이?었습니다|였습니다|였어요|했었/i;
 const GUESS =
@@ -517,6 +527,8 @@ interface Reading {
   waits: boolean;
   /** Takes something back: "ignore the earlier one", "sent by mistake". */
   retracts: boolean;
+  /** Promises to send, quote, answer, check or confirm something later, whatever it is. */
+  promises: boolean;
 }
 
 function nearest(text: string, nouns: RegExp, cues: Array<Span & { cue: Cue }>): Cue[] {
@@ -580,6 +592,11 @@ function read({ text: raw, line }: Sentence): Reading {
       NOT_READY.test(text) ||
       ANSWERS_INLINE.test(text),
     retracts: RETRACTS.test(text),
+    promises:
+      !courtesy &&
+      (cues.has("later") ||
+        PROMISE_WITHOUT_NOUN.test(text) ||
+        (cues.has("soon") && ANSWER_VERB.test(text))),
   };
 }
 
@@ -639,8 +656,13 @@ function attachmentEvidence(readings: readonly Reading[], names: readonly string
 function statesPrice({ text, cues, question, quote }: Reading, table: boolean): boolean {
   if (!cues.has("amount") || question) return false;
   if (OTHER_MONEY.test(text) || BUDGET.test(text) || HISTORY.test(text)) return false;
-  if (SOMEONE_ELSES.test(text) || PAST_PRICE.test(text) || DISCOUNT.test(text)) return false;
-  if (NAMED_THIRD_PARTY.test(text) || DENIED_PRICE.test(text)) return false;
+  // Ownership: the price must be the shop's own offer, not one another party gave or holds.
+  if ((SOMEONE_ELSES.test(text) || NAMED_THIRD_PARTY.test(text)) && !OWN_OFFER.test(text)) {
+    return false;
+  }
+  if (PAST_PRICE.test(text) || DISCOUNT.test(text)) return false;
+  // "It isn't $720" denies a price; "it isn't $720, it's $790" corrects one.
+  if (DENIED_PRICE.test(text) && spans(text, AMOUNT).length < 2) return false;
   if (RANGE.test(text) || GUESS.test(text) || CANNOT.test(text)) return false;
   if (quote.includes("later") || quote.includes("soon")) return false;
   // A rate is not the job's price unless a total or the customer's quantity
@@ -747,12 +769,16 @@ export function quoteDeliveryEvidence(
   // price in a sentence of its own; a file or a link is not enough to tell
   // which of the two the customer should use.
   if (readings.some(({ retracts }) => retracts)) {
-    return readings.some((reading) => !reading.retracts && statesPrice(reading, false))
+    return !readings.some(({ promises }) => promises) &&
+      readings.some((reading) => !reading.retracts && statesPrice(reading, false))
       ? "price"
       : null;
   }
   if (attachmentEvidence(readings, attachmentNames(message))) return "attachment";
-  if (priceEvidence(text, readings)) return "price";
+  // A stated price never delivers next to a promise to send, answer or check
+  // something later: the figure may be the customer's, another shop's or a
+  // first guess, and the reply says more is coming.
+  if (!readings.some(({ promises }) => promises) && priceEvidence(text, readings)) return "price";
   return linkEvidence(readings) ? "link" : null;
 }
 

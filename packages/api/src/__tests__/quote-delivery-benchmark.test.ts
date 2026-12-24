@@ -556,6 +556,49 @@ describe("the same rule in English, Korean and Chinese", () => {
   });
 });
 
+describe("price evidence: no promise anywhere in the reply, and the shop's own figure", () => {
+  it.each([
+    [
+      "en: the customer's budget echoed, with a promise",
+      "Noted that you're working with $1,500 total for the banners. I'll see what we can fit in that and send a proposal next week.",
+    ],
+    [
+      "en: the customer's budget echoed",
+      "Noted that you're working with $1,500 total for the banners.",
+    ],
+    ["en: their quote", "They quoted $900 total."],
+    [
+      "en: our total, but more is promised",
+      "The total is $500. I'll call you tomorrow to go over the rest.",
+    ],
+    [
+      "ko: the customer's budget echoed, with a promise",
+      "고객님 예산이 총 150만원이라고 하셨죠. 맞춰볼 수 있는지 확인 후 다음 주에 연락드리겠습니다.",
+    ],
+    ["ko: a price the customer got elsewhere", "그쪽에서 받으신 가격이 총 28만원이군요."],
+    [
+      "zh: a price another company gave, with a promise",
+      "广告公司A给的价格是2800元，我看到了。我们能不能做先问问老板，明天答复。",
+    ],
+    ["zh: a price another company gave", "广告公司A给的价格是2800元，我看到了。"],
+    ["zh: their price, ours tomorrow", "他们给的价格是2800元。我们的明天报给您。"],
+  ])("keeps the customer on %s", (_name, text) => {
+    expect(quoteDeliveryEvidence(reply(text))).toBeNull();
+  });
+
+  it.each([
+    ["en: a corrected figure", "The total isn't $720 - it's $790."],
+    ["ko: a corrected figure", "72만원이 아니고요, 78만원입니다"],
+    ["zh: a corrected figure", "不是1500元，是1650元"],
+    ["en: our own total at their price", "We can match their price: $900 total."],
+    ["zh: our own total at their price", "我们可以按他们的价格做，总价8600元"],
+    ["en: a total for your order", "The total is $1,240 for your 500 flyers."],
+    ["en: a price with a ready date", "We can do it for $300, ready Thursday."],
+  ])("delivers on %s", (_name, text) => {
+    expect(quoteDeliveryEvidence(reply(text))).toBe("price");
+  });
+});
+
 describe("attachment evidence is a denylist of file names", () => {
   it.each([
     "notes.pdf",
