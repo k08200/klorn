@@ -29,6 +29,7 @@ import {
   registerDevice,
   removeDeviceSession,
   requireAuth,
+  sendSessionCheckUnavailable,
   signToken,
   verifyToken,
 } from "../auth.js";
@@ -69,7 +70,7 @@ import {
   vaultExportOpenTo,
 } from "../config.js";
 import { prisma } from "../db.js";
-import { withDbRetry } from "../db-retry.js";
+import { isDatabaseError, withDbRetry } from "../db-retry.js";
 import {
   driveProvidersFor,
   filesVisibleFor,
@@ -110,7 +111,7 @@ import { googleSessionFromClient } from "../pim/calendar-providers/google.js";
 import { readSyncTimezone, syncPrimaryCalendarWindow } from "../pim/calendar-sync.js";
 import { dueDigestOpenTo } from "../pim/due-digest-flag.js";
 import { unlinkCalendarAccount } from "../pim/linked-calendar-unlink.js";
-import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
+import { captureDbFailure, dbFailureFacts, logDbFailure } from "../report-db-failure.js";
 import { addressLogTag } from "../security/address-log-tag.js";
 import { clientAddress } from "../security/client-address.js";
 import {
@@ -390,7 +391,7 @@ export function triggerDueLoginBriefing(userId: string, delayMs = 0): void {
  * The plan /me reports as effective: the user's own, or a Klorn Teams seat
  * derived from membership (org/effective-tier.ts, never written to
  * User.plan). A failed seat lookup falls back to the user's own plan instead
- * of failing the session bootstrap, whose catch answers 401 (a logout).
+ * of failing the session bootstrap.
  */
 export async function effectiveTierOrOwnPlan(userId: string, plan: string): Promise<Tier> {
   try {
@@ -751,19 +752,31 @@ export function authRoutes(app: FastifyInstance) {
   );
 
   // GET /api/auth/me — Get current user
+  // requireAuth has already judged the token. Whatever fails after it is ours,
+  // never a 401: that signs the client out over a database blip.
   app.get("/me", { preHandler: requireAuth }, async (request, reply) => {
-    const auth = request.headers.authorization;
-    if (!auth?.startsWith("Bearer ")) {
-      return reply.code(401).send({ error: "Not authenticated" });
-    }
-
+    const userId = getUserId(request);
     try {
-      const payload = verifyToken(auth.slice(7));
-      const user = await prisma.user.findUnique({
-        where: { id: payload.userId },
-        // The user's timezone lives on AutomationConfig (User has no such column).
-        include: { automationConfig: { select: { timezone: true, timezoneMode: true } } },
-      });
+      // Every page of the web app waits for this answer, so the reads that need
+      // only the user id go out together.
+      const [user, googleStatus, linkedInboxCount, importWayOut] = await Promise.all([
+        withDbRetry(
+          () =>
+            prisma.user.findUnique({
+              where: { id: userId },
+              // The user's timezone lives on AutomationConfig (User has no such column).
+              include: { automationConfig: { select: { timezone: true, timezoneMode: true } } },
+            }),
+          { label: "me.user" },
+        ),
+        withDbRetry(() => getGoogleConnectionStatus(userId), { label: "me.google_status" }),
+        // Any non-primary mail source (linked Google inbox, Naver/iCloud IMAP)
+        // also counts as "has mail" — see hasAnyMailSource below.
+        withDbRetry(() => prisma.linkedInboxAccount.count({ where: { userId } }), {
+          label: "me.linked_inbox_count",
+        }),
+        kakaoImportWayOut(userId),
+      ]);
       if (!user) return reply.code(404).send({ error: "User not found" });
 
       // Keep an ADMIN_EMAILS operator's DB role in sync. Admin-ness was split:
@@ -789,15 +802,6 @@ export function authRoutes(app: FastifyInstance) {
         user.role = "ADMIN";
       }
 
-      const googleStatus = await getGoogleConnectionStatus(user.id);
-      // Any non-primary mail source (linked Google inbox, Naver/iCloud IMAP)
-      // also counts as "has mail" — see hasAnyMailSource below. Retried so a
-      // transient DB blip can't masquerade as "Invalid token" via the outer
-      // catch (a real session must not read as a hard logout).
-      const linkedInboxCount = await withDbRetry(
-        () => prisma.linkedInboxAccount.count({ where: { userId: user.id } }),
-        { label: "me.linked_inbox_count" },
-      );
       // The plan the user actually gets: their own, or a Klorn Teams seat
       // derived from membership (org/effective-tier.ts, never written to
       // User.plan). No query while TEAMS_ENABLED is closed to the user.
@@ -943,7 +947,7 @@ export function authRoutes(app: FastifyInstance) {
           // True when the import is closed to this user but they still own an
           // import: Settings then shows the list and delete only, the routes'
           // way out (routes/kakao-import.ts), so a closed flag traps no chat.
-          kakaoImportWayOut: await kakaoImportWayOut(user.id),
+          kakaoImportWayOut: importWayOut,
           // Server-driven client flag (SHELL_V3 on top of UNIFIED_HOME,
           // cohort-aware): the web, Windows and Mac shells switch to the v3
           // nav, the Assistant panel and Today's "Needs you" only when this is
@@ -957,8 +961,12 @@ export function authRoutes(app: FastifyInstance) {
           schedulingPanel: schedulingPanelOpenTo(user.id),
         },
       });
-    } catch {
-      return reply.code(401).send({ error: "Invalid token" });
+    } catch (err) {
+      if (isDatabaseError(err)) return sendSessionCheckUnavailable(request, reply, err);
+      // Our own fault: a retry would not help, so no 503.
+      request.log.error({ failure: dbFailureFacts(err) }, "GET /api/auth/me failed");
+      captureDbFailure("[AUTH] GET /me failed", err, { tags: { scope: "auth.me" } });
+      return reply.code(500).send({ error: "Internal server error" });
     }
   });
 
