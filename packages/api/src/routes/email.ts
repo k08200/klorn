@@ -90,6 +90,8 @@ import {
 import { coercePlainBody, htmlToPlainText, renderableEmailHtmlFor } from "../mail/email-text.js";
 import { getLinkedInboxClients } from "../mail/gmail.js";
 import { rehydrateHtmlBody } from "../mail/html-body-prune.js";
+import { imapOnlySync } from "../mail/imap-only-sync.js";
+import { pollImapMailboxesNow } from "../mail/imap-poll-now.js";
 import { NOT_KLORN_ADDRESS } from "../mail/klorn-mailbox.js";
 import {
   pageMailSearchIds,
@@ -1711,7 +1713,14 @@ export async function emailRoutes(app: FastifyInstance) {
       const uid = getUserId(request);
       const { query, maxResults } = (request.body as { query?: string; maxResults?: number }) || {};
 
+      // The user's Naver, iCloud and other IMAP mailboxes, at the same time. Never
+      // rejects. An ad-hoc search is a Gmail query, not a sync of every mailbox.
+      const imapPoll = query ? null : pollImapMailboxesNow(uid);
+
       try {
+        const imapOnly = imapPoll ? await imapOnlySync(uid, imapPoll) : null;
+        if (imapOnly) return imapOnly;
+
         const result = await syncEmails(uid, maxResults || 30, query);
 
         // Also fan out to LINKED secondary inboxes (gated by MULTI_INBOX_SYNC_ENABLED
@@ -1771,7 +1780,8 @@ export async function emailRoutes(app: FastifyInstance) {
             });
           });
 
-        return result;
+        const imap = await imapPoll;
+        return imap ? { ...result, newCount: result.newCount + imap.inserted } : result;
       } catch (err) {
         // Still 200 with { error } (clients read that as the dead-token
         // shape), now with a code and its fixed sentence: never the

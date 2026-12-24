@@ -924,6 +924,20 @@ export function senderBlockOpenTo(userId: string): boolean {
   return featureOpenTo(userId, SENDER_BLOCK_FLAGS);
 }
 
+// Mail auto-tidy (docs/superpowers/plans/2026-12-24-mail-auto-tidy.md). OFF by
+// default (repo doctrine), cohort-capable. Shadow only for now: the scheduler
+// records which promotions it would move to Trash and moves nothing. `cohort`
+// shadows the users in ROLLOUT_COHORT_USER_IDS; `true` shadows only users whose
+// own autoTidyPromotions switch is on. While off, no step runs and no auto-tidy
+// column is read or stamped. Read per call: a flip needs no redeploy.
+export const MAIL_AUTO_TIDY_FLAG = "MAIL_AUTO_TIDY_ENABLED";
+export function mailAutoTidyReach(): CohortRestriction {
+  return cohortRestriction([MAIL_AUTO_TIDY_FLAG]);
+}
+export function mailAutoTidyOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, [MAIL_AUTO_TIDY_FLAG]);
+}
+
 // Unsubscribe for every provider (docs/design/mail-cleanup-actions.md, PR5). OFF
 // by default (repo doctrine); takes the rollout cohort like the flags above.
 //   - LIST_UNSUBSCRIBE_ALL_PROVIDERS alone: the IMAP poll also fetches the

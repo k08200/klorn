@@ -22,11 +22,11 @@ const outlook: InboxOption = {
 };
 
 describe("accounts", () => {
-  it("names accounts and marks Outlook, Naver and iCloud as beta", () => {
+  it("names accounts and marks only Outlook as beta", () => {
     expect(primary && providerTitleKey(primary)).toBe("accounts.provider.gmail");
     expect(work && providerTitleKey(work)).toBe("accounts.provider.workspace");
     expect(outlook && statusOf(outlook)).toBe("beta");
-    expect(naver && statusOf(naver)).toBe("beta");
+    expect(naver && statusOf(naver)).toBe("connected");
     expect(icloud && statusOf(icloud)).toBe("reconnect");
     expect(work && statusOf(work)).toBe("connected");
   });

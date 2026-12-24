@@ -22,8 +22,10 @@
 #   APPLE_TEAM_ID                10-character Team ID
 #   ASC_KEY_ID                   App Store Connect API key id
 #   ASC_ISSUER_ID                App Store Connect API issuer id
-#   ASC_KEY_P8_BASE64            base64 of the AuthKey_<id>.p8 (Admin or App Manager)
-#   The app record (bundle id ai.klorn.app) must exist in App Store Connect.
+#   ASC_KEY_P8_BASE64            base64 of the AuthKey_<id>.p8 (Admin: cloud signing)
+#   The app record (bundle id ai.klorn.app) must exist in App Store Connect,
+#   and the App IDs ai.klorn.app.widgets / ai.klorn.app.share and the App Group
+#   group.ai.klorn.app in the Developer portal (docs/launch/mobile-store-setup.md).
 #   Signing is automatic and cloud-managed through the API key.
 #
 # In-app purchase (both platforms; optional):
@@ -96,6 +98,8 @@ jobs:
           # when the file is present).
           if [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
             echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > android/app/google-services.json
+          else
+            echo "::warning::ANDROID_GOOGLE_SERVICES_JSON_BASE64 is not set: this build has no Android notifications."
           fi
       - name: Signed release bundle
         if: env.HAS_SECRETS == 'true'
