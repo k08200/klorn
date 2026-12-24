@@ -45,6 +45,7 @@ import { DEFAULT_TIME_ZONE, normalizeTimeZone, offsetStringFor } from "../time-z
 import { wrapUntrusted } from "../untrusted.js";
 import { detectCiNoise, isCiNoiseSilentEnabled } from "./ci-noise.js";
 import type { ClassifiableEmail, SlackConversationKind } from "./email-classifier.js";
+import { infoSignal, isJudgeInfoV2Enabled } from "./info-signals.js";
 import { getCachedJudgeFeatures, judgeCacheKey, setCachedJudgeFeatures } from "./judge-cache.js";
 import { resolveEscalation } from "./judge-dial.js";
 import {
@@ -57,6 +58,16 @@ import {
   keywordFeatures,
   looksUrgent,
 } from "./keyword-policy.js";
+import { isJudgeRiskPushEnabled, mayInterruptAsRiskAlert } from "./risk-alert.js";
+import {
+  buildSalesCheckPrompt,
+  isJudgeSalesSilentEnabled,
+  SALES_CHECK_SYSTEM,
+  SALES_SILENT_REASON,
+  type SalesKind,
+  salesKindFromAnswer,
+} from "./sales-check.js";
+import { isJudgeSchedulingV2Enabled, schedulingSignalsV2 } from "./scheduling-signals.js";
 import {
   type TierFeatures,
   type TierRuleV2,
@@ -905,6 +916,45 @@ async function extractWithDial(
 }
 
 /**
+ * JUDGE_SALES_SILENT (sales-check.ts): one narrow call for a mail left in
+ * QUEUE by default from a sender the user has no history with. Null when the
+ * mail is not one of the SILENT kinds, the model is not sure, or the call
+ * failed: every one of those leaves the mail in QUEUE.
+ */
+async function salesKind(
+  email: ClassifiableEmail,
+  userId: string | undefined,
+  credentials: ProviderCredentials | undefined,
+  modelOverride: string | undefined,
+  backlog: boolean,
+): Promise<SalesKind | null> {
+  try {
+    const response = await createCompletion(
+      {
+        model: modelOverride || JUDGE_MODEL,
+        messages: [
+          { role: "system", content: SALES_CHECK_SYSTEM },
+          { role: "user", content: buildSalesCheckPrompt(email) },
+        ],
+        response_format: { type: "json_object" },
+        temperature: JUDGE_TEMPERATURE,
+        max_tokens: 256,
+      },
+      {
+        ...(userId ? { userId, priority: "background" as const, reserved: !backlog } : {}),
+        ...(credentials ? { credentials } : {}),
+      },
+    );
+    const raw = response.choices[0]?.message?.content;
+    if (!raw) throw new Error("empty completion content");
+    return salesKindFromAnswer(parseLlmJson<{ kind?: unknown; sure?: unknown }>(raw));
+  } catch (err) {
+    console.warn(`[JUDGE] sales check failed: ${formatLlmFailureFacts(llmFailureFacts(err))}`);
+    return null;
+  }
+}
+
+/**
  * Representative feature vector for a short-circuited tier so receipts and
  * accuracy diffs stay shaped like every other judgement. Confidence reflects
  * "repeated identical outcomes", not an LLM score.
@@ -1203,7 +1253,7 @@ export async function judgeEmail(
     const features = routineCapUnlessSlack(email, llm.features);
     const decided = decideTier(email, features);
     const scored = { tier: decided.tier, reason: modelReason(llm.reason) || decided.reason };
-    const afterFloors = slackOrFloored(email, scored);
+    const afterFloors = riskAlertKeepsPush(email, context, scored, slackOrFloored(email, scored));
     const phishing =
       !email.slack &&
       isJudgePhishingFloorEnabled() &&
@@ -1217,13 +1267,28 @@ export async function judgeEmail(
             options.backlog ?? false,
           )
         : null;
-    const floored = applyPhishingFloor(phishing ?? undefined, afterFloors);
+    const afterPhishing = applyPhishingFloor(phishing ?? undefined, afterFloors);
+    // Only the default QUEUE of an unknown sender is asked about: a known
+    // sender's mail, a floored lane and a low-confidence score are left alone.
+    const sales =
+      !email.slack &&
+      isJudgeSalesSilentEnabled() &&
+      afterPhishing === scored &&
+      scored.tier === "QUEUE" &&
+      decided.rule === "default" &&
+      !context.senderFacts?.interaction &&
+      !hasSpamLabel(email.labels)
+        ? await salesKind(email, userId, credentials, modelOverride, options.backlog ?? false)
+        : null;
+    const floored = sales
+      ? { tier: "SILENT" as const, reason: SALES_SILENT_REASON }
+      : afterPhishing;
     return {
       tier: floored.tier,
       reason: floored.reason,
       features,
       source: "llm",
-      decidedBy: decidedByOf(decided.rule, floored === scored),
+      decidedBy: sales ? "marketing" : decidedByOf(decided.rule, floored === scored),
       // An unattended reply to a phish confirms the address, as for spam.
       autoEligible:
         eligibleAfterFloor(decided.autoEligible, floored.tier) &&
@@ -1284,6 +1349,31 @@ function slackOrFloored(
 }
 
 /**
+ * JUDGE_RISK_PUSH (default OFF; risk-alert.ts): the automated-sender floor
+ * demoted a PUSH, but the mail is a known service saying it blocked, held or
+ * locked something and asking the user to confirm. That is the one machine
+ * mail the standard lets interrupt (rule P3), so the scored PUSH stands. Only
+ * undoes that one floor: a spam label or CI noise still wins.
+ */
+export const RISK_ALERT_PUSH_REASON =
+  "Your account or money: the service acted and asks you to confirm";
+
+function riskAlertKeepsPush(
+  email: ClassifiableEmail,
+  context: JudgeContext,
+  scored: { tier: Tier; reason: string },
+  floored: { tier: Tier; reason: string },
+): { tier: Tier; reason: string } {
+  if (email.slack || !isJudgeRiskPushEnabled()) return floored;
+  if (scored.tier !== "PUSH" || floored.tier !== "QUEUE") return floored;
+  if (hasSpamLabel(email.labels) || !isAutomatedSender(email.from ?? "")) return floored;
+  if (detectCiNoise(email)) return floored;
+  const knownSender = Boolean(context.senderFacts?.interaction);
+  if (!mayInterruptAsRiskAlert(email, knownSender)) return floored;
+  return { tier: "PUSH", reason: scored.reason || RISK_ALERT_PUSH_REASON };
+}
+
+/**
  * The floors return their input untouched when they do not fire, so identity
  * tells whether the scored rule still owns the final lane. When a floor
  * rewrote it (automated sender, CI noise, spam), the floor decided.
@@ -1318,11 +1408,20 @@ function decideTier(
     // The scheduling / transactional detectors read mail shapes (invite
     // wording, meeting links, receipts); on a Slack episode a pasted Zoom link
     // would pre-empt an urgent PUSH, so Slack is decided by its scores alone.
+    const scheduling = email.slack
+      ? { scheduling: false, schedulingWide: false }
+      : isJudgeSchedulingV2Enabled()
+        ? schedulingSignalsV2(email)
+        : { scheduling: detectSchedulingIntent(email), schedulingWide: false };
     return tierFromFeaturesV2(
       features,
       {
-        scheduling: email.slack ? false : detectSchedulingIntent(email),
-        transactional: email.slack ? false : detectTransactionalNotice(email),
+        ...scheduling,
+        transactional: email.slack
+          ? false
+          : isJudgeInfoV2Enabled()
+            ? infoSignal(email)
+            : detectTransactionalNotice(email),
       },
       getEffectiveThresholds(),
     );
