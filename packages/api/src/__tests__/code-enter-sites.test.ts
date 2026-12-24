@@ -64,20 +64,20 @@ describe("codeEnterSites", () => {
     expect(from(header)).toEqual([]);
   });
 
-  it("trusts no From the receiving server called forged; an unknown verdict still counts", () => {
+  it("trusts a From only with a DMARC pass: failed and unknown (Outlook, IMAP) prove no site", () => {
+    expect(from("a@github.com", true)).toEqual(["github.com"]);
     expect(from("a@github.com", false)).toEqual([]);
-    expect(from("a@github.com", null)).toEqual(["github.com"]);
+    expect(from("a@github.com", null)).toEqual([]);
   });
 
   it("adds the reviewed aliases, for the exact sender domain only", () => {
-    expect(from("security@facebookmail.com")).toEqual(["facebookmail.com", "facebook.com"]);
     expect(from("a@accountprotection.microsoft.com")).toEqual([
       "microsoft.com",
       "account.live.com",
       "login.live.com",
       "login.microsoftonline.com",
     ]);
-    expect(from("a@facebookmail.com.evil.com")).toEqual(["evil.com"]);
+    expect(from("a@microsoft.com.evil.com")).toEqual(["evil.com"]);
   });
 });
 

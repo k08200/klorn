@@ -28,11 +28,6 @@ export interface CodeEnterAlias {
  */
 export const CODE_ENTER_ALIASES: readonly CodeEnterAlias[] = [
   {
-    sender: "facebookmail.com",
-    sites: ["facebook.com"],
-    confirmedAt: ["https://www.meta.com/help/policies/safety/avoid-scammers/"],
-  },
-  {
     // accountprotection.microsoft.com
     sender: "microsoft.com",
     sites: ["account.live.com", "login.live.com", "login.microsoftonline.com"],
@@ -57,8 +52,9 @@ export function registrableDomain(host: string): string | null {
 
 /** The hosts for one mail. Empty = the sender proves no site, so the app asks. */
 export function codeEnterSites(mail: { from: string; dmarcPass: boolean | null }): string[] {
-  // The receiving server said this From is forged.
-  if (mail.dmarcPass === false) return [];
+  // The From decides where the code goes, so only a verdict that passed counts.
+  // Outlook and IMAP mail (iCloud, Naver) has none: the app asks each time.
+  if (mail.dmarcPass !== true) return [];
   const address = parseSingleAddress(mail.from);
   if (!address) return [];
   const domain = registrableDomain(address.slice(address.lastIndexOf("@") + 1));
