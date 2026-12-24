@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Data processing and subprocessors — Klorn</title>
-<meta name="description" content="How to get a DPA, and the full list of subprocessors that can touch data in the hosted service — Google, Render, Cloudflare, Anthropic, Paddle and Apple.">
+<meta name="description" content="How to get a DPA, and the full list of subprocessors that can touch data in the hosted service — Google, Oracle, Render, Cloudflare, Anthropic, Paddle and Apple.">
 <meta property="og:title" content="Data processing and subprocessors — Klorn">
-<meta property="og:description" content="How to get a DPA, and the full list of subprocessors that can touch data in the hosted service — Google, Render, Cloudflare, Anthropic, Paddle and Apple.">
+<meta property="og:description" content="How to get a DPA, and the full list of subprocessors that can touch data in the hosted service — Google, Oracle, Render, Cloudflare, Anthropic, Paddle and Apple.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://klorn.ai/dpa/">
 <meta property="og:locale" content="en_US">
@@ -15,7 +15,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Data processing and subprocessors — Klorn">
-<meta name="twitter:description" content="How to get a DPA, and the full list of subprocessors that can touch data in the hosted service — Google, Render, Cloudflare, Anthropic, Paddle and Apple.">
+<meta name="twitter:description" content="How to get a DPA, and the full list of subprocessors that can touch data in the hosted service — Google, Oracle, Render, Cloudflare, Anthropic, Paddle and Apple.">
 <meta name="twitter:image" content="https://klorn.ai/brand/og-image.png?v=k3">
 <link rel="canonical" href="https://klorn.ai/dpa/">
 <link rel="alternate" hreflang="en" href="https://klorn.ai/dpa/">
@@ -66,7 +66,8 @@
     <thead><tr><th>Subprocessor</th><th>What it does</th><th>What it sees</th></tr></thead>
     <tbody>
       <tr><th>Google</th><td class="us">Gmail and Calendar APIs, and sign-in</td><td>The source of the data — your mailbox and calendar, under the scopes you granted</td></tr>
-      <tr><th>Render</th><td class="us">API hosting, Singapore region</td><td>Everything the API processes, in transit and in memory</td></tr>
+      <tr><th>Oracle Cloud</th><td class="us">API hosting, Tokyo region (ap-tokyo-1)</td><td>Everything the API processes, in transit and in memory</td></tr>
+      <tr><th>Render</th><td class="us">The previous API host, Singapore region. Still answers requests sent to its old address, for example by older app versions, until it is retired</td><td>Everything those requests contain, in transit and in memory</td></tr>
       <tr><th>Supabase</th><td class="us">Managed Postgres, Seoul (ap-northeast-2)</td><td>All stored account, mail and classification data</td></tr>
       <tr><th>GitHub</th><td class="us">Storage of the nightly database backups (Actions artifacts, expiring after 14 days)</td><td>Encrypted files only. The database is copied to a temporary GitHub runner, encrypted there, and only the ciphertext is stored; the key to read it is never stored on GitHub</td></tr>
       <tr><th>Cloudflare</th><td class="us">Web app hosting (Cloudflare Pages: static hosting and CDN for app.klorn.ai)</td><td>Requests and responses in transit</td></tr>
