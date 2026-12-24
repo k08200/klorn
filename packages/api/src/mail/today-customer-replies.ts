@@ -11,15 +11,12 @@ import { isAutomatedSender } from "../judge/keyword-policy.js";
 import { Semaphore } from "../semaphore.js";
 import { localDateKey, localDayUtcRange, localMinuteOfDay } from "../time-zone.js";
 import { getUserTimeZone } from "../user-timezone.js";
-import {
-  classifyCustomerRequest,
-  QUOTE_BODY_SEARCH_TERMS,
-  QUOTE_SHORT_SEARCH_TERMS,
-} from "./customer-reply-deadline.js";
+import { classifyCustomerRequest, QUOTE_SHORT_SEARCH_TERMS } from "./customer-reply-deadline.js";
 import { extractEmailAddress, splitAddressList } from "./email-address.js";
 import { resolveMailClient } from "./gmail.js";
 import { deliversQuote, readQuoteMessage } from "./gmail-quote-delivery.js";
 import { isImapFamily } from "./providers/error-semantics.js";
+import { quoteBodyMailIds, quoteBodyMatch } from "./quote-body-scan.js";
 import { listSenderLabels } from "./sender-labels.js";
 import { reportSentError } from "./sent-errors.js";
 
@@ -76,14 +73,9 @@ export const MAX_QUOTE_PROOFS_PER_THREAD = 3;
 
 // Rows naming a quote at all. Whether one is really a (dated or undated)
 // quote request is decided by classifyCustomerRequest, never by this shortlist.
-const quoteMatches = (
-  [
-    ["body", QUOTE_BODY_SEARCH_TERMS],
-    ["snippet", QUOTE_SHORT_SEARCH_TERMS],
-    ["subject", QUOTE_SHORT_SEARCH_TERMS],
-  ] as const
-).map(([field, terms]) => ({
-  OR: terms.map((term) => ({
+// Bodies are matched apart from this query (quote-body-scan.ts).
+const quoteMatches = (["snippet", "subject"] as const).map((field) => ({
+  OR: QUOTE_SHORT_SEARCH_TERMS.map((term) => ({
     [field]: { contains: escapeLikePattern(term), mode: "insensitive" as const },
   })),
 }));
@@ -224,10 +216,13 @@ async function listCustomerMail(userId: string, now: Date, cursor?: string) {
         mode: "insensitive" as const,
       },
     }));
+  const receivedSince = new Date(now.getTime() - CUSTOMER_REPLY_WINDOW_DAYS * DAY_MS);
+  const quoteIds = await quoteBodyMailIds(userId, receivedSince, NOT_BULK_MAIL);
+  const quoteBody = quoteIds ? { id: { in: quoteIds } } : quoteBodyMatch;
   const rows = await prisma.emailMessage.findMany({
     where: {
       userId,
-      receivedAt: { gte: new Date(now.getTime() - CUSTOMER_REPLY_WINDOW_DAYS * DAY_MS) },
+      receivedAt: { gte: receivedSince },
       gmailCustomerReplyVerifiedAt: null,
       NOT: { labels: { hasSome: EXCLUDED_LABELS } },
       AND: [
@@ -242,7 +237,7 @@ async function listCustomerMail(userId: string, now: Date, cursor?: string) {
           OR: [
             { category: "customer" },
             ...customerMatches,
-            { OR: quoteMatches, NOT: { labels: { has: "CATEGORY_PROMOTIONS" } } },
+            { OR: [quoteBody, ...quoteMatches], NOT: { labels: { has: "CATEGORY_PROMOTIONS" } } },
           ],
         },
       ],
