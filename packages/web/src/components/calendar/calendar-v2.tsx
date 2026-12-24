@@ -79,13 +79,14 @@ import { TimeGrid } from "./time-grid/time-grid";
 import { joinableSoon } from "./up-next-model";
 import {
   type CalendarViewKind,
-  defaultViewForWidth,
+  openingView,
   RAIL_MIN,
   rangeForDays,
   rangeTitle,
   segmentViews,
   shiftAnchor,
   VIEW_KEYS,
+  viewStorageKey,
   visibleDays,
   workWeekForWidth,
 } from "./view-model";
@@ -118,6 +119,16 @@ function useNow(intervalMs = 60_000): Date {
   return now;
 }
 
+function readStoredView(width: number): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage.getItem(viewStorageKey(width));
+  } catch {
+    // Storage blocked: the width decides.
+    return null;
+  }
+}
+
 interface Status {
   text: string;
   undoId?: string;
@@ -143,7 +154,7 @@ export function CalendarV2({ flags }: { flags: CalendarClientFlags }) {
   // ── View state ──────────────────────────────────────────────────────────
   const [anchor, setAnchor] = useState(todayKey);
   const [chosenView, setChosenView] = useState<CalendarViewKind | null>(null);
-  const view = chosenView ?? defaultViewForWidth(width);
+  const view = chosenView ?? openingView(readStoredView(width), width);
   const days = useMemo(
     () => visibleDays(view, anchor, workWeekForWidth(width)),
     [view, anchor, width],
@@ -376,7 +387,16 @@ export function CalendarV2({ flags }: { flags: CalendarClientFlags }) {
     );
   };
 
-  const goView = (next: CalendarViewKind) => setChosenView(next);
+  // Picked by name: also what the next visit opens on. Opening a day or a month
+  // from another view (below) is navigation and is not remembered.
+  const goView = (next: CalendarViewKind) => {
+    setChosenView(next);
+    try {
+      window.localStorage.setItem(viewStorageKey(width), next);
+    } catch {
+      // Not persisted; the view still applies to this visit.
+    }
+  };
   const openMonth = (monthKey: string) => {
     setAnchor(monthKey);
     setChosenView("month");
