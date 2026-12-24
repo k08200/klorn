@@ -44,7 +44,7 @@ import { isRetiredAgentMailTool } from "../agentcore/retired-agent-mail-tools.js
 import { isUndoProposal } from "../agentcore/undo-proposal.js";
 import { getUserId, requireAuth } from "../auth.js";
 import { requireAppAccess } from "../billing/entitlement-guard.js";
-import { SHELL_V3_FLAGS, shellV3Live } from "../config.js";
+import { peopleHomeOpenTo, SHELL_V3_FLAGS, shellV3Live } from "../config.js";
 import { prisma } from "../db.js";
 import {
   type InboxScope,
@@ -261,6 +261,13 @@ async function replyDeadlineCandidates(
   labels: Labels,
 ): Promise<RankedCandidate[]> {
   const { replies, undatedQuotes = [] } = await todayCustomerReplies(userId, now);
+  // PEOPLE_HOME shows each mail's lane; nobody else pays for the lookup.
+  const lanes = peopleHomeOpenTo(userId)
+    ? await listLaneInfoByEmail(
+        userId,
+        [...replies, ...undatedQuotes].map(({ emailId }) => emailId),
+      )
+    : null;
   const dated = replies
     .filter(({ linkedInboxAccountId = null }) => inScope(scope, linkedInboxAccountId))
     .map((reply) => ({
@@ -276,6 +283,8 @@ async function replyDeadlineCandidates(
           primaryAction: "reply",
           href: `/email/${encodeURIComponent(reply.emailId)}`,
           at: reply.dueAt,
+          from: reply.from,
+          tier: lanes?.get(reply.emailId)?.tier,
           overdue: reply.overdue,
         },
         labels,
@@ -296,6 +305,8 @@ async function replyDeadlineCandidates(
           primaryAction: "setDeadline",
           href: `/email/${encodeURIComponent(quote.emailId)}`,
           at: null,
+          from: quote.from,
+          tier: lanes?.get(quote.emailId)?.tier,
         },
         labels,
       ),
@@ -338,6 +349,7 @@ async function laneCandidates(
         from: true,
         isRead: true,
         needsReply: true,
+        repliedAt: true,
         receivedAt: true,
         threadId: true,
         linkedInboxAccountId: true,
@@ -348,7 +360,11 @@ async function laneCandidates(
   const kind: NeedsYouKind = lane === "PUSH" ? "pushMail" : "meeting";
   const fallbackWhy =
     lane === "PUSH" ? "Klorn put this in PUSH: it needs you now." : "A meeting request.";
+  // PEOPLE_HOME: a mail the user answered leaves the list. The sync-time
+  // `needsReply` never clears on a reply, so without this it stayed.
+  const answeredLeaves = peopleHomeOpenTo(userId);
   return rows
+    .filter(({ repliedAt }) => !(answeredLeaves && repliedAt))
     .filter(({ isRead, needsReply }) => !isRead || needsReply)
     .map((row) => {
       const action: NeedsYouAction =
@@ -366,6 +382,8 @@ async function laneCandidates(
             primaryAction: action,
             href: `/email/${encodeURIComponent(row.id)}`,
             at: row.receivedAt.toISOString(),
+            from: row.from,
+            tier: lane,
           },
           labels,
         ),

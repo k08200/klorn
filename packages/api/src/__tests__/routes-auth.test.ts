@@ -1646,6 +1646,29 @@ describe("GET /api/auth/me", () => {
     await app.close();
   });
 
+  it("reports PEOPLE_HOME as user.peopleHome: only on top of SHELL_V3", async () => {
+    const app = await buildApp();
+    const token = await registerAndGetToken(app, "people-home-flag@example.com");
+    const on = async () =>
+      (await app.inject({ method: "GET", url: "/api/auth/me", headers: authHeader(token) })).json()
+        .user.peopleHome as boolean;
+    try {
+      process.env.UNIFIED_HOME = "true";
+      process.env.SHELL_V3 = "true";
+      delete process.env.PEOPLE_HOME;
+      expect(await on()).toBe(false);
+      process.env.PEOPLE_HOME = "true";
+      expect(await on()).toBe(true);
+      delete process.env.SHELL_V3;
+      expect(await on()).toBe(false);
+    } finally {
+      delete process.env.PEOPLE_HOME;
+      delete process.env.SHELL_V3;
+      delete process.env.UNIFIED_HOME;
+    }
+    await app.close();
+  });
+
   it.each([
     ["CALENDAR_V2", "calendarV2"],
     ["SCHEDULING_PANEL", "schedulingPanel"],

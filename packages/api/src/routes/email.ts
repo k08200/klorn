@@ -128,6 +128,7 @@ import { publicFailure } from "../public-failure.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { toShippedLanguage } from "../shipped-languages.js";
 import { cohortGate } from "./cohort-gate.js";
+import { registerEmailAnswerRoutes } from "./email-answers.js";
 import { registerEmailAttachmentsRoutes } from "./email-attachments.js";
 import { registerEmailBulkRoutes } from "./email-bulk.js";
 import { registerEmailCandidatesRoutes } from "./email-candidates.js";
@@ -824,6 +825,7 @@ export async function emailRoutes(app: FastifyInstance) {
   await registerEmailCandidatesRoutes(app);
   await registerEmailAttachmentsRoutes(app);
   await registerEmailRepliesRoutes(app);
+  registerEmailAnswerRoutes(app);
   await registerEmailMutationsRoutes(app);
   // Undo send (MAIL_V3): cancel / status of a held send and the delay setting.
   registerEmailOutboxRoutes(app);

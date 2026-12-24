@@ -1,0 +1,354 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { MAIL_HREF, preselectMailLane } from "../../app/today/mail-link";
+import { eventPhase, orderEvents } from "../../app/today/model";
+import { useLaneMail, useTodayEvents } from "../../app/today/use-today-data";
+import { TODAY_HOME } from "../../lib/home";
+import { useT } from "../../lib/i18n";
+import {
+  type HomePerson,
+  headline,
+  isDueNow,
+  type PersonAwaited,
+  type PersonWaiting,
+  whenWords,
+} from "../../lib/people-home";
+import { ACCOUNTS_SETTINGS_HREF } from "../../lib/shell-v3";
+import { Icon, Icons } from "../icons";
+import { Face } from "./face";
+import { type PeopleState, usePeopleHome } from "./people-context";
+
+/** Faces before "N more", which opens the rest in place. */
+const FACES = { waiting: 4, awaited: 2 } as const;
+
+/** The open person stays on the strip even when they are past the last face. */
+function facesOf<P extends HomePerson>(people: readonly P[], limit: number, openKey?: string): P[] {
+  const shown = people.slice(0, limit);
+  const open = people.find((person) => person.key === openKey);
+  return open && !shown.includes(open) ? [...shown.slice(0, limit - 1), open] : shown;
+}
+
+function FaceButton({
+  person,
+  topic,
+  when,
+  urgent,
+  selected,
+  onSelect,
+}: {
+  person: HomePerson;
+  topic: string;
+  when: string | null;
+  urgent: boolean;
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <li className="contents">
+      <button
+        type="button"
+        onClick={onSelect}
+        aria-pressed={selected}
+        data-urgent={urgent || undefined}
+        data-testid="people-face"
+        className="ph-person focus-ring"
+      >
+        <Face name={person.name} size="lg" />
+        <span className="ph-person-text">
+          <span className="ph-name">{person.name}</span>
+          <span className="ph-topic">{topic}</span>
+          {when && <span className={urgent ? "ph-when ph-urgent" : "ph-when"}>{when}</span>}
+        </span>
+      </button>
+    </li>
+  );
+}
+
+function Tile({
+  group,
+  tile,
+  title,
+  note,
+  href,
+  onClick,
+}: {
+  group: string;
+  tile: React.ReactNode;
+  title: string;
+  note?: string;
+  href: string;
+  onClick?: () => void;
+}) {
+  return (
+    <div className="ph-group ph-group-tile">
+      <p className="ph-group-label">{group}</p>
+      <Link href={href} onClick={onClick} className="ph-tile focus-ring">
+        <span aria-hidden="true" className="ph-tile-art">
+          {tile}
+        </span>
+        <span className="ph-name">{title}</span>
+        {note && <span className="ph-topic">{note}</span>}
+      </Link>
+    </div>
+  );
+}
+
+/** A calendar leaf: "12월 / 25일", "오후 / 2:30". */
+function Leaf({ top, main }: { top: string; main: string }) {
+  return (
+    <>
+      {top && <span className="ph-tile-top">{top}</span>}
+      <span className="ph-tile-main" data-long={main.length > 3 || undefined}>
+        {main}
+      </span>
+    </>
+  );
+}
+
+function DayLeaf({ value, locale, timeZone }: { value: string; locale: string; timeZone: string }) {
+  const at = new Date(value);
+  if (Number.isNaN(at.getTime())) return null;
+  const part = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(locale, { ...options, timeZone }).format(at);
+  return <Leaf top={part({ month: "short" })} main={part({ day: "numeric" })} />;
+}
+
+function TimeLeaf({
+  value,
+  locale,
+  timeZone,
+}: {
+  value: string;
+  locale: string;
+  timeZone: string;
+}) {
+  const at = new Date(value);
+  if (Number.isNaN(at.getTime())) return null;
+  const parts = new Intl.DateTimeFormat(locale, {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone,
+  }).formatToParts(at);
+  const main = parts.filter((p) => p.type !== "dayPeriod").map((p) => p.value);
+  return (
+    <Leaf
+      top={parts.find((p) => p.type === "dayPeriod")?.value ?? ""}
+      main={main.join("").trim()}
+    />
+  );
+}
+
+/** The strip's quiet end: a deadline nobody's face carries, the next event, Queue. */
+function Tiles({ people }: { people: PeopleState }) {
+  const { t, locale } = useT();
+  const { clock, deadlines, others } = people;
+  const calendar = useTodayEvents(clock.now, clock.timeZone, true);
+  const queue = useLaneMail("QUEUE", true);
+  const next = orderEvents(calendar.events).find((event) => {
+    const phase = eventPhase(event, clock.now);
+    return phase === "now" || phase === "upcoming";
+  });
+  const [deadline] = deadlines;
+  const queued = queue.loading || queue.failed ? 0 : queue.total;
+  return (
+    <>
+      {others.approvals > 0 && (
+        <Tile
+          group={t("peopleHome.group.approvals")}
+          tile={<Icon icon={Icons.check} size={24} />}
+          title={t("peopleHome.approvals", { count: String(others.approvals) })}
+          href="/assistant/approvals"
+        />
+      )}
+      {others.accounts > 0 && (
+        <Tile
+          group={t("peopleHome.group.accounts")}
+          tile={<Icon icon={Icons.settings} size={24} />}
+          title={t("peopleHome.accounts", { count: String(others.accounts) })}
+          href={ACCOUNTS_SETTINGS_HREF}
+        />
+      )}
+      {deadline && (
+        <Tile
+          group={t("peopleHome.group.due")}
+          tile={<DayLeaf value={deadline.dueAt} locale={locale} timeZone={clock.timeZone} />}
+          title={deadline.title}
+          note={
+            deadlines.length > 1
+              ? t("peopleHome.due.more", { count: String(deadlines.length - 1) })
+              : undefined
+          }
+          href={
+            deadline.emailId
+              ? `/email/${encodeURIComponent(deadline.emailId)}?markRead=false&queue=all`
+              : MAIL_HREF
+          }
+        />
+      )}
+      {next && (
+        <Tile
+          group={t("peopleHome.group.next")}
+          tile={<TimeLeaf value={next.startTime} locale={locale} timeZone={clock.timeZone} />}
+          title={next.title}
+          note={next.location ?? undefined}
+          href="/calendar"
+        />
+      )}
+      {queued > 0 && (
+        <Tile
+          group={t("peopleHome.group.queue")}
+          tile={
+            <span className="ph-pile">
+              <span />
+              <span />
+              <span />
+            </span>
+          }
+          title={t("peopleHome.queue", { count: String(queued) })}
+          note={t("peopleHome.queue.note")}
+          href={MAIL_HREF}
+          onClick={() => preselectMailLane("QUEUE")}
+        />
+      )}
+    </>
+  );
+}
+
+/**
+ * The people strip (founder design v10): who waits for the user, who the user
+ * waits for, and what is next. Full on Home; on Mail and Calendar one low row
+ * of the same faces, each leading back to Home with that person open.
+ */
+export function PeopleStrip({ compact }: { compact: boolean }) {
+  const { t, locale } = useT();
+  const people = usePeopleHome();
+  const router = useRouter();
+  const pathname = usePathname();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [all, setAll] = useState(false);
+  // The "more" button is gone once it opened: focus goes to the first new face.
+  useEffect(() => {
+    if (!all) return;
+    const faces = rootRef.current?.querySelectorAll<HTMLElement>('[data-testid="people-face"]');
+    faces?.[FACES.waiting - 1]?.focus();
+  }, [all]);
+  const openKey = compact ? undefined : people?.selected?.key;
+
+  // The sheet's pointer sits under the open face, wherever the strip scrolled it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: openKey and the lists move the open face
+  useEffect(() => {
+    const root = rootRef.current;
+    const frame = root?.closest<HTMLElement>("[data-people-home]");
+    if (!root || !frame) return;
+    const place = () => {
+      const face = root.querySelector('[aria-pressed="true"]')?.getBoundingClientRect();
+      const box = root.getBoundingClientRect();
+      const x = face ? face.left + face.width / 2 : -1;
+      const visible = face !== undefined && x > box.left && x < box.right;
+      frame.style.setProperty("--ph-pointer", visible ? `${x}px` : "-100px");
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(root);
+    root.addEventListener("scroll", place, { passive: true, capture: true });
+    return () => {
+      observer.disconnect();
+      root.removeEventListener("scroll", place, { capture: true });
+      frame.style.removeProperty("--ph-pointer");
+    };
+  }, [openKey, compact, people?.waiting, people?.awaited]);
+
+  if (!people) return null;
+  const { waiting, awaited, clock, others } = people;
+  const title = headline(
+    { ...people, people: waiting, others: others.approvals + others.accounts },
+    clock,
+  );
+  const open = (key: string) => {
+    people.select(key);
+    if (pathname !== TODAY_HOME) router.push(TODAY_HOME);
+  };
+
+  const waitingFace = (person: PersonWaiting) => {
+    const mail = person.mails.find((m) => isDueNow(m, clock)) ?? person.mails[0];
+    const when = whenWords(mail, locale, clock);
+    return (
+      <FaceButton
+        key={person.key}
+        person={person}
+        topic={mail.title}
+        when={when && t(when.key, when.vars)}
+        urgent={when?.urgent === true}
+        selected={person.key === openKey}
+        onSelect={() => open(person.key)}
+      />
+    );
+  };
+  const awaitedFace = (person: PersonAwaited) => (
+    <FaceButton
+      key={person.key}
+      person={person}
+      topic={person.sent[0].subject}
+      when={t("peopleHome.when.waitingDays", { days: String(person.sent[0].daysWaiting) })}
+      urgent={false}
+      selected={person.key === openKey}
+      onSelect={() => open(person.key)}
+    />
+  );
+  // "2 more" takes a face's place, so the strip keeps its width.
+  const room = all || waiting.length <= FACES.waiting ? waiting.length : FACES.waiting - 1;
+  const hidden = waiting.length - room;
+
+  return (
+    <div className="ph-crowd" data-compact={compact || undefined}>
+      <p className="ph-headline" data-testid="people-headline">
+        <span className="ph-headline-lead">{t(`${title.key}.lead`)}</span>{" "}
+        <span>{t(title.key, { count: title.count })}</span>
+      </p>
+      {/* A section, not a toolbar: Tab walks the faces in reading order. */}
+      <section ref={rootRef} aria-label={t("peopleHome.strip")} className="ph-strip">
+        <div className="ph-scroll">
+          {waiting.length > 0 && (
+            <div className="ph-group">
+              <p className="ph-group-label">{t("peopleHome.group.waiting")}</p>
+              <ul className="ph-faces">
+                {facesOf(waiting, room, openKey).map(waitingFace)}
+                {hidden > 0 && (
+                  <li className="contents">
+                    <button
+                      type="button"
+                      onClick={() => setAll(true)}
+                      data-testid="people-more"
+                      className="ph-person focus-ring"
+                    >
+                      <span aria-hidden="true" className="ph-face ph-face-lg ph-face-more">
+                        +{hidden}
+                      </span>
+                      <span className="ph-person-text">
+                        <span className="ph-name">
+                          {t("peopleHome.more", { count: String(hidden) })}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                )}
+              </ul>
+            </div>
+          )}
+          {awaited.length > 0 && (
+            <div className="ph-group">
+              <p className="ph-group-label">{t("peopleHome.group.awaited")}</p>
+              <ul className="ph-faces">
+                {facesOf(awaited, FACES.awaited, openKey).map(awaitedFace)}
+              </ul>
+            </div>
+          )}
+          {!compact && <Tiles people={people} />}
+        </div>
+      </section>
+    </div>
+  );
+}

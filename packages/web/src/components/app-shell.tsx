@@ -6,11 +6,13 @@ import { useAuth } from "../lib/auth";
 import { homePath, landingStep, TODAY_HOME, takeLegacyLanding } from "../lib/home";
 import { useT } from "../lib/i18n";
 import { isFullScreenReader } from "../lib/mail-routes";
+import { peopleHomeOn } from "../lib/people-home";
 import { shellV3On } from "../lib/shell-v3";
 import AssistantDock from "./assistant-dock";
 import BottomTabs from "./bottom-tabs";
 import IosInstallHint from "./ios-install-hint";
 import NavRail from "./nav-rail";
+import PeopleShell from "./people-home/people-shell";
 import PhoneHeaderActions from "./phone-header-actions";
 import PushOnboardingBanner from "./push-onboarding-banner";
 import ShellSkeleton from "./shell-skeleton";
@@ -164,6 +166,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     return <>{children}</>;
   }
 
+  // PEOPLE_HOME (on top of SHELL_V3): the people-first home and its frame.
+  if (peopleHomeOn(user)) {
+    return <PeopleShell sectionLabel={sectionLabel}>{withTimeZonePrompt(children)}</PeopleShell>;
+  }
   // SHELL_V3 (shell-ia.md §3, §5.1): Today · Mail · Calendar, the Assistant
   // as a right panel, the bell's For you / Activity. Off: everything below,
   // unchanged.

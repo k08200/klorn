@@ -90,6 +90,7 @@ interface EmailRow {
   receivedAt: Date;
   threadId: string | null;
   linkedInboxAccountId: string | null;
+  repliedAt?: Date | null;
 }
 const emails: EmailRow[] = [];
 interface PendingRow {
@@ -533,6 +534,31 @@ describe("GET /api/today/needs-you — the list", () => {
       title: "me@work.com",
     });
     expect(items.get("account:linked-naver")).toMatchObject({ primaryAction: "checkAccount" });
+  });
+
+  it("names the sender and lane of a mail row, and drops answered mail only under PEOPLE_HOME", async () => {
+    seedEverything();
+    emails.push(email({ id: "push-answered", needsReply: true, repliedAt: hoursAgo(1) }));
+    laneIds.set("PUSH", [...(laneIds.get("PUSH") ?? []), "push-answered"]);
+    laneReasons.set("quote-due", "asked for a quote");
+    const read = async () =>
+      new Map(((await get()).json() as NeedsYouResponse).items.map((i) => [i.id, i]));
+    const before = await read();
+    expect(before.has("pushMail:push-answered")).toBe(true);
+    expect(before.get("pushMail:push-answered")).toMatchObject({
+      from: "Someone <someone@example.com>",
+      tier: "PUSH",
+    });
+    expect(before.get("replyDeadline:quote-due")?.tier).toBeUndefined();
+    process.env.PEOPLE_HOME = "true";
+    try {
+      const after = await read();
+      expect(after.has("pushMail:push-answered")).toBe(false);
+      expect(after.has("pushMail:push-reply")).toBe(true);
+      expect(after.get("replyDeadline:quote-due")?.tier).toBe("PUSH");
+    } finally {
+      delete process.env.PEOPLE_HOME;
+    }
   });
 
   it("never reads QUEUE, and reads PUSH / MEETING inside Today's window without handled mail", async () => {

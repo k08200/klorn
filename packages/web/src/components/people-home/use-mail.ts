@@ -1,0 +1,101 @@
+"use client";
+
+/** The reads behind Home's sheet: one mail, its thread, its answers. */
+
+import type { AnswerChoicesResponse, MailCautionResponse } from "@klorn/contract";
+import { useQuery } from "@tanstack/react-query";
+import type { EmailDetail } from "../../app/email/[id]/types";
+import { apiFetch } from "../../lib/api";
+import { isEntitlementRefusal } from "../../lib/entitlement";
+import { useT } from "../../lib/i18n";
+import { queryKeys } from "../../lib/query-keys";
+import { captureClientError } from "../../lib/sentry";
+
+const MAIL_STALE_MS = 5 * 60_000;
+const root = [...queryKeys.email.all, "people-home"] as const;
+const path = (id: string) => `/api/email/${encodeURIComponent(id)}`;
+
+/** Home opens the first person by itself, so this read is not counted as an open. */
+export function useMail(emailId: string) {
+  return useQuery({
+    queryKey: [...root, "mail", emailId],
+    queryFn: async () => {
+      const mail = await apiFetch<EmailDetail | { error: string }>(
+        `${path(emailId)}?purpose=people-home`,
+      );
+      if ("error" in mail) throw new Error(mail.error);
+      return mail;
+    },
+    staleTime: MAIL_STALE_MS,
+  });
+}
+
+export interface ThreadMessage {
+  id: string;
+  from: string;
+  subject: string;
+  snippet: string | null;
+  date: string;
+}
+
+export function useThread(threadId: string | null | undefined) {
+  return useQuery({
+    queryKey: [...root, "thread", threadId],
+    queryFn: async () => {
+      const thread = await apiFetch<{ messages?: ThreadMessage[] }>(
+        `/api/email/thread/${encodeURIComponent(threadId ?? "")}`,
+      );
+      return thread.messages ?? [];
+    },
+    enabled: Boolean(threadId),
+    staleTime: MAIL_STALE_MS,
+  });
+}
+
+/** A mail the user sent, read live from the account it left from. */
+export function useSentMail(gmailId: string, inbox: string) {
+  return useQuery({
+    queryKey: [...root, "sent", inbox, gmailId],
+    queryFn: async () => {
+      const mail = await apiFetch<{ data: { body: string | null; snippet: string | null } }>(
+        `/api/email/live/${encodeURIComponent(gmailId)}?inbox=${encodeURIComponent(inbox)}`,
+      );
+      return mail.data;
+    },
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
+  });
+}
+
+export function useCaution(emailId: string) {
+  return useQuery({
+    queryKey: ["people-home", "caution", emailId],
+    queryFn: () => apiFetch<MailCautionResponse>(`${path(emailId)}/caution`),
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+}
+
+/**
+ * What the mail asks and the answers to pick. A model call, so it is asked once
+ * per mail and never repeated by new mail (its key is outside `email.all`).
+ */
+export function useAnswerChoices(emailId: string, enabled: boolean) {
+  const { locale } = useT();
+  return useQuery({
+    queryKey: ["people-home", "answers", emailId, locale],
+    queryFn: async () => {
+      try {
+        return await apiFetch<AnswerChoicesResponse>(
+          `${path(emailId)}/answer-choices?lang=${encodeURIComponent(locale)}`,
+          { method: "POST" },
+        );
+      } catch (err) {
+        if (!isEntitlementRefusal(err)) captureClientError(err, { scope: "peopleHome.answers" });
+        throw err;
+      }
+    },
+    enabled,
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
+  });
+}

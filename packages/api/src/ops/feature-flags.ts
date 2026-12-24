@@ -134,6 +134,9 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // UNIFIED_HOME; routes/today-needs-you.ts, /me user.shellV3). True for
       // "true" or "cohort".
       SHELL_V3: cohortCapableFlag(env, "SHELL_V3"),
+      // Read per request by config.ts peopleHomeOpenTo (only on top of SHELL_V3;
+      // routes/email-answers.ts, /me user.peopleHome). True for "true" or "cohort".
+      PEOPLE_HOME: cohortCapableFlag(env, "PEOPLE_HOME"),
       // Read per request by config.ts calendarV2Live/calendarV2OpenTo and
       // schedulingPanelLive/schedulingPanelOpenTo (routes/calendar.ts,
       // calendar-freebusy.ts, email-scheduling.ts, /me user.calendarV2 and

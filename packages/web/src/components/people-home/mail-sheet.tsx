@@ -1,0 +1,479 @@
+"use client";
+
+import type { AnswerChoice, MailCaution } from "@klorn/contract";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { postReminder } from "../../app/email/_v2/post-reminder";
+import {
+  REMINDER_KEYS,
+  REMINDER_LABEL_KEYS,
+  type ReminderKey,
+} from "../../app/email/_v2/reminders";
+import type { EmailAttachment, EmailDetail } from "../../app/email/[id]/types";
+import { useInvalidateNeedsYou } from "../../app/today/use-needs-you";
+import { useT } from "../../lib/i18n";
+import {
+  changeStep,
+  mailbox,
+  nextWaiting,
+  type PersonWaiting,
+  replySubject,
+  type WaitingMail,
+  whenWords,
+} from "../../lib/people-home";
+import { captureClientError } from "../../lib/sentry";
+import { Icon, Icons } from "../icons";
+import { useRightPanel } from "../shell-v3/right-panel";
+import { useToast } from "../toast";
+import { LaneChip } from "../ui/lane-chip";
+import { AskBar } from "./ask-bar";
+import { Face } from "./face";
+import { LetterBody, LetterHead, LetterRows } from "./letter";
+import { type PeopleState, usePeopleHome } from "./people-context";
+import { SendCard } from "./send-card";
+import { useAnswerChoices, useCaution, useMail, useThread } from "./use-mail";
+
+const HISTORY_MAX = 3;
+const readerHref = (id: string) => `/email/${encodeURIComponent(id)}?markRead=false&queue=all`;
+
+function sizeOf(bytes: number | null): string | null {
+  if (!bytes || bytes <= 0) return null;
+  return bytes >= 1024 * 1024
+    ? `${(bytes / (1024 * 1024)).toFixed(1)}MB`
+    : `${Math.max(1, Math.round(bytes / 1024))}KB`;
+}
+
+function Attachments({
+  attachments,
+  emailId,
+}: {
+  attachments: readonly EmailAttachment[];
+  emailId: string;
+}) {
+  const { t } = useT();
+  if (attachments.length === 0) return null;
+  return (
+    <ul className="ph-files">
+      {attachments.map((file) => (
+        <li key={file.id}>
+          <Link href={readerHref(emailId)} className="ph-file focus-ring">
+            <span aria-hidden="true" className="ph-file-art">
+              <Icon icon={Icons.attach} size={20} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <b className="block truncate">{file.filename}</b>
+              <span className="ph-file-size">{sizeOf(file.size) ?? file.mimeType}</span>
+            </span>
+            <span className="ph-file-open">{t("peopleHome.open")}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** "Remind me later": the times Mail offers, and the mail leaves the strip. */
+function LaterChoices({ onPick, busy }: { onPick: (key: ReminderKey) => void; busy: boolean }) {
+  const { t } = useT();
+  return (
+    <fieldset className="ph-later" disabled={busy}>
+      <legend className="sr-only">{t("peopleHome.later")}</legend>
+      {REMINDER_KEYS.map((key) => (
+        <button key={key} type="button" onClick={() => onPick(key)} className="ph-pill focus-ring">
+          {t(REMINDER_LABEL_KEYS[key])}
+        </button>
+      ))}
+    </fieldset>
+  );
+}
+
+function CautionNote({ caution }: { caution: MailCaution }) {
+  const { t } = useT();
+  return (
+    <div className="ph-caution" data-testid="people-caution">
+      <b>{t("peopleHome.caution.title")}</b>
+      <ul>
+        {caution.reasons.map((reason) => (
+          <li key={reason.kind}>
+            {t(
+              `peopleHome.caution.${reason.kind}`,
+              reason.kind === "lookalikeDomain" ? { domain: reason.knownDomain } : undefined,
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Change({ change }: { change: { label: string; from: string; to: string } }) {
+  const { t } = useT();
+  const step = changeStep(change.from, change.to);
+  return (
+    <p className="ph-change">
+      <span className="ph-change-label">{change.label}</span>
+      <s>{change.from}</s>
+      <Icon icon={Icons.forwardNav} size={20} />
+      <b>{change.to}</b>
+      {step && (
+        <span className="ph-change-step">
+          {t(step.more ? "peopleHome.change.more" : "peopleHome.change.less", { by: step.by })}
+        </span>
+      )}
+    </p>
+  );
+}
+
+type Writing = { kind: "choice"; choice: AnswerChoice } | { kind: "own" } | { kind: "verify" };
+
+/** The right side: what the mail asks, the answers, then the reply that goes out. */
+function AnswerSide({
+  person,
+  mail,
+  detail,
+  people,
+}: {
+  person: PersonWaiting;
+  mail: WaitingMail;
+  detail: EmailDetail;
+  people: PeopleState;
+}) {
+  const { t, locale } = useT();
+  const { toast } = useToast();
+  const refresh = useInvalidateNeedsYou();
+  const caution = useCaution(mail.emailId);
+  const answers = useAnswerChoices(mail.emailId, true);
+  // Unsent words from an earlier visit open where they were left.
+  const [writing, setWriting] = useState<Writing | null>(() =>
+    people.drafts.get(mail.emailId) ? { kind: "own" } : null,
+  );
+  const [trusted, setTrusted] = useState(false);
+  const [askLater, setAskLater] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  const warning = trusted ? null : (caution.data?.caution ?? null);
+  const choices = warning ? [] : (answers.data?.choices ?? []);
+  const change = warning ? null : (answers.data?.change ?? null);
+  const following = nextWaiting(people.waiting, person.key);
+  const leave = () => people.markAnswered(mail.emailId, person.key);
+
+  const remind = async (key: ReminderKey) => {
+    setBusy(true);
+    try {
+      await postReminder(mail.emailId, key);
+      toast(t("peopleHome.later.done", { when: t(REMINDER_LABEL_KEYS[key]) }), "success");
+      leave();
+      void refresh();
+    } catch (err) {
+      captureClientError(err, { scope: "peopleHome.later" });
+      toast(t("peopleHome.later.failed"), "error");
+      setBusy(false);
+    }
+  };
+
+  // A reply deadline's own reason is written by the server in English only.
+  const when = mail.kind === "replyDeadline" ? whenWords(mail, locale, people.clock) : null;
+  const reason =
+    mail.kind === "replyDeadline"
+      ? t(when?.key ?? "peopleHome.when.noDeadline", when?.vars)
+      : mail.why;
+  const note = warning ? t("peopleHome.caution.body") : reason;
+
+  const question = warning
+    ? warning.knownContact
+      ? t("peopleHome.caution.ask", {
+          name: warning.knownContact.name ?? warning.knownContact.address,
+        })
+      : t("peopleHome.caution.check")
+    : (answers.data?.question ?? mail.title);
+
+  const contact = writing?.kind === "verify" ? warning?.knownContact : null;
+  const outgoing = contact
+    ? {
+        to: contact.address,
+        toName: contact.name ?? contact.address,
+        subject: t("peopleHome.caution.subject"),
+        accountId: detail.linkedInboxAccountId ?? null,
+      }
+    : {
+        to: answers.data?.to ?? detail.senderEmail ?? person.address,
+        toName: person.name,
+        subject: answers.data?.subject ?? replySubject(detail.subject),
+        accountId: detail.linkedInboxAccountId ?? null,
+        inReplyToEmailId: detail.id,
+      };
+  const draftKey = contact ? `verify:${mail.emailId}` : mail.emailId;
+  const writingKey = writing?.kind === "choice" ? writing.choice.label : writing?.kind;
+  const nextButton = following && (
+    <button
+      type="button"
+      onClick={() => people.select(following.key)}
+      className="ph-next focus-ring"
+      aria-label={t("peopleHome.next.label", { name: following.name })}
+    >
+      <span>{t("peopleHome.next")}</span>
+      <Face name={following.name} size="sm" />
+      <b className="truncate">{following.name}</b>
+    </button>
+  );
+
+  return (
+    <section aria-labelledby="people-question" className="ph-answer">
+      <div className="ph-answer-main">
+        {warning && <CautionNote caution={warning} />}
+        <h1 id="people-question" ref={headingRef} className="ph-question">
+          {question}
+        </h1>
+        {change ? <Change change={change} /> : <p className="ph-why">{note}</p>}
+
+        {writing === null && choices.length > 0 && (
+          <>
+            <p className="ph-hint">{t("peopleHome.choices.hint")}</p>
+            <ul className="ph-choices">
+              {choices.map((choice) => (
+                <li key={choice.label}>
+                  <button
+                    type="button"
+                    onClick={() => setWriting({ kind: "choice", choice })}
+                    className="ph-choice focus-ring"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <b>{choice.label}</b>
+                      <span className="ph-choice-text">{choice.reply}</span>
+                    </span>
+                    <Icon icon={Icons.disclosure} size={20} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {writing === null && !warning && answers.isLoading && (
+          <div role="status" className="ph-wait">
+            <span className="sr-only">{t("peopleHome.choices.loading")}</span>
+            <span aria-hidden="true" />
+            <span aria-hidden="true" />
+            <span aria-hidden="true" />
+          </div>
+        )}
+
+        {writing !== null && (
+          <>
+            {choices.length > 0 && (
+              <fieldset className="ph-pills">
+                <legend className="sr-only">{t("peopleHome.choices")}</legend>
+                {choices.map((choice) => {
+                  const on = writingKey === choice.label;
+                  return (
+                    <button
+                      key={choice.label}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => setWriting({ kind: "choice", choice })}
+                      className="ph-pill focus-ring"
+                    >
+                      {on && <Icon icon={Icons.check} size={16} />}
+                      {choice.label}
+                    </button>
+                  );
+                })}
+              </fieldset>
+            )}
+            <SendCard
+              key={writingKey}
+              mail={outgoing}
+              text={
+                writing.kind === "choice"
+                  ? writing.choice.reply
+                  : (people.drafts.get(draftKey) ?? "")
+              }
+              onDraft={(text) => people.drafts.set(draftKey, text)}
+              editing={writing.kind !== "choice"}
+              sendLabel={t(contact ? "peopleHome.sendMail" : "peopleHome.sendReply")}
+              onSent={() => {
+                if (contact) {
+                  setWriting(null);
+                  return;
+                }
+                leave();
+                void refresh();
+              }}
+              onRestored={() => people.restoreAnswered(mail.emailId, person.key)}
+            >
+              <button
+                type="button"
+                onClick={() => setWriting(null)}
+                className="ph-ghost focus-ring"
+              >
+                {t("peopleHome.back")}
+              </button>
+              {nextButton}
+            </SendCard>
+          </>
+        )}
+
+        {writing === null && (
+          <div className="ph-actions ph-actions-quiet">
+            {warning?.knownContact && (
+              <button
+                type="button"
+                onClick={() => setWriting({ kind: "verify" })}
+                className="ph-primary focus-ring"
+              >
+                {t("peopleHome.caution.write", {
+                  name: warning.knownContact.name ?? warning.knownContact.address,
+                })}
+              </button>
+            )}
+            {warning ? (
+              <button
+                type="button"
+                onClick={() => setTrusted(true)}
+                className="ph-ghost focus-ring"
+              >
+                {t("peopleHome.caution.trust")}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setWriting({ kind: "own" })}
+                className={`${choices.length > 0 || answers.isLoading ? "ph-ghost" : "ph-primary"} focus-ring`}
+              >
+                {t("peopleHome.writeOwn")}
+              </button>
+            )}
+            <button
+              type="button"
+              aria-expanded={askLater}
+              onClick={() => setAskLater((open) => !open)}
+              className="ph-ghost focus-ring"
+            >
+              {t("peopleHome.later")}
+            </button>
+            {nextButton}
+          </div>
+        )}
+        {writing === null && askLater && (
+          <LaterChoices onPick={(key) => void remind(key)} busy={busy} />
+        )}
+      </div>
+      <AskBar
+        label={t("peopleHome.ask.mail")}
+        chips={
+          warning
+            ? [t("peopleHome.ask.why")]
+            : [t("peopleHome.ask.summary"), t("peopleHome.ask.history")]
+        }
+      />
+    </section>
+  );
+}
+
+/** One person who waits: their mail on the left, the answer on the right. */
+export function MailSheet({ person }: { person: PersonWaiting }) {
+  const { t, locale } = useT();
+  const people = usePeopleHome();
+  const panel = useRightPanel();
+  const setContext = panel?.setContext;
+  const [openId, setOpenId] = useState<string | null>(null);
+  const mail = person.mails.find((m) => m.emailId === openId) ?? person.mails[0];
+  const query = useMail(mail.emailId);
+  const detail = query.data;
+  const thread = useThread(detail?.threadId);
+  // The same cache entry the right side fills: only a mail without a caution is marked.
+  const answers = useAnswerChoices(mail.emailId, true);
+
+  useEffect(() => {
+    if (!setContext) return;
+    setContext({ kind: "email", emailId: mail.emailId, label: mail.title });
+    return () => setContext(null);
+  }, [setContext, mail.emailId, mail.title]);
+
+  if (!people) return null;
+  const { clock } = people;
+  const words = (value: string) => {
+    const when = whenWords({ dueAt: null, overdue: false, receivedAt: value }, locale, clock);
+    return when ? t(when.key, when.vars) : "";
+  };
+  const others = person.mails.filter((m) => m.emailId !== mail.emailId);
+  const earlier = (thread.data ?? [])
+    .filter((message) => message.id !== mail.emailId)
+    .slice(-HISTORY_MAX)
+    .reverse();
+
+  return (
+    <div className="ph-two">
+      <article aria-label={t("peopleHome.letter", { name: person.name })} className="ph-letter">
+        <LetterHead
+          name={person.name}
+          note={detail?.senderEmail ?? person.address}
+          time={detail ? words(detail.date) : null}
+          tag={mail.tier && <LaneChip tier={mail.tier} />}
+        />
+        <h2 className="ph-letter-subject">{mail.title}</h2>
+        {query.isLoading && (
+          <div role="status" className="ph-wait ph-wait-text">
+            <span className="sr-only">{t("peopleHome.letter.loading")}</span>
+            <span aria-hidden="true" />
+            <span aria-hidden="true" />
+            <span aria-hidden="true" />
+          </div>
+        )}
+        {query.isError && !detail && (
+          <div role="alert" className="ph-failed">
+            <p>{t("peopleHome.letter.failed")}</p>
+            <button
+              type="button"
+              onClick={() => void query.refetch()}
+              className="ph-pill focus-ring"
+            >
+              {t("today.retry")}
+            </button>
+          </div>
+        )}
+        {detail && (
+          <>
+            <LetterBody
+              body={detail.body ?? detail.snippet ?? ""}
+              highlights={answers.data?.highlights}
+              readHref={readerHref(mail.emailId)}
+            />
+            <Attachments attachments={detail.attachments ?? []} emailId={mail.emailId} />
+          </>
+        )}
+        <LetterRows
+          title={t("peopleHome.letter.others", { name: person.name })}
+          rows={others.map((other) => ({
+            key: other.emailId,
+            who: t(`peopleHome.kind.${other.kind}`),
+            text: other.title,
+            time: other.receivedAt ? words(other.receivedAt) : "",
+            onOpen: () => setOpenId(other.emailId),
+          }))}
+        />
+        <LetterRows
+          title={t("peopleHome.letter.thread")}
+          rows={earlier.map((message) => ({
+            key: message.id,
+            who: mailbox(message.from).name,
+            text: message.snippet || message.subject,
+            time: words(message.date),
+            href: readerHref(message.id),
+          }))}
+        />
+      </article>
+      {detail ? (
+        <AnswerSide
+          key={mail.emailId}
+          person={person}
+          mail={mail}
+          detail={detail}
+          people={people}
+        />
+      ) : (
+        <section aria-hidden="true" className="ph-answer" />
+      )}
+    </div>
+  );
+}

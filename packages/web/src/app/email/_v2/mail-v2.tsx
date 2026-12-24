@@ -77,6 +77,7 @@ import { apiFetch } from "../../../lib/api";
 import { askAssistant } from "../../../lib/assistant-ask";
 import { useAuth } from "../../../lib/auth";
 import { useT } from "../../../lib/i18n";
+import { peopleHomeOn } from "../../../lib/people-home";
 import { joinToastParts, type SenderRef, unsubscribeToast } from "../../../lib/sender-unsubscribe";
 import { captureClientError } from "../../../lib/sentry";
 import { useKeyboardTriage } from "../../../lib/use-hotkeys";
@@ -288,9 +289,11 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
   };
 
   // MAIL_V3 (F2 / MD-1): the first visit in this tab opens on the first lane with mail.
+  const allMail = peopleHomeOn(authUser);
   const setEntryLane = useCallback(
-    (entry: LiveTier) => setView((prev) => ({ ...prev, lane: entry })),
-    [setView],
+    // PEOPLE_HOME calls this screen "All mail", so it opens on all of it.
+    (entry: LiveTier) => setView((prev) => ({ ...prev, lane: allMail ? "ALL" : entry })),
+    [setView, allMail],
   );
   useEntryLane({
     enabled: v3,

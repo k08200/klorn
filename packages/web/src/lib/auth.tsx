@@ -67,6 +67,10 @@ interface User {
   // Calendar, the Assistant panel (Ctrl/⌘+J), the bell's For you / Activity.
   // Undefined (older API) = off.
   shellV3?: boolean;
+  // Server-driven client flag: the API's PEOPLE_HOME, only ever true on top of
+  // SHELL_V3. True renders the people-first home and its frame
+  // (components/people-home). Undefined (older API) = off.
+  peopleHome?: boolean;
   // Server-driven client flag: the API's ONBOARDING_V2 (productization plan
   // P8). True renders /onboarding as the multi-provider first run. Undefined
   // (older API) = off.

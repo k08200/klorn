@@ -22,6 +22,7 @@ import ServiceWorkerRegister from "../components/sw-register";
 import { densityV3Enabled, platformStampScript } from "../lib/platform-stamp";
 import "./globals.css";
 import "./glass.css";
+import "./people-home.css";
 
 // Self-hosted at build time by next/font (no runtime request to Google —
 // the strict CSP stays intact). Korean text falls through to Pretendard

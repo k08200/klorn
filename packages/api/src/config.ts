@@ -1080,6 +1080,19 @@ export function shellV3OpenTo(userId: string): boolean {
   return unifiedHomeEnabled() && featureOpenTo(userId, SHELL_V3_FLAGS);
 }
 
+// People home (founder design v10, 2026-12-23): the web / Windows home built
+// around the people waiting for an answer, on the deep blue frame, with answer
+// choices for the open mail. OFF by default (repo doctrine), and only on top of
+// SHELL_V3, whose needs-you list it draws. `cohort` opens it only to
+// ROLLOUT_COHORT_USER_IDS. While closed the answer-choices and caution routes
+// answer the default 404 and `/me` reports `user.peopleHome: false`. Read per
+// call: a flip needs no redeploy.
+export const PEOPLE_HOME_FLAG = "PEOPLE_HOME";
+export const PEOPLE_HOME_FLAGS = [PEOPLE_HOME_FLAG] as const;
+export function peopleHomeOpenTo(userId: string): boolean {
+  return shellV3OpenTo(userId) && featureOpenTo(userId, PEOPLE_HOME_FLAGS);
+}
+
 export function appleLoginEnabled(): boolean {
   return ["true", "1", "yes", "on"].includes(
     (process.env.APPLE_LOGIN_ENABLED ?? "").trim().toLowerCase(),

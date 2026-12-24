@@ -54,8 +54,10 @@ import { Menu, type MenuSection } from "../../../components/ui/menu";
 import { MailRowSkeleton, SkeletonGroup } from "../../../components/ui/skeleton";
 import { SwipeRow } from "../../../components/ui/swipe-row";
 import { actionShortcut, actionTitle } from "../../../lib/actions/mail-actions";
+import { useAuth } from "../../../lib/auth";
 import { hotkeyCaps } from "../../../lib/hotkeys";
 import { useT } from "../../../lib/i18n";
+import { peopleHomeOn } from "../../../lib/people-home";
 import { usePlatform } from "../../../lib/platform";
 import { CORE_TIERS } from "../../../lib/tiers";
 import { pushWhy } from "../../today/brief-model";
@@ -438,6 +440,7 @@ interface MailRowItemProps extends Omit<MailRowsProps, "emails" | "cursorId" | "
 }
 
 function MailRowItem(props: MailRowItemProps) {
+  const everyTag = peopleHomeOn(useAuth().user);
   const { email, view, accounts, time, cursor, picked, selecting } = props;
   const { t } = useT();
   const { toast } = useToast();
@@ -519,7 +522,8 @@ function MailRowItem(props: MailRowItemProps) {
           threadCount={email.threadCount}
           time={formatRowTime(email.date, time.now, time.locale, time.timeZone)}
           timeIso={email.date}
-          tier={rowLane(view, email.tier)}
+          // PEOPLE_HOME: every mail carries its tag (founder decision, 2026-12).
+          tier={everyTag ? email.tier : rowLane(view, email.tier)}
           tierPending={email.tier === null ? t("mailV2.row.sorting") : undefined}
           account={chip}
           due={due}
