@@ -908,9 +908,13 @@ export const es: Messages = {
   "push.snoozedToday": "Pospuesto hasta más tarde hoy.",
   "push.done": "Marcado como hecho.",
   "push.notUrgent": "Movido a QUEUE.",
+  "push.codeCopied": "Código copiado.",
+  "push.codeGone": "Este código ya no está disponible.",
+  "push.codeFailed": "No se pudo copiar el código. Comprueba la conexión e inténtalo de nuevo.",
   "push.action.later": "Más tarde",
   "push.action.notUrgent": "No urgente",
   "push.action.done": "Hecho",
+  "push.action.copyCode": "Copiar código",
   "push.channel.push": "Correo PUSH",
   "push.channel.pushBody":
     "Solo el correo que te necesita ahora, con Más tarde, No urgente y Hecho en la notificación.",

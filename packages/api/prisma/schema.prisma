@@ -1783,6 +1783,9 @@ model DevicePushToken {
   // action buttons (apps/mobile push/KlornMessagingService.java). Sent by the
   // app at registration; false = notification messages, as before.
   dataMessages Boolean  @default(false)
+  // iOS only: this build registers the KLORN_PUSH_CODE category (Copy code).
+  // Sent by the app at registration; false = the categories it already knows.
+  codeActions  Boolean  @default(false)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -3542,7 +3545,8 @@ model ThreadBrief {
   user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   threadId String @db.VarChar(120)
 
-  /// Why this message arrived NOW — the trigger, not a summary.
+  /// Why this message arrived NOW — the trigger, not a summary. Empty = the
+  /// model had nothing to say about this thread state; readers see no brief.
   whyNow  String  @db.VarChar(400)
   /// Concrete things the sender is asking for. String[] as Json.
   asks    Json?

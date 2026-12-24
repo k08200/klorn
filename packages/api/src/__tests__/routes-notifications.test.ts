@@ -603,6 +603,40 @@ describe("notification routes", () => {
     await app.close();
   });
 
+  it("stores codeActions only for an iOS build that sends it", async () => {
+    const { prisma } = await import("../db.js");
+    const upsert = prisma.devicePushToken.upsert as unknown as ReturnType<typeof vi.fn>;
+    const app = await buildApp();
+    const ios = { token: "a".repeat(64), platform: "ios" };
+    const cases: Array<[Record<string, unknown>, number, boolean | null]> = [
+      [{ ...ios, codeActions: true }, 201, true],
+      [{ ...ios, codeActions: false }, 201, false],
+      // An installed older app: it says nothing and keeps the buttons it knows.
+      [ios, 201, false],
+      [{ token: "fcm-token-abc123", platform: "android", codeActions: true }, 201, false],
+      [{ ...ios, codeActions: "yes" }, 400, null],
+    ];
+    for (const [payload, status, stored] of cases) {
+      upsert.mockClear();
+      const res = await app.inject({
+        method: "POST",
+        url: "/api/notifications/push/device-token/register",
+        headers: auth(),
+        payload,
+      });
+      expect(res.statusCode).toBe(status);
+      if (stored === null) {
+        expect(upsert).not.toHaveBeenCalled();
+        continue;
+      }
+      expect(upsert.mock.calls[0]?.[0]).toMatchObject({
+        create: { codeActions: stored },
+        update: { codeActions: stored },
+      });
+    }
+    await app.close();
+  });
+
   it("rejects a non-boolean dataMessages", async () => {
     const app = await buildApp();
     const res = await app.inject({

@@ -41,6 +41,7 @@ import { offsetStringFor } from "../time-zone.js";
 import { wrapUntrusted } from "../untrusted.js";
 import { getUserTimeZone } from "../user-timezone.js";
 import { buildAgentEmailWhere } from "./agent-email-context-filter.js";
+import { inputKey } from "./agent-input-keys.js";
 import {
   filterSuppressedContextItems,
   formatRecentProposalSuppressions,
@@ -114,6 +115,8 @@ function logContextBranchFailure(branch: string, err: unknown, userId: string): 
 export interface AgentContext {
   text: string;
   emails: readonly AgentContextEmail[];
+  /** What the text says, without the clock (agent-input-keys.ts). */
+  inputKeys: readonly string[];
 }
 
 /** Gather full user context for LLM reasoning (the text only). */
@@ -698,5 +701,36 @@ export async function gatherAgentContext(userId: string): Promise<AgentContext> 
   // across the agent's 5-minute ticks (see NOTE at the top of this list).
   sections.push(`## Current Time\nLocal (${userZone}): ${localStr}\nUTC: ${now.toISOString()}`);
 
-  return { text: sections.join("\n\n"), emails: contextEmails };
+  const before = (at: Date | null, limit: Date) => at !== null && at < limit;
+  const in30m = new Date(now.getTime() + 30 * 60_000);
+  const inputKeys = [
+    // Once a day the agent looks again even if nothing changed.
+    inputKey("day", localStr.slice(0, 10)),
+    ...visibleTasks.map((t) =>
+      inputKey(
+        "task",
+        [t.id, t.title, t.status, t.priority, t.dueDate],
+        [before(t.dueDate, in24h), before(t.dueDate, now)],
+      ),
+    ),
+    ...visibleCalendar.map((e) =>
+      inputKey(
+        "event",
+        [e.id, e.title, e.startTime, e.endTime, e.meetingLink],
+        [before(e.startTime, in24h), before(e.startTime, in30m)],
+      ),
+    ),
+    ...visibleReminders.map((r) =>
+      inputKey("reminder", r.id, r.title, r.remindAt, before(r.remindAt, now)),
+    ),
+    ...notes.map((n) => inputKey("note", n.id, n.updatedAt)),
+    ...replyableEmails.flatMap((e) => [
+      inputKey("mail", e.id, e.summary, e.category, e.priority, e.actionItems),
+      ...(e.isRead ? [] : [inputKey("unread", e.id)]),
+    ]),
+    ...contacts.map((c) => inputKey("contact", c.name, c.email, c.company, c.role, c.tags)),
+    ...(recentChatMessages || []).map((m) => inputKey("chat", m.content, m.createdAt)),
+  ];
+
+  return { text: sections.join("\n\n"), emails: contextEmails, inputKeys };
 }

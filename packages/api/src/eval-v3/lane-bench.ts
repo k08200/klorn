@@ -317,6 +317,7 @@ export function toClassifiableEmail(item: LaneBenchItem): ClassifiableEmail {
     labels: item.labels,
     hasListUnsubscribe: item.headers.listUnsubscribe,
     receivedAt: item.receivedAt,
+    senderAuthenticated: senderAuthenticatedOf(item),
   };
 }
 
