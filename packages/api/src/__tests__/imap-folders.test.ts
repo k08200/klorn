@@ -4,12 +4,10 @@
  *
  * Mail in the wrong folder is worse than no move, so a destination is used only
  * when its role is trustworthy: a SPECIAL-USE flag the server reported
- * (`specialUseSource` "extension", or the caller's own "user" hint). imapflow
- * 1.7.0 also reports its looser name guesses as source "name" (for example
- * "Deleted Items" or "Archive Mail"), which proves nothing, so a name is trusted
- * only when it is on the exact-name list for the role, and that list is empty for
- * both roles until a real Naver or iCloud LIST documents them. No trustworthy
- * folder means the action is unsupported on that account.
+ * (`specialUseSource` "extension", or the caller's own "user" hint), or, when
+ * nothing is flagged, one exact top-level name that the mailbox really lists.
+ * imapflow 1.7.0 also reports its looser name guesses as source "name", which
+ * proves nothing. No trustworthy folder means the action is unsupported there.
  */
 
 import { describe, expect, it } from "vitest";
@@ -48,21 +46,40 @@ describe("findTrustedFolder", () => {
     expect(findTrustedFolder([trash], "\\Trash")).toBe("Bin");
   });
 
-  it("does not use a role that came from a name guess, even an exact-looking one", () => {
-    const guessed = [
-      folder({ path: "Trash", specialUse: "\\Trash", specialUseSource: "name" }),
+  it("uses an exact folder name when the server flags nothing", () => {
+    const unflagged = [
+      INBOX,
+      folder({ path: "Sent Messages", specialUse: "\\Sent", specialUseSource: "name" }),
       folder({ path: "Deleted Messages", specialUse: "\\Trash", specialUseSource: "name" }),
-      folder({ path: "Archive", specialUse: "\\Archive", specialUseSource: "name" }),
-      folder({ path: "Trash Mail", specialUse: "\\Trash", specialUseSource: "name" }),
+      folder({ path: "INBOX/Archive", specialUse: "\\Archive", specialUseSource: "name" }),
+      folder({ path: "스팸메일함" }),
     ];
-    expect(findTrustedFolder(guessed, "\\Trash")).toBeNull();
-    expect(findTrustedFolder(guessed, "\\Archive")).toBeNull();
+    expect(findTrustedFolder(unflagged, "\\Trash")).toBe("Deleted Messages");
+    expect(findTrustedFolder(unflagged, "\\Archive")).toBe("INBOX/Archive");
+    expect(findTrustedFolder(unflagged, "\\Junk")).toBe("스팸메일함");
+    expect(findTrustedFolder(unflagged, "\\Sent")).toBe("Sent Messages");
   });
 
-  it("does not use a role with no source", () => {
-    expect(
-      findTrustedFolder([folder({ path: "Trash", specialUse: "\\Trash" })], "\\Trash"),
-    ).toBeNull();
+  it("never lets a name override a flag, or a folder the user nested", () => {
+    const flagged = folder({
+      path: "Bin",
+      specialUse: "\\Trash",
+      specialUseSource: "extension",
+    });
+    const named = folder({ path: "Trash" });
+    expect(findTrustedFolder([named, flagged], "\\Trash")).toBe("Bin");
+    const gone = { ...flagged, flags: new Set(["\\NonExistent"]) };
+    expect(findTrustedFolder([named, gone], "\\Trash")).toBeNull();
+    expect(findTrustedFolder([folder({ path: "Clients/Archive" })], "\\Archive")).toBeNull();
+  });
+
+  it("does not use a loose name guess, two matching names, or a name with another role", () => {
+    const loose = folder({ path: "Trash Mail", specialUse: "\\Trash", specialUseSource: "name" });
+    expect(findTrustedFolder([loose], "\\Trash")).toBeNull();
+    const two = [folder({ path: "Trash" }), folder({ path: "Deleted Messages" })];
+    expect(findTrustedFolder(two, "\\Trash")).toBeNull();
+    const other = folder({ path: "Archive", specialUse: "\\All", specialUseSource: "extension" });
+    expect(findTrustedFolder([other], "\\Archive")).toBeNull();
   });
 
   it("does not use a folder that cannot be selected", () => {
