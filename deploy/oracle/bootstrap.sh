@@ -20,7 +20,8 @@
 #   3. Docker Engine and the compose plugin from Docker's apt repository
 #   4. caps journald and turns on unattended security upgrades
 #   5. installs compose.yml, Caddyfile, the two env templates, update.sh and status.sh
-#      to /opt/klorn, and a systemd timer that runs update.sh every 5 minutes
+#      to /opt/klorn, and a systemd timer for update.sh, which stays off:
+#      deploys are announced and done by hand (docs/deploy/oracle-cloud.md)
 
 set -euo pipefail
 
@@ -119,14 +120,13 @@ install -m 0755 "$HERE/import-env.py" "$DEST/import-env.py"
 install -m 0644 "$HERE/klorn-update.service" /etc/systemd/system/klorn-update.service
 install -m 0644 "$HERE/klorn-update.timer" /etc/systemd/system/klorn-update.timer
 systemctl daemon-reload
-systemctl enable klorn-update.timer
+systemctl disable --now klorn-update.timer
 
 echo
 if [ -f "$DEST/.env" ] && [ -f "$DEST/api.env" ]; then
-  systemctl start klorn-update.timer
   echo "Done. Deploy now with: sudo $DEST/update.sh"
 else
   echo "Done. Next (docs/deploy/oracle-cloud.md, step 5):"
   echo "  sudo $DEST/import-env.py"
-  echo "  sudo $DEST/update.sh && sudo systemctl start klorn-update.timer"
+  echo "  sudo $DEST/update.sh"
 fi
