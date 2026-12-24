@@ -110,6 +110,7 @@ pub struct Field {
     pub pages: Vec<String>,
 }
 
+#[allow(dead_code)]
 fn read_field() -> windows::core::Result<Field> {
     unsafe {
         let ui: IUIAutomation = CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER)?;
@@ -168,9 +169,12 @@ pub enum How {
 
 #[derive(Debug, PartialEq)]
 pub enum Typed {
+    /// Every digit was read back from the field.
     All,
-    Stopped(usize),
-    Refused(usize),
+    /// All sent, but the last one could not be read back (the page moved on).
+    Unsure,
+    /// Stopped after this many digits, and why.
+    Stopped(usize, String),
 }
 
 fn key(vk: u16, scan: u16, flags: KEYBD_EVENT_FLAGS) -> INPUT {
@@ -219,23 +223,144 @@ pub fn send_digit(target: isize, digit: char, how: How) -> bool {
     }
 }
 
-/// One digit at a time; the window in front and the field are checked again
-/// before each one.
-pub fn type_digits(target: isize, code: &str, how: How, gap: u64) -> Typed {
-    let pid = read_field().map(|f| f.pid).unwrap_or(0);
+fn text_of(el: &IUIAutomationElement) -> Option<String> {
+    unsafe {
+        let v = el.GetCurrentPatternAs::<IUIAutomationValuePattern>(UIA_ValuePatternId).ok()?;
+        if v.CurrentIsReadOnly().ok()?.as_bool() {
+            return None;
+        }
+        Some(v.CurrentValue().ok()?.to_string())
+    }
+}
+
+/// Whether the field holds exactly these digits. A password field only shows
+/// how many characters it holds.
+fn holds(el: &IUIAutomationElement, digits: &str) -> bool {
+    let Some(text) = text_of(el) else { return false };
+    if unsafe { el.CurrentIsPassword() }.map(|b| b.as_bool()).unwrap_or(false) {
+        return text.chars().count() == digits.len();
+    }
+    !text.chars().any(char::is_alphabetic)
+        && text.chars().filter(|c| c.is_numeric()).collect::<String>() == digits
+}
+
+fn describe(target: isize, ui: &IUIAutomation) -> String {
+    let front = foreground();
+    let field = unsafe { ui.GetFocusedElement() }.map(|el| unsafe {
+        format!(
+            "kind {:?} class {:?} name {:?} text {:?}",
+            el.CurrentControlType().map(|k| k.0),
+            el.CurrentClassName().map(|c| c.to_string()),
+            el.CurrentName().map(|c| c.to_string()),
+            text_of(&el)
+        )
+    });
+    format!("front is target={} ({} {:?}); focus {field:?}", front == target, class(h(front)), title(front))
+}
+
+/// One digit at a time. Each is read back from the field before the next one
+/// goes out, and only an empty field is typed into.
+pub fn type_code(target: isize, code: &str, how: How) -> Typed {
+    let ui: IUIAutomation = unsafe { CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER) }.unwrap();
+    let focused = || unsafe { ui.GetFocusedElement() }.ok().filter(|el| text_of(el).is_some());
+    let same = |a: &IUIAutomationElement, b: &IUIAutomationElement| {
+        unsafe { ui.CompareElements(a, b) }.map(|b| b.as_bool()).unwrap_or(false)
+    };
+    let wait = |ms: u64, ok: &mut dyn FnMut() -> bool| {
+        let until = Instant::now() + Duration::from_millis(ms);
+        loop {
+            if ok() {
+                return true;
+            }
+            if Instant::now() >= until {
+                return false;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    };
+    let mut el = None;
+    wait(2000, &mut || {
+        el = focused();
+        el.is_some() && foreground() == target
+    });
+    let Some(mut el) = el.filter(|_| foreground() == target) else {
+        return Typed::Stopped(0, format!("no field: {}", describe(target, &ui)));
+    };
+    if text_of(&el).as_deref() != Some("") {
+        return Typed::Stopped(0, format!("field not empty: {}", describe(target, &ui)));
+    }
+    let mut held = String::new();
+    let all = code.chars().count();
     for (n, digit) in code.chars().enumerate() {
-        let same = foreground() == target
-            && read_field().map(|f| f.pid == pid && f.editable).unwrap_or(false)
-            && foreground() == target;
-        if !same {
-            return Typed::Stopped(n);
+        let still = focused().map(|f| same(&f, &el)).unwrap_or(false) && foreground() == target;
+        if !still {
+            return Typed::Stopped(n, format!("focus moved: {}", describe(target, &ui)));
         }
         if !send_digit(target, digit, how) {
-            return Typed::Refused(n);
+            return Typed::Stopped(n, "not sent".into());
         }
-        std::thread::sleep(Duration::from_millis(gap));
+        held.push(digit);
+        if !wait(500, &mut || holds(&el, &held)) {
+            if n + 1 == all {
+                return Typed::Unsure;
+            }
+            return Typed::Stopped(n + 1, format!("digit not read back: {}", describe(target, &ui)));
+        }
+        if n + 1 == all {
+            break;
+        }
+        // One box per digit: give the page time to move on, then follow it to
+        // an empty box.
+        std::thread::sleep(Duration::from_millis(30));
+        if let Some(f) = focused() {
+            if !same(&f, &el) {
+                if text_of(&f).as_deref() != Some("") {
+                    return Typed::Stopped(n + 1, format!("next box not empty: {}", describe(target, &ui)));
+                }
+                el = f;
+                held.clear();
+            }
+        }
     }
     Typed::All
+}
+
+/// What Windows says about the target's keyboard and its input method.
+#[derive(Debug, Clone, Copy)]
+pub struct Ime {
+    pub lang: usize,
+    pub open: Option<usize>,
+    pub mode: Option<usize>,
+}
+
+pub fn ime(target: isize) -> Ime {
+    use windows::Win32::UI::Input::Ime::ImmGetDefaultIMEWnd;
+    unsafe {
+        let thread = GetWindowThreadProcessId(h(target), None);
+        let mut gui = GUITHREADINFO { cbSize: std::mem::size_of::<GUITHREADINFO>() as u32, ..Default::default() };
+        let _ = GetGUIThreadInfo(thread, &mut gui);
+        let at = if gui.hwndFocus.0.is_null() { h(target) } else { gui.hwndFocus };
+        let win = ImmGetDefaultIMEWnd(at);
+        let ask = |what: usize| {
+            let mut out = 0usize;
+            // WM_IME_CONTROL
+            let r = SendMessageTimeoutW(win, 0x283, WPARAM(what), LPARAM(0), SMTO_ABORTIFHUNG, 200, Some(&mut out));
+            (r.0 != 0).then_some(out)
+        };
+        Ime {
+            lang: GetKeyboardLayout(GetWindowThreadProcessId(at, None)).0 as usize & 0xFFFF,
+            open: ask(5),
+            mode: ask(1),
+        }
+    }
+}
+
+/// Real keys, but text where a Japanese or Chinese IME is on.
+pub fn choose(target: isize) -> How {
+    let i = ime(target);
+    let cjk = matches!(i.lang & 0x3FF, 0x04 | 0x11);
+    let off = i.open == Some(0) || i.mode.map(|m| m & 1 == 0).unwrap_or(false);
+    if cjk && !off { How::Unicode } else { How::Key }
 }
 
 /// Switch the target's keyboard; returns the layout it then has.
@@ -348,8 +473,9 @@ pub fn show_toast() -> windows::core::Result<()> {
         "<toast activationType=\"protocol\" launch=\"klornproto://open\"><visual><binding template=\"ToastGeneric\"><text>Prototype</text><text>Made-up code</text></binding></visual><actions><action content=\"Enter code\" activationType=\"protocol\" arguments=\"klornproto://enter\"/></actions></toast>",
     ))?;
     let toast = ToastNotification::CreateToastNotification(&doc)?;
-    let id = "{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe";
-    ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(id))?.Show(&toast)
+    let notifier = ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from("Klorn.Prototype"))?;
+    println!("RESULT|INFO|toast setting|{:?}", notifier.Setting());
+    notifier.Show(&toast)
 }
 
 /// The middle of a button with this name, anywhere on the desktop.
@@ -419,6 +545,23 @@ fn class(hwnd: HWND) -> String {
     let mut buf = [0u16; 128];
     let n = unsafe { GetClassNameW(hwnd, &mut buf) };
     String::from_utf16_lossy(&buf[..n.max(0) as usize])
+}
+
+/// What the desktop's accessibility tree has at its top.
+pub fn tops() -> String {
+    let mut list = Vec::new();
+    unsafe {
+        let _ = (|| -> windows::core::Result<()> {
+            let ui: IUIAutomation = CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER)?;
+            let walker = ui.RawViewWalker()?;
+            let mut top = walker.GetFirstChildElement(&ui.GetRootElement()?)?;
+            loop {
+                list.push(format!("{}:{}", top.CurrentClassName()?, top.CurrentName()?));
+                top = walker.GetNextSiblingElement(&top)?;
+            }
+        })();
+    }
+    list.join(", ")
 }
 
 /// Every change of the window in front, by class name.

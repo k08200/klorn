@@ -10,8 +10,14 @@ concurrency:
   cancel-in-progress: true
 jobs:
   try:
-    runs-on: windows-latest
-    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, windows-11-arm]
+        part: [repeat, steal, ime, toast]
+    name: ${{ matrix.os }} ${{ matrix.part }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: prototypes/enter-code
@@ -33,5 +39,7 @@ jobs:
       - name: Try
         shell: powershell
         run: |
-          .\target\release\enter-code-prototype.exe | Tee-Object results.txt
+          Get-Service WpnService, 'WpnUserService*' | ForEach-Object { "RESULT|INFO|service|$($_.Name) $($_.Status)" }
+          "RESULT|INFO|system|$((Get-CimInstance Win32_OperatingSystem).Caption) user $(whoami) $((Get-Process explorer, ShellExperienceHost -ErrorAction SilentlyContinue).Name -join ' ')"
+          .\target\release\enter-code-prototype.exe ${{ matrix.part }} | Tee-Object results.txt
           exit 0

@@ -6,6 +6,7 @@
 const p = new URLSearchParams(location.search).get("p"), r = document.getElementById("r");
 const keys = [];
 const show = () => {
+  if (r.textContent === "sent") return;
   const v = [...document.querySelectorAll("input")].map((i) => i.value).join("");
   document.title = `KPROTO|${p}|v=${v}|k=${keys.join(",")}|`;
 };
@@ -27,6 +28,7 @@ if (p === "iframe") {
     b.maxLength = 1;
     // The three common ways sites write these.
     if (p === "box-input") b.addEventListener("input", () => { if (/^\d$/.test(b.value)) next(); else b.value = ""; });
+    if (p === "box-slow") b.addEventListener("input", () => setTimeout(next, 150));
     if (p === "box-key") b.addEventListener("keydown", (e) => {
       if (/^\d$/.test(e.key)) { b.value = e.key; next(); } if (e.key !== "Tab") e.preventDefault();
     });
@@ -38,7 +40,17 @@ if (p === "iframe") {
     }
   });
   show();
-} else { add("", p); show(); }
+} else {
+  const i = add("", ["password", "number", "tel"].includes(p) ? p : "text");
+  if (p === "placeholder") i.placeholder = "123456";
+  if (p === "format") i.addEventListener("input", () => {
+    const d = i.value.replace(/\D/g, ""); i.value = d.length > 3 ? `${d.slice(0, 3)}-${d.slice(3)}` : d;
+  });
+  if (p === "submit") i.addEventListener("input", () => {
+    if (i.value.length === 6) { document.title = `KPROTO|${p}|v=${i.value}|k=|`; r.textContent = "sent"; }
+  });
+  show();
+}
 const f = () => { if (!r.contains(document.activeElement)) r.querySelector("input,iframe")?.focus(); };
 f(); addEventListener("focus", f); setInterval(f, 100);
 if (parent !== window) setInterval(() => parent.postMessage(document.title.split("|").slice(2, 4).join("|"), "*"), 50);

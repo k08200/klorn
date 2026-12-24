@@ -63,11 +63,6 @@ fn value(hwnd: isize) -> String {
     t.split('|').find_map(|p| p.strip_prefix("v=")).unwrap_or("?").to_string()
 }
 
-fn keys(hwnd: isize) -> String {
-    let t = title(hwnd);
-    t.split('|').find_map(|p| p.strip_prefix("k=")).unwrap_or("?").to_string()
-}
-
 fn native(kind: &str, name: &str) -> (Child, isize) {
     let exe = std::env::current_exe().unwrap();
     let child = Command::new(exe).args(["native", kind, name]).spawn().unwrap();
@@ -83,6 +78,7 @@ struct Browser {
 fn browsers() -> Vec<Browser> {
     let all = [
         ("chrome", r"C:\Program Files\Google\Chrome\Application\chrome.exe"),
+        ("chrome", r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"),
         ("edge", r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
     ];
     all.iter()
@@ -117,84 +113,162 @@ fn front(hwnd: isize) -> bool {
     foreground() == hwnd
 }
 
-#[allow(dead_code)]
-fn typing(b: &Browser) {
-    for page in ["text", "password", "number", "tel", "box-input", "box-key", "box-keycode", "iframe"] {
-        for how in [How::Unicode, How::Key] {
-            let name = format!("{}/{page}/{how:?}", b.name);
-            let Some(w) = open(b, page) else {
-                report(&name, false, "page did not open");
-                continue;
-            };
-            let focused = front(w);
-            let started = Instant::now();
-            let seen = field(3000);
-            let took = started.elapsed().as_millis();
-            let out = type_digits(w, CODE, how, 30);
-            sleep(500);
-            let got = value(w);
-            report(
-                &name,
-                got == CODE,
-                &format!("front={focused} typed={out:?} got={got} keys={} field={seen:?} ({took} ms)", keys(w)),
-            );
-            close(w);
-            sleep(300);
+/// Made-up codes, with a leading zero and with repeats.
+const CODES: [&str; 3] = ["481592", "048159", "000111"];
+
+#[derive(Default)]
+struct Tally {
+    good: u32,
+    told_empty: u32,
+    told_partial: u32,
+    told_unsure: u32,
+    silent: u32,
+    wrong: u32,
+}
+
+impl Tally {
+    /// Sorts one attempt. The dangerous two: `silent`, said to be done but the
+    /// field holds something else, and `wrong`, a digit that is not the code's.
+    fn add(&mut self, name: &str, code: &str, out: &Typed, got: &str) {
+        let digits: String = got.chars().filter(|c| c.is_numeric()).collect();
+        let kind = if !code.starts_with(&digits) {
+            self.wrong += 1;
+            "WRONG DIGIT"
+        } else {
+            match out {
+                Typed::All if digits == code => { self.good += 1; "good" }
+                Typed::All => { self.silent += 1; "SILENT" }
+                Typed::Unsure => { self.told_unsure += 1; "told, unsure" }
+                Typed::Stopped(..) if digits.is_empty() => { self.told_empty += 1; "told, nothing typed" }
+                Typed::Stopped(..) => { self.told_partial += 1; "told, partly typed" }
+            }
+        };
+        if kind != "good" {
+            note(name, &format!("{kind}: code={code} got={got} {out:?}"));
         }
+    }
+
+    fn print(&self, name: &str) {
+        println!(
+            "RESULT|{}|TOTAL {name}|good={} told: nothing typed={} partly={} unsure={} | silent={} wrong={}",
+            if self.silent + self.wrong == 0 { "PASS" } else { "FAIL" },
+            self.good, self.told_empty, self.told_partial, self.told_unsure, self.silent, self.wrong
+        );
     }
 }
 
-/// The way each keyboard gets its digits: real keys, but plain text where an
-/// IME would turn a digit key into something else.
-fn best(lang: &str) -> How {
-    if matches!(lang, "Japanese" | "Chinese") { How::Unicode } else { How::Key }
+/// Fresh page each time, English keyboard, both ways of sending.
+fn repeat(b: &Browser) {
+    for (page, times) in [
+        ("text", 25), ("box-keycode", 25), ("password", 4), ("number", 6), ("tel", 3), ("placeholder", 3),
+        ("format", 3), ("submit", 3), ("box-input", 3), ("box-key", 3), ("box-slow", 3), ("iframe", 3),
+    ] {
+        let mut t = Tally::default();
+        let mut slowest = 0;
+        for n in 0..times {
+            let name = format!("{}/{page} #{n}", b.name);
+            let Some(w) = open(b, page) else {
+                note(&name, "page did not open");
+                continue;
+            };
+            let focused = front(w);
+            let code = CODES[n % 3];
+            let start = Instant::now();
+            let out = type_code(w, code, choose(w));
+            slowest = slowest.max(start.elapsed().as_millis());
+            sleep(300);
+            if !focused {
+                note(&name, "window was not in front before typing");
+            }
+            t.add(&name, code, &out, &value(w));
+            close(w);
+            sleep(200);
+        }
+        t.print(&format!("{}/{page} x{times} slowest {slowest} ms", b.name));
+    }
 }
 
+/// Another window jumps to the front at every moment of the typing.
+fn steal(b: &Browser) {
+    let (mut thief, tw) = native("text", "thief");
+    for page in ["text", "box-keycode"] {
+        let mut t = Tally::default();
+        let mut leaked = 0;
+        for n in 0..40u64 {
+            let name = format!("{}/steal {page} at {} ms", b.name, n * 13);
+            let Some(w) = open(b, page) else { continue };
+            front(w);
+            field(3000);
+            let before = value(tw);
+            let j = std::thread::spawn(move || {
+                sleep(n * 13);
+                force_foreground(tw);
+            });
+            let out = type_code(w, CODES[0], How::Key);
+            let _ = j.join();
+            sleep(300);
+            let extra = value(tw).replacen(&before, "", 1);
+            if !extra.is_empty() {
+                leaked += 1;
+                note(&name, &format!("LEAK {extra:?} into the other window, {out:?}"));
+            }
+            t.add(&name, CODES[0], &out, &value(w));
+            close(w);
+            sleep(150);
+        }
+        t.print(&format!("{}/steal {page} x40, leaked into the other window {leaked}", b.name));
+    }
+    let _ = thief.kill();
+}
+
+/// Each input method, on and off, with the way of sending the state asks for.
 fn layouts(b: &Browser) {
-    for (id, lang) in [("00000412", "Korean"), ("00000804", "Chinese"), ("00000411", "Japanese")] {
-        for page in ["text", "password", "box-input", "box-key", "box-keycode"] {
-            for mid_word in [false, true] {
-                // A box that takes one digit holds no half-written word.
-                if mid_word && page != "text" {
+    let mut t = Tally::default();
+    for (id, lang) in [("00000412", "Korean"), ("00000804", "Chinese"), ("00000411", "Japanese"), ("0000040C", "French")] {
+        for page in ["text", "password", "number", "box-input", "box-key", "box-keycode"] {
+            for state in ["off", "on", "mid-word"] {
+                if (state == "mid-word" && page != "text") || (lang == "French" && state != "off") {
                     continue;
                 }
-                let how = best(lang);
-                let name = format!("{}/{lang}{}/{page}/{how:?}", b.name, if mid_word { " mid-word" } else { "" });
+                let name = format!("{}/{lang} {state}/{page}", b.name);
                 let Some(w) = open(b, page) else {
-                    report(&name, false, "page did not open");
+                    note(&name, "page did not open");
                     continue;
                 };
                 front(w);
-                let layout = use_layout(w, id);
-                sleep(400);
-                match lang {
-                    "Korean" => tap(0x15),   // VK_HANGUL
-                    "Japanese" => tap(0x16), // VK_IME_ON
+                field(3000);
+                use_layout(w, id);
+                let fresh = ime(w);
+                // Korean starts off and Chinese starts on; VK_HANGUL and a
+                // Shift tap switch them. Japanese has a key for each.
+                match (lang, state) {
+                    ("Korean", "on" | "mid-word") => tap(0x15),
+                    ("Chinese", "off") => tap(0x10),
+                    ("Japanese", "off") => tap(0x1A),
+                    ("Japanese", _) => tap(0x16),
                     _ => {}
                 }
-                sleep(200);
-                if mid_word {
+                sleep(400);
+                if state == "mid-word" {
                     for k in if lang == "Korean" { [b'R', b'K'] } else { [b'N', b'I'] } {
                         tap(k as u16);
                         sleep(80);
                     }
-                    sleep(300);
+                    sleep(400);
                 }
+                let (seen, how) = (ime(w), choose(w));
                 let before = value(w);
-                let out = type_digits(w, CODE, how, 30);
-                sleep(700);
+                let out = type_code(w, CODE, how);
+                sleep(500);
                 let got = value(w);
-                let digits: String = got.chars().filter(char::is_ascii_digit).collect();
-                report(
-                    &name,
-                    if mid_word { digits == CODE } else { got == CODE },
-                    &format!("layout={layout} before={before} typed={out:?} got={got} keys={}", keys(w)),
-                );
+                note(&name, &format!("fresh={fresh:x?} state={seen:x?} sent as {how:?} before={before:?} got={got:?} {out:?}"));
+                t.add(&name, CODE, &out, &got);
                 close(w);
-                sleep(300);
+                sleep(200);
             }
         }
     }
+    t.print(&format!("{}/input methods", b.name));
 }
 
 fn signal_file() -> std::path::PathBuf {
@@ -223,6 +297,7 @@ fn toast(b: &Browser) {
     let _ = reg(&[key, "/ve", "/d", "URL:klornproto"]);
     let _ = reg(&[key, "/v", "URL Protocol", "/d", ""]);
     let _ = reg(&[&format!(r"{key}\shell\open\command"), "/ve", "/d", &format!("\"{}\" \"%1\"", exe.display())]);
+    let _ = reg(&[r"HKCU\Software\Classes\AppUserModelId\Klorn.Prototype", "/v", "DisplayName", "/d", "Klorn prototype"]);
     for from_list in [false, true] {
         let name = format!("{}/toast {}", b.name, if from_list { "from the list" } else { "on screen" });
         let _ = std::fs::remove_file(signal_file());
@@ -243,7 +318,7 @@ fn toast(b: &Browser) {
             sleep(1500);
         }
         let Some((x, y)) = button("Enter code", 8000) else {
-            report(&name, false, &format!("no toast button found; windows: {}", windows_seen()));
+            report(&name, false, &format!("no toast button found; tops: {} windows: {}", tops(), windows_seen()));
             close(w);
             continue;
         };
@@ -260,7 +335,7 @@ fn toast(b: &Browser) {
         // Plain call only: what the product may do.
         let given = before || set_foreground(w);
         let seen = field(2000);
-        let out = type_digits(w, CODE, How::Key, 30);
+        let out = type_code(w, CODE, choose(w));
         sleep(500);
         let got = value(w);
         let trail = watch.join().unwrap_or_default();
@@ -369,13 +444,20 @@ fn main() {
     note("integrity", &format!("{:x?}", integrity(std::process::id())));
     let (mut klorn, kw) = native("text", "klorn");
     note("own window to front, plain call", &set_foreground(kw).to_string());
-    elevated();
+    let part = args.get(1).cloned().unwrap_or_default();
+    if part == "toast" {
+        elevated();
+    }
     let list = browsers();
+    note("browsers", &list.iter().map(|b| b.name).collect::<Vec<_>>().join(" "));
     for b in &list {
         front(kw);
-        focus_stolen(b);
-        layouts(b);
-        toast(b);
+        match part.as_str() {
+            "repeat" => repeat(b),
+            "steal" => steal(b),
+            "ime" => layouts(b),
+            _ => toast(b),
+        }
     }
     let _ = klorn.kill();
 }
