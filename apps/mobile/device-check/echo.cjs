@@ -1,0 +1,1 @@
+require("http").createServer((q, r) => { const c = []; q.on("data", (d) => c.push(d)); q.on("end", () => { const m = /filename="([^"]*)"/.exec(Buffer.concat(c).toString("utf8")); r.setHeader("access-control-allow-origin", "*"); r.setHeader("content-type", "text/plain; charset=utf-8"); r.end(m ? m[1] : "none"); }); }).listen(9977);
