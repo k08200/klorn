@@ -1,0 +1,654 @@
+[
+  {
+    "id": "h-en-d-01",
+    "lang": "en",
+    "delivers": true,
+    "form": "attachment-quote-name",
+    "subject": "Re: Quote request for 5,000 flyers",
+    "text": "Hi Dana,\n\nThanks for reaching out. I've attached our quote for the 5,000 A5 flyers (double-sided, 170gsm silk). It's valid for 30 days.\n\nLet me know if you'd like to go ahead or tweak the paper stock.\n\nBest,\nMarcus\nFront counter, print shop\n(555) 010-0142",
+    "attachments": [
+      {
+        "filename": "Quote_2231.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "h-en-d-02",
+    "lang": "en",
+    "delivers": true,
+    "form": "attachment-quote-name",
+    "subject": "RE: RFQ - bracket, 40 pcs",
+    "text": "Tom,\n\nEstimate for the 40 aluminium brackets is attached. Lead time is 10 working days from PO.\n\nRegards,\nIvo\nCNC shop - 555-0177\n\nOn Tue, Nov 3, 2026 at 9:14 AM Tom <tom@example.com> wrote:\n> Hi, could you quote 40 pcs of the bracket in the attached drawing, 6061, anodised?\n> Need them by end of month if possible.\n> Tom",
+    "attachments": [
+      {
+        "filename": "Estimate_brackets_6061.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "h-en-d-03",
+    "lang": "en",
+    "delivers": true,
+    "form": "attachment-neutral-name",
+    "subject": "Re: Wedding stationery - pricing?",
+    "text": "Good afternoon Priya,\n\nPlease find our quotation for the wedding stationery attached (a scanned copy, since our system is down today). It covers the invitations, RSVP cards and envelopes as discussed.\n\nKind regards,\nHelen\nStationery & print\nTel 555-0109",
+    "attachments": [
+      {
+        "filename": "scan0012.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "h-en-d-04",
+    "lang": "en",
+    "delivers": true,
+    "form": "attachment-neutral-name",
+    "subject": "Re: dining table + benches",
+    "text": "Hi Rob - wrote the quote up by hand at the workshop, photo attached. Covers the oak dining table and the two benches. Shout if you can't read my writing.\n\nCheers,\nAndrzej\n555-0163",
+    "attachments": [
+      {
+        "filename": "IMG_4471.jpg",
+        "mimeType": "image/jpeg",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "h-en-d-05",
+    "lang": "en",
+    "delivers": true,
+    "form": "body-price",
+    "subject": "Re: Flyer pricing",
+    "text": "Hi Lena,\n\nFor 5,000 flyers, A5, full colour both sides, the total is $1,240 including delivery. Turnaround is 4 business days after artwork approval.\n\nThanks,\nJo\nPrint desk | 555-0131\n\nOn Mon, Nov 2, 2026 at 4:55 PM Lena <lena@example.com> wrote:\n> Hello, how much for 5,000 A5 flyers printed both sides? Delivered to our office.\n> Lena",
+    "attachments": []
+  },
+  {
+    "id": "h-en-d-06",
+    "lang": "en",
+    "delivers": true,
+    "form": "body-price",
+    "subject": "RE: Lunch catering price?",
+    "text": "Hello Sam,\n\nHappy to help with the office lunch. For 35 people, buffet menu B comes to $18.50 per head, so $647.50 in total, staff and disposables included.\n\nWarmly,\nCarla\nCatering kitchen · 555-0155\n\n-----Original Message-----\nFrom: Sam <sam@example.com>\nSent: Monday, November 9, 2026 2:41 PM\nSubject: Lunch catering price?\n\nHi, what would you charge for lunch for about 35 people on the 20th? Nothing fancy.\nSam",
+    "attachments": []
+  },
+  {
+    "id": "h-en-d-07",
+    "lang": "en",
+    "delivers": true,
+    "form": "body-table",
+    "subject": "Re: Shopfront signage enquiry",
+    "text": "Hi Farah,\n\nHere's the breakdown for the shopfront signage:\n\n- Fascia sign, 3.2 m, aluminium composite, printed: $860\n- Projecting sign, double-sided, illuminated: $540\n- Window vinyl lettering (opening hours): $95\n- Installation, incl. access equipment: $320\n\nTotal: $1,815 + tax\n\nA 50% deposit secures the slot; we're currently booking about three weeks out.\n\nBest regards,\nDeclan\nSign workshop\n555-0120",
+    "attachments": []
+  },
+  {
+    "id": "h-en-d-08",
+    "lang": "en",
+    "delivers": true,
+    "form": "body-table",
+    "subject": "Re: Website rebuild - cost?",
+    "text": "Hi Noor,\n\nThanks for the detailed brief. Pricing for the site rebuild:\n\nDesign (5 page templates) ............ $2,400\nDevelopment & CMS setup .............. $3,100\nContent migration (approx. 60 pages) . $600\nHosting, first year .................. $240\n---------------------------------------------\nTOTAL ................................ $6,340\n\nTimeline is roughly six weeks from kickoff. This estimate holds until the end of January.\n\nTalk soon,\nBea\nWeb studio\nbea@example.com | 555-0188",
+    "attachments": []
+  },
+  {
+    "id": "h-en-d-09",
+    "lang": "en",
+    "delivers": true,
+    "form": "link",
+    "subject": "Re: Booth graphics for the trade show",
+    "text": "Hi Chris,\n\nYour quote for the trade show booth graphics is ready - you can view and download it here:\nhttps://quotes.example.com/q/88213\n\nYou can accept it online from that same page.\n\nThanks,\nMina\nLarge-format print\n555-0111\n\nOn Thu, 12 Nov 2026 at 16:02, Chris <chris@example.com> wrote:\n> Could you price up the three backdrop panels and the counter wrap? Same sizes as last year.\n",
+    "attachments": []
+  },
+  {
+    "id": "h-en-d-10",
+    "lang": "en",
+    "delivers": true,
+    "form": "verb-variant",
+    "subject": "Re: 12 polos w/ logo",
+    "text": "Here you go, Alex - quote for the 12 embroidered polos. Prices hold for two weeks.\n\nSent from my phone\nRuth, 555-0199",
+    "attachments": [
+      {
+        "filename": "polos-12pc.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "h-en-d-11",
+    "lang": "en",
+    "delivers": true,
+    "form": "verb-variant",
+    "subject": "RE: Enquiry: user manual translation EN>DE",
+    "text": "Dear Viktor,\n\nFurther to your enquiry, I have sent the quotation for the translation of the user manual (EN>DE, approx. 14,000 words) with this message. Kindly confirm receipt.\n\nYours sincerely,\nGreta\nProject coordinator, translation agency\n+1 555 0104",
+    "attachments": [
+      {
+        "filename": "manual_EN-DE_14k.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "h-en-d-12",
+    "lang": "en",
+    "delivers": true,
+    "form": "revised",
+    "subject": "Re: Re: Mailer boxes",
+    "text": "Hi Jess,\n\nI've reworked the numbers with the matte laminate instead of gloss and dropped the quantity to 250. Updated quote attached - it replaces the one from Monday.\n\nBest,\nOwen\nPackaging & print\n555-0146\n\nOn Wed, Nov 18, 2026 at 11:30 AM Jess <jess@example.com> wrote:\n> Thanks Owen. Could you requote with matte lamination and 250 boxes instead of 500?\n",
+    "attachments": [
+      {
+        "filename": "Quote_1087_rev2.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "h-en-n-01",
+    "lang": "en",
+    "delivers": false,
+    "form": "promise",
+    "subject": "Re: Price for menu booklets",
+    "text": "Hi Kay,\n\nThanks for the enquiry. I need to check paper prices with our supplier first - I'll get the quote to you by Friday.\n\nBest,\nSven\nPrint shop\n(555) 010-0127",
+    "attachments": []
+  },
+  {
+    "id": "h-en-n-02",
+    "lang": "en",
+    "delivers": false,
+    "form": "promise",
+    "subject": "Re: fitted wardrobes",
+    "text": "Morning Leo - got it. I'm on site all day, will price this up tonight and send it over tomorrow.\n\nPat\n555-0172\n\nOn Mon, Nov 16, 2026 at 7:52 AM Leo <leo@example.com> wrote:\n> Hi Pat, can you give me a price for a 4 m run of fitted wardrobes, painted MDF, shaker doors?\n> Photos of the room attached.\n",
+    "attachments": []
+  },
+  {
+    "id": "h-en-n-03",
+    "lang": "en",
+    "delivers": false,
+    "form": "question",
+    "subject": "Re: Need a quote for booklets",
+    "text": "Hello Amira,\n\nThank you for your message. Before I can put a quote together, could you let me know:\n\n1. How many copies you need\n2. Finished size (A4 or A5?)\n3. Whether you need them before the 30th\n\nOnce I have those I can turn it around the same day.\n\nKind regards,\nTess\nPrint & copy\n555-0118",
+    "attachments": []
+  },
+  {
+    "id": "h-en-n-04",
+    "lang": "en",
+    "delivers": false,
+    "form": "ack",
+    "subject": "Re: Drawings for quotation",
+    "text": "Thanks, received! We'll take a look.\n\nNick\nMachine shop",
+    "attachments": []
+  },
+  {
+    "id": "h-en-n-05",
+    "lang": "en",
+    "delivers": false,
+    "form": "non-quote-attachment",
+    "subject": "Re: Banner for the grand opening",
+    "text": "Hi Gwen,\n\nAttached is the first proof of the banner artwork with your logo placed top-left. Please check the spelling and the phone number carefully and let me know of any changes.\n\nThanks,\nRay\nSign shop | 555-0135",
+    "attachments": [
+      {
+        "filename": "Banner_proof_v1.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      },
+      {
+        "filename": "image001.png",
+        "mimeType": "image/png",
+        "inline": true
+      }
+    ]
+  },
+  {
+    "id": "h-en-n-06",
+    "lang": "en",
+    "delivers": false,
+    "form": "quoted-prices",
+    "subject": "Re: Retirement dinner, Dec 12",
+    "text": "Hi Colin,\n\nThanks for sending this through. Let me talk to the kitchen about what we can do for that date and I'll come back to you.\n\nBest,\nMarta\nEvents & catering\n555-0151\n\nOn Fri, Nov 6, 2026 at 3:20 PM Colin <colin@example.com> wrote:\n> Hi Marta,\n> We're planning a retirement dinner for 60 guests on Dec 12. Our budget is about $2,500, and the last caterer quoted us $45 per person which was too much.\n> Could you send a quote for a three-course plated menu?\n> Colin\n",
+    "attachments": []
+  },
+  {
+    "id": "h-en-n-07",
+    "lang": "en",
+    "delivers": false,
+    "form": "auto-reply",
+    "subject": "Automatic reply: Quote for vinyl decals",
+    "text": "Thank you for your email. I am out of the office until Monday, November 23 with limited access to email. For urgent orders please call the shop on 555-0100.\n\nThis is an automated message.",
+    "attachments": []
+  },
+  {
+    "id": "h-en-n-08",
+    "lang": "en",
+    "delivers": false,
+    "form": "price-asked-about",
+    "subject": "Re: New website for the bakery",
+    "text": "Hi Yara,\n\nThanks for the brief - sounds like a fun project. Just so I scope this properly: is your budget somewhere around $500-800, or is there more room if we include the logo redesign?\n\nAlso, do you already have a domain?\n\nBea\nWeb studio · 555-0188",
+    "attachments": []
+  },
+  {
+    "id": "h-en-n-09",
+    "lang": "en",
+    "delivers": false,
+    "form": "forward",
+    "subject": "Fwd: Quote request - 200 tote bags",
+    "text": "Hi Dev,\n\nPassing this along since the bags will be screen printed in your department. Can you work out the pricing so we can get back to the customer? I've copied her in so she knows it's being handled.\n\nThanks,\nLou\n\n---------- Forwarded message ---------\nFrom: Irene <irene@example.com>\nDate: Tue, Nov 10, 2026 at 10:05 AM\nSubject: Quote request - 200 tote bags\nTo: <orders@example.com>\n\nHello, could I get a quote for 200 cotton tote bags with a one-colour print? A competitor quoted $3.20 per bag.\nIrene",
+    "attachments": []
+  },
+  {
+    "id": "h-en-n-10",
+    "lang": "en",
+    "delivers": false,
+    "form": "other-money",
+    "subject": "Re: Shelving for the study",
+    "text": "Hi Paul,\n\nJust confirming we received your $300 deposit for the September order - thank you. The receipt is attached.\n\nRegarding the new shelving enquiry, I haven't had a chance to measure up yet, so nothing on pricing so far.\n\nRegards,\nAndrzej\n555-0163",
+    "attachments": [
+      {
+        "filename": "Receipt_0914.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "h-en-n-11",
+    "lang": "en",
+    "delivers": false,
+    "form": "other-money",
+    "subject": "RE: New documents for translation",
+    "text": "Dear Hugo,\n\nThank you for the new request. Before we take on further work, I have to mention that invoice 2026-118 for $1,460 (the brochure translation delivered in October) is still outstanding. Could you arrange payment this week?\n\nOnce that's settled we'll gladly look at the new documents and prepare pricing.\n\nKind regards,\nGreta\nAccounts, translation agency\n555-0104",
+    "attachments": []
+  },
+  {
+    "id": "h-en-n-12",
+    "lang": "en",
+    "delivers": false,
+    "form": "declines",
+    "subject": "Re: RFQ Ti housing",
+    "text": "Hi Stefan,\n\nThanks for thinking of us, but I'm afraid we can't quote on this one - we don't machine titanium, and the tolerances on the drawing are beyond what our machines hold. A specialist aerospace shop would be a better fit.\n\nSorry not to be more help.\n\nIvo\nCNC shop - 555-0177\n\nOn Wed, Nov 11, 2026 at 1:47 PM Stefan <stefan@example.com> wrote:\n> Please quote 15 off per attached drawing, Ti-6Al-4V. Target price is under $90 each.\n",
+    "attachments": []
+  },
+  {
+    "id": "h-ko-d-01",
+    "lang": "ko",
+    "delivers": true,
+    "form": "attachment-quote-name",
+    "subject": "Re: 리플렛 견적 문의드립니다",
+    "text": "안녕하세요, 고객님.\n\n문의 주신 리플렛 2,000부 견적서 첨부드립니다. 확인 부탁드립니다.\n견적 유효기간은 발행일로부터 2주입니다.\n\n감사합니다.\n\n인쇄소 담당 지훈 드림\n02-555-0123",
+    "attachments": [
+      {
+        "filename": "견적서_리플렛2000부.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "h-ko-d-02",
+    "lang": "ko",
+    "delivers": true,
+    "form": "attachment-quote-name",
+    "subject": "RE: 카페 간판 견적 요청",
+    "text": "대표님 안녕하세요.\n요청하신 간판 제작 견적서 첨부하였습니다. 시공비 포함 금액이며 세부 내역은 파일 참고 부탁드립니다.\n\n간판집 수빈 실장\n010-5550-0134\n\n2026년 11월 3일 (화) 오전 10:12, 은채 <eunchae@example.com>님이 작성:\n> 안녕하세요. 카페 오픈 예정인데 전면 채널 간판(가로 4m) 견적 부탁드립니다.\n> 사진 첨부합니다.",
+    "attachments": [
+      {
+        "filename": "간판견적서_1103.xlsx",
+        "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "h-ko-d-03",
+    "lang": "ko",
+    "delivers": true,
+    "form": "attachment-neutral-name",
+    "subject": "Re: 단체 도시락 80인분 문의",
+    "text": "안녕하세요.\n말씀하신 단체 도시락 80인분 견적 지금 보내드립니다. 스캔본이라 파일명이 숫자로 되어 있는 점 양해 부탁드립니다.\n메뉴 변경 원하시면 편하게 연락 주세요.\n\n케이터링 담당 예린\n031-555-0188",
+    "attachments": [
+      {
+        "filename": "20261103.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "h-ko-d-04",
+    "lang": "ko",
+    "delivers": true,
+    "form": "attachment-neutral-name",
+    "subject": "Re: 책장 제작 문의",
+    "text": "견적 요청 주신 건 문서로 정리해서 첨부했습니다. 확인하시고 연락 주세요~\n\n가구공방 도윤\n010-5550-0177",
+    "attachments": [
+      {
+        "filename": "문서1.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "h-ko-d-05",
+    "lang": "ko",
+    "delivers": true,
+    "form": "body-price",
+    "subject": "Re: 명함 가격 문의",
+    "text": "안녕하세요 고객님,\n\n문의하신 명함은 500매 기준 32,000원입니다(부가세 별도, 양면 컬러, 스노우지 250g). 택배비는 3,000원 추가됩니다.\n\n시안 확정 후 2일 내 출고 가능합니다.\n\n감사합니다.\n명함·인쇄 상담 하윤\n02-555-0145",
+    "attachments": []
+  },
+  {
+    "id": "h-ko-d-06",
+    "lang": "ko",
+    "delivers": true,
+    "form": "body-price",
+    "subject": "RE: 폼보드 출력 가격 문의",
+    "text": "네 고객님, A1 폼보드 10장 출력은 장당 18,000원, 총 18만원(부가세 포함)에 해드릴 수 있습니다. 내일 오후 수령 가능하세요.\n\n출력실 태민 / 02-555-0166\n\n-----Original Message-----\nFrom: 서연 <seoyeon@example.com>\nSent: Thursday, November 5, 2026 4:18 PM\nSubject: 폼보드 출력 가격 문의\n\nA1 사이즈 폼보드 10장 출력하면 얼마인가요? 내일까지 필요합니다.",
+    "attachments": []
+  },
+  {
+    "id": "h-ko-d-07",
+    "lang": "ko",
+    "delivers": true,
+    "form": "body-table",
+    "subject": "Re: 홈페이지 제작 비용 문의",
+    "text": "안녕하세요, 담당자님.\n홈페이지 제작 견적 아래와 같이 안내드립니다.\n\n1. 메인/서브 디자인 (5페이지)  1,500,000원\n2. 퍼블리싱 및 반응형 작업  1,200,000원\n3. 관리자 페이지(게시판, 문의폼)  800,000원\n4. 호스팅/도메인 1년  150,000원\n\n합계 3,650,000원 (VAT 별도)\n\n제작 기간은 계약 후 약 5주입니다. 검토 후 회신 부탁드립니다.\n\n웹에이전시 기획팀 나은\n070-5550-0112",
+    "attachments": []
+  },
+  {
+    "id": "h-ko-d-08",
+    "lang": "ko",
+    "delivers": true,
+    "form": "link",
+    "subject": "Re: 회사소개서 영문 번역 견적 요청",
+    "text": "안녕하세요.\n요청하신 번역 견적서는 아래 링크에서 확인하실 수 있습니다.\nhttps://drive.example.com/file/d/9fK2xQ/view\n\n(한→영, 약 45페이지 기준으로 산정했습니다.)\n링크가 열리지 않으면 말씀해 주세요.\n\n번역회사 프로젝트매니저 소율\n02-555-0199\n\n2026년 11월 9일 (월) 오후 2:40, 준호 <junho@example.com>님이 작성:\n> 회사소개서 영문 번역 견적 부탁드립니다. 파일 첨부합니다.\n",
+    "attachments": []
+  },
+  {
+    "id": "h-ko-d-09",
+    "lang": "ko",
+    "delivers": true,
+    "form": "verb-variant",
+    "subject": "RE: 브라켓 가공 견적 의뢰",
+    "text": "안녕하세요. 부품 가공 건 견적서 송부드립니다.\n납기는 발주 후 7일입니다.\n\n정밀가공 영업부 건우 과장\n032-555-0150",
+    "attachments": [
+      {
+        "filename": "브라켓가공_SUS304.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "h-ko-d-10",
+    "lang": "ko",
+    "delivers": true,
+    "form": "verb-variant",
+    "subject": "Re: 원형 스티커 제작 얼마인가요",
+    "text": "고객님, 방금 견적서 보냈습니다! 메일 첨부파일 확인해 주세요 :)\n\n스티커 제작소 채원\n010-5550-0121",
+    "attachments": [
+      {
+        "filename": "스티커_원형50mm.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "h-ko-d-11",
+    "lang": "ko",
+    "delivers": true,
+    "form": "revised",
+    "subject": "Re: Re: 단상자 견적",
+    "text": "안녕하세요.\n수량을 1,000개에서 3,000개로 변경하여 수정 견적서 다시 보내드립니다. 단가가 조금 내려갔으니 확인 부탁드립니다.\n\n감사합니다.\n패키지 인쇄 담당 시우\n02-555-0137\n\n2026년 11월 12일 (목) 오전 9:05, 다인 <dain@example.com>님이 작성:\n> 수량 3,000개로 늘리면 단가가 어떻게 되나요? 다시 견적 부탁드려요.\n",
+    "attachments": [
+      {
+        "filename": "수정견적서_박스3000.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "h-ko-d-12",
+    "lang": "ko",
+    "delivers": true,
+    "form": "revised",
+    "subject": "Re: 식탁 상판 변경 시 가격",
+    "text": "안녕하세요 고객님.\n원목 상판을 오크에서 애쉬로 바꾸면 식탁 가격이 기존 145만원에서 128만원으로 조정됩니다(배송·설치 포함). 변경된 금액으로 진행 원하시면 말씀해 주세요.\n\n가구공방 도윤\n010-5550-0177",
+    "attachments": []
+  },
+  {
+    "id": "h-ko-n-01",
+    "lang": "ko",
+    "delivers": false,
+    "form": "promise",
+    "subject": "Re: 현수막 견적 부탁드립니다",
+    "text": "안녕하세요. 문의 감사합니다.\n원단 단가 확인 후 내일 오전 중으로 견적서 보내드리겠습니다.\n\n현수막 제작 담당 지훈\n02-555-0123",
+    "attachments": []
+  },
+  {
+    "id": "h-ko-n-02",
+    "lang": "ko",
+    "delivers": false,
+    "form": "promise",
+    "subject": "RE: 가공 견적 의뢰의 건",
+    "text": "안녕하세요, 담당자님.\n문의 주셔서 감사합니다. 요청하신 사양으로 내부 검토 후 금주 내로 견적서 송부드리겠습니다.\n우선 참고하실 수 있도록 회사 소개서를 첨부합니다.\n\n감사합니다.\n정밀가공 영업부 건우 과장\n032-555-0150",
+    "attachments": [
+      {
+        "filename": "회사소개서_2026.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "h-ko-n-03",
+    "lang": "ko",
+    "delivers": false,
+    "form": "promise",
+    "subject": "Re: 답례품 스티커",
+    "text": "넵 확인했습니다! 지금 외부라서요, 사무실 들어가서 저녁에 보내드릴게요~\n\n2026년 11월 16일 (월) 오후 1:22, 하린 <harin@example.com>님이 작성:\n> 사장님 지난번 말씀드린 돌잔치 답례품 스티커 300장 견적 좀 부탁드려요\n",
+    "attachments": []
+  },
+  {
+    "id": "h-ko-n-04",
+    "lang": "ko",
+    "delivers": false,
+    "form": "question",
+    "subject": "Re: 전단지 견적 문의",
+    "text": "안녕하세요 고객님.\n견적을 내드리려면 몇 가지 확인이 필요합니다.\n\n- 제작 수량\n- 사이즈(가로×세로)\n- 희망 납기일\n- 디자인 파일 보유 여부\n\n알려주시면 바로 산출해 드리겠습니다.\n\n인쇄 상담 하윤\n02-555-0145",
+    "attachments": []
+  },
+  {
+    "id": "h-ko-n-05",
+    "lang": "ko",
+    "delivers": false,
+    "form": "ack",
+    "subject": "Re: 행사 케이터링 문의",
+    "text": "메일 잘 받았습니다. 감사합니다.\n\n케이터링 담당 예린 드림",
+    "attachments": []
+  },
+  {
+    "id": "h-ko-n-06",
+    "lang": "ko",
+    "delivers": false,
+    "form": "non-quote-attachment",
+    "subject": "Re: 로고 및 명함 제작 문의",
+    "text": "안녕하세요.\n로고 시안 2종 첨부드립니다. A안은 기존 색상 유지, B안은 네이비 톤으로 변경한 버전입니다. 보시고 의견 주세요.\n\n디자인팀 수빈\n010-5550-0134",
+    "attachments": [
+      {
+        "filename": "로고시안_A.jpg",
+        "mimeType": "image/jpeg",
+        "inline": false
+      },
+      {
+        "filename": "로고시안_B.jpg",
+        "mimeType": "image/jpeg",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "h-ko-n-07",
+    "lang": "ko",
+    "delivers": false,
+    "form": "quoted-prices",
+    "subject": "Re: 쇼핑몰 리뉴얼 견적 요청",
+    "text": "안녕하세요. 메일 확인했습니다.\n담당 디자이너와 일정 협의 후 다시 연락드리겠습니다.\n\n웹에이전시 기획팀 나은\n070-5550-0112\n\n2026년 11월 10일 (화) 오전 11:47, 민재 <minjae@example.com>님이 작성:\n> 쇼핑몰 리뉴얼 견적 요청드립니다.\n> 예산은 500만원 내외로 생각하고 있고, 다른 업체에서는 650만원 견적을 받았습니다.\n> 견적서 보내주시면 검토하겠습니다.\n",
+    "attachments": []
+  },
+  {
+    "id": "h-ko-n-08",
+    "lang": "ko",
+    "delivers": false,
+    "form": "auto-reply",
+    "subject": "[자동응답] Re: 견적 문의",
+    "text": "안녕하세요. 부재중 자동 회신 메일입니다.\n11월 20일(금)까지 휴가로 메일 확인이 어렵습니다. 급한 용무는 매장(02-555-0166)으로 전화 주시기 바랍니다.\n복귀 후 순차적으로 답변드리겠습니다.",
+    "attachments": []
+  },
+  {
+    "id": "h-ko-n-09",
+    "lang": "ko",
+    "delivers": false,
+    "form": "price-asked-about",
+    "subject": "Re: 수납장 맞춤 제작",
+    "text": "안녕하세요 고객님.\n통화 때 예산이 50만원 정도라고 하셨는데 맞으실까요? 그 범위라면 원목보다는 합판 마감으로 제안드려야 할 것 같아 먼저 여쭙니다.\n\n가구공방 도윤\n010-5550-0177",
+    "attachments": []
+  },
+  {
+    "id": "h-ko-n-10",
+    "lang": "ko",
+    "delivers": false,
+    "form": "forward",
+    "subject": "전달: 견적 문의 (아크릴 명판 20개)",
+    "text": "팀장님, 아래 고객 문의 전달드립니다. 단가 산출 부탁드리며, 고객님도 참조로 넣었습니다.\n\n---------- 전달된 메시지 ----------\n보낸사람: 유나 <yuna@example.com>\n날짜: 2026년 11월 11일 (수) 오후 3:15\n제목: 견적 문의 (아크릴 명판 20개)\n\n아크릴 명판 20개 견적 부탁드립니다. 작년에는 개당 12,000원에 진행했었습니다.",
+    "attachments": []
+  },
+  {
+    "id": "h-ko-n-11",
+    "lang": "ko",
+    "delivers": false,
+    "form": "other-money",
+    "subject": "Re: 명찰 추가 제작 문의",
+    "text": "안녕하세요.\n계약금 30만원 입금 확인되었습니다. 감사합니다.\n지난달 납품분 세금계산서도 오늘 발행해 드렸습니다.\n\n추가로 문의하신 명찰 건은 아직 단가가 나오지 않아 따로 안내드리겠습니다.\n\n인쇄소 담당 지훈\n02-555-0123",
+    "attachments": []
+  },
+  {
+    "id": "h-ko-n-12",
+    "lang": "ko",
+    "delivers": false,
+    "form": "declines",
+    "subject": "Re: 아랍어 번역 견적 문의",
+    "text": "안녕하세요. 문의 감사합니다.\n죄송하지만 저희는 일본어 번역만 취급하고 있어 아랍어 번역 건은 견적을 드리기 어렵습니다. 다른 전문 업체를 알아보시길 권해드립니다.\n\n번역회사 소율 드림\n02-555-0199\n\n2026년 11월 13일 (금) 오후 5:02, 태현 <taehyun@example.com>님이 작성:\n> 제품 매뉴얼 30페이지 아랍어 번역 견적 부탁드립니다. 예산은 200만원 이내입니다.\n",
+    "attachments": []
+  },
+  {
+    "id": "h-zh-d-01",
+    "lang": "zh",
+    "delivers": true,
+    "form": "attachment-quote-name",
+    "subject": "回复：画册印刷询价",
+    "text": "您好，\n\n您咨询的画册印刷报价单已整理好，请见附件。报价有效期15天。\n如有疑问请随时联系。\n\n祝好\n印刷厂 客服小陈\n电话：010-5550-0123",
+    "attachments": [
+      {
+        "filename": "报价单_画册1000本.xlsx",
+        "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "h-zh-d-02",
+    "lang": "zh",
+    "delivers": true,
+    "form": "body-price",
+    "subject": "Re: 帆布袋定制多少钱",
+    "text": "您好，定制帆布袋单价3.5元，1000个起订，含单色印刷，不含运费。交期约10天。\n\n小李\n138-0000-0156",
+    "attachments": []
+  },
+  {
+    "id": "h-zh-d-03",
+    "lang": "zh",
+    "delivers": true,
+    "form": "body-table",
+    "subject": "回复：会议茶歇报价",
+    "text": "您好，会议茶歇报价如下：\n\n咖啡、茶饮（80人份）  1200元\n西点拼盘 × 8  1600元\n水果拼盘 × 6  720元\n服务人员 2名  400元\n\n合计：3920元（含税）\n\n需要调整品类请告诉我。\n\n餐饮部 小周\n021-5550-0177\n\n在 2026年11月5日 上午10:20，晓雯 <xiaowen@example.com> 写道：\n> 你好，我们11月18日有个80人的会议，需要下午茶歇，麻烦报个价。\n",
+    "attachments": []
+  },
+  {
+    "id": "h-zh-d-04",
+    "lang": "zh",
+    "delivers": true,
+    "form": "link",
+    "subject": "Re: 公司网站建设费用咨询",
+    "text": "您好！\n网站建设的报价方案已经做好，请点击以下链接查看：\nhttps://docs.example.com/s/bj-7731\n里面包含各项费用明细和工期安排。\n\n网页工作室 阿杰\n微信/电话：139-0000-0142",
+    "attachments": []
+  },
+  {
+    "id": "h-zh-d-05",
+    "lang": "zh",
+    "delivers": true,
+    "form": "verb-variant",
+    "subject": "回复：零件加工询价",
+    "text": "您好，零件加工的报价已发给您，请查收附件。\n\n机加工车间 老赵\n0755-5550-0190",
+    "attachments": [
+      {
+        "filename": "新建文档.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "h-zh-n-01",
+    "lang": "zh",
+    "delivers": false,
+    "form": "promise",
+    "subject": "回复：门头招牌制作询价",
+    "text": "您好，邮件收到了。我们核算一下材料成本，明天上午把报价发给您。\n\n广告制作 小陈\n010-5550-0123",
+    "attachments": []
+  },
+  {
+    "id": "h-zh-n-02",
+    "lang": "zh",
+    "delivers": false,
+    "form": "question",
+    "subject": "Re: 合同翻译报价",
+    "text": "您好，感谢咨询！\n为了给您准确报价，想先确认几点：\n1. 需要翻译的语种和大概字数？\n2. 是否需要盖章认证？\n3. 最晚什么时候要？\n\n期待您的回复。\n翻译公司 项目助理 小林\n020-5550-0168",
+    "attachments": []
+  },
+  {
+    "id": "h-zh-n-03",
+    "lang": "zh",
+    "delivers": false,
+    "form": "quoted-prices",
+    "subject": "回复：实木书柜定制",
+    "text": "您好，需求已收到，我先和师傅确认一下工艺，稍后回复您。\n\n家具定制 阿杰\n139-0000-0142\n\n在 2026年11月8日 下午3:05，志强 <zhiqiang@example.com> 写道：\n> 想定做一套实木书柜，宽2.4米高2.2米。\n> 预算8000元左右，之前有家店报价9500元，觉得偏高。\n> 麻烦给个报价，谢谢。\n",
+    "attachments": []
+  },
+  {
+    "id": "h-zh-n-04",
+    "lang": "zh",
+    "delivers": false,
+    "form": "auto-reply",
+    "subject": "自动回复：询价",
+    "text": "您好，我目前正在休假，11月23日返回，期间无法及时查看邮件。如有急事请致电店里：021-5550-0177。\n\n（此邮件为系统自动回复）",
+    "attachments": []
+  },
+  {
+    "id": "h-zh-n-05",
+    "lang": "zh",
+    "delivers": false,
+    "form": "other-money",
+    "subject": "Re: 展架询价",
+    "text": "您好，您上一笔订单多付的运费35元已于今天原路退回，请留意到账。\n\n另外您新问的展架，我们还在向厂家确认，有结果再通知您。\n\n客服 小周\n021-5550-0177",
+    "attachments": []
+  }
+]
