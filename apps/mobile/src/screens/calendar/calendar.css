@@ -23,11 +23,13 @@
   padding-left: 24px;
 }
 
+/* When the month ("October") and the actions do not fit side by side, the
+   actions take their own line: neither the month nor the pill breaks. */
 .cal-head__row {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 4px;
 }
 
 .cal-head__titles {
@@ -73,6 +75,7 @@
 }
 
 .cal-head__actions {
+  margin-left: auto;
   display: flex;
   align-items: center;
   gap: 8px;

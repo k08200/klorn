@@ -381,10 +381,14 @@
   height: 82px;
 }
 
+/* 56 × 56, wider for a longer clock ("11:00 AM"); past the cap ("dentro de
+   32 min") the second line wraps between words. */
 .next-event__tile {
   flex: none;
-  width: 56px;
-  height: 56px;
+  min-width: 56px;
+  max-width: calc(96 * var(--u));
+  min-height: 56px;
+  padding: 4px 5px;
   border-radius: var(--radius-row);
   background: var(--meeting-tile-bg);
   color: var(--meeting-tile-ink);
@@ -597,6 +601,15 @@ html[data-large-text] .approval__sub,
 html[data-large-text] .next-event__title,
 html[data-large-text] .next-event__sub {
   white-space: normal;
+}
+
+/* The button moves under the title when the three no longer fit in a row. */
+html[data-large-text] .next-event {
+  flex-wrap: wrap;
+}
+
+html[data-large-text] .next-event__text {
+  flex-basis: 7em;
 }
 
 html[data-large-text] .lanes {

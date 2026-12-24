@@ -213,6 +213,7 @@ model User {
   mailActionBatches          MailActionBatch[]
   mailActionItems            MailActionItem[]
   senderBlocks               SenderBlock[]
+  mailTidyShadows            MailTidyShadow[]
 }
 
 enum UserRole {
@@ -980,7 +981,7 @@ model MailActionBatch {
   userId        String
   user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   action        String // trash | archive | spam | not_spam
-  source        String // UI | CHAT | TELEGRAM | MAC | BLOCK
+  source        String // UI | CHAT | TELEGRAM | MAC | BLOCK | AUTOMATION
   planId        String?
   status        String           @default("RUNNING") // RUNNING | DONE | PARTIAL | FAILED | UNDONE
   requested     Int
@@ -1024,12 +1025,39 @@ model MailActionItem {
   status               String          @default("PENDING") // PENDING | IN_FLIGHT | DONE | FAILED | UNDONE | UNDO_FAILED
   failureCode          String?
   restoredMessageId    String?
+  /// Set only on source AUTOMATION items: why the mail was tidied, and who and
+  /// what it was, because its EmailMessage row is gone. Never a body or snippet.
+  /// They go with the item after 30 days, the provider's own Trash window.
+  reason               String?
+  senderAddress        String?
+  senderName           String?
+  subject              String?
   createdAt            DateTime        @default(now())
   updatedAt            DateTime        @updatedAt
 
   @@index([userId, providerMessageId])
   @@index([userId, restoredMessageId])
   @@index([batchId])
+  @@index([createdAt])
+}
+
+/// Auto-tidy in shadow (mail/auto-tidy.ts): one mail the rule matched, and what
+/// would have happened to it. Nothing is moved. Ids and fixed codes only, no
+/// mail text. Kept 30 days.
+model MailTidyShadow {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  emailId   String
+  rule      String // promotion
+  outcome   String // would_move | no_facts
+  evidence  String[] // list_header | promotions_label | ad_marker
+  /// The mail was read, but only by Klorn's own mark on arrival.
+  autoRead  Boolean
+  createdAt DateTime @default(now())
+
+  @@unique([userId, rule, emailId])
+  @@index([userId, createdAt])
   @@index([createdAt])
 }
 
@@ -1575,6 +1603,11 @@ model AutomationConfig {
   // settings UI toggle + scheduler already referenced this field before the
   // column existed, so a PATCH carrying it used to 500.
   proactiveActions       Boolean  @default(false)
+  // Mail auto-tidy (docs/superpowers/plans/2026-12-24-mail-auto-tidy.md): move
+  // pure promotions / used verification-code mail to Trash. Off by default, and
+  // read only while MAIL_AUTO_TIDY_ENABLED is open to the user.
+  autoTidyPromotions     Boolean  @default(false)
+  autoTidyCodes          Boolean  @default(false)
   createdAt              DateTime @default(now())
   updatedAt              DateTime @updatedAt
 }
@@ -2065,7 +2098,16 @@ model EmailMessage {
   // for IMAP rows not re-touched since the column was added. No index: it is read
   // from the row the caller already holds, never queried by.
   messageIdHeader              String?
+  /// True when an IMAP mail came with a List-Unsubscribe header. Evidence for
+  /// auto-tidy only (mail/auto-tidy-rule.ts): the judge and every unsubscribe
+  /// action read the listUnsubscribe columns above, never this. NULL = not read
+  /// (Gmail and Klorn rows, Outlook, mail synced before the column).
+  hasListHeader                Boolean?
   isRead                       Boolean           @default(false)
+  /// When Klorn itself marked this promotion read on arrival (email-firewall.ts
+  /// markPromotionalEmailRead). Null with isRead = read by the user, as far as
+  /// Klorn knows. Stamped only while MAIL_AUTO_TIDY_ENABLED is open to the user.
+  autoReadAt                   DateTime?
   isStarred                    Boolean           @default(false)
   priority                     EmailPriority     @default(NORMAL)
   category                     String? // AI classification: billing, meeting, engineering, conversation, automated, other

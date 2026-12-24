@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Never miss a quote deadline in Gmail — Klorn for print and sign shops</title>
-<meta name="description" content="For print and sign shops that take quote requests in Gmail: Klorn lists the customers you owe a reply today, earliest deadline first, and drops each one when you reply. Free for one Gmail account.">
-<meta property="og:title" content="Never miss a quote deadline in Gmail — Klorn for print and sign shops">
-<meta property="og:description" content="For print and sign shops that take quote requests in Gmail: Klorn lists the customers you owe a reply today, earliest deadline first, and drops each one when you reply. Free for one Gmail account.">
+<title>See who’s still waiting for a quote — Klorn for print and sign shops</title>
+<meta name="description" content="For print and sign shops that quote by Gmail. Klorn lists the customers still waiting for a quote, earliest deadline first. “Got it” doesn’t clear them. Sending the quote does. Free for one Gmail account.">
+<meta property="og:title" content="See who’s still waiting for a quote — Klorn for print and sign shops">
+<meta property="og:description" content="For print and sign shops that quote by Gmail. Klorn lists the customers still waiting for a quote, earliest deadline first. “Got it” doesn’t clear them. Sending the quote does. Free for one Gmail account.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://klorn.ai/print-shops/">
 <meta property="og:locale" content="en_US">
@@ -14,8 +14,8 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Never miss a quote deadline in Gmail — Klorn for print and sign shops">
-<meta name="twitter:description" content="For print and sign shops that take quote requests in Gmail: Klorn lists the customers you owe a reply today, earliest deadline first, and drops each one when you reply. Free for one Gmail account.">
+<meta name="twitter:title" content="See who’s still waiting for a quote — Klorn for print and sign shops">
+<meta name="twitter:description" content="For print and sign shops that quote by Gmail. Klorn lists the customers still waiting for a quote, earliest deadline first. “Got it” doesn’t clear them. Sending the quote does. Free for one Gmail account.">
 <meta name="twitter:image" content="https://klorn.ai/brand/og-image.png?v=k3">
 <link rel="canonical" href="https://klorn.ai/print-shops/">
 <link rel="preload" as="font" type="font/woff2" href="/fonts/geist-var.woff2" crossorigin>
@@ -30,24 +30,72 @@
  "mainEntity": [
   {
    "@type": "Question",
-   "name": "Does Klorn send replies to my customers?",
+   "name": "Does Klorn send mail to my customers?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "No. You reply in Gmail as you do today. Klorn never sends mail without your approval."
+    "text": "Not unless you tell it to. You send the quote from Gmail, as you do now. Automatic replies are off until you turn them on yourself."
    }
   },
   {
    "@type": "Question",
-   "name": "What if a customer does not give a deadline?",
+   "name": "Does it use AI on my mail?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "The request is still listed, marked Deadline needs review, and you can set the date and time yourself."
+    "text": "Yes. Klorn uses AI services such as Anthropic and Google to sort mail. Klorn doesn’t sell your mail or use it for ads. The privacy policy has the details."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "What if a customer gives no deadline?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "They still go on the list, marked “Deadline needs review”. You can set the time yourself."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "I already use Printavo or shopVOX. Do I need this?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Keep it. Klorn helps with the email that comes in before there is a job to enter."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Will it catch every quote request?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "No. It can miss one that’s worded in an unusual way, so keep checking Gmail. Forms on your website may be skipped if they arrive as automated mail."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Can I disconnect it?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Yes, at any time, from your Google account settings."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Has anyone checked it?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Google finished its review of how Klorn uses Gmail on 2026-10-03, after an outside security assessment. That isn’t an endorsement. The security page has the details, and the code is public."
    }
   }
  ]
 }
 </script>
 <script src="/site-nav.js?v=10" defer></script>
+<style>
+.ps-hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(28px,5vw,72px);align-items:center}
+.ps-hero video{width:100%;max-width:400px;justify-self:end;aspect-ratio:4/5;border-radius:20px;display:block;background:#1446d8}
+.ps-list{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:center}
+.ps-list img{width:100%;height:auto;display:block}
+.ps-hero .eyebrow{display:block!important;margin-bottom:14px;font-weight:600}.ps-list figure{margin:0;background:#fff;border-radius:24px;padding:22px}.ps-list figcaption{margin-top:10px;font-size:var(--fs-14);color:var(--ink-3)}
+@media(max-width:820px){.ps-hero,.ps-list{grid-template-columns:minmax(0,1fr)}.ps-hero video{justify-self:start}}
+</style>
 </head>
 <body class="sub" data-page="print-shops">
 <a class="skip" href="#main">Skip to content</a>
@@ -62,73 +110,73 @@
 
 <main id="main">
 <header class="sub-hero" id="top">
-  <div class="wrap">
+  <div class="wrap ps-hero">
+    <div>
     <span class="eyebrow">For print and sign shops</span>
-    <h1>&ldquo;Can you send a quote by 5&nbsp;PM?&rdquo; <span class="ser">Answered on time.</span></h1>
-    <p class="lead">If your shop takes quote requests in Gmail, the ones with a deadline are easy to lose between artwork files, proofs and pickups. Klorn puts the customers you owe a reply today on one list, earliest deadline first. When you reply in Gmail, the request drops off.</p>
+    <h1>See who&rsquo;s still waiting for a quote.</h1>
+    <p class="lead">You reply &ldquo;Got it, quote coming today.&rdquo; Then the shop gets busy. Klorn keeps that customer on your list until you send the quote. Keep using Gmail.</p>
     <div class="actions actions-left">
       <a class="btn btn-1" href="https://app.klorn.ai/login?mode=register">Start free with your shop&rsquo;s Gmail</a>
-      <a class="btn btn-2" href="https://x.com/klornai/status/2130507686068535298" rel="noreferrer noopener">Watch the 20-second demo</a>
     </div>
+    <p class="meta">Free for one Gmail account. No card.</p>
+    </div>
+    <video controls playsinline preload="metadata" poster="/media/print-shops/poster.jpg" aria-label="25-second video: a customer asks for a quote by 2 PM, the shop gets busy, and Klorn keeps the customer on the list until the quote is sent."><source src="/media/print-shops/got-it.mp4" type="video/mp4"></video>
   </div>
 </header>
 
 <section class="sec" id="how" aria-labelledby="how-h">
-  <div class="wrap">
-    <div class="sec-head">
-      <h2 id="how-h">How it works</h2>
+  <div class="wrap ps-list">
+    <div>
+      <div class="sec-head"><h2 id="how-h">One list: who needs a quote today</h2></div>
+      <div class="prose">
+        <ol class="steps">
+          <li><strong>Connect your shop&rsquo;s Gmail.</strong> You sign in with Google.</li>
+          <li><strong>Open the list.</strong> Customers who asked for a quote are there, earliest deadline first. Late ones are marked Overdue. A quote due next week shows up on the day it&rsquo;s due.</li>
+          <li><strong>Send the quote from Gmail.</strong> When Klorn sees the quote in that email thread, the customer comes off the list.</li>
+        </ol>
+        <p>A quick &ldquo;Got it&rdquo; doesn&rsquo;t take anyone off. Neither does &ldquo;I&rsquo;ll send it soon.&rdquo;</p>
+      </div>
     </div>
-    <div class="prose">
-      <ol class="steps">
-        <li><strong>Connect the Gmail account your quotes come into.</strong> Sign in with Google; Klorn asks for mail access in a separate, Google-reviewed consent screen.</li>
-        <li><strong>A request with a deadline lands on Home.</strong> &ldquo;Customers to reply to today&rdquo; lists who is waiting on you, with the time they asked for, earliest first. Anything past due is marked Overdue.</li>
-        <li><strong>You reply in Gmail, as you do now.</strong> Once your reply is sent, that customer leaves the list. There is nothing to tick off by hand.</li>
-      </ol>
-      <p>A request with no clear deadline is not dropped: it shows as <em>Deadline needs review</em>, and you can set the date and time yourself. A quote request you have not answered yet is marked <em>Quote requested, not sent yet</em>.</p>
-    </div>
+    <figure><img src="/media/print-shops/quote-list.png" width="1120" height="1176" loading="lazy" alt="Klorn list titled Customers to reply to today, with a window decal quote due at 2 PM, a T-shirt quote due at 5 PM and a banner quote with no deadline."><figcaption>Real Klorn screen, example customers.</figcaption></figure>
   </div>
 </section>
 
-<section class="sec sec-alt" id="fit" aria-labelledby="fit-h">
+<section class="sec sec-alt" id="limits" aria-labelledby="limits-h">
   <div class="wrap">
-    <div class="sec-head">
-      <h2 id="fit-h">Made for the way a small shop works</h2>
-    </div>
-    <ul class="checks">
-      <li>No new mail app to learn<span>Quotes still arrive in Gmail and you still answer them there. Klorn only shows you which ones are due.</span></li>
-      <li>Nothing goes out on its own<span>Klorn never sends mail to a customer without your approval.</span></li>
-      <li>Works from the shop floor<span>Open Home in any browser, or use the Mac and Windows apps.</span></li>
-      <li>One account is free<span>The list of customers to reply to is part of the Free plan, for one connected mail account. No card, no expiry.</span></li>
-    </ul>
+    <div class="sec-head"><h2 id="limits-h">What Klorn doesn&rsquo;t do</h2></div>
+    <dl class="kv">
+      <div><dt>Phone, text, Facebook</dt><dd>Klorn only sees email. Those requests aren&rsquo;t on the list.</dd></div>
+      <div><dt>Pricing the job</dt><dd>You set the price and write the quote.</dd></div>
+      <div><dt>Running the job</dt><dd>Klorn doesn&rsquo;t replace your shop software.</dd></div>
+    </dl>
   </div>
 </section>
 
 <section class="sec" id="price" aria-labelledby="price-h">
   <div class="wrap">
-    <div class="sec-head">
-      <h2 id="price-h">What it costs</h2>
-    </div>
+    <div class="sec-head"><h2 id="price-h">What it costs</h2></div>
     <div class="prose">
-      <p>Start on the Free plan with your shop&rsquo;s Gmail account. If you take quotes in more than one account, or want reply drafts you approve before they are sent, Pro is <a href="/pricing/">$29.99/month</a> with a 7-day trial and can be cancelled anytime in the app.</p>
-      <p>Want help getting set up? <a href="https://x.com/klornai" rel="noreferrer noopener">Message @klornai on X</a> and we will walk through it with you in 15 minutes.</p>
+      <p><strong>The quote list is free for one Gmail account.</strong> No card.</p>
+      <p>Pro is <a href="/pricing/">$29.99 a month</a>. It adds more mail accounts, and reply drafts you approve before they go out. You can try it for 7 days and cancel in the app.</p>
     </div>
   </div>
 </section>
 
 <section class="sec sec-alt" id="trust" aria-labelledby="trust-h">
   <div class="wrap">
-    <div class="sec-head">
-      <h2 id="trust-h">Before you connect your shop&rsquo;s mail</h2>
-    </div>
+    <div class="sec-head"><h2 id="trust-h">Before you connect your shop&rsquo;s mail</h2></div>
     <dl class="kv">
-      <div><dt>Does Klorn send replies to my customers?</dt><dd>No. You reply in Gmail as you do today. Klorn never sends mail without your approval.</dd></div>
-      <div><dt>Who has checked how it handles Gmail?</dt><dd>Google completed its OAuth verification review for Klorn on 2026-10-03, after an independent CASA Tier 2 assessment. Details are on the <a href="/security/">security page</a>.</dd></div>
-      <div><dt>How is my account access stored?</dt><dd>Google sign-in tokens are encrypted with AES-256-GCM before they are stored.</dd></div>
-      <div><dt>Can I see the code?</dt><dd>Yes. Klorn is open source under AGPL-3.0, and you can <a href="/self-host/">run it on your own server</a> if you prefer.</dd></div>
+      <div><dt>Does Klorn send mail to my customers?</dt><dd>Not unless you tell it to. You send the quote from Gmail, as you do now. Automatic replies are off until you turn them on yourself.</dd></div>
+      <div><dt>Does it use AI on my mail?</dt><dd>Yes. Klorn uses AI services such as Anthropic and Google to sort mail. Klorn doesn’t sell your mail or use it for ads. The <a href="https://app.klorn.ai/privacy">privacy policy</a> has the details.</dd></div>
+      <div><dt>What if a customer gives no deadline?</dt><dd>They still go on the list, marked “Deadline needs review”. You can set the time yourself.</dd></div>
+      <div><dt>I already use Printavo or shopVOX. Do I need this?</dt><dd>Keep it. Klorn helps with the email that comes in before there is a job to enter.</dd></div>
+      <div><dt>Will it catch every quote request?</dt><dd>No. It can miss one that’s worded in an unusual way, so keep checking Gmail. Forms on your website may be skipped if they arrive as automated mail.</dd></div>
+      <div><dt>Can I disconnect it?</dt><dd>Yes, at any time, from your Google account settings.</dd></div>
+      <div><dt>Has anyone checked it?</dt><dd>Google finished its review of how Klorn uses Gmail on 2026-10-03, after an outside security assessment. That isn’t an endorsement. The <a href="/security/">security page</a> has the details, and the code is public.</dd></div>
     </dl>
     <div class="actions actions-left">
       <a class="btn btn-1" href="https://app.klorn.ai/login?mode=register">Start free</a>
-      <a class="btn btn-2" href="https://x.com/klornai" rel="noreferrer noopener">Ask for a setup call</a>
+      <a class="btn btn-2" href="https://x.com/klornai" rel="noreferrer noopener">Ask us a question on X</a>
     </div>
   </div>
 </section>
