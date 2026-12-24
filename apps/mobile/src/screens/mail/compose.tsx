@@ -14,14 +14,13 @@
  * this device computed from the confirmed bytes, and says so.
  */
 import type { DriveFileWire, InboxOption } from "@klorn/contract";
-import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useDriveFiles } from "../../api/queries-hub";
 import type { ReplyDraftResponse, SendMailResponse } from "../../api/wire";
 import { getServices } from "../../app/services";
 import type { MessageKey } from "../../i18n";
 import { useI18n } from "../../i18n/I18nProvider";
 import { hapticSuccess, hapticWarning } from "../../platform/haptics";
-import { useKeyboardInset } from "../../platform/keyboard";
 import { MailGlyph } from "../../ui/MailGlyph";
 import { PlansLink } from "../../ui/PlansLink";
 import { Sheet } from "../../ui/Sheet";
@@ -414,7 +413,6 @@ export function ComposerSheet({
   extraRecipients?: boolean;
 }) {
   const { t } = useI18n();
-  const inset = useKeyboardInset();
   // A forward is not kept as a device draft: it is a few words above a mail
   // that is still in the inbox.
   const canKeep = keepable && mode?.kind !== "forward";
@@ -659,11 +657,9 @@ export function ComposerSheet({
     }
   };
 
-  const style = { "--kb-inset": `${inset}px` } as CSSProperties;
   return (
     <>
       <Sheet
-        style={style}
         open={open && mode !== null}
         onClose={requestClose}
         size="full"

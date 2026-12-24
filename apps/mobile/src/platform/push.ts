@@ -5,6 +5,7 @@
  * priming screen (push/PushPriming.tsx), never on launch. On the web (dev,
  * Playwright) push is "unsupported" and nothing here runs.
  */
+import { registerPlugin } from "@capacitor/core";
 import { actionFromTap } from "../push/route";
 import { kv } from "./kv";
 import { isNative, platformName } from "./native";
@@ -24,15 +25,28 @@ export interface IncomingPush {
   dataOnly?: boolean;
 }
 
+/** Android (push/KlornPushPlugin.java): false in a build made without google-services.json. */
+const KlornPush = registerPlugin<{ available(): Promise<{ available: boolean }> }>("KlornPush");
+
+/**
+ * Throws where push cannot work: without Firebase, register() closes the app.
+ * The plugin comes back inside an object on purpose: a Capacitor plugin answers
+ * to every method name, `then` included, so a promise that resolves to the
+ * plugin itself waits forever on a call the phone never answers.
+ */
 async function plugin() {
   const { PushNotifications } = await import("@capacitor/push-notifications");
-  return PushNotifications;
+  if (platformName() === "android" && !(await KlornPush.available()).available) {
+    throw new Error("push is not set up in this build");
+  }
+  return { push: PushNotifications };
 }
 
 export async function pushPermission(): Promise<PushPermission> {
   if (!isNative()) return "unsupported";
   try {
-    const { receive } = await (await plugin()).checkPermissions();
+    const { push } = await plugin();
+    const { receive } = await push.checkPermissions();
     if (receive === "granted") return "granted";
     if (receive === "denied") return "denied";
     return "prompt";
@@ -52,7 +66,7 @@ export async function enablePush(
   const platform = platformName();
   if (platform === "web") return "unsupported";
   try {
-    const push = await plugin();
+    const { push } = await plugin();
     let state = (await push.checkPermissions()).receive;
     if (state !== "granted" && prompt) state = (await push.requestPermissions()).receive;
     if (state !== "granted") return state === "denied" ? "denied" : "prompt";
@@ -95,7 +109,7 @@ export function installPushListeners(handlers: {
   let alive = true;
   const removers: Array<() => void> = [];
   void plugin()
-    .then(async (push) => {
+    .then(async ({ push }) => {
       const action = await push.addListener("pushNotificationActionPerformed", (event) => {
         const n = event.notification;
         const data = (n.data ?? {}) as Record<string, unknown>;

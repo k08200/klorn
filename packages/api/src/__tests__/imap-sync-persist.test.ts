@@ -45,10 +45,15 @@ const judgeEmail = vi.hoisted(() => vi.fn());
 
 vi.mock("../judge/email-firewall.js", () => ({ persistGmailEmail }));
 vi.mock("../judge/poc-judge.js", () => ({ judgeEmail }));
-vi.mock("../db.js", () => ({ prisma: {}, db: {} }));
+vi.mock("../db.js", () => ({
+  // No rows yet: every listed message is new, so its body is downloaded.
+  prisma: { emailMessage: { findMany: async () => [] } },
+  db: {},
+}));
 const captureError = vi.hoisted(() => vi.fn());
 vi.mock("../sentry.js", () => ({ captureError }));
 
+const { imapHeaderFields } = await import("../mail/imap-list-unsubscribe.js");
 const { syncImapInbox } = await import("../mail/imap-sync.js");
 const { IMAP_PROVIDERS } = await import("../mail/imap-providers.js");
 
@@ -249,7 +254,7 @@ describe("syncImapInbox → shared persist path", () => {
 
     expect(imap.fetch).toHaveBeenCalledWith(
       expect.anything(),
-      expect.objectContaining({ headers: ["content-type", "content-transfer-encoding"] }),
+      expect.objectContaining({ headers: imapHeaderFields() }),
       expect.anything(),
     );
     expect(persistGmailEmail).toHaveBeenCalledWith(
