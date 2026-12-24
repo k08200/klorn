@@ -30,9 +30,8 @@ All of them are fixed in open PRs. No physical phone has run the app yet.
 8. **Secret `ANDROID_GOOGLE_SERVICES_JSON_BASE64`** must be set before the first
    Android build, or it has no notifications. Whether it is set could not be
    read from here.
-9. Decide on **Accounts → Device calendar**. The row says "Turn on" but opens
-   "Coming soon". A placeholder is a likely question in store review. Hide it
-   for 1.0.0 (recommended).
+9. **Device calendar row hidden** (`VITE_DEVICE_CALENDAR`, off): it said "Turn
+   on" but opened "Coming soon", a likely question in store review.
 
 ## How this was checked
 
