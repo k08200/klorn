@@ -23,6 +23,8 @@ export type MailReminderResult =
   | { ok: true; created: boolean; reminder: { id: string; remindAt: string } }
   | { ok: false };
 
+/** Bounds mailsWithPendingReminder. */
+const PENDING_MAX = 500;
 const OPEN_PREFIX = "Open: /email/";
 /**
  * The LAST line only — the one the server writes. The id charset is a Klorn
@@ -50,6 +52,17 @@ function mailDescription(from: string, emailId: string): string {
 export function mailReminderEmailId(description: string | null | undefined): string | null {
   if (!description) return null;
   return OPEN_LINE.exec(description)?.[1] ?? null;
+}
+
+/** The user's mails with a reminder still to fire, soonest first. */
+export async function mailsWithPendingReminder(userId: string): Promise<Set<string>> {
+  const rows = await prisma.reminder.findMany({
+    where: { userId, status: "PENDING", description: { contains: OPEN_PREFIX } },
+    orderBy: { remindAt: "asc" },
+    take: PENDING_MAX,
+    select: { description: true },
+  });
+  return new Set(rows.flatMap(({ description }) => mailReminderEmailId(description) ?? []));
 }
 
 export async function setMailReminder(

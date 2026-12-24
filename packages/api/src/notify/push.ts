@@ -28,7 +28,12 @@ import {
   recordChannelSend,
 } from "./channel-delivery-log.js";
 import { isSafePushEndpoint } from "./is-safe-push-endpoint.js";
-import { type MailPushLane, mailPushReplyPath, mailPushWebActions } from "./mail-push-content.js";
+import {
+  type MailPushLane,
+  mailPushCodePath,
+  mailPushReplyPath,
+  mailPushWebActions,
+} from "./mail-push-content.js";
 import { notificationSuppressionReason } from "./notification-policy.js";
 import { evaluateNotificationGate, type NotifCategory } from "./notification-prefs.js";
 import { sendApnsPush } from "./push-apns.js";
@@ -63,6 +68,11 @@ const AGENT_PROPOSAL_PUSH_COOLDOWN_HOURS = 6;
 // project_eve_dogfood_pain).
 const PUSH_RETRY_DELAYS_MS = [3_000, 9_000]; // total ≤12s — bounded so the
 // caller's tick doesn't stall.
+// Per-request ceiling for one web push HTTP request. web-push passes it to the
+// socket; a push service that accepts the connection and never answers would
+// otherwise hold the delivery open. A timeout is a network error (no status),
+// so it takes the normal retry path.
+const WEB_PUSH_TIMEOUT_MS = 10_000;
 
 // Fan-out concurrency: how many of a user's subscriptions we deliver to in
 // parallel. Bounded so a user with many subscriptions during an upstream blip
@@ -249,7 +259,7 @@ export async function sendPushNotification(
   const webPayload = {
     ...channelPayload,
     ...(bellNotificationId ? { bellNotificationId } : {}),
-    ...webMailActionFields(userId, emailId, lane, language),
+    ...webMailActionFields(userId, emailId, lane, language, shown.web?.codeExpiresAt !== undefined),
     ...(shown.web ?? {}),
   };
   // First line of defense: drop housekeeping + noise pushes BEFORE any
@@ -519,7 +529,7 @@ async function deliverToSubscription(
         // agent: re-validates the resolved IP at connect time (SSRF / DNS
         // rebinding) — the hostname-string check alone can't catch a public
         // name that resolves to an internal address.
-        { topic, agent: ssrfSafeHttpsAgent },
+        { topic, agent: ssrfSafeHttpsAgent, timeout: WEB_PUSH_TIMEOUT_MS },
       );
       delivered = true;
       if (attempt > 0) {
@@ -714,6 +724,7 @@ function laterUrl(): string | null {
 interface WebMailActionFields {
   actions?: ReturnType<typeof mailPushWebActions>;
   replyUrl?: string;
+  copyUrl?: string;
   laterUrl?: string;
   laterToken?: string;
 }
@@ -724,23 +735,27 @@ interface WebMailActionFields {
  * service worker refuses anything else). Later posts the push-later token, a
  * capability for exactly this (user, email), to the API. Without a base URL
  * Later cannot be wired, so only Reply is offered. A push without a lane or an
- * email id gets {}: no buttons, exactly as a non-mail push always had.
+ * email id gets {}: no buttons, exactly as a non-mail push always had. A mail
+ * with a live sign-in code offers Copy code instead of Reply; the payload names
+ * the page that reads the code, never the code.
  */
 function webMailActionFields(
   userId: string,
   emailId: string | undefined,
   lane: MailPushLane | undefined,
   language: string | undefined,
+  hasCode: boolean,
 ): WebMailActionFields {
   if (!emailId || !lane) return {};
   const url = laterUrl();
-  const actions = mailPushWebActions(lane, language ?? "en").filter(
+  const actions = mailPushWebActions(lane, language ?? "en", hasCode).filter(
     (a) => a.action !== "later" || url !== null,
   );
   if (actions.length === 0) return {};
   return {
     actions,
     ...(actions.some((a) => a.action === "reply") ? { replyUrl: mailPushReplyPath(emailId) } : {}),
+    ...(hasCode ? { copyUrl: mailPushCodePath(emailId) } : {}),
     ...(url ? { laterUrl: url, laterToken: mintPushLaterToken(userId, emailId) } : {}),
   };
 }

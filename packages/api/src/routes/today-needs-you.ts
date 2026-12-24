@@ -44,7 +44,7 @@ import { isRetiredAgentMailTool } from "../agentcore/retired-agent-mail-tools.js
 import { isUndoProposal } from "../agentcore/undo-proposal.js";
 import { getUserId, requireAuth } from "../auth.js";
 import { requireAppAccess } from "../billing/entitlement-guard.js";
-import { SHELL_V3_FLAGS, shellV3Live } from "../config.js";
+import { peopleHomeOpenTo, SHELL_V3_FLAGS, shellV3Live } from "../config.js";
 import { prisma } from "../db.js";
 import {
   type InboxScope,
@@ -53,10 +53,12 @@ import {
   resolveInboxScope,
 } from "../judge/email-lanes.js";
 import { resolveTierReason } from "../judge/tier-reason-strings.js";
+import { endedMailIds } from "../judge/today-ended-mail.js";
 import { todayPushCutoff } from "../judge/today-push-window.js";
 import { listAccountHealth } from "../mail/account-health.js";
 import { customerThreadKey, todayCustomerReplies } from "../mail/today-customer-replies.js";
 import { LANG_QUERY_PROPERTY, readerLanguageFor } from "../notify/request-language.js";
+import { mailsWithPendingReminder } from "../pim/mail-reminder.js";
 import { captureDbFailure } from "../report-db-failure.js";
 import { cohortGate } from "./cohort-gate.js";
 import { darkRouteGate } from "./dark-route-gate.js";
@@ -260,6 +262,14 @@ async function replyDeadlineCandidates(
   labels: Labels,
 ): Promise<RankedCandidate[]> {
   const { replies, undatedQuotes = [] } = await todayCustomerReplies(userId, now);
+  // PEOPLE_HOME shows each mail's sender and lane; nobody else gets, or pays for, either.
+  const people = peopleHomeOpenTo(userId);
+  const lanes = people
+    ? await listLaneInfoByEmail(
+        userId,
+        [...replies, ...undatedQuotes].map(({ emailId }) => emailId),
+      )
+    : null;
   const dated = replies
     .filter(({ linkedInboxAccountId = null }) => inScope(scope, linkedInboxAccountId))
     .map((reply) => ({
@@ -275,6 +285,7 @@ async function replyDeadlineCandidates(
           primaryAction: "reply",
           href: `/email/${encodeURIComponent(reply.emailId)}`,
           at: reply.dueAt,
+          ...(people ? { from: reply.from, tier: lanes?.get(reply.emailId)?.tier } : {}),
           overdue: reply.overdue,
         },
         labels,
@@ -295,6 +306,7 @@ async function replyDeadlineCandidates(
           primaryAction: "setDeadline",
           href: `/email/${encodeURIComponent(quote.emailId)}`,
           at: null,
+          ...(people ? { from: quote.from, tier: lanes?.get(quote.emailId)?.tier } : {}),
         },
         labels,
       ),
@@ -315,16 +327,20 @@ async function laneCandidates(
   labels: Labels,
   language: string,
 ): Promise<RankedCandidate[]> {
+  const since = todayPushCutoff(now);
   const { ids } = await pageEmailIdsInLane({
     userId,
     lane,
     scope,
     hideHandled: true,
-    receivedSince: todayPushCutoff(now),
+    receivedSince: since,
+    // Only PUSH can hold a sign-in code or a promotion.
+    leaveOut: lane === "PUSH" ? await endedMailIds(userId, since, now) : undefined,
     skip: 0,
     take: NEEDS_YOU_LANE_SCAN,
   });
   if (ids.length === 0) return [];
+  const people = peopleHomeOpenTo(userId);
   const [rows, laneInfo] = await Promise.all([
     prisma.emailMessage.findMany({
       where: { userId, id: { in: ids } },
@@ -334,6 +350,7 @@ async function laneCandidates(
         from: true,
         isRead: true,
         needsReply: true,
+        repliedAt: people,
         receivedAt: true,
         threadId: true,
         linkedInboxAccountId: true,
@@ -344,7 +361,10 @@ async function laneCandidates(
   const kind: NeedsYouKind = lane === "PUSH" ? "pushMail" : "meeting";
   const fallbackWhy =
     lane === "PUSH" ? "Klorn put this in PUSH: it needs you now." : "A meeting request.";
+  // PEOPLE_HOME: a mail the user answered leaves the list. The sync-time
+  // `needsReply` never clears on a reply, so without this it stayed.
   return rows
+    .filter(({ repliedAt }) => !(people && repliedAt))
     .filter(({ isRead, needsReply }) => !isRead || needsReply)
     .map((row) => {
       const action: NeedsYouAction =
@@ -362,6 +382,7 @@ async function laneCandidates(
             primaryAction: action,
             href: `/email/${encodeURIComponent(row.id)}`,
             at: row.receivedAt.toISOString(),
+            ...(people ? { from: row.from, tier: lane } : {}),
           },
           labels,
         ),
@@ -507,6 +528,25 @@ async function settle(
   }
 }
 
+/**
+ * PEOPLE_HOME: mail the user put off with "Remind me later" waits for its
+ * reminder. A failed read hides nothing.
+ */
+async function putOffMails(userId: string): Promise<ReadonlySet<string>> {
+  if (!peopleHomeOpenTo(userId)) return new Set();
+  try {
+    return await mailsWithPendingReminder(userId);
+  } catch (err) {
+    captureDbFailure("[NEEDS-YOU] reminders failed", err, {
+      tags: { scope: "today.needsYou.reminders" },
+      extra: { userId },
+    });
+    return new Set();
+  }
+}
+
+const MAIL_GROUPS: ReadonlySet<string> = new Set(["replyDeadline", "pushMail", "meeting"]);
+
 /** The whole answer for one user. Exported for tests and future readers (bell, Dock). */
 export async function buildNeedsYou(
   userId: string,
@@ -527,7 +567,8 @@ export async function buildNeedsYou(
     incomplete.add("account");
   }
   const labels = labelsOf(accounts, await customLabels);
-  const groups = await Promise.all([
+  const [putOff, ...groups] = await Promise.all([
+    putOffMails(userId),
     settle("replyDeadline", userId, incomplete, () =>
       replyDeadlineCandidates(userId, now, scope, labels),
     ),
@@ -539,7 +580,10 @@ export async function buildNeedsYou(
     ),
     settle("approval", userId, incomplete, () => approvalCandidates(userId, now, scope, labels)),
   ]);
-  const items = rankNeedsYou([...groups.flat(), ...accountCandidates(accounts, scope, labels)]);
+  const candidates = groups
+    .flat()
+    .filter(({ item }) => !(MAIL_GROUPS.has(item.kind) && putOff.has(item.sourceId)));
+  const items = rankNeedsYou([...candidates, ...accountCandidates(accounts, scope, labels)]);
   const order: NeedsYouKind[] = ["replyDeadline", "pushMail", "meeting", "approval", "account"];
   return {
     items,

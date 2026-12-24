@@ -17,6 +17,7 @@ import { prisma } from "../db.js";
 import { engagementKindOf } from "../learning/sender-policy.js";
 import { getUserLlmCredentials } from "../llm/llm-credentials.js";
 import { captureLlmFailure, logLlmFailure } from "../llm/report-llm-failure.js";
+import { promotionTidyOn } from "../mail/auto-tidy-settings.js";
 import { extractEmailAddress } from "../mail/email-address.js";
 import {
   analyzePendingEmailAttachments,
@@ -42,7 +43,7 @@ import type { ProviderCredentials } from "../providers/index.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { resolveUserEmail } from "../resolve-user-email.js";
 import { upsertAttentionForEmailJudgement } from "./attention-mirror.js";
-import { deliverFirewallPush, pushForFirewallEmail } from "./firewall-push.js";
+import { deliverFirewallPush, pushForCodeEmail, pushForFirewallEmail } from "./firewall-push.js";
 import { buildJudgeContext } from "./judge-context.js";
 import { recordJudgeSource } from "./judge-health.js";
 import { isClearMarketing } from "./keyword-policy.js";
@@ -315,13 +316,12 @@ export async function persistGmailEmail(
       ...(email.hasListHeader === undefined ? {} : { hasListHeader: email.hasListHeader }),
     },
   });
-  // Gmail code alerts are time-bound. Wake the Mac after the row commits;
+  // Code alerts are time-bound. Wake the Mac after the row commits;
   // neither the code nor any mail text travels in the wake frame.
   if (
     !options.restoreEmailId &&
     !email.isRead &&
     email.labels.includes("INBOX") &&
-    !email.gmailId.includes(":") &&
     isVerificationSubject(email.subject)
   ) {
     notifyConversationsUpdated(userId);
@@ -494,6 +494,8 @@ async function markPromotionalEmailRead(
   },
 ): Promise<void> {
   try {
+    // With auto-delete on, "read" must mean the user read it: that is what keeps a mail.
+    if (await promotionTidyOn(userId)) return;
     const actions = await mailActionsFor(userId, email.linkedInboxAccountId);
     const result = await actions.markAsRead(userId, email.gmailId, email.linkedInboxAccountId);
     // An unsupported provider (IMAP read surface doesn't exist yet) lands in
@@ -873,10 +875,12 @@ async function ringForFirewallEmail(
   try {
     if (push === null) {
       if (tier === "PUSH" || tier === "MEETING") await pushForFirewallEmail(userId, email, false);
+      else await pushForCodeEmail(userId, email, tier, false);
       return;
     }
     if (push.kind === "deliver") await deliverFirewallPush(userId, email, push.notification);
     else if (push.kind === "meeting") await pushForFirewallEmail(userId, email, true);
+    else await pushForCodeEmail(userId, email, tier, true);
   } catch (err) {
     captureDbFailure("[FIREWALL] push failed", err, {
       tags: { scope: "firewall-push" },

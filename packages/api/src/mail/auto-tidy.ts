@@ -1,46 +1,48 @@
 /**
- * Auto-tidy, shadow only (docs/superpowers/plans/2026-12-24-mail-auto-tidy.md,
- * T1). For each user it reaches, the sweep finds promotions that arrived 1 to 24
- * hours ago, runs the pure rule (auto-tidy-rule.ts) and records what it would
- * have done in MailTidyShadow. It moves nothing, calls no provider and no model.
+ * Auto-tidy for promotions (docs/superpowers/plans/2026-12-24-mail-auto-tidy.md).
+ * For each user who turned it on, the sweep looks at mail that arrived 1 to 24
+ * hours ago, and after the switch went on. The pure rule (auto-tidy-rule.ts)
+ * picks the promotions; what the sender is about (auto-tidy-topic.ts) and what
+ * the user answered decide the rest:
  *
- * Older mail is never looked at: a backlog is only ever cleaned up through a
- * plan the user confirms. At most DAILY_MOVE_CAP would-be moves are recorded per
- * user and UTC day, the cap the real moves will have.
+ *   - "keep" for the sender: stays;
+ *   - "delete" for the sender: mail that arrived after the answer goes to Trash;
+ *   - no answer: goes only for a clear topic (sales, a service's own news,
+ *     community news) of a sender whose mail the user does not open. Any other
+ *     sender is asked about once and its mail stays until the user answers.
  *
- * With MAIL_AUTO_TIDY_ENABLED off this makes no query at all.
+ * Older mail is never looked at. With MAIL_AUTO_TIDY_ENABLED off this makes no
+ * query at all.
  */
 
-import type { Prisma } from "@prisma/client";
-import { listActiveReplyGrants } from "../agentcore/autonomy-grants.js";
+import type { MailTidySender, Prisma } from "@prisma/client";
 import { mailAutoTidyReach } from "../config.js";
 import { prisma } from "../db.js";
 import { escapeLikePattern } from "../db-like.js";
-import type { Tier } from "../judge/tiers.js";
-import { parseStoredFacts } from "../judge/v3/facts-store.js";
-import { SENT_EVIDENCE_WHERE } from "../judge/v3/relationship-loader.js";
-import { type LearnedRule, matchLearnedRules } from "../learning/learned-rules.js";
-import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
-import {
-  decidePromotionTidy,
-  type TidyContext,
-  type TidyDecision,
-  type TidyOutcome,
-} from "./auto-tidy-rule.js";
-import { extractEmailAddress } from "./email-address.js";
-import { pinnedTierFromRules } from "./pin-match.js";
+import { captureLlmFailure, logLlmFailure } from "../llm/report-llm-failure.js";
+import { contextReader } from "./auto-tidy-context.js";
+import { DAY_MS, moveToTrash, notInLedger, reportTidyFailure, roomLeft } from "./auto-tidy-move.js";
+import { decidePromotionTidy, type TidyContext, type TidyDecision } from "./auto-tidy-rule.js";
+import { usersTidying } from "./auto-tidy-settings.js";
+import { isClearTopic, sortSender } from "./auto-tidy-topic.js";
+import { displayNameOf, extractEmailAddress } from "./email-address.js";
 
 export const TIDY_DELAY_MS = 60 * 60 * 1000;
-export const TIDY_WINDOW_MS = 24 * 60 * 60 * 1000;
-export const DAILY_MOVE_CAP = 200;
 export const TIDY_SWEEP_INTERVAL_MS = 10 * 60 * 1000;
 const CONTEXT_CHUNK = 200;
-const USERS_PER_SWEEP = 200;
-const OVERRIDES_READ = 1000;
-const RULE = "promotion";
+/** New senders sorted per user and sweep; the rest wait for the next one. */
+const SORTS_PER_SWEEP = 10;
+const SUBJECTS_PER_SORT = 5;
+/** A sender whose sorting failed is not tried again for this long. */
+const SORT_RETRY_MS = 6 * 60 * 60 * 1000;
+const FAILED_SORTS_HELD = 5000;
+/** This many of a sender's mails opened by the user since the switch: ask, even for a clear topic. */
+export const READS_THAT_ASK = 2;
 
 const CANDIDATE_SELECT = {
   id: true,
+  gmailId: true,
+  receivedAt: true,
   from: true,
   subject: true,
   labels: true,
@@ -56,29 +58,19 @@ const CANDIDATE_SELECT = {
 
 type Candidate = Prisma.EmailMessageGetPayload<{ select: typeof CANDIDATE_SELECT }>;
 
-async function reachedUserIds(): Promise<string[]> {
-  const reach = mailAutoTidyReach();
-  if (reach.kind === "none") return [];
-  if (reach.kind === "only") return reach.userIds;
-  const rows = await prisma.automationConfig.findMany({
-    where: { autoTidyPromotions: true },
-    select: { userId: true },
-    orderBy: { userId: "asc" },
-    take: USERS_PER_SWEEP,
-  });
-  return rows.map((row) => row.userId);
-}
-
-/** SILENT mail with bulk evidence in the window that has no shadow row yet. */
-async function candidatesFor(userId: string, now: Date): Promise<Candidate[]> {
+/** SILENT mail with bulk evidence in the window that no clean-up has touched. */
+async function candidatesFor(userId: string, since: Date, now: Date): Promise<Candidate[]> {
   const settledBefore = new Date(now.getTime() - TIDY_DELAY_MS);
+  const dayAgo = new Date(now.getTime() - DAY_MS);
   const rows = await prisma.emailMessage.findMany({
     where: {
       userId,
-      receivedAt: { gte: new Date(now.getTime() - TIDY_WINDOW_MS), lte: settledBefore },
+      receivedAt: { gte: since > dayAgo ? since : dayAgo, lte: settledBefore },
       // A mail synced late has not been in Klorn for the hour yet.
       createdAt: { lte: settledBefore },
       isStarred: false,
+      // Read by the user, not by Klorn's own mark: it stays anyway.
+      NOT: { isRead: true, autoReadAt: null },
       OR: [
         { labels: { has: "CATEGORY_PROMOTIONS" } },
         { listUnsubscribeUrl: { not: null } },
@@ -92,125 +84,20 @@ async function candidatesFor(userId: string, now: Date): Promise<Candidate[]> {
     orderBy: { receivedAt: "asc" },
   });
   if (rows.length === 0) return [];
-  const ids = rows.map((row) => row.id);
-  const [silent, recorded] = await Promise.all([
-    prisma.attentionItem.findMany({
-      where: { userId, source: "EMAIL", sourceId: { in: ids }, tier: "SILENT" },
-      select: { sourceId: true },
-    }),
-    prisma.mailTidyShadow.findMany({
-      where: { userId, rule: RULE, emailId: { in: ids } },
-      select: { emailId: true },
-    }),
-  ]);
-  const isSilent = new Set(silent.map((row) => row.sourceId));
-  const isRecorded = new Set(recorded.map((row) => row.emailId));
-  return rows.filter((row) => isSilent.has(row.id) && !isRecorded.has(row.id));
-}
-
-/** Addresses whose mail the user moved to a higher lane by hand. */
-async function raisedAddresses(userId: string): Promise<Set<string>> {
-  const overrides = await prisma.attentionItem.findMany({
-    where: { userId, source: "EMAIL", isManualOverride: true, tier: { not: "SILENT" } },
-    select: { sourceId: true },
-    orderBy: { updatedAt: "desc" },
-    take: OVERRIDES_READ,
-  });
-  if (overrides.length === 0) return new Set();
-  const mails = await prisma.emailMessage.findMany({
-    where: { userId, id: { in: overrides.map((row) => row.sourceId) } },
-    select: { from: true },
-  });
-  return new Set(mails.map((mail) => extractEmailAddress(mail.from)));
-}
-
-/** Everything the rule needs for these mails, read in one round. */
-async function contextReader(
-  userId: string,
-  mails: readonly Candidate[],
-  now: Date,
-): Promise<(mail: Candidate) => TidyContext> {
-  const ids = mails.map((mail) => mail.id);
-  const addresses = [...new Set(mails.map((mail) => extractEmailAddress(mail.from)))].filter(
-    Boolean,
-  );
-  const threadIds = [...new Set(mails.flatMap((mail) => (mail.threadId ? [mail.threadId] : [])))];
-  const [pins, learned, raised, sentTo, sentInThreads, grants, files, facts] = await Promise.all([
-    prisma.emailRule.findMany({
-      where: { userId, isActive: true, actionType: "PIN_TIER" },
-      select: { conditions: true, actionValue: true },
-      orderBy: { updatedAt: "desc" },
-    }),
-    prisma.learnedRule.findMany({
-      where: { userId, status: "APPLIED" },
-      select: { pattern: true, value: true, tier: true },
-    }),
-    raisedAddresses(userId),
-    addresses.length === 0
-      ? []
-      : prisma.sentMessage.findMany({
-          where: {
-            userId,
-            AND: [
-              SENT_EVIDENCE_WHERE,
-              {
-                OR: addresses.map((address) => ({
-                  to: { contains: escapeLikePattern(address), mode: "insensitive" as const },
-                })),
-              },
-            ],
-          },
-          select: { to: true },
-        }),
-    threadIds.length === 0
-      ? []
-      : prisma.sentMessage.findMany({
-          where: { userId, threadId: { in: threadIds }, ...SENT_EVIDENCE_WHERE },
-          select: { threadId: true },
-        }),
-    listActiveReplyGrants(userId, now),
-    prisma.emailAttachment.findMany({
-      where: { userId, emailId: { in: ids }, NOT: { mimeType: { startsWith: "image/" } } },
-      select: { emailId: true },
-    }),
-    prisma.attentionFacts.findMany({
-      where: { userId, source: "EMAIL", sourceId: { in: ids } },
-      select: {
-        sourceId: true,
-        factsVersion: true,
-        factsSource: true,
-        facts: true,
-        certainFields: true,
-        signals: true,
-        relationship: true,
-      },
-    }),
-  ]);
-  // A match inside a longer address counts too: that only keeps more mail.
-  const recipients = sentTo.map((row) => row.to.toLowerCase());
-  const repliedThreads = new Set(sentInThreads.map((row) => row.threadId));
-  const granted = new Set(grants.map((grant) => grant.address));
-  const withFile = new Set(files.map((row) => row.emailId));
-  const factsOf = new Map(facts.map((row) => [row.sourceId, parseStoredFacts(row).facts]));
-  const rules = learned as (LearnedRule & { tier: Tier })[];
-
-  return (mail) => {
-    const address = extractEmailAddress(mail.from);
-    const pinned = pinnedTierFromRules(pins, address);
-    const rule = matchLearnedRules({ from: mail.from, subject: mail.subject }, rules);
-    return {
+  const silent = await prisma.attentionItem.findMany({
+    where: {
+      userId,
+      source: "EMAIL",
+      sourceId: { in: rows.map((row) => row.id) },
       tier: "SILENT",
-      raisedSender:
-        raised.has(address) ||
-        (pinned !== null && pinned !== "SILENT") ||
-        (rule !== null && rule.tier !== "SILENT"),
-      wroteToSender: address !== "" && recipients.some((to) => to.includes(address)),
-      repliedInThread: mail.threadId !== null && repliedThreads.has(mail.threadId),
-      hasAutonomyGrant: granted.has(address),
-      hasFileAttachment: withFile.has(mail.id),
-      facts: factsOf.get(mail.id) ?? null,
-    };
-  };
+    },
+    select: { sourceId: true },
+  });
+  const isSilent = new Set(silent.map((row) => row.sourceId));
+  return notInLedger(
+    userId,
+    rows.filter((row) => isSilent.has(row.id)),
+  );
 }
 
 function decide(mail: Candidate, context: TidyContext): TidyDecision {
@@ -226,78 +113,189 @@ function decide(mail: Candidate, context: TidyContext): TidyDecision {
   );
 }
 
-function startOfUtcDay(now: Date): Date {
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+interface Match {
+  mail: Candidate;
+  address: string;
+  outcome: "match" | "not_bulk";
 }
 
-export interface ShadowCounts extends Record<TidyOutcome, number> {
-  /** Would-be moves left for a later day by the cap. */
-  overCap: number;
-}
-
-export async function shadowUser(userId: string, now: Date): Promise<ShadowCounts> {
-  const counts: ShadowCounts = { would_move: 0, no_facts: 0, not_bulk: 0, overCap: 0 };
-  const candidates = await candidatesFor(userId, now);
-  if (candidates.length === 0) return counts;
-  let room =
-    DAILY_MOVE_CAP -
-    (await prisma.mailTidyShadow.count({
-      where: { userId, outcome: "would_move", createdAt: { gte: startOfUtcDay(now) } },
-    }));
-  const rows: Prisma.MailTidyShadowCreateManyInput[] = [];
-  for (let start = 0; start < candidates.length; start += CONTEXT_CHUNK) {
-    const chunk = candidates.slice(start, start + CONTEXT_CHUNK);
+async function matchesOf(userId: string, mails: readonly Candidate[], now: Date): Promise<Match[]> {
+  const matches: Match[] = [];
+  for (let start = 0; start < mails.length; start += CONTEXT_CHUNK) {
+    const chunk = mails.slice(start, start + CONTEXT_CHUNK);
     const contextOf = await contextReader(userId, chunk, now);
     for (const mail of chunk) {
-      const decision = decide(mail, contextOf(mail));
-      if (decision.outcome === "keep") continue;
-      if (decision.outcome === "would_move") {
-        if (room <= 0) {
-          counts.overCap += 1;
-          continue;
-        }
-        room -= 1;
-      }
-      counts[decision.outcome] += 1;
-      rows.push({ userId, emailId: mail.id, rule: RULE, createdAt: now, ...decision });
+      const { outcome } = decide(mail, contextOf(mail));
+      const address = extractEmailAddress(mail.from);
+      if (outcome !== "keep" && address) matches.push({ mail, address, outcome });
     }
   }
-  if (rows.length > 0) {
-    await prisma.mailTidyShadow.createMany({ data: rows, skipDuplicates: true });
+  return matches;
+}
+
+const failedSorts = new Map<string, number>();
+
+function sortFailed(key: string, now: Date): void {
+  if (failedSorts.size >= FAILED_SORTS_HELD) failedSorts.clear();
+  failedSorts.set(key, now.getTime());
+}
+
+async function sortNewSender(
+  userId: string,
+  address: string,
+  mails: readonly Candidate[],
+  now: Date,
+): Promise<MailTidySender | null> {
+  const key = `${userId}:${address}`;
+  if (now.getTime() - (failedSorts.get(key) ?? 0) < SORT_RETRY_MS) return null;
+  try {
+    const topic = await sortSender(userId, {
+      from: mails[0]?.from ?? address,
+      subjects: mails.slice(-SUBJECTS_PER_SORT).map((mail) => mail.subject),
+    });
+    failedSorts.delete(key);
+    const displayName = displayNameOf(mails[0]?.from ?? "")?.slice(0, 200) ?? null;
+    return await prisma.mailTidySender.upsert({
+      where: { userId_address: { userId, address } },
+      create: { userId, address, displayName, topic },
+      update: {},
+    });
+  } catch (err) {
+    // Unsorted: its mail stays. The provider's error can quote mail, so facts only.
+    sortFailed(key, now);
+    logLlmFailure("[AUTO-TIDY] sorting a sender failed", err);
+    captureLlmFailure("[AUTO-TIDY] sorting a sender failed", err, {
+      tags: { scope: "auto-tidy.sort" },
+      extra: { userId },
+    });
+    return null;
   }
-  return counts;
+}
+
+/** The stored row of each sender, sorting the ones seen for the first time. */
+async function sendersFor(
+  userId: string,
+  matches: readonly Match[],
+  now: Date,
+): Promise<Map<string, MailTidySender>> {
+  const addresses = [...new Set(matches.map((match) => match.address))];
+  const rows = await prisma.mailTidySender.findMany({
+    where: { userId, address: { in: addresses } },
+  });
+  const senders = new Map(rows.map((row) => [row.address, row]));
+  // Only a clear match makes a sender worth a question.
+  const unknown = [
+    ...new Set(matches.filter((m) => m.outcome === "match").map((m) => m.address)),
+  ].filter((address) => !senders.has(address));
+  for (const address of unknown.slice(0, SORTS_PER_SWEEP)) {
+    const mails = matches.filter((m) => m.address === address).map((m) => m.mail);
+    const row = await sortNewSender(userId, address, mails, now);
+    if (row) senders.set(address, row);
+  }
+  return senders;
+}
+
+/** Unanswered senders that still write stay past the 180-day sweep (log-retention.ts): one write a day. */
+async function markStillWriting(
+  userId: string,
+  senders: ReadonlyMap<string, MailTidySender>,
+  now: Date,
+): Promise<void> {
+  const dayAgo = new Date(now.getTime() - DAY_MS);
+  const due = [...senders.values()].filter((row) => row.choice === null && row.lastMailAt < dayAgo);
+  if (due.length === 0) return;
+  await prisma.mailTidySender.updateMany({
+    where: { userId, address: { in: due.map((row) => row.address) } },
+    data: { lastMailAt: now },
+  });
+}
+
+/** Unanswered senders of a clear topic whose mail the user opens: from now on, ask. */
+async function markOpened(
+  userId: string,
+  senders: ReadonlyMap<string, MailTidySender>,
+  since: Date,
+): Promise<Set<string>> {
+  const open = [...senders.values()].filter(
+    (row) => row.choice === null && isClearTopic(row.topic) && !row.readByUser,
+  );
+  if (open.length === 0) return new Set();
+  const read = await prisma.emailMessage.findMany({
+    where: {
+      userId,
+      isRead: true,
+      autoReadAt: null,
+      receivedAt: { gte: since },
+      OR: open.map((row) => ({
+        from: { contains: escapeLikePattern(row.address), mode: "insensitive" as const },
+      })),
+    },
+    select: { from: true },
+  });
+  const counts = new Map<string, number>();
+  for (const { from } of read) {
+    const address = extractEmailAddress(from);
+    counts.set(address, (counts.get(address) ?? 0) + 1);
+  }
+  const opened = open
+    .map((row) => row.address)
+    .filter((address) => (counts.get(address) ?? 0) >= READS_THAT_ASK);
+  if (opened.length > 0) {
+    await prisma.mailTidySender.updateMany({
+      where: { userId, address: { in: opened } },
+      data: { readByUser: true },
+    });
+  }
+  return new Set(opened);
+}
+
+function goes(match: Match, sender: MailTidySender | undefined, opened: ReadonlySet<string>) {
+  if (!sender || sender.choice === "KEEP") return false;
+  if (sender.choice === "DELETE") {
+    // The question says "from the next mail on".
+    return sender.choiceAt !== null && match.mail.receivedAt > sender.choiceAt;
+  }
+  return (
+    match.outcome === "match" &&
+    isClearTopic(sender.topic) &&
+    !sender.readByUser &&
+    !opened.has(match.address)
+  );
+}
+
+/** One user's sweep. Returns how many mails went to Trash. */
+export async function tidyPromotions(userId: string, since: Date, now: Date): Promise<number> {
+  const matches = await matchesOf(userId, await candidatesFor(userId, since, now), now);
+  if (matches.length === 0) return 0;
+  const senders = await sendersFor(userId, matches, now);
+  await markStillWriting(userId, senders, now);
+  const opened = await markOpened(userId, senders, since);
+  const targets = matches
+    .filter((match) => goes(match, senders.get(match.address), opened))
+    .slice(0, await roomLeft(userId, now));
+  let moved = 0;
+  for (const { mail } of targets) if (await moveToTrash(userId, mail, "promotion")) moved += 1;
+  return moved;
 }
 
 let sweeping = false;
 
-/** One sweep over every reached user. Never rejects; one user's failure skips only that user. */
-export async function sweepAutoTidyShadow(now = new Date()): Promise<void> {
+/** One sweep over every user who turned it on. Never rejects; one user's failure skips only that user. */
+export async function sweepPromotions(now = new Date()): Promise<void> {
   if (sweeping || mailAutoTidyReach().kind === "none") return;
   sweeping = true;
   try {
-    for (const userId of await reachedUserIds()) {
+    for (const { userId, since } of await usersTidying("promotions")) {
       try {
-        const counts = await shadowUser(userId, now);
-        if (Object.values(counts).some((count) => count > 0)) {
-          console.log(
-            `[AUTO-TIDY] shadow would_move=${counts.would_move} no_facts=${counts.no_facts} not_bulk=${counts.not_bulk} over_cap=${counts.overCap}`,
-          );
-        }
+        const moved = await tidyPromotions(userId, since, now);
+        if (moved > 0) console.log(`[AUTO-TIDY] promotions moved=${moved}`);
       } catch (err) {
-        reportFailure(err, { userId });
+        reportTidyFailure("sweep", err, { userId });
       }
     }
   } catch (err) {
-    reportFailure(err, {});
+    reportTidyFailure("sweep", err, {});
   } finally {
     sweeping = false;
   }
-}
-
-function reportFailure(err: unknown, ids: { userId?: string }): void {
-  logDbFailure("[AUTO-TIDY] shadow sweep failed", err, { ids });
-  captureDbFailure("[AUTO-TIDY] shadow sweep failed", err, {
-    tags: { scope: "auto-tidy.shadow" },
-    extra: ids,
-  });
 }

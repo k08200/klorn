@@ -47,6 +47,14 @@ export interface LedgerTarget extends RunTarget {
   priorTier: string | null;
 }
 
+/** What an AUTOMATION item keeps of a mail whose row is gone. Never a body or snippet. */
+export interface TidiedNote {
+  reason: string;
+  senderAddress: string;
+  senderName: string | null;
+  subject: string;
+}
+
 export interface NewBatch {
   userId: string;
   action: MailAction;
@@ -55,6 +63,8 @@ export interface NewBatch {
   targets: readonly LedgerTarget[];
   /** The caller runs it now: claimed from the start, so a resume never runs it twice. */
   claimToken: string | null;
+  /** Source AUTOMATION only: written on every item of the batch. */
+  tidied?: TidiedNote;
 }
 
 /** Write the batch and its items (all PENDING). Sweeps the user's expired items first. */
@@ -79,6 +89,7 @@ export async function createBatch(input: NewBatch, now = new Date()): Promise<st
             linkedInboxAccountId: target.linkedInboxAccountId,
             provider: target.provider,
             priorTier: target.priorTier,
+            ...input.tidied,
           })),
         },
       },

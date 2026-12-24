@@ -13,7 +13,7 @@ import { isNative } from "../platform/native";
 import { installTextSizeCap } from "../platform/text-size";
 import { PushLayer } from "../push/PushLayer";
 import { RouterProvider, useRouter } from "../router/Router";
-import type { Route } from "../router/routes";
+import { formatRoute, type Route } from "../router/routes";
 import { LinkRelay } from "../screens/accounts/LinkRelay";
 import { CoverScreen } from "../screens/cover/CoverScreen";
 import { WelcomeScreen } from "../screens/login/WelcomeScreen";
@@ -23,6 +23,7 @@ import { StatusNoteHost } from "../ui/StatusNote";
 import { AppBadge } from "./AppBadge";
 import { AppLockGate } from "./AppLock";
 import { QuickActionRelay } from "./QuickActionRelay";
+import { ScreenBoundary } from "./ScreenBoundary";
 import { ShareRelay } from "./ShareRelay";
 import { Shortcuts } from "./Shortcuts";
 import { ThemeProvider } from "./theme";
@@ -74,9 +75,11 @@ function ScreenFor({ route }: { route: Route }) {
 
 function Screen({ route }: { route: Route }) {
   return (
-    <Suspense fallback={<div className="boot" aria-busy="true" />}>
-      <ScreenFor route={route} />
-    </Suspense>
+    <ScreenBoundary resetKey={formatRoute(route)}>
+      <Suspense fallback={<div className="boot" aria-busy="true" />}>
+        <ScreenFor route={route} />
+      </Suspense>
+    </ScreenBoundary>
   );
 }
 

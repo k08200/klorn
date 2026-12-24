@@ -6,6 +6,7 @@
  * writes nothing either.
  */
 import { type FormEvent, useEffect, useState } from "react";
+import { useMe } from "../../api/queries";
 import type { EventDraftWire } from "../../api/wire";
 import { getServices } from "../../app/services";
 import type { MessageKey } from "../../i18n";
@@ -50,6 +51,7 @@ export function NewEventSheet({
   const [quick, setQuick] = useState("");
   const [parsing, setParsing] = useState(false);
   const create = useCreateEvent();
+  const me = useMe();
 
   // A fresh sheet each time it opens.
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset only on open
@@ -96,7 +98,14 @@ export function NewEventSheet({
     const ok = await create.save(result.draft);
     if (ok) {
       notify(
-        t(result.draft.attendees?.length ? "calendar.draft.savedInvited" : "calendar.draft.saved"),
+        t(
+          !result.draft.attendees?.length
+            ? "calendar.draft.saved"
+            : me.data?.googleConnected === false
+              ? // Only Google sends invitations; without it the event is Klorn's own.
+                "calendar.draft.savedNotInvited"
+              : "calendar.draft.savedInvited",
+        ),
       );
       onCreated?.(result.draft);
       onClose();

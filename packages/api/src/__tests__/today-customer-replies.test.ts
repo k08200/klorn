@@ -5,10 +5,17 @@ import {
   QUOTE_SHORT_SEARCH_TERMS,
 } from "../mail/customer-reply-deadline.js";
 import { QUOTE_MESSAGE_FIELDS } from "../mail/gmail-quote-delivery.js";
+import {
+  MAX_QUOTE_BODY_IDS,
+  quoteBodyMatch,
+  resetQuoteBodyScans,
+  SCAN_TIMEOUT_MS,
+} from "../mail/quote-body-scan.js";
 import { listSenderLabels } from "../mail/sender-labels.js";
 
 const mocks = vi.hoisted(() => ({
   findRows: vi.fn(),
+  scanBodies: vi.fn(),
   findRow: vi.fn(),
   saveReplies: vi.fn(),
   gmailThread: vi.fn(),
@@ -25,7 +32,11 @@ vi.mock("../db.js", () => ({
     linkedInboxAccount: { findMany: mocks.linkedInboxes },
     sentMessage: { findMany: mocks.sentMail },
     emailMessage: {
-      findMany: mocks.findRows,
+      // The body scan (quote-body-scan.ts) asks for ids alone; it is its own mock.
+      findMany: async (args: { select?: object }) =>
+        Object.keys(args.select ?? {}).join() === "id"
+          ? ((await mocks.scanBodies(args)) ?? [])
+          : mocks.findRows(args),
       findFirst: mocks.findRow,
       updateMany: mocks.saveReplies,
     },
@@ -1859,6 +1870,50 @@ describe("how far back Today looks", () => {
     expect(page?.[0].where.receivedAt).toEqual({
       gte: new Date(now.getTime() - 90 * 86_400_000),
     });
+  });
+});
+
+describe("the customer mail page query and quote words in the body", () => {
+  beforeEach(() => {
+    resetMailbox();
+    resetQuoteBodyScans();
+  });
+  const quoteClause = () => {
+    const where = mocks.findRows.mock.calls[0]?.[0].where as {
+      AND: Array<{ OR?: Array<{ OR?: unknown[] }> }>;
+    };
+    return where.AND.at(-1)?.OR?.at(-1)?.OR?.[0];
+  };
+
+  it("asks for the mails the body scan found, and reads no body itself", async () => {
+    mailbox([row]);
+    mocks.scanBodies.mockResolvedValueOnce([{ id: "quote-mail" }]);
+    await todayCustomerReplies("user", today);
+    expect(quoteClause()).toEqual({ id: { in: ["quote-mail"] } });
+    expect(JSON.stringify(mocks.findRows.mock.calls[0]?.[0].where)).not.toContain('"body"');
+  });
+
+  it("matches the bodies itself when the scan hangs", async () => {
+    vi.useFakeTimers({ now: today });
+    try {
+      mailbox([row]);
+      mocks.scanBodies.mockReturnValueOnce(new Promise(() => {}));
+      const replies = todayCustomerReplies("user", today);
+      await vi.advanceTimersByTimeAsync(SCAN_TIMEOUT_MS);
+      await replies;
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(quoteClause()).toEqual(quoteBodyMatch);
+  });
+
+  it("matches the bodies itself when the scan found too many to list", async () => {
+    mailbox([row]);
+    mocks.scanBodies.mockResolvedValueOnce(
+      Array.from({ length: MAX_QUOTE_BODY_IDS + 1 }, (_, i) => ({ id: `m${i}` })),
+    );
+    await todayCustomerReplies("user", today);
+    expect(quoteClause()).toEqual(quoteBodyMatch);
   });
 });
 

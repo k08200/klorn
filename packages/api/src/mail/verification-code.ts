@@ -6,6 +6,9 @@ const BEFORE_TERM = String.raw`${DIGITS}\s+(?:is\s+(?:your\s+)?[^\r\n\d]{0,45}|(
 const SINGLE_LINE = new RegExp(String.raw`^\s*${DIGITS}\s*$`, "u");
 const USE_TO_SIGN_IN = new RegExp(String.raw`\buse\s+${DIGITS}\s+to\s+(?:sign|log)\s*in\b`, "giu");
 
+/** How long a code mail is about a live code: it can be copied, then auto-tidy may move it. */
+export const VERIFICATION_CODE_TTL_MS = 10 * 60_000;
+
 export function isVerificationSubject(subject: string): boolean {
   return SUBJECT_TERM.test(subject.slice(0, 512));
 }
@@ -34,4 +37,14 @@ export function parseVerificationCode(
     if (value) codes.add(value);
   }
   return codes.size === 1 ? ([...codes][0] ?? null) : null;
+}
+
+/** When the code this mail carries stops being offered; null when it has no readable, live one. */
+export function verificationCodeExpiry(
+  mail: { subject: string; snippet: string | null; body?: string | null; receivedAt: Date },
+  now: Date,
+): Date | null {
+  const expiresAt = new Date(mail.receivedAt.getTime() + VERIFICATION_CODE_TTL_MS);
+  if (expiresAt <= now) return null;
+  return parseVerificationCode(mail.subject, mail.snippet, mail.body) === null ? null : expiresAt;
 }

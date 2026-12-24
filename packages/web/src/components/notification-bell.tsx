@@ -42,6 +42,8 @@ import { useWebSocket } from "./use-websocket";
 
 type Notification = CenterNotification;
 
+/** A socket that first opens this soon after the page has missed nothing worth a second load. */
+const FIRST_CONNECT_GRACE_MS = 10_000;
 const LATER_KEY: ReminderKey = "later-today";
 const ROW_SELECTOR = "[data-nc-row]";
 
@@ -54,17 +56,22 @@ const ROW_SELECTOR = "[data-nc-row]";
  * (the needs-you list; the badge is `needsYouCount`, the app's one number)
  * and Activity (this center's list, with Mark all read and Clear). The
  * socket, desktop banners and polling below are the same either way.
+ *
+ * `parked`: the bell is hidden but still running (the phone's full-screen
+ * reader), so its panel and dialog close.
  */
 export default function NotificationBell({
   userId,
   touch = false,
   centerV3 = false,
   needsYouCount = null,
+  parked = false,
 }: {
   userId: string;
   touch?: boolean;
   centerV3?: boolean;
   needsYouCount?: number | null;
+  parked?: boolean;
 }) {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [budget, setBudget] = useState<NotificationBudget | null>(null);
@@ -172,6 +179,13 @@ export default function NotificationBell({
     };
   }, [open, rejectTarget, menuOpen]);
 
+  useEffect(() => {
+    if (!parked) return;
+    setMenuOpen(false);
+    setOpen(false);
+    setRejectTarget(null);
+  }, [parked]);
+
   // Bridge service-worker push events into the same refresh bus the WS uses:
   // when a push lands while the socket is down/backgrounded, the SW posts
   // conversations-updated and open pages still refetch their lists.
@@ -233,9 +247,10 @@ export default function NotificationBell({
   // socket was down never reaches this client — it only lands in the DB.
   // Re-pulling here is what makes those notifications appear without a manual
   // refresh. flashOnNew animates the bell when the pull surfaces items we
-  // hadn't recorded yet, so a resume is visibly signalled.
+  // hadn't recorded yet, so a resume is visibly signalled. Resolves to whether
+  // the list loaded.
   const fetchNotifications = useCallback(
-    (opts?: { flashOnNew?: boolean }) => {
+    (opts?: { flashOnNew?: boolean }): Promise<boolean> =>
       apiFetch<NotificationListResponse>("/api/notifications?limit=30")
         .then((d) => {
           const notifs = d.notifications || [];
@@ -258,9 +273,9 @@ export default function NotificationBell({
             triggerFlash();
           }
           initializedRef.current = true;
+          return true;
         })
-        .catch(() => {});
-    },
+        .catch(() => false),
     [triggerFlash, userId],
   );
 
@@ -277,8 +292,9 @@ export default function NotificationBell({
     fetchNotifications({ flashOnNew: true });
   }, [fetchNotifications]);
 
+  const firstLoadRef = useRef<Promise<boolean> | null>(null);
   useEffect(() => {
-    fetchNotifications();
+    firstLoadRef.current = fetchNotifications();
     const interval = setInterval(() => fetchNotifications(), 60_000);
     return () => clearInterval(interval);
   }, [fetchNotifications]);
@@ -303,8 +319,23 @@ export default function NotificationBell({
   // burst at startup; a reconnect that lands seconds after a resume legitimately
   // fetches again, which is what we want (it may surface items that arrived in
   // between).
+  // The first connect right after the page opened is not a gap: the list was
+  // just asked for, and on a slow server the socket opens well after 1s, so the
+  // page loaded the same list twice. Unless that first load failed (or fails
+  // yet): then this is the retry, not the poll a minute later.
+  const openedAtRef = useRef(Date.now());
+  const connectedOnceRef = useRef(false);
   useEffect(() => {
-    if (connected) reconcile();
+    if (!connected) return;
+    const first = !connectedOnceRef.current;
+    connectedOnceRef.current = true;
+    if (first && Date.now() - openedAtRef.current < FIRST_CONNECT_GRACE_MS) {
+      void firstLoadRef.current?.then((loaded) => {
+        if (!loaded) reconcile();
+      });
+      return;
+    }
+    reconcile();
   }, [connected, reconcile]);
 
   const [actionLoading, setActionLoading] = useState(false);

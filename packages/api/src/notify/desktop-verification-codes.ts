@@ -1,26 +1,27 @@
+/**
+ * Copying a sign-in code from a notification, for every mailbox (Gmail, Outlook,
+ * IMAP). Discovery answers opaque ids; the code itself is read only on the user's
+ * copy action, for 10 minutes after the mail arrived, while it is in the inbox.
+ */
+
 import { prisma } from "../db.js";
 import { escapeLikePattern } from "../db-like.js";
-import { parseVerificationCode } from "../mail/verification-code.js";
+import {
+  parseVerificationCode,
+  VERIFICATION_CODE_TTL_MS,
+  verificationCodeExpiry,
+} from "../mail/verification-code.js";
 import { evaluateNotificationGate } from "./notification-prefs.js";
 
-const VALID_MS = 3 * 60_000;
+/** A code is announced only this soon after Klorn first saw the mail. */
+const ANNOUNCE_MS = 3 * 60_000;
 const MAX_SCAN = 30;
 const MAX_ALERTS = 5;
 
-async function gmailMailScope(userId: string, now: Date) {
-  const accounts = await prisma.linkedInboxAccount.findMany({
-    where: { userId, provider: "GOOGLE" },
-    select: { id: true },
-  });
-  const since = new Date(now.getTime() - VALID_MS);
+function liveMail(userId: string, now: Date) {
   return {
     userId,
-    OR: [
-      { linkedInboxAccountId: null },
-      { linkedInboxAccountId: { in: accounts.map(({ id }) => id) } },
-    ],
-    receivedAt: { gt: since, lte: now },
-    createdAt: { gt: since, lte: now },
+    receivedAt: { gt: new Date(now.getTime() - VERIFICATION_CODE_TTL_MS), lte: now },
     labels: { has: "INBOX" },
     NOT: { labels: { hasSome: ["SPAM", "TRASH", "SENT", "DRAFT"] } },
   };
@@ -28,6 +29,7 @@ async function gmailMailScope(userId: string, now: Date) {
 
 const SELECT = {
   id: true,
+  gmailId: true,
   subject: true,
   snippet: true,
   body: true,
@@ -40,10 +42,11 @@ export async function listDesktopVerificationCodes(userId: string, now = new Dat
   if (!gate.allowed) return [];
   const emails = await prisma.emailMessage.findMany({
     where: {
-      ...(await gmailMailScope(userId, now)),
+      ...liveMail(userId, now),
+      createdAt: { gt: new Date(now.getTime() - ANNOUNCE_MS), lte: now },
       isRead: false,
       AND: {
-        OR: ["code", "password", "otp", "인증", "일회용"].map((term) => ({
+        OR: ["code", "password", "passcode", "otp", "인증", "일회용"].map((term) => ({
           subject: { contains: escapeLikePattern(term), mode: "insensitive" as const },
         })),
       },
@@ -53,21 +56,36 @@ export async function listDesktopVerificationCodes(userId: string, now = new Dat
     take: MAX_SCAN,
   });
   return emails
-    .filter(({ subject, snippet, body }) => parseVerificationCode(subject, snippet, body) !== null)
-    .slice(0, MAX_ALERTS)
-    .map(({ id, receivedAt, createdAt }) => ({
-      id,
-      expiresAt: new Date(
-        Math.min(receivedAt.getTime(), createdAt.getTime()) + VALID_MS,
-      ).toISOString(),
-    }));
+    .flatMap((mail) => {
+      const expiresAt = verificationCodeExpiry(mail, now);
+      return expiresAt ? [{ id: mail.id, expiresAt: expiresAt.toISOString() }] : [];
+    })
+    .slice(0, MAX_ALERTS);
+}
+
+export interface ReadCode {
+  code: string;
+  expiresAt: string;
+  mail: { id: string; gmailId: string; createdAt: Date };
 }
 
 /** Fetch on the user's explicit copy action; stale, foreign, and unrecognized mail look alike. */
-export async function readDesktopVerificationCode(userId: string, id: string, now = new Date()) {
-  const email = await prisma.emailMessage.findFirst({
-    where: { ...(await gmailMailScope(userId, now)), id },
+export async function readDesktopVerificationCode(
+  userId: string,
+  id: string,
+  now = new Date(),
+): Promise<ReadCode | null> {
+  const mail = await prisma.emailMessage.findFirst({
+    where: { ...liveMail(userId, now), id },
     select: SELECT,
   });
-  return email ? parseVerificationCode(email.subject, email.snippet, email.body) : null;
+  if (!mail) return null;
+  const code = parseVerificationCode(mail.subject, mail.snippet, mail.body);
+  const expiresAt = verificationCodeExpiry(mail, now);
+  if (code === null || expiresAt === null) return null;
+  return {
+    code,
+    expiresAt: expiresAt.toISOString(),
+    mail: { id: mail.id, gmailId: mail.gmailId, createdAt: mail.createdAt },
+  };
 }

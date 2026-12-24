@@ -277,7 +277,7 @@ tab → background the app.
   on; attachments: client-side), open = system browser (Google page, Klorn
   signed download link) or the mail. Upload: `<input type=file>` → Klorn Drive.
 - Accounts: only Outlook is marked beta; the device calendar row
-  explains it is coming and asks for no permission.
+  is hidden until the feature exists (`VITE_DEVICE_CALENDAR=1` shows it).
 
 ### Push payload (what the server sends)
 

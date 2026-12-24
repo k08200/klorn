@@ -119,9 +119,7 @@ describe("ad and sponsorship inquiries stay", () => {
   it.each(INQUIRIES)("sent through a mailing tool: %s", (subject) => {
     const ask = { kind: "reply" as const, object: "ad", due: null, evidence: subject };
     expect(outcome({ subject }, { facts: facts({ asks: [ask] }) })).toBe("keep");
-    expect(outcome({ subject }, { facts: facts({ addressedTo: "me_direct" }) })).not.toBe(
-      "would_move",
-    );
+    expect(outcome({ subject }, { facts: facts({ addressedTo: "me_direct" }) })).not.toBe("match");
   });
 });
 
@@ -129,7 +127,7 @@ describe("pure promotions go", () => {
   it("covers 20 of them", () => expect(PROMOTIONS).toHaveLength(20));
 
   it.each(PROMOTIONS)("%s", (subject, over) => {
-    expect(outcome({ subject, ...over })).toBe("would_move");
+    expect(outcome({ subject, ...over })).toBe("match");
   });
 });
 
@@ -149,14 +147,104 @@ describe("the legal ad marker", () => {
     expect(outcome({ subject, labels: ["INBOX"], hasListHeader: false })).toBe("keep");
   });
 
-  it("is both evidences by itself, and says which it was", () => {
-    const bare = mail({ subject: "(광고) 세일", labels: ["INBOX"], hasListHeader: false });
-    expect(decidePromotionTidy(bare, context())).toEqual({
-      outcome: "would_move",
-      evidence: ["ad_marker"],
-      autoRead: false,
-    });
+  it("is both evidences by itself, even when the facts read it as written to the user", () => {
+    const bare = { subject: "(광고) 세일", labels: ["INBOX"], hasListHeader: false };
+    expect(outcome(bare, { facts: facts({ addressedTo: "me_direct" }) })).toBe("match");
   });
+});
+
+describe("a record that came as a promotion stays", () => {
+  it.each([
+    "송금 1건 완료",
+    "결제 완료 안내",
+    "주문 확인: 겨울 코트",
+    "배송 출발 안내",
+    "예약 확인 메일입니다",
+    "무료체험 확정됨",
+    "Your receipt from Shop",
+    "Your refund is on its way",
+    "Payment received",
+    "Your order has shipped",
+    "Order confirmation",
+    "Out for delivery today",
+    "Your booking in January",
+    "Here's your one-year warranty",
+    "Your subscription was cancelled",
+    "Please verify your account",
+    "Your Acme Personal account is almost ready",
+    "Welcome to Acme",
+    "Mina, welcome! Here is how to start",
+    "Acme에 오신 것을 환영합니다",
+    "회원가입을 축하드립니다",
+    "Your test results are ready",
+    "Your appointment on Friday",
+    "건강검진 결과 안내",
+  ])("%s", (subject) => expect(kept({ subject })).toBe("record_subject"));
+
+  it.each([
+    "Take $10 off your next order",
+    "Pay less this week",
+    "Free delivery all weekend",
+    "Welcome back: 20% off for you",
+  ])("but a sale that only mentions one goes: %s", (subject) =>
+    expect(outcome({ subject })).toBe("match"));
+});
+
+describe("what a service must tell its users stays, even under the ad label", () => {
+  const NOTICES = [
+    "요금제 가격 인상 안내",
+    "구독이 곧 만료됩니다",
+    "멤버십 갱신 예정 안내",
+    "무료체험이 내일 종료됩니다",
+    "이용약관 개정 안내",
+    "개인정보 처리방침 변경",
+    "회원 탈퇴 처리 안내",
+    "휴면 계정 전환 예정",
+    "계정이 일시 정지되었습니다",
+    "서비스 종료 안내",
+    "비밀번호 변경 안내",
+    "개인정보 유출 관련 공지",
+    "보안 점검 안내",
+    "12월 청구 금액",
+    "정기 결제 예정",
+    "We're changing our prices",
+    "Changes to your plan",
+    "Your subscription price is increasing",
+    "An update to our pricing",
+    "Your subscription renews on Friday",
+    "Your trial ends tomorrow",
+    "Your plan expires in 3 days",
+    "Invoice 1042",
+    "Payment due December 30",
+    "We've updated our Terms of Service",
+    "Updates to our privacy policy",
+    "Policy update",
+    "Your account will be closed",
+    "We suspended your account",
+    "We are discontinuing Photos",
+    "Reset your password",
+    "Notice of a data breach",
+    "Security alert for your account",
+    "Suspicious activity",
+    "New sign-in from Chrome",
+  ];
+  it.each(NOTICES)("%s", (subject) => {
+    expect(kept({ subject })).toBe("service_notice");
+    expect(kept({ subject: `(광고) ${subject}` })).toBe("service_notice");
+    expect(kept({ subject: `[광고] ${subject}` })).toBe("service_notice");
+  });
+
+  it.each([
+    "(광고) 겨울 세일 오늘 종료",
+    "가격 인하! 최대 70%",
+    "신상품 입고 소식",
+    "우리 동네 모임 소식",
+    "New: dark mode is here",
+    "Your coupon expires tonight",
+    "Prices so low they won't last",
+    "Plan your winter trip",
+    "Save big on home security cameras",
+  ])("but this is no notice: %s", (subject) => expect(outcome({ subject })).toBe("match"));
 });
 
 describe("what keeps a mail", () => {
@@ -200,18 +288,12 @@ describe("what keeps a mail", () => {
     expect(kept(m, c)).toBe(reason);
   });
 
-  it("a read by Klorn's own mark does not protect, and is reported", () => {
-    const marked = mail({ isRead: true, autoReadAt: new Date(0) });
-    expect(decidePromotionTidy(marked, context())).toMatchObject({
-      outcome: "would_move",
-      autoRead: true,
-    });
+  it("a read by Klorn's own mark does not protect", () => {
+    expect(outcome({ isRead: true, autoReadAt: new Date(0) })).toBe("match");
   });
 
-  it("reports apart what only the facts checks kept", () => {
-    expect(outcome({}, { facts: null })).toBe("no_facts");
+  it("missing facts keep it; a promotion written to the user is told apart", () => {
+    expect(kept({}, { facts: null })).toBe("no_facts");
     expect(outcome({}, { facts: facts({ addressedTo: "group" }) })).toBe("not_bulk");
-    // Another protection wins over both.
-    expect(outcome({ isStarred: true }, { facts: null })).toBe("keep");
   });
 });

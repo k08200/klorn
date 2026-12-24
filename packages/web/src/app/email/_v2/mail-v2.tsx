@@ -64,6 +64,7 @@ import {
   useEntryLane,
   useRowDensity,
 } from "../../../components/mail/use-mail-v3";
+import { MailTidyNotice } from "../../../components/mail-tidy-notice";
 import { PAGE_SHELL } from "../../../components/page-shell";
 import { useToast } from "../../../components/toast";
 import Button from "../../../components/ui/button";
@@ -76,6 +77,7 @@ import { apiFetch } from "../../../lib/api";
 import { askAssistant } from "../../../lib/assistant-ask";
 import { useAuth } from "../../../lib/auth";
 import { useT } from "../../../lib/i18n";
+import { peopleHomeOn } from "../../../lib/people-home-flag";
 import { joinToastParts, type SenderRef, unsubscribeToast } from "../../../lib/sender-unsubscribe";
 import { captureClientError } from "../../../lib/sentry";
 import { useKeyboardTriage } from "../../../lib/use-hotkeys";
@@ -287,9 +289,11 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
   };
 
   // MAIL_V3 (F2 / MD-1): the first visit in this tab opens on the first lane with mail.
+  const allMail = peopleHomeOn(authUser);
   const setEntryLane = useCallback(
-    (entry: LiveTier) => setView((prev) => ({ ...prev, lane: entry })),
-    [setView],
+    // PEOPLE_HOME calls this screen "All mail", so it opens on all of it.
+    (entry: LiveTier) => setView((prev) => ({ ...prev, lane: allMail ? "ALL" : entry })),
+    [setView, allMail],
   );
   useEntryLane({
     enabled: v3,
@@ -632,6 +636,8 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
           }
         />
 
+        <MailTidyNotice className={pane ? "mx-4" : ""} />
+
         <section aria-label={t("nav.mail")} aria-busy={list.loading}>
           {list.loading ? (
             <MailListLoading />
@@ -663,6 +669,7 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
                   time={time}
                   cursorId={pane?.selectedId ?? cursorId}
                   compact={Boolean(pane)}
+                  everyTag={allMail}
                   pickedIds={pickedIds}
                   v3={
                     v3

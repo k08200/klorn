@@ -8,7 +8,7 @@ import { TODAY_HOME } from "../lib/home";
 import { useT } from "../lib/i18n";
 import { ACCOUNT_ROUTES, AccountSheet, isTabActive, shellTabs, userInitials } from "./bottom-tabs";
 import { NavIcon } from "./nav-icons";
-import NotificationBell from "./notification-bell";
+import SlotBell from "./slot-bell";
 
 /**
  * The navigation rail: 600px up to 840px (rail: … shell-wide:hidden; up to
@@ -48,7 +48,7 @@ export default function NavRail() {
           >
             <img src="/brand/mark.svg?v=matte2" alt="" className="h-8 w-8" />
           </Link>
-          {user && <NotificationBell userId={user.id} />}
+          {user && <SlotBell slot="rail" userId={user.id} />}
         </div>
 
         <nav aria-label={t("bottomTabs.nav")} className="w-full px-1.5 phone-landscape:px-1">

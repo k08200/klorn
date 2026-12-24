@@ -110,6 +110,23 @@ describe("web push payload of a lane-tagged mail push", () => {
     for (const key of ["emailId", "lane", "language"]) expect(body).not.toHaveProperty(key);
   });
 
+  it("a mail with a live code carries Copy code + Later and the code page, not Reply", async () => {
+    const codeExpiresAt = "2026-12-24T10:10:00.000Z";
+    await sendPushNotification(
+      "user-1",
+      { ...MAIL, lane: "PUSH", language: "ko", presentation: { kind: "push", codeExpiresAt } },
+      "email_urgent",
+    );
+    const body = webBody();
+    expect(body.actions).toEqual([
+      { action: "copy", title: "번호 복사" },
+      { action: "later", title: "나중에" },
+    ]);
+    expect(body.copyUrl).toBe("/code?mail=email-1");
+    expect(body.codeExpiresAt).toBe(codeExpiresAt);
+    expect(body).not.toHaveProperty("replyUrl");
+  });
+
   it("a MEETING mail carries Later only", async () => {
     await sendPushNotification(
       "user-1",

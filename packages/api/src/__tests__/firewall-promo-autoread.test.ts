@@ -16,6 +16,7 @@ const findUnique = vi.hoisted(() => vi.fn(async () => null));
 const create = vi.hoisted(() => vi.fn(async () => ({ id: "e1" })));
 const update = vi.hoisted(() => vi.fn(async () => ({})));
 const updateMany = vi.hoisted(() => vi.fn(async () => ({ count: 1 })));
+const tidyConfig = vi.hoisted(() => vi.fn(async (): Promise<unknown> => null));
 const markAsRead = vi.hoisted(() => vi.fn(async () => ({ success: true })));
 const judgeEmail = vi.hoisted(() => vi.fn());
 const upsert = vi.hoisted(() => vi.fn(async () => {}));
@@ -23,7 +24,10 @@ const scheduleAgent = vi.hoisted(() => vi.fn());
 const captureError = vi.hoisted(() => vi.fn());
 
 vi.mock("../db.js", () => {
-  const prisma = { emailMessage: { findUnique, create, update, updateMany } };
+  const prisma = {
+    emailMessage: { findUnique, create, update, updateMany },
+    automationConfig: { findUnique: tidyConfig },
+  };
   return { prisma, db: prisma };
 });
 vi.mock("../mail/gmail.js", () => ({ markAsRead }));
@@ -163,7 +167,10 @@ describe("the auto-read stamp auto-tidy needs", () => {
   const promo = (over: Partial<Record<string, unknown>> = {}) =>
     rawEmail({ labels: ["CATEGORY_PROMOTIONS"], ...over });
 
-  beforeEach(() => updateMany.mockClear());
+  beforeEach(() => {
+    updateMany.mockClear();
+    tidyConfig.mockReset().mockResolvedValue(null);
+  });
   afterEach(() => vi.unstubAllEnvs());
 
   it("stamps the mail Klorn itself marked read, while auto-tidy is open to the user", async () => {
@@ -174,6 +181,22 @@ describe("the auto-read stamp auto-tidy needs", () => {
       where: { id: "e1", userId: "u1" },
       data: { autoReadAt: expect.any(Date) },
     });
+  });
+
+  it("marks nothing read for a user with auto-delete on: a read must be theirs", async () => {
+    vi.stubEnv("MAIL_AUTO_TIDY_ENABLED", "true");
+    tidyConfig.mockResolvedValue({ autoTidyPromotions: true });
+    await persistGmailEmail("u1", promo());
+    await vi.waitFor(() =>
+      expect(tidyConfig).toHaveBeenCalledWith(
+        expect.objectContaining({
+          select: expect.objectContaining({ autoTidyPromotions: true }),
+        }),
+      ),
+    );
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(markAsRead).not.toHaveBeenCalled();
+    expect(updateMany).not.toHaveBeenCalled();
   });
 
   it.each([

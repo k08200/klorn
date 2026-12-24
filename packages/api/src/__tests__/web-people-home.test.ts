@@ -1,0 +1,175 @@
+/**
+ * The People home's model (packages/web/src/lib/people-home.ts): the web package
+ * has no unit runner, so its pure half is pinned here.
+ */
+import type { NeedsYouItem, WaitingOnItemWire } from "@klorn/contract";
+import { describe, expect, it } from "vitest";
+import {
+  changeStep,
+  faceLetters,
+  headline,
+  letterParagraphs,
+  mailbox,
+  mailLanguage,
+  markRuns,
+  nextWaiting,
+  otherNeeds,
+  peopleAwaited,
+  peopleHomeOn,
+  peopleWaiting,
+  recipients,
+  replySubject,
+  selectedPerson,
+  whenWords,
+  withHeld,
+} from "../../../web/src/lib/people-home.js";
+
+const clock = { now: new Date("2026-12-23T03:00:00Z"), timeZone: "Asia/Seoul" }; // 12:00
+const item = (over: Partial<NeedsYouItem>): NeedsYouItem =>
+  ({
+    id: over.sourceId ?? "x",
+    kind: "pushMail",
+    sourceId: "x",
+    title: "T",
+    why: "W",
+    from: "A <a@x.com>",
+    at: "2026-12-23T00:00:00Z",
+    inboxAccountId: null,
+    inboxLabel: null,
+    overdue: false,
+    ...over,
+  }) as NeedsYouItem;
+
+describe("people", () => {
+  it("is on only on top of SHELL_V3", () => {
+    expect(peopleHomeOn({ peopleHome: true, shellV3: true, unifiedHome: true })).toBe(true);
+    expect(peopleHomeOn({ peopleHome: true, shellV3: false, unifiedHome: true })).toBe(false);
+    expect(peopleHomeOn({ shellV3: true, unifiedHome: true })).toBe(false);
+    expect(peopleHomeOn(null)).toBe(false);
+  });
+  it("reads a mailbox header", () => {
+    expect(mailbox('"Kim, Ha" <Ha@X.com>')).toEqual({ name: "Kim, Ha", address: "ha@x.com" });
+    expect(mailbox("a@x.com")).toEqual({ name: "a@x.com", address: "a@x.com" });
+  });
+  it("one face per person; today's deadline first, the rest in the server's order", () => {
+    const people = peopleWaiting(
+      [
+        item({ sourceId: "1" }),
+        item({ sourceId: "2", from: "B <b@x.com>" }),
+        item({ sourceId: "3", from: "a@X.com" }),
+        item({ sourceId: "4", from: "C <c@x.com>" }),
+        item({ sourceId: "5", kind: "approval", from: undefined }),
+      ],
+      [{ emailId: "4", dueAt: "2026-12-23T09:00:00Z", dueBucket: "today" }],
+      clock,
+    );
+    expect(people.map((p) => p.name)).toEqual(["C", "A", "B"]);
+    expect(people[1].mails.map((m) => m.emailId)).toEqual(["1", "3"]);
+    expect(selectedPerson(people, "me:b@x.com")?.name).toBe("B");
+    expect(selectedPerson(people, "gone")?.name).toBe("C");
+    expect(nextWaiting(people, "me:b@x.com")?.name).toBe("C");
+    expect(nextWaiting(people.slice(0, 1), "me:c@x.com")).toBeNull();
+  });
+  it("counts what is not a person", () => {
+    expect(otherNeeds([item({ kind: "approval" }), item({ kind: "account" }), item({})])).toEqual({
+      approvals: 1,
+      accounts: 1,
+    });
+  });
+  it("puts a group mail on its first recipient, whole", () => {
+    expect(recipients('"Kim, Ha" <ha@x.com>, b@x.com,')).toEqual([
+      '"Kim, Ha" <ha@x.com>',
+      "b@x.com",
+    ]);
+    const [person] = peopleAwaited([
+      { gmailId: "1", to: "a@x.com, Lee <b@x.com>" } as WaitingOnItemWire,
+    ]);
+    expect(person).toMatchObject({ name: "a@x.com", address: "a@x.com" });
+  });
+  it("keeps the mail being answered when the lists drop or reorder it", () => {
+    const [a] = peopleWaiting([item({ sourceId: "1" }), item({ sourceId: "2" })], [], clock);
+    const [now] = peopleWaiting([item({ sourceId: "3" })], [], clock);
+    const held = { person: a, id: "2" };
+    // Gone from the list: only the mail being answered stays.
+    const alone = withHeld(null, held);
+    expect(alone.side === "me" && alone.mails.map((m) => m.emailId)).toEqual(["2"]);
+    expect(withHeld(a, held)).toBe(a);
+    const merged = withHeld(now, held);
+    expect(merged.side === "me" && merged.mails.map((m) => m.emailId)).toEqual(["3", "2"]);
+  });
+  it("reads the language of a mail", () => {
+    expect(mailLanguage("Re: 견적 요청")).toBe("ko");
+    expect(mailLanguage("报价单")).toBe("zh");
+    expect(mailLanguage("お見積り 依頼")).toBe("en");
+    expect(mailLanguage("Quote")).toBe("en");
+  });
+  it("groups the people the user waits for", () => {
+    const sent = (gmailId: string, to: string) => ({ gmailId, to }) as WaitingOnItemWire;
+    const people = peopleAwaited([sent("1", "A <a@x.com>"), sent("2", "a@x.com"), sent("3", "")]);
+    expect(people).toHaveLength(1);
+    expect(people[0].sent).toHaveLength(2);
+  });
+});
+
+describe("words", () => {
+  const when = (over: object) =>
+    whenWords({ dueAt: null, overdue: false, receivedAt: null, ...over }, "en-US", clock);
+  it("reads dates in the user's zone", () => {
+    expect(when({ dueAt: "2026-12-23T09:00:00Z" })).toMatchObject({
+      key: "peopleHome.when.dueToday",
+      urgent: true,
+    });
+    // "by Friday" is stored as the day's last minute: no time was given.
+    expect(when({ dueAt: "2026-12-23T14:59:59Z" })?.key).toBe("peopleHome.when.dueTodayOnly");
+    expect(when({ dueAt: "2026-12-23T16:00:00Z" })?.key).toBe("peopleHome.when.dueTomorrow");
+    expect(when({ dueAt: "2026-12-22T09:00:00Z" })?.key).toBe("peopleHome.when.overdue");
+    expect(when({ receivedAt: "2026-12-22T14:00:00Z" })?.key).toBe("peopleHome.when.yesterday");
+    expect(when({ receivedAt: "nope" })).toBeNull();
+    expect(when({})).toBeNull();
+  });
+  it("never claims nobody waits when it does not know", () => {
+    const base = { loading: false, failed: false, incomplete: false, people: [], others: 0 };
+    expect(headline(base, clock).key).toBe("peopleHome.headline.none");
+    expect(headline({ ...base, incomplete: true }, clock).key).toBe("peopleHome.headline.unknown");
+    expect(headline({ ...base, loading: true }, clock).key).toBe("peopleHome.headline.loading");
+    expect(headline({ ...base, others: 2 }, clock)).toEqual({
+      key: "peopleHome.headline.check",
+      count: "2",
+    });
+    const people = peopleWaiting([item({ sourceId: "1", overdue: true })], [], clock);
+    expect(headline({ ...base, people }, clock).key).toBe("peopleHome.headline.due.one");
+  });
+  it("draws letters for a face", () => {
+    expect(faceLetters("김하늘", true)).toBe("하늘");
+    expect(faceLetters("김하늘", false)).toBe("김");
+    expect(faceLetters("Ari Mills", true)).toBe("AM");
+    expect(faceLetters("no-reply@x.com", true)).toBe("NR");
+    expect(faceLetters("...", true)).toBe("@");
+  });
+  it("prefixes a subject once", () => {
+    expect(replySubject("Hi")).toBe("Re: Hi");
+    expect(replySubject("RE: Hi")).toBe("RE: Hi");
+  });
+});
+
+describe("the mail", () => {
+  it("leaves the quoted thread out and says so", () => {
+    const body = "Hello\n\nSecond\n\nOn Mon, Dec 1, 2026 at 9:00, Kim wrote:\n> old";
+    expect(letterParagraphs(body)).toEqual({ paragraphs: ["Hello", "Second"], cut: true });
+    expect(letterParagraphs("One").cut).toBe(false);
+    expect(letterParagraphs("x".repeat(5_000)).cut).toBe(true);
+  });
+  it("marks quotes across line breaks, and treats them as text", () => {
+    const runs = markRuns("Pay in 45\ndays (net).", ["45 days", "(net)"]);
+    expect(runs.filter((r) => r.marked).map((r) => r.text)).toEqual(["45\ndays", "(net)"]);
+    expect(runs.map((r) => r.text).join("")).toBe("Pay in 45\ndays (net).");
+    expect(markRuns("a", [])).toEqual([{ at: 0, text: "a", marked: false }]);
+  });
+  it("counts a step only between two amounts in one unit", () => {
+    expect(changeStep("30일", "45일")).toEqual({ by: "15일", more: true });
+    expect(changeStep("$1,200", "$900")).toEqual({ by: "$300", more: false });
+    expect(changeStep("3시", "5시")).toBeNull();
+    expect(changeStep("30일", "2달")).toBeNull();
+    expect(changeStep("12/3", "12/5")).toBeNull();
+  });
+});

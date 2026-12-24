@@ -924,18 +924,30 @@ export function senderBlockOpenTo(userId: string): boolean {
   return featureOpenTo(userId, SENDER_BLOCK_FLAGS);
 }
 
+// Ring for every mail with a live sign-in code, not only those the judge calls
+// urgent (judge/firewall-push.ts pushForCodeEmail). OFF by default (repo
+// doctrine), cohort-capable, read per call. Off: a code mail rings exactly when
+// it did before; copying a code from a notification does not depend on it.
+export const CODE_MAIL_RING_FLAG = "CODE_MAIL_RING_ENABLED";
+export function codeMailRingOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, [CODE_MAIL_RING_FLAG]);
+}
+
 // Mail auto-tidy (docs/superpowers/plans/2026-12-24-mail-auto-tidy.md). OFF by
-// default (repo doctrine), cohort-capable. Shadow only for now: the scheduler
-// records which promotions it would move to Trash and moves nothing. `cohort`
-// shadows the users in ROLLOUT_COHORT_USER_IDS; `true` shadows only users whose
-// own autoTidyPromotions switch is on. While off, no step runs and no auto-tidy
-// column is read or stamped. Read per call: a flip needs no redeploy.
+// default (repo doctrine), cohort-capable. It only opens the feature: mail is
+// moved to Trash for users who also turned on their own switch
+// (AutomationConfig.autoTidyPromotions / autoTidyCodes). While off, no step
+// runs, no auto-tidy column is read or stamped and /api/email/tidy is a 404.
+// Read per call: a flip needs no redeploy.
 export const MAIL_AUTO_TIDY_FLAG = "MAIL_AUTO_TIDY_ENABLED";
 export function mailAutoTidyReach(): CohortRestriction {
   return cohortRestriction([MAIL_AUTO_TIDY_FLAG]);
 }
 export function mailAutoTidyOpenTo(userId: string): boolean {
   return featureOpenTo(userId, [MAIL_AUTO_TIDY_FLAG]);
+}
+export function mailAutoTidyLive(): boolean {
+  return mailAutoTidyReach().kind !== "none";
 }
 
 // Unsubscribe for every provider (docs/design/mail-cleanup-actions.md, PR5). OFF
@@ -1075,6 +1087,22 @@ export function shellV3Live(): boolean {
 }
 export function shellV3OpenTo(userId: string): boolean {
   return unifiedHomeEnabled() && featureOpenTo(userId, SHELL_V3_FLAGS);
+}
+
+// People home (founder design v10, 2026-12-23): the web / Windows home built
+// around the people waiting for an answer, on the deep blue frame, with answer
+// choices for the open mail. OFF by default (repo doctrine), and only on top of
+// SHELL_V3, whose needs-you list it draws. `cohort` opens it only to
+// ROLLOUT_COHORT_USER_IDS. While closed the answer-choices and caution routes
+// answer the default 404 and `/me` reports `user.peopleHome: false`. Read per
+// call: a flip needs no redeploy.
+export const PEOPLE_HOME_FLAG = "PEOPLE_HOME";
+export const PEOPLE_HOME_FLAGS = [PEOPLE_HOME_FLAG] as const;
+export function peopleHomeLive(): boolean {
+  return shellV3Live() && flagMode(PEOPLE_HOME_FLAG) !== "off";
+}
+export function peopleHomeOpenTo(userId: string): boolean {
+  return shellV3OpenTo(userId) && featureOpenTo(userId, PEOPLE_HOME_FLAGS);
 }
 
 export function appleLoginEnabled(): boolean {
