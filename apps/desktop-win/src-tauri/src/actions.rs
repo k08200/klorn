@@ -7,6 +7,11 @@
 //!   mail's attention item, Later sets its later-today reminder; both mark the
 //!   notification read. Success is silent; a failure posts one notice whose
 //!   click opens the mail.
+//! - **Copy code** (a toast about a mail with a live sign-in code): the page
+//!   asks for the code (`POST /api/notifications/desktop-verification-codes/:id`)
+//!   and hands it to `copy_code` (clipboard.rs), which clears it after 45 s.
+//!   The code is in no toast, link or log. Once it is gone, or when the copy
+//!   fails, a notice says so and its click opens the mail.
 //! - **Join** (a meeting toast): the page reads `GET /api/calendar/next` and
 //!   opens the join link of the meeting under way or starting within 15
 //!   minutes — a link the server checked (known meeting hosts only). None:
@@ -17,7 +22,8 @@
 //!
 //! None of these can approve anything (founder rule: approvals are never
 //! granted from a notification): the only API calls are Done and Later on
-//! the user's own bell row, and Join opens a link.
+//! the user's own bell row and reading the user's own code, and Join opens a
+//! link.
 //!
 //! Klorn quit when the button was clicked: Windows starts it with the URI.
 //! It stays in the tray (main.rs), and the act waits here (`PendingAction`)
@@ -69,6 +75,7 @@ fn snooze<R: Runtime>(app: &AppHandle<R>, receipt: &str) {
             Some("meeting"),
             None,
             Some(&posted.receipt),
+            false,
             enabled,
             strings::current(),
         );
@@ -134,6 +141,7 @@ pub fn failure_notice(act: ToastAct, ok: bool, s: &Strings) -> Option<(&'static 
     }
     match act {
         ToastAct::Done | ToastAct::Later => Some((s.action_failed_title, s.action_failed_body, true)),
+        ToastAct::Copy => Some((s.copy_failed_title, s.copy_failed_body, true)),
         ToastAct::Join => Some((s.join_failed_title, s.join_failed_body, false)),
         ToastAct::Snooze => None,
     }
@@ -199,6 +207,11 @@ mod tests {
         assert_eq!(
             failure_notice(ToastAct::Later, false, &EN),
             Some(("Couldn't finish that", "Open the mail in Klorn to try again.", true))
+        );
+        assert_eq!(failure_notice(ToastAct::Copy, true, &EN), None);
+        assert_eq!(
+            failure_notice(ToastAct::Copy, false, &EN),
+            Some(("Couldn't copy the code", "Open the mail in Klorn to see it.", true))
         );
         assert!(!failure_notice(ToastAct::Join, false, &EN).unwrap().2);
         assert_eq!(failure_notice(ToastAct::Snooze, false, &EN), None);
