@@ -318,7 +318,7 @@ fn toast(b: &Browser) {
             sleep(1500);
         }
         let Some((x, y)) = button("Enter code", 8000) else {
-            report(&name, false, &format!("no toast button found; tops: {} windows: {}", tops(), windows_seen()));
+            report(&name, false, &format!("no toast button found; shell: {} | tops: {}", shell_parts(), tops()));
             close(w);
             continue;
         };

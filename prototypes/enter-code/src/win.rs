@@ -290,6 +290,7 @@ pub fn type_code(target: isize, code: &str, how: How) -> Typed {
         return Typed::Stopped(0, format!("field not empty: {}", describe(target, &ui)));
     }
     let mut held = String::new();
+    let mut boxes = false;
     let all = code.chars().count();
     for (n, digit) in code.chars().enumerate() {
         let still = focused().map(|f| same(&f, &el)).unwrap_or(false) && foreground() == target;
@@ -311,8 +312,18 @@ pub fn type_code(target: isize, code: &str, how: How) -> Typed {
         }
         // One box per digit: give the page time to move on, then follow it to
         // an empty box.
-        std::thread::sleep(Duration::from_millis(30));
-        if let Some(f) = focused() {
+        // Only the first digit tells whether the page has such boxes, so it gets
+        // a longer look; once it does, every next box is waited for.
+        let mut next = None;
+        let moved = wait(if n == 0 { 250 } else if boxes { 800 } else { 30 }, &mut || {
+            next = focused();
+            next.as_ref().map(|f| !same(f, &el)).unwrap_or(false)
+        });
+        if boxes && !moved {
+            return Typed::Stopped(n + 1, format!("no next box: {}", describe(target, &ui)));
+        }
+        boxes |= moved;
+        if let Some(f) = next {
             if !same(&f, &el) {
                 if text_of(&f).as_deref() != Some("") {
                     return Typed::Stopped(n + 1, format!("next box not empty: {}", describe(target, &ui)));
@@ -475,7 +486,25 @@ pub fn show_toast() -> windows::core::Result<()> {
     let toast = ToastNotification::CreateToastNotification(&doc)?;
     let notifier = ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from("Klorn.Prototype"))?;
     println!("RESULT|INFO|toast setting|{:?}", notifier.Setting());
-    notifier.Show(&toast)
+    toast.Failed(&windows::Foundation::TypedEventHandler::new(
+        |_, e: windows::core::Ref<windows::UI::Notifications::ToastFailedEventArgs>| {
+            println!("RESULT|INFO|toast failed|{:?}", e.as_ref().map(|e| e.ErrorCode()));
+            Ok(())
+        },
+    ))?;
+    toast.Dismissed(&windows::Foundation::TypedEventHandler::new(
+        |_, e: windows::core::Ref<windows::UI::Notifications::ToastDismissedEventArgs>| {
+            println!("RESULT|INFO|toast dismissed|{:?}", e.as_ref().map(|e| e.Reason()));
+            Ok(())
+        },
+    ))?;
+    notifier.Show(&toast)?;
+    std::thread::sleep(Duration::from_millis(500));
+    let kept = ToastNotificationManager::History()?.GetHistoryWithId(&HSTRING::from("Klorn.Prototype"))?.Size()?;
+    println!("RESULT|INFO|toasts in the list|{kept}");
+    // The handlers must outlive this call.
+    std::mem::forget(toast);
+    Ok(())
 }
 
 /// The middle of a button with this name, anywhere on the desktop.
@@ -564,6 +593,30 @@ pub fn tops() -> String {
     list.join(", ")
 }
 
+/// Every named element in the shell's own windows.
+pub fn shell_parts() -> String {
+    let mut list = Vec::new();
+    unsafe {
+        let _ = (|| -> windows::core::Result<()> {
+            let ui: IUIAutomation = CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER)?;
+            let walker = ui.RawViewWalker()?;
+            let mut top = walker.GetFirstChildElement(&ui.GetRootElement()?)?;
+            loop {
+                if top.CurrentClassName()?.to_string().contains("CoreWindow") {
+                    if let Ok(all) = top.FindAll(TreeScope_Subtree, &ui.CreateTrueCondition()?) {
+                        for n in 0..all.Length()?.min(60) {
+                            let el = all.GetElement(n)?;
+                            list.push(format!("{}:{}", el.CurrentClassName()?, el.CurrentName()?));
+                        }
+                    }
+                }
+                top = walker.GetNextSiblingElement(&top)?;
+            }
+        })();
+    }
+    list.join(", ")
+}
+
 /// Every change of the window in front, by class name.
 pub fn watch_foreground(ms: u64) -> std::thread::JoinHandle<String> {
     std::thread::spawn(move || {
@@ -582,6 +635,7 @@ pub fn watch_foreground(ms: u64) -> std::thread::JoinHandle<String> {
     })
 }
 
+#[allow(dead_code)]
 pub fn windows_seen() -> String {
     unsafe extern "system" fn each(hwnd: HWND, l: LPARAM) -> BOOL {
         let list = &mut *(l.0 as *mut Vec<String>);

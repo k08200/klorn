@@ -39,6 +39,14 @@ jobs:
       - name: Try
         shell: powershell
         run: |
+          # The Windows 11 image starts with a "Microsoft account" set-up page in front.
+          Add-Type -Namespace P -Name W -MemberDefinition '[DllImport("user32.dll")] public static extern System.IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(System.IntPtr h, out uint p);'
+          foreach ($n in 1..4) {
+            $id = 0; [void][P.W]::GetWindowThreadProcessId([P.W]::GetForegroundWindow(), [ref]$id)
+            "RESULT|INFO|in front at start|$((Get-Process -Id $id -ErrorAction SilentlyContinue).Name)"
+            Get-Process WWAHost, UserOOBEBroker, CloudExperienceHost* -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+            Start-Sleep 2
+          }
           Get-Service WpnService, 'WpnUserService*' | ForEach-Object { "RESULT|INFO|service|$($_.Name) $($_.Status)" }
           "RESULT|INFO|system|$((Get-CimInstance Win32_OperatingSystem).Caption) user $(whoami) $((Get-Process explorer, ShellExperienceHost -ErrorAction SilentlyContinue).Name -join ' ')"
           .\target\release\enter-code-prototype.exe ${{ matrix.part }} | Tee-Object results.txt
