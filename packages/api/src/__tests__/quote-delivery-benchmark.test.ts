@@ -259,10 +259,27 @@ describe("with every flag unset, the result is main's", () => {
       "a 125k comment and then a retraction",
       `${QUOTED}<!-- ${FILLER} --><p>Wrong quote, sent in error.</p>`,
     ],
+    [
+      "an upper-case class after a long upper-case style attribute",
+      `<div>Thanks, see below.</div><DIV STYLE="COLOR:RED;${"MARGIN:0;".repeat(45)}" CLASS="GMAIL_QUOTE">Attached is our quote.</DIV>`,
+    ],
+    [
+      "a mixed-case class at the end of a 260-character class list",
+      `<div>Thanks, see below.</div><div class="${"abc ".repeat(65)}Gmail_Quote">Attached is our quote.</div>`,
+    ],
   ])("keeps the customer on %s, whatever the flags", (_name, markup) => {
     const message = htmlOnly(markup, [pdf("Quote-1042.pdf")]);
     expect(deliversQuote(message, USER)).toBe(false);
     openFlags(true, true);
+    expect(deliversQuote(message, USER)).toBe(false);
+  });
+
+  it("keeps the customer where main delivers, when the uncut quoted history holds a hedge", () => {
+    // Main cuts at the upper-case class and reads only the first line; the
+    // bounded pattern misses the cut, so the guard answers instead of guessing.
+    const markup = `<div>Please find attached our quote.</div><DIV STYLE="${"MARGIN:0;".repeat(45)}" CLASS="GMAIL_QUOTE">Will you send the quote tomorrow?</DIV>`;
+    const message = htmlOnly(markup, [pdf("quote.pdf")]);
+    expect(mainDeliversQuote(message)).toBe(true);
     expect(deliversQuote(message, USER)).toBe(false);
   });
 

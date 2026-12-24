@@ -179,7 +179,8 @@ const HTML_QUOTE_BOUNDARY =
 /** HTML is several times longer than its text; past this the rest is ignored. */
 const MAX_HTML_CHARS = 120_000;
 
-const GMAIL_QUOTE_CLASSES = ["gmail_quote", "gmail_attr", "gmail_extra"] as const;
+/** Case-insensitive, as the boundary patterns are. */
+const GMAIL_QUOTE_CLASS = /gmail_(?:quote|attr|extra)/i;
 
 /**
  * The text of the message's own body part, quoted history included (HTML is
@@ -198,10 +199,8 @@ function readBody(message: gmail_v1.Schema$Message): { text: string; exact: bool
     const whole = decodeText(html);
     const markup = whole.slice(0, MAX_HTML_CHARS);
     const cut = markup.search(HTML_QUOTE_BOUNDARY);
-    const marked = Math.min(
-      ...GMAIL_QUOTE_CLASSES.map((name) => whole.indexOf(name)).filter((at) => at >= 0),
-    );
-    exact = whole.length <= MAX_HTML_CHARS && (marked === Infinity || (cut >= 0 && cut <= marked));
+    const marked = whole.search(GMAIL_QUOTE_CLASS);
+    exact = whole.length <= MAX_HTML_CHARS && (marked < 0 || (cut >= 0 && cut <= marked));
     text = htmlToPlainText(cut >= 0 ? markup.slice(0, cut) : markup);
   }
   return { text: text.slice(0, MAX_TEXT_CHARS), exact };
