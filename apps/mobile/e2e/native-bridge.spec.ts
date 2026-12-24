@@ -33,12 +33,26 @@ function phone() {
       plugin("Keyboard"),
       plugin("SystemBars", "setStyle"),
       plugin("SplashScreen", "hide"),
+      plugin("BiometricAuthNative", "checkBiometry", "internalAuthenticate"),
+      plugin("KlornClipboard", "copySecret"),
     ],
   };
   const calls: string[] = [];
   w.__nativeCalls = calls;
   const prefs = new Map<string, string>();
   let receive = "prompt";
+  // What a test sets and reads: the lock, and what reached the clipboard.
+  const device = { lock: false, unlocks: false, copied: [] as unknown[] };
+  w.__device = device;
+  const listeners = new Map<string, { callbackId: string; pluginId: string }>();
+  w.__emit = (event: string, data: unknown) => {
+    const to = listeners.get(event);
+    if (!to) return false;
+    const message = { ...to, methodName: "addListener", save: true, success: true, data };
+    const bridge = w.androidBridge as { onmessage(e: { data: string }): void };
+    bridge.onmessage({ data: JSON.stringify(message) });
+    return true;
+  };
   const answers: Record<string, (o: { key: string; value: string }) => unknown> = {
     "Preferences.get": (o) => ({ value: prefs.get(o.key) ?? null }),
     "Preferences.set": (o) => void prefs.set(o.key, o.value),
@@ -52,6 +66,15 @@ function phone() {
       return { receive };
     },
     "LocalNotifications.checkPermissions": () => ({ display: receive }),
+    "BiometricAuthNative.checkBiometry": () => ({
+      isAvailable: device.lock,
+      deviceIsSecure: device.lock,
+      biometryType: 3,
+      biometryTypes: [3],
+      reason: "",
+      code: "",
+    }),
+    "KlornClipboard.copySecret": (o) => void device.copied.push(o),
   };
   w.androidBridge = {
     onmessage: (_: { data: string }) => {},
@@ -59,7 +82,19 @@ function phone() {
       const call = JSON.parse(json);
       const name = `${call.pluginId}.${call.methodName}`;
       calls.push(name);
-      if (call.methodName === "addListener") return;
+      if (call.methodName === "addListener") {
+        const { callbackId, pluginId } = call;
+        listeners.set(call.options.eventName, { callbackId, pluginId });
+        return;
+      }
+      if (name === "BiometricAuthNative.internalAuthenticate" && !device.unlocks) {
+        const { callbackId, pluginId, methodName } = call;
+        const error = { code: "userCancel", message: "canceled" };
+        const no = { callbackId, pluginId, methodName, save: false, success: false, error };
+        const bridge = w.androidBridge as { onmessage(e: { data: string }): void };
+        setTimeout(() => bridge.onmessage({ data: JSON.stringify(no) }), 0);
+        return;
+      }
       const data = answers[name]?.(call.options) ?? {};
       const { callbackId, pluginId, methodName } = call;
       const reply = { callbackId, pluginId, methodName, save: false, success: true, data };
@@ -84,4 +119,111 @@ test("turning notifications on registers the phone for push", async ({ page }) =
   expect(calls).toContain("PushNotifications.requestPermissions");
   expect(calls.filter((c) => c === "LocalNotifications.createChannel")).not.toHaveLength(0);
   expect(errors).toEqual([]);
+});
+
+/** The app on the stand-in phone, notifications already answered. */
+async function onPhone(page: Page, options: { lock?: boolean } = {}) {
+  await page.addInitScript(phone);
+  await page.addInitScript((lock) => {
+    (window as unknown as { __device: { lock: boolean } }).__device.lock = lock;
+  }, options.lock === true);
+  await page.addInitScript({ content: BRIDGE });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/today");
+}
+
+/** What the plugin reports; retried until the app listens. */
+const emit = (page: Page, event: string, data: unknown) =>
+  expect
+    .poll(() =>
+      page.evaluate(
+        ([e, d]) => (window as unknown as { __emit(e: unknown, d: unknown): boolean }).__emit(e, d),
+        [event, data],
+      ),
+    )
+    .toBe(true);
+
+/** The Copy code button of a notification Klorn's native service posted. */
+const tapCopy = (page: Page, emailId: string) =>
+  emit(page, "pushNotificationActionPerformed", {
+    actionId: "tap",
+    notification: {
+      id: "m1",
+      data: { emailId, route: `/mail/${emailId}`, klornAction: "KLORN_COPY_CODE" },
+    },
+  });
+
+const copied = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __device: { copied: unknown[] } }).__device.copied);
+const codeReads = (page: Page) =>
+  page.evaluate(
+    () =>
+      (window as unknown as { __klornHubMock: { codeReads: string[] } }).__klornHubMock.codeReads,
+  );
+
+test("Copy code on a notification puts the mail's code on the clipboard for a minute", async ({
+  page,
+}) => {
+  const logs: string[] = [];
+  page.on("console", (m) => logs.push(m.text()));
+  await onPhone(page);
+  await page.getByRole("button", { name: "나중에" }).click();
+  await tapCopy(page, "email-att-push-1");
+  await expect(page.getByText("인증번호를 복사했어요.")).toBeVisible();
+  expect(await copied(page)).toEqual([{ text: "482913", seconds: 60 }]);
+  expect(await codeReads(page)).toEqual(["email-att-push-1"]);
+  // The code itself is nowhere a person, a log or a link could show it.
+  await expect(page.locator("body")).not.toContainText("482913");
+  expect(page.url()).not.toContain("482913");
+  expect(logs.join("\n")).not.toContain("482913");
+});
+
+test("Copy code for a code that is gone copies nothing and opens the mail", async ({ page }) => {
+  await onPhone(page);
+  await page.getByRole("button", { name: "나중에" }).click();
+  await tapCopy(page, "email-att-meeting-1");
+  await expect(page.getByText("이 인증번호는 이제 복사할 수 없어요.")).toBeVisible();
+  await expect(page).toHaveURL(/\/mail\/email-att-meeting-1/);
+  expect(await copied(page)).toEqual([]);
+});
+
+test("Copy code on a locked app waits for the unlock", async ({ page }) => {
+  await onPhone(page, { lock: true });
+  await expect(page.getByRole("dialog", { name: "Klorn이 잠겨 있어요" })).toBeVisible();
+  await tapCopy(page, "email-att-push-1");
+  await page.waitForTimeout(500);
+  expect(await codeReads(page)).toEqual([]);
+  expect(await copied(page)).toEqual([]);
+  await page.evaluate(() => {
+    (window as unknown as { __device: { unlocks: boolean } }).__device.unlocks = true;
+  });
+  await page.getByRole("button", { name: /^잠금 해제/ }).click();
+  await expect.poll(() => copied(page)).toEqual([{ text: "482913", seconds: 60 }]);
+  expect(await codeReads(page)).toEqual(["email-att-push-1"]);
+});
+
+test("the in-app banner offers Copy code while the code lives", async ({ page }) => {
+  await onPhone(page);
+  await page.getByRole("button", { name: "나중에" }).click();
+  const push = (codeExpiresAt: string) => ({
+    id: "m2",
+    title: "Klorn",
+    body: "인증번호가 도착했어요",
+    data: { emailId: "email-att-push-1", route: "/mail/email-att-push-1", codeExpiresAt },
+  });
+  const button = page.getByRole("button", { name: "번호 복사" });
+  await emit(page, "pushNotificationReceived", push(new Date(Date.now() - 1000).toISOString()));
+  await expect(page.getByText("인증번호가 도착했어요")).toBeVisible();
+  await expect(button).toHaveCount(0);
+
+  await emit(page, "pushNotificationReceived", push(new Date(Date.now() + 300_000).toISOString()));
+  const box = await button.boundingBox();
+  expect(box?.height).toBeGreaterThanOrEqual(44);
+  if (process.env.KLORN_SHOTS_DIR) {
+    await page.screenshot({ path: `${process.env.KLORN_SHOTS_DIR}/copy-code-banner.png` });
+  }
+  await button.click();
+  await expect(page.getByText("인증번호를 복사했어요.")).toBeVisible();
+  await expect(button).toHaveCount(0);
+  expect(await copied(page)).toEqual([{ text: "482913", seconds: 60 }]);
 });

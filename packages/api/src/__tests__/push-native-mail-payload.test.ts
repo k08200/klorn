@@ -104,6 +104,29 @@ describe("APNs body", () => {
     expect(parsed).not.toHaveProperty("attentionItemId");
   });
 
+  it("a live sign-in code takes the Copy code set only on a device that has it", () => {
+    const codeExpiresAt = "2026-12-24T10:10:00.000Z";
+    const payload = {
+      ...BASE,
+      emailId: "email-1",
+      lane: "PUSH" as const,
+      presentation: { kind: "push" as const, codeExpiresAt },
+    };
+    const known = JSON.parse(buildApnsBody(payload, "email_urgent", { codeActions: true }));
+    const older = JSON.parse(buildApnsBody(payload, "email_urgent"));
+    expect(known.aps.category).toBe("KLORN_PUSH_CODE");
+    expect(known.codeExpiresAt).toBe(codeExpiresAt);
+    // An app without that category keeps its buttons: iOS shows none for an unknown one.
+    expect(older.aps.category).toBe("KLORN_PUSH_MAIL");
+    // Nothing else differs, and a mail without a code is the same on both.
+    known.aps.category = older.aps.category;
+    expect(known).toEqual(older);
+    const plain = { ...payload, presentation: { kind: "push" as const } };
+    expect(buildApnsBody(plain, "email_urgent", { codeActions: true })).toBe(
+      buildApnsBody(plain, "email_urgent"),
+    );
+  });
+
   it("the route is path-safe for any id", () => {
     const parsed = JSON.parse(buildApnsBody({ ...BASE, emailId: "a/b?c" }, "email_urgent"));
     expect(parsed.route).toBe("/mail/a%2Fb%3Fc");
