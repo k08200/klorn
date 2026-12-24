@@ -17,6 +17,7 @@ import type { LiveTier } from "@klorn/contract";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../db.js";
 import { inboxSql, lanesSql, resolveInboxScope } from "../judge/email-lanes.js";
+import { standsForStrangers } from "../judge/v3/org-domain-fact.js";
 import { senderEmail } from "../notify/notification-format.js";
 import { MAIL_ACTIONS, type MailAction, type MailActionSource } from "./mail-action-ledger.js";
 import { isPublicMailboxDomain } from "./public-mailbox-domains.js";
@@ -32,6 +33,7 @@ const DAY_MS = 86_400_000;
 export interface MailSelector {
   lanes?: LiveTier[];
   from?: string;
+  /** A company domain: its own addresses and its subdomains' (see domainSql). */
   fromDomain?: string;
   olderThanDays?: number;
   receivedAfter?: string;
@@ -106,11 +108,26 @@ const parseDate = (value: string | undefined): Date | null | undefined => {
   return Number.isNaN(date.getTime()) ? null : date;
 };
 
+/**
+ * Mail from a company's domain. Companies send from subdomains
+ * (no-reply@rs.email.nextdoor.com), so those match too, on a label boundary:
+ * notnextdoor.com does not. `exact` (a sender block, which itself matches by
+ * equality) and a domain shared by strangers (co.kr, vercel.app) match only
+ * themselves.
+ */
+function domainSql(domain: string, exact: boolean): Prisma.Sql {
+  const sender = Prisma.sql`lower(split_part(e."fromAddress", '@', 2))`;
+  if (exact || standsForStrangers(domain)) return Prisma.sql`AND ${sender} = ${domain}`;
+  const suffix = `.${domain}`;
+  return Prisma.sql`AND (${sender} = ${domain} OR right(${sender}, ${suffix.length}::int) = ${suffix})`;
+}
+
 /** The WHERE fragments of a selector, or why it is refused. */
 function selectorSql(
   selector: MailSelector,
   action: MailAction,
   now: Date,
+  exactDomain: boolean,
 ): { sql: Prisma.Sql[] } | { refused: PlanRefusal } {
   if (!isNarrowed(selector)) return { refused: "NOT_NARROWED" };
   const parts: Prisma.Sql[] = [];
@@ -123,7 +140,7 @@ function selectorSql(
   if (selector.fromDomain !== undefined) {
     if (!domain || !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain)) return { refused: "INVALID_SELECTOR" };
     if (isPublicMailboxDomain(domain)) return { refused: "PUBLIC_DOMAIN" };
-    parts.push(Prisma.sql`AND lower(split_part(e."fromAddress", '@', 2)) = ${domain}`);
+    parts.push(domainSql(domain, exactDomain));
   }
   if (selector.olderThanDays !== undefined) {
     parts.push(
@@ -159,16 +176,16 @@ export type ResolvedSelection =
  * The caller's mail the selector names, newest first, at most MAX_PLAN_IDS.
  * More is refused (TOO_MANY), unless `truncate` asks for the newest
  * MAX_PLAN_IDS instead (a sender block's apply-to-existing: running it again
- * reaches the rest).
+ * reaches the rest). `exactDomain` leaves subdomains out, for a domain block.
  */
 export async function resolveSelector(
   userId: string,
   selector: MailSelector,
   action: MailAction,
   now = new Date(),
-  options: { truncate?: boolean } = {},
+  options: { truncate?: boolean; exactDomain?: boolean } = {},
 ): Promise<ResolvedSelection> {
-  const where = selectorSql(selector, action, now);
+  const where = selectorSql(selector, action, now, options.exactDomain === true);
   if ("refused" in where) return { ok: false, refused: where.refused };
   const scope = await resolveInboxScope(userId, selector.account);
   if (scope.kind === "unknown") return { ok: false, refused: "UNKNOWN_ACCOUNT" };

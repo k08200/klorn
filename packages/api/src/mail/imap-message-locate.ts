@@ -7,7 +7,7 @@
  *
  * Where it looks, in this order and nowhere else: the account's one trusted folder
  * for \Archive, \All, \Sent, \Trash, then \Junk (imap-folders.ts: a SPECIAL-USE
- * flag the server reported, never INBOX, never \Noselect, never a name guess).
+ * flag the server reported, else one exact folder name; never INBOX or \Noselect).
  *
  * What it accepts: IMAP `SEARCH HEADER Message-ID` is a case-insensitive SUBSTRING
  * match, so every candidate's envelope is fetched and kept only when its Message-ID
