@@ -20,6 +20,7 @@ import { createCompletion, MODEL } from "../llm/openai.js";
 import { getProviderChain } from "../providers/index.js";
 import { OUTPUT_LANGUAGE_NAME, type ShippedLanguage } from "../shipped-languages.js";
 import { wrapUntrusted } from "../untrusted.js";
+import { isInLanguage } from "./brief-language.js";
 import { extractEmailAddress } from "./email-address.js";
 
 export interface SenderDossier {
@@ -110,16 +111,18 @@ export async function getSenderDossier(
   const cached = await prisma.contactDossier.findUnique({
     where: { userId_senderEmail: { userId, senderEmail } },
   });
-  if (cached && cached.analyzedEmailCount === emailCount) {
-    return {
-      summary: cached.summary,
-      openThreads: asStringArray(cached.openThreads),
-      lastPromise: cached.lastPromise,
-      emailCount,
-      lastEmailAt: cached.lastEmailAt?.toISOString() ?? null,
-      fresh: false,
-    };
-  }
+  const current: SenderDossier | null =
+    cached?.analyzedEmailCount === emailCount
+      ? {
+          summary: cached.summary,
+          openThreads: asStringArray(cached.openThreads),
+          lastPromise: cached.lastPromise,
+          emailCount,
+          lastEmailAt: cached.lastEmailAt?.toISOString() ?? null,
+          fresh: false,
+        }
+      : null;
+  if (cached && current && isInLanguage(cached, cached.summary, lang)) return current;
 
   const messages = matches.slice(0, HISTORY_LIMIT);
 
@@ -147,7 +150,12 @@ export async function getSenderDossier(
       ],
     },
     { userId, priority: "foreground", credentials },
-  );
+  ).catch((err: unknown) => {
+    // Up to date but in the previous language: better than an error.
+    if (current) return null;
+    throw err;
+  });
+  if (!response) return current;
 
   let parsed: { summary?: unknown; openThreads?: unknown; lastPromise?: unknown } = {};
   try {
@@ -173,6 +181,7 @@ export async function getSenderDossier(
       openThreads,
       lastPromise,
       analyzedEmailCount: emailCount,
+      language: lang,
       lastEmailAt,
     },
     update: {
@@ -180,6 +189,7 @@ export async function getSenderDossier(
       openThreads,
       lastPromise,
       analyzedEmailCount: emailCount,
+      language: lang,
       lastEmailAt,
     },
   });

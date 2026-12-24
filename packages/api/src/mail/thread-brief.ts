@@ -12,7 +12,7 @@
  * Needs no extra OAuth scope: `gmail.readonly` already covers every label.
  *
  * Cost shape mirrors ContactDossier: one LLM call per THREAD STATE, cached on
- * the message count, so re-opening a mail, drafting a reply, and asking the
+ * the message count and the language, so re-opening a mail, drafting a reply, and asking the
  * assistant about it share a single read.
  */
 
@@ -27,6 +27,7 @@ import { logDbFailure } from "../report-db-failure.js";
 import { OUTPUT_LANGUAGE_NAME, type ShippedLanguage } from "../shipped-languages.js";
 import { wrapUntrusted } from "../untrusted.js";
 import { isAutoSubmitted } from "./auto-response-headers.js";
+import { isInLanguage } from "./brief-language.js";
 import { extractEmailAddress } from "./email-address.js";
 import { fetchGmailThread, type GmailRawEmail } from "./gmail-fetch.js";
 
@@ -190,8 +191,10 @@ export async function getThreadBrief(
   const cached = await prisma.threadBrief
     .findUnique({ where: { userId_threadId: { userId, threadId } } })
     .catch(() => null);
-  if (cached && cached.analyzedMessageCount === messages.length) {
-    return toBrief(cached, false);
+  const lang = opts?.lang ?? "en";
+  const current = cached?.analyzedMessageCount === messages.length ? cached : null;
+  if (current && isInLanguage(current, current.whyNow, lang)) {
+    return toBrief(current, false);
   }
 
   // A single-message thread has no history to reason about; the existing
@@ -200,10 +203,10 @@ export async function getThreadBrief(
   if (messages.length < 2) return EMPTY_BRIEF;
 
   if (getProviderChain(await getUserLlmCredentials(userId)).length === 0) {
-    return EMPTY_BRIEF;
+    // The right brief in the previous language beats none.
+    return current ? toBrief(current, false) : EMPTY_BRIEF;
   }
 
-  const lang = opts?.lang ?? "en";
   const userEmail =
     opts?.userEmail ??
     (await prisma.user.findUnique({ where: { id: userId }, select: { email: true } }))?.email ??
@@ -256,6 +259,7 @@ export async function getThreadBrief(
     theyOwe: clamp(asString(parsed.theyOwe), FIELD_MAX),
     stance: clamp(asString(parsed.stance), FIELD_MAX),
     analyzedMessageCount: messages.length,
+    language: lang,
     lastMessageAt,
   };
 

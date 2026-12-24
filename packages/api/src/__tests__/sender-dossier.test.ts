@@ -23,6 +23,7 @@ const state = vi.hoisted(() => ({
   }),
   createCompletionCalls: [] as unknown[],
   upserts: [] as unknown[],
+  llmThrows: false,
   providerChain: ["prov"] as string[],
 }));
 
@@ -65,6 +66,7 @@ vi.mock("../llm/openai.js", () => ({
   MODEL: "test-model",
   createCompletion: vi.fn((req: unknown) => {
     state.createCompletionCalls.push(req);
+    if (state.llmThrows) return Promise.reject(new Error("provider down"));
     return Promise.resolve({ choices: [{ message: { content: state.llmContent } }] });
   }),
 }));
@@ -78,6 +80,7 @@ beforeEach(() => {
   state.cached = null;
   state.createCompletionCalls = [];
   state.upserts = [];
+  state.llmThrows = false;
   state.providerChain = ["prov"];
 });
 
@@ -125,6 +128,28 @@ describe("getSenderDossier", () => {
     expect(state.upserts).toHaveLength(1);
     const upsert = state.upserts[0] as { create: { analyzedEmailCount: number } };
     expect(upsert.create.analyzedEmailCount).toBe(2);
+  });
+
+  it("rewrites the summary in the new language after a switch, once (#2116)", async () => {
+    state.cached = {
+      summary: "Cached relationship summary",
+      openThreads: [],
+      lastPromise: null,
+      analyzedEmailCount: 2,
+      lastEmailAt: null,
+    };
+    expect((await getSenderDossier("user-1", "sellers@paddle.com", "ko"))?.fresh).toBe(true);
+    const upsert = state.upserts[0] as { create: object; update: object };
+    expect(upsert.create).toMatchObject({ language: "ko" });
+    expect(upsert.update).toMatchObject({ language: "ko" });
+
+    // The provider is down: the up-to-date summary in the old language stays.
+    state.llmThrows = true;
+    const kept = await getSenderDossier("user-1", "sellers@paddle.com", "ko");
+    expect(kept?.summary).toBe("Cached relationship summary");
+    // With nothing up to date to fall back on, the failure still surfaces.
+    state.cached = null;
+    await expect(getSenderDossier("user-1", "sellers@paddle.com", "ko")).rejects.toThrow();
   });
 
   it("prefilters on the address with LIKE's own characters escaped", async () => {
