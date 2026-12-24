@@ -558,10 +558,11 @@ export async function notificationRoutes(app: FastifyInstance) {
   // row to the current user instead of duplicating it.
   app.post("/push/device-token/register", async (request, reply) => {
     const userId = getUserId(request);
-    const { token, platform, dataMessages } = request.body as {
+    const { token, platform, dataMessages, codeActions } = request.body as {
       token?: string;
       platform?: string;
       dataMessages?: unknown;
+      codeActions?: unknown;
     };
 
     if (platform !== "android" && platform !== "ios") {
@@ -581,10 +582,15 @@ export async function notificationRoutes(app: FastifyInstance) {
     if (dataMessages !== undefined && typeof dataMessages !== "boolean") {
       return reply.code(400).send({ error: "dataMessages must be a boolean" });
     }
+    if (codeActions !== undefined && typeof codeActions !== "boolean") {
+      return reply.code(400).send({ error: "codeActions must be a boolean" });
+    }
     // Android builds that post data-only pushes themselves say so; anything else
     // (iOS, an older Android build that omits the field) keeps notification messages.
     // Re-registration overwrites it, so a downgraded build falls back on its next launch.
     const posts = platform === "android" && dataMessages === true;
+    // The same for an iOS build that has the Copy code buttons (KLORN_PUSH_CODE).
+    const copiesCodes = platform === "ios" && codeActions === true;
 
     // A token is a stable device identifier. If it currently belongs to another
     // user (shared/MDM device, or a client sending a stale token), the upsert
@@ -602,8 +608,8 @@ export async function notificationRoutes(app: FastifyInstance) {
 
     await prisma.devicePushToken.upsert({
       where: { token },
-      create: { userId, token, platform, dataMessages: posts },
-      update: { userId, platform, dataMessages: posts },
+      create: { userId, token, platform, dataMessages: posts, codeActions: copiesCodes },
+      update: { userId, platform, dataMessages: posts, codeActions: copiesCodes },
     });
     console.log(`[PUSH-DEVICE] Registered ${platform} token for user ${userId}`);
     return reply.code(201).send({ success: true });

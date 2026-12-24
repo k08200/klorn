@@ -78,6 +78,8 @@ export async function setupAndroidNotifications(labels: ChannelLabels): Promise<
         later: labels.later,
         notUrgent: labels.notUrgent,
         done: labels.done,
+        // Its presence also tells the native side that this bundle can copy a code.
+        copyCode: labels.copyCode,
         pushChannel: labels.pushChannel,
         otherChannel: labels.otherChannel,
       }),
