@@ -121,6 +121,37 @@ describe("deliverDesktopAlert — the shown receipt", () => {
   });
 });
 
+describe("deliverDesktopAlert — a mail with a sign-in code", () => {
+  it.each([
+    ["live", NOW + 60_000, true],
+    ["over", NOW, false],
+  ])("tells the shell to offer Copy code while it is %s", async (_name, until, offered) => {
+    tauriInvoke.mockResolvedValue(true);
+    const { deliverDesktopAlert } = await freshModule();
+    await deliverDesktopAlert("u1", {
+      ...frame(ROW),
+      codeExpiresAt: new Date(until).toISOString(),
+    });
+    expect(banners()).toEqual([
+      {
+        title: "Kim",
+        body: "Subject",
+        open: "/email/mail-1",
+        receipt: ROW,
+        kind: "push",
+        ...(offered ? { hasCode: true } : {}),
+      },
+    ]);
+  });
+
+  it("ignores an expiry it cannot read", async () => {
+    tauriInvoke.mockResolvedValue(true);
+    const { deliverDesktopAlert } = await freshModule();
+    await deliverDesktopAlert("u1", { ...frame(ROW), codeExpiresAt: "soon" });
+    expect(banners()[0]).not.toHaveProperty("hasCode");
+  });
+});
+
 describe("catchUpDesktopAlerts — receipts", () => {
   function serve(catchUp: unknown) {
     apiFetch.mockImplementation(async (url: string) => {

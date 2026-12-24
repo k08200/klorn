@@ -12,7 +12,8 @@
 //     Action Center — launches `klorn://toast?…` (toast_link.rs): it brings
 //     the window back and opens that page, starting Klorn if it was quit.
 //     With `toastActions` on, mail toasts carry Later / Done and meeting
-//     toasts Join / Snooze (actions.rs) — never an approval
+//     toasts Join / Snooze (actions.rs) — never an approval. A mail with a live
+//     sign-in code gets Copy code whatever that setting says (clipboard.rs)
 //   • close-to-tray (tray.rs) — closing hides the window so banners keep
 //     arriving; the tray's Quit really quits. The tray and the taskbar badge
 //     show the one "needs you" count, the tray menu what is up next
@@ -39,6 +40,7 @@ mod badge;
 mod banner;
 mod bridge;
 mod chrome;
+mod clipboard;
 mod hotkey;
 mod quick;
 mod settings;
@@ -95,6 +97,7 @@ fn main() {
             settings::set_shell_settings,
             tray::set_tray_state,
             actions::toast_action_result,
+            clipboard::copy_code,
             windows::chrome_control,
             windows::open_popout,
             quick::quick_hide,
@@ -226,8 +229,13 @@ fn main() {
             }
             _ => {}
         })
-        .run(tauri::generate_context!())
-        .expect("failed to launch Klorn");
+        .build(tauri::generate_context!())
+        .expect("failed to launch Klorn")
+        .run(|_app, event| {
+            if matches!(event, tauri::RunEvent::Exit) {
+                clipboard::clear_on_exit();
+            }
+        });
 }
 
 /// The frame the main window was built with this run.
