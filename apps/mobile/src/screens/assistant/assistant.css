@@ -618,12 +618,12 @@ html.keyboard-open .shell[data-nav="tabs"] .chat-composer {
 
 .activity-kind {
   flex: none;
-  height: 20px;
+  min-height: 20px;
   margin-top: 1px;
   padding: 0 8px;
   border-radius: 10px;
   font-size: var(--type-caption);
-  line-height: 20px;
+  line-height: calc(20 * var(--u));
   font-weight: 600;
   background: var(--surface-control);
   color: var(--ink-mid);
