@@ -107,6 +107,7 @@ export function TeamsSection({ wrapper }: { wrapper?: (children: ReactNode) => R
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
+          aria-label={t("settings.teams.namePlaceholder")}
           placeholder={t("settings.teams.namePlaceholder")}
           className="w-full rounded-control border border-line bg-surface-raised px-4 py-2.5 text-role-body placeholder-ink-dim transition focus:border-accent-muted focus:outline-none"
         />
@@ -114,6 +115,7 @@ export function TeamsSection({ wrapper }: { wrapper?: (children: ReactNode) => R
           type="text"
           value={membersText}
           onChange={(e) => setMembersText(e.target.value)}
+          aria-label={t("settings.teams.membersPlaceholder")}
           placeholder={t("settings.teams.membersPlaceholder")}
           className="w-full rounded-control border border-line bg-surface-raised px-4 py-2.5 text-role-body placeholder-ink-dim transition focus:border-accent-muted focus:outline-none"
         />
