@@ -60,6 +60,7 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       JUDGE_PHISHING_FLOOR: dynamicFlag(env, "JUDGE_PHISHING_FLOOR"),
       JUDGE_SCHEDULING_V2: dynamicFlag(env, "JUDGE_SCHEDULING_V2"),
       JUDGE_RISK_PUSH: dynamicFlag(env, "JUDGE_RISK_PUSH"),
+      JUDGE_SALES_SILENT: dynamicFlag(env, "JUDGE_SALES_SILENT"),
       SENDER_ADDRESS_INDEX_ENABLED: dynamicFlag(env, "SENDER_ADDRESS_INDEX_ENABLED"),
       LOG_RETENTION_ENABLED:
         env.LOG_RETENTION_ENABLED === "true" || env.LOG_RETENTION_ENABLED === "1",
