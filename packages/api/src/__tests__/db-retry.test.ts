@@ -1,5 +1,6 @@
+import { Prisma } from "@prisma/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { isColdStartError, withDbRetry } from "../db-retry.js";
+import { isColdStartError, isDatabaseError, withDbRetry } from "../db-retry.js";
 
 describe("isColdStartError", () => {
   it("recognizes Neon/Postgres reachability failures as cold-start", () => {
@@ -20,6 +21,22 @@ describe("isColdStartError", () => {
     expect(isColdStartError(undefined)).toBe(false);
     expect(isColdStartError(null)).toBe(false);
     expect(isColdStartError("just a string")).toBe(false);
+  });
+});
+
+describe("isDatabaseError", () => {
+  const known = (code: string) =>
+    new Prisma.PrismaClientKnownRequestError("x", { code, clientVersion: "test" });
+  it.each<[string, unknown, boolean]>([
+    ["a pool timeout", known("P2024"), true],
+    ["a dropped connection", known("P1017"), true],
+    ["any other Prisma error", known("P2010"), true],
+    ["an unreachable server", new Prisma.PrismaClientInitializationError("x", "test"), true],
+    ["a socket error", new Error("read ECONNRESET"), true],
+    ["a bug", new TypeError("cannot read properties of undefined"), false],
+    ["nothing", undefined, false],
+  ])("%s", (_name, err, expected) => {
+    expect(isDatabaseError(err)).toBe(expected);
   });
 });
 
