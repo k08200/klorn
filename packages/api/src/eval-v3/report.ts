@@ -273,24 +273,28 @@ export function boundaryTable(boundaries: readonly BoundaryScore[]): string {
   return [head, ...body].join("\n");
 }
 
-/** Accuracy and score for each value of one item attribute (language, difficulty, rule…). */
+/**
+ * Accuracy and mean error cost for each value of one item attribute (language,
+ * difficulty, rule…). Cost, not the Lane Score: a slice that holds only QUEUE
+ * mail has no default-lane cost to improve on, so its score is 0 or 100.
+ */
 export function sliceTable(
   title: string,
   rows: readonly LaneRow[],
   keyOf: (id: string) => string | null,
-  score: (rows: readonly LaneRow[]) => number,
 ): string {
   const by = new Map<string, LaneRow[]>();
   for (const r of rows) {
     const k = keyOf(r.id);
     if (k !== null) by.set(k, [...(by.get(k) ?? []), r]);
   }
-  const head = `| ${title} | items × runs | exact match | Lane Score |\n|---|---|---|---|`;
+  const head = `| ${title} | items × runs | exact match | mean cost / mail |\n|---|---|---|---|`;
   const body = [...by.entries()]
     .sort((a, b) => a[0].localeCompare(b[0]))
     .map(([k, pool]) => {
       const hit = pool.filter((r) => r.truth === r.predicted).length;
-      return `| ${k} | ${pool.length} | ${pct(hit, pool.length)} (${hit}/${pool.length}) | ${score(pool).toFixed(1)} |`;
+      const cost = pool.reduce((sum, r) => sum + errorCost(r), 0) / pool.length;
+      return `| ${k} | ${pool.length} | ${pct(hit, pool.length)} (${hit}/${pool.length}) | ${cost.toFixed(2)} |`;
     });
   return [head, ...body].join("\n");
 }

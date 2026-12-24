@@ -319,9 +319,10 @@ describe("summarizeLanes and the tables", () => {
 
   it("slices by an item attribute", () => {
     const lang: Record<string, string> = { a: "en", b: "en", c: "ko", d: "ko" };
-    const table = sliceTable("language", rows, (id) => lang[id] ?? null, laneScore);
-    expect(table).toContain("| en | 2 | 50.0% (1/2) |");
-    expect(table).toContain("| ko | 2 | 50.0% (1/2) |");
+    const table = sliceTable("language", rows, (id) => lang[id] ?? null);
+    // en: one QUEUE→PUSH (3) over 2 rows; ko: one INFO→SILENT (2) over 2 rows.
+    expect(table).toContain("| en | 2 | 50.0% (1/2) | 1.50 |");
+    expect(table).toContain("| ko | 2 | 50.0% (1/2) | 1.00 |");
   });
 
   it("groups errors by rule and wrong lane, most expensive first", () => {

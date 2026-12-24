@@ -16,7 +16,6 @@ import { type LaneResult, laneFromStoredFacts } from "../src/eval-v3/lane-runner
 import {
   type LaneRow,
   type LaneSummary,
-  laneScore,
   runAgreement,
   summarizeLanes,
 } from "../src/eval-v3/metrics.js";
@@ -95,15 +94,10 @@ function detail(
   console.log(`\nBoundaries, worst first:\n\n${boundaryTable(s.boundaries)}`);
   const slice = (title: string, key: (i: LaneBenchItem) => string) =>
     console.log(
-      `\n${sliceTable(
-        title,
-        pooled,
-        (id) => {
-          const it = get(id);
-          return it ? key(it) : null;
-        },
-        laneScore,
-      )}`,
+      `\n${sliceTable(title, pooled, (id) => {
+        const it = get(id);
+        return it ? key(it) : null;
+      })}`,
     );
   slice("language", (i) => i.lang);
   slice("difficulty", (i) => i.difficulty);
@@ -161,7 +155,13 @@ function main(): void {
     .filter((f) => f.endsWith(".json"))
     .map((f) => JSON.parse(readFileSync(join(dir, f), "utf8")) as RunFile)
     .filter((f) => f.meta?.pipeline && Array.isArray(f.rows));
-  const skipped = files.filter((f) => f.meta.degraded > 0 || f.meta.servedByOther > 0);
+  // A v2 item on the keyword fallback, or a call served by another model, means
+  // the run measured something else. A v3 item without facts is different: live,
+  // the v2 lane stands for it (live-decision.ts), so the report does the same
+  // with the v2 run of the same number, and counts those items.
+  const skipped = files.filter(
+    (f) => f.meta.servedByOther > 0 || (f.meta.pipeline !== "v3" && f.meta.degraded > 0),
+  );
   const good = files.filter((f) => !skipped.includes(f)).sort((a, b) => a.meta.run - b.meta.run);
   const of = (p: string) => good.filter((f) => f.meta.pipeline === p);
   // Truth, rule and boundary always come from the committed set, so a compact
@@ -173,19 +173,33 @@ function main(): void {
   };
   const rowsOf = (f: RunFile): LaneResult[] => f.rows.filter((r) => inSplit(r.id)).map(joined);
 
+  const v2ByRun = new Map(
+    of("v2").map((f) => [f.meta.run, new Map(rowsOf(f).map((r) => [r.id, r]))]),
+  );
+  const v3FromV2 = new Set<string>();
+  const v3RowsOf = (f: RunFile): LaneResult[] =>
+    rowsOf(f).map((r) => {
+      if (r.source !== "v3-no-facts") return r;
+      const v2 = v2ByRun.get(f.meta.run)?.get(r.id);
+      if (!v2)
+        throw new Error(`v3 run ${f.meta.run}: ${r.id} has no facts and no v2 run to stand in`);
+      v3FromV2.add(`${f.meta.run}:${r.id}`);
+      return { ...r, predicted: v2.predicted, decidedBy: `v2:${v2.decidedBy ?? v2.source}` };
+    });
+
   const cells: LaneCell[] = [];
   const pooledBy = new Map<string, LaneRow[]>();
   for (const p of ["v2", "v3", "keyword"]) {
     const fs = of(p);
     if (fs.length === 0) continue;
-    const runs = fs.map(rowsOf);
+    const runs = fs.map(p === "v3" ? v3RowsOf : rowsOf);
     cells.push(cellOf(LABELS[p], runs, fs));
     pooledBy.set(p, runs.flat());
   }
   const v3 = of("v3");
   if (v3.length > 0) {
     const rescored = v3.map((f) =>
-      rowsOf(f).map((r): LaneRow => {
+      v3RowsOf(f).map((r): LaneRow => {
         const stored = (r as LaneResult & { predictedV32?: LiveTier }).predictedV32;
         if (stored) return { ...r, predicted: stored };
         const item = items.get(r.id);
@@ -216,6 +230,11 @@ function main(): void {
   );
   const spend = good.reduce((s, f) => s + f.meta.costUsd, 0);
   const calls = good.reduce((s, f) => s + f.meta.calls, 0);
+  if (v3FromV2.size > 0) {
+    console.log(
+      `v3 items with no usable facts, scored with the v2 lane of the same run (as live): ${v3FromV2.size} (item, run) pairs.`,
+    );
+  }
   console.log(`Measured spend: $${spend.toFixed(3)} over ${calls} successful LLM calls.\n`);
   console.log(laneHeadlineTable(cells));
   for (const [p, pooled] of pooledBy) detail(LABELS[p], pooled, items, clusters);
