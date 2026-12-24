@@ -54,6 +54,13 @@ import { proposalDetailLine, resolveActionTarget } from "./action-target.js";
 import { type AgentContext, gatherAgentContext } from "./agent-context.js";
 import { recordDedupKey, wasRecentlyDeduped } from "./agent-dedup.js";
 import {
+  agentSkipUnchangedOpenTo,
+  inputKey,
+  lineKeys,
+  nothingNew,
+  rememberAnalyzed,
+} from "./agent-input-keys.js";
+import {
   areSimilarProposalIssues,
   getNotifKey,
   getToolRisk,
@@ -185,8 +192,16 @@ async function getAgentFeedback(userId: string): Promise<string> {
   }
 }
 
+interface ProposalHistory {
+  text: string;
+  /** The user's answers. The agent's own pending proposals are not news to it. */
+  decisionKeys: string[];
+}
+
+const NO_PROPOSALS: ProposalHistory = { text: "", decisionKeys: [] };
+
 /** Load recent proposal history so agent can learn from approved/rejected actions */
-async function getProposalHistory(userId: string): Promise<string> {
+async function getProposalHistory(userId: string): Promise<ProposalHistory> {
   try {
     const recentActions = await db.pendingAction.findMany({
       where: { userId, ...NOT_SUPERSEDED },
@@ -194,7 +209,7 @@ async function getProposalHistory(userId: string): Promise<string> {
       take: 10,
     });
 
-    if (recentActions.length === 0) return "";
+    if (recentActions.length === 0) return NO_PROPOSALS;
 
     const lines = recentActions.map(
       (a: {
@@ -230,10 +245,15 @@ async function getProposalHistory(userId: string): Promise<string> {
       summary += `\n\nNote: ${pending} proposal(s) still pending. Do NOT propose similar actions until they are resolved.`;
     }
 
-    return summary;
+    return {
+      text: summary,
+      decisionKeys: recentActions
+        .filter((a: { status: string }) => a.status === "EXECUTED" || a.status === "REJECTED")
+        .map((a: { id: string; status: string }) => inputKey("decision", a.id, a.status)),
+    };
   } catch (err) {
     logDbFailure("[AGENT] getProposalHistory failed", err);
-    return "";
+    return NO_PROPOSALS;
   }
 }
 
@@ -298,6 +318,8 @@ const runningUsers = new Set<string>();
 export async function runAgentForUser(
   userId: string,
   mode: AgentMode | string = "SUGGEST",
+  /** `force`: the user asked for this run, so it happens even with nothing new. */
+  opts: { force?: boolean } = {},
 ): Promise<void> {
   if (runningUsers.has(userId)) {
     console.log(`[AGENT] ${userId} already in flight — skipping re-entrant run`);
@@ -361,10 +383,12 @@ export async function runAgentForUser(
       // but still add the same outer safety net as its 9 siblings here — a
       // future change adding a new non-fail-soft branch there shouldn't be
       // able to abort the whole agent cycle for this user again.
-      gatherAgentContext(userId).catch((): AgentContext => ({ text: "", emails: [] })),
+      gatherAgentContext(userId).catch(
+        (): AgentContext => ({ text: "", emails: [], inputKeys: [] }),
+      ),
       getAgentFeedback(userId),
       loadMemoriesForPrompt(userId).catch(() => ""),
-      getProposalHistory(userId).catch(() => ""),
+      getProposalHistory(userId).catch(() => NO_PROPOSALS),
       analyzePatterns(userId).catch(() => ""),
       getFeedbackPolicyContextForPrompt(userId).catch(() => ""),
       buildTrustHintForPrompt(userId).catch(() => ""),
@@ -377,6 +401,21 @@ export async function runAgentForUser(
 
     if (isAgentContextEmpty(context)) {
       await logAgentAction(userId, "skip", "No tasks, calendar, or emails to analyze");
+      return;
+    }
+
+    const inputKeys = [
+      ...agentContext.inputKeys,
+      ...proposalHistory.decisionKeys,
+      ...lineKeys("memory", memoryContext),
+      ...lineKeys("policy", policyContext),
+      ...lineKeys("playbook", playbookHint),
+      inputKey("mode", cappedMode),
+      inputKey("model", agentModelForUser),
+    ];
+    if (!opts.force && agentSkipUnchangedOpenTo(userId) && nothingNew(userId, inputKeys)) {
+      // Not an AgentLog row: it would fill the activity feed every few minutes.
+      console.log(`[AGENT] ${userId} skipped — nothing new since the last run`);
       return;
     }
 
@@ -541,20 +580,27 @@ Silently ignore. The user does not want a push every time a newsletter arrives o
 
     const contextParts = [context];
     if (feedback) contextParts.push(feedback);
-    if (proposalHistory) contextParts.push(proposalHistory);
+    if (proposalHistory.text) contextParts.push(proposalHistory.text);
     const contextWithFeedback = contextParts.join("\n\n");
 
-    // Inject user memories and learned patterns into system prompt for personalization
-    let systemPromptWithMemory = memoryContext ? `${systemPrompt}${memoryContext}` : systemPrompt;
-    if (playbookHint) systemPromptWithMemory += playbookHint;
-    if (policyContext) systemPromptWithMemory += policyContext;
-    if (patternContext) systemPromptWithMemory += patternContext;
-    if (trustHint) systemPromptWithMemory += trustHint;
-    if (interactionHint) systemPromptWithMemory += interactionHint;
-    if (rejectionHint) systemPromptWithMemory += rejectionHint;
+    // User memories and learned patterns, for personalization. Sent after the prompt
+    // as its own message: the first system block is what the prompt cache covers,
+    // and a changed hint must not cost the fixed instructions their hit.
+    const userInstructions = [
+      memoryContext,
+      playbookHint,
+      policyContext,
+      patternContext,
+      trustHint,
+      interactionHint,
+      rejectionHint,
+    ]
+      .join("")
+      .trim();
 
     const messages: unknown[] = [
-      { role: "system", content: systemPromptWithMemory },
+      { role: "system", content: systemPrompt },
+      ...(userInstructions ? [{ role: "system", content: userInstructions }] : []),
       {
         role: "user",
         content: `## User Context\n\n${contextWithFeedback}\n\nAnalyze this context and decide what needs attention. Be selective — only the most important 1-2 items.`,
@@ -592,6 +638,7 @@ Silently ignore. The user does not want a push every time a newsletter arrives o
     );
 
     let toolCallCount = 0;
+    let answered = false;
 
     for (let i = 0; i < 3; i++) {
       const response = await createCompletion(
@@ -621,6 +668,7 @@ Silently ignore. The user does not want a push every time a newsletter arrives o
 
       const choice = response.choices[0];
       if (!choice) break;
+      answered = true;
 
       if (!choice.message.tool_calls || choice.message.tool_calls.length === 0) {
         // LLM decided no action needed
@@ -1454,6 +1502,9 @@ Silently ignore. The user does not want a push every time a newsletter arrives o
 
       if (toolCallCount >= MAX_TOOL_CALLS) break;
     }
+
+    // An error lands in the catch below and is not remembered, so it is retried.
+    if (answered) rememberAnalyzed(userId, inputKeys);
 
     const elapsed = Date.now() - startTime;
     console.log(

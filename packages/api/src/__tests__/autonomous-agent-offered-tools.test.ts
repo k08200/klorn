@@ -62,6 +62,7 @@ vi.mock("../agentcore/agent-context.js", () => ({
   gatherAgentContext: vi.fn(async () => ({
     text: "## Upcoming Events (1)\n- Review with Minsu, tomorrow 10:00",
     emails: [],
+    inputKeys: [],
   })),
 }));
 vi.mock("../agentcore/tool-executor.js", async (importOriginal) => ({
