@@ -9,7 +9,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { classifyImapConnectFailure } from "../../../web/src/components/imap-connect-error";
+import {
+  classifyImapConnectFailure,
+  imapConnectFailureCopy,
+} from "../../../web/src/components/imap-connect-error";
 import {
   accountSectionId,
   genericImapAccounts,
@@ -212,6 +215,49 @@ describe("classifyImapConnectFailure", () => {
       kind: "unexpected",
     });
     expect(classifyImapConnectFailure("Failed to fetch")).toEqual({ kind: "unexpected" });
+  });
+});
+
+describe("imapConnectFailureCopy", () => {
+  const t = (key: string, vars?: Record<string, string>) =>
+    ((ko as Record<string, string>)[key] ?? key).replace("{provider}", vars?.provider ?? "");
+  const refused = (status: number, body: unknown) =>
+    imapConnectFailureCopy(`API ${status}: ${JSON.stringify(body)}`, "네이버 메일", t);
+
+  it("tells a wrong password in the user's language, without the response text", () => {
+    const copy = refused(400, {
+      ok: false,
+      message: "Naver login failed",
+      code: "IMAP_AUTH_FAILED",
+    });
+    expect(copy.text).toContain("네이버 메일");
+    expect(copy.text).not.toMatch(/API|[{}]|login failed/);
+    expect(copy.report).toBe(false);
+  });
+
+  it("never shows raw text and reports only what the user cannot fix", () => {
+    expect(refused(500, { message: "boom" })).toEqual({
+      text: ko["imap.error.connectFailed"],
+      report: true,
+    });
+    expect(refused(404, { message: "Route not found" }).report).toBe(false);
+  });
+
+  it("is what the Naver, iCloud and preset cards use", () => {
+    for (const card of ["naver-imap", "icloud-imap", "imap-preset"]) {
+      const source = read(`components/${card}-section.tsx`);
+      expect(source, card).toContain("imapConnectFailureCopy(");
+      expect(source, card).not.toContain("setError(msg");
+    }
+  });
+
+  it("names all three Naver steps in every locale", () => {
+    const TWO_STEP = { en: "two-step", ko: "2단계 인증", zh: "两步验证" };
+    for (const [locale, table] of Object.entries(LOCALES)) {
+      const help = (table as Record<string, string>)["imap.naver.help.before"];
+      expect(help, locale).toContain("IMAP/SMTP");
+      expect(help, locale).toContain(TWO_STEP[locale as keyof typeof TWO_STEP]);
+    }
   });
 });
 
