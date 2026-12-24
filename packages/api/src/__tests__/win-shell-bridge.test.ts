@@ -48,6 +48,7 @@ interface Shell {
   setSettings: (patch: unknown) => Promise<unknown>;
   openPopout: (id: string) => Promise<unknown>;
   quickHide: () => Promise<unknown>;
+  toastAction: (act: string, receipt: string, open: string | null) => Promise<unknown>;
   quickHandoff: (id?: string | null) => Promise<unknown>;
   pure: Pure;
 }
@@ -57,6 +58,8 @@ interface Env {
   chrome?: "system" | "mica" | "custom";
   origin?: string;
   stored?: Record<string, string>;
+  /** The API; offline when left out. */
+  fetch?: (url: string, init: { method: string; body?: string }) => Promise<unknown>;
   /** The document has a body already (the title bar mounts at once). */
   body?: boolean;
 }
@@ -177,7 +180,7 @@ function load(env: Env = {}) {
     MutationObserver: class {},
     setTimeout: () => 0,
     setInterval: () => 0,
-    fetch: () => Promise.reject(new Error("offline")),
+    fetch: env.fetch ?? (() => Promise.reject(new Error("offline"))),
   });
   const shell = window.__klornShell as Shell;
   return { shell, attrs, invoke, window, source, body };
@@ -297,6 +300,67 @@ describe("bridge.js — the Quick Ask preference of Settings", () => {
     expect(BRIDGE_JS).toContain(`var QUICK_ASK_KEY = "${key}";`);
     expect(BRIDGE_JS).toContain(`var QUICK_ASK_EVENT = "${event}";`);
     expect(readLf(`${SHELL}/src/settings.rs`)).toContain(`localStorage.setItem(\\"${key}\\"`);
+  });
+});
+
+describe("bridge.js — Copy code on a toast", () => {
+  const ROW = "0b9f6c1e-4a51-4d1e-9c4f-2f7d1f0a9b3c";
+  const CODE = "274815";
+  const CODES = "https://api.klorn.ai/api/notifications/desktop-verification-codes/mail-1";
+  const RECEIPTS = "https://api.klorn.ai/api/notifications/desktop/receipts";
+
+  function click(
+    answer: { status: number; body?: unknown },
+    open: string | null = "/email/mail-1",
+  ) {
+    const calls: { url: string; method: string; body: unknown }[] = [];
+    const env = load({
+      stored: { "klorn-token": "t" },
+      fetch: async (url, init) => {
+        calls.push({ url, method: init.method, body: JSON.parse(init.body ?? "null") });
+        const status = url === CODES ? answer.status : 204;
+        return { ok: status < 400, status, json: async () => answer.body };
+      },
+    });
+    return env.shell.toastAction("copy", ROW, open).then(() => ({ calls, invoke: env.invoke }));
+  }
+
+  it("reads the code on the click, hands it to the shell only, and reports the button", async () => {
+    const { calls, invoke } = await click({ status: 200, body: { code: CODE, expiresAt: "x" } });
+    expect(calls).toEqual([
+      {
+        url: RECEIPTS,
+        method: "POST",
+        body: {
+          app: "windows",
+          event: "actioned",
+          kind: "notification",
+          id: ROW,
+          action: "copy",
+        },
+      },
+      { url: CODES, method: "POST", body: {} },
+    ]);
+    expect(JSON.stringify(calls)).not.toContain(CODE);
+    expect(invoke.mock.calls).toEqual([
+      ["copy_code", { code: CODE }],
+      ["toast_action_result", { act: "copy", ok: true, receipt: ROW, open: "/email/mail-1" }],
+    ]);
+  });
+
+  it("copies nothing and says so once the code is gone", async () => {
+    const { invoke } = await click({ status: 404 });
+    expect(invoke.mock.calls).toEqual([
+      ["toast_action_result", { act: "copy", ok: false, receipt: ROW, open: "/email/mail-1" }],
+    ]);
+  });
+
+  it("asks for nothing without one mail to ask about", async () => {
+    const { calls, invoke } = await click({ status: 200, body: { code: CODE } }, "/today");
+    expect(calls).toEqual([]);
+    expect(invoke.mock.calls).toEqual([
+      ["toast_action_result", { act: "copy", ok: false, receipt: ROW, open: "/today" }],
+    ]);
   });
 });
 
@@ -426,6 +490,7 @@ describe("the shell's seams with the web app", () => {
         .sort();
     expect(grants("default")).toEqual([
       "allow-chrome-control",
+      "allow-copy-code",
       "allow-get-shell-settings",
       "allow-open-popout",
       "allow-set-shell-settings",

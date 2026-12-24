@@ -28,6 +28,9 @@ export interface DesktopAlert {
   /** In-app path a click on the toast opens (openPathIsSafe), or null to
    *  just bring the window back. */
   open: string | null;
+  /** The mail carries a sign-in code that can be copied until this time (ISO
+   *  8601): the toast offers Copy code. Never the code itself. */
+  codeExpiresAt?: string;
 }
 
 /** Longest title / body handed to the OS toast. Windows truncates long toast
@@ -111,7 +114,12 @@ export function parseDesktopAlert(payload: unknown): DesktopAlert | null {
   if (typeof id !== "string" || id.length === 0 || id.length > ID_MAX) return null;
   if (title !== undefined && typeof title !== "string") return null;
   const mail = frame.alert === "push" ? parseMailToast(frame.mail) : null;
-  if (mail) return { id, kind: frame.alert, ...mail };
+  if (mail) {
+    const { codeExpiresAt } = frame;
+    const hasExpiry =
+      typeof codeExpiresAt === "string" && Number.isFinite(Date.parse(codeExpiresAt));
+    return { id, kind: frame.alert, ...mail, ...(hasExpiry ? { codeExpiresAt } : {}) };
+  }
   const cleanTitle = (title ?? "").trim() || FALLBACK_TITLE;
   const raw = typeof message === "string" ? message.slice(0, MESSAGE_SCAN_MAX) : "";
   const body = frame.alert === "meeting" ? stripTrailingMarker(raw) : raw.trim();

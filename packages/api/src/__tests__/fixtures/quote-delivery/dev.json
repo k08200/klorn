@@ -1,0 +1,1120 @@
+[
+  {
+    "id": "d-en-d-01",
+    "lang": "en",
+    "delivers": true,
+    "form": "attachment-quote-name",
+    "subject": "Re: Quote for 500 flyers",
+    "text": "Hi Dana,\n\nThanks for reaching out. Please find attached our quote for the 500 A5 flyers.\n\nBest regards,\nSam\nNorthside Print\n555-0142",
+    "attachments": [
+      { "filename": "Quote_2231.pdf", "mimeType": "application/pdf", "inline": false }
+    ]
+  },
+  {
+    "id": "d-en-d-02",
+    "lang": "en",
+    "delivers": true,
+    "form": "attachment-quote-name",
+    "subject": "Re: Shop-front sign",
+    "text": "Hello,\n\nAs requested, I've attached the estimate for the shop-front sign. It's valid for 30 days.\n\nLet me know if you have any questions.\n\nThanks,\nMaya",
+    "attachments": [
+      { "filename": "Estimate-0418.pdf", "mimeType": "application/pdf", "inline": false }
+    ]
+  },
+  {
+    "id": "d-en-d-03",
+    "lang": "en",
+    "delivers": true,
+    "form": "attachment-quote-name",
+    "subject": "Re: Banner pricing?",
+    "text": "Hi Tom - quote attached. Lead time is about a week from artwork approval.\n\nCheers,\nRiley",
+    "attachments": [
+      { "filename": "Quotation Q-1182.pdf", "mimeType": "application/pdf", "inline": false }
+    ]
+  },
+  {
+    "id": "d-en-d-04",
+    "lang": "en",
+    "delivers": true,
+    "form": "attachment-quote-name",
+    "subject": "Re: Lunch for 40 on the 14th",
+    "text": "Good morning,\n\nThe quotation for the catering on the 14th is enclosed. Don't hesitate to call if anything is unclear.\n\nKind regards,\nPriya\n\nOn Tue, Nov 3, 2026 at 9:12 AM Leo <leo@example.com> wrote:\n> Hi, could you send us a quote for lunch for 40 people?\n> Our budget is around $900.",
+    "attachments": [
+      { "filename": "catering_quote_nov14.pdf", "mimeType": "application/pdf", "inline": false }
+    ]
+  },
+  {
+    "id": "d-en-d-05",
+    "lang": "en",
+    "delivers": true,
+    "form": "attachment-neutral-name",
+    "subject": "Re: Quote request",
+    "text": "Hi Ana,\n\nAttached is the quote you asked for. Sorry for the delay.\n\nBest,\nJon",
+    "attachments": [{ "filename": "scan0012.pdf", "mimeType": "application/pdf", "inline": false }]
+  },
+  {
+    "id": "d-en-d-06",
+    "lang": "en",
+    "delivers": true,
+    "form": "attachment-neutral-name",
+    "subject": "Re: Kitchen cabinets",
+    "text": "Hello Chris,\n\nPlease see the attached estimate for the kitchen cabinets. Prices include installation.\n\nRegards,\nDee",
+    "attachments": [{ "filename": "document.pdf", "mimeType": "application/pdf", "inline": false }]
+  },
+  {
+    "id": "d-en-d-07",
+    "lang": "en",
+    "delivers": true,
+    "form": "attachment-neutral-name",
+    "subject": "Re: Brackets x 40",
+    "text": "Hi, here's our quote for the brackets - photo of the sheet attached since the office printer is down.\n\nSent from my iPhone",
+    "attachments": [{ "filename": "IMG_1234.jpg", "mimeType": "image/jpeg", "inline": false }]
+  },
+  {
+    "id": "d-en-d-08",
+    "lang": "en",
+    "delivers": true,
+    "form": "body-price",
+    "subject": "Re: Flyer quote",
+    "text": "Hi Dana,\n\nThanks for the details. The total is $1,240 for 500 flyers, including delivery.\n\nLet me know if you'd like to go ahead.\n\nSam",
+    "attachments": []
+  },
+  {
+    "id": "d-en-d-09",
+    "lang": "en",
+    "delivers": true,
+    "form": "body-price",
+    "subject": "Re: Printed mugs",
+    "text": "Hello,\n\nFor 200 mugs with a one-colour print we can do $4.20 each, so $840 in total plus VAT. Turnaround is 10 working days.\n\nThanks,\nMaya",
+    "attachments": []
+  },
+  {
+    "id": "d-en-d-10",
+    "lang": "en",
+    "delivers": true,
+    "form": "body-price",
+    "subject": "Re: Manual translation",
+    "text": "Hi Leo,\n\nOur quote for translating the 12-page manual into German is €540. That includes one round of revisions.\n\nBest regards,\nIngrid",
+    "attachments": []
+  },
+  {
+    "id": "d-en-d-11",
+    "lang": "en",
+    "delivers": true,
+    "form": "body-price",
+    "subject": "Re: 3m banner",
+    "text": "Morning Tom, the price for the 3m banner with eyelets comes to £85 + VAT. Can have it ready Thursday.\n\nRiley",
+    "attachments": []
+  },
+  {
+    "id": "d-en-d-12",
+    "lang": "en",
+    "delivers": true,
+    "form": "body-table",
+    "subject": "Re: Stationery quote",
+    "text": "Hi Ana,\n\nHere is the breakdown:\n\n- Business cards x 500: $45\n- Letterheads x 1,000: $120\n- Envelopes x 1,000: $95\n\nTotal: $260 (tax included)\n\nPlease let me know how you'd like to proceed.\n\nJon",
+    "attachments": []
+  },
+  {
+    "id": "d-en-d-13",
+    "lang": "en",
+    "delivers": true,
+    "form": "body-table",
+    "subject": "Re: Website refresh",
+    "text": "Hello Chris,\n\nPricing for the website refresh is below.\n\nDesign (5 pages)    $1,800\nDevelopment         $2,400\nHosting, 1 year     $180\nTotal               $4,380\n\nWe could start on the 1st.\n\nDee",
+    "attachments": []
+  },
+  {
+    "id": "d-en-d-14",
+    "lang": "en",
+    "delivers": true,
+    "form": "link",
+    "subject": "Re: Quote for flyers",
+    "text": "Hi Dana,\n\nYour quote is ready - you can view and accept it here:\nhttps://quotes.example.com/q/8f2a91\n\nThanks,\nSam",
+    "attachments": []
+  },
+  {
+    "id": "d-en-d-15",
+    "lang": "en",
+    "delivers": true,
+    "form": "link",
+    "subject": "Re: Dining table",
+    "text": "Hello,\n\nI've put the estimate in our shared folder: https://drive.example.com/file/d/1AbC/view?usp=sharing\nIt covers both the oak and the walnut option.\n\nRegards,\nPriya",
+    "attachments": []
+  },
+  {
+    "id": "d-en-d-16",
+    "lang": "en",
+    "delivers": true,
+    "form": "verb-variant",
+    "subject": "Re: Sticker sheets",
+    "text": "Hi Leo,\n\nSending over the quote for the stickers now. Shout if you need anything changed.\n\nIngrid",
+    "attachments": [
+      { "filename": "stickers-quote.pdf", "mimeType": "application/pdf", "inline": false }
+    ]
+  },
+  {
+    "id": "d-en-d-17",
+    "lang": "en",
+    "delivers": true,
+    "form": "verb-variant",
+    "subject": "Re: Banner pricing?",
+    "text": "Hi Tom,\n\nI just sent the quotation through - it's the PDF on this email.\n\nThanks,\nRiley",
+    "attachments": [
+      { "filename": "Q-20261103.pdf", "mimeType": "application/pdf", "inline": false }
+    ]
+  },
+  {
+    "id": "d-en-d-18",
+    "lang": "en",
+    "delivers": true,
+    "form": "verb-variant",
+    "subject": "Re: Machining job RFQ",
+    "text": "Dear Ana,\n\nWe have prepared the estimate for the machining job and are sending it with this message. If you want a different tolerance, we will update the quote.\n\nBest regards,\nJon",
+    "attachments": [
+      {
+        "filename": "estimate_machining.xlsx",
+        "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "d-en-d-19",
+    "lang": "en",
+    "delivers": true,
+    "form": "verb-variant",
+    "subject": "Re: Two desks",
+    "text": "Here you go, Chris - quote for the two desks.\n\nDee",
+    "attachments": [{ "filename": "desks.pdf", "mimeType": "application/pdf", "inline": false }]
+  },
+  {
+    "id": "d-en-d-20",
+    "lang": "en",
+    "delivers": true,
+    "form": "revised",
+    "subject": "Re: Quote for 500 flyers",
+    "text": "Hi Dana,\n\nI've revised the quote with the thicker paper stock. Updated version attached.\n\nSam",
+    "attachments": [
+      { "filename": "Quote_2231_rev2.pdf", "mimeType": "application/pdf", "inline": false }
+    ]
+  },
+  {
+    "id": "d-en-d-21",
+    "lang": "en",
+    "delivers": true,
+    "form": "revised",
+    "subject": "Re: Flyer quote",
+    "text": "Hello Maya,\n\nWith the quantity bumped to 1,000 the revised price is $1,980 instead of $1,240.\n\nThanks,\nSam",
+    "attachments": []
+  },
+  {
+    "id": "d-en-d-22",
+    "lang": "en",
+    "delivers": true,
+    "form": "revised",
+    "subject": "RE: Catering quote",
+    "text": "Hi Leo,\n\nPlease find the updated estimate attached, now with the gluten-free option.\n\nPriya\n\n-----Original Message-----\nFrom: Leo\nSent: Monday, November 2, 2026 4:40 PM\nSubject: RE: Catering quote\n\nCould you add a gluten-free option? We can't go over $1,000.",
+    "attachments": [
+      { "filename": "Estimate_v2.pdf", "mimeType": "application/pdf", "inline": false }
+    ]
+  },
+  {
+    "id": "d-en-d-23",
+    "lang": "en",
+    "delivers": true,
+    "form": "body-price",
+    "subject": "Re: Hoodies",
+    "html": "<div dir=\"ltr\"><div>Hi Tom,</div><div><br></div><div>The cost for 50 hoodies with embroidery is <b>$1,150</b>, shipping included.</div><div><br></div><div>Riley</div></div><br><div class=\"gmail_quote\"><div dir=\"ltr\" class=\"gmail_attr\">On Mon, Nov 2, 2026 at 2:15 PM Tom &lt;tom@example.com&gt; wrote:<br></div><blockquote class=\"gmail_quote\">What would 50 hoodies cost? Our budget is $1,000.</blockquote></div>",
+    "attachments": []
+  },
+  {
+    "id": "d-en-d-24",
+    "lang": "en",
+    "delivers": true,
+    "form": "attachment-quote-name",
+    "subject": "Re: Letterheads",
+    "text": "Hi Ana,\n\nPlease find our quote attached.\n\nJon",
+    "attachments": [
+      { "filename": "image001.png", "mimeType": "image/png", "inline": true },
+      { "filename": "Quote-778.pdf", "mimeType": "application/pdf", "inline": false }
+    ]
+  },
+  {
+    "id": "d-en-n-01",
+    "lang": "en",
+    "delivers": false,
+    "form": "promise",
+    "subject": "Re: Quote for 500 flyers",
+    "text": "Hi Dana,\n\nGot it, thanks. I'll get the quote over to you by end of day.\n\nSam",
+    "attachments": []
+  },
+  {
+    "id": "d-en-n-02",
+    "lang": "en",
+    "delivers": false,
+    "form": "promise",
+    "subject": "Re: Shop-front sign",
+    "text": "Hello,\n\nThanks for your enquiry. We are working on your estimate and will send it tomorrow morning.\n\nMaya",
+    "attachments": []
+  },
+  {
+    "id": "d-en-n-03",
+    "lang": "en",
+    "delivers": false,
+    "form": "promise",
+    "subject": "Re: Banner pricing?",
+    "text": "Hi Tom,\n\nQuote to follow shortly. In the meantime I've attached our brochure so you can see the materials.\n\nRiley",
+    "attachments": [
+      { "filename": "Brochure_2026.pdf", "mimeType": "application/pdf", "inline": false }
+    ]
+  },
+  {
+    "id": "d-en-n-04",
+    "lang": "en",
+    "delivers": false,
+    "form": "promise",
+    "subject": "Re: Patio quote",
+    "text": "Hi Leo,\n\nI'm attaching the photos from the site visit. I'll send the quote once I hear back from our supplier.\n\nPriya",
+    "attachments": [
+      { "filename": "IMG_2201.jpg", "mimeType": "image/jpeg", "inline": false },
+      { "filename": "IMG_2202.jpg", "mimeType": "image/jpeg", "inline": false }
+    ]
+  },
+  {
+    "id": "d-en-n-05",
+    "lang": "en",
+    "delivers": false,
+    "form": "question",
+    "subject": "Re: Quote request",
+    "text": "Hi Ana,\n\nHappy to quote on this. How many units do you need, and what size?\n\nJon",
+    "attachments": []
+  },
+  {
+    "id": "d-en-n-06",
+    "lang": "en",
+    "delivers": false,
+    "form": "question",
+    "subject": "Re: Kitchen cabinets",
+    "text": "Hello Chris,\n\nBefore I can give you an accurate estimate, could you send the room dimensions and tell me which wood you prefer?\n\nDee",
+    "attachments": []
+  },
+  {
+    "id": "d-en-n-07",
+    "lang": "en",
+    "delivers": false,
+    "form": "ack",
+    "subject": "Re: Quote for 500 flyers",
+    "text": "Thanks Dana, received. Much appreciated.\n\nSam",
+    "attachments": []
+  },
+  {
+    "id": "d-en-n-08",
+    "lang": "en",
+    "delivers": false,
+    "form": "ack",
+    "subject": "Re: Quote request",
+    "text": "Hi, thank you for your quote request. We have received it and passed it on to our sales team.\n\nNorthside Print",
+    "attachments": []
+  },
+  {
+    "id": "d-en-n-09",
+    "lang": "en",
+    "delivers": false,
+    "form": "non-quote-attachment",
+    "subject": "Re: Banner pricing?",
+    "text": "Hi Tom,\n\nAttached is the artwork proof for the banner. Please check the spelling and colours.\n\nRiley",
+    "attachments": [
+      { "filename": "banner_proof_v1.pdf", "mimeType": "application/pdf", "inline": false }
+    ]
+  },
+  {
+    "id": "d-en-n-10",
+    "lang": "en",
+    "delivers": false,
+    "form": "non-quote-attachment",
+    "subject": "Re: Lunch for 40 on the 14th",
+    "text": "Hi Leo,\n\nThanks, noted. Speak soon.\n\nPriya",
+    "attachments": [{ "filename": "logo.png", "mimeType": "image/png", "inline": true }]
+  },
+  {
+    "id": "d-en-n-11",
+    "lang": "en",
+    "delivers": false,
+    "form": "non-quote-attachment",
+    "subject": "Re: Quote request",
+    "text": "Hello Ana, here is our catalogue as promised. Pricing depends on the quantity, so let me know what you have in mind.\n\nJon",
+    "attachments": [
+      { "filename": "catalogue-2026.pdf", "mimeType": "application/pdf", "inline": false }
+    ]
+  },
+  {
+    "id": "d-en-n-12",
+    "lang": "en",
+    "delivers": false,
+    "form": "non-quote-attachment",
+    "subject": "Re: Two desks",
+    "text": "Hi Chris,\n\nI've attached a few photos of similar desks we've built. I haven't finished the quote yet.\n\nDee",
+    "attachments": [{ "filename": "IMG_0091.jpg", "mimeType": "image/jpeg", "inline": false }]
+  },
+  {
+    "id": "d-en-n-13",
+    "lang": "en",
+    "delivers": false,
+    "form": "quoted-prices",
+    "subject": "Re: Flyer quote",
+    "text": "Hi Dana,\n\nThanks, I'll check with production and come back to you.\n\nSam\n\nOn Mon, Nov 2, 2026 at 3:05 PM Dana <dana@example.com> wrote:\n> The other shop offered a total of $1,100 for 500 flyers.\n> Can you send me your quote?",
+    "attachments": []
+  },
+  {
+    "id": "d-en-n-14",
+    "lang": "en",
+    "delivers": false,
+    "form": "quoted-prices",
+    "subject": "RE: Quote",
+    "text": "Noted, thanks Leo.\n\nPriya\n\nFrom: Leo <leo@example.com>\nSent: Tuesday, November 3, 2026 10:02 AM\nTo: Priya\nSubject: Quote\n\nOur quote from last year was $850 total. Can you match it?",
+    "attachments": []
+  },
+  {
+    "id": "d-en-n-15",
+    "lang": "en",
+    "delivers": false,
+    "form": "auto-reply",
+    "subject": "Automatic reply: Quote request",
+    "text": "Thank you for your email. I am out of the office until Monday 9 November with limited access to email. For urgent quotes please call 555-0142.\n\nSam",
+    "attachments": []
+  },
+  {
+    "id": "d-en-n-16",
+    "lang": "en",
+    "delivers": false,
+    "form": "auto-reply",
+    "subject": "Re: Sign pricing",
+    "text": "This is an automated response. We have received your message and aim to reply within one business day. Our price list starts at $25 per sign.",
+    "attachments": []
+  },
+  {
+    "id": "d-en-n-17",
+    "lang": "en",
+    "delivers": false,
+    "form": "price-asked-about",
+    "subject": "Re: Banner pricing?",
+    "text": "Hi Tom,\n\nIs your budget closer to $500 or $800? That will decide which material I'd recommend.\n\nRiley",
+    "attachments": []
+  },
+  {
+    "id": "d-en-n-18",
+    "lang": "en",
+    "delivers": false,
+    "form": "price-asked-about",
+    "subject": "Re: Quote request",
+    "text": "Hi Ana, you mentioned a budget of $2,000 - does that need to include installation?\n\nJon",
+    "attachments": []
+  },
+  {
+    "id": "d-en-n-19",
+    "lang": "en",
+    "delivers": false,
+    "form": "forward",
+    "subject": "Fwd: Quote Q-1182",
+    "text": "FYI\n\n---------- Forwarded message ---------\nFrom: Riley\nSubject: Quote Q-1182\n\nPlease find attached our quote. Total: $450",
+    "attachments": [
+      { "filename": "Quote-Q-1182.pdf", "mimeType": "application/pdf", "inline": false }
+    ]
+  },
+  {
+    "id": "d-en-n-20",
+    "lang": "en",
+    "delivers": false,
+    "form": "forward",
+    "subject": "FW: Estimate for cabinets",
+    "text": "Hi Chris, see below.\n\nFrom: Dee\nSent: Monday, November 2, 2026 11:20 AM\nSubject: Estimate for cabinets\n\nOur estimate is $3,200.",
+    "attachments": []
+  },
+  {
+    "id": "d-en-n-21",
+    "lang": "en",
+    "delivers": false,
+    "form": "other-money",
+    "subject": "Re: Quote for 500 flyers",
+    "text": "Hi Dana,\n\nWe received your $200 deposit for the previous order, thank you. I'll have the new quote ready on Wednesday.\n\nSam",
+    "attachments": []
+  },
+  {
+    "id": "d-en-n-22",
+    "lang": "en",
+    "delivers": false,
+    "form": "other-money",
+    "subject": "Re: Lunch for 40 on the 14th",
+    "text": "Hello Leo,\n\nPlease find attached the invoice for last month's lunch order ($640). Regarding your new quote request, could you confirm the headcount?\n\nPriya",
+    "attachments": [
+      { "filename": "Invoice_1093.pdf", "mimeType": "application/pdf", "inline": false }
+    ]
+  },
+  {
+    "id": "d-en-n-23",
+    "lang": "en",
+    "delivers": false,
+    "form": "declines",
+    "subject": "Re: Van wrap",
+    "text": "Hi Tom,\n\nUnfortunately we can't quote on this one - we don't do vehicle wraps. Sorry about that.\n\nRiley",
+    "attachments": []
+  },
+  {
+    "id": "d-en-n-24",
+    "lang": "en",
+    "delivers": false,
+    "form": "promise",
+    "subject": "Re: Staircase drawings",
+    "text": "Hi Ana,\n\nThanks for the drawings. Our estimator is reviewing them and you should have the quote early next week. Rough ballpark is usually between $2,000 and $3,000 for a job like this.\n\nJon",
+    "attachments": []
+  },
+  {
+    "id": "d-ko-d-01",
+    "lang": "ko",
+    "delivers": true,
+    "form": "attachment-quote-name",
+    "subject": "Re: 전단지 500부 견적 문의",
+    "text": "안녕하세요, 김 대리님.\n\n문의 주셔서 감사합니다. 요청하신 견적서 첨부드립니다.\n확인 후 연락 부탁드립니다.\n\n감사합니다.\n지훈 드림\n한빛인쇄 010-5550-0142",
+    "attachments": [
+      { "filename": "견적서_전단지500부.pdf", "mimeType": "application/pdf", "inline": false }
+    ]
+  },
+  {
+    "id": "d-ko-d-02",
+    "lang": "ko",
+    "delivers": true,
+    "form": "attachment-quote-name",
+    "subject": "Re: 현수막 견적",
+    "text": "안녕하세요.\n현수막 견적서 송부드립니다. 첨부파일 확인 부탁드립니다.\n\n수진 드림",
+    "attachments": [
+      { "filename": "현수막_견적서.pdf", "mimeType": "application/pdf", "inline": false }
+    ]
+  },
+  {
+    "id": "d-ko-d-03",
+    "lang": "ko",
+    "delivers": true,
+    "form": "attachment-quote-name",
+    "subject": "Re: 명함 견적 부탁드립니다",
+    "text": "안녕하세요 대표님,\n견적서 보내드립니다. 검토 후 회신 주시면 바로 진행하겠습니다.\n\n감사합니다.\n민재\n\n2026년 11월 3일 (화) 오전 10:21, 서연 <seoyeon@example.com>님이 작성:\n> 명함 200매 견적 부탁드립니다.\n> 예산은 5만원 정도 생각하고 있습니다.",
+    "attachments": [
+      { "filename": "명함견적서.pdf", "mimeType": "application/pdf", "inline": false }
+    ]
+  },
+  {
+    "id": "d-ko-d-04",
+    "lang": "ko",
+    "delivers": true,
+    "form": "attachment-quote-name",
+    "subject": "Re: 11/14 도시락 40인분",
+    "text": "첨부파일로 견적서 전달드립니다.\n유효기간은 발행일로부터 2주입니다.\n\n다온케이터링 하은",
+    "attachments": [
+      {
+        "filename": "(견적)11월14일_도시락40인.xlsx",
+        "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "d-ko-d-05",
+    "lang": "ko",
+    "delivers": true,
+    "form": "attachment-neutral-name",
+    "subject": "Re: 견적 요청드립니다",
+    "text": "안녕하세요.\n요청하신 견적서 보내드립니다.\n좋은 하루 되세요.\n\n지훈 드림",
+    "attachments": [{ "filename": "scan0012.pdf", "mimeType": "application/pdf", "inline": false }]
+  },
+  {
+    "id": "d-ko-d-06",
+    "lang": "ko",
+    "delivers": true,
+    "form": "attachment-neutral-name",
+    "subject": "Re: 스티커 제작 문의",
+    "text": "견적서 첨부합니다. 수량 변경 시 금액이 달라질 수 있습니다.\n\n수진",
+    "attachments": [{ "filename": "문서1.pdf", "mimeType": "application/pdf", "inline": false }]
+  },
+  {
+    "id": "d-ko-d-07",
+    "lang": "ko",
+    "delivers": true,
+    "form": "attachment-neutral-name",
+    "subject": "Re: 브라켓 40개 가공",
+    "text": "사무실 밖이라 손으로 적은 견적서 사진으로 보내드립니다. 확인 부탁드려요!",
+    "attachments": [{ "filename": "IMG_1234.jpg", "mimeType": "image/jpeg", "inline": false }]
+  },
+  {
+    "id": "d-ko-d-08",
+    "lang": "ko",
+    "delivers": true,
+    "form": "body-price",
+    "subject": "Re: 전단지 견적 문의",
+    "text": "안녕하세요.\n500부 기준 32만원입니다, 부가세 별도입니다.\n제작 기간은 3일 정도 걸립니다.\n\n지훈 드림",
+    "attachments": []
+  },
+  {
+    "id": "d-ko-d-09",
+    "lang": "ko",
+    "delivers": true,
+    "form": "body-price",
+    "subject": "Re: A4 전단지 1,000매",
+    "text": "문의 감사합니다. A4 전단지 1,000매 견적 금액은 185,000원(VAT 포함)입니다.\n진행 원하시면 말씀해 주세요.\n\n수진",
+    "attachments": []
+  },
+  {
+    "id": "d-ko-d-10",
+    "lang": "ko",
+    "delivers": true,
+    "form": "body-price",
+    "subject": "Re: 현수막 가격 문의",
+    "text": "네 고객님, 3m 현수막은 개당 25,000원이고 5개 하시면 총 110,000원에 해드릴 수 있습니다.\n\n민재",
+    "attachments": []
+  },
+  {
+    "id": "d-ko-d-11",
+    "lang": "ko",
+    "delivers": true,
+    "form": "body-price",
+    "subject": "Re: 매뉴얼 번역 견적",
+    "text": "번역 견적 안내드립니다. 영문 12페이지 기준 54만원이며 납기는 5일입니다.\n\n하은 드림",
+    "attachments": []
+  },
+  {
+    "id": "d-ko-d-12",
+    "lang": "ko",
+    "delivers": true,
+    "form": "body-table",
+    "subject": "Re: 인쇄물 견적 요청",
+    "text": "안녕하세요. 아래와 같이 견적 드립니다.\n\n- 명함 500매: 22,000원\n- 리플렛 1,000부: 140,000원\n- 봉투 1,000매: 95,000원\n\n합계: 257,000원 (부가세 별도)\n\n감사합니다.\n지훈",
+    "attachments": []
+  },
+  {
+    "id": "d-ko-d-13",
+    "lang": "ko",
+    "delivers": true,
+    "form": "body-table",
+    "subject": "Re: 11/14 도시락 40인분",
+    "text": "견적 내용 안내드립니다.\n\n품목 / 수량 / 금액\n도시락 A / 40개 / 360,000원\n음료 / 40개 / 60,000원\n배송비 / 1회 / 20,000원\n총액 440,000원입니다.\n\n하은",
+    "attachments": []
+  },
+  {
+    "id": "d-ko-d-14",
+    "lang": "ko",
+    "delivers": true,
+    "form": "link",
+    "subject": "Re: 견적 문의",
+    "text": "안녕하세요.\n견적서는 아래 링크에서 확인하실 수 있습니다.\nhttps://estimate.example.com/v/20261103-77\n\n수진 드림",
+    "attachments": []
+  },
+  {
+    "id": "d-ko-d-15",
+    "lang": "ko",
+    "delivers": true,
+    "form": "link",
+    "subject": "Re: 전시 부스 제작",
+    "text": "견적서 파일 용량이 커서 드라이브에 올려두었습니다: https://drive.example.com/file/d/9xYz/view\n확인 부탁드립니다.\n\n민재",
+    "attachments": []
+  },
+  {
+    "id": "d-ko-d-16",
+    "lang": "ko",
+    "delivers": true,
+    "form": "verb-variant",
+    "subject": "Re: 카탈로그 인쇄 견적",
+    "text": "견적서 송부드리오니 검토 부탁드립니다.\n\n지훈 드림",
+    "attachments": [{ "filename": "견적서.hwp", "mimeType": "application/x-hwp", "inline": false }]
+  },
+  {
+    "id": "d-ko-d-17",
+    "lang": "ko",
+    "delivers": true,
+    "form": "verb-variant",
+    "subject": "Re: 스티커 제작 문의",
+    "text": "방금 견적서 보냈습니다. 메일에 첨부되어 있으니 확인해 주세요.\n\n수진",
+    "attachments": [
+      { "filename": "estimate_1103.pdf", "mimeType": "application/pdf", "inline": false }
+    ]
+  },
+  {
+    "id": "d-ko-d-18",
+    "lang": "ko",
+    "delivers": true,
+    "form": "verb-variant",
+    "subject": "Re: 간판 제작 문의",
+    "text": "간판 제작 견적서 드립니다.\n설치비 포함 금액입니다.\n\n민재",
+    "attachments": [{ "filename": "간판견적.pdf", "mimeType": "application/pdf", "inline": false }]
+  },
+  {
+    "id": "d-ko-d-19",
+    "lang": "ko",
+    "delivers": true,
+    "form": "verb-variant",
+    "subject": "Re: 원목 책상 2개",
+    "text": "견적서 첨부하였으니 확인 부탁드립니다. 수정이 필요하시면 다시 보내드리겠습니다.\n\n하은 드림",
+    "attachments": [
+      {
+        "filename": "견적서_가구.xlsx",
+        "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "d-ko-d-20",
+    "lang": "ko",
+    "delivers": true,
+    "form": "verb-variant",
+    "subject": "Re: 견적 요청드립니다",
+    "text": "안녕하세요, 문의하신 건 견적서 발송드립니다.\n\n지훈",
+    "attachments": [{ "filename": "20261103.pdf", "mimeType": "application/pdf", "inline": false }]
+  },
+  {
+    "id": "d-ko-d-21",
+    "lang": "ko",
+    "delivers": true,
+    "form": "revised",
+    "subject": "Re: 전단지 견적 문의",
+    "text": "수량 변경 반영하여 수정 견적서 다시 보내드립니다.\n\n수진",
+    "attachments": [
+      { "filename": "수정견적서_v2.pdf", "mimeType": "application/pdf", "inline": false }
+    ]
+  },
+  {
+    "id": "d-ko-d-22",
+    "lang": "ko",
+    "delivers": true,
+    "form": "revised",
+    "subject": "Re: 전단지 견적 문의",
+    "text": "말씀하신 대로 용지를 변경하면 최종 견적은 41만원입니다. (기존 32만원)\n\n지훈",
+    "attachments": []
+  },
+  {
+    "id": "d-ko-d-23",
+    "lang": "ko",
+    "delivers": true,
+    "form": "revised",
+    "subject": "RE: 견적 문의",
+    "text": "재견적서 첨부드립니다.\n\n민재\n\n-----Original Message-----\nFrom: 서연\nSent: 2026-11-02\nSubject: RE: 견적 문의\n\n수량을 300매로 늘리면 얼마인가요? 지난번 견적은 5만원이었습니다.",
+    "attachments": [{ "filename": "재견적서.pdf", "mimeType": "application/pdf", "inline": false }]
+  },
+  {
+    "id": "d-ko-d-24",
+    "lang": "ko",
+    "delivers": true,
+    "form": "body-price",
+    "subject": "Re: 머그컵 300개",
+    "html": "<div><p>안녕하세요.</p><p>단가는 개당 1,200원, 300개 총 36만원입니다 (부가세 포함).</p><p>하은 드림</p></div><blockquote type=\"cite\"><p>머그컵 300개 견적 부탁드립니다. 예산은 40만원입니다.</p></blockquote>",
+    "attachments": []
+  },
+  {
+    "id": "d-ko-n-01",
+    "lang": "ko",
+    "delivers": false,
+    "form": "promise",
+    "subject": "Re: 전단지 500부 견적 문의",
+    "text": "네, 확인했습니다. 견적서 오늘 중으로 보내드리겠습니다.\n\n지훈 드림",
+    "attachments": []
+  },
+  {
+    "id": "d-ko-n-02",
+    "lang": "ko",
+    "delivers": false,
+    "form": "promise",
+    "subject": "Re: 현수막 견적",
+    "text": "문의 감사합니다. 견적은 내일 드릴게요!\n수진",
+    "attachments": []
+  },
+  {
+    "id": "d-ko-n-03",
+    "lang": "ko",
+    "delivers": false,
+    "form": "promise",
+    "subject": "Re: 간판 제작 문의",
+    "text": "안녕하세요.\n견적서는 곧 보내드리겠습니다. 우선 회사 소개서 첨부드립니다.\n\n민재 드림",
+    "attachments": [
+      { "filename": "회사소개서.pdf", "mimeType": "application/pdf", "inline": false }
+    ]
+  },
+  {
+    "id": "d-ko-n-04",
+    "lang": "ko",
+    "delivers": false,
+    "form": "promise",
+    "subject": "Re: 견적 요청드립니다",
+    "text": "견적서 보내드리겠습니다. 잠시만 기다려 주세요.\n\n하은",
+    "attachments": [{ "filename": "20261103.pdf", "mimeType": "application/pdf", "inline": false }]
+  },
+  {
+    "id": "d-ko-n-05",
+    "lang": "ko",
+    "delivers": false,
+    "form": "promise",
+    "subject": "Re: 카탈로그 인쇄 견적",
+    "text": "현재 견적 작성 중이며 완료되는 대로 송부드리겠습니다.\n\n지훈",
+    "attachments": []
+  },
+  {
+    "id": "d-ko-n-06",
+    "lang": "ko",
+    "delivers": false,
+    "form": "promise",
+    "subject": "Re: 스티커 제작 문의",
+    "text": "담당자 확인 후 견적서 보내드릴 예정입니다. 조금만 기다려 주세요.\n수진",
+    "attachments": []
+  },
+  {
+    "id": "d-ko-n-07",
+    "lang": "ko",
+    "delivers": false,
+    "form": "question",
+    "subject": "Re: 견적 문의",
+    "text": "안녕하세요. 견적을 위해 수량과 사이즈를 알려주실 수 있을까요?\n\n민재",
+    "attachments": []
+  },
+  {
+    "id": "d-ko-n-08",
+    "lang": "ko",
+    "delivers": false,
+    "form": "question",
+    "subject": "Re: 브라켓 40개 가공",
+    "text": "정확한 견적을 드리려면 도면이 필요합니다. 도면 파일 보내주시겠어요?\n\n하은 드림",
+    "attachments": []
+  },
+  {
+    "id": "d-ko-n-09",
+    "lang": "ko",
+    "delivers": false,
+    "form": "ack",
+    "subject": "Re: 전단지 500부 견적 문의",
+    "text": "네, 메일 잘 받았습니다. 감사합니다.\n\n지훈",
+    "attachments": []
+  },
+  {
+    "id": "d-ko-n-10",
+    "lang": "ko",
+    "delivers": false,
+    "form": "ack",
+    "subject": "Re: 견적 문의",
+    "text": "견적 문의 주셔서 감사합니다. 접수되었습니다.\n\n한빛인쇄 고객센터",
+    "attachments": []
+  },
+  {
+    "id": "d-ko-n-11",
+    "lang": "ko",
+    "delivers": false,
+    "form": "non-quote-attachment",
+    "subject": "Re: 현수막 견적",
+    "text": "현수막 시안 첨부드립니다. 문구와 색상 확인 부탁드립니다.\n\n수진",
+    "attachments": [{ "filename": "현수막_시안_v1.jpg", "mimeType": "image/jpeg", "inline": false }]
+  },
+  {
+    "id": "d-ko-n-12",
+    "lang": "ko",
+    "delivers": false,
+    "form": "non-quote-attachment",
+    "subject": "Re: 홈페이지 제작 문의",
+    "text": "포트폴리오 보내드립니다. 비슷한 작업 사례 참고해 주세요.\n\n민재",
+    "attachments": [{ "filename": "portfolio.pdf", "mimeType": "application/pdf", "inline": false }]
+  },
+  {
+    "id": "d-ko-n-13",
+    "lang": "ko",
+    "delivers": false,
+    "form": "non-quote-attachment",
+    "subject": "Re: 원목 책상 2개",
+    "text": "네 알겠습니다. 연락드리겠습니다.\n\n하은",
+    "attachments": [{ "filename": "sign.png", "mimeType": "image/png", "inline": true }]
+  },
+  {
+    "id": "d-ko-n-14",
+    "lang": "ko",
+    "delivers": false,
+    "form": "non-quote-attachment",
+    "subject": "Re: 머그컵 300개",
+    "text": "샘플 사진 첨부드립니다. 견적은 수량 확정되면 안내드리겠습니다.\n\n지훈",
+    "attachments": [{ "filename": "IMG_0412.jpg", "mimeType": "image/jpeg", "inline": false }]
+  },
+  {
+    "id": "d-ko-n-15",
+    "lang": "ko",
+    "delivers": false,
+    "form": "quoted-prices",
+    "subject": "Re: 전단지 견적 문의",
+    "text": "네 확인해 보고 연락드리겠습니다.\n\n수진\n\n2026년 11월 2일 (월) 오후 3:40, 서연 <seoyeon@example.com>님이 작성:\n> 다른 업체에서는 500부에 30만원 견적 받았습니다.\n> 견적서 보내주실 수 있나요?",
+    "attachments": []
+  },
+  {
+    "id": "d-ko-n-16",
+    "lang": "ko",
+    "delivers": false,
+    "form": "quoted-prices",
+    "subject": "RE: 견적 요청",
+    "text": "확인했습니다. 감사합니다.\n\n-----Original Message-----\nFrom: \"서연\" <seoyeon@example.com>\nTo: \"하은\" <haeun@example.com>\nSent: 2026-11-02 (월) 15:40:11\nSubject: 견적 요청\n\n작년 견적 금액은 85만원이었습니다. 올해도 같은 조건으로 가능할까요?",
+    "attachments": []
+  },
+  {
+    "id": "d-ko-n-17",
+    "lang": "ko",
+    "delivers": false,
+    "form": "auto-reply",
+    "subject": "[자동응답] Re: 견적 문의",
+    "text": "안녕하세요. 현재 부재중입니다. 11월 9일 이후 순차적으로 회신드리겠습니다. 급한 견적 문의는 010-5550-0142로 연락 주세요.",
+    "attachments": []
+  },
+  {
+    "id": "d-ko-n-18",
+    "lang": "ko",
+    "delivers": false,
+    "form": "price-asked-about",
+    "subject": "Re: 홈페이지 제작 문의",
+    "text": "예산이 50만원 정도라고 하셨는데 맞으실까요? 그에 맞춰 사양을 제안드리려고 합니다.\n\n민재",
+    "attachments": []
+  },
+  {
+    "id": "d-ko-n-19",
+    "lang": "ko",
+    "delivers": false,
+    "form": "price-asked-about",
+    "subject": "Re: 원목 책상 2개",
+    "text": "혹시 생각하시는 금액대가 100만원 이하이신가요, 아니면 그 이상도 괜찮으신가요?\n하은",
+    "attachments": []
+  },
+  {
+    "id": "d-ko-n-20",
+    "lang": "ko",
+    "delivers": false,
+    "form": "forward",
+    "subject": "전달: 견적서",
+    "text": "참고하세요.\n\n---------- 전달된 메시지 ----------\n보낸 사람: 지훈\n제목: 견적서\n\n견적서 첨부드립니다. 합계: 257,000원",
+    "attachments": [{ "filename": "견적서.pdf", "mimeType": "application/pdf", "inline": false }]
+  },
+  {
+    "id": "d-ko-n-21",
+    "lang": "ko",
+    "delivers": false,
+    "form": "other-money",
+    "subject": "Re: 전단지 견적 문의",
+    "text": "지난번 주문 건 계약금 10만원 입금 확인했습니다. 감사합니다.\n새로 문의하신 견적은 내일 오전 중으로 보내드리겠습니다.\n\n지훈",
+    "attachments": []
+  },
+  {
+    "id": "d-ko-n-22",
+    "lang": "ko",
+    "delivers": false,
+    "form": "other-money",
+    "subject": "Re: 11월 단체 도시락",
+    "text": "10월분 세금계산서 첨부드립니다 (합계 640,000원). 이번 견적 건은 인원수 확정되면 말씀 부탁드립니다.\n\n하은",
+    "attachments": [
+      { "filename": "세금계산서_10월.pdf", "mimeType": "application/pdf", "inline": false }
+    ]
+  },
+  {
+    "id": "d-ko-n-23",
+    "lang": "ko",
+    "delivers": false,
+    "form": "declines",
+    "subject": "Re: 대형 배너 제작",
+    "text": "죄송하지만 해당 사이즈는 저희 장비로 제작이 어려워 견적을 드리기 어렵습니다.\n\n민재",
+    "attachments": []
+  },
+  {
+    "id": "d-ko-n-24",
+    "lang": "ko",
+    "delivers": false,
+    "form": "statement-without-file",
+    "subject": "Re: 견적 요청드립니다",
+    "text": "견적서 보내드립니다.\n\n하은",
+    "attachments": []
+  },
+  {
+    "id": "d-zh-d-01",
+    "lang": "zh",
+    "delivers": true,
+    "form": "attachment-quote-name",
+    "subject": "Re: 宣传单询价",
+    "text": "您好，\n\n附件是我们的报价单，请查收。\n如有问题请随时联系。\n\n李娜\n晨光印刷 138-5550-0142",
+    "attachments": [
+      { "filename": "报价单_宣传单500份.pdf", "mimeType": "application/pdf", "inline": false }
+    ]
+  },
+  {
+    "id": "d-zh-d-02",
+    "lang": "zh",
+    "delivers": true,
+    "form": "attachment-neutral-name",
+    "subject": "Re: 询价",
+    "text": "王经理您好，报价已发给您，请查看附件。\n\n小陈",
+    "attachments": [{ "filename": "新建文档.pdf", "mimeType": "application/pdf", "inline": false }]
+  },
+  {
+    "id": "d-zh-d-03",
+    "lang": "zh",
+    "delivers": true,
+    "form": "body-price",
+    "subject": "Re: 宣传单询价",
+    "text": "您好，500份宣传单的价格是1,280元，含税含运费。\n需要的话我们三天内可以交货。\n\n李娜",
+    "attachments": []
+  },
+  {
+    "id": "d-zh-d-04",
+    "lang": "zh",
+    "delivers": true,
+    "form": "body-price",
+    "subject": "Re: 定制马克杯",
+    "text": "单价3.5元，1000个起订，总价3500元（不含税）。\n\n小陈",
+    "attachments": []
+  },
+  {
+    "id": "d-zh-d-05",
+    "lang": "zh",
+    "delivers": true,
+    "form": "body-table",
+    "subject": "Re: 印刷品询价",
+    "text": "您好，报价如下：\n\n名片 500张：120元\n宣传册 200本：1,600元\n海报 50张：400元\n\n合计：2,120元（含税）\n\n张伟",
+    "attachments": []
+  },
+  {
+    "id": "d-zh-d-06",
+    "lang": "zh",
+    "delivers": true,
+    "form": "link",
+    "subject": "Re: 展台搭建询价",
+    "text": "报价单已上传，您可以点击以下链接查看：\nhttps://pan.example.com/s/1aBcD\n\n李娜",
+    "attachments": []
+  },
+  {
+    "id": "d-zh-d-07",
+    "lang": "zh",
+    "delivers": true,
+    "form": "verb-variant",
+    "subject": "Re: 询价",
+    "text": "您好，报价单已发送，请查收。\n\n小陈",
+    "attachments": [
+      {
+        "filename": "quotation-1103.xlsx",
+        "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "d-zh-d-08",
+    "lang": "zh",
+    "delivers": true,
+    "form": "verb-variant",
+    "subject": "Re: 零件加工询价",
+    "text": "现将报价单发给您，请过目。\n\n张伟",
+    "attachments": [{ "filename": "20261103.pdf", "mimeType": "application/pdf", "inline": false }]
+  },
+  {
+    "id": "d-zh-d-09",
+    "lang": "zh",
+    "delivers": true,
+    "form": "revised",
+    "subject": "Re: 宣传单询价",
+    "text": "按您的要求调整了数量，更新后的报价单见附件。\n\n李娜",
+    "attachments": [
+      { "filename": "报价单_修改版.pdf", "mimeType": "application/pdf", "inline": false }
+    ]
+  },
+  {
+    "id": "d-zh-d-10",
+    "lang": "zh",
+    "delivers": true,
+    "form": "revised",
+    "subject": "Re: 宣传单询价",
+    "text": "数量增加到1000份后，最新报价为2,300元（含税）。\n\n小陈\n\n在 2026年11月2日 下午3:40，王芳 <wangfang@example.com> 写道：\n> 如果做1000份多少钱？上次报价是1,280元。",
+    "attachments": []
+  },
+  {
+    "id": "d-zh-n-01",
+    "lang": "zh",
+    "delivers": false,
+    "form": "promise",
+    "subject": "Re: 宣传单询价",
+    "text": "好的，收到。报价明天发给您。\n\n李娜",
+    "attachments": []
+  },
+  {
+    "id": "d-zh-n-02",
+    "lang": "zh",
+    "delivers": false,
+    "form": "promise",
+    "subject": "Re: 询价",
+    "text": "您好，我们正在核算，稍后将报价单发给您。\n小陈",
+    "attachments": []
+  },
+  {
+    "id": "d-zh-n-03",
+    "lang": "zh",
+    "delivers": false,
+    "form": "question",
+    "subject": "Re: 零件加工询价",
+    "text": "您好，为了给您准确报价，请告知数量和尺寸。\n\n张伟",
+    "attachments": []
+  },
+  {
+    "id": "d-zh-n-04",
+    "lang": "zh",
+    "delivers": false,
+    "form": "ack",
+    "subject": "Re: 询价",
+    "text": "收到，谢谢！\n李娜",
+    "attachments": []
+  },
+  {
+    "id": "d-zh-n-05",
+    "lang": "zh",
+    "delivers": false,
+    "form": "non-quote-attachment",
+    "subject": "Re: 海报设计",
+    "text": "附件是设计稿，请确认文字和颜色。\n\n小陈",
+    "attachments": [{ "filename": "设计稿_v1.pdf", "mimeType": "application/pdf", "inline": false }]
+  },
+  {
+    "id": "d-zh-n-06",
+    "lang": "zh",
+    "delivers": false,
+    "form": "quoted-prices",
+    "subject": "Re: 宣传单询价",
+    "text": "好的，我确认一下再回复您。\n\n张伟\n\n在 2026年11月2日 下午3:40，王芳 <wangfang@example.com> 写道：\n> 别家报价是500份1,100元。\n> 能发一份报价单给我吗？",
+    "attachments": []
+  },
+  {
+    "id": "d-zh-n-07",
+    "lang": "zh",
+    "delivers": false,
+    "form": "auto-reply",
+    "subject": "自动回复：询价",
+    "text": "您好，我正在休假，11月9日返回后会尽快回复您的邮件。",
+    "attachments": []
+  },
+  {
+    "id": "d-zh-n-08",
+    "lang": "zh",
+    "delivers": false,
+    "form": "price-asked-about",
+    "subject": "Re: 网站制作询价",
+    "text": "请问您的预算是在5000元以内吗？\n\n李娜",
+    "attachments": []
+  },
+  {
+    "id": "d-zh-n-09",
+    "lang": "zh",
+    "delivers": false,
+    "form": "forward",
+    "subject": "转发：报价单",
+    "text": "请参考。\n\n---------- 转发的邮件 ----------\n发件人：小陈\n\n附件是报价单，合计：2,120元",
+    "attachments": [{ "filename": "报价单.pdf", "mimeType": "application/pdf", "inline": false }]
+  },
+  {
+    "id": "d-zh-n-10",
+    "lang": "zh",
+    "delivers": false,
+    "form": "other-money",
+    "subject": "Re: 询价",
+    "text": "您上一笔订单的定金500元已收到，谢谢。新的报价我们尽快给您。\n\n张伟",
+    "attachments": []
+  }
+]
