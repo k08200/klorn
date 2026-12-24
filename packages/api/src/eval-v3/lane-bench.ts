@@ -268,7 +268,11 @@ export function itemDefects(raw: unknown): string[] {
     d.push("gold is not on the item's boundary");
   }
   const mine = PERSONAS[item.persona].address;
-  if (!`${item.to} ${item.cc ?? ""}`.toLowerCase().includes(mine) && item.mailClass !== "list_traffic" && item.mailClass !== "group_mail") {
+  if (
+    !`${item.to} ${item.cc ?? ""}`.toLowerCase().includes(mine) &&
+    item.mailClass !== "list_traffic" &&
+    item.mailClass !== "group_mail"
+  ) {
     d.push("the persona's address is on neither To nor Cc");
   }
   return d;
@@ -288,7 +292,9 @@ export function parseLaneBenchSet(raw: unknown): LaneBenchSet {
     for (const defect of itemDefects(item)) problems.push(`${id}: ${defect}`);
   }
   if (problems.length > 0) {
-    throw new Error(`lane bench: ${problems.length} defect(s)\n${problems.slice(0, 40).join("\n")}`);
+    throw new Error(
+      `lane bench: ${problems.length} defect(s)\n${problems.slice(0, 40).join("\n")}`,
+    );
   }
   return file;
 }

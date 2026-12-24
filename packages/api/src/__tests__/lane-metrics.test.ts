@@ -50,12 +50,18 @@ describe("LANE_COST", () => {
     expect(LANE_COST.PUSH.QUEUE).toBeGreaterThan(LANE_COST.QUEUE.PUSH);
     expect(LANE_COST.PUSH.SILENT).toBeGreaterThan(LANE_COST.PUSH.INFO);
     expect(LANE_COST.QUEUE.SILENT).toBeGreaterThan(LANE_COST.QUEUE.INFO);
-    expect(LANE_COST.PUSH.SILENT).toBe(Math.max(...LANES.flatMap((t) => Object.values(LANE_COST[t]))));
+    expect(LANE_COST.PUSH.SILENT).toBe(
+      Math.max(...LANES.flatMap((t) => Object.values(LANE_COST[t]))),
+    );
   });
 
   it("makes the two loud lanes the cheapest confusion for each other", () => {
-    expect(LANE_COST.PUSH.MEETING).toBe(Math.min(...LANES.filter((l) => l !== "PUSH").map((l) => LANE_COST.PUSH[l])));
-    expect(LANE_COST.MEETING.PUSH).toBe(Math.min(...LANES.filter((l) => l !== "MEETING").map((l) => LANE_COST.MEETING[l])));
+    expect(LANE_COST.PUSH.MEETING).toBe(
+      Math.min(...LANES.filter((l) => l !== "PUSH").map((l) => LANE_COST.PUSH[l])),
+    );
+    expect(LANE_COST.MEETING.PUSH).toBe(
+      Math.min(...LANES.filter((l) => l !== "MEETING").map((l) => LANE_COST.MEETING[l])),
+    );
   });
 });
 
@@ -65,15 +71,22 @@ describe("laneScore — the headline", () => {
     expect(laneScore([...PERFECT, row("x", "INFO", "QUEUE")])).toBeLessThan(100);
   });
 
-  it("is 0 when every row gets its most expensive wrong lane", () => {
-    const worst: LaneRow[] = [
-      row("a", "PUSH", "SILENT"),
-      row("b", "MEETING", "SILENT"),
-      row("c", "QUEUE", "SILENT"),
-      row("d", "INFO", "PUSH"),
-      row("e", "SILENT", "PUSH"),
-    ];
-    expect(laneScore(worst)).toBe(0);
+  it("is 0 for a judge that files everything in the default lane, and never negative", () => {
+    const allQueue = PERFECT.map((r) => ({ ...r, predicted: "QUEUE" as const }));
+    expect(laneScore(allQueue)).toBe(0);
+    const worse: LaneRow[] = [row("a", "PUSH", "SILENT"), row("b", "SILENT", "PUSH")];
+    expect(laneScore(worse)).toBe(0);
+  });
+
+  it("is the share of the default lane's cost that the judge removes", () => {
+    // Default cost: PUSH→QUEUE 5 + INFO→QUEUE 1 = 6. The judge fixes the PUSH and keeps the INFO miss.
+    const rows = [row("a", "PUSH", "PUSH"), row("b", "INFO", "QUEUE")];
+    expect(laneScore(rows)).toBeCloseTo(100 * (1 - 1 / 6));
+  });
+
+  it("scores a QUEUE-only set 100 or 0", () => {
+    expect(laneScore([row("a", "QUEUE", "QUEUE")])).toBe(100);
+    expect(laneScore([row("a", "QUEUE", "INFO")])).toBe(0);
   });
 
   it("charges a hidden PUSH more than a cluttered INFO", () => {
@@ -111,7 +124,12 @@ describe("errorCost", () => {
 
   it("sums into costSummary", () => {
     const rows = [row("a", "PUSH", "QUEUE"), row("b", "INFO", "INFO"), row("c", "SILENT", "INFO")];
-    expect(costSummary(rows)).toEqual({ cost: 6, worst: 10 + 4 + 5, meanCost: 2 });
+    expect(costSummary(rows)).toEqual({
+      cost: 6,
+      defaultCost: 5 + 1 + 2,
+      worst: 10 + 4 + 5,
+      meanCost: 2,
+    });
   });
 });
 
@@ -185,8 +203,19 @@ describe("runAgreement", () => {
   const run = (lanes: LiveTier[]): LaneRow[] => lanes.map((p, i) => row(`i${i}`, "QUEUE", p));
 
   it("is 1 when every run gives every item the same lane", () => {
-    const a = runAgreement([run(["QUEUE", "PUSH"]), run(["QUEUE", "PUSH"]), run(["QUEUE", "PUSH"])]);
-    expect(a).toMatchObject({ runs: 3, items: 2, unanimous: 2, alwaysRight: 1, alwaysWrong: 1, flipped: 0 });
+    const a = runAgreement([
+      run(["QUEUE", "PUSH"]),
+      run(["QUEUE", "PUSH"]),
+      run(["QUEUE", "PUSH"]),
+    ]);
+    expect(a).toMatchObject({
+      runs: 3,
+      items: 2,
+      unanimous: 2,
+      alwaysRight: 1,
+      alwaysWrong: 1,
+      flipped: 0,
+    });
     expect(a.fleissKappa).toBeCloseTo(1);
   });
 
@@ -257,7 +286,8 @@ describe("summarizeLanes and the tables", () => {
 
   it("bundles every metric over the same rows", () => {
     expect(s.accuracy).toEqual({ hit: 2, n: 4 });
-    expect(s.score).toBeCloseTo(100 * (1 - (3 + 2) / (10 + 7 + 4 + 5)));
+    // Default cost: PUSH 5 + QUEUE 0 + INFO 1 + SILENT 2.
+    expect(s.score).toBeCloseTo(100 * (1 - (3 + 2) / 8));
     expect(s.safety.pushToSilent).toBe(0);
     expect(s.boundaries).toHaveLength(2);
   });

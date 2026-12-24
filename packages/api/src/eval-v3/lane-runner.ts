@@ -65,7 +65,13 @@ export function judgeLaneKeyword(item: LaneBenchItem): LaneResult {
 }
 
 export async function judgeLaneV2(item: LaneBenchItem, model: string): Promise<LaneResult> {
-  const j = await judgeEmail(toClassifiableEmail(item), undefined, toJudgeContext(item), undefined, model);
+  const j = await judgeEmail(
+    toClassifiableEmail(item),
+    undefined,
+    toJudgeContext(item),
+    undefined,
+    model,
+  );
   return {
     ...base(item),
     predicted: toLiveTier(j.tier),
@@ -108,7 +114,12 @@ export async function judgeLaneV3(
     // Live, the v2 lane stands here. The report counts these; a run with any is not a v3 measurement.
     return { ...base(item), predicted: "QUEUE", source: "v3-no-facts", issues: x.issues };
   }
-  const { lane, decidedBy } = laneFromStoredFacts(item, x.facts, x.signals.automatedSender, version);
+  const { lane, decidedBy } = laneFromStoredFacts(
+    item,
+    x.facts,
+    x.signals.automatedSender,
+    version,
+  );
   return {
     ...base(item),
     predicted: lane,

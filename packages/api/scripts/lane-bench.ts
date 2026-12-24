@@ -56,7 +56,8 @@ async function main(): Promise<number> {
   const out = arg("out");
   if (!out) throw new Error("--out is required");
   const split = arg("split") ?? "all";
-  if (!["all", "dev", "heldout"].includes(split)) throw new Error("--split must be all, dev or heldout");
+  if (!["all", "dev", "heldout"].includes(split))
+    throw new Error("--split must be all, dev or heldout");
   const run = intArg("run", 1, 1, 1000);
   const concurrency = intArg("concurrency", 4, 1, 8);
   const delayMs = intArg("delay", 100, 0, 60_000);
@@ -101,7 +102,9 @@ async function main(): Promise<number> {
     items: items.length,
     ranAt: new Date().toISOString(),
     elapsedMs: Date.now() - started,
-    includeBody: ["1", "true", "yes"].includes((process.env.JUDGE_INCLUDE_BODY ?? "").toLowerCase()),
+    includeBody: ["1", "true", "yes"].includes(
+      (process.env.JUDGE_INCLUDE_BODY ?? "").toLowerCase(),
+    ),
     timeAnchor: process.env.JUDGE_TIME_ANCHOR ?? "(unset)",
     degraded,
     servedByOther,

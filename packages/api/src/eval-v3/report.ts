@@ -185,8 +185,8 @@ export function spendLine(files: readonly BenchFile[]): string {
 
 // ─── Lane benchmark tables (docs/judge/lane-standard.md) ────────────────────
 
-
-const pct = (hit: number, n: number): string => (n === 0 ? "—" : `${((hit / n) * 100).toFixed(1)}%`);
+const pct = (hit: number, n: number): string =>
+  n === 0 ? "—" : `${((hit / n) * 100).toFixed(1)}%`;
 const mean = (xs: readonly number[]): number =>
   xs.length === 0 ? 0 : xs.reduce((s, x) => s + x, 0) / xs.length;
 
@@ -242,14 +242,17 @@ export function laneHeadlineTable(cells: readonly LaneCell[]): string {
 
 /** Per-lane precision / recall / F1, runs pooled (hit/n shown so the support is visible). */
 export function laneTable(rows: readonly LaneRow[], summary: LaneSummary): string {
-  const head = "| lane | support | predicted | precision | recall | F1 |\n|---|---|---|---|---|---|";
+  const head =
+    "| lane | support | predicted | precision | recall | F1 |\n|---|---|---|---|---|---|";
   const body = summary.lanes.map(
     (s) =>
       `| ${s.lane} | ${s.support} | ${s.predicted} | ${pct(s.precision.hit, s.precision.n)} (${s.precision.hit}/${s.precision.n}) | ${pct(s.recall.hit, s.recall.n)} (${s.recall.hit}/${s.recall.n}) | ${s.f1.toFixed(3)} |`,
   );
-  return [head, ...body, `| all | ${rows.length} | | | | macro ${summary.macroF1.toFixed(3)} |`].join(
-    "\n",
-  );
+  return [
+    head,
+    ...body,
+    `| all | ${rows.length} | | | | macro ${summary.macroF1.toFixed(3)} |`,
+  ].join("\n");
 }
 
 export function confusionTable(m: ConfusionMatrix): string {

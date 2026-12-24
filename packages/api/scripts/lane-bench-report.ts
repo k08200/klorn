@@ -65,7 +65,9 @@ const LABELS: Record<string, string> = {
 };
 
 function cellOf(label: string, runs: LaneRow[][], files: RunFile[]): LaneCell {
-  const costs = files.filter((f) => f.meta.calls > 0).map((f) => (f.meta.costUsd / f.meta.items) * 1000);
+  const costs = files
+    .filter((f) => f.meta.calls > 0)
+    .map((f) => (f.meta.costUsd / f.meta.items) * 1000);
   const nums = (pick: (f: RunFile) => number | null) =>
     files.map(pick).filter((x): x is number => x !== null);
   return {
@@ -78,7 +80,12 @@ function cellOf(label: string, runs: LaneRow[][], files: RunFile[]): LaneCell {
   };
 }
 
-function detail(label: string, pooled: LaneRow[], items: Map<string, LaneBenchItem>, clusters: number) {
+function detail(
+  label: string,
+  pooled: LaneRow[],
+  items: Map<string, LaneBenchItem>,
+  clusters: number,
+) {
   const s = summarizeLanes(pooled);
   const get = (id: string) => items.get(id);
   console.log(`\n### ${label}\n`);
@@ -116,7 +123,9 @@ function detail(label: string, pooled: LaneRow[], items: Map<string, LaneBenchIt
     }
   }
   console.log(`\nTop error clusters (by total cost):\n`);
-  console.log("| # | cluster | wrong (item, run) pairs | distinct items | cost |\n|---|---|---|---|---|");
+  console.log(
+    "| # | cluster | wrong (item, run) pairs | distinct items | cost |\n|---|---|---|---|---|",
+  );
   const top = errorClusters(pooled).slice(0, clusters);
   top.forEach((c, i) => {
     console.log(`| ${i + 1} | ${c.key} | ${c.errors} | ${c.items.length} | ${c.cost} |`);
@@ -125,8 +134,14 @@ function detail(label: string, pooled: LaneRow[], items: Map<string, LaneBenchIt
     console.log(`\n${i + 1}. **${c.key}** — examples:`);
     for (const id of c.items.slice(0, 5)) {
       const it = get(id);
-      const row = pooled.find((r) => r.id === id && r.truth !== r.predicted) as LaneResult | undefined;
-      const how = row?.decidedBy ? ` — decided by \`${row.decidedBy}\`` : row ? ` — source \`${row.source}\`` : "";
+      const row = pooled.find((r) => r.id === id && r.truth !== r.predicted) as
+        | LaneResult
+        | undefined;
+      const how = row?.decidedBy
+        ? ` — decided by \`${row.decidedBy}\``
+        : row
+          ? ` — source \`${row.source}\``
+          : "";
       console.log(`   - \`${id}\` [${it?.lang}] "${it?.subject.slice(0, 90)}"${how}`);
     }
   });
@@ -136,7 +151,9 @@ function main(): void {
   const dir = resolve(arg("dir") ?? ".");
   const split = arg("split") ?? "all";
   const clusters = Number(arg("clusters") ?? "8");
-  const set = parseLaneBenchSet(JSON.parse(readFileSync(resolve("eval/lane-bench-v1.json"), "utf8")));
+  const set = parseLaneBenchSet(
+    JSON.parse(readFileSync(resolve("eval/lane-bench-v1.json"), "utf8")),
+  );
   const items = new Map(set.items.map((i) => [i.id, i]));
   const inSplit = (id: string) => split === "all" || items.get(id)?.split === split;
 
@@ -184,7 +201,9 @@ function main(): void {
     );
   }
 
-  console.log(`## Lane benchmark — set ${set.metadata.version}, standard ${set.metadata.standard}, split ${split}\n`);
+  console.log(
+    `## Lane benchmark — set ${set.metadata.version}, standard ${set.metadata.standard}, split ${split}\n`,
+  );
   console.log(
     `Runs read: ${good.length} (${good.map((f) => `${f.meta.pipeline}#${f.meta.run}`).join(", ")}). Skipped as degraded: ${skipped.length}.`,
   );

@@ -168,9 +168,14 @@ export function summarizeRun(
 // the 0–100 headline score built on it, agreement across repeated runs, and
 // calibration. Pure functions over (truth, predicted) rows.
 
-
 /** Fixed lane order for every matrix and table: loudest to quietest. */
-export const LANES = ["PUSH", "MEETING", "QUEUE", "INFO", "SILENT"] as const satisfies readonly LiveTier[];
+export const LANES = [
+  "PUSH",
+  "MEETING",
+  "QUEUE",
+  "INFO",
+  "SILENT",
+] as const satisfies readonly LiveTier[];
 
 export interface LaneRow {
   id: string;
@@ -283,26 +288,40 @@ export function worstCost(row: LaneRow): number {
 export interface CostSummary {
   /** Sum of errorCost over the rows. */
   cost: number;
+  /** What answering every row with the default lane (QUEUE) would cost. */
+  defaultCost: number;
   /** Sum of worstCost: what answering every row as badly as possible would cost. */
   worst: number;
   /** cost / n. */
   meanCost: number;
 }
 
+/** The lane a judge that knows nothing gives everything (the standard's rule D1). */
+export const DEFAULT_LANE: LiveTier = "QUEUE";
+
 export function costSummary(rows: readonly LaneRow[]): CostSummary {
   const cost = rows.reduce((s, r) => s + errorCost(r), 0);
+  const defaultCost = rows.reduce((s, r) => s + errorCost({ ...r, predicted: DEFAULT_LANE }), 0);
   const worst = rows.reduce((s, r) => s + worstCost(r), 0);
-  return { cost, worst, meanCost: rows.length === 0 ? 0 : cost / rows.length };
+  return { cost, defaultCost, worst, meanCost: rows.length === 0 ? 0 : cost / rows.length };
 }
 
 /**
- * The headline: 100 × (1 − cost / worst). It is 100 exactly when every row
- * matches the standard, 0 when every row gets its most expensive wrong lane,
- * and a miss costs in proportion to LANE_COST. An empty set scores 0.
+ * The headline: 100 × (1 − cost / defaultCost), floored at 0.
+ *
+ * 100 exactly when every row matches the standard. 0 when the judge does no
+ * better than filing every mail in the default lane, which costs nothing to
+ * build. In between, a miss counts in proportion to LANE_COST. Anchoring 0 at
+ * "everything QUEUE" rather than at the worst possible answer keeps the scale
+ * honest: against the worst case the do-nothing judge already scores about 66.
+ * An empty set scores 0; a set of QUEUE-only mail scores 100 or 0.
  */
 export function laneScore(rows: readonly LaneRow[]): number {
-  const { cost, worst } = costSummary(rows);
-  return worst === 0 ? 0 : 100 * (1 - cost / worst);
+  if (rows.length === 0) return 0;
+  const { cost, defaultCost } = costSummary(rows);
+  if (cost === 0) return 100;
+  if (defaultCost === 0) return 0;
+  return Math.max(0, 100 * (1 - cost / defaultCost));
 }
 
 /** Errors that must not happen at all, counted. */
