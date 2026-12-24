@@ -1,4 +1,4 @@
-import type { NotificationListResponse } from "@klorn/contract";
+import type { CodeEnterResponse, NotificationListResponse } from "@klorn/contract";
 import type { FastifyInstance } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
 import {
@@ -8,16 +8,19 @@ import {
   markNotificationRead,
 } from "../background.js";
 import { verifyTierOverrideToken } from "../billing/tier-override-token.js";
+import { CODE_ENTER_FLAGS, codeEnterLive } from "../config.js";
 import { prisma } from "../db.js";
 import { overrideAttentionTier } from "../judge/attention-override.js";
 import type { Tier } from "../judge/tiers.js";
 import { noteEmailOutcome } from "../judge/user-outcome.js";
 import { parseClientPlatform } from "../notify/alert-endpoints.js";
+import { noteCodeEnterMismatch } from "../notify/code-enter-sites.js";
 import { isReceiptAction } from "../notify/delivery-lifecycle.js";
 import { desktopAlertState } from "../notify/desktop-alert.js";
 import { desktopCatchUp, parseCatchUpIds } from "../notify/desktop-catchup.js";
 import {
   listDesktopVerificationCodes,
+  readCodeEnterSites,
   readDesktopVerificationCode,
 } from "../notify/desktop-verification-codes.js";
 import { noteEmailBellRowsRead } from "../notify/email-bell.js";
@@ -35,6 +38,8 @@ import { verifyPushLaterToken } from "../notify/push-later-token.js";
 import { isAllowedPushOrigin } from "../notify/push-origin-allowlist.js";
 import { LANG_QUERY_PROPERTY, readerLanguageFor } from "../notify/request-language.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
+import { cohortGate } from "./cohort-gate.js";
+import { darkRouteGate } from "./dark-route-gate.js";
 
 const listNotificationsQuerySchema = {
   type: "object",
@@ -284,6 +289,43 @@ export async function notificationRoutes(app: FastifyInstance) {
       if (read === null) return reply.code(404).send({ error: "Verification code unavailable" });
       noteEmailBellRowsRead(userId, read.mail);
       return { code: read.code, expiresAt: read.expiresAt };
+    },
+  );
+
+  // GET …/desktop-verification-codes/:id/enter — may the notification offer
+  // "Enter", and on which sites may it type by itself (CODE_ENTER; the default
+  // 404 while closed, so the button can be withdrawn without a release).
+  app.get(
+    "/desktop-verification-codes/:id/enter",
+    {
+      onRequest: darkRouteGate(codeEnterLive),
+      preHandler: cohortGate(CODE_ENTER_FLAGS),
+      schema: { params: notificationIdParamsSchema },
+      config: { rateLimit: { max: 60, timeWindow: "1 minute" } },
+    },
+    async (request, reply): Promise<CodeEnterResponse> => {
+      reply.header("Cache-Control", "private, no-store");
+      const { id } = request.params as { id: string };
+      const domains = await readCodeEnterSites(getUserId(request), id);
+      if (domains === null) {
+        return reply.code(404).send({ error: "Verification code unavailable" } as never);
+      }
+      return { domains };
+    },
+  );
+
+  // POST …/desktop-verification-codes/enter-mismatch — an app did not type
+  // because the page was another site. It names no mail, site or title.
+  app.post(
+    "/desktop-verification-codes/enter-mismatch",
+    {
+      onRequest: darkRouteGate(codeEnterLive),
+      preHandler: cohortGate(CODE_ENTER_FLAGS),
+      config: { rateLimit: { max: 20, timeWindow: "1 minute" } },
+    },
+    async (_request, reply) => {
+      noteCodeEnterMismatch();
+      return reply.code(204).send();
     },
   );
 

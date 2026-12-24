@@ -279,4 +279,96 @@ describe("authenticated desktop code routes", () => {
     expect(foreign.statusCode).toBe(404);
     expect(foreign.body).not.toContain(fixtureCode);
   });
+
+  describe("Enter (CODE_ENTER)", () => {
+    const enterURL = `${codeURL}/enter`;
+    const mismatchURL = `${path}/enter-mismatch`;
+
+    beforeEach(() => {
+      process.env.CODE_ENTER = "true";
+      const row = {
+        ...message(new Date()),
+        from: "Example <no-reply@mail.example.co.kr>",
+        dmarcPass: true,
+      };
+      mocks.readMail.mockImplementation(async (query: MailQuery) => matchingMail(query, row));
+    });
+
+    afterEach(() => {
+      delete process.env.CODE_ENTER;
+      delete process.env.ROLLOUT_COHORT_USER_IDS;
+    });
+
+    it("answers the sender's site, never the code, and marks nothing read", async () => {
+      const response = await app.inject({ method: "GET", url: enterURL, headers });
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toEqual({ domains: ["example.co.kr"] });
+      expect(response.body).not.toContain(fixtureCode);
+      expect(response.headers["cache-control"]).toContain("no-store");
+      expect(mocks.markBell).not.toHaveBeenCalled();
+    });
+
+    it("is the default 404 while closed, session or not", async () => {
+      for (const value of [undefined, "false"]) {
+        if (value === undefined) delete process.env.CODE_ENTER;
+        else process.env.CODE_ENTER = value;
+        for (const request of [
+          { method: "GET", url: enterURL } as const,
+          { method: "GET", url: enterURL, headers } as const,
+          { method: "POST", url: mismatchURL, headers } as const,
+        ]) {
+          const response = await app.inject(request);
+          expect(response.statusCode).toBe(404);
+          expect(response.json().message).toBe(`Route ${request.method}:${request.url} not found`);
+        }
+      }
+      expect(mocks.readMail).not.toHaveBeenCalled();
+      // Copy code does not depend on the flag.
+      expect((await app.inject({ method: "POST", url: codeURL, headers })).statusCode).toBe(200);
+    });
+
+    it("cohort opens it to its members only", async () => {
+      process.env.CODE_ENTER = "cohort";
+      process.env.ROLLOUT_COHORT_USER_IDS = "someone-else";
+      const ask = () => app.inject({ method: "GET", url: enterURL, headers });
+      expect((await ask()).statusCode).toBe(404);
+      process.env.ROLLOUT_COHORT_USER_IDS = `someone-else,${userId}`;
+      expect((await ask()).statusCode).toBe(200);
+    });
+
+    it("needs a session and the caller's own live mail", async () => {
+      expect((await app.inject({ method: "GET", url: enterURL })).statusCode).toBe(401);
+      expect((await app.inject({ method: "POST", url: mismatchURL })).statusCode).toBe(401);
+      expect(mocks.readMail).not.toHaveBeenCalled();
+      const otherUser = signToken({ userId: "user-2", email: "other@example.test" });
+      const foreign = await app.inject({
+        method: "GET",
+        url: enterURL,
+        headers: { authorization: `Bearer ${otherUser}` },
+      });
+      expect(foreign.statusCode).toBe(404);
+      const old = { ...message(new Date(Date.now() - 601_000)), from: "a@example.com" };
+      mocks.readMail.mockImplementation(async (query: MailQuery) => matchingMail(query, old));
+      const gone = await app.inject({ method: "GET", url: enterURL, headers });
+      expect(gone.statusCode).toBe(404);
+    });
+
+    it("counts a mismatch and keeps nothing an app sends with it", async () => {
+      const log = vi.spyOn(console, "log").mockImplementation(() => {});
+      try {
+        const response = await app.inject({
+          method: "POST",
+          url: mismatchURL,
+          headers,
+          payload: { page: "evil.example" },
+        });
+        expect(response.statusCode).toBe(204);
+        expect(log.mock.calls).toEqual([
+          [expect.stringMatching(/^\[CODE_ENTER\] site mismatches since start: \d+$/)],
+        ]);
+      } finally {
+        log.mockRestore();
+      }
+    });
+  });
 });

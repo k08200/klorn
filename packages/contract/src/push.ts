@@ -102,6 +102,20 @@ export interface NotificationPresentation {
 }
 
 /**
+ * `GET /api/notifications/desktop-verification-codes/:emailId/enter`: the
+ * notification may offer "Enter" (404 while CODE_ENTER is closed to the caller
+ * or the code is gone: offer Copy code alone). Never the code.
+ */
+export interface CodeEnterResponse {
+  /**
+   * Hosts the code may be typed into without asking, lowercase and in ASCII
+   * (punycode) form: the page's host must equal one or end with "." + one.
+   * Empty: the sender proves no site, so ask the user first.
+   */
+  domains: string[];
+}
+
+/**
  * APNs `aps.category` of a mail push: lock-screen action sets the app
  * registers (apps/mobile AppDelegate.swift). Decision N1 order:
  *   KLORN_PUSH_MAIL_DRAFT — Send draft · Later · Not urgent · Done
