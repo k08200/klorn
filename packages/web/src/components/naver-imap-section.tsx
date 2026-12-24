@@ -13,10 +13,9 @@ import { useT } from "../lib/i18n";
 import { captureClientError } from "../lib/sentry";
 import { useConfirm } from "./confirm-dialog";
 import { ImapAccountStatus } from "./imap-account-status";
-import { isGenericImapVerifyFailure } from "./imap-connect-error";
+import { imapConnectFailureCopy } from "./imap-connect-error";
 import { FirstSyncNote } from "./imap-connect-notes";
 import { isEntitlementRefusal, MailAccountProGate } from "./mail-account-pro-gate";
-import { BetaChip } from "./ui/beta-chip";
 import Button from "./ui/button";
 import ErrorAlert from "./ui/error-alert";
 import { Input } from "./ui/input";
@@ -44,7 +43,7 @@ interface ConnectResponse {
 
 const DEFAULT_HOST = "imap.naver.com:993";
 
-const PASSWORD_HELP_URL = "https://help.naver.com/service/3007/contents/?lang=ko";
+const PASSWORD_HELP_URL = "https://help.naver.com/service/30029/bookmark/21344";
 
 interface NaverImapSectionProps {
   /**
@@ -133,12 +132,9 @@ export function NaverImapSection({ embedded = false, onChanged }: NaverImapSecti
         setProGated(true);
         return;
       }
-      if (isGenericImapVerifyFailure(msg)) {
-        setError(t("imap.error.connectFailed"));
-        return;
-      }
-      captureClientError(err, { scope: "naver-imap.connect" });
-      setError(msg || t("imap.error.connectFailed"));
+      const failure = imapConnectFailureCopy(msg, t("imap.naver.title"), t);
+      if (failure.report) captureClientError(err, { scope: "naver-imap.connect" });
+      setError(failure.text);
     } finally {
       setSubmitting(false);
     }
@@ -182,7 +178,6 @@ export function NaverImapSection({ embedded = false, onChanged }: NaverImapSecti
         <div>
           <h2 className="flex items-center gap-2 text-role-head text-ink">
             {t("imap.naver.title")}
-            <BetaChip />
           </h2>
           <p className="mt-1 text-role-body text-ink-mid">
             {t("imap.naver.body", { count: String(TIER_COUNT) })}

@@ -464,18 +464,26 @@ describe("Up next", () => {
   const now = new Date("2026-12-15T09:30:00.000Z");
 
   it("counts minutes under an hour, then shows the time", () => {
-    expect(upNextWhen(next(), now)).toEqual({ kind: "minutes", minutes: 30 });
-    expect(upNextWhen(next({ startTime: "2026-12-15T09:30:20.000Z" }), now)).toEqual({
+    expect(upNextWhen(next(), now, SEOUL)).toEqual({ kind: "minutes", minutes: 30 });
+    expect(upNextWhen(next({ startTime: "2026-12-15T09:30:20.000Z" }), now, SEOUL)).toEqual({
       kind: "minutes",
       minutes: 1,
     });
-    expect(upNextWhen(next({ startTime: "2026-12-15T11:00:00.000Z" }), now)).toEqual({
+    expect(upNextWhen(next({ startTime: "2026-12-15T11:00:00.000Z" }), now, SEOUL)).toEqual({
       kind: "at",
     });
-    expect(upNextWhen(next({ inProgress: true }), now)).toEqual({ kind: "now" });
-    expect(upNextWhen(next({ startTime: "2026-12-15T09:00:00.000Z" }), now)).toEqual({
+    expect(upNextWhen(next({ inProgress: true }), now, SEOUL)).toEqual({ kind: "now" });
+    expect(upNextWhen(next({ startTime: "2026-12-15T09:00:00.000Z" }), now, SEOUL)).toEqual({
       kind: "now",
     });
+    // Another day (in the calendar's zone, not UTC) says which day.
+    expect(upNextWhen(next({ startTime: "2026-12-15T14:59:00.000Z" }), now, SEOUL).kind).toBe("at");
+    expect(upNextWhen(next({ startTime: "2026-12-15T15:00:00.000Z" }), now, SEOUL).kind).toBe(
+      "day",
+    );
+    expect(upNextWhen(next({ startTime: "2026-12-28T06:00:00.000Z" }), now, SEOUL).kind).toBe(
+      "day",
+    );
   });
 
   it("J joins only a vouched link within five minutes or while it runs", () => {

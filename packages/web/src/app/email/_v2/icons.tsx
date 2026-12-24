@@ -53,6 +53,13 @@ export const ArchiveIcon = () => (
   </Glyph>
 );
 
+export const TrashIcon = () => (
+  <Glyph>
+    <path d="M2.5 4.5h11M6 4.5v-2h4v2" />
+    <path d="m4 4.5.6 9h6.8l.6-9M6.8 7v4M9.2 7v4" />
+  </Glyph>
+);
+
 export const ReadIcon = () => (
   <Glyph>
     <path d="M2.5 6.5 8 3l5.5 3.5v6h-11z" />
