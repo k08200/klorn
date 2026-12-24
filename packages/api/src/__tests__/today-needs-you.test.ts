@@ -30,7 +30,8 @@ vi.mock("../agentcore/action-target.js", () => ({
 }));
 
 const customerReplies = vi.fn<(userId: string, now: Date) => Promise<CustomerRepliesResponse>>();
-vi.mock("../mail/today-customer-replies.js", () => ({
+vi.mock("../mail/today-customer-replies.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../mail/today-customer-replies.js")>()),
   todayCustomerReplies: (userId: string, now: Date) => customerReplies(userId, now),
 }));
 
