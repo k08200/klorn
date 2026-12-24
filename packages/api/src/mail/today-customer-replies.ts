@@ -11,7 +11,11 @@ import { isAutomatedSender } from "../judge/keyword-policy.js";
 import { Semaphore } from "../semaphore.js";
 import { localDateKey, localDayUtcRange, localMinuteOfDay } from "../time-zone.js";
 import { getUserTimeZone } from "../user-timezone.js";
-import { classifyCustomerRequest, QUOTE_SEARCH_TERMS } from "./customer-reply-deadline.js";
+import {
+  classifyCustomerRequest,
+  QUOTE_BODY_SEARCH_TERMS,
+  QUOTE_SHORT_SEARCH_TERMS,
+} from "./customer-reply-deadline.js";
 import { extractEmailAddress, splitAddressList } from "./email-address.js";
 import { resolveMailClient } from "./gmail.js";
 import { deliversQuote, readQuoteMessage } from "./gmail-quote-delivery.js";
@@ -72,8 +76,14 @@ export const MAX_QUOTE_PROOFS_PER_THREAD = 3;
 
 // Rows naming a quote at all. Whether one is really a (dated or undated)
 // quote request is decided by classifyCustomerRequest, never by this shortlist.
-const quoteMatches = ["body", "snippet", "subject"].map((field) => ({
-  OR: QUOTE_SEARCH_TERMS.map((term) => ({
+const quoteMatches = (
+  [
+    ["body", QUOTE_BODY_SEARCH_TERMS],
+    ["snippet", QUOTE_SHORT_SEARCH_TERMS],
+    ["subject", QUOTE_SHORT_SEARCH_TERMS],
+  ] as const
+).map(([field, terms]) => ({
+  OR: terms.map((term) => ({
     [field]: { contains: escapeLikePattern(term), mode: "insensitive" as const },
   })),
 }));

@@ -15,7 +15,7 @@ test.describe("text at 200%", () => {
           .poll(() =>
             page.evaluate(() => document.documentElement.style.getPropertyValue("--tab-text-cap")),
           )
-          .toBe("0.575");
+          .toBe("0.550");
         const boxes = await names.evaluateAll((els) =>
           els.map((el) => {
             const r = el.getBoundingClientRect();

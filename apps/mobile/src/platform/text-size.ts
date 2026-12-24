@@ -6,7 +6,7 @@
  */
 
 /** Text in fixed columns grows this much at most: past it, neighbours overlap on a phone. */
-export const TAB_TEXT_MAX = 1.15;
+export const TAB_TEXT_MAX = 1.1;
 
 /** What to multiply the tab text by so it is drawn at most TAB_TEXT_MAX times its size. */
 export function tabTextCap(factor: number): number {

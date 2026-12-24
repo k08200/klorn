@@ -209,6 +209,17 @@ export const LOG_RETENTION_POLICIES: LogRetentionPolicy[] = [
     deleteByIds: (ids) => prisma.mailActionItem.deleteMany({ where: { id: { in: ids } } }),
   },
   {
+    // Auto-tidy's shadow rows (mail/auto-tidy.ts), as long as the ledger's.
+    name: "mailTidyShadow",
+    column: "createdAt",
+    days: MAIL_ACTION_RETENTION_DAYS,
+    findExpiredIds: (cutoff, take) =>
+      prisma.mailTidyShadow
+        .findMany({ where: { createdAt: { lt: cutoff } }, select: { id: true }, take })
+        .then((rows) => rows.map((r) => r.id)),
+    deleteByIds: (ids) => prisma.mailTidyShadow.deleteMany({ where: { id: { in: ids } } }),
+  },
+  {
     name: "mailActionBatch",
     column: "createdAt",
     days: MAIL_ACTION_RETENTION_DAYS,
