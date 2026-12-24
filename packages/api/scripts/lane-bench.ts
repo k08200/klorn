@@ -126,7 +126,7 @@ async function main(): Promise<number> {
     ),
   };
   writeFileSync(resolve(out), JSON.stringify({ meta, summary, rows }, null, 1), "utf8");
-  // The same run without facts or scores: small enough to print to a CI log
+  // The same run in compact form: small enough to print to a CI log
   // (--emit), which is how a run leaves a runner whose artifacts cannot be fetched.
   const byId = new Map(items.map((i) => [i.id, i]));
   const compact = {
@@ -144,6 +144,10 @@ async function main(): Promise<number> {
         decidedBy: r.decidedBy,
         confidence: r.confidence ?? undefined,
         predictedV32: v32 !== undefined && v32 !== r.predicted ? v32 : undefined,
+        // v3 facts and the one pre-fact the policy reads, for the same reason:
+        // a policy change over the same facts can be measured offline.
+        facts: r.source === "v3" ? r.facts : undefined,
+        auto: r.source === "v3" && r.automatedSender === true ? true : undefined,
       };
     }),
   };
