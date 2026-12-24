@@ -192,7 +192,7 @@ jobs:
   # prompts in-process). A degraded run (exit 3) is kept in the artifact and
   # skipped by the report.
   lane-bench:
-    name: Lane benchmark (${{ inputs.lane_bench }}) — Claude Haiku 5.5, v2 and v3
+    name: Lane benchmark — Claude Haiku 5.5, v2 and v3 (dispatch only)
     if: github.event_name == 'workflow_dispatch' && inputs.lane_bench != 'off'
     runs-on: ubuntu-latest
     timeout-minutes: 90
