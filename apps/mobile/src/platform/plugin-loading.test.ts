@@ -12,9 +12,13 @@ const plugin = vi.hoisted(
 );
 
 const register = vi.hoisted(() => vi.fn(async () => {}));
+const pushAvailable = vi.hoisted(() => ({ available: true }));
 const createChannel = vi.hoisted(() => vi.fn(async () => {}));
 
 vi.mock("./native", () => ({ isNative: () => true, platformName: () => "android" }));
+vi.mock("@capacitor/core", () => ({
+  registerPlugin: () => ({ available: async () => pushAvailable }),
+}));
 vi.mock("./kv", () => ({
   kv: { getItem: async () => null, setItem: async () => {}, removeItem: async () => {} },
 }));
@@ -57,6 +61,15 @@ describe("native plugins are reached, not waited on forever", () => {
     expect(await enablePush(send, { prompt: false })).toBe("granted");
     expect(register).toHaveBeenCalledOnce();
     await vi.waitFor(() => expect(send).toHaveBeenCalledWith("device-token", "android"));
+  }, 2000);
+
+  it("push: never registers in a build without Firebase, which would close the app", async () => {
+    pushAvailable.available = false;
+    const { enablePush, pushPermission } = await import("./push");
+    expect(await pushPermission()).toBe("unsupported");
+    expect(await enablePush(async () => {}, { prompt: true })).toBe("unsupported");
+    expect(register).not.toHaveBeenCalled();
+    pushAvailable.available = true;
   }, 2000);
 
   it("Android notifications: creates both channels", async () => {

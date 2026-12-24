@@ -5,6 +5,7 @@
  * priming screen (push/PushPriming.tsx), never on launch. On the web (dev,
  * Playwright) push is "unsupported" and nothing here runs.
  */
+import { registerPlugin } from "@capacitor/core";
 import { actionFromTap } from "../push/route";
 import { kv } from "./kv";
 import { isNative, platformName } from "./native";
@@ -24,13 +25,20 @@ export interface IncomingPush {
   dataOnly?: boolean;
 }
 
+/** Android (push/KlornPushPlugin.java): false in a build made without google-services.json. */
+const KlornPush = registerPlugin<{ available(): Promise<{ available: boolean }> }>("KlornPush");
+
 /**
+ * Throws where push cannot work: without Firebase, register() closes the app.
  * The plugin comes back inside an object on purpose: a Capacitor plugin answers
  * to every method name, `then` included, so a promise that resolves to the
  * plugin itself waits forever on a call the phone never answers.
  */
 async function plugin() {
   const { PushNotifications } = await import("@capacitor/push-notifications");
+  if (platformName() === "android" && !(await KlornPush.available()).available) {
+    throw new Error("push is not set up in this build");
+  }
   return { push: PushNotifications };
 }
 
