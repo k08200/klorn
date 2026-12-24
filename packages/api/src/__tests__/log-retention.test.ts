@@ -21,6 +21,7 @@ const TABLES = [
   "mailActionBatch",
   "mailActionPlan",
   "mailTidyShadow",
+  "mailTidySender",
   "mcpOAuthToken",
   "notification",
 ] as const;
@@ -46,6 +47,7 @@ const prismaMock = vi.hoisted(() => {
     mailActionBatch: make(),
     mailActionPlan: make(),
     mailTidyShadow: make(),
+    mailTidySender: make(),
     mcpOAuthToken: make(),
     notification: make(),
   };
@@ -137,6 +139,21 @@ describe("log-retention", () => {
     expect(find.where.clearedAt).toEqual({ not: null });
     expect(notifications.deleteMany.mock.calls[0]?.[0]).toEqual({
       where: { id: { in: ["n1"] }, clearedAt: { not: null } },
+    });
+  });
+
+  it("deletes auto-tidy senders 180 days after their last mail, never an answered one", async () => {
+    const senders = tableMock("mailTidySender");
+    senders.findMany.mockResolvedValueOnce([{ id: "s1" }]);
+
+    await runLogRetentionSweep(NOW);
+
+    expect(senders.findMany.mock.calls[0]?.[0]).toMatchObject({
+      where: { lastMailAt: { lt: retentionCutoff(180, NOW) }, choice: null },
+    });
+    // Asked again at the delete: the user may have answered in between.
+    expect(senders.deleteMany.mock.calls[0]?.[0]).toEqual({
+      where: { id: { in: ["s1"] }, choice: null },
     });
   });
 

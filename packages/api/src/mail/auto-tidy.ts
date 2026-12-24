@@ -195,6 +195,21 @@ async function sendersFor(
   return senders;
 }
 
+/** Unanswered senders that still write stay past the 180-day sweep (log-retention.ts): one write a day. */
+async function markStillWriting(
+  userId: string,
+  senders: ReadonlyMap<string, MailTidySender>,
+  now: Date,
+): Promise<void> {
+  const dayAgo = new Date(now.getTime() - DAY_MS);
+  const due = [...senders.values()].filter((row) => row.choice === null && row.lastMailAt < dayAgo);
+  if (due.length === 0) return;
+  await prisma.mailTidySender.updateMany({
+    where: { userId, address: { in: due.map((row) => row.address) } },
+    data: { lastMailAt: now },
+  });
+}
+
 /** Unanswered senders of a clear topic whose mail the user opens: from now on, ask. */
 async function markOpened(
   userId: string,
@@ -253,6 +268,7 @@ export async function tidyPromotions(userId: string, since: Date, now: Date): Pr
   const matches = await matchesOf(userId, await candidatesFor(userId, since, now), now);
   if (matches.length === 0) return 0;
   const senders = await sendersFor(userId, matches, now);
+  await markStillWriting(userId, senders, now);
   const opened = await markOpened(userId, senders, since);
   const targets = matches
     .filter((match) => goes(match, senders.get(match.address), opened))

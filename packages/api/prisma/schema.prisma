@@ -1055,10 +1055,13 @@ model MailTidySender {
   readByUser  Boolean   @default(false)
   choice      String? // DELETE | KEEP
   choiceAt    DateTime?
+  /// The last bulk mail the sweep met, to the day. Its own column: moved mail leaves EmailMessage.
+  lastMailAt  DateTime  @default(now())
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
   @@unique([userId, address])
+  @@index([lastMailAt]) // the retention sweep's range scan
 }
 
 /// No longer written: the shadow step auto-tidy started with. Ids and fixed codes

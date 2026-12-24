@@ -59,6 +59,7 @@ vi.mock("../mail/outlook-accounts.js", async (original) => ({
 }));
 
 import { prisma } from "../db.js";
+import { LOG_RETENTION_POLICIES, retentionCutoff } from "../log-retention.js";
 import { tidyPromotions } from "../mail/auto-tidy.js";
 import { tidyCodes } from "../mail/auto-tidy-codes.js";
 import { restoreTidied, tidyOverview } from "../mail/auto-tidy-review.js";
@@ -346,6 +347,35 @@ describePg("auto-tidy shadow on Postgres", () => {
     expect((await tidyOverview(userId)).stoppedAt).toBe(state.stoppedAt?.toISOString());
     await setTidySettings(userId, { promotions: true });
     expect(await tidySettings(userId)).toEqual({ promotions: true, codes: false, stoppedAt: null });
+  });
+
+  it("the retention sweep drops only silent, unanswered senders", async () => {
+    const userId = await newUser();
+    const DAY = 24 * HOUR;
+    const old = new Date(Date.now() - 181 * DAY);
+    const add = (name: string, choice: string | null, lastMailAt: Date) =>
+      prisma.mailTidySender.create({
+        data: { userId, address: `deals@${name}.example`, topic: "shopping", choice, lastMailAt },
+      });
+    await add("silent", null, old);
+    await add("recent", null, new Date(Date.now() - 179 * DAY));
+    await add("kept", "KEEP", old);
+    await add("deleted", "DELETE", old);
+    // Its mail goes to Trash and leaves EmailMessage, yet the sender still writes.
+    await add("writing", null, old);
+    await promotion(userId, "deals@writing.example");
+    expect(await sweep(userId)).toBe(1);
+
+    const policy = LOG_RETENTION_POLICIES.find(({ name }) => name === "mailTidySender");
+    const expired = (await policy?.findExpiredIds(retentionCutoff(policy.days), 5000)) ?? [];
+    await policy?.deleteByIds(expired);
+    const rows = await prisma.mailTidySender.findMany({ where: { userId } });
+    expect(rows.map((row) => row.address).sort()).toEqual([
+      "deals@deleted.example",
+      "deals@kept.example",
+      "deals@recent.example",
+      "deals@writing.example",
+    ]);
   });
 
   it("deleting the account's data takes the senders and the ledger's names and subjects", async () => {

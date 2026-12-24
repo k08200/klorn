@@ -27,7 +27,13 @@ const db = vi.hoisted(() => {
     },
   };
   function senderRow(over: Record<string, unknown>) {
-    return { readByUser: false, choice: null, choiceAt: null, ...over };
+    return {
+      readByUser: false,
+      choice: null,
+      choiceAt: null,
+      lastMailAt: new Date("2026-12-24T12:00:00Z"),
+      ...over,
+    };
   }
 });
 const captureError = vi.hoisted(() => vi.fn());
@@ -83,6 +89,7 @@ const sender = (id: string, over: Record<string, unknown> = {}) => ({
   readByUser: false,
   choice: null,
   choiceAt: null,
+  lastMailAt: NOW,
   ...over,
 });
 
@@ -440,6 +447,28 @@ describe("what the user did keeps the sender's mail", () => {
     ]);
     await tidyPromotions("u1", SINCE, NOW);
     expect(trashed()).toEqual(["a"]);
+  });
+});
+
+describe("a sender that still writes", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  it("is remembered once a day, while unanswered", async () => {
+    arm([row("old"), row("fresh"), row("kept")]);
+    db.mailTidySender.findMany.mockResolvedValue([
+      sender("old", { lastMailAt: new Date(NOW.getTime() - 2 * DAY) }),
+      sender("fresh", { lastMailAt: new Date(NOW.getTime() - DAY / 2) }),
+      sender("kept", { choice: "KEEP", lastMailAt: new Date(NOW.getTime() - 2 * DAY) }),
+    ]);
+    db.mailTidySender.updateMany.mockClear();
+    await tidyPromotions("u1", SINCE, NOW);
+    expect(db.mailTidySender.updateMany.mock.calls).toEqual([
+      [
+        {
+          where: { userId: "u1", address: { in: ["deals@old.example"] } },
+          data: { lastMailAt: NOW },
+        },
+      ],
+    ]);
   });
 });
 

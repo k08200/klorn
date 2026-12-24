@@ -31,6 +31,7 @@ CREATE TABLE "MailTidySender" (
     "readByUser" BOOLEAN NOT NULL DEFAULT false,
     "choice" TEXT,
     "choiceAt" TIMESTAMP(3),
+    "lastMailAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
@@ -39,6 +40,9 @@ CREATE TABLE "MailTidySender" (
 
 -- CreateIndex
 CREATE UNIQUE INDEX "MailTidySender_userId_address_key" ON "MailTidySender"("userId", "address");
+
+-- CreateIndex
+CREATE INDEX "MailTidySender_lastMailAt_idx" ON "MailTidySender"("lastMailAt");
 
 -- AddForeignKey
 ALTER TABLE "MailTidySender" ADD CONSTRAINT "MailTidySender_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
