@@ -369,85 +369,55 @@ describe("bookings changed by the other side", () => {
   });
 });
 
-describe("a person proposes or changes a time", () => {
+describe("a person's free-text proposal is left to the first detector", () => {
+  // A rule-based proposal path was measured on a held-out slice at 4 right in
+  // 8 and removed. These stay whatever the first detector says they are.
   it.each([
-    [
-      "Call tomorrow afternoon?",
-      "Could we do a quick call tomorrow at 4:30pm? Twenty minutes should do it.",
-    ],
-    ["QBR", "Time for our quarterly review. Thursday 26 Nov at 10:00 or Friday 27 Nov at 14:00?"],
-    [
-      "30 min next week?",
-      "Do you have 30 minutes next week? Tuesday or Wednesday after 2pm works on my end.",
-    ],
-    [
-      "dinner at mine",
-      "I'm doing a small dinner, Saturday the 5th, 6pm, my place. Can you make it?",
-    ],
-    ["Sample review", "I've moved today's 4pm sample review to 5:30pm. Same link as before."],
-    ["Thursday", "I need to cancel Thursday's review call. Sorry for the short notice."],
-    ["Re: 예약 페이지", "화면 보면서 얘기하는 게 빠를 것 같아요. 목요일 2시 괜찮으세요?"],
+    ["Call tomorrow afternoon?", "Could we do a quick call tomorrow at 4:30pm?"],
+    ["dinner at mine", "Saturday the 5th, 6pm, my place. Can you make it?"],
     ["토요일 저녁", "이번 주 토요일 저녁 7시에 망원동 그 이자카야 어때?"],
-    ["包装稿", "想当面跟你过一遍。12月1日下午两点，方便来我们办公室吗？"],
-    ["周会", "通知一下：今天下午四点的项目周会取消了。"],
-    ["拍摄沟通会改时间", "原定周四下午的拍摄沟通会，改到周五上午十点半。"],
-    [
-      "Kickoff",
-      "Booking the kickoff we talked about.\nMicrosoft Teams meeting\nMeeting ID: 412 880 317 55",
-    ],
-  ])("reads %s", (subject, body) => {
-    expect(schedulingVerdict(mail(subject, body))).toEqual({ scheduling: true, why: "proposal" });
+    ["包装稿", "12月1日下午两点，方便来我们办公室吗？"],
+    ["Intro", "Which day works best for you?"],
+  ])("%s", (subject, body) => {
+    const m = mail(subject, body);
+    expect(schedulingVerdict(m).scheduling).toBe(detectSchedulingIntent(m));
   });
 
-  it("does not read the same words from an automated or bulletin address", () => {
-    const body = "Could we do a quick call tomorrow at 4:30pm?";
-    for (const from of [
-      "Acme <no-reply@acme.example>",
-      "Acme <newsletter@acme.example>",
-      "Acme <notify@acme.example>",
-      "Acme Team <team@acme.example>",
+  it("adds nothing beyond the first detector for mail without a calendar or booking shape", () => {
+    for (const [subject, body] of [
+      ["Thursday", "I need to cancel Thursday's review call."],
+      ["周会", "今天下午四点的项目周会取消了。"],
+      ["Re: 예약 페이지", "목요일 2시 괜찮으세요?"],
     ]) {
-      expect(isScheduling(mail("Call?", body, { from }))).toBe(false);
+      const m = mail(subject, body);
+      const v = schedulingVerdict(m);
+      expect(v.scheduling ? v.why : "first-detector").toBe("first-detector");
     }
-    expect(isScheduling(mail("Call?", body, { hasListUnsubscribe: true }))).toBe(false);
-  });
-});
-
-describe("availability", () => {
-  it.each([
-    ["Intro call", "Happy to do an intro call. Which day works best for you?"],
-    ["상담", "방문 상담을 받고 싶습니다. 편하신 시간 알려주세요."],
-    ["见面", "想跟您见面聊一下，您看哪天方便？"],
-  ])("reads %s", (subject, body) => {
-    expect(schedulingVerdict(mail(subject, body))).toEqual({
-      scheduling: true,
-      why: "availability",
-    });
-  });
-
-  it("needs a meeting to be about", () => {
-    expect(isScheduling(mail("Sizes", "Which day works best for the delivery?"))).toBe(false);
   });
 });
 
 describe("schedulingSignalsV2 and the tier rule", () => {
   const calm = { confidence: 0.9, senderTrust: 0.7, reversibility: 0.5, urgency: 0.3 };
-  const proposal = mail("Call?", "Could we do a quick call tomorrow at 4:30pm?");
+  const moved = mail(
+    "[스튜디오온] 12월 12일 대관 예약 취소 안내",
+    "시설 점검으로 12월 12일 오후 2시 대관 예약이 취소되었습니다.",
+    { from: "스튜디오온 <booking@studioon.example>" },
+  );
 
   it("splits a verdict into a certain and a wide signal", () => {
-    expect(schedulingSignalsV2(proposal)).toEqual({ scheduling: false, schedulingWide: true });
+    expect(schedulingSignalsV2(moved)).toEqual({ scheduling: false, schedulingWide: true });
     expect(
       schedulingSignalsV2(mail("Invitation: Board sync @ Tue Oct 27 3pm", "Join us.")),
     ).toEqual({ scheduling: true, schedulingWide: false });
   });
 
   it("the wide signal makes a calm, confident mail MEETING", () => {
-    const d = tierFromFeaturesV2(calm, { ...schedulingSignalsV2(proposal), transactional: false });
+    const d = tierFromFeaturesV2(calm, { ...schedulingSignalsV2(moved), transactional: false });
     expect(d.tier).toBe("MEETING");
   });
 
   it("the wide signal never beats an urgent, a promotional or an unsure score", () => {
-    const signals = { ...schedulingSignalsV2(proposal), transactional: false };
+    const signals = { ...schedulingSignalsV2(moved), transactional: false };
     expect(tierFromFeaturesV2({ ...calm, urgency: 0.95 }, signals).tier).toBe("PUSH");
     expect(
       tierFromFeaturesV2(

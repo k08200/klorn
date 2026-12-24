@@ -4,14 +4,12 @@
  * cluster "M1/M2/M3: MEETING → QUEUE").
  *
  * The first detector (keyword-policy.ts detectSchedulingIntent) is a short
- * English and Korean word list: on the lane benchmark it finds 27% of the
- * scheduling mail. It has no Chinese, misses calendar-system subjects in
- * Korean and Chinese ("초대:", "会议邀请"), misses cancellations, and misses any
- * proposal that does not say "meeting" next to "schedule".
+ * English and Korean word list. It has no Chinese, misses calendar-system
+ * subjects in Korean and Chinese ("초대:", "会议邀请") and misses cancellations.
  *
  * MEETING notifies, so this one is built precision-first. It keeps every
  * positive of the first detector except a calendar response ("Accepted: …"),
- * and adds four paths, each behind its own guards:
+ * and adds two paths, each behind its own guards:
  *  1. calendar-subject: a calendar system's subject for an invitation, a change
  *     or a cancellation. Never bulk mail, never about an order or a sale, and
  *     only with a calendar shape: a date or clock time in the subject, or a
@@ -19,22 +17,20 @@
  *     and "Cancelled: your order #48213" have neither.
  *  2. booking-change: a clinic, venue or salon cancelled or moved the user's
  *     booking. Never bulk, never an order, and the mail names a date.
- *  3. proposal: a PERSON proposes or changes a time for meeting. The time and
- *     the meeting are what the sentence proposes: a deadline ("by Friday",
- *     "내일까지", "周五之前") is not a proposed time, and a meeting that is only
- *     the object of another request ("the deck for Thursday's meeting",
- *     "회의 자료") is not a proposal.
- *  4. availability: a person asks when the user is free to meet.
- * Paths 3 and 4 never fire for an automated sender, a system or bulletin
- * address (notify@, newsletter@, community@…) or bulk mail.
+ *
+ * What it deliberately does NOT do: read a person's free-text proposal ("does
+ * Thursday 3pm work?"). A rule-based version of that was built and measured on
+ * a held-out slice written after it was frozen: it was right 4 times in 8.
+ * Wording cannot tell "can you make it Thursday?" about a meeting from the
+ * same words about a delivery or a webinar, so that path was removed; it needs
+ * a question to the model, like the sales and bulk checks.
  *
  * Pure. English, Korean and Chinese. Reads the subject and the first
  * SCAN_CHARS of the body only, so quoted history further down does not count.
  */
 
-import { boundedFromValue, extractEmailAddress } from "../mail/email-address.js";
 import { judgeFlagOpenTo } from "./judge-flags.js";
-import { detectSchedulingIntent, isAutomatedSender } from "./keyword-policy.js";
+import { detectSchedulingIntent } from "./keyword-policy.js";
 
 export const JUDGE_SCHEDULING_V2_FLAG = "JUDGE_SCHEDULING_V2";
 
@@ -57,21 +53,6 @@ const BULK_LABELS = new Set(["CATEGORY_SOCIAL", "CATEGORY_PROMOTIONS", "SPAM"]);
 
 function isBulk(email: SchedulingMail): boolean {
   return email.hasListUnsubscribe === true || (email.labels ?? []).some((l) => BULK_LABELS.has(l));
-}
-
-/**
- * System and bulletin addresses that write to many people: a "community call
- * on Thursday, can you make it?" from one of these is an announcement.
- */
-const BULLETIN_ROLE_RE =
-  /(?:^|[._+-])(?:notify|notifications?|invitations?|newsletters?|news|community|events?|marketing|digest|updates?|announce(?:ments?)?|campaigns?|promo(?:tions?)?|hello|team|info|mailer|alerts?|security|billing|orders?|support|help|service|notice)(?:[._+-][^@]*)?@/i;
-
-/** A person wrote this: not an automated address, not a system or bulletin role. */
-function fromAPerson(email: SchedulingMail): boolean {
-  const from = email.from ?? "";
-  if (!from.trim()) return true;
-  if (isAutomatedSender(from)) return false;
-  return !BULLETIN_ROLE_RE.test(boundedFromValue(extractEmailAddress(from)));
 }
 
 /** Orders, payments, tickets and sales use the same verbs (cancelled, new, invitation) and are not meetings. */
@@ -103,152 +84,6 @@ const CALENDAR_RESPONSE_SUBJECT_RE =
 const CALENDAR_REMINDER_SUBJECT_RE =
   /^\s*(?:\[|【)?\s*(?:reminder\s*:|notification\s*:|일정 ?알림|리마인더|提醒\s*[:：]|日程提醒|会议提醒)/i;
 
-const WEEKDAY =
-  "mon(?:day)?|tue(?:s|sday)?|wed(?:nesday)?|thu(?:rs|rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?";
-/** A clock time or a named day: "3pm", "14:30", "Thursday", "the 5th", "12월 3일", "오후 2시", "周四", "下午三点". */
-const TIME_SOURCE = [
-  "\\b\\d{1,2}(?::\\d{2})?\\s?(?:am|pm)\\b",
-  "\\b\\d{1,2}:\\d{2}\\b",
-  `\\b(?:${WEEKDAY})\\b`,
-  "\\b(?:today|tomorrow|tonight|next week)\\b",
-  "\\b\\d{1,2}(?:st|nd|rd|th)\\b",
-  "\\d{1,2}\\s?월\\s?\\d{1,2}\\s?일",
-  "\\d{1,2}\\s?일\\s?\\(",
-  "(?:오전|오후|저녁|아침)\\s?\\d{1,2}\\s?시",
-  "\\d{1,2}\\s?시(?:\\s?\\d{1,2}\\s?분|\\s?반)?",
-  "[월화수목금토일]요일",
-  "(?:오늘|내일|모레|다음 ?주|이번 ?주)",
-  "\\d{1,2}\\s?月\\s?\\d{1,2}\\s?[日号]",
-  "(?:周|星期|礼拜)[一二三四五六日天]",
-  "(?:上午|下午|晚上|中午)\\s?[\\d一二三四五六七八九十两]{1,3}\\s?[点點]",
-  "[\\d一二三四五六七八九十两]{1,3}\\s?[点點](?:半|钟|\\d{1,2}分)?",
-  "(?:今天|明天|后天|下周|这周|本周)",
-].join("|");
-
-/** "by Friday", "before Thursday's meeting": the time is a deadline or belongs to an existing meeting. */
-const DEADLINE_BEFORE_RE =
-  /\b(?:by|before|until|till|due|prior to|ahead of|no later than|in time for|for)\s+(?:(?:the|this|next|our|end of(?: the)?|close of(?: business)?)\s+){0,2}$/i;
-const DEADLINE_AFTER_RE =
-  /^(?:\s?(?:까지|전까지|이전|내로|안에|之前|以前|以内|之内|截止|前(?![后後]))|['’]s\b)/;
-
-/** Time expressions in the sentence that are offered as a time, not as a deadline. */
-function freeTimes(sentence: string): number {
-  let count = 0;
-  for (const m of sentence.matchAll(new RegExp(TIME_SOURCE, "gi"))) {
-    const at = m.index ?? 0;
-    if (DEADLINE_BEFORE_RE.test(sentence.slice(Math.max(0, at - 40), at))) continue;
-    if (DEADLINE_AFTER_RE.test(sentence.slice(at + m[0].length, at + m[0].length + 6))) continue;
-    count++;
-  }
-  return count;
-}
-
-/** Things about a meeting that are not the meeting: its notes, deck, room, link. */
-const MEETING_OBJECT_RE =
-  /\b(?:meeting|call|session|workshop|interview|demo)(?:'s)? (?:notes?|minutes|deck|slides|materials?|agenda|recording|summary|room|link|invite|prep|follow-?up)\b|(?:회의|미팅) ?(?:자료|록|실|노트|안건|요약|링크)|(?:会议|會議)(?:纪要|紀要|资料|資料|室|记录|議程|议程|链接)/gi;
-
-/** Meeting someone. A bare "call", "电话" or "통화" is left out: "customer service will call you" is not a meeting. */
-const MEET_RE =
-  /\b(?:meet(?:ing)?|(?:a|an|our|the|my|this|that|quick|short|brief|intro|video|zoom|phone|review|kick-?off|update|renewal|weekly|catch-?up|discovery|sync|\w+['’]s|\d+[- ]?min(?:ute)?) call|^call\b|sync|catch[- ]?up|visit|demo|interview|lunch|dinner|coffee|kick-?off|session|appointment|walk-?through|stand-?up|workshop|drop by|come by|stop by)\b|미팅|회의|상담|방문|면접|인터뷰|식사|점심|저녁 ?식사|뵙|뵐|만나|촬영|워크숍|킥오프|통화|会议|會議|开会|開會|(?:周|例|晨|早|复盘|筹备|碰头|讨论|评审|沟通|启动|分享)会|视频(?:会|看样|通话)|通个话|拜访|见面|见个面|面谈|面试|聚一|吃(?:个)?饭|火锅|当面|到店|看样|彩排|采访/im;
-
-/** Asking the user to agree to a time. */
-const PROPOSAL_QUESTION_RE = new RegExp(
-  [
-    "\\b(?:does|would|will) (?:that|this|it|\\w+day|\\d)[^.?!]{0,40}\\b(?:work|suit)\\b",
-    "\\bare you (?:free|around|available)\\b",
-    `\\b(?:can|could|would|shall|should) (?:you|we) (?:do|make|join|meet|grab|have|hop on|jump on)(?: (?:it|that|this|us|me|${WEEKDAY}|\\d|at|on|for a|a|the (?:call|meeting|session|demo|lunch|dinner)))`,
-    "\\b(?:do you have|have you got|can i (?:grab|borrow|steal)|could i (?:grab|borrow|steal)) (?:\\d+|a few|some|half an?|an?) ?(?:min(?:ute)?s?|hours?|time)\\b",
-    "\\b(?:how|what) about\\b",
-    "\\bshall we (?:meet|do|say|catch up)\\b",
-    "\\blet'?s (?:meet|do|say|catch up|grab)\\b",
-    "\\bfree (?:on|at|for)\\b",
-    "\\bworks? for you\\b",
-    "어떠(?:세요|신가요|실까요|십니까|신지|니|냐)|어때|괜찮(?:지|아|으세요|으실까요|으신가요|으신지)|가능하(?:세요|실까요|신가요|신지|십니까)|되(?:세요|실까요|시나요)|뵐 수 있|뵙(?:고|겠|기)|방문(?:하고|드리|해도|드려도)",
-    "方便[^。？?\\n]{0,24}[吗么]|可以吗|行吗|有空|有时间|能否|能不能|来不来|想约|约(?:个|一下|您|你)|定在",
-  ].join("|"),
-  "i",
-);
-
-/** Telling the user a meeting moved or is off. */
-const CHANGE_RE =
-  /\b(?:(?:i'?ve|we'?ve|i|we) (?:booked|moved|set up|scheduled|pushed|shifted)|(?:moved|moving|pushed|pushing|shifted) (?:to|from|back|up)|need(?:s)? to (?:cancel|move|push|reschedule|postpone)|have to (?:cancel|move|push|reschedule|postpone)|is (?:off|cancell?ed|postponed)|(?:has been|been|was) (?:cancell?ed|postponed|moved|rescheduled)|reschedul\w*|postpon\w*|instead of)\b|옮기|옮길|옮겨|변경(?:되었|됐|하게|합니다|드립니다)|미뤄|미루|연기|취소(?:되었|됐|하게|합니다|드립니다|해야)|으로 하(?:죠|시죠|면)|改到|改期|改时间|改成|推迟|延期|提前到|取消/i;
-
-/** Asking when the user is free, without proposing a time. */
-const AVAILABILITY_RE =
-  /\b(?:which (?:day|time|slot|date)s?\b[^.?!]{0,40}\b(?:works?|suits?|is best|are best)|what (?:day|time|date)s?\b[^.?!]{0,40}\b(?:works?|suits?|is best)|when (?:are you|would you be|is a good time|works)|your availability|a (?:couple|few) (?:of )?(?:times|slots|options) that work|send (?:me |over )?(?:some |a few )?(?:times|slots)|pick a (?:day|time|slot|date))\b|편하신 (?:시간|날|일정)|가능하신 (?:시간|날|일정|날짜)|괜찮으신 (?:시간|날|일정)|시간 (?:두어 개|몇 개|알려)|언제(?:가|쯤)? (?:괜찮|편하|가능|좋으)|날짜 정|일정 (?:조율|잡)|什么时候(?:方便|有空|有时间)|哪天(?:方便|有空|合适)|哪个时间|您看(?:哪天|什么时候|哪个时间)|时间您定|约个时间|定个时间/i;
-
-/**
- * A public event the user is asked to speak at or attend has a date, but the
- * date is not a proposed meeting time (standard M1: "will you speak at DevWorld
- * on 14 March?" is a request, Q4).
- */
-const PUBLIC_EVENT_RE =
-  /\b(?:speak(?:er|ing)?|keynote|conference|summit|panel|guest lecture|give a talk|webinar|livestream|community call|town hall|office hours|meetup)\b|연사|특강|강연|세미나|컨퍼런스|출강|웨비나|설명회|演讲|讲座|论坛|峰会|分享嘉宾|直播|发布会|线上分享/i;
-
-const meets = (sentence: string) => MEET_RE.test(sentence.replace(MEETING_OBJECT_RE, " "));
-
-/** A deadline, a delivery or a payment has a time too, and is not a meeting. */
-const NOT_A_MEETING_RE =
-  /\b(?:deadline|due|deliver(?:y|ed|ies)?|ship(?:ment|ping|ped)?|launch|release|deploy(?:ment)?|payment|invoice|order|submission|submit|draft|proofs?|files?)\b|마감|납품|납기|배송|출고|결제|입금|발송|제출|截止|交货|发货|付款|上线|交付|提交|交稿/i;
-
-const CLOCK_RE =
-  /\b\d{1,2}(?::\d{2})?\s?(?:am|pm)\b|\b\d{1,2}:\d{2}\b|\d{1,2}\s?시|[\d一二三四五六七八九十两]{1,3}\s?[点點]/i;
-/** "can you make it?", "does that work?": a question about a time given just before. */
-const BARE_QUESTION_RE =
-  /\b(?:can you (?:make it|come|join)|does that work|would that work|works? for you|are you (?:free|in|around))\b|어때|괜찮(?:지|아)|되는지|方便[吗么]|来不来|可以吗|行吗/i;
-/** "do you have 30 minutes": asking for someone's time is asking to meet. */
-const DURATION_ASK_RE =
-  /\b(?:do you have|have you got|can i (?:grab|borrow|steal)|could i (?:grab|borrow|steal)) (?:\d+|a few|some|half an?|an?) ?(?:min(?:ute)?s?|hours?)\b|\d+ ?분 ?(?:정도 )?(?:시간|통화)|(?:半|[\d一二两]) ?(?:个)?小时(?:的)?时间/i;
-const CANCEL_RE = /\bcancell?(?:ed|ing)?\b|\bis off\b|취소|取消/i;
-const MOVED_TO_CLOCK_RE =
-  /\b(?:moved|moving|pushed|pushing|shifted|rescheduled)\b[^.!?\n]{0,60}\bto\b[^.!?\n]{0,20}\d|(?:로|으로) (?:옮기|옮겼|변경)|改到|改成|提前到|推迟到/i;
-/** The join block a meeting tool pastes under a person's note. */
-const JOIN_BLOCK_RE = /\b(?:microsoft teams meeting|join zoom meeting|meeting id\s*[:：])/i;
-
-/**
- * A person proposes a time for meeting, or says a meeting moved or is off.
- * What is proposed has to be the meeting: the sentence (or the one before it)
- * names one, or the sentence offers a clock time and is about nothing else
- * that has a time (a delivery, a payment, a deadline).
- */
-function proposesMeeting(text: string): boolean {
-  if (JOIN_BLOCK_RE.test(text)) return true;
-  const sentences = text
-    .split(/(?<=[。！？])|(?<=[.!?])\s+|\n+/)
-    .map((x) => x.trim())
-    .filter(Boolean);
-  for (const [i, sentence] of sentences.entries()) {
-    const named = meets(sentence) || DURATION_ASK_RE.test(sentence);
-    const context = named || (i > 0 && meets(sentences[i - 1]));
-    const other = NOT_A_MEETING_RE.test(sentence);
-    const times = freeTimes(sentence);
-    const clock = times > 0 && CLOCK_RE.test(sentence) && !other;
-    const question = /[?？]\s*$/.test(sentence);
-    if (question && times > 0 && PROPOSAL_QUESTION_RE.test(sentence) && (context || clock))
-      return true;
-    // "Thursday 10:00 or Friday 14:00?"
-    if (
-      question &&
-      times > 1 &&
-      /\bor\b|아니면|또는|或者?|还是/i.test(sentence) &&
-      (context || clock)
-    )
-      return true;
-    // "…Saturday the 5th, 6pm, my place. Can you make it?"
-    if (question && times === 0 && !other && BARE_QUESTION_RE.test(sentence)) {
-      const before = sentences.slice(Math.max(0, i - 3), i);
-      if (before.some((x) => freeTimes(x) > 0 && !NOT_A_MEETING_RE.test(x)) && before.some(meets))
-        return true;
-    }
-    // A change: "our call is off", "I've moved today's 4pm review to 5:30pm".
-    if (CHANGE_RE.test(sentence)) {
-      if (named && (times > 0 || CANCEL_RE.test(sentence))) return true;
-      if (!other && MOVED_TO_CLOCK_RE.test(sentence) && CLOCK_RE.test(sentence)) return true;
-    }
-  }
-  return false;
-}
-
 /** The other side cancelled or moved a booking: a clinic, a venue, a salon. */
 const BOOKING_RE = /\b(?:reservation|appointment|booking)\b|예약|대관|预约|预订/i;
 const BOOKING_CHANGE_RE =
@@ -260,16 +95,10 @@ function bookingChangedByOtherSide(text: string): boolean {
   return BOOKING_RE.test(text) && BOOKING_CHANGE_RE.test(text) && !OWN_REQUEST_RE.test(text);
 }
 
-function asksAvailability(text: string, window = 260): boolean {
-  const m = AVAILABILITY_RE.exec(text);
-  if (!m) return false;
-  return meets(text.slice(Math.max(0, m.index - window), m.index + window));
-}
-
 export type SchedulingVerdict =
   | {
       scheduling: true;
-      why: "calendar-subject" | "first-detector" | "proposal" | "availability" | "booking-change";
+      why: "calendar-subject" | "first-detector" | "booking-change";
     }
   | { scheduling: false; why: "bookkeeping" | "bulk" | "none" };
 
@@ -300,18 +129,15 @@ export function schedulingVerdict(email: SchedulingMail): SchedulingVerdict {
     return { scheduling: false, why: "bookkeeping" };
   if (!commerce && bookingChangedByOtherSide(text) && DATE_OR_CLOCK_RE.test(text))
     return { scheduling: true, why: "booking-change" };
-  if (!fromAPerson(email) || PUBLIC_EVENT_RE.test(text)) return { scheduling: false, why: "none" };
-  if (proposesMeeting(text)) return { scheduling: true, why: "proposal" };
-  if (asksAvailability(text)) return { scheduling: true, why: "availability" };
   return { scheduling: false, why: "none" };
 }
 
 /**
  * The two scheduling signals of the v2 tier rule under JUDGE_SCHEDULING_V2:
  * `scheduling` (certain: a calendar system's subject or the first detector)
- * decides first, as before; `schedulingWide` (a proposal, an availability
- * request, a booking the other side changed) decides after an urgent or
- * promotional score. Bookkeeping switches both off.
+ * decides first, as before; `schedulingWide` (a booking the other side
+ * changed) decides after an urgent or promotional score. Bookkeeping switches
+ * both off.
  */
 export function schedulingSignalsV2(email: SchedulingMail): {
   scheduling: boolean;
