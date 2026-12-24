@@ -47,6 +47,8 @@ interface Server {
   sendAnswer: Promise<number>;
   cautionStatus: number;
   answersStatus: number;
+  /** The auto-delete overview, when the server has one. */
+  tidy?: unknown;
 }
 
 async function open(page: Page, user: Record<string, unknown> = { ...USER, peopleHome: true }) {
@@ -81,6 +83,9 @@ async function open(page: Page, user: Record<string, unknown> = { ...USER, peopl
       server.sent.push(route.request().postDataJSON());
       const status = await server.sendAnswer;
       return json(status === 200 ? { success: true, messageId: "m-1" } : { error: "no" }, status);
+    }
+    if (url.pathname === "/api/email/tidy" && server.tidy) {
+      return json({ success: true, data: server.tidy });
     }
     if (id && url.pathname.endsWith("/caution")) {
       return json({ emailId: id, caution: null }, server.cautionStatus);
@@ -238,6 +243,29 @@ test("reads the list under one key, and the strip's sources only where it shows"
   await expect(page.getByRole("navigation").getByText("2", { exact: true }).first()).toBeVisible();
   // From the new page on: Home may still have been asking as it was left.
   expect(onSettings()).not.toContain("/api/email/waiting-on");
+});
+
+test("says what auto-delete moved, and asks without a second primary button", async ({ page }) => {
+  const server = await open(page, { ...USER, peopleHome: true, mailAutoTidy: true });
+  server.tidy = {
+    settings: { promotions: true, codes: true },
+    stoppedAt: null,
+    questions: [
+      { id: "s1", address: "news@shop.example", name: "Shop", topic: "", count: 4, subjects: [] },
+    ],
+    senders: [],
+    moved: [],
+    movedLastDay: 3,
+  };
+  await page.reload();
+  const notice = page.getByRole("region", { name: "Auto-delete" });
+  await expect(notice).toContainText("3 mails moved to Trash in the last 24 hours.");
+  const [keep, remove] = [/^Keep mail/, /^Auto-delete mail/].map((name) =>
+    notice.getByRole("button", { name }),
+  );
+  const fill = (button: typeof keep) =>
+    button.evaluate((node) => getComputedStyle(node).backgroundColor);
+  expect(await fill(remove)).toBe(await fill(keep));
 });
 
 test("fits a phone without sideways scrolling, tab bar included", async ({ page }) => {

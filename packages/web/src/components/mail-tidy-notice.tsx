@@ -24,10 +24,13 @@ function stoppedLately(stoppedAt: string | null): boolean {
 export function TidyQuestionCard({
   question,
   busy,
+  quiet = false,
   onChoose,
 }: {
   question: TidyQuestion;
   busy: boolean;
+  /** The page has its own primary button. */
+  quiet?: boolean;
   onChoose: (choice: "DELETE" | "KEEP") => void;
 }) {
   const { t, locale } = useT();
@@ -57,6 +60,7 @@ export function TidyQuestionCard({
           {t("mailTidy.ask.keep")}
         </Button>
         <Button
+          variant={quiet ? "secondary" : "primary"}
           disabled={busy}
           onClick={() => onChoose("DELETE")}
           aria-label={t("mailTidy.ask.delete.aria", { sender })}
@@ -71,9 +75,12 @@ export function TidyQuestionCard({
 
 export function MailTidyNotice({
   summary = false,
+  quiet = false,
   className = "",
 }: {
   summary?: boolean;
+  /** Both answers are plain buttons, where the page has its own primary one. */
+  quiet?: boolean;
   /** Outer margin, where the page has no padding of its own. */
   className?: string;
 }) {
@@ -110,6 +117,7 @@ export function MailTidyNotice({
         <TidyQuestionCard
           question={question}
           busy={busy}
+          quiet={quiet}
           onChoose={(choice) => void choose(question, choice)}
         />
       )}

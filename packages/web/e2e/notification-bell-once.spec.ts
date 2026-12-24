@@ -77,10 +77,12 @@ const BODIES: Record<string, unknown> = {
   "/api/email/e-1/next": { next: null },
 };
 
+type Shell = "new" | "old" | "people";
+
 /** `failFirstListAfterMs`: the first notification list answers 500 after this long. */
 async function open(
   page: Page,
-  shellV3: boolean,
+  shell: Shell,
   path = "/settings",
   { failFirstListAfterMs }: { failFirstListAfterMs?: number } = {},
 ) {
@@ -116,7 +118,8 @@ async function open(
           hasAnyMailSource: true,
           unifiedHome: true,
           mailV2: true,
-          shellV3,
+          shellV3: shell !== "old",
+          peopleHome: shell === "people",
         },
       });
     }
@@ -162,19 +165,17 @@ async function expectOneBell(page: Page, { seen, push }: Awaited<ReturnType<type
   expect(await mailChanged(page)).toBe(2);
 }
 
-for (const shellV3 of [true, false]) {
-  const shell = shellV3 ? "new" : "old";
-
+for (const shell of ["new", "old", "people"] as const) {
   for (const size of SIZES) {
     test(`one bell runs: ${size.name}, ${shell} shell`, async ({ page }) => {
       await page.setViewportSize({ width: size.width, height: size.height });
-      await expectOneBell(page, await open(page, shellV3));
+      await expectOneBell(page, await open(page, shell));
     });
   }
 
   test(`one bell runs in the phone's full-screen reader, ${shell} shell`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    const opened = await open(page, shellV3, "/email/e-1?markRead=false");
+    const opened = await open(page, shell, "/email/e-1?markRead=false");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Contract renewal");
     await expect(page.getByTestId("phone-header")).toBeHidden();
     await expect(page.getByTestId("bottom-tabs")).toBeHidden();
@@ -185,7 +186,7 @@ for (const shellV3 of [true, false]) {
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    const { seen } = await open(page, shellV3, "/email");
+    const { seen } = await open(page, shell, "/email");
     const header = page.getByTestId("phone-header");
     await page.getByTestId("mail-row").getByText("Dana Park").click();
     await expect(page).toHaveURL(/\/email\/e-1/);
@@ -211,7 +212,7 @@ for (const failFirstListAfterMs of [0, 3_000]) {
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    const { seen } = await open(page, true, "/settings", { failFirstListAfterMs });
+    const { seen } = await open(page, "new", "/settings", { failFirstListAfterMs });
     // Well before the one-minute poll.
     await expect.poll(() => seen.lists, { timeout: 10_000 }).toBe(2);
     await page.waitForTimeout(1_500);

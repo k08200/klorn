@@ -9,11 +9,14 @@ import { homePath, TODAY_HOME } from "../../lib/home";
 import { useT } from "../../lib/i18n";
 import { isFullScreenReader } from "../../lib/mail-routes";
 import { isApplePlatform } from "../../lib/platform";
+import { RAIL_UP_QUERY } from "../../lib/shell-breakpoints";
 import { isNavItemActive, type ShellNavItem, shellV3Nav } from "../../lib/shell-v3";
+import { useMediaQuery } from "../../lib/use-media-query";
 import { Icon, Icons } from "../icons";
 import IosInstallHint from "../ios-install-hint";
 import NotificationBell from "../notification-bell";
 import PhoneHeaderActions from "../phone-header-actions";
+import PushOnboardingBanner from "../push-onboarding-banner";
 import BottomTabsV3 from "../shell-v3/bottom-tabs-v3";
 import { navTone } from "../shell-v3/nav-tone";
 import { NeedsYouBadge } from "../shell-v3/needs-you-badge";
@@ -38,6 +41,8 @@ function TopBar({ needsYouCount }: { needsYouCount: number | null }) {
   const { t } = useT();
   const { user } = useAuth();
   const pathname = usePathname();
+  // One bell per page: below 600px this bar is hidden and the phone header's runs.
+  const shown = useMediaQuery(RAIL_UP_QUERY);
   if (!user) return null;
   return (
     <header className="ph-bar">
@@ -69,7 +74,11 @@ function TopBar({ needsYouCount }: { needsYouCount: number | null }) {
         ))}
       </nav>
       <div className="ph-bell">
-        <NotificationBell userId={user.id} centerV3 needsYouCount={needsYouCount} />
+        {shown ? (
+          <NotificationBell userId={user.id} centerV3 needsYouCount={needsYouCount} />
+        ) : (
+          <div aria-hidden="true" className="size-9" />
+        )}
       </div>
       <AccountMenu />
     </header>
@@ -133,7 +142,7 @@ function Frame({
         <span className="sr-only" data-testid="mobile-section-label">
           {sectionLabel}
         </span>
-        <PhoneHeaderActions centerV3 needsYouCount={count} />
+        <PhoneHeaderActions parked={phoneReader} centerV3 needsYouCount={count} />
       </div>
       {strip && <PeopleStrip compact={strip === "compact"} />}
       <div className="ph-sheet">
@@ -148,7 +157,10 @@ function Frame({
               }`}
             >
               {user && (pathname === homePath(user) || pathname.startsWith("/settings")) && (
-                <IosInstallHint />
+                <>
+                  <IosInstallHint />
+                  <PushOnboardingBanner inline />
+                </>
               )}
               {children}
             </main>

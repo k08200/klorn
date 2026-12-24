@@ -7,6 +7,7 @@ import { useT } from "../../lib/i18n";
 import { AiAllowanceBanner } from "../ai-allowance-banner";
 import { AlertHealthBanner } from "../alert-health-banner";
 import { UndoSendToast } from "../mail/undo-send-toast";
+import { MailTidyNotice } from "../mail-tidy-notice";
 import { TrialEndingBanner } from "../trial-ending-banner";
 import EmptyState from "../ui/empty-state";
 import { MailSheet } from "./mail-sheet";
@@ -49,6 +50,7 @@ export function PeopleHome() {
         <AlertHealthBanner place="today" />
         <AiAllowanceBanner />
         <TrialEndingBanner />
+        <MailTidyNotice summary quiet />
       </div>
       {selected?.side === "me" && <MailSheet key={selected.key} person={selected} />}
       {selected?.side === "them" && <WaitingSheet key={selected.key} person={selected} />}
