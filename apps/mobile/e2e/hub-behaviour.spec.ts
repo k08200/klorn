@@ -315,3 +315,13 @@ test("accounts: nothing offers the device calendar before it exists", async ({ p
   await expect(page.getByText("기기 캘린더")).toHaveCount(0);
   await expect(page.getByText("이 기기", { exact: true })).toHaveCount(0);
 });
+
+test("Plans offers nothing to buy while the server keeps purchases closed", async ({ page }) => {
+  // The build carries a store (`?iap=ios`); MOBILE_PURCHASES_ENABLED is off.
+  await openApp(page, "/settings/plans?iap=ios", { scenario: "featuresOff" });
+  await settle(page);
+  await expect(page.getByRole("heading", { name: "Pro", level: 2, exact: true })).toBeVisible();
+  await expect(page.getByText("앱에서 구독하는 기능은 아직 준비 중이에요.")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Klorn Pro" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "구매 복원" })).toHaveCount(0);
+});
