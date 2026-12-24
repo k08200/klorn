@@ -107,7 +107,7 @@ function Legal() {
 
 /**
  * The accounts production can connect (the landing's list): Gmail, a company
- * Google Workspace, and Naver / iCloud in beta. Never a provider that is dark
+ * Google Workspace, and Naver / iCloud. Never a provider that is dark
  * in production (Outlook) — App Store 2.3 accurate metadata.
  */
 const CHIPS = [
