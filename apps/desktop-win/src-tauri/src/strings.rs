@@ -3,7 +3,7 @@
 //! app's three languages (English, Korean, Chinese) and its wording
 //! (`packages/web/src/lib/locales/*.ts`: "Up next" = calendar.v2.upNext,
 //! "Needs you" = today.needsYou.title, Later / Done = mailV2.reader.*,
-//! Join = calendar.v2.join). The language follows Windows' display language;
+//! Join = calendar.v2.join, Copy code = codeCopy.copy). The language follows Windows' display language;
 //! anything that is not Korean or Chinese reads English.
 
 #[derive(Debug, PartialEq, Eq)]
@@ -23,8 +23,11 @@ pub struct Strings {
     pub later: &'static str,
     pub done: &'static str,
     pub snooze: &'static str,
+    pub copy_code: &'static str,
     pub action_failed_title: &'static str,
     pub action_failed_body: &'static str,
+    pub copy_failed_title: &'static str,
+    pub copy_failed_body: &'static str,
     pub join_failed_title: &'static str,
     pub join_failed_body: &'static str,
     pub search: &'static str,
@@ -49,8 +52,11 @@ pub const EN: Strings = Strings {
     later: "Later",
     done: "Done",
     snooze: "Snooze 5 min",
+    copy_code: "Copy code",
     action_failed_title: "Couldn't finish that",
     action_failed_body: "Open the mail in Klorn to try again.",
+    copy_failed_title: "Couldn't copy the code",
+    copy_failed_body: "Open the mail in Klorn to see it.",
     join_failed_title: "No join link found",
     join_failed_body: "Open Calendar in Klorn to find the meeting.",
     search: "Search Klorn",
@@ -75,8 +81,11 @@ pub const KO: Strings = Strings {
     later: "나중에",
     done: "완료",
     snooze: "5분 뒤 다시 알림",
+    copy_code: "번호 복사",
     action_failed_title: "처리하지 못했습니다",
     action_failed_body: "Klorn에서 메일을 열어 다시 시도하세요.",
+    copy_failed_title: "인증번호를 복사하지 못했습니다",
+    copy_failed_body: "Klorn에서 메일을 열어 확인하세요.",
     join_failed_title: "참여 링크를 찾지 못했습니다",
     join_failed_body: "Klorn의 캘린더에서 회의를 확인하세요.",
     search: "Klorn 검색",
@@ -101,8 +110,11 @@ pub const ZH: Strings = Strings {
     later: "稍后",
     done: "完成",
     snooze: "5 分钟后提醒",
+    copy_code: "复制验证码",
     action_failed_title: "未能完成操作",
     action_failed_body: "请在 Klorn 中打开邮件后重试。",
+    copy_failed_title: "未能复制验证码",
+    copy_failed_body: "请在 Klorn 中打开邮件查看。",
     join_failed_title: "未找到加入链接",
     join_failed_body: "请在 Klorn 的日历中查看会议。",
     search: "搜索 Klorn",
