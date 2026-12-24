@@ -3,6 +3,8 @@
  *
  * `dev.json` is the set the rules were written against; `heldout.json` was
  * written separately, without sight of the rules, and is only ever scored.
+ * `reported.json` is the small set the problem was first measured on (short
+ * one-line replies, partly picked to fail); it is scored, not tuned to.
  * Every case is synthetic. A case is the shop's reply in a thread where the
  * customer asked for a quote: `delivers` says whether that reply hands over the
  * quote (so the customer may leave Today) or the customer is still waiting.
@@ -16,7 +18,7 @@ import { fileURLToPath } from "node:url";
 import type { gmail_v1 } from "googleapis";
 
 export type QuoteCaseLanguage = "en" | "ko" | "zh";
-export type QuoteCaseSet = "dev" | "heldout";
+export type QuoteCaseSet = "dev" | "heldout" | "reported";
 
 export interface QuoteCase {
   id: string;
@@ -98,12 +100,13 @@ export function scoreQuoteCases(
   detect: (message: gmail_v1.Schema$Message) => boolean,
 ): QuoteScore[] {
   const cases = loadQuoteCases(set);
-  return (["en", "ko", "zh"] as const).map((lang) => {
+  return (["en", "ko", "zh"] as const).flatMap((lang) => {
     const rows = cases
       .filter((item) => item.lang === lang)
       .map((item) => ({ item, detected: detect(quoteCaseMessage(item)) }));
     const delivering = rows.filter(({ item }) => item.delivers);
     const waiting = rows.filter(({ item }) => !item.delivers);
+    if (!rows.length) return [];
     return {
       set,
       lang,

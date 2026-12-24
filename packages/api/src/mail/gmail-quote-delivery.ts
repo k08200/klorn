@@ -30,6 +30,7 @@
  * A LATER sentence about the quote keeps the customer waiting whatever else the
  * reply holds, unless it is conditional on the customer ("if you want a
  * change, we will update the quote", "수정이 필요하시면 다시 보내드리겠습니다").
+ * So does a quote called a draft, preliminary or not final.
  *
  * Evidence, any one of which delivers:
  *   - attachment: a NOW sentence about the quote, and a real attachment (not
@@ -282,6 +283,9 @@ const CUES: ReadonlyArray<readonly [Cue, RegExp]> = [
 /** A promise that depends on the customer is a courtesy, not a delay. */
 const DEPENDS_ON_CUSTOMER =
   /\b(?:if|should|in\s+case|once|when|after|unless)\s+(?:you|your|it's|it\s+is|that|this|there|everything|all|any(?:thing)?)\b|\bif\s+(?:needed|required|necessary|helpful|useful|preferred|it\s+helps)\b|\b(?:on|upon)\s+request\b|\blet\s+(?:me|us)\s+know\b|\bfeel\s+free\b|시면|신다면|실\s*경우|시는\s*경우|필요하면|如果|如有|如需|如您|若|需要的话/i;
+/** A quote that is still to be firmed up is not the quote the customer waits for. */
+const NOT_FINAL =
+  /\b(?:not|isn't|aren't)\s+(?:yet\s+)?(?:the\s+|a\s+)?final\b|\bdrafts?\b|\bpreliminary\b|\bprovisional\b|\btentative\b|가견적|임시|초안|확정\s*(?:전|아님|이\s*아닙)|初步|暂定|草稿|不是最终|非最终/i;
 /** "Valid until next Friday" is not a promise. */
 const VALIDITY = /\bvalid(?:ity)?\b|\bgood\s+for\b|\bexpires?\b|유효|有效/i;
 
@@ -314,7 +318,7 @@ const RANGE = new RegExp(
   "i",
 );
 const PRICE_WORD =
-  /\b(?:quotes?|quotation|estimate|price[ds]?|pricing|costs?|total|subtotal|comes?\s+to|came\s+to|works?\s+out|each|apiece|per\s+\w+|we\s+can\s+do|can\s+offer|charge|rate|fee)\b|\b(?:is|are|be|it's|that's|for|at|of|to)\s+(?:only\s+|just\s+|about\s+|around\s+|approximately\s+)?(?:US|HK|CA|AU)?[$€£¥₩]|견적|단가|금액|가격|비용|합계|총|기준|[개매부장권]당|부가세|VAT|입니다|이며|이고|이에요|예요|됩니다|나옵니다|나와요|듭니다|들어갑니다|에\s*(?:해\s*드|가능|맞춰)|报价|估价|价格|价钱|费用|收费|单价|总价|合计|总计|共计|一共|总共|含税|优惠价|每[个件张份本套米]|元\s?[/每]|[是为]\s?(?:人民币|[¥￥])?\d/i;
+  /\b(?:quotes?|quotation|estimate|price[ds]?|pricing|costs?|total|subtotal|comes?\s+to|came\s+to|works?\s+out|each|apiece|per\s+\w+|we\s+can\s+do|can\s+offer|charge|rate|fee)\b|[:：=]\s?(?:US|HK|CA|AU)?[$€£¥₩￥]\s?\d|\b(?:is|are|be|it's|that's|for|at|of|to)\s+(?:only\s+|just\s+|about\s+|around\s+|approximately\s+)?(?:US|HK|CA|AU)?[$€£¥₩]|견적|단가|금액|가격|비용|합계|총|기준|[개매부장권]당|부가세|VAT|입니다|이며|이고|이에요|예요|됩니다|나옵니다|나와요|듭니다|들어갑니다|에\s*(?:해\s*드|가능|맞춰)|报价|估价|价格|价钱|费用|收费|单价|总价|合计|总计|共计|一共|总共|含税|优惠价|每[个件张份本套米]|元\s?[/每]|[是为]\s?(?:人民币|[¥￥])?\d/i;
 const SHIPPING_ONLY = new RegExp(
   `\\b(?:shipping|delivery|postage|rush)\\s+(?:(?:fee|cost|charge)s?\\s+)?(?:is|are|will\\s+be|would\\s+be|comes?\\s+to|[:=])|(?:배송비|택배비|퀵비|运费|快递费)\\s*(?:는|은|가|이|[:：]|为|是)?\\s*(?:${AMOUNT_SOURCE})`,
   "i",
@@ -410,7 +414,9 @@ function read({ text: raw, line }: Sentence): Reading {
     cues,
     mentions: spans(text, QUOTE_OR_PRICE_LIST).length > 0,
     question: QUESTION.test(text),
-    waits: promised && !DEPENDS_ON_CUSTOMER.test(text),
+    waits:
+      (promised && !DEPENDS_ON_CUSTOMER.test(text)) ||
+      (spans(text, QUOTE_OR_PRICE_LIST).length > 0 && NOT_FINAL.test(text)),
   };
 }
 

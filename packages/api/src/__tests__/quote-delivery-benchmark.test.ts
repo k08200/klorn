@@ -22,7 +22,8 @@ import {
  */
 
 const MIN_RECALL = 0.85;
-const SETS = ["dev", "heldout"] as const;
+// "reported" is the short set the problem was first measured on.
+const SETS = ["dev", "heldout", "reported"] as const;
 
 type Attachment = QuoteCase["attachments"][number];
 const pdf = (filename: string): Attachment => ({
@@ -219,6 +220,13 @@ describe("what must never remove a waiting customer", () => {
       "계약금 10만원 먼저 입금 부탁드립니다. 견적서는 입금 확인 후 보내드리겠습니다.",
       [],
     ],
+    [
+      "a quote that is not final",
+      "Attached is our quote, but it's not final.",
+      [pdf("quote-1042.pdf")],
+    ],
+    ["a draft quote", "Draft quote attached, numbers may move.", [pdf("quote-1042.pdf")]],
+    ["a provisional Korean quote", "가견적서 첨부드립니다.", [pdf("견적서.pdf")]],
     [
       "a Chinese promise next to a file",
       "报价明天发给您，先发一份画册给您参考。",
