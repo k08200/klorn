@@ -13,7 +13,7 @@
 | Blocked by | founder account steps, GitHub secrets, APNs values on the server | founder account steps, GitHub secrets, Firebase values on the server |
 | Run on a physical phone | never | never |
 | Store review | not submitted | not submitted; **no Play developer account exists yet**, and a new personal one needs 12 testers for 14 days |
-| Earliest submit (estimate) | 2027-01-11 | about 2027-01-18 to 01-25 with a personal account (recommended); 2027-01-11 with an organisation account if its D-U-N-S number comes within a week |
+| Earliest submit (estimate) | 2027-01-11 | about 2027-01-18 to 01-25 (personal account: the founder has no business registration) |
 
 The dates assume the first signed builds exist by 28 December and are followed
 by two weeks on real phones. Each day later moves them by a day.

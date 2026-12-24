@@ -29,23 +29,22 @@ the reasons: [`mobile-store-setup.md`](mobile-store-setup.md).
       | Can sell Pro | yes | yes |
       | Earliest on Google Play (estimate) | **about 26 January to 1 February 2027** | about 18 January if the D-U-N-S comes in a week; mid-February if it takes 30 days |
 
-      **Recommendation: personal, today**, unless you already have a business
-      registration (사업자등록). Its waiting time is known and starts at once,
-      and nothing here shows a registered business. If you do have one, choose
-      organisation: apply for the D-U-N-S today and skip the 12 testers. Google
-      describes personal accounts as being for students, hobbyists and amateurs,
-      so organisation is the better home for Klorn in the long run.
+      **Decided: personal.** The founder has no business registration
+      (24 December 2026), so an organisation account is not open now and the
+      personal one can start today. Google describes personal accounts as being
+      for students, hobbyists and amateurs, so organisation is the better home
+      for Klorn once there is a registered business.
 
       Changing later: a personal account cannot simply be switched. You open a
       second account (another US$25) and transfer the app; test groups do not
       move with it.
 
-      **How:** <https://play.google.com/console/signup> → choose the type →
+      **How:** <https://play.google.com/console/signup> → **Personal** →
       developer name `Klorn` → your legal name and address exactly as on your ID
       → pay → finish every verification task. Before you confirm, read what the
       page says will be shown publicly: an account that sells may show your legal
       name and address. That point could not be checked for this list.
-- [ ] **1b. If personal: find testers now.** Ask 15 to 20 people with an Android
+- [ ] **1b. Find testers now.** Ask 15 to 20 people with an Android
       phone for their Google account address: if one of exactly 12 leaves for a
       day, the 14 days start again. They must really use the app; Google can ask
       for more testing if they do not.
