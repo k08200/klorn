@@ -491,7 +491,7 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
           }}
         />
       ) : (
-        <ComposeModal open={composeOpen} onClose={() => setComposeOpen(false)} />
+        <ComposeModal open={composeOpen} facet={account} onClose={() => setComposeOpen(false)} />
       )}
       <div
         ref={rootRef}

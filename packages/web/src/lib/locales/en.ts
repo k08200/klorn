@@ -3177,6 +3177,7 @@ const en: Record<string, string> = {
   "compose.toast.sent": "Email sent",
   "compose.toast.sentWithFiles": "Email sent with {count} attachment(s)",
   "compose.toast.kept": "Draft kept. Press Compose to continue.",
+  "compose.confirm.attachments": "Attachments: {count} file(s), {size}",
   "compose.discard.title": "Discard this draft?",
   "compose.discard.message": "The text and attachments will be deleted.",
   "compose.discard.confirm": "Discard",
