@@ -79,6 +79,7 @@ describe("native plugins are reached, not waited on forever", () => {
       later: text,
       notUrgent: text,
       done: text,
+      copyCode: text,
       pushChannel: text,
       pushChannelBody: text,
       otherChannel: text,

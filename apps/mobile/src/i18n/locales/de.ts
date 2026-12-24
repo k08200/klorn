@@ -924,9 +924,14 @@ export const de: Messages = {
   "push.snoozedToday": "Auf später heute verschoben.",
   "push.done": "Als erledigt markiert.",
   "push.notUrgent": "In QUEUE verschoben.",
+  "push.codeCopied": "Code kopiert.",
+  "push.codeGone": "Dieser Code ist nicht mehr verfügbar.",
+  "push.codeFailed":
+    "Der Code konnte nicht kopiert werden. Prüfe die Verbindung und versuche es noch einmal.",
   "push.action.later": "Später",
   "push.action.notUrgent": "Nicht dringend",
   "push.action.done": "Erledigt",
+  "push.action.copyCode": "Code kopieren",
   "push.channel.push": "PUSH-Mails",
   "push.channel.pushBody":
     "Nur Mails, die dich jetzt brauchen – mit „Später“, „Nicht dringend“ und „Erledigt“ direkt in der Benachrichtigung.",

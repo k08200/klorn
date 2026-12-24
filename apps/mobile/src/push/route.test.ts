@@ -77,11 +77,29 @@ describe("push routing", () => {
   });
 });
 
+describe("Copy code", () => {
+  it("asks by the mail's id and falls back to the mail", () => {
+    expect(intentOf(PUSH_ACTIONS.copyCode, { emailId: "e1", route: "/mail/e1" })).toEqual({
+      kind: "copyCode",
+      emailId: "e1",
+      fallback: { name: "mail", id: "e1" },
+    });
+  });
+
+  it("without a usable mail id it only opens the app", () => {
+    expect(intentOf(PUSH_ACTIONS.copyCode, { emailId: "../x" })).toEqual({
+      kind: "open",
+      route: { name: "today" },
+    });
+  });
+});
+
 describe("actionFromTap (Android native notifications)", () => {
   it("reads the button from klornAction on a plain tap", () => {
     expect(actionFromTap("tap", { klornAction: "KLORN_LATER" })).toBe(PUSH_ACTIONS.later);
     expect(actionFromTap("tap", { klornAction: "KLORN_DONE" })).toBe(PUSH_ACTIONS.done);
     expect(actionFromTap("tap", { klornAction: "KLORN_REVIEW" })).toBe(PUSH_ACTIONS.review);
+    expect(actionFromTap("tap", { klornAction: "KLORN_COPY_CODE" })).toBe(PUSH_ACTIONS.copyCode);
   });
 
   it("a tap without a button, or with an unknown one, stays a tap", () => {
