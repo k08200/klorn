@@ -3,7 +3,7 @@
 name: Mobile device check
 on:
   push:
-    branches: ["claude/mobile-device-check-1798077742"]
+    branches: ["claude/mobile-safari-check-1798079084"]
 permissions:
   contents: read
 concurrency:
@@ -26,48 +26,3 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps webkit && sudo apt-get install -y fonts-noto-cjk
       - run: npx playwright test -c device-check/webkit.config.ts --shard=${{ matrix.shard }}/3
-  android:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with: { node-version: 22, cache: npm, cache-dependency-path: apps/mobile/package-lock.json }
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with: { distribution: temurin, java-version: "21" }
-      - run: npm ci && npm run build:mock && rm -rf dist && cp -r dist-mock dist && npx cap sync android
-      - run: ./gradlew --no-daemon -q assembleDebug
-        working-directory: apps/mobile/android
-      - name: Emulator
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-          SDK=$ANDROID_HOME/cmdline-tools/latest/bin
-          yes | $SDK/sdkmanager --licenses >/dev/null || true
-          $SDK/sdkmanager "emulator" "platform-tools" "system-images;android-35;google_apis;x86_64" >/dev/null
-          echo no | $SDK/avdmanager create avd -n t -k "system-images;android-35;google_apis;x86_64" -d pixel_6 --force
-          sudo chmod 666 /dev/kvm; $ANDROID_HOME/emulator/emulator -accel-check || true
-          nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot >/tmp/emu.log 2>&1 &
-          timeout 400 $ANDROID_HOME/platform-tools/adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 /tmp/emu.log; exit 1; }
-          pip install -q pillow
-          export PATH=$PATH:$ANDROID_HOME/platform-tools
-          adb install -r android/app/build/outputs/apk/debug/app-debug.apk
-          node device-check/echo.cjs & sleep 1
-          node device-check/android.cjs
-          python3 device-check/sheet.py /tmp/shots
-  ios:
-    if: false # its first run is still going
-    runs-on: macos-15
-    timeout-minutes: 50
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with: { node-version: 22, cache: npm, cache-dependency-path: apps/mobile/package-lock.json }
-      - run: |
-          XC=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1); sudo xcode-select -s "$XC"; xcodebuild -version
-          npm ci && npm run build:mock && rm -rf dist && cp -r dist-mock dist
-          cp device-check/driver.js dist/driver.js
-          sed -i '' 's#</body>#<script src="/driver.js"></script></body>#' dist/index.html
-          npx cap sync ios
-          cd ios/App && xcodebuild -quiet -project App.xcodeproj -scheme App -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -configuration Debug -derivedDataPath /tmp/dd CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO AD_HOC_CODE_SIGNING_ALLOWED=YES build
-      - run: bash device-check/ios.sh
