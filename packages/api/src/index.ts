@@ -643,6 +643,13 @@ try {
       .catch((err) => {
         logDbFailure("[STARTUP] egress meter failed to start", err);
       });
+
+    // This process's own memory every ten minutes (the free host has no graph).
+    import("./ops/memory-log.js")
+      .then(({ startMemoryLog }) => startMemoryLog())
+      .catch((err) => {
+        logDbFailure("[STARTUP] memory log failed to start", err);
+      });
   }, bootDelayMs);
 
   // Self-ping to prevent Render free tier from sleeping after 15 min inactivity

@@ -12,7 +12,15 @@ const UNPARSED_TIME = /^\s+(?:at\s+\d|\d{1,2}\s*시)/i;
 
 // The database uses these terms to shortlist rows. The patterns below decide
 // whether the recipient is being asked for a quote by the extracted deadline.
-export const QUOTE_SEARCH_TERMS = ["quote", "quotation", "estimate", "견적"] as const;
+export const QUOTE_SEARCH_TERMS = [
+  "quote",
+  "quotation",
+  "estimate",
+  "견적",
+  // A price question names no quote (PRICE_QUESTION below).
+  "how much",
+  "you charge",
+] as const;
 
 // Words that open another clause ("... if you can deliver by Friday"): the
 // deadline after them belongs to that clause, not to the quote.
@@ -47,7 +55,7 @@ const DEADLINE_WORDS =
 // One bounded scope word: no clause punctuation, never chaining another action
 // (and/then/also/...), opening another clause (if/after/...) or naming a time.
 const UNDATED_SCOPE_WORD = `(?:\\s+(?!(?:and|then|also|plus|or|please|${CLAUSE_STOP}|${DEADLINE_WORDS})\\b)[^\\s,;:!?()]*[^\\s,;:!?().])`;
-const UNDATED_QUOTE_SCOPE = `(?:\\s+for${UNDATED_SCOPE_WORD}{1,8})?`;
+const UNDATED_QUOTE_SCOPE = `(?:\\s+(?:for|on)${UNDATED_SCOPE_WORD}{1,8})?`;
 // An optional opening greeting of at most two more words, closed by a comma
 // ("Hi,", "Hi team,", "Good morning Sam,").
 const UNDATED_GREETING =
@@ -60,6 +68,8 @@ const UNDATED_LEAD = [
   `${QUOTE_LEAD}${UNDATED_QUOTE_SCOPE}`,
   `(?:can|could|may)\\s+(?:i|we)\\s+(?:please\\s+)?(?:get|have|request)\\s+(?:a|an)\\s+${QUOTE_NOUN}${UNDATED_QUOTE_SCOPE}`,
   `(?:i|we)(?:\\s+would|['’]d)\\s+like\\s+(?:to\\s+(?:get|request)\\s+)?(?:a|an)\\s+${QUOTE_NOUN}${UNDATED_QUOTE_SCOPE}`,
+  `(?:i|we)\\s+(?:just\\s+|also\\s+)?(?:need|want)\\s+(?:to\\s+(?:get|request)\\s+)?(?:a|an)\\s+${QUOTE_NOUN}${UNDATED_QUOTE_SCOPE}`,
+  `(?:i(?:\\s+am|['’]m)|we(?:\\s+are|['’]re))\\s+looking\\s+(?:for|to\\s+(?:get|request))\\s+(?:a|an)\\s+${QUOTE_NOUN}${UNDATED_QUOTE_SCOPE}`,
   `(?:please\\s+|(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)quote\\s+(?:(?:me|us)\\s+)?(?:(?:for|on)\\s+)?(?:the|a|an|our|my)${UNDATED_SCOPE_WORD}{1,8}`,
 ].join("|");
 // A whole sentence that is only an English quote request: an optional
@@ -67,6 +77,13 @@ const UNDATED_LEAD = [
 // optional courtesy word, then nothing but a full stop.
 const UNDATED_QUOTE = new RegExp(
   `^${UNDATED_GREETING}(?:${UNDATED_LEAD})(?:\\s*,?\\s*(?:please|thanks|thank you))?[\\s.]*$`,
+  "i",
+);
+// A whole sentence that only asks what a job costs: "how much for 50 shirts by
+// Friday", "what would you charge for a banner". A date in it says when the job is
+// needed, not when the answer is due, so the request stays undated.
+const PRICE_QUESTION = new RegExp(
+  `^${UNDATED_GREETING}(?:how\\s+much\\s+(?:for|(?:would|will|do|does)\\s+(?:you\\s+charge|it\\s+cost)\\s+(?:for|to))|what\\s+(?:would|will|do)\\s+you\\s+charge\\s+(?:for|to))${UNDATED_SCOPE_WORD}{1,8}(?:\\s+(?:by|before)\\s+[^,;:!?()]{1,40})?(?:\\s*,?\\s*(?:please|thanks|thank you))?[\\s.]*$`,
   "i",
 );
 // A whole sentence that is only a Korean quote request ("견적 부탁드립니다",
@@ -261,11 +278,13 @@ function deadlineSpans(
 /**
  * The first sentence that is, as a whole, an explicit quote request carrying
  * no date: a positive request lead, optional bounded scope, and no deadline
- * phrase, deadline wording or conditional clause anywhere in the sentence.
+ * phrase, deadline wording or conditional clause anywhere in the sentence. A
+ * price question may carry the date the job is needed (PRICE_QUESTION).
  * The mere absence of a parsed date never makes a sentence a request.
  */
 function undatedQuoteSentence(sentences: readonly string[]) {
   for (const reason of sentences) {
+    if (PRICE_QUESTION.test(reason)) return reason.slice(0, 240);
     const request = UNDATED_QUOTE.test(reason) || KOREAN_UNDATED_QUOTE.test(reason);
     if (!request || KOREAN_DEADLINE.test(reason) || findDueSpans(reason).length) continue;
     return reason.slice(0, 240);

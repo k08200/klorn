@@ -49,8 +49,10 @@ class FakeImapFlow {
   getMailboxLock = async () => ({ release: () => undefined });
   status = async () => ({ messages: world.server.size });
 
-  fetch(range: string, _query?: unknown, opts?: { uid?: boolean }) {
-    return opts?.uid ? this.readFlags(range) : this.readWindow();
+  fetch(range: string, query?: { envelope?: boolean }, opts?: { uid?: boolean }) {
+    if (!opts?.uid) return this.readWindow();
+    // The poll's body download names UIDs and asks for the envelope; an action does not.
+    return query?.envelope ? this.readWindow(range.split(",").map(Number)) : this.readFlags(range);
   }
 
   /** The action's read-back: FLAGS of exactly the requested UIDs that exist. */
@@ -61,9 +63,10 @@ class FakeImapFlow {
     }
   }
 
-  /** The poll's window fetch: everything, with the flags read up front. */
-  private async *readWindow() {
+  /** The poll's window fetch: everything (or `only`), with the flags read up front. */
+  private async *readWindow(only?: number[]) {
     const snapshot = [...world.server.entries()]
+      .filter(([uid]) => !only || only.includes(uid))
       .sort(([a], [b]) => a - b)
       .map(([uid, flags]) => ({ uid, flags: new Set(flags) }));
     const hook = world.midFetchHook;
@@ -80,7 +83,8 @@ class FakeImapFlow {
           date: new Date("2026-08-01T09:00:00Z"),
         },
         flags,
-        bodyParts: new Map(),
+        headers: Buffer.from("Content-Type: text/plain; charset=utf-8\r\n"),
+        bodyParts: new Map([["text", Buffer.from("hello")]]),
       };
     }
   }
@@ -135,6 +139,10 @@ vi.mock("../db.js", () => {
       updateMany: async () => ({ count: 1 }),
     },
     emailMessage: {
+      findMany: async ({ where }: { where: { userId: string; gmailId: { in: string[] } } }) =>
+        [...world.rows.values()].filter(
+          (r) => r.userId === where.userId && where.gmailId.in.includes(r.gmailId as string),
+        ),
       findUnique: async ({
         where,
       }: {

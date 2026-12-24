@@ -67,7 +67,7 @@ DEMO ACCOUNT
 Tap "Continue with email" on the first screen and use the email and password above. A demo Gmail account and its Google Calendar are already connected to it, so no Google sign-in is needed.
 
 WHAT KLORN DOES
-Klorn shows the user's mail and calendars from their connected accounts (Gmail and Google Calendar; Naver Mail and iCloud Mail in beta) in one list. Every message is sorted into one of five lanes — PUSH, MEETING, QUEUE, INFO, SILENT — with a sentence explaining why. Lanes only sort; they never act on mail. Klorn can draft replies, but nothing is sent until the user confirms the exact message.
+Klorn shows the user's mail and calendars from their connected accounts (Gmail and Google Calendar; Naver Mail and iCloud Mail) in one list. Every message is sorted into one of five lanes — PUSH, MEETING, QUEUE, INFO, SILENT — with a sentence explaining why. Lanes only sort; they never act on mail. Klorn can draft replies, but nothing is sent until the user confirms the exact message.
 
 WHY MAIL ACCESS IS NEEDED
 Reading and sorting the user's own mail is the app's whole function. The user connects each account through the provider's own consent screen (opened in the system browser). Mail is processed on Klorn's server only to provide these features for that user; it is not used for ads. Klorn's Google OAuth verification (restricted Gmail scopes) was completed in October 2026.
@@ -162,4 +162,4 @@ News app — No; Government app — No; Financial features — None; Health — 
 | **3.1.1 / 3.1.2 Subscriptions** | IAP only, no external links; "Manage" opens RevenueCat's `managementURL` (the store's page). Plans shows the product title, length and price per period, the auto-renew statement, how to cancel, Terms of Use + Privacy Policy links and Restore (`PlansScreen.tsx`) | Also fill the subscription's own metadata (display name, description, review screenshot) in App Store Connect, and the Terms of Use link in App Information |
 | **4.2 Minimum functionality** | Bundled UI, push, offline cache, iPad layouts, Keychain session | Keep the notes' native list; attach the video |
 | **2.1 Completeness** | Flag-gated sources hide on 404, so no dead buttons | Re-check the demo account the day of submission |
-| **2.3 Accurate metadata** | Store copy and the Welcome screen name only accounts production connects (Gmail, Google Workspace, Naver and iCloud in beta); screenshot fixtures use fictional senders and no Outlook | Keep it so if `OUTLOOK_INBOX_ENABLED` stays dark |
+| **2.3 Accurate metadata** | Store copy and the Welcome screen name only accounts production connects (Gmail, Google Workspace, Naver and iCloud); screenshot fixtures use fictional senders and no Outlook | Keep it so if `OUTLOOK_INBOX_ENABLED` stays dark |

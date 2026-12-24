@@ -20,6 +20,10 @@ vi.mock("../mail/email.js", () => ({
   sendVerificationEmail: vi.fn(),
   sendPasswordResetEmail: vi.fn(),
 }));
+// The IMAP poll behind POST /sync has its own suite (imap-poll-now.test.ts).
+vi.mock("../mail/imap-poll-now.js", () => ({
+  pollImapMailboxesNow: vi.fn(async () => ({ mailboxes: 0, inserted: 0, failure: null })),
+}));
 vi.mock("../mail/gmail.js", () => ({
   getAuthUrl: vi.fn(),
   getLoginAuthUrl: vi.fn(),
