@@ -10,9 +10,9 @@ pass on a real iPhone and a real Android phone. Do not wait for new features.
 1. [#2090](https://github.com/k08200/klorn/pull/2090) — the Files list was cut
    off and did not scroll. Broken on `main`; fixed in the PR.
 2. [#2071](https://github.com/k08200/klorn/pull/2071),
-   [#2070](https://github.com/k08200/klorn/pull/2070),
-   [#2086](https://github.com/k08200/klorn/pull/2086),
-   [#2073](https://github.com/k08200/klorn/pull/2073) — already queued.
+   [#2070](https://github.com/k08200/klorn/pull/2070) and
+   [#2086](https://github.com/k08200/klorn/pull/2086) — open, no conflicts.
+   (#2073, the store text and checklist, was merged on 2026-12-24.)
 3. Decide on **Accounts → Device calendar**. The row says "Turn on" but opens
    "Coming soon". A placeholder is a likely question in store review. Hide it
    for 1.0.0 (recommended).
