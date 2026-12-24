@@ -25,6 +25,9 @@ const db = vi.hoisted(() => ({
   emailFindFirst: vi.fn(),
 }));
 
+vi.mock("../mail/imap-poll-now.js", () => ({
+  pollImapMailboxesNow: vi.fn(async () => ({ mailboxes: 0, inserted: 0, failure: null })),
+}));
 vi.mock("../mail/gmail.js", () => ({
   sendEmail: sendEmailMock,
   archiveEmail: vi.fn(),
