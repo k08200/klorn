@@ -69,7 +69,7 @@ import {
   vaultExportOpenTo,
 } from "../config.js";
 import { prisma } from "../db.js";
-import { withDbRetry } from "../db-retry.js";
+import { isDatabaseError, withDbRetry } from "../db-retry.js";
 import {
   driveProvidersFor,
   filesVisibleFor,
@@ -110,7 +110,7 @@ import { googleSessionFromClient } from "../pim/calendar-providers/google.js";
 import { readSyncTimezone, syncPrimaryCalendarWindow } from "../pim/calendar-sync.js";
 import { dueDigestOpenTo } from "../pim/due-digest-flag.js";
 import { unlinkCalendarAccount } from "../pim/linked-calendar-unlink.js";
-import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
+import { captureDbFailure, dbFailureFacts, logDbFailure } from "../report-db-failure.js";
 import { addressLogTag } from "../security/address-log-tag.js";
 import { clientAddress } from "../security/client-address.js";
 import {
@@ -958,7 +958,11 @@ export function authRoutes(app: FastifyInstance) {
         },
       });
     } catch (err) {
-      return sendSessionCheckUnavailable(request, reply, err);
+      if (isDatabaseError(err)) return sendSessionCheckUnavailable(request, reply, err);
+      // Our own fault: a retry would not help, so no 503.
+      request.log.error({ failure: dbFailureFacts(err) }, "GET /api/auth/me failed");
+      captureDbFailure("[AUTH] GET /me failed", err, { tags: { scope: "auth.me" } });
+      return reply.code(500).send({ error: "Internal server error" });
     }
   });
 
