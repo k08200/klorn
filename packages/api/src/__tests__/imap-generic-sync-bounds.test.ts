@@ -56,6 +56,7 @@ vi.mock("../judge/email-firewall.js", () => ({
   persistGmailEmail: (...args: unknown[]) => fake.persist(...args),
 }));
 
+const { imapHeaderFields } = await import("../mail/imap-list-unsubscribe.js");
 const { syncImapInbox, syncImapMessage } = await import("../mail/imap-sync.js");
 const { MAX_STORED_CC_LENGTH, MAX_STORED_SUBJECT_LENGTH, NO_SUBJECT, envelopeSubject } =
   await import("../mail/imap-envelope.js");
@@ -120,7 +121,7 @@ describe("the body is a bounded slice", () => {
     expect(GENERIC_TEXT_FETCH_BYTES).toBeLessThanOrEqual(256 * 1024);
   });
 
-  it("Naver: the whole TEXT as before, plus the two MIME headers", async () => {
+  it("Naver: the whole TEXT as before, plus the top-level headers", async () => {
     yielding(1);
     await syncImapInbox(args(NAVER));
     const query = bodyQuery();
@@ -129,7 +130,7 @@ describe("the body is a bounded slice", () => {
       envelope: true,
       flags: true,
       bodyParts: ["TEXT"],
-      headers: ["content-type", "content-transfer-encoding"],
+      headers: imapHeaderFields(),
     });
   });
 
@@ -256,19 +257,19 @@ describe("the undo re-ingest (syncImapMessage) fetches the same bounded slice as
       envelope: true,
       flags: true,
       bodyParts: [{ key: "TEXT", start: 0, maxLength: GENERIC_TEXT_FETCH_BYTES }],
-      headers: ["content-type", "content-transfer-encoding"],
+      headers: imapHeaderFields(),
     });
     expect(fake.fetchImpl.mock.calls[0][2]).toEqual({ uid: true });
   });
 
-  it("Naver: the whole TEXT as before, plus the two MIME headers", async () => {
+  it("Naver: the whole TEXT as before, plus the top-level headers", async () => {
     yielding(1);
     await syncImapMessage(messageArgs(NAVER));
     expect(fake.fetchImpl.mock.calls[0][1]).toEqual({
       envelope: true,
       flags: true,
       bodyParts: ["TEXT"],
-      headers: ["content-type", "content-transfer-encoding"],
+      headers: imapHeaderFields(),
     });
   });
 
