@@ -45,7 +45,11 @@ const judgeEmail = vi.hoisted(() => vi.fn());
 
 vi.mock("../judge/email-firewall.js", () => ({ persistGmailEmail }));
 vi.mock("../judge/poc-judge.js", () => ({ judgeEmail }));
-vi.mock("../db.js", () => ({ prisma: {}, db: {} }));
+vi.mock("../db.js", () => ({
+  // No rows yet: every listed message is new, so its body is downloaded.
+  prisma: { emailMessage: { findMany: async () => [] } },
+  db: {},
+}));
 const captureError = vi.hoisted(() => vi.fn());
 vi.mock("../sentry.js", () => ({ captureError }));
 

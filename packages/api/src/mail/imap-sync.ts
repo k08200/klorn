@@ -12,7 +12,8 @@
  *   - verifyImapCredentials — short LOGIN+LOGOUT roundtrip used by the
  *                             connect route to fail loudly on a wrong
  *                             password.
- *   - syncImapInbox         — fetches recent messages and hands each to the
+ *   - syncImapInbox         — lists recent messages, downloads the bodies it does
+ *                             not have yet (imap-body-gate.ts) and hands each to the
  *                             shared persist path (persistGmailEmail), which
  *                             owns dedup, judge + attention mirroring, and
  *                             PUSH interrupts — identical to Gmail ingest.
@@ -23,7 +24,7 @@
  */
 
 import { listUnsubscribeAllOpenTo } from "../config.js";
-import { persistGmailEmail } from "../judge/email-firewall.js";
+import { persistGmailEmail, resyncStoredEmail } from "../judge/email-firewall.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import {
   needsAttachmentScan,
@@ -41,6 +42,7 @@ import {
   parseHeaderLines,
   parseParams,
 } from "./imap-body.js";
+import { type BodyGateScope, rememberBodyRead, splitWindow } from "./imap-body-gate.js";
 import { createImapClient, endImapSession } from "./imap-connection.js";
 import {
   capStored,
@@ -269,14 +271,14 @@ function mayHaveAttachments(headers: Buffer | undefined): boolean {
  * The message's attachments in Gmail's model, listed once per message: the walk,
  * the lookup and the extraction run only for a message this process has not
  * listed yet whose row is new or has no attachment rows (needsAttachmentScan),
- * so the window the poll re-reads every cycle is not walked again. Never throws:
- * a failure persists the message without attachments, and the next poll retries.
+ * so a message the poll reads again is not walked again. Never throws: null is a
+ * failure; the message is persisted without attachments and a later poll retries.
  */
 async function attachmentsOf(
   args: SyncArgs,
   msg: ImapFetchMessage,
   stableId: string,
-): Promise<RawEmailAttachment[]> {
+): Promise<RawEmailAttachment[] | null> {
   if (!mayHaveAttachments(msg.headers)) return [];
   if (wasAttachmentScanned(args.userId, stableId)) return [];
   try {
@@ -299,7 +301,47 @@ async function attachmentsOf(
     logDbFailure("[imap] attachments skipped", err, {
       ids: { logScope: args.provider.logScope, uid: msg.uid },
     });
-    return [];
+    return null;
+  }
+}
+
+/**
+ * One message whose body was not downloaded: its row already has it, so only the
+ * flags and the envelope's backfills are written. A row deleted meanwhile stays gone.
+ */
+async function resyncListed(args: SyncArgs, msg: ImapFetchMessage): Promise<void> {
+  const listed = { uid: msg.uid, envelope: msg.envelope, flags: msg.flags };
+  const [email, options] = toPersistCall(
+    args,
+    listed,
+    decodeImapBody(undefined, undefined),
+    [],
+    false,
+  );
+  await resyncStoredEmail(args.userId, email, options);
+}
+
+/** One downloaded message, through the shared persist path. True when it is a new row. */
+async function persistDownloaded(
+  args: SyncArgs,
+  msg: ImapFetchMessage,
+  scope: BodyGateScope,
+): Promise<boolean> {
+  // Stable id-per-mailbox: the provider's idPrefix (`naver-imap:`, `icloud-imap:`)
+  // keeps it from colliding with Gmail message ids, or another provider's UIDs, in
+  // the same EmailMessage table.
+  const stableId = formatImapMessageId(args.provider.idPrefix, args.email, msg.uid);
+  const decoded = decodeImapBody(msg.headers, textBodyOf(msg), bodyCompleteness(args, msg));
+  const attachments = await attachmentsOf(args, msg, stableId);
+  const call = toPersistCall(args, msg, decoded, attachments ?? [], scope.withListUnsubscribe);
+  let stored = false;
+  try {
+    const persisted = await persistGmailEmail(args.userId, ...call);
+    stored = true;
+    return persisted.isNew;
+  } finally {
+    const whole = Boolean(msg.headers?.length) && textBodyOf(msg) !== undefined;
+    rememberBodyRead(scope, msg.uid, stored && whole && attachments !== null);
   }
 }
 
@@ -353,41 +395,22 @@ export async function syncImapInbox(args: SyncArgs): Promise<SyncResult> {
       }
       const from = Math.max(1, totalMessages - limit + 1);
       const range = `${from}:${totalMessages}`;
-      // Once per poll: a flip mid-window would mix rows with and without the headers.
-      const withListUnsubscribe = listUnsubscribeAllOpenTo(args.userId);
+      const bodies: BodyGateScope = {
+        userId: args.userId,
+        idPrefix: args.provider.idPrefix,
+        email: args.email,
+        uidValidity: liveUidValidity(client.mailbox),
+        // Once per poll: a flip mid-window would mix rows with and without the headers.
+        withListUnsubscribe: listUnsubscribeAllOpenTo(args.userId),
+      };
 
-      // IMAP FETCH returns an async iterable. Pull envelope + a small
-      // body part (plain text first). The full RFC822 body is too large
-      // to store routinely for a POC.
-      for await (const raw of client.fetch(
-        range,
-        {
-          envelope: true,
-          flags: true,
-          // Whole TEXT for a fixed host; a bounded slice for a user-supplied one.
-          bodyParts: [textBodyPart(args.provider)],
-          headers: imapHeaderFields(withListUnsubscribe),
-        },
-        { uid: false },
-      )) {
-        const msg = raw as ImapFetchMessage;
-        result.fetched += 1;
-        // Stable id-per-mailbox: the provider's idPrefix (`naver-imap:`,
-        // `icloud-imap:`) keeps it from colliding with Gmail message ids —
-        // or another provider's UIDs — in the same EmailMessage table.
-        const stableId = formatImapMessageId(args.provider.idPrefix, args.email, msg.uid);
-
-        const decoded = decodeImapBody(msg.headers, textBodyOf(msg), bodyCompleteness(args, msg));
-        const attachments = await attachmentsOf(args, msg, stableId);
-        const persistCall = toPersistCall(args, msg, decoded, attachments, withListUnsubscribe);
-
+      const persistOne = async (uid: number, persist: () => Promise<boolean>): Promise<void> => {
         try {
-          const persisted = await persistGmailEmail(args.userId, ...persistCall);
           // `isNew` from the persist result replaces the old "created in the
-          // last 60s" heuristic — a slow tick can no longer double-judge, and
-          // re-touched rows (the poll re-fetches its window every cycle) are
-          // never re-judged or resurrected in the attention mirror.
-          if (persisted.isNew) {
+          // last 60s" heuristic: a slow tick can no longer double-judge, and
+          // re-touched rows are never re-judged or resurrected in the attention
+          // mirror.
+          if (await persist()) {
             result.inserted += 1;
             result.classified += 1;
           }
@@ -400,15 +423,62 @@ export async function syncImapInbox(args: SyncArgs): Promise<SyncResult> {
           // The account row and the UID name the message as well.
           const linkedInboxAccountId = args.linkedInboxAccountId ?? null;
           logDbFailure("[imap] persist failed", err, {
-            ids: { logScope: scope, userId: args.userId, linkedInboxAccountId, uid: msg.uid },
+            ids: { logScope: scope, userId: args.userId, linkedInboxAccountId, uid },
           });
           captureDbFailure("[imap] persist failed", err, {
             tags: { scope: `${scope}.upsert` },
-            extra: { userId: args.userId, linkedInboxAccountId, uid: msg.uid },
+            extra: { userId: args.userId, linkedInboxAccountId, uid },
           });
         }
+      };
+
+      // First the window without bodies. IMAP FETCH returns an async iterable, and no
+      // other command may run inside it, so the (small) listing is collected.
+      const listed: ImapFetchMessage[] = [];
+      for await (const raw of client.fetch(
+        range,
+        { envelope: true, flags: true },
+        { uid: false },
+      )) {
+        listed.push(raw as ImapFetchMessage);
+        result.fetched += 1;
         // A user-supplied host must not yield more than the window it was asked for.
         if (fetchCapReached(args.provider, result.fetched, limit)) break;
+      }
+      const { download, flagsOnly } = await splitWindow(
+        bodies,
+        listed.map((msg) => msg.uid),
+      );
+
+      // Read and star changes first, while the listed flags are fresh.
+      for (const msg of listed) {
+        if (!flagsOnly.has(msg.uid)) continue;
+        await persistOne(msg.uid, async () => {
+          await resyncListed(args, msg);
+          return false;
+        });
+      }
+
+      if (download.size > 0) {
+        let received = 0;
+        for await (const raw of client.fetch(
+          [...download].join(","),
+          {
+            envelope: true,
+            flags: true,
+            // Whole TEXT for a fixed host; a bounded slice for a user-supplied one.
+            bodyParts: [textBodyPart(args.provider)],
+            headers: imapHeaderFields(bodies.withListUnsubscribe),
+          },
+          { uid: true },
+        )) {
+          const msg = raw as ImapFetchMessage;
+          received += 1;
+          if (download.has(msg.uid)) {
+            await persistOne(msg.uid, () => persistDownloaded(args, msg, bodies));
+          }
+          if (fetchCapReached(args.provider, received, download.size)) break;
+        }
       }
       if (args.linkedInboxAccountId) {
         // A message Klorn moved out while this window was being persisted must not
@@ -495,7 +565,13 @@ export async function syncImapMessage(args: SyncMessageArgs): Promise<{ emailId:
         const stableId = formatImapMessageId(args.provider.idPrefix, args.email, msg.uid);
         const attachments = await attachmentsOf(args, msg, stableId);
         const decoded = decodeImapBody(msg.headers, textBodyOf(msg), bodyCompleteness(args, msg));
-        const persistCall = toPersistCall(args, msg, decoded, attachments, withListUnsubscribe);
+        const persistCall = toPersistCall(
+          args,
+          msg,
+          decoded,
+          attachments ?? [],
+          withListUnsubscribe,
+        );
         const persisted = await persistGmailEmail(args.userId, ...persistCall);
         return { emailId: persisted.emailId };
       }
