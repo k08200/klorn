@@ -74,11 +74,18 @@ Check it, do not assume it:
   **Memory Utilization**, the number Oracle itself evaluates. Look at it after
   the first full week.
 
-If it is ever reclaimed anyway: Oracle emails a warning first. Reclaiming
-stops the instance; the boot volume and its contents stay. Start it again from
-the Console and the containers come back on their own (`restart:
-unless-stopped`). The Keepalive workflow runs about every 10 minutes (GitHub
-may delay it) and fails while the API is down, and GitHub emails the failure.
+If it is ever reclaimed anyway: Oracle's page does not say whether the instance
+is stopped or deleted, nor that a warning is sent (read 2026-12-24). If it is
+only stopped, the boot volume stays: start it again from the Console and the
+containers come back on their own (`restart: unless-stopped`).
+
+**Do not count on the Keepalive workflow to tell you.** It is scheduled every
+10 minutes, but GitHub ran it every 7 hours in the median (100 runs up to
+2026-12-24, longest gap 25 hours). GitHub notifies one person of a failed
+scheduled run: whoever created the workflow, last changed its cron line or
+re-enabled it, here the owner's account, and only if that account's Actions
+notifications are on. On 2026-12-24 the owner's mailbox held no such mail,
+although scheduled runs had failed in the weeks before.
 
 **The Micro does not have this protection:** memory does not count on that
 shape, so low CPU and network alone make it idle
@@ -130,8 +137,8 @@ What is different, and what to check:
   instance counts as idle when both CPU p95 and network stay below 20% for
   7 days. Whether Klorn's CPU p95 on 1/8 OCPU stays above 20% is not known
   until it is measured: watch the Console's Metrics tab (CPU Utilization)
-  through the first week. If it is reclaimed, it is stopped, not deleted:
-  start it again and plan the move to A1.
+  through the first week. If it is reclaimed, see
+  [If the VM was stopped](#if-the-vm-was-stopped) and plan the move to A1.
 - **Moving to A1 later** is a rebuild on the new instance
   ([Rebuild a lost VM](#rebuild-a-lost-vm)) and a DNS change to its IP. Then
   terminate the Micro, so only one VM runs the schedulers.
@@ -494,8 +501,9 @@ AUTO_UPDATE=off
 
 ## If the VM was stopped
 
-**How it shows.** The Keepalive workflow fails, and
-`https://api.klorn.ai/api/health` does not answer at all. Then look at the
+**How it shows.** `https://api.klorn.ai/api/health` does not answer at all, and
+the app cannot load mail. The next Keepalive run fails too, but that can be
+hours later. Then look at the
 Console, Compute → Instances: a stopped instance says **Stopped**. If it says
 Running, this is another fault: start with `sudo /opt/klorn/status.sh`.
 
