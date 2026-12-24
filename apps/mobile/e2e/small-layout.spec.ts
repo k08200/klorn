@@ -5,11 +5,16 @@
 import { expect, test } from "@playwright/test";
 import { openApp, settle } from "./helpers";
 
-for (const locale of ["ko-KR", "en-US", "de-DE"]) {
-  test.describe(locale, () => {
-    test.use({ locale, viewport: { width: 360, height: 780 } });
+for (const [locale, width] of [
+  ["ko-KR", 360],
+  ["en-US", 360],
+  ["en-US", 320],
+  ["de-DE", 320],
+] as const) {
+  test.describe(`${locale} ${width}`, () => {
+    test.use({ locale, viewport: { width, height: 780 } });
 
-    test("Terms and Privacy are 44px targets that take no tap from each other", async ({
+    test("Terms and Privacy are 44px targets, and neither covers the other's words", async ({
       page,
     }) => {
       await openApp(page, "/today", { scenario: "signedOut" });
@@ -17,14 +22,23 @@ for (const locale of ["ko-KR", "en-US", "de-DE"]) {
       await expect(links).toHaveCount(2);
       await links.last().scrollIntoViewIfNeeded();
       for (const link of await links.all()) {
-        const [height, own] = await link.evaluate((a) => {
-          const box = a.getClientRects()[0];
-          if (!box) return [0, false] as const;
-          const at = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
-          return [box.height, at === a] as const;
+        const [height, taken] = await link.evaluate((a) => {
+          const words = document.createRange();
+          words.selectNodeContents(a);
+          const stolen: string[] = [];
+          for (const box of words.getClientRects()) {
+            for (let x = box.left + 1; x < box.right; x += 6) {
+              for (const y of [box.top + 1, box.top + box.height / 2, box.bottom - 1]) {
+                const at = document.elementFromPoint(x, y);
+                if (!at || !a.contains(at))
+                  stolen.push(`${Math.round(x)},${Math.round(y)} ${at?.textContent}`);
+              }
+            }
+          }
+          return [a.getClientRects()[0]?.height ?? 0, stolen] as const;
         });
         expect(height).toBeGreaterThanOrEqual(44);
-        expect(own).toBe(true);
+        expect(taken).toEqual([]);
       }
     });
 

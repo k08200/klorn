@@ -228,6 +228,13 @@
   padding-block: 15px;
 }
 
+/* On neighbouring lines the two tap areas overlap. A link's own words stay on
+   top, so a tap on "Terms" never opens Privacy. */
+.welcome__legal a span {
+  position: relative;
+  z-index: 1;
+}
+
 .welcome__notice,
 .welcome__error {
   font-size: var(--type-callout);
