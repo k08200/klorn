@@ -10,7 +10,8 @@ import NotificationBell from "./notification-bell";
  * one shows. CSS hides the other, but a hidden bell still opens its own
  * socket, loads the list and repeats every "mail changed" event, so each extra
  * copy made the open page load everything again. (The phone header gates its
- * own bell the same way: phone-header-actions.tsx.) Until then an empty box of
+ * own bell the same way, and keeps it in the full-screen reader:
+ * phone-header-actions.tsx.) Until then an empty box of
  * the bell's size holds its place.
  */
 export default function SlotBell({
