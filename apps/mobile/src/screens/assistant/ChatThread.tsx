@@ -5,7 +5,8 @@
  * layout's side sheet (same query cache, so both show the same thread).
  *
  * Chat only ever drafts (agentcore/chat-engine.ts): an event is written by the
- * card's Save alone, and mail is never sent from here.
+ * card's Save alone, mail is cleaned up by the card's own button alone, and mail
+ * is never sent from here.
  */
 import { useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useRef, useState } from "react";
@@ -21,6 +22,8 @@ import { ProblemState, SkeletonRows } from "../../ui/StateView";
 import { EventDraftCard } from "../calendar/EventDraftCard";
 import { isKnownZone } from "../today/model";
 import { onAssistantRequest, takeAssistantRequest } from "./handoff";
+import { MailActionCard } from "./MailActionCard";
+import { readMailCard } from "./mail-card-model";
 import { type ChatCapNotice, capNoticeOf, chatCapNotice, visibleMessages } from "./model";
 
 const CHIPS = ["assistant.chip.urgent", "assistant.chip.receipts", "assistant.chip.week"] as const;
@@ -37,12 +40,15 @@ function Message({
   message,
   zone,
   cap,
+  onAskAgain,
   onNavigate,
 }: {
   message: ChatMessageWire;
   zone: string;
   /** This reply is the server's allowance-reached text: say it in the app's language. */
   cap: ChatCapNotice | null;
+  /** Sends the question this reply answered once more (an expired clean-up card). */
+  onAskAgain?: () => void;
   onNavigate?: () => void;
 }) {
   const { t } = useI18n();
@@ -50,6 +56,7 @@ function Message({
     return <p className="chat-bubble selectable">{message.content}</p>;
   }
   const draft = createDraftOf(message.metadata?.eventDraft);
+  const mailCard = readMailCard(message.metadata?.mailActionDraft);
   return (
     <div className="chat-reply">
       <SparkAvatar />
@@ -68,6 +75,7 @@ function Message({
           <p className="chat-reply__text selectable">{message.content}</p>
         )}
         {draft ? <EventDraftCard draft={draft} zone={zone} onNavigate={onNavigate} /> : null}
+        {mailCard ? <MailActionCard card={mailCard} onAskAgain={onAskAgain} /> : null}
         {message.metadata?.turnError && !cap ? (
           <p className="chat-reply__error">{t("assistant.chat.turnError")}</p>
         ) : null}
@@ -198,15 +206,22 @@ export function ChatThread({
             </div>
           </div>
         ) : (
-          shown.map((m) => (
-            <Message
-              key={m.id}
-              message={m}
-              zone={zone}
-              cap={capNoticeOf(m, capped)}
-              onNavigate={onNavigate}
-            />
-          ))
+          shown.map((m, i) => {
+            const question = shown
+              .slice(0, i)
+              .reverse()
+              .find((q) => q.role === "USER")?.content;
+            return (
+              <Message
+                key={m.id}
+                message={m}
+                zone={zone}
+                cap={capNoticeOf(m, capped)}
+                onAskAgain={question ? () => void send(question) : undefined}
+                onNavigate={onNavigate}
+              />
+            );
+          })
         )}
         {pending ? (
           <>
