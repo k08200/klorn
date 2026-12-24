@@ -481,7 +481,7 @@ html.keyboard-open .shell[data-nav="tabs"] .tabbar {
   border-radius: 9px;
   background: var(--state-danger-ink);
   color: #ffffff;
-  font-size: var(--type-tab);
+  font-size: calc(var(--type-tab) * var(--tab-text-cap, 1));
   line-height: 18px;
   font-weight: 650;
   text-align: center;
