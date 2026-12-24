@@ -1,12 +1,13 @@
 /**
  * JUDGE_PHISHING_FLOOR (default OFF; docs/judge/lane-standard.md rule F1). Locks:
- *  - flag OFF: the prompt asks for four features and says nothing about
- *    phishing or authentication, and a phishing score the model volunteers is
- *    ignored, so production is unchanged;
- *  - flag ON: a fifth score is asked for, a failed DMARC verdict is stated, and
- *    a flagged mail is never PUSH or MEETING but stays visible in QUEUE;
- *  - a Slack episode keeps its prompt.
- * createCompletion is mocked and its prompt captured.
+ *  - the scoring prompt is the same with the flag on or off (a longer scoring
+ *    prompt was measured to move unrelated lanes);
+ *  - flag OFF: one call per mail, and nothing about phishing anywhere;
+ *  - flag ON: only a mail that would interrupt (PUSH / MEETING) gets a second,
+ *    separate phishing call; a flagged mail stays visible in QUEUE; a failed
+ *    check leaves the lane as scored;
+ *  - a Slack episode and a mail that would not interrupt cost no second call.
+ * createCompletion is mocked and its prompts captured.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -20,6 +21,8 @@ vi.mock("../llm/openai.js", async (importOriginal) => {
 import { __resetJudgeCache } from "../judge/judge-cache.js";
 import {
   applyPhishingFloor,
+  buildPhishingCheckPrompt,
+  EMPTY_JUDGE_CONTEXT,
   isJudgePhishingFloorEnabled,
   judgeEmail,
   PHISHING_FLOOR_REASON,
@@ -64,6 +67,10 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+const phishingAnswer = (phishing: number) => ({
+  choices: [{ message: { content: JSON.stringify({ phishing, sign: "new bank account" }) } }],
+});
+
 describe("flag", () => {
   it("is off by default and listed in the flag report", () => {
     expect(isJudgePhishingFloorEnabled()).toBe(false);
@@ -74,23 +81,26 @@ describe("flag", () => {
   });
 });
 
-describe("flag OFF", () => {
-  it("asks for four features and never mentions phishing or authentication", async () => {
-    createCompletionMock.mockResolvedValue(score({}));
+describe("the scoring prompt", () => {
+  it("is byte-identical with the flag on and off", async () => {
+    createCompletionMock.mockResolvedValue(score({ urgency: 0.1 }));
     await judgeEmail({ ...PHISH, senderAuthenticated: false });
-    const [prompt] = prompts();
-    expect(prompt).toContain("on four 0.0–1.0 features");
-    expect(prompt).not.toMatch(/phishing/i);
-    expect(prompt).not.toMatch(/DMARC/);
-    expect(prompt).toContain(
-      '{"confidence":0.0,"senderTrust":0.0,"reversibility":0.0,"urgency":0.0,"reason":"short phrase"}',
-    );
+    __resetJudgeCache();
+    vi.stubEnv("JUDGE_PHISHING_FLOOR", "true");
+    await judgeEmail({ ...PHISH, senderAuthenticated: false });
+    const [off, on] = prompts();
+    expect(on).toBe(off);
+    expect(off).toContain("on four 0.0–1.0 features");
+    expect(off).not.toMatch(/phishing|DMARC/i);
   });
+});
 
-  it("ignores a phishing score the model volunteers", async () => {
-    createCompletionMock.mockResolvedValue(score({ phishing: 0.99 }));
+describe("flag OFF", () => {
+  it("makes one call and lets an urgent mail interrupt as before", async () => {
+    createCompletionMock.mockResolvedValue(score({}));
     const j = await judgeEmail(PHISH);
     expect(j.tier).toBe("PUSH");
+    expect(createCompletionMock).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -99,21 +109,14 @@ describe("flag ON", () => {
     vi.stubEnv("JUDGE_PHISHING_FLOOR", "true");
   });
 
-  it("asks for the fifth score and states a failed DMARC verdict only", async () => {
-    createCompletionMock.mockResolvedValue(score({ phishing: 0 }));
-    await judgeEmail({ ...PHISH, senderAuthenticated: false });
-    await judgeEmail({ ...PHISH, id: "p2", subject: "another", senderAuthenticated: true });
-    const [failed, passed] = prompts();
-    expect(failed).toContain("on five 0.0–1.0 features");
-    expect(failed).toContain("- phishing:");
-    expect(failed).toContain('"urgency":0.0,"phishing":0.0,"reason"');
-    expect(failed).toContain("sender authentication (DMARC): FAILED");
-    expect(passed).not.toContain("(DMARC)");
-  });
-
-  it("keeps a flagged PUSH in QUEUE, visible, and not answerable unattended", async () => {
-    createCompletionMock.mockResolvedValue(score({ phishing: 0.9 }));
-    const j = await judgeEmail(PHISH);
+  it("asks the phishing question in a second call, for a mail that would interrupt", async () => {
+    createCompletionMock
+      .mockResolvedValueOnce(score({}))
+      .mockResolvedValueOnce(phishingAnswer(0.9));
+    const j = await judgeEmail({ ...PHISH, senderAuthenticated: false });
+    expect(createCompletionMock).toHaveBeenCalledTimes(2);
+    expect(prompts()[1]).toContain("Is this email trying to trick the recipient");
+    expect(prompts()[1]).toContain("sender authentication (DMARC) FAILED");
     expect(j.tier).toBe("QUEUE");
     expect(j.reason).toBe(PHISHING_FLOOR_REASON);
     expect(j.autoEligible).toBe(false);
@@ -121,25 +124,69 @@ describe("flag ON", () => {
   });
 
   it("leaves an unflagged urgent mail PUSH", async () => {
-    createCompletionMock.mockResolvedValue(score({ phishing: 0.1 }));
+    createCompletionMock
+      .mockResolvedValueOnce(score({}))
+      .mockResolvedValueOnce(phishingAnswer(0.1));
     expect((await judgeEmail(PHISH)).tier).toBe("PUSH");
   });
 
-  it("treats a missing score as not flagged", async () => {
-    createCompletionMock.mockResolvedValue(score({}));
+  it("leaves the lane as scored when the check fails or answers nonsense", async () => {
+    createCompletionMock
+      .mockResolvedValueOnce(score({}))
+      .mockRejectedValueOnce(new Error("provider down"));
     expect((await judgeEmail(PHISH)).tier).toBe("PUSH");
+    __resetJudgeCache();
+    createCompletionMock
+      .mockResolvedValueOnce(score({}))
+      .mockResolvedValueOnce({ choices: [{ message: { content: '{"sign":"none"}' } }] });
+    expect((await judgeEmail({ ...PHISH, id: "p3", subject: "again" })).tier).toBe("PUSH");
   });
 
-  it("does not change a Slack episode's prompt", async () => {
+  it("spends no second call on a mail that would not interrupt", async () => {
+    createCompletionMock.mockResolvedValue(score({ urgency: 0.2 }));
+    const j = await judgeEmail(PHISH);
+    expect(j.tier).toBe("QUEUE");
+    expect(createCompletionMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("spends no second call on a Slack episode", async () => {
     createCompletionMock.mockResolvedValue(score({}));
-    await judgeEmail({
+    const j = await judgeEmail({
       from: "",
       subject: "",
       body: "can you look at this today?",
       slack: { conversation: "dm" },
     });
-    expect(prompts()[0]).toContain("on four 0.0–1.0 features");
-    expect(prompts()[0]).not.toMatch(/phishing/i);
+    expect(j.tier).toBe("PUSH");
+    expect(createCompletionMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("tells the checker whether the recipient knows the sender", async () => {
+    createCompletionMock.mockResolvedValueOnce(score({})).mockResolvedValueOnce(phishingAnswer(0));
+    await judgeEmail(PHISH, undefined, {
+      ...EMPTY_JUDGE_CONTEXT,
+      senderFacts: {
+        tierHistory: {},
+        manualOverrides: 0,
+        interaction: { emailCount: 9, lastEmailDaysAgo: 3, upcomingMeetings: 0 },
+        commitments: null,
+        engagement: null,
+        readBehavior: null,
+      },
+    });
+    expect(prompts()[1]).toContain("has received mail from this exact sender address");
+  });
+});
+
+describe("buildPhishingCheckPrompt", () => {
+  it("wraps every mail field as untrusted and states only a failed verdict", () => {
+    const failed = buildPhishingCheckPrompt({ ...PHISH, senderAuthenticated: false }, false);
+    const passed = buildPhishingCheckPrompt({ ...PHISH, senderAuthenticated: true }, false);
+    expect(failed).toMatch(/from: <untrusted_content source="email:from">/);
+    expect(failed).toMatch(/body: <untrusted_content source="email:body">/);
+    expect(failed).toContain("(DMARC) FAILED");
+    expect(passed).not.toContain("(DMARC) FAILED");
+    expect(passed).toContain("no history with this sender address");
   });
 });
 
