@@ -60,6 +60,7 @@ vi.mock("../agentcore/agent-context.js", () => ({
   gatherAgentContext: vi.fn(async () => ({
     text: "## Open Tasks (1)\n- [HIGH] Send the deck to Minsu",
     emails: [],
+    inputKeys: [],
   })),
 }));
 vi.mock("../billing/token-usage.js", () => ({ trackTokenUsage: vi.fn(async () => undefined) }));
