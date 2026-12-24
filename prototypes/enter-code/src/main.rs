@@ -274,6 +274,30 @@ fn layouts(b: &Browser) {
     t.print(&format!("{}/input methods", b.name));
 }
 
+/// The click comes from another process, so that this one gets no right to the
+/// foreground from having sent the input itself.
+fn click_apart(x: i32, y: i32) {
+    let exe = std::env::current_exe().unwrap();
+    let _ = Command::new(exe).args(["click", &x.to_string(), &y.to_string()]).status();
+}
+
+/// Without a toast click, Windows should refuse the plain call.
+fn control(b: &Browser) {
+    let (mut other, ow) = native("text", "other");
+    let Some(w) = open(b, "text") else { return };
+    front(w);
+    force_foreground(ow);
+    sleep(300);
+    click_apart(860, 112);
+    sleep(500);
+    let was = title(foreground());
+    let got = set_foreground(w);
+    note(&format!("{}/control, no toast click", b.name), &format!("in front: {was:?}; plain call gave the browser the front={got}"));
+    close(w);
+    let _ = other.kill();
+    sleep(500);
+}
+
 fn signal_file() -> std::path::PathBuf {
     std::env::temp_dir().join("kproto-signal.txt")
 }
@@ -301,7 +325,8 @@ fn toast(b: &Browser) {
     let _ = reg(&[key, "/v", "URL Protocol", "/d", ""]);
     let _ = reg(&[&format!(r"{key}\shell\open\command"), "/ve", "/d", &format!("\"{}\" \"%1\"", exe.display())]);
     let _ = reg(&[r"HKCU\Software\Classes\AppUserModelId\Klorn.Prototype", "/v", "DisplayName", "/d", "Klorn prototype"]);
-    for from_list in [false, true] {
+    control(b);
+    for from_list in [false, false, false, true, true, true] {
         let name = format!("{}/toast {}", b.name, if from_list { "from the list" } else { "on screen" });
         let _ = std::fs::remove_file(signal_file());
         let Some(w) = open(b, "box-keycode") else {
@@ -330,7 +355,7 @@ fn toast(b: &Browser) {
         };
         sleep(500);
         let watch = watch_foreground(4000);
-        click(x, y);
+        click_apart(x, y);
         let until = Instant::now() + Duration::from_secs(6);
         while Instant::now() < until && !signal_file().exists() {
             sleep(10);
@@ -394,11 +419,21 @@ fn main() {
     match args.get(1).map(String::as_str) {
         Some("native") => return native_window(&args[2], &args[3]),
         Some(uri) if uri.starts_with("klornproto:") => return launched(uri),
+        Some("click") => return click(args[2].parse().unwrap(), args[3].parse().unwrap()),
         Some("basic") => return basic(args[2].parse().unwrap(), &args[3]),
         _ => {}
     }
+    if args.get(1).map(String::as_str) == Some("toast") && std::env::var_os("KPROTO_MEDIUM").is_none() {
+        // The rest runs without administrator rights, as Klorn does.
+        init();
+        elevated();
+        let exe = std::env::temp_dir().join("kproto-medium.exe");
+        let _ = Command::new(exe).arg("toast").env("KPROTO_MEDIUM", "1").status();
+        return;
+    }
     init();
     serve();
+    note("foreground lock", &format!("{} ms", lock_timeout()));
     note("integrity", &format!("{:x?}", integrity(std::process::id())));
     let (mut klorn, kw) = native("text", "klorn");
     note("own window to front, plain call", &set_foreground(kw).to_string());
@@ -424,7 +459,6 @@ fn main() {
         note("do not disturb after", &quiet_off_state());
         tap(0x1B);
         sleep(1000);
-        elevated();
     }
     let list = browsers();
     note("browsers", &list.iter().map(|b| b.name).collect::<Vec<_>>().join(" "));

@@ -708,3 +708,16 @@ pub fn unfold() -> bool {
     })
     .unwrap_or(false)
 }
+
+pub fn lock_timeout() -> u32 {
+    let mut ms = 0u32;
+    unsafe {
+        let _ = SystemParametersInfoW(
+            SPI_GETFOREGROUNDLOCKTIMEOUT,
+            0,
+            Some(&mut ms as *mut u32 as *mut _),
+            SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
+        );
+    }
+    ms
+}
