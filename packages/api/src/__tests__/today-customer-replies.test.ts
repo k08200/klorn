@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { classifyCustomerRequest, customerReplyDeadline } from "../mail/customer-reply-deadline.js";
+import {
+  classifyCustomerRequest,
+  customerReplyDeadline,
+  QUOTE_SEARCH_TERMS,
+} from "../mail/customer-reply-deadline.js";
 import { QUOTE_MESSAGE_FIELDS } from "../mail/gmail-quote-delivery.js";
 import { listSenderLabels } from "../mail/sender-labels.js";
 
@@ -536,6 +540,154 @@ describe("how shops' customers really ask for a price", () => {
     "I'm looking for a quote and then a contract.",
   ])("does not read %s as a request", (text) => {
     expect(read(text)).toBeNull();
+  });
+});
+
+describe("the many ways a customer asks a shop for a price", () => {
+  const read = (text: string) =>
+    classifyCustomerRequest(text, receivedAt, "America/Los_Angeles", true);
+
+  it.each([
+    "Hello! I'd love a quote on 40 tote bags.",
+    "We're hoping to get pricing for our softball team jerseys.",
+    "Can you let me know the cost of a 6 foot banner?",
+    "Please let me know how much 25 mugs would be.",
+    "Could you provide pricing on business cards, 500 qty?",
+    "I was wondering if you could give me a quote for 30 hoodies.",
+    "How much is it to wrap a Ford Transit?",
+    "How much would 100 stickers cost?",
+    "What would 200 brochures run me?",
+    "What would it cost to print 1,000 postcards?",
+    "What are your rates for screen printing?",
+    "What's the price for 24 embroidered hats?",
+    "Can you price out 12 polos with our logo?",
+    "Looking for a price on 500 business cards, need them Thursday.",
+    "Need pricing on 12 aprons by Thursday.",
+    "Need a quote ASAP on 3 window decals.",
+    "Any chance I could get a quote today?",
+    "Can you quote this for me?",
+    "Please quote 500 door hangers, 4/4, by end of day.",
+    "Requesting a quote for channel letters.",
+    "Quote request: 48 x 96 banner, single sided.",
+    "Hi there, how much for 50 shirts, one color, front only?",
+    "Quote me 1,000 flyers, full color.",
+    "Can u quote 200 koozies one color print",
+    "quote for 500 stickers 3 inch round, waterproof",
+    "If I bring in my own shirts, how much would you charge to print them?",
+    "Can I get a ballpark on lettering for my food trailer by end of week?",
+    "Would you mind sending over a quote for a lobby sign?",
+    "Wondering what 36 trucker caps with a stitched logo would cost.",
+    "I need a qoute for window decals.",
+  ])("lists for review: %s", (text) => {
+    expect(read(text)?.kind).toBe("undated");
+    // The database shortlist must let the same mail through.
+    expect(QUOTE_SEARCH_TERMS.some((term) => text.toLowerCase().includes(term))).toBe(true);
+  });
+
+  it.each([
+    ["Hi Sam, can you send a quote by 5pm today?", "5pm today"],
+    ["I need a quote by 5pm today.", "5pm today"],
+    ["We need a quote by 5pm today for 10 yard signs.", "5pm today"],
+    ["I need a quote for 200 flyers by 5pm today.", "5pm today"],
+    ["Any chance we could get an estimate by 5pm today?", "5pm today"],
+  ])("reads the quote's own deadline: %s", (text, deadline) => {
+    expect(read(text)).toMatchObject({
+      kind: "dated",
+      due: { deadline, dueAt: new Date("2026-12-08T01:00:00.000Z"), quote: true },
+    });
+  });
+
+  it.each([
+    "How much are we paying you this month?",
+    "What is the cost of the project so far?",
+    "What's the cost of ignoring your SEO?",
+    "Need a quote for your next project?",
+    "Looking for a quote for your new roof?",
+    "Requesting a quote is easy with our new app.",
+    "Can you give us a price on your services so we can list you?",
+    "We can give you a price on new windows.",
+    "The price for the banner went up.",
+    "Please price match this.",
+    "Can you send me the invoice for the quote we approved?",
+    "I want a quote from you about leadership for the blog.",
+    "I need a quote attributed to the mayor.",
+    "Did you get our quote for the banner?",
+    "We already received a quote from another shop.",
+    "Thanks for the pricing on the shirts.",
+    "Please quote your account number in all correspondence.",
+    "Please quote invoice 4471 with your payment.",
+    'Could you change the quote on the shirt back to read "Stronger Together"?',
+    "Quote for 500 stickers attached.",
+    "Can you send me the tracking number?",
+  ])("does not list: %s", (text) => {
+    expect(read(text)).toBeNull();
+  });
+
+  it("reads a long run of repeated words in linear time", () => {
+    for (const text of [
+      `I need a quote for ${"a1 ".repeat(5_000)}`,
+      `please quote 5 ${"ab, ".repeat(4_000)}`,
+      `looking for a price on ${"1,000,".repeat(2_600)}`,
+    ]) {
+      const started = performance.now();
+      read(text);
+      expect(performance.now() - started).toBeLessThan(500);
+    }
+  });
+});
+
+// The made-up shop sentences this wording was measured on: 30 requests, 8 look-alikes.
+describe("the shop sentences the reader was measured on", () => {
+  const listed = (text: string) =>
+    QUOTE_SEARCH_TERMS.some((term) => text.toLowerCase().includes(term)) &&
+    classifyCustomerRequest(text, receivedAt, "America/Los_Angeles", true) !== null;
+
+  it.each([
+    "I need a quote for 200 flyers.",
+    "How much for 50 shirts by Friday?",
+    "What would you charge for a 4x8 banner?",
+    "I'm looking to get a quote on vehicle lettering",
+    "Looking for a price on 500 business cards, need them Thursday.",
+    "Can you give me a price on 2 yard signs?",
+    "How much would 100 stickers cost?",
+    "How much are vinyl banners?",
+    "How much do you charge for a truck wrap?",
+    "What's the price for 24 embroidered hats?",
+    "What is your pricing for 36 hoodies?",
+    "Could I get pricing on 75 t-shirts?",
+    "Can you price out 12 polos with our logo?",
+    "Need a quote ASAP on 3 window decals.",
+    "We need a quote by tomorrow for 10 yard signs.",
+    "I need a quote by 3 PM today.",
+    "I need a quote for 200 flyers by Friday.",
+    "Please quote 500 door hangers, 4/4, by end of day.",
+    "Please quote the attached.",
+    "Can you quote this for me?",
+    "Requesting a quote for channel letters.",
+    "Quote request: 48 x 96 banner, single sided.",
+    "I would like a quote for wrapping my van.",
+    "Hoping to get an estimate for a storefront sign.",
+    "Would you be able to send me an estimate for a monument sign?",
+    "Can you get me a quote on this today?",
+    "Wondering what it would cost to letter two trucks.",
+    "What would it cost to print 1,000 postcards?",
+    "Do you have a price for 18x24 yard signs?",
+    "Hi there, how much for 50 shirts, one color, front only?",
+  ])("lists: %s", (text) => {
+    expect(listed(text)).toBe(true);
+  });
+
+  it.each([
+    "Thanks for the quote, we'll go ahead.",
+    "Your quote was approved.",
+    "I love that quote from the book.",
+    "How much longer will the order take?",
+    "Here is our quote for your cleaning service.",
+    "Get a free quote on car insurance today!",
+    "No need to send a quote.",
+    "We already received a quote from another shop.",
+  ])("leaves out: %s", (text) => {
+    expect(listed(text)).toBe(false);
   });
 });
 
