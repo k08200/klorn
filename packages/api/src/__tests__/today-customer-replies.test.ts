@@ -90,6 +90,12 @@ const row = {
 
 const ACK = "Thanks, we received your request and are on it.";
 const INLINE_QUOTE = "Here is our quote: $1,200 for the full job.";
+// Closing a quote on a stated price, a link or a file whose name does not name
+// a quote is behind these flags (OFF by default). The flows below are about
+// what happens once a quote is delivered, so both are open here; the
+// detector's own tests cover the closed flags.
+vi.stubEnv("QUOTE_PRICE_EVIDENCE_ENABLED", "true");
+vi.stubEnv("QUOTE_EVIDENCE_V2_ENABLED", "true");
 
 /**
  * Explicit quote requests whose written deadline names a zone that is not read
@@ -1475,6 +1481,11 @@ describe("today's customer replies and Gmail reconciliation", () => {
     ],
     ["a Korean quote amount sentence", "견적 금액은 450만원입니다.", undefined],
     ["a quote-named attachment", "Please find attached our quote.", "Quote-1042.pdf"],
+    [
+      "an attached quote whose file name says nothing",
+      "Please find attached our quote.",
+      "scan0012.pdf",
+    ],
   ])("closes a quote request on %s", async (_name, text, attachment) => {
     const reply = sent("customer@example.com", +today);
     mocks.gmailThread.mockResolvedValueOnce({ data: { messages: [inbound(), reply] } });
@@ -1523,9 +1534,9 @@ describe("today's customer replies and Gmail reconciliation", () => {
     ],
     ["a promise of a later quote", "We will send the quote tomorrow.", undefined],
     [
-      "an attachment statement without a quote-named file",
+      "an attachment statement next to a file named as something else",
       "Please find attached our quote.",
-      "notes.pdf",
+      "artwork-proof.pdf",
     ],
     [
       "a follow-up question back to the customer",

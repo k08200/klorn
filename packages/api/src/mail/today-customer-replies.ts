@@ -537,7 +537,7 @@ async function checkThread(
     ) {
       return "unknown";
     }
-    return deliversQuote(message) ? "delivered" : "notDelivered";
+    return deliversQuote(message, userId) ? "delivered" : "notDelivered";
   };
 
   for (const candidate of ordered) {
