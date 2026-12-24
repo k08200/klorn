@@ -1,0 +1,1281 @@
+[
+  {
+    "id": "s-en-n-01",
+    "lang": "en",
+    "delivers": false,
+    "form": "deposit+promise",
+    "subject": "Re: Fence quote",
+    "text": "Hi Maria,\n\nThanks for getting in touch. To hold a slot on the schedule we take a $150 deposit, which comes off the final bill.\n\nI'm still working out the numbers for the fence itself and will have them to you by Thursday.\n\nCheers,\nTom",
+    "attachments": []
+  },
+  {
+    "id": "s-en-n-02",
+    "lang": "en",
+    "delivers": false,
+    "form": "earlier-invoice+late-fee",
+    "subject": "Re: Quote for second batch of menus",
+    "text": "Hi Carla,\n\nBefore I price up the second batch: invoice #2291 for $480.00 from March is still open, and a $25 late fee was added on the 1st. I've attached it again.\n\nOnce that's cleared I'll put the new figures together for you.\n\nRegards,\nDenise\nAccounts, Northgate Print",
+    "attachments": [
+      {
+        "filename": "INV-2291.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "s-en-n-03",
+    "lang": "en",
+    "delivers": false,
+    "form": "refund+needs-measurements+original-message",
+    "subject": "RE: Replacement countertop price?",
+    "text": "Hello Greg,\n\nThe refund of $65.00 for the damaged sample went back to your card this morning, you should see it in 3-5 days.\n\nFor the replacement countertop I can't give you a figure until I have the measurements. Can you send length, depth and where the sink cut-out goes?\n\nPaula\n\n-----Original Message-----\nFrom: Greg <greg@example.com>\nSent: Tuesday, November 3, 2026 4:12 PM\nTo: Paula <paula@example.com>\nSubject: Replacement countertop price?\n\nHi, the sample arrived cracked, can I get my $65 back? Also what would the full countertop cost? My neighbour paid $2,400 for hers.",
+    "attachments": []
+  },
+  {
+    "id": "s-en-n-04",
+    "lang": "en",
+    "delivers": false,
+    "form": "shipping-only+waiting-supplier",
+    "subject": "Re: Price for 6 shaker cabinets",
+    "text": "Hi Owen,\n\nShipping to Leeds would be £18.50 flat, whatever the size of the order.\n\nThe cabinets themselves I can't price yet. The supplier is confirming the door cost and I expect to hear back early next week.\n\nBest,\nHannah",
+    "attachments": []
+  },
+  {
+    "id": "s-en-n-05",
+    "lang": "en",
+    "delivers": false,
+    "form": "setup-fee+needs-art+pipe-quoted",
+    "subject": "Re: Embroidered polos - quote?",
+    "text": "Hi Jess,\n\nThere's a one-time $45 setup fee for any new embroidery logo. The per-piece price depends on the stitch count, so I need to see the art before I can work anything out. A vector file or a large PNG is fine.\n\nThanks,\nRob\nStitchworks\n\n| Hi, could I get a quote for 40 polos with our logo on the chest?\n| We paid $14 each last time at another place.\n| Thanks, Jess",
+    "attachments": []
+  },
+  {
+    "id": "s-en-n-06",
+    "lang": "en",
+    "delivers": false,
+    "form": "site-visit-fee",
+    "subject": "Re: Estimate for bathroom retile",
+    "text": "Hello Mr. Hale,\n\nWe'd need to see the room before giving any figures. The site visit is $60, credited back if you go ahead with us. I have Tuesday 10am or Thursday 3pm free. Which suits?\n\nKind regards,\nIrene",
+    "attachments": []
+  },
+  {
+    "id": "s-en-n-07",
+    "lang": "en",
+    "delivers": false,
+    "form": "hourly-rate",
+    "subject": "Re: How much to fix the deck?",
+    "text": "Hi Sam,\n\nMy rate is $55 an hour plus materials, or $400 for a full day. Hard to say how many hours it is without seeing how far the rot goes, so I can't put a number on the job yet. Could you send a few photos of the underside?\n\nLuke",
+    "attachments": []
+  },
+  {
+    "id": "s-en-n-08",
+    "lang": "en",
+    "delivers": false,
+    "form": "per-sqm-base+outlook-bold-quoted",
+    "subject": "RE: Quote request - epoxy garage floor",
+    "text": "Hi Nadia,\n\nOur base rate for epoxy is $42 per m², but that's before prep, and prep is where the price really moves. I'll need the floor measured and a look at the cracks before I can tell you what your garage would come to.\n\nRegards,\nVictor\n\n*From:* Nadia <nadia@example.com>\n*Sent:* Monday, 9 November 2026 08:41\n*To:* Victor <victor@example.com>\n*Subject:* Quote request - epoxy garage floor\n\nHello, can you quote for an epoxy floor in a double garage? Another company said $3,200 which seems high.",
+    "attachments": []
+  },
+  {
+    "id": "s-en-n-09",
+    "lang": "en",
+    "delivers": false,
+    "form": "per-word-rate+needs-document",
+    "subject": "Re: Translation quote (lease agreement)",
+    "text": "Dear Elena,\n\nThank you for your enquiry. Our standard rate for legal texts is $0.14 per word, with a surcharge for certified copies.\n\nTo tell you what your lease would cost we need to see the document itself, or at least a word count. Could you send it over?\n\nBest regards,\nMarta\nProject coordinator",
+    "attachments": []
+  },
+  {
+    "id": "s-en-n-10",
+    "lang": "en",
+    "delivers": false,
+    "form": "minimum-order+asks-quantity+apple-mail-quoted",
+    "subject": "Re: Custom stickers",
+    "text": "Hi Priya,\n\nJust so you know, our minimum order is $75. How many stickers were you thinking, and what size? I can't price it without those.\n\nBen\n\n> On 12 Nov 2026, at 09:14, Priya <priya@example.com> wrote:\n>\n> Hi! Do you do custom die-cut stickers? What would it cost? I have about $100 to spend.",
+    "attachments": []
+  },
+  {
+    "id": "s-en-n-11",
+    "lang": "en",
+    "delivers": false,
+    "form": "discount-amount+tagline-signature",
+    "subject": "Re: Quote for deep clean",
+    "text": "Hi Fiona,\n\nGood news, we're running $50 off any deep clean booked this week. I still need to work out the price for your place, though. How many bedrooms and bathrooms is it?\n\nKelly\n--\nSparkle & Co. | Whole-home cleans from $99 | Free quotes: https://www.example.com/quote",
+    "attachments": []
+  },
+  {
+    "id": "s-en-n-12",
+    "lang": "en",
+    "delivers": false,
+    "form": "different-product-price",
+    "subject": "Re: Oak dining table - price?",
+    "text": "Hi Jonas,\n\nI haven't priced the oak one yet as it depends on what the mill charges for the slab this month. If it helps, the pine version of the same table is $420 on our site. I'll come back to you on the oak.\n\nMia",
+    "attachments": []
+  },
+  {
+    "id": "s-en-n-13",
+    "lang": "en",
+    "delivers": false,
+    "form": "add-on-only",
+    "subject": "Re: Gift boxes for 200",
+    "text": "Ribbon and a printed tag add $1.20 per box. Still waiting to hear on the boxes themselves, will update you.\n\nSent from my phone",
+    "attachments": []
+  },
+  {
+    "id": "s-en-n-14",
+    "lang": "en",
+    "delivers": false,
+    "form": "competitor-price+call",
+    "subject": "Re: Can you beat this quote?",
+    "text": "Hi Derek,\n\nThanks for forwarding that. I've seen the $1,900 quote from the other shop. I honestly can't tell you yet whether we can beat it; their spec leaves out the underlay.\n\nCould we jump on a quick call tomorrow to go through pricing? I'm free after 2.\n\nAnna",
+    "attachments": []
+  },
+  {
+    "id": "s-en-n-15",
+    "lang": "en",
+    "delivers": false,
+    "form": "last-year-price",
+    "subject": "Re: Calendars again this year - quote please",
+    "text": "Hi Sophie,\n\nLovely to hear from you again. Last year we did your calendars at $2.10 each, but paper has gone up a fair bit since and I can't promise the same. Let me re-price it properly and come back to you.\n\nWarm regards,\nPat",
+    "attachments": []
+  },
+  {
+    "id": "s-en-n-16",
+    "lang": "en",
+    "delivers": false,
+    "form": "budget-repeated+gmail-quoted",
+    "subject": "Re: Wedding flowers",
+    "text": "Hi Laura,\n\nCongratulations! You mentioned a budget of $3,000. I'll see what we can do within that and send you some options once I've checked what's in season in June.\n\nTalk soon,\nWendy\n\nOn Wed, Nov 4, 2026 at 7:52 PM Laura <laura@example.com> wrote:\n> Hi Wendy, we're getting married on June 12 and need bouquets, 14 centrepieces and an arch.\n> Our budget is $3,000 total. Another florist quoted $3,850. Can you send a quote?",
+    "attachments": []
+  },
+  {
+    "id": "s-en-n-17",
+    "lang": "en",
+    "delivers": false,
+    "form": "price-cannot-meet+waiting-on-owner",
+    "subject": "Re: Re: Logo sign",
+    "text": "Hi Marcus,\n\nI'm afraid we can't do it for $800. An illuminated sign that size costs us more than that in materials alone. I need to sit down with the owner to see how low we can go, and I'll get back to you after that.\n\nThanks for your patience,\nJoy",
+    "attachments": []
+  },
+  {
+    "id": "s-en-n-18",
+    "lang": "en",
+    "delivers": false,
+    "form": "short-promise-no-quote-word",
+    "subject": "Re: Quote?",
+    "text": "I'll send it over tonight.",
+    "attachments": []
+  },
+  {
+    "id": "s-en-n-19",
+    "lang": "en",
+    "delivers": false,
+    "form": "promise+free-quotes-signature",
+    "subject": "Re: Quote for gutter replacement",
+    "text": "Hi Ruth,\n\nThanks for the photos, very helpful. I'll have the quote to you by Friday.\n\nNeil\nNeil | Ridgeline Roofing\nFree quotes: https://quotes.example.com\nFinancing available from $89/month",
+    "attachments": []
+  },
+  {
+    "id": "s-en-n-20",
+    "lang": "en",
+    "delivers": false,
+    "form": "waiting-supplier+outlook-plain-quoted",
+    "subject": "RE: Pricing for 500 tote bags",
+    "text": "Hi Claire,\n\nThanks for this. I've asked our bag supplier for current stock and cost, and I'm waiting on their answer before I can send you anything firm.\n\nKind regards,\nAmir\n\nFrom: Claire <claire@example.com>\nSent: Thursday, November 5, 2026 11:03 AM\nTo: Amir <amir@example.com>\nSubject: Pricing for 500 tote bags\n\nHi Amir,\nWe need 500 natural cotton totes, one-colour print. Last supplier charged us $2.85 each, total $1,425. Can you send a quote?\nClaire",
+    "attachments": []
+  },
+  {
+    "id": "s-en-n-21",
+    "lang": "en",
+    "delivers": false,
+    "form": "auto-reply",
+    "subject": "Automatic reply: Quote request - kitchen splashback",
+    "text": "Thank you for your message. This is an automatic reply.\n\nWe aim to respond to all quote requests within 2 working days. Most splashback installs cost between $400 and $900. For urgent enquiries call the workshop.\n\nGlassline Studio\nhttps://www.example.com",
+    "attachments": []
+  },
+  {
+    "id": "s-en-n-22",
+    "lang": "en",
+    "delivers": false,
+    "form": "needs-sizes-question+bare-quoted",
+    "subject": "Re: Roller blinds x 5",
+    "text": "What are the window widths and drops? And inside or outside the recess?\n\n> Hi, I'd like a quote for 5 blackout roller blinds.\n> I saw similar online for $79 each.\n> Thanks",
+    "attachments": []
+  },
+  {
+    "id": "s-en-n-23",
+    "lang": "en",
+    "delivers": false,
+    "form": "artwork-proof+needs-quantity+french-quoted",
+    "subject": "Re: Devis flyers / flyer quote",
+    "text": "Hi Camille,\n\nAttached is the artwork proof for you to check. Before I can price the print run I need to know the quantity and whether you want it double-sided.\n\nThanks,\nSteve\n\nLe 4 nov. 2026 à 10:12, Camille <camille@example.com> a écrit :\n> Bonjour, could you send me a quote for A5 flyers? Our last printer charged 180 € for 1000.",
+    "attachments": [
+      {
+        "filename": "flyer_proof_v2.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "s-en-n-24",
+    "lang": "en",
+    "delivers": false,
+    "form": "choose-options+conditional-prices",
+    "subject": "Re: Quote for kitchen flooring",
+    "text": "Hi Tara,\n\nIt really depends on what you put down. If you went with vinyl it'd be around $300-400, whereas engineered wood could be anywhere from $900 to $1,500 for a room that size.\n\nWhich way are you leaning? Once you pick, I'll measure up and give you a proper price.\n\nColin",
+    "attachments": []
+  },
+  {
+    "id": "s-en-n-25",
+    "lang": "en",
+    "delivers": false,
+    "form": "ticket-received",
+    "subject": "[Ticket #48213] We received your request: Quote for van wrap",
+    "text": "Hello,\n\nYour request has been received and assigned ticket #48213. A member of our sales team will review it and send your quote.\n\nPlease do not reply to this email. Track your ticket at https://support.example.com/tickets/48213\n\nDid you know? Partial wraps start at just $650.",
+    "attachments": []
+  },
+  {
+    "id": "s-en-n-26",
+    "lang": "en",
+    "delivers": false,
+    "form": "declines+legal-footer",
+    "subject": "Re: Quote request: commercial fit-out",
+    "text": "Dear Mr. Osei,\n\nThank you for thinking of us. Unfortunately a fit-out of this size is beyond what our team can take on at the moment, so we won't be submitting a quote.\n\nI wish you the best with the project.\n\nYours sincerely,\nHarriet\n\nThis email and any attachments are confidential. Any quotation issued by the company is valid for 30 days and subject to our terms. Prices exclude VAT unless stated.",
+    "attachments": []
+  },
+  {
+    "id": "s-en-n-27",
+    "lang": "en",
+    "delivers": false,
+    "form": "pricing-on-website+starts-at",
+    "subject": "Re: How much for a logo?",
+    "text": "Hi Zoe,\n\nAll our packages are on the website: https://www.example.com/pricing\n\nPrices start at $290 and go as low as $190 during promotions. Have a look and let me know which package fits, then I can scope it for you.\n\nIan",
+    "attachments": []
+  },
+  {
+    "id": "s-en-n-28",
+    "lang": "en",
+    "delivers": false,
+    "form": "general-price-list+spanish-quoted",
+    "subject": "Re: Presupuesto / quote for catering",
+    "text": "Hi Lucia,\n\nI've attached our current price list so you can see how the menus are structured. Tell me the head count and which menu you like and I'll put your figure together.\n\nBest,\nOscar\n\nEl 5 nov 2026, a las 9:30, Lucia <lucia@example.com> escribió:\n> Hola Oscar, could you quote for our office party on Dec 18? Around 40 people, budget about $1,200.",
+    "attachments": [
+      {
+        "filename": "pricelist.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "s-en-n-29",
+    "lang": "en",
+    "delivers": false,
+    "form": "terms+contract+rate-card-neutral-file",
+    "subject": "Re: Estimate for monthly bookkeeping",
+    "text": "Hi Farid,\n\nAttached are our standard terms and a blank engagement contract so you can read them in advance, plus the rate card. The fee line is empty for now; we fill that in once I've seen how many transactions you run a month.\n\nCould you send three months of bank statements?\n\nRegards,\nGwen",
+    "attachments": [
+      {
+        "filename": "scan_003.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      },
+      {
+        "filename": "Engagement_Agreement.docx",
+        "mimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "inline": false
+      },
+      {
+        "filename": "rate_card_2026.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "s-en-n-30",
+    "lang": "en",
+    "delivers": false,
+    "form": "sample-photos+german-quoted",
+    "subject": "Re: Angebot Gartenmauer / garden wall quote",
+    "text": "Hi Stefan,\n\nHere are a couple of photos of similar walls we built last summer so you can see the finish. I still need to come and look at the slope before I can price yours.\n\nRory\n\nAm 03.11.2026 um 14:02 schrieb Stefan <stefan@example.com>:\n> Hello, please send a quote for a 12 m retaining wall. I was told to expect around 4.000 €.",
+    "attachments": [
+      {
+        "filename": "IMG_0412.jpg",
+        "mimeType": "image/jpeg",
+        "inline": false
+      },
+      {
+        "filename": "IMG_0415.jpg",
+        "mimeType": "image/jpeg",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "s-en-n-31",
+    "lang": "en",
+    "delivers": false,
+    "form": "out-of-office",
+    "subject": "Out of office Re: Quote for 3 signs",
+    "text": "Hi, I'm away until Monday 16 November with no access to email. Quotes and pricing questions will be answered when I'm back. For anything urgent contact Dana at dana@example.com.\n\nThanks,\nKirsty",
+    "attachments": []
+  },
+  {
+    "id": "s-en-n-32",
+    "lang": "en",
+    "delivers": false,
+    "form": "resend-promised",
+    "subject": "Re: Still waiting for quote",
+    "text": "Hi Abdul,\n\nSo sorry, it looks like it never left my outbox. I'm out on a job today but I'll resend the quote first thing tomorrow.\n\nPete",
+    "attachments": []
+  },
+  {
+    "id": "s-en-n-33",
+    "lang": "en",
+    "delivers": false,
+    "form": "old-quote-expired",
+    "subject": "Re: Going ahead with the quote from spring?",
+    "text": "Hi Lena,\n\nThe quote I gave you in April ($2,350) expired after 30 days and timber has moved a lot since. I can't honour that figure any more. I'll have to re-price it and send you a new one.\n\nSorry about that,\nGareth",
+    "attachments": []
+  },
+  {
+    "id": "s-en-n-34",
+    "lang": "en",
+    "delivers": false,
+    "form": "sent-to-colleague",
+    "subject": "Re: Quote for office blinds",
+    "text": "Hi Monica,\n\nI sent the quote to your colleague Dan on Tuesday as he was the one who came by the showroom. Might be worth checking with him?\n\nThanks,\nEllie\nShadeworks | Free quotes: https://www.example.com/free-quote",
+    "attachments": []
+  },
+  {
+    "id": "s-en-n-35",
+    "lang": "en",
+    "delivers": false,
+    "form": "did-you-receive-question",
+    "subject": "Re: Any update?",
+    "text": "Hi Chris,\n\nDid you receive the quote I sent on Monday? It went to the address on your first enquiry form. Let me know if nothing turned up.\n\nVera",
+    "attachments": []
+  },
+  {
+    "id": "s-en-n-36",
+    "lang": "en",
+    "delivers": false,
+    "form": "draft-ballpark-attached",
+    "subject": "Re: Loft conversion quote",
+    "text": "Hi Imran,\n\nI've attached a DRAFT so you can see the kind of ballpark we're in. Please don't treat it as the quote. The numbers are placeholders until we've done the site visit and had the engineer look at the joists. I'll issue the real one after that.\n\nRegards,\nBill",
+    "attachments": [
+      {
+        "filename": "Loft_DRAFT_not_final.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "s-en-n-37",
+    "lang": "en",
+    "delivers": false,
+    "form": "quote-for-different-job",
+    "subject": "Re: Driveway gate price",
+    "text": "Hi Angela,\n\nAttached is the quote for the garage door, $1,780 fitted, as we discussed last month. The driveway gate you asked about yesterday I haven't got to yet. I need the post spacing first.\n\nThanks,\nDouglas",
+    "attachments": [
+      {
+        "filename": "Quote_GarageDoor_1147.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "s-en-n-38",
+    "lang": "en",
+    "delivers": false,
+    "form": "supplier-quote-forwarded",
+    "subject": "Fwd: Quotation 88213 - quartz slabs",
+    "text": "Hi Yvonne,\n\nForwarding what my stone supplier sent me, just for your reference so you can see what the slabs cost me ($1,260 for the two). This isn't my price to you. I still have to add cutting, polishing and fitting, and I'll send you my own figure once I've done that.\n\nMarek",
+    "attachments": [
+      {
+        "filename": "Quotation_88213.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "s-en-n-39",
+    "lang": "en",
+    "delivers": false,
+    "form": "example-quote-other-client",
+    "subject": "Re: What would a website cost?",
+    "text": "Hi Nora,\n\nEvery site is different, so to give you an idea of how we break things down I've attached a sample quote we did for another client last year (their details removed). Yours would be scoped separately. Can we find 30 minutes this week to go through what you need?\n\nBest,\nTheo",
+    "attachments": [
+      {
+        "filename": "sample_quote_redacted.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "s-en-n-40",
+    "lang": "en",
+    "delivers": false,
+    "form": "inline-answers-between-quoted-lines",
+    "subject": "Re: Quote for 3 bedroom repaint",
+    "text": "Hi Beth, answers below.\n\n> Could you quote for repainting 3 bedrooms and the hallway?\nYes, happy to. I need to see the walls first though.\n\n> The last painter charged us $1,800 for the downstairs.\nThat sounds about right for downstairs, but upstairs has more woodwork.\n\n> Would you include paint in the price?\nNormally yes. Do you want the ceilings done as well? That changes things quite a bit.\n\n> Can you start before Christmas?\nPossibly. Let's sort the price out first. When can I come round?\n\nJim",
+    "attachments": []
+  },
+  {
+    "id": "s-ko-n-01",
+    "lang": "ko",
+    "delivers": false,
+    "form": "deposit+promise",
+    "subject": "Re: 간판 제작 견적 문의",
+    "text": "안녕하세요, 고객님.\n\n작업 진행 시 계약금 10만원을 먼저 받고 있으며, 이 금액은 최종 금액에서 차감됩니다.\n\n간판 제작 금액은 현재 산출 중이라 내일 오전에 보내드리겠습니다.\n\n감사합니다.\n민수 드림",
+    "attachments": []
+  },
+  {
+    "id": "s-ko-n-02",
+    "lang": "ko",
+    "delivers": false,
+    "form": "earlier-invoice",
+    "subject": "Re: 추가 인쇄 견적 요청",
+    "text": "안녕하세요.\n\n추가 건 진행에 앞서, 지난 9월 세금계산서 330,000원이 아직 미입금 상태라 다시 첨부해 드립니다.\n\n입금 확인되면 이번 건 금액 정리해서 연락드리겠습니다.\n\n경리팀 지영",
+    "attachments": [
+      {
+        "filename": "세금계산서_0915.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "s-ko-n-03",
+    "lang": "ko",
+    "delivers": false,
+    "form": "refund+needs-size",
+    "subject": "Re: 블라인드 교체 비용 문의",
+    "text": "고객님, 안녕하세요.\n\n불량 건 환불 45,000원은 오늘 오전에 처리해 드렸습니다. 카드사에 따라 3~5일 걸릴 수 있습니다.\n\n교체 비용은 창 사이즈를 알아야 계산이 가능합니다. 가로, 세로 치수 알려주시겠어요?",
+    "attachments": []
+  },
+  {
+    "id": "s-ko-n-04",
+    "lang": "ko",
+    "delivers": false,
+    "form": "shipping-only+waiting-supplier",
+    "subject": "Re: 원목 책상 6개 견적",
+    "text": "안녕하세요.\n\n배송비는 수도권 기준 건당 30,000원입니다.\n\n책상 단가는 공장에 확인 요청해 둔 상태이고, 답이 오는 대로 다시 연락드리겠습니다.\n\n현우",
+    "attachments": []
+  },
+  {
+    "id": "s-ko-n-05",
+    "lang": "ko",
+    "delivers": false,
+    "form": "design-fee+needs-art+proof",
+    "subject": "Re: 단체티 견적 부탁드립니다",
+    "text": "안녕하세요, 서연입니다.\n\n신규 로고는 시안비 33,000원이 별도로 발생합니다. 인쇄 단가는 도수와 크기에 따라 달라져서 로고 원본 파일(ai 또는 고해상도 png)을 보내주셔야 계산할 수 있습니다.\n\n참고로 지난번 말씀하신 문구로 만든 임시 시안 첨부합니다.\n\n감사합니다.",
+    "attachments": [
+      {
+        "filename": "시안_01.jpg",
+        "mimeType": "image/jpeg",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "s-ko-n-06",
+    "lang": "ko",
+    "delivers": false,
+    "form": "site-visit-fee",
+    "subject": "Re: 욕실 리모델링 견적",
+    "text": "안녕하세요.\n\n정확한 금액은 현장을 봐야 말씀드릴 수 있습니다. 방문 실측 출장비는 2만원이고 계약하시면 공사비에서 빼드립니다.\n\n이번 주 목요일 오후나 토요일 오전 중 언제가 편하실까요?\n\n태호 드림",
+    "attachments": []
+  },
+  {
+    "id": "s-ko-n-07",
+    "lang": "ko",
+    "delivers": false,
+    "form": "hourly-day-rate",
+    "subject": "Re: 촬영 비용 문의",
+    "text": "안녕하세요.\n\n저희는 시간당 8만원, 종일(8시간)은 50만원 기준으로 작업합니다. 다만 컷 수와 장소에 따라 소요 시간이 달라져서 이번 촬영이 얼마가 될지는 아직 말씀드리기 어렵습니다. 촬영할 제품 수와 장소를 알려주시면 정리해 드리겠습니다.",
+    "attachments": []
+  },
+  {
+    "id": "s-ko-n-08",
+    "lang": "ko",
+    "delivers": false,
+    "form": "per-pyeong-base+needs-measure",
+    "subject": "Re: 장판 시공 견적 문의드립니다",
+    "text": "고객님 안녕하세요.\n\n장판은 평당 35,000원부터이고, 기존 바닥 철거와 몰딩 여부에 따라 달라집니다. 실측을 해봐야 고객님 댁 금액이 나옵니다.\n\n실측 가능한 날짜 알려주시면 방문드리겠습니다.\n\n--\n대한바닥재 | 무료 견적 상담 https://www.example.com/estimate",
+    "attachments": []
+  },
+  {
+    "id": "s-ko-n-09",
+    "lang": "ko",
+    "delivers": false,
+    "form": "minimum-order+asks-quantity",
+    "subject": "Re: 스티커 제작",
+    "text": "안녕하세요! 최소 주문 금액은 5만원입니다. 수량과 사이즈를 어느 정도로 생각하고 계신가요? 알려주셔야 금액 안내가 가능합니다.",
+    "attachments": []
+  },
+  {
+    "id": "s-ko-n-10",
+    "lang": "ko",
+    "delivers": false,
+    "form": "discount-amount",
+    "subject": "Re: 입주청소 견적",
+    "text": "안녕하세요, 고객님.\n\n이번 주 안에 예약하시면 5만원 할인해 드리고 있습니다. 다만 금액은 평수와 베란다 확장 여부를 알아야 안내드릴 수 있어요. 몇 평인지, 확장형인지 알려주시겠어요?\n\n깨끗한집 은지",
+    "attachments": []
+  },
+  {
+    "id": "s-ko-n-11",
+    "lang": "ko",
+    "delivers": false,
+    "form": "different-product-price",
+    "subject": "Re: 맞춤 붙박이장 가격 문의",
+    "text": "안녕하세요.\n\n맞춤 제작은 도면이 나와야 금액이 나옵니다. 참고로 기성품 10자 장롱은 홈페이지에 890,000원으로 올라가 있습니다. 맞춤 건은 치수 확인 후 다시 안내드리겠습니다.",
+    "attachments": []
+  },
+  {
+    "id": "s-ko-n-12",
+    "lang": "ko",
+    "delivers": false,
+    "form": "add-on-only",
+    "subject": "Re: 명함 500매 견적",
+    "text": "무광 코팅 추가하시면 장당 20원 더 붙습니다. 본 인쇄 금액은 용지 확인하고 다시 말씀드릴게요.",
+    "attachments": []
+  },
+  {
+    "id": "s-ko-n-13",
+    "lang": "ko",
+    "delivers": false,
+    "form": "competitor-price+call",
+    "subject": "Re: 타 업체 견적 비교 부탁드립니다",
+    "text": "안녕하세요, 대리님.\n\n보내주신 타 업체 견적 180만원은 확인했습니다. 저희가 그보다 낮게 가능한지는 사양을 맞춰봐야 알 수 있습니다. 그쪽 견적에는 설치비가 빠져 있더라고요.\n\n내일 오후에 통화 가능하실까요? 전화로 가격 말씀 나누면 좋겠습니다.\n\n재훈 드림",
+    "attachments": []
+  },
+  {
+    "id": "s-ko-n-14",
+    "lang": "ko",
+    "delivers": false,
+    "form": "last-year-price",
+    "subject": "Re: 올해도 달력 제작 문의드려요",
+    "text": "안녕하세요, 다시 찾아주셔서 감사합니다.\n\n작년에는 부당 2,300원에 진행해 드렸는데, 올해는 종이값이 많이 올라 같은 가격은 장담하기 어렵습니다. 다시 계산해서 알려드리겠습니다.",
+    "attachments": []
+  },
+  {
+    "id": "s-ko-n-15",
+    "lang": "ko",
+    "delivers": false,
+    "form": "budget-repeated+naver-quoted",
+    "subject": "RE: 돌잔치 답례품 견적 문의",
+    "text": "안녕하세요, 어머님.\n\n예산 50만원 선으로 생각하신다고 하셨는데, 그 안에서 가능한 구성을 찾아보고 다시 연락드리겠습니다.\n\n수진 드림\n\n-----Original Message-----\nFrom: \"지현\" <jihyun@example.com>\nTo: \"수진\" <sujin@example.com>\nSent: 2026-11-05 (목) 14:22:10 (GMT+09:00)\nSubject: 돌잔치 답례품 견적 문의\n\n안녕하세요. 답례품 60개 필요합니다. 예산은 총 50만원 정도이고 다른 곳은 개당 9,000원이라고 하네요. 견적 부탁드립니다.",
+    "attachments": []
+  },
+  {
+    "id": "s-ko-n-16",
+    "lang": "ko",
+    "delivers": false,
+    "form": "price-cannot-meet",
+    "subject": "Re: Re: 견적 조정 요청",
+    "text": "안녕하세요.\n\n말씀하신 80만원에는 맞추기 어렵습니다. 자재비만 해도 그 이상이라서요. 어디까지 조정 가능한지 내부 검토 후 다시 말씀드리겠습니다.\n\n죄송합니다.\n영업팀 동현",
+    "attachments": []
+  },
+  {
+    "id": "s-ko-n-17",
+    "lang": "ko",
+    "delivers": false,
+    "form": "short-promise",
+    "subject": "Re: 견적 언제쯤 받을 수 있을까요?",
+    "text": "내일 오전에 보내드리겠습니다.",
+    "attachments": []
+  },
+  {
+    "id": "s-ko-n-18",
+    "lang": "ko",
+    "delivers": false,
+    "form": "in-progress+waiting-on-boss",
+    "subject": "Re: 견적서 요청 건",
+    "text": "안녕하세요.\n\n견적서는 작성 중이며 대표님 결재가 남아 있습니다. 결재 나는 대로 바로 보내드리겠습니다. 조금만 기다려 주세요.\n\n감사합니다.\n혜진",
+    "attachments": []
+  },
+  {
+    "id": "s-ko-n-19",
+    "lang": "ko",
+    "delivers": false,
+    "form": "needs-photos-address-statement",
+    "subject": "Re: 에어컨 이전 설치 비용",
+    "text": "안녕하세요.\n\n이전 설치비는 배관 길이와 실외기 위치에 따라 차이가 큽니다. 현재 설치된 실외기 사진과 이사 가실 곳 주소를 보내주셔야 안내가 가능합니다.\n\n참고로 지난달 다른 고객님 댁 설치 사진 첨부합니다.",
+    "attachments": [
+      {
+        "filename": "IMG_2231.jpg",
+        "mimeType": "image/jpeg",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "s-ko-n-20",
+    "lang": "ko",
+    "delivers": false,
+    "form": "choose-options+conditional-range",
+    "subject": "Re: 중문 설치 견적",
+    "text": "안녕하세요, 고객님.\n\n중문은 보통 30~50만원 선인데 사양에 따라 다릅니다. 슬라이딩이냐 스윙이냐, 유리 종류에 따라서도 차이가 나고요.\n\n3연동과 스윙도어 중 어느 쪽을 원하시는지 먼저 정해주시면 그에 맞춰 금액 뽑아드리겠습니다.\n\n성민",
+    "attachments": []
+  },
+  {
+    "id": "s-ko-n-21",
+    "lang": "ko",
+    "delivers": false,
+    "form": "out-of-office",
+    "subject": "[부재중 자동응답] Re: 견적 문의",
+    "text": "안녕하세요. 11월 9일부터 13일까지 휴가로 부재중입니다. 견적 및 단가 문의는 복귀 후 순차적으로 답변드리겠습니다. 급한 건은 소영 대리(soyoung@example.com)에게 연락 부탁드립니다.",
+    "attachments": []
+  },
+  {
+    "id": "s-ko-n-22",
+    "lang": "ko",
+    "delivers": false,
+    "form": "declines",
+    "subject": "Re: 견적 요청드립니다 (사무실 이전)",
+    "text": "안녕하세요.\n\n문의 주셔서 감사합니다. 죄송하지만 해당 일정에는 이미 예약이 꽉 차 있어 이번 건은 견적을 드리기 어려울 것 같습니다.\n\n다음에 좋은 기회로 뵙겠습니다.\n\n※ 본 메일은 발신 전용이며, 당사 견적서는 발행일로부터 14일간 유효합니다.",
+    "attachments": []
+  },
+  {
+    "id": "s-ko-n-23",
+    "lang": "ko",
+    "delivers": false,
+    "form": "website-pricing+starts-at",
+    "subject": "Re: 로고 디자인 비용",
+    "text": "안녕하세요!\n\n가격은 홈페이지에 정리되어 있습니다: https://www.example.com/price\n\n베이직은 22만원부터 시작합니다. 보시고 원하시는 패키지 알려주시면 상세 범위 안내드릴게요.",
+    "attachments": []
+  },
+  {
+    "id": "s-ko-n-24",
+    "lang": "ko",
+    "delivers": false,
+    "form": "price-list+catalogue",
+    "subject": "Re: 도시락 단체 주문 견적",
+    "text": "안녕하세요, 고객님.\n\n저희 단가표와 카탈로그 첨부해 드립니다. 메뉴 구성 보시고 인원수와 원하시는 메뉴를 알려주시면 그에 맞춰 금액 정리해서 드리겠습니다.\n\n감사합니다.\n맛있는도시락 미정",
+    "attachments": [
+      {
+        "filename": "단가표.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      },
+      {
+        "filename": "2026_카탈로그.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "s-ko-n-25",
+    "lang": "ko",
+    "delivers": false,
+    "form": "example-quote-other-client",
+    "subject": "Re: 홈페이지 제작 비용이 궁금합니다",
+    "text": "안녕하세요.\n\n사이트마다 범위가 달라서, 구성 참고하시라고 작년에 다른 고객사에 드렸던 견적서 샘플(업체명 삭제)을 보내드립니다. 고객님 건은 요구사항을 듣고 따로 산정해야 합니다.\n\n이번 주 중 30분 정도 미팅 가능하실까요?",
+    "attachments": [
+      {
+        "filename": "샘플견적서.xlsx",
+        "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "s-ko-n-26",
+    "lang": "ko",
+    "delivers": false,
+    "form": "portfolio-photos",
+    "subject": "Re: 웨딩 스냅 견적 문의",
+    "text": "안녕하세요, 예비 신부님 :)\n\n우선 최근 작업한 사진 몇 장 보내드립니다. 금액은 촬영 날짜와 장소가 정해져야 안내가 가능해서, 예식일과 예식장을 알려주시면 감사하겠습니다.",
+    "attachments": [
+      {
+        "filename": "KakaoTalk_20261102_01.jpg",
+        "mimeType": "image/jpeg",
+        "inline": false
+      },
+      {
+        "filename": "KakaoTalk_20261102_02.jpg",
+        "mimeType": "image/jpeg",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "s-ko-n-27",
+    "lang": "ko",
+    "delivers": false,
+    "form": "expired+resend-promise",
+    "subject": "Re: 지난번 견적대로 진행하고 싶습니다",
+    "text": "안녕하세요.\n\n5월에 드린 견적(165만원)은 유효기간이 지나서 그 금액으로는 진행이 어렵습니다. 자재 단가가 바뀌어 다시 산정해야 하고, 새 견적서는 이번 주 안에 다시 보내드리겠습니다.\n\n양해 부탁드립니다.\n상우",
+    "attachments": []
+  },
+  {
+    "id": "s-ko-n-28",
+    "lang": "ko",
+    "delivers": false,
+    "form": "sent-to-colleague+did-you-receive",
+    "subject": "Re: 견적서 아직 못 받았습니다",
+    "text": "안녕하세요.\n\n견적서는 월요일에 같이 방문하셨던 박 과장님 메일로 보내드렸는데, 혹시 전달 못 받으셨나요? 확인 한번 부탁드립니다.\n\n감사합니다.\n나연",
+    "attachments": []
+  },
+  {
+    "id": "s-ko-n-29",
+    "lang": "ko",
+    "delivers": false,
+    "form": "draft-estimate-attached",
+    "subject": "Re: 인테리어 견적 요청",
+    "text": "안녕하세요, 고객님.\n\n대략적인 감을 잡으시라고 가견적 초안을 첨부합니다. 실측 전이라 금액은 임시로 넣어둔 것이고 정식 견적이 아닙니다. 현장 확인 후 정식 견적서를 다시 발행해 드리겠습니다.\n\n준영 드림",
+    "attachments": [
+      {
+        "filename": "가견적_초안.xlsx",
+        "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "s-ko-n-30",
+    "lang": "ko",
+    "delivers": false,
+    "form": "supplier-quote-forwarded",
+    "subject": "FW: 견적서 송부의 건 (타일)",
+    "text": "안녕하세요.\n\n타일 업체에서 받은 견적서를 참고용으로 전달드립니다. 자재만 132만원이라는 뜻이고, 저희 시공비가 포함된 금액이 아닙니다. 시공비 포함한 저희 견적은 정리해서 따로 드리겠습니다.",
+    "attachments": [
+      {
+        "filename": "견적서_타일_1104.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "s-ko-n-31",
+    "lang": "ko",
+    "delivers": false,
+    "form": "ticket-received",
+    "subject": "[접수완료] 견적 문의가 접수되었습니다",
+    "text": "안녕하세요. 고객님의 견적 문의가 정상적으로 접수되었습니다. (접수번호 20261105-0372)\n\n담당자 배정 후 영업일 기준 2일 이내에 견적서를 보내드립니다.\n\n지금 가입하면 첫 주문 10,000원 할인! https://www.example.com/event",
+    "attachments": []
+  },
+  {
+    "id": "s-ko-n-32",
+    "lang": "ko",
+    "delivers": false,
+    "form": "inline-answers+signature-bait",
+    "subject": "Re: 현수막 견적 부탁드립니다",
+    "text": "안녕하세요, 아래에 답변 달았습니다.\n\n> 현수막 5m x 90cm 10장 견적 부탁드립니다.\n네, 가능합니다. 다만 아래 내용 확인이 필요합니다.\n\n> 작년에 다른 곳에서 장당 25,000원에 했습니다.\n작년 단가와는 원단이 달라서 그대로 비교는 어렵습니다.\n\n> 디자인은 저희가 드립니다.\n파일 형식이 어떻게 되나요? 그리고 양면인지 단면인지, 고리 마감인지 알려주세요. 확인되면 금액 드리겠습니다.\n\n경호\n--\n한빛광고 | 무료 견적: https://www.example.com/quote | 명함 200매 9,900원~",
+    "attachments": []
+  },
+  {
+    "id": "s-zh-n-01",
+    "lang": "zh",
+    "delivers": false,
+    "form": "deposit+promise",
+    "subject": "回复：门头招牌报价",
+    "text": "您好，\n\n确认下单的话需要先付500元定金，定金会从总价里扣。\n\n招牌的具体价格我这边还在算，明天发您。\n\n小陈",
+    "attachments": []
+  },
+  {
+    "id": "s-zh-n-02",
+    "lang": "zh",
+    "delivers": false,
+    "form": "earlier-invoice",
+    "subject": "回复：再订一批画册，请报价",
+    "text": "王经理您好，\n\n新的这批先不急，上次那批的尾款3,200元还没有结清，发票我再发给您一份，见附件。\n\n款到之后我马上给您核新的价格。\n\n财务 丽华",
+    "attachments": [
+      {
+        "filename": "发票_20260918.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "s-zh-n-03",
+    "lang": "zh",
+    "delivers": false,
+    "form": "shipping-only+waiting-factory",
+    "subject": "回复：办公桌椅20套报价",
+    "text": "您好，\n\n运费方面，发到苏州是每套35元。\n\n桌椅的价格要等厂家给我回复，他们说这两天调价，我拿到之后再报给您。",
+    "attachments": []
+  },
+  {
+    "id": "s-zh-n-04",
+    "lang": "zh",
+    "delivers": false,
+    "form": "sample-design-fee+needs-art",
+    "subject": "回复：定制帆布袋询价",
+    "text": "您好，\n\n打样费是200元，下大货后可以退。单价要看印刷颜色和图案大小，麻烦您把设计稿发我一下，我才好核价。\n\n谢谢！\n阿杰",
+    "attachments": []
+  },
+  {
+    "id": "s-zh-n-05",
+    "lang": "zh",
+    "delivers": false,
+    "form": "site-visit-fee+per-sqm",
+    "subject": "回复：全屋定制柜子多少钱",
+    "text": "您好，\n\n我们衣柜是按投影面积算，基础价每平米680元起，具体要看板材和五金。\n\n上门测量收100元，签单后抵扣。量完尺寸才能给您出准确的数。您看周六上午方便吗？",
+    "attachments": []
+  },
+  {
+    "id": "s-zh-n-06",
+    "lang": "zh",
+    "delivers": false,
+    "form": "minimum-order+asks-quantity",
+    "subject": "回复：不干胶标签报价",
+    "text": "起订金额是300元。请问您大概要多少张、什么尺寸？知道了才能给您算。",
+    "attachments": []
+  },
+  {
+    "id": "s-zh-n-07",
+    "lang": "zh",
+    "delivers": false,
+    "form": "discount-amount+signature",
+    "subject": "回复：空调清洗报价",
+    "text": "您好，\n\n本周下单立减200元，活动到周日。不过您家具体多少钱，我得先知道是几台、挂机还是柜机。麻烦告知一下。\n\n洁净到家 小周\n--\n免费报价：https://www.example.com/baojia  全屋保洁低至199元",
+    "attachments": []
+  },
+  {
+    "id": "s-zh-n-08",
+    "lang": "zh",
+    "delivers": false,
+    "form": "different-product-price",
+    "subject": "回复：实木餐桌价格",
+    "text": "您好，\n\n您问的那款胡桃木的还没定价，木料这个月的价格没出来。同款橡胶木的官网上是2,680元，供您参考。胡桃木的我回头再告诉您。",
+    "attachments": []
+  },
+  {
+    "id": "s-zh-n-09",
+    "lang": "zh",
+    "delivers": false,
+    "form": "competitor-price+cannot-meet",
+    "subject": "回复：回复：能不能便宜点",
+    "text": "李总，\n\n您说别家报8,000元，这个价我们确实做不到，光材料就不止了。我跟老板商量一下最低能到多少，再回您。",
+    "attachments": []
+  },
+  {
+    "id": "s-zh-n-10",
+    "lang": "zh",
+    "delivers": false,
+    "form": "last-year+budget+qq-quoted",
+    "subject": "回复：年会礼品报价",
+    "text": "张姐您好，\n\n去年是按每份85元给您做的，今年包装涨价了，同样的价格不敢保证。您说预算1万元以内，我按这个预算搭配几个方案再发您。\n\n小林\n\n------------------ 原始邮件 ------------------\n发件人: \"张姐\" <zhang@example.com>;\n发送时间: 2026年11月4日(星期三) 下午3:26\n收件人: \"小林\" <lin@example.com>;\n主题: 年会礼品报价\n\n小林，今年年会还要120份礼品，预算1万元以内，别家报的是每份78元。麻烦报个价。",
+    "attachments": []
+  },
+  {
+    "id": "s-zh-n-11",
+    "lang": "zh",
+    "delivers": false,
+    "form": "short-promise",
+    "subject": "回复：报价好了吗",
+    "text": "明天发您。",
+    "attachments": []
+  },
+  {
+    "id": "s-zh-n-12",
+    "lang": "zh",
+    "delivers": false,
+    "form": "in-progress+inline-quoted",
+    "subject": "回复：展架制作报价",
+    "text": "您好，回复见下：\n\n> 麻烦报一下10个易拉宝的价格。\n报价单还在做，等老板确认后发给您。\n\n> 上次我们在别处做是每个120元。\n好的，了解。\n\n> 周五前能给吗？\n尽量，供应商那边铝材价格还没回我。",
+    "attachments": []
+  },
+  {
+    "id": "s-zh-n-13",
+    "lang": "zh",
+    "delivers": false,
+    "form": "conditional-range+choose",
+    "subject": "回复：办公室隔断报价",
+    "text": "您好，\n\n隔断一般在3000到5000之间，要看用单玻还是双玻、带不带百叶。\n\n您先确定一下要哪种，我再上门量尺寸给您具体的价格。\n\n老赵",
+    "attachments": []
+  },
+  {
+    "id": "s-zh-n-14",
+    "lang": "zh",
+    "delivers": false,
+    "form": "price-list+website-link",
+    "subject": "回复：团餐报价",
+    "text": "您好，\n\n附件是我们的价格表，官网也有套餐介绍：https://www.example.com/taocan\n\n您看一下选哪个套餐、多少人，我再给您算总价。",
+    "attachments": [
+      {
+        "filename": "价格表.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "s-zh-n-15",
+    "lang": "zh",
+    "delivers": false,
+    "form": "sent-to-colleague+did-you-receive (Traditional)",
+    "subject": "回覆：窗簾報價",
+    "text": "陳小姐您好，\n\n報價單我週一已經寄給您同事林先生了，請問您有收到嗎？麻煩跟他確認一下。\n\n謝謝\n阿美",
+    "attachments": []
+  },
+  {
+    "id": "s-zh-n-16",
+    "lang": "zh",
+    "delivers": false,
+    "form": "draft-estimate-attached (Traditional)",
+    "subject": "回覆：浴室翻修估價",
+    "text": "您好，\n\n先附上一份初步估價草稿給您參考，金額是暫估，還不是正式報價。需要到現場丈量之後才能確定，屆時再提供正式報價單。\n\n請問這週哪天方便我們過去看？\n\n志明",
+    "attachments": [
+      {
+        "filename": "估價草稿.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "s-zh-n-17",
+    "lang": "zh",
+    "delivers": false,
+    "form": "auto-reply (Traditional)",
+    "subject": "自動回覆：詢價 - 客製化禮盒",
+    "text": "您好，感謝您的來信。這是系統自動回覆。\n\n我們已收到您的詢價，業務人員將於兩個工作天內提供報價。禮盒方案最低每盒NT$280起。\n\n請勿直接回覆此信。 https://www.example.com/faq",
+    "attachments": []
+  },
+  {
+    "id": "s-zh-n-18",
+    "lang": "zh",
+    "delivers": false,
+    "form": "supplier-forwarded+expired (Traditional)",
+    "subject": "轉寄：報價單 Q-5521（磁磚）",
+    "text": "王先生您好，\n\n三月給您的那份報價（NT$86,000）已經過期，沒辦法再用那個價格。\n\n另外轉寄磁磚廠商給我的報價單供您參考，上面NT$41,500只是材料，不是我們給您的價格。含工資的新報價我整理好再寄給您。\n\n家豪",
+    "attachments": [
+      {
+        "filename": "Q-5521.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "s-en-d-01",
+    "lang": "en",
+    "delivers": true,
+    "form": "firm-total-body",
+    "subject": "Re: Fence quote",
+    "text": "Hi Maria,\n\nThanks for your patience. For the 18 m of cedar fencing including posts, concrete and removal of the old fence, the total comes to $2,860, tax included.\n\nIf you're happy with that I can start the week of the 23rd.\n\nCheers,\nTom",
+    "attachments": []
+  },
+  {
+    "id": "s-en-d-02",
+    "lang": "en",
+    "delivers": true,
+    "form": "itemised-table-total",
+    "subject": "Re: Quote for 3 bedroom repaint",
+    "text": "Hi Beth,\n\nHere's your quote:\n\nBedroom 1 (walls + ceiling)   $520\nBedroom 2 (walls + ceiling)   $480\nBedroom 3 (walls + ceiling)   $480\nHallway and stairwell         $610\nPaint and materials           $290\n-----------------------------------\nTotal                       $2,380\n\nValid for 30 days. Let me know if you'd like to go ahead.\n\nJim",
+    "attachments": []
+  },
+  {
+    "id": "s-en-d-03",
+    "lang": "en",
+    "delivers": true,
+    "form": "quote-attached-named-file",
+    "subject": "Re: Quote for gutter replacement",
+    "text": "Hi Ruth,\n\nPlease find your quote for the gutter replacement attached. It covers the full front and rear runs as we discussed.\n\nAny questions, just shout.\n\nNeil\nRidgeline Roofing",
+    "attachments": [
+      {
+        "filename": "Quote_Q-1182.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "s-en-d-04",
+    "lang": "en",
+    "delivers": true,
+    "form": "quote-attached-neutral-file",
+    "subject": "Re: Roller blinds x 5",
+    "text": "Hi,\n\nYour quote for the five blackout roller blinds is attached, total is on page 1. Fitting is included.\n\nThanks,\nEllie",
+    "attachments": [
+      {
+        "filename": "scan_017.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "s-en-d-05",
+    "lang": "en",
+    "delivers": true,
+    "form": "link-to-customer-quote",
+    "subject": "Re: Quote for van wrap",
+    "text": "Hi Derek,\n\nYour quote for the full wrap on the Transit is ready. You can view and accept it here:\nhttps://quotes.example.com/q/7f3a91\n\nIt's valid for 14 days.\n\nAnna",
+    "attachments": []
+  },
+  {
+    "id": "s-en-d-06",
+    "lang": "en",
+    "delivers": true,
+    "form": "unit-price-qty-total",
+    "subject": "RE: Pricing for 500 tote bags",
+    "text": "Hi Claire,\n\nSupplier came back. For 500 natural cotton totes with a one-colour print we can do $2.60 each, so $1,300 in total, delivery included.\n\nLead time is about 10 working days from artwork approval.\n\nKind regards,\nAmir",
+    "attachments": []
+  },
+  {
+    "id": "s-en-d-07",
+    "lang": "en",
+    "delivers": true,
+    "form": "revised-quote",
+    "subject": "Re: Re: Logo sign",
+    "text": "Hi Marcus,\n\nI've spoken to the owner. Revised quote: $1,050 for the illuminated sign, installed, down from $1,240. That's the best we can do on this one.\n\nThanks,\nJoy",
+    "attachments": []
+  },
+  {
+    "id": "s-en-d-08",
+    "lang": "en",
+    "delivers": true,
+    "form": "very-short",
+    "subject": "Re: Quote?",
+    "text": "$340 for the lot.",
+    "attachments": []
+  },
+  {
+    "id": "s-en-d-09",
+    "lang": "en",
+    "delivers": true,
+    "form": "firm-total+quoted-customer",
+    "subject": "Re: Custom stickers",
+    "text": "Hi Priya,\n\n500 die-cut stickers at 5 cm come to $89 all in, shipping included.\n\nBen\n\n> On 12 Nov 2026, at 11:40, Priya <priya@example.com> wrote:\n>\n> 500 of them, 5 cm round. What would that cost?",
+    "attachments": []
+  },
+  {
+    "id": "s-en-d-10",
+    "lang": "en",
+    "delivers": true,
+    "form": "firm-total+deposit-mention",
+    "subject": "Re: Estimate for bathroom retile",
+    "text": "Hello Mr. Hale,\n\nGood to meet you on Tuesday. The price for retiling the bathroom, floor and walls with your chosen tile, is $3,450 including materials and waste removal.\n\nWe'd ask for a 20% deposit to book the dates, with the balance on completion.\n\nKind regards,\nIrene",
+    "attachments": []
+  },
+  {
+    "id": "s-en-d-11",
+    "lang": "en",
+    "delivers": true,
+    "form": "short-with-signature",
+    "subject": "Re: Driveway gate price",
+    "text": "That'll be £1,150 all in, fitted.\n\nDouglas\nIronbridge Gates | https://www.example.com",
+    "attachments": []
+  },
+  {
+    "id": "s-en-d-12",
+    "lang": "en",
+    "delivers": true,
+    "form": "attached+body-total",
+    "subject": "Re: Translation quote (lease agreement)",
+    "text": "Dear Elena,\n\nThank you for sending the lease. It comes to 4,200 words, so the certified translation is $640 in total. The formal quotation is attached and is valid for 30 days.\n\nDelivery would be 4 working days from your confirmation.\n\nBest regards,\nMarta",
+    "attachments": [
+      {
+        "filename": "Quotation_2026-311.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "s-ko-d-01",
+    "lang": "ko",
+    "delivers": true,
+    "form": "firm-total-body",
+    "subject": "Re: 간판 제작 견적 문의",
+    "text": "안녕하세요, 고객님.\n\n문의하신 채널 간판(가로 3m, LED 포함) 제작 및 설치 비용은 총 1,650,000원(부가세 포함)입니다.\n\n진행 원하시면 말씀해 주세요.\n\n감사합니다.\n민수 드림",
+    "attachments": []
+  },
+  {
+    "id": "s-ko-d-02",
+    "lang": "ko",
+    "delivers": true,
+    "form": "itemised-total",
+    "subject": "Re: 욕실 리모델링 견적",
+    "text": "안녕하세요. 실측 결과로 견적 드립니다.\n\n철거 및 폐기물      350,000원\n방수               400,000원\n타일(벽/바닥)     1,200,000원\n도기 및 수전        850,000원\n인건비             700,000원\n--------------------------------\n합계             3,500,000원 (VAT 별도)\n\n공사 기간은 4일입니다.\n\n태호 드림",
+    "attachments": []
+  },
+  {
+    "id": "s-ko-d-03",
+    "lang": "ko",
+    "delivers": true,
+    "form": "quote-attached-named",
+    "subject": "Re: 견적서 요청 건",
+    "text": "안녕하세요.\n\n결재 완료되어 요청하신 건 견적서 첨부하여 보내드립니다. 확인 부탁드립니다.\n\n감사합니다.\n혜진",
+    "attachments": [
+      {
+        "filename": "견적서_20261106.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "s-ko-d-04",
+    "lang": "ko",
+    "delivers": true,
+    "form": "quote-attached-neutral",
+    "subject": "Re: 인테리어 견적 요청",
+    "text": "안녕하세요, 고객님.\n\n실측 내용 반영한 정식 견적서 첨부드립니다. 총액은 첫 장 하단에 있습니다.\n\n준영 드림",
+    "attachments": [
+      {
+        "filename": "스캔_0007.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "s-ko-d-05",
+    "lang": "ko",
+    "delivers": true,
+    "form": "link-to-customer-quote",
+    "subject": "Re: 홈페이지 제작 비용이 궁금합니다",
+    "text": "안녕하세요.\n\n미팅 때 말씀하신 범위로 작성한 고객님 견적서입니다. 아래 링크에서 확인하고 승인하실 수 있습니다.\nhttps://quote.example.com/v/k82hd1\n\n유효기간은 2주입니다.",
+    "attachments": []
+  },
+  {
+    "id": "s-ko-d-06",
+    "lang": "ko",
+    "delivers": true,
+    "form": "unit-price-qty-total",
+    "subject": "Re: 단체티 견적 부탁드립니다",
+    "text": "안녕하세요, 서연입니다.\n\n로고 확인했습니다. 2도 인쇄 기준 장당 8,500원이고, 말씀하신 60장이면 총 510,000원입니다. 시안비는 이번에 받지 않겠습니다.\n\n감사합니다.",
+    "attachments": []
+  },
+  {
+    "id": "s-ko-d-07",
+    "lang": "ko",
+    "delivers": true,
+    "form": "revised-quote",
+    "subject": "Re: Re: 견적 조정 요청",
+    "text": "안녕하세요.\n\n내부 검토 결과 수정 견적 드립니다. 기존 98만원에서 조정하여 총 90만원(부가세 포함)에 진행 가능합니다.\n\n영업팀 동현",
+    "attachments": []
+  },
+  {
+    "id": "s-ko-d-08",
+    "lang": "ko",
+    "delivers": true,
+    "form": "very-short",
+    "subject": "Re: 견적 문의",
+    "text": "총 45만원입니다.",
+    "attachments": []
+  },
+  {
+    "id": "s-ko-d-09",
+    "lang": "ko",
+    "delivers": true,
+    "form": "firm-total+quoted",
+    "subject": "Re: 스티커 제작",
+    "text": "안녕하세요! 5cm 원형 1,000매는 배송비 포함 77,000원입니다.\n\n> 5cm 원형으로 1,000장이면 얼마인가요?",
+    "attachments": []
+  },
+  {
+    "id": "s-ko-d-10",
+    "lang": "ko",
+    "delivers": true,
+    "form": "firm-total+deposit",
+    "subject": "Re: 웨딩 스냅 견적 문의",
+    "text": "안녕하세요, 예비 신부님 :)\n\n5월 16일 본식 스냅(작가 2인, 원본 전체 + 보정 50장)은 88만원입니다.\n\n예약금 10만원 입금 시 날짜 확정되며 잔금은 촬영 당일에 주시면 됩니다.",
+    "attachments": []
+  },
+  {
+    "id": "s-ko-d-11",
+    "lang": "ko",
+    "delivers": true,
+    "form": "short-signature",
+    "subject": "Re: 에어컨 이전 설치 비용",
+    "text": "사진 확인했습니다. 철거, 이전 설치, 배관 3m 추가까지 해서 23만원에 해드리겠습니다.\n\n--\n시원설비 | https://www.example.com",
+    "attachments": []
+  },
+  {
+    "id": "s-ko-d-12",
+    "lang": "ko",
+    "delivers": true,
+    "form": "attached+body-total",
+    "subject": "Re: 도시락 단체 주문 견적",
+    "text": "안녕하세요, 고객님.\n\nB세트 45인분 기준 총 495,000원(배달 포함)입니다. 견적서도 함께 첨부드립니다.\n\n감사합니다.\n맛있는도시락 미정",
+    "attachments": [
+      {
+        "filename": "견적서_B세트_45인.xlsx",
+        "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "s-zh-d-01",
+    "lang": "zh",
+    "delivers": true,
+    "form": "firm-total-body",
+    "subject": "回复：门头招牌报价",
+    "text": "您好，\n\n招牌算好了：4米发光字加安装，总价6,800元，含税。\n\n没问题的话我这边安排制作。\n\n小陈",
+    "attachments": []
+  },
+  {
+    "id": "s-zh-d-02",
+    "lang": "zh",
+    "delivers": true,
+    "form": "itemised-total",
+    "subject": "回复：办公室隔断报价",
+    "text": "您好，量完尺寸后报价如下：\n\n双玻百叶隔断 18平米 x 320元 = 5,760元\n玻璃门 1樘 = 1,200元\n安装运输 = 600元\n合计：7,560元\n\n报价有效期15天。\n\n老赵",
+    "attachments": []
+  },
+  {
+    "id": "s-zh-d-03",
+    "lang": "zh",
+    "delivers": true,
+    "form": "quote-attached",
+    "subject": "回复：展架制作报价",
+    "text": "您好，\n\n老板已确认，10个易拉宝的报价单发给您，请查收附件。\n\n谢谢",
+    "attachments": [
+      {
+        "filename": "报价单_1106.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "s-zh-d-04",
+    "lang": "zh",
+    "delivers": true,
+    "form": "very-short",
+    "subject": "回复：报价",
+    "text": "一共1200元。",
+    "attachments": []
+  },
+  {
+    "id": "s-zh-d-05",
+    "lang": "zh",
+    "delivers": true,
+    "form": "unit-price-qty-total",
+    "subject": "回复：定制帆布袋询价",
+    "text": "您好，\n\n设计稿收到。单色印刷每个6.5元，您要的300个一共1,950元，包邮。\n\n阿杰",
+    "attachments": []
+  },
+  {
+    "id": "s-zh-d-06",
+    "lang": "zh",
+    "delivers": true,
+    "form": "firm-total (Traditional)",
+    "subject": "回覆：浴室翻修估價",
+    "text": "您好，\n\n現場丈量後，浴室翻修含拆除、防水、磁磚及衛浴安裝，總價為NT$128,000（含稅）。正式報價單如附件。\n\n志明",
+    "attachments": [
+      {
+        "filename": "IMG_20261107.jpg",
+        "mimeType": "image/jpeg",
+        "inline": false
+      }
+    ]
+  }
+]

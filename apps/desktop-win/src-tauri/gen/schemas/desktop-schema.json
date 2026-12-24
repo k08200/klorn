@@ -351,6 +351,12 @@
           "markdownDescription": "Enables the chrome_control command without any pre-configured scope."
         },
         {
+          "description": "Enables the copy_code command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-copy-code",
+          "markdownDescription": "Enables the copy_code command without any pre-configured scope."
+        },
+        {
           "description": "Enables the get_shell_settings command without any pre-configured scope.",
           "type": "string",
           "const": "allow-get-shell-settings",
@@ -403,6 +409,12 @@
           "type": "string",
           "const": "deny-chrome-control",
           "markdownDescription": "Denies the chrome_control command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the copy_code command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-copy-code",
+          "markdownDescription": "Denies the copy_code command without any pre-configured scope."
         },
         {
           "description": "Denies the get_shell_settings command without any pre-configured scope.",

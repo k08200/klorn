@@ -15,7 +15,9 @@
 //!   polled every 60 s and on focus / reconnect, handed to `set_tray_state`;
 //! - toast actions (W-4): Done / Later through the notification-action API
 //!   (`POST /api/notification-actions/token`, then `/:id/done|later`), Join
-//!   from the meeting's own checked link;
+//!   from the meeting's own checked link, Copy code by reading the code
+//!   (`POST /api/notifications/desktop-verification-codes/:id`) for the shell's
+//!   `copy_code`;
 //! - the custom title bar (W-2) when `windowChrome` is `custom`.
 //!
 //! The page's session is the page's: the bridge reads the same bearer token

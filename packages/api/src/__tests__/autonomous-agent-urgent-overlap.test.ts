@@ -82,6 +82,7 @@ vi.mock("../agentcore/agent-context.js", () => ({
   gatherAgentContext: vi.fn(async () => ({
     text: mocks.context.text,
     emails: mocks.context.emails,
+    inputKeys: [],
   })),
 }));
 vi.mock("../billing/token-usage.js", () => ({ trackTokenUsage: vi.fn(async () => undefined) }));

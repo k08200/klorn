@@ -5,7 +5,9 @@
  * bottom-centre for the hold (10 s by default) with "Sending in 8s · Undo".
  * Undo posts the HeldSend cancel (POST /api/email/outbox/:id/cancel); a 409
  * means the mail already left and the toast says so instead of pretending.
- * Mounted once by the Mail layout; it reads held-send-store.
+ * Mounted once by the Mail layout; it reads held-send-store. Drawn at the end
+ * of <body>: inside the shell's <main> (z-10) the notification card (z-90)
+ * covers it, and the hold runs out before the user can reach Undo.
  *
  * Accessibility: role="status" announces the offer once (the countdown text
  * is not re-announced every second: only the leading sentence is live), the
@@ -19,6 +21,7 @@ import { useT } from "../../lib/i18n";
 import { captureClientError } from "../../lib/sentry";
 import { useToast } from "../toast";
 import Button from "../ui/button";
+import { OverlayPortal } from "../ui/overlay-portal";
 import {
   clearHeldSend,
   currentHeldSend,
@@ -90,33 +93,35 @@ export function UndoSendToast() {
   };
 
   return (
-    <div
-      data-testid="undo-send-toast"
-      className="pointer-events-none fixed inset-x-0 bottom-[calc(74px+env(safe-area-inset-bottom))] z-[110] flex justify-center px-4 rail:bottom-6"
-    >
-      <div className="pointer-events-auto flex w-full max-w-md items-center gap-2 rounded-control border border-hairline-control bg-surface-elevated py-1 pl-4 pr-1 shadow-menu forced-colors:border-[CanvasText]">
-        <p className="min-w-0 flex-1 truncate text-role-body text-ink">
-          <span role="status" className="font-medium">
-            {t("mailV3.undoSend.title")}
-          </span>
-          <span className="tabular-nums text-ink-3" aria-hidden="true">
-            {" "}
-            · {t("mailV3.undoSend.countdown", { seconds: String(seconds) })}
-          </span>
-          {held.subject && <span className="text-ink-3"> · {held.subject}</span>}
-        </p>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => void undo()}
-          loading={busy}
-          disabled={seconds === 0}
-          className="shrink-0"
-        >
-          {t("mailV3.undoSend.undo")}
-        </Button>
+    <OverlayPortal>
+      <div
+        data-testid="undo-send-toast"
+        className="pointer-events-none fixed inset-x-0 bottom-[calc(74px+env(safe-area-inset-bottom))] z-[110] flex justify-center px-4 rail:bottom-6"
+      >
+        <div className="pointer-events-auto flex w-full max-w-md items-center gap-2 rounded-control border border-hairline-control bg-surface-elevated py-1 pl-4 pr-1 shadow-menu forced-colors:border-[CanvasText]">
+          <p className="min-w-0 flex-1 truncate text-role-body text-ink">
+            <span role="status" className="font-medium">
+              {t("mailV3.undoSend.title")}
+            </span>
+            <span className="tabular-nums text-ink-3" aria-hidden="true">
+              {" "}
+              · {t("mailV3.undoSend.countdown", { seconds: String(seconds) })}
+            </span>
+            {held.subject && <span className="text-ink-3"> · {held.subject}</span>}
+          </p>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => void undo()}
+            loading={busy}
+            disabled={seconds === 0}
+            className="shrink-0"
+          >
+            {t("mailV3.undoSend.undo")}
+          </Button>
+        </div>
       </div>
-    </div>
+    </OverlayPortal>
   );
 }
 
