@@ -170,7 +170,7 @@
   font-size: var(--type-body);
   line-height: var(--type-body-lh);
   color: var(--ink-muted, var(--ink-soft));
-  /* Korean / Japanese: break between words, never inside "네이버(베타)". */
+  /* Korean / Japanese: break between words, never inside a name like "네이버". */
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
