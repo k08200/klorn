@@ -261,8 +261,8 @@ test("Up next names the day when the event is not today", async ({ page }) => {
   await page.setViewportSize({ width: 1800, height: 900 });
   const now = new Date();
   const start = new Date(now.getTime() + 5 * 24 * 60 * 60_000);
+  // The rail names the day in the browser's zone, which is this machine's.
   const day = new Intl.DateTimeFormat("en", {
-    timeZone: "UTC",
     month: "short",
     day: "numeric",
   }).format(start);

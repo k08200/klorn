@@ -64,6 +64,7 @@ import {
   useEntryLane,
   useRowDensity,
 } from "../../../components/mail/use-mail-v3";
+import { MailTidyNotice } from "../../../components/mail-tidy-notice";
 import { PAGE_SHELL } from "../../../components/page-shell";
 import { useToast } from "../../../components/toast";
 import Button from "../../../components/ui/button";
@@ -631,6 +632,8 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
               : null
           }
         />
+
+        <MailTidyNotice className={pane ? "mx-4" : ""} />
 
         <section aria-label={t("nav.mail")} aria-busy={list.loading}>
           {list.loading ? (

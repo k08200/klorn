@@ -12,6 +12,7 @@ import BottomTabs from "./bottom-tabs";
 import IosInstallHint from "./ios-install-hint";
 import NavRail from "./nav-rail";
 import PhoneHeaderActions from "./phone-header-actions";
+import PushOnboardingBanner from "./push-onboarding-banner";
 import ShellSkeleton from "./shell-skeleton";
 import ShellV3 from "./shell-v3/shell-v3";
 import Sidebar from "./sidebar";
@@ -182,32 +183,37 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         {/* Phone header (below 600px) — pt-safe respects iPhone notch in PWA.
             The bottom tab bar, plus the bell and the account avatar here, are
             the whole phone nav. */}
-        {!phoneReader && (
-          <div
-            data-testid="phone-header"
-            className="relative z-10 rail:hidden flex items-center gap-3 pl-4 pr-2 h-12 pt-safe border-b border-line bg-surface-panel/95 backdrop-blur-xl shrink-0 box-content"
-          >
-            <img src="/brand/mark.svg?v=matte2" alt="" className="h-6 w-6" />
-            <div className="min-w-0">
-              <p className="text-role-body font-semibold leading-none text-ink">Klorn</p>
-              {/* The section name is redundant with each screen's large title, so
-                it's visually hidden — kept in the DOM (sr-only) for screen
-                readers and the navigation e2e checks. */}
-              <p className="sr-only" data-testid="mobile-section-label">
-                {sectionLabel}
-              </p>
-            </div>
-            <PhoneHeaderActions />
+        {/* Hidden, not removed, in the full-screen reader: its bell is the only one
+            running below 600px, and it keeps its socket from the list to the mail. */}
+        <div
+          data-testid="phone-header"
+          className={`${phoneReader ? "hidden" : "flex"} relative z-10 rail:hidden items-center gap-3 pl-4 pr-2 h-12 pt-safe border-b border-line bg-surface-panel/95 backdrop-blur-xl shrink-0 box-content`}
+        >
+          <img src="/brand/mark.svg?v=matte2" alt="" className="h-6 w-6" />
+          <div className="min-w-0">
+            <p className="text-role-body font-semibold leading-none text-ink">Klorn</p>
+            {/* The section name is redundant with each screen's large title, so
+              it's visually hidden — kept in the DOM (sr-only) for screen
+              readers and the navigation e2e checks. */}
+            <p className="sr-only" data-testid="mobile-section-label">
+              {sectionLabel}
+            </p>
           </div>
-        )}
+          <PhoneHeaderActions parked={phoneReader} />
+        </div>
         <main
           id="main"
           tabIndex={-1}
           className={`scroll-stable relative z-10 flex-1 overflow-y-auto ${clearance} focus:outline-none`}
         >
           {/* Inline, so it pushes content down rather than covering it; only on
-              the home screen and Settings, where installing is on-topic. */}
-          {(pathname === homePath(user) || pathname.startsWith("/settings")) && <IosInstallHint />}
+              the home screen and Settings, where installing and alerts are on-topic. */}
+          {(pathname === homePath(user) || pathname.startsWith("/settings")) && (
+            <>
+              <IosInstallHint />
+              <PushOnboardingBanner inline />
+            </>
+          )}
           {/* TIME_ZONE_TRAVEL_PROMPT: a pinned zone that no longer matches the
               device's (travel). Renders nothing unless the flag is on. */}
           <TimeZonePrompt />

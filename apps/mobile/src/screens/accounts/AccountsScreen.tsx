@@ -19,6 +19,7 @@ import {
   useOutlookAvailable,
 } from "../../api/queries-hub";
 import { getServices } from "../../app/services";
+import { DEVICE_CALENDAR } from "../../config";
 import { useI18n } from "../../i18n/I18nProvider";
 import { useLinkProps } from "../../router/Router";
 import { Icon } from "../../ui/Icon";
@@ -377,20 +378,22 @@ export function AccountsScreen() {
           </section>
         ) : null}
 
-        <section className="acc-group" aria-labelledby="acc-device">
-          <h2 id="acc-device" className="section-label acc-group__title">
-            {t("accounts.group.device")}
-          </h2>
-          <ul className="acc-list card">
-            <Row
-              tile={<LetterTile letter="C" tone="device" />}
-              name={t("accounts.device.title")}
-              sub={t("accounts.device.sub")}
-              status={<StatusMark status="ask" label={t("accounts.device.turnOn")} />}
-              onClick={() => setSelected({ kind: "device" })}
-            />
-          </ul>
-        </section>
+        {DEVICE_CALENDAR ? (
+          <section className="acc-group" aria-labelledby="acc-device">
+            <h2 id="acc-device" className="section-label acc-group__title">
+              {t("accounts.group.device")}
+            </h2>
+            <ul className="acc-list card">
+              <Row
+                tile={<LetterTile letter="C" tone="device" />}
+                name={t("accounts.device.title")}
+                sub={t("accounts.device.sub")}
+                status={<StatusMark status="ask" label={t("accounts.device.turnOn")} />}
+                onClick={() => setSelected({ kind: "device" })}
+              />
+            </ul>
+          </section>
+        ) : null}
 
         <p className="accounts__foot">
           <Icon name="lock" size={14} strokeWidth={2} />

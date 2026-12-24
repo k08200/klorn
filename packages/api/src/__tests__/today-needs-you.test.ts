@@ -46,6 +46,7 @@ interface LaneQuery {
   scope: { kind: string; id?: string };
   hideHandled?: boolean;
   receivedSince?: Date;
+  leaveOut?: readonly string[];
   take: number;
 }
 const laneIds = new Map<string, string[]>();
@@ -113,6 +114,11 @@ const ownLabels: { primary: string | null; linked: Array<{ id: string; label: st
   linked: [],
 };
 let labelsFail = false;
+
+const endedMailIds = vi.hoisted(() =>
+  vi.fn(async (_userId: string, _since: Date, _now: Date) => [] as string[]),
+);
+vi.mock("../judge/today-ended-mail.js", () => ({ endedMailIds }));
 
 vi.mock("../db.js", () => {
   const prisma = {
@@ -539,6 +545,13 @@ describe("GET /api/today/needs-you — the list", () => {
       const cutoff = query.receivedSince?.getTime() ?? 0;
       expect(Math.abs(NOW - 72 * 3_600_000 - cutoff)).toBeLessThan(60_000);
     }
+  });
+
+  it("leaves mail whose moment has passed out of the PUSH rows only", async () => {
+    endedMailIds.mockResolvedValueOnce(["old-code"]);
+    await get();
+    const leftOut = pageEmailIdsInLane.mock.calls.map(([query]) => [query.lane, query.leaveOut]);
+    expect(Object.fromEntries(leftOut)).toEqual({ PUSH: ["old-code"], MEETING: undefined });
   });
 
   it("narrows every source to one account with ?inbox=", async () => {

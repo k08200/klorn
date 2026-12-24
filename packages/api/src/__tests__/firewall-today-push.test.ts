@@ -69,6 +69,11 @@ const emailRows = [
   mail("em-thread-new", ago(5), "t-shared"),
 ];
 
+const endedMailIds = vi.hoisted(() =>
+  vi.fn(async (_userId: string, _since: Date, _now: Date) => [] as string[]),
+);
+vi.mock("../judge/today-ended-mail.js", () => ({ endedMailIds }));
+
 vi.mock("../db.js", () => ({
   prisma: {
     attentionItem: { findMany: vi.fn(async () => attentionRows) },
@@ -132,6 +137,19 @@ describe("GET /api/inbox/firewall — todayPush window", () => {
   });
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it("leaves out mail whose moment has passed, but not its live thread or the lane", async () => {
+    // A thread stays while another of its PUSH messages is still live.
+    endedMailIds.mockResolvedValueOnce(["em-in", "em-thread-old"]);
+    const body = await read();
+    expect(endedMailIds).toHaveBeenCalledWith("user-1", ago(72), NOW);
+    expect(body.todayPush?.ids).not.toContain("att-in");
+    expect(body.todayPush?.ids).toContain("att-thread-old");
+    expect(body.tiers.PUSH.map(({ id }) => id)).toContain("att-in");
+
+    endedMailIds.mockResolvedValueOnce(["em-thread-new"]);
+    expect((await read()).todayPush?.ids).not.toContain("att-thread-old");
   });
 
   it("names the PUSH cards received in the last 72h (createdAt when there is no mail)", async () => {

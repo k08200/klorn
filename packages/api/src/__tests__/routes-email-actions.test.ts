@@ -517,7 +517,7 @@ describe("undo and the list", () => {
     const res = await app.inject({ method: "GET", url: "/api/email/actions", headers: auth() });
     expect(res.json()).toEqual({ success: true, data: { batches: [] } });
     expect(m.batchFindMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { userId: "user-1" } }),
+      expect.objectContaining({ where: { userId: "user-1", source: { not: "AUTOMATION" } } }),
     );
     expect(m.resume).toHaveBeenCalledWith("user-1");
     expect(m.itemGroupBy).not.toHaveBeenCalled();

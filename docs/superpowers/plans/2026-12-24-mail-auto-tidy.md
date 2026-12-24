@@ -4,6 +4,32 @@ Date: 2026-12-24. Status: T1 (shadow) written. Amended the same day after a
 check against the code (§3, §4, §9). Owner of the plan: the supervisor
 session. Nothing here merges before the Oracle cutover (step 9) is done.
 
+## Decision of 2026-12-23: real moves, no shadow step
+
+The founder dropped the shadow step: auto-tidy moves mail as soon as a user turns
+it on. This replaces every "shadow first" step below. What decides now:
+
+- **Goes by itself:** a promotion (§3.1) whose sender sends sales, a service's own
+  news, or community and event news. One background model call per sender reads its
+  address and up to five subjects, never a body (`mail/auto-tidy-topic.ts`).
+- **Asked once per sender:** everything else (investment research, lists of new
+  products, careers, articles, an unsure answer), and a clear sender whose mail the
+  user opened twice since the switch. "Auto-delete" applies from the next mail on.
+- **Stays:** every protection of §3.1, missing facts, and subjects that read like a
+  record (payment, order, delivery, booking, account notice). A subject with the
+  legal label counts as bulk whatever the facts say.
+- **Codes:** 10 minutes after arrival, never Push or Meeting mail or mail from a sender
+  the user wrote to or raised, and only when the strict matcher reads one code
+  and the facts show no risk and no other transaction.
+- **Limits:** mail from before the switch is never touched; 200 moves per user in
+  24 hours; three restores in 24 hours turn both switches off; restoring a
+  promotion keeps its sender from then on; no mail is moved twice.
+- **One ledger batch per mail** (source AUTOMATION), so each restores alone for 30
+  days. The general "Recently cleaned" list leaves them out.
+
+`MailTidyShadow` is no longer written. Drop it in a later migration, once no
+running release has the old code.
+
 ## 0. What the founder asked for
 
 1. The mailbox tidies itself. Pure promotional mail is removed automatically,

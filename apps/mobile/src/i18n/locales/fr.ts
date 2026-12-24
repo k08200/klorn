@@ -344,6 +344,10 @@ export const fr: Messages = {
     "Impossible de confirmer l'envoi. Vérifiez vos éléments envoyés avant de réessayer.",
   "reader.send.unsupportedAccount":
     "Ce compte ne peut pas encore envoyer depuis Klorn. Rien n'est parti — choisissez un autre compte.",
+  "reader.send.replyUnsupported":
+    "Le compte qui a reçu cet e-mail ne peut pas encore répondre depuis Klorn. Rien n'a été envoyé.",
+  "reader.send.notConnected":
+    "Le compte d'envoi n'est pas connecté. Rien n'a été envoyé ; reconnectez-le dans Comptes.",
   "reader.send.accountGone":
     "Ce compte n'est plus connecté. Rien n'est parti — choisissez un autre compte.",
   "reader.receipt.title": "Envoyé",
@@ -605,6 +609,8 @@ export const fr: Messages = {
   "calendar.draft.saveInvite": "Créer et envoyer les invitations",
   "calendar.draft.saving": "Enregistrement…",
   "calendar.draft.saved": "Ajouté à votre agenda.",
+  "calendar.draft.savedNotInvited":
+    "Ajouté à votre agenda. Aucune invitation envoyée : Google Agenda n'est pas connecté.",
   "calendar.draft.savedInvited": "Ajouté à votre agenda. Invitations envoyées.",
   "calendar.draft.error": "Impossible d'enregistrer l'évènement. Réessayez.",
   "calendar.draft.paywall": "Créer des évènements fait partie de Pro.",

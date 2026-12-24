@@ -14,6 +14,7 @@ vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 
 import { prisma } from "../db.js";
 import { pageEmailIdsInLane, pageThreadsInLane } from "../judge/email-lanes.js";
+import { endedMailIds } from "../judge/today-ended-mail.js";
 import { TODAY_QUEUE_WINDOW_DAYS, todayQueueCutoff } from "../judge/today-push-window.js";
 
 const describePg = url ? describe : describe.skip;
@@ -90,5 +91,69 @@ describePg("Today's QUEUE block against real Postgres", () => {
     const flat = await pageEmailIdsInLane(today);
     expect(listed(flat.ids)).toEqual(kept);
     expect((await pageThreadsInLane(lane)).total).toBe(5);
+  });
+
+  it("leaves out a promotion that is over, by the facts stored for it", async () => {
+    const user = await prisma.user.create({
+      data: { email: `ended-${randomUUID()}@test.local`, name: "t", emailVerified: true },
+    });
+    createdUsers.push(user.id);
+    const [endedId] = await queueMail(user.id, "sale over", 2, { status: "OPEN" });
+    const [runningId] = await queueMail(user.id, "sale running", 2, { status: "OPEN" });
+    const [plainId] = await queueMail(user.id, "no facts", 2, { status: "OPEN" });
+    const [codeId] = await queueMail(user.id, "Your verification code", 2, { status: "OPEN" });
+    const [boughtId] = await queueMail(user.id, "Retrieve Your Codes", 2, { status: "OPEN" });
+    const codeFacts = {
+      kind: "notification",
+      addressedTo: "me_direct",
+      transaction: { kind: "code", actionRequired: true },
+      risk: [],
+      asks: [],
+    };
+    const facts = (due: Date) => ({
+      kind: "promotion",
+      addressedTo: "bulk",
+      transaction: null,
+      risk: [],
+      asks: [{ kind: "decide", object: "sale", due: due.toISOString(), evidence: "ends" }],
+    });
+    for (const [sourceId, stored] of [
+      [endedId, facts(new Date(Date.now() - DAY))],
+      [runningId, facts(new Date(Date.now() + DAY))],
+      [codeId, codeFacts],
+      [boughtId, codeFacts],
+    ] as const) {
+      await prisma.attentionFacts.create({
+        data: {
+          userId: user.id,
+          source: "EMAIL",
+          sourceId,
+          factsVersion: 1,
+          factsSource: "llm",
+          extractedAt: new Date(),
+          facts: stored,
+          certainFields: [],
+          evidenceCheck: {},
+          issues: [],
+          escalateReasons: [],
+        },
+      });
+    }
+    const now = new Date();
+    const since = todayQueueCutoff(now);
+    const leaveOut = await endedMailIds(user.id, since, now);
+    expect([...leaveOut].sort()).toEqual([endedId, codeId].sort());
+    const today = {
+      userId: user.id,
+      lane: "QUEUE" as const,
+      scope: { kind: "all" as const },
+      receivedSince: since,
+      leaveOut,
+      skip: 0,
+      take: 50,
+    };
+    const kept = [runningId, plainId, boughtId].sort();
+    expect((await pageThreadsInLane(today)).rows.map(({ id }) => id).sort()).toEqual(kept);
+    expect((await pageEmailIdsInLane(today)).ids.sort()).toEqual(kept);
   });
 });

@@ -36,6 +36,8 @@ import {
 import { getUserId, requireAuth } from "../auth.js";
 import { requireAppAccess } from "../billing/entitlement-guard.js";
 import { prisma } from "../db.js";
+import { resolveTierReason } from "../judge/tier-reason-strings.js";
+import { resolveReaderLanguage } from "../notify/request-language.js";
 import { localDayUtcRange } from "../time-zone.js";
 import { getUserTimeZone } from "../user-timezone.js";
 
@@ -140,6 +142,13 @@ export async function receiptRoutes(app: FastifyInstance) {
       take: 50,
     });
 
+    // Rule-based reasons are stored as keys ("action.awaitingApproval") and
+    // become words here, in the reader's language. A failed lookup reads as English.
+    const language = await resolveReaderLanguage({
+      userId,
+      acceptLanguage: request.headers["accept-language"],
+    }).catch(() => "en");
+
     // Categorize attention items by tier
     const silenced: ReceiptItem[] = [];
     const queued: ReceiptItem[] = [];
@@ -151,7 +160,7 @@ export async function receiptRoutes(app: FastifyInstance) {
         title: item.title,
         source: item.source,
         type: item.type,
-        tierReason: item.tierReason,
+        tierReason: resolveTierReason(item.tierReason, language),
         surfacedAt: item.surfacedAt.toISOString(),
       };
 

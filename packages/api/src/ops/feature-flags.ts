@@ -67,6 +67,8 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       TIER_V2_ENABLED: defaultOnFlag(env, "TIER_V2_ENABLED"),
       AUTO_MODE_SEND_ENABLED: defaultOnFlag(env, "AUTO_MODE_SEND_ENABLED"),
       SPAM_INTAKE_ENABLED: defaultOnFlag(env, "SPAM_INTAKE_ENABLED"),
+      // Read per request by todayEndedMailEnabled() below (judge/today-ended-mail.ts).
+      TODAY_ENDED_MAIL_ENABLED: defaultOnFlag(env, "TODAY_ENDED_MAIL_ENABLED"),
       // Read at classification time by mail/list-unsubscribe.ts
       // autoUnsubscribeEnabled(); one-click auto-unsubscribe of SILENT promo.
       AUTO_UNSUBSCRIBE_ENABLED: dynamicFlag(env, "AUTO_UNSUBSCRIBE_ENABLED"),
@@ -118,7 +120,8 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // (routes/email-sender-blocks.ts, mail/sender-block-enforce.ts, /me
       // user.senderBlock). True for "true" or "cohort".
       SENDER_BLOCK_ENABLED: cohortCapableFlag(env, "SENDER_BLOCK_ENABLED"),
-      // Read per scheduler tick by config.ts mailAutoTidyReach (mail/auto-tidy.ts).
+      // Read per scheduler tick and per request by config.ts mailAutoTidyReach
+      // (mail/auto-tidy.ts, routes/mail-tidy.ts, /me user.mailAutoTidy).
       // True for "true" or "cohort".
       MAIL_AUTO_TIDY_ENABLED: cohortCapableFlag(env, "MAIL_AUTO_TIDY_ENABLED"),
       // Read per request by config.ts slackLive/slackOpenTo (routes/slack-*.ts,
@@ -239,4 +242,13 @@ export function spamIntakeEnabled(): boolean {
   // Default-ON since 2026-08-18 (same founder go as the tier flip; capped at
   // 10/sweep). SPAM_INTAKE_ENABLED=false disables.
   return defaultOnFlag(process.env, "SPAM_INTAKE_ENABLED");
+}
+
+/**
+ * Today leaves out promotions that are over and expired sign-in codes
+ * (judge/today-ended-mail.ts). Default ON; TODAY_ENDED_MAIL_ENABLED=false lists
+ * them again and skips the query.
+ */
+export function todayEndedMailEnabled(): boolean {
+  return defaultOnFlag(process.env, "TODAY_ENDED_MAIL_ENABLED");
 }
