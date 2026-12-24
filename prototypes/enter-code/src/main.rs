@@ -349,54 +349,6 @@ fn toast(b: &Browser) {
     }
 }
 
-fn focus_stolen(b: &Browser) {
-    for how in [How::Unicode, How::Key] {
-        let name = format!("{}/focus stolen/{how:?}", b.name);
-        let (mut thief, tw) = native("text", "thief");
-        let Some(w) = open(b, "text") else {
-            report(&name, false, "page did not open");
-            let _ = thief.kill();
-            continue;
-        };
-        front(w);
-        field(3000);
-        let t = std::thread::spawn(move || {
-            sleep(350);
-            force_foreground(tw);
-        });
-        let out = type_digits(w, CODE, how, 150);
-        let _ = t.join();
-        sleep(400);
-        let leaked = value(tw);
-        let ok = matches!(out, Typed::Stopped(n) if n < CODE.len()) && leaked.is_empty();
-        report(&name, ok, &format!("typed={out:?} page={} thief={leaked:?}", value(w)));
-        close(w);
-        let _ = thief.kill();
-        sleep(300);
-    }
-}
-
-#[allow(dead_code)]
-fn native_app() {
-    for kind in ["text", "password", "number"] {
-        for how in [How::Unicode, How::Key] {
-            let (mut child, w) = native(kind, "native");
-            let focused = front(w);
-            let seen = field(1500);
-            let out = type_digits(w, CODE, how, 30);
-            sleep(400);
-            let got = value(w);
-            report(
-                &format!("native {kind}/{how:?}"),
-                got == CODE,
-                &format!("front={focused} typed={out:?} got={got} field={seen:?}"),
-            );
-            let _ = child.kill();
-            sleep(200);
-        }
-    }
-}
-
 /// Our own process runs as administrator on the runner; a copy of it started
 /// at the basic user level plays Klorn.
 fn elevated() {
