@@ -64,7 +64,7 @@ import { tidyPromotions } from "../mail/auto-tidy.js";
 import { tidyCodes } from "../mail/auto-tidy-codes.js";
 import { restoreTidied, tidyOverview } from "../mail/auto-tidy-review.js";
 import { setTidySettings, tidySettings } from "../mail/auto-tidy-settings.js";
-import { purgeAllUserData } from "../purge-user-data.js";
+import { purgeAllUserData } from "../user-deletion.js";
 
 beforeEach(() => {
   provider.steps.length = 0;
