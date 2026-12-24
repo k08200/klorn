@@ -20,8 +20,8 @@ import {
 } from "../lib/home";
 import { useT } from "../lib/i18n";
 import { NavIcon, type NavIconType } from "./nav-icons";
-import NotificationBell from "./notification-bell";
 import SidebarAccounts from "./sidebar-accounts";
+import SlotBell from "./slot-bell";
 
 // Live nav counts — server truth, cheap, and shared with the pages' own
 // caches where the keys overlap. Only rendered when > 0 so the rail never
@@ -206,7 +206,7 @@ export default function Sidebar() {
             </span>
           </Link>
           <div className="flex items-center gap-1">
-            {user && <NotificationBell userId={user.id} />}
+            {user && <SlotBell slot="sidebar" userId={user.id} />}
           </div>
         </div>
 
