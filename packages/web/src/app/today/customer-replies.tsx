@@ -306,14 +306,22 @@ interface MarkDoneProps {
   onDone: (item: CustomerReplySource) => void;
 }
 
-/** Klorn cannot see a reply written in another app for these mailboxes, so the user closes it. */
+/**
+ * The user closes a request Klorn cannot prove answered: an IMAP mail answered
+ * in another app, or a Gmail thread (`doneScope: "thread"`), e.g. a quote that
+ * was delivered but not detected.
+ */
 function MarkDone({ item, onDone }: MarkDoneProps) {
   const { t } = useT();
   const mutation = useSetCustomerReplyDone();
   return (
     <div className="mt-2 flex flex-wrap items-center gap-2">
       <span className="break-words text-role-caption text-ink-muted">
-        {t("today.customerReplies.done.question")}
+        {t(
+          item.doneScope === "thread"
+            ? "today.customerReplies.done.questionThread"
+            : "today.customerReplies.done.question",
+        )}
       </span>
       <Button
         variant="secondary"

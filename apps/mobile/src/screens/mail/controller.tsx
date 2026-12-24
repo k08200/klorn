@@ -16,7 +16,11 @@
  *  - While the by-email routes are dark (an older server's bare 404), Done and
  *    Later fall back to the attention item id from the firewall board.
  *
- * None of these touch the mailbox: a lane is a classification, Done and Later
+ *  - Star / Archive / Move to trash (mailbox-actions.ts, off by default): these
+ *    DO change the mailbox. Archive and trash wait out the same 5 s window, so
+ *    an undo means nothing was ever sent.
+ *
+ * The first three never touch the mailbox: a lane is a classification, Done and Later
  * are Klorn's lists only. The account of each mail is the server's to resolve
  * from the mail's own row (linked inbox included), never assumed primary.
  */
@@ -37,7 +41,7 @@ import { qk } from "../../api/queries";
 import { getServices } from "../../app/services";
 import { useI18n } from "../../i18n/I18nProvider";
 import { hapticSuccess, hapticWarning } from "../../platform/haptics";
-import { isDarkRoute, mailKeys, patchMailTier } from "./data";
+import { isDarkRoute, mailKeys, patchMailStar, patchMailTier } from "./data";
 import {
   DONE_HIDE_MS,
   hideMail,
@@ -47,6 +51,7 @@ import {
   unhideMail,
 } from "./hidden-store";
 import { recordLaneMoves } from "./lane-history";
+import { type MailboxMove, mailboxErrorKey } from "./mailbox-actions";
 import { attentionByEmail, senderLabel } from "./model";
 import { UndoQueue, type UndoSnapshot } from "./undo-queue";
 
@@ -67,6 +72,9 @@ interface MailActions {
   done(targets: readonly MailTarget[]): void;
   moveLane(targets: readonly MailTarget[], tier: LiveTier, pin: boolean): Promise<boolean>;
   snooze(target: MailTarget, until: Date): void;
+  /** Archive or trash the mail in its own mailbox, once the undo window closes. */
+  moveInMailbox(target: MailTarget, move: MailboxMove): void;
+  star(emailId: string, starred: boolean): Promise<void>;
   undo(): void;
   dismissSnackbar(): void;
   snackbar: UndoSnapshot["current"];
@@ -329,11 +337,61 @@ export function MailProvider({ children }: { children: ReactNode }) {
     [queue, t, clearOnServer, confirmed],
   );
 
+  const moveInMailbox = useCallback(
+    (target: MailTarget, move: MailboxMove) => {
+      hideMail([target.id], Date.now() + DONE_HIDE_MS);
+      hapticSuccess();
+      setError(null);
+      queue.push({
+        id: `${move}:${target.id}`,
+        kind: "deferred",
+        message: t(move === "archive" ? "mail.archived" : "mail.trashed"),
+        commit: async () => {
+          const { ep } = getServices();
+          try {
+            const res = await (move === "archive"
+              ? ep.mail.archive(target.id)
+              : ep.mail.trash(target.id));
+            if (res?.warning) setError(t("mail.error.mailboxLocalOnly"));
+          } catch (err) {
+            // 404: it already left (another device, or the mailbox itself).
+            if (!(isApiError(err) && err.status === 404)) throw err;
+          }
+          confirmed([target.id]);
+        },
+        revert: () => unhideMail([target.id]),
+        onCommitError: (err) => {
+          hapticWarning();
+          setError(t(mailboxErrorKey(err, move)));
+        },
+      });
+    },
+    [queue, t, confirmed],
+  );
+
+  const star = useCallback(
+    async (emailId: string, starred: boolean) => {
+      setError(null);
+      patchMailStar(qc, emailId, starred);
+      try {
+        await getServices().ep.mail.star(emailId, starred);
+        hapticSuccess();
+      } catch (err) {
+        patchMailStar(qc, emailId, !starred);
+        hapticWarning();
+        setError(t(mailboxErrorKey(err, "star")));
+      }
+    },
+    [qc, t],
+  );
+
   const value = useMemo<MailActions>(
     () => ({
       done,
       moveLane,
       snooze,
+      moveInMailbox,
+      star,
       undo: () => void queue.undo(),
       dismissSnackbar: () => queue.dismissCurrent(),
       snackbar: snapshot.current,
@@ -343,7 +401,7 @@ export function MailProvider({ children }: { children: ReactNode }) {
       notice,
       showNotice: setNotice,
     }),
-    [done, moveLane, snooze, queue, snapshot, error, notice],
+    [done, moveLane, snooze, moveInMailbox, star, queue, snapshot, error, notice],
   );
   return <MailContext.Provider value={value}>{children}</MailContext.Provider>;
 }

@@ -43,9 +43,9 @@ In both cases, a message counts as your reply only if all of these are true:
 
 ### Limits
 
-- **Gmail only.** The check runs on connected Google mailboxes. Mail from other providers isn't listed.
-- **Not every request is detected.** For a general reply request, the email must come from a sender or domain you've labeled as a customer, or Klorn must have categorized it as customer mail. Some plainly worded quote requests in Gmail can be listed without a customer label ([#1934](https://github.com/k08200/klorn/pull/1934), [#1939](https://github.com/k08200/klorn/pull/1939)), such as *"Could you send your quote for the storefront signs by 5pm today PT?"* On 2026-12-12, hosted Klorn listed synthetic demo requests like this with 5pm PT, CT and MT deadlines ([#1939](https://github.com/k08200/klorn/pull/1939)). [#1934](https://github.com/k08200/klorn/pull/1934) also handles ET. Other wordings of a quote request may not be listed without a label. Mailing-list and automated mail is skipped. The request must use a recognized English or Korean phrase, such as "please reply", "can you send a quote" or "회신 부탁", with a deadline written as "by …", "before …", "no later than …" or "…까지". If an email gives conflicting deadlines, or a time Klorn can't read, it's left out. Text quoted from earlier messages is ignored.
-- **Only requests due today or earlier are shown.** Requests due later appear on the day they're due.
+- **Naver, iCloud and other IMAP mailboxes are listed, but can't be checked the same way.** The thread check above runs only on Gmail. IMAP mail has no thread, so each email is its own request. A general request clears when you answer it through Klorn. A quote request stays after a reply, marked as not verified. Klorn can't see a reply written in another app, so you can mark these requests as done yourself, and undo it ([#2081](https://github.com/k08200/klorn/pull/2081)). The Mac app lists them but has no button for it yet.
+- **Not every request is detected.** For a general reply request, the email must come from a sender or domain you've labeled as a customer, or Klorn must have categorized it as customer mail. Some plainly worded quote requests can be listed without a customer label ([#1934](https://github.com/k08200/klorn/pull/1934), [#1939](https://github.com/k08200/klorn/pull/1939)), such as *"Could you send your quote for the storefront signs by 5pm today PT?"* On 2026-12-12, hosted Klorn listed synthetic demo requests like this with 5pm PT, CT and MT deadlines ([#1939](https://github.com/k08200/klorn/pull/1939)). [#1934](https://github.com/k08200/klorn/pull/1934) also handles ET. Many other wordings of a quote request are still missed, so keep checking your inbox. Mailing-list and automated mail is skipped. The request must use a recognized English or Korean phrase, such as "please reply", "can you send a quote" or "회신 부탁". A request that isn't for a quote also needs a deadline written as "by …", "before …", "no later than …" or "…까지". If it gives conflicting deadlines, or a time Klorn can't read, it's left out. A quote request without a readable deadline is still listed, for you to review. Text quoted from earlier messages is ignored.
+- **Dated requests appear on the day they're due.** Requests due later aren't shown before that day.
 - **If Gmail can't be reached,** Today says so, and requests you've already answered may still appear until the check succeeds.
 
 ### Multiple Gmail mailboxes
@@ -115,8 +115,8 @@ Automatic replies are marked `Auto-Submitted: auto-replied`, which is also why t
 
 - **Don't approve an email you can't read in full.** The Mac approval list, the web notification bell and the default web approvals page (`/inbox`) may not show its recipient, subject and body. With `UNIFIED_HOME=true`, the Approvals page shows them. Expand long drafts. The self-hosting Compose file doesn't pass this setting through.
 - Klorn creates an automatic reply's receipt just before sending. The receipt doesn't prove that you approved the reply. The receipt and its hash **aren't saved**. Klorn records that a reply was sent or attempted.
-- Receipts for mail you send yourself are off by default (`MANUAL_SEND_RECEIPTS_ENABLED`). Turning them on doesn't cover new mail from the web composer.
-- The receipt check covers the recipient, subject and body. It ignores letter case and surrounding spaces in the recipient, and differences in Unicode form. It doesn't cover attachments, the sending account or the thread. Receipts can be reused, and approved actions can be retried. [SECURITY.md](SECURITY.md#checks-before-sending) lists which actions use a receipt.
+- Receipts for mail you send yourself (new mail from the web composer, and replies) are off by default (`MANUAL_SEND_RECEIPTS_ENABLED`). The hosted Klorn service has them on since 2026-12-24. While they're on, Klorn doesn't send the mail if it can't save the receipt.
+- The receipt check covers the recipient, subject and body. It ignores letter case and surrounding spaces in the recipient, and differences in Unicode form. It doesn't cover the sending account or the thread, and it covers attachments only for mail from the web composer and for forwards. Receipts can be reused, and approved actions can be retried. [SECURITY.md](SECURITY.md#checks-before-sending) lists which actions use a receipt.
 - Archiving, moving mail to Trash and calendar changes don't use this check. By default, unsubscribing doesn't either, and it can send an email from your account. Saving a calendar event with guests can send invitations. The agent and chat change your calendar only after you approve a change, and only with the details you approved.
 
 ## How mail gets its lane
@@ -171,9 +171,9 @@ The [eval README](packages/api/eval/README.md) explains the method and lists ear
 | Web | [app.klorn.ai](https://app.klorn.ai) |
 | Mac | [Releases](https://github.com/k08200/klorn/releases): macOS 14 or later, for Apple silicon and Intel, signed and notarized |
 | Windows | Beta on [Releases](https://github.com/k08200/klorn/releases): hosted app only. The installer isn't code-signed, so Windows may show a warning |
+| iOS and Android | Not released. The source is in [`apps/mobile`](apps/mobile) |
 
 Get the latest desktop builds from [Releases](https://github.com/k08200/klorn/releases). Desktop builds and server releases are versioned separately.
-| iOS and Android | Not released. The source is in [`apps/mobile`](apps/mobile) |
 
 Sign in at [klorn.ai](https://klorn.ai) with Google or an email address, then connect Gmail and Google Calendar.
 

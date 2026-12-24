@@ -10,6 +10,7 @@
  */
 import type { EmailListItem, InboxOption } from "@klorn/contract";
 import type { MouseEvent } from "react";
+import { MAILBOX_ACTIONS } from "../../config";
 import { formatClock } from "../../i18n/format";
 import { useI18n } from "../../i18n/I18nProvider";
 import { useLinkProps } from "../../router/Router";
@@ -74,11 +75,13 @@ export function MailRow(props: MailRowProps) {
   const label = senderLabel(email.from);
   const { name } = splitSender(label);
   const unread = !email.isRead;
+  const starred = MAILBOX_ACTIONS && email.isStarred;
   const date = new Date(email.date);
   const time = rowTime(date, now, variant, intlTag, t("mail.day.yesterday"));
   const subject = email.subject || t("mail.noSubject");
   const a11yLabel = [
     unread ? t("mail.row.unread") : null,
+    starred ? t("mail.row.starred") : null,
     label,
     subject,
     email.tier ?? null,
@@ -131,6 +134,9 @@ export function MailRow(props: MailRowProps) {
             {account ? (
               <SourceBadge inbox={account} size={16} title={accountLabel ?? undefined} />
             ) : null}
+            {starred ? (
+              <MailGlyph name="star" size={14} className="mail-star" fill="currentColor" />
+            ) : null}
             <span className="mail-row__time">{time}</span>
           </span>
           <span className="mail-row__subject">{subject}</span>
@@ -172,6 +178,9 @@ export function MailRow(props: MailRowProps) {
           <span className="mail-card__from">{label}</span>
           {account ? (
             <SourceBadge inbox={account} size={16} title={accountLabel ?? undefined} />
+          ) : null}
+          {starred ? (
+            <MailGlyph name="star" size={14} className="mail-star" fill="currentColor" />
           ) : null}
           <span className="mail-card__time">{time}</span>
         </span>

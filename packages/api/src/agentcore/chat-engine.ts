@@ -822,7 +822,10 @@ type ChatTool = OpenAI.Chat.Completions.ChatCompletionFunctionTool;
  * The closing answer after the budget is spent: one completion with tools
  * disabled (tool_choice "none", the tool list kept so providers accept the
  * tool messages already in the context). A failure here falls back to a fixed
- * sentence instead of failing a turn whose tool work (and cards) stand.
+ * sentence instead of failing a turn whose tool work (and cards) stand. It
+ * reads none of the tool results from the prompt cache (#2118): changing
+ * tool_choice or the system blocks invalidates the cached messages, and "none"
+ * is what guarantees an answer. So it does not mark them either.
  */
 async function closingAnswer(
   model: string,
