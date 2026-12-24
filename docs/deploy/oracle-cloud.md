@@ -77,8 +77,14 @@ Check it, do not assume it:
 If it is ever reclaimed anyway: Oracle emails a warning first. Reclaiming
 stops the instance; the boot volume and its contents stay. Start it again from
 the Console and the containers come back on their own (`restart:
-unless-stopped`). The keepalive workflow fails within 10 minutes of the API
-going down, and GitHub emails the failure.
+unless-stopped`). The Keepalive workflow runs about every 10 minutes (GitHub
+may delay it) and fails while the API is down, and GitHub emails the failure.
+
+**The Micro does not have this protection:** memory does not count on that
+shape, so low CPU and network alone make it idle
+([fallback](#fallback-vmstandarde21micro)). **Never raise the load artificially
+to stay above the line.** Accept a stop and start the VM again, or move to A1.
+What to do is in [If the VM was stopped](#if-the-vm-was-stopped).
 
 ## Account risks, and what they cost Klorn
 
@@ -485,6 +491,34 @@ AUTO_UPDATE=off
   timer keeps that tag. A migration that already ran stays applied: roll back
   only to a commit that works with the current schema, as on Render. To follow
   `main` again, set `AUTO_UPDATE=on`.
+
+## If the VM was stopped
+
+**How it shows.** The Keepalive workflow fails, and
+`https://api.klorn.ai/api/health` does not answer at all. Then look at the
+Console, Compute → Instances: a stopped instance says **Stopped**. If it says
+Running, this is another fault: start with `sudo /opt/klorn/status.sh`.
+
+**Start it again.**
+
+1. Read Oracle's email about it, if there is one. If the account itself is
+   suspended, starting will not work: go to the way back below.
+2. Compute → Instances → the instance → **Start**. If Oracle asks to upgrade
+   the account, stop: never upgrade.
+3. Compare the instance's public IP with the `api` record at Cloudflare. It
+   normally stays the same; if it changed, correct `api` and `oracle-api`.
+4. The containers start by themselves. Give them 5 minutes, then check
+   `/api/health`, `/api/health/ready` and `sudo /opt/klorn/status.sh`.
+
+The database is on Supabase, so no stored data is lost. Background work, such
+as mail sync, stands still until the API runs again.
+
+**If it does not start** (out of capacity, or the account is suspended): use
+[Rollback to Render](#rollback-to-render) while Render still exists. The VM's
+connections are already gone, so its step 3 is not needed. But if the VM comes
+back later, its schedulers start with it: stop its containers at once, or both
+hosts do the background work. Once Render is deleted, the way back is
+[a new VM](#rebuild-a-lost-vm).
 
 ## Rebuild a lost VM
 
