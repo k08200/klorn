@@ -147,9 +147,11 @@ Note the two iPad mini names (`ipad-mini-portrait-744x1133` in screens,
       sender is fictional (한끼배달, 옷장마켓, 모아페이, 구름보관함, 새벽카드,
       누리항공, the Subscriptions list); the user's own Gmail / Naver / iCloud
       accounts keep their provider names, which are factual integrations.
-- [ ] The English set shows English chrome over Korean fixture mail. Fine for
-      the Korean storefront; for the English listing, consider English
-      fixtures or captions that carry the message.
+- [x] **English sample mail in the English set** (fixed 2026-12-23). The
+      English shots and the English feature graphic open the mock with
+      `?content=en`, which answers with the fixtures' text in English
+      (`src/api/mock/english.ts`). Korean text on an English shot fails the
+      capture, so after a fixture change add its English line there.
 - [ ] Status bar: the mock fakes safe areas but draws no status bar. Leave the
       top as is, or composite a 9:41 status bar in the frame. Never show a
       fake notification or a fake system UI that implies a feature the build

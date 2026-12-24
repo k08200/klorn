@@ -69,6 +69,7 @@ import {
 } from "./learning/auto-reply-guideline.js";
 import { captureLlmFailure, logLlmFailure } from "./llm/report-llm-failure.js";
 import { autoReplyEmailWhere } from "./mail/auto-reply-scope.js";
+import { sweepAutoTidyShadow, TIDY_SWEEP_INTERVAL_MS } from "./mail/auto-tidy.js";
 import { syncRecentCandidateIntakes } from "./mail/email-candidate-intake.js";
 import {
   backfillEmailAttentionItems,
@@ -182,6 +183,7 @@ const briefingSentToday = new Map<string, string>(); // userId -> date string
 let lastWatchRenewalAt = 0;
 let lastAttentionAgingAt = 0;
 let lastOverrideUndoSweepAt = 0;
+let lastAutoTidySweepAt = 0;
 // Own constant on purpose: piggybacking WATCH_RENEWAL_INTERVAL_MS would let
 // a Gmail-quota retune silently change the aging cadence too.
 const ATTENTION_AGING_INTERVAL_MS = 60 * 60 * 1000;
@@ -1344,6 +1346,14 @@ async function runAutomationTick(): Promise<void> {
     // rejects.
     const blockRetries = await retryBlockedMoves();
     if (blockRetries > 0) console.log(`[SENDER-BLOCK] retried moves=${blockRetries}`);
+
+    // Auto-tidy, shadow only (mail/auto-tidy.ts): records which promotions it
+    // would move and moves nothing. No query at all while MAIL_AUTO_TIDY_ENABLED
+    // is off; detached, and never rejects.
+    if (Date.now() - lastAutoTidySweepAt >= TIDY_SWEEP_INTERVAL_MS) {
+      lastAutoTidySweepAt = Date.now();
+      void sweepAutoTidyShadow();
+    }
 
     // --- Hourly: device calendar sources no device refreshes any more (C6, P4) ---
     // A Mac wiped, uninstalled or left offline stops sending snapshots; its source

@@ -36,13 +36,13 @@
 .sb-badge {
   flex: none;
   min-width: 22px;
-  height: 22px;
+  min-height: 22px;
   padding: 0 7px;
   border-radius: 11px;
   background: var(--sb-accent-deep);
   color: var(--surface-card);
   font-size: var(--type-caption);
-  line-height: 22px;
+  line-height: calc(22 * var(--u));
   font-weight: 650;
   text-align: center;
   font-variant-numeric: tabular-nums;

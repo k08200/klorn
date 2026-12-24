@@ -3,8 +3,8 @@
  * PR5, design §6), behind LIST_UNSUBSCRIBE_ALL_PROVIDERS.
  *
  * The poll already asks for two top-level header fields (Content-Type and
- * Content-Transfer-Encoding) with BODY.PEEK[HEADER.FIELDS (...)]; with the flag
- * open to the mailbox's user it asks for `list-unsubscribe` and
+ * Content-Transfer-Encoding) with BODY.PEEK[HEADER.FIELDS (...)]; it asks for
+ * `list-unsubscribe` and
  * `list-unsubscribe-post` in the same fetch item, so no extra round trip and no
  * extra message is read. The answer is read through the same byte budget as the
  * other readers of that block (MAX_HEADER_BYTES of it, as imap-body.ts and the
@@ -13,7 +13,9 @@
  * scheme, entries over 2048 characters dropped). The values are
  * sender-controlled: NUL is stripped before they reach Postgres.
  *
- * With the flag off the fetch and the persisted fields are exactly what they were.
+ * With the flag closed to the mailbox's user, only whether the header was there is
+ * stored (EmailMessage.hasListHeader, evidence for auto-tidy): no unsubscribe
+ * target is, so the judge and every unsubscribe action stay as they were.
  */
 
 import { MAX_HEADER_BYTES, parseHeaderLines } from "./imap-body.js";
@@ -28,11 +30,9 @@ export const LIST_UNSUBSCRIBE_HEADER_FIELDS = [
   "list-unsubscribe-post",
 ] as const;
 
-/** The header fields one FETCH asks for: the List-Unsubscribe pair only when asked to. */
-export function imapHeaderFields(withListUnsubscribe: boolean): string[] {
-  return withListUnsubscribe
-    ? [...MIME_HEADER_FIELDS, ...LIST_UNSUBSCRIBE_HEADER_FIELDS]
-    : [...MIME_HEADER_FIELDS];
+/** The header fields one FETCH asks for: always the List-Unsubscribe pair too. */
+export function imapHeaderFields(): string[] {
+  return [...MIME_HEADER_FIELDS, ...LIST_UNSUBSCRIBE_HEADER_FIELDS];
 }
 
 export interface ImapListUnsubscribeFields {

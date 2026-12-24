@@ -85,7 +85,7 @@ export const fr: Messages = {
   "welcome.headline.em": "au même endroit",
   "welcome.headline.after": "en toute sérénité.",
   "welcome.body":
-    "Gmail, le Google Workspace de votre entreprise, Naver (bêta) et iCloud (bêta) au même endroit. Seul l’important vous parvient, et nous vous disons pourquoi.",
+    "Gmail, le Google Workspace de votre entreprise, Naver et iCloud au même endroit. Seul l’important vous parvient, et nous vous disons pourquoi.",
   "welcome.card.label": "Aujourd’hui · au même endroit",
   "welcome.card.line": "Nous ne signalons que les 2 e-mails qui attendent une réponse",
   "welcome.apple": "Continuer avec Apple",

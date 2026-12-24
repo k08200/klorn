@@ -83,7 +83,7 @@ export const zh: Messages = {
   "welcome.headline.em": "集中一处",
   "welcome.headline.after": "从容处理。",
   "welcome.body":
-    "Gmail、公司的 Google Workspace、Naver（测试版）和 iCloud（测试版）集中一处。只提醒重要的事，并告诉你原因。",
+    "Gmail、公司的 Google Workspace、Naver 和 iCloud 集中一处。只提醒重要的事，并告诉你原因。",
   "welcome.card.label": "今天 · 集中一处",
   "welcome.card.line": "只提醒你需要回复的 2 封邮件",
   "welcome.apple": "通过 Apple 继续",

@@ -62,7 +62,7 @@
   display: flex;
   flex-direction: column;
   outline: none;
-  max-height: calc(100% - var(--safe-top) - 24px);
+  max-height: calc(100% - var(--safe-top) - 24px - var(--kb-inset, 0px));
 }
 
 .sheet__panel:focus-visible {
@@ -77,8 +77,9 @@
 .sheet--bottom .sheet__panel {
   width: 100%;
   border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
-  padding: 0 calc(16px + var(--safe-right)) calc(var(--safe-bottom) + 16px)
-    calc(16px + var(--safe-left));
+  margin-bottom: var(--kb-inset, 0px);
+  padding: 0 calc(16px + var(--safe-right))
+    calc(max(0px, var(--safe-bottom) - var(--kb-inset, 0px)) + 16px) calc(16px + var(--safe-left));
   box-shadow: var(--shadow-sheet);
   transform: translateY(calc(100% + 24px));
   transition: transform var(--motion-sheet) var(--ease);
@@ -93,10 +94,9 @@
   transition: none;
 }
 
-/* The composer: fills the screen and rides above the keyboard (--kb-inset). */
+/* The composer: fills the screen. Every sheet rides above the keyboard (--kb-inset, ui/Sheet.tsx). */
 .sheet--bottom.sheet--full .sheet__panel {
   height: calc(100% - var(--safe-top) - 12px - var(--kb-inset, 0px));
-  margin-bottom: var(--kb-inset, 0px);
   padding-bottom: max(16px, calc(var(--safe-bottom) - var(--kb-inset, 0px)));
 }
 
@@ -122,11 +122,14 @@
 .sheet--dialog {
   align-items: center;
   justify-content: center;
-  padding: calc(var(--safe-top) + 24px) 24px calc(var(--safe-bottom) + 24px);
+  padding: calc(var(--safe-top) + 24px) 24px
+    calc(max(var(--safe-bottom), var(--kb-inset, 0px)) + 24px);
 }
 
 .sheet--dialog .sheet__panel {
   width: min(var(--sheet-width, 440px), 100%);
+  /* The container's padding already keeps the safe areas and the margin. */
+  max-height: 100%;
   border-radius: var(--glass-radius-card);
   border: 1px solid var(--line);
   padding: 20px 20px 20px;
@@ -356,6 +359,20 @@
 
 .sheet__footer > .button {
   flex: 1 1 0;
+}
+
+/* A short window (a 7" tablet on its side): stacked buttons would leave the
+   body no room, so they share a row, the primary one trailing. */
+@media (max-height: 600px) {
+  .sheet--dialog .sheet__footer:has(> .sheet-cta + .sheet-cta) {
+    flex-flow: row-reverse wrap;
+  }
+  .sheet--dialog .sheet__footer:has(> .sheet-cta + .sheet-cta) > .sheet-cta {
+    flex: 1 1 0;
+  }
+  .sheet--dialog .sheet__footer:has(> .sheet-cta + .sheet-cta) > :not(.sheet-cta) {
+    flex: 1 0 100%;
+  }
 }
 
 .sheet--side .sheet__footer {

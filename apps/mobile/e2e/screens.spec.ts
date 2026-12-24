@@ -148,6 +148,8 @@ test("state · offline with cached data · 390x844", async ({ page }) => {
   // Cold start with no network: the bundle is local (here: served before the
   // cut), the API is unreachable, and the OS reports offline.
   await page.goto("/today?scenario=offline");
+  // On a phone every chunk is on the device: let them all arrive before the cut.
+  await expect(page.getByText("박서연 님이 계약서 회신을 기다려요")).toBeVisible();
   await page.context().setOffline(true);
   await expect(page.getByRole("status").filter({ hasText: "오프라인이에요" })).toBeVisible();
   await expect(page.getByText("박서연 님이 계약서 회신을 기다려요")).toBeVisible();

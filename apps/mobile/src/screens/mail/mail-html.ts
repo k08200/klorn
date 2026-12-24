@@ -14,7 +14,8 @@
  * Differences from the web, both for the native shell:
  *  - Links are taken by the app (MailFrame intercepts the click and opens the
  *    system browser through @capacitor/browser), so no `<base target>` popup
- *    path is needed and the sandbox grants no popups at all.
+ *    path is needed and the sandbox grants no popups at all. iPhone is the
+ *    exception (`windowLinks`): WebKit never runs that click listener.
  *  - Dark mode: mail that sets no colours of its own is drawn on the dark
  *    reader surface; mail that paints its own colours keeps the light sheet it
  *    was designed for (`frameTheme`).
@@ -30,6 +31,21 @@ export interface MailSrcdocOptions {
   inlineImages?: Readonly<Record<string, string>>;
   /** "dark" draws the frame on the dark reader surface (see frameTheme). */
   theme?: "light" | "dark";
+  /**
+   * WebKit (iPhone, iPad): the app's own click listener never runs in a
+   * script-less frame, so each link carries what `mailLinkAction` allows and
+   * opens as a new window, which the iOS shell hands to the system.
+   */
+  windowLinks?: boolean;
+}
+
+/**
+ * WebKit does not run any listener on a sandboxed document without
+ * allow-scripts, not even one the parent page added; Chromium (the Android
+ * WebView) does.
+ */
+export function frameListenersBlocked(userAgent: string): boolean {
+  return /AppleWebKit\//.test(userAgent) && !/Chrom(e|ium)\//.test(userAgent);
 }
 
 const SAFE_DATA_IMAGE = /^data:image\/(png|gif|jpe?g|webp|bmp|avif);/i;
@@ -180,6 +196,15 @@ function cleanAttr(tag: string, attr: Attr, opts: MailSrcdocOptions): Attr | nul
   return attr;
 }
 
+/** The link as `mailLinkAction` would take it, opening a new window; none allowed = no href. */
+function windowLink(attrs: readonly Attr[]): Attr[] {
+  const action = mailLinkAction(attrs.find((a) => a.name === "href")?.value);
+  const rest = attrs.filter((a) => a.name !== "href");
+  if (!action) return rest;
+  const href = action.kind === "browser" ? action.url : `mailto:${action.address}`;
+  return [...rest, { name: "href", value: href }, { name: "target", value: "_blank" }];
+}
+
 function rewriteTag(
   closing: boolean,
   name: string,
@@ -191,7 +216,9 @@ function rewriteTag(
   const kept = parseAttrs(rawAttrs)
     .map((a) => cleanAttr(name, a, opts))
     .filter((a): a is Attr => a !== null);
-  const withRel = name === "a" ? [...kept, { name: "rel", value: "noopener noreferrer" }] : kept;
+  const linked = name === "a" && opts.windowLinks ? windowLink(kept) : kept;
+  const withRel =
+    name === "a" ? [...linked, { name: "rel", value: "noopener noreferrer" }] : linked;
   const attrs = withRel.map((a) => ` ${a.name}="${escapeAttr(a.value)}"`).join("");
   return `<${name}${attrs}>`;
 }

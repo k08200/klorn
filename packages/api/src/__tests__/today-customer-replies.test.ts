@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { classifyCustomerRequest, customerReplyDeadline } from "../mail/customer-reply-deadline.js";
+import {
+  classifyCustomerRequest,
+  customerReplyDeadline,
+  QUOTE_SHORT_SEARCH_TERMS,
+} from "../mail/customer-reply-deadline.js";
 import { QUOTE_MESSAGE_FIELDS } from "../mail/gmail-quote-delivery.js";
 import { listSenderLabels } from "../mail/sender-labels.js";
 
@@ -11,12 +15,15 @@ const mocks = vi.hoisted(() => ({
   gmailMessage: vi.fn(),
   resolveMailClient: vi.fn(),
   reportSentError: vi.fn(),
+  linkedInboxes: vi.fn(),
+  sentMail: vi.fn(),
 }));
 
 vi.mock("../db.js", () => ({
   prisma: {
     userToken: { findFirst: vi.fn(async () => ({ id: "primary-token" })) },
-    linkedInboxAccount: { findMany: vi.fn(async () => [{ id: "linked" }]) },
+    linkedInboxAccount: { findMany: mocks.linkedInboxes },
+    sentMessage: { findMany: mocks.sentMail },
     emailMessage: {
       findMany: mocks.findRows,
       findFirst: mocks.findRow,
@@ -40,9 +47,12 @@ vi.mock("googleapis", () => ({
 
 import {
   CUSTOMER_REPLY_WINDOW_DAYS,
+  setCustomerReplyDone,
   setQuoteManualDeadline,
   todayCustomerReplies,
 } from "../mail/today-customer-replies.js";
+
+const LINKED_GMAIL = { id: "linked", provider: "GOOGLE" };
 
 const receivedAt = new Date("2026-12-07T17:00:00Z");
 const today = new Date("2026-12-07T22:00:00Z");
@@ -432,6 +442,8 @@ describe("customer deadline", () => {
 
 function resetMailbox() {
   vi.resetAllMocks();
+  mocks.linkedInboxes.mockResolvedValue([LINKED_GMAIL]);
+  mocks.sentMail.mockResolvedValue([]);
   vi.mocked(listSenderLabels).mockResolvedValue([]);
   mocks.resolveMailClient.mockResolvedValue({});
   mocks.gmailThread.mockResolvedValue({ data: { messages: [inbound()] } });
@@ -496,6 +508,349 @@ describe("classifying natural undated quote requests", () => {
         quote: true,
       },
     });
+  });
+});
+
+describe("how shops' customers really ask for a price", () => {
+  const read = (text: string) =>
+    classifyCustomerRequest(text, receivedAt, "America/Los_Angeles", true);
+
+  it.each([
+    ["Hi, I need a quote for 200 flyers.", "Hi, I need a quote for 200 flyers."],
+    ["How much for 50 shirts by Friday?", "How much for 50 shirts by Friday"],
+    ["What would you charge for a 4x8 banner?", "What would you charge for a 4x8 banner"],
+    [
+      "I'm looking to get a quote on vehicle lettering",
+      "I'm looking to get a quote on vehicle lettering",
+    ],
+    ["Hello, we need an estimate.", "Hello, we need an estimate."],
+    ["How much would it cost to wrap a van?", "How much would it cost to wrap a van"],
+  ])("reads %s as an undated request", (text, reason) => {
+    expect(read(text)).toEqual({ kind: "undated", reason });
+  });
+
+  it.each([
+    "I need a quote from the CEO for the press release.",
+    "I need a quote for the roof if the insurance pays.",
+    "We don't need a quote for the banner.",
+    "How much time do you need?",
+    "How much did you charge for the banner?",
+    "I know how much you charge for a banner.",
+    "How much for the banner if I pick it up?",
+    "I'm looking for a quote and then a contract.",
+  ])("does not read %s as a request", (text) => {
+    expect(read(text)).toBeNull();
+  });
+});
+
+describe("the many ways a customer asks a shop for a price", () => {
+  const read = (text: string) =>
+    classifyCustomerRequest(text, receivedAt, "America/Los_Angeles", true);
+
+  it.each([
+    "Hello! I'd love a quote on 40 tote bags.",
+    "We're hoping to get pricing for our softball team jerseys.",
+    "Please let me know how much 25 mugs would be.",
+    "Could you provide pricing on business cards, 500 qty?",
+    "I was wondering if you could give me a quote for 30 hoodies.",
+    "How much is it to wrap a Ford Transit?",
+    "How much would 100 stickers cost?",
+    "What would 200 brochures run me?",
+    "What would it cost to print 1,000 postcards?",
+    "What's the price for 24 embroidered hats?",
+    "Can you price out 12 polos with our logo?",
+    "Looking for a price on 500 business cards, need them Thursday.",
+    "Need pricing on 12 aprons by Thursday.",
+    "Need a quote ASAP on 3 window decals.",
+    "Any chance I could get a quote today?",
+    "Can you quote this for me?",
+    "Please quote 500 door hangers, 4/4, by end of day.",
+    "Requesting a quote for channel letters.",
+    "Quote request: 48 x 96 banner, single sided.",
+    "Hi there, how much for 50 shirts, one color, front only?",
+    "Quote me 1,000 flyers, full color.",
+    "Can u quote 200 koozies one color print",
+    "quote for 500 stickers 3 inch round, waterproof",
+    "If I bring in my own shirts, how much would you charge to print them?",
+    "Can I get a ballpark on lettering for my food trailer by end of week?",
+    "Would you mind sending over a quote for a lobby sign?",
+    "Would you be able to quote 20 aluminum signs?",
+    "Wondering what 36 trucker caps with a stitched logo would cost.",
+  ])("lists for review: %s", (text) => {
+    expect(read(text)?.kind).toBe("undated");
+    // The database shortlist must let the same mail through.
+    expect(QUOTE_SHORT_SEARCH_TERMS.some((term) => text.toLowerCase().includes(term))).toBe(true);
+  });
+
+  // No search term covers these: they are listed only for a sender already
+  // labelled as a customer, whose mail is always shortlisted.
+  it.each([
+    "Can you let me know the cost of a 6 foot banner?",
+    "What are your rates for screen printing?",
+  ])("reads, once shortlisted: %s", (text) => {
+    expect(read(text)?.kind).toBe("undated");
+  });
+
+  it.each([
+    ["Hi Sam, can you send a quote by 5pm today?", "5pm today"],
+    ["I need a quote by 5pm today.", "5pm today"],
+    ["We need a quote by 5pm today for 10 yard signs.", "5pm today"],
+    ["I need a quote for 200 flyers by 5pm today.", "5pm today"],
+    ["Any chance we could get an estimate by 5pm today?", "5pm today"],
+  ])("reads the quote's own deadline: %s", (text, deadline) => {
+    expect(read(text)).toMatchObject({
+      kind: "dated",
+      due: { deadline, dueAt: new Date("2026-12-08T01:00:00.000Z"), quote: true },
+    });
+  });
+
+  it.each([
+    "How much are we paying you this month?",
+    "What is the cost of the project so far?",
+    "What's the cost of ignoring your SEO?",
+    "Need a quote for your next project?",
+    "Looking for a quote for your new roof?",
+    "Requesting a quote is easy with our new app.",
+    "Can you give us a price on your services so we can list you?",
+    "We can give you a price on new windows.",
+    "The price for the banner went up.",
+    "Please price match this.",
+    "Can you send me the invoice for the quote we approved?",
+    "I want a quote from you about leadership for the blog.",
+    "I need a quote attributed to the mayor.",
+    "Did you get our quote for the banner?",
+    "We already received a quote from another shop.",
+    "Thanks for the pricing on the shirts.",
+    "Please quote your account number in all correspondence.",
+    "Please quote invoice 4471 with your payment.",
+    'Could you change the quote on the shirt back to read "Stronger Together"?',
+    "Quote for 500 stickers attached.",
+    "Can you send me the tracking number?",
+  ])("does not list: %s", (text) => {
+    expect(read(text)).toBeNull();
+  });
+
+  it("reads a long run of repeated words in linear time", () => {
+    for (const text of [
+      `I need a quote for ${"a1 ".repeat(5_000)}`,
+      `please quote 5 ${"ab, ".repeat(4_000)}`,
+      `looking for a price on ${"1,000,".repeat(2_600)}`,
+    ]) {
+      const started = performance.now();
+      read(text);
+      expect(performance.now() - started).toBeLessThan(500);
+    }
+  });
+});
+
+// The made-up shop sentences this wording was measured on: 30 requests, 8 look-alikes.
+describe("the shop sentences the reader was measured on", () => {
+  const listed = (text: string) =>
+    QUOTE_SHORT_SEARCH_TERMS.some((term) => text.toLowerCase().includes(term)) &&
+    classifyCustomerRequest(text, receivedAt, "America/Los_Angeles", true) !== null;
+
+  it.each([
+    "I need a quote for 200 flyers.",
+    "How much for 50 shirts by Friday?",
+    "What would you charge for a 4x8 banner?",
+    "I'm looking to get a quote on vehicle lettering",
+    "Looking for a price on 500 business cards, need them Thursday.",
+    "Can you give me a price on 2 yard signs?",
+    "How much would 100 stickers cost?",
+    "How much are vinyl banners?",
+    "How much do you charge for a truck wrap?",
+    "What's the price for 24 embroidered hats?",
+    "What is your pricing for 36 hoodies?",
+    "Could I get pricing on 75 t-shirts?",
+    "Can you price out 12 polos with our logo?",
+    "Need a quote ASAP on 3 window decals.",
+    "We need a quote by tomorrow for 10 yard signs.",
+    "I need a quote by 3 PM today.",
+    "I need a quote for 200 flyers by Friday.",
+    "Please quote 500 door hangers, 4/4, by end of day.",
+    "Please quote the attached.",
+    "Can you quote this for me?",
+    "Requesting a quote for channel letters.",
+    "Quote request: 48 x 96 banner, single sided.",
+    "I would like a quote for wrapping my van.",
+    "Hoping to get an estimate for a storefront sign.",
+    "Would you be able to send me an estimate for a monument sign?",
+    "Can you get me a quote on this today?",
+    "Wondering what it would cost to letter two trucks.",
+    "What would it cost to print 1,000 postcards?",
+    "Do you have a price for 18x24 yard signs?",
+    "Hi there, how much for 50 shirts, one color, front only?",
+  ])("lists: %s", (text) => {
+    expect(listed(text)).toBe(true);
+  });
+
+  it.each([
+    "Thanks for the quote, we'll go ahead.",
+    "Your quote was approved.",
+    "I love that quote from the book.",
+    "How much longer will the order take?",
+    "Here is our quote for your cleaning service.",
+    "Get a free quote on car insurance today!",
+    "No need to send a quote.",
+    "We already received a quote from another shop.",
+  ])("leaves out: %s", (text) => {
+    expect(listed(text)).toBe(false);
+  });
+});
+
+// Mail that talks about quotes and prices without asking for one (review of #2085).
+describe("offers, existing quotes and other money talk", () => {
+  it.each([
+    "We'd like to provide a quote for your roof.",
+    "I'm writing to provide a quote for the kitchen remodel.",
+    "I'm reaching out with a quote for 500 stickers.",
+    "I would love to give a free estimate for the driveway.",
+    "We would love to offer a quote for the new sign.",
+    "I am writing to share our pricing for next year.",
+    "I am writing to share the pricing for next year.",
+    "We are writing to update the pricing for 2027.",
+    "I just wanted to resend the quote for the banners.",
+    "I'd like to submit a quote for the project.",
+    "Can we review the quote on Friday?",
+    "I'd like to approve the quote for the sign.",
+    "I'd like to accept the estimate.",
+    "We want to discuss the estimate on Monday.",
+    "I need to cancel the quote for the shirts.",
+    "I want to change the quote for 200 flyers.",
+    "Can I pay the estimate today?",
+    "I was looking at the quote for the banners.",
+    "We need to send the quote by Friday.",
+    "I need to finish the estimate by 5 PM tomorrow.",
+    "We'd like to approve the quote by Friday.",
+    "Can we go over the estimate before Thursday?",
+    "I am trying to understand the quote for the roof.",
+    "Please review the quote by Friday.",
+    "Let me know what time would be good.",
+    "Let me know what day would be best for the install.",
+    "Please let me know what color would be best.",
+    "Let me know what address would be easiest for delivery.",
+    "Tell me what size would be right for the shirts.",
+    "I would like to know what date would be good.",
+    "Let me know what else would be helpful.",
+    "How much does it cost to build an app?",
+    "What does it cost to hire an engineer?",
+    "How much to tip a barber?",
+    "What is the cost of a data breach?",
+    "What's the price of a cup of coffee?",
+    "How much are tickets?",
+    "How much is it to park there?",
+    "If you look at the numbers, how much is it to run this server?",
+    "I love the idea, but how much would it cost to fix the roof?",
+    "Can we lower the cost for the team?",
+    "We need to cut the cost of a new hire.",
+    "I want to lock in the price today.",
+    "Can I get the rate for my mortgage today?",
+    "I need a favorite quote for my essay.",
+    "I need a quote for the article from the CEO.",
+    "Can I get a quote for the press release?",
+    "Please quote the CEO in the article.",
+    "Can you quote this for me in the newsletter?",
+    "How much for lunch?",
+    "Price check on aisle five.",
+    "We'd be happy to prepare an estimate for your office cleaning.",
+    "I want to offer you a quote on new printers.",
+    "We can do a quote for your windows by Friday.",
+    "I'll get you a quote by tomorrow.",
+    "Looking to provide quotes for 3 shops in your area.",
+    "I'd love to share pricing for our vinyl rolls.",
+    "Can I send you a price on 500 blank shirts?",
+    "May we give you a quote for ink?",
+    "Hoping to submit our quote for the signs by Friday.",
+    "We'd like to get you an estimate for the wrap printer lease.",
+    "Can we get the quote approved by Friday?",
+    "I need to get the estimate out by 5pm today.",
+    "We need to get a quote ready for the school by Friday.",
+    "Can you review the quote for the banners by Friday?",
+    "Can you send the quote to Maria by Friday?",
+    "Could you update the quote for the shirts?",
+    "Please revise the estimate for 200 flyers.",
+    "I need to have the quote signed by tomorrow.",
+    "Can we have the quote printed for the meeting?",
+    "Did you send the quote for the banner?",
+    "We need the estimate signed by Friday.",
+    "Please make the quote bigger on the shirt.",
+    "Can you do the quote in script on the hats?",
+    "Let me know what 2 days would be good for the install.",
+    "Let me know how much time that would be.",
+    "Tell me what a good time would be for the call.",
+    "Let me know how much vinyl would be left.",
+    "I'm curious what a realistic timeline would be.",
+    "Let me know what 3 colors would be best on the shirts.",
+    "How much are we charging for the banners?",
+    "What is the cost of living for a family of four?",
+    "How much to feed 40 people?",
+    "How much are the tickets for the print expo?",
+    "What would it cost us if the sign falls?",
+    "I need a quote for my yearbook page.",
+    "Can we get a quote from you for the testimonial page?",
+    "I'd like a quote from a customer for the website.",
+    "Could you give us a quote about the event?",
+    "Can you send me a quote I can use on the flyer?",
+    "Please send a short quote for the brochure about your experience.",
+    "I need an estimate of how long the job will take.",
+    "Can you give me an estimate on when the shirts will be done?",
+    "Can I get an estimate for the delivery time?",
+    "What's the price of 2 coffees these days?",
+    "How much are two tickets to the show?",
+    "What's the price of 12 eggs now?",
+    "Can you quote the third paragraph for me?",
+    "How much to invest in two funds?",
+    "Can you give me an estimate of the arrival date?",
+  ])("is not a request: %s", (text) => {
+    expect(classifyCustomerRequest(text, receivedAt, "America/Los_Angeles", true)).toBeNull();
+  });
+});
+
+// Near-misses written in review to look like shop work, read as a whole mail.
+describe("near-misses that look like shop work", () => {
+  const read = (sentence: string) =>
+    classifyCustomerRequest(
+      `Hi,\n\n${sentence}\n\nThanks,\nSam`,
+      new Date("2026-12-23T18:00:00Z"),
+      "America/New_York",
+      true,
+    );
+
+  // Known false listings. None invents a deadline. When a rule change stops
+  // listing one, this fails: move the sentence to the list below.
+  it.each([
+    "Can you quote me on the banner story for the paper?",
+    "I need a quote for the brochure from a happy customer.",
+    "Can you quote the vendor's price for the signs again?",
+    "How much for the used printer you listed?",
+    "How much would it cost to rent the banner hall?",
+  ])("still lists, wrongly and undated: %s", (sentence) => {
+    expect(read(sentence)?.kind).toBe("undated");
+  });
+
+  it.each([
+    "How much are the shirts you wore on stage?",
+    "How much did you pay for the business cards?",
+    "How much paper do we need for the flyers?",
+    "Can we get a quote from Sam for the poster?",
+    "Send me the quote for the banners when the vendor replies.",
+    "Did they quote you for the 200 shirts yet?",
+    "Our price for 500 flyers is going up in January.",
+    "How much time would 200 embroidered hats take?",
+    "We can quote 40 shirts for you this week.",
+    "Please approve the quote for 60 mugs.",
+    "Would you like a quote for new signs?",
+    "Want a quote on 1,000 flyers? Reply today.",
+    "How much do you make on 100 stickers?",
+    "How much stock of the vinyl banners is left?",
+    "What did the 300 menus cost us?",
+    "How much are the menus at your restaurant?",
+    "Could you estimate how many signs we need?",
+    "Can you give me an estimate of the signs left in the closet?",
+    "Need to quote 80 shirts for a client by Friday.",
+    "Please send the customer a quote for 80 shirts.",
+  ])("does not list: %s", (sentence) => {
+    expect(read(sentence)).toBeNull();
   });
 });
 
@@ -668,10 +1023,14 @@ describe("undated quote requests on Today", () => {
       expect.objectContaining({
         where: expect.objectContaining({
           userId: "user",
-          threadId: { not: null },
           gmailCustomerReplyVerifiedAt: null,
           AND: expect.arrayContaining([
-            { OR: [{ linkedInboxAccountId: null }, { linkedInboxAccountId: "linked" }] },
+            {
+              OR: [
+                { linkedInboxAccountId: null, threadId: { not: null } },
+                { linkedInboxAccountId: "linked", threadId: { not: null } },
+              ],
+            },
           ]),
         }),
       }),
@@ -913,6 +1272,7 @@ describe("setting a quote deadline", () => {
 describe("today's customer replies and Gmail reconciliation", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    mocks.linkedInboxes.mockResolvedValue([LINKED_GMAIL]);
     vi.mocked(listSenderLabels).mockResolvedValue([]);
     mailbox([row]); // the scheduled-quote lookup answers [] unless staged
     mocks.resolveMailClient.mockResolvedValue({});
@@ -1533,4 +1893,109 @@ describe("the customer mail page query and bulk mail", () => {
     expect(log).toHaveBeenCalledWith("[customer-replies] gmail thread reads=1 max=25");
     log.mockRestore();
   });
+});
+
+describe.each(["NAVER", "ICLOUD"])("customer mail in a %s mailbox", (provider) => {
+  const imapRow = {
+    ...undatedRow,
+    id: "imap-mail",
+    gmailId: "imap:owner@example.com:7",
+    threadId: null,
+    linkedInboxAccountId: "imap-box",
+    repliedAt: null as Date | null,
+  };
+  const repliedAt = new Date(+receivedAt + 3_600_000);
+  const reply = { inbox: "imap-box", to: "Customer <customer@example.com>", sentAt: repliedAt };
+
+  beforeEach(() => {
+    resetMailbox();
+    mocks.saveReplies.mockResolvedValue({ count: 1 });
+    mocks.linkedInboxes.mockResolvedValue([LINKED_GMAIL, { id: "imap-box", provider }]);
+  });
+
+  it("lists each request on its own, without reading Gmail, and lets the user close it", async () => {
+    mailbox([imapRow, { ...imapRow, id: "imap-mail-2", body: request }]);
+    const result = await todayCustomerReplies("user", today);
+    expect(result.undatedQuotes).toEqual([
+      {
+        emailId: "imap-mail",
+        threadKey: '["imap-box",null,"imap-mail"]',
+        from: row.from,
+        subject: row.subject,
+        reason: UNDATED_REASON,
+        canMarkDone: true,
+        linkedInboxAccountId: "imap-box",
+      },
+    ]);
+    expect(result.replies).toMatchObject([{ emailId: "imap-mail-2", canMarkDone: true }]);
+    expect(result.gmailCheckIncomplete).toBe(false);
+    expect(mocks.gmailThread).not.toHaveBeenCalled();
+    expect(mocks.resolveMailClient).not.toHaveBeenCalled();
+  });
+
+  it("closes a plain request the user answered through Klorn", async () => {
+    mailbox([{ ...imapRow, category: "customer", body: generalRequest, repliedAt }]);
+    mocks.sentMail.mockResolvedValue([reply]);
+    expect((await todayCustomerReplies("user", today)).replies).toEqual([]);
+    expect(mocks.sentMail.mock.calls[0]?.[0].where.origin).toEqual({ in: ["user", "approved"] });
+    expect(mocks.saveReplies).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { gmailCustomerReplyVerifiedAt: today } }),
+    );
+  });
+
+  it.each([
+    ["an unattended reply leaves no user mail", []],
+    ["mail to someone else", [{ ...reply, to: "other@example.com" }]],
+    ["mail from another mailbox", [{ ...reply, inbox: "primary" }]],
+    ["mail sent before the request", [{ ...reply, sentAt: new Date(+receivedAt - 1) }]],
+  ])("keeps a request open when there is only %s", async (_name, sentMail) => {
+    mailbox([{ ...imapRow, category: "customer", body: generalRequest, repliedAt }]);
+    mocks.sentMail.mockResolvedValue(sentMail);
+    expect((await todayCustomerReplies("user", today)).replies).toHaveLength(1);
+    expect(mocks.saveReplies).not.toHaveBeenCalled();
+  });
+
+  it("keeps an answered quote request, because nothing shows the quote went out", async () => {
+    mailbox([{ ...imapRow, repliedAt }]);
+    mocks.sentMail.mockResolvedValue([reply]);
+    expect((await todayCustomerReplies("user", today)).undatedQuotes).toMatchObject([
+      { emailId: "imap-mail", quoteStatus: "unverified", canMarkDone: true },
+    ]);
+  });
+
+  it("leaves out a mass mailing whose unsubscribe header was not stored", async () => {
+    mailbox([{ ...imapRow, category: "other", body: `${UNDATED}\n\nUnsubscribe here` }]);
+    expect((await todayCustomerReplies("user", today)).undatedQuotes).toBeUndefined();
+  });
+
+  it("saves the user's own deadline, fenced on the same mailbox", async () => {
+    mocks.findRow.mockResolvedValue({ ...imapRow, updatedAt: receivedAt });
+    expect(await setQuoteManualDeadline("user", "imap-mail", today)).toBe(true);
+    expect(mocks.saveReplies.mock.calls[0]?.[0].where).toMatchObject({
+      user: { linkedInboxAccounts: { some: { id: "imap-box", provider } } },
+      threadId: null,
+    });
+  });
+
+  it("closes and reopens only the user's own mail in an IMAP mailbox", async () => {
+    const where = { id: "imap-mail", userId: "user", linkedInboxAccountId: { in: ["imap-box"] } };
+    expect(await setCustomerReplyDone("user", "imap-mail", true)).toBe(true);
+    expect(mocks.saveReplies).toHaveBeenLastCalledWith({
+      where,
+      data: { gmailCustomerReplyVerifiedAt: expect.any(Date) },
+    });
+    expect(await setCustomerReplyDone("user", "imap-mail", false)).toBe(true);
+    expect(mocks.saveReplies).toHaveBeenLastCalledWith({
+      where,
+      data: { gmailCustomerReplyVerifiedAt: null },
+    });
+    mocks.saveReplies.mockResolvedValue({ count: 0 });
+    expect(await setCustomerReplyDone("user", "someone-elses", true)).toBe(false);
+  });
+});
+
+it("refuses to close a request when only Gmail is connected", async () => {
+  resetMailbox();
+  expect(await setCustomerReplyDone("user", row.id, true)).toBe(false);
+  expect(mocks.saveReplies).not.toHaveBeenCalled();
 });

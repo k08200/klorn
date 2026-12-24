@@ -91,7 +91,7 @@ export const en = {
   "welcome.headline.em": "in one place",
   "welcome.headline.after": "— calmly.",
   "welcome.body":
-    "Gmail, your company's Google Workspace, Naver (beta) and iCloud (beta) in one place. Only what matters gets through, and we show you why.",
+    "Gmail, your company's Google Workspace, Naver and iCloud in one place. Only what matters gets through, and we show you why.",
   "welcome.card.label": "Today · in one place",
   "welcome.card.line": "We only flag the 2 emails that need a reply",
   "welcome.apple": "Continue with Apple",

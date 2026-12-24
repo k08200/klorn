@@ -85,7 +85,7 @@ export const de: Messages = {
   "welcome.headline.em": "an einem Ort",
   "welcome.headline.after": "– in Ruhe.",
   "welcome.body":
-    "Gmail, das Google Workspace deiner Firma, Naver (Beta) und iCloud (Beta) an einem Ort. Nur Wichtiges kommt durch, und wir zeigen dir, warum.",
+    "Gmail, das Google Workspace deiner Firma, Naver und iCloud an einem Ort. Nur Wichtiges kommt durch, und wir zeigen dir, warum.",
   "welcome.card.label": "Heute · an einem Ort",
   "welcome.card.line": "Wir melden nur die 2 Mails, die eine Antwort brauchen",
   "welcome.apple": "Mit Apple fortfahren",
