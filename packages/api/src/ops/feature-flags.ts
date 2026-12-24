@@ -141,6 +141,10 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
         env,
         "CUSTOMER_REPLY_GMAIL_DONE_ENABLED",
       ),
+      // Read per request by config.ts customerReplyOutlookOpenTo
+      // (mail/today-customer-replies.ts): Outlook mail in Today's customer
+      // replies; also needs OUTLOOK_INBOX_ENABLED. True for "true" or "cohort".
+      CUSTOMER_REPLY_OUTLOOK_ENABLED: cohortCapableFlag(env, "CUSTOMER_REPLY_OUTLOOK_ENABLED"),
       // Read per request by config.ts slackLive/slackOpenTo (routes/slack-*.ts,
       // /me user.slack). True for "true" or "cohort".
       SLACK_ENABLED: cohortCapableFlag(env, "SLACK_ENABLED"),
