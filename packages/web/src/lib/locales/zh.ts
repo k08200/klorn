@@ -252,6 +252,7 @@ const zh: Record<string, string> = {
   "today.customerReplies.quote.awaitingQuote": "已请求报价，尚未发送",
   "today.customerReplies.quote.unverified": "无法核实是否已发送报价",
   "today.customerReplies.done.question": "已在其他应用中回复？",
+  "today.customerReplies.done.questionThread": "已经处理了？",
   "today.customerReplies.done.mark": "标记为完成",
   "today.customerReplies.done.error": "无法保存，请重试。",
   "today.customerReplies.done.closed": "{name}：已标记为完成。",
