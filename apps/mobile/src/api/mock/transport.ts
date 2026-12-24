@@ -41,6 +41,7 @@ export const MOCK_SCENARIOS = [
   "sendReceipts",
   "mailboxRefused",
   "mailboxGone",
+  "blockRefused",
 ] as const;
 export type MockScenario = (typeof MOCK_SCENARIOS)[number];
 
@@ -210,6 +211,9 @@ export function createMockTransport(options: MockOptions = {}): Transport {
             // TEAMS_ENABLED and SHELL_V3 are open in the mock, closed in featuresOff.
             teams: scenario !== "featuresOff",
             shellV3: scenario !== "featuresOff",
+            mailCleanup: scenario !== "featuresOff",
+            mailSpamActions: scenario !== "featuresOff",
+            senderBlock: scenario !== "featuresOff",
           },
         });
       case "/api/inbox/firewall":

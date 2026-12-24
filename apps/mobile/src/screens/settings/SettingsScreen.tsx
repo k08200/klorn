@@ -14,7 +14,7 @@ import { shortcutsHelpRequest } from "../../app/requests";
 import { useTheme } from "../../app/theme";
 import { useSession } from "../../auth/session";
 import { signOutDevice } from "../../auth/sign-out";
-import { APP_VERSION } from "../../config";
+import { APP_VERSION, SPAM_BLOCK } from "../../config";
 import { isLocale, LOCALE_NAMES, LOCALES } from "../../i18n";
 import { useI18n } from "../../i18n/I18nProvider";
 import {
@@ -28,6 +28,7 @@ import { type PushPermission, pushPermission } from "../../platform/push";
 import type { SettingsSection } from "../../router/routes";
 import { Icon } from "../../ui/Icon";
 import { Switch } from "../../ui/Switch";
+import { BlockedSendersScreen } from "./BlockedSendersScreen";
 import { DeleteAccountScreen } from "./DeleteAccountScreen";
 import { NotificationsScreen } from "./NotificationsScreen";
 import { PlansScreen } from "./PlansScreen";
@@ -89,6 +90,13 @@ function SettingsHome() {
           }
           to={{ name: "accounts" }}
         />
+        {SPAM_BLOCK && user?.senderBlock ? (
+          <SettingsRow
+            icon="alert"
+            label={t("blocks.title")}
+            to={{ name: "settings", section: "blocked-senders" }}
+          />
+        ) : null}
       </ul>
 
       <section className="set-group" aria-labelledby="set-app">
@@ -243,6 +251,8 @@ export function SettingsScreen({ section }: { section?: SettingsSection }) {
         <NotificationsScreen />
       ) : section === "plans" ? (
         <PlansScreen />
+      ) : section === "blocked-senders" ? (
+        <BlockedSendersScreen />
       ) : section === "delete-account" ? (
         <DeleteAccountScreen />
       ) : (
