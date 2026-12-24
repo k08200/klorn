@@ -100,6 +100,8 @@ export const FENCED_MODELS = [
   "MailActionItem",
   // Sender block (PR4): a block written during a wipe must not re-create it.
   "SenderBlock",
+  // Auto-tidy shadow: a sweep running during a wipe must not re-create its rows.
+  "MailTidyShadow",
   "LearnedRule",
   "SenderTrait",
   "SenderLabel",

@@ -105,11 +105,11 @@
 }
 
 .lane-chip--reader {
-  height: 22px;
+  min-height: 22px;
   padding: 0 9px;
   border-radius: 11px;
   font-size: var(--type-caption);
-  line-height: 22px;
+  line-height: calc(22 * var(--u));
   font-weight: 650;
   letter-spacing: 0.04em;
 }

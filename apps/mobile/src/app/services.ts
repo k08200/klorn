@@ -4,9 +4,10 @@
  * mode swaps the transport through a dynamic import (kept out of the prod
  * bundle by the MOCK_API constant).
  */
-import { type ApiClient, createApiClient, type Transport } from "../api/client";
+import { type ApiClient, androidForm, createApiClient, type Transport } from "../api/client";
 import { type Endpoints, endpoints } from "../api/endpoints";
 import { API_BASE, MOCK_API } from "../config";
+import { platformName } from "../platform/native";
 
 export interface Services {
   api: ApiClient;
@@ -43,6 +44,7 @@ export async function initServices(): Promise<Services> {
       for (const listener of unauthorizedListeners) listener();
     },
     transport,
+    prepareForm: !MOCK_API && platformName() === "android" ? androidForm : undefined,
   });
   services = { api, ep: endpoints(api), mock: MOCK_API };
   return services;
