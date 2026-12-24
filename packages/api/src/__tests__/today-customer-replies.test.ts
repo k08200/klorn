@@ -9,6 +9,7 @@ import {
   MAX_QUOTE_BODY_IDS,
   quoteBodyMatch,
   resetQuoteBodyScans,
+  SCAN_TIMEOUT_MS,
 } from "../mail/quote-body-scan.js";
 import { listSenderLabels } from "../mail/sender-labels.js";
 
@@ -1885,6 +1886,20 @@ describe("the customer mail page query and quote words in the body", () => {
     await todayCustomerReplies("user", today);
     expect(quoteClause()).toEqual({ id: { in: ["quote-mail"] } });
     expect(JSON.stringify(mocks.findRows.mock.calls[0]?.[0].where)).not.toContain('"body"');
+  });
+
+  it("matches the bodies itself when the scan hangs", async () => {
+    vi.useFakeTimers({ now: today });
+    try {
+      mailbox([row]);
+      mocks.scanBodies.mockReturnValueOnce(new Promise(() => {}));
+      const replies = todayCustomerReplies("user", today);
+      await vi.advanceTimersByTimeAsync(SCAN_TIMEOUT_MS);
+      await replies;
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(quoteClause()).toEqual(quoteBodyMatch);
   });
 
   it("matches the bodies itself when the scan found too many to list", async () => {
