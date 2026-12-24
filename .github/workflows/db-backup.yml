@@ -19,8 +19,11 @@ name: DB backup
 # a malformed URL; a failed step prints a fixed message instead. The private
 # key never touches GitHub. Restore runbook: docs/launch/db-credential-runbook.md.
 #
+# A private repository keeps a second copy: deploy/backup/second-copy.yml.
+#
 # Until the BACKUP_DATABASE_URL and BACKUP_UPLOAD_URL secrets and the
-# BACKUP_AGE_RECIPIENT variable are set, the job fails. A run GitHub drops or delays sends no email, so the prod
+# BACKUP_AGE_RECIPIENT and BACKUP_UPLOAD_LINK_EXPIRES variables are set, the job
+# fails. A run GitHub drops or delays sends no email, so the prod
 # lag tripwire also fails when the last successful backup is too old.
 
 on:
@@ -41,7 +44,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  UPLOAD_LINK_EXPIRES: "2027-12-20" # the upload link's own expiry date
+  # Set together with BACKUP_UPLOAD_URL: the day that link stops working.
+  UPLOAD_LINK_EXPIRES: ${{ vars.BACKUP_UPLOAD_LINK_EXPIRES }}
 
 jobs:
   backup:
@@ -75,6 +79,9 @@ jobs:
             https://*/o/) ;;
             *) echo "::error::No backup taken: BACKUP_UPLOAD_URL is missing or does not end in /o/."; exit 1 ;;
           esac
+          if ! [[ "$UPLOAD_LINK_EXPIRES" =~ ^20[0-9]{2}-[0-9]{2}-[0-9]{2}$ ]] || ! date -u -d "$UPLOAD_LINK_EXPIRES" > /dev/null 2>&1; then
+            echo "::error::No backup taken: the variable BACKUP_UPLOAD_LINK_EXPIRES is not a date like 2030-01-31."; exit 1
+          fi
           if [ -z "$DATABASE_URL" ] || [ -z "$AGE_RECIPIENT" ]; then
             echo "::error::No backup taken: set the BACKUP_DATABASE_URL secret (session pooler URL, port 5432) and the BACKUP_AGE_RECIPIENT variable (age public key)."
             exit 1

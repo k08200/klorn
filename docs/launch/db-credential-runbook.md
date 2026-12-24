@@ -83,11 +83,17 @@ Supabase's free tier has no automated backups. The **DB backup** workflow
 
 1. `pg_dump` of the public schema through the session pooler.
 2. A restore into a throwaway Postgres 17 that stops on any error.
-3. age encryption, then an artifact kept 14 days.
+3. age encryption, then an upload to the private Oracle bucket
+   `klorn-db-backups`. The bucket's rules keep each file 12 days and delete it
+   after 13, inside the 14 days the privacy page promises.
 
-The repository is public, so only ciphertext is uploaded and the log prints
-verdicts, never data or counts. A failed night fails the job, and GitHub
-emails the failure.
+A second copy is taken every day by the private repository `klorn-backups`
+(source: `deploy/backup/second-copy.yml`). It fetches the newest file from the
+bucket, checks it, and keeps it 5 days. It opens an issue when it fails.
+
+Only ciphertext is uploaded. This repository is public, so its log prints
+verdicts, never data or counts. A failed night fails the job. Do not rely on
+GitHub's mail about it: look at the workflow's page.
 
 **Setup (once):**
 
@@ -97,21 +103,41 @@ emails the failure.
 - **Variable `BACKUP_AGE_RECIPIENT`.** The age public key (`age1...`).
 - **Private key.** It lives only with the operator, never in GitHub or in the
   repo. If it is lost, the backups made for it cannot be read by anyone: keep
-  a second copy in a password manager, not only on one computer. With the
-  secret or the variable missing, the job fails rather than skipping.
+  a second copy in a password manager, not only on one computer.
+- **Secret `BACKUP_UPLOAD_URL` and variable `BACKUP_UPLOAD_LINK_EXPIRES`.** A
+  pre-authenticated request for the whole bucket, "Permit object writes" only,
+  and its expiry day (`2030-01-31`). Always change the two together. From 30
+  days before that day the job still stores the backup, then fails as a
+  reminder.
+- **In `klorn-backups`: secret `BACKUP_READ_URL` and variable
+  `BACKUP_READ_LINK_EXPIRES`.** The same, with "Permit object reads" and
+  "Enable object listing".
+
+Oracle shows a link once, when it is made. Anyone who has a link can use it:
+keep it only in the secret. With a secret or a variable missing, the job fails
+rather than skipping.
 
 **Restore from a nightly backup:**
 
-```bash
-gh run list --repo k08200/klorn --workflow "DB backup" --status success --limit 1
-```
+Get the file, in one of two ways.
+
+- **From the bucket** (up to 13 days back): Oracle console, Buckets,
+  `klorn-db-backups`, Objects, then download the file you want. The name holds
+  the time it was taken, in UTC.
+- **From the second copy** (up to 5 days back), without the console:
+
+  ```bash
+  gh run list --repo k08200/klorn-backups --workflow "Second copy" --status success --limit 5
+  ```
+
+  ```bash
+  gh run download <run-id> --repo k08200/klorn-backups --dir ./klorn-backup
+  ```
+
+Then decrypt it:
 
 ```bash
-gh run download <run-id> --repo k08200/klorn --dir ./klorn-backup
-```
-
-```bash
-age --decrypt --identity /path/to/klorn-db-backup.agekey --output klorn.dump ./klorn-backup/*/*.dump.age
+age --decrypt --identity /path/to/klorn-db-backup.agekey --output klorn.dump "<path to the .dump.age file>"
 ```
 
 The dump holds the public schema only, and it re-creates `public`, which
@@ -140,16 +166,16 @@ addresses. Keep it out of the repo directory and delete it once you are done.
   wrong key or a damaged file. It does not replace the quarterly restore.
 
   ```bash
-  age --decrypt --identity /path/to/klorn-db-backup.agekey ./klorn-backup/*/*.dump.age > /dev/null && echo OPENS
+  age --decrypt --identity /path/to/klorn-db-backup.agekey "<path to the .dump.age file>" > /dev/null && echo OPENS
   ```
 
 - **Lost key.** Generate a new pair with `age-keygen`, set the new public key
   as `BACKUP_AGE_RECIPIENT`, run the workflow by hand, and open that backup
   the same day. Older backups stay unreadable; they expire after 14 days.
-- **Rotation.** The ciphertext sits in a public repository's artifacts, so
-  anyone signed in can keep a copy. If the private key ever leaks, every copy
-  someone saved is readable. Generate a new pair with `age-keygen`, set the
-  new public key as `BACKUP_AGE_RECIPIENT`, and treat backups older than the
+- **Rotation.** Backups from before the move to Oracle were artifacts of
+  this public repository, so anyone signed in could keep a copy. If the private
+  key ever leaks, every copy someone saved is readable. Generate a new pair
+  with `age-keygen`, set the new public key as `BACKUP_AGE_RECIPIENT`, and treat backups older than the
   rotation as exposed.
 - **Narrower role (optional).** The job only reads. A dedicated role with
   `SELECT` on the public schema and `BYPASSRLS` would replace the
