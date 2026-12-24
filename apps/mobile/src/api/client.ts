@@ -8,6 +8,26 @@
 
 export type Transport = (url: string, init: RequestInit) => Promise<Response>;
 
+/**
+ * Capacitor's Android HTTP writes a multipart file name with
+ * DataOutputStream.writeBytes: the low byte of each character, so "계약서.pdf"
+ * arrives as garbage and the server's hash check refuses the mail. Handing it
+ * the name's UTF-8 bytes, one per character, puts the real name on the wire.
+ * iOS and the browser write UTF-8 themselves.
+ */
+export function androidFileName(name: string): string {
+  return Array.from(new TextEncoder().encode(name), (b) => String.fromCharCode(b)).join("");
+}
+
+export function androidForm(form: FormData): FormData {
+  const out = new FormData();
+  for (const [key, value] of form.entries()) {
+    if (typeof value === "string") out.append(key, value);
+    else out.append(key, value, androidFileName(value.name));
+  }
+  return out;
+}
+
 export type ApiErrorKind = "network" | "timeout" | "http" | "unauthorized" | "parse";
 
 export class ApiError extends Error {
@@ -62,6 +82,8 @@ export interface ApiClientOptions {
   /** Called once per 401 on an authenticated, non-auth endpoint. */
   onUnauthorized?: () => void;
   transport?: Transport;
+  /** Last touch on a multipart body before it leaves (Android: `androidForm`). */
+  prepareForm?: (form: FormData) => FormData;
   timeoutMs?: number;
 }
 
@@ -118,6 +140,7 @@ function errorCodeOf(data: unknown): string | null {
 export function createApiClient(options: ApiClientOptions): ApiClient {
   const transport: Transport = options.transport ?? ((url, init) => fetch(url, init));
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const prepareForm = options.prepareForm ?? ((form: FormData) => form);
 
   async function request<T>(
     method: string,
@@ -152,7 +175,11 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
         method,
         headers,
         body:
-          body === undefined ? undefined : multipart ? (body as FormData) : JSON.stringify(body),
+          body === undefined
+            ? undefined
+            : multipart
+              ? prepareForm(body as FormData)
+              : JSON.stringify(body),
         signal: controller.signal,
       });
     } catch (err) {

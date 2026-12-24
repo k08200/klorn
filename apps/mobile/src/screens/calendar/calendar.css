@@ -82,7 +82,7 @@
 }
 
 .team-pill {
-  height: 36px;
+  min-height: 36px;
   padding: 0 12px;
   border-radius: 18px;
   background: var(--meeting-tile-bg);
@@ -99,6 +99,11 @@
   content: "";
   position: absolute;
   inset: -4px;
+}
+
+/* Large text: the buttons drop below the month instead of over the week. */
+.cal-head__row {
+  flex-wrap: wrap;
 }
 
 /* ── Week strip ─────────────────────────────────────────────────────────── */
@@ -165,8 +170,8 @@
 }
 
 .week__dow {
-  font-size: var(--type-caption);
-  line-height: var(--type-caption-lh);
+  font-size: calc(var(--type-caption) * var(--tab-text-cap, 1));
+  line-height: calc(var(--type-caption-lh) * var(--tab-text-cap, 1));
   font-weight: 600;
   color: var(--ink-dim);
 }
@@ -179,7 +184,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: calc(17 * var(--u));
+  font-size: calc(17 * var(--u) * var(--tab-text-cap, 1));
   font-weight: 600;
   color: var(--ink);
   transition: background-color var(--motion-state) var(--ease);
@@ -275,7 +280,7 @@
 
 .month__dow {
   padding-bottom: 4px;
-  font-size: var(--role-caption);
+  font-size: calc(var(--role-caption) * var(--tab-text-cap, 1));
   font-weight: 600;
   color: var(--ink-soft);
   text-align: center;
@@ -309,7 +314,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: calc(16 * var(--u));
+  font-size: calc(16 * var(--u) * var(--tab-text-cap, 1));
   font-variant-numeric: tabular-nums;
 }
 
@@ -710,13 +715,13 @@
 
 .event-draft__badge {
   align-self: flex-start;
-  height: 20px;
+  min-height: 20px;
   padding: 0 8px;
   border-radius: 10px;
   background: var(--meeting-tile-bg);
   color: var(--meeting-tile-ink);
   font-size: var(--type-caption);
-  line-height: 20px;
+  line-height: calc(20 * var(--u));
   font-weight: 600;
   letter-spacing: var(--tracking-caption);
 }
@@ -850,6 +855,8 @@
 }
 
 .slots {
+  /* A clipped flex item may shrink below its rows; the sheet scrolls instead. */
+  flex: none;
   margin: 0;
   padding: 0;
   border: 1px solid var(--line);
@@ -902,13 +909,13 @@
 
 .slots__best {
   flex: none;
-  height: 20px;
+  min-height: 20px;
   padding: 0 8px;
   border-radius: 10px;
   background: var(--accent-soft);
   color: var(--accent-soft-ink);
   font-size: var(--type-caption);
-  line-height: 20px;
+  line-height: calc(20 * var(--u));
   font-weight: 600;
 }
 
@@ -922,6 +929,11 @@
 .new-event__quick input {
   flex: 1 1 auto;
   min-width: 0;
+}
+
+.new-event__quick .button {
+  flex: none;
+  white-space: nowrap;
 }
 
 .new-event__switch {

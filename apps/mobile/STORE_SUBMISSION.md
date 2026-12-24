@@ -65,7 +65,7 @@ Verified in `apps/mobile/src` on 2026-10-16:
 | Android: `resizeableActivity`, no orientation lock, minimal permissions (INTERNET, POST_NOTIFICATIONS, RECORD_AUDIO for dictation), target SDK 36 | `android/` |
 | CI build + signed release + store upload | `.github/workflows/mobile.yml`, `mobile-release.yml` |
 | No unused native plugin: the calendar plugin and the probe are removed (no EventKit without a usage string) | `package.json`, `capacitor.config.ts`, `ios/App/CapApp-SPM/Package.swift`, `android/capacitor.settings.gradle` |
-| Accurate metadata (2.3): Welcome names Gmail, Google Workspace, Naver (beta), iCloud (beta) only; screenshot fixtures use fictional senders and no Outlook | `WelcomeScreen.tsx`, `src/i18n/locales/`, `src/api/mock/` |
+| Accurate metadata (2.3): Welcome names Gmail, Google Workspace, Naver, iCloud only; screenshot fixtures use fictional senders and no Outlook | `WelcomeScreen.tsx`, `src/i18n/locales/`, `src/api/mock/` |
 | Android: no Auto Backup / device transfer of the cache or session | `android/app/src/main/AndroidManifest.xml`, `res/xml/data_extraction_rules.xml` |
 
 Resolved since the WebView-era list: native push in the app itself, IAP and
