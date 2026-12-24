@@ -3,7 +3,7 @@
 name: Mobile device check
 on:
   push:
-    branches: ["claude/mobile-android-check-1798079350"]
+    branches: ["claude/mobile-android-check-1798080296"]
 permissions:
   contents: read
 concurrency:
