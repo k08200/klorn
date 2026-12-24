@@ -20,8 +20,8 @@ import {
 } from "../lib/home";
 import { useT } from "../lib/i18n";
 import { NavIcon, type NavIconType } from "./nav-icons";
-import SlotBell from "./slot-bell";
 import SidebarAccounts from "./sidebar-accounts";
+import SlotBell from "./slot-bell";
 
 // Live nav counts — server truth, cheap, and shared with the pages' own
 // caches where the keys overlap. Only rendered when > 0 so the rail never
