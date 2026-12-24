@@ -266,6 +266,31 @@
           },
         );
     }
+    if (act === "copy") {
+      var mail = MAIL_PATH.exec(open || "");
+      if (!mail) return report("copy", false, receipt, open);
+      // Which button was used, for the delivery record; losing it costs nothing.
+      api("/api/notifications/desktop/receipts", "POST", {
+        app: "windows",
+        event: "actioned",
+        kind: "notification",
+        id: receipt,
+        action: "copy",
+      }).catch(function () {});
+      return api("/api/notifications/desktop-verification-codes/" + mail[1], "POST", {})
+        .then(function (reply) {
+          return ipc("copy_code", { code: reply.code });
+        })
+        .then(
+          function () {
+            return report("copy", true, receipt, open);
+          },
+          function () {
+            // Gone (404), offline or a busy clipboard: the notice opens the mail.
+            return report("copy", false, receipt, open);
+          },
+        );
+    }
     if (act === "join") {
       return api("/api/calendar/next")
         .then(function (next) {
