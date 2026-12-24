@@ -125,9 +125,22 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // (mail/auto-tidy.ts, routes/mail-tidy.ts, /me user.mailAutoTidy).
       // True for "true" or "cohort".
       MAIL_AUTO_TIDY_ENABLED: cohortCapableFlag(env, "MAIL_AUTO_TIDY_ENABLED"),
+      // A price stated in a reply's body closes a quote request (mail/
+      // gmail-quote-delivery.ts). True for "true" or "cohort".
+      QUOTE_PRICE_EVIDENCE_ENABLED: cohortCapableFlag(env, "QUOTE_PRICE_EVIDENCE_ENABLED"),
+      // The reworked attachment and link evidence for a delivered quote; closed,
+      // only main's quote-named-attachment rule delivers. True for "true" or "cohort".
+      QUOTE_EVIDENCE_V2_ENABLED: cohortCapableFlag(env, "QUOTE_EVIDENCE_V2_ENABLED"),
       // Read per judged mail by config.ts codeMailRingOpenTo
       // (judge/firewall-push.ts). True for "true" or "cohort".
       CODE_MAIL_RING_ENABLED: cohortCapableFlag(env, "CODE_MAIL_RING_ENABLED"),
+      // Read per request by config.ts customerReplyGmailDoneOpenTo
+      // (mail/today-customer-replies.ts): "Mark as done" on a Gmail thread.
+      // True for "true" or "cohort".
+      CUSTOMER_REPLY_GMAIL_DONE_ENABLED: cohortCapableFlag(
+        env,
+        "CUSTOMER_REPLY_GMAIL_DONE_ENABLED",
+      ),
       // Read per request by config.ts slackLive/slackOpenTo (routes/slack-*.ts,
       // /me user.slack). True for "true" or "cohort".
       SLACK_ENABLED: cohortCapableFlag(env, "SLACK_ENABLED"),

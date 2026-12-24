@@ -33,7 +33,8 @@
     "eval:judge": "tsx scripts/poc-accuracy.ts --in=eval/judge-eval-set.json --concurrency=1 --delay=4500",
     "eval:real": "tsx scripts/poc-accuracy.ts --in=eval/real-eval-set.json --concurrency=2 --delay=500",
     "eval:judge:body": "tsx scripts/poc-accuracy.ts --in=eval/judge-body-eval-set.json --compare-body --concurrency=1 --delay=4500",
-    "eval:judge:context": "tsx scripts/poc-accuracy.ts --in=eval/judge-context-eval-set.json --compare-context --concurrency=1 --delay=4500"
+    "eval:judge:context": "tsx scripts/poc-accuracy.ts --in=eval/judge-context-eval-set.json --compare-context --concurrency=1 --delay=4500",
+    "bench:quote-delivery": "tsx scripts/quote-delivery-bench.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.20.0",

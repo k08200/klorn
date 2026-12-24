@@ -95,7 +95,7 @@ function Legal() {
                 void openExternal(isTerms ? TERMS_URL : PRIVACY_URL);
               }}
             >
-              {t(isTerms ? "welcome.terms" : "welcome.privacy")}
+              <span>{t(isTerms ? "welcome.terms" : "welcome.privacy")}</span>
             </a>
           );
         }

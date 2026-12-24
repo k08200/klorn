@@ -34,6 +34,7 @@ import { AGENT_MAX_CONTEXT_ITEMS } from "../config.js";
 import { db, prisma } from "../db.js";
 import { threadsWithAutomaticReply } from "../mail/automatic-replies.js";
 import { isNoReplyAddress } from "../mail/gmail.js";
+import { isUserInQuietHours } from "../notify/notification-prefs.js";
 import { dedupeCalendarEvents } from "../pim/calendar-dedupe.js";
 import { calendarSourceScope } from "../pim/calendar-scope.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
@@ -701,11 +702,16 @@ export async function gatherAgentContext(userId: string): Promise<AgentContext> 
   // across the agent's 5-minute ticks (see NOTE at the top of this list).
   sections.push(`## Current Time\nLocal (${userZone}): ${localStr}\nUTC: ${now.toISOString()}`);
 
+  const quiet = await isUserInQuietHours(userId, now).catch((err) => {
+    logContextBranchFailure("quietHours", err, userId);
+    return false;
+  });
   const before = (at: Date | null, limit: Date) => at !== null && at < limit;
   const in30m = new Date(now.getTime() + 30 * 60_000);
   const inputKeys = [
-    // Once a day the agent looks again even if nothing changed.
-    inputKey("day", localStr.slice(0, 10)),
+    // Once a day the agent looks again even if nothing changed: on the first run
+    // outside quiet hours, so what it could not ring for at night still can.
+    ...(quiet ? [] : [inputKey("awake", localStr.slice(0, 10))]),
     ...visibleTasks.map((t) =>
       inputKey(
         "task",
