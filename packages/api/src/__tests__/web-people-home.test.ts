@@ -10,15 +10,18 @@ import {
   headline,
   letterParagraphs,
   mailbox,
+  mailLanguage,
   markRuns,
   nextWaiting,
   otherNeeds,
   peopleAwaited,
   peopleHomeOn,
   peopleWaiting,
+  recipients,
   replySubject,
   selectedPerson,
   whenWords,
+  withHeld,
 } from "../../../web/src/lib/people-home.js";
 
 const clock = { now: new Date("2026-12-23T03:00:00Z"), timeZone: "Asia/Seoul" }; // 12:00
@@ -73,6 +76,33 @@ describe("people", () => {
       accounts: 1,
     });
   });
+  it("puts a group mail on its first recipient, whole", () => {
+    expect(recipients('"Kim, Ha" <ha@x.com>, b@x.com,')).toEqual([
+      '"Kim, Ha" <ha@x.com>',
+      "b@x.com",
+    ]);
+    const [person] = peopleAwaited([
+      { gmailId: "1", to: "a@x.com, Lee <b@x.com>" } as WaitingOnItemWire,
+    ]);
+    expect(person).toMatchObject({ name: "a@x.com", address: "a@x.com" });
+  });
+  it("keeps the mail being answered when the lists drop or reorder it", () => {
+    const [a] = peopleWaiting([item({ sourceId: "1" }), item({ sourceId: "2" })], [], clock);
+    const [now] = peopleWaiting([item({ sourceId: "3" })], [], clock);
+    const held = { person: a, id: "2" };
+    // Gone from the list: only the mail being answered stays.
+    const alone = withHeld(null, held);
+    expect(alone.side === "me" && alone.mails.map((m) => m.emailId)).toEqual(["2"]);
+    expect(withHeld(a, held)).toBe(a);
+    const merged = withHeld(now, held);
+    expect(merged.side === "me" && merged.mails.map((m) => m.emailId)).toEqual(["3", "2"]);
+  });
+  it("reads the language of a mail", () => {
+    expect(mailLanguage("Re: 견적 요청")).toBe("ko");
+    expect(mailLanguage("报价单")).toBe("zh");
+    expect(mailLanguage("お見積り 依頼")).toBe("en");
+    expect(mailLanguage("Quote")).toBe("en");
+  });
   it("groups the people the user waits for", () => {
     const sent = (gmailId: string, to: string) => ({ gmailId, to }) as WaitingOnItemWire;
     const people = peopleAwaited([sent("1", "A <a@x.com>"), sent("2", "a@x.com"), sent("3", "")]);
@@ -89,6 +119,8 @@ describe("words", () => {
       key: "peopleHome.when.dueToday",
       urgent: true,
     });
+    // "by Friday" is stored as the day's last minute: no time was given.
+    expect(when({ dueAt: "2026-12-23T14:59:59Z" })?.key).toBe("peopleHome.when.dueTodayOnly");
     expect(when({ dueAt: "2026-12-23T16:00:00Z" })?.key).toBe("peopleHome.when.dueTomorrow");
     expect(when({ dueAt: "2026-12-22T09:00:00Z" })?.key).toBe("peopleHome.when.overdue");
     expect(when({ receivedAt: "2026-12-22T14:00:00Z" })?.key).toBe("peopleHome.when.yesterday");

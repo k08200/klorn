@@ -4549,6 +4549,7 @@ const ko: Record<string, string> = {
   "peopleHome.when.noDeadline": "마감 날짜가 안 적혀 있어요",
   "peopleHome.when.overdue": "마감 지남",
   "peopleHome.when.dueToday": "{time} 마감",
+  "peopleHome.when.dueTodayOnly": "오늘 마감",
   "peopleHome.when.dueTomorrow": "내일 마감",
   "peopleHome.when.dueOn": "{date} 마감",
   "peopleHome.when.today": "오늘 {time}",
@@ -4587,6 +4588,7 @@ const ko: Record<string, string> = {
   "peopleHome.sendReply": "답장 보내기",
   "peopleHome.sendMail": "메일 보내기",
   "peopleHome.sending": "보내는 중…",
+  "peopleHome.sendFailed": "{name}님께 보내지 못했어요. 쓴 글은 남아 있어요.",
   "peopleHome.sent": "{name}님께 보냈어요",
   "peopleHome.sentTo": "{name}님께 보낸 메일",
   "peopleHome.waiting.title": "아직 답이 없어요. 한 번 더 물어볼까요?",
@@ -4594,9 +4596,11 @@ const ko: Record<string, string> = {
   "peopleHome.waiting.draft":
     '안녕하세요.\n\n지난번에 보내드린 "{subject}" 메일 관련해 다시 연락드립니다. 시간 되실 때 확인 부탁드립니다.\n\n감사합니다.',
   "peopleHome.waiting.sent": "다시 물어보는 메일을 보냈어요.",
+  "peopleHome.waiting.group": "{count}명에게 보낸 메일이에요. 다시 묻는 메일은 {name}님께만 가요.",
   "peopleHome.waiting.others": "답이 없는 다른 메일",
   "peopleHome.caution.title": "답하기 전에 확인하세요",
-  "peopleHome.caution.firstMail": "이 주소에서 처음 온 메일이에요.",
+  "peopleHome.caution.firstMail": "메일을 보낸 적이 없는 주소예요.",
+  "peopleHome.caution.failed": "보낸 사람을 확인하지 못했어요. 답하기 전에 주소를 봐 주세요.",
   "peopleHome.caution.lookalikeDomain": "주소가 {domain}과 비슷하지만 다른 주소예요.",
   "peopleHome.caution.paymentChange": "돈 보낼 계좌를 바꿔 달라고 해요.",
   "peopleHome.caution.ask": "{name}님께 먼저 확인할까요?",
@@ -4622,7 +4626,8 @@ const ko: Record<string, string> = {
   "peopleHome.quiet.sorting": "메일을 나누고 있어요",
   "peopleHome.quiet.check": "기다리는 분은 없고, 확인할 일이 있어요",
   "peopleHome.quiet.none": "지금 답할 메일이 없어요",
-  "peopleHome.menu.members": "{count}명",
+  "peopleHome.menu.members.one": "{count}명",
+  "peopleHome.menu.members.many": "{count}명",
 };
 
 export default ko;

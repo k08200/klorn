@@ -1,6 +1,6 @@
 "use client";
 
-import type { AnswerChoice, MailCaution } from "@klorn/contract";
+import type { MailCaution } from "@klorn/contract";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { postReminder } from "../../app/email/_v2/post-reminder";
@@ -8,6 +8,7 @@ import {
   REMINDER_KEYS,
   REMINDER_LABEL_KEYS,
   type ReminderKey,
+  reminderDate,
 } from "../../app/email/_v2/reminders";
 import type { EmailAttachment, EmailDetail } from "../../app/email/[id]/types";
 import { useInvalidateNeedsYou } from "../../app/today/use-needs-you";
@@ -19,7 +20,9 @@ import {
   type PersonWaiting,
   replySubject,
   type WaitingMail,
+  type Writing,
   whenWords,
+  writingKey,
 } from "../../lib/people-home";
 import { captureClientError } from "../../lib/sentry";
 import { Icon, Icons } from "../icons";
@@ -29,7 +32,7 @@ import { LaneChip } from "../ui/lane-chip";
 import { AskBar } from "./ask-bar";
 import { Face } from "./face";
 import { LetterBody, LetterHead, LetterRows } from "./letter";
-import { type PeopleState, usePeopleHome } from "./people-context";
+import { type PeopleState, useOpenedFocus, usePeopleHome } from "./people-context";
 import { SendCard } from "./send-card";
 import { useAnswerChoices, useCaution, useMail, useThread } from "./use-mail";
 
@@ -124,8 +127,6 @@ function Change({ change }: { change: { label: string; from: string; to: string 
   );
 }
 
-type Writing = { kind: "choice"; choice: AnswerChoice } | { kind: "own" } | { kind: "verify" };
-
 /** The right side: what the mail asks, the answers, then the reply that goes out. */
 function AnswerSide({
   person,
@@ -144,26 +145,39 @@ function AnswerSide({
   const caution = useCaution(mail.emailId);
   const answers = useAnswerChoices(mail.emailId, true);
   // Unsent words from an earlier visit open where they were left.
-  const [writing, setWriting] = useState<Writing | null>(() =>
-    people.drafts.get(mail.emailId) ? { kind: "own" } : null,
+  const [writing, setWriting] = useState<Writing | null>(
+    () => people.openDrafts.get(mail.emailId) ?? null,
   );
+  const [fromList, setFromList] = useState(false);
+  const sending = people.sending.has(mail.emailId);
   const [trusted, setTrusted] = useState(false);
   const [askLater, setAskLater] = useState(false);
   const [busy, setBusy] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  useOpenedFocus(headingRef);
+
+  // While an answer is open its mail stays open, whatever arrives.
+  const { hold } = people;
+  const isWriting = writing !== null;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the person as they were when writing began
+  useEffect(() => {
+    if (!isWriting) return;
+    hold({ person, id: mail.emailId });
+    return () => hold(null);
+  }, [isWriting, hold, mail.emailId]);
 
   const warning = trusted ? null : (caution.data?.caution ?? null);
   const choices = warning ? [] : (answers.data?.choices ?? []);
   const change = warning ? null : (answers.data?.change ?? null);
   const following = nextWaiting(people.waiting, person.key);
-  const leave = () => people.markAnswered(mail.emailId, person.key);
 
   const remind = async (key: ReminderKey) => {
     setBusy(true);
+    const now = new Date();
     try {
-      await postReminder(mail.emailId, key);
+      await postReminder(mail.emailId, key, now);
       toast(t("peopleHome.later.done", { when: t(REMINDER_LABEL_KEYS[key]) }), "success");
-      leave();
+      people.markAnswered(mail.emailId, person.key, reminderDate(key, now));
       void refresh();
     } catch (err) {
       captureClientError(err, { scope: "peopleHome.later" });
@@ -203,12 +217,23 @@ function AnswerSide({
         accountId: detail.linkedInboxAccountId ?? null,
         inReplyToEmailId: detail.id,
       };
-  const draftKey = contact ? `verify:${mail.emailId}` : mail.emailId;
-  const writingKey = writing?.kind === "choice" ? writing.choice.label : writing?.kind;
+  const openKey = writing ? writingKey(writing) : null;
+  const slot = `${mail.emailId}:${openKey}`;
+  const saved = people.drafts.get(slot);
+  const keepDraft = (text: string) => {
+    people.drafts.set(slot, text);
+    if (writing && text.trim()) people.openDrafts.set(mail.emailId, writing);
+    else people.openDrafts.delete(mail.emailId);
+  };
+  const back = () => {
+    people.openDrafts.delete(mail.emailId);
+    setWriting(null);
+    headingRef.current?.focus();
+  };
   const nextButton = following && (
     <button
       type="button"
-      onClick={() => people.select(following.key)}
+      onClick={() => people.select(following.key, { focus: true })}
       className="ph-next focus-ring"
       aria-label={t("peopleHome.next.label", { name: following.name })}
     >
@@ -222,12 +247,12 @@ function AnswerSide({
     <section aria-labelledby="people-question" className="ph-answer">
       <div className="ph-answer-main">
         {warning && <CautionNote caution={warning} />}
-        <h1 id="people-question" ref={headingRef} className="ph-question">
+        <h1 id="people-question" ref={headingRef} tabIndex={-1} className="ph-question">
           {question}
         </h1>
         {change ? <Change change={change} /> : <p className="ph-why">{note}</p>}
 
-        {writing === null && choices.length > 0 && (
+        {writing === null && !caution.isLoading && choices.length > 0 && (
           <>
             <p className="ph-hint">{t("peopleHome.choices.hint")}</p>
             <ul className="ph-choices">
@@ -235,7 +260,10 @@ function AnswerSide({
                 <li key={choice.label}>
                   <button
                     type="button"
-                    onClick={() => setWriting({ kind: "choice", choice })}
+                    onClick={() => {
+                      setFromList(true);
+                      setWriting({ kind: "choice", choice });
+                    }}
                     className="ph-choice focus-ring"
                   >
                     <span className="min-w-0 flex-1">
@@ -249,7 +277,7 @@ function AnswerSide({
             </ul>
           </>
         )}
-        {writing === null && !warning && answers.isLoading && (
+        {writing === null && !warning && (answers.isLoading || caution.isLoading) && (
           <div role="status" className="ph-wait">
             <span className="sr-only">{t("peopleHome.choices.loading")}</span>
             <span aria-hidden="true" />
@@ -261,16 +289,19 @@ function AnswerSide({
         {writing !== null && (
           <>
             {choices.length > 0 && (
-              <fieldset className="ph-pills">
+              <fieldset className="ph-pills" disabled={sending}>
                 <legend className="sr-only">{t("peopleHome.choices")}</legend>
                 {choices.map((choice) => {
-                  const on = writingKey === choice.label;
+                  const on = openKey === writingKey({ kind: "choice", choice });
                   return (
                     <button
                       key={choice.label}
                       type="button"
                       aria-pressed={on}
-                      onClick={() => setWriting({ kind: "choice", choice })}
+                      onClick={() => {
+                        setFromList(false);
+                        setWriting({ kind: "choice", choice });
+                      }}
                       className="ph-pill focus-ring"
                     >
                       {on && <Icon icon={Icons.check} size={16} />}
@@ -281,29 +312,30 @@ function AnswerSide({
               </fieldset>
             )}
             <SendCard
-              key={writingKey}
+              key={openKey}
+              sendId={mail.emailId}
               mail={outgoing}
-              text={
-                writing.kind === "choice"
-                  ? writing.choice.reply
-                  : (people.drafts.get(draftKey) ?? "")
+              text={saved ?? (writing.kind === "choice" ? writing.choice.reply : "")}
+              onDraft={keepDraft}
+              editing={
+                writing.kind !== "choice" || (saved !== undefined && saved !== writing.choice.reply)
               }
-              onDraft={(text) => people.drafts.set(draftKey, text)}
-              editing={writing.kind !== "choice"}
+              focusOnOpen={fromList}
               sendLabel={t(contact ? "peopleHome.sendMail" : "peopleHome.sendReply")}
               onSent={() => {
                 if (contact) {
-                  setWriting(null);
+                  back();
                   return;
                 }
-                leave();
+                people.markAnswered(mail.emailId, person.key);
                 void refresh();
               }}
               onRestored={() => people.restoreAnswered(mail.emailId, person.key)}
             >
               <button
                 type="button"
-                onClick={() => setWriting(null)}
+                onClick={back}
+                disabled={sending}
                 className="ph-ghost focus-ring"
               >
                 {t("peopleHome.back")}
@@ -313,7 +345,20 @@ function AnswerSide({
           </>
         )}
 
-        {writing === null && (
+        {writing === null && caution.isError && (
+          <div role="alert" className="ph-failed">
+            <p>{t("peopleHome.caution.failed")}</p>
+            <button
+              type="button"
+              onClick={() => void caution.refetch()}
+              className="ph-pill focus-ring"
+            >
+              {t("today.retry")}
+            </button>
+          </div>
+        )}
+        {/* Nothing to answer with until the sender has been checked. */}
+        {writing === null && !caution.isLoading && (
           <div className="ph-actions ph-actions-quiet">
             {warning?.knownContact && (
               <button
@@ -376,8 +421,7 @@ export function MailSheet({ person }: { person: PersonWaiting }) {
   const people = usePeopleHome();
   const panel = useRightPanel();
   const setContext = panel?.setContext;
-  const [openId, setOpenId] = useState<string | null>(null);
-  const mail = person.mails.find((m) => m.emailId === openId) ?? person.mails[0];
+  const mail = person.mails.find((m) => m.emailId === people?.openId) ?? person.mails[0];
   const query = useMail(mail.emailId);
   const detail = query.data;
   const thread = useThread(detail?.threadId);
@@ -449,7 +493,7 @@ export function MailSheet({ person }: { person: PersonWaiting }) {
             who: t(`peopleHome.kind.${other.kind}`),
             text: other.title,
             time: other.receivedAt ? words(other.receivedAt) : "",
-            onOpen: () => setOpenId(other.emailId),
+            onOpen: () => people.openMail(person.key, other.emailId),
           }))}
         />
         <LetterRows

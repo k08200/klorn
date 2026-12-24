@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
-import { useT } from "../../lib/i18n";
-import { type PersonAwaited, replySubject } from "../../lib/people-home";
+import { useEffect, useRef, useState } from "react";
+import { translateIn, useT } from "../../lib/i18n";
+import { mailLanguage, type PersonAwaited, recipients, replySubject } from "../../lib/people-home";
 import { AskBar } from "./ask-bar";
 import { LetterBody, LetterHead, LetterRows } from "./letter";
-import { usePeopleHome } from "./people-context";
+import { useOpenedFocus, usePeopleHome } from "./people-context";
 import { SendCard } from "./send-card";
-import { useSentMail, useThread } from "./use-mail";
+import { useSentMail } from "./use-mail";
 
 /** Someone who has not answered: what the user sent, and a gentle second mail. */
 export function WaitingSheet({ person }: { person: PersonAwaited }) {
@@ -16,9 +16,15 @@ export function WaitingSheet({ person }: { person: PersonAwaited }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const sent = person.sent.find((item) => item.gmailId === openId) ?? person.sent[0];
   const original = useSentMail(sent.gmailId, sent.inbox);
-  // Their last mail in the thread, when there is one: the reminder then joins it.
-  const thread = useThread(sent.threadId);
-  const last = thread.data?.at(-1);
+  const hold = people?.hold;
+  useEffect(() => () => hold?.(null), [hold]);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  useOpenedFocus(headingRef);
+  const to = recipients(sent.to).length;
+  // The reminder is in the language of the mail it follows.
+  const language = mailLanguage(
+    `${sent.subject}\n${original.data?.body ?? original.data?.snippet ?? ""}`,
+  );
   const timeZone = people?.clock.timeZone;
   const day = (value: string) => {
     const at = new Date(value);
@@ -59,7 +65,7 @@ export function WaitingSheet({ person }: { person: PersonAwaited }) {
       </article>
       <section aria-labelledby="people-question" className="ph-answer">
         <div className="ph-answer-main">
-          <h1 id="people-question" className="ph-question">
+          <h1 id="people-question" ref={headingRef} tabIndex={-1} className="ph-question">
             {t("peopleHome.waiting.title")}
           </h1>
           <p className="ph-why">
@@ -68,26 +74,35 @@ export function WaitingSheet({ person }: { person: PersonAwaited }) {
               days: String(sent.daysWaiting),
             })}
           </p>
-          {people?.answered.has(sent.gmailId) ? (
+          {to > 1 && (
+            <p className="ph-hint">
+              {t("peopleHome.waiting.group", { count: String(to), name: person.name })}
+            </p>
+          )}
+          {people?.hidden.has(sent.gmailId) ? (
             <p role="status" className="ph-hint">
               {t("peopleHome.waiting.sent")}
             </p>
           ) : (
-            !thread.isLoading && (
+            !original.isLoading && (
               <SendCard
                 key={sent.gmailId}
+                sendId={sent.gmailId}
                 mail={{
                   to: person.address,
                   toName: person.name,
                   subject: replySubject(sent.subject),
                   accountId: sent.inbox === "primary" ? null : sent.inbox,
-                  ...(last ? { inReplyToEmailId: last.id } : {}),
+                  followUpGmailId: sent.gmailId,
                 }}
                 text={
                   people?.drafts.get(sent.gmailId) ??
-                  t("peopleHome.waiting.draft", { subject: sent.subject })
+                  translateIn(language, "peopleHome.waiting.draft", { subject: sent.subject })
                 }
-                onDraft={(text) => people?.drafts.set(sent.gmailId, text)}
+                onDraft={(text) => {
+                  people?.drafts.set(sent.gmailId, text);
+                  people?.hold({ person, id: sent.gmailId });
+                }}
                 sendLabel={t("peopleHome.sendMail")}
                 onSent={() => people?.markReminded(sent.gmailId)}
                 onRestored={() => people?.restoreAnswered(sent.gmailId, person.key)}

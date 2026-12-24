@@ -58,6 +58,7 @@ import { todayPushCutoff } from "../judge/today-push-window.js";
 import { listAccountHealth } from "../mail/account-health.js";
 import { customerThreadKey, todayCustomerReplies } from "../mail/today-customer-replies.js";
 import { LANG_QUERY_PROPERTY, readerLanguageFor } from "../notify/request-language.js";
+import { mailsWithPendingReminder } from "../pim/mail-reminder.js";
 import { captureDbFailure } from "../report-db-failure.js";
 import { cohortGate } from "./cohort-gate.js";
 import { darkRouteGate } from "./dark-route-gate.js";
@@ -529,6 +530,25 @@ async function settle(
   }
 }
 
+/**
+ * PEOPLE_HOME: mail the user put off with "Remind me later" waits for its
+ * reminder. A failed read hides nothing.
+ */
+async function putOffMails(userId: string): Promise<ReadonlySet<string>> {
+  if (!peopleHomeOpenTo(userId)) return new Set();
+  try {
+    return await mailsWithPendingReminder(userId);
+  } catch (err) {
+    captureDbFailure("[NEEDS-YOU] reminders failed", err, {
+      tags: { scope: "today.needsYou.reminders" },
+      extra: { userId },
+    });
+    return new Set();
+  }
+}
+
+const MAIL_GROUPS: ReadonlySet<string> = new Set(["replyDeadline", "pushMail", "meeting"]);
+
 /** The whole answer for one user. Exported for tests and future readers (bell, Dock). */
 export async function buildNeedsYou(
   userId: string,
@@ -549,7 +569,8 @@ export async function buildNeedsYou(
     incomplete.add("account");
   }
   const labels = labelsOf(accounts, await customLabels);
-  const groups = await Promise.all([
+  const [putOff, ...groups] = await Promise.all([
+    putOffMails(userId),
     settle("replyDeadline", userId, incomplete, () =>
       replyDeadlineCandidates(userId, now, scope, labels),
     ),
@@ -561,7 +582,10 @@ export async function buildNeedsYou(
     ),
     settle("approval", userId, incomplete, () => approvalCandidates(userId, now, scope, labels)),
   ]);
-  const items = rankNeedsYou([...groups.flat(), ...accountCandidates(accounts, scope, labels)]);
+  const candidates = groups
+    .flat()
+    .filter(({ item }) => !(MAIL_GROUPS.has(item.kind) && putOff.has(item.sourceId)));
+  const items = rankNeedsYou([...candidates, ...accountCandidates(accounts, scope, labels)]);
   const order: NeedsYouKind[] = ["replyDeadline", "pushMail", "meeting", "approval", "account"];
   return {
     items,

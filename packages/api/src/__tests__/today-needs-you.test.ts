@@ -93,6 +93,7 @@ interface EmailRow {
   repliedAt?: Date | null;
 }
 const emails: EmailRow[] = [];
+const reminders: Array<{ description: string }> = [];
 interface PendingRow {
   id: string;
   userId: string;
@@ -170,6 +171,11 @@ vi.mock("../db.js", () => {
               where.sourceId.in.includes(row.sourceId) &&
               row.snoozedUntil > where.snoozedUntil.gt,
           ),
+      ),
+    },
+    reminder: {
+      findMany: vi.fn(async ({ where }: { where: { userId: string; status: string } }) =>
+        where.userId === "user-1" && where.status === "PENDING" ? reminders : [],
       ),
     },
     automationConfig: { findUnique: vi.fn(async () => null) },
@@ -556,7 +562,13 @@ describe("GET /api/today/needs-you — the list", () => {
       expect(after.has("pushMail:push-answered")).toBe(false);
       expect(after.has("pushMail:push-reply")).toBe(true);
       expect(after.get("replyDeadline:quote-due")?.tier).toBe("PUSH");
+      // "Remind me later": gone until the reminder fires.
+      reminders.push({ description: "From: Someone\nOpen: /email/push-reply" });
+      expect((await read()).has("pushMail:push-reply")).toBe(false);
+      delete process.env.PEOPLE_HOME;
+      expect((await read()).has("pushMail:push-reply")).toBe(true);
     } finally {
+      reminders.length = 0;
       delete process.env.PEOPLE_HOME;
     }
   });

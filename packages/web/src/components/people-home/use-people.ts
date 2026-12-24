@@ -42,8 +42,8 @@ function useWaitingOn(enabled: boolean) {
   });
 }
 
-/** `answered`: mails just answered here, hidden until the server's list says so. */
-export function usePeople(clock: Clock, answered: ReadonlySet<string>) {
+/** `hidden`: mails answered or put off here, before the server's list says so. */
+export function usePeople(clock: Clock, hidden: ReadonlySet<string>) {
   const { locale } = useT();
   const { user, hasMailSource } = useAuth();
   const enabled = user !== null && hasMailSource !== false;
@@ -51,11 +51,12 @@ export function usePeople(clock: Clock, answered: ReadonlySet<string>) {
   const dueSoon = useDueSoon(enabled && user?.dueDigest === true);
   const waitingOn = useWaitingOn(enabled);
 
+  const dueLoading = dueSoon.isLoading;
   const { data, loading, failed, retry } = needsYou;
   const people = useMemo(() => {
-    const items = (data?.items ?? []).filter((item) => !answered.has(item.sourceId));
+    const items = (data?.items ?? []).filter((item) => !hidden.has(item.sourceId));
     const due = (dueSoon.data?.items ?? []).filter(
-      (item) => item.emailId === null || !answered.has(item.emailId),
+      (item) => item.emailId === null || !hidden.has(item.emailId),
     );
     const waiting = peopleWaiting(items, due, clock);
     return {
@@ -64,10 +65,12 @@ export function usePeople(clock: Clock, answered: ReadonlySet<string>) {
       deadlines: looseDeadlines(due, waiting),
       others: otherNeeds(items),
       loading,
+      /** The order will not change by itself any more: every ranked source is here. */
+      settled: !loading && !dueLoading,
       failed,
       incomplete: (data?.incomplete.length ?? 0) > 0,
     };
-  }, [data, loading, failed, dueSoon.data, waitingOn.data, answered, clock]);
+  }, [data, loading, failed, dueSoon.data, waitingOn.data, hidden, clock, dueLoading]);
   return { ...people, retry };
 }
 

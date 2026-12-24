@@ -783,6 +783,11 @@
     flex: 1 1 auto;
     padding-bottom: 24px;
   }
+  /* Focused by code only, to be read out: neither is a control. */
+  .ph-question:focus,
+  .ph-send:focus {
+    outline: none;
+  }
   .ph-question {
     font-size: 36px;
     line-height: 44px;

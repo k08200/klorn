@@ -104,7 +104,9 @@ export function AccountMenu() {
               <span className="min-w-0 flex-1 truncate">{org.view.org.name}</span>
               {org.members && (
                 <span className="text-ink-3">
-                  {t("peopleHome.menu.members", { count: String(org.members.length) })}
+                  {t(`peopleHome.menu.members.${org.members.length === 1 ? "one" : "many"}`, {
+                    count: String(org.members.length),
+                  })}
                 </span>
               )}
             </Link>

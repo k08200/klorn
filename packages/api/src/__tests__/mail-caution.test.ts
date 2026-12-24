@@ -5,11 +5,11 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const emailFindFirst = vi.hoisted(() => vi.fn());
+const emailFindMany = vi.hoisted(() => vi.fn());
 const sentFindMany = vi.hoisted(() => vi.fn());
 vi.mock("../db.js", () => {
   const prisma = {
-    emailMessage: { findFirst: emailFindFirst },
+    emailMessage: { findMany: emailFindMany },
     sentMessage: { findMany: sentFindMany },
   };
   return { prisma, db: prisma };
@@ -102,27 +102,47 @@ describe("mailCautionFor", () => {
     receivedAt: new Date("2026-12-20T00:00:00Z"),
   };
   beforeEach(() => {
-    emailFindFirst.mockReset().mockResolvedValue(null);
+    emailFindMany.mockReset().mockResolvedValue([]);
     sentFindMany.mockReset().mockResolvedValue([]);
   });
   it("reads only this user's earlier mail and sent mail", async () => {
     const caution = await mailCautionFor("user-1", email);
     expect(caution?.reasons.map((r) => r.kind)).toEqual(["firstMail", "paymentChange"]);
-    expect(emailFindFirst.mock.calls[0][0].where).toMatchObject({
+    expect(emailFindMany.mock.calls[0][0].where).toMatchObject({
       userId: "user-1",
       id: { not: "e1" },
-      receivedAt: { lt: email.receivedAt },
+      receivedAt: { lt: new Date("2026-12-06T00:00:00Z") },
     });
-    expect(sentFindMany.mock.calls[0][0]).toMatchObject({
-      where: { userId: "user-1" },
-      take: CAUTION_SENT_SCAN,
-    });
+    for (const [query] of sentFindMany.mock.calls) {
+      // Never an auto reply or an unsubscribe: the user did not write those.
+      expect(query.where).toMatchObject({
+        userId: "user-1",
+        OR: [{ origin: null }, { origin: "user" }, { origin: "approved" }],
+      });
+    }
+    expect(sentFindMany.mock.calls[1][0].take).toBe(CAUTION_SENT_SCAN);
   });
   it("is quiet once the user has written to or heard from the address", async () => {
     sentFindMany.mockResolvedValue([{ to: "pay@new.example" }]);
     expect(await mailCautionFor("user-1", email)).toBeNull();
     sentFindMany.mockResolvedValue([]);
-    emailFindFirst.mockResolvedValue({ id: "e0" });
+    emailFindMany.mockResolvedValue([{ from: "Pay <pay@new.example>" }]);
     expect(await mailCautionFor("user-1", email)).toBeNull();
+  });
+  it("is not fooled by a real address that only contains the sender's", async () => {
+    // pay@new.example is the start of both.
+    sentFindMany.mockResolvedValue([{ to: "Pay <pay@new.example.com>, b@else.com" }]);
+    emailFindMany.mockResolvedValue([{ from: "pay@new.example.com" }]);
+    expect(await mailCautionFor("user-1", email)).not.toBeNull();
+  });
+  it("compares every address of a group mail", async () => {
+    sentFindMany.mockResolvedValue([{ to: "A <a@else.com>, Jihoon <jihoon@hanbit.co.kr>" }]);
+    const caution = await mailCautionFor("user-1", {
+      ...email,
+      from: "jihoon@hanblt.co.kr",
+      subject: "Hi",
+      body: "Hello",
+    });
+    expect(caution?.knownContact).toEqual({ name: "Jihoon", address: "jihoon@hanbit.co.kr" });
   });
 });

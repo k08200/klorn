@@ -4556,6 +4556,7 @@ const en: Record<string, string> = {
   "peopleHome.when.noDeadline": "No deadline given",
   "peopleHome.when.overdue": "Overdue",
   "peopleHome.when.dueToday": "Due {time}",
+  "peopleHome.when.dueTodayOnly": "Due today",
   "peopleHome.when.dueTomorrow": "Due tomorrow",
   "peopleHome.when.dueOn": "Due {date}",
   "peopleHome.when.today": "Today {time}",
@@ -4594,6 +4595,7 @@ const en: Record<string, string> = {
   "peopleHome.sendReply": "Send reply",
   "peopleHome.sendMail": "Send email",
   "peopleHome.sending": "Sending…",
+  "peopleHome.sendFailed": "Couldn't send to {name}. Your message is saved.",
   "peopleHome.sent": "Sent to {name}",
   "peopleHome.sentTo": "Sent to {name}",
   "peopleHome.waiting.title": "No reply yet. Send a reminder?",
@@ -4601,9 +4603,13 @@ const en: Record<string, string> = {
   "peopleHome.waiting.draft":
     'Hello,\n\nI\'m following up on my email about "{subject}". Could you take a look when you have a moment?\n\nThank you.',
   "peopleHome.waiting.sent": "Your reminder is on its way.",
+  "peopleHome.waiting.group":
+    "This email went to {count} people. The reminder goes only to {name}.",
   "peopleHome.waiting.others": "Other emails without a reply",
   "peopleHome.caution.title": "Check before you reply",
-  "peopleHome.caution.firstMail": "This is the first email from this address.",
+  "peopleHome.caution.firstMail": "You haven't emailed this address before.",
+  "peopleHome.caution.failed":
+    "We couldn't check this sender. Look at the address before you reply.",
   "peopleHome.caution.lookalikeDomain":
     "The address looks like {domain}, but it is a different one.",
   "peopleHome.caution.paymentChange": "It asks you to use a different bank account.",
@@ -4630,7 +4636,8 @@ const en: Record<string, string> = {
   "peopleHome.quiet.sorting": "Sorting your mail",
   "peopleHome.quiet.check": "Nobody is waiting, but a few things need a check",
   "peopleHome.quiet.none": "No email needs a reply now",
-  "peopleHome.menu.members": "{count} members",
+  "peopleHome.menu.members.one": "{count} member",
+  "peopleHome.menu.members.many": "{count} members",
 };
 
 export default en;

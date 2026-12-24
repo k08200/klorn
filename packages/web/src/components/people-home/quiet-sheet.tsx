@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRef } from "react";
 import { MAIL_HREF, preselectMailLane } from "../../app/today/mail-link";
 import { eventPhase, orderEvents } from "../../app/today/model";
 import { FULL_BRIEF_HREF } from "../../app/today/needs-you-model";
@@ -11,7 +12,7 @@ import { safeMeetingHref } from "../../lib/meeting-link";
 import { ACCOUNTS_SETTINGS_HREF } from "../../lib/shell-v3";
 import { AskBar } from "./ask-bar";
 import { LetterRows } from "./letter";
-import type { PeopleState } from "./people-context";
+import { type PeopleState, useOpenedFocus } from "./people-context";
 
 const QUEUE_ROWS = 5;
 
@@ -19,6 +20,8 @@ const QUEUE_ROWS = 5;
 export function QuietSheet({ people }: { people: PeopleState }) {
   const { t, locale } = useT();
   const { initSync } = useAuth();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  useOpenedFocus(headingRef);
   const { clock, loading, failed, incomplete, others } = people;
   const calendar = useTodayEvents(clock.now, clock.timeZone, true);
   const queue = useLaneMail("QUEUE", true);
@@ -90,7 +93,7 @@ export function QuietSheet({ people }: { people: PeopleState }) {
       </section>
       <section aria-labelledby="people-question" className="ph-answer">
         <div className="ph-answer-main">
-          <h1 id="people-question" className="ph-question">
+          <h1 id="people-question" ref={headingRef} tabIndex={-1} className="ph-question">
             {t(title)}
           </h1>
           {unsure && !loading && (

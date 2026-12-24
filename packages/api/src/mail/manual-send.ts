@@ -44,6 +44,13 @@ export interface AnsweredEmail {
   linkedInboxAccountId: string | null;
 }
 
+/** The caller's own sent mail a second mail follows up (PEOPLE_HOME reminder). */
+export interface FollowedMessage {
+  gmailId: string;
+  threadId: string | null;
+  linkedInboxAccountId: string | null;
+}
+
 export interface NewMessageInput {
   userId: string;
   to: string;
@@ -59,6 +66,8 @@ export interface NewMessageInput {
   linkedId: string | null;
   /** The answered mail (POST /send with inReplyToEmailId), or null. */
   original: AnsweredEmail | null;
+  /** The user's own mail this one follows up; only when `original` is null. */
+  followUp?: FollowedMessage | null;
 }
 
 export type ManualSendOutcome =
@@ -98,10 +107,19 @@ export async function sendNewMessage(input: NewMessageInput): Promise<ManualSend
   // and headers belong to that account. With no account named that is always
   // so; an account the caller named is never switched here. Recipient, subject
   // and body are the confirmed bytes either way.
+  // A follow-up joins the thread by its headers and thread id only: a provider's
+  // native reply (Outlook) would answer the sender, who is the user.
+  const followUp = original ? null : (input.followUp ?? null);
   const threading: ReplyThreading | null =
     original && (original.linkedInboxAccountId ?? null) === linkedId
       ? await resolveReplyThreading(actions, uid, original)
-      : null;
+      : followUp && followUp.linkedInboxAccountId === linkedId
+        ? await resolveReplyThreading(
+            { getReplyHeaders: actions.getReplyHeaders.bind(actions) },
+            uid,
+            followUp,
+          )
+        : null;
 
   // Deterministic floor (MANUAL_SEND_RECEIPTS_ENABLED): the receipt of the
   // bytes the user confirmed is written before anything leaves. No receipt,
@@ -306,6 +324,24 @@ export async function sendComposedMessage(input: ComposedMessageInput): Promise<
     kind: "sent",
     response: receipt ? { ...response, receipt: sendReceiptWire(receipt) } : response,
   };
+}
+
+/** The user's own sent mail by its provider id, or null when it is not theirs. */
+export async function loadFollowedMessage(
+  userId: string,
+  gmailId: string,
+): Promise<FollowedMessage | null> {
+  const row = await prisma.sentMessage.findFirst({
+    where: { userId, gmailId },
+    select: { gmailId: true, threadId: true, inbox: true },
+  });
+  return row
+    ? {
+        gmailId: row.gmailId,
+        threadId: row.threadId,
+        linkedInboxAccountId: row.inbox === "primary" ? null : row.inbox,
+      }
+    : null;
 }
 
 /** The answered mail again, at send time (a held send re-reads it; it may be gone). */

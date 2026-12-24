@@ -7,15 +7,26 @@
  * It speaks up only for an address the user has no history with, and only when
  * that mail also says a bank account changed or comes from a domain that
  * resembles one the user writes to. A first mail alone is ordinary.
+ *
+ * History is the exact address: the user wrote to it, or has had its mail for
+ * a while. A scam address may be the start of a real one (kim@acme.co for
+ * kim@acme.com), and a friendly first mail costs a scammer nothing.
  */
 
 import type { MailCaution, MailCautionReason } from "@klorn/contract";
 import { prisma } from "../db.js";
 import { escapeLikePattern } from "../db-like.js";
-import { displayNameOf, extractEmailAddress } from "./email-address.js";
+import { displayNameOf, extractEmailAddress, splitAddressList } from "./email-address.js";
 
 /** Sent mail read to learn which domains the user writes to. */
 export const CAUTION_SENT_SCAN = 500;
+/** Earlier mail counts as history only this long before the mail being read. */
+export const CAUTION_HISTORY_DAYS = 14;
+/** Rows read per substring match before the exact comparison. */
+const MATCH_SCAN = 50;
+const DAY_MS = 86_400_000;
+/** Mail Klorn sent on its own (auto replies, unsubscribes) is not the user knowing someone. */
+const USER_SENT = [{ origin: null }, { origin: "user" }, { origin: "approved" }];
 /** Body characters searched for a changed bank account. */
 const BODY_SCAN_CHARS = 8_000;
 /** Shorter names ("abc.com") resemble too many others. */
@@ -139,28 +150,40 @@ export async function mailCautionFor(
 ): Promise<MailCaution | null> {
   const sender = extractEmailAddress(email.from).toLowerCase();
   if (!sender.includes("@")) return null;
-  const [earlier, sent] = await Promise.all([
-    prisma.emailMessage.findFirst({
+  const like = { contains: escapeLikePattern(sender), mode: "insensitive" as const };
+  const [earlier, writtenTo, sent] = await Promise.all([
+    prisma.emailMessage.findMany({
       where: {
         userId,
         id: { not: email.id },
-        from: { contains: escapeLikePattern(sender), mode: "insensitive" },
-        receivedAt: { lt: email.receivedAt },
+        from: like,
+        receivedAt: { lt: new Date(email.receivedAt.getTime() - CAUTION_HISTORY_DAYS * DAY_MS) },
       },
-      select: { id: true },
+      orderBy: { receivedAt: "asc" },
+      take: MATCH_SCAN,
+      select: { from: true },
     }),
     prisma.sentMessage.findMany({
-      where: { userId },
+      where: { userId, to: like, OR: USER_SENT },
+      orderBy: { sentAt: "desc" },
+      take: MATCH_SCAN,
+      select: { to: true },
+    }),
+    prisma.sentMessage.findMany({
+      where: { userId, OR: USER_SENT },
       orderBy: { sentAt: "desc" },
       take: CAUTION_SENT_SCAN,
       select: { to: true },
     }),
   ]);
-  const wroteTo = sent.map(({ to }) => to);
+  const isSender = (value: string) => extractEmailAddress(value) === sender;
+  const wroteTo = sent.flatMap(({ to }) => splitAddressList(to));
   return cautionFor({
     sender,
     text: `${email.subject}\n${email.body ?? ""}`,
-    hasHistory: earlier !== null || wroteTo.some((to) => to.toLowerCase().includes(sender)),
+    hasHistory:
+      earlier.some(({ from }) => isSender(from)) ||
+      writtenTo.some(({ to }) => splitAddressList(to).some(isSender)),
     wroteTo,
   });
 }

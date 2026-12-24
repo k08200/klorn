@@ -10,7 +10,13 @@
  * own tile and stay part of the one number.
  */
 
-import type { DueSoonItem, LiveTier, NeedsYouItem, WaitingOnItemWire } from "@klorn/contract";
+import type {
+  AnswerChoice,
+  DueSoonItem,
+  LiveTier,
+  NeedsYouItem,
+  WaitingOnItemWire,
+} from "@klorn/contract";
 import { dayKeyIn } from "../components/calendar/zoned-time";
 import { type ShellV3User, shellV3On } from "./shell-v3";
 
@@ -78,6 +84,26 @@ export function mailbox(value: string): { name: string; address: string } {
   return { name: name || address, address };
 }
 
+/** The entries of a To header, split on commas outside quotes and angle brackets. */
+export function recipients(value: string): string[] {
+  const parts: string[] = [];
+  let quoted = false;
+  let angle = false;
+  let start = 0;
+  for (let i = 0; i < value.length; i += 1) {
+    const ch = value[i];
+    if (ch === '"') quoted = !quoted;
+    else if (!quoted && ch === "<") angle = true;
+    else if (!quoted && ch === ">") angle = false;
+    else if (ch === "," && !quoted && !angle) {
+      parts.push(value.slice(start, i));
+      start = i + 1;
+    }
+  }
+  parts.push(value.slice(start));
+  return parts.map((part) => part.trim()).filter(Boolean);
+}
+
 const MAIL_KINDS: ReadonlySet<string> = new Set(["replyDeadline", "pushMail", "meeting"]);
 
 function isMailItem(
@@ -135,7 +161,8 @@ export function peopleWaiting(
 export function peopleAwaited(items: readonly WaitingOnItemWire[]): PersonAwaited[] {
   const people = new Map<string, PersonAwaited>();
   for (const item of items) {
-    const { name, address } = mailbox(item.to);
+    // A group mail sits on its first recipient; the sheet says how many there were.
+    const { name, address } = mailbox(recipients(item.to)[0] ?? "");
     if (!address) continue;
     const person = people.get(address);
     if (person) person.sent.push(item);
@@ -170,6 +197,46 @@ export function selectedPerson(
   key: string | null,
 ): HomePerson | null {
   return people.find((person) => person.key === key) ?? people[0] ?? null;
+}
+
+/** What the user is writing an answer to; it stays open whatever the lists do. */
+export interface HeldMail {
+  person: HomePerson;
+  /** `emailId`, or `gmailId` for a mail the user sent. */
+  id: string;
+}
+
+/** The person as the lists have them now, with the held mail put back if it left. */
+export function withHeld(live: HomePerson | null, held: HeldMail): HomePerson {
+  const { person, id } = held;
+  if (person.side === "me") {
+    const now = live?.side === "me" ? live : null;
+    const mail = person.mails.find((m) => m.emailId === id);
+    if (!mail || now?.mails.some((m) => m.emailId === id)) return now ?? person;
+    return { ...(now ?? person), mails: [...(now?.mails ?? []), mail] };
+  }
+  const now = live?.side === "them" ? live : null;
+  const sent = person.sent.find((m) => m.gmailId === id);
+  if (!sent || now?.sent.some((m) => m.gmailId === id)) return now ?? person;
+  return { ...(now ?? person), sent: [...(now?.sent ?? []), sent] };
+}
+
+/** The answer being written: a ready-made one, the user's own, or a check with a known contact. */
+export type Writing =
+  | { kind: "choice"; choice: AnswerChoice }
+  | { kind: "own" }
+  | { kind: "verify" };
+
+/** One slot of words per answer, so trying another answer never overwrites one. */
+export function writingKey(writing: Writing): string {
+  return writing.kind === "choice" ? `choice:${writing.choice.label}` : writing.kind;
+}
+
+/** The language a mail is written in, for words Klorn adds to it. */
+export function mailLanguage(text: string): "ko" | "zh" | "en" {
+  if (/[가-힣]/.test(text)) return "ko";
+  // Kana means Japanese, which Klorn has no words in.
+  return /\p{Script=Han}/u.test(text) && !/[ぁ-ヿ]/.test(text) ? "zh" : "en";
 }
 
 /** Who comes after `key` among those waiting for the user; null when nobody is left. */
@@ -222,6 +289,11 @@ const timeOf = (at: Date, locale: string, { timeZone }: Clock) => {
     : format(at, locale, timeZone, { hour: "numeric", minute: "2-digit" });
 };
 
+/** A deadline given as a day only is stored as its last minute. */
+const isEndOfDay = (at: Date, timeZone: string) =>
+  new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit" }).format(at) ===
+  "23:59";
+
 /** The line under a face: the deadline when there is one, else when it came. */
 export function whenWords(
   mail: Pick<WaitingMail, "dueAt" | "overdue" | "receivedAt">,
@@ -233,6 +305,9 @@ export function whenWords(
   if (due && !Number.isNaN(due.getTime())) {
     const days = daysFromToday(due, clock);
     if (days < 0) return { key: "peopleHome.when.overdue", urgent: true };
+    if (days === 0 && isEndOfDay(due, clock.timeZone)) {
+      return { key: "peopleHome.when.dueTodayOnly", urgent: true };
+    }
     if (days === 0) {
       return {
         key: "peopleHome.when.dueToday",

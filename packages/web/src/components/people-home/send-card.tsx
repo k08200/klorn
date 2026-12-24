@@ -15,6 +15,7 @@ import { isHeldSend } from "../mail/mail-v3-model";
 import { ProFeatureNotice } from "../pro-feature-notice";
 import { useToast } from "../toast";
 import { ProviderMark } from "../ui/provider-mark";
+import { usePeopleHome } from "./people-context";
 
 export interface OutgoingMail {
   to: string;
@@ -24,6 +25,8 @@ export interface OutgoingMail {
   accountId: string | null;
   /** The mail it answers; absent for a new mail. */
   inReplyToEmailId?: string;
+  /** The user's own sent mail it follows up, by provider id. */
+  followUpGmailId?: string;
 }
 
 /**
@@ -33,20 +36,26 @@ export interface OutgoingMail {
  * where undo send is on).
  */
 export function SendCard({
+  sendId,
   mail,
   text,
   sendLabel,
   editing: startEditing = false,
+  focusOnOpen = false,
   onDraft,
   onSent,
   onRestored,
   children,
 }: {
+  /** The mail this send belongs to: it can have one send on its way at a time. */
+  sendId: string;
   mail: OutgoingMail;
   text: string;
   sendLabel: string;
   /** Open with the text box, for a mail the user writes. */
   editing?: boolean;
+  /** The control that opened the card is gone: move focus here. */
+  focusOnOpen?: boolean;
   /** The words changed or are about to leave: keep them until the mail is gone. */
   onDraft: (text: string) => void;
   onSent: () => void;
@@ -59,13 +68,27 @@ export function SendCard({
   const { accounts } = useConnectedAccounts();
   const [body, setBody] = useState(text);
   const [editing, setEditing] = useState(startEditing);
-  const [sending, setSending] = useState(false);
+  const people = usePeopleHome();
+  const sending = people?.sending.has(sendId) === true;
   const [error, setError] = useState<string | null>(null);
   const [needsPlan, setNeedsPlan] = useState(false);
   const boxRef = useRef<HTMLTextAreaElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const mounted = useRef(false);
   const boxId = useId();
   const account = accounts.find((a) => a.linkedId === mail.accountId);
   const ready = body.trim().length > 0 && !sending;
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, when the card opens
+  useEffect(() => {
+    if (focusOnOpen && !startEditing) cardRef.current?.focus();
+  }, []);
 
   // The box grows with its words, so the whole mail is on screen before Send.
   // biome-ignore lint/correctness/useExhaustiveDependencies: body is what changes the height
@@ -77,9 +100,8 @@ export function SendCard({
   }, [body, editing]);
 
   const send = async () => {
-    if (!ready) return;
+    if (!ready || !people?.beginSend(sendId)) return;
     onDraft(body);
-    setSending(true);
     setError(null);
     setNeedsPlan(false);
     const request: SendEmailRequest = {
@@ -88,6 +110,7 @@ export function SendCard({
       body: body.trim(),
       linkedInboxAccountId: mail.accountId ?? "primary",
       ...(mail.inReplyToEmailId ? { inReplyToEmailId: mail.inReplyToEmailId } : {}),
+      ...(mail.followUpGmailId ? { followUpGmailId: mail.followUpGmailId } : {}),
     };
     try {
       const result = await apiFetch<unknown>(SEND_PATH, {
@@ -101,18 +124,23 @@ export function SendCard({
       }
       onSent();
     } catch (err) {
-      if (isEntitlementRefusal(err)) {
+      const refused = isEntitlementRefusal(err);
+      if (!refused) captureClientError(err, { scope: "peopleHome.send" });
+      if (!mounted.current) {
+        // The user has moved on: say it where they are now.
+        toast(t("peopleHome.sendFailed", { name: mail.toName }), "error");
+      } else if (refused) {
         setNeedsPlan(true);
       } else {
-        captureClientError(err, { scope: "peopleHome.send" });
         setError(serverErrorMessage(err, t("emailDetail.error.sendReply")));
       }
-      setSending(false);
+    } finally {
+      people.endSend(sendId);
     }
   };
 
   return (
-    <div className="ph-send" data-testid="people-send-card">
+    <div ref={cardRef} tabIndex={-1} className="ph-send" data-testid="people-send-card">
       <div className="ph-send-to">
         <span className="min-w-0 truncate">
           {t("peopleHome.to")} <b title={mail.to}>{mail.toName}</b>
@@ -141,6 +169,7 @@ export function SendCard({
             }}
             placeholder={t("peopleHome.body.placeholder")}
             rows={3}
+            readOnly={sending}
             // biome-ignore lint/a11y/noAutofocus: the user just asked to write
             autoFocus
             className="ph-send-box"
@@ -166,7 +195,7 @@ export function SendCard({
           {sending ? t("peopleHome.sending") : sendLabel}
           <Icon icon={Icons.send} size={16} />
         </button>
-        {!editing && (
+        {!editing && !sending && (
           <button type="button" onClick={() => setEditing(true)} className="ph-ghost focus-ring">
             {t("peopleHome.edit")}
           </button>

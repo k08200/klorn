@@ -37,8 +37,25 @@ const mail = (id: string, from: string, title: string) => ({
   overdue: false,
 });
 
+/** What the mocked server does next; tests change it while the page runs. */
+interface Server {
+  items: ReturnType<typeof mail>[];
+  sent: unknown[];
+  /** Resolves when the send may answer, with its status. */
+  sendAnswer: Promise<number>;
+  cautionStatus: number;
+}
+
 async function open(page: Page, user: Record<string, unknown> = { ...USER, peopleHome: true }) {
-  const sent: unknown[] = [];
+  const server: Server = {
+    items: [
+      mail("e1", "Dana Park <dana@example.com>", "Contract"),
+      mail("e2", "Sam Ellis <sam@example.com>", "Lunch"),
+    ],
+    sent: [],
+    sendAnswer: Promise.resolve(200),
+    cautionStatus: 200,
+  };
   await page.addInitScript(() => {
     localStorage.setItem("klorn-token", "test-token");
     localStorage.setItem("klorn-profile", JSON.stringify({ language: "en" }));
@@ -49,17 +66,17 @@ async function open(page: Page, user: Record<string, unknown> = { ...USER, peopl
     const id = /^\/api\/email\/(e\d)(?:\/|$)/.exec(url.pathname)?.[1];
     if (url.pathname === "/api/auth/me") return json({ user });
     if (url.pathname === "/api/today/needs-you") {
-      const items = [
-        mail("e1", "Dana Park <dana@example.com>", "Contract"),
-        mail("e2", "Sam Ellis <sam@example.com>", "Lunch"),
-      ];
-      return json({ items, needsYouCount: 2, incomplete: [], generatedAt: "" });
+      const { items } = server;
+      return json({ items, needsYouCount: items.length, incomplete: [], generatedAt: "" });
     }
     if (url.pathname === "/api/email/send") {
-      sent.push(route.request().postDataJSON());
-      return json({ success: true, messageId: "m-1" });
+      server.sent.push(route.request().postDataJSON());
+      const status = await server.sendAnswer;
+      return json(status === 200 ? { success: true, messageId: "m-1" } : { error: "no" }, status);
     }
-    if (id && url.pathname.endsWith("/caution")) return json({ emailId: id, caution: null });
+    if (id && url.pathname.endsWith("/caution")) {
+      return json({ emailId: id, caution: null }, server.cautionStatus);
+    }
     if (id && url.pathname.endsWith("/answer-choices")) {
       return json({
         emailId: id,
@@ -94,13 +111,13 @@ async function open(page: Page, user: Record<string, unknown> = { ...USER, peopl
     return json({ error: "not mocked" }, 404);
   });
   await page.goto("/today");
-  return sent;
+  return server;
 }
 
 test("picking an answer sends nothing; Send sends what is on screen and opens the next person", async ({
   page,
 }) => {
-  const sent = await open(page);
+  const { sent } = await open(page);
   await expect(page.getByTestId("people-face")).toHaveCount(2);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Move payment to 45 days?");
   await expect(page.locator("mark")).toHaveText("45 days");
@@ -129,6 +146,49 @@ test("picking an answer sends nothing; Send sends what is on screen and opens th
       inReplyToEmailId: "e1",
     },
   ]);
+});
+
+test("one click, one send: nothing can send again while it is on its way", async ({ page }) => {
+  const server = await open(page);
+  let answer = (_status: number) => {};
+  server.sendAnswer = new Promise((resolve) => {
+    answer = resolve;
+  });
+  await page.getByRole("button", { name: "Yes Yes, that works." }).click();
+  await page.getByRole("button", { name: "Send reply" }).click();
+  await expect(page.getByRole("button", { name: "No", exact: true })).toBeDisabled();
+  // Away and back: the same mail is still on its way.
+  await page.getByTestId("people-face").nth(1).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lunch on Friday?");
+  await page.getByTestId("people-face").first().click();
+  await expect(page.getByRole("button", { name: /Sending/ })).toBeDisabled();
+  await page.getByTestId("people-face").nth(1).click();
+
+  // It fails after the user moved on: they hear of it, stay put, and keep the words.
+  answer(502);
+  await expect(page.getByText("Couldn't send to Dana Park.", { exact: false })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lunch on Friday?");
+  await page.getByTestId("people-face").first().click();
+  await expect(page.getByTestId("people-send-card")).toContainText("Yes, that works.");
+  expect(server.sent).toHaveLength(1);
+});
+
+test("new mail never takes the place of the mail on screen", async ({ page }) => {
+  await page.clock.install();
+  const server = await open(page);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Move payment to 45 days?");
+  await page.getByRole("button", { name: "No I would rather" }).click();
+  await page.getByRole("button", { name: "Edit" }).click();
+  await page.getByLabel("Your message").fill("30 days");
+  // Someone else is first now, and the open mail has left the list.
+  server.items = [
+    mail("e3", "Lee Han <lee@example.com>", "Urgent"),
+    mail("e2", "Sam Ellis <sam@example.com>", "Lunch"),
+  ];
+  await page.clock.runFor(130_000);
+  await expect(page.getByTestId("people-face").first()).toContainText("Lee Han");
+  await expect(page.getByLabel("Your message")).toHaveValue("30 days");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Move payment to 45 days?");
 });
 
 test("fits a phone without sideways scrolling, tab bar included", async ({ page }) => {

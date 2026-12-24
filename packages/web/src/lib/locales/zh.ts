@@ -4288,6 +4288,7 @@ const zh: Record<string, string> = {
   "peopleHome.when.noDeadline": "未注明截止日期",
   "peopleHome.when.overdue": "已过期",
   "peopleHome.when.dueToday": "{time} 截止",
+  "peopleHome.when.dueTodayOnly": "今天截止",
   "peopleHome.when.dueTomorrow": "明天截止",
   "peopleHome.when.dueOn": "{date} 截止",
   "peopleHome.when.today": "今天 {time}",
@@ -4326,6 +4327,7 @@ const zh: Record<string, string> = {
   "peopleHome.sendReply": "发送回复",
   "peopleHome.sendMail": "发送邮件",
   "peopleHome.sending": "正在发送…",
+  "peopleHome.sendFailed": "未能发送给 {name}。您写的内容已保留。",
   "peopleHome.sent": "已发送给 {name}",
   "peopleHome.sentTo": "发给 {name} 的邮件",
   "peopleHome.waiting.title": "还没有回复。要再问一次吗？",
@@ -4333,9 +4335,11 @@ const zh: Record<string, string> = {
   "peopleHome.waiting.draft":
     "您好，\n\n关于我之前发送的“{subject}”邮件，想再跟您确认一下。方便时请查看。\n\n谢谢。",
   "peopleHome.waiting.sent": "提醒邮件已发出。",
+  "peopleHome.waiting.group": "这封邮件发给了 {count} 人。提醒只会发给 {name}。",
   "peopleHome.waiting.others": "其他未回复的邮件",
   "peopleHome.caution.title": "回复前请先确认",
-  "peopleHome.caution.firstMail": "这是该地址发来的第一封邮件。",
+  "peopleHome.caution.firstMail": "您从未给这个地址发过邮件。",
+  "peopleHome.caution.failed": "未能核实此发件人。回复前请查看其地址。",
   "peopleHome.caution.lookalikeDomain": "地址与 {domain} 相似，但并不相同。",
   "peopleHome.caution.paymentChange": "邮件要求更换收款账户。",
   "peopleHome.caution.ask": "要先向 {name} 确认吗？",
@@ -4361,7 +4365,8 @@ const zh: Record<string, string> = {
   "peopleHome.quiet.sorting": "正在整理邮件",
   "peopleHome.quiet.check": "没有人在等，但有事项需要确认",
   "peopleHome.quiet.none": "现在没有需要回复的邮件",
-  "peopleHome.menu.members": "{count} 人",
+  "peopleHome.menu.members.one": "{count} 人",
+  "peopleHome.menu.members.many": "{count} 人",
 };
 
 export default zh;
