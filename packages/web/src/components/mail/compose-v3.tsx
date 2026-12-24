@@ -41,6 +41,7 @@ import {
   forgetComposeDraft,
   hasContent,
   keepComposeDraft,
+  markComposeDraftSending,
   openComposeDraft,
 } from "./compose-draft-store";
 import { FromPicker } from "./from-picker";
@@ -119,6 +120,15 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
     keepComposeDraft(draftId, { from, to, subject, body, files });
   }, [draftId, from, to, subject, body, files]);
 
+  // An undone send can replace this card while its own request is still running.
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
   // The default From, once the accounts are known (and only if none is set).
   useEffect(() => {
     if (from !== null || options.length === 0) return;
@@ -175,6 +185,7 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
     setError(null);
     setProGated(false);
     const draft: ComposeDraft = { from, to, subject, body, files };
+    markComposeDraftSending(draftId, true);
     try {
       const form = new FormData();
       form.append("to", to.trim());
@@ -205,15 +216,19 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
           "success",
         );
       }
-      onClose();
+      if (mounted.current) onClose();
     } catch (err) {
+      markComposeDraftSending(draftId, false);
       setSending(false);
       if (isEntitlementRefusal(err)) {
         setProGated(true);
+        if (!mounted.current) toast(t("compose.toast.kept"), "info");
         return;
       }
       captureClientError(err, { scope: "email.v3.compose" });
-      setError(serverErrorMessage(err, t("compose.error.network")));
+      const message = serverErrorMessage(err, t("compose.error.network"));
+      setError(message);
+      if (!mounted.current) toast(message, "error");
     }
   };
 

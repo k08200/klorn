@@ -11,6 +11,7 @@ import {
   forgetComposeDraft,
   hasContent,
   keepComposeDraft,
+  markComposeDraftSending,
   openComposeDraft,
 } from "./mail/compose-draft-store";
 import { ProFeatureNotice } from "./pro-feature-notice";
@@ -65,6 +66,15 @@ function ComposeDialog({ onClose }: Pick<ComposeModalProps, "onClose">) {
   useEffect(() => {
     keepComposeDraft(draftId, { from, to, subject, body, files });
   }, [draftId, from, to, subject, body, files]);
+
+  // The page can be left while its own request is still running.
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   // Closing keeps the mail for the next compose (compose-draft-store.ts).
   const close = () => {
@@ -190,6 +200,13 @@ function ComposeDialog({ onClose }: Pick<ComposeModalProps, "onClose">) {
     setSending(true);
     setError(null);
     setProGated(false);
+    markComposeDraftSending(draftId, true);
+    const failed = (message: string) => {
+      markComposeDraftSending(draftId, false);
+      setSending(false);
+      setError(message);
+      if (!mounted.current) toast(message, "error");
+    };
     try {
       const form = new FormData();
       form.append("to", to.trim());
@@ -210,8 +227,10 @@ function ComposeDialog({ onClose }: Pick<ComposeModalProps, "onClose">) {
         const payload = (await res.json().catch(() => null)) as { error?: string } | null;
         // Expected for a FREE user, not a fault: no Sentry event.
         if (isEntitlementResponse(res.status, payload)) {
+          markComposeDraftSending(draftId, false);
           setProGated(true);
           setSending(false);
+          if (!mounted.current) toast(t("compose.toast.kept"), "info");
           return;
         }
         const message =
@@ -222,8 +241,7 @@ function ComposeDialog({ onClose }: Pick<ComposeModalProps, "onClose">) {
         captureClientError(new Error(`compose HTTP ${res.status}: ${message}`), {
           context: "compose.send.http-error",
         });
-        setError(message);
-        setSending(false);
+        failed(message);
         return;
       }
 
@@ -233,11 +251,10 @@ function ComposeDialog({ onClose }: Pick<ComposeModalProps, "onClose">) {
           : t("compose.toast.sent"),
       );
       forgetComposeDraft(draftId);
-      onClose();
+      if (mounted.current) onClose();
     } catch (err) {
       captureClientError(err, { context: "compose.send" });
-      setError(t("compose.error.network"));
-      setSending(false);
+      failed(t("compose.error.network"));
     }
   };
 

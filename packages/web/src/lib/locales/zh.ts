@@ -2992,7 +2992,7 @@ const zh: Record<string, string> = {
   "compose.sending": "正在发送…",
   "compose.toast.sent": "邮件已发送",
   "compose.toast.sentWithFiles": "邮件已发送，含 {count} 个附件",
-  "compose.toast.kept": "草稿已保留。打开新邮件即可继续撰写。",
+  "compose.toast.kept": "草稿已保留。点击“写邮件”即可继续撰写。",
   "compose.discard.title": "要舍弃这封草稿吗？",
   "compose.discard.message": "已写的内容和附件将被删除。",
   "compose.discard.confirm": "舍弃",

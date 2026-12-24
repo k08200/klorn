@@ -26,6 +26,8 @@ export interface KeptDraft {
 const EMPTY: ComposeDraft = { from: null, to: "", subject: "", body: "", files: [] };
 
 let kept: readonly KeptDraft[] = [];
+/** Mails whose send request is running: kept in case it fails, never reopened meanwhile. */
+let sending: ReadonlySet<number> = new Set();
 let lastId = 0;
 
 /** Something the user would miss. A From alone is only the default. */
@@ -38,9 +40,12 @@ export function hasContent(draft: ComposeDraft): boolean {
   );
 }
 
-/** What compose opens with: the newest kept mail, else an empty one under a new id. */
+/**
+ * What compose opens with: the newest kept mail, else an empty one under a new
+ * id. A mail that is being sent is passed over, so it cannot be sent twice.
+ */
 export function openComposeDraft(): KeptDraft {
-  const newest = kept[kept.length - 1];
+  const newest = kept.filter((k) => !sending.has(k.id)).at(-1);
   if (newest) return newest;
   lastId += 1;
   return { id: lastId, draft: EMPTY };
@@ -58,12 +63,22 @@ export function keepComposeDraft(id: number, draft: ComposeDraft): void {
     : [...kept, entry];
 }
 
+/** Call with true before the send request starts, with false when it failed. */
+export function markComposeDraftSending(id: number, on: boolean): void {
+  const next = new Set(sending);
+  if (on) next.add(id);
+  else next.delete(id);
+  sending = next;
+}
+
 /** The mail was sent or discarded. */
 export function forgetComposeDraft(id: number): void {
+  markComposeDraftSending(id, false);
   kept = kept.filter((k) => k.id !== id);
 }
 
 /** Drop everything (sign-out, tests). */
 export function resetComposeDrafts(): void {
   kept = [];
+  sending = new Set();
 }

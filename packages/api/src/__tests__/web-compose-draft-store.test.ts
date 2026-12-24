@@ -1,12 +1,14 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   type ComposeDraft,
   forgetComposeDraft,
   hasContent,
   keepComposeDraft,
+  markComposeDraftSending,
   openComposeDraft,
   resetComposeDrafts,
 } from "../../../web/src/components/mail/compose-draft-store";
+import { clearSensitiveStorage } from "../../../web/src/lib/logout-cleanup";
 
 const mail = (over: Partial<ComposeDraft> = {}): ComposeDraft => ({
   from: null,
@@ -19,6 +21,7 @@ const mail = (over: Partial<ComposeDraft> = {}): ComposeDraft => ({
 
 describe("compose draft store (#2114)", () => {
   beforeEach(resetComposeDrafts);
+  afterEach(() => vi.unstubAllGlobals());
 
   it("counts any field or an attachment as content, but not a From or blanks", () => {
     expect(hasContent(mail({ from: "linked-1", to: "  ", body: "\n" }))).toBe(false);
@@ -56,5 +59,25 @@ describe("compose draft store (#2114)", () => {
     expect(openComposeDraft().draft.body).toBe("undone");
     forgetComposeDraft(sent);
     expect(openComposeDraft().draft.body).toBe("second, edited");
+  });
+
+  it("does not reopen a mail while it is being sent, but keeps it if the send fails", () => {
+    const { id } = openComposeDraft();
+    keepComposeDraft(id, mail({ body: "Hello" }));
+    markComposeDraftSending(id, true);
+    expect(openComposeDraft().draft).toEqual(mail());
+    markComposeDraftSending(id, false);
+    expect(openComposeDraft()).toEqual({ id, draft: mail({ body: "Hello" }) });
+  });
+
+  it("sign-out drops every unsent mail", () => {
+    const storage = { length: 0, key: () => null, removeItem: () => {} };
+    vi.stubGlobal("window", {});
+    vi.stubGlobal("localStorage", storage);
+    vi.stubGlobal("sessionStorage", storage);
+    const { id } = openComposeDraft();
+    keepComposeDraft(id, mail({ body: "Hello" }));
+    clearSensitiveStorage();
+    expect(openComposeDraft().draft).toEqual(mail());
   });
 });

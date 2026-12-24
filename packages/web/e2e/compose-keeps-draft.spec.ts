@@ -147,3 +147,49 @@ test("a sent mail does not come back, an undone one does", async ({ page }) => {
   await openCompose(page);
   await expect(field(page, "Message")).toHaveValue("Second mail");
 });
+
+test("a mail whose send is still running cannot be reopened and sent twice", async ({ page }) => {
+  await page.setViewportSize(DESKTOP);
+  let composed = 0;
+  let release = () => {};
+  const waiting = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await openMail(page, true, (call) => {
+    if (call.path === "/api/email/outbox/o-1/cancel") {
+      return { body: { cancelled: true, outboxId: "o-1" } };
+    }
+    return undefined;
+  });
+  await page.route("**/api/email/compose", async (route) => {
+    composed += 1;
+    const id = `o-${composed}`;
+    if (composed === 2) await waiting;
+    const sendAt = new Date(Date.now() + 20_000).toISOString();
+    await route.fulfill({
+      status: 202,
+      json: { held: true, outboxId: id, sendAt, delaySeconds: 20 },
+    });
+  });
+  await openCompose(page);
+  await write(page, "First mail");
+  await button(page, "Send").click();
+  await expect(card(page)).toBeHidden();
+  await openCompose(page);
+  await write(page, "Second mail");
+  await button(page, "Send").click();
+  await expect.poll(() => composed).toBe(2);
+
+  await page.getByRole("button", { name: "Undo", exact: true }).press("Enter");
+  await expect(field(page, "Message")).toHaveValue("First mail");
+  await button(page, "Cancel").click();
+  await page.getByRole("button", { name: "Discard", exact: true }).click();
+  await openCompose(page);
+  await expect(field(page, "Message")).toHaveValue("");
+
+  // Its reply arriving late leaves the card that is open now alone.
+  await field(page, "Message").fill("Third mail");
+  release();
+  await expect(page.getByRole("button", { name: "Undo", exact: true })).toBeVisible();
+  await expect(field(page, "Message")).toHaveValue("Third mail");
+});
