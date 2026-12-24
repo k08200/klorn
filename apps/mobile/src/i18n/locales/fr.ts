@@ -916,9 +916,13 @@ export const fr: Messages = {
   "push.snoozedToday": "Reporté à plus tard aujourd'hui.",
   "push.done": "Marqué comme traité.",
   "push.notUrgent": "Déplacé dans QUEUE.",
+  "push.codeCopied": "Code copié.",
+  "push.codeGone": "Ce code n'est plus disponible.",
+  "push.codeFailed": "Impossible de copier le code. Vérifiez la connexion et réessayez.",
   "push.action.later": "Plus tard",
   "push.action.notUrgent": "Pas urgent",
   "push.action.done": "Traité",
+  "push.action.copyCode": "Copier le code",
   "push.channel.push": "E-mails PUSH",
   "push.channel.pushBody":
     "Seulement les e-mails qui ont besoin de vous maintenant, avec Plus tard, Pas urgent et Traité sur la notification.",

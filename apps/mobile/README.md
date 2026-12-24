@@ -300,14 +300,16 @@ on the device; anything unknown lands on Today.
 {
   "aps": {
     "alert": { "title": "<sender>", "body": "<subject>\n<reason>" }, "sound": "default",
-    "category": "KLORN_PUSH_MAIL",        // _DRAFT with pendingActionId, KLORN_PUSH_MEETING for lane MEETING
+    "category": "KLORN_PUSH_MAIL",        // _DRAFT with pendingActionId, KLORN_PUSH_MEETING for lane MEETING,
+                                          // KLORN_PUSH_CODE with codeExpiresAt (a `codeActions` device only)
     "mutable-content": 1
   },
   "url": "/email/<emailId>", "category": "email_urgent",  // as on every push
   "emailId": "<EmailMessage.id>", "route": "/mail/<emailId>",
   "attentionItemId": "<AttentionItem.id>",               // when one is open
   "pendingActionId": "<PendingAction.id>",               // when a draft / approval exists
-  "lane": "PUSH"                                          // or "MEETING" (firewall ring, one-mail sweep)
+  "lane": "PUSH",                                         // or "MEETING" (firewall ring, one-mail sweep)
+  "codeExpiresAt": "<ISO 8601>"                           // a sign-in code can be copied until then
 }
 ```
 
@@ -322,6 +324,20 @@ and opens the approval card; Reply opens the mail. Later / Done call
 today (4 h). Not urgent moves the item to QUEUE (`POST
 /api/inbox/firewall/:id`, by `emailId` only when no `attentionItemId` came).
 There is no Silent action.
+
+**Copy code** — a mail with a live sign-in code carries `codeExpiresAt`, never
+the code. `KLORN_PUSH_CODE` (Copy code · Done) goes only to an iOS device that
+registered with `codeActions: true` (this build does), because iOS shows no
+buttons for a category an installed app does not know. The button is
+`.authenticationRequired + .foreground`; Android opens the app the same way.
+Once the app lock is passed, `src/push/PushLayer.tsx` asks `POST
+/api/notifications/desktop-verification-codes/:emailId` and hands the code to
+the phone's clipboard (`src/platform/secret-clipboard.ts`): iOS drops it after
+60 s and keeps it on the device; Android marks it sensitive and clears it after
+60 s only when Klorn is on screen, else when the person returns. A code that is
+gone (404) copies nothing and opens the mail. The in-app banner has the same
+button. On Android the notification has it only for data-only messages, so not
+while `ANDROID_DATA_PUSH_ENABLED` is off.
 
 **Android (FCM)** — two message shapes, chosen per device by the server
 (`notify/push-device.ts` `buildFcmMessage`):

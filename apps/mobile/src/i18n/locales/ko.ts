@@ -882,9 +882,13 @@ export const ko: Messages = {
   "push.snoozedToday": "오늘 이따가 다시 알려 드릴게요.",
   "push.done": "처리 완료로 표시했어요.",
   "push.notUrgent": "QUEUE로 옮겼어요.",
+  "push.codeCopied": "인증번호를 복사했어요.",
+  "push.codeGone": "이 인증번호는 이제 복사할 수 없어요.",
+  "push.codeFailed": "인증번호를 복사하지 못했어요. 연결을 확인하고 다시 시도해 주세요.",
   "push.action.later": "나중에",
   "push.action.notUrgent": "급하지 않음",
   "push.action.done": "처리 완료",
+  "push.action.copyCode": "번호 복사",
   "push.channel.push": "PUSH 메일",
   "push.channel.pushBody":
     "지금 챙겨야 할 메일만 알려요. 알림에서 바로 나중에·급하지 않음·처리 완료를 고를 수 있어요.",

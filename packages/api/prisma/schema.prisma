@@ -1783,6 +1783,9 @@ model DevicePushToken {
   // action buttons (apps/mobile push/KlornMessagingService.java). Sent by the
   // app at registration; false = notification messages, as before.
   dataMessages Boolean  @default(false)
+  // iOS only: this build registers the KLORN_PUSH_CODE category (Copy code).
+  // Sent by the app at registration; false = the categories it already knows.
+  codeActions  Boolean  @default(false)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 

@@ -7,6 +7,7 @@ import android.webkit.ServiceWorkerController;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import androidx.core.app.NotificationManagerCompat;
+import ai.klorn.app.clipboard.KlornClipboardPlugin;
 import ai.klorn.app.push.KlornMessagingService;
 import ai.klorn.app.push.KlornPushPlugin;
 import ai.klorn.app.share.KlornSharePlugin;
@@ -28,6 +29,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(KlornPushPlugin.class);
         registerPlugin(KlornWidgetPlugin.class);
         registerPlugin(KlornSharePlugin.class);
+        registerPlugin(KlornClipboardPlugin.class);
         super.onCreate(savedInstanceState);
         ShellWebViewClient client = new ShellWebViewClient(bridge);
         bridge.setWebViewClient(client);
