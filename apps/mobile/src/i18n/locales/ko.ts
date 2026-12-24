@@ -83,7 +83,7 @@ export const ko: Messages = {
   "welcome.headline.em": "한 곳에서",
   "welcome.headline.after": "차분하게.",
   "welcome.body":
-    "Gmail·회사 Google Workspace·네이버(베타)·iCloud(베타)를 한 곳에서. 중요한 것만 알리고, 이유를 보여드려요.",
+    "Gmail·회사 Google Workspace·네이버·iCloud를 한 곳에서. 중요한 것만 알리고, 이유를 보여드려요.",
   "welcome.card.label": "오늘 · 한 곳에서",
   "welcome.card.line": "답장이 필요한 메일 2개만 알려드려요",
   "welcome.apple": "Apple로 계속하기",

@@ -12,6 +12,7 @@
 
 import type { Prisma } from "@prisma/client";
 import { scheduleAgentForActionableEmail } from "../agentcore/email-action-trigger.js";
+import { mailAutoTidyOpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import { engagementKindOf } from "../learning/sender-policy.js";
 import { getUserLlmCredentials } from "../llm/llm-credentials.js";
@@ -151,6 +152,93 @@ function changesStoredRow(stored: object, data: Record<string, unknown>): boolea
   return Object.entries(data).some(([column, value]) => !sameStoredValue(row[column], value));
 }
 
+/**
+ * Bring the stored row of a message up to date (flags, labels, backfills) and
+ * resolve with its id, or null when it has no row. Never creates one: the IMAP
+ * poll calls it for a message it listed without its body, and a row deleted in
+ * between must not come back empty.
+ */
+export async function resyncStoredEmail(
+  userId: string,
+  email: GmailRawEmail,
+  options: { linkedInboxAccountId?: string | null; refreshBody?: boolean } = {},
+): Promise<string | null> {
+  const existing = await prisma.emailMessage.findUnique({
+    where: { userId_gmailId: { userId, gmailId: email.gmailId } },
+    select: resyncSelect(),
+  });
+
+  if (!existing) return null;
+
+  const resynced = {
+    isRead: email.isRead,
+    isStarred: email.isStarred,
+    labels: email.labels,
+    // Backfill the normalized address on re-sync so already-persisted mail
+    // gets an indexed fromAddress without a separate backfill pass.
+    fromAddress: normalizedFromAddress(email.from),
+    ...(await refreshedBodyFields(existing, email, options.refreshBody === true)),
+    // Same backfill contract for the List-Unsubscribe targets: rows that
+    // predate the columns pick them up on the next re-sync. Guarded on
+    // "the producer parsed the header at all" so a non-Gmail path that
+    // never sets these can't null out stored values.
+    ...(email.listUnsubscribeMailto !== undefined || email.listUnsubscribeUrl !== undefined
+      ? {
+          listUnsubscribeMailto: email.listUnsubscribeMailto ?? null,
+          listUnsubscribeUrl: email.listUnsubscribeUrl ?? null,
+          listUnsubscribeOneClick: email.listUnsubscribeOneClick ?? false,
+        }
+      : {}),
+    // (Re)stamp provenance only when the caller holds a REAL account id:
+    // the Naver poll re-touches its recent window every cycle, so pre-0b
+    // rows adopt their account id without a data migration. Truthy-only on
+    // purpose — every caller passes the key (primary sync passes null), so
+    // an undefined-check would be dead code, and an update must never be
+    // able to null out a linked row's provenance.
+    ...(options.linkedInboxAccountId ? { linkedInboxAccountId: options.linkedInboxAccountId } : {}),
+    // An IMAP row that predates the column picks up its Message-ID the next
+    // time the poll re-touches it; a stored value is never rewritten or cleared.
+    ...(email.messageIdHeader && !existing.messageIdHeader
+      ? { messageIdHeader: email.messageIdHeader }
+      : {}),
+  };
+  // Most re-syncs change nothing (the IMAP poll re-reads its window every
+  // cycle, the spam sweep every minute). Writing those back cost an UPDATE
+  // per message per pass, and returning the whole row made its SQL ~1.7 KB.
+  if (changesStoredRow(existing, resynced)) {
+    await prisma.emailMessage.update({
+      where: { id: existing.id },
+      data: resynced,
+      select: { id: true },
+    });
+  }
+  if (email.attachments.length > 0) {
+    await upsertEmailAttachments({
+      userId,
+      emailId: existing.id,
+      attachments: email.attachments,
+    });
+  }
+  // Label mode's other half: if the user dragged this message to a different
+  // Klorn/* label in Gmail, that is the same act as moving the row in the
+  // app, and it must reach the same ledger. Fire-and-forget — a sync must
+  // never fail because a correction could not be recorded, and
+  // reconcileLabelCorrection is a no-op when label mode is off.
+  void reconcileLabelCorrection(
+    userId,
+    existing.id,
+    email.labels,
+    options.linkedInboxAccountId ?? null,
+  ).catch((err) =>
+    captureDbFailure("[FIREWALL] sync label correction failed", err, {
+      tags: { scope: "sync-label-correction" },
+      extra: { userId, emailId: existing.id },
+    }),
+  );
+
+  return existing.id;
+}
+
 export async function persistGmailEmail(
   userId: string,
   email: GmailRawEmail,
@@ -168,82 +256,8 @@ export async function persistGmailEmail(
     restoreEmailId?: string;
   } = {},
 ): Promise<{ emailId: string; isNew: boolean }> {
-  const existing = await prisma.emailMessage.findUnique({
-    where: { userId_gmailId: { userId, gmailId: email.gmailId } },
-    select: resyncSelect(),
-  });
-
-  if (existing) {
-    const resynced = {
-      isRead: email.isRead,
-      isStarred: email.isStarred,
-      labels: email.labels,
-      // Backfill the normalized address on re-sync so already-persisted mail
-      // gets an indexed fromAddress without a separate backfill pass.
-      fromAddress: normalizedFromAddress(email.from),
-      ...(await refreshedBodyFields(existing, email, options.refreshBody === true)),
-      // Same backfill contract for the List-Unsubscribe targets: rows that
-      // predate the columns pick them up on the next re-sync. Guarded on
-      // "the producer parsed the header at all" so a non-Gmail path that
-      // never sets these can't null out stored values.
-      ...(email.listUnsubscribeMailto !== undefined || email.listUnsubscribeUrl !== undefined
-        ? {
-            listUnsubscribeMailto: email.listUnsubscribeMailto ?? null,
-            listUnsubscribeUrl: email.listUnsubscribeUrl ?? null,
-            listUnsubscribeOneClick: email.listUnsubscribeOneClick ?? false,
-          }
-        : {}),
-      // (Re)stamp provenance only when the caller holds a REAL account id:
-      // the Naver poll re-touches its recent window every cycle, so pre-0b
-      // rows adopt their account id without a data migration. Truthy-only on
-      // purpose — every caller passes the key (primary sync passes null), so
-      // an undefined-check would be dead code, and an update must never be
-      // able to null out a linked row's provenance.
-      ...(options.linkedInboxAccountId
-        ? { linkedInboxAccountId: options.linkedInboxAccountId }
-        : {}),
-      // An IMAP row that predates the column picks up its Message-ID the next
-      // time the poll re-touches it; a stored value is never rewritten or cleared.
-      ...(email.messageIdHeader && !existing.messageIdHeader
-        ? { messageIdHeader: email.messageIdHeader }
-        : {}),
-    };
-    // Most re-syncs change nothing (the IMAP poll re-reads its window every
-    // cycle, the spam sweep every minute). Writing those back cost an UPDATE
-    // per message per pass, and returning the whole row made its SQL ~1.7 KB.
-    if (changesStoredRow(existing, resynced)) {
-      await prisma.emailMessage.update({
-        where: { id: existing.id },
-        data: resynced,
-        select: { id: true },
-      });
-    }
-    if (email.attachments.length > 0) {
-      await upsertEmailAttachments({
-        userId,
-        emailId: existing.id,
-        attachments: email.attachments,
-      });
-    }
-    // Label mode's other half: if the user dragged this message to a different
-    // Klorn/* label in Gmail, that is the same act as moving the row in the
-    // app, and it must reach the same ledger. Fire-and-forget — a sync must
-    // never fail because a correction could not be recorded, and
-    // reconcileLabelCorrection is a no-op when label mode is off.
-    void reconcileLabelCorrection(
-      userId,
-      existing.id,
-      email.labels,
-      options.linkedInboxAccountId ?? null,
-    ).catch((err) =>
-      captureDbFailure("[FIREWALL] sync label correction failed", err, {
-        tags: { scope: "sync-label-correction" },
-        extra: { userId, emailId: existing.id },
-      }),
-    );
-
-    return { emailId: existing.id, isNew: false };
-  }
+  const storedId = await resyncStoredEmail(userId, email, options);
+  if (storedId) return { emailId: storedId, isNew: false };
 
   const userEmail = options.userEmail ?? (await resolveUserEmail(userId));
   const priority = classifyPriority(email.from, email.subject, email.labels);
@@ -297,6 +311,8 @@ export async function persistGmailEmail(
         : {}),
       // Only IMAP producers have it (imap-sync.ts); every other row stays null.
       ...(email.messageIdHeader ? { messageIdHeader: email.messageIdHeader } : {}),
+      // Only the IMAP producer reports it (imap-sync.ts); evidence for auto-tidy.
+      ...(email.hasListHeader === undefined ? {} : { hasListHeader: email.hasListHeader }),
     },
   });
   // Gmail code alerts are time-bound. Wake the Mac after the row commits;
@@ -408,6 +424,7 @@ export async function persistGmailEmail(
           id: createdEmail.id,
           gmailId: email.gmailId,
           linkedInboxAccountId: options.linkedInboxAccountId ?? null,
+          wasUnread: !email.isRead,
         });
         // Flag-gated automation (AUTO_UNSUBSCRIBE_ENABLED, default OFF):
         // one-click ONLY — a mailto sends as the user and a link needs a
@@ -469,7 +486,12 @@ export async function persistGmailEmail(
  */
 async function markPromotionalEmailRead(
   userId: string,
-  email: { id: string; gmailId: string; linkedInboxAccountId?: string | null },
+  email: {
+    id: string;
+    gmailId: string;
+    linkedInboxAccountId?: string | null;
+    wasUnread: boolean;
+  },
 ): Promise<void> {
   try {
     const actions = await mailActionsFor(userId, email.linkedInboxAccountId);
@@ -482,6 +504,12 @@ async function markPromotionalEmailRead(
       // would fire on every promo email for every keyless user and bury real
       // signal. The unexpected failures (thrown below) are the ones worth Sentry.
       console.warn(`[FIREWALL] promo auto-read skipped (user ${userId}): ${result.error}`);
+    } else if (email.wasUnread && mailAutoTidyOpenTo(userId)) {
+      // Auto-tidy must tell this read from the user's own (mail/auto-tidy-rule.ts).
+      await prisma.emailMessage.updateMany({
+        where: { id: email.id, userId },
+        data: { autoReadAt: new Date() },
+      });
     }
   } catch (err) {
     logDbFailure("[FIREWALL] promo auto-read failed (ids in Sentry extra)", err);

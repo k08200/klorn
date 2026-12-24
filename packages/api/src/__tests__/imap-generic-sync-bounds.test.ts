@@ -45,7 +45,10 @@ vi.mock("../mail/host-resolver.js", () => ({
   DNS_QUERY_TIMEOUT_MS: 3000,
   resolveHostAddresses: (...args: unknown[]) => fake.resolve(...args),
 }));
-vi.mock("../db.js", () => ({ prisma: {} }));
+vi.mock("../db.js", () => ({
+  // No rows yet: every listed message is new, so its body is downloaded.
+  prisma: { emailMessage: { findMany: async () => [] } },
+}));
 vi.mock("../sentry.js", () => ({
   captureError: (...args: unknown[]) => fake.captureError(...args),
 }));
@@ -53,6 +56,7 @@ vi.mock("../judge/email-firewall.js", () => ({
   persistGmailEmail: (...args: unknown[]) => fake.persist(...args),
 }));
 
+const { imapHeaderFields } = await import("../mail/imap-list-unsubscribe.js");
 const { syncImapInbox, syncImapMessage } = await import("../mail/imap-sync.js");
 const { MAX_STORED_CC_LENGTH, MAX_STORED_SUBJECT_LENGTH, NO_SUBJECT, envelopeSubject } =
   await import("../mail/imap-envelope.js");
@@ -102,11 +106,14 @@ beforeEach(() => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });
 
+/** The poll lists its window first; its second FETCH downloads the bodies. */
+const bodyQuery = () => fake.fetchImpl.mock.calls[1][1];
+
 describe("the body is a bounded slice", () => {
   it("generic: TEXT with a byte range, so a huge body is never transferred", async () => {
     yielding(1);
     await syncImapInbox(args());
-    const query = fake.fetchImpl.mock.calls[0][1] as { bodyParts: unknown[] };
+    const query = bodyQuery() as { bodyParts: unknown[] };
     expect(query.bodyParts).toEqual([
       { key: "TEXT", start: 0, maxLength: GENERIC_TEXT_FETCH_BYTES },
     ]);
@@ -114,23 +121,30 @@ describe("the body is a bounded slice", () => {
     expect(GENERIC_TEXT_FETCH_BYTES).toBeLessThanOrEqual(256 * 1024);
   });
 
-  it("Naver: the whole TEXT as before, plus the two MIME headers", async () => {
+  it("Naver: the whole TEXT as before, plus the top-level headers", async () => {
     yielding(1);
     await syncImapInbox(args(NAVER));
-    const query = fake.fetchImpl.mock.calls[0][1];
+    const query = bodyQuery();
     // Plus the two top-level MIME headers the body decoder needs (imap-body.ts).
     expect(query).toEqual({
       envelope: true,
       flags: true,
       bodyParts: ["TEXT"],
-      headers: ["content-type", "content-transfer-encoding"],
+      headers: imapHeaderFields(),
     });
   });
 
   it("generic keeps the rest of the query unchanged", async () => {
     yielding(1);
     await syncImapInbox(args());
-    expect(fake.fetchImpl.mock.calls[0][1]).toMatchObject({ envelope: true, flags: true });
+    expect(bodyQuery()).toMatchObject({ envelope: true, flags: true });
+    expect(fake.fetchImpl.mock.calls[1][2]).toEqual({ uid: true });
+  });
+
+  it("the window is listed first, by sequence number and without bodies", async () => {
+    yielding(1);
+    await syncImapInbox(args());
+    expect(fake.fetchImpl.mock.calls[0][1]).toEqual({ envelope: true, flags: true });
     expect(fake.fetchImpl.mock.calls[0][2]).toEqual({ uid: false });
   });
 });
@@ -243,19 +257,19 @@ describe("the undo re-ingest (syncImapMessage) fetches the same bounded slice as
       envelope: true,
       flags: true,
       bodyParts: [{ key: "TEXT", start: 0, maxLength: GENERIC_TEXT_FETCH_BYTES }],
-      headers: ["content-type", "content-transfer-encoding"],
+      headers: imapHeaderFields(),
     });
     expect(fake.fetchImpl.mock.calls[0][2]).toEqual({ uid: true });
   });
 
-  it("Naver: the whole TEXT as before, plus the two MIME headers", async () => {
+  it("Naver: the whole TEXT as before, plus the top-level headers", async () => {
     yielding(1);
     await syncImapMessage(messageArgs(NAVER));
     expect(fake.fetchImpl.mock.calls[0][1]).toEqual({
       envelope: true,
       flags: true,
       bodyParts: ["TEXT"],
-      headers: ["content-type", "content-transfer-encoding"],
+      headers: imapHeaderFields(),
     });
   });
 
