@@ -3166,6 +3166,7 @@ const ko: Record<string, string> = {
   "compose.toast.sent": "메일을 보냈습니다",
   "compose.toast.sentWithFiles": "첨부 파일 {count}개와 함께 메일을 보냈습니다",
   "compose.toast.kept": "쓰던 메일을 보관했습니다. 메일 쓰기를 누르면 이어서 쓸 수 있습니다.",
+  "compose.confirm.attachments": "첨부: 파일 {count}개, {size}",
   "compose.discard.title": "쓰던 메일을 삭제할까요?",
   "compose.discard.message": "작성한 내용과 첨부 파일이 삭제됩니다.",
   "compose.discard.confirm": "삭제",

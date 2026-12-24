@@ -388,6 +388,23 @@ export function defaultFrom(
   return options.find((option) => !option.disabled)?.value ?? null;
 }
 
+/**
+ * The account the older compose dialog sends from: the one the user picked,
+ * else the one the list is scoped to, else the primary. Until the accounts are
+ * known, a list scoped to one account still names it, so its mail never leaves
+ * from the primary unnoticed. Null = the server's default, the primary.
+ */
+export function dialogFrom(
+  options: readonly FromOption[],
+  prefs: { picked: string | null; facet: string | null },
+): string | null {
+  if (options.length === 0) {
+    return prefs.picked ?? (prefs.facet === "all" ? null : prefs.facet);
+  }
+  if (options.some((option) => option.value === prefs.picked)) return prefs.picked;
+  return defaultFrom(options, { facet: prefs.facet, lastUsed: null });
+}
+
 /** MD-6 / §2.1: the undo window when the server does not say. */
 export const UNDO_SEND_DEFAULT_SECONDS = 10;
 
