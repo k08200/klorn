@@ -17,13 +17,38 @@ the reasons: [`mobile-store-setup.md`](mobile-store-setup.md).
 
 ## Part 1 — Start today (these have waiting time)
 
-- [ ] **1. Google Play account type.** <https://play.google.com/console> →
-      Settings → Developer account → Account details. Note *personal* or
-      *organisation*, and the date it was made. A personal account made after
-      13 November 2023 must run a closed test with 12 testers for 14 days in a
-      row
-      ([Google's rule](https://support.google.com/googleplay/android-developer/answer/14151465)).
-      If so, collect at least 12 Google account addresses now.
+- [ ] **1. Make the Google Play developer account.** There is none yet, and
+      nothing on Android can start without it.
+
+      | | Personal | Organisation |
+      |---|---|---|
+      | Cost | US$25, once | US$25, once |
+      | Needs | a government ID and a credit card, both in your legal name | the same checks, plus a registered business and its **D-U-N-S number** (free from Dun & Bradstreet) |
+      | Waiting | identity check | D-U-N-S: Google says up to 30 days; Korean applicants report about 5 working days |
+      | Before the public store | closed test: **12 testers opted in for 14 days in a row**, then Google's review of the request, usually 7 days or less | no such test |
+      | Can sell Pro | yes | yes |
+      | Earliest on Google Play (estimate) | **about 26 January to 1 February 2027** | about 18 January if the D-U-N-S comes in a week; mid-February if it takes 30 days |
+
+      **Recommendation: personal, today**, unless you already have a business
+      registration (사업자등록). Its waiting time is known and starts at once,
+      and nothing here shows a registered business. If you do have one, choose
+      organisation: apply for the D-U-N-S today and skip the 12 testers. Google
+      describes personal accounts as being for students, hobbyists and amateurs,
+      so organisation is the better home for Klorn in the long run.
+
+      Changing later: a personal account cannot simply be switched. You open a
+      second account (another US$25) and transfer the app; test groups do not
+      move with it.
+
+      **How:** <https://play.google.com/console/signup> → choose the type →
+      developer name `Klorn` → your legal name and address exactly as on your ID
+      → pay → finish every verification task. Before you confirm, read what the
+      page says will be shown publicly: an account that sells may show your legal
+      name and address. That point could not be checked for this list.
+- [ ] **1b. If personal: find testers now.** Ask 15 to 20 people with an Android
+      phone for their Google account address: if one of exactly 12 leaves for a
+      day, the 14 days start again. They must really use the app; Google can ask
+      for more testing if they do not.
 - [ ] **2. Apple agreements.** <https://appstoreconnect.apple.com/business> →
       **Paid Apps** → accept, then fill in bank and tax. Needed to sell Pro.
 - [ ] **3. Play payments profile.** Play Console → Settings → Developer account
@@ -147,8 +172,10 @@ Base64 on Windows (PowerShell). It copies the result, ready to paste:
       Console → Testing → Internal testing → Create release → upload the `.aab`
       (by hand this once). Then copy the **App signing key certificate SHA-256**
       from the app integrity page and give it to a session. It is public.
-- [ ] **21. If the 12-tester rule applies:** open a **closed** test the same day.
-      The internal test does not count.
+- [ ] **21. Personal account:** open a **closed** test the same day and add the
+      testers from step 1b. The internal test does not count. After 14 days:
+      Play Console → Dashboard → **Apply for production**, and answer what the
+      testers said and what was changed.
 - [ ] **22. Try it on both phones:** sign in (Google, Apple, email); a mail
       notification with the app closed; **Copy code** on a sign-in code mail;
       a link in a mail; the app lock; a widget; sharing a photo into Klorn; a
@@ -162,3 +189,25 @@ Base64 on Windows (PowerShell). It copies the result, ready to paste:
       answers in `privacy-labels.md`, screenshots from
       <https://github.com/k08200/klorn/actions/workflows/mobile-store-assets.yml>.
 - [ ] **25. Submit** in both consoles, with *manually release* chosen on Apple.
+
+## How the Android dates were worked out
+
+These are estimates, not promises. Each day a step slips moves the date by a day.
+
+| | Personal | Organisation, D-U-N-S in a week |
+|---|---|---|
+| Account ready | 29 December (assumes a few days of checks) | 8 January |
+| First build in testers' hands | 4 January (closed test, reviewed by Google) | 8 January (internal test) |
+| Allowed to submit | apply 18 January, answer by 25 January | 11 January |
+| On Google Play | 26 January to 1 February | about 18 January |
+
+The iPhone app does not wait for any of this: earliest submit stays 11 January.
+
+Sources: Google's
+[tester rule and review time](https://support.google.com/googleplay/android-developer/answer/14151465),
+[account types](https://support.google.com/googleplay/android-developer/answer/13634885),
+[fee and ID](https://support.google.com/googleplay/android-developer/answer/6112435),
+[app transfer](https://support.google.com/googleplay/android-developer/answer/6230247) and
+[D-U-N-S note](https://android-developers.googleblog.com/2023/07/boosting-trust-and-transparency-in-google-play.html).
+They were read through a search tool, not opened directly. "Cannot be switched"
+and the 5 working days come from other developers, not from Google.
