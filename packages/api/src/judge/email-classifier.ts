@@ -63,6 +63,12 @@ export interface ClassifiableEmail {
    * JUDGE_PHISHING_FLOOR is on, as evidence for its phishing score.
    */
   senderAuthenticated?: boolean | null;
+  /**
+   * The received headers mark an automatic reply (Auto-Submitted:
+   * auto-replied, Precedence: auto_reply, X-Autoreply). null/absent = headers
+   * not captured. Read by the judge only while JUDGE_AUTO_REPLY_INFO is on.
+   */
+  autoReplied?: boolean | null;
 }
 
 /** How a Slack episode reached the user: DM, group DM, @mention, or a followed channel. */
