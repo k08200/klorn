@@ -58,6 +58,7 @@ import {
   keywordFeatures,
   looksUrgent,
 } from "./keyword-policy.js";
+import { isJudgeRelayedPushEnabled, mayInterruptAsRelayedDeadline } from "./relayed-deadline.js";
 import { isJudgeRiskPushEnabled, mayInterruptAsRiskAlert } from "./risk-alert.js";
 import {
   buildSalesCheckPrompt,
@@ -1358,19 +1359,30 @@ function slackOrFloored(
 export const RISK_ALERT_PUSH_REASON =
   "Your account or money: the service acted and asks you to confirm";
 
+export const RELAYED_DEADLINE_PUSH_REASON = "A person is waiting on you today, relayed by a tool";
+
 function riskAlertKeepsPush(
   email: ClassifiableEmail,
   context: JudgeContext,
   scored: { tier: Tier; reason: string },
   floored: { tier: Tier; reason: string },
 ): { tier: Tier; reason: string } {
-  if (email.slack || !isJudgeRiskPushEnabled()) return floored;
+  const risk = isJudgeRiskPushEnabled();
+  const relayed = isJudgeRelayedPushEnabled();
+  if (email.slack || (!risk && !relayed)) return floored;
   if (scored.tier !== "PUSH" || floored.tier !== "QUEUE") return floored;
   if (hasSpamLabel(email.labels) || !isAutomatedSender(email.from ?? "")) return floored;
   if (detectCiNoise(email)) return floored;
   const knownSender = Boolean(context.senderFacts?.interaction);
-  if (!mayInterruptAsRiskAlert(email, knownSender)) return floored;
-  return { tier: "PUSH", reason: scored.reason || RISK_ALERT_PUSH_REASON };
+  if (risk && mayInterruptAsRiskAlert(email, knownSender)) {
+    return { tier: "PUSH", reason: scored.reason || RISK_ALERT_PUSH_REASON };
+  }
+  // JUDGE_RELAYED_PUSH (default OFF; relayed-deadline.ts, rule P1): a tool
+  // relays a person's message with a deadline today. Same guards as above.
+  if (relayed && mayInterruptAsRelayedDeadline(email, knownSender)) {
+    return { tier: "PUSH", reason: scored.reason || RELAYED_DEADLINE_PUSH_REASON };
+  }
+  return floored;
 }
 
 /**
