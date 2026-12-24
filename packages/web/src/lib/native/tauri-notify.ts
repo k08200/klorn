@@ -89,6 +89,10 @@ async function postBanner(alert: DesktopAlert, context: string): Promise<void> {
       // Picks the toast's buttons (Windows shell 0.4+, banner.rs `buttons`);
       // an older shell ignores it.
       kind: alert.kind,
+      // Adds Copy code: a flag only, the code is read on the user's click.
+      ...(alert.codeExpiresAt && Date.parse(alert.codeExpiresAt) > Date.now()
+        ? { hasCode: true }
+        : {}),
     });
   } catch (err) {
     console.error("[DESKTOP-ALERT] banner failed:", err);

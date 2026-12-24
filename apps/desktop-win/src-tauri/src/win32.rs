@@ -1,4 +1,5 @@
-//! The few Win32 / DWM calls the window chrome needs (chrome.rs), declared
+//! The few Win32 / DWM calls the window chrome (chrome.rs) and
+//! copying a sign-in code (clipboard.rs) need, declared
 //! directly against their C signatures. Plain `extern "system"` bindings
 //! instead of the `windows` crate keep this independent of that crate's
 //! changing wrapper types (Option<HWND>, Result<()>, ...) across versions;
@@ -83,10 +84,15 @@ pub const GWLP_USERDATA: i32 = -21;
 pub const SWP_NOACTIVATE: u32 = 0x0010;
 pub const SWP_SHOWWINDOW: u32 = 0x0040;
 pub const HWND_TOP: HWND = 0;
+pub const HWND_MESSAGE: HWND = -3;
 pub const NULL_BRUSH: i32 = 5;
 pub const IDC_ARROW: usize = 32512;
 pub const SPI_GETHIGHCONTRAST: u32 = 0x0042;
 pub const HCF_HIGHCONTRASTON: u32 = 0x0000_0001;
+
+// Clipboard and global memory (WinUser.h, WinBase.h).
+pub const CF_UNICODETEXT: u32 = 13;
+pub const GMEM_MOVEABLE: u32 = 0x0002;
 
 // DWM window attributes (dwmapi.h).
 pub const DWMWA_USE_IMMERSIVE_DARK_MODE: u32 = 20;
@@ -138,6 +144,12 @@ extern "system" {
     pub fn SetCursor(cursor: isize) -> isize;
     pub fn SystemParametersInfoW(action: u32, param: u32, pv: *mut c_void, win_ini: u32) -> BOOL;
     pub fn ValidateRect(hwnd: HWND, rect: *const RECT) -> BOOL;
+    pub fn OpenClipboard(owner: HWND) -> BOOL;
+    pub fn CloseClipboard() -> BOOL;
+    pub fn EmptyClipboard() -> BOOL;
+    pub fn SetClipboardData(format: u32, memory: isize) -> isize;
+    pub fn GetClipboardData(format: u32) -> isize;
+    pub fn RegisterClipboardFormatW(name: *const u16) -> u32;
 }
 
 #[link(name = "gdi32")]
@@ -148,6 +160,11 @@ extern "system" {
 #[link(name = "kernel32")]
 extern "system" {
     pub fn GetModuleHandleW(name: *const u16) -> isize;
+    pub fn GlobalAlloc(flags: u32, bytes: usize) -> isize;
+    pub fn GlobalLock(memory: isize) -> *mut c_void;
+    pub fn GlobalUnlock(memory: isize) -> BOOL;
+    pub fn GlobalSize(memory: isize) -> usize;
+    pub fn GlobalFree(memory: isize) -> isize;
 }
 
 #[link(name = "dwmapi")]

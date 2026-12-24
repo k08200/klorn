@@ -1,0 +1,1034 @@
+[
+  {
+    "id": "a-en-n-01",
+    "lang": "en",
+    "delivers": false,
+    "form": "side-price",
+    "subject": "Re: Menu redesign quote",
+    "text": "Hi Carla,\n\nThanks for getting in touch. Our design time is billed at $65 an hour.\n\nFor the menu redesign itself I can't put a job price together until I've looked at your current file - could you send it over? Once I've seen how much needs rebuilding I'll work out the quote.\n\nBen",
+    "attachments": []
+  },
+  {
+    "id": "a-en-n-02",
+    "lang": "en",
+    "delivers": false,
+    "form": "side-price",
+    "subject": "Re: Van wrap - quote request",
+    "text": "Hello Rob,\n\nIf you'd like to see the vinyl colours in person first, the sample swatch pack is $15 including postage.\n\nThe quote for the full van wrap is still with our estimator and should be with you by Friday.\n\nCheers,\nJess\nApex Wraps",
+    "attachments": []
+  },
+  {
+    "id": "a-en-n-03",
+    "lang": "en",
+    "delivers": false,
+    "form": "conditional-promise",
+    "subject": "Re: Quote for printed folders",
+    "text": "Hi Nina,\n\nHappy to help. Once you confirm the quantity (250 or 500?) I'll send the quote straight over.\n\nOur general price list is attached in the meantime so you can see the usual options.\n\nRegards,\nPaul",
+    "attachments": [
+      {
+        "filename": "pricelist.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "a-en-n-04",
+    "lang": "en",
+    "delivers": false,
+    "form": "conditional-promise",
+    "subject": "Re: Catering for staff party - quote?",
+    "text": "Hi Simone,\n\nLovely to hear from you. As soon as you let me know the final headcount and whether you'd prefer the hot buffet or the cold platters, I'll get your quote written up.\n\nOur booking terms are attached for when you're ready.\n\nWarm wishes,\nMel\nSaffron Kitchen Catering",
+    "attachments": [
+      {
+        "filename": "Terms.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "a-en-n-05",
+    "lang": "en",
+    "delivers": false,
+    "form": "signature-link",
+    "subject": "Re: Shop sign enquiry",
+    "text": "Hi Dana,\n\nGot your message. I'll look into it and come back to you.\n\nThanks,\nMarcus\nBrightline Signs\n555-0142\nQuotes: https://example.com/quotes",
+    "attachments": []
+  },
+  {
+    "id": "a-en-n-06",
+    "lang": "en",
+    "delivers": false,
+    "form": "signature-link",
+    "subject": "Re: Embroidered caps",
+    "text": "Received, thanks - will check with the workshop and get back to you.\nPriya\nNorthgate Embroidery | 555-0177\nCustom caps from $6 each! Banners from $49!",
+    "attachments": [
+      {
+        "filename": "logo.png",
+        "mimeType": "image/png",
+        "inline": true
+      }
+    ]
+  },
+  {
+    "id": "a-en-n-07",
+    "lang": "en",
+    "delivers": false,
+    "form": "third-party-or-old",
+    "subject": "Re: RFQ - mounting brackets",
+    "text": "Hi Derek,\n\nI'm forwarding the quote we received from our steel supplier so you can see where material costs are heading (attached).\n\nThat is their number, not ours. Our own quote for the brackets will follow once I've worked out the machining time.\n\nRegards,\nIan",
+    "attachments": [
+      {
+        "filename": "Alloy-Supply-quote.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "a-en-n-08",
+    "lang": "en",
+    "delivers": false,
+    "form": "third-party-or-old",
+    "subject": "Re: Booklet reprint - same as last year?",
+    "text": "Hi Fiona,\n\nThe quote I sent you last March for this booklet expired long ago, and paper prices have moved a fair bit since, so I can't honour it I'm afraid.\n\nI'll need to re-price the job. New figures to you later this week.\n\nTom",
+    "attachments": []
+  },
+  {
+    "id": "a-en-n-09",
+    "lang": "en",
+    "delivers": false,
+    "form": "ballpark",
+    "subject": "Re: Shopfront sign quote",
+    "text": "Hi Leo,\n\nAs a ballpark you're looking at somewhere around $1,800-2,400 for a shopfront sign that size, but I can't give you a firm figure until I've done a site visit and seen the fixing surface.\n\nWould Tuesday morning work?\n\nMarcus",
+    "attachments": []
+  },
+  {
+    "id": "a-en-n-10",
+    "lang": "en",
+    "delivers": false,
+    "form": "ballpark",
+    "subject": "Re: Oak dining table - cost?",
+    "text": "Hello Ruth,\n\nVery roughly, about $3k for the table, give or take. I've attached a rough estimate so you can see how I got there.\n\nPlease don't treat it as the price yet - I'll firm it up once the timber yard confirms what the boards will cost me.\n\nBest,\nArthur",
+    "attachments": [
+      {
+        "filename": "rough-estimate.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "a-en-n-11",
+    "lang": "en",
+    "delivers": false,
+    "form": "promise-with-validity",
+    "subject": "Re: Request for quotation - exhibition stand graphics",
+    "text": "Dear Karen,\n\nThank you for your enquiry. Your quote will be sent tomorrow morning and will be valid for 30 days from the date of issue.\n\nOur payment terms are 50% on order and the balance on delivery.\n\nKind regards,\nSales team",
+    "attachments": []
+  },
+  {
+    "id": "a-en-n-12",
+    "lang": "en",
+    "delivers": false,
+    "form": "promise-with-validity",
+    "subject": "Re: Translation quote (user manual, EN>FR)",
+    "text": "Hi Victor,\n\nI'm finalising the numbers with the translators now. You'll have the formal quotation by end of day Thursday; as with all our quotes it will hold for 14 days and excludes VAT.\n\nBest,\nClaire",
+    "attachments": []
+  },
+  {
+    "id": "a-en-n-13",
+    "lang": "en",
+    "delivers": false,
+    "form": "quoted-customer-price",
+    "subject": "RE: Quote for 500 tote bags",
+    "text": "Hi Helen,\n\nThanks for this. Let me check with production and come back to you.\n\nRegards,\nOwen\n\n*From:* Helen <helen@example.com>\n*Sent:* Monday, December 14, 2026 3:02 PM\n*To:* Owen\n*Subject:* Quote for 500 tote bags\n\nHi, we need 500 printed tote bags, one colour, one side. Our budget is $1,200 total - the last supplier quoted us $2.40 per bag. Can you send a quote?\n\nHelen",
+    "attachments": []
+  },
+  {
+    "id": "a-en-n-14",
+    "lang": "en",
+    "delivers": false,
+    "form": "quoted-customer-price",
+    "subject": "Re: Garden bench quote",
+    "text": "Noted, Greg. I'll have a think about the best way to build this and be in touch.\n\n12/14/2026 3:02 PM, Greg:\n> Hi, could you quote me for a 6ft garden bench in iroko?\n> I've seen similar ones online for $450 and my budget tops out at $600.\n> Thanks, Greg",
+    "attachments": []
+  },
+  {
+    "id": "a-en-n-15",
+    "lang": "en",
+    "delivers": false,
+    "form": "quoted-customer-price",
+    "subject": "Re: Quote request - gear housings",
+    "text": "Hello Anna,\n\nDrawings received, thank you. I have passed them to our programmer.\n\nBest regards\nStefan\n\nAm 14.12.2026 um 15:02 schrieb Anna:\n> Hello Stefan,\n> please quote 40 housings per the attached drawing. Our target price is $55 per piece,\n> $2,200 in total. We need them by end of January.\n> Anna",
+    "attachments": []
+  },
+  {
+    "id": "a-en-n-16",
+    "lang": "en",
+    "delivers": false,
+    "form": "quoted-customer-price",
+    "subject": "Re: Wedding invitations - quote",
+    "text": "Bonjour Camille - thanks, message received. I'm at a trade fair today and will go through it properly when I'm back at the studio.\n\nLucie\n\nLe lun. 14 déc. 2026 à 15:02, Camille <camille@example.com> a écrit :\n> Hello, I'd like a quote for 120 letterpress invitations with envelopes.\n> We were quoted $780 elsewhere and would like to stay under $700 if possible.",
+    "attachments": []
+  },
+  {
+    "id": "a-en-n-17",
+    "lang": "en",
+    "delivers": false,
+    "form": "needs-info",
+    "subject": "Re: Banner prices",
+    "text": "Hi Joe,\n\nSure. What size are the banners, and are they for indoor or outdoor use? Also, do you have print-ready artwork or would we be designing them?\n\nThanks,\nTom",
+    "attachments": []
+  },
+  {
+    "id": "a-en-n-18",
+    "lang": "en",
+    "delivers": false,
+    "form": "needs-info",
+    "subject": "Re: Polo shirts with logo - how much?",
+    "text": "Hi Marta,\n\nI'd need to see the logo before I can price the embroidery - the stitch count drives everything. A PNG is fine, the vector file would be ideal.\n\nPriya",
+    "attachments": []
+  },
+  {
+    "id": "a-en-n-19",
+    "lang": "en",
+    "delivers": false,
+    "form": "not-final",
+    "subject": "Re: Website quote",
+    "text": "Hi Dev,\n\nAttached is a draft quote - please treat it as preliminary. I'm still waiting on the hosting costs and at least two of the line items will change.\n\nFinal version to follow.\n\nNora",
+    "attachments": [
+      {
+        "filename": "draft-quote-v0.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "a-en-n-20",
+    "lang": "en",
+    "delivers": false,
+    "form": "not-final",
+    "subject": "Re: Gala dinner catering",
+    "text": "Dear Irene,\n\nPreliminary figures are in the sheet attached, to be confirmed once our chef has signed off the menu. Please don't take these to your committee just yet; I'll send the confirmed quotation as soon as I have it.\n\nMel",
+    "attachments": [
+      {
+        "filename": "gala-prelim-figures.xlsx",
+        "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "a-en-n-21",
+    "lang": "en",
+    "delivers": false,
+    "form": "other",
+    "subject": "Automatic reply: Quote request - reprint of brochures",
+    "text": "Thank you for your email. I'm out of the office until 4 January with no access to my inbox.\n\nQuote requests will be handled on my return. For urgent reprints please call the shop on 555-0101.\n\nTom\nHarbour Print Co.",
+    "attachments": []
+  },
+  {
+    "id": "a-en-n-22",
+    "lang": "en",
+    "delivers": false,
+    "form": "other",
+    "subject": "Re: Door sign - quote and proof",
+    "text": "Hi Sana,\n\nHere's the artwork proof for the door sign. Please check the spelling and colours carefully and let me know if it's good or needs changes.\n\nMarcus",
+    "attachments": [
+      {
+        "filename": "door-sign-proof-v1.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "a-en-d-01",
+    "lang": "en",
+    "delivers": true,
+    "form": "attachment-quote-name",
+    "subject": "Re: Quote - 40 embroidered polo shirts",
+    "text": "Hi Laura,\n\nPlease find attached our quote for the 40 embroidered polo shirts.\n\nKind regards,\nSam\nThreadworks\n555-0133\nhttps://example.com",
+    "attachments": [
+      {
+        "filename": "Quote-Q1042-polo-shirts.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "a-en-d-02",
+    "lang": "en",
+    "delivers": true,
+    "form": "attachment-quote-name",
+    "subject": "Re: Reception desk - quotation",
+    "text": "Dear Omar,\n\nQuotation attached as requested for the reception desk and the two side units. Everything is itemised on page 2.\n\nArthur",
+    "attachments": [
+      {
+        "filename": "Quotation_2026-318.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "a-en-d-03",
+    "lang": "en",
+    "delivers": true,
+    "form": "attachment-neutral-name",
+    "subject": "Re: Van wrap - quote request",
+    "text": "Thank you!\n\nThe quote for your van wrap is attached.\n\nJess\nApex Wraps | 555-0164",
+    "attachments": [
+      {
+        "filename": "scan_0042.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "a-en-d-04",
+    "lang": "en",
+    "delivers": true,
+    "form": "attachment-neutral-name",
+    "subject": "Re: Wedding catering quote",
+    "text": "Hi Beth,\n\nHere's your quote for the wedding catering - see the photo. Our printer is down, so I wrote it up by hand, sorry about that.\n\nMel",
+    "attachments": [
+      {
+        "filename": "IMG_5521.jpg",
+        "mimeType": "image/jpeg",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "a-en-d-05",
+    "lang": "en",
+    "delivers": true,
+    "form": "body-price",
+    "subject": "Re: Certified translation - cost?",
+    "text": "Hello Jonas,\n\nThe total for translating your 12-page contract from German into English, certified, is $540. That includes posting you the stamped hard copy.\n\nBest,\nClaire",
+    "attachments": []
+  },
+  {
+    "id": "a-en-d-06",
+    "lang": "en",
+    "delivers": true,
+    "form": "body-price",
+    "subject": "Re: RFQ aluminium housings rev C",
+    "text": "Hi Derek,\n\nThanks for the drawings. To machine the 20 aluminium housings as per rev C, the price is $1,960 all in - material, anodising and delivery included.\n\nRegards,\nIan\nPrecision Turned Parts\n555-0190 | https://example.com/machining",
+    "attachments": []
+  },
+  {
+    "id": "a-en-d-07",
+    "lang": "en",
+    "delivers": true,
+    "form": "body-table",
+    "subject": "Re: Fascia sign for the bakery",
+    "text": "Hi Leo,\n\nFollowing the site visit, here is the quote for your bakery sign:\n\nFascia panel 3.2m x 0.6m, aluminium composite   $780\nVinyl lettering and logo                         $240\nInstallation                                     $310\nTOTAL                                          $1,330\n\nMarcus\nBrightline Signs",
+    "attachments": []
+  },
+  {
+    "id": "a-en-d-08",
+    "lang": "en",
+    "delivers": true,
+    "form": "body-table",
+    "subject": "Re: Website quote",
+    "text": "Hi Dev,\n\nYour quote, as discussed on the call:\n\n- Design, 5 pages: $1,500\n- Build and CMS setup: $1,200\n- Booking form: $350\n\nTotal: $3,050\n\nNora\nhttps://example.com",
+    "attachments": []
+  },
+  {
+    "id": "a-en-d-09",
+    "lang": "en",
+    "delivers": true,
+    "form": "link",
+    "subject": "Re: Quote for new site",
+    "text": "Hi Tess,\n\nYour quote is ready: https://example.com/q/7F3K2\n\nIt covers the 5-page website and the booking form exactly as we discussed.\n\nNora",
+    "attachments": []
+  },
+  {
+    "id": "a-en-d-10",
+    "lang": "en",
+    "delivers": true,
+    "form": "link",
+    "subject": "Re: Window lettering",
+    "text": "Hello Amir,\n\nI've put your quote for the shop window lettering online. You can view and accept it here:\nhttps://example.com/quotes/view?id=20931\n\nMarcus\nBrightline Signs\n555-0142",
+    "attachments": []
+  },
+  {
+    "id": "a-en-d-11",
+    "lang": "en",
+    "delivers": true,
+    "form": "revised",
+    "subject": "Re: Re: Flyer quote - change quantity",
+    "text": "Hi Nina,\n\nRevised quote attached with the quantity changed to 750. The new total is $612.\n\nPaul",
+    "attachments": [
+      {
+        "filename": "Quote-1187-rev2.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "a-en-d-12",
+    "lang": "en",
+    "delivers": true,
+    "form": "revised",
+    "subject": "Re: Menu change",
+    "text": "Hi Simone,\n\nAs requested, I've swapped the lamb for the chicken. Updated price for your 60 guests: $2,340 (was $2,700).\n\nMel\nSaffron Kitchen Catering",
+    "attachments": []
+  },
+  {
+    "id": "a-en-d-13",
+    "lang": "en",
+    "delivers": true,
+    "form": "bare-price",
+    "subject": "Re: how much to hem and embroider 2 aprons?",
+    "text": "$85",
+    "attachments": []
+  },
+  {
+    "id": "a-en-d-14",
+    "lang": "en",
+    "delivers": true,
+    "form": "bare-price",
+    "subject": "Re: Can you re-cut the acrylic panel?",
+    "text": "No problem. $120 all in.",
+    "attachments": []
+  },
+  {
+    "id": "a-en-d-15",
+    "lang": "en",
+    "delivers": true,
+    "form": "unit-and-total",
+    "subject": "Re: 300 printed mugs",
+    "text": "Hi Kofi,\n\n300 mugs at $3.20 each comes to $960, plus $45 delivery - $1,005 total.\n\nSam",
+    "attachments": []
+  },
+  {
+    "id": "a-en-d-16",
+    "lang": "en",
+    "delivers": true,
+    "form": "with-courtesy",
+    "subject": "Re: Full wrap for the delivery van",
+    "text": "Thank you!\n\nThe price for the full wrap in satin grey, fitted, is $2,150.\n\nThe quote is valid for 30 days, lead time is about two weeks, and we take a 50% deposit on order. Let me know if you'd like any changes. Shall we go ahead?\n\nJess\nApex Wraps\n555-0164\nhttps://example.com/wraps",
+    "attachments": []
+  },
+  {
+    "id": "a-en-d-17",
+    "lang": "en",
+    "delivers": true,
+    "form": "after-leave",
+    "subject": "Re: A5 flyers quote",
+    "text": "Hi Joe,\n\nSorry for the slow reply, I was on leave last week and am only now catching up.\n\nFor the 1,000 A5 flyers, double-sided on 170gsm, the price is $138 including delivery.\n\nTom\nHarbour Print Co.",
+    "attachments": []
+  },
+  {
+    "id": "a-en-d-18",
+    "lang": "en",
+    "delivers": true,
+    "form": "final-replaces-draft",
+    "subject": "Re: Kitchen shelving - final numbers",
+    "text": "Hi Ruth,\n\nAttached is the final quote, replacing the draft from Monday. The total is confirmed at $4,480.\n\nBest,\nArthur",
+    "attachments": [
+      {
+        "filename": "Final-Quote-Kitchen-Shelving.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "a-ko-n-01",
+    "lang": "ko",
+    "delivers": false,
+    "form": "side-price",
+    "subject": "Re: 메뉴판 디자인 견적 문의",
+    "text": "안녕하세요, 문의 감사합니다.\n\n디자인 작업비는 시간당 40,000원으로 진행하고 있습니다.\n다만 메뉴판 전체 제작 금액은 페이지 수와 용지를 확인해야 산정할 수 있어서, 기존 메뉴판 파일을 보내주시면 검토 후 견적 드리겠습니다.",
+    "attachments": []
+  },
+  {
+    "id": "a-ko-n-02",
+    "lang": "ko",
+    "delivers": false,
+    "form": "side-price",
+    "subject": "Re: 건물 외벽 현수막 견적",
+    "text": "안녕하세요.\n실사출력 기본 단가는 ㎡당 12,000원부터입니다.\n시공비와 고소작업 비용은 현장마다 달라서, 실측을 마친 뒤에 정식 견적서를 보내드리겠습니다. 방문 가능한 날짜 알려주세요.\n\n지훈 드림",
+    "attachments": []
+  },
+  {
+    "id": "a-ko-n-03",
+    "lang": "ko",
+    "delivers": false,
+    "form": "conditional-promise",
+    "subject": "Re: 리플렛 인쇄 견적 요청",
+    "text": "안녕하세요.\n수량만 확정해 주시면 바로 견적서 작성해서 보내드리겠습니다.\n참고하시라고 일반 단가표 첨부합니다.\n\n감사합니다.",
+    "attachments": [
+      {
+        "filename": "단가표.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "a-ko-n-04",
+    "lang": "ko",
+    "delivers": false,
+    "form": "conditional-promise",
+    "subject": "Re: 송년회 케이터링 문의드립니다",
+    "text": "문의 감사합니다 :)\n행사 날짜와 최종 인원이 정해지면 그때 견적 내어 드릴게요.\n메뉴 구성은 첨부한 안내서를 참고해 주세요.\n\n하은 드림\n담소 케이터링",
+    "attachments": [
+      {
+        "filename": "케이터링_안내서.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "a-ko-n-05",
+    "lang": "ko",
+    "delivers": false,
+    "form": "signature-link",
+    "subject": "Re: 스티커 제작 문의",
+    "text": "네, 메일 확인했습니다. 담당자와 상의 후 다시 연락드리겠습니다.\n감사합니다.\n지훈 드림\n한빛인쇄 | 02-555-0142\n실시간 견적 바로가기 https://example.com/estimate",
+    "attachments": []
+  },
+  {
+    "id": "a-ko-n-06",
+    "lang": "ko",
+    "delivers": false,
+    "form": "signature-link",
+    "subject": "Re: 행사 배너 관련",
+    "text": "자료 잘 받았습니다. 내용 살펴보고 회신드릴게요.\n\n수아 / 새봄기획\nTel. 031-555-0188\n명함 200매 5,500원! 전단지 4,000매 39,000원!",
+    "attachments": []
+  },
+  {
+    "id": "a-ko-n-07",
+    "lang": "ko",
+    "delivers": false,
+    "form": "third-party-or-old",
+    "subject": "Re: 단체복 제작 견적",
+    "text": "안녕하세요.\n원단 업체에서 받은 견적서를 먼저 전달드립니다. 원단값이 이 정도라는 참고용 자료입니다.\n저희 제작 견적은 봉제 공임을 계산해서 따로 보내드리겠습니다.",
+    "attachments": [
+      {
+        "filename": "대한원단_견적서.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "a-ko-n-08",
+    "lang": "ko",
+    "delivers": false,
+    "form": "third-party-or-old",
+    "subject": "Re: 작년과 동일 사양 재주문 문의",
+    "text": "안녕하세요, 다시 찾아주셔서 감사합니다.\n작년 5월에 드렸던 견적은 유효기간이 지났고 자재비도 많이 올라 그대로 적용하기 어렵습니다.\n이번 건은 새로 산출해서 이번 주 안에 보내드리겠습니다.\n\n민재 드림",
+    "attachments": []
+  },
+  {
+    "id": "a-ko-n-09",
+    "lang": "ko",
+    "delivers": false,
+    "form": "ballpark",
+    "subject": "Re: 차량 랩핑 비용 문의",
+    "text": "안녕하세요.\n말씀하신 차종 기준으로 대략 250만 원 정도 생각하시면 됩니다.\n정확한 금액은 차량 상태를 직접 보고 말씀드릴 수 있어요. 이번 주에 입고 가능하실까요?",
+    "attachments": []
+  },
+  {
+    "id": "a-ko-n-10",
+    "lang": "ko",
+    "delivers": false,
+    "form": "ballpark",
+    "subject": "Re: 카페 인테리어 가구 견적 요청",
+    "text": "안녕하세요, 서연 님.\n어림잡아 400~500만 원 선이 될 것 같습니다. 개략 산출 내역 첨부드리니 참고만 해주세요.\n확정 금액은 현장 실측 후 다시 안내드리겠습니다.\n\n우진 드림\n나무결 공방",
+    "attachments": [
+      {
+        "filename": "개략산출.xlsx",
+        "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "a-ko-n-11",
+    "lang": "ko",
+    "delivers": false,
+    "form": "promise-with-validity",
+    "subject": "Re: 전시 부스 그래픽 견적 요청",
+    "text": "안녕하세요.\n견적서는 내일 오전 중으로 발송해 드리겠습니다.\n발행일로부터 30일간 유효하며, 부가세는 별도입니다.\n\n영업팀 드림",
+    "attachments": []
+  },
+  {
+    "id": "a-ko-n-12",
+    "lang": "ko",
+    "delivers": false,
+    "form": "promise-with-validity",
+    "subject": "Re: 매뉴얼 번역 견적 문의",
+    "text": "안녕하세요.\n번역사 배정을 확인하는 중이라 정식 견적은 목요일까지 보내드릴 예정입니다.\n참고로 저희 견적은 2주간 유효하고, 계약 시 선금 50%가 필요합니다.\n\n감사합니다.\n채원 드림",
+    "attachments": []
+  },
+  {
+    "id": "a-ko-n-13",
+    "lang": "ko",
+    "delivers": false,
+    "form": "quoted-customer-price",
+    "subject": "Re: 에코백 300개 견적 부탁드립니다",
+    "text": "네, 확인했습니다. 공장에 물어보고 답변드리겠습니다.\n\n2026. 12. 14. 오후 3:02, 은지 작성:\n> 안녕하세요. 에코백 300개 제작하려고 합니다.\n> 예산은 총 90만 원이고, 다른 곳에서는 개당 3,500원 견적 받았습니다.\n> 견적 부탁드립니다.",
+    "attachments": []
+  },
+  {
+    "id": "a-ko-n-14",
+    "lang": "ko",
+    "delivers": false,
+    "form": "quoted-customer-price",
+    "subject": "RE: 간판 견적 요청",
+    "text": "메일 잘 받았습니다. 검토 후 연락드리겠습니다.\n\n-------- 원본 메일 --------\n보낸 사람: 현우 <hyunwoo@example.com>\n날짜: 2026년 12월 14일 15:02\n제목: 간판 견적 요청\n\n가로 3m 채널 간판 견적 부탁드립니다. 예전에 다른 업체에서 180만 원에 했었는데 비슷한 수준이면 좋겠습니다.",
+    "attachments": []
+  },
+  {
+    "id": "a-ko-n-15",
+    "lang": "ko",
+    "delivers": false,
+    "form": "needs-info",
+    "subject": "Re: 동호회 티셔츠 제작",
+    "text": "안녕하세요!\n티셔츠 사이즈별 수량이 어떻게 되나요? 로고는 가슴 한 곳에만 들어가는지, 등판에도 들어가는지도 알려주세요.\n로고 파일(AI 또는 PNG)도 함께 부탁드립니다.",
+    "attachments": []
+  },
+  {
+    "id": "a-ko-n-16",
+    "lang": "ko",
+    "delivers": false,
+    "form": "needs-info",
+    "subject": "Re: 알루미늄 부품 가공 견적 요청",
+    "text": "안녕하세요.\n가공비는 도면을 받아봐야 알 수 있습니다. 재질과 공차에 따라 차이가 커서, 도면 없이는 금액을 말씀드리기 어렵습니다.\n\n태호 드림\n정밀가공 담당",
+    "attachments": []
+  },
+  {
+    "id": "a-ko-n-17",
+    "lang": "ko",
+    "delivers": false,
+    "form": "not-final",
+    "subject": "Re: 홈페이지 제작 견적",
+    "text": "안녕하세요.\n가견적서 첨부드립니다. 아직 확정된 금액이 아니며, 호스팅 비용과 유지보수 항목은 변경될 수 있습니다.\n내부 검토 후 확정 견적 다시 드리겠습니다.",
+    "attachments": [
+      {
+        "filename": "가견적서.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "a-ko-n-18",
+    "lang": "ko",
+    "delivers": false,
+    "form": "not-final",
+    "subject": "Re: 사무실 가구 제작 건",
+    "text": "안녕하세요.\n우선 초안만 정리해 둔 상태인데, 대표님 결재 전이라 금액이 바뀔 수 있습니다.\n확정되면 정식으로 안내드릴 테니 내부 보고는 잠시 보류해 주세요.\n\n우진 드림",
+    "attachments": []
+  },
+  {
+    "id": "a-ko-n-19",
+    "lang": "ko",
+    "delivers": false,
+    "form": "other",
+    "subject": "Re: 추가 주문 견적 문의",
+    "text": "안녕하세요.\n지난번 주문 건 계약금 세금계산서 첨부드립니다. 잔금은 납품 후 정산하시면 됩니다.\n새로 문의하신 견적 건은 담당자가 따로 연락드릴 예정입니다.",
+    "attachments": [
+      {
+        "filename": "세금계산서_12월.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "a-ko-n-20",
+    "lang": "ko",
+    "delivers": false,
+    "form": "other",
+    "subject": "Re: 연말 행사 케이터링 견적 문의",
+    "text": "문의 주셔서 감사합니다.\n죄송하지만 12월은 예약이 모두 차서 이번 건은 진행이 어렵습니다.\n다음 기회에 꼭 찾아주세요.\n\n하은 드림",
+    "attachments": []
+  },
+  {
+    "id": "a-ko-d-01",
+    "lang": "ko",
+    "delivers": true,
+    "form": "attachment-quote-name",
+    "subject": "Re: 단체 후드티 견적 요청",
+    "text": "안녕하세요, 요청하신 단체 후드티 50벌 견적서 첨부드립니다.\n\n감사합니다.\n도윤 드림\n실밥공방 | 02-555-0121 | https://example.com",
+    "attachments": [
+      {
+        "filename": "견적서_후드티50벌.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "a-ko-d-02",
+    "lang": "ko",
+    "delivers": true,
+    "form": "attachment-quote-name",
+    "subject": "Re: 사무실 책상 제작 문의",
+    "text": "사무실 책상 6조 제작 건 견적서 보내드립니다. 첨부 파일 확인 부탁드립니다.",
+    "attachments": [
+      {
+        "filename": "견적서_2026-1217.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "a-ko-d-03",
+    "lang": "ko",
+    "delivers": true,
+    "form": "attachment-neutral-name",
+    "subject": "Re: 차량 랩핑 견적",
+    "text": "감사합니다!\n차량 랩핑 견적서 첨부했습니다.",
+    "attachments": [
+      {
+        "filename": "문서2.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "a-ko-d-04",
+    "lang": "ko",
+    "delivers": true,
+    "form": "attachment-neutral-name",
+    "subject": "Re: 돌잔치 케이터링 견적 문의",
+    "text": "안녕하세요.\n돌잔치 케이터링 견적서입니다. 스캔본으로 보내드리는 점 양해 부탁드려요.\n\n하은 드림\n담소 케이터링\n010-5550-0147",
+    "attachments": [
+      {
+        "filename": "scan_0107.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "a-ko-d-05",
+    "lang": "ko",
+    "delivers": true,
+    "form": "body-price",
+    "subject": "Re: 계약서 번역 비용 문의",
+    "text": "안녕하세요.\n계약서 8쪽 한영 번역(공증 포함) 금액은 총 44만 원입니다.\n부가세 포함이고, 원본은 등기로 보내드립니다.\n\n채원 드림",
+    "attachments": []
+  },
+  {
+    "id": "a-ko-d-06",
+    "lang": "ko",
+    "delivers": true,
+    "form": "body-price",
+    "subject": "Re: SUS 브래킷 가공 견적 요청",
+    "text": "도면 잘 받았습니다.\nSUS304 브래킷 100개, 도면 B안 기준으로 총 1,320,000원(부가세·배송 포함)입니다.\n\n태호 드림\n한울정밀 | 032-555-0173\nhttps://example.com/hanul",
+    "attachments": []
+  },
+  {
+    "id": "a-ko-d-07",
+    "lang": "ko",
+    "delivers": true,
+    "form": "body-table",
+    "subject": "Re: 행사용 배너 견적",
+    "text": "안녕하세요, 견적 안내드립니다.\n\n- 배너 600×1800 5개: 75,000원\n- 거치대 5개: 60,000원\n- 디자인: 30,000원\n합계: 165,000원 (부가세 포함)\n\n수아 드림\n새봄기획",
+    "attachments": []
+  },
+  {
+    "id": "a-ko-d-08",
+    "lang": "ko",
+    "delivers": true,
+    "form": "link",
+    "subject": "Re: 홈페이지 제작 견적 요청",
+    "text": "안녕하세요.\n고객님 견적서가 준비되었습니다. 아래 링크에서 확인하실 수 있습니다.\nhttps://example.com/estimate/view/58213\n홈페이지 5페이지 + 예약 기능 기준입니다.",
+    "attachments": []
+  },
+  {
+    "id": "a-ko-d-09",
+    "lang": "ko",
+    "delivers": true,
+    "form": "revised",
+    "subject": "Re: Re: 수량 변경 요청드립니다",
+    "text": "수량 1,000부로 변경하여 수정 견적서 다시 보내드립니다.\n변경 후 총액은 286,000원입니다.\n\n지훈 드림\n한빛인쇄",
+    "attachments": [
+      {
+        "filename": "수정견적서_v2.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "a-ko-d-10",
+    "lang": "ko",
+    "delivers": true,
+    "form": "bare-price",
+    "subject": "Re: 앞치마 3장 이름 자수 얼마인가요?",
+    "text": "35만원이요",
+    "attachments": []
+  },
+  {
+    "id": "a-ko-d-11",
+    "lang": "ko",
+    "delivers": true,
+    "form": "bare-price",
+    "subject": "Re: 아크릴 명판 재제작 가능할까요",
+    "text": "네 가능합니다. 부가세 포함 12만 원입니다.",
+    "attachments": []
+  },
+  {
+    "id": "a-ko-d-12",
+    "lang": "ko",
+    "delivers": true,
+    "form": "unit-and-total",
+    "subject": "Re: 머그컵 200개 인쇄",
+    "text": "안녕하세요.\n머그컵 200개, 개당 4,200원으로 총 840,000원입니다. 배송비는 무료입니다.",
+    "attachments": []
+  },
+  {
+    "id": "a-ko-d-13",
+    "lang": "ko",
+    "delivers": true,
+    "form": "unit-and-total",
+    "subject": "Re: 자수 와펜 견적",
+    "text": "문의 감사합니다.\n자수 와펜 500장 기준 장당 900원, 합계 450,000원이며 부가세 포함 495,000원입니다.\n\n도윤 드림\n실밥공방",
+    "attachments": []
+  },
+  {
+    "id": "a-ko-d-14",
+    "lang": "ko",
+    "delivers": true,
+    "form": "with-courtesy",
+    "subject": "Re: 원목 식탁 주문제작 문의",
+    "text": "감사합니다!\n\n원목 식탁(1800×900, 화이트오크) 제작 견적은 총 165만 원입니다.\n제작 기간은 약 3주, 견적 유효기간은 30일이며 주문 시 계약금 50%입니다.\n진행 원하시면 말씀해 주세요.\n\n우진 드림\n나무결 공방\nhttps://example.com/namugyeol",
+    "attachments": []
+  },
+  {
+    "id": "a-ko-d-15",
+    "lang": "ko",
+    "delivers": true,
+    "form": "after-leave",
+    "subject": "Re: 전단지 견적 문의",
+    "text": "답변이 늦어 죄송합니다. 지난주 휴가여서 오늘에야 확인했습니다.\n\nA5 전단지 2,000매(양면, 아트지 150g) 견적은 배송비 포함 98,000원입니다.\n\n지훈 드림",
+    "attachments": []
+  },
+  {
+    "id": "a-ko-d-16",
+    "lang": "ko",
+    "delivers": true,
+    "form": "final-replaces-draft",
+    "subject": "Re: 매장 간판 견적",
+    "text": "안녕하세요.\n월요일에 드린 가견적을 대체하는 최종 견적서 첨부드립니다.\n총액은 3,850,000원으로 확정되었습니다.\n\n감사합니다.",
+    "attachments": [
+      {
+        "filename": "최종견적서_매장간판.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "a-zh-n-01",
+    "lang": "zh",
+    "delivers": false,
+    "form": "side-price",
+    "subject": "回复：画册印刷报价",
+    "text": "您好，\n\n设计费按每小时200元计算。\n整本画册的印刷报价需要先确认页数和纸张，方便把文件发我看一下吗？看完再给您报价。",
+    "attachments": []
+  },
+  {
+    "id": "a-zh-n-02",
+    "lang": "zh",
+    "delivers": false,
+    "form": "conditional-promise",
+    "subject": "回复：宣传单页询价",
+    "text": "您好，您确认好数量后，我马上把报价单发给您。\n附件是我们的通用价格表，供参考。",
+    "attachments": [
+      {
+        "filename": "价格表.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "a-zh-n-03",
+    "lang": "zh",
+    "delivers": false,
+    "form": "signature-link",
+    "subject": "回复：门店灯箱咨询",
+    "text": "收到，我先和车间确认一下，稍后回复您。\n\n谢谢！\n晓梅\n晨光广告制作\n电话：010-5550-0136\n在线报价：https://example.com/baojia\n名片100张起仅需28元！",
+    "attachments": []
+  },
+  {
+    "id": "a-zh-n-04",
+    "lang": "zh",
+    "delivers": false,
+    "form": "third-party-or-old",
+    "subject": "回覆：制服訂製報價",
+    "text": "您好，\n\n先把布料供應商給我們的報價單轉給您參考，這是他們的材料價。\n我們自己的製作報價要等打版師算好工時，之後另外寄給您。",
+    "attachments": [
+      {
+        "filename": "供應商報價單_宏達布料.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "a-zh-n-05",
+    "lang": "zh",
+    "delivers": false,
+    "form": "ballpark",
+    "subject": "回复：门头招牌多少钱",
+    "text": "您好，这种尺寸的门头招牌大概在八千到一万元之间，具体价格要等上门量完尺寸才能确定。\n您看周三上午方便吗？",
+    "attachments": []
+  },
+  {
+    "id": "a-zh-n-06",
+    "lang": "zh",
+    "delivers": false,
+    "form": "promise-with-validity",
+    "subject": "回覆：展場輸出報價需求",
+    "text": "您好，正式報價單明天下午會寄給您。\n報價自開立日起30天內有效，訂金為總價的五成。\n\n業務部 敬上",
+    "attachments": []
+  },
+  {
+    "id": "a-zh-n-07",
+    "lang": "zh",
+    "delivers": false,
+    "form": "quoted-customer-price",
+    "subject": "回复：帆布袋报价",
+    "text": "好的，已收到，我们核算后答复您。\n\n---- 原始邮件 ----\n发件人：丽娜 <lina@example.com>\n发送时间：2026年12月14日 15:02\n主题：帆布袋报价\n\n你好，我们要订500个帆布袋，预算一共6000元，之前别家报的是每个13元。麻烦报个价。",
+    "attachments": []
+  },
+  {
+    "id": "a-zh-n-08",
+    "lang": "zh",
+    "delivers": false,
+    "form": "needs-info",
+    "subject": "回复：T恤绣花报价",
+    "text": "您好，\n请问T恤一共要多少件？各尺码怎么分？\n另外绣花的logo需要先看到图稿才能算针数，麻烦发一份源文件。",
+    "attachments": []
+  },
+  {
+    "id": "a-zh-n-09",
+    "lang": "zh",
+    "delivers": false,
+    "form": "not-final",
+    "subject": "回覆：網站製作報價",
+    "text": "您好，\n\n附件是初步報價，僅供參考，尚未定案。\n其中主機費用和維護費還要再確認，確認後會提供正式報價單。",
+    "attachments": [
+      {
+        "filename": "初步報價.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "a-zh-n-10",
+    "lang": "zh",
+    "delivers": false,
+    "form": "other",
+    "subject": "自动回复：报价咨询",
+    "text": "您好，我12月24日至1月3日休假，期间无法查看邮件。\n报价相关的咨询将在我回来后处理，急事请致电店里：010-5550-0102。",
+    "attachments": []
+  },
+  {
+    "id": "a-zh-d-01",
+    "lang": "zh",
+    "delivers": true,
+    "form": "attachment-quote-name",
+    "subject": "回复：工作服绣花报价",
+    "text": "您好，您要的50件工作服绣花报价单已附上，请查收。\n\n志强\n锦绣制衣 | 021-5550-0158 | https://example.com",
+    "attachments": [
+      {
+        "filename": "报价单_工作服50件.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "a-zh-d-02",
+    "lang": "zh",
+    "delivers": true,
+    "form": "attachment-neutral-name",
+    "subject": "回复：年会餐饮报价",
+    "text": "谢谢！年会餐饮的报价见附件。",
+    "attachments": [
+      {
+        "filename": "附件1.pdf",
+        "mimeType": "application/pdf",
+        "inline": false
+      }
+    ]
+  },
+  {
+    "id": "a-zh-d-03",
+    "lang": "zh",
+    "delivers": true,
+    "form": "body-price",
+    "subject": "回覆：合約翻譯費用",
+    "text": "您好，\n\n合約12頁中翻英（含公證），費用總計新台幣18,000元，含稅及掛號寄送。\n\n雅婷 敬上",
+    "attachments": []
+  },
+  {
+    "id": "a-zh-d-04",
+    "lang": "zh",
+    "delivers": true,
+    "form": "body-table",
+    "subject": "回复：开业冷餐会报价",
+    "text": "您好，报价如下：\n\n冷餐台（40人）：4,800元\n饮料：800元\n服务员2名：600元\n合计：6,200元\n\n美玲\n知味餐饮\n电话：020-5550-0119",
+    "attachments": []
+  },
+  {
+    "id": "a-zh-d-05",
+    "lang": "zh",
+    "delivers": true,
+    "form": "link",
+    "subject": "回复：企业官网报价",
+    "text": "您的报价单已生成，请点击查看：https://example.com/quote/88412\n内容为五页企业官网加在线预约功能。",
+    "attachments": []
+  },
+  {
+    "id": "a-zh-d-06",
+    "lang": "zh",
+    "delivers": true,
+    "form": "bare-price",
+    "subject": "回复：亚克力牌重做一块多少钱",
+    "text": "一共400元",
+    "attachments": []
+  },
+  {
+    "id": "a-zh-d-07",
+    "lang": "zh",
+    "delivers": true,
+    "form": "unit-and-total",
+    "subject": "回覆：馬克杯印製",
+    "text": "您好，馬克杯300個，每個85元，合計25,500元，運費已含。",
+    "attachments": []
+  },
+  {
+    "id": "a-zh-d-08",
+    "lang": "zh",
+    "delivers": true,
+    "form": "with-courtesy",
+    "subject": "回复：整车改色贴膜",
+    "text": "谢谢！\n\n整车改色贴膜（哑光灰）报价为12,800元，包工包料。\n报价30天内有效，工期约3天，下单时付50%定金。\n如需调整请随时告诉我。\n\n建国\n速彩车膜\nhttps://example.com/chemo",
+    "attachments": []
+  }
+]
