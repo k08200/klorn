@@ -45,7 +45,7 @@ import type {
   UserMessageParam,
 } from "@anthropic-ai/sdk/resources/messages";
 import type OpenAI from "openai";
-import type { AnthropicCallOptions } from "./anthropic-config.js";
+import { type AnthropicCallOptions, CACHE_TOOL_RESULTS } from "./anthropic-config.js";
 
 export {
   type AnthropicCallOptions,
@@ -81,6 +81,7 @@ interface LooseMessage {
   [ANTHROPIC_CONTENT]?: unknown;
 }
 interface LooseParams {
+  [CACHE_TOOL_RESULTS]?: unknown;
   messages: LooseMessage[];
   max_tokens?: unknown;
   max_completion_tokens?: unknown;
@@ -232,6 +233,21 @@ function toMessages(messages: LooseMessage[]): Turn[] {
     };
     return [...turns.slice(0, -1), merged];
   }, []);
+}
+
+/**
+ * Mark the last tool result as the end of the cached prefix. A first round has
+ * none and stays unmarked, so a turn that calls no tool pays no write premium.
+ * Always the 5-minute TTL: the next round follows within seconds, and this
+ * text is mail.
+ */
+function cacheLatestToolResults(turns: Turn[]): Turn[] {
+  const last = turns.at(-1);
+  if (last?.role !== "user" || !Array.isArray(last.content)) return turns;
+  const block = last.content.at(-1);
+  if (block?.type !== "tool_result") return turns;
+  const marked = { ...block, cache_control: { type: "ephemeral" as const } };
+  return [...turns.slice(0, -1), { ...last, content: [...last.content.slice(0, -1), marked] }];
 }
 
 /**
@@ -392,11 +408,15 @@ export function buildAnthropicRequest(
     ...(instruction ? textBlock(instruction) : []),
   ];
   const stops = stopSequences(loose.stop);
+  const turns = toMessages(messages);
 
   const body: MessageCreateParamsNonStreaming = {
     model,
     max_tokens: forced ? cap : cap + THINKING_HEADROOM_TOKENS,
-    messages: toMessages(messages),
+    messages:
+      loose[CACHE_TOOL_RESULTS] === true && options.cacheTtl
+        ? cacheLatestToolResults(turns)
+        : turns,
     ...(system.length > 0 ? { system } : {}),
     ...(tools.length > 0 ? { tools } : {}),
     ...(toolChoice ? { tool_choice: toolChoice } : {}),

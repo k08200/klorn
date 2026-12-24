@@ -15,10 +15,12 @@ import {
 } from "../../../web/src/components/calendar/time-grid/layout";
 import {
   defaultViewForWidth,
+  openingView,
   rangeForDays,
   rangeTitle,
   shiftAnchor,
   VIEW_KEYS,
+  viewStorageKey,
   visibleDays,
   weekStartKey,
   workWeekForWidth,
@@ -96,6 +98,21 @@ describe("view model", () => {
     // Week is Monday–Friday under 1000px (README §2.1).
     expect(workWeekForWidth(999)).toBe(true);
     expect(workWeekForWidth(1000)).toBe(false);
+  });
+
+  it("opens on the stored view, and on the width's default without a usable one (#2115)", () => {
+    expect(openingView("month", 1400)).toBe("month");
+    expect(openingView("day", 390)).toBe("day");
+    expect(openingView(null, 1400)).toBe("week");
+    expect(openingView("fortnight", 700)).toBe("3day");
+    // 3 days is offered only on a narrow calendar.
+    expect(openingView("3day", 700)).toBe("3day");
+    expect(openingView("3day", 1400)).toBe("week");
+  });
+
+  it("a phone-width calendar keeps its own view (#2115)", () => {
+    expect(viewStorageKey(390)).not.toBe(viewStorageKey(1400));
+    expect(viewStorageKey(700)).toBe(viewStorageKey(1400));
   });
 
   it("weeks start on Monday and the work week drops the weekend", () => {
