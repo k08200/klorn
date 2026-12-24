@@ -6,6 +6,7 @@ import {
   buildMailSrcdoc,
   cidRefs,
   countRemoteImages,
+  frameListenersBlocked,
   frameTheme,
   hasAuthoredColors,
   mailLinkAction,
@@ -233,6 +234,35 @@ describe("dark mode", () => {
     expect(hasAuthoredColors(plain)).toBe(false);
     expect(frameTheme(plain, true)).toBe("dark");
     expect(frameTheme(plain, false)).toBe("light");
+  });
+});
+
+describe("links on iPhone (windowLinks)", () => {
+  const rewrite = (html: string) =>
+    neutralizeMailHtml(html, { allowRemoteImages: false, windowLinks: true });
+
+  it("open a new window with exactly what mailLinkAction allows", () => {
+    expect(rewrite('<a href="http://a.example/x" target="_top">t</a>')).toBe(
+      '<a href="https://a.example/x" target="_blank" rel="noopener noreferrer">t</a>',
+    );
+    expect(rewrite('<a href="mailto:x@y.example?subject=hi">t</a>')).toBe(
+      '<a href="mailto:x@y.example" target="_blank" rel="noopener noreferrer">t</a>',
+    );
+  });
+
+  it("go nowhere when the scheme is not allowed", () => {
+    for (const href of ["javascript:alert(1)", "tel:1", "/mail/1", "https://"]) {
+      expect(rewrite(`<a href="${href}">t</a>`)).toBe('<a rel="noopener noreferrer">t</a>');
+    }
+  });
+
+  it("is for WebKit only", () => {
+    const iphone =
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148";
+    const android =
+      "Mozilla/5.0 (Linux; Android 15; Pixel 6; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/130.0.0.0 Mobile Safari/537.36";
+    expect(frameListenersBlocked(iphone)).toBe(true);
+    expect(frameListenersBlocked(android)).toBe(false);
   });
 });
 
