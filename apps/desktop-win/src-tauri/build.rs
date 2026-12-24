@@ -9,6 +9,7 @@ fn main() {
             "set_shell_settings",
             "set_tray_state",
             "toast_action_result",
+            "copy_code",
             "chrome_control",
             "open_popout",
             "quick_hide",
