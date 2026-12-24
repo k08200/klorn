@@ -132,6 +132,9 @@ cites the id that decides it.
 | **U1** | `movedLane` is stated. | that lane |
 | **U2** | `pinnedLane` is stated. | that lane |
 
+The user's own choice outranks every rule and convention below, including C4
+(a bulk notice from a sender pinned to `PUSH` is `PUSH`).
+
 ### 4.1 Safety floors
 
 | Id | Rule | Lane |
@@ -240,8 +243,13 @@ user's local time.
 
 Deciding question: does a person's ask resolve to a deadline within 24 hours
 (C1), or is something happening now? If the text does not give one, it is
-`QUEUE`. Importance, seniority of the sender and emphatic wording without a
-time do not make a PUSH.
+`QUEUE`. Importance, seniority of the sender and emphasis that is not
+about time ("important", "critical for us", 중요) do not make a PUSH; the
+time words of C1 ("ASAP", 尽快, 긴급) do, when they qualify the ask. A cut-off
+that applies only if the user wants an optional extra ("tell me by 3pm if you
+want same-day dispatch, otherwise whenever") is still a deadline within 24h
+for a decision only the user can make. Any first-contact ask other than
+paying can be P1.
 
 | # | Mail (received Mon 14:00) | Lane |
 |---|---|---|

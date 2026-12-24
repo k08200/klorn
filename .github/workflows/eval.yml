@@ -205,6 +205,10 @@ jobs:
       # As deployed: body on, time anchor off.
       JUDGE_INCLUDE_BODY: "true"
       JUDGE_TIME_ANCHOR: "false"
+      # The background pacer spaces calls 4 s apart to protect production's
+      # quota; here it would make one v3 run take an hour. Eval-only.
+      LLM_BACKGROUND_MAX_CONCURRENT: "4"
+      LLM_BACKGROUND_MIN_INTERVAL_MS: "200"
       BENCH_MODE: ${{ inputs.lane_bench }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -231,11 +235,11 @@ jobs:
           cd packages/api
           mkdir -p lane-bench-out
           if [ "$BENCH_MODE" = "smoke" ]; then runs="1"; extra="--limit=60"; else runs="1 2 3"; extra=""; fi
-          npx tsx scripts/lane-bench.ts --pipeline=keyword --run=1 --out=lane-bench-out/keyword.1.json
+          npx tsx scripts/lane-bench.ts --pipeline=keyword --run=1 --emit --out=lane-bench-out/keyword.1.json
           for pipeline in v2 v3; do
             for run in $runs; do
               npx tsx scripts/lane-bench.ts --pipeline="$pipeline" --model="$JUDGE_MODEL" --run="$run" \
-                --concurrency=4 --delay=100 $extra --out="lane-bench-out/$pipeline.$run.json" \
+                --concurrency=4 --delay=100 $extra --emit --out="lane-bench-out/$pipeline.$run.json" \
                 || echo "::warning::$pipeline run $run exited $? (3 = instrument degraded; the report skips it)"
             done
           done

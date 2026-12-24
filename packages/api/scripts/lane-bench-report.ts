@@ -164,7 +164,14 @@ function main(): void {
   const skipped = files.filter((f) => f.meta.degraded > 0 || f.meta.servedByOther > 0);
   const good = files.filter((f) => !skipped.includes(f)).sort((a, b) => a.meta.run - b.meta.run);
   const of = (p: string) => good.filter((f) => f.meta.pipeline === p);
-  const rowsOf = (f: RunFile): LaneRow[] => f.rows.filter((r) => inSplit(r.id));
+  // Truth, rule and boundary always come from the committed set, so a compact
+  // run file (lane-bench.ts --emit) and a full one read the same.
+  const joined = (r: LaneResult): LaneResult => {
+    const item = items.get(r.id);
+    if (!item) throw new Error(`run row ${r.id} is not in the set`);
+    return { ...r, truth: item.gold, rule: item.rule, boundary: item.boundary };
+  };
+  const rowsOf = (f: RunFile): LaneResult[] => f.rows.filter((r) => inSplit(r.id)).map(joined);
 
   const cells: LaneCell[] = [];
   const pooledBy = new Map<string, LaneRow[]>();
@@ -178,14 +185,14 @@ function main(): void {
   const v3 = of("v3");
   if (v3.length > 0) {
     const rescored = v3.map((f) =>
-      f.rows
-        .filter((r) => inSplit(r.id))
-        .map((r): LaneRow => {
-          const item = items.get(r.id);
-          if (!item || r.source !== "v3" || !r.facts) return r;
-          const { lane } = laneFromStoredFacts(item, r.facts, r.automatedSender === true, "v3.2");
-          return { ...r, predicted: lane };
-        }),
+      rowsOf(f).map((r): LaneRow => {
+        const stored = (r as LaneResult & { predictedV32?: LiveTier }).predictedV32;
+        if (stored) return { ...r, predicted: stored };
+        const item = items.get(r.id);
+        if (!item || r.source !== "v3" || !r.facts) return r;
+        const { lane } = laneFromStoredFacts(item, r.facts, r.automatedSender === true, "v3.2");
+        return { ...r, predicted: lane };
+      }),
     );
     cells.push(cellOf(LABELS["v3.2"], rescored, []));
     pooledBy.set("v3.2", rescored.flat());

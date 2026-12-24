@@ -13,7 +13,7 @@
  *   LLM_PROVIDER_ORDER=anthropic JUDGE_INCLUDE_BODY=true GLOBAL_DAILY_COST_CAP_CENTS=0 \
  *   LLM_USAGE_LOG_DISABLED=true DATABASE_URL=postgresql://eval:eval@localhost:5432/eval \
  *   npx tsx scripts/lane-bench.ts --pipeline=v2 --model=claude-haiku-5-5 --run=1 \
- *     --out=/tmp/lane/v2.1.json [--split=dev|heldout] [--limit=60] [--concurrency=4] [--delay=100]
+ *     --out=/tmp/lane/v2.1.json [--split=dev|heldout] [--limit=60] [--concurrency=4] [--delay=100] [--emit]
  *
  * Exit codes: 0 ok; 1 bad args or unsafe env; 3 instrument degraded (an item
  * fell to the keyword fallback, got no facts, or was served by another model).
@@ -120,6 +120,38 @@ async function main(): Promise<number> {
     ),
   };
   writeFileSync(resolve(out), JSON.stringify({ meta, summary, rows }, null, 1), "utf8");
+  // The same run without facts or scores: small enough to print to a CI log
+  // (--emit), which is how a run leaves a runner whose artifacts cannot be fetched.
+  const byId = new Map(items.map((i) => [i.id, i]));
+  const compact = {
+    meta,
+    rows: rows.map((r) => {
+      const item = byId.get(r.id);
+      const v32 =
+        item && r.source === "v3" && r.facts
+          ? runner.laneFromStoredFacts(item, r.facts, r.automatedSender === true, "v3.2").lane
+          : undefined;
+      return {
+        id: r.id,
+        predicted: r.predicted,
+        source: r.source,
+        decidedBy: r.decidedBy,
+        confidence: r.confidence ?? undefined,
+        predictedV32: v32 !== undefined && v32 !== r.predicted ? v32 : undefined,
+      };
+    }),
+  };
+  if (process.argv.includes("--emit")) {
+    const { gzipSync } = await import("node:zlib");
+    const payload = gzipSync(Buffer.from(JSON.stringify(compact), "utf8")).toString("base64");
+    const size = 4000;
+    const parts = Math.ceil(payload.length / size);
+    for (let i = 0; i < parts; i++) {
+      console.log(
+        `LANEBENCH ${pipeline}.${run} ${i + 1}/${parts} ${payload.slice(i * size, (i + 1) * size)}`,
+      );
+    }
+  }
   console.log(
     `score ${summary.score.toFixed(1)} · exact ${summary.accuracy.hit}/${summary.accuracy.n} · macro-F1 ${summary.macroF1.toFixed(3)} · cost $${costUsd.toFixed(4)} over ${ok.length} calls`,
   );
