@@ -15,7 +15,7 @@ playground cannot run v3.7 alone.
 | 1 | Links behind a word, users' pages, redirects, phone numbers | A genuine service can carry a stranger's trap; v3.6 dropped the fraud suspicion without looking there | Built, in review |
 | 2 | A look at v3 on real mail, counts only | Every figure so far is on synthetic mail. The shadow report (`JUDGE_V3_SHADOW`) compares lanes without showing a mail | Not started; needs someone with production access |
 | 3 | Unseen set for the final version | All sets used for v3.6 and v3.7 have been read. The next figure that may be called "unseen" needs a new set, written blind | Not started; about $0.20 a run |
-| 4 | What happens without an answer | With no facts the v2 lane stands. In the benchmark that was about 1 mail in 100 runs of a set; the live rate and the added seconds per mail are unknown | Read from production logs |
+| 4 | What happens without an answer | With no facts the v2 lane stands. In the benchmark at most one mail in a run of about 100 got no answer; the live rate and the added seconds per mail are unknown | Read from production logs |
 | 5 | Way back | Set the version back to v3.1, or `JUDGE_V3_POLICY` off for v2. Lanes already written stay as they are | Try once on the cohort before opening to everyone |
 
 ## Known limits, accepted so far
@@ -32,7 +32,7 @@ playground cannot run v3.7 alone.
 - **Click-tracking links on another company's domain** count as leading
   elsewhere, so such an alert waits in `QUEUE` when fraud is suspected.
 - **Deadline hours** are shown only when the sender wrote them; about a third of
-  the mails that state an hour show only the day.
+  the mails that state an hour show only the day, or nothing.
 
 ## Order proposed
 
