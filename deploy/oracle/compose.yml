@@ -54,11 +54,12 @@ services:
       timeout: 5s
       retries: 6
       start_period: 120s
+    # The journal removes entries by age (klorn-journald.conf: gone within 30
+    # days); json-file can only limit the size. klorn-rsyslog.conf knows the tag.
     logging:
-      driver: json-file
+      driver: journald
       options:
-        max-size: 20m
-        max-file: "5"
+        tag: klorn-api
 
   caddy:
     image: caddy:2.10-alpine
@@ -78,10 +79,9 @@ services:
     depends_on:
       - api
     logging:
-      driver: json-file
+      driver: journald
       options:
-        max-size: 10m
-        max-file: "3"
+        tag: klorn-caddy
 
 volumes:
   # Certificates and ACME account. Losing it only means Caddy fetches new ones.
