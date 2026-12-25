@@ -73,6 +73,19 @@ if (p === "iframe") {
     }
   });
   show();
+} else if (p === "claims") {
+  // Two frames, each with a focused field of its own, one of them a password.
+  for (const type of ["password", "text"]) {
+    const f = document.createElement("iframe");
+    f.width = 400; f.height = 80; r.append(f);
+    const i = f.contentDocument.createElement("input");
+    i.type = type; f.contentDocument.body.append(i); i.focus();
+  }
+  document.title = "KTEST|claims|v=|k=|";
+} else if (p === "large") {
+  add("", "text");
+  for (let n = 0; n < 6000; n++) { const b = document.createElement("button"); b.textContent = n; document.body.append(b); }
+  show();
 } else if (p === "two" || p === "hop") {
   const a = add("", "text"), b = add("", "text");
   // The focus moves on while the second digit goes in.

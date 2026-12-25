@@ -243,7 +243,11 @@ background, so the app in front keeps the focus and is the target:
   said only when they show it.
 
 One code is typed at a time: from a click on another banner on, the older one
-types nothing more. While a Japanese, Chinese or
+types nothing more. Safari can name no focused element although a field has the
+cursor: then the page in its focused window is searched for the one element that
+says so, and it is asked again before every digit. Only a window, page,
+frame or plain group around it may say so too; anything else that does, or a
+page too large to search, means no field. While a Japanese, Chinese or
 Vietnamese input method is on, the code is copied instead: it could keep or
 change the digits.
 

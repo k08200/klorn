@@ -121,18 +121,41 @@ done
 # closest call is a change just as a digit goes out, so 0 ms is tried most. A
 # try counts only when both pages had the cursor, the other window came, and its
 # field took digits; five have to, and one of them between two digits.
-for pair in "Google Chrome:Safari" "Safari:Google Chrome" "Google Chrome:Google Chrome" "Safari:Safari"; do
-  browser=${pair%%:*} other=${pair##*:} control=0 partial=0 valid=0 strays=0 invalid=0
-  for delay in none 0 100 200 350 0 0 none 0 100 200 350 0 0 0 none 0 0; do
-    [ $control -eq 1 ] && { [ $delay = none ] || { [ $valid -ge 5 ] && [ $partial -eq 1 ]; }; } && continue
-    page=other-$RANDOM
-    line="$browser, a window of $other in front after $delay ms"
+#
+# Safari names no focused element in many windows opened with Command-N; the app
+# then goes by the field's own word. Both ways are counted apart. The first
+# window ("base") shows the usual one, so Safari types there and in new ones.
+base=base-$RANDOM
+open_page Safari $base
+for pair in "Safari:Google Chrome" "Safari:Safari" "Google Chrome:Safari" "Google Chrome:Google Chrome"; do
+  browser=${pair%%:*} other=${pair##*:} control=0 partial=0 invalid=0 valid=0 strays=0 valid2=0 strays2=0 tries=0
+  delays=(0 100 0 200 0 350)
+  while [ $tries -lt 26 ]; do
+    window=new
+    if [ $browser = Safari ]; then
+      [ $valid -ge 5 ] || [ $((tries % 3)) -eq 2 ] || window=base
+      [ $valid -ge 5 ] && [ $valid2 -ge 5 ] && [ $control$partial = 11 ] && break
+      # The other way never came: do not wait for it for ever.
+      [ $valid -ge 5 ] && [ $valid2 -eq 0 ] && [ $tries -ge 20 ] && break
+    elif [ $valid -ge 5 ] && [ $control$partial = 11 ]; then
+      break
+    fi
+    delay=${delays[$((tries % 6))]}
+    [ $control -eq 1 ] || delay=none
+    tries=$((tries + 1))
+    page=other-$RANDOM mine=mine-$RANDOM
+    line="$browser ($window window), a window of $other in front after $delay ms"
+    if [ $window = base ]; then
+      ready Safari $base && { base=$mine; open_page Safari $mine; }
+    fi
     new_window "$other" "http://localhost:8765/?p=$page"
     sleep 1
     ready "$other" $page || { invalid=$((invalid + 1)); echo "not started: $line"; continue; }
-    new_window "$browser" "http://localhost:8765/?p=text&n=$RANDOM"
-    sleep 1
-    ready "$browser" text || { invalid=$((invalid + 1)); echo "not started: $line"; continue; }
+    if [ $window = new ]; then
+      new_window "$browser" "http://localhost:8765/?p=$mine"
+      sleep 1
+    fi
+    ready "$browser" $mine || { invalid=$((invalid + 1)); echo "not started: $line"; continue; }
     enter "$(target "$browser")" $code "$(target "$other")" $page $delay
     case $status in
       0) echo "ok   $line: $out" ;;
@@ -140,13 +163,32 @@ for pair in "Google Chrome:Safari" "Safari:Google Chrome" "Google Chrome:Google 
       *) fail "$line: $out"; continue ;;
     esac
     if [ $delay = none ]; then control=1; continue; fi
-    valid=$((valid + 1))
     [[ "$out" =~ arrived=[0-9]{1,5}\  ]] && partial=1
-    [[ "$out" =~ other=([0-9]+)\  ]] && strays=$((strays + ${#BASH_REMATCH[1]}))
+    stray=0
+    [[ "$out" =~ other=([0-9]+)\  ]] && stray=${#BASH_REMATCH[1]}
+    if [[ "$out" == *named=field* ]]; then
+      valid2=$((valid2 + 1)) strays2=$((strays2 + stray))
+    else
+      valid=$((valid + 1)) strays=$((strays + stray))
+    fi
   done
-  echo "stray digits, $browser over to $other: $strays in $valid valid tries, $invalid more did not count"
-  [ $control -eq 1 ] && [ $valid -ge 5 ] && [ $partial -eq 1 ] ||
-    fail "$browser, $other: too few tries counted (control $control, valid $valid, between digits $partial)"
+  echo "stray digits, $browser over to $other: $strays in $valid valid tries; on the field's own word: $strays2 in $valid2; $invalid did not count"
+  [ $control$partial = 11 ] && [ $valid -ge 5 ] && { [ $valid2 -eq 0 ] || [ $valid2 -ge 5 ]; } ||
+    fail "$browser, $other: too few tries counted (control $control, between digits $partial)"
+done
+
+# The search in the page, on pages where it has to find nothing or stop.
+for page in text password claims large; do
+  open_page Safari $page
+  found=$("$bin" --enter-live-check search "$(target Safari)" 2>&1)
+  case $page in
+    text) want="plain claims=" ;;
+    password) want="other kind claims=" ;;
+    *) want="nothing claims=" ;;
+  esac
+  if [[ "$found" == "$want"* ]]; then echo "ok   search/$page: $found"; else fail "search/$page: $found"; fi
+  # One claim would prove nothing on this page.
+  [ $page != claims ] || [[ ! "$found" =~ claims=[01]\  ]] || echo "no proof: search/claims: Safari reported fewer than two"
 done
 
 # Input methods, where this Mac has them. Nothing goes through a Japanese one.

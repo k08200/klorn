@@ -70,6 +70,44 @@ func enterKeyboardFits(isLayout: Bool, isASCII: Bool, language: String?) -> Bool
     isLayout || isASCII || language?.split(separator: "-").first == "ko"
 }
 
+/// What an app answers when asked for its focused element.
+enum EnterFocusAnswer: Equatable { case this, other, none, unknown }
+
+/// Whether a field has the focus. Safari can answer that nothing has it while
+/// the field in its focused window says it does: then both of those have to say
+/// so, and anything unreadable is a no. Pure.
+func enterFieldHasFocus(_ answer: EnterFocusAnswer, window: Bool?, field: Bool?) -> Bool {
+    switch answer {
+    case .this: true
+    case .none: window == true && field == true
+    case .other, .unknown: false
+    }
+}
+
+/// The one element of a tree that says it has the focus. A window, page, frame
+/// or plain group around it (`holder`) may say so too. Anything else that does,
+/// also around it, makes it two; then, as with none or with one that did not
+/// answer, there is no result. Pure: elements by index, each with its parent.
+func enterOnlyFocused(_ tree: [(parent: Int?, focused: Bool?, holder: Bool)]) -> Int? {
+    guard tree.allSatisfy({ $0.focused != nil }) else { return nil }
+    let claims = tree.indices.filter { tree[$0].focused == true }
+    var around: Set<Int> = []
+    for claim in claims {
+        var at = tree[claim].parent
+        while let parent = at, around.insert(parent).inserted { at = tree[parent].parent }
+    }
+    let innermost = claims.filter { !around.contains($0) }
+    guard innermost.count == 1, claims.allSatisfy({ $0 == innermost[0] || tree[$0].holder }) else { return nil }
+    return innermost[0]
+}
+
+/// Whether an element only holds others: never one that takes text itself, and
+/// not one of a kind Klorn does not know. Pure.
+func enterIsHolder(role: String?, editable: Bool) -> Bool {
+    let kinds = [kAXWindowRole, kAXSplitGroupRole, kAXScrollAreaRole, kAXGroupRole, "AXWebArea"]
+    return !editable && role.map(kinds.contains) == true
+}
+
 /// Whether Klorn types into this kind of field: one line, not a search or
 /// password field, and only when macOS says what it is. Pure.
 func enterFieldIsPlain(role: String?, subrole: String?, subroleKnown: Bool) -> Bool {
@@ -92,6 +130,10 @@ private final class TargetApp {
     private let app: AXUIElement
     /// Chromium builds its accessibility tree only for a client that says so.
     private var switchedOn: [String] = []
+    /// The field that said it has the focus when the app named none, and its
+    /// window; and whether that was ever needed (for the browser checks).
+    private var selfNamed: (field: AXUIElement, window: AXUIElement)?
+    private(set) var usedSelfNamed = false
 
     init(pid: pid_t) {
         self.pid = pid
@@ -124,11 +166,86 @@ private final class TargetApp {
 
     private var isFront: Bool { (value(app, kAXFrontmostAttribute) as? Bool) == true }
 
+    private static let textRoles = [kAXTextFieldRole, kAXTextAreaRole, kAXComboBoxRole, kAXIncrementorRole]
+
+    private var isSafari: Bool {
+        NSRunningApplication(processIdentifier: pid)?.bundleIdentifier == "com.apple.Safari"
+    }
+
+    /// The element the app names. `nothing`: Safari's answer that none has the
+    /// focus; no other error and no other app counts as that.
+    private func appFocus() -> (element: AXUIElement?, nothing: Bool) {
+        var out: CFTypeRef?
+        let error = AXUIElementCopyAttributeValue(app, kAXFocusedUIElementAttribute as CFString, &out)
+        if error == .success, let out, CFGetTypeID(out) == AXUIElementGetTypeID() {
+            return ((out as! AXUIElement), false)
+        }
+        return (nil, error == .noValue && isSafari)
+    }
+
+    private func focusedElement() -> AXUIElement? {
+        let named = appFocus()
+        guard named.nothing else { return named.element }
+        selfNamed = element(app, kAXFocusedWindowAttribute).flatMap { window in
+            pageFocus(in: window).field.map { (field: $0, window: window) }
+        }
+        return selfNamed?.field
+    }
+
+    /// False when the element has no such attribute, nil when it did not answer.
+    private func saysFocused(_ element: AXUIElement) -> Bool? {
+        let answer = read(element, kAXFocusedAttribute)
+        return answer.known ? (answer.value as? Bool ?? false) : nil
+    }
+
+    /// True too when that cannot be told.
+    private func isEditable(_ element: AXUIElement) -> Bool {
+        var writable = DarwinBoolean(false)
+        switch AXUIElementIsAttributeSettable(element, kAXValueAttribute as CFString, &writable) {
+        case .success: return writable.boolValue
+        case .attributeUnsupported, .noValue: return false
+        default: return true
+        }
+    }
+
+    /// What in the window's page says it has the focus. Only the page in the
+    /// tab that shows is in the window's tree; with two pages side by side, too
+    /// many elements or too little time there is no result.
+    private func pageFocus(in window: AXUIElement) -> (field: AXUIElement?, seen: Int, claims: Int) {
+        let until = Date().addingTimeInterval(0.5)
+        var open: [(element: AXUIElement, parent: Int?, inPage: Bool)] = [(window, nil, false)]
+        var tree: [(parent: Int?, focused: Bool?, holder: Bool)] = [], elements: [(element: AXUIElement, inPage: Bool)] = []
+        var pages = 0
+        func result(_ field: AXUIElement?) -> (field: AXUIElement?, seen: Int, claims: Int) {
+            (field, tree.count, tree.filter { $0.focused == true }.count)
+        }
+        while let at = open.popLast() {
+            guard tree.count < 3000, Date() < until else { return result(nil) }
+            let role = read(at.element, kAXRoleAttribute), below = read(at.element, kAXChildrenAttribute)
+            guard role.known, below.known else { return result(nil) }
+            let isPage = role.value as? String == "AXWebArea"
+            if isPage, !at.inPage { pages += 1 }
+            guard pages < 2 else { return result(nil) }
+            let index = tree.count
+            let focused = saysFocused(at.element)
+            // Only asked of an element that says it has the focus.
+            let holder = focused == true
+                && enterIsHolder(role: role.value as? String, editable: isEditable(at.element))
+            tree.append((parent: at.parent, focused: focused, holder: holder))
+            elements.append((element: at.element, inPage: at.inPage))
+            open += (below.value as? [AXUIElement] ?? []).map {
+                (element: $0, parent: index, inPage: at.inPage || isPage)
+            }
+        }
+        guard let only = enterOnlyFocused(tree), elements[only].inPage else { return result(nil) }
+        return result(elements[only].element)
+    }
+
     /// The focused element, when it is a text field that can be written.
     private func field() -> AXUIElement? {
-        guard isFront, let focused = element(app, kAXFocusedUIElementAttribute),
+        guard isFront, let focused = focusedElement(),
               let role = value(focused, kAXRoleAttribute) as? String,
-              [kAXTextFieldRole, kAXTextAreaRole, kAXComboBoxRole, kAXIncrementorRole].contains(role)
+              Self.textRoles.contains(role)
         else { return nil }
         var writable = DarwinBoolean(false)
         AXUIElementIsAttributeSettable(focused, kAXValueAttribute as CFString, &writable)
@@ -269,6 +386,16 @@ private final class TargetApp {
         return false
     }
 
+    /// What the search in the page finds, whatever the app itself names.
+    func searchReport() -> String {
+        guard let window = focusedWindow else { return "no window" }
+        let started = Date()
+        let (field, seen, claims) = pageFocus(in: window)
+        let kind = field.map { isPlain($0) ? "plain" : "other kind" } ?? "nothing"
+        return "\(kind) claims=\(claims) seen=\(seen) ms=\(Int(Date().timeIntervalSince(started) * 1000)) "
+            + "app names one=\(appFocus().element != nil)"
+    }
+
     /// The focus moves to another field of the page ("two") after the field was
     /// checked: where does a digit go then?
     func gap() -> Never {
@@ -395,7 +522,15 @@ private final class TargetApp {
     }
 
     private func hasFocus(_ field: AXUIElement) -> Bool {
-        element(app, kAXFocusedUIElementAttribute).map { CFEqual($0, field) } == true
+        let named = appFocus()
+        if let element = named.element {
+            return enterFieldHasFocus(CFEqual(element, field) ? .this : .other, window: nil, field: nil)
+        }
+        guard named.nothing, let last = selfNamed, CFEqual(last.field, field) else { return false }
+        usedSelfNamed = true
+        // The field last: its answer is the freshest when the key goes out.
+        let window = element(app, kAXFocusedWindowAttribute).map { CFEqual($0, last.window) }
+        return enterFieldHasFocus(.none, window: window, field: saysFocused(field))
     }
 
     /// With a modifier held a digit is a shortcut.
@@ -478,6 +613,7 @@ private final class TargetApp {
 ///   another test page comes to the front after that time, of another app or
 ///   (the same pid) of this one. `none` leaves it where it is, as a control.
 /// - `ready <pid> <page>`: puts the cursor into that test page first.
+/// - `search <pid>`: what the search for the focused field in the page finds.
 /// - `gap <pid>`: a digit sent after the focus moved on within the page.
 /// - `keyboard <input source>`: switches the keyboard's input source.
 enum EnterLiveCheck {
@@ -485,6 +621,10 @@ enum EnterLiveCheck {
         if arguments.count == 2, arguments[0] == "keyboard" { exit(select(arguments[1]) ? 0 : 1) }
         if arguments.count == 3, arguments[0] == "ready", let pid = pid_t(arguments[1]) {
             exit(TargetApp(pid: pid).prepare(arguments[2]) ? 0 : 1)
+        }
+        if arguments.count == 2, arguments[0] == "search", let pid = pid_t(arguments[1]) {
+            print(TargetApp(pid: pid).searchReport())
+            exit(0)
         }
         if arguments.count == 2, arguments[0] == "gap", let pid = pid_t(arguments[1]) { TargetApp(pid: pid).gap() }
         guard arguments.count >= 2, let pid = pid_t(arguments[0]) else { exit(2) }
@@ -558,7 +698,7 @@ enum EnterLiveCheck {
             && (one || ["", "?"].contains(stray))
         let counts = came == (delay != nil) && got != "?" && (one || (stray == "" && accepts == .all && took == code))
         print("\(!right ? "bad" : counts ? "ok" : "no proof") \(typed) arrived=\(got) other=\(stray) came=\(came) "
-            + "late=\(late) otherTakes=\(took)")
+            + "late=\(late) named=\(target.usedSelfNamed ? "field" : "app") otherTakes=\(took)")
         exit(!right ? 1 : counts ? 0 : 4)
     }
 

@@ -112,6 +112,42 @@ func enterCodeSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
     check("a field beside enough others of its size is a box for one digit",
           enterFieldIsBox(box, among: row, digits: 6)
           && !otherFields.contains { enterFieldIsBox(box, among: $0, digits: 6) })
+    check("the field's own word counts only when the app names no focus, and only from its focused window",
+          enterFieldHasFocus(.this, window: nil, field: nil)
+          && enterFieldHasFocus(.none, window: true, field: true)
+          && !enterFieldHasFocus(.other, window: true, field: true)
+          && !enterFieldHasFocus(.unknown, window: true, field: true)
+          && !enterFieldHasFocus(.none, window: nil, field: true)
+          && !enterFieldHasFocus(.none, window: true, field: nil)
+          && !enterFieldHasFocus(.none, window: true, field: false))
+    // Another window has the focus from the third digit on.
+    let windows = [true, true, false, false, false, false]
+    let typedUntil = windows.prefix { enterFieldHasFocus(.none, window: $0, field: true) }.count
+    check("a focused window that changes between two digits ends the typing", typedUntil == 2)
+    // A window (0) with a page (1) that holds two fields (2, 3) and a frame (4) with a third (5).
+    func onlyFocused(_ focused: [Bool?], around: (role: String?, editable: Bool) = (kAXGroupRole, false)) -> Int? {
+        let holder = enterIsHolder(role: around.role, editable: around.editable)
+        let parents: [Int?] = [nil, 0, 1, 1, 1, 4]
+        return enterOnlyFocused(zip(parents, focused).map { (parent: $0, focused: $1, holder: holder) })
+    }
+    check("the one element that says it has the focus is taken, also when only what is around it says so too",
+          onlyFocused([false, false, true, false, false, false]) == 2
+          && onlyFocused([true, true, false, true, false, false]) == 3
+          && onlyFocused([false, true, false, false, true, true]) == 5)
+    let inFrame: [Bool?] = [false, false, false, false, true, true]
+    let textAround: [(String?, Bool)] = [
+        (kAXTextAreaRole, true), (kAXComboBoxRole, true), (kAXTextFieldRole, true), (kAXGroupRole, true),
+        (kAXComboBoxRole, false), ("AXSomethingNew", false), (nil, false),
+    ]
+    check("a field inside an editable area, a combo box or an unknown kind that also says so is not taken",
+          ["AXWebArea", kAXGroupRole, kAXScrollAreaRole, kAXWindowRole]
+              .allSatisfy { onlyFocused(inFrame, around: ($0, false)) == 5 }
+          && !textAround.contains { onlyFocused(inFrame, around: ($0.0, $0.1)) != nil })
+    check("with none, a second one anywhere or one that did not answer, no field is taken",
+          onlyFocused([false, false, false, false, false, false]) == nil
+          && onlyFocused([false, true, true, true, false, false]) == nil
+          && onlyFocused([false, true, true, false, true, true]) == nil
+          && onlyFocused([false, true, true, nil, false, false]) == nil)
     check("a keyboard that may keep or change a digit is not typed through",
           enterKeyboardFits(isLayout: true, isASCII: false, language: "ru")
           && enterKeyboardFits(isLayout: false, isASCII: true, language: "ja")
