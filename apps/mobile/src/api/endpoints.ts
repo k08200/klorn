@@ -36,6 +36,7 @@ import type {
   LaneOverrideUndoResponse,
   LiveTier,
   NeedsYouResponse,
+  OrgInvitesResponse,
   OrgMembersResponse,
   OrgViewResponse,
   RecipientsResponse,
@@ -596,7 +597,7 @@ export function endpoints(api: ApiClient) {
     },
     /**
      * routes/orgs.ts — Klorn Teams v1, every route 404 while TEAMS_ENABLED is
-     * off for this user (`user.teams`). Neither read carries a member's mail
+     * off for this user (`user.teams`). No answer carries a member's mail
      * or calendar: names, roles and whether each shares free/busy.
      */
     orgs: {
@@ -604,6 +605,20 @@ export function endpoints(api: ApiClient) {
       current: (o?: RequestOptions) => api.get<OrgViewResponse>("/api/orgs/current", o),
       /** GET /current/members */
       members: (o?: RequestOptions) => api.get<OrgMembersResponse>("/api/orgs/current/members", o),
+      /** Owner only from here, but for the last two. A refusal carries a `code`. */
+      invites: async (o?: RequestOptions) =>
+        (await api.get<OrgInvitesResponse>("/api/orgs/current/invites", o)).invites,
+      /** Sends the invite email; a new invite to the same address replaces the old one. */
+      invite: (email: string) => api.post<unknown>("/api/orgs/current/invites", { email }),
+      revokeInvite: (id: string) =>
+        api.del<unknown>(`/api/orgs/current/invites/${encodeURIComponent(id)}`),
+      removeMember: (membershipId: string) =>
+        api.del<unknown>(`/api/orgs/current/members/${encodeURIComponent(membershipId)}`),
+      shareFreeBusy: (share: boolean) =>
+        api.request<unknown>("PUT", "/api/orgs/current/availability-grant", {
+          shareFreeBusy: share,
+        }),
+      leave: () => api.post<unknown>("/api/orgs/current/leave"),
     },
     today: {
       /**

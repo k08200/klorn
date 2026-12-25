@@ -12,6 +12,7 @@ import { type ReactNode, useEffect, useId, useState } from "react";
 import { useEvents, useInboxes, useMe } from "../api/queries";
 import type { OrgState } from "../api/queries-hub";
 import type { MeUser } from "../api/wire";
+import { TEAM_ADMIN } from "../config";
 import { formatClock } from "../i18n/format";
 import { useI18n } from "../i18n/I18nProvider";
 import { openExternal } from "../platform/external";
@@ -100,8 +101,11 @@ function HeaderLink({
   );
 }
 
-/** A square icon action that opens the web app (team settings live there). */
-function HeaderExternal({ label, icon }: { label: string; icon: "plus" | "gear" }) {
+/** Team settings: Settings → Team where the build has it, else the web app. */
+function HeaderTeam({ label, icon }: { label: string; icon: "plus" | "gear" }) {
+  if (TEAM_ADMIN) {
+    return <HeaderLink to={{ name: "settings", section: "team" }} label={label} icon={icon} />;
+  }
   return (
     <button
       type="button"
@@ -380,7 +384,7 @@ function captionText(caption: OrgCaption, t: ReturnType<typeof useI18n>): string
 
 /**
  * The organization: its initial, name, seats (or head count), team settings
- * for an owner (on the web: the app has no team settings of its own), and
+ * for an owner (Settings → Team, or the web without VITE_TEAM_ADMIN), and
  * the privacy line — a team is a scheduling and billing object that never
  * sees a member's mail (team-mode-v3.md).
  */
@@ -399,9 +403,7 @@ export function TeamCard({ view, members }: { view: OrgView; members: OrgMemberW
           <span className="sb-org__name">{org.name}</span>
           {caption ? <span className="sb-org__caption">{caption}</span> : null}
         </span>
-        {me.role === "OWNER" ? (
-          <HeaderExternal label={t("sidebar.team.settings")} icon="gear" />
-        ) : null}
+        {me.role === "OWNER" ? <HeaderTeam label={t("sidebar.team.settings")} icon="gear" /> : null}
       </div>
       <p className="sb-org__privacy">
         <Icon name="lock" size={14} strokeWidth={2} />
@@ -423,7 +425,7 @@ export function TeamMembers({ view, org }: { view: OrgView; org: OrgState }) {
       meta={members ? String(members.length) : undefined}
       action={
         view.me.role === "OWNER" ? (
-          <HeaderExternal label={t("sidebar.team.invite")} icon="plus" />
+          <HeaderTeam label={t("sidebar.team.invite")} icon="plus" />
         ) : undefined
       }
     >

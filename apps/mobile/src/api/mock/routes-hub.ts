@@ -9,6 +9,7 @@
  * generic IMAP and CalDAV routes 404, /api/teams 403 TEAM_REQUIRED, and the
  * /api/orgs and /api/today/needs-you routes 404 (TEAMS_ENABLED, SHELL_V3).
  */
+
 import type {
   CalendarEventWire,
   ChatMessageWire,
@@ -27,8 +28,6 @@ import {
   MOCK_LINKED_CALENDARS,
   MOCK_NOTIFICATION_SETTINGS,
   MOCK_OLDER_CONVERSATIONS,
-  MOCK_ORG_MEMBERS,
-  MOCK_ORG_VIEW,
   MOCK_TEAMS,
   mockAttachmentDetail,
   mockAttachmentList,
@@ -39,6 +38,7 @@ import {
   mockTeamAvailability,
   mockWeekEvents,
 } from "./fixtures-hub";
+import { mockOrgRoute } from "./org-routes";
 
 export interface HubRequest {
   pathname: string;
@@ -347,10 +347,9 @@ export function handleHub(req: HubRequest): Response | null {
   // ── Organization (Klorn Teams v1) ─────────────────────────────────────
   if (pathname.startsWith("/api/orgs")) {
     if (off) return NOT_FOUND();
-    if (pathname === "/api/orgs/current" && method === "GET")
-      return json(200, empty ? { org: null } : MOCK_ORG_VIEW);
-    if (pathname === "/api/orgs/current/members" && method === "GET")
-      return empty ? json(404, { error: "Not in an organization" }) : json(200, MOCK_ORG_MEMBERS);
+    const body = readBody<Record<string, unknown>>(req.body);
+    const answer = mockOrgRoute(pathname, method, body, scenario, now);
+    if (answer) return json(answer.status, answer.body);
     return NOT_FOUND();
   }
 

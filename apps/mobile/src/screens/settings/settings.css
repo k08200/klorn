@@ -404,3 +404,21 @@
 .blocked__error {
   color: var(--state-danger-ink);
 }
+
+/* Team */
+.team-invite {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.team-pending {
+  margin-top: 16px;
+}
+
+.team-retry {
+  min-width: 44px;
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--accent-deep);
+}

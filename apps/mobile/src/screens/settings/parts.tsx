@@ -8,8 +8,8 @@ export const TERMS_URL = "https://klorn.ai/terms/";
 /** Help, as the web's account menu links it. */
 export const HELP_URL = "https://klorn.ai/blog/";
 /**
- * The organization's settings and invites live on the web (the app has no
- * team admin of its own); opened in the system browser.
+ * The organization's settings on the web, opened in the system browser when the
+ * build has no Settings → Team (VITE_TEAM_ADMIN).
  */
 export const WEB_TEAM_SETTINGS_URL = "https://app.klorn.ai/settings/team";
 

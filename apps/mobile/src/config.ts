@@ -52,6 +52,12 @@ export const MAILBOX_ACTIONS = import.meta.env.VITE_MAILBOX_ACTIONS === "1";
 export const SPAM_BLOCK = import.meta.env.VITE_SPAM_BLOCK === "1";
 
 /**
+ * Settings → Team: invites, members, sharing free/busy and leaving, in the app.
+ * Off: the team's settings open on the web, as before.
+ */
+export const TEAM_ADMIN = import.meta.env.VITE_TEAM_ADMIN === "1";
+
+/**
  * Today's "Customers to reply to" block with "Mark as done"
  * (screens/today/CustomerReplies.tsx). Off until someone has tried it on a
  * real phone: without it Today is as before and the list is never requested.

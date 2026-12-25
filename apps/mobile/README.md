@@ -300,6 +300,10 @@ tab → background the app.
   `MAIL_SPAM_ACTIONS_ENABLED` / `SENDER_BLOCK_ENABLED` (`/me` `mailSpamActions`,
   `senderBlock`). A block covers every connected account.
 
+- Settings → Team needs `VITE_TEAM_ADMIN=1` (off in releases, on in mock mode)
+  and a user in an organization: free/busy sharing, invites, members, leaving.
+  Without it the team's settings open on the web. Seats, billing, limits and a
+  new owner are web only.
 - Assistant: the list of earlier conversations shows only when built with
   `VITE_CHAT_HISTORY=1` (off in releases, on in mock mode).
 
