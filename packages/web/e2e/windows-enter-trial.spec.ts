@@ -399,8 +399,9 @@ function ring(
   from: string,
   sites: CodeMail["sites"] = UNKNOWN,
   minutes = 9,
-): { id: string; code: string; at: number } {
+): { id: string; receipt: string; code: string; at: number } {
   const id = `m-${randomInt(1e9)}`;
+  const receipt = randomUUID();
   const code = String(randomInt(100_000, 1_000_000));
   codes.set(id, { code, sites });
   if (!socket) throw new Error("the page has no connection");
@@ -408,7 +409,7 @@ function ring(
     JSON.stringify({
       type: "notification",
       payload: {
-        id: randomUUID(),
+        id: receipt,
         type: "email",
         title: from,
         message: "Your sign-in code",
@@ -419,7 +420,7 @@ function ring(
       },
     }),
   );
-  return { id, code, at: Date.now() };
+  return { id, receipt, code, at: Date.now() };
 }
 const seconds = (since: number) => ((Date.now() - since) / 1000).toFixed(1);
 interface Toast {
@@ -457,6 +458,19 @@ const expectTyped = (name: string, code: string) =>
 async function expectNothing(name: string) {
   await wait(3000);
   expect(held.get(name) ? "something" : "nothing").toBe("nothing");
+}
+
+for (const how of ["straight", "link"]) {
+  test(`0 the copy link reaches the app: ${how}`, async () => {
+    await home();
+    const mail = ring("Case Zero");
+    await expectToast("Case Zero");
+    const link = `klorn://toast?act=copy&open=/email/${mail.id}&receipt=${mail.receipt}`;
+    console.log(
+      `note ${how}: ${await (how === "link" ? help("link", link) : help("straight", EXE, link))}`,
+    );
+    await expect.poll(() => help("clipboard", mail.code), { timeout: 15_000 }).toBe("the code");
+  });
 }
 
 test("1 the notification offers Enter and Copy code; Copy code copies", async () => {

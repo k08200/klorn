@@ -52,7 +52,22 @@ public static class W {
   public static IntPtr Toast(){ IntPtr h=IntPtr.Zero; while((h=FindWindowEx(IntPtr.Zero,h,"Windows.UI.Core.CoreWindow","New notification"))!=IntPtr.Zero){ int c; Cloaked(h,14,out c,4); R r; GetWindowRect(h,out r); if(c==0&&r.b-r.t>1) return h; } return IntPtr.Zero; }
   public static string Titles(){ string o=""; EnumWindows((h,l)=>{ var s=new StringBuilder(90); GetWindowText(h,s,90); if(IsWindowVisible(h)&&s.Length>0) o+="["+s+"] "; return true;}, IntPtr.Zero); return o; }
   public static IntPtr Titled(string part){ IntPtr o=IntPtr.Zero; EnumWindows((h,l)=>{ var s=new StringBuilder(512); GetWindowText(h,s,512); if(IsWindowVisible(h)&&s.ToString().Contains(part)){o=h;return false;} return true;}, IntPtr.Zero); return o; }
-  public static void Front(IntPtr h){ uint p; uint me=GetCurrentThreadId(), f=GetWindowThreadProcessId(GetForegroundWindow(),out p); AttachThreadInput(me,f,true); SetForegroundWindow(h); BringWindowToTop(h); AttachThreadInput(me,f,false); }
+  [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, IntPtr e);
+  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+  public static void Front(IntPtr h){
+    foreach (int go in new[]{0,1,2,3}) {
+      if (GetForegroundWindow()==h) return;
+      uint o; uint me=GetCurrentThreadId(), other=GetWindowThreadProcessId(GetForegroundWindow(), out o);
+      if (go==1) { keybd_event(0x12,0,0,IntPtr.Zero); keybd_event(0x12,0,2,IntPtr.Zero); }
+      if (go==3) { ShowWindow(h,6); System.Threading.Thread.Sleep(300); ShowWindow(h,9); }
+      if (go>=2) AttachThreadInput(me,other,true);
+      BringWindowToTop(h); SetForegroundWindow(h);
+      if (go>=2) AttachThreadInput(me,other,false);
+      System.Threading.Thread.Sleep(350);
+    }
+  }
+  // What has the keyboard, for the log.
+  public static string Holder(){ IntPtr f=GetForegroundWindow(); var c=new StringBuilder(90); var t=new StringBuilder(90); GetClassName(f,c,90); GetWindowText(f,t,90); uint o; GetWindowThreadProcessId(f,out o); return c+" '"+t+"' of "+o; }
   [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)] public struct DM { [MarshalAs(UnmanagedType.ByValTStr, SizeConst=32)] public string dev; public ushort spec, drv, size, extra; public uint fields; public int px, py; public uint orient, fixedOut; public short color, duplex, yres, tt, collate; [MarshalAs(UnmanagedType.ByValTStr, SizeConst=32)] public string form; public ushort logpx; public uint bpp, w, h, flags, freq, a, b, c, d, e, f2, g, h2; }
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern bool EnumDisplaySettings(string dev, int mode, ref DM m);
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int ChangeDisplaySettings(ref DM m, uint f);
@@ -67,6 +82,12 @@ function Get-Main {
 }
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $ae = [System.Windows.Automation.AutomationElement]; $all = [System.Windows.Automation.Condition]::TrueCondition
+# Which programs start after a press, and what window is on top then.
+function Start-Watch { Register-CimIndicationEvent -Query 'SELECT * FROM Win32_ProcessStartTrace' -SourceIdentifier started -ErrorAction SilentlyContinue }
+function Watch-Start {
+  Start-Sleep 4; $names = @(Get-Event -SourceIdentifier started -ErrorAction SilentlyContinue | ForEach-Object { $_.SourceEventArgs.NewEvent.ProcessName } | Select-Object -Unique)
+  "; toast still there: $([W]::Toast() -ne [IntPtr]::Zero); started [$($names -join ', ')]; windows $([W]::Titles())"
+}
 function Get-Toast {
   $h = [W]::Toast(); if ($h -eq [IntPtr]::Zero) { return }
   $found = @($ae::FromHandle($h).FindAll('Descendants', $all))
@@ -85,7 +106,7 @@ switch ($Do) {
   'click' {
     $h = Get-Main; [W]::Front($h); Start-Sleep -Milliseconds 400; $s = [W]::GetDpiForWindow($h) / 96; $p = [W+P]::new(); $p.x = [double]$A * $s; $p.y = [double]$B * $s; [void][W]::ClientToScreen($h, [ref]$p)
     [void][W]::SetCursorPos($p.x, $p.y); Start-Sleep -Milliseconds 250; [W]::mouse_event(2, 0, 0, 0, 0); Start-Sleep -Milliseconds 60; [W]::mouse_event(4, 0, 0, 0, 0); Start-Sleep -Milliseconds 600
-    "clicked $($p.x),$($p.y), in front: $([W]::GetForegroundWindow() -eq $h)"
+    "clicked $($p.x),$($p.y), in front: $([W]::GetForegroundWindow() -eq $h), holder $([W]::Holder())"
   }
   'size' { $h = Get-Main; [void][W]::SetWindowPos($h, 0, 100, 60, [int]$A, [int]$B, 4); Start-Sleep 1 }
   'type' { [System.Windows.Forms.SendKeys]::SendWait($A); Start-Sleep 1 }
@@ -122,13 +143,14 @@ switch ($Do) {
   'press' {
     $t = Get-Toast; if (-not $t -or (($t.texts -join ' ') -notmatch $B)) { throw 'that notification is not on screen' }
     $b = $t.buttons | Where-Object { $_.Current.Name -eq $A } | Select-Object -First 1; if (-not $b) { throw 'no such button' }
-    $r = $b.Current.BoundingRectangle; [void][W]::SetCursorPos([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)); Start-Sleep -Milliseconds 250
-    [W]::mouse_event(2, 0, 0, 0, 0); Start-Sleep -Milliseconds 60; [W]::mouse_event(4, 0, 0, 0, 0); 'pressed'
+    Start-Watch; Start-Sleep -Milliseconds 400; $r = $b.Current.BoundingRectangle; [void][W]::SetCursorPos([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)); Start-Sleep -Milliseconds 250
+    [W]::mouse_event(2, 0, 0, 0, 0); Start-Sleep -Milliseconds 60; [W]::mouse_event(4, 0, 0, 0, 0)
+    "pressed at $([int]$r.X),$([int]$r.Y) $([int]$r.Width)x$([int]$r.Height)$(Watch-Start)"
   }
   'front' {
     $h = [IntPtr]::Zero; foreach ($i in 1..60) { $h = [W]::Titled($A); if ($h -ne [IntPtr]::Zero) { break }; Start-Sleep -Milliseconds 500 }
     if ($h -eq [IntPtr]::Zero) { throw "no window: $A among $([W]::Titles())" }
-    [W]::Front($h); Start-Sleep -Milliseconds 700; "front $([W]::GetForegroundWindow() -eq $h)"
+    [W]::Front($h); Start-Sleep -Milliseconds 700; "front $([W]::GetForegroundWindow() -eq $h), holder $([W]::Holder())"
   }
   'front-is' { $s = [System.Text.StringBuilder]::new(512); [void][W]::GetWindowText([W]::GetForegroundWindow(), $s, 512); "$($s.ToString().Contains($A))" }
   # What the Notepad window holds, as a comparison only.
@@ -144,6 +166,9 @@ switch ($Do) {
     [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen(0, 0, 0, 0, $bmp.Size); $bmp.Save($A); 'saved'
   }
   # What the installer does for klorn:// links, for this account on this runner.
+  # The same link by hand: tells a deaf app from a press that never arrived.
+  'link' { Start-Watch; Start-Process $A; "opened$(Watch-Start)" }
+  'straight' { Start-Watch; Start-Process $A -ArgumentList $B; "handed over$(Watch-Start)" }
   'links' {
     $k = 'HKCU:\Software\Classes\klorn'; New-Item "$k\shell\open\command" -Force | Out-Null
     Set-ItemProperty $k '(default)' 'URL:klorn'; Set-ItemProperty $k 'URL Protocol' ''; Set-ItemProperty "$k\shell\open\command" '(default)' "`"$A`" `"%1`""
