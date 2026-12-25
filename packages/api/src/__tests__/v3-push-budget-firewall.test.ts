@@ -111,7 +111,7 @@ function seed(
   dbHolder.current = db;
 }
 
-function judgedAs(tier: "PUSH" | "MEETING" | "QUEUE", source = "llm") {
+function judgedAs(tier: "PUSH" | "MEETING" | "QUEUE" | "SILENT", source = "llm") {
   judgeEmail.mockResolvedValueOnce({
     tier,
     reason: "Urgent",
@@ -123,7 +123,7 @@ function judgedAs(tier: "PUSH" | "MEETING" | "QUEUE", source = "llm") {
 
 const judge = (
   id: string,
-  over: { receivedAt?: Date; from?: string } = {},
+  over: { receivedAt?: Date; from?: string; body?: string } = {},
   options: { rejudge?: boolean; liveRaw?: GmailRawEmail } = {},
 ) =>
   judgeAndMirrorEmail(
@@ -707,6 +707,44 @@ describe("lanes from facts, for a user under the policy", () => {
     expect(extractFactsForDecision).not.toHaveBeenCalled();
     const reasons = (item("e1")?.v3Decision as { reasons: { code: string }[] }).reasons;
     expect(reasons.map((r) => r.code)).toEqual(["pinned"]);
+  });
+
+  it("v3.5 judges a marketing mail that may be a scam, live and on a re-judge", async () => {
+    const scam = facts({
+      kind: "promotion",
+      risk: ["phishing_suspect"],
+      asks: [{ kind: "provide", object: "card", due: null, evidence: "enter your card details" }],
+    });
+    const body = "Enter your card details to claim your points";
+    const stored = {
+      id: "f1",
+      userId: USER,
+      source: "EMAIL",
+      sourceId: "e1",
+      factsVersion: FACTS_VERSION,
+      factsSource: "llm",
+      extractedAt: NOW,
+      facts: scam,
+      certainFields: [],
+      evidenceCheck: { checked: 0, dropped: [] },
+      relationship: TRUSTED,
+    };
+    for (const [version, lane, calls] of [
+      ["v3.4", "SILENT", 0],
+      ["v3.5", "QUEUE", 1],
+    ] as const) {
+      process.env.JUDGE_V3_POLICY_VERSION = version;
+      seed({ attentionFacts: [stored] });
+      extractFactsForDecision.mockClear();
+      extractFactsForDecision.mockResolvedValueOnce(liveFacts(scam));
+      judgedAs("SILENT", "fast-path");
+      expect(await judge("e1", { body }, { liveRaw: raw("e1") }), version).toBe(lane);
+      expect(extractFactsForDecision, version).toHaveBeenCalledTimes(calls);
+      judgedAs("SILENT", "fast-path");
+      expect(await judge("e1", { body }, { rejudge: true }), version).toBe(lane);
+      expect(extractFactsForDecision, version).toHaveBeenCalledTimes(calls);
+    }
+    expect(sendPushNotification).not.toHaveBeenCalled();
   });
 
   it("a re-judge reads the stored facts and makes no model call", async () => {
