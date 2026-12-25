@@ -4252,6 +4252,7 @@ const en: Record<string, string> = {
   "mailV3.undoSend.countdown": "in {seconds}s",
   "mailV3.undoSend.undo": "Undo",
   "mailV3.undoSend.sent": "Sent.",
+  "mailV3.undoSend.notSent": "This email wasn't sent. Nothing went out; try again.",
   "mailV3.undoSend.cancelled": "Send undone. Your mail is back where you wrote it.",
   "mailV3.undoSend.tooLate": "Too late to undo — it has already been sent.",
   "mailV3.undoSend.failed": "Couldn't undo the send. Check Sent to see whether it went out.",

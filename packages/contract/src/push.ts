@@ -112,6 +112,10 @@ export interface NotificationPresentation {
  * Windows app; an unknown name gets the 404. An app that is about to type the
  * code reads it with `?for=enter` (and its name) on the POST above, which then
  * answers 404 while Enter is closed to it. Copying sends neither and always works.
+ *
+ * `GET /api/notifications/desktop-verification-codes?app=mac` marks each listed
+ * code it may be offered for with `enter: true`. The mark only decides the
+ * buttons; the app still asks here on every click. No mark: Copy code alone.
  */
 export interface CodeEnterResponse {
   /**
