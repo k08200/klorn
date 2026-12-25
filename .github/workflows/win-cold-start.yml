@@ -11,7 +11,7 @@ jobs:
       fail-fast: false
       matrix:
         code: [before, failed, now]
-        round: [1, 2, 3, 4]
+        round: [1, 2, 3, 4, 5]
         include:
           - { code: before, ref: origin-main }
           - { code: failed, ref: 6f30efcc764cf6ff4ecd127395acbfc16cd98669 }
@@ -29,6 +29,7 @@ jobs:
         env:
           REF: ${{ matrix.ref }}
         run: |
+          Copy-Item apps/desktop-win/scripts/desktop-ready.ps1 $env:RUNNER_TEMP
           if ($env:REF -eq 'origin-main') { git checkout -q origin/main } else { git checkout -q $env:REF }
           git log -1 --format='%h %s'
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
@@ -41,6 +42,9 @@ jobs:
       - name: Build
         working-directory: apps/desktop-win/src-tauri
         run: cargo build
+      - name: A desktop an hour old, as in the window trial
+        shell: pwsh
+        run: '& "$env:RUNNER_TEMP/desktop-ready.ps1"'
       - name: Start
         shell: pwsh
         run: |
@@ -58,17 +62,19 @@ jobs:
           $exe = (Resolve-Path apps/desktop-win/src-tauri/target/debug/klorn-desktop-win.exe).Path
           $env:KLORN_WIN_CHROME = 'custom'
           foreach ($n in 1..2) {
-            $t = [Diagnostics.Stopwatch]::StartNew(); $app = Start-Process $exe -PassThru
+            $av = (Get-Process MsMpEng -ErrorAction SilentlyContinue).CPU; $t = [Diagnostics.Stopwatch]::StartNew(); $app = Start-Process $exe -PassThru
             $made = $web = $shown = $null
-            while ($t.Elapsed.TotalSeconds -lt 120 -and -not $shown) {
+            while ($t.Elapsed.TotalSeconds -lt 180 -and -not $shown) {
               $at = [math]::Round($t.Elapsed.TotalSeconds, 1); $s = [C]::Seen($app.Id)
               if (-not $made -and ($s -band 1)) { $made = $at }
               if (-not $web -and (Get-Process msedgewebview2 -ErrorAction SilentlyContinue)) { $web = $at }
               if ($s -band 2) { $shown = $at }
               Start-Sleep -Milliseconds 100
             }
-            $app.Refresh()
-            Write-Host "RESULT ${{ matrix.code }} ${{ matrix.round }} start $n`: window made $made s, WebView2 running $web s, window shown $shown s, ended $($app.HasExited)"
+            $app.Refresh(); $scan = [math]::Round((Get-Process MsMpEng -ErrorAction SilentlyContinue).CPU - $av, 1)
+            $web2 = [math]::Round((Get-Process msedgewebview2 -ErrorAction SilentlyContinue | Measure-Object CPU -Sum).Sum, 1)
+            $busy = Get-Process | Sort-Object CPU -Descending | Select-Object -First 4 | ForEach-Object { "$($_.Name) $([math]::Round($_.CPU))" }
+            Write-Host "RESULT ${{ matrix.code }} ${{ matrix.round }} start $n`: window made $made s, WebView2 running $web s, window shown $shown s, ended $($app.HasExited), answers $($app.Responding); CPU s: Defender $scan, WebView2 $web2, Klorn $([math]::Round($app.CPU, 1)); most since boot: $($busy -join ', ')"
             Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue; Start-Sleep 5
             Get-Process msedgewebview2 -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep 2
           }
