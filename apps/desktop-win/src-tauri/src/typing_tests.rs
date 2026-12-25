@@ -108,6 +108,8 @@ mod live {
         sleep(300);
     }
 
+    // The browser is closed by its window; Windows keeps no zombie processes.
+    #[allow(clippy::zombie_processes)]
     fn open(exe: &str, profile: &str, port: u16, page: &str) -> isize {
         let dir = std::env::temp_dir().join(format!("klorn-typing-{profile}"));
         Command::new(exe)
