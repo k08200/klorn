@@ -14,8 +14,14 @@
  * Each is asked only for the mail whose facts are ambiguous in exactly that
  * way, never both for one mail, and the answer is written back as facts the
  * policy already reads: v3.4 has v3.3's rules. An unsure, unknown or failed
- * answer changes nothing. Mail a person wrote is never asked about, nor mail
- * with a risk or a phishing suspicion.
+ * answer changes nothing. Never asked about:
+ *  - mail a person wrote: it keeps the deadline question ("we are all in the
+ *    meeting room waiting for you" is urgent, not bookkeeping);
+ *  - mail with an attached calendar file: one unsure word must not file a real
+ *    invitation away;
+ *  - bulk mail that asks for something: calling it bait would drop the ask;
+ *  - spam, a failed sender check, a risk or a phishing suspicion: an answer
+ *    could only raise it.
  */
 
 import { wrapUntrusted } from "../../untrusted.js";
@@ -37,23 +43,31 @@ export interface KindMail {
   body: string;
 }
 
+export interface KindContext {
+  automatedSender: boolean;
+  /** False is a failed DMARC check; null, no verdict, is not a failure. */
+  senderAuthenticated: boolean | null | undefined;
+  spam: boolean;
+}
+
 /** Which question this mail's facts leave open, or null. At most one. */
 export function openKindQuestion(
   facts: FactsV1,
   mail: KindMail,
-  automatedSender: boolean,
+  context: KindContext,
 ): KindQuestion | null {
+  if (context.spam || context.senderAuthenticated === false) return null;
   if (facts.risk.length > 0 || facts.ambiguous) return null;
+  if (facts.asks.length > 0 || facts.event?.hasInvite) return null;
   if (facts.addressedTo === "bulk") {
     return facts.kind === "notification" && facts.transaction === null ? "bulk" : null;
   }
+  // "personal" and "work_thread" are a person's words, also through a relay.
   const system =
-    automatedSender ||
     facts.kind === "notification" ||
     facts.kind === "receipt" ||
-    facts.kind === "meeting";
-  if (!system || facts.kind === "promotion" || facts.kind === "newsletter") return null;
-  if (facts.asks.length > 0) return null;
+    (facts.kind === "meeting" && context.automatedSender);
+  if (!system) return null;
   if (facts.event !== null) return "calendar";
   return BOOKING_WORDS_RE.test(`${mail.subject}\n${mail.body.slice(0, 400)}`) ? "calendar" : null;
 }
@@ -63,8 +77,8 @@ export const KIND_CHECK_SYSTEM =
 
 const CALENDAR_RULES = `What does this email do to the recipient's calendar? Pick one:
 - new: someone invites the recipient to a specific meeting or appointment, proposes one, or books one with them that they did not book themselves.
-- changed: the OTHER side cancelled, moved or changed a meeting, appointment, reservation, class, delivery visit or flight the recipient is part of, or declined or proposed another time for it.
-- settled: a calendar or booking SYSTEM confirms or reminds, and nothing changed from the other side: an accepted or tentative response, a reminder of something already on the calendar, a confirmation of a booking, change or cancellation the recipient made or asked for, a ticket or itinerary.
+- changed: the OTHER side cancelled, moved or changed a meeting, appointment, reservation, class, delivery visit or flight the recipient is part of, or proposed another time or asked to rearrange it.
+- settled: a calendar or booking SYSTEM confirms or reminds, and nothing changed from the other side: an accepted, tentative or declined response that asks for no other time, a reminder of something already on the calendar, a confirmation of a booking, change or cancellation the recipient made or asked for, a ticket or itinerary.
 - other: none of these, or a person wrote it in their own words and it is not clearly new or changed, or you are not sure.
 Read who acted: "your request to change the booking is complete" is settled; "the clinic had to move your appointment" is changed.`;
 
@@ -97,11 +111,12 @@ export function applyKindAnswer(
 ): FactsV1 {
   if (typeof parsed.sure !== "number" || !(parsed.sure >= KIND_SURE_FLOOR)) return facts;
   if (question === "bulk") {
-    // A promotion is filed quietly under v3.3's rules, call to action or not.
-    return parsed.kind === "bait" ? { ...facts, kind: "promotion", asks: [] } : facts;
+    return parsed.kind === "bait" && facts.asks.length === 0
+      ? { ...facts, kind: "promotion" }
+      : facts;
   }
   if (parsed.kind === "settled") {
-    if (facts.event === null) return facts;
+    if (facts.event === null || facts.event.hasInvite) return facts;
     return { ...facts, event: null, kind: "notification", threadTurn: "none" };
   }
   if ((parsed.kind === "changed" || parsed.kind === "new") && facts.event === null) {

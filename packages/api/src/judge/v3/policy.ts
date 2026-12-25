@@ -197,7 +197,6 @@ const RULES: Readonly<Record<PolicyVersion, PolicyRules>> = {
   },
 };
 
-/** A version's rules, e.g. as the base of a candidate in the variants eval. */
 /** Versions whose extraction asks the separate deadline question (due-refine.ts). */
 export function asksDeadline(version: PolicyVersion): boolean {
   return version === "v3.3" || version === "v3.4";
@@ -208,6 +207,12 @@ export function asksKind(version: PolicyVersion): boolean {
   return version === "v3.4";
 }
 
+/** Versions that read a DMARC result of "none" as no verdict, not as a failure (shadow.ts). */
+export function readsMissingVerdict(version: PolicyVersion): boolean {
+  return version === "v3.3" || version === "v3.4";
+}
+
+/** A version's rules, e.g. as the base of a candidate in the variants eval. */
 export function policyRules(version: PolicyVersion): PolicyRules {
   return RULES[version];
 }

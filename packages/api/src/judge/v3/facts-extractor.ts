@@ -423,7 +423,11 @@ export async function extractFacts(
   const automated = pre.signals.automatedSender || pre.signals.autoSubmitted;
   const question =
     (options.refineKind ?? asksKind(version))
-      ? openKindQuestion(merged, mailText(input), automated)
+      ? openKindQuestion(merged, mailText(input), {
+          automatedSender: automated,
+          senderAuthenticated: input.senderAuthenticated,
+          spam: pre.signals.spam,
+        })
       : null;
   const refined = question
     ? await refineKind(merged, question, input, options)
@@ -540,7 +544,7 @@ async function askDeadline(
   const haystack = deadlineHaystack(mail);
   // The address without its domain: "lumibook.example" names a company, not the user.
   const ownNames = recipient === null ? [] : [recipient.replace(/@[^\s>]*/g, " ")];
-  if (recipient !== null && asksSomeoneElse(parsed, haystack, ownNames)) {
+  if (recipient !== null && asksSomeoneElse(parsed, haystack, ownNames, input.to ?? "")) {
     return { ...paid, asksSomeoneElse: true };
   }
   const deadline = question === "deadline" ? deadlineFromAnswer(parsed, haystack) : null;

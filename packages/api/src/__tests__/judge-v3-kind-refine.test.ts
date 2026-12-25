@@ -18,7 +18,7 @@ const base: FactsV1 = {
   ambiguous: false,
 };
 const mail = {
-  from: "Cal <calendar@cal.example>",
+  from: "Cal <no-reply@cal.example>",
   subject: "Reminder: board sync",
   body: "Starts tomorrow.",
 };
@@ -43,46 +43,80 @@ describe("version", () => {
 });
 
 describe("openKindQuestion", () => {
+  const machine = { automatedSender: true, senderAuthenticated: true, spam: false };
+  const person = { ...machine, automatedSender: false };
+  const open = { ...event, hasInvite: false };
+
   it("asks about a system's event without an ask, and a system's booking record", () => {
-    expect(openKindQuestion({ ...base, event }, mail, true)).toBe("calendar");
-    expect(openKindQuestion({ ...base, kind: "meeting", event }, mail, false)).toBe("calendar");
+    expect(openKindQuestion({ ...base, event: open }, mail, machine)).toBe("calendar");
+    expect(openKindQuestion({ ...base, kind: "meeting", event: open }, mail, machine)).toBe(
+      "calendar",
+    );
     const venue = { from: "x", subject: "예약 안내", body: "대관 예약이 취소되었습니다." };
-    expect(openKindQuestion({ ...base, kind: "receipt" }, venue, true)).toBe("calendar");
+    expect(openKindQuestion({ ...base, kind: "receipt" }, venue, machine)).toBe("calendar");
   });
 
-  it("asks about a bulk notification", () => {
-    expect(openKindQuestion({ ...base, addressedTo: "bulk" }, mail, true)).toBe("bulk");
-    expect(openKindQuestion({ ...base, addressedTo: "bulk", asks: [ask] }, mail, true)).toBe(
-      "bulk",
-    );
+  it("asks about a bulk notification, unless it asks for something", () => {
+    const bulk = { ...base, addressedTo: "bulk" as const };
+    expect(openKindQuestion(bulk, mail, machine)).toBe("bulk");
+    expect(openKindQuestion({ ...bulk, asks: [ask] }, mail, machine)).toBeNull();
+  });
+
+  it("leaves a person's mail to the deadline question, also through a relay", () => {
+    const waiting = { ...base, kind: "meeting" as const, event: open };
+    expect(openKindQuestion(waiting, mail, person)).toBeNull();
+    const relayed = { ...base, kind: "personal" as const, event: open };
+    expect(openKindQuestion(relayed, mail, machine)).toBeNull();
+  });
+
+  it("never asks about spam or a failed sender check; no verdict is not a failure", () => {
+    for (const f of [
+      { ...base, event: open },
+      { ...base, addressedTo: "bulk" as const },
+    ]) {
+      expect(openKindQuestion(f, mail, { ...machine, spam: true })).toBeNull();
+      expect(openKindQuestion(f, mail, { ...machine, senderAuthenticated: false })).toBeNull();
+      expect(openKindQuestion(f, mail, { ...machine, senderAuthenticated: null })).not.toBeNull();
+    }
   });
 
   it.each([
-    ["a person's mail", { kind: "work_thread" as const, event }],
-    ["an event with an ask", { event, asks: [ask] }],
-    ["a risk", { event, risk: ["security_alert" as const] }],
+    ["an attached invitation", { event }],
+    ["an event with an ask", { event: open, asks: [ask] }],
+    ["a risk", { event: open, risk: ["security_alert" as const] }],
     ["a phishing suspect", { addressedTo: "bulk" as const, risk: ["phishing_suspect" as const] }],
-    ["ambiguous facts", { event, ambiguous: true }],
+    ["ambiguous facts", { event: open, ambiguous: true }],
     ["a newsletter", { addressedTo: "bulk" as const, kind: "newsletter" as const }],
     ["a promotion", { addressedTo: "bulk" as const, kind: "promotion" as const }],
   ])("never asks about %s", (_name, over) => {
-    expect(openKindQuestion({ ...base, ...over }, mail, false)).toBeNull();
+    expect(openKindQuestion({ ...base, ...over }, mail, machine)).toBeNull();
   });
 
   it("does not ask about a plain record", () => {
     const receipt = { from: "x", subject: "Your receipt", body: "You paid $14." };
-    expect(openKindQuestion({ ...base, kind: "receipt" }, receipt, true)).toBeNull();
+    expect(openKindQuestion({ ...base, kind: "receipt" }, receipt, machine)).toBeNull();
   });
 });
 
 describe("applyKindAnswer and the lane it leads to", () => {
   it("settled bookkeeping is a record; new and changed stay MEETING", () => {
-    const f = { ...base, kind: "meeting" as const, event };
+    const f = { ...base, kind: "meeting" as const, event: { ...event, hasInvite: false } };
     expect(lane(f)).toBe("MEETING");
     expect(lane(applyKindAnswer(f, "calendar", { kind: "settled", sure: 0.9 }))).toBe("INFO");
     for (const kind of ["new", "changed", "other"]) {
       expect(applyKindAnswer(f, "calendar", { kind, sure: 0.9 })).toBe(f);
     }
+  });
+
+  it("an attached invitation stays MEETING whatever the answer", () => {
+    const f = { ...base, kind: "meeting" as const, event };
+    expect(applyKindAnswer(f, "calendar", { kind: "settled", sure: 1 })).toBe(f);
+  });
+
+  it("files a plain decline as settled", () => {
+    const rules = buildKindPrompt("calendar", mail);
+    expect(rules).toMatch(/- settled:.*declined response that asks for no other time/);
+    expect(rules).not.toMatch(/- changed:.*declined/);
   });
 
   it("a cancellation filed as a record becomes MEETING", () => {
@@ -92,8 +126,10 @@ describe("applyKindAnswer and the lane it leads to", () => {
     expect(applyKindAnswer(f, "calendar", { kind: "settled", sure: 0.9 })).toBe(f);
   });
 
-  it("bait is filed quietly, with or without its call to action; a notice is not", () => {
-    const f = { ...base, addressedTo: "bulk" as const, asks: [ask] };
+  it("bait is filed quietly; a notice, or anything with an ask, is not", () => {
+    const f = { ...base, addressedTo: "bulk" as const };
+    const asking = { ...f, asks: [ask] };
+    expect(applyKindAnswer(asking, "bulk", { kind: "bait", sure: 1 })).toBe(asking);
     expect(lane(applyKindAnswer(f, "bulk", { kind: "bait", sure: 0.9 }))).toBe("SILENT");
     expect(applyKindAnswer(f, "bulk", { kind: "notice", sure: 1 })).toBe(f);
     expect(applyKindAnswer(f, "bulk", { kind: "relayed", sure: 1 })).toBe(f);
@@ -175,6 +211,22 @@ describe("extractFacts", () => {
     const r = await extractFacts(input, { complete: slow, refineUntil: Date.now() + 30 });
     expect(slow).toHaveBeenCalledTimes(2);
     expect(r.facts?.event).not.toBeNull();
+  });
+
+  it("asks a person's meeting mail for its deadline, not its kind", async () => {
+    vi.stubEnv("JUDGE_V3_POLICY_VERSION", "v3.4");
+    const body = "We are all in the meeting room waiting for you.";
+    const complete = vi
+      .fn()
+      .mockResolvedValueOnce(answer(facts))
+      .mockResolvedValueOnce(answer({ minutes: 0, evidence: "waiting for you" }));
+    const r = await extractFacts(
+      { ...input, from: "Dana Whitfield <dana@northwind.example>", body, snippet: body },
+      { complete },
+    );
+    expect(complete).toHaveBeenCalledTimes(2);
+    expect(JSON.stringify(complete.mock.calls[1])).not.toContain("recipient's calendar");
+    expect(lane(r.facts as FactsV1)).toBe("PUSH");
   });
 
   it("does not ask the kind question under v3.3", async () => {
