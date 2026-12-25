@@ -30,8 +30,8 @@ import {
   useEffect,
   useState,
 } from "react";
-import Button from "../../../components/ui/button";
 import { useViewName } from "../../../components/mail/use-view-name";
+import Button from "../../../components/ui/button";
 import { LANE_INK_CLASS, useLaneName } from "../../../components/ui/lane-chip";
 import { Menu, type MenuSection } from "../../../components/ui/menu";
 import { type Segment, SegmentedControl } from "../../../components/ui/segmented-control";
@@ -481,9 +481,7 @@ export function MailHeader(props: MailHeaderProps) {
       {threads && <p className="text-role-caption text-ink-muted">{t("mailV2.threads.note")}</p>}
       {!threads && props.tally && (
         <p className="px-1 text-role-caption tabular-nums text-ink-muted phone-landscape:hidden">
-          <span className="font-medium text-ink-soft">
-            {viewName(view, Boolean(props.v3))}
-          </span>
+          <span className="font-medium text-ink-soft">{viewName(view, Boolean(props.v3))}</span>
           {" · "}
           {props.tally.total === 1
             ? t(`mailV2.list.tally.${props.tallyConversations ? "oneConversation" : "one"}`)
