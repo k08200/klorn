@@ -119,6 +119,26 @@ describe("billing routes", () => {
     await app.close();
   });
 
+  it("offers in-app purchase only while MOBILE_PURCHASES_ENABLED reaches the user", async () => {
+    const app = await buildApp();
+    const open = async () =>
+      (await app.inject({ method: "GET", url: "/api/billing/status", headers: auth() })).json()
+        .mobilePurchasesOpen;
+    try {
+      expect(await open()).toBe(false);
+      vi.stubEnv("MOBILE_PURCHASES_ENABLED", "true");
+      expect(await open()).toBe(true);
+      vi.stubEnv("MOBILE_PURCHASES_ENABLED", "cohort");
+      vi.stubEnv("ROLLOUT_COHORT_USER_IDS", "someone-else");
+      expect(await open()).toBe(false);
+      vi.stubEnv("ROLLOUT_COHORT_USER_IDS", "someone-else user-1");
+      expect(await open()).toBe(true);
+    } finally {
+      vi.unstubAllEnvs();
+      await app.close();
+    }
+  });
+
   it("returns plan features", async () => {
     const app = await buildApp();
     const res = await app.inject({ method: "GET", url: "/api/billing/features", headers: auth() });

@@ -699,4 +699,5 @@ export const MOCK_BILLING: BillingStatusWire = {
   cancelAt: null,
   messageLimit: null,
   messageCount: 42,
+  mobilePurchasesOpen: true,
 };
