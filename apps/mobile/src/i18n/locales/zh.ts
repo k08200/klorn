@@ -570,6 +570,7 @@ export const zh: Messages = {
   "calendar.edit.fine": "如果是重复日程，只更改这一次。不会给参与者发邮件。",
   "calendar.edit.saved": "日程已保存",
   "calendar.edit.paywall": "更改和删除日程是 Pro 功能。",
+  "calendar.edit.unknown": "没有收到回复，不确定是否已完成。请先在日历中查看当前状态，然后再重试。",
   "calendar.delete.open": "删除",
   "calendar.delete.title": "删除这个日程？",
   "calendar.delete.body":

@@ -590,6 +590,8 @@ export const ja: Messages = {
   "calendar.edit.fine": "繰り返しの予定は、この回だけが変わります。参加者にメールは送られません。",
   "calendar.edit.saved": "予定を保存しました",
   "calendar.edit.paywall": "予定の変更と削除はProの機能です。",
+  "calendar.edit.unknown":
+    "応答がなく、処理されたか分かりません。カレンダーで今の状態を確認してから、もう一度お試しください。",
   "calendar.delete.open": "削除",
   "calendar.delete.title": "この予定を削除しますか？",
   "calendar.delete.body":

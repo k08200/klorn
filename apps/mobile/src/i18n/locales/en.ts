@@ -598,6 +598,8 @@ export const en = {
   "calendar.edit.fine": "If it repeats, only this one changes. Guests aren't emailed.",
   "calendar.edit.saved": "Event saved",
   "calendar.edit.paywall": "Changing and deleting events is part of Pro.",
+  "calendar.edit.unknown":
+    "No answer came back, so it may or may not have gone through. Check your calendar before you try again.",
   "calendar.delete.open": "Delete",
   "calendar.delete.title": "Delete this event?",
   "calendar.delete.body":

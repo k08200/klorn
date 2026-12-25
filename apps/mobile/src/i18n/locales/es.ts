@@ -596,6 +596,8 @@ export const es: Messages = {
     "Si se repite, solo cambia este. No se envía ningún correo a los invitados.",
   "calendar.edit.saved": "Evento guardado",
   "calendar.edit.paywall": "Cambiar y eliminar eventos es parte de Pro.",
+  "calendar.edit.unknown":
+    "No hubo respuesta, así que no sabemos si se hizo. Mira tu calendario antes de volver a intentarlo.",
   "calendar.delete.open": "Eliminar",
   "calendar.delete.title": "¿Eliminar este evento?",
   "calendar.delete.body":

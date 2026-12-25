@@ -5,7 +5,7 @@
  * invitation offers no Edit: it is the organiser's, so a change would not hold.
  * Neither emails anyone.
  */
-import { useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useId, useState } from "react";
 import { isApiError } from "../../api/client";
 import { hk, useEventRsvp } from "../../api/queries-hub";
@@ -23,11 +23,22 @@ import { type EventEditForm, editFormOf, moveStartDay, patchOf } from "./edit-mo
 import { type DayKey, eventDayKey, saveStateAfterFailure } from "./model";
 import { mayTakeAnswer } from "./RsvpBar";
 
-type WriteState = "idle" | "busy" | "paywalled" | "error" | "gone";
+type WriteState = "idle" | "busy" | "paywalled" | "error" | "gone" | "unknown";
 
 function failureOf(err: unknown): WriteState {
+  // No answer (offline or a timeout): the server may have done it all the same.
+  if (isApiError(err) && err.isOffline) return "unknown";
   if (isApiError(err) && err.status === 404) return "gone";
   return saveStateAfterFailure(err);
+}
+
+/** After a lost answer: the calendar and the open event as the server has them now. */
+function reread(queryClient: QueryClient, id: string) {
+  void queryClient.invalidateQueries({ queryKey: ["calendar"] });
+  getServices()
+    .ep.calendar.event(id)
+    .then((now) => queryClient.setQueryData(hk.calendarEvent(id), now))
+    .catch(() => {});
 }
 
 function WriteProblem({ state, error }: { state: WriteState; error: MessageKey }) {
@@ -39,10 +50,16 @@ function WriteProblem({ state, error }: { state: WriteState; error: MessageKey }
       </p>
     );
   }
-  if (state !== "error" && state !== "gone") return null;
+  if (state !== "error" && state !== "gone" && state !== "unknown") return null;
   return (
     <p className="form-error" role="alert">
-      {t(state === "gone" ? "calendar.detail.gone" : error)}
+      {t(
+        state === "gone"
+          ? "calendar.detail.gone"
+          : state === "unknown"
+            ? "calendar.edit.unknown"
+            : error,
+      )}
     </p>
   );
 }
@@ -147,7 +164,9 @@ function EditEventSheet({
       notify(t("calendar.edit.saved"));
       onClose();
     } catch (err) {
-      setState(failureOf(err));
+      const failure = failureOf(err);
+      setState(failure);
+      if (failure === "unknown") reread(queryClient, event.id);
     }
   };
 
@@ -274,6 +293,7 @@ function DeleteEventSheet({
       // Already gone (deleted elsewhere, or an answer that was lost): that is what was asked.
       if (failure !== "gone") {
         setState(failure);
+        if (failure === "unknown") reread(queryClient, event.id);
         return;
       }
     }

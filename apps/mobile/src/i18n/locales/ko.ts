@@ -583,6 +583,8 @@ export const ko: Messages = {
   "calendar.edit.fine": "반복 일정이면 이번 것만 바뀌어요. 참석자에게 메일은 가지 않아요.",
   "calendar.edit.saved": "일정을 저장했어요",
   "calendar.edit.paywall": "일정 수정과 삭제는 Pro 기능이에요.",
+  "calendar.edit.unknown":
+    "응답이 없어서 처리됐는지 알 수 없어요. 캘린더에서 지금 상태를 확인한 뒤 다시 시도해 주세요.",
   "calendar.delete.open": "삭제",
   "calendar.delete.title": "이 일정을 삭제할까요?",
   "calendar.delete.body":

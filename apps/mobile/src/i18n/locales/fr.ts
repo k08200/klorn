@@ -603,6 +603,8 @@ export const fr: Messages = {
     "S'il se répète, seul celui-ci change. Aucun e-mail n'est envoyé aux invités.",
   "calendar.edit.saved": "Évènement enregistré",
   "calendar.edit.paywall": "Modifier et supprimer des évènements fait partie de Pro.",
+  "calendar.edit.unknown":
+    "Aucune réponse : impossible de savoir si c'est fait. Vérifiez votre agenda avant de réessayer.",
   "calendar.delete.open": "Supprimer",
   "calendar.delete.title": "Supprimer cet évènement ?",
   "calendar.delete.body":

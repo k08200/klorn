@@ -35,6 +35,7 @@ export const MOCK_SCENARIOS = [
   "loading",
   "noAccounts",
   "signedOut",
+  "eventLost",
   "flagsOff",
   "draftUnavailable",
   "featuresOff",

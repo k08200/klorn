@@ -280,6 +280,7 @@ export function handleHub(req: HubRequest): Response | null {
     if (found.readOnly) return json(409, { error: "This calendar is read-only" });
     if (method === "DELETE") {
       state.deletedEvents.add(found.id);
+      if (scenario === "eventLost") throw new TypeError("Failed to fetch");
       return json(204, null);
     }
     const patch = readBody<Partial<CalendarEventWire>>(req.body);
@@ -288,6 +289,8 @@ export function handleHub(req: HubRequest): Response | null {
       if (patch[key]) patch[key] = new Date(patch[key]).toISOString();
     }
     state.edited.set(found.id, { ...state.edited.get(found.id), ...patch });
+    // The server did it, but its answer never arrives.
+    if (scenario === "eventLost") throw new TypeError("Failed to fetch");
     const { sourceLabel: _label, ...row } = { ...found, ...patch };
     return json(200, row);
   }

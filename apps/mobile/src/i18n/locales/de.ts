@@ -611,6 +611,8 @@ export const de: Messages = {
     "Bei einer Serie ändert sich nur dieser Termin. Gäste bekommen keine E-Mail.",
   "calendar.edit.saved": "Termin gespeichert",
   "calendar.edit.paywall": "Termine ändern und löschen gehört zu Pro.",
+  "calendar.edit.unknown":
+    "Es kam keine Antwort, daher ist unklar, ob es geklappt hat. Sieh im Kalender nach, bevor du es noch einmal versuchst.",
   "calendar.delete.open": "Löschen",
   "calendar.delete.title": "Diesen Termin löschen?",
   "calendar.delete.body":

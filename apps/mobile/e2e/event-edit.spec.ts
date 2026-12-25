@@ -87,3 +87,22 @@ test("a linked calendar's event has neither, an invitation no Edit", async ({ pa
   await expect(page.getByRole("button", { name: "삭제", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "수정", exact: true })).toHaveCount(0);
 });
+
+test("a lost answer says it is unknown, and the event is read again", async ({ page }) => {
+  await openApp(page, "/calendar/evt-doctor", { scenario: "eventLost" });
+  await settle(page);
+  await page.getByRole("button", { name: "수정", exact: true }).click();
+  const edit = page.getByRole("dialog", { name: "일정 수정" });
+  await edit.getByLabel("제목").fill("치과 예약");
+  await edit.getByRole("button", { name: "저장" }).click();
+  await expect(edit.getByRole("alert")).toHaveText(/처리됐는지 알 수 없어요/);
+  await edit.getByRole("button", { name: "취소" }).click();
+  await expect(page.getByRole("heading", { name: "치과 예약" })).toBeVisible();
+  // A delete whose answer was lost: trying again finds it gone, which is what was asked.
+  await page.getByRole("button", { name: "삭제", exact: true }).click();
+  const remove = page.getByRole("dialog", { name: "이 일정을 삭제할까요?" });
+  await remove.getByRole("button", { name: "일정 삭제" }).click();
+  await expect(remove.getByRole("alert")).toHaveText(/처리됐는지 알 수 없어요/);
+  await remove.getByRole("button", { name: "일정 삭제" }).click();
+  await expect(page).toHaveURL(/\/calendar$/);
+});
