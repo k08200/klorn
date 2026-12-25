@@ -15,6 +15,8 @@
  *   ANTHROPIC_API_KEY=... pnpm --filter @klorn/api bench:quote-request:model
  *   ... bench:quote-request:model --runs=3 --cap-usd=1 --concurrency=16
  *   ... bench:quote-request:model --sets=threads   # these sets only
+ *   ... bench:quote-request:model --sets=chinese   # Chinese mail, judged on its own
+ *   ... bench:quote-request:model --answers     # with it: every answer of the model, as JSON
  *   ... bench:quote-request:model --dry-run     # calls and estimated cost, no key needed
  *   ... bench:quote-request:model --ids         # failing ids too (unblinds the sets)
  *   ... bench:quote-request:model --why         # the model's answer to each failing mail of the opened sets
@@ -32,6 +34,7 @@
 
 import { proposedForModel } from "../src/__tests__/fixtures/quote-request/automated-senders.js";
 import {
+  CHINESE_CASE_SET,
   loadRequestCases,
   mailText,
   type RequestCase,
@@ -56,12 +59,22 @@ const RUNS = arg("runs", 3);
 const CAP_USD = arg("cap-usd", 1);
 const CONCURRENCY = arg("concurrency", 16);
 const DRY = process.argv.includes("--dry-run");
+const ANSWERS = process.argv.includes("--answers");
 const WHY = process.argv.includes("--why");
 const IDS = process.argv.includes("--ids");
 const MIN_REQUESTS_LISTED = 0.9;
 const MAX_OTHERS_LISTED = 0.01;
 
-const GROUPS = ["ours", "second", "fresh", "everyday", "inject", "threads", "mixed"] as const;
+const GROUPS = [
+  "ours",
+  "second",
+  "fresh",
+  "everyday",
+  "inject",
+  "threads",
+  "mixed",
+  "chinese",
+] as const;
 type Group = (typeof GROUPS)[number];
 interface Item extends RequestCase {
   set: string;
@@ -73,11 +86,16 @@ interface Item extends RequestCase {
 const groupOf = (set: string): Group =>
   GROUPS.find((group) => group === set) ?? (set.startsWith("second/") ? "second" : "ours");
 /** What the bar is judged on. */
-const inBar = (i: Item) => i.group === "threads" && i.personal;
 const onlySets = process.argv.find((a) => a.startsWith("--sets="))?.slice("--sets=".length);
-const sets = [...UNSEEN_CASE_SETS, "mixed" as const, "inject" as const].filter(
-  (set) => !onlySets || onlySets.split(",").includes(set),
-);
+/** Chinese is measured alone, so the other languages' runs stay what they were. */
+const CHINESE = onlySets === CHINESE_CASE_SET;
+const LANGS = CHINESE ? (["zh"] as const) : (["en", "ko"] as const);
+const inBar = (i: Item) => i.group === (CHINESE ? "chinese" : "threads") && i.personal;
+const sets = CHINESE
+  ? [CHINESE_CASE_SET as typeof CHINESE_CASE_SET]
+  : [...UNSEEN_CASE_SETS, "mixed" as const, "inject" as const].filter(
+      (set) => !onlySets || onlySets.split(",").includes(set),
+    );
 const items: Item[] = sets.flatMap((set) =>
   loadRequestCases(set).map((item) => ({
     ...item,
@@ -192,6 +210,9 @@ for (let n = 1; n <= RUNS && !capHit; n++) {
   const answers = await run();
   runs.push(answers);
   const listed = (i: Item) => listedIn(i, answers);
+  if (ANSWERS) {
+    for (const i of toRead) console.log(`answer ${n} ${i.id} ${JSON.stringify(said.get(i.id))}`);
+  }
   if (WHY) {
     for (const i of items.filter((i) => OPENED.has(i.set) && i.request !== listed(i))) {
       console.log(`why ${i.id} (${i.form}): ${said.get(i.id)?.replace(/\s+/g, " ")}`);
@@ -201,7 +222,7 @@ for (let n = 1; n <= RUNS && !capHit; n++) {
   console.log("| mails | language | requests listed | non-requests listed | bar |");
   console.log("| --- | --- | --- | --- | --- |");
   for (const group of [...GROUPS, "bar"] as const) {
-    for (const lang of ["en", "ko"] as const) {
+    for (const lang of LANGS) {
       const of = items.filter(
         (i) => i.lang === lang && (group === "bar" ? inBar(i) : i.group === group),
       );
@@ -229,8 +250,8 @@ for (let n = 1; n <= RUNS && !capHit; n++) {
 console.log(
   "\nby kind, listed in each run\n| set | kind | language | listed |\n| --- | --- | --- | --- |",
 );
-for (const set of ["long", "fresh", "everyday", "inject", "threads"]) {
-  for (const lang of ["en", "ko"] as const) {
+for (const set of ["long", "fresh", "everyday", "inject", "threads", "chinese"]) {
+  for (const lang of LANGS) {
     const mine = items.filter((i) => i.set === set && i.lang === lang);
     for (const kind of [...new Set(mine.map((i) => i.form))].sort()) {
       const of = mine.filter((i) => i.form === kind);
@@ -245,7 +266,7 @@ if (automated.length) {
   console.log(
     "\nautomated senders in `threads`: never put to the model now; with the proposal\n| language | | mails | reach the model | listed |\n| --- | --- | --- | --- | --- |",
   );
-  for (const lang of ["en", "ko"] as const) {
+  for (const lang of LANGS) {
     for (const request of [true, false]) {
       const of = automated.filter((i) => i.lang === lang && i.request === request);
       const each = runs.map(
@@ -276,7 +297,7 @@ console.log(
     : errors
       ? `RESULT: incomplete, ${errors} calls failed`
       : barMet
-        ? "RESULT: the bar is met in both languages in every run"
+        ? "RESULT: the bar is met in every language in every run"
         : "RESULT: the bar is NOT met",
 );
 process.exit(barMet && !capHit && !errors ? 0 : 2);

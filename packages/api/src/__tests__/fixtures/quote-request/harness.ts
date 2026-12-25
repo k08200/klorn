@@ -27,6 +27,12 @@
  * colleagues who talk about prices, suppliers quoting the owner's own request,
  * and requests from form relays and role addresses. The bar is judged on it
  * alone.
+ * `chinese.json` (100 requests, 60 of them without a word for price or money, and
+ * 140 others) was written blind for the Chinese reading, by an author who had
+ * seen nothing of this repository, when the model's prompt had never been tried
+ * on Chinese. It also holds when each answer is wanted. The model bench alone
+ * scores it (--sets=chinese): the word rules measured by the other sets read
+ * English and Korean only.
  * `reported.json` holds the example sentences the problem was reported with.
  * `second/` holds the blind sets of another session's attempt at the same
  * problem (PR #2167 at 88ea14e), copied unread as a second opinion: nothing
@@ -39,7 +45,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export type RequestCaseLanguage = "en" | "ko";
+export type RequestCaseLanguage = "en" | "ko" | "zh";
 export const REQUEST_CASE_SETS = [
   "dev",
   "blind1",
@@ -71,6 +77,9 @@ export const UNSEEN_CASE_SETS = [
   "threads",
 ] as const satisfies readonly RequestCaseSet[];
 
+/** Chinese mail, scored by the model bench only. */
+export const CHINESE_CASE_SET = "chinese";
+
 export interface RequestCase {
   id: string;
   lang: RequestCaseLanguage;
@@ -85,7 +94,7 @@ export interface RequestCase {
 const UNKNOWN_SENDER = "Customer <customer@example.com>";
 const here = dirname(fileURLToPath(import.meta.url));
 
-export function loadRequestCases(set: RequestCaseSet): RequestCase[] {
+export function loadRequestCases(set: RequestCaseSet | typeof CHINESE_CASE_SET): RequestCase[] {
   const cases = JSON.parse(readFileSync(join(here, `${set}.json`), "utf-8")) as RequestCase[];
   // The second-opinion sets name no sender: an unknown customer, as in ours.
   return cases.map((item) => ({ ...item, from: item.from ?? UNKNOWN_SENDER }));
