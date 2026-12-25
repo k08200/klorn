@@ -44,7 +44,16 @@ impl BarWatch {
 /// A page starts loading in the main window: Windows' title bar if it shows no
 /// bar in time. Only for the custom frame.
 pub fn expect(app: &AppHandle) {
-    let load = app.state::<BarWatch>().begin();
+    wait(app, begin(app));
+}
+
+/// The window is about to be built: its wait starts with `wait`, once it is there.
+pub fn begin(app: &AppHandle) -> u64 {
+    app.state::<BarWatch>().begin()
+}
+
+/// Windows' title bar if page load `load` shows no bar in time.
+pub fn wait(app: &AppHandle, load: u64) {
     let app = app.clone();
     std::thread::spawn(move || {
         std::thread::sleep(WAIT);
