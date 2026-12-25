@@ -82,6 +82,12 @@ export interface TierSignals {
   scheduling: boolean;
   /** Automated transactional notice (receipt/alert), not bulk marketing. */
   transactional: boolean;
+  /**
+   * JUDGE_SCHEDULING_V2 only: a booking the other side cancelled or moved
+   * (scheduling-signals.ts). Weaker evidence than `scheduling`, so it yields
+   * to an urgent or promotional score.
+   */
+  schedulingWide?: boolean;
 }
 
 /**
@@ -250,6 +256,20 @@ export function tierFromFeaturesV2(
       reason: "Promotional / marketing — no human attention needed",
       autoEligible: false,
       rule: "promotional",
+    };
+  }
+
+  // 4b. (JUDGE_SCHEDULING_V2) A booking the other side cancelled or moved →
+  //     MEETING. After the urgent and promotional branches on purpose: a mail
+  //     the model scored urgent stays PUSH and one it scored as promotion
+  //     stays SILENT. Before the transactional branch: such a mail is a change
+  //     to the user's calendar, not a record.
+  if (signals.schedulingWide === true && f.confidence >= t.lowConfidenceFloor) {
+    return {
+      tier: "MEETING",
+      reason: "Scheduling — meeting lane",
+      autoEligible: eligible,
+      rule: "scheduling",
     };
   }
 
