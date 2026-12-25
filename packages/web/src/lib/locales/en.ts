@@ -3630,6 +3630,17 @@ const en: Record<string, string> = {
   "playground.headline.INFO": "A record to keep. No reply needed.",
   "playground.headline.SILENT": "Noise, filed quietly.",
   "playground.headline.scam": "This looks like a scam. Don't reply, click or pay.",
+  "playground.sender.question":
+    "Do you already get mail from this sender, and is {address} their real address?",
+  "playground.sender.help":
+    "In Klorn, your past mail and a sender check answer this. Here only you can.",
+  "playground.sender.yes": "Yes",
+  "playground.sender.unsure": "Not sure",
+  "playground.sender.after.yes":
+    "This result rests on your answer that {address} is a sender you know. The answer stays on this page and is not saved.",
+  "playground.sender.after.unsure":
+    "The result stays as it is. Klorn does not interrupt you for an alert from a sender it cannot confirm.",
+  "playground.sender.change": "Change my answer",
   "playground.metaRule": "No model needed · {seconds} s",
   "playground.reason.utc": "We couldn't read your time zone, so times are in UTC.",
   "playground.reason.quote.subject": "From the subject",
