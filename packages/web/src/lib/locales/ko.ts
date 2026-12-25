@@ -3183,6 +3183,10 @@ const ko: Record<string, string> = {
   "compose.discard.confirm": "삭제",
   "compose.discard.keep": "계속 쓰기",
   "compose.error.sendFailed": "보내지 못했습니다 ({status}).",
+  "compose.error.filesBusy":
+    "지금 첨부 파일이 있는 다른 메일을 보내는 중입니다. 아직 보내지 않았습니다. 쓰던 메일은 그대로 있으니 1분 뒤에 다시 보내세요.",
+  "compose.error.filesSlow":
+    "파일을 올리는 데 너무 오래 걸렸습니다. 아직 보내지 않았습니다. 쓰던 메일은 그대로 있으니 다시 보내세요.",
   "compose.error.network": "서버에 연결하지 못했습니다. 연결을 확인하고 다시 시도하세요.",
   "notif.toast.approveFailed": "이 작업을 승인하지 못했습니다. 잠시 후 다시 시도하세요.",
   "notif.toast.rejectFailed": "이 작업을 거절하지 못했습니다. 잠시 후 다시 시도하세요.",

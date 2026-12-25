@@ -3194,6 +3194,10 @@ const en: Record<string, string> = {
   "compose.discard.confirm": "Discard",
   "compose.discard.keep": "Keep writing",
   "compose.error.sendFailed": "Send failed ({status}).",
+  "compose.error.filesBusy":
+    "Other mail with attachments is being sent right now. Nothing was sent. Your mail is still here; try again in a minute.",
+  "compose.error.filesSlow":
+    "The files took too long to upload. Nothing was sent. Your mail is still here; try again.",
   "compose.error.network": "Could not reach the server. Check your connection and try again.",
   "notif.toast.approveFailed": "Could not approve this action. Try again shortly.",
   "notif.toast.rejectFailed": "Could not reject this action. Try again shortly.",

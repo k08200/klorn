@@ -3010,6 +3010,9 @@ const zh: Record<string, string> = {
   "compose.discard.confirm": "舍弃",
   "compose.discard.keep": "继续撰写",
   "compose.error.sendFailed": "发送失败（{status}）。",
+  "compose.error.filesBusy":
+    "正在发送其他带附件的邮件。你的邮件尚未发送，内容仍保留，请一分钟后重试。",
+  "compose.error.filesSlow": "文件上传时间过长。你的邮件尚未发送，内容仍保留，请重试。",
   "compose.error.network": "无法连接服务器。请检查网络后重试。",
   "notif.toast.approveFailed": "无法批准此操作，请稍后重试。",
   "notif.toast.rejectFailed": "无法拒绝此操作，请稍后重试。",

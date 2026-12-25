@@ -17,6 +17,7 @@ import {
   markComposeDraftSending,
   openComposeDraft,
 } from "./mail/compose-draft-store";
+import { fileRefusalKey, MAX_MAIL_FILES, MAX_MAIL_FILES_BYTES } from "./mail/compose-limits";
 import { FromPicker } from "./mail/from-picker";
 import { accountChips, dialogFrom, fromOptions } from "./mail/mail-v3-model";
 import { ProFeatureNotice } from "./pro-feature-notice";
@@ -26,8 +27,6 @@ import { OverlayPortal } from "./ui/overlay-portal";
 
 // Mirror the server caps (packages/api/src/routes/email-mutations.ts) so the
 // user gets an instant client-side warning instead of a round-trip rejection.
-const MAX_ATTACHMENTS = 10;
-const MAX_TOTAL_BYTES = 25 * 1024 * 1024;
 const INBOXES_STALE_MS = 5 * 60 * 1000;
 
 interface ComposeModalProps {
@@ -163,8 +162,8 @@ function ComposeDialog({ onClose, facet }: Pick<ComposeModalProps, "onClose" | "
   }, []);
 
   const totalBytes = files.reduce((sum, file) => sum + file.size, 0);
-  const overSize = totalBytes > MAX_TOTAL_BYTES;
-  const tooMany = files.length > MAX_ATTACHMENTS;
+  const overSize = totalBytes > MAX_MAIL_FILES_BYTES;
+  const tooMany = files.length > MAX_MAIL_FILES;
 
   const addFiles = (incoming: File[]) => {
     if (incoming.length === 0) return;
@@ -179,7 +178,7 @@ function ComposeDialog({ onClose, facet }: Pick<ComposeModalProps, "onClose" | "
       }
       // Keep one past the cap so the "too many" warning renders instead of
       // silently dropping a file the user just chose.
-      return merged.slice(0, MAX_ATTACHMENTS + 1);
+      return merged.slice(0, MAX_MAIL_FILES + 1);
     });
   };
 
@@ -258,13 +257,21 @@ function ComposeDialog({ onClose, facet }: Pick<ComposeModalProps, "onClose" | "
       });
 
       if (!res.ok) {
-        const payload = (await res.json().catch(() => null)) as { error?: string } | null;
+        const payload = (await res.json().catch(() => null)) as {
+          error?: string;
+          code?: string;
+        } | null;
         // Expected for a FREE user, not a fault: no Sentry event.
         if (isEntitlementResponse(res.status, payload)) {
           markComposeDraftSending(draftId, false);
           setProGated(true);
           setSending(false);
           if (!mounted.current) toast(t("compose.toast.kept"), "info");
+          return;
+        }
+        const refusal = fileRefusalKey(payload?.code);
+        if (refusal) {
+          failed(t(refusal));
           return;
         }
         const message =
@@ -405,14 +412,14 @@ function ComposeDialog({ onClose, facet }: Pick<ComposeModalProps, "onClose" | "
 
             {tooMany && (
               <p className="text-role-caption text-state-danger-ink">
-                {t("compose.tooMany", { count: String(MAX_ATTACHMENTS) })}
+                {t("compose.tooMany", { count: String(MAX_MAIL_FILES) })}
               </p>
             )}
             {overSize && (
               <p className="text-role-caption text-state-danger-ink">
                 {t("compose.overSize", {
                   size: formatBytes(totalBytes),
-                  limit: formatBytes(MAX_TOTAL_BYTES),
+                  limit: formatBytes(MAX_MAIL_FILES_BYTES),
                 })}
               </p>
             )}
