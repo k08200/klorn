@@ -203,26 +203,34 @@ if (Test-Path $file) { Remove-Item $file }
 
 # ---- no page: the window must still be moved and closed ----
 $hosts = "$env:SystemRoot/System32/drivers/etc/hosts"; $kept = [IO.File]::ReadAllText($hosts)
-function Usable($name) {
+function Usable($name, $own) {
   $w = Rect $h; $c = Client $h; Shot "13-$($name -replace '\W', '-')"
-  Say "$name`: Windows' own bar" (($c.t - $w.t) -gt 20) "client starts $($c.t - $w.t) px down"
+  Say "$name`: $(if ($own) { "Klorn's bar" } else { "Windows' own bar" })" ((($c.t - $w.t) -le 2) -eq $own) "client starts $($c.t - $w.t) px down, colour there $(Pixel ($c.l + 200) ($c.t + 24))"
   $a = Rect $h; Drag ($a.l + 200) ($a.t + 16) 80 40; $b = Rect $h; Say "$name`: it drags" (($b.l - $a.l) -gt 50) "$a to $b"
   $b = Rect $h; Click ($b.r - 75) ($b.t + 16); Say "$name`: maximize" ([F]::IsZoomed($h)) "$(Rect $h)"; [void][F]::ShowWindow($h, 9); Start-Sleep 1
   $b = Rect $h; Click ($b.r - 121) ($b.t + 16); Say "$name`: minimize" ([F]::IsIconic($h)) "iconic $([F]::IsIconic($h))"; [void][F]::ShowWindow($h, 9); Start-Sleep 1
 }
 function Close-Klorn($name) { [void][F]::SetForegroundWindow($h); $b = Rect $h; Click ($b.r - 29) ($b.t + 16); Say "$name`: close" (-not [F]::IsWindowVisible($h) -and -not $app.HasExited) "visible $([F]::IsWindowVisible($h)), ended $($app.HasExited)" }
-# 127.0.0.1 refuses at once; 10.255.255.1 never answers.
-foreach ($case in @(@('refused', '127.0.0.1'), @('no answer', '10.255.255.1'))) {
+# 127.0.0.1 refuses at once; 10.255.255.1 never answers. With nothing kept the
+# window shows the browser's own error page; after an earlier start the web app's
+# service worker shows its offline page, which is the app's and has Klorn's bar.
+$data = "$env:LOCALAPPDATA/ai.klorn.desktop.win"
+foreach ($case in @(@('refused, nothing kept', '127.0.0.1', $true, $false), @('no answer, nothing kept', '10.255.255.1', $true, $false), @('refused, used before', '127.0.0.1', $false, $true), @('no answer, used before', '10.255.255.1', $false, $false))) {
+  $name = $case[0]
+  if ($case[2]) { foreach ($i in 1..10) { if (Test-Path $data) { Remove-Item $data -Recurse -Force -ErrorAction SilentlyContinue; Start-Sleep 1 } }; $Error.Clear(); Note "$name`: kept $(Test-Path $data)" }
+  else { $h = Start-Klorn 'custom'; Start-Sleep 6; Stop-Klorn }
   [IO.File]::WriteAllText($hosts, "$kept`r`n$($case[1]) app.klorn.ai`r`n"); ipconfig /flushdns | Out-Null
-  $h = Start-Klorn 'custom'; Usable $case[0]
-  if ($case[0] -eq 'refused') {
+  $h = Start-Klorn 'custom'; Usable $name $case[3]; Close-Klorn $name; Stop-Klorn
+  if ($name -eq 'refused, nothing kept') {
     # The way back: the page can be reached again and is loaded again.
+    $h = Start-Klorn 'custom'
     [IO.File]::WriteAllText($hosts, $kept); ipconfig /flushdns | Out-Null
     [void][F]::SetForegroundWindow($h); $b = Client $h; Click (($b.l + $b.r) / 2) ($b.b - 40); Keys @(0x74); Start-Sleep 12
     $w = Rect $h; $c = Client $h; Shot '14-back'; Say 'the page is back: its own bar again' (($c.t - $w.t) -le 2) "client starts $($c.t - $w.t) px down"
     $mx = $c.r - 69 * $s; $my = $c.t + 24 * $s; Click $mx $my; Say 'the page is back: maximize' ([F]::IsZoomed($h)) "$(Rect $h)"
-  } else { Close-Klorn $case[0] }
-  Stop-Klorn
+    Stop-Klorn
+  }
+  [IO.File]::WriteAllText($hosts, $kept); ipconfig /flushdns | Out-Null
 }
 [IO.File]::WriteAllText($hosts, $kept); ipconfig /flushdns | Out-Null
 

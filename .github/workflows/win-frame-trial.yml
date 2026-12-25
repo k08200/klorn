@@ -32,7 +32,7 @@ jobs:
         run: powershell -NoProfile -ExecutionPolicy Bypass -File apps/desktop-win/scripts/desktop-ready.ps1
       - name: Use the window
         shell: pwsh
-        timeout-minutes: 16
+        timeout-minutes: 24
         run: ./apps/desktop-win/scripts/frame-check.ps1 -Exe (Resolve-Path apps/desktop-win/src-tauri/target/debug/klorn-desktop-win.exe) -Out "$env:RUNNER_TEMP/frame"
       - name: The clock back
         if: always()
