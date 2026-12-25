@@ -1,8 +1,8 @@
 . "$(dirname "$0")/lib.sh"; HERE=$PWD; M=20261224140000_brief_language; REPO=ghcr.io/k08200/klorn-api
 MAIN=$(git rev-parse origin/main); docker pull -q $IMG; docker pull -q $REPO:prod-$MAIN || { echo "no image for main $MAIN"; exit 1; }
 # the real image of PR 2126 brought up to current main, built the way the deploy workflow does
-git fetch -q origin pull/2126/head; git -c user.name=t -c user.email=t worktree add -q --detach /tmp/pr $MAIN; ( cd /tmp/pr && git -c user.name=t -c user.email=t merge -q --no-edit FETCH_HEAD ) || { echo "FAIL 2126 does not merge into main"; exit 1; }
-PRC=$(git -C /tmp/pr rev-parse HEAD); echo "main $MAIN, 2126 $(git rev-parse FETCH_HEAD), merged $PRC"; git -C /tmp/pr diff --stat $OLD HEAD -- packages/api/prisma/migrations
+git fetch -q origin pull/2126/head; P=$(git rev-parse FETCH_HEAD); git -c user.name=t -c user.email=t worktree add -q --detach /tmp/pr $MAIN; ( cd /tmp/pr && git -c user.name=t -c user.email=t merge -q --no-edit $P ) || { echo "FAIL 2126 does not merge into main"; exit 1; }
+PRC=$(git -C /tmp/pr rev-parse HEAD); echo "main $MAIN, 2126 $P, merged $PRC"; git -C /tmp/pr diff --stat $OLD HEAD -- packages/api/prisma/migrations
 s0=$SECONDS; docker build -q --build-arg GIT_COMMIT_SHA=$PRC -f /tmp/pr/Dockerfile.api -t t:good /tmp/pr || exit 1; echo "built in $((SECONDS-s0)) s"
 mkdir -p /tmp/b; echo 'process.exit(3)' > /tmp/b/x.js; printf 'FROM t:good\nCOPY x.js /app/packages/api/dist/index.js\n' > /tmp/b/D2; docker build -q -f /tmp/b/D2 -t t:broken /tmp/b || exit 1
 NEWC=$PRC
