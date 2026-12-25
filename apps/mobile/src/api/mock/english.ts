@@ -136,6 +136,17 @@ const ENGLISH: Readonly<Record<string, string>> = {
   "분기 오프사이트 킥오프": "Quarterly offsite kickoff",
   "판교 본사 3층": "Pangyo HQ, 3rd floor",
 
+  // ── Home: customers to reply to ───────────────────────────────────────
+  "한서윤 <seoyun@example.com>": "Seoyun Han <seoyun@example.com>",
+  "오지훈 <jihun@example.com>": "Jihun Oh <jihun@example.com>",
+  "문가은 <gaeun@example.com>": "Gaeun Moon <gaeun@example.com>",
+  "간판 견적 문의": "Quote for a shop sign",
+  "납품 일정 확인": "Checking the delivery date",
+  "현수막 견적": "Quote for a banner",
+  "오늘 오후 5시까지 견적 부탁드립니다": "Please send the quote by 5 PM today",
+  "오늘 중으로 회신 부탁드립니다": "Please reply by the end of today",
+  "현수막 견적 좀 보내주실 수 있을까요": "Could you send me a quote for a banner?",
+
   // ── Approvals ─────────────────────────────────────────────────────────
   "서연님, 수정본 확인했습니다. 오늘 오후 4시 전에 서명해서 회신드릴게요.":
     "Hi Seoyeon, I've read the revised contract. I'll sign it and send it back before 4 PM today.",

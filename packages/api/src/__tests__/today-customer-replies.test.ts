@@ -2398,3 +2398,45 @@ describe("customer mail in an Outlook mailbox (CUSTOMER_REPLY_OUTLOOK_ENABLED)",
     });
   });
 });
+
+describe("a deadline whose mail names no hour", () => {
+  // The user is in Los Angeles; the mail came Monday 7 December.
+  const at = (local: string) => new Date(`2026-12-${local}:00-08:00`);
+  const read = async (body: string, now: Date, over: object = {}) => {
+    mailbox([{ ...row, body, ...over }]);
+    mocks.gmailThread.mockResolvedValueOnce({ data: { messages: [inbound()] } });
+    const { replies } = await todayCustomerReplies("user", now);
+    return replies.map(({ dueAt, dueTimeKnown, overdue }) => ({ dueAt, dueTimeKnown, overdue }))[0];
+  };
+
+  it.each([
+    ["today", "Please reply by today with your estimate.", "07T16:00", "08T00:01"],
+    ["오늘", "오늘까지 회신 부탁드립니다.", "07T16:00", "08T00:01"],
+    ["tomorrow", "Please reply by tomorrow with your estimate.", "08T16:00", "09T00:01"],
+    // Read as noon: at 15:00 it is not late, for nobody wrote noon.
+    ["tomorrow morning", "Please reply by tomorrow morning.", "08T15:00", "09T00:01"],
+  ])("by %s: no hour, and late only once the day is over", async (_, body, inTheDay, after) => {
+    expect(await read(body, at(inTheDay))).toMatchObject({ dueTimeKnown: false, overdue: false });
+    expect(await read(body, at(after))).toMatchObject({ dueTimeKnown: false, overdue: true });
+  });
+
+  it.each([
+    ["5pm", "Please reply by 5pm today.", "07T16:59", "07T17:01"],
+    ["noon", "Please reply by noon tomorrow.", "08T11:59", "08T12:01"],
+    ["오후 5시", "오늘 오후 5시까지 회신 부탁드립니다.", "07T16:59", "07T17:01"],
+    // Another zone's hour is still an hour the sender wrote.
+    ["5pm ET", "Please reply by 5pm ET.", "07T13:59", "07T14:01"],
+  ])("by %s: a written hour is late at that hour", async (_, body, before, after) => {
+    expect(await read(body, at(before))).toMatchObject({ dueTimeKnown: undefined, overdue: false });
+    expect(await read(body, at(after))).toMatchObject({ dueTimeKnown: undefined, overdue: true });
+  });
+
+  it("a deadline the user set has the hour they chose", async () => {
+    const body = "Could you send your quote for the storefront signs?";
+    const over = { gmailQuoteManualDueAt: at("07T15:00") };
+    expect(await read(body, at("07T15:01"), over)).toMatchObject({
+      dueTimeKnown: undefined,
+      overdue: true,
+    });
+  });
+});

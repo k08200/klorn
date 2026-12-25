@@ -28,6 +28,7 @@ import { captureDbFailure, logDbFailure } from "./report-db-failure.js";
 import { reportRolloutCohort } from "./routes/cohort-gate.js";
 import { warnIfKlornDriveQuotaMissing } from "./routes/klorn-drive.js";
 import { flushPlaygroundCounts } from "./routes/playground-daily-count.js";
+import { flushDemoBudget } from "./routes/playground-demo-budget.js";
 import { isBackgroundAgentsDisabled } from "./scheduler-heartbeat.js";
 import {
   describeClientAddressConfig,
@@ -196,7 +197,7 @@ registerJsonBodyParser(app);
 await registerApiRoutes(app);
 
 app.addHook("onClose", async () => {
-  await flushPlaygroundCounts();
+  await Promise.all([flushPlaygroundCounts(), flushDemoBudget()]);
   await prisma.$disconnect();
 });
 

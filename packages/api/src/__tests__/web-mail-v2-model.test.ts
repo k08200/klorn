@@ -227,6 +227,23 @@ describe("reader context (P5b)", () => {
     );
   });
 
+  it("after a search over every lane, asks for that search, not only the lane behind it", () => {
+    const params = (path: string) => new URL(path, "http://x").searchParams;
+    const searched = params(
+      readerContextPath("e1", view({ lane: "PUSH", search: " from:acme " }), true),
+    );
+    expect(searched.get("q")).toBe("from:acme");
+    // What a server without `q` reads stays in place.
+    expect(searched.get("tier")).toBe("PUSH");
+    expect(searched.get("search")).toBe("from:acme");
+    // No search, the Threads filter, or the flag off: the lane, as before.
+    expect(params(readerContextPath("e1", view({ lane: "PUSH" }), true)).has("q")).toBe(false);
+    expect(
+      params(readerContextPath("e1", view({ filter: "threads", search: "x" }), true)).has("q"),
+    ).toBe(false);
+    expect(params(readerContextPath("e1", view({ search: "x" }))).has("q")).toBe(false);
+  });
+
   it("threads are not a lane page: the reader walks the lane itself", () => {
     expect(readerContextPath("e1", view({ filter: "threads" }))).toBe(
       "/api/email/e1/reader-context?tier=QUEUE",

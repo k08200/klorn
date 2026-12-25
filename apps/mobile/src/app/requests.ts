@@ -1,4 +1,6 @@
 import type { SharedContent } from "../platform/share-intake";
+import type { OutgoingMail } from "../screens/mail/compose";
+
 /**
  * One-shot requests from outside a screen (a long-press app-icon action, see
  * platform/quick-actions.ts): the caller asks, the screen takes it once when
@@ -68,6 +70,9 @@ export function valueShot<T>(): ValueShot<T> {
 
 /** Mail opens a new message filled with what another app shared. */
 export const shareRequest = valueShot<SharedContent>();
+
+/** Mail reopens a message that was taken back before it left (app/HeldSendBar.tsx). */
+export const returnedMail = valueShot<OutgoingMail>();
 
 /** The keyboard shortcut list (app/Shortcuts.tsx) opens — from Settings too. */
 export const shortcutsHelpRequest = oneShot();
