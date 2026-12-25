@@ -11,15 +11,29 @@
 
 import { createCompletion, JUDGE_MODEL } from "../../llm/openai.js";
 import { dynamicFlag } from "../../ops/feature-flags.js";
-import { parseTimeZoneInput } from "../../time-zone.js";
+import { localDateKey, parseTimeZoneInput } from "../../time-zone.js";
 import { isClearMarketing } from "../keyword-policy.js";
+import { dueCertainty, mailClock } from "./due-clock.js";
 import { type ExtractFactsOptions, extractFacts, type FactsMailInput } from "./facts-extractor.js";
+import { receiptAsLocal } from "./facts-prompt.js";
+import type { FactsV1 } from "./facts-schema.js";
 import { judgeV3LivePolicyVersion } from "./flags.js";
 import { marketingNeedsFacts, textSigns } from "./marketing-check.js";
 import { type SortFailure, type VisitorModel, visitorCalls } from "./playground-own-key.js";
 import { isPlaygroundSenderQuestionEnabled, senderQuestionFor } from "./playground-sender.js";
-import { laneFromFactsV3, type PolicyDecision, type PolicyVersion } from "./policy.js";
-import { type ApiReason, reason, withEvidenceLocation } from "./reasons.js";
+import {
+  laneFromFactsV3,
+  type PolicyDecision,
+  type PolicyVersion,
+  readsStatedClock,
+} from "./policy.js";
+import {
+  type ApiReason,
+  type PolicyReason,
+  type ReasonParamValue,
+  reason,
+  withEvidenceLocation,
+} from "./reasons.js";
 import { NEW_SENDER } from "./relationship.js";
 
 export const PLAYGROUND_FACTS_FLAG = "PLAYGROUND_FACTS_ENABLED";
@@ -124,6 +138,35 @@ function whenAborted(signal: AbortSignal): Promise<null> {
   });
 }
 
+/**
+ * A reason with only as much of its deadline as the mail supports: `due` when
+ * the sender wrote that hour, `dueDay` (YYYY-MM-DD) and `dueToday` when just the day is known,
+ * neither for a time worked out from "minutes left". Its quote is then the
+ * words that set the deadline.
+ */
+function withHonestDue(
+  r: PolicyReason,
+  facts: FactsV1,
+  input: PlaygroundFactsInput,
+  now: Date,
+  timeZone: string,
+): PolicyReason {
+  const index = /^asks\[(\d+)\]$/.exec(r.fact ?? "")?.[1];
+  const ask = index === undefined ? undefined : facts.asks[Number(index)];
+  if (!ask || !r.params.due) return r;
+  const clock = mailClock(now, receiptAsLocal(now, timeZone) ?? "");
+  const text = { subject: input.subject, body: input.body ?? "" };
+  const { due, ...params } = r.params;
+  const shown: Record<string, ReasonParamValue> = params;
+  const certainty = dueCertainty(ask, clock, text);
+  if (certainty === "time") shown.due = due;
+  if (certainty === "day") {
+    shown.dueDay = localDateKey(new Date(String(due)), timeZone);
+    shown.dueToday = shown.dueDay === localDateKey(now, timeZone);
+  }
+  return { ...r, evidence: ask.dueQuote ?? r.evidence, params: shown };
+}
+
 /** Budget refusals propagate. */
 export async function judgePlaygroundFacts(
   input: PlaygroundFactsInput,
@@ -209,11 +252,14 @@ export async function judgePlaygroundFacts(
     decidedAt: now,
     version: base.policyVersion,
   };
+  const { facts } = extraction;
+  const honestDue = readsStatedClock(base.policyVersion);
   const decision = laneFromFactsV3(policyInput);
   // "relationship" only restates the made-up new, or answered-for, sender.
   const shownReasons = (reasons: PolicyDecision["reasons"]) =>
     reasons
       .filter((r) => r.code !== "relationship")
+      .map((r) => (honestDue ? withHonestDue(r, facts, input, now, timeZone) : r))
       .map((r) => withEvidenceLocation(r, input.subject));
   const question = isPlaygroundSenderQuestionEnabled()
     ? senderQuestionFor(input, policyInput, decision)

@@ -26,6 +26,7 @@ import type { CommitmentStatus } from "@prisma/client";
 import { prisma } from "../db.js";
 import { AGING_REASON_PREFIX } from "../judge/attention-aging.js";
 import { DUE_SOON_MS, dueBucket } from "../judge/v3/due-bucket.js";
+import { wordsStateHour } from "../judge/v3/due-clock.js";
 import { isTombstonedId } from "../mail/imap-tombstone.js";
 import { isVerificationSubject } from "../mail/verification-code.js";
 import { captureDbFailure } from "../report-db-failure.js";
@@ -70,6 +71,19 @@ export function originOf(dedupKey: string | null): DueSoonOrigin {
   if (dedupKey?.startsWith(ASK_DEDUP_PREFIX)) return "ask";
   if (dedupKey?.startsWith(PROMISE_DEDUP_PREFIX)) return "promise";
   return "ledger";
+}
+
+/**
+ * Whether the row's own words give the hour of its deadline. A row made by hand,
+ * or with no words, was not read from a text: its time is what someone entered.
+ */
+function statesItsHour(row: DueSoonRow, timeZone: string): boolean {
+  if (!row.dueAt || row.dedupKey === null) return true;
+  if (!row.dueText && !row.evidenceText) return true;
+  return (
+    (row.dueText !== null && wordsStateHour(row.dueText, row.dueAt, timeZone, { phrase: true })) ||
+    (row.evidenceText !== null && wordsStateHour(row.evidenceText, row.dueAt, timeZone))
+  );
 }
 
 function threadKeyOf(row: DueSoonRow): string | null {
@@ -167,6 +181,7 @@ export function selectDueSoon(
         dueText: r.dueText,
         dueBucket: position.bucket,
         dueDays: position.days,
+        dueTimeKnown: statesItsHour(r, timeZone),
         evidence: r.evidenceText,
         origin: originOf(r.dedupKey),
         counterpartyName: r.counterpartyName,
