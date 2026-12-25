@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { SAMPLES } from "../src/app/playground/samples";
 import en from "../src/lib/locales/en";
 import ko from "../src/lib/locales/ko";
 import zh from "../src/lib/locales/zh";
@@ -81,5 +82,26 @@ test.describe("playground: language for a signed-out visitor", () => {
         390,
       );
     }
+  });
+
+  test("an untouched sample follows the page's language", async ({ page }) => {
+    await page.goto("/playground?lang=ko");
+    const subject = page.locator("main input").nth(1);
+    await expect(subject).toHaveValue(SAMPLES.ko[0].subject);
+    await page.getByRole("button", { name: ko["playground.samples.receipt"], exact: true }).click();
+    await expect(subject).toHaveValue(SAMPLES.ko[2].subject);
+    await picker(page).selectOption("zh");
+    await expect(subject).toHaveValue(SAMPLES.zh[2].subject);
+  });
+
+  test("a visitor's own text is kept when the language changes", async ({ page }) => {
+    await page.goto("/playground?lang=ko");
+    const subject = page.locator("main input").nth(1);
+    await expect(subject).toHaveValue(SAMPLES.ko[0].subject);
+    await subject.fill("내가 쓴 제목");
+    await picker(page).selectOption("zh");
+    await expect(title(page, zh)).toBeVisible();
+    await expect(subject).toHaveValue("내가 쓴 제목");
+    await expect(page.locator("main textarea")).toHaveValue(SAMPLES.ko[0].body);
   });
 });
