@@ -22,6 +22,8 @@ vi.mock("../db.js", () => {
         const w = args.where;
         let rows = [...outboxStore.values()];
         if (w.status) rows = rows.filter((r) => r.status === w.status);
+        const tools = (w.toolName as { in?: string[] } | undefined)?.in;
+        if (tools) rows = rows.filter((r) => tools.includes(r.toolName as string));
         if (w.nextAttemptAt && typeof w.nextAttemptAt === "object") {
           const lte = (w.nextAttemptAt as { lte: Date }).lte;
           rows = rows.filter((r) => (r.nextAttemptAt as Date).getTime() <= lte.getTime());
@@ -325,8 +327,7 @@ describe("claimAndRunOutboxRow", () => {
 
     executeToolCall.mockResolvedValue(
       JSON.stringify({
-        error:
-          "Tool failed: the message may already have been sent; check Sent Items before retrying.",
+        error: "The message may already have been sent. Check Sent Items before retrying.",
         code: "SEND_OUTCOME_UNKNOWN",
       }),
     );

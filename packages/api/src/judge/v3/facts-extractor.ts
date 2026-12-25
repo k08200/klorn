@@ -17,13 +17,37 @@ import type { ChatCompletionCreateParamsNonStreaming } from "openai/resources/ch
 import { parseLlmJson } from "../../llm/llm-json.js";
 import { estimateModelCostUsd } from "../../llm/model-fallback.js";
 import { type CompletionOptions, createCompletion, JUDGE_MODEL } from "../../llm/openai.js";
+import { parseAddress, splitAddressList } from "../../mail/email-address.js";
 import type { ProviderCredentials } from "../../providers/index.js";
+import {
+  applyDeadline,
+  asksSomeoneElse,
+  buildDeadlineCheckPrompt,
+  DEADLINE_CHECK_SYSTEM,
+  type DeadlineQuestion,
+  deadlineFromAnswer,
+  deadlineHaystack,
+  deadlineQuestionFor,
+} from "./due-refine.js";
 import { type EvidenceCheck, verifyFactsEvidence } from "./evidence.js";
 import { FACTS_TOOL_NAME, FACTS_V1_JSON_SCHEMA } from "./facts-json-schema.js";
 import { enforceDateWindow, mergeWithPreFacts } from "./facts-merge.js";
-import { buildFactsPrompt, type FactsPrompt, type FactsPromptInput } from "./facts-prompt.js";
+import {
+  buildFactsPrompt,
+  canonicalMailDate,
+  type FactsPrompt,
+  type FactsPromptInput,
+  receiptAsLocal,
+  validTimeZone,
+} from "./facts-prompt.js";
 import { type FactsV1, parseFactsV1 } from "./facts-schema.js";
-import { deterministicPreFacts, type PreFactSignals, type PreFacts } from "./pre-facts.js";
+import { judgeV3LivePolicyVersion } from "./flags.js";
+import {
+  deterministicPreFacts,
+  MAX_RECIPIENT_HEADER_CHARS,
+  type PreFactSignals,
+  type PreFacts,
+} from "./pre-facts.js";
 
 export type FactsMailInput = FactsPromptInput;
 
@@ -100,6 +124,19 @@ export interface ExtractFactsOptions {
   request?: CompletionOptions["request"];
   /** Checked before a retry: true once nobody waits for the answer (live path past its deadline). */
   abandoned?: () => boolean;
+  /**
+   * The v3.3 deadline question (due-refine.ts) for a person's mail that has
+   * no due time. Unset: on exactly when JUDGE_V3_POLICY_VERSION selects v3.3.
+   * Set only by callers that fix the version themselves (the benchmark). The
+   * facts prompt is the same either way.
+   */
+  refineDue?: boolean;
+  /**
+   * Epoch ms after which nobody can wait for that question any more: it is not
+   * started, or its answer is not awaited, and the facts already paid for are
+   * returned as they are. Unset: it is waited for.
+   */
+  refineUntil?: number;
 }
 
 /** Transport attempts per answer. */
@@ -137,6 +174,13 @@ function failureNote(attempt: number, err: unknown): string {
   const status = (err as { status?: unknown } | null)?.status;
   const suffix = typeof status === "number" ? ` ${status}` : "";
   return `attempt ${attempt}: ${name}${suffix}`.slice(0, MAX_FAILURE_NOTE_CHARS);
+}
+
+/** The model answered nothing, but the call was paid for. */
+class EmptyAnswerError extends Error {
+  constructor(readonly usage: FactsUsage | null) {
+    super("empty completion content");
+  }
 }
 
 interface ModelAnswer {
@@ -184,9 +228,17 @@ function requestParams(prompt: FactsPrompt, model: string): ChatCompletionCreate
 }
 
 async function callModel(prompt: FactsPrompt, options: ExtractFactsOptions): Promise<ModelAnswer> {
+  return completeWith(requestParams(prompt, options.model ?? factsModel()), options);
+}
+
+/** One model call under the caller's options (priority, limits, budget, key). */
+async function completeWith(
+  params: ChatCompletionCreateParamsNonStreaming,
+  options: ExtractFactsOptions,
+): Promise<ModelAnswer> {
   const complete = options.complete ?? (createCompletion as unknown as Complete);
   let served: { provider: string; model: string; ownedByUser: boolean } | undefined;
-  const response = await complete(requestParams(prompt, options.model ?? factsModel()), {
+  const response = await complete(params, {
     // Background, never the judge reserve: it stops at (cap - reserve) so
     // new-mail v2 judging keeps its slice. Background even without a userId,
     // so it goes through the pacer unless the caller says a person is waiting.
@@ -203,17 +255,12 @@ async function callModel(prompt: FactsPrompt, options: ExtractFactsOptions): Pro
     },
   });
   const raw = response.choices[0]?.message?.content;
-  if (!raw) throw new Error("empty completion content");
   const s = served as { provider: string; model: string; ownedByUser: boolean } | undefined;
   const model = s?.model ?? response.model ?? null;
   const byUserKey = s?.ownedByUser ?? false;
-  return {
-    raw,
-    model,
-    provider: s?.provider ?? null,
-    byUserKey,
-    usage: usageOf(response.usage, model, byUserKey),
-  };
+  const usage = usageOf(response.usage, model, byUserKey);
+  if (!raw) throw new EmptyAnswerError(usage);
+  return { raw, model, provider: s?.provider ?? null, byUserKey, usage };
 }
 
 /** One answer, or null after the transport attempts. Budget stops propagate. */
@@ -352,6 +399,126 @@ export async function extractFacts(
 
   const verified = verifyFactsEvidence(parsed.facts, prompt.haystack);
   const dated = enforceDateWindow(verified.facts, input.receivedAt);
-  const facts = mergeWithPreFacts(dated.facts, pre);
-  return finish(facts, answer, pre, [...parsed.issues, ...dated.issues], verified.check);
+  const merged = mergeWithPreFacts(dated.facts, pre);
+  const issues = [...parsed.issues, ...dated.issues];
+  // One place decides: selecting policy v3.3 always means the measured thing,
+  // whichever path extracts (new mail, live judge, sampled shadow, playground).
+  const refine = options.refineDue ?? judgeV3LivePolicyVersion() === "v3.3";
+  if (!refine) return finish(merged, answer, pre, issues, verified.check);
+  const refined = await refineDue(merged, input, pre, options);
+  const paid = { ...answer, usage: addUsage(answer.usage, refined.usage) };
+  const signals = refined.asksSomeoneElse
+    ? { ...pre.signals, asksSomeoneElse: true as const }
+    : pre.signals;
+  return finish(refined.facts, paid, { ...pre, signals }, issues, verified.check);
+}
+
+interface Refined {
+  facts: FactsV1;
+  usage: FactsUsage | null;
+  asksSomeoneElse?: boolean;
+}
+
+/**
+ * v3.3 (due-refine.ts): one separate question for mail that could interrupt but
+ * has no due time, or whose user is only copied. Never throws and never loses
+ * the facts already paid for: a busy pacer, a spent budget, a failed, late or
+ * unsure answer all leave the facts as they are. Returns the usage of every
+ * answer received, readable or not, so the caller counts it.
+ */
+async function refineDue(
+  facts: FactsV1,
+  input: FactsMailInput,
+  pre: PreFacts,
+  options: ExtractFactsOptions,
+): Promise<Refined> {
+  const unchanged: Refined = { facts, usage: null };
+  const { senderAuthenticated } = input;
+  const question = deadlineQuestionFor(facts, input.receivedAt, {
+    senderAuthenticated,
+    spam: pre.signals.spam,
+  });
+  if (!question || options.abandoned?.()) return unchanged;
+  const msLeft = options.refineUntil === undefined ? null : options.refineUntil - Date.now();
+  if (msLeft !== null && msLeft <= 0) return unchanged;
+  const asking = askDeadline(facts, input, question, options).catch(
+    (err: unknown): Refined => ({
+      facts,
+      usage: err instanceof EmptyAnswerError ? err.usage : null,
+    }),
+  );
+  return msLeft === null ? asking : withinTime(asking, msLeft, unchanged);
+}
+
+/** `work`, or `late` once `ms` have passed. The work itself goes on, so its cost is still recorded. */
+async function withinTime<T>(work: Promise<T>, ms: number, late: T): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<T>((resolve) => {
+    timer = setTimeout(() => resolve(late), ms);
+  });
+  try {
+    return await Promise.race([work, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** The copied user as the headers show them: their Cc entry, else their address. */
+function copiedUser(input: FactsMailInput): string {
+  const mine = input.userAddresses.map((a) => a.trim().toLowerCase()).filter(Boolean);
+  const entries = splitAddressList((input.cc ?? "").slice(0, MAX_RECIPIENT_HEADER_CHARS));
+  const entry = entries.find((e) => mine.includes(parseAddress(e).toLowerCase()));
+  return entry?.trim() ?? mine[0] ?? "";
+}
+
+async function askDeadline(
+  facts: FactsV1,
+  input: FactsMailInput,
+  question: DeadlineQuestion,
+  options: ExtractFactsOptions,
+): Promise<Refined> {
+  const mail = { from: input.from ?? "", subject: input.subject ?? "", body: input.body ?? "" };
+  const tz = validTimeZone(input.userTimeZone);
+  const receivedLocal =
+    canonicalMailDate(input.dateHeader, input.receivedAt) ??
+    receiptAsLocal(input.receivedAt, tz) ??
+    input.receivedAt.toISOString();
+  const recipient = facts.addressedTo === "me_cc" ? copiedUser(input) : null;
+  const copied = recipient === null ? {} : { copied: { to: input.to ?? "", recipient } };
+  const answer = await completeWith(
+    {
+      model: options.model ?? factsModel(),
+      messages: [
+        { role: "system", content: DEADLINE_CHECK_SYSTEM },
+        { role: "user", content: buildDeadlineCheckPrompt({ ...mail, receivedLocal, ...copied }) },
+      ],
+      response_format: { type: "json_object" },
+      temperature: 0,
+      max_tokens: 200,
+    },
+    options,
+  );
+  const paid: Refined = { facts, usage: answer.usage };
+  const parsed = parseDeadlineAnswer(answer.raw);
+  if (!parsed) return paid;
+  const haystack = deadlineHaystack(mail);
+  // The address without its domain: "lumibook.example" names a company, not the user.
+  const ownNames = recipient === null ? [] : [recipient.replace(/@[^\s>]*/g, " ")];
+  if (recipient !== null && asksSomeoneElse(parsed, haystack, ownNames)) {
+    return { ...paid, asksSomeoneElse: true };
+  }
+  const deadline = question === "deadline" ? deadlineFromAnswer(parsed, haystack) : null;
+  return deadline ? { ...paid, facts: applyDeadline(facts, input.receivedAt, deadline) } : paid;
+}
+
+function parseDeadlineAnswer(raw: string): Record<string, unknown> | null {
+  if (raw.length > MAX_ANSWER_CHARS) return null;
+  try {
+    const parsed: unknown = parseLlmJson(raw);
+    return typeof parsed === "object" && parsed !== null
+      ? (parsed as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
+  }
 }

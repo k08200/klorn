@@ -17,6 +17,7 @@
 use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
 use std::time::{Duration, Instant};
 
+use windows::core::PWSTR;
 use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM, WPARAM};
 use windows::Win32::Security::{
     GetSidSubAuthority, GetSidSubAuthorityCount, GetTokenInformation, TokenIntegrityLevel,
@@ -26,7 +27,8 @@ use windows::Win32::System::Com::{
     CoCreateInstance, CoInitializeEx, CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED,
 };
 use windows::Win32::System::Threading::{
-    OpenProcess, OpenProcessToken, PROCESS_QUERY_LIMITED_INFORMATION,
+    OpenProcess, OpenProcessToken, QueryFullProcessImageNameW, PROCESS_NAME_WIN32,
+    PROCESS_QUERY_LIMITED_INFORMATION,
 };
 use windows::Win32::UI::Accessibility::{
     CUIAutomation, IUIAutomation, IUIAutomationElement, IUIAutomationValuePattern, SetWinEventHook,
@@ -40,7 +42,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     DispatchMessageW, GetClassNameW, GetForegroundWindow, GetGUIThreadInfo, GetMessageW,
-    GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible, KillTimer,
+    GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible, KillTimer,
     SendMessageTimeoutW, SetForegroundWindow, SetTimer, EVENT_SYSTEM_FOREGROUND, GUITHREADINFO,
     MSG, SMTO_ABORTIFHUNG, WINEVENT_OUTOFCONTEXT, WM_TIMER,
 };
@@ -185,11 +187,32 @@ pub fn last_window() -> Option<isize> {
     open.then_some(window)
 }
 
-pub fn title(window: isize) -> String {
-    let mut buf = [0u16; 512];
-    // SAFETY: the buffer's own length bounds the write.
-    let n = unsafe { GetWindowTextW(h(window), &mut buf) };
-    String::from_utf16_lossy(&buf[..n.max(0) as usize])
+/// The program a window belongs to ("KakaoTalk"), from its file's name. Not the
+/// window's title: a web page chooses that. Empty when Windows will not say.
+pub fn app_name(window: isize) -> String {
+    let mut buf = [0u16; 1024];
+    let mut len = buf.len() as u32;
+    // SAFETY: the handle is closed by `Closed`; the length bounds the write.
+    let path = unsafe {
+        let Ok(process) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid_of(window))
+        else {
+            return String::new();
+        };
+        let process = Closed(process);
+        let name = PWSTR(buf.as_mut_ptr());
+        if QueryFullProcessImageNameW(process.0, PROCESS_NAME_WIN32, name, &mut len).is_err() {
+            return String::new();
+        }
+        String::from_utf16_lossy(&buf[..len as usize])
+    };
+    let stem = std::path::Path::new(&path).file_stem();
+    let name = stem.map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    // Windows' host for store apps, not the app.
+    if name == "ApplicationFrameHost" {
+        String::new()
+    } else {
+        name
+    }
 }
 
 /// Give the window the focus back. Windows may refuse: then false, and
@@ -202,14 +225,16 @@ pub fn bring_front(window: isize) -> bool {
     wait(Duration::from_millis(400), || foreground() == window)
 }
 
-fn integrity(pid: u32) -> Option<u32> {
-    struct Closed(HANDLE);
-    impl Drop for Closed {
-        fn drop(&mut self) {
-            // SAFETY: owned by this value, closed once.
-            let _ = unsafe { CloseHandle(self.0) };
-        }
+struct Closed(HANDLE);
+
+impl Drop for Closed {
+    fn drop(&mut self) {
+        // SAFETY: owned by this value, closed once.
+        let _ = unsafe { CloseHandle(self.0) };
     }
+}
+
+fn integrity(pid: u32) -> Option<u32> {
     // SAFETY: the buffer is aligned for and larger than a mandatory label with
     // its one-part SID, and its size is passed along.
     unsafe {
@@ -248,8 +273,69 @@ pub fn out_of_reach(window: isize) -> bool {
 
 /// The focused text field, as UI Automation shows it.
 pub struct Field {
-    /// The address of the document the field is in, when it has one.
-    pub page: Option<String>,
+    pub page: Seen,
+}
+
+/// Which page a field is in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Seen {
+    /// A web page's http(s) address.
+    Address(String),
+    /// A browser, but no address the browser itself vouches for.
+    Unreadable,
+    /// Not a web page: an app of its own.
+    App,
+}
+
+/// One document around a field, from the inside out.
+#[derive(Debug, Default)]
+struct Doc {
+    /// Its value, and whether that is read-only.
+    value: Option<(String, bool)>,
+    /// It says it is a frame's root. Any page can say so.
+    root: bool,
+}
+
+/// The page those documents belong to. Only a frame's real root has a read-only
+/// value, its address; a part of a page that calls itself a document has none
+/// and is passed over. A frame written into its page (about:srcdoc,
+/// about:blank) counts as the page around it. Anything else that is not
+/// http(s) is no page to type into. Pure.
+fn seen(docs: &[Doc], web: bool) -> Seen {
+    if !web {
+        return Seen::App;
+    }
+    for doc in docs {
+        match &doc.value {
+            None if doc.root => return Seen::Unreadable,
+            None => {}
+            Some((_, false)) => return Seen::Unreadable,
+            Some((address, true)) => {
+                let bare = address.split(['#', '?']).next().unwrap_or_default();
+                if bare == "about:srcdoc" || bare == "about:blank" {
+                    continue;
+                }
+                let http = ["https://", "http://"].iter().any(|s| address.starts_with(s));
+                return if http {
+                    Seen::Address(address.clone())
+                } else {
+                    Seen::Unreadable
+                };
+            }
+        }
+    }
+    Seen::Unreadable
+}
+
+/// The windows of Chrome, Edge and other Chromium apps, and of Firefox. Pure.
+fn is_web_class(class: &str) -> bool {
+    class.starts_with("Chrome_WidgetWin_") || class == "MozillaWindowClass"
+}
+
+fn is_web_part(element: &IUIAutomationElement) -> bool {
+    // SAFETY: a COM call on a live interface.
+    unsafe { element.CurrentFrameworkId() }
+        .is_ok_and(|name| ["Chrome", "Gecko"].contains(&name.to_string().as_str()))
 }
 
 /// UI Automation for one worker thread. Never on the main thread: Klorn's own
@@ -279,23 +365,39 @@ impl Eyes {
         unsafe { self.0.CompareElements(a, b) }.is_ok_and(|same| same.as_bool())
     }
 
-    /// The innermost document around the element decides: a frame's own
-    /// address, not the page that shows the frame.
-    fn page_of(&self, element: &IUIAutomationElement) -> Option<String> {
-        // SAFETY: as above.
+    fn page_of(&self, element: &IUIAutomationElement, window: isize) -> Seen {
+        let mut web = is_web_class(&class_of(window)) || is_web_part(element);
+        let mut docs = Vec::new();
+        // SAFETY: COM calls on live interfaces.
         unsafe {
-            let walker = self.0.ControlViewWalker().ok()?;
+            let Ok(walker) = self.0.ControlViewWalker() else {
+                return Seen::Unreadable;
+            };
             let mut at = element.clone();
             for _ in 0..256 {
-                at = walker.GetParentElement(&at).ok()?;
-                if at.CurrentControlType().ok()? == UIA_DocumentControlTypeId {
-                    let value: IUIAutomationValuePattern =
-                        at.GetCurrentPatternAs(UIA_ValuePatternId).ok()?;
-                    return Some(value.CurrentValue().ok()?.to_string());
+                let Ok(parent) = walker.GetParentElement(&at) else {
+                    break;
+                };
+                at = parent;
+                if !at.CurrentControlType().is_ok_and(|t| t == UIA_DocumentControlTypeId) {
+                    continue;
                 }
+                web |= is_web_part(&at);
+                let value = at
+                    .GetCurrentPatternAs::<IUIAutomationValuePattern>(UIA_ValuePatternId)
+                    .ok()
+                    .map(|v| {
+                        let read_only = v.CurrentIsReadOnly().is_ok_and(|is| is.as_bool());
+                        (v.CurrentValue().unwrap_or_default().to_string(), read_only)
+                    });
+                let id = at.CurrentAutomationId();
+                docs.push(Doc {
+                    value,
+                    root: !id.is_ok_and(|id| id != "RootWebArea"),
+                });
             }
-            None
         }
+        seen(&docs, web)
     }
 
     /// The focused field of the window in front, waiting for a browser to turn
@@ -308,7 +410,7 @@ impl Eyes {
         });
         let element = found?;
         Some(Field {
-            page: self.page_of(&element),
+            page: self.page_of(&element, window),
         })
     }
 }
@@ -484,7 +586,7 @@ pub fn type_code(
     eyes: &Eyes,
     window: isize,
     code: &str,
-    page_ok: impl Fn(Option<&str>) -> bool,
+    page_ok: impl Fn(&Seen) -> bool,
 ) -> Typed {
     let ms = Duration::from_millis;
     let how = choose(window);
@@ -531,7 +633,7 @@ pub fn type_code(
         }
         boxes |= moved;
         if let Some(next) = next {
-            if !page_ok(eyes.page_of(&next).as_deref()) {
+            if !page_ok(&eyes.page_of(&next, window)) {
                 return Typed::OtherPage;
             }
             if text_of(&next).as_deref() != Some("") {

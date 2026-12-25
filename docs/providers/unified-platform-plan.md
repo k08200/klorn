@@ -751,9 +751,9 @@ production.
     unknown (5xx, timeout, aborted request, network error) throws
     `SendOutcomeUnknownError` and leaves the draft, which may be the sent copy; the
     reply route answers it with 502 and "The reply may already have been sent. Check
-    Sent Items before retrying." and records nothing as answered. **Gmail has the same
-    gap** (a lost answer to its send is a plain failure); that is a follow-up, not
-    part of B0b. A 401 or 403 is the existing soft `{error}` and flags reconnect. A
+    Sent Items before retrying." and records nothing as answered. Gmail's send,
+    Outlook's plain `sendMail` and SMTP (Naver, iCloud) throw the same error, and the
+    action outbox never repeats such a send. A 401 or 403 is the existing soft `{error}` and flags reconnect. A
     gone original (404) throws and is never resent unthreaded, which could double-send.
     The whole reply has a 45 s budget (`REPLY_SEQUENCE_BUDGET_MS`): preparation stops
     when 30 s are spent and the send keeps a full 15 s call timeout of its own. The

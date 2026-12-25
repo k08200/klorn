@@ -1,14 +1,11 @@
 /**
  * Which hosts a sign-in code may be typed into (CODE_ENTER,
  * routes/notifications.ts). The desktop app types the code by itself only when
- * the page's host EQUALS one of these names. Never "ends with": strangers
- * publish pages under many companies' domains (sites.google.com, a shop's or a
- * help desk's subdomain). For every other host under the sender's domain, and
- * with an empty list, it asks the user first. The page's address never comes
+ * the page's host EQUALS one of the reviewed sign-in hosts below. For every
+ * other host under the sender's domain, its bare name and "www." included, and
+ * for a sender that proves no site, it asks the user first: many companies'
+ * domains also serve pages their users make. The page's address never comes
  * here.
- *
- * Stated limit: a page a user publishes by path on a listed host itself
- * (github.com/…, notion.so/…) has the same host and is not told apart.
  */
 
 import { domainToASCII } from "node:url";
@@ -22,7 +19,7 @@ import { parseSingleAddress } from "../mail/single-address.js";
 export interface SignInHosts {
   /** The registrable domain the code mail comes from. */
   sender: string;
-  /** Exact hosts that ask for the code, beyond the domain itself and its "www.". */
+  /** Exact hosts that ask for the code. */
   hosts: readonly string[];
   /** The company's own pages that show the hosts. */
   confirmedAt: readonly string[];
@@ -109,7 +106,7 @@ export function codeEnterSites(mail: {
     return UNPROVEN;
   }
   const listed = SIGN_IN_HOSTS.find((entry) => entry.sender === sender);
-  return { sender, hosts: [sender, `www.${sender}`, ...(listed?.hosts ?? [])] };
+  return { sender, hosts: [...(listed?.hosts ?? [])] };
 }
 
 let mismatches = 0;

@@ -5,7 +5,9 @@ import { persistOptions } from "../api/query-client";
 import { SessionProvider, useSession } from "../auth/session";
 import type { Locale } from "../i18n";
 import { I18nProvider } from "../i18n/I18nProvider";
+import { LayoutContext } from "../layout/LayoutContext";
 import { Shell } from "../layout/Shell";
+import type { LayoutPlan } from "../layout/size-class";
 import { useLayoutPlan } from "../layout/viewport";
 import { installBackButton } from "../platform/back-button";
 import { installKeyboardInsets } from "../platform/keyboard";
@@ -16,6 +18,7 @@ import { RouterProvider, useRouter } from "../router/Router";
 import { formatRoute, type Route } from "../router/routes";
 import { LinkRelay } from "../screens/accounts/LinkRelay";
 import { CoverScreen } from "../screens/cover/CoverScreen";
+import { useFirstRun } from "../screens/first-run/useFirstRun";
 import { WelcomeScreen } from "../screens/login/WelcomeScreen";
 import { TodayScreen } from "../screens/today/TodayScreen";
 import { ReadySignal } from "../ui/ReadySignal";
@@ -51,6 +54,10 @@ const AccountsScreen = lazy(() =>
 );
 const SettingsScreen = lazy(() =>
   import("../screens/settings/SettingsScreen").then((m) => ({ default: m.SettingsScreen })),
+);
+
+const FirstRun = lazy(() =>
+  import("../screens/first-run/FirstRun").then((m) => ({ default: m.FirstRun })),
 );
 
 function ScreenFor({ route }: { route: Route }) {
@@ -118,6 +125,12 @@ function Root() {
       </>
     );
   }
+  return <SignedIn plan={plan} freshSignIn={signedOutThisRun.current} />;
+}
+
+function SignedIn({ plan, freshSignIn }: { plan: LayoutPlan; freshSignIn: boolean }) {
+  const router = useRouter();
+  const firstRun = useFirstRun();
   const signedIn = (
     <>
       <ReadySignal />
@@ -127,13 +140,23 @@ function Root() {
       <WidgetSync />
       <QuickActionRelay />
       <ShareRelay />
-      <PushLayer />
+      <PushLayer hold={firstRun.deciding || firstRun.step !== null} />
     </>
   );
   return (
-    <AppLockGate lockOnStart={!signedOutThisRun.current}>
+    <AppLockGate lockOnStart={!freshSignIn}>
       {plan.sizeClass === "cover" && plan.posture === "flat" ? (
         <CoverScreen />
+      ) : firstRun.step ? (
+        // Its account sheet needs the layout, as inside Shell.
+        <LayoutContext.Provider value={plan}>
+          <Suspense fallback={<div className="boot" aria-busy="true" />}>
+            <FirstRun step={firstRun.step} onDone={firstRun.finish} onLeave={firstRun.leave} />
+          </Suspense>
+        </LayoutContext.Provider>
+      ) : firstRun.deciding && freshSignIn ? (
+        // Right after sign-in: no flash of the empty app before the first run.
+        <div className="boot" aria-busy="true" />
       ) : (
         <Shell plan={plan}>
           <Screen route={router.route} />

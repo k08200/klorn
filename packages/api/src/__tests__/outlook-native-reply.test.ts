@@ -306,6 +306,12 @@ describe("sendEmail failure handling", () => {
     expect(graph.summary().at(-1)).toBe("DELETE /me/messages/DRAFT");
   });
 
+  it("a 408 on the send may still have gone out: outcome unknown, and the draft stays", async () => {
+    graph.install({ [SEND]: () => ({ status: 408 }) });
+    await expect(sendReply()).rejects.toMatchObject({ name: "SendOutcomeUnknownError" });
+    expect(graph.summary().at(-1)).toBe(SEND);
+  });
+
   it("an original id of another mailbox throws before any Graph call", async () => {
     await expect(
       sendReply({ replyToProviderMessageId: "outlook:other@x.com:ORIG" }),

@@ -20,7 +20,7 @@ import { TrialEndingBanner } from "../../components/trial-ending-banner";
 import ErrorAlert from "../../components/ui/error-alert";
 import { apiFetch } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
-import { isEntitlementRefusal } from "../../lib/entitlement";
+import { isEntitlementRefusal, isSendOutcomeUnknown } from "../../lib/entitlement";
 import { useT } from "../../lib/i18n";
 import type { InboxSummary, ReplyNeededEmail } from "../../lib/inbox-summary";
 import { buildEmailPreview, buildPreview, type ToolArgs } from "../../lib/pending-action-preview";
@@ -218,7 +218,12 @@ function CommandCenterView() {
         return;
       }
       captureClientError(err, { scope: "inbox.approve", actionId });
-      toast(t("inboxLegacy.toast.approveFailed"), "error");
+      toast(
+        t(
+          isSendOutcomeUnknown(err) ? "chat.action.sendUnknown" : "inboxLegacy.toast.approveFailed",
+        ),
+        "error",
+      );
     } finally {
       setActionLoading((prev) => ({ ...prev, [actionId]: null }));
     }
