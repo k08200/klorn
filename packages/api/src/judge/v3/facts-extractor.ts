@@ -132,6 +132,8 @@ export interface ExtractFactsOptions {
   request?: CompletionOptions["request"];
   /** Checked before a retry: true once nobody waits for the answer (live path past its deadline). */
   abandoned?: () => boolean;
+  /** An error a second attempt cannot fix, besides the ones known here (a visitor's refused key). */
+  giveUpOn?: (err: unknown) => boolean;
   /**
    * The v3.3 deadline question (due-refine.ts) for a person's mail that has
    * no due time. Unset: on exactly when JUDGE_V3_POLICY_VERSION selects v3.3.
@@ -294,6 +296,7 @@ async function fetchAnswer(
       if (err instanceof Error && BUDGET_STOP_ERRORS.has(err.name)) throw err;
       failures.push(failureNote(attempt, err));
       if (err instanceof Error && NO_RETRY_ERRORS.has(err.name)) return null;
+      if (options.giveUpOn?.(err)) return null;
     }
   }
   return null;

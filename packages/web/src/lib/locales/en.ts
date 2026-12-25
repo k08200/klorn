@@ -3605,10 +3605,11 @@ const en: Record<string, string> = {
   "playground.key.hide": "Hide",
   "playground.key.remember": "Remember this key on this device",
   "playground.key.trust":
-    "Your key goes from this browser through Klorn's server to the provider for this one request. Klorn doesn't store it.",
+    "Your key goes from this browser through Klorn's server to the provider for this one sort. Klorn doesn't store it.",
   "playground.key.none": "No key yet?",
   "playground.key.create": "Create one at {provider}",
-  "playground.key.billing": "Each sort is billed to your own {provider} account.",
+  "playground.key.billing":
+    "Each sort is billed to your own {provider} account. One sort can take up to {calls} model calls.",
   "playground.demo.note":
     "No key needed. This runs on Klorn's own account, on the same model Klorn's judge uses.",
   "playground.byok.toggle": "Use my own API key",
@@ -3641,6 +3642,8 @@ const en: Record<string, string> = {
   "playground.sender.after.unsure":
     "The result stays as it is. When Klorn can't confirm a sender, their email waits instead of interrupting you.",
   "playground.sender.change": "Change my answer",
+  "playground.otherModel":
+    "{model} read this email. Klorn's accuracy figures are for {klorn} only.",
   "playground.metaRule": "No model needed · {seconds} s",
   "playground.reason.utc": "We couldn't read your time zone, so times are in UTC.",
   "playground.reason.quote.subject": "From the subject",
@@ -3735,6 +3738,10 @@ const en: Record<string, string> = {
   "playground.error.rateLimited": "Too many tries — wait a minute, then sort again.",
   "playground.error.timeout":
     "The model took longer than {seconds} seconds. Try again, or pick a faster model.",
+  "playground.error.modelUnreadable":
+    "{model} answered, but not in the form Klorn needs to sort an email, so there is no result. Try again, or pick another model.",
+  "playground.error.modelTimeout":
+    "The model didn't answer in time. Try again, or pick a faster model.",
   "playground.error.network": "Couldn't reach Klorn. Check your connection and try again.",
   "playground.error.failed":
     "The model didn't run. Usually the key is wrong, the model isn't available, or the account has no credit.",

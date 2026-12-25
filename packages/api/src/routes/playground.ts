@@ -14,7 +14,7 @@
  *  - No auth, strict JSON schema (`additionalProperties: false`).
  *  - Per-IP rate limit (each call is one paid LLM inference on the visitor's
  *    own key, but we still cap to blunt scripted abuse of the route itself).
- *  - The visitor's API key is used in-memory for one call and is NEVER
+ *  - The visitor's API key is used in-memory for one request and is NEVER
  *    persisted, logged, or attached to Sentry. Email content is never logged.
  */
 
@@ -30,6 +30,7 @@ import {
   PLAYGROUND_FACTS_MAX_CALLS,
   playgroundFactsMaxCalls,
 } from "../judge/v3/playground-facts.js";
+import type { SortFailure, VisitorModel } from "../judge/v3/playground-own-key.js";
 import { asksDeadline } from "../judge/v3/policy.js";
 import { JUDGE_MODEL } from "../llm/openai.js";
 import { logLlmFailure } from "../llm/report-llm-failure.js";
@@ -244,6 +245,13 @@ function settleDemoBudget(dayKey: string, costUsd: number | null, reserved: numb
   };
 }
 
+const factsInput = (body: ClassifyBody) => ({
+  from: body.from.trim(),
+  subject: body.subject.trim(),
+  body: body.snippet?.trim() || null,
+  timeZone: body.timeZone,
+});
+
 /** The demo on facts and policy v3. No facts → 502, never a v2 or keyword guess. */
 async function replyWithFacts(
   reply: FastifyReply,
@@ -251,12 +259,7 @@ async function replyWithFacts(
   chargedDay: string,
   deadlineQuestion: boolean,
 ) {
-  const input = {
-    from: body.from.trim(),
-    subject: body.subject.trim(),
-    body: body.snippet?.trim() || null,
-    timeZone: body.timeZone,
-  };
+  const input = factsInput(body);
   const { verdict, costUsd } = deadlineQuestion
     ? await judgePlaygroundFacts(input, { deadlineQuestion: true })
     : await judgePlaygroundFacts(input);
@@ -346,6 +349,36 @@ async function handleNoKeyDemo(request: FastifyRequest, reply: FastifyReply, bod
   }
 }
 
+/** Why a visitor's own-key sort gave no lane, as the page is told. Never the old judge's guess. */
+function ownKeyFailure(failure: SortFailure | undefined, model: string) {
+  if (failure?.kind === "unreadable") {
+    return { status: 502, body: { error: "model_unreadable", model } };
+  }
+  if (failure?.kind === "provider") {
+    const { error } = failure;
+    logLlmFailure("[PLAYGROUND] own-key sort failed", error);
+    // The provider's own words, key-scrubbed: a 401 means the key, a 404 the model.
+    const detail = scrubKeys(error instanceof Error ? error.message : "").slice(0, 300);
+    return { status: 502, body: { error: "model_failed", ...(detail && { detail }) } };
+  }
+  return { status: 504, body: { error: "model_timeout" } };
+}
+
+/** The visitor's key and model through the same facts, policy and question as the key-free sort. */
+async function replyWithOwnKeyFacts(
+  reply: FastifyReply,
+  body: ClassifyBody,
+  visitor: VisitorModel,
+) {
+  const { verdict, failure } = await judgePlaygroundFacts(factsInput(body), {
+    deadlineQuestion: asksDeadline(judgeV3LivePolicyVersion()),
+    visitor,
+  });
+  if (verdict) return reply.code(200).send(verdict);
+  const { status, body: answer } = ownKeyFailure(failure, visitor.model);
+  return reply.code(status).send(answer);
+}
+
 export function playgroundRoutes(app: FastifyInstance) {
   app.post(
     "/classify",
@@ -392,6 +425,10 @@ export function playgroundRoutes(app: FastifyInstance) {
       let llmError: string | undefined;
 
       try {
+        if (isPlaygroundFactsEnabled()) {
+          const model = body.model ?? JUDGE_MODEL;
+          return await replyWithOwnKeyFacts(reply, body, { provider, model, credentials });
+        }
         const result = await judgeEmail(
           {
             from: body.from.trim(),

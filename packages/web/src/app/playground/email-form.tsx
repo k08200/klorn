@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import Button from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { useT } from "@/lib/i18n";
+import { MAX_CALLS_PER_SORT } from "./classify-wire";
 import { KEY_PLACEHOLDER, KEY_URL, type PlaygroundProvider, PROVIDER_LABEL } from "./models";
 import { type PlaygroundSample, SAMPLES } from "./samples";
 
@@ -216,10 +217,14 @@ export function KeyField({
           >
             {t("playground.key.create", { provider: providerName })}
           </a>
-          {". "}
-          {t("playground.key.billing", { provider: providerName })}
         </p>
       )}
+      <p className="text-role-caption text-ink-3">
+        {t("playground.key.billing", {
+          provider: providerName,
+          calls: String(MAX_CALLS_PER_SORT),
+        })}
+      </p>
     </div>
   );
 }

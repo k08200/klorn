@@ -1,6 +1,6 @@
 /**
- * The key-free playground on facts and policy v3 (PLAYGROUND_FACTS_ENABLED,
- * OFF by default). Same extractor and policy as the live v3 judge, for a mail
+ * The playground on facts and policy v3 (PLAYGROUND_FACTS_ENABLED, OFF by
+ * default), on Klorn's account or on a visitor's own key and model. Same extractor and policy as the live v3 judge, for a mail
  * a stranger pasted: no user, no mailbox headers, no relationship. The sender
  * is therefore a new one with no DMARC verdict, as a first mail would be.
  *
@@ -16,6 +16,7 @@ import { isClearMarketing } from "../keyword-policy.js";
 import { type ExtractFactsOptions, extractFacts, type FactsMailInput } from "./facts-extractor.js";
 import { judgeV3LivePolicyVersion } from "./flags.js";
 import { marketingNeedsFacts, wantsHandover } from "./marketing-check.js";
+import { type SortFailure, type VisitorModel, visitorCalls } from "./playground-own-key.js";
 import { isPlaygroundSenderQuestionEnabled, senderQuestionFor } from "./playground-sender.js";
 import { laneFromFactsV3, type PolicyDecision, type PolicyVersion } from "./policy.js";
 import { type ApiReason, reason, withEvidenceLocation } from "./reasons.js";
@@ -110,6 +111,8 @@ export interface PlaygroundFactsResult {
   verdict: PlaygroundFactsVerdict | null;
   /** What the model calls cost; null when any call's token count is unknown. */
   costUsd: number | null;
+  /** On a visitor's key, why there is no verdict (playground-own-key.ts). */
+  failure?: SortFailure;
 }
 
 /** Resolves to null when the signal fires. */
@@ -127,6 +130,8 @@ export async function judgePlaygroundFacts(
     signal?: AbortSignal;
     /** The route reserved for the v3.3 deadline question. Unset: not asked. */
     deadlineQuestion?: boolean;
+    /** Sort on the visitor's own key and model instead of Klorn's. */
+    visitor?: VisitorModel;
   } = {},
 ): Promise<PlaygroundFactsResult> {
   const now = options.now ?? new Date();
@@ -161,10 +166,15 @@ export async function judgePlaygroundFacts(
   const startedAt = Date.now();
   const complete =
     options.complete ?? (createCompletion as unknown as NonNullable<typeof options.complete>);
+  const visitor = options.visitor ? visitorCalls(options.visitor, complete) : null;
   let callsWithoutUsage = 0;
   const extracting = extractFacts(mailInput(input, now, timeZone), {
     // Pinned like the v2 demo: the reserve is priced on this model.
-    model: JUDGE_MODEL,
+    model: visitor?.options.model ?? JUDGE_MODEL,
+    ...(visitor && {
+      credentials: visitor.options.credentials,
+      giveUpOn: visitor.options.giveUpOn,
+    }),
     // Only on a reserve that covers it (the route decides, once per sort).
     refineDue: options.deadlineQuestion === true,
     refineUntil: startedAt + REFINE_DEADLINE_MS,
@@ -174,13 +184,16 @@ export async function judgePlaygroundFacts(
     abandoned: () => signal.aborted || Date.now() - startedAt > RETRY_DEADLINE_MS,
     complete: async (params, callOptions) => {
       callsWithoutUsage++;
-      const answer = await complete(params, callOptions);
+      const answer = await (visitor?.options.complete ?? complete)(params, callOptions);
       if (answer.usage) callsWithoutUsage--;
       return answer;
     },
   });
   const extraction = await Promise.race([extracting, whenAborted(signal)]);
-  if (!extraction?.facts) return { verdict: null, costUsd: null };
+  if (!extraction?.facts) {
+    const failure = visitor && { failure: visitor.failure(signal.aborted) };
+    return { verdict: null, costUsd: null, ...failure };
+  }
   const costUsd = callsWithoutUsage === 0 && extraction.usage ? extraction.usage.costUsd : null;
 
   const policyInput = {
@@ -208,7 +221,7 @@ export async function judgePlaygroundFacts(
       tier: decision.lane,
       reasons: shownReasons(decision.reasons),
       source: "facts",
-      model: extraction.model ?? JUDGE_MODEL,
+      model: extraction.model ?? visitor?.options.model ?? JUDGE_MODEL,
       ...(question && {
         ifSenderKnown: { ...question, reasons: shownReasons(question.reasons) },
       }),

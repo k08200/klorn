@@ -492,11 +492,11 @@ describe("no-key demo on facts (PLAYGROUND_FACTS_ENABLED)", () => {
     await app.close();
   });
 
-  it("leaves a visitor's own key, and everyone while the flag is off, on the v2 judge", async () => {
+  it("while the flag is off, leaves everyone on the v2 judge, own key or not", async () => {
+    vi.stubEnv("PLAYGROUND_FACTS_ENABLED", "");
     const app = await buildApp();
     const own = { ...DEMO_PAYLOAD, provider: "anthropic", apiKey: "sk-ant-api03-visitor-123" };
     expect((await inject(app, own)).json()).toEqual(LLM_VERDICT);
-    vi.stubEnv("PLAYGROUND_FACTS_ENABLED", "");
     expect((await inject(app, { ...DEMO_PAYLOAD, timeZone: "Asia/Seoul" })).statusCode).toBe(200);
     expect(judgePlaygroundFacts).not.toHaveBeenCalled();
     expect(judgeEmail).toHaveBeenCalledTimes(2);
