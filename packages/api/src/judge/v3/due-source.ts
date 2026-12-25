@@ -96,7 +96,7 @@ export function earliestAskDue(facts: unknown): DueCandidate | null {
     const at = new Date(ask.due);
     if (best && at.getTime() >= best.at.getTime()) continue;
     // Attacker-authored (it quotes the mail): cleaned again on read.
-    best = { at, evidence: cleanText(ask.evidence, MAX_EVIDENCE_CHARS) || null };
+    best = { at, evidence: cleanText(ask.dueQuote ?? ask.evidence, MAX_EVIDENCE_CHARS) || null };
   }
   return best;
 }

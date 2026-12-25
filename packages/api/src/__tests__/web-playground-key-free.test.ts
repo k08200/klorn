@@ -30,6 +30,10 @@ import en from "../../../web/src/lib/locales/en";
 const judgeEmail = vi.hoisted(() => vi.fn());
 const configState = vi.hoisted(() => ({ demoEnabled: false, demoBudgetCents: 50 }));
 
+// The day's row (playground-demo-budget.ts): nothing spent yet.
+vi.mock("../db.js", () => ({
+  prisma: { $executeRaw: async () => 1, $queryRaw: async () => [] },
+}));
 vi.mock("../judge/poc-judge.js", () => ({ judgeEmail }));
 // The route pins the demo to the server's judge model, so it imports this
 // module; stub the constant alone rather than loading the provider registry
@@ -385,6 +389,11 @@ describe("the mapper against the route's real replies", () => {
     const err = classifyErrorFor(status, body, "demo");
     expect(err.key).toBe("playground.error.demoBudget");
     expect(err.revealByok).toBe(true);
+  });
+
+  it("a budget that cannot be read says try again, not used up", () => {
+    const reply = { error: "demo_unavailable", byokAvailable: true };
+    expect(classifyErrorFor(503, reply, "demo")).toEqual({ key: "playground.error.demoFailed" });
   });
 
   it("maps the real 502 a judge outage produces", async () => {

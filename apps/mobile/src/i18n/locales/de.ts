@@ -337,7 +337,7 @@ export const de: Messages = {
   "mail.attach.remove": "{name} entfernen",
   "mail.attach.type": "Dieser Dateityp kann nicht gesendet werden.",
   "mail.attach.tooManyFiles": "Du kannst bis zu {max} Dateien anhängen.",
-  "mail.attach.tooLarge": "Anhänge dürfen zusammen höchstens 25 MB groß sein.",
+  "mail.attach.tooLarge": "Anhänge dürfen zusammen höchstens 20 MB groß sein.",
   "mail.attach.readFailed": "Die Datei konnte nicht gelesen werden. Bitte wähle sie erneut aus.",
   "mail.attach.fromDrive": "Klorn Drive",
   "mail.attach.driveTitle": "Aus Klorn Drive anhängen",
@@ -346,7 +346,7 @@ export const de: Messages = {
   "mail.attach.driveFailed": "Dateien konnten nicht geladen werden. Bitte erneut versuchen.",
   "mail.attach.driveType": "Kann nicht gesendet werden",
   "mail.attach.driveCount": "Dateilimit erreicht",
-  "mail.attach.driveSize": "Über 25 MB insgesamt",
+  "mail.attach.driveSize": "Über 20 MB insgesamt",
   "mail.attach.shareOff":
     "Geteilte Dateien können noch nicht angehängt werden, daher wurde nur der Text übernommen.",
   "mail.attach.changed":
@@ -366,6 +366,12 @@ export const de: Messages = {
   "mail.forward.notePlaceholder": "Notiz hinzufügen (optional)",
   "mail.forward.original": "Weitergeleitet wird",
   "mail.forward.attachmentsLeft": "{count} Anhang/Anhänge werden nicht mitgesendet",
+  "mail.forward.text": "Die ursprüngliche Mail, die mitgeht",
+  "mail.forward.plain":
+    "Das Original geht genau als der Text unten raus, ohne Formatierung und eingebettete Bilder.",
+  "mail.forward.partial": "Nur der Anfang, den Klorn gespeichert hat, geht mit.",
+  "mail.forward.file":
+    "Ein Anhang konnte nicht gelesen werden, es wurde nichts gesendet. Lass ihn weg oder versuch es noch einmal.",
   "mail.forward.changed":
     "Der weiterzuleitende Inhalt hat sich nach deiner Bestätigung geändert, daher wurde nichts gesendet. Bitte prüfe ihn erneut.",
   "mail.compose.cc": "Cc",
@@ -454,6 +460,20 @@ export const de: Messages = {
     "Das Absenderkonto ist nicht verbunden. Es wurde nichts gesendet – verbinde es unter Konten neu.",
   "reader.send.accountGone":
     "Dieses Konto ist nicht mehr verbunden. Es wurde nichts verschickt – wähle ein anderes Konto.",
+  "reader.held.title": "Wird gleich gesendet",
+  "reader.held.countdown": "Wird in {count} s gesendet",
+  "reader.held.spoken": "Noch nicht gesendet. Du kannst es noch zurücknehmen.",
+  "reader.held.subtitle":
+    "Bis dahin kannst du es zurücknehmen. Die Mail geht auch raus, wenn du das hier schließt.",
+  "reader.held.undo": "Senden zurücknehmen",
+  "reader.held.cancelling": "Wird zurückgenommen…",
+  "reader.held.close": "Schließen",
+  "reader.held.cancelled": "Nicht gesendet. Dein Text ist noch da.",
+  "reader.held.tooLate":
+    "Die Mail war schon unterwegs und lässt sich nicht zurücknehmen. Das Ergebnis wird geprüft.",
+  "reader.held.cancelFailed": "Zurücknehmen hat nicht geklappt. Versuch es noch einmal.",
+  "reader.held.failed": "Nicht gesendet: {subject}",
+  "reader.held.open": "Öffnen",
   "reader.receipt.title": "Gesendet",
   "reader.receipt.sent": "Gesendet um {time}",
   "reader.receipt.label": "Beleg",
@@ -546,6 +566,13 @@ export const de: Messages = {
   "settings.group.plan": "Tarif",
   "settings.group.about": "Info",
   "settings.notifications": "Benachrichtigungen",
+  "update.title": "Bitte aktualisiere Klorn",
+  "update.body":
+    "Diese Version funktioniert nicht mehr. Deine E-Mails und Termine sind noch da; installiere die neue Version, um weiterzumachen.",
+  "update.action": "Zum Update",
+  "update.byHand": "Suche Klorn im App-Store deines Telefons und aktualisiere es dort.",
+  "update.web": "Brauchst du Klorn sofort? Im Browser funktioniert es weiterhin.",
+  "update.webOpen": "Klorn im Browser öffnen",
   "lock.title": "Klorn ist gesperrt",
   "lock.body": "Deine E-Mails und Termine bleiben verborgen, bis du entsperrst.",
   "lock.unlock": "Mit {method} entsperren",
@@ -688,6 +715,7 @@ export const de: Messages = {
   "calendar.agendaLabel": "Termine",
   "calendar.empty": "An diesem Tag steht nichts in deinen Kalendern.",
   "calendar.allDay": "Ganztägig",
+  "calendar.until": "bis {time}",
   "calendar.now": "Jetzt, {time}",
   "calendar.source.work": "Arbeit",
   "calendar.source.personal": "Privat",

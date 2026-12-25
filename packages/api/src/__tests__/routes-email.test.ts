@@ -1280,6 +1280,46 @@ describe("email routes (demo mode)", () => {
     await app.close();
   });
 
+  it("GET /:id says whether the mailbox can send a reply", async () => {
+    const { prisma } = await import("../db.js");
+    const mail = (linkedInboxAccountId: string | null) =>
+      ({
+        id: "email-1",
+        gmailId: "gmail-1",
+        userId: "user-1",
+        threadId: null,
+        from: "Sender <s@example.com>",
+        to: "me@example.com",
+        subject: "Hello",
+        snippet: "hi",
+        body: "hi",
+        htmlBody: null,
+        receivedAt: new Date("2026-05-03T12:00:00.000Z"),
+        labels: [],
+        linkedInboxAccountId,
+      }) as never;
+    const app = await buildApp();
+    const canReply = async (linkedInboxAccountId: string | null) => {
+      vi.mocked(prisma.emailMessage.findFirst).mockResolvedValueOnce(mail(linkedInboxAccountId));
+      const res = await app.inject({
+        method: "GET",
+        url: "/api/email/email-1",
+        headers: auth(),
+      });
+      expect(res.statusCode).toBe(200);
+      return res.json().canReply;
+    };
+    expect(await canReply(null)).toBe(true);
+    // A mailbox on a server of the user's own: Klorn has no way to send from it.
+    vi.mocked(prisma.linkedInboxAccount.findFirst).mockResolvedValue({ provider: "IMAP" } as never);
+    try {
+      expect(await canReply("li-imap")).toBe(false);
+    } finally {
+      vi.mocked(prisma.linkedInboxAccount.findFirst).mockResolvedValue(null);
+    }
+    await app.close();
+  });
+
   it("requires auth for synced email detail mutations", async () => {
     const app = await buildApp();
     const res = await app.inject({

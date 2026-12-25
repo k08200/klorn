@@ -13,10 +13,12 @@
  * provider was called) and the sheet shows that; otherwise it shows the hash
  * this device computed from the confirmed bytes, and says so.
  */
-import type { DriveFileWire, InboxOption } from "@klorn/contract";
+import type { DriveFileWire, HeldSendResponse, InboxOption } from "@klorn/contract";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
+import { isApiError } from "../../api/client";
 import { useDriveFiles } from "../../api/queries-hub";
-import type { ReplyDraftResponse, SendMailResponse } from "../../api/wire";
+import type { ForwardPreviewWire, ReplyDraftResponse, SendMailResponse } from "../../api/wire";
 import { getServices } from "../../app/services";
 import type { MessageKey } from "../../i18n";
 import { useI18n } from "../../i18n/I18nProvider";
@@ -25,9 +27,12 @@ import { MailGlyph } from "../../ui/MailGlyph";
 import { PlansLink } from "../../ui/PlansLink";
 import { Sheet } from "../../ui/Sheet";
 import { SourceBadge } from "../../ui/SourceBadge";
+import { ProblemState, SkeletonRows } from "../../ui/StateView";
+import { useSecondsLeft } from "../../ui/useSecondsLeft";
 import { getDraft, NEW_DRAFT_KEY, removeDraft, replyDraftKey, saveDraft } from "./compose-drafts";
 import { useComposeV2 } from "./data";
 import { DrivePickerSheet, driveRefusal } from "./drive-picker";
+import { type HeldEnd, heldSends, isHeld, useHeldSend } from "./held-send";
 import {
   type AttachRefusal,
   acceptFiles,
@@ -115,6 +120,8 @@ export interface ForwardedMail {
   attachments: number;
   /** The ones the reader lists, which a forward can carry (stage 2b-3). */
   files?: ForwardableFile[];
+  /** The text that leaves under the note, as the server gave it (GET /:id/forward), once read. */
+  content?: ForwardPreviewWire;
 }
 
 /** One of the original's attachments, as a forward can carry it. */
@@ -541,6 +548,14 @@ export function ComposerSheet({
   const bccList = v2 ? parseOptionalRecipients(bcc) : [];
   // With Cc available, To is one person (the server's single-recipient guard).
   const forwarding = mode?.kind === "forward";
+  const forwardId = mode?.kind === "forward" ? mode.emailId : "";
+  const preview = useQuery({
+    queryKey: forwardPreviewKey(forwardId),
+    queryFn: ({ signal }) => getServices().ep.compose.forwardPreview(forwardId, { signal }),
+    enabled: forwarding,
+    staleTime: 0,
+    gcTime: 0,
+  });
   // With Cc available a new mail has one To; a forward always does (the server
   // forwards to one address, others go in Cc / Bcc).
   const oneTo = mode?.kind === "reply" || (!v2 && !forwarding) || (recipients?.length ?? 0) <= 1;
@@ -552,8 +567,8 @@ export function ComposerSheet({
     oneTo &&
     total <= MAX_RECIPIENTS &&
     subject.trim() !== "" &&
-    // A forward's note is optional.
-    (forwarding || body.trim() !== "");
+    // A forward's note is optional; the text it carries must have been shown.
+    (forwarding ? preview.isSuccess && !preview.isFetching : body.trim() !== "");
   const others = mode?.kind === "reply" && v2 ? (mode.others ?? []) : [];
   const ccNow = new Set((ccList ?? []).concat(bccList ?? []).map((a) => a.toLowerCase()));
   const missingOthers = others.filter((a) => !ccNow.has(a.toLowerCase()));
@@ -698,10 +713,10 @@ export function ComposerSheet({
                   kind: "forward",
                   emailId: mode.emailId,
                   to: toValue,
-                  subject: mode.subject,
+                  subject: preview.data?.subject ?? mode.subject,
                   body,
                   from: mode.from,
-                  forward: mode.original,
+                  forward: { ...mode.original, content: preview.data },
                   ...(forwardIds.length > 0 ? { forwardIds } : {}),
                   ...extras,
                 });
@@ -1014,6 +1029,17 @@ export function ComposerSheet({
               }
             />
           ) : null}
+          {forwarding ? (
+            preview.data ? (
+              <section aria-label={t("mail.forward.text")}>
+                <ForwardedText content={preview.data} />
+              </section>
+            ) : preview.isError ? (
+              <ProblemState kind="error" onRetry={() => void preview.refetch()} compact />
+            ) : (
+              <SkeletonRows rows={3} />
+            )
+          ) : null}
           {mode?.kind === "reply" ? (
             <div className="tone-chips" role="group" aria-label={t("reader.tone.label")}>
               {TONES.map((tone) => (
@@ -1110,23 +1136,63 @@ export function ComposerSheet({
 type SendState =
   | { kind: "confirm" }
   | { kind: "sending" }
-  | { kind: "sent"; hash: string; result: SendMailResponse; at: Date }
+  /** The server holds it for the user's send delay (held-send.ts). */
+  | { kind: "held"; id: string }
+  | { kind: "sent"; hash: string | null; result: SendMailResponse; at: Date }
   | { kind: "failed"; message: MessageKey; unknown: boolean };
 
 export function ConfirmSendSheet({
   mail,
   onClose,
   onEdit,
+  onTaken,
   onSent,
+  onBack,
+  onReturned,
 }: {
   mail: OutgoingMail | null;
   onClose: () => void;
   onEdit: () => void;
+  /** The server has the mail, sent or held: nothing here may offer to send it again. */
+  onTaken?: (mail: OutgoingMail) => void;
+  /** It has left. Can come after this sheet, or its screen, is gone. */
   onSent: (mail: OutgoingMail) => void;
+  /** Held, and then it did not leave (or nobody can say): keep its text. */
+  onBack?: (mail: OutgoingMail) => void;
+  /** Taken back after this sheet closed: true when this screen reopened it (else Mail does). */
+  onReturned?: (mail: OutgoingMail) => boolean;
 }) {
   const { t, intlTag } = useI18n();
+  const queryClient = useQueryClient();
   const [state, setState] = useState<SendState>({ kind: "confirm" });
   const sending = useRef(false);
+  const heldId = state.kind === "held" ? state.id : null;
+  const held = useHeldSend(heldId);
+  const seconds = useSecondsLeft(held?.phase === "held" ? held.until : null);
+  const onEnd = (end: HeldEnd) => {
+    if (end.kind === "cancelled") return onEdit();
+    if (end.kind === "sent") {
+      hapticSuccess();
+      setState({ kind: "sent", hash: shownHash.current, result: end.result, at: new Date() });
+      return;
+    }
+    hapticWarning();
+    setState(
+      end.kind === "unknown"
+        ? { kind: "failed", message: "reader.send.unknown", unknown: true }
+        : { kind: "failed", message: "reader.send.failed", unknown: false },
+    );
+  };
+  /** This phone's hash of the mail being sent; null when there is none to compare. */
+  const shownHash = useRef<string | null>(null);
+  const onEndRef = useRef(onEnd);
+  onEndRef.current = onEnd;
+  // Closing the sheet, or leaving the screen, hands a held mail to the bar.
+  const watching = mail ? heldId : null;
+  useEffect(
+    () => (watching ? heldSends.watch(watching, (end) => onEndRef.current(end)) : undefined),
+    [watching],
+  );
   useEffect(() => {
     if (mail) setState({ kind: "confirm" });
   }, [mail]);
@@ -1162,9 +1228,12 @@ export function ConfirmSendSheet({
           ...extras,
           ...(files.length > 0 ? { attachments: files } : {}),
         });
+    // With the text bound (confirmedTextHash) a forward's receipt covers the bytes of its
+    // files, which this phone does not have: there is no hash of its own to compare.
+    shownHash.current = forward?.content ? null : hash;
     try {
       const { ep } = getServices();
-      const result: SendMailResponse =
+      const answer: SendMailResponse | HeldSendResponse =
         forward && mail.emailId
           ? // The server builds the forwarded text from the stored mail and
             // refuses (409) when its hash of this request is not the one shown.
@@ -1174,6 +1243,7 @@ export function ConfirmSendSheet({
               ...extras,
               ...(forwardIds.length > 0 ? { attachmentIds: forwardIds } : {}),
               confirmedHash: hash,
+              ...(forward.content ? { confirmedTextHash: forward.content.textHash } : {}),
             })
           : files.length > 0
             ? // Files go as multipart to /compose; it hashes what arrived and
@@ -1212,11 +1282,26 @@ export function ConfirmSendSheet({
                   linkedInboxAccountId: sendAccountId(mail.from),
                   ...extras,
                 });
+      onTaken?.(mail);
+      if (isHeld(answer)) {
+        heldSends.hold(
+          answer,
+          mail,
+          { onSent, onBack: onBack ?? (() => {}), reopen: onReturned },
+          (end) => onEndRef.current(end),
+        );
+        setState({ kind: "held", id: answer.outboxId });
+        return;
+      }
       hapticSuccess();
-      setState({ kind: "sent", hash, result, at: new Date() });
+      setState({ kind: "sent", hash: shownHash.current, result: answer, at: new Date() });
       onSent(mail);
     } catch (err) {
       hapticWarning();
+      // The stored mail changed: what the composer shows next is read again.
+      if (forward && isApiError(err) && err.status === 409) {
+        queryClient.removeQueries({ queryKey: forwardPreviewKey(mail.emailId ?? "") });
+      }
       const failure = sendFailure(err, { kind: mail.kind, accountId: sendAccountId(mail.from) });
       setState({ kind: "failed", ...failure });
     } finally {
@@ -1235,14 +1320,37 @@ export function ConfirmSendSheet({
     <Sheet
       open={mail !== null}
       onClose={state.kind === "sending" ? () => {} : onClose}
-      title={sent ? t("reader.receipt.title") : t("reader.confirm.title")}
-      subtitle={sent ? undefined : t("reader.confirm.subtitle")}
+      title={t(
+        sent ? "reader.receipt.title" : heldId ? "reader.held.title" : "reader.confirm.title",
+      )}
+      subtitle={sent ? undefined : t(heldId ? "reader.held.subtitle" : "reader.confirm.subtitle")}
       width={520}
       footer={
         sent ? (
           <button type="button" className="sheet-cta" onClick={onClose}>
             {t("reader.receipt.close")}
           </button>
+        ) : heldId ? (
+          <>
+            {held?.problem ? (
+              <p className="reply-form__error" role="alert">
+                {t(held.problem === "tooLate" ? "reader.held.tooLate" : "reader.held.cancelFailed")}
+              </p>
+            ) : null}
+            {held?.phase === "held" ? (
+              <button
+                type="button"
+                className="sheet-cta"
+                disabled={held.cancelling}
+                onClick={() => void heldSends.cancel(heldId)}
+              >
+                {t(held.cancelling ? "reader.held.cancelling" : "reader.held.undo")}
+              </button>
+            ) : null}
+            <button type="button" className="sheet-cta sheet-cta--quiet" onClick={onClose}>
+              {t("reader.held.close")}
+            </button>
+          </>
         ) : (
           <>
             {state.kind === "failed" ? (
@@ -1273,6 +1381,20 @@ export function ConfirmSendSheet({
     >
       {mail ? (
         <dl className="send-review" data-sent={sent ? "true" : undefined}>
+          {heldId ? (
+            <div className="send-review__ok send-review__ok--held">
+              <MailGlyph name="send" size={22} strokeWidth={2.2} />
+              <span aria-hidden="true">
+                {held?.phase === "held"
+                  ? t("reader.held.countdown", { count: seconds })
+                  : t("reader.confirm.sending")}
+              </span>
+              {/* Said once, not every second. */}
+              <span className="sr-only" role="status">
+                {t(held?.phase === "held" ? "reader.held.spoken" : "reader.confirm.sending")}
+              </span>
+            </div>
+          ) : null}
           {sent ? (
             <div className="send-review__ok" role="status">
               <MailGlyph name="done" size={22} strokeWidth={2.2} />
@@ -1328,6 +1450,7 @@ export function ConfirmSendSheet({
                 <dt>{t("mail.forward.original")}</dt>
                 <dd>
                   <ForwardedCard mail={mail.forward} selected={mail.forwardIds ?? []} />
+                  {mail.forward.content ? <ForwardedText content={mail.forward.content} /> : null}
                 </dd>
               </div>
             </>
@@ -1357,6 +1480,40 @@ export function ConfirmSendSheet({
       ) : null}
     </Sheet>
   );
+}
+
+export const forwardPreviewKey = (emailId: string) => ["mail", "forward", emailId] as const;
+
+/** Exactly the text that leaves under the note, as the server will send it. */
+function ForwardedText({ content }: { content: ForwardPreviewWire }) {
+  const { t } = useI18n();
+  return (
+    <div className="forwarded-text">
+      <span className="forwarded-card__note">{t("mail.forward.plain")}</span>
+      {content.complete ? null : (
+        <span className="forwarded-card__note">{t("mail.forward.partial")}</span>
+      )}
+      <div className="send-review__body selectable">{content.text}</div>
+    </div>
+  );
+}
+
+/** A message back in the composer: Edit, or taken back before it left. */
+export function composerModeOf(m: OutgoingMail): ComposerMode {
+  const extra = { cc: m.cc?.join(", "), bcc: m.bcc?.join(", ") };
+  const base = { to: m.to, subject: m.subject, body: m.body, from: m.from, ...extra };
+  if (m.kind === "forward" && m.emailId && m.forward) {
+    return {
+      kind: "forward",
+      emailId: m.emailId,
+      ...base,
+      original: m.forward,
+      attachmentIds: m.forwardIds ?? [],
+    };
+  }
+  return m.kind === "reply" && m.emailId
+    ? { kind: "reply", emailId: m.emailId, ...base, files: m.files }
+    : { kind: "new", ...base, files: m.files };
 }
 
 /**
@@ -1505,10 +1662,11 @@ export function composeForm(input: {
  * payloadHash of the bytes the provider received), else the hash this device
  * computed from the confirmed bytes — labelled as such either way.
  */
-function ReceiptRow({ hash, result }: { hash: string; result: SendMailResponse }) {
+function ReceiptRow({ hash, result }: { hash: string | null; result: SendMailResponse }) {
   const { t } = useI18n();
   const server = result.receipt ?? null;
   const shown = server?.payloadHash ?? hash;
+  if (shown === null) return null;
   return (
     <div className="send-review__row">
       <dt>{t("reader.receipt.label")}</dt>
@@ -1524,7 +1682,7 @@ function ReceiptRow({ hash, result }: { hash: string; result: SendMailResponse }
         <span className="send-review__source">
           {t(server ? "reader.receipt.source.server" : "reader.receipt.source.device")}
         </span>
-        {server && server.payloadHash !== hash ? (
+        {server && hash !== null && server.payloadHash !== hash ? (
           <span className="reply-form__error" role="alert">
             {t("reader.receipt.hashDiffers", { hash: hash.slice(0, 12) })}
           </span>

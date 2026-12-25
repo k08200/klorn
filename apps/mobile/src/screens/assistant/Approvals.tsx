@@ -20,6 +20,7 @@ import {
   holdApproval,
   markApprovalLost,
   releaseApproval,
+  useHeldApprovals,
   useLostApprovals,
 } from "../../api/held-approvals";
 import { qk, useInboxes, usePendingApprovals } from "../../api/queries";
@@ -43,6 +44,7 @@ import {
   type ComposerMode,
   ComposerSheet,
   ConfirmSendSheet,
+  composerModeOf,
   type OutgoingMail,
 } from "../mail/compose";
 import { sendableAccounts } from "../mail/model";
@@ -66,6 +68,8 @@ export function useDecisions() {
       queryClient.invalidateQueries({ queryKey: qk.approvals }),
       queryClient.invalidateQueries({ queryKey: hk.receipt }),
       queryClient.invalidateQueries({ queryKey: hk.chatActions() }),
+      // An approval can add, change or remove an event.
+      queryClient.invalidateQueries({ queryKey: ["calendar"] }),
     ]);
   const drop = (id: string) =>
     queryClient.setQueryData(
@@ -348,6 +352,7 @@ export function ApprovalsView({
   const queryClient = useQueryClient();
   const query = usePendingApprovals();
   const unread = useLostApprovals().size > 0;
+  const held = useHeldApprovals();
   const decisions = useDecisions();
   const [rejecting, setRejecting] = useState<ApprovalModel | null>(null);
   const [confirming, setConfirming] = useState<ApprovalModel | null>(null);
@@ -378,12 +383,27 @@ export function ApprovalsView({
     deferred.schedule(model, ms);
     after(model);
   };
-  const models = (query.data ?? []).map(approvalModel).filter((m) => !deferred.has(m.id));
+  const models = (query.data ?? [])
+    .map(approvalModel)
+    .filter((m) => !deferred.has(m.id) && !held.has(m.id));
   const selected = id ? models.find((m) => m.id === id) : undefined;
 
   function after(model: ApprovalModel) {
     if (id === model.id) navigate({ name: "assistant", section: "approvals" }, { replace: true });
   }
+
+  // A held mail can end after this screen is gone, or shows another approval.
+  const afterRef = useRef(after);
+  afterRef.current = after;
+  const writing = useRef(false);
+  writing.current = editing !== null || outgoing !== null;
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   const startEdit = (model: ApprovalModel) => {
     const m = model.mail;
@@ -524,30 +544,22 @@ export function ApprovalsView({
           if (!o) return;
           setEditing({
             model: o.model,
-            mode:
-              o.mail.kind === "reply" && o.mail.emailId
-                ? {
-                    kind: "reply",
-                    emailId: o.mail.emailId,
-                    to: o.mail.to,
-                    subject: o.mail.subject,
-                    body: o.mail.body,
-                    from: o.mail.from,
-                  }
-                : {
-                    kind: "new",
-                    to: o.mail.to,
-                    subject: o.mail.subject,
-                    body: o.mail.body,
-                    from: o.mail.from,
-                  },
+            mode: composerModeOf(o.mail),
           });
         }}
-        onSent={(mail) => {
+        // Its card is off the list from here: the same proposal must not be sent twice.
+        onTaken={() => outgoing && holdApproval(outgoing.model.id)}
+        onBack={() => outgoing && releaseApproval(outgoing.model.id)}
+        onReturned={(mail) => {
+          if (!mounted.current || !outgoing || writing.current) return false;
+          setEditing({ model: outgoing.model, mode: composerModeOf(mail) });
+          return true;
+        }}
+        onSent={() => {
           const model = outgoing?.model;
           if (!model) return;
-          void decisions.editedSent(model);
-          after(model);
+          void decisions.editedSent(model).then(() => releaseApproval(model.id));
+          if (mounted.current) afterRef.current(model);
         }}
       />
       <Snackbar

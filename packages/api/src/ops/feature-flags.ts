@@ -80,6 +80,13 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // Read per request by config.ts composeV2Enabled() and composeV2OpenTo():
       // Cc / Bcc on /api/email/send and GET /api/email/recipients (dark while off).
       COMPOSE_V2_ENABLED: cohortCapableFlag(env, "COMPOSE_V2_ENABLED"),
+      // Read per request by config.ts webForwardOpenTo(): Forward in the web
+      // reader. Needs COMPOSE_V2_ENABLED too.
+      WEB_FORWARD_ENABLED: cohortCapableFlag(env, "WEB_FORWARD_ENABLED"),
+      // Read per request by config.ts replyAllOpenTo(). Needs COMPOSE_V2_ENABLED too.
+      REPLY_ALL_ENABLED: cohortCapableFlag(env, "REPLY_ALL_ENABLED"),
+      // Read per request by config.ts replyFilesOpenTo(). Needs COMPOSE_V2_ENABLED too.
+      REPLY_FILES_ENABLED: cohortCapableFlag(env, "REPLY_FILES_ENABLED"),
       // Read per call by config.ts listUnsubscribeAllOpenTo and
       // unsubscribeActionsOpenTo (docs/design/mail-cleanup-actions.md, PR5): the
       // IMAP and Outlook List-Unsubscribe headers, /api/email/senders.
@@ -137,8 +144,8 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // The reworked attachment and link evidence for a delivered quote; closed,
       // only main's quote-named-attachment rule delivers. True for "true" or "cohort".
       QUOTE_EVIDENCE_V2_ENABLED: cohortCapableFlag(env, "QUOTE_EVIDENCE_V2_ENABLED"),
-      // A wider shortlist and a cheap-model read of the mails on it that main's
-      // reader does not read as a quote request (mail/quote-request-model-read.ts).
+      // A cheap-model read of the mails from people that main's reader does not
+      // read as a quote request (mail/quote-request-model-read.ts).
       // True for "true" or "cohort".
       QUOTE_REQUEST_MODEL_READ_ENABLED: cohortCapableFlag(env, "QUOTE_REQUEST_MODEL_READ_ENABLED"),
       // Read per judged mail by config.ts codeMailRingOpenTo
@@ -150,6 +157,13 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       CUSTOMER_REPLY_GMAIL_DONE_ENABLED: cohortCapableFlag(
         env,
         "CUSTOMER_REPLY_GMAIL_DONE_ENABLED",
+      ),
+      // Read per request by config.ts customerReplyClosedLogOpenTo
+      // (mail/customer-reply-closed-log.ts): why a request left Today's customer
+      // replies. True for "true" or "cohort".
+      CUSTOMER_REPLY_CLOSED_LOG_ENABLED: cohortCapableFlag(
+        env,
+        "CUSTOMER_REPLY_CLOSED_LOG_ENABLED",
       ),
       // Read per request by config.ts customerReplyOutlookOpenTo
       // (mail/today-customer-replies.ts): Outlook mail in Today's customer

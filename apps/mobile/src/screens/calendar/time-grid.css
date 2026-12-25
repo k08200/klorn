@@ -82,7 +82,7 @@
 }
 
 .tgrid__chip,
-.tgrid__block {
+.tgrid__face {
   background: color-mix(in srgb, var(--src) 16%, var(--surface-card));
   color: var(--ink);
   border-left: 3px solid var(--src);
@@ -104,7 +104,7 @@
 
 .tgrid__more {
   width: 100%;
-  min-height: 28px;
+  min-height: var(--touch);
   border-radius: 6px;
   color: var(--accent-deep);
   font-size: var(--type-caption);
@@ -131,7 +131,8 @@
   text-align: right;
   white-space: nowrap;
   font-size: calc(var(--type-caption) * var(--tab-text-cap, 1));
-  line-height: 16px;
+  /* 16px at the designed size. In px, Android's text size setting would push the hour off its line. */
+  line-height: 1.3333;
   font-variant-numeric: tabular-nums;
   color: var(--ink-mid);
   transform: translateY(-8px);
@@ -146,15 +147,28 @@
   border-left: 1px solid var(--line);
 }
 
+.tgrid__open {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+}
+
+/* The link: as tall as a fingertip where there is room (grid-model's reach). */
 .tgrid__block {
   position: absolute;
   margin: 1px 0 0 1px;
+  text-decoration: none;
+}
+
+.tgrid__face {
+  position: absolute;
+  inset: calc(var(--hour) * var(--reach-up)) 0 calc(var(--hour) * var(--reach-down));
   padding: 4px 8px;
   display: flex;
   flex-direction: column;
 }
 
-.tgrid__block[data-short] {
+.tgrid__block[data-short] .tgrid__face {
   padding-block: 0;
   flex-direction: row;
   align-items: center;
@@ -179,17 +193,22 @@
   color: var(--ink-mid);
 }
 
-.tgrid__block[data-past] {
+.tgrid__block[data-past] .tgrid__face {
   background: color-mix(in srgb, var(--src) 7%, var(--surface-card));
   color: var(--ink-mid);
 }
 
-.tgrid__block[data-selected] {
+.tgrid__block[data-selected] .tgrid__face {
   box-shadow: inset 0 0 0 2px var(--accent-deep);
 }
 
+.tgrid__block:focus-visible {
+  outline: none;
+  z-index: 3;
+}
+
 .tgrid__chip:focus-visible,
-.tgrid__block:focus-visible,
+.tgrid__block:focus-visible .tgrid__face,
 .tgrid__more:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
@@ -198,7 +217,7 @@
 
 /* A week column is a finger wide: the title alone, wrapped. */
 .tgrid[data-week] .tgrid__chip,
-.tgrid[data-week] .tgrid__block {
+.tgrid[data-week] .tgrid__face {
   padding: 2px 1px 2px 3px;
   border-left-width: 2px;
   align-items: flex-start;

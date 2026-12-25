@@ -19,6 +19,8 @@ import { estimateModelCostUsd } from "../../llm/model-fallback.js";
 import { type CompletionOptions, createCompletion, JUDGE_MODEL } from "../../llm/openai.js";
 import { parseAddress, splitAddressList } from "../../mail/email-address.js";
 import type { ProviderCredentials } from "../../providers/index.js";
+import { alertStateFrom, buildAlertPrompt, opensAlertQuestion } from "./alert-refine.js";
+import { type MailClock, mailClock, withStatedClocks } from "./due-clock.js";
 import {
   applyDeadline,
   asksSomeoneElse,
@@ -49,7 +51,7 @@ import {
   type KindQuestion,
   openKindQuestion,
 } from "./kind-refine.js";
-import { asksDeadline, asksKind, readsWider } from "./policy.js";
+import { asksAlert, asksDeadline, asksKind, readsStatedClock, readsWider } from "./policy.js";
 import {
   deterministicPreFacts,
   MAX_RECIPIENT_HEADER_CHARS,
@@ -87,6 +89,8 @@ export interface FactsExtraction {
   evidenceCheck: EvidenceCheck;
   escalate: boolean;
   escalateReasons: EscalateReason[];
+  /** An extra question was due, and got no readable answer in time: the facts are as first read. */
+  followUpUnanswered?: true;
   /** Fields fixed by deterministic pre-facts. */
   certain: PreFacts["certain"];
 }
@@ -132,6 +136,8 @@ export interface ExtractFactsOptions {
   request?: CompletionOptions["request"];
   /** Checked before a retry: true once nobody waits for the answer (live path past its deadline). */
   abandoned?: () => boolean;
+  /** An error a second attempt cannot fix, besides the ones known here (a visitor's refused key). */
+  giveUpOn?: (err: unknown) => boolean;
   /**
    * The v3.3 deadline question (due-refine.ts) for a person's mail that has
    * no due time. Unset: on exactly when JUDGE_V3_POLICY_VERSION selects v3.3.
@@ -294,6 +300,7 @@ async function fetchAnswer(
       if (err instanceof Error && BUDGET_STOP_ERRORS.has(err.name)) throw err;
       failures.push(failureNote(attempt, err));
       if (err instanceof Error && NO_RETRY_ERRORS.has(err.name)) return null;
+      if (options.giveUpOn?.(err)) return null;
     }
   }
   return null;
@@ -316,7 +323,9 @@ function parseAnswer(raw: string, failures: string[]): ReturnType<typeof parseFa
     failures.push(parsed.issues.join("; ").slice(0, MAX_FAILURE_NOTE_CHARS));
     return null;
   }
-  return parsed;
+  // `dueQuote` is written by code alone (applyDeadline), never taken from an answer.
+  const asks = parsed.facts.asks.map(({ dueQuote: _, ...ask }) => ask);
+  return { ...parsed, facts: { ...parsed.facts, asks } };
 }
 
 function addUsage(a: FactsUsage | null, b: FactsUsage | null): FactsUsage | null {
@@ -380,6 +389,7 @@ function finish(
   pre: PreFacts,
   issues: string[],
   check: EvidenceCheck,
+  unanswered?: true,
 ): FactsExtraction {
   const escalateReasons: EscalateReason[] = [];
   if (issues.length > 0) escalateReasons.push("parse_issues");
@@ -399,6 +409,7 @@ function finish(
     escalate: escalateReasons.length > 0,
     escalateReasons,
     certain: pre.certain,
+    ...(unanswered && { followUpUnanswered: unanswered }),
   };
 }
 
@@ -422,11 +433,25 @@ export async function extractFacts(
     readsWider(version) ? evidenceStatesTimeWider : undefined,
   );
   const dated = enforceDateWindow(verified.facts, input.receivedAt);
-  const merged = mergeWithPreFacts(dated.facts, pre);
+  const clock = readsStatedClock(version) ? clockOf(input) : null;
+  const merged = mergeWithPreFacts(withStatedClocks(dated.facts, clock, mailText(input)), pre);
   const issues = [...parsed.issues, ...dated.issues];
   const refine = options.refineDue ?? asksDeadline(version);
   if (!refine) return finish(merged, answer, pre, issues, verified.check);
   const automated = pre.signals.automatedSender || pre.signals.autoSubmitted;
+  const context = { senderAuthenticated: input.senderAuthenticated, spam: pre.signals.spam };
+  const alerts = asksAlert(version) && options.refineKind !== false;
+  if (alerts && opensAlertQuestion(merged, context)) {
+    const { said, usage, unanswered } = await askShort(
+      merged,
+      buildAlertPrompt(mailText(input)),
+      options,
+    );
+    const alert = said && alertStateFrom(said);
+    const signals = alert ? { ...pre.signals, alert } : pre.signals;
+    const paid = { ...answer, usage: addUsage(answer.usage, usage) };
+    return finish(merged, paid, { ...pre, signals }, issues, verified.check, unanswered);
+  }
   const question =
     (options.refineKind ?? asksKind(version))
       ? openKindQuestion(merged, mailText(input), {
@@ -442,13 +467,18 @@ export async function extractFacts(
   const signals = refined.asksSomeoneElse
     ? { ...pre.signals, asksSomeoneElse: true as const }
     : pre.signals;
-  return finish(refined.facts, paid, { ...pre, signals }, issues, verified.check);
+  const { unanswered } = refined;
+  return finish(refined.facts, paid, { ...pre, signals }, issues, verified.check, unanswered);
 }
 
 interface Refined {
   facts: FactsV1;
   usage: FactsUsage | null;
   asksSomeoneElse?: boolean;
+  /** A question was asked, or was due, and gave nothing readable. */
+  unanswered?: true;
+  /** The parsed answer to a question that leaves the facts alone (askShort). */
+  said?: Record<string, unknown> | null;
 }
 
 /**
@@ -483,13 +513,14 @@ async function askSafely(
   options: ExtractFactsOptions,
   ask: () => Promise<Refined>,
 ): Promise<Refined> {
-  const unchanged: Refined = { facts, usage: null };
+  const unchanged: Refined = { facts, usage: null, unanswered: true };
   if (options.abandoned?.()) return unchanged;
   const msLeft = options.refineUntil === undefined ? null : options.refineUntil - Date.now();
   if (msLeft !== null && msLeft <= 0) return unchanged;
   const asking = ask().catch(
     (err: unknown): Refined => ({
       facts,
+      unanswered: true,
       usage: err instanceof EmptyAnswerError ? err.usage : null,
     }),
   );
@@ -517,6 +548,26 @@ function copiedUser(input: FactsMailInput): string {
   return entry?.trim() ?? mine[0] ?? "";
 }
 
+/** The receipt in the offset the mail's times are read in: its Date header's, else the user's. */
+function receivedLocalOf(input: FactsMailInput): string {
+  return (
+    canonicalMailDate(input.dateHeader, input.receivedAt) ??
+    receiptAsLocal(input.receivedAt, validTimeZone(input.userTimeZone)) ??
+    (Number.isNaN(input.receivedAt.getTime()) ? "" : input.receivedAt.toISOString())
+  );
+}
+
+/**
+ * The offset to read the mail's clock times in, or null. Many mail systems stamp
+ * their Date header in UTC, which says nothing about the hour a person means.
+ */
+function clockOf(input: FactsMailInput): MailClock | null {
+  const clock = mailClock(input.receivedAt, receivedLocalOf(input));
+  if (clock?.offset !== "+00:00") return clock;
+  const local = receiptAsLocal(input.receivedAt, validTimeZone(input.userTimeZone));
+  return local === null || /(?:Z|\+00:00)$/.test(local) ? clock : null;
+}
+
 async function askDeadline(
   facts: FactsV1,
   input: FactsMailInput,
@@ -524,11 +575,7 @@ async function askDeadline(
   options: ExtractFactsOptions,
 ): Promise<Refined> {
   const mail = mailText(input);
-  const tz = validTimeZone(input.userTimeZone);
-  const receivedLocal =
-    canonicalMailDate(input.dateHeader, input.receivedAt) ??
-    receiptAsLocal(input.receivedAt, tz) ??
-    input.receivedAt.toISOString();
+  const receivedLocal = receivedLocalOf(input);
   const recipient = facts.addressedTo === "me_cc" ? copiedUser(input) : null;
   const copied = recipient === null ? {} : { copied: { to: input.to ?? "", recipient } };
   const answer = await completeWith(
@@ -547,7 +594,7 @@ async function askDeadline(
   const paid: Refined = { facts, usage: answer.usage };
   options.onShortAnswer?.(answer.raw);
   const parsed = parseShortAnswer(answer.raw);
-  if (!parsed) return paid;
+  if (!parsed) return { ...paid, unanswered: true };
   const haystack = deadlineHaystack(mail);
   const wider = readsWider(judgeV3LivePolicyVersion());
   // The address without its domain: "lumibook.example" names a company, not the user.
@@ -559,7 +606,10 @@ async function askDeadline(
     question === "deadline"
       ? deadlineFromAnswer(parsed, haystack, wider ? { receivedLocal } : undefined)
       : null;
-  return deadline ? { ...paid, facts: applyDeadline(facts, input.receivedAt, deadline) } : paid;
+  if (!deadline) return paid;
+  const dated = applyDeadline(facts, input.receivedAt, deadline);
+  const clock = readsStatedClock(judgeV3LivePolicyVersion()) ? clockOf(input) : null;
+  return { ...paid, facts: withStatedClocks(dated, clock, mail) };
 }
 
 function parseShortAnswer(raw: string): Record<string, unknown> | null {
@@ -574,24 +624,15 @@ function parseShortAnswer(raw: string): Record<string, unknown> | null {
   }
 }
 
-function mailText(input: FactsMailInput) {
-  return { from: input.from ?? "", subject: input.subject ?? "", body: input.body ?? "" };
-}
-
-/** v3.4 (kind-refine.ts), under the same promises as the deadline question. */
-function refineKind(
-  facts: FactsV1,
-  question: KindQuestion,
-  input: FactsMailInput,
-  options: ExtractFactsOptions,
-): Promise<Refined> {
+/** One short question whose answer goes beside the facts, under askSafely's promises. */
+function askShort(facts: FactsV1, prompt: string, options: ExtractFactsOptions): Promise<Refined> {
   return askSafely(facts, options, async () => {
     const answer = await completeWith(
       {
         model: options.model ?? factsModel(),
         messages: [
           { role: "system", content: KIND_CHECK_SYSTEM },
-          { role: "user", content: buildKindPrompt(question, mailText(input)) },
+          { role: "user", content: prompt },
         ],
         response_format: { type: "json_object" },
         temperature: 0,
@@ -600,10 +641,26 @@ function refineKind(
       options,
     );
     options.onShortAnswer?.(answer.raw);
-    const parsed = parseShortAnswer(answer.raw);
-    return {
-      facts: parsed ? applyKindAnswer(facts, question, parsed) : facts,
-      usage: answer.usage,
-    };
+    const said = parseShortAnswer(answer.raw);
+    return { facts, usage: answer.usage, said, ...(!said && { unanswered: true as const }) };
   });
+}
+
+function mailText(input: FactsMailInput) {
+  return { from: input.from ?? "", subject: input.subject ?? "", body: input.body ?? "" };
+}
+
+/** v3.4 (kind-refine.ts), under the same promises as the deadline question. */
+async function refineKind(
+  facts: FactsV1,
+  question: KindQuestion,
+  input: FactsMailInput,
+  options: ExtractFactsOptions,
+): Promise<Refined> {
+  const { said, ...rest } = await askShort(
+    facts,
+    buildKindPrompt(question, mailText(input)),
+    options,
+  );
+  return { ...rest, facts: said ? applyKindAnswer(facts, question, said) : facts };
 }

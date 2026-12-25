@@ -523,6 +523,15 @@ const ko: Record<string, string> = {
   "alertDevices.toast.testArrived": "테스트 알림이 기기에 도착했습니다.",
   "alertDevices.toast.testNoReceipt":
     "테스트 알림을 보냈지만 기기에서 확인되지 않았습니다. 해당 기기에서 알림이 허용되어 있는지 확인하세요.",
+  "windowsUpdate.label": "앱 업데이트",
+  "windowsUpdate.ready": "Klorn {version}이 나왔어요.",
+  "windowsUpdate.ready.body":
+    "업데이트를 누르면 브라우저에서 설치 파일을 받아요. Windows가 경고할 수 있어요.",
+  "windowsUpdate.opened.body":
+    "다 받으면 설치 파일을 여세요. 서명이 없다는 경고가 나오면 추가 정보, 실행을 차례로 누르세요.",
+  "windowsUpdate.failed.body": "브라우저가 열리지 않았어요. 다시 시도해 주세요.",
+  "windowsUpdate.action": "업데이트",
+  "windowsUpdate.later": "나중에",
   "alertHealth.noChannel.title": "Klorn 밖에서는 긴급 메일 알림을 받을 수 없습니다",
   "alertHealth.noChannel.body":
     "Klorn이 닫혀 있을 때 알려 줄 수단이 없습니다. 이 브라우저에서 알림을 켜거나, Mac 또는 Windows용 Klorn을 설치하거나, 텔레그램을 연결하세요.",
@@ -933,6 +942,7 @@ const ko: Record<string, string> = {
   "settings.rules.deleteConfirm.message": "{pin} 핀을 삭제할까요?",
   "settings.rules.deleted": "규칙을 삭제했습니다.",
   "settings.rules.deleteFailed": "규칙을 삭제하지 못했습니다.",
+  "settings.rules.blockedPin": "아래에서 차단함",
   "settings.integration.google.desc": "Gmail과 캘린더 신호를 읽어 미팅 준비에 연결합니다.",
   "settings.integration.notion.desc": "페이지 검색, 문서 초안, 데이터베이스 액세스를 준비합니다.",
   "settings.chip.comingSoon": "준비 중",
@@ -1736,12 +1746,13 @@ const ko: Record<string, string> = {
   "emailDetail.quickIntent.askAuditionTimes.label": "오디션 시간 문의",
   "emailDetail.quickIntent.askAuditionTimes.intent":
     "프로필을 검토했다고 알리고 가능한 오디션 시간, 연락 가능 시간, 포트폴리오 링크가 있는지 물어보세요.",
-  "emailDetail.replyDraft.title": "답장 초안",
-  "emailDetail.replyDraft.subtitle": "Klorn이 초안을 작성합니다. 발송 전 반드시 승인해야 해요.",
+  "emailDetail.replyDraft.title": "답장",
+  "emailDetail.replyDraft.subtitle":
+    "직접 쓰거나 Klorn에게 초안을 맡기세요. 보내기를 누르기 전에는 나가지 않아요.",
   "emailDetail.replyDraft.drafting": "작성 중...",
   "emailDetail.replyDraft.regenerate": "다시 작성",
   "emailDetail.replyDraft.draftButton": "답장 초안 작성",
-  "emailDetail.replyDraft.intentLabel": "답장에 담을 내용",
+  "emailDetail.replyDraft.intentLabel": "Klorn 초안에 담을 내용",
   "emailDetail.replyDraft.intentPlaceholder": "예: 감사 인사와 함께 금요일까지 답하겠다고 전하기",
   "emailDetail.replyDraft.toLabel": "받는 사람",
   "emailDetail.replyDraft.subjectLabel": "제목",
@@ -1754,10 +1765,22 @@ const ko: Record<string, string> = {
   "emailDetail.replyDraft.openGmailDraft": "Gmail 임시보관함 열기",
   "emailDetail.replyDraft.saving": "저장 중...",
   "emailDetail.replyDraft.saveGmailDraftWithAttachments": "Gmail 임시보관함 저장 + 첨부 {count}개",
+  "emailDetail.replyDraft.gmailDraftFold": "Gmail 임시보관함에 저장하기",
+  "emailDetail.replyDraft.filesDropped":
+    "다른 답장에 파일을 넣으면서 여기 넣었던 파일은 빠졌어요. 보내려면 다시 첨부하세요.",
+  "emailDetail.replyDraft.gmailDraftOnly":
+    "여기서 고른 파일은 Gmail 임시보관함에 저장할 때만 들어가요. ‘이 답장 보내기’를 누르면 글만 가요.",
   "emailDetail.replyDraft.saveGmailDraft": "Gmail 임시보관함 저장",
   "emailDetail.replyDraft.sending": "보내는 중...",
   "emailDetail.replyDraft.sendButton": "이 답장 보내기",
   "emailDetail.replyDraft.bodyLabel": "답장 본문",
+  "emailDetail.replyDraft.bodyPlaceholder": "여기에 답장을 쓰세요",
+  "emailDetail.replyDraft.cannotSend":
+    "이 메일함에서는 아직 Klorn으로 보낼 수 없어요. 쓰시던 메일 앱에서 답장해 주세요.",
+  "emailDetail.replyDraft.replace.title": "쓰신 글을 바꿀까요?",
+  "emailDetail.replyDraft.replace.message": "직접 쓰신 글이 지워지고 Klorn이 쓴 글이 들어가요.",
+  "emailDetail.replyDraft.replace.confirm": "바꾸기",
+  "emailDetail.replyDraft.replace.keep": "내 글 그대로 두기",
   "emailDetail.analysis.notAnalyzed":
     "Klorn이 아직 이 메일을 분석하지 않았어요. 동기화 후 다시 확인해 주세요.",
   "emailDetail.analysis.title": "Klorn 판단",
@@ -1977,7 +2000,7 @@ const ko: Record<string, string> = {
   "screener.title": "처음 온 발신자",
   "screener.count": "{count}명 대기",
   "screener.subtitle":
-    "이 사람들이 처음 메일을 보냈습니다. 지금 판단하면 그 판단이 영구 적용되고, 이후 이 발신자의 메일에는 모델 호출이 들어가지 않습니다.",
+    "처음으로 메일을 보낸 주소입니다. 차단하면 새로 오는 메일이 Silent로 갑니다. 수락하면 이 목록에서만 빠집니다. 차단은 설정 → 레인 및 규칙에서 풀 수 있습니다.",
   "screener.meta": "메일 {count}통 · 마지막 {when}",
   "screener.metaNoDate": "메일 {count}통",
   "screener.justNow": "방금",
@@ -1986,10 +2009,11 @@ const ko: Record<string, string> = {
   "screener.working": "저장 중…",
   "screener.showAll": "{count}명 더 보기",
   "screener.allowed": "{sender} 수락했습니다.",
-  "screener.blocked": "{sender} 차단했습니다 — 앞으로 이 발신자의 메일은 Silent로 갑니다.",
+  "screener.blocked":
+    "{sender} 차단했습니다 — 새로 오는 메일은 Silent로 갑니다. 설정 → 레인 및 규칙에서 풀 수 있습니다.",
   "screener.failed": "판단을 저장하지 못했습니다. 발신자는 그대로입니다 — 다시 시도해 주세요.",
   "screener.noHold":
-    "보류되는 메일은 없습니다. 여기서 판단하든 안 하든 이 발신자들의 메일은 평소대로 분류되어 도착합니다.",
+    "보류되는 메일은 없습니다. 판단하기 전까지 이 발신자들의 메일은 평소대로 분류되어 도착합니다.",
   "pmf.title": "Klorn을 더 이상 쓸 수 없게 된다면 어떨 것 같나요?",
   "pmf.subtitle": "질문 하나, 한 번만 묻습니다. 이 답이 가격을 정하는 데 그대로 들어갑니다.",
   "pmf.very": "매우 실망",
@@ -2011,6 +2035,7 @@ const ko: Record<string, string> = {
   "keys.search": "메일 검색",
   "keys.done": "완료(보관)",
   "keys.reply": "답장",
+  "keys.forward": "전달",
   "keys.compose": "새 메일 작성",
   "keys.undo": "실행 취소",
   "keys.lane.PUSH": "PUSH로 이동",
@@ -2402,6 +2427,7 @@ const ko: Record<string, string> = {
   "mailV2.reader.replied.one": "1번 답장함",
   "mailV2.reader.replied.many": "{count}번 답장함",
   "mailV2.reader.starred": "별표",
+  "mailV2.reader.inSpam": "스팸함에 있음",
   "mailV2.reader.whyLane": "이 레인인 이유:",
   "mailV2.reader.why": "이유: {reason}",
   "mailV2.reader.draftWithKlorn": "Klorn으로 초안 작성",
@@ -2537,7 +2563,7 @@ const ko: Record<string, string> = {
   "assistantHub.commitments.showMore": "{count}개 더 보기",
   "assistantHub.commitments.olderShow": "30일 지난 항목 ({count})",
   "assistantHub.commitments.olderHide": "30일 지난 항목 숨기기",
-  "assistantHub.screener.allowSender": "{sender} 허용",
+  "assistantHub.screener.allowSender": "{sender} 수락",
   "assistantHub.screener.blockSender": "{sender} 차단",
   "assistantHub.briefing.generatedAt": "오늘 {time}에 작성됨",
   "assistantHub.briefing.schedule.at": "매일 {time}에 도착합니다.",
@@ -3164,6 +3190,49 @@ const ko: Record<string, string> = {
   "newEvent.creating": "만드는 중...",
   "newEvent.create": "일정 만들기",
   "newEvent.error.create": "일정을 만들지 못했습니다",
+  "replyAll.action": "전체 답장",
+  "replyAll.choice": "이 답장을 받을 사람",
+  "replyAll.sender": "보낸 사람에게만",
+  "replyAll.all": "전체 답장 (+{count})",
+  "replyAll.people": "이 답장을 받는 사람",
+  "replyAll.to": "받는 사람: {address}",
+  "replyAll.list": "메일링 리스트예요. 여기 있는 모든 사람이 이 답장을 받아요.",
+  "replyAll.own": "내 주소는 뺐어요.",
+  "replyAll.noReply": "답장을 받을 수 없는 주소라서 뺐어요: {addresses}",
+  "replyAll.incomplete":
+    "이 메일의 주소 중 읽지 못한 것이 있어요. 보내기 전에 받는 사람을 확인해 주세요.",
+  "replyAll.cc": "참조 추가 (선택)",
+  "replyAll.bcc": "숨은 참조 (선택)",
+  "replyAll.reach": "모두 {count}명에게 보내요",
+  "replyAll.tooMany": "답장은 최대 {count}명에게 보낼 수 있어요. 몇 명을 빼 주세요.",
+  "forward.cc": "참조 (선택)",
+  "forward.note": "덧붙일 말 (선택)",
+  "forward.from": "{account} 계정에서 보냅니다",
+  "forward.files": "첨부 파일",
+  "forward.filesPicked": "{total}개 중 {count}개를 함께 보냅니다",
+  "forward.text": "덧붙인 말 아래에 이 내용이 나갑니다",
+  "forward.plain": "글자만 보냅니다. 메일 안의 그림과 꾸밈은 빠집니다.",
+  "forward.cut": "Klorn에는 이 메일의 앞부분만 있습니다. 여기 보이는 글만 나갑니다.",
+  "forward.loadFailed": "전달할 내용을 불러오지 못했습니다.",
+  "forward.badAddress": "주소를 확인해 주세요: {address}",
+  "forward.reconnect": "메일을 전달하려면 이 계정을 다시 연결하세요.",
+  "forward.discard": "입력한 주소와 덧붙인 말이 삭제됩니다.",
+  "forward.sent": "메일을 전달했습니다",
+  "forward.error.changed":
+    "열어 둔 사이에 메일 내용이 바뀌었습니다. 내용을 다시 확인한 뒤 보내 주세요. 아무것도 보내지 않았습니다.",
+  "forward.error.file":
+    "첨부 파일을 메일함에서 읽지 못했습니다. 아무것도 보내지 않았습니다. 다시 시도하거나 그 파일을 빼 주세요.",
+  "forward.error.fileNamed":
+    "메일함에서 {file} 파일을 읽지 못했습니다. 아무것도 보내지 않았습니다. 다시 시도하거나 그 파일을 빼 주세요.",
+  "forward.error.tooLarge":
+    "첨부 파일을 합치면 {limit}를 넘습니다. 아무것도 보내지 않았습니다. 파일을 몇 개 빼 주세요.",
+  "forward.error.unsupported":
+    "이 메일함에서는 아직 Klorn으로 전달할 수 없습니다. 아무것도 보내지 않았습니다.",
+  "forward.error.busy":
+    "용량이 큰 다른 메일을 전달하는 중입니다. 아무것도 보내지 않았습니다. 1분 뒤에 다시 시도해 주세요.",
+  "forward.error.unclear":
+    "응답을 받지 못해 메일이 나갔을 수도 있습니다. 아무것도 바꾸지 말고 보내기를 다시 누르세요. 두 번 보내지지 않습니다.",
+  "forward.error.failed": "메일을 전달하지 못했습니다. 쓴 내용은 그대로 있습니다.",
   "compose.title": "새 메일",
   "compose.recipient": "받는 사람",
   "compose.to": "받는 사람",
@@ -3183,6 +3252,10 @@ const ko: Record<string, string> = {
   "compose.discard.confirm": "삭제",
   "compose.discard.keep": "계속 쓰기",
   "compose.error.sendFailed": "보내지 못했습니다 ({status}).",
+  "compose.error.filesBusy":
+    "지금 첨부 파일이 있는 다른 메일을 보내는 중입니다. 아직 보내지 않았습니다. 쓰던 메일은 그대로 있으니 1분 뒤에 다시 보내세요.",
+  "compose.error.filesSlow":
+    "파일을 올리는 데 너무 오래 걸렸습니다. 아직 보내지 않았습니다. 쓰던 메일은 그대로 있으니 다시 보내세요.",
   "compose.error.network": "서버에 연결하지 못했습니다. 연결을 확인하고 다시 시도하세요.",
   "notif.toast.approveFailed": "이 작업을 승인하지 못했습니다. 잠시 후 다시 시도하세요.",
   "notif.toast.rejectFailed": "이 작업을 거절하지 못했습니다. 잠시 후 다시 시도하세요.",
@@ -3582,26 +3655,24 @@ const ko: Record<string, string> = {
   "playground.provider.label": "프로바이더",
   "playground.model.label": "모델",
   "playground.model.klorn": "Klorn 사용 모델",
-  "playground.model.measured": "Klorn 테스트 {low}–{high}/{total} ({runs}회)",
   "playground.model.other": "다른 모델 ID…",
   "playground.model.otherLabel": "모델 ID",
   "playground.model.otherPlaceholder": "provider/model-name",
   "playground.model.otherInvalid":
     "provider/model-name 형식의 모델 ID를 입력하세요. 영문, 숫자, 점, 대시만 쓸 수 있습니다.",
-  "playground.model.klornNote":
-    "Klorn이 실제로 쓰는 모델이며, Klorn의 메일 56통 테스트로 채점했습니다.",
-  "playground.model.listedNote":
-    "목록에 있는 그대로 표시합니다. Klorn이 쓰는 모델만 Klorn 테스트로 채점합니다.",
+  "playground.model.klornNote": "Klorn이 실제로 쓰는 모델입니다.",
+  "playground.model.listedNote": "목록에 있는 그대로 표시합니다. Klorn이 측정하지 않은 모델입니다.",
   "playground.model.priceNote": "100만 토큰당 정가(입력 / 출력), {date} 기록 기준.",
   "playground.key.label": "{provider} API 키",
   "playground.key.show": "표시",
   "playground.key.hide": "숨기기",
   "playground.key.remember": "이 기기에 키 기억",
   "playground.key.trust":
-    "키는 이 브라우저에서 Klorn 서버를 거쳐 이번 요청 한 번만 프로바이더로 전달됩니다. Klorn은 키를 저장하지 않습니다.",
+    "키는 이 브라우저에서 Klorn 서버를 거쳐 이번 분류에만 쓰이도록 프로바이더로 전달됩니다. Klorn은 키를 저장하지 않습니다.",
   "playground.key.none": "키가 아직 없나요?",
   "playground.key.create": "{provider}에서 발급",
-  "playground.key.billing": "분류할 때마다 본인의 {provider} 계정에 청구됩니다.",
+  "playground.key.billing":
+    "분류할 때마다 본인의 {provider} 계정에 청구됩니다. 한 번 분류하는 데 모델을 최대 {calls}번 호출할 수 있습니다.",
   "playground.demo.note":
     "키가 필요 없습니다. Klorn 계정으로, Klorn 판정기가 쓰는 모델로 실행됩니다.",
   "playground.byok.toggle": "내 API 키 사용",
@@ -3633,6 +3704,10 @@ const ko: Record<string, string> = {
   "playground.sender.after.unsure":
     "결과는 그대로입니다. 발신자를 확인할 수 없으면 Klorn은 바로 알리지 않고 기다리게 합니다.",
   "playground.sender.change": "답변 바꾸기",
+  "playground.otherModel":
+    "{model}이(가) 읽은 결과입니다. Klorn의 정확도 수치는 {klorn}에만 해당합니다.",
+  "playground.incomplete":
+    "완전하지 않은 결과입니다. 모델이 추가 질문에 답하지 않아 마감이나 경고를 놓쳤을 수 있습니다. 다시 분류해 보세요.",
   "playground.metaRule": "모델 없이 판단 · {seconds}초",
   "playground.reason.utc": "시간대를 확인하지 못해 시간을 UTC로 표시합니다.",
   "playground.reason.quote.subject": "제목에서",
@@ -3648,9 +3723,11 @@ const ko: Record<string, string> = {
   "playground.reason.risk.security_alert": "계정 보안에 관해 경고합니다.",
   "playground.reason.ask_due_soon": "마감이 가까운 요청이 있습니다.",
   "playground.reason.ask_due_soon.due": "요청이 있습니다. 마감은 {due}입니다.",
+  "playground.reason.ask_due_soon.today": "요청이 있습니다. 마감은 오늘입니다.",
   "playground.reason.addressed_to_me": "단체 메일이 아니라 본인에게 온 메일입니다.",
   "playground.reason.ask": "요청이 있습니다.",
   "playground.reason.ask.due": "요청이 있습니다. 마감은 {due}입니다.",
+  "playground.reason.ask.today": "요청이 있습니다. 마감은 오늘입니다.",
   "playground.reason.thread_turn_mine": "보낸 사람이 답장을 기다리고 있습니다.",
   "playground.reason.transaction_action": "결제나 주문에 관해 하실 일이 있습니다.",
   "playground.reason.kind": "메일 종류에 따라 레인을 정했습니다.",
@@ -3722,6 +3799,10 @@ const ko: Record<string, string> = {
   "playground.error.rateLimited": "시도 횟수가 너무 많습니다. 1분 뒤에 다시 분류하세요.",
   "playground.error.timeout":
     "모델이 {seconds}초 넘게 걸렸습니다. 다시 시도하거나 더 빠른 모델을 고르세요.",
+  "playground.error.modelUnreadable":
+    "{model}이(가) 답했지만 메일을 분류하는 데 필요한 형식이 아니어서 결과를 보여 드릴 수 없습니다. 다시 시도하거나 다른 모델을 고르세요.",
+  "playground.error.modelTimeout":
+    "모델이 제때 답하지 않았습니다. 다시 시도하거나 더 빠른 모델을 고르세요.",
   "playground.error.network": "Klorn에 연결하지 못했습니다. 연결을 확인하고 다시 시도하세요.",
   "playground.error.failed":
     "모델이 실행되지 않았습니다. 보통 키가 틀렸거나, 모델을 쓸 수 없거나, 계정에 크레딧이 없는 경우입니다.",
@@ -4188,6 +4269,7 @@ const ko: Record<string, string> = {
   "senderBlock.unblock.title": "{target} 차단을 해제할까요?",
   "senderBlock.unblock.desc": "이 발신자의 새 메일은 다시 평소처럼 분류됩니다.",
   "senderBlock.unblock.restore": "이 차단으로 옮긴 메일도 되돌리기",
+  "senderBlock.unblock.restoreCount": "이 차단으로 옮긴 메일 {count}통도 되돌리기",
   "senderBlock.unblock.restore.desc": "최근 30일 동안 옮긴 메일이 받은편지함으로 돌아갑니다.",
   "senderBlock.unblocked": "{target} 차단을 해제했습니다.",
   "senderBlock.unblocked.restoring":
@@ -4201,6 +4283,13 @@ const ko: Record<string, string> = {
   "senderBlock.sheet.domain.unavailable": "도메인 전체",
   "senderBlock.sheet.replacesPin": "차단하면 이 발신자나 도메인에 둔 핀이 차단 핀으로 바뀝니다.",
   "senderBlock.sheet.where": "메일을 옮길 곳",
+  "senderBlock.sheet.newMail.spam": "앞으로 오는 새 메일은 자동으로 스팸함으로 갑니다.",
+  "senderBlock.sheet.newMail.trash": "앞으로 오는 새 메일은 자동으로 휴지통으로 갑니다.",
+  "senderBlock.sheet.newMail.archive": "앞으로 오는 새 메일은 자동으로 보관됩니다.",
+  "senderBlock.sheet.warn.customer":
+    "고객일 수 있는 발신자입니다. 견적 요청과 답장도 함께 옮겨집니다.",
+  "senderBlock.sheet.warn.shared":
+    "여러 종류의 메일이 함께 오는 주소입니다. 로그인 코드, 영수증, 알림도 함께 옮겨집니다.",
   "senderBlock.sheet.apply": "이미 받은 메일도 옮기기",
   "senderBlock.sheet.existing": "현재 Klorn에 {count}통",
   "senderBlock.sheet.existing.newest": "현재 Klorn의 최신 {count}통 (더 오래된 메일은 다시 실행)",
@@ -4470,6 +4559,8 @@ const ko: Record<string, string> = {
   "mailV3.search.recent": "최근",
   "mailV3.search.ask": "Klorn에게 묻기: {query}",
   "mailV3.search.palette": "메일에서 “{query}” 검색",
+  "mailV3.search.heading.all": "전체 레인 검색",
+  "mailV3.search.heading.lane": "{lane} 레인 검색",
   "mailV3.search.any": "전체",
   "mailV3.search.filters": "검색 필터",
   "mailV3.search.chip.account": "계정",

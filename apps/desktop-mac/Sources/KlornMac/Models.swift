@@ -288,16 +288,19 @@ struct MailDueBlock: Codable, Sendable, Hashable {
     let dueDays: Int?
     let dueEvidence: String?
     let dueSource: String?
+    /// false: the mail does not give the hour, so only the day is shown.
+    let dueTimeKnown: Bool?
 
     init(
         due: String? = nil, dueBucket: String? = nil, dueDays: Int? = nil,
-        dueEvidence: String? = nil, dueSource: String? = nil
+        dueEvidence: String? = nil, dueSource: String? = nil, dueTimeKnown: Bool? = nil
     ) {
         self.due = due
         self.dueBucket = dueBucket
         self.dueDays = dueDays
         self.dueEvidence = dueEvidence
         self.dueSource = dueSource
+        self.dueTimeKnown = dueTimeKnown
     }
 
     init(from decoder: Decoder) throws {
@@ -310,10 +313,11 @@ struct MailDueBlock: Codable, Sendable, Hashable {
         dueDays = (try? c?.decodeIfPresent(Int.self, forKey: .dueDays)) ?? nil
         dueEvidence = text(.dueEvidence)
         dueSource = text(.dueSource)
+        dueTimeKnown = (try? c?.decodeIfPresent(Bool.self, forKey: .dueTimeKnown)) ?? nil
     }
 
     private enum CodingKeys: String, CodingKey {
-        case due, dueBucket, dueDays, dueEvidence, dueSource
+        case due, dueBucket, dueDays, dueEvidence, dueSource, dueTimeKnown
     }
 }
 

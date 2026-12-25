@@ -114,6 +114,8 @@ export interface SendMailOptions
     ExtraRecipients {
   threadId?: string | null;
   linkedInboxAccountId?: string | null;
+  /** A forward with files: build the message with `buildMimeWithFiles` (Gmail, IMAP). */
+  filesAsBytes?: true;
 }
 
 /** Everything `createDraft` needs besides the acting user. */
