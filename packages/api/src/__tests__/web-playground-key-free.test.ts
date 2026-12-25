@@ -30,7 +30,10 @@ import en from "../../../web/src/lib/locales/en";
 const judgeEmail = vi.hoisted(() => vi.fn());
 const configState = vi.hoisted(() => ({ demoEnabled: false, demoBudgetCents: 50 }));
 
-vi.mock("../judge/poc-judge.js", () => ({ judgeEmail }));
+vi.mock("../judge/poc-judge.js", () => ({
+  judgeEmail,
+  isPlaygroundPhishingFloorEnabled: () => false,
+}));
 // The route pins the demo to the server's judge model, so it imports this
 // module; stub the constant alone rather than loading the provider registry
 // (and Prisma's .env autoload) into an offline unit test.

@@ -21,7 +21,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { usdToFractionalCents } from "../billing/cents.js";
 import { DEMO_DAILY_BUDGET_CENTS, PLAYGROUND_NO_KEY_DEMO_ENABLED } from "../config.js";
-import { judgeEmail } from "../judge/poc-judge.js";
+import { isPlaygroundPhishingFloorEnabled, judgeEmail } from "../judge/poc-judge.js";
 import { TIERS } from "../judge/tiers.js";
 import { JUDGE_MODEL } from "../llm/openai.js";
 import { logLlmFailure } from "../llm/report-llm-failure.js";
@@ -190,14 +190,18 @@ function takeDemoIpSlot(bucket: string): boolean {
   return demoIpUsage.take(bucket, new Date());
 }
 
-/** Defense 2 — pre-charge one call against the global daily demo budget. */
+/**
+ * Defense 2 — pre-charge one classification against the global daily demo
+ * budget. With the phishing check on it can make a second call, charged too.
+ */
 function takeDemoBudget(): boolean {
   const dayKey = utcDayKey(new Date());
   const used = demoBudget.dayKey === dayKey ? demoBudget.usedFractionalCents : 0;
-  if (used + DEMO_CLASSIFY_COST_FRACTIONAL_CENTS > DEMO_DAILY_BUDGET_CENTS) return false;
+  const cost = DEMO_CLASSIFY_COST_FRACTIONAL_CENTS * (isPlaygroundPhishingFloorEnabled() ? 2 : 1);
+  if (used + cost > DEMO_DAILY_BUDGET_CENTS) return false;
   demoBudget = {
     dayKey,
-    usedFractionalCents: used + DEMO_CLASSIFY_COST_FRACTIONAL_CENTS,
+    usedFractionalCents: used + cost,
   };
   return true;
 }
@@ -226,6 +230,9 @@ async function handleNoKeyDemo(request: FastifyRequest, reply: FastifyReply, bod
       undefined,
       undefined, // no credentials — the server's env chain pays (global cost caps still apply)
       JUDGE_MODEL, // Defense 3: pinned, and pinning is what suppresses escalation
+      undefined,
+      undefined,
+      { playground: true },
     );
 
     if (result.source === "keyword-fallback") {
@@ -324,6 +331,8 @@ export function playgroundRoutes(app: FastifyInstance) {
           (message) => {
             llmError = scrubKeys(message);
           },
+          undefined,
+          { playground: true },
         );
 
         // `keyword-fallback` means the LLM never ran (the provider call threw

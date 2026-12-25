@@ -48,7 +48,12 @@ import { fetchTriagePriorities } from "../mail/triage-priorities.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { getUserTimeZone } from "../user-timezone.js";
 import { NOT_AGENT_SET } from "./agent-tier.js";
-import { EMPTY_JUDGE_CONTEXT, isJudgeTimeAnchorEnabled, type JudgeContext } from "./poc-judge.js";
+import {
+  EMPTY_JUDGE_CONTEXT,
+  isJudgePhishingFloorEnabled,
+  isJudgeTimeAnchorEnabled,
+  type JudgeContext,
+} from "./poc-judge.js";
 import { isTier, type Tier } from "./tiers.js";
 
 // Sender-prior thresholds live in sender-policy.ts (the single source). Aliased
@@ -599,6 +604,21 @@ async function fetchJudgeTimeZone(userId: string): Promise<string | null> {
   }
 }
 
+/**
+ * Whether the user knows this exact address, read only while the phishing floor
+ * is on for this user, so the flag-off context (and its DB reads) is unchanged.
+ * isKnownSender never throws; the module loads late because it reads this one.
+ */
+async function fetchKnownSender(
+  userId: string,
+  senderAddress: string,
+  excludeEmailId?: string,
+): Promise<boolean> {
+  if (!isJudgePhishingFloorEnabled(userId)) return false;
+  const { isKnownSender } = await import("./known-sender.js");
+  return isKnownSender(userId, senderAddress, excludeEmailId);
+}
+
 async function fetchLearnedRules(userId: string): Promise<LearnedRule[]> {
   if (!LEARNED_RULES_IN_JUDGE) return [];
   try {
@@ -678,6 +698,7 @@ export async function buildJudgeContext(
       readBehavior,
       userPriorities,
       timeZone,
+      knownSender,
     ] = await Promise.all([
       fetchCorrections(userId, senderAddress, correctionExcludeId, incomingText),
       fetchSenderItems(userId, senderAddress, input.excludeEmailId),
@@ -690,6 +711,7 @@ export async function buildJudgeContext(
       fetchReadBehaviorFact(userId, senderAddress),
       fetchUserPriorities(userId),
       fetchJudgeTimeZone(userId),
+      fetchKnownSender(userId, senderAddress, input.excludeEmailId),
     ]);
 
     const senderPrior = senderItems.length > 0 ? buildPrior(senderItems) : null;
@@ -715,6 +737,7 @@ export async function buildJudgeContext(
       pinnedTier,
       userPriorities,
       ...(timeZone ? { timeZone } : {}),
+      ...(knownSender ? { knownSender } : {}),
     };
   } catch (err) {
     // console + captureError: captureError is a no-op when Sentry is off, so a

@@ -57,7 +57,11 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       JUDGE_INCLUDE_BODY: dynamicFlag(env, "JUDGE_INCLUDE_BODY"),
       AUTO_TIER_EXECUTION: env.AUTO_TIER_EXECUTION === "true",
       CI_NOISE_SILENT_FLOOR: dynamicFlag(env, "CI_NOISE_SILENT_FLOOR"),
-      JUDGE_PHISHING_FLOOR: dynamicFlag(env, "JUDGE_PHISHING_FLOOR"),
+      // Read per call by judge/poc-judge.ts. True for "true" or "cohort"
+      // (ROLLOUT_COHORT_USER_IDS only). The _PLAYGROUND one reaches the public
+      // playground alone, never a mailbox.
+      JUDGE_PHISHING_FLOOR: cohortCapableFlag(env, "JUDGE_PHISHING_FLOOR"),
+      JUDGE_PHISHING_FLOOR_PLAYGROUND: dynamicFlag(env, "JUDGE_PHISHING_FLOOR_PLAYGROUND"),
       SENDER_ADDRESS_INDEX_ENABLED: dynamicFlag(env, "SENDER_ADDRESS_INDEX_ENABLED"),
       LOG_RETENTION_ENABLED:
         env.LOG_RETENTION_ENABLED === "true" || env.LOG_RETENTION_ENABLED === "1",

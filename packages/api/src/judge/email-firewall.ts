@@ -594,6 +594,8 @@ export interface JudgeableEmailRow {
   receivedAt: Date;
   /** Bulk-mail marker from sync; feeds the v2 transactional detector. */
   hasListUnsubscribe?: boolean;
+  /** The stored DMARC verdict, for a judge run that has no live message. */
+  dmarcPass?: boolean | null;
   /**
    * Which linked inbox this message belongs to (null = the primary account).
    * Threaded so label mode writes to the account the message actually lives
@@ -715,11 +717,11 @@ export async function judgeAndMirrorEmail(
       labels: email.labels,
       hasListUnsubscribe: email.hasListUnsubscribe,
       receivedAt: email.receivedAt,
-      // Known only for a message just ingested; read by the judge only while
-      // JUDGE_PHISHING_FLOOR is on.
+      // From the message just ingested, else the stored verdict; read by the
+      // judge only while JUDGE_PHISHING_FLOOR is on.
       senderAuthenticated: options.liveRaw
         ? (dmarcPassColumn(options.liveRaw).dmarcPass ?? null)
-        : null,
+        : (email.dmarcPass ?? null),
     },
     userId,
     judgeContext,
@@ -959,6 +961,7 @@ export async function backfillEmailAttentionItems(userId: string): Promise<numbe
       body: true,
       labels: true,
       receivedAt: true,
+      dmarcPass: true,
       linkedInboxAccountId: true,
       listUnsubscribeMailto: true,
       listUnsubscribeUrl: true,

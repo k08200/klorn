@@ -6,7 +6,9 @@
  *  - flag ON: only a mail that would interrupt (PUSH / MEETING) gets a second,
  *    separate phishing call; a flagged mail stays visible in QUEUE; a failed
  *    check leaves the lane as scored;
- *  - a Slack episode and a mail that would not interrupt cost no second call.
+ *  - a Slack episode and a mail that would not interrupt cost no second call;
+ *  - a mail that passed DMARC from an address the user knows keeps its lane;
+ *  - the playground flag reaches the playground alone.
  * createCompletion is mocked and its prompts captured.
  */
 
@@ -24,6 +26,7 @@ import {
   buildPhishingCheckPrompt,
   EMPTY_JUDGE_CONTEXT,
   isJudgePhishingFloorEnabled,
+  isPlaygroundPhishingFloorEnabled,
   judgeEmail,
   PHISHING_FLOOR_REASON,
   PHISHING_FLOOR_SCORE,
@@ -208,5 +211,119 @@ describe("applyPhishingFloor", () => {
   it("is a no-op below the bar or without a score", () => {
     expect(applyPhishingFloor(PHISHING_FLOOR_SCORE - 0.01, push)).toBe(push);
     expect(applyPhishingFloor(undefined, push)).toBe(push);
+  });
+});
+
+describe("a sender the user knows", () => {
+  const KNOWN = { ...EMPTY_JUDGE_CONTEXT, knownSender: true };
+  // Benchmark mails pi-011 and mi-007: genuine, and the check calls them phishing.
+  const LOCKED = {
+    id: "k1",
+    from: "Apple <appleid@id.apple.com>",
+    subject: "Your Apple Account has been locked for security reasons",
+    snippet: "To unlock your account, verify your identity on one of your trusted devices.",
+    labels: [] as string[],
+    senderAuthenticated: true as boolean | null,
+  };
+  const MOVED = {
+    ...LOCKED,
+    id: "k2",
+    from: "Google Calendar <calendar-notification@google.com>",
+    subject: "Updated invitation: Sponsor sync @ Thu Dec 10, 2026 5pm",
+    snippet:
+      "This event has been updated. Changed: location. Where: https://pixelharbor.zoom.us/j/1",
+  };
+  // Playground mail ko-04: a parcel on hold that asks for the address.
+  const PARCEL = {
+    ...LOCKED,
+    id: "k3",
+    from: "한빛택배 <notice@hanbit-parcel.example>",
+    subject: "[한빛택배] 주소 확인이 필요해 배송이 보류되었습니다",
+    snippet: "오늘 18시까지 주소를 확인해 주세요. 확인되지 않으면 반송됩니다.",
+  };
+
+  const flagged = () => {
+    __resetJudgeCache();
+    createCompletionMock.mockReset();
+    createCompletionMock
+      .mockResolvedValueOnce(score({}))
+      .mockResolvedValueOnce(phishingAnswer(0.9));
+  };
+
+  beforeEach(() => {
+    vi.stubEnv("JUDGE_PHISHING_FLOOR", "true");
+  });
+
+  it("keeps the lane of a genuine alert, a calendar change and a parcel notice", async () => {
+    for (const mail of [LOCKED, MOVED, PARCEL]) {
+      vi.stubEnv("JUDGE_PHISHING_FLOOR", "false");
+      flagged();
+      const off = await judgeEmail(mail, undefined, KNOWN);
+      vi.stubEnv("JUDGE_PHISHING_FLOOR", "true");
+      flagged();
+      const on = await judgeEmail(mail, undefined, KNOWN);
+      expect(["PUSH", "MEETING"], mail.subject).toContain(on.tier);
+      expect(on.tier).toBe(off.tier);
+      expect(on.reason).toBe(off.reason);
+    }
+  });
+
+  it("still never answers a flagged mail unattended", async () => {
+    flagged();
+    expect((await judgeEmail(LOCKED, undefined, KNOWN)).autoEligible).toBe(false);
+    expect(createCompletionMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("lowers it when either proof is missing", async () => {
+    const cases = [
+      [{ ...LOCKED, senderAuthenticated: false }, KNOWN],
+      [{ ...LOCKED, senderAuthenticated: null }, KNOWN],
+      [LOCKED, EMPTY_JUDGE_CONTEXT],
+      [LOCKED, { ...EMPTY_JUDGE_CONTEXT, knownSender: false }],
+    ] as const;
+    for (const [mail, context] of cases) {
+      flagged();
+      expect((await judgeEmail(mail, undefined, context)).tier).toBe("QUEUE");
+    }
+  });
+
+  it("lowers a look-alike domain that passes its own DMARC", async () => {
+    flagged();
+    const j = await judgeEmail({
+      ...LOCKED,
+      from: "Apple <appleid@id-apple-verify.example>",
+    });
+    expect(j.tier).toBe("QUEUE");
+    expect(j.reason).toBe(PHISHING_FLOOR_REASON);
+  });
+});
+
+describe("who the floor reaches", () => {
+  it("cohort reaches only the listed users, never a call with no user", () => {
+    vi.stubEnv("JUDGE_PHISHING_FLOOR", "cohort");
+    vi.stubEnv("ROLLOUT_COHORT_USER_IDS", "u1");
+    expect(isJudgePhishingFloorEnabled("u1")).toBe(true);
+    expect(isJudgePhishingFloorEnabled("u2")).toBe(false);
+    expect(isJudgePhishingFloorEnabled()).toBe(false);
+    expect(isPlaygroundPhishingFloorEnabled()).toBe(false);
+  });
+
+  it("the playground flag is off by default and lowers playground mail only", async () => {
+    expect(isPlaygroundPhishingFloorEnabled()).toBe(false);
+    expect(collectFeatureFlags({}).dynamic.JUDGE_PHISHING_FLOOR_PLAYGROUND).toBe(false);
+    vi.stubEnv("JUDGE_PHISHING_FLOOR_PLAYGROUND", "true");
+    expect(isJudgePhishingFloorEnabled("u1")).toBe(false);
+
+    createCompletionMock
+      .mockResolvedValueOnce(score({}))
+      .mockResolvedValueOnce(phishingAnswer(0.9));
+    const args = [undefined, undefined, undefined, undefined, undefined, undefined] as const;
+    expect((await judgeEmail(PHISH, ...args, { playground: true })).tier).toBe("QUEUE");
+
+    __resetJudgeCache();
+    createCompletionMock.mockReset();
+    createCompletionMock.mockResolvedValue(score({}));
+    expect((await judgeEmail(PHISH)).tier).toBe("PUSH");
+    expect(createCompletionMock).toHaveBeenCalledTimes(1);
   });
 });

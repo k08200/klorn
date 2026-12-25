@@ -143,6 +143,7 @@ export async function rejudgeFallbackItems(
           body: true,
           labels: true,
           receivedAt: true,
+          dmarcPass: true,
         },
       });
       if (!email) continue;
@@ -162,6 +163,7 @@ export async function rejudgeFallbackItems(
           body: email.body,
           labels: email.labels ?? [],
           receivedAt: email.receivedAt,
+          senderAuthenticated: email.dmarcPass ?? null,
         },
         userId,
         context,

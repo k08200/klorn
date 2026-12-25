@@ -35,7 +35,8 @@ const judgeEmail = vi.hoisted(() => vi.fn());
 const SERVER_JUDGE_MODEL = vi.hoisted(() => "anthropic/claude-haiku-5-5");
 const configState = vi.hoisted(() => ({ demoEnabled: false, demoBudgetCents: 50 }));
 
-vi.mock("../judge/poc-judge.js", () => ({ judgeEmail }));
+const isPlaygroundPhishingFloorEnabled = vi.hoisted(() => vi.fn(() => false));
+vi.mock("../judge/poc-judge.js", () => ({ judgeEmail, isPlaygroundPhishingFloorEnabled }));
 // Stub the constant alone: importing the real module would drag the provider
 // registry (and Prisma's .env autoload) into an offline unit test.
 vi.mock("../llm/openai.js", () => ({ JUDGE_MODEL: SERVER_JUDGE_MODEL }));
@@ -90,6 +91,7 @@ let previousIpSource: string | undefined;
 beforeEach(() => {
   judgeEmail.mockReset();
   judgeEmail.mockResolvedValue(LLM_VERDICT);
+  isPlaygroundPhishingFloorEnabled.mockReturnValue(false);
   configState.demoEnabled = true;
   configState.demoBudgetCents = 50;
   _resetPlaygroundDemoState();
@@ -373,6 +375,28 @@ describe("no-key demo — BYOK path is untouched", () => {
     const res = await inject(app, BYOK_PAYLOAD);
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual(LLM_VERDICT);
+    await app.close();
+  });
+});
+
+describe("no-key demo — the playground's phishing check", () => {
+  it("tells the judge this is the playground", async () => {
+    const app = await buildApp();
+    await inject(app, DEMO_PAYLOAD);
+    expect(judgeEmail.mock.calls[0][7]).toEqual({ playground: true });
+    await app.close();
+  });
+
+  it("charges the second call it can make to the daily budget", async () => {
+    // Room for one classification at 0.04 cents, not for two calls.
+    configState.demoBudgetCents = 0.05;
+    const app = await buildApp();
+    isPlaygroundPhishingFloorEnabled.mockReturnValue(true);
+    const refused = await inject(app, DEMO_PAYLOAD);
+    expect(refused.json().error).toBe("demo_budget_exhausted");
+    expect(judgeEmail).not.toHaveBeenCalled();
+    isPlaygroundPhishingFloorEnabled.mockReturnValue(false);
+    expect((await inject(app, DEMO_PAYLOAD)).statusCode).toBe(200);
     await app.close();
   });
 });

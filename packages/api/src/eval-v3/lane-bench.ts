@@ -345,6 +345,8 @@ export function toJudgeContext(item: LaneBenchItem): JudgeContext {
             engagement: null,
             readBehavior: null,
           },
+    // What known-sender.ts answers for a sender with this history.
+    knownSender: emailCount > 0,
     timeZone: PERSONAS[item.persona].timeZone,
     now: new Date(item.receivedAt),
   };

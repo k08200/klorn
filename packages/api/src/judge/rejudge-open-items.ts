@@ -65,6 +65,7 @@ interface JudgeableEmailRow {
   body?: string | null;
   labels: string[];
   receivedAt: Date;
+  dmarcPass?: boolean | null;
 }
 
 const EMPTY: RejudgeRunSummary = { changed: 0, kept: 0, missing: 0, transitions: new Map() };
@@ -104,6 +105,7 @@ async function fetchEmails(
       body: true,
       labels: true,
       receivedAt: true,
+      dmarcPass: true,
     },
   })) as JudgeableEmailRow[];
   return new Map(emails.map((e) => [e.id, e]));
@@ -142,6 +144,7 @@ async function rejudgeOne(
       body: email.body,
       labels: email.labels,
       receivedAt: email.receivedAt,
+      senderAuthenticated: email.dmarcPass ?? null,
     },
     run.userId,
     ctx,

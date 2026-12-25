@@ -324,6 +324,7 @@ function healStaleAttentionItem(
           body: true,
           labels: true,
           receivedAt: true,
+          dmarcPass: true,
           linkedInboxAccountId: true,
           listUnsubscribeMailto: true,
           listUnsubscribeUrl: true,

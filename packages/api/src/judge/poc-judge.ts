@@ -143,6 +143,9 @@ export interface JudgeContext {
   /// The user's IANA zone (AutomationConfig.timezone) for the time anchor.
   /// Read only while JUDGE_TIME_ANCHOR is on; absent → DEFAULT_TIME_ZONE.
   timeZone?: string | null;
+  /// The user knows this exact sender address (known-sender.ts). Read only
+  /// while the phishing floor is on for this user; absent = not known.
+  knownSender?: boolean;
   /// "Now" for the time anchor. Absent → the wall clock; the eval pins it so
   /// a relative deadline in a fixed set always means the same hours.
   now?: Date | null;
@@ -463,11 +466,40 @@ const URGENCY_RUBRIC_TIME_ANCHORED = `- urgency: how many hours until the recipi
  * moved unrelated scores (PUSH recall −3.7 pt, SILENT recall −4.3 pt on the
  * lane benchmark). The scoring prompt is therefore untouched, flag on or off,
  * and only mail that would interrupt pays for the second call.
+ *
+ * A genuine alert from a service the user already knows is not lowered: the
+ * floor leaves the lane alone when this mail passed DMARC AND the user knows
+ * this exact address (provenKnownSender). "cohort" opens the floor to
+ * ROLLOUT_COHORT_USER_IDS only; a call with no user needs "true".
  */
 export const JUDGE_PHISHING_FLOOR_FLAG = "JUDGE_PHISHING_FLOOR";
 
-export function isJudgePhishingFloorEnabled(): boolean {
-  return dynamicFlag(process.env, JUDGE_PHISHING_FLOOR_FLAG);
+export function isJudgePhishingFloorEnabled(userId?: string | null): boolean {
+  const mode = flagMode(JUDGE_PHISHING_FLOOR_FLAG);
+  if (mode === "on") return true;
+  if (mode === "off" || !userId) return false;
+  return featureOpenTo(userId, [JUDGE_PHISHING_FLOOR_FLAG]);
+}
+
+/**
+ * The floor for the public playground alone (default OFF): it has no user, no
+ * sender history and no DMARC verdict, so there is no known sender to spare.
+ * Mailboxes never read this flag.
+ */
+export const JUDGE_PHISHING_FLOOR_PLAYGROUND_FLAG = "JUDGE_PHISHING_FLOOR_PLAYGROUND";
+
+export function isPlaygroundPhishingFloorEnabled(): boolean {
+  return (
+    isJudgePhishingFloorEnabled() || dynamicFlag(process.env, JUDGE_PHISHING_FLOOR_PLAYGROUND_FLAG)
+  );
+}
+
+/** This mail passed DMARC and the user knows this exact address: both, or no. */
+export function provenKnownSender(
+  email: Pick<ClassifiableEmail, "senderAuthenticated">,
+  context: Pick<JudgeContext, "knownSender">,
+): boolean {
+  return email.senderAuthenticated === true && context.knownSender === true;
 }
 
 /** At or above this phishing score the mail does not interrupt. */
@@ -529,7 +561,7 @@ async function phishingScore(
   modelOverride: string | undefined,
   backlog: boolean,
 ): Promise<number | null> {
-  const knownSender = Boolean(context.senderFacts?.interaction);
+  const knownSender = context.knownSender === true || Boolean(context.senderFacts?.interaction);
   try {
     const response = await createCompletion(
       {
@@ -1164,7 +1196,7 @@ export async function judgeEmail(
    * incoming mail classified. See the `reserved` comment in
    * extractFeaturesWithLlm.
    */
-  options: { backlog?: boolean } = {},
+  options: { backlog?: boolean; playground?: boolean } = {},
 ): Promise<PocJudgement> {
   // A Slack episode has no email address to pin, prior or rule on, and no
   // Gmail labels: it goes straight to the scored path (slack.md §8).
@@ -1206,7 +1238,9 @@ export async function judgeEmail(
     const afterFloors = slackOrFloored(email, scored);
     const phishing =
       !email.slack &&
-      isJudgePhishingFloorEnabled() &&
+      (options.playground
+        ? isPlaygroundPhishingFloorEnabled()
+        : isJudgePhishingFloorEnabled(userId)) &&
       (afterFloors.tier === "PUSH" || afterFloors.tier === "MEETING")
         ? await phishingScore(
             email,
@@ -1217,7 +1251,11 @@ export async function judgeEmail(
             options.backlog ?? false,
           )
         : null;
-    const floored = applyPhishingFloor(phishing ?? undefined, afterFloors);
+    // The check still runs for a known sender: its lane stays, but a flagged
+    // mail is never answered unattended (autoEligible below).
+    const floored = provenKnownSender(email, context)
+      ? afterFloors
+      : applyPhishingFloor(phishing ?? undefined, afterFloors);
     return {
       tier: floored.tier,
       reason: floored.reason,
