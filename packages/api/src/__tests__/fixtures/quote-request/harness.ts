@@ -3,8 +3,8 @@
  * stages a mail passes before Today lists it under "Customers to reply":
  * the database shortlist and the text reader).
  *
- * `dev.json`, `blind1.json` and `blind2.json` are the sets the wider search
- * terms were chosen on (the last two were written blind, scored once, then
+ * `dev.json`, `blind1.json` and `blind2.json` are the sets the search terms
+ * the model read first used (removed since) were chosen on (the last two were written blind, scored once, then
  * opened). `heldout.json` was written blind after that, scored once and never
  * opened: do not read it to change anything, or it stops measuring.
  * `mixed.json` is a made-up mailbox in realistic proportion (receipts,
@@ -15,9 +15,10 @@
  * requests, 20 vendor pitches, 20 delivered quotes and 20 supplier replies
  * quoting this business's own request per language (its `form` field).
  * `fresh.json` (English only: 120 requests, 220 other mails of six kinds) was
- * written blind after the search terms were last changed. That change, the bare
- * "what", was made knowing how the other sets scored, so for English this is
- * the one set nothing here has seen.
+ * written blind after those search terms were last changed.
+ * `everyday.json` (per language 120 requests, 55 of them without any price
+ * word, and 260 other mails of seven kinds) was written blind last, for the
+ * model read without search terms. The bar is judged on it alone.
  * `reported.json` holds the example sentences the problem was reported with.
  * `second/` holds the blind sets of another session's attempt at the same
  * problem (PR #2167 at 88ea14e), copied unread as a second opinion: nothing
@@ -44,6 +45,7 @@ export const REQUEST_CASE_SETS = [
   "second/inbox",
   "long",
   "fresh",
+  "everyday",
 ] as const;
 export type RequestCaseSet = (typeof REQUEST_CASE_SETS)[number];
 /** Sets nothing in this tree was written or tuned against. Not `mixed`: search terms were chosen on it. */
@@ -55,6 +57,7 @@ export const UNSEEN_CASE_SETS = [
   "second/inbox",
   "long",
   "fresh",
+  "everyday",
 ] as const satisfies readonly RequestCaseSet[];
 
 export interface RequestCase {

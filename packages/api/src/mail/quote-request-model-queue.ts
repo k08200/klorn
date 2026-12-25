@@ -4,8 +4,9 @@
  *
  * Today never waits for the model. It lists what classifyCustomerRequest reads
  * as before, plus the mails remembered here as requests; after answering it
- * hands over shortlisted mails nothing has read yet, and they are read in the
- * background, one at a time for the whole process.
+ * hands over the mails from people that nothing has read yet
+ * (quote-request-unread.ts), and they are read in the background, one at a
+ * time for the whole process.
  *
  * Mail sorting comes first. A read starts only when the background pacer is
  * idle (no call running or waiting) and never queues in it, stops for the day
@@ -34,6 +35,7 @@ import { workStartedAt } from "../work-context.js";
 import { type CustomerRequest, classifyCustomerRequest } from "./customer-reply-deadline.js";
 import {
   type Complete,
+  cutText,
   MODEL_READ_MAX_CHARS,
   type ModelReadMail,
   modelReadModel,
@@ -53,6 +55,8 @@ export const SHARED_ALLOWANCE = 0.5;
 export const BUSY_RETRY_MS = 5_000;
 /** After a failed call, how long this user's reads rest. */
 export const FAILURE_PAUSE_MS = 10 * 60_000;
+/** Stops that say nothing about the mail: a spent allowance, not a failed call. */
+const NOT_THE_MAIL = new Set(["UserRateLimitedError", "DailyCostCapExceededError"]);
 /** Least time between two searches for unread mail for one user. */
 export const SEARCH_EVERY_MS = 60_000;
 /** Answers kept in memory and loaded per user, newest first. */
@@ -71,8 +75,10 @@ interface UserReads {
   answers: Map<string, Answer>;
   /** With when the work that handed the mail over began, for the wipe check. */
   waiting: Map<string, { mail: ModelReadMail; since: Date }>;
-  /** Shortlisted mails that are not to be asked about; looked at again the next day. */
+  /** Mails that are not to be asked about; looked at again the next day. */
   passedOver: Set<string>;
+  /** Mails whose call failed once today; a second failure passes them over. */
+  failedOnce: Set<string>;
   /** The user's data was wiped or the account deleted: keep nothing more. */
   gone: boolean;
   day: string;
@@ -118,6 +124,7 @@ async function load(userId: string): Promise<UserReads> {
     answers: new Map(),
     waiting: new Map(),
     passedOver: new Set(),
+    failedOnce: new Set(),
     gone: false,
     day,
     startedToday: rows.filter(({ createdAt }) => utcDay(+createdAt) === day).length,
@@ -201,7 +208,7 @@ function modelReadReason(mail: ModelReadMail, userId: string): string | null {
   if (!answer?.request) return null;
   const own = ownWords(mail);
   const quoted = answer.at < 0 ? "" : own.slice(answer.at, answer.at + answer.length);
-  return quoted || mail.subject.trim() || own.slice(0, 240);
+  return quoted || mail.subject.trim() || cutText(own, 240);
 }
 
 /**
@@ -230,6 +237,7 @@ function roomToday(userId: string, mine: UserReads): number {
     mine.day = today;
     mine.startedToday = 0;
     mine.passedOver.clear();
+    mine.failedOnce.clear();
   }
   const usage = getUserUsage(userId);
   if (usage.backgroundDailyUsed >= usage.backgroundDailyCap * SHARED_ALLOWANCE) return 0;
@@ -267,7 +275,7 @@ export function passOverForModel(userId: string, emailIds: Iterable<string>): vo
 }
 
 /**
- * A mail the wider shortlist named and classifyCustomerRequest reads: listed
+ * A mail classifyCustomerRequest reads but the page query does not name: listed
  * like the model's finds, at no call. Kept in memory only; the next search
  * finds it again.
  */
@@ -284,7 +292,7 @@ export function queueModelReads(userId: string, mails: readonly ModelReadMail[])
   for (const { id, from, subject, body, snippet } of mails) {
     if (mine.waiting.size >= MAX_READS_PER_DAY) break;
     if (mine.answers.has(id)) continue;
-    const text = body?.slice(0, MODEL_READ_MAX_CHARS) ?? null;
+    const text = body === null ? null : cutText(body, MODEL_READ_MAX_CHARS);
     mine.waiting.set(id, { mail: { id, from, subject, body: text, snippet }, since });
   }
   startNext();
@@ -333,6 +341,7 @@ async function read(
   { mail, since }: { mail: ModelReadMail; since: Date },
 ): Promise<void> {
   let sentence: string | null | undefined;
+  let called = false;
   try {
     if (!(await accountAllowsWork(userId, since))) {
       // Wiped or deleted by another instance.
@@ -346,6 +355,7 @@ async function read(
     // Forgotten while those two were read.
     if (mine.gone) return;
     mine.startedToday += 1;
+    called = true;
     sentence = await modelReadQuoteRequest(mail, {
       userId,
       credentials,
@@ -361,7 +371,13 @@ async function read(
       return;
     }
     // Budget stops, rate limits and provider failures alike: rest, list
-    // nothing, and let a later Today load find the mail again.
+    // nothing, and let a later Today load find the mail again. It is the first
+    // one found then, so a mail whose own call fails twice is passed over for
+    // the day, or it would hold up every mail behind it.
+    if (called && !(err instanceof Error && NOT_THE_MAIL.has(err.name))) {
+      if (mine.failedOnce.has(mail.id)) mine.passedOver.add(mail.id);
+      else mine.failedOnce.add(mail.id);
+    }
     mine.pausedUntil = Date.now() + FAILURE_PAUSE_MS;
     mine.waiting.clear();
     return;
