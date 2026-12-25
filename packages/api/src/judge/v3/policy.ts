@@ -37,16 +37,7 @@ import type { AskKind, FactsV1, MailKind, RelationshipSnapshot } from "./policy-
 import { type PolicyReason, type ReasonParamValue, reason } from "./reasons.js";
 
 /** Every policy version replay can run. Stored decisions name the one that decided. */
-export const POLICY_VERSIONS = [
-  "v3.0",
-  "v3.1",
-  "v3.2",
-  "v3.3",
-  "v3.4",
-  "v3.5",
-  "v3.6",
-  "v3.7",
-] as const;
+export const POLICY_VERSIONS = ["v3.0", "v3.1", "v3.2", "v3.3", "v3.4", "v3.5", "v3.6"] as const;
 export type PolicyVersion = (typeof POLICY_VERSIONS)[number];
 /** The version the live judge runs. v3.2 is opt-in (JUDGE_V3_POLICY_VERSION). */
 export const POLICY_VERSION: PolicyVersion = "v3.1";
@@ -217,8 +208,6 @@ const RULES: Readonly<Record<PolicyVersion, PolicyRules>> = {
   "v3.5": { ...V33_RULES, scamNeverHidden: true },
   // v3.6 — v3.5 plus the alert question (alert-refine.ts).
   "v3.6": { ...V33_RULES, scamNeverHidden: true, readsAlerts: true },
-  // v3.7 — v3.6's rules; "by 5pm today" is due at 17:00, not 23:59 (due-clock.ts).
-  "v3.7": { ...V33_RULES, scamNeverHidden: true, readsAlerts: true },
 };
 
 const isFrom = (first: PolicyVersion, version: PolicyVersion): boolean =>
@@ -237,11 +226,6 @@ export function asksKind(version: PolicyVersion): boolean {
 /** Versions whose extraction also asks the alert question (alert-refine.ts). */
 export function asksAlert(version: PolicyVersion): boolean {
   return isFrom("v3.6", version);
-}
-
-/** Versions that take a deadline's hour from the clock time it quotes (due-clock.ts). */
-export function readsStatedClock(version: PolicyVersion): boolean {
-  return isFrom("v3.7", version);
 }
 
 /** Versions that read a DMARC result of "none" as no verdict, not as a failure (shadow.ts). */

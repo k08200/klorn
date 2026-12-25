@@ -142,6 +142,18 @@ function formatDue(due: unknown, locale: string, timeZone: string): string | nul
   }
 }
 
+/** A bare "2026-12-25": the day is known and no hour is claimed. */
+function formatDay(day: unknown, locale: string): string | null {
+  if (typeof day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+  const at = new Date(`${day}T00:00:00Z`);
+  if (Number.isNaN(at.getTime())) return null;
+  try {
+    return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(at);
+  } catch {
+    return null;
+  }
+}
+
 function sentenceOf(r: FactsReason, locale: string, timeZone: string) {
   const base = `playground.reason.${r.code}`;
   if (r.code === "risk" && RISK_SENTENCES.has(String(r.params.risk))) {
@@ -151,7 +163,7 @@ function sentenceOf(r: FactsReason, locale: string, timeZone: string) {
     return { key: `${base}.${r.params.kind}` };
   }
   if (r.code === "ask" || r.code === "ask_due_soon") {
-    const due = formatDue(r.params.due, locale, timeZone);
+    const due = formatDue(r.params.due, locale, timeZone) ?? formatDay(r.params.dueDay, locale);
     if (due) return { key: `${base}.due`, vars: { due } };
   }
   return { key: base };

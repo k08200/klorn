@@ -20,7 +20,7 @@ import { type CompletionOptions, createCompletion, JUDGE_MODEL } from "../../llm
 import { parseAddress, splitAddressList } from "../../mail/email-address.js";
 import type { ProviderCredentials } from "../../providers/index.js";
 import { alertStateFrom, buildAlertPrompt, opensAlertQuestion } from "./alert-refine.js";
-import { readStatedClocks } from "./due-clock.js";
+import { type MailClock, mailClock, withStatedClocks } from "./due-clock.js";
 import {
   applyDeadline,
   asksSomeoneElse,
@@ -51,7 +51,7 @@ import {
   type KindQuestion,
   openKindQuestion,
 } from "./kind-refine.js";
-import { asksAlert, asksDeadline, asksKind, readsStatedClock, readsWider } from "./policy.js";
+import { asksAlert, asksDeadline, asksKind, readsWider } from "./policy.js";
 import {
   deterministicPreFacts,
   MAX_RECIPIENT_HEADER_CHARS,
@@ -318,7 +318,9 @@ function parseAnswer(raw: string, failures: string[]): ReturnType<typeof parseFa
     failures.push(parsed.issues.join("; ").slice(0, MAX_FAILURE_NOTE_CHARS));
     return null;
   }
-  return parsed;
+  // `dueQuote` is written by code alone (applyDeadline), never taken from an answer.
+  const asks = parsed.facts.asks.map(({ dueQuote: _, ...ask }) => ask);
+  return { ...parsed, facts: { ...parsed.facts, asks } };
 }
 
 function addUsage(a: FactsUsage | null, b: FactsUsage | null): FactsUsage | null {
@@ -424,10 +426,8 @@ export async function extractFacts(
     readsWider(version) ? evidenceStatesTimeWider : undefined,
   );
   const dated = enforceDateWindow(verified.facts, input.receivedAt);
-  const timed = readsStatedClock(version)
-    ? readStatedClocks(dated.facts, input.receivedAt)
-    : dated.facts;
-  const merged = mergeWithPreFacts(timed, pre);
+  const clock = clockOf(input);
+  const merged = mergeWithPreFacts(withStatedClocks(dated.facts, clock, mailText(input)), pre);
   const issues = [...parsed.issues, ...dated.issues];
   const refine = options.refineDue ?? asksDeadline(version);
   if (!refine) return finish(merged, answer, pre, issues, verified.check);
@@ -533,6 +533,26 @@ function copiedUser(input: FactsMailInput): string {
   return entry?.trim() ?? mine[0] ?? "";
 }
 
+/** The receipt in the offset the mail's times are read in: its Date header's, else the user's. */
+function receivedLocalOf(input: FactsMailInput): string {
+  return (
+    canonicalMailDate(input.dateHeader, input.receivedAt) ??
+    receiptAsLocal(input.receivedAt, validTimeZone(input.userTimeZone)) ??
+    (Number.isNaN(input.receivedAt.getTime()) ? "" : input.receivedAt.toISOString())
+  );
+}
+
+/**
+ * The offset to read the mail's clock times in, or null. Many mail systems stamp
+ * their Date header in UTC, which says nothing about the hour a person means.
+ */
+function clockOf(input: FactsMailInput): MailClock | null {
+  const clock = mailClock(input.receivedAt, receivedLocalOf(input));
+  if (clock?.offset !== "+00:00") return clock;
+  const local = receiptAsLocal(input.receivedAt, validTimeZone(input.userTimeZone));
+  return local === null || /(?:Z|\+00:00)$/.test(local) ? clock : null;
+}
+
 async function askDeadline(
   facts: FactsV1,
   input: FactsMailInput,
@@ -540,11 +560,7 @@ async function askDeadline(
   options: ExtractFactsOptions,
 ): Promise<Refined> {
   const mail = mailText(input);
-  const tz = validTimeZone(input.userTimeZone);
-  const receivedLocal =
-    canonicalMailDate(input.dateHeader, input.receivedAt) ??
-    receiptAsLocal(input.receivedAt, tz) ??
-    input.receivedAt.toISOString();
+  const receivedLocal = receivedLocalOf(input);
   const recipient = facts.addressedTo === "me_cc" ? copiedUser(input) : null;
   const copied = recipient === null ? {} : { copied: { to: input.to ?? "", recipient } };
   const answer = await completeWith(
@@ -575,7 +591,9 @@ async function askDeadline(
     question === "deadline"
       ? deadlineFromAnswer(parsed, haystack, wider ? { receivedLocal } : undefined)
       : null;
-  return deadline ? { ...paid, facts: applyDeadline(facts, input.receivedAt, deadline) } : paid;
+  if (!deadline) return paid;
+  const dated = applyDeadline(facts, input.receivedAt, deadline);
+  return { ...paid, facts: withStatedClocks(dated, clockOf(input), mail) };
 }
 
 function parseShortAnswer(raw: string): Record<string, unknown> | null {
