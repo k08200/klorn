@@ -40,7 +40,7 @@ export interface MailMockState {
   dismissed: string[];
   starred: string[];
   /** Mail archived or trashed in the mailbox itself. */
-  moved: Array<[string, "archive" | "trash"]>;
+  moved: Array<[string, "archive" | "trash" | "spam"]>;
   snoozed: Array<[string, string]>;
   pins: Array<{ emailId: string; tier: string }>;
   /** `from` = the linked inbox a new mail left from (absent = primary). */

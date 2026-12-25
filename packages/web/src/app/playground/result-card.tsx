@@ -15,7 +15,12 @@ import {
   type FeatureKey,
 } from "./decided";
 import { shortModelName } from "./models";
-import { type FeedbackState, type SortedResult, sendFeedback } from "./use-classify";
+import {
+  type FeedbackState,
+  type FeedbackSubject,
+  type SortedResult,
+  sendFeedback,
+} from "./use-classify";
 
 const clamp01 = (n: number) => (Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0);
 
@@ -101,7 +106,7 @@ function WhyBlock({
   );
 }
 
-function WrongLane({ result, lane }: { result: SortedResult; lane: LiveTier }) {
+export function WrongLane({ result, lane }: { result: FeedbackSubject; lane: LiveTier }) {
   const { t } = useT();
   const laneName = useLaneName();
   const [state, setState] = useState<FeedbackState>({ status: "idle" });
@@ -179,19 +184,26 @@ export const ResultCard = forwardRef<HTMLHeadingElement, ResultCardProps>(functi
         {result.reason && <p className="mt-2 text-role-body text-ink-soft">{result.reason}</p>}
       </div>
       <WhyBlock result={result} lane={lane} explanation={explanation} />
-      <div className="flex flex-col gap-1 rounded-card bg-surface-raised px-4 py-3.5">
-        <span className="text-role-caption font-semibold uppercase tracking-wide text-ink-mid">
-          {t("playground.inKlorn.heading")}
-        </span>
-        <span className="text-role-body text-ink">{t(`playground.inKlorn.${lane}`)}</span>
-      </div>
+      <InKlorn what={lane} />
       <WrongLane key={`${result.tier}-${result.seconds}`} result={result} lane={lane} />
       <CtaRow />
     </div>
   );
 });
 
-function CtaRow() {
+export function InKlorn({ what }: { what: LiveTier | "scam" }) {
+  const { t } = useT();
+  return (
+    <div className="flex flex-col gap-1 rounded-card bg-surface-raised px-4 py-3.5">
+      <span className="text-role-caption font-semibold uppercase tracking-wide text-ink-mid">
+        {t("playground.inKlorn.heading")}
+      </span>
+      <span className="text-role-body text-ink">{t(`playground.inKlorn.${what}`)}</span>
+    </div>
+  );
+}
+
+export function CtaRow() {
   const { t } = useT();
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">

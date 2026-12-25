@@ -33,6 +33,13 @@ export const CHAT_HISTORY = import.meta.env.VITE_CHAT_HISTORY === "1";
 export const MAILBOX_ACTIONS = import.meta.env.VITE_MAILBOX_ACTIONS === "1";
 
 /**
+ * Report spam and Block sender in the same menus, and Settings → Blocked
+ * senders. Off until tried on a real mailbox; each also needs its server flag
+ * (MAIL_SPAM_ACTIONS_ENABLED, SENDER_BLOCK_ENABLED).
+ */
+export const SPAM_BLOCK = import.meta.env.VITE_SPAM_BLOCK === "1";
+
+/**
  * Today's "Customers to reply to" block with "Mark as done"
  * (screens/today/CustomerReplies.tsx). Off until someone has tried it on a
  * real phone: without it Today is as before and the list is never requested.
