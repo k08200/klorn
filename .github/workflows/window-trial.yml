@@ -1,0 +1,21 @@
+# Trial branch only, never merged: tests for the attended server update.
+name: Window trial
+on:
+  push:
+    branches: [trial/oracle-window]
+permissions:
+  contents: read
+jobs:
+  trial:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [logs, age, migrate]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: sudo git config --global --add safe.directory "$PWD" && sudo bash trial/${{ matrix.part }}.sh
