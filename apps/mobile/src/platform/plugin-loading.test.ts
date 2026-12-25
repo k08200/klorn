@@ -63,6 +63,18 @@ describe("native plugins are reached, not waited on forever", () => {
     await vi.waitFor(() => expect(send).toHaveBeenCalledWith("device-token", "android"));
   }, 2000);
 
+  it("push: a sign-out does not keep the next sign-in from registering", async () => {
+    const { enablePush, forgetPushToken } = await import("./push");
+    const send = vi.fn(async () => {});
+    await enablePush(send, { prompt: false });
+    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+    // As after a password change: the server is not told, the session is over.
+    await forgetPushToken(async () => {});
+    await enablePush(send, { prompt: false });
+    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2));
+    expect(send).toHaveBeenLastCalledWith("device-token", "android");
+  }, 2000);
+
   it("push: never registers in a build without Firebase, which would close the app", async () => {
     pushAvailable.available = false;
     const { enablePush, pushPermission } = await import("./push");

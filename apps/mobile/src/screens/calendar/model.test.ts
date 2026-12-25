@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "../../api/client";
 import { mockWeekEvents } from "../../api/mock/fixtures-hub";
+import type { CalendarEventWire } from "../../api/wire";
 import {
   addDays,
   agendaTime,
   allDayLabel,
   allDayRange,
   busyDays,
+  busyDaysOfYear,
   conflictsOf,
   dayKeyOf,
   defaultFormFor,
@@ -27,6 +29,7 @@ import {
   weekOf,
   weekRange,
   weekStartsOn,
+  yearMonths,
   zonedInstant,
 } from "./model";
 
@@ -308,5 +311,35 @@ describe("reminder line", () => {
     expect(reminderLabel(2340, true, t)).toBe(
       'calendar.draft.remind.daysBeforeAt:{"n":2,"time":"09:00"}',
     );
+  });
+});
+
+describe("the year", () => {
+  const event = (startTime: string, endTime: string, allDay = false) =>
+    ({ id: startTime, title: "x", startTime, endTime, allDay }) as CalendarEventWire;
+
+  it("has twelve months", () => {
+    const months = yearMonths("2028-02-29");
+    expect(months).toHaveLength(12);
+    expect([months[0], months[11]]).toEqual(["2028-01-01", "2028-12-01"]);
+  });
+
+  it("marks the same days as the week strip, clipped to the year", () => {
+    const events = [
+      event("2026-12-31T16:00:00.000Z", "2026-12-31T17:00:00.000Z"), // Jan 1 in Seoul
+      event("2026-06-01T00:00:00.000Z", "2026-06-03T00:00:00.000Z", true),
+      event("2026-12-30T00:00:00.000Z", "2027-01-03T00:00:00.000Z", true),
+      event("not a date", "2026-06-05T00:00:00.000Z"),
+    ];
+    expect([...busyDaysOfYear(events, "2026", "Asia/Seoul")].sort()).toEqual([
+      "2026-06-01",
+      "2026-06-02",
+      "2026-12-30",
+      "2026-12-31",
+    ]);
+    expect([...busyDaysOfYear(events, "2027", "Asia/Seoul")].sort()).toEqual([
+      "2027-01-01",
+      "2027-01-02",
+    ]);
   });
 });

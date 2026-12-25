@@ -1,0 +1,335 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+/**
+ * When the model read runs and what is remembered of it: after mail sorting,
+ * within its own cap and half of the shared one, once per mail across restarts.
+ */
+
+interface Stored {
+  userId: string;
+  event: string;
+  meta: Record<string, unknown>;
+  createdAt: Date;
+}
+const mocks = vi.hoisted(() => ({
+  stored: [] as Stored[],
+  findEvents: vi.fn(),
+  load: vi.fn(() => ({ active: 0, waiting: 0, maxConcurrent: 2 })),
+  usage: vi.fn(),
+  allowsWork: vi.fn(async (..._args: unknown[]) => true),
+  allowsWrite: vi.fn(async () => true),
+}));
+
+vi.mock("../privacy/account-write-check.js", () => ({
+  accountAllowsWork: mocks.allowsWork,
+  writeUnlessWiped: async (
+    _userId: string,
+    _since: Date,
+    write: (tx: unknown) => Promise<unknown>,
+  ) => {
+    if (!(await mocks.allowsWrite())) return false;
+    const { prisma } = await import("../db.js");
+    await write(prisma);
+    return true;
+  },
+}));
+vi.mock("../db.js", () => ({
+  prisma: {
+    analyticsEvent: {
+      findMany: mocks.findEvents,
+      create: async ({ data }: { data: Omit<Stored, "createdAt"> }) => {
+        mocks.stored.push({ ...data, createdAt: new Date() });
+      },
+      deleteMany: vi.fn(async () => ({ count: 0 })),
+    },
+  },
+}));
+vi.mock("../llm/llm-credentials.js", () => ({ getUserLlmCredentials: vi.fn(async () => ({})) }));
+vi.mock("../llm/background-pacer.js", () => ({ backgroundLlmPacer: { load: mocks.load } }));
+vi.mock("../billing/quota-limiter.js", () => ({ getUserUsage: mocks.usage }));
+
+import {
+  BUSY_RETRY_MS,
+  forgetModelReads,
+  loadModelReads,
+  MAX_READS_PER_DAY,
+  MODEL_READ_EVENT,
+  modelReadRequestIds,
+  modelReadsWanted,
+  queueModelReads,
+  readCustomerRequestFor,
+  resetQuoteRequestModelReads,
+} from "../mail/quote-request-model-queue.js";
+import { QUOTE_REQUEST_MODEL_READ_FLAG as FLAG } from "../mail/quote-request-model-read.js";
+
+const USER = "user";
+const ASK = "What would sensible look like from your end?";
+const mail = (id: string) => ({
+  id,
+  from: "Pat <pat@example.com>",
+  subject: "Fence replacement",
+  body: `The side fence blew over.\n\n${ASK} Thanks, Pat`,
+  snippet: null,
+});
+const yes = `{"request": true, "sentence": "${ASK}"}`;
+const no = '{"request": false, "sentence": ""}';
+const model = (content: string) =>
+  vi.fn(async (..._args: unknown[]) => ({ choices: [{ message: { content } }] }));
+const start = async (complete: unknown, user = USER) => {
+  resetQuoteRequestModelReads(complete as never);
+  await loadModelReads(user);
+};
+const readMail = (id: string, user: string | undefined = USER) =>
+  readCustomerRequestFor(mail(id), new Date("2026-12-07T17:00:00Z"), "UTC", true, user);
+const used = (backgroundDailyUsed: number, rpmUsed = 0) => ({
+  backgroundDailyUsed,
+  backgroundDailyCap: 200,
+  rpmUsed,
+  rpmCap: 20,
+});
+const many = (n: number) => Array.from({ length: n }, (_, i) => mail(`m${i}`));
+
+beforeEach(() => {
+  vi.stubEnv(FLAG, "true");
+  mocks.stored.length = 0;
+  mocks.load.mockReturnValue({ active: 0, waiting: 0, maxConcurrent: 2 });
+  mocks.usage.mockReturnValue(used(0));
+  mocks.allowsWork.mockReset().mockResolvedValue(true);
+  mocks.allowsWrite.mockReset().mockResolvedValue(true);
+  mocks.findEvents
+    .mockReset()
+    .mockImplementation(async ({ where }) =>
+      mocks.stored
+        .filter((row) => row.userId === where.userId && row.event === where.event)
+        .toReversed(),
+    );
+});
+afterEach(() => {
+  resetQuoteRequestModelReads();
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+});
+
+describe("the quote-request model read", () => {
+  it("lists a mail once the model said yes, with the mail's own sentence", async () => {
+    const complete = model(yes);
+    await start(complete);
+    queueModelReads(USER, [mail("m1")]);
+    expect(readMail("m1")).toBeNull();
+    await vi.waitFor(() => expect(modelReadRequestIds(USER)).toEqual(["m1"]));
+    expect(readMail("m1")).toEqual({ kind: "undated", reason: ASK, byModel: true });
+    // Takes a free slot or none, never a place in line with mail sorting.
+    expect(complete.mock.calls[0]?.[1]).toMatchObject({
+      priority: "background",
+      noWait: true,
+      userId: USER,
+    });
+  });
+
+  it("remembers answers across a restart, and stores no mail text", async () => {
+    await start(model(yes));
+    queueModelReads(USER, [mail("m1")]);
+    await vi.waitFor(() => expect(mocks.stored).toHaveLength(1));
+    expect(mocks.stored[0]).toMatchObject({ userId: USER, event: MODEL_READ_EVENT });
+    expect(Object.keys(mocks.stored[0]?.meta ?? {}).sort()).toEqual(
+      ["at", "emailId", "length", "request", "v"].sort(),
+    );
+    expect(JSON.stringify(mocks.stored)).not.toMatch(/fence|sensible|pat@/i);
+
+    const after = model(no);
+    await start(after);
+    expect(readMail("m1")).toEqual({ kind: "undated", reason: ASK, byModel: true });
+    queueModelReads(USER, [mail("m1")]);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(after).not.toHaveBeenCalled();
+  });
+
+  it("asks again after the model or the prompt changed", async () => {
+    await start(model(yes));
+    queueModelReads(USER, [mail("m1")]);
+    await vi.waitFor(() => expect(mocks.stored).toHaveLength(1));
+    vi.stubEnv("QUOTE_REQUEST_MODEL_READ_MODEL", "another-model");
+    await start(model(no));
+    expect(readMail("m1")).toBeNull();
+  });
+
+  it("waits while mail sorting uses or waits for the pacer", async () => {
+    vi.useFakeTimers();
+    const complete = model(no);
+    await start(complete);
+    mocks.load.mockReturnValue({ active: 1, waiting: 0, maxConcurrent: 2 });
+    queueModelReads(USER, [mail("m1")]);
+    await vi.advanceTimersByTimeAsync(BUSY_RETRY_MS * 3);
+    mocks.load.mockReturnValue({ active: 0, waiting: 1, maxConcurrent: 2 });
+    await vi.advanceTimersByTimeAsync(BUSY_RETRY_MS * 3);
+    expect(complete).not.toHaveBeenCalled();
+    mocks.load.mockReturnValue({ active: 0, waiting: 0, maxConcurrent: 2 });
+    await vi.advanceTimersByTimeAsync(BUSY_RETRY_MS);
+    expect(complete).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a mail's place when the slot is taken first, without spending the day's room", async () => {
+    vi.useFakeTimers();
+    let busy = true;
+    const complete = vi.fn(async () => {
+      if (busy) throw Object.assign(new Error("busy"), { name: "PacerBusyError" });
+      return { choices: [{ message: { content: yes } }] };
+    });
+    await start(complete);
+    queueModelReads(USER, [mail("m1")]);
+    await vi.advanceTimersByTimeAsync(BUSY_RETRY_MS * 2);
+    expect(readMail("m1")).toBeNull();
+    busy = false;
+    await vi.advanceTimersByTimeAsync(BUSY_RETRY_MS);
+    expect(readMail("m1")).toMatchObject({ byModel: true });
+    vi.setSystemTime(Date.now() + 120_000);
+    expect(modelReadsWanted(USER)).toBe(MAX_READS_PER_DAY - 1);
+  });
+
+  it("runs one read at a time", async () => {
+    let now = 0;
+    let most = 0;
+    const complete = vi.fn(async () => {
+      most = Math.max(most, ++now);
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      now -= 1;
+      return { choices: [{ message: { content: no } }] };
+    });
+    await start(complete);
+    await loadModelReads("second");
+    queueModelReads(USER, many(5));
+    queueModelReads("second", many(5));
+    await vi.waitFor(() => expect(complete).toHaveBeenCalledTimes(10));
+    expect(most).toBe(1);
+  });
+
+  it("stops at half of the user's shared background calls", async () => {
+    let calls = 95;
+    const complete = vi.fn(async () => {
+      calls += 1;
+      return { choices: [{ message: { content: no } }] };
+    });
+    mocks.usage.mockImplementation(() => used(calls));
+    await start(complete);
+    expect(modelReadsWanted(USER)).toBeGreaterThan(0);
+    queueModelReads(USER, many(20));
+    await vi.waitFor(() => expect(complete).toHaveBeenCalledTimes(5));
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(complete).toHaveBeenCalledTimes(5);
+  });
+
+  it("leaves half of the user's per-minute window alone", async () => {
+    const complete = model(no);
+    mocks.usage.mockReturnValue(used(0, 10));
+    await start(complete);
+    queueModelReads(USER, [mail("m1")]);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(complete).not.toHaveBeenCalled();
+  });
+
+  it("has a daily cap that a restart does not reset", async () => {
+    const complete = model(no);
+    await start(complete);
+    queueModelReads(USER, many(MAX_READS_PER_DAY + 20));
+    await vi.waitFor(() => expect(mocks.stored).toHaveLength(MAX_READS_PER_DAY));
+    expect(complete).toHaveBeenCalledTimes(MAX_READS_PER_DAY);
+    expect(MAX_READS_PER_DAY).toBeLessThanOrEqual(60);
+
+    const after = model(no);
+    await start(after);
+    expect(modelReadsWanted(USER)).toBe(0);
+    queueModelReads(USER, [mail("one-more")]);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(after).not.toHaveBeenCalled();
+  });
+
+  it("lists nothing on a failed call and rests", async () => {
+    const complete = vi.fn(async () => {
+      throw new Error("provider down");
+    });
+    await start(complete);
+    queueModelReads(USER, many(3));
+    await vi.waitFor(() => expect(complete).toHaveBeenCalledTimes(1));
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(complete).toHaveBeenCalledTimes(1);
+    expect(readMail("m0")).toBeNull();
+    expect(modelReadsWanted(USER)).toBe(0);
+    expect(mocks.stored).toHaveLength(0);
+  });
+
+  it("does nothing for a user outside the cohort, not even a query", async () => {
+    vi.stubEnv(FLAG, "cohort");
+    vi.stubEnv("ROLLOUT_COHORT_USER_IDS", USER);
+    const complete = model(yes);
+    await start(complete, "other");
+    queueModelReads("other", [mail("m1")]);
+    expect(modelReadsWanted("other")).toBe(0);
+    expect(mocks.findEvents).not.toHaveBeenCalled();
+    expect(complete).not.toHaveBeenCalled();
+    expect(readMail("m1", "other")).toBeNull();
+  });
+
+  it("stops using answers the moment the flag closes", async () => {
+    await start(model(yes));
+    queueModelReads(USER, [mail("m1")]);
+    await vi.waitFor(() => expect(readMail("m1")).not.toBeNull());
+    vi.stubEnv(FLAG, "");
+    expect(readMail("m1")).toBeNull();
+    expect(modelReadRequestIds(USER)).toEqual([]);
+  });
+
+  it("reads nothing more once the user's data is wiped, and keeps nothing of a read under way", async () => {
+    let answer: (content: string) => void = () => undefined;
+    const complete = vi.fn(
+      () =>
+        new Promise((resolve) => {
+          answer = (content) => resolve({ choices: [{ message: { content } }] });
+        }),
+    );
+    await start(complete);
+    queueModelReads(USER, many(5));
+    await vi.waitFor(() => expect(complete).toHaveBeenCalledTimes(1));
+    forgetModelReads(USER);
+    answer(yes);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(complete).toHaveBeenCalledTimes(1);
+    expect(mocks.stored).toHaveLength(0);
+    await loadModelReads(USER);
+    expect(modelReadRequestIds(USER)).toEqual([]);
+  });
+
+  it("asks the database before each read, for a wipe another instance served", async () => {
+    const complete = model(yes);
+    await start(complete);
+    mocks.allowsWork.mockResolvedValueOnce(true).mockResolvedValue(false);
+    queueModelReads(USER, many(5));
+    await vi.waitFor(() => expect(mocks.allowsWork).toHaveBeenCalledTimes(2));
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(complete).toHaveBeenCalledTimes(1);
+    expect(mocks.allowsWork).toHaveBeenCalledTimes(2);
+    expect(modelReadRequestIds(USER)).toEqual([]);
+  });
+
+  it("forgets the user when the write finds a wipe", async () => {
+    mocks.allowsWrite.mockResolvedValue(false);
+    const complete = model(yes);
+    await start(complete);
+    queueModelReads(USER, many(5));
+    await vi.waitFor(() => expect(complete).toHaveBeenCalledTimes(1));
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(complete).toHaveBeenCalledTimes(1);
+    expect(mocks.stored).toHaveLength(0);
+    expect(modelReadRequestIds(USER)).toEqual([]);
+  });
+
+  it("starts no read while the remembered answers cannot be loaded", async () => {
+    mocks.findEvents.mockRejectedValueOnce(new Error("db down"));
+    const complete = model(yes);
+    await start(complete);
+    queueModelReads(USER, [mail("m1")]);
+    expect(modelReadsWanted(USER)).toBe(0);
+    expect(complete).not.toHaveBeenCalled();
+    await loadModelReads(USER);
+    expect(modelReadsWanted(USER)).toBe(MAX_READS_PER_DAY);
+  });
+});

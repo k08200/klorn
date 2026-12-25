@@ -290,6 +290,9 @@ tab → background the app.
 - Today: the "Customers to reply to" block and its "Mark as done" exist only
   when built with `VITE_CUSTOMER_REPLIES=1` (off in releases, on in mock mode).
   Without it Today is unchanged and the list is never requested.
+- Calendar: the List / Day / Week switch, its time grid and the year (tap the
+  year above the month) exist only when built with
+  `VITE_CALENDAR_GRID=1` (off in releases, on in mock mode). Reading only.
 - Mail: Star, Archive and Move to trash are in the row menu and the reader's
   More menu only when built with `VITE_MAILBOX_ACTIONS=1` (off in releases, on
   in mock mode). They change the user's real mailbox. Archive and trash also
@@ -299,6 +302,9 @@ tab → background the app.
   need `VITE_SPAM_BLOCK=1` (off in releases, on in mock mode) and the server's
   `MAIL_SPAM_ACTIONS_ENABLED` / `SENDER_BLOCK_ENABLED` (`/me` `mailSpamActions`,
   `senderBlock`). A block covers every connected account.
+- Settings → Profile and data (name, password, a copy of the data) shows only
+  when built with `VITE_PROFILE_DATA=1` (off in releases, on in mock mode).
+  Changing the password ends every session, this phone's included.
 
 - Assistant: the list of earlier conversations shows only when built with
   `VITE_CHAT_HISTORY=1` (off in releases, on in mock mode).

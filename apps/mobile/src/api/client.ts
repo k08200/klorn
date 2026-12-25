@@ -92,13 +92,20 @@ export interface RequestOptions {
   /** Send no Authorization header (public auth endpoints). */
   anonymous?: boolean;
   headers?: Record<string, string>;
+  /** Longer than the client's own limit, for an answer that takes a while to build. */
+  timeoutMs?: number;
 }
 
 /**
  * 401 on these means wrong credentials or a spent code, never an expired
  * session — they must not sign the user out (same list as the web client).
  */
-const NO_SIGN_OUT_ON_401 = ["/api/auth/login", "/api/auth/register", "/api/auth/exchange-code"];
+const NO_SIGN_OUT_ON_401 = [
+  "/api/auth/login",
+  "/api/auth/register",
+  "/api/auth/exchange-code",
+  "/api/auth/change-password",
+];
 
 export interface ApiClient {
   readonly baseUrl: string;
@@ -164,7 +171,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     const timer = setTimeout(() => {
       timedOut = true;
       controller.abort();
-    }, timeoutMs);
+    }, requestOptions.timeoutMs ?? timeoutMs);
     const outer = requestOptions.signal;
     const onOuterAbort = () => controller.abort();
     outer?.addEventListener("abort", onOuterAbort, { once: true });

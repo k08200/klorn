@@ -4000,6 +4000,7 @@ const zh: Record<string, string> = {
   "mailV3.undoSend.countdown": "{seconds} 秒后",
   "mailV3.undoSend.undo": "撤销",
   "mailV3.undoSend.sent": "已发送。",
+  "mailV3.undoSend.notSent": "邮件未发送成功，没有发出任何内容。请重试。",
   "mailV3.undoSend.cancelled": "已撤销发送，邮件已放回原处。",
   "mailV3.undoSend.tooLate": "已经发出，无法撤销。",
   "mailV3.undoSend.failed": "未能撤销发送。请在“已发送”中确认是否已发出。",

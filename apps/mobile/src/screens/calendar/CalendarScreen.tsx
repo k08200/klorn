@@ -19,11 +19,12 @@ import {
   useTeams,
 } from "../../api/queries-hub";
 import type { CalendarEventWire, EventDraftWire } from "../../api/wire";
-import { EVENT_EDIT } from "../../config";
+import { CALENDAR_GRID, EVENT_EDIT } from "../../config";
 import { formatRelativeFromNow } from "../../i18n/format";
 import { useI18n } from "../../i18n/I18nProvider";
 import { ListDetail } from "../../layout/ListDetail";
 import { openExternal } from "../../platform/external";
+import { kv } from "../../platform/kv";
 import { safeMeetingHref } from "../../platform/meeting-link";
 import { useLinkProps, useRouter } from "../../router/Router";
 import { Icon } from "../../ui/Icon";
@@ -34,11 +35,13 @@ import { handOffToAssistant } from "../assistant/handoff";
 import { isKnownZone, isOngoing, meetingService } from "../today/model";
 import { EventActions } from "./EventActions";
 import { eventEndDay } from "./edit-model";
+import { type CalendarMode, isCalendarMode } from "./grid-model";
 import {
   addDays,
   addMonths,
   agendaTime,
   busyDays,
+  busyDaysOfYear,
   type Conflict,
   conflictsOf,
   type DayKey,
@@ -65,7 +68,14 @@ import { NewEventSheet } from "./NewEventSheet";
 import { RsvpBar } from "./RsvpBar";
 import { legendName, purposeOfLinked, sourceColor, sourceName } from "./sources";
 import { TeamFreeSheet } from "./TeamFreeSheet";
+import { ModeSwitch, TimeGrid } from "./TimeGrid";
+import { YearGrid } from "./YearGrid";
 import "./calendar.css";
+
+/** Where the picked view (list, day, week) is kept on this device. */
+const MODE_KEY = "klorn.calendar.mode";
+
+const NO_EVENTS: CalendarEventWire[] = [];
 
 function deviceZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
@@ -244,6 +254,43 @@ function MonthGrid({
   );
 }
 
+/** Above the year: its number, the years beside it, and today. */
+function YearHeader({
+  selected,
+  today,
+  onToday,
+  onShift,
+}: {
+  selected: DayKey;
+  today: DayKey;
+  onToday: () => void;
+  onShift: (years: number) => void;
+}) {
+  const { t, intlTag } = useI18n();
+  const { year } = monthTitle(selected, intlTag);
+  return (
+    <div className="cal-head__row">
+      <h1 className="cal-head__month">
+        <span className="sr-only">{t("tab.calendar")} · </span>
+        {year}
+      </h1>
+      <div className="cal-head__actions">
+        {year !== today.slice(0, 4) ? (
+          <button type="button" className="cal-head__today" onClick={onToday}>
+            {t("calendar.jumpToday")}
+          </button>
+        ) : null}
+        <button type="button" className="cal-head__shift" onClick={() => onShift(-1)}>
+          <Icon name="chevronLeft" size={20} strokeWidth={2} label={t("calendar.prevYear")} />
+        </button>
+        <button type="button" className="cal-head__shift" onClick={() => onShift(1)}>
+          <Icon name="chevronRight" size={20} strokeWidth={2} label={t("calendar.nextYear")} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function CalendarHeader({
   selected,
   today,
@@ -253,12 +300,14 @@ function CalendarHeader({
   onNew,
   view,
   onToggleView,
+  onYear,
 }: {
   selected: DayKey;
   today: DayKey;
   onToday: () => void;
   view: "week" | "month";
   onToggleView: () => void;
+  onYear: () => void;
   teamAvailable: boolean;
   onTeam: () => void;
   onNew: () => void;
@@ -269,7 +318,15 @@ function CalendarHeader({
     <div className="cal-head__row">
       <div className="cal-head__titles">
         <span className="cal-head__year">
-          {year}
+          {CALENDAR_GRID ? (
+            <button type="button" className="cal-head__to-year" onClick={onYear}>
+              <Icon name="chevronLeft" size={16} strokeWidth={2.2} />
+              {year}
+              <span className="sr-only"> · {t("calendar.yearView")}</span>
+            </button>
+          ) : (
+            year
+          )}
           {selected !== today ? (
             <button type="button" className="cal-head__today" onClick={onToday}>
               {t("calendar.jumpToday")}
@@ -629,22 +686,59 @@ export function CalendarScreen({ id }: { id?: string }) {
   const today = dayKeyOf(now, zone);
   const [selected, setSelected] = useState<DayKey>(today);
   const [sheet, setSheet] = useState<"new" | "team" | null>(null);
-  const [view, setView] = useState<"week" | "month">("week");
+  const [view, setView] = useState<"week" | "month" | "year">("week");
   const [teamDraft, setTeamDraft] = useState<EventDraftWire | null>(null);
+  const [mode, setMode] = useState<CalendarMode>("list");
+  const gridTop = useRef<number | null>(null);
+  const picked = useRef(false);
 
-  const days = useMemo(
-    () =>
-      view === "month"
-        ? monthGridOf(selected, weekStartsOn(intlTag))
-        : weekOf(selected, weekStartsOn(intlTag)),
-    [selected, intlTag, view],
-  );
+  useEffect(() => {
+    if (!CALENDAR_GRID) return;
+    void kv.getItem(MODE_KEY).then((stored) => {
+      if (!picked.current && isCalendarMode(stored)) setMode(stored);
+    });
+  }, []);
+
+  const showMode = (next: CalendarMode) => {
+    gridTop.current = null;
+    setMode(next);
+  };
+  const pickMode = (next: CalendarMode) => {
+    picked.current = true;
+    showMode(next);
+    // The week's columns need the strip above them, not the month.
+    if (next === "week") setView("week");
+    void kv.setItem(MODE_KEY, next);
+  };
+  /** A day of the week grid opens as a day; the week stays the picked view. */
+  const openDay = (day: DayKey) => {
+    setSelected(day);
+    if (mode === "week") showMode("day");
+  };
+
+  const year = view === "year" ? selected.slice(0, 4) : null;
+  /** The days on screen; for the year its first and last, which is all the range needs. */
+  const days = useMemo(() => {
+    if (year) return [`${year}-01-01`, `${year}-12-31`];
+    const firstDay = weekStartsOn(intlTag);
+    return view === "month" ? monthGridOf(selected, firstDay) : weekOf(selected, firstDay);
+  }, [selected, intlTag, view, year]);
   const range = useMemo(() => weekRange(days, zone), [days, zone]);
-  const events = useCalendarRange(range.start, range.end);
+  const events = useCalendarRange(range.start, range.end, year === null);
   const teams = useTeams(me.data?.teamMode !== false);
   const ctx = useSourceContext();
-  const list = events.data ?? [];
-  const busy = busyDays(list, days, zone);
+  const list = events.data ?? NO_EVENTS;
+  const busy = useMemo(
+    () => (year ? busyDaysOfYear(list, year, zone) : busyDays(list, days, zone)),
+    [list, days, year, zone],
+  );
+  const openMonth = (month: DayKey) => {
+    if (sameMonth(month, today)) setSelected(today);
+    else if (!sameMonth(month, selected)) setSelected(month);
+    // Seven columns cannot sit under a month.
+    if (mode === "week") showMode("day");
+    setView("month");
+  };
   const cached = id ? list.find((e) => e.id === id) : undefined;
 
   // A deep link to an event (Today's "View") selects that event's day once.
@@ -657,44 +751,103 @@ export function CalendarScreen({ id }: { id?: string }) {
 
   const offline = events.isError && isApiError(events.error) && events.error.isOffline;
   const agenda = (
-    <div className="cal-pane">
+    <div className="cal-pane" data-grid={mode === "list" ? undefined : mode}>
       <header className="cal-head">
-        <CalendarHeader
-          selected={selected}
-          today={today}
-          onToday={() => setSelected(today)}
-          teamAvailable={Array.isArray(teams.data)}
-          onTeam={() => setSheet("team")}
-          onNew={() => {
-            setTeamDraft(null);
-            setSheet("new");
-          }}
-          view={view}
-          onToggleView={() => setView((v) => (v === "month" ? "week" : "month"))}
-        />
-        {view === "month" ? (
-          <MonthGrid
-            days={days}
+        {year ? (
+          <YearHeader
             selected={selected}
             today={today}
-            busy={busy}
-            onSelect={setSelected}
-            onShift={(months) => setSelected((d) => addMonths(d, months))}
+            onToday={() => setSelected(today)}
+            onShift={(years) => setSelected((d) => addMonths(d, years * 12))}
           />
         ) : (
-          <WeekStrip
-            days={days}
-            selected={selected}
-            today={today}
-            busy={busy}
-            onSelect={setSelected}
-            onShift={(weeks) => setSelected((d) => addDays(d, weeks * 7))}
-          />
+          <>
+            <CalendarHeader
+              selected={selected}
+              today={today}
+              onToday={() => setSelected(today)}
+              teamAvailable={Array.isArray(teams.data)}
+              onTeam={() => setSheet("team")}
+              onNew={() => {
+                setTeamDraft(null);
+                setSheet("new");
+              }}
+              view={view === "month" ? "month" : "week"}
+              onToggleView={() => {
+                // Seven columns cannot sit under a month: the picked day does.
+                if (view === "week" && mode === "week") showMode("day");
+                setView(view === "month" ? "week" : "month");
+              }}
+              onYear={() => {
+                gridTop.current = null;
+                setView("year");
+              }}
+            />
+            {view === "month" ? (
+              <MonthGrid
+                days={days}
+                selected={selected}
+                today={today}
+                busy={busy}
+                onSelect={setSelected}
+                onShift={(months) => setSelected((d) => addMonths(d, months))}
+              />
+            ) : (
+              <WeekStrip
+                days={days}
+                selected={selected}
+                today={today}
+                busy={busy}
+                onSelect={openDay}
+                onShift={(weeks) => setSelected((d) => addDays(d, weeks * 7))}
+              />
+            )}
+            {CALENDAR_GRID ? <ModeSwitch mode={mode} onChange={pickMode} /> : null}
+          </>
         )}
       </header>
-      <div className="cal-scroll">
+      <div
+        key={year ? "year" : "days"}
+        className="cal-scroll"
+        onScroll={(e) => {
+          if (mode !== "list" && !year) gridTop.current = e.currentTarget.scrollTop;
+        }}
+      >
         {!online || (offline && events.data) ? <OfflineBanner /> : null}
-        {events.data ? (
+        {year ? (
+          <>
+            {events.isError && !events.data ? (
+              <ProblemState
+                kind={offline ? "offline" : "error"}
+                onRetry={() => void events.refetch()}
+              />
+            ) : null}
+            <YearGrid
+              selected={selected}
+              today={today}
+              busy={events.data ? busy : null}
+              onOpenMonth={openMonth}
+            />
+          </>
+        ) : events.data && mode !== "list" ? (
+          <TimeGrid
+            key={mode}
+            days={mode === "week" ? days : [selected]}
+            events={list}
+            now={now}
+            zone={zone}
+            selectedId={id}
+            lookOf={(event) => {
+              const source = sourceOf(event, ctx.primaryPurpose);
+              return {
+                color: sourceColor(source, ctx.purposeOf(event)),
+                source: sourceName(source, t),
+              };
+            }}
+            onOpenDay={openDay}
+            scrollTop={gridTop}
+          />
+        ) : events.data ? (
           <Agenda
             day={selected}
             today={today}
