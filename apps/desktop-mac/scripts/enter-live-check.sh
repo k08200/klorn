@@ -20,15 +20,17 @@ for browser in "Google Chrome" "Safari"; do
   [ "$browser" = "Google Chrome" ] && args=(--args --no-first-run --no-default-browser-check)
   open -a "$browser" "http://localhost:8765/?p=text" ${args[@]+"${args[@]}"}
   sleep 8
-  for page in text password number tel placeholder format submit iframe box-input box-key box-keycode box-slow; do
+  for page in text password number tel placeholder format submit iframe srcdoc box-input box-key box-keycode box-slow; do
     open -a "$browser" "http://localhost:8765/?p=$page&n=$RANDOM"
     sleep 2
     pid=$(pgrep -x "$browser" | head -1)
     out=$("$bin" --enter-live-check "$pid" $code 2>&1)
     status=$?
     got=$(echo "$out" | sed -n 's/.*|v=\([0-9-]*\)|.*/\1/p' | tr -d '-')
-    # Every digit there; "unsure" only where the page moves on by itself.
-    if [ $status -eq 0 ] && [ "$got" = "$code" ] &&
+    host=localhost
+    [ "$page" = iframe ] && host=127.0.0.1
+    # The field's own page, and every digit there; "unsure" only where the page moves on by itself.
+    if [ $status -eq 0 ] && [ "$got" = "$code" ] && [[ "$out" == *"host=$host "* ]] &&
       { [[ "$out" == all* ]] || { [ "$page" = submit ] && [[ "$out" == unsure* ]]; }; }; then
       echo "ok   $browser/$page: $out"
     else

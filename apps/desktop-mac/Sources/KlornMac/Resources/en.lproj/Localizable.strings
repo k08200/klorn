@@ -1469,7 +1469,7 @@
 /* Enter on a sign-in code banner (EnterCode.swift) */
 "enter.action" = "Enter";
 "enter.banner.body" = "Enter or copy the code from this notification.";
-"enter.thisWindow" = "this window";
+"enter.thisApp" = "this app";
 "enter.entered.title" = "Code entered";
 "enter.check.title" = "Check the code";
 "enter.check.body" = "The page moved on before Klorn could check the last digit.";
@@ -1481,4 +1481,6 @@
 "enter.copied.title" = "Code copied";
 "enter.copied.paste" = "Click the field and paste.";
 "enter.copied.clear" = "Clear the field, then paste.";
-"enter.copied.permission" = "Click the field and paste. To have Klorn type it, allow Klorn in System Settings ▸ Privacy & Security ▸ Accessibility.";
+"enter.noField.body" = "Click the field for the code, then choose Enter again.";
+"enter.unreadable.body" = "Klorn can't read the address of this page.";
+"enter.permission.body" = "To have Klorn type the code, allow Klorn in System Settings ▸ Privacy & Security ▸ Accessibility.";

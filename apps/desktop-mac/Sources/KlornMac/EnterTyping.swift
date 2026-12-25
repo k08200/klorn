@@ -101,22 +101,34 @@ private final class TargetApp {
         return isSecure(field) ? text.count == digits.count : enterFieldShows(text, digits: digits)
     }
 
-    /// The innermost web area around the field decides: a frame's own address,
-    /// not the page that shows the frame.
+    /// The innermost web area with an address of its own decides: a frame's, not
+    /// the page's that shows the frame. A frame written into its page
+    /// (about:srcdoc, about:blank) has none and counts as that page. A browser
+    /// field without any readable address is `unreadable`, never a guess.
     private func place(of field: AXUIElement) -> EnterPlace {
         var page: EnterPage?
         var at = field
         for _ in 0..<256 {
             guard let parent = element(at, kAXParentAttribute) else { break }
             at = parent
-            if value(at, kAXRoleAttribute) as? String == "AXWebArea" {
-                page = EnterPage(value(at, kAXURLAttribute) as? URL)
-                break
-            }
+            guard value(at, kAXRoleAttribute) as? String == "AXWebArea" else { continue }
+            let url = value(at, kAXURLAttribute) as? URL
+            page = EnterPage(url)
+            guard page == nil, let url, ["about:srcdoc", "about:blank"].contains(url.absoluteString) else { break }
         }
+        let running = NSRunningApplication(processIdentifier: pid)
         let window = element(app, kAXFocusedWindowAttribute)
             .flatMap { value($0, kAXTitleAttribute) as? String } ?? ""
-        return EnterPlace(pid: pid, page: page, window: window)
+        return EnterPlace(
+            pid: pid, app: running?.localizedName ?? "", page: page,
+            unreadable: page == nil && Self.isBrowser(running?.bundleURL), window: window)
+    }
+
+    /// An app that opens web links.
+    private static func isBrowser(_ bundle: URL?) -> Bool {
+        guard let bundle, let web = URL(string: "https://klorn.ai") else { return false }
+        return NSWorkspace.shared.urlsForApplications(toOpen: web)
+            .contains { $0.standardizedFileURL == bundle.standardizedFileURL }
     }
 
     private func wait(_ seconds: Double, _ ready: () -> Bool) -> Bool {

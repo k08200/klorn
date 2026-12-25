@@ -1469,7 +1469,7 @@
 /* Enter on a sign-in code banner (EnterCode.swift) */
 "enter.action" = "填入";
 "enter.banner.body" = "可从此通知填入或复制验证码。";
-"enter.thisWindow" = "当前窗口";
+"enter.thisApp" = "当前应用";
 "enter.entered.title" = "已填入验证码";
 "enter.check.title" = "请检查验证码";
 "enter.check.body" = "Klorn 核对最后一位之前，页面已跳转。";
@@ -1481,4 +1481,6 @@
 "enter.copied.title" = "已复制验证码";
 "enter.copied.paste" = "请点击输入框并粘贴。";
 "enter.copied.clear" = "请先清空输入框，再粘贴。";
-"enter.copied.permission" = "请点击输入框并粘贴。如需自动填入，请在系统设置 ▸ 隐私与安全性 ▸ 辅助功能中允许 Klorn。";
+"enter.noField.body" = "请点击验证码输入框，然后再次选择“填入”。";
+"enter.unreadable.body" = "Klorn 无法读取此页面的地址。";
+"enter.permission.body" = "如需自动填入，请在系统设置 ▸ 隐私与安全性 ▸ 辅助功能中允许 Klorn。";

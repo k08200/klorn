@@ -12,10 +12,13 @@ import Foundation
 //   that proves no site: ask once; the next click agrees to that place only.
 //   Strangers publish pages under many companies' domains (sites.google.com),
 //   so "ends with" is never enough;
-// - any other site: nothing is typed or copied, and the banner names both.
+// - any other site, or a browser page whose address cannot be read: nothing is
+//   typed or copied, and the banner says why.
 //
-// Without the Accessibility permission, a text field, or when the typing
-// stops, the code is copied as Copy code does and the banner says to paste it.
+// The code is copied by itself only when the typing stopped on a page that had
+// passed. Without the Accessibility permission, a text field or the server's
+// yes, the banner only offers Copy code. The server is asked again on every
+// click, so closing CODE_ENTER also stops the banners already shown.
 // No banner and no log holds the code. EnterTyping.swift does the typing.
 
 /// `GET …/desktop-verification-codes/:id/enter` (contract CodeEnterResponse).
@@ -45,21 +48,23 @@ struct EnterPage: Equatable, Sendable {
 /// Where the code would go: the app, and its page or else its window.
 struct EnterPlace: Equatable, Sendable {
     let pid: pid_t
+    /// The app's name as macOS knows it.
+    let app: String
     let page: EnterPage?
+    /// The app is a browser, but no address could be read for the field.
+    var unreadable = false
+    /// The window's title: tells two windows apart, and is never shown. A web
+    /// page chooses it, so it says nothing about where the user is.
     let window: String
 
     /// A page is known by its host (titles change); anything else by its title.
     func isSame(as other: EnterPlace) -> Bool {
-        pid == other.pid && page == other.page && (page != nil || window == other.window)
+        pid == other.pid && page == other.page && unreadable == other.unreadable
+            && (page != nil || window == other.window)
     }
 
     /// What the banners call it.
-    @MainActor var label: String {
-        if let page { return page.host }
-        let title = window.components(separatedBy: .controlCharacters).joined(separator: " ")
-            .trimmingCharacters(in: .whitespaces)
-        return title.isEmpty ? L("enter.thisWindow") : String(title.prefix(60))
-    }
+    @MainActor var label: String { page?.host ?? (app.isEmpty ? L("enter.thisApp") : app) }
 }
 
 enum EnterVerdict: Equatable, Sendable {
@@ -67,6 +72,7 @@ enum EnterVerdict: Equatable, Sendable {
 
     /// `agreed`: the place the user was asked about, if they clicked again. Pure.
     static func of(_ place: EnterPlace, sites: EnterSites, agreed: EnterPlace?) -> EnterVerdict {
+        guard !place.unreadable else { return .refuse }
         let ask: EnterVerdict = agreed.map(place.isSame(as:)) == true ? .type : .ask
         guard let sender = sites.sender, !sender.isEmpty, let page = place.page else { return ask }
         // Without https anyone on the network can be this page.
@@ -94,18 +100,23 @@ protocol CodeTyping: Sendable {
     func isAllowed() -> Bool
     /// macOS's own prompt for it, which leads to System Settings.
     func askPermission()
-    /// Where the focused text field of this app is; nil when there is none.
+    /// Where the focused, editable text field of this app is; nil when there is none.
     func look(at pid: pid_t) async -> EnterPlace?
     func type(_ code: String, into place: EnterPlace) async -> EnterTyped
 }
 
 /// What an Enter click ended in; each has its banner.
 enum EnterOutcome: Equatable, Sendable {
-    enum Copied: Equatable, Sendable { case paste, clearFirst, permission }
     case entered(String), checkIt, pageChanged
     case ask(String)
     case refused(page: String, sender: String)
-    case copied(Copied)
+    /// A browser page without a readable address.
+    case unreadable
+    case noField, noPermission
+    /// The server does not offer Enter (any more), or did not answer.
+    case closed
+    /// The typing stopped: the code is on the clipboard.
+    case copied(clearFirst: Bool)
 
     @MainActor func banner(emailID: String) -> PushBanner {
         let (title, body, category): (String, String, BannerCategory?) = switch self {
@@ -115,9 +126,12 @@ enum EnterOutcome: Equatable, Sendable {
         case .ask(let place): (L("enter.ask.title", place), L("enter.ask.body"), .verificationEnter)
         case .refused(let page, let sender):
             (L("enter.not.title"), L("enter.other.body", page, sender), .verification)
-        case .copied(.paste): (L("enter.copied.title"), L("enter.copied.paste"), nil)
-        case .copied(.clearFirst): (L("enter.copied.title"), L("enter.copied.clear"), nil)
-        case .copied(.permission): (L("enter.copied.title"), L("enter.copied.permission"), nil)
+        case .unreadable: (L("enter.not.title"), L("enter.unreadable.body"), .verification)
+        case .noField: (L("enter.not.title"), L("enter.noField.body"), .verificationEnter)
+        case .noPermission: (L("enter.not.title"), L("enter.permission.body"), .verificationEnter)
+        case .closed: (L("enter.not.title"), L("verification.banner.body"), .verification)
+        case .copied(let clearFirst):
+            (L("enter.copied.title"), L(clearFirst ? "enter.copied.clear" : "enter.copied.paste"), nil)
         }
         return PushBanner(
             identifier: VerificationAlert.prefix + emailID, title: title, body: body, category: category)
@@ -127,15 +141,12 @@ enum EnterOutcome: Equatable, Sendable {
 /// What Enter remembers between clicks, for this session only.
 @MainActor
 final class EnterOffers {
-    private var sites: [String: EnterSites] = [:]
     private var asked: [String: EnterPlace] = [:]
     private let defaults: UserDefaults
     private static let promptedKey = "klorn.enter.askedAccessibility"
 
     init(defaults: UserDefaults = .standard) { self.defaults = defaults }
 
-    func offer(_ emailID: String, _ answer: EnterSites) { sites[emailID] = answer }
-    func sites(for emailID: String) -> EnterSites? { sites[emailID] }
     func ask(_ emailID: String, about place: EnterPlace) { asked[emailID] = place }
     /// One yes, one use.
     func takeAsked(_ emailID: String) -> EnterPlace? { asked.removeValue(forKey: emailID) }
@@ -147,10 +158,7 @@ final class EnterOffers {
         return true
     }
 
-    func reset() {
-        sites = [:]
-        asked = [:]
-    }
+    func reset() { asked = [:] }
 }
 
 extension APIClient {

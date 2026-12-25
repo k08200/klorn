@@ -3506,7 +3506,6 @@ final class AppModel {
             // Enter only while the server offers it (CODE_ENTER).
             let sites = await api.codeEnterSites(emailID: alert.id)
             guard isCurrent(session) else { return }
-            if let sites { enterOffers.offer(alert.id, sites) }
             pushNotifier.post(alert.banner(enter: sites != nil))
         }
     }
@@ -3542,48 +3541,50 @@ final class AppModel {
     ) async -> String? {
         let session = sessionGeneration
         let agreed = enterOffers.takeAsked(emailID)
-        var plan = EnterOutcome.copied(.paste)
-        var target: EnterPlace?
-        // Klorn was relaunched since the banner: ask again where it may go.
-        var sites = enterOffers.sites(for: emailID)
-        if sites == nil { sites = await api.codeEnterSites(emailID: emailID) }
+        func say(_ outcome: EnterOutcome) { pushNotifier.post(outcome.banner(emailID: emailID)) }
+        // Asked on every click: closing CODE_ENTER stops banners already shown.
+        let sites = await api.codeEnterSites(emailID: emailID)
         guard isCurrent(session), phase == .signedIn else { return nil }
-        if let sites, let front, front != ProcessInfo.processInfo.processIdentifier {
-            if !codeTyper.isAllowed() {
-                if enterOffers.shouldPrompt() { codeTyper.askPermission() }
-                plan = .copied(.permission)
-            } else if let place = await codeTyper.look(at: front) {
-                guard isCurrent(session) else { return nil }
-                switch EnterVerdict.of(place, sites: sites, agreed: agreed) {
-                case .type: target = place
-                case .ask:
-                    enterOffers.ask(emailID, about: place)
-                    pushNotifier.post(EnterOutcome.ask(place.label).banner(emailID: emailID))
-                    return nil
-                case .refuse:
-                    pushNotifier.post(
-                        EnterOutcome.refused(page: place.label, sender: sites.sender ?? "").banner(emailID: emailID))
-                    await api.reportEnterMismatch()
-                    return nil
-                }
-            }
+        guard let sites else { say(.closed); return nil }
+        guard codeTyper.isAllowed() else {
+            if enterOffers.shouldPrompt() { codeTyper.askPermission() }
+            say(.noPermission)
+            return nil
         }
+        guard let front, front != ProcessInfo.processInfo.processIdentifier,
+              let place = await codeTyper.look(at: front) else {
+            if isCurrent(session) { say(.noField) }
+            return nil
+        }
+        guard isCurrent(session) else { return nil }
+        switch EnterVerdict.of(place, sites: sites, agreed: agreed) {
+        case .type: break
+        case .ask:
+            enterOffers.ask(emailID, about: place)
+            say(.ask(place.label))
+            return nil
+        case .refuse where place.unreadable:
+            say(.unreadable)
+            return nil
+        case .refuse:
+            say(.refused(page: place.label, sender: sites.sender ?? ""))
+            await api.reportEnterMismatch()
+            return nil
+        }
+        // Read only now: the place has passed.
         let code = try? await api.verificationCode(emailID: emailID)
         guard isCurrent(session), phase == .signedIn else { return nil }
         guard let code else { return L("verification.banner.unavailable") }
-        if let target {
-            plan = switch await codeTyper.type(code, into: target) {
-            case .all: .entered(target.label)
-            case .unsure: .checkIt
-            case .otherPlace: .pageChanged
-            case .stopped(let clear): .copied(clear ? .clearFirst : .paste)
-            }
-            guard isCurrent(session) else { return nil }
+        let typed = await codeTyper.type(code, into: place)
+        guard isCurrent(session) else { return nil }
+        switch typed {
+        case .all: say(.entered(place.label))
+        case .unsure: say(.checkIt)
+        case .otherPlace: say(.pageChanged)
+        case .stopped(let clear):
+            guard keepOnClipboard(code, pasteboard) else { return L("verification.banner.unavailable") }
+            say(.copied(clearFirst: clear))
         }
-        if case .copied = plan, !keepOnClipboard(code, pasteboard) {
-            return L("verification.banner.unavailable")
-        }
-        pushNotifier.post(plan.banner(emailID: emailID))
         return nil
     }
 

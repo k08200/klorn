@@ -229,12 +229,17 @@ background, so the app in front keeps the focus and is the target:
   banner asks first, and the next click agrees to that place only;
 - any other site: nothing is typed, copied or fetched. The banner names both
   and offers Copy code, and the server counts it without a name;
-- no text field, or the typing stops: the code is copied as Copy code does and
-  the banner says to paste it, after clearing the field if digits were in.
+- a browser page without a readable address: the same, without a count;
+- no text field: the banner offers Enter and Copy code again;
+- the typing stops: the code is copied as Copy code does and the banner says to
+  paste it, after clearing the field if digits were in.
+
+The server is asked again on every click, so closing `CODE_ENTER` also stops
+the banners already shown.
 
 Typing needs macOS's **Accessibility** permission. macOS's prompt for it is
 raised by the first Enter click, once, never at launch; until it is given,
-Enter copies the code and says where to allow Klorn. The page's address is
+the banner says where to allow Klorn and offers Copy code. The page's address is
 compared on this Mac and sent nowhere. Klorn never presses Return.
 `scripts/enter-live-check.sh` types made-up digits into Chrome and Safari.
 
@@ -677,6 +682,7 @@ A full XCTest suite can be added when building under Xcode/CI.
 | `TokenStore.swift` | Token-store seam: Keychain for the app, in-memory for the offscreen harnesses |
 | `Models.swift` | `Tier`, `FirewallItem`, `FirewallResponse` (+ `removingIDs`), auth DTOs |
 | `Config.swift` | env-overridable API + web base URLs |
+| `EnterCode.swift`, `EnterTyping.swift` | Enter on a sign-in code banner: the rules, and typing through the Accessibility API |
 | `Notifications.swift` | pure PUSH-diff planner + `UNUserNotification` poster |
 | `Theme.swift` | colors + tier badge (dark-panel tokens) |
 | `SelfCheck.swift` | the runnable verification harness |
