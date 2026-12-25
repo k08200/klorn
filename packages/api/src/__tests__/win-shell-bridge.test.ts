@@ -403,9 +403,10 @@ describe("bridge.js — Enter on a toast", () => {
     expect(invoke).not.toHaveBeenCalled();
   });
 
+  const ANSWER = { sender: "example.com", hosts: ["example.com", "www.example.com"] };
   it("answers the sites, and null while the server does not offer Enter", async () => {
-    const open = shellWith({ status: 200, body: { domains: ["example.com"] } });
-    expect(await open.shell.enterSites("mail-1")).toEqual(["example.com"]);
+    const open = shellWith({ status: 200, body: ANSWER });
+    expect(await open.shell.enterSites("mail-1")).toEqual(ANSWER);
     expect(open.calls).toEqual([{ url: `${CODES}/mail-1/enter`, method: "GET" }]);
     expect(await shellWith({ status: 404 }).shell.enterSites("mail-1")).toBeNull();
     expect(await shellWith({ status: 200, body: {} }).shell.enterSites("mail-1")).toBeNull();

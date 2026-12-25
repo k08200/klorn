@@ -11,7 +11,7 @@
   var TRAY_POLL_MS = 60000;
   /** A meeting toast's Join picks a meeting under way or starting within this. */
   var JOIN_WINDOW_MS = 15 * 60 * 1000;
-  /** A toast waits this long for the sites its Enter button needs. */
+  /** A toast waits this long for the hosts its Enter button needs. */
   var ENTER_SITES_MS = 1500;
   var MAIL_PATH = /^\/email\/([A-Za-z0-9_-]{1,64})$/;
   /** The web app's Quick Ask preference (settings/_sections/v3/app-prefs.ts). */
@@ -331,7 +331,7 @@
     return Promise.resolve();
   }
 
-  /** The sites a mail's sign-in code may be typed into (contract
+  /** Where a mail's sign-in code may be typed, `{ sender, hosts }` (contract
    *  CodeEnterResponse), or null: the toast then offers Copy code alone. */
   function enterSites(mailId) {
     var late = new Promise(function (resolve) {
@@ -341,7 +341,9 @@
       "/api/notifications/desktop-verification-codes/" + encodeURIComponent(mailId) + "/enter",
     ).then(
       function (reply) {
-        return reply && Array.isArray(reply.domains) ? reply.domains : null;
+        return reply && Array.isArray(reply.hosts)
+          ? { sender: reply.sender || null, hosts: reply.hosts }
+          : null;
       },
       function () {
         return null;

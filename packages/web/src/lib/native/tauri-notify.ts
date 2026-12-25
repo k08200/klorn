@@ -75,17 +75,17 @@ function postsBanners(): boolean {
   return role === undefined || role === "main";
 }
 
-/** The sites a mail's sign-in code may be typed into, for the toast's Enter
- *  button; null offers Copy code alone. Only a shell with Enter knows
- *  `enterSites` (bridge.js), and the server answers only while CODE_ENTER is
- *  open to this user. */
-async function enterSites(open: string | null): Promise<string[] | null> {
+/** Where a mail's sign-in code may be typed (contract CodeEnterResponse: exact
+ *  hosts), for the toast's Enter button; null offers Copy code alone. Only a
+ *  shell with Enter knows `enterSites` (bridge.js), and the server answers only
+ *  while CODE_ENTER is open to this user. enter.rs checks the answer. */
+async function enterSites(open: string | null): Promise<object | null> {
   const shell = (globalThis as { __klornShell?: { enterSites?: unknown } }).__klornShell;
   const mailId = open?.match(/^\/email\/([A-Za-z0-9_-]+)$/)?.[1];
   if (!mailId || typeof shell?.enterSites !== "function") return null;
   try {
     const sites: unknown = await shell.enterSites(mailId);
-    return Array.isArray(sites) ? sites.filter((site) => typeof site === "string") : null;
+    return typeof sites === "object" ? sites : null;
   } catch (err) {
     console.warn("[DESKTOP-ALERT] could not ask where a code may be entered:", err);
     return null;
@@ -110,7 +110,7 @@ async function postBanner(alert: DesktopAlert, context: string): Promise<void> {
       kind: alert.kind,
       // Adds Copy code: a flag only, the code is read on the user's click.
       ...(hasCode ? { hasCode: true } : {}),
-      // Adds Enter, which types it on these sites (enter.rs).
+      // Adds Enter, which types it on these exact hosts (enter.rs).
       ...(enter ? { enter } : {}),
     });
   } catch (err) {

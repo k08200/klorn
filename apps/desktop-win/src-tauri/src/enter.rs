@@ -2,13 +2,13 @@
 //! the cursor was in, without the clipboard.
 //!
 //! The web app offers it only when the server does (CODE_ENTER: `show_banner`'s
-//! `enter`, the sites the code may be typed into). On the click:
+//! `enter`, the exact hosts the code may be typed into). On the click:
 //!
 //! 1. the app that was in front gets the focus back (typing.rs);
-//! 2. its page is compared with those sites, here and nowhere else: the
-//!    address never leaves the computer. The same site: go on. Another one:
+//! 2. its page is compared with those hosts, here and nowhere else: the
+//!    address never leaves the computer. An equal host: go on. Another site:
 //!    nothing is typed or copied, and the notice names both. Unknown (a native
-//!    app, or a sender that proves no site): a second click agrees to exactly
+//!    app, another host of the sender, or a sender that proves no site): a second click agrees to exactly
 //!    this window and page;
 //! 3. only then the page fetches the code and hands it to `enter_code`, which
 //!    takes it once per click and types it.
@@ -38,7 +38,7 @@ const OFFER_FOR: Duration = Duration::from_secs(10 * 60);
 /// still be loading (bridge.rs polls about 10 s).
 const ARMED_FOR: Duration = Duration::from_secs(20);
 const OFFERS_KEPT: usize = 8;
-const SITES_MAX: usize = 8;
+const HOSTS_MAX: usize = 12;
 const LABEL_MAX: usize = 60;
 
 /// Where the code would go: one window and the page in it, if it has one.
@@ -67,24 +67,40 @@ pub fn page_of(address: &str) -> Option<Page> {
     (!host.is_empty()).then_some(Page { host, secure })
 }
 
-/// The site names worth keeping from what the page passed. Pure.
-fn clean_sites(raw: Vec<String>) -> Vec<String> {
-    raw.into_iter()
-        .filter(|site| {
-            (3..=253).contains(&site.len())
-                && site.contains('.')
-                && !site.starts_with('.')
-                && site
-                    .bytes()
-                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'.' || b == b'-')
-        })
-        .take(SITES_MAX)
-        .collect()
+/// What the server says about the sender (contract CodeEnterResponse).
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Deserialize)]
+pub struct Sites {
+    /// The domain the mail provably comes from; None when it proves none.
+    sender: Option<String>,
+    /// The exact hosts the code may be typed into without asking.
+    #[serde(default)]
+    hosts: Vec<String>,
+}
+
+fn is_host(name: &str) -> bool {
+    (3..=253).contains(&name.len())
+        && name.contains('.')
+        && !name.starts_with('.')
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'.' || b == b'-')
+}
+
+/// What is worth keeping of it: no sender, no hosts. Pure.
+fn clean_sites(raw: Sites) -> Sites {
+    let Some(sender) = raw.sender.filter(|name| is_host(name)) else {
+        return Sites::default();
+    };
+    let hosts = raw.hosts.into_iter().filter(|name| is_host(name));
+    Sites {
+        sender: Some(sender),
+        hosts: hosts.take(HOSTS_MAX).collect(),
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Verdict {
-    /// One of the sender's sites.
+    /// Exactly one of the sender's hosts, over https.
     Same,
     /// A page of someone else.
     Other,
@@ -92,22 +108,24 @@ enum Verdict {
     Ask,
 }
 
-fn verdict(sites: &[String], page: Option<&Page>) -> Verdict {
-    let Some(page) = page.filter(|_| !sites.is_empty()) else {
+/// Only an equal host is typed into without a question. A host merely under the
+/// sender's domain may be a stranger's page (sites.google.com): ask.
+fn verdict(sites: &Sites, page: Option<&Page>) -> Verdict {
+    let (Some(sender), Some(page)) = (sites.sender.as_deref(), page) else {
         return Verdict::Ask;
     };
-    let ours = sites.iter().any(|site| {
-        page.host == *site
-            || page
-                .host
-                .strip_suffix(site.as_str())
-                .is_some_and(|rest| rest.ends_with('.'))
-    });
-    match (ours, page.secure) {
-        (true, true) => Verdict::Same,
+    if sites.hosts.contains(&page.host) {
         // Without https anyone on the network can be this page.
-        (true, false) => Verdict::Ask,
-        (false, _) => Verdict::Other,
+        return if page.secure { Verdict::Same } else { Verdict::Ask };
+    }
+    let under = page
+        .host
+        .strip_suffix(sender)
+        .is_some_and(|rest| rest.is_empty() || rest.ends_with('.'));
+    if under {
+        Verdict::Ask
+    } else {
+        Verdict::Other
     }
 }
 
@@ -115,7 +133,7 @@ fn verdict(sites: &[String], page: Option<&Page>) -> Verdict {
 #[derive(Debug, Clone)]
 struct Offer {
     receipt: String,
-    sites: Vec<String>,
+    sites: Sites,
     /// What the user was asked about; the next click agrees to it.
     asked: Option<Place>,
     until: Instant,
@@ -199,9 +217,9 @@ impl EnterState {
     }
 }
 
-/// A toast about to be posted offers Enter on these sites. Remembers which app
+/// A toast about to be posted offers Enter. Remembers which app
 /// is in front from now on (typing.rs).
-pub fn offer<R: Runtime>(app: &AppHandle<R>, receipt: &str, sites: Vec<String>) {
+pub fn offer<R: Runtime>(app: &AppHandle<R>, receipt: &str, sites: Sites) {
     put_offer(
         app,
         Offer {
@@ -309,7 +327,7 @@ pub fn clicked<R: Runtime>(app: &AppHandle<R>, click: &ToastClick) {
         }
         Next::Refuse(page) => {
             let s = strings::current();
-            let sender = offer.sites.first().map_or("", String::as_str);
+            let sender = offer.sites.sender.as_deref().unwrap_or_default();
             let body = s
                 .enter_other_body
                 .replace("{page}", &page)

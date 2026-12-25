@@ -157,15 +157,16 @@ put there. Once the code is gone the notice opens the mail.
 has **Enter** before Copy code: one click types the code into the field the
 cursor was in (`src/enter.rs` decides, `src/typing.rs` types). The web app asks
 `GET …/desktop-verification-codes/<emailId>/enter` before it posts the toast
-and passes the sender's sites on; a 404 leaves Copy code alone. On the click:
+and passes the sender's exact hosts on; a 404 leaves Copy code alone. On the click:
 
 - the app that was in front gets the focus back, and the address of the page
   the cursor is in is compared on this computer. It is sent nowhere;
-- the same site, over https: the page fetches the code, `enter_code` takes it
+- an equal host, over https: the page fetches the code, `enter_code` takes it
   once and types it, checking each digit in the field before the next;
 - another site: nothing is typed or copied, the notice names both and offers
   Copy code, and the server counts it without a name;
-- a native app, or a sender that proves no site: the notice asks first, and the
+- a native app, another host under the sender's domain (strangers publish pages
+  on many: `sites.google.com`), or a sender that proves no site: the notice asks first, and the
   next click agrees to that window and page only;
 - when Windows refuses the focus, there is no empty text field, or the typing
   stops, the code is copied as above and the notice says to paste it, after

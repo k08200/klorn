@@ -150,14 +150,17 @@ describe("deliverDesktopAlert — a mail with a sign-in code", () => {
       vi.stubGlobal("__klornShell", { role: "main", enterSites });
     afterEach(() => vi.unstubAllGlobals());
 
-    it("passes the sites of a live code, an empty list too", async () => {
+    it("passes the answer for a live code, an unproven sender too", async () => {
       tauriInvoke.mockResolvedValue(true);
-      for (const sites of [["example.com"], []]) {
+      for (const sites of [
+        { sender: "example.com", hosts: ["example.com"] },
+        { sender: null, hosts: [] },
+      ]) {
         tauriInvoke.mockClear();
         const enterSites = vi.fn(async () => sites);
         shellWith(enterSites);
         const { deliverDesktopAlert } = await freshModule();
-        await deliverDesktopAlert(`u-${sites.length}`, live());
+        await deliverDesktopAlert(`u-${sites.hosts.length}`, live());
         expect(enterSites).toHaveBeenCalledWith("mail-1");
         expect(banners()[0]).toMatchObject({ hasCode: true, enter: sites });
       }
@@ -184,7 +187,7 @@ describe("deliverDesktopAlert — a mail with a sign-in code", () => {
 
     it("asks nothing about a mail without a live code", async () => {
       tauriInvoke.mockResolvedValue(true);
-      const enterSites = vi.fn(async () => ["example.com"]);
+      const enterSites = vi.fn(async () => ({ sender: "example.com", hosts: ["example.com"] }));
       shellWith(enterSites);
       const { deliverDesktopAlert } = await freshModule();
       await deliverDesktopAlert("w", frame(ROW));

@@ -19,7 +19,7 @@
 //!
 //! Buttons (W-4): Copy code, ON by default, on a toast about a mail the page
 //! says carries a live sign-in code (`has_code`; the code itself never comes
-//! with a toast), after Enter while the page also passes the sites it may be
+//! with a toast), after Enter while the page also passes the hosts it may be
 //! typed into (`enter`, enter.rs). The others need `toastActions`, OFF by default: Later and
 //! Done on a mail toast, Join and Snooze on a meeting toast. Each is a protocol button with its
 //! own `klorn://toast?act=…` URI (toast_link.rs `action_uri`), handled without
@@ -441,7 +441,7 @@ pub fn show_banner<R: Runtime>(
     receipt: Option<String>,
     kind: Option<String>,
     has_code: Option<bool>,
-    enter: Option<Vec<String>>,
+    enter: Option<crate::enter::Sites>,
 ) -> Result<bool, String> {
     if window.label() != "main" {
         return Ok(false);

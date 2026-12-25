@@ -3,14 +3,18 @@ use crate::strings::{EN, KO, ZH};
 
 const ROW: &str = "0b9f6c1e-4a51-4d1e-9c4f-2f7d1f0a9b3c";
 
-fn sites(names: &[&str]) -> Vec<String> {
-    names.iter().map(|n| n.to_string()).collect()
+/// The first name is the sender.
+fn sites(hosts: &[&str]) -> Sites {
+    Sites {
+        sender: hosts.first().map(|name| name.to_string()),
+        hosts: hosts.iter().map(|name| name.to_string()).collect(),
+    }
 }
 
-fn offer_on(names: &[&str], asked: Option<Place>, until: Instant) -> Offer {
+fn offer_on(hosts: &[&str], asked: Option<Place>, until: Instant) -> Offer {
     Offer {
         receipt: ROW.into(),
-        sites: sites(names),
+        sites: sites(hosts),
         asked,
         until,
     }
@@ -48,37 +52,89 @@ fn a_page_is_its_host_in_ascii() {
 }
 
 #[test]
-fn the_same_site_needs_the_whole_name_and_https() {
-    let ours = sites(&["example.co.kr", "login.example.net"]);
-    let say = |address: &str| verdict(&ours, page_of(address).as_ref());
-    for same in ["https://example.co.kr/", "https://a.b.example.co.kr/", "https://login.example.net/"] {
+fn only_an_equal_host_over_https_is_typed_into_without_a_question() {
+    let google = sites(&["google.com", "www.google.com", "accounts.google.com"]);
+    let say = |address: &str| verdict(&google, page_of(address).as_ref());
+    for same in [
+        "https://google.com/",
+        "https://www.google.com/x",
+        "https://accounts.google.com/v3/signin?x=1",
+    ] {
         assert_eq!(say(same), Verdict::Same, "{same}");
     }
+    // Under the sender's domain anyone may have a page.
+    for ask in [
+        "https://a.b.sites.google.com/",
+        "https://sites.google.com/view/accounts.google.com",
+        "https://docs.google.com/forms",
+        "https://x.accounts.google.com/",
+        "http://accounts.google.com/",
+        "http://google.com/",
+        "file:///C:/x.html",
+    ] {
+        assert_eq!(say(ask), Verdict::Ask, "{ask}");
+    }
     for other in [
-        "https://example.co.kr.evil.com/",
-        "https://notexample.co.kr/",
-        "https://co.kr/",
-        "https://example.net/",
-        "https://other.co.kr/",
+        "https://google.com.evil.com/",
+        "https://notgoogle.com/",
+        "https://com/",
         "https://127.0.0.1/",
         "http://evil.com/",
+        "https://accounts.google.com@evil.com/",
     ] {
         assert_eq!(say(other), Verdict::Other, "{other}");
     }
-    assert_eq!(say("http://example.co.kr/"), Verdict::Ask);
-    assert_eq!(say("file:///C:/x.html"), Verdict::Ask);
-    assert_eq!(verdict(&ours, None), Verdict::Ask);
+    assert_eq!(verdict(&google, None), Verdict::Ask);
     // A sender that proves no site.
-    assert_eq!(verdict(&[], page_of("https://evil.com/").as_ref()), Verdict::Ask);
+    let nobody = Sites::default();
+    assert_eq!(
+        verdict(&nobody, page_of("https://evil.com/").as_ref()),
+        Verdict::Ask
+    );
 }
 
 #[test]
-fn only_plain_site_names_are_kept() {
+fn strangers_pages_under_a_senders_domain_are_asked_about() {
+    for (sender, host) in [
+        ("weebly.com", "x.weebly.com"),
+        ("zendesk.com", "foo.zendesk.com"),
+        ("typeform.com", "x.typeform.com"),
+        ("godaddysites.com", "x.godaddysites.com"),
+        ("glitch.me", "x.glitch.me"),
+        ("sharepoint.com", "x.sharepoint.com"),
+        ("office.com", "forms.office.com"),
+    ] {
+        let page = page_of(&format!("https://{host}/"));
+        assert_eq!(verdict(&sites(&[sender]), page.as_ref()), Verdict::Ask, "{host}");
+    }
+}
+
+#[test]
+fn only_plain_host_names_are_kept() {
+    let raw = |sender: Option<&str>, hosts: &[&str]| Sites {
+        sender: sender.map(str::to_string),
+        hosts: hosts.iter().map(|h| h.to_string()).collect(),
+    };
+    let odd = ["example.com", "", "com", ".com", "Example.com", "a b.com", "a.com/x", "예시.kr"];
     assert_eq!(
-        clean_sites(sites(&["example.com", "", "com", ".com", "Example.com", "a b.com", "a.com/x", "예시.kr"])),
+        clean_sites(raw(Some("example.com"), &odd)),
         sites(&["example.com"])
     );
-    assert_eq!(clean_sites(vec!["a.com".into(); 50]).len(), SITES_MAX);
+    for nobody in [None, Some(""), Some("com"), Some("Example.com")] {
+        assert_eq!(clean_sites(raw(nobody, &["example.com"])), Sites::default());
+    }
+    let many = clean_sites(raw(Some("a.com"), &["a.com"; 50]));
+    assert_eq!(many.hosts.len(), HOSTS_MAX);
+}
+
+#[test]
+fn the_servers_answer_is_read_as_it_is() {
+    let read = |json: &str| serde_json::from_str::<Sites>(json).ok();
+    assert_eq!(
+        read(r#"{"sender":"example.com","hosts":["example.com"]}"#),
+        Some(sites(&["example.com"]))
+    );
+    assert_eq!(read(r#"{"sender":null,"hosts":[]}"#), Some(Sites::default()));
 }
 
 #[test]
