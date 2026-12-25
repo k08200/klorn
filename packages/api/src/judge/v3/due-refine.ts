@@ -37,6 +37,7 @@ import {
   occursAsWords,
   occursInMail,
   verifyEvidence,
+  verifySentences,
 } from "./evidence.js";
 import type { FactAsk, FactsV1 } from "./facts-schema.js";
 
@@ -317,7 +318,11 @@ export function deadlineFromAnswer(
   const evidence = parsed.evidence.replace(/\s+/g, " ").trim().slice(0, 300);
   // "下班前" is three characters, below the length that grounds any other fact.
   const shortClock = wider && evidenceStatesTimeWider(evidence) && occursInMail(evidence, haystack);
-  if (!shortClock && !verifyEvidence(evidence, haystack)) return null;
+  const stands =
+    shortClock ||
+    verifyEvidence(evidence, haystack) ||
+    (wider && verifySentences(evidence, haystack));
+  if (!stands) return null;
   const minutes = plainDurationMinutes(evidence) ?? parsed.minutes;
   if (minutes < 0 || minutes > MAX_DEADLINE_MINUTES) return null;
   return { minutes: Math.round(minutes), evidence };

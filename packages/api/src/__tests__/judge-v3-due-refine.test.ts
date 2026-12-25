@@ -728,6 +728,35 @@ describe("policy v3.5 reads more time words and names", () => {
     expect(deadlineFromAnswer({ minutes: 300, evidence: "谢谢" }, hay, true)).toBeNull();
   });
 
+  it("accepts a quote of several sentences, each of them word for word in the mail", () => {
+    const hay = deadlineHaystack({
+      subject: "漏水",
+      body: "天花板一直在滴水。\n\n物业敲门没有人。水表还在转。\n要您同意才能开门关总阀。",
+    });
+    const read = (evidence: string, wider = true) =>
+      deadlineFromAnswer({ minutes: 0, evidence }, hay, wider)?.minutes;
+    for (const quote of [
+      "天花板一直在滴水。物业敲门没有人。",
+      "天花板一直在滴水。要您同意才能开门关总阀。",
+      "天花板一直在滴水 ... 要您同意才能开门关总阀",
+    ]) {
+      expect(read(quote), quote).toBe(0);
+      expect(read(quote, false), quote).toBeUndefined();
+    }
+    // One invented or altered sentence, or only scraps, and the quote is refused.
+    for (const quote of ["天花板一直在滴水。请马上过来。", "滴水。没有人。", "。。。", "…"]) {
+      expect(read(quote), quote).toBeUndefined();
+    }
+    const en = deadlineHaystack({
+      subject: "x",
+      body: "We are at the gate.\nIt is shut. The driver leaves soon. Can you open it?",
+    });
+    const quote = "We are at the gate. Can you open it?";
+    expect(deadlineFromAnswer({ minutes: 0, evidence: quote }, en, true)?.minutes).toBe(0);
+    const cut = "We are at the gate. an you open it?";
+    expect(deadlineFromAnswer({ minutes: 0, evidence: cut }, en, true)).toBeNull();
+  });
+
   it.each([
     ["小鹿", ["alex"], "xiaolu@acme.example", true],
     ["阿敏", ["jiwoo"], "amin@acme.example", true],

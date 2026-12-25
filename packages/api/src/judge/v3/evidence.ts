@@ -140,6 +140,25 @@ export function occursInMail(evidence: string, haystack: EvidenceHaystack): bool
   return n.length > 0 && haystack.parts.some((p) => occursAsWords(p, n));
 }
 
+/** Where a quote may skip text: the end of a sentence, or an ellipsis. */
+const QUOTE_BREAK_RE = /\s*(?:\.{2,}|…+|[。！？!?]+|\.(?=\s|$))\s*/u;
+/** Han text has no spaces of its own; a line break inside it reads as one after normalising. */
+const SPACE_BY_HAN_RE =
+  /(?<=[\p{Script=Han}，。！？；：、]) | (?=[\p{Script=Han}，。！？；：、])/gu;
+
+/**
+ * Every sentence of the quote stands word for word in the subject or in the
+ * body. A model quoting two sentences drops the line break or the sentence
+ * between them; that is still only what the sender wrote. One sentence must be
+ * long enough to ground a fact on its own.
+ */
+export function verifySentences(evidence: string, haystack: EvidenceHaystack): boolean {
+  const flat = (s: string) => s.replace(SPACE_BY_HAN_RE, "");
+  const sentences = normaliseForEvidence(evidence).split(QUOTE_BREAK_RE).map(flat).filter(Boolean);
+  if (!sentences.some(longEnough)) return false;
+  return haystack.parts.map(flat).some((p) => sentences.every((s) => occursAsWords(p, s)));
+}
+
 export function verifyEvidence(evidence: string, haystack: EvidenceHaystack): boolean {
   const n = normaliseForEvidence(evidence);
   if (!longEnough(n)) return false;
