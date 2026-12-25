@@ -364,6 +364,54 @@ describe("bridge.js — Copy code on a toast", () => {
   });
 });
 
+describe("bridge.js — Enter on a toast", () => {
+  const ROW = "0b9f6c1e-4a51-4d1e-9c4f-2f7d1f0a9b3c";
+  const CODE = "274815";
+  const CODES = "https://api.klorn.ai/api/notifications/desktop-verification-codes";
+
+  function shellWith(answer: { status: number; body?: unknown }) {
+    const calls: { url: string; method: string }[] = [];
+    const env = load({
+      stored: { "klorn-token": "t" },
+      fetch: async (url, init) => {
+        calls.push({ url, method: init.method });
+        return { ok: answer.status < 400, status: answer.status, json: async () => answer.body };
+      },
+    });
+    return { ...env, calls };
+  }
+
+  it("reads the code when the shell asks, hands it over with the click's id, and says nothing", async () => {
+    const { shell, calls, invoke } = shellWith({ status: 200, body: { code: CODE } });
+    await shell.toastAction("enter", ROW, "/email/mail-1");
+    expect(calls).toEqual([{ url: `${CODES}/mail-1`, method: "POST" }]);
+    expect(invoke.mock.calls).toEqual([["enter_code", { receipt: ROW, code: CODE }]]);
+  });
+
+  it("reports a code it cannot read", async () => {
+    const { shell, invoke } = shellWith({ status: 404 });
+    await shell.toastAction("enter", ROW, "/email/mail-1");
+    expect(invoke.mock.calls).toEqual([
+      ["toast_action_result", { act: "enter", ok: false, receipt: ROW, open: "/email/mail-1" }],
+    ]);
+  });
+
+  it("counts a refused site without naming it", async () => {
+    const { shell, calls, invoke } = shellWith({ status: 204 });
+    await shell.toastAction("mismatch", ROW, null);
+    expect(calls).toEqual([{ url: `${CODES}/enter-mismatch`, method: "POST" }]);
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it("answers the sites, and null while the server does not offer Enter", async () => {
+    const open = shellWith({ status: 200, body: { domains: ["example.com"] } });
+    expect(await open.shell.enterSites("mail-1")).toEqual(["example.com"]);
+    expect(open.calls).toEqual([{ url: `${CODES}/mail-1/enter`, method: "GET" }]);
+    expect(await shellWith({ status: 404 }).shell.enterSites("mail-1")).toBeNull();
+    expect(await shellWith({ status: 200, body: {} }).shell.enterSites("mail-1")).toBeNull();
+  });
+});
+
 describe("bridge.js — pure helpers", () => {
   it("pops out only a mail reader path", () => {
     expect(pure.popoutTarget("/email/cm3abc_9-Z")).toBe("cm3abc_9-Z");
@@ -491,6 +539,7 @@ describe("the shell's seams with the web app", () => {
     expect(grants("default")).toEqual([
       "allow-chrome-control",
       "allow-copy-code",
+      "allow-enter-code",
       "allow-get-shell-settings",
       "allow-open-popout",
       "allow-set-shell-settings",

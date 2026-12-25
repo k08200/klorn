@@ -10,6 +10,7 @@ fn main() {
             "set_tray_state",
             "toast_action_result",
             "copy_code",
+            "enter_code",
             "chrome_control",
             "open_popout",
             "quick_hide",

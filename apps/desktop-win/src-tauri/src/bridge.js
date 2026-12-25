@@ -11,6 +11,8 @@
   var TRAY_POLL_MS = 60000;
   /** A meeting toast's Join picks a meeting under way or starting within this. */
   var JOIN_WINDOW_MS = 15 * 60 * 1000;
+  /** A toast waits this long for the sites its Enter button needs. */
+  var ENTER_SITES_MS = 1500;
   var MAIL_PATH = /^\/email\/([A-Za-z0-9_-]{1,64})$/;
   /** The web app's Quick Ask preference (settings/_sections/v3/app-prefs.ts). */
   var QUICK_ASK_KEY = "klorn.quickAsk.enabled";
@@ -291,6 +293,25 @@
           },
         );
     }
+    if (act === "enter") {
+      // The shell asked for it after its own checks (enter.rs) and says itself
+      // where the code went; only a code that cannot be read is reported here.
+      var from = MAIL_PATH.exec(open || "");
+      if (!from) return report("enter", false, receipt, open);
+      return api("/api/notifications/desktop-verification-codes/" + from[1], "POST", {})
+        .then(function (reply) {
+          return ipc("enter_code", { receipt: receipt, code: reply.code });
+        })
+        .catch(function () {
+          return report("enter", false, receipt, open);
+        });
+    }
+    if (act === "mismatch") {
+      // Enter refused another site: a count, with no name in it.
+      return api("/api/notifications/desktop-verification-codes/enter-mismatch", "POST", {}).catch(
+        function () {},
+      );
+    }
     if (act === "join") {
       return api("/api/calendar/next")
         .then(function (next) {
@@ -308,6 +329,25 @@
         );
     }
     return Promise.resolve();
+  }
+
+  /** The sites a mail's sign-in code may be typed into (contract
+   *  CodeEnterResponse), or null: the toast then offers Copy code alone. */
+  function enterSites(mailId) {
+    var late = new Promise(function (resolve) {
+      setTimeout(resolve, ENTER_SITES_MS, null);
+    });
+    var asked = api(
+      "/api/notifications/desktop-verification-codes/" + encodeURIComponent(mailId) + "/enter",
+    ).then(
+      function (reply) {
+        return reply && Array.isArray(reply.domains) ? reply.domains : null;
+      },
+      function () {
+        return null;
+      },
+    );
+    return Promise.race([asked, late]);
   }
 
   // ---- custom title bar (W-2, main window, windowChrome = custom) ----------
@@ -449,6 +489,7 @@
       return ipc("quick_handoff", { conversation: conversationId || null });
     },
     toastAction: toastAction,
+    enterSites: enterSites,
     toastActionFailed: function (act, receipt, open) {
       return report(act, false, receipt, open);
     },

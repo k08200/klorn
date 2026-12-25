@@ -17,7 +17,7 @@
 //!   (`POST /api/notification-actions/token`, then `/:id/done|later`), Join
 //!   from the meeting's own checked link, Copy code by reading the code
 //!   (`POST /api/notifications/desktop-verification-codes/:id`) for the shell's
-//!   `copy_code`;
+//!   `copy_code`, or for `enter_code` when the shell asks (enter.rs);
 //! - the custom title bar (W-2) when `windowChrome` is `custom`.
 //!
 //! The page's session is the page's: the bridge reads the same bearer token
