@@ -149,7 +149,11 @@ function unescapeHtml(value: string): string {
   );
 }
 
+/** HTML past this is not read, so it counts as leading elsewhere. */
+const MAX_HTML_CHARS = 500_000;
+
 function* hostsInHtml(html: string): Generator<string | null> {
+  if (html.length > MAX_HTML_CHARS) yield null;
   if (HTML_MOVES_RE.test(html)) yield null;
   let links = 0;
   for (const m of html.matchAll(HTML_LINK_RE)) {

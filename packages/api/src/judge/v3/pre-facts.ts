@@ -21,7 +21,7 @@ import {
 } from "../keyword-policy.js";
 import type { AlertState } from "./alert-refine.js";
 import type { FactField, FactsV1 } from "./facts-schema.js";
-import { htmlLinkHostsOf, type LinkHosts } from "./mail-links.js";
+import type { LinkHosts } from "./mail-links.js";
 
 export interface PreFactsInput {
   from: string;
@@ -46,8 +46,8 @@ export interface PreFactsInput {
   userRepliedAfter: boolean | null;
   /** The receiving server's DMARC verdict for the From domain (null = unknown). */
   senderAuthenticated?: boolean | null;
-  /** The HTML part as received ("" when there is none); unset when the caller does not have it. */
-  htmlBody?: string | null;
+  /** Where the HTML part's links lead (mail-links.ts); unset when the HTML was not at hand. */
+  htmlLinks?: LinkHosts;
 }
 
 export interface PreFactSignals {
@@ -163,10 +163,7 @@ export function collectPreFactSignals(input: PreFactsInput): PreFactSignals {
     }),
     ...recipientSignals(input),
     senderAuthenticated: input.senderAuthenticated ?? null,
-    // Outlook delivers its HTML as the body, so that is read for links too.
-    ...(input.htmlBody !== undefined && {
-      htmlLinks: htmlLinkHostsOf(input.from, `${input.htmlBody ?? ""}\n${input.body ?? ""}`),
-    }),
+    ...(input.htmlLinks !== undefined && { htmlLinks: input.htmlLinks }),
   };
 }
 

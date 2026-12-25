@@ -162,6 +162,15 @@ describe("the HTML part reaches the signals", () => {
     expect((await signalsOf(outlook)).htmlLinks).toBe("foreign");
     expect(await signalsOf({})).not.toHaveProperty("htmlLinks");
   });
+
+  it("is not kept: a queued mail holds the answer, not the HTML", () => {
+    const html = `${a("https://harborpay.example")}<!-- marker -->`;
+    const mail = shadowMailFromRaw("e1", { ...raw, htmlBody: html } as never);
+    expect(mail.htmlLinks).toBe("own");
+    expect(JSON.stringify(mail)).not.toContain("marker");
+    const huge = shadowMailFromRaw("e2", { ...raw, htmlBody: " ".repeat(500_001) } as never);
+    expect(huge.htmlLinks).toBe("foreign");
+  });
 });
 
 it.each([

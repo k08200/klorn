@@ -23,6 +23,7 @@ import {
 } from "./facts-extractor.js";
 import { type StoreFactsInput, saveAttentionFacts } from "./facts-store.js";
 import { isJudgeV3ShadowEnabled, judgeV3LivePolicyVersion } from "./flags.js";
+import { htmlLinkHostsOf, type LinkHosts } from "./mail-links.js";
 import { readsMissingVerdict } from "./policy.js";
 import type { RelationshipSnapshot } from "./relationship.js";
 import { loadRelationshipSnapshot, SENT_EVIDENCE_WHERE } from "./relationship-loader.js";
@@ -47,8 +48,11 @@ export interface ShadowMail {
   hasCalendarInvite: boolean | null;
   /** DMARC pass for the From domain: Gmail's verdict, or the Klorn mailbox's. */
   senderAuthenticated: boolean | null;
-  /** The HTML part, read only for where its links lead. */
-  htmlBody?: string | null;
+  /**
+   * Where the HTML part's links lead. Worked out when the mail arrives, so that a
+   * mail waiting in a queue (facts-all-mail.ts) does not hold its HTML in memory.
+   */
+  htmlLinks?: LinkHosts;
 }
 
 /**
@@ -74,7 +78,10 @@ export function shadowMailFromRaw(emailId: string, email: GmailRawEmail): Shadow
     subject: email.subject,
     snippet: email.snippet,
     body: email.body,
-    htmlBody: email.htmlBody,
+    // Outlook delivers its HTML as the body, so that is read for links too.
+    ...(email.htmlBody !== undefined && {
+      htmlLinks: htmlLinkHostsOf(email.from, `${email.htmlBody}\n${email.body}`),
+    }),
     labels: email.labels,
     receivedAt: email.receivedAt,
     hasListUnsubscribe: email.hasListUnsubscribe ?? null,
@@ -187,7 +194,7 @@ export async function buildFactsMailInput(
     subject: mail.subject,
     snippet: mail.snippet,
     body: mail.body,
-    ...(mail.htmlBody !== undefined && { htmlBody: mail.htmlBody }),
+    ...(mail.htmlLinks !== undefined && { htmlLinks: mail.htmlLinks }),
     labels: mail.labels,
     hasListUnsubscribe: mail.hasListUnsubscribe,
     listId: mail.listId,

@@ -35,6 +35,16 @@ playground cannot run v3.7 alone.
 - **Deadline hours** are shown only when the sender wrote them; about a third of
   the mails that state an hour show only the day, or nothing.
 
+## Not about v3, found on the way
+
+- **"Customers to reply to" reads no Chinese deadline** ("下午3点前", "今天下午三点前",
+  "明天前"), nor "by midnight" and "by five". Such mail never reaches the list as a
+  dated request. Size, from the code: Chinese day and hour rules beside the English
+  and Korean files (170 and 147 lines; `due-clock.ts` already reads Chinese hours)
+  are one small PR. Recognising that a Chinese mail asks for a reply or a quote is
+  the larger half and needs its own set of mails to measure. The two English forms
+  are a few lines each.
+
 ## Order proposed
 
 1. Merge point 1. (Point 3 is measured with it.)
