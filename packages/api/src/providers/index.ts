@@ -234,12 +234,13 @@ function buildGemini(apiKey = process.env.GEMINI_API_KEY, scope = "env"): Provid
       if (!m.startsWith("gemini")) return defaultModel;
       return m.replace(/:free$/, "");
     },
-    call: async (params, model) => {
+    call: async (params, model, request) => {
       const shared = {
         model,
         messages: params.messages as Array<{ role: string; content: string | unknown }>,
         max_tokens: (params as { max_tokens?: number }).max_tokens,
         temperature: (params as { temperature?: number }).temperature,
+        signal: request?.signal,
       };
       if ((params as { stream?: boolean }).stream) {
         return geminiStreaming({ ...shared, stream: true }, apiKey);
