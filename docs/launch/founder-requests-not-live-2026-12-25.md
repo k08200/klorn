@@ -50,10 +50,9 @@ features and the calendar button, and the two settings routes answer 404.
 |---|---|---|---|---|
 | `RULES_DSL_ENABLED=on` | Settings → Lanes & rules: "Rules as text". Check, preview on recent mail, apply | A wrong rule puts new mail in the wrong lane. It asks before applying, changes lanes only, never moves, sends or deletes. Mail already sorted stays. No AI cost | no | A bad lane is refused with line and column; preview said 1 of 8 mails would change; after Apply both rules were stored and the 8 sorted mails kept their lanes. [text](switch-on-2026-12-25/rules-text.png), [confirm](switch-on-2026-12-25/rules-confirm.png) |
 | `VAULT_EXPORT_ENABLED=on` | Settings → Data & privacy: "Export as markdown" | The file holds the user's own mail subjects and previews (full text only if ticked). Privacy page already says a full export exists. No AI cost. One export per 10 minutes | no | Zip downloaded with 23 notes; a second try says "Try again in 10 min". "Include mail text" was not tried. [picture](switch-on-2026-12-25/vault-export.png) |
-| `DUE_HORIZON=on` | A deadline label on QUEUE and PUSH mail (Overdue · 3d, D-1, Next Mon), the soonest first, and the sentence it came from in the reader | A misread date gives a wrong label or order. Nothing moves or rings. The switch adds no AI call; it reads what is already stored, so few labels show if no deadlines are stored in production | no | Labels, order and quote seen. The deadlines were put in the database by hand: **reading them from mail was not checked**. [list](switch-on-2026-12-25/due-list.png), [reader](switch-on-2026-12-25/due-reader.png) |
 | `NOTIFY_WAIT_DIGEST=on` | One morning notice for mail that waits for a reply, 9:00 to 12:00 local, instead of two | Sent later than today's first-tick notice; covers the same mail and names the same senders. No AI cost | no | Same mails, both ways: off gave "3 replies waiting" and "4 emails may need a follow-up"; on gave only "4 replies waiting", and a second run added none. Bell only: **no real push was sent**. [picture](switch-on-2026-12-25/reply-reminder.png) |
 
-All four were also opened at phone width in Korean and dark, except the reminder.
+These were also opened at phone width in Korean and dark, except the reminder.
 
 ### Next, once a fix is live (A)
 
@@ -81,7 +80,6 @@ All four were also opened at phone width in Korean and dark, except the reminder
 | `LIST_UNSUBSCRIBE_ALL_PROVIDERS`, then `BULK_UNSUBSCRIBE_ENABLED` | Unsubscribe everywhere; Subscriptions page | **A request leaves Klorn** and cannot be taken back | picks 2–3 lists | One link and one mail unsubscribe per provider |
 | `SMART_ACTIONS_ENABLED` | Draft reply, add to calendar, from the brief | **Sends mail**, only the text on screen after a tap. AI cost per draft | one reply, one event | Sent text equals shown text, right account |
 | `JUDGE_V3_POLICY`, `JUDGE_TIME_ANCHOR` | Different lanes, at most 5 interrupts a day, "Held" mail | **Important mail may not ring.** AI cost to be measured. Current production values unknown | judges the misses | Lane test set, then a week side by side |
-| `TELEGRAM_CHAT_ENABLED` | Ask and act on mail from Telegram | Mail content passes through Telegram, which the privacy page does not name: **text first** | links own Telegram | Read, archive, a send that asks first |
 
 ### C: waits
 
@@ -126,7 +124,7 @@ The other rows of §3 are not switches: they are not built or only partly built.
 | Automatic unsubscribe for SILENT promotions | roadmap §1 | Server | `AUTO_UNSUBSCRIBE_ENABLED`, off, not visible | Decision, after per-user and per-host limits |
 | Lanes written back as Gmail labels | roadmap §1–2 | Server | `GMAIL_LABEL_MODE_ENABLED`, off, not visible | The privacy page still says labels need approval (#1903 was closed unmerged); flip |
 | First-contact screener | roadmap §2 | Server and web | `SCREENER_ENABLED`, off, not visible (the route asks for a session first) | Confirm the production value |
-| Control mail from Telegram | roadmap §1 | Server | `TELEGRAM_CHAT_ENABLED`, off, not visible | Confirm the production value; flip |
+| Control mail from Telegram | roadmap §1 | Server | `TELEGRAM_CHAT_ENABLED`, off, not visible | The privacy page must name Telegram (#2213) |
 | Rules, smart actions and export of a mail to a notes vault | `docs/design/rules-dsl.md` and code | Server and web settings | `RULES_DSL_ENABLED`, `SMART_ACTIONS_ENABLED`, `VAULT_EXPORT_ENABLED`, all off. OFF in production | Flip |
 
 ### What interrupts the user
@@ -137,7 +135,7 @@ None of these can be asked from outside. The defaults are from the code.
 |---|---|---|---|---|
 | Attention Engine v3 decides the lanes, with a daily interrupt budget of 5 and "Held" mail | `docs/design/attention-engine-v3.md` §8, #1844 | Policies v3.0 to v3.5 on `main` | `JUDGE_V3_POLICY`, off; `JUDGE_V3_POLICY_VERSION`, v3.1 (v3.2 and later are opt-in). Not visible | Confirm both production values; flip decision |
 | Time-aware interrupts (old news does not ring) | same | Server | `JUDGE_TIME_ANCHOR`, off, not visible | Flip decision |
-| Deadline labels on mail | same; listed as "rolling out" in the Mac 0.4.80129 notes | Server, web, Mac | `DUE_HORIZON`, off, not visible | Confirm the production value |
+| Deadline labels on mail | same; listed as "rolling out" in the Mac 0.4.80129 notes | Server, web, Mac | `DUE_HORIZON`, off, not visible | Nothing left to order; reading deadlines from real mail is not checked |
 | Waiting mail gathered into one notice | code | Server | `NOTIFY_WAIT_DIGEST`, off, not visible | Flip decision |
 | Better lanes: sales, risk alerts, scheduling, auto-replies, bulk mail, relayed deadlines | #1844 | Only in open PRs #2113, #2120, #2121, #2132, #2134, #2135, #2142, #2143, #2204 | none on `main` | Review and merge |
 
