@@ -253,6 +253,7 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
         aria-modal="false"
         aria-labelledby={titleId}
         data-testid="compose-v3"
+        data-docked-compose=""
         onKeyDown={(event) => {
           if (isPlainEscape(event.nativeEvent) && !sending) {
             event.stopPropagation();
