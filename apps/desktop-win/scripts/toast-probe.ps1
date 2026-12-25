@@ -62,12 +62,17 @@ foreach ($round in 1..3) {
   foreach ($c in 'UserOOBEWindowClass', 'Shell_OOBEProxy') { $o = [Q]::Owner($c); if ($o) { $n = (Get-Process -Id $o).Name; "$c belongs to $n"; if ($n -ne 'explorer') { Stop-Process -Id $o -Force -ErrorAction Continue } } }
   Get-Process | Where-Object Name -match 'WWAHost|UserOOBE|CloudExp' | Stop-Process -Force -ErrorAction Continue; Start-Sleep 2
 }
-Start-Sleep 5; "oobe left: $([Q]::Owner('UserOOBEWindowClass'))"
-foreach ($c in 1..5) {
-  if ($c -eq 4) { "new shell"; Stop-Process -Name explorer -Force; Start-Sleep 10; if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer; Start-Sleep 8 } }
-  $t0 = Get-Date; Send-Toast $c; $h = [IntPtr]::Zero
+Stop-Service w32time -ErrorAction SilentlyContinue; Set-Date (Get-Date).AddHours(3) | Out-Null
+$c = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\CloudStore\Store\DefaultAccount\Current'
+Get-ChildItem $c -ErrorAction SilentlyContinue | Where-Object Name -match 'disturb|quiet' | ForEach-Object { "store $($_.PSChildName)"; Get-ChildItem $_.PSPath | ForEach-Object { $d = (Get-ItemProperty $_.PSPath).Data; "  $($_.PSChildName) $(if ($d) { [BitConverter]::ToString($d) })" } }
+Get-Service WpnUserService_* | Restart-Service -Force -ErrorAction Continue
+Stop-Process -Name explorer -Force; Start-Sleep 10; if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer; Start-Sleep 8 }
+Start-Process explorer 'shell:AppsFolder\Microsoft.Windows.ShellExperienceHost_cw5n1h2txyewy!App'; Start-Sleep 6
+foreach ($c in 1..4) {
+  $a = Grab; $t0 = Get-Date; Send-Toast $c; $h = [IntPtr]::Zero
   foreach ($i in 1..60) { $h = [Q]::Toast(); if ($h -ne [IntPtr]::Zero) { break }; Start-Sleep -Milliseconds 100 }
-  "== toast $c : state $(State), $(if ($h -ne [IntPtr]::Zero) { "on screen after $([int]((Get-Date) - $t0).TotalMilliseconds) ms" } else { 'not on screen' })"
+  "== toast $c : state $(State), $(if ($h -ne [IntPtr]::Zero) { "on screen after $([int]((Get-Date) - $t0).TotalMilliseconds) ms" } else { 'not on screen' }), $(Compare-Shots $a (Grab))"
   if ($h -ne [IntPtr]::Zero) { Start-Sleep 1; foreach ($e in $ae::FromHandle($h).FindAll('Descendants', $all)) { "  $($e.Current.ControlType.ProgrammaticName) '$($e.Current.Name)' $($e.Current.BoundingRectangle)" } }
   Start-Sleep 9
 }
+Get-WinEvent -LogName 'Microsoft-Windows-PushNotification-Platform/Operational' -MaxEvents 25 -ErrorAction SilentlyContinue | ForEach-Object { "event $($_.Id) $(($_.Message -replace '\s+', ' ').Substring(0, [Math]::Min(190, $_.Message.Length)))" }
