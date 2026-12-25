@@ -183,7 +183,11 @@ export function relativeDueMs(text: string, allowNow = true): number | null {
  * lane benchmark's dev split: resolving them made five such notices ring.
  */
 function isAccountBoilerplate(facts: FactsV1): boolean {
-  return facts.transaction !== null || facts.risk.length > 0;
+  if (facts.transaction !== null) return true;
+  // A person writing "payments are failing on your checkout right now" also
+  // carries a risk; only a machine's notice is boilerplate.
+  const machine = facts.kind === "notification" || facts.kind === "receipt";
+  return machine && facts.risk.length > 0;
 }
 
 /** Characters of the mail read on each side of an ask's quote. */
@@ -242,7 +246,8 @@ function hasDueSoon(facts: FactsV1, receivedAt: Date): boolean {
  */
 export function mayAskHappeningNow(facts: FactsV1, receivedAt: Date): boolean {
   if (facts.addressedTo !== "me_direct" && facts.addressedTo !== "me_cc") return false;
-  if (facts.ambiguous || isAccountBoilerplate(facts)) return false;
+  if (facts.risk.includes("phishing_suspect") || facts.ambiguous) return false;
+  if (isAccountBoilerplate(facts)) return false;
   if (facts.kind === "promotion" || facts.kind === "newsletter" || facts.kind === "receipt") {
     return false;
   }

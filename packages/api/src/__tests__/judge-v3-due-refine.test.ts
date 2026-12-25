@@ -121,6 +121,17 @@ describe("resolveRelativeDues", () => {
     );
     expect(mayAskHappeningNow(code, RECEIVED)).toBe(false);
     expect(mayAskHappeningNow(notice, RECEIVED)).toBe(false);
+    // A person reporting a failure on the user's product carries a risk too, and is asked about.
+    const report = {
+      ...base,
+      risk: ["payment_failed" as const],
+      asks: [ask("payments are failing")],
+    };
+    expect(mayAskHappeningNow(report, RECEIVED)).toBe(true);
+    const within = { ...report, asks: [ask("can you fix it within the hour?")] };
+    expect(
+      resolveRelativeDues(within, mail("can you fix it within the hour?")).asks[0].due,
+    ).not.toBeNull();
   });
 
   it("makes the policy interrupt for the resolved ask, under v3.1 rules as well", () => {
