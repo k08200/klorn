@@ -40,7 +40,7 @@ import { logProviderSoftFailure } from "../mail/providers/log-soft-failure.js";
 import { SEND_OUTCOME_UNKNOWN_MESSAGE } from "../mail/providers/send-outcome-unknown.js";
 import type { MailAttachment } from "../mail/providers/types.js";
 import { holdCompose, holdSend, sendDelayFor } from "../mail/send-queue.js";
-import { SEND_RECEIPT_UNAVAILABLE_MESSAGE } from "../mail/send-receipt.js";
+import { receiptUnavailable } from "../mail/send-receipt.js";
 import { noteEmailBellRowsRead } from "../notify/email-bell.js";
 import { type PublicFailure, publicFailure } from "../public-failure.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
@@ -463,7 +463,7 @@ async function composeInTurn(request: FastifyRequest, reply: FastifyReply) {
     case "refused":
       return reply.code(400).send(outcome.result);
     case "receipt_unavailable":
-      return reply.code(503).send({ error: SEND_RECEIPT_UNAVAILABLE_MESSAGE });
+      return reply.code(503).send(receiptUnavailable("compose"));
     case "outcome_unknown":
       return reply.code(502).send({ error: SEND_OUTCOME_UNKNOWN_MESSAGE });
     case "sent":
@@ -608,7 +608,7 @@ export async function registerEmailMutationsRoutes(app: FastifyInstance) {
       });
       switch (outcome.kind) {
         case "receipt_unavailable":
-          return reply.code(503).send({ error: SEND_RECEIPT_UNAVAILABLE_MESSAGE });
+          return reply.code(503).send(receiptUnavailable("send"));
         case "outcome_unknown":
           return reply.code(502).send({ error: SEND_OUTCOME_UNKNOWN_MESSAGE });
         case "unsupported":

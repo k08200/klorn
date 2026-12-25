@@ -41,7 +41,7 @@ import { CANCELLED_LAST_ERROR, withdrawApproval } from "../agentcore/withdrawn-a
 import { db, prisma } from "../db.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { newWork } from "../work-context.js";
-import { takeAttachmentTurn } from "./attachment-turn.js";
+import { SMALL_MAIL_BYTES, takeAttachmentTurn } from "./attachment-turn.js";
 import {
   createHeldWithPieces,
   type HeldFiles,
@@ -59,6 +59,7 @@ import {
 } from "./manual-send.js";
 import type { MailAttachment } from "./providers/types.js";
 import { sendReplyToEmail } from "./reply-send.js";
+import { receiptUnavailable } from "./send-receipt.js";
 
 export const SEND_DELAY_MAX_SECONDS = 30;
 export const SEND_DELAY_DEFAULT_SECONDS = 10;
@@ -256,6 +257,7 @@ function settledFromManual(outcome: ManualSendOutcome): Settled {
     case "sent":
       return { status: "SENT", result: outcome.response, errorCode: null };
     case "receipt_unavailable":
+      receiptUnavailable("held");
       return { status: "FAILED", result: null, errorCode: "RECEIPT_UNAVAILABLE" };
     case "outcome_unknown":
       return { status: "FAILED", result: null, errorCode: "OUTCOME_UNKNOWN" };
@@ -351,6 +353,7 @@ async function executeHeld(row: {
     case "not_found":
       return { status: "FAILED", result: null, errorCode: "EMAIL_NOT_FOUND" };
     case "receipt_unavailable":
+      receiptUnavailable("held");
       return { status: "FAILED", result: null, errorCode: "RECEIPT_UNAVAILABLE" };
     case "outcome_unknown":
       return { status: "FAILED", result: null, errorCode: "OUTCOME_UNKNOWN" };
@@ -583,12 +586,23 @@ export async function flushDueHeldSends(
     take: FLUSH_BATCH,
     select: { id: true },
   });
-  let flushed = 0;
-  for (const row of due) {
-    const outcome = await flushHeldSend(row.id, { now, force: options.force });
-    if (outcome !== "skipped") flushed += 1;
+  // Two lines, each one mail after the other: a mail with files may have to wait
+  // for its turn, and the ones without must not wait behind it.
+  const plain: string[] = [];
+  const withFiles: string[] = [];
+  for (const { id } of due) {
+    ((await heldFileBytes(id)) > SMALL_MAIL_BYTES ? withFiles : plain).push(id);
   }
-  return flushed;
+  const flushEach = async (ids: readonly string[]) => {
+    let flushed = 0;
+    for (const id of ids) {
+      const outcome = await flushHeldSend(id, { now, force: options.force });
+      if (outcome !== "skipped") flushed += 1;
+    }
+    return flushed;
+  };
+  const [first, second] = await Promise.all([flushEach(plain), flushEach(withFiles)]);
+  return first + second;
 }
 
 /** Mark rows cut off mid-send FAILED/OUTCOME_UNKNOWN; they are never resent. */
