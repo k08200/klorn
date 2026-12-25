@@ -23,6 +23,17 @@
   overflow: hidden;
 }
 
+/* What scrolls up must not run into the phone's clock and battery. */
+.shell[data-nav="tabs"] .shell__content::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--safe-top);
+  z-index: 5;
+  background: var(--surface-app);
+  pointer-events: none;
+}
+
 /* A screen's own scroll area. Bottom padding clears the tab bar. */
 .screen {
   height: 100%;
