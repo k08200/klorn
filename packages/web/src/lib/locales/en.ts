@@ -4488,6 +4488,8 @@ const en: Record<string, string> = {
   "mailV3.search.recent": "Recent",
   "mailV3.search.ask": "Ask Klorn: {query}",
   "mailV3.search.palette": "Search mail for “{query}”",
+  "mailV3.search.heading.all": "Search in all lanes",
+  "mailV3.search.heading.lane": "Search in {lane}",
   "mailV3.search.any": "Any",
   "mailV3.search.filters": "Search filters",
   "mailV3.search.chip.account": "Account",

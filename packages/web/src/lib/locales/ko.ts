@@ -4476,6 +4476,8 @@ const ko: Record<string, string> = {
   "mailV3.search.recent": "최근",
   "mailV3.search.ask": "Klorn에게 묻기: {query}",
   "mailV3.search.palette": "메일에서 “{query}” 검색",
+  "mailV3.search.heading.all": "전체 레인 검색",
+  "mailV3.search.heading.lane": "{lane} 레인 검색",
   "mailV3.search.any": "전체",
   "mailV3.search.filters": "검색 필터",
   "mailV3.search.chip.account": "계정",
