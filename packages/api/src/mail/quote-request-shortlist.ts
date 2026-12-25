@@ -1,9 +1,9 @@
 /**
  * A wider database shortlist of mails that may ask the business for a price,
- * for the model read in quote-request-model-read.ts. It is used only for a
- * user QUOTE_REQUEST_MODEL_READ_ENABLED is open to; everyone else keeps
- * QUOTE_BODY_SEARCH_TERMS and QUOTE_SHORT_SEARCH_TERMS as they are
- * (quote-request-benchmark.test.ts holds that to a frozen copy of main).
+ * for the model read in quote-request-model-read.ts. It is searched in the
+ * background, only for a user QUOTE_REQUEST_MODEL_READ_ENABLED is open to. The
+ * page query of Today keeps QUOTE_BODY_SEARCH_TERMS and
+ * QUOTE_SHORT_SEARCH_TERMS for everyone.
  *
  * A shortlist decides nothing: it only names the mails worth reading.
  */
@@ -25,8 +25,9 @@ function transposed(word: string): string[] {
  * Body terms added to QUOTE_BODY_SEARCH_TERMS. A bare "price" or "cost" also
  * matches receipts, supplier notices and pitches (PR #2085), so each term is
  * a price word together with the word that makes it a question or a request.
- * Chosen by what each adds on the dev and mixed fixtures: requests found
- * against non-requests let through (the benchmark prints both).
+ * Chosen by what each adds on the dev, blind1, blind2 and mixed fixtures and on
+ * the dev split of eval/lane-bench-v1.json: requests found against other mail
+ * let through (the benchmark prints both). None of those sets is unseen.
  */
 export const WIDE_BODY_SEARCH_TERMS = [
   ...QUOTE_BODY_SEARCH_TERMS,
@@ -71,8 +72,19 @@ export const WIDE_BODY_SEARCH_TERMS = [
   "set me back",
   "set us back",
   // The other way to ask a price besides "how much": "what would 50 run",
-  // "what do you charge", "what are we looking at".
-  "what",
+  // "what we'd be in for", "what's the total". A bare "what" finds 2 more of the
+  // 232 English requests it was tried on, and names 7 more of 184 longer mails.
+  "what would",
+  ...["what's the", "what's that", "what\u2019s the", "what\u2019s that", "whats", "what is the"],
+  ...["what do you", "what does", "what that", "what this", "what your", "what it", "what i'm"],
+  ...["what sort", "what kind"],
+  ...["i", "you", "he", "she", "we", "they"].flatMap((who) => [
+    `what ${who}'d`,
+    `what ${who}\u2019d`,
+  ]),
+  "the total",
+  "sort of fee",
+  "in for",
   // Asking for a number.
   "a number",
   "best number",
@@ -158,3 +170,21 @@ export const wideQuoteBodyMatch = {
 export const wideQuoteMatches = (["snippet", "subject"] as const).map((field) => ({
   OR: WIDE_SHORT_SEARCH_TERMS.map((term) => contains(field, term)),
 }));
+
+const names = (text: string | null, terms: readonly string[]) => {
+  const lower = (text ?? "").toLowerCase();
+  return terms.some((term) => lower.includes(term.toLowerCase()));
+};
+
+/** Whether the page query's own terms name the mail (Today then lists it without this file). */
+export function onPageShortlist(mail: {
+  subject: string;
+  body: string | null;
+  snippet: string | null;
+}): boolean {
+  return (
+    names(mail.body, QUOTE_BODY_SEARCH_TERMS) ||
+    names(mail.subject, QUOTE_SHORT_SEARCH_TERMS) ||
+    names(mail.snippet, QUOTE_SHORT_SEARCH_TERMS)
+  );
+}

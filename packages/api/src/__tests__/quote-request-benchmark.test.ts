@@ -5,15 +5,14 @@ import {
   QUOTE_SHORT_SEARCH_TERMS,
 } from "../mail/customer-reply-deadline.js";
 import {
-  MAX_READS_IN_FLIGHT,
-  MAX_READS_PER_DAY,
+  readCustomerRequestFor,
+  resetQuoteRequestModelReads,
+} from "../mail/quote-request-model-queue.js";
+import {
   MODEL_READ_MAX_CHARS,
-  modelReadAnswer,
   modelReadPrompt,
   parseModelRead,
   QUOTE_REQUEST_MODEL_READ_FLAG,
-  readCustomerRequestFor,
-  resetQuoteRequestModelReads,
 } from "../mail/quote-request-model-read.js";
 import {
   WIDE_BODY_SEARCH_TERMS,
@@ -37,6 +36,7 @@ import {
   termFilters,
 } from "./fixtures/quote-request/pipelines.js";
 
+vi.mock("../db.js", () => ({ prisma: {} }));
 vi.mock("../llm/llm-credentials.js", () => ({ getUserLlmCredentials: vi.fn(async () => ({})) }));
 
 /**
@@ -105,7 +105,8 @@ describe("quote-request benchmark fixtures", () => {
     expect(loadRequestCases("second/blind2")).toHaveLength(200);
     expect(loadRequestCases("second/blind3")).toHaveLength(240);
     expect(loadRequestCases("second/inbox")).toHaveLength(240);
-    expect(UNSEEN_CASE_SETS.flatMap((set) => loadRequestCases(set))).toHaveLength(1600);
+    expect(loadRequestCases("long")).toHaveLength(160);
+    expect(UNSEEN_CASE_SETS.flatMap((set) => loadRequestCases(set))).toHaveLength(1300);
   });
 
   it("names no real address", () => {
@@ -268,13 +269,6 @@ describe("QUOTE_REQUEST_MODEL_READ_ENABLED", () => {
     body: "The side fence blew over. What would sensible look like from your end?",
     snippet: null,
   };
-  const answer = (content: string) => vi.fn(async () => ({ choices: [{ message: { content } }] }));
-  const settle = async () => {
-    for (let i = 0; i < 5; i++) await new Promise((resolve) => setTimeout(resolve, 0));
-  };
-  const readMail = (item = mail, userId = USER) =>
-    readCustomerRequestFor(item, BENCH_RECEIVED_AT, BENCH_TIME_ZONE, true, userId);
-
   it("sends the mail as data, cut to a bound", () => {
     const prompt = modelReadPrompt({ ...mail, body: "x".repeat(MODEL_READ_MAX_CHARS * 2) });
     expect(prompt.user.length).toBeLessThan(MODEL_READ_MAX_CHARS + 600);
@@ -294,107 +288,5 @@ describe("QUOTE_REQUEST_MODEL_READ_ENABLED", () => {
     );
     expect(parseModelRead("yes", mail)).toBeUndefined();
     expect(parseModelRead('{"request": "true"}', mail)).toBeUndefined();
-  });
-
-  it("lists what the model reads as a request, from the load after the answer", async () => {
-    open(QUOTE_REQUEST_MODEL_READ_FLAG);
-    const complete = answer(
-      '{"request": true, "sentence": "What would sensible look like from your end?"}',
-    );
-    resetQuoteRequestModelReads(complete);
-    expect(readMail()).toBeNull();
-    await settle();
-    expect(readMail()).toEqual({
-      kind: "undated",
-      reason: "What would sensible look like from your end?",
-    });
-    readMail();
-    expect(complete).toHaveBeenCalledTimes(1);
-    expect(complete.mock.calls[0]?.[1]).toMatchObject({ priority: "background", userId: USER });
-  });
-
-  it("lists nothing on the model's no, and never asks about a mail main reads", async () => {
-    open(QUOTE_REQUEST_MODEL_READ_FLAG);
-    const complete = answer('{"request": false, "sentence": ""}');
-    resetQuoteRequestModelReads(complete);
-    const notRead = { ...mail, id: "m2", body: "Need 30 aprons. How much and how fast?" };
-    const mainReads = { ...mail, id: "m3", body: "Could you send a quote for new signs?" };
-    expect(readMail(notRead)).toBeNull();
-    expect(readMail(mainReads)).toMatchObject({ kind: "undated" });
-    await settle();
-    expect(readMail(notRead)).toBeNull();
-    expect(readMail(mainReads)).toMatchObject({ kind: "undated" });
-    expect(complete).toHaveBeenCalledTimes(1);
-  });
-
-  it("is closed to users outside the cohort", async () => {
-    open(QUOTE_REQUEST_MODEL_READ_FLAG, "cohort");
-    vi.stubEnv("ROLLOUT_COHORT_USER_IDS", USER);
-    const complete = answer('{"request": true, "sentence": ""}');
-    resetQuoteRequestModelReads(complete);
-    expect(readMail(mail, OTHER)).toBeNull();
-    await settle();
-    expect(readMail(mail, OTHER)).toBeNull();
-    expect(complete).not.toHaveBeenCalled();
-    readMail(mail, USER);
-    await settle();
-    expect(readMail(mail, USER)).toMatchObject({ kind: "undated" });
-  });
-
-  it("reads only mails the wide shortlist would name", async () => {
-    open(QUOTE_REQUEST_MODEL_READ_FLAG);
-    const complete = answer('{"request": true, "sentence": ""}');
-    resetQuoteRequestModelReads(complete);
-    readMail({ ...mail, id: "m4", subject: "Lunch", body: "Are we still on for Friday?" });
-    await settle();
-    expect(complete).not.toHaveBeenCalled();
-  });
-
-  it("lists nothing on a failed call and rests", async () => {
-    open(QUOTE_REQUEST_MODEL_READ_FLAG);
-    const complete = vi.fn(async () => {
-      throw new Error("provider down");
-    });
-    resetQuoteRequestModelReads(complete);
-    expect(readMail()).toBeNull();
-    await settle();
-    expect(readMail()).toBeNull();
-    expect(readMail({ ...mail, id: "m5" })).toBeNull();
-    await settle();
-    expect(complete).toHaveBeenCalledTimes(1);
-  });
-
-  it("reads every shortlisted mail of one load, a few at a time", async () => {
-    open(QUOTE_REQUEST_MODEL_READ_FLAG);
-    let now = 0;
-    let most = 0;
-    const complete = vi.fn(async () => {
-      most = Math.max(most, ++now);
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      now -= 1;
-      return { choices: [{ message: { content: '{"request": true, "sentence": ""}' } }] };
-    });
-    resetQuoteRequestModelReads(complete);
-    const mails = Array.from({ length: 30 }, (_, i) => ({ ...mail, id: `load-${i}` }));
-    for (const item of mails) expect(readMail(item)).toBeNull();
-    await vi.waitFor(() => expect(complete).toHaveBeenCalledTimes(30));
-    await settle();
-    for (const item of mails) expect(readMail(item)).toMatchObject({ kind: "undated" });
-    expect(complete).toHaveBeenCalledTimes(30);
-    expect(most).toBeLessThanOrEqual(MAX_READS_IN_FLIGHT);
-  });
-
-  it("starts a bounded number of reads per user per day", async () => {
-    open(QUOTE_REQUEST_MODEL_READ_FLAG);
-    const complete = answer('{"request": false, "sentence": ""}');
-    resetQuoteRequestModelReads(complete);
-    for (let i = 0; i < MAX_READS_PER_DAY + 50; i++) {
-      modelReadAnswer({ ...mail, id: `bulk-${i}` }, USER);
-      if (i % 3 === 0) await settle();
-    }
-    await settle();
-    await vi.waitFor(() => expect(complete).toHaveBeenCalledTimes(MAX_READS_PER_DAY));
-    await settle();
-    expect(complete).toHaveBeenCalledTimes(MAX_READS_PER_DAY);
   });
 });

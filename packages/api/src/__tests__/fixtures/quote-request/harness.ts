@@ -9,7 +9,11 @@
  * opened: do not read it to change anything, or it stops measuring.
  * `mixed.json` is a made-up mailbox in realistic proportion (receipts,
  * suppliers, pitches, staff, personal mail, a few requests), written blind as
- * well; it measures how many mails the shortlist lets through.
+ * well; it measures how many mails the shortlist lets through. Search terms
+ * were chosen on it, so it is not unseen.
+ * `long.json` was written blind last, at the length of real business mail: 20
+ * requests, 20 vendor pitches, 20 delivered quotes and 20 supplier replies
+ * quoting this business's own request per language (its `form` field).
  * `reported.json` holds the example sentences the problem was reported with.
  * `second/` holds the blind sets of another session's attempt at the same
  * problem (PR #2167 at 88ea14e), copied unread as a second opinion: nothing
@@ -34,16 +38,17 @@ export const REQUEST_CASE_SETS = [
   "second/blind2",
   "second/blind3",
   "second/inbox",
+  "long",
 ] as const;
 export type RequestCaseSet = (typeof REQUEST_CASE_SETS)[number];
-/** Sets nothing in this tree was written or tuned against. */
+/** Sets nothing in this tree was written or tuned against. Not `mixed`: search terms were chosen on it. */
 export const UNSEEN_CASE_SETS = [
   "heldout",
-  "mixed",
   "second/heldout",
   "second/blind2",
   "second/blind3",
   "second/inbox",
+  "long",
 ] as const satisfies readonly RequestCaseSet[];
 
 export interface RequestCase {

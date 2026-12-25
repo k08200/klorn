@@ -1,7 +1,9 @@
 /**
- * Measures the quote-request model read with the real model, on the fixture
- * sets nothing in this tree was written or tuned against (ours: heldout and
- * mixed; the second opinion: second/*). Synthetic mail only.
+ * Measures the quote-request model read with the real model. Synthetic mail
+ * only. The bar is judged on the sets nothing in this tree was written or
+ * tuned against (ours: heldout and long; the second opinion: second/*);
+ * `mixed` is printed beside them and left out of the bar, because search terms
+ * were chosen on it.
  *
  * For each run, every mail the wider shortlist names and main's reader does
  * not read is put to the model once, through the module's own prompt, parser
@@ -14,13 +16,15 @@
  *   ... bench:quote-request:model --dry-run     # calls and estimated cost, no key needed
  *   ... bench:quote-request:model --ids         # failing ids too (unblinds the sets)
  *
- * Prints per run and language: requests listed, non-requests listed, against
- * the bar (at least 90% of requests, at most 1% of non-requests, per
- * language); then cost and time per mail and how often runs disagreed. Stops
- * before the next call once the cap is spent, and says so; a run with failed
- * calls is reported as incomplete too (lower --concurrency if they are rate
- * limits). Exit 0 when every
- * run meets the bar in both languages, 2 when not, 1 when it could not run.
+ * In CI: the "Judge Eval" workflow, dispatched with quote_request=true.
+ *
+ * Prints per run and language: requests listed and non-requests listed, against
+ * the bar (at least 90% of requests, at most 1% of non-requests, per language);
+ * the non-requests of `long` by kind; then cost and time per mail and how often
+ * runs disagreed. Stops before the next call once the cap is spent, and says
+ * so; a run with failed calls is reported as incomplete too (lower
+ * --concurrency if they are rate limits). Exit 0 when every run meets the bar
+ * in both languages, 2 when not, 1 when it could not run.
  */
 
 import {
@@ -55,17 +59,21 @@ const MIN_REQUESTS_LISTED = 0.9;
 const MAX_OTHERS_LISTED = 0.01;
 
 const FILTER = { OR: [wideQuoteBodyMatch, ...wideQuoteMatches] };
+const GROUPS = ["ours", "second", "mixed"] as const;
+type Group = (typeof GROUPS)[number];
 interface Item extends RequestCase {
   set: string;
-  group: "ours" | "second";
+  group: Group;
   shortlisted: boolean;
   mainReads: boolean;
 }
-const items: Item[] = UNSEEN_CASE_SETS.flatMap((set) =>
+const groupOf = (set: string): Group =>
+  set === "mixed" ? "mixed" : set.startsWith("second/") ? "second" : "ours";
+const items: Item[] = [...UNSEEN_CASE_SETS, "mixed" as const].flatMap((set) =>
   loadRequestCases(set).map((item) => ({
     ...item,
     set,
-    group: set.startsWith("second/") ? ("second" as const) : ("ours" as const),
+    group: groupOf(set),
     shortlisted: whereMatches(FILTER, mailText(item)),
     mainReads: mainPipeline.read(item),
   })),
@@ -80,7 +88,7 @@ const promptChars = (i: Item) =>
 const estimatedTokens = toRead.reduce((sum, i) => sum + promptChars(i) / 3, 0);
 
 console.log(
-  `model ${model}; ${items.length} unseen mails, ${toRead.length} to read per run, ${RUNS} runs, cap $${CAP_USD}`,
+  `model ${model}; ${items.length} mails, ${toRead.length} to read per run, ${RUNS} runs, cap $${CAP_USD}`,
 );
 if (DRY) {
   const { estimateModelCostUsd } = await import("../src/llm/model-fallback.js");
@@ -154,19 +162,23 @@ async function run(): Promise<Map<string, boolean>> {
 }
 
 const share = (a: number, b: number) => (b ? `${a}/${b} (${((100 * a) / b).toFixed(1)}%)` : "n/a");
+const listedIn = (i: Item, answers: Map<string, boolean>) =>
+  i.shortlisted && (i.mainReads || answers.get(i.id) === true);
 let barMet = true;
 const runs: Array<Map<string, boolean>> = [];
 
 for (let n = 1; n <= RUNS && !capHit; n++) {
   const answers = await run();
   runs.push(answers);
-  const listed = (i: Item) => i.shortlisted && (i.mainReads || answers.get(i.id) === true);
+  const listed = (i: Item) => listedIn(i, answers);
   console.log(`\nrun ${n}${capHit ? " (INCOMPLETE: cap reached)" : ""}`);
   console.log("| mails | language | requests listed | non-requests listed | bar |");
   console.log("| --- | --- | --- | --- | --- |");
-  for (const group of ["ours", "second", "all"] as const) {
+  for (const group of ["ours", "second", "unseen", "mixed"] as const) {
     for (const lang of ["en", "ko"] as const) {
-      const of = items.filter((i) => i.lang === lang && (group === "all" || i.group === group));
+      const of = items.filter(
+        (i) => i.lang === lang && (group === "unseen" ? i.group !== "mixed" : i.group === group),
+      );
       const requests = of.filter((i) => i.request);
       const others = of.filter((i) => !i.request);
       const found = requests.filter(listed);
@@ -174,7 +186,7 @@ for (let n = 1; n <= RUNS && !capHit; n++) {
       const ok =
         found.length / requests.length >= MIN_REQUESTS_LISTED &&
         wrong.length / others.length <= MAX_OTHERS_LISTED;
-      if (group === "all" && (!ok || capHit)) barMet = false;
+      if (group === "unseen" && (!ok || capHit)) barMet = false;
       console.log(
         `| ${group} | ${lang} | ${share(found.length, requests.length)} | ${share(wrong.length, others.length)} | ${ok ? "met" : "NOT met"} |`,
       );
@@ -184,6 +196,18 @@ for (let n = 1; n <= RUNS && !capHit; n++) {
         if (wrong.length) console.log(`  wrongly listed: ${wrong.map((i) => i.id).join(" ")}`);
       }
     }
+  }
+}
+
+const kinds = [...new Set(items.filter((i) => i.set === "long").map((i) => i.form))];
+console.log(
+  "\n`long` by kind, listed in each run\n| kind | language | listed |\n| --- | --- | --- |",
+);
+for (const kind of kinds) {
+  for (const lang of ["en", "ko"] as const) {
+    const of = items.filter((i) => i.set === "long" && i.form === kind && i.lang === lang);
+    const each = runs.map((answers) => of.filter((i) => listedIn(i, answers)).length);
+    console.log(`| ${kind} | ${lang} | ${each.join(", ")} of ${of.length} |`);
   }
 }
 

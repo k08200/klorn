@@ -18,8 +18,16 @@ import { resolveMailClient } from "./gmail.js";
 import { deliversQuote, readQuoteMessage } from "./gmail-quote-delivery.js";
 import { isImapFamily } from "./providers/error-semantics.js";
 import { quoteBodyMailIds, quoteBodyMatch } from "./quote-body-scan.js";
-import { quoteRequestModelReadOpenTo, readCustomerRequestFor } from "./quote-request-model-read.js";
-import { wideQuoteBodyMatch, wideQuoteMatches } from "./quote-request-shortlist.js";
+import {
+  loadModelReads,
+  modelReadKnown,
+  modelReadRequestIds,
+  modelReadsWanted,
+  queueModelReads,
+  readCustomerRequestFor,
+  rememberRequest,
+} from "./quote-request-model-queue.js";
+import { onPageShortlist, wideQuoteMatches } from "./quote-request-shortlist.js";
 import { listSenderLabels } from "./sender-labels.js";
 import { reportSentError } from "./sent-errors.js";
 
@@ -50,6 +58,8 @@ interface Candidate {
   deferred: boolean;
   /** When the user answered this mail through Klorn (reply-state.ts), if they did. */
   repliedAt: Date | null;
+  /** Read as a request by the model only (quote-request-model-queue.ts). */
+  byModel: boolean;
 }
 
 interface Thread {
@@ -60,6 +70,10 @@ interface Thread {
 }
 
 const PAGE_SIZE = 25;
+/** Most requests only the model read that Today adds beside its first page. */
+export const MAX_MODEL_FINDS = 10;
+/** How many of the newest shortlisted mails one search for unread mail looks through. */
+const MODEL_SEARCH_DEPTH = 500;
 
 /**
  * How far back Today looks for an unanswered customer request: mail received
@@ -229,31 +243,33 @@ async function listCustomerMail(userId: string, now: Date, cursor?: string) {
       },
     }));
   const receivedSince = new Date(now.getTime() - CUSTOMER_REPLY_WINDOW_DAYS * DAY_MS);
-  // QUOTE_REQUEST_MODEL_READ_ENABLED: the wider shortlist the model reads from.
-  const wide = quoteRequestModelReadOpenTo(userId);
-  const quoteIds = await quoteBodyMailIds(userId, receivedSince, NOT_BULK_MAIL, wide);
-  const bodyMatch = wide ? wideQuoteBodyMatch : quoteBodyMatch;
-  const quoteBody = quoteIds ? { id: { in: quoteIds } } : bodyMatch;
-  const shortMatches = wide ? wideQuoteMatches : quoteMatches;
+  const quoteIds = await quoteBodyMailIds(userId, receivedSince, NOT_BULK_MAIL);
+  const quoteBody = quoteIds ? { id: { in: quoteIds } } : quoteBodyMatch;
+  const open = {
+    userId,
+    receivedAt: { gte: receivedSince },
+    gmailCustomerReplyVerifiedAt: null,
+    NOT: { labels: { hasSome: EXCLUDED_LABELS } },
+    AND: [
+      ...NOT_BULK_MAIL,
+      {
+        OR: [
+          ...gmail.map((id) => ({ linkedInboxAccountId: id, threadId: { not: null } })),
+          ...imap.map(({ id }) => ({ linkedInboxAccountId: id })),
+        ],
+      },
+    ],
+  };
   const rows = await prisma.emailMessage.findMany({
     where: {
-      userId,
-      receivedAt: { gte: receivedSince },
-      gmailCustomerReplyVerifiedAt: null,
-      NOT: { labels: { hasSome: EXCLUDED_LABELS } },
+      ...open,
       AND: [
-        ...NOT_BULK_MAIL,
-        {
-          OR: [
-            ...gmail.map((id) => ({ linkedInboxAccountId: id, threadId: { not: null } })),
-            ...imap.map(({ id }) => ({ linkedInboxAccountId: id })),
-          ],
-        },
+        ...open.AND,
         {
           OR: [
             { category: "customer" },
             ...customerMatches,
-            { OR: [quoteBody, ...shortMatches], NOT: { labels: { has: "CATEGORY_PROMOTIONS" } } },
+            { OR: [quoteBody, ...quoteMatches], NOT: { labels: { has: "CATEGORY_PROMOTIONS" } } },
           ],
         },
       ],
@@ -266,7 +282,74 @@ async function listCustomerMail(userId: string, now: Date, cursor?: string) {
   const outlook = new Set(
     imap.filter(({ provider }) => provider === "OUTLOOK").map(({ id }) => id),
   );
-  return { rows, byLabel, outlook };
+  return { rows, byLabel, outlook, open, receivedSince };
+}
+
+type CustomerMail = NonNullable<Awaited<ReturnType<typeof listCustomerMail>>>;
+
+/**
+ * Requests the page query does not name or only the model read, beside the first page and never inside its
+ * rows, so they cannot push out a request classifyCustomerRequest reads.
+ * No query while the flag is closed or nothing is remembered.
+ */
+async function listModelFinds(
+  userId: string,
+  { open }: CustomerMail,
+  pageIds: readonly string[],
+): Promise<CustomerMail["rows"]> {
+  const onPage = new Set(pageIds);
+  const ids = modelReadRequestIds(userId).filter((id) => !onPage.has(id));
+  if (!ids.length) return [];
+  return prisma.emailMessage.findMany({
+    where: { ...open, id: { in: ids } },
+    orderBy: [{ receivedAt: "desc" }, { id: "desc" }],
+    take: MAX_MODEL_FINDS,
+    select: candidateSelect,
+  });
+}
+
+/**
+ * Finds shortlisted mails that neither classifyCustomerRequest nor the model
+ * has read as anything yet, newest first, and hands them to the model. Runs
+ * after Today has answered; a failure costs nothing but the search.
+ */
+async function findUnreadForModel(userId: string, mail: CustomerMail, timeZone: string) {
+  const wanted = modelReadsWanted(userId);
+  if (!wanted) return;
+  const { open, byLabel, receivedSince } = mail;
+  // Null: more bodies match than are remembered. Subjects and previews still do.
+  const bodyIds = (await quoteBodyMailIds(userId, receivedSince, NOT_BULK_MAIL, true)) ?? [];
+  const found = await prisma.emailMessage.findMany({
+    where: {
+      ...open,
+      AND: [
+        ...open.AND,
+        {
+          OR: [{ id: { in: bodyIds } }, ...wideQuoteMatches],
+          NOT: { labels: { has: "CATEGORY_PROMOTIONS" } },
+        },
+      ],
+    },
+    orderBy: [{ receivedAt: "desc" }, { id: "desc" }],
+    take: MODEL_SEARCH_DEPTH,
+    select: { id: true },
+  });
+  const unread = found.map(({ id }) => id).filter((id) => !modelReadKnown(userId, id));
+  if (!unread.length) return;
+  const rows = await prisma.emailMessage.findMany({
+    where: { userId, id: { in: unread.slice(0, 2 * wanted) } },
+    orderBy: [{ receivedAt: "desc" }, { id: "desc" }],
+    select: candidateSelect,
+  });
+  const toAsk = rows.filter((row) => {
+    if (!requestSender(row, byLabel)) return false;
+    if (!readRequest(row, byLabel, timeZone)) return true;
+    // classifyCustomerRequest reads it, but the page query does not name it: no
+    // model needed, only remembering that it is one.
+    if (!onPageShortlist(row)) rememberRequest(userId, row.id);
+    return false;
+  });
+  queueModelReads(userId, toAsk.slice(0, wanted));
 }
 
 function replySender(
@@ -307,19 +390,28 @@ const MASS_MAIL_TEXT = /unsubscribe|수신\s*거부|退订/i;
  * there the text itself must not offer to unsubscribe, unless the sender is a
  * known customer.
  */
+function requestSender(row: RequestRow, byLabel: ReadonlyMap<string, string>) {
+  if (isBulkMail(row)) return null;
+  if (row.labels.some((label) => EXCLUDED_LABELS.includes(label))) return null;
+  const identity = replySender(row, byLabel);
+  if (!identity) return null;
+  if (!row.threadId && identity.quoteOnly && MASS_MAIL_TEXT.test(row.body ?? "")) return null;
+  return identity;
+}
+
+/**
+ * What the row asks for. Without a user, or with
+ * QUOTE_REQUEST_MODEL_READ_ENABLED closed to them, classifyCustomerRequest
+ * alone decides.
+ */
 function readRequest(
   row: RequestRow,
   byLabel: ReadonlyMap<string, string>,
   timeZone: string,
   userId?: string,
 ) {
-  if (isBulkMail(row)) return null;
-  if (row.labels.some((label) => EXCLUDED_LABELS.includes(label))) return null;
-  const identity = replySender(row, byLabel);
+  const identity = requestSender(row, byLabel);
   if (!identity) return null;
-  if (!row.threadId && identity.quoteOnly && MASS_MAIL_TEXT.test(row.body ?? "")) return null;
-  // Without a user, or with QUOTE_REQUEST_MODEL_READ_ENABLED closed to them,
-  // this is classifyCustomerRequest alone.
   const request = readCustomerRequestFor(row, row.receivedAt, timeZone, identity.quoteOnly, userId);
   if (!request) return null;
   if (request.kind === "undated" && row.labels.includes("CATEGORY_PROMOTIONS")) return null;
@@ -335,7 +427,7 @@ function manualDeadlineLabel(dueAt: Date, timeZone: string) {
   return `${localDateKey(dueAt, timeZone)} ${pad2(Math.floor(minute / 60))}:${pad2(minute % 60)}`;
 }
 
-type CandidateRow = NonNullable<Awaited<ReturnType<typeof listCustomerMail>>>["rows"][number];
+type CandidateRow = CustomerMail["rows"][number];
 
 /** Upper bound on a thread's mails read when the user closes it by hand, newest first. */
 const MAX_DONE_THREAD_MAILS = 100;
@@ -392,6 +484,7 @@ function toCandidate(
     quote,
     deferred,
     repliedAt: row.repliedAt,
+    byModel: "byModel" in request && request.byModel === true,
   };
 }
 
@@ -431,12 +524,14 @@ function deferredOutsidePage(
 
 async function findThreads(userId: string, timeZone: string, now: Date, cursor?: string) {
   const page = await listCustomerMail(userId, now, cursor);
-  if (!page) return { threads: [], nextCursor: null, outlook: new Set<string>() };
+  if (!page) return { page, threads: [], nextCursor: null, outlook: new Set<string>() };
   const { rows, byLabel, outlook } = page;
+  // The model's finds come with the first page only, all of them.
+  const modelUser = cursor ? undefined : userId;
   const { lt: end } = localDayUtcRange(now, timeZone);
   const threads = new Map<string, Thread>();
   const add = (row: CandidateRow) => {
-    const candidate = toCandidate(row, byLabel, timeZone, now, end, userId);
+    const candidate = toCandidate(row, byLabel, timeZone, now, end, modelUser);
     if (!candidate) return;
     const thread = threads.get(candidate.threadKey) ?? {
       threadId: row.threadId,
@@ -447,6 +542,11 @@ async function findThreads(userId: string, timeZone: string, now: Date, cursor?:
     threads.set(candidate.threadKey, thread);
   };
   const pageRows = rows.slice(0, PAGE_SIZE);
+  if (modelUser) {
+    await loadModelReads(modelUser);
+    const pageIds = pageRows.map(({ id }) => id);
+    pageRows.push(...(await listModelFinds(modelUser, page, pageIds)));
+  }
   for (const row of pageRows) add(row);
   const outside = await deferredOutsidePage(
     userId,
@@ -459,6 +559,7 @@ async function findThreads(userId: string, timeZone: string, now: Date, cursor?:
     if (threads.has(customerThreadKey(row))) add(row);
   }
   return {
+    page,
     // A thread holding only scheduled quotes has nothing to show today and
     // needs no Gmail read.
     threads: [...threads.values()].filter(({ candidates }) =>
@@ -671,9 +772,11 @@ function checkImapMail(ordered: readonly Candidate[], replied: ReadonlySet<strin
 
 /**
  * Thread order: dated requests first, earliest due (newest mail on a tie, as
- * before); then undated quote requests, newest mail first.
+ * before); then undated quote requests, newest mail first. A request only the
+ * model read comes after every other one, so it never takes the thread's place.
  */
 function compareCandidates(a: Candidate, b: Candidate) {
+  if (a.byModel !== b.byModel) return a.byModel ? 1 : -1;
   if (a.due && b.due) {
     return (
       a.due.dueAt.localeCompare(b.due.dueAt) ||
@@ -704,10 +807,10 @@ export async function todayCustomerReplies(
   { persistVerified = true }: TodayCustomerRepliesOptions = {},
 ): Promise<CustomerRepliesResponse> {
   const timeZone = await getUserTimeZone(userId);
-  const { threads, nextCursor, outlook } = await findThreads(userId, timeZone, now, cursor);
+  const { page, threads, nextCursor, outlook } = await findThreads(userId, timeZone, now, cursor);
   // Watched for a week after bulk mail left the page query (2026-12-19): pages
   // now fill with real candidates, so one may read more threads than before. At
-  // most PAGE_SIZE, as before. A count only, no user or mail data.
+  // most PAGE_SIZE, as before, plus MAX_MODEL_FINDS while their flag is open. A count only, no user or mail data.
   const gmailReads = threads.filter(({ threadId }) => threadId !== null).length;
   console.log(`[customer-replies] gmail thread reads=${gmailReads} max=${PAGE_SIZE}`);
   const repliedImap = await repliedThroughKlorn(userId, threads, outlook);
@@ -758,6 +861,11 @@ export async function todayCustomerReplies(
       where: { userId, id: { in: answered }, gmailCustomerReplyVerifiedAt: null },
       data: { gmailCustomerReplyVerifiedAt: now },
     });
+  }
+  if (page && persistVerified && !cursor) {
+    void findUnreadForModel(userId, page, timeZone).catch((err: unknown) =>
+      reportSentError("customer-replies.model-search", err, userId),
+    );
   }
   const replies: CustomerReply[] = [];
   const undated: Array<{ item: CustomerUndatedQuote; receivedAt: Date }> = [];
@@ -843,6 +951,7 @@ export async function setQuoteManualDeadline(
   // A Gmail request is tracked by its thread; an IMAP mail has none.
   const gmail = row.threadId !== null && inboxes.gmail.includes(row.linkedInboxAccountId);
   if (!imap && !gmail) return false;
+  await loadModelReads(userId);
   const read = readRequest(row, labelIndex(labels), timeZone, userId);
   if (!read?.quote) return false;
   // Recheck ownership, mailbox and open state on the very row just read, and,
@@ -899,6 +1008,7 @@ export async function setCustomerReplyDone(
   emailId: string,
   done: boolean,
 ): Promise<boolean> {
+  await loadModelReads(userId);
   const { gmail, imap } = await connectedInboxes(userId);
   if (imap.length) {
     const own = { id: emailId, userId, linkedInboxAccountId: { in: imap.map(({ id }) => id) } };
@@ -924,7 +1034,7 @@ export async function setCustomerReplyDone(
         ]);
         const now = new Date();
         const { lt: end } = localDayUtcRange(now, timeZone);
-        const candidate = toCandidate(mail, labelIndex(labels), timeZone, now, end);
+        const candidate = toCandidate(mail, labelIndex(labels), timeZone, now, end, userId);
         if (candidate === null || candidate.deferred) return false;
         const { count } = await prisma.emailMessage.updateMany({
           where: { ...own, gmailCustomerReplyVerifiedAt: null },
