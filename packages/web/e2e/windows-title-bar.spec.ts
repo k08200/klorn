@@ -78,7 +78,8 @@ const READER_CONTEXT = {
 function api(): Handler {
   const mail = mailbox(ROWS).handler;
   return (call: ApiCall) => {
-    if (call.path === "/api/today/needs-you") return { body: { needsYouCount: 0, items: [], incomplete: [], generatedAt: "" } };
+    if (call.path === "/api/today/needs-you")
+      return { body: { needsYouCount: 0, items: [], incomplete: [], generatedAt: "" } };
     if (call.path === "/api/calendar" && call.method === "GET") return { body: { events: [] } };
     if (call.path === "/api/calendar/calendars")
       return { body: { accounts: [], defaultRef: null } };
@@ -172,7 +173,8 @@ const look = (page: Page) =>
   page.evaluate((bar) => {
     const covered: string[] = [];
     for (const el of document.querySelectorAll<HTMLElement>("body *")) {
-      if (el.closest("#klorn-titlebar,nextjs-portal,.sr-only") || el.childElementCount > 0) continue;
+      if (el.closest("#klorn-titlebar,nextjs-portal,.sr-only") || el.childElementCount > 0)
+        continue;
       const r = el.getBoundingClientRect();
       if (r.width < 2 || r.height < 2 || r.top >= bar - 1 || r.bottom <= 1) continue;
       // Only what is really there: not what a scrolled list has clipped away.
@@ -263,7 +265,9 @@ test("the Windows title bar leaves the page as it was", async ({ page }) => {
   await open(page, "/email", "light", "system");
   await expect(page.locator("#klorn-titlebar")).toHaveCount(0);
   await expect(page.getByTestId("search-or-ask")).toBeVisible();
-  await expect(page.getByTestId("sidebar").getByRole("button", { name: /notifications/i })).toBeVisible();
+  await expect(
+    page.getByTestId("sidebar").getByRole("button", { name: /notifications/i }),
+  ).toBeVisible();
 });
 
 test("Settings goes back to the Windows title bar and says when", async ({ page }) => {
@@ -275,7 +279,9 @@ test("Settings goes back to the Windows title bar and says when", async ({ page 
   await expect(own).not.toBeChecked();
   await expect(page.getByText(/next time Klorn starts/)).toBeVisible();
   await shoot(page, "settings-choice");
-  const calls = await page.evaluate(() => (window as unknown as { __shellCalls: unknown[] }).__shellCalls);
+  const calls = await page.evaluate(
+    () => (window as unknown as { __shellCalls: unknown[] }).__shellCalls,
+  );
   expect(calls).toContainEqual(["set_shell_settings", { patch: { windowChrome: "system" } }]);
 });
 
