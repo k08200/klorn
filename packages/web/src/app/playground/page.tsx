@@ -30,6 +30,7 @@ import {
   modelFitsProvider,
   type PlaygroundProvider,
   PROVIDER_LABEL,
+  shortModelName,
 } from "./models";
 import { ResultCard } from "./result-card";
 import { type PlaygroundSample, SAMPLES } from "./samples";
@@ -245,6 +246,7 @@ export default function PlaygroundPage() {
                   {t(error.key, {
                     provider: PROVIDER_LABEL[keys.provider],
                     seconds: String(CLASSIFY_TIMEOUT_SECONDS),
+                    model: error.model ? shortModelName(error.model) : t("playground.model.label"),
                   })}
                 </span>
                 {error.detail && (

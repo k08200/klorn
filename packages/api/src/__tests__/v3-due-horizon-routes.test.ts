@@ -227,6 +227,8 @@ describe("GET /api/email — DUE_HORIZON on", () => {
       dueEvidence: "오늘 9시까지",
       dueSource: "ask",
       dueDays: 0,
+      // Nine in the morning or in the evening: the words do not say.
+      dueTimeKnown: false,
     });
     expect(body.emails[1].v3).toMatchObject({
       due: null,

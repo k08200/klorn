@@ -8,6 +8,7 @@ import { useT } from "@/lib/i18n";
 import {
   formatPrice,
   isValidModelId,
+  KLORN_MODEL_ID,
   type ModelGroup,
   modelsFor,
   PLAYGROUND_PROVIDERS,
@@ -53,14 +54,6 @@ function useSections(provider: PlaygroundProvider): ListboxSection[] {
           id: m.id,
           label: m.id,
           mono: true,
-          badge: m.measured
-            ? t("playground.model.measured", {
-                low: String(m.measured.low),
-                high: String(m.measured.high),
-                total: String(m.measured.total),
-                runs: String(m.measured.runs),
-              })
-            : undefined,
           hint: formatPrice(m),
         })),
       },
@@ -80,14 +73,9 @@ function TriggerFace({ model, choice }: { model: PlaygroundModel | undefined; ch
   return (
     <>
       <span className="min-w-0 flex-1 truncate font-mono text-role-label text-ink">{model.id}</span>
-      {model.measured && (
+      {model.id === KLORN_MODEL_ID && (
         <span className="shrink-0 rounded-chip bg-state-info-bg px-2 py-0.5 text-role-caption font-semibold text-accent-deeper">
           {t("playground.model.klorn")}
-        </span>
-      )}
-      {model.measured && (
-        <span className="hidden shrink-0 text-role-caption text-ink-mid sm:inline">
-          {model.measured.low}–{model.measured.high}/{model.measured.total}
         </span>
       )}
     </>
@@ -152,7 +140,7 @@ export function ModelField({
           />
         ) : (
           <p className="text-role-caption text-ink-mid">
-            {selected?.measured
+            {selected?.id === KLORN_MODEL_ID
               ? t("playground.model.klornNote")
               : t("playground.model.listedNote")}
           </p>

@@ -21,8 +21,11 @@ import {
   type BlockCreated,
   type BlockPreview,
   blockedToast,
+  blockedToastTone,
   blockSender,
+  blockWarningKeys,
   MODE_LABEL_KEYS,
+  NEW_MAIL_KEYS,
   previewSenderBlock,
   SENDER_BLOCK_MODES,
   type SenderBlockMode,
@@ -97,6 +100,8 @@ export function BlockSenderSheet({ emailId, onClose, onBlocked }: BlockSenderShe
       : preview.sender
     : null;
 
+  const warnings = blockWarningKeys(preview, side);
+
   const run = async () => {
     if (!emailId || !preview) return;
     setBusy(true);
@@ -107,7 +112,7 @@ export function BlockSenderSheet({ emailId, onClose, onBlocked }: BlockSenderShe
         return;
       }
       const done = blockedToast(reply.data);
-      toast(t(done.key, done.vars), "success");
+      toast(t(done.key, done.vars), blockedToastTone(reply.data));
       onBlocked?.(reply.data);
       onClose();
     } catch {
@@ -190,6 +195,13 @@ export function BlockSenderSheet({ emailId, onClose, onBlocked }: BlockSenderShe
               {t("senderBlock.sheet.replacesPin")}
             </p>
           </fieldset>
+          {warnings.length > 0 && (
+            <ul className="space-y-1 rounded-control border border-state-warn-line bg-state-warn-bg px-3 py-2 text-role-caption text-state-warn-ink">
+              {warnings.map((key) => (
+                <li key={key}>{t(key)}</li>
+              ))}
+            </ul>
+          )}
           <div className="space-y-1">
             <p className="text-role-label text-ink-mid">{t("senderBlock.sheet.where")}</p>
             <SegmentedControl
@@ -200,6 +212,7 @@ export function BlockSenderSheet({ emailId, onClose, onBlocked }: BlockSenderShe
               disabled={busy}
               tall
             />
+            <p className="px-2 text-role-caption text-ink-2">{t(NEW_MAIL_KEYS[mode])}</p>
           </div>
           <label htmlFor={applyId} className={CHOICE}>
             <input
