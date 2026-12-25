@@ -1,0 +1,93 @@
+name: Second copy
+
+# Lives in the PRIVATE repository klorn-backups as
+# .github/workflows/second-copy.yml. This file is the source; it does not run
+# from here. Setup: docs/launch/db-credential-runbook.md, Backup.
+
+# Fetches the newest encrypted Klorn database backup from the private Oracle
+# bucket and keeps it here for 5 days, so that two providers hold it. The link
+# can only list and read that bucket. The file is ciphertext; the key to read it
+# is not on GitHub. Klorn's privacy page promises that every copy is gone 14
+# days after it was taken: MAX_AGE_HOURS plus the 5 days stay well inside that.
+
+on:
+  schedule:
+    - cron: "43 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: second-copy
+  cancel-in-progress: false
+
+env:
+  # Set together with BACKUP_READ_URL: the day that link stops working.
+  LINK_EXPIRES: ${{ vars.BACKUP_READ_LINK_EXPIRES }}
+  MAX_AGE_HOURS: 60
+
+jobs:
+  copy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Fetch the newest backup
+        env:
+          BASE: ${{ secrets.BACKUP_READ_URL }}
+        run: |
+          case "$BASE" in https://*/o/) ;; *) echo "::error::BACKUP_READ_URL is missing or does not end in /o/."; exit 1 ;; esac
+          if ! [[ "$LINK_EXPIRES" =~ ^20[0-9]{2}-[0-9]{2}-[0-9]{2}$ ]] || ! date -u -d "$LINK_EXPIRES" > /dev/null 2>&1; then
+            echo "::error::The variable BACKUP_READ_LINK_EXPIRES is not a date like 2030-01-31."; exit 1
+          fi
+          from="klorn-db-$(date -u -d '4 days ago' +%Y-%m-%d)"
+          curl -sf --max-time 60 --retry 3 "${BASE}?prefix=klorn-db-&start=${from}&fields=name,size,md5" -o list.json \
+            || { echo "::error::Could not list the bucket."; exit 1; }
+          read -r name size md5 < <(python3 - <<'PY'
+          import json, re
+          o = [x for x in json.load(open("list.json"))["objects"] if re.fullmatch(r"klorn-db-[0-9T:Z-]+\.dump\.age", x["name"])]
+          print(*[max(o, key=lambda x: x["name"])[k] for k in ("name", "size", "md5")] if o else [""])
+          PY
+          ) || true
+          [ -n "$name" ] || { echo "::error::No backup of the last 4 days in the bucket."; exit 1; }
+          stamp=$(sed -E 's/^klorn-db-([0-9-]{10})T([0-9]{2})([0-9]{2})Z.*/\1 \2:\3/' <<< "$name")
+          age=$(( ($(date -u +%s) - $(date -u -d "$stamp" +%s)) / 3600 ))
+          [ "$age" -le "$MAX_AGE_HOURS" ] || { echo "::error::The newest backup is ${age} hours old."; exit 1; }
+          curl -sf --max-time 600 --retry 3 "${BASE}${name}" -o "$name" || { echo "::error::Could not download the backup."; exit 1; }
+          want="$size $md5"
+          got="$(stat -c %s "$name") $(openssl md5 -binary "$name" | base64)"
+          [ "$want" = "$got" ] || { echo "::error::Size or checksum differs from the bucket's."; exit 1; }
+          [ "$(head -c 21 "$name")" = "age-encryption.org/v1" ] || { echo "::error::Not an age file."; exit 1; }
+          echo "BACKUP_FILE=$name" >> "$GITHUB_ENV"
+          echo "Copied $name, ${age} hours old."
+
+      - name: Keep it for 5 days
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ env.BACKUP_FILE }}
+          path: ${{ env.BACKUP_FILE }}
+          retention-days: 5
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: Warn 30 days before the link expires
+        run: |
+          left=$(( ($(date -u -d "$LINK_EXPIRES" +%s) - $(date -u +%s)) / 86400 ))
+          [ "$left" -gt 30 ] || { echo "::error::The read link expires in ${left} days. Make a new one."; exit 1; }
+
+      # GitHub's mails about failed runs do not arrive, its issue mails do.
+      - name: Open an issue when anything above failed
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          title="백업 두 번째 사본이 실패했습니다"
+          n=$(gh issue list --state open --json number,title --jq "[.[]|select(.title==\"$title\")][0].number // empty")
+          body="실행 기록: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          if [ -n "$n" ]; then gh issue comment "$n" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
