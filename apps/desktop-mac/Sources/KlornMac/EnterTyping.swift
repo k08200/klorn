@@ -258,6 +258,7 @@ private final class TargetApp {
         let ready = {
             self.isInFront(page) && self.place(within: 0.3)?.page?.host == "localhost"
         }
+        let before = switches()
         for _ in 0..<12 {
             if ready() { usleep(300_000); if ready() { return true } }
             show(page)
@@ -265,11 +266,45 @@ private final class TargetApp {
             if isInFront(page), let window = focusedWindow, let field = pageField(in: window) { click(field) }
             usleep(300_000)
         }
-        let focused = element(app, kAXFocusedUIElementAttribute)
-        let seen = focusedWindow.flatMap { pageField(in: $0) }.flatMap(frame(of:))
-        print("not ready: front=\(isFront) window=\(windowTitle()) field=\(String(describing: seen)) "
-            + "focus=\(focused.flatMap { value($0, kAXRoleAttribute) as? String } ?? "-")")
+        print("not ready: front=\(isFront) window=\(windowTitle()) before: \(before) now: \(switches())")
+        reportFocus("now")
+        usleep(5_000_000)
+        reportFocus("after 5 s")
         return false
+    }
+
+    /// The accessibility switches of the app, as they stand.
+    private func switches() -> String {
+        ["AXManualAccessibility", "AXEnhancedUserInterface"].map { "\($0)=\(ask(app, $0))" }.joined(separator: " ")
+    }
+
+    /// An attribute's answer or error, an element by its role.
+    private func ask(_ element: AXUIElement, _ name: String) -> String {
+        var out: CFTypeRef?
+        let error = AXUIElementCopyAttributeValue(element, name as CFString, &out)
+        guard error == .success, let out else { return "error \(error.rawValue)" }
+        guard CFGetTypeID(out) == AXUIElementGetTypeID() else { return "\(out)" }
+        return "element \(value(out as! AXUIElement, kAXRoleAttribute) as? String ?? "?")"
+    }
+
+    /// Every way to ask where the focus is (test pages only).
+    private func reportFocus(_ when: String) {
+        let name = kAXFocusedUIElementAttribute
+        var parts = ["app: \(ask(app, name))", "system: \(ask(AXUIElementCreateSystemWide(), name))"]
+        if let window = focusedWindow {
+            parts.append("window: \(ask(window, name))")
+            if let field = pageField(in: window) {
+                parts.append("field focused: \(ask(field, kAXFocusedAttribute))")
+                var at = field
+                while let above = element(at, kAXParentAttribute) {
+                    at = above
+                    guard value(at, kAXRoleAttribute) as? String == "AXWebArea" else { continue }
+                    parts.append("web area: \(ask(at, name)), focused: \(ask(at, kAXFocusedAttribute))")
+                    break
+                }
+            }
+        }
+        print("not ready, \(when): " + parts.joined(separator: "; "))
     }
 
     /// The focus moves to another field of the page ("two") after the field was
