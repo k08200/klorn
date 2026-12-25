@@ -66,6 +66,33 @@ test.describe("desktop 1440×900, the notification card open", () => {
     await expect.poll(() => api.writes("/api/email/outbox/h-1/cancel").length).toBe(1);
   });
 
+  for (const [answer, said, never] of [
+    [{ status: "SENT", errorCode: null }, "Sent.", "wasn't sent"],
+    [{ status: "FAILED", errorCode: "REFUSED" }, "wasn't sent", "Sent."],
+    [{ status: "FAILED", errorCode: "OUTCOME_UNKNOWN" }, "may already have been sent", "Sent."],
+  ] as const) {
+    test(`a hold that ends as ${answer.errorCode ?? answer.status} says so`, async ({ page }) => {
+      await openWithCard(page, (call) => {
+        if (call.path === "/api/email/compose") {
+          const sendAt = new Date(Date.now() + 1_000).toISOString();
+          return { status: 202, body: { held: true, outboxId: "h-1", sendAt, delaySeconds: 1 } };
+        }
+        if (call.path === "/api/email/outbox/h-1") {
+          return { body: { outboxId: "h-1", sendAt: null, result: null, ...answer } };
+        }
+        return undefined;
+      });
+      await page.getByRole("button", { name: "Compose" }).click();
+      const compose = page.getByRole("dialog", { name: "New message" });
+      await compose.getByRole("textbox", { name: "Recipient" }).fill("someone@example.com");
+      await compose.getByRole("textbox", { name: "Subject" }).fill("Hello");
+      await compose.getByRole("textbox", { name: "Message" }).fill("A test message.");
+      await compose.getByRole("button", { name: /^Send/ }).click();
+      await expect(page.getByText(said, { exact: said === "Sent." })).toBeVisible();
+      await expect(page.getByText(never, { exact: never === "Sent." })).toHaveCount(0);
+    });
+  }
+
   test("a deleted mail can be brought back", async ({ page }) => {
     const api = await openWithCard(page);
     const target = page.getByTestId("mail-row").filter({ hasText: "Your receipt" });
