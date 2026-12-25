@@ -10,7 +10,6 @@ import type { LiveTier } from "@klorn/contract";
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { isApiError } from "../../api/client";
-import { CUSTOMER_REPLIES } from "../../config";
 import {
   useEvents,
   useFirewall,
@@ -19,6 +18,7 @@ import {
   usePendingApprovals,
 } from "../../api/queries";
 import type { CalendarEventWire, PendingActionWire } from "../../api/wire";
+import { CUSTOMER_REPLIES } from "../../config";
 import { formatClock, formatLongDate, formatRelativeFromNow } from "../../i18n/format";
 import { useI18n } from "../../i18n/I18nProvider";
 import { useLayout } from "../../layout/LayoutContext";
