@@ -17,6 +17,7 @@ import { getUserId, requireAuth } from "../auth.js";
 import { requireEntitled } from "../billing/entitlement-guard.js";
 import { COMPOSE_V2_FLAGS } from "../config.js";
 import { prisma } from "../db.js";
+import { TURN_WAIT_MS, takeAttachmentTurn } from "../mail/attachment-turn.js";
 import {
   type ForwardPayload,
   forwardPayloadHash,
@@ -25,8 +26,9 @@ import {
   MAX_FORWARD_NOTE_LENGTH,
   sendForward,
 } from "../mail/forward.js";
+import { ATTACHMENTS_BUSY } from "../mail/mail-upload.js";
 import { checkExtraRecipients, checkSendRecipient } from "../mail/outbound-message.js";
-import { SEND_RECEIPT_UNAVAILABLE_MESSAGE } from "../mail/send-receipt.js";
+import { receiptUnavailable } from "../mail/send-receipt.js";
 import { cohortGate } from "./cohort-gate.js";
 import { darkRouteGate } from "./dark-route-gate.js";
 
@@ -158,28 +160,47 @@ export function emailForwardRoutes(opts: {
         const attachmentCount = await prisma.emailAttachment.count({
           where: { userId: uid, emailId: mail.id },
         });
-        // The picked files' bytes, fetched before any receipt is written: a
-        // missing or oversized one refuses with nothing recorded or sent.
-        const files = await loadForwardAttachments(uid, mail, payload.attachmentIds);
-        if (!files.ok) return reply.code(files.status).send({ error: files.error });
-        const outcome = await sendForward({
-          userId: uid,
-          mail,
-          payload,
-          attachments: files.attachments,
-          attachmentCount,
-        });
-        switch (outcome.kind) {
-          case "receipt_unavailable":
-            return reply.code(503).send({ error: SEND_RECEIPT_UNAVAILABLE_MESSAGE });
-          case "outcome_unknown":
-            return reply.code(502).send({ error: SEND_OUTCOME_UNKNOWN_MESSAGE });
-          case "unsupported":
-            return reply.code(501).send({ error: outcome.error });
-          case "refused":
-            return reply.code(400).send(outcome.result);
-          case "sent":
-            return outcome.response;
+        const picked =
+          payload.attachmentIds.length > 0
+            ? await prisma.emailAttachment.findMany({
+                where: { userId: uid, emailId: mail.id, id: { in: [...payload.attachmentIds] } },
+                select: { size: true },
+              })
+            : [];
+        const bytes = picked.some((file) => file.size === null)
+          ? null
+          : picked.reduce((sum, file) => sum + (file.size ?? 0), 0);
+        const release = await takeAttachmentTurn(bytes, { waitMs: TURN_WAIT_MS });
+        if (!release) {
+          console.warn("[MAIL] attachments busy");
+          return reply.code(503).header("retry-after", "60").send(ATTACHMENTS_BUSY);
+        }
+        try {
+          // The picked files' bytes, fetched before any receipt is written: a
+          // missing or oversized one refuses with nothing recorded or sent.
+          const files = await loadForwardAttachments(uid, mail, payload.attachmentIds);
+          if (!files.ok) return reply.code(files.status).send({ error: files.error });
+          const outcome = await sendForward({
+            userId: uid,
+            mail,
+            payload,
+            attachments: files.attachments,
+            attachmentCount,
+          });
+          switch (outcome.kind) {
+            case "receipt_unavailable":
+              return reply.code(503).send(receiptUnavailable("forward"));
+            case "outcome_unknown":
+              return reply.code(502).send({ error: SEND_OUTCOME_UNKNOWN_MESSAGE });
+            case "unsupported":
+              return reply.code(501).send({ error: outcome.error });
+            case "refused":
+              return reply.code(400).send(outcome.result);
+            case "sent":
+              return outcome.response;
+          }
+        } finally {
+          release();
         }
       },
     );

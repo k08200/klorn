@@ -394,7 +394,8 @@ export function mailQueryConditionsSql(parsed: ParsedMailQuery): Prisma.Sql[] {
   return and;
 }
 
-export interface MailSearchPageQuery {
+/** What a Mail search covers, whichever part of it is read. */
+export interface MailSearchQuery {
   userId: string;
   parsed: ParsedMailQuery;
   /** `account:` resolved (null = the operator was not used: every account). */
@@ -405,24 +406,22 @@ export interface MailSearchPageQuery {
     | { kind: "primary" }
     | { kind: "linked"; id: string }
     | { kind: "unknown" };
+}
+
+export interface MailSearchPageQuery extends MailSearchQuery {
   skip: number;
   take: number;
 }
 
 /**
- * One page of the Mail list's search: mail ids newest first and the total.
- * Same shape as the lane pages (judge/email-lanes.ts): the user id is on both
- * sides of the lane join, every value is bound, a failure throws.
+ * The FROM and WHERE of a Mail search, null when nothing can match. The user id
+ * is on both sides of the lane join and every value is bound.
  */
-export async function pageMailSearchIds(
-  query: MailSearchPageQuery,
-): Promise<{ ids: string[]; total: number }> {
+function searchFromSql(query: MailSearchQuery): Prisma.Sql | null {
   const { parsed, accounts, inbox } = query;
   // The mirror holds received mail: `in:sent` matches nothing here.
-  if (parsed.folder === "sent" || inbox.kind === "unknown") return { ids: [], total: 0 };
-  if (accounts && !accounts.primary && accounts.linkedIds.length === 0) {
-    return { ids: [], total: 0 };
-  }
+  if (parsed.folder === "sent" || inbox.kind === "unknown") return null;
+  if (accounts && !accounts.primary && accounts.linkedIds.length === 0) return null;
   const scope: Prisma.Sql[] = [];
   if (inbox.kind === "primary") scope.push(Prisma.sql`e."linkedInboxAccountId" IS NULL`);
   if (inbox.kind === "linked") scope.push(Prisma.sql`e."linkedInboxAccountId" = ${inbox.id}`);
@@ -438,11 +437,23 @@ export async function pageMailSearchIds(
   const conditions = [...scope, ...mailQueryConditionsSql(parsed)];
   const where =
     conditions.length > 0 ? Prisma.sql`AND ${Prisma.join(conditions, " AND ")}` : Prisma.empty;
-  const from = Prisma.sql`FROM "EmailMessage" e
+  return Prisma.sql`FROM "EmailMessage" e
     ${lanes.join}
     WHERE e."userId" = ${query.userId}
     ${lanes.predicate}
     ${where}`;
+}
+
+/**
+ * One page of the Mail list's search: mail ids newest first and the total.
+ * Same shape as the lane pages (judge/email-lanes.ts): the user id is on both
+ * sides of the lane join, every value is bound, a failure throws.
+ */
+export async function pageMailSearchIds(
+  query: MailSearchPageQuery,
+): Promise<{ ids: string[]; total: number }> {
+  const from = searchFromSql(query);
+  if (!from) return { ids: [], total: 0 };
   const [rows, totals] = await Promise.all([
     prisma.$queryRaw<Array<{ id: string }>>(Prisma.sql`
       SELECT e."id" AS id
@@ -454,4 +465,34 @@ export async function pageMailSearchIds(
       ${from}`),
   ]);
   return { ids: rows.map((row) => row.id), total: Number(totals[0]?.total ?? 0) };
+}
+
+/**
+ * The mail just above (newer) and just below (older) `emailId` in a search's
+ * results: the reader's previous / next after a search. Same FROM, WHERE and
+ * order as the page above. The anchor is read by id AND owner and need not be
+ * in the results: opening a mail takes it out of `is:unread`.
+ */
+export async function neighbourMailSearchIds(
+  query: MailSearchQuery & { emailId: string },
+): Promise<{ newerId: string | null; olderId: string | null }> {
+  const from = searchFromSql(query);
+  if (!from) return { newerId: null, olderId: null };
+  const anchor = Prisma.sql`(SELECT c."receivedAt", c."id" FROM "EmailMessage" c
+    WHERE c."id" = ${query.emailId} AND c."userId" = ${query.userId})`;
+  const [older, newer] = await Promise.all([
+    prisma.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+      SELECT e."id" AS id
+      ${from}
+      AND (e."receivedAt", e."id") < ${anchor}
+      ORDER BY e."receivedAt" DESC, e."id" DESC
+      LIMIT 1`),
+    prisma.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+      SELECT e."id" AS id
+      ${from}
+      AND (e."receivedAt", e."id") > ${anchor}
+      ORDER BY e."receivedAt" ASC, e."id" ASC
+      LIMIT 1`),
+  ]);
+  return { newerId: newer[0]?.id ?? null, olderId: older[0]?.id ?? null };
 }

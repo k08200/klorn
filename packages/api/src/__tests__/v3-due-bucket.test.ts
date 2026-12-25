@@ -166,3 +166,21 @@ describe("calendar helpers", () => {
     expect(localEpochDay(at, SEOUL) - localEpochDay(at, "UTC")).toBe(1);
   });
 });
+
+describe("dueBucket — a due whose hour the mail does not give", () => {
+  const SEOUL = "Asia/Seoul";
+  // Received and "due" 10:00 in Seoul: "right now".
+  const due = new Date("2026-12-10T01:00:00Z");
+  const at = (now: string, known: boolean) => dueBucket(due, new Date(now), SEOUL, known).bucket;
+
+  it("is today until its local day is over, then overdue", () => {
+    expect(at("2026-12-10T01:05:00Z", false)).toBe("today");
+    expect(at("2026-12-10T14:59:59Z", false)).toBe("today");
+    expect(at("2026-12-10T15:00:00Z", false)).toBe("overdue");
+  });
+
+  it("an hour the sender wrote passes at that hour", () => {
+    expect(at("2026-12-10T01:05:00Z", true)).toBe("overdue");
+    expect(dueBucket(due, new Date("2026-12-10T01:05:00Z"), SEOUL).bucket).toBe("overdue");
+  });
+});

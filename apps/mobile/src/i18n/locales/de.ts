@@ -337,7 +337,7 @@ export const de: Messages = {
   "mail.attach.remove": "{name} entfernen",
   "mail.attach.type": "Dieser Dateityp kann nicht gesendet werden.",
   "mail.attach.tooManyFiles": "Du kannst bis zu {max} Dateien anhängen.",
-  "mail.attach.tooLarge": "Anhänge dürfen zusammen höchstens 25 MB groß sein.",
+  "mail.attach.tooLarge": "Anhänge dürfen zusammen höchstens 20 MB groß sein.",
   "mail.attach.readFailed": "Die Datei konnte nicht gelesen werden. Bitte wähle sie erneut aus.",
   "mail.attach.fromDrive": "Klorn Drive",
   "mail.attach.driveTitle": "Aus Klorn Drive anhängen",
@@ -346,7 +346,7 @@ export const de: Messages = {
   "mail.attach.driveFailed": "Dateien konnten nicht geladen werden. Bitte erneut versuchen.",
   "mail.attach.driveType": "Kann nicht gesendet werden",
   "mail.attach.driveCount": "Dateilimit erreicht",
-  "mail.attach.driveSize": "Über 25 MB insgesamt",
+  "mail.attach.driveSize": "Über 20 MB insgesamt",
   "mail.attach.shareOff":
     "Geteilte Dateien können noch nicht angehängt werden, daher wurde nur der Text übernommen.",
   "mail.attach.changed":
