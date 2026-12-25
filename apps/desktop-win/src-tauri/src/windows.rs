@@ -14,11 +14,13 @@
 //! maximize / close; `chrome_control` carries them out for the main window,
 //! and close hides to the tray exactly like the system close button.
 
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use tauri::{AppHandle, Manager, Runtime, Url, WebviewUrl, WebviewWindowBuilder, Window};
 
 use crate::banner::open_path;
 use crate::bar;
-use crate::bridge::{self, Role, APP_ORIGIN};
+use crate::bridge::{self, Role, API_ORIGIN, APP_ORIGIN};
 use crate::settings::{SettingsState, WindowChrome};
 use crate::strings;
 
@@ -45,11 +47,33 @@ pub fn reader_url(id: &str) -> Option<Url> {
         .ok()
 }
 
-/// Whether the main window may go to `url`. Another site opens in the system
-/// browser instead (main.rs). An address that is not the web's (`about:blank`)
-/// is the page's own business. Pure.
-pub fn stays_in_app(url: &Url) -> bool {
-    !matches!(url.scheme(), "http" | "https") || url.origin().ascii_serialization() == APP_ORIGIN
+/// Where the main window may go; any other site opens in the system browser
+/// (main.rs). A sign-in with Naver or Apple leaves the app through the API and
+/// comes back to it, so until then its pages stay in this window: finished in
+/// the browser, it would sign in the browser.
+#[derive(Default)]
+pub struct Stay {
+    signing_in: AtomicBool,
+}
+
+impl Stay {
+    /// Whether the window goes to `url` itself. An address that is not the
+    /// web's (`about:blank`, a file the page made) is the page's own business.
+    pub fn here(&self, url: &Url) -> bool {
+        if !matches!(url.scheme(), "http" | "https") {
+            return true;
+        }
+        let origin = url.origin().ascii_serialization();
+        if origin == APP_ORIGIN {
+            self.signing_in.store(false, Ordering::Relaxed);
+            return true;
+        }
+        if origin == API_ORIGIN && url.path().starts_with("/api/auth/") {
+            self.signing_in.store(true, Ordering::Relaxed);
+            return true;
+        }
+        url.scheme() == "https" && self.signing_in.load(Ordering::Relaxed)
+    }
 }
 
 /// What the custom title bar asks for. Pure.
@@ -161,19 +185,40 @@ mod tests {
 
     #[test]
     fn only_the_web_app_stays_in_the_main_window() {
-        let stays = |url: &str| stays_in_app(&Url::parse(url).unwrap());
-        for app in ["https://app.klorn.ai/", "https://app.klorn.ai/email/x1?a=b", "about:blank"] {
+        let stay = Stay::default();
+        let stays = |url: &str| stay.here(&Url::parse(url).unwrap());
+        for app in [
+            "https://app.klorn.ai/",
+            "https://app.klorn.ai/email/x1?a=b",
+            "about:blank",
+            "blob:https://app.klorn.ai/0b1c",
+        ] {
             assert!(stays(app), "{app}");
         }
         for other in [
             "https://klorn.ai/",
             "http://app.klorn.ai/",
             "https://app.klorn.ai:8443/",
+            "https://api.klorn.ai/health",
+            "https://api.klorn.ai.example.com/api/auth/naver/login",
             "https://app.klorn.ai.example.com/",
             "https://example.com/?u=https://app.klorn.ai",
         ] {
             assert!(!stays(other), "{other}");
         }
+    }
+
+    #[test]
+    fn a_sign_in_stays_in_the_window_until_it_is_back() {
+        let stay = Stay::default();
+        let stays = |url: &str| stay.here(&Url::parse(url).unwrap());
+        assert!(!stays("https://nid.example.com/login"));
+        assert!(stays("https://api.klorn.ai/api/auth/naver/login?lb=x"));
+        assert!(stays("https://nid.example.com/login"));
+        assert!(!stays("http://nid.example.com/login"));
+        assert!(stays("https://api.klorn.ai/api/auth/naver/callback?code=x"));
+        assert!(stays("https://app.klorn.ai/auth/callback?code=x"));
+        assert!(!stays("https://nid.example.com/login"));
     }
 
     #[test]
