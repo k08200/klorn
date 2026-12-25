@@ -52,6 +52,30 @@ describe("layoutDay", () => {
     expect(shape([at("late", "23:50", "23:55")])).toEqual([["late", 1410, 30, 0, 1]]);
   });
 
+  it("widens what opens a short block into the free time around it, never onto another", () => {
+    const reach = (events: CalendarEventWire[]) =>
+      layoutDay(events, DAY, SEOUL).map((b) => [b.event.id, b.reachUp, b.reachDown]);
+    expect(reach([at("alone", "09:00", "09:30"), at("long", "12:00", "13:00")])).toEqual([
+      ["alone", 10, 10],
+      ["long", 0, 0],
+    ]);
+    // Free on one side only: all of it goes there.
+    expect(reach([at("a", "09:00", "10:00"), at("b", "10:00", "10:30")])).toEqual([
+      ["a", 0, 0],
+      ["b", 0, 20],
+    ]);
+    // Two short ones share the gap between them; back to back there is none.
+    expect(
+      reach([at("a", "09:00", "09:30"), at("b", "09:30", "10:00"), at("c", "10:10", "10:40")]),
+    ).toEqual([
+      ["a", 20, 0],
+      ["b", 0, 5],
+      ["c", 5, 15],
+    ]);
+    // Beside another in the same hour, its own lane counts.
+    expect(reach([at("a", "14:00", "15:00"), at("b", "14:30", "15:00")])[1]).toEqual(["b", 10, 10]);
+  });
+
   it("splits an event over midnight, and leaves one ending at midnight on its own day", () => {
     const night = ev("n", `${DAY}T23:00:00+09:00`, "2026-10-17T01:30:00+09:00");
     expect(shape([night])).toEqual([["n", 1380, 60, 0, 1]]);

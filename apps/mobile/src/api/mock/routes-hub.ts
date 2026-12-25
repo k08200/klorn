@@ -9,6 +9,7 @@
  * generic IMAP and CalDAV routes 404, /api/teams 403 TEAM_REQUIRED, and the
  * /api/orgs and /api/today/needs-you routes 404 (TEAMS_ENABLED, SHELL_V3).
  */
+import { busyDaysOfYear } from "../../screens/calendar/model";
 import type {
   CalendarEventWire,
   ChatMessageWire,
@@ -74,6 +75,8 @@ interface HubState {
   /** How many edits were sent, for Playwright. */
   patches: number;
   deletedEvents: Set<string>;
+  /** The years asked for as days. */
+  yearReads: string[];
   removedInboxes: Set<string>;
   removedCalendars: Set<string>;
   removedDrive: Set<string>;
@@ -95,6 +98,7 @@ function freshState(): HubState {
     edited: new Map(),
     patches: 0,
     deletedEvents: new Set(),
+    yearReads: [],
     decided: new Set(),
     decisionLog: [],
     messages: new Map(),
@@ -312,6 +316,14 @@ export function handleHub(req: HubRequest): Response | null {
     return json(200, {
       events: eventsInRange(all, searchParams.get("start"), searchParams.get("end")),
     });
+  }
+  // Scenario oldServer answers this as an event id it does not know (404, below).
+  if (pathname === "/api/calendar/busy-days" && scenario !== "oldServer") {
+    const zone = searchParams.get("timeZone") ?? "UTC";
+    const year = (searchParams.get("from") ?? "").slice(0, 4);
+    state.yearReads.push(year);
+    const days = [...busyDaysOfYear(empty ? [] : allEvents(now), year, zone)].sort();
+    return json(200, { days: days.map((date) => ({ date, count: 1 })) });
   }
   if (pathname === "/api/calendar" && method === "POST") {
     const draft = readBody<EventDraftWire>(req.body);

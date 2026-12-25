@@ -2,6 +2,27 @@
 import { expect, type Page, test } from "@playwright/test";
 import { openApp, settle } from "./helpers";
 
+/** Adds events to the mock's calendar and has the open screen read them. */
+async function addEvents(page: Page, events: Array<{ title: string; from: string; to: string }>) {
+  await page.evaluate((list) => {
+    const mock = (window as unknown as { __klornHubMock: { created: unknown[] } }).__klornHubMock;
+    for (const e of list) {
+      mock.created.push({
+        id: `evt-new-${e.title}`,
+        title: e.title,
+        startTime: e.from.includes("T") ? `${e.from}:00+09:00` : `${e.from}T00:00:00Z`,
+        endTime: e.to.includes("T") ? `${e.to}:00+09:00` : `${e.to}T00:00:00Z`,
+        location: null,
+        allDay: !e.from.includes("T"),
+        provider: "GOOGLE",
+        sourceAccountId: null,
+      });
+    }
+  }, events);
+  // The screen reads its days again every five minutes.
+  await page.clock.fastForward("06:00");
+}
+
 async function phone(page: Page, width = 390, height = 844) {
   await page.setViewportSize({ width, height });
   await openApp(page, "/calendar", { insets: width < 600 ? "47,0,34,0" : undefined });
@@ -15,8 +36,9 @@ test("Day draws the day's events by the hour and shares an overlap", async ({ pa
   await phone(page);
   await expect(mode(page, "목록")).toHaveAttribute("aria-checked", "true");
   await mode(page, "하루").click();
-  const investor = page.getByRole("link", { name: /^투자사 미팅 .*14:00–15:00.*겹쳐요$/ });
-  const oneOnOne = page.getByRole("link", { name: /^하은 님 1:1, 14:30–15:00/ });
+  const face = (name: RegExp) => page.getByRole("link", { name }).locator(".tgrid__face");
+  const investor = face(/^투자사 미팅 .*14:00–15:00.*겹쳐요$/);
+  const oneOnOne = face(/^하은 님 1:1, 14:30–15:00/);
   const [a, b] = [await investor.boundingBox(), await oneOnOne.boundingBox()];
   if (!a || !b) throw new Error("no blocks");
   expect(a.x + a.width).toBeLessThanOrEqual(b.x + 0.5);
@@ -88,4 +110,57 @@ test("the arrow keys move the switch", async ({ page }) => {
   await page.keyboard.press("ArrowRight");
   await expect(mode(page, "하루")).toBeFocused();
   await expect(mode(page, "하루")).toHaveAttribute("aria-checked", "true");
+});
+
+test("an event past midnight is on both days: dot, list and grid", async ({ page }) => {
+  await phone(page);
+  await addEvents(page, [{ title: "야간 점검", from: "2026-10-16T23:00", to: "2026-10-18T01:00" }]);
+  const day = (n: number) => page.getByRole("button", { name: new RegExp(`^10월 ${n}일`) });
+  await expect(day(18)).toHaveAccessibleName(/일정 있음/);
+  await day(17).click();
+  const row = page.locator(".agenda__row", { hasText: "야간 점검" });
+  await expect(row.locator(".agenda__time")).toHaveText("종일");
+  await day(18).click();
+  await expect(row.locator(".agenda__time")).toHaveText("1:00까지");
+  await mode(page, "하루").click();
+  await expect(page.getByRole("link", { name: /^야간 점검/ })).toBeAttached();
+});
+
+test("a half-hour event answers a fingertip, and never where another one is", async ({ page }) => {
+  await phone(page);
+  await mode(page, "하루").click();
+  const standup = page.getByRole("link", { name: /^팀 스탠드업/ });
+  const box = await standup.boundingBox();
+  expect(box?.height).toBeGreaterThanOrEqual(44);
+  // The room it takes is free time, not a neighbour.
+  const boxes = await page
+    .locator(".tgrid__block")
+    .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
+  for (const [i, a] of boxes.entries()) {
+    for (const b of boxes.slice(i + 1)) {
+      const apart =
+        a.bottom <= b.top + 0.5 ||
+        b.bottom <= a.top + 0.5 ||
+        a.right <= b.left + 0.5 ||
+        b.right <= a.left + 0.5;
+      expect(apart).toBe(true);
+    }
+  }
+});
+
+test("on the week a miss opens the day, and more all-day events are a full target", async ({
+  page,
+}) => {
+  await phone(page, 320, 640);
+  await mode(page, "주간").click();
+  await addEvents(
+    page,
+    ["가", "나", "다"].map((title) => ({ title, from: "2026-10-16", to: "2026-10-17" })),
+  );
+  const more = page.locator(".tgrid__more");
+  await expect(more).toHaveText("+2");
+  expect((await more.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await page.locator(".tgrid__open").nth(2).click();
+  await expect(mode(page, "하루")).toHaveAttribute("aria-checked", "true");
+  await expect(page.locator(".week__day").nth(2)).toHaveAttribute("aria-pressed", "true");
 });
