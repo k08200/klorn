@@ -25,9 +25,9 @@ struct SystemCodeTyper: CodeTyping {
         await Self.offMain { TargetApp(pid: pid).place(within: 2) }
     }
 
-    func type(_ code: String, into place: EnterPlace) async -> EnterTyped {
+    func type(_ code: String, into place: EnterPlace, while going: @escaping @Sendable () -> Bool) async -> EnterTyped {
         guard await Self.keyboardTypesDigits() else { return .stopped(clear: false) }
-        return await Self.offMain { TargetApp(pid: place.pid).type(code, into: place) }
+        return await Self.offMain { TargetApp(pid: place.pid).type(code, into: place, while: going) }
     }
 
     /// Whether a digit key gives that digit now. A Japanese or Chinese input
@@ -298,7 +298,7 @@ private final class TargetApp {
     }
 
     /// Type the code into the focused, empty field, one digit at a time.
-    func type(_ code: String, into place: EnterPlace) -> EnterTyped {
+    func type(_ code: String, into place: EnterPlace, while going: () -> Bool = { true }) -> EnterTyped {
         guard var field = findField(within: 1) else { return .noField }
         guard let here = self.place(of: field), here.isSame(as: place) else { return .otherPlace }
         guard here.plain else { return .otherKind }
@@ -309,7 +309,7 @@ private final class TargetApp {
         // Whether the page has one box per digit; the first digit tells.
         var boxes = false
         for (n, digit) in code.enumerated() {
-            guard let now = self.field(), CFEqual(now, field), send(digit) else {
+            guard let now = self.field(), CFEqual(now, field), going(), send(digit) else {
                 return .stopped(clear: n > 0)
             }
             held.append(digit)
@@ -343,6 +343,7 @@ private final class TargetApp {
 /// (scripts/enter-live-check.sh, run by the Desktop workflow).
 ///
 /// - `<pid> <code>`: the page in front.
+/// - `<pid> <code> stop`: the same, told to stop after two digits.
 /// - `<pid> <code> <other pid> <other page> <ms>`: the same while a window with
 ///   another test page comes to the front after that time, of another app or
 ///   (the same pid) of this one. `none` leaves it where it is, as a control.
@@ -359,7 +360,10 @@ enum EnterLiveCheck {
         if arguments.count == 5, let other = pid_t(arguments[2]) {
             focusChange(target, place, code: code, other: other, page: arguments[3], delay: UInt32(arguments[4]))
         }
-        let typed = SystemCodeTyper.keyboardTypesDigits() ? target.type(code, into: place) : .stopped(clear: false)
+        let stops = arguments.last == "stop"
+        var asked = 0
+        let typed = SystemCodeTyper.keyboardTypesDigits() ? target.type(code, into: place, while: { asked += 1; return !stops || asked <= 2 })
+            : .stopped(clear: false)
         usleep(400_000)
         // Asked of the window: the field is gone once a page has moved on.
         let title = TargetApp(pid: pid).windowTitle()

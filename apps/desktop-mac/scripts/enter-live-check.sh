@@ -86,6 +86,17 @@ for browser in "Google Chrome" "Safari"; do
   done
 done
 
+# Told to stop midway, as a click on another banner does.
+for browser in "Google Chrome" "Safari"; do
+  open_page "$browser" text
+  enter "$(target "$browser")" $code stop
+  if [ $status -eq 0 ] && [ "$got" = 04 ] && [[ "$out" == "stopped(clear: true) "* ]]; then
+    echo "ok   $browser/told to stop: $out"
+  else
+    fail "$browser/told to stop (exit $status): $out"
+  fi
+done
+
 # Another window comes to the front at different moments of the typing: of the
 # other browser, then of the same one. "none" is the control: all is typed.
 for pair in "Google Chrome:Safari" "Safari:Google Chrome" "Google Chrome:Google Chrome" "Safari:Safari"; do

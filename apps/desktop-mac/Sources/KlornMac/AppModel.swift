@@ -3506,8 +3506,13 @@ final class AppModel {
             verificationSeen[alert.id] = expiry
             fresh.append(alert)
         }
-        // Enter only while the server offers it (CODE_ENTER). All are asked at
-        // once, and an answer that takes over a second leaves Copy code alone.
+        await announceVerification(fresh)
+    }
+
+    /// Enter only while the server offers it (CODE_ENTER). All are asked at
+    /// once, and an answer that takes over a second leaves Copy code alone.
+    func announceVerification(_ fresh: [VerificationAlert]) async {
+        let session = sessionGeneration
         let client = api
         await withTaskGroup(of: (VerificationAlert, Bool).self) { group in
             for alert in fresh {
@@ -3552,7 +3557,8 @@ final class AppModel {
         let session = sessionGeneration
         let click = enterOffers.newClick()
         // Every wait below can outlive this click: signed out, or a newer one.
-        func isLive() -> Bool { isCurrent(session) && phase == .signedIn && click == enterOffers.click }
+        let isNewest = enterOffers.isNewest(click)
+        func isLive() -> Bool { isCurrent(session) && phase == .signedIn && isNewest() }
         let agreed = enterOffers.takeAsked(emailID)
         func say(_ outcome: EnterOutcome) { pushNotifier.post(outcome.banner(emailID: emailID)) }
         // Asked on every click: closing CODE_ENTER stops banners already shown.
@@ -3587,15 +3593,17 @@ final class AppModel {
             return nil
         }
         // Read only now: the place has passed.
-        let code = try? await api.verificationCode(emailID: emailID)
-        // A click before this one may still be typing.
+        let code = try? await api.verificationCode(emailID: emailID, toEnter: true)
+        // A click before this one stops at its next digit.
         while enterOffers.typing, isLive() { try? await Task.sleep(for: .milliseconds(20)) }
         guard isLive() else { return nil }
         guard let code else { return L("verification.banner.unavailable") }
         let offers = enterOffers
         offers.typing = true
-        let typed = await codeTyper.type(code, into: place)
+        let typed = await codeTyper.type(code, into: place, while: isNewest)
         offers.typing = false
+        // Stopped for a newer click, whose own banner follows.
+        guard isNewest() || typed == .all else { return nil }
         guard isCurrent(session) else { return nil }
         switch typed {
         case .all: say(.entered(place.label))

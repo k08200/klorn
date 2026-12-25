@@ -21,7 +21,7 @@ final class FakeCodeTyper: CodeTyping, @unchecked Sendable {
     func isAllowed() -> Bool { allowed }
     func askPermission() { prompts += 1 }
     func look(at pid: pid_t) async -> EnterPlace? { place }
-    func type(_ code: String, into place: EnterPlace) async -> EnterTyped {
+    func type(_ code: String, into place: EnterPlace, while going: @escaping @Sendable () -> Bool) async -> EnterTyped {
         typed.append(code)
         active += 1
         mostAtOnce = max(mostAtOnce, active)
@@ -30,7 +30,7 @@ final class FakeCodeTyper: CodeTyping, @unchecked Sendable {
             await during()
         }
         active -= 1
-        return answer
+        return going() ? answer : .stopped(clear: true)
     }
 }
 
@@ -265,8 +265,18 @@ func enterCodeSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
     }
     _ = await click()
     _ = await newer.task?.value
-    check("a click made while a code is typed waits for the end of it",
-          typedNow() == ["004219", "7310"] && typer.mostAtOnce == 1)
+    check("a click made while a code is typed stops that one, then types its own",
+          typedNow() == ["004219", "7310"] && typer.mostAtOnce == 1
+          && pasteboard.string(forType: .string) == nil && posted.posted.count == 1
+          && posted.posted.last?.identifier == VerificationAlert.prefix + otherID)
+    let offers = EnterOffers(defaults: defaults)
+    let one = offers.isNewest(offers.newClick())
+    let before = one()
+    let two = offers.isNewest(offers.newClick())
+    check("only the newest click may go on", before && !one() && two())
+    check("the app names itself when it asks to enter a code",
+          VerificationAlert.enterSuffix == "/enter?app=mac"
+          && VerificationAlert.codeToEnterSuffix == "?for=enter&app=mac")
 
     var endings: [(EnterTyped, String, Bool)] = []
     endings.append((.stopped(clear: true), L("enter.copied.clear"), true))
@@ -322,6 +332,24 @@ func enterCodeSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
         let banner = $0.banner(emailID: emailID)
         return !(banner.title + banner.body).contains { $0.isNumber } && banner.userInfo.isEmpty
     })
+
+    start(hold: [sitesPath])
+    addOther()
+    let announcing = model!
+    let banners = posted!
+    let both = Task {
+        await announcing.announceVerification([emailID, otherID].map {
+            VerificationAlert(id: $0, expiresAt: "2026-12-05T12:00:00.000Z")
+        })
+    }
+    for _ in 0..<60 where banners.posted.isEmpty { try? await Task.sleep(for: .milliseconds(10)) }
+    let first = banners.posted.map(\.identifier)
+    SessionStubProtocol.set(sitesPath, .init(status: 404))
+    SessionStubProtocol.release(sitesPath)
+    _ = await both.value
+    check("a code banner does not wait for the server's answer about another one",
+          first == [VerificationAlert.prefix + otherID]
+          && banners.posted.map(\.category) == [.verificationEnter, .verification])
 
     // MARK: the button
 

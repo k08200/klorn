@@ -236,8 +236,8 @@ background, so the app in front keeps the focus and is the target:
 - the typing stops: the code is copied as Copy code does and the banner says to
   paste it, after clearing the field if digits were in.
 
-One code is typed at a time, and a click still waiting for the server gives way
-to a newer one. While a Japanese, Chinese or Vietnamese input method is on, the
+One code is typed at a time: from a click on another banner on, the older one
+types nothing more. While a Japanese, Chinese or Vietnamese input method is on, the
 code is copied instead: it could keep or change the digits.
 
 The server is asked again on every click, so closing `CODE_ENTER` also stops

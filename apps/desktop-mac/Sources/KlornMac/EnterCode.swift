@@ -1,5 +1,6 @@
 import ApplicationServices
 import Foundation
+import os
 
 // MARK: - "Enter" on a sign-in code banner (the server's CODE_ENTER)
 
@@ -23,6 +24,7 @@ import Foundation
 // No banner and no log holds the code. EnterTyping.swift does the typing.
 
 /// `GET …/desktop-verification-codes/:id/enter` (contract CodeEnterResponse).
+/// `app=mac`: the server opens Enter for each app on its own.
 struct EnterSites: Decodable, Equatable, Sendable {
     /// The domain the mail provably comes from; nil when it proves none.
     let sender: String?
@@ -119,7 +121,8 @@ protocol CodeTyping: Sendable {
     func askPermission()
     /// Where the focused, editable text field of this app is; nil when there is none.
     func look(at pid: pid_t) async -> EnterPlace?
-    func type(_ code: String, into place: EnterPlace) async -> EnterTyped
+    /// `going` is asked before every digit; false stops the typing.
+    func type(_ code: String, into place: EnterPlace, while going: @escaping @Sendable () -> Bool) async -> EnterTyped
 }
 
 /// What an Enter click ended in; each has its banner.
@@ -167,14 +170,18 @@ final class EnterOffers {
 
     init(defaults: UserDefaults = .standard) { self.defaults = defaults }
 
-    /// The newest click: an older one still waiting for an answer types nothing.
-    private(set) var click = 0
+    /// The newest click: from then on an older one types nothing more. Read
+    /// from the typing's own thread too.
+    private let newest = OSAllocatedUnfairLock(initialState: 0)
     /// One code is typed at a time.
     var typing = false
 
-    func newClick() -> Int {
-        click += 1
-        return click
+    func newClick() -> Int { newest.withLock { $0 += 1; return $0 } }
+
+    /// Whether this click is still the newest, for any thread.
+    func isNewest(_ click: Int) -> @Sendable () -> Bool {
+        let newest = newest
+        return { newest.withLock { $0 == click } }
     }
 
     func ask(_ emailID: String, about place: EnterPlace) { asked[emailID] = place }
@@ -188,7 +195,11 @@ final class EnterOffers {
         return true
     }
 
-    func reset() { asked = [:] }
+    /// Signed out: also stops what is being typed.
+    func reset() {
+        asked = [:]
+        _ = newClick()
+    }
 }
 
 extension APIClient {
@@ -197,7 +208,7 @@ extension APIClient {
     func codeEnterSites(emailID: String, within seconds: TimeInterval = 3) async -> EnterSites? {
         guard VerificationAlert.id(from: VerificationAlert.prefix + emailID) != nil else { return nil }
         return try? await get(
-            VerificationAlert.path + "/" + emailID + "/enter", timeout: seconds, as: EnterSites.self)
+            VerificationAlert.path + "/" + emailID + VerificationAlert.enterSuffix, timeout: seconds, as: EnterSites.self)
     }
 
     /// Enter refused another site: a count, with no name in it.
