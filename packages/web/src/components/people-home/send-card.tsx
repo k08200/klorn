@@ -4,7 +4,7 @@ import type { SendEmailRequest } from "@klorn/contract";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { SEND_PATH } from "../../app/email/[id]/reply-draft-send";
 import { apiFetch } from "../../lib/api";
-import { isEntitlementRefusal } from "../../lib/entitlement";
+import { apiErrorStatus, isEntitlementRefusal } from "../../lib/entitlement";
 import { useT } from "../../lib/i18n";
 import { captureClientError } from "../../lib/sentry";
 import { serverErrorMessage } from "../../lib/server-error";
@@ -128,7 +128,14 @@ export function SendCard({
       if (!refused) captureClientError(err, { scope: "peopleHome.send" });
       if (!mounted.current) {
         // The user has moved on: say it where they are now.
-        toast(t("peopleHome.sendFailed", { name: mail.toName }), "error");
+        // 502 = the provider could not say whether it went out.
+        const unknown = apiErrorStatus(err) === 502;
+        toast(
+          unknown
+            ? t("chat.action.sendUnknown")
+            : t("peopleHome.sendFailed", { name: mail.toName }),
+          "error",
+        );
       } else if (refused) {
         setNeedsPlan(true);
       } else {

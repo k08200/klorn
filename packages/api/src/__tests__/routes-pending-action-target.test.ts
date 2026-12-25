@@ -84,4 +84,33 @@ describe("GET /api/chat/pending-actions targetLabel", () => {
     expect(actions.find((a) => a.id === "pa-3")?.targetLabel).toBeNull();
     expect(actions.every((a) => !(a.targetLabel ?? "").includes("SECRET"))).toBe(true);
   });
+
+  it("marks a send that may already have left, and only that one", async () => {
+    const { db } = await import("../db.js");
+    const base = {
+      conversationId: "c-1",
+      status: "FAILED",
+      toolName: "send_email",
+      toolArgs: {},
+      reasoning: null,
+      createdAt: new Date(),
+    };
+    vi.mocked(db.pendingAction.findMany).mockResolvedValueOnce([
+      {
+        ...base,
+        id: "maybe",
+        result: "The message may already have been sent. Check Sent Items before retrying.",
+      },
+      { ...base, id: "failed", result: "Tool failed: service temporarily unavailable" },
+    ] as never);
+    const { chatRoutes } = await import("../routes/chat-pending-actions.js");
+    const app = Fastify();
+    await app.register(chatRoutes, { prefix: "/api/chat" });
+    const res = await app.inject({ method: "GET", url: "/api/chat/pending-actions?status=all" });
+    const { actions } = res.json() as { actions: Array<{ id: string; outcome?: string }> };
+    expect(actions.map((a) => [a.id, a.outcome])).toEqual([
+      ["maybe", "UNKNOWN"],
+      ["failed", undefined],
+    ]);
+  });
 });

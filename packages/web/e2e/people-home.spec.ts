@@ -184,9 +184,11 @@ test("one click, one send: nothing can send again while it is on its way", async
   await expect(page.getByRole("button", { name: /Sending/ })).toBeDisabled();
   await page.getByTestId("people-face").nth(1).click();
 
-  // It fails after the user moved on: they hear of it, stay put, and keep the words.
+  // Nobody knows if it went out (502), after the user moved on: they hear to check
+  // Sent, never "couldn't send", stay put, and keep the words.
   answer(502);
-  await expect(page.getByText("Couldn't send to Dana Park.", { exact: false })).toBeVisible();
+  await expect(page.getByText("may already have been sent", { exact: false })).toBeVisible();
+  await expect(page.getByText("Couldn't send to Dana Park.", { exact: false })).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lunch on Friday?");
   await page.getByTestId("people-face").first().click();
   await expect(page.getByTestId("people-send-card")).toContainText("Yes, that works.");

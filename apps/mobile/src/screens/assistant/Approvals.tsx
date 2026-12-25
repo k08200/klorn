@@ -15,6 +15,7 @@
  */
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { isApiError } from "../../api/client";
 import { holdApproval, releaseApproval } from "../../api/held-approvals";
 import { qk, useInboxes, usePendingApprovals } from "../../api/queries";
 import { hk } from "../../api/queries-hub";
@@ -72,8 +73,9 @@ function useDecisions() {
         notify(t(model.sendsMail ? "assistant.approvals.sent" : "assistant.approvals.approved"));
         void refresh();
         return true;
-      } catch {
-        notify(t("assistant.approvals.failed"), "error");
+      } catch (err) {
+        const unknown = isApiError(err) && err.serverCode === "SEND_OUTCOME_UNKNOWN";
+        notify(t(unknown ? "reader.send.unknown" : "assistant.approvals.failed"), "error");
         void refresh();
         return false;
       } finally {
