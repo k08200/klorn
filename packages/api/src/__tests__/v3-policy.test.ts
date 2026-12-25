@@ -1005,10 +1005,19 @@ describe("laneFromFactsV3 — v3.5 (opt-in: a suspected scam is never hidden)", 
     expect(d.reasons[0]).toMatchObject({ code: "risk", params: { risk: "phishing_suspect" } });
   });
 
-  it("a failed sender check is a sign of its own", () => {
+  it("a failed sender check needs a real demand, and does not earn the warning", () => {
     const f = dressed({ asks: [wants("provide")] });
-    expect(v35(f, { senderAuthenticated: false }).lane).toBe("QUEUE");
-    expect(v35(f, { senderAuthenticated: null }).lane).toBe("SILENT");
+    const failed = { senderAuthenticated: false, wantsHandover: true };
+    const d = v35(f, failed);
+    expect(d.lane).toBe("QUEUE");
+    expect(d.reasons[0]).toMatchObject({ code: "ask", params: { askKind: "provide" } });
+    expect(JSON.stringify(d.reasons)).not.toContain("phishing");
+    expect(v35(f, { ...failed, senderAuthenticated: null }).lane).toBe("SILENT");
+    // "Log in" in passing, or an ask that hands nothing over: a forwarded list, a small shop.
+    expect(v35(dressed({}), failed).lane).toBe("SILENT");
+    expect(v35(dressed({ asks: [wants("review")] }), failed).lane).toBe("SILENT");
+    expect(v35(facts({ kind: "newsletter", addressedTo: "bulk" }), failed).lane).toBe("INFO");
+    expect(v35(f, { ...failed, wantsHandover: false }).lane).toBe("SILENT");
     expect(v35(dressed({ risk: ["phishing_suspect"] }), { senderAuthenticated: false }).lane).toBe(
       "QUEUE",
     );

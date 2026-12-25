@@ -4,6 +4,7 @@
  * is injected.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { clockWordFits, localMinuteOfDay } from "../judge/v3/clock-word.js";
 import {
   applyDeadline,
   asksSomeoneElse,
@@ -700,6 +701,8 @@ describe("asksSomeoneElse", () => {
   });
 });
 
+const NOON = { receivedLocal: "2026-12-10T13:00:00+08:00" };
+
 describe("policy v3.5 reads more time words and names", () => {
   const zh = { subject: "发票", body: "能不能下班前重开一张给我？今晚十一点付印，谢谢。" };
 
@@ -723,9 +726,39 @@ describe("policy v3.5 reads more time words and names", () => {
     const hay = deadlineHaystack(zh);
     const answer = { minutes: 300, evidence: "下班前" };
     expect(deadlineFromAnswer(answer, hay)).toBeNull();
-    expect(deadlineFromAnswer(answer, hay, true)?.minutes).toBe(300);
-    expect(deadlineFromAnswer({ minutes: 300, evidence: "明早" }, hay, true)).toBeNull();
-    expect(deadlineFromAnswer({ minutes: 300, evidence: "谢谢" }, hay, true)).toBeNull();
+    expect(deadlineFromAnswer(answer, hay, NOON)?.minutes).toBe(300);
+    expect(deadlineFromAnswer({ minutes: 5, evidence: "下班前" }, hay, NOON)).toBeNull();
+    expect(deadlineFromAnswer({ minutes: 300, evidence: "明早" }, hay, NOON)).toBeNull();
+    expect(deadlineFromAnswer({ minutes: 300, evidence: "谢谢" }, hay, NOON)).toBeNull();
+  });
+
+  it.each([
+    // word, minutes that fit after 13:00, minutes that do not
+    ["下班前", 300, 5],
+    ["퇴근 전", 270, 900],
+    ["今晚", 420, 60],
+    ["今晚八点", 420, 300],
+    ["八点", 420, 60],
+    ["오후 6시", 300, 60],
+    ["明早九点", 1200, 480],
+    ["明早", 1200, 300],
+    ["三点半", 150, 30],
+    ["十二点", 660, 100],
+    ["지금 바로", 0, 120],
+    ["马上", 10, 300],
+  ])("the word %s means %i minutes after 13:00, not %i", (word, fits, not) => {
+    expect(clockWordFits(word, fits, 13 * 60)).toBe(true);
+    expect(clockWordFits(word, not, 13 * 60)).toBe(false);
+  });
+
+  it("refuses a lone word that names no time of its own, and a clock without a local time", () => {
+    for (const word of ["today", "Friday", "오늘", "바로", "今天", "周五", "soon"]) {
+      for (const minutes of [0, 5, 300]) {
+        expect(clockWordFits(word, minutes, 13 * 60), word).toBe(false);
+      }
+    }
+    expect(clockWordFits("下班前", 300, localMinuteOfDay("2026-12-10T04:00:00Z"))).toBe(false);
+    expect(localMinuteOfDay(NOON.receivedLocal)).toBe(13 * 60);
   });
 
   it("accepts a quote of several sentences, each of them word for word in the mail", () => {
@@ -734,7 +767,7 @@ describe("policy v3.5 reads more time words and names", () => {
       body: "天花板一直在滴水。\n\n物业敲门没有人。水表还在转。\n要您同意才能开门关总阀。",
     });
     const read = (evidence: string, wider = true) =>
-      deadlineFromAnswer({ minutes: 0, evidence }, hay, wider)?.minutes;
+      deadlineFromAnswer({ minutes: 0, evidence }, hay, wider ? NOON : undefined)?.minutes;
     for (const quote of [
       "天花板一直在滴水。物业敲门没有人。",
       "天花板一直在滴水。要您同意才能开门关总阀。",
@@ -752,22 +785,35 @@ describe("policy v3.5 reads more time words and names", () => {
       body: "We are at the gate.\nIt is shut. The driver leaves soon. Can you open it?",
     });
     const quote = "We are at the gate. Can you open it?";
-    expect(deadlineFromAnswer({ minutes: 0, evidence: quote }, en, true)?.minutes).toBe(0);
+    expect(deadlineFromAnswer({ minutes: 0, evidence: quote }, en, NOON)?.minutes).toBe(0);
     const cut = "We are at the gate. an you open it?";
-    expect(deadlineFromAnswer({ minutes: 0, evidence: cut }, en, true)).toBeNull();
+    expect(deadlineFromAnswer({ minutes: 0, evidence: cut }, en, NOON)).toBeNull();
+    // The same sentences in another order, or from far apart, are not one quote.
+    const turned = "Can you open it? We are at the gate.";
+    expect(deadlineFromAnswer({ minutes: 0, evidence: turned }, en, NOON)).toBeNull();
+    const far = deadlineHaystack({
+      subject: "x",
+      body: `We are at the gate. ${"Nothing to see here at all. ".repeat(8)}Can you open it?`,
+    });
+    expect(deadlineFromAnswer({ minutes: 0, evidence: quote }, far, NOON)).toBeNull();
   });
 
   it.each([
     ["小鹿", ["alex"], "xiaolu@acme.example", true],
     ["阿敏", ["jiwoo"], "amin@acme.example", true],
     ["阿凯", ["owner"], "kai@acme.example", true],
-    ["采潔", ["alex"], "tsaichieh@acme.example", true],
+    ["罗启明", ["alex"], "qm.luo@acme.example", true],
+    ["可欣", ["alex"], "kexin.tang@acme.example", true],
     ["王经理", ["alex"], "Wang Fang <fang.wang@acme.example>", true],
     // Could be the user's own name, or nothing shows whose it is.
     ["李雷", ["lei.li"], "lin@acme.example", false],
     ["阿敏", ["amin"], "min@acme.example", false],
     ["陈立", ["Alex Chen alex"], "xiaolu@acme.example", false],
     ["小鹿", ["alex"], "service@acme.example", false],
+    // A shared first letter is not a name; an older romanisation is not read.
+    ["陈静", ["alex"], "Charlie Jones <charlie.jones@acme.example>", false],
+    ["小伟", ["jiwoo"], "wendy@acme.example", false],
+    ["采潔", ["alex"], "tsaichieh@acme.example", false],
   ] as const)("%s, user %j, To %s: someone else is %s", (asked, own, to, expected) => {
     const hay = deadlineHaystack({ subject: "x", body: `${asked}，请今晚给我。` });
     const parsed = { asked, asked_is_cc: false };

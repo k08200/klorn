@@ -555,7 +555,10 @@ async function askDeadline(
   if (recipient !== null && asksSomeoneElse(parsed, haystack, ownNames, input.to ?? "", wider)) {
     return { ...paid, asksSomeoneElse: true };
   }
-  const deadline = question === "deadline" ? deadlineFromAnswer(parsed, haystack, wider) : null;
+  const deadline =
+    question === "deadline"
+      ? deadlineFromAnswer(parsed, haystack, wider ? { receivedLocal } : undefined)
+      : null;
   return deadline ? { ...paid, facts: applyDeadline(facts, input.receivedAt, deadline) } : paid;
 }
 

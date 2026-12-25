@@ -199,6 +199,7 @@ describe("the blind v3.5 development sets", () => {
   it.each([
     ["lane-bench-scam-dressed-1", 72, "sc-", { F1: 42 }],
     ["lane-bench-urgent-zh-1", 60, "zu-", { P1: 12, P2: 12, P3: 12, F1: 4 }],
+    ["lane-bench-failed-check-1", 48, "af-", { F1: 12, I5: 8 }],
   ] as const)("%s parses and has the composition it was ordered with", async (name, n, prefix, rules) => {
     const { readFileSync } = await import("node:fs");
     const { parseLaneBenchSet } = await import("../eval-v3/lane-bench.js");

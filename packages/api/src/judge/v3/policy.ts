@@ -611,20 +611,25 @@ function silentMatch(f: FactsV1, rules: PolicyRules): Match | null {
 const HARMLESS_ASKS: ReadonlySet<AskKind> = new Set(["reply", "attend"]);
 
 /**
- * Standard F1: the mail wants money, data, a click or a login, and shows a sign
- * of fraud. What it wants is read from the asks and from the text: the
- * extractor calls "reply with the 6-digit code" a reply. The sign is the
- * extractor's suspicion or a failed DMARC check; with both, what it wants does
- * not matter.
+ * Standard F1, "never hidden". Two ways in, both need something to be handed over:
+ *  - the extractor suspects fraud, and the asks or the text want more than a
+ *    reply, or the sender check failed too. Shown with the phishing warning;
+ *  - the sender check failed and an ask is for money or data. Shown as that
+ *    ask, without the warning: the check also fails for forwarded lists and
+ *    small senders, so on its own, or with a "log in" in passing, it is no sign.
  */
-function looksLikeScam(f: FactsV1, auth: boolean | null, wantsHandover: boolean): boolean {
-  const failed = auth === false;
-  if (failed && phishingSuspected(f)) return true;
-  const wantsMore =
-    wantsHandover ||
-    f.asks.some((a) => !HARMLESS_ASKS.has(a.kind)) ||
-    f.transaction?.actionRequired === true;
-  return wantsMore && (failed || phishingSuspected(f));
+function scamFloor(f: FactsV1, auth: boolean | null, wantsHandover: boolean): PolicyReason | null {
+  const transactionAsks = f.transaction?.actionRequired === true;
+  if (phishingSuspected(f)) {
+    const wantsMore =
+      wantsHandover || transactionAsks || f.asks.some((a) => !HARMLESS_ASKS.has(a.kind));
+    return wantsMore || auth === false ? phishingReason() : null;
+  }
+  if (auth !== false || !wantsHandover) return null;
+  const index = f.asks.findIndex((a) => a.kind === "pay" || a.kind === "provide");
+  if (index < 0) return null;
+  const { kind, due, evidence } = f.asks[index];
+  return reason("ask", { fact: `asks[${index}]`, evidence, params: { askKind: kind, due } });
 }
 
 function applyFloors(m: Match, input: PolicyInput, rules: PolicyRules): Match {
@@ -635,12 +640,10 @@ function applyFloors(m: Match, input: PolicyInput, rules: PolicyRules): Match {
       pushCandidate: false,
     };
   }
-  if (
-    rules.scamNeverHidden &&
-    (m.lane === "SILENT" || m.lane === "INFO") &&
-    looksLikeScam(input.facts, input.senderAuthenticated ?? null, input.wantsHandover === true)
-  ) {
-    return { lane: "QUEUE", reasons: [phishingReason(), ...m.reasons], pushCandidate: false };
+  if (rules.scamNeverHidden && (m.lane === "SILENT" || m.lane === "INFO")) {
+    const { senderAuthenticated, wantsHandover } = input;
+    const why = scamFloor(input.facts, senderAuthenticated ?? null, wantsHandover === true);
+    if (why) return { lane: "QUEUE", reasons: [why, ...m.reasons], pushCandidate: false };
   }
   // pushMatch already vetoes it; the floor keeps the invariant independent of rule order.
   if (phishingSuspected(input.facts) && (m.lane === "PUSH" || m.lane === "MEETING")) {

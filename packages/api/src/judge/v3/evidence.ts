@@ -146,17 +146,34 @@ const QUOTE_BREAK_RE = /\s*(?:\.{2,}|…+|[。！？!?]+|\.(?=\s|$))\s*/u;
 const SPACE_BY_HAN_RE =
   /(?<=[\p{Script=Han}，。！？；：、]) | (?=[\p{Script=Han}，。！？；：、])/gu;
 
+/** How much text a quote may skip between two of its sentences: about one sentence. */
+const MAX_SKIPPED_CHARS = 160;
+
+/** The sentences stand word for word in `part`, in this order, each close behind the one before. */
+function standInOrder(part: string, sentences: readonly string[], from: number): boolean {
+  const [first, ...rest] = sentences;
+  if (first === undefined) return true;
+  for (let at = part.indexOf(first, from); at >= 0; at = part.indexOf(first, at + 1)) {
+    if (from > 0 && at - from > MAX_SKIPPED_CHARS) return false;
+    const next = at + first.length;
+    if (onWordBoundary(part, at, first) && standInOrder(part, rest, next)) return true;
+  }
+  return false;
+}
+
+const MAX_QUOTED_SENTENCES = 6;
+
 /**
  * Every sentence of the quote stands word for word in the subject or in the
- * body. A model quoting two sentences drops the line break or the sentence
- * between them; that is still only what the sender wrote. One sentence must be
- * long enough to ground a fact on its own.
+ * body, in the same order and close together. A model quoting two sentences
+ * drops the line break or the sentence between them; that is still only what
+ * the sender wrote. One sentence must be long enough to ground a fact on its own.
  */
 export function verifySentences(evidence: string, haystack: EvidenceHaystack): boolean {
   const flat = (s: string) => s.replace(SPACE_BY_HAN_RE, "");
   const sentences = normaliseForEvidence(evidence).split(QUOTE_BREAK_RE).map(flat).filter(Boolean);
-  if (!sentences.some(longEnough)) return false;
-  return haystack.parts.map(flat).some((p) => sentences.every((s) => occursAsWords(p, s)));
+  if (sentences.length > MAX_QUOTED_SENTENCES || !sentences.some(longEnough)) return false;
+  return haystack.parts.some((p) => standInOrder(flat(p), sentences, 0));
 }
 
 export function verifyEvidence(evidence: string, haystack: EvidenceHaystack): boolean {

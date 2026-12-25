@@ -29,10 +29,10 @@
 
 import { wrapUntrusted } from "../../untrusted.js";
 import { isSomeoneElsesName } from "./asked-name.js";
+import { clockWordFits, localMinuteOfDay } from "./clock-word.js";
 import {
   buildEvidenceHaystack,
   type EvidenceHaystack,
-  evidenceStatesTimeWider,
   normaliseForEvidence,
   occursAsWords,
   occursInMail,
@@ -311,17 +311,21 @@ export interface Deadline {
 export function deadlineFromAnswer(
   parsed: { minutes?: unknown; evidence?: unknown },
   haystack: EvidenceHaystack,
-  wider = false,
+  wider?: { receivedLocal: string },
 ): Deadline | null {
   if (typeof parsed.minutes !== "number" || !Number.isFinite(parsed.minutes)) return null;
   if (typeof parsed.evidence !== "string") return null;
   const evidence = parsed.evidence.replace(/\s+/g, " ").trim().slice(0, 300);
-  // "下班前" is three characters, below the length that grounds any other fact.
-  const shortClock = wider && evidenceStatesTimeWider(evidence) && occursInMail(evidence, haystack);
+  // "下班前" is three characters, below the length that grounds any other fact:
+  // it counts only when the minutes are a time that word can mean.
+  const shortClock =
+    wider !== undefined &&
+    occursInMail(evidence, haystack) &&
+    clockWordFits(evidence, parsed.minutes, localMinuteOfDay(wider.receivedLocal));
   const stands =
     shortClock ||
     verifyEvidence(evidence, haystack) ||
-    (wider && verifySentences(evidence, haystack));
+    (wider !== undefined && verifySentences(evidence, haystack));
   if (!stands) return null;
   const minutes = plainDurationMinutes(evidence) ?? parsed.minutes;
   if (minutes < 0 || minutes > MAX_DEADLINE_MINUTES) return null;
