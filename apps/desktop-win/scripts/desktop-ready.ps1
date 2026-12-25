@@ -35,6 +35,9 @@ Get-Service WpnUserService_* | Restart-Service -Force -ErrorAction SilentlyConti
 Stop-Process -Name explorer -Force; Start-Sleep 10; if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer; Start-Sleep 8 }
 Start-Process explorer 'shell:AppsFolder\Microsoft.Windows.ShellExperienceHost_cw5n1h2txyewy!App'; Start-Sleep 6
 Get-Process | Where-Object Name -match 'WWAHost|UserOOBE' | Stop-Process -Force -ErrorAction SilentlyContinue
+# The firewall's own question about a program that listens would lie over the app; the rules stay as they are.
+Set-NetFirewallProfile -All -NotifyOnListen False -ErrorAction Continue
+Get-Process | Where-Object Name -match 'SecurityHealthHost|SecHealthUI' | Stop-Process -Force -ErrorAction SilentlyContinue
 # A notice of the machine's own that comes up over the app under test.
 Get-Process wsl -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 $s = 0; [void][Q]::SHQueryUserNotificationState([ref]$s); "desktop state $s, first setup $([Q]::Owner('UserOOBEWindowClass'))"

@@ -340,8 +340,8 @@ test.beforeAll(async () => {
     { stdio: "ignore" },
   );
   servers.push(
-    http(serve).listen(PORT),
-    https({ key: readFileSync(key), cert: readFileSync(cert) }, serve).listen(SECURE),
+    http(serve).listen(PORT, "127.0.0.1"),
+    https({ key: readFileSync(key), cert: readFileSync(cert) }, serve).listen(SECURE, "127.0.0.1"),
   );
 });
 test.afterAll(() => {
@@ -443,6 +443,7 @@ const press = async (button: string, text: string) =>
   console.log(`note press ${button}: ${await help("press", button, text)}`);
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 async function home(): Promise<Page> {
+  console.log(`note before: ${await help("quiet")}`);
   const page = await start(null);
   await go(page, "/today", "Contract: 30 or 45 days?");
   await expect.poll(() => socket !== null).toBe(true);
