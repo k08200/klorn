@@ -19,13 +19,14 @@ vi.mock("../mail/gmail.js", () => ({
   getLoginAuthUrl: vi.fn(),
   getAuthedClient: vi.fn(async () => null),
   isGoogleAuthError: vi.fn(() => false),
+  isGoogleNotFoundError: (err: { status?: number }) => err.status === 404 || err.status === 410,
   markGoogleTokenForReconnect: vi.fn(async () => {}),
   getGoogleUserInfo: vi.fn(),
   getOAuth2Client: vi.fn(),
 }));
 const legacyCreate = vi.fn(async () => ({ eventId: "legacy-g1" }));
 const legacyUpdate = vi.fn(async () => ({ success: true }));
-const legacyDelete = vi.fn(async () => {});
+const legacyDelete = vi.fn(async () => ({ success: true }));
 vi.mock("../pim/calendar.js", () => ({
   createEvent: (...a: unknown[]) => legacyCreate(...(a as [])),
   updateEvent: (...a: unknown[]) => legacyUpdate(...(a as [])),
@@ -837,6 +838,21 @@ describe("PATCH /api/calendar/:id", () => {
     await app.close();
   });
 
+  it("a plain edit Google refuses is not saved here either", async () => {
+    seed("g-1");
+    session.updateEvent.mockRejectedValueOnce(Object.assign(new Error("no"), { status: 403 }));
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "PATCH",
+      url: "/api/calendar/ev-seed",
+      headers: auth,
+      payload: { title: "Renamed" },
+    });
+    expect(res.statusCode).toBe(502);
+    expect(events.get("ev-seed")?.title).not.toBe("Renamed");
+    await app.close();
+  });
+
   it("changing guests without sendInvites tells no one and writes no receipt", async () => {
     seed("g-1");
     const app = await buildApp();
@@ -926,6 +942,27 @@ describe("DELETE /api/calendar/:id", () => {
     const res = await app.inject({ method: "DELETE", url: "/api/calendar/ev-p", headers: auth });
     expect(res.statusCode).toBe(204);
     expect(legacyDelete).toHaveBeenCalledWith("user-1", "g-p");
+    await app.close();
+  });
+
+  it("keeps the event when Google cannot say where it is, and guesses no calendar", async () => {
+    legacyDelete.mockClear();
+    events.set("ev-q", {
+      id: "ev-q",
+      userId: "user-1",
+      title: "x",
+      startTime: new Date(),
+      endTime: new Date(Date.now() + 1000),
+      googleId: "g-q",
+      sourceAccountId: null,
+      provider: "GOOGLE",
+    });
+    session.hasEvent.mockRejectedValueOnce(Object.assign(new Error("down"), { status: 503 }));
+    const app = await buildApp();
+    const res = await app.inject({ method: "DELETE", url: "/api/calendar/ev-q", headers: auth });
+    expect(res.statusCode).toBe(502);
+    expect(events.has("ev-q")).toBe(true);
+    expect(legacyDelete).not.toHaveBeenCalled();
     await app.close();
   });
 });

@@ -54,7 +54,7 @@ import {
   primaryRef,
   resolveWriteTarget,
 } from "../pim/calendar-targets.js";
-import { publicFailure } from "../public-failure.js";
+import { providerFailureMessage, publicFailure } from "../public-failure.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { parseTimeZoneInput } from "../time-zone.js";
 import { getUserTimeZone } from "../user-timezone.js";
@@ -478,9 +478,8 @@ export interface PatchV2Input {
  * PATCH /api/calendar/:id for a Google event when CALENDAR_V2 is open: the event
  * is found in whichever writable calendar holds it, moved when `calendarRef`
  * names another, and edited there — with the invitation floor when it emails
- * attendees. A provider failure on a plain edit keeps the older rule (the local
- * edit still lands); one on a move or an attendee change refuses (502), since
- * the local row cannot say what happened upstream.
+ * attendees. When Google does not take the edit, the local row stays as it was
+ * and the answer is an error: 404 for an event gone from there, else 502.
  */
 export async function patchEventV2(
   reply: FastifyReply,
@@ -510,7 +509,10 @@ export async function patchEventV2(
         .code(409)
         .send({ error: "Google Calendar is not connected.", code: "CALENDAR_NOT_CONNECTED" });
     }
-    return updateRow(existing.id, input.data, primaryRef(), false, null);
+    return reply.code(502).send({
+      error: providerFailureMessage("PROVIDER_AUTH_FAILED", "googleCalendar"),
+      code: "PROVIDER_AUTH_FAILED",
+    });
   }
 
   let target: CalendarRef | null = null;
@@ -532,18 +534,11 @@ export async function patchEventV2(
     );
   } catch (err) {
     await handleProviderError(userId, err);
-    if (strict) {
-      logDbFailure("[CALENDAR] v2 locate failed", err, { level: "error", ids: { userId } });
-      return sendFailure(reply, err);
-    }
-    logDbFailure("[CALENDAR] v2 locate failed, editing primary", err, { ids: { userId } });
-    current = PRIMARY_CALENDAR_ID;
+    logDbFailure("[CALENDAR] v2 locate failed", err, { level: "error", ids: { userId } });
+    return sendFailure(reply, err);
   }
   if (current === null) {
-    if (strict) {
-      return reply.code(404).send({ error: "Event not found on your calendars" });
-    }
-    current = PRIMARY_CALENDAR_ID;
+    return reply.code(404).send({ error: "Event not found on your calendars" });
   }
   const finalCalendar = target?.calendarId ?? current;
   const finalRef: CalendarRef = { account: "primary", calendarId: finalCalendar };
@@ -558,7 +553,7 @@ export async function patchEventV2(
     ...(input.title !== undefined ? { summary: input.title } : {}),
     ...(input.description !== undefined ? { description: input.description } : {}),
     ...(input.location !== undefined ? { location: input.location } : {}),
-    ...(input.timesChanged || fields.timeZone !== undefined
+    ...(input.timesChanged || fields.timeZone !== undefined || input.allDay !== existing.allDay
       ? {
           startTime: input.mergedStart.toISOString(),
           endTime: input.mergedEnd.toISOString(),
@@ -609,13 +604,8 @@ export async function patchEventV2(
   } catch (err) {
     if (handle) await settleInviteReceipt(handle, userId, { status: "UNKNOWN" });
     await handleProviderError(userId, err);
-    if (strict) {
-      logDbFailure("[CALENDAR] v2 update failed", err, { level: "error", ids: { userId } });
-      return sendFailure(reply, err);
-    }
-    logDbFailure("[calendar] Google update failed, proceeding with local update", err, {
-      ids: { userId },
-    });
+    logDbFailure("[CALENDAR] v2 update failed", err, { level: "error", ids: { userId } });
+    return sendFailure(reply, err);
   }
   if (handle) {
     await settleInviteReceipt(handle, userId, {
@@ -647,7 +637,9 @@ async function updateRow(
 /**
  * DELETE /api/calendar/:id for a Google event when CALENDAR_V2 is open: delete
  * it from whichever writable calendar holds it. Returns false when it is in the
- * primary calendar or cannot be located, so the caller keeps its older call.
+ * primary calendar or in none that can be asked, so the caller deletes there.
+ * Throws when Google does not answer or refuses: a guess at the wrong calendar
+ * would read as "already gone".
  */
 export async function deleteFromLocatedCalendar(
   userId: string,
@@ -664,9 +656,6 @@ export async function deleteFromLocatedCalendar(
     return true;
   } catch (err) {
     await handleProviderError(userId, err);
-    logDbFailure("[calendar] v2 delete lookup failed, falling back to primary", err, {
-      ids: { userId },
-    });
-    return false;
+    throw err;
   }
 }

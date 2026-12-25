@@ -17,7 +17,11 @@ import {
 } from "../judge/attention-mirror.js";
 import { COST_CAP_HTTP_STATUS, costCapRefusal } from "../llm/cost-cap-refusal.js";
 import { captureLlmFailure, logLlmFailure } from "../llm/report-llm-failure.js";
-import { isGoogleAuthError, markGoogleTokenForReconnect } from "../mail/gmail.js";
+import {
+  isGoogleAuthError,
+  isGoogleNotFoundError,
+  markGoogleTokenForReconnect,
+} from "../mail/gmail.js";
 import {
   createEvent as googleCreateEvent,
   deleteEvent as googleDeleteEvent,
@@ -37,7 +41,11 @@ import { readSyncTimezone, syncPrimaryCalendarWindow } from "../pim/calendar-syn
 import { listCalendarAccounts, primaryRef } from "../pim/calendar-targets.js";
 import { safeMeetingLink } from "../pim/meeting-link.js";
 import { buildMeetingPrepPack } from "../pim/meeting-prep-pack.js";
-import { publicFailure } from "../public-failure.js";
+import {
+  type ProviderFailureCode,
+  providerFailureMessage,
+  publicFailure,
+} from "../public-failure.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { addDaysToDateKey, DEFAULT_TIME_ZONE, localDateKey } from "../time-zone.js";
 import { getUserTimeZone } from "../user-timezone.js";
@@ -757,11 +765,11 @@ async function patchEvent(
     );
   }
 
-  // Push the edit to Google FIRST when the event is synced — the next
-  // sync upserts by googleId and would otherwise revert a local-only
-  // edit. Best-effort like delete: a Google failure is logged, the local
-  // edit still lands (and the sync will re-align it either way).
+  // Push the edit to Google FIRST when the event is synced. When Google does
+  // not take it, Klorn's copy stays as it was and the caller hears about it: the
+  // next sync would undo a local-only edit that had been answered as saved.
   if (existing.googleId) {
+    const elsewhere = secondaryCalendarOf(existing);
     try {
       const result = await googleUpdateEvent(uid, existing.googleId, {
         ...(typeof title === "string" ? { summary: title } : {}),
@@ -769,27 +777,33 @@ async function patchEvent(
           ? { description: body.description as string | null }
           : {}),
         ...(body.location !== undefined ? { location: body.location as string | null } : {}),
-        ...(data.startTime !== undefined || data.endTime !== undefined
+        // A switch between all-day and timed sends the times too.
+        ...(data.startTime !== undefined ||
+        data.endTime !== undefined ||
+        mergedAllDay !== existing.allDay
           ? {
               startTime: mergedStart.toISOString(),
               endTime: mergedEnd.toISOString(),
               allDay: mergedAllDay,
             }
           : {}),
+        ...(elsewhere ? { calendarId: elsewhere } : {}),
       });
       if ("error" in result) {
-        // result.error quotes the API's message; pim/calendar.ts already
+        // result.error may quote the API's message; pim/calendar.ts already
         // logged the failure's facts.
-        console.warn("[calendar] Google update failed, proceeding with local update");
+        console.warn("[calendar] Google update failed, nothing changed");
+        return refuseGoogleWrite(reply, result.code ?? "INTERNAL_ERROR");
       }
     } catch (err) {
-      logDbFailure("[calendar] Google update threw, proceeding with local update", err, {
+      logDbFailure("[calendar] Google update threw, nothing changed", err, {
         ids: { userId: uid },
       });
-      captureDbFailure("[calendar] Google update threw, proceeding with local update", err, {
+      captureDbFailure("[calendar] Google update threw, nothing changed", err, {
         tags: { scope: "calendar.update.google-sync" },
         extra: { userId: uid, googleId: existing.googleId },
       });
+      return refuseGoogleWrite(reply, publicFailure(err, "googleCalendar").code);
     }
   }
 
@@ -801,6 +815,51 @@ async function patchEvent(
   return event;
 }
 
+/** The stored calendar of an event written to one other than the primary. */
+function secondaryCalendarOf(row: { calendarId?: string | null }): string | undefined {
+  return row.calendarId && row.calendarId !== PRIMARY_CALENDAR_REF_ID ? row.calendarId : undefined;
+}
+
+/** Google did not take a write, so nothing changed: 404 when the event is gone there. */
+function refuseGoogleWrite(reply: FastifyReply, code: ProviderFailureCode) {
+  return reply
+    .code(code === "PROVIDER_NOT_FOUND" ? 404 : 502)
+    .send({ error: providerFailureMessage(code, "googleCalendar"), code });
+}
+
+/**
+ * Delete the event at Google; why it is still there, or null once it is not. One
+ * already gone (404/410) counts as deleted. CALENDAR_V2: from whichever writable
+ * calendar holds it (an event can be written to a secondary one).
+ */
+async function deleteAtGoogle(
+  userId: string,
+  googleId: string,
+  row: { calendarId?: string | null },
+): Promise<ProviderFailureCode | null> {
+  try {
+    if (
+      calendarV2OpenTo(userId) &&
+      (await deleteFromLocatedCalendar(userId, googleId, row.calendarId))
+    ) {
+      return null;
+    }
+    const elsewhere = secondaryCalendarOf(row);
+    const result = elsewhere
+      ? await googleDeleteEvent(userId, googleId, elsewhere)
+      : await googleDeleteEvent(userId, googleId);
+    return "error" in result ? result.code : null;
+  } catch (err) {
+    if (isGoogleNotFoundError(err)) return null;
+    logDbFailure("[calendar] Google delete failed, nothing changed", err, { ids: { userId } });
+    captureDbFailure("[calendar] Google delete failed, nothing changed", err, {
+      tags: { scope: "calendar.delete.google-sync" },
+      extra: { userId, googleId },
+    });
+    return publicFailure(err, "googleCalendar").code;
+  }
+}
+
 /** DELETE /api/calendar/:id, with or without a card: the one delete write. */
 async function deleteEventRoute(reply: FastifyReply, userId: string, id: string): Promise<unknown> {
   const event = await prisma.calendarEvent.findUnique({ where: { id } });
@@ -809,27 +868,11 @@ async function deleteEventRoute(reply: FastifyReply, userId: string, id: string)
   }
   if (isLinkedCalendarRow(event)) return reply.code(409).send({ error: LINKED_READ_ONLY });
 
-  // Delete from Google Calendar if synced. CALENDAR_V2: from whichever
-  // writable calendar holds it (an event can be written to a secondary one).
-  const deletedElsewhere =
-    event.googleId && calendarV2OpenTo(userId)
-      ? await deleteFromLocatedCalendar(userId, event.googleId, event.calendarId)
-      : false;
-  if (event.googleId && !deletedElsewhere) {
-    try {
-      await googleDeleteEvent(userId, event.googleId);
-    } catch (err) {
-      // Best-effort: still delete locally. But don't swallow silently — a
-      // systemic Google-delete failure (token/quota/API) would otherwise be
-      // invisible while events resurface on the next sync.
-      logDbFailure("[calendar] Google delete failed, proceeding with local delete", err, {
-        ids: { userId },
-      });
-      captureDbFailure("[calendar] Google delete failed, proceeding with local delete", err, {
-        tags: { scope: "calendar.delete.google-sync" },
-        extra: { userId, googleId: event.googleId },
-      });
-    }
+  // Google first, when the event is synced: if it does not let go of the event,
+  // Klorn keeps it too and says so, or the next sync would bring it back.
+  if (event.googleId) {
+    const refused = await deleteAtGoogle(userId, event.googleId, event);
+    if (refused) return refuseGoogleWrite(reply, refused);
   }
 
   await prisma.calendarEvent.delete({ where: { id } });
