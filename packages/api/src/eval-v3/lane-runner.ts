@@ -117,12 +117,7 @@ export async function judgeLaneV3(
     // Live, the v2 lane stands here. The report counts these; a run with any is not a v3 measurement.
     return { ...base(item), predicted: "QUEUE", source: "v3-no-facts", issues: x.issues };
   }
-  const { lane, decidedBy } = laneFromStoredFacts(
-    item,
-    x.facts,
-    x.signals.automatedSender,
-    policy,
-  );
+  const { lane, decidedBy } = laneFromStoredFacts(item, x.facts, x.signals.automatedSender, policy);
   return {
     ...base(item),
     predicted: lane,
