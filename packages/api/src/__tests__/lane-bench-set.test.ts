@@ -228,3 +228,18 @@ describe("lane-bench-scam-zh-blind-2", () => {
     expect(items.filter((i) => i.gold === "PUSH")).toHaveLength(22);
   });
 });
+
+describe("the blind account-alert sets", () => {
+  it.each([
+    ["lane-bench-alerts-a", "aa-", "dev"],
+    ["lane-bench-alerts-b", "ab-", "heldout"],
+  ])("%s parses and has the composition it was ordered with", async (name, prefix, split) => {
+    const { readFileSync } = await import("node:fs");
+    const { parseLaneBenchSet } = await import("../eval-v3/lane-bench.js");
+    const { items } = parseLaneBenchSet(JSON.parse(readFileSync(`eval/${name}.json`, "utf8")));
+    expect(items).toHaveLength(105);
+    expect(items.every((i) => i.split === split && i.id.startsWith(prefix))).toBe(true);
+    const count = (rule: string) => items.filter((i) => i.rule === rule).length;
+    expect([count("P3"), count("F1"), count("Q6"), count("S2")]).toEqual([27, 21, 9, 9]);
+  });
+});

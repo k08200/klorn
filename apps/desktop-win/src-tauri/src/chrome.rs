@@ -144,24 +144,6 @@ mod native {
         }
     }
 
-    /// Tauri's own child window for the top edge of a window without
-    /// decorations (tauri-runtime-wry, undecorated_resizing.rs).
-    const EDGE_CLASS: &str = "TAURI_DRAG_RESIZE_BORDERS";
-
-    /// Put that edge back above the page. A resize can leave the page on top
-    /// of it, and the window can then no longer be made taller by its top edge.
-    fn raise_top_edge(parent: HWND) {
-        let class = wide(EDGE_CLASS);
-        // SAFETY: a lookup among a live window's children; only the order of
-        // the child found changes.
-        unsafe {
-            let edge = FindWindowExW(parent, 0, class.as_ptr(), std::ptr::null());
-            if edge != 0 {
-                SetWindowPos(edge, HWND_TOP, 0, 0, 0, 0, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE);
-            }
-        }
-    }
-
     /// Per-overlay state, owned by the overlay window (GWLP_USERDATA).
     struct OverlayState {
         parent: HWND,
@@ -334,10 +316,6 @@ mod native {
                     return;
                 }
                 let (x, y, w, h) = max_button_rect(rect.right - rect.left, GetDpiForWindow(parent));
-                // Trial branch only: the same build without the fix.
-                if std::env::var_os("KLORN_TRIAL_NO_RAISE").is_none() {
-                    raise_top_edge(parent);
-                }
                 SetWindowPos(child, HWND_TOP, x, y, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
             }
         }

@@ -20,6 +20,9 @@ import {
 
 const EXE = process.env.KLORN_EXE ?? "";
 const OUT = process.env.KLORN_SHOTS ?? "";
+/** A hidden browser instead of the app: tries the made-up mail, no window, no Windows calls. */
+const HIDDEN = process.env.KLORN_HIDDEN_BROWSER ?? "";
+const WEB = process.env.KLORN_WEB ?? "http://localhost:8001";
 const HELP = process.env.KLORN_HELP ?? "";
 const ARGUMENTS =
   '--remote-debugging-port=9333 --remote-allow-origins=* --host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE localhost , EXCLUDE 127.0.0.1"';
@@ -27,8 +30,9 @@ const FILE = join(process.env.APPDATA ?? "", "ai.klorn.desktop.win", "shell-sett
 const FILE_040 =
   '{"quickAskEnabled":false,"quickAskShortcut":"Ctrl+Alt+K","windowChrome":"system","toastActions":false,"trayUpNext":true}';
 
-test.describe.configure({ mode: "serial", retries: 0, timeout: 120_000 });
-test.skip(!EXE, "CI trial only");
+// Each stands alone: one that fails must not hide the rest.
+test.describe.configure({ mode: "default", retries: 0, timeout: 150_000 });
+test.skip(!EXE && !HIDDEN, "CI trial only");
 
 const V3 = {
   ...FLAGS_ON,
@@ -145,7 +149,9 @@ function api(): Handler {
 }
 
 const help = (...args: string[]) =>
-  execFileSync("pwsh", ["-NoProfile", "-File", HELP, ...args], { encoding: "utf8" }).trim();
+  HIDDEN
+    ? ""
+    : execFileSync("pwsh", ["-NoProfile", "-File", HELP, ...args], { encoding: "utf8" }).trim();
 const shot = (name: string) => console.log(`note ${name}: ${help("shot", `${OUT}/${name}.png`)}`);
 
 let browser: Browser | null = null;
@@ -156,6 +162,7 @@ const DEFAULTS =
 const stop = async () => {
   await browser?.close().catch(() => {});
   browser = null;
+  if (HIDDEN) return;
   spawnSync("taskkill", ["/F", "/T", "/IM", "klorn-desktop-win.exe"]);
   await new Promise((done) => setTimeout(done, 2500));
 };
@@ -163,6 +170,12 @@ test.afterEach(stop);
 
 /** Start Klorn the way a person does: no override of its settings. */
 async function start(settings: string | null): Promise<Page> {
+  if (HIDDEN) {
+    browser = await chromium.launch({ executablePath: HIDDEN });
+    return prepare(
+      await (await browser.newContext({ viewport: { width: 1200, height: 800 } })).newPage(),
+    );
+  }
   if (settings === null) rmSync(FILE, { force: true });
   else {
     mkdirSync(dirname(FILE), { recursive: true });
@@ -197,11 +210,26 @@ async function start(settings: string | null): Promise<Page> {
     if (!page) await new Promise((done) => setTimeout(done, 500));
   }
   if (!page) throw new Error("the app shows no page");
+  return prepare(page);
+}
+
+/** Made-up mail and this branch's web build, under the app's real address. */
+async function prepare(page: Page): Promise<Page> {
+  page.on(
+    "console",
+    (m) => m.type() === "error" && console.log(`note console: ${m.text().slice(0, 300)}`),
+  );
+  page.on("pageerror", (e) => console.log(`note page error: ${e.message.slice(0, 300)}`));
+  page.on("requestfailed", (q) =>
+    console.log(
+      `note not answered: ${q.method()} ${q.url().slice(0, 160)} ${q.failure()?.errorText}`,
+    ),
+  );
   await page.routeWebSocket(/\/ws(\?|$)/, () => {});
   await page.route("https://app.klorn.ai/**", async (route) => {
     const url = new URL(route.request().url());
     const response = await route.fetch({
-      url: `http://localhost:8001${url.pathname}${url.search}`,
+      url: `${WEB}${url.pathname}${url.search}`,
     });
     await route.fulfill({ response });
   });
@@ -213,7 +241,15 @@ async function start(settings: string | null): Promise<Page> {
 
 async function go(page: Page, path: string, text: string) {
   await page.goto(`https://app.klorn.ai${path}`);
-  await expect(page.getByText(text).first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(text).first())
+    .toBeVisible({ timeout: 30_000 })
+    .catch(async (err) => {
+      const seen = await page.evaluate(
+        () => `${location.href} | ${document.body.innerText.slice(0, 700)}`,
+      );
+      console.log(`note instead: ${seen.replace(/\s+/g, " ")}`);
+      throw err;
+    });
   await settle(page);
 }
 
@@ -286,18 +322,20 @@ test("dark", async () => {
   help("dark", "0");
 });
 
-test("150 % scaling", async () => {
-  const said = help("scale", "150");
-  console.log(`note scaling: ${said}`);
-  const page = await start(null);
-  await go(page, "/email", "Notes from Tuesday");
-  const ratio = await page.evaluate(() => devicePixelRatio);
-  console.log(`note page ratio ${ratio}`);
-  shot(`scale-${Math.round(ratio * 100)}-mail`);
-  console.log(`note maximize: ${help("under-maximize")}`);
-  help("scale", "100");
-  expect(ratio).toBe(1.5);
-});
+for (const percent of [125, 150]) {
+  test(`${percent} % scaling`, async () => {
+    const said = help("scale", String(percent));
+    console.log(`note scaling: ${said}`);
+    const page = await start(null);
+    await go(page, "/email", "Notes from Tuesday");
+    const ratio = await page.evaluate(() => devicePixelRatio);
+    console.log(`note page ratio ${ratio}`);
+    shot(`scale-${Math.round(ratio * 100)}-mail`);
+    console.log(`note maximize: ${help("under-maximize")}`);
+    help("scale", "100");
+    expect(ratio).toBe(percent / 100);
+  });
+}
 
 test("Settings goes back to the Windows title bar, and it stays", async () => {
   let page = await start(null);

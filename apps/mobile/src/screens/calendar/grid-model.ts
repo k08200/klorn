@@ -5,7 +5,7 @@
  * grid-model.test.ts pins it.
  */
 import type { CalendarEventWire } from "../../api/wire";
-import { type DayKey, dayKeyOf, eventsOnDay, wallTime } from "./model";
+import { type DayKey, dayKeyOf, daysOfEvent, eventsOnDay, wallTime } from "./model";
 
 /** What fills the calendar under its week strip. */
 export type CalendarMode = "list" | "day" | "week";
@@ -19,6 +19,8 @@ export function isCalendarMode(value: unknown): value is CalendarMode {
 export const MINUTES_PER_DAY = 1440;
 /** The shortest block drawn: half an hour stays tall enough to tap. */
 export const MIN_BLOCK_MINUTES = 30;
+/** How many minutes of the grid a fingertip covers (44px, at 56px an hour). */
+export const TOUCH_MINUTES = 50;
 
 export interface GridBlock {
   event: CalendarEventWire;
@@ -30,6 +32,13 @@ export interface GridBlock {
   columns: number;
   /** The first event it really overlaps (not only as drawn). */
   overlaps: CalendarEventWire | null;
+  /**
+   * Minutes above and below a short block that open it too: up to TOUCH_MINUTES
+   * in all, and at most half of the free time to the next block. Between two
+   * others back to back there is none; the list opens those.
+   */
+  reachUp: number;
+  reachDown: number;
 }
 
 interface Segment {
@@ -51,9 +60,9 @@ function segmentOn(event: CalendarEventWire, day: DayKey, timeZone: string): Seg
   const from = Date.parse(event.startTime);
   const to = Math.max(from, Date.parse(event.endTime));
   if (!Number.isFinite(from) || !Number.isFinite(to)) return null;
-  const firstDay = dayKeyOf(new Date(from), timeZone);
-  // An event that ends at midnight is not on the day after.
-  const lastDay = dayKeyOf(new Date(Math.max(from, to - 1)), timeZone);
+  const days = daysOfEvent(event, timeZone);
+  if (!days) return null;
+  const { first: firstDay, last: lastDay } = days;
   if (day < firstDay || day > lastDay) return null;
   const start = day === firstDay ? wallMinutes(from, timeZone) : 0;
   let end = MINUTES_PER_DAY;
@@ -61,6 +70,27 @@ function segmentOn(event: CalendarEventWire, day: DayKey, timeZone: string): Seg
   // Clocks went back during the event: draw how long it lasts.
   if (end < start) end = Math.min(MINUTES_PER_DAY, start + (to - from) / 60_000);
   return { event, start, end, from, to };
+}
+
+/** Gives short blocks the free time around them as touch area. */
+function withReach(blocks: Omit<GridBlock, "reachUp" | "reachDown">[]): GridBlock[] {
+  return blocks.map((b) => {
+    const missing = Math.max(0, TOUCH_MINUTES - b.height);
+    if (missing === 0) return { ...b, reachUp: 0, reachDown: 0 };
+    const bottom = b.top + b.height;
+    let above = b.top;
+    let below = MINUTES_PER_DAY - bottom;
+    for (const o of blocks) {
+      const beside =
+        (o.column + 1) * b.columns <= b.column * o.columns ||
+        (b.column + 1) * o.columns <= o.column * b.columns;
+      if (o === b || beside) continue;
+      if (o.top + o.height <= b.top) above = Math.min(above, (b.top - o.top - o.height) / 2);
+      else if (o.top >= bottom) below = Math.min(below, (o.top - bottom) / 2);
+    }
+    const down = Math.min(below, Math.max(missing / 2, missing - above));
+    return { ...b, reachUp: Math.min(above, missing - down), reachDown: down };
+  });
 }
 
 /** One day's timed events, laid out. */
@@ -79,7 +109,7 @@ export function layoutDay(
     })
     .sort((a, b) => a.top - b.top || b.bottom - a.bottom || (a.event.id < b.event.id ? -1 : 1));
 
-  const out: GridBlock[] = [];
+  const out: Omit<GridBlock, "reachUp" | "reachDown">[] = [];
   let group: Array<{ segment: (typeof segments)[number]; column: number }> = [];
   let laneEnds: number[] = [];
   const flush = () => {
@@ -107,7 +137,7 @@ export function layoutDay(
     group.push({ segment, column });
   }
   flush();
-  return out;
+  return withReach(out);
 }
 
 export function allDayOn(

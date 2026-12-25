@@ -97,7 +97,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           // biome-ignore lint/security/noDangerouslySetInnerHtml: static, no interpolation
           dangerouslySetInnerHTML={{
             __html:
-              '(function(){try{var t=localStorage.getItem("klorn-theme");var d=t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",d)}catch(e){}})()',
+              '(function(){try{var m=matchMedia("(prefers-color-scheme: dark)");var f=function(){var t=localStorage.getItem("klorn-theme");document.documentElement.classList.toggle("dark",t==="dark"||(t!=="light"&&m.matches))};f();m.addEventListener("change",f)}catch(e){}})()',
           }}
         />
         {/* Stamp data-shell / data-os / data-density before first paint, for

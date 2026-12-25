@@ -662,6 +662,7 @@ export const ja: Messages = {
   "calendar.agendaLabel": "予定",
   "calendar.empty": "この日はカレンダーに予定がありません。",
   "calendar.allDay": "終日",
+  "calendar.until": "{time}まで",
   "calendar.now": "現在 {time}",
   "calendar.source.work": "仕事",
   "calendar.source.personal": "個人",
