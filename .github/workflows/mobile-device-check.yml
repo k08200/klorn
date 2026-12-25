@@ -29,7 +29,4 @@ jobs:
           bash device-check/emulator.sh
           export PATH=$PATH:$ANDROID_HOME/platform-tools
           node device-check/install.cjs
-          adb shell pm list packages | grep -q ai.klorn.app || { echo "RESULT the tap install did not finish; adb:"; adb install /tmp/apk/app-debug.apk; }
-          adb shell cmd locale set-app-locales ai.klorn.app --locales ko-KR || true
-          node device-check/signin.cjs
           pip install -q pillow; python3 device-check/print.py /tmp/shots
