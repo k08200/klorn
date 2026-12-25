@@ -383,6 +383,7 @@ const BLOCKS = [
     appliedCount: 4,
     lastAppliedAt: iso(-30),
     createdAt: iso(-3000),
+    restorable: 6,
   },
   {
     id: "blk-2",
@@ -393,6 +394,7 @@ const BLOCKS = [
     appliedCount: 0,
     lastAppliedAt: null,
     createdAt: iso(-6000),
+    restorable: 0,
   },
 ];
 
@@ -446,11 +448,19 @@ for (const [name, viewport] of [
       }
       await shot(page, `${name}-en-light-blocked-senders`);
 
+      // Nothing to bring back: nothing is offered.
+      await panel.getByRole("button", { name: "Unblock @promo.example" }).click();
+      const empty = page.getByRole("dialog", { name: "Unblock @promo.example?" });
+      await expect(empty).toBeVisible();
+      await expect(empty.getByRole("checkbox")).toHaveCount(0);
+      await empty.getByRole("button", { name: "Cancel" }).click();
+      await expect(empty).toBeHidden();
+
       await panel.getByRole("button", { name: "Unblock news@shop.example" }).click();
       const sheet = page.getByRole("dialog", { name: "Unblock news@shop.example?" });
-      const restore = sheet.getByRole("checkbox", { name: /Also bring back the mail/ });
-      await expect(restore).not.toBeChecked();
-      await restore.check();
+      const restore = sheet.getByRole("checkbox", { name: /Also bring back the mail.*\(6\)/ });
+      await expect(restore).toBeChecked();
+      await shot(page, `${name}-en-light-unblock`);
       await sheet.getByRole("button", { name: "Unblock", exact: true }).click();
       await expect(
         page.getByText("Unblocked news@shop.example. Bringing its mail back in the background."),

@@ -933,6 +933,7 @@ const ko: Record<string, string> = {
   "settings.rules.deleteConfirm.message": "{pin} 핀을 삭제할까요?",
   "settings.rules.deleted": "규칙을 삭제했습니다.",
   "settings.rules.deleteFailed": "규칙을 삭제하지 못했습니다.",
+  "settings.rules.blockedPin": "아래에서 차단함",
   "settings.integration.google.desc": "Gmail과 캘린더 신호를 읽어 미팅 준비에 연결합니다.",
   "settings.integration.notion.desc": "페이지 검색, 문서 초안, 데이터베이스 액세스를 준비합니다.",
   "settings.chip.comingSoon": "준비 중",
@@ -2402,6 +2403,7 @@ const ko: Record<string, string> = {
   "mailV2.reader.replied.one": "1번 답장함",
   "mailV2.reader.replied.many": "{count}번 답장함",
   "mailV2.reader.starred": "별표",
+  "mailV2.reader.inSpam": "스팸함에 있음",
   "mailV2.reader.whyLane": "이 레인인 이유:",
   "mailV2.reader.why": "이유: {reason}",
   "mailV2.reader.draftWithKlorn": "Klorn으로 초안 작성",
@@ -3582,26 +3584,24 @@ const ko: Record<string, string> = {
   "playground.provider.label": "프로바이더",
   "playground.model.label": "모델",
   "playground.model.klorn": "Klorn 사용 모델",
-  "playground.model.measured": "Klorn 테스트 {low}–{high}/{total} ({runs}회)",
   "playground.model.other": "다른 모델 ID…",
   "playground.model.otherLabel": "모델 ID",
   "playground.model.otherPlaceholder": "provider/model-name",
   "playground.model.otherInvalid":
     "provider/model-name 형식의 모델 ID를 입력하세요. 영문, 숫자, 점, 대시만 쓸 수 있습니다.",
-  "playground.model.klornNote":
-    "Klorn이 실제로 쓰는 모델이며, Klorn의 메일 56통 테스트로 채점했습니다.",
-  "playground.model.listedNote":
-    "목록에 있는 그대로 표시합니다. Klorn이 쓰는 모델만 Klorn 테스트로 채점합니다.",
+  "playground.model.klornNote": "Klorn이 실제로 쓰는 모델입니다.",
+  "playground.model.listedNote": "목록에 있는 그대로 표시합니다. Klorn이 측정하지 않은 모델입니다.",
   "playground.model.priceNote": "100만 토큰당 정가(입력 / 출력), {date} 기록 기준.",
   "playground.key.label": "{provider} API 키",
   "playground.key.show": "표시",
   "playground.key.hide": "숨기기",
   "playground.key.remember": "이 기기에 키 기억",
   "playground.key.trust":
-    "키는 이 브라우저에서 Klorn 서버를 거쳐 이번 요청 한 번만 프로바이더로 전달됩니다. Klorn은 키를 저장하지 않습니다.",
+    "키는 이 브라우저에서 Klorn 서버를 거쳐 이번 분류에만 쓰이도록 프로바이더로 전달됩니다. Klorn은 키를 저장하지 않습니다.",
   "playground.key.none": "키가 아직 없나요?",
   "playground.key.create": "{provider}에서 발급",
-  "playground.key.billing": "분류할 때마다 본인의 {provider} 계정에 청구됩니다.",
+  "playground.key.billing":
+    "분류할 때마다 본인의 {provider} 계정에 청구됩니다. 한 번 분류하는 데 모델을 최대 {calls}번 호출할 수 있습니다.",
   "playground.demo.note":
     "키가 필요 없습니다. Klorn 계정으로, Klorn 판정기가 쓰는 모델로 실행됩니다.",
   "playground.byok.toggle": "내 API 키 사용",
@@ -3633,6 +3633,10 @@ const ko: Record<string, string> = {
   "playground.sender.after.unsure":
     "결과는 그대로입니다. 발신자를 확인할 수 없으면 Klorn은 바로 알리지 않고 기다리게 합니다.",
   "playground.sender.change": "답변 바꾸기",
+  "playground.otherModel":
+    "{model}이(가) 읽은 결과입니다. Klorn의 정확도 수치는 {klorn}에만 해당합니다.",
+  "playground.incomplete":
+    "완전하지 않은 결과입니다. 모델이 추가 질문에 답하지 않아 마감이나 경고를 놓쳤을 수 있습니다. 다시 분류해 보세요.",
   "playground.metaRule": "모델 없이 판단 · {seconds}초",
   "playground.reason.utc": "시간대를 확인하지 못해 시간을 UTC로 표시합니다.",
   "playground.reason.quote.subject": "제목에서",
@@ -3648,9 +3652,11 @@ const ko: Record<string, string> = {
   "playground.reason.risk.security_alert": "계정 보안에 관해 경고합니다.",
   "playground.reason.ask_due_soon": "마감이 가까운 요청이 있습니다.",
   "playground.reason.ask_due_soon.due": "요청이 있습니다. 마감은 {due}입니다.",
+  "playground.reason.ask_due_soon.today": "요청이 있습니다. 마감은 오늘입니다.",
   "playground.reason.addressed_to_me": "단체 메일이 아니라 본인에게 온 메일입니다.",
   "playground.reason.ask": "요청이 있습니다.",
   "playground.reason.ask.due": "요청이 있습니다. 마감은 {due}입니다.",
+  "playground.reason.ask.today": "요청이 있습니다. 마감은 오늘입니다.",
   "playground.reason.thread_turn_mine": "보낸 사람이 답장을 기다리고 있습니다.",
   "playground.reason.transaction_action": "결제나 주문에 관해 하실 일이 있습니다.",
   "playground.reason.kind": "메일 종류에 따라 레인을 정했습니다.",
@@ -3722,6 +3728,10 @@ const ko: Record<string, string> = {
   "playground.error.rateLimited": "시도 횟수가 너무 많습니다. 1분 뒤에 다시 분류하세요.",
   "playground.error.timeout":
     "모델이 {seconds}초 넘게 걸렸습니다. 다시 시도하거나 더 빠른 모델을 고르세요.",
+  "playground.error.modelUnreadable":
+    "{model}이(가) 답했지만 메일을 분류하는 데 필요한 형식이 아니어서 결과를 보여 드릴 수 없습니다. 다시 시도하거나 다른 모델을 고르세요.",
+  "playground.error.modelTimeout":
+    "모델이 제때 답하지 않았습니다. 다시 시도하거나 더 빠른 모델을 고르세요.",
   "playground.error.network": "Klorn에 연결하지 못했습니다. 연결을 확인하고 다시 시도하세요.",
   "playground.error.failed":
     "모델이 실행되지 않았습니다. 보통 키가 틀렸거나, 모델을 쓸 수 없거나, 계정에 크레딧이 없는 경우입니다.",
@@ -4188,6 +4198,7 @@ const ko: Record<string, string> = {
   "senderBlock.unblock.title": "{target} 차단을 해제할까요?",
   "senderBlock.unblock.desc": "이 발신자의 새 메일은 다시 평소처럼 분류됩니다.",
   "senderBlock.unblock.restore": "이 차단으로 옮긴 메일도 되돌리기",
+  "senderBlock.unblock.restoreCount": "이 차단으로 옮긴 메일 {count}통도 되돌리기",
   "senderBlock.unblock.restore.desc": "최근 30일 동안 옮긴 메일이 받은편지함으로 돌아갑니다.",
   "senderBlock.unblocked": "{target} 차단을 해제했습니다.",
   "senderBlock.unblocked.restoring":
@@ -4201,6 +4212,13 @@ const ko: Record<string, string> = {
   "senderBlock.sheet.domain.unavailable": "도메인 전체",
   "senderBlock.sheet.replacesPin": "차단하면 이 발신자나 도메인에 둔 핀이 차단 핀으로 바뀝니다.",
   "senderBlock.sheet.where": "메일을 옮길 곳",
+  "senderBlock.sheet.newMail.spam": "앞으로 오는 새 메일은 자동으로 스팸함으로 갑니다.",
+  "senderBlock.sheet.newMail.trash": "앞으로 오는 새 메일은 자동으로 휴지통으로 갑니다.",
+  "senderBlock.sheet.newMail.archive": "앞으로 오는 새 메일은 자동으로 보관됩니다.",
+  "senderBlock.sheet.warn.customer":
+    "고객일 수 있는 발신자입니다. 견적 요청과 답장도 함께 옮겨집니다.",
+  "senderBlock.sheet.warn.shared":
+    "여러 종류의 메일이 함께 오는 주소입니다. 로그인 코드, 영수증, 알림도 함께 옮겨집니다.",
   "senderBlock.sheet.apply": "이미 받은 메일도 옮기기",
   "senderBlock.sheet.existing": "현재 Klorn에 {count}통",
   "senderBlock.sheet.existing.newest": "현재 Klorn의 최신 {count}통 (더 오래된 메일은 다시 실행)",
@@ -4470,6 +4488,8 @@ const ko: Record<string, string> = {
   "mailV3.search.recent": "최근",
   "mailV3.search.ask": "Klorn에게 묻기: {query}",
   "mailV3.search.palette": "메일에서 “{query}” 검색",
+  "mailV3.search.heading.all": "전체 레인 검색",
+  "mailV3.search.heading.lane": "{lane} 레인 검색",
   "mailV3.search.any": "전체",
   "mailV3.search.filters": "검색 필터",
   "mailV3.search.chip.account": "계정",

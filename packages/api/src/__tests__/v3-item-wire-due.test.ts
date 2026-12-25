@@ -58,6 +58,26 @@ describe("v3ItemWire — DUE_HORIZON on", () => {
     });
   });
 
+  it("says whether the mail's words give the hour", () => {
+    const known = (at: string, evidence: string | null, row = UNDECIDED_V3_ROW) =>
+      wire(
+        { ...row, tier: "QUEUE" },
+        { inputs: { ask: { at: new Date(at), evidence }, commitment: null }, timeZone: SEOUL },
+      ).dueTimeKnown;
+    expect(known("2026-12-16T09:00:00Z", "오늘 오후 6시까지")).toBe(true);
+    // A day-end default beside a written hour, or beside none, and an estimate.
+    expect(known("2026-12-16T14:59:00Z", "by 6pm today")).toBe(false);
+    expect(known("2026-12-16T14:59:00Z", "please reply today")).toBe(false);
+    expect(known("2026-12-16T07:07:00Z", "within the hour")).toBe(false);
+    expect(known("2026-12-16T09:00:00Z", null)).toBe(false);
+    // The decision's quote leaves the hour out; the facts' words for the same due have it.
+    const decision = decided({
+      v3Decision: { reasons: [{ code: "ask", evidence: "send it over", params: {} }] },
+    });
+    expect(known("2026-12-17T03:00:00.000Z", "by noon tomorrow", decision)).toBe(true);
+    expect(known("2026-12-16T03:00:00.000Z", "by noon today", decision)).toBe(false);
+  });
+
   it("an ask's due on mail v3 never decided, with the ask's quote", () => {
     const block = wire(
       { ...UNDECIDED_V3_ROW, tier: "QUEUE" },
