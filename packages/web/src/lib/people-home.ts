@@ -132,6 +132,7 @@ export function peopleWaiting(
       inboxLabel: item.inboxLabel,
       receivedAt: deadline ? null : item.at,
       dueAt: (deadline ? item.at : null) ?? known?.dueAt ?? null,
+      ...(deadline && { dueTimeKnown: item.dueTimeKnown }),
       ...(!deadline && known && { dueTimeKnown: known.dueTimeKnown }),
       overdue: item.overdue || known?.dueBucket === "overdue",
     };

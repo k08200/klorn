@@ -14,6 +14,7 @@ import {
 import { prisma } from "../db.js";
 import { escapeLikePattern } from "../db-like.js";
 import { isAutomatedSender } from "../judge/keyword-policy.js";
+import { duePartsOf } from "../pim/commitment-due.js";
 import { Semaphore } from "../semaphore.js";
 import { localDateKey, localDayUtcRange, localMinuteOfDay } from "../time-zone.js";
 import { getUserTimeZone } from "../user-timezone.js";
@@ -41,6 +42,8 @@ import { reportSentError } from "./sent-errors.js";
 interface CandidateDue {
   deadline: string;
   dueAt: string;
+  /** Set only when the mail names no hour. */
+  dueTimeKnown?: false;
   overdue: boolean;
 }
 
@@ -502,6 +505,26 @@ function manualDeadlineLabel(dueAt: Date, timeZone: string) {
   return `${localDateKey(dueAt, timeZone)} ${pad2(Math.floor(minute / 60))}:${pad2(minute % 60)}`;
 }
 
+/**
+ * Whether deadline words name a clock time ("5pm", "오후 5시", "noon", also "5pm
+ * ET"). "Today" and "tomorrow morning" do not: their due is a day's end or an
+ * hour the reader chose (pim/commitment-due.ts).
+ */
+function namesClockTime(deadline: string, now: Date, timeZone: string): boolean {
+  return duePartsOf(deadline, { referenceDate: now, timeZone }).some(
+    ({ kind, text, value }) =>
+      kind === "time" && typeof value === "string" && /\d|noon|정오/i.test(text),
+  );
+}
+
+/** The mail's own deadline. With no hour in it, it is overdue only once its day is over. */
+function parsedDue(deadline: string, dueAt: Date, now: Date, timeZone: string): CandidateDue {
+  const due = { deadline, dueAt: dueAt.toISOString() };
+  if (namesClockTime(deadline, now, timeZone)) return { ...due, overdue: dueAt < now };
+  const { gte: today } = localDayUtcRange(now, timeZone);
+  return { ...due, dueTimeKnown: false, overdue: dueAt < today };
+}
+
 type CandidateRow = CustomerMail["rows"][number];
 
 /** Upper bound on a thread's mails read when the user closes it by hand, newest first. */
@@ -540,11 +563,7 @@ function toCandidate(
     };
   } else if (request.kind === "dated") {
     if (request.due.dueAt >= end) return null;
-    due = {
-      deadline: request.due.deadline,
-      dueAt: request.due.dueAt.toISOString(),
-      overdue: request.due.dueAt < now,
-    };
+    due = parsedDue(request.due.deadline, request.due.dueAt, now, timeZone);
   }
   return {
     emailId: row.id,
@@ -971,6 +990,7 @@ export async function todayCustomerReplies(
         reason,
         deadline: due.deadline,
         dueAt: due.dueAt,
+        ...(due.dueTimeKnown === false && { dueTimeKnown: false as const }),
         overdue: due.overdue,
         ...(quoteStatus ? { quoteStatus } : {}),
         ...(canMarkDone ? { canMarkDone, ...(doneScope ? { doneScope } : {}) } : {}),
