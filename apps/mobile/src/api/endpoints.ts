@@ -69,6 +69,8 @@ import type {
   LinkedCalendarsResponse,
   LinkStartResponse,
   LoginResponse,
+  MailMoveAnswer,
+  MailUndoAnswer,
   MeResponse,
   NotificationSettingsWire,
   PendingActionsResponse,
@@ -227,21 +229,23 @@ export function endpoints(api: ApiClient) {
           isRead,
         }),
       /**
-       * The three below change the user's own mailbox (routes/email-mutations.ts):
-       * the server resolves the mail's account from its row. 501 = the provider
-       * cannot; `warning` = the account is not connected, so only Klorn's copy went.
+       * Star, move and undoMove change the user's own mailbox; the server
+       * resolves the mail's account from its row. Star is
+       * routes/email-mutations.ts PATCH /:id/star, 501 = the provider cannot.
        */
       star: (id: string, isStarred: boolean) =>
         api.request<{ success?: boolean }>("PATCH", `/api/email/${encodeURIComponent(id)}/star`, {
           isStarred,
         }),
-      archive: (id: string) =>
-        api.post<{ success?: boolean; warning?: string }>(
-          `/api/email/${encodeURIComponent(id)}/archive`,
-        ),
-      /** To the mailbox's trash, never a permanent delete. */
-      trash: (id: string) =>
-        api.del<{ success?: boolean; warning?: string }>(`/api/email/${encodeURIComponent(id)}`),
+      /**
+       * routes/email-actions.ts (MAIL_CLEANUP_ENABLED, /me `mailCleanup`): the
+       * server records the move and can undo it. A 200 can still be a refusal:
+       * read `succeeded` and `failed[].code`. Trash is never a permanent delete.
+       */
+      move: (id: string, action: "archive" | "trash") =>
+        api.post<MailMoveAnswer>("/api/email/actions", { action, ids: [id] }),
+      undoMove: (batchId: string) =>
+        api.post<MailUndoAnswer>(`/api/email/actions/${encodeURIComponent(batchId)}/undo`),
       /** routes/email.ts GET /:id/thread-brief — "why did they write now" ({brief:null} for IMAP). */
       threadBrief: (id: string, lang: "ko" | "en", o?: RequestOptions) =>
         api.get<ThreadBriefResponse>(

@@ -192,9 +192,12 @@ export const ko: Messages = {
   "mail.error.trash": "휴지통으로 옮기지 못했어요. 목록에 다시 넣었어요.",
   "mail.error.star": "별표를 바꾸지 못했어요.",
   "mail.error.mailboxUnsupported": "이 계정에서는 아직 할 수 없어요. 바뀐 건 없어요.",
+  "mail.error.mailboxChanged": "이 메일은 이미 바뀌어 있었어요. 목록을 새로 불러왔어요.",
+  "mail.error.mailboxUnknown":
+    "응답이 없어서 옮겨졌는지 알 수 없어요. 목록에서 지금 상태를 확인해 주세요.",
+  "mail.error.mailboxUndo": "되돌리지 못했어요. 메일함의 휴지통이나 보관함을 확인해 주세요.",
+  "mail.mailboxPending": "메일함이 아직 확인해 주지 않았어요. 목록은 곧 바뀌어요.",
   "mail.error.mailboxReconnect": "이 계정을 먼저 다시 연결해 주세요. 바뀐 건 없어요.",
-  "mail.error.mailboxLocalOnly":
-    "Klorn에서만 뺐어요. 계정이 연결되어 있지 않아 메일함에는 그대로 있어요.",
   "mail.row.starred": "별표",
   "reader.more": "더보기",
   "mail.row.actionsTitle": "메일 동작",
