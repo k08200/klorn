@@ -52,13 +52,25 @@ describe("stripQuotedReply", () => {
       "No rush on my side.",
     ],
     [
-      "확인했습니다.\n\n보낸 사람: 김민서 <minseo@dalbit.example>\n지금 바로 회신 부탁드립니다",
+      "확인했습니다.\n\n보낸 사람: 김민서 <minseo@dalbit.example>\n보낸 날짜: 2026년 12월 9일\n지금 바로 회신 부탁드립니다",
       "확인했습니다.",
     ],
-    ["收到，谢谢。\n\n发件人：陈立 <li@chen.example>\n请在半小时内回复", "收到，谢谢。"],
+    [
+      "收到，谢谢。\n\n发件人：陈立 <li@chen.example>\n发送时间：2026年12月9日\n请在半小时内回复",
+      "收到，谢谢。",
+    ],
     ["Fine by me.\n> can you confirm in 20 minutes?\n> thanks", "Fine by me."],
   ])("keeps only what the sender wrote now", (body, own) => {
     expect(stripQuotedReply(body)).toBe(own);
+  });
+
+  it("keeps a relayed message whose own label reads like a header", () => {
+    const relay =
+      '판매자님, 구매자가 메시지를 보냈습니다.\n\n보낸 사람: 구매자 sky***\n주문: 자개 손거울\n\n"지금 공방 앞에 와 있는데 불이 꺼져 있어요."';
+    expect(stripQuotedReply(relay)).toContain("지금 공방 앞에 와 있는데");
+    const header =
+      "네, 확인했습니다.\n\n보낸 사람: 김민서\n보낸 날짜: 2026년 12월 9일\n제목: 견적\n지금 바로 회신 부탁드립니다";
+    expect(stripQuotedReply(header)).toBe("네, 확인했습니다.");
   });
 
   it("leaves a mail without a quoted reply alone", () => {
@@ -150,6 +162,18 @@ describe("mayAskDeadline", () => {
     expect(
       mayAskDeadline(
         { ...base, kind: "notification", asks: [ask("relayed words")] },
+        RECEIVED,
+        null,
+      ),
+    ).toBe(true);
+    // A courier at the door carries a shipping transaction and is still a person waiting.
+    expect(
+      mayAskDeadline(
+        {
+          ...base,
+          transaction: { kind: "shipping", actionRequired: false },
+          asks: [ask("기다리는 중입니다")],
+        },
         RECEIVED,
         null,
       ),

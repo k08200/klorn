@@ -926,6 +926,27 @@ describe("laneFromFactsV3 — v3.3 (opt-in: lane benchmark fixes)", () => {
     ).not.toBe("PUSH");
   });
 
+  it("a due ask interrupts only when the mail is written to the user, not when they are copied", () => {
+    const due = facts({ asks: [replyAsk(inHours(2))] });
+    expect(v33(due).lane).toBe("PUSH");
+    expect(v33({ ...due, addressedTo: "me_cc" }).lane).toBe("QUEUE");
+    expect(decide({ ...due, addressedTo: "me_cc" }).lane).toBe("PUSH"); // v3.1 unchanged
+    // A trusted risk still reaches a copied user.
+    const review = {
+      kind: "review" as const,
+      object: "the charge",
+      due: null,
+      evidence: "review this charge",
+    };
+    const risk = facts({
+      kind: "notification",
+      addressedTo: "me_cc",
+      risk: ["payment_failed"],
+      asks: [review],
+    });
+    expect(v33(risk, trusted).lane).toBe("PUSH");
+  });
+
   it("keeps the safety floors: phishing and spam never interrupt", () => {
     const rng = mulberry32(33);
     for (let i = 0; i < 3000; i++) {

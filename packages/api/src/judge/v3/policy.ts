@@ -92,6 +92,15 @@ export interface PolicyRules {
    * notification relaying a request (notificationAsks) or as a person's mail.
    */
   readonly relayedAskMayPush: boolean;
+  /**
+   * v3.3: an ask with a close due time interrupts only when the mail was
+   * written to the user, not when they are copied. "Devon, rotate it right
+   * now" with the user on Cc is someone else's task (standard C1). On the two
+   * urgent dev sets and the main dev split, no mail the standard calls PUSH
+   * had the user only on Cc; three look-alikes did. A risk from a trusted
+   * sender still interrupts a copied user.
+   */
+  readonly ccAskNeverInterrupts: boolean;
 }
 
 /** What the first-contact gate holds in QUEUE: mail with a pay ask, mail with an event. */
@@ -129,6 +138,7 @@ const NO_V33 = {
   riskNeedsAsk: false,
   promotionNeverAsks: false,
   relayedAskMayPush: false,
+  ccAskNeverInterrupts: false,
 } as const;
 
 const RULES: Readonly<Record<PolicyVersion, PolicyRules>> = {
@@ -172,6 +182,7 @@ const RULES: Readonly<Record<PolicyVersion, PolicyRules>> = {
     riskNeedsAsk: true,
     promotionNeverAsks: true,
     relayedAskMayPush: true,
+    ccAskNeverInterrupts: true,
   },
 };
 
@@ -454,6 +465,7 @@ function pushMatch(
   // did not fail DMARC (no verdict is not a failure).
   const relayed = rules.relayedAskMayPush && sender.auth !== false;
   if (machine || (automatedSender && !relayed)) return null;
+  if (rules.ccAskNeverInterrupts && f.addressedTo !== "me_direct") return null;
   const soonest = earliestAskDueWithin(
     f,
     decidedAt.getTime() - rules.dueWindow.overdueMs,
