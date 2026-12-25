@@ -524,6 +524,10 @@ describe("bridge.js — pure helpers", () => {
     });
     expect(css).toContain("--klorn-titlebar-h:48px");
     expect(css).toContain("width:46px;height:48px");
+    // No window scrollbar beside the bar: the overlay is placed from the
+    // window's full width, so the bar must have it too.
+    expect(css).toContain(":root[data-win-chrome=custom]{overflow:hidden!important}");
+    expect(css).toContain("height:calc(100dvh - var(--klorn-titlebar-h));overflow-y:auto}");
     expect(css).toContain("background:#F3F3F3;color:#1A1A1A");
     expect(css).toContain("background:#202020;color:#FFFFFF");
     expect(css).toContain("@media (forced-colors:active)");

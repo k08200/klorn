@@ -692,6 +692,11 @@ const zh: Record<string, string> = {
   "settings.pushNotifications.unsupportedChip": "不支持",
   "settings.launchAtLogin.title": "登录时启动",
   "settings.launchAtLogin.desc": "登录 Windows 时 Klorn 会在托盘中启动，让紧急邮件通知持续送达。",
+  "settings.windowFrame.title": "Klorn 标题栏",
+  "settings.windowFrame.desc":
+    "搜索和通知显示在窗口顶部。关闭后使用 Windows 标题栏。",
+  "settings.windowFrame.restart":
+    "重新启动 Klorn 后生效：请在托盘图标菜单中退出，然后再打开。",
   "settings.turnOff": "关闭",
   "settings.turnOn": "开启",
   "settings.toast.pushUnsupported": "此浏览器不支持通知。",

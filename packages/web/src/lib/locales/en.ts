@@ -733,6 +733,11 @@ const en: Record<string, string> = {
   "settings.launchAtLogin.title": "Start at sign-in",
   "settings.launchAtLogin.desc":
     "Klorn opens in the tray when you sign in to Windows, so urgent-mail notifications keep arriving.",
+  "settings.windowFrame.title": "Klorn's title bar",
+  "settings.windowFrame.desc":
+    "Search and notifications sit in the window's top bar. Off: the Windows title bar.",
+  "settings.windowFrame.restart":
+    "Shows the next time Klorn starts: choose Quit in the tray icon's menu, then open Klorn.",
   "settings.turnOff": "Turn off",
   "settings.turnOn": "Turn on",
   "settings.toast.pushUnsupported": "This browser does not support notifications.",
