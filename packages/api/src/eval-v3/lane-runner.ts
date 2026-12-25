@@ -16,12 +16,9 @@ import { toLiveTier } from "../judge/tiers.js";
 import { extractFacts } from "../judge/v3/facts-extractor.js";
 import type { FactsV1 } from "../judge/v3/facts-schema.js";
 import { judgeV3LivePolicyVersion } from "../judge/v3/flags.js";
-import {
-  MARKETING_SOURCE,
-  marketingNeedsFacts,
-  wantsHandover,
-} from "../judge/v3/marketing-check.js";
+import { MARKETING_SOURCE, marketingNeedsFacts, textSigns } from "../judge/v3/marketing-check.js";
 import { asksDeadline, asksKind, laneFromFactsV3, type PolicyVersion } from "../judge/v3/policy.js";
+import type { PreFactSignals } from "../judge/v3/pre-facts.js";
 import { deterministicFront } from "./front.js";
 import {
   type LaneBenchItem,
@@ -48,6 +45,8 @@ export interface LaneResult extends LaneRow {
   automatedSender?: boolean;
   /** v3.3: the mail asks someone else by name, the user is only copied. */
   asksSomeoneElse?: boolean;
+  /** v3.6: the answer to the alert question. */
+  alert?: PreFactSignals["alert"];
   issues?: string[];
   /** v3.3 on: the raw answer to the one extra question, to explain a lane. */
   shortAnswer?: string;
@@ -102,6 +101,7 @@ export function laneFromStoredFacts(
   automatedSender: boolean,
   version?: PolicyVersion,
   asksSomeoneElse = false,
+  answers: Pick<PreFactSignals, "alert"> = {},
 ): { lane: LiveTier; decidedBy: string } {
   const decision = laneFromFactsV3({
     facts,
@@ -110,7 +110,8 @@ export function laneFromStoredFacts(
     automatedSender,
     asksSomeoneElse,
     senderAuthenticated: senderAuthenticatedOf(item),
-    wantsHandover: wantsHandover(toClassifiableEmail(item)),
+    ...answers,
+    ...textSigns(toClassifiableEmail(item)),
     decidedAt: new Date(item.receivedAt),
     version,
   });
@@ -149,12 +150,14 @@ export async function judgeLaneV3(
     return { ...base(item), predicted: "QUEUE", source: "v3-no-facts", issues: x.issues };
   }
   const asksSomeoneElse = x.signals.asksSomeoneElse === true;
+  const { alert } = x.signals;
   const { lane, decidedBy } = laneFromStoredFacts(
     item,
     x.facts,
     x.signals.automatedSender,
     policy,
     asksSomeoneElse,
+    { alert },
   );
   return {
     ...base(item),
@@ -164,6 +167,7 @@ export async function judgeLaneV3(
     facts: x.facts,
     automatedSender: x.signals.automatedSender,
     asksSomeoneElse,
+    alert,
     issues: x.issues,
     shortAnswer,
     dropped: x.evidenceCheck.dropped,
