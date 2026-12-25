@@ -241,6 +241,26 @@ export function mockMailRoute(ctx: MailMockContext): Response | null {
     return json(200, { method: sub.method, done: true, archived, archiveFailed: 0 });
   }
 
+  // routes/email-actions.ts: one mail to archive or trash, and its undo.
+  if (pathname === "/api/email/actions" && method === "POST") {
+    const { action, ids } = bodyOf(init) as { action: "archive" | "trash"; ids: string[] };
+    const id = ids[0] ?? "";
+    const code =
+      scenario === "mailboxRefused" ? "UNSUPPORTED" : scenario === "mailboxGone" ? "NOT_FOUND" : "";
+    if (code) {
+      const data = { batchId: null, status: "FAILED", succeeded: 0, failed: [{ id, code }] };
+      return json(200, { success: true, data });
+    }
+    state.moved.set(id, action);
+    const data = { batchId: `batch-${id}`, status: "DONE", succeeded: 1, failed: [] };
+    return json(200, { success: true, data });
+  }
+  const undoneMove = pathname.match(/^\/api\/email\/actions\/batch-(.+)\/undo$/);
+  if (undoneMove?.[1] && method === "POST") {
+    const restored = state.moved.delete(decodeURIComponent(undoneMove[1])) ? 1 : 0;
+    return json(200, { success: true, data: { restored, failed: [], late: 0 } });
+  }
+
   if (pathname === "/api/email/sync" && method === "POST") {
     return json(200, { synced: rows.length, newCount: 0 });
   }
@@ -453,13 +473,6 @@ export function mockMailRoute(ctx: MailMockContext): Response | null {
       if (scenario === "mailboxRefused") return json(502, { error: "The mailbox refused it." });
       if (bodyOf(init).isStarred === false) state.starred.delete(row.id);
       else state.starred.add(row.id);
-      return json(200, { success: true });
-    }
-    if ((rest === "archive" && method === "POST") || (rest === "" && method === "DELETE")) {
-      if (scenario === "mailboxRefused") {
-        return json(501, { error: "This account can't do that yet." });
-      }
-      state.moved.set(row.id, method === "DELETE" ? "trash" : "archive");
       return json(200, { success: true });
     }
     if (rest === "reader-context" && method === "GET") {
