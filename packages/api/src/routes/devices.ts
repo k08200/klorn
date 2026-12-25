@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { endSession } from "../auth/end-sessions.js";
 import { getUserId, requireAuth } from "../auth.js";
 import { getEffectivePlan } from "../billing/stripe.js";
 import { db, prisma } from "../db.js";
@@ -65,7 +66,7 @@ export async function deviceRoutes(app: FastifyInstance) {
       return reply.code(404).send({ error: "Device not found" });
     }
 
-    await db.device.delete({ where: { id } });
+    await endSession({ userId, tokenHash: device.tokenHash });
     return { success: true };
   });
 }

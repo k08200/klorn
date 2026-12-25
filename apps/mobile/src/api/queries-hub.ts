@@ -54,7 +54,8 @@ async function orNull<T>(read: () => Promise<T>): Promise<T | null> {
 
 // ── Calendar ────────────────────────────────────────────────────────────────
 
-export function useCalendarRange(start: Date, end: Date) {
+/** `persist` false: a range too large for the cache kept on the device. */
+export function useCalendarRange(start: Date, end: Date, persist = true) {
   const from = start.toISOString();
   const to = end.toISOString();
   return useQuery({
@@ -65,6 +66,7 @@ export function useCalendarRange(start: Date, end: Date) {
         .then((r) => (Array.isArray(r.events) ? r.events : [])),
     staleTime: 60_000,
     refetchInterval: 5 * 60_000,
+    ...(persist ? {} : { meta: { persist: false } }),
   });
 }
 

@@ -1,0 +1,3296 @@
+[
+  {
+    "id": "d-en-001",
+    "lang": "en",
+    "request": true,
+    "form": "quick ballpark demand",
+    "from": "Vic Larson <vlarson@example.com>",
+    "subject": "menus",
+    "body": "give me a ballpark on 500 trifold takeout menus, full color"
+  },
+  {
+    "id": "d-en-002",
+    "lang": "en",
+    "request": false,
+    "form": "customer defers decision",
+    "from": "Lena Frost <lena@example.com>",
+    "subject": "Re: table covers",
+    "body": "Still waiting on my manager to sign off on the price you sent. Should hear by next week."
+  },
+  {
+    "id": "d-en-003",
+    "lang": "en",
+    "request": false,
+    "form": "size list",
+    "from": "Chris Vaughn <cvaughn@example.com>",
+    "subject": "sizes",
+    "body": "Final sizes: 6 small, 10 medium, 12 large, 4 XL."
+  },
+  {
+    "id": "d-en-004",
+    "lang": "en",
+    "request": true,
+    "form": "gentle budget planning ask",
+    "from": "Owen Castle <owen@example.com>",
+    "subject": "Fundraiser shirts",
+    "body": "Our PTA is putting a budget together. If it's not too much trouble, could you share what 150 youth tees in one color would cost?"
+  },
+  {
+    "id": "d-en-005",
+    "lang": "en",
+    "request": false,
+    "form": "quote validity acknowledgement",
+    "from": "Glen Mapes <glen@example.com>",
+    "subject": "Re: stairs estimate",
+    "body": "I know the estimate expires Friday. I'll confirm yes or no by then."
+  },
+  {
+    "id": "d-en-006",
+    "lang": "en",
+    "request": false,
+    "form": "order status",
+    "from": "Jess Cole <jess@example.com>",
+    "subject": "my shirts",
+    "body": "Any update on my order? I paid the full total last week and haven't heard when to pick up."
+  },
+  {
+    "id": "d-en-007",
+    "lang": "en",
+    "request": true,
+    "form": "estimate needed fragment",
+    "from": "Sol Amari <sol@example.com>",
+    "subject": "painting",
+    "body": "Estimate needed: two offices and a hallway, repaint."
+  },
+  {
+    "id": "d-en-008",
+    "lang": "en",
+    "request": false,
+    "form": "carrier delivery notice",
+    "from": "ParcelRun <track@example.com>",
+    "subject": "Out for delivery",
+    "body": "Your package of blank mugs arrives today between 1 and 5 pm."
+  },
+  {
+    "id": "d-en-009",
+    "lang": "en",
+    "request": false,
+    "form": "install time estimate",
+    "from": "Devon Shaw <devon.shaw@example.com>",
+    "subject": "Install timing",
+    "body": "Roughly how long will the lobby install take? An estimate is fine so I can plan the front desk coverage."
+  },
+  {
+    "id": "d-en-010",
+    "lang": "en",
+    "request": true,
+    "form": "sandwich board then price",
+    "from": "Mira Stone <mira@example.com>",
+    "subject": "sidewalk sign",
+    "body": "I'm after an A-frame chalkboard sign with our cafe name painted on top. What's the price on something like that?"
+  },
+  {
+    "id": "d-en-011",
+    "lang": "en",
+    "request": false,
+    "form": "freelancer offers services",
+    "from": "Ola Nyberg <ola@example.com>",
+    "subject": "Digitizing services",
+    "body": "I digitize embroidery files. My rate is $8 per design with 12 hour turnaround. Happy to send samples."
+  },
+  {
+    "id": "d-en-012",
+    "lang": "en",
+    "request": false,
+    "form": "permit notice",
+    "from": "City Permits <permits@example.com>",
+    "subject": "Sign permit",
+    "body": "Permit application 204 was approved. The fee of $75 has been received."
+  },
+  {
+    "id": "d-en-013",
+    "lang": "en",
+    "request": false,
+    "form": "raffle win spam",
+    "from": "Winner Desk <prizes@example.com>",
+    "subject": "You won",
+    "body": "Claim your $500 gift card today. No cost to you."
+  },
+  {
+    "id": "d-en-014",
+    "lang": "en",
+    "request": true,
+    "form": "price with event date",
+    "from": "Chris Vaughn <cvaughn@example.com>",
+    "subject": "medals",
+    "body": "We need 120 custom medals for a tournament on March 14. What's the price, and can you make that date?"
+  },
+  {
+    "id": "d-en-015",
+    "lang": "en",
+    "request": false,
+    "form": "friend talks cost elsewhere",
+    "from": "Nate <nate@example.com>",
+    "subject": "insane",
+    "body": "Took the dog to the vet yesterday. You would not believe the cost. $600 for a tooth!"
+  },
+  {
+    "id": "d-en-016",
+    "lang": "en",
+    "request": true,
+    "form": "long mail ask at end",
+    "from": "Devon Shaw <devon.shaw@example.com>",
+    "subject": "New office",
+    "body": "Hello,\n\nWe're moving into a new suite on the second floor next month. The landlord allows one door sign and a directory strip downstairs. Inside we'd also like our logo behind the front desk, ideally raised acrylic about three feet wide. The wall is painted drywall.\n\nWhat would all of that cost, installed?\n\nBest,\nDevon Shaw\nShaw Bookkeeping"
+  },
+  {
+    "id": "d-en-017",
+    "lang": "en",
+    "request": true,
+    "form": "whats the damage",
+    "from": "Jess Cole <jess@example.com>",
+    "subject": "bachelorette shirts",
+    "body": "12 pink tees, 'Bride Squad' across the front, bride gets a white one. What's the damage?"
+  },
+  {
+    "id": "d-en-018",
+    "lang": "en",
+    "request": true,
+    "form": "pens then price",
+    "from": "Gina Hart <ghart@example.com>",
+    "subject": "pens",
+    "body": "Looking to order click pens with our phone number. How much are 500?"
+  },
+  {
+    "id": "d-en-019",
+    "lang": "en",
+    "request": true,
+    "form": "text style headshot price",
+    "from": "Bea Kim <bea@example.com>",
+    "subject": "headshots",
+    "body": "yo can u price headshots for 12 ppl at our office"
+  },
+  {
+    "id": "d-en-020",
+    "lang": "en",
+    "request": true,
+    "form": "direct estimate roof",
+    "from": "Ivan Petrov <ivan.p@example.com>",
+    "subject": "shed roof",
+    "body": "I need an estimate to re-shingle a 10x14 shed."
+  },
+  {
+    "id": "d-en-021",
+    "lang": "en",
+    "request": false,
+    "form": "SEO pitch with rates",
+    "from": "Ravi Menon <ravi@example.com>",
+    "subject": "More customers for your print shop",
+    "body": "Our SEO packages start at $299 a month. Want to see how much traffic you're missing?"
+  },
+  {
+    "id": "d-en-022",
+    "lang": "en",
+    "request": true,
+    "form": "wondering about likely cost",
+    "from": "Priya Nand <priya.n@example.com>",
+    "subject": "Window lettering",
+    "body": "I was wondering what something like frosted lettering on our front window might run us. The glass is roughly 6 feet wide."
+  },
+  {
+    "id": "d-en-023",
+    "lang": "en",
+    "request": false,
+    "form": "vendor sends price list",
+    "from": "Sales <sales@example.com>",
+    "subject": "2027 wholesale price list",
+    "body": "Attached is our 2027 wholesale price list for blank apparel. New rates take effect January 15."
+  },
+  {
+    "id": "d-en-024",
+    "lang": "en",
+    "request": false,
+    "form": "overdue invoice from vendor",
+    "from": "Billing <billing@example.com>",
+    "subject": "Past due: invoice 7781",
+    "body": "Our records show $318.00 outstanding. Please remit within seven days to avoid a late fee."
+  },
+  {
+    "id": "d-en-025",
+    "lang": "en",
+    "request": true,
+    "form": "long returning customer ask",
+    "from": "Frank Dolan <fdolan@example.com>",
+    "subject": "Dolan Plumbing again",
+    "body": "Hey folks,\n\nIt's been about two years since you lettered our first truck. Business is good and we picked up a second van, a white high roof. I'd like it to match the first one as closely as possible, though our phone number has changed.\n\nLet me know what you'd charge this time around.\n\nFrank\nDolan Plumbing & Drain"
+  },
+  {
+    "id": "d-en-026",
+    "lang": "en",
+    "request": true,
+    "form": "price for lanyards fragment",
+    "from": "Amy Zhou <amy.zhou@example.com>",
+    "subject": "lanyards",
+    "body": "Price for 400 lanyards w/ breakaway clip?"
+  },
+  {
+    "id": "d-en-027",
+    "lang": "en",
+    "request": true,
+    "form": "rough estimate fragment",
+    "from": "Ines Vidal <ines@example.com>",
+    "subject": "gutters",
+    "body": "Rough estimate for gutter replacement, single story ranch."
+  },
+  {
+    "id": "d-en-028",
+    "lang": "en",
+    "request": true,
+    "form": "asks for pricing idea",
+    "from": "Marcus Bell <mbell@example.com>",
+    "subject": "Staff hoodies",
+    "body": "Hello, would you be able to give me an idea of pricing for about forty hoodies with our logo on the back?"
+  },
+  {
+    "id": "d-en-029",
+    "lang": "en",
+    "request": false,
+    "form": "receipt",
+    "from": "Toolbarn <receipts@example.com>",
+    "subject": "Your receipt",
+    "body": "Order 55120\nHeat press pad x2\nTotal: $48.16\nThank you for your purchase."
+  },
+  {
+    "id": "d-en-030",
+    "lang": "en",
+    "request": false,
+    "form": "counteroffer on quote",
+    "from": "Trey Banks <treyb@example.com>",
+    "subject": "Re: shirts",
+    "body": "Can't do $14 a shirt. I can do $11 and that's my ceiling. Deal or no deal."
+  },
+  {
+    "id": "d-en-031",
+    "lang": "en",
+    "request": true,
+    "form": "request written estimate",
+    "from": "Carmen Yu <carmen.yu@example.com>",
+    "subject": "Kitchen tile",
+    "body": "Could you come take a look and provide a written estimate for retiling our kitchen backsplash?"
+  },
+  {
+    "id": "d-en-032",
+    "lang": "en",
+    "request": false,
+    "form": "quote received will review",
+    "from": "Procurement <procurement@example.com>",
+    "subject": "Quote received",
+    "body": "This confirms receipt of your quotation. Our review takes ten business days. No action is needed."
+  },
+  {
+    "id": "d-en-033",
+    "lang": "en",
+    "request": false,
+    "form": "proof approval",
+    "from": "Cody Raines <cody@example.com>",
+    "subject": "Re: proof v2",
+    "body": "Proof approved. Print it."
+  },
+  {
+    "id": "d-en-034",
+    "lang": "en",
+    "request": false,
+    "form": "webinar invite",
+    "from": "Trade Guild <events@example.com>",
+    "subject": "Webinar: pricing your work",
+    "body": "Join us Jan 12 to learn how to price custom jobs with confidence. Members free."
+  },
+  {
+    "id": "d-en-035",
+    "lang": "en",
+    "request": false,
+    "form": "estimate tax question internal",
+    "from": "Bookkeeper <books@example.com>",
+    "subject": "Quarterly estimate",
+    "body": "Your estimated tax payment is due January 15. I'll send the amount Monday."
+  },
+  {
+    "id": "d-en-036",
+    "lang": "en",
+    "request": false,
+    "form": "job applicant asks pay",
+    "from": "Tyler Moss <tmoss@example.com>",
+    "subject": "Press operator opening",
+    "body": "I'm applying for the press operator job. What is the hourly pay rate, and are weekends required?"
+  },
+  {
+    "id": "d-en-037",
+    "lang": "en",
+    "request": false,
+    "form": "bank rate notice",
+    "from": "First Orchard Bank <alerts@example.com>",
+    "subject": "Rate change",
+    "body": "The variable rate on your business line of credit is now 8.25%."
+  },
+  {
+    "id": "d-en-038",
+    "lang": "en",
+    "request": true,
+    "form": "need cost vests",
+    "from": "Pat Sweeney <psweeney@example.com>",
+    "subject": "vests",
+    "body": "I need a cost for 20 safety vests with reflective tape and our company name."
+  },
+  {
+    "id": "d-en-039",
+    "lang": "en",
+    "request": false,
+    "form": "parking reminder",
+    "from": "Walt Greer <wgreer@example.com>",
+    "subject": "lot repaving",
+    "body": "The back lot is closed Monday for repaving."
+  },
+  {
+    "id": "d-en-040",
+    "lang": "en",
+    "request": true,
+    "form": "polos then cost",
+    "from": "Ken Abbott <ken.abbott@example.com>",
+    "subject": "polos",
+    "body": "We want to outfit our 18 techs with navy polos. What would that cost us?"
+  },
+  {
+    "id": "d-en-041",
+    "lang": "en",
+    "request": false,
+    "form": "intern asks compensation",
+    "from": "Becca Liu <becca@example.com>",
+    "subject": "Design internship",
+    "body": "I saw your internship post. Is it paid, and if so what's the rate? My portfolio is attached."
+  },
+  {
+    "id": "d-en-042",
+    "lang": "en",
+    "request": false,
+    "form": "payment sent",
+    "from": "Gina Hart <ghart@example.com>",
+    "subject": "Paid",
+    "body": "Just paid the balance of $212.40 through the link. Thanks."
+  },
+  {
+    "id": "d-en-043",
+    "lang": "en",
+    "request": false,
+    "form": "payment processor pitch",
+    "from": "Card Team <team@example.com>",
+    "subject": "Are you overpaying on fees?",
+    "body": "Most small shops overpay on card rates. Send us a statement and we'll show your savings."
+  },
+  {
+    "id": "d-en-044",
+    "lang": "en",
+    "request": false,
+    "form": "declines quote",
+    "from": "Priya Nand <priya.n@example.com>",
+    "subject": "Re: Window lettering quote",
+    "body": "Thank you for the estimate. We've decided to hold off on the lettering this year."
+  },
+  {
+    "id": "d-en-045",
+    "lang": "en",
+    "request": false,
+    "form": "withdraws request found supplier",
+    "from": "Kelsey Orr <kelsey@example.com>",
+    "subject": "magnets",
+    "body": "Please disregard my earlier note about magnets. We found some in storage, so no estimate needed."
+  },
+  {
+    "id": "d-en-046",
+    "lang": "en",
+    "request": false,
+    "form": "PO issued",
+    "from": "Buyer Desk <buyer@example.com>",
+    "subject": "PO 9912",
+    "body": "Purchase order 9912 attached for the caps at the quoted price of $2,340."
+  },
+  {
+    "id": "d-en-047",
+    "lang": "en",
+    "request": false,
+    "form": "shares meeting notes costs",
+    "from": "Shay Lorne <shay@example.com>",
+    "subject": "recap",
+    "body": "Recap from today: marketing costs are flat, giveaways discussion moved to March."
+  },
+  {
+    "id": "d-en-048",
+    "lang": "en",
+    "request": false,
+    "form": "password reset",
+    "from": "Accounts <no-reply@example.com>",
+    "subject": "Reset your password",
+    "body": "Use the link in your account page to set a new password. It expires in one hour."
+  },
+  {
+    "id": "d-en-049",
+    "lang": "en",
+    "request": false,
+    "form": "quote too high",
+    "from": "Ray Dunmore <ray.d@example.com>",
+    "subject": "Re: fence wrap",
+    "body": "Your quote was too high for us. We went with someone else."
+  },
+  {
+    "id": "d-en-050",
+    "lang": "en",
+    "request": false,
+    "form": "software quote from vendor",
+    "from": "Ines Vidal <ines@example.com>",
+    "subject": "Your CRM quote",
+    "body": "Following up on the quote I sent for five CRM seats. Any questions on the total?"
+  },
+  {
+    "id": "d-en-051",
+    "lang": "en",
+    "request": true,
+    "form": "aprons price and timing",
+    "from": "Rosa Delgado <rosa@example.com>",
+    "subject": "aprons",
+    "body": "Need 30 aprons with embroidered logo. How much and how fast?"
+  },
+  {
+    "id": "d-en-052",
+    "lang": "en",
+    "request": true,
+    "form": "what are we talking",
+    "from": "Holly Beck <holly@example.com>",
+    "subject": "event photos",
+    "body": "Three hour retirement party, candid shots, edited gallery after. What are we talking?"
+  },
+  {
+    "id": "d-en-053",
+    "lang": "en",
+    "request": true,
+    "form": "work up a figure",
+    "from": "Ray Dunmore <ray.d@example.com>",
+    "subject": "fence wrap",
+    "body": "Work me up a number on mesh fence wrap, about 200 ft long and 6 ft tall."
+  },
+  {
+    "id": "d-en-054",
+    "lang": "en",
+    "request": false,
+    "form": "thanks under quoted ask",
+    "from": "Zed Morales <zed@example.com>",
+    "subject": "Re: mural",
+    "body": "Perfect, thank you.\n\n> Hi, what would a 10x10 mural cost?\n> - Zed"
+  },
+  {
+    "id": "d-en-055",
+    "lang": "en",
+    "request": true,
+    "form": "subject quote specs body",
+    "from": "Rex Holloway <rex@example.com>",
+    "subject": "Need a quote - channel letters",
+    "body": "Storefront 18 ft wide. Letters about 20 in tall. LED lit. Name: HOLLOWAY HARDWARE."
+  },
+  {
+    "id": "d-en-056",
+    "lang": "en",
+    "request": true,
+    "form": "hoping to learn price",
+    "from": "Lila Fern <lila.fern@example.com>",
+    "subject": "Wedding flowers",
+    "body": "We're getting married in June and adore your arrangements. I'd love to get a sense of what you charge for a bridal bouquet plus five centerpieces."
+  },
+  {
+    "id": "d-en-057",
+    "lang": "en",
+    "request": true,
+    "form": "run the numbers",
+    "from": "Gus Trammell <gus@example.com>",
+    "subject": "coroplast signs",
+    "body": "Run the numbers on 75 coroplast yard signs with H stakes and get back to me."
+  },
+  {
+    "id": "d-en-058",
+    "lang": "en",
+    "request": false,
+    "form": "lost item",
+    "from": "Kira <kira@example.com>",
+    "subject": "scarf",
+    "body": "Did I leave my green scarf at your counter?"
+  },
+  {
+    "id": "d-en-059",
+    "lang": "en",
+    "request": false,
+    "form": "meeting reschedule",
+    "from": "Allison Reyes <areyes@example.com>",
+    "subject": "Tuesday",
+    "body": "Can we move our meeting to 3pm? Something came up."
+  },
+  {
+    "id": "d-en-060",
+    "lang": "en",
+    "request": false,
+    "form": "payment method question",
+    "from": "Paul Nwosu <pnwosu@example.com>",
+    "subject": "Payment",
+    "body": "Do you take checks, or only cards for the final amount?"
+  },
+  {
+    "id": "d-en-061",
+    "lang": "en",
+    "request": true,
+    "form": "updated quote new qty",
+    "from": "Mitch Avery <mitch@example.com>",
+    "subject": "Re: Quote 218",
+    "body": "Thanks for the quote. We've bumped the order to 500. Can you send a revised quote at that quantity?"
+  },
+  {
+    "id": "d-en-062",
+    "lang": "en",
+    "request": false,
+    "form": "boss asks to update pricing",
+    "from": "Sam (owner) <sam@example.com>",
+    "subject": "Price sheet",
+    "body": "Our banner prices are out of date. Can someone update the sheet before January?"
+  },
+  {
+    "id": "d-en-063",
+    "lang": "en",
+    "request": false,
+    "form": "vendor asks us order",
+    "from": "Blank Goods Co <rep@example.com>",
+    "subject": "Restock?",
+    "body": "Your usual black tees are back at $2.95 each. Want me to hold a few cases for you?"
+  },
+  {
+    "id": "d-en-064",
+    "lang": "en",
+    "request": true,
+    "form": "ask in subject flyers",
+    "from": "Joy Okafor <joy@example.com>",
+    "subject": "How much for these flyers?",
+    "body": "5,000 pieces\n8.5 x 11\nfull color both sides\n100lb gloss"
+  },
+  {
+    "id": "d-en-065",
+    "lang": "en",
+    "request": false,
+    "form": "charity donation ask",
+    "from": "PTA <pta@example.com>",
+    "subject": "Silent auction",
+    "body": "Would you donate an item for our auction? Any value helps."
+  },
+  {
+    "id": "d-en-066",
+    "lang": "en",
+    "request": true,
+    "form": "rush price tomorrow",
+    "from": "Kyle Duran <kyle@example.com>",
+    "subject": "rush job",
+    "body": "Memorial service Saturday. Need a 24x36 photo board. What would a rush one cost? Please answer today."
+  },
+  {
+    "id": "d-en-067",
+    "lang": "en",
+    "request": true,
+    "form": "how many bucks",
+    "from": "Sam Iyer <siyer@example.com>",
+    "subject": "buttons",
+    "body": "250 pinback buttons, 2.25 in. How many bucks we talking"
+  },
+  {
+    "id": "d-en-068",
+    "lang": "en",
+    "request": false,
+    "form": "supplier price increase",
+    "from": "Inkwell Supply <orders@example.com>",
+    "subject": "Price adjustment notice",
+    "body": "Due to resin costs, ink prices will rise 6% on February 1."
+  },
+  {
+    "id": "d-en-069",
+    "lang": "en",
+    "request": true,
+    "form": "send numbers on magnets",
+    "from": "Kelsey Orr <kelsey@example.com>",
+    "subject": "car magnets",
+    "body": "send over what two 12x18 truck door magnets go for"
+  },
+  {
+    "id": "d-en-070",
+    "lang": "en",
+    "request": true,
+    "form": "direct hourly rate",
+    "from": "Nora Quill <nora@example.com>",
+    "subject": "freelance writing",
+    "body": "Hi, what's your hourly rate for website copy? We have about eight pages."
+  },
+  {
+    "id": "d-en-071",
+    "lang": "en",
+    "request": true,
+    "form": "quote please fragment",
+    "from": "Nina Sorel <nina@example.com>",
+    "subject": "raffle tickets",
+    "body": "Quote please for 200 raffle tickets, numbered, perforated stub."
+  },
+  {
+    "id": "d-en-072",
+    "lang": "en",
+    "request": false,
+    "form": "complaint about charge",
+    "from": "Ben Otto <botto@example.com>",
+    "subject": "charged twice",
+    "body": "My card shows two charges of $96 for the banner. Please reverse one."
+  },
+  {
+    "id": "d-en-073",
+    "lang": "en",
+    "request": false,
+    "form": "asks discount on quote",
+    "from": "Elio Marchetti <elio@example.com>",
+    "subject": "Re: menus",
+    "body": "The total on your quote is a bit above what we hoped. Any chance you could knock off 10% if we pay up front?"
+  },
+  {
+    "id": "d-en-074",
+    "lang": "en",
+    "request": true,
+    "form": "tell me how much",
+    "from": "Jun Park <junpark@example.com>",
+    "subject": "stickers again",
+    "body": "tell me how much 1000 die cut stickers are, 3 inch"
+  },
+  {
+    "id": "d-en-075",
+    "lang": "en",
+    "request": true,
+    "form": "logo design then fee",
+    "from": "Tess Morrow <tess@example.com>",
+    "subject": "logo",
+    "body": "My bakery needs a simple logo and a label layout. What would your fee be?"
+  },
+  {
+    "id": "d-en-076",
+    "lang": "en",
+    "request": true,
+    "form": "asks if price shareable",
+    "from": "Hector Ruiz <hruiz@example.com>",
+    "subject": "Deck rebuild",
+    "body": "Would it be possible for you to tell me roughly what replacing a 12 x 16 cedar deck costs? No rush, just planning for spring."
+  },
+  {
+    "id": "d-en-077",
+    "lang": "en",
+    "request": false,
+    "form": "vendor sends quote",
+    "from": "Norbert Kaye <nkaye@example.com>",
+    "subject": "Quote Q-889 for vinyl rolls",
+    "body": "Hi, here is the quote you asked for: 12 rolls of white cast vinyl, total $1,416. Valid for 30 days."
+  },
+  {
+    "id": "d-en-078",
+    "lang": "en",
+    "request": true,
+    "form": "casual price a tent",
+    "from": "Mo Haddad <mo@example.com>",
+    "subject": "tent",
+    "body": "can you price a 10x10 tent with our logo on the valance and back wall"
+  },
+  {
+    "id": "d-en-079",
+    "lang": "en",
+    "request": true,
+    "form": "number by end of day",
+    "from": "Shay Lorne <shay@example.com>",
+    "subject": "giveaways",
+    "body": "Boss wants figures on 200 stress balls by end of day. Can you help?"
+  },
+  {
+    "id": "d-en-080",
+    "lang": "en",
+    "request": true,
+    "form": "long grant planning ask",
+    "from": "Meera Joshi <meera@example.com>",
+    "subject": "Library summer program",
+    "body": "Dear shop,\n\nOur library received a small grant for the summer reading program. We plan to give each child a drawstring bag with the program mascot, plus a bookmark. We expect about 300 children. Before I file the spending plan I need figures from a local printer. Could you send pricing for both items?\n\nThank you so much,\nMeera Joshi\nYouth Services"
+  },
+  {
+    "id": "d-en-081",
+    "lang": "en",
+    "request": false,
+    "form": "availability only",
+    "from": "Noel Carter <noel@example.com>",
+    "subject": "February",
+    "body": "Are you taking bookings for February weekends?"
+  },
+  {
+    "id": "d-en-082",
+    "lang": "en",
+    "request": true,
+    "form": "lunch catering then rate",
+    "from": "Paul Nwosu <pnwosu@example.com>",
+    "subject": "office lunch",
+    "body": "We have a training day with 45 people and want boxed lunches. What do you charge per head?"
+  },
+  {
+    "id": "d-en-083",
+    "lang": "en",
+    "request": false,
+    "form": "family dinner note",
+    "from": "Mom <rhoda@example.com>",
+    "subject": "sunday",
+    "body": "Dinner at 6. Bring the big serving bowl."
+  },
+  {
+    "id": "d-en-084",
+    "lang": "en",
+    "request": true,
+    "form": "we'd like quote menus",
+    "from": "Elio Marchetti <elio@example.com>",
+    "subject": "Menu printing",
+    "body": "Good morning, we'd like a quote on menu printing: 60 laminated two-page menus."
+  },
+  {
+    "id": "d-en-085",
+    "lang": "en",
+    "request": false,
+    "form": "artwork attached",
+    "from": "Leo Grant <leo@example.com>",
+    "subject": "logo file",
+    "body": "Here's the vector file you wanted. Let me know if it opens."
+  },
+  {
+    "id": "d-en-086",
+    "lang": "en",
+    "request": false,
+    "form": "address change",
+    "from": "Luis Ortega <lortega@example.com>",
+    "subject": "new address",
+    "body": "We moved. Please ship future orders to 18 Canal Row, Unit 4."
+  },
+  {
+    "id": "d-en-087",
+    "lang": "en",
+    "request": true,
+    "form": "what would you hit me for",
+    "from": "Cody Raines <cody@example.com>",
+    "subject": "trailer lettering",
+    "body": "Got a 16ft enclosed trailer that needs name and number on both sides. What would you hit me for?"
+  },
+  {
+    "id": "d-en-088",
+    "lang": "en",
+    "request": false,
+    "form": "asks deposit timing",
+    "from": "Kyle Duran <kyle@example.com>",
+    "subject": "deposit",
+    "body": "When do you need the deposit on the photo board, today or at pickup?"
+  },
+  {
+    "id": "d-en-089",
+    "lang": "en",
+    "request": true,
+    "form": "long mail ask middle",
+    "from": "Allison Reyes <areyes@example.com>",
+    "subject": "Spring 5K",
+    "body": "Hi team,\n\nHope the holidays treated you well. I'm coordinating the Riverside 5K again this April and we were happy with the shirts a neighboring club got from you.\n\nWe expect around 220 runners and want a two-color front print with sponsor logos on the back. Could you tell me what that would come to per shirt, and whether youth sizes change the price?\n\nI can send artwork next week.\n\nWarm regards,\nAllison Reyes\nRace Coordinator"
+  },
+  {
+    "id": "d-en-090",
+    "lang": "en",
+    "request": false,
+    "form": "door code note",
+    "from": "Dex <dex@example.com>",
+    "subject": "back door",
+    "body": "The back door code changed. Ask me in person."
+  },
+  {
+    "id": "d-en-091",
+    "lang": "en",
+    "request": true,
+    "form": "direct setup plus unit",
+    "from": "Ruth Ames <ruth@example.com>",
+    "subject": "pricing question",
+    "body": "What does the setup fee plus per piece cost come to for 72 printed water bottles?"
+  },
+  {
+    "id": "d-en-092",
+    "lang": "en",
+    "request": false,
+    "form": "forwards competitor quote FYI",
+    "from": "Rex Holloway <rex@example.com>",
+    "subject": "Fwd: what the other guys sent",
+    "body": "FYI, this is what another sign company offered my neighbor. Wild.\n\n> Estimate: channel letters, $9,800 installed."
+  },
+  {
+    "id": "d-en-093",
+    "lang": "en",
+    "request": true,
+    "form": "subject cost cake table",
+    "from": "Vera Lind <vera@example.com>",
+    "subject": "Cost to cater a 70 person reception?",
+    "body": "Saturday afternoon. Appetizers only. Church hall with a small kitchen."
+  },
+  {
+    "id": "d-en-094",
+    "lang": "en",
+    "request": false,
+    "form": "review request",
+    "from": "Reviews <reviews@example.com>",
+    "subject": "How did we do?",
+    "body": "Rate your recent order of packing tape. It takes one minute."
+  },
+  {
+    "id": "d-en-095",
+    "lang": "en",
+    "request": false,
+    "form": "praise worth price",
+    "from": "Joy Okafor <joy@example.com>",
+    "subject": "Flyers",
+    "body": "The flyers look amazing. Worth every penny!"
+  },
+  {
+    "id": "d-en-096",
+    "lang": "en",
+    "request": false,
+    "form": "budget statement meeting",
+    "from": "Meera Joshi <meera@example.com>",
+    "subject": "Grant",
+    "body": "The grant came through at $1,200. I'll stop by after New Year to talk ideas."
+  },
+  {
+    "id": "d-en-097",
+    "lang": "en",
+    "request": true,
+    "form": "per shirt fragment",
+    "from": "Faye Lund <faye@example.com>",
+    "subject": "team shirts",
+    "body": "35 jerseys, names + numbers. Per shirt?"
+  },
+  {
+    "id": "d-en-098",
+    "lang": "en",
+    "request": true,
+    "form": "subject estimate request",
+    "from": "Glen Mapes <glen@example.com>",
+    "subject": "Estimate request",
+    "body": "Basement stairs, 13 steps. Remove carpet, install oak treads and a handrail."
+  },
+  {
+    "id": "d-en-099",
+    "lang": "en",
+    "request": true,
+    "form": "invite to bid",
+    "from": "Facilities <facilities@example.com>",
+    "subject": "Bid request: wayfinding signs",
+    "body": "Our campus is collecting bids for 25 wayfinding signs. If interested, please submit your quote with lead time."
+  },
+  {
+    "id": "d-en-100",
+    "lang": "en",
+    "request": false,
+    "form": "reminder about site visit",
+    "from": "Hana Weiss <hana@example.com>",
+    "subject": "Friday",
+    "body": "See you Friday at the venue. The side door will be open."
+  },
+  {
+    "id": "d-en-101",
+    "lang": "en",
+    "request": false,
+    "form": "colleague asks charged amount",
+    "from": "Mel <mel@example.com>",
+    "subject": "Henderson job",
+    "body": "What did we charge the Hendersons for their yard signs last spring? Can't find it in the folder."
+  },
+  {
+    "id": "d-en-102",
+    "lang": "en",
+    "request": false,
+    "form": "cancels quote need",
+    "from": "Sana Qureshi <sana.q@example.com>",
+    "subject": "totes",
+    "body": "No need for a quote on the totes anymore, the event got cancelled. Sorry for the trouble!"
+  },
+  {
+    "id": "d-en-103",
+    "lang": "en",
+    "request": true,
+    "form": "decals then cost",
+    "from": "Luis Ortega <lortega@example.com>",
+    "subject": "fleet decals",
+    "body": "Our six vans need door decals with the new logo. What are we looking at cost-wise?"
+  },
+  {
+    "id": "d-en-104",
+    "lang": "en",
+    "request": false,
+    "form": "refund request",
+    "from": "Faye Lund <faye@example.com>",
+    "subject": "jerseys",
+    "body": "Two jerseys came with the wrong numbers. I'd like a reprint or my money back."
+  },
+  {
+    "id": "d-en-105",
+    "lang": "en",
+    "request": true,
+    "form": "howmuch typo fragment",
+    "from": "tiny.t <tiny.t@example.com>",
+    "subject": "stickers",
+    "body": "howmuch for stickers, 2x2, 300 pcs"
+  },
+  {
+    "id": "d-en-106",
+    "lang": "en",
+    "request": false,
+    "form": "staff sick note",
+    "from": "Dex <dex@example.com>",
+    "subject": "sick today",
+    "body": "Woke up with a fever. Can someone cover the press this morning?"
+  },
+  {
+    "id": "d-en-107",
+    "lang": "en",
+    "request": false,
+    "form": "reply with old quoted ask",
+    "from": "Neil Garvey <ngarvey@example.com>",
+    "subject": "Re: plaques",
+    "body": "Sounds good, I'll drop by Tuesday with the list of names.\n\nOn Mon, Dec 14, the shop wrote:\n> Thanks Neil. You asked: how much for five walnut plaques?\n> It comes to $310 including engraving."
+  },
+  {
+    "id": "d-en-108",
+    "lang": "en",
+    "request": false,
+    "form": "accepts quote",
+    "from": "Marcus Bell <mbell@example.com>",
+    "subject": "Re: Quote #1042",
+    "body": "The quote looks good. Go ahead with the 40 hoodies."
+  },
+  {
+    "id": "d-en-109",
+    "lang": "en",
+    "request": false,
+    "form": "utility bill",
+    "from": "City Power <bills@example.com>",
+    "subject": "Your December bill",
+    "body": "Your total due is $164.02. Autopay will run on January 3."
+  },
+  {
+    "id": "d-en-110",
+    "lang": "en",
+    "request": true,
+    "form": "asks screen print rate",
+    "from": "Leo Grant <leo@example.com>",
+    "subject": "screen printing",
+    "body": "whats your rate for screen printing"
+  },
+  {
+    "id": "d-en-111",
+    "lang": "en",
+    "request": false,
+    "form": "hours question",
+    "from": "Tina Brooks <tina@example.com>",
+    "subject": "pickup",
+    "body": "What time do you close Saturday? I want to see some fabric samples."
+  },
+  {
+    "id": "d-en-112",
+    "lang": "en",
+    "request": false,
+    "form": "please quote order number",
+    "from": "Support <support@example.com>",
+    "subject": "Your ticket",
+    "body": "We have logged your issue. Please quote your order number in any reply."
+  },
+  {
+    "id": "d-en-113",
+    "lang": "en",
+    "request": true,
+    "form": "pricing on koozies fragment",
+    "from": "Dre Mills <dre@example.com>",
+    "subject": "koozies",
+    "body": "Pricing on koozies, qty 150, please"
+  },
+  {
+    "id": "d-en-114",
+    "lang": "en",
+    "request": false,
+    "form": "pickup notice",
+    "from": "Pat Sweeney <psweeney@example.com>",
+    "subject": "pickup",
+    "body": "I'll grab the vests around noon."
+  },
+  {
+    "id": "d-en-115",
+    "lang": "en",
+    "request": true,
+    "form": "subject price jackets",
+    "from": "Tina Brooks <tina@example.com>",
+    "subject": "Price on softshell jackets?",
+    "body": "Sizes: 4 S, 8 M, 9 L, 3 XL. Left chest embroidery."
+  },
+  {
+    "id": "d-en-116",
+    "lang": "en",
+    "request": false,
+    "form": "thank you note",
+    "from": "Vera Lind <vera@example.com>",
+    "subject": "Thank you!",
+    "body": "The reception was lovely. Everyone asked who did the food."
+  },
+  {
+    "id": "d-en-117",
+    "lang": "en",
+    "request": true,
+    "form": "yard cleanup then charge",
+    "from": "Abe Fischer <abe@example.com>",
+    "subject": "cleanup",
+    "body": "There's a fallen fence panel and a pile of old lumber behind our shop. How much would you charge to replace the panel and haul the rest?"
+  },
+  {
+    "id": "d-en-118",
+    "lang": "en",
+    "request": true,
+    "form": "polite per unit ask",
+    "from": "Sana Qureshi <sana.q@example.com>",
+    "subject": "Tote bags",
+    "body": "Could I trouble you for the unit price on canvas totes at 100 and at 250 pieces, printed one side?"
+  },
+  {
+    "id": "d-en-119",
+    "lang": "en",
+    "request": false,
+    "form": "coworker reports price given",
+    "from": "Jo <jo@example.com>",
+    "subject": "FYI",
+    "body": "I told the walk-in $18 per polo at 24 pieces. Put it in the log if she calls back."
+  },
+  {
+    "id": "d-en-120",
+    "lang": "en",
+    "request": false,
+    "form": "asks to resend invoice",
+    "from": "Ken Abbott <ken.abbott@example.com>",
+    "subject": "invoice copy",
+    "body": "Could you resend the invoice with the total broken out by location? Accounting needs it."
+  },
+  {
+    "id": "d-en-121",
+    "lang": "en",
+    "request": true,
+    "form": "estimate before board meets",
+    "from": "Dolores Kent <dkent@example.com>",
+    "subject": "HOA entrance sign",
+    "body": "The board meets the 9th. Please get us an estimate for refinishing our entrance sign before then."
+  },
+  {
+    "id": "d-en-122",
+    "lang": "en",
+    "request": false,
+    "form": "coupon promo",
+    "from": "OfficeMart <deals@example.com>",
+    "subject": "25% off toner",
+    "body": "This weekend only. Prices you won't see again."
+  },
+  {
+    "id": "d-en-123",
+    "lang": "en",
+    "request": true,
+    "form": "what will it set back",
+    "from": "Neil Garvey <ngarvey@example.com>",
+    "subject": "plaques",
+    "body": "Five walnut plaques with engraved brass plates for our retirees. What's that gonna set me back?"
+  },
+  {
+    "id": "d-en-124",
+    "lang": "en",
+    "request": true,
+    "form": "can you quote",
+    "from": "Drew Pollard <drew@example.com>",
+    "subject": "quote?",
+    "body": "Can you quote us on 24 fleece blankets with a stitched logo?"
+  },
+  {
+    "id": "d-en-125",
+    "lang": "en",
+    "request": true,
+    "form": "throw a number",
+    "from": "Zed Morales <zed@example.com>",
+    "subject": "mural",
+    "body": "Want a painted logo on the brick wall out back, roughly 10 by 10. Throw a number at me."
+  },
+  {
+    "id": "d-en-126",
+    "lang": "en",
+    "request": true,
+    "form": "cost fragment with specs",
+    "from": "Ben Otto <botto@example.com>",
+    "subject": "vinyl banner",
+    "body": "3x8 vinyl banner, grommets. Cost?"
+  },
+  {
+    "id": "d-en-127",
+    "lang": "en",
+    "request": true,
+    "form": "direct how much cards",
+    "from": "Ari Feld <ari@example.com>",
+    "subject": "business cards",
+    "body": "How much for 1,000 business cards, double sided, matte?"
+  },
+  {
+    "id": "d-en-128",
+    "lang": "en",
+    "request": false,
+    "form": "friend vacation price",
+    "from": "Kira <kira@example.com>",
+    "subject": "lisbon",
+    "body": "Flights to Lisbon are so cheap right now. How much did you pay for yours last year?"
+  },
+  {
+    "id": "d-en-129",
+    "lang": "en",
+    "request": true,
+    "form": "direct embroidery fee",
+    "from": "Kim Tran <ktran@example.com>",
+    "subject": "embroidery",
+    "body": "What is your price to embroider a logo on jackets we supply ourselves?"
+  },
+  {
+    "id": "d-en-130",
+    "lang": "en",
+    "request": true,
+    "form": "formal please quote list",
+    "from": "Procurement <procurement@example.com>",
+    "subject": "Signage order",
+    "body": "Please quote the following:\n- 4 aluminum parking signs, 12x18\n- 2 ADA restroom signs\n- 1 lobby directory, 24x36"
+  },
+  {
+    "id": "d-en-131",
+    "lang": "en",
+    "request": false,
+    "form": "states budget only",
+    "from": "Owen Castle <owen@example.com>",
+    "subject": "FYI budget",
+    "body": "Just so you know, our committee has set aside $900 for shirts this year. More once we meet."
+  },
+  {
+    "id": "d-en-132",
+    "lang": "en",
+    "request": false,
+    "form": "sample return",
+    "from": "Kim Tran <ktran@example.com>",
+    "subject": "samples",
+    "body": "Dropping the sample jacket back off tomorrow."
+  },
+  {
+    "id": "d-en-133",
+    "lang": "en",
+    "request": false,
+    "form": "approves estimate deposit",
+    "from": "Carmen Yu <carmen.yu@example.com>",
+    "subject": "Re: backsplash estimate",
+    "body": "Estimate approved. I mailed the 50% deposit check this morning."
+  },
+  {
+    "id": "d-en-134",
+    "lang": "en",
+    "request": false,
+    "form": "invoice question",
+    "from": "Lila Fern <lila.fern@example.com>",
+    "subject": "Invoice 3302",
+    "body": "Invoice 3302 shows a $45 setup charge. I thought setup was waived. Can you check?"
+  },
+  {
+    "id": "d-en-135",
+    "lang": "en",
+    "request": false,
+    "form": "subscription receipt",
+    "from": "DesignSuite <no-reply@example.com>",
+    "subject": "Payment confirmation",
+    "body": "Your monthly plan renewed. Amount charged: $22.99. Next billing date: January 25."
+  },
+  {
+    "id": "d-en-136",
+    "lang": "en",
+    "request": false,
+    "form": "landlord rent increase",
+    "from": "Walt Greer <wgreer@example.com>",
+    "subject": "Lease renewal",
+    "body": "Starting April, rent will be $1,850 per month. Let me know if you want to renew."
+  },
+  {
+    "id": "d-en-137",
+    "lang": "en",
+    "request": false,
+    "form": "thanks for quote",
+    "from": "Dana Whitlow <dana@example.com>",
+    "subject": "Re: Banner quote",
+    "body": "Got the quote, thanks! I'll look it over with my partner this week."
+  },
+  {
+    "id": "d-en-138",
+    "lang": "en",
+    "request": true,
+    "form": "two word total",
+    "from": "Carl Ives <cives@example.com>",
+    "subject": "Re: 50 mugs with logo",
+    "body": "Total cost?"
+  },
+  {
+    "id": "d-en-139",
+    "lang": "en",
+    "request": false,
+    "form": "journalist wants statement",
+    "from": "Morgan Ellis <mellis@example.com>",
+    "subject": "Quote for story",
+    "body": "I'm writing about rising costs for local businesses. Could I get a quote from the owner by Thursday?"
+  },
+  {
+    "id": "d-en-140",
+    "lang": "en",
+    "request": false,
+    "form": "tax exempt form",
+    "from": "Dolores Kent <dkent@example.com>",
+    "subject": "tax exempt",
+    "body": "Attaching our exemption certificate so sales tax comes off the total."
+  },
+  {
+    "id": "d-en-141",
+    "lang": "en",
+    "request": true,
+    "form": "quote needed by friday",
+    "from": "Lena Frost <lena@example.com>",
+    "subject": "table covers",
+    "body": "I need pricing on two 6 ft fitted table covers by Friday so I can get it approved."
+  },
+  {
+    "id": "d-en-142",
+    "lang": "en",
+    "request": false,
+    "form": "proof change request",
+    "from": "Uma Rao <uma@example.com>",
+    "subject": "Re: backdrop proof",
+    "body": "Please move the logo up two inches and make the web address bigger. Price stays the same as agreed, right?"
+  },
+  {
+    "id": "d-en-143",
+    "lang": "en",
+    "request": true,
+    "form": "casual shoot price",
+    "from": "Trey Banks <treyb@example.com>",
+    "subject": "shirts",
+    "body": "hey shoot me a price on 90 shirts, black, one color front"
+  },
+  {
+    "id": "d-en-144",
+    "lang": "en",
+    "request": false,
+    "form": "quoted lines artwork attach",
+    "from": "Holly Beck <holly@example.com>",
+    "subject": "Re: party photos",
+    "body": "Here's the venue address: 40 Orchard Lane, back room.\n\nOn Tue, Holly Beck wrote:\n> How much for three hours?"
+  },
+  {
+    "id": "d-en-145",
+    "lang": "en",
+    "request": false,
+    "form": "holiday greeting",
+    "from": "Ari Feld <ari@example.com>",
+    "subject": "Happy holidays",
+    "body": "Wishing you and the crew a great break!"
+  },
+  {
+    "id": "d-en-146",
+    "lang": "en",
+    "request": true,
+    "form": "quote request florist",
+    "from": "Hana Weiss <hana@example.com>",
+    "subject": "Gala arrangements",
+    "body": "We would like to request a quotation for twelve table arrangements for our annual gala."
+  },
+  {
+    "id": "d-en-147",
+    "lang": "en",
+    "request": true,
+    "form": "how deep in pocket",
+    "from": "Uma Rao <uma@example.com>",
+    "subject": "booth backdrop",
+    "body": "Thinking an 8x10 fabric backdrop with stand. How deep am I reaching into my pocket here?"
+  },
+  {
+    "id": "d-en-148",
+    "lang": "en",
+    "request": false,
+    "form": "forwards other quote",
+    "from": "Frank Dolan <fdolan@example.com>",
+    "subject": "Fwd: your paint supplier",
+    "body": "Thought you'd want to see this.\n\n---------- Forwarded message ----------\nFrom: PaintCo\nQuote: 5 gal primer, $112."
+  },
+  {
+    "id": "d-en-149",
+    "lang": "en",
+    "request": false,
+    "form": "delivery time estimate",
+    "from": "Andre Pike <apike@example.com>",
+    "subject": "hats delivery",
+    "body": "Can you give me an estimate for the delivery date on the hats?"
+  },
+  {
+    "id": "d-en-150",
+    "lang": "en",
+    "request": false,
+    "form": "quote reference in subject",
+    "from": "Freight Desk <freight@example.com>",
+    "subject": "Shipment update",
+    "body": "Your pallet is delayed one day. Please quote reference FD-2291 when calling."
+  },
+  {
+    "id": "d-en-151",
+    "lang": "en",
+    "request": false,
+    "form": "sales pitch cut costs",
+    "from": "Brett Sands <brett@example.com>",
+    "subject": "Cut your shipping costs",
+    "body": "We can cut your shipping costs by up to 30%. Do you have 15 minutes this week?"
+  },
+  {
+    "id": "d-en-152",
+    "lang": "en",
+    "request": false,
+    "form": "capability question only",
+    "from": "Hector Ruiz <hruiz@example.com>",
+    "subject": "question",
+    "body": "Do you do glow in the dark ink on shirts?"
+  },
+  {
+    "id": "d-en-153",
+    "lang": "en",
+    "request": false,
+    "form": "capability material question",
+    "from": "Amy Zhou <amy.zhou@example.com>",
+    "subject": "lanyards",
+    "body": "Can you print on both sides of a lanyard?"
+  },
+  {
+    "id": "d-en-154",
+    "lang": "en",
+    "request": true,
+    "form": "RFQ with spec",
+    "from": "Buyer Desk <buyer@example.com>",
+    "subject": "RFQ 4471: embroidered caps",
+    "body": "RFQ\nItem: structured caps, embroidered front\nQty: 300\nRequired: itemized pricing including digitizing."
+  },
+  {
+    "id": "d-en-155",
+    "lang": "en",
+    "request": false,
+    "form": "free quote ad",
+    "from": "SafeNest Insurance <offers@example.com>",
+    "subject": "Get a free quote",
+    "body": "Is your shop covered? Get a free quote in under two minutes."
+  },
+  {
+    "id": "d-en-156",
+    "lang": "en",
+    "request": false,
+    "form": "newsletter wants testimonial",
+    "from": "Chamber News <news@example.com>",
+    "subject": "A quote from you",
+    "body": "We're featuring members this month. Send us a sentence or two we can quote."
+  },
+  {
+    "id": "d-en-157",
+    "lang": "en",
+    "request": true,
+    "form": "send best number",
+    "from": "Andre Pike <apike@example.com>",
+    "subject": "hats",
+    "body": "100 trucker hats, leather patch on front, two panel colors. Send me your best number."
+  },
+  {
+    "id": "d-en-158",
+    "lang": "en",
+    "request": true,
+    "form": "need price list",
+    "from": "Omar Siddiq <omar@example.com>",
+    "subject": "price list",
+    "body": "Please send me your current price list for drinkware. We order for three gyms."
+  },
+  {
+    "id": "d-en-159",
+    "lang": "en",
+    "request": false,
+    "form": "machine service reminder",
+    "from": "PressCare <service@example.com>",
+    "subject": "Maintenance due",
+    "body": "Your vinyl cutter is due for annual service. Reply to pick a date."
+  },
+  {
+    "id": "d-en-160",
+    "lang": "en",
+    "request": true,
+    "form": "polite cost ask with deadline",
+    "from": "Dana Whitlow <dana.whitlow@example.com>",
+    "subject": "Trade show banners",
+    "body": "Hi there,\n\nWe need two retractable banners for our booth. Can you let me know the cost by tomorrow afternoon?\n\nThanks,\nDana"
+  },
+  {
+    "id": "dl-en-001",
+    "lang": "en",
+    "request": false,
+    "form": "payment processor promises better rates",
+    "from": "Kayla Dunmore <kayla.d@example.com>",
+    "subject": "You may be overpaying on card fees",
+    "body": "Hi there,\n\nI work with a lot of print and craft businesses, and almost every one I meet is paying more than they need to on card processing. If you send me a recent statement, I'll put together a side-by-side showing what you'd save with us. There's no setup fee, no long contract, and we can usually have a new terminal at your counter within a week. Better rates are real, and I'd love to prove it.\n\nTalk soon,\nKayla Dunmore\nAccount Executive"
+  },
+  {
+    "id": "dl-en-002",
+    "lang": "en",
+    "request": false,
+    "form": "sales pitch offering free quote",
+    "from": "Brady Coleman <brady.c@example.com>",
+    "subject": "Is your roof ready for winter?",
+    "body": "Hello neighbor,\n\nMy crew was working a few doors down from your shop last week and I couldn't help noticing that flat commercial roofs on this block tend to pond water. A small leak over your equipment could cost you weeks of production. We're offering a free, no-obligation inspection and quote to local businesses through the end of January, and financing is available for qualified owners. Would a fifteen-minute visit be worth it for some peace of mind?\n\nBrady Coleman\nSummit Roofing\n555-0199"
+  },
+  {
+    "id": "dl-en-003",
+    "lang": "en",
+    "request": false,
+    "form": "asks for tax form and documents",
+    "from": "Accounts, Susan Park <susan.p@example.com>",
+    "subject": "W-9 needed before payment",
+    "body": "Good afternoon,\n\nBefore we can release payment on the purchase order for the staff jackets, our finance system needs a current W-9 and a certificate of liability insurance on file for your business. The amount on the order already matches your quote, so nothing there needs to change. If you can send both documents by the 8th, you'll be included in the mid-month check run. Otherwise it rolls to the end of January.\n\nRegards,\nSusan Park\n555-0182"
+  },
+  {
+    "id": "dl-en-004",
+    "lang": "en",
+    "request": false,
+    "form": "person writes payment reminder",
+    "from": "Howard Finch <howard.f@example.com>",
+    "subject": "Invoice 7734 past due",
+    "body": "Good morning,\n\nI hope the holidays treated you well. I'm going through our open accounts before year end and noticed invoice 7734 from November 3, for $412.60 covering the vinyl rolls and transfer tape, is still showing unpaid. It's possible it crossed in the mail or landed in the wrong inbox. Could you check on your side and let me know when we can expect it? A copy is attached for convenience.\n\nThank you,\nHoward Finch\nAccounts Receivable\n555-0103"
+  },
+  {
+    "id": "dl-en-005",
+    "lang": "en",
+    "request": false,
+    "form": "declines quote politely",
+    "from": "Lena Moravec <lena.m@example.com>",
+    "subject": "About the catering proposal",
+    "body": "Hi,\n\nThank you for the thorough proposal for our staff appreciation dinner. After discussing it with our director, we've decided not to move forward this time. The per-person price was fair for what you described, but our funding for the year was trimmed and we're now planning a potluck in the break room instead. I especially liked the menu and I've saved your information for next spring, when things may look different.\n\nWith appreciation,\nLena Moravec\nHR Coordinator"
+  },
+  {
+    "id": "dl-en-006",
+    "lang": "en",
+    "request": false,
+    "form": "friend asks about shared trip cost",
+    "from": "Kevin Ruiz <kevin.r@example.com>",
+    "subject": "Cabin weekend money",
+    "body": "Yo,\n\nSo the cabin is booked for the 8th through the 10th and I put it on my card. With six of us it works out to about $85 a head, plus whatever we spend on food, which knowing Marty will be a lot. No rush, just send it before we go so I'm not chasing everyone around the fire with my phone out. Also bring the good cooler, mine finally cracked.\n\nKev"
+  },
+  {
+    "id": "dl-en-007",
+    "lang": "en",
+    "request": false,
+    "form": "sponsorship request, no job pricing",
+    "from": "Derek Lowe <derek.l@example.com>",
+    "subject": "Sponsoring the winter food drive",
+    "body": "Hi,\n\nI'm organizing the winter food drive for the middle school and reaching out to businesses along Main Street. We aren't ordering anything. We're asking whether you'd be willing to host a collection bin by your counter for three weeks, or contribute a small prize for the classroom that brings in the most cans. Sponsors are listed in the newsletter that goes to about six hundred families.\n\nThank you for considering it,\nDerek Lowe\nPTA Volunteer"
+  },
+  {
+    "id": "dl-en-008",
+    "lang": "en",
+    "request": true,
+    "form": "forwarded need with price ask",
+    "from": "Marjorie Klein <mklein@example.com>",
+    "subject": "Plaques for the memorial garden",
+    "body": "Hello,\n\nI serve on the grounds committee at our church. A family has donated funds toward a memorial garden, and we'd like to mark six benches with small bronze or bronze-look plaques, each carrying a name and a line of verse. The family is gentle but would like to know where the money is going, and I promised to report at the January meeting. I'd be grateful if you could tell me the price per plaque in both materials. They'll be outdoors year round.\n\nBlessings,\nMarjorie Klein"
+  },
+  {
+    "id": "dl-en-009",
+    "lang": "en",
+    "request": true,
+    "form": "rush job asks cost",
+    "from": "Devon Price <devon.p@example.com>",
+    "subject": "Need yard signs fast",
+    "body": "Hi,\n\nOur school board candidate forum got moved up and suddenly we are very behind. I need 60 corrugated yard signs, double sided, two colors, with wire stakes. The artwork is finished and I can send it within the hour. They'd have to be in my hands by Wednesday the 13th, which I know is tight. Is that doable, and what would it cost with whatever rush charge applies? If 60 is too many for that timeline, tell me what you can manage.\n\nThank you,\nDevon Price\n555-0185"
+  },
+  {
+    "id": "dl-en-010",
+    "lang": "en",
+    "request": true,
+    "form": "add-on price within existing order",
+    "from": "Sam Whitaker <sam.w@example.com>",
+    "subject": "Order 2291 - one more thing",
+    "body": "Hi,\n\nThe proof you sent for the conference lanyards looks right, so please go ahead with that part as agreed. While you're setting up, our speaker committee asked whether we could also get embroidered quarter-zips for the eight presenters, black with a small chest logo. I haven't got a budget line for it yet. What would those cost each, and would adding them push back the lanyard delivery? Sizes would follow next week.\n\nThanks,\nSam Whitaker\n555-0107"
+  },
+  {
+    "id": "dl-en-011",
+    "lang": "en",
+    "request": true,
+    "form": "purchasing officer requests formal pricing",
+    "from": "Denise Fairbanks <dfairbanks@example.com>",
+    "subject": "Wayfinding signs, clinic renovation",
+    "body": "Dear Sir or Madam,\n\nOur outpatient clinic is completing a renovation of its second floor, and we require new wayfinding signage. The scope includes fourteen room identification plaques with raised lettering and braille, three directional signs, and one directory board near the elevator. Per our purchasing policy, I must collect written pricing from three vendors before an order can be placed. Please include lead time and installation as separate line items. Submissions close January 22.\n\nSincerely,\nDenise Fairbanks\nPurchasing Officer\n555-0170"
+  },
+  {
+    "id": "dl-en-012",
+    "lang": "en",
+    "request": true,
+    "form": "painting job price request",
+    "from": "Greta Holloway <greta.h@example.com>",
+    "subject": "Painting before we list the house",
+    "body": "Good morning,\n\nWe're hoping to list our house in late spring and the realtor says the interior needs freshening up. It's three bedrooms, a long hallway, and a living room with a vaulted ceiling that neither of us is willing to climb up to. There's also some water staining in the upstairs bath that's been fixed at the source but never covered. How much would it be to have you handle all of it, paint included, in a neutral off-white?\n\nBest,\nGreta Holloway"
+  },
+  {
+    "id": "dl-en-013",
+    "lang": "en",
+    "request": false,
+    "form": "job applicant mentions experience",
+    "from": "Rosa Delgado <rosa.d@example.com>",
+    "subject": "Application for press operator",
+    "body": "Dear hiring manager,\n\nI saw the sign in your window and would like to apply for the press operator position. I spent four years at a shop in Fresno running a six-color manual press and a single-head embroidery machine, and I also handled customer pickups and wrote up estimates when the owner was out. I moved here in November and can start right away. My resume is attached, and I'm glad to do a trial shift.\n\nSincerely,\nRosa Delgado\n555-0147"
+  },
+  {
+    "id": "dl-en-014",
+    "lang": "en",
+    "request": false,
+    "form": "marketing agency free estimate pitch",
+    "from": "Sierra Blake <sierra.b@example.com>",
+    "subject": "Your website could be working harder",
+    "body": "Hi,\n\nI came across your shop while searching for custom signs nearby and you didn't show up until the third page. That's a lot of customers finding someone else first. Our small agency helps local makers improve their search ranking and refresh tired websites. I'd be glad to prepare a free audit along with an estimate for fixing what we find, with no commitment at all. Shall I send it over?\n\nBest,\nSierra Blake\nBrightpath Local\n555-0158"
+  },
+  {
+    "id": "dl-en-015",
+    "lang": "en",
+    "request": true,
+    "form": "budget check asking for numbers",
+    "from": "Ben Lindqvist <ben.l@example.com>",
+    "subject": "Trade show booth materials",
+    "body": "Hi,\n\nWe're exhibiting at the regional garden expo for the first time and I'm a bit out of my depth. The booth is ten by ten. I think we need a back wall graphic, a table cover with our logo, and some sort of handout, probably a few hundred postcards. Our treasurer wants a number before she'll approve anything, so whatever figures you can send for those three things would be a huge help. The show opens March 27.\n\nMany thanks,\nBen Lindqvist\nGreen Row Nursery"
+  },
+  {
+    "id": "dl-en-016",
+    "lang": "en",
+    "request": false,
+    "form": "thank you after completed job",
+    "from": "Frances Ito <frances.i@example.com>",
+    "subject": "The signs were perfect",
+    "body": "Hello,\n\nI just wanted to write and say how much the garden tour signs meant to everyone. People kept asking who made them, and I handed out your name at least a dozen times. The invoice has gone to our treasurer and you should see a check shortly; he is slow but reliable. We'll want to reuse the frames next year with new dates, so I've stored them carefully in my garage. Happy holidays to all of you.\n\nFrances Ito"
+  },
+  {
+    "id": "dl-en-017",
+    "lang": "en",
+    "request": true,
+    "form": "direct mid-mail price question",
+    "from": "Dana Whitcomb <dana.w@example.com>",
+    "subject": "Shirts for our fun run",
+    "body": "Hi there,\n\nOur neighborhood association is putting on its third annual fun run in April, and this is the first year we want real shirts instead of everyone wearing whatever they have. We're expecting about 120 runners plus 15 volunteers, who should be in a different color so people can find them. What would that come to for a one-color front print on a basic cotton tee? We have a logo file from a resident who does design.\n\nThanks so much,\nDana Whitcomb\nEvents Chair\n555-0118"
+  },
+  {
+    "id": "dl-en-018",
+    "lang": "en",
+    "request": false,
+    "form": "reply without ask, quoted ask below",
+    "from": "Tess Morgan <tess.m@example.com>",
+    "subject": "Re: Table runners",
+    "body": "Hi,\n\nSorry for the slow reply, we've had the flu going through the house. I'm writing to say the craft fair has been postponed to June, so there's no hurry on anything. I'll be in touch once the organizers confirm the new date and booth layout. Hope your winter is going better than ours.\n\nTess\n\nOn Wed, Nov 18, Tess Morgan wrote:\n> Hello, could you tell me how much two printed table runners\n> would cost, with our soap company logo?\n> We'd need them for the December craft fair."
+  },
+  {
+    "id": "dl-en-019",
+    "lang": "en",
+    "request": true,
+    "form": "ask in subject, job in body",
+    "from": "Priya Raman <priya.r@example.com>",
+    "subject": "How much for 300 printed tote bags?",
+    "body": "Hello,\n\nI coordinate the volunteer program at our public library, and we're planning a summer reading kickoff. The idea is to hand every family a canvas tote they can fill with books. We'd want our reading owl on one side in two colors, navy and orange, and the sponsor names in small type underneath. Natural canvas is preferred, though we're open to suggestions if something holds up better with heavy hardcovers inside.\n\nAll the best,\nPriya Raman\nVolunteer Coordinator"
+  },
+  {
+    "id": "dl-en-020",
+    "lang": "en",
+    "request": false,
+    "form": "customer changes sizes on order",
+    "from": "Monique Abara <monique.a@example.com>",
+    "subject": "Size changes, reunion shirts",
+    "body": "Hi,\n\nI'm so sorry to do this, but the cousins keep revising their answers. Please change two of the mediums to extra large and add nothing else, since the total count stays at fifty-four. If the shirts are already printed, just leave it and they can trade among themselves. You mentioned the price was locked as long as the quantity didn't change, so I trust that still holds. Reunion is still the second weekend of July.\n\nGratefully,\nMonique Abara"
+  },
+  {
+    "id": "dl-en-021",
+    "lang": "en",
+    "request": false,
+    "form": "accepts quote with reasons",
+    "from": "Gordon Ashby <gordon.a@example.com>",
+    "subject": "Re: Estimate for fence replacement",
+    "body": "Hello,\n\nWe've talked it over and we'd like to go ahead with the estimate you sent on Tuesday. Honestly it wasn't the lowest one we received, but you were the only person who noticed the post footings were heaving, and my neighbor speaks well of you. The $3,850 figure works for us. Please put us on the calendar whenever the ground thaws enough. The dog will be kept inside on work days.\n\nLooking forward to it,\nGordon Ashby"
+  },
+  {
+    "id": "dl-en-022",
+    "lang": "en",
+    "request": true,
+    "form": "asks what budget is needed",
+    "from": "Ingrid Solheim <ingrid.s@example.com>",
+    "subject": "Headshots for our whole office",
+    "body": "Hi,\n\nOur website still shows staff photos from at least three office moves ago, and two of the people pictured no longer work here. We're twenty-two people now. I'd like to have someone come in for a day, set up in the small meeting room, and get consistent headshots plus one group picture outside if the weather cooperates. I need to put a line in next quarter's budget. Roughly how much should I set aside if we book you?\n\nThanks,\nIngrid Solheim\nOperations"
+  },
+  {
+    "id": "dl-en-023",
+    "lang": "en",
+    "request": false,
+    "form": "quality complaint about delivered order",
+    "from": "Curtis Webb <curtis.w@example.com>",
+    "subject": "Peeling lettering on helmets",
+    "body": "Hello,\n\nAbout the helmet decals we got in October: roughly a third of them are lifting at the corners after five games. We applied them on clean, dry shells following your sheet. For what we paid, which was the full amount on your estimate with no haggling, I expected them to last the season. Can someone look at a couple of the helmets? I can drop them off Saturday morning, and we'll need a replacement set before playoffs.\n\nCurtis Webb"
+  },
+  {
+    "id": "dl-en-024",
+    "lang": "en",
+    "request": false,
+    "form": "supplier answers your quote request",
+    "from": "Yvette Laurent <yvette@example.com>",
+    "subject": "Quote for aluminum composite sheets",
+    "body": "Hi,\n\nFurther to your call on Monday, here are our numbers for the composite panel you asked about. The four by eight white 3mm sheets are $71 each at ten or more, and $78 below that. Brushed finish adds $12. Freight to your shop is a flat $95 on a pallet. These figures hold for thirty days. We have forty in the warehouse right now, so lead time would be about three business days.\n\nRegards,\nYvette Laurent\nInside Sales"
+  },
+  {
+    "id": "dl-en-025",
+    "lang": "en",
+    "request": false,
+    "form": "long overcharge complaint",
+    "from": "Walter Simms <walter.s@example.com>",
+    "subject": "I was charged twice",
+    "body": "To whom it may concern,\n\nI am very unhappy. I picked up my fifty business shirts on Friday and paid at the counter, and this morning my bank shows two charges of $389 from your shop. On top of that, the total was supposed to be $340, which is what I was told on the phone. I have been a customer for six years and have never had to chase you like this. I expect the duplicate reversed and the difference refunded this week.\n\nWalter Simms\n555-0136"
+  },
+  {
+    "id": "dl-en-026",
+    "lang": "en",
+    "request": true,
+    "form": "quote word near end",
+    "from": "Peter Hallam <peter.h@example.com>",
+    "subject": "Menus and table tents",
+    "body": "Good evening,\n\nWe're reopening our dining room after the kitchen fire, and nearly everything paper went with it or smells like it did. We need forty dinner menus on heavy stock that can be wiped down, twenty drink lists, and table tents announcing that we're back. Our old designer moved away, but I kept a PDF of last year's layout that only needs the prices updated. A quote for the lot would be appreciated, along with how soon you could turn it around.\n\nPeter Hallam\nThe Copper Kettle"
+  },
+  {
+    "id": "dl-en-027",
+    "lang": "en",
+    "request": false,
+    "form": "supplier sends own price list",
+    "from": "Allied Blanks Sales <sales@example.com>",
+    "subject": "2027 wholesale price list",
+    "body": "Dear valued customer,\n\nAs we head into the new year, we want to thank you for your continued business. Attached is our updated wholesale price list for blank tees, fleece and headwear, effective February 1. Most cotton styles are unchanged, while fleece items rise about four percent due to mill costs. Orders placed before January 31 will be honored at current rates. Your account representative remains available for any questions about stock levels or substitutions.\n\nSincerely,\nTrent Mallory\nAllied Blanks\n555-0140"
+  },
+  {
+    "id": "dl-en-028",
+    "lang": "en",
+    "request": false,
+    "form": "existing order mentions quoted price",
+    "from": "Carla Nunez <carla.n@example.com>",
+    "subject": "Order for the 22nd",
+    "body": "Hi,\n\nJust checking in on our polo shirts. I approved the proof on the 4th and paid the deposit against the $640 you quoted, so I think we're all set on your end. I wanted to mention that the delivery address should be our warehouse on Kiln Road, not the front office, because nobody will be at reception that week. Loading dock is around the left side; ring the bell and someone will come out. Let me know if you need anything further from us.\n\nThanks,\nCarla Nunez\n555-0112"
+  },
+  {
+    "id": "dl-en-029",
+    "lang": "en",
+    "request": true,
+    "form": "reply-by deadline for bid",
+    "from": "Raymond Okafor <rokafor@example.com>",
+    "subject": "Vehicle lettering for our fleet",
+    "body": "Good afternoon,\n\nOur plumbing company just added a fourth van and it's past time they all matched. We want the company name, phone number and license number on both sides and the rear doors, with a simple water drop mark. Three of the vans are white and one is silver, all full-size cargo models. I'm presenting options to my brother, who co-owns the business, so I'd need your numbers by Friday the 15th. Removal of the old decals on two of them should be included.\n\nRegards,\nRaymond Okafor\n555-0191"
+  },
+  {
+    "id": "dl-en-030",
+    "lang": "en",
+    "request": true,
+    "form": "asks your rate for photography",
+    "from": "Camille Dufresne <camille.d@example.com>",
+    "subject": "Dance recital photos",
+    "body": "Hello,\n\nI run a small ballet studio and our spring recital is Saturday, May 9, at the community theater. In past years parents took their own photos from the seats and the results were, let's say, mostly the backs of heads. I'd like a professional this time for both the dress rehearsal and the show, with a gallery families can order from afterward. Are you free that day, and what is your rate for something like this? The theater does not allow flash.\n\nSincerely,\nCamille Dufresne"
+  },
+  {
+    "id": "dl-en-031",
+    "lang": "en",
+    "request": true,
+    "form": "asks to be sent pricing",
+    "from": "Coach Luis Ortega <lortega@example.com>",
+    "subject": "Uniforms for spring season",
+    "body": "Hello,\n\nI coach the under-twelves softball team and somehow also drew the short straw on uniforms. We have thirteen players and three coaches. Jerseys need names and numbers on the back and the team name across the front, and we'd like caps with an embroidered letter H. Please send over pricing for the set, broken out so parents can see what the jersey costs versus the cap. Practices start the first week of March.\n\nThanks,\nLuis Ortega\n555-0156"
+  },
+  {
+    "id": "dl-en-032",
+    "lang": "en",
+    "request": false,
+    "form": "staff asks what to charge customer",
+    "from": "Jess Pollard <jess@example.com>",
+    "subject": "What do we charge Mrs. Abernathy?",
+    "body": "Hey,\n\nMrs. Abernathy came by while you were at lunch with the quilt guild shirts again. She wants the same design as last year but on long sleeves, and she is expecting last year's price. Our blank cost went up since then, so I didn't promise anything. Should we hold the old rate as a loyalty thing or bump it a couple dollars per shirt? I told her we'd get back to her Monday. Your call.\n\nJess"
+  },
+  {
+    "id": "dl-en-033",
+    "lang": "en",
+    "request": true,
+    "form": "new ask above quoted thread",
+    "from": "Nina Castell <nina@example.com>",
+    "subject": "Re: Banner order",
+    "body": "Hi again,\n\nThe banner arrived yesterday and it looks great hanging in the lobby, so thank you. Now the board has seen it and wants more. Could you price out two retractable stands with the same artwork, sized for a doorway, for our open house? We'd need them by February 6. No rush on replying today.\n\nNina\n\nOn Mon, Dec 7, the shop wrote:\n> Your banner is scheduled to ship Thursday.\n> Total on the invoice is $214.00, paid in full.\n> Let us know if the grommet spacing looks right."
+  },
+  {
+    "id": "dl-en-034",
+    "lang": "en",
+    "request": false,
+    "form": "availability inquiry, no price",
+    "from": "Bianca Ferrell <bianca.f@example.com>",
+    "subject": "Are you taking June weddings?",
+    "body": "Hi,\n\nMy partner and I ate your food at a friend's anniversary party and have talked about it ever since. We're getting married on June 13 next year, at her uncle's orchard, with about ninety guests. Before we get too attached to the idea, are you available that Saturday, and are you able to work somewhere without a proper kitchen? There's power and water in the barn but that's about it.\n\nThank you,\nBianca Ferrell"
+  },
+  {
+    "id": "dl-en-035",
+    "lang": "en",
+    "request": false,
+    "form": "scheduling reply over quoted quote request",
+    "from": "Arjun Mehta <arjun.m@example.com>",
+    "subject": "Re: Office window graphics",
+    "body": "Hello,\n\nThursday at ten works well for your visit to measure the windows. Please come to the side entrance on Birch Lane and ask for me at the desk; the front doors are still locked at that hour. There is free parking behind the building, though the spaces marked for the dentist are strictly enforced. I'll have the logo files on a drive for you.\n\nRegards,\nArjun\n\nOn Fri, Dec 4, Arjun Mehta wrote:\n> What would frosted vinyl for six windows run us?"
+  },
+  {
+    "id": "dl-en-036",
+    "lang": "en",
+    "request": true,
+    "form": "freelance logo project fee question",
+    "from": "Aisha Mbeki <aisha.m@example.com>",
+    "subject": "Rebrand for a dog grooming salon",
+    "body": "Hi,\n\nI found your portfolio through a friend who has your poster for the farmers market on her fridge. My grooming salon has been using a clip art poodle since 2014 and it's time to let it go. I'd want a proper logo, a color palette, and layouts for a business card and an appointment reminder card. I'm not on a tight timeline. What does a project like that usually run with you, and how many rounds of changes come with it?\n\nThanks,\nAisha Mbeki\n555-0134"
+  },
+  {
+    "id": "dl-en-037",
+    "lang": "en",
+    "request": false,
+    "form": "bookkeeper discusses margin on jobs",
+    "from": "Norman Pike <norman.p@example.com>",
+    "subject": "Pricing review for Q1",
+    "body": "Hi,\n\nI finished going through the last quarter's job sheets. Embroidery is doing fine, but the small-run screen print jobs under two dozen pieces are barely covering setup time. I'd suggest raising the screen fee from $25 to $35 and setting a minimum of eighteen units. We don't have to decide today. Let's sit down the first week of January with the numbers in front of us and agree on a new sheet before the spring orders start.\n\nNorman"
+  },
+  {
+    "id": "dl-en-038",
+    "lang": "en",
+    "request": false,
+    "form": "software vendor pitch with pricing",
+    "from": "Owen Takahara <owen@example.com>",
+    "subject": "Stop losing jobs to slow quoting",
+    "body": "Hi,\n\nHow long does it take your team to turn around a quote? Shops using our software tell us they've cut it from two days to under ten minutes. It handles garment pricing, proofs and approvals in one place, and plans start at $49 a month with a free trial. I'd be happy to show you a short demo tailored to a business your size. Do you have time on Tuesday or Wednesday next week?\n\nOwen Takahara\nShopFlow"
+  },
+  {
+    "id": "dl-en-039",
+    "lang": "en",
+    "request": false,
+    "form": "capability inquiry without price",
+    "from": "Elliot Grange <elliot.g@example.com>",
+    "subject": "Question about your processes",
+    "body": "Hello,\n\nI'm researching vendors for a museum project that is still in the early concept stage. Can your shop print directly onto unfinished birch panels, and if so, what is the largest size you can handle? We're also wondering whether your inks hold up under gallery lighting for eighteen months without noticeable fading, and whether you've worked with conservators before. Any examples of similar work would be very helpful for our planning committee.\n\nWith thanks,\nElliot Grange\nExhibit Designer"
+  },
+  {
+    "id": "dl-en-040",
+    "lang": "en",
+    "request": true,
+    "form": "asks for second option pricing",
+    "from": "Farah Siddiqui <farah.s@example.com>",
+    "subject": "Re: Your estimate for the patio cover",
+    "body": "Hi,\n\nThank you for coming out last week and for the written estimate on the cedar patio cover. We've looked it over and the figure is more than we had set aside, although the design is exactly what we hoped for. Before we decide anything, could you also work up a number for the same footprint in pressure-treated lumber with a simpler roofline? We'd like to compare the two side by side over the holidays.\n\nAll best,\nFarah Siddiqui"
+  },
+  {
+    "id": "dl-en-041",
+    "lang": "en",
+    "request": true,
+    "form": "casual what's the damage",
+    "from": "Ricky Tanaka <ricky.t@example.com>",
+    "subject": "stickers!!",
+    "body": "Hey,\n\nIt's Ricky from the skate shop down the block, the one with the loud door chime. We're doing a little anniversary party next month and I want to throw free stickers at people. Thinking die-cut vinyl, around three inches, our cracked-egg mascot, full color. Probably 500, maybe a thousand if it's not crazy. What's the damage for each of those? Also do they survive being stuck on a water bottle that goes through the dishwasher, because people will try.\n\nCheers,\nRicky"
+  },
+  {
+    "id": "dl-en-042",
+    "lang": "en",
+    "request": false,
+    "form": "disputes unexpected rush fee",
+    "from": "Angela Voss <angela.v@example.com>",
+    "subject": "Unexpected fee on my receipt",
+    "body": "Hi,\n\nI'm looking at the receipt for the banners and there is a $60 rush fee I don't remember agreeing to. When I dropped off the file on the 2nd, I said the event was on the 20th, which is nearly three weeks out, and nobody mentioned anything about rushing. The banners themselves are lovely and I have no complaint there. I'd just like the charge explained or removed before I submit this for reimbursement.\n\nThanks,\nAngela Voss"
+  },
+  {
+    "id": "dl-en-043",
+    "lang": "en",
+    "request": false,
+    "form": "family member talks about costs",
+    "from": "Mom <linda.v@example.com>",
+    "subject": "The furnace",
+    "body": "Hi sweetheart,\n\nThe furnace man finally came and it is not good news, though not the worst either. He says the blower motor is going and it will be around nine hundred dollars to replace, or I could put that toward a whole new unit. Your father would have known what to do. Don't worry about sending anything, I have it covered. I just wanted to hear what you think when you get a minute. Call me Sunday?\n\nLove,\nMom"
+  },
+  {
+    "id": "dl-en-044",
+    "lang": "en",
+    "request": true,
+    "form": "per-unit cost at two quantities",
+    "from": "Jordan Avery <javery@example.com>",
+    "subject": "Mugs for client gifts",
+    "body": "Hi team,\n\nWe're a small accounting firm and every January we send something to clients who stuck with us through tax season the year before. This time we're leaning toward ceramic mugs with our logo and a short line on the back, something like \"We counted on you.\" I'm trying to decide between sending to just our top accounts or everyone. Can you tell me the unit cost at 75 pieces and again at 200? Individual boxing would matter since most will be mailed.\n\nBest,\nJordan Avery\nPartner"
+  },
+  {
+    "id": "dl-en-045",
+    "lang": "en",
+    "request": true,
+    "form": "wedding cake cost question",
+    "from": "Olivia Brandt <olivia.b@example.com>",
+    "subject": "September wedding dessert",
+    "body": "Hello,\n\nMy fiancé and I are getting married on September 19 at a barn venue about twenty minutes outside town. We'd love a small two-tier cake for cutting and then a spread of little pies, since his grandmother always made pies and it would mean a lot to the family. Guest count is about 130. Could you let us know what that might cost, delivered and set up? We're also curious whether you do tastings.\n\nWith thanks,\nOlivia Brandt"
+  },
+  {
+    "id": "dl-en-046",
+    "lang": "en",
+    "request": false,
+    "form": "contractor sends invoice for work",
+    "from": "Miguel Arroyo <miguel.a@example.com>",
+    "subject": "Electrical work - final bill",
+    "body": "Hi,\n\nWrapped up the new 240-volt circuit for your heat press this afternoon and tested it under load. Everything holds steady. The final bill is attached: $580 labor and $137 in materials, which lands a bit under what I estimated because the panel had more room than I expected. Payment within two weeks is fine, check or transfer. If the breaker trips at all in the first month, call me and I'll come back at no charge.\n\nMiguel Arroyo\n555-0121"
+  },
+  {
+    "id": "dl-en-047",
+    "lang": "en",
+    "request": true,
+    "form": "estimate request for deck repair",
+    "from": "Tom Ferreira <tferreira@example.com>",
+    "subject": "Back deck",
+    "body": "Hello,\n\nWe bought our house in October and the inspector flagged the back deck. Two of the joists are soft, the railing wobbles, and a few boards have split near the stairs. I don't know whether it makes more sense to repair it or tear it out and start over. Would you be able to come take a look and put together an estimate for both options? Weekday afternoons after four work best for us, and the side gate is usually unlocked.\n\nThank you,\nTom Ferreira\n555-0129"
+  },
+  {
+    "id": "dl-en-048",
+    "lang": "en",
+    "request": false,
+    "form": "negotiates a sent quote",
+    "from": "Victor Salas <victor.s@example.com>",
+    "subject": "Re: Quote #418",
+    "body": "Hi,\n\nI got your quote for the 250 hoodies, and the quality sample was excellent. My difficulty is that our student government capped the order at $4,800 and you came in at $5,250. If we dropped the sleeve print and kept only the front and back, or if we paid the full balance up front, could you meet us at the cap? I'd really like to keep this with you instead of going to an online printer.\n\nBest,\nVictor Salas\nTreasurer"
+  },
+  {
+    "id": "dl-en-049",
+    "lang": "en",
+    "request": true,
+    "form": "asks what you'd charge to cater",
+    "from": "Helen Ostrowski <helen.o@example.com>",
+    "subject": "Retirement lunch in March",
+    "body": "Hi,\n\nMy colleague passed your name along after you fed her team last fall. We have a department head retiring after thirty-one years and want to do a sit-down lunch on March 14 in our conference room. Around forty-five people, a handful vegetarian, one with a serious nut allergy. Something warm would be nice, nothing too fussy. What would you charge for that, including setup and cleanup? We can provide tables and chairs.\n\nKind regards,\nHelen Ostrowski\nOffice Manager\n555-0163"
+  },
+  {
+    "id": "dl-en-050",
+    "lang": "en",
+    "request": true,
+    "form": "ballpark ask for storefront sign",
+    "from": "Marcus Bell <marcus@example.com>",
+    "subject": "New storefront",
+    "body": "Good morning,\n\nWe're taking over the old shoe repair space on Alder Street and opening a bakery there in early summer. The existing sign board above the window is roughly ten feet by two, and it's in rough shape. I'd love something hand-lettered looking, maybe with a little wheat illustration. Could you give me a ballpark so I know whether this fits the build-out budget? Happy to have you stop by and measure whenever it suits.\n\nWarm regards,\nMarcus Bell\nOwner, Alder Loaf\n555-0177"
+  },
+  {
+    "id": "d-ko-001",
+    "lang": "ko",
+    "request": true,
+    "form": "what will it take",
+    "from": "홍예린 <yerin@example.com>",
+    "subject": "백월",
+    "body": "부스 뒤에 세울 3미터 백월이요. 이거 얼마면 돼요?"
+  },
+  {
+    "id": "d-ko-002",
+    "lang": "ko",
+    "request": false,
+    "form": "friend travel price",
+    "from": "은지 <eunji.f@example.com>",
+    "subject": "제주",
+    "body": "제주 항공권 요즘 진짜 싸더라. 너 저번에 얼마에 갔어?"
+  },
+  {
+    "id": "d-ko-003",
+    "lang": "ko",
+    "request": true,
+    "form": "subject price jackets",
+    "from": "성유리 <yuri@example.com>",
+    "subject": "바람막이 단가 문의",
+    "body": "S 4, M 8, L 9, XL 3\n왼쪽 가슴 자수"
+  },
+  {
+    "id": "d-ko-004",
+    "lang": "ko",
+    "request": true,
+    "form": "design fee question",
+    "from": "박지수 <jisoo@example.com>",
+    "subject": "로고 작업",
+    "body": "로고 디자인 작업비는 얼마인가요?"
+  },
+  {
+    "id": "d-ko-005",
+    "lang": "ko",
+    "request": false,
+    "form": "invoice question",
+    "from": "윤지아 <jia@example.com>",
+    "subject": "세금계산서",
+    "body": "청구서에 판비 3만 원이 들어가 있는데 면제 아니었나요? 확인 부탁드립니다."
+  },
+  {
+    "id": "d-ko-006",
+    "lang": "ko",
+    "request": true,
+    "form": "polite quote ask menus",
+    "from": "최가은 <gaeun@example.com>",
+    "subject": "메뉴판 인쇄",
+    "body": "코팅 메뉴판 60부 인쇄 견적 부탁드립니다."
+  },
+  {
+    "id": "d-ko-007",
+    "lang": "ko",
+    "request": true,
+    "form": "banmal estimate menu",
+    "from": "민수 <minsu@example.com>",
+    "subject": "메뉴판",
+    "body": "야 우리 가게 메뉴판 열 개 새로 할 건데 얼마 드는지 알려줘"
+  },
+  {
+    "id": "d-ko-008",
+    "lang": "ko",
+    "request": false,
+    "form": "cost saving pitch",
+    "from": "물류파트너 <biz@example.com>",
+    "subject": "택배비 절감 제안",
+    "body": "월 택배비를 최대 30% 줄여드립니다. 이번 주에 15분만 시간 내주실 수 있나요?"
+  },
+  {
+    "id": "d-ko-009",
+    "lang": "ko",
+    "request": false,
+    "form": "coworker reports price told",
+    "from": "수빈 <subin@example.com>",
+    "subject": "공유",
+    "body": "방문 손님께 카라티 24장 기준 1만8천 원이라고 안내드렸어요."
+  },
+  {
+    "id": "d-ko-010",
+    "lang": "ko",
+    "request": true,
+    "form": "rush quote today",
+    "from": "천우희 <woohee@example.com>",
+    "subject": "급해요",
+    "body": "토요일 추모식에 쓸 대형 사진판이 필요합니다. 급행 비용이 얼마인지 오늘 중으로 답 부탁드려요."
+  },
+  {
+    "id": "d-ko-011",
+    "lang": "ko",
+    "request": false,
+    "form": "friend vet cost",
+    "from": "친구 <friend@example.com>",
+    "subject": "대박",
+    "body": "강아지 스케일링 했는데 비용이 40만 원 나옴 ㅠㅠ 실화냐"
+  },
+  {
+    "id": "d-ko-012",
+    "lang": "ko",
+    "request": true,
+    "form": "how much should I bring",
+    "from": "유태민 <taemin@example.com>",
+    "subject": "버튼",
+    "body": "핀버튼 250개 맞추려면 얼마 들고 가면 되나요"
+  },
+  {
+    "id": "d-ko-013",
+    "lang": "ko",
+    "request": false,
+    "form": "purchase order",
+    "from": "행정실 <office@example.com>",
+    "subject": "발주서",
+    "body": "견적 금액 2,340,000원으로 발주서를 첨부합니다."
+  },
+  {
+    "id": "d-ko-014",
+    "lang": "ko",
+    "request": false,
+    "form": "subscription charge",
+    "from": "디자인툴 <noreply@example.com>",
+    "subject": "정기결제 완료",
+    "body": "월 이용료 22,900원이 결제되었습니다."
+  },
+  {
+    "id": "d-ko-015",
+    "lang": "ko",
+    "request": false,
+    "form": "vendor restock offer",
+    "from": "티셔츠도매 <rep@example.com>",
+    "subject": "재입고",
+    "body": "검정 무지티 장당 2,950원에 재입고됐습니다. 몇 박스 잡아둘까요?"
+  },
+  {
+    "id": "d-ko-016",
+    "lang": "ko",
+    "request": true,
+    "form": "sign then price",
+    "from": "남기현 <kihyun@example.com>",
+    "subject": "입간판",
+    "body": "카페 앞에 세울 나무 입간판을 생각하고 있어요. 이런 건 얼마 정도 해요?"
+  },
+  {
+    "id": "d-ko-017",
+    "lang": "ko",
+    "request": false,
+    "form": "colleague asks charged amount",
+    "from": "지현 <jihyun@example.com>",
+    "subject": "김사장님 건",
+    "body": "지난봄에 김사장님 현수막 얼마 받았었죠? 장부에 안 보여서요."
+  },
+  {
+    "id": "d-ko-018",
+    "lang": "ko",
+    "request": true,
+    "form": "formal quote document request",
+    "from": "구매팀 <purchase@example.com>",
+    "subject": "견적서 송부 요청",
+    "body": "아래 품목의 견적서를 송부하여 주시기 바랍니다.\n1. 알루미늄 주차안내판 4개\n2. 층별 안내판 1개\n3. 호실 명패 12개"
+  },
+  {
+    "id": "d-ko-019",
+    "lang": "ko",
+    "request": false,
+    "form": "tax estimate from accountant",
+    "from": "세무사 <tax@example.com>",
+    "subject": "부가세 예정",
+    "body": "부가세 예상 납부액은 월요일에 정리해 드리겠습니다."
+  },
+  {
+    "id": "d-ko-020",
+    "lang": "ko",
+    "request": true,
+    "form": "aprons then price speed",
+    "from": "류지훈 <jihoon@example.com>",
+    "subject": "앞치마",
+    "body": "로고 자수 앞치마 30개 필요해요. 얼마고 언제까지 돼요?"
+  },
+  {
+    "id": "d-ko-021",
+    "lang": "ko",
+    "request": true,
+    "form": "price with event date",
+    "from": "함지성 <jisung@example.com>",
+    "subject": "메달",
+    "body": "3월 14일 대회용 메달 120개입니다. 금액이 얼마이고 그 날짜에 맞출 수 있나요?"
+  },
+  {
+    "id": "d-ko-022",
+    "lang": "ko",
+    "request": false,
+    "form": "staff sick",
+    "from": "직원 민지 <minji@example.com>",
+    "subject": "오늘 결근",
+    "body": "열이 나서 오늘 출근이 어렵습니다. 죄송합니다."
+  },
+  {
+    "id": "d-ko-023",
+    "lang": "ko",
+    "request": false,
+    "form": "parcel notice",
+    "from": "택배 <track@example.com>",
+    "subject": "배송 출발",
+    "body": "주문하신 무지 머그컵이 오늘 도착 예정입니다."
+  },
+  {
+    "id": "d-ko-024",
+    "lang": "ko",
+    "request": false,
+    "form": "opening hours",
+    "from": "문채원 <chaewon@example.com>",
+    "subject": "방문",
+    "body": "토요일은 몇 시까지 하세요? 원단 샘플 보러 가려고요."
+  },
+  {
+    "id": "d-ko-025",
+    "lang": "ko",
+    "request": true,
+    "form": "casual amount for magnets",
+    "from": "윤지아 <jia.y@example.com>",
+    "subject": "자석전단",
+    "body": "냉장고 자석 1000개 금액 좀요~"
+  },
+  {
+    "id": "d-ko-026",
+    "lang": "ko",
+    "request": true,
+    "form": "how much typo",
+    "from": "ㅇㅇ <user77@example.com>",
+    "subject": "스티커",
+    "body": "스티커 300장 얼마에여"
+  },
+  {
+    "id": "d-ko-027",
+    "lang": "ko",
+    "request": false,
+    "form": "payment made",
+    "from": "조미영 <miyoung@example.com>",
+    "subject": "입금 완료",
+    "body": "잔금 212,000원 입금했습니다."
+  },
+  {
+    "id": "d-ko-028",
+    "lang": "ko",
+    "request": false,
+    "form": "payment method question",
+    "from": "허준영 <junyoung@example.com>",
+    "subject": "결제",
+    "body": "잔금은 카드로 결제해도 되나요?"
+  },
+  {
+    "id": "d-ko-029",
+    "lang": "ko",
+    "request": true,
+    "form": "quick number on banner",
+    "from": "한가람 <garam@example.com>",
+    "subject": "배너",
+    "body": "x배너 5개 가격 바로 좀 보내주세요"
+  },
+  {
+    "id": "d-ko-030",
+    "lang": "ko",
+    "request": true,
+    "form": "estimate fragment painting",
+    "from": "배성민 <sungmin@example.com>",
+    "subject": "도색",
+    "body": "사무실 두 칸 도색 견적요."
+  },
+  {
+    "id": "d-ko-031",
+    "lang": "ko",
+    "request": false,
+    "form": "software quote followup",
+    "from": "솔루션사 <crm@example.com>",
+    "subject": "견적 후속",
+    "body": "지난번 드린 프로그램 견적 검토해 보셨나요? 궁금한 점 있으시면 말씀 주세요."
+  },
+  {
+    "id": "d-ko-032",
+    "lang": "ko",
+    "request": false,
+    "form": "donation ask",
+    "from": "학부모회 <pta@example.com>",
+    "subject": "바자회 후원",
+    "body": "바자회에 물품 후원 가능하실까요? 작은 것도 감사합니다."
+  },
+  {
+    "id": "d-ko-033",
+    "lang": "ko",
+    "request": false,
+    "form": "job applicant pay",
+    "from": "지원자 <apply@example.com>",
+    "subject": "인쇄 기사 지원",
+    "body": "채용 공고 보고 지원합니다. 시급이 얼마인지, 주말 근무가 있는지 알고 싶습니다."
+  },
+  {
+    "id": "d-ko-034",
+    "lang": "ko",
+    "request": true,
+    "form": "budget planning amount ask",
+    "from": "최민재 <minjae.c@example.com>",
+    "subject": "동아리 티셔츠",
+    "body": "예산을 짜야 해서요. 번거로우시겠지만 반팔티 60장 인쇄 금액을 가늠할 수 있게 알려주시면 감사하겠습니다."
+  },
+  {
+    "id": "d-ko-035",
+    "lang": "ko",
+    "request": false,
+    "form": "file attached",
+    "from": "신아영 <ayoung@example.com>",
+    "subject": "로고 파일",
+    "body": "요청하신 AI 파일 첨부합니다. 열리는지 확인 부탁드려요."
+  },
+  {
+    "id": "d-ko-036",
+    "lang": "ko",
+    "request": false,
+    "form": "supplier price hike",
+    "from": "잉크유통 <ink@example.com>",
+    "subject": "단가 인상 안내",
+    "body": "원자재 가격 상승으로 2월부터 잉크 단가가 6% 인상됩니다."
+  },
+  {
+    "id": "d-ko-037",
+    "lang": "ko",
+    "request": true,
+    "form": "lunchbox then per head",
+    "from": "조미영 <miyoung@example.com>",
+    "subject": "도시락",
+    "body": "교육일에 45명 점심 도시락이 필요합니다. 1인당 단가가 어떻게 되나요?"
+  },
+  {
+    "id": "d-ko-038",
+    "lang": "ko",
+    "request": true,
+    "form": "banmal tent price",
+    "from": "태호 <taeho@example.com>",
+    "subject": "천막",
+    "body": "형 3x3 천막에 로고 박는 거 견적 좀 내줘"
+  },
+  {
+    "id": "d-ko-039",
+    "lang": "ko",
+    "request": true,
+    "form": "unit price fragment",
+    "from": "서동현 <donghyun@example.com>",
+    "subject": "명함",
+    "body": "명함 500매 양면 단가?"
+  },
+  {
+    "id": "d-ko-040",
+    "lang": "ko",
+    "request": true,
+    "form": "long marathon mail",
+    "from": "주혜진 <hyejin@example.com>",
+    "subject": "봄 걷기대회",
+    "body": "안녕하세요 사장님,\n\n저희 주민자치회에서 4월에 걷기대회를 엽니다. 작년에 옆 동네에서 맞춘 티가 좋아 보여 연락드립니다.\n\n참가자는 220명 정도이고 앞면 2도, 뒷면에는 후원사 로고를 넣고 싶습니다. 장당 가격이 얼마인지, 아동 사이즈는 금액이 다른지 알려주시겠어요?\n\n감사합니다.\n주혜진 드림"
+  },
+  {
+    "id": "d-ko-041",
+    "lang": "ko",
+    "request": true,
+    "form": "polos then cost",
+    "from": "고은비 <eunbi@example.com>",
+    "subject": "유니폼",
+    "body": "직원 18명 카라티를 맞추려고 합니다. 비용이 어떻게 될까요?"
+  },
+  {
+    "id": "d-ko-042",
+    "lang": "ko",
+    "request": true,
+    "form": "subject cost catering",
+    "from": "길은지 <eunji@example.com>",
+    "subject": "70명 케이터링 비용 문의",
+    "body": "토요일 오후\n핑거푸드 위주\n교회 친교실"
+  },
+  {
+    "id": "d-ko-043",
+    "lang": "ko",
+    "request": false,
+    "form": "reporter wants comment",
+    "from": "기자 <press@example.com>",
+    "subject": "코멘트 요청",
+    "body": "소상공인 원가 부담 기사를 쓰고 있습니다. 대표님 말씀 한마디 부탁드려도 될까요?"
+  },
+  {
+    "id": "d-ko-044",
+    "lang": "ko",
+    "request": false,
+    "form": "expiry acknowledgement",
+    "from": "배성민 <sungmin@example.com>",
+    "subject": "Re: 도색 견적",
+    "body": "견적 유효기간이 금요일까지인 거 알고 있어요. 그 전에 가부 알려드리겠습니다."
+  },
+  {
+    "id": "d-ko-045",
+    "lang": "ko",
+    "request": true,
+    "form": "asks if pricing shareable",
+    "from": "정유진 <yujin.j@example.com>",
+    "subject": "돌잔치 답례품",
+    "body": "답례용 수건에 아기 이름을 자수로 넣고 싶어요. 100장이면 가격을 알 수 있을까요?"
+  },
+  {
+    "id": "d-ko-046",
+    "lang": "ko",
+    "request": true,
+    "form": "revised quote new quantity",
+    "from": "정민호 <minho@example.com>",
+    "subject": "Re: 견적서",
+    "body": "보내주신 견적 잘 봤습니다. 수량이 500개로 늘어서 그 수량 기준으로 다시 견적 부탁드려요."
+  },
+  {
+    "id": "d-ko-047",
+    "lang": "ko",
+    "request": false,
+    "form": "freelancer offers rate",
+    "from": "백디자인 <baek@example.com>",
+    "subject": "도안 작업 가능합니다",
+    "body": "자수 도안 작업합니다. 건당 1만 원이고 당일 납품 가능합니다."
+  },
+  {
+    "id": "d-ko-048",
+    "lang": "ko",
+    "request": true,
+    "form": "careful signage cost question",
+    "from": "이하은 <haeun@example.com>",
+    "subject": "간판 관련",
+    "body": "가게 앞 간판을 바꿔볼까 고민 중입니다. 가로 3미터 정도면 비용이 어떻게 되는지 궁금합니다."
+  },
+  {
+    "id": "d-ko-049",
+    "lang": "ko",
+    "request": true,
+    "form": "quote fragment tickets",
+    "from": "오세훈 <sehoon@example.com>",
+    "subject": "응모권",
+    "body": "응모권 200매 견적 부탁"
+  },
+  {
+    "id": "d-ko-050",
+    "lang": "ko",
+    "request": true,
+    "form": "best number hats",
+    "from": "권다인 <dain@example.com>",
+    "subject": "볼캡",
+    "body": "자수 볼캡 100개 할 건데 제일 착하게 해서 숫자 하나 불러주세요."
+  },
+  {
+    "id": "d-ko-051",
+    "lang": "ko",
+    "request": false,
+    "form": "tax invoice request",
+    "from": "남기현 <kihyun@example.com>",
+    "subject": "계산서 발행",
+    "body": "지난 결제 건 세금계산서 발행 부탁드립니다. 사업자등록증 첨부합니다."
+  },
+  {
+    "id": "d-ko-052",
+    "lang": "ko",
+    "request": false,
+    "form": "disregard earlier inquiry",
+    "from": "길은지 <eunji@example.com>",
+    "subject": "케이터링",
+    "body": "지난번 문의드린 건은 자체적으로 준비하기로 해서 견적 필요 없습니다."
+  },
+  {
+    "id": "d-ko-053",
+    "lang": "ko",
+    "request": false,
+    "form": "capability glow ink",
+    "from": "표수진 <sujin@example.com>",
+    "subject": "문의",
+    "body": "혹시 야광 인쇄도 하시나요?"
+  },
+  {
+    "id": "d-ko-054",
+    "lang": "ko",
+    "request": false,
+    "form": "thanks for quote",
+    "from": "김서연 <seoyeon@example.com>",
+    "subject": "Re: 견적서",
+    "body": "견적서 잘 받았습니다. 내부 검토 후 연락드릴게요."
+  },
+  {
+    "id": "d-ko-055",
+    "lang": "ko",
+    "request": true,
+    "form": "snapshot then fee",
+    "from": "표수진 <sujin.p@example.com>",
+    "subject": "촬영",
+    "body": "회사 직원 프로필 사진을 12명 찍으려 합니다. 촬영비가 얼마인지 알려주세요."
+  },
+  {
+    "id": "d-ko-056",
+    "lang": "ko",
+    "request": true,
+    "form": "price by friday",
+    "from": "석진아 <jina@example.com>",
+    "subject": "테이블보",
+    "body": "금요일까지 결재 올려야 해서 그 전에 테이블보 2장 가격 알려주세요."
+  },
+  {
+    "id": "d-ko-057",
+    "lang": "ko",
+    "request": false,
+    "form": "budget statement only",
+    "from": "오세훈 <sehoon@example.com>",
+    "subject": "예산 공유",
+    "body": "올해 단체티 예산은 90만 원으로 정해졌습니다. 회의 후 다시 말씀드릴게요."
+  },
+  {
+    "id": "d-ko-058",
+    "lang": "ko",
+    "request": false,
+    "form": "praise value",
+    "from": "석진아 <jina@example.com>",
+    "subject": "후기",
+    "body": "테이블보 너무 예뻐요. 가격 대비 최고예요!"
+  },
+  {
+    "id": "d-ko-059",
+    "lang": "ko",
+    "request": true,
+    "form": "price table request",
+    "from": "이상철 <sangchul@example.com>",
+    "subject": "단가표 요청",
+    "body": "저희 학원에서 정기적으로 주문하려고 합니다. 판촉물 단가표를 보내주세요."
+  },
+  {
+    "id": "d-ko-060",
+    "lang": "ko",
+    "request": false,
+    "form": "thanks under quoted ask",
+    "from": "송민규 <mingyu@example.com>",
+    "subject": "Re: 조끼",
+    "body": "확인했습니다 감사합니다!\n\n-----원본 메시지-----\n> 안전조끼 20벌 비용 알려주세요."
+  },
+  {
+    "id": "d-ko-061",
+    "lang": "ko",
+    "request": false,
+    "form": "deposit timing",
+    "from": "류지훈 <jihoon@example.com>",
+    "subject": "계약금",
+    "body": "계약금은 오늘 보내면 되나요, 찾을 때 드리면 되나요?"
+  },
+  {
+    "id": "d-ko-062",
+    "lang": "ko",
+    "request": false,
+    "form": "lost item",
+    "from": "친구 <pal@example.com>",
+    "subject": "목도리",
+    "body": "혹시 내 초록 목도리 가게에 두고 갔어?"
+  },
+  {
+    "id": "d-ko-063",
+    "lang": "ko",
+    "request": false,
+    "form": "asks discount on quote",
+    "from": "정유진 <yujin@example.com>",
+    "subject": "Re: 수건 견적",
+    "body": "현금으로 하면 견적 금액에서 조금 빼주실 수 있나요?"
+  },
+  {
+    "id": "d-ko-064",
+    "lang": "ko",
+    "request": false,
+    "form": "proof approval",
+    "from": "홍예린 <yerin@example.com>",
+    "subject": "Re: 시안",
+    "body": "시안 확정합니다. 인쇄해 주세요."
+  },
+  {
+    "id": "d-ko-065",
+    "lang": "ko",
+    "request": false,
+    "form": "bank rate notice",
+    "from": "은행 <bank@example.com>",
+    "subject": "금리 변동 안내",
+    "body": "사업자 대출 금리가 연 5.8%로 변경됩니다."
+  },
+  {
+    "id": "d-ko-066",
+    "lang": "ko",
+    "request": false,
+    "form": "deciding soon",
+    "from": "주혜진 <hyejin@example.com>",
+    "subject": "Re: 걷기대회",
+    "body": "알려주신 가격으로 회장님 결재 기다리는 중이에요. 다음 주에 답 드릴게요."
+  },
+  {
+    "id": "d-ko-067",
+    "lang": "ko",
+    "request": false,
+    "form": "boss asks update sheet",
+    "from": "대표 <boss@example.com>",
+    "subject": "단가표 수정",
+    "body": "현수막 단가표가 예전 거예요. 1월 전에 누가 수정해 주세요."
+  },
+  {
+    "id": "d-ko-068",
+    "lang": "ko",
+    "request": true,
+    "form": "subject quote channel sign",
+    "from": "마동석 <dseok@example.com>",
+    "subject": "채널간판 견적 부탁드립니다",
+    "body": "전면 5m, 글자 높이 50cm, LED. 상호: 동석철물"
+  },
+  {
+    "id": "d-ko-069",
+    "lang": "ko",
+    "request": false,
+    "form": "capability double side",
+    "from": "서동현 <donghyun@example.com>",
+    "subject": "목걸이 줄",
+    "body": "사원증 목걸이 줄에 양면 인쇄가 가능한가요?"
+  },
+  {
+    "id": "d-ko-070",
+    "lang": "ko",
+    "request": true,
+    "form": "need vest cost",
+    "from": "송민규 <mingyu@example.com>",
+    "subject": "안전조끼",
+    "body": "반사띠 안전조끼 20벌, 회사명 인쇄 비용 알려주세요."
+  },
+  {
+    "id": "d-ko-071",
+    "lang": "ko",
+    "request": false,
+    "form": "approves and deposits",
+    "from": "한지민 <jimin@example.com>",
+    "subject": "타일 견적 건",
+    "body": "견적 확인했고 계약금 50% 방금 보냈습니다."
+  },
+  {
+    "id": "d-ko-072",
+    "lang": "ko",
+    "request": false,
+    "form": "purchase receipt",
+    "from": "공구몰 <receipt@example.com>",
+    "subject": "구매 영수증",
+    "body": "열프레스 패드 2개\n결제금액 48,000원\n이용해 주셔서 감사합니다."
+  },
+  {
+    "id": "d-ko-073",
+    "lang": "ko",
+    "request": false,
+    "form": "holiday greeting",
+    "from": "최가은 <gaeun@example.com>",
+    "subject": "새해 인사",
+    "body": "올 한 해 감사했습니다. 새해 복 많이 받으세요!"
+  },
+  {
+    "id": "d-ko-074",
+    "lang": "ko",
+    "request": false,
+    "form": "vendor overdue notice",
+    "from": "정산팀 <billing@example.com>",
+    "subject": "미납 안내",
+    "body": "12월분 318,000원이 미납 상태입니다. 7일 이내 납부 바랍니다."
+  },
+  {
+    "id": "d-ko-075",
+    "lang": "ko",
+    "request": false,
+    "form": "thank you note",
+    "from": "조은서 <eunseo@example.com>",
+    "subject": "감사합니다",
+    "body": "어제 행사 덕분에 잘 치렀어요. 다들 음식 칭찬하더라고요."
+  },
+  {
+    "id": "d-ko-076",
+    "lang": "ko",
+    "request": true,
+    "form": "total amount fragment",
+    "from": "임나래 <narae@example.com>",
+    "subject": "Re: 머그컵 50개",
+    "body": "총액은요?"
+  },
+  {
+    "id": "d-ko-077",
+    "lang": "ko",
+    "request": false,
+    "form": "forwards other quote",
+    "from": "방재현 <jaehyun@example.com>",
+    "subject": "Fwd: 다른 업체 견적",
+    "body": "참고하시라고 보내요. 옆 가게가 받은 거래요.\n\n----- 전달된 메시지 -----\n채널간판 시공 견적 980만 원"
+  },
+  {
+    "id": "d-ko-078",
+    "lang": "ko",
+    "request": false,
+    "form": "rent increase",
+    "from": "건물주 <owner@example.com>",
+    "subject": "임대료",
+    "body": "4월부터 월세를 185만 원으로 조정하려 합니다. 갱신 여부 알려주세요."
+  },
+  {
+    "id": "d-ko-079",
+    "lang": "ko",
+    "request": false,
+    "form": "marketing package pitch",
+    "from": "마케팅랩 <hello@example.com>",
+    "subject": "블로그 상위노출",
+    "body": "월 30만 원 패키지로 문의를 늘려보세요. 비용 대비 효과 보장!"
+  },
+  {
+    "id": "d-ko-080",
+    "lang": "ko",
+    "request": false,
+    "form": "auto receipt of quote",
+    "from": "구매팀 <purchase@example.com>",
+    "subject": "견적서 접수 안내",
+    "body": "귀사의 견적서가 접수되었습니다. 검토에는 10일가량 소요됩니다."
+  },
+  {
+    "id": "d-ko-081",
+    "lang": "ko",
+    "request": false,
+    "form": "intern pay question",
+    "from": "학생 <student@example.com>",
+    "subject": "디자인 인턴",
+    "body": "인턴 모집 글 보았습니다. 급여는 어느 정도인가요?"
+  },
+  {
+    "id": "d-ko-082",
+    "lang": "ko",
+    "request": false,
+    "form": "order status",
+    "from": "권다인 <dain@example.com>",
+    "subject": "주문 확인",
+    "body": "지난주에 결제한 볼캡 언제 받을 수 있을까요?"
+  },
+  {
+    "id": "d-ko-083",
+    "lang": "ko",
+    "request": true,
+    "form": "how much to prepare",
+    "from": "차승원 <seungwon@example.com>",
+    "subject": "트레일러",
+    "body": "푸드트럭 양옆에 메뉴랑 상호 넣으려는데 총알 얼마나 장전해야 됩니까"
+  },
+  {
+    "id": "d-ko-084",
+    "lang": "ko",
+    "request": false,
+    "form": "quote number reference",
+    "from": "고객센터 <cs@example.com>",
+    "subject": "문의 접수",
+    "body": "문의가 접수되었습니다. 회신 시 주문번호를 함께 적어주세요."
+  },
+  {
+    "id": "d-ko-085",
+    "lang": "ko",
+    "request": false,
+    "form": "accepts quote",
+    "from": "박준호 <junho@example.com>",
+    "subject": "Re: 후드티 견적",
+    "body": "보내주신 견적대로 진행해 주세요."
+  },
+  {
+    "id": "d-ko-086",
+    "lang": "ko",
+    "request": false,
+    "form": "double charge complaint",
+    "from": "천우희 <woohee@example.com>",
+    "subject": "중복 결제",
+    "body": "카드에 9만6천 원이 두 번 찍혔습니다. 한 건 취소해 주세요."
+  },
+  {
+    "id": "d-ko-087",
+    "lang": "ko",
+    "request": true,
+    "form": "long office move mail",
+    "from": "도경수 <kyungsoo@example.com>",
+    "subject": "사무실 이전",
+    "body": "안녕하십니까.\n다음 달에 사무실을 2층으로 옮기게 되었습니다. 출입문 현판과 1층 안내판, 그리고 접수대 뒤에 아크릴 로고를 설치하려고 합니다. 벽은 석고보드입니다.\n\n설치까지 포함한 전체 금액을 알고 싶습니다.\n\n도경수 올림\n경수세무회계"
+  },
+  {
+    "id": "d-ko-088",
+    "lang": "ko",
+    "request": false,
+    "form": "reply with quoted price ask",
+    "from": "안소희 <sohee@example.com>",
+    "subject": "Re: 인쇄",
+    "body": "네, 화요일에 원본 파일 가지고 들를게요.\n\n> 2026년 12월 14일 안소희 작성:\n> 실크인쇄 단가가 어떻게 되나요?"
+  },
+  {
+    "id": "d-ko-089",
+    "lang": "ko",
+    "request": true,
+    "form": "flower basket price",
+    "from": "나윤호 <yunho@example.com>",
+    "subject": "개업 화분",
+    "body": "개업 축하 화환 가격이 어떻게 돼요? 리본 문구도 넣을게요."
+  },
+  {
+    "id": "d-ko-090",
+    "lang": "ko",
+    "request": false,
+    "form": "booking availability",
+    "from": "나윤호 <yunho@example.com>",
+    "subject": "2월 일정",
+    "body": "2월 주말에 예약 받으시나요?"
+  },
+  {
+    "id": "d-ko-091",
+    "lang": "ko",
+    "request": false,
+    "form": "card fee pitch",
+    "from": "결제대행 <pay@example.com>",
+    "subject": "카드 수수료 점검",
+    "body": "사장님, 지금 수수료 과하게 내고 계실 수 있습니다. 명세서 보내주시면 비교해 드려요."
+  },
+  {
+    "id": "d-ko-092",
+    "lang": "ko",
+    "request": false,
+    "form": "pricing seminar invite",
+    "from": "협회 <assoc@example.com>",
+    "subject": "원가 계산 교육",
+    "body": "1월 12일 '제값 받는 견적 작성법' 교육에 초대합니다. 회원 무료."
+  },
+  {
+    "id": "d-ko-093",
+    "lang": "ko",
+    "request": true,
+    "form": "price inquiry fragment",
+    "from": "신아영 <ayoung@example.com>",
+    "subject": "가격 문의",
+    "body": "에코백 150개 가격 문의드립니다."
+  },
+  {
+    "id": "d-ko-094",
+    "lang": "ko",
+    "request": true,
+    "form": "rough price inquiry",
+    "from": "박준호 <junho.p@example.com>",
+    "subject": "단체 후드티",
+    "body": "혹시 후드티 40벌에 로고 넣으면 대략 어느 정도 생각하면 될지 여쭤봐도 될까요?"
+  },
+  {
+    "id": "d-ko-095",
+    "lang": "ko",
+    "request": false,
+    "form": "install duration estimate",
+    "from": "도경수 <kyungsoo@example.com>",
+    "subject": "설치 시간",
+    "body": "로고 설치에 시간이 얼마나 걸릴까요? 대략이라도 알려주세요."
+  },
+  {
+    "id": "d-ko-096",
+    "lang": "ko",
+    "request": true,
+    "form": "asks print unit rate",
+    "from": "안소희 <sohee@example.com>",
+    "subject": "실크인쇄",
+    "body": "실크스크린 인쇄 단가가 어떻게 되나요?"
+  },
+  {
+    "id": "d-ko-097",
+    "lang": "ko",
+    "request": false,
+    "form": "refund request",
+    "from": "함지성 <jisung@example.com>",
+    "subject": "번호 오류",
+    "body": "유니폼 두 벌 번호가 잘못 나왔어요. 재제작이나 환불 부탁드립니다."
+  },
+  {
+    "id": "d-ko-098",
+    "lang": "ko",
+    "request": false,
+    "form": "pickup notice",
+    "from": "구본길 <bongil@example.com>",
+    "subject": "픽업",
+    "body": "점심때 찾으러 갈게요."
+  },
+  {
+    "id": "d-ko-099",
+    "lang": "ko",
+    "request": false,
+    "form": "negotiates price",
+    "from": "강도윤 <doyoon@example.com>",
+    "subject": "Re: 단가",
+    "body": "장당 9천 원은 어려워요. 8천 원에 맞춰주시면 바로 입금하겠습니다."
+  },
+  {
+    "id": "d-ko-100",
+    "lang": "ko",
+    "request": false,
+    "form": "vendor sends quote",
+    "from": "원단상사 <order@example.com>",
+    "subject": "요청하신 견적서",
+    "body": "문의하신 백색 시트지 12롤 견적입니다. 합계 1,416,000원이며 30일간 유효합니다."
+  },
+  {
+    "id": "d-ko-101",
+    "lang": "ko",
+    "request": false,
+    "form": "delivery date estimate",
+    "from": "차승원 <seungwon@example.com>",
+    "subject": "납기 문의",
+    "body": "예상 납품일이 대략 언제쯤일까요?"
+  },
+  {
+    "id": "d-ko-102",
+    "lang": "ko",
+    "request": true,
+    "form": "van decals then charge",
+    "from": "허준영 <junyoung@example.com>",
+    "subject": "차량 랩핑",
+    "body": "탑차 두 대 옆면에 상호를 붙이려고 해요. 시공까지 하면 비용이 얼마나 들까요?"
+  },
+  {
+    "id": "d-ko-103",
+    "lang": "ko",
+    "request": true,
+    "form": "chat style sticker price",
+    "from": "소라 <sora@example.com>",
+    "subject": "스티커",
+    "body": "사장님 원형 스티커 500장 얼만지 톡 주세요 ㅎㅎ"
+  },
+  {
+    "id": "d-ko-104",
+    "lang": "ko",
+    "request": true,
+    "form": "site visit estimate",
+    "from": "한지민 <jimin.h@example.com>",
+    "subject": "타일 공사",
+    "body": "주방 타일 교체하려는데 방문해서 견적 내주실 수 있나요?"
+  },
+  {
+    "id": "d-ko-105",
+    "lang": "ko",
+    "request": false,
+    "form": "cancels quote need",
+    "from": "성유리 <yuri@example.com>",
+    "subject": "바람막이",
+    "body": "행사가 취소돼서 견적은 안 주셔도 됩니다. 번거롭게 해드려 죄송해요."
+  },
+  {
+    "id": "d-ko-106",
+    "lang": "ko",
+    "request": false,
+    "form": "free quote ad",
+    "from": "보험센터 <ad@example.com>",
+    "subject": "무료 견적 받아보세요",
+    "body": "(광고) 사업장 화재보험, 2분이면 무료 견적 확인. 수신거부는 하단."
+  },
+  {
+    "id": "d-ko-107",
+    "lang": "ko",
+    "request": true,
+    "form": "ask in subject flyers",
+    "from": "오다은 <daeun@example.com>",
+    "subject": "이 전단지 얼마에 가능할까요?",
+    "body": "A4\n양면 컬러\n아트지 100g\n5,000부"
+  },
+  {
+    "id": "d-ko-108",
+    "lang": "ko",
+    "request": true,
+    "form": "banner cost fragment",
+    "from": "문채원 <chaewon@example.com>",
+    "subject": "현수막",
+    "body": "5m x 90cm 현수막 1장 가격"
+  },
+  {
+    "id": "d-ko-109",
+    "lang": "ko",
+    "request": false,
+    "form": "proof edit",
+    "from": "유태민 <taemin@example.com>",
+    "subject": "Re: 버튼 시안",
+    "body": "글씨 조금만 키워주세요. 금액은 처음 말씀하신 그대로죠?"
+  },
+  {
+    "id": "d-ko-110",
+    "lang": "ko",
+    "request": true,
+    "form": "how much damage trophies",
+    "from": "장현우 <hyunwoo@example.com>",
+    "subject": "상패",
+    "body": "퇴직자 분들 크리스탈 상패 5개요. 이거 하면 지갑 얼마나 털려요?"
+  },
+  {
+    "id": "d-ko-111",
+    "lang": "ko",
+    "request": true,
+    "form": "direct card price",
+    "from": "김보라 <bora@example.com>",
+    "subject": "명함 가격",
+    "body": "무광 양면 명함 1,000매 얼마예요?"
+  },
+  {
+    "id": "d-ko-112",
+    "lang": "ko",
+    "request": false,
+    "form": "meeting reschedule",
+    "from": "임나래 <narae@example.com>",
+    "subject": "약속 변경",
+    "body": "내일 미팅 3시로 미뤄도 될까요?"
+  },
+  {
+    "id": "d-ko-113",
+    "lang": "ko",
+    "request": false,
+    "form": "declines quote",
+    "from": "이하은 <haeun@example.com>",
+    "subject": "Re: 간판",
+    "body": "견적 감사합니다. 이번에는 진행하지 않기로 했습니다."
+  },
+  {
+    "id": "d-ko-114",
+    "lang": "ko",
+    "request": false,
+    "form": "vendor price list",
+    "from": "영업부 <sales@example.com>",
+    "subject": "2027년 도매 단가표",
+    "body": "내년도 원단 도매 단가표를 첨부합니다. 1월 15일부터 적용됩니다."
+  },
+  {
+    "id": "d-ko-115",
+    "lang": "ko",
+    "request": true,
+    "form": "long returning customer",
+    "from": "방재현 <jaehyun@example.com>",
+    "subject": "지난번 트럭 건",
+    "body": "사장님 안녕하세요. 2년 전에 1톤 트럭 시트지 작업 맡겼던 방재현입니다. 그동안 장사가 잘 돼서 한 대를 더 뽑았어요.\n\n첫 차랑 똑같이 하고 싶은데 전화번호만 바뀌었습니다. 이번엔 얼마에 해주실 수 있는지 연락 부탁드립니다."
+  },
+  {
+    "id": "d-ko-116",
+    "lang": "ko",
+    "request": false,
+    "form": "electric bill",
+    "from": "전력 <power@example.com>",
+    "subject": "12월 요금",
+    "body": "청구 금액은 164,020원이며 1월 3일 자동이체됩니다."
+  },
+  {
+    "id": "d-ko-117",
+    "lang": "ko",
+    "request": true,
+    "form": "casual price request",
+    "from": "강도윤 <doyoon@example.com>",
+    "subject": "티셔츠",
+    "body": "반팔 90장 앞면 1도 단가 좀 뽑아주세요"
+  },
+  {
+    "id": "d-ko-118",
+    "lang": "ko",
+    "request": true,
+    "form": "formal school quote request",
+    "from": "행정실 <office@example.com>",
+    "subject": "졸업식 물품 견적 요청",
+    "body": "귀사의 무궁한 발전을 기원합니다. 졸업식용 현수막 2점 및 기념 타월 220매에 대한 견적서를 요청드립니다."
+  },
+  {
+    "id": "d-ko-119",
+    "lang": "ko",
+    "request": false,
+    "form": "quote too expensive",
+    "from": "최민재 <minjae@example.com>",
+    "subject": "Re: 티셔츠",
+    "body": "보내주신 견적이 생각보다 비싸서 다른 곳에서 하기로 했어요."
+  },
+  {
+    "id": "d-ko-120",
+    "lang": "ko",
+    "request": true,
+    "form": "polite cost by deadline",
+    "from": "김서연 <seoyeon.kim@example.com>",
+    "subject": "행사 현수막",
+    "body": "안녕하세요, 내년 행사에 쓸 현수막 3장이 필요한데요. 내일 오후까지 비용 좀 알려주실 수 있을까요?"
+  },
+  {
+    "id": "dl-ko-001",
+    "lang": "ko",
+    "request": true,
+    "form": "casual how much for stickers",
+    "from": "서민재 <minjae.seo@example.com>",
+    "subject": "스티커 만들려고요",
+    "body": "사장님 안녕하세요!\n\n옆 골목에서 보드게임 카페 하는 서민재입니다. 다음 달이 오픈 2주년이라 손님들한테 스티커를 막 뿌려 보려고 해요. 저희 가게 고양이 캐릭터를 모양대로 따서 손바닥 반만 한 크기로, 방수되는 걸로요. 500장이면 얼마예요? 1000장으로 늘리면 장당 많이 싸지는지도 궁금합니다. 그림 파일은 알바생이 그린 게 있어요. 손님들이 텀블러나 노트북에 많이 붙이실 것 같아서 잘 안 벗겨졌으면 좋겠어요. 행사가 셋째 주 토요일이라 그 주 초에는 받아야 합니다.\n\n서민재 드림"
+  },
+  {
+    "id": "dl-ko-002",
+    "lang": "ko",
+    "request": false,
+    "form": "reply without ask, quoted ask below",
+    "from": "유인나 <inna.yu@example.com>",
+    "subject": "Re: 테이블보 문의",
+    "body": "안녕하세요.\n\n답장이 늦어 죄송합니다. 온 가족이 독감에 걸려 정신이 없었어요. 다름이 아니라 플리마켓이 6월로 연기되어서 당장 서두를 일은 없어졌습니다. 주최 측에서 날짜와 부스 크기를 확정하면 다시 연락드릴게요. 따뜻한 연말 보내세요. 사장님 가게도 연말이라 많이 바쁘시지요. 아이들 겨울방학이 끝나면 직접 한번 들러서 지난번 원단 샘플도 다시 보고 싶습니다.\n\n유인나 드림\n\n2026년 11월 18일, 유인나 작성:\n> 비누 공방 로고를 넣은 테이블보 두 장을\n> 만들면 가격이 얼마인지 알려 주세요.\n> 12월 플리마켓에서 쓰려고 합니다."
+  },
+  {
+    "id": "dl-ko-003",
+    "lang": "ko",
+    "request": true,
+    "form": "logo design fee question",
+    "from": "조현우 <hyunwoo.cho@example.com>",
+    "subject": "반찬가게 로고 작업",
+    "body": "안녕하세요, 디자이너님.\n\n시장 골목에서 어머니와 반찬가게를 하고 있습니다. 그동안 간판 집에서 대충 만들어 준 글씨를 써 왔는데, 이번에 포장 용기를 바꾸면서 로고를 제대로 만들고 싶어졌어요. 로고와 포장 스티커, 명함 정도를 생각합니다. 이런 작업은 보통 비용을 얼마나 받으시는지, 수정은 몇 번까지 가능한지 여쭙니다. 급하지는 않습니다. 어머니 손맛이 오래됐다는 느낌은 살리되 촌스럽지 않았으면 좋겠습니다. 요즘 젊은 손님들이 늘어서 사진 찍어 올리기 좋은 포장이면 더 바랄 게 없겠습니다.\n\n조현우 드림"
+  },
+  {
+    "id": "dl-ko-004",
+    "lang": "ko",
+    "request": true,
+    "form": "photography fee question",
+    "from": "윤아름 <areum.yoon@example.com>",
+    "subject": "돌잔치 스냅 촬영 문의",
+    "body": "안녕하세요, 작가님.\n\n친구 결혼식 사진 보고 너무 마음에 들어서 연락드려요. 4월 11일 토요일 점심에 저희 아이 돌잔치가 있습니다. 가족끼리 스무 명 정도 모이는 조용한 자리이고, 한정식집 별실에서 해요. 두 시간 정도 촬영하고 보정본까지 받으려면 금액이 어떻게 되나요? 혹시 작은 앨범 제작도 함께 가능한지 궁금합니다. 아이가 낯을 많이 가려서 연출 사진보다는 자연스럽게 노는 모습을 많이 담아 주셨으면 좋겠어요. 식당에는 촬영해도 괜찮은지 미리 여쭤보고 허락을 받았습니다.\n\n윤아름 드림"
+  },
+  {
+    "id": "dl-ko-005",
+    "lang": "ko",
+    "request": false,
+    "form": "supplier answers our inquiry",
+    "from": "송가인 <gain.song@example.com>",
+    "subject": "아크릴판 견적 보내드립니다",
+    "body": "사장님, 안녕하세요.\n\n월요일에 통화로 문의하신 아크릴판 가격 정리해 드립니다. 3T 투명 1220×2440 규격은 10장 이상 장당 52,000원, 그 미만은 57,000원입니다. 유백색은 장당 4,000원 추가되고, 화물 운송비는 착불입니다. 이 금액은 30일간 유효합니다. 현재 창고 재고가 충분해서 주문하시면 이틀 안에 출고 가능합니다. 보호필름은 양면에 붙은 상태로 출고되며, 재단이 필요하시면 도면을 보내 주시면 가능 여부를 확인해 드리겠습니다. 샘플 조각이 필요하시면 택배로 보내 드리겠습니다.\n\n송가인 대리 드림"
+  },
+  {
+    "id": "dl-ko-006",
+    "lang": "ko",
+    "request": false,
+    "form": "tax invoice and documents request",
+    "from": "재무팀 이영애 <youngae.lee@example.com>",
+    "subject": "세금계산서 발행 요청",
+    "body": "안녕하세요.\n\n지난달 납품해 주신 직원 점퍼 대금을 지급하려면 세금계산서와 사업자등록증 사본, 통장 사본이 필요합니다. 금액은 주신 견적서와 동일하게 165만 원으로 발행해 주시면 됩니다. 1월 8일까지 보내 주시면 중순 지급분에 포함되고, 늦어지면 월말로 넘어가게 되니 참고 부탁드립니다. 감사합니다. 전자세금계산서는 아래 재무팀 주소로 보내 주시고, 담당자명에 제 이름을 적어 주시면 처리가 빨라집니다. 바쁘신 중에 번거롭게 해 드려 죄송합니다. 잘 부탁드립니다.\n\n재무팀 이영애 드림\n02-555-0182"
+  },
+  {
+    "id": "dl-ko-007",
+    "lang": "ko",
+    "request": true,
+    "form": "quote for menus, rush date",
+    "from": "문채원 <chaewon.moon@example.com>",
+    "subject": "메뉴판 급하게 필요해요",
+    "body": "안녕하세요, 사장님.\n\n저희 식당이 내부 수리를 마치고 1월 9일에 다시 문을 여는데, 메뉴판을 깜빡하고 있었어요. 물티슈로 닦을 수 있는 두꺼운 재질로 15부, 벽에 붙일 큰 메뉴 포스터 2장이 필요합니다. 작년 파일에서 가격만 고치면 됩니다. 8일까지 받을 수 있는지와 급행비 포함한 견적을 같이 알려 주시면 감사하겠습니다. 손님들이 자주 음식을 흘리셔서 작년 것은 금방 지저분해졌거든요. 글씨도 조금 키워 주시면 안경 안 가져오신 분들께 도움이 될 것 같습니다. 파일은 오늘 저녁에 보내 드리겠습니다.\n\n문채원 드림"
+  },
+  {
+    "id": "dl-ko-008",
+    "lang": "ko",
+    "request": false,
+    "form": "loan and rate sales pitch",
+    "from": "전소미 <somi.jeon@example.com>",
+    "subject": "사업자 카드수수료 낮춰 드립니다",
+    "body": "안녕하세요, 사장님.\n\n소상공인 결제 서비스를 담당하는 전소미입니다. 제작업을 하시는 사장님들을 만나 보면 대부분 필요 이상의 카드 수수료를 내고 계십니다. 최근 명세서 한 장만 보내 주시면 저희와 비교해 얼마나 절약되는지 표로 정리해 드립니다. 설치비와 약정 기간이 없고, 단말기는 일주일 안에 교체해 드립니다. 부담 없이 회신 주세요. 정산 주기도 다음 영업일이라 자금 흐름에 도움이 되실 겁니다. 지난달에도 이 동네 가게 세 곳이 바꾸셨습니다.\n\n전소미 올림"
+  },
+  {
+    "id": "dl-ko-009",
+    "lang": "ko",
+    "request": true,
+    "form": "formal public-office price request",
+    "from": "강동원 <dongwon.kang@example.com>",
+    "subject": "안내표지판 제작 견적 요청",
+    "body": "수신: 업체 담당자님\n\n안녕하십니까. 저희 복지관은 2층 리모델링을 마치고 실내 안내표지판을 새로 제작하고자 합니다. 점자가 포함된 실명판 12개, 방향 안내판 3개, 층별 안내판 1개가 필요합니다. 내부 규정상 세 곳 이상에서 서면 견적을 받아야 하므로, 설치비를 별도 항목으로 구분한 견적서를 1월 22일까지 보내 주시기 바랍니다. 납품 소요 기간도 함께 적어 주십시오. 기존 표지판은 층마다 모양이 달라서 처음 오시는 어르신들이 자주 헤매셨습니다. 이번에는 글자를 크게 하고 색 대비가 뚜렷한 디자인으로 통일하고자 합니다.\n\n시설관리팀 강동원\n02-555-0170"
+  },
+  {
+    "id": "dl-ko-010",
+    "lang": "ko",
+    "request": false,
+    "form": "family talks about costs",
+    "from": "엄마 <mom.soon@example.com>",
+    "subject": "보일러 때문에",
+    "body": "우리 딸,\n\n오늘 보일러 기사가 다녀갔는데 좋은 소식은 아니더라. 부품을 갈면 35만 원이고, 오래됐으니 아예 바꾸면 90만 원쯤 든다고 하네. 네 아빠는 바꾸자 하고 나는 올겨울만 버텨 보자 싶고 그렇다. 돈 보낼 생각은 하지 마라, 우리가 알아서 한다. 그냥 네 생각이 궁금해서. 일요일에 전화 한 통 해. 밥 거르지 말고. 너는 요즘 일이 많다더니 잠은 좀 자는지 모르겠다. 지난번에 보낸 김치는 냉장고 안쪽에 넣어 두고 천천히 먹어라.\n\n엄마가"
+  },
+  {
+    "id": "dl-ko-011",
+    "lang": "ko",
+    "request": false,
+    "form": "accountant reviews shop pricing",
+    "from": "세무사 박미영 <miyoung.park@example.com>",
+    "subject": "4분기 단가 점검",
+    "body": "대표님, 안녕하세요.\n\n지난 분기 작업 내역을 살펴보았습니다. 자수는 괜찮은데, 24장 미만 소량 실크인쇄는 판 제작 시간을 감안하면 거의 남지 않습니다. 판비를 3만 원에서 4만 원으로 올리고 최소 수량을 18장으로 두시는 걸 제안드립니다. 당장 결정하실 필요는 없고, 1월 첫 주에 자료를 놓고 함께 정리하시지요. 대신 현수막과 명함은 마진이 안정적이어서 그대로 두셔도 괜찮겠습니다. 관련 엑셀 자료는 금요일까지 정리해 두겠습니다. 참고로 재료비 영수증 몇 건이 아직 빠져 있습니다.\n\n박미영 드림"
+  },
+  {
+    "id": "dl-ko-012",
+    "lang": "ko",
+    "request": true,
+    "form": "renovation budget question",
+    "from": "정하늘 <haneul.jung@example.com>",
+    "subject": "욕실 공사 문의드립니다",
+    "body": "안녕하세요, 대표님.\n\n윗집 누수 문제가 해결된 뒤로 욕실 천장과 타일이 엉망이 되어서 아예 새로 손보려고 합니다. 20년 넘은 아파트이고 욕조는 없애고 샤워부스로 바꾸고 싶어요. 방수까지 다시 해야 할 것 같은데, 대략 어느 정도 예산을 잡아야 할까요? 사진 몇 장 첨부합니다. 주말에는 집에 있어서 방문해 보셔도 됩니다. 공사 기간에는 근처 헬스장에서 씻으면 되지만, 화장실이 하나뿐이라 일정이 길어지지 않았으면 합니다. 관리사무소에 공사 신고도 해야 한다고 들었습니다.\n\n정하늘 드림"
+  },
+  {
+    "id": "dl-ko-013",
+    "lang": "ko",
+    "request": true,
+    "form": "painting job cost question",
+    "from": "권태양 <taeyang.kwon@example.com>",
+    "subject": "상가 도색 문의",
+    "body": "안녕하세요.\n\n2층짜리 작은 상가 건물을 가지고 있는데, 외벽 페인트가 벗겨지고 빗물 자국이 심해져서 봄에 다시 칠하려고 합니다. 1층은 분식집과 세탁소가 영업 중이라 영업에 지장 없게 진행되어야 합니다. 균열 보수까지 하면 총 얼마나 들까요? 날 풀리기 전에 업체를 정해 두고 싶어 미리 연락드립니다. 현장 방문 가능하신 날짜도 알려 주세요. 외벽 색은 지금과 비슷한 밝은 베이지를 생각하지만 추천하시는 색이 있으면 듣고 싶습니다. 옥상 난간 부분도 녹이 슬어서 함께 봐 주셨으면 합니다.\n\n권태양 드림"
+  },
+  {
+    "id": "dl-ko-014",
+    "lang": "ko",
+    "request": false,
+    "form": "negotiates a sent quote",
+    "from": "류재석 <jaeseok.ryu@example.com>",
+    "subject": "Re: 후드티 견적 건",
+    "body": "안녕하세요.\n\n보내주신 후드티 200벌 견적 잘 확인했고 샘플 품질도 만족스러웠습니다. 다만 총학생회에서 책정한 예산이 420만 원인데 견적은 468만 원이라 고민입니다. 소매 인쇄를 빼거나 잔금을 선불로 드리면 예산에 맞춰 주실 수 있을까요? 온라인 업체보다는 사장님께 맡기고 싶어서 드리는 말씀입니다. 지난번 축제 때 맡겼던 업체는 인쇄가 두 번 만에 갈라져서 다들 걱정이 많았습니다. 회장단 회의가 다음 주 월요일에 있습니다.\n\n학생회 재정국장 류재석 드림"
+  },
+  {
+    "id": "dl-ko-015",
+    "lang": "ko",
+    "request": true,
+    "form": "asks second option price",
+    "from": "배성민 <sungmin.bae@example.com>",
+    "subject": "Re: 데크 공사 견적서",
+    "body": "안녕하세요, 소장님.\n\n지난주에 방문해 주시고 견적서까지 보내 주셔서 감사합니다. 천연목으로 한 설계는 마음에 쏙 드는데, 저희가 생각한 금액보다는 꽤 높았습니다. 결정하기 전에 같은 크기를 합성목재로 하고 난간을 단순하게 바꿨을 때의 금액도 뽑아 주실 수 있을까요? 두 가지를 놓고 가족들과 연휴 동안 의논해 보려고 합니다. 설계에서 계단 위치와 화분 놓을 자리는 정말 좋았기 때문에 그 부분은 그대로 두고 싶습니다. 급한 일정은 아니고 공사는 4월 이후면 충분합니다.\n\n배성민 드림"
+  },
+  {
+    "id": "dl-ko-016",
+    "lang": "ko",
+    "request": false,
+    "form": "friend splits trip cost",
+    "from": "친구 민호 <minho.friend@example.com>",
+    "subject": "펜션비 정산",
+    "body": "야 잘 지내냐.\n\n1월 8일 펜션 예약 끝났고 일단 내 카드로 긁었다. 여섯 명이니까 한 사람당 7만 원 정도고, 고기랑 술값은 가서 따로 나누자. 재훈이 먹는 거 생각하면 꽤 나올 듯. 급한 건 아닌데 가기 전에는 보내 줘라, 가서까지 돈 얘기 하기 싫으니까. 아 그리고 너네 집 큰 아이스박스 챙겨 와. 체크인은 오후 3시부터고 주차는 두 대까지라 차 가져올 사람은 미리 말해 줘. 지난번처럼 당일에 못 온다고 하지 말고.\n\n민호"
+  },
+  {
+    "id": "dl-ko-017",
+    "lang": "ko",
+    "request": true,
+    "form": "reply deadline for pricing",
+    "from": "오세훈 <sehoon.oh@example.com>",
+    "subject": "학원 차량 래핑",
+    "body": "안녕하세요.\n\n저희 태권도 학원 승합차 세 대에 학원 이름과 전화번호, 캐릭터를 넣는 작업을 하려고 합니다. 흰색 차량이고 옆면과 뒷면에 들어갑니다. 그중 한 대는 예전 스티커가 남아 있어서 제거 작업도 필요합니다. 원장님들 회의가 1월 15일이라 그 전날까지 금액을 정리해 보내 주시면 감사하겠습니다. 시안은 몇 가지 받아 볼 수 있으면 좋겠습니다. 아이들이 타는 차라 시야를 가리지 않게 창문은 피해 주셨으면 합니다. 작업 때문에 차를 맡겨야 한다면 수업이 없는 토요일이 가장 좋고, 하루에 모두 끝나면 더 좋겠습니다.\n\n관장 오세훈 올림\n010-5550-0191"
+  },
+  {
+    "id": "dl-ko-018",
+    "lang": "ko",
+    "request": false,
+    "form": "sales pitch offering free estimate",
+    "from": "오피스클린 <clean.sales@example.com>",
+    "subject": "작업장 청소, 무료 견적 드립니다",
+    "body": "대표님 안녕하십니까.\n\n인쇄·제작 작업장 전문 청소업체 오피스클린의 안상현 팀장입니다. 잉크와 분진이 쌓인 작업장은 직원 건강은 물론 제품 불량률에도 영향을 줍니다. 1월 한 달간 인근 사업장에 무료 방문 점검과 견적을 제공해 드리고 있으며, 정기 계약 시 첫 달 20% 할인 혜택도 있습니다. 편하신 시간에 잠깐 들러도 괜찮을까요? 작업 시간을 피해 이른 아침이나 주말에도 청소가 가능해서 생산에 지장이 없습니다. 이미 근처 공방 여러 곳이 이용 중입니다.\n\n안상현 드림\n010-5550-0199"
+  },
+  {
+    "id": "dl-ko-019",
+    "lang": "ko",
+    "request": true,
+    "form": "new ask above quoted thread",
+    "from": "한지민 <jimin.han@example.com>",
+    "subject": "Re: 현수막 주문 건",
+    "body": "안녕하세요.\n\n보내주신 현수막 잘 받아서 로비에 걸었습니다. 반응이 좋아서 팀장님이 입구에 세워 둘 X배너도 두 개 더 만들자고 하시네요. 같은 디자인으로 하면 개당 단가가 어떻게 되는지 알려 주시겠어요? 2월 5일 설명회 전까지는 받아야 합니다. 글씨가 작아 보일까 걱정했는데 멀리서도 또렷하게 읽히더라고요. 이번에 만드는 것은 실내에서만 쓰고, 행사가 끝난 뒤에도 보관해 두었다가 다시 사용할 예정입니다.\n\n한지민 드림\n\n2026년 12월 7일, 인쇄소 작성:\n> 현수막은 목요일에 발송 예정입니다.\n> 결제하신 금액 88,000원 확인되었습니다.\n> 고리 위치 확인 부탁드립니다."
+  },
+  {
+    "id": "dl-ko-020",
+    "lang": "ko",
+    "request": false,
+    "form": "long overcharge complaint",
+    "from": "손석구 <sukku.son@example.com>",
+    "subject": "결제가 두 번 됐습니다",
+    "body": "사장님,\n\n정말 당황스럽습니다. 금요일에 단체복 50벌을 찾으면서 매장에서 결제했는데, 오늘 카드 내역을 보니 같은 금액이 두 번 빠져나갔습니다. 게다가 전화로는 39만 원이라고 하셨는데 실제로는 44만 원이 찍혔어요. 6년째 거래하면서 이런 적은 처음입니다. 이번 주 안에 중복 결제를 취소하고 차액도 돌려주시기 바랍니다. 영수증 사진과 카드사 승인 문자를 함께 첨부합니다. 옷 자체는 문제없었지만 이런 일은 바로 설명을 들어야 안심이 될 것 같습니다. 오후에 다시 전화드리겠습니다.\n\n손석구\n010-5550-0136"
+  },
+  {
+    "id": "dl-ko-021",
+    "lang": "ko",
+    "request": false,
+    "form": "accepts quote with reasons",
+    "from": "남궁현 <hyun.namgung@example.com>",
+    "subject": "Re: 주방 공사 견적",
+    "body": "소장님, 안녕하세요.\n\n보내주신 견적대로 진행하기로 아내와 결정했습니다. 솔직히 다른 곳보다 조금 비쌌지만, 배관 상태를 직접 열어 보고 설명해 주신 분은 소장님뿐이었어요. 340만 원이면 괜찮습니다. 3월 첫째 주부터 시작하면 좋겠고, 공사하는 동안은 처가에 가 있을 예정입니다. 계약서 보내 주시면 바로 서명하겠습니다. 싱크대 위치는 도면 그대로 두고 상판 색만 밝은 것으로 바꾸기로 했습니다. 이웃분들께는 제가 미리 공사 안내를 해 두겠습니다.\n\n남궁현 드림"
+  },
+  {
+    "id": "dl-ko-022",
+    "lang": "ko",
+    "request": true,
+    "form": "asks to send unit price list",
+    "from": "신유진 <yujin.shin@example.com>",
+    "subject": "판촉물 관련 연락드립니다",
+    "body": "안녕하세요.\n\n저희 치과가 3월에 확장 이전을 하게 되어 내원하시는 분들께 드릴 작은 선물을 고르고 있습니다. 병원 이름을 넣은 칫솔 세트나 손수건, 텀블러 중에서 고민 중이고 수량은 300개 안팎입니다. 세 품목 각각의 단가표를 보내 주시면 원장님과 상의해서 정하겠습니다. 개별 포장이 포함되는지도 함께 적어 주세요. 기존 환자분들 중에 아이들과 어르신이 많아서 누구나 실용적으로 쓸 수 있는 것이면 좋겠습니다. 이전 개원일은 3월 둘째 주 월요일입니다.\n\n실장 신유진 드림\n010-5550-0128"
+  },
+  {
+    "id": "dl-ko-023",
+    "lang": "ko",
+    "request": false,
+    "form": "job applicant mentions estimates",
+    "from": "지원자 노윤서 <yoonseo.noh@example.com>",
+    "subject": "인쇄 기사 채용 지원",
+    "body": "채용 담당자님께,\n\n안녕하세요. 가게 앞 구인 안내를 보고 지원합니다. 대구의 판촉물 업체에서 4년 동안 실크인쇄와 자수기를 다뤘고, 사장님이 자리를 비우실 때는 손님 응대와 견적서 작성도 맡았습니다. 11월에 이사 와서 바로 출근할 수 있습니다. 이력서를 첨부하며, 원하시면 하루 시험 근무도 가능합니다. 평일과 주말 모두 근무 가능하며, 꼼꼼하다는 말을 자주 들었습니다. 면접 기회를 주신다면 작업했던 제품 사진도 함께 가져가겠습니다.\n\n노윤서 올림\n010-5550-0147"
+  },
+  {
+    "id": "dl-ko-024",
+    "lang": "ko",
+    "request": false,
+    "form": "capability inquiry without price",
+    "from": "전시기획 하정우 <jungwoo.ha@example.com>",
+    "subject": "제작 가능 여부 문의",
+    "body": "안녕하세요.\n\n아직 기획 초기 단계인 박물관 전시를 위해 제작업체를 알아보고 있습니다. 마감 처리를 하지 않은 자작나무 합판에 직접 인쇄가 가능한지, 가능하다면 최대 크기가 어느 정도인지 궁금합니다. 또 전시장 조명 아래에서 1년 반 동안 색 바램 없이 유지되는지, 유사한 작업 사례가 있는지도 알려 주시면 기획 회의에 큰 도움이 되겠습니다. 관람객이 손으로 만지는 구역도 일부 있어서 표면 마감 방법에 대한 조언도 듣고 싶습니다. 개막은 내년 가을로 예정되어 있습니다.\n\n하정우 드림"
+  },
+  {
+    "id": "dl-ko-025",
+    "lang": "ko",
+    "request": false,
+    "form": "supplier sends own price list",
+    "from": "대한원단 영업부 <sales.dh@example.com>",
+    "subject": "내년도 원단 단가표 안내",
+    "body": "거래처 사장님께,\n\n올 한 해도 변함없이 거래해 주셔서 감사드립니다. 2027년 2월 1일부터 적용되는 원단 및 무지 의류 단가표를 첨부합니다. 면 티셔츠류는 동결이며, 기모 제품은 원사 가격 상승으로 약 4% 인상됩니다. 1월 말까지 발주하신 건은 현재 단가를 적용해 드립니다. 재고 관련 문의는 언제든 담당자에게 주시기 바랍니다. 새해에는 배송 요일이 화요일과 금요일로 바뀌니 일정에 참고해 주십시오. 카탈로그 책자가 필요하시면 영업 담당자 방문 때 전해 드리겠습니다.\n\n대한원단 영업부 장동건 과장\n02-555-0140"
+  },
+  {
+    "id": "dl-ko-026",
+    "lang": "ko",
+    "request": false,
+    "form": "staff asks what to charge customer",
+    "from": "직원 김대리 <daeri.kim@example.com>",
+    "subject": "부녀회 건 얼마 받을까요?",
+    "body": "사장님,\n\n점심 드시러 가신 사이에 아파트 부녀회장님이 다녀가셨어요. 작년이랑 같은 디자인으로 긴팔을 맞추고 싶다고 하시는데, 당연히 작년 가격일 거라고 생각하시더라고요. 그사이 원단값이 올라서 제가 확답은 안 드렸습니다. 단골이니까 그대로 해 드릴지, 장당 천 원이라도 올릴지 정해 주세요. 월요일에 연락드리기로 했습니다. 부녀회에서 올해도 서른 벌 넘게 하실 것 같고, 2월 봉사활동 때 입으신다고 합니다. 연락처는 계산대 옆 메모장에 적어 두었습니다.\n\n김대리 드림"
+  },
+  {
+    "id": "dl-ko-027",
+    "lang": "ko",
+    "request": false,
+    "form": "contractor sends final invoice",
+    "from": "차승원 <seungwon.cha@example.com>",
+    "subject": "전기공사 청구서 보냅니다",
+    "body": "사장님, 안녕하세요.\n\n오늘 오후에 열프레스용 전용 회선 작업 마무리하고 부하 테스트까지 했습니다. 문제없이 잘 돌아갑니다. 청구서 첨부하는데 인건비 35만 원, 자재비 12만 원입니다. 분전반에 여유가 있어서 처음 말씀드린 것보다 조금 덜 나왔습니다. 2주 안에 계좌이체해 주시면 되고, 한 달 내 차단기가 떨어지면 무상으로 봐 드리겠습니다. 기존 콘센트 위치는 벽 쪽으로 옮겨 두었으니 기계를 배치하실 때 참고하세요. 사용하다가 타는 냄새가 나면 바로 전원을 내리셔야 합니다.\n\n차승원 드림"
+  },
+  {
+    "id": "dl-ko-028",
+    "lang": "ko",
+    "request": false,
+    "form": "quality complaint after delivery",
+    "from": "마동석 <dongseok.ma@example.com>",
+    "subject": "헬멧 스티커가 벗겨집니다",
+    "body": "안녕하세요.\n\n10월에 받은 야구단 헬멧 스티커 때문에 연락드립니다. 다섯 경기 정도 치렀는데 3분의 1가량이 모서리부터 들뜨고 있어요. 안내해 주신 대로 깨끗이 닦고 말린 뒤 붙였습니다. 견적 주신 금액을 깎지도 않고 다 드렸는데 한 시즌도 못 가니 아쉽습니다. 토요일 오전에 몇 개 가져갈 테니 확인해 주시고, 대회 전까지 다시 제작해 주세요. 특히 뒤통수 쪽 곡면에 붙인 것들이 심합니다. 아이들이 많이 실망해서 감독으로서 난처한 상황입니다.\n\n마동석"
+  },
+  {
+    "id": "dl-ko-029",
+    "lang": "ko",
+    "request": true,
+    "form": "mid-mail quote for shirts",
+    "from": "김서연 <seoyeon.kim@example.com>",
+    "subject": "체육대회 단체티 문의",
+    "body": "안녕하세요, 사장님.\n\n저희는 직원 40명 정도 되는 작은 물류회사인데, 5월 둘째 주에 처음으로 전 직원 체육대회를 열게 되었습니다. 팀을 네 개로 나눠서 색깔이 다른 반팔티를 맞추려고 합니다. 앞에는 회사 로고, 등에는 팀 이름을 넣고 싶은데 이렇게 하면 장당 가격이 어느 정도 될까요? 로고 파일은 AI 원본으로 가지고 있습니다. 사이즈 조사는 다음 주에 마칠 예정입니다. 작년까지는 각자 편한 옷을 입고 모였는데 누가 어느 팀인지 알아보기 어려워서 올해는 꼭 맞춰 입기로 했습니다. 처음 해 보는 일이라 모르는 점이 많습니다.\n\n감사합니다.\n총무팀 김서연 드림\n010-5550-0142"
+  },
+  {
+    "id": "dl-ko-030",
+    "lang": "ko",
+    "request": false,
+    "form": "existing order mentions quoted price",
+    "from": "황보라 <bora.hwang@example.com>",
+    "subject": "22일 납품 관련",
+    "body": "안녕하세요.\n\n주문한 직원 조끼 진행 상황 확인차 메일 드립니다. 견적 주신 72만 원 기준으로 계약금은 지난 4일에 입금했고 시안도 확정했습니다. 한 가지만 말씀드리면, 납품지는 본사가 아니라 김포 물류창고로 해 주세요. 그 주에는 본사에 받을 사람이 없습니다. 창고 왼쪽 하역장으로 오셔서 벨을 누르시면 됩니다. 혹시 그 전에 필요한 서류나 수령인 연락처가 있으면 말씀해 주세요. 담당자인 저는 그날 오전부터 창고에 나가 있을 예정입니다.\n\n총무과 황보라 드림"
+  },
+  {
+    "id": "dl-ko-031",
+    "lang": "ko",
+    "request": false,
+    "form": "person writes payment reminder",
+    "from": "홍길순 <gilsoon.hong@example.com>",
+    "subject": "11월 거래분 미수금 확인",
+    "body": "안녕하세요.\n\n연말 정산을 하다 보니 11월 3일 납품한 전사지와 잉크 대금 486,000원이 아직 입금되지 않은 것으로 나와 연락드립니다. 바쁘셔서 놓치셨을 수도 있고 메일이 다른 곳으로 갔을 수도 있을 것 같습니다. 한번 확인해 보시고 입금 예정일을 알려 주시면 감사하겠습니다. 거래명세서는 다시 첨부해 드립니다. 혹시 이미 보내셨다면 이 메일은 무시하셔도 되고, 입금자명만 알려 주시면 제가 확인해서 처리하겠습니다. 올해도 거래해 주셔서 감사했습니다.\n\n회계담당 홍길순 드림\n031-555-0103"
+  },
+  {
+    "id": "dl-ko-032",
+    "lang": "ko",
+    "request": true,
+    "form": "estimate request for shop sign",
+    "from": "박준호 <junho.park@example.com>",
+    "subject": "간판 교체 건",
+    "body": "안녕하세요.\n\n망원동에서 작은 꽃집을 운영하고 있습니다. 4년 전에 달았던 간판이 색이 많이 바래고 조명 한쪽이 나가서 이번 기회에 새로 바꾸려고 합니다. 가로 3미터 정도이고, 글자만 따로 빛나는 방식이 마음에 들어요. 기존 간판 철거까지 포함해서 견적 부탁드려도 될까요? 평일 오전에는 가게에 있으니 실측 오셔도 좋습니다. 골목 안쪽이라 멀리서도 가게 이름이 잘 보였으면 하는 바람입니다. 건물주께는 교체해도 좋다는 허락을 미리 받아 두었고, 외부 콘센트도 그대로 쓸 수 있습니다.\n\n좋은 하루 보내세요.\n박준호 올림\n010-5550-0117"
+  },
+  {
+    "id": "dl-ko-033",
+    "lang": "ko",
+    "request": false,
+    "form": "declines quote politely",
+    "from": "고은비 <eunbi.ko@example.com>",
+    "subject": "케이터링 건 말씀드립니다",
+    "body": "안녕하세요, 대표님.\n\n송년회 케이터링 제안서 정성껏 보내 주셔서 감사했습니다. 내부에서 검토한 결과 이번에는 함께하지 못하게 되었습니다. 1인당 가격은 구성에 비해 합리적이라고 생각했지만, 올해 행사 예산이 갑자기 줄어서 간단한 다과로 대신하기로 했어요. 메뉴가 참 좋았기에 내년 봄 워크숍 때 다시 연락드리겠습니다. 시간 내어 매장까지 찾아와 설명해 주셨는데 좋은 소식을 드리지 못해 마음이 무겁습니다. 팀원들도 아쉬워했다는 말씀 꼭 전해 드리고 싶었습니다.\n\n인사팀 고은비 드림"
+  },
+  {
+    "id": "dl-ko-034",
+    "lang": "ko",
+    "request": true,
+    "form": "add-on price with existing order",
+    "from": "임수정 <sujeong.lim@example.com>",
+    "subject": "주문번호 2291 추가 문의",
+    "body": "안녕하세요.\n\n보내주신 목걸이 명찰 시안은 그대로 진행해 주시면 됩니다. 그런데 준비위원회에서 발표자 여덟 분께 드릴 로고 자수 조끼를 추가하자는 의견이 나왔어요. 아직 예산을 잡지 않아서 확정은 아닙니다. 조끼 한 벌에 얼마 정도인지, 추가해도 명찰 납기에 영향이 없는지 확인 부탁드립니다. 치수는 다음 주에 드릴게요. 발표자분들은 행사 당일 무대에서 눈에 띄어야 해서 남색 바탕에 흰색 로고를 생각하고 있습니다. 위원장님께는 이번 주 금요일에 다시 보고드릴 예정입니다.\n\n학회 사무국 임수정 드림"
+  },
+  {
+    "id": "dl-ko-035",
+    "lang": "ko",
+    "request": true,
+    "form": "ask in subject, job in body",
+    "from": "이지은 <jieun.lee@example.com>",
+    "subject": "에코백 500개 얼마인가요?",
+    "body": "안녕하세요, 담당자님.\n\n저희 구립도서관에서 올해 가을 독서축제를 준비하고 있습니다. 참여하시는 주민분들께 책을 담아 가실 수 있는 천 가방을 나눠 드리려고 해요. 한쪽 면에는 축제 마스코트를 두 가지 색으로 넣고, 아래쪽에 후원 기관 이름을 작게 넣을 계획입니다. 두꺼운 책 서너 권을 넣어도 끈이 버틸 수 있는 원단이면 좋겠습니다. 작년에는 종이 봉투를 나눠 드렸는데 비 오는 날 찢어졌다는 말씀이 많았습니다. 이번에는 행사 후에도 장 보러 갈 때 계속 쓰실 수 있는 것으로 하고 싶습니다.\n\n감사합니다.\n문화사업팀 이지은 주무관 드림"
+  },
+  {
+    "id": "dl-ko-036",
+    "lang": "ko",
+    "request": true,
+    "form": "catering cost for office event",
+    "from": "최민수 <minsu.choi@example.com>",
+    "subject": "창립기념일 점심 케이터링",
+    "body": "안녕하세요.\n\n지난달 협력업체 행사에서 음식을 먹어 보고 연락처를 받아 메일 드립니다. 저희 사무실 창립 10주년이 3월 20일이라 점심을 뷔페식으로 준비하려고 합니다. 인원은 35명 정도이고, 채식하는 직원이 두 명 있습니다. 음식과 세팅, 정리까지 맡아 주시면 비용이 얼마나 들지 알려 주세요. 회의실에 긴 테이블은 준비되어 있습니다. 행사는 낮 12시부터 두 시간 정도이고, 건물 지하에 주차가 가능합니다. 어르신 임원분들도 오셔서 너무 맵지 않은 한식 위주면 좋겠다는 의견이 있었습니다.\n\n경영지원팀 최민수 드림\n010-5550-0163"
+  }
+]
