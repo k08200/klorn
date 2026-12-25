@@ -351,6 +351,50 @@ describe("authenticated desktop code routes", () => {
       });
     });
 
+    describe("in the list of codes", () => {
+      const list = async (query = "") => {
+        const response = await app.inject({ method: "GET", url: `${path}${query}`, headers });
+        expect(response.statusCode).toBe(200);
+        expect(response.body).not.toContain(fixtureCode);
+        return response.json().items;
+      };
+      const unmarked = [{ id, expiresAt: expect.any(String) }];
+      const marked = [{ ...unmarked[0], enter: true }];
+
+      beforeEach(() => {
+        process.env.CODE_ENTER_MAC = "true";
+        // The list, then the search for a newer code of the same sender.
+        mocks.readRecentMail.mockReset();
+        mocks.readRecentMail.mockResolvedValueOnce([message(new Date())]).mockResolvedValue([]);
+      });
+
+      it("marks a code for the app that names itself", async () => {
+        expect(await list("?app=mac")).toEqual(marked);
+        expect(mocks.markBell).not.toHaveBeenCalled();
+      });
+
+      it.each([
+        ["no name, as released apps send", "", {}],
+        ["an unknown name", "?app=linux", {}],
+        ["the main flag closed", "?app=mac", { CODE_ENTER: "false" }],
+        ["the Mac's own flag closed", "?app=mac", { CODE_ENTER_MAC: "false" }],
+        ["a user outside the cohort", "?app=mac", { CODE_ENTER_MAC: "cohort" }],
+      ])("answers as before with %s, without another lookup", async (_name, query, env) => {
+        Object.assign(process.env, env);
+        expect(await list(query)).toEqual(unmarked);
+        expect(mocks.readMail).not.toHaveBeenCalled();
+        expect(mocks.readRecentMail).toHaveBeenCalledTimes(1);
+      });
+
+      it("keeps the code without the mark when it may not be entered or the lookup fails", async () => {
+        mocks.readMail.mockResolvedValueOnce(null);
+        expect(await list("?app=mac")).toEqual(unmarked);
+        mocks.readRecentMail.mockResolvedValueOnce([message(new Date())]);
+        mocks.readMail.mockRejectedValueOnce(new Error("database"));
+        expect(await list("?app=mac")).toEqual(unmarked);
+      });
+    });
+
     it("answers the sender's site, never the code, and marks nothing read", async () => {
       const response = await app.inject({ method: "GET", url: enterURL, headers });
       expect(response.statusCode).toBe(200);
