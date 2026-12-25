@@ -1,0 +1,44 @@
+# The website links one Windows release by name, so publishing a new one leaves
+# the pages behind until someone changes them (0.4.0, 2026-12-25). This fails
+# until they match; the fix is the tag and the file name in
+# website/{,ko/,zh/}{index,download/index}.html.
+#
+# After a release it runs through workflow_run: a release made with the
+# workflow's own token does not raise the `release` event. The daily run covers
+# a release published or withdrawn by hand.
+#
+# Not part of ci.yml on purpose: right after a Windows release this is red by
+# design, and that must not block pull requests that never touch the website.
+
+name: Website Windows download
+
+on:
+  pull_request:
+    paths:
+      - website/**
+      - .github/scripts/check-windows-download.mjs
+      - .github/workflows/website-windows-download.yml
+  push:
+    branches: [main]
+    paths:
+      - website/**
+  workflow_run:
+    workflows: [Desktop Windows Release]
+    types: [completed]
+  schedule:
+    - cron: "41 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Pages name the newest Windows release
+    runs-on: ubuntu-latest
+    steps:
+      # On workflow_run this is main, the pages users get, not the release tag.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: node .github/scripts/check-windows-download.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
