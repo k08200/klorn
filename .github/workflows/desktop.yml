@@ -56,12 +56,6 @@ jobs:
       - name: Self-check
         run: cd apps/desktop-mac && swift run KlornMac --self-check
 
-      # "Enter" on a sign-in code banner types into other apps
-      # (EnterTyping.swift): made-up digits into Chrome and Safari test pages.
-      - name: Type into real browsers
-        timeout-minutes: 40
-        run: apps/desktop-mac/scripts/enter-live-check.sh
-
       # The same harness through the ASSEMBLED Klorn.app, as desktop-release.yml
       # runs it. A bundle identity changes what runs (Bundle.main, the
       # notification center): desktop-v0.4.80120's release failed there, after

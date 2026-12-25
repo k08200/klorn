@@ -1476,6 +1476,8 @@
 "enter.not.title" = "Code not entered";
 "enter.changed.body" = "The page changed before the code was in.";
 "enter.strayed.body" = "The cursor moved away midway. Check whether a digit went into another window or field.";
+"enter.replaced.body" = "Klorn went on with another code. You can still copy this one.";
+"enter.replaced.midway" = "Klorn went on with another code midway. Check whether digits of this one are in the field.";
 "enter.other.body" = "This page is %@, but the code is from %@.";
 "enter.ask.title" = "Enter the code in “%@”?";
 "enter.ask.body" = "Klorn can't tell whether this is the sender's site.";

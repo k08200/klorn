@@ -9,7 +9,7 @@ const show = () => {
   if (r.textContent === "sent") return;
   const held = [...document.querySelectorAll("input,textarea")].map((i) => i.value);
   // More than one digit in a box for one is not a code that arrived.
-  const v = held.join(p === "two" || p === "hop" || p.startsWith("box") && held.some((h) => h.length > 1) ? "/" : "");
+  const v = held.join(p === "two" || p === "hop" || p.startsWith("to-password") || p.startsWith("box") && held.some((h) => h.length > 1) ? "/" : "");
   document.title = `KTEST|${p}|v=${v}|k=${keys.join(",")}|`;
 };
 const add = (cls, type) => {
@@ -93,6 +93,13 @@ if (p === "iframe") {
 } else if (p === "large") {
   add("", "text");
   for (let n = 0; n < 6000; n++) { const b = document.createElement("button"); b.textContent = n; document.body.append(b); }
+  show();
+} else if (p.startsWith("to-password")) {
+  // The page puts the cursor into a password field after two digits.
+  const a = add("", "text"), b = add("", "password");
+  a.addEventListener("input", () => {
+    if (a.value.length === 2) setTimeout(() => b.focus(), p === "to-password" ? 0 : 60);
+  });
   show();
 } else if (p === "two" || p === "hop") {
   const a = add("", "text"), b = add("", "text");

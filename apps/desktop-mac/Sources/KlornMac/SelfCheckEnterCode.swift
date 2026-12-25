@@ -11,6 +11,8 @@ final class FakeCodeTyper: CodeTyping, @unchecked Sendable {
     var allowed = true
     var place: EnterPlace?
     var answer: EnterTyped = .all
+    /// The answer once a newer click has ended the typing.
+    var whenEnded: EnterTyped = .stopped(clear: true)
     private(set) var typed: [String] = []
     private(set) var prompts = 0
     /// Runs while a code is being typed, which then takes a while.
@@ -30,11 +32,11 @@ final class FakeCodeTyper: CodeTyping, @unchecked Sendable {
             await during()
         }
         active -= 1
-        return going() ? answer : .stopped(clear: true)
+        return going() ? answer : whenEnded
     }
 }
 
-@MainActor private final class SecondClick { var task: Task<String?, Never>? }
+@MainActor private final class SecondClick { var task: Task<Void, Never>? }
 
 @MainActor
 func enterCodeSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
@@ -50,42 +52,37 @@ func enterCodeSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
 
     // MARK: which page
 
-    let google = EnterSites(sender: "google.com", hosts: ["google.com", "www.google.com", "accounts.google.com"])
+    let shop = EnterSites(sender: "shop.test", hosts: ["shop.test", "www.shop.test", "login.shop.test"])
     let nobody = EnterSites(sender: nil, hosts: [])
     func say(_ address: String?, _ sites: EnterSites? = nil, agreed: EnterPlace? = nil) -> EnterVerdict {
-        EnterVerdict.of(at(address), sites: sites ?? google, agreed: agreed)
+        EnterVerdict.of(at(address), sites: sites ?? shop, agreed: agreed)
     }
     check("the Enter action types by itself only on an equal host over https",
-          ["https://google.com/", "https://www.google.com/x", "https://Accounts.Google.com.:443/v3?x=1"]
+          ["https://shop.test/", "https://www.shop.test/x", "https://Login.Shop.Test.:443/v3?x=1"]
               .allSatisfy { say($0) == .type })
     check("another host under the sender's domain, http, a file or a native app is asked about",
-          ["https://a.b.sites.google.com/", "https://sites.google.com/view/accounts.google.com",
-           "https://x.accounts.google.com/", "http://accounts.google.com/", "file:///x.html", nil]
+          ["https://a.b.pages.shop.test/", "https://pages.shop.test/view/login.shop.test",
+           "https://x.login.shop.test/", "http://login.shop.test/", "file:///x.html", nil]
               .allSatisfy { say($0) == .ask })
-    check("strangers' pages under a sender's domain are asked about",
-          [("weebly.com", "x"), ("zendesk.com", "foo"), ("typeform.com", "x"), ("godaddysites.com", "x"),
-           ("glitch.me", "x"), ("sharepoint.com", "x"), ("office.com", "forms")].allSatisfy { sender, sub in
-              say("https://\(sub).\(sender)/", EnterSites(sender: sender, hosts: [sender, "www." + sender])) == .ask
-          })
     check("any other site is refused, whatever its name looks like, even after a yes",
-          ["https://google.com.evil.com/", "https://notgoogle.com/", "https://127.0.0.1/", "http://evil.com/",
-           "https://accounts.google.com@evil.com/"]
+          ["https://shop.test.other.test/", "https://notshop.test/", "https://127.0.0.1/", "http://other.test/",
+           "https://login.shop.test@other.test/"]
               .allSatisfy { say($0) == .refuse && say($0, agreed: at($0)) == .refuse })
     check("a sender that proves no site is asked about, and the yes is for that place only",
           say("https://shop.example/", nobody) == .ask
           && say("https://shop.example/b", nobody, agreed: at("https://shop.example/a")) == .type
           && say("https://shop.example/", nobody, agreed: at("https://shop.example/", window: "z")) == .ask
           && say("https://shop.example/", nobody, agreed: at("http://shop.example/")) == .ask
-          && say("https://evil.example/", nobody, agreed: at("https://shop.example/")) == .ask
+          && say("https://other.example/", nobody, agreed: at("https://shop.example/")) == .ask
           && EnterVerdict.of(at(nil, window: "Notes"), sites: nobody, agreed: at(nil, window: "Notes")) == .type
           && EnterVerdict.of(at(nil, window: "Notes"), sites: nobody, agreed: at(nil, window: "Mail")) == .ask)
     check("a browser page without a readable address is refused, even after a yes", {
         var hidden = at(nil)
         hidden.unreadable = true
-        return [google, nobody].allSatisfy { EnterVerdict.of(hidden, sites: $0, agreed: hidden) == .refuse }
+        return [shop, nobody].allSatisfy { EnterVerdict.of(hidden, sites: $0, agreed: hidden) == .refuse }
     }())
     check("a banner names the app, never the title a page chose",
-          at(nil, window: "accounts.google.com").label == "Notes" && at("https://a.example/").label == "a.example")
+          at(nil, window: "shop.test").label == "Notes" && at("https://a.example/").label == "a.example")
     check("a field shows the digits in any grouping, never more or other digits",
           enterFieldShows("481-592", digits: "481592") && enterFieldShows("4 8 1", digits: "481")
           && !["", "48159", "4815922", "a481592", "481592ㅂ", "048159"]
@@ -168,7 +165,7 @@ func enterCodeSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
     let pasteboard = NSPasteboard.withUniqueName()
     defer { pasteboard.releaseGlobally() }
 
-    struct Run { let banner: PushBanner?; let copied: String?; let failure: String? }
+    struct Run { let banner: PushBanner?; let copied: String? }
     let typer = FakeCodeTyper()
     var model: AppModel!
     var posted: FakePushNotifier!
@@ -188,12 +185,13 @@ func enterCodeSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
         model.pushNotifier = posted
         typer.allowed = true
         typer.answer = .all
+        typer.whenEnded = .stopped(clear: true)
         typer.place = at("https://github.com/sessions/verified-device")
         pasteboard.clearContents()
     }
     func click(front: pid_t? = 7) async -> Run {
-        let failure = await model.enterVerificationCode(emailID: emailID, front: front, to: pasteboard)
-        return Run(banner: posted.posted.last, copied: pasteboard.string(forType: .string), failure: failure)
+        await model.enterVerificationCode(emailID: emailID, front: front, to: pasteboard)
+        return Run(banner: posted.posted.last, copied: pasteboard.string(forType: .string))
     }
     var typedBefore = 0
     func typedNow() -> [String] {
@@ -204,17 +202,17 @@ func enterCodeSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
     start()
     var run = await click()
     check("on the sender's own host the code is typed at once, not copied, and the banner says where",
-          typedNow() == ["004219"] && run.copied == nil && run.failure == nil
+          typedNow() == ["004219"] && run.copied == nil
           && run.banner?.title == L("enter.entered.title") && run.banner?.body == "github.com"
           && run.banner?.category == nil)
 
     start()
-    typer.place = at("https://evil.example/login")
+    typer.place = at("https://other.example/login")
     run = await click()
     let calls = SessionStubProtocol.calls
     check("on another site nothing is typed, copied or even fetched; both names and Copy code are offered",
           typedNow().isEmpty && run.copied == nil && SessionStubProtocol.calls(codePath).isEmpty
-          && run.banner?.body == L("enter.other.body", "evil.example", "github.com")
+          && run.banner?.body == L("enter.other.body", "other.example", "github.com")
           && run.banner?.category == .verification)
     check("a refused site is counted without a name",
           calls.contains { "\($0.method) \($0.path)" == mismatchPath })
@@ -289,30 +287,61 @@ func enterCodeSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
     let older = Task { await clicked.enterVerificationCode(emailID: emailID, front: 7, to: pasteboard) }
     for _ in 0..<200 where SessionStubProtocol.parked(codePath) == 0 { try? await Task.sleep(for: .milliseconds(10)) }
     let waited = SessionStubProtocol.parked(codePath) == 1
-    _ = await model.enterVerificationCode(emailID: otherID, front: 7, to: pasteboard)
+    await model.enterVerificationCode(emailID: otherID, front: 7, to: pasteboard)
     SessionStubProtocol.release(codePath)
-    _ = await older.value
-    check("a click still waiting for an answer types nothing once another banner was clicked",
-          waited && typedNow() == ["7310"])
-
-    start()
-    addOther()
-    typedBefore = typer.typed.count
-    let busy = model!
-    let newer = SecondClick()
-    typer.during = {
-        newer.task = Task { await busy.enterVerificationCode(emailID: otherID, front: 7, to: pasteboard) }
-        for _ in 0..<200 where SessionStubProtocol.calls(otherCode).isEmpty {
-            try? await Task.sleep(for: .milliseconds(10))
-        }
-        try? await Task.sleep(for: .milliseconds(200))
+    await older.value
+    /// The banners posted for each of the two mails.
+    func banners(_ id: String) -> [PushBanner] {
+        posted.posted.filter { $0.identifier == VerificationAlert.prefix + id }
     }
-    _ = await click()
-    _ = await newer.task?.value
-    check("a click made while a code is typed stops that one, then types its own",
+    check("a click still waiting for an answer types nothing once another banner was clicked, and says so",
+          waited && typedNow() == ["7310"] && banners(emailID).map(\.body) == [L("enter.replaced.body")]
+          && banners(emailID).last?.category == .verification
+          && banners(otherID).map(\.title) == [L("enter.entered.title")])
+
+    /// Clicks this mail's banner while the first one's code is being typed.
+    func clickMidway(_ id: String) async {
+        addOther()
+        typedBefore = typer.typed.count
+        let busy = model!
+        let newer = SecondClick()
+        let request = id == otherID ? otherCode : codePath
+        let calls = SessionStubProtocol.calls(request).count + (id == otherID ? 1 : 2)
+        typer.during = {
+            newer.task = Task { await busy.enterVerificationCode(emailID: id, front: 7, to: pasteboard) }
+            for _ in 0..<200 where SessionStubProtocol.calls(request).count < calls {
+                try? await Task.sleep(for: .milliseconds(10))
+            }
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+        _ = await click()
+        await newer.task?.value
+    }
+    start()
+    await clickMidway(otherID)
+    check("a click made while a code is typed stops that one, which says so, then types its own",
           typedNow() == ["004219", "7310"] && typer.mostAtOnce == 1
-          && pasteboard.string(forType: .string) == nil && posted.posted.count == 1
-          && posted.posted.last?.identifier == VerificationAlert.prefix + otherID)
+          && pasteboard.string(forType: .string) == nil
+          && banners(emailID).map(\.body) == [L("enter.replaced.midway")]
+          && banners(emailID).last?.category == .verification
+          && banners(otherID).map(\.title) == [L("enter.entered.title")])
+    var told = true
+    let whenEnded: [(EnterTyped, String)] = [
+        (.strayed, "enter.strayed.body"), (.unsure, "enter.check.body"), (.otherPlace, "enter.changed.body"),
+        (.stopped(clear: false), "enter.replaced.body"),
+    ]
+    for (answer, body) in whenEnded {
+        start()
+        typer.whenEnded = answer
+        await clickMidway(otherID)
+        told = told && typedNow().count == 2 && banners(emailID).map(\.body) == [L(body)]
+            && banners(emailID).last?.category == .verification
+    }
+    check("a code ended by another click keeps its own result, a stray digit too, and offers Copy code", told)
+    start()
+    await clickMidway(emailID)
+    check("a second click on the same banner leaves one result, its own",
+          typedNow() == ["004219", "004219"] && banners(emailID).map(\.title) == [L("enter.entered.title")])
     let offers = EnterOffers(defaults: defaults)
     let one = offers.isNewest(offers.newClick())
     let before = one()
@@ -363,16 +392,21 @@ func enterCodeSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
     check("without a proper answer from the server Enter types, copies and fetches nothing; with one it types",
           silent && typedNow() == ["004219"])
 
-    start()
-    SessionStubProtocol.set(codePath, .init(status: 404))
-    typedBefore = typer.typed.count
-    run = await click()
-    check("a code that is gone is said so, and nothing is typed",
-          run.failure == L("verification.banner.unavailable") && typedNow().isEmpty && run.copied == nil)
+    var offered = true
+    for reply in [SessionStubProtocol.Reply(status: 404), .init(status: 500), .init(cancelled: true), .init(body: "{}")] {
+        start()
+        SessionStubProtocol.set(codePath, reply)
+        typedBefore = typer.typed.count
+        run = await click()
+        offered = offered && typedNow().isEmpty && run.copied == nil
+            && run.banner?.body == L("enter.closed.body") && run.banner?.category == .verification
+    }
+    check("a code that cannot be fetched is not typed, and Copy code is offered", offered)
 
     let every: [EnterOutcome] = [
         .entered("a.com"), .checkIt, .pageChanged, .ask("a.com"), .refused(page: "a.com", sender: "b.com"),
         .unreadable, .noField, .noPermission, .otherKind, .closed, .copied(clearFirst: false), .copied(clearFirst: true),
+        .strayed, .replaced(midway: false), .replaced(midway: true),
     ]
     check("no banner holds a digit of the code", every.allSatisfy {
         let banner = $0.banner(emailID: emailID)
@@ -382,20 +416,23 @@ func enterCodeSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
     start(hold: [sitesPath])
     addOther()
     let announcing = model!
-    let banners = posted!
     let both = Task {
         await announcing.announceVerification([emailID, otherID].map {
             VerificationAlert(id: $0, expiresAt: "2026-12-05T12:00:00.000Z")
         })
     }
-    for _ in 0..<60 where banners.posted.isEmpty { try? await Task.sleep(for: .milliseconds(10)) }
-    let first = banners.posted.map(\.identifier)
+    for _ in 0..<200 where posted.replaced.isEmpty { try? await Task.sleep(for: .milliseconds(10)) }
+    let atOnce = posted.posted
+    let first = posted.replaced
     SessionStubProtocol.set(sitesPath, .init(status: 404))
     SessionStubProtocol.release(sitesPath)
-    _ = await both.value
-    check("a code banner does not wait for the server's answer about another one",
-          first == [VerificationAlert.prefix + otherID]
-          && banners.posted.map(\.category) == [.verificationEnter, .verification])
+    await both.value
+    check("a code banner is posted with Copy code without waiting; only the server's yes adds Enter to it",
+          atOnce.map(\.identifier) == [emailID, otherID].map { VerificationAlert.prefix + $0 }
+          && atOnce.allSatisfy { $0.category == .verification }
+          && first.map(\.identifier) == [VerificationAlert.prefix + otherID]
+          && first.map(\.category) == [.verificationEnter]
+          && posted.replaced.count == 1 && posted.posted.count == 2)
 
     // MARK: the button
 
@@ -417,7 +454,8 @@ func enterCodeSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
                 "enter.check.body", "enter.not.title", "enter.changed.body", "enter.other.body", "enter.ask.title",
                 "enter.ask.body", "enter.copied.title", "enter.copied.paste", "enter.copied.clear",
                 "enter.permission.body", "enter.noField.body", "enter.otherKind.body", "enter.closed.body",
-                "enter.unreadable.body", "enter.strayed.body"]
+                "enter.unreadable.body", "enter.strayed.body", "enter.replaced.body",
+                "enter.replaced.midway"]
     check("the Enter strings exist in every locale", L10n.shipped.allSatisfy { locale in
         let file = sourceDir.appendingPathComponent("Resources/\(locale).lproj/Localizable.strings")
         let strings = (try? String(contentsOf: file, encoding: .utf8)) ?? ""

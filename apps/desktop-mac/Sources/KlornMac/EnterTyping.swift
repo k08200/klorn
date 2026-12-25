@@ -140,6 +140,8 @@ private final class TargetApp {
     /// window; and whether that was ever needed (for the browser checks).
     private var selfNamed: (field: AXUIElement, window: AXUIElement)?
     private(set) var usedSelfNamed = false
+    /// Digits sent so far (for the browser checks).
+    private(set) var sent = 0
     var goesBySelfNamed: Bool { usedSelfNamed || selfNamed != nil }
 
     init(pid: pid_t) {
@@ -220,6 +222,7 @@ private final class TargetApp {
     /// many elements or too little time there is no result.
     private func pageFocus(in window: AXUIElement) -> (field: AXUIElement?, seen: Int, claims: Int) {
         let until = Date().addingTimeInterval(0.5)
+        defer { AXUIElementSetMessagingTimeout(window, 1) }
         var open: [(element: AXUIElement, parent: Int?, inPage: Bool)] = [(window, nil, false)]
         var tree: [(parent: Int?, focused: Bool?, holder: Bool)] = [], elements: [(element: AXUIElement, inPage: Bool)] = []
         var pages = 0
@@ -228,13 +231,19 @@ private final class TargetApp {
         }
         while let at = open.popLast() {
             guard tree.count < 3000, Date() < until else { return result(nil) }
-            let role = read(at.element, kAXRoleAttribute), below = read(at.element, kAXChildrenAttribute)
-            guard role.known, below.known else { return result(nil) }
+            // Each question may wait only for what is left of the time.
+            guard limit(at.element, until: until) else { return result(nil) }
+            let role = read(at.element, kAXRoleAttribute)
+            guard role.known, limit(at.element, until: until) else { return result(nil) }
+            let below = read(at.element, kAXChildrenAttribute)
+            guard below.known else { return result(nil) }
             let isPage = role.value as? String == "AXWebArea"
             if isPage, !at.inPage { pages += 1 }
             guard pages < 2 else { return result(nil) }
             let index = tree.count
+            guard limit(at.element, until: until) else { return result(nil) }
             let focused = saysFocused(at.element)
+            guard focused != true || limit(at.element, until: until) else { return result(nil) }
             // Only asked of an element that says it has the focus.
             let holder = focused == true
                 && enterIsHolder(role: role.value as? String, editable: isEditable(at.element))
@@ -244,8 +253,17 @@ private final class TargetApp {
                 (element: $0, parent: index, inPage: at.inPage || isPage)
             }
         }
-        guard let only = enterOnlyFocused(tree), elements[only].inPage else { return result(nil) }
-        return result(elements[only].element)
+        guard Date() < until, let only = enterOnlyFocused(tree), elements[only].inPage else { return result(nil) }
+        let field = elements[only].element
+        AXUIElementSetMessagingTimeout(field, 1)
+        return result(field)
+    }
+
+    /// Makes the next question to this element end by then; false when it is
+    /// too late to ask.
+    private func limit(_ element: AXUIElement, until: Date) -> Bool {
+        let left = until.timeIntervalSinceNow
+        return left > 0.001 && AXUIElementSetMessagingTimeout(element, Float(left)) == .success
     }
 
     /// The focused element, when it is a text field that can be written.
@@ -394,13 +412,17 @@ private final class TargetApp {
     }
 
     /// What the search in the page finds, whatever the app itself names.
-    func searchReport() -> String {
+    /// `frozen`: while the app does not answer at all.
+    func searchReport(frozen: Bool) -> String {
         guard let window = focusedWindow else { return "no window" }
+        if frozen { kill(pid, SIGSTOP) }
         let started = Date()
         let (field, seen, claims) = pageFocus(in: window)
+        let ms = Int(Date().timeIntervalSince(started) * 1000)
+        if frozen { kill(pid, SIGCONT) }
         let kind = field.map { isPlain($0) ? "plain" : "other kind" } ?? "nothing"
         // `claims`: apart from what only stands around another one.
-        return "\(kind) claims=\(claims) seen=\(seen) ms=\(Int(Date().timeIntervalSince(started) * 1000)) "
+        return "\(kind) claims=\(claims) seen=\(seen) ms=\(ms) "
             + "app names one=\(appFocus().element != nil)"
     }
 
@@ -529,6 +551,16 @@ private final class TargetApp {
         return text(now)?.contains(digit) == true
     }
 
+    /// Where the focus went when it is not in this field any more: another
+    /// window of the app or field of the page, or another page. nil for another
+    /// app, or none of these.
+    private func movedOn(from field: AXUIElement, _ place: EnterPlace) -> EnterTyped? {
+        guard isFront else { return nil }
+        if hasOtherWindow(than: place) { return .strayed }
+        guard let now = self.field(), !CFEqual(now, field) else { return nil }
+        return self.place(of: now)?.isSame(as: place) == true ? .strayed : .otherPlace
+    }
+
     private func hasFocus(_ field: AXUIElement) -> Bool {
         let named = appFocus()
         if let element = named.element {
@@ -569,8 +601,11 @@ private final class TargetApp {
             // never a second:
             // the field does not show it, the typing ends and says so.
             guard let now = self.field(), CFEqual(now, field), let events = press(digit),
-                  going(), hasFocus(field) else { return .stopped(clear: n > 0) }
+                  going(), hasFocus(field) else {
+                return n == 0 ? .stopped(clear: false) : movedOn(from: field, place) ?? .stopped(clear: true)
+            }
             for event in events { event.postToPid(pid) }
+            sent += 1
             held.append(digit)
             let last = n + 1 == code.count
             guard wait(0.5, { holds(field, held) }) else {
@@ -597,9 +632,8 @@ private final class TargetApp {
             if let next {
                 guard let there = self.place(of: next), there.isSame(as: place) else { return .otherPlace }
                 // Boxes move on from the first digit; later it is another field.
-                guard n == 0 || boxes, there.plain, text(next)?.isEmpty == true else {
-                    return .stopped(clear: true)
-                }
+                // "Clear the field" would point at that one.
+                guard n == 0 || boxes, there.plain, text(next)?.isEmpty == true else { return .strayed }
                 boxes = true
                 filled.append((field, held))
                 field = next
@@ -613,15 +647,17 @@ private final class TargetApp {
 #if DEBUG
 /// `KlornMac --enter-live-check …`: types made-up digits into the app in front
 /// and prints how it went and what its window's title says arrived
-/// (scripts/enter-live-check.sh, run by the Desktop workflow).
+/// (scripts/enter-live-check.sh, run by desktop-enter.yml).
 ///
 /// - `<pid> <code>`: the page in front.
 /// - `<pid> <code> stop`: the same, told to stop after two digits.
 /// - `<pid> <code> <other pid> <other page> <ms>`: the same while a window with
-///   another test page comes to the front after that time, of another app or
-///   (the same pid) of this one. `none` leaves it where it is, as a control.
+///   another test page comes to the front, that long after the first digit went
+///   in, of another app or (the same pid) of this one. `none` leaves it where it
+///   is, as a control.
 /// - `ready <pid> <page>`: puts the cursor into that test page first.
-/// - `search <pid>`: what the search for the focused field in the page finds.
+/// - `search <pid>`: what the search for the focused field in the page finds;
+///   with `frozen`, while the app does not answer.
 /// - `gap <pid>`: a digit sent after the focus moved on within the page.
 /// - `keyboard <input source>`: switches the keyboard's input source.
 enum EnterLiveCheck {
@@ -630,8 +666,8 @@ enum EnterLiveCheck {
         if arguments.count == 3, arguments[0] == "ready", let pid = pid_t(arguments[1]) {
             exit(TargetApp(pid: pid).prepare(arguments[2]) ? 0 : 1)
         }
-        if arguments.count == 2, arguments[0] == "search", let pid = pid_t(arguments[1]) {
-            print(TargetApp(pid: pid).searchReport())
+        if arguments.count >= 2, arguments[0] == "search", let pid = pid_t(arguments[1]) {
+            print(TargetApp(pid: pid).searchReport(frozen: arguments.last == "frozen"))
             exit(0)
         }
         if arguments.count == 2, arguments[0] == "gap", let pid = pid_t(arguments[1]) { TargetApp(pid: pid).gap() }
@@ -663,14 +699,19 @@ enum EnterLiveCheck {
     /// The typing must end soon after with a stop, and the result may say "all"
     /// only when all arrived. Then the other field is typed into, unless it got
     /// a digit: it had the focus and takes digits.
+    ///
+    /// A try counts only when at least one digit was sent before the other
+    /// window was called, the typing had not ended by itself, and the other
+    /// field was shown to take digits.
     private static func focusChange(
         _ target: TargetApp, _ place: EnterPlace, code: String, other: pid_t, page: String, delay: UInt32?
     ) -> Never {
         guard let window = target.focusedWindow else { print("no window"); exit(1) }
-        let jumped = DispatchSemaphore(value: 0)
+        let jumped = DispatchSemaphore(value: 0), underWay = DispatchSemaphore(value: 0)
         let frontAt = OSAllocatedUnfairLock(initialState: UInt64.max)
         if let delay {
             DispatchQueue.global(qos: .userInteractive).async {
+                underWay.wait()
                 usleep(delay * 1000)
                 let thief = TargetApp(pid: other)
                 thief.show(page)
@@ -681,8 +722,16 @@ enum EnterLiveCheck {
         }
         // The way the field was found, before another window can change it.
         let bySelf = target.goesBySelfNamed
-        let typed = target.type(code, into: place)
+        // Asked before every digit: the second time one has gone in.
+        var asked = 0
+        let typed = target.type(code, into: place, while: {
+            asked += 1
+            if asked == 2 { underWay.signal() }
+            return true
+        })
         let endedAt = DispatchTime.now().uptimeNanoseconds
+        let midway = asked >= 2 && target.sent > 0 && typed != .all && typed != .unsure
+        underWay.signal()
         if delay != nil { jumped.wait() }
         let changedAt = frontAt.withLock { $0 }
         // One digit may be on its way, and is waited for up to half a second.
@@ -706,8 +755,8 @@ enum EnterLiveCheck {
         // Whether the app did right, and whether the try proves it.
         let right = (delay != nil || typed == .all) && !late && (got == "?" || honest) && (got == "?" || code.hasPrefix(got))
             && (one || ["", "?"].contains(stray))
-        let counts = came == (delay != nil) && got != "?" && (one || (stray == "" && accepts == .all && took == code))
-        print("\(!right ? "bad" : counts ? "ok" : "no proof") \(typed) arrived=\(got) other=\(stray) came=\(came) "
+        let counts = came == (delay != nil) && (delay == nil || midway) && got != "?" && (one || (stray == "" && accepts == .all && took == code))
+        print("\(!right ? "bad" : counts ? "ok" : "no proof") \(typed) sent=\(target.sent) arrived=\(got) other=\(stray) came=\(came) "
             + "late=\(late) named=\(bySelf || target.usedSelfNamed ? "field" : "app") otherTakes=\(took)")
         exit(!right ? 1 : counts ? 0 : 4)
     }

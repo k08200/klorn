@@ -218,15 +218,16 @@ overlay.
 
 While the server's `CODE_ENTER` is open to the user, a code banner has
 **Enter** before Copy code (`EnterCode.swift` decides, `EnterTyping.swift`
-types). The app asks `GET …/desktop-verification-codes/<emailId>/enter` before
-it posts the banner; a 404 leaves Copy code alone. The button runs in the
+types). The banner is posted at once with Copy code; the app then asks
+`GET …/desktop-verification-codes/<emailId>/enter` and adds Enter without a
+sound. A 404 leaves Copy code alone. The button runs in the
 background, so the app in front keeps the focus and is the target:
 
 - its page's host equals one the server named, over https: Klorn types the
   code, reading each digit back from the field before the next;
-- another host under the sender's domain (strangers publish pages on many:
-  `sites.google.com`), http, a native app, or a sender that proves no site: the
-  banner asks first, and the next click agrees to that page in that window only;
+- another host under the sender's domain, http, a native app, or a sender that
+  proves no site: the banner asks first, and the next click agrees to that page
+  in that window only;
 - any other site: nothing is typed, copied or fetched. The banner names both
   and offers Copy code, and the server counts it without a name;
 - a browser page without a readable address: the same, without a count;
@@ -243,13 +244,13 @@ background, so the app in front keeps the focus and is the target:
   said only when they show it.
 
 One code is typed at a time: from a click on another banner on, the older one
-types nothing more. Safari can name no focused element although a field has the
-cursor: then the page in its focused window is searched for the one element that
-says so, and it is asked again before every digit. Only a window, page,
-frame or plain group around it may say so too; anything else that does, or a
-page too large to search, means no field. While a Japanese, Chinese or
-Vietnamese input method is on, the code is copied instead: it could keep or
-change the digits.
+types nothing more, and its own banner says so and offers Copy code. Safari can
+name no focused element although a field has the cursor: then the page in its
+focused window is searched for the one element that says so, and it is asked
+again before every digit. Only a window, page, frame or plain group around it
+may say so too; anything else that does, or a page too large or too slow to
+search, means no field. While a Japanese, Chinese or Vietnamese input method is
+on, the code is copied instead: it could keep or change the digits.
 
 The server is asked again on every click, so closing `CODE_ENTER` also stops
 the banners already shown.
@@ -259,7 +260,7 @@ raised by the first Enter click, once, never at launch; until it is given,
 the banner says where to allow Klorn and offers Copy code. The page's address is
 compared on this Mac and sent nowhere. Klorn never presses Return.
 `scripts/enter-live-check.sh` types made-up digits into Chrome and Safari,
-also while another window comes to the front.
+also while another window comes to the front (`desktop-enter.yml`).
 
 ### Keyboard
 

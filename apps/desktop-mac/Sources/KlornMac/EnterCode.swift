@@ -11,9 +11,7 @@ import os
 //
 // - its host EQUALS one the server named, over https: type;
 // - another host under the sender's domain, http, a native app, or a sender
-//   that proves no site: ask once; the next click agrees to that place only.
-//   Strangers publish pages under many companies' domains (sites.google.com),
-//   so "ends with" is never enough;
+//   that proves no site: ask once; the next click agrees to that place only;
 // - any other site, or a browser page whose address cannot be read: nothing is
 //   typed or copied, and the banner says why.
 //
@@ -67,8 +65,7 @@ struct EnterPlace: Equatable, Sendable {
     /// password or multi-line fields.
     var plain = true
     let window: EnterWindow
-    /// The window's title; never shown. A web page chooses it, so it says
-    /// nothing about where the user is.
+    /// The window's title; only compared, never shown.
     let title: String
 
     /// The same window, and the same page in it (its title may change) or, for
@@ -90,7 +87,7 @@ enum EnterVerdict: Equatable, Sendable {
         guard !place.unreadable else { return .refuse }
         let ask: EnterVerdict = agreed.map(place.isSame(as:)) == true ? .type : .ask
         guard let sender = sites.sender, !sender.isEmpty, let page = place.page else { return ask }
-        // Without https anyone on the network can be this page.
+        // Without https the host is not proven.
         if sites.hosts.contains(page.host) { return page.secure ? .type : ask }
         return page.host == sender || page.host.hasSuffix("." + sender) ? ask : .refuse
     }
@@ -132,6 +129,8 @@ protocol CodeTyping: Sendable {
 /// What an Enter click ended in; each has its banner.
 enum EnterOutcome: Equatable, Sendable {
     case entered(String), checkIt, pageChanged, strayed
+    /// The user chose another code. `midway`: digits of this one were in.
+    case replaced(midway: Bool)
     case ask(String)
     case refused(page: String, sender: String)
     /// A browser page without a readable address.
@@ -150,6 +149,8 @@ enum EnterOutcome: Equatable, Sendable {
         case .checkIt: (L("enter.check.title"), L("enter.check.body"), .verification)
         case .pageChanged: (L("enter.not.title"), L("enter.changed.body"), .verification)
         case .strayed: (L("enter.not.title"), L("enter.strayed.body"), .verification)
+        case .replaced(let midway):
+            (L("enter.not.title"), L(midway ? "enter.replaced.midway" : "enter.replaced.body"), .verification)
         case .ask(let place): (L("enter.ask.title", place), L("enter.ask.body"), .verificationEnter)
         case .refused(let page, let sender):
             (L("enter.not.title"), L("enter.other.body", page, sender), .verification)
@@ -181,7 +182,13 @@ final class EnterOffers {
     /// One code is typed at a time.
     var typing = false
 
-    func newClick() -> Int { newest.withLock { $0 += 1; return $0 } }
+    /// The mail of the newest click.
+    private(set) var newestMail: String?
+
+    func newClick(_ emailID: String? = nil) -> Int {
+        newestMail = emailID
+        return newest.withLock { $0 += 1; return $0 }
+    }
 
     /// Whether this click is still the newest, for any thread.
     func isNewest(_ click: Int) -> @Sendable () -> Bool {
@@ -210,10 +217,10 @@ final class EnterOffers {
 extension APIClient {
     /// Where this mail's code may be typed. nil: offer Copy code alone (the
     /// default 404 while CODE_ENTER is closed, a gone code, or no answer).
-    func codeEnterSites(emailID: String, within seconds: TimeInterval = 3) async -> EnterSites? {
+    func codeEnterSites(emailID: String) async -> EnterSites? {
         guard VerificationAlert.id(from: VerificationAlert.prefix + emailID) != nil else { return nil }
         return try? await get(
-            VerificationAlert.path + "/" + emailID + VerificationAlert.enterSuffix, timeout: seconds, as: EnterSites.self)
+            VerificationAlert.path + "/" + emailID + VerificationAlert.enterSuffix, timeout: 3, as: EnterSites.self)
     }
 
     /// Enter refused another site: a count, with no name in it.

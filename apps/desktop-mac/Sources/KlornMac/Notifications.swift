@@ -390,6 +390,9 @@ protocol PushNotifying: AnyObject {
     func requestAuthorization() async -> NotificationPermission
     func permission() async -> NotificationPermission
     func post(_ banner: PushBanner)
+    /// The same banner with other buttons, without a sound; nothing once the
+    /// user has used or closed it.
+    func replace(_ banner: PushBanner) async
     func clearAll()
 }
 
@@ -430,6 +433,22 @@ final class SystemPushNotifier: PushNotifying {
         let content = Self.content(for: banner, entitled: TimeSensitiveEntitlement.isClaimed)
         let request = UNNotificationRequest(identifier: banner.identifier, content: content, trigger: nil)
         NotificationCenterCalls.add(request, receipts: receipts)
+    }
+
+    func replace(_ banner: PushBanner) async {
+        guard isAvailable else { return }
+        // macOS may take a moment to list a banner that was just posted.
+        for wait in [0, 300, 700] {
+            try? await Task.sleep(for: .milliseconds(wait))
+            guard await NotificationCenterCalls.isDelivered(banner.identifier) else { continue }
+            let content = Self.content(for: banner, entitled: false)
+            content.sound = nil
+            content.interruptionLevel = .passive
+            // Its `shown` receipt went out with the first one.
+            NotificationCenterCalls.add(
+                UNNotificationRequest(identifier: banner.identifier, content: content, trigger: nil), receipts: nil)
+            return
+        }
     }
 
     /// What a banner posts: no notification center involved, so the
@@ -476,6 +495,7 @@ final class NoPushNotifier: PushNotifying {
     func requestAuthorization() async -> NotificationPermission { .unavailable }
     func permission() async -> NotificationPermission { .unavailable }
     func post(_ banner: PushBanner) {}
+    func replace(_ banner: PushBanner) async {}
     func clearAll() {}
 }
 
@@ -496,6 +516,14 @@ enum NotificationCenterCalls {
         await withCheckedContinuation { continuation in
             UNUserNotificationCenter.current().getNotificationSettings { settings in
                 continuation.resume(returning: settings.authorizationStatus)
+            }
+        }
+    }
+
+    nonisolated static func isDelivered(_ identifier: String) async -> Bool {
+        await withCheckedContinuation { continuation in
+            UNUserNotificationCenter.current().getDeliveredNotifications { delivered in
+                continuation.resume(returning: delivered.contains { $0.request.identifier == identifier })
             }
         }
     }
