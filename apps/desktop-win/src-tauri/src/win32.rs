@@ -81,8 +81,6 @@ pub const WS_CHILD: u32 = 0x4000_0000;
 pub const WS_VISIBLE: u32 = 0x1000_0000;
 pub const WS_CLIPSIBLINGS: u32 = 0x0400_0000;
 pub const GWLP_USERDATA: i32 = -21;
-pub const SWP_NOSIZE: u32 = 0x0001;
-pub const SWP_NOMOVE: u32 = 0x0002;
 pub const SWP_NOACTIVATE: u32 = 0x0010;
 pub const SWP_SHOWWINDOW: u32 = 0x0040;
 pub const HWND_TOP: HWND = 0;
@@ -125,12 +123,6 @@ extern "system" {
     ) -> HWND;
     pub fn DestroyWindow(hwnd: HWND) -> BOOL;
     pub fn IsWindow(hwnd: HWND) -> BOOL;
-    pub fn FindWindowExW(
-        parent: HWND,
-        after: HWND,
-        class: *const u16,
-        title: *const u16,
-    ) -> HWND;
     pub fn DefWindowProcW(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT;
     pub fn SetWindowPos(
         hwnd: HWND,
