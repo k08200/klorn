@@ -58,6 +58,7 @@ export async function inUploadTurn(
   reply.raw.off("close", leave);
   if (!release) {
     dropBody(request);
+    if (!gone.signal.aborted) console.warn("[MAIL] attachments busy");
     return reply.code(503).header("retry-after", "60").send(ATTACHMENTS_BUSY);
   }
   try {
