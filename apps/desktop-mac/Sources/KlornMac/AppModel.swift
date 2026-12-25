@@ -3581,6 +3581,7 @@ final class AppModel {
         case .all: say(.entered(place.label))
         case .unsure: say(.checkIt)
         case .otherPlace: say(.pageChanged)
+        case .noField: say(.noField)
         case .stopped(let clear):
             guard keepOnClipboard(code, pasteboard) else { return L("verification.banner.unavailable") }
             say(.copied(clearFirst: clear))

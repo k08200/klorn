@@ -117,11 +117,13 @@ private final class TargetApp {
             guard page == nil, let url, ["about:srcdoc", "about:blank"].contains(url.absoluteString) else { break }
         }
         let running = NSRunningApplication(processIdentifier: pid)
-        let window = element(app, kAXFocusedWindowAttribute)
-            .flatMap { value($0, kAXTitleAttribute) as? String } ?? ""
         return EnterPlace(
             pid: pid, app: running?.localizedName ?? "", page: page,
-            unreadable: page == nil && Self.isBrowser(running?.bundleURL), window: window)
+            unreadable: page == nil && Self.isBrowser(running?.bundleURL), window: windowTitle())
+    }
+
+    func windowTitle() -> String {
+        element(app, kAXFocusedWindowAttribute).flatMap { value($0, kAXTitleAttribute) as? String } ?? ""
     }
 
     /// An app that opens web links.
@@ -188,7 +190,7 @@ private final class TargetApp {
 
     /// Type the code into the focused, empty field, one digit at a time.
     func type(_ code: String, into place: EnterPlace) -> EnterTyped {
-        guard var field = findField(within: 1) else { return .stopped(clear: false) }
+        guard var field = findField(within: 1) else { return .noField }
         guard self.place(of: field).isSame(as: place) else { return .otherPlace }
         guard text(field).isEmpty else { return .stopped(clear: true) }
         guard keysReleased() else { return .stopped(clear: false) }
@@ -233,7 +235,8 @@ enum EnterLiveCheck {
         guard let place = target.place(within: 5) else { print("no field"); exit(1) }
         let typed = target.type(arguments.dropFirst().first ?? "048159", into: place)
         usleep(400_000)
-        let title = TargetApp(pid: pid).place(within: 1)?.window ?? ""
+        // Asked of the window: the field is gone once a page has moved on.
+        let title = TargetApp(pid: pid).windowTitle()
         print("\(typed) host=\(place.page?.host ?? "-") title=\(title)")
         exit(0)
     }

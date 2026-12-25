@@ -91,6 +91,8 @@ enum EnterTyped: Equatable, Sendable {
     case stopped(clear: Bool)
     /// The field belongs to another page by now.
     case otherPlace
+    /// The field is gone; nothing was typed.
+    case noField
 }
 
 /// Reading the field in front and typing into it; a seam, so the self-check

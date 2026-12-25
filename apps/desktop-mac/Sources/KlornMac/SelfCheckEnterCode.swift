@@ -187,6 +187,7 @@ func enterCodeSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
     endings.append((.stopped(clear: false), L("enter.copied.paste"), true))
     endings.append((.unsure, L("enter.check.body"), false))
     endings.append((.otherPlace, L("enter.changed.body"), false))
+    endings.append((.noField, L("enter.noField.body"), false))
     var ended = true
     for (answer, body, copies) in endings {
         start()
