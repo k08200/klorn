@@ -217,9 +217,14 @@ export const de: Messages = {
   "mail.error.star": "Die Markierung konnte nicht geändert werden.",
   "mail.error.mailboxUnsupported":
     "Das geht mit diesem Konto noch nicht. Nichts hat sich geändert.",
+  "mail.error.mailboxChanged":
+    "Diese E-Mail hatte sich schon geändert. Die Liste ist jetzt aktuell.",
+  "mail.error.mailboxUnknown":
+    "Es kam keine Antwort, daher ist unklar, ob sie verschoben wurde. Die Liste zeigt den aktuellen Stand.",
+  "mail.error.mailboxUndo":
+    "Wiederherstellen hat nicht geklappt. Sieh im Papierkorb oder Archiv deines Postfachs nach.",
+  "mail.mailboxPending": "Dein Postfach hat das noch nicht bestätigt. Die Liste wird aktualisiert.",
   "mail.error.mailboxReconnect": "Verbinde dieses Konto zuerst neu. Nichts hat sich geändert.",
-  "mail.error.mailboxLocalOnly":
-    "Nur aus Klorn entfernt. Das Konto ist nicht verbunden, die E-Mail liegt noch in deinem Postfach.",
   "mail.row.starred": "Markiert",
   "reader.more": "Mehr",
   "mail.row.actionsTitle": "E-Mail-Aktionen",

@@ -37,13 +37,29 @@ sign apps handed out *outside* the App Store, and the notary Apple ID and
 password check Mac apps. Uploading an iPhone app needs the new key in step 8.
 The Sign in with Apple key on the server is not a push key either.
 
+## Decisions for the founder
+
+Nothing waits for these. The work goes on with the default; change it any time.
+
+| # | Question | Default until you say otherwise | What to know |
+|---|---|---|---|
+| 1 | **Start free, or sell Pro at once?** | **Free.** In-app purchase is built but switched off on the server (`MOBILE_PURCHASES_ENABLED`) | See the next two points before you choose |
+| 2 | **What may a free account do in the app?** | Nothing changes: read and sorted mail, one mail account, calendar view, a small daily assistant allowance | Free accounts **cannot send or reply to mail or create events** (that is Pro since 29 November). With purchases off, a new phone user has no way in the app to get it. Fine for testers; weak for a public store launch |
+| 3 | **When does the Apple subscription go to review?** | Later, with a small update | Apple reviews the *first* subscription together with a new app version, and must be able to buy it then. So free now and Pro later costs one more upload on iPhone. On Google Play the switch alone is enough |
+| 4 | **Which finished but switched-off features go into 1.0.0?** Star / archive / trash, and opening earlier chats | **Off.** They stay out until someone has tried them on a real phone | Each is a build switch (`VITE_…=1`), so turning one on needs a new upload. Archive and trash also need `MAIL_CLEANUP_ENABLED` on the server |
+
+**Recommendation:** testers start free now. Before the public store release,
+either switch purchases on, or let free accounts send mail. The second one also
+changes the website and the price page, so it is yours alone to decide.
+
 ## The short version
 
 1. **Today, you:** steps 1, 1b, 2 and 4.
 2. **iPhone next** (it waits for nothing on Google's side): steps 5–9, 17, 18, 19.
 3. **Android when the Play account is confirmed:** steps 10–13, 17, 18, 20, 21.
-4. **Selling Pro** (14–16) must be done before the build in step 18: the
-   RevenueCat keys are built into the app.
+4. **Selling Pro** (14–16) can wait, but the RevenueCat keys (step 15) are built
+   into the app: a build made without them can never sell. Do 14–16 before
+   step 18 if you can, even when you start free; the server switch keeps it off.
 
 ## Part 1 — Start today (these have waiting time)
 
@@ -82,8 +98,8 @@ The Sign in with Apple key on the server is not a push key either.
       **Paid Apps** → accept, then fill in bank and tax. Needed to sell Pro.
 - [ ] **3. Play payments profile.** _(you)_ Play Console → Settings → Developer account
       → Payments profile. Needed to sell Pro.
-- [ ] **4. Decide: sell Pro in version 1.0.0, or start free?** _(you)_ Free skips steps
-      2, 3 and all of part 4, and one round of review questions.
+- [ ] **4. Read "Decisions for the founder" above.** _(you)_ The default is to start
+      free: steps 2, 3 and part 4 can then wait.
 
 ## Part 2 — Apple (about 40 minutes)
 
@@ -161,7 +177,10 @@ By hand instead: end the line with `| Set-Clipboard` and paste into GitHub.
       Users and permissions → Invite → that account's address → for Klorn:
       *Release apps to testing tracks* and *Manage testing tracks*.
 
-## Part 4 — Selling Pro (skip if 1.0.0 is free; about 1 hour)
+## Part 4 — Selling Pro (can wait if you start free; about 1 hour)
+
+Purchases stay off until `MOBILE_PURCHASES_ENABLED` is set on the server:
+`cohort` lets only your own account try it, `true` opens it to everyone.
 
 - [ ] **14. The product in both stores.** _(you + PC)_ App Store Connect → Klorn →
       Subscriptions → group `Klorn Pro` → product ID `klorn_pro_monthly`, 1
@@ -196,6 +215,7 @@ By hand instead: end the line with `| Set-Clipboard` and paste into GitHub.
       | `APNS_PRODUCTION` | `true` |
       | `FIREBASE_SERVICE_ACCOUNT` | the private-key file from step 12 |
       | `REVENUECAT_WEBHOOK_AUTH` | step 16 (only if selling Pro) |
+      | `MOBILE_PURCHASES_ENABLED` | leave it out to start free; see part 4 |
 
       One line per value: the `.p8` with its line breaks written as `\n`, the
       Firebase file as one-line JSON. Then `sudo /opt/klorn/update.sh`; the API
@@ -220,13 +240,14 @@ By hand instead: end the line with `| Set-Clipboard` and paste into GitHub.
 - [ ] **22. Try it on both phones:** _(you)_ sign in (Google, Apple, email); a mail
       notification with the app closed; **Copy code** on a sign-in code mail;
       a link in a mail; the app lock; a widget; sharing a photo into Klorn; a
-      purchase; deleting a throwaway account.
+      purchase (only if purchases are on); deleting a throwaway account.
 
 ## Part 7 — Submit
 
 - [ ] **23. Demo account for reviewers:** _(you + PC)_ `apps/mobile/store-pack/review-notes.md`
       section 1 (about 1 hour).
-- [ ] **24. Listing:** _(you + PC)_ texts in `apps/mobile/store-pack/metadata.md`, privacy
+- [ ] **24. Listing:** _(you + PC)_ texts in `apps/mobile/store-pack/metadata.md`
+      (starting free: its part "If 1.0.0 starts free"), privacy
       answers in `privacy-labels.md`, screenshots from
       <https://github.com/k08200/klorn/actions/workflows/mobile-store-assets.yml>.
 - [ ] **25. Submit** _(you)_ in both consoles, with *manually release* chosen on Apple.

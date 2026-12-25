@@ -214,9 +214,13 @@ export const fr: Messages = {
   "mail.error.star": "Impossible de modifier le suivi.",
   "mail.error.mailboxUnsupported":
     "Klorn ne peut pas encore le faire pour ce compte. Rien n'a changé.",
+  "mail.error.mailboxChanged": "Cet e-mail avait déjà changé. La liste est à jour.",
+  "mail.error.mailboxUnknown":
+    "Aucune réponse : impossible de savoir s'il a été déplacé. La liste montre l'état actuel.",
+  "mail.error.mailboxUndo":
+    "Impossible de le récupérer. Regardez dans la corbeille ou les archives de votre boîte mail.",
+  "mail.mailboxPending": "Votre boîte mail n'a pas encore confirmé. La liste va se mettre à jour.",
   "mail.error.mailboxReconnect": "Reconnectez d'abord ce compte. Rien n'a changé.",
-  "mail.error.mailboxLocalOnly":
-    "Retiré de Klorn uniquement. Le compte n'est pas connecté : l'e-mail est toujours dans votre boîte.",
   "mail.row.starred": "Suivi",
   "reader.more": "Plus",
   "mail.row.actionsTitle": "Actions sur l'e-mail",

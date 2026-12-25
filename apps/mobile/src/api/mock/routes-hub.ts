@@ -602,7 +602,8 @@ export function handleHub(req: HubRequest): Response | null {
       ? json(200, { code: "482913", expiresAt: new Date(now + 5 * 60_000).toISOString() })
       : json(404, { error: "Verification code unavailable" });
   }
-  if (pathname === "/api/billing/status") return json(200, MOCK_BILLING);
+  if (pathname === "/api/billing/status")
+    return json(200, { ...MOCK_BILLING, mobilePurchasesOpen: !off });
 
   return null;
 }

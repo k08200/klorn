@@ -217,9 +217,12 @@ export const en = {
   "mail.error.trash": "Couldn't move it to the trash. It's back in the list.",
   "mail.error.star": "Couldn't change the star.",
   "mail.error.mailboxUnsupported": "Klorn can't do this for this account yet. Nothing changed.",
+  "mail.error.mailboxChanged": "This mail had already changed. The list is up to date now.",
+  "mail.error.mailboxUnknown":
+    "No answer came back, so it may or may not have moved. The list shows what is there now.",
+  "mail.error.mailboxUndo": "Couldn't bring it back. Look in your mailbox's trash or archive.",
+  "mail.mailboxPending": "Your mailbox hasn't confirmed this yet. The list will update.",
   "mail.error.mailboxReconnect": "Reconnect this account first. Nothing changed.",
-  "mail.error.mailboxLocalOnly":
-    "Removed from Klorn only. The account isn't connected, so the email is still in your mailbox.",
   "mail.row.starred": "Starred",
   "reader.more": "More",
   "mail.row.actionsTitle": "Mail actions",
