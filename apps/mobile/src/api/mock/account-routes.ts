@@ -1,7 +1,12 @@
 /** Mock of Settings → Profile and data: routes/auth.ts and routes/core.ts. */
 export const MOCK_PASSWORD = "correct-horse";
 
-export const mockAccount: { name: string | null; log: string[] } = { name: null, log: [] };
+export const mockAccount: {
+  name: string | null;
+  log: string[];
+  /** Playwright: whether there is a password cannot be read. */
+  passwordDown: boolean;
+} = { name: null, log: [], passwordDown: false };
 if (typeof window !== "undefined") {
   (window as unknown as { __klornAccountMock?: unknown }).__klornAccountMock = mockAccount;
 }
@@ -30,6 +35,7 @@ export async function mockAccountRoute(
     return done("rename", { user: { name: mockAccount.name } });
   }
   if (pathname === "/api/auth/has-password") {
+    if (mockAccount.passwordDown) return json(503, { error: "Service unavailable" });
     return json(200, { hasPassword: scenario !== "noPassword" });
   }
   if (pathname === "/api/auth/change-password") {

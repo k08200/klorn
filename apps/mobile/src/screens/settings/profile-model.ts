@@ -39,6 +39,21 @@ export function passwordFailure(err: unknown): MessageKey | "unknown" | "ended" 
   return "profile.password.error.failed";
 }
 
-export function exportFileName(now: Date): string {
-  return `klorn-export-${now.toISOString().slice(0, 10)}.json`;
+/** The field an error is about; null for one about the whole form. */
+export function passwordField(error: MessageKey | null): "current" | "next" | "again" | null {
+  switch (error) {
+    case "profile.password.error.currentEmpty":
+    case "profile.password.error.current":
+      return "current";
+    case "register.error.password":
+      return "next";
+    case "profile.password.error.mismatch":
+      return "again";
+    default:
+      return null;
+  }
 }
+
+/** The copy of the data: one name and one place on the device, so copies never pile up. */
+export const EXPORT_FILE = "klorn-export.json";
+export const EXPORT_SLOT = "klorn-export";

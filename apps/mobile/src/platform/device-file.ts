@@ -10,7 +10,8 @@
  * there. On the web: navigator.share when it takes files, else a download.
  *
  * Cache files are named per attachment (`attachments/<key>/<name>`), so a
- * second tap overwrites rather than piles up, and the OS may clear them.
+ * second tap overwrites rather than piles up, and the OS may clear them. The
+ * copy of the user's data does not wait for that: see sharePrivateFile.
  */
 import { isNative } from "./native";
 
@@ -130,6 +131,33 @@ export async function openDeviceFile(file: DeviceFile): Promise<DeviceFileOutcom
   } catch (err) {
     if (isAbort(err)) return "cancelled";
     return shareNative(file, uri);
+  }
+}
+
+/**
+ * Delete files handed out from the cache: one slot, or all of them (sign-out).
+ * Nothing there, or a phone that refuses, is not worth an error.
+ */
+export async function clearDeviceFiles(key?: string): Promise<void> {
+  if (!isNative()) return;
+  try {
+    const { Filesystem, Directory } = await import("@capacitor/filesystem");
+    await Filesystem.rmdir({
+      path: key ? `attachments/${cacheSlot(key)}` : "attachments",
+      directory: Directory.Cache,
+      recursive: true,
+    });
+  } catch {
+    // Most often: the directory does not exist.
+  }
+}
+
+/** Share a file that must not stay on the device: gone once the sheet closes, however it closed. */
+export async function sharePrivateFile(file: DeviceFile): Promise<DeviceFileOutcome> {
+  try {
+    return await shareDeviceFile(file);
+  } finally {
+    await clearDeviceFiles(file.key);
   }
 }
 

@@ -592,7 +592,7 @@ export const fr: Messages = {
   "profile.password.error.failed": "Le mot de passe n’a pas pu être enregistré. Réessayez.",
   "profile.export.title": "Vos données",
   "profile.export.hint":
-    "Contacts, événements, discussions, liste de fichiers et réglages dans un seul fichier. Les e-mails n’y sont pas : ils restent chez votre fournisseur.",
+    "Tâches, notes, contacts, rappels, événements, discussions, liste de fichiers, les 200 dernières notifications, les 200 dernières traces de ce qu’a fait l’assistant, réglages d’automatisation et contacts pour qui vous avez autorisé les réponses automatiques, dans un seul fichier. Les e-mails n’y sont pas : ils restent chez votre fournisseur.",
   "profile.export.action": "Obtenir une copie",
   "profile.export.working": "Préparation…",
   "profile.export.failed": "La copie n’a pas pu être créée. Réessayez.",

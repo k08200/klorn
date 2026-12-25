@@ -574,7 +574,7 @@ export const ko: Messages = {
   "profile.password.error.failed": "비밀번호를 저장하지 못했어요. 다시 시도해 주세요.",
   "profile.export.title": "내 데이터",
   "profile.export.hint":
-    "연락처, 일정, 대화, 파일 목록, 설정을 파일 하나로 받아요. 메일 본문은 들어 있지 않고 메일 서비스에 그대로 있어요.",
+    "할 일, 메모, 연락처, 리마인더, 일정, 대화, 파일 목록, 최근 알림 200개, 최근 비서 활동 기록 200개, 자동화 설정, 자동 답장을 허락한 연락처를 파일 하나로 받아요. 메일 본문은 들어 있지 않고 메일 서비스에 그대로 있어요.",
   "profile.export.action": "사본 받기",
   "profile.export.working": "준비하는 중…",
   "profile.export.failed": "사본을 만들지 못했어요. 다시 시도해 주세요.",

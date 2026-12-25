@@ -585,7 +585,7 @@ export const es: Messages = {
   "profile.password.error.failed": "No se pudo guardar la contraseña. Inténtalo de nuevo.",
   "profile.export.title": "Tus datos",
   "profile.export.hint":
-    "Contactos, eventos, chats, lista de archivos y ajustes en un solo archivo. Los correos no están incluidos: siguen en tu proveedor.",
+    "Tareas, notas, contactos, recordatorios, eventos, chats, lista de archivos, las últimas 200 notificaciones, los últimos 200 registros de lo que hizo el asistente, ajustes de automatización y los contactos con respuestas automáticas permitidas, en un solo archivo. Los correos no están incluidos: siguen en tu proveedor.",
   "profile.export.action": "Obtener una copia",
   "profile.export.working": "Preparando…",
   "profile.export.failed": "No se pudo crear la copia. Inténtalo de nuevo.",

@@ -589,7 +589,7 @@ export const en = {
   "profile.password.error.failed": "The password could not be saved. Try again.",
   "profile.export.title": "Your data",
   "profile.export.hint":
-    "Contacts, events, chats, file list and settings in one file. The emails themselves are not in it; they stay with your mail provider.",
+    "Tasks, notes, contacts, reminders, events, chats, file list, the latest 200 notifications, the latest 200 records of what the assistant did, automation settings and the contacts you allowed automatic replies for, in one file. The emails themselves are not in it; they stay with your mail provider.",
   "profile.export.action": "Get a copy",
   "profile.export.working": "Preparing…",
   "profile.export.failed": "The copy could not be made. Try again.",

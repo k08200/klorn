@@ -602,7 +602,7 @@ export const de: Messages = {
     "Das Passwort konnte nicht gespeichert werden. Versuch es noch einmal.",
   "profile.export.title": "Deine Daten",
   "profile.export.hint":
-    "Kontakte, Termine, Chats, Dateiliste und Einstellungen in einer Datei. Die E-Mails selbst sind nicht dabei; sie bleiben bei deinem Anbieter.",
+    "Aufgaben, Notizen, Kontakte, Erinnerungen, Termine, Chats, Dateiliste, die letzten 200 Mitteilungen, die letzten 200 Einträge zu dem, was der Assistent getan hat, Automatisierungs-Einstellungen und Kontakte mit erlaubten automatischen Antworten in einer Datei. Die E-Mails selbst sind nicht dabei; sie bleiben bei deinem Anbieter.",
   "profile.export.action": "Kopie holen",
   "profile.export.working": "Wird vorbereitet…",
   "profile.export.failed": "Die Kopie konnte nicht erstellt werden. Versuch es noch einmal.",

@@ -17,11 +17,13 @@ import {
 import { clearPersistedCache } from "../api/query-client";
 import { getServices, onUnauthorized, setSessionToken } from "../app/services";
 import { MOCK_API } from "../config";
+import { clearDeviceFiles } from "../platform/device-file";
 import { clearToken, readToken, writeToken } from "../platform/secure-store";
 import { clearDrafts } from "../screens/mail/compose-drafts";
 import { clearHidden } from "../screens/mail/hidden-store";
 import { clearLaneMoves } from "../screens/mail/lane-history";
 import { clearRecent } from "../screens/search/recent-searches";
+import { EXPORT_SLOT } from "../screens/settings/profile-model";
 
 export type SessionStatus = "loading" | "signedOut" | "signedIn";
 
@@ -54,6 +56,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let alive = true;
+    // Left behind when the app was closed while the share sheet was open.
+    void clearDeviceFiles(EXPORT_SLOT);
     void initialToken().then((token) => {
       if (!alive) return;
       setSessionToken(token);
@@ -76,6 +80,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     await clearDrafts();
     // So are the searches typed on it.
     await clearRecent();
+    // And the files opened or shared from it.
+    await clearDeviceFiles();
   }, [queryClient]);
 
   useEffect(

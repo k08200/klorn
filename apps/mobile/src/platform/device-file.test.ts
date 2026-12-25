@@ -1,21 +1,26 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const native = vi.hoisted(() => ({ on: true }));
-const fs = vi.hoisted(() => ({ writeFile: vi.fn() }));
+const fs = vi.hoisted(() => ({ writeFile: vi.fn(), rmdir: vi.fn() }));
 const opener = vi.hoisted(() => ({ openFile: vi.fn() }));
 const share = vi.hoisted(() => ({ share: vi.fn() }));
 
 vi.mock("./native", () => ({ isNative: () => native.on }));
 vi.mock("@capacitor/filesystem", () => ({
-  Filesystem: { writeFile: fs.writeFile },
+  Filesystem: fs,
   Directory: { Cache: "CACHE" },
 }));
 vi.mock("@capawesome-team/capacitor-file-opener", () => ({ FileOpener: opener }));
 vi.mock("@capacitor/share", () => ({ Share: share }));
 
-const { cacheSlot, deviceFileName, openDeviceFile, shareDeviceFile } = await import(
-  "./device-file"
-);
+const {
+  cacheSlot,
+  clearDeviceFiles,
+  deviceFileName,
+  openDeviceFile,
+  shareDeviceFile,
+  sharePrivateFile,
+} = await import("./device-file");
 
 const file = () => ({
   blob: new Blob(["%PDF-1.7"], { type: "application/pdf" }),
@@ -28,6 +33,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   native.on = true;
   fs.writeFile.mockResolvedValue({ uri: "file:///cache/attachments/att-1/계약서 v3.pdf" });
+  fs.rmdir.mockResolvedValue(undefined);
   opener.openFile.mockResolvedValue(undefined);
   share.share.mockResolvedValue({});
 });
@@ -87,6 +93,38 @@ describe("on iOS / Android", () => {
   it("surfaces a write failure", async () => {
     fs.writeFile.mockRejectedValue(new Error("disk full"));
     await expect(openDeviceFile(file())).rejects.toThrow("disk full");
+  });
+});
+
+describe("a file that must not stay on the phone", () => {
+  const slot = { path: "attachments/att-1", directory: "CACHE", recursive: true };
+
+  it("is deleted only after the share sheet has closed", async () => {
+    share.share.mockImplementation(async () => {
+      expect(fs.rmdir).not.toHaveBeenCalled();
+      return {};
+    });
+    expect(await sharePrivateFile(file())).toBe("shared");
+    expect(fs.rmdir).toHaveBeenCalledExactlyOnceWith(slot);
+  });
+
+  it("is deleted when the sheet is dismissed, and when sharing or writing fails", async () => {
+    share.share.mockRejectedValueOnce(new Error("Share canceled"));
+    expect(await sharePrivateFile(file())).toBe("cancelled");
+    share.share.mockRejectedValueOnce(new Error("broken"));
+    await expect(sharePrivateFile(file())).rejects.toThrow("broken");
+    fs.writeFile.mockRejectedValueOnce(new Error("disk full"));
+    await expect(sharePrivateFile(file())).rejects.toThrow("disk full");
+    expect(fs.rmdir.mock.calls).toEqual([[slot], [slot], [slot]]);
+  });
+
+  it("sign-out clears every file; nothing there is fine, and a browser has none", async () => {
+    fs.rmdir.mockRejectedValueOnce(new Error("does not exist"));
+    await clearDeviceFiles();
+    expect(fs.rmdir).toHaveBeenCalledExactlyOnceWith({ ...slot, path: "attachments" });
+    native.on = false;
+    await clearDeviceFiles();
+    expect(fs.rmdir).toHaveBeenCalledOnce();
   });
 });
 

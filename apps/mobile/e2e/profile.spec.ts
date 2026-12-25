@@ -38,9 +38,18 @@ test("a wrong current password is said, and does not sign the user out", async (
   const save = page.getByRole("button", { name: "비밀번호 바꾸기" });
   await save.click();
   await expect(page.getByRole("alert")).toHaveText("새 비밀번호 두 개가 서로 달라요.");
+  // The error belongs to its field, and the field has the focus.
+  const again = page.getByLabel("새 비밀번호 확인");
+  await expect(again).toBeFocused();
+  await expect(again).toHaveAttribute("aria-invalid", "true");
+  await expect(again).toHaveAccessibleDescription("새 비밀번호 두 개가 서로 달라요.");
   await fill(page, "wrong", "new-password-1");
   await save.click();
   await expect(page.getByRole("alert")).toHaveText("현재 비밀번호가 맞지 않아요.");
+  const current = page.getByLabel("현재 비밀번호");
+  await expect(current).toBeFocused();
+  await expect(current).toHaveAccessibleDescription("현재 비밀번호가 맞지 않아요.");
+  await expect(again).not.toHaveAttribute("aria-invalid", "true");
   await expect(page.getByRole("heading", { name: "프로필과 데이터" })).toBeVisible();
   expect(await log(page)).toEqual([]);
 });
@@ -72,14 +81,14 @@ test("a lost answer says it is unknown, for the name and the password", async ({
   await expect(page.getByRole("alert").filter({ hasText: "알 수 없어요" }).last()).toBeVisible();
 });
 
-test("the copy of the data is a file named by its day", async ({ page }) => {
+test("the copy of the data is one file with one name", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "canShare", { value: undefined, configurable: true });
   });
   await open(page);
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "사본 받기" }).click();
-  expect((await download).suggestedFilename()).toMatch(/^klorn-export-\d{4}-\d\d-\d\d\.json$/);
+  expect((await download).suggestedFilename()).toBe("klorn-export.json");
 });
 
 test("320pt: nothing is cut and the buttons are 44pt tall", async ({ page }) => {
@@ -91,4 +100,23 @@ test("320pt: nothing is cut and the buttons are 44pt tall", async ({ page }) => 
   for (const b of await page.locator(".profile-form button").all()) {
     expect((await b.boundingBox())?.height).toBeGreaterThanOrEqual(44);
   }
+});
+
+test("when it cannot be read whether there is a password, a retry is shown", async ({ page }) => {
+  await openApp(page, "/settings");
+  await settle(page);
+  const down = (value: boolean) =>
+    page.evaluate((v) => {
+      (
+        window as unknown as { __klornAccountMock: { passwordDown: boolean } }
+      ).__klornAccountMock.passwordDown = v;
+    }, value);
+  await down(true);
+  await page.getByRole("link", { name: "프로필과 데이터" }).click();
+  await page.clock.fastForward(10_000);
+  const section = page.getByRole("region", { name: "비밀번호" });
+  await expect(section.getByRole("alert")).toContainText("불러오지 못했어요");
+  await down(false);
+  await section.getByRole("button", { name: "다시 시도" }).click();
+  await expect(page.getByLabel("현재 비밀번호")).toBeVisible();
 });

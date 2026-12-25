@@ -561,7 +561,7 @@ export const zh: Messages = {
   "profile.password.error.failed": "无法保存密码，请重试。",
   "profile.export.title": "您的数据",
   "profile.export.hint":
-    "联系人、日程、对话、文件列表和设置会放在一个文件里。其中不含邮件内容，邮件仍在您的邮箱服务商处。",
+    "任务、备忘、联系人、提醒、日程、对话、文件列表、最近 200 条通知、最近 200 条助手活动记录、自动化设置，以及您允许自动回复的联系人，会放在一个文件里。其中不含邮件内容，邮件仍在您的邮箱服务商处。",
   "profile.export.action": "获取副本",
   "profile.export.working": "正在准备…",
   "profile.export.failed": "无法生成副本，请重试。",

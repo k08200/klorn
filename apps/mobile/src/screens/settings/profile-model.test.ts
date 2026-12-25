@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "../../api/client";
-import { exportFileName, passwordFailure, passwordProblem } from "./profile-model";
+import { passwordFailure, passwordField, passwordProblem } from "./profile-model";
 
 const ok = { has: true, current: "old", next: "longenough", again: "longenough" };
 
@@ -36,6 +36,11 @@ describe("passwordFailure", () => {
   });
 });
 
-it("names the export by its day", () => {
-  expect(exportFileName(new Date("2026-12-25T05:00:00Z"))).toBe("klorn-export-2026-12-25.json");
+it("points an error at its field, or at none", () => {
+  expect(passwordField("profile.password.error.current")).toBe("current");
+  expect(passwordField("profile.password.error.currentEmpty")).toBe("current");
+  expect(passwordField("register.error.password")).toBe("next");
+  expect(passwordField("profile.password.error.mismatch")).toBe("again");
+  expect(passwordField("profile.unknown")).toBeNull();
+  expect(passwordField(null)).toBeNull();
 });
