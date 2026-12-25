@@ -23,10 +23,12 @@ import { usdToFractionalCents } from "../billing/cents.js";
 import { DEMO_DAILY_BUDGET_CENTS, PLAYGROUND_NO_KEY_DEMO_ENABLED } from "../config.js";
 import { judgeEmail } from "../judge/poc-judge.js";
 import { TIERS } from "../judge/tiers.js";
+import { judgeV3LivePolicyVersion } from "../judge/v3/flags.js";
 import {
   isPlaygroundFactsEnabled,
   judgePlaygroundFacts,
   PLAYGROUND_FACTS_MAX_CALLS,
+  playgroundFactsMaxCalls,
 } from "../judge/v3/playground-facts.js";
 import { JUDGE_MODEL } from "../llm/openai.js";
 import { logLlmFailure } from "../llm/report-llm-failure.js";
@@ -181,6 +183,12 @@ const DEMO_FACTS_CALL_EST_USD = 0.0017;
 const DEMO_FACTS_COST_FRACTIONAL_CENTS = usdToFractionalCents(
   DEMO_FACTS_CALL_EST_USD * PLAYGROUND_FACTS_MAX_CALLS,
 );
+/** The reserve of one facts sort: one more call while policy v3.3 is selected. */
+function demoFactsReserve(deadlineQuestion: boolean): number {
+  return deadlineQuestion
+    ? usdToFractionalCents(DEMO_FACTS_CALL_EST_USD * playgroundFactsMaxCalls(true))
+    : DEMO_FACTS_COST_FRACTIONAL_CENTS;
+}
 // Wall 1's ledger, bounded (playground-demo-ledger.ts): previous-day entries
 // expire, and at the cap the least recently seen 1% are dropped. The cap
 // (50,000, ~10.6 MB measured) is 40x the 1,250 calls a day the default budget
@@ -226,9 +234,9 @@ function takeDemoBudget(costFractionalCents: number): string | null {
  * keeps the full reserve. Reads the ledger afresh: other sorts may have been
  * charged, or a new day begun, while this one ran.
  */
-function settleDemoBudget(dayKey: string, costUsd: number | null): void {
+function settleDemoBudget(dayKey: string, costUsd: number | null, reserved: number): void {
   if (costUsd === null || demoBudget.dayKey !== dayKey) return;
-  const unused = DEMO_FACTS_COST_FRACTIONAL_CENTS - usdToFractionalCents(costUsd);
+  const unused = reserved - usdToFractionalCents(costUsd);
   demoBudget = {
     dayKey,
     usedFractionalCents: Math.max(0, demoBudget.usedFractionalCents - unused),
@@ -236,14 +244,22 @@ function settleDemoBudget(dayKey: string, costUsd: number | null): void {
 }
 
 /** The demo on facts and policy v3. No facts → 502, never a v2 or keyword guess. */
-async function replyWithFacts(reply: FastifyReply, body: ClassifyBody, chargedDay: string) {
-  const { verdict, costUsd } = await judgePlaygroundFacts({
+async function replyWithFacts(
+  reply: FastifyReply,
+  body: ClassifyBody,
+  chargedDay: string,
+  deadlineQuestion: boolean,
+) {
+  const input = {
     from: body.from.trim(),
     subject: body.subject.trim(),
     body: body.snippet?.trim() || null,
     timeZone: body.timeZone,
-  });
-  settleDemoBudget(chargedDay, costUsd);
+  };
+  const { verdict, costUsd } = deadlineQuestion
+    ? await judgePlaygroundFacts(input, { deadlineQuestion: true })
+    : await judgePlaygroundFacts(input);
+  settleDemoBudget(chargedDay, costUsd, demoFactsReserve(deadlineQuestion));
   if (verdict) return reply.code(200).send(verdict);
   console.warn("[PLAYGROUND_DEMO] facts step gave no usable answer");
   return reply.code(502).send({
@@ -261,15 +277,17 @@ async function handleNoKeyDemo(request: FastifyRequest, reply: FastifyReply, bod
     return reply.code(429).send({ error: "demo_rate_limited", byokAvailable: true });
   }
   const useFacts = isPlaygroundFactsEnabled();
+  // Read once per sort: the reserve and the sort must agree on the extra call.
+  const deadlineQuestion = useFacts && judgeV3LivePolicyVersion() === "v3.3";
   const chargedDay = takeDemoBudget(
-    useFacts ? DEMO_FACTS_COST_FRACTIONAL_CENTS : DEMO_CLASSIFY_COST_FRACTIONAL_CENTS,
+    useFacts ? demoFactsReserve(deadlineQuestion) : DEMO_CLASSIFY_COST_FRACTIONAL_CENTS,
   );
   if (!chargedDay) {
     return reply.code(429).send({ error: "demo_budget_exhausted", byokAvailable: true });
   }
 
   try {
-    if (useFacts) return await replyWithFacts(reply, body, chargedDay);
+    if (useFacts) return await replyWithFacts(reply, body, chargedDay, deadlineQuestion);
 
     const result = await judgeEmail(
       {

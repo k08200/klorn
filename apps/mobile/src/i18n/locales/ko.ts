@@ -1057,6 +1057,18 @@ export const ko: Messages = {
   "accounts.calendar.alsoLinked": "이 계정의 캘린더도 연결돼 있어요.",
   "accounts.calendar.manage": "캘린더 관리",
 
+  "firstRun.step": "{total}단계 중 {n}단계",
+  "firstRun.connect.title": "메일 계정을 연결해 주세요",
+  "firstRun.connect.body": "메일을 다섯 레인으로 나누고, 기다리면 안 되는 메일만 알려 드려요.",
+  "firstRun.connect.go": "메일 계정 연결하기",
+  "firstRun.sorting.title": "메일을 다섯 레인으로 나눠요",
+  "firstRun.sorting.reading":
+    "메일을 가져오고 있어요. 처음에는 몇 분 걸릴 수 있고, 여기서 기다리지 않아도 돼요.",
+  "firstRun.sorting.noCount":
+    "지금은 개수를 보여 드릴 수 없어요. 먼저 시작하고 메일에서 확인해 주세요.",
+  "firstRun.sorting.count.one": "지금까지 {count}통을 나눴어요.",
+  "firstRun.sorting.count.other": "지금까지 {count}통을 나눴어요.",
+  "firstRun.sorting.go": "Klorn 시작하기",
   "push.priming.title": "꼭 필요할 때만 울려요",
   "push.priming.body":
     "PUSH 메일과 일정 조율 MEETING 메일만 알려 드려요. QUEUE·INFO·SILENT는 메일에서 조용히 기다려요.",
