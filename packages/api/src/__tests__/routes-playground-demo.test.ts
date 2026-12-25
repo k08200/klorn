@@ -48,6 +48,12 @@ vi.mock("../config.js", () => ({
   },
 }));
 
+const judgePlaygroundFacts = vi.hoisted(() => vi.fn());
+vi.mock("../judge/v3/playground-facts.js", async (original) => ({
+  ...(await original<typeof import("../judge/v3/playground-facts.js")>()),
+  judgePlaygroundFacts,
+}));
+
 import { JUDGE_MODEL } from "../llm/openai.js";
 import { _resetPlaygroundDemoState, playgroundRoutes } from "../routes/playground.js";
 
@@ -373,6 +379,63 @@ describe("no-key demo — BYOK path is untouched", () => {
     const res = await inject(app, BYOK_PAYLOAD);
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual(LLM_VERDICT);
+    await app.close();
+  });
+});
+
+describe("no-key demo on facts (PLAYGROUND_FACTS_ENABLED)", () => {
+  const VERDICT = { engine: "facts", tier: "PUSH", reasons: [], source: "facts" };
+
+  beforeEach(() => {
+    vi.stubEnv("PLAYGROUND_FACTS_ENABLED", "true");
+    judgePlaygroundFacts.mockReset();
+    judgePlaygroundFacts.mockResolvedValue(VERDICT);
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("answers from facts and passes the visitor's zone on", async () => {
+    const app = await buildApp();
+    const res = await inject(app, { ...DEMO_PAYLOAD, timeZone: "Asia/Seoul" });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual(VERDICT);
+    expect(judgePlaygroundFacts).toHaveBeenCalledWith({
+      from: DEMO_PAYLOAD.from,
+      subject: DEMO_PAYLOAD.subject,
+      body: DEMO_PAYLOAD.snippet,
+      timeZone: "Asia/Seoul",
+    });
+    expect(judgeEmail).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it("says the sort did not run when there are no facts, and never asks v2 instead", async () => {
+    const app = await buildApp();
+    judgePlaygroundFacts.mockResolvedValueOnce(null);
+    expect((await inject(app, DEMO_PAYLOAD)).statusCode).toBe(502);
+    judgePlaygroundFacts.mockRejectedValueOnce(new Error("budget"));
+    const res = await inject(app, DEMO_PAYLOAD);
+    expect(res.statusCode).toBe(502);
+    expect(res.json().byokAvailable).toBe(true);
+    expect(judgeEmail).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it("charges the budget for all four possible calls", async () => {
+    configState.demoBudgetCents = 0.68; // exactly one facts sort at 4 x 0.17 cents
+    const app = await buildApp();
+    expect((await inject(app, DEMO_PAYLOAD)).statusCode).toBe(200);
+    expect((await inject(app, DEMO_PAYLOAD)).json().error).toBe("demo_budget_exhausted");
+    await app.close();
+  });
+
+  it("leaves a visitor's own key, and everyone while the flag is off, on the v2 judge", async () => {
+    const app = await buildApp();
+    const own = { ...DEMO_PAYLOAD, provider: "anthropic", apiKey: "sk-ant-api03-visitor-123" };
+    expect((await inject(app, own)).json()).toEqual(LLM_VERDICT);
+    vi.stubEnv("PLAYGROUND_FACTS_ENABLED", "");
+    expect((await inject(app, { ...DEMO_PAYLOAD, timeZone: "Asia/Seoul" })).statusCode).toBe(200);
+    expect(judgePlaygroundFacts).not.toHaveBeenCalled();
+    expect(judgeEmail).toHaveBeenCalledTimes(2);
     await app.close();
   });
 });

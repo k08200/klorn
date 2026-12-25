@@ -45,15 +45,17 @@ export interface ClassifyWireBody {
   provider?: PlaygroundProvider;
   apiKey?: string;
   model?: string;
+  /** Demo only: "by 5pm" is the visitor's 5pm. */
+  timeZone?: string;
 }
 
-export function classifyRequestBody(request: ClassifyRequest): ClassifyWireBody {
+export function classifyRequestBody(request: ClassifyRequest, timeZone?: string): ClassifyWireBody {
   const body: ClassifyWireBody = {
     from: request.from.trim(),
     subject: request.subject.trim(),
     snippet: request.body.trim() || undefined,
   };
-  if (request.mode === "demo") return body;
+  if (request.mode === "demo") return timeZone ? { ...body, timeZone } : body;
   return {
     ...body,
     provider: request.provider,

@@ -21,6 +21,7 @@ import { useT } from "@/lib/i18n";
 import { PlaygroundFooter, PlaygroundHeader } from "./chrome";
 import { API_KEY_MIN_LENGTH } from "./classify-wire";
 import { type EmailDraft, EmailSection, KeyField } from "./email-form";
+import { FactsCard } from "./facts-card";
 import { LaneLegend } from "./lane-legend";
 import { ModelField, OTHER_MODEL } from "./model-field";
 import {
@@ -253,7 +254,13 @@ export default function PlaygroundPage() {
                 )}
               </ErrorAlert>
             )}
-            {result ? <ResultCard ref={headingRef} result={result} /> : <LaneLegend />}
+            {!result && <LaneLegend />}
+            {result &&
+              ("engine" in result ? (
+                <FactsCard ref={headingRef} result={result} />
+              ) : (
+                <ResultCard ref={headingRef} result={result} />
+              ))}
           </section>
         </div>
       </main>

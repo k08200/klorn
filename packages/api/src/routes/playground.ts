@@ -23,6 +23,11 @@ import { usdToFractionalCents } from "../billing/cents.js";
 import { DEMO_DAILY_BUDGET_CENTS, PLAYGROUND_NO_KEY_DEMO_ENABLED } from "../config.js";
 import { judgeEmail } from "../judge/poc-judge.js";
 import { TIERS } from "../judge/tiers.js";
+import {
+  isPlaygroundFactsEnabled,
+  judgePlaygroundFacts,
+  PLAYGROUND_FACTS_MAX_CALLS,
+} from "../judge/v3/playground-facts.js";
 import { JUDGE_MODEL } from "../llm/openai.js";
 import { logLlmFailure } from "../llm/report-llm-failure.js";
 import type { ProviderCredentials } from "../providers/index.js";
@@ -88,6 +93,9 @@ export const classifyBodySchema = {
     // `playgroundOnly` walls this off from the server's keys, so a visitor's
     // model choice never costs Klorn anything.
     model: { type: "string", minLength: 1, maxLength: 120, pattern: PLAYGROUND_MODEL_ID_PATTERN },
+    // The browser's IANA zone, so "by 5pm" means the visitor's 5pm. Read only
+    // by the facts path, which falls back to UTC (and says so) for a bad one.
+    timeZone: { type: "string", maxLength: 200 },
   },
 } as const;
 
@@ -124,6 +132,7 @@ interface ClassifyBody {
   provider?: PlaygroundProvider;
   apiKey?: string;
   model?: string;
+  timeZone?: string;
 }
 
 interface FeedbackBody {
@@ -162,6 +171,15 @@ const DEMO_IP_PER_DAY = 10;
 // call so the budget fails closed.
 const DEMO_CLASSIFY_EST_USD = 0.0004;
 const DEMO_CLASSIFY_COST_FRACTIONAL_CENTS = usdToFractionalCents(DEMO_CLASSIFY_EST_USD);
+// One facts call at its worst (PLAYGROUND_FACTS_ENABLED), same list rate: ~3,100
+// prompt and schema tokens, up to ~6,000 for a 4,000-char mail in Korean or
+// Chinese, and the full 1,500-token output cap ≈ $0.0017. A normal sort is one
+// call at ~$0.0003; all four possible calls are charged up front so retries can
+// never pass the budget.
+const DEMO_FACTS_CALL_EST_USD = 0.0017;
+const DEMO_FACTS_COST_FRACTIONAL_CENTS = usdToFractionalCents(
+  DEMO_FACTS_CALL_EST_USD * PLAYGROUND_FACTS_MAX_CALLS,
+);
 // Wall 1's ledger, bounded (playground-demo-ledger.ts): previous-day entries
 // expire, and at the cap the least recently seen 1% are dropped. The cap
 // (50,000, ~10.6 MB measured) is 40x the 1,250 calls a day the default budget
@@ -190,16 +208,32 @@ function takeDemoIpSlot(bucket: string): boolean {
   return demoIpUsage.take(bucket, new Date());
 }
 
-/** Defense 2 — pre-charge one call against the global daily demo budget. */
-function takeDemoBudget(): boolean {
+/** Defense 2 — pre-charge one sort against the global daily demo budget. */
+function takeDemoBudget(costFractionalCents: number): boolean {
   const dayKey = utcDayKey(new Date());
   const used = demoBudget.dayKey === dayKey ? demoBudget.usedFractionalCents : 0;
-  if (used + DEMO_CLASSIFY_COST_FRACTIONAL_CENTS > DEMO_DAILY_BUDGET_CENTS) return false;
+  if (used + costFractionalCents > DEMO_DAILY_BUDGET_CENTS) return false;
   demoBudget = {
     dayKey,
-    usedFractionalCents: used + DEMO_CLASSIFY_COST_FRACTIONAL_CENTS,
+    usedFractionalCents: used + costFractionalCents,
   };
   return true;
+}
+
+/** The demo on facts and policy v3. No facts → 502, never a v2 or keyword guess. */
+async function replyWithFacts(reply: FastifyReply, body: ClassifyBody) {
+  const verdict = await judgePlaygroundFacts({
+    from: body.from.trim(),
+    subject: body.subject.trim(),
+    body: body.snippet?.trim() || null,
+    timeZone: body.timeZone,
+  });
+  if (verdict) return reply.code(200).send(verdict);
+  console.warn("[PLAYGROUND_DEMO] facts step gave no usable answer");
+  return reply.code(502).send({
+    error: "The demo model didn't run — try again in a minute, or use your own API key.",
+    byokAvailable: true,
+  });
 }
 
 async function handleNoKeyDemo(request: FastifyRequest, reply: FastifyReply, body: ClassifyBody) {
@@ -210,11 +244,18 @@ async function handleNoKeyDemo(request: FastifyRequest, reply: FastifyReply, bod
   if (!takeDemoIpSlot(clientAddressBucket(request))) {
     return reply.code(429).send({ error: "demo_rate_limited", byokAvailable: true });
   }
-  if (!takeDemoBudget()) {
+  const useFacts = isPlaygroundFactsEnabled();
+  if (
+    !takeDemoBudget(
+      useFacts ? DEMO_FACTS_COST_FRACTIONAL_CENTS : DEMO_CLASSIFY_COST_FRACTIONAL_CENTS,
+    )
+  ) {
     return reply.code(429).send({ error: "demo_budget_exhausted", byokAvailable: true });
   }
 
   try {
+    if (useFacts) return await replyWithFacts(reply, body);
+
     const result = await judgeEmail(
       {
         from: body.from.trim(),

@@ -398,6 +398,11 @@ was allocated rather than by its single address — otherwise one allocation's
 clients are still counted per address. Everything else on this page keys on the
 one address `CLIENT_IP_SOURCE` chooses.
 
+`PLAYGROUND_FACTS_ENABLED` (off by default) makes that demo sort with the facts
+engine and show its reasons instead of four scores. One sort can then make up to
+four model calls, so it charges `DEMO_DAILY_BUDGET_CENTS` 0.68 cents instead of
+0.04: the default of 50 cents allows 73 sorts a day.
+
 ### Caddy
 
 ```caddyfile
