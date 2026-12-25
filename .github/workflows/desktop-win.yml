@@ -61,6 +61,13 @@ jobs:
         working-directory: apps/desktop-win/src-tauri
         run: cargo test
 
+      # "Enter" on a sign-in code toast types into other apps' windows
+      # (src/typing.rs): made-up digits into Chrome and Edge on test pages.
+      - name: Type into real browsers
+        working-directory: apps/desktop-win/src-tauri
+        timeout-minutes: 12
+        run: cargo test typing::tests::live -- --ignored --nocapture
+
       # tauri-build rewrites these on every build; a stale committed copy means
       # the capabilities were checked against a different command list.
       - name: Generated files are committed as built

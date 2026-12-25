@@ -18,7 +18,7 @@ import type { InboxScope } from "../../api/endpoints";
 import { useFirewall, useInboxes, useLaneCounts, useMe } from "../../api/queries";
 import { composeRequest, type MailKey, mailShortcuts, shareRequest } from "../../app/requests";
 import { getServices } from "../../app/services";
-import { MAILBOX_ACTIONS } from "../../config";
+import { MAILBOX_ACTIONS, SPAM_BLOCK } from "../../config";
 import { useI18n } from "../../i18n/I18nProvider";
 import { useLayout } from "../../layout/LayoutContext";
 import { ListDetail } from "../../layout/ListDetail";
@@ -28,6 +28,7 @@ import type { LaneParam, MailView } from "../../router/routes";
 import { Snackbar } from "../../ui/Snackbar";
 import { EmptyState } from "../../ui/StateView";
 import { useOnline } from "../../ui/useOnline";
+import { BlockSenderSheet } from "./BlockSenderSheet";
 import {
   type ComposerMode,
   ComposerSheet,
@@ -163,6 +164,7 @@ function MailScreenBody({
   const [laneRequest, setLaneRequest] = useState<LaneSheetRequest | null>(null);
   const [accountsOpen, setAccountsOpen] = useState(false);
   const [rowActions, setRowActions] = useState<EmailListItem | null>(null);
+  const [blockTarget, setBlockTarget] = useState<MailTarget | null>(null);
   const [readerActions, setReaderActions] = useState<MailboxTarget | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [snoozeTarget, setSnoozeTarget] = useState<MailTarget | null>(null);
@@ -367,7 +369,7 @@ function MailScreenBody({
     mail.done(targets);
   };
 
-  /** Star, Archive, Move to trash for one mail; empty while the build flag is off. */
+  /** The mailbox actions for one mail; empty while their build flags are off. */
   const mailboxItemsFor = (m: MailboxTarget): ActionItem[] => {
     // An account waiting for a reconnect cannot be written to: say so, send nothing.
     const writable = () => {
@@ -378,6 +380,8 @@ function MailScreenBody({
     const enabled = {
       star: MAILBOX_ACTIONS,
       move: MAILBOX_ACTIONS && me.data?.mailCleanup === true,
+      spam: SPAM_BLOCK && me.data?.mailSpamActions === true,
+      block: SPAM_BLOCK && me.data?.senderBlock === true,
     };
     return mailboxItems(enabled, m.isStarred, t, {
       star: (starred) => {
@@ -388,8 +392,15 @@ function MailScreenBody({
         leaveReader(m.id);
         void mail.moveInMailbox({ id: m.id, from: m.from, subject: m.subject, tier: m.tier }, move);
       },
+      // Not `writable()`: a block is Klorn's own rule for every account.
+      block: () => setBlockTarget(m),
     });
   };
+
+  /** The reader's More opens onto these alone, so it shows only when there are any. */
+  const hasMailboxItems =
+    MAILBOX_ACTIONS ||
+    (SPAM_BLOCK && (me.data?.mailSpamActions === true || me.data?.senderBlock === true));
 
   const moveTo = async (targets: MailTarget[], tier: LiveTier, pin: boolean) => {
     const ok = await mail.moveLane(targets, tier, pin);
@@ -509,7 +520,7 @@ function MailScreenBody({
     onDone: (m: MailTarget) => doDone([m]),
     onLane: (m: MailTarget) => setLaneRequest({ targets: [m], origin: "menu" }),
     onLater: (m: MailTarget) => setSnoozeTarget(m),
-    ...(MAILBOX_ACTIONS ? { onMore: setReaderActions } : {}),
+    ...(hasMailboxItems ? { onMore: setReaderActions } : {}),
     onReply: (r: ReplyDraft) => {
       // A reply kept on this device wins over the generated draft.
       const saved = getDraft(replyDraftKey(r.emailId));
@@ -726,6 +737,15 @@ function MailScreenBody({
         title={t("mail.menu.title")}
         items={menuItems}
         onClose={() => setMenuOpen(false)}
+      />
+      <BlockSenderSheet
+        target={blockTarget}
+        onClose={() => setBlockTarget(null)}
+        onBlocked={(message, moved) => {
+          if (moved && blockTarget) leaveReader(blockTarget.id);
+          mail.mailMoved();
+          mail.showNotice(message);
+        }}
       />
       <SnoozeSheet
         target={snoozeTarget}

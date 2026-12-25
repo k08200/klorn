@@ -286,6 +286,13 @@ tab → background the app.
   in mock mode). They change the user's real mailbox. Archive and trash also
   need `MAIL_CLEANUP_ENABLED` on the server (`/me` `mailCleanup`): they go
   through `POST /api/email/actions`, which records them and can undo them.
+- Mail: Report spam and Block sender (same menus) and Settings → Blocked senders
+  need `VITE_SPAM_BLOCK=1` (off in releases, on in mock mode) and the server's
+  `MAIL_SPAM_ACTIONS_ENABLED` / `SENDER_BLOCK_ENABLED` (`/me` `mailSpamActions`,
+  `senderBlock`). A block covers every connected account.
+
+- Assistant: the list of earlier conversations shows only when built with
+  `VITE_CHAT_HISTORY=1` (off in releases, on in mock mode).
 
 ### Push payload (what the server sends)
 
