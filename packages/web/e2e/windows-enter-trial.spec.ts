@@ -5,12 +5,13 @@
  * with made-up mail. WebView2 is reached over its debugging port; every request
  * is answered here and no host name resolves, so nothing real is contacted.
  */
-import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { execFile, execFileSync, spawn, spawnSync } from "node:child_process";
 import { randomInt, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer as http } from "node:http";
 import { createServer as https } from "node:https";
 import { dirname, join } from "node:path";
+import { promisify } from "node:util";
 import {
   type Browser,
   chromium,
@@ -171,11 +172,11 @@ function api(): Handler {
   };
 }
 
-const help = (...args: string[]) =>
+/** Not the blocking kind: this process also answers for the server and the test page. */
+const help = async (...args: string[]): Promise<string> =>
   HIDDEN
     ? ""
-    : execFileSync("pwsh", ["-NoProfile", "-File", HELP, ...args], { encoding: "utf8" }).trim();
-const shot = (name: string) => console.log(`note ${name}: ${help("shot", `${OUT}/${name}.png`)}`);
+    : (await promisify(execFile)("pwsh", ["-NoProfile", "-File", HELP, ...args])).stdout.trim();
 
 let browser: Browser | null = null;
 let socket: WebSocketRoute | null = null;
@@ -316,9 +317,9 @@ const f=()=>{ if(!boxes.includes(document.activeElement)) boxes[0].focus(); }; f
 </script>`);
 };
 const servers: { close(): unknown }[] = [];
-test.beforeAll(() => {
-  help("links", EXE);
-  help("dark", "0");
+test.beforeAll(async () => {
+  await help("links", EXE);
+  await help("dark", "0");
   const dir = process.env.RUNNER_TEMP ?? ".";
   const [key, cert] = [join(dir, "test-key.pem"), join(dir, "test-cert.pem")];
   execFileSync(
@@ -349,7 +350,12 @@ const BROWSERS = {
 type Name = keyof typeof BROWSERS;
 let pages = 0;
 /** Opens a test page in a real browser of its own profile and puts it in front. */
-function openPage(which: Name, address: string, kind = "one", secret = false): string {
+async function openPage(
+  which: Name,
+  address: string,
+  kind = "one",
+  secret = false,
+): Promise<string> {
   const name = `p${++pages}`;
   const [exe, , privately] = BROWSERS[which];
   spawn(
@@ -367,7 +373,7 @@ function openPage(which: Name, address: string, kind = "one", secret = false): s
     ],
     { detached: true, stdio: "ignore" },
   ).unref();
-  console.log(`note page ${name}: ${help("front", `CODEPAGE-${name}-`)}`);
+  console.log(`note page ${name}: ${await help("front", `CODEPAGE-${name}-`)}`);
   return name;
 }
 test.afterEach(() => {
@@ -411,20 +417,20 @@ interface Toast {
   texts: string[];
   buttons: string[];
 }
-function toast(text: string, wait = 20): Toast | null {
-  const said = help("toast", text, String(wait));
+async function toast(text: string, wait = 20): Promise<Toast | null> {
+  const said = await help("toast", text, String(wait));
   console.log(`note notification "${text}": ${said}`);
   return said === "none" ? null : (JSON.parse(said) as Toast);
 }
-function expectToast(text: string): Toast {
-  const seen = toast(text);
-  if (!seen) shot2(`missing-${text.slice(0, 12).replace(/\W/g, "-")}`);
+async function expectToast(text: string): Promise<Toast> {
+  const seen = await toast(text);
+  if (!seen) await shot2(`missing-${text.slice(0, 12).replace(/\W/g, "-")}`);
   expect(seen, `a notification with "${text}"`).not.toBeNull();
   return seen as Toast;
 }
 const shot2 = (name: string) => help("screen", `${OUT}/code-${name}.png`);
-const press = (button: string, text: string) =>
-  console.log(`note press ${button}: ${help("press", button, text)}`);
+const press = async (button: string, text: string) =>
+  console.log(`note press ${button}: ${await help("press", button, text)}`);
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 async function home(): Promise<Page> {
   const page = await start(null);
@@ -447,29 +453,29 @@ async function expectNothing(name: string) {
 test("1 the notification offers Enter and Copy code; Copy code copies", async () => {
   await home();
   const mail = ring("Case One");
-  const seen = expectToast("Case One");
+  const seen = await expectToast("Case One");
   console.log(`note notification after at most ${seconds(mail.at)} s`);
-  shot2("1-notification");
+  await shot2("1-notification");
   expect(seen.buttons).toEqual(expect.arrayContaining(["Enter", "Copy code"]));
-  press("Copy code", "Case One");
+  await press("Copy code", "Case One");
   await expect.poll(() => help("clipboard", mail.code), { timeout: 15_000 }).toBe("the code");
 });
 
 test("2 an empty Notepad: asks first, the second press types", async () => {
   await home();
   spawn("notepad.exe", [], { detached: true, stdio: "ignore" }).unref();
-  console.log(`note ${help("front", "Notepad")}`);
+  console.log(`note ${await help("front", "Notepad")}`);
   const mail = ring("Case Two");
-  expectToast("Case Two");
+  await expectToast("Case Two");
   const at = Date.now();
-  press("Enter", "Case Two");
-  expectToast("Enter the code in");
+  await press("Enter", "Case Two");
+  await expectToast("Enter the code in");
   console.log(`note asked after ${seconds(at)} s`);
-  shot2("2-asks");
-  expect(help("notepad", mail.code)).toBe("empty");
-  press("Enter", "Enter the code in");
+  await shot2("2-asks");
+  expect(await help("notepad", mail.code)).toBe("empty");
+  await press("Enter", "Enter the code in");
   await expect.poll(() => help("notepad", mail.code), { timeout: 15_000 }).toBe("the code");
-  expectToast("Code entered");
+  await expectToast("Code entered");
 });
 
 for (const which of ["chrome", "edge"] as const) {
@@ -481,18 +487,18 @@ for (const which of ["chrome", "edge"] as const) {
     test(`3 ${which}, ${kind === "one" ? "one field" : "a box per digit"}${secret ? ", private window" : ""}: asks, then types`, async () => {
       test.skip(!existsSync(BROWSERS[which][0]), `${which} is not on this machine`);
       await home();
-      const page = openPage(which, "http://localhost", kind, secret);
+      const page = await openPage(which, "http://localhost", kind, secret);
       const mail = ring("Case Three");
-      expectToast("Case Three");
-      press("Enter", "Case Three");
-      expectToast("Enter the code in");
-      if (!secret) shot2(`3-${which}-${kind}-asks`);
+      await expectToast("Case Three");
+      await press("Enter", "Case Three");
+      await expectToast("Enter the code in");
+      if (!secret) await shot2(`3-${which}-${kind}-asks`);
       await expectNothing(page);
       const at = Date.now();
-      press("Enter", "Enter the code in");
+      await press("Enter", "Enter the code in");
       await expectTyped(page, mail.code);
       console.log(`note typed after ${seconds(at)} s`);
-      expectToast("Code entered");
+      await expectToast("Code entered");
     });
   }
 }
@@ -508,18 +514,18 @@ for (const [address, expected] of [
   test(`4 a listed sender, the page is ${address}: ${expected}`, async () => {
     const which: Name = existsSync(BROWSERS.chrome[0]) ? "chrome" : "edge";
     await home();
-    const page = openPage(which, address);
+    const page = await openPage(which, address);
     const mail = ring("Case Four", LISTED);
-    expectToast("Case Four");
+    await expectToast("Case Four");
     const at = Date.now();
-    press("Enter", "Case Four");
+    await press("Enter", "Case Four");
     if (expected === "types") {
       await expectTyped(page, mail.code);
       console.log(`note typed after ${seconds(at)} s`);
       return;
     }
-    expectToast(expected === "asks" ? "Enter the code in" : "Code not entered");
-    if (address === "https://login.other.test") shot2("4-refuses");
+    await expectToast(expected === "asks" ? "Enter the code in" : "Code not entered");
+    if (address === "https://login.other.test") await shot2("4-refuses");
     await expectNothing(page);
   });
 }
@@ -527,21 +533,21 @@ for (const [address, expected] of [
 test("5 an old code: no Enter on the notification", async () => {
   await home();
   ring("Case Five Old", LISTED, -1);
-  expect(expectToast("Case Five Old").buttons).not.toContain("Enter");
+  expect((await expectToast("Case Five Old")).buttons).not.toContain("Enter");
 });
 
 for (const gone of ["where", "code"] as const) {
   test(`5 a code replaced before the press (${gone}): nothing typed`, async () => {
     await home();
-    const page = openPage(
+    const page = await openPage(
       existsSync(BROWSERS.chrome[0]) ? "chrome" : "edge",
       "https://login.shop.test",
     );
     const mail = ring("Case Five", LISTED);
-    expectToast("Case Five");
+    await expectToast("Case Five");
     codes.set(mail.id, { code: null, sites: gone === "where" ? null : LISTED });
-    press("Enter", "Case Five");
-    const next = toast("not entered|could|open the mail|gone|expired", 12);
+    await press("Enter", "Case Five");
+    const next = await toast("not entered|could|open the mail|gone|expired", 12);
     expect(next).not.toBeNull();
     await expectNothing(page);
   });
@@ -549,51 +555,51 @@ for (const gone of ["where", "code"] as const) {
 
 test("6 two codes in a row: the newer one is typed, the older one is not", async () => {
   await home();
-  const page = openPage(
+  const page = await openPage(
     existsSync(BROWSERS.chrome[0]) ? "chrome" : "edge",
     "https://login.shop.test",
   );
   const first = ring("Case Six Older", LISTED);
-  expectToast("Case Six Older");
+  await expectToast("Case Six Older");
   const second = ring("Case Six Newer", LISTED);
   // What the server does once a newer code of the sender is there.
   codes.set(first.id, { code: null, sites: null });
   await wait(1500);
-  if (toast("Case Six Older", 2)) {
-    press("Enter", "Case Six Older");
+  if (await toast("Case Six Older", 2)) {
+    await press("Enter", "Case Six Older");
     await expectNothing(page);
   }
-  expectToast("Case Six Newer");
-  press("Enter", "Case Six Newer");
+  await expectToast("Case Six Newer");
+  await press("Enter", "Case Six Newer");
   await expectTyped(page, second.code);
 });
 
 test("7 the mail was open in Klorn before; the sign-in page is in front", async () => {
   const app = await home();
   await go(app, "/email/e-1", "we can sign this week");
-  const page = openPage(
+  const page = await openPage(
     existsSync(BROWSERS.chrome[0]) ? "chrome" : "edge",
     "https://login.shop.test",
   );
   const mail = ring("Case Seven", LISTED);
-  expectToast("Case Seven");
-  press("Enter", "Case Seven");
+  await expectToast("Case Seven");
+  await press("Enter", "Case Seven");
   await expectTyped(page, mail.code);
 });
 
 test("7 Klorn itself is in front: nothing is typed anywhere unasked", async () => {
   const app = await home();
-  const page = openPage(
+  const page = await openPage(
     existsSync(BROWSERS.chrome[0]) ? "chrome" : "edge",
     "https://login.shop.test",
   );
   await go(app, "/email/e-1", "we can sign this week");
-  help("size", "1000", "700");
-  help("keys", "{ESC}");
+  await help("size", "1000", "700");
+  await help("keys", "{ESC}");
   const mail = ring("Case Eight", LISTED);
-  expectToast("Case Eight");
-  press("Enter", "Case Eight");
-  toast("not entered|Enter the code in|entered", 12);
+  await expectToast("Case Eight");
+  await press("Enter", "Case Eight");
+  await toast("not entered|Enter the code in|entered", 12);
   await expectNothing(page);
   expect(await app.evaluate((code) => document.body.innerText.includes(code), mail.code)).toBe(
     false,
