@@ -1,0 +1,55 @@
+name: Windows code entry trial
+on:
+  push:
+    branches: ["trial/win-enter"]
+concurrency:
+  group: win-enter-trial
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  pictures:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, windows-11-arm]
+    name: Enter on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: apps/desktop-win/src-tauri
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Build the app
+        working-directory: apps/desktop-win/src-tauri
+        run: cargo build
+      - run: pnpm install --frozen-lockfile
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+      - name: Build the page
+        run: pnpm --filter @klorn/web build
+      - name: Try Enter
+        shell: pwsh
+        timeout-minutes: 30
+        run: |
+          $env:KLORN_EXE = (Resolve-Path apps/desktop-win/src-tauri/target/debug/klorn-desktop-win.exe).Path
+          $env:KLORN_HELP = (Resolve-Path apps/desktop-win/scripts/picture-help.ps1).Path
+          $env:KLORN_SHOTS = "$env:RUNNER_TEMP/pictures"; New-Item -ItemType Directory -Force $env:KLORN_SHOTS | Out-Null
+          pnpm --filter @klorn/web exec playwright test e2e/windows-enter-trial.spec.ts --workers=1 --reporter=list
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: enter-${{ matrix.os }}
+          path: ${{ runner.temp }}/pictures
+          retention-days: 1

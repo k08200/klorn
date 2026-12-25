@@ -39,6 +39,14 @@ public static class W {
     var s=new byte[24]; BitConverter.GetBytes(-4).CopyTo(s,0); BitConverter.GetBytes(24).CopyTo(s,4); Array.Copy(pa,0,s,8,12); BitConverter.GetBytes(want).CopyTo(s,20);
     return "min "+min+" now "+cur+" max "+max+" want "+want+" result "+DisplayConfigSetDeviceInfo(s);
   }
+  [DllImport("user32.dll")] static extern bool AttachThreadInput(uint a, uint b, bool on);
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] static extern bool BringWindowToTop(IntPtr h);
+  [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, IntPtr e);
+  public static IntPtr Titled(string part){ IntPtr o=IntPtr.Zero; EnumWindows((h,l)=>{ var s=new StringBuilder(512); GetWindowText(h,s,512); if(IsWindowVisible(h)&&s.ToString().Contains(part)){o=h;return false;} return true;}, IntPtr.Zero); return o; }
+  public static void Front(IntPtr h){ uint p; uint me=GetCurrentThreadId(), f=GetWindowThreadProcessId(GetForegroundWindow(),out p); AttachThreadInput(me,f,true); SetForegroundWindow(h); BringWindowToTop(h); AttachThreadInput(me,f,false); }
   public static IntPtr Main(uint pid){ IntPtr o=IntPtr.Zero; EnumWindows((h,l)=>{ uint p; GetWindowThreadProcessId(h,out p); var s=new StringBuilder(64); GetWindowText(h,s,64); if(p==pid&&IsWindowVisible(h)&&s.ToString()=="Klorn"&&GetWindow(h,4)==IntPtr.Zero){o=h;return false;} return true;}, IntPtr.Zero); return o; }
 }
 "@
@@ -46,6 +54,16 @@ public static class W {
 function Get-Main {
   foreach ($i in 1..20) { $p = Get-Process klorn-desktop-win -ErrorAction SilentlyContinue | Select-Object -First 1; if ($p) { $h = [W]::Main($p.Id); if ($h -ne [IntPtr]::Zero) { return $h } }; Start-Sleep -Milliseconds 500 }
   throw 'no Klorn window'
+}
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+$ae = [System.Windows.Automation.AutomationElement]; $all = [System.Windows.Automation.Condition]::TrueCondition
+function Get-Toast {
+  $c = [System.Windows.Automation.PropertyCondition]::new($ae::ClassNameProperty, 'Windows.UI.Core.CoreWindow')
+  foreach ($w in $ae::RootElement.FindAll('Children', $c)) {
+    $texts = @($w.FindAll('Descendants', $all) | Where-Object { $_.Current.ControlType.ProgrammaticName -eq 'ControlType.Text' } | ForEach-Object { $_.Current.Name })
+    $buttons = @($w.FindAll('Descendants', $all) | Where-Object { $_.Current.ControlType.ProgrammaticName -eq 'ControlType.Button' })
+    if ($texts.Count -and $buttons.Count) { return @{ texts = $texts; buttons = $buttons; name = $w.Current.Name } }
+  }
 }
 switch ($Do) {
   'shot' {
@@ -77,6 +95,42 @@ switch ($Do) {
   'processes' {
     Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'klorn|msedgewebview2' } | ForEach-Object { $l = "$($_.CommandLine)"; "note process $($_.Name) $($_.ProcessId): $($l.Substring(0, [Math]::Min(700, $l.Length)))" }
     Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object LocalPort -in 9333, 8001 | ForEach-Object { "note listening $($_.LocalAddress):$($_.LocalPort)" }
+  }
+  # Waits up to B seconds for a notification holding the text A: what it says and offers. Digits never leave here.
+  'toast' {
+    $end = (Get-Date).AddSeconds([int]$B); $t = $null
+    while ((Get-Date) -lt $end) { $t = Get-Toast; if ($t -and (($t.texts -join ' ') -match $A)) { break }; $t = $null; Start-Sleep -Milliseconds 150 }
+    if ($t) { @{ texts = @($t.texts | ForEach-Object { $_ -replace '\d{4,}', '######' }); buttons = @($t.buttons | ForEach-Object { $_.Current.Name }) } | ConvertTo-Json -Compress } else { 'none' }
+  }
+  # A real mouse click on the notification's button A, the notification holding the text B.
+  'press' {
+    $t = Get-Toast; if (-not $t -or (($t.texts -join ' ') -notmatch $B)) { throw 'that notification is not on screen' }
+    $b = $t.buttons | Where-Object { $_.Current.Name -eq $A } | Select-Object -First 1; if (-not $b) { throw 'no such button' }
+    $r = $b.Current.BoundingRectangle; [void][W]::SetCursorPos([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)); Start-Sleep -Milliseconds 250
+    [W]::mouse_event(2, 0, 0, 0, 0); Start-Sleep -Milliseconds 60; [W]::mouse_event(4, 0, 0, 0, 0); 'pressed'
+  }
+  'front' {
+    $h = [IntPtr]::Zero; foreach ($i in 1..60) { $h = [W]::Titled($A); if ($h -ne [IntPtr]::Zero) { break }; Start-Sleep -Milliseconds 500 }
+    if ($h -eq [IntPtr]::Zero) { throw "no window: $A" }
+    [W]::Front($h); Start-Sleep -Milliseconds 700; "front $([W]::GetForegroundWindow() -eq $h)"
+  }
+  'front-is' { $s = [System.Text.StringBuilder]::new(512); [void][W]::GetWindowText([W]::GetForegroundWindow(), $s, 512); "$($s.ToString().Contains($A))" }
+  # What the Notepad window holds, as a comparison only.
+  'notepad' {
+    $w = $ae::FromHandle([W]::Titled('Notepad')); $box = $w.FindAll('Descendants', $all) | Where-Object { $_.Current.ClassName -match 'RichEdit|Edit' } | Select-Object -First 1
+    if (-not $box) { return 'no text box' }
+    $text = $box.GetCurrentPattern([System.Windows.Automation.TextPattern]::Pattern).DocumentRange.GetText(100).Trim()
+    if ($text -eq '') { 'empty' } elseif ($text -eq $A) { 'the code' } else { "something else, $($text.Length) characters" }
+  }
+  'clipboard' { $c = "$(Get-Clipboard -Raw)".Trim(); if ($c -eq $A) { 'the code' } elseif ($c -eq '') { 'empty' } else { 'something else' } }
+  'screen' {
+    $z = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $bmp = [System.Drawing.Bitmap]::new($z.Width, $z.Height)
+    [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen(0, 0, 0, 0, $bmp.Size); $bmp.Save($A); 'saved'
+  }
+  # What the installer does for klorn:// links, for this account on this runner.
+  'links' {
+    $k = 'HKCU:\Software\Classes\klorn'; New-Item "$k\shell\open\command" -Force | Out-Null
+    Set-ItemProperty $k '(default)' 'URL:klorn'; Set-ItemProperty $k 'URL Protocol' ''; Set-ItemProperty "$k\shell\open\command" '(default)' "`"$A`" `"%1`""
   }
   default { throw "unknown: $Do" }
 }
