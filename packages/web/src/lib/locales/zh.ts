@@ -1658,6 +1658,9 @@ const zh: Record<string, string> = {
   "emailDetail.replyDraft.openGmailDraft": "打开 Gmail 草稿",
   "emailDetail.replyDraft.saving": "保存中...",
   "emailDetail.replyDraft.saveGmailDraftWithAttachments": "保存 Gmail 草稿 + {count} 个附件",
+  "emailDetail.replyDraft.gmailDraftFold": "改为保存到 Gmail 草稿",
+  "emailDetail.replyDraft.gmailDraftOnly":
+    "此处的选择仅用于 Gmail 草稿。点击“发送这封回复”只会发送文字，不含这些文件。",
   "emailDetail.replyDraft.saveGmailDraft": "保存 Gmail 草稿",
   "emailDetail.replyDraft.sending": "发送中...",
   "emailDetail.replyDraft.sendButton": "发送这封回复",
