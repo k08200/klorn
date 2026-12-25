@@ -294,6 +294,20 @@ export function operatorSearchPath(
   return `/api/email?${params.toString()}`;
 }
 
+/**
+ * What an operator search covers, for the headings over its results: one lane
+ * when the query names it (`lane:queue`), else every lane. null when the view
+ * is not such a search: its heading is then the lane it lists. Same rule as
+ * the request (operatorSearchPath).
+ */
+export function searchScope(view: {
+  search: string;
+  account: string;
+  filter: string;
+}): SearchLane | "all" | null {
+  return operatorSearchPath(view, 1) === null ? null : (searchChips(view.search).lane ?? "all");
+}
+
 /** The Mail route for a search (the palette's "Search mail for …", shareable). */
 export function mailSearchHref(query: string): string {
   const q = query.trim().slice(0, SEARCH_MAX_CHARS);

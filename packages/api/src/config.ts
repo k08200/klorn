@@ -953,6 +953,14 @@ export function customerReplyGmailDoneOpenTo(userId: string): boolean {
   return featureOpenTo(userId, [CUSTOMER_REPLY_GMAIL_DONE_FLAG]);
 }
 
+// Why a request left Today's customer replies (mail/customer-reply-closed-log.ts):
+// one row of reason and mail id, no mail text. OFF by default (repo doctrine),
+// cohort-capable, read per call. Off: nothing is recorded.
+export const CUSTOMER_REPLY_CLOSED_LOG_FLAG = "CUSTOMER_REPLY_CLOSED_LOG_ENABLED";
+export function customerReplyClosedLogOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, [CUSTOMER_REPLY_CLOSED_LOG_FLAG]);
+}
+
 // Outlook mail in Today's customer replies (mail/today-customer-replies.ts).
 // OFF by default (repo doctrine), cohort-capable, read per call; it also needs
 // OUTLOOK_INBOX_ENABLED, the outer gate of every Outlook mail path. Off: an
