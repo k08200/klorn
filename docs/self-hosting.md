@@ -408,6 +408,9 @@ engine and show its reasons instead of four scores. One sort can then make up to
 four model calls, so it first reserves 0.68 cents of `DEMO_DAILY_BUDGET_CENTS`
 and gives back what the real token counts did not use. A sort with no usable
 answer, or with a call whose token count is unknown, keeps the whole 0.68 cents.
+From `JUDGE_V3_POLICY_VERSION=v3.3` on, one more call can follow. A visitor who
+brings their own key gets the same sort on that key and the model they pick, at
+most five calls; a model that gives no readable answer shows no lane.
 
 `PLAYGROUND_SENDER_QUESTION` (off by default) adds one question to such a result
 when its lane depends on who sent the mail: does the visitor know the sender,

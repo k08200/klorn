@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   description: "How Klorn handles Gmail, Calendar, and account data during beta.",
 };
 
-const updatedAt = "December 24, 2026";
+const updatedAt = "December 25, 2026";
 
 /** Stable, URL-safe anchor id so the TOC links line up with each section. */
 function slug(title: string): string {
@@ -292,12 +292,13 @@ export default function PrivacyPage() {
                 tries per network address in memory for the day. Klorn also stores daily totals of
                 playground tries and how they ended, without the text, the network address or the
                 time of a single try. If you use your own AI provider key instead, the key and the
-                text go through the Klorn API to the provider you chose — Anthropic, Google or
-                OpenAI — and are covered by its terms. That key stays on the open page only, or in
-                your browser&apos;s local storage if you ask it to be remembered. Klorn does not
-                write the key to its database, and strips it from its logs and from its crash
-                reports before either leaves the server. Emptying the key field removes it from your
-                browser, as does signing out or clearing site data.
+                text, and the time zone where the sort needs the time, go through the Klorn API to
+                the provider you chose — Anthropic, Google or OpenAI — and are covered by its terms.
+                That key stays on the open page only, or in your browser&apos;s local storage if you
+                ask it to be remembered. Klorn does not write the key to its database, and strips it
+                from its logs and from its crash reports before either leaves the server. Emptying
+                the key field removes it from your browser, as does signing out or clearing site
+                data.
               </li>
               <li>
                 <strong>Small internal bookkeeping.</strong> A few values that keep the interface
