@@ -138,7 +138,7 @@ function BlockRow({ block, onUnblock }: { block: SenderBlock; onUnblock: () => v
   );
 }
 
-export function BlockedSendersPanel() {
+export function BlockedSendersPanel({ onUnblocked }: { onUnblocked?: () => void }) {
   const { user } = useAuth();
   const { t } = useT();
   const visible = senderBlockVisible(user);
@@ -160,6 +160,12 @@ export function BlockedSendersPanel() {
   useEffect(() => {
     if (visible) void load();
   }, [visible, load]);
+
+  // The block's own pin went with it.
+  const unblocked = async () => {
+    onUnblocked?.();
+    await load();
+  };
 
   if (!visible) return null;
 
@@ -185,7 +191,7 @@ export function BlockedSendersPanel() {
           ))}
         </ul>
       )}
-      <UnblockSheet block={unblocking} onClose={() => setUnblocking(null)} onDone={load} />
+      <UnblockSheet block={unblocking} onClose={() => setUnblocking(null)} onDone={unblocked} />
     </div>
   );
 }

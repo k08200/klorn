@@ -7,10 +7,13 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  type BlockCreated,
   blockedToast,
+  blockedToastTone,
   blockMovedExisting,
   blockSender,
   blockTarget,
+  blockWarningKeys,
   previewSenderBlock,
   senderBlockFailureKey,
   senderBlockVisible,
@@ -142,5 +145,44 @@ describe("blockMovedExisting (the reader goes back to the list)", () => {
     expect(with_({ status: "NONE" })).toBe(false);
     expect(with_({ status: "BUSY" })).toBe(false);
     expect(with_(null)).toBe(false);
+  });
+});
+
+describe("blockWarningKeys", () => {
+  const side = (customer?: boolean) => ({
+    value: "a@b.example",
+    count: 1,
+    truncated: false,
+    blockId: null,
+    ...(customer === undefined ? {} : { customer }),
+  });
+
+  it("warns for the side that is chosen, and for a shared address", () => {
+    const preview = { sender: side(false), domain: side(true), sharedAddress: false };
+    expect(blockWarningKeys(preview, preview.sender)).toEqual([]);
+    expect(blockWarningKeys(preview, preview.domain)).toEqual(["senderBlock.sheet.warn.customer"]);
+    expect(blockWarningKeys({ ...preview, sharedAddress: true }, preview.sender)).toEqual([
+      "senderBlock.sheet.warn.shared",
+    ]);
+  });
+
+  it("says nothing before the preview, or for an older API", () => {
+    expect(blockWarningKeys(null, null)).toEqual([]);
+    const old = { sender: side(), domain: null };
+    expect(blockWarningKeys(old, old.sender)).toEqual([]);
+  });
+});
+
+describe("blockedToastTone", () => {
+  it("is a success only when nothing was left behind", () => {
+    const tone = (existing: BlockCreated["existing"]) =>
+      blockedToastTone({ block: BLOCK, existing });
+    expect(tone(null)).toBe("success");
+    expect(tone({ status: "NONE" })).toBe("success");
+    expect(tone({ status: "DONE", requested: 1, succeeded: 1 })).toBe("success");
+    expect(tone({ status: "RUNNING", requested: 200, succeeded: 0 })).toBe("info");
+    expect(tone({ status: "BUSY" })).toBe("info");
+    expect(tone({ status: "FAILED", requested: 1, succeeded: 0 })).toBe("error");
+    expect(tone({ status: "ERROR" })).toBe("error");
   });
 });

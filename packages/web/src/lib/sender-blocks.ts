@@ -30,12 +30,16 @@ export interface BlockPreviewSide {
   count: number;
   truncated: boolean;
   blockId: string | null;
+  /** The sender, or someone at the domain, looks like a customer. Absent from older APIs. */
+  customer?: boolean;
 }
 
 export interface BlockPreview {
   sender: BlockPreviewSide;
   /** Null when the domain cannot be blocked (a public mailbox domain, or the user's own). */
   domain: BlockPreviewSide | null;
+  /** An address many kinds of mail share (noreply@…). Absent from older APIs. */
+  sharedAddress?: boolean;
 }
 
 /** What the block did to the mail already in Klorn (null when not asked). */
@@ -118,6 +122,24 @@ export const MODE_LABEL_KEYS: Record<SenderBlockMode, string> = {
   ARCHIVE: "senderBlock.mode.archive",
 };
 
+/** What happens to this sender's next mail, said under the chosen place. */
+export const NEW_MAIL_KEYS: Record<SenderBlockMode, string> = {
+  SPAM: "senderBlock.sheet.newMail.spam",
+  TRASH: "senderBlock.sheet.newMail.trash",
+  ARCHIVE: "senderBlock.sheet.newMail.archive",
+};
+
+/** What the confirm sheet warns about for the chosen side, before Block is pressed. */
+export function blockWarningKeys(
+  preview: BlockPreview | null,
+  side: BlockPreviewSide | null,
+): string[] {
+  return [
+    side?.customer ? "senderBlock.sheet.warn.customer" : null,
+    preview?.sharedAddress ? "senderBlock.sheet.warn.shared" : null,
+  ].filter((key): key is string => key !== null);
+}
+
 /** The toast after a block: what happened to the mail already in Klorn. */
 export function blockedToast(created: BlockCreated): {
   key: string;
@@ -140,6 +162,13 @@ export function blockedToast(created: BlockCreated): {
   if (existing?.status === "ERROR")
     return { key: "senderBlock.done.existingFailed", vars: { target } };
   return { key: "senderBlock.done", vars: { target } };
+}
+
+/** The toast's colour: a block that could not move the mail already here is not a plain success. */
+export function blockedToastTone(created: BlockCreated): "success" | "info" | "error" {
+  const status = created.existing?.status;
+  if (status === "FAILED" || status === "ERROR") return "error";
+  return status === "BUSY" || status === "RUNNING" ? "info" : "success";
 }
 
 /**

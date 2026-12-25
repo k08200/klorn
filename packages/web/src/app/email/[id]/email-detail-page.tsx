@@ -662,6 +662,7 @@ function EmailDetailView() {
       const params = new URLSearchParams();
       if (undoAction) appendUndoParams(params, undoAction, email);
       const target = reader.context?.olderId ?? reader.context?.newerId ?? null;
+      refreshList();
       leave(readerLeaveHref(target, params));
       return;
     }
@@ -751,6 +752,8 @@ function EmailDetailView() {
       });
     }
     const target = reader.context?.olderId ?? reader.context?.newerId ?? null;
+    // The list stays on screen beside the reader: its row and counts go now.
+    refreshList();
     leave(readerLeaveHref(target, params));
   };
   const undoHandedBatch = async (handoff: BatchHandoff) => {
@@ -1175,6 +1178,7 @@ function EmailDetailView() {
             onBlocked={(created) => {
               refreshList();
               // The open mail was the sender's: moving the mail already here took it.
+              refreshList();
               if (blockMovedExisting(created)) leave("/email");
             }}
           />

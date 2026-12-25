@@ -449,6 +449,41 @@ function readRequest(
   return { identity, request, quote };
 }
 
+/** Newest mails read when asking whether a sender is a customer. */
+const MAX_CUSTOMER_LOOK = 50;
+
+/**
+ * Whether the mails `where` names look like a customer's: the user labelled the
+ * sender or domain so, a mail is sorted as a customer's, or one asks for a quote
+ * or a reply as Today reads it. Klorn's own rows only, nothing is asked of the
+ * mailbox or a model. For a warning, never for a decision.
+ */
+export async function looksLikeCustomer(
+  userId: string,
+  where: { fromAddress: string } | { fromAddress: { endsWith: string } },
+  now = new Date(),
+): Promise<boolean> {
+  const receivedSince = new Date(now.getTime() - CUSTOMER_REPLY_WINDOW_DAYS * DAY_MS);
+  const [labels, timeZone, rows] = await Promise.all([
+    listSenderLabels(userId),
+    getUserTimeZone(userId),
+    prisma.emailMessage.findMany({
+      where: { userId, receivedAt: { gte: receivedSince }, ...where },
+      orderBy: [{ receivedAt: "desc" }, { id: "desc" }],
+      take: MAX_CUSTOMER_LOOK,
+      select: candidateSelect,
+    }),
+  ]);
+  const byLabel = labelIndex(labels);
+  return rows.some((row) => {
+    const sender = address(row.from);
+    const label =
+      byLabel.get(`sender:${sender}`) ?? byLabel.get(`domain:${sender.split("@").at(-1)}`);
+    if (label) return label === "customer";
+    return row.category === "customer" || readRequest(row, byLabel, timeZone) !== null;
+  });
+}
+
 const pad2 = (value: number) => String(value).padStart(2, "0");
 
 /** A user-set deadline as wall-clock text in the user's time zone ("2026-12-15 17:00"). */
