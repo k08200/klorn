@@ -168,7 +168,9 @@ sender or no connection also stops toasts already shown. Then:
   checking each digit in the field before the next;
 - another site: nothing is typed or copied, the notice names both and offers
   Copy code, and the server counts it without a name;
-- a browser page whose address cannot be read: the same, without a count;
+- a browser page whose address cannot be read: the same, without a count. An
+  app built on Chromium (Slack and the like) counts as one unless it shows a web
+  address, so Enter is refused there and Copy code stays;
 - a native app, any other host of the sender, or a sender that proves no site:
   the notice asks first, and the next click agrees to that window and page only.
   It names the page's host or the program, never the window's title;
