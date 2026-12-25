@@ -285,6 +285,7 @@ async function replyDeadlineCandidates(
           primaryAction: "reply",
           href: `/email/${encodeURIComponent(reply.emailId)}`,
           at: reply.dueAt,
+          ...(reply.dueTimeKnown === false && { dueTimeKnown: false as const }),
           ...(people ? { from: reply.from, tier: lanes?.get(reply.emailId)?.tier } : {}),
           overdue: reply.overdue,
         },

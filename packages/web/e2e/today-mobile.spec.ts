@@ -245,6 +245,39 @@ test.use({ timezoneId: "Asia/Seoul" });
 test.describe("phone 393×852", () => {
   test.use({ viewport: { width: 393, height: 852 } });
 
+  for (const [language, day] of [
+    ["ko", "2026년 12월 10일"],
+    ["en", "Dec 10, 2026"],
+  ] as const) {
+    test(`shows the day and no hour when the mail names none (${language})`, async ({ page }) => {
+      await openToday(
+        page,
+        () => ({
+          replies: [
+            {
+              emailId: "by-today",
+              threadKey: "by-today",
+              from: "Dana Park <dana@example.com>",
+              subject: "Menu boards",
+              reason: "Please reply by today.",
+              deadline: "today",
+              dueAt: "2026-12-10T14:59:00.000Z",
+              dueTimeKnown: false,
+              overdue: false,
+            },
+          ],
+          gmailCheckIncomplete: false,
+          nextCursor: null,
+        }),
+        NO_ACCOUNTS,
+        () => ({ accounts: [] }),
+        language,
+      );
+      const due = page.locator('time[datetime="2026-12-10T14:59:00.000Z"]');
+      await expect(due).toHaveText(day);
+    });
+  }
+
   test("shows an ET deadline on the Seoul clock and keeps the quote open until it is delivered", async ({
     page,
   }) => {
