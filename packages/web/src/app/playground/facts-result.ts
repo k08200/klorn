@@ -24,6 +24,8 @@ export interface FactsVerdict {
   model: string | null;
   timeZone: string;
   timeZoneFallback: boolean;
+  /** A follow-up question to the model got no answer, so the lane rests on less. */
+  incomplete: boolean;
   /** The result if the visitor knows the sender; null when that changes nothing. */
   ifSenderKnown: { address: string; tier: Tier; reasons: FactsReason[] } | null;
 }
@@ -67,6 +69,7 @@ export function parseFactsVerdict(data: unknown): FactsVerdict | null {
     model: typeof data.model === "string" && data.model.trim() ? data.model : null,
     timeZone: typeof data.timeZone === "string" ? data.timeZone : "UTC",
     timeZoneFallback: data.timeZoneFallback === true,
+    incomplete: data.incomplete === true,
     ifSenderKnown: toKnownSender(data.ifSenderKnown),
   };
 }
