@@ -1476,3 +1476,27 @@
 "sidebar.v2.menu.planUsage" = "套餐与用量";
 "sidebar.v2.menu.help" = "帮助";
 "reading.loadFailed" = "无法打开这封邮件。";
+
+/* Enter on a sign-in code banner (EnterCode.swift) */
+"enter.action" = "填入";
+"enter.banner.body" = "可从此通知填入或复制验证码。";
+"enter.thisApp" = "当前应用";
+"enter.entered.title" = "已填入验证码";
+"enter.check.title" = "请检查验证码";
+"enter.check.body" = "Klorn 无法确认验证码是否已完整填入。";
+"enter.not.title" = "未填入验证码";
+"enter.changed.body" = "验证码填完之前，页面已改变。";
+"enter.strayed.body" = "填入过程中光标移开了。请检查是否有数字进入了其他窗口或输入框。";
+"enter.replaced.body" = "Klorn 已转为填入另一个验证码。您仍可复制此验证码。";
+"enter.replaced.midway" = "填入过程中转为填入另一个验证码。请检查输入框中是否留有此验证码的数字。";
+"enter.other.body" = "当前页面是 %@，验证码来自 %@。";
+"enter.ask.title" = "在“%@”中填入验证码？";
+"enter.ask.body" = "Klorn 无法确认这是否为发件方的网站。";
+"enter.copied.title" = "已复制验证码";
+"enter.copied.paste" = "请点击输入框并粘贴。";
+"enter.copied.clear" = "请先清空输入框，再粘贴。";
+"enter.noField.body" = "请点击验证码输入框，然后再次选择“填入”。";
+"enter.unreadable.body" = "Klorn 无法读取此页面的地址。";
+"enter.otherKind.body" = "Klorn 不会在这类输入框中填入，请复制后粘贴。";
+"enter.closed.body" = "Klorn 现在无法填入此验证码，请复制后粘贴。";
+"enter.permission.body" = "如需自动填入，请在系统设置 ▸ 隐私与安全性 ▸ 辅助功能中允许 Klorn。";

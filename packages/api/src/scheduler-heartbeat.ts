@@ -39,6 +39,7 @@ export const EXPECTED_SCHEDULERS = [
   "drive-google-refresh",
   "data-wipe",
   "org-audit-retention",
+  "quote-request-read-retention",
   "slack-episodes",
   "kakao-import",
 ] as const;

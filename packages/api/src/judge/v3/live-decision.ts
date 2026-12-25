@@ -6,7 +6,9 @@
  * Order:
  *  1. A manual override (replay only: live, the upsert preserves it) or a pin
  *     keeps its lane. The other v2 precedence sources (marketing fast-path,
- *     sender prior, learned rule) keep the v2 lane with their reason.
+ *     sender prior, learned rule) keep the v2 lane with their reason. From
+ *     v3.5 a "marketing" mail that may be a scam is decided by its LLM facts,
+ *     when there are any (marketing-check.ts).
  *  2. LLM facts → the policy (the live version, or the one replay names).
  *  3. No LLM facts → the v2 lane, unless the v2 judge itself fell back to
  *     keywords: then keyword facts merged with the certain pre-facts.
@@ -21,6 +23,7 @@ import type { StoredFacts } from "./facts-store.js";
 import { importancePrior } from "./importance.js";
 import { keywordFactsV1 } from "./keyword-facts.js";
 import type { LiveFactsResult } from "./live-facts.js";
+import { MARKETING_SOURCE, marketingNeedsFacts, wantsHandover } from "./marketing-check.js";
 import {
   laneFromFactsV3,
   POLICY_VERSION,
@@ -137,7 +140,9 @@ export function decideLiveLane(input: LiveDecisionInput): LiveDecision {
     importance: importancePrior(relationship, input.decidedAt),
     trusted: isTrustedSender(relationship, senderAuthenticated),
   };
-  const precedence = precedenceDecision(input);
+  const precedence = readsPastMarketing(input, senderAuthenticated)
+    ? null
+    : precedenceDecision(input);
   if (precedence) return { ...precedence, ...common };
 
   const facts = factsFor(input);
@@ -163,6 +168,7 @@ export function decideLiveLane(input: LiveDecisionInput): LiveDecision {
     automatedSender: flag(signals?.automatedSender) ?? isAutomatedSender(input.email.from || ""),
     asksSomeoneElse: flag(signals?.asksSomeoneElse) ?? false,
     senderAuthenticated,
+    wantsHandover: wantsHandover(input.email),
     decidedAt: input.decidedAt,
     version: input.policyVersion,
   });
@@ -195,6 +201,16 @@ function meetingFallbackOf(
     reason("event", { fact: "event", params: { conflict: facts.event.conflict } }),
     ...reasons.filter((r) => r.code === "relationship"),
   ];
+}
+
+/** Only with LLM facts to stand on: without them the marketing lane is the better guess. */
+function readsPastMarketing(input: LiveDecisionInput, auth: boolean | null): boolean {
+  return (
+    input.v2Source === MARKETING_SOURCE &&
+    input.manualOverride !== true &&
+    input.basis.kind === "llm" &&
+    marketingNeedsFacts(input.policyVersion ?? POLICY_VERSION, input.email, auth)
+  );
 }
 
 type PrecedenceDecision = Omit<LiveDecision, "importance" | "trusted">;
