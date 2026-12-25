@@ -50,6 +50,9 @@ export const PLAYGROUND_FACTS_TIMEOUT_MS = 30_000;
 /** No new attempt starts after this: it would hardly have time to finish. */
 const RETRY_DEADLINE_MS = 20_000;
 
+/** The deadline question is not waited for past this: the facts already paid for are shown. */
+const REFINE_DEADLINE_MS = 27_000;
+
 const FALLBACK_TIME_ZONE = "UTC";
 
 export interface PlaygroundFactsInput {
@@ -157,6 +160,7 @@ export async function judgePlaygroundFacts(
     model: JUDGE_MODEL,
     // Only on a reserve that covers it (the route decides, once per sort).
     refineDue: options.deadlineQuestion === true,
+    refineUntil: startedAt + REFINE_DEADLINE_MS,
     // The visitor is waiting, so not behind the background queue.
     priority: "foreground",
     request: { maxRetries: 0, signal },
@@ -176,6 +180,7 @@ export async function judgePlaygroundFacts(
     facts: extraction.facts,
     relationship: NEW_SENDER,
     automatedSender: extraction.signals.automatedSender,
+    asksSomeoneElse: extraction.signals.asksSomeoneElse === true,
     senderAuthenticated: null,
     decidedAt: now,
     version: base.policyVersion,

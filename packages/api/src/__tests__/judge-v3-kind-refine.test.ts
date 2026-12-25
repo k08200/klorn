@@ -163,6 +163,20 @@ describe("extractFacts", () => {
     expect(garbage.r.usage?.promptTokens).toBe(2000);
   });
 
+  it("is not asked once its time is up, and a slow answer is not waited for", async () => {
+    vi.stubEnv("JUDGE_V3_POLICY_VERSION", "v3.4");
+    const late = vi.fn().mockResolvedValue(answer(facts));
+    await extractFacts(input, { complete: late, refineUntil: Date.now() - 1 });
+    expect(late).toHaveBeenCalledTimes(1);
+    const slow = vi
+      .fn()
+      .mockResolvedValueOnce(answer(facts))
+      .mockImplementationOnce(() => new Promise(() => {}));
+    const r = await extractFacts(input, { complete: slow, refineUntil: Date.now() + 30 });
+    expect(slow).toHaveBeenCalledTimes(2);
+    expect(r.facts?.event).not.toBeNull();
+  });
+
   it("does not ask the kind question under v3.3", async () => {
     vi.stubEnv("JUDGE_V3_POLICY_VERSION", "v3.3");
     const complete = vi.fn().mockResolvedValue(answer(facts));

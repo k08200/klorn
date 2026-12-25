@@ -93,14 +93,11 @@ export interface PolicyRules {
    */
   readonly relayedAskMayPush: boolean;
   /**
-   * v3.3: an ask with a close due time interrupts only when the mail was
-   * written to the user, not when they are copied. "Devon, rotate it right
-   * now" with the user on Cc is someone else's task (standard C1). On the two
-   * urgent dev sets and the main dev split, no mail the standard calls PUSH
-   * had the user only on Cc; three look-alikes did. A risk from a trusted
-   * sender still interrupts a copied user.
+   * v3.3: Cc counts as addressed to the user (standard C4), so an ask due soon
+   * interrupts a copied user, unless the mail asks someone else by name
+   * (PolicyInput.asksSomeoneElse): "Devon, rotate it right now" is Devon's task.
    */
-  readonly ccAskNeverInterrupts: boolean;
+  readonly namedOtherVetoesCopiedAsk: boolean;
 }
 
 /** What the first-contact gate holds in QUEUE: mail with a pay ask, mail with an event. */
@@ -138,7 +135,7 @@ const NO_V33 = {
   riskNeedsAsk: false,
   promotionNeverAsks: false,
   relayedAskMayPush: false,
-  ccAskNeverInterrupts: false,
+  namedOtherVetoesCopiedAsk: false,
 } as const;
 
 const RULES: Readonly<Record<PolicyVersion, PolicyRules>> = {
@@ -182,7 +179,7 @@ const RULES: Readonly<Record<PolicyVersion, PolicyRules>> = {
     riskNeedsAsk: true,
     promotionNeverAsks: true,
     relayedAskMayPush: true,
-    ccAskNeverInterrupts: true,
+    namedOtherVetoesCopiedAsk: true,
   },
   // v3.4 — v3.3's rules; the extractor asks two more narrow questions first
   // (kind-refine.ts). Opt-in like v3.3.
@@ -196,7 +193,7 @@ const RULES: Readonly<Record<PolicyVersion, PolicyRules>> = {
     riskNeedsAsk: true,
     promotionNeverAsks: true,
     relayedAskMayPush: true,
-    ccAskNeverInterrupts: true,
+    namedOtherVetoesCopiedAsk: true,
   },
 };
 
@@ -246,6 +243,8 @@ export interface PolicyInput {
    * through an ask, whatever kind the model reported (v2 floor #794).
    */
   automatedSender?: boolean;
+  /** The mail asks someone else by name (PreFactSignals.asksSomeoneElse; v3.3, copied user only). */
+  asksSomeoneElse?: boolean;
   /**
    * DMARC verdict for the From domain (pre-fact signal): false when it failed,
    * null when there is no verdict. A sender whose From failed authentication
@@ -334,7 +333,13 @@ function matchFacts(input: PolicyInput, rules: PolicyRules): Match {
   const decidedAt = input.decidedAt ?? new Date();
   const auth = input.senderAuthenticated ?? null;
   const trusted = trustedSender(f, input.relationship, auth, decidedAt, rules);
-  const push = pushMatch(f, { trusted, auth }, decidedAt, input.automatedSender === true, rules);
+  const push = pushMatch(
+    f,
+    { trusted, auth, automated: input.automatedSender === true },
+    decidedAt,
+    input.asksSomeoneElse === true,
+    rules,
+  );
   if (rules.pushBeforeMeeting && push) return push;
   if (f.event && f.addressedTo !== "bulk" && !eventIsNotAMeeting(f, rules)) {
     return only(
@@ -461,9 +466,9 @@ const phishingSuspected = (f: FactsV1) => f.risk.includes("phishing_suspect");
 
 function pushMatch(
   f: FactsV1,
-  sender: { trusted: boolean; auth: boolean | null },
+  sender: { trusted: boolean; auth: boolean | null; automated: boolean },
   decidedAt: Date,
-  automatedSender: boolean,
+  asksSomeoneElse: boolean,
   rules: PolicyRules,
 ): Match | null {
   if (f.addressedTo !== "me_direct" && f.addressedTo !== "me_cc") return null;
@@ -488,8 +493,8 @@ function pushMatch(
   // A relayed ask may interrupt from an automated address only when the mail
   // did not fail DMARC (no verdict is not a failure).
   const relayed = rules.relayedAskMayPush && sender.auth !== false;
-  if (machine || (automatedSender && !relayed)) return null;
-  if (rules.ccAskNeverInterrupts && f.addressedTo !== "me_direct") return null;
+  if (machine || (sender.automated && !relayed)) return null;
+  if (rules.namedOtherVetoesCopiedAsk && f.addressedTo === "me_cc" && asksSomeoneElse) return null;
   const soonest = earliestAskDueWithin(
     f,
     decidedAt.getTime() - rules.dueWindow.overdueMs,

@@ -70,7 +70,7 @@ Read who acted: "your request to change the booking is complete" is settled; "th
 
 const BULK_RULES = `This is an automated mail sent to many people. Pick one:
 - bait: it exists to pull the recipient back into a product, and carries no message a person wrote to them: someone followed, viewed, searched for, liked or wants to connect; "you have N notifications"; people you may know; a streak, memories or "we miss you"; tips or a getting-started series after sign-up; a request to rate, review or take a survey; a referral push.
-- notice: anything else: a status, incident, maintenance or system report, a policy or service announcement, a digest of content, list or repository activity, an account or order record.
+- notice: anything else: a status, incident, maintenance or system report, a policy or service announcement, a digest of content or a job alert the recipient subscribed to, list or repository activity, an account or order record.
 - relayed: it passes on words a person wrote to the recipient, or a person assigned or asked them something.
 - other: you are not sure.`;
 

@@ -41,6 +41,8 @@ export interface LaneResult extends LaneRow {
   /** v3: merged facts, kept so another policy version can be scored without new calls. */
   facts?: FactsV1 | null;
   automatedSender?: boolean;
+  /** v3.3: the mail asks someone else by name, the user is only copied. */
+  asksSomeoneElse?: boolean;
   issues?: string[];
 }
 
@@ -90,12 +92,14 @@ export function laneFromStoredFacts(
   facts: FactsV1,
   automatedSender: boolean,
   version?: PolicyVersion,
+  asksSomeoneElse = false,
 ): { lane: LiveTier; decidedBy: string } {
   const decision = laneFromFactsV3({
     facts,
     relationship: toRelationship(item),
     spam: hasSpamLabel(item.labels),
     automatedSender,
+    asksSomeoneElse,
     senderAuthenticated: senderAuthenticatedOf(item),
     decidedAt: new Date(item.receivedAt),
     version,
@@ -121,7 +125,14 @@ export async function judgeLaneV3(
     // Live, the v2 lane stands here. The report counts these; a run with any is not a v3 measurement.
     return { ...base(item), predicted: "QUEUE", source: "v3-no-facts", issues: x.issues };
   }
-  const { lane, decidedBy } = laneFromStoredFacts(item, x.facts, x.signals.automatedSender, policy);
+  const asksSomeoneElse = x.signals.asksSomeoneElse === true;
+  const { lane, decidedBy } = laneFromStoredFacts(
+    item,
+    x.facts,
+    x.signals.automatedSender,
+    policy,
+    asksSomeoneElse,
+  );
   return {
     ...base(item),
     predicted: lane,
@@ -129,6 +140,7 @@ export async function judgeLaneV3(
     decidedBy,
     facts: x.facts,
     automatedSender: x.signals.automatedSender,
+    asksSomeoneElse,
     issues: x.issues,
   };
 }
