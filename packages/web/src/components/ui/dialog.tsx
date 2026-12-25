@@ -120,7 +120,7 @@ export function Dialog({
           aria-labelledby={titleId}
           aria-describedby={description ? descriptionId : undefined}
           tabIndex={-1}
-          className={`w-full ${SIZE_CLASS[size]} max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-sheet border border-hairline bg-surface-elevated p-6 shadow-sheet outline-none animate-slide-up`}
+          className={`w-full ${SIZE_CLASS[size]} max-h-[calc(100dvh-var(--klorn-titlebar-h)-2rem)] overflow-y-auto rounded-sheet border border-hairline bg-surface-elevated p-6 shadow-sheet outline-none animate-slide-up`}
         >
           <h2 id={titleId} className="text-role-head text-ink">
             {title}

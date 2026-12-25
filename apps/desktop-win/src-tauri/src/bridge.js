@@ -82,7 +82,11 @@
     var root = ":root[data-win-chrome=custom]";
     return [
       root + "{--klorn-titlebar-h:" + h + "}",
-      root + " body{margin-top:var(--klorn-titlebar-h)!important}",
+      // The page scrolls inside the body, not the window: a window scrollbar
+      // would run beside the bar and push its buttons out from under the
+      // native overlay (chrome.rs).
+      root + "{overflow:hidden!important}",
+      root + " body{margin-top:var(--klorn-titlebar-h)!important;height:calc(100dvh - var(--klorn-titlebar-h));overflow-y:auto}",
       root + " .h-dvh," + root + " .h-screen{height:calc(100dvh - var(--klorn-titlebar-h))!important}",
       root + " .min-h-dvh," + root + " .min-h-screen{min-height:calc(100dvh - var(--klorn-titlebar-h))!important}",
       "#klorn-titlebar{position:fixed;top:0;left:0;right:0;height:" + h +
@@ -95,12 +99,13 @@
       "#klorn-titlebar .kt-mark{width:16px;height:16px;flex:none}",
       "#klorn-titlebar .kt-name{flex:none}",
       "#klorn-titlebar .kt-drag{flex:1;align-self:stretch}",
-      "#klorn-titlebar button{font:inherit;color:inherit;background:transparent;border:0;margin:0;padding:0;cursor:default}",
+      "#klorn-titlebar .kt-search,#klorn-titlebar .kt-cap{font:inherit;color:inherit;background:transparent;border:0;margin:0;padding:0;cursor:default}",
       "#klorn-titlebar .kt-search{height:44px;min-width:min(360px,40vw);display:flex;align-items:center;padding:0 4px}",
       "#klorn-titlebar .kt-pill{flex:1;display:flex;align-items:center;justify-content:space-between;gap:12px;height:32px;padding:0 10px;border-radius:4px;" +
         "background:rgba(0,0,0,.05);border:1px solid rgba(0,0,0,.14);color:#5D5D5D}",
       ":root.dark #klorn-titlebar .kt-pill{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.16);color:#C5C5C5}",
       "#klorn-titlebar kbd{font:inherit}",
+      "#klorn-titlebar .kt-slot{display:flex;align-items:center;flex:none;padding:0 8px}",
       "#klorn-titlebar .kt-caps{display:flex;align-self:stretch;flex:none}",
       "#klorn-titlebar .kt-cap{width:" + w + ";height:" + h + ";display:flex;align-items:center;justify-content:center}",
       "#klorn-titlebar .kt-cap:hover,#klorn-titlebar .kt-cap.kt-hover{background:rgba(0,0,0,.06)}",
@@ -124,6 +129,12 @@
     } catch (_) {
       return false;
     }
+  }
+
+  // Only on the web app: on any other page (an error page, another site) the
+  // shell refuses the bar's buttons, and the window has Windows' bar (bar.rs).
+  function ownBarHere() {
+    return C.role === "main" && C.chrome === "custom" && onApp();
   }
 
   function ipc(cmd, args) {
@@ -179,7 +190,7 @@
     el.setAttribute("data-shell", "tauri");
     el.setAttribute("data-os", "win");
     el.setAttribute("data-win-role", C.role);
-    if (C.chrome === "custom") el.setAttribute("data-win-chrome", "custom");
+    if (ownBarHere()) el.setAttribute("data-win-chrome", "custom");
     return true;
   }
 
@@ -435,6 +446,8 @@
       search.appendChild(pill);
       search.addEventListener("click", openPalette);
       var dragR = el("div", "kt-drag", { "data-tauri-drag-region": "" });
+      // The web app puts its notification bell here (sidebar-v3.tsx).
+      var slot = el("div", "kt-slot", { id: "klorn-titlebar-slot" });
       var caps = el("div", "kt-caps");
       var min = el("button", "kt-cap kt-min", { type: "button", "aria-label": t.minimize });
       min.appendChild(icon("minimize"));
@@ -456,7 +469,7 @@
       caps.appendChild(min);
       caps.appendChild(max);
       caps.appendChild(close);
-      [mark, name, dragL, search, dragR, caps].forEach(function (n) {
+      [mark, name, dragL, search, dragR, slot, caps].forEach(function (n) {
         bar.appendChild(n);
       });
       document.body.appendChild(bar);
@@ -464,11 +477,20 @@
       on("caption-max-hover", function (hover) {
         max.classList.toggle("kt-hover", hover === true);
       });
-      on("window-state", function (state) {
-        var maximized = !!(state && state.maximized);
+      function showMaximized(maximized) {
         max.setAttribute("aria-label", maximized ? t.restore : t.maximize);
         max.replaceChildren(icon(maximized ? "restore" : "maximize"));
+      }
+      on("window-state", function (state) {
+        showMaximized(!!(state && state.maximized));
       });
+      // The shell takes Windows' title bar away only now, and says how the
+      // window stands: a page loaded into a maximized one gets no event.
+      ipc("chrome_control", { action: "barShown" })
+        .then(function (maximized) {
+          showMaximized(maximized === true);
+        })
+        .catch(function () {});
       window.addEventListener("focus", function () {
         bar.setAttribute("data-active", "true");
       });
@@ -484,6 +506,8 @@
     version: C.version,
     os: "win",
     role: C.role,
+    /** Settings may offer Klorn's own title bar (Windows 11). */
+    ownBar: C.ownBar === true,
     /** True once the page has a session the bridge can act with. */
     ready: function () {
       return onApp() && !!token();
@@ -528,7 +552,7 @@
 
   whenDocument(function () {
     stamp();
-    if (C.role === "main" && C.chrome === "custom") mountTitlebar();
+    if (ownBarHere()) mountTitlebar();
   });
 
   if (C.role === "main") {

@@ -1,9 +1,9 @@
 //! The main window's frame (W-2, founder decision F4: "Snap Layouts must keep
 //! working, or fall back to the system title bar").
 //!
-//! `windowChrome` (settings.rs) picks one of three, `system` by default:
+//! `windowChrome` (settings.rs) picks one of three; the default is there too:
 //!
-//! - **system** — Windows' title bar, untouched (what the shell always did).
+//! - **system** — Windows' title bar, untouched.
 //! - **mica** — Windows' own title bar and caption buttons with the Mica
 //!   backdrop behind them (`DWMWA_SYSTEMBACKDROP_TYPE`) and dark mode
 //!   following the OS theme (`DWMWA_USE_IMMERSIVE_DARK_MODE`). Snap Layouts
@@ -11,7 +11,8 @@
 //!   before 22H2) the caption is painted in the app canvas colour instead, so
 //!   the frame and the page never show two tones.
 //! - **custom** — Klorn's 48px title bar with search, drawn by the page
-//!   (bridge.js) over a window without decorations. HTML caption buttons
+//!   (bridge.js) over a window without decorations, and only while it is there
+//!   (bar.rs). HTML caption buttons
 //!   cannot answer `WM_NCHITTEST` with `HTMAXBUTTON` — the WebView2 child
 //!   covers the client area, so the window procedure is never asked — and
 //!   without that answer Windows 11 shows no Snap Layouts flyout. So a small
@@ -28,6 +29,9 @@
 //! `mica` and `custom` fall back to `system`, so every colour comes from the
 //! user's theme. (A change while Klorn runs applies on the next start; the
 //! custom bar's CSS also follows `forced-colors`.)
+//!
+//! **Before Windows 11** `custom` falls back to `system` too: rounded corners,
+//! the shadow and Snap Layouts, which the bar is made for, are Windows 11's.
 
 use tauri::window::Color;
 use tauri::Theme;
@@ -42,9 +46,18 @@ pub const TITLEBAR_H: i32 = 48;
 pub const BAR_LIGHT: Color = Color(0xF3, 0xF3, 0xF3, 0xFF);
 pub const BAR_DARK: Color = Color(0x20, 0x20, 0x20, 0xFF);
 
-/// The frame to build: high contrast always gets Windows' own. Pure.
-pub fn effective(requested: WindowChrome, high_contrast: bool) -> WindowChrome {
-    if high_contrast {
+/// The first Windows 11 build.
+pub const WINDOWS_11: u32 = 22000;
+
+/// Whether Klorn's own title bar can be used on this Windows. Pure.
+pub fn own_bar_supported(build: u32) -> bool {
+    build >= WINDOWS_11
+}
+
+/// The frame to build: high contrast always gets Windows' own, and so does
+/// Klorn's bar where it is not supported. Pure.
+pub fn effective(requested: WindowChrome, high_contrast: bool, build: u32) -> WindowChrome {
+    if high_contrast || (requested == WindowChrome::Custom && !own_bar_supported(build)) {
         WindowChrome::System
     } else {
         requested
@@ -109,6 +122,10 @@ mod native {
 
     pub fn high_contrast_on() -> bool {
         high_contrast()
+    }
+
+    pub fn windows_build() -> u32 {
+        build_number()
     }
 
     /// `mica`: dark mode for the OS theme, then Mica; where Windows refuses
@@ -279,11 +296,17 @@ mod native {
         }
 
         /// Re-place the overlay after a resize or a DPI change, on top of the
-        /// page (the WebView2 child is re-ordered when it resizes).
+        /// page (the WebView2 child is re-ordered when it resizes). Hidden
+        /// while Windows' own title bar stands in for the page's (bar.rs).
         pub fn position(&self, win: &WebviewWindow<Wry>) {
             let Some(parent) = hwnd_of(win) else { return };
             let Some(child) = self.0.lock().ok().and_then(|slot| *slot) else {
                 return;
+            };
+            let show = if win.is_decorated().unwrap_or(false) {
+                SWP_HIDEWINDOW
+            } else {
+                SWP_SHOWWINDOW
             };
             // SAFETY: both handles are checked live before use.
             unsafe {
@@ -300,7 +323,7 @@ mod native {
                     return;
                 }
                 let (x, y, w, h) = max_button_rect(rect.right - rect.left, GetDpiForWindow(parent));
-                SetWindowPos(child, HWND_TOP, x, y, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+                SetWindowPos(child, HWND_TOP, x, y, w, h, SWP_NOACTIVATE | show);
             }
         }
     }
@@ -313,6 +336,10 @@ mod portable {
 
     pub fn high_contrast_on() -> bool {
         false
+    }
+
+    pub fn windows_build() -> u32 {
+        super::WINDOWS_11
     }
 
     pub fn apply_mica(_win: &WebviewWindow<Wry>, _theme: Theme) {}
@@ -336,9 +363,20 @@ mod tests {
     #[test]
     fn high_contrast_always_gets_the_system_frame() {
         for requested in [WindowChrome::System, WindowChrome::Mica, WindowChrome::Custom] {
-            assert_eq!(effective(requested, true), WindowChrome::System);
-            assert_eq!(effective(requested, false), requested);
+            assert_eq!(effective(requested, true, 26200), WindowChrome::System);
+            assert_eq!(effective(requested, false, 26200), requested);
         }
+    }
+
+    #[test]
+    fn klorns_bar_needs_windows_11() {
+        let on = |build| effective(WindowChrome::Custom, false, build);
+        assert_eq!(on(22000), WindowChrome::Custom);
+        // Windows 10 22H2, and a version that could not be read.
+        assert_eq!(on(19045), WindowChrome::System);
+        assert_eq!(on(0), WindowChrome::System);
+        // Mica has its own fallback (apply_mica).
+        assert_eq!(effective(WindowChrome::Mica, false, 19045), WindowChrome::Mica);
     }
 
     #[test]

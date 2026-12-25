@@ -3,16 +3,20 @@
 //! at start, written whenever the page or the tray changes one.
 //!
 //! Every new behaviour of the 2026-12 redesign sits behind one of these, and
-//! all but two default to what the shell did before (CLAUDE.md doctrine: new
-//! behaviour ships OFF):
+//! all but two, which the founder decided, default to what the shell did
+//! before (CLAUDE.md doctrine: new behaviour ships OFF):
 //!
 //! | key               | default      | why                                          |
 //! |-------------------|--------------|----------------------------------------------|
 //! | quickAskEnabled   | true         | founder decision F3 (2026-12-15): ON         |
 //! | quickAskShortcut  | Ctrl+Alt+K   | F3; changeable, checked by `hotkey::parse`    |
-//! | windowChrome      | system       | `mica` / `custom` are the W-2 opt-ins         |
+//! | windowChrome      | see `DEFAULT_CHROME` | founder decision F4; Settings has both |
 //! | toastActions      | false        | W-4 Later / Done / Join / Snooze buttons      |
 //! | trayUpNext        | true         | founder decision §2.1: tray Up next ON        |
+//!
+//! `windowChromeChosen` says that a person picked the frame. Until 0.4.0 the
+//! default was `system`, no screen offered another, and saving any setting
+//! wrote it down: an unmarked `system` is that old default, not a choice.
 //!
 //! Two environment variables override a stored value for one run, so a build
 //! can be tried without touching the file: `KLORN_WIN_CHROME=system|mica|custom`
@@ -33,6 +37,9 @@ use crate::hotkey;
 pub const FILE_NAME: &str = "shell-settings.json";
 pub const CHROME_ENV: &str = "KLORN_WIN_CHROME";
 pub const TOAST_ACTIONS_ENV: &str = "KLORN_TOAST_ACTIONS";
+
+/// The frame of a window nobody chose one for.
+pub const DEFAULT_CHROME: WindowChrome = WindowChrome::System;
 
 /// How the main window's frame is drawn (W-2).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -65,6 +72,8 @@ pub struct ShellSettings {
     pub quick_ask_enabled: bool,
     pub quick_ask_shortcut: String,
     pub window_chrome: WindowChrome,
+    /// A person picked `window_chrome`; false for the default.
+    pub window_chrome_chosen: bool,
     pub toast_actions: bool,
     pub tray_up_next: bool,
 }
@@ -74,7 +83,8 @@ impl Default for ShellSettings {
         Self {
             quick_ask_enabled: true,
             quick_ask_shortcut: hotkey::DEFAULT_QUICK_ASK.to_string(),
-            window_chrome: WindowChrome::System,
+            window_chrome: DEFAULT_CHROME,
+            window_chrome_chosen: false,
             toast_actions: false,
             tray_up_next: true,
         }
@@ -96,9 +106,14 @@ pub fn parse(raw: Option<&str>) -> ShellSettings {
             if let Some(v) = get("quickAskShortcut").and_then(|v| v.as_str()) {
                 out.quick_ask_shortcut = v.to_string();
             }
+            out.window_chrome_chosen = get("windowChromeChosen")
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false);
             if let Some(v) = get("windowChrome")
                 .and_then(|v| v.as_str())
                 .and_then(WindowChrome::parse)
+                // An unmarked `system` is the old default (module docs).
+                .filter(|v| out.window_chrome_chosen || *v != WindowChrome::System)
             {
                 out.window_chrome = v;
             }
@@ -158,6 +173,7 @@ pub fn apply_patch(current: &ShellSettings, patch: &SettingsPatch) -> Result<She
     }
     if let Some(v) = patch.window_chrome {
         next.window_chrome = v;
+        next.window_chrome_chosen = true;
     }
     if let Some(v) = patch.toast_actions {
         next.toast_actions = v;
@@ -320,7 +336,8 @@ mod tests {
         let d = ShellSettings::default();
         assert!(d.quick_ask_enabled, "F3: Quick Ask ON by default");
         assert_eq!(d.quick_ask_shortcut, "Ctrl+Alt+K");
-        assert_eq!(d.window_chrome, WindowChrome::System, "new chrome is opt-in");
+        assert_eq!(d.window_chrome, DEFAULT_CHROME);
+        assert!(!d.window_chrome_chosen);
         assert!(!d.toast_actions, "toast buttons are opt-in");
         assert!(d.tray_up_next, "§2.1: tray Up next ON");
     }
@@ -337,6 +354,33 @@ mod tests {
         assert!(s.toast_actions);
         // A wrong type keeps that field's default.
         assert!(s.tray_up_next);
+    }
+
+    #[test]
+    fn the_old_default_frame_is_not_a_choice() {
+        // What 0.4.0 wrote when somebody only turned Quick Ask off.
+        let old = r#"{"quickAskEnabled":false,"quickAskShortcut":"Ctrl+Alt+K","windowChrome":"system","toastActions":false,"trayUpNext":true}"#;
+        let s = parse(Some(old));
+        assert_eq!(s.window_chrome, DEFAULT_CHROME);
+        assert!(!s.window_chrome_chosen);
+        assert!(!s.quick_ask_enabled, "the other settings stay");
+        // Edited into the file by hand.
+        let s = parse(Some(r#"{"windowChrome":"mica"}"#));
+        assert_eq!(s.window_chrome, WindowChrome::Mica);
+    }
+
+    #[test]
+    fn going_back_to_the_windows_title_bar_lasts() {
+        let patch: SettingsPatch = serde_json::from_str(r#"{"windowChrome":"system"}"#).unwrap();
+        let chosen = apply_patch(&ShellSettings::default(), &patch).unwrap();
+        assert!(chosen.window_chrome_chosen);
+        let read = parse(Some(&serde_json::to_string(&chosen).unwrap()));
+        assert_eq!(read.window_chrome, WindowChrome::System);
+        // …also after another setting is changed and saved.
+        let other: SettingsPatch = serde_json::from_str(r#"{"trayUpNext":false}"#).unwrap();
+        let next = apply_patch(&read, &other).unwrap();
+        let read = parse(Some(&serde_json::to_string(&next).unwrap()));
+        assert_eq!(read.window_chrome, WindowChrome::System);
     }
 
     #[test]
@@ -388,6 +432,7 @@ mod tests {
             quick_ask_enabled: false,
             quick_ask_shortcut: "Ctrl+Shift+K".into(),
             window_chrome: WindowChrome::Mica,
+            window_chrome_chosen: true,
             toast_actions: true,
             tray_up_next: false,
         };

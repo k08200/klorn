@@ -3,10 +3,11 @@
 import { useEffect, useState } from "react";
 
 /**
- * Theme selection: "system" follows the OS and live-updates on OS changes;
- * explicit choices persist. The <html> class is stamped pre-hydration by the
- * inline script in layout.tsx so the first paint is already correct — this
- * module only handles later changes.
+ * Theme selection: "system" follows the OS; explicit choices persist.
+ * The <html> class is stamped pre-hydration by the inline script in layout.tsx,
+ * so the first paint is already correct, and that script also follows an OS
+ * change on every page while the choice is "system". This module only handles
+ * the choice itself.
  */
 export type ThemeChoice = "system" | "light" | "dark";
 
@@ -36,21 +37,13 @@ export function setThemeChoice(choice: ThemeChoice): void {
   applyThemeChoice(choice);
 }
 
-/** Settings-UI hook: current choice + setter, following OS changes on "system". */
+/** Settings-UI hook: current choice + setter. */
 export function useThemeChoice(): [ThemeChoice, (choice: ThemeChoice) => void] {
   const [choice, setChoice] = useState<ThemeChoice>("system");
 
   useEffect(() => {
     setChoice(readThemeChoice());
   }, []);
-
-  useEffect(() => {
-    if (choice !== "system") return;
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const onChange = () => applyThemeChoice("system");
-    media.addEventListener("change", onChange);
-    return () => media.removeEventListener("change", onChange);
-  }, [choice]);
 
   const update = (next: ThemeChoice) => {
     setChoice(next);

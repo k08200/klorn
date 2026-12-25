@@ -83,6 +83,7 @@ pub const WS_CLIPSIBLINGS: u32 = 0x0400_0000;
 pub const GWLP_USERDATA: i32 = -21;
 pub const SWP_NOACTIVATE: u32 = 0x0010;
 pub const SWP_SHOWWINDOW: u32 = 0x0040;
+pub const SWP_HIDEWINDOW: u32 = 0x0080;
 pub const HWND_TOP: HWND = 0;
 pub const HWND_MESSAGE: HWND = -3;
 pub const NULL_BRUSH: i32 = 5;
@@ -167,6 +168,21 @@ extern "system" {
     pub fn GlobalFree(memory: isize) -> isize;
 }
 
+#[repr(C)]
+pub struct OSVERSIONINFOW {
+    pub dwOSVersionInfoSize: u32,
+    pub dwMajorVersion: u32,
+    pub dwMinorVersion: u32,
+    pub dwBuildNumber: u32,
+    pub dwPlatformId: u32,
+    pub szCSDVersion: [u16; 128],
+}
+
+#[link(name = "ntdll")]
+extern "system" {
+    pub fn RtlGetVersion(info: *mut OSVERSIONINFOW) -> i32;
+}
+
 #[link(name = "dwmapi")]
 extern "system" {
     pub fn DwmSetWindowAttribute(
@@ -200,6 +216,26 @@ pub fn high_contrast() -> bool {
         )
     };
     ok != 0 && hc.dwFlags & HCF_HIGHCONTRASTON != 0
+}
+
+/// Windows' build number (22000 is the first Windows 11), 0 if it cannot be
+/// read. RtlGetVersion, unlike GetVersionEx, never answers with the version an
+/// app's manifest names.
+pub fn build_number() -> u32 {
+    let mut info = OSVERSIONINFOW {
+        dwOSVersionInfoSize: std::mem::size_of::<OSVERSIONINFOW>() as u32,
+        dwMajorVersion: 0,
+        dwMinorVersion: 0,
+        dwBuildNumber: 0,
+        dwPlatformId: 0,
+        szCSDVersion: [0; 128],
+    };
+    // SAFETY: fills a structure of the size given in its first field.
+    if unsafe { RtlGetVersion(&mut info) } >= 0 {
+        info.dwBuildNumber
+    } else {
+        0
+    }
 }
 
 /// Set one DWM attribute to a u32 / BOOL / COLORREF value. True on S_OK.

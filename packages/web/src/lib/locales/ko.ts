@@ -729,6 +729,13 @@ const ko: Record<string, string> = {
   "settings.launchAtLogin.title": "로그인 시 시작",
   "settings.launchAtLogin.desc":
     "Windows에 로그인하면 Klorn이 트레이에서 시작되어 긴급 메일 알림을 계속 받을 수 있습니다.",
+  "settings.windowFrame.title": "Klorn 제목 표시줄",
+  "settings.windowFrame.desc":
+    "창 맨 위에 검색과 알림이 함께 표시됩니다. 끄면 Windows 기본 제목 표시줄을 씁니다.",
+  "settings.windowFrame.contrast":
+    "고대비 테마를 쓰는 동안에는 Windows 기본 제목 표시줄이 표시됩니다.",
+  "settings.windowFrame.restart":
+    "Klorn을 다시 시작하면 바뀝니다. 트레이 아이콘 메뉴에서 종료한 뒤 다시 열어 주세요.",
   "settings.turnOff": "끄기",
   "settings.turnOn": "켜기",
   "settings.toast.pushUnsupported": "이 브라우저는 알림을 지원하지 않습니다.",

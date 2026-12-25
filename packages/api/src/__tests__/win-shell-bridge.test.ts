@@ -59,6 +59,7 @@ interface Env {
   origin?: string;
   stored?: Record<string, string>;
   /** The API; offline when left out. */
+  invoke?: (cmd: string, args?: unknown) => Promise<unknown>;
   fetch?: (url: string, init: { method: string; body?: string }) => Promise<unknown>;
   /** The document has a body already (the title bar mounts at once). */
   body?: boolean;
@@ -110,7 +111,7 @@ const walk = (n: FakeNode): FakeNode[] => [n, ...n.children.flatMap(walk)];
 function load(env: Env = {}) {
   const attrs: Record<string, string> = {};
   const listeners = new Map<string, ((event: unknown) => void)[]>();
-  const invoke = vi.fn((_cmd: string, _args?: unknown) => Promise.resolve(null));
+  const invoke = vi.fn(env.invoke ?? ((_cmd: string, _args?: unknown) => Promise.resolve(null)));
   const stored = env.stored ?? {};
   class FakeEvent {
     type: string;
@@ -253,6 +254,7 @@ describe("bridge.js — the custom title bar", () => {
     ]);
     for (const b of buttons.slice(1)) b.listeners.click();
     expect(invoke.mock.calls).toEqual([
+      ["chrome_control", { action: "barShown" }],
       ["chrome_control", { action: "minimize" }],
       ["chrome_control", { action: "toggleMaximize" }],
       ["chrome_control", { action: "close" }],
@@ -260,6 +262,27 @@ describe("bridge.js — the custom title bar", () => {
     // Maximized, the middle button says Restore.
     shell.dispatch("window-state", { maximized: true });
     expect(buttons[2].attrs["aria-label"]).toBe("Restore");
+  });
+
+  it("says Restore on a page loaded into a maximized window", async () => {
+    const { body } = load({
+      role: "main",
+      chrome: "custom",
+      body: true,
+      invoke: () => Promise.resolve(true),
+    });
+    await Promise.resolve();
+    const max = walk(body.children[0]).filter((n) => n.tag === "button")[2];
+    expect(max.attrs["aria-label"]).toBe("Restore");
+  });
+
+  it("is not drawn where the shell would refuse its buttons", () => {
+    for (const origin of ["https://klorn.ai", "null"]) {
+      const { body, attrs, invoke } = load({ role: "main", chrome: "custom", body: true, origin });
+      expect(body.children).toEqual([]);
+      expect(attrs["data-win-chrome"]).toBeUndefined();
+      expect(invoke).not.toHaveBeenCalled();
+    }
   });
 
   it("is drawn only in the main window with the custom frame", () => {
@@ -524,6 +547,10 @@ describe("bridge.js — pure helpers", () => {
     });
     expect(css).toContain("--klorn-titlebar-h:48px");
     expect(css).toContain("width:46px;height:48px");
+    // No window scrollbar beside the bar: the overlay is placed from the
+    // window's full width, so the bar must have it too.
+    expect(css).toContain(":root[data-win-chrome=custom]{overflow:hidden!important}");
+    expect(css).toContain("height:calc(100dvh - var(--klorn-titlebar-h));overflow-y:auto}");
     expect(css).toContain("background:#F3F3F3;color:#1A1A1A");
     expect(css).toContain("background:#202020;color:#FFFFFF");
     expect(css).toContain("@media (forced-colors:active)");
