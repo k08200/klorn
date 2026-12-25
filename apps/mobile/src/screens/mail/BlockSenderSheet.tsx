@@ -19,6 +19,7 @@ import {
   blockErrorKey,
   blockedNotice,
   blockName,
+  blockUnanswered,
 } from "./block-model";
 import type { MailTarget } from "./controller";
 import { senderLabel } from "./model";
@@ -92,6 +93,15 @@ export function BlockSenderSheet({
       onClose();
     } catch (err) {
       hapticWarning();
+      if (blockUnanswered(err)) {
+        // It may have gone through: say so, and let the lists be read again.
+        onBlocked(
+          t("blocks.error.blockUnknown", { target: blockName({ scope, value: chosen.value }) }),
+          false,
+        );
+        onClose();
+        return;
+      }
       setError(t(blockErrorKey(err)));
     } finally {
       setBusy(false);

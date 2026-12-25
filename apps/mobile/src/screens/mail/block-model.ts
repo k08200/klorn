@@ -48,8 +48,16 @@ const REFUSED: Record<string, MessageKey> = {
   NOT_FOUND: "blocks.error.notFound",
 };
 
+/**
+ * No answer came back (offline or a timeout): the server may already have
+ * blocked and moved mail, so nobody may say that nothing changed.
+ */
+export function blockUnanswered(err: unknown): boolean {
+  return isApiError(err) && err.isOffline;
+}
+
+/** Why the server refused; an unanswered request is not a refusal (blockUnanswered). */
 export function blockErrorKey(err: unknown): MessageKey {
   if (!isApiError(err)) return "blocks.error.failed";
-  if (err.isOffline) return "blocks.error.offline";
   return REFUSED[err.serverCode ?? ""] ?? "blocks.error.failed";
 }

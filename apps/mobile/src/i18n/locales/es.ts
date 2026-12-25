@@ -248,7 +248,10 @@ export const es: Messages = {
   "blocks.error.invalid": "No se puede bloquear a este remitente.",
   "blocks.error.tooMany": "Has llegado al máximo de remitentes bloqueados. Desbloquea uno primero.",
   "blocks.error.notFound": "Este correo o bloqueo ya no existe.",
-  "blocks.error.offline": "Estás sin conexión. No ha cambiado nada.",
+  "blocks.error.blockUnknown":
+    "No hubo respuesta, así que no sabemos si {target} quedó bloqueado. Ajustes → Remitentes bloqueados muestra lo que hay ahora.",
+  "blocks.error.unblockUnknown":
+    "No hubo respuesta, así que no sabemos si {target} quedó desbloqueado. La lista muestra lo que hay ahora.",
   "blocks.error.failed": "No ha funcionado. Inténtalo de nuevo.",
   "mail.mailboxPending": "Tu buzón aún no lo ha confirmado. La lista se actualizará.",
   "mail.error.mailboxReconnect": "Vuelve a conectar esta cuenta primero. No ha cambiado nada.",

@@ -254,7 +254,10 @@ export const de: Messages = {
   "blocks.error.tooMany":
     "Du hast die Höchstzahl blockierter Absender erreicht. Hebe zuerst eine Blockierung auf.",
   "blocks.error.notFound": "Diese Mail oder Blockierung gibt es nicht mehr.",
-  "blocks.error.offline": "Du bist offline. Es wurde nichts geändert.",
+  "blocks.error.blockUnknown":
+    "Es kam keine Antwort, daher ist unklar, ob {target} blockiert wurde. Einstellungen → Blockierte Absender zeigt den aktuellen Stand.",
+  "blocks.error.unblockUnknown":
+    "Es kam keine Antwort, daher ist unklar, ob {target} noch blockiert ist. Die Liste zeigt den aktuellen Stand.",
   "blocks.error.failed": "Das hat nicht geklappt. Versuch es noch einmal.",
   "mail.mailboxPending": "Dein Postfach hat das noch nicht bestätigt. Die Liste wird aktualisiert.",
   "mail.error.mailboxReconnect": "Verbinde dieses Konto zuerst neu. Nichts hat sich geändert.",

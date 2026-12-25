@@ -251,7 +251,10 @@ export const en = {
   "blocks.error.invalid": "This sender can't be blocked.",
   "blocks.error.tooMany": "You've reached the most senders you can block. Unblock one first.",
   "blocks.error.notFound": "This mail or block is no longer here.",
-  "blocks.error.offline": "You're offline. Nothing changed.",
+  "blocks.error.blockUnknown":
+    "No answer came back, so {target} may or may not be blocked. Settings → Blocked senders shows what is there now.",
+  "blocks.error.unblockUnknown":
+    "No answer came back, so {target} may or may not be unblocked. The list shows what is there now.",
   "blocks.error.failed": "That didn't work. Try again.",
   "mail.mailboxPending": "Your mailbox hasn't confirmed this yet. The list will update.",
   "mail.error.mailboxReconnect": "Reconnect this account first. Nothing changed.",

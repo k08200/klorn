@@ -308,6 +308,8 @@ export function mockMailRoute(ctx: MailMockContext): Response | null {
         appliedCount: hit.length,
       };
       state.blocks.push(block);
+      // The server did it, but its answer never arrives.
+      if (scenario === "blockLost") throw new TypeError("Failed to fetch");
       const existing = { status: "DONE", requested: hit.length, succeeded: hit.length };
       return ok({ block, existing: body.applyToExisting ? existing : null });
     }
@@ -316,6 +318,7 @@ export function mockMailRoute(ctx: MailMockContext): Response | null {
     state.blocks = state.blocks.filter((b) => b !== gone);
     const restoring = searchParams.get("restoreMoved") === "true" ? gone.appliedCount : 0;
     if (restoring) state.moved.clear();
+    if (scenario === "blockLost") throw new TypeError("Failed to fetch");
     return ok({ id: gone.id, removed: true, restoring });
   }
 

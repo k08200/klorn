@@ -243,7 +243,10 @@ export const ja: Messages = {
   "blocks.error.invalid": "この送信者はブロックできません。",
   "blocks.error.tooMany": "ブロックできる上限に達しました。先に1件解除してください。",
   "blocks.error.notFound": "このメールまたはブロックはもうありません。",
-  "blocks.error.offline": "オフラインです。何も変更されていません。",
+  "blocks.error.blockUnknown":
+    "応答がなく、{target}をブロックできたか分かりません。設定 → ブロックした送信者で今の状態を確認してください。",
+  "blocks.error.unblockUnknown":
+    "応答がなく、{target}のブロックを解除できたか分かりません。一覧で今の状態を確認してください。",
   "blocks.error.failed": "できませんでした。もう一度お試しください。",
   "mail.mailboxPending": "メールボックスの確認がまだ取れていません。一覧はまもなく更新されます。",
   "mail.error.mailboxReconnect": "先にこのアカウントを再接続してください。何も変わっていません。",

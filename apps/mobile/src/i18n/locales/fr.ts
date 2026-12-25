@@ -251,7 +251,10 @@ export const fr: Messages = {
   "blocks.error.tooMany":
     "Vous avez atteint le nombre maximal d'expéditeurs bloqués. Débloquez-en un d'abord.",
   "blocks.error.notFound": "Ce mail ou ce blocage n'existe plus.",
-  "blocks.error.offline": "Vous êtes hors ligne. Rien n'a changé.",
+  "blocks.error.blockUnknown":
+    "Aucune réponse : impossible de savoir si {target} a été bloqué. Réglages → Expéditeurs bloqués montre l'état actuel.",
+  "blocks.error.unblockUnknown":
+    "Aucune réponse : impossible de savoir si {target} a été débloqué. La liste montre l'état actuel.",
   "blocks.error.failed": "Cela n'a pas fonctionné. Réessayez.",
   "mail.mailboxPending": "Votre boîte mail n'a pas encore confirmé. La liste va se mettre à jour.",
   "mail.error.mailboxReconnect": "Reconnectez d'abord ce compte. Rien n'a changé.",

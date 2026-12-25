@@ -82,6 +82,31 @@ test("with the server's flags off neither action nor the settings row shows", as
   await expect(sheet.getByRole("button", { name: "보낸 사람 차단" })).toHaveCount(0);
   await phone(page, "/settings", "featuresOff");
   await expect(page.getByRole("link", { name: "차단한 사람" })).toHaveCount(0);
+  // Its address does not open the screen either.
+  await phone(page, "/settings/blocked-senders", "featuresOff");
+  await expect(page.getByRole("heading", { name: "설정", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "차단한 사람" })).toHaveCount(0);
+});
+
+test("a lost answer never says that nothing changed, and the lists are read again", async ({
+  page,
+}) => {
+  await phone(page, "/mail", "blockLost");
+  await menu(page, "보낸 사람 차단");
+  await blockSheet(page).getByRole("button", { name: "차단", exact: true }).click();
+  await expect(page.getByText(/차단이 됐는지 알 수 없어요/)).toBeVisible();
+  await expect(blockSheet(page)).toHaveCount(0);
+  // The server had moved the mail: the refreshed list shows it.
+  await expect(row(page)).toHaveCount(0);
+  await page.evaluate(() => {
+    window.history.pushState(null, "", "/settings/blocked-senders");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
+  await page.getByRole("button", { name: /차단 해제$/ }).click();
+  const sheet = page.getByRole("dialog", { name: "차단을 해제할까요?" });
+  await sheet.getByRole("button", { name: "차단 해제" }).click();
+  await expect(page.getByText(/해제됐는지 알 수 없어요/)).toBeVisible();
+  await expect(page.getByText("차단한 사람이 없어요")).toBeVisible();
 });
 
 test("the block sheet fits a 320px phone", async ({ page }) => {

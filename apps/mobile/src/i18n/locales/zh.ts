@@ -240,7 +240,10 @@ export const zh: Messages = {
   "blocks.error.invalid": "无法屏蔽此发件人。",
   "blocks.error.tooMany": "已达到可屏蔽的上限，请先取消一个。",
   "blocks.error.notFound": "此邮件或屏蔽已不存在。",
-  "blocks.error.offline": "你处于离线状态，未做任何更改。",
+  "blocks.error.blockUnknown":
+    "没有收到回复，不确定是否已屏蔽 {target}。请在设置 → 已屏蔽的发件人中查看当前状态。",
+  "blocks.error.unblockUnknown":
+    "没有收到回复，不确定是否已取消屏蔽 {target}。请在列表中查看当前状态。",
   "blocks.error.failed": "操作失败，请重试。",
   "mail.mailboxPending": "邮箱尚未确认，列表稍后会更新。",
   "mail.error.mailboxReconnect": "请先重新连接此账号，未做任何更改。",

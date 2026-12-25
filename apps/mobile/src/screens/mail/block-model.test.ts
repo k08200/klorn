@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "../../api/client";
 import type { BlockCreatedWire } from "../../api/wire";
-import { blockErrorKey, blockedNotice, blockName } from "./block-model";
+import { blockErrorKey, blockedNotice, blockName, blockUnanswered } from "./block-model";
 
 const block = { id: "b", scope: "SENDER", value: "a@x.co", mode: "SPAM", appliedCount: 0 } as const;
 const said = (existing: BlockCreatedWire["existing"]) => blockedNotice({ block, existing });
@@ -38,5 +38,11 @@ it("explains a refusal by the server's code, never by its English text", () => {
   const refused = (code: string | null) => new ApiError("http", 400, "m", "English", code);
   expect(blockErrorKey(refused("OWN_ADDRESS"))).toBe("blocks.error.ownAddress");
   expect(blockErrorKey(refused(null))).toBe("blocks.error.failed");
-  expect(blockErrorKey(new ApiError("network", 0, "m", null))).toBe("blocks.error.offline");
+});
+
+it("never takes a missing answer, offline or timed out, for a refusal", () => {
+  expect(blockUnanswered(new ApiError("network", 0, "m", null))).toBe(true);
+  expect(blockUnanswered(new ApiError("timeout", 0, "m", null))).toBe(true);
+  expect(blockUnanswered(new ApiError("http", 400, "m", null, "OWN_ADDRESS"))).toBe(false);
+  expect(blockUnanswered(new Error("bug"))).toBe(false);
 });

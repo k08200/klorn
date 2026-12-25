@@ -13,7 +13,7 @@ import { Sheet } from "../../ui/Sheet";
 import { EmptyState, ProblemState, SkeletonRows } from "../../ui/StateView";
 import { notify } from "../../ui/StatusNote";
 import { Switch } from "../../ui/Switch";
-import { BLOCK_MODE_LABEL, blockErrorKey, blockName } from "../mail/block-model";
+import { BLOCK_MODE_LABEL, blockErrorKey, blockName, blockUnanswered } from "../mail/block-model";
 import { SettingsBack } from "./parts";
 
 const KEY = ["mail", "sender-blocks"] as const;
@@ -54,6 +54,13 @@ export function BlockedSendersScreen() {
       void qc.invalidateQueries({ queryKey: ["mail"] });
     } catch (err) {
       hapticWarning();
+      if (blockUnanswered(err)) {
+        // It may have gone through: say so, and read the blocks and the mail again.
+        notify(t("blocks.error.unblockUnknown", { target: blockName(asking) }));
+        setAsking(null);
+        void qc.invalidateQueries({ queryKey: ["mail"] });
+        return;
+      }
       setError(t(blockErrorKey(err)));
       if (isApiError(err) && err.status === 404) void blocks.refetch();
     } finally {

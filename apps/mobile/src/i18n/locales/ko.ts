@@ -244,7 +244,10 @@ export const ko: Messages = {
   "blocks.error.invalid": "이 보낸 사람은 차단할 수 없어요.",
   "blocks.error.tooMany": "차단할 수 있는 수를 다 채웠어요. 먼저 하나를 해제해 주세요.",
   "blocks.error.notFound": "이 메일이나 차단이 이제 없어요.",
-  "blocks.error.offline": "오프라인이에요. 바뀐 건 없어요.",
+  "blocks.error.blockUnknown":
+    "응답이 없어서 {target} 차단이 됐는지 알 수 없어요. 설정 → 차단한 사람에서 지금 상태를 확인해 주세요.",
+  "blocks.error.unblockUnknown":
+    "응답이 없어서 {target} 차단이 해제됐는지 알 수 없어요. 목록에서 지금 상태를 확인해 주세요.",
   "blocks.error.failed": "하지 못했어요. 다시 시도해 주세요.",
   "mail.mailboxPending": "메일함이 아직 확인해 주지 않았어요. 목록은 곧 바뀌어요.",
   "mail.error.mailboxReconnect": "이 계정을 먼저 다시 연결해 주세요. 바뀐 건 없어요.",
