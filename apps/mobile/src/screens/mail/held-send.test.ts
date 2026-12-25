@@ -58,8 +58,6 @@ describe("held sends", () => {
     ["FAILED", null, "failed"],
     ["FAILED", "OUTCOME_UNKNOWN", "unknown"],
     ["CANCELLED", null, "cancelled"],
-    // Still being sent after the last ask: not "sent".
-    ["SENDING", null, "unknown"],
   ])("%s %s ends as %s, and the text is given back", async (s, errorCode, kind) => {
     const { end, owner } = setup({ status: status(s, { errorCode }) });
     expect((await end).kind).toBe(kind);
@@ -80,6 +78,64 @@ describe("held sends", () => {
     const gone = setup({ status: () => Promise.reject(httpError(404)) });
     expect((await gone.end).kind).toBe("unknown");
     expect(gone.statusAt).toHaveLength(1);
+  });
+
+  it.each([
+    "HELD",
+    "SENDING",
+  ])("%s: keeps asking for 10 minutes, never gives the text back meanwhile", async (s) => {
+    let asks = 0;
+    const slow = setup({
+      status: async () => {
+        asks += 1;
+        // Far past the 41 s, with an error on the way.
+        if (asks === 12) throw httpError(503);
+        const done = asks === 20;
+        expect(slow.owner.onBack).not.toHaveBeenCalled();
+        if (asks > 1) expect(slow.store.get("o1")?.phase).toBe("leaving");
+        return { status: done ? "SENT" : s, sendAt: "", errorCode: null, result: null } as never;
+      },
+    });
+    expect((await slow.end).kind).toBe("sent");
+    expect(slow.owner.onBack).not.toHaveBeenCalled();
+
+    const stuck = setup({ status: status(s) });
+    expect((await stuck.end).kind).toBe("unknown");
+    const last = stuck.statusAt[stuck.statusAt.length - 1] ?? 0;
+    expect(last).toBeGreaterThanOrEqual(10_000 + 10 * 60_000);
+    expect(last).toBeLessThan(10_000 + 11 * 60_000);
+  });
+
+  it("asks at once when the app comes back, and starts its patience over", async () => {
+    let now = 0;
+    let asks = 0;
+    const store = new HeldSends(
+      () => ({
+        status: async () => {
+          asks += 1;
+          if (asks < 3) throw httpError(503);
+          return { status: "SENT", sendAt: "", errorCode: null, result: null } as never;
+        },
+        cancel: vi.fn(),
+      }),
+      // The hold passes; after it every timer stands still, as in the background.
+      (ms) => {
+        if (now >= 10_000) return new Promise(() => {});
+        now += ms;
+        return Promise.resolve();
+      },
+      () => now,
+    );
+    const owner = { onSent: vi.fn(), onBack: vi.fn() };
+    store.hold(ANSWER, MAIL, owner, null);
+    await vi.waitFor(() => expect(store.get("o1")?.phase).toBe("leaving"));
+    expect(asks).toBe(0);
+    for (const n of [1, 2, 3]) {
+      store.wake();
+      await vi.waitFor(() => expect(asks).toBe(n));
+      await new Promise((done) => setTimeout(done, 0));
+    }
+    expect(owner.onSent).toHaveBeenCalledWith(MAIL);
   });
 
   it("cancel: 409 says too late and is not a cancel; another error leaves it held", async () => {

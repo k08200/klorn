@@ -60,6 +60,12 @@ export interface HeldApi {
 
 /** Waits between asks once the hold is over: most sends end in a second or two; 41 s in all. */
 export const RESULT_WAITS_MS: readonly number[] = [1000, 1000, 2000, 3000, 4000, 10_000, 20_000];
+/**
+ * While the server's last answer was "held" or "sending" (a large mail can wait
+ * for another) the mail may still go: giving up then would offer it for a second send.
+ */
+export const STILL_GOING_WAIT_MS = 20_000;
+export const STILL_GOING_MAX_MS = 10 * 60_000;
 
 export function isHeld(answer: unknown): answer is HeldSendResponse {
   const a = answer as Partial<HeldSendResponse> | null;
@@ -72,6 +78,7 @@ export class HeldSends {
   private entries: Entry[] = [];
   private view: readonly HeldMail[] = [];
   private listeners = new Set<() => void>();
+  private wakers = new Set<() => void>();
   private endListeners = new Set<(mail: OutgoingMail, end: HeldEnd, owner: HeldOwner) => void>();
 
   constructor(
@@ -189,8 +196,18 @@ export class HeldSends {
       await this.wait(Math.min(left, 500));
     }
     this.set(id, { phase: "leaving" });
-    for (const ms of RESULT_WAITS_MS) {
-      await this.wait(ms);
+    let started = this.now();
+    let asked = 0;
+    let going = false;
+    for (;;) {
+      const ms = RESULT_WAITS_MS[asked] ?? STILL_GOING_WAIT_MS;
+      if (await this.pause(ms)) {
+        // Back from the background: ask at once, and give the network time again.
+        started = this.now();
+        asked = 0;
+      } else {
+        asked += 1;
+      }
       if (!this.find(id)) return;
       try {
         const { status, errorCode, result } = await this.api().status(id);
@@ -201,12 +218,35 @@ export class HeldSends {
         if (status === "FAILED") {
           return this.end(id, { kind: errorCode === "OUTCOME_UNKNOWN" ? "unknown" : "failed" });
         }
+        going = true;
       } catch (err) {
         if (isApiError(err) && err.status === 404) return this.end(id, { kind: "unknown" });
         // Offline or a server hiccup: ask again.
       }
+      const over = going
+        ? this.now() - started >= STILL_GOING_MAX_MS
+        : asked >= RESULT_WAITS_MS.length;
+      if (over) return this.end(id, { kind: "unknown" });
     }
-    this.end(id, { kind: "unknown" });
+  }
+
+  /** The app is back on screen: its timers may have stood still, so ask now. */
+  wake = (): void => {
+    const waiting = [...this.wakers];
+    this.wakers.clear();
+    for (const wakeUp of waiting) wakeUp();
+  };
+
+  /** True when wake() ended it early. */
+  private async pause(ms: number): Promise<boolean> {
+    let wakeUp = () => {};
+    const woken = new Promise<true>((done) => {
+      wakeUp = () => done(true);
+    });
+    this.wakers.add(wakeUp);
+    const early = await Promise.race([woken, this.wait(ms).then(() => false)]);
+    this.wakers.delete(wakeUp);
+    return early;
   }
 
   private end(id: string, end: HeldEnd): void {

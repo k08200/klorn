@@ -5,6 +5,7 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { useI18n } from "../i18n/I18nProvider";
+import { onForegroundChange } from "../platform/app-lock";
 import { useRouter } from "../router/Router";
 import type { OutgoingMail } from "../screens/mail/compose";
 import {
@@ -36,6 +37,7 @@ export function HeldSendBar() {
       }
     }),
   );
+  useEffect(() => onForegroundChange((active) => active && heldSends.wake()), []);
   // One line at a time: the newest that can still be taken back, else the newest.
   const shown = [...held].reverse().find((h) => h.phase === "held") ?? held[held.length - 1];
   return shown ? (
