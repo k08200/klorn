@@ -23,7 +23,7 @@ import type { StoredFacts } from "./facts-store.js";
 import { importancePrior } from "./importance.js";
 import { keywordFactsV1 } from "./keyword-facts.js";
 import type { LiveFactsResult } from "./live-facts.js";
-import { MARKETING_SOURCE, marketingNeedsFacts, wantsHandover } from "./marketing-check.js";
+import { MARKETING_SOURCE, marketingNeedsFacts, textSigns } from "./marketing-check.js";
 import {
   laneFromFactsV3,
   POLICY_VERSION,
@@ -168,7 +168,9 @@ export function decideLiveLane(input: LiveDecisionInput): LiveDecision {
     automatedSender: flag(signals?.automatedSender) ?? isAutomatedSender(input.email.from || ""),
     asksSomeoneElse: flag(signals?.asksSomeoneElse) ?? false,
     senderAuthenticated,
-    wantsHandover: wantsHandover(input.email),
+    alert: signals?.alert ?? null,
+    pitch: signals?.pitch === true,
+    ...textSigns(input.email),
     decidedAt: input.decidedAt,
     version: input.policyVersion,
   });

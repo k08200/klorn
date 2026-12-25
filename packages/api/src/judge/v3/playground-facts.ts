@@ -15,9 +15,14 @@ import { parseTimeZoneInput } from "../../time-zone.js";
 import { isClearMarketing } from "../keyword-policy.js";
 import { type ExtractFactsOptions, extractFacts, type FactsMailInput } from "./facts-extractor.js";
 import { judgeV3LivePolicyVersion } from "./flags.js";
-import { marketingNeedsFacts, wantsHandover } from "./marketing-check.js";
+import { marketingNeedsFacts, textSigns } from "./marketing-check.js";
 import { isPlaygroundSenderQuestionEnabled, senderQuestionFor } from "./playground-sender.js";
-import { laneFromFactsV3, type PolicyDecision, type PolicyVersion } from "./policy.js";
+import {
+  laneFromFactsV3,
+  maxExtraQuestions,
+  type PolicyDecision,
+  type PolicyVersion,
+} from "./policy.js";
 import { type ApiReason, reason, withEvidenceLocation } from "./reasons.js";
 import { NEW_SENDER } from "./relationship.js";
 
@@ -35,13 +40,16 @@ export function isPlaygroundFactsEnabled(env: NodeJS.ProcessEnv = process.env): 
 export const PLAYGROUND_FACTS_MAX_CALLS = 4;
 
 /**
- * The same with the one deadline question policy v3.3 adds (due-refine.ts, a
- * single attempt). The route reads the selected version once per sort, reserves
+ * The same with the extra questions the selected policy adds (one from v3.3,
+ * two from v3.6; a single attempt each). The route reads the selected version once per sort, reserves
  * for this many calls and tells the sort which it reserved for, so the question
  * is never asked on a reserve that did not include it.
  */
 export function playgroundFactsMaxCalls(deadlineQuestion: boolean): number {
-  return PLAYGROUND_FACTS_MAX_CALLS + (deadlineQuestion ? 1 : 0);
+  return (
+    PLAYGROUND_FACTS_MAX_CALLS +
+    (deadlineQuestion ? maxExtraQuestions(judgeV3LivePolicyVersion()) : 0)
+  );
 }
 
 /**
@@ -188,8 +196,10 @@ export async function judgePlaygroundFacts(
     relationship: NEW_SENDER,
     automatedSender: extraction.signals.automatedSender,
     asksSomeoneElse: extraction.signals.asksSomeoneElse === true,
+    alert: extraction.signals.alert ?? null,
+    pitch: extraction.signals.pitch === true,
+    ...textSigns(input),
     senderAuthenticated: null,
-    wantsHandover: wantsHandover({ subject: input.subject, body: input.body }),
     decidedAt: now,
     version: base.policyVersion,
   };

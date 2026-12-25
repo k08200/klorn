@@ -19,6 +19,7 @@ import {
   isNoReplySender,
   isTransactionalSender,
 } from "../keyword-policy.js";
+import type { AlertState } from "./alert-refine.js";
 import type { FactField, FactsV1 } from "./facts-schema.js";
 
 export interface PreFactsInput {
@@ -74,6 +75,9 @@ export interface PreFactSignals {
    * the user is only copied on asks someone else by name. Absent otherwise.
    */
   asksSomeoneElse?: true;
+  /** Policy v3.6's answers (alert-refine.ts): what an account notice says, and a sales approach. */
+  alert?: AlertState;
+  pitch?: true;
 }
 
 export interface PreFacts {

@@ -20,6 +20,14 @@ import { type CompletionOptions, createCompletion, JUDGE_MODEL } from "../../llm
 import { parseAddress, splitAddressList } from "../../mail/email-address.js";
 import type { ProviderCredentials } from "../../providers/index.js";
 import {
+  alertStateFrom,
+  buildAlertPrompt,
+  buildPitchPrompt,
+  isPitch,
+  opensAlertQuestion,
+  opensPitchQuestion,
+} from "./alert-refine.js";
+import {
   applyDeadline,
   asksSomeoneElse,
   buildDeadlineCheckPrompt,
@@ -49,7 +57,7 @@ import {
   type KindQuestion,
   openKindQuestion,
 } from "./kind-refine.js";
-import { asksDeadline, asksKind, readsWider } from "./policy.js";
+import { asksAlert, asksDeadline, asksKind, readsWider } from "./policy.js";
 import {
   deterministicPreFacts,
   MAX_RECIPIENT_HEADER_CHARS,
@@ -427,6 +435,15 @@ export async function extractFacts(
   const refine = options.refineDue ?? asksDeadline(version);
   if (!refine) return finish(merged, answer, pre, issues, verified.check);
   const automated = pre.signals.automatedSender || pre.signals.autoSubmitted;
+  const context = { senderAuthenticated: input.senderAuthenticated, spam: pre.signals.spam };
+  const alerts = asksAlert(version) && options.refineKind !== false;
+  if (alerts && opensAlertQuestion(merged, context)) {
+    const { said, usage } = await askShort(merged, buildAlertPrompt(mailText(input)), options);
+    const alert = said && alertStateFrom(said);
+    const signals = alert ? { ...pre.signals, alert } : pre.signals;
+    const paid = { ...answer, usage: addUsage(answer.usage, usage) };
+    return finish(merged, paid, { ...pre, signals }, issues, verified.check);
+  }
   const question =
     (options.refineKind ?? asksKind(version))
       ? openKindQuestion(merged, mailText(input), {
@@ -438,10 +455,18 @@ export async function extractFacts(
   const refined = question
     ? await refineKind(merged, question, input, options)
     : await refineDue(merged, input, pre, options);
-  const paid = { ...answer, usage: addUsage(answer.usage, refined.usage) };
-  const signals = refined.asksSomeoneElse
-    ? { ...pre.signals, asksSomeoneElse: true as const }
-    : pre.signals;
+  // After the deadline question: a pitch never displaces it.
+  const pitch =
+    alerts && opensPitchQuestion(refined.facts, mailText(input), context)
+      ? await askShort(refined.facts, buildPitchPrompt(mailText(input)), options)
+      : null;
+  const usage = addUsage(refined.usage, pitch?.usage ?? null);
+  const paid = { ...answer, usage: addUsage(answer.usage, usage) };
+  const signals = {
+    ...pre.signals,
+    ...(refined.asksSomeoneElse && { asksSomeoneElse: true as const }),
+    ...(pitch?.said && isPitch(pitch.said) && { pitch: true as const }),
+  };
   return finish(refined.facts, paid, { ...pre, signals }, issues, verified.check);
 }
 
@@ -449,6 +474,8 @@ interface Refined {
   facts: FactsV1;
   usage: FactsUsage | null;
   asksSomeoneElse?: boolean;
+  /** The parsed answer to a question that leaves the facts alone (askShort). */
+  said?: Record<string, unknown> | null;
 }
 
 /**
@@ -574,24 +601,15 @@ function parseShortAnswer(raw: string): Record<string, unknown> | null {
   }
 }
 
-function mailText(input: FactsMailInput) {
-  return { from: input.from ?? "", subject: input.subject ?? "", body: input.body ?? "" };
-}
-
-/** v3.4 (kind-refine.ts), under the same promises as the deadline question. */
-function refineKind(
-  facts: FactsV1,
-  question: KindQuestion,
-  input: FactsMailInput,
-  options: ExtractFactsOptions,
-): Promise<Refined> {
+/** One short question whose answer goes beside the facts, under askSafely's promises. */
+function askShort(facts: FactsV1, prompt: string, options: ExtractFactsOptions): Promise<Refined> {
   return askSafely(facts, options, async () => {
     const answer = await completeWith(
       {
         model: options.model ?? factsModel(),
         messages: [
           { role: "system", content: KIND_CHECK_SYSTEM },
-          { role: "user", content: buildKindPrompt(question, mailText(input)) },
+          { role: "user", content: prompt },
         ],
         response_format: { type: "json_object" },
         temperature: 0,
@@ -600,10 +618,25 @@ function refineKind(
       options,
     );
     options.onShortAnswer?.(answer.raw);
-    const parsed = parseShortAnswer(answer.raw);
-    return {
-      facts: parsed ? applyKindAnswer(facts, question, parsed) : facts,
-      usage: answer.usage,
-    };
+    return { facts, usage: answer.usage, said: parseShortAnswer(answer.raw) };
   });
+}
+
+function mailText(input: FactsMailInput) {
+  return { from: input.from ?? "", subject: input.subject ?? "", body: input.body ?? "" };
+}
+
+/** v3.4 (kind-refine.ts), under the same promises as the deadline question. */
+async function refineKind(
+  facts: FactsV1,
+  question: KindQuestion,
+  input: FactsMailInput,
+  options: ExtractFactsOptions,
+): Promise<Refined> {
+  const { said, ...rest } = await askShort(
+    facts,
+    buildKindPrompt(question, mailText(input)),
+    options,
+  );
+  return { ...rest, facts: said ? applyKindAnswer(facts, question, said) : facts };
 }

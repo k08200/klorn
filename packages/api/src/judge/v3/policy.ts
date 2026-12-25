@@ -31,11 +31,13 @@
 
 import type { LiveTier } from "@klorn/contract";
 import { type Tier, toLiveTier } from "../tiers.js";
+import type { AlertState } from "./alert-refine.js";
+import type { LinkHosts } from "./mail-links.js";
 import type { AskKind, FactsV1, MailKind, RelationshipSnapshot } from "./policy-types.js";
 import { type PolicyReason, type ReasonParamValue, reason } from "./reasons.js";
 
 /** Every policy version replay can run. Stored decisions name the one that decided. */
-export const POLICY_VERSIONS = ["v3.0", "v3.1", "v3.2", "v3.3", "v3.4", "v3.5"] as const;
+export const POLICY_VERSIONS = ["v3.0", "v3.1", "v3.2", "v3.3", "v3.4", "v3.5", "v3.6"] as const;
 export type PolicyVersion = (typeof POLICY_VERSIONS)[number];
 /** The version the live judge runs. v3.2 is opt-in (JUDGE_V3_POLICY_VERSION). */
 export const POLICY_VERSION: PolicyVersion = "v3.1";
@@ -104,6 +106,12 @@ export interface PolicyRules {
    * promotionNeverAsks a "claim your points" phish was filed as a promotion.
    */
   readonly scamNeverHidden: boolean;
+  /**
+   * v3.6: reads what an account notice says (PolicyInput.alert) and who a sales
+   * approach comes from (PolicyInput.pitch), and drops the extractor's fraud
+   * suspicion for a sender that is known, authenticated and leads nowhere else.
+   */
+  readonly readsAlerts: boolean;
 }
 
 /** What the first-contact gate holds in QUEUE: mail with a pay ask, mail with an event. */
@@ -143,6 +151,7 @@ const NO_V33 = {
   relayedAskMayPush: false,
   namedOtherVetoesCopiedAsk: false,
   scamNeverHidden: false,
+  readsAlerts: false,
 } as const;
 
 const V33_RULES: PolicyRules = {
@@ -157,6 +166,7 @@ const V33_RULES: PolicyRules = {
   relayedAskMayPush: true,
   namedOtherVetoesCopiedAsk: true,
   scamNeverHidden: false,
+  readsAlerts: false,
 };
 
 const RULES: Readonly<Record<PolicyVersion, PolicyRules>> = {
@@ -196,6 +206,8 @@ const RULES: Readonly<Record<PolicyVersion, PolicyRules>> = {
   "v3.4": V33_RULES,
   // v3.5 — v3.4 plus one rule: a suspected scam is never filed out of sight.
   "v3.5": { ...V33_RULES, scamNeverHidden: true },
+  // v3.6 — v3.5 plus the alert and pitch questions (alert-refine.ts).
+  "v3.6": { ...V33_RULES, scamNeverHidden: true, readsAlerts: true },
 };
 
 const isFrom = (first: PolicyVersion, version: PolicyVersion): boolean =>
@@ -209,6 +221,17 @@ export function asksDeadline(version: PolicyVersion): boolean {
 /** Versions whose extraction also asks the kind questions (kind-refine.ts). */
 export function asksKind(version: PolicyVersion): boolean {
   return isFrom("v3.4", version);
+}
+
+/** Versions whose extraction also asks the alert and pitch questions (alert-refine.ts). */
+export function asksAlert(version: PolicyVersion): boolean {
+  return isFrom("v3.6", version);
+}
+
+/** Most extra questions one mail can cost: the deadline or kind question, and from v3.6 the pitch question. */
+export function maxExtraQuestions(version: PolicyVersion): number {
+  if (!asksDeadline(version)) return 0;
+  return asksAlert(version) ? 2 : 1;
 }
 
 /** Versions that read a DMARC result of "none" as no verdict, not as a failure (shadow.ts). */
@@ -271,6 +294,14 @@ export interface PolicyInput {
   senderAuthenticated?: boolean | null;
   /** The mail's own text asks for a login, a payment, a code or personal data (marketing-check.ts). */
   wantsHandover?: boolean;
+  /** v3.6: what an account notice says (PreFactSignals.alert). */
+  alert?: AlertState | null;
+  /** v3.6: a sales approach (PreFactSignals.pitch). */
+  pitch?: boolean;
+  /** v3.6: where the mail's text leads (mail-links.ts). Unset: unknown, which clears nothing. */
+  linkHosts?: LinkHosts;
+  /** v3.6: the text asks for a code, a password or a card number by reply (mail-links.ts). */
+  wantsSecretByReply?: boolean;
   /** Decision time. Replay passes the mail's arrival time. Defaults to now. */
   decidedAt?: Date;
   /** Which version's rules decide. Defaults to POLICY_VERSION; replay may pick another. */
@@ -310,9 +341,10 @@ export function laneFromFactsUnderRules(
 }
 
 function decideUnder(
-  input: PolicyInput,
+  given: PolicyInput,
   rules: PolicyRules,
 ): Omit<PolicyDecision, "policyVersion"> {
+  const input = rules.readsAlerts ? readAlert(given) : given;
   const precedence = precedenceMatch(input);
   const matched = precedence ?? applyFloors(matchFacts(input, rules), input, rules);
   const flagged = matched.reasons.some((r) => r.params.risk === "phishing_suspect");
@@ -348,19 +380,80 @@ function precedenceMatch(input: PolicyInput): Match | null {
   return null;
 }
 
+/**
+ * v3.6. The extractor suspects fraud from the text alone. It cannot know that
+ * DMARC proved the domain and that the user has had mail from it for a month,
+ * so "confirm this payment" from the user's own bank looks like a scam to it.
+ * The suspicion is dropped only when all of that holds, the text leads nowhere
+ * but the sender's own domain or app, and it wants no secret by reply. A mail
+ * from a stranger, or without a verdict, keeps it.
+ */
+function suspicionRefuted(input: PolicyInput): boolean {
+  const { facts, relationship, senderAuthenticated, linkHosts } = input;
+  const machine = facts.kind === "notification" || facts.kind === "receipt";
+  return (
+    machine &&
+    senderAuthenticated === true &&
+    knownCorrespondent(relationship, input.decidedAt ?? new Date()) &&
+    (linkHosts === "own" || linkHosts === "none") &&
+    input.wantsSecretByReply === false
+  );
+}
+
+/** The facts as the alert answer and the sender let them be read. */
+function readAlert(input: PolicyInput): PolicyInput {
+  const refuted = phishingSuspected(input.facts) && suspicionRefuted(input);
+  let risk = refuted
+    ? input.facts.risk.filter((r) => r !== "phishing_suspect")
+    : [...input.facts.risk];
+  // "We are holding a payment until you confirm it" is an alert, whatever risk it was read as.
+  if (input.alert === "held" && !PUSH_RISKS.some((r) => risk.includes(r))) {
+    risk = [...risk, "security_alert"];
+  }
+  return { ...input, facts: { ...input.facts, risk } };
+}
+
+/**
+ * A notice of something done as normal is a record: "if this wasn't you" asks
+ * nothing. Believed from a known, authenticated sender only: a scam can copy
+ * the calm tone, so from anyone else the mail keeps the lane it had.
+ */
+function reportedMatch(input: PolicyInput, trusted: boolean): Match | null {
+  const f = input.facts;
+  if (input.alert !== "reported" || !trusted || phishingSuspected(f)) return null;
+  if (f.asks.some((a) => a.due !== null) || f.event) return null;
+  return only("INFO", kindReason(f.kind));
+}
+
+/** A stranger's sales approach (standard S2). Never one that asks for something soon. */
+function pitchMatch(input: PolicyInput, decidedAt: Date): Match | null {
+  const { facts, relationship, senderAuthenticated } = input;
+  if (input.pitch !== true || !relationship || facts.risk.length > 0) return null;
+  if (!isFirstContact(relationship, senderAuthenticated ?? null, decidedAt)) return null;
+  return only("SILENT", kindReason("promotion"));
+}
+
 function matchFacts(input: PolicyInput, rules: PolicyRules): Match {
   const f = input.facts;
   const decidedAt = input.decidedAt ?? new Date();
   const auth = input.senderAuthenticated ?? null;
   const trusted = trustedSender(f, input.relationship, auth, decidedAt, rules);
+  if (rules.readsAlerts) {
+    const reported = reportedMatch(input, trusted);
+    if (reported) return reported;
+  }
+  // "Later" is work for the list, not a reason to ring for its risk.
+  const mayRing = !(rules.readsAlerts && input.alert === "later");
   const push = pushMatch(
     f,
-    { trusted, auth, automated: input.automatedSender === true },
+    { trusted: trusted && mayRing, auth, automated: input.automatedSender === true },
     decidedAt,
     input.asksSomeoneElse === true,
     rules,
   );
   if (rules.pushBeforeMeeting && push) return push;
+  const pitch = rules.readsAlerts && !push ? pitchMatch(input, decidedAt) : null;
+  if (pitch) return pitch;
   if (f.event && f.addressedTo !== "bulk" && !eventIsNotAMeeting(f, rules)) {
     return only(
       "MEETING",
