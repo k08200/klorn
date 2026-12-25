@@ -1985,6 +1985,23 @@ function ReplyDraftBox({
     </>
   );
 
+  const saveGmailDraftButton = (
+    <button
+      type="button"
+      onClick={onSaveGmailDraft}
+      disabled={savingGmailDraft || !draft?.to || !draft.subject || !draft.body}
+      className={`ease-strong inline-flex ${actionHeight} items-center rounded-control border border-line bg-surface-panel/70 px-3 text-role-caption font-medium text-ink-mid transition duration-150 hover:bg-surface-panel hover:text-ink active:scale-[0.97] disabled:opacity-50 focus-ring`}
+    >
+      {savingGmailDraft
+        ? t("emailDetail.replyDraft.saving")
+        : draftAttachmentCount > 0
+          ? t("emailDetail.replyDraft.saveGmailDraftWithAttachments", {
+              count: String(draftAttachmentCount),
+            })
+          : t("emailDetail.replyDraft.saveGmailDraft")}
+    </button>
+  );
+
   // What Klorn's draft should say: under the text, so the first box is the one to write in.
   const draftWishes = (
     <div className="border-t border-hairline pt-3">
@@ -2009,18 +2026,7 @@ function ReplyDraftBox({
         >
           <summary className="focus-ring inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-control text-role-label text-ink-mid hover:text-ink [&::-webkit-details-marker]:hidden">
             {t("mailV2.reader.tone")}
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 16 16"
-              className="size-3.5 transition-transform duration-120 ease-fluid group-open:rotate-180"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="m4 6 4 4 4-4" />
-            </svg>
+            <FoldChevron />
           </summary>
           <div className="pt-2">{presetRows}</div>
         </details>
@@ -2109,67 +2115,78 @@ function ReplyDraftBox({
             className={`w-full rounded-control${inSheet ? " resize-none overflow-hidden" : ""} border border-line bg-surface-panel/80 px-3 py-2 text-role-body leading-6 text-ink placeholder-ink-3 outline-none transition duration-150 ease-out focus:border-accent/50 focus:bg-surface-panel focus:ring-2 focus:ring-accent/15${touchField}`}
           />
           {draftWishes}
-          {/* These ticks are for the Gmail draft only, so they go with its button. */}
+          {/* These ticks are for the Gmail draft alone: folded away with its button, so
+              nothing ticked stands next to Send as if it would go along. */}
           {attachments.length > 0 && gmailDraftOffered && (
-            <div className="space-y-2 rounded-control border border-line-soft bg-surface-raised/70 px-3 py-2">
-              <label className="flex cursor-pointer items-start gap-2 rounded-control border border-state-info-line bg-state-info-bg px-2 py-1.5">
-                <input
-                  type="checkbox"
-                  checked={includeBriefAttachment}
-                  onChange={(e) => onIncludeBriefAttachmentChange(e.target.checked)}
-                  className="mt-0.5 h-3.5 w-3.5 rounded border-line-strong bg-surface-panel text-accent-deep focus:ring-accent focus:ring-offset-white"
-                />
-                <span>
-                  <span className="block text-role-caption font-medium text-accent-deeper">
-                    {t("emailDetail.replyDraft.attachBriefLabel")}
+            <details className="group">
+              <summary className="focus-ring inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-control text-role-label text-ink-2 hover:text-ink [&::-webkit-details-marker]:hidden">
+                {t("emailDetail.replyDraft.gmailDraftFold")}
+                <FoldChevron />
+              </summary>
+              <div className="space-y-2 rounded-control border border-hairline bg-surface-raised/70 px-3 py-2">
+                <p className="text-role-caption text-ink-2">
+                  {t("emailDetail.replyDraft.gmailDraftOnly")}
+                </p>
+                <label className="flex cursor-pointer items-start gap-2 rounded-control border border-state-info-line bg-state-info-bg px-2 py-1.5">
+                  <input
+                    type="checkbox"
+                    checked={includeBriefAttachment}
+                    onChange={(e) => onIncludeBriefAttachmentChange(e.target.checked)}
+                    className="mt-0.5 h-3.5 w-3.5 rounded border-line-strong bg-surface-panel text-accent-deep focus:ring-accent focus:ring-offset-white"
+                  />
+                  <span>
+                    <span className="block text-role-caption font-medium text-accent-deeper">
+                      {t("emailDetail.replyDraft.attachBriefLabel")}
+                    </span>
+                    <span className="mt-0.5 block text-role-caption leading-4 text-ink-dim">
+                      {t("emailDetail.replyDraft.attachBriefDescription")}
+                    </span>
                   </span>
-                  <span className="mt-0.5 block text-role-caption leading-4 text-ink-dim">
-                    {t("emailDetail.replyDraft.attachBriefDescription")}
+                </label>
+                <div className="mb-2 flex items-center justify-between gap-3">
+                  <span className="text-role-caption font-medium uppercase tracking-wider text-ink-mid">
+                    {t("emailDetail.replyDraft.saveOriginalAttachments")}
                   </span>
-                </span>
-              </label>
-              <div className="mb-2 flex items-center justify-between gap-3">
-                <span className="text-role-caption font-medium uppercase tracking-wider text-ink-mid">
-                  {t("emailDetail.replyDraft.saveOriginalAttachments")}
-                </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    onSelectedAttachmentIdsChange(
-                      selectedCount === attachments.length
-                        ? []
-                        : attachments.map((attachment) => attachment.id),
-                    )
-                  }
-                  className="text-role-caption font-medium text-ink-dim transition duration-150 hover:text-accent-deeper focus-ring"
-                >
-                  {selectedCount === attachments.length
-                    ? t("emailDetail.replyDraft.clearAll")
-                    : t("emailDetail.replyDraft.selectAll")}
-                </button>
-              </div>
-              <div className="grid gap-1.5 sm:grid-cols-2">
-                {attachments.map((attachment) => (
-                  <label
-                    key={attachment.id}
-                    className="flex min-w-0 cursor-pointer items-center gap-2 rounded-control border border-line bg-surface-panel px-2 py-1.5 transition duration-150 ease-out hover:border-state-info-line"
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onSelectedAttachmentIdsChange(
+                        selectedCount === attachments.length
+                          ? []
+                          : attachments.map((attachment) => attachment.id),
+                      )
+                    }
+                    className="text-role-caption font-medium text-ink-dim transition duration-150 hover:text-accent-deeper focus-ring"
                   >
-                    <input
-                      type="checkbox"
-                      checked={selectedAttachmentIds.includes(attachment.id)}
-                      onChange={() => toggleAttachment(attachment.id)}
-                      className="h-3.5 w-3.5 rounded border-line-strong bg-surface-panel text-accent-deep focus:ring-accent focus:ring-offset-white"
-                    />
-                    <span className="min-w-0 flex-1 truncate text-role-caption text-ink-muted">
-                      {attachment.filename}
-                    </span>
-                    <span className="shrink-0 text-role-caption text-ink-dim">
-                      {formatBytes(attachment.size)}
-                    </span>
-                  </label>
-                ))}
+                    {selectedCount === attachments.length
+                      ? t("emailDetail.replyDraft.clearAll")
+                      : t("emailDetail.replyDraft.selectAll")}
+                  </button>
+                </div>
+                <div className="grid gap-1.5 sm:grid-cols-2">
+                  {attachments.map((attachment) => (
+                    <label
+                      key={attachment.id}
+                      className="flex min-w-0 cursor-pointer items-center gap-2 rounded-control border border-line bg-surface-panel px-2 py-1.5 transition duration-150 ease-out hover:border-state-info-line"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selectedAttachmentIds.includes(attachment.id)}
+                        onChange={() => toggleAttachment(attachment.id)}
+                        className="h-3.5 w-3.5 rounded border-line-strong bg-surface-panel text-accent-deep focus:ring-accent focus:ring-offset-white"
+                      />
+                      <span className="min-w-0 flex-1 truncate text-role-caption text-ink-muted">
+                        {attachment.filename}
+                      </span>
+                      <span className="shrink-0 text-role-caption text-ink-dim">
+                        {formatBytes(attachment.size)}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+                <div className="flex justify-end">{saveGmailDraftButton}</div>
               </div>
-            </div>
+            </details>
           )}
           {/* In the sheet: pinned flush to the bottom edge (-bottom-4 / -mb-4 cancel
               the sheet body's 1rem bottom padding, so no draft text shows below it). */}
@@ -2191,22 +2208,7 @@ function ReplyDraftBox({
                   {t("emailDetail.replyDraft.openGmailDraft")}
                 </a>
               )}
-              {gmailDraftOffered && (
-                <button
-                  type="button"
-                  onClick={onSaveGmailDraft}
-                  disabled={savingGmailDraft || !draft.to || !draft.subject || !draft.body}
-                  className={`ease-strong inline-flex ${actionHeight} items-center rounded-control border border-line bg-surface-panel/70 px-3 text-role-caption font-medium text-ink-mid transition duration-150 hover:bg-surface-panel hover:text-ink active:scale-[0.97] disabled:opacity-50 focus-ring`}
-                >
-                  {savingGmailDraft
-                    ? t("emailDetail.replyDraft.saving")
-                    : draftAttachmentCount > 0
-                      ? t("emailDetail.replyDraft.saveGmailDraftWithAttachments", {
-                          count: String(draftAttachmentCount),
-                        })
-                      : t("emailDetail.replyDraft.saveGmailDraft")}
-                </button>
-              )}
+              {gmailDraftOffered && attachments.length === 0 && saveGmailDraftButton}
               <button
                 type="button"
                 onClick={onSend}
@@ -2223,6 +2225,23 @@ function ReplyDraftBox({
       )}
       {!draft && draftWishes}
     </section>
+  );
+}
+
+function FoldChevron() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 16 16"
+      className="size-3.5 transition-transform duration-120 ease-fluid group-open:rotate-180"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="m4 6 4 4 4-4" />
+    </svg>
   );
 }
 
