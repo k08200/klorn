@@ -10,6 +10,7 @@ import {
   pairingCode,
   takeDesktopConfirmation,
 } from "../auth/desktop-confirm.js";
+import { endAllSessions } from "../auth/end-sessions.js";
 import {
   exchangeCodes,
   isLoginBinding,
@@ -1064,13 +1065,17 @@ export function authRoutes(app: FastifyInstance) {
       // already rewritten the hash, our update affects 0 rows and we reject —
       // otherwise we would silently undo their write with a password the user
       // who just rotated credentials no longer expects.
-      const updated = await prisma.user.updateMany({
-        where: { id: userId, passwordHash: user.passwordHash },
-        // Stamp the session epoch so pre-change JWTs are revoked by the epoch
-        // gate (not just the Device table) — same as the reset-password path.
-        data: { passwordHash: await hashPassword(newPassword), sessionsInvalidatedAt: new Date() },
+      const passwordHash = await hashPassword(newPassword);
+      const changed = await endAllSessions(userId, async (tx) => {
+        const { count } = await tx.user.updateMany({
+          where: { id: userId, passwordHash: user.passwordHash },
+          // Stamp the session epoch so pre-change JWTs are revoked by the epoch
+          // gate (not just the Device table) — same as the reset-password path.
+          data: { passwordHash, sessionsInvalidatedAt: new Date() },
+        });
+        return count > 0;
       });
-      if (updated.count === 0) {
+      if (!changed) {
         return reply
           .code(409)
           .send({ error: "Password was changed elsewhere. Please log in again." });
@@ -1081,9 +1086,9 @@ export function authRoutes(app: FastifyInstance) {
       // token included — its iat predates the new epoch), so "keep the current
       // session" is no longer achievable without re-issuing a token; the safe,
       // standard posture is a full revocation + fresh login on every device.
-      // Drop all device rows to match. The web's 401 handler redirects the
-      // current session to login on its next request.
-      await prisma.device.deleteMany({ where: { userId } });
+      // endAllSessions dropped the device rows, push tokens and web push
+      // subscriptions with it. The web's 401 handler redirects the current
+      // session to login on its next request.
 
       return reply.send({ success: true });
     },
@@ -1596,21 +1601,25 @@ export function authRoutes(app: FastifyInstance) {
             // attacker can no longer log in with the password they set.
             const wasUnverifiedPassword = Boolean(user!.passwordHash);
             await withDbRetry(
-              () =>
-                prisma.user.update({
-                  where: { id: user!.id },
-                  data: {
-                    emailVerified: true,
-                    ...(wasUnverifiedPassword
-                      ? { passwordHash: null, sessionsInvalidatedAt: new Date() }
-                      : {}),
-                  },
-                }),
+              async () =>
+                wasUnverifiedPassword
+                  ? await endAllSessions(user!.id, async (tx) => {
+                      await tx.user.update({
+                        where: { id: user!.id },
+                        data: {
+                          emailVerified: true,
+                          passwordHash: null,
+                          sessionsInvalidatedAt: new Date(),
+                        },
+                      });
+                      return true;
+                    })
+                  : await prisma.user.update({
+                      where: { id: user!.id },
+                      data: { emailVerified: true },
+                    }),
               { label: "oauth.verify_user" },
             );
-            if (wasUnverifiedPassword) {
-              await prisma.device.deleteMany({ where: { userId: user!.id } }).catch(() => {});
-            }
           }
 
           // Incremental auth: login requests identity scopes only, so there is
@@ -1950,31 +1959,30 @@ export function authRoutes(app: FastifyInstance) {
 
       // Atomic single-use: only succeed if resetToken still matches and is unexpired.
       // Two concurrent calls with the same token: one wins, the other affects 0 rows.
-      const updated = await prisma.user.updateMany({
-        where: {
-          id: user.id,
-          resetToken: presentedHash,
-          resetTokenExp: { gte: new Date() },
-        },
-        data: {
-          passwordHash: await hashPassword(newPassword),
-          resetToken: null,
-          resetTokenExp: null,
-          // Stamp the session-revocation epoch atomically with the password
-          // change. Any JWT issued before now is rejected at the auth gate
-          // (auth.ts isTokenRevokedByEpoch), independently of the Device table.
-          sessionsInvalidatedAt: new Date(),
-        },
+      const passwordHash = await hashPassword(newPassword);
+      const reset = await endAllSessions(user.id, async (tx) => {
+        const { count } = await tx.user.updateMany({
+          where: {
+            id: user.id,
+            resetToken: presentedHash,
+            resetTokenExp: { gte: new Date() },
+          },
+          data: {
+            passwordHash,
+            resetToken: null,
+            resetTokenExp: null,
+            // Stamp the session-revocation epoch atomically with the password
+            // change. Any JWT issued before now is rejected at the auth gate
+            // (auth.ts isTokenRevokedByEpoch), independently of the Device table.
+            sessionsInvalidatedAt: new Date(),
+          },
+        });
+        return count > 0;
       });
 
-      if (updated.count === 0) {
+      if (!reset) {
         return reply.code(400).send({ error: "Invalid or expired reset token" });
       }
-
-      // Drop the device rows too (so the per-device list reflects the wipe).
-      // The epoch above is the real revocation; this keeps the Device table
-      // consistent rather than relying on it to invalidate stolen tokens.
-      await prisma.device.deleteMany({ where: { userId: user.id } });
 
       return reply.send({ success: true });
     },
@@ -2252,7 +2260,12 @@ export function authRoutes(app: FastifyInstance) {
   app.post("/logout", async (request, reply) => {
     const auth = request.headers.authorization;
     if (auth?.startsWith("Bearer ")) {
-      await removeDeviceSession(auth.slice(7));
+      // The browser names its own push subscription; never required, and a
+      // malformed value must not stop a sign-out.
+      const { pushDeviceId } = (request.body ?? {}) as { pushDeviceId?: unknown };
+      const named =
+        typeof pushDeviceId === "string" && pushDeviceId.length > 0 && pushDeviceId.length <= 128;
+      await removeDeviceSession(auth.slice(7), named ? pushDeviceId : undefined);
     }
     return reply.send({ success: true });
   });
