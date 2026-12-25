@@ -23,11 +23,92 @@ So:
 
 States: **built, off** · **built, not released** · **partly built** · **not built**.
 
-## 1. First: released, but not reachable
+## 1. Done today
 
-| Request | Decided | What exists | Switch, default | Missing |
+| Request | Proof |
+|---|---|
+| Windows 0.4.0 on the six home and download pages (en, ko, zh) | #2210 merged. All six live pages on `klorn.ai` link `desktop-win-v0.4.0`, 14:04 UTC. The file behind the ko download page is 2,749,736 bytes, SHA-256 `0001ea80…2eda9f40`, the same as the release. The new check passed on `main`. Its start after a release has not happened yet |
+
+## 1a. Order for switching on
+
+Nothing here is on. Each step waits for the supervisor's word.
+
+- **A** may go on after a check on a local server with made-up mail.
+- **B** goes on for the founder's account first (`cohort`).
+- **C** waits, and the row says for what.
+
+"Privacy page" means `packages/web/src/app/privacy/page.tsx`. Risks are read from
+the code; "checked" means seen running.
+
+### Ready for the next settings restart (A, checked)
+
+Checked 2026-12-25 on a local server (own database, invented person and mail) in
+the web app, switch on. With the switches off, `/me` hides the three web
+features and the calendar button, and the two settings routes answer 404.
+
+| Switch | What a user sees | What could go wrong | Founder | Proof |
 |---|---|---|---|---|
-| Windows app 0.4 (Quick Ask, tray Up next, taskbar badge, mail in its own window) | redesign README F3, F4, §2.1 | Released as `desktop-win-v0.4.0` on 2026-12-25. The six home and download pages (en, ko, zh) still link to **0.3.0**, which has none of this | none | Point `website/{,ko/,zh/}index.html` and `website/{,ko/,zh/}download/index.html` at 0.4.0 |
+| `RULES_DSL_ENABLED=on` | Settings → Lanes & rules: "Rules as text". Check, preview on recent mail, apply | A wrong rule puts new mail in the wrong lane. It asks before applying, changes lanes only, never moves, sends or deletes. Mail already sorted stays. No AI cost | no | A bad lane is refused with line and column; preview said 1 of 8 mails would change; after Apply both rules were stored and the 8 sorted mails kept their lanes. [text](switch-on-2026-12-25/rules-text.png), [confirm](switch-on-2026-12-25/rules-confirm.png) |
+| `VAULT_EXPORT_ENABLED=on` | Settings → Data & privacy: "Export as markdown" | The file holds the user's own mail subjects and previews (full text only if ticked). Privacy page already says a full export exists. No AI cost. One export per 10 minutes | no | Zip downloaded with 23 notes; a second try says "Try again in 10 min". "Include mail text" was not tried. [picture](switch-on-2026-12-25/vault-export.png) |
+| `DUE_HORIZON=on` | A deadline label on QUEUE and PUSH mail (Overdue · 3d, D-1, Next Mon), the soonest first, and the sentence it came from in the reader | A misread date gives a wrong label or order. Nothing moves or rings. The switch adds no AI call; it reads what is already stored, so few labels show if no deadlines are stored in production | no | Labels, order and quote seen. The deadlines were put in the database by hand: **reading them from mail was not checked**. [list](switch-on-2026-12-25/due-list.png), [reader](switch-on-2026-12-25/due-reader.png) |
+| `NOTIFY_WAIT_DIGEST=on` | One morning notice for mail that waits for a reply, 9:00 to 12:00 local, instead of two | Sent later than today's first-tick notice; covers the same mail and names the same senders. No AI cost | no | Same mails, both ways: off gave "3 replies waiting" and "4 emails may need a follow-up"; on gave only "4 replies waiting", and a second run added none. Bell only: **no real push was sent**. [picture](switch-on-2026-12-25/reply-reminder.png) |
+
+All four were also opened at phone width in Korean and dark, except the reminder.
+
+### Next, once a fix is live (A)
+
+| Switch | What a user sees | What could go wrong | Founder | Proof |
+|---|---|---|---|---|
+| `SCHEDULING_PANEL=on` | Calendar: "Find a time" lists free slots, then drafts an event | Someone whose calendar cannot be seen is reported as unknown, not free. Nothing is saved until the user saves | no | **Two faults found, fixed in #2212:** it offered times already past, and on a phone it squeezed the calendar. Both seen fixed. Wait until #2212 is deployed (server and web). [wide](switch-on-2026-12-25/find-a-time.png), [phone](switch-on-2026-12-25/find-a-time-phone.png). Not tried with another person's calendar. The panel meant for the mail reader is built but placed on no screen |
+
+### A, still to check
+
+| Switch | What a user sees | What could go wrong | Founder | Proof needed |
+|---|---|---|---|---|
+| `SCREENER_ENABLED` | Allow or block a first-time sender | A blocked sender's mail goes to SILENT, by the user's own tap; undecided mail is delivered as today | no | Block, allow again, lane of the next mail |
+| `NEXT_PUBLIC_DENSITY_V3` (web build) | One-line mail rows on wide screens | Less text per row. A web build setting, not a server restart | no | Wide and narrow, three languages |
+| `NOTIFY_PUSH_PRESENTATION` | Quieter waiting and digest pushes, new wording | A push that should make a sound arrives silently | no | A real iPhone or Mac push; not possible on a local server |
+
+### B: the founder's account first
+
+| Switch | What a user sees | What could go wrong | Founder | Proof needed |
+|---|---|---|---|---|
+| `PEOPLE_HOME` | A different Home, by person | Everyone's first screen changes; a person or mail left out | look at it | Real mailbox, web and Windows window |
+| `CODE_MAIL_RING_ENABLED` | Sign-in code mail rings with "Copy code" | More rings; a mail wrongly read as a code | one sign-in | One real code mail on Mac and Windows |
+| `CODE_ENTER`, `CODE_ENTER_MAC` | The code is typed into the app in front | Typed into the wrong window. Mac part needs a Mac release | one try each | Windows and Mac |
+| `MAIL_AUTO_TIDY_ENABLED` | Promotions and used codes go to Trash by themselves, if the user turns it on | **Mail moved without a tap.** Limit 200 a day, restore for 30 days. The privacy page only describes moves the user starts or approves: **text first** | turns on own switch | A week on the founder's mailbox, every moved mail read, one restore |
+| `SENDER_BLOCK_ENABLED` with `MAIL_SPAM_ACTIONS_ENABLED` | Block a sender in all accounts | Wanted mail leaves the inbox. Privacy page covers blocking | one block and unblock | Gmail, Outlook, iCloud, Naver |
+| `LIST_UNSUBSCRIBE_ALL_PROVIDERS`, then `BULK_UNSUBSCRIBE_ENABLED` | Unsubscribe everywhere; Subscriptions page | **A request leaves Klorn** and cannot be taken back | picks 2–3 lists | One link and one mail unsubscribe per provider |
+| `SMART_ACTIONS_ENABLED` | Draft reply, add to calendar, from the brief | **Sends mail**, only the text on screen after a tap. AI cost per draft | one reply, one event | Sent text equals shown text, right account |
+| `JUDGE_V3_POLICY`, `JUDGE_TIME_ANCHOR` | Different lanes, at most 5 interrupts a day, "Held" mail | **Important mail may not ring.** AI cost to be measured. Current production values unknown | judges the misses | Lane test set, then a week side by side |
+| `TELEGRAM_CHAT_ENABLED` | Ask and act on mail from Telegram | Mail content passes through Telegram, which the privacy page does not name: **text first** | links own Telegram | Read, archive, a send that asks first |
+
+### C: waits
+
+| Switch | Waits for |
+|---|---|
+| `GMAIL_LABEL_MODE_ENABLED` | The privacy page (#1903 was closed unmerged). It writes to Gmail without a tap |
+| `AUTO_UNSUBSCRIBE_ENABLED` | The two unsubscribe steps in B running well. It sends requests without a tap |
+| `NOTIFY_PUSH_QUOTE` | The privacy page: mail text would pass through Apple and Google, which it now limits to sender and subject |
+| `GOOGLE_DRIVE_ENABLED` | Google verification (V2) |
+| `DRIVE_ENABLED`, `KLORN_DRIVE_ENABLED`, `DRIVE_SUMMARIES_ENABLED` | Quota (P3), storage and AI cost, privacy text |
+| `OUTLOOK_CALENDAR_ENABLED`, `CALDAV_CALENDAR_ENABLED`, `GENERIC_IMAP_ENABLED`, `IMAP_PRESETS_ENABLED` | The privacy page names none of them. Then B, with a real account for each |
+| `SLACK_ENABLED`, `KAKAO_IMPORT_ENABLED` | The privacy page names neither. Then B |
+| `DEVICE_CALENDAR_ENABLED`, `CALENDAR_RSVP_ENABLED` | A phone release. No web screen uses the second one |
+| `NAVER_LOGIN_ENABLED` | **Founder step:** Naver console |
+| `KLORN_MAILBOX_ENABLED` | Vendor confirmation (FA-1), privacy text |
+| `MCP_WRITE_TOOLS_ENABLED`, `MCP_OAUTH_ENABLED` | Privacy text for agents that write; then B |
+| `TEAMS_ENABLED`, `TEAM_MODE_ENABLED` | After launch by decision; plan and price |
+| Windows `windowChrome`, `toastActions` | A check on a real Windows PC, then a Windows release |
+
+The other rows of §3 are not switches: they are not built or only partly built.
+
+### Faults seen on the way
+
+- **Live now:** the privacy page does not name Microsoft/Outlook or iCloud, but
+  both kinds of mail account can be connected in production. It names Google and
+  Naver only. This needs a text change, whatever is switched on next (#2213).
+- The bell shows a briefing notice with raw `**` marks (#2214).
 
 ## 2. Built, off
 
