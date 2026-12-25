@@ -970,6 +970,14 @@ export function customerReplyOutlookOpenTo(userId: string): boolean {
   return outlookInboxEnabled() && featureOpenTo(userId, [CUSTOMER_REPLY_OUTLOOK_FLAG]);
 }
 
+// Chinese customer requests in Today's customer replies
+// (mail/customer-request-zh.ts). OFF by default (repo doctrine),
+// cohort-capable, read per call. Off: a Chinese mail is no request, as before.
+export const CUSTOMER_REPLY_CHINESE_FLAG = "CUSTOMER_REPLY_CHINESE_ENABLED";
+export function customerReplyChineseOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, [CUSTOMER_REPLY_CHINESE_FLAG]);
+}
+
 // Mail auto-tidy (docs/superpowers/plans/2026-12-24-mail-auto-tidy.md). OFF by
 // default (repo doctrine), cohort-capable. It only opens the feature: mail is
 // moved to Trash for users who also turned on their own switch

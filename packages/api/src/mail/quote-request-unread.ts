@@ -13,6 +13,7 @@ import { prisma } from "../db.js";
 import { isAutomatedSender } from "../judge/keyword-policy.js";
 import { loadOwnAddresses } from "../pim/coattendance/coattendance-store.js";
 import { QUOTE_BODY_SEARCH_TERMS, QUOTE_SHORT_SEARCH_TERMS } from "./customer-reply-deadline.js";
+import { CHINESE_BODY_SEARCH_TERMS, CHINESE_SHORT_SEARCH_TERMS } from "./customer-request-zh.js";
 import { extractEmailAddress } from "./email-address.js";
 
 /** Newest mails kept per user. At 60 reads a day the model gets no further back. */
@@ -78,12 +79,15 @@ const names = (text: string | null, terms: readonly string[]) => {
 };
 
 /** Whether the page query's own terms name the mail (Today then lists it without the model). */
-export function onPageShortlist(mail: {
-  subject: string;
-  body: string | null;
-  snippet: string | null;
-}): boolean {
+export function onPageShortlist(
+  mail: { subject: string; body: string | null; snippet: string | null },
+  chinese = false,
+): boolean {
   return (
+    (chinese &&
+      (names(mail.body, CHINESE_BODY_SEARCH_TERMS) ||
+        names(mail.subject, CHINESE_SHORT_SEARCH_TERMS) ||
+        names(mail.snippet, CHINESE_SHORT_SEARCH_TERMS))) ||
     names(mail.body, QUOTE_BODY_SEARCH_TERMS) ||
     names(mail.subject, QUOTE_SHORT_SEARCH_TERMS) ||
     names(mail.snippet, QUOTE_SHORT_SEARCH_TERMS)

@@ -3,6 +3,7 @@ import { escapeLikePattern } from "../db-like.js";
 import { captureDbFailure } from "../report-db-failure.js";
 import { TimeoutError, withTimeout } from "../with-timeout.js";
 import { QUOTE_BODY_SEARCH_TERMS } from "./customer-reply-deadline.js";
+import { CHINESE_BODY_SEARCH_TERMS } from "./customer-request-zh.js";
 
 /**
  * Which of a user's mails name a quote in their BODY, remembered per process.
@@ -30,13 +31,21 @@ export const SCAN_TIMEOUT_MS = 5_000;
 /** After a timeout, how long the caller matches the bodies itself before the next scan. */
 export const TIMEOUT_PAUSE_MS = 10 * 60_000;
 
-export const quoteBodyMatch = {
-  OR: QUOTE_BODY_SEARCH_TERMS.map((term) => ({
+const bodyMatch = (terms: readonly string[]) => ({
+  OR: terms.map((term) => ({
     body: { contains: escapeLikePattern(term), mode: "insensitive" as const },
   })),
-};
+});
+export const quoteBodyMatch = bodyMatch(QUOTE_BODY_SEARCH_TERMS);
+/** With the Chinese terms, for users CUSTOMER_REPLY_CHINESE_ENABLED is open to. */
+export const quoteBodyMatchWithChinese = bodyMatch([
+  ...QUOTE_BODY_SEARCH_TERMS,
+  ...CHINESE_BODY_SEARCH_TERMS,
+]);
 
 interface Scan {
+  /** Whether the Chinese terms were looked for; a flipped flag starts over. */
+  chinese: boolean;
   /** null: the caller matches the bodies itself (too many ids, or a scan timed out). */
   ids: ReadonlySet<string> | null;
   /** When the last scan started; every row written before it has been read. */
@@ -51,17 +60,21 @@ async function scan(
   userId: string,
   receivedSince: Date,
   shared: readonly object[],
+  chinese: boolean,
   previous: Scan | undefined,
 ): Promise<Scan> {
   const startedAt = Date.now();
-  const last = previous && startedAt < previous.rebuildAt ? previous : undefined;
+  const last =
+    previous && startedAt < previous.rebuildAt && previous.chinese === chinese
+      ? previous
+      : undefined;
   if (last?.ids === null) return last;
   const read = prisma.emailMessage.findMany({
     where: {
       userId,
       receivedAt: { gte: receivedSince },
       ...(last ? { updatedAt: { gte: new Date(last.scannedAt - OVERLAP_MS) } } : {}),
-      AND: [...shared, quoteBodyMatch],
+      AND: [...shared, chinese ? quoteBodyMatchWithChinese : quoteBodyMatch],
     },
     take: MAX_QUOTE_BODY_IDS + 1,
     select: { id: true },
@@ -70,6 +83,7 @@ async function scan(
     const rows = await withTimeout(read, SCAN_TIMEOUT_MS, "quote body scan");
     const ids = new Set([...(last?.ids ?? []), ...rows.map(({ id }) => id)]);
     return {
+      chinese,
       ids: ids.size > MAX_QUOTE_BODY_IDS ? null : ids,
       scannedAt: startedAt,
       rebuildAt: last?.rebuildAt ?? startedAt + REBUILD_MS,
@@ -80,7 +94,7 @@ async function scan(
       tags: { scope: "today.quote-body-scan" },
       extra: { userId },
     });
-    return { ids: null, scannedAt: startedAt, rebuildAt: Date.now() + TIMEOUT_PAUSE_MS };
+    return { chinese, ids: null, scannedAt: startedAt, rebuildAt: Date.now() + TIMEOUT_PAUSE_MS };
   }
 }
 
@@ -96,10 +110,11 @@ export async function quoteBodyMailIds(
   userId: string,
   receivedSince: Date,
   shared: readonly object[] = [],
+  chinese = false,
 ): Promise<string[] | null> {
   const previous = scans.get(userId);
   const next = (async () =>
-    scan(userId, receivedSince, shared, await previous?.catch(() => undefined)))();
+    scan(userId, receivedSince, shared, chinese, await previous?.catch(() => undefined)))();
   scans.delete(userId);
   scans.set(userId, next);
   if (scans.size > MAX_QUOTE_BODY_USERS) {

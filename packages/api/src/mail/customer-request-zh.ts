@@ -11,6 +11,20 @@
 import { findDueSpans, resolveDueText } from "../pim/commitment-due.js";
 import type { CustomerRequest } from "./customer-reply-deadline.js";
 
+/**
+ * What the database looks for, beside the English and Korean terms, before this
+ * reader decides. The body list is short: each term is one more match over
+ * every mail in the window.
+ */
+export const CHINESE_BODY_SEARCH_TERMS = ["报价", "報價", "多少钱", "多少錢"] as const;
+export const CHINESE_SHORT_SEARCH_TERMS = [
+  ...CHINESE_BODY_SEARCH_TERMS,
+  ..."估价 估價 单价 單價 价格 價格 价钱 價錢 什么价 什麼價 价位 價位 费用 費用 收费 收費 运费 運費".split(
+    " ",
+  ),
+  ..."几多 幾多 多少 怎么算 怎麼算 预算 預算 个价 個價 次价 次價 报给 報給 报过来 報過來 价发 價發".split(" "),
+] as const;
+
 /** An earlier mail quoted below: a ">" line, a header of it, or a separator. */
 const QUOTED_BELOW =
   /^(?:\s*>|\s*-{2,}\s*(?:原始邮件|原始郵件|转发的?邮件|轉寄的?郵件|Original Message|Forwarded message)|\s*(?:发件人|發件人|寄件者|寄件人|发送时间|From)\s*[:：]|.{0,120}(?:写道|寫道|wrote)\s*[:：]\s*$)/im;
@@ -22,7 +36,7 @@ const QUOTE_NOUN =
   "(?:(?<![、按需])(?:总|總)?[报報](?:一?[个個])?(?:总|總)?[价價](?:[单單表])?(?!、|的)|估[价價]|[价價]目表|稿酬)";
 /** What something costs: said in many mails that ask for no price. */
 const PRICE_NOUN =
-  "(?:(?<![评評代廉原特降涨漲定])[价價](?:格表?|钱|錢|位)?(?![页頁角值廉]|那|相同|一[样樣]|[单單]|[报報])|[租佣课課][金酬]|(?<![免浪消经經续續付缴繳学學])[费費](?:用|率)?(?!中心|[为為心力])|收[费費])";
+  "(?:(?<![评評代廉原特降涨漲定])[价價](?:格表?|钱|錢|位)?(?![格页頁角值廉鏈链單单]|那|相同|一[样樣])|[租佣课課][金酬]|(?<![免浪消经經续續付缴繳学學])[费費](?:用|率)?(?!中心|[为為心力])|收[费費])";
 const ANY_PRICE = `(?:${QUOTE_NOUN}|${PRICE_NOUN})`;
 const HOW_MUCH =
   "(?:多少[钱錢]|几多|幾多|(?:怎|[点點])[么麼]?[样樣]?(?:收[费費]|算|卖|賣|[计計][价價费費])|多少一|[什咩][么麼]?[价價]|人均多少|多少[预預]算|(?:花|要|收|需要?)(?:大概|大约|大約)?多少)";
@@ -50,16 +64,15 @@ const NOT_ASKING = new RegExp(
 );
 /** Money that is being paid, changed or advertised. A plain "how much" still asks. */
 const OTHER_MONEY =
-  /[缴繳]|支付|付(?:款(?![条條]件|方式)|清)|[转轉][账帳]|[汇匯]款|[报報][销銷]|退款|特[价價]|元起|低至|\d折|限[时時]|[锁鎖]定|以免|[报報]上去|[没沒]意[见見]|就[这這][么麼樣样]定|[签簽][核回]|[发發][您你]了|同行|[按照](?:您|你|[贵貴]司)的?[报報][价價]|[费費]用(?:按|不[变變]|照)|照[旧舊]|[费價价][用格](?:没|沒)[问問]题|我(?:再|先)?看(?:一?看|一?下)|(?:核[对對]|[确確][认認]).{0,6}(?:金[额額]|[费費]用|[价價]格)/u;
+  /[缴繳]|支付|付(?:款(?![条條]件|方式)|清)|[转轉][账帳]|[汇匯]款|[报報][销銷]|退款|特[价價]|元起|低至|\d折|限[时時]|[锁鎖]定|以免|[报報]上去|[没沒]意[见見]|就[这這][么麼樣样]定|[签簽][核回]|[价價](?:格?表|[单單]).{0,4}[发發][您你]了|同行|[按照](?:您|你|[贵貴]司)的?[报報][价價]|[费費]用(?:按|不[变變]|照)|照[旧舊]|[费價价][用格](?:没|沒)[问問]题|我(?:再|先)?看(?:一?看|一?下)|(?:核[对對]|[确確][认認]).{0,6}(?:金[额額]|[费費]用|[价價]格)/u;
 const REQUEST =
   "(?:[请請]|麻[烦煩]|[烦煩]|[劳勞]|[恳懇]|[邀盼望]|希望|想|能|可以|可否|方便|需要|[帮幫])";
 const TO_ME = "(?:[给給](?:我|[个個]|一|出|到)|我)";
 const TELL =
   "(?:咨[询詢]|[谘諮][询詢]|[询詢][问問价價]|[请請][问問]|了解|瞭解|知道|告知|告[诉訴]|提供|[发發](?:我|一|[个個]|[给給])|[说說]明|[报報](?![价價]))";
 
-const PRICE_QUESTION = new RegExp(HOW_MUCH, "u");
+const PRICE_QUESTION = new RegExp(`${HOW_MUCH}|${ANY_PRICE}.{0,16}${WHAT}`, "u");
 const QUOTE_ASKS = [
-  `${ANY_PRICE}.{0,16}${WHAT}`,
   `${REQUEST}.{0,40}${QUOTE_NOUN}`,
   `${TELL}.{0,24}${PRICE_NOUN}`,
   `${PRICE_NOUN}.{0,10}(?:[发發][给給回]?我|[发發]回|[报報](?:送|[给給过過]))`,
