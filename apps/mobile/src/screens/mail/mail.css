@@ -668,6 +668,18 @@
   font-weight: 600;
 }
 
+/* Beside the time, which keeps the right edge. */
+.mail-star {
+  flex: none;
+  margin-left: auto;
+  color: var(--accent-deep);
+}
+
+.mail-star + .mail-row__time,
+.mail-star + .mail-card__time {
+  margin-left: 0;
+}
+
 .mail-row__time {
   margin-left: auto;
   flex: none;

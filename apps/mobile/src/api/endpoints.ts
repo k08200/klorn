@@ -226,6 +226,22 @@ export function endpoints(api: ApiClient) {
         api.request<{ success?: boolean }>("PATCH", `/api/email/${encodeURIComponent(id)}/read`, {
           isRead,
         }),
+      /**
+       * The three below change the user's own mailbox (routes/email-mutations.ts):
+       * the server resolves the mail's account from its row. 501 = the provider
+       * cannot; `warning` = the account is not connected, so only Klorn's copy went.
+       */
+      star: (id: string, isStarred: boolean) =>
+        api.request<{ success?: boolean }>("PATCH", `/api/email/${encodeURIComponent(id)}/star`, {
+          isStarred,
+        }),
+      archive: (id: string) =>
+        api.post<{ success?: boolean; warning?: string }>(
+          `/api/email/${encodeURIComponent(id)}/archive`,
+        ),
+      /** To the mailbox's trash, never a permanent delete. */
+      trash: (id: string) =>
+        api.del<{ success?: boolean; warning?: string }>(`/api/email/${encodeURIComponent(id)}`),
       /** routes/email.ts GET /:id/thread-brief — "why did they write now" ({brief:null} for IMAP). */
       threadBrief: (id: string, lang: "ko" | "en", o?: RequestOptions) =>
         api.get<ThreadBriefResponse>(
@@ -319,7 +335,8 @@ export function endpoints(api: ApiClient) {
     },
     /**
      * Row triage (founder decision 2026-10-16: there is no archive gesture).
-     * None of these touch the mailbox itself; a lane is a classification,
+     * None of these touch the mailbox itself (mail.archive / mail.trash do, from
+     * a menu); a lane is a classification,
      * never an action.
      */
     triage: {

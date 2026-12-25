@@ -39,6 +39,7 @@ export const MOCK_SCENARIOS = [
   "draftUnavailable",
   "featuresOff",
   "sendReceipts",
+  "mailboxRefused",
 ] as const;
 export type MockScenario = (typeof MOCK_SCENARIOS)[number];
 
