@@ -48,6 +48,12 @@ vi.mock("../config.js", () => ({
   },
 }));
 
+const judgePlaygroundFacts = vi.hoisted(() => vi.fn());
+vi.mock("../judge/v3/playground-facts.js", async (original) => ({
+  ...(await original<typeof import("../judge/v3/playground-facts.js")>()),
+  judgePlaygroundFacts,
+}));
+
 import { JUDGE_MODEL } from "../llm/openai.js";
 import { _resetPlaygroundDemoState, playgroundRoutes } from "../routes/playground.js";
 
@@ -373,6 +379,114 @@ describe("no-key demo — BYOK path is untouched", () => {
     const res = await inject(app, BYOK_PAYLOAD);
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual(LLM_VERDICT);
+    await app.close();
+  });
+});
+
+describe("no-key demo on facts (PLAYGROUND_FACTS_ENABLED)", () => {
+  const VERDICT = { engine: "facts", tier: "PUSH", reasons: [], source: "facts" };
+
+  beforeEach(() => {
+    vi.stubEnv("PLAYGROUND_FACTS_ENABLED", "true");
+    judgePlaygroundFacts.mockReset();
+    judgePlaygroundFacts.mockResolvedValue({ verdict: VERDICT, costUsd: null });
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("answers from facts and passes the visitor's zone on", async () => {
+    const app = await buildApp();
+    const res = await inject(app, { ...DEMO_PAYLOAD, timeZone: "Asia/Seoul" });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual(VERDICT);
+    expect(judgePlaygroundFacts).toHaveBeenCalledWith({
+      from: DEMO_PAYLOAD.from,
+      subject: DEMO_PAYLOAD.subject,
+      body: DEMO_PAYLOAD.snippet,
+      timeZone: "Asia/Seoul",
+    });
+    expect(judgeEmail).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it("says the sort did not run when there are no facts, and never asks v2 instead", async () => {
+    const app = await buildApp();
+    judgePlaygroundFacts.mockResolvedValueOnce({ verdict: null, costUsd: null });
+    expect((await inject(app, DEMO_PAYLOAD)).statusCode).toBe(502);
+    judgePlaygroundFacts.mockRejectedValueOnce(new Error("budget"));
+    const res = await inject(app, DEMO_PAYLOAD);
+    expect(res.statusCode).toBe(502);
+    expect(res.json().byokAvailable).toBe(true);
+    expect(judgeEmail).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it("keeps the charge for all four possible calls when the cost is unknown", async () => {
+    configState.demoBudgetCents = 0.68; // exactly one facts sort at 4 x 0.17 cents
+    const app = await buildApp();
+    expect((await inject(app, DEMO_PAYLOAD)).statusCode).toBe(200);
+    expect((await inject(app, DEMO_PAYLOAD)).json().error).toBe("demo_budget_exhausted");
+    await app.close();
+  });
+
+  it("gives the unused reserve back from the real cost, and never sends the cost out", async () => {
+    configState.demoBudgetCents = 0.75; // 0.68 reserved, 0.03 really used
+    judgePlaygroundFacts.mockResolvedValue({ verdict: VERDICT, costUsd: 0.0003 });
+    const app = await buildApp();
+    for (let i = 0; i < 3; i++) {
+      const res = await inject(app, DEMO_PAYLOAD);
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toEqual(VERDICT);
+    }
+    // 0.09 used: a fourth reserve no longer fits.
+    const other = await inject(app, DEMO_PAYLOAD, fromAddress("203.0.113.9"));
+    expect(other.json().error).toBe("demo_budget_exhausted");
+    await app.close();
+  });
+
+  it("settles against the ledger as it is after the call", async () => {
+    configState.demoBudgetCents = 1.4; // two reserves
+    const app = await buildApp();
+    let finish: (value: unknown) => void = () => {};
+    judgePlaygroundFacts.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const slow = inject(app, DEMO_PAYLOAD);
+    await vi.waitFor(() => expect(judgePlaygroundFacts).toHaveBeenCalledOnce());
+    expect((await inject(app, DEMO_PAYLOAD)).statusCode).toBe(200); // keeps 0.68
+    finish({ verdict: VERDICT, costUsd: 0 });
+    await slow;
+    // 0.68 is still used, so one more reserve fits and a second does not.
+    expect((await inject(app, DEMO_PAYLOAD)).statusCode).toBe(200);
+    const other = await inject(app, DEMO_PAYLOAD, fromAddress("203.0.113.9"));
+    expect(other.json().error).toBe("demo_budget_exhausted");
+    await app.close();
+  });
+
+  it("gives nothing back into a new day", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-24T23:59:59Z"), toFake: ["Date"] });
+    configState.demoBudgetCents = 1.3; // one reserve; two would need 1.36
+    const app = await buildApp();
+    judgePlaygroundFacts.mockImplementationOnce(async () => {
+      vi.setSystemTime(new Date("2026-12-25T00:00:05Z"));
+      const inner = await inject(app, DEMO_PAYLOAD, fromAddress("203.0.113.9"));
+      expect(inner.statusCode).toBe(200); // charges the new day 0.68
+      return { verdict: VERDICT, costUsd: 0 };
+    });
+    expect((await inject(app, DEMO_PAYLOAD)).statusCode).toBe(200);
+    expect((await inject(app, DEMO_PAYLOAD)).json().error).toBe("demo_budget_exhausted");
+    await app.close();
+  });
+
+  it("leaves a visitor's own key, and everyone while the flag is off, on the v2 judge", async () => {
+    const app = await buildApp();
+    const own = { ...DEMO_PAYLOAD, provider: "anthropic", apiKey: "sk-ant-api03-visitor-123" };
+    expect((await inject(app, own)).json()).toEqual(LLM_VERDICT);
+    vi.stubEnv("PLAYGROUND_FACTS_ENABLED", "");
+    expect((await inject(app, { ...DEMO_PAYLOAD, timeZone: "Asia/Seoul" })).statusCode).toBe(200);
+    expect(judgePlaygroundFacts).not.toHaveBeenCalled();
+    expect(judgeEmail).toHaveBeenCalledTimes(2);
     await app.close();
   });
 });

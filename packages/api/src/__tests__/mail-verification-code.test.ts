@@ -292,6 +292,7 @@ describe("authenticated desktop code routes", () => {
         dmarcPass: true,
       };
       mocks.readMail.mockImplementation(async (query: MailQuery) => matchingMail(query, row));
+      mocks.readRecentMail.mockResolvedValue([]);
     });
 
     afterEach(() => {
@@ -304,7 +305,7 @@ describe("authenticated desktop code routes", () => {
       expect(response.statusCode).toBe(200);
       expect(response.json()).toEqual({
         sender: "example.co.kr",
-        hosts: ["example.co.kr", "www.example.co.kr"],
+        hosts: [],
       });
       expect(response.body).not.toContain(fixtureCode);
       expect(response.headers["cache-control"]).toContain("no-store");
@@ -354,6 +355,74 @@ describe("authenticated desktop code routes", () => {
       mocks.readMail.mockImplementation(async (query: MailQuery) => matchingMail(query, old));
       const gone = await app.inject({ method: "GET", url: enterURL, headers });
       expect(gone.statusCode).toBe(404);
+    });
+
+    describe("when the same sender sent a newer code", () => {
+      type Mail = FixtureMail & { from: string; dmarcPass: boolean | null };
+      const at = (ago: number, over: Partial<Mail> = {}): Mail => ({
+        ...message(new Date(Date.now() - ago)),
+        from: "Example <no-reply@example.com>",
+        dmarcPass: true,
+        ...over,
+      });
+      /** The database's part of the lookup, on the fields it asks for. */
+      const ask = async (mail: Mail, others: Mail[]) => {
+        mocks.readMail.mockImplementation(async (query: MailQuery) => matchingMail(query, mail));
+        mocks.readRecentMail.mockImplementation(
+          async ({
+            where,
+          }: {
+            where: MailQuery["where"] & {
+              receivedAt: { gt: Date; lte: Date };
+              linkedInboxAccountId: string | null;
+              dmarcPass: boolean;
+              from: { contains: string; mode: string };
+            };
+          }) => {
+            expect(where).toHaveProperty("linkedInboxAccountId");
+            expect(where.from.mode).toBe("insensitive");
+            const wanted = where.from.contains.replace(/\\(.)/g, "$1").toLowerCase();
+            return others.filter(
+              (row) =>
+                matchingMail({ where }, row) !== null &&
+                row.receivedAt <= where.receivedAt.lte &&
+                row.linkedInboxAccountId === where.linkedInboxAccountId &&
+                row.dmarcPass === where.dmarcPass &&
+                row.from.toLowerCase().includes(wanted),
+            );
+          },
+        );
+        return (await app.inject({ method: "GET", url: enterURL, headers })).statusCode;
+      };
+
+      it("retires the older one, for Enter only", async () => {
+        const newer = at(1_000, { id: "newer", from: "Another name <No-Reply@example.com>" });
+        expect(await ask(at(60_000), [newer])).toBe(404);
+        const copy = await app.inject({ method: "POST", url: codeURL, headers });
+        expect(copy.statusCode).toBe(200);
+        // In a linked mailbox too.
+        const linked = { linkedInboxAccountId: "inbox-1" };
+        expect(await ask(at(60_000, linked), [{ ...newer, ...linked }])).toBe(404);
+      });
+
+      it.each<[string, Partial<Mail>]>([
+        ["an older one", { receivedAt: new Date(Date.now() - 120_000) }],
+        ["one that failed DMARC", { dmarcPass: false }],
+        ["one with no DMARC verdict", { dmarcPass: null }],
+        ["another mailbox's", { linkedInboxAccountId: "inbox-1" }],
+        ["another address of the domain", { from: "other@example.com" }],
+        ["one that only names the address", { from: '"no-reply@example.com" <x@evil.com>' }],
+        ["a longer address that ends the same", { from: "xno-reply@example.com" }],
+        ["one that left the inbox", { labels: ["TRASH"] }],
+        ["one without a code", { subject: "Welcome", snippet: "Thanks for joining." }],
+      ])("is not retired by %s", async (_name, over) => {
+        expect(await ask(at(60_000), [at(1_000, { id: "newer", ...over })])).toBe(200);
+      });
+
+      it("never retires a mail whose own sender is not proven", async () => {
+        const newer = at(1_000, { id: "newer" });
+        expect(await ask(at(60_000, { dmarcPass: null }), [newer])).toBe(200);
+      });
     });
 
     it("counts a mismatch and keeps nothing an app sends with it", async () => {
