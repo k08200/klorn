@@ -60,6 +60,34 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllEnvs());
 
+describe("cohort", () => {
+  beforeEach(() => vi.stubEnv("KEYBOARD_TRIAGE", "cohort"));
+
+  it("opens both routes to a user in the cohort", async () => {
+    vi.stubEnv("ROLLOUT_COHORT_USER_IDS", "user-1");
+    expect((await post("/api/inbox/firewall/item-1/undo", { undoToken: "tok-1" })).statusCode).toBe(
+      200,
+    );
+    expect((await post("/api/inbox/firewall/email/email-1", { tier: "QUEUE" })).statusCode).toBe(
+      200,
+    );
+  });
+
+  it("answers everyone else like an unknown route and runs nothing", async () => {
+    vi.stubEnv("ROLLOUT_COHORT_USER_IDS", "user-2");
+    for (const [url, body] of [
+      ["/api/inbox/firewall/item-1/undo", { undoToken: "tok-1" }],
+      ["/api/inbox/firewall/email/email-1", { tier: "QUEUE" }],
+    ] as const) {
+      const res = await post(url, body);
+      expect(res.statusCode).toBe(404);
+      expect(res.json().message).toBe(`Route POST:${url} not found`);
+    }
+    expect(override.undoAttentionOverride).not.toHaveBeenCalled();
+    expect(override.overrideAttentionTier).not.toHaveBeenCalled();
+  });
+});
+
 describe("flag off", () => {
   beforeEach(() => {
     vi.stubEnv("KEYBOARD_TRIAGE", "");

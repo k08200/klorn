@@ -2457,6 +2457,7 @@ const ko: Record<string, string> = {
   "keys.approvals.expand": "전체 내용 펼치기/접기",
   "keys.approvals.approve": "승인",
   "keys.approvals.reject": "거절",
+  "keys.reason.sendsMail": "메일이 나가는 항목이에요. 버튼을 눌러 승인하세요.",
   "keys.reason.noApproval": "먼저 승인 항목을 선택하세요 (J 또는 K).",
   "assistantHub.nav.label": "어시스턴트 페이지",
   "assistantHub.justNow": "방금",

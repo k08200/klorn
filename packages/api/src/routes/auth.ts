@@ -50,7 +50,7 @@ import {
   chatMailActionsOpenTo,
   INIT_SYNC_EMAIL_COUNT,
   kakaoImportOpenTo,
-  keyboardTriageEnabled,
+  keyboardTriageOpenTo,
   mailAutoTidyOpenTo,
   mailCleanupOpenTo,
   mailSpamActionsOpenTo,
@@ -855,10 +855,10 @@ export function authRoutes(app: FastifyInstance) {
           // Apple/Naver-login user who connected Naver IMAP is not bounced
           // out of the app forever.
           hasAnyMailSource: googleStatus.connected || linkedInboxCount > 0,
-          // Server-driven client flag (KEYBOARD_TRIAGE, productization plan P4):
+          // Server-driven client flag (KEYBOARD_TRIAGE, cohort-aware; productization plan P4):
           // the web turns its hotkey registry, shortcut sheet and optimistic
           // lane moves on only when this is true. An older client ignores it.
-          keyboardTriage: keyboardTriageEnabled(),
+          keyboardTriage: keyboardTriageOpenTo(user.id),
           // Server-driven client flag (MAIL_V2, productization plan P5): the
           // web renders /email as the lane-first list only when this is true.
           mailV2: mailV2Enabled(),

@@ -2470,6 +2470,7 @@ const en: Record<string, string> = {
   "keys.approvals.expand": "Show or hide the full text",
   "keys.approvals.approve": "Approve",
   "keys.approvals.reject": "Reject",
+  "keys.reason.sendsMail": "This sends an email. Press its button to approve it.",
   "keys.reason.noApproval": "Pick an approval first (J or K).",
   "assistantHub.nav.label": "Assistant pages",
   "assistantHub.justNow": "just now",

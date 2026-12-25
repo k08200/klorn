@@ -325,6 +325,7 @@ try {
   // it only sends what a user already sent. Never rejects.
   startSendQueue();
   reportRolloutCohort([
+    "KEYBOARD_TRIAGE",
     "COMPOSE_V2_ENABLED",
     "CALENDAR_RSVP_ENABLED",
     "DRIVE_ENABLED",

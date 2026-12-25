@@ -2326,6 +2326,7 @@ const zh: Record<string, string> = {
   "keys.approvals.expand": "展开或收起全文",
   "keys.approvals.approve": "批准",
   "keys.approvals.reject": "拒绝",
+  "keys.reason.sendsMail": "此项会发送邮件，请点击按钮批准。",
   "keys.reason.noApproval": "请先选中一条审批（J 或 K）。",
   "assistantHub.nav.label": "助手页面",
   "assistantHub.justNow": "刚刚",
