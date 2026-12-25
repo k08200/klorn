@@ -376,6 +376,8 @@ export interface BillingStatusWire {
   cancelAt: string | null;
   messageLimit?: number | null;
   messageCount?: number;
+  /** MOBILE_PURCHASES_ENABLED reaches this user. Absent on an older server = closed. */
+  mobilePurchasesOpen?: boolean;
 }
 
 /** One attachment on GET /api/email/:id (mail/email-attachments.ts EmailAttachmentView). */

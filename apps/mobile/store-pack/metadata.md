@@ -38,13 +38,13 @@ Re-count if you edit: `python3 -c "print(len(open('x.txt').read().rstrip('\n')))
 | Claim in the copy | True only if | Where |
 |---|---|---|
 | "Sign in with Apple" | `APPLE_LOGIN_ENABLED=true` (+ the `APPLE_*` keys) on the API; the app shows the button only when `GET /api/auth/providers` lists Apple | `packages/api/src/auth/apple.ts`, `WelcomeScreen.tsx` |
-| The Klorn Pro paragraph | `VITE_REVENUECAT_IOS_KEY` / `VITE_REVENUECAT_ANDROID_KEY` are set as GitHub secrets (or variables) — `mobile-release.yml` passes them to `npm run build` — and the subscription product is approved | `src/platform/iap.ts` |
+| The Klorn Pro paragraph | `MOBILE_PURCHASES_ENABLED=true` on the API, and `VITE_REVENUECAT_IOS_KEY` / `VITE_REVENUECAT_ANDROID_KEY` are set as GitHub secrets (or variables) — `mobile-release.yml` passes them to `npm run build` — and the subscription product is approved | `src/platform/iap.ts` |
 | Naver Mail / iCloud Mail | the IMAP routes answer in production (the landing says they do; the app hides each row on a 404) | `routes/imap-connect.ts` |
 
-If IAP does not ship in the first build, replace the Pro paragraph with
-"Klorn is free to use." and drop the Terms line only if you also drop the
-subscription (Apple wants the Terms of Use link whenever an auto-renewing
-subscription is sold).
+If purchases are closed when the app is submitted (`MOBILE_PURCHASES_ENABLED`
+off on the server, or no RevenueCat keys in the build), use **"If 1.0.0 starts
+free"** below: it changes more than the Pro paragraph, because writing and
+sending mail, creating events and a second mail account need Pro.
 
 Deliberately **not** claimed (dark or unverified in production): Outlook,
 Subscriptions / bulk unsubscribe (`BULK_UNSUBSCRIBE_ENABLED`), Klorn Drive and
@@ -54,6 +54,71 @@ linked under SPM, so the mic is hidden), lock-screen notification actions (In 1 
 Done work on iOS now, but Send draft needs a `pendingActionId` the server does
 not set yet, and Android shows no buttons on notification messages — README
 "Gaps").
+
+---
+
+## If 1.0.0 starts free (purchases closed)
+
+With purchases closed nobody can get Pro inside the app, so the listing must not
+promise what only Pro does. Take the descriptions above and make these changes in
+**both** stores. Everything else stays as it is.
+
+| Block | Change |
+|---|---|
+| Opening paragraph | replace with the text below (one mail account on Free) |
+| REPLIES YOU CHECK BEFORE THEY GO / 보내기 전에 꼭 확인하는 답장 | delete |
+| CALENDAR AND ASSISTANT / 캘린더와 비서 | replace with the text below |
+| The Klorn Pro paragraph | replace with the text below |
+| Promotional text (App Store) | replace with the text below |
+| Subtitle / 부제 | `Your mail, sorted and calm` / `메일을 다섯 레인으로, 차분하게` |
+| Play short description | EN `Your mail in one calm list, sorted into five lanes with reasons.` KO `메일을 다섯 레인으로 나누고, 왜 그런지 알려 줍니다.` |
+| Keywords / 키워드 | take out `reply,drafts` / `답장,초안` |
+| "digital purchases" in the age-rating form | No |
+
+English:
+
+```
+Klorn brings your mail and calendar into one calm place. Connect Gmail with its Google Calendar, or a Naver Mail or iCloud Mail account, and every message arrives already sorted.
+```
+
+```
+CALENDAR AND ASSISTANT
+See the week on your calendar. Ask the assistant about your own mail and schedule, and open Activity to see what Klorn did today.
+```
+
+```
+Klorn is free to use. This version reads and sorts your mail; you write and send replies in your usual mail app.
+```
+
+Promotional text:
+
+```
+Your mail in five lanes, each with a reason, and your calendar beside it. Lanes only sort; they never act.
+```
+
+한국어:
+
+```
+Klorn은 메일과 캘린더를 한 곳에 차분하게 모읍니다. Gmail(Google 캘린더 포함), 네이버 메일, iCloud 메일 중 쓰는 계정을 연결하면 모든 메일이 이미 정리된 채 들어옵니다.
+```
+
+```
+캘린더와 비서
+내 캘린더의 한 주를 한 화면에서 봅니다. 비서에게 내 메일과 일정에 대해 물어보고, '활동'에서 Klorn이 오늘 한 일을 확인할 수 있습니다.
+```
+
+```
+Klorn은 무료로 쓸 수 있습니다. 이 버전은 메일을 읽고 정리하는 데 쓰며, 답장은 평소 쓰는 메일 앱에서 보냅니다.
+```
+
+프로모션 텍스트:
+
+```
+메일을 다섯 레인으로 나누고 이유를 한 줄로 알려 줍니다. 캘린더도 옆에 있습니다. 레인은 나누기만 하고 대신 행동하지 않습니다.
+```
+
+Screenshots: leave out any that show a reply being written or sent, or a new
+event being created.
 
 ---
 

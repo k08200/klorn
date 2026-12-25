@@ -288,26 +288,11 @@ services:
 
 ### Tools, timeouts, and local embeddings
 
-The base Compose file forwards a fixed list of environment variables. To use
-the options below from `.env.selfhost`, add a Compose override for the API:
+Set these in `.env.selfhost`, then run `up -d` again. No Compose override is
+needed.
 
-```yaml
-services:
-  api:
-    environment:
-      OPENAI_COMPAT_PRIORITY: ${OPENAI_COMPAT_PRIORITY:-}
-      OPENAI_COMPAT_SUPPORTS_TOOLS: ${OPENAI_COMPAT_SUPPORTS_TOOLS:-}
-      LLM_REQUEST_TIMEOUT_MS: ${LLM_REQUEST_TIMEOUT_MS:-}
-      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
-      EMBEDDING_BASE_URL: ${EMBEDDING_BASE_URL:-}
-      EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
-```
-
-If you already have a Linux host-gateway override, add the `environment`
-mapping to its existing `api` service. Pass the override explicitly with
-`-f docker-compose.selfhost.yml -f docker-compose.override.yml` alongside
-`--env-file .env.selfhost`.
-
+- Set `OPENAI_COMPAT_PRIORITY=last` to use the local model only when the cloud
+  providers fail. By default it goes first.
 - Set `OPENAI_COMPAT_SUPPORTS_TOOLS=true` to opt into tool calls for a model
   and server that support them. Leave it unset for ordinary completions.
 - The defaults are 300,000 ms for local LLM requests, 60,000 ms for hosted
