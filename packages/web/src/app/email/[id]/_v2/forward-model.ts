@@ -9,7 +9,7 @@ import type { ForwardDraft } from "../../../../components/mail/forward-draft-sto
 import { apiErrorField, apiErrorStatus, isSendOutcomeUnknown } from "../../../../lib/entitlement";
 
 export const MAX_FORWARD_FILES = 10;
-export const MAX_FORWARD_BYTES = 25 * 1024 * 1024;
+export const MAX_FORWARD_BYTES = 20 * 1024 * 1024;
 export const MAX_FORWARD_NOTE = 20_000;
 
 const ADDRESS = /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/;

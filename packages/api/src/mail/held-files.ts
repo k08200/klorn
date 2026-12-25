@@ -1,6 +1,6 @@
 /**
  * The files of a held send, as its row stores them: base64 inside the payload
- * JSON. A large set goes to and from the database in pieces, because one 25 MB
+ * JSON. A large set goes to and from the database in pieces, because one 20 MB
  * value crosses the client and the query engine as five or more full copies. The
  * stored row is the same either way, so a row written before this is read alike.
  */

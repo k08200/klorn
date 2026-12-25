@@ -400,15 +400,12 @@ function textPartLines(body: string, standalone: StandaloneHeaders | undefined):
   ];
 }
 
-/** A line, or a file whose base64 lines take its place (written straight into the bytes). */
-type MimePart = string | Buffer;
-
-function attachmentParts(
+function attachmentLines(
   attachments: readonly MailAttachment[],
   boundary: string,
   standalone: boolean,
-): MimePart[] {
-  return attachments.flatMap((attachment): MimePart[] => {
+): string[] {
+  return attachments.flatMap((attachment) => {
     const filename = safeHeaderValue(attachment.filename || "attachment");
     const asciiFilename = safeAsciiFilename(filename);
     const headers = standalone
@@ -418,7 +415,7 @@ function attachmentParts(
           "Content-Transfer-Encoding: base64",
           `Content-Disposition: attachment; filename="${asciiFilename}"; filename*=UTF-8''${encodeURIComponent(filename)}`,
         ];
-    return [`--${boundary}`, ...headers, "", attachment.content];
+    return [`--${boundary}`, ...headers, "", wrapBase64(attachment.content.toString("base64"))];
   });
 }
 
@@ -486,43 +483,78 @@ export function buildPlainTextMime(
   threading?: ReplyThreadingHeaders & AutoResponseMarking & ExtraRecipients,
   standalone?: StandaloneHeaders,
 ): string {
-  return buildPlainTextMimeBytes(to, subject, body, attachments, threading, standalone).toString(
-    "utf8",
-  );
-}
-
-/**
- * `buildPlainTextMime` as bytes: a file is written into the message once, not
- * first as one base64 string, then as a wrapped one, then as part of a third.
- */
-export function buildPlainTextMimeBytes(
-  to: string,
-  subject: string,
-  body: string,
-  attachments: readonly MailAttachment[] = [],
-  threading?: ReplyThreadingHeaders & AutoResponseMarking & ExtraRecipients,
-  standalone?: StandaloneHeaders,
-): Buffer {
   const head = addressingLines(to, subject, threading, standalone);
   const endOfMessage = standalone ? [""] : [];
   if (attachments.length === 0) {
-    return joinMime([
-      ...head,
-      "MIME-Version: 1.0",
-      ...textPartLines(body, standalone),
-      ...endOfMessage,
-    ]);
+    return [...head, "MIME-Version: 1.0", ...textPartLines(body, standalone), ...endOfMessage].join(
+      "\r\n",
+    );
   }
 
   const boundary = `klorn_${Date.now().toString(36)}_${Math.random().toString(36).slice(2)}`;
-  return joinMime([
+  return [
     ...head,
     "MIME-Version: 1.0",
     `Content-Type: multipart/mixed; boundary="${boundary}"`,
     "",
     `--${boundary}`,
     ...textPartLines(body, standalone),
-    ...attachmentParts(attachments, boundary, standalone !== undefined),
+    ...attachmentLines(attachments, boundary, standalone !== undefined),
+    `--${boundary}--`,
+    "",
+  ].join("\r\n");
+}
+
+/** The Gmail API form of `buildPlainTextMime`: the same bytes, base64url-encoded. */
+export function buildPlainTextRawEmail(
+  to: string,
+  subject: string,
+  body: string,
+  attachments: readonly MailAttachment[] = [],
+  threading?: ReplyThreadingHeaders & AutoResponseMarking & ExtraRecipients,
+): string {
+  return Buffer.from(buildPlainTextMime(to, subject, body, attachments, threading)).toString(
+    "base64url",
+  );
+}
+
+// --- forwards with files ----------------------------------------------------
+
+/** A line, or a file whose base64 lines take its place. */
+type MimePart = string | Buffer;
+
+/**
+ * `buildPlainTextMime` with attachments, as bytes: each file is written into the
+ * message once, not first as one base64 string, then as a wrapped one, then as
+ * part of a third. Only a forward with files asks for it (`filesAsBytes`);
+ * every other send keeps the builder above.
+ */
+export function buildMimeWithFiles(
+  to: string,
+  subject: string,
+  body: string,
+  attachments: readonly MailAttachment[],
+  threading?: ReplyThreadingHeaders & AutoResponseMarking & ExtraRecipients,
+  standalone?: StandaloneHeaders,
+): Buffer {
+  const boundary = `klorn_${Date.now().toString(36)}_${Math.random().toString(36).slice(2)}`;
+  const files = attachments.flatMap((attachment): MimePart[] => {
+    // The old builder's own lines for an empty file: its headers, then "" for its content.
+    const lines = attachmentLines(
+      [{ ...attachment, content: Buffer.alloc(0) }],
+      boundary,
+      standalone !== undefined,
+    );
+    return [...lines.slice(0, -1), attachment.content];
+  });
+  return joinMime([
+    ...addressingLines(to, subject, threading, standalone),
+    "MIME-Version: 1.0",
+    `Content-Type: multipart/mixed; boundary="${boundary}"`,
+    "",
+    `--${boundary}`,
+    ...textPartLines(body, standalone),
+    ...files,
     `--${boundary}--`,
     "",
   ]);
@@ -556,15 +588,4 @@ function joinMime(parts: readonly MimePart[]): Buffer {
     }
   }
   return out;
-}
-
-/** The Gmail API form of `buildPlainTextMime`: the same bytes, base64url-encoded. */
-export function buildPlainTextRawEmail(
-  to: string,
-  subject: string,
-  body: string,
-  attachments: readonly MailAttachment[] = [],
-  threading?: ReplyThreadingHeaders & AutoResponseMarking & ExtraRecipients,
-): string {
-  return buildPlainTextMimeBytes(to, subject, body, attachments, threading).toString("base64url");
 }

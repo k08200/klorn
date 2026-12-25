@@ -48,6 +48,7 @@ import {
   LARGE_FORWARD_WAIT_MS,
 } from "../mail/large-mail-gate.js";
 import { checkExtraRecipients, checkSendRecipient } from "../mail/outbound-message.js";
+import { canSendFrom } from "../mail/providers/dispatch.js";
 import {
   closeRequestedSend,
   holdForward,
@@ -76,6 +77,12 @@ const UNSUPPORTED: { error: string; code: ForwardErrorCode } = {
 const BUSY: { error: string; code: ForwardErrorCode } = {
   error: "Another large forward is being sent. Nothing was sent; try again in a minute.",
   code: "FORWARD_BUSY",
+};
+/** Graph takes a message of about 4 MB, which base64 fills with 3 MB of files. */
+const OUTLOOK_FILES_BYTES = 3 * 1024 * 1024;
+const OUTLOOK_TOO_LARGE: { error: string; code: ForwardErrorCode } = {
+  error: "Outlook can forward up to 3 MB of files from Klorn. Nothing was sent.",
+  code: "FORWARD_FILES_TOO_LARGE",
 };
 const INBOX_UNLINKED_MESSAGE = "The inbox this email arrived in is no longer connected.";
 
@@ -244,12 +251,14 @@ export function emailForwardRoutes(opts: {
         if (!mail) return reply.code(404).send({ error: "Email not found" });
         // The forward leaves from the inbox the mail arrived in; a tag for an
         // inbox the caller no longer owns is refused, never sent from primary.
+        let outlook = false;
         if (mail.linkedInboxAccountId) {
           const linked = await prisma.linkedInboxAccount.findFirst({
             where: { id: mail.linkedInboxAccountId, userId: uid },
-            select: { id: true },
+            select: { provider: true },
           });
           if (!linked) return reply.code(404).send({ error: INBOX_UNLINKED_MESSAGE });
+          outlook = linked.provider === "OUTLOOK";
         }
 
         const payload: ForwardPayload = { gmailId: mail.gmailId, ...parsed.payload };
@@ -261,8 +270,9 @@ export function emailForwardRoutes(opts: {
         const first = sendId ? await replayRequestedSend(uid, sendId) : null;
         if (first) return sendReplay(reply, first);
 
-        // Never a 202 for what cannot leave: a held send would only fail later.
-        if (!(await canForwardFrom(uid, mail.linkedInboxAccountId))) {
+        // Never a 202 for what cannot leave: a held send would only fail later. Wider
+        // than what the web offers: the mobile app forwards from Outlook too.
+        if (!(await canSendFrom(uid, mail.linkedInboxAccountId))) {
           return reply.code(501).send(UNSUPPORTED);
         }
         if (parsed.confirmedHash && parsed.confirmedHash !== forwardPayloadHash(payload)) {
@@ -282,6 +292,12 @@ export function emailForwardRoutes(opts: {
                 select: { size: true },
               })
             : [];
+        if (
+          outlook &&
+          sizes.reduce((sum, file) => sum + (file.size ?? 0), 0) > OUTLOOK_FILES_BYTES
+        ) {
+          return reply.code(413).send(OUTLOOK_TOO_LARGE);
+        }
         const large = isLargeForward(sizes.map((file) => file.size));
         const leave = large ? await enterLargeForward(LARGE_FORWARD_WAIT_MS) : null;
         if (large && !leave) return reply.code(503).send(BUSY);

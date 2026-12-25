@@ -7,7 +7,7 @@
  */
 
 /** Files whose stored sizes add up to more than this go one at a time. */
-export const LARGE_FILES_BYTES = 4 * 1024 * 1024;
+export const LARGE_FILES_BYTES = 5 * 1024 * 1024;
 /** How long a request waits for its turn before it is refused. */
 export const LARGE_FORWARD_WAIT_MS = 20_000;
 

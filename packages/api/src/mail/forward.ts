@@ -208,8 +208,11 @@ export function forwardPayloadHash(payload: ForwardPayload, message?: ForwardMes
 
 /** Most files one forward carries (POST /compose's cap). */
 export const MAX_FORWARD_ATTACHMENTS = 10;
-/** Raw-byte total, under Gmail's 25 MB message ceiling as /compose enforces it. */
-export const MAX_FORWARD_ATTACHMENT_BYTES = 25 * 1024 * 1024;
+/**
+ * Raw-byte total. Under /compose's 25 MB: a forward holds its files in the
+ * server's memory several times over, and the server has 1 GB.
+ */
+export const MAX_FORWARD_ATTACHMENT_BYTES = 20 * 1024 * 1024;
 
 const ATTACHMENT_FETCH_FAILED =
   "An attachment could not be read from your mailbox. Nothing was sent.";
@@ -405,6 +408,7 @@ export async function sendForward(input: {
       ...(linkedId ? { linkedInboxAccountId: linkedId } : {}),
       ...(payload.cc.length > 0 ? { cc: payload.cc } : {}),
       ...(payload.bcc.length > 0 ? { bcc: payload.bcc } : {}),
+      ...(attachments.length > 0 ? { filesAsBytes: true as const } : {}),
     });
   } catch (err) {
     await settleSendReceipt(receipt, uid, { status: "UNKNOWN" });

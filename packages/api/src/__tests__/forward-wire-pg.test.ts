@@ -429,15 +429,39 @@ describePg("a forward from the web, from the route to the wire", () => {
     expect(await canForward()).toBe(false);
   });
 
+  it("still forwards from Outlook for the mobile app, up to what Graph takes", async () => {
+    const s = await seed("OUTLOOK");
+    const graph = vi.fn(
+      async (_url: string, _init?: RequestInit) => new Response(null, { status: 202 }),
+    );
+    vi.stubGlobal("fetch", graph);
+    try {
+      const res = await call(s.token, s.mail.id, { to: TO, note: NOTE });
+      expect(res.statusCode).toBe(202);
+      const held = await makeDue(s.user.id);
+      expect(await flushHeldSend(held.id)).toBe("sent");
+      const sent = graph.mock.calls.filter(([to]) => String(to).endsWith("/me/sendMail"));
+      expect(sent).toHaveLength(1);
+      const { message } = JSON.parse(String(sent[0][1]?.body));
+      expect(message.toRecipients[0].emailAddress.address).toBe(TO);
+      expect(message.body.content).toContain(ORIGINAL);
+
+      const size = 3 * 1024 * 1024 + 1;
+      await prisma.emailAttachment.update({ where: { id: s.file.id }, data: { size } });
+      const large = await call(s.token, s.mail.id, { to: TO, attachmentIds: [s.file.id] });
+      expect([large.statusCode, large.json().code]).toEqual([413, "FORWARD_FILES_TOO_LARGE"]);
+      expect(await prisma.heldSend.count({ where: { userId: s.user.id } })).toBe(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("refuses what can never leave instead of holding it", async () => {
-    const outlook = await seed("OUTLOOK");
     const naver = await seed("NAVER");
     vi.stubEnv("IMAP_SEND_ENABLED", "false");
-    for (const s of [outlook, naver]) {
-      const res = await call(s.token, s.mail.id, { to: TO, note: NOTE });
-      expect([res.statusCode, res.json().code]).toEqual([501, "FORWARD_UNSUPPORTED"]);
-      expect(await prisma.heldSend.count({ where: { userId: s.user.id } })).toBe(0);
-    }
+    const res = await call(naver.token, naver.mail.id, { to: TO, note: NOTE });
+    expect([res.statusCode, res.json().code]).toEqual([501, "FORWARD_UNSUPPORTED"]);
+    expect(await prisma.heldSend.count({ where: { userId: naver.user.id } })).toBe(0);
     const send = await callRoute(registerEmailMutationsRoutes, naver.token, "POST", "/send", {
       to: TO,
       subject: "s",
