@@ -15,7 +15,7 @@ jobs:
         os: [windows-latest, windows-11-arm]
     name: Enter on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -33,7 +33,7 @@ jobs:
           cache: pnpm
       - name: Build the app
         working-directory: apps/desktop-win/src-tauri
-        run: cargo build
+        run: cargo build --release
       - run: pnpm install --frozen-lockfile
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
@@ -46,7 +46,7 @@ jobs:
         shell: pwsh
         timeout-minutes: 30
         run: |
-          $env:KLORN_EXE = (Resolve-Path apps/desktop-win/src-tauri/target/debug/klorn-desktop-win.exe).Path
+          $env:KLORN_EXE = (Resolve-Path apps/desktop-win/src-tauri/target/release/klorn-desktop-win.exe).Path
           $env:KLORN_HELP = (Resolve-Path apps/desktop-win/scripts/picture-help.ps1).Path
           $env:KLORN_SHOTS = "$env:RUNNER_TEMP/pictures"; New-Item -ItemType Directory -Force $env:KLORN_SHOTS | Out-Null
           pnpm --filter @klorn/web exec playwright test e2e/windows-enter-trial.spec.ts --workers=1 --reporter=list

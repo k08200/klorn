@@ -430,6 +430,8 @@ interface Toast {
 async function toast(text: string, wait = 20): Promise<Toast | null> {
   const said = await help("toast", text, String(wait));
   console.log(`note notification "${text}": ${said}`);
+  // Refused for this machine's own reason: that proves nothing about the case.
+  if (said.includes("administrator")) throw new Error("the app says the window has higher rights");
   return said === "none" ? null : (JSON.parse(said) as Toast);
 }
 async function expectToast(text: string): Promise<Toast> {
@@ -548,7 +550,11 @@ for (const [address, expected] of [
       console.log(`note typed after ${seconds(at)} s`);
       return;
     }
-    await expectToast(expected === "asks" ? "Enter the code in" : "Code not entered");
+    await expectToast(
+      expected === "asks"
+        ? "Enter the code in"
+        : `This page is ${new URL(address).host.replaceAll(".", "\\.")}, but the code is from shop\\.test`,
+    );
     if (address === "https://login.other.test") await shot2("4-refuses");
     await expectNothing(page);
   });
@@ -571,7 +577,10 @@ for (const gone of ["where", "code"] as const) {
     await expectToast("Case Five");
     codes.set(mail.id, { code: null, sites: gone === "where" ? null : LISTED });
     await press("Enter", "Case Five");
-    const next = await toast("not entered|could|open the mail|gone|expired", 12);
+    const next = await toast(
+      gone === "where" ? "Klorn can't enter this code now" : "not entered|could|open the mail|gone",
+      12,
+    );
     expect(next).not.toBeNull();
     await expectNothing(page);
   });
@@ -624,7 +633,7 @@ test("7 Klorn itself is in front: nothing is typed anywhere unasked", async () =
   const mail = ring("Case Eight", LISTED);
   await expectToast("Case Eight");
   await press("Enter", "Case Eight");
-  await toast("not entered|Enter the code in|entered", 12);
+  await expectToast("Click the field for the code");
   await expectNothing(page);
   expect(await app.evaluate((code) => document.body.innerText.includes(code), mail.code)).toBe(
     false,

@@ -165,7 +165,13 @@ switch ($Do) {
   # Until the last case's notification is gone, and nothing of the machine's own lies on top.
   'quiet' {
     [void][W]::SetCursorPos(8, 8); [W]::mouse_event(1, 1, 0, 0, 0); $free = 0; $n = 0
-    while ($free -lt 6 -and $n -lt 250) { $n++; if ([W]::Toast() -eq [IntPtr]::Zero) { $free++ } else { $free = 0 }; Start-Sleep -Milliseconds 200 }
+    while ($free -lt 6 -and $n -lt 250) { $n++; if ([W]::Toast() -eq [IntPtr]::Zero) { $free++ } else {
+        $free = 0
+        # Its own cross puts it away into the Notification Center.
+        if ($n % 5 -eq 0) { $t = Get-Toast; $x = $t.buttons | Where-Object { $_.Current.Name -match 'Notification Center' } | Select-Object -First 1; if ($x) { try { $x.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() } catch { } } }
+      }
+      Start-Sleep -Milliseconds 200
+    }
     "quiet after $n looks, holder $([W]::Holder())"
   }
   'away' { [void][W]::SetCursorPos(8, 8); 'away' }
