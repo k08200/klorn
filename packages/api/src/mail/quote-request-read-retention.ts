@@ -1,11 +1,11 @@
 /**
- * Deletes the model's remembered answers (quote-request-model-queue.ts) once
- * they are MODEL_READ_KEEP_DAYS old, for every user, whether or not they ever
+ * Deletes the model's remembered answers (quote-request-model-queue.ts) and the
+ * reasons requests left Today (customer-reply-closed-log.ts) once they are MODEL_READ_KEEP_DAYS old, for every user, whether or not they ever
  * load Today again.
  *
- * Behind no flag, neither QUOTE_REQUEST_MODEL_READ_ENABLED nor
- * LOG_RETENTION_ENABLED: rows written while the flag was open must still go
- * after it closes. With no rows a run is one indexed query a day
+ * Behind no flag, neither theirs nor LOG_RETENTION_ENABLED: rows written while
+ * a flag was open must still go after it closes. With no rows a run is one
+ * indexed query a day
  * ((event, createdAt)). Two instances running at once only delete the same
  * rows, so there is no lease.
  */
@@ -14,8 +14,10 @@ import { withSystem } from "../db-tenant.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { recordSchedulerTick, registerScheduler } from "../scheduler-heartbeat.js";
 import { newWork } from "../work-context.js";
+import { CLOSED_EVENT } from "./customer-reply-closed-log.js";
 import { MODEL_READ_EVENT, MODEL_READ_KEEP_DAYS } from "./quote-request-model-queue.js";
 
+const event = { in: [MODEL_READ_EVENT, CLOSED_EVENT] };
 const DAY_MS = 86_400_000;
 const SCHEDULER = "quote-request-read-retention";
 export const READ_RETENTION_INTERVAL_MS = DAY_MS;
@@ -30,14 +32,14 @@ export async function deleteExpiredModelReads(now = new Date(), batch = BATCH): 
   for (let page = 0; page < MAX_BATCHES_PER_RUN; page++) {
     const found = await withSystem(async (tx) => {
       const rows = await tx.analyticsEvent.findMany({
-        where: { event: MODEL_READ_EVENT, createdAt },
+        where: { event, createdAt },
         orderBy: { createdAt: "asc" },
         take: batch,
         select: { id: true },
       });
       if (rows.length === 0) return 0;
       const { count } = await tx.analyticsEvent.deleteMany({
-        where: { id: { in: rows.map(({ id }) => id) }, event: MODEL_READ_EVENT, createdAt },
+        where: { id: { in: rows.map(({ id }) => id) }, event, createdAt },
       });
       deleted += count;
       return rows.length;

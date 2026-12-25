@@ -68,12 +68,13 @@ on:
         default: "v2 v3"
       quote_request:
         # The model read of quote requests (mail/quote-request-model-read.ts) on
-        # its made-up fixtures, 3 runs. "all": every set, stops at $1.50 (about
-        # $1.10 expected). "everyday": the newest blind set alone, stops at
-        # $1 (about $0.35 expected). Dispatch only; never on a pull request.
+        # its made-up fixtures. "threads": the newest blind set alone, 3 runs,
+        # stops at $0.80 (about $0.60 expected). "check": a few older sets once,
+        # after a change to the prompt, stops at $0.20. "all": every set, 3 runs,
+        # stops at $2.50. Dispatch only; never on a pull request.
         description: "Measure the quote-request model read instead of the gate"
         type: choice
-        options: ["off", "all", "everyday"]
+        options: ["off", "threads", "check", "all"]
         default: "off"
   pull_request:
     paths:
@@ -351,8 +352,12 @@ jobs:
         run: |
           set -o pipefail
           cd packages/api
-          if [ "$SETS" = everyday ]; then args="--sets=everyday --cap-usd=1"; else args="--cap-usd=1.5"; fi
-          npx tsx scripts/quote-request-model-bench.ts --runs=3 $args | tee quote-request.md
+          case "$SETS" in
+            threads) args="--sets=threads --runs=3 --cap-usd=0.8" ;;
+            check) args="--sets=fresh,long,inject --runs=1 --cap-usd=0.2" ;;
+            *) args="--runs=3 --cap-usd=2.5" ;;
+          esac
+          npx tsx scripts/quote-request-model-bench.ts $args | tee quote-request.md
 
       - name: Report
         if: always()

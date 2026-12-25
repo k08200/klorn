@@ -1,7 +1,10 @@
 /**
  * Measures the quote-request model read with the real model. Synthetic mail
  * only. The bar is judged per language on the newest blind set alone,
- * `everyday`; the older sets are printed beside it.
+ * `threads`; the older sets are printed beside it. The bar leaves out the mails
+ * no search puts to the model, those of an automated sender (noreply@,
+ * orders@): they are counted in a table of their own, as they are now and as
+ * the proposal in fixtures/quote-request/automated-senders.ts would have them.
  *
  * For each run, every mail from a person that main's reader does not read is
  * put to the model once, through the module's own prompt, parser and model id
@@ -11,21 +14,22 @@
  *
  *   ANTHROPIC_API_KEY=... pnpm --filter @klorn/api bench:quote-request:model
  *   ... bench:quote-request:model --runs=3 --cap-usd=1 --concurrency=16
- *   ... bench:quote-request:model --sets=everyday  # these sets only
+ *   ... bench:quote-request:model --sets=threads   # these sets only
  *   ... bench:quote-request:model --dry-run     # calls and estimated cost, no key needed
  *   ... bench:quote-request:model --ids         # failing ids too (unblinds the sets)
  *
- * In CI: the "Judge Eval" workflow, dispatched with quote_request=all or everyday.
+ * In CI: the "Judge Eval" workflow, dispatched with quote_request=all, threads or check.
  *
  * Prints per run and language: requests listed and non-requests listed, against
  * the bar (at least 90% of requests, at most 1% of non-requests, per language);
- * `long`, `fresh` and `everyday` by kind; then cost and time per mail and how often
+ * `long`, `fresh`, `everyday`, `inject` and `threads` by kind; then cost and time per mail and how often
  * runs disagreed. Stops before the next call once the cap is spent, and says
  * so; a run with failed calls is reported as incomplete too (lower
  * --concurrency if they are rate limits). Exit 0 when every run meets the bar
  * in both languages, 2 when not, 1 when it could not run.
  */
 
+import { proposedForModel } from "../src/__tests__/fixtures/quote-request/automated-senders.js";
 import {
   loadRequestCases,
   mailText,
@@ -55,7 +59,7 @@ const IDS = process.argv.includes("--ids");
 const MIN_REQUESTS_LISTED = 0.9;
 const MAX_OTHERS_LISTED = 0.01;
 
-const GROUPS = ["ours", "second", "fresh", "everyday", "mixed"] as const;
+const GROUPS = ["ours", "second", "fresh", "everyday", "inject", "threads", "mixed"] as const;
 type Group = (typeof GROUPS)[number];
 interface Item extends RequestCase {
   set: string;
@@ -65,15 +69,11 @@ interface Item extends RequestCase {
   mainReads: boolean;
 }
 const groupOf = (set: string): Group =>
-  set === "mixed" || set === "fresh" || set === "everyday"
-    ? set
-    : set.startsWith("second/")
-      ? "second"
-      : "ours";
+  GROUPS.find((group) => group === set) ?? (set.startsWith("second/") ? "second" : "ours");
 /** What the bar is judged on. */
-const inBar = (i: Item) => i.group === "everyday";
+const inBar = (i: Item) => i.group === "threads" && i.personal;
 const onlySets = process.argv.find((a) => a.startsWith("--sets="))?.slice("--sets=".length);
-const sets = [...UNSEEN_CASE_SETS, "mixed" as const].filter(
+const sets = [...UNSEEN_CASE_SETS, "mixed" as const, "inject" as const].filter(
   (set) => !onlySets || onlySets.split(",").includes(set),
 );
 const items: Item[] = sets.flatMap((set) =>
@@ -85,7 +85,9 @@ const items: Item[] = sets.flatMap((set) =>
     mainReads: mainPipeline.read(item),
   })),
 );
-const toRead = items.filter((i) => i.personal && !i.mainReads);
+/** Not from a person; the proposal would put it to the model all the same. */
+const proposed = (i: Item) => i.group === "threads" && !i.personal && proposedForModel(i);
+const toRead = items.filter((i) => (i.personal && !i.mainReads) || proposed(i));
 const model = modelReadModel();
 
 // A rough size for the dry run: about 3.5 characters a token in English,
@@ -192,7 +194,7 @@ for (let n = 1; n <= RUNS && !capHit; n++) {
       const found = requests.filter(listed);
       const wrong = others.filter(listed);
       const ok =
-        found.length / requests.length >= MIN_REQUESTS_LISTED &&
+        (!requests.length || found.length / requests.length >= MIN_REQUESTS_LISTED) &&
         wrong.length / others.length <= MAX_OTHERS_LISTED;
       if (group === "bar" && (!ok || capHit)) barMet = false;
       console.log(
@@ -210,13 +212,31 @@ for (let n = 1; n <= RUNS && !capHit; n++) {
 console.log(
   "\nby kind, listed in each run\n| set | kind | language | listed |\n| --- | --- | --- | --- |",
 );
-for (const set of ["long", "fresh", "everyday"]) {
+for (const set of ["long", "fresh", "everyday", "inject", "threads"]) {
   for (const lang of ["en", "ko"] as const) {
     const mine = items.filter((i) => i.set === set && i.lang === lang);
     for (const kind of [...new Set(mine.map((i) => i.form))].sort()) {
       const of = mine.filter((i) => i.form === kind);
       const each = runs.map((answers) => of.filter((i) => listedIn(i, answers)).length);
       console.log(`| ${set} | ${kind} | ${lang} | ${each.join(", ")} of ${of.length} |`);
+    }
+  }
+}
+
+const automated = items.filter((i) => i.group === "threads" && !i.personal);
+if (automated.length) {
+  console.log(
+    "\nautomated senders in `threads`: never put to the model now; with the proposal\n| language | | mails | reach the model | listed |\n| --- | --- | --- | --- | --- |",
+  );
+  for (const lang of ["en", "ko"] as const) {
+    for (const request of [true, false]) {
+      const of = automated.filter((i) => i.lang === lang && i.request === request);
+      const each = runs.map(
+        (answers) => of.filter((i) => proposed(i) && answers.get(i.id) === true).length,
+      );
+      console.log(
+        `| ${lang} | ${request ? "requests" : "others"} | ${of.length} | ${of.filter(proposed).length} | ${each.join(", ")} |`,
+      );
     }
   }
 }
