@@ -13,8 +13,8 @@ playground cannot run v3.7 alone.
 | # | Point | Why | State |
 |---|---|---|---|
 | 1 | Links behind a word, users' pages, redirects, phone numbers | A genuine service can carry a stranger's trap; v3.6 dropped the fraud suspicion without looking there | Built, in review |
-| 2 | A look at v3 on real mail, counts only | Every figure so far is on synthetic mail. The shadow report (`JUDGE_V3_SHADOW`) compares lanes without showing a mail | Not started; needs someone with production access |
-| 3 | Unseen set for the final version | All sets used for v3.6 and v3.7 have been read. The next figure that may be called "unseen" needs a new set, written blind | Not started; about $0.20 a run |
+| 2 | A look at v3 on real mail, counts only | Every figure so far, point 3 too, is on synthetic mail. The shadow report (`JUDGE_V3_SHADOW`) compares lanes without showing a mail | Not started; needs someone with production access |
+| 3 | Unseen set for the final version | `lane-bench-final-1`, 150 mails across all lanes, written blind | Done 2026-12-25: 140 · 142 · 141 of 150 (94%), no scam rang or was hidden. The set counts as read from here on |
 | 4 | What happens without an answer | With no facts the v2 lane stands. In the benchmark at most one mail in a run of about 100 got no answer; the live rate and the added seconds per mail are unknown | Read from production logs |
 | 5 | Way back | Set the version back to v3.1, or `JUDGE_V3_POLICY` off for v2. Lanes already written stay as they are | Try once on the cohort before opening to everyone |
 
@@ -36,7 +36,7 @@ playground cannot run v3.7 alone.
 
 ## Order proposed
 
-1. Merge point 1. Measure v3.7 once on a new unseen set (point 3).
+1. Merge point 1. (Point 3 is measured with it.)
 2. Select v3.7. The playground and the stored facts follow at once.
 3. Open `JUDGE_V3_POLICY` to the cohort for a week: count rings, corrections by
    users, mails without an answer.
