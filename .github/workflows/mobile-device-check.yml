@@ -1,0 +1,63 @@
+# Temporary: the customers block in the real app shells, with sample data, and
+# the steps of mobile-try.yml. Runs only on this branch; never merged.
+name: Mobile device check
+on:
+  push:
+    branches: ["claude/mobile-device-check-1798208183"]
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: apps/mobile
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/mobile/package-lock.json }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: "21" }
+      - run: npm ci
+      - env: { VITE_KLORN_API_URL: "https://api.klorn.ai", VITE_CUSTOMER_REPLIES: "1" }
+        run: npm run build && grep -rq creplies__list dist/assets
+      - run: npx cap sync android && cd android && ./gradlew --no-daemon -q assembleDebug
+      - name: Emulator, the real try build against production (signed out)
+        run: |
+          bash device-check/emulator.sh
+          export PATH=$PATH:$ANDROID_HOME/platform-tools
+          adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+          node device-check/signin.cjs
+          pip install -q pillow; python3 device-check/print.py /tmp/shots
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/mobile/package-lock.json }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: "21" }
+      - run: npm ci && npm run build:mock && rm -rf dist && cp -r dist-mock dist && npx cap sync android && cd android && ./gradlew --no-daemon -q assembleDebug
+      - run: |
+          bash device-check/emulator.sh
+          export PATH=$PATH:$ANDROID_HOME/platform-tools
+          adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+          node device-check/android.cjs
+          pip install -q pillow; python3 device-check/print.py /tmp/shots
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/mobile/package-lock.json }
+      - run: |
+          XC=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1); sudo xcode-select -s "$XC"
+          npm ci && npm run build:mock && rm -rf dist && cp -r dist-mock dist
+          cp device-check/ios-driver.js dist/device-driver.js; echo "" > dist/device-state.js
+          sed -i '' 's#<head>#<head><script src="/device-state.js"></script><script src="/device-driver.js"></script>#' dist/index.html; grep -c device-driver dist/index.html
+          npx cap sync ios
+          cd ios/App && xcodebuild -quiet -project App.xcodeproj -scheme App -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -configuration Debug -derivedDataPath /tmp/dd CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO AD_HOC_CODE_SIGNING_ALLOWED=YES build
+      - run: bash device-check/ios.sh
