@@ -147,7 +147,7 @@ func enterCodeSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
     start(sites: #"{"sender":null,"hosts":[]}"#)
     typer.place = at(nil, window: "Notes")
     _ = await click()
-    typer.place = at(nil, window: "Other note")
+    typer.place = at(nil, window: "Other")
     run = await click()
     check("a yes for one window is not a yes for another",
           typedNow().isEmpty && run.banner?.title == L("enter.ask.title", "Notes"))
