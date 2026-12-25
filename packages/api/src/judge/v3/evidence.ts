@@ -127,7 +127,7 @@ function onWordBoundary(part: string, at: number, quote: string): boolean {
   return !cutsStart && !cutsEnd;
 }
 
-function occursAsWords(part: string, quote: string): boolean {
+export function occursAsWords(part: string, quote: string): boolean {
   for (let at = part.indexOf(quote); at >= 0; at = part.indexOf(quote, at + 1)) {
     if (onWordBoundary(part, at, quote)) return true;
   }

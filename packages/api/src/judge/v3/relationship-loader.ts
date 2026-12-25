@@ -78,7 +78,9 @@ export function isStrictSenderHistoryOpenTo(userId: string): boolean {
 /** `undefined` mailbox = the judged mail is not known: no mailbox condition. */
 export function strictHistoryWhere(mailbox: { linkedInboxAccountId: string | null } | undefined) {
   return {
-    NOT: [{ dmarcPass: false }, { labels: { hasSome: ["SPAM", "TRASH"] } }],
+    // Spelled out: in SQL, NOT (dmarcPass = false) is null for a null row and drops it.
+    OR: [{ dmarcPass: null }, { dmarcPass: true }],
+    NOT: { labels: { hasSome: ["SPAM", "TRASH"] } },
     ...(mailbox ? { linkedInboxAccountId: mailbox.linkedInboxAccountId } : {}),
   };
 }

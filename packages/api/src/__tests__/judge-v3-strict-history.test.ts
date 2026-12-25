@@ -14,7 +14,6 @@ vi.mock("../db.js", () => {
 import {
   isStrictSenderHistoryOpenTo,
   prismaRelationshipDeps,
-  strictHistoryWhere,
 } from "../judge/v3/relationship-loader.js";
 import { collectFeatureFlags } from "../ops/feature-flags.js";
 
@@ -65,7 +64,8 @@ describe("inboundFrom", () => {
     expect(whereOf()).toEqual({
       userId: "u1",
       fromAddress: "billing@vendor.example",
-      NOT: [{ dmarcPass: false }, { labels: { hasSome: ["SPAM", "TRASH"] } }],
+      OR: [{ dmarcPass: null }, { dmarcPass: true }],
+      NOT: { labels: { hasSome: ["SPAM", "TRASH"] } },
       linkedInboxAccountId: "inbox-2",
       id: { not: "mail-9" },
     });
@@ -91,13 +91,6 @@ describe("inboundFrom", () => {
     findFirst.mockResolvedValue(null);
     await prismaRelationshipDeps.inboundFrom("u1", "billing@vendor.example", "someone-elses-mail");
     expect("linkedInboxAccountId" in whereOf()).toBe(false);
-    expect(whereOf().NOT).toHaveLength(2);
-  });
-});
-
-describe("strictHistoryWhere", () => {
-  it("keeps mail with no DMARC verdict (providers that give none)", () => {
-    // NOT dmarcPass=false leaves both true and null rows in.
-    expect(strictHistoryWhere(undefined).NOT[0]).toEqual({ dmarcPass: false });
+    expect(whereOf().OR).toHaveLength(2);
   });
 });
