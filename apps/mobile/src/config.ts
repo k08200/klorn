@@ -38,4 +38,11 @@ export const EVENT_EDIT = import.meta.env.VITE_EVENT_EDIT === "1";
  */
 export const MAILBOX_ACTIONS = import.meta.env.VITE_MAILBOX_ACTIONS === "1";
 
+/**
+ * Report spam and Block sender in the same menus, and Settings → Blocked
+ * senders. Off until tried on a real mailbox; each also needs its server flag
+ * (MAIL_SPAM_ACTIONS_ENABLED, SENDER_BLOCK_ENABLED).
+ */
+export const SPAM_BLOCK = import.meta.env.VITE_SPAM_BLOCK === "1";
+
 export const APP_VERSION = "1.0.0";

@@ -52,6 +52,8 @@ import type {
   ApproveActionResponse,
   AttachmentMailWire,
   BillingStatusWire,
+  BlockCreatedWire,
+  BlockPreviewWire,
   CalendarEventsResponse,
   CalendarEventWire,
   ChatMessagesResponse,
@@ -78,6 +80,9 @@ import type {
   PendingActionsResponse,
   ReplyDraftResponse,
   SavedDraftResponse,
+  SenderBlockMode,
+  SenderBlockScope,
+  SenderBlockWire,
   SenderDossierWire,
   SendMailResponse,
   ThreadBriefResponse,
@@ -244,7 +249,7 @@ export function endpoints(api: ApiClient) {
        * server records the move and can undo it. A 200 can still be a refusal:
        * read `succeeded` and `failed[].code`. Trash is never a permanent delete.
        */
-      move: (id: string, action: "archive" | "trash") =>
+      move: (id: string, action: "archive" | "trash" | "spam") =>
         api.post<MailMoveAnswer>("/api/email/actions", { action, ids: [id] }),
       undoMove: (batchId: string) =>
         api.post<MailUndoAnswer>(`/api/email/actions/${encodeURIComponent(batchId)}/undo`),
@@ -267,6 +272,36 @@ export function endpoints(api: ApiClient) {
        */
       attachmentPath: (id: string, attachmentId: string) =>
         `/api/email/${encodeURIComponent(id)}/attachments/${encodeURIComponent(attachmentId)}/download`,
+    },
+    /**
+     * routes/email-sender-blocks.ts (SENDER_BLOCK_ENABLED, /me `senderBlock`).
+     * The mail id names the sender: an address never goes in a URL.
+     */
+    senderBlocks: {
+      list: async (o?: RequestOptions) =>
+        (await api.get<{ data: { blocks: SenderBlockWire[] } }>("/api/email/senders/blocks", o))
+          .data.blocks,
+      preview: async (emailId: string, o?: RequestOptions) =>
+        (
+          await api.post<{ data: BlockPreviewWire }>(
+            "/api/email/senders/blocks/preview",
+            { emailId },
+            o,
+          )
+        ).data,
+      create: async (block: {
+        emailId: string;
+        scope: SenderBlockScope;
+        mode: SenderBlockMode;
+        applyToExisting: boolean;
+      }) => (await api.post<{ data: BlockCreatedWire }>("/api/email/senders/blocks", block)).data,
+      /** `restoreMoved` also brings back what this block moved in the last 30 days. */
+      remove: async (id: string, restoreMoved: boolean) =>
+        (
+          await api.del<{ data: { restoring: number } }>(
+            `/api/email/senders/blocks/${encodeURIComponent(id)}${query({ restoreMoved: restoreMoved ? "true" : undefined })}`,
+          )
+        ).data,
     },
     /**
      * Replies and new mail. Sending is one of the three real-world actions

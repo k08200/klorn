@@ -9,6 +9,7 @@
  * subscriptions (BULK_UNSUBSCRIBE_ENABLED).
  */
 import type { LiveTier } from "@klorn/contract";
+import type { SenderBlockMode, SenderBlockScope, SenderBlockWire } from "../wire";
 import { MOCK_INBOXES } from "./fixtures";
 import {
   listItem,
@@ -34,7 +35,9 @@ export interface MailMockState {
   read: Set<string>;
   starred: Set<string>;
   /** Mail that left the inbox, and how (PATCH star / POST archive / DELETE). */
-  moved: Map<string, "archive" | "trash">;
+  moved: Map<string, "archive" | "trash" | "spam">;
+  /** Sender blocks (routes/email-sender-blocks.ts). */
+  blocks: SenderBlockWire[];
   unsubscribed: Set<string>;
   /** `from` = the linked inbox id a new mail was sent from (absent = primary). */
   sent: Array<{
@@ -70,6 +73,7 @@ export function createMailMockState(): MailMockState {
     read: new Set(),
     starred: new Set(),
     moved: new Map(),
+    blocks: [],
     unsubscribed: new Set(),
     sent: [],
     aiDrafts: [],
@@ -243,7 +247,7 @@ export function mockMailRoute(ctx: MailMockContext): Response | null {
 
   // routes/email-actions.ts: one mail to archive or trash, and its undo.
   if (pathname === "/api/email/actions" && method === "POST") {
-    const { action, ids } = bodyOf(init) as { action: "archive" | "trash"; ids: string[] };
+    const { action, ids } = bodyOf(init) as { action: "archive" | "trash" | "spam"; ids: string[] };
     const id = ids[0] ?? "";
     const code =
       scenario === "mailboxRefused" ? "UNSUPPORTED" : scenario === "mailboxGone" ? "NOT_FOUND" : "";
@@ -259,6 +263,63 @@ export function mockMailRoute(ctx: MailMockContext): Response | null {
   if (undoneMove?.[1] && method === "POST") {
     const restored = state.moved.delete(decodeURIComponent(undoneMove[1])) ? 1 : 0;
     return json(200, { success: true, data: { restored, failed: [], late: 0 } });
+  }
+
+  // routes/email-sender-blocks.ts
+  if (pathname.startsWith("/api/email/senders/blocks")) {
+    if (flagsOff) return darkRoute(method, pathname);
+    const refuse = (status: number, code: string) => json(status, { success: false, code });
+    const ok = (data: unknown) => json(200, { success: true, data });
+    const address = (row: MailRow) => (row.from.match(/<(.+)>/)?.[1] ?? row.from).toLowerCase();
+    const domain = (row: MailRow) => address(row).split("@")[1] ?? "";
+    const body = bodyOf(init) as Partial<Record<"emailId" | "scope" | "mode", string>> & {
+      applyToExisting?: boolean;
+    };
+    const open = rows.filter((r) => !state.moved.has(r.id));
+    const mail = open.find((r) => r.id === body.emailId);
+    if (pathname === "/api/email/senders/blocks" && method === "GET") {
+      return ok({ blocks: state.blocks });
+    }
+    if (method === "POST" && !mail) return refuse(404, "NOT_FOUND");
+    if (pathname.endsWith("/preview") && mail) {
+      const side = (value: string, of: (row: MailRow) => string) => ({
+        value,
+        count: open.filter((r) => of(r) === value).length,
+        truncated: false,
+      });
+      const publicDomain = domain(mail) === "gmail.com";
+      return ok({
+        sender: side(address(mail), address),
+        domain: publicDomain ? null : side(domain(mail), domain),
+      });
+    }
+    if (method === "POST" && mail) {
+      if (scenario === "blockRefused") return refuse(400, "OWN_ADDRESS");
+      const of = body.scope === "DOMAIN" ? domain : address;
+      const hit = body.applyToExisting ? open.filter((r) => of(r) === of(mail)) : [];
+      const how = { SPAM: "spam", TRASH: "trash", ARCHIVE: "archive" } as const;
+      const mode = body.mode as SenderBlockMode;
+      for (const r of hit) state.moved.set(r.id, how[mode]);
+      const block: SenderBlockWire = {
+        id: `block-${state.blocks.length + 1}`,
+        scope: body.scope as SenderBlockScope,
+        value: of(mail),
+        mode,
+        appliedCount: hit.length,
+      };
+      state.blocks.push(block);
+      // The server did it, but its answer never arrives.
+      if (scenario === "blockLost") throw new TypeError("Failed to fetch");
+      const existing = { status: "DONE", requested: hit.length, succeeded: hit.length };
+      return ok({ block, existing: body.applyToExisting ? existing : null });
+    }
+    const gone = state.blocks.find((b) => pathname.endsWith(`/${b.id}`));
+    if (!gone) return refuse(404, "NOT_FOUND");
+    state.blocks = state.blocks.filter((b) => b !== gone);
+    const restoring = searchParams.get("restoreMoved") === "true" ? gone.appliedCount : 0;
+    if (restoring) state.moved.clear();
+    if (scenario === "blockLost") throw new TypeError("Failed to fetch");
+    return ok({ id: gone.id, removed: true, restoring });
   }
 
   if (pathname === "/api/email/sync" && method === "POST") {
