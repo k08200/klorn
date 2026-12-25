@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // Agreement between two labelers (and each against the candidate labels).
 //
-//   node benchmark/email-triage/agreement.mjs --a=labelling/sheet-A.csv --b=labelling/sheet-B.csv
+//   node benchmark/email-triage/agreement.mjs --a=<path>/sheet-A.csv --b=<path>/sheet-B.csv
 //        [--labels=benchmark/email-triage/data/boundary.candidate-labels.jsonl]
 //
-// Reads the CSV the labelling sheet is saved as (columns id, act, kind, reply, …)
+// Run from the repository root. Reads the files the labelling page saves (columns id, act, kind, reply, …)
 // or a predictions JSONL. Prints Cohen's kappa per question; a question is an
-// answer key only at kappa >= 0.80 between two humans (standard §8).
+// answer key only at kappa >= 0.80 between two humans (standard §8) on at least
+// 150 mails: on fewer, a high kappa can be luck.
 import { readFileSync } from "node:fs";
 import { QUESTION_NAMES, answerOf, arg, cohenKappa, readJsonl } from "./lib.mjs";
 
@@ -32,6 +33,7 @@ export function parseCsv(text) {
   return body.filter((r) => r.some((c) => c !== "")).map((r) => Object.fromEntries(header.map((h, i) => [h.trim(), (r[i] ?? "").trim()])));
 }
 
+const ENOUGH = 150;
 const load = (path) => new Map((path.endsWith(".csv") ? parseCsv(readFileSync(path, "utf8")) : readJsonl(path)).map((r) => [r.id, r]));
 
 if (process.argv[1]?.endsWith("agreement.mjs")) {
@@ -53,7 +55,7 @@ if (process.argv[1]?.endsWith("agreement.mjs")) {
     const xc = ids.map((id) => candidate.get(id)?.[q] ?? null);
     const same = (x, y) => `${((x.filter((v, i) => v === y[i]).length / Math.max(1, ids.length)) * 100).toFixed(1)}%`;
     const k = cohenKappa(xa, xb);
-    console.log(`| ${q} | ${same(xa, xb)} | ${k.toFixed(3)} | ${same(xa, xc)} | ${same(xb, xc)} | ${k >= 0.8 ? "yes" : "no"} |`);
+    console.log(`| ${q} | ${same(xa, xb)} | ${k.toFixed(3)} | ${same(xa, xc)} | ${same(xb, xc)} | ${ids.length < ENOUGH ? `no: fewer than ${ENOUGH} mails` : k >= 0.8 ? "yes" : "no"} |`);
   }
   const all = ids.filter((id) => QUESTION_NAMES.every((q) => a.get(id)[q] === b.get(id)[q])).length;
   console.log(`\nAll three the same: ${all} of ${ids.length}. Disagreements to adjudicate: ${ids.length - all}.`);

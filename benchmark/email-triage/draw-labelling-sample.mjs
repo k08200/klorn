@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Draws the human labelling sample: 200 mails, stratified by the candidate
 // answers and by language, in an order that does not reveal the strata.
-// Deterministic: the same inputs give the same sheet.
+// Deterministic: the same inputs give the same sample.
 //
-//   node benchmark/email-triage/make-labelling-sheet.mjs [--n=200] [--seed=triage-2026]
+//   node benchmark/email-triage/draw-labelling-sample.mjs [--n=200] [--seed=triage-2026]
 //
-// Writes labelling/sheet-A.csv and sheet-B.csv (identical, one per labeler; the
-// candidate answers are NOT in them) and labelling/sample-ids.json.
+// Writes labelling/sample-ids.json. make-labelling-page.mjs builds the page two
+// people label with from it.
 import { createHash } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { arg, readJsonl } from "./lib.mjs";
@@ -46,15 +46,6 @@ const picked = keys.flatMap((k) =>
 );
 picked.sort((a, b) => rank(`order:${a}`).localeCompare(rank(`order:${b}`)));
 
-const cell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-const header = ["no", "id", "language", "recipient", "received", "sender_relationship", "sender_authentication", "list_unsubscribe", "from", "subject", "body", "act", "kind", "reply", "unsure", "note"];
-const rows = picked.map((id, i) => {
-  const m = mails.get(id);
-  return [i + 1, id, m.lang, `${m.recipient.address} (${m.recipient.role})`, m.receivedAt, m.sender.relationship, m.sender.authentication, m.headers.listUnsubscribe, m.from, m.subject, m.body, "", "", "", "", ""];
-});
-const csv = `${[header, ...rows].map((r) => r.map(cell).join(",")).join("\r\n")}\r\n`;
-// A BOM so spreadsheet apps open Korean and Chinese text correctly.
-for (const who of ["A", "B"]) writeFileSync(`${here}/labelling/sheet-${who}.csv`, `\uFEFF${csv}`);
 writeFileSync(`${here}/labelling/sample-ids.json`, `${JSON.stringify({ seed, n: picked.length, ids: picked }, null, 1)}\n`);
 const by = (f) => Object.entries(picked.reduce((c, id) => ((c[f(id)] = (c[f(id)] ?? 0) + 1), c), {})).sort().map(([k, v]) => `${k} ${v}`).join(", ");
 const lab = new Map(labels.map((l) => [l.id, l]));

@@ -4,6 +4,9 @@
 //
 //   node benchmark/email-triage/adapters/klorn-lane-run.mjs --in=v3.1.json --out=pred.jsonl [--as=lanes|levels|facts]
 //
+// The run file carries the lane benchmark's own ids; data/id-map.json turns them
+// into the ids used here.
+//
 // lanes  → {"id","folder"} with Klorn's five lanes        (score with mappings/klorn-5-lanes.json)
 // levels → {"id","folder"} with MEETING folded into TODO  (score with mappings/four-levels.json)
 // facts  → the three answers read from the v3 facts, where the run carries them
@@ -53,7 +56,12 @@ if (process.argv[1]?.endsWith("klorn-lane-run.mjs")) {
       .map((l) => JSON.parse(l))
       .map((m) => [m.id, m.receivedAt]),
   );
+  const newId = new Map(
+    Object.entries(JSON.parse(readFileSync("benchmark/email-triage/data/id-map.json", "utf8"))).map(([id, old]) => [old, id]),
+  );
   const rows = run.rows
+    .filter((r) => newId.has(r.id))
+    .map((r) => ({ ...r, id: newId.get(r.id) }))
     .map((r) =>
       as === "facts"
         ? r.facts

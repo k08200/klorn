@@ -23,7 +23,8 @@ if (!model || !out) {
 const api = arg("api") ?? "openai";
 const baseUrl = (arg("base-url") ?? (api === "anthropic" ? "https://api.anthropic.com" : "https://api.openai.com/v1")).replace(/\/$/, "");
 const key = process.env.TRIAGE_API_KEY ?? "";
-const template = readFileSync(arg("prompt") ?? `${here}/prompt.md`, "utf8");
+// Without the comments that mark the shared rules (sync-rules.mjs).
+const template = readFileSync(arg("prompt") ?? `${here}/prompt.md`, "utf8").replace(/^<!--.*-->\n/gm, "");
 const split = arg("split") ?? "all";
 const limit = Number(arg("limit") ?? Number.POSITIVE_INFINITY);
 const concurrency = Math.max(1, Math.min(16, Number(arg("concurrency") ?? 4)));

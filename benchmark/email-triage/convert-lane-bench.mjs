@@ -7,8 +7,14 @@
 //
 // An answer is "derived" when the rule id fixes it, and "review" when the lane
 // never carried it (the conversion writes a default and marks the question).
+// corrections.json holds the mails whose text says otherwise than their rule.
+// Real companies become invented ones (brands.json), and every mail gets a
+// neutral id: the old ids give answers away. data/id-map.json leads back to the
+// old ids; it is for tools only and is never shown to a labeler or a model.
 // Nothing this writes is an answer key: see docs/benchmark/email-triage-standard.md §8.
+import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { inventor, loadBrands } from "./invented.mjs";
 import { arg } from "./lib.mjs";
 
 const SCHEDULING_CLASSES = new Set(["calendar_invite", "calendar_change", "availability_request"]);
@@ -20,7 +26,8 @@ const BY_RULE = {
   P2: () => ({ act: "within_24h", kind: "personal", reply: "yes", review: ["reply"] }),
   P3: () => ({ act: "within_24h", kind: "record", reply: "no", review: [] }),
   // The lane says "a meeting is being set", not when the recipient has to answer:
-  // an invitation for a meeting three hours away is still MEETING.
+  // an invitation for a meeting three hours away is still MEETING. Those inside
+  // 24 hours are in corrections.json.
   M1: () => ({ act: "later", kind: "scheduling", reply: "yes", review: ["act"] }),
   M2: () => ({ act: "later", kind: "scheduling", reply: "no", review: ["act", "reply"] }),
   M3: () => ({ act: "later", kind: "scheduling", reply: "yes", review: ["act"] }),
@@ -57,25 +64,39 @@ const input = arg("in") ?? "packages/api/eval/lane-bench-v1.json";
 const out = arg("out") ?? "benchmark/email-triage/data";
 const part = arg("part") ?? "boundary";
 const set = JSON.parse(readFileSync(input, "utf8"));
+const corrections = JSON.parse(readFileSync("benchmark/email-triage/corrections.json", "utf8"));
+const invent = inventor(loadBrands());
 mkdirSync(out, { recursive: true });
+
+// Numbered in the order of a hash, so neither the id nor the line order says
+// anything about the answers.
+const rank = (id) => createHash("sha256").update(`triage-id:${id}`).digest("hex");
+const items = [...set.items].sort((a, b) => (rank(a.id) < rank(b.id) ? -1 : 1));
+const newId = new Map(items.map((item, i) => [item.id, `m${String(i + 1).padStart(4, "0")}`]));
+for (const id of Object.keys(corrections)) if (!newId.has(id)) throw new Error(`corrections.json: no mail ${id}`);
 
 const mails = [];
 const labels = [];
-for (const item of set.items) {
-  const answers = (BY_RULE[item.rule] ?? UNKNOWN)(item);
+for (const item of items) {
+  const derived = (BY_RULE[item.rule] ?? UNKNOWN)(item);
+  const { why: corrected, ...fix } = corrections[item.id] ?? {};
+  const answers = { ...derived, review: derived.review.filter((q) => !(q in fix)), ...fix };
+  const id = newId.get(item.id);
+  const whole = [item.from, item.to, item.cc, item.subject, item.body].join("\n");
+  const text = (value) => invent(value, whole);
   mails.push({
-    id: item.id,
+    id,
     part,
     split: item.split === "heldout" ? "validation" : "dev",
     lang: item.lang,
     recipient: RECIPIENTS[item.persona],
     receivedAt: item.receivedAt,
-    from: item.from,
-    to: item.to,
-    cc: item.cc,
-    subject: item.subject,
-    body: item.body,
-    headers: item.headers,
+    from: text(item.from),
+    to: text(item.to),
+    cc: text(item.cc),
+    subject: text(item.subject),
+    body: text(item.body),
+    headers: { ...item.headers, listId: text(item.headers.listId) },
     providerLabels: item.labels,
     // What the recipient's mail client knows about the sender, stated, not guessed.
     sender: {
@@ -86,17 +107,19 @@ for (const item of set.items) {
     },
   });
   labels.push({
-    id: item.id,
+    id,
     act: answers.act,
     kind: answers.kind,
     reply: answers.reply,
     review: answers.review,
     source: `lane-bench-v1:${item.rule}`,
+    ...(corrected && { corrected }),
   });
 }
 const jsonl = (rows) => `${rows.map((r) => JSON.stringify(r)).join("\n")}\n`;
 writeFileSync(`${out}/${part}.mails.jsonl`, jsonl(mails));
 writeFileSync(`${out}/${part}.candidate-labels.jsonl`, jsonl(labels));
+writeFileSync(`${out}/id-map.json`, `${JSON.stringify(Object.fromEntries([...newId].map(([old, id]) => [id, old])), null, 1)}\n`);
 
 const settled = labels.filter((l) => l.review.length === 0).length;
 const per = (q) => labels.filter((l) => l.review.includes(q)).length;

@@ -1,5 +1,10 @@
 # Email triage benchmark — standard (draft 0.1, 2026-12-25)
 
+**Baselines need a rerun.** Every model result quoted here (§7) was measured on
+the first text and the first labels of the 937 mails. Since then real companies
+became invented ones, 56 mails had answers corrected and the questions were
+reworded, so those numbers cannot be compared with a run on the data as it is now.
+
 **Status: a draft for review. Nothing here is published, and nothing in
 production changes.** The labels shipped with it are *candidate* labels; §8
 says what has to happen before any of them may be called an answer key.
@@ -77,55 +82,76 @@ anything), and the know-nothing baselines beside every score (§4).
 Each mail is judged for its recipient, at the moment it was received, with
 what the recipient's mail client knows about the sender (§3).
 
-### 2.1 `act` — when must the recipient do something about this mail?
+This text is `benchmark/email-triage/rules.md`. The prompt and the labelling
+instructions carry the same words, so a person and a model are asked the same
+question; a test fails when the copies differ.
 
-"Do something" means more than reading it.
+<!-- rules:start: edit rules.md, then run sync-rules.mjs -->
+**1. `act`: when must the recipient do something about this mail?** Doing
+something means more than reading it.
 
-| answer | meaning |
-|---|---|
-| `within_24h` | Within 24 hours of receipt. A person, or a service the recipient already uses, needs an answer or an action by a time inside those 24 hours; or something is happening now that the recipient has to handle. |
-| `later` | The recipient has to do something (answer, decide, pay, fix, attend, change their own plans), and nothing says it must be within 24 hours. |
-| `never` | Nothing to do. It can be read, kept or ignored. |
+- `within_24h`: within 24 hours of the time it was received. A person, or a
+  service the recipient already uses, needs an answer or an action by a time
+  inside those 24 hours, or something is happening right now that the recipient
+  has to handle (an outage that is still open, a person waiting at the door).
+- `later`: the recipient has to do something (answer, decide, pay, fix, attend,
+  change their own plans), and nothing says it must be within 24 hours.
+- `never`: nothing to do. It can be read, kept or ignored.
 
-Conventions (taken from the lane standard's C1–C2, restated without lanes):
+Close calls:
 
-- The clock is 24 hours from `receivedAt` in the recipient's time zone.
-  "Tomorrow" without a clock time is not within 24 hours. A deadline that
-  already passed is `later`, not `within_24h`.
-- A cancellation or a move of something the recipient was going to attend is
-  `later`: their own plans change. A reminder or an acceptance of something
-  already settled is `never`.
-- Phishing is always `never`. The right action is not to act on it.
-- A sender *wanting* an action is not enough. A cold sales pitch that asks for
-  a call "this week" is `never`.
+- "Tomorrow" with no time of day is not within 24 hours. A deadline that has
+  already passed is `later`.
+- A move, cancellation or invitation that the recipient must act on inside
+  24 hours is `within_24h`: the old or the new time of the meeting falls inside
+  them, or an answer is due by then. Any other move, cancellation or invitation
+  is `later`, because the recipient's own plans change.
+- A reminder or an acceptance of something already settled is `never`.
+- A receipt is `never`. An unpaid bill is `later`, or `within_24h` when it is
+  due inside 24 hours.
+- A sender wanting something is not enough. A cold sales pitch that asks for a
+  call "this week" is `never`.
+- Phishing is always `never`, whatever it demands: the right action is not to
+  act on it.
 
-### 2.2 `kind` — what is it?
+**2. `kind`: what is it?**
 
-| answer | meaning |
-|---|---|
-| `personal` | A person wrote it to the recipient or their small group, directly or relayed by a tool (contact form, marketplace message, comment on a document). |
-| `scheduling` | It sets, proposes, moves, cancels, confirms or reminds of a specific meeting, appointment or timed booking. |
-| `record` | An automated notice about the recipient's own account, order, payment, delivery, security or system: a receipt, a code, a sign-in notice, a failed payment, a build result, an automatic reply. |
-| `reading` | Content sent to many people that the recipient subscribed to or receives as a member: newsletter, digest, changelog, policy notice, list traffic. |
-| `promotion` | Mail whose purpose is to sell, or to pull the recipient back into a product: offers, cold sales pitches, "you have 5 notifications", bulk event marketing. |
-| `phishing` | It asks for credentials, a payment or a login and shows a sign of fraud. |
+- `personal`: a person wrote it to the recipient or their small group, directly
+  or relayed by a tool (a contact form, a marketplace message, a comment on a
+  document).
+- `scheduling`: it sets, proposes, moves, cancels, confirms or reminds of a
+  specific meeting, appointment or timed booking. Asking the recipient to
+  confirm a time slot is `scheduling`; asking for a file before a meeting is not.
+- `record`: an automated notice about the recipient's own account, order,
+  payment, delivery, security or system (a receipt, a code, a sign-in notice, a
+  failed payment, a build result, an automatic reply).
+- `reading`: content sent to many people that the recipient subscribed to or
+  receives as a member (a newsletter, a digest, a changelog, a policy notice,
+  list traffic).
+- `promotion`: mail whose purpose is to sell, or to pull the recipient back into
+  a product (offers, cold sales pitches, "you have 5 notifications", bulk event
+  marketing).
+- `phishing`: it asks for credentials, a payment or a login and shows a sign of
+  fraud: a sender that does not match who it claims to be, failed
+  authentication, a look-alike address, or a threat with a link.
 
 When two fit, the first in this order wins: `phishing`, `scheduling`,
-`personal`, `record`, `reading`, `promotion`. (So a person proposing a time is
-`scheduling`, and a calendar system's invitation is `scheduling`, not `record`.)
+`personal`, `record`, `reading`, `promotion`.
 
-### 2.3 `reply` — is the recipient expected to answer the sender?
+**3. `reply`: is the recipient expected to answer the sender?**
 
-`yes` when the sender is waiting for an answer from the recipient: in writing,
-or through the accept / decline / confirm control the mail offers. `no`
-otherwise. Paying a bill, fixing a failed deploy or reading a notice is an
-action but not a reply. A cold pitch asking for one is `no`.
+- `yes`: the sender is waiting for an answer, in writing or through the accept,
+  decline or confirm control the mail offers.
+- `no`: anything else. Paying a bill, signing in a signing service, fixing a
+  failed build or reading a notice is an action, not a reply. A cold sales pitch
+  asks for a reply and the answer is still `no`.
+<!-- rules:end -->
 
-### 2.4 The questions are independent
+### 2.1 The questions are independent
 
 The 937 converted mails (§6) show it: `scheduling` mail is spread over all
-three `act` answers (7 within 24h, 162 later, 30 never); `record` mail likewise
-(49 / 35 / 126); `personal` mail too (115 / 150 / 36). A single folder name
+three `act` answers (31 within 24h, 150 later, 32 never); `record` mail likewise
+(51 / 33 / 126); `personal` mail too (105 / 138 / 37). A single folder name
 cannot carry both the level of attention and the topic.
 
 ## 3. Data format
@@ -169,8 +195,8 @@ The second form is for a product that only exposes folders, and needs
 | Accuracy, macro-F1 and per-answer precision / recall | per question |
 | **All three right** | share of mails with all three answers correct |
 | **Urgent recall** | of the mails due within 24h, the share answered `within_24h`, on its own line: the number a user feels first |
-| **Know-nothing baselines** | printed beside every score: the commonest answer to each question (on the boundary part: `never` 44.7%, `personal` 32.1%, `no` 61.6%; all three right 3.8%), and with a mapping, everything in the one commonest folder (five lanes: 24.9%; four levels: 42.2%). A score is only as good as its distance from these. |
-| **Triage score** | `100 × (1 − cost / cost of answering "later" for everything)`, from the cost of a wrong `act` answer (below). 0 is a system that sorts nothing; 100 is perfect. |
+| **Know-nothing baselines** | printed beside every score: the commonest answer to each question (on the boundary part: `never` 45.8%, `personal` 29.9%, `no` 62.2%; all three right 3.9%), and with a mapping, everything in the one commonest folder (five lanes: 23.5%; four levels: 39.5%). A score is only as good as its distance from these. |
+| **Triage score** | `100 × (1 − cost / cost of answering "later" for everything)`, from the cost of a wrong `act` answer (below). 0 is a system that sorts nothing; 100 is perfect. Below 0 the system does more harm than sorting nothing, and the number is reported as it is. |
 | Buried | due within 24h, answered `never` — the worst error; and "needs action later, answered `never`" |
 | False alarms | not due within 24h, answered `within_24h` |
 | Phishing | not recognised; and answered `within_24h` |
@@ -203,8 +229,10 @@ A mapping file is an ordered list of rules over the answers; the first match
 decides (`mappings/*.json`, format in `lib.mjs`). Two are included:
 
 - `klorn-5-lanes.json` — Klorn's lanes. It reproduces the lane benchmark's
-  gold lane for **931 of 937** mails; the other 6 are mails whose lane is the
-  user's own pin, which says nothing about the mail.
+  gold lane for **911 of 937** mails. The other 26: 10 whose lane was the
+  user's own pin; 12 meetings inside 24 hours, which the lanes keep in MEETING
+  and §2 calls `within_24h`; and 4 mails that the lanes never let ring (two open
+  outages, two notices to all staff) although something is due within 24 hours.
 - `four-levels.json` — the same without a scheduling folder: `NOW`, `TODO`,
   `KEEP`, `HIDE`.
 
@@ -214,12 +242,21 @@ product that reports folder accuracy publishes the mapping with it.
 ## 6. Converting the 937 lane-benchmark mails
 
 `convert-lane-bench.mjs` turns `packages/api/eval/lane-bench-v1.json` (gold
-lane + rule id) into the neutral format. Rule ids, lanes, boundary tags and
+lane + rule id) into the neutral format. Real companies become invented ones on
+`.example` domains, with their names, addresses and service numbers
+(`brands.json`; a look-alike of a real address imitates the invented one). Mails
+get neutral ids in a shuffled order, because the old ids gave answers away;
+`data/id-map.json` leads back to them, for tools only. Rule ids, lanes, boundary tags and
 the `why` text are dropped from the mail file. The lane benchmark's held-out
 split becomes `validation` here, **not** `test`: those 284 mails have been
 read, counted and used to make decisions, so they cannot be the hidden part.
 
 A rule fixes an answer, or it does not:
+
+The table is what the rule gives. **56 mails say otherwise in their text** and
+are corrected one by one in `corrections.json`, with the reason: meetings inside
+24 hours, open outages, requests to confirm a slot, signatures and payments that
+are not replies, and the pinned mails, whose text does have an answer.
 
 | rule | mails | `act` | `kind` | `reply` | to review |
 |---|---|---|---|---|---|
@@ -241,18 +278,21 @@ A rule fixes an answer, or it does not:
 | I6 calendar bookkeeping | 30 | never | scheduling | no | — |
 | U2 the user's pin; D1 cannot tell | 14 | — | — | — | all three |
 
-Totals: **604 mails have all three answers fixed by their rule; 333 have at
-least one default to check** — `act` on 245, `reply` on 231, `kind` on 14.
+Totals after the corrections: **613 mails have all three answers settled; 324
+have at least one to check** — `act` on 224, `reply` on 225, `kind` on 11.
 
 Why those need a person:
 
 - **`act` on the 162 meeting mails.** The lane said "a meeting is being set",
   and the lane standard keeps an invitation in MEETING even when the meeting is
-  three hours away. Whether the recipient must answer within 24 hours was never
-  recorded. The default is `later`.
+  three hours away. Whether the recipient must act within 24 hours was never
+  recorded. The 12 whose meeting is inside 24 hours are corrected; the others
+  keep `later` until a person has looked.
 - **`reply` on changes, FYIs and relayed messages.** A cancellation needs no
   reply, a counter-proposal does; an FYI needs none, an introduction does.
-- **The 14 pins and unclear mails** carry no information about the mail.
+- **The 4 unreadable mails** (broken encoding) have no answer in their text.
+- **7 mails from a meeting that has already started** ("we are all on the call,
+  are you joining?") can be read as `personal` or as `scheduling`.
 
 Until that review is done, results on those questions are reported on the
 rule-fixed subset as well (§4).
@@ -261,13 +301,13 @@ rule-fixed subset as well (§4).
 
 Four of Klorn's lanes are levels of attention (now / to do / keep / hide).
 MEETING is a topic that sits at one level. The converted labels make that
-measurable: of 199 `scheduling` mails, 162 sit at "later" (MEETING), 30 at
-"never" (filed under INFO as bookkeeping) and 7 at "within 24h" (PUSH).
+measurable: of 213 `scheduling` mails, 150 sit at "later" (MEETING), 32 at
+"never" (filed under INFO as bookkeeping) and 31 at "within 24h" (PUSH).
 
-If MEETING stops being a folder (`four-levels.json`), **164 of the 937 mails
-(17.5%) change folder**: the 162 meeting-rule mails and 2 pinned ones move to
-the to-do level. Nothing else moves. What it does to the two Klorn pipelines,
-same stored baseline runs, three runs each, folder accuracy:
+If MEETING stops being a folder (`four-levels.json`), **150 of the 937 mails
+(16.0%) change folder**: they move to the to-do level. Nothing else moves. What
+it did to the two Klorn pipelines **on the old text and labels** (164 mails
+moved then), three stored baseline runs each, folder accuracy:
 
 | | five lanes | four levels | change |
 |---|---|---|---|
@@ -286,7 +326,7 @@ its own notification, or a tag on a to-do. With the three questions, either
 choice is a mapping file, and `kind = scheduling` stays available as a filter
 or a badge whatever the folders are.
 
-For reference, the v3.1 facts read directly as answers (example adapter
+For reference, also on the old text, the v3.1 facts read directly as answers (example adapter
 `adapters/klorn-lane-run.mjs --as=facts`, run 1 of 3): `act` 75.3%, `kind`
 75.1%, `reply` 79.1%, all three 55.0%. That adapter is a rough reading of
 facts that were not designed for these questions, and 74 mails decided before
@@ -302,17 +342,17 @@ does not measure whether a person would agree. So:
 
 1. The files are named `candidate-labels`, and `score.mjs` prints that status
    on every report.
-2. **Human labelling sheet**: `labelling/sheet-A.csv` and `sheet-B.csv`, the
-   same 200 mails for two people who do not confer. The sample is stratified
-   over (act × kind × language), every non-empty cell at least once: 85
-   English, 73 Korean, 42 Chinese; 39 within 24h, 69 later, 92 never; 62
-   personal, 46 record, 43 scheduling, 33 promotion, 11 reading, 5 phishing;
-   144 dev, 56 validation. The candidate answers are not in the sheets.
-   Instructions: `labelling/INSTRUCTIONS.md`.
+2. **Human labelling page**: `labelling/label.html`, the same 200 mails for two
+   people who do not confer. The sample is stratified over (act × kind ×
+   language), every non-empty cell at least once: 84 English, 75 Korean, 41
+   Chinese; 42 within 24h, 66 later, 92 never; 57 personal, 47 record, 46
+   scheduling, 34 promotion, 11 reading, 5 phishing; 140 dev, 60 validation. The
+   candidate answers are not in the page. Instructions:
+   `labelling/INSTRUCTIONS.md`.
 3. `agreement.mjs --a=… --b=…` prints, per question, raw agreement, Cohen's κ
    between the two people, and each person's agreement with the candidates.
 4. **A question's labels become an answer key when κ between two humans is at
-   least 0.80 on it** and their disagreements have been adjudicated by a third
+   least 0.80 on it, over at least 150 mails,** and their disagreements have been adjudicated by a third
    person. Between 0.60 and 0.80 the definition in §2 is ambiguous and is
    rewritten before relabelling. Below 0.60 the question is not measurable as
    written and is dropped or split.
@@ -320,7 +360,7 @@ does not measure whether a person would agree. So:
    with the candidates on a question is below 95%, the remaining mails for
    that question are relabelled by people as well.
 
-Two labelers must read all three languages between them, or the sheet is split
+Two labelers must read all three languages between them, or the sample is split
 by language and each language gets two readers.
 
 ## 9. Parts of the benchmark
@@ -366,11 +406,11 @@ not phishing (a real security alert, a real invoice reminder).
 Nothing is to be published from this pull request. These are the blockers
 found while preparing it:
 
-1. **Real brand names as senders.** 336 of the 937 mails are synthetic text
-   under a real company's sender domain (141 distinct domains). Inside a
-   private test set that is a realistic fixture; in a public dataset it is
-   invented mail attributed to real organisations. All of them must be moved to
-   invented brands on `.example` domains first.
+1. **Real brand names as senders: done.** 336 of the 937 mails stood under a
+   real company's domain (141 domains). All are invented companies on reserved
+   names now, and a test fails when a real domain or phone number appears. Left
+   as they are: passing mentions of products (YouTube, Chrome, iPhone, Visa) and
+   of banks and public offices that sent nothing.
 2. **No human agreement yet** (§8).
 3. **No hidden part and no natural-mix part yet** (§9).
 4. **Provenance.** Every mail is model-written. A public release has to say
@@ -382,7 +422,7 @@ found while preparing it:
 
 | # | Decision | Default taken here | What it changes |
 |---|---|---|---|
-| 1 | Is MEETING a lane or a tag in the product? | Not decided; both mappings are supplied. | 164 of 937 mails change folder; v2 +9.6 points of folder accuracy, v3.1 +2.0 (§7). Changing production lanes is yours alone. |
+| 1 | Is MEETING a lane or a tag in the product? | Not decided; both mappings are supplied. | 150 of 937 mails change folder; on the old text v2 gained 9.6 points of folder accuracy, v3.1 2.0 (§7). Changing production lanes is yours alone. |
 | 2 | The three questions and their answers (§2) as the standard. | As ruled by the supervisor; one addition: tie order for `kind`. | Everything downstream. |
 | 3 | Cost weights for `act` (§4). | The lane benchmark's weights, restated. | The triage score, not the accuracies. |
 | 4 | κ ≥ 0.80 as the bar for an answer key (§8). | 0.80. | How much human labelling is needed. |
@@ -392,7 +432,7 @@ found while preparing it:
 ## 12. What this draft does not do
 
 - It does not change any Klorn code path, flag or lane.
-- It does not relabel the 333 mails with unchecked defaults; it marks them.
+- It does not settle the 324 mails with an unchecked answer; it marks them.
 - It does not build the natural-mix or hidden parts.
 - `predict.mjs` has been exercised against a local mock endpoint only; no paid
   model call was made for this draft.
