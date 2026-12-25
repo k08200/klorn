@@ -1030,6 +1030,16 @@ export const zh: Messages = {
   "accounts.calendar.alsoLinked": "此账户的日历也已连接。",
   "accounts.calendar.manage": "管理日历",
 
+  "firstRun.step": "第 {n} 步，共 {total} 步",
+  "firstRun.connect.title": "连接你的邮箱",
+  "firstRun.connect.body": "Klorn 会把邮件分到五个泳道，只在有不能等的邮件时提醒你。",
+  "firstRun.connect.go": "连接邮箱账户",
+  "firstRun.sorting.title": "你的邮件，分成五个泳道",
+  "firstRun.sorting.reading": "正在获取邮件。第一次可能需要几分钟，你不必在这里等待。",
+  "firstRun.sorting.noCount": "暂时无法显示数量。你可以先开始，稍后在邮件中查看。",
+  "firstRun.sorting.count.one": "目前已分类 {count} 封邮件。",
+  "firstRun.sorting.count.other": "目前已分类 {count} 封邮件。",
+  "firstRun.sorting.go": "打开 Klorn",
   "push.priming.title": "只在重要时响起",
   "push.priming.body":
     "Klorn 只为 PUSH 邮件和用于日程协调的 MEETING 邮件发送通知。QUEUE、INFO 和 SILENT 会在邮件中安静等待。",

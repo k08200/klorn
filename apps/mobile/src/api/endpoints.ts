@@ -139,6 +139,11 @@ export function endpoints(api: ApiClient) {
         api.get<{ open: boolean }>("/api/auth/signup-status", { anonymous: true, ...o }),
       /** routes/auth.ts GET /me */
       me: (o?: RequestOptions) => api.get<MeResponse>("/api/auth/me", o),
+      /**
+       * routes/auth.ts POST /init-sync — the first Gmail and calendar sync right
+       * after connecting Google (the web calls it too); { synced: false } without Google.
+       */
+      initSync: () => api.post<{ synced: boolean }>("/api/auth/init-sync"),
       /** routes/auth.ts POST /logout — drops this device's session row. */
       logout: () => api.post<{ success: boolean }>("/api/auth/logout"),
       /** routes/auth.ts GET /desktop-nonce — PKCE challenge required. */
