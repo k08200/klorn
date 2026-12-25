@@ -73,6 +73,9 @@ export function parseFactsVerdict(data: unknown): FactsVerdict | null {
 
 export type SenderAnswer = "yes" | "unsure" | null;
 
+/** Marks a "Wrong lane?" report about a result that rests on the visitor's answer. */
+export const SENDER_YES_SOURCE = "facts:sender-yes";
+
 /**
  * The verdict to show after the visitor's answer. Only a "yes" changes it, and
  * never for a mail that looks like a scam, whatever the server sent.
@@ -80,7 +83,7 @@ export type SenderAnswer = "yes" | "unsure" | null;
 export function withSenderAnswer<T extends FactsVerdict>(verdict: T, answer: SenderAnswer): T {
   const known = verdict.ifSenderKnown;
   if (answer !== "yes" || !known || looksLikeScam(verdict)) return verdict;
-  return { ...verdict, tier: known.tier, reasons: known.reasons };
+  return { ...verdict, tier: known.tier, reasons: known.reasons, source: SENDER_YES_SOURCE };
 }
 
 const SENTENCE_CODES = new Set([

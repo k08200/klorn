@@ -3430,9 +3430,9 @@ const zh: Record<string, string> = {
   "playground.sender.yes": "是",
   "playground.sender.unsure": "不确定",
   "playground.sender.after.yes":
-    "此结果基于你的回答：{address} 是你认识的发件人。回答只用于本页，不会保存。",
+    "此结果基于你的回答：{address} 是你认识的发件人。如果邮件要求付款、密码或验证码，请自行打开该服务，不要点邮件里的链接。",
   "playground.sender.after.unsure":
-    "结果保持不变。对于无法确认的发件人，Klorn 不会因其提醒而打扰你。",
+    "结果保持不变。无法确认发件人时，Klorn 会让邮件先等待，而不是打扰你。",
   "playground.sender.change": "更改回答",
   "playground.metaRule": "无需模型 · {seconds} 秒",
   "playground.reason.utc": "无法读取你的时区，因此时间以 UTC 显示。",
