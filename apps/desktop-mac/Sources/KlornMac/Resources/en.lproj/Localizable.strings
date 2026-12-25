@@ -962,6 +962,7 @@
 "plan.upgrade" = "Upgrade to Pro";
 "plan.upgrade.a11yHint" = "Opens the billing page in your browser.";
 "proposals.needsPro" = "Approving needs Klorn Pro. Declining is free.";
+"proposals.sendUnknown" = "This email may already have been sent. Check your Sent folder before trying again.";
 "chat.cap.free" = "You've used today's free AI allowance. It resets at 00:00 UTC.";
 "chat.cap.daily" = "You've used today's AI allowance. It resets at 00:00 UTC.";
 "chat.send.failed" = "Couldn't reach Klorn — %@";
@@ -1270,6 +1271,7 @@
 "assistant.v2.card.phase.pending" = "Draft — not sent";
 "assistant.v2.card.phase.rejected" = "Discarded";
 "assistant.v2.card.phase.running" = "Sending…";
+"assistant.v2.card.phase.unknown" = "Not confirmed";
 "assistant.v2.card.reply" = "Reply draft";
 "assistant.v2.card.reviewEvent" = "Review in Calendar";
 "assistant.v2.card.eventSaved" = "Saved to calendar";
@@ -1474,3 +1476,27 @@
 "sidebar.v2.menu.planUsage" = "Plan & usage";
 "sidebar.v2.menu.help" = "Help";
 "reading.loadFailed" = "Couldn't open this mail.";
+
+/* Enter on a sign-in code banner (EnterCode.swift) */
+"enter.action" = "Enter";
+"enter.banner.body" = "Enter or copy the code from this notification.";
+"enter.thisApp" = "this app";
+"enter.entered.title" = "Code entered";
+"enter.check.title" = "Check the code";
+"enter.check.body" = "Klorn could not confirm that all of it is in the field.";
+"enter.not.title" = "Code not entered";
+"enter.changed.body" = "The page changed before the code was in.";
+"enter.strayed.body" = "The cursor moved away midway. Check whether a digit went into another window or field.";
+"enter.replaced.body" = "Klorn went on with another code. You can still copy this one.";
+"enter.replaced.midway" = "Klorn went on with another code midway. Check whether digits of this one are in the field.";
+"enter.other.body" = "This page is %@, but the code is from %@.";
+"enter.ask.title" = "Enter the code in “%@”?";
+"enter.ask.body" = "Klorn can't tell whether this is the sender's site.";
+"enter.copied.title" = "Code copied";
+"enter.copied.paste" = "Click the field and paste.";
+"enter.copied.clear" = "Clear the field, then paste.";
+"enter.noField.body" = "Click the field for the code, then choose Enter again.";
+"enter.unreadable.body" = "Klorn can't read the address of this page.";
+"enter.otherKind.body" = "Klorn doesn't type into this kind of field. Copy the code instead.";
+"enter.closed.body" = "Klorn can't enter this code now. Copy it instead.";
+"enter.permission.body" = "To have Klorn type the code, allow Klorn in System Settings ▸ Privacy & Security ▸ Accessibility.";

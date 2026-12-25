@@ -322,6 +322,9 @@ final class AppModel {
     @ObservationIgnored private var verificationWakePending = false
     @ObservationIgnored private var verificationSeen: [String: Date] = [:]
     @ObservationIgnored private var verificationClipboardCount: Int?
+    /// Enter on a code banner (EnterCode.swift); seams for the self-check.
+    @ObservationIgnored var enterOffers = EnterOffers()
+    @ObservationIgnored var codeTyper: any CodeTyping = SystemCodeTyper()
     /// Where the session token lives. Every token read and write in the model
     /// goes through this, so a harness that injects an in-memory store cannot
     /// reach the Keychain.
@@ -3219,6 +3222,8 @@ final class AppModel {
     /// own needs-Pro sentence (and the upgrade link beside it).
     private static func pendingActionErrorText(_ error: Error) -> String {
         if case APIError.entitlementRequired = error { return L("proposals.needsPro") }
+        // 502 = the provider could not say whether the mail went out.
+        if case APIError.http(502, _) = error { return L("proposals.sendUnknown") }
         return automationErrorText(error)
     }
 
@@ -3510,10 +3515,14 @@ final class AppModel {
         }
     }
 
-    private func refreshVerificationAlerts(session: Int) async {
+    /// Posts one banner for each new code, with the buttons the list decides:
+    /// nothing more is asked and no banner is changed later. Internal for the
+    /// self-check.
+    func refreshVerificationAlerts(session: Int? = nil) async {
+        let session = session ?? sessionGeneration
         guard await pushNotifier.permission() == .authorized, isCurrent(session) else { return }
         guard let response = try? await api.get(
-            VerificationAlert.path, timeout: 8, as: VerificationAlertList.self),
+            VerificationAlert.path + VerificationAlert.listSuffix, timeout: 8, as: VerificationAlertList.self),
               isCurrent(session), settings.notificationsEnabled,
               automation.allowsInterrupt(for: .emailUrgent) else { return }
         let now = Date()
@@ -3532,9 +3541,13 @@ final class AppModel {
         let session = sessionGeneration
         let code = try? await api.verificationCode(emailID: emailID)
         guard isCurrent(session), phase == .signedIn else { return nil }
-        guard let code, let count = VerificationCodeClipboard.write(code, to: pasteboard) else {
-            return L("verification.banner.unavailable")
-        }
+        guard let code, keepOnClipboard(code, pasteboard) else { return L("verification.banner.unavailable") }
+        return nil
+    }
+
+    /// On the pasteboard for 45 seconds at most.
+    private func keepOnClipboard(_ code: String, _ pasteboard: NSPasteboard) -> Bool {
+        guard let count = VerificationCodeClipboard.write(code, to: pasteboard) else { return false }
         if pasteboard.name == .general { verificationClipboardCount = count }
         Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(45))
@@ -3543,7 +3556,78 @@ final class AppModel {
                 self?.verificationClipboardCount = nil
             }
         }
-        return nil
+        return true
+    }
+
+    /// Enter on a code banner (EnterCode.swift): type the code into `front`,
+    /// the app in front at the click. Every way it can end posts a banner,
+    /// except signing out; a newer click on the same mail posts its own.
+    func enterVerificationCode(emailID: String, front: pid_t?, to pasteboard: NSPasteboard = .general) async {
+        let session = sessionGeneration
+        let offers = enterOffers
+        let click = offers.newClick(emailID)
+        let isNewest = offers.isNewest(click)
+        let agreed = offers.takeAsked(emailID)
+        func say(_ outcome: EnterOutcome) { pushNotifier.post(outcome.banner(emailID: emailID)) }
+        func isSignedIn() -> Bool { isCurrent(session) && phase == .signedIn }
+        func saysReplaced(midway: Bool) {
+            if offers.newestMail != emailID { say(.replaced(midway: midway)) }
+        }
+        // Every wait below can outlive this click: signed out, or a newer one.
+        func goesOn() -> Bool {
+            guard isSignedIn() else { return false }
+            guard !isNewest() else { return true }
+            saysReplaced(midway: false)
+            return false
+        }
+        // Asked on every click: closing CODE_ENTER stops banners already shown.
+        let sites = await api.codeEnterSites(emailID: emailID)
+        guard goesOn() else { return }
+        guard let sites else { return say(.closed) }
+        guard codeTyper.isAllowed() else {
+            if offers.shouldPrompt() { codeTyper.askPermission() }
+            return say(.noPermission)
+        }
+        guard let front, front != ProcessInfo.processInfo.processIdentifier else { return say(.noField) }
+        let found = await codeTyper.look(at: front)
+        guard goesOn() else { return }
+        guard let place = found else { return say(.noField) }
+        let verdict = EnterVerdict.of(place, sites: sites, agreed: agreed)
+        guard place.plain || verdict == .refuse else { return say(.otherKind) }
+        switch verdict {
+        case .type: break
+        case .ask:
+            offers.ask(emailID, about: place)
+            return say(.ask(place.label))
+        case .refuse where place.unreadable:
+            return say(.unreadable)
+        case .refuse:
+            say(.refused(page: place.label, sender: sites.sender ?? ""))
+            return await api.reportEnterMismatch()
+        }
+        // Read only now: the place has passed.
+        let code = try? await api.verificationCode(emailID: emailID, toEnter: true)
+        // A click before this one stops at its next digit.
+        while offers.typing, isSignedIn(), isNewest() { try? await Task.sleep(for: .milliseconds(20)) }
+        guard goesOn() else { return }
+        guard let code else { return say(.closed) }
+        offers.typing = true
+        let typed = await codeTyper.type(code, into: place, while: isNewest)
+        offers.typing = false
+        guard isSignedIn() else { return }
+        switch typed {
+        case .all: say(.entered(place.label))
+        case .unsure: say(.checkIt)
+        case .otherPlace: say(.pageChanged)
+        case .strayed: say(.strayed)
+        case .noField: say(.noField)
+        case .otherKind: say(.otherKind)
+        // Not copied then: the newer code may be on the clipboard.
+        case .stopped(let clear) where !isNewest(): saysReplaced(midway: clear)
+        case .stopped(let clear):
+            guard keepOnClipboard(code, pasteboard) else { return say(clear ? .checkIt : .closed) }
+            say(.copied(clearFirst: clear))
+        }
     }
 
     private func resetVerificationAlerts() {
@@ -3551,6 +3635,7 @@ final class AppModel {
         verificationAlertTask = nil
         verificationWakePending = false
         verificationSeen = [:]
+        enterOffers.reset()
         if let count = verificationClipboardCount {
             VerificationCodeClipboard.clear(.general, ifUnchanged: count)
         }

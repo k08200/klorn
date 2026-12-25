@@ -404,6 +404,12 @@ four model calls, so it first reserves 0.68 cents of `DEMO_DAILY_BUDGET_CENTS`
 and gives back what the real token counts did not use. A sort with no usable
 answer, or with a call whose token count is unknown, keeps the whole 0.68 cents.
 
+`PLAYGROUND_SENDER_QUESTION` (off by default) adds one question to such a result
+when its lane depends on who sent the mail: does the visitor know the sender,
+and is the address real? It makes no model call, and the answer stays in the
+visitor's browser; a "Wrong lane?" report only says that the result rested on
+one. It does nothing without `PLAYGROUND_FACTS_ENABLED`.
+
 ### Caddy
 
 ```caddyfile

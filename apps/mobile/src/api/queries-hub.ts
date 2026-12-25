@@ -21,6 +21,8 @@ export const hk = {
   /** Under `conversations`, so a sent turn refreshes both. */
   chatHistory: (q: string) => ["assistant", "conversations", "history", q] as const,
   messages: (id: string) => ["assistant", "messages", id] as const,
+  /** The proposals of one conversation; without an id, of every one. */
+  chatActions: (id?: string) => ["assistant", "chat-actions", ...(id ? [id] : [])] as const,
   receipt: ["assistant", "receipt"] as const,
   driveFiles: (q: string, provider: string) => ["files", "drive", q, provider] as const,
   driveFile: (id: string) => ["files", "drive-file", id] as const,
@@ -52,7 +54,8 @@ async function orNull<T>(read: () => Promise<T>): Promise<T | null> {
 
 // ── Calendar ────────────────────────────────────────────────────────────────
 
-export function useCalendarRange(start: Date, end: Date) {
+/** `persist` false: a range too large for the cache kept on the device. */
+export function useCalendarRange(start: Date, end: Date, persist = true) {
   const from = start.toISOString();
   const to = end.toISOString();
   return useQuery({
@@ -63,6 +66,7 @@ export function useCalendarRange(start: Date, end: Date) {
         .then((r) => (Array.isArray(r.events) ? r.events : [])),
     staleTime: 60_000,
     refetchInterval: 5 * 60_000,
+    ...(persist ? {} : { meta: { persist: false } }),
   });
 }
 

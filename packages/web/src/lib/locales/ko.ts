@@ -3623,6 +3623,16 @@ const ko: Record<string, string> = {
   "playground.headline.INFO": "보관할 기록입니다. 답장은 필요 없습니다.",
   "playground.headline.SILENT": "잡음이라 조용히 정리했습니다.",
   "playground.headline.scam": "사기 메일로 보입니다. 답장, 클릭, 송금을 하지 마세요.",
+  "playground.sender.question": "전에도 메일을 받은 발신자이고, {address} 주소가 진짜 맞나요?",
+  "playground.sender.help":
+    "Klorn에서는 지난 메일과 발신자 확인으로 알 수 있습니다. 여기서는 직접 알려 주셔야 합니다.",
+  "playground.sender.yes": "네",
+  "playground.sender.unsure": "잘 모르겠어요",
+  "playground.sender.after.yes":
+    "{address} 주소를 아는 발신자라고 답하셔서 나온 결과입니다. 돈이나 비밀번호, 인증번호를 요구하는 메일이라면 메일 속 링크를 누르지 말고 해당 서비스를 직접 여세요.",
+  "playground.sender.after.unsure":
+    "결과는 그대로입니다. 발신자를 확인할 수 없으면 Klorn은 바로 알리지 않고 기다리게 합니다.",
+  "playground.sender.change": "답변 바꾸기",
   "playground.metaRule": "모델 없이 판단 · {seconds}초",
   "playground.reason.utc": "시간대를 확인하지 못해 시간을 UTC로 표시합니다.",
   "playground.reason.quote.subject": "제목에서",
@@ -4242,6 +4252,7 @@ const ko: Record<string, string> = {
   "mailV3.undoSend.countdown": "{seconds}초 후",
   "mailV3.undoSend.undo": "실행 취소",
   "mailV3.undoSend.sent": "보냈어요.",
+  "mailV3.undoSend.notSent": "메일을 보내지 못했어요. 나간 메일은 없으니 다시 보내 주세요.",
   "mailV3.undoSend.cancelled": "보내기를 취소했어요. 메일은 쓰던 곳에 그대로 있어요.",
   "mailV3.undoSend.tooLate": "이미 보내져서 취소할 수 없어요.",
   "mailV3.undoSend.failed":

@@ -3425,6 +3425,15 @@ const zh: Record<string, string> = {
   "playground.headline.INFO": "需要留存的记录，无需回复。",
   "playground.headline.SILENT": "噪音，已悄悄归档。",
   "playground.headline.scam": "这封邮件像是诈骗。请勿回复、点击或付款。",
+  "playground.sender.question": "你以前收到过这个发件人的邮件，而且 {address} 是对方的真实地址吗？",
+  "playground.sender.help": "在 Klorn 中，过往邮件和发件人验证会给出答案。在这里只能由你来确认。",
+  "playground.sender.yes": "是",
+  "playground.sender.unsure": "不确定",
+  "playground.sender.after.yes":
+    "此结果基于你的回答：{address} 是你认识的发件人。如果邮件要求付款、密码或验证码，请自行打开该服务，不要点邮件里的链接。",
+  "playground.sender.after.unsure":
+    "结果保持不变。无法确认发件人时，Klorn 会让邮件先等待，而不是打扰你。",
+  "playground.sender.change": "更改回答",
   "playground.metaRule": "无需模型 · {seconds} 秒",
   "playground.reason.utc": "无法读取你的时区，因此时间以 UTC 显示。",
   "playground.reason.quote.subject": "来自主题",
@@ -3991,6 +4000,7 @@ const zh: Record<string, string> = {
   "mailV3.undoSend.countdown": "{seconds} 秒后",
   "mailV3.undoSend.undo": "撤销",
   "mailV3.undoSend.sent": "已发送。",
+  "mailV3.undoSend.notSent": "邮件未发送成功，没有发出任何内容。请重试。",
   "mailV3.undoSend.cancelled": "已撤销发送，邮件已放回原处。",
   "mailV3.undoSend.tooLate": "已经发出，无法撤销。",
   "mailV3.undoSend.failed": "未能撤销发送。请在“已发送”中确认是否已发出。",

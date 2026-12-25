@@ -31,11 +31,11 @@
 
 import type { LiveTier } from "@klorn/contract";
 import { type Tier, toLiveTier } from "../tiers.js";
-import type { FactsV1, MailKind, RelationshipSnapshot } from "./policy-types.js";
+import type { AskKind, FactsV1, MailKind, RelationshipSnapshot } from "./policy-types.js";
 import { type PolicyReason, type ReasonParamValue, reason } from "./reasons.js";
 
 /** Every policy version replay can run. Stored decisions name the one that decided. */
-export const POLICY_VERSIONS = ["v3.0", "v3.1", "v3.2", "v3.3", "v3.4"] as const;
+export const POLICY_VERSIONS = ["v3.0", "v3.1", "v3.2", "v3.3", "v3.4", "v3.5"] as const;
 export type PolicyVersion = (typeof POLICY_VERSIONS)[number];
 /** The version the live judge runs. v3.2 is opt-in (JUDGE_V3_POLICY_VERSION). */
 export const POLICY_VERSION: PolicyVersion = "v3.1";
@@ -98,6 +98,12 @@ export interface PolicyRules {
    * (PolicyInput.asksSomeoneElse): "Devon, rotate it right now" is Devon's task.
    */
   readonly namedOtherVetoesCopiedAsk: boolean;
+  /**
+   * v3.5 (standard F1, "never hidden"): a mail that looks like a scam and wants
+   * something handed over stays in QUEUE however it is dressed. Under
+   * promotionNeverAsks a "claim your points" phish was filed as a promotion.
+   */
+  readonly scamNeverHidden: boolean;
 }
 
 /** What the first-contact gate holds in QUEUE: mail with a pay ask, mail with an event. */
@@ -136,7 +142,22 @@ const NO_V33 = {
   promotionNeverAsks: false,
   relayedAskMayPush: false,
   namedOtherVetoesCopiedAsk: false,
+  scamNeverHidden: false,
 } as const;
+
+const V33_RULES: PolicyRules = {
+  pushBeforeMeeting: true,
+  riskTrustsAuthenticated: true,
+  notificationAsks: true,
+  narrowSilent: true,
+  firstContactGate: NO_GATE,
+  dueWindow: DUE_WINDOW_24H,
+  riskNeedsAsk: true,
+  promotionNeverAsks: true,
+  relayedAskMayPush: true,
+  namedOtherVetoesCopiedAsk: true,
+  scamNeverHidden: false,
+};
 
 const RULES: Readonly<Record<PolicyVersion, PolicyRules>> = {
   "v3.0": {
@@ -169,47 +190,39 @@ const RULES: Readonly<Record<PolicyVersion, PolicyRules>> = {
   // v3.3 — v3.1's rules (no first-contact gate) plus the three fixes the lane
   // benchmark measured (docs/judge/baseline-2026-12.md §5, v3 clusters 1–3).
   // Opt-in through JUDGE_V3_POLICY_VERSION; POLICY_VERSION stays v3.1.
-  "v3.3": {
-    pushBeforeMeeting: true,
-    riskTrustsAuthenticated: true,
-    notificationAsks: true,
-    narrowSilent: true,
-    firstContactGate: NO_GATE,
-    dueWindow: DUE_WINDOW_24H,
-    riskNeedsAsk: true,
-    promotionNeverAsks: true,
-    relayedAskMayPush: true,
-    namedOtherVetoesCopiedAsk: true,
-  },
+  "v3.3": V33_RULES,
   // v3.4 — v3.3's rules; the extractor asks two more narrow questions first
   // (kind-refine.ts). Opt-in like v3.3.
-  "v3.4": {
-    pushBeforeMeeting: true,
-    riskTrustsAuthenticated: true,
-    notificationAsks: true,
-    narrowSilent: true,
-    firstContactGate: NO_GATE,
-    dueWindow: DUE_WINDOW_24H,
-    riskNeedsAsk: true,
-    promotionNeverAsks: true,
-    relayedAskMayPush: true,
-    namedOtherVetoesCopiedAsk: true,
-  },
+  "v3.4": V33_RULES,
+  // v3.5 — v3.4 plus one rule: a suspected scam is never filed out of sight.
+  "v3.5": { ...V33_RULES, scamNeverHidden: true },
 };
+
+const isFrom = (first: PolicyVersion, version: PolicyVersion): boolean =>
+  POLICY_VERSIONS.indexOf(version) >= POLICY_VERSIONS.indexOf(first);
 
 /** Versions whose extraction asks the separate deadline question (due-refine.ts). */
 export function asksDeadline(version: PolicyVersion): boolean {
-  return version === "v3.3" || version === "v3.4";
+  return isFrom("v3.3", version);
 }
 
 /** Versions whose extraction also asks the kind questions (kind-refine.ts). */
 export function asksKind(version: PolicyVersion): boolean {
-  return version === "v3.4";
+  return isFrom("v3.4", version);
 }
 
 /** Versions that read a DMARC result of "none" as no verdict, not as a failure (shadow.ts). */
 export function readsMissingVerdict(version: PolicyVersion): boolean {
-  return version === "v3.3" || version === "v3.4";
+  return isFrom("v3.3", version);
+}
+
+/**
+ * Versions that read more: time words the earlier check did not know (今晚,
+ * 下班前, 퇴근 전; evidence.ts), and a name in characters against a romanised
+ * address (asked-name.ts). Earlier versions keep the reading they were measured with.
+ */
+export function readsWider(version: PolicyVersion): boolean {
+  return isFrom("v3.5", version);
 }
 
 /** A version's rules, e.g. as the base of a candidate in the variants eval. */
@@ -256,6 +269,8 @@ export interface PolicyInput {
    * is never trusted, so a forged VIP address earns nothing.
    */
   senderAuthenticated?: boolean | null;
+  /** The mail's own text asks for a login, a payment, a code or personal data (marketing-check.ts). */
+  wantsHandover?: boolean;
   /** Decision time. Replay passes the mail's arrival time. Defaults to now. */
   decidedAt?: Date;
   /** Which version's rules decide. Defaults to POLICY_VERSION; replay may pick another. */
@@ -592,6 +607,31 @@ function silentMatch(f: FactsV1, rules: PolicyRules): Match | null {
   return SILENT_KINDS.has(f.kind) ? only("SILENT", kindReason(f.kind)) : null;
 }
 
+/** Asks that hand nothing over: a cold pitch wants a reply or a call, a scam wants more. */
+const HARMLESS_ASKS: ReadonlySet<AskKind> = new Set(["reply", "attend"]);
+
+/**
+ * Standard F1, "never hidden". Two ways in, both need something to be handed over:
+ *  - the extractor suspects fraud, and the asks or the text want more than a
+ *    reply, or the sender check failed too. Shown with the phishing warning;
+ *  - the sender check failed and an ask is for money or data. Shown as that
+ *    ask, without the warning: the check also fails for forwarded lists and
+ *    small senders, so on its own, or with a "log in" in passing, it is no sign.
+ */
+function scamFloor(f: FactsV1, auth: boolean | null, wantsHandover: boolean): PolicyReason | null {
+  const transactionAsks = f.transaction?.actionRequired === true;
+  if (phishingSuspected(f)) {
+    const wantsMore =
+      wantsHandover || transactionAsks || f.asks.some((a) => !HARMLESS_ASKS.has(a.kind));
+    return wantsMore || auth === false ? phishingReason() : null;
+  }
+  if (auth !== false || !wantsHandover) return null;
+  const index = f.asks.findIndex((a) => a.kind === "pay" || a.kind === "provide");
+  if (index < 0) return null;
+  const { kind, due, evidence } = f.asks[index];
+  return reason("ask", { fact: `asks[${index}]`, evidence, params: { askKind: kind, due } });
+}
+
 function applyFloors(m: Match, input: PolicyInput, rules: PolicyRules): Match {
   if (input.facts.ambiguous && (m.lane === "SILENT" || m.lane === "INFO")) {
     return {
@@ -599,6 +639,11 @@ function applyFloors(m: Match, input: PolicyInput, rules: PolicyRules): Match {
       reasons: [reason("ambiguous", { fact: "ambiguous" }), ...m.reasons],
       pushCandidate: false,
     };
+  }
+  if (rules.scamNeverHidden && (m.lane === "SILENT" || m.lane === "INFO")) {
+    const { senderAuthenticated, wantsHandover } = input;
+    const why = scamFloor(input.facts, senderAuthenticated ?? null, wantsHandover === true);
+    if (why) return { lane: "QUEUE", reasons: [why, ...m.reasons], pushCandidate: false };
   }
   // pushMatch already vetoes it; the floor keeps the invariant independent of rule order.
   if (phishingSuspected(input.facts) && (m.lane === "PUSH" || m.lane === "MEETING")) {

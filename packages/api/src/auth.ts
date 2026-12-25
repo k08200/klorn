@@ -2,6 +2,8 @@ import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import jwt, { type SignOptions } from "jsonwebtoken";
+import { endAllSessions, endSession } from "./auth/end-sessions.js";
+import { closeSessionSockets } from "./auth/open-sockets.js";
 import { getEffectivePlan } from "./billing/stripe.js";
 import { db, prisma } from "./db.js";
 import { isDevOrTestEnv } from "./env.js";
@@ -388,7 +390,7 @@ export async function requireAdmin(request: FastifyRequest, reply: FastifyReply)
 }
 
 /** Hash a JWT token to store in the Device table */
-function hashToken(token: string): string {
+export function hashToken(token: string): string {
   return crypto.createHash("sha256").update(token).digest("hex");
 }
 
@@ -423,13 +425,13 @@ export async function registerDevice(
     const devices = await db.device.findMany({
       where: { userId },
       orderBy: { createdAt: "desc" },
-      select: { id: true },
+      select: { id: true, tokenHash: true },
     });
 
     if (devices.length > limit) {
-      // biome-ignore lint/suspicious/noExplicitAny: dynamic Prisma model
-      const toRemove = devices.slice(limit).map((d: any) => d.id);
-      await db.device.deleteMany({ where: { id: { in: toRemove } } });
+      const removed = devices.slice(limit);
+      await db.device.deleteMany({ where: { id: { in: removed.map((d) => d.id) } } });
+      for (const d of removed) closeSessionSockets(userId, d.tokenHash);
     }
   }
 
@@ -497,9 +499,15 @@ export async function isDeviceSessionValid(token: string): Promise<boolean> {
   return true;
 }
 
-/** Remove a device session (logout) */
-export async function removeDeviceSession(token: string): Promise<void> {
-  await db.device.deleteMany({ where: { tokenHash: hashToken(token) } });
+/**
+ * Remove a device session (logout) and the alerts that went with it.
+ * `pushDeviceId`: the signing-out browser's own id for its push subscription.
+ */
+export async function removeDeviceSession(token: string, pushDeviceId?: string): Promise<void> {
+  const tokenHash = hashToken(token);
+  const device = await db.device.findUnique({ where: { tokenHash }, select: { userId: true } });
+  if (!device) return;
+  await endSession({ userId: device.userId, tokenHash }, pushDeviceId);
 }
 
 /** Ensure demo user exists (for unauthenticated use) */
@@ -552,13 +560,13 @@ export async function revokeDemoAccessIfDisabled(): Promise<void> {
   if (!demo) return;
   const deviceCount = await prisma.device.count({ where: { userId: "demo-user" } });
   if (demo.sessionsInvalidatedAt && deviceCount === 0) return;
-  await prisma.user.update({
-    where: { id: "demo-user" },
-    data: { sessionsInvalidatedAt: new Date() },
+  await endAllSessions("demo-user", async (tx) => {
+    await tx.user.update({
+      where: { id: "demo-user" },
+      data: { sessionsInvalidatedAt: new Date() },
+    });
+    return true;
   });
-  if (deviceCount > 0) {
-    await prisma.device.deleteMany({ where: { userId: "demo-user" } });
-  }
 }
 
 async function seedDemoData() {

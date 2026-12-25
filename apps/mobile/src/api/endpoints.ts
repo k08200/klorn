@@ -508,12 +508,23 @@ export function endpoints(api: ApiClient) {
       /** routes/chat-pending-actions.ts GET /pending-actions — Approvals. */
       pendingActions: (o?: RequestOptions) =>
         api.get<PendingActionsResponse>("/api/chat/pending-actions", o),
+      /** routes/chat-pending-actions.ts GET /conversations/:id/pending-actions — decided ones too. */
+      conversationActions: (id: string, o?: RequestOptions) =>
+        api.get<PendingActionsResponse>(
+          `/api/chat/conversations/${encodeURIComponent(id)}/pending-actions`,
+          o,
+        ),
       /** routes/briefing GET /status — the stored briefing; reading it runs no model. */
       briefingStatus: (o?: RequestOptions) => api.get<BriefingStatus>("/api/briefing/status", o),
-      /** routes/chat-pending-actions.ts POST /:id/approve — runs the action (a send mints a receipt). */
-      approve: (id: string) =>
+      /**
+       * routes/chat-pending-actions.ts POST /:id/approve — runs the action (a send
+       * mints a receipt). With the version that was shown, 409 DRAFT_CHANGED when
+       * the stored draft is another one.
+       */
+      approve: (id: string, draftVersion?: string | null) =>
         api.post<ApproveActionResponse>(
           `/api/chat/pending-actions/${encodeURIComponent(id)}/approve`,
+          draftVersion ? { draftVersion } : undefined,
         ),
       /** routes/chat-pending-actions.ts POST /:id/reject — nothing runs; the reason teaches. */
       reject: (id: string, reason?: string) =>
@@ -762,6 +773,27 @@ export function endpoints(api: ApiClient) {
         api
           .request<NotificationSettingsWire>("PATCH", "/api/automations", patch)
           .then((r) => r.data),
+      /** routes/auth.ts PATCH /me — the name is all it takes. */
+      rename: (name: string) =>
+        api.request<MeResponse>("PATCH", "/api/auth/me", { name }).then((r) => r.data),
+      /** routes/auth.ts GET /has-password — false for an account made with Google or Apple. */
+      hasPassword: (o?: RequestOptions) =>
+        api.get<{ hasPassword: boolean }>("/api/auth/has-password", o),
+      /**
+       * routes/auth.ts POST /change-password — 401 is a wrong current password.
+       * Success ends EVERY session, this one included.
+       */
+      changePassword: (currentPassword: string, newPassword: string) =>
+        api.post<{ success: boolean }>("/api/auth/change-password", {
+          currentPassword,
+          newPassword,
+        }),
+      /** routes/auth.ts POST /set-password — the first password; sessions stay. */
+      setPassword: (newPassword: string) =>
+        api.post<{ success: boolean }>("/api/auth/set-password", { newPassword }),
+      /** routes/core.ts GET /api/user/me/export — everything but the mail itself. */
+      exportData: () =>
+        api.get<Record<string, unknown>>("/api/user/me/export", { timeoutMs: 120_000 }),
       /** routes/auth.ts DELETE /account — the user and ALL their data, irreversibly (204). */
       deleteAccount: () => api.del<null>("/api/auth/account"),
     },

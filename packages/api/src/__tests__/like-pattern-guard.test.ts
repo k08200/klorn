@@ -112,14 +112,20 @@ describe("Prisma LIKE filters", () => {
       "judge/email-lanes.ts",
       // q= search operators (MAIL_V3): its terms and the attachment join.
       "mail/mail-local-search.ts",
+      // One pass over a body for many terms: LIKE ANY over an array of patterns.
+      "mail/quote-request-wide-search.ts",
     ]);
     for (const { path, line, text } of rawLike) {
-      const bound = [...line.matchAll(/\bI?LIKE\s+\$\{([^}]*)\}/g)].map((m) => m[1].trim());
+      const bound = [...line.matchAll(/\bI?LIKE\s+(?:ANY\()?\$\{([^}]*)\}/g)].map((m) =>
+        m[1].trim(),
+      );
       expect(bound.length, `${path}: ${line}`).toBeGreaterThan(0);
       for (const expr of bound) {
         const viaHelper =
           /^likeContainsPattern\([\w.]+\)$/.test(expr) ||
-          new RegExp(String.raw`\bconst ${expr}\s*=\s*likeContainsPattern\(`).test(text);
+          new RegExp(
+            String.raw`\bconst ${expr}\s*=\s*(?:\w+\.map\(\(\w+\) => )?likeContainsPattern\(`,
+          ).test(text);
         expect(viaHelper, `${path}: ${expr}`).toBe(true);
       }
     }

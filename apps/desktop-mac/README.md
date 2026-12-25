@@ -214,6 +214,54 @@ onboarding and compose; Settings is the SwiftUI scene. The self-check scans
 the sources for any other window, `NSPanel`, floating level or all-Spaces
 overlay.
 
+### Enter on a sign-in code
+
+While the server's `CODE_ENTER` is open to the user, a code banner has **Enter**
+before Copy code (`EnterCode.swift` decides, `EnterTyping.swift` types). The
+list of codes (`GET …/desktop-verification-codes?app=mac`) marks those it may be
+offered for; without the mark, as from an older server, the banner has Copy code
+alone. The button runs in the background, so the app in front keeps the focus
+and is the target:
+
+- its page's host equals one the server named, over https: Klorn types the
+  code, reading each digit back from the field before the next;
+- another host under the sender's domain, http, a native app, or a sender that
+  proves no site: the banner asks first, and the next click agrees to that page
+  in that window only;
+- any other site: nothing is typed, copied or fetched. The banner names both
+  and offers Copy code, and the server counts it without a name;
+- a browser page without a readable address: the same, without a count;
+- a search, password or multi-line field: nothing is typed, and the banner
+  offers Copy code;
+- no text field: the banner offers Enter and Copy code again;
+- the typing stops: the code is copied as Copy code does and the banner says to
+  paste it, after clearing the field if digits were in;
+- the focus moves midway to another window of the same app or another field of
+  the page: the typing ends. One digit may have gone there, so the banner says to
+  check, and offers Copy code;
+- all is typed, but the page's fields do not show the whole code, or show it in
+  one of several boxes: the banner says so and offers Copy code. "Entered" is
+  said only when they show it.
+
+One code is typed at a time: from a click on another banner on, the older one
+types nothing more, and its own banner says so and offers Copy code. Safari can
+name no focused element although a field has the cursor: then the page in its
+focused window is searched for the one element that says so, and it is asked
+again before every digit. Only a window, page, frame or plain group around it
+may say so too; anything else that does, or a page too large or too slow to
+search, means no field. While a Japanese, Chinese or Vietnamese input method is
+on, the code is copied instead: it could keep or change the digits.
+
+The server is asked again on every click, so closing `CODE_ENTER` also stops
+the banners already shown.
+
+Typing needs macOS's **Accessibility** permission. macOS's prompt for it is
+raised by the first Enter click, once, never at launch; until it is given,
+the banner says where to allow Klorn and offers Copy code. The page's address is
+compared on this Mac and sent nowhere. Klorn never presses Return.
+`scripts/enter-live-check.sh` types made-up digits into Chrome and Safari,
+also while another window comes to the front (`desktop-enter.yml`).
+
 ### Keyboard
 
 - **`⌥⌘K`** (Option-Command-K) — from anywhere: raise and focus the main
@@ -653,6 +701,7 @@ A full XCTest suite can be added when building under Xcode/CI.
 | `TokenStore.swift` | Token-store seam: Keychain for the app, in-memory for the offscreen harnesses |
 | `Models.swift` | `Tier`, `FirewallItem`, `FirewallResponse` (+ `removingIDs`), auth DTOs |
 | `Config.swift` | env-overridable API + web base URLs |
+| `EnterCode.swift`, `EnterTyping.swift` | Enter on a sign-in code banner: the rules, and typing through the Accessibility API |
 | `Notifications.swift` | pure PUSH-diff planner + `UNUserNotification` poster |
 | `Theme.swift` | colors + tier badge (dark-panel tokens) |
 | `SelfCheck.swift` | the runnable verification harness |

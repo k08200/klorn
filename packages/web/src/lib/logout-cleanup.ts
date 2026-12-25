@@ -1,6 +1,7 @@
 import { resetComposeDrafts } from "../components/mail/compose-draft-store";
 import { API_BASE, getStoredAuthToken } from "./api";
 import { resetChatSession } from "./chat-turn-store";
+import { getPushDeviceId } from "./push";
 
 /**
  * localStorage keys that hold SECRETS (beyond the session token, which
@@ -84,7 +85,9 @@ export function revokeServerSession(token: string | null = getStoredAuthToken())
   if (!token) return;
   void fetch(`${API_BASE}/api/auth/logout`, {
     method: "POST",
-    headers: { Authorization: `Bearer ${token}` },
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    // This browser stops getting alerts with the session (auth/end-sessions.ts).
+    body: JSON.stringify({ pushDeviceId: getPushDeviceId() }),
     keepalive: true,
   }).catch(() => {
     // Best effort — see above.

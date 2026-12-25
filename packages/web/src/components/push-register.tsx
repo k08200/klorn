@@ -32,7 +32,7 @@ export default function PushRegister() {
 
   useEffect(() => {
     if (isNativePlatform()) return;
-    if (!getStoredAuthToken()) return;
+    if (!token || !getStoredAuthToken()) return;
 
     if (!("serviceWorker" in navigator) || !("PushManager" in window)) return;
     // Never prompt on page load: there is no user gesture here, and browsers
@@ -41,7 +41,9 @@ export default function PushRegister() {
     // Settings toggle. This only refreshes a subscription the user granted.
     if (Notification.permission !== "granted") return;
     registerPush();
-  }, []);
+    // Again at every sign-in, not only on page load: a password sign-in does not
+    // reload the page, and signing out removed this browser from the server.
+  }, [token]);
 
   return native && token ? <NativePushLayer /> : null;
 }
