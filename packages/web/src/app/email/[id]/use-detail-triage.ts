@@ -7,7 +7,12 @@
  * binds them, plus the lane move shared with the list.
  */
 
-import { type HotkeyHandler, LANE_HOTKEY_ORDER, laneHotkeyId } from "../../../lib/hotkeys";
+import {
+  type HotkeyHandler,
+  LANE_HOTKEY_ORDER,
+  laneHotkeyId,
+  textWait,
+} from "../../../lib/hotkeys";
 import { useT } from "../../../lib/i18n";
 import { useHotkeys } from "../../../lib/use-hotkeys";
 import type { useLaneMove } from "../use-lane-move";
@@ -47,7 +52,10 @@ export function focusReplyEntry(): void {
     window.dispatchEvent(new Event(REPLY_ENTRY_EVENT));
     return;
   }
-  if (!(input instanceof HTMLElement)) return;
+  if (!(input instanceof HTMLElement)) {
+    textWait.stop();
+    return;
+  }
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   input.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
   input.focus({ preventScroll: true });

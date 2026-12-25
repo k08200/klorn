@@ -71,6 +71,8 @@ export interface HotkeyDef {
   palette?: true;
   /** May fire on key auto-repeat (held key). Only movement does. */
   repeatable?: true;
+  /** Opens a box to write in: what is typed until it is there is text, not keys. */
+  opensText?: true;
 }
 
 const always = () => true;
@@ -192,6 +194,7 @@ export const HOTKEYS: readonly HotkeyDef[] = [
     scopes: MAIL,
     labelKey: "keys.reply",
     group: "triage",
+    opensText: true,
     palette: true,
   }),
   // MAIL_V3 keys (platform-design-system.md §6.2), answered only where a
@@ -235,6 +238,7 @@ export const HOTKEYS: readonly HotkeyDef[] = [
     scopes: LIST,
     labelKey: "keys.compose",
     group: "triage",
+    opensText: true,
     palette: true,
   }),
   triage({
@@ -552,6 +556,29 @@ export function hotkeyBlockReason(
   if (modalOpen) return "modal";
   return null;
 }
+
+/** The longest a key press waits for the box it opened. */
+export const TEXT_WAIT_MS = 10_000;
+
+/**
+ * Between R (or C) and the box it opens there can be a page load. Someone who
+ * types on at once means text: without this, "hello" would be Later and Done.
+ */
+export function createTextWait() {
+  let since: number | null = null;
+  return {
+    start: (now: number) => {
+      since = now;
+    },
+    stop: () => {
+      since = null;
+    },
+    active: (now: number) => since !== null && now - since < TEXT_WAIT_MS,
+  };
+}
+
+/** The app's one wait; the reader ends it when there is no box to open. */
+export const textWait = createTextWait();
 
 /** How long the first chord of a sequence (`g`) waits for the second. */
 export const SEQUENCE_TIMEOUT_MS = 1000;
