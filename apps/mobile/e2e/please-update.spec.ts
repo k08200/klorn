@@ -56,3 +56,60 @@ test("no answer blocks nobody", async ({ page }) => {
   await page.clock.fastForward("00:30");
   await expect(screen(page)).toHaveCount(0);
 });
+
+/** What a finger at the middle of the element would hit is the element itself. */
+async function reachable(target: ReturnType<Page["getByRole"]>) {
+  return target.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+  });
+}
+
+test("over an open sheet the screen works, and the sheet cannot be reached", async ({ page }) => {
+  await openApp(page, "/mail");
+  await settle(page);
+  await page.getByRole("button", { name: "새 메일 쓰기" }).click();
+  const composer = page.locator(".sheet");
+  await expect(page.getByRole("dialog", { name: "새 메일" })).toBeVisible();
+  await page.clock.fastForward("01:05:00");
+  await comeBack(page, "tooOld");
+  await expect(screen(page)).toBeVisible();
+
+  await expect(composer).toHaveAttribute("inert", "");
+  expect(await reachable(screen(page).getByRole("link"))).toBe(true);
+  await screen(page).getByRole("link").focus();
+  await expect(screen(page).getByRole("link")).toBeFocused();
+  // Escape does not close the hidden sheet either.
+  await page.keyboard.press("Escape");
+
+  await comeBack(page, "default");
+  await expect(screen(page)).toHaveCount(0);
+  await expect(composer).not.toHaveAttribute("inert", "");
+  await expect(page.getByRole("dialog", { name: "새 메일" })).toBeVisible();
+});
+
+test("signing out works there, and the screen stays", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await openApp(page, "/", { scenario: "tooOld" });
+  const signOut = screen(page).getByRole("button", { name: "로그아웃" });
+  expect((await signOut.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await signOut.click();
+  await expect(signOut).toHaveCount(0);
+  await expect(page.locator(".welcome")).toBeAttached();
+  await expect(screen(page)).toBeVisible();
+});
+
+test("it says that the browser still works, and opens it", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.open = (url) => {
+      (window as unknown as { __opened: unknown }).__opened = url;
+      return null;
+    };
+  });
+  await openApp(page, "/", { scenario: "tooOld" });
+  await expect(screen(page)).toContainText("브라우저에서는 계속 쓸 수 있어요");
+  await screen(page).getByRole("button", { name: "브라우저에서 Klorn 열기" }).click();
+  expect(await page.evaluate(() => (window as unknown as { __opened: unknown }).__opened)).toBe(
+    "https://app.klorn.ai/",
+  );
+});

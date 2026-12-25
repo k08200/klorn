@@ -551,6 +551,8 @@ export const de: Messages = {
     "Diese Version funktioniert nicht mehr. Deine E-Mails und Termine sind noch da; installiere die neue Version, um weiterzumachen.",
   "update.action": "Zum Update",
   "update.byHand": "Suche Klorn im App-Store deines Telefons und aktualisiere es dort.",
+  "update.web": "Brauchst du Klorn sofort? Im Browser funktioniert es weiterhin.",
+  "update.webOpen": "Klorn im Browser öffnen",
   "lock.title": "Klorn ist gesperrt",
   "lock.body": "Deine E-Mails und Termine bleiben verborgen, bis du entsperrst.",
   "lock.unlock": "Mit {method} entsperren",

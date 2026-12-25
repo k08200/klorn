@@ -7,12 +7,17 @@
  */
 import type { MobileUpdateResponse } from "@klorn/contract";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useSession } from "../auth/session";
+import { signOutDevice } from "../auth/sign-out";
 import { useI18n } from "../i18n/I18nProvider";
 import { onForegroundChange } from "../platform/app-lock";
+import { openExternal } from "../platform/external";
 import { Icon } from "../ui/Icon";
+import { Cover } from "./Cover";
 import { getServices } from "./services";
 import "./app-lock.css";
 
+const WEB_APP_URL = "https://app.klorn.ai";
 const ASK_AGAIN_MS = 60 * 60_000;
 
 export function UpdateGate({ children }: { children: ReactNode }) {
@@ -79,18 +84,15 @@ export function safeStoreUrl(url: unknown): string | null {
 
 function UpdateScreen({ storeUrl }: { storeUrl: string | null }) {
   const { t } = useI18n();
+  const { status, signOut } = useSession();
+  const [leaving, setLeaving] = useState(false);
   const title = useRef<HTMLHeadingElement>(null);
   const href = safeStoreUrl(storeUrl);
   useEffect(() => {
     title.current?.focus();
   }, []);
   return (
-    <div
-      className="app-lock app-lock--update"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="update-title"
-    >
+    <Cover kind="update" titleId="update-title">
       <span className="app-lock__mark">
         <Icon name="refresh" size={28} />
       </span>
@@ -107,6 +109,27 @@ function UpdateScreen({ storeUrl }: { storeUrl: string | null }) {
       ) : (
         <p className="app-lock__body">{t("update.byHand")}</p>
       )}
-    </div>
+      <p className="app-lock__body app-lock__web">{t("update.web")}</p>
+      <button
+        type="button"
+        className="button button--plain"
+        onClick={() => void openExternal(WEB_APP_URL)}
+      >
+        {t("update.webOpen")}
+      </button>
+      {status === "signedIn" ? (
+        <button
+          type="button"
+          className="button app-lock__signout"
+          disabled={leaving}
+          onClick={() => {
+            setLeaving(true);
+            signOutDevice(signOut);
+          }}
+        >
+          {t("sidebar.menu.logout")}
+        </button>
+      ) : null}
+    </Cover>
   );
 }

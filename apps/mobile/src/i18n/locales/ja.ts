@@ -532,6 +532,8 @@ export const ja: Messages = {
     "このバージョンは使えなくなりました。メールと予定はそのまま残っています。新しいバージョンを入れると続きから使えます。",
   "update.action": "アップデートへ進む",
   "update.byHand": "ストアアプリでKlornを探してアップデートしてください。",
+  "update.web": "すぐに使いたいときは、ブラウザーなら引き続き使えます。",
+  "update.webOpen": "ブラウザーでKlornを開く",
   "lock.title": "Klornはロックされています",
   "lock.body": "ロックを解除するまで、メールと予定は表示されません。",
   "lock.unlock": "{method}でロック解除",

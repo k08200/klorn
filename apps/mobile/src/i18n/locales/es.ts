@@ -536,6 +536,8 @@ export const es: Messages = {
     "Esta versión ya no funciona. Tu correo y tu calendario siguen ahí; instala la nueva versión para continuar.",
   "update.action": "Ir a la actualización",
   "update.byHand": "Busca Klorn en la tienda de apps de tu teléfono y actualízalo allí.",
+  "update.web": "¿Lo necesitas ahora? Klorn sigue funcionando en el navegador.",
+  "update.webOpen": "Abrir Klorn en el navegador",
   "lock.title": "Klorn está bloqueado",
   "lock.body": "Tu correo y tu calendario quedan ocultos hasta que lo desbloquees.",
   "lock.unlock": "Desbloquear con {method}",

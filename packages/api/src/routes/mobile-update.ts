@@ -7,6 +7,11 @@
  * still works, and every older copy shows "please update" instead of failing.
  * Unset (the default) or not a version: nobody is asked. An app whose header is
  * missing or unreadable is never asked either.
+ *
+ * A minimum above the version in the store would lock everybody out with nothing
+ * to update to. So it counts only up to MOBILE_PUBLISHED_VERSION_IOS / _ANDROID,
+ * the version the store gives everyone; above it, or without it, the minimum is
+ * refused as a whole and the log says so at start.
  */
 import type { MobileUpdateResponse } from "@klorn/contract";
 import type { FastifyInstance } from "fastify";
@@ -33,6 +38,30 @@ function isBelow(version: Version, minimum: Version): boolean {
   return false;
 }
 
+const SETTINGS = {
+  ios: { minimum: "MOBILE_MIN_VERSION_IOS", published: "MOBILE_PUBLISHED_VERSION_IOS" },
+  android: { minimum: "MOBILE_MIN_VERSION_ANDROID", published: "MOBILE_PUBLISHED_VERSION_ANDROID" },
+} as const;
+
+/** The minimum in force, or why the one that is set is not. */
+export function minimumFor(
+  platform: Platform,
+  env: NodeJS.ProcessEnv,
+): { minimum: Version | null; refused: string | null } {
+  const names = SETTINGS[platform];
+  if (!env[names.minimum]?.trim()) return { minimum: null, refused: null };
+  const refuse = (why: string) => ({
+    minimum: null,
+    refused: `${names.minimum} is ignored: ${why}`,
+  });
+  const minimum = parseVersion(env[names.minimum]);
+  if (!minimum) return refuse("it is not a version like 1.2.0");
+  const published = parseVersion(env[names.published]);
+  if (!published) return refuse(`${names.published} does not name the version in the store`);
+  if (isBelow(published, minimum)) return refuse(`it is above ${names.published}`);
+  return { minimum, refused: null };
+}
+
 /** The App Store address holds an id Apple gives the app, so it is a setting. */
 function storeUrlFor(platform: Platform, env: NodeJS.ProcessEnv): string | null {
   if (platform === "android") return ANDROID_STORE_URL;
@@ -48,9 +77,7 @@ export function mobileUpdateFor(
   if (!match) return { required: false, storeUrl: null };
   const platform = match[1] as Platform;
   const version = parseVersion(match[2]);
-  const minimum = parseVersion(
-    platform === "ios" ? env.MOBILE_MIN_VERSION_IOS : env.MOBILE_MIN_VERSION_ANDROID,
-  );
+  const { minimum } = minimumFor(platform, env);
   return {
     required: version !== null && minimum !== null && isBelow(version, minimum),
     storeUrl: storeUrlFor(platform, env),
@@ -58,6 +85,10 @@ export function mobileUpdateFor(
 }
 
 export async function mobileUpdateRoutes(app: FastifyInstance) {
+  for (const platform of ["ios", "android"] as const) {
+    const { refused } = minimumFor(platform, process.env);
+    if (refused) app.log.error(`Phone app update: ${refused}. No copy is asked to update.`);
+  }
   app.get(
     "/update",
     { config: { rateLimit: { max: 60, timeWindow: "1 minute" } } },

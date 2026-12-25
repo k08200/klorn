@@ -544,6 +544,8 @@ export const fr: Messages = {
   "update.action": "Accéder à la mise à jour",
   "update.byHand":
     "Cherchez Klorn dans la boutique d’applications de votre téléphone et mettez-le à jour.",
+  "update.web": "Besoin de Klorn tout de suite ? Il fonctionne toujours dans le navigateur.",
+  "update.webOpen": "Ouvrir Klorn dans le navigateur",
   "lock.title": "Klorn est verrouillé",
   "lock.body": "Vos e-mails et votre agenda restent masqués jusqu’au déverrouillage.",
   "lock.unlock": "Déverrouiller avec {method}",

@@ -254,7 +254,9 @@ Purchases stay off until `MOBILE_PURCHASES_ENABLED` is set on the server:
 - [ ] **26. After the release:** give a session the App Store address of Klorn
       (`https://apps.apple.com/…`). It goes on the server as `MOBILE_STORE_URL_IOS`,
       so a later "please update" screen can open it. Leave the two minimum
-      versions unset until an old version really has to stop.
+      versions unset until an old version really has to stop. Then the server
+      also has to be told which version is live in the store
+      (`MOBILE_PUBLISHED_VERSION_…`); it ignores a minimum above that.
 
 ## How the Android dates were worked out
 

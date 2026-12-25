@@ -23,6 +23,20 @@
 /* Over the lock: unlocking an app that must be updated leads nowhere. */
 .app-lock--update {
   z-index: 210;
+  justify-content: safe center;
+  overflow-y: auto;
+}
+
+.app-lock__web {
+  margin-top: 12px;
+}
+
+.app-lock__signout {
+  min-height: var(--touch, 44px);
+  background: none;
+  color: var(--ink-mid);
+  font-size: var(--type-callout);
+  font-weight: 500;
 }
 
 .app-lock__title:focus {

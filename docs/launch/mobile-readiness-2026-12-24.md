@@ -212,7 +212,8 @@ bar never hides the end of a list.
   app sends its version (`X-Klorn-App`) and asks `GET /api/mobile/update` at
   start. Once `MOBILE_MIN_VERSION_IOS` or `MOBILE_MIN_VERSION_ANDROID` is set on
   the server, older copies show "please update" and nothing else. Both are unset.
-  Set one only when that version is live in the store for everyone.
+  Set one only when that version is live in the store for everyone. The
+  server ignores a minimum above `MOBILE_PUBLISHED_VERSION_…`.
 - **Updates are always reviewed, and that is normal.** Apple reviews one version
   at a time per platform, and the current version stays on sale meanwhile.
 - **The release workflow has never run** (0 runs). The first one may turn up
