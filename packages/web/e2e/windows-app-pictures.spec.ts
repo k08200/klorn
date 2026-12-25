@@ -149,6 +149,10 @@ const help = (...args: string[]) =>
 const shot = (name: string) => console.log(`note ${name}: ${help("shot", `${OUT}/${name}.png`)}`);
 
 let browser: Browser | null = null;
+let trialArguments = false;
+/** What wry passes on its own (the runtime takes one set or the other). */
+const DEFAULTS =
+  "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required";
 const stop = async () => {
   await browser?.close().catch(() => {});
   browser = null;
@@ -164,28 +168,32 @@ async function start(settings: string | null): Promise<Page> {
     mkdirSync(dirname(FILE), { recursive: true });
     writeFileSync(FILE, settings);
   }
-  help("arguments", ARGUMENTS);
-  spawn(EXE, [], {
-    detached: true,
-    stdio: "ignore",
-    env: {
-      ...process.env,
-      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: ARGUMENTS,
-    },
-  }).unref();
-  for (let i = 0; !browser; i++) {
-    await new Promise((done) => setTimeout(done, 1000));
-    browser = await chromium.connectOverCDP("http://127.0.0.1:9333").catch((err) => {
-      if (i > 40) {
-        console.log(help("processes"));
-        throw err;
-      }
-      return null;
-    });
+  // First Windows' own policy, which leaves the build as it is; where the
+  // runtime passes over it, the trial build takes the same arguments itself.
+  for (const own of trialArguments ? [true] : [false, true]) {
+    help("arguments", own ? "" : ARGUMENTS);
+    spawn(EXE, [], {
+      detached: true,
+      stdio: "ignore",
+      env: { ...process.env, ...(own ? { KLORN_TRIAL_ARGS: `${DEFAULTS} ${ARGUMENTS}` } : {}) },
+    }).unref();
+    for (let i = 0; !browser && i < 20; i++) {
+      await new Promise((done) => setTimeout(done, 1000));
+      browser = await chromium.connectOverCDP("http://127.0.0.1:9333").catch(() => null);
+    }
+    if (browser) {
+      if (own !== trialArguments)
+        console.log(`note reached through ${own ? "the trial build" : "Windows policy"}`);
+      trialArguments = own;
+      break;
+    }
+    if (own) console.log(help("processes"));
+    await stop();
   }
+  if (!browser) throw new Error("the app cannot be reached");
   let page: Page | undefined;
   for (let i = 0; !page && i < 20; i++) {
-    page = browser.contexts()[0]?.pages()[0];
+    page = (browser as Browser).contexts()[0]?.pages()[0];
     if (!page) await new Promise((done) => setTimeout(done, 500));
   }
   if (!page) throw new Error("the app shows no page");

@@ -70,7 +70,10 @@ switch ($Do) {
   }
   'contrast' { $hc = [W+HC]::new(); $hc.size = [Runtime.InteropServices.Marshal]::SizeOf($hc); $hc.flags = [uint32]$A; [W]::SystemParametersInfo(0x43, $hc.size, [ref]$hc, 3); Start-Sleep 4 }
   # The same arguments by policy, for a runtime that passes over the variable.
-  'arguments' { $k = 'HKCU:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'; New-Item $k -Force | Out-Null; Set-ItemProperty $k 'klorn-desktop-win.exe' $A }
+  'arguments' {
+    $k = 'HKLM:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+    if ($A) { New-Item $k -Force | Out-Null; Set-ItemProperty $k 'klorn-desktop-win.exe' $A } elseif (Test-Path $k) { Remove-Item $k }
+  }
   'processes' {
     Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'klorn|msedgewebview2' } | ForEach-Object { $l = "$($_.CommandLine)"; "note process $($_.Name) $($_.ProcessId): $($l.Substring(0, [Math]::Min(700, $l.Length)))" }
     Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object LocalPort -in 9333, 8001 | ForEach-Object { "note listening $($_.LocalAddress):$($_.LocalPort)" }

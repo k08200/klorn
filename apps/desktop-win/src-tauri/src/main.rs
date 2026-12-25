@@ -162,6 +162,10 @@ fn main() {
             if chrome == WindowChrome::Custom {
                 builder = builder.decorations(false);
             }
+            // Trial branch only: a debugging port, so made-up mail can be shown.
+            if let Ok(args) = std::env::var("KLORN_TRIAL_ARGS") {
+                builder = builder.additional_browser_args(&args);
+            }
             let win = builder.build()?;
 
             hotkey::install(app.handle(), &settings);
