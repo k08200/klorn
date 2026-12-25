@@ -164,6 +164,8 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // Read per request by config.ts codeEnterLive (routes/notifications.ts
       // …/desktop-verification-codes/:id/enter). True for "true" or "cohort".
       CODE_ENTER: cohortCapableFlag(env, "CODE_ENTER"),
+      // Only on top of CODE_ENTER, for the Mac app (config.ts codeEnterOpenTo).
+      CODE_ENTER_MAC: cohortCapableFlag(env, "CODE_ENTER_MAC"),
       // Read per request by config.ts calendarV2Live/calendarV2OpenTo and
       // schedulingPanelLive/schedulingPanelOpenTo (routes/calendar.ts,
       // calendar-freebusy.ts, email-scheduling.ts, /me user.calendarV2 and
