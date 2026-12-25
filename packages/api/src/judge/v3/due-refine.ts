@@ -29,12 +29,15 @@
 
 import { wrapUntrusted } from "../../untrusted.js";
 import { isSomeoneElsesName } from "./asked-name.js";
+import { clockWordFits, localMinuteOfDay } from "./clock-word.js";
 import {
   buildEvidenceHaystack,
   type EvidenceHaystack,
   normaliseForEvidence,
   occursAsWords,
+  occursInMail,
   verifyEvidence,
+  verifySentences,
 } from "./evidence.js";
 import type { FactAsk, FactsV1 } from "./facts-schema.js";
 
@@ -308,11 +311,22 @@ export interface Deadline {
 export function deadlineFromAnswer(
   parsed: { minutes?: unknown; evidence?: unknown },
   haystack: EvidenceHaystack,
+  wider?: { receivedLocal: string },
 ): Deadline | null {
   if (typeof parsed.minutes !== "number" || !Number.isFinite(parsed.minutes)) return null;
   if (typeof parsed.evidence !== "string") return null;
   const evidence = parsed.evidence.replace(/\s+/g, " ").trim().slice(0, 300);
-  if (!verifyEvidence(evidence, haystack)) return null;
+  // "下班前" is three characters, below the length that grounds any other fact:
+  // it counts only when the minutes are a time that word can mean.
+  const shortClock =
+    wider !== undefined &&
+    occursInMail(evidence, haystack) &&
+    clockWordFits(evidence, parsed.minutes, localMinuteOfDay(wider.receivedLocal));
+  const stands =
+    shortClock ||
+    verifyEvidence(evidence, haystack) ||
+    (wider !== undefined && verifySentences(evidence, haystack));
+  if (!stands) return null;
   const minutes = plainDurationMinutes(evidence) ?? parsed.minutes;
   if (minutes < 0 || minutes > MAX_DEADLINE_MINUTES) return null;
   return { minutes: Math.round(minutes), evidence };
@@ -332,12 +346,13 @@ export function asksSomeoneElse(
   haystack: EvidenceHaystack,
   ownNames: readonly string[],
   to = "",
+  wider = false,
 ): boolean {
   if (parsed.asked_is_cc !== false || typeof parsed.asked !== "string") return false;
   const name = normaliseForEvidence(parsed.asked);
   if (name.length < 2 || name.length > MAX_NAME_CHARS) return false;
   if (!haystack.parts.some((p) => occursAsWords(p, name))) return false;
-  return isSomeoneElsesName(name, ownNames, to);
+  return isSomeoneElsesName(name, ownNames, to, wider);
 }
 
 /**

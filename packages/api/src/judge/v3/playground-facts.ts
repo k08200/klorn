@@ -15,6 +15,7 @@ import { parseTimeZoneInput } from "../../time-zone.js";
 import { isClearMarketing } from "../keyword-policy.js";
 import { type ExtractFactsOptions, extractFacts, type FactsMailInput } from "./facts-extractor.js";
 import { judgeV3LivePolicyVersion } from "./flags.js";
+import { marketingNeedsFacts, wantsHandover } from "./marketing-check.js";
 import { laneFromFactsV3, type PolicyDecision, type PolicyVersion } from "./policy.js";
 import { type ApiReason, reason, withEvidenceLocation } from "./reasons.js";
 import { NEW_SENDER } from "./relationship.js";
@@ -136,7 +137,10 @@ export async function judgePlaygroundFacts(
   };
 
   // The live judge's marketing shortcut also runs before any model.
-  if (isClearMarketing({ labels: [], subject: input.subject })) {
+  if (
+    isClearMarketing({ labels: [], subject: input.subject }) &&
+    !marketingNeedsFacts(base.policyVersion, input, null)
+  ) {
     const kind = reason("kind", { fact: "kind", params: { kind: "promotion" } });
     return {
       verdict: {
@@ -182,6 +186,7 @@ export async function judgePlaygroundFacts(
     automatedSender: extraction.signals.automatedSender,
     asksSomeoneElse: extraction.signals.asksSomeoneElse === true,
     senderAuthenticated: null,
+    wantsHandover: wantsHandover({ subject: input.subject, body: input.body }),
     decidedAt: now,
     version: base.policyVersion,
   });
