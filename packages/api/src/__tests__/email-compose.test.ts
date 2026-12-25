@@ -342,8 +342,8 @@ describe("POST /api/email/compose", () => {
 
   it("rejects a single attachment over the per-file size limit with 413", async () => {
     const app = await buildApp();
-    // 26 MB > the 25 MB per-file cap → @fastify/multipart throws on toBuffer().
-    const big = Buffer.alloc(26 * 1024 * 1024, 0x61);
+    // 21 MB > the 20 MB per-file cap → @fastify/multipart throws on toBuffer().
+    const big = Buffer.alloc(21 * 1024 * 1024, 0x61);
     const { payload, headers } = multipart([
       { name: "to", value: "alice@example.com" },
       { name: "subject", value: "Big file" },
@@ -363,8 +363,8 @@ describe("POST /api/email/compose", () => {
 
   it("rejects attachments whose combined size exceeds the cap with 413", async () => {
     const app = await buildApp();
-    // Two 13 MB files each pass the per-file cap but sum to 26 MB > 25 MB total.
-    const chunk = () => Buffer.alloc(13 * 1024 * 1024, 0x62);
+    // Two 11 MB files each pass the per-file cap but sum to 22 MB > 20 MB total.
+    const chunk = () => Buffer.alloc(11 * 1024 * 1024, 0x62);
     const { payload, headers } = multipart([
       { name: "to", value: "alice@example.com" },
       { name: "subject", value: "Combined too big" },
