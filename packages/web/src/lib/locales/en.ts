@@ -3197,6 +3197,11 @@ const en: Record<string, string> = {
     "{file} couldn't be read from your mailbox. Nothing was sent. Try again, or untick it.",
   "forward.error.tooLarge":
     "The attachments are larger than {limit} together. Nothing was sent. Untick some of them.",
+  "forward.error.unsupported": "This inbox can't forward mail from Klorn yet. Nothing was sent.",
+  "forward.error.busy":
+    "Another large forward is being sent. Nothing was sent. Try again in a minute.",
+  "forward.error.unclear":
+    "No answer came back, so this mail may have been sent. Press Send again without changing anything: it won't be sent twice.",
   "forward.error.failed": "Couldn't forward this mail. Your text is still here.",
   "compose.title": "New message",
   "compose.recipient": "Recipient",

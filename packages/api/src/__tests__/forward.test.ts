@@ -16,7 +16,12 @@ import Fastify from "fastify";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { signToken } from "../auth.js";
 import { forwardExternalPayloadHash } from "../judge/attention-floor.js";
-import { buildForwardBody, type ForwardedEmail, forwardSubject } from "../mail/forward.js";
+import {
+  buildForwardBody,
+  type ForwardedEmail,
+  forwardSubject,
+  forwardText,
+} from "../mail/forward.js";
 import { parseForwardBody } from "../routes/email-forward.js";
 
 const order = vi.hoisted(() => [] as string[]);
@@ -58,7 +63,10 @@ vi.mock("../db.js", () => {
   };
   return { prisma, db: prisma };
 });
-vi.mock("../mail/providers/dispatch.js", () => ({ mailActionsFor: provider.mailActionsFor }));
+vi.mock("../mail/providers/dispatch.js", () => ({
+  mailActionsFor: provider.mailActionsFor,
+  canSendFrom: async () => true,
+}));
 vi.mock("../mail/attachment-bytes.js", () => ({ openAttachmentSource: bytes.open }));
 vi.mock("../mail/sent-messages.js", () => ({ recordSentMessage: sent }));
 vi.mock("../learning/contact-engagement.js", () => ({ recordContactEngagement: engagement }));
@@ -104,7 +112,7 @@ beforeEach(() => {
   vi.stubEnv("COMPOSE_V2_ENABLED", "true");
   vi.stubEnv("MANUAL_SEND_RECEIPTS_ENABLED", "false");
   db.emailFindFirst.mockResolvedValue(MAIL);
-  db.linkedFindFirst.mockResolvedValue({ id: "linked-1" });
+  db.linkedFindFirst.mockResolvedValue({ id: "linked-1", provider: "NAVER" });
   db.attachmentCount.mockResolvedValue(0);
   db.attachmentFindMany.mockResolvedValue([]);
   bytes.fetch.mockImplementation(async (part: { gmailAttachmentId: string }) => ({
@@ -195,6 +203,21 @@ describe("forward message", () => {
   });
 });
 
+describe("whether Klorn holds the whole mail", () => {
+  const complete = (gmailId: string, length: number) =>
+    forwardText({ ...MAIL, gmailId, body: "a".repeat(length) }).complete;
+
+  it("doubts the length only where a stored body is cut", () => {
+    expect(complete("gm-1", 60_000)).toBe(true);
+    expect(complete("outlook:me@x.example:1", 60_000)).toBe(true);
+    for (const id of ["naver-imap:me@naver.com:101", "klorn:e-1"]) {
+      expect(complete(id, 49_998)).toBe(true);
+      expect(complete(id, 49_999)).toBe(false);
+      expect(complete(id, 50_000)).toBe(false);
+    }
+  });
+});
+
 describe("parseForwardBody", () => {
   it("refuses a bad To, a smuggled list, a bad note, bad lists and a bad hash", () => {
     for (const body of [
@@ -222,6 +245,7 @@ describe("parseForwardBody", () => {
       payload: { to: "a@x.example", note: "", cc: ["b@x.example"], bcc: [], attachmentIds: [] },
       confirmedHash: null,
       confirmedTextHash: null,
+      requestId: null,
     });
   });
 });
@@ -442,7 +466,7 @@ describe("forwarding the original's attachments (2b-3)", () => {
     db.attachmentFindMany.mockResolvedValue(ROWS);
     bytes.fetch.mockResolvedValueOnce({ ok: false, status: 502, error: "Attachment fetch failed" });
     const res = await forward({ to: "a@x.example", attachmentIds: ["att-1", "att-2"] });
-    expect(res.statusCode).toBe(502);
+    expect(res.statusCode).toBe(422);
     expect(db.receiptCreate).not.toHaveBeenCalled();
     expect(provider.sendEmail).not.toHaveBeenCalled();
   });

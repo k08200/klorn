@@ -6,7 +6,7 @@
 
 import type { ForwardEmailRequest, ForwardErrorCode } from "@klorn/contract";
 import type { ForwardDraft } from "../../../../components/mail/forward-draft-store";
-import { apiErrorField, isSendOutcomeUnknown } from "../../../../lib/entitlement";
+import { apiErrorField, apiErrorStatus, isSendOutcomeUnknown } from "../../../../lib/entitlement";
 
 export const MAX_FORWARD_FILES = 10;
 export const MAX_FORWARD_BYTES = 25 * 1024 * 1024;
@@ -48,6 +48,7 @@ export function forwardRequest(
   draft: ForwardDraft,
   files: readonly FileLike[],
   textHash: string,
+  requestId: string,
 ): ForwardEmailRequest {
   const [to, ...others] = splitAddresses(draft.to);
   return {
@@ -56,6 +57,7 @@ export function forwardRequest(
     cc: [...others, ...splitAddresses(draft.cc)],
     attachmentIds: pickedFiles(files, draft).map((file) => file.id),
     confirmedTextHash: textHash,
+    requestId,
   };
 }
 
@@ -63,16 +65,20 @@ const ERROR_KEYS: Record<ForwardErrorCode, string> = {
   FORWARD_CHANGED: "forward.error.changed",
   FORWARD_FILE_UNREADABLE: "forward.error.file",
   FORWARD_FILES_TOO_LARGE: "forward.error.tooLarge",
+  FORWARD_UNSUPPORTED: "forward.error.unsupported",
+  FORWARD_NOT_RECORDED: "forward.error.failed",
+  FORWARD_BUSY: "forward.error.busy",
 };
 
-/** The sentence for a refused forward, as an i18n key. */
+/** The sentence for a forward that was refused, or whose answer never came, as an i18n key. */
 export function forwardErrorKey(err: unknown): string {
   if (isSendOutcomeUnknown(err)) return "chat.action.sendUnknown";
   const code = apiErrorField(err, "code");
   if (code === "FORWARD_FILE_UNREADABLE" && apiErrorField(err, "file")) {
     return "forward.error.fileNamed";
   }
-  return code !== null && Object.hasOwn(ERROR_KEYS, code)
-    ? ERROR_KEYS[code as ForwardErrorCode]
-    : "forward.error.failed";
+  if (code !== null && Object.hasOwn(ERROR_KEYS, code)) return ERROR_KEYS[code as ForwardErrorCode];
+  // No answer, or one that is not the forward route's own: it may have been sent.
+  const status = apiErrorStatus(err);
+  return status === null || status >= 500 ? "forward.error.unclear" : "forward.error.failed";
 }

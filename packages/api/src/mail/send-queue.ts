@@ -34,6 +34,7 @@
  * so a send leaves within about a second of its time on a running instance.
  */
 
+import { createHash, randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import type { OutboxRow } from "../agentcore/action-outbox.js";
 import { CANCELLED_LAST_ERROR, withdrawApproval } from "../agentcore/withdrawn-approval.js";
@@ -46,6 +47,15 @@ import {
   type ForwardPayload,
   sendForward,
 } from "./forward.js";
+import {
+  createHeldWithPieces,
+  type HeldFiles,
+  heldFiles,
+  holdFiles,
+  isLargeHeld,
+  readHeldPieces,
+} from "./held-files.js";
+import { enterLargeForward, isLargeForward } from "./large-mail-gate.js";
 import { mailV3OpenTo } from "./mail-v3-flag.js";
 import {
   loadFollowedMessage,
@@ -66,25 +76,6 @@ const STALE_SENDING_MS = 5 * 60_000;
 const FLUSH_BATCH = 50;
 
 export type HeldSendKind = "send" | "compose" | "reply" | "forward";
-
-/** Files as a held row stores them (cleared once the row is terminal). */
-type HeldFiles = Array<{ filename: string; mimeType: string; contentBase64: string }>;
-
-export function holdFiles(files: readonly MailAttachment[]): HeldFiles {
-  return files.map((f) => ({
-    filename: f.filename,
-    mimeType: f.mimeType,
-    contentBase64: f.content.toString("base64"),
-  }));
-}
-
-function heldFiles(files: HeldFiles): MailAttachment[] {
-  return files.map((f) => ({
-    filename: f.filename,
-    mimeType: f.mimeType,
-    content: Buffer.from(f.contentBase64, "base64"),
-  }));
-}
 
 /** What a held /send stores: the bytes, the account, and the answered mail. */
 export interface HeldNewMessagePayload {
@@ -126,6 +117,8 @@ export interface HeldForwardPayload {
   attachments: HeldFiles;
   attachmentCount: number;
   bindContent: boolean;
+  /** Stored and read in pieces, and sent one at a time (held-files.ts, large-mail-gate.ts). */
+  large?: true;
 }
 
 /** A send delay the user may store: an integer 0–30, or null (the default). */
@@ -190,9 +183,9 @@ function clearTimer(id: string): void {
 /** Hold a mail-route send; it leaves at `now + delaySeconds` unless cancelled. */
 export async function holdSend(input: {
   userId: string;
-  kind: HeldSendKind;
+  kind: Exclude<HeldSendKind, "forward">;
   linkedInboxAccountId: string | null;
-  payload: HeldNewMessagePayload | HeldComposePayload | HeldReplyPayload | HeldForwardPayload;
+  payload: HeldNewMessagePayload | HeldComposePayload | HeldReplyPayload;
   delaySeconds: number;
   now?: Date;
 }): Promise<HeldSendWire> {
@@ -216,6 +209,158 @@ export async function holdSend(input: {
     sendAt: sendAt.toISOString(),
     delaySeconds: input.delaySeconds,
   };
+}
+
+/**
+ * The row id of one forward the user asked for. The same request (the client's
+ * id and everything it sends) always gives the same id, and the id is the primary
+ * key: a second try after a lost answer finds the first row instead of making a
+ * second mail. Anything changed in between is another request.
+ */
+export function requestedSendId(userId: string, clientRequestId: string, request: unknown): string {
+  const hex = createHash("sha256")
+    .update(JSON.stringify(["held-send", userId, clientRequestId, request]))
+    .digest("hex");
+  // The shape of the other rows' ids (a version 8 UUID: made from own data).
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    `8${hex.slice(13, 16)}`,
+    `a${hex.slice(17, 20)}`,
+    hex.slice(20, 32),
+  ].join("-");
+}
+
+/** What a second try with the same request id is answered. */
+export type RequestedSendReplay =
+  | { kind: "held"; wire: HeldSendWire }
+  | { kind: "sent"; response: unknown }
+  | { kind: "outcome_unknown" };
+
+/**
+ * The answer for a request whose row is already there, or null when it is new. A
+ * held one is answered as the first time, also once it left: the client asks the
+ * row for the result either way. One that left at once has its own result.
+ */
+export async function replayRequestedSend(
+  userId: string,
+  id: string,
+): Promise<RequestedSendReplay | null> {
+  const row = await prisma.heldSend.findFirst({
+    where: { id, userId },
+    select: { sendAt: true, createdAt: true, status: true, result: true },
+  });
+  if (!row) return null;
+  const delaySeconds = Math.round((row.sendAt.getTime() - row.createdAt.getTime()) / 1000);
+  if (delaySeconds > 0) {
+    const sendAt = row.sendAt.toISOString();
+    return { kind: "held", wire: { held: true, outboxId: id, sendAt, delaySeconds } };
+  }
+  if (row.status === "SENT" && row.result) return { kind: "sent", response: row.result };
+  return { kind: "outcome_unknown" };
+}
+
+function isDuplicateId(err: unknown): boolean {
+  return err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002";
+}
+
+/**
+ * Hold a finished forward with its files. With a requested id (requestedSendId) a
+ * row that is already there is answered as it is and nothing is written.
+ */
+export async function holdForward(input: {
+  userId: string;
+  id: string | null;
+  linkedInboxAccountId: string | null;
+  payload: Omit<HeldForwardPayload, "attachments" | "large">;
+  files: readonly MailAttachment[];
+  delaySeconds: number;
+}): Promise<HeldSendWire> {
+  const { userId, linkedInboxAccountId, files, delaySeconds } = input;
+  const id = input.id ?? randomUUID();
+  const large = isLargeForward(files.map((file) => file.content.length));
+  const sendAt = new Date(Date.now() + delaySeconds * 1000);
+  const payload: HeldForwardPayload = large
+    ? {
+        ...input.payload,
+        attachments: files.map(({ filename, mimeType }) => ({
+          filename,
+          mimeType,
+          contentBase64: "",
+        })),
+        large: true,
+      }
+    : { ...input.payload, attachments: holdFiles(files) };
+  const data = {
+    id,
+    userId,
+    kind: "forward" satisfies HeldSendKind,
+    linkedInboxAccountId,
+    payload: payload as unknown as Prisma.InputJsonValue,
+    status: "HELD" as const,
+    sendAt,
+  };
+  try {
+    if (large) await createHeldWithPieces(data, files);
+    else await prisma.heldSend.create({ data, select: { id: true } });
+  } catch (err) {
+    const first = isDuplicateId(err) ? await replayRequestedSend(userId, id) : null;
+    if (first?.kind !== "held") throw err;
+    return first.wire;
+  }
+  scheduleTimer(id, sendAt, () => flushHeldSend(id));
+  return { held: true, outboxId: id, sendAt: sendAt.toISOString(), delaySeconds };
+}
+
+/**
+ * A forward that leaves at once (no undo delay) under a requested id: its row is
+ * SENDING from the start, with no payload, so a second try finds it and a crash
+ * leaves "may have been sent" (settleStaleSending). False when the id was taken.
+ */
+export async function openRequestedSend(input: {
+  userId: string;
+  id: string;
+  linkedInboxAccountId: string | null;
+}): Promise<boolean> {
+  try {
+    await prisma.heldSend.create({
+      data: { ...input, kind: "forward", status: "SENDING", sendAt: new Date() },
+      select: { id: true },
+    });
+    return true;
+  } catch (err) {
+    if (isDuplicateId(err)) return false;
+    throw err;
+  }
+}
+
+/** Record how it ended; one that certainly did not leave is forgotten, so it can be tried again. */
+export async function closeRequestedSend(
+  id: string,
+  outcome: ForwardOutcome | null,
+): Promise<void> {
+  const settled: Settled = outcome
+    ? settledFromManual(outcome)
+    : { status: "FAILED", result: null, errorCode: "OUTCOME_UNKNOWN" };
+  if (settled.status === "FAILED" && settled.errorCode !== "OUTCOME_UNKNOWN") {
+    await prisma.heldSend.deleteMany({ where: { id } });
+    return;
+  }
+  await settleRow(id, settled);
+}
+
+async function settleRow(id: string, settled: Settled): Promise<void> {
+  await prisma.heldSend.update({
+    where: { id },
+    data: {
+      status: settled.status,
+      result: (settled.result ?? Prisma.DbNull) as Prisma.InputJsonValue,
+      errorCode: settled.errorCode,
+      // The bytes are not kept once the row is terminal.
+      payload: Prisma.DbNull,
+      completedAt: new Date(),
+    },
+  });
 }
 
 /** The fixed codes a flushed send can fail with (stored in errorCode). */
@@ -266,6 +411,8 @@ async function stillOwnsInbox(userId: string, linkedId: string | null): Promise<
 }
 
 async function executeHeld(row: {
+  id: string;
+  large: boolean;
   userId: string;
   kind: string;
   linkedInboxAccountId: string | null;
@@ -318,17 +465,29 @@ async function executeHeld(row: {
     );
   }
   if (row.kind === "forward") {
-    const p = row.payload as HeldForwardPayload;
+    const pieces = row.large ? await readHeldPieces<HeldForwardPayload>(row.id) : null;
+    const p = pieces?.payload ?? (row.payload as HeldForwardPayload);
+    const attachments =
+      pieces?.attachments ?? heldFiles((row.payload as HeldForwardPayload).attachments);
     return settledFromManual(
       await sendForward({
         userId,
         mail: { ...p.mail, linkedInboxAccountId: linkedId },
         payload: p.request,
-        message: { subject: p.subject, body: p.body, attachments: heldFiles(p.attachments) },
+        message: { subject: p.subject, body: p.body, attachments },
         bindContent: p.bindContent,
         attachmentCount: p.attachmentCount,
       }),
     );
+  }
+  if (row.kind !== "reply") {
+    // A row this version does not know (written by a newer one): refused, never
+    // read as a reply, whose payload it is not.
+    captureDbFailure("[SEND-QUEUE] unknown held kind", new Error("unknown held kind"), {
+      tags: { scope: "email.send-queue.unknown-kind" },
+      extra: { userId, kind: row.kind },
+    });
+    return { status: "FAILED", result: null, errorCode: "UNSUPPORTED" };
   }
   const p = row.payload as HeldReplyPayload;
   const outcome = await sendReplyToEmail({
@@ -363,6 +522,23 @@ export async function flushHeldSend(
   id: string,
   options: { now?: Date; force?: boolean } = {},
 ): Promise<"sent" | "failed" | "skipped"> {
+  // A large forward waits for its turn before the claim: a row that waited as
+  // SENDING would be taken for one cut off mid-send.
+  const queued = await prisma.heldSend.findUnique({ where: { id }, select: { kind: true } });
+  const large = queued?.kind === "forward" && (await isLargeHeld(id));
+  const release = large ? await enterLargeForward() : null;
+  try {
+    return await flushClaimed(id, large, options);
+  } finally {
+    release?.();
+  }
+}
+
+async function flushClaimed(
+  id: string,
+  large: boolean,
+  options: { now?: Date; force?: boolean },
+): Promise<"sent" | "failed" | "skipped"> {
   const now = options.now ?? new Date();
   const claim = await prisma.heldSend.updateMany({
     where: { id, status: "HELD", ...(options.force ? {} : { sendAt: { lte: now } }) },
@@ -372,12 +548,12 @@ export async function flushHeldSend(
   clearTimer(id);
   const row = await prisma.heldSend.findUnique({
     where: { id },
-    select: { userId: true, kind: true, linkedInboxAccountId: true, payload: true },
+    select: { userId: true, kind: true, linkedInboxAccountId: true, payload: !large },
   });
   if (!row) return "skipped";
   let settled: Settled;
   try {
-    settled = await executeHeld(row);
+    settled = await executeHeld({ ...row, id, large });
   } catch (err) {
     // A receipt mismatch or an unexpected provider error: nothing more is
     // known than that this send did not complete here. Not retried.
@@ -387,17 +563,7 @@ export async function flushHeldSend(
     });
     settled = { status: "FAILED", result: null, errorCode: "SEND_FAILED" };
   }
-  await prisma.heldSend.update({
-    where: { id },
-    data: {
-      status: settled.status,
-      result: (settled.result ?? Prisma.DbNull) as Prisma.InputJsonValue,
-      errorCode: settled.errorCode,
-      // The bytes are not kept once the row is terminal.
-      payload: Prisma.DbNull,
-      completedAt: new Date(),
-    },
-  });
+  await settleRow(id, settled);
   return settled.status === "SENT" ? "sent" : "failed";
 }
 

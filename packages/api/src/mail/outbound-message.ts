@@ -400,12 +400,15 @@ function textPartLines(body: string, standalone: StandaloneHeaders | undefined):
   ];
 }
 
-function attachmentLines(
+/** A line, or a file whose base64 lines take its place (written straight into the bytes). */
+type MimePart = string | Buffer;
+
+function attachmentParts(
   attachments: readonly MailAttachment[],
   boundary: string,
   standalone: boolean,
-): string[] {
-  return attachments.flatMap((attachment) => {
+): MimePart[] {
+  return attachments.flatMap((attachment): MimePart[] => {
     const filename = safeHeaderValue(attachment.filename || "attachment");
     const asciiFilename = safeAsciiFilename(filename);
     const headers = standalone
@@ -415,7 +418,7 @@ function attachmentLines(
           "Content-Transfer-Encoding: base64",
           `Content-Disposition: attachment; filename="${asciiFilename}"; filename*=UTF-8''${encodeURIComponent(filename)}`,
         ];
-    return [`--${boundary}`, ...headers, "", wrapBase64(attachment.content.toString("base64"))];
+    return [`--${boundary}`, ...headers, "", attachment.content];
   });
 }
 
@@ -483,26 +486,76 @@ export function buildPlainTextMime(
   threading?: ReplyThreadingHeaders & AutoResponseMarking & ExtraRecipients,
   standalone?: StandaloneHeaders,
 ): string {
+  return buildPlainTextMimeBytes(to, subject, body, attachments, threading, standalone).toString(
+    "utf8",
+  );
+}
+
+/**
+ * `buildPlainTextMime` as bytes: a file is written into the message once, not
+ * first as one base64 string, then as a wrapped one, then as part of a third.
+ */
+export function buildPlainTextMimeBytes(
+  to: string,
+  subject: string,
+  body: string,
+  attachments: readonly MailAttachment[] = [],
+  threading?: ReplyThreadingHeaders & AutoResponseMarking & ExtraRecipients,
+  standalone?: StandaloneHeaders,
+): Buffer {
   const head = addressingLines(to, subject, threading, standalone);
   const endOfMessage = standalone ? [""] : [];
   if (attachments.length === 0) {
-    return [...head, "MIME-Version: 1.0", ...textPartLines(body, standalone), ...endOfMessage].join(
-      "\r\n",
-    );
+    return joinMime([
+      ...head,
+      "MIME-Version: 1.0",
+      ...textPartLines(body, standalone),
+      ...endOfMessage,
+    ]);
   }
 
   const boundary = `klorn_${Date.now().toString(36)}_${Math.random().toString(36).slice(2)}`;
-  return [
+  return joinMime([
     ...head,
     "MIME-Version: 1.0",
     `Content-Type: multipart/mixed; boundary="${boundary}"`,
     "",
     `--${boundary}`,
     ...textPartLines(body, standalone),
-    ...attachmentLines(attachments, boundary, standalone !== undefined),
+    ...attachmentParts(attachments, boundary, standalone !== undefined),
     `--${boundary}--`,
     "",
-  ].join("\r\n");
+  ]);
+}
+
+/** Bytes per base64 line of 76 characters. */
+const LINE_BYTES = 57;
+
+function wrappedLength(file: Buffer): number {
+  const chars = Math.ceil(file.length / 3) * 4;
+  return chars + 2 * Math.max(0, Math.ceil(file.length / LINE_BYTES) - 1);
+}
+
+/** The parts joined by CRLF, each file as base64 lines, in one buffer of the final size. */
+function joinMime(parts: readonly MimePart[]): Buffer {
+  const size = parts.reduce(
+    (sum, part) => sum + (typeof part === "string" ? Buffer.byteLength(part) : wrappedLength(part)),
+    2 * (parts.length - 1),
+  );
+  const out = Buffer.alloc(size);
+  let at = 0;
+  for (const [index, part] of parts.entries()) {
+    if (index > 0) at += out.write("\r\n", at, "latin1");
+    if (typeof part === "string") {
+      at += out.write(part, at, "utf8");
+      continue;
+    }
+    for (let from = 0; from < part.length; from += LINE_BYTES) {
+      if (from > 0) at += out.write("\r\n", at, "latin1");
+      at += out.write(part.toString("base64", from, from + LINE_BYTES), at, "latin1");
+    }
+  }
+  return out;
 }
 
 /** The Gmail API form of `buildPlainTextMime`: the same bytes, base64url-encoded. */
@@ -513,7 +566,5 @@ export function buildPlainTextRawEmail(
   attachments: readonly MailAttachment[] = [],
   threading?: ReplyThreadingHeaders & AutoResponseMarking & ExtraRecipients,
 ): string {
-  return Buffer.from(buildPlainTextMime(to, subject, body, attachments, threading)).toString(
-    "base64url",
-  );
+  return buildPlainTextMimeBytes(to, subject, body, attachments, threading).toString("base64url");
 }

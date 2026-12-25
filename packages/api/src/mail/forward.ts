@@ -43,6 +43,7 @@ import {
   safeAttachmentFilename,
 } from "./attachment-digest.js";
 import { coercePlainBody, htmlToPlainText } from "./email-text.js";
+import { isImapMessageId } from "./imap-message-id.js";
 import { canSendFrom, mailActionsFor } from "./providers/dispatch.js";
 import { SendOutcomeUnknownError } from "./providers/send-outcome-unknown.js";
 import type { MailAttachment, SendMailResult } from "./providers/types.js";
@@ -115,13 +116,24 @@ export interface ForwardText {
   complete: boolean;
 }
 
+/** Ids of mail that came to the user's Klorn address (klorn-inbound-map.ts klornMessageId). */
+const KLORN_ID_PREFIX = "klorn:";
+
+/**
+ * Only IMAP and the Klorn mailbox cut a stored body (stored-mail-text.ts): a Gmail or
+ * Outlook mail of any length is held whole. The cut can stop one short of the cap,
+ * never inside a surrogate pair.
+ */
+function cutAtStorage(mail: Pick<ForwardedEmail, "gmailId" | "body">): boolean {
+  if (!isImapMessageId(mail.gmailId) && !mail.gmailId.startsWith(KLORN_ID_PREFIX)) return false;
+  return (mail.body?.length ?? 0) >= MAX_STORED_BODY_CHARS - 1;
+}
+
 export function forwardText(mail: ForwardedEmail): ForwardText {
   return {
     subject: forwardSubject(mail.subject),
     text: buildForwardBody(mail, ""),
-    complete:
-      Boolean(mail.body?.trim() || mail.htmlBody?.trim()) &&
-      (mail.body?.length ?? 0) < MAX_STORED_BODY_CHARS,
+    complete: Boolean(mail.body?.trim() || mail.htmlBody?.trim()) && !cutAtStorage(mail),
   };
 }
 
@@ -206,7 +218,7 @@ export type ForwardAttachments =
   | { ok: true; attachments: MailAttachment[] }
   | {
       ok: false;
-      status: 400 | 404 | 409 | 413 | 502;
+      status: 400 | 409 | 413 | 422;
       error: string;
       /** The name of the file that could not be read, when it was one file. */
       file?: string;
@@ -269,10 +281,13 @@ export async function loadForwardAttachments(
         tags: { scope: "email.forward.attachment" },
         extra: { userId },
       });
-      return { ok: false, status: 502, error: ATTACHMENT_FETCH_FAILED, file: row.filename };
+      return { ok: false, status: 422, error: ATTACHMENT_FETCH_FAILED, file: row.filename };
     }
     if (!fetched.ok) {
-      return { ok: false, status: fetched.status, error: fetched.error, file: row.filename };
+      // 422, never a 502: the apps read a 502 on a send as "it may have gone out".
+      return fetched.status === 413
+        ? { ok: false, status: 413, error: fetched.error, file: row.filename }
+        : { ok: false, status: 422, error: ATTACHMENT_FETCH_FAILED, file: row.filename };
     }
     total += fetched.bytes.length;
     if (total > MAX_FORWARD_ATTACHMENT_BYTES) return tooLarge;

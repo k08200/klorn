@@ -3010,6 +3010,10 @@ const zh: Record<string, string> = {
   "forward.error.file": "无法从邮箱读取某个附件。尚未发送任何内容。请重试，或取消勾选该附件。",
   "forward.error.fileNamed": "无法从邮箱读取 {file}。尚未发送任何内容。请重试，或取消勾选该附件。",
   "forward.error.tooLarge": "附件总大小超过 {limit}。尚未发送任何内容。请取消勾选部分附件。",
+  "forward.error.unsupported": "此邮箱暂时无法通过 Klorn 转发邮件。尚未发送任何内容。",
+  "forward.error.busy": "正在发送另一封较大的转发邮件。尚未发送任何内容。请一分钟后重试。",
+  "forward.error.unclear":
+    "没有收到响应，邮件可能已经发出。请不要做任何修改，再次点击发送：不会重复发送。",
   "forward.error.failed": "无法转发这封邮件。你写的内容仍然保留。",
   "compose.title": "新邮件",
   "compose.recipient": "收件人",

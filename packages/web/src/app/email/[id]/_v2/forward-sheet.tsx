@@ -22,7 +22,9 @@ import {
   type ForwardDraft,
   forgetForwardDraft,
   forwardDraft,
+  forwardRequestId,
   keepForwardDraft,
+  renewForwardRequest,
   restoreForwardDraft,
 } from "../../../../components/mail/forward-draft-store";
 import { holdSend } from "../../../../components/mail/held-send-store";
@@ -55,7 +57,7 @@ import {
 } from "./forward-model";
 
 const FIELD =
-  "focus-ring w-full rounded-control border border-hairline-control bg-surface-panel px-3 py-2 text-role-body text-ink placeholder:text-ink-3 pointer-coarse:min-h-11 pointer-coarse:text-field disabled:opacity-60";
+  "focus-ring w-full rounded-control border border-hairline-control bg-surface-panel px-3 py-2 text-role-body text-ink pointer-coarse:min-h-11 pointer-coarse:text-field disabled:opacity-60";
 
 interface ForwardSheetProps {
   email: EmailDetail;
@@ -151,7 +153,9 @@ function ForwardForm({ email, toRef, sending, onSending, onClose }: ForwardFormP
     try {
       const result = await apiFetch<unknown>(forwardPath(email.id), {
         method: "POST",
-        body: JSON.stringify(forwardRequest(draft, files, shown.textHash)),
+        body: JSON.stringify(
+          forwardRequest(draft, files, shown.textHash, forwardRequestId(email.id)),
+        ),
       });
       forgetForwardDraft(email.id);
       if (isHeldSend(result)) {
@@ -178,6 +182,8 @@ function ForwardForm({ email, toRef, sending, onSending, onClose }: ForwardFormP
       );
       // The text on screen is no longer the mail's: show the new one before another try.
       if (key === "forward.error.changed") void preview.refetch();
+      // Told to look in Sent first: the next Send is the user's own second mail.
+      if (key === "chat.action.sendUnknown") renewForwardRequest(email.id);
     } finally {
       onSending(false);
     }
@@ -214,51 +220,45 @@ function ForwardForm({ email, toRef, sending, onSending, onClose }: ForwardFormP
         void send();
       }}
     >
-      <label className="sr-only" htmlFor={`${ids}-to`}>
-        {t("compose.recipient")}
-      </label>
-      <input
-        id={`${ids}-to`}
-        ref={toRef}
-        type="text"
-        inputMode="email"
-        autoComplete="email"
-        autoCapitalize="none"
-        spellCheck={false}
-        value={draft.to}
-        onChange={(event) => change({ to: event.target.value })}
-        placeholder={t("compose.to")}
-        disabled={sending}
-        className={FIELD}
-      />
-      <label className="sr-only" htmlFor={`${ids}-cc`}>
-        {t("forward.cc")}
-      </label>
-      <input
-        id={`${ids}-cc`}
-        type="text"
-        inputMode="email"
-        autoCapitalize="none"
-        spellCheck={false}
-        value={draft.cc}
-        onChange={(event) => change({ cc: event.target.value })}
-        placeholder={t("forward.cc")}
-        disabled={sending}
-        className={FIELD}
-      />
-      <label className="sr-only" htmlFor={`${ids}-note`}>
-        {t("forward.note")}
-      </label>
-      <textarea
-        id={`${ids}-note`}
-        value={draft.note}
-        maxLength={MAX_FORWARD_NOTE}
-        onChange={(event) => change({ note: event.target.value })}
-        placeholder={t("forward.note")}
-        disabled={sending}
-        rows={4}
-        className={`${FIELD} resize-y leading-6`}
-      />
+      <Field id={`${ids}-to`} label={t("compose.to")}>
+        <input
+          id={`${ids}-to`}
+          ref={toRef}
+          type="text"
+          inputMode="email"
+          autoComplete="email"
+          autoCapitalize="none"
+          spellCheck={false}
+          value={draft.to}
+          onChange={(event) => change({ to: event.target.value })}
+          disabled={sending}
+          className={FIELD}
+        />
+      </Field>
+      <Field id={`${ids}-cc`} label={t("forward.cc")}>
+        <input
+          id={`${ids}-cc`}
+          type="text"
+          inputMode="email"
+          autoCapitalize="none"
+          spellCheck={false}
+          value={draft.cc}
+          onChange={(event) => change({ cc: event.target.value })}
+          disabled={sending}
+          className={FIELD}
+        />
+      </Field>
+      <Field id={`${ids}-note`} label={t("forward.note")}>
+        <textarea
+          id={`${ids}-note`}
+          value={draft.note}
+          maxLength={MAX_FORWARD_NOTE}
+          onChange={(event) => change({ note: event.target.value })}
+          disabled={sending}
+          rows={4}
+          className={`${FIELD} resize-y leading-6`}
+        />
+      </Field>
 
       {files.length > 0 && (
         <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0" disabled={sending}>
@@ -354,6 +354,17 @@ function ForwardForm({ email, toRef, sending, onSending, onClose }: ForwardFormP
           </Button>
         </div>
       </div>
+    </div>
+  );
+}
+
+function Field({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <label className="text-role-label text-ink-2" htmlFor={id}>
+        {label}
+      </label>
+      {children}
     </div>
   );
 }

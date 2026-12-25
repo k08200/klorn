@@ -59,7 +59,7 @@ import {
   type ImapProviderConfig,
 } from "../imap-providers.js";
 import {
-  buildPlainTextMime,
+  buildPlainTextMimeBytes,
   checkExtraRecipients,
   checkSendRecipient,
   invalidAddressMessage,
@@ -142,12 +142,12 @@ function compose(
 ): OutboundMessage {
   const messageId = newMessageId(from);
   const date = new Date();
-  const mime = buildPlainTextMime(to, subject, body, attachments, threading, {
+  const raw = buildPlainTextMimeBytes(to, subject, body, attachments, threading, {
     from,
     messageId,
     date,
   });
-  return { raw: Buffer.from(mime, "utf-8"), messageId, date };
+  return { raw, messageId, date };
 }
 
 /** The server's own answer to a message it refused: a definite "no". */

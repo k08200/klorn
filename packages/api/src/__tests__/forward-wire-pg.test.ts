@@ -1,8 +1,8 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { Readable } from "node:stream";
-import Fastify from "fastify";
+import Fastify, { type FastifyInstance } from "fastify";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Forward as the web sends it, from the route to the wire: the text GET shows is
@@ -61,7 +61,10 @@ vi.mock("../auth.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../auth.js")>()),
   requireAuth: async () => {},
 }));
-vi.mock("../billing/entitlement-guard.js", () => ({ requireEntitled: async () => {} }));
+vi.mock("../billing/entitlement-guard.js", () => ({
+  requireEntitled: async () => {},
+  requireAppAccess: async () => {},
+}));
 
 import { signToken } from "../auth.js";
 import { webForwardOpenTo } from "../config.js";
@@ -69,8 +72,12 @@ import { encryptToken } from "../crypto-tokens.js";
 import { prisma } from "../db.js";
 import { canForwardFrom, type ForwardPayload, forwardPayloadHash } from "../mail/forward.js";
 import { IMAP_PROVIDERS } from "../mail/imap-providers.js";
+import { enterLargeForward } from "../mail/large-mail-gate.js";
 import { cancelHeldSend, flushHeldSend } from "../mail/send-queue.js";
+import { emailRoutes } from "../routes/email.js";
 import { emailForwardRoutes } from "../routes/email-forward.js";
+import { registerEmailMutationsRoutes } from "../routes/email-mutations.js";
+import { registerEmailRepliesRoutes } from "../routes/email-replies.js";
 import { type LocalSmtp, startLocalSmtp } from "./helpers/starttls-smtp.js";
 
 const SUBJECT = "계약서 수정본";
@@ -81,6 +88,7 @@ const TO = "accountant@office.example";
 const created: string[] = [];
 const left: string[] = [];
 let fileStatus = 200;
+let fileBytes = Buffer.alloc(0);
 let gmail: Server;
 
 function gmailAnswer(method: string, path: string, body: string): object | null {
@@ -90,7 +98,7 @@ function gmailAnswer(method: string, path: string, body: string): object | null 
     return { id: `sent-${randomUUID()}`, threadId: "t-new" };
   }
   if (path.includes("/attachments/") && fileStatus === 200) {
-    return { data: Buffer.from(FILE, "utf8").toString("base64url") };
+    return { data: fileBytes.toString("base64url") };
   }
   if (path.endsWith("/profile")) return { emailAddress: "me@test.local" };
   return null;
@@ -184,6 +192,27 @@ async function call(token: string, mailId: string, payload?: object) {
   }
 }
 
+async function callRoute(
+  routes: (app: FastifyInstance) => Promise<void>,
+  token: string,
+  method: "GET" | "POST",
+  path: string,
+  payload?: object,
+) {
+  const app = Fastify();
+  await app.register(routes, { prefix: "/api/email" });
+  try {
+    return await app.inject({
+      method,
+      url: `/api/email${path}`,
+      headers: { authorization: `Bearer ${token}` },
+      ...(payload ? { payload } : {}),
+    });
+  } finally {
+    await app.close();
+  }
+}
+
 const receiptsOf = (userId: string) => prisma.sendReceipt.findMany({ where: { userId } });
 
 /** Ask for the text, then forward it as the web does. */
@@ -249,6 +278,7 @@ describePg("a forward from the web, from the route to the wire", () => {
     vi.stubEnv("ICLOUD_INBOX_ENABLED", "true");
     left.length = 0;
     fileStatus = 200;
+    fileBytes = Buffer.from(FILE, "utf8");
     wire.imapPart = Buffer.from(FILE, "utf8");
   });
 
@@ -324,7 +354,7 @@ describePg("a forward from the web, from the route to the wire", () => {
     const s = await seed();
     const { res } = await forwardShown(s);
 
-    expect(res.statusCode).toBe(502);
+    expect(res.statusCode).toBe(422);
     expect(res.json().error).toContain("Nothing was sent");
     expect(res.json()).toMatchObject({ code: "FORWARD_FILE_UNREADABLE", file: "가격표.txt" });
     expect(await prisma.heldSend.count({ where: { userId: s.user.id } })).toBe(0);
@@ -388,5 +418,129 @@ describePg("a forward from the web, from the route to the wire", () => {
     vi.stubEnv("IMAP_SEND_ENABLED", "false");
     expect(await canForwardFrom(naver.user.id, naver.linked?.id ?? null)).toBe(false);
     expect(await canForwardFrom(naver.user.id, "gone")).toBe(false);
+  });
+
+  it("the mail's canForward follows the switch, not only the mailbox", async () => {
+    const s = await seed();
+    const canForward = async () =>
+      (await callRoute(emailRoutes, s.token, "GET", `/${s.mail.id}`)).json().canForward;
+    expect(await canForward()).toBe(true);
+    vi.stubEnv("WEB_FORWARD_ENABLED", "");
+    expect(await canForward()).toBe(false);
+  });
+
+  it("refuses what can never leave instead of holding it", async () => {
+    const outlook = await seed("OUTLOOK");
+    const naver = await seed("NAVER");
+    vi.stubEnv("IMAP_SEND_ENABLED", "false");
+    for (const s of [outlook, naver]) {
+      const res = await call(s.token, s.mail.id, { to: TO, note: NOTE });
+      expect([res.statusCode, res.json().code]).toEqual([501, "FORWARD_UNSUPPORTED"]);
+      expect(await prisma.heldSend.count({ where: { userId: s.user.id } })).toBe(0);
+    }
+    const send = await callRoute(registerEmailMutationsRoutes, naver.token, "POST", "/send", {
+      to: TO,
+      subject: "s",
+      body: "b",
+      linkedInboxAccountId: naver.linked?.id,
+    });
+    const answer = await callRoute(
+      registerEmailRepliesRoutes,
+      naver.token,
+      "POST",
+      `/${naver.mail.id}/reply`,
+      { body: "b" },
+    );
+    expect([send.statusCode, answer.statusCode]).toEqual([501, 501]);
+    expect(await prisma.heldSend.count({ where: { userId: naver.user.id } })).toBe(0);
+  });
+
+  describe("the same request sent again after a lost answer", () => {
+    const ask = async (s: Awaited<ReturnType<typeof seed>>, over: object = {}) =>
+      call(s.token, s.mail.id, { to: TO, note: NOTE, requestId: "request-0001", ...over });
+
+    it("is the first held mail, before and after it left, and leaves once", async () => {
+      const s = await seed();
+      const [first, second] = await Promise.all([ask(s), ask(s)]);
+      expect([first.statusCode, second.statusCode]).toEqual([202, 202]);
+      expect(second.json()).toEqual(first.json());
+      expect(await prisma.heldSend.count({ where: { userId: s.user.id } })).toBe(1);
+
+      expect(await flushHeldSend(first.json().outboxId, { force: true })).toBe("sent");
+      // Even when the mail's text or file could no longer be read.
+      fileStatus = 404;
+      expect((await ask(s)).json().outboxId).toBe(first.json().outboxId);
+      expect(left).toHaveLength(1);
+    });
+
+    it("is another mail once anything in it changed, and never another user's", async () => {
+      const s = await seed();
+      const other = await seed();
+      const ids = [await ask(s), await ask(s, { note: "other" }), await ask(other)].map(
+        (res) => res.json().outboxId,
+      );
+      expect(new Set(ids).size).toBe(3);
+    });
+
+    it("can be tried again when it left at once and was refused", async () => {
+      vi.stubEnv("MAIL_V3", "false");
+      const s = await seed();
+      const [{ id, ...tokens }] = await prisma.userToken.findMany({ where: { userId: s.user.id } });
+      await prisma.userToken.delete({ where: { id } });
+      expect((await ask(s)).statusCode).toBe(400);
+      await prisma.userToken.create({ data: tokens });
+      expect((await ask(s)).statusCode).toBe(200);
+      expect(left).toHaveLength(1);
+    });
+
+    it("answers the first result when it left at once", async () => {
+      vi.stubEnv("MAIL_V3", "false");
+      const s = await seed();
+      const first = await ask(s);
+      const second = await ask(s);
+      expect([first.statusCode, second.statusCode]).toEqual([200, 200]);
+      expect(second.json()).toEqual(first.json());
+      expect(left).toHaveLength(1);
+    });
+
+    it("refuses an id of the wrong shape", async () => {
+      const s = await seed();
+      expect((await ask(s, { requestId: "a b" })).statusCode).toBe(400);
+    });
+  });
+
+  it("a large file is stored in pieces and arrives whole, one large forward at a time", async () => {
+    const s = await seed();
+    fileBytes = randomBytes(5 * 1024 * 1024 + 1);
+    await prisma.emailAttachment.update({
+      where: { id: s.file.id },
+      data: { size: fileBytes.length },
+    });
+    const inFront = await enterLargeForward();
+    const waiting = call(s.token, s.mail.id, { to: TO, attachmentIds: [s.file.id] });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(await prisma.heldSend.count({ where: { userId: s.user.id } })).toBe(0);
+    inFront?.();
+    expect((await waiting).statusCode).toBe(202);
+
+    expect(await flushHeldSend((await makeDue(s.user.id)).id)).toBe("sent");
+    const encoded = left[0].split("\r\n\r\n").at(-1)?.split("\r\n--")[0] ?? "";
+    expect(Buffer.from(encoded, "base64").equals(fileBytes)).toBe(true);
+  }, 30_000);
+
+  it("a held row of an unknown kind is refused, never sent as a reply", async () => {
+    const s = await seed();
+    const row = await prisma.heldSend.create({
+      data: {
+        userId: s.user.id,
+        kind: "newer",
+        payload: { emailId: s.mail.id, body: "not a reply" },
+        sendAt: new Date(Date.now() - 1000),
+      },
+    });
+    expect(await flushHeldSend(row.id)).toBe("failed");
+    const after = await prisma.heldSend.findUniqueOrThrow({ where: { id: row.id } });
+    expect([after.status, after.errorCode]).toEqual(["FAILED", "UNSUPPORTED"]);
+    expect(left).toHaveLength(0);
   });
 });

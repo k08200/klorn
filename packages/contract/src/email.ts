@@ -771,13 +771,21 @@ export interface ForwardEmailRequest {
    * the message byte for byte; a stored text that changed since is a 409.
    */
   confirmedTextHash?: string;
+  /**
+   * The client's own id for this send (8-64 letters, digits or dashes), the same on
+   * a second try after a lost answer: the same request is then sent only once.
+   */
+  requestId?: string;
 }
 
 /** The `code` beside `error` when a forward stopped before anything left. */
 export type ForwardErrorCode =
   | "FORWARD_CHANGED"
   | "FORWARD_FILE_UNREADABLE"
-  | "FORWARD_FILES_TOO_LARGE";
+  | "FORWARD_FILES_TOO_LARGE"
+  | "FORWARD_UNSUPPORTED"
+  | "FORWARD_NOT_RECORDED"
+  | "FORWARD_BUSY";
 
 /** GET /api/email/:id/forward (COMPOSE_V2): what a forward of this mail sends under the note. */
 export interface ForwardPreviewResponse {

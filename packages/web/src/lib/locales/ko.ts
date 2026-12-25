@@ -3186,6 +3186,12 @@ const ko: Record<string, string> = {
     "메일함에서 {file} 파일을 읽지 못했습니다. 아무것도 보내지 않았습니다. 다시 시도하거나 그 파일을 빼 주세요.",
   "forward.error.tooLarge":
     "첨부 파일을 합치면 {limit}를 넘습니다. 아무것도 보내지 않았습니다. 파일을 몇 개 빼 주세요.",
+  "forward.error.unsupported":
+    "이 메일함에서는 아직 Klorn으로 전달할 수 없습니다. 아무것도 보내지 않았습니다.",
+  "forward.error.busy":
+    "용량이 큰 다른 메일을 전달하는 중입니다. 아무것도 보내지 않았습니다. 1분 뒤에 다시 시도해 주세요.",
+  "forward.error.unclear":
+    "응답을 받지 못해 메일이 나갔을 수도 있습니다. 아무것도 바꾸지 말고 보내기를 다시 누르세요. 두 번 보내지지 않습니다.",
   "forward.error.failed": "메일을 전달하지 못했습니다. 쓴 내용은 그대로 있습니다.",
   "compose.title": "새 메일",
   "compose.recipient": "받는 사람",
