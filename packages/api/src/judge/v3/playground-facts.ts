@@ -248,6 +248,8 @@ export async function judgePlaygroundFacts(
     asksSomeoneElse: extraction.signals.asksSomeoneElse === true,
     alert: extraction.signals.alert ?? null,
     ...textSigns(input),
+    // Pasted text has lost its links; the sender question asks about the address alone.
+    htmlLinkHosts: "none" as const,
     senderAuthenticated: null,
     decidedAt: now,
     version: base.policyVersion,
