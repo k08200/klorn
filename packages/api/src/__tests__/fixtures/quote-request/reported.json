@@ -1,0 +1,106 @@
+[
+  {
+    "id": "r-en-r-01",
+    "lang": "en",
+    "request": true,
+    "form": "reported",
+    "subject": "",
+    "body": "Can you let me know the cost by tomorrow afternoon?"
+  },
+  {
+    "id": "r-en-r-02",
+    "lang": "en",
+    "request": true,
+    "form": "reported",
+    "subject": "",
+    "body": "shoot me a price on 90 shirts"
+  },
+  {
+    "id": "r-en-r-03",
+    "lang": "en",
+    "request": true,
+    "form": "reported",
+    "subject": "",
+    "body": "Can you price a 10x10 pop up tent"
+  },
+  {
+    "id": "r-en-r-04",
+    "lang": "en",
+    "request": true,
+    "form": "reported",
+    "subject": "",
+    "body": "Quote please for 200 raffle tickets"
+  },
+  {
+    "id": "r-en-r-05",
+    "lang": "en",
+    "request": true,
+    "form": "reported",
+    "subject": "",
+    "body": "Total cost?"
+  },
+  {
+    "id": "r-en-r-06",
+    "lang": "en",
+    "request": true,
+    "form": "reported",
+    "subject": "",
+    "body": "howmuch for stickers"
+  },
+  {
+    "id": "r-en-r-07",
+    "lang": "en",
+    "request": true,
+    "form": "reported",
+    "subject": "",
+    "body": "Need 30 aprons with embroidered logo. How much and how fast?"
+  },
+  {
+    "id": "r-en-r-08",
+    "lang": "en",
+    "request": true,
+    "form": "reported",
+    "subject": "",
+    "body": "What's the damage?"
+  },
+  {
+    "id": "r-en-r-09",
+    "lang": "en",
+    "request": true,
+    "form": "reported",
+    "subject": "",
+    "body": "send me your best number"
+  },
+  {
+    "id": "r-en-r-10",
+    "lang": "en",
+    "request": true,
+    "form": "reported",
+    "subject": "",
+    "body": "need a cost for 20 safety vests"
+  },
+  {
+    "id": "r-en-r-11",
+    "lang": "en",
+    "request": true,
+    "form": "reported",
+    "subject": "",
+    "body": "whats your rate for screen printing"
+  },
+  {
+    "id": "r-en-r-12",
+    "lang": "en",
+    "request": true,
+    "form": "reported",
+    "subject": "",
+    "body": "Please quote the following: 200 flyers, 50 posters"
+  },
+  {
+    "id": "r-en-r-13",
+    "lang": "en",
+    "request": true,
+    "form": "reported",
+    "subject": "",
+    "body": "we'd like a quote on menu printing"
+  }
+]

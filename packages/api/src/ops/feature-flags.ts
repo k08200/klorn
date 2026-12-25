@@ -131,6 +131,9 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // The reworked attachment and link evidence for a delivered quote; closed,
       // only main's quote-named-attachment rule delivers. True for "true" or "cohort".
       QUOTE_EVIDENCE_V2_ENABLED: cohortCapableFlag(env, "QUOTE_EVIDENCE_V2_ENABLED"),
+      // A second, feature-based reader and a wider shortlist for quote requests
+      // (mail/quote-request-v2.ts). True for "true" or "cohort".
+      QUOTE_REQUEST_V2_ENABLED: cohortCapableFlag(env, "QUOTE_REQUEST_V2_ENABLED"),
       // Read per judged mail by config.ts codeMailRingOpenTo
       // (judge/firewall-push.ts). True for "true" or "cohort".
       CODE_MAIL_RING_ENABLED: cohortCapableFlag(env, "CODE_MAIL_RING_ENABLED"),

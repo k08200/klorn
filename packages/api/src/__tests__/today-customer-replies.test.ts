@@ -916,6 +916,53 @@ describe("undated quote requests on Today", () => {
     expect(mocks.saveReplies).not.toHaveBeenCalled();
   });
 
+  describe("QUOTE_REQUEST_V2_ENABLED", () => {
+    const body = "명함 200매 얼마에요";
+    // The page query is the one that matches the snippet.
+    const searched = () =>
+      mocks.findRows.mock.calls
+        .map(([args]) => JSON.stringify(args?.where ?? {}))
+        .filter((where) => where.includes("snippet"))
+        .join("\n");
+    const NONE = { replies: [], nextCursor: null, gmailCheckIncomplete: false };
+
+    it("unset: a request only the second reader recognises is not listed, and the shortlist is main's", async () => {
+      mailbox([{ ...undatedRow, category: "other", body }]);
+      expect(await todayCustomerReplies("user", today)).toEqual(NONE);
+      expect(searched()).toContain("quot");
+      expect(searched()).not.toContain("얼마");
+    });
+
+    it("open: the same mail is listed as an undated quote request, found by the wider shortlist", async () => {
+      vi.stubEnv("QUOTE_REQUEST_V2_ENABLED", "true");
+      try {
+        mailbox([{ ...undatedRow, category: "other", body }]);
+        expect(await todayCustomerReplies("user", today)).toMatchObject({
+          undatedQuotes: [undatedItem(undatedRow, null, { reason: body })],
+        });
+        expect(searched()).toContain("얼마");
+      } finally {
+        vi.stubEnv("QUOTE_REQUEST_V2_ENABLED", "");
+      }
+    });
+
+    it("cohort: open only to the rollout cohort", async () => {
+      vi.stubEnv("QUOTE_REQUEST_V2_ENABLED", "cohort");
+      vi.stubEnv("ROLLOUT_COHORT_USER_IDS", "someone-else");
+      try {
+        mailbox([{ ...undatedRow, category: "other", body }]);
+        expect(await todayCustomerReplies("user", today)).toEqual(NONE);
+        vi.stubEnv("ROLLOUT_COHORT_USER_IDS", "someone-else,user");
+        expect(await todayCustomerReplies("user", today)).toMatchObject({
+          undatedQuotes: [undatedItem(undatedRow, null, { reason: body })],
+        });
+      } finally {
+        vi.stubEnv("QUOTE_REQUEST_V2_ENABLED", "");
+        vi.stubEnv("ROLLOUT_COHORT_USER_IDS", "");
+      }
+    });
+  });
+
   it("keeps an undated quote after a same-thread acknowledgement and drops it once a quote is delivered", async () => {
     const ack = sent("customer@example.com", +today, undefined, row.gmailId, "gmail-ack");
     mocks.gmailThread.mockResolvedValueOnce({ data: { messages: [inbound(), ack] } });

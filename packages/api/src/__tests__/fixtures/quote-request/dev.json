@@ -1,0 +1,1122 @@
+[
+  {
+    "id": "d-en-r-01",
+    "lang": "en",
+    "request": true,
+    "form": "explicit",
+    "subject": "Quote request",
+    "body": "Hi,\n\nCould you send me a quote for 250 tri-fold brochures, full colour both sides?\n\nThanks,\nDana"
+  },
+  {
+    "id": "d-en-r-02",
+    "lang": "en",
+    "request": true,
+    "form": "explicit",
+    "subject": "Estimate",
+    "body": "Hello, I'd like an estimate for lettering on two work vans. Photos attached.\n\nLeo"
+  },
+  {
+    "id": "d-en-r-03",
+    "lang": "en",
+    "request": true,
+    "form": "explicit",
+    "subject": "Need a quote",
+    "body": "need a quote on 40 hi-vis vests with our logo on the back"
+  },
+  {
+    "id": "d-en-r-04",
+    "lang": "en",
+    "request": true,
+    "form": "explicit",
+    "subject": "Quotation for trophies",
+    "body": "Good afternoon,\nPlease provide a quotation for 12 engraved trophies for our club's awards night.\nRegards,\nPriya"
+  },
+  {
+    "id": "d-en-r-05",
+    "lang": "en",
+    "request": true,
+    "form": "explicit",
+    "subject": "catering",
+    "body": "Can I get a quote for lunch for 35 people on the 14th? Sandwiches and salads."
+  },
+  {
+    "id": "d-en-r-06",
+    "lang": "en",
+    "request": true,
+    "form": "indirect",
+    "subject": "Banner",
+    "body": "Hi there, could you let me know what a 3m outdoor banner would run me? Needs eyelets.\nTom"
+  },
+  {
+    "id": "d-en-r-07",
+    "lang": "en",
+    "request": true,
+    "form": "indirect",
+    "subject": "Hoodies",
+    "body": "Hey, what are we looking at for 60 hoodies, one colour print on the front?"
+  },
+  {
+    "id": "d-en-r-08",
+    "lang": "en",
+    "request": true,
+    "form": "indirect",
+    "subject": "Framing",
+    "body": "Wondering what you'd charge to frame three A2 prints with white mounts."
+  },
+  {
+    "id": "d-en-r-09",
+    "lang": "en",
+    "request": true,
+    "form": "indirect",
+    "subject": "Menus",
+    "body": "Would you be able to tell me the cost of printing 20 laminated menus? A3 folded."
+  },
+  {
+    "id": "d-en-r-10",
+    "lang": "en",
+    "request": true,
+    "form": "indirect",
+    "subject": "Cake",
+    "body": "Hi! Any idea what a two-tier birthday cake for about 40 people would come to?"
+  },
+  {
+    "id": "d-en-r-11",
+    "lang": "en",
+    "request": true,
+    "form": "indirect",
+    "subject": "Translation",
+    "body": "Could you give me an idea of price for translating a 15 page contract into Spanish?"
+  },
+  {
+    "id": "d-en-r-12",
+    "lang": "en",
+    "request": true,
+    "form": "fragment",
+    "subject": "stickers",
+    "body": "Price for 500 round stickers?"
+  },
+  {
+    "id": "d-en-r-13",
+    "lang": "en",
+    "request": true,
+    "form": "fragment",
+    "subject": "mugs",
+    "body": "how much for 24 mugs w/ logo"
+  },
+  {
+    "id": "d-en-r-14",
+    "lang": "en",
+    "request": true,
+    "form": "fragment",
+    "subject": "Re: tent",
+    "body": "Cost on a 10x10 canopy tent with full print?"
+  },
+  {
+    "id": "d-en-r-15",
+    "lang": "en",
+    "request": true,
+    "form": "fragment",
+    "subject": "flyers",
+    "body": "1000 A5 flyers - price pls"
+  },
+  {
+    "id": "d-en-r-16",
+    "lang": "en",
+    "request": true,
+    "form": "fragment",
+    "subject": "rates",
+    "body": "Rates for headshots, team of 8?"
+  },
+  {
+    "id": "d-en-r-17",
+    "lang": "en",
+    "request": true,
+    "form": "item-then-ask",
+    "subject": "Aprons",
+    "body": "We need 30 aprons with an embroidered logo for the new cafe. How much and how soon?"
+  },
+  {
+    "id": "d-en-r-18",
+    "lang": "en",
+    "request": true,
+    "form": "item-then-ask",
+    "subject": "Shop sign",
+    "body": "Looking to replace the sign above our shop front, roughly 4m wide, illuminated.\nWhat would that cost?"
+  },
+  {
+    "id": "d-en-r-19",
+    "lang": "en",
+    "request": true,
+    "form": "item-then-ask",
+    "subject": "Bracket",
+    "body": "I have a drawing for a steel bracket, need 200 of them. Can you tell me what it'd be per piece?"
+  },
+  {
+    "id": "d-en-r-20",
+    "lang": "en",
+    "request": true,
+    "form": "item-then-ask",
+    "subject": "Wedding flowers",
+    "body": "Getting married in June, about 12 tables plus the arch. What kind of money are we talking?"
+  },
+  {
+    "id": "d-en-r-21",
+    "lang": "en",
+    "request": true,
+    "form": "slang",
+    "subject": "wrap",
+    "body": "thinking of getting the truck wrapped, matte black. whats the damage?"
+  },
+  {
+    "id": "d-en-r-22",
+    "lang": "en",
+    "request": true,
+    "form": "slang",
+    "subject": "shirts",
+    "body": "Send me your best number on 150 tees, 2 colour front."
+  },
+  {
+    "id": "d-en-r-23",
+    "lang": "en",
+    "request": true,
+    "form": "slang",
+    "subject": "table",
+    "body": "What would I be looking at for a custom oak dining table, seats 8?"
+  },
+  {
+    "id": "d-en-r-24",
+    "lang": "en",
+    "request": true,
+    "form": "slang",
+    "subject": "cards",
+    "body": "ballpark for 500 business cards?"
+  },
+  {
+    "id": "d-en-r-25",
+    "lang": "en",
+    "request": true,
+    "form": "direct-unusual",
+    "subject": "Screen printing",
+    "body": "whats your rate for screen printing, 1 colour, 100 pcs"
+  },
+  {
+    "id": "d-en-r-26",
+    "lang": "en",
+    "request": true,
+    "form": "direct-unusual",
+    "subject": "Pricing",
+    "body": "Do you have pricing on vinyl window decals? Need 6, about 60cm each."
+  },
+  {
+    "id": "d-en-r-27",
+    "lang": "en",
+    "request": true,
+    "form": "direct-unusual",
+    "subject": "Embroidery",
+    "body": "What do you guys charge for cap embroidery? Looking at 48 caps."
+  },
+  {
+    "id": "d-en-r-28",
+    "lang": "en",
+    "request": true,
+    "form": "direct-unusual",
+    "subject": "Posters",
+    "body": "Pls price up 50 A1 posters for me."
+  },
+  {
+    "id": "d-en-r-29",
+    "lang": "en",
+    "request": true,
+    "form": "direct-unusual",
+    "subject": "Machining",
+    "body": "Can you price this part for us? Qty 500, aluminium, drawing attached."
+  },
+  {
+    "id": "d-en-r-30",
+    "lang": "en",
+    "request": true,
+    "form": "with-deadline",
+    "subject": "Rush job",
+    "body": "Hi, we need 200 lanyards by next Friday. Can you tell me the price today if possible?"
+  },
+  {
+    "id": "d-en-r-31",
+    "lang": "en",
+    "request": true,
+    "form": "with-deadline",
+    "subject": "Event banners",
+    "body": "Could I get pricing for 4 pull-up banners? Event is on the 3rd so I'd need them by the 1st."
+  },
+  {
+    "id": "d-en-r-32",
+    "lang": "en",
+    "request": true,
+    "form": "multi-item",
+    "subject": "Order enquiry",
+    "body": "Hi,\nI'm after prices for the following:\n- 100 pens\n- 50 notebooks\n- 25 tote bags\nAll with our logo. Thanks!"
+  },
+  {
+    "id": "d-en-r-33",
+    "lang": "en",
+    "request": true,
+    "form": "multi-item",
+    "subject": "Options",
+    "body": "What's the price difference between 250 and 500 leaflets, and would gloss cost more?"
+  },
+  {
+    "id": "d-en-r-34",
+    "lang": "en",
+    "request": true,
+    "form": "buried",
+    "subject": "New cafe opening",
+    "body": "Hi,\n\nWe're opening a cafe on Mill Street next month and found you through a friend.\nWe love the sign you did for the bakery.\nWe'd need a hanging sign, a menu board and window lettering.\nCould you let us know roughly what that would cost?\nWe're free to meet any morning.\n\nThanks,\nMaya"
+  },
+  {
+    "id": "d-en-r-35",
+    "lang": "en",
+    "request": true,
+    "form": "buried",
+    "subject": "School play",
+    "body": "Hello, I'm a teacher at the primary school. We're putting on a play in March.\nWe would like programmes printed, about 300, 8 pages.\nWhat would the cost be, and do you offer a school discount?\nWe don't have artwork yet."
+  },
+  {
+    "id": "d-en-r-36",
+    "lang": "en",
+    "request": true,
+    "form": "subject-only-context",
+    "subject": "200 raffle tickets numbered",
+    "body": "How much?"
+  },
+  {
+    "id": "d-en-r-37",
+    "lang": "en",
+    "request": true,
+    "form": "subject-only-context",
+    "subject": "Vinyl banner 2x1m",
+    "body": "Hi, what's the price please? Thanks"
+  },
+  {
+    "id": "d-en-r-38",
+    "lang": "en",
+    "request": true,
+    "form": "explicit",
+    "subject": "quote",
+    "body": "hi can u quote me for 20 polo shirts with a small chest logo thx"
+  },
+  {
+    "id": "d-en-r-39",
+    "lang": "en",
+    "request": true,
+    "form": "indirect",
+    "subject": "Photography",
+    "body": "Hi, I'm interested in a family shoot. What are your prices?"
+  },
+  {
+    "id": "d-en-r-40",
+    "lang": "en",
+    "request": true,
+    "form": "fragment",
+    "subject": "engraving",
+    "body": "engraving on 15 pens - cost?"
+  },
+  {
+    "id": "d-ko-r-01",
+    "lang": "ko",
+    "request": true,
+    "form": "explicit",
+    "subject": "견적 문의",
+    "body": "안녕하세요. A4 전단지 1,000매 양면 컬러 견적 부탁드립니다."
+  },
+  {
+    "id": "d-ko-r-02",
+    "lang": "ko",
+    "request": true,
+    "form": "explicit",
+    "subject": "현수막 견적 요청",
+    "body": "5m 현수막 2개 견적서 보내주실 수 있나요?"
+  },
+  {
+    "id": "d-ko-r-03",
+    "lang": "ko",
+    "request": true,
+    "form": "explicit",
+    "subject": "견적",
+    "body": "단체티 50장 견적 좀 내주세요. 앞면 로고 한 군데입니다."
+  },
+  {
+    "id": "d-ko-r-04",
+    "lang": "ko",
+    "request": true,
+    "form": "explicit",
+    "subject": "도시락 문의",
+    "body": "11월 14일 점심 도시락 40인분 견적 받고 싶습니다."
+  },
+  {
+    "id": "d-ko-r-05",
+    "lang": "ko",
+    "request": true,
+    "form": "indirect",
+    "subject": "간판 문의",
+    "body": "가게 간판을 새로 하려고 하는데 비용이 어느 정도 드는지 알려주실 수 있을까요?"
+  },
+  {
+    "id": "d-ko-r-06",
+    "lang": "ko",
+    "request": true,
+    "form": "indirect",
+    "subject": "머그컵",
+    "body": "로고 넣은 머그컵 30개 정도 하면 금액이 어떻게 되나요?"
+  },
+  {
+    "id": "d-ko-r-07",
+    "lang": "ko",
+    "request": true,
+    "form": "indirect",
+    "subject": "액자",
+    "body": "A2 포스터 3장 액자 맞추려면 얼마 정도 생각하면 될까요?"
+  },
+  {
+    "id": "d-ko-r-08",
+    "lang": "ko",
+    "request": true,
+    "form": "indirect",
+    "subject": "번역 문의",
+    "body": "영문 계약서 15페이지 번역 비용이 궁금합니다."
+  },
+  {
+    "id": "d-ko-r-09",
+    "lang": "ko",
+    "request": true,
+    "form": "fragment",
+    "subject": "스티커",
+    "body": "원형 스티커 500장 얼마에요"
+  },
+  {
+    "id": "d-ko-r-10",
+    "lang": "ko",
+    "request": true,
+    "form": "fragment",
+    "subject": "명함",
+    "body": "명함 200매 가격?"
+  },
+  {
+    "id": "d-ko-r-11",
+    "lang": "ko",
+    "request": true,
+    "form": "fragment",
+    "subject": "문의",
+    "body": "현수막 3x1 얼마인가요"
+  },
+  {
+    "id": "d-ko-r-12",
+    "lang": "ko",
+    "request": true,
+    "form": "fragment",
+    "subject": "단가 문의",
+    "body": "볼펜 100개 단가요"
+  },
+  {
+    "id": "d-ko-r-13",
+    "lang": "ko",
+    "request": true,
+    "form": "item-then-ask",
+    "subject": "앞치마",
+    "body": "카페 오픈 준비 중인데 로고 자수 앞치마 30장 필요합니다. 얼마나 들까요?"
+  },
+  {
+    "id": "d-ko-r-14",
+    "lang": "ko",
+    "request": true,
+    "form": "item-then-ask",
+    "subject": "브라켓 가공",
+    "body": "도면 첨부드립니다. 200개 제작 예정입니다. 개당 얼마인지 알려주세요."
+  },
+  {
+    "id": "d-ko-r-15",
+    "lang": "ko",
+    "request": true,
+    "form": "item-then-ask",
+    "subject": "웨딩 꽃",
+    "body": "6월 결혼식이고 테이블 12개에 아치 장식까지 생각하고 있어요. 예산을 어느 정도 잡아야 할까요?"
+  },
+  {
+    "id": "d-ko-r-16",
+    "lang": "ko",
+    "request": true,
+    "form": "slang",
+    "subject": "랩핑",
+    "body": "트럭 무광 블랙으로 랩핑하고 싶은데 얼마면 돼요?"
+  },
+  {
+    "id": "d-ko-r-17",
+    "lang": "ko",
+    "request": true,
+    "form": "slang",
+    "subject": "티셔츠",
+    "body": "티 150장 2도 인쇄 최저가로 얼마까지 되나요"
+  },
+  {
+    "id": "d-ko-r-18",
+    "lang": "ko",
+    "request": true,
+    "form": "direct-unusual",
+    "subject": "단가",
+    "body": "실크 인쇄 1도 100장 단가 좀 알 수 있을까요?"
+  },
+  {
+    "id": "d-ko-r-19",
+    "lang": "ko",
+    "request": true,
+    "form": "direct-unusual",
+    "subject": "가격표",
+    "body": "창문 시트지 가격표 있으면 보내주세요. 6장 정도 필요합니다."
+  },
+  {
+    "id": "d-ko-r-20",
+    "lang": "ko",
+    "request": true,
+    "form": "direct-unusual",
+    "subject": "모자 자수",
+    "body": "모자 자수는 보통 얼마 받으세요? 48개 생각 중입니다."
+  },
+  {
+    "id": "d-ko-r-21",
+    "lang": "ko",
+    "request": true,
+    "form": "with-deadline",
+    "subject": "급한 건",
+    "body": "다음 주 금요일까지 목걸이 명찰 200개가 필요합니다. 오늘 중으로 가격 알려주실 수 있나요?"
+  },
+  {
+    "id": "d-ko-r-22",
+    "lang": "ko",
+    "request": true,
+    "form": "with-deadline",
+    "subject": "행사 배너",
+    "body": "X배너 4개 가격 문의드립니다. 행사가 3일이라 1일까지는 받아야 합니다."
+  },
+  {
+    "id": "d-ko-r-23",
+    "lang": "ko",
+    "request": true,
+    "form": "multi-item",
+    "subject": "판촉물 문의",
+    "body": "안녕하세요.\n아래 품목 가격 부탁드립니다.\n- 볼펜 100개\n- 노트 50권\n- 에코백 25개\n모두 로고 인쇄입니다."
+  },
+  {
+    "id": "d-ko-r-24",
+    "lang": "ko",
+    "request": true,
+    "form": "multi-item",
+    "subject": "수량별",
+    "body": "리플렛 250부랑 500부 가격 차이가 얼마나 나나요? 유광이면 더 비싼가요?"
+  },
+  {
+    "id": "d-ko-r-25",
+    "lang": "ko",
+    "request": true,
+    "form": "buried",
+    "subject": "카페 오픈",
+    "body": "안녕하세요.\n다음 달에 밀 스트리트에 카페를 엽니다.\n지인 소개로 연락드려요.\n돌출 간판, 메뉴판, 유리 시트 작업이 필요합니다.\n대략 비용이 얼마나 될지 알려주시면 감사하겠습니다.\n오전에는 언제든 미팅 가능합니다."
+  },
+  {
+    "id": "d-ko-r-26",
+    "lang": "ko",
+    "request": true,
+    "form": "subject-only-context",
+    "subject": "추첨권 200매 넘버링",
+    "body": "얼마인가요?"
+  },
+  {
+    "id": "d-ko-r-27",
+    "lang": "ko",
+    "request": true,
+    "form": "subject-only-context",
+    "subject": "현수막 2x1m",
+    "body": "가격 좀 알려주세요. 감사합니다."
+  },
+  {
+    "id": "d-ko-r-28",
+    "lang": "ko",
+    "request": true,
+    "form": "explicit",
+    "subject": "문의드립니다",
+    "body": "폴로셔츠 20장 가슴 로고 자수 견적 가능할까요"
+  },
+  {
+    "id": "d-ko-r-29",
+    "lang": "ko",
+    "request": true,
+    "form": "indirect",
+    "subject": "가족사진",
+    "body": "가족사진 촬영 문의드립니다. 가격이 어떻게 되나요?"
+  },
+  {
+    "id": "d-ko-r-30",
+    "lang": "ko",
+    "request": true,
+    "form": "fragment",
+    "subject": "각인",
+    "body": "볼펜 15자루 각인 비용?"
+  },
+  {
+    "id": "d-en-n-01",
+    "lang": "en",
+    "request": false,
+    "form": "about-existing-quote",
+    "subject": "Re: Quote Q-1182",
+    "body": "Thanks for the quote, that all looks good. Please go ahead."
+  },
+  {
+    "id": "d-en-n-02",
+    "lang": "en",
+    "request": false,
+    "form": "about-existing-quote",
+    "subject": "Re: Estimate",
+    "body": "Hi, your estimate is a bit over our budget so we'll leave it for now. Thanks anyway."
+  },
+  {
+    "id": "d-en-n-03",
+    "lang": "en",
+    "request": false,
+    "form": "about-existing-quote",
+    "subject": "Re: quote",
+    "body": "Got the quote, cheers. Will talk to my partner and come back to you."
+  },
+  {
+    "id": "d-en-n-04",
+    "lang": "en",
+    "request": false,
+    "form": "about-existing-quote",
+    "subject": "Re: Quote",
+    "body": "The price on the quote is fine. When can you start?"
+  },
+  {
+    "id": "d-en-n-05",
+    "lang": "en",
+    "request": false,
+    "form": "payment",
+    "subject": "Invoice 4471",
+    "body": "Hi, how much do I owe you for last week's order? I can't find the invoice."
+  },
+  {
+    "id": "d-en-n-06",
+    "lang": "en",
+    "request": false,
+    "form": "payment",
+    "subject": "Payment",
+    "body": "I've paid the deposit, can you confirm you received it? The total was $240."
+  },
+  {
+    "id": "d-en-n-07",
+    "lang": "en",
+    "request": false,
+    "form": "payment",
+    "subject": "Refund",
+    "body": "The cost of the reprint should be refunded as agreed. Please confirm."
+  },
+  {
+    "id": "d-en-n-08",
+    "lang": "en",
+    "request": false,
+    "form": "order-status",
+    "subject": "My order",
+    "body": "Hi, when will the banners be ready? I was told Thursday."
+  },
+  {
+    "id": "d-en-n-09",
+    "lang": "en",
+    "request": false,
+    "form": "order-status",
+    "subject": "Pickup",
+    "body": "Can I pick up the shirts tomorrow morning?"
+  },
+  {
+    "id": "d-en-n-10",
+    "lang": "en",
+    "request": false,
+    "form": "vendor-offer",
+    "subject": "Save on paper",
+    "body": "Hi, I'm with Northfield Paper. Get a free quote today on all your stock needs - our prices beat anyone."
+  },
+  {
+    "id": "d-en-n-11",
+    "lang": "en",
+    "request": false,
+    "form": "vendor-offer",
+    "subject": "2027 price list",
+    "body": "Please find our new price list attached. Prices for vinyl rise 4% from January."
+  },
+  {
+    "id": "d-en-n-12",
+    "lang": "en",
+    "request": false,
+    "form": "vendor-offer",
+    "subject": "Website redesign",
+    "body": "We build websites for print shops. Our rates start at $900. Reply for a no-obligation estimate."
+  },
+  {
+    "id": "d-en-n-13",
+    "lang": "en",
+    "request": false,
+    "form": "vendor-quote-delivered",
+    "subject": "Your quote",
+    "body": "As requested, here is our quote for 20 rolls of matte laminate. Valid 30 days."
+  },
+  {
+    "id": "d-en-n-14",
+    "lang": "en",
+    "request": false,
+    "form": "vendor-quote-delivered",
+    "subject": "Quotation 8812",
+    "body": "Attached is the quotation for the laminator service contract."
+  },
+  {
+    "id": "d-en-n-15",
+    "lang": "en",
+    "request": false,
+    "form": "non-price-question",
+    "subject": "Opening hours",
+    "body": "Are you open on Saturdays?"
+  },
+  {
+    "id": "d-en-n-16",
+    "lang": "en",
+    "request": false,
+    "form": "non-price-question",
+    "subject": "File format",
+    "body": "What file format do you need for the artwork? And how long does a banner take?"
+  },
+  {
+    "id": "d-en-n-17",
+    "lang": "en",
+    "request": false,
+    "form": "non-price-question",
+    "subject": "Do you do mugs",
+    "body": "Hi, do you print on mugs or only shirts?"
+  },
+  {
+    "id": "d-en-n-18",
+    "lang": "en",
+    "request": false,
+    "form": "other-meaning",
+    "subject": "Quote for the newsletter",
+    "body": "Could you give me a quote for the newsletter? A sentence or two about the new shop would be great."
+  },
+  {
+    "id": "d-en-n-19",
+    "lang": "en",
+    "request": false,
+    "form": "other-meaning",
+    "subject": "Headcount",
+    "body": "I estimate about 50 people will come on Saturday, so the room should be fine."
+  },
+  {
+    "id": "d-en-n-20",
+    "lang": "en",
+    "request": false,
+    "form": "other-meaning",
+    "subject": "Survey",
+    "body": "Please rate our service! It takes one minute."
+  },
+  {
+    "id": "d-en-n-21",
+    "lang": "en",
+    "request": false,
+    "form": "other-meaning",
+    "subject": "Thoughts",
+    "body": "At any rate, the new layout is more cost-effective than the old one."
+  },
+  {
+    "id": "d-en-n-22",
+    "lang": "en",
+    "request": false,
+    "form": "complaint-or-feedback",
+    "subject": "Colours are off",
+    "body": "The posters came out much darker than the proof. Not happy considering the price I paid."
+  },
+  {
+    "id": "d-en-n-23",
+    "lang": "en",
+    "request": false,
+    "form": "complaint-or-feedback",
+    "subject": "Great job",
+    "body": "Just wanted to say the sign looks fantastic. Worth every penny."
+  },
+  {
+    "id": "d-en-n-24",
+    "lang": "en",
+    "request": false,
+    "form": "job-application",
+    "subject": "Job enquiry",
+    "body": "Hi, are you hiring? I have 3 years of print finishing experience. My hourly rate expectation is flexible."
+  },
+  {
+    "id": "d-en-n-25",
+    "lang": "en",
+    "request": false,
+    "form": "internal-or-personal",
+    "subject": "Dinner",
+    "body": "How much wine should I bring on Friday?"
+  },
+  {
+    "id": "d-en-n-26",
+    "lang": "en",
+    "request": false,
+    "form": "internal-or-personal",
+    "subject": "Car",
+    "body": "The garage gave me an estimate of $600 for the brakes. Can you pick me up at 5?"
+  },
+  {
+    "id": "d-en-n-27",
+    "lang": "en",
+    "request": false,
+    "form": "notification",
+    "subject": "Your plan",
+    "body": "The price of your plan changes on 1 January. No action is needed."
+  },
+  {
+    "id": "d-en-n-28",
+    "lang": "en",
+    "request": false,
+    "form": "notification",
+    "subject": "Delivery",
+    "body": "Your parcel will arrive tomorrow. Estimated delivery window 9-12."
+  },
+  {
+    "id": "d-en-n-29",
+    "lang": "en",
+    "request": false,
+    "form": "asks-something-else-with-price-words",
+    "subject": "Reprint",
+    "body": "Same price as last time for the reprint is fine - just confirm you got the new file."
+  },
+  {
+    "id": "d-en-n-30",
+    "lang": "en",
+    "request": false,
+    "form": "asks-something-else-with-price-words",
+    "subject": "Notice",
+    "body": "How much notice do you need for a rush order?"
+  },
+  {
+    "id": "d-en-n-31",
+    "lang": "en",
+    "request": false,
+    "form": "asks-something-else-with-price-words",
+    "subject": "Stock",
+    "body": "How much of the blue vinyl is left? Enough for my job?"
+  },
+  {
+    "id": "d-en-n-32",
+    "lang": "en",
+    "request": false,
+    "form": "about-existing-quote",
+    "subject": "Re: Quote",
+    "body": "Can you do any better on the price you quoted? It's more than I expected."
+  },
+  {
+    "id": "d-en-n-33",
+    "lang": "en",
+    "request": false,
+    "form": "order-status",
+    "subject": "Quote?",
+    "body": "Any update on my order? You said it would ship Monday."
+  },
+  {
+    "id": "d-en-n-34",
+    "lang": "en",
+    "request": false,
+    "form": "non-price-question",
+    "subject": "Proof",
+    "body": "Can you send me the proof before printing?"
+  },
+  {
+    "id": "d-en-n-35",
+    "lang": "en",
+    "request": false,
+    "form": "vendor-offer",
+    "subject": "Insurance renewal",
+    "body": "Your premium for next year is $1,240. Call us for a quote on additional cover."
+  },
+  {
+    "id": "d-en-n-36",
+    "lang": "en",
+    "request": false,
+    "form": "payment",
+    "subject": "Receipt",
+    "body": "Could you send me a receipt for the $85 I paid on Tuesday?"
+  },
+  {
+    "id": "d-en-n-37",
+    "lang": "en",
+    "request": false,
+    "form": "internal-or-personal",
+    "subject": "Lunch",
+    "body": "What does the lunch special cost at that new place? Want to go Thursday?"
+  },
+  {
+    "id": "d-en-n-38",
+    "lang": "en",
+    "request": false,
+    "form": "other-meaning",
+    "subject": "Reference",
+    "body": "Can I quote you in our case study? Something like 'they delivered on time'."
+  },
+  {
+    "id": "d-en-n-39",
+    "lang": "en",
+    "request": false,
+    "form": "notification",
+    "subject": "Invoice available",
+    "body": "Your invoice for December is available. Amount due: $42.00."
+  },
+  {
+    "id": "d-en-n-40",
+    "lang": "en",
+    "request": false,
+    "form": "complaint-or-feedback",
+    "subject": "Late",
+    "body": "You quoted three days and it has been a week. Where is my order?"
+  },
+  {
+    "id": "d-ko-n-01",
+    "lang": "ko",
+    "request": false,
+    "form": "about-existing-quote",
+    "subject": "Re: 견적서",
+    "body": "견적서 잘 받았습니다. 그대로 진행해 주세요."
+  },
+  {
+    "id": "d-ko-n-02",
+    "lang": "ko",
+    "request": false,
+    "form": "about-existing-quote",
+    "subject": "Re: 견적",
+    "body": "보내주신 견적이 예산보다 높아서 이번에는 보류하겠습니다. 감사합니다."
+  },
+  {
+    "id": "d-ko-n-03",
+    "lang": "ko",
+    "request": false,
+    "form": "about-existing-quote",
+    "subject": "Re: 견적",
+    "body": "견적 금액은 괜찮습니다. 언제 시작 가능하신가요?"
+  },
+  {
+    "id": "d-ko-n-04",
+    "lang": "ko",
+    "request": false,
+    "form": "about-existing-quote",
+    "subject": "Re: 견적서",
+    "body": "견적 주신 금액에서 조금만 더 할인 안 될까요?"
+  },
+  {
+    "id": "d-ko-n-05",
+    "lang": "ko",
+    "request": false,
+    "form": "payment",
+    "subject": "입금 확인",
+    "body": "계약금 입금했습니다. 확인 부탁드립니다. 총 24만원이었습니다."
+  },
+  {
+    "id": "d-ko-n-06",
+    "lang": "ko",
+    "request": false,
+    "form": "payment",
+    "subject": "세금계산서",
+    "body": "지난주 주문 건 얼마 드리면 되나요? 세금계산서도 부탁드립니다."
+  },
+  {
+    "id": "d-ko-n-07",
+    "lang": "ko",
+    "request": false,
+    "form": "payment",
+    "subject": "환불",
+    "body": "재인쇄 비용은 말씀하신 대로 환불해 주시는 거 맞죠?"
+  },
+  {
+    "id": "d-ko-n-08",
+    "lang": "ko",
+    "request": false,
+    "form": "order-status",
+    "subject": "주문 건",
+    "body": "현수막 언제 나오나요? 목요일이라고 들었습니다."
+  },
+  {
+    "id": "d-ko-n-09",
+    "lang": "ko",
+    "request": false,
+    "form": "order-status",
+    "subject": "수령",
+    "body": "내일 오전에 티셔츠 찾으러 가도 될까요?"
+  },
+  {
+    "id": "d-ko-n-10",
+    "lang": "ko",
+    "request": false,
+    "form": "vendor-offer",
+    "subject": "용지 특가",
+    "body": "안녕하세요, 한솔지류 영업담당입니다. 지금 무료 견적 받아보세요. 최저가 보장합니다."
+  },
+  {
+    "id": "d-ko-n-11",
+    "lang": "ko",
+    "request": false,
+    "form": "vendor-offer",
+    "subject": "2027년 단가표",
+    "body": "신규 단가표 첨부드립니다. 1월부터 시트지 가격이 4% 인상됩니다."
+  },
+  {
+    "id": "d-ko-n-12",
+    "lang": "ko",
+    "request": false,
+    "form": "vendor-offer",
+    "subject": "홈페이지 제작",
+    "body": "인쇄소 전문 홈페이지 제작합니다. 비용은 90만원부터입니다. 무료 견적 상담 받아보세요."
+  },
+  {
+    "id": "d-ko-n-13",
+    "lang": "ko",
+    "request": false,
+    "form": "vendor-quote-delivered",
+    "subject": "견적서 송부",
+    "body": "요청하신 무광 라미네이팅 필름 20롤 견적서 보내드립니다. 유효기간 30일입니다."
+  },
+  {
+    "id": "d-ko-n-14",
+    "lang": "ko",
+    "request": false,
+    "form": "vendor-quote-delivered",
+    "subject": "견적서",
+    "body": "코팅기 유지보수 계약 견적서 첨부드립니다."
+  },
+  {
+    "id": "d-ko-n-15",
+    "lang": "ko",
+    "request": false,
+    "form": "non-price-question",
+    "subject": "영업시간",
+    "body": "토요일에도 영업하시나요?"
+  },
+  {
+    "id": "d-ko-n-16",
+    "lang": "ko",
+    "request": false,
+    "form": "non-price-question",
+    "subject": "파일 형식",
+    "body": "시안 파일은 어떤 형식으로 드려야 하나요? 현수막은 며칠 걸리나요?"
+  },
+  {
+    "id": "d-ko-n-17",
+    "lang": "ko",
+    "request": false,
+    "form": "non-price-question",
+    "subject": "머그컵도 되나요",
+    "body": "머그컵 인쇄도 하시나요, 티셔츠만 하시나요?"
+  },
+  {
+    "id": "d-ko-n-18",
+    "lang": "ko",
+    "request": false,
+    "form": "other-meaning",
+    "subject": "참석 인원",
+    "body": "토요일에 50명 정도 올 것으로 견적이 나옵니다. 장소는 충분할 것 같아요."
+  },
+  {
+    "id": "d-ko-n-19",
+    "lang": "ko",
+    "request": false,
+    "form": "other-meaning",
+    "subject": "설문",
+    "body": "서비스 평가 부탁드립니다. 1분이면 됩니다."
+  },
+  {
+    "id": "d-ko-n-20",
+    "lang": "ko",
+    "request": false,
+    "form": "complaint-or-feedback",
+    "subject": "색상 문제",
+    "body": "포스터가 시안보다 훨씬 어둡게 나왔습니다. 낸 가격을 생각하면 실망입니다."
+  },
+  {
+    "id": "d-ko-n-21",
+    "lang": "ko",
+    "request": false,
+    "form": "complaint-or-feedback",
+    "subject": "감사합니다",
+    "body": "간판 너무 마음에 듭니다. 돈이 아깝지 않네요."
+  },
+  {
+    "id": "d-ko-n-22",
+    "lang": "ko",
+    "request": false,
+    "form": "job-application",
+    "subject": "구직 문의",
+    "body": "혹시 직원 채용하시나요? 후가공 경력 3년입니다. 희망 시급은 협의 가능합니다."
+  },
+  {
+    "id": "d-ko-n-23",
+    "lang": "ko",
+    "request": false,
+    "form": "internal-or-personal",
+    "subject": "저녁",
+    "body": "금요일에 와인 얼마나 가져갈까?"
+  },
+  {
+    "id": "d-ko-n-24",
+    "lang": "ko",
+    "request": false,
+    "form": "internal-or-personal",
+    "subject": "차 수리",
+    "body": "정비소에서 브레이크 수리 견적이 60만원 나왔어. 5시에 데리러 올 수 있어?"
+  },
+  {
+    "id": "d-ko-n-25",
+    "lang": "ko",
+    "request": false,
+    "form": "notification",
+    "subject": "요금 변경 안내",
+    "body": "1월 1일부터 이용 중인 요금제 가격이 변경됩니다. 별도 조치는 필요 없습니다."
+  },
+  {
+    "id": "d-ko-n-26",
+    "lang": "ko",
+    "request": false,
+    "form": "notification",
+    "subject": "배송 안내",
+    "body": "고객님의 택배가 내일 도착 예정입니다."
+  },
+  {
+    "id": "d-ko-n-27",
+    "lang": "ko",
+    "request": false,
+    "form": "asks-something-else-with-price-words",
+    "subject": "재인쇄",
+    "body": "재인쇄는 지난번 가격 그대로면 됩니다. 새 파일 받으셨는지만 확인해 주세요."
+  },
+  {
+    "id": "d-ko-n-28",
+    "lang": "ko",
+    "request": false,
+    "form": "asks-something-else-with-price-words",
+    "subject": "재고",
+    "body": "파란색 시트지 얼마나 남았나요? 제 작업에 충분할까요?"
+  },
+  {
+    "id": "d-ko-n-29",
+    "lang": "ko",
+    "request": false,
+    "form": "payment",
+    "subject": "영수증",
+    "body": "화요일에 결제한 8만5천원 영수증 보내주실 수 있나요?"
+  },
+  {
+    "id": "d-ko-n-30",
+    "lang": "ko",
+    "request": false,
+    "form": "complaint-or-feedback",
+    "subject": "지연",
+    "body": "3일 걸린다고 견적 주셨는데 일주일이 지났습니다. 제 주문 어디 있나요?"
+  }
+]

@@ -1,0 +1,1922 @@
+[
+  {
+    "id": "i-en-001",
+    "lang": "en",
+    "request": false,
+    "form": "customer-proof-approval",
+    "subject": "Re: Proof v2 - spring menu cards",
+    "body": "Hi,\nProof looks great. Approved as is, please print the 250.\nThanks,\nMarta"
+  },
+  {
+    "id": "i-en-002",
+    "lang": "en",
+    "request": false,
+    "form": "customer-pickup",
+    "subject": "Pickup on Friday?",
+    "body": "Hello, would it be OK if I come by Friday a bit after 5 to collect the yard signs? I'm stuck at work until then.\nIf that's too late I can do Saturday morning instead.\nJoel"
+  },
+  {
+    "id": "i-en-003",
+    "lang": "en",
+    "request": false,
+    "form": "customer-file-upload",
+    "subject": "Logo files uploaded",
+    "body": "Hi there,\nI've uploaded the vector logo (AI and PDF) to the folder you shared: https://example.com/upload/hartwell\nLet me know if the fonts come through wrong.\nPriya"
+  },
+  {
+    "id": "i-en-004",
+    "lang": "en",
+    "request": false,
+    "form": "customer-thanks",
+    "subject": "The banners were a hit",
+    "body": "Just wanted to say thank you. The banners arrived Thursday and looked fantastic at the fun run. Several parents asked who made them, so I passed your name along.\nBest,\nCoach Renee"
+  },
+  {
+    "id": "i-en-005",
+    "lang": "en",
+    "request": false,
+    "form": "customer-complaint",
+    "subject": "Print cracking on the shirts",
+    "body": "Hi,\nWe picked up the staff shirts two weeks ago and after one wash the print on at least six of them is cracking across the chest. I washed them cold, inside out, like the card said.\nCan you take a look? I can bring them in tomorrow.\nOwen"
+  },
+  {
+    "id": "i-en-006",
+    "lang": "en",
+    "request": false,
+    "form": "customer-address-change",
+    "subject": "New delivery address for our order",
+    "body": "Hello,\nWe moved offices last week. Please send the brochures to Unit 4, 18 Canal Street instead of the old address on file.\nSame contact number.\nThanks,\nLucia"
+  },
+  {
+    "id": "i-en-007",
+    "lang": "en",
+    "request": false,
+    "form": "customer-go-ahead",
+    "subject": "Re: Window decals for the cafe",
+    "body": "Hi,\nThe quote you sent on Tuesday works for us. Please go ahead with option B, the frosted one.\nI'll drop the deposit in tomorrow.\nNadia"
+  },
+  {
+    "id": "i-en-008",
+    "lang": "en",
+    "request": false,
+    "form": "customer-proof-changes",
+    "subject": "Re: Proof - business cards",
+    "body": "Almost there. Two small things:\n- the phone number should end in 4471, not 4417\n- can the name sit a little higher so it lines up with the logo\nOtherwise good to go once those are fixed.\nTheo"
+  },
+  {
+    "id": "i-en-009",
+    "lang": "en",
+    "request": false,
+    "form": "customer-po",
+    "subject": "PO 20931 for the trade show order",
+    "body": "Hi,\nAttached is our purchase order 20931. The total matches your estimate from last week, so no changes on our side.\nPlease reference the PO number on your invoice.\nRegards,\nIngrid, Purchasing"
+  },
+  {
+    "id": "i-en-010",
+    "lang": "en",
+    "request": false,
+    "form": "customer-complaint-late",
+    "subject": "Order still not here",
+    "body": "Hello,\nThe tracking for our table covers hasn't moved since Monday and the event is this Saturday. Can you find out where they are?\nI really need an answer today.\nMarcus"
+  },
+  {
+    "id": "i-en-011",
+    "lang": "en",
+    "request": false,
+    "form": "customer-size-breakdown",
+    "subject": "Sizes for the team hoodies",
+    "body": "Here's the final breakdown:\nS x 4\nM x 11\nL x 9\nXL x 5\n2XL x 1\nAll in the charcoal. Names for the backs are in the attached sheet.\nThanks!\nBeth"
+  },
+  {
+    "id": "i-en-012",
+    "lang": "en",
+    "request": false,
+    "form": "customer-payment-sent",
+    "subject": "Payment sent",
+    "body": "Hi, I've just paid the invoice by bank transfer, total 486.50. It may show up tomorrow as it was after hours.\nCheers,\nDev"
+  },
+  {
+    "id": "i-en-013",
+    "lang": "en",
+    "request": false,
+    "form": "customer-reschedule",
+    "subject": "Can we move the install?",
+    "body": "Hi,\nThe painters are running behind so the shopfront won't be ready on the 14th. Could we push the sign install to the following week? Any day except Wednesday works.\nSorry for the hassle.\nHelen"
+  },
+  {
+    "id": "i-en-014",
+    "lang": "en",
+    "request": false,
+    "form": "customer-colour-check",
+    "subject": "Quick question on the red",
+    "body": "Is the red on the proof the same as Pantone 186? It looks a touch orange on my screen but that might just be my monitor.\nIf it is 186 then we're fine.\nSam"
+  },
+  {
+    "id": "i-en-015",
+    "lang": "en",
+    "request": false,
+    "form": "customer-thanks-review",
+    "subject": "Left you a review",
+    "body": "Hi! The wedding signage was perfect, thank you so much for turning it around so quickly. I left you five stars online.\nWill definitely be back for the thank-you cards.\nAmelia"
+  },
+  {
+    "id": "i-en-016",
+    "lang": "en",
+    "request": false,
+    "form": "customer-complaint-short",
+    "subject": "Short on the flyer count",
+    "body": "Hello,\nWe counted the flyers last night and there are 4 bundles of 45, so 180, but we ordered and paid for 200.\nCan you run the missing 20 before Thursday?\nRob"
+  },
+  {
+    "id": "i-en-017",
+    "lang": "en",
+    "request": false,
+    "form": "customer-proof-approval",
+    "subject": "Approved",
+    "body": "Approved to print. Thanks!"
+  },
+  {
+    "id": "i-en-018",
+    "lang": "en",
+    "request": false,
+    "form": "customer-receipt",
+    "subject": "Receipt for the deposit",
+    "body": "Hi,\nCould you email me a receipt for the deposit I paid in store on Monday? Our treasurer needs it for the books.\nThank you,\nGrace"
+  },
+  {
+    "id": "i-en-019",
+    "lang": "en",
+    "request": false,
+    "form": "customer-pickup-proxy",
+    "subject": "Colleague collecting for me",
+    "body": "I'm away this week so my colleague Tomas will collect the roll-up banners on Wednesday. He'll have the order number with him.\nThanks,\nYasmin"
+  },
+  {
+    "id": "i-en-020",
+    "lang": "en",
+    "request": false,
+    "form": "customer-file-resend",
+    "subject": "Higher resolution photo attached",
+    "body": "Hi,\nYou were right, the first photo was tiny. Attached is the original straight from the camera, hopefully this one is sharp enough for the A1 poster.\nKaren"
+  },
+  {
+    "id": "i-en-021",
+    "lang": "en",
+    "request": false,
+    "form": "customer-cancel",
+    "subject": "Need to cancel the lanyards",
+    "body": "Hello,\nBad news, the conference has been called off, so we have to cancel the lanyard order. I understand if the deposit can't be refunded at this stage.\nSorry about this.\nPeter"
+  },
+  {
+    "id": "i-en-022",
+    "lang": "en",
+    "request": false,
+    "form": "customer-delivery-notes",
+    "subject": "Delivery instructions",
+    "body": "When the driver comes, the gate code is 2580 and deliveries go to the side door by the loading bay. Someone is there until 4.\nThanks,\nFiona"
+  },
+  {
+    "id": "i-en-023",
+    "lang": "en",
+    "request": false,
+    "form": "customer-reorder-go-ahead",
+    "subject": "Re: Reorder of loyalty cards",
+    "body": "Yes, same artwork as last time and the same price is fine. Go ahead with another 1,000.\nNo rush, end of month is OK.\nLuis"
+  },
+  {
+    "id": "i-en-024",
+    "lang": "en",
+    "request": false,
+    "form": "customer-invoice-copy",
+    "subject": "Copy of invoice 1187",
+    "body": "Hi,\nOur accounts team can't find invoice 1187 from October. Could you resend a PDF copy?\nThanks,\nMeera"
+  },
+  {
+    "id": "i-en-025",
+    "lang": "en",
+    "request": false,
+    "form": "customer-photo",
+    "subject": "Menu boards are up!",
+    "body": "Thought you'd like to see them on the wall. Photo attached. The matte finish was the right call, no glare from the windows at all.\nThanks again,\nAnton"
+  },
+  {
+    "id": "i-en-026",
+    "lang": "en",
+    "request": false,
+    "form": "customer-go-ahead",
+    "subject": "Board approved it",
+    "body": "Good news, the board approved the cost at last night's meeting, so we're clear to proceed with the donor wall plaques.\nWhat do you need from me to get started?\nEleanor"
+  },
+  {
+    "id": "i-en-027",
+    "lang": "en",
+    "request": false,
+    "form": "customer-contact-change",
+    "subject": "New contact for our account",
+    "body": "Hi,\nI'm leaving the company at the end of the month. From then on please send proofs and paperwork to Darius, copied here.\nIt's been a pleasure working with you.\nSophie"
+  },
+  {
+    "id": "i-en-028",
+    "lang": "en",
+    "request": false,
+    "form": "customer-complaint-colour",
+    "subject": "Sign colour doesn't match",
+    "body": "Hello,\nThe new fascia sign went up yesterday and the green is noticeably lighter than our van wraps you did last year. Side by side it looks like two different brands.\nCan someone come and have a look?\nGraham"
+  },
+  {
+    "id": "i-en-029",
+    "lang": "en",
+    "request": false,
+    "form": "supplier-order-confirmation",
+    "subject": "Order confirmation SO-48213",
+    "body": "Thanks for your order.\n48 x heavyweight tee, white, assorted sizes\n24 x heavyweight tee, black, assorted sizes\nShips tomorrow from the east warehouse, 2 day ground.\nKim, Customer Service"
+  },
+  {
+    "id": "i-en-030",
+    "lang": "en",
+    "request": false,
+    "form": "supplier-stock-notice",
+    "subject": "Backorder: navy zip hoodies",
+    "body": "Hi,\nThe navy zip hoodies in L and XL on your order are out of stock until around the 20th. We can ship the rest now or hold everything and send together. Let me know which you prefer.\nRegards,\nCarl"
+  },
+  {
+    "id": "i-en-031",
+    "lang": "en",
+    "request": false,
+    "form": "supplier-price-change",
+    "subject": "Price change notice - cast vinyl",
+    "body": "Dear customer,\nDue to raw material increases, prices on all cast vinyl rolls will go up by 6% from February 1. Orders placed before that date are billed at the current price.\nAn updated price list is attached.\nSales team"
+  },
+  {
+    "id": "i-en-032",
+    "lang": "en",
+    "request": false,
+    "form": "supplier-invoice",
+    "subject": "Invoice 77120",
+    "body": "Please find attached invoice 77120 for your order of the 3rd.\nTotal due: 1,284.60\nTerms: net 30\nThank you for your business.\nAccounts Receivable"
+  },
+  {
+    "id": "i-en-033",
+    "lang": "en",
+    "request": false,
+    "form": "supplier-rep-checkin",
+    "subject": "Checking in",
+    "body": "Hi,\nIt's been a while. How is the new laminate working out for you? If you're running low I can get a pallet on next week's truck.\nAlso have some new textured samples I think you'd like.\nBest,\nDerek"
+  },
+  {
+    "id": "i-en-034",
+    "lang": "en",
+    "request": false,
+    "form": "supplier-shipment",
+    "subject": "Your order has shipped",
+    "body": "Your order SO-48213 left our dock this afternoon in 3 cartons. Tracking: https://example.com/track/8841220\nExpected delivery Thursday."
+  },
+  {
+    "id": "i-en-035",
+    "lang": "en",
+    "request": false,
+    "form": "supplier-discontinued",
+    "subject": "Discontinued: light magenta cartridges",
+    "body": "Hello,\nThe manufacturer has discontinued the 440ml light magenta cartridge for your printer model. We have 11 left on the shelf. After that the replacement is the 700ml, which needs the newer firmware.\nHappy to talk it through if useful.\nNora"
+  },
+  {
+    "id": "i-en-036",
+    "lang": "en",
+    "request": false,
+    "form": "supplier-price-list",
+    "subject": "2027 price list",
+    "body": "Hi all,\nAttached is our price list effective January 1. Most blank apparel is unchanged; fleece is up slightly and tote bags have come down.\nCall me with any questions.\nVince"
+  },
+  {
+    "id": "i-en-037",
+    "lang": "en",
+    "request": false,
+    "form": "supplier-overdue",
+    "subject": "Statement - one invoice past due",
+    "body": "Hi,\nYour December statement is attached. Invoice 76655 for 312.00 is now 15 days past due. Could you let me know when we can expect payment?\nThanks,\nJanet, Credit Control"
+  },
+  {
+    "id": "i-en-038",
+    "lang": "en",
+    "request": false,
+    "form": "supplier-samples",
+    "subject": "Swatch book on its way",
+    "body": "I've posted you the new swatch book for the banner fabrics, should be with you by Friday. The blockout one is on page 6.\nCheers,\nMilo"
+  },
+  {
+    "id": "i-en-039",
+    "lang": "en",
+    "request": false,
+    "form": "supplier-closure",
+    "subject": "Holiday shipping schedule",
+    "body": "We will be closed from December 24 through January 2. Last day for same-day shipping is December 22, order by noon.\nWishing you a good break.\nThe warehouse team"
+  },
+  {
+    "id": "i-en-040",
+    "lang": "en",
+    "request": false,
+    "form": "supplier-credit-note",
+    "subject": "Credit note for damaged roll",
+    "body": "Hi,\nSorry about the crushed roll. I've raised credit note CN-2291 for the full cost of that item, it will come off your next invoice. No need to send the roll back.\nLena"
+  },
+  {
+    "id": "i-en-041",
+    "lang": "en",
+    "request": false,
+    "form": "supplier-minimum-order",
+    "subject": "Change to minimum order",
+    "body": "Hello,\nFrom next month our minimum order for free delivery rises from 150 to 200. Orders under that will carry a flat delivery charge of 12.\nRegards,\nSales Office"
+  },
+  {
+    "id": "i-en-042",
+    "lang": "en",
+    "request": false,
+    "form": "supplier-rep-visit",
+    "subject": "In your area Thursday",
+    "body": "I'll be in your area on Thursday afternoon. Mind if I stop by around 2 with the new heat transfer films? Won't take more than fifteen minutes.\nDerek"
+  },
+  {
+    "id": "i-en-043",
+    "lang": "en",
+    "request": false,
+    "form": "supplier-delay",
+    "subject": "Delivery running a day late",
+    "body": "Heads up, our truck broke down outside the city so today's drop is moving to tomorrow morning. Apologies for the inconvenience.\nDispatch"
+  },
+  {
+    "id": "i-en-044",
+    "lang": "en",
+    "request": false,
+    "form": "supplier-quote-reply",
+    "subject": "Quote Q-5520: 3mm clear acrylic",
+    "body": "Hi,\nAs requested, here is our quote for 50 sheets of 3mm clear acrylic, cut to 600 x 400.\nUnit price 7.40, total 370.00 plus delivery.\nValid for 14 days. Lead time 5 working days.\nRegards,\nHamid"
+  },
+  {
+    "id": "i-en-045",
+    "lang": "en",
+    "request": false,
+    "form": "supplier-surcharge",
+    "subject": "Freight surcharge from March",
+    "body": "Dear customer,\nOur carrier is raising its rates, so from March 1 a fuel surcharge of 3.5% will be added to the freight cost on all shipments.\nWe held off as long as we could.\nLogistics"
+  },
+  {
+    "id": "i-en-046",
+    "lang": "en",
+    "request": false,
+    "form": "supplier-stock-arrival",
+    "subject": "Uncoated 300gsm back in",
+    "body": "Good news, the uncoated 300gsm board you were waiting on landed this morning. I've set aside 10 reams under your name until Friday.\nJo"
+  },
+  {
+    "id": "i-en-047",
+    "lang": "en",
+    "request": false,
+    "form": "supplier-order-confirmation",
+    "subject": "Thread order received",
+    "body": "Got your order for the embroidery thread, 12 cones, colours as per your list. All in stock except the metallic gold, which follows next week.\nThanks,\nRuth"
+  },
+  {
+    "id": "i-en-048",
+    "lang": "en",
+    "request": false,
+    "form": "supplier-repair",
+    "subject": "Laminator roller has arrived",
+    "body": "Hi,\nThe replacement roller for your laminator is in. Our estimate for the repair is 240 parts plus about two hours labour. The technician can come Tuesday or Wednesday.\nWhich suits?\nService desk"
+  },
+  {
+    "id": "i-en-049",
+    "lang": "en",
+    "request": false,
+    "form": "supplier-account-rep",
+    "subject": "Your new account manager",
+    "body": "Hello,\nI'm taking over your account from Derek, who has moved to the northern region. I'll call next week to introduce myself properly. In the meantime my direct line is on the card attached.\nBest regards,\nAisha"
+  },
+  {
+    "id": "i-en-050",
+    "lang": "en",
+    "request": false,
+    "form": "bank-incoming-transfer",
+    "subject": "Incoming transfer received",
+    "body": "A transfer of 486.50 was credited to your business account ending 3310 today.\nReference: INV 1204\nThis is an automated notice from your bank."
+  },
+  {
+    "id": "i-en-051",
+    "lang": "en",
+    "request": false,
+    "form": "card-statement",
+    "subject": "Your card statement is ready",
+    "body": "Your December business card statement is now available.\nStatement total: 2,117.42\nMinimum payment due: 63.00\nPayment due date: January 18"
+  },
+  {
+    "id": "i-en-052",
+    "lang": "en",
+    "request": false,
+    "form": "accountant-request",
+    "subject": "Q4 receipts",
+    "body": "Hi,\nCould you send over the Q4 receipts and the December bank statements by the end of next week? I'd like to get the books closed before the rush.\nThe fuel receipts were missing last time, so please check for those.\nThanks,\nHarriet"
+  },
+  {
+    "id": "i-en-053",
+    "lang": "en",
+    "request": false,
+    "form": "tax-office-reminder",
+    "subject": "Sales tax return due January 31",
+    "body": "This is a reminder that your quarterly sales tax return for the period ending December 31 is due on January 31. Returns filed late are subject to a penalty.\nRevenue Office"
+  },
+  {
+    "id": "i-en-054",
+    "lang": "en",
+    "request": false,
+    "form": "payroll-confirmation",
+    "subject": "Payroll processed",
+    "body": "Payroll for the period December 1-15 has been processed.\nEmployees paid: 4\nTotal net pay: 5,902.18\nFunds will reach employee accounts on the 17th."
+  },
+  {
+    "id": "i-en-055",
+    "lang": "en",
+    "request": false,
+    "form": "rent-invoice",
+    "subject": "January rent",
+    "body": "Hi,\nJanuary's rent invoice is attached, same amount as usual. Please pay by the 1st.\nAlso, the back gate lock has been replaced, new keys are with the caretaker.\nWalter"
+  },
+  {
+    "id": "i-en-056",
+    "lang": "en",
+    "request": false,
+    "form": "utility-electric",
+    "subject": "Your electricity bill",
+    "body": "Your bill for November 18 to December 17 is ready.\nUsage: 2,140 kWh\nAmount due: 412.77\nDue date: January 5"
+  },
+  {
+    "id": "i-en-057",
+    "lang": "en",
+    "request": false,
+    "form": "insurance-renewal",
+    "subject": "Business policy renewal",
+    "body": "Dear policyholder,\nYour business owner's policy renews on February 12. The annual premium for the new term is 1,846, compared with 1,720 last year. The increase reflects the higher equipment value you declared.\nNo action is needed if you wish to renew.\nPaula, Client Services"
+  },
+  {
+    "id": "i-en-058",
+    "lang": "en",
+    "request": false,
+    "form": "bank-low-balance",
+    "subject": "Low balance alert",
+    "body": "The balance on your account ending 3310 has fallen below the alert level you set.\nAvailable balance: 388.12"
+  },
+  {
+    "id": "i-en-059",
+    "lang": "en",
+    "request": false,
+    "form": "accountant-estimated-tax",
+    "subject": "Estimated tax payment",
+    "body": "Hi,\nI've run the numbers. Your fourth quarter estimated payment comes to 2,350, due January 15. I'd rather you pay the full estimate than come up short in April.\nVoucher attached.\nHarriet"
+  },
+  {
+    "id": "i-en-060",
+    "lang": "en",
+    "request": false,
+    "form": "card-fraud-check",
+    "subject": "Please confirm a recent charge",
+    "body": "We noticed an unusual charge on your card ending 9024:\n219.00 at an online electronics merchant, December 19\nIf you made this purchase, no action is needed. If not, call the number on the back of your card."
+  },
+  {
+    "id": "i-en-061",
+    "lang": "en",
+    "request": false,
+    "form": "payroll-year-end",
+    "subject": "Year-end forms",
+    "body": "Year-end wage forms for your employees will be available in your payroll account on January 20. Please check that each employee's address is current before then."
+  },
+  {
+    "id": "i-en-062",
+    "lang": "en",
+    "request": false,
+    "form": "utility-water",
+    "subject": "Water and sewer bill",
+    "body": "Billing period: October to December\nAmount due: 96.40\nDue: January 12\nPay at the counter or by transfer."
+  },
+  {
+    "id": "i-en-063",
+    "lang": "en",
+    "request": false,
+    "form": "lease-payment",
+    "subject": "Equipment lease payment reminder",
+    "body": "Your monthly lease payment of 389.00 for the wide-format printer will be collected on the 28th. Payments remaining: 22."
+  },
+  {
+    "id": "i-en-064",
+    "lang": "en",
+    "request": false,
+    "form": "bank-fee-change",
+    "subject": "Changes to your business account fees",
+    "body": "From March 1 the monthly maintenance fee on your business current account changes from 12 to 15. The cost of outgoing same-day transfers is unchanged.\nFull details are in the attached notice."
+  },
+  {
+    "id": "i-en-065",
+    "lang": "en",
+    "request": false,
+    "form": "accountant-query",
+    "subject": "Deposit on the 9th",
+    "body": "Quick question: there's a deposit of 1,500 on the 9th with no reference. Is that a customer payment or did you move money in from savings?\nH."
+  },
+  {
+    "id": "i-en-066",
+    "lang": "en",
+    "request": false,
+    "form": "insurance-certificate",
+    "subject": "Certificate of insurance",
+    "body": "Hi,\nAttached is the certificate of insurance you asked for, naming the convention centre as certificate holder. Let me know if they need different wording.\nPaula"
+  },
+  {
+    "id": "i-en-067",
+    "lang": "en",
+    "request": false,
+    "form": "utility-internet",
+    "subject": "Your internet bill",
+    "body": "Amount due this month: 79.99\nAutomatic payment is scheduled for January 3."
+  },
+  {
+    "id": "i-en-068",
+    "lang": "en",
+    "request": false,
+    "form": "tax-office-refund",
+    "subject": "Notice of refund",
+    "body": "Your amended return has been processed. A refund of 214.00 will be deposited in the bank account on file within 10 business days.\nRevenue Office"
+  },
+  {
+    "id": "i-en-069",
+    "lang": "en",
+    "request": false,
+    "form": "card-terminal-rate",
+    "subject": "Processing rate update",
+    "body": "Hello,\nFollowing the card network changes in January, the rate on your card terminal for credit transactions moves from 1.75% to 1.82%. Debit is unchanged.\nYour statement will show the new rate from February.\nMerchant Support"
+  },
+  {
+    "id": "i-en-070",
+    "lang": "en",
+    "request": false,
+    "form": "accountant-meeting",
+    "subject": "Meeting next week?",
+    "body": "Can we sit down for half an hour next week to go over the year? Tuesday at 4 or Thursday at 9 both work for me. I'll come to the shop.\nHarriet"
+  },
+  {
+    "id": "i-en-071",
+    "lang": "en",
+    "request": false,
+    "form": "staff-shift-swap",
+    "subject": "Swap Saturday with Ben?",
+    "body": "Hi,\nBen has agreed to take my Saturday shift if I cover his Tuesday close. Is that OK with you?\nThanks,\nTess"
+  },
+  {
+    "id": "i-en-072",
+    "lang": "en",
+    "request": false,
+    "form": "staff-sick",
+    "subject": "Not coming in today",
+    "body": "Morning. I woke up with a fever and a bad throat so I won't make it in. The banner job on the big printer is queued and just needs trimming.\nSorry,\nJamal"
+  },
+  {
+    "id": "i-en-073",
+    "lang": "en",
+    "request": false,
+    "form": "applicant",
+    "subject": "Application - production assistant",
+    "body": "Hello,\nI saw the notice in your window for a production assistant. I've worked two years at a copy centre and know my way around a cutter and a heat press. My resume is attached.\nI'm available for an interview any afternoon.\nElise"
+  },
+  {
+    "id": "i-en-074",
+    "lang": "en",
+    "request": false,
+    "form": "staff-time-off",
+    "subject": "Time off in February",
+    "body": "Could I book the 16th to the 20th of February off? My sister is getting married out of state.\nI'll make sure the embroidery queue is clear before I go.\nTess"
+  },
+  {
+    "id": "i-en-075",
+    "lang": "en",
+    "request": false,
+    "form": "staff-late",
+    "subject": "Running late tomorrow",
+    "body": "I have a dentist appointment at 8 tomorrow so I'll be in around 10. I'll stay late to make it up.\nBen"
+  },
+  {
+    "id": "i-en-076",
+    "lang": "en",
+    "request": false,
+    "form": "applicant-followup",
+    "subject": "Following up on my interview",
+    "body": "Hi,\nThank you for meeting with me on Monday. I enjoyed seeing the workshop. I just wanted to check whether you've made a decision yet.\nKind regards,\nElise"
+  },
+  {
+    "id": "i-en-077",
+    "lang": "en",
+    "request": false,
+    "form": "staff-schedule",
+    "subject": "Next week's rota",
+    "body": "Rota for next week is attached. Changes from usual:\n- Ben opens Monday and Tuesday\n- Jamal is off Wednesday\n- everyone in Friday for the school order\nShout if anything clashes.\nTess"
+  },
+  {
+    "id": "i-en-078",
+    "lang": "en",
+    "request": false,
+    "form": "staff-resignation",
+    "subject": "Notice",
+    "body": "Hi,\nThis is hard to write. I've accepted a full-time place on a design course starting in March, so I'm giving my four weeks' notice. My last day would be February 26.\nI'm happy to help train whoever comes next.\nJamal"
+  },
+  {
+    "id": "i-en-079",
+    "lang": "en",
+    "request": false,
+    "form": "staff-pay-question",
+    "subject": "Question about my pay rate",
+    "body": "Hi,\nWhen we spoke in the autumn you mentioned looking at my hourly rate again after the new year. Could we find a time to talk about that this month?\nThanks,\nBen"
+  },
+  {
+    "id": "i-en-080",
+    "lang": "en",
+    "request": false,
+    "form": "staff-training",
+    "subject": "Cutter training",
+    "body": "The trainer for the new flatbed cutter can do either the 9th or the 11th, mornings only. I'd suggest the 9th since it's quieter. Should I confirm?\nTess"
+  },
+  {
+    "id": "i-en-081",
+    "lang": "en",
+    "request": false,
+    "form": "staff-keys",
+    "subject": "Left my keys",
+    "body": "I think I left my shop keys on the packing bench last night. If you see them could you put them in the till drawer?\nJamal"
+  },
+  {
+    "id": "i-en-082",
+    "lang": "en",
+    "request": false,
+    "form": "applicant",
+    "subject": "Weekend help",
+    "body": "Good afternoon,\nI'm a second-year student looking for weekend work. I don't have print experience but I'm a quick learner and I'm good with customers. I can start right away.\nThank you for your time,\nNoah"
+  },
+  {
+    "id": "i-en-083",
+    "lang": "en",
+    "request": false,
+    "form": "staff-equipment",
+    "subject": "Heat press acting up",
+    "body": "The left heat press is tripping the breaker again whenever it gets above 180. I've moved today's shirts to the right one, but we'll fall behind if both are needed tomorrow.\nBen"
+  },
+  {
+    "id": "i-en-084",
+    "lang": "en",
+    "request": false,
+    "form": "staff-social",
+    "subject": "Staff dinner",
+    "body": "Are we still on for the staff dinner on the 19th? Jamal says he can book the noodle place for 7 if we tell him by Friday.\nTess"
+  },
+  {
+    "id": "i-en-085",
+    "lang": "en",
+    "request": false,
+    "form": "personal-family",
+    "subject": "Sunday lunch",
+    "body": "Are you all coming on Sunday? Dad is doing the roast. Bring the kids' swimming things, the neighbours have said they can use the pool.\nLove, Mum"
+  },
+  {
+    "id": "i-en-086",
+    "lang": "en",
+    "request": false,
+    "form": "personal-school",
+    "subject": "Field trip permission",
+    "body": "Dear parents,\nYear 5 will visit the science museum on March 3. The cost is 14 per child, which covers the bus and entry. Please return the slip by Friday.\nMs. Alvarez"
+  },
+  {
+    "id": "i-en-087",
+    "lang": "en",
+    "request": false,
+    "form": "personal-friend",
+    "subject": "Saturday?",
+    "body": "Are you free Saturday night? A few of us are going to that new place by the river. Table's at 8.\nRavi"
+  },
+  {
+    "id": "i-en-088",
+    "lang": "en",
+    "request": false,
+    "form": "personal-doctor",
+    "subject": "Appointment reminder",
+    "body": "This is a reminder of your appointment with the doctor on Tuesday at 9:40. Please arrive ten minutes early and bring your insurance card."
+  },
+  {
+    "id": "i-en-089",
+    "lang": "en",
+    "request": false,
+    "form": "personal-club",
+    "subject": "Club dues",
+    "body": "Hi all,\nA reminder that annual dues for the cycling club are payable by the end of the month. Same rate as last year: 60 for adults, 25 for juniors.\nSee you on Sunday's ride.\nHugh, Treasurer"
+  },
+  {
+    "id": "i-en-090",
+    "lang": "en",
+    "request": false,
+    "form": "personal-family",
+    "subject": "Mum's present",
+    "body": "I ordered the garden bench for Mum's birthday. How much do I owe you for the flowers last time? I'll just net it off and send you the difference.\nCat"
+  },
+  {
+    "id": "i-en-091",
+    "lang": "en",
+    "request": false,
+    "form": "personal-school",
+    "subject": "Reading diary",
+    "body": "Hello,\nJust a note to say Leo did very well in his reading assessment this week. Please keep signing the diary each night, it's making a difference.\nMr. Hale"
+  },
+  {
+    "id": "i-en-092",
+    "lang": "en",
+    "request": false,
+    "form": "personal-dentist",
+    "subject": "Time for a check-up",
+    "body": "Our records show it has been twelve months since your last check-up. Call us or reply to this email to book a time."
+  },
+  {
+    "id": "i-en-093",
+    "lang": "en",
+    "request": false,
+    "form": "personal-friend",
+    "subject": "Kitchen saga",
+    "body": "We finally got the quote back from the builder for the kitchen and it's nearly double what we guessed. Might just paint the cupboards and call it a day. Coffee this week so I can moan about it?\nJen"
+  },
+  {
+    "id": "i-en-094",
+    "lang": "en",
+    "request": false,
+    "form": "personal-neighbour",
+    "subject": "Parcel for you",
+    "body": "Hi, the courier left a parcel for you with us this morning. Knock any time after 6.\nPhil at number 12"
+  },
+  {
+    "id": "i-en-095",
+    "lang": "en",
+    "request": false,
+    "form": "personal-family",
+    "subject": "Save the date",
+    "body": "We've set the date! September 12, at the old mill. Proper invitations to follow, but wanted family to know first.\nLove,\nRosie and Aman"
+  },
+  {
+    "id": "i-en-096",
+    "lang": "en",
+    "request": false,
+    "form": "personal-kids-sport",
+    "subject": "Under 11s this weekend",
+    "body": "Match is away on Saturday, kick-off 10:30, meet at the club at 9. We need two more parents to drive. Can you help?\nCoach Dan"
+  },
+  {
+    "id": "i-en-097",
+    "lang": "en",
+    "request": false,
+    "form": "personal-club",
+    "subject": "Book club pick",
+    "body": "This month's book is the one about the lighthouse keeper. We're meeting at Farah's on the 22nd, 7:30. Bring something to nibble."
+  },
+  {
+    "id": "i-en-098",
+    "lang": "en",
+    "request": false,
+    "form": "personal-family",
+    "subject": "Car",
+    "body": "The garage rang. Their estimate for the brakes and the two tyres is 540. I said go ahead, hope that's OK. It'll be ready Thursday.\nx"
+  },
+  {
+    "id": "i-en-099",
+    "lang": "en",
+    "request": false,
+    "form": "landlord",
+    "subject": "Roof leak over the back room",
+    "body": "Hi,\nThe roofer came this morning and found two cracked tiles above your stockroom. He's patched it for now and will do the proper fix when it's dry. Let me know if any more water comes through.\nWalter"
+  },
+  {
+    "id": "i-en-100",
+    "lang": "en",
+    "request": false,
+    "form": "it-support",
+    "subject": "Backup drive",
+    "body": "Hi,\nYour backup drive is at 94% and the oldest disk is throwing errors. I'd replace both disks rather than one. Cost of the pair is about 260 and an hour of my time. I can do it Sunday when you're closed.\nStefan"
+  },
+  {
+    "id": "i-en-101",
+    "lang": "en",
+    "request": false,
+    "form": "web-designer",
+    "subject": "Homepage draft",
+    "body": "Hello,\nFirst draft of the new homepage is up at https://example.com/preview/home\nI moved the gallery higher and cut the text by half. Have a look on your phone as well as the desktop and tell me what you think.\nImogen"
+  },
+  {
+    "id": "i-en-102",
+    "lang": "en",
+    "request": false,
+    "form": "courier-depot",
+    "subject": "Parcel held at the depot",
+    "body": "Hi,\nWe have a carton addressed to your shop that the driver couldn't deliver yesterday, shutters were down at 5:40. It's at the depot counter, or I can put it back on the van for tomorrow.\nGary, Depot"
+  },
+  {
+    "id": "i-en-103",
+    "lang": "en",
+    "request": false,
+    "form": "building-management",
+    "subject": "Fire alarm test Wednesday",
+    "body": "To all tenants,\nThe quarterly fire alarm test will take place on Wednesday between 10 and 11. The sounders will go off several times. No need to evacuate.\nBuilding Management"
+  },
+  {
+    "id": "i-en-104",
+    "lang": "en",
+    "request": false,
+    "form": "it-support",
+    "subject": "Re: Locked out of the shop email",
+    "body": "All sorted. I've reset the password and put the new one in the sealed envelope in your desk. Please change it once you're in.\nStefan"
+  },
+  {
+    "id": "i-en-105",
+    "lang": "en",
+    "request": false,
+    "form": "web-designer",
+    "subject": "Hours for December",
+    "body": "Hi,\nI spent 6.5 hours on the site in December, mostly the gallery and the contact form. At my usual hourly rate that comes to 357.50. Invoice attached.\nHappy new year,\nImogen"
+  },
+  {
+    "id": "i-en-106",
+    "lang": "en",
+    "request": false,
+    "form": "landlord",
+    "subject": "Lease renewal",
+    "body": "Hi,\nYour lease runs out at the end of June. I'm happy to renew for three years. Rent would go up by 4% in the first year and then stay flat. Have a think and we can talk when I'm next round.\nWalter"
+  },
+  {
+    "id": "i-en-107",
+    "lang": "en",
+    "request": false,
+    "form": "courier-depot",
+    "subject": "Collection time changing",
+    "body": "From Monday our driver will collect from your street between 3 and 4 instead of 4:30 to 5:30. If that's too early for you, let me know and I'll see what the afternoon route can do.\nGary"
+  },
+  {
+    "id": "i-en-108",
+    "lang": "en",
+    "request": false,
+    "form": "building-management",
+    "subject": "Car park resurfacing",
+    "body": "Dear tenants,\nThe rear car park will be closed on the 23rd and 24th for resurfacing. Please move vehicles by 7 am. Deliveries should use the front entrance on those days.\nBuilding Management"
+  },
+  {
+    "id": "i-en-109",
+    "lang": "en",
+    "request": false,
+    "form": "cleaner",
+    "subject": "Thursday instead of Friday",
+    "body": "Hello, I can't come this Friday, would Thursday evening be all right instead? Same time. I still have the key.\nMarisol"
+  },
+  {
+    "id": "i-en-110",
+    "lang": "en",
+    "request": false,
+    "form": "subcontractor",
+    "subject": "Availability for installs",
+    "body": "Hi,\nI'm booked solid until the 18th. After that I've got the cherry picker free most days. My day rate hasn't changed.\nSend me the site address when you have it.\nKarl"
+  },
+  {
+    "id": "i-en-111",
+    "lang": "en",
+    "request": false,
+    "form": "waste-collection",
+    "subject": "Missed bin collection",
+    "body": "Sorry we missed your cardboard collection on Tuesday. The truck will come back on Friday morning. Please leave the cage unlocked.\nRon"
+  },
+  {
+    "id": "i-en-112",
+    "lang": "en",
+    "request": false,
+    "form": "alarm-company",
+    "subject": "Annual service visit",
+    "body": "Hello,\nOur technician is due to do the annual service on your alarm. He has slots on the 12th and 13th. It takes about forty minutes and the siren will sound briefly.\nRegards,\nBookings"
+  },
+  {
+    "id": "i-en-113",
+    "lang": "en",
+    "request": false,
+    "form": "marketplace-order",
+    "subject": "New order #55-2041",
+    "body": "You have a new order.\nItem: Custom name decal, white, 30 cm\nQuantity: 2\nOrder total: 27.80\nShip by: December 29"
+  },
+  {
+    "id": "i-en-114",
+    "lang": "en",
+    "request": false,
+    "form": "review-posted",
+    "subject": "New review on your shop",
+    "body": "A customer left a new review:\n5 stars - Fast turnaround and the stickers are exactly as pictured. Would order again."
+  },
+  {
+    "id": "i-en-115",
+    "lang": "en",
+    "request": false,
+    "form": "domain-renewal",
+    "subject": "Your domain renews soon",
+    "body": "Your domain will renew automatically on January 30.\nRenewal cost: 18.99 for 1 year\nThe card on file will be charged. No action is needed."
+  },
+  {
+    "id": "i-en-116",
+    "lang": "en",
+    "request": false,
+    "form": "software-price-change",
+    "subject": "Upcoming change to your plan",
+    "body": "From your next billing date, the price per seat on the Team plan changes from 12 to 14 per month. You currently have 3 seats.\nYou can review your plan in account settings."
+  },
+  {
+    "id": "i-en-117",
+    "lang": "en",
+    "request": false,
+    "form": "marketplace-payout",
+    "subject": "Payout sent",
+    "body": "We've sent a payout of 318.45 to your bank account. It should arrive in 1-3 business days."
+  },
+  {
+    "id": "i-en-118",
+    "lang": "en",
+    "request": false,
+    "form": "marketplace-message",
+    "subject": "New message from a buyer",
+    "body": "Buyer message about order #55-1988:\nHi, the parcel arrived today, thank you. Could you tell me how long I should wait before washing the car?"
+  },
+  {
+    "id": "i-en-119",
+    "lang": "en",
+    "request": false,
+    "form": "listing-expired",
+    "subject": "A listing has expired",
+    "body": "Your listing 'Personalised enamel mug' expired today and is no longer visible to buyers. Relist it from your shop dashboard."
+  },
+  {
+    "id": "i-en-120",
+    "lang": "en",
+    "request": false,
+    "form": "storage-warning",
+    "subject": "Storage almost full",
+    "body": "You have used 92% of your file storage. Uploads will stop when the limit is reached. Delete files or change your plan to free up space."
+  },
+  {
+    "id": "i-en-121",
+    "lang": "en",
+    "request": false,
+    "form": "subscription-receipt",
+    "subject": "Receipt for your subscription",
+    "body": "Thanks for your payment.\nDesign suite, monthly, 1 licence\nTotal charged: 54.99\nNext billing date: January 21"
+  },
+  {
+    "id": "i-en-122",
+    "lang": "en",
+    "request": false,
+    "form": "shipping-label",
+    "subject": "Label purchased",
+    "body": "You purchased a shipping label.\nService: 2-day parcel\nCost: 9.35\nTracking: https://example.com/t/Z1140087"
+  },
+  {
+    "id": "i-en-123",
+    "lang": "en",
+    "request": false,
+    "form": "booking-notification",
+    "subject": "New appointment booked",
+    "body": "A new appointment was booked.\nWho: Hannah\nWhat: Artwork consultation, 30 min\nWhen: Thursday, 11:00"
+  },
+  {
+    "id": "i-en-124",
+    "lang": "en",
+    "request": false,
+    "form": "security-notice",
+    "subject": "Your password was changed",
+    "body": "The password for your seller account was changed today at 14:02. If this wasn't you, reset it immediately and contact support."
+  },
+  {
+    "id": "i-en-125",
+    "lang": "en",
+    "request": false,
+    "form": "trial-ending",
+    "subject": "Your trial ends in 3 days",
+    "body": "Your trial of the scheduling app ends on Friday. To keep your calendar and customer list, choose a plan before then. Plans start at 9 a month."
+  },
+  {
+    "id": "i-en-126",
+    "lang": "en",
+    "request": false,
+    "form": "map-listing",
+    "subject": "Someone added a photo to your business",
+    "body": "A visitor added a new photo to your business listing. Photos help customers find you. View it in your business profile."
+  },
+  {
+    "id": "i-en-127",
+    "lang": "en",
+    "request": false,
+    "form": "cold-outreach-seo",
+    "subject": "Get more local customers",
+    "body": "Hi,\nI came across your website and noticed you aren't showing up for searches like 'sign shop near me'. We help small businesses fix exactly that. Reply to this email for a free quote, no obligation.\nBest,\nTyler, Growth Consultant"
+  },
+  {
+    "id": "i-en-128",
+    "lang": "en",
+    "request": false,
+    "form": "cold-outreach-payments",
+    "subject": "Lower your card fees",
+    "body": "Hello,\nMost shops your size are overpaying on card processing. Our rates start at 1.29% with no monthly minimum. Send me a recent statement and I'll show you how much you could save.\nAngela"
+  },
+  {
+    "id": "i-en-129",
+    "lang": "en",
+    "request": false,
+    "form": "partnership-ask",
+    "subject": "Working together on weddings",
+    "body": "Hi,\nI run a small wedding planning studio across town. My couples are always asking where to get welcome signs and seating charts made, and I'd love to send them your way. Could we meet for a coffee and talk about how a referral arrangement might work?\nWarmly,\nOlivia"
+  },
+  {
+    "id": "i-en-130",
+    "lang": "en",
+    "request": false,
+    "form": "event-invitation",
+    "subject": "Business mixer, January 22",
+    "body": "You're invited to the winter business mixer on January 22, 6 to 8 pm, at the old post office. Drinks and nibbles provided. Bring business cards.\nRSVP to events@example.com\nChamber of Commerce"
+  },
+  {
+    "id": "i-en-131",
+    "lang": "en",
+    "request": false,
+    "form": "local-association",
+    "subject": "High Street traders - meeting notes",
+    "body": "Notes from Tuesday:\n- Christmas lights come down on the 6th\n- the council has agreed to two more bike racks\n- spring market is pencilled in for April 18\nNext meeting is the first Tuesday of February at the bakery.\nMaureen, Secretary"
+  },
+  {
+    "id": "i-en-132",
+    "lang": "en",
+    "request": false,
+    "form": "cold-outreach-web",
+    "subject": "Your website could work harder",
+    "body": "Hi there,\nWe build fast, modern websites for trades and small shops. Fixed cost, no surprises, live in two weeks. Take a look at our work at https://example.com/portfolio and tell me if you'd like an estimate.\nJordan"
+  },
+  {
+    "id": "i-en-133",
+    "lang": "en",
+    "request": false,
+    "form": "sponsorship-ask",
+    "subject": "Sponsoring the spring fair",
+    "body": "Dear local business owner,\nThe primary school's spring fair is on May 9 and we are looking for sponsors for the raffle. Any prize or contribution, large or small, would be very welcome and you would be thanked in the programme.\nWith thanks,\nThe Parents' Association"
+  },
+  {
+    "id": "i-en-134",
+    "lang": "en",
+    "request": false,
+    "form": "event-invitation",
+    "subject": "Print and sign expo - visitor registration open",
+    "body": "Registration is open for this year's regional print and sign expo, March 11-12. Entry is free for trade visitors who register before February 15.\nOver 80 exhibitors, live demos of the latest cutters and presses."
+  },
+  {
+    "id": "i-en-135",
+    "lang": "en",
+    "request": false,
+    "form": "student-request",
+    "subject": "School project interview",
+    "body": "Hello,\nI'm in my final year at the high school and I'm doing a project on running a small business. Would you be willing to answer a few questions, in person or by email? It would take about twenty minutes.\nThank you,\nMaya"
+  },
+  {
+    "id": "i-en-136",
+    "lang": "en",
+    "request": false,
+    "form": "cold-outreach-equipment",
+    "subject": "Thinking about a new printer?",
+    "body": "Hi,\nWe have ex-demo flatbed printers available this quarter with finance from 0% over 24 months. Happy to put together a price for you and take your old machine in part exchange.\nRegards,\nSteve, Regional Sales"
+  },
+  {
+    "id": "i-en-137",
+    "lang": "en",
+    "request": false,
+    "form": "cold-outreach-energy",
+    "subject": "Compare your energy rates",
+    "body": "Hello,\nBusiness energy contracts in your area are renewing at much higher rates this year. We compare 20 suppliers for free. All we need is a copy of your last bill.\nNicole"
+  },
+  {
+    "id": "i-en-138",
+    "lang": "en",
+    "request": false,
+    "form": "cold-outreach-advertising",
+    "subject": "Advertising in the Gazette",
+    "body": "Hi,\nWe're putting together the spring home and garden supplement. Our rates for a quarter page start at 180 and include a free listing on the website. Booking deadline is February 20.\nPat, Advertising"
+  },
+  {
+    "id": "i-en-139",
+    "lang": "en",
+    "request": false,
+    "form": "media-invitation",
+    "subject": "Guest on our podcast?",
+    "body": "Hi,\nI host a small podcast about people who make things for a living. I walked past your shop last week and thought you'd be a great guest. Recording takes about an hour and we can do it at your place.\nInterested?\nCallum"
+  },
+  {
+    "id": "i-en-140",
+    "lang": "en",
+    "request": false,
+    "form": "sponsorship-ask",
+    "subject": "Yearbook supporters page",
+    "body": "Hello,\nEach year the senior class invites local businesses to appear on the supporters page of the yearbook. If you'd like your logo included, please reply by March 1.\nThank you for supporting our students,\nYearbook Committee"
+  },
+  {
+    "id": "i-ko-001",
+    "lang": "ko",
+    "request": false,
+    "form": "customer-proof-approval",
+    "subject": "Re: 메뉴판 시안 2차",
+    "body": "안녕하세요.\n시안 확인했습니다. 수정할 부분 없고 이대로 250부 진행해 주세요.\n감사합니다.\n민정 드림"
+  },
+  {
+    "id": "i-ko-002",
+    "lang": "ko",
+    "request": false,
+    "form": "customer-pickup",
+    "subject": "금요일 픽업 문의",
+    "body": "사장님, 금요일에 퇴근하고 6시 반쯤 가도 될까요? 그 시간이 어려우면 토요일 오전에 가겠습니다.\n배너 두 개 다 그때 가져갈게요."
+  },
+  {
+    "id": "i-ko-003",
+    "lang": "ko",
+    "request": false,
+    "form": "customer-file-upload",
+    "subject": "로고 파일 올렸습니다",
+    "body": "안녕하세요.\n보내주신 링크에 ai 파일이랑 pdf 파일 올려두었습니다. https://example.com/upload/haneul\n글꼴이 깨지면 말씀해 주세요. 아웃라인 따서 다시 보내드리겠습니다."
+  },
+  {
+    "id": "i-ko-004",
+    "lang": "ko",
+    "request": false,
+    "form": "customer-thanks",
+    "subject": "현수막 잘 받았습니다",
+    "body": "체육대회 무사히 끝났습니다. 현수막이 생각보다 훨씬 선명하게 나와서 다들 좋아했어요.\n급하게 부탁드렸는데 맞춰 주셔서 감사합니다. 내년에도 부탁드릴게요.\n3학년 부장 드림"
+  },
+  {
+    "id": "i-ko-005",
+    "lang": "ko",
+    "request": false,
+    "form": "customer-complaint",
+    "subject": "단체티 인쇄 갈라짐",
+    "body": "안녕하세요.\n지난주에 받은 단체티인데 한 번 빨았더니 가슴 쪽 인쇄가 갈라진 게 여섯 장 정도 나왔습니다. 안내문대로 찬물에 뒤집어서 빨았고요.\n사진 첨부합니다. 확인 부탁드립니다.\n동호회 총무"
+  },
+  {
+    "id": "i-ko-006",
+    "lang": "ko",
+    "request": false,
+    "form": "customer-address-change",
+    "subject": "배송지 변경 부탁드립니다",
+    "body": "사무실이 지난주에 이사했습니다. 리플렛은 예전 주소 말고 성수동 새 사무실로 보내주세요. 상세 주소는 아래와 같습니다.\n서울 성동구 예시로 12, 4층\n연락처는 그대로입니다."
+  },
+  {
+    "id": "i-ko-007",
+    "lang": "ko",
+    "request": false,
+    "form": "customer-go-ahead",
+    "subject": "Re: 카페 유리 시트지",
+    "body": "사장님, 화요일에 보내주신 견적 확인했습니다. B안(반투명)으로 진행 부탁드립니다.\n계약금은 내일 오전에 입금하겠습니다.\n수진"
+  },
+  {
+    "id": "i-ko-008",
+    "lang": "ko",
+    "request": false,
+    "form": "customer-proof-changes",
+    "subject": "Re: 명함 시안",
+    "body": "거의 다 됐는데 두 가지만 고쳐주세요.\n- 전화번호 끝자리 4417이 아니라 4471입니다\n- 이름을 로고 높이에 맞게 조금만 올려주세요\n수정되면 바로 인쇄 들어가셔도 됩니다."
+  },
+  {
+    "id": "i-ko-009",
+    "lang": "ko",
+    "request": false,
+    "form": "customer-tax-invoice",
+    "subject": "세금계산서 발행 요청",
+    "body": "안녕하세요. 지난달 납품받은 배너 건 세금계산서 발행 부탁드립니다.\n공급가액 기준 금액은 거래명세서와 동일하게 해주시면 됩니다.\n사업자등록증 첨부합니다. 담당자 메일은 account@example.com 입니다."
+  },
+  {
+    "id": "i-ko-010",
+    "lang": "ko",
+    "request": false,
+    "form": "customer-complaint-late",
+    "subject": "주문한 테이블보가 아직 안 왔어요",
+    "body": "월요일 이후로 배송 조회가 멈춰 있습니다. 행사가 이번 주 토요일이라 꼭 그 전에 받아야 합니다.\n오늘 중으로 어디쯤 있는지 확인 부탁드립니다."
+  },
+  {
+    "id": "i-ko-011",
+    "lang": "ko",
+    "request": false,
+    "form": "customer-size-breakdown",
+    "subject": "후드티 사이즈별 수량",
+    "body": "최종 수량 보내드립니다.\nS 4장\nM 11장\nL 9장\nXL 5장\n2XL 1장\n색상은 전부 차콜이고, 등판 이름은 첨부 엑셀에 있습니다."
+  },
+  {
+    "id": "i-ko-012",
+    "lang": "ko",
+    "request": false,
+    "form": "customer-payment-sent",
+    "subject": "입금 완료했습니다",
+    "body": "방금 잔금 입금했습니다. 금액은 486,500원이고 입금자명은 회사명으로 했습니다.\n확인되면 출고 부탁드려요."
+  },
+  {
+    "id": "i-ko-013",
+    "lang": "ko",
+    "request": false,
+    "form": "customer-reschedule",
+    "subject": "간판 설치 일정 변경",
+    "body": "사장님, 도장 공사가 밀려서 14일에는 설치가 어려울 것 같습니다. 그다음 주로 미룰 수 있을까요? 수요일만 빼고 다 괜찮습니다.\n번거롭게 해서 죄송합니다."
+  },
+  {
+    "id": "i-ko-014",
+    "lang": "ko",
+    "request": false,
+    "form": "customer-file-resend",
+    "subject": "원본 사진 다시 보냅니다",
+    "body": "말씀하신 대로 처음 보낸 사진이 너무 작았네요. 카메라 원본으로 다시 첨부합니다. A1 포스터로 뽑아도 괜찮을지 봐주세요."
+  },
+  {
+    "id": "i-ko-015",
+    "lang": "ko",
+    "request": false,
+    "form": "customer-complaint-short",
+    "subject": "전단지 수량이 모자랍니다",
+    "body": "어제 세어 보니 45장씩 4묶음, 180장입니다. 200장 주문하고 결제했는데 20장이 모자라요.\n목요일 전까지 부족분 받을 수 있을까요?"
+  },
+  {
+    "id": "i-ko-016",
+    "lang": "ko",
+    "request": false,
+    "form": "customer-cancel",
+    "subject": "주문 취소 부탁드립니다",
+    "body": "죄송한 말씀 드립니다. 행사가 취소되어 목걸이 명찰 주문을 취소해야 할 것 같습니다.\n이미 진행된 부분이 있어 계약금 환불이 어렵다면 이해하겠습니다."
+  },
+  {
+    "id": "i-ko-017",
+    "lang": "ko",
+    "request": false,
+    "form": "customer-pickup-proxy",
+    "subject": "대리 수령",
+    "body": "제가 이번 주 출장이라 수요일에 저희 팀 준호 씨가 대신 찾으러 갑니다. 주문번호 알려줬습니다."
+  },
+  {
+    "id": "i-ko-018",
+    "lang": "ko",
+    "request": false,
+    "form": "customer-thanks-review",
+    "subject": "후기 남겼어요",
+    "body": "웨딩 안내판 너무 예쁘게 나왔어요. 급한 일정이었는데 감사합니다. 방금 별 다섯 개로 후기 남겼습니다.\n답례 카드도 조만간 부탁드릴게요."
+  },
+  {
+    "id": "i-ko-019",
+    "lang": "ko",
+    "request": false,
+    "form": "customer-go-ahead",
+    "subject": "내부 결재 완료",
+    "body": "안녕하세요. 어제 결재가 났습니다. 비용은 보내주신 내용 그대로 승인되었으니 기부자 명판 제작 진행해 주시면 됩니다.\n필요한 자료 있으면 알려주세요.\n총무팀 은지"
+  },
+  {
+    "id": "i-ko-020",
+    "lang": "ko",
+    "request": false,
+    "form": "customer-contact-change",
+    "subject": "담당자 변경 안내",
+    "body": "이번 달 말로 제가 퇴사합니다. 다음 달부터 시안과 서류는 참조로 넣은 박 대리님께 보내주세요.\n그동안 감사했습니다."
+  },
+  {
+    "id": "i-ko-021",
+    "lang": "ko",
+    "request": false,
+    "form": "supplier-order-confirmation",
+    "subject": "발주 확인 (주문번호 48213)",
+    "body": "발주 감사합니다.\n무지 반팔티 화이트 48장, 블랙 24장 (사이즈 혼합)\n내일 오전 출고 예정이며 택배로 발송됩니다.\n영업지원팀"
+  },
+  {
+    "id": "i-ko-022",
+    "lang": "ko",
+    "request": false,
+    "form": "supplier-stock-notice",
+    "subject": "네이비 후드집업 품절 안내",
+    "body": "사장님, 주문하신 네이비 후드집업 L, XL 사이즈가 20일경 재입고 예정입니다. 나머지 먼저 보내드릴지, 한꺼번에 보내드릴지 알려주세요."
+  },
+  {
+    "id": "i-ko-023",
+    "lang": "ko",
+    "request": false,
+    "form": "supplier-price-change",
+    "subject": "시트지 단가 인상 안내",
+    "body": "거래처 여러분께,\n원자재 가격 상승으로 2월 1일부터 캐스트 시트지 전 품목 가격이 6% 인상됩니다. 1월 말까지 주문 건은 기존 가격으로 적용됩니다.\n변경 단가표 첨부합니다."
+  },
+  {
+    "id": "i-ko-024",
+    "lang": "ko",
+    "request": false,
+    "form": "supplier-invoice",
+    "subject": "12월 거래명세서 및 세금계산서",
+    "body": "12월분 거래명세서와 세금계산서 보내드립니다.\n합계 금액: 1,284,600원 (부가세 포함)\n결제 기한: 익월 말일\n감사합니다. 경리부"
+  },
+  {
+    "id": "i-ko-025",
+    "lang": "ko",
+    "request": false,
+    "form": "supplier-rep-checkin",
+    "subject": "안부 인사 드립니다",
+    "body": "사장님, 오랜만에 연락드립니다. 지난번 가져가신 라미네이팅 필름은 쓰시기 괜찮으신가요? 재고 떨어지기 전에 말씀 주시면 다음 주 화물편에 올리겠습니다.\n새로 나온 샘플도 몇 가지 있습니다.\n김 과장 드림"
+  },
+  {
+    "id": "i-ko-026",
+    "lang": "ko",
+    "request": false,
+    "form": "supplier-shipment",
+    "subject": "출고 안내",
+    "body": "주문하신 상품이 오늘 오후 3박스로 출고되었습니다. 송장 조회: https://example.com/track/8841220\n목요일 도착 예정입니다."
+  },
+  {
+    "id": "i-ko-027",
+    "lang": "ko",
+    "request": false,
+    "form": "supplier-discontinued",
+    "subject": "라이트 마젠타 잉크 단종 안내",
+    "body": "사용 중이신 기종의 440ml 라이트 마젠타 카트리지가 단종되었습니다. 현재 재고는 11개 남아 있고, 이후에는 700ml 제품으로 대체됩니다. 대체품은 펌웨어 업데이트가 필요합니다."
+  },
+  {
+    "id": "i-ko-028",
+    "lang": "ko",
+    "request": false,
+    "form": "supplier-price-list",
+    "subject": "2027년 단가표 송부",
+    "body": "1월 1일부터 적용되는 단가표 첨부합니다. 무지 의류는 대부분 동결이고 기모 제품만 소폭 올랐습니다. 에코백은 오히려 내렸습니다.\n궁금한 점은 전화 주세요."
+  },
+  {
+    "id": "i-ko-029",
+    "lang": "ko",
+    "request": false,
+    "form": "supplier-overdue",
+    "subject": "미수금 확인 요청",
+    "body": "사장님, 11월 세금계산서 한 건(312,000원)이 아직 미입금 상태입니다. 입금 예정일 알려주시면 감사하겠습니다.\n경리부 드림"
+  },
+  {
+    "id": "i-ko-030",
+    "lang": "ko",
+    "request": false,
+    "form": "supplier-samples",
+    "subject": "원단 샘플북 발송",
+    "body": "현수막 원단 새 샘플북 오늘 택배로 보냈습니다. 금요일쯤 받으실 거예요. 암막 원단은 6쪽에 있습니다."
+  },
+  {
+    "id": "i-ko-031",
+    "lang": "ko",
+    "request": false,
+    "form": "supplier-closure",
+    "subject": "설 연휴 휴무 및 출고 일정",
+    "body": "설 연휴 기간 휴무입니다. 연휴 전 마지막 출고는 전날 정오 주문분까지입니다. 연휴 이후 순차 출고됩니다.\n새해 복 많이 받으세요."
+  },
+  {
+    "id": "i-ko-032",
+    "lang": "ko",
+    "request": false,
+    "form": "supplier-exchange",
+    "subject": "불량 롤 교환 건",
+    "body": "찌그러진 롤 건은 죄송합니다. 반품 없이 새 제품으로 내일 다시 보내드리겠습니다. 받으시면 확인 부탁드립니다."
+  },
+  {
+    "id": "i-ko-033",
+    "lang": "ko",
+    "request": false,
+    "form": "supplier-quote-reply",
+    "subject": "요청하신 아크릴 견적서",
+    "body": "사장님, 요청하신 투명 아크릴 3T 50장(600x400 재단) 견적서 첨부합니다.\n장당 7,400원, 합계 370,000원(부가세 별도)이며 배송비는 별도입니다.\n견적 유효기간은 2주, 납기는 5영업일입니다."
+  },
+  {
+    "id": "i-ko-034",
+    "lang": "ko",
+    "request": false,
+    "form": "supplier-surcharge",
+    "subject": "화물 운임 인상 안내",
+    "body": "3월 1일부터 화물 운임이 인상되어 출고 건당 배송 비용이 3.5% 오릅니다. 최대한 버텨봤지만 부득이하게 조정하게 되었습니다. 양해 부탁드립니다."
+  },
+  {
+    "id": "i-ko-035",
+    "lang": "ko",
+    "request": false,
+    "form": "supplier-stock-arrival",
+    "subject": "300g 모조지 입고됐습니다",
+    "body": "기다리시던 300g 모조지 오늘 아침 입고됐습니다. 10연 금요일까지 사장님 앞으로 빼두겠습니다."
+  },
+  {
+    "id": "i-ko-036",
+    "lang": "ko",
+    "request": false,
+    "form": "bank-incoming-transfer",
+    "subject": "입금 알림",
+    "body": "사업자 계좌(끝자리 3310)로 486,500원이 입금되었습니다.\n보낸 분: 하늘기획\n본 메일은 발신 전용입니다."
+  },
+  {
+    "id": "i-ko-037",
+    "lang": "ko",
+    "request": false,
+    "form": "card-statement",
+    "subject": "1월 카드 결제 예정 금액 안내",
+    "body": "이번 달 결제 예정 금액은 2,117,420원입니다.\n결제일: 1월 18일\n결제 계좌 잔액을 확인해 주세요."
+  },
+  {
+    "id": "i-ko-038",
+    "lang": "ko",
+    "request": false,
+    "form": "accountant-request",
+    "subject": "4분기 자료 요청드립니다",
+    "body": "사장님, 부가세 신고 준비해야 해서 4분기 영수증과 12월 통장 내역 다음 주까지 보내주세요.\n지난번에 주유 영수증이 빠졌었으니 이번엔 같이 챙겨주시면 좋겠습니다.\n세무사 사무실 윤 실장"
+  },
+  {
+    "id": "i-ko-039",
+    "lang": "ko",
+    "request": false,
+    "form": "tax-office-reminder",
+    "subject": "부가가치세 확정신고 안내",
+    "body": "2기 확정 부가가치세 신고·납부 기한은 1월 25일입니다. 기한 내 신고하지 않으면 가산세가 부과될 수 있습니다."
+  },
+  {
+    "id": "i-ko-040",
+    "lang": "ko",
+    "request": false,
+    "form": "payroll-confirmation",
+    "subject": "12월 급여 이체 완료",
+    "body": "12월 급여 이체가 완료되었습니다.\n대상 인원: 4명\n이체 총액: 8,902,180원"
+  },
+  {
+    "id": "i-ko-041",
+    "lang": "ko",
+    "request": false,
+    "form": "rent-invoice",
+    "subject": "1월 임대료 안내",
+    "body": "사장님, 1월 임대료 세금계산서 보내드립니다. 금액은 전과 같습니다. 말일까지 부탁드립니다.\n뒷문 자물쇠 교체해서 새 열쇠는 관리실에 맡겨 두었습니다."
+  },
+  {
+    "id": "i-ko-042",
+    "lang": "ko",
+    "request": false,
+    "form": "utility-electric",
+    "subject": "12월 전기요금 청구서",
+    "body": "사용 기간: 11월 18일 ~ 12월 17일\n사용량: 2,140kWh\n청구 금액: 412,770원\n납부 기한: 1월 5일"
+  },
+  {
+    "id": "i-ko-043",
+    "lang": "ko",
+    "request": false,
+    "form": "insurance-renewal",
+    "subject": "화재보험 갱신 안내",
+    "body": "고객님의 사업장 화재보험이 2월 12일 만기됩니다. 갱신 시 연 보험료는 1,846,000원으로 작년(1,720,000원)보다 올랐습니다. 신고하신 장비 가액이 늘어난 영향입니다.\n갱신 원하시면 회신 주세요.\n담당 설계사 드림"
+  },
+  {
+    "id": "i-ko-044",
+    "lang": "ko",
+    "request": false,
+    "form": "bank-low-balance",
+    "subject": "잔액 부족 알림",
+    "body": "계좌(끝자리 3310) 잔액이 설정하신 기준 아래로 내려갔습니다.\n현재 잔액: 388,120원"
+  },
+  {
+    "id": "i-ko-045",
+    "lang": "ko",
+    "request": false,
+    "form": "accountant-estimated-tax",
+    "subject": "종합소득세 중간 예상",
+    "body": "사장님, 올해 매출 기준으로 계산해 보니 5월 종합소득세가 대략 235만 원 정도 나올 것 같습니다. 미리 준비해 두시라고 말씀드립니다.\n경비 처리할 수 있는 부분은 미팅 때 같이 보시죠."
+  },
+  {
+    "id": "i-ko-046",
+    "lang": "ko",
+    "request": false,
+    "form": "card-fraud-check",
+    "subject": "해외 결제 확인 요청",
+    "body": "카드(끝자리 9024)로 평소와 다른 결제가 확인되었습니다.\n12월 19일 해외 온라인 가맹점 219,000원\n본인 결제가 아니면 고객센터로 연락해 주세요."
+  },
+  {
+    "id": "i-ko-047",
+    "lang": "ko",
+    "request": false,
+    "form": "social-insurance",
+    "subject": "4대보험료 고지",
+    "body": "12월분 사업장 4대보험료가 고지되었습니다. 납부 기한은 1월 10일이며 자동이체 신청 사업장은 기한일에 출금됩니다."
+  },
+  {
+    "id": "i-ko-048",
+    "lang": "ko",
+    "request": false,
+    "form": "lease-payment",
+    "subject": "장비 리스료 출금 안내",
+    "body": "실사출력기 리스료 389,000원이 28일에 출금될 예정입니다. 남은 회차는 22회입니다."
+  },
+  {
+    "id": "i-ko-049",
+    "lang": "ko",
+    "request": false,
+    "form": "card-terminal-rate",
+    "subject": "카드 단말기 수수료율 변경 안내",
+    "body": "1월부터 신용카드 수수료율이 1.75%에서 1.82%로 변경됩니다. 체크카드는 변동 없습니다. 2월 정산 내역부터 반영됩니다."
+  },
+  {
+    "id": "i-ko-050",
+    "lang": "ko",
+    "request": false,
+    "form": "accountant-meeting",
+    "subject": "다음 주 미팅 일정",
+    "body": "사장님, 다음 주에 30분 정도 시간 괜찮으실까요? 화요일 4시나 목요일 오전 9시 가능합니다. 제가 매장으로 가겠습니다.\n윤 실장"
+  },
+  {
+    "id": "i-ko-051",
+    "lang": "ko",
+    "request": false,
+    "form": "staff-shift-swap",
+    "subject": "토요일 근무 교대",
+    "body": "사장님, 이번 토요일 근무를 현우 씨랑 바꾸기로 했습니다. 대신 제가 화요일 마감을 맡을게요. 괜찮을까요?\n지은"
+  },
+  {
+    "id": "i-ko-052",
+    "lang": "ko",
+    "request": false,
+    "form": "staff-sick",
+    "subject": "오늘 출근이 어렵습니다",
+    "body": "아침부터 열이 나고 목이 많이 부어서 오늘은 쉬어야 할 것 같습니다. 대형 출력기에 현수막 작업 걸어놨고 재단만 하면 됩니다.\n죄송합니다. 태민"
+  },
+  {
+    "id": "i-ko-053",
+    "lang": "ko",
+    "request": false,
+    "form": "applicant",
+    "subject": "제작 보조 지원합니다",
+    "body": "안녕하세요. 매장 앞 구인 공고 보고 연락드립니다. 복사·출력 매장에서 2년 일했고 커팅기와 열프레스 다룰 줄 압니다. 이력서 첨부합니다.\n평일 오후에는 언제든 면접 가능합니다."
+  },
+  {
+    "id": "i-ko-054",
+    "lang": "ko",
+    "request": false,
+    "form": "staff-time-off",
+    "subject": "2월 휴가 신청",
+    "body": "2월 16일부터 20일까지 휴가 쓸 수 있을까요? 언니 결혼식이 지방에서 있어서요.\n가기 전에 자수 밀린 건은 다 끝내 놓겠습니다.\n지은"
+  },
+  {
+    "id": "i-ko-055",
+    "lang": "ko",
+    "request": false,
+    "form": "staff-late",
+    "subject": "내일 조금 늦습니다",
+    "body": "내일 아침 8시에 치과 예약이 있어서 10시쯤 출근할 것 같습니다. 그만큼 늦게까지 하고 가겠습니다.\n현우"
+  },
+  {
+    "id": "i-ko-056",
+    "lang": "ko",
+    "request": false,
+    "form": "staff-schedule",
+    "subject": "다음 주 근무표",
+    "body": "다음 주 근무표 첨부합니다. 평소와 다른 점만 적습니다.\n- 월, 화 오픈은 현우 씨\n- 수요일 태민 씨 휴무\n- 금요일은 학교 납품 때문에 전원 출근\n겹치는 일정 있으면 말씀해 주세요."
+  },
+  {
+    "id": "i-ko-057",
+    "lang": "ko",
+    "request": false,
+    "form": "staff-resignation",
+    "subject": "퇴사 관련 말씀드립니다",
+    "body": "사장님, 말씀드리기 어렵지만 3월부터 디자인 과정에 다니게 되어 2월 말까지만 근무할 수 있을 것 같습니다.\n후임 오시면 인수인계는 책임지고 하겠습니다.\n태민 드림"
+  },
+  {
+    "id": "i-ko-058",
+    "lang": "ko",
+    "request": false,
+    "form": "staff-pay-question",
+    "subject": "시급 관련 면담 요청",
+    "body": "사장님, 가을에 새해 되면 시급 다시 얘기해 보자고 하셨는데 이번 달 중에 잠깐 시간 내주실 수 있을까요?\n현우"
+  },
+  {
+    "id": "i-ko-059",
+    "lang": "ko",
+    "request": false,
+    "form": "staff-equipment",
+    "subject": "열프레스 차단기 문제",
+    "body": "왼쪽 열프레스가 180도 넘어가면 또 차단기가 내려갑니다. 오늘 티셔츠는 오른쪽 기계로 옮겨서 하고 있는데 내일 두 대 다 써야 하면 밀릴 것 같습니다."
+  },
+  {
+    "id": "i-ko-060",
+    "lang": "ko",
+    "request": false,
+    "form": "staff-social",
+    "subject": "회식 날짜",
+    "body": "19일 회식 그대로 하는 거죠? 금요일까지 알려주면 태민 씨가 국숫집 7시로 예약한대요."
+  },
+  {
+    "id": "i-ko-061",
+    "lang": "ko",
+    "request": false,
+    "form": "personal-family",
+    "subject": "일요일에 오니",
+    "body": "일요일에 다 같이 올 거지? 아빠가 갈비찜 하신단다. 애들 내복 챙겨 오고, 올 때 김치통 가져와라.\n엄마"
+  },
+  {
+    "id": "i-ko-062",
+    "lang": "ko",
+    "request": false,
+    "form": "personal-school",
+    "subject": "현장체험학습 안내",
+    "body": "학부모님께,\n5학년은 3월 3일 과학관으로 현장체험학습을 갑니다. 참가 비용은 1인당 14,000원이며 버스비와 입장료가 포함됩니다. 동의서는 금요일까지 제출해 주세요.\n담임 드림"
+  },
+  {
+    "id": "i-ko-063",
+    "lang": "ko",
+    "request": false,
+    "form": "personal-friend",
+    "subject": "토요일 저녁 어때",
+    "body": "토요일 저녁에 시간 돼? 강변에 새로 생긴 집 가보려고. 8시에 예약해 놨어.\n성훈"
+  },
+  {
+    "id": "i-ko-064",
+    "lang": "ko",
+    "request": false,
+    "form": "personal-doctor",
+    "subject": "진료 예약 안내",
+    "body": "화요일 오전 9시 40분 내과 진료 예약이 되어 있습니다. 10분 전까지 도착해 주시고 신분증을 지참해 주세요."
+  },
+  {
+    "id": "i-ko-065",
+    "lang": "ko",
+    "request": false,
+    "form": "personal-club",
+    "subject": "산악회 연회비 안내",
+    "body": "회원 여러분, 올해 연회비 납부 기한이 이달 말입니다. 금액은 작년과 같은 6만 원입니다.\n이번 주 일요일 산행에서 뵙겠습니다.\n총무"
+  },
+  {
+    "id": "i-ko-066",
+    "lang": "ko",
+    "request": false,
+    "form": "personal-family",
+    "subject": "엄마 생신 선물",
+    "body": "엄마 생신 선물로 안마기 주문했어. 지난번 꽃값은 내가 얼마 주면 돼? 그거 빼고 반반 계산해서 보낼게.\n동생"
+  },
+  {
+    "id": "i-ko-067",
+    "lang": "ko",
+    "request": false,
+    "form": "personal-school",
+    "subject": "독서 기록장",
+    "body": "안녕하세요. 이번 주 읽기 평가에서 준이가 아주 잘했습니다. 매일 저녁 독서 기록장에 서명해 주시는 게 큰 도움이 되고 있어요.\n담임 드림"
+  },
+  {
+    "id": "i-ko-068",
+    "lang": "ko",
+    "request": false,
+    "form": "personal-dentist",
+    "subject": "정기 검진 시기입니다",
+    "body": "마지막 검진 후 1년이 지났습니다. 전화나 이 메일 회신으로 예약해 주세요."
+  },
+  {
+    "id": "i-ko-069",
+    "lang": "ko",
+    "request": false,
+    "form": "personal-friend",
+    "subject": "이사 얘기",
+    "body": "이삿짐센터 세 군데서 견적 받았는데 생각보다 너무 비싸네. 그냥 용달 불러서 내가 나를까 고민 중이야. 이번 주에 커피 한잔하자. 하소연 좀 들어줘.\n혜린"
+  },
+  {
+    "id": "i-ko-070",
+    "lang": "ko",
+    "request": false,
+    "form": "personal-family",
+    "subject": "날짜 잡았어요",
+    "body": "저희 날 잡았습니다! 9월 12일이에요. 청첩장은 나중에 따로 드리겠지만 가족들께 먼저 알려드려요.\n소연 드림"
+  },
+  {
+    "id": "i-ko-071",
+    "lang": "ko",
+    "request": false,
+    "form": "landlord",
+    "subject": "창고 천장 누수 건",
+    "body": "사장님, 오늘 아침에 기사님이 다녀가셨는데 창고 위쪽 방수층이 두 군데 갈라졌답니다. 임시로 막아놨고 날 풀리면 제대로 공사하기로 했습니다. 또 물 새면 바로 연락 주세요.\n건물주"
+  },
+  {
+    "id": "i-ko-072",
+    "lang": "ko",
+    "request": false,
+    "form": "it-support",
+    "subject": "백업 디스크 교체",
+    "body": "사장님, 백업 장치 용량이 94%까지 찼고 오래된 디스크에서 오류가 납니다. 한 개 말고 두 개 다 바꾸는 게 좋겠습니다. 디스크 두 개 비용이 26만 원 정도고 작업은 한 시간이면 됩니다. 쉬는 일요일에 가서 하겠습니다.\n박 기사"
+  },
+  {
+    "id": "i-ko-073",
+    "lang": "ko",
+    "request": false,
+    "form": "web-designer",
+    "subject": "홈페이지 메인 시안",
+    "body": "안녕하세요. 새 메인 화면 초안 올렸습니다. https://example.com/preview/home\n갤러리를 위로 올리고 문구는 절반으로 줄였어요. 휴대폰으로도 한번 봐주시고 의견 주세요.\n다은"
+  },
+  {
+    "id": "i-ko-074",
+    "lang": "ko",
+    "request": false,
+    "form": "courier-depot",
+    "subject": "영업소 보관 중인 택배",
+    "body": "사장님, 어제 5시 40분에 기사님이 갔는데 셔터가 내려가 있어서 박스 하나를 영업소에 보관 중입니다. 찾으러 오셔도 되고 내일 다시 실어 보내도 됩니다.\n영업소 소장"
+  },
+  {
+    "id": "i-ko-075",
+    "lang": "ko",
+    "request": false,
+    "form": "building-management",
+    "subject": "소방 점검 안내",
+    "body": "입주자 여러분께,\n수요일 오전 10시부터 11시까지 분기 소방 점검이 있습니다. 경보가 여러 번 울릴 수 있으나 대피하실 필요는 없습니다.\n관리사무소"
+  },
+  {
+    "id": "i-ko-076",
+    "lang": "ko",
+    "request": false,
+    "form": "landlord",
+    "subject": "임대차 재계약 건",
+    "body": "사장님, 6월 말이 계약 만기입니다. 2년 재계약으로 하고 월세는 첫해에 4% 올리는 걸로 생각하고 있습니다. 생각해 보시고 다음에 들를 때 얘기 나누시죠."
+  },
+  {
+    "id": "i-ko-077",
+    "lang": "ko",
+    "request": false,
+    "form": "courier-depot",
+    "subject": "집하 시간 변경",
+    "body": "다음 주 월요일부터 그 골목 집하 시간이 오후 4시 반에서 3시~4시 사이로 당겨집니다. 너무 이르면 말씀해 주세요. 오후 노선 조정되는지 알아보겠습니다."
+  },
+  {
+    "id": "i-ko-078",
+    "lang": "ko",
+    "request": false,
+    "form": "building-management",
+    "subject": "주차장 포장 공사",
+    "body": "23일, 24일 이틀간 뒤편 주차장 재포장 공사를 합니다. 차량은 오전 7시 전까지 이동해 주시고, 납품 차량은 정문을 이용해 주세요.\n관리사무소"
+  },
+  {
+    "id": "i-ko-079",
+    "lang": "ko",
+    "request": false,
+    "form": "cleaner",
+    "subject": "금요일 대신 목요일",
+    "body": "사장님, 이번 주 금요일은 못 갈 것 같아요. 목요일 저녁 같은 시간에 가도 될까요? 열쇠는 가지고 있습니다."
+  },
+  {
+    "id": "i-ko-080",
+    "lang": "ko",
+    "request": false,
+    "form": "security-company",
+    "subject": "정기 점검 방문",
+    "body": "안녕하세요. 경비 시스템 연 1회 정기 점검 차 방문드리려 합니다. 12일과 13일 중 편하신 날 알려주세요. 40분 정도 걸리고 사이렌이 잠깐 울립니다."
+  },
+  {
+    "id": "i-ko-081",
+    "lang": "ko",
+    "request": false,
+    "form": "marketplace-order",
+    "subject": "신규 주문이 접수되었습니다",
+    "body": "주문번호 2041\n상품: 이름 주문제작 스티커 (화이트, 30cm)\n수량: 2\n결제 금액: 27,800원\n발송 기한: 12월 29일"
+  },
+  {
+    "id": "i-ko-082",
+    "lang": "ko",
+    "request": false,
+    "form": "review-posted",
+    "subject": "새 리뷰가 등록되었습니다",
+    "body": "구매자가 리뷰를 남겼습니다.\n별점 5점 - 배송 빠르고 스티커가 사진이랑 똑같아요. 재주문 의사 있습니다."
+  },
+  {
+    "id": "i-ko-083",
+    "lang": "ko",
+    "request": false,
+    "form": "domain-renewal",
+    "subject": "도메인 자동 연장 예정",
+    "body": "보유하신 도메인이 1월 30일에 자동 연장됩니다.\n연장 비용: 22,000원 (1년)\n등록된 카드로 결제되며 별도 조치는 필요 없습니다."
+  },
+  {
+    "id": "i-ko-084",
+    "lang": "ko",
+    "request": false,
+    "form": "software-price-change",
+    "subject": "요금제 변경 안내",
+    "body": "다음 결제일부터 팀 요금제 가격이 사용자 1인당 월 12,000원에서 14,000원으로 변경됩니다. 현재 사용자 수는 3명입니다."
+  },
+  {
+    "id": "i-ko-085",
+    "lang": "ko",
+    "request": false,
+    "form": "marketplace-payout",
+    "subject": "정산 완료 안내",
+    "body": "판매 대금 318,450원이 등록 계좌로 송금되었습니다. 영업일 기준 1~2일 내 입금됩니다."
+  },
+  {
+    "id": "i-ko-086",
+    "lang": "ko",
+    "request": false,
+    "form": "marketplace-message",
+    "subject": "구매자 문의가 도착했습니다",
+    "body": "주문번호 1988 관련 문의:\n오늘 잘 받았습니다. 붙이고 나서 며칠 뒤에 세차해도 되나요?"
+  },
+  {
+    "id": "i-ko-087",
+    "lang": "ko",
+    "request": false,
+    "form": "storage-warning",
+    "subject": "저장 공간이 거의 찼습니다",
+    "body": "파일 저장 공간의 92%를 사용 중입니다. 한도에 도달하면 업로드가 중단됩니다."
+  },
+  {
+    "id": "i-ko-088",
+    "lang": "ko",
+    "request": false,
+    "form": "subscription-receipt",
+    "subject": "구독 결제 영수증",
+    "body": "결제가 완료되었습니다.\n디자인 프로그램 월 구독, 라이선스 1개\n결제 금액: 54,900원\n다음 결제일: 1월 21일"
+  },
+  {
+    "id": "i-ko-089",
+    "lang": "ko",
+    "request": false,
+    "form": "booking-notification",
+    "subject": "새 예약이 접수되었습니다",
+    "body": "예약자: 하나 님\n내용: 시안 상담 30분\n일시: 목요일 오전 11시"
+  },
+  {
+    "id": "i-ko-090",
+    "lang": "ko",
+    "request": false,
+    "form": "security-notice",
+    "subject": "비밀번호가 변경되었습니다",
+    "body": "판매자 계정 비밀번호가 오늘 14시 02분에 변경되었습니다. 본인이 변경하지 않았다면 즉시 비밀번호를 재설정해 주세요."
+  },
+  {
+    "id": "i-ko-091",
+    "lang": "ko",
+    "request": false,
+    "form": "cold-outreach-marketing",
+    "subject": "매장 검색 노출 늘려드립니다",
+    "body": "안녕하세요 대표님.\n지역 검색에서 귀사 매장이 잘 보이지 않아 연락드립니다. 저희는 소상공인 전문 마케팅 대행사입니다. 회신 주시면 무료 견적 보내드리겠습니다.\n마케팅팀 최 팀장"
+  },
+  {
+    "id": "i-ko-092",
+    "lang": "ko",
+    "request": false,
+    "form": "cold-outreach-payments",
+    "subject": "카드 수수료 절감 제안",
+    "body": "대표님, 비슷한 규모 매장 대부분이 카드 수수료를 더 내고 계십니다. 최근 정산서 한 장만 보내주시면 얼마나 줄일 수 있는지 무료로 비교해 드립니다."
+  },
+  {
+    "id": "i-ko-093",
+    "lang": "ko",
+    "request": false,
+    "form": "partnership-ask",
+    "subject": "웨딩 안내판 협업 제안",
+    "body": "안녕하세요. 근처에서 작은 웨딩 플래닝 스튜디오를 운영하고 있습니다. 신랑 신부님들이 포토테이블 안내판을 어디서 만드는지 자주 물어보셔서 사장님 매장을 소개해 드리고 싶습니다. 커피 한잔하면서 얘기 나눌 수 있을까요?\n유나 드림"
+  },
+  {
+    "id": "i-ko-094",
+    "lang": "ko",
+    "request": false,
+    "form": "local-association",
+    "subject": "상인회 1월 모임 안내",
+    "body": "1월 정기 모임은 22일 저녁 6시 번영회 사무실에서 합니다.\n안건: 설맞이 행사, 공용 주차장 이용 건\n참석 여부 회신 부탁드립니다.\n상인회 총무"
+  },
+  {
+    "id": "i-ko-095",
+    "lang": "ko",
+    "request": false,
+    "form": "local-association",
+    "subject": "소상공인 온라인 판매 교육",
+    "body": "지역 소상공인 대상 온라인 판매 실무 교육을 2월 4일에 엽니다. 참가 비용은 없으며 선착순 30명입니다. 신청: https://example.com/edu"
+  },
+  {
+    "id": "i-ko-096",
+    "lang": "ko",
+    "request": false,
+    "form": "cold-outreach-web",
+    "subject": "홈페이지 제작 안내",
+    "body": "안녕하세요. 소규모 매장 전문 홈페이지 제작 업체입니다. 2주 안에 제작해 드리며 유지보수 비용도 저렴합니다. 포트폴리오 보시고 견적 필요하시면 연락 주세요."
+  },
+  {
+    "id": "i-ko-097",
+    "lang": "ko",
+    "request": false,
+    "form": "sponsorship-ask",
+    "subject": "봄 바자회 후원 요청",
+    "body": "사장님께,\n5월 9일 초등학교 봄 바자회 경품을 후원해 주실 지역 업체를 찾고 있습니다. 크든 작든 큰 힘이 되며, 안내 책자에 상호를 실어 감사 인사를 드리겠습니다.\n학부모회 드림"
+  },
+  {
+    "id": "i-ko-098",
+    "lang": "ko",
+    "request": false,
+    "form": "event-invitation",
+    "subject": "인쇄·사인 박람회 사전 등록",
+    "body": "올해 박람회가 3월 11일~12일 열립니다. 2월 15일까지 사전 등록하시면 무료입장입니다. 최신 커팅기와 프레스 시연이 준비되어 있습니다."
+  },
+  {
+    "id": "i-ko-099",
+    "lang": "ko",
+    "request": false,
+    "form": "student-request",
+    "subject": "학교 과제 인터뷰 부탁드립니다",
+    "body": "안녕하세요. 고등학교 3학년 학생입니다. 작은 가게 운영에 대한 과제를 하고 있는데 몇 가지 여쭤봐도 될까요? 20분 정도면 되고 메일로 답해 주셔도 됩니다.\n감사합니다."
+  },
+  {
+    "id": "i-ko-100",
+    "lang": "ko",
+    "request": false,
+    "form": "cold-outreach-advertising",
+    "subject": "지역신문 광고 안내",
+    "body": "안녕하세요. 봄 특집호 광고를 모집합니다. 4분의 1면 광고 단가는 18만 원부터이며 홈페이지 업체 소개가 함께 제공됩니다. 마감은 2월 20일입니다.\n광고국"
+  }
+]

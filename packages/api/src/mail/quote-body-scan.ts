@@ -30,11 +30,15 @@ export const SCAN_TIMEOUT_MS = 5_000;
 /** After a timeout, how long the caller matches the bodies itself before the next scan. */
 export const TIMEOUT_PAUSE_MS = 10 * 60_000;
 
-export const quoteBodyMatch = {
-  OR: QUOTE_BODY_SEARCH_TERMS.map((term) => ({
-    body: { contains: escapeLikePattern(term), mode: "insensitive" as const },
-  })),
-};
+export function quoteBodyMatchFor(terms: readonly string[]) {
+  return {
+    OR: terms.map((term) => ({
+      body: { contains: escapeLikePattern(term), mode: "insensitive" as const },
+    })),
+  };
+}
+
+export const quoteBodyMatch = quoteBodyMatchFor(QUOTE_BODY_SEARCH_TERMS);
 
 interface Scan {
   /** null: the caller matches the bodies itself (too many ids, or a scan timed out). */
@@ -52,6 +56,7 @@ async function scan(
   receivedSince: Date,
   shared: readonly object[],
   previous: Scan | undefined,
+  match: object,
 ): Promise<Scan> {
   const startedAt = Date.now();
   const last = previous && startedAt < previous.rebuildAt ? previous : undefined;
@@ -61,7 +66,7 @@ async function scan(
       userId,
       receivedAt: { gte: receivedSince },
       ...(last ? { updatedAt: { gte: new Date(last.scannedAt - OVERLAP_MS) } } : {}),
-      AND: [...shared, quoteBodyMatch],
+      AND: [...shared, match],
     },
     take: MAX_QUOTE_BODY_IDS + 1,
     select: { id: true },
@@ -96,12 +101,17 @@ export async function quoteBodyMailIds(
   userId: string,
   receivedSince: Date,
   shared: readonly object[] = [],
+  terms: readonly string[] = QUOTE_BODY_SEARCH_TERMS,
 ): Promise<string[] | null> {
-  const previous = scans.get(userId);
+  // Another list of terms is another scan: kept apart, so switching a user's
+  // flag never serves ids found with the other list.
+  const key = terms === QUOTE_BODY_SEARCH_TERMS ? userId : `${userId}\u0000${terms.join("|")}`;
+  const match = terms === QUOTE_BODY_SEARCH_TERMS ? quoteBodyMatch : quoteBodyMatchFor(terms);
+  const previous = scans.get(key);
   const next = (async () =>
-    scan(userId, receivedSince, shared, await previous?.catch(() => undefined)))();
-  scans.delete(userId);
-  scans.set(userId, next);
+    scan(userId, receivedSince, shared, await previous?.catch(() => undefined), match))();
+  scans.delete(key);
+  scans.set(key, next);
   if (scans.size > MAX_QUOTE_BODY_USERS) {
     const oldest = scans.keys().next().value;
     if (oldest !== undefined) scans.delete(oldest);
@@ -110,7 +120,7 @@ export async function quoteBodyMailIds(
     const { ids } = await next;
     return ids && [...ids];
   } catch (err) {
-    if (scans.get(userId) === next) scans.delete(userId);
+    if (scans.get(key) === next) scans.delete(key);
     throw err;
   }
 }
