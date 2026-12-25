@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "../lib/i18n";
 import { useSpeechInput } from "../lib/use-speech-input";
 
 interface VoiceButtonProps {
@@ -8,9 +9,11 @@ interface VoiceButtonProps {
 }
 
 export default function VoiceButton({ onTranscript, className }: VoiceButtonProps) {
+  const { t } = useT();
   const { supported, listening, toggle } = useSpeechInput(onTranscript);
 
   if (!supported) return null;
+  const label = t(listening ? "voice.stop" : "voice.start");
 
   return (
     <button
@@ -19,8 +22,8 @@ export default function VoiceButton({ onTranscript, className }: VoiceButtonProp
       className={`transition ${className || ""} ${
         listening ? "text-state-danger-ink animate-pulse" : "text-ink-dim hover:text-ink"
       }`}
-      title={listening ? "Stop listening" : "Voice command"}
-      aria-label={listening ? "Stop listening" : "Voice command"}
+      title={label}
+      aria-label={label}
     >
       <svg
         aria-hidden="true"
