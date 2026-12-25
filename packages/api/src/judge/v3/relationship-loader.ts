@@ -8,6 +8,7 @@
  * it never throws, because the snapshot is context for the shadow, not a gate.
  */
 
+import { featureOpenTo, flagMode } from "../../config.js";
 import { db } from "../../db.js";
 import { escapeLikePattern } from "../../db-like.js";
 import { senderLabelsFor } from "../../mail/sender-labels.js";
@@ -52,6 +53,44 @@ export const SENT_SCAN_LIMIT = 300;
 export const INBOUND_SCAN_LIMIT = 500;
 /** Threads read for latency / reply rate. */
 const THREAD_LIMIT = 100;
+
+export const JUDGE_V3_STRICT_HISTORY_FLAG = "JUDGE_V3_STRICT_HISTORY";
+
+/**
+ * JUDGE_V3_STRICT_HISTORY (default OFF; `cohort` = ROLLOUT_COHORT_USER_IDS
+ * only). A sender is "known" from the mail already stored from that exact
+ * address (at least RISK_TRUST_MIN_INBOUND mails over RISK_TRUST_MIN_HISTORY_MS,
+ * policy.ts), and a known, authenticated sender may interrupt for a payment or
+ * security risk. With this on, the earlier mail that counts is only mail that
+ *  - did not fail DMARC itself (a spoofed run-up cannot build the history;
+ *    null, a provider with no verdict, still counts),
+ *  - is not in Spam or Trash,
+ *  - arrived in the same connected mailbox as the mail being judged.
+ * Nothing is added to the query but conditions on indexed-or-fetched columns;
+ * the mailbox is one primary-key lookup. No migration.
+ */
+export function isStrictSenderHistoryOpenTo(userId: string): boolean {
+  const mode = flagMode(JUDGE_V3_STRICT_HISTORY_FLAG);
+  if (mode === "on") return true;
+  return mode === "cohort" && featureOpenTo(userId, [JUDGE_V3_STRICT_HISTORY_FLAG]);
+}
+
+/** `undefined` mailbox = the judged mail is not known: no mailbox condition. */
+export function strictHistoryWhere(mailbox: { linkedInboxAccountId: string | null } | undefined) {
+  return {
+    NOT: [{ dmarcPass: false }, { labels: { hasSome: ["SPAM", "TRASH"] } }],
+    ...(mailbox ? { linkedInboxAccountId: mailbox.linkedInboxAccountId } : {}),
+  };
+}
+
+async function mailboxOf(userId: string, emailId: string | undefined) {
+  if (!emailId) return undefined;
+  const row = await db.emailMessage.findFirst({
+    where: { id: emailId, userId },
+    select: { linkedInboxAccountId: true },
+  });
+  return row ?? undefined;
+}
 
 export interface InboundCandidate extends InboundRow {
   from: string;
@@ -108,15 +147,22 @@ export const prismaRelationshipDeps: RelationshipLoaderDeps = {
       take: SENT_SCAN_LIMIT,
     });
   },
-  inboundFrom(userId, address, excludeEmailId) {
+  async inboundFrom(userId, address, excludeEmailId) {
     // The same gate the judge's sender history uses: equality on the indexed,
     // normalised fromAddress once it is backfilled; the legacy substring scan
     // until then (an unbackfilled row has fromAddress = null).
     const where = isSenderAddressIndexEnabled()
       ? { userId, fromAddress: address }
       : { userId, from: { contains: escapeLikePattern(address), mode: "insensitive" as const } };
+    const strict = isStrictSenderHistoryOpenTo(userId)
+      ? strictHistoryWhere(await mailboxOf(userId, excludeEmailId))
+      : {};
     return db.emailMessage.findMany({
-      where: { ...where, ...(excludeEmailId ? { id: { not: excludeEmailId } } : {}) },
+      where: {
+        ...where,
+        ...strict,
+        ...(excludeEmailId ? { id: { not: excludeEmailId } } : {}),
+      },
       select: { threadId: true, receivedAt: true, from: true, fromAddress: true },
       orderBy: { receivedAt: "desc" },
       take: INBOUND_SCAN_LIMIT,
