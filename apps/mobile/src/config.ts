@@ -52,6 +52,12 @@ export const MAILBOX_ACTIONS = import.meta.env.VITE_MAILBOX_ACTIONS === "1";
 export const SPAM_BLOCK = import.meta.env.VITE_SPAM_BLOCK === "1";
 
 /**
+ * Settings → Connected apps: the apps that can read the user's mail through
+ * Klorn. Also needs MCP OAuth on the server, or the row stays hidden.
+ */
+export const CONNECTED_APPS = import.meta.env.VITE_CONNECTED_APPS === "1";
+
+/**
  * Today's "Customers to reply to" block with "Mark as done"
  * (screens/today/CustomerReplies.tsx). Off until someone has tried it on a
  * real phone: without it Today is as before and the list is never requested.

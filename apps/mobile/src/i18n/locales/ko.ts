@@ -219,6 +219,27 @@ export const ko: Messages = {
   "mail.action.block": "보낸 사람 차단",
   "mail.spammed": "스팸으로 신고했어요",
   "mail.error.spam": "스팸으로 신고하지 못했어요. 목록에 다시 넣었어요.",
+  "apps.title": "연결된 앱",
+  "apps.lede":
+    "이 앱들은 Klorn을 통해 내 메일과 캘린더를 읽을 수 있어요. 모르는 앱이 있으면 연결을 해제해 주세요.",
+  "apps.loading": "연결된 앱을 불러오는 중",
+  "apps.empty.title": "연결된 앱이 없어요",
+  "apps.empty.body": "Claude나 ChatGPT 같은 앱을 Klorn에 연결하면 여기에 나와요.",
+  "apps.canRead": "메일과 캘린더 읽기",
+  "apps.canWrite": "메일과 캘린더 읽기, 읽음 표시, 답장 초안, 레인 변경",
+  "apps.connected": "{date} 연결",
+  "apps.lastUsed": "{date} 마지막 사용",
+  "apps.neverUsed": "아직 사용하지 않음",
+  "apps.disconnect": "연결 해제",
+  "apps.disconnect.aria": "{date}에 연결한 {name} 연결 해제",
+  "apps.confirm.title": "{name} 연결을 해제할까요?",
+  "apps.confirm.body":
+    "다시 연결하기 전까지 이 앱은 Klorn을 쓸 수 없어요. 이미 읽은 내용은 삭제되지 않아요.",
+  "apps.disconnected": "{name} 연결을 해제했어요.",
+  "apps.error":
+    "해제됐는지 확인하지 못했어요. 이 앱이 아직 접근할 수 있을지도 몰라요. 다시 해 주세요.",
+  "apps.stale": "목록을 새로 불러오지 못했어요. 해제한 연결은 그대로 해제돼 있어요.",
+  "apps.unknown": "연결된 앱이 있다면 아직 메일과 캘린더를 읽을 수 있어요.",
   "blocks.title": "차단한 사람",
   "blocks.lede":
     "연결된 모든 계정에서, 동기화한 뒤에 메일을 옮겨요. 그래서 휴대폰의 메일 앱이 먼저 알릴 수 있어요.",

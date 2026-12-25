@@ -224,6 +224,30 @@ export const fr: Messages = {
   "mail.action.block": "Bloquer l'expéditeur",
   "mail.spammed": "Signalé comme spam",
   "mail.error.spam": "Impossible de le signaler. Il est revenu dans la liste.",
+  "apps.title": "Applications connectées",
+  "apps.lede":
+    "Ces applications peuvent lire vos e-mails et votre agenda via Klorn. Déconnectez celles que vous ne reconnaissez pas.",
+  "apps.loading": "Chargement des applications connectées",
+  "apps.empty.title": "Aucune application connectée",
+  "apps.empty.body":
+    "Les applications comme Claude ou ChatGPT apparaissent ici une fois connectées à Klorn.",
+  "apps.canRead": "Lit les e-mails et l'agenda",
+  "apps.canWrite":
+    "Lit les e-mails et l'agenda, marque comme lu, prépare des réponses, change de couloir",
+  "apps.connected": "Connectée le {date}",
+  "apps.lastUsed": "Dernière utilisation : {date}",
+  "apps.neverUsed": "Pas encore utilisée",
+  "apps.disconnect": "Déconnecter",
+  "apps.disconnect.aria": "Déconnecter {name}, connectée le {date}",
+  "apps.confirm.title": "Déconnecter {name} ?",
+  "apps.confirm.body":
+    "L'application ne pourra plus utiliser Klorn tant que vous ne la reconnectez pas. Ce qu'elle a déjà lu n'est pas supprimé.",
+  "apps.disconnected": "{name} est déconnectée.",
+  "apps.error": "Déconnexion non confirmée. L'application a peut-être encore accès. Réessayez.",
+  "apps.stale":
+    "Impossible d'actualiser la liste. Les connexions que vous avez coupées le restent.",
+  "apps.unknown":
+    "Les applications connectées, s'il y en a, peuvent toujours lire vos e-mails et votre agenda.",
   "blocks.title": "Expéditeurs bloqués",
   "blocks.lede":
     "Klorn déplace leurs mails après la synchronisation, dans tous les comptes connectés. L'application Mail de votre téléphone peut vous avertir avant.",

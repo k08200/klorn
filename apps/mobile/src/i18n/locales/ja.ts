@@ -218,6 +218,27 @@ export const ja: Messages = {
   "mail.action.block": "送信者をブロック",
   "mail.spammed": "迷惑メールとして報告しました",
   "mail.error.spam": "報告できませんでした。リストに戻しました。",
+  "apps.title": "連携中のアプリ",
+  "apps.lede":
+    "これらのアプリは Klorn を通じてメールとカレンダーを読めます。心当たりのないものは連携を解除してください。",
+  "apps.loading": "連携中のアプリを読み込み中",
+  "apps.empty.title": "連携中のアプリはありません",
+  "apps.empty.body": "Claude や ChatGPT などのアプリを Klorn に連携すると、ここに表示されます。",
+  "apps.canRead": "メールとカレンダーの閲覧",
+  "apps.canWrite": "メールとカレンダーの閲覧、既読にする、返信の下書き、レーンの変更",
+  "apps.connected": "{date} に連携",
+  "apps.lastUsed": "最終利用: {date}",
+  "apps.neverUsed": "まだ使われていません",
+  "apps.disconnect": "連携を解除",
+  "apps.disconnect.aria": "{date} に連携した {name} の連携を解除",
+  "apps.confirm.title": "{name} の連携を解除しますか?",
+  "apps.confirm.body":
+    "もう一度連携するまで、このアプリは Klorn を使えません。すでに読まれた内容は削除されません。",
+  "apps.disconnected": "{name} の連携を解除しました。",
+  "apps.error":
+    "解除を確認できませんでした。このアプリはまだアクセスできる可能性があります。もう一度お試しください。",
+  "apps.stale": "リストを更新できませんでした。解除した連携は解除されたままです。",
+  "apps.unknown": "連携中のアプリがあれば、まだメールとカレンダーを読めます。",
   "blocks.title": "ブロックした送信者",
   "blocks.lede":
     "接続中のすべてのアカウントで、同期後にメールを移動します。そのため、スマートフォンのメールアプリが先に通知することがあります。",

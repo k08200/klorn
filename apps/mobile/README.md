@@ -300,6 +300,9 @@ tab → background the app.
   `MAIL_SPAM_ACTIONS_ENABLED` / `SENDER_BLOCK_ENABLED` (`/me` `mailSpamActions`,
   `senderBlock`). A block covers every connected account.
 
+- Settings → Connected apps needs `VITE_CONNECTED_APPS=1` (off in releases, on
+  in mock mode) and MCP OAuth on the server; without it the row is hidden.
+  Listing and disconnecting only: an app's activity is on the web.
 - Assistant: the list of earlier conversations shows only when built with
   `VITE_CHAT_HISTORY=1` (off in releases, on in mock mode).
 

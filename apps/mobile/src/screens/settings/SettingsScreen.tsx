@@ -14,7 +14,7 @@ import { shortcutsHelpRequest } from "../../app/requests";
 import { useTheme } from "../../app/theme";
 import { useSession } from "../../auth/session";
 import { signOutDevice } from "../../auth/sign-out";
-import { APP_VERSION, SPAM_BLOCK } from "../../config";
+import { APP_VERSION, CONNECTED_APPS, SPAM_BLOCK } from "../../config";
 import { isLocale, LOCALE_NAMES, LOCALES } from "../../i18n";
 import { useI18n } from "../../i18n/I18nProvider";
 import {
@@ -30,6 +30,7 @@ import { Icon } from "../../ui/Icon";
 import { SkeletonRows } from "../../ui/StateView";
 import { Switch } from "../../ui/Switch";
 import { BlockedSendersScreen } from "./BlockedSendersScreen";
+import { ConnectedAppsScreen, useConnectedApps } from "./ConnectedAppsScreen";
 import { DeleteAccountScreen } from "./DeleteAccountScreen";
 import { NotificationsScreen } from "./NotificationsScreen";
 import { PlansScreen } from "./PlansScreen";
@@ -45,6 +46,7 @@ function SettingsHome() {
   const me = useMe();
   const inboxes = useInboxes();
   const billing = useBillingStatus();
+  const apps = useConnectedApps();
   const lock = useAppLock();
   const org = useOrg(me.data?.teams === true);
   const subtitle = useProfileSubtitle(me.data, org.view);
@@ -92,6 +94,13 @@ function SettingsHome() {
           }
           to={{ name: "accounts" }}
         />
+        {apps.open ? (
+          <SettingsRow
+            icon="lock"
+            label={t("apps.title")}
+            to={{ name: "settings", section: "connected-apps" }}
+          />
+        ) : null}
         {blockedSendersOpen(SPAM_BLOCK, user) ? (
           <SettingsRow
             icon="alert"
@@ -254,6 +263,14 @@ function BlockedSendersSection() {
   return blockedSendersOpen(SPAM_BLOCK, me.data) ? <BlockedSendersScreen /> : <SettingsHome />;
 }
 
+/** While the server has no connected apps, its address alone shows Settings. */
+function ConnectedAppsSection() {
+  const { t } = useI18n();
+  const { query, open } = useConnectedApps();
+  if (CONNECTED_APPS && query.isPending) return <SkeletonRows rows={2} label={t("apps.loading")} />;
+  return open ? <ConnectedAppsScreen /> : <SettingsHome />;
+}
+
 export function SettingsScreen({ section }: { section?: SettingsSection }) {
   return (
     <div className="screen settings-screen">
@@ -263,6 +280,8 @@ export function SettingsScreen({ section }: { section?: SettingsSection }) {
         <PlansScreen />
       ) : section === "blocked-senders" ? (
         <BlockedSendersSection />
+      ) : section === "connected-apps" ? (
+        <ConnectedAppsSection />
       ) : section === "delete-account" ? (
         <DeleteAccountScreen />
       ) : (

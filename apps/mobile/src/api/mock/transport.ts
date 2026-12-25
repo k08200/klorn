@@ -16,6 +16,7 @@
  * the English store screenshots ask for their English text (english.ts).
  */
 import type { Transport } from "../client";
+import { mockAppsRoute } from "./apps-routes";
 import { createCustomerRepliesMock } from "./customer-replies";
 import { englishResponse } from "./english";
 import {
@@ -45,6 +46,7 @@ export const MOCK_SCENARIOS = [
   "featuresOff",
   "blockRefused",
   "blockLost",
+  "appsDown",
   "sendReceipts",
   "mailboxRefused",
   "mailboxGone",
@@ -208,6 +210,9 @@ export function createMockTransport(options: MockOptions = {}): Transport {
     // falls through for everything else, which Mail's routes then take.
     const hub = handleHub({ pathname, searchParams, method, body: init.body, scenario, now });
     if (hub) return hub;
+
+    const apps = mockAppsRoute(pathname, method, scenario, now);
+    if (apps) return json(apps.status, apps.body);
 
     const mail = mockMailRoute({
       pathname,

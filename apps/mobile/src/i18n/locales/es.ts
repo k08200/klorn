@@ -223,6 +223,28 @@ export const es: Messages = {
   "mail.action.block": "Bloquear remitente",
   "mail.spammed": "Marcado como spam",
   "mail.error.spam": "No se pudo marcar como spam. Ha vuelto a la lista.",
+  "apps.title": "Apps conectadas",
+  "apps.lede":
+    "Estas apps pueden leer tu correo y tu calendario a través de Klorn. Desconecta las que no reconozcas.",
+  "apps.loading": "Cargando las apps conectadas",
+  "apps.empty.title": "No hay apps conectadas",
+  "apps.empty.body": "Las apps como Claude o ChatGPT aparecen aquí cuando las conectas a Klorn.",
+  "apps.canRead": "Lee el correo y el calendario",
+  "apps.canWrite":
+    "Lee el correo y el calendario, marca como leído, prepara respuestas y cambia carriles",
+  "apps.connected": "Conectada: {date}",
+  "apps.lastUsed": "Último uso: {date}",
+  "apps.neverUsed": "Sin usar todavía",
+  "apps.disconnect": "Desconectar",
+  "apps.disconnect.aria": "Desconectar {name}, conectada {date}",
+  "apps.confirm.title": "¿Desconectar {name}?",
+  "apps.confirm.body":
+    "La app no podrá usar Klorn hasta que vuelvas a conectarla. Esto no borra lo que ya ha leído.",
+  "apps.disconnected": "Se desconectó {name}.",
+  "apps.error":
+    "No se pudo confirmar la desconexión. La app quizá aún tenga acceso. Inténtalo de nuevo.",
+  "apps.stale": "No se pudo actualizar la lista. Las conexiones que terminaste siguen terminadas.",
+  "apps.unknown": "Si hay apps conectadas, aún pueden leer tu correo y tu calendario.",
   "blocks.title": "Remitentes bloqueados",
   "blocks.lede":
     "Klorn mueve sus correos después de sincronizar, en todas las cuentas conectadas. La app de correo del teléfono puede avisarte antes.",

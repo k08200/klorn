@@ -228,6 +228,29 @@ export const de: Messages = {
   "mail.action.block": "Absender blockieren",
   "mail.spammed": "Als Spam gemeldet",
   "mail.error.spam": "Konnte nicht gemeldet werden. Sie ist wieder in der Liste.",
+  "apps.title": "Verbundene Apps",
+  "apps.lede":
+    "Diese Apps können über Klorn deine E-Mails und deinen Kalender lesen. Trenne alle, die du nicht kennst.",
+  "apps.loading": "Verbundene Apps werden geladen",
+  "apps.empty.title": "Keine Apps verbunden",
+  "apps.empty.body":
+    "Apps wie Claude oder ChatGPT erscheinen hier, sobald du sie mit Klorn verbindest.",
+  "apps.canRead": "Liest E-Mails und Kalender",
+  "apps.canWrite":
+    "Liest E-Mails und Kalender, markiert als gelesen, entwirft Antworten, ändert Spuren",
+  "apps.connected": "Verbunden: {date}",
+  "apps.lastUsed": "Zuletzt verwendet: {date}",
+  "apps.neverUsed": "Noch nicht verwendet",
+  "apps.disconnect": "Trennen",
+  "apps.disconnect.aria": "{name} trennen, verbunden {date}",
+  "apps.confirm.title": "{name} trennen?",
+  "apps.confirm.body":
+    "Die App kann Klorn erst wieder nutzen, wenn du sie neu verbindest. Bereits Gelesenes wird nicht gelöscht.",
+  "apps.disconnected": "{name} getrennt.",
+  "apps.error":
+    "Die Trennung ließ sich nicht bestätigen. Die App hat vielleicht noch Zugriff. Versuche es noch einmal.",
+  "apps.stale": "Die Liste ließ sich nicht aktualisieren. Getrennte Verbindungen bleiben getrennt.",
+  "apps.unknown": "Verbundene Apps können deine E-Mails und deinen Kalender weiterhin lesen.",
   "blocks.title": "Blockierte Absender",
   "blocks.lede":
     "Klorn verschiebt ihre Mails nach dem Synchronisieren, in allen verbundenen Konten. Die Mail-App deines Handys kann dich vorher benachrichtigen.",

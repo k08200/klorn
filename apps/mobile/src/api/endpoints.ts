@@ -13,10 +13,12 @@ import type {
   ChatConversationListResponse,
   ComposeDraftRequest,
   ComposeDraftResponse,
+  ConnectedAppsResponse,
   CustomerRepliesResponse,
   CustomerReplyDoneRequest,
   CustomerReplyDoneResponse,
   DailyReceipt,
+  DisconnectAppResponse,
   DriveDownloadResponse,
   DriveFileResponse,
   DriveFilesListResponse,
@@ -310,6 +312,12 @@ export function endpoints(api: ApiClient) {
             `/api/email/senders/blocks/${encodeURIComponent(id)}${query({ restoreMoved: restoreMoved ? "true" : undefined })}`,
           )
         ).data,
+    },
+    /** routes/mcp-oauth-grants.ts — a plain 404 while MCP OAuth is off on the server. */
+    connectedApps: {
+      list: (o?: RequestOptions) => api.get<ConnectedAppsResponse>("/api/mcp-oauth/grants", o),
+      disconnect: (id: string) =>
+        api.del<DisconnectAppResponse>(`/api/mcp-oauth/grants/${encodeURIComponent(id)}`),
     },
     /**
      * Replies and new mail. Sending is one of the three real-world actions
