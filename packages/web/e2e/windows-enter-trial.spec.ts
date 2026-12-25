@@ -173,10 +173,15 @@ function api(): Handler {
 }
 
 /** Not the blocking kind: this process also answers for the server and the test page. */
-const help = async (...args: string[]): Promise<string> =>
-  HIDDEN
-    ? ""
-    : (await promisify(execFile)("pwsh", ["-NoProfile", "-File", HELP, ...args])).stdout.trim();
+const help = async (...args: string[]): Promise<string> => {
+  if (HIDDEN) return "";
+  const run = promisify(execFile)("pwsh", ["-NoProfile", "-File", HELP, ...args], {
+    timeout: 90_000,
+  });
+  // PowerShell waits for the end of an open input.
+  run.child.stdin?.end();
+  return (await run).stdout.trim();
+};
 
 let browser: Browser | null = null;
 let socket: WebSocketRoute | null = null;
@@ -321,6 +326,7 @@ const f=()=>{ if(!boxes.includes(document.activeElement)) boxes[0].focus(); }; f
 };
 const servers: { close(): unknown }[] = [];
 test.beforeAll(async () => {
+  test.setTimeout(180_000);
   await help("links", EXE);
   await help("dark", "0");
   const dir = process.env.RUNNER_TEMP ?? ".";
