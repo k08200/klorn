@@ -460,13 +460,18 @@ export type EmailUnsubscribeResponse = (
  * before any request), `request-error` (no answer), `http-<status>`. Mailto:
  * `invalid-target`, `unsupported` (the account cannot send from Klorn),
  * `send-failed`, `receipt-unavailable` (the send receipt could not be written, so
- * nothing was sent).
+ * nothing was sent), `outcome-unknown` (the unsubscribe mail may have been sent).
  */
 export type EmailUnsubscribeSkip =
   | { method: "one-click"; code: string }
   | {
       method: "mailto";
-      code: "invalid-target" | "unsupported" | "send-failed" | "receipt-unavailable";
+      code:
+        | "invalid-target"
+        | "unsupported"
+        | "send-failed"
+        | "receipt-unavailable"
+        | "outcome-unknown";
     };
 
 /** One sender that mails the user through a list, in ONE connected account. */

@@ -64,8 +64,11 @@ async function main(): Promise<number> {
   const limit = arg("limit") === undefined ? undefined : intArg("limit", 0, 1, 100_000);
   if (pipeline !== "keyword") io.assertEvalEnv(process.env);
 
+  // --set=<name>: another set file under eval/ with the same schema.
+  const setName = arg("set") ?? "lane-bench-v1";
+  if (!/^[a-z0-9-]{1,60}$/.test(setName)) throw new Error("--set must be a file name in eval/");
   const set = bench.parseLaneBenchSet(
-    JSON.parse(readFileSync(resolve("eval/lane-bench-v1.json"), "utf8")),
+    JSON.parse(readFileSync(resolve(`eval/${setName}.json`), "utf8")),
   );
   const items = set.items.filter((i) => split === "all" || i.split === split).slice(0, limit);
   console.log(
@@ -126,7 +129,7 @@ async function main(): Promise<number> {
     ),
   };
   writeFileSync(resolve(out), JSON.stringify({ meta, summary, rows }, null, 1), "utf8");
-  // The same run without facts or scores: small enough to print to a CI log
+  // The same run in compact form: small enough to print to a CI log
   // (--emit), which is how a run leaves a runner whose artifacts cannot be fetched.
   const byId = new Map(items.map((i) => [i.id, i]));
   const compact = {
@@ -144,6 +147,11 @@ async function main(): Promise<number> {
         decidedBy: r.decidedBy,
         confidence: r.confidence ?? undefined,
         predictedV32: v32 !== undefined && v32 !== r.predicted ? v32 : undefined,
+        // v3 facts and the one pre-fact the policy reads, for the same reason:
+        // a policy change over the same facts can be measured offline.
+        facts: r.source === "v3" ? r.facts : undefined,
+        auto: r.source === "v3" && r.automatedSender === true ? true : undefined,
+        other: r.source === "v3" && r.asksSomeoneElse === true ? true : undefined,
       };
     }),
   };
@@ -172,7 +180,9 @@ async function main(): Promise<number> {
 }
 
 main().then(
-  (code) => process.exit(code),
+  // Exit only once stdout has drained: with --emit the run is printed as many
+  // long lines, and an immediate exit cut the last ones off in CI (a pipe).
+  (code) => process.stdout.write("", () => process.exit(code)),
   (err: unknown) => {
     console.error(err instanceof Error ? err.message : String(err));
     process.exit(1);

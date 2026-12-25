@@ -13,6 +13,9 @@ import type {
   ChatConversationListResponse,
   ComposeDraftRequest,
   ComposeDraftResponse,
+  CustomerRepliesResponse,
+  CustomerReplyDoneRequest,
+  CustomerReplyDoneResponse,
   DailyReceipt,
   DriveDownloadResponse,
   DriveFileResponse,
@@ -46,6 +49,7 @@ import {
   MAIL_ACTION_CARD,
   type UndoAnswer,
 } from "../screens/assistant/mail-card-model";
+import type { EventPatch } from "../screens/calendar/edit-model";
 import { type ApiClient, ApiError, type RequestOptions } from "./client";
 import type {
   ApproveActionResponse,
@@ -135,6 +139,11 @@ export function endpoints(api: ApiClient) {
         api.get<{ open: boolean }>("/api/auth/signup-status", { anonymous: true, ...o }),
       /** routes/auth.ts GET /me */
       me: (o?: RequestOptions) => api.get<MeResponse>("/api/auth/me", o),
+      /**
+       * routes/auth.ts POST /init-sync — the first Gmail and calendar sync right
+       * after connecting Google (the web calls it too); { synced: false } without Google.
+       */
+      initSync: () => api.post<{ synced: boolean }>("/api/auth/init-sync"),
       /** routes/auth.ts POST /logout — drops this device's session row. */
       logout: () => api.post<{ success: boolean }>("/api/auth/logout"),
       /** routes/auth.ts GET /desktop-nonce — PKCE challenge required. */
@@ -465,11 +474,17 @@ export function endpoints(api: ApiClient) {
       event: (id: string, o?: RequestOptions) =>
         api.get<CalendarEventWire>(`/api/calendar/${encodeURIComponent(id)}`, o),
       /**
-       * routes/calendar.ts POST / — the only calendar write besides answering an
-       * invitation (`answer`), sent after the user confirms the draft card (Pro-gated: 403 ENTITLEMENT_REQUIRED → Plans).
+       * routes/calendar.ts POST / — a new event, sent after the user confirms the draft card (Pro-gated: 403 ENTITLEMENT_REQUIRED → Plans).
        */
       create: (draft: EventDraftWire) =>
         api.post<CalendarEventWire>("/api/calendar", saveBodyOf(draft)),
+      /** routes/calendar.ts PATCH /:id — only the changed fields; emails no guests (Pro). */
+      update: (id: string, patch: EventPatch) =>
+        api
+          .request<CalendarEventWire>("PATCH", `/api/calendar/${encodeURIComponent(id)}`, patch)
+          .then((r) => r.data),
+      /** routes/calendar.ts DELETE /:id — from the Google calendar too (Pro). */
+      remove: (id: string) => api.del<null>(`/api/calendar/${encodeURIComponent(id)}`),
       /**
        * routes/calendar-rsvp.ts GET /:id/rsvp — whether the event takes an answer
        * and the user's current one (404 while CALENDAR_RSVP_ENABLED is off).
@@ -493,12 +508,23 @@ export function endpoints(api: ApiClient) {
       /** routes/chat-pending-actions.ts GET /pending-actions — Approvals. */
       pendingActions: (o?: RequestOptions) =>
         api.get<PendingActionsResponse>("/api/chat/pending-actions", o),
+      /** routes/chat-pending-actions.ts GET /conversations/:id/pending-actions — decided ones too. */
+      conversationActions: (id: string, o?: RequestOptions) =>
+        api.get<PendingActionsResponse>(
+          `/api/chat/conversations/${encodeURIComponent(id)}/pending-actions`,
+          o,
+        ),
       /** routes/briefing GET /status — the stored briefing; reading it runs no model. */
       briefingStatus: (o?: RequestOptions) => api.get<BriefingStatus>("/api/briefing/status", o),
-      /** routes/chat-pending-actions.ts POST /:id/approve — runs the action (a send mints a receipt). */
-      approve: (id: string) =>
+      /**
+       * routes/chat-pending-actions.ts POST /:id/approve — runs the action (a send
+       * mints a receipt). With the version that was shown, 409 DRAFT_CHANGED when
+       * the stored draft is another one.
+       */
+      approve: (id: string, draftVersion?: string | null) =>
         api.post<ApproveActionResponse>(
           `/api/chat/pending-actions/${encodeURIComponent(id)}/approve`,
+          draftVersion ? { draftVersion } : undefined,
         ),
       /** routes/chat-pending-actions.ts POST /:id/reject — nothing runs; the reason teaches. */
       reject: (id: string, reason?: string) =>
@@ -597,6 +623,30 @@ export function endpoints(api: ApiClient) {
        */
       needsYou: (lang: string, o?: RequestOptions) =>
         api.get<NeedsYouResponse>(`/api/today/needs-you${query({ lang })}`, o),
+      /**
+       * routes/inbox.ts GET /customer-replies — customers waiting for an answer
+       * (one row per thread, or per mail where there is no thread), a page at a time.
+       */
+      customerReplies: (cursor: string | null, o?: RequestOptions) =>
+        api.get<CustomerRepliesResponse>(
+          `/api/inbox/customer-replies${query({ cursor: cursor ?? undefined })}`,
+          o,
+        ),
+      /**
+       * routes/inbox.ts PATCH /customer-replies/:emailId/done — close (or reopen) a
+       * `canMarkDone` request. Only Klorn's own marker changes; 404 when the mail
+       * cannot be closed.
+       */
+      setCustomerReplyDone: (emailId: string, done: boolean) => {
+        const body: CustomerReplyDoneRequest = { done };
+        return api
+          .request<CustomerReplyDoneResponse>(
+            "PATCH",
+            `/api/inbox/customer-replies/${encodeURIComponent(emailId)}/done`,
+            body,
+          )
+          .then((r) => r.data);
+      },
     },
     /** routes/drive.ts, klorn-drive.ts, google-drive-link.ts — all 404 while their flags are off. */
     files: {

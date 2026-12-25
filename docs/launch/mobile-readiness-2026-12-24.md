@@ -102,7 +102,7 @@ All of them are fixed (the PRs were open at the time; they are merged now). No p
 | Sign in with Google, Apple | NOT VERIFIED | Both are on in production; the round trip on a phone was never run |
 | Email sign-in and sign-up | WORKS | `behaviour.spec` · sign-up is open in production |
 | Reset a forgotten password | WORKS via the browser | code read; not tested |
-| First-run onboarding | MISSING | The app has a welcome screen and a notification explainer; the web's guided setup is not there |
+| First-run onboarding | BUILT, OFF | `VITE_FIRST_RUN` · `first-run.spec`. Smaller than the web's guided setup: connect an account, then see the lanes fill |
 | Home (needs you, meetings, approvals) | WORKS | `screens`, `calendar-month`, `behaviour` specs |
 | Mail list, 5 lanes, account filter | WORKS | `mail-behaviour.spec` |
 | Move lane, undo, keep sender, Done, Later, multi-select | WORKS | `mail-behaviour`, `drag-lane` specs |
@@ -119,7 +119,7 @@ All of them are fixed (the PRs were open at the time; they are merged now). No p
 | Answer an invitation | WORKS, off in production | `calendar-rsvp.spec` |
 | Team free time | WORKS, team accounts off in production | `hub-behaviour.spec` · broken on a phone held sideways, fixed in #2090 |
 | Assistant chat, event draft card | WORKS | `hub-behaviour.spec`; the card is also in the layout pass |
-| Chat: send-approval card | PARTLY | No card in the chat; the same item is under Approvals |
+| Chat: send-approval card | BUILT, OFF | `VITE_CHAT_SEND`; without it the same item is under Approvals |
 | Chat: mail clean-up card | MISSING | The server returns `mailActionDraft`; `ChatThread.tsx` ignores it, so there is nothing to confirm |
 | Chat: open an older conversation | MISSING | the app reopens only the latest |
 | Approvals: send, edit, reject | WORKS | `hub-behaviour.spec` |

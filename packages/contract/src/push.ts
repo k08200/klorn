@@ -103,8 +103,19 @@ export interface NotificationPresentation {
 
 /**
  * `GET /api/notifications/desktop-verification-codes/:emailId/enter`: the
- * notification may offer "Enter" (404 while CODE_ENTER is closed to the caller
- * or the code is gone: offer Copy code alone). Never the code.
+ * notification may offer "Enter". 404 while CODE_ENTER is closed to the caller,
+ * the code is gone, or the same sender sent a newer one: offer Copy code alone.
+ * The app asks again on every click and types only on a fresh answer. Never the
+ * code.
+ *
+ * The Mac app adds `?app=mac`, and also needs CODE_ENTER_MAC. No name is the
+ * Windows app; an unknown name gets the 404. An app that is about to type the
+ * code reads it with `?for=enter` (and its name) on the POST above, which then
+ * answers 404 while Enter is closed to it. Copying sends neither and always works.
+ *
+ * `GET /api/notifications/desktop-verification-codes?app=mac` marks each listed
+ * code it may be offered for with `enter: true`. The mark only decides the
+ * buttons; the app still asks here on every click. No mark: Copy code alone.
  */
 export interface CodeEnterResponse {
   /**
@@ -117,11 +128,9 @@ export interface CodeEnterResponse {
   /**
    * Exact hosts the code may be typed into without asking, over https, in the
    * same form. The page's host must EQUAL one; "ends with" is not a match. Any
-   * other host under `sender`: ask first. Any host elsewhere: do not type.
-   * Empty (no sender): always ask first.
-   *
-   * Limit: a page a user publishes by path on one of these hosts
-   * (github.com/…, notion.so/…) is not told apart.
+   * other host under `sender`, its bare name and "www." included: ask first.
+   * Any host elsewhere: do not type. No sender: always ask first. Empty for
+   * most senders: only reviewed sign-in hosts are listed.
    */
   hosts: string[];
 }

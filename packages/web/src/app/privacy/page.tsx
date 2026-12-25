@@ -289,13 +289,15 @@ export default function PrivacyPage() {
                 the AI provider the playground uses, and the time zone too where the sort needs the
                 time. Klorn does not save that text to its database, and does not write the subject
                 or body to its logs. To limit how often the free try can be used, the API counts
-                tries per network address in memory for the day. If you use your own AI provider key
-                instead, the key and the text go through the Klorn API to the provider you chose —
-                Anthropic, Google or OpenAI — and are covered by its terms. That key stays on the
-                open page only, or in your browser&apos;s local storage if you ask it to be
-                remembered. Klorn does not write the key to its database, and strips it from its
-                logs and from its crash reports before either leaves the server. Emptying the key
-                field removes it from your browser, as does signing out or clearing site data.
+                tries per network address in memory for the day. Klorn also stores daily totals of
+                playground tries and how they ended, without the text, the network address or the
+                time of a single try. If you use your own AI provider key instead, the key and the
+                text go through the Klorn API to the provider you chose — Anthropic, Google or
+                OpenAI — and are covered by its terms. That key stays on the open page only, or in
+                your browser&apos;s local storage if you ask it to be remembered. Klorn does not
+                write the key to its database, and strips it from its logs and from its crash
+                reports before either leaves the server. Emptying the key field removes it from your
+                browser, as does signing out or clearing site data.
               </li>
               <li>
                 <strong>Small internal bookkeeping.</strong> A few values that keep the interface

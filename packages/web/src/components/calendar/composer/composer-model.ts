@@ -321,7 +321,8 @@ export function writeErrorKey(err: unknown): string {
   const message = err instanceof Error ? err.message : "";
   const status = Number(/^API (\d{3})/.exec(message)?.[1] ?? 0);
   if (message.includes("INVITE_PAYLOAD_MISMATCH")) return "calendar.v2.error.inviteMismatch";
-  if (message.includes("CALENDAR_NOT_CONNECTED")) return "calendar.v2.error.notConnected";
+  if (/CALENDAR_NOT_CONNECTED|PROVIDER_AUTH_FAILED/.test(message))
+    return "calendar.v2.error.notConnected";
   if (status === 403) return "calendar.v2.error.forbidden";
   if (status === 404) return "calendar.v2.error.notFound";
   if (status === 409) return "calendar.v2.error.conflict";

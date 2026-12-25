@@ -25,9 +25,9 @@
  * guard as Gmail's `sendEmail` and then by a stricter SMTP-address check; the
  * header carries that bare address (no display name, so the header is 7-bit).
  *
- * Result contract: like the B1 flag actions, these never throw. `{ error }` for
- * every failure; never `unsupported`. `getReplyHeaders` answers `{}` for any
- * failure, as its contract says. Concurrency, the global cap, the auth cooldown
+ * Result contract: `{ error }` for every failure; never `unsupported`. The one
+ * throw is `sendEmail`'s SendOutcomeUnknownError, when delivery is not confirmed.
+ * `getReplyHeaders` answers `{}` for any failure, as its contract says. Concurrency, the global cap, the auth cooldown
  * and the deadlines (busy before anything is sent, a total bound on a running
  * task) are in imap-session.ts: one queue per account, shared with the B1 flag
  * actions.
@@ -79,6 +79,7 @@ import {
   type SessionAccount,
   withImapClient,
 } from "./imap-session.js";
+import { SendOutcomeUnknownError } from "./send-outcome-unknown.js";
 import type {
   AutoResponseMarking,
   CreateDraftInput,
@@ -160,10 +161,14 @@ function refusalFor(err: unknown, provider: ImapProviderConfig): MailActionFailu
 }
 
 /** Delivery is unknown: the connection was up and then failed, or the deadline passed. */
-const unconfirmedFailure = (provider: ImapProviderConfig): MailActionFailure =>
-  fail(
-    `${provider.label} did not confirm delivery. The message may or may not have been sent; check your Sent folder before trying again.`,
-  );
+interface UnconfirmedFailure extends MailActionFailure {
+  readonly unconfirmed: true;
+}
+
+const unconfirmedFailure = (provider: ImapProviderConfig): UnconfirmedFailure => ({
+  ...fail(`${provider.label} did not confirm delivery.`),
+  unconfirmed: true,
+});
 
 /** Provably nothing was sent: the failure came before any MAIL FROM. */
 const notSentFailure = (provider: ImapProviderConfig): MailActionFailure =>
@@ -515,13 +520,25 @@ async function neverThrow<T>(
   }
 }
 
+/**
+ * A send's one throw: delivery not confirmed. As an `{ error }` it would read as
+ * "refused", and the receipt, the routes and the outbox would treat it as not sent.
+ */
+async function throwIfUnconfirmed(work: Promise<SendMailResult>): Promise<SendMailResult> {
+  const result = await work;
+  if ("unconfirmed" in result) throw new SendOutcomeUnknownError();
+  return result;
+}
+
 /** Only the fixed-host providers have an SMTP endpoint; generic IMAP (step B4) has no send. */
 export function imapSendActions(providerKey: FixedHostImapProviderKey): SendSurface {
   const provider = IMAP_PROVIDERS[providerKey];
   return {
     sendEmail: (userId, to, subject, body, attachments = [], options) =>
-      neverThrow(provider, "send the message", () =>
-        sendMessage(provider, userId, to, subject, body, attachments, options),
+      throwIfUnconfirmed(
+        neverThrow(provider, "send the message", () =>
+          sendMessage(provider, userId, to, subject, body, attachments, options),
+        ),
       ),
     createDraft: (userId, draft) =>
       neverThrow(provider, "save the draft", () => saveDraft(provider, userId, draft)),

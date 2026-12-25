@@ -5,6 +5,8 @@
  * bottom-centre for the hold (10 s by default) with "Sending in 8s · Undo".
  * Undo posts the HeldSend cancel (POST /api/email/outbox/:id/cancel); a 409
  * means the mail already left and the toast says so instead of pretending.
+ * When the hold ends the server's answer is read (held-send-result.ts) before
+ * anything says "Sent": the provider can still refuse the mail.
  * Mounted once by the Mail layout; it reads held-send-store. Drawn at the end
  * of <body>: inside the shell's <main> (z-10) the notification card (z-90)
  * covers it, and the hold runs out before the user can reach Undo. While the
@@ -17,13 +19,15 @@
  * 2.1.1); the timing is the user's own setting (5/10/20/30, WCAG 2.2.1).
  */
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import type { HeldSendStatusResponse } from "@klorn/contract";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { apiFetch } from "../../lib/api";
 import { useT } from "../../lib/i18n";
 import { captureClientError } from "../../lib/sentry";
 import { useToast } from "../toast";
 import Button from "../ui/button";
 import { OverlayPortal } from "../ui/overlay-portal";
+import { heldSendPath, heldSendResult } from "./held-send-result";
 import {
   clearHeldSend,
   currentHeldSend,
@@ -50,6 +54,21 @@ export function UndoSendToast() {
   const [now, setNow] = useState(() => Date.now());
   const [busy, setBusy] = useState(false);
 
+  const tellResult = useCallback(
+    async (send: HeldSend) => {
+      const result = await heldSendResult(() =>
+        apiFetch<HeldSendStatusResponse>(heldSendPath(send.outboxId)),
+      );
+      if (result === "sent") toast(t("mailV3.undoSend.sent"), "success");
+      else if (result === "unknown") toast(t("chat.action.sendUnknown"), "error");
+      else if (result === "failed") {
+        send.restore?.();
+        toast(t("mailV3.undoSend.notSent"), "error");
+      }
+    },
+    [t, toast],
+  );
+
   // A countdown while something is held; the toast leaves when the hold ends.
   useEffect(() => {
     if (!held) return;
@@ -60,11 +79,21 @@ export function UndoSendToast() {
       if (undoSecondsLeft(held.sendAt, tick) === 0) {
         window.clearInterval(timer);
         clearHeldSend(held.outboxId);
-        toast(t("mailV3.undoSend.sent"), "success");
+        void tellResult(held);
       }
     }, TICK_MS);
-    return () => window.clearInterval(timer);
-  }, [held, t, toast]);
+    return () => {
+      window.clearInterval(timer);
+      // A newer send took the toast: this one's result is still owed.
+      const next = currentHeldSend();
+      if (next && next.outboxId !== held.outboxId) {
+        window.setTimeout(
+          () => void tellResult(held),
+          undoSecondsLeft(held.sendAt, Date.now()) * 1000,
+        );
+      }
+    };
+  }, [held, tellResult]);
 
   if (!held) return null;
   const seconds = undoSecondsLeft(held.sendAt, now);

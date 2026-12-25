@@ -21,6 +21,8 @@ export const hk = {
   /** Under `conversations`, so a sent turn refreshes both. */
   chatHistory: (q: string) => ["assistant", "conversations", "history", q] as const,
   messages: (id: string) => ["assistant", "messages", id] as const,
+  /** The proposals of one conversation; without an id, of every one. */
+  chatActions: (id?: string) => ["assistant", "chat-actions", ...(id ? [id] : [])] as const,
   receipt: ["assistant", "receipt"] as const,
   driveFiles: (q: string, provider: string) => ["files", "drive", q, provider] as const,
   driveFile: (id: string) => ["files", "drive-file", id] as const,

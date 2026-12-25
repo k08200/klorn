@@ -962,6 +962,7 @@
 "plan.upgrade" = "Upgrade to Pro";
 "plan.upgrade.a11yHint" = "Opens the billing page in your browser.";
 "proposals.needsPro" = "Approving needs Klorn Pro. Declining is free.";
+"proposals.sendUnknown" = "This email may already have been sent. Check your Sent folder before trying again.";
 "chat.cap.free" = "You've used today's free AI allowance. It resets at 00:00 UTC.";
 "chat.cap.daily" = "You've used today's AI allowance. It resets at 00:00 UTC.";
 "chat.send.failed" = "Couldn't reach Klorn — %@";
@@ -1071,6 +1072,15 @@
 "today.customerReplies.due" = "Due today";
 "today.customerReplies.overdue" = "Overdue";
 "today.customerReplies.older" = "Check older customer mail";
+"today.customerReplies.done.question" = "Replied from another app?";
+"today.customerReplies.done.questionThread" = "Already taken care of?";
+"today.customerReplies.done.mark" = "Mark as done";
+"today.customerReplies.done.mark.a11y" = "Mark as done: %@";
+"today.customerReplies.done.error" = "Couldn't save that. Try again.";
+"today.customerReplies.done.closed" = "%@: marked as done.";
+"today.customerReplies.done.undo" = "Undo";
+"today.customerReplies.done.dismiss" = "Dismiss";
+"today.customerReplies.undated" = "Quote request without a deadline";
 "today.card.a11y" = "%1$@ from %2$@, %3$@";
 "nav.accounts.all" = "All accounts";
 "nav.accounts.showOnly.a11y" = "Show only %@";
@@ -1261,6 +1271,7 @@
 "assistant.v2.card.phase.pending" = "Draft — not sent";
 "assistant.v2.card.phase.rejected" = "Discarded";
 "assistant.v2.card.phase.running" = "Sending…";
+"assistant.v2.card.phase.unknown" = "Not confirmed";
 "assistant.v2.card.reply" = "Reply draft";
 "assistant.v2.card.reviewEvent" = "Review in Calendar";
 "assistant.v2.card.eventSaved" = "Saved to calendar";

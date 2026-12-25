@@ -347,6 +347,26 @@ describe("PEOPLE_HOME — a reminder joins the conversation it follows", () => {
 });
 
 describe("A3 — the flush sends the stored bytes and writes the receipt then", () => {
+  it("a send of unknown outcome is settled as OUTCOME_UNKNOWN, not as a failure", async () => {
+    const { flushHeldSend } = await import("../mail/send-queue.js");
+    const { SendOutcomeUnknownError } = await import("../mail/providers/send-outcome-unknown.js");
+    db.heldUpdateMany.mockResolvedValue({ count: 1 });
+    db.heldFindUnique.mockResolvedValue({
+      userId: "user-1",
+      kind: "send",
+      linkedInboxAccountId: null,
+      payload: { ...MAIL, originalEmailId: null },
+    });
+    gmail.sendEmail.mockRejectedValueOnce(new SendOutcomeUnknownError());
+    await flushHeldSend("held-1", { force: true });
+    expect(gmail.sendEmail).toHaveBeenCalledTimes(1);
+    expect(db.heldUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: "FAILED", errorCode: "OUTCOME_UNKNOWN" }),
+      }),
+    );
+  });
+
   it("claims HELD→SENDING, sends from the stored account, settles SENT, drops the payload", async () => {
     const { flushHeldSend } = await import("../mail/send-queue.js");
     db.heldUpdateMany.mockResolvedValue({ count: 1 });

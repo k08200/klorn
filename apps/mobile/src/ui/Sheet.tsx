@@ -21,6 +21,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -138,33 +139,12 @@ function SheetBody({
   const [drag, setDrag] = useState(0);
   const dragStart = useRef<{ y: number; t: number; lastY: number; lastT: number } | null>(null);
 
-  // Android back + Escape close the sheet; the app behind is inert.
-  useEffect(() => {
+  // Escape and Tab. A layout effect: the dialog must listen from the moment it is
+  // on screen, or an Escape pressed right then is lost and the sheet stays open.
+  useLayoutEffect(() => {
     if (!open) return;
-    const unregister = registerSheet(() => closeRef.current());
     const self = Symbol("sheet");
     openSheets.push(self);
-    const opener = document.activeElement as HTMLElement | null;
-    const root = document.getElementById("root");
-    root?.setAttribute("inert", "");
-    root?.setAttribute("aria-hidden", "true");
-    const focusFirst = () => {
-      const panel = panelRef.current;
-      // On a slow device this frame can land after the user has tapped a field:
-      // moving focus then would put the rest of their typing in the wrong one.
-      if (panel && document.activeElement !== panel && panel.contains(document.activeElement)) {
-        return;
-      }
-      const target =
-        initialFocus?.() ??
-        panel?.querySelector<HTMLElement>("[data-autofocus]") ??
-        (closeButton
-          ? panel?.querySelector<HTMLElement>(FORM_FIELD)
-          : panel?.querySelector<HTMLElement>(FOCUSABLE)) ??
-        panel;
-      target?.focus({ preventScroll: true });
-    };
-    const raf = requestAnimationFrame(focusFirst);
     const onKey = (e: KeyboardEvent) => {
       if (openSheets[openSheets.length - 1] !== self) return;
       if (e.key === "Escape") {
@@ -189,10 +169,39 @@ function SheetBody({
     };
     document.addEventListener("keydown", onKey);
     return () => {
-      cancelAnimationFrame(raf);
-      unregister();
       openSheets.splice(openSheets.indexOf(self), 1);
       document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  // Android back closes the sheet; the app behind is inert.
+  useEffect(() => {
+    if (!open) return;
+    const unregister = registerSheet(() => closeRef.current());
+    const opener = document.activeElement as HTMLElement | null;
+    const root = document.getElementById("root");
+    root?.setAttribute("inert", "");
+    root?.setAttribute("aria-hidden", "true");
+    const focusFirst = () => {
+      const panel = panelRef.current;
+      // On a slow device this frame can land after the user has tapped a field:
+      // moving focus then would put the rest of their typing in the wrong one.
+      if (panel && document.activeElement !== panel && panel.contains(document.activeElement)) {
+        return;
+      }
+      const target =
+        initialFocus?.() ??
+        panel?.querySelector<HTMLElement>("[data-autofocus]") ??
+        (closeButton
+          ? panel?.querySelector<HTMLElement>(FORM_FIELD)
+          : panel?.querySelector<HTMLElement>(FOCUSABLE)) ??
+        panel;
+      target?.focus({ preventScroll: true });
+    };
+    const raf = requestAnimationFrame(focusFirst);
+    return () => {
+      cancelAnimationFrame(raf);
+      unregister();
       // Another sheet may still be open (stacked confirm); only the last one restores.
       if (!document.querySelector(".sheet[data-open='true']:not([data-closing])")) {
         root?.removeAttribute("inert");

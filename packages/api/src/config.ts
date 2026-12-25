@@ -953,6 +953,15 @@ export function customerReplyGmailDoneOpenTo(userId: string): boolean {
   return featureOpenTo(userId, [CUSTOMER_REPLY_GMAIL_DONE_FLAG]);
 }
 
+// Outlook mail in Today's customer replies (mail/today-customer-replies.ts).
+// OFF by default (repo doctrine), cohort-capable, read per call; it also needs
+// OUTLOOK_INBOX_ENABLED, the outer gate of every Outlook mail path. Off: an
+// Outlook mailbox takes no part in the list, as before.
+export const CUSTOMER_REPLY_OUTLOOK_FLAG = "CUSTOMER_REPLY_OUTLOOK_ENABLED";
+export function customerReplyOutlookOpenTo(userId: string): boolean {
+  return outlookInboxEnabled() && featureOpenTo(userId, [CUSTOMER_REPLY_OUTLOOK_FLAG]);
+}
+
 // Mail auto-tidy (docs/superpowers/plans/2026-12-24-mail-auto-tidy.md). OFF by
 // default (repo doctrine), cohort-capable. It only opens the feature: mail is
 // moved to Trash for users who also turned on their own switch
@@ -1134,6 +1143,15 @@ export const CODE_ENTER_FLAG = "CODE_ENTER";
 export const CODE_ENTER_FLAGS = [CODE_ENTER_FLAG] as const;
 export function codeEnterLive(): boolean {
   return flagMode(CODE_ENTER_FLAG) !== "off";
+}
+// The Mac app needs this second one too. It names itself (`app=mac`), so that
+// each app opens on its own. OFF by default; `cohort` as above.
+export const CODE_ENTER_MAC_FLAG = "CODE_ENTER_MAC";
+export const CODE_ENTER_MAC_FLAGS = [CODE_ENTER_MAC_FLAG] as const;
+/** `app` is the request's own word: none is Windows, whose released app sends none. */
+export function codeEnterOpenTo(userId: string, app: unknown): boolean {
+  if (!featureOpenTo(userId, CODE_ENTER_FLAGS)) return false;
+  return app === undefined || (app === "mac" && featureOpenTo(userId, CODE_ENTER_MAC_FLAGS));
 }
 
 export function appleLoginEnabled(): boolean {

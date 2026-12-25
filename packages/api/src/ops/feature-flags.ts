@@ -97,6 +97,9 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // Read per new mail by judge/v3/flags.ts (attention engine v3 facts shadow).
       // True for "true" or "cohort"; the cohort is ROLLOUT_COHORT_USER_IDS.
       JUDGE_V3_SHADOW: cohortCapableFlag(env, "JUDGE_V3_SHADOW"),
+      // Read per relationship lookup by judge/v3/relationship-loader.ts: which
+      // earlier mail may make a sender "known". True for "true" or "cohort".
+      JUDGE_V3_STRICT_HISTORY: cohortCapableFlag(env, "JUDGE_V3_STRICT_HISTORY"),
       // Read per new mail and per scheduler cycle by judge/v3/facts-all-mail-flag.ts:
       // v3 facts on every new mail (queued, never ahead of the v2 judge),
       // replacing the sampled shadow for those users. True for "true" or "cohort".
@@ -144,6 +147,10 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
         env,
         "CUSTOMER_REPLY_GMAIL_DONE_ENABLED",
       ),
+      // Read per request by config.ts customerReplyOutlookOpenTo
+      // (mail/today-customer-replies.ts): Outlook mail in Today's customer
+      // replies; also needs OUTLOOK_INBOX_ENABLED. True for "true" or "cohort".
+      CUSTOMER_REPLY_OUTLOOK_ENABLED: cohortCapableFlag(env, "CUSTOMER_REPLY_OUTLOOK_ENABLED"),
       // Read per request by config.ts slackLive/slackOpenTo (routes/slack-*.ts,
       // /me user.slack). True for "true" or "cohort".
       SLACK_ENABLED: cohortCapableFlag(env, "SLACK_ENABLED"),
@@ -160,6 +167,8 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // Read per request by config.ts codeEnterLive (routes/notifications.ts
       // …/desktop-verification-codes/:id/enter). True for "true" or "cohort".
       CODE_ENTER: cohortCapableFlag(env, "CODE_ENTER"),
+      // Only on top of CODE_ENTER, for the Mac app (config.ts codeEnterOpenTo).
+      CODE_ENTER_MAC: cohortCapableFlag(env, "CODE_ENTER_MAC"),
       // Read per request by config.ts calendarV2Live/calendarV2OpenTo and
       // schedulingPanelLive/schedulingPanelOpenTo (routes/calendar.ts,
       // calendar-freebusy.ts, email-scheduling.ts, /me user.calendarV2 and

@@ -369,31 +369,54 @@ describe("bridge.js — Enter on a toast", () => {
   const CODE = "274815";
   const CODES = "https://api.klorn.ai/api/notifications/desktop-verification-codes";
 
-  function shellWith(answer: { status: number; body?: unknown }) {
+  const ANSWER = { sender: "example.com", hosts: ["login.example.com"] };
+
+  function shellWith(answer: { status: number; body?: unknown } | "offline") {
     const calls: { url: string; method: string }[] = [];
     const env = load({
       stored: { "klorn-token": "t" },
       fetch: async (url, init) => {
         calls.push({ url, method: init.method });
+        if (answer === "offline") throw new Error("offline");
         return { ok: answer.status < 400, status: answer.status, json: async () => answer.body };
       },
     });
     return { ...env, calls };
   }
 
+  const FAILED = [
+    "toast_action_result",
+    { act: "enter", ok: false, receipt: ROW, open: "/email/mail-1" },
+  ];
+
+  it("asks the server again on the click and hands over the hosts, never reading the code", async () => {
+    const { shell, calls, invoke } = shellWith({ status: 200, body: ANSWER });
+    await shell.toastAction("enter", ROW, "/email/mail-1");
+    expect(calls).toEqual([{ url: `${CODES}/mail-1/enter`, method: "GET" }]);
+    expect(invoke.mock.calls).toEqual([["enter_code", { receipt: ROW, sites: ANSWER }]]);
+  });
+
+  it("hands over null when the server no longer offers Enter or cannot be reached", async () => {
+    for (const answer of [{ status: 404 }, { status: 500 }, "offline" as const]) {
+      const { shell, invoke } = shellWith(answer);
+      await shell.toastAction("enter", ROW, "/email/mail-1");
+      expect(invoke.mock.calls).toEqual([["enter_code", { receipt: ROW, sites: null }]]);
+    }
+  });
+
   it("reads the code when the shell asks, hands it over with the click's id, and says nothing", async () => {
     const { shell, calls, invoke } = shellWith({ status: 200, body: { code: CODE } });
-    await shell.toastAction("enter", ROW, "/email/mail-1");
+    await shell.toastAction("enter-code", ROW, "/email/mail-1");
     expect(calls).toEqual([{ url: `${CODES}/mail-1`, method: "POST" }]);
     expect(invoke.mock.calls).toEqual([["enter_code", { receipt: ROW, code: CODE }]]);
   });
 
-  it("reports a code it cannot read", async () => {
+  it("reports a code it cannot read, and a page that never got ready, as Enter", async () => {
     const { shell, invoke } = shellWith({ status: 404 });
-    await shell.toastAction("enter", ROW, "/email/mail-1");
-    expect(invoke.mock.calls).toEqual([
-      ["toast_action_result", { act: "enter", ok: false, receipt: ROW, open: "/email/mail-1" }],
-    ]);
+    await shell.toastAction("enter-code", ROW, "/email/mail-1");
+    await shell.toastActionFailed("enter-code", ROW, "/email/mail-1");
+    await shell.toastActionFailed("enter", ROW, "/email/mail-1");
+    expect(invoke.mock.calls).toEqual([FAILED, FAILED, FAILED]);
   });
 
   it("counts a refused site without naming it", async () => {
@@ -403,7 +426,6 @@ describe("bridge.js — Enter on a toast", () => {
     expect(invoke).not.toHaveBeenCalled();
   });
 
-  const ANSWER = { sender: "example.com", hosts: ["example.com", "www.example.com"] };
   it("answers the sites, and null while the server does not offer Enter", async () => {
     const open = shellWith({ status: 200, body: ANSWER });
     expect(await open.shell.enterSites("mail-1")).toEqual(ANSWER);

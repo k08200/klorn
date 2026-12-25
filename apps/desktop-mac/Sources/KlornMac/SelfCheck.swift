@@ -463,6 +463,35 @@ func runSelfChecks() async -> Bool {
         check("today customer replies decode and deduplicate", false)
     }
 
+    // What the server adds for a request the user may close: the control's
+    // flag, its scope, and the undated quote requests (omitted when empty).
+    let customerDoneJSON = """
+    {"replies":[{"emailId":"m1","threadKey":"t1","from":"Dana Park <dana@example.com>",
+    "subject":"Quote","reason":"r","deadline":"5pm today","dueAt":"2026-12-07T08:00:00.000Z",
+    "overdue":false,"canMarkDone":true,"doneScope":"thread","quoteStatus":"awaitingQuote",
+    "linkedInboxAccountId":null}],
+    "undatedQuotes":[{"emailId":"m2","threadKey":"t1","from":"a@example.com","subject":"s","reason":"r"},
+    {"emailId":"m3","threadKey":"t3","from":"b@example.com","subject":"s","reason":"r","canMarkDone":true},
+    {"emailId":"m4","threadKey":"t3","from":"b@example.com","subject":"s","reason":"r"}],
+    "gmailCheckIncomplete":false,"nextCursor":null}
+    """
+    if let page = try? JSONDecoder().decode(TodayCustomerRepliesPage.self, from: Data(customerDoneJSON.utf8)),
+       let old = try? JSONDecoder().decode(TodayCustomerRepliesPage.self, from: Data(customerJSON.utf8)) {
+        let dated = TodayCustomerRepliesPage.visibleRows(in: [page])
+        let undated = TodayCustomerRepliesPage.undatedRows(in: [page, page])
+        check("a gmail customer reply can be closed, for its thread",
+              dated.first?.marksDone == true && dated.first?.closesThread == true)
+        check("an undated quote request is listed once, after its thread's dated row",
+              undated.map(\.emailId) == ["m3"])
+        check("a mail closed alone names no scope",
+              undated.first?.marksDone == true && undated.first?.closesThread == false)
+        check("an older customer replies page offers nothing to close",
+              old.replies.first?.marksDone == false
+                  && TodayCustomerRepliesPage.undatedRows(in: [old]).isEmpty)
+    } else {
+        check("today customer replies decode the done control", false)
+    }
+
     print("Calendar:")
     // GET /api/calendar/today/summary wire — prisma dates arrive as ISO strings
     // with millis; decoding must be resilient to null current/nextEvent.
@@ -1739,6 +1768,7 @@ func runSelfChecks() async -> Bool {
 
     print("Mail clean-up: archive, delete, spam, block, unsubscribe, ⌘Z (PR7a):")
     for (name, ok) in await mailCleanupSelfChecks(sourceDir: sourceDir) { check(name, ok) }
+    for (name, ok) in await customerReplyDoneSelfChecks() { check(name, ok) }
 
     print("Chat clean-up card: confirm, cancel, restore (PR7b):")
     for (name, ok) in await chatMailCardSelfChecks(sourceDir: sourceDir) { check(name, ok) }
@@ -1826,6 +1856,7 @@ func runSelfChecks() async -> Bool {
         L("mail.needsReconnect", "x"), L("calendar.eventRow.a11y", "x", "y"),
         L("mail.noMatches", "x", "y"), L("purpose.title.linked", "x"),
         L("label.correct.domain", "x"), L("label.correct.a11y", "x"),
+        L("today.customerReplies.done.mark.a11y", "x"), L("today.customerReplies.done.closed", "x"),
     ].allSatisfy { $0.contains("x") && !$0.contains("%") })
     // Mixed string+integer formats: the argument ORDER must survive too, since
     // a "%1$@ %2$d" fed the wrong way round is the same pointer-read crash.

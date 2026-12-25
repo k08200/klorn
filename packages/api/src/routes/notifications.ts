@@ -8,7 +8,7 @@ import {
   markNotificationRead,
 } from "../background.js";
 import { verifyTierOverrideToken } from "../billing/tier-override-token.js";
-import { CODE_ENTER_FLAGS, codeEnterLive } from "../config.js";
+import { CODE_ENTER_FLAGS, codeEnterLive, codeEnterOpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import { overrideAttentionTier } from "../judge/attention-override.js";
 import type { Tier } from "../judge/tiers.js";
@@ -22,6 +22,7 @@ import {
   listDesktopVerificationCodes,
   readCodeEnterSites,
   readDesktopVerificationCode,
+  withCodeEnter,
 } from "../notify/desktop-verification-codes.js";
 import { noteEmailBellRowsRead } from "../notify/email-bell.js";
 import { isSafePushEndpoint } from "../notify/is-safe-push-endpoint.js";
@@ -39,7 +40,7 @@ import { isAllowedPushOrigin } from "../notify/push-origin-allowlist.js";
 import { LANG_QUERY_PROPERTY, readerLanguageFor } from "../notify/request-language.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { cohortGate } from "./cohort-gate.js";
-import { darkRouteGate } from "./dark-route-gate.js";
+import { darkRouteGate, replyRouteNotFound } from "./dark-route-gate.js";
 
 const listNotificationsQuerySchema = {
   type: "object",
@@ -266,12 +267,23 @@ export async function notificationRoutes(app: FastifyInstance) {
 
   // The Mac discovers only opaque ids. The copy action (Mac, web /code) gets the
   // secret on a fresh authenticated request, with neither preview nor code in the URL.
+  // `for=enter`: the app would type it, which CODE_ENTER decides. Without it the
+  // code is for copying, which no flag closes.
+  //
+  // An app that names itself (`?app=mac`) also gets `enter: true` on each code
+  // it may offer Enter for, so that its notification can have both buttons from
+  // the start. Without a name, or while CODE_ENTER is closed to that app, the
+  // answer has no such field.
   app.get(
     "/desktop-verification-codes",
     { config: { rateLimit: { max: 60, timeWindow: "1 minute" } } },
     async (request, reply) => {
       reply.header("Cache-Control", "private, no-store");
-      return { items: await listDesktopVerificationCodes(getUserId(request)) };
+      const userId = getUserId(request);
+      const { app: name } = request.query as { app?: unknown };
+      const items = await listDesktopVerificationCodes(userId);
+      if (name === undefined || !codeEnterOpenTo(userId, name)) return { items };
+      return { items: await Promise.all(items.map((item) => withCodeEnter(userId, item))) };
     },
   );
 
@@ -284,8 +296,11 @@ export async function notificationRoutes(app: FastifyInstance) {
     async (request, reply) => {
       reply.header("Cache-Control", "private, no-store");
       const { id } = request.params as { id: string };
+      const use = request.query as { for?: unknown; app?: unknown };
       const userId = getUserId(request);
-      const read = await readDesktopVerificationCode(userId, id);
+      const allowed =
+        use.for === undefined || (use.for === "enter" && codeEnterOpenTo(userId, use.app));
+      const read = allowed ? await readDesktopVerificationCode(userId, id) : null;
       if (read === null) return reply.code(404).send({ error: "Verification code unavailable" });
       noteEmailBellRowsRead(userId, read.mail);
       return { code: read.code, expiresAt: read.expiresAt };
@@ -294,12 +309,16 @@ export async function notificationRoutes(app: FastifyInstance) {
 
   // GET …/desktop-verification-codes/:id/enter — may the notification offer
   // "Enter", and on which hosts may it type by itself (CODE_ENTER; the default
-  // 404 while closed, so the button can be withdrawn without a release).
+  // 404 while closed, so the button can be withdrawn without a release). `app`
+  // names the asking app: each one is opened on its own.
   app.get(
     "/desktop-verification-codes/:id/enter",
     {
       onRequest: darkRouteGate(codeEnterLive),
-      preHandler: cohortGate(CODE_ENTER_FLAGS),
+      preHandler: async (request, reply) => {
+        const { app: name } = request.query as { app?: unknown };
+        if (!codeEnterOpenTo(getUserId(request), name)) return replyRouteNotFound(request, reply);
+      },
       schema: { params: notificationIdParamsSchema },
       config: { rateLimit: { max: 60, timeWindow: "1 minute" } },
     },

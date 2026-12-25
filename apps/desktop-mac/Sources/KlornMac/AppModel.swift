@@ -2941,6 +2941,29 @@ final class AppModel {
         return page
     }
 
+    /// Closes (or reopens) a customer request the user answered themselves.
+    /// Only Klorn's own marker changes; nothing is sent to the mail provider.
+    /// Returns false when it was not saved.
+    func setCustomerReplyDone(emailId: String, done: Bool) async -> Bool {
+        struct Body: Encodable { let done: Bool }
+        let session = sessionGeneration
+        var unreserved = CharacterSet.alphanumerics
+        unreserved.insert(charactersIn: "-._~")
+        let id = emailId.addingPercentEncoding(withAllowedCharacters: unreserved) ?? emailId
+        do {
+            try await api.patch("/api/inbox/customer-replies/\(id)/done", encodable: Body(done: done))
+            return isCurrent(session)
+        } catch _ where !isCurrent(session) {
+            return false
+        } catch APIError.unauthorized {
+            sessionRejected()
+            return false
+        } catch {
+            Log.app.warning("customer reply done failed: \(String(describing: error), privacy: .private)")
+            return false
+        }
+    }
+
     private func refreshToday() async {
         let session = sessionGeneration
         do {
@@ -3199,6 +3222,8 @@ final class AppModel {
     /// own needs-Pro sentence (and the upgrade link beside it).
     private static func pendingActionErrorText(_ error: Error) -> String {
         if case APIError.entitlementRequired = error { return L("proposals.needsPro") }
+        // 502 = the provider could not say whether the mail went out.
+        if case APIError.http(502, _) = error { return L("proposals.sendUnknown") }
         return automationErrorText(error)
     }
 

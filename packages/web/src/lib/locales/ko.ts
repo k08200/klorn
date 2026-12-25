@@ -1080,6 +1080,9 @@ const ko: Record<string, string> = {
   "chat.action.status.sent": "보냄",
   "chat.action.status.rejected": "취소됨",
   "chat.action.status.failed": "실패",
+  "chat.action.status.unknown": "확인 필요",
+  "chat.action.sendUnknown":
+    "메일이 이미 나갔을 수 있어요. 다시 보내기 전에 보낸편지함을 확인해 주세요.",
   "chat.action.send.title": "이 메일을 보낼까요?",
   "chat.action.send.to": "받는 사람",
   "chat.action.send.subject": "제목",
@@ -4239,6 +4242,7 @@ const ko: Record<string, string> = {
   "mailV3.undoSend.countdown": "{seconds}초 후",
   "mailV3.undoSend.undo": "실행 취소",
   "mailV3.undoSend.sent": "보냈어요.",
+  "mailV3.undoSend.notSent": "메일을 보내지 못했어요. 나간 메일은 없으니 다시 보내 주세요.",
   "mailV3.undoSend.cancelled": "보내기를 취소했어요. 메일은 쓰던 곳에 그대로 있어요.",
   "mailV3.undoSend.tooLate": "이미 보내져서 취소할 수 없어요.",
   "mailV3.undoSend.failed":
