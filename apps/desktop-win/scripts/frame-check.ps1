@@ -1,0 +1,159 @@
+# Uses the main window's frame the way a person does: a real pointer and real
+# keys on a throwaway machine. It changes the machine's theme and contrast, so
+# it runs on a CI runner only, never on somebody's PC.
+param([Parameter(Mandatory)][string]$Exe, [Parameter(Mandatory)][string]$Out)
+$ErrorActionPreference = 'Stop'
+if (-not $env:GITHUB_ACTIONS) { throw 'frame-check changes system settings: CI runners only' }
+New-Item -ItemType Directory -Force $Out | Out-Null
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+Add-Type -ReferencedAssemblies System.Drawing.Common, System.Drawing.Primitives, System.Collections -TypeDefinition @"
+using System; using System.Text; using System.Collections.Generic; using System.Runtime.InteropServices;
+public static class F {
+  public struct R { public int l, t, r, b; public override string ToString(){ return l+","+t+" "+(r-l)+"x"+(b-t);} }
+  public struct P { public int x, y; }
+  public delegate bool E(IntPtr h, IntPtr l);
+  [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)] public struct HC { public int size; public uint flags; public string scheme; }
+  [DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr v);
+  [DllImport("user32.dll")] public static extern bool EnumWindows(E cb, IntPtr l);
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern IntPtr GetWindow(IntPtr h, uint c);
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r);
+  [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out R r);
+  [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref P p);
+  [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h, int i);
+  [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(P p);
+  [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int w, int t, uint f);
+  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, IntPtr e);
+  [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, IntPtr e);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern bool SystemParametersInfo(uint a, uint p, ref HC v, uint f);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, string l, uint f, uint t, out IntPtr r);
+  public static string Cls(IntPtr h){ var s=new StringBuilder(256); GetClassName(h,s,256); return s.ToString(); }
+  public static string Txt(IntPtr h){ var s=new StringBuilder(256); GetWindowText(h,s,256); return s.ToString(); }
+  public static List<IntPtr> All(uint pid){ var o=new List<IntPtr>(); EnumWindows((h,l)=>{ uint p; GetWindowThreadProcessId(h,out p); if((pid==0||p==pid)&&IsWindowVisible(h)) o.Add(h); return true;}, IntPtr.Zero); return o; }
+}
+"@
+[void][F]::SetProcessDpiAwarenessContext([IntPtr](-4))
+$script:bad = 0
+function Say($name, $ok, $detail) {
+  if ($ok) { $m = 'ok  ' } else { $m = 'FAIL'; $script:bad++ }
+  Write-Host "$m $name - $detail"
+}
+function Note($t) { Write-Host "note $t" }
+function Shot($n) {
+  $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+  $bmp = [System.Drawing.Bitmap]::new($b.Width, $b.Height); $g = [System.Drawing.Graphics]::FromImage($bmp)
+  $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $bmp.Save("$Out/$n.png"); $g.Dispose(); $bmp.Dispose()
+}
+function Pixel($x, $y) {
+  $bmp = [System.Drawing.Bitmap]::new(1, 1); $g = [System.Drawing.Graphics]::FromImage($bmp)
+  $g.CopyFromScreen($x, $y, 0, 0, $bmp.Size); $c = $bmp.GetPixel(0, 0); $g.Dispose(); $bmp.Dispose(); '#{0:X2}{1:X2}{2:X2}' -f $c.R, $c.G, $c.B
+}
+function Rect($h) { $r = [F+R]::new(); [void][F]::GetWindowRect($h, [ref]$r); $r }
+function Client($h) { $r = [F+R]::new(); [void][F]::GetClientRect($h, [ref]$r); $p = [F+P]::new(); [void][F]::ClientToScreen($h, [ref]$p); $r.l = $p.x; $r.t = $p.y; $r.r += $p.x; $r.b += $p.y; $r }
+function Move($x, $y) { [void][F]::SetCursorPos([int]$x, [int]$y); [F]::mouse_event(1, 1, 0, 0, 0); [F]::mouse_event(1, -1, 0, 0, 0); Start-Sleep -Milliseconds 120 }
+function Down { [F]::mouse_event(2, 0, 0, 0, 0); Start-Sleep -Milliseconds 80 }
+function Up { [F]::mouse_event(4, 0, 0, 0, 0); Start-Sleep -Milliseconds 80 }
+function Click($x, $y) { Move $x $y; Down; Up; Start-Sleep -Milliseconds 700 }
+function Drag($x, $y, $dx, $dy) { Move $x $y; Down; foreach ($i in 1..12) { Move ($x + $dx * $i / 12) ($y + $dy * $i / 12) }; Up; Start-Sleep -Milliseconds 600 }
+function Keys([byte[]]$k) { foreach ($c in $k) { [F]::keybd_event($c, 0, 0, 0) }; Start-Sleep -Milliseconds 60; [array]::Reverse($k); foreach ($c in $k) { [F]::keybd_event($c, 0, 2, 0) }; Start-Sleep -Milliseconds 900 }
+function Flyout($before) {
+  $new = [F]::All(0) | Where-Object { $before -notcontains $_ -and $_ -ne [F]::GetForegroundWindow() -or ($before -notcontains $_) }
+  ($new | ForEach-Object { "$([F]::Cls($_)) '$([F]::Txt($_))' $(Rect $_)" }) -join '; '
+}
+function Start-Klorn($chrome) {
+  $env:KLORN_WIN_CHROME = $chrome
+  $script:app = Start-Process -FilePath $Exe -PassThru
+  $h = [IntPtr]::Zero
+  foreach ($i in 1..40) { Start-Sleep -Milliseconds 500; $h = [F]::All($app.Id) | Where-Object { [F]::Txt($_) -eq 'Klorn' -and [F]::GetWindow($_, 4) -eq [IntPtr]::Zero } | Select-Object -First 1; if ($h) { break } }
+  if (-not $h) { throw "no Klorn window ($chrome)" }
+  Start-Sleep -Seconds 8
+  [void][F]::SetWindowPos($h, 0, 120, 60, 900, 600, 0x4); [void][F]::SetForegroundWindow($h); Start-Sleep 1
+  $h
+}
+function Stop-Klorn { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue; Start-Sleep 2 }
+function Dark($on) { $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'; New-Item $k -Force -ErrorAction SilentlyContinue | Out-Null; Set-ItemProperty $k AppsUseLightTheme ([int](-not $on)) -Type DWord; $r = [IntPtr]::Zero; [void][F]::SendMessageTimeout([IntPtr]0xffff, 0x1A, 0, 'ImmersiveColorSet', 2, 2000, [ref]$r); Start-Sleep 3 }
+
+Note "Windows $([Environment]::OSVersion.Version) $((Get-CimInstance Win32_OperatingSystem).Caption)"
+Get-Process Klorn -ErrorAction SilentlyContinue | ForEach-Object { throw 'a Klorn already runs here' }
+$work = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea; $full = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+Note "screen $full, work area $work"
+
+# ---- Klorn's own bar ----
+$h = Start-Klorn 'custom'
+$dpi = [F]::GetDpiForWindow($h); $s = $dpi / 96.0; $style = [F]::GetWindowLong($h, -16)
+$c = Client $h; $w = Rect $h
+Note "dpi $dpi, window $w, client $c, style 0x$('{0:X8}' -f $style)"
+Shot '01-custom-light'
+Say 'no second title bar' ($c.t -le $w.t + 2) "client starts $($c.t - $w.t) px below the window top"
+Say 'the bar has its light colour' ((Pixel ($c.l + 200 * $s) ($c.t + 24 * $s)) -eq '#F3F3F3') (Pixel ($c.l + 200 * $s) ($c.t + 24 * $s))
+$mx = $c.r - 69 * $s; $my = $c.t + 24 * $s
+$p = [F+P]::new(); $p.x = $mx; $p.y = $my; $at = [F]::WindowFromPoint($p)
+$hit = [F]::SendMessage($at, 0x84, 0, [IntPtr](([int]$my -shl 16) -bor ([int]$mx -band 0xffff))).ToInt64()
+Say 'maximize answers Windows' ([F]::Cls($at) -eq 'KlornSnapOverlay' -and $hit -eq 9) "$([F]::Cls($at)) hit $hit"
+$before = [F]::All(0); $base = Pixel ($c.r - 88 * $s) ($c.t + 4 * $s)
+Move ($mx - 200) $my; Move $mx $my; Start-Sleep -Milliseconds 2500
+$fly = Flyout $before; Shot '02-snap-hover'
+Say 'the button shows the pointer' ((Pixel ($c.r - 88 * $s) ($c.t + 4 * $s)) -ne $base) "$base to $(Pixel ($c.r - 88 * $s) ($c.t + 4 * $s))"
+Note "hover over maximize: new windows [$fly]"
+Move ($c.l + 300) ($c.b - 50); Start-Sleep 1
+$before = [F]::All(0); [void][F]::SetForegroundWindow($h); Keys @(0x5B, 0x5A); Start-Sleep 1; $fly = Flyout $before; Shot '03-win-z'; Note "Win+Z: new windows [$fly]"; Keys @(0x1B); Start-Sleep 1
+[void][F]::SetForegroundWindow($h)
+
+Click $mx $my; $z = Client $h; Shot '04-maximized'
+Say 'a click maximizes' ([F]::IsZoomed($h)) "client $z"
+Say 'the taskbar stays free' ($z.b -le $work.Bottom -and $z.t -ge $work.Top -and $z.r -le $work.Right -and $z.l -ge $work.Left) "client $z in $work"
+$mx2 = $z.r - 69 * $s; $my2 = $z.t + 24 * $s; $p.x = $mx2; $p.y = $my2
+Say 'the button is still found when maximized' ([F]::Cls([F]::WindowFromPoint($p)) -eq 'KlornSnapOverlay') ([F]::Cls([F]::WindowFromPoint($p)))
+Click $mx2 $my2; Say 'a second click restores' (-not [F]::IsZoomed($h)) "$(Rect $h)"
+$c = Client $h; $gx = $c.l + 130 * $s; $gy = $c.t + 24 * $s
+$a = Rect $h; Drag $gx $gy 90 50; $b = Rect $h
+Say 'the bar drags the window' (($b.l - $a.l) -gt 60 -and ($b.t - $a.t) -gt 30) "$a to $b"
+$c = Client $h; $gx = $c.l + 130 * $s; $gy = $c.t + 24 * $s
+Move $gx $gy; Down; Up; Down; Up; Start-Sleep 1; Say 'a double click maximizes' ([F]::IsZoomed($h)) "$(Rect $h)"
+$z = Client $h; Move ($z.l + 130 * $s) ($z.t + 24 * $s); Down; Up; Down; Up; Start-Sleep 1; Say 'a double click restores' (-not [F]::IsZoomed($h)) "$(Rect $h)"
+$a = Rect $h
+foreach ($edge in @(@('right', 1, 0, 60, 0), @('bottom', 0, 1, 0, 40), @('left', -1, 0, -40, 0), @('top', 0, -1, 0, -30))) {
+  $a = Rect $h; $c = Client $h
+  $x = switch ($edge[1]) { 1 { $c.r - 2 } -1 { $c.l + 1 } default { ($c.l + $c.r) / 2 + 160 * $s } }
+  $y = switch ($edge[2]) { 1 { $c.b - 2 } -1 { $c.t + 1 } default { ($c.t + $c.b) / 2 } }
+  Drag $x $y $edge[3] $edge[4]; $b = Rect $h
+  Say "the $($edge[0]) edge resizes" ((($b.r - $b.l) -ne ($a.r - $a.l)) -or (($b.b - $b.t) -ne ($a.b - $a.t))) "$a to $b"
+}
+$a = Rect $h; $c = Client $h; Drag ($c.r - 2) ($c.t + 2) 40 -20; $b = Rect $h; Say 'the top right corner resizes' (($b.r - $b.l) -ne ($a.r - $a.l) -and -not [F]::IsZoomed($h) -and [F]::IsWindowVisible($h)) "$a to $b"
+[void][F]::SetForegroundWindow($h)
+Keys @(0x5B, 0x25); $b = Rect $h; Shot '05-snapped-left'; Say 'Win+Left snaps to half' ([math]::Abs(($b.r - $b.l) - $work.Width / 2) -lt 24) "$b"
+Keys @(0x1B); [void][F]::SetForegroundWindow($h); Keys @(0x5B, 0x26); Keys @(0x5B, 0x26); Say 'Win+Up maximizes' ([F]::IsZoomed($h)) "$(Rect $h)"; Keys @(0x5B, 0x28); Start-Sleep 1
+[void][F]::ShowWindow($h, 9); [void][F]::SetWindowPos($h, 0, 120, 60, 900, 600, 0x4); [void][F]::SetForegroundWindow($h); Start-Sleep 1
+$c = Client $h; Click ($c.r - 115 * $s) ($c.t + 24 * $s); Say 'minimize works' ([F]::IsIconic($h)) "iconic $([F]::IsIconic($h))"; [void][F]::ShowWindow($h, 9); Start-Sleep 1
+[void][F]::SetForegroundWindow($h); $c = Client $h
+[void][F]::SetWindowPos($h, 0, 60, 40, 480, 520, 0x4); Start-Sleep 1; Shot '06-narrowest'; [void][F]::SetWindowPos($h, 0, 120, 60, 900, 600, 0x4); Start-Sleep 1
+Dark $true; $c = Client $h; Shot '07-dark'
+Note "dark theme while running: bar $(Pixel ($c.l + 200 * $s) ($c.t + 24 * $s))"
+$c = Client $h; Click ($c.r - 23 * $s) ($c.t + 24 * $s); Say 'close hides and keeps running' (-not [F]::IsWindowVisible($h) -and -not $app.HasExited) "visible $([F]::IsWindowVisible($h)), ended $($app.HasExited)"
+Stop-Klorn
+$h = Start-Klorn 'custom'; $c = Client $h; Shot '08-dark-start'; Note "dark theme at start: bar $(Pixel ($c.l + 200 * $s) ($c.t + 24 * $s))"; Stop-Klorn
+
+# ---- Windows' bar with Mica ----
+$h = Start-Klorn 'mica'; Shot '09-mica-dark'; Stop-Klorn; Dark $false
+$h = Start-Klorn 'mica'; $w = Rect $h; $c = Client $h; Shot '10-mica-light'; Note "mica: caption $($c.t - $w.t) px, colour $(Pixel ($w.l + 300) ($w.t + 14))"; Stop-Klorn
+$h = Start-Klorn 'system'; Shot '11-system-light'; Stop-Klorn
+
+# ---- high contrast ----
+$hc = [F+HC]::new(); $hc.size = [Runtime.InteropServices.Marshal]::SizeOf($hc); $hc.flags = 1
+$set = [F]::SystemParametersInfo(0x43, $hc.size, [ref]$hc, 3); Start-Sleep 4
+$h = Start-Klorn 'custom'; $w = Rect $h; $c = Client $h; Shot '12-high-contrast'
+Say 'high contrast gets the Windows frame' (($c.t - $w.t) -gt 20) "set $set, client starts $($c.t - $w.t) px down"; Stop-Klorn
+$hc.flags = 0; [void][F]::SystemParametersInfo(0x43, $hc.size, [ref]$hc, 3)
+Write-Host "failed: $bad"
+if ($bad) { exit 1 }

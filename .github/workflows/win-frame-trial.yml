@@ -1,0 +1,39 @@
+name: Windows frame trial
+on:
+  push:
+    branches: ["trial/win-frame"]
+concurrency:
+  group: win-frame-trial
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  frame:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, windows-11-arm]
+    name: Frame on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: apps/desktop-win/src-tauri
+      - name: Build
+        working-directory: apps/desktop-win/src-tauri
+        run: cargo build
+      - name: Use the window
+        shell: pwsh
+        timeout-minutes: 10
+        run: ./apps/desktop-win/scripts/frame-check.ps1 -Exe apps/desktop-win/src-tauri/target/debug/Klorn.exe -Out "$env:RUNNER_TEMP/frame"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: frame-${{ matrix.os }}
+          path: ${{ runner.temp }}/frame
+          retention-days: 1
