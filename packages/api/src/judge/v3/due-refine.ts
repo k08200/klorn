@@ -28,6 +28,7 @@
  */
 
 import { wrapUntrusted } from "../../untrusted.js";
+import { isSomeoneElsesName } from "./asked-name.js";
 import {
   buildEvidenceHaystack,
   type EvidenceHaystack,
@@ -47,7 +48,20 @@ export const MAX_DEADLINE_MINUTES = 24 * 60;
  * message being answered is not this mail's deadline.
  */
 const QUOTE_LINE_RE =
-  /^(?:\s*On .{4,200}\bwrote:\s*$|\s*Am (?=.{0,60}\d).{4,200}\bschrieb\b.{0,200}:\s*$|\s*-{2,}\s*(?:Original Message|Forwarded message|Ursprüngliche Nachricht|Weitergeleitete Nachricht|원본 메시지|원본 메일|原始邮件|原始郵件|转发的邮件)\s*-{2,}\s*$|\s*\d{4}[.\-/년] ?\d{1,2}[.\-/월] ?\d{1,2}.{0,80}(?:작성|wrote|写道|寫道)\s*[:：]?\s*$)/i;
+  /^(?:\s*-{2,}\s*(?:Original Message|Forwarded message|Ursprüngliche Nachricht|Weitergeleitete Nachricht|원본 메시지|원본 메일|原始邮件|原始郵件|转发的邮件)\s*-{2,}\s*$|\s*\d{4}[.\-/년] ?\d{1,2}[.\-/월] ?\d{1,2}.{0,80}(?:작성|wrote|写道|寫道)\s*[:：]?\s*$)/i;
+/**
+ * "On Tue, 8 Dec 2026 at 10:02, Dana wrote:". A mail client always prints a
+ * time or an address there; "On 8 Dec the customer wrote:" is prose.
+ */
+const ATTRIBUTION_RE =
+  /^\s*(?:On .{4,200}\bwrote:|Am (?=.{0,60}\d).{4,200}\bschrieb\b.{0,200}:)\s*$/i;
+const TIME_OR_ADDRESS_RE = /\d[:h]\d{2}(?!\d)|\d\.\d{2} ?Uhr|\S@\S/;
+/** The end of a sentence: an attribution is a single phrase. */
+const SENTENCE_END_RE = /[?!]\s|\p{Ll}{3,}\.\s+\p{Lu}/u;
+
+function isAttribution(line: string): boolean {
+  return ATTRIBUTION_RE.test(line) && TIME_OR_ADDRESS_RE.test(line) && !SENTENCE_END_RE.test(line);
+}
 /** "On Tue, 8 Dec 2026 at 10:02, Dana Whitfield" with "<dana@…> wrote:" wrapped below it. */
 const WRAPPED_QUOTE_RE = /^\s*(?:On|Am) .*\d/;
 /** Lines a wrapped attribution may span. */
@@ -55,12 +69,17 @@ const WRAPPED_QUOTE_LINES = 3;
 
 /**
  * A mail client's header block: "From: …" with header lines right under it, one
- * of them the date. A contact form relays "From: … / Subject: …" too, but has no
- * date, or has labels no mail client writes (Phone, Message).
+ * of them the date the message was sent. A contact form relays "From: … /
+ * Subject: …" too, but has no date, has the date of a booking under a bare
+ * "Date:" without a time, or has labels no mail client writes (Phone, Message).
  */
 const HEADER_FROM_RE = /^\s*(?:From|Von|보낸 ?사람|发件人|發件人|寄件者)\s*[:：]/i;
 const HEADER_DATE_RE =
   /^\s*(?:Sent|Date|Gesendet|Datum|보낸 ?날짜|날짜|发送时间|發送時間|日期)\s*[:：]/i;
+/** "Sent:", "보낸 날짜:" say it themselves; a bare "Date:" needs a time or a weekday. */
+const SENT_LABEL_RE = /^\s*(?:Sent|Gesendet|보낸 ?날짜|发送时间|發送時間)\s*[:：]/i;
+const SENT_VALUE_RE =
+  /\d{1,2}[:：]\d{2}|^\s*\S+[:：]\s*(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun|Mo|Di|Mi|Do|Fr|Sa|So)[a-z]*\.?,/i;
 const HEADER_OTHER_RE =
   /^\s*(?:To|Subject|Cc|An|Betreff|받는 ?사람|참조|제목|收件人|抄送|主题|主題|主旨)\s*[:：]/i;
 const FORM_LABEL_RE =
@@ -71,8 +90,10 @@ function isHeaderBlock(lines: string[], from: number): boolean {
   let dated = false;
   for (const line of lines.slice(from + 1, from + HEADER_BLOCK_LINES)) {
     if (FORM_LABEL_RE.test(line)) return false;
-    if (HEADER_DATE_RE.test(line)) dated = true;
-    else if (line.trim() !== "" && !HEADER_OTHER_RE.test(line)) break;
+    if (HEADER_DATE_RE.test(line)) {
+      if (!SENT_LABEL_RE.test(line) && !SENT_VALUE_RE.test(line)) return false;
+      dated = true;
+    } else if (line.trim() !== "" && !HEADER_OTHER_RE.test(line)) break;
   }
   return dated;
 }
@@ -83,7 +104,7 @@ function isWrappedQuoteLine(lines: string[], at: number): boolean {
   for (const line of lines.slice(at + 1, at + WRAPPED_QUOTE_LINES)) {
     if (line.trim() === "") return false;
     joined = `${joined.trimEnd()} ${line.trim()}`;
-    if (QUOTE_LINE_RE.test(joined)) return true;
+    if (isAttribution(joined)) return true;
   }
   return false;
 }
@@ -93,16 +114,42 @@ function quoteStart(lines: string[]): number {
   return lines.findIndex(
     (line, i) =>
       QUOTE_LINE_RE.test(line) ||
+      isAttribution(line) ||
       isWrappedQuoteLine(lines, i) ||
       (HEADER_FROM_RE.test(line) && isHeaderBlock(lines, i)),
   );
 }
 
+const MARKED_QUOTE_RE = /^\s*>/;
+
+/**
+ * Where the text goes on after a quote that marks its own lines ("Dana wrote:"
+ * then "> …"): a reply written below or between them is the sender's. -1 when
+ * the quote is not marked and so runs to the end.
+ */
+function afterMarkedQuote(lines: string[], at: number): number {
+  if (!isAttribution(lines[at]) && !isWrappedQuoteLine(lines, at)) return -1;
+  const near = lines.slice(at + 1, at + 1 + WRAPPED_QUOTE_LINES);
+  const marked = near.findIndex((line) => MARKED_QUOTE_RE.test(line));
+  return marked < 0 ? -1 : at + 1 + marked;
+}
+
+function ownLines(lines: string[]): string[] {
+  const own: string[] = [];
+  let rest = lines;
+  for (;;) {
+    const at = quoteStart(rest);
+    if (at < 0) return [...own, ...rest];
+    own.push(...rest.slice(0, at));
+    const next = afterMarkedQuote(rest, at);
+    if (next < 0) return own;
+    rest = rest.slice(next);
+  }
+}
+
 export function stripQuotedReply(body: string): string {
-  const lines = body.split("\n");
-  const at = quoteStart(lines);
-  return (at >= 0 ? lines.slice(0, at) : lines)
-    .filter((line) => !/^\s*>/.test(line))
+  return ownLines(body.split("\n"))
+    .filter((line) => !MARKED_QUOTE_RE.test(line))
     .join("\n")
     .trim();
 }
@@ -275,24 +322,22 @@ const MAX_NAME_CHARS = 60;
 
 /**
  * Whether the answer names someone other than the copied recipient as the person
- * asked. Believed only when the model says it is not the recipient, the name stands in what the sender wrote now and is not the recipient's own
- * (`ownNames`: their display name and the part of their address before the @).
+ * asked. Believed only when the model says it is not the recipient, the name
+ * stands in what the sender wrote now, and it is a person's name that is not the
+ * recipient's in any script (asked-name.ts). `ownNames`: their display name and
+ * the part of their address before the @; `to`: the header of the mail's addressee.
  */
 export function asksSomeoneElse(
   parsed: { asked?: unknown; asked_is_cc?: unknown },
   haystack: EvidenceHaystack,
   ownNames: readonly string[],
+  to = "",
 ): boolean {
   if (parsed.asked_is_cc !== false || typeof parsed.asked !== "string") return false;
   const name = normaliseForEvidence(parsed.asked);
   if (name.length < 2 || name.length > MAX_NAME_CHARS) return false;
   if (!haystack.parts.some((p) => occursAsWords(p, name))) return false;
-  const words = (s: string) =>
-    normaliseForEvidence(s)
-      .split(/[^\p{L}\p{N}]+/u)
-      .filter(Boolean);
-  const own = new Set(ownNames.flatMap(words));
-  return !words(name).some((w) => own.has(w));
+  return isSomeoneElsesName(name, ownNames, to);
 }
 
 /**

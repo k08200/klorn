@@ -190,12 +190,15 @@ describe("shadowMailFromRaw", () => {
     ).toBe(false);
   });
 
-  it("under v3.3 a mailbox result without a verdict is unknown, not failed", async () => {
+  it.each([
+    "v3.3",
+    "v3.4",
+  ])("under %s a mailbox result without a verdict is unknown, not failed", async (version) => {
     const { senderVerdict } = await import("../judge/v3/shadow.js");
     const verdict = (dkim: string, dmarc: string) => senderVerdict({ spf: "pass", dkim, dmarc });
     // Every other version keeps the reading it was measured with.
     expect(verdict("pass", "none")).toBe(false);
-    vi.stubEnv("JUDGE_V3_POLICY_VERSION", "v3.3");
+    vi.stubEnv("JUDGE_V3_POLICY_VERSION", version);
     try {
       expect(verdict("pass", "pass")).toBe(true);
       expect(verdict("pass", "fail")).toBe(false);
