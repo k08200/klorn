@@ -1750,12 +1750,13 @@ const en: Record<string, string> = {
   "emailDetail.quickIntent.askAuditionTimes.label": "Ask audition times",
   "emailDetail.quickIntent.askAuditionTimes.intent":
     "Say the profile was reviewed and ask for possible audition times, contact availability, and any portfolio links.",
-  "emailDetail.replyDraft.title": "Reply draft",
-  "emailDetail.replyDraft.subtitle": "Klorn drafts it. You approve before anything is sent.",
+  "emailDetail.replyDraft.title": "Reply",
+  "emailDetail.replyDraft.subtitle":
+    "Write it yourself, or let Klorn draft it. Nothing goes out until you press Send.",
   "emailDetail.replyDraft.drafting": "Drafting...",
   "emailDetail.replyDraft.regenerate": "Regenerate",
   "emailDetail.replyDraft.draftButton": "Draft reply",
-  "emailDetail.replyDraft.intentLabel": "What the reply should say",
+  "emailDetail.replyDraft.intentLabel": "What Klorn's draft should say",
   "emailDetail.replyDraft.intentPlaceholder": "Example: thank them and say you'll reply by Friday",
   "emailDetail.replyDraft.toLabel": "To",
   "emailDetail.replyDraft.subjectLabel": "Subject",
@@ -1772,6 +1773,13 @@ const en: Record<string, string> = {
   "emailDetail.replyDraft.sending": "Sending...",
   "emailDetail.replyDraft.sendButton": "Send this reply",
   "emailDetail.replyDraft.bodyLabel": "Reply text",
+  "emailDetail.replyDraft.bodyPlaceholder": "Write your reply",
+  "emailDetail.replyDraft.cannotSend":
+    "Klorn can't send from this mailbox yet. Reply from your mail app.",
+  "emailDetail.replyDraft.replace.title": "Replace what you wrote?",
+  "emailDetail.replyDraft.replace.message": "Klorn's text will take the place of your own.",
+  "emailDetail.replyDraft.replace.confirm": "Replace",
+  "emailDetail.replyDraft.replace.keep": "Keep mine",
   "emailDetail.analysis.notAnalyzed":
     "Klorn has not analyzed this email yet. Sync, then check again shortly.",
   "emailDetail.analysis.title": "Klorn judgment",

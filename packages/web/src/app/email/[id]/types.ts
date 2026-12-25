@@ -72,6 +72,8 @@ export interface ReplyDraft {
   subject: string;
   body: string;
   candidateProfile: AttachmentCandidateProfile | null;
+  /** The text Klorn put in; a body that differs from it is the person's own. */
+  filledBody?: string;
 }
 
 // Undo payload is the same wire shape the list page consumes.
@@ -88,6 +90,8 @@ export interface EmailDetail {
   threadId?: string | null;
   /** The account the mail lives in; null = primary. Absent on demo mail. */
   linkedInboxAccountId?: string | null;
+  /** Klorn can send from the inbox this mail is in; false = no box to write in. */
+  canReply?: boolean;
   from: string;
   senderEmail?: string | null;
   trust?: TrustScoreData | null;
