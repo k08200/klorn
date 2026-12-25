@@ -244,8 +244,8 @@ private final class TargetApp {
     func isInFront(_ page: String) -> Bool { isFront && windowTitle().contains("KTEST|\(page)|") }
     func title(showing page: String) -> String { window(showing: page).map(title(of:)) ?? "" }
 
-    /// Puts the cursor into the field of this test page, as a click would, and
-    /// says whether it is there. A window just opened may still have it elsewhere.
+    /// Clicks into the field of this test page, as a person does, and says
+    /// whether the cursor is there. A new Safari window may have it nowhere.
     func prepare(_ page: String) -> Bool {
         let ready = {
             self.isInFront(page) && self.place(within: 0.3)?.page?.host == "localhost"
@@ -253,15 +253,33 @@ private final class TargetApp {
         for _ in 0..<12 {
             if ready() { usleep(300_000); if ready() { return true } }
             show(page)
-            if let window = window(showing: page), let field = pageField(in: window) {
-                AXUIElementSetAttributeValue(field, kAXFocusedAttribute as CFString, kCFBooleanTrue)
-            }
+            usleep(300_000)
+            if isInFront(page), let window = focusedWindow, let field = pageField(in: window) { click(field) }
             usleep(300_000)
         }
         let focused = element(app, kAXFocusedUIElementAttribute)
-        print("not ready: front=\(isFront) window=\(windowTitle()) "
+        let seen = focusedWindow.flatMap { pageField(in: $0) }.flatMap(middle(of:))
+        print("not ready: front=\(isFront) window=\(windowTitle()) field=\(String(describing: seen)) "
             + "focus=\(focused.flatMap { value($0, kAXRoleAttribute) as? String } ?? "-")")
         return false
+    }
+
+    private func middle(of field: AXUIElement) -> CGPoint? {
+        var at = CGPoint.zero, size = CGSize.zero
+        guard let position = value(field, kAXPositionAttribute), CFGetTypeID(position) == AXValueGetTypeID(),
+              let extent = value(field, kAXSizeAttribute), CFGetTypeID(extent) == AXValueGetTypeID(),
+              AXValueGetValue(position as! AXValue, .cgPoint, &at),
+              AXValueGetValue(extent as! AXValue, .cgSize, &size) else { return nil }
+        return CGPoint(x: at.x + size.width / 2, y: at.y + size.height / 2)
+    }
+
+    private func click(_ field: AXUIElement) {
+        guard let point = middle(of: field) else { return }
+        for type in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
+            CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: point, mouseButton: .left)?
+                .post(tap: .cghidEventTap)
+            usleep(30_000)
+        }
     }
 
     /// The focus moves after the field was checked: where does a digit go then?
