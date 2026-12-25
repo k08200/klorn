@@ -49,7 +49,26 @@
   font-weight: 600;
 }
 
-.chat__new {
+/* Small phones: the icon alone (its name stays for screen readers), one row. */
+@media (max-width: 359px) {
+  .assistant-head__history {
+    min-width: var(--touch);
+    justify-content: center;
+  }
+
+  .assistant-head__history span {
+    display: none;
+  }
+}
+
+.assistant-head__tools,
+.chat__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.chat__tools {
   align-self: flex-start;
 }
 

@@ -13,7 +13,9 @@
 //     the window back and opens that page, starting Klorn if it was quit.
 //     With `toastActions` on, mail toasts carry Later / Done and meeting
 //     toasts Join / Snooze (actions.rs) — never an approval. A mail with a live
-//     sign-in code gets Copy code whatever that setting says (clipboard.rs)
+//     sign-in code gets Copy code whatever that setting says (clipboard.rs), and Enter,
+//     which types it into the app in front, while the server offers it
+//     (enter.rs, typing.rs)
 //   • close-to-tray (tray.rs) — closing hides the window so banners keep
 //     arriving; the tray's Quit really quits. The tray and the taskbar badge
 //     show the one "needs you" count, the tray menu what is up next
@@ -41,6 +43,7 @@ mod banner;
 mod bridge;
 mod chrome;
 mod clipboard;
+mod enter;
 mod hotkey;
 mod quick;
 mod settings;
@@ -48,6 +51,8 @@ mod strings;
 mod theme;
 mod toast_link;
 mod tray;
+#[cfg(windows)]
+mod typing;
 #[cfg(windows)]
 mod win32;
 mod windows;
@@ -63,6 +68,7 @@ use actions::PendingAction;
 use banner::RecentToasts;
 use bridge::Role;
 use chrome::SnapOverlay;
+use enter::EnterState;
 use settings::{SettingsState, WindowChrome};
 use toast_link::PendingReceipt;
 use tray::TrayData;
@@ -98,6 +104,7 @@ fn main() {
             tray::set_tray_state,
             actions::toast_action_result,
             clipboard::copy_code,
+            enter::enter_code,
             windows::chrome_control,
             windows::open_popout,
             quick::quick_hide,
@@ -106,6 +113,7 @@ fn main() {
         .manage(PendingReceipt::default())
         .manage(PendingAction::default())
         .manage(RecentToasts::default())
+        .manage(EnterState::default())
         .manage(TrayData::default())
         .manage(SnapOverlay::default())
         // A toast click that started Klorn: its receipt waits for the page it

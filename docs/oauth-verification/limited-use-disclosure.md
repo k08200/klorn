@@ -125,6 +125,12 @@ Reviewed against `packages/web/src/app/privacy/page.tsx` (live at
 > server on 2026-12-24, `LLM_PROVIDER_ORDER=anthropic` and no Gemini key is set.
 > Change that sentence BEFORE a second provider's key is set in production. No
 > scope, Google user data use or sub-processor changed.
+>
+> **2026-12-24, second change** — The playground paragraph now says the browser's
+> time zone is sent to the Klorn API, and passed to Anthropic where the sort needs
+> the time. The page sends it with every key-free sort; the API passes it on only
+> while `PLAYGROUND_FACTS_ENABLED` is on (off by default). No scope, Google user
+> data use or sub-processor changed.
 
 1. **[적용 완료 2026-07-23] Scope list is incomplete and partially misattributed**
    (page.tsx:180-198). The page lists only `gmail.readonly`,
