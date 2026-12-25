@@ -107,9 +107,9 @@ enum EnterTyped: Equatable, Sendable {
     case stopped(clear: Bool)
     /// The field belongs to another page by now.
     case otherPlace
-    /// Another window of the app came to the front just as a digit went out,
-    /// and the field does not show that digit.
-    case otherWindow
+    /// The focus moved to another window of the app, or another field of the
+    /// page, just as a digit went out: the digit may be there.
+    case strayed
     /// The field is gone; nothing was typed.
     case noField
     /// A kind of field Klorn does not type into; nothing was typed.
@@ -131,7 +131,7 @@ protocol CodeTyping: Sendable {
 
 /// What an Enter click ended in; each has its banner.
 enum EnterOutcome: Equatable, Sendable {
-    case entered(String), checkIt, pageChanged, otherWindow
+    case entered(String), checkIt, pageChanged, strayed
     case ask(String)
     case refused(page: String, sender: String)
     /// A browser page without a readable address.
@@ -149,7 +149,7 @@ enum EnterOutcome: Equatable, Sendable {
         case .entered(let place): (L("enter.entered.title"), place, nil)
         case .checkIt: (L("enter.check.title"), L("enter.check.body"), .verification)
         case .pageChanged: (L("enter.not.title"), L("enter.changed.body"), .verification)
-        case .otherWindow: (L("enter.not.title"), L("enter.otherWindow.body"), .verification)
+        case .strayed: (L("enter.not.title"), L("enter.strayed.body"), .verification)
         case .ask(let place): (L("enter.ask.title", place), L("enter.ask.body"), .verificationEnter)
         case .refused(let page, let sender):
             (L("enter.not.title"), L("enter.other.body", page, sender), .verification)

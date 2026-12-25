@@ -291,7 +291,7 @@ func enterCodeSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
     endings.append((.stopped(clear: false), L("enter.copied.paste"), true))
     endings.append((.unsure, L("enter.check.body"), false))
     endings.append((.otherPlace, L("enter.changed.body"), false))
-    endings.append((.otherWindow, L("enter.otherWindow.body"), false))
+    endings.append((.strayed, L("enter.strayed.body"), false))
     endings.append((.noField, L("enter.noField.body"), false))
     endings.append((.otherKind, L("enter.otherKind.body"), false))
     var ended = true
@@ -381,7 +381,7 @@ func enterCodeSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
                 "enter.check.body", "enter.not.title", "enter.changed.body", "enter.other.body", "enter.ask.title",
                 "enter.ask.body", "enter.copied.title", "enter.copied.paste", "enter.copied.clear",
                 "enter.permission.body", "enter.noField.body", "enter.otherKind.body", "enter.closed.body",
-                "enter.unreadable.body", "enter.otherWindow.body"]
+                "enter.unreadable.body", "enter.strayed.body"]
     check("the Enter strings exist in every locale", L10n.shipped.allSatisfy { locale in
         let file = sourceDir.appendingPathComponent("Resources/\(locale).lproj/Localizable.strings")
         let strings = (try? String(contentsOf: file, encoding: .utf8)) ?? ""

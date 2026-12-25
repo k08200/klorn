@@ -426,6 +426,12 @@ private final class TargetApp {
         element(app, kAXFocusedWindowAttribute).map { EnterWindow(element: $0) != place.window } == true
     }
 
+    /// Whether another field has the focus now and shows this digit.
+    private func wentElsewhere(_ digit: Character, than field: AXUIElement) -> Bool {
+        guard let now = self.field(), !CFEqual(now, field) else { return false }
+        return text(now)?.contains(digit) == true
+    }
+
     private func hasFocus(_ field: AXUIElement) -> Bool {
         element(app, kAXFocusedUIElementAttribute).map { CFEqual($0, field) } == true
     }
@@ -453,8 +459,9 @@ private final class TargetApp {
         for (n, digit) in code.enumerated() {
             // A limit of macOS: a key goes to an app, which gives it to whatever
             // has the focus when it arrives. The focus is therefore the last
-            // thing asked. A window of the same app that comes to the front in
-            // the moment after can still get this one digit, never a second:
+            // thing asked. A window of the same app, or a field of the page,
+            // that gets it in the moment after can still get this one digit,
+            // never a second:
             // the field does not show it, the typing ends and says so.
             guard let now = self.field(), CFEqual(now, field), let events = press(digit),
                   going(), hasFocus(field) else { return .stopped(clear: n > 0) }
@@ -462,7 +469,7 @@ private final class TargetApp {
             held.append(digit)
             let last = n + 1 == code.count
             guard wait(0.5, { holds(field, held) }) else {
-                return hasOtherWindow(than: place) ? .otherWindow : last ? .unsure : .stopped(clear: true)
+                return hasOtherWindow(than: place) || wentElsewhere(digit, than: field) ? .strayed : last ? .unsure : .stopped(clear: true)
             }
             if last {
                 let shown = zerosSeen(field, held) && filled.allSatisfy { holds($0.field, $0.digits) }
@@ -522,7 +529,7 @@ enum EnterLiveCheck {
         let code = arguments[1]
         guard AXIsProcessTrusted() else { print("no accessibility permission"); exit(3) }
         let target = TargetApp(pid: pid)
-        guard let place = target.place(within: 5) else { print("no field"); exit(1) }
+        guard let place = target.place(within: 5) else { print("no field"); exit(arguments.count == 5 ? 4 : 1) }
         if place.unreadable { print("unreadable title=\(target.windowTitle())"); exit(0) }
         if arguments.count == 5, let other = pid_t(arguments[2]) {
             focusChange(target, place, code: code, other: other, page: arguments[3], delay: UInt32(arguments[4]))
@@ -542,7 +549,7 @@ enum EnterLiveCheck {
     }
 
     /// Another app that comes to the front must get no digit; another window of
-    /// the same app at most one, and only when the result says `otherWindow`.
+    /// the same app at most one, and only when the result says `strayed`.
     /// The typing must end soon after with a stop, and the result may say "all"
     /// only when all arrived. Then the other field is typed into, unless it got
     /// a digit: it had the focus and takes digits.
@@ -576,19 +583,21 @@ enum EnterLiveCheck {
         let honest = switch typed {
         case .all: got == code
         case .unsure: got.count + 1 >= code.count
-        case .stopped, .otherPlace, .otherWindow, .noField: got.count < code.count
+        case .stopped, .otherPlace, .strayed, .noField: got.count < code.count
         case .otherKind: false
         }
         if delay == nil { thief.show(page); usleep(1_000_000) }
         let accepts = thief.place(within: 2).map { thief.type(code, into: $0) }
         usleep(1_500_000)
         let took = arrived(thief.title(showing: page)) ?? "?"
-        let one = other == place.pid && stray.count == 1 && stray != "?" && typed == .otherWindow
-        let ok = came == (delay != nil) && (delay != nil || typed == .all) && !late && honest
-            && code.hasPrefix(got) && (one || (stray == "" && accepts == .all && took == code))
-        print("\(ok ? "ok" : "bad") \(typed) arrived=\(got) other=\(stray) came=\(came) late=\(late) "
-            + "otherTakes=\(took)")
-        exit(ok ? 0 : 1)
+        let one = other == place.pid && stray.count == 1 && stray != "?" && typed == .strayed
+        // Whether the app did right, and whether the try proves it.
+        let right = (delay != nil || typed == .all) && !late && (got == "?" || honest) && (got == "?" || code.hasPrefix(got))
+            && (one || ["", "?"].contains(stray))
+        let counts = came == (delay != nil) && got != "?" && (one || (stray == "" && accepts == .all && took == code))
+        print("\(!right ? "bad" : counts ? "ok" : "no proof") \(typed) arrived=\(got) other=\(stray) came=\(came) "
+            + "late=\(late) otherTakes=\(took)")
+        exit(!right ? 1 : counts ? 0 : 4)
     }
 
     /// The digits a test page's title says it holds; nil without such a page.

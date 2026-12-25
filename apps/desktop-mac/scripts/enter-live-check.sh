@@ -55,7 +55,11 @@ enter() {
 }
 open_page() { show "$1" "http://localhost:8765/?p=$2&n=$RANDOM"; sleep 2; }
 # The cursor has to be in the page before a check starts.
-ready() { "$bin" --enter-live-check ready "$(target "$1")" "$2" || fail "$1/$2: the test page did not get the cursor"; }
+ready() { "$bin" --enter-live-check ready "$(target "$1")" "$2"; }
+open_ready() {
+  for try in 1 2 3; do open_page "$1" "$2"; ready "$1" "$2" && return; done
+  fail "$1/$2: the test page did not get the cursor"
+}
 
 for browser in "Google Chrome" "Safari"; do
   [ -d "/Applications/$browser.app" ] || { fail "$browser: not installed"; continue; }
@@ -63,7 +67,7 @@ for browser in "Google Chrome" "Safari"; do
   show "$browser" "http://localhost:8765/?p=text"
   sleep 8
   for page in text number tel placeholder format submit iframe srcdoc blank part part-edit \
-    box-input box-key box-keycode box-slow box-open box-still box-tall \
+    box-input box-key box-keycode box-slow box-open box-still box-tall hop \
     password search textarea box-password data filled leave; do
     open_page "$browser" $page
     enter "$(target "$browser")" $code
@@ -78,6 +82,7 @@ for browser in "Google Chrome" "Safari"; do
       data) want=unreadable digits= host= ;; # a frame without a site's address
       box-open | box-still) want="stopped\\(clear: true\\)" digits=0 ;; # never all in one box
       box-tall) want=unsure digits= ;;
+      hop) want=strayed digits= ;;
       filled) want="stopped\\(clear: true\\)" digits=7 ;;
       leave) want="(stopped\\(clear: true\\)|otherPlace)" digits= ;;
     esac
@@ -86,6 +91,8 @@ for browser in "Google Chrome" "Safari"; do
     [ -z "$host" ] || [[ "$out" == *"host=$host "* ]] || ok=0
     # The page it moved to, not the one it left.
     [ $page != leave ] || [[ "$out" == *"KTEST|landed|"* ]] || ok=0
+    # One digit in the other field, none after it.
+    [ $page != hop ] || [[ "$out" == *"|v=0/4|"* ]] || ok=0
     if [ $ok -eq 1 ]; then echo "ok   $browser/$page: $out"; else fail "$browser/$page (exit $status): $out"; fi
   done
 done
@@ -93,16 +100,14 @@ done
 # A digit sent after the focus moved on within the page: only reported.
 for browser in "Google Chrome" "Safari"; do
   for try in 1 2 3; do
-    open_page "$browser" two
-    ready "$browser" two
+    open_ready "$browser" two
     echo "gap  $browser, another field of the page: $("$bin" --enter-live-check gap "$(target "$browser")" 2>&1)"
   done
 done
 
 # Told to stop midway, as a click on another banner does.
 for browser in "Google Chrome" "Safari"; do
-  open_page "$browser" text
-  ready "$browser" text
+  open_ready "$browser" text
   enter "$(target "$browser")" $code stop
   if [ $status -eq 0 ] && [ "$got" = 04 ] && [[ "$out" == "stopped(clear: true) "* ]]; then
     echo "ok   $browser/told to stop: $out"
@@ -113,36 +118,42 @@ done
 
 # Another window comes to the front at different moments of the typing: of the
 # other browser, then of the same one. "none" is the control: all is typed. The
-# closest call is a change just as a digit goes out, so 0 ms is tried most.
+# closest call is a change just as a digit goes out, so 0 ms is tried most. A
+# try counts only when both pages had the cursor, the other window came, and its
+# field took digits; five have to, and one of them between two digits.
 for pair in "Google Chrome:Safari" "Safari:Google Chrome" "Google Chrome:Google Chrome" "Safari:Safari"; do
-  browser=${pair%%:*} other=${pair##*:} partial=0 runs=0 strays=0
-  for delay in none 0 0 0 0 100 200 350; do
+  browser=${pair%%:*} other=${pair##*:} control=0 partial=0 valid=0 strays=0 invalid=0
+  for delay in none 0 100 200 350 0 0 none 0 100 200 350 0 0 0 none 0 0; do
+    [ $control -eq 1 ] && { [ $delay = none ] || { [ $valid -ge 5 ] && [ $partial -eq 1 ]; }; } && continue
     page=other-$RANDOM
+    line="$browser, a window of $other in front after $delay ms"
     new_window "$other" "http://localhost:8765/?p=$page"
     sleep 1
-    ready "$other" $page
+    ready "$other" $page || { invalid=$((invalid + 1)); echo "not started: $line"; continue; }
     new_window "$browser" "http://localhost:8765/?p=text&n=$RANDOM"
     sleep 1
-    ready "$browser" text
+    ready "$browser" text || { invalid=$((invalid + 1)); echo "not started: $line"; continue; }
     enter "$(target "$browser")" $code "$(target "$other")" $page $delay
-    line="$browser, a window of $other in front after $delay ms: $out"
-    if [ $status -eq 0 ]; then echo "ok   $line"; else fail "$line"; fi
+    case $status in
+      0) echo "ok   $line: $out" ;;
+      4) invalid=$((invalid + 1)); echo "not valid: $line: $out"; continue ;;
+      *) fail "$line: $out"; continue ;;
+    esac
+    if [ $delay = none ]; then control=1; continue; fi
+    valid=$((valid + 1))
     [[ "$out" =~ arrived=[0-9]{1,5}\  ]] && partial=1
-    if [[ "$out" =~ other=([0-9]*)\ came=true ]]; then
-      stray=${BASH_REMATCH[1]} runs=$((runs + 1)) strays=$((strays + ${#stray}))
-    fi
+    [[ "$out" =~ other=([0-9]+)\  ]] && strays=$((strays + ${#BASH_REMATCH[1]}))
   done
-  echo "stray digits, $browser over to $other: $strays in $runs runs"
-  # Else no change came while digits were going in, and this proved nothing.
-  [ $partial -eq 1 ] || fail "$browser, $other: the focus never changed between two digits"
+  echo "stray digits, $browser over to $other: $strays in $valid valid tries, $invalid more did not count"
+  [ $control -eq 1 ] && [ $valid -ge 5 ] && [ $partial -eq 1 ] ||
+    fail "$browser, $other: too few tries counted (control $control, valid $valid, between digits $partial)"
 done
 
 # Input methods, where this Mac has them. Nothing goes through a Japanese one.
 keyboard() { "$bin" --enter-live-check keyboard "$1"; }
 for source in com.apple.inputmethod.Kotoeri.RomajiTyping.Japanese com.apple.inputmethod.SCIM.ITABC \
   com.apple.inputmethod.Korean.2SetKorean com.apple.keylayout.ABC; do
-  open_page Safari text
-  ready Safari text
+  open_ready Safari text
   keyboard $source || { echo "skip $source: could not be switched on"; continue; }
   enter "$(target Safari)" $code
   want="stopped(clear: false)" digits=

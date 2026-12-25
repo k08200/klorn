@@ -235,8 +235,9 @@ background, so the app in front keeps the focus and is the target:
 - no text field: the banner offers Enter and Copy code again;
 - the typing stops: the code is copied as Copy code does and the banner says to
   paste it, after clearing the field if digits were in;
-- another window of the same app comes to the front midway: the typing ends, and
-  the banner says to check that window and offers Copy code;
+- the focus moves midway to another window of the same app or another field of
+  the page: the typing ends. One digit may have gone there, so the banner says to
+  check, and offers Copy code;
 - all is typed, but the page's fields do not show the whole code, or show it in
   one of several boxes: the banner says so and offers Copy code. "Entered" is
   said only when they show it.
