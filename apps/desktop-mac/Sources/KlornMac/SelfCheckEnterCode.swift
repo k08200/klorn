@@ -37,7 +37,7 @@ func enterCodeSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
     func say(_ address: String?, _ sites: EnterSites? = nil, agreed: EnterPlace? = nil) -> EnterVerdict {
         EnterVerdict.of(at(address), sites: sites ?? google, agreed: agreed)
     }
-    check("Enter types by itself only on an equal host over https",
+    check("the Enter action types by itself only on an equal host over https",
           ["https://google.com/", "https://www.google.com/x", "https://Accounts.Google.com.:443/v3?x=1"]
               .allSatisfy { say($0) == .type })
     check("another host under the sender's domain, http, a file or a native app is asked about",
@@ -223,7 +223,7 @@ func enterCodeSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
 
     let alert = VerificationAlert(id: emailID, expiresAt: "2026-12-05T12:00:00.000Z")
     let category = BannerActions.categories().first { $0.identifier == BannerCategory.verificationEnter.rawValue }
-    check("Enter comes before Copy code, runs in the background and needs an unlocked Mac",
+    check("the Enter button comes before Copy code, runs in the background and needs an unlocked Mac",
           alert.banner(enter: true).category == .verificationEnter && alert.banner().category == .verification
           && category?.actions.map(\.identifier)
               == [BannerAction.enterVerificationCode, .copyVerificationCode].map(\.rawValue)
