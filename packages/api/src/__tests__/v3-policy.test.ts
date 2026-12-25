@@ -784,6 +784,8 @@ describe("laneFromFactsV3 — properties", () => {
       if (input.pinnedTier || input.manualOverrideTier) continue;
       const d = laneFromFactsV3(input);
       if (input.facts.addressedTo === "me_direct" && input.facts.asks.length > 0) {
+        // v3.3 files what the extractor itself calls a promotion, call to action or not.
+        if (d.policyVersion === "v3.3" && input.facts.kind === "promotion") continue;
         expect(d.lane, `case ${i}`).not.toBe("SILENT");
       }
     }
@@ -796,7 +798,11 @@ describe("laneFromFactsV3 — properties", () => {
       if (input.facts.risk.includes("phishing_suspect")) {
         expect(["PUSH", "MEETING"], `case ${i}`).not.toContain(d.lane);
       }
-      if (i % 2 === 0 && d.pushCandidate) expect(d.reasons[0].code, `case ${i}`).toBe("risk");
+      if (i % 2 === 0 && d.pushCandidate) {
+        // v3.3 also lets a relayed ask due inside the window interrupt.
+        const allowed = d.policyVersion === "v3.3" ? ["risk", "ask_due_soon"] : ["risk"];
+        expect(allowed, `case ${i}`).toContain(d.reasons[0].code);
+      }
     }
   });
 
@@ -825,6 +831,139 @@ describe("laneFromFactsV3 — properties", () => {
       const b = laneFromFactsV3(input);
       expect(b, `case ${i}`).toEqual(a);
       expect(JSON.stringify(input), `case ${i}`).toBe(snapshot);
+    }
+  });
+});
+
+describe("laneFromFactsV3 — v3.3 (opt-in: lane benchmark fixes)", () => {
+  const v33 = (f: FactsV1, extra: Partial<Parameters<typeof laneFromFactsV3>[0]> = {}) =>
+    decide(f, { version: "v3.3", ...extra });
+  const trusted = {
+    relationship: { ...UNKNOWN_RELATIONSHIP, vip: true },
+    senderAuthenticated: true,
+  };
+
+  it("is not the default and is selectable by name", () => {
+    expect(POLICY_VERSION).toBe("v3.1");
+    expect(POLICY_VERSIONS).toContain("v3.3");
+    expect(v33(base).policyVersion).toBe("v3.3");
+    expect(policyRules("v3.3").firstContactGate).toEqual(policyRules("v3.1").firstContactGate);
+  });
+
+  it("a security or payment risk with nothing to do is a record, not an interruption", () => {
+    const signIn = facts({ kind: "notification", risk: ["security_alert"] });
+    expect(decide(signIn, trusted).lane).toBe("PUSH");
+    expect(v33(signIn, trusted).lane).toBe("INFO");
+    expect(v33(signIn).lane).toBe("INFO");
+    const charged = facts({
+      kind: "receipt",
+      risk: ["payment_failed"],
+      transaction: { kind: "invoice", actionRequired: false },
+    });
+    expect(v33(charged, trusted).lane).toBe("INFO");
+  });
+
+  it("a risk that wants something still interrupts from a trusted sender, and queues otherwise", () => {
+    const review = {
+      kind: "review" as const,
+      object: "the sign-in",
+      due: null,
+      evidence: "review this activity",
+    };
+    const alert = facts({ kind: "notification", risk: ["security_alert"], asks: [review] });
+    expect(v33(alert, trusted).lane).toBe("PUSH");
+    expect(v33(alert).lane).toBe("QUEUE");
+    const failed = facts({
+      kind: "notification",
+      risk: ["payment_failed"],
+      transaction: { kind: "invoice", actionRequired: true },
+    });
+    expect(v33(failed, trusted).lane).toBe("PUSH");
+  });
+
+  it("a risk with nothing to do stays visible when phishing is suspected", () => {
+    const lure = facts({ kind: "notification", risk: ["security_alert", "phishing_suspect"] });
+    expect(v33(lure, trusted).lane).toBe("QUEUE");
+  });
+
+  it("a promotion is filed quietly even with a call to action or a webinar", () => {
+    const pitch = facts({
+      kind: "promotion",
+      threadTurn: "mine_to_reply",
+      asks: [replyAsk(null, "open to a quick call next week?")],
+    });
+    expect(decide(pitch).lane).toBe("QUEUE");
+    expect(v33(pitch).lane).toBe("SILENT");
+    const webinar = facts({
+      kind: "promotion",
+      event: { proposedTimes: [inHours(48)], hasInvite: false, conflict: null },
+    });
+    expect(decide(webinar).lane).toBe("MEETING");
+    expect(v33(webinar).lane).toBe("SILENT");
+  });
+
+  it("a promotion that is ambiguous or carries a risk is not filed", () => {
+    const ask = replyAsk(null, "reply to claim");
+    expect(v33(facts({ kind: "promotion", asks: [ask], ambiguous: true })).lane).toBe("QUEUE");
+    expect(v33(facts({ kind: "promotion", asks: [ask], risk: ["payment_failed"] })).lane).toBe(
+      "QUEUE",
+    );
+  });
+
+  it("a relayed ask due inside the window may interrupt from an automated address", () => {
+    const relayed = facts({ kind: "notification", asks: [replyAsk(inHours(6))] });
+    expect(decide(relayed, { automatedSender: true }).lane).toBe("QUEUE");
+    const d = v33(relayed, { automatedSender: true });
+    expect(d.lane).toBe("PUSH");
+    expect(d.reasons[0].code).toBe("ask_due_soon");
+    // Not without a clock, not after a DMARC failure, not from machine kinds.
+    expect(
+      v33(facts({ kind: "notification", asks: [replyAsk(null)] }), { automatedSender: true }).lane,
+    ).toBe("QUEUE");
+    expect(v33(relayed, { automatedSender: true, senderAuthenticated: false }).lane).toBe("QUEUE");
+    expect(
+      v33(facts({ kind: "receipt", asks: [replyAsk(inHours(6))] }), { automatedSender: true }).lane,
+    ).not.toBe("PUSH");
+  });
+
+  it("a due ask interrupts only when the mail is written to the user, not when they are copied", () => {
+    const due = facts({ asks: [replyAsk(inHours(2))] });
+    expect(v33(due).lane).toBe("PUSH");
+    expect(v33({ ...due, addressedTo: "me_cc" }).lane).toBe("QUEUE");
+    expect(decide({ ...due, addressedTo: "me_cc" }).lane).toBe("PUSH"); // v3.1 unchanged
+    // A trusted risk still reaches a copied user.
+    const review = {
+      kind: "review" as const,
+      object: "the charge",
+      due: null,
+      evidence: "review this charge",
+    };
+    const risk = facts({
+      kind: "notification",
+      addressedTo: "me_cc",
+      risk: ["payment_failed"],
+      asks: [review],
+    });
+    expect(v33(risk, trusted).lane).toBe("PUSH");
+  });
+
+  it("keeps the safety floors: phishing and spam never interrupt", () => {
+    const rng = mulberry32(33);
+    for (let i = 0; i < 3000; i++) {
+      const f = genFacts(rng, NOW);
+      const d = laneFromFactsV3({
+        facts: f,
+        relationship: genRelationship(rng, NOW),
+        spam: i % 5 === 0,
+        automatedSender: i % 2 === 0,
+        senderAuthenticated: pick(rng, [true, false, null]),
+        decidedAt: NOW,
+        version: "v3.3",
+      });
+      if (f.risk.includes("phishing_suspect") || i % 5 === 0) {
+        expect(["PUSH", "MEETING"], `case ${i}`).not.toContain(d.lane);
+      }
+      if (f.ambiguous) expect(["SILENT", "INFO"], `case ${i}`).not.toContain(d.lane);
     }
   });
 });
