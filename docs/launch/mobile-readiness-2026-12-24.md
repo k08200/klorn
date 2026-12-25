@@ -97,6 +97,9 @@ All of them are fixed (the PRs were open at the time; they are merged now). No p
 
 ## 1. Features: web and app
 
+*This table is kept up to date (last: 25 December). The rest of the page is as
+checked on 24 December.*
+
 | Feature | App | How checked |
 |---|---|---|
 | Sign in with Google, Apple | NOT VERIFIED | Both are on in production; the round trip on a phone was never run |
@@ -106,34 +109,35 @@ All of them are fixed (the PRs were open at the time; they are merged now). No p
 | Home (needs you, meetings, approvals) | WORKS | `screens`, `calendar-month`, `behaviour` specs |
 | Mail list, 5 lanes, account filter | WORKS | `mail-behaviour.spec` |
 | Move lane, undo, keep sender, Done, Later, multi-select | WORKS | `mail-behaviour`, `drag-lane` specs |
-| Star, archive, trash, spam, block sender | MISSING | no such call in the app's `endpoints.ts` |
-| Reader, images blocked, links leave the app | BROKEN on iPhone (links) | fixed in #2093. Limits there: a mail address opens the phone's mail app, and pinch-to-enlarge does nothing |
+| Star, archive, trash, spam, block sender | BUILT, OFF | `VITE_MAILBOX_ACTIONS`, `VITE_SPAM_BLOCK`, plus their server switches · `mailbox-actions`, `spam-block` specs |
+| Reader, images blocked, links leave the app | WORKS | links fixed in #2093; a tap on a real iPhone not checked. Limits there: a mail address opens the phone's mail app, and pinch-to-enlarge does nothing |
 | Compose, reply, reply all, Cc/Bcc, forward, AI draft | WORKS | `mail-behaviour`, `compose-v2`, `compose-ai` specs |
 | Attachments: add, open, share | WORKS | `compose-attachments`, `reader-attachments` specs · the phone's share sheet not checked |
 | Subscriptions clean-up | WORKS, off in production | `mail-behaviour.spec` · the route answers 404, so the entry is hidden |
 | Search: mail, people, events, files | WORKS | `stage2-behaviour.spec` |
 | Calendar: week strip, month, day list | WORKS | `calendar-month`, `hub-behaviour` specs |
-| Calendar: day/week time grid, year, schedule | MISSING | web only (`view-model.ts`) |
+| Calendar: day/week time grid | BUILT, OFF | `VITE_CALENDAR_GRID` (`TimeGrid.tsx`); the List view is the schedule. Reading only: no drag, no tap on an empty hour |
+| Calendar: year | BUILT, OFF | `VITE_CALENDAR_GRID` (`YearGrid.tsx`) · `calendar-year.spec`. A month is the button, not a day |
 | Create an event, also from a sentence | WORKS | `hub-behaviour.spec` · the sentence step not tested |
-| Edit or delete an event | MISSING | no such call in the app |
+| Edit or delete an event | BUILT, OFF | `VITE_EVENT_EDIT` · `event-edit.spec`; a real calendar not checked |
 | Answer an invitation | WORKS, off in production | `calendar-rsvp.spec` |
 | Team free time | WORKS, team accounts off in production | `hub-behaviour.spec` · broken on a phone held sideways, fixed in #2090 |
 | Assistant chat, event draft card | WORKS | `hub-behaviour.spec`; the card is also in the layout pass |
 | Chat: send-approval card | BUILT, OFF | `VITE_CHAT_SEND`; without it the same item is under Approvals |
-| Chat: mail clean-up card | MISSING | The server returns `mailActionDraft`; `ChatThread.tsx` ignores it, so there is nothing to confirm |
-| Chat: open an older conversation | MISSING | the app reopens only the latest |
+| Chat: mail clean-up card | WORKS | `mail-card-model.ts`, `ChatThread.tsx` |
+| Chat: open an older conversation | BUILT, OFF | `VITE_CHAT_HISTORY` · `chat-history.spec` |
 | Approvals: send, edit, reject | WORKS | `hub-behaviour.spec` |
-| Files list | BROKEN on `main` | fixed in #2090 (`hidden-content.spec`) |
+| Files list | WORKS | fixed in #2090 (`hidden-content.spec`) |
 | Files: Klorn Drive, Google Drive | off in production | the drive route answers 404, so only mail attachments show |
 | Connect Naver, iCloud | WORKS | `hub-behaviour.spec` with sample data · a real mailbox not checked |
 | Connect Gmail, Outlook | NOT VERIFIED | needs the browser round trip on a phone |
 | Notification settings, quiet hours, languages | WORKS | drawn in the layout pass; saving a change not tested |
 | Plan screen | WORKS | `hub-behaviour.spec` |
-| Buying and restoring Pro | BROKEN: never started | fixed in #2094; store keys and a real store account needed |
+| Buying and restoring Pro | NOT VERIFIED | it never started; fixed in #2094. Store keys and a real store account needed |
 | Lane rules, agent mode, connected apps, team management, export, profile and password | MISSING | web only |
 | Delete account | WORKS | `hub-behaviour.spec` |
 | Sidebar v2, Home name | WORKS | `screens.spec` |
-| Push arriving, notification buttons | BROKEN: never registered | fixed in #2094; arrival still needs phones; Android buttons also need `ANDROID_DATA_PUSH_ENABLED` |
+| Push arriving, notification buttons | NOT VERIFIED | it never registered; fixed in #2094. Arrival still needs phones; Android buttons also need `ANDROID_DATA_PUSH_ENABLED` |
 | Widgets | NOT VERIFIED | the data they get is tested (`widget.spec`); the widget itself was not run |
 | Share into Klorn | WORKS for text on Android | run on the emulator; files, photos and iPhone not run |
 
@@ -145,8 +149,9 @@ these until the server flags are on. Turning them on later needs no build, but
 tell Apple about them in the review notes: guideline 2.5.19 (October 2026) bans
 hidden or dormant features.
 
-The missing ones can wait for an update. The clean-up card matters most: if the
-assistant offers a clean-up in the app, the user cannot confirm it.
+The missing ones can wait for an update. **BUILT, OFF** means finished behind a
+build switch and never tried on a real phone; which of them go into 1.0.0 is row
+4 of the founder's decisions in [`founder-store-steps.md`](founder-store-steps.md).
 
 ## 2. Layout
 
@@ -162,10 +167,10 @@ and 1024×768.
 | Team free time sideways: slots squeezed to 30px and drawn over the row below | `screens/calendar/calendar.css` `.slots` | fixed in #2090 |
 | New event: "Fill in" / "채우기" breaks onto two lines | `calendar.css` `.new-event__quick` | fixed in #2090 |
 | Search: focus ring cut off at the top | `screens/search/search.css` | fixed in #2090 |
-| New event: the title field's focus ring is cut at its corners | `ui/sheet.css` `.sheet__body` | open, minor |
-| Welcome: Terms and Privacy links are 15px tall; our rule is 44px | `screens/login/WelcomeScreen.tsx` | open, minor |
-| Settings, English, 360px: "Match device (English)" is cut | `screens/settings/settings.css` | open, minor |
-| Reply: a long recipient address is cut beside "Add Cc / Bcc", with no "…" | `screens/mail/reader.css` `.composer__input` | open, minor |
+| New event: the title field's focus ring is cut at its corners | `ui/sheet.css` `.sheet__body` | fixed in #2131 |
+| Welcome: Terms and Privacy links are 15px tall; our rule is 44px | `screens/login/WelcomeScreen.tsx` | fixed in #2131 |
+| Settings, English, 360px: "Match device (English)" is cut | `screens/settings/settings.css` | fixed in #2131 |
+| Reply: a long recipient address is cut beside "Add Cc / Bcc", with no "…" | `screens/mail/reader.css` `.composer__input` | fixed in #2131 |
 | Subscriptions, Accounts, Home, Add account: long second lines end in "…" | — | intended |
 
 Small-looking chips and round buttons were measured where a tap lands: about

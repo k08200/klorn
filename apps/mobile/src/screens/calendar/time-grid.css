@@ -1,0 +1,239 @@
+/* Calendar's day and week time grid (TimeGrid.tsx). */
+
+/* The strip's days sit exactly over the week's columns: both start after the
+   hours and share the pane's side padding. */
+.cal-pane[data-grid] {
+  --hours: 48px;
+}
+
+.cal-pane[data-grid] .cal-scroll {
+  padding-left: calc(8px + var(--safe-left));
+  padding-right: calc(8px + var(--safe-right));
+}
+
+.cal-pane[data-grid="week"] .week {
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0 calc(8px - var(--gutter));
+  padding-left: var(--hours);
+}
+
+/* The wide layouts keep their arrows, side by side above the hours. */
+.shell:not([data-nav="tabs"]) .cal-pane[data-grid="week"] .week {
+  grid-template-columns: 24px 24px minmax(0, 1fr);
+  margin: 0 calc(8px - var(--gutter)) 0 -16px;
+  padding-left: 0;
+}
+
+.shell:not([data-nav="tabs"]) .cal-pane[data-grid="week"] .week__shift {
+  width: 24px;
+}
+
+.shell:not([data-nav="tabs"]) .cal-pane[data-grid="week"] .week__days {
+  order: 1;
+}
+
+.tgrid {
+  /* One hour; grows with the reader's text size. */
+  --hour: calc(56 * var(--u));
+  display: flex;
+  flex-direction: column;
+}
+
+.tgrid__empty {
+  margin: 0;
+  padding: 4px 8px 12px;
+  font-size: var(--type-subhead);
+  line-height: var(--type-subhead-lh);
+  color: var(--ink-mid);
+}
+
+.tgrid__all,
+.tgrid__body {
+  display: grid;
+  grid-template-columns: var(--hours) repeat(var(--days), minmax(0, 1fr));
+}
+
+.tgrid__all {
+  padding-bottom: 8px;
+}
+
+.tgrid__all-label {
+  padding: 6px 6px 0 0;
+  text-align: right;
+  font-size: var(--type-caption);
+  line-height: var(--type-caption-lh);
+  color: var(--ink-mid);
+  overflow-wrap: anywhere;
+}
+
+.tgrid__all-day,
+.tgrid__col ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tgrid__all-day {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 1px;
+}
+
+.tgrid__chip,
+.tgrid__block {
+  background: color-mix(in srgb, var(--src) 16%, var(--surface-card));
+  color: var(--ink);
+  border-left: 3px solid var(--src);
+  border-radius: 6px;
+  overflow: hidden;
+  text-decoration: none;
+  font-size: var(--type-caption);
+  line-height: var(--type-caption-lh);
+  font-weight: 600;
+}
+
+.tgrid__chip {
+  min-height: var(--touch);
+  display: flex;
+  align-items: center;
+  padding: 4px 8px;
+  overflow-wrap: anywhere;
+}
+
+.tgrid__more {
+  width: 100%;
+  min-height: 28px;
+  border-radius: 6px;
+  color: var(--accent-deep);
+  font-size: var(--type-caption);
+  font-weight: 600;
+}
+
+.tgrid__body {
+  position: relative;
+  height: calc(var(--hour) * 24);
+  /* A line at every hour, behind the columns. */
+  background:
+    repeating-linear-gradient(to bottom, var(--line) 0 1px, transparent 1px var(--hour))
+    var(--hours) 0 / 100% 100% no-repeat;
+}
+
+.tgrid__hours {
+  display: flex;
+  flex-direction: column;
+}
+
+.tgrid__hour {
+  height: var(--hour);
+  padding-right: 6px;
+  text-align: right;
+  white-space: nowrap;
+  font-size: calc(var(--type-caption) * var(--tab-text-cap, 1));
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-mid);
+  transform: translateY(-8px);
+}
+
+.tgrid__col {
+  position: relative;
+  min-width: 0;
+}
+
+.tgrid[data-week] .tgrid__col {
+  border-left: 1px solid var(--line);
+}
+
+.tgrid__block {
+  position: absolute;
+  margin: 1px 0 0 1px;
+  padding: 4px 8px;
+  display: flex;
+  flex-direction: column;
+}
+
+.tgrid__block[data-short] {
+  padding-block: 0;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.tgrid__block[data-short] .tgrid__title {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tgrid__title {
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.tgrid__time {
+  flex: none;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-mid);
+}
+
+.tgrid__block[data-past] {
+  background: color-mix(in srgb, var(--src) 7%, var(--surface-card));
+  color: var(--ink-mid);
+}
+
+.tgrid__block[data-selected] {
+  box-shadow: inset 0 0 0 2px var(--accent-deep);
+}
+
+.tgrid__chip:focus-visible,
+.tgrid__block:focus-visible,
+.tgrid__more:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  z-index: 3;
+}
+
+/* A week column is a finger wide: the title alone, wrapped. */
+.tgrid[data-week] .tgrid__chip,
+.tgrid[data-week] .tgrid__block {
+  padding: 2px 1px 2px 3px;
+  border-left-width: 2px;
+  align-items: flex-start;
+}
+
+.tgrid[data-week] .tgrid__chip {
+  max-height: var(--touch);
+}
+
+.tgrid[data-week] .tgrid__title {
+  white-space: normal;
+}
+
+.tgrid[data-week] .tgrid__time {
+  display: none;
+}
+
+.tgrid__now {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  height: 2px;
+  margin-top: -1px;
+  background: var(--state-danger-ink);
+  pointer-events: none;
+}
+
+.tgrid__now::before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--state-danger-ink);
+}

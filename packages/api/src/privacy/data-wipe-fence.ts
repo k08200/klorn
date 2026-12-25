@@ -167,7 +167,8 @@ export const UNFENCED_MODELS: Record<string, string> = {
   TokenUsage: "usage counts, no content; the wipe deletes them, new usage must still be recorded",
   LlmCostLedger: "the daily spend cap itself",
   LlmUsageLog: "usage counts, no content; the wipe deletes them, new usage must still be recorded",
-  AnalyticsEvent: "product analytics written inline by requests, no mail content",
+  AnalyticsEvent:
+    "no mail content. Product analytics are written inline by requests; the one background writer (mail/quote-request-model-queue.ts) checks the wipe itself before each write (account-write-check.ts)",
   PmfResponse: "a survey answer the user typed, not derived from mail",
   StoragePurge: "the stored-object purge queue, written by the wipe itself",
   DataWipe: "the fence's own record",
@@ -257,7 +258,8 @@ export function rememberDataWipe(userId: string, state: DataWipeState): void {
   snapshot = new Map(snapshot).set(userId, state);
 }
 
-function blocks(state: DataWipeState, startedAt: Date): boolean {
+/** Whether a wipe forbids work that began at `startedAt` to write for the account. */
+export function dataWipeBlocks(state: DataWipeState, startedAt: Date): boolean {
   if (state.purgedAt === null) return true;
   return state.fenceUntil !== null && startedAt < state.fenceUntil;
 }
@@ -279,13 +281,13 @@ function refreshIfStale(): void {
 export async function assertWorkMayWrite(userId: string): Promise<void> {
   refreshIfStale();
   const state = snapshot.get(userId);
-  if (state && blocks(state, workStartedAt())) throw new DataWipeFenceError();
+  if (state && dataWipeBlocks(state, workStartedAt())) throw new DataWipeFenceError();
 }
 
 /** True when some recorded wipe could reject a write from the current work. */
 function anyWipeBlocksThisWork(): boolean {
   const startedAt = workStartedAt();
-  for (const state of snapshot.values()) if (blocks(state, startedAt)) return true;
+  for (const state of snapshot.values()) if (dataWipeBlocks(state, startedAt)) return true;
   return false;
 }
 
