@@ -31,7 +31,7 @@ export interface EventWhen {
 const WHEN: EventWhen = { date: null, time: null, question: { kind: "when" } };
 
 /** A part that names a clock time, as opposed to a part of the day ("afternoon", "EOD"). */
-const CLOCK_WORDING = /\d|\bnoon\b|\bmidday\b|정오/i;
+const CLOCK_WORDING = /\d|\bnoon\b|\bmidday\b|정오|[点點时時]/i;
 /** "3시", "3시 30분", "3시 반" with no 오전/오후 before it. */
 const BARE_KO_HOUR = /^(\d{1,2})\s*시(?:\s*(\d{1,2})\s*분|\s*(반))?$/;
 /** "8:00" with no am/pm after it. */
@@ -95,11 +95,16 @@ export function readEventWhen(phrase: string | null, ctx: DueContext): EventWhen
 // ─── Clock times the card cannot apply ───────────────────────────────────
 
 /** "3-4pm", "2 to 4pm", "3시부터 4시": the clock read is a range's end, not the start. */
-const RANGE_BEFORE = /\d(?::\d{2})?\s*(?:[ap]\.?m\.?\s*)?(?:-|–|—|~|to|until|till|부터|에서)\s*$/i;
+const RANGE_BEFORE =
+  /\d(?::\d{2})?\s*(?:[ap]\.?m\.?\s*)?(?:-|–|—|~|to|until|till|부터|에서|到|至)\s*$/i;
 /** "3pm PST", "15:00 (UTC+1)", "10am CET": a clock in a zone the card does not convert. */
 const ZONE_AFTER = /^\s*\(?\s*(?:[A-Z]{2,4}T\b|UTC|GMT|Z\b|[+-]\d{2}:?\d{2}\b)/;
 /** The common abbreviations in any case ("3pm pst"); a closed list, so "3pm next" is not one. */
 const NAMED_ZONE_AFTER = /^\s*\(?\s*(?:[pmce][sd]t|gmt|utc|bst|cest?|eest|jst|kst|aes?t|aedt)\b/i;
+/** "北京时间下午3点", "下午3点（当地时间）": a clock in a named place's time. */
+const ZH_ZONE = "(?:\\p{Script=Han}{2,4})(?:标准|標準)?(?:时间|時間)";
+const ZH_ZONE_BEFORE = new RegExp(`${ZH_ZONE}\\s*[:：,，]?\\s*$`, "u");
+const ZH_ZONE_AFTER = new RegExp(`^\\s*[（(]?\\s*${ZH_ZONE}`, "u");
 const CONTEXT_CHARS = 16;
 
 /**
@@ -115,7 +120,11 @@ export function withClockContext(
   if (when.time === null && when.question?.kind !== "meridiem") return when;
   const before = text.slice(Math.max(0, span.start - CONTEXT_CHARS), span.start);
   const after = text.slice(span.end, span.end + CONTEXT_CHARS);
-  const zoned = ZONE_AFTER.test(after) || NAMED_ZONE_AFTER.test(after);
+  const zoned =
+    ZONE_AFTER.test(after) ||
+    NAMED_ZONE_AFTER.test(after) ||
+    ZH_ZONE_BEFORE.test(before) ||
+    ZH_ZONE_AFTER.test(after);
   if (!RANGE_BEFORE.test(before) && !zoned) return when;
   return { date: when.date, time: null, question: when.date ? { kind: "time" } : { kind: "when" } };
 }

@@ -9,7 +9,8 @@
  * Wording that cannot be read without guessing is "ambiguous" and stores no
  * dueAt: a bare 1–12 hour ("8시", "8:00"), a weekday named on that same
  * weekday, English "next Friday" when "this coming" and "next week's" differ,
- * two different dates, or a deadline before the message itself. Date-only and
+ * two different dates, or a deadline before the message itself. One exception: right at a deadline
+ * word, a bare one to six ("by five", "5시까지", "三点前") is the afternoon. Date-only and
  * span wording resolves to the LAST moment it can mean — end of the local day,
  * Sunday for a week, the month's last day — so a deadline is never earlier
  * than the sender meant.
@@ -54,10 +55,14 @@ const MAX_SCAN_CHARS = 2000;
  * What may sit between two parts of one deadline phrase: "tomorrow at 3pm",
  * "월요일에 오전 10시", "11/15(금) 오후 3시". Range and choice words join too
  * ("월요일부터 금요일", "Friday or Monday") so the phrase reads as ambiguous
- * instead of resolving to its first, earlier, part.
+ * instead of resolving to its first, earlier, part. A bracket may open before a
+ * part and close after it: "November 20 (Friday) at 3pm".
  */
 const GAP_RE =
-  /^[\s,]*(?:\([^()]{1,5}\)[\s,]*)?(?:(?:at|on|by|before|until|through|thru|to|and|or|에|부터|까지|이나|나|또는|혹은|~|-|–)[\s,]*)?$/i;
+  /^\s?[)）]?[\s,，、]*(?:[（(][^()（）]{1,5}[)）][\s,，]*)?(?:(?:at|on|by|before|until|through|thru|to|and|or|에|에서|부터|까지|이나|나|또는|혹은|的|到|至|或者?|还是|還是|~|～|-|–|—)[\s,，]*)?(?:[（(]\s?)?$/i;
+/** A short weekday in brackets after the date is part of its wording: "11월 20일(금)까지". */
+const WEEKDAY_NOTE_RE =
+  /^\s?[（(]\s*(?:[월화수목금토일]|[周週]?[一二三四五六日]|(?:mon|tues?|wed|thu(?:rs?)?|fri|sat|sun)\.?)\s*[)）]/i;
 const MAX_GAP_CHARS = 12;
 
 interface Hit {
@@ -68,9 +73,9 @@ interface Hit {
 }
 
 /** Every rule match, overlaps dropped: the earliest, then longest, match wins. */
-function findHits(text: string): Hit[] {
+function findHits(text: string, asPhrase = false): Hit[] {
   const all = DUE_RULES.flatMap((rule) =>
-    [...text.matchAll(rule.re)]
+    [...text.matchAll((asPhrase && rule.phraseRe) || rule.re)]
       .filter((match) => rule.accept?.(match) ?? true)
       .map((match) => {
         const start = match.index ?? 0;
@@ -99,6 +104,18 @@ function phrasesOf(source: string, hits: Hit[]): Hit[][] {
   return runs;
 }
 
+/** Where a phrase ends: past a bracket it opened, a weekday note, or "전" in "5시 전까지". */
+function endOfRun(source: string, run: Hit[]): number {
+  const last = run[run.length - 1];
+  const after = source.slice(last.end, last.end + 12);
+  const opened = /[（(][^)）]*$/.test(source.slice(run[0].start, last.end));
+  const tail = opened
+    ? /^\s?[)）]/.exec(after)
+    : (WEEKDAY_NOTE_RE.exec(after) ??
+      (last.rule.kind === "time" ? /^\s?이?전(?=까지)/.exec(after) : null));
+  return last.end + (tail?.[0].length ?? 0);
+}
+
 /**
  * The deadline wording in a commitment sentence, as written: the first phrase
  * with a real deadline part (a lone past-day or "3/4" marker is skipped).
@@ -123,7 +140,7 @@ export function findDueSpans(text: string): Array<{ phrase: string; start: numbe
   return phrasesOf(source, findHits(source))
     .filter((run) => run.some((hit) => hit.rule.standalone !== false))
     .map((run) => {
-      const raw = source.slice(run[0].start, run[run.length - 1].end);
+      const raw = source.slice(run[0].start, endOfRun(source, run));
       const phrase = raw.trim();
       const start = run[0].start + (raw.length - raw.trimStart().length);
       return { phrase, start, end: start + phrase.length };
@@ -137,11 +154,27 @@ function agree<T>(values: Array<T | null>): T | null | undefined {
   return values.every((value) => value !== null && value === first) ? first : null;
 }
 
+const dayOfWeekOf = (dateKey: string) => new Date(`${dateKey}T00:00:00Z`).getUTCDay();
+
+/** The one day the hits name. A weekday beside a date must be that date's, and adds nothing. */
+function readDay(hits: Hit[], now: LocalNow): string | null | undefined {
+  const named = hits.flatMap(({ rule, match }) =>
+    rule.kind === "day"
+      ? [{ value: rule.resolve(match, now), weekday: rule.weekday?.(match) }]
+      : [],
+  );
+  const dated = named.filter(({ weekday }) => weekday === undefined);
+  if (dated.length === 0) return agree(named.map(({ value }) => value));
+  const day = agree(dated.map(({ value }) => value));
+  const confirmed = named.every(
+    ({ weekday }) => weekday === undefined || (day && dayOfWeekOf(day) === weekday),
+  );
+  return confirmed ? day : null;
+}
+
 function readParts(hits: Hit[], now: LocalNow) {
   return {
-    day: agree(
-      hits.flatMap(({ rule, match }) => (rule.kind === "day" ? [rule.resolve(match, now)] : [])),
-    ),
+    day: readDay(hits, now),
     time: agree(
       hits.flatMap(({ rule, match }) => (rule.kind === "time" ? [rule.resolve(match)] : [])),
     ),
@@ -184,6 +217,8 @@ export interface DuePart {
   text: string;
   /** day: `YYYY-MM-DD`; time: `HH:MM`; span: an instant (ms). null: recognized, not readable. */
   value: string | number | null;
+  /** Where the wording starts in the phrase. */
+  start: number;
 }
 
 /**
@@ -195,10 +230,11 @@ export interface DuePart {
 export function duePartsOf(phrase: string, ctx: DueContext): DuePart[] {
   const now = localNowOf(ctx);
   if (!now) return [];
-  return findHits(phrase.slice(0, MAX_PHRASE_CHARS)).map(({ rule, match }) => ({
+  return findHits(phrase.slice(0, MAX_PHRASE_CHARS)).map(({ rule, match, start }) => ({
     kind: rule.kind,
     text: match[0],
     value: rule.kind === "time" ? rule.resolve(match) : rule.resolve(match, now),
+    start,
   }));
 }
 
@@ -208,13 +244,30 @@ export function resolveDueText(text: string, ctx: DueContext): DueResolution {
   if (phrase.length === 0) return UNRECOGNIZED;
   // Too long to be a deadline phrase: veto rather than defer to an LLM date.
   if (phrase.length > MAX_PHRASE_CHARS) return AMBIGUOUS;
-  const hits = findHits(phrase);
+  const hits = findHits(phrase, true);
   if (hits.length === 0) return UNRECOGNIZED;
   const now = localNowOf(ctx);
   if (!now) return AMBIGUOUS;
   const atMs = combine(hits, now);
   if (atMs === null || !isWithinHorizon(atMs, now.refMs)) return AMBIGUOUS;
   return { status: "resolved", dueAt: new Date(atMs) };
+}
+
+/** Words that name an hour, not a part of the day ("afternoon", "EOD", "下午"). */
+const HOUR_WORDING_RE =
+  /\d|\bnoon\b|\bmidday\b|\b(?:one|two|three|four|five|six)\b|정오|[中正]午|[点點时時]/i;
+
+/**
+ * Whether deadline wording that resolves names its hour ("by five", "5시", "三点").
+ * False for midnight ("今晚12点"): it is read as the day's last minute, which is
+ * the day, not an hour to show.
+ */
+export function namesDueHour(phrase: string): boolean {
+  return findHits(phrase.trim().slice(0, MAX_PHRASE_CHARS), true).some(({ rule, match }) => {
+    if (rule.kind !== "time" || !HOUR_WORDING_RE.test(match[0])) return false;
+    const time = rule.resolve(match);
+    return time !== null && (time !== END_OF_DAY || /59/.test(match[0]));
+  });
 }
 
 /**

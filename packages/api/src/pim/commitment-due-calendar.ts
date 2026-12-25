@@ -116,3 +116,8 @@ export function dayInMonth(now: LocalNow, monthsAhead: number, day: number): str
   const key = validDateKey(first.getUTCFullYear(), first.getUTCMonth() + 1, day);
   return key && key >= now.dateKey ? key : null;
 }
+
+/** December 31 of the reference year ("연말", "年底", "end of the year"). */
+export function endOfYear(now: LocalNow): string {
+  return `${parts(now.dateKey).year}-12-31`;
+}

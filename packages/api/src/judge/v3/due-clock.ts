@@ -184,13 +184,9 @@ function readQuote(quote: string, localReceipt: Date): Reading | null {
   const today = Date.parse(`${dateKey(localReceipt.getTime())}T00:00:00Z`);
   const clocks = [...zh];
   const days = wordDays(quote, today);
-  let from = 0;
   // The receipt is already shifted to the mail's offset, so it is read as UTC.
   for (const part of duePartsOf(quote, { referenceDate: localReceipt, timeZone: "UTC" })) {
-    const start = quote.indexOf(part.text, from);
-    if (start < 0) return null;
-    const span = { start, end: start + part.text.length };
-    from = span.end;
+    const span = { start: part.start, end: part.start + part.text.length };
     if (part.kind === "time") {
       if (zh.some((c) => overlaps(c, span))) continue;
       const clock = ledgerClock(quote, span, part.text, part.value);
