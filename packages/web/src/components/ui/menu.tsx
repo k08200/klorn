@@ -26,12 +26,10 @@ import {
   useCallback,
   useEffect,
   useId,
-  useLayoutEffect,
   useRef,
   useState,
 } from "react";
 import { Kbd } from "./kbd";
-import { type MenuEdge, menuEdgeFix } from "./menu-edge";
 
 export interface MenuItem {
   id: string;
@@ -100,23 +98,6 @@ const ALIGN_CLASS = {
   end: "right-0",
   "end-from-md": "left-0 md:left-auto md:right-0",
 } as const;
-
-const EDGE_CLASS: Record<MenuEdge, string> = {
-  left: "left-0 right-auto",
-  right: "right-0 left-auto",
-};
-
-/** What the popover must stay inside: the nearest scrolling or clipping box, and the window. */
-function visibleSpan(from: HTMLElement): { left: number; right: number } {
-  const span = { left: 0, right: document.documentElement.clientWidth };
-  for (let el = from.parentElement; el && el !== document.body; el = el.parentElement) {
-    if (getComputedStyle(el).overflowX === "visible") continue;
-    const box = el.getBoundingClientRect();
-    span.left = Math.max(span.left, box.left);
-    span.right = Math.min(span.right, box.right);
-  }
-  return span;
-}
 
 function Caret() {
   return (
@@ -278,8 +259,6 @@ export function Menu({
   className = "",
 }: MenuProps) {
   const [open, setOpen] = useState(false);
-  // The edge the popover moved to because its own side had no room (null: as asked).
-  const [edge, setEdge] = useState<MenuEdge | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -294,20 +273,6 @@ export function Menu({
     setOpen(false);
     if (restoreFocus) triggerRef.current?.focus();
   }, []);
-
-  // A trigger that wrapped to the other side of its row would open its menu
-  // under the pane beside it: measured before paint, the menu takes the other edge.
-  useLayoutEffect(() => {
-    if (!open) {
-      setEdge(null);
-      return;
-    }
-    const menu = menuRef.current;
-    const root = rootRef.current;
-    if (!menu || !root) return;
-    const { left, right } = root.getBoundingClientRect();
-    setEdge(menuEdgeFix(menu.getBoundingClientRect(), { left, right }, visibleSpan(root)));
-  }, [open]);
 
   // Opening lands on the current choice, so Enter-then-Escape changes nothing.
   useEffect(() => {
@@ -385,7 +350,7 @@ export function Menu({
           onKeyDown={onMenuKeyDown}
           className={`absolute z-30 w-max min-w-56 max-w-[min(20rem,calc(100vw-2rem))] rounded-control border border-line bg-surface-elevated p-1 shadow-menu ${
             side === "top" ? "bottom-full mb-1" : "top-full mt-1"
-          } ${scroll ? "max-h-[min(32rem,70dvh)] overflow-y-auto overscroll-contain" : ""} ${edge ? EDGE_CLASS[edge] : ALIGN_CLASS[align]}`}
+          } ${scroll ? "max-h-[min(32rem,70dvh)] overflow-y-auto overscroll-contain" : ""} ${ALIGN_CLASS[align]}`}
         >
           {sections.map((section, index) => (
             // biome-ignore lint/a11y/useSemanticElements: a menu's groups are role="group" by the ARIA menu pattern; <fieldset> is for form controls

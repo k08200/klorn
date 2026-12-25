@@ -713,6 +713,18 @@ describePg("sender block on Postgres", () => {
       await prisma.mailActionBatch.count({ where: { userId, senderBlockId: created.block.id } }),
     ).toBe(2);
 
+    // What the sheet promises: the mail that was here and the one that arrived.
+    expect((await listSenderBlocks(userId))[0]).toMatchObject({ appliedCount: 1, restorable: 2 });
+    await prisma.mailActionBatch.updateMany({
+      where: { userId, dayKey: null },
+      data: { undoExpiresAt: new Date(Date.now() - 1000) },
+    });
+    expect((await listSenderBlocks(userId))[0]).toMatchObject({ restorable: 1 });
+    await prisma.mailActionBatch.updateMany({
+      where: { userId },
+      data: { undoExpiresAt: new Date(Date.now() + 60_000) },
+    });
+
     const removed = await removeSenderBlock(userId, created.block.id, { restoreMoved: true });
     expect(removed).toEqual({ ok: true, restoring: 2 });
     expect(await prisma.senderBlock.count({ where: { userId } })).toBe(0);

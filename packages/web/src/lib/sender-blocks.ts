@@ -23,6 +23,8 @@ export interface SenderBlock {
   appliedCount: number;
   lastAppliedAt: string | null;
   createdAt: string;
+  /** Mails an unblock can still bring back; absent from an older API. */
+  restorable?: number;
 }
 
 export interface BlockPreviewSide {
@@ -91,6 +93,14 @@ export function blockSender(input: {
   applyToExisting: boolean;
 }): Promise<Reply<BlockCreated>> {
   return send("POST", "", input);
+}
+
+/**
+ * The unblock sheet's "bring the mail back" box: offered unless there is
+ * nothing to bring back, and ticked, since most unblocks undo a mistake.
+ */
+export function offersRestore(block: SenderBlock | null): boolean {
+  return block !== null && block.restorable !== 0;
 }
 
 export function unblockSender(

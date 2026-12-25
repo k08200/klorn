@@ -460,7 +460,7 @@ const MAX_CUSTOMER_LOOK = 50;
  */
 export async function looksLikeCustomer(
   userId: string,
-  where: { fromAddress: string } | { fromAddress: { endsWith: string } },
+  where: { fromAddress: string | { endsWith: string } },
   now = new Date(),
 ): Promise<boolean> {
   const receivedSince = new Date(now.getTime() - CUSTOMER_REPLY_WINDOW_DAYS * DAY_MS);

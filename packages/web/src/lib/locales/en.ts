@@ -4208,6 +4208,7 @@ const en: Record<string, string> = {
   "senderBlock.unblock.title": "Unblock {target}?",
   "senderBlock.unblock.desc": "New mail from this sender is sorted as usual again.",
   "senderBlock.unblock.restore": "Also bring back the mail this block moved",
+  "senderBlock.unblock.restoreCount": "Also bring back the mail this block moved ({count})",
   "senderBlock.unblock.restore.desc": "Mail moved in the last 30 days goes back to your inbox.",
   "senderBlock.unblocked": "Unblocked {target}.",
   "senderBlock.unblocked.restoring":

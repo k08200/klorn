@@ -3951,6 +3951,7 @@ const zh: Record<string, string> = {
   "senderBlock.unblock.title": "取消屏蔽 {target}？",
   "senderBlock.unblock.desc": "此发件人的新邮件将重新按平常方式分类。",
   "senderBlock.unblock.restore": "同时恢复此屏蔽移走的邮件",
+  "senderBlock.unblock.restoreCount": "同时恢复此屏蔽移走的 {count} 封邮件",
   "senderBlock.unblock.restore.desc": "过去 30 天内移走的邮件会回到收件箱。",
   "senderBlock.unblocked": "已取消屏蔽 {target}。",
   "senderBlock.unblocked.restoring": "已取消屏蔽 {target}。正在后台恢复其邮件。",

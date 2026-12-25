@@ -4196,6 +4196,7 @@ const ko: Record<string, string> = {
   "senderBlock.unblock.title": "{target} 차단을 해제할까요?",
   "senderBlock.unblock.desc": "이 발신자의 새 메일은 다시 평소처럼 분류됩니다.",
   "senderBlock.unblock.restore": "이 차단으로 옮긴 메일도 되돌리기",
+  "senderBlock.unblock.restoreCount": "이 차단으로 옮긴 메일 {count}통도 되돌리기",
   "senderBlock.unblock.restore.desc": "최근 30일 동안 옮긴 메일이 받은편지함으로 돌아갑니다.",
   "senderBlock.unblocked": "{target} 차단을 해제했습니다.",
   "senderBlock.unblocked.restoring":

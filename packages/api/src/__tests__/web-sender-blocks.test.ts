@@ -14,6 +14,7 @@ import {
   blockSender,
   blockTarget,
   blockWarningKeys,
+  offersRestore,
   previewSenderBlock,
   senderBlockFailureKey,
   senderBlockVisible,
@@ -184,5 +185,15 @@ describe("blockedToastTone", () => {
     expect(tone({ status: "BUSY" })).toBe("info");
     expect(tone({ status: "FAILED", requested: 1, succeeded: 0 })).toBe("error");
     expect(tone({ status: "ERROR" })).toBe("error");
+  });
+});
+
+describe("offersRestore", () => {
+  it("offers the way back unless there is nothing to bring back", () => {
+    const blockWith = (restorable?: number) => ({ ...BLOCK, restorable }) as BlockCreated["block"];
+    expect(offersRestore(blockWith(3))).toBe(true);
+    expect(offersRestore(blockWith(0))).toBe(false);
+    expect(offersRestore(blockWith(undefined))).toBe(true);
+    expect(offersRestore(null)).toBe(false);
   });
 });

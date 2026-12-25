@@ -39,7 +39,7 @@ import {
   releasePlan,
   resolveSelector,
 } from "./mail-action-plan.js";
-import { undoMailBatch } from "./mail-action-undo.js";
+import { UNDO_ITEM_STATUSES, undoMailBatch } from "./mail-action-undo.js";
 import { type ExecuteResult, executeMailAction } from "./mail-actions.js";
 import { isNoReplyAddress } from "./outbound-message.js";
 import { pinnedTierFromRules } from "./pin-match.js";
@@ -72,6 +72,8 @@ export interface SenderBlockWire {
   appliedCount: number;
   lastAppliedAt: string | null;
   createdAt: string;
+  /** How many mails an unblock with `restoreMoved` would try to bring back (the list only). */
+  restorable?: number;
 }
 
 const WIRE_SELECT = {
@@ -223,7 +225,7 @@ async function previewSide(
     prisma.senderBlock.findFirst({ where: { userId, scope, value }, select: { id: true } }),
     looksLikeCustomer(userId, {
       fromAddress: scope === "DOMAIN" ? { endsWith: `@${value}` } : value,
-    } as Parameters<typeof looksLikeCustomer>[1]),
+    }),
   ]);
   return {
     value,
@@ -408,6 +410,30 @@ export async function findSenderBlock(
   return row ? toWire(row) : null;
 }
 
+/** The batches of a user's blocks that can still be undone. */
+const restorableBatches = (userId: string, now: Date) => ({
+  userId,
+  undoneAt: null,
+  status: { in: ["DONE", "PARTIAL"] },
+  undoExpiresAt: { gt: now },
+});
+
+/** Per block, how many mails its batches can still bring back. */
+async function restorableCounts(userId: string, blockIds: string[]): Promise<Map<string, number>> {
+  const batches = await prisma.mailActionBatch.findMany({
+    where: { ...restorableBatches(userId, new Date()), senderBlockId: { in: blockIds } },
+    select: {
+      senderBlockId: true,
+      _count: { select: { items: { where: { status: { in: UNDO_ITEM_STATUSES } } } } },
+    },
+  });
+  const counts = new Map<string, number>();
+  for (const { senderBlockId, _count } of batches) {
+    if (senderBlockId) counts.set(senderBlockId, (counts.get(senderBlockId) ?? 0) + _count.items);
+  }
+  return counts;
+}
+
 export async function listSenderBlocks(userId: string): Promise<SenderBlockWire[]> {
   const rows = await prisma.senderBlock.findMany({
     where: { userId },
@@ -415,7 +441,12 @@ export async function listSenderBlocks(userId: string): Promise<SenderBlockWire[
     take: MAX_BLOCKS_PER_USER,
     select: WIRE_SELECT,
   });
-  return rows.map(toWire);
+  if (rows.length === 0) return [];
+  const restorable = await restorableCounts(
+    userId,
+    rows.map((row) => row.id),
+  );
+  return rows.map((row) => ({ ...toWire(row), restorable: restorable.get(row.id) ?? 0 }));
 }
 
 /** The judge's words for a lane the block's Silent pin decided (judge/poc-judge.ts). */
@@ -502,11 +533,8 @@ export async function removeSenderBlock(
   if (!options.restoreMoved) return { ok: true, restoring: 0 };
   const batches = await prisma.mailActionBatch.findMany({
     where: {
-      userId,
+      ...restorableBatches(userId, options.now ?? new Date()),
       senderBlockId: id,
-      undoneAt: null,
-      status: { in: ["DONE", "PARTIAL"] },
-      undoExpiresAt: { gt: options.now ?? new Date() },
     },
     orderBy: { createdAt: "desc" },
     take: MAX_RESTORE_BATCHES,
