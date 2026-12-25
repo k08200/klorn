@@ -29,7 +29,7 @@ export function LanguagePicker() {
       aria-label={t("settings.language")}
       value={locale}
       onChange={(e) => pick(e.target.value as UiLocale)}
-      className="focus-ring min-h-9 rounded-control border border-line bg-surface-panel px-2 text-role-label text-ink-mid transition-colors duration-120 ease-fluid hover:text-ink pointer-coarse:min-h-11 max-md:min-h-11"
+      className="focus-ring min-h-9 rounded-control border border-hairline-control bg-surface-panel px-2 text-role-label text-ink-2 transition-colors duration-120 ease-fluid hover:text-ink pointer-coarse:min-h-11 max-md:min-h-11"
     >
       {UI_LOCALES.map((language) => (
         <option key={language} value={language}>
