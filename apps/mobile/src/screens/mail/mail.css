@@ -888,6 +888,7 @@ html[data-large-text] .mail-row__top {
   bottom: calc(var(--safe-bottom) + 24px);
 }
 
+body:has(.snackbar-region--fixed .snackbar) .compose-fab,
 .mail-screen[data-snackbar] .compose-fab {
   transform: translateY(-64px);
 }

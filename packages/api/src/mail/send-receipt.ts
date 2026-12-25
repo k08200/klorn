@@ -83,6 +83,15 @@ export interface SendReceiptHandle {
 export const SEND_RECEIPT_UNAVAILABLE_MESSAGE =
   "Could not record the send receipt, so nothing was sent. Please try again.";
 
+/**
+ * The 503's body. The log line tells it from the 503 of a mail that has to wait
+ * for its turn (mail-upload.ts): the request log holds only path and status.
+ */
+export function receiptUnavailable(where: string): { error: string; code: string } {
+  console.warn(`[SEND-RECEIPT] unavailable (${where})`);
+  return { error: SEND_RECEIPT_UNAVAILABLE_MESSAGE, code: "RECEIPT_UNAVAILABLE" };
+}
+
 /** The receipt outcome a provider's send result stands for. */
 export function outcomeOfSend(result: unknown): SendReceiptOutcome {
   if (result && typeof result === "object" && "success" in result && result.success === true) {

@@ -1428,3 +1428,15 @@ label.forwarded-card__file {
   margin: 0;
   color: var(--ink-soft);
 }
+
+.send-review__ok--held {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.forwarded-text {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 12px;
+  min-width: 0;
+}
