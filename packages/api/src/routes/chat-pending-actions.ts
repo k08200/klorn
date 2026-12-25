@@ -32,6 +32,7 @@ import {
 import { upsertAttentionForPendingAction } from "../judge/attention-mirror.js";
 import { noteReplyIfSent } from "../judge/user-outcome.js";
 import { recipientFromToolArgs, recordFeedback } from "../learning/feedback.js";
+import { SEND_OUTCOME_UNKNOWN_MESSAGE } from "../mail/providers/send-outcome-unknown.js";
 import { chatSendHoldUntil, scheduleHeldChatSend } from "../mail/send-queue.js";
 import { logDbFailure } from "../report-db-failure.js";
 
@@ -69,6 +70,17 @@ function mintReceiptForToolArgs(input: {
   // here is a no-op until those tools land. The doctrine list still locks
   // them, so adding them later requires only this case + the executor case.
   return null;
+}
+
+/**
+ * A send whose outcome nobody knows is stored as FAILED (the enum has no other
+ * end state) with that one sentence as its result; `outcome` lets a client show it
+ * as "may have been sent" instead of "failed".
+ */
+function outcomeCodeOf(action: { status: string; result: string | null }) {
+  return action.status === "FAILED" && action.result === SEND_OUTCOME_UNKNOWN_MESSAGE
+    ? { outcome: "UNKNOWN" as const }
+    : {};
 }
 
 const idParamSchema = {
@@ -220,6 +232,7 @@ export async function chatRoutes(app: FastifyInstance) {
             targetLabel,
             reasoning: a.reasoning,
             result: a.result,
+            ...outcomeCodeOf(a),
             createdAt: a.createdAt.toISOString(),
           };
         }),
@@ -273,7 +286,7 @@ export async function chatRoutes(app: FastifyInstance) {
           } catch {
             // Malformed toolArgs — leave label null
           }
-          return { ...a, targetLabel };
+          return { ...a, ...outcomeCodeOf(a), targetLabel };
         }),
       );
 
@@ -459,6 +472,9 @@ export async function chatRoutes(app: FastifyInstance) {
         return { success: true, result: outcome.result, autoAllowed: !!autoAllow };
       }
       if (outcome.kind === "dead") {
+        if (outcome.code) {
+          return reply.code(502).send({ error: outcome.error, code: outcome.code });
+        }
         return reply.code(500).send({ error: outcome.error });
       }
       // retry | lost — execution is durably queued; the worker will finish it.

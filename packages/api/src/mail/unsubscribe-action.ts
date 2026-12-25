@@ -29,6 +29,10 @@ import {
   parseMailtoTarget,
 } from "./list-unsubscribe.js";
 import { mailActionsFor } from "./providers/dispatch.js";
+import {
+  SEND_OUTCOME_UNKNOWN_MESSAGE,
+  SendOutcomeUnknownError,
+} from "./providers/send-outcome-unknown.js";
 import type { SendMailResult } from "./providers/types.js";
 import {
   openSendReceipt,
@@ -114,6 +118,7 @@ async function tryMailto(userId: string, email: UnsubscribableEmail, mailto: str
   } catch (err) {
     // A throw may come after the mail left: the receipt says "unknown", never "refused".
     if (receipt) await settleSendReceipt(receipt, userId, { status: "UNKNOWN" });
+    if (err instanceof SendOutcomeUnknownError) return "outcome-unknown" satisfies MailtoSkipCode;
     throw err;
   }
   if (receipt) await settleSendReceipt(receipt, userId, outcomeOfSend(result));
@@ -166,6 +171,9 @@ export async function unsubscribeFromEmail(
     skipped.push({ method: "mailto", code });
     if (!url && code === "receipt-unavailable") {
       return { ok: false, statusCode: 503, error: SEND_RECEIPT_UNAVAILABLE_MESSAGE };
+    }
+    if (!url && code === "outcome-unknown") {
+      return { ok: false, statusCode: 502, error: SEND_OUTCOME_UNKNOWN_MESSAGE };
     }
   }
 
