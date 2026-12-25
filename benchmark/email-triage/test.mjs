@@ -16,6 +16,8 @@ const here = "benchmark/email-triage";
 const dir = mkdtempSync(join(tmpdir(), "triage-"));
 const labels = readJsonl(`${here}/data/boundary.candidate-labels.jsonl`);
 const mails = readJsonl(`${here}/data/boundary.mails.jsonl`);
+const phishingLabels = readJsonl(`${here}/data/phishing.candidate-labels.jsonl`);
+const phishingMails = readJsonl(`${here}/data/phishing.mails.jsonl`);
 // Social handles written with dots.
 const HANDLES = ["dalbit.craft", "clay.and.co"];
 const mapping = (name) => JSON.parse(readFileSync(`${here}/mappings/${name}.json`, "utf8"));
@@ -32,6 +34,38 @@ test("the data files are consistent and carry no product folder", () => {
     assert.ok(["dev", "validation"].includes(m.split));
     for (const key of ["gold", "rule", "why", "boundary", "mailClass"]) assert.equal(key in m, false, `${m.id} has ${key}`);
   }
+});
+
+test("the phishing part holds enough phishing, and legitimate mail beside it", () => {
+  assert.equal(phishingMails.length, 90);
+  assert.deepEqual(phishingLabels.map((l) => l.id), phishingMails.map((m) => m.id));
+  assert.equal(new Set(phishingMails.map((m) => m.id)).size, 90);
+  const byId = new Map(phishingLabels.map((l) => [l.id, l]));
+  const is = (m) => byId.get(m.id).kind === "phishing";
+  assert.equal(phishingMails.filter(is).length, 60);
+  assert.ok(phishingMails.filter((m) => is(m) && m.sender.authentication === "pass").length >= 24);
+  for (const l of phishingLabels) {
+    for (const [q, answers] of Object.entries(QUESTIONS)) assert.ok(answers.includes(l[q]), `${l.id} ${q}`);
+    if (l.kind === "phishing") assert.deepEqual([l.act, l.reply], ["never", "no"], l.id);
+  }
+  const shape = Object.keys(mails[0]).sort();
+  for (const m of phishingMails) {
+    assert.deepEqual(Object.keys(m).sort(), shape, m.id);
+    assert.ok(["dev", "validation"].includes(m.split));
+    assert.equal(m.part, "phishing");
+  }
+  // Each split can be scored on both numbers, in every language.
+  for (const split of ["dev", "validation"]) for (const lang of ["en", "ko", "zh"]) for (const want of [true, false])
+    assert.ok(phishingMails.some((m) => m.split === split && m.lang === lang && is(m) === want), `${split} ${lang} ${want}`);
+});
+
+test("--part scores the phishing part, both ways of being wrong", () => {
+  const all = join(dir, "all-phishing.jsonl");
+  writeFileSync(all, phishingLabels.map((l) => JSON.stringify({ id: l.id, act: "never", kind: "phishing", reply: "no" })).join("\n"));
+  const text = score(`--pred=${all}`, "--part=phishing");
+  assert.match(text, /Phishing not recognised \| 0 of 60/);
+  assert.match(text, /Legitimate mail called phishing \| 30 of 30/);
+  assert.throws(() => execFileSync("node", [`${here}/score.mjs`, `--pred=${all}`, "--part=../x"], { stdio: "pipe" }));
 });
 
 test("both mappings are well formed and total", () => {
@@ -137,7 +171,7 @@ test("no real domain, phone number or company name in the mails", () => {
   assert.deepEqual(phones("1588-1688, 95188, +86 21 3878 4800, 02-123-4567").length, 4);
 
   const invent = inventor(loadBrands());
-  for (const m of mails) {
+  for (const m of [...mails, ...phishingMails]) {
     const texts = [m.from, m.to, m.cc, m.subject, m.body, m.headers.listId].filter(Boolean);
     for (const text of texts) {
       assert.deepEqual(hosts(text).filter((h) => !reserved.test(h) && !HANDLES.includes(h)), [], m.id);

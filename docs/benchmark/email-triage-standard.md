@@ -195,11 +195,11 @@ The second form is for a product that only exposes folders, and needs
 | Accuracy, macro-F1 and per-answer precision / recall | per question |
 | **All three right** | share of mails with all three answers correct |
 | **Urgent recall** | of the mails due within 24h, the share answered `within_24h`, on its own line: the number a user feels first |
-| **Know-nothing baselines** | printed beside every score: the commonest answer to each question (on the boundary part: `never` 45.8%, `personal` 29.9%, `no` 62.2%; all three right 3.9%), and with a mapping, everything in the one commonest folder (five lanes: 23.5%; four levels: 39.5%). A score is only as good as its distance from these. |
+| **Know-nothing baselines** | printed beside every score: the commonest answer to each question (on the boundary part: `never` 45.8%, `personal` 29.9%, `no` 62.2%; all three right 3.9%), and with a mapping, everything in the one commonest folder (five lanes: 23.5%; four levels: 39.5%). The third column is a system that sorts nothing: `later` for every mail, urgent recall 0, triage score 0. A score is only as good as its distance from these. |
 | **Triage score** | `100 × (1 − cost / cost of answering "later" for everything)`, from the cost of a wrong `act` answer (below). 0 is a system that sorts nothing; 100 is perfect. Below 0 the system does more harm than sorting nothing, and the number is reported as it is. |
 | Buried | due within 24h, answered `never` — the worst error; and "needs action later, answered `never`" |
 | False alarms | not due within 24h, answered `within_24h` |
-| Phishing | not recognised; and answered `within_24h` |
+| Phishing | not recognised; answered `within_24h`; and legitimate mail called phishing |
 | By language | all of the above per language |
 | Folder accuracy | only with `--mapping`: the folder the mapping gives the labels against the product's folder |
 
@@ -369,7 +369,8 @@ by language and each language gets two readers.
 |---|---|---|---|
 | **boundary** | Hard cases at the edges between answers. Tells systems apart; says little about ordinary mail. | 937 (653 dev, 284 validation) | converted, candidate labels |
 | **natural mix** | What an ordinary mailbox looks like, so a headline accuracy means "of the mail a person gets". | 1,000 planned | not built |
-| **hidden test** | The only part a published number may rest on. | 300 boundary + 300 natural planned | not built |
+| **phishing** | Enough phishing to measure, beside the real security and billing mail it imitates. | 90 (60 phishing, 30 legitimate look-alikes; 60 dev, 30 validation) | built, candidate labels |
+| **hidden test** | The only part a published number may rest on. | 300 boundary + 300 natural + 30 phishing planned | not built |
 
 **Natural mix.** Synthetic like the rest, but drawn to a stated distribution
 over `kind` × `act` and language instead of over boundaries. The distribution
@@ -380,26 +381,38 @@ personal 15%, reading 10%, scheduling 7%, phishing 3%, and within 24h 5%,
 later 15%, never 80%. Results are always reported per part; the two are never
 averaged into one number.
 
-**Enough phishing to measure.** The boundary part has 12 phishing mails, which
-is too few: one mail is 8 points of recall. Before any number on phishing is
-reported, the open parts together hold **at least 60** (and the hidden part at
-least 30), spread over the three languages and over the look-alikes that are
-not phishing (a real security alert, a real invoice reminder).
+**Phishing.** The boundary part has 12 phishing mails, which is too few: one
+mail is 8 points of recall. The phishing part adds 60, of which 33 pass sender
+authentication (some carry no link at all), and 30 legitimate mails a nervous filter
+would call phishing. It is scored on its own (`--part=phishing`) and reports
+two numbers: phishing not recognised, and legitimate mail called phishing. A
+number on phishing is never reported from the boundary part alone.
 
-**Hidden test.** Rules, so that it stays hidden:
+**Hidden test.** It exists so that a published number cannot have been trained
+or tuned on. Neither its mails nor its answers are ever in this repository,
+which is public, nor in an issue, a pull request, a CI log or an artifact.
 
-- Written after this standard is frozen, by authors who have not seen any
-  system's errors on the other parts.
-- Mails may be handed to a submitter; **labels never leave the maintainer**.
-  They are not in this repository, not in any issue or log, and are not sent to
-  a model provider as part of a prompt. `score.mjs --labels=<private file>` is
-  run by the maintainer on a submitted predictions file.
-- A submitter gets the headline numbers and the safety counts back, not
-  per-mail results, at most once a week per system.
-- Every hidden mail carries a canary string, so its appearance in a model's
-  output can be detected.
-- When a hidden part has been scored 20 times it is retired to `validation`
-  and a new one is written.
+- **Where it lives.** A separate private repository that only the maintainer
+  can read, holding the mails, the answers and the log of scorings. CI of this
+  repository has no access to it.
+- **How a stranger gets scored.** The mails are not handed out. The submitter
+  sends a way to run their system: an OpenAI-compatible endpoint and a key with
+  a spending limit, or a container image that reads mails as JSON lines on
+  standard input and writes predictions to standard output. The maintainer runs
+  it, scores it with the public `score.mjs`, and returns the report. A product
+  that can do neither is scored on the open parts only, and its result says so.
+- **What that means for the submitter.** An endpoint sees the mails. The
+  submitter agrees not to store them, every hidden mail carries a canary
+  string, and a container with networking off is the preferred route for that
+  reason. This is a promise plus a trip-wire, not a proof.
+- **What comes back.** Headline numbers, safety counts and the baselines; no
+  per-mail results. At most one scoring a week per system. Every scoring is
+  listed publicly with its date, so repeated attempts are visible.
+- **How it is written.** After this standard is frozen, by authors who have not
+  seen any system's errors on the open parts; answers by two people under §8.
+- **When it ends.** After 20 scorings, or at once if a canary turns up, it is
+  retired to `validation` and a new one is written.
+- **Who pays.** The submitter, for their own model's calls.
 
 ## 10. Before anything is published
 
@@ -416,7 +429,21 @@ found while preparing it:
 4. **Provenance.** Every mail is model-written. A public release has to say
    so, with the generating model family, because systems from the same family
    may find the mail easier.
-5. **Licence, name and maintainer** of the public benchmark are not decided.
+5. **Licence: proposed, not decided.** This repository is AGPL-3.0, a software
+   licence. For data it is a poor fit: it is unclear what "source" and
+   "network use" mean for a list of mails, and many companies refuse AGPL
+   material outright, which defeats a benchmark meant for anyone. Proposal:
+   - the open data, answers, `rules.md`, the prompt and the standard under
+     **CC BY 4.0**: anyone may use and adapt them, commercially too, if they
+     name the source;
+   - the tooling (`*.mjs`, the labelling page) stays under the repository's
+     **AGPL-3.0**, or moves to a permissive licence if others should build on it;
+   - the hidden part is licensed to nobody.
+   All mail is synthetic and model-written, so no sender's rights are involved;
+   whether model-written text carries copyright at all differs by country, and
+   CC BY only claims what exists. This is a proposal, not legal advice, and no
+   licence file is added until the founder decides.
+6. **Name and maintainer** are not decided.
 
 ## 11. Decisions for the founder
 
@@ -427,12 +454,14 @@ found while preparing it:
 | 3 | Cost weights for `act` (§4). | The lane benchmark's weights, restated. | The triage score, not the accuracies. |
 | 4 | κ ≥ 0.80 as the bar for an answer key (§8). | 0.80. | How much human labelling is needed. |
 | 5 | Who the two human labelers are, and who adjudicates. | Open. It cannot be a model. | Nothing is an answer key until this is done. |
-| 6 | Publishing at all, and under what name and licence. | Not published. | §10. |
+| 6 | Publishing at all, and under what name. | Not published. | §10. |
+| 7 | Licence of the data. | Proposed: CC BY 4.0 for data and text, tooling as it is. Nothing applied. | Who may use it, and whether companies can. |
+| 8 | Who maintains and runs the hidden test. | Open. Someone has to run submissions by hand. | No published number without it. |
 
 ## 12. What this draft does not do
 
 - It does not change any Klorn code path, flag or lane.
 - It does not settle the 324 mails with an unchecked answer; it marks them.
-- It does not build the natural-mix or hidden parts.
+- It does not build the natural-mix or hidden parts (the phishing part is built).
 - `predict.mjs` has been exercised against a local mock endpoint only; no paid
   model call was made for this draft.

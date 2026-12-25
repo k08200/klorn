@@ -5,7 +5,7 @@
 //
 //   TRIAGE_API_KEY=… node benchmark/email-triage/predict.mjs --model=<name> --out=out.jsonl \
 //        [--api=openai|anthropic] [--base-url=http://localhost:11434/v1] \
-//        [--mails=benchmark/email-triage/data/boundary.mails.jsonl] [--split=dev] \
+//        [--part=boundary|phishing] [--mails=benchmark/email-triage/data/boundary.mails.jsonl] [--split=dev] \
 //        [--limit=50] [--concurrency=4] [--prompt=benchmark/email-triage/prompt.md]
 //
 // Re-running with the same --out continues where it stopped. The key is read
@@ -31,7 +31,12 @@ const concurrency = Math.max(1, Math.min(16, Number(arg("concurrency") ?? 4)));
 const bodyCap = Number(arg("body-cap") ?? 6000);
 
 const done = new Set(existsSync(out) ? readJsonl(out).map((r) => r.id) : []);
-const mails = readJsonl(arg("mails") ?? `${here}/data/boundary.mails.jsonl`)
+const part = arg("part") ?? "boundary";
+if (!/^[a-z-]{1,40}$/.test(part)) {
+  console.error("--part must be the name of a part in data/");
+  process.exit(1);
+}
+const mails = readJsonl(arg("mails") ?? `${here}/data/${part}.mails.jsonl`)
   .filter((m) => split === "all" || m.split === split)
   .filter((m) => !done.has(m.id))
   .slice(0, limit);

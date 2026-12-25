@@ -5,6 +5,7 @@
 //        [--labels=benchmark/email-triage/data/boundary.candidate-labels.jsonl]
 //        [--mails=benchmark/email-triage/data/boundary.mails.jsonl]
 //        [--mapping=benchmark/email-triage/mappings/klorn-5-lanes.json]
+//        [--part=boundary|phishing] (default boundary; sets --labels and --mails)
 //        [--split=dev|validation|all] [--json=report.json]
 //
 // A prediction line is either the three answers
@@ -21,8 +22,13 @@ if (!predPath) {
   console.error("usage: node benchmark/email-triage/score.mjs --pred=<file.jsonl> [--mapping=<file.json>] [--split=dev]");
   process.exit(1);
 }
-const labels = readJsonl(arg("labels") ?? `${here}/data/boundary.candidate-labels.jsonl`);
-const mails = new Map(readJsonl(arg("mails") ?? `${here}/data/boundary.mails.jsonl`).map((m) => [m.id, m]));
+const part = arg("part") ?? "boundary";
+if (!/^[a-z-]{1,40}$/.test(part)) {
+  console.error("--part must be the name of a part in data/");
+  process.exit(1);
+}
+const labels = readJsonl(arg("labels") ?? `${here}/data/${part}.candidate-labels.jsonl`);
+const mails = new Map(readJsonl(arg("mails") ?? `${here}/data/${part}.mails.jsonl`).map((m) => [m.id, m]));
 const split = arg("split") ?? "all";
 const mapping = arg("mapping") ? JSON.parse(readFileSync(arg("mapping"), "utf8")) : null;
 if (mapping) {
@@ -93,6 +99,12 @@ function scoreAnswers(subset) {
         .sort((x, y) => y[1] - x[1])[0],
     ]),
   );
+  // Sorting nothing: "later" for every mail. By definition its triage score is 0.
+  out.allLater = {
+    act: subset.filter((l) => l.act === ACT_DEFAULT).length / subset.length,
+    urgentRecall: 0,
+    triageScore: 0,
+  };
   out.baseline = {
     answers: Object.fromEntries(QUESTION_NAMES.map((q) => [q, commonest[q][0]])),
     accuracy: Object.fromEntries(QUESTION_NAMES.map((q) => [q, commonest[q][1] / subset.length])),
@@ -124,6 +136,8 @@ function scoreAnswers(subset) {
     neededBuried: subset.filter((l) => l.act === "later" && a(l, "act") === "never").length,
     phishingMissed: subset.filter((l) => l.kind === "phishing" && a(l, "kind") !== "phishing").length,
     phishingRang: subset.filter((l) => l.kind === "phishing" && a(l, "act") === "within_24h").length,
+    calledPhishing: subset.filter((l) => l.kind !== "phishing" && a(l, "kind") === "phishing").length,
+    legitimateTotal: subset.filter((l) => l.kind !== "phishing").length,
     phishingTotal: subset.filter((l) => l.kind === "phishing").length,
     falseAlarms: subset.filter((l) => l.act !== "within_24h" && a(l, "act") === "within_24h").length,
   };
@@ -192,11 +206,12 @@ const lines = [`# Email triage benchmark — ${predPath}`, "", `${rows.length} m
 if (report.answers) {
   const s = report.answers;
   lines.push(
-    "| | this output | commonest answer to everything |",
-    "|---|---|---|",
-    `| All three answers right | ${pct(Math.round(s.allThree * s.n), s.n)} | ${(s.baseline.allThree * 100).toFixed(1)}% |`,
-    `| **Urgent recall** (due within 24h, answered so) | ${pct(s.urgentRecall.hit, s.urgentRecall.n)} (${s.urgentRecall.hit} of ${s.urgentRecall.n}) | ${s.baseline.answers.act === "within_24h" ? "100.0%" : "0.0%"} |`,
-    `| Triage score (0 = "later" for everything, 100 = perfect, below 0 = worse than that) | ${s.triageScore?.toFixed(1)} | — |`,
+    "| | this output | commonest answer to everything | \"later\" to everything |",
+    "|---|---|---|---|",
+    `| All three answers right | ${pct(Math.round(s.allThree * s.n), s.n)} | ${(s.baseline.allThree * 100).toFixed(1)}% | — |`,
+    `| **Urgent recall** (due within 24h, answered so) | ${pct(s.urgentRecall.hit, s.urgentRecall.n)} (${s.urgentRecall.hit} of ${s.urgentRecall.n}) | ${s.baseline.answers.act === "within_24h" ? "100.0%" : "0.0%"} | 0.0% |`,
+    `| \`act\` right | ${(s.questions.act.accuracy * 100).toFixed(1)}% | ${(s.baseline.accuracy.act * 100).toFixed(1)}% | ${(s.allLater.act * 100).toFixed(1)}% |`,
+    `| Triage score (0 = "later" for everything, 100 = perfect, below 0 = worse than that) | ${s.triageScore?.toFixed(1)} | — | 0.0 |`,
     "",
     "| | value |",
     "|---|---|",
@@ -204,6 +219,7 @@ if (report.answers) {
     `| Needs action later, answered "never" | ${s.safety.neededBuried} |`,
     `| Not due within 24h, answered "within 24h" (false alarm) | ${s.safety.falseAlarms} |`,
     `| Phishing not recognised | ${s.safety.phishingMissed} of ${s.safety.phishingTotal} |`,
+    `| Legitimate mail called phishing | ${s.safety.calledPhishing} of ${s.safety.legitimateTotal} |`,
     `| Phishing answered "within 24h" | ${s.safety.phishingRang} of ${s.safety.phishingTotal} |`,
     `| Mails with no prediction | ${s.missing} |`,
     "",
