@@ -14,6 +14,7 @@
  */
 
 import { type ShippedLanguage, toShippedLanguage } from "../shipped-languages.js";
+import type { Tier } from "./tiers.js";
 
 /** Keys are dotted and namespaced so free prose can never collide with one. */
 export const STATIC_TIER_REASONS = {
@@ -157,4 +158,13 @@ function capTierReason(text: string): string {
     .slice(0, TIER_REASON_MAX_CHARS - 1)
     .join("")
     .trimEnd()}${ELLIPSIS}`;
+}
+
+/**
+ * The judge's reason for a mail whose lane the user's pin decided. Stored as
+ * written: an unblock finds the mail its block's Silent pin put there by it
+ * (mail/sender-blocks.ts).
+ */
+export function pinnedTierReason(tier: Tier): string {
+  return `Pinned — you set this sender to always ${tier}`;
 }
