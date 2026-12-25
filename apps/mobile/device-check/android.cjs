@@ -25,6 +25,7 @@ const wait = (t) => new Promise((r) => setTimeout(r, t));
       await open("customerReplies", "ko"); await shot("scale" + f + "-today");
       await p.goto("https://localhost/calendar"); await wait(4000);
       await p.evaluate(() => [...document.querySelectorAll("button,[role=tab],[role=radio]")].find((b) => /^(주|주간|Week)$/.test(b.textContent.trim()))?.click()); await wait(2000); await shot("scale" + f + "-week");
+      await p.evaluate(() => document.querySelector(".cal-head__month-btn")?.click()); await wait(1500); await shot("scale" + f + "-month");
     }
     sh("settings put system font_scale 1.0"); process.exit(0);
   }
