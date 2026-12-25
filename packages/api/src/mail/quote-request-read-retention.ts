@@ -1,7 +1,8 @@
 /**
  * Deletes the model's remembered answers (quote-request-model-queue.ts) and the
- * reasons requests left Today (customer-reply-closed-log.ts) once they are MODEL_READ_KEEP_DAYS old, for every user, whether or not they ever
- * load Today again.
+ * reasons requests left Today (customer-reply-closed-log.ts) once they are
+ * MODEL_READ_KEEP_DAYS old, for every user, whether or not they ever load Today
+ * again.
  *
  * Behind no flag, neither theirs nor LOG_RETENTION_ENABLED: rows written while
  * a flag was open must still go after it closes. With no rows a run is one

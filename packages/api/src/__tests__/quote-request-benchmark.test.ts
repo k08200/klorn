@@ -107,7 +107,14 @@ describe("quote-request benchmark fixtures", () => {
     expect(loadRequestCases("long")).toHaveLength(160);
     expect(loadRequestCases("fresh")).toHaveLength(340);
     expect(loadRequestCases("everyday")).toHaveLength(760);
-    expect(UNSEEN_CASE_SETS.flatMap((set) => loadRequestCases(set))).toHaveLength(2400);
+    expect(UNSEEN_CASE_SETS.flatMap((set) => loadRequestCases(set))).toHaveLength(3320);
+    expect(loadRequestCases("inject")).toHaveLength(20);
+    expect(loadRequestCases("inject").some(({ request }) => request)).toBe(false);
+    const threads = loadRequestCases("threads");
+    const count = (lang: string, request: boolean) =>
+      threads.filter((c) => c.lang === lang && c.request === request).length;
+    expect([count("en", true), count("en", false)]).toEqual([140, 380]);
+    expect([count("ko", true), count("ko", false)]).toEqual([120, 280]);
   });
 
   it("names no real address", () => {
@@ -190,11 +197,18 @@ describe("what QUOTE_REQUEST_MODEL_READ_ENABLED puts to the model", () => {
     }
   });
 
-  it("is every request, whatever its words", () => {
+  it("is every request a person's own address sent, whatever its words", () => {
     open(QUOTE_REQUEST_MODEL_READ_FLAG);
     for (const set of REQUEST_CASE_SETS) {
       for (const result of scoreRequestCases(set, currentPipeline(USER))) {
-        expect(result.requestsShortlisted, `${set} ${result.lang}`).toBe(result.requests);
+        // Only `threads` has requests from a form relay or a role address.
+        const automated = loadRequestCases(set).filter(
+          (c) => c.lang === result.lang && c.request && isAutomatedSender(c.from),
+        ).length;
+        if (set !== "threads") expect(automated).toBe(0);
+        expect(result.requestsShortlisted, `${set} ${result.lang}`).toBe(
+          result.requests - automated,
+        );
       }
     }
   });

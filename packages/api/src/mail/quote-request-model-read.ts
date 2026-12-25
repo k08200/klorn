@@ -29,8 +29,8 @@ export function quoteRequestModelReadOpenTo(userId: string | undefined): boolean
 export const MODEL_READ_MAX_CHARS = 4_000;
 /**
  * Room for the answer with a long asking sentence. The provider returns nothing
- * at all for an answer cut short: at 120 to 140 tokens, 11 of 140 requests whose
- * sentence was long came back empty and were lost.
+ * at all for an answer cut short: at 140 tokens, 10 of 160 made-up requests came
+ * back empty and were lost.
  */
 export const MODEL_READ_MAX_TOKENS = 500;
 /** Quoted earlier mail sent along, so the model can tell who wants what from whom. */
