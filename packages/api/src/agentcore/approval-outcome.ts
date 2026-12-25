@@ -6,8 +6,13 @@
  *
  * Read from the constants the writers store in `result` (one place for both),
  * so no client has to match English text and old rows get a code too.
+ *
+ * FAILED means the last attempt did not succeed. For a mail it does not prove
+ * that nothing went out: an attempt whose answer was lost and was then retried
+ * can end here too. What each code promises: packages/contract/src/approvals.ts.
  */
 import { createHash } from "node:crypto";
+import type { ApprovalOutcome } from "@klorn/contract";
 import { SUPERSEDED_RESULT } from "./superseded-proposal.js";
 import { SEND_OUTCOME_UNKNOWN_TEXT } from "./tool-failure.js";
 
@@ -18,24 +23,6 @@ export const CANCELLED_RESULT = "Cancelled before sending";
 const EXPIRED_PREFIX = "Auto-expired after ";
 /** `PendingAction.result` when nobody decided in time. */
 export const expiredResult = (hours: number): string => `${EXPIRED_PREFIX}${hours}h`;
-
-export type ApprovalOutcome =
-  /** Waiting for the user. */
-  | "PENDING"
-  /** Approved; held, running or waiting for a retry. */
-  | "RUNNING"
-  | "DONE"
-  /** It did not happen. */
-  | "FAILED"
-  /** A send whose answer was lost: it may have gone out. */
-  | "UNKNOWN"
-  | "REJECTED"
-  /** The user changed the draft and sent it themselves: a mail did go out. */
-  | "EDITED_SENT"
-  | "EXPIRED"
-  /** A newer draft took its place. */
-  | "SUPERSEDED"
-  | "CANCELLED";
 
 /** The provider can refuse an action that ran: the stored result is then the refusal. */
 function isRefusal(result: string): boolean {

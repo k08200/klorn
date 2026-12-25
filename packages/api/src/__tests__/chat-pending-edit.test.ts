@@ -278,6 +278,12 @@ describe("approve after an edit", () => {
     expect(enqueueAction).not.toHaveBeenCalled();
   });
 
+  it("takes null, which the list gives for anything but a mail, as no version", async () => {
+    const res = await approve({ draftVersion: null });
+    expect(res.statusCode).toBe(200);
+    expect(enqueueAction).toHaveBeenCalledTimes(1);
+  });
+
   it("answers 400 for a version that is not text", async () => {
     const res = await approve({ draftVersion: 3 });
     expect(res.statusCode).toBe(400);

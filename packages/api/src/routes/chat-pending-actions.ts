@@ -10,6 +10,7 @@
  */
 
 import { createHash } from "node:crypto";
+import type { ApprovalClientFields, ApproveErrorCode } from "@klorn/contract";
 import type { ActionStatus, Prisma } from "@prisma/client";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { claimAndRunOutboxRow, enqueueAction, type OutboxRow } from "../agentcore/action-outbox.js";
@@ -122,10 +123,13 @@ const draftEditBodySchema = {
 /** The user confirmed one text and the stored draft is another: nothing is claimed or sent. */
 class DraftChangedError extends Error {}
 
-const DRAFT_CHANGED = {
-  error: "The draft changed after it was shown. Read it again before sending.",
-  code: "DRAFT_CHANGED",
-} as const;
+/** A refusal of the approve route, with the code clients act on. */
+const approveError = (error: string, code: ApproveErrorCode) => ({ error, code });
+
+const DRAFT_CHANGED = approveError(
+  "The draft changed after it was shown. Read it again before sending.",
+  "DRAFT_CHANGED",
+);
 
 interface ListedAction {
   status: string;
@@ -170,7 +174,7 @@ async function clientFields(userId: string, actions: readonly ListedAction[]) {
       ] as const;
     }),
   );
-  return (action: ListedAction) => {
+  return (action: ListedAction): ApprovalClientFields => {
     const sends = action.toolName === "send_email";
     const target = sends ? replyTargetOf(action.toolArgs) : null;
     return {
@@ -370,18 +374,17 @@ export async function chatRoutes(app: FastifyInstance) {
         return reply.code(404).send({ error: "Action not found" });
       }
       if (action.status !== "PENDING") {
-        return reply.code(400).send({
-          error: `Action already ${action.status.toLowerCase()}`,
-          code: "ACTION_ALREADY_DECIDED",
-        });
+        return reply
+          .code(400)
+          .send(
+            approveError(`Action already ${action.status.toLowerCase()}`, "ACTION_ALREADY_DECIDED"),
+          );
       }
       // A receipt undo once wrote `undo_<tool>` proposals that nothing can
       // execute (agentcore/undo-proposal.ts). Refused before anything is claimed
       // or run, with words instead of the executor's "Unknown function".
       if (isUndoProposal(action.toolName)) {
-        return reply
-          .code(410)
-          .send({ error: RETIRED_UNDO_PROPOSAL, code: "UNDO_PROPOSAL_RETIRED" });
+        return reply.code(410).send(approveError(RETIRED_UNDO_PROPOSAL, "UNDO_PROPOSAL_RETIRED"));
       }
       // archive_email / delete_email were offered to the agent with no
       // executor behind them; a row written then can never run. Refused the
@@ -389,7 +392,7 @@ export async function chatRoutes(app: FastifyInstance) {
       if (isRetiredAgentMailTool(action.toolName)) {
         return reply
           .code(410)
-          .send({ error: RETIRED_AGENT_MAIL_TOOL, code: "AGENT_MAIL_TOOL_RETIRED" });
+          .send(approveError(RETIRED_AGENT_MAIL_TOOL, "AGENT_MAIL_TOOL_RETIRED"));
       }
 
       // toolArgs is JSONB post-#332 (already parsed), but legacy rows can
@@ -398,14 +401,14 @@ export async function chatRoutes(app: FastifyInstance) {
       let toolArgs = parseArgs(action.toolArgs);
 
       // The version of the draft the user confirmed. Another device may have edited
-      // it since; a client that sends none (the web, older apps) approves the
-      // stored draft, as before.
-      const { draftVersion: confirmed } = (request.body as { draftVersion?: unknown } | null) ?? {};
-      if (confirmed !== undefined && typeof confirmed !== "string") {
-        return reply.code(400).send({ error: "draftVersion must be a string" });
+      // it since; a client that sends none (the web, older apps), or the null the
+      // list gives for anything but a mail, approves the stored draft, as before.
+      const confirmed = (request.body as { draftVersion?: unknown } | null)?.draftVersion ?? null;
+      if (confirmed !== null && typeof confirmed !== "string") {
+        return reply.code(400).send({ error: "draftVersion must be a string or null" });
       }
       const isAnotherDraft = (args: unknown) =>
-        confirmed !== undefined && draftVersion(action.toolName, args) !== confirmed;
+        confirmed !== null && draftVersion(action.toolName, args) !== confirmed;
       if (isAnotherDraft(toolArgs)) return reply.code(409).send(DRAFT_CHANGED);
 
       // Undo send (MAIL_V3, mail/send-queue.ts): a send_email is held for the
@@ -481,10 +484,11 @@ export async function chatRoutes(app: FastifyInstance) {
         throw err;
       }
       if (!claimed) {
-        return reply.code(409).send({
-          error: "Action already processed by another request",
-          code: "ACTION_ALREADY_DECIDED",
-        });
+        return reply
+          .code(409)
+          .send(
+            approveError("Action already processed by another request", "ACTION_ALREADY_DECIDED"),
+          );
       }
 
       // Decision side-effect: surface the item as EXECUTED (claimed) in the
@@ -559,12 +563,10 @@ export async function chatRoutes(app: FastifyInstance) {
         return { success: true, result: outcome.result, autoAllowed: !!autoAllow };
       }
       if (outcome.kind === "dead") {
-        // The code tells "it did not happen" from "it may have gone out".
         const unknown = outcome.error === SEND_OUTCOME_UNKNOWN_TEXT;
-        return reply.code(500).send({
-          error: outcome.error,
-          code: unknown ? "SEND_OUTCOME_UNKNOWN" : "ACTION_FAILED",
-        });
+        return reply
+          .code(500)
+          .send(approveError(outcome.error, unknown ? "SEND_OUTCOME_UNKNOWN" : "ACTION_FAILED"));
       }
       // retry | lost — execution is durably queued; the worker will finish it.
       return { success: true, queued: true, autoAllowed: !!autoAllow };
