@@ -655,6 +655,7 @@ export const ko: Messages = {
   "calendar.agendaLabel": "일정",
   "calendar.empty": "이날은 캘린더에 일정이 없어요.",
   "calendar.allDay": "종일",
+  "calendar.until": "{time}까지",
   "calendar.now": "지금 {time}",
   "calendar.source.work": "회사",
   "calendar.source.personal": "개인",

@@ -51,7 +51,12 @@ export function RsvpBar({ event, past }: { event: CalendarEventWire; past: boole
       const next = await getServices().ep.calendar.answer(event.id, answer);
       queryClient.setQueryData(hk.calendarRsvp(event.id), next);
       if (next.removed) {
-        await queryClient.invalidateQueries({ queryKey: ["calendar", "week"] });
+        // The year too, which is otherwise kept for a day. Not the event itself:
+        // it is gone, and asking for it again would only hold this up.
+        await queryClient.invalidateQueries({
+          queryKey: ["calendar"],
+          predicate: (query) => query.queryKey[2] !== event.id,
+        });
         navigate({ name: "calendar" });
       }
     } catch {
