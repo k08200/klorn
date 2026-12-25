@@ -20,6 +20,7 @@ import { digestAttachments, normalizeAttachmentMime } from "../mail/attachment-d
 import { MAX_MAIL_FILES_BYTES } from "../mail/attachment-turn.js";
 import { closeLeftInboxAttention, removeLeftInboxRow } from "../mail/left-inbox.js";
 import {
+  ClientGoneError,
   inUploadTurn,
   readInTime,
   UPLOAD_TOO_SLOW,
@@ -334,6 +335,8 @@ async function composeInTurn(request: FastifyRequest, reply: FastifyReply) {
     form = await readInTime(request, () => readComposeForm(request));
   } catch (err) {
     if (err instanceof UploadTooSlowError) return reply.code(408).send(UPLOAD_TOO_SLOW);
+    // Nothing failed here and nobody reads the answer: no log line, no Sentry.
+    if (err instanceof ClientGoneError) return reply.code(400).send();
     const code = err instanceof Error ? (err as Error & { code?: string }).code : undefined;
     if (code === "FST_REQ_FILE_TOO_LARGE") {
       return reply

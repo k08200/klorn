@@ -76,11 +76,19 @@ function occupy(place: Room, cost: number, limitMs: number): Release {
   return release;
 }
 
-/** Take a turn for a mail of `bytes`; null when `waitMs` passes first. */
+/**
+ * Take a turn for a mail of `bytes`; null when `waitMs` passes first, or when
+ * `signal` says that nobody waits for it any more.
+ */
 export function takeAttachmentTurn(
   bytes: number | null,
-  { waitMs, limitMs = TURN_LIMIT_MS }: { waitMs?: number; limitMs?: number } = {},
+  {
+    waitMs,
+    limitMs = TURN_LIMIT_MS,
+    signal,
+  }: { waitMs?: number; limitMs?: number; signal?: AbortSignal } = {},
 ): Promise<Release | null> {
+  if (signal?.aborted) return Promise.resolve(null);
   const { place, cost } = placeOf(bytes);
   const { waiting } = place;
   if (waiting.length === 0 && place.inUse + cost <= place.capacity) {
@@ -92,16 +100,20 @@ export function takeAttachmentTurn(
       cost,
       start: () => {
         clearTimeout(timer);
+        signal?.removeEventListener("abort", leave);
         resolve(occupy(place, cost, limitMs));
       },
     };
-    waiting.push(waiter);
-    if (waitMs === undefined) return;
-    timer = setTimeout(() => {
+    const leave = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", leave);
       waiting.splice(waiting.indexOf(waiter), 1);
       resolve(null);
       // It may have been the one the rest were waiting behind.
       startNext(place);
-    }, waitMs);
+    };
+    waiting.push(waiter);
+    signal?.addEventListener("abort", leave);
+    if (waitMs !== undefined) timer = setTimeout(leave, waitMs);
   });
 }

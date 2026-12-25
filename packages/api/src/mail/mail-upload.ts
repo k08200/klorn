@@ -28,6 +28,8 @@ export const UPLOAD_TOO_SLOW = {
 };
 
 export class UploadTooSlowError extends Error {}
+/** The client went away before its files had arrived: nobody reads the answer. */
+export class ClientGoneError extends Error {}
 
 /** Read the rest of a refused body and drop it, so the client gets its answer. */
 function dropBody(request: FastifyRequest): void {
@@ -47,22 +49,39 @@ export async function inUploadTurn(
     dropBody(request);
     return reply.code(413).send(TOO_LARGE);
   }
-  const release = await takeAttachmentTurn(length, { waitMs: TURN_WAIT_MS });
+  // A client that goes away while it waits leaves the line.
+  const gone = new AbortController();
+  const leave = () => gone.abort();
+  reply.raw.once("close", leave);
+  if (reply.raw.destroyed) leave();
+  const release = await takeAttachmentTurn(length, { waitMs: TURN_WAIT_MS, signal: gone.signal });
+  reply.raw.off("close", leave);
   if (!release) {
     dropBody(request);
     return reply.code(503).header("retry-after", "60").send(ATTACHMENTS_BUSY);
   }
   try {
+    // It may have gone between its turn and here.
+    if (reply.raw.destroyed) return reply.code(503).send(ATTACHMENTS_BUSY);
     return await handle();
   } finally {
     release();
   }
 }
 
-/** Read the body; after the limit the rest is dropped and `UploadTooSlowError` thrown. */
+/**
+ * Read the body. After the limit the rest is dropped and `UploadTooSlowError`
+ * thrown; a client that hangs up first is a `ClientGoneError`, at once.
+ */
 export async function readInTime<T>(request: FastifyRequest, read: () => Promise<T>): Promise<T> {
   let timer: NodeJS.Timeout | undefined;
+  let onClose = () => {};
   const limit = new Promise<never>((_, reject) => {
+    onClose = () => {
+      if (!request.raw.readableEnded) reject(new ClientGoneError("client went away"));
+    };
+    request.raw.once("close", onClose);
+    if (request.raw.destroyed) onClose();
     timer = setTimeout(() => {
       dropBody(request);
       reject(new UploadTooSlowError("upload too slow"));
@@ -75,5 +94,6 @@ export async function readInTime<T>(request: FastifyRequest, read: () => Promise
     return await Promise.race([reading, limit]);
   } finally {
     clearTimeout(timer);
+    request.raw.off("close", onClose);
   }
 }

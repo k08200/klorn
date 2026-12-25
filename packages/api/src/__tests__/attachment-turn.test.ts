@@ -1,3 +1,6 @@
+import { once } from "node:events";
+import { type AddressInfo, connect } from "node:net";
+import multipart from "@fastify/multipart";
 import Fastify from "fastify";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -109,25 +112,32 @@ describe("a request that brings files", () => {
   afterEach(() => vi.doUnmock("../mail/attachment-turn.js"));
 
   /** A real server whose limits are short; `read` counts the bodies it began to read. */
-  async function server() {
+  async function server({ waitMs = 150, uploadMs = 300, form = false } = {}) {
     vi.resetModules();
     vi.doMock("../mail/attachment-turn.js", async (original) => ({
       ...(await original<typeof import("../mail/attachment-turn.js")>()),
-      TURN_WAIT_MS: 150,
-      UPLOAD_LIMIT_MS: 300,
+      TURN_WAIT_MS: waitMs,
+      UPLOAD_LIMIT_MS: uploadMs,
     }));
     const { inUploadTurn, readInTime, UPLOAD_TOO_SLOW, UploadTooSlowError } = await import(
       "../mail/mail-upload.js"
     );
     const app = Fastify();
     let read = 0;
-    app.addContentTypeParser("multipart/form-data", (_request, _body, done) => done(null));
+    if (form) await app.register(multipart, { limits: { fileSize: 20 * MB } });
+    else app.addContentTypeParser("multipart/form-data", (_request, _body, done) => done(null));
     app.post("/", (request, reply) =>
       inUploadTurn(request, reply, async () => {
         read += 1;
         try {
           const bytes = await readInTime(request, async () => {
             let total = 0;
+            if (form) {
+              for await (const part of request.parts()) {
+                if (part.type === "file") total += (await part.toBuffer()).length;
+              }
+              return total;
+            }
             for await (const chunk of request.raw) total += (chunk as Buffer).length;
             return total;
           });
@@ -179,6 +189,49 @@ describe("a request that brings files", () => {
     ]);
     expect(reads()).toBe(1);
     await slow;
+    app.server.closeAllConnections();
+    await app.close();
+  });
+
+  /** A client on a bare socket: a form of `size` bytes of which `sent` go out. */
+  async function client(port: number, size: number, sent: number) {
+    const start = '--x\r\nContent-Disposition: form-data; name="files"; filename="a"\r\n\r\n';
+    const end = "\r\n--x--\r\n";
+    const socket = connect(port, "127.0.0.1");
+    socket.on("error", () => {});
+    await once(socket, "connect");
+    socket.write(
+      `POST / HTTP/1.1\r\nHost: x\r\nContent-Type: multipart/form-data; boundary=x\r\nContent-Length: ${start.length + size + end.length}\r\n\r\n${start}`,
+    );
+    socket.write(Buffer.alloc(sent));
+    if (sent === size) socket.write(end);
+    await new Promise((r) => setTimeout(r, 100));
+    return {
+      hangUp: () => socket.destroy(),
+      answer: async () => {
+        const [data] = (await once(socket, "data")) as [Buffer];
+        socket.destroy();
+        return String(data).split("\r\n")[0];
+      },
+    };
+  }
+
+  it.each([
+    ["with its files still on the way", 6 * MB, 1000],
+    ["with much of its files sent", 6 * MB, 5 * MB],
+    ["with all of its files sent", 6 * MB, 6 * MB],
+  ])("a client that hangs up while it waits, %s, holds up nobody", async (_name, size, sent) => {
+    const { app } = await server({ waitMs: 10_000, uploadMs: 10_000, form: true });
+    const { port } = app.server.address() as AddressInfo;
+    const first = await client(port, 6 * MB, 1000);
+    const second = await client(port, size, sent);
+    second.hangUp();
+    await new Promise((r) => setTimeout(r, 50));
+    const third = await client(port, 6 * MB, 6 * MB);
+    const started = Date.now();
+    first.hangUp();
+    expect(await third.answer()).toBe("HTTP/1.1 200 OK");
+    expect(Date.now() - started).toBeLessThan(2000);
     app.server.closeAllConnections();
     await app.close();
   });
