@@ -106,22 +106,23 @@ All of them are fixed (the PRs were open at the time; they are merged now). No p
 | Home (needs you, meetings, approvals) | WORKS | `screens`, `calendar-month`, `behaviour` specs |
 | Mail list, 5 lanes, account filter | WORKS | `mail-behaviour.spec` |
 | Move lane, undo, keep sender, Done, Later, multi-select | WORKS | `mail-behaviour`, `drag-lane` specs |
-| Star, archive, trash, spam, block sender | MISSING | no such call in the app's `endpoints.ts` |
+| Star, archive, trash, spam, block sender | BUILT, OFF | `VITE_MAILBOX_ACTIONS`, `VITE_SPAM_BLOCK`, plus their server switches · `mailbox-actions`, `spam-block` specs |
 | Reader, images blocked, links leave the app | BROKEN on iPhone (links) | fixed in #2093. Limits there: a mail address opens the phone's mail app, and pinch-to-enlarge does nothing |
 | Compose, reply, reply all, Cc/Bcc, forward, AI draft | WORKS | `mail-behaviour`, `compose-v2`, `compose-ai` specs |
 | Attachments: add, open, share | WORKS | `compose-attachments`, `reader-attachments` specs · the phone's share sheet not checked |
 | Subscriptions clean-up | WORKS, off in production | `mail-behaviour.spec` · the route answers 404, so the entry is hidden |
 | Search: mail, people, events, files | WORKS | `stage2-behaviour.spec` |
 | Calendar: week strip, month, day list | WORKS | `calendar-month`, `hub-behaviour` specs |
-| Calendar: day/week time grid, year, schedule | MISSING | web only (`view-model.ts`) |
+| Calendar: day/week time grid | BUILT, OFF | `VITE_CALENDAR_GRID` (`TimeGrid.tsx`); the List view is the schedule. Reading only: no drag, no tap on an empty hour |
+| Calendar: year | MISSING | web only (`view-model.ts`) |
 | Create an event, also from a sentence | WORKS | `hub-behaviour.spec` · the sentence step not tested |
 | Edit or delete an event | MISSING | no such call in the app |
 | Answer an invitation | WORKS, off in production | `calendar-rsvp.spec` |
 | Team free time | WORKS, team accounts off in production | `hub-behaviour.spec` · broken on a phone held sideways, fixed in #2090 |
 | Assistant chat, event draft card | WORKS | `hub-behaviour.spec`; the card is also in the layout pass |
 | Chat: send-approval card | PARTLY | No card in the chat; the same item is under Approvals |
-| Chat: mail clean-up card | MISSING | The server returns `mailActionDraft`; `ChatThread.tsx` ignores it, so there is nothing to confirm |
-| Chat: open an older conversation | MISSING | the app reopens only the latest |
+| Chat: mail clean-up card | WORKS | `mail-card-model.ts`, `ChatThread.tsx` |
+| Chat: open an older conversation | BUILT, OFF | `VITE_CHAT_HISTORY` · `chat-history.spec` |
 | Approvals: send, edit, reject | WORKS | `hub-behaviour.spec` |
 | Files list | BROKEN on `main` | fixed in #2090 (`hidden-content.spec`) |
 | Files: Klorn Drive, Google Drive | off in production | the drive route answers 404, so only mail attachments show |

@@ -46,4 +46,10 @@ export const SPAM_BLOCK = import.meta.env.VITE_SPAM_BLOCK === "1";
  */
 export const CUSTOMER_REPLIES = import.meta.env.VITE_CUSTOMER_REPLIES === "1";
 
+/**
+ * Calendar's Day and Week time grids and the List / Day / Week switch
+ * (screens/calendar/TimeGrid.tsx). Reading only; off until tried on a phone.
+ */
+export const CALENDAR_GRID = import.meta.env.VITE_CALENDAR_GRID === "1";
+
 export const APP_VERSION = "1.0.0";

@@ -19,10 +19,12 @@ import {
   useTeams,
 } from "../../api/queries-hub";
 import type { CalendarEventWire, EventDraftWire } from "../../api/wire";
+import { CALENDAR_GRID } from "../../config";
 import { formatRelativeFromNow } from "../../i18n/format";
 import { useI18n } from "../../i18n/I18nProvider";
 import { ListDetail } from "../../layout/ListDetail";
 import { openExternal } from "../../platform/external";
+import { kv } from "../../platform/kv";
 import { safeMeetingHref } from "../../platform/meeting-link";
 import { useLinkProps, useRouter } from "../../router/Router";
 import { Icon } from "../../ui/Icon";
@@ -31,6 +33,7 @@ import { useNow } from "../../ui/useNow";
 import { useOnline } from "../../ui/useOnline";
 import { handOffToAssistant } from "../assistant/handoff";
 import { isKnownZone, isOngoing, meetingService } from "../today/model";
+import { type CalendarMode, isCalendarMode } from "./grid-model";
 import {
   addDays,
   addMonths,
@@ -62,7 +65,11 @@ import { NewEventSheet } from "./NewEventSheet";
 import { RsvpBar } from "./RsvpBar";
 import { legendName, purposeOfLinked, sourceColor, sourceName } from "./sources";
 import { TeamFreeSheet } from "./TeamFreeSheet";
+import { ModeSwitch, TimeGrid } from "./TimeGrid";
 import "./calendar.css";
+
+/** Where the picked view (list, day, week) is kept on this device. */
+const MODE_KEY = "klorn.calendar.mode";
 
 function deviceZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
@@ -618,6 +625,33 @@ export function CalendarScreen({ id }: { id?: string }) {
   const [sheet, setSheet] = useState<"new" | "team" | null>(null);
   const [view, setView] = useState<"week" | "month">("week");
   const [teamDraft, setTeamDraft] = useState<EventDraftWire | null>(null);
+  const [mode, setMode] = useState<CalendarMode>("list");
+  const gridTop = useRef<number | null>(null);
+  const picked = useRef(false);
+
+  useEffect(() => {
+    if (!CALENDAR_GRID) return;
+    void kv.getItem(MODE_KEY).then((stored) => {
+      if (!picked.current && isCalendarMode(stored)) setMode(stored);
+    });
+  }, []);
+
+  const showMode = (next: CalendarMode) => {
+    gridTop.current = null;
+    setMode(next);
+  };
+  const pickMode = (next: CalendarMode) => {
+    picked.current = true;
+    showMode(next);
+    // The week's columns need the strip above them, not the month.
+    if (next === "week") setView("week");
+    void kv.setItem(MODE_KEY, next);
+  };
+  /** A day of the week grid opens as a day; the week stays the picked view. */
+  const openDay = (day: DayKey) => {
+    setSelected(day);
+    if (mode === "week") showMode("day");
+  };
 
   const days = useMemo(
     () =>
@@ -644,7 +678,7 @@ export function CalendarScreen({ id }: { id?: string }) {
 
   const offline = events.isError && isApiError(events.error) && events.error.isOffline;
   const agenda = (
-    <div className="cal-pane">
+    <div className="cal-pane" data-grid={mode === "list" ? undefined : mode}>
       <header className="cal-head">
         <CalendarHeader
           selected={selected}
@@ -657,7 +691,11 @@ export function CalendarScreen({ id }: { id?: string }) {
             setSheet("new");
           }}
           view={view}
-          onToggleView={() => setView((v) => (v === "month" ? "week" : "month"))}
+          onToggleView={() => {
+            // Seven columns cannot sit under a month: the picked day does.
+            if (view === "week" && mode === "week") showMode("day");
+            setView(view === "month" ? "week" : "month");
+          }}
         />
         {view === "month" ? (
           <MonthGrid
@@ -674,14 +712,38 @@ export function CalendarScreen({ id }: { id?: string }) {
             selected={selected}
             today={today}
             busy={busy}
-            onSelect={setSelected}
+            onSelect={openDay}
             onShift={(weeks) => setSelected((d) => addDays(d, weeks * 7))}
           />
         )}
+        {CALENDAR_GRID ? <ModeSwitch mode={mode} onChange={pickMode} /> : null}
       </header>
-      <div className="cal-scroll">
+      <div
+        className="cal-scroll"
+        onScroll={(e) => {
+          if (mode !== "list") gridTop.current = e.currentTarget.scrollTop;
+        }}
+      >
         {!online || (offline && events.data) ? <OfflineBanner /> : null}
-        {events.data ? (
+        {events.data && mode !== "list" ? (
+          <TimeGrid
+            key={mode}
+            days={mode === "week" ? days : [selected]}
+            events={list}
+            now={now}
+            zone={zone}
+            selectedId={id}
+            lookOf={(event) => {
+              const source = sourceOf(event, ctx.primaryPurpose);
+              return {
+                color: sourceColor(source, ctx.purposeOf(event)),
+                source: sourceName(source, t),
+              };
+            }}
+            onOpenDay={openDay}
+            scrollTop={gridTop}
+          />
+        ) : events.data ? (
           <Agenda
             day={selected}
             today={today}
