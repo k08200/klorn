@@ -48,8 +48,8 @@ export function focusReplyEntry(): void {
     return;
   }
   if (!(input instanceof HTMLElement)) return;
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  input.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+  // At once: typing right after R stops a smooth scroll half way, with the box off screen.
+  input.scrollIntoView({ block: "center", behavior: "instant" });
   input.focus({ preventScroll: true });
 }
 
