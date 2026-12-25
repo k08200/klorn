@@ -5,14 +5,19 @@ struct VerificationAlertList: Decodable, Sendable {
     let items: [VerificationAlert]
 }
 
-/// Only an opaque email id and its expiry arrive before the user requests a copy.
+/// Only an opaque email id, its expiry and whether Enter may be offered arrive
+/// before the user requests a copy.
 struct VerificationAlert: Decodable, Sendable {
     let id: String
     let expiresAt: String
+    /// The server lets Klorn type this code (EnterCode.swift). Copy code alone
+    /// without it, as from an older server.
+    var enter = false
 
     static let path = "/api/notifications/desktop-verification-codes"
     static let prefix = "klorn-verification-"
     /// The server opens Enter for each app on its own, so this one names itself.
+    static let listSuffix = "?app=mac"
     static let enterSuffix = "/enter?app=mac"
     static let codeToEnterSuffix = "?for=enter&app=mac"
 
@@ -28,8 +33,7 @@ struct VerificationAlert: Decodable, Sendable {
         return BannerActions.isSafeID(id) && UUID(uuidString: id) != nil ? id : nil
     }
 
-    /// `enter`: the server lets Klorn type this code (EnterCode.swift).
-    @MainActor func banner(enter: Bool = false) -> PushBanner {
+    @MainActor func banner() -> PushBanner {
         PushBanner(
             identifier: Self.prefix + id,
             title: L("verification.banner.title"),
@@ -46,6 +50,19 @@ struct VerificationAlert: Decodable, Sendable {
 
     static func isSensitive(_ item: FirewallItem) -> Bool {
         isSensitiveSubject(decodeHTMLEntities(item.email?.subject ?? item.title))
+    }
+}
+
+extension VerificationAlert {
+    private enum CodingKeys: String, CodingKey { case id, expiresAt, enter }
+
+    /// A mark that is not a plain `true` is none; it never costs the banner.
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            id: try values.decode(String.self, forKey: .id),
+            expiresAt: try values.decode(String.self, forKey: .expiresAt),
+            enter: (try? values.decode(Bool.self, forKey: .enter)) == true)
     }
 }
 

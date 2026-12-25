@@ -3490,39 +3490,24 @@ final class AppModel {
         }
     }
 
-    private func refreshVerificationAlerts(session: Int) async {
+    /// Posts one banner for each new code, with the buttons the list decides:
+    /// nothing more is asked and no banner is changed later. Internal for the
+    /// self-check.
+    func refreshVerificationAlerts(session: Int? = nil) async {
+        let session = session ?? sessionGeneration
         guard await pushNotifier.permission() == .authorized, isCurrent(session) else { return }
         guard let response = try? await api.get(
-            VerificationAlert.path, timeout: 8, as: VerificationAlertList.self),
+            VerificationAlert.path + VerificationAlert.listSuffix, timeout: 8, as: VerificationAlertList.self),
               isCurrent(session), settings.notificationsEnabled,
               automation.allowsInterrupt(for: .emailUrgent) else { return }
         let now = Date()
         verificationSeen = verificationSeen.filter { $0.value > now }
-        var fresh: [VerificationAlert] = []
         for alert in response.items.prefix(5) {
             guard let expiry = alert.expiration, expiry > now,
                   VerificationAlert.id(from: VerificationAlert.prefix + alert.id) != nil,
                   verificationSeen[alert.id] == nil else { continue }
             verificationSeen[alert.id] = expiry
-            fresh.append(alert)
-        }
-        await announceVerification(fresh)
-    }
-
-    /// Every banner is posted at once with Copy code. Where the server offers
-    /// Enter (CODE_ENTER), it is added to the banner while that is still there.
-    func announceVerification(_ fresh: [VerificationAlert]) async {
-        let session = sessionGeneration
-        let client = api
-        for alert in fresh { pushNotifier.post(alert.banner()) }
-        await withTaskGroup(of: (VerificationAlert, Bool).self) { group in
-            for alert in fresh {
-                group.addTask { (alert, await client.codeEnterSites(emailID: alert.id) != nil) }
-            }
-            for await (alert, enter) in group {
-                guard isCurrent(session) else { return }
-                if enter { await pushNotifier.replace(alert.banner(enter: true)) }
-            }
+            pushNotifier.post(alert.banner())
         }
     }
 

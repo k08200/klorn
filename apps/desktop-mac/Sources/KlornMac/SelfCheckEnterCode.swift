@@ -1,7 +1,6 @@
 import AppKit
 import ApplicationServices
 import Foundation
-import UserNotifications
 
 // Self-check for "Enter" on a sign-in code banner (EnterCode.swift), run by
 // `KlornMac --self-check`. Nothing here types into another app: the typing sits
@@ -359,7 +358,7 @@ func enterCodeSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
     let two = offers.isNewest(offers.newClick())
     check("only the newest click may go on", before && !one() && two())
     check("the app names itself when it asks to enter a code",
-          VerificationAlert.enterSuffix == "/enter?app=mac"
+          VerificationAlert.listSuffix == "?app=mac" && VerificationAlert.enterSuffix == "/enter?app=mac"
           && VerificationAlert.codeToEnterSuffix == "?for=enter&app=mac")
 
     var endings: [(EnterTyped, String, Bool)] = []
@@ -424,39 +423,36 @@ func enterCodeSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
         return !(banner.title + banner.body).contains { $0.isNumber } && banner.userInfo.isEmpty
     })
 
-    start(hold: [sitesPath])
-    addOther()
-    let announcing = model!
-    let both = Task {
-        await announcing.announceVerification([emailID, otherID].map {
-            VerificationAlert(id: $0, expiresAt: "2026-12-05T12:00:00.000Z")
-        })
+    // The list of codes: each mail with what its mark says, or without one.
+    let soon = ISO8601DateFormatter()
+    soon.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    let expires = soon.string(from: Date().addingTimeInterval(300))
+    let marks = [",\"enter\":true", "", ",\"enter\":false", ",\"enter\":\"true\"", ",\"enter\":null"]
+    let items = marks.enumerated().map { n, mark in
+        "{\"id\":\"0b7c6a55-1f3e-4a52-9d0e-2f5c8d1a7b6\(n)\",\"expiresAt\":\"\(expires)\"\(mark)}"
     }
-    for _ in 0..<200 where posted.replaced.isEmpty { try? await Task.sleep(for: .milliseconds(10)) }
-    let atOnce = posted.posted
-    let first = posted.replaced
-    SessionStubProtocol.set(sitesPath, .init(status: 404))
-    SessionStubProtocol.release(sitesPath)
-    await both.value
-    check("a code banner is posted with Copy code without waiting; only the server's yes adds Enter to it",
-          atOnce.map(\.identifier) == [emailID, otherID].map { VerificationAlert.prefix + $0 }
-          && atOnce.allSatisfy { $0.category == .verification }
-          && first.map(\.identifier) == [VerificationAlert.prefix + otherID]
-          && first.map(\.category) == [.verificationEnter]
-          && posted.replaced.count == 1 && posted.posted.count == 2)
-
-    let added = SystemPushNotifier.replacement(
-        for: VerificationAlert(id: emailID, expiresAt: "2026-12-05T12:00:00.000Z").banner(enter: true))
-    check("the banner with Enter is shown again, without a sound",
-          added.sound == nil && added.interruptionLevel == .active
-          && added.categoryIdentifier == BannerCategory.verificationEnter.rawValue)
+    start()
+    let notified = model.settings.notificationsEnabled
+    model.settings.notificationsEnabled = true
+    SessionStubProtocol.set("GET " + VerificationAlert.path, .init(body: "{\"items\":[\(items.joined(separator: ","))]}"))
+    await model.refreshVerificationAlerts()
+    await model.refreshVerificationAlerts()
+    model.settings.notificationsEnabled = notified
+    check("only a code marked true gets Enter; any other mark or none leaves Copy code alone",
+          posted.posted.map(\.category)
+              == [.verificationEnter, .verification, .verification, .verification, .verification])
+    check("each code is posted once, and only the list is asked",
+          Set(posted.posted.map(\.identifier)).count == marks.count && posted.posted.count == marks.count
+          && SessionStubProtocol.calls.map { "\($0.method) \($0.path)" }.filter { $0.contains(VerificationAlert.path) }
+              == Array(repeating: "GET " + VerificationAlert.path, count: 2))
 
     // MARK: the button
 
     let alert = VerificationAlert(id: emailID, expiresAt: "2026-12-05T12:00:00.000Z")
     let category = BannerActions.categories().first { $0.identifier == BannerCategory.verificationEnter.rawValue }
     check("the Enter button comes before Copy code, runs in the background and needs an unlocked Mac",
-          alert.banner(enter: true).category == .verificationEnter && alert.banner().category == .verification
+          VerificationAlert(id: emailID, expiresAt: alert.expiresAt, enter: true).banner().category == .verificationEnter
+          && alert.banner().category == .verification
           && category?.actions.map(\.identifier)
               == [BannerAction.enterVerificationCode, .copyVerificationCode].map(\.rawValue)
           && category?.actions.allSatisfy { $0.options == [.authenticationRequired] } == true)

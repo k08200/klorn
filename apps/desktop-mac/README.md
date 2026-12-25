@@ -216,12 +216,12 @@ overlay.
 
 ### Enter on a sign-in code
 
-While the server's `CODE_ENTER` is open to the user, a code banner has
-**Enter** before Copy code (`EnterCode.swift` decides, `EnterTyping.swift`
-types). The banner is posted at once with Copy code; the app then asks
-`GET …/desktop-verification-codes/<emailId>/enter` and adds Enter without a
-sound. A 404 leaves Copy code alone. The button runs in the
-background, so the app in front keeps the focus and is the target:
+While the server's `CODE_ENTER` is open to the user, a code banner has **Enter**
+before Copy code (`EnterCode.swift` decides, `EnterTyping.swift` types). The
+list of codes (`GET …/desktop-verification-codes?app=mac`) marks those it may be
+offered for; without the mark, as from an older server, the banner has Copy code
+alone. The button runs in the background, so the app in front keeps the focus
+and is the target:
 
 - its page's host equals one the server named, over https: Klorn types the
   code, reading each digit back from the field before the next;

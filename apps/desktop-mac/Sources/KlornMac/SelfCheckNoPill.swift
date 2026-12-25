@@ -34,8 +34,6 @@ final class FakePushNotifier: PushNotifying {
         return permissionAnswer
     }
     func post(_ banner: PushBanner) { posted.append(banner) }
-    private(set) var replaced: [PushBanner] = []
-    func replace(_ banner: PushBanner) async { replaced.append(banner) }
     func clearAll() { clearCount += 1 }
 }
 
