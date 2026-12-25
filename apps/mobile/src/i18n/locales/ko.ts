@@ -650,6 +650,12 @@ export const ko: Messages = {
   "assistant.segment.approvals": "승인 {count}",
   "assistant.segment.approvalsShort": "승인",
   "assistant.segment.activity": "활동",
+  "assistant.history.title": "지난 대화",
+  "assistant.history.search": "지난 대화 검색",
+  "assistant.history.empty": "아직 지난 대화가 없어요.",
+  "assistant.history.noMatches": "맞는 대화가 없어요.",
+  "assistant.history.untitled": "제목 없는 대화",
+  "assistant.history.more": "더 보기",
   "assistant.chat.new": "새 대화",
   "assistant.chat.welcome":
     "무엇을 도와드릴까요? 메일·캘린더·브리핑을 살펴보고, 확인만 하면 되는 일정 초안을 만들어 드려요.",

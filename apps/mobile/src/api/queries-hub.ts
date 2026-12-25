@@ -4,7 +4,7 @@
  * TEAM_REQUIRED) resolves to `null` — "this deployment does not have it" — so
  * the screen hides that source instead of showing an error.
  */
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { getServices } from "../app/services";
 import { isApiError } from "./client";
 import type { ImapKind } from "./endpoints";
@@ -18,6 +18,8 @@ export const hk = {
   teamSlots: (id: string, from: string, minutes: number) =>
     ["calendar", "team-slots", id, from, minutes] as const,
   conversations: ["assistant", "conversations"] as const,
+  /** Under `conversations`, so a sent turn refreshes both. */
+  chatHistory: (q: string) => ["assistant", "conversations", "history", q] as const,
   messages: (id: string) => ["assistant", "messages", id] as const,
   receipt: ["assistant", "receipt"] as const,
   driveFiles: (q: string, provider: string) => ["files", "drive", q, provider] as const,
@@ -150,6 +152,19 @@ export function useConversations() {
         .ep.assistant.conversations({ signal })
         .then((r) => (Array.isArray(r.conversations) ? r.conversations : [])),
     staleTime: 30_000,
+  });
+}
+
+/** Every conversation, searched on the server and loaded a page at a time. */
+export function useChatHistory(q: string) {
+  return useInfiniteQuery({
+    queryKey: hk.chatHistory(q),
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam, signal }) =>
+      getServices().ep.assistant.history(q, pageParam, { signal }),
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    staleTime: 30_000,
+    meta: { persist: false },
   });
 }
 
