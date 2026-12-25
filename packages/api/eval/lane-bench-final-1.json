@@ -70,7 +70,7 @@
       "mailClass": "verification_code",
       "boundary": null,
       "difficulty": "easy",
-      "why": "一次性登录验证码。"
+      "why": "一次性登录验证码。 (rule I2 of the standard)"
     },
     {
       "id": "fv-003",
@@ -4690,7 +4690,7 @@
       "mailClass": "promotion",
       "boundary": null,
       "difficulty": "easy",
-      "why": "大型促销广告。"
+      "why": "大型促销广告。 (rule S1 of the standard)"
     },
     {
       "id": "fv-143",
