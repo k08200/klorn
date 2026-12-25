@@ -23,10 +23,23 @@ jobs:
         run: |
           mkdir -p /tmp/apk && gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17868233569/zip > /tmp/apk/a.zip
           sha256sum /tmp/apk/a.zip; cd /tmp/apk && unzip -o a.zip && ls -l && sha256sum app-debug.apk
+      - run: cp /tmp/apk/app-debug.apk /tmp/apk/klorn-try.apk
+      - id: up
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { path: /tmp/apk/klorn-try.apk, archive: false, if-no-files-found: error, retention-days: 7 }
+      - name: What GitHub hands out
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          echo "RESULT link ${{ steps.up.outputs.artifact-url }}"
+          L=$(curl -s -o /dev/null -w '%{redirect_url}' -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/${{ steps.up.outputs.artifact-id }}/zip)
+          curl -s -D /tmp/h -o /tmp/apk/plain "$L"; grep -iE '^(HTTP|content-)' /tmp/h | sed 's/^/RESULT header /'
+          echo "RESULT same file: $(cmp /tmp/apk/plain /tmp/apk/app-debug.apk && echo yes)"
+          echo "TYPE=$(grep -i '^content-type' /tmp/h | cut -d' ' -f2- | tr -d '\r')" >> $GITHUB_ENV
       - run: npm ci
       - name: Clean emulator, live server, signed out
         run: |
           bash device-check/emulator.sh
           export PATH=$PATH:$ANDROID_HOME/platform-tools
           node device-check/install.cjs
+          adb shell pm list packages | grep -q ai.klorn.app && node device-check/signin.cjs
           pip install -q pillow; python3 device-check/print.py /tmp/shots
