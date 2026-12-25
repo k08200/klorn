@@ -20,6 +20,8 @@ public static class Q {
   [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out R r);
   [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int n);
   public struct R { public int l, t, r, b; }
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
+  public static uint Owner(string c){ uint p=0; var h=FindWindowEx(IntPtr.Zero,IntPtr.Zero,c,null); if(h!=IntPtr.Zero) GetWindowThreadProcessId(h,out p); return p; }
   // Also the windows of Windows' own surfaces, which EnumWindows leaves out.
   public static string All(){ var o=""; IntPtr h=IntPtr.Zero; while((h=FindWindowEx(IntPtr.Zero,h,null,null))!=IntPtr.Zero){ if(!IsWindowVisible(h)) continue; int c; DwmGetWindowAttribute(h,14,out c,4); var n=new System.Text.StringBuilder(99); GetClassName(h,n,99); var t=new System.Text.StringBuilder(99); GetWindowText(h,t,99); R r; GetWindowRect(h,out r); if(r.r-r.l>1) o+="    ["+n+"] '"+t+"' "+r.l+","+r.t+" "+(r.r-r.l)+"x"+(r.b-r.t)+" cloaked "+c+"\n"; } return o; }
   [DllImport("user32.dll")] public static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int n);
@@ -41,7 +43,7 @@ function Compare-Shots($a, $b) {
 function Try-All($when) {
   "== $when : state $(State)"
   $a = Grab; Send-Toast $when; Start-Sleep 3; "  toast: $(Compare-Shots $a (Grab))"
-  "$([Q]::All())".Split("`n") | Where-Object { $_ -match 'CoreWindow|Xaml|Island|OOBE' -and $_ -match 'cloaked 0' } | ForEach-Object { "  toast$_" }
+  "$([Q]::All())".Split("`n") | Where-Object { $_ -notmatch 'Progman|Shell_TrayWnd|HostedCompute|System Prop' } | ForEach-Object { "  toast$_" }
   Start-Sleep 7
   [void](Start-Process notepad -PassThru); Start-Sleep 3
   foreach ($w in $ae::RootElement.FindAll('Children', $all)) { if ($w.Current.Name -match 'Notepad') { [void][Q]::SetForegroundWindow([IntPtr]$w.Current.NativeWindowHandle) } }
@@ -54,14 +56,16 @@ function Try-All($when) {
   Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1
 }
 Get-Process | Where-Object Name -match 'OOBE|WWAHost|CloudExp|ShellExp|StartMenu|ShellHost|TextInput|Widgets|SearchHost' | ForEach-Object { "process $($_.Name)" }
-Try-All 'as it is'
-Get-Process | Where-Object Name -match 'OOBE|WWAHost|CloudExp' | Stop-Process -Force -ErrorAction Continue
-$e = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\UserProfileEngagement'; New-Item $e -Force | Out-Null; Set-ItemProperty $e ScoobeSystemSettingEnabled 0 -Type DWord
-Stop-Process -Name explorer -Force; Start-Sleep 8; if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer; Start-Sleep 8 }
-Try-All 'first setup closed, new shell'
-Stop-Service w32time -ErrorAction SilentlyContinue; Set-Date (Get-Date).AddHours(3) | Out-Null; Start-Sleep 2
-Try-All 'three hours later'
-Stop-Process -Name explorer -Force; Start-Sleep 8; if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer; Start-Sleep 8 }
-Try-All 'three hours later, new shell'
-Get-Process | Where-Object Name -match 'OOBE|WWAHost|CloudExp|ShellExp|StartMenu|ShellHost' | ForEach-Object { "process $($_.Name)" }
-Set-Date (Get-Date).AddHours(-3) | Out-Null
+foreach ($round in 1..3) {
+  foreach ($c in 'UserOOBEWindowClass', 'Shell_OOBEProxy') { $o = [Q]::Owner($c); if ($o) { $n = (Get-Process -Id $o).Name; "$c belongs to $n"; if ($n -ne 'explorer') { Stop-Process -Id $o -Force -ErrorAction Continue } } }
+  Get-Process | Where-Object Name -match 'WWAHost|UserOOBE|CloudExp' | Stop-Process -Force -ErrorAction Continue; Start-Sleep 2
+}
+Try-All 'first setup closed'
+Stop-Service w32time -ErrorAction SilentlyContinue; Set-Date (Get-Date).AddHours(3) | Out-Null
+Start-Process explorer 'shell:AppsFolder\Microsoft.Windows.ShellExperienceHost_cw5n1h2txyewy!App'; Start-Sleep 5
+"host $(@(Get-Process ShellExperienceHost -ErrorAction SilentlyContinue).Count)"
+Try-All 'later, with the host'
+foreach ($k in @(0x5B, 0), @(0x4E, 0), @(0x4E, 2), @(0x5B, 2)) { [Q]::keybd_event($k[0], 0, $k[1], 0); Start-Sleep -Milliseconds 60 }
+Start-Sleep 4; "host after Win+N $(@(Get-Process ShellExperienceHost -ErrorAction SilentlyContinue).Count)"
+foreach ($k in @(0x1B, 0), @(0x1B, 2)) { [Q]::keybd_event($k[0], 0, $k[1], 0) }; Start-Sleep 2
+Try-All 'after the notification center was open'
