@@ -77,12 +77,16 @@ export function originOf(dedupKey: string | null): DueSoonOrigin {
  * Whether the row's own words give the hour of its deadline. A row made by hand,
  * or with no words, was not read from a text: its time is what someone entered.
  */
-function statesItsHour(row: DueSoonRow, timeZone: string): boolean {
+export function statesItsHour(
+  row: Pick<DueSoonRow, "dueAt" | "dueText" | "evidenceText" | "dedupKey">,
+  timeZone: string,
+): boolean {
   if (!row.dueAt || row.dedupKey === null) return true;
-  if (!row.dueText && !row.evidenceText) return true;
+  const { dueAt, dueText, evidenceText } = row;
+  if (!dueText && !evidenceText) return true;
   return (
-    (row.dueText !== null && wordsStateHour(row.dueText, row.dueAt, timeZone, { phrase: true })) ||
-    (row.evidenceText !== null && wordsStateHour(row.evidenceText, row.dueAt, timeZone))
+    (!!dueText && wordsStateHour(dueText, dueAt, timeZone, { phrase: true })) ||
+    (!!evidenceText && wordsStateHour(evidenceText, dueAt, timeZone))
   );
 }
 
@@ -115,14 +119,19 @@ export function countReadLate(rows: readonly DueSoonRow[]): number {
   return rows.filter(readLate).length;
 }
 
+/** Where the row's deadline sits: a row whose words give no hour is overdue only after its day. */
+function positionOf(row: DueSoonRow, now: Date, timeZone: string) {
+  return dueBucket(row.dueAt as Date, now, timeZone, statesItsHour(row, timeZone));
+}
+
 /** What is still ahead first, soonest first; then what was missed, most recent first. */
-function byWhatIsNext(now: Date): (a: DueSoonRow, b: DueSoonRow) => number {
-  const nowMs = now.getTime();
+function byWhatIsNext(now: Date, timeZone: string): (a: DueSoonRow, b: DueSoonRow) => number {
+  const missed = (r: DueSoonRow) => positionOf(r, now, timeZone).bucket === "overdue";
   return (a, b) => {
     const dueA = (a.dueAt as Date).getTime();
     const dueB = (b.dueAt as Date).getTime();
-    const missedA = dueA < nowMs;
-    if (missedA !== dueB < nowMs) return missedA ? 1 : -1;
+    const missedA = missed(a);
+    if (missedA !== missed(b)) return missedA ? 1 : -1;
     return missedA ? dueB - dueA : dueA - dueB;
   };
 }
@@ -169,11 +178,11 @@ export function selectDueSoon(
       const at = key ? promiseAt.get(key) : undefined;
       return at === undefined || r.createdAt.getTime() > at;
     })
-    .sort(byWhatIsNext(now))
+    .sort(byWhatIsNext(now, timeZone))
     .slice(0, DUE_SOON_LIST_LIMIT)
     .map((r) => {
       const dueAt = r.dueAt as Date;
-      const position = dueBucket(dueAt, now, timeZone);
+      const position = positionOf(r, now, timeZone);
       return {
         id: r.id,
         title: r.title,
