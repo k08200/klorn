@@ -135,7 +135,7 @@ for pair in "Safari:Google Chrome" "Safari:Safari" "Google Chrome:Safari" "Googl
   delays=(0 40 0 80 20 120)
   while [ $tries -lt 36 ]; do
     window=new
-    if [ $browser = Safari ]; then
+    if [ "$browser" = Safari ]; then
       [ $valid -ge 5 ] || [ $((tries % 3)) -eq 2 ] || window=base
       [ $valid -ge 5 ] && [ $valid2 -ge 5 ] && [ $control -eq 1 ] && break
     elif [ $valid -ge 5 ] && [ $control -eq 1 ]; then
@@ -173,7 +173,7 @@ for pair in "Safari:Google Chrome" "Safari:Safari" "Google Chrome:Safari" "Googl
     fi
   done
   echo "stray digits, $browser over to $other: $strays in $valid valid tries; on the field's own word: $strays2 in $valid2; $invalid did not count"
-  [ $control -eq 1 ] && [ $valid -ge 5 ] && { [ $browser != Safari ] || [ $valid2 -ge 5 ]; } ||
+  [ $control -eq 1 ] && [ $valid -ge 5 ] && { [ "$browser" != Safari ] || [ $valid2 -ge 5 ]; } ||
     fail "$browser, $other: too few tries counted (control $control)"
 done
 
