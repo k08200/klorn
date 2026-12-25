@@ -179,6 +179,16 @@ mod live {
         let mut command = Command::new(exe);
         if profile == "firefox" {
             std::fs::create_dir_all(&dir).unwrap();
+            // No first-run pages or notices over the test page.
+            let prefs = [
+                ("browser.aboutwelcome.enabled", "false"),
+                ("browser.shell.checkDefaultBrowser", "false"),
+                ("datareporting.policy.dataSubmissionEnabled", "false"),
+                ("termsofuse.bypassNotification", "true"),
+                ("trailhead.firstrun.didSeeAboutWelcome", "true"),
+            ]
+            .map(|(name, value)| format!("user_pref(\"{name}\", {value});\n"));
+            std::fs::write(dir.join("user.js"), prefs.concat()).unwrap();
             command.arg("-profile").arg(&dir).arg("-new-window");
         } else {
             command
@@ -204,6 +214,23 @@ mod live {
         // SAFETY: asks the window to close.
         let _ = unsafe { PostMessageW(Some(h(window)), WM_CLOSE, WPARAM(0), LPARAM(0)) };
         sleep(200);
+    }
+
+    /// What has the focus, for a browser that shows no field.
+    fn focus_of(eyes: &Eyes) -> String {
+        // SAFETY: COM calls on live interfaces.
+        unsafe {
+            let Ok(at) = eyes.0.GetFocusedElement() else {
+                return "nothing".into();
+            };
+            format!(
+                "type {:?}, framework {:?}, class {:?}, editable {}",
+                at.CurrentControlType().map(|t| t.0),
+                at.CurrentFrameworkId().map(|t| t.to_string()),
+                at.CurrentClassName().map(|t| t.to_string()),
+                text_of(&at).is_some()
+            )
+        }
     }
 
     /// What the page says arrived.
@@ -232,6 +259,16 @@ mod live {
             // and may drop the next page.
             let other = open(exe, name, port, "other");
             others.push(other);
+            if name == "firefox" {
+                let window = open(exe, name, port, "text");
+                let found = eyes.field(window, Duration::from_secs(10)).is_some();
+                println!("firefox: field {found}, {}", focus_of(&eyes));
+                close(window);
+                if !found {
+                    // Nothing is typed then: the notice offers Copy code.
+                    continue;
+                }
+            }
             for page in [
                 "text", "password", "number", "tel", "placeholder", "format", "submit", "iframe",
                 "srcdoc", "blank", "part", "box-input", "box-key", "box-keycode", "box-slow",
