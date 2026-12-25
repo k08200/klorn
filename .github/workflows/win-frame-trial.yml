@@ -27,10 +27,14 @@ jobs:
       - name: Build
         working-directory: apps/desktop-win/src-tauri
         run: cargo test && cargo build
+      - name: First start on an untouched machine
+        shell: pwsh
+        run: ./apps/desktop-win/scripts/cold-start.ps1 -Exe (Resolve-Path apps/desktop-win/src-tauri/target/debug/klorn-desktop-win.exe).Path
       - name: A desktop an hour old
         shell: pwsh
         run: powershell -NoProfile -ExecutionPolicy Bypass -File apps/desktop-win/scripts/desktop-ready.ps1
       - name: Use the window
+        if: "!cancelled()"
         shell: pwsh
         timeout-minutes: 30
         run: ./apps/desktop-win/scripts/frame-check.ps1 -Exe (Resolve-Path apps/desktop-win/src-tauri/target/debug/klorn-desktop-win.exe) -Out "$env:RUNNER_TEMP/frame"
