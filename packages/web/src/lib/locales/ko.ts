@@ -1737,12 +1737,13 @@ const ko: Record<string, string> = {
   "emailDetail.quickIntent.askAuditionTimes.label": "오디션 시간 문의",
   "emailDetail.quickIntent.askAuditionTimes.intent":
     "프로필을 검토했다고 알리고 가능한 오디션 시간, 연락 가능 시간, 포트폴리오 링크가 있는지 물어보세요.",
-  "emailDetail.replyDraft.title": "답장 초안",
-  "emailDetail.replyDraft.subtitle": "Klorn이 초안을 작성합니다. 발송 전 반드시 승인해야 해요.",
+  "emailDetail.replyDraft.title": "답장",
+  "emailDetail.replyDraft.subtitle":
+    "직접 쓰거나 Klorn에게 초안을 맡기세요. 보내기를 누르기 전에는 나가지 않아요.",
   "emailDetail.replyDraft.drafting": "작성 중...",
   "emailDetail.replyDraft.regenerate": "다시 작성",
   "emailDetail.replyDraft.draftButton": "답장 초안 작성",
-  "emailDetail.replyDraft.intentLabel": "답장에 담을 내용",
+  "emailDetail.replyDraft.intentLabel": "Klorn 초안에 담을 내용",
   "emailDetail.replyDraft.intentPlaceholder": "예: 감사 인사와 함께 금요일까지 답하겠다고 전하기",
   "emailDetail.replyDraft.toLabel": "받는 사람",
   "emailDetail.replyDraft.subjectLabel": "제목",
@@ -1755,10 +1756,20 @@ const ko: Record<string, string> = {
   "emailDetail.replyDraft.openGmailDraft": "Gmail 임시보관함 열기",
   "emailDetail.replyDraft.saving": "저장 중...",
   "emailDetail.replyDraft.saveGmailDraftWithAttachments": "Gmail 임시보관함 저장 + 첨부 {count}개",
+  "emailDetail.replyDraft.gmailDraftFold": "Gmail 임시보관함에 저장하기",
+  "emailDetail.replyDraft.gmailDraftOnly":
+    "여기서 고른 파일은 Gmail 임시보관함에 저장할 때만 들어가요. ‘이 답장 보내기’를 누르면 글만 가요.",
   "emailDetail.replyDraft.saveGmailDraft": "Gmail 임시보관함 저장",
   "emailDetail.replyDraft.sending": "보내는 중...",
   "emailDetail.replyDraft.sendButton": "이 답장 보내기",
   "emailDetail.replyDraft.bodyLabel": "답장 본문",
+  "emailDetail.replyDraft.bodyPlaceholder": "여기에 답장을 쓰세요",
+  "emailDetail.replyDraft.cannotSend":
+    "이 메일함에서는 아직 Klorn으로 보낼 수 없어요. 쓰시던 메일 앱에서 답장해 주세요.",
+  "emailDetail.replyDraft.replace.title": "쓰신 글을 바꿀까요?",
+  "emailDetail.replyDraft.replace.message": "직접 쓰신 글이 지워지고 Klorn이 쓴 글이 들어가요.",
+  "emailDetail.replyDraft.replace.confirm": "바꾸기",
+  "emailDetail.replyDraft.replace.keep": "내 글 그대로 두기",
   "emailDetail.analysis.notAnalyzed":
     "Klorn이 아직 이 메일을 분석하지 않았어요. 동기화 후 다시 확인해 주세요.",
   "emailDetail.analysis.title": "Klorn 판단",
