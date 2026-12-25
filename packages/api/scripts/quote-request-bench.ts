@@ -15,7 +15,7 @@
  */
 
 import { readFileSync } from "node:fs";
-import { type ArrivingMail, readsInDay } from "../src/__tests__/fixtures/quote-request/caps.js";
+import { leftAfterEachDay } from "../src/__tests__/fixtures/quote-request/caps.js";
 import {
   REQUEST_CASE_SETS,
   requestScoreTable,
@@ -25,7 +25,8 @@ import {
   currentPipeline,
   mainPipeline,
 } from "../src/__tests__/fixtures/quote-request/pipelines.js";
-import { isAutomatedSender, isClearMarketing } from "../src/judge/keyword-policy.js";
+import { isAutomatedSender } from "../src/judge/keyword-policy.js";
+import { MAX_READS_PER_DAY } from "../src/mail/quote-request-model-queue.js";
 import { QUOTE_REQUEST_MODEL_READ_FLAG } from "../src/mail/quote-request-model-read.js";
 
 const ids = process.argv.includes("--ids");
@@ -73,47 +74,26 @@ const laneMails = (
 ).items
   .filter(({ split }) => split === "dev")
   .sort((a, b) => a.receivedAt.localeCompare(b.receivedAt));
-const arriving = (mail: LaneMail): ArrivingMail => ({
-  // judgeEmail skips the model for clear marketing (and for learned senders, not counted here).
-  sorted: !isClearMarketing(mail),
-  forModel:
-    !mail.headers.listUnsubscribe &&
-    !mail.labels.includes("CATEGORY_PROMOTIONS") &&
-    !isAutomatedSender(mail.from) &&
-    !mainPipeline.read({ ...mail, id: "", form: "", request: false } as never),
-});
-const all = laneMails.map(arriving);
-const count = (mails: readonly ArrivingMail[], key: keyof ArrivingMail) =>
-  mails.filter((mail) => mail[key]).length;
-/** Spread evenly over a day: `n` mails in the proportions of the dev split. */
-const busyDay = (n: number) =>
-  Array.from({ length: n }, (_, i) => all[Math.floor((i * all.length) / n)] as ArrivingMail);
+/** From a person and not read by classifyCustomerRequest: one for the model. */
+const forModel = (mail: LaneMail) =>
+  !mail.headers.listUnsubscribe &&
+  !mail.labels.includes("CATEGORY_PROMOTIONS") &&
+  !isAutomatedSender(mail.from) &&
+  !mainPipeline.read({ ...mail, id: "", form: "", request: false } as never);
+const share = laneMails.filter(forModel).length / laneMails.length;
 
-console.log("\nwhat the daily limits leave unread by the model");
 console.log(
-  "| one day of | sorted | for the model | read, Today open all day | left | read, first opened in the evening | left |",
+  `\nwhat the daily limit (${MAX_READS_PER_DAY}) leaves unread by the model, with ${Math.round(100 * share)}% of mail for it`,
 );
-console.log("| --- | --- | --- | --- | --- | --- | --- |");
-for (const [name, day] of [
-  ["40 mails", busyDay(40)],
-  ["80 mails", busyDay(80)],
-  ["120 mails", busyDay(120)],
-  ["200 mails (busy)", busyDay(200)],
-  [`the ${all.length} dev mails at once`, all],
-] as const) {
-  const best = readsInDay(day, "all day");
-  const worst = readsInDay(day, "evening");
-  console.log(
-    `| ${name} | ${count(day, "sorted")} | ${count(day, "forModel")} | ${best.reads} | ${best.left} | ${worst.reads} | ${worst.left} |`,
-  );
+console.log("| mails a day | for the model | left after one day | left after five such days |");
+console.log("| --- | --- | --- | --- |");
+for (const n of [40, 80, 120, 200, 300]) {
+  const each = Math.round(n * share);
+  const left = leftAfterEachDay(Array(5).fill(each));
+  console.log(`| ${n} | ${each} | ${left[0]} | ${left[4]} |`);
 }
-let waiting = 0;
-let most = 0;
-const byDay = Map.groupBy(laneMails, ({ receivedAt }) => receivedAt.slice(0, 10));
-for (const mails of byDay.values()) {
-  waiting = readsInDay(mails.map(arriving), "evening", waiting).left;
-  most = Math.max(most, waiting);
-}
+const normal = Math.round(80 * share);
+const rush = Math.round(300 * share);
 console.log(
-  `the ${all.length} dev mails on their own ${byDay.size} dates: at most ${most} left unread on any evening, ${waiting} at the end`,
+  `one day of 300 among days of 80: left ${leftAfterEachDay([normal, rush, normal, normal]).join(", ")}`,
 );
