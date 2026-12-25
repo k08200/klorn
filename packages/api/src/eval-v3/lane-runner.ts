@@ -16,7 +16,11 @@ import { toLiveTier } from "../judge/tiers.js";
 import { extractFacts } from "../judge/v3/facts-extractor.js";
 import type { FactsV1 } from "../judge/v3/facts-schema.js";
 import { judgeV3LivePolicyVersion } from "../judge/v3/flags.js";
-import { MARKETING_SOURCE, marketingNeedsFacts } from "../judge/v3/marketing-check.js";
+import {
+  MARKETING_SOURCE,
+  marketingNeedsFacts,
+  wantsHandover,
+} from "../judge/v3/marketing-check.js";
 import { asksDeadline, asksKind, laneFromFactsV3, type PolicyVersion } from "../judge/v3/policy.js";
 import { deterministicFront } from "./front.js";
 import {
@@ -45,6 +49,10 @@ export interface LaneResult extends LaneRow {
   /** v3.3: the mail asks someone else by name, the user is only copied. */
   asksSomeoneElse?: boolean;
   issues?: string[];
+  /** v3.3 on: the raw answer to the one extra question, to explain a lane. */
+  shortAnswer?: string;
+  /** Asks or dues the evidence check removed. */
+  dropped?: { path: string; evidence: string }[];
 }
 
 const base = (item: LaneBenchItem) => ({
@@ -102,6 +110,7 @@ export function laneFromStoredFacts(
     automatedSender,
     asksSomeoneElse,
     senderAuthenticated: senderAuthenticatedOf(item),
+    wantsHandover: wantsHandover(toClassifiableEmail(item)),
     decidedAt: new Date(item.receivedAt),
     version,
   });
@@ -125,10 +134,14 @@ export async function judgeLaneV3(
     front?.source === MARKETING_SOURCE &&
     marketingNeedsFacts(policy, toClassifiableEmail(item), senderAuthenticatedOf(item));
   if (decided && !readsOn) return decided;
+  let shortAnswer: string | undefined;
   const x = await extractFacts(toFactsInput(item), {
     model,
     refineDue: asksDeadline(policy),
     refineKind: asksKind(policy),
+    onShortAnswer: (raw) => {
+      shortAnswer = raw.slice(0, 300);
+    },
   });
   if (!x.facts) {
     if (decided) return decided;
@@ -152,5 +165,7 @@ export async function judgeLaneV3(
     automatedSender: x.signals.automatedSender,
     asksSomeoneElse,
     issues: x.issues,
+    shortAnswer,
+    dropped: x.evidenceCheck.dropped,
   };
 }

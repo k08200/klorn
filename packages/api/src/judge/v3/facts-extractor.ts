@@ -29,7 +29,7 @@ import {
   deadlineHaystack,
   deadlineQuestionFor,
 } from "./due-refine.js";
-import { type EvidenceCheck, verifyFactsEvidence } from "./evidence.js";
+import { type EvidenceCheck, evidenceStatesTimeWider, verifyFactsEvidence } from "./evidence.js";
 import { FACTS_TOOL_NAME, FACTS_V1_JSON_SCHEMA } from "./facts-json-schema.js";
 import { enforceDateWindow, mergeWithPreFacts } from "./facts-merge.js";
 import {
@@ -49,7 +49,7 @@ import {
   type KindQuestion,
   openKindQuestion,
 } from "./kind-refine.js";
-import { asksDeadline, asksKind } from "./policy.js";
+import { asksDeadline, asksKind, readsWider } from "./policy.js";
 import {
   deterministicPreFacts,
   MAX_RECIPIENT_HEADER_CHARS,
@@ -145,6 +145,8 @@ export interface ExtractFactsOptions {
    * when its kind is asked, its deadline is not.
    */
   refineKind?: boolean;
+  /** Sees the raw answer to that extra question. For the benchmark: it explains a lane. */
+  onShortAnswer?: (raw: string) => void;
   /**
    * Epoch ms after which nobody can wait for that question any more: it is not
    * started, or its answer is not awaited, and the facts already paid for are
@@ -411,13 +413,17 @@ export async function extractFacts(
   if (!result) return noFacts(pre, failures);
   const { answer, parsed } = result;
 
-  const verified = verifyFactsEvidence(parsed.facts, prompt.haystack);
-  const dated = enforceDateWindow(verified.facts, input.receivedAt);
-  const merged = mergeWithPreFacts(dated.facts, pre);
-  const issues = [...parsed.issues, ...dated.issues];
   // One place decides: selecting policy v3.3 or later always means the measured thing,
   // whichever path extracts (new mail, live judge, sampled shadow, playground).
   const version = judgeV3LivePolicyVersion();
+  const verified = verifyFactsEvidence(
+    parsed.facts,
+    prompt.haystack,
+    readsWider(version) ? evidenceStatesTimeWider : undefined,
+  );
+  const dated = enforceDateWindow(verified.facts, input.receivedAt);
+  const merged = mergeWithPreFacts(dated.facts, pre);
+  const issues = [...parsed.issues, ...dated.issues];
   const refine = options.refineDue ?? asksDeadline(version);
   if (!refine) return finish(merged, answer, pre, issues, verified.check);
   const automated = pre.signals.automatedSender || pre.signals.autoSubmitted;
@@ -539,15 +545,17 @@ async function askDeadline(
     options,
   );
   const paid: Refined = { facts, usage: answer.usage };
+  options.onShortAnswer?.(answer.raw);
   const parsed = parseShortAnswer(answer.raw);
   if (!parsed) return paid;
   const haystack = deadlineHaystack(mail);
+  const wider = readsWider(judgeV3LivePolicyVersion());
   // The address without its domain: "lumibook.example" names a company, not the user.
   const ownNames = recipient === null ? [] : [recipient.replace(/@[^\s>]*/g, " ")];
-  if (recipient !== null && asksSomeoneElse(parsed, haystack, ownNames, input.to ?? "")) {
+  if (recipient !== null && asksSomeoneElse(parsed, haystack, ownNames, input.to ?? "", wider)) {
     return { ...paid, asksSomeoneElse: true };
   }
-  const deadline = question === "deadline" ? deadlineFromAnswer(parsed, haystack) : null;
+  const deadline = question === "deadline" ? deadlineFromAnswer(parsed, haystack, wider) : null;
   return deadline ? { ...paid, facts: applyDeadline(facts, input.receivedAt, deadline) } : paid;
 }
 
@@ -588,6 +596,7 @@ function refineKind(
       },
       options,
     );
+    options.onShortAnswer?.(answer.raw);
     const parsed = parseShortAnswer(answer.raw);
     return {
       facts: parsed ? applyKindAnswer(facts, question, parsed) : facts,

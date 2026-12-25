@@ -216,6 +216,15 @@ export function readsMissingVerdict(version: PolicyVersion): boolean {
   return isFrom("v3.3", version);
 }
 
+/**
+ * Versions that read more: time words the earlier check did not know (今晚,
+ * 下班前, 퇴근 전; evidence.ts), and a name in characters against a romanised
+ * address (asked-name.ts). Earlier versions keep the reading they were measured with.
+ */
+export function readsWider(version: PolicyVersion): boolean {
+  return isFrom("v3.5", version);
+}
+
 /** A version's rules, e.g. as the base of a candidate in the variants eval. */
 export function policyRules(version: PolicyVersion): PolicyRules {
   return RULES[version];
@@ -260,6 +269,8 @@ export interface PolicyInput {
    * is never trusted, so a forged VIP address earns nothing.
    */
   senderAuthenticated?: boolean | null;
+  /** The mail's own text asks for a login, a payment, a code or personal data (marketing-check.ts). */
+  wantsHandover?: boolean;
   /** Decision time. Replay passes the mail's arrival time. Defaults to now. */
   decidedAt?: Date;
   /** Which version's rules decide. Defaults to POLICY_VERSION; replay may pick another. */
@@ -601,14 +612,18 @@ const HARMLESS_ASKS: ReadonlySet<AskKind> = new Set(["reply", "attend"]);
 
 /**
  * Standard F1: the mail wants money, data, a click or a login, and shows a sign
- * of fraud. The sign is the extractor's suspicion or a failed DMARC check; with
- * both, what it wants does not matter.
+ * of fraud. What it wants is read from the asks and from the text: the
+ * extractor calls "reply with the 6-digit code" a reply. The sign is the
+ * extractor's suspicion or a failed DMARC check; with both, what it wants does
+ * not matter.
  */
-function looksLikeScam(f: FactsV1, auth: boolean | null): boolean {
+function looksLikeScam(f: FactsV1, auth: boolean | null, wantsHandover: boolean): boolean {
   const failed = auth === false;
   if (failed && phishingSuspected(f)) return true;
   const wantsMore =
-    f.asks.some((a) => !HARMLESS_ASKS.has(a.kind)) || f.transaction?.actionRequired === true;
+    wantsHandover ||
+    f.asks.some((a) => !HARMLESS_ASKS.has(a.kind)) ||
+    f.transaction?.actionRequired === true;
   return wantsMore && (failed || phishingSuspected(f));
 }
 
@@ -623,7 +638,7 @@ function applyFloors(m: Match, input: PolicyInput, rules: PolicyRules): Match {
   if (
     rules.scamNeverHidden &&
     (m.lane === "SILENT" || m.lane === "INFO") &&
-    looksLikeScam(input.facts, input.senderAuthenticated ?? null)
+    looksLikeScam(input.facts, input.senderAuthenticated ?? null, input.wantsHandover === true)
   ) {
     return { lane: "QUEUE", reasons: [phishingReason(), ...m.reasons], pushCandidate: false };
   }

@@ -32,8 +32,10 @@ import { isSomeoneElsesName } from "./asked-name.js";
 import {
   buildEvidenceHaystack,
   type EvidenceHaystack,
+  evidenceStatesTimeWider,
   normaliseForEvidence,
   occursAsWords,
+  occursInMail,
   verifyEvidence,
 } from "./evidence.js";
 import type { FactAsk, FactsV1 } from "./facts-schema.js";
@@ -308,11 +310,14 @@ export interface Deadline {
 export function deadlineFromAnswer(
   parsed: { minutes?: unknown; evidence?: unknown },
   haystack: EvidenceHaystack,
+  wider = false,
 ): Deadline | null {
   if (typeof parsed.minutes !== "number" || !Number.isFinite(parsed.minutes)) return null;
   if (typeof parsed.evidence !== "string") return null;
   const evidence = parsed.evidence.replace(/\s+/g, " ").trim().slice(0, 300);
-  if (!verifyEvidence(evidence, haystack)) return null;
+  // "下班前" is three characters, below the length that grounds any other fact.
+  const shortClock = wider && evidenceStatesTimeWider(evidence) && occursInMail(evidence, haystack);
+  if (!shortClock && !verifyEvidence(evidence, haystack)) return null;
   const minutes = plainDurationMinutes(evidence) ?? parsed.minutes;
   if (minutes < 0 || minutes > MAX_DEADLINE_MINUTES) return null;
   return { minutes: Math.round(minutes), evidence };
@@ -332,12 +337,13 @@ export function asksSomeoneElse(
   haystack: EvidenceHaystack,
   ownNames: readonly string[],
   to = "",
+  wider = false,
 ): boolean {
   if (parsed.asked_is_cc !== false || typeof parsed.asked !== "string") return false;
   const name = normaliseForEvidence(parsed.asked);
   if (name.length < 2 || name.length > MAX_NAME_CHARS) return false;
   if (!haystack.parts.some((p) => occursAsWords(p, name))) return false;
-  return isSomeoneElsesName(name, ownNames, to);
+  return isSomeoneElsesName(name, ownNames, to, wider);
 }
 
 /**

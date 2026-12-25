@@ -1,7 +1,8 @@
 /** Policy v3.5: marketing mail that may be a scam is judged instead of filed unseen. Synthetic mail. */
 import { describe, expect, it } from "vitest";
 import { decideLiveLane, type LiveDecisionInput } from "../judge/v3/live-decision.js";
-import { marketingNeedsFacts } from "../judge/v3/marketing-check.js";
+import { marketingNeedsFacts, wantsHandover } from "../judge/v3/marketing-check.js";
+import { laneFromFactsV3, type PolicyInput } from "../judge/v3/policy.js";
 import type { FactsV1 } from "../judge/v3/policy-types.js";
 
 const NOW = new Date("2026-12-10T03:00:00Z");
@@ -74,5 +75,34 @@ describe("decideLiveLane for the marketing fast path", () => {
     expect(decide({ v2Source: "learned-rule" })).toMatchObject(silent);
     expect(decide({ manualOverride: true })).toMatchObject(silent);
     expect(decide({ policyVersion: "v3.4" })).toMatchObject(silent);
+  });
+});
+
+describe("what the text asks for decides, not the extractor's word for it", () => {
+  const scam = (over: Partial<PolicyInput> = {}) =>
+    laneFromFactsV3({
+      facts: {
+        asks: [{ kind: "reply", object: "the code", due: null, evidence: "reply with that code" }],
+        addressedTo: "bulk",
+        threadTurn: "none",
+        event: null,
+        transaction: null,
+        risk: ["phishing_suspect"],
+        kind: "promotion",
+        ambiguous: false,
+      },
+      relationship: null,
+      decidedAt: NOW,
+      version: "v3.5",
+      ...over,
+    }).lane;
+
+  it("a suspected scam that asks for a code by reply stays visible", () => {
+    expect(wantsHandover(mail("Reply to this email with the 6-digit code"))).toBe(true);
+    expect(wantsHandover(mail("문자로 받은 6자리 숫자를 회신해 주세요"))).toBe(true);
+    expect(wantsHandover(mail("把这 6 位数字回复到本邮件"))).toBe(true);
+    expect(scam({ wantsHandover: true })).toBe("QUEUE");
+    expect(scam({ wantsHandover: false })).toBe("SILENT");
+    expect(scam({ wantsHandover: true, version: "v3.4" })).toBe("SILENT");
   });
 });

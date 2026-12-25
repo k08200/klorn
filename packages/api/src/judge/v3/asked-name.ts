@@ -79,6 +79,59 @@ function mayBeSameWord(asked: string, own: string): boolean {
   return a.includes(o) || o.includes(a);
 }
 
+/** First characters of each pinyin initial, in the collation order of the romanised reading. */
+const PINYIN_LETTERS = "ABCDEFGHJKLMNOPQRSTWXYZ";
+const PINYIN_FIRST = [..."阿八嚓哒妸发旮哈讥咔垃妈拏噢妑七呥扨它穵夕丫帀"];
+const pinyinOrder = new Intl.Collator("zh-Hans-CN-u-co-pinyin");
+/** Romanisations of one name differ (采潔: Caijie, Tsai-chieh): initials that stand in for each other. */
+const INITIAL_CLASS: Readonly<Record<string, string>> = Object.fromEntries(
+  ["pb", "td", "kg", "h", "sx", "czjq", "r", "l", "m", "n", "f", "w", "y", "ao", "e"].flatMap(
+    (letters) => [...letters].map((letter) => [letter, letters[0]]),
+  ),
+);
+const DIMINUTIVE_RE = /^[阿小老]/;
+const HAN_TITLE_RE = /(?:老师|老師|先生|小姐|女士|经理|經理|总监|總監|总|總|哥|姐)$/;
+
+function pinyinInitials(name: string): string {
+  return [...name]
+    .map((ch) => {
+      const passed = PINYIN_FIRST.filter((first) => pinyinOrder.compare(first, ch) <= 0).length;
+      return INITIAL_CLASS[(PINYIN_LETTERS[passed - 1] ?? "").toLowerCase()] ?? "";
+    })
+    .join("");
+}
+
+/** The classes of a romanised word's letters that could start a syllable, e.g. "tsaichieh" → c…c…. */
+function initialsOfWord(word: string): string {
+  return [...word.replace(/ts|tz|ch|zh/g, "c").replace(/sh|hs/g, "s")]
+    .map((ch) => INITIAL_CLASS[ch] ?? "")
+    .join("");
+}
+
+/**
+ * "小鹿" reads as the "xiaolu" of an address: the word starts with the first
+ * character's initial and holds the others in order. Weak evidence, so it is
+ * only used to find the name in the To header, never on its own.
+ */
+function mayBeRomanised(name: string, word: string): boolean {
+  if (!LATIN_RE.test(word) || word.length < 2) return false;
+  const letters = initialsOfWord(word);
+  const fits = (chars: string) => {
+    const initials = pinyinInitials(chars);
+    if (initials.length !== [...chars].length || initials === "") return false;
+    if (letters[0] !== initials[0]) return false;
+    let at = 0;
+    for (const initial of initials.slice(1)) {
+      at = letters.indexOf(initial, at + 1);
+      if (at < 0) return false;
+    }
+    return true;
+  };
+  const bare = name.replace(HAN_TITLE_RE, "");
+  const given = [...bare].length > 2 ? [...bare].slice(1).join("") : "";
+  return [bare, bare.replace(DIMINUTIVE_RE, ""), given].some((n) => n !== "" && fits(n));
+}
+
 export function isGroupOrNobody(name: string): boolean {
   const words = wordsOf(name);
   return words.length === 0 || words.some((w) => NOT_A_NAME.has(w) || GROUP_ENDING_RE.test(w));
@@ -89,14 +142,33 @@ export function isGroupOrNobody(name: string): boolean {
  * `own` is what is known of the user's name, `to` the header of the person the
  * mail was written to: a name found there is that person's in any script.
  */
-export function isSomeoneElsesName(asked: string, own: readonly string[], to = ""): boolean {
+export function isSomeoneElsesName(
+  asked: string,
+  own: readonly string[],
+  to = "",
+  wider = false,
+): boolean {
   if (isGroupOrNobody(asked)) return false;
   const askedWords = wordsOf(asked);
   const ownWords = own.flatMap(wordsOf);
   if (askedWords.some((w) => ownWords.includes(w))) return false;
   // Only a name in characters needs the header: any other can be compared.
   if (askedWords.some((w) => HAN_RE.test(w)) && !ownWords.some((w) => HAN_RE.test(w))) {
-    return wordsOf(to).some((t) => HAN_RE.test(t) && askedWords.some((w) => mayBeSameWord(w, t)));
+    const inTo = wordsOf(to).some(
+      (t) => HAN_RE.test(t) && askedWords.some((w) => mayBeSameWord(w, t)),
+    );
+    if (inTo || !wider) return inTo;
+    // Policy v3.5: "小鹿" for xiaolu@, unless it could as well be the user's own.
+    const names = askedWords.filter((w) => HAN_RE.test(w));
+    const addressee = wordsOf(to.replace(/@[^\s>,]*/g, " "));
+    const couldBeOwn = names.some((n) =>
+      ownWords.some(
+        (w) =>
+          mayBeRomanised(n, w) ||
+          pinyinInitials(n.replace(DIMINUTIVE_RE, "")).includes(initialsOfWord(w)[0] ?? "?"),
+      ),
+    );
+    return !couldBeOwn && names.some((n) => addressee.some((w) => mayBeRomanised(n, w)));
   }
   return !askedWords.some((w) => ownWords.some((o) => mayBeSameWord(w, o)));
 }

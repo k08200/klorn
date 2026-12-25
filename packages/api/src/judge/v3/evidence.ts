@@ -134,6 +134,12 @@ export function occursAsWords(part: string, quote: string): boolean {
   return false;
 }
 
+/** The quote stands in the mail, however short. Only for words that are checked in another way too. */
+export function occursInMail(evidence: string, haystack: EvidenceHaystack): boolean {
+  const n = normaliseForEvidence(evidence);
+  return n.length > 0 && haystack.parts.some((p) => occursAsWords(p, n));
+}
+
 export function verifyEvidence(evidence: string, haystack: EvidenceHaystack): boolean {
   const n = normaliseForEvidence(evidence);
   if (!longEnough(n)) return false;
@@ -143,6 +149,18 @@ export function verifyEvidence(evidence: string, haystack: EvidenceHaystack): bo
 /** The quote states a time (see TEMPORAL_RE). */
 export function evidenceStatesTime(evidence: string): boolean {
   return TEMPORAL_RE.test(normaliseForEvidence(evidence));
+}
+
+/**
+ * Time words TEMPORAL_RE does not know: a Chinese "tonight", "before you leave
+ * work", "eight o'clock" or "half an hour" lost its due date (policy v3.5; the
+ * versions before it keep the check they were measured with).
+ */
+const WIDER_TEMPORAL_RE =
+  /今晚|今早|今夜|明早|明晚|今儿|明儿|当天|當天|当晚|當晚|上午|下午|中午|傍晚|凌晨|晚上|早上|下班前|开门前|開門前|周末|週末|(?:星期|礼拜|禮拜|周|週)[一二三四五六日天]|[\d一二三四五六七八九十两兩]{1,3} ?(?:点|點)|半 ?(?:小时|小時|个小时|個小時)|小时|小時|分钟|分鐘|马上|馬上|立刻|立即|即刻|现在|現在|此刻|퇴근 ?전|밤|새벽|저녁|점심|아침|시간 ?(?:안|내|이내)|분 ?(?:안|내|이내|후|뒤)|바로/u;
+
+export function evidenceStatesTimeWider(evidence: string): boolean {
+  return evidenceStatesTime(evidence) || WIDER_TEMPORAL_RE.test(normaliseForEvidence(evidence));
 }
 
 export interface EvidenceDrop {
@@ -163,6 +181,7 @@ export interface EvidenceCheck {
 export function verifyFactsEvidence(
   facts: FactsV1,
   haystack: EvidenceHaystack,
+  statesTime: (evidence: string) => boolean = evidenceStatesTime,
 ): { facts: FactsV1; check: EvidenceCheck } {
   const dropped: EvidenceDrop[] = [];
   const asks = facts.asks.flatMap((ask, i) => {
@@ -170,7 +189,7 @@ export function verifyFactsEvidence(
       dropped.push({ path: `asks[${i}]`, evidence: ask.evidence });
       return [];
     }
-    if (ask.due !== null && !evidenceStatesTime(ask.evidence)) {
+    if (ask.due !== null && !statesTime(ask.evidence)) {
       dropped.push({ path: `asks[${i}].due`, evidence: ask.evidence });
       return [{ ...ask, due: null }];
     }

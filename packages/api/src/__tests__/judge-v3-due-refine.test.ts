@@ -14,6 +14,7 @@ import {
   plainDurationMinutes,
   stripQuotedReply,
 } from "../judge/v3/due-refine.js";
+import { evidenceStatesTimeWider, verifyFactsEvidence } from "../judge/v3/evidence.js";
 import { extractFacts, type FactsMailInput } from "../judge/v3/facts-extractor.js";
 import type { FactsV1 } from "../judge/v3/facts-schema.js";
 import { laneFromFactsV3 } from "../judge/v3/policy.js";
@@ -696,5 +697,52 @@ describe("asksSomeoneElse", () => {
     expect(veto("李雷", ["jiwoo"])).toBe(false);
     expect(veto("李雷", ["jiwoo"], "李雷 <lei.li@acme.example>")).toBe(true);
     expect(veto("王芳", ["李雷"])).toBe(true);
+  });
+});
+
+describe("policy v3.5 reads more time words and names", () => {
+  const zh = { subject: "发票", body: "能不能下班前重开一张给我？今晚十一点付印，谢谢。" };
+
+  it("keeps a due whose quote says tonight, before leaving work or a clock time", () => {
+    for (const quote of [
+      "能不能下班前重开一张给我",
+      "今晚十一点付印",
+      "半小时内回复我",
+      "퇴근 전에 부탁드려요",
+    ]) {
+      expect(evidenceStatesTimeWider(quote), quote).toBe(true);
+    }
+    expect(evidenceStatesTimeWider("请重新开一张发票")).toBe(false);
+    const f = { ...base, asks: [ask("能不能下班前重开一张给我", "2026-12-10T10:00:00.000Z")] };
+    const hay = deadlineHaystack(zh);
+    expect(verifyFactsEvidence(f, hay).facts.asks[0]?.due).toBeNull();
+    expect(verifyFactsEvidence(f, hay, evidenceStatesTimeWider).facts.asks[0]?.due).not.toBeNull();
+  });
+
+  it("accepts a three-character clock as the deadline's quote, only when it is one and in the mail", () => {
+    const hay = deadlineHaystack(zh);
+    const answer = { minutes: 300, evidence: "下班前" };
+    expect(deadlineFromAnswer(answer, hay)).toBeNull();
+    expect(deadlineFromAnswer(answer, hay, true)?.minutes).toBe(300);
+    expect(deadlineFromAnswer({ minutes: 300, evidence: "明早" }, hay, true)).toBeNull();
+    expect(deadlineFromAnswer({ minutes: 300, evidence: "谢谢" }, hay, true)).toBeNull();
+  });
+
+  it.each([
+    ["小鹿", ["alex"], "xiaolu@acme.example", true],
+    ["阿敏", ["jiwoo"], "amin@acme.example", true],
+    ["阿凯", ["owner"], "kai@acme.example", true],
+    ["采潔", ["alex"], "tsaichieh@acme.example", true],
+    ["王经理", ["alex"], "Wang Fang <fang.wang@acme.example>", true],
+    // Could be the user's own name, or nothing shows whose it is.
+    ["李雷", ["lei.li"], "lin@acme.example", false],
+    ["阿敏", ["amin"], "min@acme.example", false],
+    ["陈立", ["Alex Chen alex"], "xiaolu@acme.example", false],
+    ["小鹿", ["alex"], "service@acme.example", false],
+  ] as const)("%s, user %j, To %s: someone else is %s", (asked, own, to, expected) => {
+    const hay = deadlineHaystack({ subject: "x", body: `${asked}，请今晚给我。` });
+    const parsed = { asked, asked_is_cc: false };
+    expect(asksSomeoneElse(parsed, hay, own, to, true)).toBe(expected);
+    expect(asksSomeoneElse(parsed, hay, own, to)).toBe(false);
   });
 });
