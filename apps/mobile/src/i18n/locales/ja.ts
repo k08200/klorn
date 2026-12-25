@@ -190,9 +190,13 @@ export const ja: Messages = {
   "mail.error.trash": "ゴミ箱に移動できませんでした。リストに戻しました。",
   "mail.error.star": "スターを変更できませんでした。",
   "mail.error.mailboxUnsupported": "このアカウントではまだできません。何も変わっていません。",
+  "mail.error.mailboxChanged": "このメールはすでに変更されていました。一覧を更新しました。",
+  "mail.error.mailboxUnknown":
+    "応答がなく、移動できたか分かりません。一覧で今の状態を確認してください。",
+  "mail.error.mailboxUndo":
+    "元に戻せませんでした。メールボックスのゴミ箱かアーカイブを確認してください。",
+  "mail.mailboxPending": "メールボックスの確認がまだ取れていません。一覧はまもなく更新されます。",
   "mail.error.mailboxReconnect": "先にこのアカウントを再接続してください。何も変わっていません。",
-  "mail.error.mailboxLocalOnly":
-    "Klornからのみ外しました。アカウントが未接続のため、メールはメールボックスに残っています。",
   "mail.row.starred": "スター付き",
   "reader.more": "その他",
   "mail.row.actionsTitle": "メールの操作",

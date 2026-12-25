@@ -375,14 +375,18 @@ function MailScreenBody({
       mail.showError(t("mail.error.mailboxReconnect"));
       return false;
     };
-    return mailboxItems(MAILBOX_ACTIONS, m.isStarred, t, {
+    const enabled = {
+      star: MAILBOX_ACTIONS,
+      move: MAILBOX_ACTIONS && me.data?.mailCleanup === true,
+    };
+    return mailboxItems(enabled, m.isStarred, t, {
       star: (starred) => {
         if (writable()) void mail.star(m.id, starred);
       },
       move: (move: MailboxMove) => {
         if (!writable()) return;
         leaveReader(m.id);
-        mail.moveInMailbox({ id: m.id, from: m.from, subject: m.subject, tier: m.tier }, move);
+        void mail.moveInMailbox({ id: m.id, from: m.from, subject: m.subject, tier: m.tier }, move);
       },
     });
   };
