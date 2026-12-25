@@ -22,6 +22,7 @@ vi.mock("../mail/manual-send.js", () => ({
 
 import { prisma } from "../db.js";
 import {
+  neighbourMailSearchIds,
   pageMailSearchIds,
   parseMailQuery,
   resolveAccountOperators,
@@ -189,6 +190,30 @@ describePg("GET /api/email?q= search SQL (A4)", () => {
     const res = await search("invoice label:receipts lane:auto");
     expect(res.ignored).toEqual(["label:receipts", "lane:auto"]);
     expect(res.keys).toEqual(["invoice-push", "invoice-work", "legacy-auto"]);
+  });
+
+  it("the reader's previous / next walk the results across lanes, in the list's order", async () => {
+    const around = async (key: string, q: string) => {
+      const parsed = parseMailQuery(q, NOW, { listOperators: true });
+      const n = await neighbourMailSearchIds({
+        userId,
+        parsed,
+        accounts: null,
+        inbox: { kind: "all" },
+        emailId: idOf.get(key) as string,
+      });
+      const keyOf = new Map([...idOf].map(([k, v]) => [v, k]));
+      return [n.newerId && keyOf.get(n.newerId), n.olderId && keyOf.get(n.olderId)];
+    };
+    // PUSH, INFO and an old AUTO mail: three lanes, one list; lunch is skipped.
+    expect((await search("invoice")).keys).toEqual(["invoice-push", "invoice-work", "legacy-auto"]);
+    expect(await around("invoice-push", "invoice")).toEqual([null, "invoice-work"]);
+    expect(await around("invoice-work", "invoice")).toEqual(["invoice-push", "legacy-auto"]);
+    expect(await around("legacy-auto", "invoice")).toEqual(["invoice-work", null]);
+    // Read since it was opened: no longer in the results, still walked from.
+    expect(await around("invoice-work", "is:unread")).toEqual(["invoice-push", "lunch-unjudged"]);
+    // Another user's mail anchors nothing.
+    expect(await around("foreign", "invoice")).toEqual([null, null]);
   });
 
   it("a LIKE wildcard in a term matches itself only", async () => {

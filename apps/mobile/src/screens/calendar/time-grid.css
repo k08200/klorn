@@ -131,7 +131,8 @@
   text-align: right;
   white-space: nowrap;
   font-size: calc(var(--type-caption) * var(--tab-text-cap, 1));
-  line-height: 16px;
+  /* 16px at the designed size. In px, Android's text size setting would push the hour off its line. */
+  line-height: 1.3333;
   font-variant-numeric: tabular-nums;
   color: var(--ink-mid);
   transform: translateY(-8px);

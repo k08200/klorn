@@ -8,6 +8,7 @@ import { isFullScreenReader } from "../../lib/mail-routes";
 import IosInstallHint from "../ios-install-hint";
 import PhoneHeaderActions from "../phone-header-actions";
 import PushOnboardingBanner from "../push-onboarding-banner";
+import WindowsUpdateLine from "../windows-update-line";
 import BottomTabsV3 from "./bottom-tabs-v3";
 import NavRailV3 from "./nav-rail-v3";
 import { RightPanelProvider, RightPanelSlot } from "./right-panel";
@@ -72,6 +73,7 @@ export default function ShellV3({
             </div>
             <PhoneHeaderActions parked={phoneReader} centerV3 needsYouCount={count} />
           </div>
+          <WindowsUpdateLine />
           <div className="flex min-h-0 flex-1">
             <RightPanelSlot>
               <main

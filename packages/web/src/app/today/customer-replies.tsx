@@ -180,11 +180,12 @@ export function CustomerReplies({ time, accounts }: CustomerRepliesProps) {
     // The saved row usually leaves the list; keep focus on its confirmation.
     if (saved) noticeRef.current?.focus();
   }, [saved]);
+  const day = { month: "short", day: "numeric", year: "numeric" } as const;
+  /** For a deadline whose mail names no hour. */
+  const dayFormat = new Intl.DateTimeFormat(time.locale, { timeZone: time.timeZone, ...day });
   const dateFormat = new Intl.DateTimeFormat(time.locale, {
     timeZone: time.timeZone,
-    month: "short",
-    day: "numeric",
-    year: "numeric",
+    ...day,
     hour: "numeric",
     minute: "2-digit",
     timeZoneName: "short",
@@ -264,8 +265,11 @@ export function CustomerReplies({ time, accounts }: CustomerRepliesProps) {
                 <p className="mt-1 break-words text-role-caption text-ink-muted">{item.reason}</p>
                 <p className="mt-1 break-words text-role-caption text-ink">
                   {t(item.overdue ? "today.customerReplies.overdue" : "today.customerReplies.due")}{" "}
-                  · <time dateTime={item.dueAt}>{formatDueAt(dateFormat, item.dueAt)}</time> ·{" "}
-                  <span>{item.deadline}</span>
+                  ·{" "}
+                  <time dateTime={item.dueAt}>
+                    {formatDueAt(item.dueTimeKnown === false ? dayFormat : dateFormat, item.dueAt)}
+                  </time>{" "}
+                  · <span>{item.deadline}</span>
                 </p>
                 {quoteKey ? (
                   <p className="mt-1 break-words text-role-caption text-ink-muted">{t(quoteKey)}</p>

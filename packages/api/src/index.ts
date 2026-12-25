@@ -326,6 +326,9 @@ try {
   startSendQueue();
   reportRolloutCohort([
     "COMPOSE_V2_ENABLED",
+    "WEB_FORWARD_ENABLED",
+    "REPLY_ALL_ENABLED",
+    "REPLY_FILES_ENABLED",
     "CALENDAR_RSVP_ENABLED",
     "DRIVE_ENABLED",
     "KLORN_DRIVE_ENABLED",

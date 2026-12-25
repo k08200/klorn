@@ -433,6 +433,39 @@ describe("selectDueSoon — what Today lists and the bundle names", () => {
     expect(items[0].emailId).toBe("mail-today");
   });
 
+  it("a mail that says 'right now' is due today, ahead of the rest, not overdue", () => {
+    const rows = [
+      row({ id: "missed", dueAt: at(-1), evidenceText: null }),
+      row({ id: "later", dueAt: at(3) }),
+      row({ id: "now", dueAt: at(-0.1), evidenceText: "I'm downstairs right now" }),
+    ];
+    const items = selectDueSoon(rows, NOW, SEOUL, { includeSuggested: true });
+    expect(items.map((i) => [i.id, i.dueBucket])).toEqual([
+      ["now", "today"],
+      ["later", expect.any(String)],
+      ["missed", "overdue"],
+    ]);
+  });
+
+  it("says whether a row's words give its hour", () => {
+    const known = (over: Partial<DueSoonRow>) =>
+      selectDueSoon([row({ id: "x", dueAt: at(5), dedupKey: "ask:x", ...over })], NOW, SEOUL, {
+        includeSuggested: true,
+      })[0].dueTimeKnown;
+    const hour = new Intl.DateTimeFormat("en-GB", {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: SEOUL,
+    }).format(at(5));
+    expect(known({ dueText: hour, evidenceText: "send it" })).toBe(true);
+    expect(known({ dueText: null, evidenceText: `please send it by ${hour}` })).toBe(true);
+    expect(known({ dueText: "today", evidenceText: "send it today" })).toBe(false);
+    expect(known({ dueText: null, evidenceText: "within the hour" })).toBe(false);
+    // Made by hand, or with no words: the time is what someone entered.
+    expect(known({ dueText: "today", dedupKey: null })).toBe(true);
+    expect(known({ dueText: null, evidenceText: null })).toBe(true);
+  });
+
   it("missed rows follow what is ahead, the most recent miss first", () => {
     const made = { createdAt: at(-30 * 24) };
     const rows = [

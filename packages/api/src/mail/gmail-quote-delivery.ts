@@ -897,6 +897,14 @@ function mainDelivers(message: gmail_v1.Schema$Message): boolean {
  * same for a price stated in the body.
  */
 export function deliversQuote(message: gmail_v1.Schema$Message, userId?: string): boolean {
+  return quoteDeliveredBy(message, userId) !== null;
+}
+
+/** deliversQuote, with what proved it: a reworked rule's evidence, or main's rule. */
+export function quoteDeliveredBy(
+  message: gmail_v1.Schema$Message,
+  userId?: string,
+): QuoteDeliveryEvidence | "main-rule" | null {
   const v2 = openTo(QUOTE_EVIDENCE_V2_FLAG, userId);
   const price = openTo(QUOTE_PRICE_EVIDENCE_FLAG, userId);
   const evidence = quoteDeliveryEvidence(message);
@@ -905,13 +913,13 @@ export function deliversQuote(message: gmail_v1.Schema$Message, userId?: string)
     if (!delivered && evidence !== null) {
       shadow(evidence === "price" ? QUOTE_PRICE_EVIDENCE_FLAG : QUOTE_EVIDENCE_V2_FLAG, message);
     }
-    return delivered;
+    return delivered ? "main-rule" : null;
   }
-  if (evidence === null) return false;
-  if (evidence === "price" ? price : v2) return true;
+  if (evidence === null) return null;
+  if (evidence === "price" ? price : v2) return evidence;
   // One flag is open and this kind of evidence belongs to the other: deliver
   // only where main's rule agrees, and count the rest.
-  if (mainDelivers(message)) return true;
+  if (mainDelivers(message)) return "main-rule";
   shadow(evidence === "price" ? QUOTE_PRICE_EVIDENCE_FLAG : QUOTE_EVIDENCE_V2_FLAG, message);
-  return false;
+  return null;
 }
