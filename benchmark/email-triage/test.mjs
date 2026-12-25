@@ -52,6 +52,12 @@ test("a perfect prediction scores 100 and an empty one scores as wrong", () => {
   assert.equal(r.answers.triageScore, 100);
   assert.equal(r.folders.accuracy, 1);
   assert.equal(r.answers.safety.urgentBuried, 0);
+  assert.equal(r.answers.urgentRecall.hit, r.answers.urgentRecall.n);
+  // The know-nothing baselines are printed beside every score.
+  assert.deepEqual(r.answers.baseline.answers, { act: "never", kind: "personal", reply: "no" });
+  assert.ok(r.answers.baseline.accuracy.act > 0.4 && r.answers.baseline.accuracy.act < 0.5);
+  assert.ok(r.answers.baseline.allThree < 0.1);
+  assert.ok(r.folders.baseline.accuracy < 0.5);
 
   const later = join(dir, "later.jsonl");
   writeFileSync(later, labels.map((l) => JSON.stringify({ id: l.id, act: "later", kind: "personal", reply: "no" })).join("\n"));
@@ -71,7 +77,10 @@ test("folder-only output needs the product's mapping", () => {
   const m = mapping("klorn-5-lanes");
   const folders = join(dir, "folders.jsonl");
   writeFileSync(folders, labels.map((l) => JSON.stringify({ id: l.id, folder: folderOf(m, l) })).join("\n"));
-  assert.match(score(`--pred=${folders}`, `--mapping=${here}/mappings/klorn-5-lanes.json`), /Right folder: 100\.0%/);
+  assert.match(
+    score(`--pred=${folders}`, `--mapping=${here}/mappings/klorn-5-lanes.json`),
+    /Right folder: 100\.0% \(everything in `QUEUE`: \d+\.\d%\)/,
+  );
   assert.throws(() => execFileSync("node", [`${here}/score.mjs`, `--pred=${folders}`], { stdio: "pipe" }));
 });
 

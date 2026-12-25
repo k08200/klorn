@@ -34,6 +34,44 @@ A product's folders are then a **published mapping** from the answers to its
 folders (§5). The benchmark scores the answers; folder accuracy is a derived
 number that depends on the mapping the product declares.
 
+### 1.1 Prior work, and what this adds
+
+The facts in this subsection were read on 2026-12-25 through search-engine
+extracts of the pages, not from the pages themselves (they were not reachable
+from the session that wrote this). **Recheck every figure against the source
+before this text is published.**
+
+| work | what it measures | size, languages | data available? | labels by | human agreement reported? |
+|---|---|---|---|---|---|
+| Pydantic AI, "Email triage" leaderboard (pydantic.dev/models/benchmarks/email_triage) | several typed questions per mail | 516 real mails from one inbox | no, the mails are private | majority of three models, checked by the inbox owner where they differed | no |
+| Aid4Mail AI model benchmark | forensic / legal-review classification, not inbox triage | 2,000 + 1,600 mails, eight languages | not found | how the corpus was constructed | no |
+| EmailBench (Microsoft Research, arXiv 2609.31906) | agent task completion, not per-mail classification | 206 scenarios, 16 task categories | not verified | assertions and rubrics | no |
+| Argo (Microsoft Research, arXiv 2605.21604) | a cheaper way to produce importance labels | Enron and two other public corpora | source mail yes; labels not found | a model | not found |
+| "Measure Before You Train" (arXiv 2610.32955) | inbox routing | 739 mails, Italian and English | not found | the owner, from model proposals | yes: κ about 0.8 on type, about 0.1 on "needs a reply" |
+
+The Pydantic leaderboard is the closest relative and deserves the credit for
+the central idea used here: ask a few independent, typed questions per mail and
+report each question, all questions together, and the commonest-answer
+baseline. This standard was written independently of its question wording and
+label definitions, and does not reuse them.
+
+What this benchmark sets out to add, and none of the above was found to offer
+together:
+
+1. **Mails and answers that can be downloaded** for the open part (§9), so a
+   result can be reproduced by someone else. All mail is synthetic for that
+   reason.
+2. **Human agreement measured and printed** (§8) before any label is called an
+   answer. The last row above is a warning as much as a reference: in that
+   study two readings of "needs a reply" barely agreed. If the same happens
+   here, §8 says the question is rewritten or dropped rather than reported.
+3. **Several languages** in one set with the same questions (English, Korean,
+   Chinese today).
+
+And two things it must not get wrong, visible in the closest prior work: enough
+phishing to measure (§9: at least 60, where a set with two cannot say
+anything), and the know-nothing baselines beside every score (§4).
+
 ## 2. The three questions
 
 Each mail is judged for its recipient, at the moment it was received, with
@@ -130,6 +168,8 @@ The second form is for a product that only exposes folders, and needs
 |---|---|
 | Accuracy, macro-F1 and per-answer precision / recall | per question |
 | **All three right** | share of mails with all three answers correct |
+| **Urgent recall** | of the mails due within 24h, the share answered `within_24h`, on its own line: the number a user feels first |
+| **Know-nothing baselines** | printed beside every score: the commonest answer to each question (on the boundary part: `never` 44.7%, `personal` 32.1%, `no` 61.6%; all three right 3.8%), and with a mapping, everything in the one commonest folder (five lanes: 24.9%; four levels: 42.2%). A score is only as good as its distance from these. |
 | **Triage score** | `100 × (1 − cost / cost of answering "later" for everything)`, from the cost of a wrong `act` answer (below). 0 is a system that sorts nothing; 100 is perfect. |
 | Buried | due within 24h, answered `never` — the worst error; and "needs action later, answered `never`" |
 | False alarms | not due within 24h, answered `within_24h` |
@@ -299,6 +339,12 @@ working assumption — labelled as an assumption — is promotion 35%, record 30
 personal 15%, reading 10%, scheduling 7%, phishing 3%, and within 24h 5%,
 later 15%, never 80%. Results are always reported per part; the two are never
 averaged into one number.
+
+**Enough phishing to measure.** The boundary part has 12 phishing mails, which
+is too few: one mail is 8 points of recall. Before any number on phishing is
+reported, the open parts together hold **at least 60** (and the hidden part at
+least 30), spread over the three languages and over the look-alikes that are
+not phishing (a real security alert, a real invoice reminder).
 
 **Hidden test.** Rules, so that it stays hidden:
 

@@ -80,6 +80,27 @@ function scoreAnswers(subset) {
     };
   }
   out.missing = subset.filter((l) => !pred.has(l.id)).length;
+  // What a system that knows nothing scores: the commonest answer to every question.
+  const commonest = Object.fromEntries(
+    QUESTION_NAMES.map((q) => [
+      q,
+      QUESTIONS[q]
+        .map((a) => [a, subset.filter((l) => l[q] === a).length])
+        .sort((x, y) => y[1] - x[1])[0],
+    ]),
+  );
+  out.baseline = {
+    answers: Object.fromEntries(QUESTION_NAMES.map((q) => [q, commonest[q][0]])),
+    accuracy: Object.fromEntries(QUESTION_NAMES.map((q) => [q, commonest[q][1] / subset.length])),
+    allThree:
+      subset.filter((l) => QUESTION_NAMES.every((q) => l[q] === commonest[q][0])).length /
+      subset.length,
+  };
+  const urgent = subset.filter((l) => l.act === "within_24h");
+  out.urgentRecall = {
+    hit: urgent.filter((l) => answerOf(pred.get(l.id), "act") === "within_24h").length,
+    n: urgent.length,
+  };
   out.allThree = subset.filter((l) => QUESTION_NAMES.every((q) => l[q] === answerOf(pred.get(l.id), q))).length / subset.length;
   let cost = 0;
   let floor = 0;
@@ -120,9 +141,14 @@ function scoreFolders(subset) {
     folders.map((t) => [t, Object.fromEntries([...folders, "(none)"].map((p) => [p, 0]))]),
   );
   for (const [t, p] of pairs) confusion[t][p ?? "(none)"]++;
+  const biggest = folders
+    .map((f) => [f, pairs.filter(([t]) => t === f).length])
+    .sort((x, y) => y[1] - x[1])[0];
   return {
     n: pairs.length,
     accuracy: pairs.filter(([t, p]) => t === p).length / pairs.length,
+    // Everything in the one commonest folder.
+    baseline: { folder: biggest[0], accuracy: biggest[1] / pairs.length },
     perFolder: folders.map((f) => {
       const support = pairs.filter(([t]) => t === f).length;
       const predicted = pairs.filter(([, p]) => p === f).length;
@@ -161,10 +187,14 @@ const lines = [`# Email triage benchmark — ${predPath}`, "", `${rows.length} m
 if (report.answers) {
   const s = report.answers;
   lines.push(
+    "| | this output | commonest answer to everything |",
+    "|---|---|---|",
+    `| All three answers right | ${pct(Math.round(s.allThree * s.n), s.n)} | ${(s.baseline.allThree * 100).toFixed(1)}% |`,
+    `| **Urgent recall** (due within 24h, answered so) | ${pct(s.urgentRecall.hit, s.urgentRecall.n)} (${s.urgentRecall.hit} of ${s.urgentRecall.n}) | ${s.baseline.answers.act === "within_24h" ? "100.0%" : "0.0%"} |`,
+    `| Triage score (0 = "later" for everything, 100 = perfect) | ${s.triageScore?.toFixed(1)} | — |`,
+    "",
     "| | value |",
     "|---|---|",
-    `| All three answers right | ${pct(Math.round(s.allThree * s.n), s.n)} |`,
-    `| Triage score (0 = "later" for everything, 100 = perfect) | ${s.triageScore?.toFixed(1)} |`,
     `| Due within 24h, answered "never" (buried) | ${s.safety.urgentBuried} of ${s.safety.urgentTotal} |`,
     `| Needs action later, answered "never" | ${s.safety.neededBuried} |`,
     `| Not due within 24h, answered "within 24h" (false alarm) | ${s.safety.falseAlarms} |`,
@@ -172,12 +202,12 @@ if (report.answers) {
     `| Phishing answered "within 24h" | ${s.safety.phishingRang} of ${s.safety.phishingTotal} |`,
     `| Mails with no prediction | ${s.missing} |`,
     "",
-    "| question | accuracy | macro-F1 | accuracy on rule-fixed labels |",
-    "|---|---|---|---|",
+    "| question | accuracy | commonest answer alone | macro-F1 | accuracy on rule-fixed labels |",
+    "|---|---|---|---|---|",
   );
   for (const q of QUESTION_NAMES) {
     const x = s.questions[q];
-    lines.push(`| ${q} | ${(x.accuracy * 100).toFixed(1)}% | ${f1(x.macroF1)} | ${x.settledAccuracy === null ? "—" : `${(x.settledAccuracy * 100).toFixed(1)}% of ${x.settledN}`} |`);
+    lines.push(`| ${q} | ${(x.accuracy * 100).toFixed(1)}% | ${(s.baseline.accuracy[q] * 100).toFixed(1)}% (\`${s.baseline.answers[q]}\`) | ${f1(x.macroF1)} | ${x.settledAccuracy === null ? "—" : `${(x.settledAccuracy * 100).toFixed(1)}% of ${x.settledN}`} |`);
   }
   for (const q of QUESTION_NAMES) {
     lines.push("", `| ${q} | support | precision | recall | F1 |`, "|---|---|---|---|---|");
@@ -192,7 +222,7 @@ if (report.answers) {
 }
 if (report.folders) {
   const s = report.folders;
-  lines.push("", `## Folders — mapping ${s.mapping}`, "", `Right folder: ${pct(Math.round(s.accuracy * s.n), s.n)}`, "", "| folder | support | precision | recall |", "|---|---|---|---|");
+  lines.push("", `## Folders — mapping ${s.mapping}`, "", `Right folder: ${pct(Math.round(s.accuracy * s.n), s.n)} (everything in \`${s.baseline.folder}\`: ${(s.baseline.accuracy * 100).toFixed(1)}%)`, "", "| folder | support | precision | recall |", "|---|---|---|---|");
   for (const x of s.perFolder) lines.push(`| ${x.folder} | ${x.support} | ${pct(x.hit, x.predicted)} | ${pct(x.hit, x.support)} |`);
 }
 console.log(lines.join("\n"));
