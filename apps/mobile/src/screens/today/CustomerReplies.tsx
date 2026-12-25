@@ -4,7 +4,8 @@
  * A row the server marks `canMarkDone` can be closed by hand and brought back;
  * only Klorn's own marker changes, nothing is sent to the mail provider.
  *
- * The block stays out of the way: it renders nothing while loading and when
+ * Mounted only in builds with VITE_CUSTOMER_REPLIES=1 (off in store builds,
+ * on in mock mode). The block stays out of the way: it renders nothing while loading and when
  * no customer is waiting.
  */
 import type {

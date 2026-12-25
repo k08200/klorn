@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { openApp, settle } from "./helpers";
 
-// Today's "답장할 고객" block: listed only when a customer is waiting, closed
+// Today's "답장할 고객" block (VITE_CUSTOMER_REPLIES, on in mock mode): listed only when a customer is waiting, closed
 // by hand where the server allows it, and brought back with the undo.
 
 async function phone(page: Page, scenario?: string) {

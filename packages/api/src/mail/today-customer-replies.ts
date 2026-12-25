@@ -871,8 +871,9 @@ export async function setQuoteManualDeadline(
  * does not exist, belongs to someone else, or is not in a connected mailbox
  * that can be closed by hand.
  *
- * - IMAP and Outlook: a mail has no thread and is its own request, so that one mail is
- *   marked. A reply written in another app cannot be seen there.
+ * - IMAP and Outlook: a mail has no thread and is its own request, so that one
+ *   mail is marked, and only while Today counts it as an open request now (as
+ *   for Gmail below). A reply written in another app cannot be seen there.
  * - Gmail (while CUSTOMER_REPLY_GMAIL_DONE_ENABLED is open to the user): the
  *   request is the thread, so every mail of that thread in that mailbox that
  *   Today counts as an open request now, received up to and including this
@@ -890,11 +891,38 @@ export async function setCustomerReplyDone(
 ): Promise<boolean> {
   const { gmail, imap } = await connectedInboxes(userId);
   if (imap.length) {
-    const { count } = await prisma.emailMessage.updateMany({
-      where: { id: emailId, userId, linkedInboxAccountId: { in: imap.map(({ id }) => id) } },
-      data: { gmailCustomerReplyVerifiedAt: done ? new Date() : null },
-    });
-    if (count === 1) return true;
+    const own = { id: emailId, userId, linkedInboxAccountId: { in: imap.map(({ id }) => id) } };
+    if (!done) {
+      const { count } = await prisma.emailMessage.updateMany({
+        where: own,
+        data: { gmailCustomerReplyVerifiedAt: null },
+      });
+      if (count === 1) return true;
+    } else {
+      const mail = await prisma.emailMessage.findFirst({
+        where: own,
+        select: { ...candidateSelect, gmailCustomerReplyVerifiedAt: true },
+      });
+      if (mail) {
+        // Already closed: nothing to write.
+        if (mail.gmailCustomerReplyVerifiedAt !== null) return true;
+        // As for Gmail, only a request Today shows as open now can be closed:
+        // not mail that is no customer request, nor one whose day has not come.
+        const [labels, timeZone] = await Promise.all([
+          listSenderLabels(userId),
+          getUserTimeZone(userId),
+        ]);
+        const now = new Date();
+        const { lt: end } = localDayUtcRange(now, timeZone);
+        const candidate = toCandidate(mail, labelIndex(labels), timeZone, now, end);
+        if (candidate === null || candidate.deferred) return false;
+        const { count } = await prisma.emailMessage.updateMany({
+          where: { ...own, gmailCustomerReplyVerifiedAt: null },
+          data: { gmailCustomerReplyVerifiedAt: now },
+        });
+        return count === 1;
+      }
+    }
   }
   if (!gmail.length || !customerReplyGmailDoneOpenTo(userId)) return false;
   const row = await prisma.emailMessage.findFirst({

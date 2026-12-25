@@ -10,6 +10,7 @@ import type { LiveTier } from "@klorn/contract";
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { isApiError } from "../../api/client";
+import { CUSTOMER_REPLIES } from "../../config";
 import {
   useEvents,
   useFirewall,
@@ -538,12 +539,13 @@ export function TodayScreen() {
   const briefOnly = noAccounts ?? (
     <BriefCard items={brief} state={fwState} queueCount={counts.data?.counts.QUEUE.total ?? null} />
   );
-  // Customers waiting for an answer sit right under the brief; the block is
-  // absent while none is, and while no mailbox is connected.
+  // Customers waiting for an answer sit right under the brief (builds with
+  // VITE_CUSTOMER_REPLIES=1 only); the block is absent while none is, and
+  // while no mailbox is connected.
   const briefCard = (
     <>
       {briefOnly}
-      {needsConnection ? null : <CustomerRepliesSection zone={zone} />}
+      {CUSTOMER_REPLIES && !needsConnection ? <CustomerRepliesSection zone={zone} /> : null}
     </>
   );
   const lanes = <LaneStrip counts={counts.data?.counts ?? null} state={countState} />;

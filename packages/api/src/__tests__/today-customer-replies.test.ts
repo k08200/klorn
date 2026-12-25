@@ -2045,9 +2045,11 @@ describe.each(["NAVER", "ICLOUD"])("customer mail in a %s mailbox", (provider) =
 
   it("closes and reopens only the user's own mail in an IMAP mailbox", async () => {
     const where = { id: "imap-mail", userId: "user", linkedInboxAccountId: { in: ["imap-box"] } };
+    mocks.findRow.mockResolvedValue({ ...imapRow, gmailCustomerReplyVerifiedAt: null });
     expect(await setCustomerReplyDone("user", "imap-mail", true)).toBe(true);
+    expect(mocks.findRow.mock.calls[0]?.[0].where).toEqual(where);
     expect(mocks.saveReplies).toHaveBeenLastCalledWith({
-      where,
+      where: { ...where, gmailCustomerReplyVerifiedAt: null },
       data: { gmailCustomerReplyVerifiedAt: expect.any(Date) },
     });
     expect(await setCustomerReplyDone("user", "imap-mail", false)).toBe(true);
@@ -2055,8 +2057,26 @@ describe.each(["NAVER", "ICLOUD"])("customer mail in a %s mailbox", (provider) =
       where,
       data: { gmailCustomerReplyVerifiedAt: null },
     });
-    mocks.saveReplies.mockResolvedValue({ count: 0 });
+    mocks.findRow.mockResolvedValue(null);
+    mocks.saveReplies.mockClear();
     expect(await setCustomerReplyDone("user", "someone-elses", true)).toBe(false);
+    expect(mocks.saveReplies).not.toHaveBeenCalled();
+  });
+
+  it("closes only mail that is an open customer request", async () => {
+    // Not a customer request at all: nothing is stamped.
+    mocks.findRow.mockResolvedValue({
+      ...imapRow,
+      body: "Thanks, see you next week.",
+      snippet: "Thanks, see you next week.",
+      gmailCustomerReplyVerifiedAt: null,
+    });
+    expect(await setCustomerReplyDone("user", "imap-mail", true)).toBe(false);
+    expect(mocks.saveReplies).not.toHaveBeenCalled();
+    // Already closed: answered true without a second write.
+    mocks.findRow.mockResolvedValue({ ...imapRow, gmailCustomerReplyVerifiedAt: receivedAt });
+    expect(await setCustomerReplyDone("user", "imap-mail", true)).toBe(true);
+    expect(mocks.saveReplies).not.toHaveBeenCalled();
   });
 });
 
@@ -2211,14 +2231,26 @@ describe("marking a Gmail thread done by hand (CUSTOMER_REPLY_GMAIL_DONE_ENABLED
   it("still closes an IMAP mail alone when the same user also has Gmail", async () => {
     mocks.linkedInboxes.mockResolvedValue([LINKED_GMAIL, { id: "imap-box", provider: "NAVER" }]);
     mocks.saveReplies.mockResolvedValue({ count: 1 });
+    mocks.findRow.mockResolvedValue({
+      ...row,
+      id: "imap-mail",
+      gmailId: "imap:owner@example.com:7",
+      threadId: null,
+      linkedInboxAccountId: "imap-box",
+      repliedAt: null,
+      gmailCustomerReplyVerifiedAt: null,
+    });
     expect(await setCustomerReplyDone("user", "imap-mail", true)).toBe(true);
     expect(mocks.saveReplies).toHaveBeenCalledTimes(1);
     expect(mocks.saveReplies.mock.calls[0]?.[0].where).toEqual({
       id: "imap-mail",
       userId: "user",
       linkedInboxAccountId: { in: ["imap-box"] },
+      gmailCustomerReplyVerifiedAt: null,
     });
-    expect(mocks.findRow).not.toHaveBeenCalled();
+    // Only the IMAP lookup ran; the Gmail thread path was never reached.
+    expect(mocks.findRow).toHaveBeenCalledTimes(1);
+    expect(mocks.findRows).not.toHaveBeenCalled();
   });
 
   it("lists a later customer mail of a closed thread as a new request", async () => {
@@ -2343,9 +2375,11 @@ describe("customer mail in an Outlook mailbox (CUSTOMER_REPLY_OUTLOOK_ENABLED)",
       userId: "user",
       linkedInboxAccountId: { in: ["outlook-box"] },
     };
+    mocks.findRow.mockResolvedValue({ ...outlookRow, gmailCustomerReplyVerifiedAt: null });
     expect(await setCustomerReplyDone("user", "outlook-mail", true)).toBe(true);
+    expect(mocks.findRow.mock.calls[0]?.[0].where).toEqual(where);
     expect(mocks.saveReplies).toHaveBeenLastCalledWith({
-      where,
+      where: { ...where, gmailCustomerReplyVerifiedAt: null },
       data: { gmailCustomerReplyVerifiedAt: expect.any(Date) },
     });
     expect(await setCustomerReplyDone("user", "outlook-mail", false)).toBe(true);
