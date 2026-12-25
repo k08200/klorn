@@ -65,12 +65,16 @@ export function judgeLaneKeyword(item: LaneBenchItem): LaneResult {
 }
 
 export async function judgeLaneV2(item: LaneBenchItem, model: string): Promise<LaneResult> {
+  // Never merged: the same call as POST /playground/classify without a key.
   const j = await judgeEmail(
-    toClassifiableEmail(item),
+    { from: item.from.trim(), subject: item.subject.trim(), snippet: item.body.trim(), labels: [] },
     undefined,
-    toJudgeContext(item),
+    undefined,
     undefined,
     model,
+  );
+  console.log(
+    `PLAYGROUND30 ${JSON.stringify({ id: item.id, gold: item.gold, got: toLiveTier(j.tier), source: j.source, by: j.decidedBy, reason: j.reason })}`,
   );
   return {
     ...base(item),
