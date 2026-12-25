@@ -240,7 +240,10 @@ async function prepare(page: Page): Promise<Page> {
 async function go(page: Page, path: string, text: string) {
   // The app's own first load, which finds no host here, can still be ending.
   const url = `https://app.klorn.ai${path}`;
-  await page.goto(url).catch(() => page.goto(url));
+  await page.goto(url).catch(async () => {
+    await page.waitForTimeout(3000);
+    await page.goto(url);
+  });
   await expect(page.getByText(text).first())
     .toBeVisible({ timeout: 30_000 })
     .catch(async (err) => {
@@ -303,9 +306,13 @@ test("the search in the bar takes typing and Escape", async () => {
   const page = await start(null);
   await go(page, "/email", "Notes from Tuesday");
   await answerFirstQuestion(page);
-  await bar(page)
+  const box = await bar(page)
     .getByRole("button", { name: /search/i })
-    .click();
+    .boundingBox();
+  if (!box) throw new Error("no search in the bar");
+  console.log(
+    `note search: ${help("click", String(box.x + box.width / 2), String(box.y + box.height / 2))}`,
+  );
   const dialog = page.getByRole("dialog").filter({ has: page.getByRole("combobox") });
   await expect(dialog).toBeVisible();
   // Real keys through Windows, not through the page.

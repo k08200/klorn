@@ -76,13 +76,19 @@ function Get-Toast {
 }
 switch ($Do) {
   'shot' {
-    $h = Get-Main; [void][W]::SetForegroundWindow($h); Start-Sleep -Milliseconds 900
+    $h = Get-Main; [W]::Front($h); Start-Sleep -Milliseconds 900
     $r = [W+R]::new(); [void][W]::DwmGetWindowAttribute($h, 9, [ref]$r, 16)
     $bmp = [System.Drawing.Bitmap]::new($r.r - $r.l, $r.b - $r.t); $g = [System.Drawing.Graphics]::FromImage($bmp)
-    $g.CopyFromScreen($r.l, $r.t, 0, 0, $bmp.Size); $bmp.Save($A); "$($bmp.Width)x$($bmp.Height) dpi $([W]::GetDpiForWindow($h))"
+    $g.CopyFromScreen($r.l, $r.t, 0, 0, $bmp.Size); $bmp.Save($A); "$($bmp.Width)x$($bmp.Height) dpi $([W]::GetDpiForWindow($h)), in front: $([W]::GetForegroundWindow() -eq $h)"
+  }
+  # A real mouse click at a place in the page (page pixels).
+  'click' {
+    $h = Get-Main; [W]::Front($h); Start-Sleep -Milliseconds 400; $s = [W]::GetDpiForWindow($h) / 96; $p = [W+P]::new(); $p.x = [double]$A * $s; $p.y = [double]$B * $s; [void][W]::ClientToScreen($h, [ref]$p)
+    [void][W]::SetCursorPos($p.x, $p.y); Start-Sleep -Milliseconds 250; [W]::mouse_event(2, 0, 0, 0, 0); Start-Sleep -Milliseconds 60; [W]::mouse_event(4, 0, 0, 0, 0); Start-Sleep -Milliseconds 600
+    "clicked $($p.x),$($p.y), in front: $([W]::GetForegroundWindow() -eq $h)"
   }
   'size' { $h = Get-Main; [void][W]::SetWindowPos($h, 0, 100, 60, [int]$A, [int]$B, 4); Start-Sleep 1 }
-  'type' { [void][W]::SetForegroundWindow((Get-Main)); [System.Windows.Forms.SendKeys]::SendWait($A); Start-Sleep 1 }
+  'type' { [System.Windows.Forms.SendKeys]::SendWait($A); Start-Sleep 1 }
   'keys' { [void][W]::SetForegroundWindow((Get-Main)); [System.Windows.Forms.SendKeys]::SendWait($A); Start-Sleep 1 }
   'resolution' { [W]::Screen([uint32]$A, [uint32]$B).Split(';')[0]; Start-Sleep 3 }
   'scale' { [W]::Scale([int]$A); Start-Sleep 3 }
