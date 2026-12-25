@@ -12,6 +12,8 @@
 //!   and hands it to `copy_code` (clipboard.rs), which clears it after 45 s.
 //!   The code is in no toast, link or log. Once it is gone, or when the copy
 //!   fails, a notice says so and its click opens the mail.
+//! - **Enter** (beside Copy code, only while the server offers it): types the
+//!   code into the field the cursor was in (enter.rs).
 //! - **Join** (a meeting toast): the page reads `GET /api/calendar/next` and
 //!   opens the join link of the meeting under way or starting within 15
 //!   minutes — a link the server checked (known meeting hosts only). None:
@@ -22,7 +24,8 @@
 //!
 //! None of these can approve anything (founder rule: approvals are never
 //! granted from a notification): the only API calls are Done and Later on
-//! the user's own bell row and reading the user's own code, and Join opens a
+//! the user's own bell row, reading the user's own code and counting a refused
+//! site, and Join opens a
 //! link.
 //!
 //! Klorn quit when the button was clicked: Windows starts it with the URI.
@@ -36,6 +39,7 @@ use tauri::{AppHandle, Manager, Runtime, Url, Window};
 
 use crate::banner::{self, RecentToasts};
 use crate::bridge::{self, APP_ORIGIN};
+use crate::enter;
 use crate::settings::SettingsState;
 use crate::strings::{self, Strings};
 use crate::toast_link::{ToastAct, ToastClick};
@@ -51,6 +55,7 @@ pub fn run<R: Runtime>(app: &AppHandle<R>, click: &ToastClick) {
     };
     match act {
         ToastAct::Snooze => snooze(app, receipt),
+        ToastAct::Enter => enter::clicked(app, click),
         _ => {
             if let Some(main) = app.get_webview_window("main") {
                 let _ = main.eval(bridge::toast_action_script(
@@ -141,7 +146,7 @@ pub fn failure_notice(act: ToastAct, ok: bool, s: &Strings) -> Option<(&'static 
     }
     match act {
         ToastAct::Done | ToastAct::Later => Some((s.action_failed_title, s.action_failed_body, true)),
-        ToastAct::Copy => Some((s.copy_failed_title, s.copy_failed_body, true)),
+        ToastAct::Copy | ToastAct::Enter => Some((s.copy_failed_title, s.copy_failed_body, true)),
         ToastAct::Join => Some((s.join_failed_title, s.join_failed_body, false)),
         ToastAct::Snooze => None,
     }

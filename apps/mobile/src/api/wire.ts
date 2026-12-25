@@ -40,6 +40,45 @@ export interface MeUser {
    * this user — recorded archive / trash with a server-side undo.
    */
   mailCleanup?: boolean;
+  /** Server flag (MAIL_SPAM_ACTIONS_ENABLED on MAIL_CLEANUP_ENABLED): `spam` is an action too. */
+  mailSpamActions?: boolean;
+  /** Server flag (SENDER_BLOCK_ENABLED on both above): /api/email/senders/blocks answers this user. */
+  senderBlock?: boolean;
+}
+
+export type SenderBlockScope = "SENDER" | "DOMAIN";
+export type SenderBlockMode = "SPAM" | "TRASH" | "ARCHIVE";
+
+/** routes/email-sender-blocks.ts — one block; it covers every connected account. */
+export interface SenderBlockWire {
+  id: string;
+  scope: SenderBlockScope;
+  /** The bare address, or the bare domain. */
+  value: string;
+  mode: SenderBlockMode;
+  appliedCount: number;
+}
+
+/** How much mail already in Klorn a block would move (`truncated`: only the newest). */
+export interface BlockPreviewSide {
+  value: string;
+  count: number;
+  truncated: boolean;
+}
+
+export interface BlockPreviewWire {
+  sender: BlockPreviewSide;
+  /** Null when the domain cannot be blocked (a public mailbox domain, or the user's own). */
+  domain: BlockPreviewSide | null;
+}
+
+export interface BlockCreatedWire {
+  block: SenderBlockWire;
+  /** What happened to the mail already here; null when that was not asked. */
+  existing:
+    | { status: "DONE" | "PARTIAL" | "FAILED" | "RUNNING"; requested: number; succeeded: number }
+    | { status: "NONE" | "BUSY" | "ERROR" }
+    | null;
 }
 
 /** POST /api/email/actions for one mail (mail/mail-actions.ts ExecuteResult). */
