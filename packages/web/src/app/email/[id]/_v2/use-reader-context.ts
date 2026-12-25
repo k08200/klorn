@@ -32,24 +32,31 @@ import { loadListContext, NO_LIST_CONTEXT, saveLastRead } from "../../_v2/reader
 const INBOXES_STALE_MS = 5 * 60 * 1000;
 
 /** Under `queryKeys.email.all`: a lane move's refresh re-reads the context too. */
-const contextKey = (emailId: string, view: ListView) =>
-  [...queryKeys.email.all, "v2", "reader-context", emailId, view] as const;
+const contextKey = (emailId: string, view: ListView, operators: boolean) =>
+  [...queryKeys.email.all, "v2", "reader-context", emailId, view, operators] as const;
 
-export function useReaderContext(emailId: string | undefined, enabled: boolean) {
+export function useReaderContext(
+  emailId: string | undefined,
+  enabled: boolean,
+  /** MAIL_V3: the list searched with operators, over every lane. */
+  operators: boolean,
+) {
   const queryClient = useQueryClient();
   // Read once: the view the reader was opened from stays its view while the
   // user walks through it. Safe in an initializer because the reader renders
   // behind AuthGuard, client-side.
   const [view] = useState<ListView>(() => (enabled ? loadListContext() : NO_LIST_CONTEXT));
   const active = enabled && Boolean(emailId);
-  const key = useMemo(() => contextKey(emailId ?? "", view), [emailId, view]);
+  const key = useMemo(() => contextKey(emailId ?? "", view, operators), [emailId, view, operators]);
 
   const query = useQuery({
     queryKey: key,
     enabled: active,
     queryFn: async () => {
       try {
-        return await apiFetch<EmailReaderContextResponse>(readerContextPath(emailId ?? "", view));
+        return await apiFetch<EmailReaderContextResponse>(
+          readerContextPath(emailId ?? "", view, operators),
+        );
       } catch (err) {
         // A mail just deleted, archived or blocked is gone while the reader still
         // leaves it and the list refreshes: expected, not an error to report.

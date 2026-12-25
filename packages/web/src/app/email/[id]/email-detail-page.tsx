@@ -269,7 +269,7 @@ function EmailDetailView() {
   const [unsubscribeTarget, setUnsubscribeTarget] = useState<SenderRef | null>(null);
   // PR4: More → "Block sender…" confirms in its own sheet (user.senderBlock, v2 reader only).
   const [blockEmailId, setBlockEmailId] = useState<string | null>(null);
-  const reader = useReaderContext(id, mailV2);
+  const reader = useReaderContext(id, mailV2, mailV3);
   const doneFeedback = useDoneFeedback();
   const [email, setEmail] = useState<EmailDetail | null>(null);
   const [nextEmail, setNextEmail] = useState<NextEmailSummary | null>(null);
