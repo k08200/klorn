@@ -495,6 +495,24 @@ Calendar · Assistant · Files · push:
   never come back on a restored or new phone.
   Capacitor 8 SystemBars injects `--safe-area-inset-*` for edge-to-edge.
 
+### Try it on an Android phone (no store account)
+
+Actions → **Mobile Try Build** → Run workflow. It builds a debug-signed APK
+against the production API with the unreleased features named in
+`.github/workflows/mobile-try.yml` (now `VITE_CUSTOMER_REPLIES`). Download the
+`klorn-android-try` artifact within 7 days (it needs a GitHub sign-in), unzip it
+on the phone, open `app-debug.apk` and allow installing from that app.
+
+- **Uninstall Klorn first.** Every run signs with a new key, and Android refuses
+  to replace an app signed with another one. The same goes for moving on to the
+  store version.
+- **It is your real account.** "Mark as done" changes the real list.
+- **Sign-in:** email, Google and Apple. None depends on the signing key: Google
+  and Apple run in the system browser and come back through the app's own
+  address (`ai.klorn.app://oauth-callback`), see `OAUTH_RELAY.md`.
+- **No notifications** and nothing to buy: the build has no Firebase file and no
+  store keys.
+
 ### Verify on device / CI (cannot run in a container without the Android SDK / Xcode)
 
 - Android `./gradlew assembleDebug` and an iOS archive build with the new
