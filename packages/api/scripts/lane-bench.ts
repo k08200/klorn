@@ -179,7 +179,9 @@ async function main(): Promise<number> {
 }
 
 main().then(
-  (code) => process.exit(code),
+  // Exit only once stdout has drained: with --emit the run is printed as many
+  // long lines, and an immediate exit cut the last ones off in CI (a pipe).
+  (code) => process.stdout.write("", () => process.exit(code)),
   (err: unknown) => {
     console.error(err instanceof Error ? err.message : String(err));
     process.exit(1);
