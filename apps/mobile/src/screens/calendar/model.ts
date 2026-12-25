@@ -22,8 +22,24 @@ export function isDayKey(value: unknown): value is DayKey {
   return date.toISOString().slice(0, 10) === value;
 }
 
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+/** Making a formatter costs far more than using one, and the grids need hundreds of dates. */
+export function formatter(
+  locale: string,
+  options: Intl.DateTimeFormatOptions,
+): Intl.DateTimeFormat {
+  const key = `${locale}|${JSON.stringify(options)}`;
+  let made = formatters.get(key);
+  if (!made) {
+    made = new Intl.DateTimeFormat(locale, options);
+    formatters.set(key, made);
+  }
+  return made;
+}
+
 function parts(date: Date, timeZone: string) {
-  const fmt = new Intl.DateTimeFormat("en-CA", {
+  const fmt = formatter("en-CA", {
     timeZone,
     hourCycle: "h23",
     year: "numeric",
@@ -200,9 +216,27 @@ export function eventDayKey(
   return dayKeyOf(new Date(event.startTime), timeZone);
 }
 
+/** The first and last day an event is on; one that ends at midnight is not on the day after. */
+export function daysOfEvent(
+  event: { startTime: string; endTime: string; allDay?: boolean },
+  timeZone: string,
+): { first: DayKey; last: DayKey } | null {
+  if (event.allDay) {
+    const range = allDayRange(event, timeZone);
+    return range && { first: range.first, last: addDays(range.endExclusive, -1) };
+  }
+  const start = Date.parse(event.startTime);
+  const end = Date.parse(event.endTime);
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return null;
+  return {
+    first: dayKeyOf(new Date(start), timeZone),
+    last: dayKeyOf(new Date(Math.max(start, end - 1)), timeZone),
+  };
+}
+
 /**
- * The day's agenda: all-day events first, then timed ones by start. A timed
- * event belongs to the day it starts on; an all-day one to every day it covers.
+ * The day's agenda: all-day events first, then timed ones by start. An event
+ * is on every day it covers, so one that runs past midnight is on both.
  */
 export function eventsOnDay(
   events: readonly CalendarEventWire[],
@@ -212,9 +246,8 @@ export function eventsOnDay(
   return events
     .filter(valid)
     .filter((e) => {
-      if (!e.allDay) return dayKeyOf(new Date(e.startTime), timeZone) === key;
-      const range = allDayRange(e, timeZone);
-      return range !== null && range.first <= key && key < range.endExclusive;
+      const days = daysOfEvent(e, timeZone);
+      return days !== null && days.first <= key && key <= days.last;
     })
     .sort(
       (a, b) =>
@@ -240,17 +273,11 @@ export function busyDaysOfYear(
   const busy = new Set<DayKey>();
   for (const e of events) {
     if (!valid(e)) continue;
-    const range = e.allDay ? allDayRange(e, timeZone) : null;
-    if (!range) {
-      const day = dayKeyOf(new Date(e.startTime), timeZone);
-      if (day.startsWith(year)) busy.add(day);
-      continue;
-    }
-    // Clipped to the year: an all-day event can span many.
-    const first = range.first < `${year}-01-01` ? `${year}-01-01` : range.first;
-    for (let d = first; d < range.endExclusive && d.startsWith(year); d = addDays(d, 1)) {
-      busy.add(d);
-    }
+    const days = daysOfEvent(e, timeZone);
+    if (!days) continue;
+    // Clipped to the year: an event can span many.
+    const first = days.first < `${year}-01-01` ? `${year}-01-01` : days.first;
+    for (let d = first; d <= days.last && d.startsWith(year); d = addDays(d, 1)) busy.add(d);
   }
   return busy;
 }
@@ -302,15 +329,15 @@ export function conflictsOf(dayEvents: readonly CalendarEventWire[]): Map<string
   return out;
 }
 
-/** The first timed event that overlaps `id` on its day, either way round (the detail's note). */
+/** The first timed event that overlaps `id`, either way round (the detail's note). */
 export function overlapOf(
-  dayEvents: readonly CalendarEventWire[],
+  events: readonly CalendarEventWire[],
   id: string,
 ): CalendarEventWire | null {
-  const self = dayEvents.find((e) => e.id === id);
+  const self = events.find((e) => e.id === id);
   if (!self || self.allDay || !valid(self)) return null;
   return (
-    dayEvents.find(
+    events.find(
       (e) =>
         e.id !== id &&
         !e.allDay &&
@@ -364,7 +391,7 @@ export function legendOf(
 /** "9:30" / "14:00" (24 h outside English), "9:30 AM" in English — the agenda's time column. */
 export function agendaTime(date: Date, intlTag: string, timeZone: string): string {
   if (intlTag.startsWith("en")) {
-    return new Intl.DateTimeFormat(intlTag, {
+    return formatter(intlTag, {
       hour: "numeric",
       minute: "2-digit",
       hourCycle: "h12",
@@ -375,12 +402,31 @@ export function agendaTime(date: Date, intlTag: string, timeZone: string): strin
   return wallTime(date, timeZone).replace(/^0(?=\d:)/, "");
 }
 
+/**
+ * What the agenda's time column says of a timed event on `day`: its start and
+ * end, on a later day only until when, or nothing when it fills that day.
+ */
+export function timesOn(
+  event: CalendarEventWire,
+  day: DayKey,
+  timeZone: string,
+): { from: Date | null; until: Date | null } {
+  const days = daysOfEvent(event, timeZone);
+  const from = new Date(event.startTime);
+  const until = new Date(event.endTime);
+  if (!days || days.first === day) return { from, until };
+  return {
+    from: null,
+    until: days.last === day && dayKeyOf(until, timeZone) === day ? until : null,
+  };
+}
+
 /** "10월" / "October" and "2026" for the large title. */
 export function monthTitle(key: DayKey, intlTag: string): { month: string; year: string } {
   const date = new Date(keyToUtc(key));
   return {
-    month: new Intl.DateTimeFormat(intlTag, { month: "long", timeZone: "UTC" }).format(date),
-    year: new Intl.DateTimeFormat(intlTag, { year: "numeric", timeZone: "UTC" })
+    month: formatter(intlTag, { month: "long", timeZone: "UTC" }).format(date),
+    year: formatter(intlTag, { year: "numeric", timeZone: "UTC" })
       .format(date)
       .replace(/[^\d]/g, ""),
   };
@@ -388,20 +434,18 @@ export function monthTitle(key: DayKey, intlTag: string): { month: string; year:
 
 /** "목" / "Thu" — the strip's weekday initial. */
 export function weekdayShort(key: DayKey, intlTag: string): string {
-  return new Intl.DateTimeFormat(intlTag, { weekday: "short", timeZone: "UTC" })
+  return formatter(intlTag, { weekday: "short", timeZone: "UTC" })
     .format(new Date(keyToUtc(key)))
     .replace(/요일$/, "");
 }
 
 export function weekdayLong(key: DayKey, intlTag: string): string {
-  return new Intl.DateTimeFormat(intlTag, { weekday: "long", timeZone: "UTC" }).format(
-    new Date(keyToUtc(key)),
-  );
+  return formatter(intlTag, { weekday: "long", timeZone: "UTC" }).format(new Date(keyToUtc(key)));
 }
 
 /** "10월 16일 목요일" — a day in words. */
 export function dayLong(key: DayKey, intlTag: string): string {
-  return new Intl.DateTimeFormat(intlTag, {
+  return formatter(intlTag, {
     month: "long",
     day: "numeric",
     weekday: "long",
@@ -417,7 +461,7 @@ export function dayOfMonth(key: DayKey): number {
 export function slotDay(iso: string, intlTag: string, timeZone: string): string {
   const date = new Date(iso);
   if (!Number.isFinite(date.getTime())) return iso;
-  return new Intl.DateTimeFormat(intlTag, {
+  return formatter(intlTag, {
     weekday: "short",
     month: "long",
     day: "numeric",
