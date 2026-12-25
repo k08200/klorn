@@ -308,6 +308,10 @@ export interface PolicyInput {
   alert?: AlertState | null;
   /** v3.6: where the mail's text leads (mail-links.ts). Unset: unknown, which clears nothing. */
   linkHosts?: LinkHosts;
+  /** v3.6: the same for the HTML part. Unset: not known, which clears nothing. */
+  htmlLinkHosts?: LinkHosts;
+  /** v3.6: the text asks for a call to a number it gives (mail-links.ts). */
+  asksToCall?: boolean;
   /** v3.6: the text asks for a code, a password or a card number by reply (mail-links.ts). */
   wantsSecretByReply?: boolean;
   /** Decision time. Replay passes the mail's arrival time. Defaults to now. */
@@ -393,18 +397,23 @@ function precedenceMatch(input: PolicyInput): Match | null {
  * DMARC proved the domain and that the user has had mail from it for a month,
  * so "confirm this payment" from the user's own bank looks like a scam to it.
  * The suspicion is dropped only when all of that holds, the text leads nowhere
- * but the sender's own domain or app, and it wants no secret by reply. A mail
- * from a stranger, or without a verdict, keeps it.
+ * but the sender's own domain or app (in the HTML part too), and it wants no
+ * secret by reply and no call to a number it gives. A mail from a stranger, or
+ * without a verdict, keeps it.
  */
+const staysHome = (hosts: LinkHosts | undefined) => hosts === "own" || hosts === "none";
+
 function suspicionRefuted(input: PolicyInput): boolean {
-  const { facts, relationship, senderAuthenticated, linkHosts } = input;
+  const { facts, relationship, senderAuthenticated } = input;
   const machine = facts.kind === "notification" || facts.kind === "receipt";
   return (
     machine &&
     senderAuthenticated === true &&
     knownCorrespondent(relationship, input.decidedAt ?? new Date()) &&
-    (linkHosts === "own" || linkHosts === "none") &&
-    input.wantsSecretByReply === false
+    staysHome(input.linkHosts) &&
+    staysHome(input.htmlLinkHosts) &&
+    input.wantsSecretByReply === false &&
+    input.asksToCall === false
   );
 }
 
