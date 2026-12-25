@@ -279,4 +279,219 @@ describe("authenticated desktop code routes", () => {
     expect(foreign.statusCode).toBe(404);
     expect(foreign.body).not.toContain(fixtureCode);
   });
+
+  describe("Enter (CODE_ENTER)", () => {
+    const enterURL = `${codeURL}/enter`;
+    const mismatchURL = `${path}/enter-mismatch`;
+
+    beforeEach(() => {
+      process.env.CODE_ENTER = "true";
+      const row = {
+        ...message(new Date()),
+        from: "Example <no-reply@mail.example.co.kr>",
+        dmarcPass: true,
+      };
+      mocks.readMail.mockImplementation(async (query: MailQuery) => matchingMail(query, row));
+      mocks.readRecentMail.mockResolvedValue([]);
+    });
+
+    afterEach(() => {
+      delete process.env.CODE_ENTER;
+      delete process.env.CODE_ENTER_MAC;
+      delete process.env.ROLLOUT_COHORT_USER_IDS;
+    });
+
+    describe("each app on its own", () => {
+      const sites = async (query = "") =>
+        (await app.inject({ method: "GET", url: `${enterURL}${query}`, headers })).statusCode;
+      const code = async (query = "") =>
+        (await app.inject({ method: "POST", url: `${codeURL}${query}`, headers })).statusCode;
+
+      it.each([
+        undefined,
+        "false",
+        "off",
+      ])("the Mac's own flag %s keeps it closed there", async (mac) => {
+        if (mac !== undefined) process.env.CODE_ENTER_MAC = mac;
+        expect(await sites("?app=mac")).toBe(404);
+        expect(await code("?for=enter&app=mac")).toBe(404);
+        // Windows names nothing, and copying is open to both.
+        expect([await sites(), await code(), await code("?app=mac")]).toEqual([200, 200, 200]);
+      });
+
+      it("opens the Mac with both flags, not with its own alone", async () => {
+        process.env.CODE_ENTER_MAC = "true";
+        expect([await sites("?app=mac"), await code("?for=enter&app=mac")]).toEqual([200, 200]);
+        process.env.CODE_ENTER = "false";
+        expect([await sites("?app=mac"), await code("?for=enter&app=mac")]).toEqual([404, 404]);
+        expect([await sites(), await code("?for=enter")]).toEqual([404, 404]);
+        expect(await code()).toBe(200);
+      });
+
+      it("opens the Mac to the cohort only", async () => {
+        process.env.CODE_ENTER_MAC = "cohort";
+        process.env.ROLLOUT_COHORT_USER_IDS = "someone-else";
+        expect([await sites("?app=mac"), await code("?for=enter&app=mac")]).toEqual([404, 404]);
+        expect(await sites()).toBe(200);
+        process.env.ROLLOUT_COHORT_USER_IDS = userId;
+        expect([await sites("?app=mac"), await code("?for=enter&app=mac")]).toEqual([200, 200]);
+      });
+
+      it.each(["linux", "MAC", "", "mac&app=mac"])("refuses the unknown name %j", async (name) => {
+        process.env.CODE_ENTER_MAC = "true";
+        expect(await sites(`?app=${name}`)).toBe(404);
+        expect(await code(`?for=enter&app=${name}`)).toBe(404);
+      });
+
+      it("refuses an unknown purpose, and a refusal reads no mail and marks nothing", async () => {
+        expect(await code("?for=other")).toBe(404);
+        expect(await code("?for=enter&app=mac")).toBe(404);
+        expect(mocks.readMail).not.toHaveBeenCalled();
+        expect(mocks.markBell).not.toHaveBeenCalled();
+      });
+    });
+
+    it("answers the sender's site, never the code, and marks nothing read", async () => {
+      const response = await app.inject({ method: "GET", url: enterURL, headers });
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toEqual({
+        sender: "example.co.kr",
+        hosts: [],
+      });
+      expect(response.body).not.toContain(fixtureCode);
+      expect(response.headers["cache-control"]).toContain("no-store");
+      expect(mocks.markBell).not.toHaveBeenCalled();
+    });
+
+    it("is the default 404 while closed, session or not", async () => {
+      for (const value of [undefined, "false"]) {
+        if (value === undefined) delete process.env.CODE_ENTER;
+        else process.env.CODE_ENTER = value;
+        for (const request of [
+          { method: "GET", url: enterURL } as const,
+          { method: "GET", url: enterURL, headers } as const,
+          { method: "POST", url: mismatchURL, headers } as const,
+        ]) {
+          const response = await app.inject(request);
+          expect(response.statusCode).toBe(404);
+          expect(response.json().message).toBe(`Route ${request.method}:${request.url} not found`);
+        }
+      }
+      expect(mocks.readMail).not.toHaveBeenCalled();
+      // Copy code does not depend on the flag.
+      expect((await app.inject({ method: "POST", url: codeURL, headers })).statusCode).toBe(200);
+    });
+
+    it("cohort opens it to its members only", async () => {
+      process.env.CODE_ENTER = "cohort";
+      process.env.ROLLOUT_COHORT_USER_IDS = "someone-else";
+      const ask = () => app.inject({ method: "GET", url: enterURL, headers });
+      expect((await ask()).statusCode).toBe(404);
+      process.env.ROLLOUT_COHORT_USER_IDS = `someone-else,${userId}`;
+      expect((await ask()).statusCode).toBe(200);
+    });
+
+    it("needs a session and the caller's own live mail", async () => {
+      expect((await app.inject({ method: "GET", url: enterURL })).statusCode).toBe(401);
+      expect((await app.inject({ method: "POST", url: mismatchURL })).statusCode).toBe(401);
+      expect(mocks.readMail).not.toHaveBeenCalled();
+      const otherUser = signToken({ userId: "user-2", email: "other@example.test" });
+      const foreign = await app.inject({
+        method: "GET",
+        url: enterURL,
+        headers: { authorization: `Bearer ${otherUser}` },
+      });
+      expect(foreign.statusCode).toBe(404);
+      const old = { ...message(new Date(Date.now() - 601_000)), from: "a@example.com" };
+      mocks.readMail.mockImplementation(async (query: MailQuery) => matchingMail(query, old));
+      const gone = await app.inject({ method: "GET", url: enterURL, headers });
+      expect(gone.statusCode).toBe(404);
+    });
+
+    describe("when the same sender sent a newer code", () => {
+      type Mail = FixtureMail & { from: string; dmarcPass: boolean | null };
+      const at = (ago: number, over: Partial<Mail> = {}): Mail => ({
+        ...message(new Date(Date.now() - ago)),
+        from: "Example <no-reply@example.com>",
+        dmarcPass: true,
+        ...over,
+      });
+      /** The database's part of the lookup, on the fields it asks for. */
+      const ask = async (mail: Mail, others: Mail[]) => {
+        mocks.readMail.mockImplementation(async (query: MailQuery) => matchingMail(query, mail));
+        mocks.readRecentMail.mockImplementation(
+          async ({
+            where,
+          }: {
+            where: MailQuery["where"] & {
+              receivedAt: { gt: Date; lte: Date };
+              linkedInboxAccountId: string | null;
+              dmarcPass: boolean;
+              from: { contains: string; mode: string };
+            };
+          }) => {
+            expect(where).toHaveProperty("linkedInboxAccountId");
+            expect(where.from.mode).toBe("insensitive");
+            const wanted = where.from.contains.replace(/\\(.)/g, "$1").toLowerCase();
+            return others.filter(
+              (row) =>
+                matchingMail({ where }, row) !== null &&
+                row.receivedAt <= where.receivedAt.lte &&
+                row.linkedInboxAccountId === where.linkedInboxAccountId &&
+                row.dmarcPass === where.dmarcPass &&
+                row.from.toLowerCase().includes(wanted),
+            );
+          },
+        );
+        return (await app.inject({ method: "GET", url: enterURL, headers })).statusCode;
+      };
+
+      it("retires the older one, for Enter only", async () => {
+        const newer = at(1_000, { id: "newer", from: "Another name <No-Reply@example.com>" });
+        expect(await ask(at(60_000), [newer])).toBe(404);
+        const copy = await app.inject({ method: "POST", url: codeURL, headers });
+        expect(copy.statusCode).toBe(200);
+        // In a linked mailbox too.
+        const linked = { linkedInboxAccountId: "inbox-1" };
+        expect(await ask(at(60_000, linked), [{ ...newer, ...linked }])).toBe(404);
+      });
+
+      it.each<[string, Partial<Mail>]>([
+        ["an older one", { receivedAt: new Date(Date.now() - 120_000) }],
+        ["one that failed DMARC", { dmarcPass: false }],
+        ["one with no DMARC verdict", { dmarcPass: null }],
+        ["another mailbox's", { linkedInboxAccountId: "inbox-1" }],
+        ["another address of the domain", { from: "other@example.com" }],
+        ["one that only names the address", { from: '"no-reply@example.com" <x@evil.com>' }],
+        ["a longer address that ends the same", { from: "xno-reply@example.com" }],
+        ["one that left the inbox", { labels: ["TRASH"] }],
+        ["one without a code", { subject: "Welcome", snippet: "Thanks for joining." }],
+      ])("is not retired by %s", async (_name, over) => {
+        expect(await ask(at(60_000), [at(1_000, { id: "newer", ...over })])).toBe(200);
+      });
+
+      it("never retires a mail whose own sender is not proven", async () => {
+        const newer = at(1_000, { id: "newer" });
+        expect(await ask(at(60_000, { dmarcPass: null }), [newer])).toBe(200);
+      });
+    });
+
+    it("counts a mismatch and keeps nothing an app sends with it", async () => {
+      const log = vi.spyOn(console, "log").mockImplementation(() => {});
+      try {
+        const response = await app.inject({
+          method: "POST",
+          url: mismatchURL,
+          headers,
+          payload: { page: "evil.example" },
+        });
+        expect(response.statusCode).toBe(204);
+        expect(log.mock.calls).toEqual([
+          [expect.stringMatching(/^\[CODE_ENTER\] site mismatches since start: \d+$/)],
+        ]);
+      } finally {
+        log.mockRestore();
+      }
+    });
+  });
 });

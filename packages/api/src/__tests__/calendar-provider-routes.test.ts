@@ -28,7 +28,7 @@ vi.mock("../mail/gmail.js", () => ({
 vi.mock("../pim/calendar.js", () => ({
   createEvent: googleCreateEvent,
   updateEvent: vi.fn(async () => ({ success: true })),
-  deleteEvent: vi.fn(async () => {}),
+  deleteEvent: vi.fn(async () => ({ success: true })),
 }));
 vi.mock("../judge/attention-mirror.js", () => ({
   upsertAttentionForCalendarEvent: vi.fn(async () => {}),

@@ -102,6 +102,36 @@ export interface NotificationPresentation {
 }
 
 /**
+ * `GET /api/notifications/desktop-verification-codes/:emailId/enter`: the
+ * notification may offer "Enter". 404 while CODE_ENTER is closed to the caller,
+ * the code is gone, or the same sender sent a newer one: offer Copy code alone.
+ * The app asks again on every click and types only on a fresh answer. Never the
+ * code.
+ *
+ * The Mac app adds `?app=mac`, and also needs CODE_ENTER_MAC. No name is the
+ * Windows app; an unknown name gets the 404. An app that is about to type the
+ * code reads it with `?for=enter` (and its name) on the POST above, which then
+ * answers 404 while Enter is closed to it. Copying sends neither and always works.
+ */
+export interface CodeEnterResponse {
+  /**
+   * The registrable domain the mail provably comes from, lowercase and in ASCII
+   * (punycode) form; null when the sender proves no site. For the wording, and
+   * to ask rather than refuse on another host under it. Never a reason to type:
+   * strangers publish pages under many companies' domains.
+   */
+  sender: string | null;
+  /**
+   * Exact hosts the code may be typed into without asking, over https, in the
+   * same form. The page's host must EQUAL one; "ends with" is not a match. Any
+   * other host under `sender`, its bare name and "www." included: ask first.
+   * Any host elsewhere: do not type. No sender: always ask first. Empty for
+   * most senders: only reviewed sign-in hosts are listed.
+   */
+  hosts: string[];
+}
+
+/**
  * APNs `aps.category` of a mail push: lock-screen action sets the app
  * registers (apps/mobile AppDelegate.swift). Decision N1 order:
  *   KLORN_PUSH_MAIL_DRAFT — Send draft · Later · Not urgent · Done

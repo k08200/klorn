@@ -1,4 +1,4 @@
-import type { NotificationListResponse } from "@klorn/contract";
+import type { CodeEnterResponse, NotificationListResponse } from "@klorn/contract";
 import type { FastifyInstance } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
 import {
@@ -8,16 +8,19 @@ import {
   markNotificationRead,
 } from "../background.js";
 import { verifyTierOverrideToken } from "../billing/tier-override-token.js";
+import { CODE_ENTER_FLAGS, codeEnterLive, codeEnterOpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import { overrideAttentionTier } from "../judge/attention-override.js";
 import type { Tier } from "../judge/tiers.js";
 import { noteEmailOutcome } from "../judge/user-outcome.js";
 import { parseClientPlatform } from "../notify/alert-endpoints.js";
+import { noteCodeEnterMismatch } from "../notify/code-enter-sites.js";
 import { isReceiptAction } from "../notify/delivery-lifecycle.js";
 import { desktopAlertState } from "../notify/desktop-alert.js";
 import { desktopCatchUp, parseCatchUpIds } from "../notify/desktop-catchup.js";
 import {
   listDesktopVerificationCodes,
+  readCodeEnterSites,
   readDesktopVerificationCode,
 } from "../notify/desktop-verification-codes.js";
 import { noteEmailBellRowsRead } from "../notify/email-bell.js";
@@ -35,6 +38,8 @@ import { verifyPushLaterToken } from "../notify/push-later-token.js";
 import { isAllowedPushOrigin } from "../notify/push-origin-allowlist.js";
 import { LANG_QUERY_PROPERTY, readerLanguageFor } from "../notify/request-language.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
+import { cohortGate } from "./cohort-gate.js";
+import { darkRouteGate, replyRouteNotFound } from "./dark-route-gate.js";
 
 const listNotificationsQuerySchema = {
   type: "object",
@@ -261,6 +266,8 @@ export async function notificationRoutes(app: FastifyInstance) {
 
   // The Mac discovers only opaque ids. The copy action (Mac, web /code) gets the
   // secret on a fresh authenticated request, with neither preview nor code in the URL.
+  // `for=enter`: the app would type it, which CODE_ENTER decides. Without it the
+  // code is for copying, which no flag closes.
   app.get(
     "/desktop-verification-codes",
     { config: { rateLimit: { max: 60, timeWindow: "1 minute" } } },
@@ -279,11 +286,55 @@ export async function notificationRoutes(app: FastifyInstance) {
     async (request, reply) => {
       reply.header("Cache-Control", "private, no-store");
       const { id } = request.params as { id: string };
+      const use = request.query as { for?: unknown; app?: unknown };
       const userId = getUserId(request);
-      const read = await readDesktopVerificationCode(userId, id);
+      const allowed =
+        use.for === undefined || (use.for === "enter" && codeEnterOpenTo(userId, use.app));
+      const read = allowed ? await readDesktopVerificationCode(userId, id) : null;
       if (read === null) return reply.code(404).send({ error: "Verification code unavailable" });
       noteEmailBellRowsRead(userId, read.mail);
       return { code: read.code, expiresAt: read.expiresAt };
+    },
+  );
+
+  // GET …/desktop-verification-codes/:id/enter — may the notification offer
+  // "Enter", and on which hosts may it type by itself (CODE_ENTER; the default
+  // 404 while closed, so the button can be withdrawn without a release). `app`
+  // names the asking app: each one is opened on its own.
+  app.get(
+    "/desktop-verification-codes/:id/enter",
+    {
+      onRequest: darkRouteGate(codeEnterLive),
+      preHandler: async (request, reply) => {
+        const { app: name } = request.query as { app?: unknown };
+        if (!codeEnterOpenTo(getUserId(request), name)) return replyRouteNotFound(request, reply);
+      },
+      schema: { params: notificationIdParamsSchema },
+      config: { rateLimit: { max: 60, timeWindow: "1 minute" } },
+    },
+    async (request, reply): Promise<CodeEnterResponse> => {
+      reply.header("Cache-Control", "private, no-store");
+      const { id } = request.params as { id: string };
+      const sites = await readCodeEnterSites(getUserId(request), id);
+      if (sites === null) {
+        return reply.code(404).send({ error: "Verification code unavailable" } as never);
+      }
+      return sites;
+    },
+  );
+
+  // POST …/desktop-verification-codes/enter-mismatch — an app did not type
+  // because the page was another site. It names no mail, site or title.
+  app.post(
+    "/desktop-verification-codes/enter-mismatch",
+    {
+      onRequest: darkRouteGate(codeEnterLive),
+      preHandler: cohortGate(CODE_ENTER_FLAGS),
+      config: { rateLimit: { max: 20, timeWindow: "1 minute" } },
+    },
+    async (_request, reply) => {
+      noteCodeEnterMismatch();
+      return reply.code(204).send();
     },
   );
 

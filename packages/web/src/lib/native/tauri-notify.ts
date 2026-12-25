@@ -75,10 +75,29 @@ function postsBanners(): boolean {
   return role === undefined || role === "main";
 }
 
+/** Where a mail's sign-in code may be typed (contract CodeEnterResponse: exact
+ *  hosts), for the toast's Enter button; null offers Copy code alone. Only a
+ *  shell with Enter knows `enterSites` (bridge.js), and the server answers only
+ *  while CODE_ENTER is open to this user. enter.rs checks the answer. */
+async function enterSites(open: string | null): Promise<object | null> {
+  const shell = (globalThis as { __klornShell?: { enterSites?: unknown } }).__klornShell;
+  const mailId = open?.match(/^\/email\/([A-Za-z0-9_-]+)$/)?.[1];
+  if (!mailId || typeof shell?.enterSites !== "function") return null;
+  try {
+    const sites: unknown = await shell.enterSites(mailId);
+    return typeof sites === "object" ? sites : null;
+  } catch (err) {
+    console.warn("[DESKTOP-ALERT] could not ask where a code may be entered:", err);
+    return null;
+  }
+}
+
 async function postBanner(alert: DesktopAlert, context: string): Promise<void> {
   // The bell row id rides along so a click can report it (banner.rs); the
   // catch-up summary stands for several rows and has none (./desktop-receipts.ts).
   const receipt = receiptFor("shown", alert.id);
+  const hasCode = !!alert.codeExpiresAt && Date.parse(alert.codeExpiresAt) > Date.now();
+  const enter = hasCode ? await enterSites(alert.open) : null;
   let posted: unknown;
   try {
     posted = await tauriInvoke("show_banner", {
@@ -90,9 +109,9 @@ async function postBanner(alert: DesktopAlert, context: string): Promise<void> {
       // an older shell ignores it.
       kind: alert.kind,
       // Adds Copy code: a flag only, the code is read on the user's click.
-      ...(alert.codeExpiresAt && Date.parse(alert.codeExpiresAt) > Date.now()
-        ? { hasCode: true }
-        : {}),
+      ...(hasCode ? { hasCode: true } : {}),
+      // Adds Enter; the shell asks for the hosts again on the click (enter.rs).
+      ...(enter ? { enter } : {}),
     });
   } catch (err) {
     console.error("[DESKTOP-ALERT] banner failed:", err);

@@ -27,6 +27,7 @@ import { registerApiRoutes } from "./register-api-routes.js";
 import { captureDbFailure, logDbFailure } from "./report-db-failure.js";
 import { reportRolloutCohort } from "./routes/cohort-gate.js";
 import { warnIfKlornDriveQuotaMissing } from "./routes/klorn-drive.js";
+import { flushPlaygroundCounts } from "./routes/playground-daily-count.js";
 import { isBackgroundAgentsDisabled } from "./scheduler-heartbeat.js";
 import {
   describeClientAddressConfig,
@@ -195,6 +196,7 @@ registerJsonBodyParser(app);
 await registerApiRoutes(app);
 
 app.addHook("onClose", async () => {
+  await flushPlaygroundCounts();
   await prisma.$disconnect();
 });
 
@@ -339,7 +341,10 @@ try {
     "SENDER_BLOCK_ENABLED",
     "MAIL_AUTO_TIDY_ENABLED",
     "CODE_MAIL_RING_ENABLED",
+    "CODE_ENTER",
+    "CODE_ENTER_MAC",
     "CUSTOMER_REPLY_GMAIL_DONE_ENABLED",
+    "CUSTOMER_REPLY_OUTLOOK_ENABLED",
     "BULK_UNSUBSCRIBE_ENABLED",
     "LIST_UNSUBSCRIBE_ALL_PROVIDERS",
     "SLACK_ENABLED",

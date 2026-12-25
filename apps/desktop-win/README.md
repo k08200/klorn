@@ -151,7 +151,42 @@ the click the page reads the code
 to `copy_code` (`src/clipboard.rs`). It is never in the toast, a link or a log,
 it is marked to stay out of Windows' clipboard history and cloud clipboard, and
 it is cleared after 45 seconds, or when Klorn quits, if it is still what Klorn
-put there. Once the code is gone the notice opens the mail. No button ever
+put there. Once the code is gone the notice opens the mail.
+
+**Enter.** While the server's `CODE_ENTER` is open to the user, a code toast
+has **Enter** before Copy code: one click types the code into the field the
+cursor was in (`src/enter.rs` decides, `src/typing.rs` types). The web app asks
+`GET …/desktop-verification-codes/<emailId>/enter` before it posts the toast; a
+404 leaves Copy code alone. The app asks the same again on every click and types
+only on a fresh answer, so closing `CODE_ENTER`, a newer code from the same
+sender or no connection also stops toasts already shown. Then:
+
+- the app that was in front gets the focus back, and the address of the page
+  the cursor is in is compared on this computer. It is sent nowhere;
+- a host equal to one the server lists, over https (reviewed sign-in hosts
+  only): the page fetches the code, `enter_code` takes it once and types it,
+  checking each digit in the field before the next;
+- another site: nothing is typed or copied, the notice names both and offers
+  Copy code, and the server counts it without a name;
+- a browser page whose address cannot be read: the same, without a count. An
+  app built on Chromium (Slack and the like) counts as one unless it shows a web
+  address, so Enter is refused there and Copy code stays;
+- a native app, any other host of the sender, or a sender that proves no site:
+  the notice asks first, and the next click agrees to that window and page only.
+  It names the page's host or the program, never the window's title;
+- no text field, or Windows refuses the focus: nothing is copied; the notice
+  offers Enter and Copy code again. A program running as administrator is
+  recognised first: Windows drops input sent to it;
+- the typing stops on a page that had passed: the code is copied as above and
+  the notice says to paste it, after clearing the field if digits were in.
+
+Klorn never presses the Enter key. Only the handle of the window in front is
+kept, in memory, while a code toast is live. The workflow types made-up codes
+into Chrome and Edge (`cargo test typing::tests::live -- --ignored`). In Firefox it
+found no text field there, so nothing is typed and Copy code stays. A click on
+a real toast is checked by hand in an installed build.
+
+No button ever
 approves, sends, deletes or forwards:
 approvals stay in the Assistant.
 

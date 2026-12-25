@@ -19,7 +19,8 @@
 //!
 //! Buttons (W-4): Copy code, ON by default, on a toast about a mail the page
 //! says carries a live sign-in code (`has_code`; the code itself never comes
-//! with a toast). The others need `toastActions`, OFF by default: Later and
+//! with a toast), after Enter while the page also passes the hosts it may be
+//! typed into (`enter`, enter.rs). The others need `toastActions`, OFF by default: Later and
 //! Done on a mail toast, Join and Snooze on a meeting toast. Each is a protocol button with its
 //! own `klorn://toast?act=…` URI (toast_link.rs `action_uri`), handled without
 //! bringing the window forward (actions.rs). No "Open" button (the toast
@@ -245,6 +246,26 @@ pub fn buttons(
         .collect()
 }
 
+/// Put Enter before a toast's Copy code; a toast without one is left as it is.
+/// True when it was added. Pure.
+pub fn add_enter(actions: &mut Vec<ToastButton>, open: Option<&str>, receipt: Option<&str>, s: &Strings) -> bool {
+    let copy = toast_link::action_uri(ToastAct::Copy, open, receipt);
+    let enter = toast_link::action_uri(ToastAct::Enter, open, receipt);
+    match (actions.first(), copy, enter) {
+        (Some(first), Some(copy), Some(uri)) if first.uri == copy => {
+            actions.insert(
+                0,
+                ToastButton {
+                    label: s.enter.to_string(),
+                    uri,
+                },
+            );
+            true
+        }
+        _ => false,
+    }
+}
+
 /// The toast the shell posts on Windows: the title, then each body line, as
 /// plain text, a click that launches `launch` by protocol activation
 /// (toast_link.rs), and its buttons, each launching its own URI. Inputs come
@@ -420,6 +441,7 @@ pub fn show_banner<R: Runtime>(
     receipt: Option<String>,
     kind: Option<String>,
     has_code: Option<bool>,
+    enter: Option<crate::enter::Sites>,
 ) -> Result<bool, String> {
     if window.label() != "main" {
         return Ok(false);
@@ -428,7 +450,7 @@ pub fn show_banner<R: Runtime>(
     let open = open_path(open.as_deref());
     let receipt = receipt_id(receipt.as_deref());
     let enabled = app.state::<SettingsState>().get().toast_actions;
-    let actions = buttons(
+    let mut actions = buttons(
         kind.as_deref(),
         open.as_deref(),
         receipt.as_deref(),
@@ -436,6 +458,12 @@ pub fn show_banner<R: Runtime>(
         enabled,
         strings::current(),
     );
+    // Whether to offer it; the hosts are asked for again on the click.
+    if let (Some(_), Some(id)) = (enter, receipt.as_deref()) {
+        if add_enter(&mut actions, open.as_deref(), Some(id), strings::current()) {
+            crate::enter::offer(&app, id);
+        }
+    }
     if let (Some("meeting"), Some(id)) = (kind.as_deref(), receipt.as_deref()) {
         app.state::<RecentToasts>().remember(Posted {
             receipt: id.to_string(),
@@ -649,6 +677,28 @@ mod tests {
         // Never on a meeting or a toast with no mail.
         assert!(buttons(Some("push"), None, Some(ROW), true, true, ko).is_empty());
         assert_eq!(buttons(Some("meeting"), None, Some(ROW), true, true, ko).len(), 2);
+    }
+
+    #[test]
+    fn enter_goes_before_copy_code_and_nowhere_else() {
+        let en = &crate::strings::EN;
+        let mail = Some("/email/x1");
+        let mut b = buttons(Some("push"), mail, Some(ROW), true, true, en);
+        assert!(add_enter(&mut b, mail, Some(ROW), en));
+        let labels: Vec<&str> = b.iter().map(|b| b.label.as_str()).collect();
+        assert_eq!(labels, ["Enter", "Copy code", "Later", "Done"]);
+        assert_eq!(
+            b[0].uri,
+            format!("klorn://toast?act=enter&open=/email/x1&receipt={ROW}")
+        );
+        // No code, or a meeting: nothing to type.
+        let mut plain = buttons(Some("push"), mail, Some(ROW), false, true, en);
+        assert!(!add_enter(&mut plain, mail, Some(ROW), en));
+        assert_eq!(plain.len(), 2);
+        let mut meeting = buttons(Some("meeting"), None, Some(ROW), true, true, en);
+        assert!(!add_enter(&mut meeting, None, Some(ROW), en));
+        assert_eq!(meeting.len(), 2);
+        assert!(!add_enter(&mut Vec::new(), mail, Some(ROW), en));
     }
 
     #[test]
