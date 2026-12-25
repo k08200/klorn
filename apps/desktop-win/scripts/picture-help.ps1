@@ -165,8 +165,6 @@ switch ($Do) {
   }
   # Until the last case's notification is gone, and nothing of the machine's own lies on top.
   'quiet' {
-    # Windows 11 sometimes opens a terminal of its own for WSL.
-    Stop-Process -Name wsl, WindowsTerminal -Force -ErrorAction SilentlyContinue
     [void][W]::SetCursorPos(8, 8); [W]::mouse_event(1, 1, 0, 0, 0); $free = 0; $n = 0
     while ($free -lt 6 -and $n -lt 250) { $n++; if ([W]::Toast() -eq [IntPtr]::Zero) { $free++ } else {
         $free = 0
