@@ -39,6 +39,7 @@ import { useToast } from "../../../../components/toast";
 import Button from "../../../../components/ui/button";
 import { ContextMenu } from "../../../../components/ui/context-menu";
 import EmptyState from "../../../../components/ui/empty-state";
+import { useViewName } from "../../../../components/mail/use-view-name";
 import { useLaneName } from "../../../../components/ui/lane-chip";
 import { Skeleton, SkeletonGroup } from "../../../../components/ui/skeleton";
 import { mailLink } from "../../../../lib/actions/ask-about";
@@ -136,9 +137,9 @@ interface TopBarProps extends ReaderV2Props {
   actions: ReaderActionsProps | null;
 }
 
-function TopBar({ reader, keyboardTriage, onOpen, actions }: TopBarProps) {
+function TopBar({ reader, keyboardTriage, onOpen, actions, v3 }: TopBarProps) {
   const { t } = useT();
-  const laneName = useLaneName();
+  const viewName = useViewName();
   const { view, context } = reader;
   const hint = (label: string, key: string) => (keyboardTriage ? `${label} (${key})` : label);
   const newerId = context?.newerId ?? null;
@@ -172,7 +173,7 @@ function TopBar({ reader, keyboardTriage, onOpen, actions }: TopBarProps) {
           {t("nav.mail")}
           <span className="text-ink-muted">
             {" · "}
-            {view.lane === "ALL" ? t("mailV2.lane.all") : laneName(view.lane)}
+            {viewName(view, Boolean(v3))}
           </span>
         </span>
       </Link>

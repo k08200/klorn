@@ -4214,6 +4214,8 @@ const zh: Record<string, string> = {
   "mailV3.search.recent": "最近",
   "mailV3.search.ask": "问 Klorn：{query}",
   "mailV3.search.palette": "在邮件中搜索“{query}”",
+  "mailV3.search.heading.all": "搜索所有通道",
+  "mailV3.search.heading.lane": "搜索 {lane} 通道",
   "mailV3.search.any": "全部",
   "mailV3.search.filters": "搜索筛选",
   "mailV3.search.chip.account": "账户",

@@ -31,6 +31,7 @@ import {
   useState,
 } from "react";
 import Button from "../../../components/ui/button";
+import { useViewName } from "../../../components/mail/use-view-name";
 import { LANE_INK_CLASS, useLaneName } from "../../../components/ui/lane-chip";
 import { Menu, type MenuSection } from "../../../components/ui/menu";
 import { type Segment, SegmentedControl } from "../../../components/ui/segmented-control";
@@ -126,6 +127,7 @@ export function MailHeader(props: MailHeaderProps) {
   const compact = props.compact === true;
   const { t, locale } = useT();
   const laneName = useLaneName();
+  const viewName = useViewName();
   const threads = view.filter === "threads";
   const subscriptionsAvailable = useMailSubscriptionsAvailable();
   const number = new Intl.NumberFormat(locale);
@@ -480,7 +482,7 @@ export function MailHeader(props: MailHeaderProps) {
       {!threads && props.tally && (
         <p className="px-1 text-role-caption tabular-nums text-ink-muted phone-landscape:hidden">
           <span className="font-medium text-ink-soft">
-            {view.lane === "ALL" ? t("mailV2.lane.all") : laneName(view.lane)}
+            {viewName(view, Boolean(props.v3))}
           </span>
           {" · "}
           {props.tally.total === 1
