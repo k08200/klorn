@@ -1887,7 +1887,7 @@ const zh: Record<string, string> = {
   "screener.title": "首次联系的发件人",
   "screener.count": "{count} 位待处理",
   "screener.subtitle":
-    "这些人是第一次给你写信。现在做出判断会永久生效，之后他们的邮件也不再需要模型调用。",
+    "这些地址是第一次给你写信。屏蔽后，新邮件会进入 Silent。允许只会把对方移出此列表。可在 设置 → 分类与规则 中取消屏蔽。",
   "screener.meta": "{count} 封邮件 · 最近 {when}",
   "screener.metaNoDate": "{count} 封邮件",
   "screener.justNow": "刚刚",
@@ -1896,10 +1896,9 @@ const zh: Record<string, string> = {
   "screener.working": "保存中…",
   "screener.showAll": "再显示 {count} 位",
   "screener.allowed": "已允许 {sender}。",
-  "screener.blocked": "已屏蔽 {sender} — 之后他们的邮件会进入 Silent。",
+  "screener.blocked": "已屏蔽 {sender} — 新邮件会进入 Silent。可在 设置 → 分类与规则 中取消。",
   "screener.failed": "未能保存该判断。发件人未发生变化 — 请重试。",
-  "screener.noHold":
-    "没有任何邮件被扣留。无论你是否在这里做判断，这些发件人的邮件都会照常分类并送达。",
+  "screener.noHold": "没有任何邮件被扣留。在你做出判断之前，这些发件人的邮件会照常分类并送达。",
   "pmf.title": "如果不能再使用 Klorn，你会怎么想？",
   "pmf.subtitle": "只问一个问题，只问一次。这个回答会直接用于定价决策。",
   "pmf.very": "非常失望",

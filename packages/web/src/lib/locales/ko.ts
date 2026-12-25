@@ -2000,7 +2000,7 @@ const ko: Record<string, string> = {
   "screener.title": "처음 온 발신자",
   "screener.count": "{count}명 대기",
   "screener.subtitle":
-    "이 사람들이 처음 메일을 보냈습니다. 지금 판단하면 그 판단이 영구 적용되고, 이후 이 발신자의 메일에는 모델 호출이 들어가지 않습니다.",
+    "처음으로 메일을 보낸 주소입니다. 차단하면 새로 오는 메일이 Silent로 갑니다. 수락하면 이 목록에서만 빠집니다. 차단은 설정 → 레인 및 규칙에서 풀 수 있습니다.",
   "screener.meta": "메일 {count}통 · 마지막 {when}",
   "screener.metaNoDate": "메일 {count}통",
   "screener.justNow": "방금",
@@ -2009,10 +2009,11 @@ const ko: Record<string, string> = {
   "screener.working": "저장 중…",
   "screener.showAll": "{count}명 더 보기",
   "screener.allowed": "{sender} 수락했습니다.",
-  "screener.blocked": "{sender} 차단했습니다 — 앞으로 이 발신자의 메일은 Silent로 갑니다.",
+  "screener.blocked":
+    "{sender} 차단했습니다 — 새로 오는 메일은 Silent로 갑니다. 설정 → 레인 및 규칙에서 풀 수 있습니다.",
   "screener.failed": "판단을 저장하지 못했습니다. 발신자는 그대로입니다 — 다시 시도해 주세요.",
   "screener.noHold":
-    "보류되는 메일은 없습니다. 여기서 판단하든 안 하든 이 발신자들의 메일은 평소대로 분류되어 도착합니다.",
+    "보류되는 메일은 없습니다. 판단하기 전까지 이 발신자들의 메일은 평소대로 분류되어 도착합니다.",
   "pmf.title": "Klorn을 더 이상 쓸 수 없게 된다면 어떨 것 같나요?",
   "pmf.subtitle": "질문 하나, 한 번만 묻습니다. 이 답이 가격을 정하는 데 그대로 들어갑니다.",
   "pmf.very": "매우 실망",
@@ -2562,7 +2563,7 @@ const ko: Record<string, string> = {
   "assistantHub.commitments.showMore": "{count}개 더 보기",
   "assistantHub.commitments.olderShow": "30일 지난 항목 ({count})",
   "assistantHub.commitments.olderHide": "30일 지난 항목 숨기기",
-  "assistantHub.screener.allowSender": "{sender} 허용",
+  "assistantHub.screener.allowSender": "{sender} 수락",
   "assistantHub.screener.blockSender": "{sender} 차단",
   "assistantHub.briefing.generatedAt": "오늘 {time}에 작성됨",
   "assistantHub.briefing.schedule.at": "매일 {time}에 도착합니다.",
