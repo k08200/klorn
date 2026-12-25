@@ -14,7 +14,7 @@ import { shortcutsHelpRequest } from "../../app/requests";
 import { useTheme } from "../../app/theme";
 import { useSession } from "../../auth/session";
 import { signOutDevice } from "../../auth/sign-out";
-import { APP_VERSION, SPAM_BLOCK } from "../../config";
+import { APP_VERSION, PROFILE_DATA, SPAM_BLOCK } from "../../config";
 import { isLocale, LOCALE_NAMES, LOCALES } from "../../i18n";
 import { useI18n } from "../../i18n/I18nProvider";
 import {
@@ -33,6 +33,7 @@ import { BlockedSendersScreen } from "./BlockedSendersScreen";
 import { DeleteAccountScreen } from "./DeleteAccountScreen";
 import { NotificationsScreen } from "./NotificationsScreen";
 import { PlansScreen } from "./PlansScreen";
+import { ProfileScreen } from "./ProfileScreen";
 import { HELP_URL, PRIVACY_URL, SettingsBack, SettingsRow, TERMS_URL } from "./parts";
 import { planLabel } from "./plans-model";
 import { blockedSendersOpen } from "./sections";
@@ -84,6 +85,13 @@ function SettingsHome() {
       ) : null}
 
       <ul className="set-list card">
+        {PROFILE_DATA ? (
+          <SettingsRow
+            icon="people"
+            label={t("profile.title")}
+            to={{ name: "settings", section: "profile" }}
+          />
+        ) : null}
         <SettingsRow
           icon="mail"
           label={t("accounts.title")}
@@ -261,6 +269,8 @@ export function SettingsScreen({ section }: { section?: SettingsSection }) {
         <NotificationsScreen />
       ) : section === "plans" ? (
         <PlansScreen />
+      ) : section === "profile" && PROFILE_DATA ? (
+        <ProfileScreen />
       ) : section === "blocked-senders" ? (
         <BlockedSendersSection />
       ) : section === "delete-account" ? (

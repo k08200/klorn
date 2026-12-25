@@ -1,12 +1,19 @@
 "use client";
 
-import { forwardRef } from "react";
+import { forwardRef, useImperativeHandle, useRef, useState } from "react";
 import { LaneChip, useLaneName } from "@/components/ui/lane-chip";
 import { useT } from "@/lib/i18n";
 import { toLiveTier } from "@/lib/tiers";
-import { looksLikeScam, type ReasonLine, reasonLines } from "./facts-result";
+import {
+  looksLikeScam,
+  type ReasonLine,
+  reasonLines,
+  type SenderAnswer,
+  withSenderAnswer,
+} from "./facts-result";
 import { shortModelName } from "./models";
 import { CtaRow, InKlorn, WrongLane } from "./result-card";
+import { SenderQuestion } from "./sender-question";
 import type { SortedFacts } from "./use-classify";
 
 function Reason({ line }: { line: ReasonLine }) {
@@ -28,11 +35,16 @@ function Reason({ line }: { line: ReasonLine }) {
 
 /** The result of a sort decided from facts: the lane, then why in sentences. */
 export const FactsCard = forwardRef<HTMLHeadingElement, { result: SortedFacts }>(function FactsCard(
-  { result },
+  { result: sorted },
   headingRef,
 ) {
   const { t, locale } = useT();
   const laneName = useLaneName();
+  const heading = useRef<HTMLHeadingElement>(null);
+  useImperativeHandle(headingRef, () => heading.current as HTMLHeadingElement);
+  const [answer, setAnswer] = useState<SenderAnswer>(null);
+  const asked = looksLikeScam(sorted) ? null : sorted.ifSenderKnown;
+  const result = withSenderAnswer(sorted, answer);
   const lane = toLiveTier(result.tier);
   const lines = reasonLines(result, locale);
   const scam = looksLikeScam(result);
@@ -48,12 +60,23 @@ export const FactsCard = forwardRef<HTMLHeadingElement, { result: SortedFacts }>
         </span>
       </div>
       <h2
-        ref={headingRef}
+        ref={heading}
         tabIndex={-1}
         className="text-role-title tracking-tight text-ink outline-none md:text-role-page"
       >
         {t(`playground.headline.${scam ? "scam" : lane}`)}
       </h2>
+      {asked && (
+        <SenderQuestion
+          address={asked.address}
+          answer={answer}
+          onAnswer={(next) => {
+            setAnswer(next);
+            // The pressed button is gone: the result it changed takes the focus.
+            heading.current?.focus();
+          }}
+        />
+      )}
       {lines.length > 0 && (
         <div className="flex flex-col gap-3.5">
           <h3 className="text-role-caption font-semibold uppercase tracking-wide text-ink-3">
