@@ -32,6 +32,7 @@ import {
   laneReadsEnabled,
   MULTI_INBOX_SYNC_ENABLED,
   providerInboxSelectorEnabled,
+  replyAllOpenTo,
   unsubscribeActionsOpenTo,
   webForwardOpenTo,
 } from "../config.js";
@@ -111,6 +112,7 @@ import {
   withLazyListUnsubscribe,
 } from "../mail/outlook-list-unsubscribe.js";
 import { isPublicMailboxDomain } from "../mail/public-mailbox-domains.js";
+import { replyAllForEmail } from "../mail/reply-all.js";
 import { offeredDraftFor } from "../mail/reply-state.js";
 import { getSenderDossier } from "../mail/sender-dossier.js";
 import { getThreadBrief } from "../mail/thread-brief.js";
@@ -1646,6 +1648,10 @@ export async function emailRoutes(app: FastifyInstance) {
         // The web shows Forward only on true (COMPOSE_V2, and an inbox it is proven for).
         canForward:
           webForwardOpenTo(uid) && (await canForwardFrom(uid, dbEmail.linkedInboxAccountId)),
+        // The web shows Reply all only when this is there (REPLY_ALL_ENABLED).
+        replyAll: replyAllOpenTo(uid)
+          ? await replyAllForEmail(uid, { ...dbEmail, ...listTargets })
+          : null,
         labels: dbEmail.labels,
         isRead: dbEmail.isRead,
         isStarred: dbEmail.isStarred,

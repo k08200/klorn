@@ -51,6 +51,8 @@ export interface ReaderActionsProps {
   /** Name the keys in the tooltips (KEYBOARD_TRIAGE). */
   keyboardTriage: boolean;
   onReply: () => void;
+  /** Absent when nobody else is on the mail (or Reply all is off). */
+  onReplyAll?: () => void;
   /** Absent when this mail cannot be forwarded: nothing is shown then. */
   onForward?: () => void;
   onDraft: () => void;
@@ -133,6 +135,16 @@ function useReaderMenus(props: ReaderActionsProps) {
   const more: MenuSection = {
     id: "more",
     items: [
+      ...(props.onReplyAll
+        ? [
+            {
+              id: "reply-all",
+              label: t("replyAll.action"),
+              disabled: isDemo,
+              onSelect: props.onReplyAll,
+            },
+          ]
+        : []),
       ...(props.onForward
         ? [
             {

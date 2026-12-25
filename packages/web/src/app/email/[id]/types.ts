@@ -8,9 +8,10 @@
  */
 
 // Shapes shared with the list surface live in @klorn/contract — single source.
-import type { CandidateIntakeStatus, EmailPriority } from "@klorn/contract";
+import type { CandidateIntakeStatus, EmailPriority, ReplyAllWire } from "@klorn/contract";
 import type { TrustScoreData } from "../../../components/trust-badge";
 import type { BatchHandoff } from "../_v2/mail-cleanup-model";
+import type { ReplyRecipients } from "./_v2/reply-all-model";
 
 export type { CandidateIntakeStatus, EmailPriority };
 
@@ -72,6 +73,8 @@ export interface ReplyDraft {
   subject: string;
   body: string;
   candidateProfile: AttachmentCandidateProfile | null;
+  /** Who else gets it (Reply all); absent = the sender alone. */
+  recipients?: ReplyRecipients;
 }
 
 // Undo payload is the same wire shape the list page consumes.
@@ -90,6 +93,8 @@ export interface EmailDetail {
   linkedInboxAccountId?: string | null;
   /** Forward is on for this user and this inbox; anything but true hides it. */
   canForward?: boolean;
+  /** Who a reply to everyone reaches; absent or null hides Reply all. */
+  replyAll?: ReplyAllWire | null;
   from: string;
   senderEmail?: string | null;
   trust?: TrustScoreData | null;

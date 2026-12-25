@@ -102,6 +102,8 @@ export interface ReaderV2Props {
   undo: { notice: UndoNotice | null; onUndo: () => void; onDismiss: () => void };
   onOpen: (emailId: string) => void;
   onReply: () => void;
+  /** Opens the reply to everyone; null when nobody else is on the mail or it is off. */
+  onReplyAll: (() => void) | null;
   /** Opens Forward; null when this mail cannot be forwarded. */
   onForward: (() => void) | null;
   /** Ask Klorn for a reply draft (the reply box's own Draft action). */
@@ -357,6 +359,12 @@ export function ReaderV2(props: ReaderV2Props) {
           props.onDraft();
         }
       : props.onDraft,
+    onReplyAll: props.onReplyAll
+      ? () => {
+          if (composing) setReplyOpen(true);
+          props.onReplyAll?.();
+        }
+      : undefined,
     onForward: props.onForward ?? undefined,
     drafting: props.drafting,
     onArchive: props.onArchive,

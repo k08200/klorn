@@ -650,6 +650,29 @@ export interface SendEmailRequest {
   bcc?: string[];
 }
 
+/** One of the other people on a mail (`replyAll` of `GET /api/email/:id`). */
+export interface ReplyAllPerson {
+  address: string;
+  name: string | null;
+  /** A mailing list: everyone on it gets the reply. */
+  list: boolean;
+}
+
+/**
+ * Who a reply to everyone reaches besides the sender (REPLY_ALL_ENABLED). Null
+ * where Reply all is not offered: nobody else on the mail, or an inbox whose
+ * mail does not keep every address.
+ */
+export interface ReplyAllWire {
+  people: ReplyAllPerson[];
+  /** On the mail, but no reply can go to them. */
+  noReply: string[];
+  /** The user's own addresses were on it and are left out. */
+  ownLeftOut: boolean;
+  /** Some addresses could not be read: the list may miss someone. */
+  incomplete: boolean;
+}
+
 /** One suggestion from `GET /api/email/recipients?q=&limit=` (COMPOSE_V2_ENABLED; 404 while off). */
 export interface RecipientSuggestion {
   name: string | null;

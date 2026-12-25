@@ -383,6 +383,14 @@ export const WEB_FORWARD_FLAGS = [COMPOSE_V2_FLAG, WEB_FORWARD_FLAG] as const;
 export function webForwardOpenTo(userId: string): boolean {
   return featureOpenTo(userId, WEB_FORWARD_FLAGS);
 }
+// Reply all in the web reader: the mail detail's `replyAll`, the people it would
+// reach. Needs COMPOSE_V2_ENABLED too (the send's cc and bcc). OFF by default,
+// cohort-capable, read per call.
+export const REPLY_ALL_FLAG = "REPLY_ALL_ENABLED";
+export const REPLY_ALL_FLAGS = [COMPOSE_V2_FLAG, REPLY_ALL_FLAG] as const;
+export function replyAllOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, REPLY_ALL_FLAGS);
+}
 // GET /api/email phase timing (ops/phase-timer.ts): a Server-Timing header and
 // one log line per list request. COHORT ONLY by design — a measurement tool,
 // never for everyone: "true"/"on" is treated as off, so a mistyped value

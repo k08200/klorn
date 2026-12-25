@@ -1,6 +1,6 @@
 "use client";
 
-import type { EmailUnsubscribeResponse } from "@klorn/contract";
+import type { EmailUnsubscribeResponse, ReplyAllWire } from "@klorn/contract";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -62,6 +62,13 @@ import { ForwardSheet } from "./_v2/forward-sheet";
 import { ReaderActionRefused, runReaderMailAction } from "./_v2/reader-cleanup";
 import { readerLeaveHref } from "./_v2/reader-model";
 import { ReaderV2 } from "./_v2/reader-v2";
+import { ReplyAllFields } from "./_v2/reply-all-fields";
+import {
+  extraRecipients,
+  type ReplyRecipients,
+  recipientsProblem,
+  TO_SENDER,
+} from "./_v2/reply-all-model";
 import { composerEntryOnTop, type ReplyLayout } from "./_v2/reply-composer";
 import { useDoneFeedback } from "./_v2/use-done-feedback";
 import { useForward } from "./_v2/use-forward";
@@ -521,7 +528,8 @@ function EmailDetailView() {
         method: "POST",
         body: JSON.stringify({ intent: draftIntent }),
       });
-      setDraft(data);
+      // A new text for the same people: Reply all stays chosen.
+      setDraft((open) => ({ ...data, recipients: open?.recipients }));
       setGmailDraftUrl(null);
     } catch (err) {
       // Paid-launch B3: the server decides (a stale `entitled` must not keep a
@@ -544,7 +552,11 @@ function EmailDetailView() {
     setProGate(null);
     try {
       // Names the mail it answers, so the API records the reply (reply-draft-send.ts).
-      const request = replyDraftSendRequest(email.id, draft);
+      const request = replyDraftSendRequest(
+        email.id,
+        draft,
+        extraRecipients(email.replyAll, draft.recipients),
+      );
       const result = await apiFetch<unknown>(request.path, {
         method: "POST",
         body: JSON.stringify(request.body),
@@ -974,6 +986,15 @@ function EmailDetailView() {
   // Forward: only for a mail the server says it can forward (canForward).
   const forward = useForward(email);
   const openInReader = (emailId: string) => leave(readerLeaveHref(emailId));
+  // Reply all: only for a mail the server names other people for (replyAll).
+  const replyAll = email?.replyAll ?? null;
+  const setReplyRecipients = (recipients: ReplyRecipients) => {
+    if (!email) return;
+    setDraft((open) => ({
+      ...(open ?? { ...replyFromSuggestion(email, ""), candidateProfile: null }),
+      recipients,
+    }));
+  };
   useReaderTriage({
     active: keyboardTriage && mailV2,
     email: email ? { id: email.id, subject: email.subject || null } : null,
@@ -1058,6 +1079,14 @@ function EmailDetailView() {
           undo={{ notice: undoNotice, onUndo: undoLastAction, onDismiss: dismissUndoNotice }}
           onOpen={openInReader}
           onReply={focusReplyEntry}
+          onReplyAll={
+            replyAll
+              ? () => {
+                  setReplyRecipients({ ...(draft?.recipients ?? TO_SENDER), everyone: true });
+                  focusReplyEntry();
+                }
+              : null
+          }
           onForward={forward.open}
           onDraft={() => {
             focusReplyEntry();
@@ -1069,7 +1098,11 @@ function EmailDetailView() {
             mailV3 && email
               ? {
                   onUseReply: (text) => {
-                    setDraft({ ...replyFromSuggestion(email, text), candidateProfile: null });
+                    setDraft((open) => ({
+                      ...replyFromSuggestion(email, text),
+                      candidateProfile: null,
+                      recipients: open?.recipients,
+                    }));
                     setGmailDraftUrl(null);
                     focusReplyEntry();
                   },
@@ -1109,6 +1142,8 @@ function EmailDetailView() {
                       <ReplyDraftBox
                         layout={layout}
                         presets="collapsed"
+                        replyAll={replyAll}
+                        onRecipientsChange={setReplyRecipients}
                         draft={draft}
                         intent={draftIntent}
                         drafting={drafting}
@@ -1840,7 +1875,12 @@ function ReplyDraftBox({
   onSend,
   presets = "inline",
   layout = "inline",
+  replyAll = null,
+  onRecipientsChange,
 }: {
+  /** The other people on the mail; null = the sender is the only choice. */
+  replyAll?: ReplyAllWire | null;
+  onRecipientsChange?: (recipients: ReplyRecipients) => void;
   /**
    * "sheet": inside the phone reply sheet / folded dock (v2 reader, PR4). No
    * card chrome (the sheet titles it), the draft's text box grows to show all
@@ -1888,6 +1928,9 @@ function ReplyDraftBox({
         : [...selectedAttachmentIds, attachmentId],
     );
   };
+  const recipients = draft?.recipients ?? TO_SENDER;
+  const recipientsBlocked =
+    draft !== null && recipientsProblem(draft.to, extraRecipients(replyAll, recipients)) !== null;
   const selectedCount = selectedAttachmentIds.length;
   const draftAttachmentCount = selectedCount + (includeBriefAttachment ? 1 : 0);
   const workModeOptions = buildWorkModeOptions(t);
@@ -1969,7 +2012,7 @@ function ReplyDraftBox({
         >
           {drafting
             ? t("emailDetail.replyDraft.drafting")
-            : draft
+            : draft?.body
               ? t("emailDetail.replyDraft.regenerate")
               : t(draftLabelKey)}
         </Button>
@@ -2007,6 +2050,15 @@ function ReplyDraftBox({
         </details>
       ) : (
         presetRows
+      )}
+      {replyAll && onRecipientsChange && (
+        <ReplyAllFields
+          offer={replyAll}
+          to={draft?.to ?? ""}
+          recipients={recipients}
+          onChange={onRecipientsChange}
+          disabled={sending}
+        />
       )}
       {draft && (
         <div className="space-y-2">
@@ -2121,24 +2173,29 @@ function ReplyDraftBox({
                   {t("emailDetail.replyDraft.openGmailDraft")}
                 </a>
               )}
-              <button
-                type="button"
-                onClick={onSaveGmailDraft}
-                disabled={savingGmailDraft || !draft.to || !draft.subject || !draft.body}
-                className={`ease-strong inline-flex ${actionHeight} items-center rounded-control border border-line bg-surface-panel/70 px-3 text-role-caption font-medium text-ink-mid transition duration-150 hover:bg-surface-panel hover:text-ink active:scale-[0.97] disabled:opacity-50 focus-ring`}
-              >
-                {savingGmailDraft
-                  ? t("emailDetail.replyDraft.saving")
-                  : draftAttachmentCount > 0
-                    ? t("emailDetail.replyDraft.saveGmailDraftWithAttachments", {
-                        count: String(draftAttachmentCount),
-                      })
-                    : t("emailDetail.replyDraft.saveGmailDraft")}
-              </button>
+              {/* A Gmail draft holds the sender alone, so it is not offered for a reply to everyone. */}
+              {!recipients.everyone && (
+                <button
+                  type="button"
+                  onClick={onSaveGmailDraft}
+                  disabled={savingGmailDraft || !draft.to || !draft.subject || !draft.body}
+                  className={`ease-strong inline-flex ${actionHeight} items-center rounded-control border border-line bg-surface-panel/70 px-3 text-role-caption font-medium text-ink-mid transition duration-150 hover:bg-surface-panel hover:text-ink active:scale-[0.97] disabled:opacity-50 focus-ring`}
+                >
+                  {savingGmailDraft
+                    ? t("emailDetail.replyDraft.saving")
+                    : draftAttachmentCount > 0
+                      ? t("emailDetail.replyDraft.saveGmailDraftWithAttachments", {
+                          count: String(draftAttachmentCount),
+                        })
+                      : t("emailDetail.replyDraft.saveGmailDraft")}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={onSend}
-                disabled={sending || !draft.to || !draft.subject || !draft.body}
+                disabled={
+                  sending || recipientsBlocked || !draft.to || !draft.subject || !draft.body
+                }
                 className={`glow-primary ease-strong inline-flex ${actionHeight} items-center rounded-control bg-accent-solid px-3.5 text-role-caption font-medium text-accent-solid-ink transition duration-150 hover:bg-accent-solid-hover active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 focus-ring`}
               >
                 {sending

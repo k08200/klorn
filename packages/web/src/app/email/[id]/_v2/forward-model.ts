@@ -14,6 +14,10 @@ export const MAX_FORWARD_NOTE = 20_000;
 
 const ADDRESS = /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/;
 
+export function validAddress(value: string): boolean {
+  return ADDRESS.test(value);
+}
+
 /** The addresses typed into one field, split at commas, semicolons, spaces and lines. */
 export function splitAddresses(value: string): string[] {
   return value
