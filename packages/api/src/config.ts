@@ -391,6 +391,14 @@ export const REPLY_ALL_FLAGS = [COMPOSE_V2_FLAG, REPLY_ALL_FLAG] as const;
 export function replyAllOpenTo(userId: string): boolean {
   return featureOpenTo(userId, REPLY_ALL_FLAGS);
 }
+// Files on a reply in the web reader: the mail detail's `canAttachToReply`, which
+// draws the button. The send is POST /api/email/compose with `inReplyToEmailId`,
+// so it needs COMPOSE_V2_ENABLED too. OFF by default, cohort-capable, read per call.
+export const REPLY_FILES_FLAG = "REPLY_FILES_ENABLED";
+export const REPLY_FILES_FLAGS = [COMPOSE_V2_FLAG, REPLY_FILES_FLAG] as const;
+export function replyFilesOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, REPLY_FILES_FLAGS);
+}
 // GET /api/email phase timing (ops/phase-timer.ts): a Server-Timing header and
 // one log line per list request. COHORT ONLY by design — a measurement tool,
 // never for everyone: "true"/"on" is treated as off, so a mistyped value

@@ -40,17 +40,23 @@ vi.mock("../billing/entitlement-guard.js", () => ({
   requireAppAccess: async () => {},
 }));
 
-import { replyDraftSendRequest } from "../../../web/src/app/email/[id]/reply-draft-send";
+import {
+  COMPOSE_PATH,
+  replyDraftSendRequest,
+  replyWithFilesForm,
+} from "../../../web/src/app/email/[id]/reply-draft-send";
 import { signToken } from "../auth.js";
 import { encryptToken } from "../crypto-tokens.js";
 import { prisma } from "../db.js";
 import { sendEmailPayloadHash } from "../judge/attention-floor.js";
+import { digestAttachments } from "../mail/attachment-digest.js";
 import { flushHeldSend } from "../mail/send-queue.js";
 import { emailRoutes } from "../routes/email.js";
 import { registerEmailMutationsRoutes } from "../routes/email-mutations.js";
 
 const created: string[] = [];
 const left: string[] = [];
+const threads: Array<string | undefined> = [];
 let gmail: Server;
 
 async function seed(provider: "GOOGLE" | "NAVER" | "OUTLOOK" | null = null) {
@@ -106,8 +112,9 @@ async function call(
     await app.close();
   }
 }
-const offerOf = async (s: Awaited<ReturnType<typeof seed>>) =>
-  (await call(emailRoutes, s.token, `/api/email/${s.mail.id}`)).json().replyAll;
+const detailOf = async (s: Awaited<ReturnType<typeof seed>>) =>
+  (await call(emailRoutes, s.token, `/api/email/${s.mail.id}`)).json();
+const offerOf = async (s: Awaited<ReturnType<typeof seed>>) => (await detailOf(s)).replyAll;
 
 const describePg = url ? describe : describe.skip;
 
@@ -120,7 +127,11 @@ describePg("a reply to everyone from the web, from the detail to the wire", () =
         const path = (req.url ?? "").split("?")[0];
         let answer: object = {};
         if (req.method === "POST" && path.endsWith("/messages/send")) {
-          const { raw } = JSON.parse(Buffer.concat(chunks).toString("utf8")) as { raw: string };
+          const { raw, threadId } = JSON.parse(Buffer.concat(chunks).toString("utf8")) as {
+            raw: string;
+            threadId?: string;
+          };
+          threads.push(threadId);
           left.push(Buffer.from(raw, "base64url").toString("utf8"));
           answer = { id: `sent-${randomUUID()}`, threadId: "t-1" };
         }
@@ -135,9 +146,12 @@ describePg("a reply to everyone from the web, from the detail to the wire", () =
   beforeEach(() => {
     vi.stubEnv("COMPOSE_V2_ENABLED", "true");
     vi.stubEnv("REPLY_ALL_ENABLED", "true");
+    vi.stubEnv("REPLY_FILES_ENABLED", "true");
+    vi.stubEnv("IMAP_SEND_ENABLED", "true");
     vi.stubEnv("MAIL_V3", "true");
     vi.stubEnv("MANUAL_SEND_RECEIPTS_ENABLED", "true");
     left.length = 0;
+    threads.length = 0;
   });
   afterEach(() => vi.unstubAllEnvs());
   afterAll(async () => {
@@ -184,6 +198,7 @@ describePg("a reply to everyone from the web, from the detail to the wire", () =
     expect(header("To")).toContain("seoyeon@partner.example");
     expect(header("Cc")?.match(/[^\s,<>]+@[^\s,<>]+/g)).toEqual(cc);
     expect(left[0]).not.toContain(s.user.email);
+    expect(threads).toEqual(["t-1"]);
     const receipts = await prisma.sendReceipt.findMany({ where: { userId: s.user.id } });
     expect(receipts).toHaveLength(1);
     expect(receipts[0]).toMatchObject({ status: "SENT", emailId: s.mail.id });
@@ -205,5 +220,58 @@ describePg("a reply to everyone from the web, from the detail to the wire", () =
     vi.stubEnv("REPLY_ALL_ENABLED", "true");
     vi.stubEnv("COMPOSE_V2_ENABLED", "false");
     expect(await offerOf(s)).toBeNull();
+  });
+
+  it("carries its files to everyone, in the thread, with one receipt over them", async () => {
+    const s = await seed("GOOGLE");
+    const draft = {
+      to: "seoyeon@partner.example",
+      subject: "Re: 계약서 수정본",
+      body: "첨부합니다.",
+    };
+    const extra = { cc: ["min@partner.example"], bcc: ["boss@office.example"] };
+    const text = "가격표: 100부 38,000원";
+    const form = replyWithFilesForm(replyDraftSendRequest(s.mail.id, draft, extra), [
+      new File([text], "가격표.txt", { type: "text/plain" }),
+    ]);
+    const res = await call(registerEmailMutationsRoutes, s.token, COMPOSE_PATH, form);
+    expect(res.statusCode).toBe(202);
+    expect(res.json()).toMatchObject({ held: true, attachedCount: 1 });
+    expect(left).toHaveLength(0);
+
+    const held = await prisma.heldSend.findFirstOrThrow({ where: { userId: s.user.id } });
+    await prisma.heldSend.update({
+      where: { id: held.id },
+      data: { sendAt: new Date(Date.now() - 1000) },
+    });
+    expect(await flushHeldSend(held.id)).toBe("sent");
+    expect(left).toHaveLength(1);
+    expect(left[0]).toMatch(/^Cc: .*min@partner\.example/im);
+    expect(left[0].replace(/\s+/g, "")).toContain(Buffer.from(text).toString("base64"));
+    expect(threads).toEqual(["t-1"]);
+    const receipts = await prisma.sendReceipt.findMany({ where: { userId: s.user.id } });
+    expect(receipts).toHaveLength(1);
+    expect(receipts[0]).toMatchObject({ status: "SENT", emailId: s.mail.id });
+    expect(receipts[0].payloadHash).toBe(
+      sendEmailPayloadHash({
+        ...draft,
+        ...extra,
+        attachments: digestAttachments([
+          { filename: "가격표.txt", mimeType: "text/plain", content: Buffer.from(text) },
+        ]),
+      }),
+    );
+  });
+
+  it("offers files on Gmail and Naver, not on Outlook, and not while its switch is off", async () => {
+    const offered = async (provider: Parameters<typeof seed>[0]) =>
+      (await detailOf(await seed(provider))).canAttachToReply;
+    expect([await offered(null), await offered("NAVER"), await offered("OUTLOOK")]).toEqual([
+      true,
+      true,
+      false,
+    ]);
+    vi.stubEnv("REPLY_FILES_ENABLED", "false");
+    expect(await offered(null)).toBe(false);
   });
 });

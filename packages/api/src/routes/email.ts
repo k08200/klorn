@@ -33,6 +33,7 @@ import {
   MULTI_INBOX_SYNC_ENABLED,
   providerInboxSelectorEnabled,
   replyAllOpenTo,
+  replyFilesOpenTo,
   unsubscribeActionsOpenTo,
   webForwardOpenTo,
 } from "../config.js";
@@ -1648,6 +1649,10 @@ export async function emailRoutes(app: FastifyInstance) {
         // The web shows Forward only on true (COMPOSE_V2, and an inbox it is proven for).
         canForward:
           webForwardOpenTo(uid) && (await canForwardFrom(uid, dbEmail.linkedInboxAccountId)),
+        // The web offers files on a reply only on true: the same inboxes as Forward,
+        // which brings files too.
+        canAttachToReply:
+          replyFilesOpenTo(uid) && (await canForwardFrom(uid, dbEmail.linkedInboxAccountId)),
         // The web shows Reply all only when this is there (REPLY_ALL_ENABLED).
         replyAll: replyAllOpenTo(uid)
           ? await replyAllForEmail(uid, { ...dbEmail, ...listTargets })

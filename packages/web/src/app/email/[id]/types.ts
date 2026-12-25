@@ -75,6 +75,8 @@ export interface ReplyDraft {
   candidateProfile: AttachmentCandidateProfile | null;
   /** Who else gets it (Reply all); absent = the sender alone. */
   recipients?: ReplyRecipients;
+  /** Files that go along (REPLY_FILES_ENABLED). */
+  files?: File[];
 }
 
 // Undo payload is the same wire shape the list page consumes.
@@ -93,6 +95,8 @@ export interface EmailDetail {
   linkedInboxAccountId?: string | null;
   /** Forward is on for this user and this inbox; anything but true hides it. */
   canForward?: boolean;
+  /** Files can go on a reply to this mail; anything but true hides the button. */
+  canAttachToReply?: boolean;
   /** Who a reply to everyone reaches; absent or null hides Reply all. */
   replyAll?: ReplyAllWire | null;
   from: string;
