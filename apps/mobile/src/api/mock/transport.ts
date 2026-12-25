@@ -38,11 +38,11 @@ export const MOCK_SCENARIOS = [
   "flagsOff",
   "draftUnavailable",
   "featuresOff",
+  "blockRefused",
+  "blockLost",
   "sendReceipts",
   "mailboxRefused",
   "mailboxGone",
-  "blockRefused",
-  "blockLost",
 ] as const;
 export type MockScenario = (typeof MOCK_SCENARIOS)[number];
 
