@@ -9,7 +9,7 @@ const show = () => {
   if (r.textContent === "sent") return;
   const held = [...document.querySelectorAll("input,textarea")].map((i) => i.value);
   // More than one digit in a box for one is not a code that arrived.
-  const v = held.join(p.startsWith("box") && held.some((h) => h.length > 1) ? "/" : "");
+  const v = held.join(p === "two" || p.startsWith("box") && held.some((h) => h.length > 1) ? "/" : "");
   document.title = `KTEST|${p}|v=${v}|k=${keys.join(",")}|`;
 };
 const add = (cls, type) => {
@@ -55,7 +55,8 @@ if (p === "iframe") {
   const boxes = Array.from({ length: 6 }, () => add("b", p === "box-password" ? "password" : "text"));
   boxes.forEach((b, n) => {
     const next = () => boxes[n + 1]?.focus();
-    b.maxLength = 1;
+    // "box-open" and "box-still" never move on; the first has no limit either.
+    if (p !== "box-open") b.maxLength = 1;
     // The three common ways sites write these.
     if (p === "box-input" || p === "box-password") b.addEventListener("input", () => { if (/^\d$/.test(b.value)) next(); else b.value = ""; });
     if (p === "box-slow") b.addEventListener("input", () => setTimeout(next, 150));
@@ -70,6 +71,8 @@ if (p === "iframe") {
     }
   });
   show();
+} else if (p === "two") {
+  add("", "text"); add("", "text"); show();
 } else {
   const i = add("", ["password", "number", "tel", "search", "textarea"].includes(p) ? p : "text");
   if (p === "filled") i.value = "7";

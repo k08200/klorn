@@ -63,7 +63,7 @@ for browser in "Google Chrome" "Safari"; do
   show "$browser" "http://localhost:8765/?p=text"
   sleep 8
   for page in text number tel placeholder format submit iframe srcdoc blank part part-edit \
-    box-input box-key box-keycode box-slow \
+    box-input box-key box-keycode box-slow box-open box-still \
     password search textarea box-password data filled leave; do
     open_page "$browser" $page
     enter "$(target "$browser")" $code
@@ -76,6 +76,7 @@ for browser in "Google Chrome" "Safari"; do
       number) want="(all|unsure)" ;;         # it may hide the first zero
       password | search | textarea | box-password) want=otherKind digits= ;;
       data) want=unreadable digits= host= ;; # a frame without a site's address
+      box-open | box-still) want="stopped\\(clear: true\\)" digits=0 ;; # never all in one box
       filled) want="stopped\\(clear: true\\)" digits=7 ;;
       leave) want="(stopped\\(clear: true\\)|otherPlace)" digits= ;;
     esac
@@ -85,6 +86,15 @@ for browser in "Google Chrome" "Safari"; do
     # The page it moved to, not the one it left.
     [ $page != leave ] || [[ "$out" == *"KTEST|landed|"* ]] || ok=0
     if [ $ok -eq 1 ]; then echo "ok   $browser/$page: $out"; else fail "$browser/$page (exit $status): $out"; fi
+  done
+done
+
+# A digit sent after the focus moved on within the page: only reported.
+for browser in "Google Chrome" "Safari"; do
+  for try in 1 2 3; do
+    open_page "$browser" two
+    ready "$browser" two
+    echo "gap  $browser, another field of the page: $("$bin" --enter-live-check gap "$(target "$browser")" 2>&1)"
   done
 done
 

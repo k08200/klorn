@@ -78,6 +78,14 @@ func enterFieldIsPlain(role: String?, subrole: String?, subroleKnown: Bool) -> B
         && ![kAXSecureTextFieldSubrole, kAXSearchFieldSubrole].contains(subrole)
 }
 
+/// Whether a field is one of a row of boxes for single digits: at least as many
+/// fields of its size stand beside it as the code has digits. Pure.
+func enterFieldIsBox(_ field: CGRect, among fields: [CGRect], digits: Int) -> Bool {
+    digits > 1 && fields.filter {
+        abs($0.minY - field.minY) <= 2 && abs($0.width - field.width) <= 2 && abs($0.height - field.height) <= 2
+    }.count >= digits
+}
+
 /// Another app through the Accessibility API. Used on one background thread.
 private final class TargetApp {
     private let pid: pid_t
@@ -258,23 +266,28 @@ private final class TargetApp {
             usleep(300_000)
         }
         let focused = element(app, kAXFocusedUIElementAttribute)
-        let seen = focusedWindow.flatMap { pageField(in: $0) }.flatMap(middle(of:))
+        let seen = focusedWindow.flatMap { pageField(in: $0) }.flatMap(frame(of:))
         print("not ready: front=\(isFront) window=\(windowTitle()) field=\(String(describing: seen)) "
             + "focus=\(focused.flatMap { value($0, kAXRoleAttribute) as? String } ?? "-")")
         return false
     }
 
-    private func middle(of field: AXUIElement) -> CGPoint? {
-        var at = CGPoint.zero, size = CGSize.zero
-        guard let position = value(field, kAXPositionAttribute), CFGetTypeID(position) == AXValueGetTypeID(),
-              let extent = value(field, kAXSizeAttribute), CFGetTypeID(extent) == AXValueGetTypeID(),
-              AXValueGetValue(position as! AXValue, .cgPoint, &at),
-              AXValueGetValue(extent as! AXValue, .cgSize, &size) else { return nil }
-        return CGPoint(x: at.x + size.width / 2, y: at.y + size.height / 2)
+    /// The focus moves to another field of the page ("two") after the field was
+    /// checked: where does a digit go then?
+    func gap() -> Never {
+        guard let first = findField(within: 2), let window = focusedWindow,
+              let second = pageField(in: window, not: first) else { print("no field"); exit(1) }
+        AXUIElementSetAttributeValue(second, kAXFocusedAttribute as CFString, kCFBooleanTrue)
+        let moved = wait(2) { self.hasFocus(second) }
+        for event in press("7") ?? [] { event.postToPid(pid) }
+        usleep(1_500_000)
+        print("moved=\(moved) checked=\(text(first) ?? "nil") other=\(text(second) ?? "nil")")
+        exit(moved ? 0 : 1)
     }
 
     private func click(_ field: AXUIElement) {
-        guard let point = middle(of: field) else { return }
+        guard let box = frame(of: field) else { return }
+        let point = CGPoint(x: box.midX, y: box.midY)
         for type in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
             CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: point, mouseButton: .left)?
                 .post(tap: .cghidEventTap)
@@ -282,12 +295,12 @@ private final class TargetApp {
         }
     }
 
-    private func pageField(in window: AXUIElement) -> AXUIElement? {
+    private func pageField(in window: AXUIElement, not other: AXUIElement? = nil) -> AXUIElement? {
         var open: [(AXUIElement, Bool)] = [(window, false)]
         for _ in 0..<2000 {
             guard let (at, inPage) = open.popLast() else { return nil }
             let role = value(at, kAXRoleAttribute) as? String
-            if inPage, role == kAXTextFieldRole { return at }
+            if inPage, role == kAXTextFieldRole, other.map({ !CFEqual($0, at) }) ?? true { return at }
             let below = value(at, kAXChildrenAttribute) as? [AXUIElement] ?? []
             open += below.map { ($0, inPage || role == "AXWebArea") }
         }
@@ -339,6 +352,38 @@ private final class TargetApp {
         return events.count == 2 ? events : nil
     }
 
+    private func frame(of field: AXUIElement) -> CGRect? {
+        var at = CGPoint.zero, size = CGSize.zero
+        guard let position = value(field, kAXPositionAttribute), CFGetTypeID(position) == AXValueGetTypeID(),
+              let extent = value(field, kAXSizeAttribute), CFGetTypeID(extent) == AXValueGetTypeID(),
+              AXValueGetValue(position as! AXValue, .cgPoint, &at),
+              AXValueGetValue(extent as! AXValue, .cgSize, &size) else { return nil }
+        return CGRect(origin: at, size: size)
+    }
+
+    /// Looks around the field, a few levels up, for the other boxes.
+    private func isBox(_ field: AXUIElement, digits: Int) -> Bool {
+        guard let mine = frame(of: field) else { return false }
+        var top = field
+        for _ in 0..<4 {
+            guard let above = element(top, kAXParentAttribute) else { return false }
+            top = above
+            var open = [top], fields: [CGRect] = []
+            for _ in 0..<150 {
+                guard let at = open.popLast() else { break }
+                let role = value(at, kAXRoleAttribute) as? String
+                if role == kAXTextFieldRole || role == kAXIncrementorRole {
+                    if let box = frame(of: at) { fields.append(box) }
+                } else {
+                    open += value(at, kAXChildrenAttribute) as? [AXUIElement] ?? []
+                }
+            }
+            if enterFieldIsBox(mine, among: fields, digits: digits) { return true }
+            if value(top, kAXRoleAttribute) as? String == "AXWebArea" { return false }
+        }
+        return false
+    }
+
     private func hasFocus(_ field: AXUIElement) -> Bool {
         element(app, kAXFocusedUIElementAttribute).map { CFEqual($0, field) } == true
     }
@@ -373,9 +418,15 @@ private final class TargetApp {
             guard wait(0.5, { holds(field, held) }) else { return last ? .unsure : .stopped(clear: true) }
             if last { return zerosSeen(field, held) ? .all : .unsure }
             var next: AXUIElement?
-            let moved = wait(n == 0 ? 0.25 : boxes ? 0.8 : 0.03) {
+            let jumped = {
                 next = self.field().flatMap { CFEqual($0, field) ? nil : $0 }
                 return next != nil
+            }
+            var moved = wait(n == 0 ? 0.25 : boxes ? 0.8 : 0.03, jumped)
+            // Beside other boxes the rest must not all go into the first one.
+            if n == 0, !moved, isBox(field, digits: code.count) {
+                boxes = true
+                moved = wait(0.6, jumped)
             }
             if boxes, !moved { return .stopped(clear: true) }
             if let next {
@@ -404,6 +455,7 @@ private final class TargetApp {
 ///   another test page comes to the front after that time, of another app or
 ///   (the same pid) of this one. `none` leaves it where it is, as a control.
 /// - `ready <pid> <page>`: puts the cursor into that test page first.
+/// - `gap <pid>`: a digit sent after the focus moved on within the page.
 /// - `keyboard <input source>`: switches the keyboard's input source.
 enum EnterLiveCheck {
     @MainActor static func run(_ arguments: [String]) -> Never {
@@ -411,6 +463,7 @@ enum EnterLiveCheck {
         if arguments.count == 3, arguments[0] == "ready", let pid = pid_t(arguments[1]) {
             exit(TargetApp(pid: pid).prepare(arguments[2]) ? 0 : 1)
         }
+        if arguments.count == 2, arguments[0] == "gap", let pid = pid_t(arguments[1]) { TargetApp(pid: pid).gap() }
         guard arguments.count >= 2, let pid = pid_t(arguments[0]) else { exit(2) }
         let code = arguments[1]
         guard AXIsProcessTrusted() else { print("no accessibility permission"); exit(3) }
