@@ -10,6 +10,7 @@ import {
   parseDeviceType,
   triggerDueLoginBriefing,
 } from "../routes/auth.js";
+import { endAllSessions } from "./end-sessions.js";
 import { mintExchangeCode } from "./exchange-codes.js";
 import { resolveSocialLoginAction, type SocialIdentity } from "./social-identity.js";
 
@@ -106,21 +107,22 @@ export async function completeSocialLogin(
       if (emailUser && !emailUser.emailVerified) {
         const wasUnverifiedPassword = Boolean(emailUser.passwordHash);
         await withDbRetry(
-          () =>
-            prisma.user.update({
-              where: { id: userId },
-              data: {
-                emailVerified: true,
-                ...(wasUnverifiedPassword
-                  ? { passwordHash: null, sessionsInvalidatedAt: new Date() }
-                  : {}),
-              },
-            }),
+          async () =>
+            wasUnverifiedPassword
+              ? await endAllSessions(userId, async (tx) => {
+                  await tx.user.update({
+                    where: { id: userId },
+                    data: {
+                      emailVerified: true,
+                      passwordHash: null,
+                      sessionsInvalidatedAt: new Date(),
+                    },
+                  });
+                  return true;
+                })
+              : await prisma.user.update({ where: { id: userId }, data: { emailVerified: true } }),
           { label: "social.verify_user" },
         );
-        if (wasUnverifiedPassword) {
-          await prisma.device.deleteMany({ where: { userId } }).catch(() => {});
-        }
       }
       await withDbRetry(
         () =>
