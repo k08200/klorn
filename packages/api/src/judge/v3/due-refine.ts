@@ -175,23 +175,30 @@ export interface DeadlineMail {
   copied?: { to: string; recipient: string };
 }
 
-/** Only a copied recipient's mail carries this; every other prompt is unchanged. */
-const COPIED_RULE = `
-The recipient is only copied (Cc). Also say whose task it is: when the email asks a different person, by name, to do the thing, give that person's name in "asks_other", copied exactly from the subject or body. Give null when it asks the recipient, asks nobody by name (a team, "all", "whoever is on call"), or you are not sure.
+/**
+ * Only a copied recipient's mail carries this; every other prompt is unchanged.
+ * It asks for the name first and for the comparison second: asked in one step
+ * ("does it ask someone else?") the model took "you" for the recipient.
+ */
+const COPIED_RULE = `This email was written to the person on "to". The RECIPIENT is only copied, on "cc". So first settle who is asked:
+- "asked": the name of the person the email tells to do the thing, copied exactly from the subject or body. When the email opens with a name ("Mark, can you send it now?"), "you" is that person, not the recipient. null when it names nobody (a team, "all", "whoever is on call") or asks for nothing.
+- "asked_is_cc": false when that name is clearly not the recipient on "cc", true when it is or may be. A name can be written in another script than the address ("민수" is minsu@...).
+
+Then answer this about the RECIPIENT:
 `;
 
 export function buildDeadlineCheckPrompt(mail: DeadlineMail): string {
   const body = stripQuotedReply(mail.body).replace(/\s+/g, " ").slice(0, BODY_CAP);
   const copied = mail.copied;
   const answer = copied
-    ? `{"minutes":<number or null>,"evidence":"<the words that set the clock, copied exactly from the subject or body; empty when null>","asks_other":"<name>" or null}`
+    ? `{"asked":"<name>" or null,"asked_is_cc":<true or false>,"minutes":<number or null>,"evidence":"<the words that set the clock, copied exactly from the subject or body; empty when null>"}`
     : `{"minutes":<number or null>,"evidence":"<the words that set the clock, copied exactly from the subject or body; empty when null>"}`;
   const people = copied
     ? `to: ${wrapUntrusted(copied.to.slice(0, 200), "email:to")}
 cc (the recipient): ${wrapUntrusted(copied.recipient.slice(0, 200), "email:cc")}
 `
     : "";
-  return `How many minutes after this email was received does the RECIPIENT personally have to act on it?
+  return `${copied ? COPIED_RULE : ""}How many minutes after this email was received does the RECIPIENT personally have to act on it?
 
 Answer a number only when the email itself sets that clock for the recipient:
 - 0 when something is happening right now that the recipient has to handle, or a person is waiting on the recipient at this moment (at the door, in the lobby, on the call, in the room; a session has started and the recipient is missing; a customer or colleague reports that the recipient's product, checkout, site or door is failing or shut right now; the sender is stuck mid-task until the recipient approves or answers);
@@ -206,7 +213,7 @@ Answer null when any of these holds:
 - it is selling something or an offer with a countdown, or an automated notice, reminder or code;
 - it pressures the recipient to log in, pay or share credentials (that is what fraud looks like);
 - you are not sure.
-${copied ? COPIED_RULE : ""}
+
 Respond with JSON only:
 ${answer}
 
@@ -267,17 +274,17 @@ export function deadlineFromAnswer(
 const MAX_NAME_CHARS = 60;
 
 /**
- * Whether the answer names someone else as the person asked. Believed only when
- * the name stands in what the sender wrote now and is not the recipient's own
+ * Whether the answer names someone other than the copied recipient as the person
+ * asked. Believed only when the model says it is not the recipient, the name stands in what the sender wrote now and is not the recipient's own
  * (`ownNames`: their display name and the part of their address before the @).
  */
 export function asksSomeoneElse(
-  parsed: { asks_other?: unknown },
+  parsed: { asked?: unknown; asked_is_cc?: unknown },
   haystack: EvidenceHaystack,
   ownNames: readonly string[],
 ): boolean {
-  if (typeof parsed.asks_other !== "string") return false;
-  const name = normaliseForEvidence(parsed.asks_other);
+  if (parsed.asked_is_cc !== false || typeof parsed.asked !== "string") return false;
+  const name = normaliseForEvidence(parsed.asked);
   if (name.length < 2 || name.length > MAX_NAME_CHARS) return false;
   if (!haystack.parts.some((p) => occursAsWords(p, name))) return false;
   const words = (s: string) =>

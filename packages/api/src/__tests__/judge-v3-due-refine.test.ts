@@ -6,6 +6,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   applyDeadline,
+  asksSomeoneElse,
   buildDeadlineCheckPrompt,
   deadlineFromAnswer,
   deadlineHaystack,
@@ -578,7 +579,11 @@ describe("extractFacts and the deadline question", () => {
 
     it("someone else asked by name does not interrupt, whichever call found the due time", async () => {
       for (const first of [{}, dueNow]) {
-        const { r, lane, complete } = await run(first, { ...now, asks_other: "Devon" });
+        const { r, lane, complete } = await run(first, {
+          ...now,
+          asked: "Devon",
+          asked_is_cc: false,
+        });
         expect(complete).toHaveBeenCalledTimes(2);
         expect(r.signals.asksSomeoneElse).toBe(true);
         expect(lane).toBe("QUEUE");
@@ -586,17 +591,22 @@ describe("extractFacts and the deadline question", () => {
     });
 
     it("nobody named, an invented name or the user's own name still interrupts", async () => {
-      for (const asks_other of [null, "Morgan", "Jiwoo", "me", 7]) {
-        const { r, lane } = await run({}, { ...now, asks_other });
-        expect(r.signals.asksSomeoneElse, String(asks_other)).toBeUndefined();
-        expect(lane, String(asks_other)).toBe("PUSH");
+      const answers = [null, "Morgan", "Jiwoo", "me", 7].map((asked) => ({
+        asked,
+        asked_is_cc: false as unknown,
+      }));
+      answers.push({ asked: "Devon", asked_is_cc: true }, { asked: "Devon", asked_is_cc: null });
+      for (const whose of answers) {
+        const { r, lane } = await run({}, { ...now, ...whose });
+        expect(r.signals.asksSomeoneElse, JSON.stringify(whose)).toBeUndefined();
+        expect(lane, JSON.stringify(whose)).toBe("PUSH");
       }
     });
 
     it("tells the model who is copied; a direct mail's question does not change", async () => {
-      const { complete } = await run({}, { ...now, asks_other: null });
+      const { complete } = await run({}, { ...now, asked: null, asked_is_cc: false });
       const prompt = complete.mock.calls[1][0].messages[1].content as string;
-      expect(prompt).toContain("asks_other");
+      expect(prompt).toContain("asked_is_cc");
       expect(prompt).toContain(`Jiwoo Han <${me}>`);
       const direct = buildDeadlineCheckPrompt({
         from: "a",
@@ -604,8 +614,19 @@ describe("extractFacts and the deadline question", () => {
         body: "c",
         receivedLocal: "d",
       });
-      expect(direct).not.toContain("asks_other");
-      expect(direct).not.toContain("copied (Cc)");
+      expect(direct).not.toContain("asked_is_cc");
+      expect(direct.startsWith("How many minutes after")).toBe(true);
     });
+  });
+});
+
+describe("asksSomeoneElse", () => {
+  it.each([
+    ["긴급 (민수 씨 확인)", "민수 씨, 지금 바로 보내 주세요.", "민수"],
+    ["紧急:李雷,今天必须续上", "李雷, 请你马上处理。", "李雷"],
+    ["URGENT — Mark, sign it", "Mark, within the next hour", "Mark"],
+  ])("finds the name in %s", (subject, body, asked) => {
+    const hay = deadlineHaystack({ subject, body });
+    expect(asksSomeoneElse({ asked, asked_is_cc: false }, hay, ["jiwoo"])).toBe(true);
   });
 });
