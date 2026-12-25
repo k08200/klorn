@@ -151,7 +151,7 @@ function SignedIn({ plan, freshSignIn }: { plan: LayoutPlan; freshSignIn: boolea
         // Its account sheet needs the layout, as inside Shell.
         <LayoutContext.Provider value={plan}>
           <Suspense fallback={<div className="boot" aria-busy="true" />}>
-            <FirstRun step={firstRun.step} onDone={firstRun.finish} />
+            <FirstRun step={firstRun.step} onDone={firstRun.finish} onLeave={firstRun.leave} />
           </Suspense>
         </LayoutContext.Provider>
       ) : firstRun.deciding && freshSignIn ? (

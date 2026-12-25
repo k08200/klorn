@@ -8,6 +8,11 @@ describe("first run", () => {
     expect(startsFirstRun(null, undefined)).toBe(false);
   });
 
+  it("never starts for a user whose Google connection has to be renewed", () => {
+    expect(startsFirstRun(null, false, true)).toBe(false);
+    expect(startsFirstRun("started", false, true)).toBe(false);
+  });
+
   it("resumes at the sorting step after an account was connected in the browser", () => {
     expect(startsFirstRun("started", true)).toBe(true);
     expect(stepOf(true)).toBe("sorting");

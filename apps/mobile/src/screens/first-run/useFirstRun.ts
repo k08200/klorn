@@ -1,5 +1,5 @@
 /** Decides once per run whether the first run shows (model.ts), and remembers how it ended. */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useMe } from "../../api/queries";
 import { FIRST_RUN, MOCK_API } from "../../config";
 import { kv } from "../../platform/kv";
@@ -22,13 +22,19 @@ export interface FirstRunState {
   /** The answer is not known yet; other first-launch questions wait for it. */
   deciding: boolean;
   step: FirstRunStep | null;
+  /** Finished or put off: it does not come back. */
   finish: () => void;
+  /** Another screen was asked for: closed for now, there again at the next launch. */
+  leave: () => void;
 }
 
 export function useFirstRun(): FirstRunState {
   const me = useMe(ON);
   const userId = me.data?.id;
   const hasMail = me.data?.hasAnyMailSource;
+  const needsReconnect = me.data?.googleNeedsReconnect;
+  const openedAt = useRef(Date.now());
+  const { refetch } = me;
   const [shown, setShown] = useState<boolean | null>(ON ? null : false);
   const [mark, setMark] = useState<FirstRunMark | undefined>(undefined);
 
@@ -43,11 +49,16 @@ export function useFirstRun(): FirstRunState {
     };
   }, [userId]);
 
+  // The cache would answer for five minutes without asking the server.
+  useEffect(() => {
+    if (ON) void refetch({ cancelRefetch: false });
+  }, [refetch]);
+
   // A cached answer may be from before an account was connected elsewhere, so
   // only a fresh one counts. Offline or failed: not this time, rather than
   // popping up later in the middle of something.
   const failed = me.isError || me.fetchStatus === "paused";
-  const fresh = me.isSuccess && me.fetchStatus === "idle";
+  const fresh = me.isSuccess && me.fetchStatus === "idle" && me.dataUpdatedAt >= openedAt.current;
   useEffect(() => {
     if (shown !== null) return;
     if (mark === "done" || failed) {
@@ -55,10 +66,10 @@ export function useFirstRun(): FirstRunState {
       return;
     }
     if (!fresh || !userId || mark === undefined) return;
-    const start = startsFirstRun(mark, hasMail);
+    const start = startsFirstRun(mark, hasMail, needsReconnect);
     if (start && mark === null) void kv.setItem(keyOf(userId), "started");
     setShown(start);
-  }, [shown, mark, failed, fresh, userId, hasMail]);
+  }, [shown, mark, failed, fresh, userId, hasMail, needsReconnect]);
 
   useEffect(() => {
     if (!ON) return;
@@ -71,5 +82,7 @@ export function useFirstRun(): FirstRunState {
     if (userId) void kv.setItem(keyOf(userId), "done");
   }, [userId]);
 
-  return { deciding: shown === null, step: shown ? stepOf(hasMail) : null, finish };
+  const leave = useCallback(() => setShown(false), []);
+
+  return { deciding: shown === null, step: shown ? stepOf(hasMail) : null, finish, leave };
 }

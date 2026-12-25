@@ -36,6 +36,7 @@ export const MOCK_SCENARIOS = [
   "offline",
   "loading",
   "noAccounts",
+  "needsReconnect",
   "signedOut",
   "eventLost",
   "rsvpDown",
@@ -198,6 +199,8 @@ export function createMockTransport(options: MockOptions = {}): Transport {
     if (scenario === "error") return json(500, { error: "Internal Server Error" });
 
     const noAccounts = scenario === "noAccounts" && !accountConnected();
+    // Google refused the stored token: the server says "no mail" for this user too.
+    const needsReconnect = scenario === "needsReconnect";
     const empty = scenario === "empty" || scenario === "noAccounts";
 
     // Calendar, Assistant, Files, Accounts, Settings, Push, Plans (routes-hub.ts).
@@ -223,7 +226,8 @@ export function createMockTransport(options: MockOptions = {}): Transport {
         return json(200, {
           user: {
             ...MOCK_USER,
-            hasAnyMailSource: !noAccounts,
+            hasAnyMailSource: !noAccounts && !needsReconnect,
+            ...(needsReconnect ? { googleConnected: false, googleNeedsReconnect: true } : {}),
             // TEAMS_ENABLED and SHELL_V3 are open in the mock, closed in featuresOff.
             teams: scenario !== "featuresOff",
             shellV3: scenario !== "featuresOff",

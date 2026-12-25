@@ -30,13 +30,22 @@ const LANE_DESC: Record<VisibleLane | "SILENT", MessageKey> = {
   SILENT: "lane.desc.silent",
 };
 
-export function FirstRun({ step, onDone }: { step: FirstRunStep; onDone: () => void }) {
-  // Something asked for another screen (a shared file, a link in the sheet): it wins.
+export function FirstRun({
+  step,
+  onDone,
+  onLeave,
+}: {
+  step: FirstRunStep;
+  onDone: () => void;
+  onLeave: () => void;
+}) {
+  // Something asked for another screen (a shared file, Plans in the sheet): it
+  // wins, but nobody has put the first run off.
   const { route } = useRouter();
   const startedAt = useRef(route);
   useEffect(() => {
-    if (route !== startedAt.current) onDone();
-  }, [route, onDone]);
+    if (route !== startedAt.current) onLeave();
+  }, [route, onLeave]);
   return (
     <main className="first-run">
       {step === "connect" ? <Connect onLater={onDone} /> : <Sorting onDone={onDone} />}

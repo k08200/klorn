@@ -50,6 +50,36 @@ test("first run: closed half-way, it is there again next time", async ({ page })
   await expect(connectTitle(page)).toBeVisible();
 });
 
+test("first run: opening another screen closes it for now, not for good", async ({ page }) => {
+  await openApp(page, "/today?firstrun=1", { scenario: "noAccounts" });
+  await expect(connectTitle(page)).toBeVisible();
+  await page.evaluate(() => {
+    window.history.pushState(null, "", "/settings/plans");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
+  await expect(page.locator(".first-run")).toHaveCount(0);
+  await expect(page.getByRole("navigation").first()).toBeVisible();
+  await openApp(page, "/today?firstrun=1", { scenario: "noAccounts" });
+  await expect(connectTitle(page)).toBeVisible();
+});
+
+test("first run: not for a user who has to reconnect Google", async ({ page }) => {
+  await openApp(page, "/today?firstrun=1", { scenario: "needsReconnect" });
+  await settle(page);
+  await expect(page.getByRole("navigation").first()).toBeVisible();
+  await expect(page.locator(".first-run")).toHaveCount(0);
+});
+
+test("first run: a cached answer does not decide, the server does", async ({ page }) => {
+  await openApp(page, "/today", { scenario: "noAccounts" });
+  await settle(page);
+  // Mail was connected elsewhere since; the cache still says there is none.
+  await page.waitForTimeout(1500);
+  await openApp(page, "/today?firstrun=1", { scenario: "default" });
+  await settle(page);
+  await expect(page.locator(".first-run")).toHaveCount(0);
+});
+
 test("first run: the notification question waits until it is closed", async ({ page }) => {
   await openApp(page, "/today?firstrun=1&priming=1", { scenario: "noAccounts" });
   await expect(connectTitle(page)).toBeVisible();

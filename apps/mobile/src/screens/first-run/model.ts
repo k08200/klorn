@@ -14,9 +14,18 @@ export function markOf(stored: string | null): FirstRunMark {
   return stored === "started" || stored === "done" ? stored : null;
 }
 
-/** `hasMail` undefined: the server has not said, so nobody is told to connect. */
-export function startsFirstRun(mark: FirstRunMark, hasMail: boolean | undefined): boolean {
-  if (mark === "done" || hasMail === undefined) return false;
+/**
+ * `hasMail` undefined: the server has not said, so nobody is told to connect.
+ * `needsReconnect`: Google refused the token of a user who had connected. The
+ * server then says "no mail", but this is no new user: the app's own reconnect
+ * notice is for them.
+ */
+export function startsFirstRun(
+  mark: FirstRunMark,
+  hasMail: boolean | undefined,
+  needsReconnect = false,
+): boolean {
+  if (mark === "done" || hasMail === undefined || needsReconnect) return false;
   return mark === "started" || !hasMail;
 }
 
