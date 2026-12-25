@@ -1,7 +1,8 @@
 /**
  * Today (Main / MainDark artboards). Five blocks, each on its own query so one
  * failure never blanks the screen: header + summary, "Needs you now" brief,
- * lanes strip, next event, Approvals. Layout follows the shell's plan:
+ * lanes strip, next event, Approvals. Customers waiting for an answer
+ * (CustomerReplies.tsx) follow the brief when there are any. Layout follows the shell's plan:
  * one column on phones, two columns on wide windows, one column per side of a
  * vertical hinge, reading (brief) above a horizontal hinge.
  */
@@ -29,6 +30,7 @@ import { Icon } from "../../ui/Icon";
 import { EmptyState, OfflineBanner, ProblemState, SkeletonRows } from "../../ui/StateView";
 import { useOnline } from "../../ui/useOnline";
 import { PULL_THRESHOLD, usePullToRefresh } from "../../ui/usePullToRefresh";
+import { CustomerRepliesSection } from "./CustomerReplies";
 import {
   approvalKind,
   approvalSubtitle,
@@ -533,8 +535,16 @@ export function TodayScreen() {
       body={t("state.noAccounts.body")}
     />
   ) : null;
-  const briefCard = noAccounts ?? (
+  const briefOnly = noAccounts ?? (
     <BriefCard items={brief} state={fwState} queueCount={counts.data?.counts.QUEUE.total ?? null} />
+  );
+  // Customers waiting for an answer sit right under the brief; the block is
+  // absent while none is, and while no mailbox is connected.
+  const briefCard = (
+    <>
+      {briefOnly}
+      {needsConnection ? null : <CustomerRepliesSection zone={zone} />}
+    </>
   );
   const lanes = <LaneStrip counts={counts.data?.counts ?? null} state={countState} />;
   const nextCard = (

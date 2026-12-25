@@ -12,6 +12,9 @@ import type {
   CalendarRsvpStatus,
   ComposeDraftRequest,
   ComposeDraftResponse,
+  CustomerRepliesResponse,
+  CustomerReplyDoneRequest,
+  CustomerReplyDoneResponse,
   DailyReceipt,
   DriveDownloadResponse,
   DriveFileResponse,
@@ -551,6 +554,30 @@ export function endpoints(api: ApiClient) {
        */
       needsYou: (lang: string, o?: RequestOptions) =>
         api.get<NeedsYouResponse>(`/api/today/needs-you${query({ lang })}`, o),
+      /**
+       * routes/inbox.ts GET /customer-replies — customers waiting for an answer
+       * (one row per thread, or per mail where there is no thread), a page at a time.
+       */
+      customerReplies: (cursor: string | null, o?: RequestOptions) =>
+        api.get<CustomerRepliesResponse>(
+          `/api/inbox/customer-replies${query({ cursor: cursor ?? undefined })}`,
+          o,
+        ),
+      /**
+       * routes/inbox.ts PATCH /customer-replies/:emailId/done — close (or reopen) a
+       * `canMarkDone` request. Only Klorn's own marker changes; 404 when the mail
+       * cannot be closed.
+       */
+      setCustomerReplyDone: (emailId: string, done: boolean) => {
+        const body: CustomerReplyDoneRequest = { done };
+        return api
+          .request<CustomerReplyDoneResponse>(
+            "PATCH",
+            `/api/inbox/customer-replies/${encodeURIComponent(emailId)}/done`,
+            body,
+          )
+          .then((r) => r.data);
+      },
     },
     /** routes/drive.ts, klorn-drive.ts, google-drive-link.ts — all 404 while their flags are off. */
     files: {

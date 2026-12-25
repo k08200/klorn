@@ -197,6 +197,8 @@ tab → background the app.
 | `GET /api/teams` · `GET /:id/availability` | routes/teams.ts | "Team free time" (403 TEAM_REQUIRED → hidden) |
 | `GET /api/orgs/current` · `GET /current/members` | routes/orgs.ts | sidebar v2 Me / Team switch, org card and members; Settings' team card on phones (only while `/me` says `teams`; 404 or a failed read → Me only) |
 | `GET /api/today/needs-you?lang=` | routes/today-needs-you.ts | the one number badge on the sidebar's Today row (only while `/me` says `shellV3`; never computed on the device) |
+| `GET /api/inbox/customer-replies?cursor=` | routes/inbox.ts | Today's "Customers to reply to" block: one row per waiting thread, dated first, then undated quote requests; absent while the list is empty |
+| `PATCH /api/inbox/customer-replies/:emailId/done` `{done}` | routes/inbox.ts | "Mark as done" and its undo on a row the server marks `canMarkDone` (Klorn's marker only; 404 = cannot be closed) |
 | `GET` / `POST /api/chat/conversations` · `GET` / `POST /:id/messages` | routes/chat-conversations.ts | chat (resumes the latest thread; `context.emailId`; `eventDraft` → confirm card) |
 | `POST /api/chat/pending-actions/:id/approve` · `/reject` · `/snooze` | routes/chat-pending-actions.ts | Approvals (a send mints its ActionReceipt server-side) |
 | `GET /api/inbox/receipt/today` · `GET /api/briefing/status` | routes/receipt.ts, routes/briefing | Activity |
