@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import { qk, useMe, usePendingApprovals } from "../../api/queries";
 import { useReceipt } from "../../api/queries-hub";
 import { getServices } from "../../app/services";
+import { CHAT_HISTORY } from "../../config";
 import type { MessageKey } from "../../i18n";
 import { formatClock } from "../../i18n/format";
 import { useI18n } from "../../i18n/I18nProvider";
@@ -44,10 +45,12 @@ function Header({
   segment,
   approvals,
   onNewChat,
+  onHistory,
 }: {
   segment: Segment;
   approvals: number;
   onNewChat?: () => void;
+  onHistory?: () => void;
 }) {
   const { t } = useI18n();
   const { navigate } = useRouter();
@@ -66,10 +69,23 @@ function Header({
       <div className="assistant-head__row">
         <h1 className="screen-title">{t("tab.assistant")}</h1>
         {onNewChat ? (
-          <button type="button" className="assistant-head__new" onClick={onNewChat}>
-            <Icon name="plus" size={16} strokeWidth={2} />
-            {t("assistant.chat.new")}
-          </button>
+          <div className="assistant-head__tools">
+            {onHistory ? (
+              <button
+                type="button"
+                className="assistant-head__new assistant-head__history"
+                aria-label={t("assistant.history.title")}
+                onClick={onHistory}
+              >
+                <Icon name="clock" size={16} strokeWidth={2} />
+                <span>{t("assistant.history.title")}</span>
+              </button>
+            ) : null}
+            <button type="button" className="assistant-head__new" onClick={onNewChat}>
+              <Icon name="plus" size={16} strokeWidth={2} />
+              {t("assistant.chat.new")}
+            </button>
+          </div>
         ) : null}
       </div>
       <div className="segmented" role="tablist" aria-label={t("assistant.segment.label")}>
@@ -205,6 +221,7 @@ export function AssistantScreen({ section, id }: { section?: AssistantSection; i
   const zone = isKnownZone(tz) ? tz : Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
   const count = approvals.data?.length ?? 0;
   const [chatKey, setChatKey] = useState(0);
+  const [historyOpen, setHistoryOpen] = useState(false);
 
   // Keep the URL canonical: /assistant is the chat.
   const { navigate } = useRouter();
@@ -217,6 +234,7 @@ export function AssistantScreen({ section, id }: { section?: AssistantSection; i
       segment={segment}
       approvals={count}
       onNewChat={segment === "chat" ? () => setChatKey((k) => k + 1) : undefined}
+      onHistory={CHAT_HISTORY ? () => setHistoryOpen(true) : undefined}
     />
   );
   const banner = online ? null : <OfflineBanner />;
@@ -235,7 +253,14 @@ export function AssistantScreen({ section, id }: { section?: AssistantSection; i
       />
     );
   }
-  const chat = <ChatThread key={chatKey} newChat={chatKey > 0} />;
+  const chat = (
+    <ChatThread
+      key={chatKey}
+      newChat={chatKey > 0}
+      historyOpen={historyOpen}
+      onHistory={setHistoryOpen}
+    />
+  );
   const activity = (
     <div className="assistant-scroll">
       <Activity zone={zone} />
