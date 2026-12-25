@@ -223,9 +223,7 @@ async function previewSide(
   const [mail, existing, customer] = await Promise.all([
     blockExistingMail(userId, scope, value, ACTION_OF_MODE.SPAM),
     prisma.senderBlock.findFirst({ where: { userId, scope, value }, select: { id: true } }),
-    looksLikeCustomer(userId, {
-      fromAddress: scope === "DOMAIN" ? { endsWith: `@${value}` } : value,
-    }),
+    looksLikeCustomer(userId, scope === "DOMAIN" ? { domain: value } : { address: value }),
   ]);
   return {
     value,
