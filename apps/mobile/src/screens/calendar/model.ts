@@ -123,6 +123,14 @@ export function sameMonth(a: DayKey, b: DayKey): boolean {
   return a.slice(0, 7) === b.slice(0, 7);
 }
 
+/** The first days of the twelve months of the year that holds `key`. */
+export function yearMonths(key: DayKey): DayKey[] {
+  return Array.from(
+    { length: 12 },
+    (_, i) => `${key.slice(0, 4)}-${String(i + 1).padStart(2, "0")}-01`,
+  );
+}
+
 /** The month grid: six whole weeks (42 days) from the week that holds the 1st. */
 export function monthGridOf(key: DayKey, firstDay: 0 | 1): DayKey[] {
   const start = weekOf(monthStart(key), firstDay)[0] ?? monthStart(key);
@@ -221,6 +229,30 @@ export function busyDays(
   timeZone: string,
 ): Set<DayKey> {
   return new Set(days.filter((d) => eventsOnDay(events, d, timeZone).length > 0));
+}
+
+/** The same for a whole year: one pass over the events, not one per day. */
+export function busyDaysOfYear(
+  events: readonly CalendarEventWire[],
+  year: string,
+  timeZone: string,
+): Set<DayKey> {
+  const busy = new Set<DayKey>();
+  for (const e of events) {
+    if (!valid(e)) continue;
+    const range = e.allDay ? allDayRange(e, timeZone) : null;
+    if (!range) {
+      const day = dayKeyOf(new Date(e.startTime), timeZone);
+      if (day.startsWith(year)) busy.add(day);
+      continue;
+    }
+    // Clipped to the year: an all-day event can span many.
+    const first = range.first < `${year}-01-01` ? `${year}-01-01` : range.first;
+    for (let d = first; d < range.endExclusive && d.startsWith(year); d = addDays(d, 1)) {
+      busy.add(d);
+    }
+  }
+  return busy;
 }
 
 export function isPast(e: CalendarEventWire, now: Date): boolean {

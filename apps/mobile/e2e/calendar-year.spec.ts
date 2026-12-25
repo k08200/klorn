@@ -1,0 +1,63 @@
+/** Calendar's year view (VITE_CALENDAR_GRID). */
+import { expect, type Page, test } from "@playwright/test";
+import { openApp, settle } from "./helpers";
+
+async function openYear(page: Page, width = 390, scenario = "default") {
+  await page.setViewportSize({ width, height: 844 });
+  await openApp(page, "/calendar", { scenario, insets: "47,0,34,0" });
+  await settle(page);
+  await page.getByRole("button", { name: /연도 전체 보기/ }).click();
+}
+
+const months = (page: Page) => page.getByRole("list", { name: "연간 달력" }).getByRole("button");
+
+test("the year shows twelve months, marks busy days and opens a month", async ({ page }) => {
+  await openYear(page);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("2026");
+  await expect(months(page)).toHaveCount(12);
+  const october = page.getByRole("button", { name: /^10월, 일정 있는 날 [1-9]\d*일$/ });
+  await expect(october).toHaveAttribute("aria-current", "date");
+  // Clear of the tab bar, which lies over the list.
+  const [box, bar] = [await october.boundingBox(), await page.locator(".tabbar").boundingBox()];
+  if (!box || !bar) throw new Error("no month");
+  expect(box.y + box.height).toBeLessThanOrEqual(bar.y);
+  await page.getByRole("button", { name: /^3월/ }).click();
+  await expect(page.getByRole("table", { name: "월 달력" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("3월");
+  await expect(page.getByRole("heading", { level: 2 })).toContainText("3월 1일");
+});
+
+test("this month opens on today; the years beside it, and back to today", async ({ page }) => {
+  await openYear(page);
+  await page.getByRole("button", { name: "다음 해" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("2027");
+  await page.getByRole("button", { name: "오늘", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("2026");
+  await page.getByRole("button", { name: /^10월/ }).click();
+  await expect(page.locator('.month__day[aria-current="date"]')).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});
+
+test("offline the months stay, without claiming that they are empty", async ({ page }) => {
+  await openYear(page, 390, "offline");
+  await expect(months(page)).toHaveCount(12);
+  await expect(page.getByText(/일정 있는 날/)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "10월", exact: true })).toBeVisible();
+});
+
+for (const width of [320, 1180]) {
+  test(`the year fits ${width}px`, async ({ page }) => {
+    await openYear(page, width);
+    await expect(months(page)).toHaveCount(12);
+    const wide = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(wide).toBe(0);
+    const cut = await page
+      .locator(".year__day")
+      .evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth).length);
+    expect(cut).toBe(0);
+  });
+}
