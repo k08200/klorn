@@ -178,9 +178,9 @@ describe("the questions", () => {
     for (const a of [{}, { kind: "held" }, { kind: "held", sure: 0.6 }, { kind: "x", sure: 1 }]) {
       expect(alertStateFrom(a)).toBeNull();
     }
-    expect(isPitch({ kind: "pitch", sure: 0.8 })).toBe(true);
-    expect(isPitch({ kind: "pitch", sure: 0.7 })).toBe(false);
-    expect(isPitch({ kind: "inquiry", sure: 1 })).toBe(false);
+    expect(isPitch({ kind: "recipient_pays", sure: 0.8 })).toBe(true);
+    expect(isPitch({ kind: "recipient_pays", sure: 0.7 })).toBe(false);
+    expect(isPitch({ kind: "sender_pays", sure: 1 })).toBe(false);
     for (const prompt of [buildAlertPrompt(mail), buildPitchPrompt(mail)]) {
       expect(prompt).toContain('<untrusted_content source="email:body">');
     }
@@ -244,7 +244,7 @@ describe("extractFacts", () => {
       { ...base, kind: "work_thread" },
       { body, from: "Kim <kim@seller.example>" },
       { minutes: null, evidence: "" },
-      { kind: "pitch", sure: 0.95 },
+      { kind: "recipient_pays", sure: 0.95 },
     );
     expect(complete).toHaveBeenCalledTimes(3);
     expect(r.signals.pitch).toBe(true);

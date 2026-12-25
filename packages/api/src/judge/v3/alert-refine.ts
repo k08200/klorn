@@ -70,11 +70,15 @@ const ALERT_RULES = `This is an automated mail about the recipient's own account
 - other: none of these, or you are not sure.
 The words "security alert" in a title decide nothing: a new sign-in reported with "if this wasn't you" is reported.`;
 
-const PITCH_RULES = `Who wants what in this email? Pick one:
-- pitch: a first or repeated approach by a stranger who wants the recipient to buy, try or meet about the SENDER's own product, service, factory, agency, award or listing. "Re:", "following up" or "our call" in a mail that explains who the sender is and what they sell is still a pitch.
-- inquiry: the sender wants to buy from, hire, invest in, interview, supply on request, work for or partner with the recipient, or answers something the recipient asked for.
-- known: it goes on with work, an order or a contact the two already have.
-- other: none of these, or you are not sure.`;
+/**
+ * Asked as "who would pay whom": a sponsor, an advertiser and a vendor all
+ * write "a proposal for working together", and only the vendor is noise.
+ */
+const PITCH_RULES = `If the deal in this email went ahead, who would pay whom? Pick one:
+- recipient_pays: the sender offers their OWN product, service, agency, factory, platform, course, award or listing, and the recipient would pay for it now or after a free trial. A mail that says "Re:", "following up" or "our call" but explains what the sender's company sells belongs here.
+- sender_pays: money would come to the recipient, or the sender wants something from the recipient's work: to buy from or order from them, hire them, sponsor them, advertise on their channel, newsletter or site, invest, license, interview or feature them, or to work for them.
+- existing: it goes on with an order, a job, a quote the recipient asked for, or a contact the two already have.
+- other: no deal, nobody pays, or you are not sure.`;
 
 function prompt(rules: string, kinds: string, mail: RefineMail): string {
   const body = stripQuotedReply(mail.body).replace(/\s+/g, " ").slice(0, 1500);
@@ -93,7 +97,7 @@ body: ${wrapUntrusted(body, "email:body")}`;
 export const buildAlertPrompt = (mail: RefineMail): string =>
   prompt(ALERT_RULES, "held|reported|later|other", mail);
 export const buildPitchPrompt = (mail: RefineMail): string =>
-  prompt(PITCH_RULES, "pitch|inquiry|known|other", mail);
+  prompt(PITCH_RULES, "recipient_pays|sender_pays|existing|other", mail);
 
 type Answer = { kind?: unknown; sure?: unknown };
 const isSure = (a: Answer, floor: number) => typeof a.sure === "number" && a.sure >= floor;
@@ -104,4 +108,4 @@ export function alertStateFrom(answer: Answer): AlertState | null {
 }
 
 export const isPitch = (answer: Answer): boolean =>
-  answer.kind === "pitch" && isSure(answer, PITCH_SURE_FLOOR);
+  answer.kind === "recipient_pays" && isSure(answer, PITCH_SURE_FLOOR);
