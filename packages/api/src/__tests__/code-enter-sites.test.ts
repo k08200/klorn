@@ -100,14 +100,17 @@ describe("codeEnterSites", () => {
 
   it("proves no site for a mail that brings its own Authentication-Results", () => {
     const header = (name: string, value: string) => ({ name, value });
-    const sites = (...results: string[]) =>
+    const mx = header(
+      "Received",
+      "from mail.example.com (mail.example.com. [192.0.2.10]) by mx.google.com with ESMTPS id 1",
+    );
+    const read = (...headers: { name: string; value: string }[]) =>
       codeEnterSites({
         from: "GitHub <noreply@github.com>",
-        dmarcPass: gmailDmarcPass([
-          ...results.map((value) => header("Authentication-Results", value)),
-          header("From", "GitHub <noreply@github.com>"),
-        ]),
+        dmarcPass: gmailDmarcPass([...headers, header("From", "GitHub <noreply@github.com>")]),
       });
+    const sites = (...results: string[]) =>
+      read(mx, ...results.map((value) => header("Authentication-Results", value)));
     const forged = "mx.google.com; dmarc=pass (p=REJECT) header.from=github.com";
     const failed =
       "mx.google.com; spf=pass smtp.mailfrom=x@evil.com; dmarc=fail header.from=github.com";
@@ -116,22 +119,18 @@ describe("codeEnterSites", () => {
     expect(sites("mx.google.com; spf=pass smtp.mailfrom=x@evil.com", forged)).toEqual(UNPROVEN);
     // Another server's name on it.
     expect(sites("evil.example; dmarc=pass header.from=github.com")).toEqual(UNPROVEN);
-    // The same mail with Gmail's real pass alone.
+    // Not where Gmail's delivery writes its verdict.
+    expect(read(header("Authentication-Results", forged))).toEqual(UNPROVEN);
+    expect(read(header("Authentication-Results", forged), mx)).toEqual(UNPROVEN);
+    // The same verdict, written by Gmail on delivery.
     expect(sites(forged).sender).toBe("github.com");
   });
 
   it("adds the listed sign-in hosts, for the exact sender domain only", () => {
-    expect(from("a@accountprotection.microsoft.com")).toEqual({
-      sender: "microsoft.com",
-      hosts: [
-        "microsoft.com",
-        "www.microsoft.com",
-        "account.live.com",
-        "login.live.com",
-        "login.microsoftonline.com",
-      ],
+    expect(from("a@accounts.google.com")).toEqual({
+      sender: "google.com",
+      hosts: ["google.com", "www.google.com", "accounts.google.com"],
     });
-    expect(from("a@accounts.google.com").hosts).toContain("accounts.google.com");
     expect(from("a@google.com.evil.com").hosts).toEqual(["evil.com", "www.evil.com"]);
   });
 });

@@ -30,38 +30,28 @@ export interface SignInHosts {
 
 /**
  * Companies whose sign-in page has a host of its own. A wrong entry lets a code
- * be typed into someone else's page: add one only with the company's own page
- * as the proof, never from memory or a blog, and never a host where users
- * publish anything.
+ * be typed into someone else's page; a missing one only costs a question. Add one
+ * only when one page of the company itself describes the code step and names or
+ * links that exact host, and the host serves no pages made by users. In doubt,
+ * leave it out.
  */
 export const SIGN_IN_HOSTS: readonly SignInHosts[] = [
   {
     sender: "google.com",
     hosts: ["accounts.google.com"],
+    // "Only enter your password or verification codes at" this host.
     confirmedAt: ["https://support.google.com/accounts/answer/7299973"],
   },
   {
     sender: "apple.com",
     hosts: ["account.apple.com"],
+    // The code that confirms an email address added to the account.
     confirmedAt: ["https://support.apple.com/en-us/102529"],
-  },
-  {
-    sender: "openai.com",
-    hosts: ["auth.openai.com"],
-    confirmedAt: [
-      "https://help.openai.com/en/articles/9889414",
-      "https://developers.openai.com/siwc/website",
-    ],
-  },
-  {
-    // The Console. claude.ai is left out: users publish pages there.
-    sender: "anthropic.com",
-    hosts: ["platform.claude.com"],
-    confirmedAt: ["https://support.claude.com/en/articles/13371040"],
   },
   {
     sender: "atlassian.com",
     hosts: ["id.atlassian.com"],
+    // Log in there; a one-time passcode is emailed to complete it.
     confirmedAt: [
       "https://support.atlassian.com/atlassian-account/docs/log-in-to-your-atlassian-account/",
     ],
@@ -69,6 +59,7 @@ export const SIGN_IN_HOSTS: readonly SignInHosts[] = [
   {
     sender: "shopify.com",
     hosts: ["accounts.shopify.com"],
+    // Prompts there for the 10-digit code.
     confirmedAt: [
       "https://help.shopify.com/en/manual/your-account/logging-in/troubleshooting-login",
     ],
@@ -76,23 +67,9 @@ export const SIGN_IN_HOSTS: readonly SignInHosts[] = [
   {
     sender: "cloudflare.com",
     hosts: ["dash.cloudflare.com"],
+    // The emailed code is given "through the dashboard", linked there.
     confirmedAt: [
       "https://developers.cloudflare.com/fundamentals/user-profiles/multi-factor-email-authentication/",
-    ],
-  },
-  {
-    // Coupang's own order page sends a signed-out visitor there.
-    sender: "coupang.com",
-    hosts: ["login.coupang.com"],
-    confirmedAt: ["https://my.coupang.com/purchase/list"],
-  },
-  {
-    // accountprotection.microsoft.com
-    sender: "microsoft.com",
-    hosts: ["account.live.com", "login.live.com", "login.microsoftonline.com"],
-    confirmedAt: [
-      "https://support.microsoft.com/en-us/help/10636/microsoft-account-trust-email-from-account-team",
-      "https://learn.microsoft.com/en-us/microsoft-365/enterprise/urls-and-ip-address-ranges",
     ],
   },
 ];
