@@ -1,0 +1,369 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { escapeLikePattern } from "../db-like.js";
+import { resetQuoteBodyScans } from "../mail/quote-body-scan.js";
+import { resetQuoteRequestModelReads } from "../mail/quote-request-model-queue.js";
+import { QUOTE_REQUEST_MODEL_READ_FLAG } from "../mail/quote-request-model-read.js";
+import { listSenderLabels } from "../mail/sender-labels.js";
+import * as main from "./fixtures/quote-request/main-567a464.js";
+
+/**
+ * Today's "Customers to reply" with QUOTE_REQUEST_MODEL_READ_ENABLED. The page
+ * query and its body scan carry main's terms (567a464) whether it is open or
+ * not; open to a user, the model's finds come in a query of their own.
+ */
+
+type Args = {
+  where: {
+    AND?: Array<Record<string, unknown>>;
+    id?: { in?: string[]; notIn?: string[] };
+    OR?: unknown;
+  };
+  select?: object;
+  take?: number;
+  cursor?: object;
+};
+const mocks = vi.hoisted(() => ({
+  findRows: vi.fn(),
+  scanBodies: vi.fn(),
+  wideIds: vi.fn(),
+  gmailThread: vi.fn(),
+  resolveMailClient: vi.fn(),
+  linkedInboxes: vi.fn(),
+  findFirst: vi.fn(),
+  updateMany: vi.fn(),
+}));
+
+vi.mock("../mail/quote-request-wide-search.js", () => ({ wideShortlistIds: mocks.wideIds }));
+vi.mock("../privacy/account-write-check.js", () => ({
+  accountAllowsWork: vi.fn(async () => true),
+  writeUnlessWiped: vi.fn(async () => true),
+}));
+vi.mock("../db.js", () => ({
+  prisma: {
+    userToken: { findFirst: vi.fn(async () => ({ id: "primary-token" })) },
+    linkedInboxAccount: { findMany: mocks.linkedInboxes },
+    sentMessage: { findMany: vi.fn(async () => []) },
+    analyticsEvent: {
+      findMany: vi.fn(async () => []),
+      create: vi.fn(async () => ({})),
+      deleteMany: vi.fn(async () => ({ count: 0 })),
+    },
+    emailMessage: {
+      findMany: async (args: Args) =>
+        // The body scan (quote-body-scan.ts) asks for ids alone, unordered.
+        Object.keys(args.select ?? {}).join() === "id" && !("orderBy" in args)
+          ? mocks.scanBodies(args)
+          : mocks.findRows(args),
+      findFirst: mocks.findFirst,
+      updateMany: mocks.updateMany,
+    },
+  },
+}));
+vi.mock("../user-timezone.js", () => ({
+  getUserTimeZone: vi.fn(async () => "America/Los_Angeles"),
+}));
+vi.mock("../mail/sender-labels.js", () => ({ listSenderLabels: vi.fn() }));
+vi.mock("../mail/gmail.js", () => ({ resolveMailClient: mocks.resolveMailClient }));
+vi.mock("../mail/sent-errors.js", () => ({ reportSentError: vi.fn() }));
+vi.mock("../llm/llm-credentials.js", () => ({ getUserLlmCredentials: vi.fn(async () => ({})) }));
+vi.mock("googleapis", () => ({
+  google: { gmail: () => ({ users: { threads: { get: mocks.gmailThread } } }) },
+}));
+
+import {
+  MAX_MODEL_FINDS,
+  setCustomerReplyDone,
+  todayCustomerReplies,
+} from "../mail/today-customer-replies.js";
+
+const receivedAt = new Date("2026-12-07T17:00:00Z");
+const today = new Date("2026-12-07T22:00:00Z");
+const row = (id: string, body: string, subject = "Aprons") => ({
+  id,
+  gmailId: `gmail-${id}`,
+  threadId: `thread-${id}`,
+  linkedInboxAccountId: null,
+  from: "New Customer <new@example.com>",
+  subject,
+  body,
+  snippet: null,
+  receivedAt,
+  category: null,
+  listUnsubscribeMailto: null,
+  listUnsubscribeUrl: null,
+  labels: ["INBOX"],
+  gmailQuoteManualDueAt: null,
+});
+type Row = ReturnType<typeof row>;
+const MAIN_READS = row("main", "Could you send a quote for new signs?", "Signs");
+const NO_RULE_READS = row("model", "The fence blew over. What would sensible look like to you?");
+
+const contains = (field: string, term: string) => ({
+  [field]: { contains: escapeLikePattern(term), mode: "insensitive" },
+});
+const MAIN_BODY_MATCH = { OR: main.QUOTE_BODY_SEARCH_TERMS.map((term) => contains("body", term)) };
+const MAIN_SHORT_MATCHES = ["snippet", "subject"].map((field) => ({
+  OR: main.QUOTE_SHORT_SEARCH_TERMS.map((term) => contains(field, term)),
+}));
+
+/** The page query: 25 rows and one to see whether there are more. */
+const isPage = ({ take }: Args) => take === 26;
+const pageCalls = () => mocks.findRows.mock.calls.map(([args]) => args as Args).filter(isPage);
+/** The shortlist branch of the page query: [body ids or match, snippet, subject]. */
+function pageShortlist() {
+  const branch = (pageCalls().at(-1)?.where.AND?.at(-1)?.OR as Array<Record<string, unknown>>).at(
+    -1,
+  );
+  expect(branch?.NOT).toEqual({ labels: { has: "CATEGORY_PROMOTIONS" } });
+  return branch?.OR as object[];
+}
+const scans = () => mocks.scanBodies.mock.calls.map(([args]) => args.where.AND.at(-1));
+const loadToday = (userId: string, cursor?: string, options?: object) =>
+  todayCustomerReplies(userId, today, cursor, options);
+const listed = async (userId: string, cursor?: string) =>
+  ((await loadToday(userId, cursor)).undatedQuotes ?? []).map(({ emailId }) => emailId);
+const settle = async () => {
+  for (let i = 0; i < 5; i++) await new Promise((resolve) => setTimeout(resolve, 0));
+};
+
+/** `page`: what the page query names; `all`: what the wider search names. */
+function mailbox(page: Row[], all: Row[]) {
+  mocks.findRows.mockImplementation(async (args: Args) => {
+    if (isPage(args)) return page.slice(0, 26);
+    const ids = args.where.id?.in;
+    // By id: the model's finds and the search for unread mail, newest first.
+    // The lookup of scheduled quotes finds none.
+    return all.filter(({ id }) => ids?.includes(id)).slice(0, args.take);
+  });
+  mocks.wideIds.mockResolvedValue(all.map(({ id }) => ({ id })));
+}
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  resetQuoteBodyScans();
+  resetQuoteRequestModelReads();
+  mocks.linkedInboxes.mockResolvedValue([]);
+  vi.mocked(listSenderLabels).mockResolvedValue([]);
+  mocks.resolveMailClient.mockResolvedValue({});
+  mocks.gmailThread.mockImplementation(async ({ id }: { id: string }) => ({
+    data: {
+      messages: [
+        {
+          id: id.replace("thread-", "gmail-"),
+          labelIds: ["INBOX"],
+          internalDate: String(+receivedAt),
+          payload: { headers: [{ name: "Message-ID", value: `<${id}@example.com>` }] },
+        },
+      ],
+    },
+  }));
+  mocks.scanBodies.mockResolvedValue([{ id: "scanned" }]);
+  mocks.updateMany.mockResolvedValue({ count: 1 });
+  mailbox([MAIN_READS], [MAIN_READS, NO_RULE_READS]);
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  resetQuoteRequestModelReads();
+});
+
+const FLAG = QUOTE_REQUEST_MODEL_READ_FLAG;
+/** A model that says yes to the fence mail and no to everything else. */
+const fenceOnly = () =>
+  vi.fn(async (params: { messages: Array<{ content: unknown }> }) => {
+    const asks = String(params.messages[1]?.content).includes("sensible");
+    return { choices: [{ message: { content: JSON.stringify({ request: asks, sentence: "" }) } }] };
+  });
+
+/** Loads Today, lets the model read what it was handed, and loads it again. */
+async function afterReading(userId: string) {
+  await listed(userId);
+  await settle();
+  return listed(userId);
+}
+
+describe("Customers to reply with QUOTE_REQUEST_MODEL_READ_ENABLED unset", () => {
+  it("queries with main's terms, lists what main lists and never asks the model", async () => {
+    const complete = fenceOnly();
+    resetQuoteRequestModelReads(complete as never);
+    expect(await afterReading("user")).toEqual(["main"]);
+    expect(complete).not.toHaveBeenCalled();
+    expect(mocks.wideIds).not.toHaveBeenCalled();
+    for (const scan of scans()) expect(scan).toEqual(MAIN_BODY_MATCH);
+    expect(pageShortlist()).toEqual([{ id: { in: ["scanned"] } }, ...MAIN_SHORT_MATCHES]);
+    // The page query and nothing else, but for the lookup of scheduled quotes.
+    expect(mocks.findRows.mock.calls.filter(([args]) => !isPage(args) && args.where.AND)).toEqual(
+      [],
+    );
+  });
+
+  it("matches bodies with main's terms when the scan gives none", async () => {
+    mocks.scanBodies.mockResolvedValue(Array.from({ length: 2_001 }, (_, i) => ({ id: `m${i}` })));
+    await listed("user");
+    expect(pageShortlist()).toEqual([MAIN_BODY_MATCH, ...MAIN_SHORT_MATCHES]);
+  });
+});
+
+describe("Customers to reply with QUOTE_REQUEST_MODEL_READ_ENABLED", () => {
+  const open = (complete: unknown = fenceOnly()) => {
+    vi.stubEnv(FLAG, "true");
+    resetQuoteRequestModelReads(complete as never);
+    return complete as ReturnType<typeof fenceOnly>;
+  };
+
+  it("sends the very page query it sends with the flag closed", async () => {
+    await listed("user");
+    const [closed] = pageCalls();
+    open();
+    await afterReading("user");
+    for (const call of pageCalls()) expect(call).toEqual(closed);
+    // The wider terms are searched apart, in the background.
+    expect(mocks.wideIds).toHaveBeenCalled();
+    for (const scan of scans()) expect(scan).toEqual(MAIN_BODY_MATCH);
+  });
+
+  it("never waits for the model, lists its yes from the next load, and asks once", async () => {
+    const complete = open();
+    expect(await listed("user")).toEqual(["main"]);
+    await settle();
+    expect((await listed("user")).sort()).toEqual(["main", "model"]);
+    await settle();
+    await listed("user");
+    // MAIN_READS was never sent: classifyCustomerRequest reads it.
+    expect(complete).toHaveBeenCalledTimes(1);
+  });
+
+  it("never pushes a request main reads off the first page", async () => {
+    const page = Array.from({ length: 30 }, (_, i) =>
+      row(`main-${i}`, "Could you send a quote for new signs?", "Signs"),
+    );
+    const finds = Array.from({ length: 15 }, (_, i) =>
+      row(`model-${i}`, "The fence blew over. What would sensible look like to you?"),
+    );
+    mailbox(page, [...finds, ...page]);
+    const before = await loadToday("user");
+    open();
+    await loadToday("user");
+    await vi.waitFor(async () => {
+      await settle();
+      expect(await listed("user")).toHaveLength(25 + MAX_MODEL_FINDS);
+    });
+    const after = await loadToday("user");
+    const ids = (after.undatedQuotes ?? []).map(({ emailId }) => emailId);
+    for (const { emailId } of before.undatedQuotes ?? []) expect(ids).toContain(emailId);
+    expect(after.nextCursor).toBe(before.nextCursor);
+  });
+
+  it("adds the model's finds to the first page only", async () => {
+    open();
+    await afterReading("user");
+    expect(await listed("user", "main")).toEqual(["main"]);
+  });
+
+  it("keeps main's request as the thread's request", async () => {
+    const newer = { ...NO_RULE_READS, threadId: MAIN_READS.threadId };
+    newer.receivedAt = new Date(+receivedAt + 60_000);
+    mailbox([MAIN_READS], [newer, MAIN_READS]);
+    open();
+    expect(await afterReading("user")).toEqual(["main"]);
+  });
+
+  it("lists a mail main reads but its search does not name, at no call", async () => {
+    const unnamed = row("unnamed", "I need a cost for 20 safety vests with our name.", "Vests");
+    const complete = open();
+    mailbox([MAIN_READS], [MAIN_READS, unnamed]);
+    expect(main.classifyCustomerRequest(unnamed.body, receivedAt, "UTC", true)).not.toBeNull();
+    expect((await afterReading("user")).sort()).toEqual(["main", "unnamed"]);
+    expect(complete).not.toHaveBeenCalled();
+  });
+
+  it("does not send bulk, automated or known non-customer mail", async () => {
+    const ask = NO_RULE_READS.body;
+    vi.mocked(listSenderLabels).mockResolvedValue([
+      { scope: "sender", value: "seller@example.com", category: "vendor" },
+    ] as never);
+    mailbox(
+      [],
+      [
+        { ...row("bulk", ask), listUnsubscribeUrl: "https://example.com/u" as never },
+        { ...row("auto", ask), from: "Shop <noreply@example.com>" },
+        { ...row("seller", ask), from: "Seller <seller@example.com>" },
+      ],
+    );
+    const complete = open();
+    await afterReading("user");
+    expect(complete).not.toHaveBeenCalled();
+  });
+
+  it("reaches a request behind any number of mails that cannot be asked about", async () => {
+    const noreply = Array.from({ length: 450 }, (_, i) => ({
+      ...row(`auto-${i}`, NO_RULE_READS.body),
+      from: "Shop <noreply@example.com>",
+    }));
+    const complete = open();
+    mailbox([], [...noreply, NO_RULE_READS]);
+    expect(await afterReading("user")).toEqual(["model"]);
+    expect(complete).toHaveBeenCalledTimes(1);
+    // No automated sender's body was fetched.
+    const bodies = mocks.findRows.mock.calls
+      .map(([args]) => args as Args)
+      .filter(({ select, take }) => select && "body" in select && take === undefined);
+    expect(bodies.map(({ where }) => where.id?.in)).toEqual([["model"]]);
+  });
+
+  it("fetches a body once, and sends no search with nothing new", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const seen = row("seen", "Could you send a quote for new signs?", "Signs");
+      open();
+      mailbox([], [seen, NO_RULE_READS]);
+      expect((await afterReading("user")).includes("model")).toBe(true);
+      const byId = () =>
+        mocks.findRows.mock.calls.filter(([args]) => args.where.id?.in?.includes("seen")).length;
+      const before = byId();
+      expect(before).toBeGreaterThan(0);
+      vi.setSystemTime(Date.now() + 120_000);
+      await listed("user");
+      await settle();
+      expect(byId()).toBe(before);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("starts nothing from a read-only load", async () => {
+    const complete = open();
+    await loadToday("user", undefined, { persistVerified: false });
+    await settle();
+    expect(complete).not.toHaveBeenCalled();
+  });
+
+  it("lets the user mark an IMAP mail only the model read as done", async () => {
+    mocks.linkedInboxes.mockResolvedValue([{ id: "imap-1", provider: "NAVER" }]);
+    const imap = {
+      ...NO_RULE_READS,
+      threadId: null as never,
+      linkedInboxAccountId: "imap-1" as never,
+    };
+    mailbox([], [imap]);
+    mocks.findFirst.mockResolvedValue({ ...imap, gmailCustomerReplyVerifiedAt: null });
+    expect(await setCustomerReplyDone("user", "model", true)).toBe(false);
+    open();
+    expect(await afterReading("user")).toEqual(["model"]);
+    expect(await setCustomerReplyDone("user", "model", true)).toBe(true);
+  });
+
+  it("in cohort mode leaves every other user on main", async () => {
+    vi.stubEnv(FLAG, "cohort");
+    vi.stubEnv("ROLLOUT_COHORT_USER_IDS", "pilot");
+    const complete = fenceOnly();
+    resetQuoteRequestModelReads(complete as never);
+    expect((await afterReading("pilot")).sort()).toEqual(["main", "model"]);
+    const calls = complete.mock.calls.length;
+    mocks.wideIds.mockClear();
+    expect(await afterReading("user")).toEqual(["main"]);
+    expect(complete).toHaveBeenCalledTimes(calls);
+    expect(mocks.wideIds).not.toHaveBeenCalled();
+    for (const scan of scans()) expect(scan).toEqual(MAIN_BODY_MATCH);
+  });
+});
