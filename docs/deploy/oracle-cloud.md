@@ -7,7 +7,7 @@ Pages, and the API keeps its name, **`api.klorn.ai`**.
 
 **Status: live since 2026-12-24 11:40 UTC**, on the
 [fallback Micro](#fallback-vmstandarde21micro). Render is suspended, not
-deleted. Read [What the switch taught us](#what-the-switch-taught-us) before
+deleted. Read [Operating rules](#operating-rules) before
 the next deploy. This page is the runbook. The files it uses are in [`deploy/oracle/`](../../deploy/oracle/), and the image is built by
 [`deploy-api-oracle.yml`](../../.github/workflows/deploy-api-oracle.yml).
 
@@ -17,7 +17,7 @@ the next deploy. This page is the runbook. The files it uses are in [`deploy/ora
 |---|---|---|
 | API | Render free web service, Singapore | OCI VM.Standard.A1.Flex (Arm), Tokyo; VM.Standard.E2.1.Micro (x86) while A1 capacity is out ([fallback](#fallback-vmstandarde21micro)) |
 | TLS for the API | Render's Cloudflare edge | Caddy on the VM, Let's Encrypt |
-| API image | built by Render from `main` | built and boot-tested by GitHub Actions for arm64 and amd64, each on a native runner, and published as one multi-arch tag; the VM pins each new `prod-<sha>` tag within 5 minutes |
+| API image | built by Render from `main` | built and boot-tested by GitHub Actions for arm64 and amd64, each on a native runner, and published as one multi-arch tag; an announced deploy pins a `prod-<sha>` tag on the VM |
 | Database | Supabase, Seoul | unchanged |
 | Web app | Cloudflare Pages | unchanged |
 
@@ -81,13 +81,9 @@ is stopped or deleted, nor that a warning is sent (read 2026-12-24). If it is
 only stopped, the boot volume stays: start it again from the Console and the
 containers come back on their own (`restart: unless-stopped`).
 
-**Do not count on the Keepalive workflow to tell you.** It is scheduled every
-10 minutes, but GitHub ran it every 7 hours in the median (100 runs up to
-2026-12-24, longest gap 25 hours). GitHub notifies one person of a failed
-scheduled run: whoever created the workflow, last changed its cron line or
-re-enabled it, here the owner's account, and only if that account's Actions
-notifications are on. On 2026-12-24 the owner's mailbox held no such mail,
-although scheduled runs had failed in the weeks before.
+**Do not count on the Keepalive workflow as the alarm.** GitHub delays or drops
+scheduled runs, so a failure can show hours late, and GitHub notifies only one
+person of a failed scheduled run, by that account's own notification settings.
 
 **The Micro does not have this protection:** memory does not count on that
 shape, so low CPU and network alone make it idle
@@ -203,7 +199,7 @@ line endings, which break the scripts on Linux.
 
 It adds swap, opens the firewall, installs Docker, caps logs, enables
 security updates, and installs everything to `/opt/klorn` with a 5-minute
-update timer. It is safe to run again.
+update script; the update timer it installs stays off. It is safe to run again.
 
 ### 5. Copy the environment from Render
 
@@ -258,7 +254,6 @@ sudo docker login ghcr.io -u k08200
 
 ```bash
 sudo /opt/klorn/update.sh
-sudo systemctl start klorn-update.timer
 ```
 
 3. Check, from your own machine:
@@ -291,8 +286,8 @@ database, and the two must not both do the background work:
 - **Two database connections.** Supabase's session pooler allows 15 clients
   (`packages/api/src/db-url.ts`). A host may open as many as the
   `connection_limit` in its own `DATABASE_URL`, and twice that while Render
-  deploys. Read that number; do not assume the code's default of 7. On
-  2026-12-24 it was 10 on Render, and the VM's copy had it too. **So main is frozen from the start of
+  deploys. Read that number on both hosts; do not assume the code's default of
+  7. The two limits together must fit the 15. **So main is frozen from the start of
   the test until step 9 is done:** nothing merges but a hotfix the supervisor
   approves, and the public-pages change of step 9.
 - **One version, no restarts.** Every API start sends mail still inside its
@@ -347,13 +342,11 @@ unset or exactly `https://api.klorn.ai`.
    live: a Render deploy next to it does not fit the pooler's 15.
 3. **Make the VM live.** First lower `connection_limit` in the VM's `api.env`
    so that both hosts' limits together stay within 15 (5 next to Render's 10).
-   Raise it only after Render is suspended. Then, on an A1 instance (on the
-   Micro keep `AUTO_UPDATE=off` and the pinned version):
+   Raise it only after Render is suspended. Then, on the pinned version:
 
 ```bash
 sudo rm /opt/klorn/api.soak.env
-sudo sed -i 's/^AUTO_UPDATE=.*/AUTO_UPDATE=on/' /opt/klorn/.env
-sudo /opt/klorn/update.sh
+cd /opt/klorn && sudo docker compose up -d
 sudo /opt/klorn/status.sh
 ```
 
@@ -433,24 +426,23 @@ it up until a rollback syncs it by hand.
   `docs/deploy/cloudflare-pages.md`).
 - Watch Memory Utilization in the Console after the first full week.
 
-## What the switch taught us
+## Operating rules
 
-All on the Micro, 2026-12-24, UTC.
-
-- **Never pull the image while the API runs.** The image is 1.9 GB. A pull next
-  to the live API took CPU steal to 74% and single answers to 34.8 s; a pull
-  capped at 15% CPU still reached 40% steal. With the API stopped the pull took
-  150 s. So on the Micro `AUTO_UPDATE` stays `off`, and a deploy is a short
-  announced downtime (below).
-- **Count connection refusals in Supabase's pooler log** (`EMAXCONNSESSION`).
-  The API's own log prints only the length of the error, not its text.
+- **Two hosts at once:** their `connection_limit` values together must fit the
+  session pooler's 15 clients. Count refusals in Supabase's pooler log
+  (`EMAXCONNSESSION`); the API's own log prints only the length of the error.
+- **Never pull an image while the API runs on that VM.** The image is 1.9 GB
+  and the pull starves a 1/8 OCPU host. Stop the API first.
+- **The update timer stays off**, on every shape. `update.sh` runs
+  `docker compose up -d` also with `AUTO_UPDATE=off`, so the timer would start
+  an API that was stopped by hand. Deploys are announced and done by hand
+  (below).
+- **Give the API 30 s to stop.** `compose.yml` sets `stop_grace_period`; with
+  plain `docker stop` pass `-t 30`.
 - **Save the container's log before recreating it.** It is deleted with the
   container.
-- **`/api/health` answered within 0.8 s at p95** for the two hours after the
-  switch (602 checks, none failed), with 5 connections and about 330 MB for the
-  API's memory and swap together.
 
-### Deploying on the Micro
+### Deploying
 
 Expect about 5 minutes with a reboot, less without. Before it: CI and the
 image for that exact commit are green, and `HeldSend` has no `HELD` or
@@ -477,29 +469,17 @@ the old tag and `docker compose up -d`, with no pull.
 
 ## Operations
 
-The first point describes `AUTO_UPDATE=on`, for an A1 instance. On the Micro
-see [Deploying on the Micro](#deploying-on-the-micro).
-
-- **Deploys are automatic.** Merge to `main` → the workflow boot-tests and
-  pushes `:prod-<sha>` and `:prod` → within 5 minutes `update.sh` writes that
-  `prod-<sha>` into `/opt/klorn/.env` and logs it in
-  `/opt/klorn/releases.log` → the API restarts and `start.sh` runs migrations.
-  A restart takes about a minute; Gmail Pub/Sub retries pushes that fail in
-  that window. The VM never runs the moving `:prod` tag itself.
+- **Deploys are done by hand**, announced, as in [Deploying](#deploying). CI
+  boot-tests every merge to `main` and pushes `:prod-<sha>`; nothing on the VM
+  picks it up by itself. The API runs migrations when it starts. Gmail Pub/Sub
+  retries pushes that fail during the restart.
 - **Logs:** `cd /opt/klorn && sudo docker compose logs -f api`.
 - **Status:** `sudo /opt/klorn/status.sh`.
-- **Roll back a bad deploy: one edit of `/opt/klorn/.env`.** Pick the previous
-  tag from `/opt/klorn/releases.log`, then set:
-
-```dotenv
-API_IMAGE_TAG=prod-<GOOD_SHA>
-AUTO_UPDATE=off
-```
-
-  and apply it with `sudo /opt/klorn/update.sh`. With `AUTO_UPDATE=off` the
-  timer keeps that tag. A migration that already ran stays applied: roll back
-  only to a commit that works with the current schema, as on Render. To follow
-  `main` again, set `AUTO_UPDATE=on`.
+- **Roll back a bad deploy:** save the log, set `API_IMAGE_TAG` in
+  `/opt/klorn/.env` to the previous tag, then
+  `cd /opt/klorn && sudo docker compose up -d`. No pull is needed while that
+  image is still on the VM. A migration that already ran stays applied: roll
+  back only to a commit that works with the current schema.
 
 ## If the VM was stopped
 
@@ -568,4 +548,4 @@ Nothing syncs in the background from step 3 until step 4 finishes.
    `api.klorn.ai` and follow the name; leave them.
 
 Before trying the VM again, put it back in test mode: remove `api.env` and run
-step 5, then `sudo systemctl enable --now klorn-update.timer`.
+step 5, then `sudo /opt/klorn/update.sh` once.
