@@ -1,7 +1,8 @@
 /**
  * The two stages a mail passes before Today lists it, as main ran them at
  * 567a464 (the frozen copy) and as this tree runs them for one user (whose
- * flag is read per call). Senders are unlabelled, as a new customer is: the
+ * flag is read per call): open to the user, every mail from a person is a
+ * candidate, whatever its words. Senders are unlabelled, as a new customer is: the
  * reader runs in quote-only mode. The model's answers, where a caller has
  * them, are passed in: nothing here calls a model.
  */
@@ -13,7 +14,6 @@ import {
   QUOTE_SHORT_SEARCH_TERMS,
 } from "../../../mail/customer-reply-deadline.js";
 import { quoteRequestModelReadOpenTo } from "../../../mail/quote-request-model-read.js";
-import { wideQuoteBodyMatch, wideQuoteMatches } from "../../../mail/quote-request-shortlist.js";
 import { mailText, type RequestCase, type RequestPipeline, whereMatches } from "./harness.js";
 import * as main from "./main-567a464.js";
 
@@ -48,11 +48,8 @@ export const mainPipeline: RequestPipeline = {
   },
 };
 
-export function currentFilter(userId: string) {
-  return quoteRequestModelReadOpenTo(userId)
-    ? { OR: [wideQuoteBodyMatch, ...wideQuoteMatches] }
-    : termFilters(QUOTE_BODY_SEARCH_TERMS, QUOTE_SHORT_SEARCH_TERMS);
-}
+/** The page query's filter: the same whether the flag is open or not. */
+export const CURRENT_FILTER = termFilters(QUOTE_BODY_SEARCH_TERMS, QUOTE_SHORT_SEARCH_TERMS);
 
 /**
  * This tree for one user. `modelSaysRequest` stands for the model's answers
@@ -63,9 +60,11 @@ export function currentPipeline(
   userId: string,
   modelSaysRequest?: (item: RequestCase) => boolean,
 ): RequestPipeline {
-  const filter = () => currentFilter(userId);
   return {
-    shortlisted: (item) => whereMatches(filter(), mailText(item)),
+    shortlisted: (item) =>
+      quoteRequestModelReadOpenTo(userId)
+        ? !isAutomatedSender(item.from)
+        : whereMatches(CURRENT_FILTER, mailText(item)),
     read: (item) =>
       mainPipeline.read(item) ||
       (quoteRequestModelReadOpenTo(userId) &&
