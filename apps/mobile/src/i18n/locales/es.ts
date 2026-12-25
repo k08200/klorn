@@ -682,6 +682,12 @@ export const es: Messages = {
   "assistant.segment.approvals": "Aprobaciones {count}",
   "assistant.segment.approvalsShort": "Aprobaciones",
   "assistant.segment.activity": "Actividad",
+  "assistant.history.title": "Chats",
+  "assistant.history.search": "Buscar chats",
+  "assistant.history.empty": "Aún no hay chats anteriores.",
+  "assistant.history.noMatches": "Ningún chat coincide.",
+  "assistant.history.untitled": "Chat sin título",
+  "assistant.history.more": "Ver más",
   "assistant.chat.new": "Nuevo chat",
   "assistant.chat.welcome":
     "¿En qué te ayudo? Puedo revisar tu correo, tus calendarios y tu resumen, y preparar eventos para que los confirmes.",

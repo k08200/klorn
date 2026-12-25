@@ -289,6 +289,9 @@ tab → background the app.
   need `MAIL_CLEANUP_ENABLED` on the server (`/me` `mailCleanup`): they go
   through `POST /api/email/actions`, which records them and can undo them.
 
+- Assistant: the list of earlier conversations shows only when built with
+  `VITE_CHAT_HISTORY=1` (off in releases, on in mock mode).
+
 ### Push payload (what the server sends)
 
 Built by `packages/api` `notify/push-apns.ts` (`buildApnsBody`) and
