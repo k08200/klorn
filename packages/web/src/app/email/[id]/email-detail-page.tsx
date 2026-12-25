@@ -1178,7 +1178,6 @@ function EmailDetailView() {
             onBlocked={(created) => {
               refreshList();
               // The open mail was the sender's: moving the mail already here took it.
-              refreshList();
               if (blockMovedExisting(created)) leave("/email");
             }}
           />

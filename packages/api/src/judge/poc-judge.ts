@@ -63,7 +63,7 @@ import {
   tierFromFeatures,
   tierFromFeaturesV2,
 } from "./tier-policy.js";
-import { isStaticTierReasonKey } from "./tier-reason-strings.js";
+import { isStaticTierReasonKey, pinnedTierReason } from "./tier-reason-strings.js";
 import { TIERS, type Tier } from "./tiers.js";
 
 export type { CorrectionExample, SenderFacts, SenderPrior } from "../learning/sender-policy.js";
@@ -1086,7 +1086,7 @@ function shortCircuitJudgement(
   if (context.pinnedTier) {
     return {
       tier: context.pinnedTier,
-      reason: `Pinned — you set this sender to always ${context.pinnedTier}`,
+      reason: pinnedTierReason(context.pinnedTier),
       features: priorFeatures(context.pinnedTier),
       source: "pinned-rule",
     };

@@ -22,6 +22,7 @@
 import { randomUUID } from "node:crypto";
 import { prisma } from "../db.js";
 import { isNoReplySender } from "../judge/keyword-policy.js";
+import { pinnedTierReason } from "../judge/tier-reason-strings.js";
 import { senderEmail } from "../notify/notification-format.js";
 import { logDbFailure } from "../report-db-failure.js";
 import { runInBackground } from "./mail-action-drain.js";
@@ -447,9 +448,6 @@ export async function listSenderBlocks(userId: string): Promise<SenderBlockWire[
   return rows.map((row) => ({ ...toWire(row), restorable: restorable.get(row.id) ?? 0 }));
 }
 
-/** The judge's words for a lane the block's Silent pin decided (judge/poc-judge.ts). */
-const SILENT_PIN_REASON = "Pinned — you set this sender to always SILENT";
-
 /**
  * Mail that arrived under the block was never judged: its pin said Silent. Once
  * it is back and no pin of the user covers its sender, it waits in Queue to be
@@ -478,7 +476,7 @@ async function releaseSilencedLanes(userId: string, batchIds: string[]): Promise
       source: "EMAIL",
       sourceId: { in: free.map((row) => row.id) },
       tier: "SILENT",
-      tierReason: SILENT_PIN_REASON,
+      tierReason: pinnedTierReason("SILENT"),
       isManualOverride: false,
     },
     data: { tier: "QUEUE", tierReason: "Visible in queue for manual review" },
