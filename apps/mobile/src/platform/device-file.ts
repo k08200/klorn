@@ -152,13 +152,15 @@ export async function clearDeviceFiles(key?: string): Promise<void> {
   }
 }
 
-/** Share a file that must not stay on the device: gone once the sheet closes, however it closed. */
+/**
+ * Share a private file, in place of the last one in its slot. It is not deleted
+ * when the sheet closes: the app that took it may still be reading (Android
+ * answers when the user comes back, iOS may say "cancelled" from Save to
+ * Files). The next share, the next start and sign-out delete it (auth/session.tsx).
+ */
 export async function sharePrivateFile(file: DeviceFile): Promise<DeviceFileOutcome> {
-  try {
-    return await shareDeviceFile(file);
-  } finally {
-    await clearDeviceFiles(file.key);
-  }
+  await clearDeviceFiles(file.key);
+  return shareDeviceFile(file);
 }
 
 /** The system share sheet: save to Files / Drive, or send it to an app. */

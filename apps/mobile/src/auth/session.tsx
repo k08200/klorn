@@ -56,7 +56,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let alive = true;
-    // Left behind when the app was closed while the share sheet was open.
+    // The last copy of the data: kept after sharing for the app that took it.
     void clearDeviceFiles(EXPORT_SLOT);
     void initialToken().then((token) => {
       if (!alive) return;

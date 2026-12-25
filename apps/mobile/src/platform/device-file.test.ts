@@ -96,26 +96,26 @@ describe("on iOS / Android", () => {
   });
 });
 
-describe("a file that must not stay on the phone", () => {
+describe("a private file", () => {
   const slot = { path: "attachments/att-1", directory: "CACHE", recursive: true };
 
-  it("is deleted only after the share sheet has closed", async () => {
+  it("replaces the last one, and stays when the sheet closes: the other app may still read it", async () => {
+    const steps: string[] = [];
+    fs.rmdir.mockImplementation(async () => void steps.push("delete"));
+    fs.writeFile.mockImplementation(async () => {
+      steps.push("write");
+      return { uri: "file:///x" };
+    });
     share.share.mockImplementation(async () => {
-      expect(fs.rmdir).not.toHaveBeenCalled();
+      steps.push("share");
       return {};
     });
     expect(await sharePrivateFile(file())).toBe("shared");
+    expect(steps).toEqual(["delete", "write", "share"]);
     expect(fs.rmdir).toHaveBeenCalledExactlyOnceWith(slot);
-  });
-
-  it("is deleted when the sheet is dismissed, and when sharing or writing fails", async () => {
     share.share.mockRejectedValueOnce(new Error("Share canceled"));
     expect(await sharePrivateFile(file())).toBe("cancelled");
-    share.share.mockRejectedValueOnce(new Error("broken"));
-    await expect(sharePrivateFile(file())).rejects.toThrow("broken");
-    fs.writeFile.mockRejectedValueOnce(new Error("disk full"));
-    await expect(sharePrivateFile(file())).rejects.toThrow("disk full");
-    expect(fs.rmdir.mock.calls).toEqual([[slot], [slot], [slot]]);
+    expect(steps).toEqual(["delete", "write", "share", "delete", "write"]);
   });
 
   it("sign-out clears every file; nothing there is fine, and a browser has none", async () => {
