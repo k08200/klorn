@@ -51,9 +51,9 @@ const EN: readonly PlaygroundSample[] = [
 const KO: readonly PlaygroundSample[] = [
   {
     id: "investor",
-    from: "박다은 <daeun.park@hangang-ventures.example>",
+    from: "박다은 <daeun.park@mulsuri-ventures.example>",
     subject: "투자 건으로 오늘 통화 가능하실까요?",
-    body: "안녕하세요, 한강벤처스 박다은입니다. 이번 출시 잘 봤습니다. 저희는 이번 라운드를 빠르게 진행하고 싶은데, 오늘이나 내일 중 20분만 통화 가능하실까요? 투자심의위원회가 목요일입니다.",
+    body: "안녕하세요, 물수리벤처스 박다은입니다. 이번 출시 잘 봤습니다. 저희는 이번 라운드를 빠르게 진행하고 싶은데, 오늘이나 내일 중 20분만 통화 가능하실까요? 투자심의위원회가 목요일입니다.",
   },
   {
     id: "newsletter",
@@ -63,9 +63,9 @@ const KO: readonly PlaygroundSample[] = [
   },
   {
     id: "receipt",
-    from: "모두페이 <noreply@modupay.example>",
-    subject: "[모두페이] 결제가 완료되었습니다",
-    body: "한빛문구에서 23,000원이 결제되었습니다. 결제수단: 신용카드(일시불). 매출전표는 앱에서 확인하실 수 있습니다. 본 메일은 발신 전용입니다.",
+    from: "콩새페이 <noreply@kongsaepay.example>",
+    subject: "[콩새페이] 결제가 완료되었습니다",
+    body: "구름연필문구에서 23,000원이 결제되었습니다. 결제수단: 신용카드(일시불). 매출전표는 앱에서 확인하실 수 있습니다. 본 메일은 발신 전용입니다.",
   },
   {
     id: "teammate",
@@ -84,21 +84,21 @@ const KO: readonly PlaygroundSample[] = [
 const ZH: readonly PlaygroundSample[] = [
   {
     id: "investor",
-    from: "林悦 <yue.lin@qinghe-capital.example>",
+    from: "林悦 <yue.lin@yanque-capital.example>",
     subject: "投资意向：今天方便通个电话吗？",
-    body: "您好，我是清禾资本的林悦。看了你们刚发布的产品，我们很感兴趣，希望尽快推进这一轮。能不能今天，最晚明天，抽 20 分钟通个电话？我们周四上投决会。",
+    body: "您好，我是砚雀资本的林悦。看了你们刚发布的产品，我们很感兴趣，希望尽快推进这一轮。能不能今天，最晚明天，抽 20 分钟通个电话？我们周四上投决会。",
   },
   {
     id: "newsletter",
-    from: "早安财经 <news@zaoan-caijing.example>",
+    from: "晨雀财经 <news@chenque-caijing.example>",
     subject: "☕ 降息真的要来了？",
     body: "受降息预期带动，A 股三大指数集体上涨。本期还有：AI 泡沫之争再升温。在浏览器中查看 · 退订",
   },
   {
     id: "receipt",
-    from: "顺意支付 <noreply@shunyipay.example>",
+    from: "砚桥支付 <noreply@yanqiaopay.example>",
     subject: "付款成功通知",
-    body: "您已向晨光文具店付款 ¥128.00，付款方式：储蓄卡。电子凭证可在 App 内查看。本邮件由系统自动发送，请勿回复。",
+    body: "您已向纸鹿文具店付款 ¥128.00，付款方式：储蓄卡。电子凭证可在 App 内查看。本邮件由系统自动发送，请勿回复。",
   },
   {
     id: "teammate",
