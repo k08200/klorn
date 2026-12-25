@@ -110,6 +110,8 @@ switch ($Do) {
     [void][W]::SetCursorPos($p.x, $p.y); Start-Sleep -Milliseconds 250; [W]::mouse_event(2, 0, 0, 0, 0); Start-Sleep -Milliseconds 60; [W]::mouse_event(4, 0, 0, 0, 0); Start-Sleep -Milliseconds 600
     "clicked $($p.x),$($p.y), in front: $([W]::GetForegroundWindow() -eq $h), holder $([W]::Holder())"
   }
+  # How far the page starts below the window's top: Windows' title bar, or none.
+  'caption' { $h = Get-Main; $r = [W+R]::new(); [void][W]::DwmGetWindowAttribute($h, 9, [ref]$r, 16); $p = [W+P]::new(); [void][W]::ClientToScreen($h, [ref]$p); "$($p.y - $r.t)" }
   'size' { $h = Get-Main; [void][W]::SetWindowPos($h, 0, 100, 60, [int]$A, [int]$B, 4); Start-Sleep 1 }
   'type' { [System.Windows.Forms.SendKeys]::SendWait($A); Start-Sleep 1 }
   'keys' { [void][W]::SetForegroundWindow((Get-Main)); [System.Windows.Forms.SendKeys]::SendWait($A); Start-Sleep 1 }

@@ -35,18 +35,17 @@ describe("the title bar choice", () => {
     expect(await readOwnTitleBar(s.scope)).toBe(false);
   });
 
-  it("changes that one setting and says when it needs a restart", async () => {
+  it("changes that one setting", async () => {
     const s = shell();
-    expect(await saveOwnTitleBar(false, s.scope)).toBe(true);
+    await saveOwnTitleBar(false, s.scope);
     expect(s.setSettings).toHaveBeenCalledWith({ windowChrome: "system" });
-    s.setSettings.mockResolvedValueOnce({ settings: {}, restartRequired: false });
-    expect(await saveOwnTitleBar(true, s.scope)).toBe(false);
+    await saveOwnTitleBar(true, s.scope);
     expect(s.setSettings).toHaveBeenLastCalledWith({ windowChrome: "custom" });
   });
 
   it("has its texts in every language", () => {
     for (const locale of [en, ko, zh] as Record<string, string>[]) {
-      for (const key of ["title", "desc", "restart"]) {
+      for (const key of ["title", "desc", "restart", "contrast"]) {
         expect(locale[`settings.windowFrame.${key}`]).toBeTruthy();
       }
     }

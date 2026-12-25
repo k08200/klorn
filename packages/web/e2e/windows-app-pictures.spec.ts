@@ -5,7 +5,9 @@
  * is answered here and no host name resolves, so nothing real is contacted.
  */
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { dirname, join } from "node:path";
 import { type Browser, chromium, expect, type Page, test } from "@playwright/test";
 import {
@@ -15,6 +17,7 @@ import {
   listMail,
   mailbox,
   settle,
+  signedInUser,
   signIn,
 } from "./support/mail-cleanup";
 
@@ -29,6 +32,9 @@ const ARGUMENTS =
 const FILE = join(process.env.APPDATA ?? "", "ai.klorn.desktop.win", "shell-settings.json");
 const FILE_040 =
   '{"quickAskEnabled":false,"quickAskShortcut":"Ctrl+Alt+K","windowChrome":"system","toastActions":false,"trayUpNext":true}';
+
+/** Klorn's bar, chosen in Settings. */
+const OWN = '{"windowChrome":"custom","windowChromeChosen":true}';
 
 // Each stands alone: one that fails must not hide the rest.
 test.describe.configure({ mode: "default", retries: 0, timeout: 150_000 });
@@ -287,23 +293,24 @@ async function tour(page: Page, prefix: string) {
 for (const [name, settings] of [
   ["fresh", null],
   ["from-0.4.0", FILE_040],
+  ["own-bar", OWN],
 ] as const) {
   test(`${name}, light`, async () => {
     help("dark", "0");
     help("scale", "100");
     const page = await start(settings);
     await go(page, "/today", "Contract: 30 or 45 days?");
-    await expect(bar(page)).toBeVisible();
-    if (settings) {
+    await expect(bar(page)).toHaveCount(settings === OWN ? 1 : 0);
+    if (settings === FILE_040) {
       await answerFirstQuestion(page, `${name}-light-0-first-question`);
       return shot(`${name}-light-1-home`);
     }
-    await tour(page, "fresh-light");
+    await tour(page, `${name}-light`);
   });
 }
 
 test("the search in the bar takes typing and Escape", async () => {
-  const page = await start(null);
+  const page = await start(OWN);
   await go(page, "/email", "Notes from Tuesday");
   await answerFirstQuestion(page);
   const box = await bar(page)
@@ -327,7 +334,7 @@ test("the search in the bar takes typing and Escape", async () => {
 });
 
 test("a narrow window", async () => {
-  const page = await start(null);
+  const page = await start(OWN);
   help("size", "760", "620");
   await go(page, "/email", "Notes from Tuesday");
   await answerFirstQuestion(page);
@@ -340,7 +347,7 @@ test("a narrow window", async () => {
 
 test("dark", async () => {
   help("dark", "1");
-  const page = await start(null);
+  const page = await start(OWN);
   await tour(page, "fresh-dark");
   help("dark", "0");
 });
@@ -349,7 +356,7 @@ for (const percent of [125, 150]) {
   test(`${percent} % scaling`, async () => {
     const said = help("scale", String(percent));
     console.log(`note scaling: ${said}`);
-    const page = await start(null);
+    const page = await start(OWN);
     await go(page, "/email", "Notes from Tuesday");
     await answerFirstQuestion(page);
     const ratio = await page.evaluate(() => devicePixelRatio);
@@ -362,7 +369,7 @@ for (const percent of [125, 150]) {
 }
 
 test("Settings goes back to the Windows title bar, and it stays", async () => {
-  let page = await start(null);
+  let page = await start(OWN);
   await go(page, "/settings/app", "Klorn's title bar");
   await answerFirstQuestion(page);
   await page.getByRole("switch", { name: "Klorn's title bar" }).click();
@@ -370,7 +377,6 @@ test("Settings goes back to the Windows title bar, and it stays", async () => {
   shot("back-1-chosen");
   await expect.poll(() => existsSync(FILE)).toBe(true);
   await stop();
-  const { readFileSync } = await import("node:fs");
   const saved = readFileSync(FILE, "utf8");
   console.log(`note saved: ${saved.replace(/\s+/g, " ")}`);
   for (const round of [1, 2]) {
@@ -386,7 +392,7 @@ test("Settings goes back to the Windows title bar, and it stays", async () => {
 test("high contrast", async () => {
   help("contrast", "1");
   try {
-    const page = await start(null);
+    const page = await start(OWN);
     await go(page, "/email", "Notes from Tuesday");
     await answerFirstQuestion(page);
     await expect(bar(page)).toHaveCount(0);
@@ -394,4 +400,124 @@ test("high contrast", async () => {
   } finally {
     help("contrast", "0");
   }
+});
+
+test("the page follows Windows' dark mode while Klorn runs", async () => {
+  help("dark", "0");
+  const page = await start(OWN);
+  await go(page, "/email", "Notes from Tuesday");
+  await answerFirstQuestion(page);
+  try {
+    await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
+    help("dark", "1");
+    await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+    await expect(bar(page)).toHaveCSS("background-color", "rgb(32, 32, 32)");
+    shot("dark-while-running");
+  } finally {
+    help("dark", "0");
+  }
+});
+
+// The API answers with a signed link to the storage, another site. The storage
+// knows no session: it is asked by whatever opens the link.
+test("a file downloads for real", async () => {
+  const name = `klorn-made-up-${Date.now()}.txt`;
+  let asked = 0;
+  let session = false;
+  const storage = createServer((request, response) => {
+    if (!request.url?.startsWith("/signed/")) {
+      response.writeHead(404).end();
+      return;
+    }
+    asked++;
+    session ||= Boolean(request.headers.cookie ?? request.headers.authorization);
+    response.writeHead(200, {
+      "content-type": "application/octet-stream",
+      "content-disposition": `attachment; filename="${name}"`,
+    });
+    response.end("made-up file");
+  });
+  await new Promise<void>((done) => storage.listen(0, "127.0.0.1", done));
+  const link = `http://127.0.0.1:${(storage.address() as AddressInfo).port}/signed/x`;
+  const file = {
+    id: "f-1",
+    provider: "KLORN",
+    sourceKey: "klorn",
+    externalId: "x-1",
+    name,
+    mimeType: "text/plain",
+    isFolder: false,
+    sizeBytes: 12,
+    parentExternalId: null,
+    modifiedAt: new Date().toISOString(),
+    webUrl: null,
+  };
+  try {
+    const page = await start(OWN);
+    await page.route("**/api/auth/me", (route) =>
+      route.fulfill({ json: { user: { ...signedInUser(V3), files: true } } }),
+    );
+    await page.route("**/api/drive/files**", (route) =>
+      route.fulfill({
+        json: route.request().url().includes("/download")
+          ? { url: link, expiresInSeconds: 300 }
+          : { files: [file], nextCursor: null },
+      }),
+    );
+    await go(page, "/files", name);
+    await answerFirstQuestion(page);
+    await page.getByRole("button", { name: new RegExp(name) }).click();
+    const saved = join(process.env.USERPROFILE ?? "", "Downloads", name);
+    await expect.poll(() => existsSync(saved), { timeout: 40_000 }).toBe(true);
+    await expect.poll(() => readFileSync(saved, "utf8")).toBe("made-up file");
+    expect(page.url()).toBe("https://app.klorn.ai/files");
+    await expect(bar(page)).toBeVisible();
+  } finally {
+    console.log(`note storage asked ${asked} times, with a session: ${session}`);
+    help("screen", `${OUT}/download.png`);
+    storage.close();
+    for (const image of ["msedge.exe", "chrome.exe"])
+      spawnSync("taskkill", ["/F", "/T", "/IM", image]);
+  }
+});
+
+test("a sign-in with Naver stays in the window and comes back signed in", async () => {
+  const page = await start(OWN);
+  let signedIn = false;
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem("signed-out-once")) return;
+    sessionStorage.setItem("signed-out-once", "1");
+    localStorage.removeItem("klorn-token");
+  });
+  await page.route("**/api/auth/me", (route) =>
+    signedIn
+      ? route.fulfill({ json: { user: signedInUser(V3) } })
+      : route.fulfill({ status: 401, json: { error: "signed out" } }),
+  );
+  await page.route("**/api/auth/providers", (route) =>
+    route.fulfill({ json: { providers: [{ id: "google" }, { id: "naver" }] } }),
+  );
+  await page.route("**/api/auth/naver/login**", (route) =>
+    route.fulfill({ status: 302, headers: { location: "https://nid.example.com/login" } }),
+  );
+  await page.route("https://nid.example.com/**", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: '<h1>Made-up provider</h1><a href="https://app.klorn.ai/auth/callback?code=made-up">Agree</a>',
+    }),
+  );
+  await page.route("**/api/auth/exchange-code", (route) => {
+    signedIn = true;
+    return route.fulfill({ json: { token: "test-token" } });
+  });
+  await page.goto("https://app.klorn.ai/login").catch(() => {});
+  await page.getByRole("link", { name: /naver/i }).click();
+  await expect(page.getByRole("heading", { name: "Made-up provider" })).toBeVisible();
+  // That page has no bar of Klorn's: Windows' own is there instead.
+  await expect.poll(() => Number(help("caption")), { timeout: 15_000 }).toBeGreaterThan(20);
+  shot("sign-in-elsewhere");
+  await page.getByRole("link", { name: "Agree" }).click();
+  await expect(page).toHaveURL(/app\.klorn\.ai\/(today|email|inbox)/, { timeout: 30_000 });
+  await expect(bar(page)).toBeVisible();
+  await expect.poll(() => Number(help("caption")), { timeout: 15_000 }).toBeLessThan(5);
 });

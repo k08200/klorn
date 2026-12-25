@@ -1,9 +1,9 @@
 //! The main window's frame (W-2, founder decision F4: "Snap Layouts must keep
 //! working, or fall back to the system title bar").
 //!
-//! `windowChrome` (settings.rs) picks one of three, `custom` by default:
+//! `windowChrome` (settings.rs) picks one of three; the default is there too:
 //!
-//! - **system** — Windows' title bar, untouched; the choice in Settings.
+//! - **system** — Windows' title bar, untouched.
 //! - **mica** — Windows' own title bar and caption buttons with the Mica
 //!   backdrop behind them (`DWMWA_SYSTEMBACKDROP_TYPE`) and dark mode
 //!   following the OS theme (`DWMWA_USE_IMMERSIVE_DARK_MODE`). Snap Layouts
@@ -11,7 +11,8 @@
 //!   before 22H2) the caption is painted in the app canvas colour instead, so
 //!   the frame and the page never show two tones.
 //! - **custom** — Klorn's 48px title bar with search, drawn by the page
-//!   (bridge.js) over a window without decorations. HTML caption buttons
+//!   (bridge.js) over a window without decorations, and only while it is there
+//!   (bar.rs). HTML caption buttons
 //!   cannot answer `WM_NCHITTEST` with `HTMAXBUTTON` — the WebView2 child
 //!   covers the client area, so the window procedure is never asked — and
 //!   without that answer Windows 11 shows no Snap Layouts flyout. So a small
@@ -295,11 +296,17 @@ mod native {
         }
 
         /// Re-place the overlay after a resize or a DPI change, on top of the
-        /// page (the WebView2 child is re-ordered when it resizes).
+        /// page (the WebView2 child is re-ordered when it resizes). Hidden
+        /// while Windows' own title bar stands in for the page's (bar.rs).
         pub fn position(&self, win: &WebviewWindow<Wry>) {
             let Some(parent) = hwnd_of(win) else { return };
             let Some(child) = self.0.lock().ok().and_then(|slot| *slot) else {
                 return;
+            };
+            let show = if win.is_decorated().unwrap_or(false) {
+                SWP_HIDEWINDOW
+            } else {
+                SWP_SHOWWINDOW
             };
             // SAFETY: both handles are checked live before use.
             unsafe {
@@ -316,7 +323,7 @@ mod native {
                     return;
                 }
                 let (x, y, w, h) = max_button_rect(rect.right - rect.left, GetDpiForWindow(parent));
-                SetWindowPos(child, HWND_TOP, x, y, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+                SetWindowPos(child, HWND_TOP, x, y, w, h, SWP_NOACTIVATE | show);
             }
         }
     }

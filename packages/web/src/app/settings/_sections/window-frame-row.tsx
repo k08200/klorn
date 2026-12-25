@@ -18,13 +18,20 @@ export function WindowFrameRow({ hidden = false }: { hidden?: boolean }) {
   const { t } = useT();
   const { toast } = useToast();
   const [own, setOwn] = useState<boolean | null>(null);
-  const [restart, setRestart] = useState(false);
+  const [shown, setShown] = useState(false);
+  const [contrast, setContrast] = useState(false);
   const [saving, setSaving] = useState(false);
   const descId = useId();
 
   useEffect(() => {
     if (hidden) return;
     let cancelled = false;
+    // What this window has now: a choice that differs from it waits for a start.
+    setShown(document.documentElement.dataset.winChrome === "custom");
+    const query = window.matchMedia("(forced-colors: active)");
+    const read = () => setContrast(query.matches);
+    read();
+    query.addEventListener("change", read);
     readOwnTitleBar()
       .then((value) => {
         if (!cancelled) setOwn(value);
@@ -32,15 +39,24 @@ export function WindowFrameRow({ hidden = false }: { hidden?: boolean }) {
       .catch((err) => console.warn("[WINDOW-FRAME] could not read the title bar choice:", err));
     return () => {
       cancelled = true;
+      query.removeEventListener("change", read);
     };
   }, [hidden]);
 
   if (hidden || own === null) return null;
 
+  // The shell gives a contrast theme Windows' own bar, whatever is chosen (chrome.rs).
+  const note =
+    contrast && own
+      ? "settings.windowFrame.contrast"
+      : own !== shown
+        ? "settings.windowFrame.restart"
+        : null;
+
   const toggle = async (next: boolean) => {
     setSaving(true);
     try {
-      setRestart(await saveOwnTitleBar(next));
+      await saveOwnTitleBar(next);
       setOwn(next);
     } catch (err) {
       console.error("[WINDOW-FRAME] toggle failed:", err);
@@ -59,7 +75,7 @@ export function WindowFrameRow({ hidden = false }: { hidden?: boolean }) {
           {t("settings.windowFrame.desc")}
         </p>
         <p role="status" className="text-role-body text-ink">
-          {restart ? t("settings.windowFrame.restart") : ""}
+          {note ? t(note) : ""}
         </p>
       </div>
       <Switch

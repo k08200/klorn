@@ -16,6 +16,7 @@ import { useAuth } from "../../../lib/auth";
 import { homePath } from "../../../lib/home";
 import { useT } from "../../../lib/i18n";
 import { type ConnectResult, takeConnectResult } from "../../../lib/onboarding-return";
+import { scrollPageTop } from "../../../lib/scroll-page-top";
 import { useConnectedAccounts } from "../../../lib/use-connected-accounts";
 import { shellV3Enabled } from "../../settings/shell-v3";
 import { ConnectStep } from "./connect-step";
@@ -65,7 +66,7 @@ export function OnboardingV2() {
       return;
     }
     frameRef.current?.querySelector<HTMLElement>("h1")?.focus();
-    window.scrollTo({ top: 0 });
+    scrollPageTop();
   }, [step]);
 
   const connected = accounts.accounts.length > 0;

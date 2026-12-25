@@ -134,22 +134,35 @@ const config = (origin: string, chrome: "custom" | "system") => ({
 
 type Chrome = "custom" | "system";
 
-async function open(page: Page, path: string, theme: Theme, chrome: Chrome) {
-  await page.addInitScript((windowChrome) => {
-    const calls: unknown[] = [];
-    Object.defineProperty(window, "__shellCalls", { value: calls });
-    Object.defineProperty(window, "__TAURI_INTERNALS__", {
-      value: {
-        invoke: (cmd: string, args: unknown) => {
-          calls.push([cmd, args]);
-          if (cmd === "get_shell_settings") return Promise.resolve({ windowChrome });
-          if (cmd === "set_shell_settings") return Promise.resolve({ restartRequired: true });
-          if (cmd === "plugin:autostart|is_enabled") return Promise.resolve(true);
-          return Promise.resolve(null);
+interface Shell {
+  /** What Settings has stored; the frame the window has when left out. */
+  chosen?: Chrome;
+  /** The window is maximized already. */
+  maximized?: boolean;
+  handler?: Handler;
+  flags?: Record<string, boolean>;
+}
+
+async function open(page: Page, path: string, theme: Theme, chrome: Chrome, shell: Shell = {}) {
+  await page.addInitScript(
+    ({ windowChrome, maximized }) => {
+      const calls: unknown[] = [];
+      Object.defineProperty(window, "__shellCalls", { value: calls });
+      Object.defineProperty(window, "__TAURI_INTERNALS__", {
+        value: {
+          invoke: (cmd: string, args: unknown) => {
+            calls.push([cmd, args]);
+            if (cmd === "get_shell_settings") return Promise.resolve({ windowChrome });
+            if (cmd === "chrome_control") return Promise.resolve(maximized);
+            if (cmd === "set_shell_settings") return Promise.resolve({ restartRequired: true });
+            if (cmd === "plugin:autostart|is_enabled") return Promise.resolve(true);
+            return Promise.resolve(null);
+          },
         },
-      },
-    });
-  }, chrome);
+      });
+    },
+    { windowChrome: shell.chosen ?? chrome, maximized: shell.maximized === true },
+  );
   // Same origin as the page, whatever port the test server has.
   await page.addInitScript(
     `${BRIDGE}(Object.assign(${JSON.stringify(config("", chrome))},{appOrigin:location.origin,apiOrigin:location.origin}));`,
@@ -157,10 +170,15 @@ async function open(page: Page, path: string, theme: Theme, chrome: Chrome) {
   if (path === "/login") {
     await page.route("**/api/**", (route) => route.fulfill({ json: { providers: [] } }));
   } else {
-    await signIn(page, { flags: V3, handler: api(), lane: "PUSH", theme });
+    await signIn(page, {
+      flags: { ...V3, ...shell.flags },
+      handler: shell.handler ?? api(),
+      lane: "PUSH",
+      theme,
+    });
   }
   await page.goto(path);
-  await expect(page.locator("main, [role=main]").first()).toBeVisible();
+  await expect(page.locator("main, [role=main], h1").first()).toBeVisible();
   await settle(page);
 }
 
@@ -302,10 +320,95 @@ test("Settings goes back to the Windows title bar and says when", async ({ page 
   await expect(own).not.toBeChecked();
   await expect(page.getByText(/next time Klorn starts/)).toBeVisible();
   await shoot(page, "settings-choice");
+  // The window is still the old one after a look elsewhere: so is the hint.
+  await page
+    .getByRole("link", { name: /appearance/i })
+    .first()
+    .click();
+  await expect(own).toHaveCount(0);
+  await page.goBack();
+  await expect(own).toBeVisible();
   const calls = await page.evaluate(
     () => (window as unknown as { __shellCalls: unknown[] }).__shellCalls,
   );
   expect(calls).toContainEqual(["set_shell_settings", { patch: { windowChrome: "system" } }]);
+});
+
+test("a page loaded into a maximized window offers Restore", async ({ page }) => {
+  await open(page, "/email", "light", "custom", { maximized: true });
+  const bar = page.locator("#klorn-titlebar");
+  await expect(bar.getByRole("button", { name: "Restore" })).toBeVisible();
+  await page.reload();
+  await expect(bar.getByRole("button", { name: "Restore" })).toBeVisible();
+});
+
+test("the skip link shows below the bar", async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await open(page, "/email", "light", "custom");
+  const skip = page.getByRole("link", { name: "Skip to content" });
+  await skip.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(skip).toBeFocused();
+  const box = await skip.boundingBox();
+  expect(box?.y).toBeGreaterThanOrEqual(BAR);
+  // Not the 1px of a link that is only there for a screen reader.
+  expect(box?.width).toBeGreaterThan(80);
+  await shoot(page, "skip-link");
+});
+
+test("a new step of the first run starts at its top", async ({ page }) => {
+  await page.setViewportSize({ width: 760, height: 420 });
+  const rest = api();
+  await open(page, "/onboarding", "light", "custom", {
+    flags: { onboardingV2: true },
+    handler: (call) => {
+      if (call.path === "/api/providers/available")
+        return {
+          body: {
+            providers: ["GOOGLE", "OUTLOOK", "NAVER", "ICLOUD"].map((provider) => ({
+              provider,
+              calendar: false,
+              readOnly: false,
+              additionalAccounts: true,
+            })),
+          },
+        };
+      if (call.path === "/api/email/inboxes")
+        return {
+          body: {
+            inboxes: [
+              {
+                id: null,
+                kind: "primary",
+                email: "first-user@example.com",
+                needsReconnect: false,
+                provider: "GOOGLE",
+                purpose: null,
+                lastSyncedAt: new Date().toISOString(),
+              },
+            ],
+            companyDomains: [],
+          },
+        };
+      return rest(call);
+    },
+  });
+  const go = page.getByRole("button", { name: "Continue", exact: true });
+  await go.scrollIntoViewIfNeeded();
+  const top = () => page.evaluate(() => document.body.scrollTop);
+  expect(await top()).toBeGreaterThan(100);
+  await go.click();
+  await expect(page.locator("h1")).toBeFocused();
+  await expect.poll(top).toBe(0);
+});
+
+test("Settings says why a contrast theme has the Windows title bar", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await open(page, "/settings/app", "light", "system", { chosen: "custom" });
+  await expect(page.getByRole("switch", { name: "Klorn's title bar" })).toBeChecked();
+  await expect(page.getByText(/While a contrast theme is on/)).toBeVisible();
+  await expect(page.getByText(/next time Klorn starts/)).toHaveCount(0);
 });
 
 for (const chrome of ["system", "custom"] as const) {

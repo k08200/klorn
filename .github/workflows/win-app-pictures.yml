@@ -44,7 +44,7 @@ jobs:
         run: powershell -NoProfile -ExecutionPolicy Bypass -File apps/desktop-win/scripts/desktop-ready.ps1
       - name: Take the pictures
         shell: pwsh
-        timeout-minutes: 15
+        timeout-minutes: 22
         run: |
           $env:KLORN_EXE = (Resolve-Path apps/desktop-win/src-tauri/target/debug/klorn-desktop-win.exe).Path
           $env:KLORN_HELP = (Resolve-Path apps/desktop-win/scripts/picture-help.ps1).Path
