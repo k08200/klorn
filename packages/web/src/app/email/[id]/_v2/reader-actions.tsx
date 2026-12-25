@@ -26,7 +26,14 @@ import { useAuth } from "../../../../lib/auth";
 import { useT } from "../../../../lib/i18n";
 import { isFreeUser } from "../../../../lib/pro-moments";
 import { CORE_TIERS } from "../../../../lib/tiers";
-import { ArchiveIcon, ClockIcon, MoreIcon, ReplyIcon, TrashIcon } from "../../_v2/icons";
+import {
+  ArchiveIcon,
+  ClockIcon,
+  ForwardIcon,
+  MoreIcon,
+  ReplyIcon,
+  TrashIcon,
+} from "../../_v2/icons";
 import { entriesBlockedReason, type MailEntry } from "../../_v2/mail-cleanup-model";
 import { LANE_DOT } from "../../_v2/mail-header";
 import { REMINDER_KEYS, REMINDER_LABEL_KEYS, type ReminderKey } from "../../_v2/reminders";
@@ -44,6 +51,10 @@ export interface ReaderActionsProps {
   /** Name the keys in the tooltips (KEYBOARD_TRIAGE). */
   keyboardTriage: boolean;
   onReply: () => void;
+  /** Absent when nobody else is on the mail (or Reply all is off). */
+  onReplyAll?: () => void;
+  /** Absent when this mail cannot be forwarded: nothing is shown then. */
+  onForward?: () => void;
   onDraft: () => void;
   drafting: boolean;
   onArchive: () => void;
@@ -59,6 +70,10 @@ export interface ReaderActionsProps {
   onRemind: (key: ReminderKey) => void;
   onMoveLane: (lane: LiveTier) => void;
 }
+
+const ICON_WHEN_NARROW = "@max-xl:w-9 @max-xl:gap-0 @max-xl:px-0 @max-xl:pointer-coarse:w-11";
+const WORD_WHEN_WIDE = "@max-xl:sr-only";
+const ROW_BUTTONS: ReadonlySet<string> = new Set(["forward", "trash", "delete"]);
 
 function useReaderMenus(props: ReaderActionsProps) {
   const { email, tier, isDemo } = props;
@@ -120,6 +135,27 @@ function useReaderMenus(props: ReaderActionsProps) {
   const more: MenuSection = {
     id: "more",
     items: [
+      ...(props.onReplyAll
+        ? [
+            {
+              id: "reply-all",
+              label: t("replyAll.action"),
+              disabled: isDemo,
+              onSelect: props.onReplyAll,
+            },
+          ]
+        : []),
+      ...(props.onForward
+        ? [
+            {
+              id: "forward",
+              label: t("keys.forward"),
+              disabled: isDemo || props.accountNeedsReconnect,
+              hint: props.accountNeedsReconnect ? t("forward.reconnect") : undefined,
+              onSelect: props.onForward,
+            },
+          ]
+        : []),
       {
         id: "read",
         label: t(email.isRead ? "mailV2.row.markUnread" : "mailV2.row.markRead"),
@@ -148,10 +184,10 @@ function useReaderMenus(props: ReaderActionsProps) {
     ],
   };
 
-  // From 768px Delete is a button of its own, so More does not repeat it.
+  // From 768px Forward and Delete are buttons of their own, so More does not repeat them.
   const rowMore: MenuSection = {
     ...more,
-    items: more.items.filter((item) => item.id !== "trash" && item.id !== "delete"),
+    items: more.items.filter((item) => !ROW_BUTTONS.has(item.id)),
   };
 
   const deleteBlocked = entriesBlocked ? t(entriesBlocked) : null;
@@ -165,6 +201,7 @@ function useReaderMenus(props: ReaderActionsProps) {
   return { lanes, remind, more, rowMore, archiveBlocked, deleteBlocked, idle, hint };
 }
 
+const FORWARD_REASON_ID = "reader-forward-reason";
 const ARCHIVE_REASON_ID = "reader-archive-reason";
 const DELETE_REASON_ID = "reader-delete-reason";
 
@@ -187,7 +224,7 @@ function KeyHint({ k, onAccent = false }: { k: string; onAccent?: boolean }) {
   return (
     <span
       aria-hidden="true"
-      className={`rounded-chip border px-1 font-sans text-role-caption leading-4 ${
+      className={`rounded-chip border px-1 font-sans text-role-caption leading-4 @max-xl:hidden ${
         onAccent ? "border-accent-solid-ink/40" : "border-line-strong text-ink-muted"
       }`}
     >
@@ -198,8 +235,9 @@ function KeyHint({ k, onAccent = false }: { k: string; onAccent?: boolean }) {
 
 /**
  * From 768px: the actions in a row under the header (Reader.dc): Reply as the
- * one primary, then Draft with Klorn, Later, Done and Delete as secondary, then
- * the overflow. Done is the archive; Later sets a reminder.
+ * one primary, then Forward (only when offered), Draft with Klorn, Later, Done
+ * and Delete as secondary, then the overflow. Done is the archive; Later sets a
+ * reminder.
  */
 export function ReaderActionsRow(props: ReaderActionsProps) {
   const { t } = useT();
@@ -207,63 +245,94 @@ export function ReaderActionsRow(props: ReaderActionsProps) {
   // Paid-launch B3: a Free user sees that drafting is Pro before clicking;
   // the click opens the trial offer in the reply area.
   const draftPro = isFreeUser(useAuth().user);
+  const forwardBlocked = props.accountNeedsReconnect ? t("forward.reconnect") : null;
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a toolbar groups actions; <menu>/<fieldset> are not that
-    <div
-      role="toolbar"
-      aria-label={t("mailV2.reader.actions")}
-      className="flex flex-wrap items-center gap-2 max-rail:hidden"
-    >
-      <Button variant="primary" title={hint(t("keys.reply"), "R")} onClick={props.onReply}>
-        {t("keys.reply")}
-        {props.keyboardTriage && <KeyHint k="R" onAccent />}
-      </Button>
-      <Button
-        variant="secondary"
-        disabled={props.isDemo}
-        loading={props.drafting}
-        onClick={props.onDraft}
+    // The row is as wide as the reader column, not the window: below 36rem Forward
+    // and Delete show their icons alone and no key is drawn, so it stays one
+    // line beside the list. The z-index keeps its menus over the mail (a container
+    // is a stacking context). Without Forward the row fits as it is: no container.
+    <div className={`max-rail:hidden ${props.onForward ? "@container relative z-20" : ""}`}>
+      {/* biome-ignore lint/a11y/useSemanticElements: a toolbar groups actions; <menu>/<fieldset> are not that */}
+      <div
+        role="toolbar"
+        aria-label={t("mailV2.reader.actions")}
+        className="flex flex-wrap items-center gap-2 @max-xl:gap-1.5"
       >
-        {t(draftPro ? "proOffer.draftReply" : "mailV2.reader.draftWithKlorn")}
-      </Button>
-      <Menu label={t("mailV2.list.remind")} variant="secondary" sections={[remind]}>
-        {t("mailV2.reader.later")}
-      </Menu>
-      <Button
-        variant="secondary"
-        title={archiveBlocked ?? hint(t("mailV2.row.archive"), "E")}
-        aria-describedby={archiveBlocked ? ARCHIVE_REASON_ID : undefined}
-        disabled={archiveBlocked !== null || !idle}
-        loading={props.busy === "archive"}
-        onClick={props.onArchive}
-      >
-        {t("mailV2.reader.done")}
-        {props.keyboardTriage && <KeyHint k="E" />}
-      </Button>
-      {archiveBlocked && (
-        <span id={ARCHIVE_REASON_ID} className="sr-only">
-          {archiveBlocked}
-        </span>
-      )}
-      <Button
-        variant="secondary"
-        icon={<TrashIcon />}
-        title={deleteBlocked ?? undefined}
-        aria-describedby={deleteBlocked ? DELETE_REASON_ID : undefined}
-        disabled={deleteBlocked !== null || !idle}
-        loading={props.busy === "delete"}
-        onClick={props.onDelete}
-      >
-        {t("common.delete")}
-      </Button>
-      {deleteBlocked && (
-        <span id={DELETE_REASON_ID} className="sr-only">
-          {deleteBlocked}
-        </span>
-      )}
-      <Menu label={t("mailV2.more.label")} variant="secondaryIcon" align="end" sections={[rowMore]}>
-        <MoreIcon />
-      </Menu>
+        <Button variant="primary" title={hint(t("keys.reply"), "R")} onClick={props.onReply}>
+          {t("keys.reply")}
+          {props.keyboardTriage && <KeyHint k="R" onAccent />}
+        </Button>
+        {props.onForward && (
+          <Button
+            variant="secondary"
+            className={ICON_WHEN_NARROW}
+            icon={<ForwardIcon />}
+            title={forwardBlocked ?? hint(t("keys.forward"), "F")}
+            aria-describedby={forwardBlocked ? FORWARD_REASON_ID : undefined}
+            disabled={forwardBlocked !== null}
+            onClick={props.onForward}
+          >
+            <span className={WORD_WHEN_WIDE}>{t("keys.forward")}</span>
+          </Button>
+        )}
+        {props.onForward && forwardBlocked && (
+          <span id={FORWARD_REASON_ID} className="sr-only">
+            {forwardBlocked}
+          </span>
+        )}
+        <Button
+          variant="secondary"
+          disabled={props.isDemo}
+          loading={props.drafting}
+          onClick={props.onDraft}
+        >
+          {t(draftPro ? "proOffer.draftReply" : "mailV2.reader.draftWithKlorn")}
+        </Button>
+        <Menu label={t("mailV2.list.remind")} variant="secondary" sections={[remind]}>
+          {t("mailV2.reader.later")}
+        </Menu>
+        <Button
+          variant="secondary"
+          title={archiveBlocked ?? hint(t("mailV2.row.archive"), "E")}
+          aria-describedby={archiveBlocked ? ARCHIVE_REASON_ID : undefined}
+          disabled={archiveBlocked !== null || !idle}
+          loading={props.busy === "archive"}
+          onClick={props.onArchive}
+        >
+          {t("mailV2.reader.done")}
+          {props.keyboardTriage && <KeyHint k="E" />}
+        </Button>
+        {archiveBlocked && (
+          <span id={ARCHIVE_REASON_ID} className="sr-only">
+            {archiveBlocked}
+          </span>
+        )}
+        <Button
+          variant="secondary"
+          className={ICON_WHEN_NARROW}
+          icon={<TrashIcon />}
+          title={deleteBlocked ?? t("common.delete")}
+          aria-describedby={deleteBlocked ? DELETE_REASON_ID : undefined}
+          disabled={deleteBlocked !== null || !idle}
+          loading={props.busy === "delete"}
+          onClick={props.onDelete}
+        >
+          <span className={WORD_WHEN_WIDE}>{t("common.delete")}</span>
+        </Button>
+        {deleteBlocked && (
+          <span id={DELETE_REASON_ID} className="sr-only">
+            {deleteBlocked}
+          </span>
+        )}
+        <Menu
+          label={t("mailV2.more.label")}
+          variant="secondaryIcon"
+          align="end"
+          sections={[rowMore]}
+        >
+          <MoreIcon />
+        </Menu>
+      </div>
     </div>
   );
 }

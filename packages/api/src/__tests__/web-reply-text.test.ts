@@ -38,6 +38,11 @@ describe("whose text is in the reply", () => {
       subject: "Re: Contract",
     });
   });
+
+  it("leaves the people chosen for Reply all", () => {
+    const recipients = { everyone: true, leftOut: [], cc: "", bcc: "" };
+    expect(fillReply({ ...reply(""), recipients }, reply("Draft")).recipients).toBe(recipients);
+  });
 });
 
 describe("unsent replies while other mail is read", () => {

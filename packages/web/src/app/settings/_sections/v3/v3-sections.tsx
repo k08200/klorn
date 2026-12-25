@@ -217,6 +217,7 @@ function ShortcutsPanel() {
   const groups = shortcutGroups({
     triage: user?.keyboardTriage === true,
     unifiedHome: user?.unifiedHome === true,
+    forward: user?.webForward === true,
   });
   return (
     <section className="mb-8" aria-labelledby="shortcuts-heading">

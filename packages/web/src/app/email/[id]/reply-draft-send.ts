@@ -32,9 +32,16 @@ export interface ReplyDraftSendRequest {
 export function replyDraftSendRequest(
   emailId: string,
   draft: ReplyDraftBytes,
+  extra: Pick<SendEmailRequest, "cc" | "bcc"> = {},
 ): ReplyDraftSendRequest {
   return {
     path: SEND_PATH,
-    body: { to: draft.to, subject: draft.subject, body: draft.body, inReplyToEmailId: emailId },
+    body: {
+      to: draft.to,
+      subject: draft.subject,
+      body: draft.body,
+      ...extra,
+      inReplyToEmailId: emailId,
+    },
   };
 }

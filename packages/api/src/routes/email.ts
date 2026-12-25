@@ -32,7 +32,9 @@ import {
   laneReadsEnabled,
   MULTI_INBOX_SYNC_ENABLED,
   providerInboxSelectorEnabled,
+  replyAllOpenTo,
   unsubscribeActionsOpenTo,
+  webForwardOpenTo,
 } from "../config.js";
 import { prisma } from "../db.js";
 import { escapeLikePattern } from "../db-like.js";
@@ -89,6 +91,7 @@ import {
   syncLinkedInboxesForUser,
 } from "../mail/email-sync.js";
 import { coercePlainBody, htmlToPlainText, renderableEmailHtmlFor } from "../mail/email-text.js";
+import { canForwardFrom } from "../mail/forward.js";
 import { getLinkedInboxClients } from "../mail/gmail.js";
 import { rehydrateHtmlBody } from "../mail/html-body-prune.js";
 import { imapOnlySync } from "../mail/imap-only-sync.js";
@@ -110,6 +113,7 @@ import {
 } from "../mail/outlook-list-unsubscribe.js";
 import { canSendFrom } from "../mail/providers/dispatch.js";
 import { isPublicMailboxDomain } from "../mail/public-mailbox-domains.js";
+import { replyAllForEmail } from "../mail/reply-all.js";
 import { offeredDraftFor } from "../mail/reply-state.js";
 import { getSenderDossier } from "../mail/sender-dossier.js";
 import { getThreadBrief } from "../mail/thread-brief.js";
@@ -1642,6 +1646,13 @@ export async function emailRoutes(app: FastifyInstance) {
           }
         })(),
         date: dbEmail.receivedAt.toISOString(),
+        // The web shows Forward only on true (COMPOSE_V2, and an inbox it is proven for).
+        canForward:
+          webForwardOpenTo(uid) && (await canForwardFrom(uid, dbEmail.linkedInboxAccountId)),
+        // The web shows Reply all only when this is there (REPLY_ALL_ENABLED).
+        replyAll: replyAllOpenTo(uid)
+          ? await replyAllForEmail(uid, { ...dbEmail, ...listTargets })
+          : null,
         // false = this mailbox cannot send from Klorn: the web shows no box to write a reply in.
         canReply: await canSendFrom(uid, dbEmail.linkedInboxAccountId),
         labels: dbEmail.labels,

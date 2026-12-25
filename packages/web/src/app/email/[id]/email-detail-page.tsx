@@ -1,6 +1,6 @@
 "use client";
 
-import type { EmailUnsubscribeResponse } from "@klorn/contract";
+import type { EmailUnsubscribeResponse, ReplyAllWire } from "@klorn/contract";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -58,11 +58,20 @@ import { QUICK_LATER } from "../_v2/row-action-sheet";
 import { undoBatches } from "../_v2/use-mail-cleanup";
 import { readUndoAccount, UNDO_ACCOUNT_PARAM, undoRequest, writeUndoAccount } from "../mail-undo";
 import { useLaneMove } from "../use-lane-move";
+import { ForwardSheet } from "./_v2/forward-sheet";
 import { ReaderActionRefused, runReaderMailAction } from "./_v2/reader-cleanup";
 import { readerLeaveHref } from "./_v2/reader-model";
 import { ReaderV2 } from "./_v2/reader-v2";
+import { ReplyAllFields } from "./_v2/reply-all-fields";
+import {
+  extraRecipients,
+  type ReplyRecipients,
+  recipientsProblem,
+  TO_SENDER,
+} from "./_v2/reply-all-model";
 import { composerEntryOnTop, type ReplyLayout } from "./_v2/reply-composer";
 import { useDoneFeedback } from "./_v2/use-done-feedback";
+import { useForward } from "./_v2/use-forward";
 import { useReaderContext } from "./_v2/use-reader-context";
 import { useReaderTriage } from "./_v2/use-reader-triage";
 import {
@@ -579,7 +588,11 @@ function EmailDetailView() {
     setProGate(null);
     try {
       // Names the mail it answers, so the API records the reply (reply-draft-send.ts).
-      const request = replyDraftSendRequest(email.id, draft);
+      const request = replyDraftSendRequest(
+        email.id,
+        draft,
+        extraRecipients(email.replyAll, draft.recipients),
+      );
       const result = await apiFetch<unknown>(request.path, {
         method: "POST",
         body: JSON.stringify(request.body),
@@ -1012,11 +1025,18 @@ function EmailDetailView() {
     undoLastAction: undoNotice ? () => void undoLastAction() : null,
   });
 
+  // Forward: only for a mail the server says it can forward (canForward).
+  const forward = useForward(email);
   const openInReader = (emailId: string) => leave(readerLeaveHref(emailId));
+  // Reply all: only for a mail the server names other people for (replyAll).
+  const replyAll = email?.replyAll ?? null;
   const emptyReply = email ? { ...replyFromSuggestion(email, ""), candidateProfile: null } : null;
   // There is always a reply to write in, unless this inbox cannot send at all.
   const canReply = email?.canReply !== false;
   const reply = draft ?? (canReply ? emptyReply : null);
+  const setReplyRecipients = (recipients: ReplyRecipients) => {
+    if (emptyReply) setDraft((open) => ({ ...(open ?? emptyReply), recipients }));
+  };
   useReaderTriage({
     active: keyboardTriage && mailV2,
     email: email ? { id: email.id, subject: email.subject || null } : null,
@@ -1031,6 +1051,7 @@ function EmailDetailView() {
     open: openInReader,
     back: () => leave("/email"),
     archive: () => void doneFromV2Reader(),
+    forward: reader.account?.needsReconnect ? null : forward.open,
     laneMove,
     undoLastAction: undoNotice ? () => void undoLastAction() : null,
     extra: mailV3
@@ -1100,6 +1121,15 @@ function EmailDetailView() {
           undo={{ notice: undoNotice, onUndo: undoLastAction, onDismiss: dismissUndoNotice }}
           onOpen={openInReader}
           onReply={focusReplyEntry}
+          onReplyAll={
+            replyAll
+              ? () => {
+                  setReplyRecipients({ ...(draft?.recipients ?? TO_SENDER), everyone: true });
+                  focusReplyEntry();
+                }
+              : null
+          }
+          onForward={forward.open}
           onDraft={() => {
             focusReplyEntry();
             void generateReplyDraft();
@@ -1159,6 +1189,8 @@ function EmailDetailView() {
                       <ReplyDraftBox
                         layout={layout}
                         presets="collapsed"
+                        replyAll={replyAll}
+                        onRecipientsChange={setReplyRecipients}
                         draft={reply}
                         canSend={canReply}
                         intent={draftIntent}
@@ -1228,6 +1260,15 @@ function EmailDetailView() {
           }
         />
         {unsubscribeSheet}
+        {email && forward.open && (
+          <ForwardSheet
+            key={email.id}
+            email={email}
+            from={reader.account?.email ?? null}
+            open={forward.isOpen}
+            onClose={forward.close}
+          />
+        )}
         {cleanup.senderBlock && (
           <BlockSenderSheet
             emailId={blockEmailId}
@@ -1884,7 +1925,12 @@ function ReplyDraftBox({
   canSend,
   presets = "inline",
   layout = "inline",
+  replyAll = null,
+  onRecipientsChange,
 }: {
+  /** The other people on the mail; null = the sender is the only choice. */
+  replyAll?: ReplyAllWire | null;
+  onRecipientsChange?: (recipients: ReplyRecipients) => void;
   /**
    * "sheet": inside the phone reply sheet / folded dock (v2 reader, PR4). No
    * card chrome (the sheet titles it), the draft's text box grows to show all
@@ -1934,8 +1980,12 @@ function ReplyDraftBox({
         : [...selectedAttachmentIds, attachmentId],
     );
   };
-  // There is something to save in Gmail once there is text.
-  const gmailDraftOffered = Boolean(draft?.body.trim());
+  const recipients = draft?.recipients ?? TO_SENDER;
+  const recipientsBlocked =
+    draft !== null && recipientsProblem(draft.to, extraRecipients(replyAll, recipients)) !== null;
+  // There is something to save in Gmail once there is text; a Gmail draft holds
+  // the sender alone, so it is not offered for a reply to everyone.
+  const gmailDraftOffered = Boolean(draft?.body.trim()) && !recipients.everyone;
   const selectedCount = selectedAttachmentIds.length;
   const draftAttachmentCount = selectedCount + (includeBriefAttachment ? 1 : 0);
   const workModeOptions = buildWorkModeOptions(t);
@@ -2079,6 +2129,15 @@ function ReplyDraftBox({
               : t(draftLabelKey)}
         </Button>
       </div>
+      {replyAll && onRecipientsChange && (
+        <ReplyAllFields
+          offer={replyAll}
+          to={draft?.to ?? ""}
+          recipients={recipients}
+          onChange={onRecipientsChange}
+          disabled={sending}
+        />
+      )}
       {draft && (
         <div className="space-y-2">
           <div className="grid gap-2 text-role-caption sm:grid-cols-2">
@@ -2212,7 +2271,14 @@ function ReplyDraftBox({
               <button
                 type="button"
                 onClick={onSend}
-                disabled={sending || !canSend || !draft.to || !draft.subject || !draft.body.trim()}
+                disabled={
+                  sending ||
+                  !canSend ||
+                  recipientsBlocked ||
+                  !draft.to ||
+                  !draft.subject ||
+                  !draft.body.trim()
+                }
                 className={`glow-primary ease-strong inline-flex ${actionHeight} items-center rounded-control bg-accent-solid px-3.5 text-role-caption font-medium text-accent-solid-ink transition duration-150 hover:bg-accent-solid-hover active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 focus-ring`}
               >
                 {sending
