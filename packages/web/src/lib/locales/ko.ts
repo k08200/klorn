@@ -3623,6 +3623,16 @@ const ko: Record<string, string> = {
   "playground.headline.INFO": "보관할 기록입니다. 답장은 필요 없습니다.",
   "playground.headline.SILENT": "잡음이라 조용히 정리했습니다.",
   "playground.headline.scam": "사기 메일로 보입니다. 답장, 클릭, 송금을 하지 마세요.",
+  "playground.sender.question": "전에도 메일을 받은 발신자이고, {address} 주소가 진짜 맞나요?",
+  "playground.sender.help":
+    "Klorn에서는 지난 메일과 발신자 확인으로 알 수 있습니다. 여기서는 직접 알려 주셔야 합니다.",
+  "playground.sender.yes": "네",
+  "playground.sender.unsure": "잘 모르겠어요",
+  "playground.sender.after.yes":
+    "{address} 주소를 아는 발신자라고 답하셔서 나온 결과입니다. 답변은 이 화면에서만 쓰이고 저장되지 않습니다.",
+  "playground.sender.after.unsure":
+    "결과는 그대로입니다. Klorn은 확인되지 않은 발신자의 알림으로 방해하지 않습니다.",
+  "playground.sender.change": "답변 바꾸기",
   "playground.metaRule": "모델 없이 판단 · {seconds}초",
   "playground.reason.utc": "시간대를 확인하지 못해 시간을 UTC로 표시합니다.",
   "playground.reason.quote.subject": "제목에서",

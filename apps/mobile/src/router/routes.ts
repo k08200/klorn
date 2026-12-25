@@ -9,7 +9,7 @@
  *   /files  /files/:id         Files
  *   /assistant[/:section]      Assistant hub: approvals | briefing | activity | chat
  *   /accounts                  Accounts & sources
- *   /settings[/:section]       Settings: notifications | blocked-senders | plans | delete-account
+ *   /settings[/:section]       Settings: notifications | profile | blocked-senders | plans | delete-account
  *
  * Every parameter is external input (a deep link, a notification payload),
  * so it is validated here and anything malformed becomes notFound / dropped.
@@ -50,6 +50,7 @@ export type AssistantSection = (typeof ASSISTANT_SECTIONS)[number];
 
 export const SETTINGS_SECTIONS = [
   "notifications",
+  "profile",
   "blocked-senders",
   "plans",
   "delete-account",

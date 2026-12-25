@@ -16,6 +16,7 @@ import { isClearMarketing } from "../keyword-policy.js";
 import { type ExtractFactsOptions, extractFacts, type FactsMailInput } from "./facts-extractor.js";
 import { judgeV3LivePolicyVersion } from "./flags.js";
 import { marketingNeedsFacts, wantsHandover } from "./marketing-check.js";
+import { isPlaygroundSenderQuestionEnabled, senderQuestionFor } from "./playground-sender.js";
 import { laneFromFactsV3, type PolicyDecision, type PolicyVersion } from "./policy.js";
 import { type ApiReason, reason, withEvidenceLocation } from "./reasons.js";
 import { NEW_SENDER } from "./relationship.js";
@@ -77,6 +78,8 @@ export interface PlaygroundFactsVerdict {
   timeZone: string;
   /** True when the visitor's zone was missing or not a real one, so UTC was used. */
   timeZoneFallback: boolean;
+  /** Only when the lane depends on the sender (playground-sender.ts): the result if the visitor knows them. */
+  ifSenderKnown?: { address: string; tier: PolicyDecision["lane"]; reasons: ApiReason[] };
 }
 
 function mailInput(input: PlaygroundFactsInput, now: Date, timeZone: string): FactsMailInput {
@@ -180,7 +183,7 @@ export async function judgePlaygroundFacts(
   if (!extraction?.facts) return { verdict: null, costUsd: null };
   const costUsd = callsWithoutUsage === 0 && extraction.usage ? extraction.usage.costUsd : null;
 
-  const decision = laneFromFactsV3({
+  const policyInput = {
     facts: extraction.facts,
     relationship: NEW_SENDER,
     automatedSender: extraction.signals.automatedSender,
@@ -189,17 +192,26 @@ export async function judgePlaygroundFacts(
     wantsHandover: wantsHandover({ subject: input.subject, body: input.body }),
     decidedAt: now,
     version: base.policyVersion,
-  });
+  };
+  const decision = laneFromFactsV3(policyInput);
+  // "relationship" only restates the made-up new, or answered-for, sender.
+  const shownReasons = (reasons: PolicyDecision["reasons"]) =>
+    reasons
+      .filter((r) => r.code !== "relationship")
+      .map((r) => withEvidenceLocation(r, input.subject));
+  const question = isPlaygroundSenderQuestionEnabled()
+    ? senderQuestionFor(input.from, policyInput, decision)
+    : null;
   return {
     verdict: {
       ...base,
       tier: decision.lane,
-      // "relationship" only restates the made-up new sender.
-      reasons: decision.reasons
-        .filter((r) => r.code !== "relationship")
-        .map((r) => withEvidenceLocation(r, input.subject)),
+      reasons: shownReasons(decision.reasons),
       source: "facts",
       model: extraction.model ?? JUDGE_MODEL,
+      ...(question && {
+        ifSenderKnown: { ...question, reasons: shownReasons(question.reasons) },
+      }),
     },
     costUsd,
   };

@@ -24,6 +24,8 @@ export interface FactsVerdict {
   model: string | null;
   timeZone: string;
   timeZoneFallback: boolean;
+  /** The result if the visitor knows the sender; null when that changes nothing. */
+  ifSenderKnown: { address: string; tier: Tier; reasons: FactsReason[] } | null;
 }
 
 const LANES: readonly string[] = ["PUSH", "MEETING", "QUEUE", "INFO", "SILENT"];
@@ -42,19 +44,43 @@ function toReason(v: unknown): FactsReason | null {
   };
 }
 
+const toReasons = (v: unknown[]): FactsReason[] =>
+  v.map(toReason).filter((r): r is FactsReason => r !== null);
+
+const isLane = (v: unknown): v is Tier => typeof v === "string" && LANES.includes(v);
+
+function toKnownSender(v: unknown): FactsVerdict["ifSenderKnown"] {
+  if (!isRecord(v) || typeof v.address !== "string" || !v.address.trim()) return null;
+  if (!isLane(v.tier) || !Array.isArray(v.reasons)) return null;
+  return { address: v.address, tier: v.tier, reasons: toReasons(v.reasons) };
+}
+
 /** The verdict, or null when the body is not one. */
 export function parseFactsVerdict(data: unknown): FactsVerdict | null {
   if (!isRecord(data) || data.engine !== "facts" || !Array.isArray(data.reasons)) return null;
-  if (typeof data.tier !== "string" || !LANES.includes(data.tier)) return null;
+  if (!isLane(data.tier)) return null;
   return {
     engine: "facts",
-    tier: data.tier as Tier,
-    reasons: data.reasons.map(toReason).filter((r): r is FactsReason => r !== null),
+    tier: data.tier,
+    reasons: toReasons(data.reasons),
     source: typeof data.source === "string" ? data.source : "facts",
     model: typeof data.model === "string" && data.model.trim() ? data.model : null,
     timeZone: typeof data.timeZone === "string" ? data.timeZone : "UTC",
     timeZoneFallback: data.timeZoneFallback === true,
+    ifSenderKnown: toKnownSender(data.ifSenderKnown),
   };
+}
+
+export type SenderAnswer = "yes" | "unsure" | null;
+
+/**
+ * The verdict to show after the visitor's answer. Only a "yes" changes it, and
+ * never for a mail that looks like a scam, whatever the server sent.
+ */
+export function withSenderAnswer<T extends FactsVerdict>(verdict: T, answer: SenderAnswer): T {
+  const known = verdict.ifSenderKnown;
+  if (answer !== "yes" || !known || looksLikeScam(verdict)) return verdict;
+  return { ...verdict, tier: known.tier, reasons: known.reasons };
 }
 
 const SENTENCE_CODES = new Set([

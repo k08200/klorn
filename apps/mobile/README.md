@@ -302,6 +302,9 @@ tab → background the app.
   need `VITE_SPAM_BLOCK=1` (off in releases, on in mock mode) and the server's
   `MAIL_SPAM_ACTIONS_ENABLED` / `SENDER_BLOCK_ENABLED` (`/me` `mailSpamActions`,
   `senderBlock`). A block covers every connected account.
+- Settings → Profile and data (name, password, a copy of the data) shows only
+  when built with `VITE_PROFILE_DATA=1` (off in releases, on in mock mode).
+  Changing the password ends every session, this phone's included.
 
 - Assistant: the list of earlier conversations shows only when built with
   `VITE_CHAT_HISTORY=1` (off in releases, on in mock mode).
