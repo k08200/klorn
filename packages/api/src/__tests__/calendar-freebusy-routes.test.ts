@@ -71,8 +71,13 @@ beforeEach(() => {
   vi.stubEnv("SCHEDULING_PANEL", "true");
   ownRows.length = 0;
   vi.clearAllMocks();
+  // Before every range below: suggest-slots never offers a time already gone.
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-20T00:00:00Z") });
 });
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+});
 
 describe("gating", () => {
   it("answers the default 404 while SCHEDULING_PANEL is off, even unauthenticated", async () => {
@@ -213,6 +218,29 @@ describe("POST /api/calendar/suggest-slots", () => {
         false,
       );
     }
+    await app.close();
+  });
+
+  it("offers no time that has already passed", async () => {
+    // Monday 14:10 KST, searching from the start of Monday (the panel's default).
+    vi.setSystemTime(new Date("2026-12-21T05:10:00Z"));
+    const app = await buildApp();
+    const search = async (range: { start: string; end: string }) => {
+      const res = await app.inject({
+        method: "POST",
+        url: "/api/calendar/suggest-slots",
+        headers: auth,
+        payload: { emails: [], durationMin: 30, range },
+      });
+      expect(res.statusCode).toBe(200);
+      return res.json().slots as Array<{ start: string }>;
+    };
+    const today = await search({ start: "2026-12-20T15:00:00Z", end: "2026-12-22T15:00:00Z" });
+    expect(today[0].start).toBe("2026-12-21T05:30:00.000Z");
+    // A range wholly in the past has nothing to offer.
+    expect(await search({ start: "2026-12-17T15:00:00Z", end: "2026-12-18T15:00:00Z" })).toEqual(
+      [],
+    );
     await app.close();
   });
 

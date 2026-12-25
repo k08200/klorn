@@ -16,7 +16,7 @@
  * Content (`?content=en`, remembered the same way): the fixtures are Korean;
  * the English store screenshots ask for their English text (english.ts).
  */
-
+import { APP_VERSION } from "../../config";
 import type { Transport } from "../client";
 import { mockAccount, mockAccountRoute } from "./account-routes";
 import { createCustomerRepliesMock } from "./customer-replies";
@@ -41,6 +41,8 @@ export const MOCK_SCENARIOS = [
   "noAccounts",
   "needsReconnect",
   "signedOut",
+  "tooOld",
+  "tooOldNoStore",
   "eventLost",
   "rsvpDown",
   "oldServer",
@@ -159,6 +161,14 @@ export function createMockTransport(options: MockOptions = {}): Transport {
       return new Response(new TextEncoder().encode(`mock drive file ${pathname.slice(1)}\n`), {
         status: 200,
         headers: { "content-type": "application/octet-stream" },
+      });
+    }
+
+    if (pathname === "/api/mobile/update") {
+      const named = headers.get("X-Klorn-App") === `ios/${APP_VERSION}`;
+      return json(200, {
+        required: named && (scenario === "tooOld" || scenario === "tooOldNoStore"),
+        storeUrl: scenario === "tooOldNoStore" ? null : "https://apps.apple.com/app/id0000000000",
       });
     }
 
