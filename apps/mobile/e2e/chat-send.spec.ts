@@ -11,6 +11,7 @@ const decisions = (page: Page) =>
 
 interface MockState {
   approveFault: "lost" | "gateway" | "unsure" | "held" | null;
+  approvalsDown: boolean;
   conversations: Array<Record<string, unknown>> | null;
   chatSends: Array<{ outcome?: string; status: string; toolArgs: Record<string, string> }>;
 }
@@ -191,4 +192,91 @@ test("a newer conversation from elsewhere does not take over, or send, during th
   await settle(page);
   await expect(card.getByText(/초 후 보내요/)).toBeVisible();
   expect(await decisions(page)).toEqual([]);
+});
+
+for (const screen of ["chat", "approvals"] as const) {
+  test.describe(`confirming a send from ${screen}`, () => {
+    test.use({ viewport: { width: 390, height: 780 } });
+
+    /** The confirm sheet is open; its Send button. */
+    async function toConfirm(page: Page) {
+      await prepare(page);
+      if (screen === "approvals") await page.getByRole("tab", { name: /^승인/ }).click();
+      await page.getByRole("button", { name: "보내기: 내일 회의 시간" }).click();
+      return page
+        .getByRole("dialog", { name: "이 메일을 보낼까요?" })
+        .getByRole("button", { name: "보내기", exact: true });
+    }
+    const countdown = (page: Page) => page.getByText(/초 후 보내요/).first();
+    const cancel = (page: Page) => page.getByRole("button", { name: "취소", exact: true });
+
+    test("a second tap anywhere on the button does not reach what is beneath", async ({ page }) => {
+      const send = await toConfirm(page);
+      const box = await send.boundingBox();
+      if (!box) throw new Error("no Send button");
+      const y = box.y + box.height / 2;
+      const spots = [0.1, 0.3, 0.5, 0.7, 0.9].map((part) => box.x + box.width * part);
+      await page.mouse.click(spots[2] ?? 0, y);
+      await expect(countdown(page)).toBeVisible();
+      // The sheet is gone and the finger comes down again, wherever it was.
+      const url = page.url();
+      for (const x of spots) await page.mouse.click(x, y);
+      await expect(countdown(page)).toBeVisible();
+      expect(page.url()).toBe(url);
+      expect(await decisions(page)).toEqual([]);
+      // Half a second later taps work again.
+      await cancel(page).click();
+      await expect(countdown(page)).toHaveCount(0);
+      await page.clock.fastForward(11_000);
+      expect(await decisions(page)).toEqual([]);
+    });
+
+    test("the keyboard goes on at Cancel, at once", async ({ page }) => {
+      const send = await toConfirm(page);
+      await send.focus();
+      await page.keyboard.press("Enter");
+      await expect(cancel(page)).toBeFocused();
+      await expect(page.locator("[data-tap-guard]")).toHaveCount(1);
+      await page.keyboard.press("Enter");
+      await expect(countdown(page)).toHaveCount(0);
+      await page.clock.fastForward(11_000);
+      expect(await decisions(page)).toEqual([]);
+    });
+  });
+}
+
+test("after a lost answer Approvals never offers the old draft again", async ({ page }) => {
+  await prepare(page);
+  await page.getByRole("tab", { name: /^승인/ }).click();
+  await onServer(page, (mock) => {
+    mock.approveFault = "lost";
+  });
+  await confirm(page);
+  await expect(page.getByRole("button", { name: "수정: 내일 회의 시간" })).toHaveCount(0);
+  await page.evaluate(() => {
+    const seen = window as unknown as { __oldCard?: boolean };
+    new MutationObserver(() => {
+      if (document.querySelector('[aria-label="수정: 내일 회의 시간"]')) seen.__oldCard = true;
+    }).observe(document.body, { subtree: true, childList: true });
+  });
+  // The list cannot be read again either.
+  await onServer(page, (mock) => {
+    mock.approvalsDown = true;
+  });
+  await page.clock.fastForward(11_000);
+  await expect(page.locator(".snackbar--error").getByText(UNKNOWN)).toBeVisible();
+  await page.clock.fastForward(20_000);
+  // Coming back to the screen does not bring it back.
+  await page.getByRole("tab", { name: "대화", exact: true }).click();
+  await page.getByRole("tab", { name: /^승인/ }).click();
+  await settle(page);
+  await expect(page.getByRole("button", { name: "수정: 내일 회의 시간" })).toHaveCount(0);
+  await onServer(page, (mock) => {
+    mock.approvalsDown = false;
+  });
+  await page.clock.fastForward(60_000);
+  await settle(page);
+  expect(
+    await page.evaluate(() => (window as unknown as { __oldCard?: boolean }).__oldCard),
+  ).toBeUndefined();
 });

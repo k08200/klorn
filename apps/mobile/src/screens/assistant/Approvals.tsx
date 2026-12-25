@@ -16,7 +16,12 @@
 import type { InboxOption } from "@klorn/contract";
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { holdApproval, releaseApproval } from "../../api/held-approvals";
+import {
+  holdApproval,
+  markApprovalLost,
+  releaseApproval,
+  useLostApprovals,
+} from "../../api/held-approvals";
 import { qk, useInboxes, usePendingApprovals } from "../../api/queries";
 import { hk } from "../../api/queries-hub";
 import { getServices } from "../../app/services";
@@ -32,6 +37,7 @@ import { Sheet } from "../../ui/Sheet";
 import { Snackbar } from "../../ui/Snackbar";
 import { EmptyState, ProblemState, SkeletonRows } from "../../ui/StateView";
 import { notify } from "../../ui/StatusNote";
+import { guardTaps } from "../../ui/tapGuard";
 import { useNow } from "../../ui/useNow";
 import {
   type ComposerMode,
@@ -62,8 +68,12 @@ export function useDecisions() {
       queryClient.invalidateQueries({ queryKey: hk.chatActions() }),
     ]);
   const drop = (id: string) =>
-    queryClient.setQueryData(qk.approvals, (prev: unknown) =>
-      Array.isArray(prev) ? prev.filter((a: { id: string }) => a.id !== id) : prev,
+    queryClient.setQueryData(
+      qk.approvals,
+      (prev: unknown) =>
+        Array.isArray(prev) ? prev.filter((a: { id: string }) => a.id !== id) : prev,
+      // Not a read of the list: see settleLostApprovals.
+      { updatedAt: queryClient.getQueryState(qk.approvals)?.dataUpdatedAt },
     );
   return {
     busy,
@@ -98,6 +108,7 @@ export function useDecisions() {
         return "done";
       } catch (err) {
         const end = approveProblem(err, model.sendsMail);
+        if (end === "unknown") markApprovalLost(model.id);
         notify(
           t(
             end === "changed"
@@ -298,6 +309,7 @@ export function RejectSheet({
             type="button"
             className="button button--danger"
             onClick={() => {
+              guardTaps();
               onConfirm(reason);
               setReason("");
             }}
@@ -333,7 +345,9 @@ export function ApprovalsView({
 }) {
   const { t } = useI18n();
   const { navigate } = useRouter();
+  const queryClient = useQueryClient();
   const query = usePendingApprovals();
+  const unread = useLostApprovals().size > 0;
   const decisions = useDecisions();
   const [rejecting, setRejecting] = useState<ApprovalModel | null>(null);
   const [confirming, setConfirming] = useState<ApprovalModel | null>(null);
@@ -345,8 +359,25 @@ export function ApprovalsView({
   const primary = inboxes.find((i) => i.kind === "primary") ?? null;
   const senders = sendableAccounts(inboxes);
   const deferred = useDeferredApprovals((model) =>
-    decisions.approve(model).then((end) => end === "done" && after(model)),
+    decisions
+      .approve(model)
+      .then((end) => end === "done" && after(model))
+      // Held until the list has been read again, so an old card does not flash back.
+      .then(() => queryClient.refetchQueries({ queryKey: qk.approvals }, { cancelRefetch: false })),
   );
+  // The button that was pressed is gone: go on at Cancel.
+  const cancelButton = useRef<HTMLButtonElement>(null);
+  const toCancel = useRef(false);
+  useEffect(() => {
+    if (!toCancel.current || !cancelButton.current) return;
+    toCancel.current = false;
+    cancelButton.current.focus();
+  });
+  const defer = (model: ApprovalModel, ms: number) => {
+    toCancel.current = true;
+    deferred.schedule(model, ms);
+    after(model);
+  };
   const models = (query.data ?? []).map(approvalModel).filter((m) => !deferred.has(m.id));
   const selected = id ? models.find((m) => m.id === id) : undefined;
 
@@ -386,8 +417,8 @@ export function ApprovalsView({
           setConfirming(model);
           return;
         }
-        deferred.schedule(model, ACT_UNDO_MS);
-        after(model);
+        guardTaps();
+        defer(model, ACT_UNDO_MS);
       }}
       onEdit={model.mail ? () => startEdit(model) : undefined}
       onReject={() => setRejecting(model)}
@@ -402,6 +433,9 @@ export function ApprovalsView({
           <ProblemState kind="error" onRetry={() => void query.refetch()} />
         ) : !query.data ? (
           <SkeletonRows rows={3} />
+        ) : models.length === 0 && unread ? (
+          // One of them may still be waiting: "nothing left" is not known.
+          <ProblemState kind="error" onRetry={() => void query.refetch()} />
         ) : models.length === 0 ? (
           <EmptyState
             title={t("assistant.approvals.empty")}
@@ -426,6 +460,8 @@ export function ApprovalsView({
       </button>
       {selected ? (
         card(selected, true)
+      ) : query.data && unread ? (
+        <ProblemState kind="error" onRetry={() => void query.refetch()} />
       ) : query.data ? (
         <EmptyState tone="neutral" icon="check" title={t("assistant.approvals.gone")} />
       ) : (
@@ -463,8 +499,7 @@ export function ApprovalsView({
         onEdit={startEdit}
         onSend={(model) => {
           setConfirming(null);
-          deferred.schedule(model, SEND_UNDO_MS);
-          after(model);
+          defer(model, SEND_UNDO_MS);
         }}
       />
       <ComposerSheet
@@ -520,6 +555,7 @@ export function ApprovalsView({
         message={deferred.current ? deferred.current.message(t) : null}
         spoken={deferred.current?.spoken(t)}
         icon="info"
+        actionRef={cancelButton}
         actionLabel={deferred.current ? t("assistant.approvals.cancelPending") : undefined}
         onAction={deferred.current ? () => deferred.cancel(deferred.current?.id ?? "") : undefined}
         onClose={
@@ -682,7 +718,11 @@ export function ConfirmApprovalSheet({
             className="sheet-cta"
             data-autofocus
             disabled={!mail}
-            onClick={() => model && onSend(model)}
+            onClick={() => {
+              if (!model) return;
+              guardTaps();
+              onSend(model);
+            }}
           >
             <MailGlyph name="send" size={18} />
             {t("assistant.approvals.send")}

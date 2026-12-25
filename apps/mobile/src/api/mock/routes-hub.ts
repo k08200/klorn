@@ -65,6 +65,8 @@ interface HubState {
   chatSends: PendingActionWire[];
   /** What the next approval meets (Playwright sets it): see `approveMail`. */
   approveFault: "lost" | "gateway" | "unsure" | "held" | null;
+  /** The list of approvals cannot be read (Playwright sets it). */
+  approvalsDown: boolean;
   /** An account was connected in this session (the noAccounts scenario then has mail). */
   connected: boolean;
   /** Edits and deletes by event id (PATCH / DELETE /api/calendar/:id). */
@@ -99,6 +101,7 @@ function freshState(): HubState {
     conversations: null,
     chatSends: [],
     approveFault: null,
+    approvalsDown: false,
     connected: false,
     removedInboxes: new Set(),
     removedCalendars: new Set(),
@@ -456,6 +459,7 @@ export function handleHub(req: HubRequest): Response | null {
 
   // ── Assistant ─────────────────────────────────────────────────────────
   if (pathname === "/api/chat/pending-actions" && method === "GET") {
+    if (state.approvalsDown) return json(503, { error: "Service unavailable" });
     return json(200, { actions: pendingActions(now, empty) });
   }
   const decision = pathname.match(

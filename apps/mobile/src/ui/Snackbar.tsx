@@ -12,6 +12,7 @@
  *
  * Same shape, colours, type and 44px targets everywhere.
  */
+import type { Ref } from "react";
 import { useI18n } from "../i18n/I18nProvider";
 import { Icon } from "./Icon";
 import { MailGlyph } from "./MailGlyph";
@@ -24,6 +25,7 @@ export interface SnackbarProps {
   /** Shown as the action button when set. */
   actionLabel?: string;
   onAction?: () => void;
+  actionRef?: Ref<HTMLButtonElement>;
   onClose?: () => void;
   /** "error": a refusal the user must see (role=alert). */
   tone?: "neutral" | "error";
@@ -38,6 +40,7 @@ export function Snackbar({
   spoken,
   actionLabel,
   onAction,
+  actionRef,
   onClose,
   tone = "neutral",
   icon,
@@ -65,7 +68,7 @@ export function Snackbar({
           </span>
           {spoken ? <span className="sr-only">{spoken}</span> : null}
           {actionLabel && onAction ? (
-            <button type="button" className="snackbar__action" onClick={onAction}>
+            <button ref={actionRef} type="button" className="snackbar__action" onClick={onAction}>
               {actionLabel}
             </button>
           ) : null}

@@ -5,7 +5,7 @@
  * that mints the receipt. Changing the text happens on Approvals.
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useHeldApprovals } from "../../api/held-approvals";
 import { useInboxes } from "../../api/queries";
 import { hk } from "../../api/queries-hub";
@@ -70,6 +70,12 @@ function Card({
   const { t } = useI18n();
   const { model, phase } = card;
   const mail = model.mail;
+  // The Send button that opened the confirm sheet is gone: go on at Cancel.
+  const cancelButton = useRef<HTMLButtonElement>(null);
+  const counting = waiting !== null;
+  useEffect(() => {
+    if (counting) cancelButton.current?.focus();
+  }, [counting]);
   return (
     <section className="event-draft mail-card" aria-label={t("assistant.tool.send_email")}>
       <span className="event-draft__title">{model.subject ?? t("mail.noSubject")}</span>
@@ -97,7 +103,12 @@ function Card({
               {t("assistant.approvals.sendingUnless", { seconds: SEND_UNDO_MS / 1000 })}
             </span>
           </p>
-          <button type="button" className="button button--quiet" onClick={waiting.cancel}>
+          <button
+            ref={cancelButton}
+            type="button"
+            className="button button--quiet"
+            onClick={waiting.cancel}
+          >
             {t("assistant.approvals.cancelPending")}
           </button>
           <p className="event-draft__fine send-card__leaving">{t("assistant.chatSend.leaving")}</p>
