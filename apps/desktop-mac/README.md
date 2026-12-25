@@ -214,6 +214,30 @@ onboarding and compose; Settings is the SwiftUI scene. The self-check scans
 the sources for any other window, `NSPanel`, floating level or all-Spaces
 overlay.
 
+### Enter on a sign-in code
+
+While the server's `CODE_ENTER` is open to the user, a code banner has
+**Enter** before Copy code (`EnterCode.swift` decides, `EnterTyping.swift`
+types). The app asks `GET …/desktop-verification-codes/<emailId>/enter` before
+it posts the banner; a 404 leaves Copy code alone. The button runs in the
+background, so the app in front keeps the focus and is the target:
+
+- its page's host equals one the server named, over https: Klorn types the
+  code, reading each digit back from the field before the next;
+- another host under the sender's domain (strangers publish pages on many:
+  `sites.google.com`), http, a native app, or a sender that proves no site: the
+  banner asks first, and the next click agrees to that place only;
+- any other site: nothing is typed, copied or fetched. The banner names both
+  and offers Copy code, and the server counts it without a name;
+- no text field, or the typing stops: the code is copied as Copy code does and
+  the banner says to paste it, after clearing the field if digits were in.
+
+Typing needs macOS's **Accessibility** permission. macOS's prompt for it is
+raised by the first Enter click, once, never at launch; until it is given,
+Enter copies the code and says where to allow Klorn. The page's address is
+compared on this Mac and sent nowhere. Klorn never presses Return.
+`scripts/enter-live-check.sh` types made-up digits into Chrome and Safari.
+
 ### Keyboard
 
 - **`⌥⌘K`** (Option-Command-K) — from anywhere: raise and focus the main

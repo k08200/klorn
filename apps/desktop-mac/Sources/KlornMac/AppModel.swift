@@ -322,6 +322,9 @@ final class AppModel {
     @ObservationIgnored private var verificationWakePending = false
     @ObservationIgnored private var verificationSeen: [String: Date] = [:]
     @ObservationIgnored private var verificationClipboardCount: Int?
+    /// Enter on a code banner (EnterCode.swift); seams for the self-check.
+    @ObservationIgnored var enterOffers = EnterOffers()
+    @ObservationIgnored var codeTyper: any CodeTyping = SystemCodeTyper()
     /// Where the session token lives. Every token read and write in the model
     /// goes through this, so a harness that injects an in-memory store cannot
     /// reach the Keychain.
@@ -3500,7 +3503,11 @@ final class AppModel {
                   VerificationAlert.id(from: VerificationAlert.prefix + alert.id) != nil,
                   verificationSeen[alert.id] == nil else { continue }
             verificationSeen[alert.id] = expiry
-            pushNotifier.post(alert.banner())
+            // Enter only while the server offers it (CODE_ENTER).
+            let sites = await api.codeEnterSites(emailID: alert.id)
+            guard isCurrent(session) else { return }
+            if let sites { enterOffers.offer(alert.id, sites) }
+            pushNotifier.post(alert.banner(enter: sites != nil))
         }
     }
 
@@ -3509,9 +3516,13 @@ final class AppModel {
         let session = sessionGeneration
         let code = try? await api.verificationCode(emailID: emailID)
         guard isCurrent(session), phase == .signedIn else { return nil }
-        guard let code, let count = VerificationCodeClipboard.write(code, to: pasteboard) else {
-            return L("verification.banner.unavailable")
-        }
+        guard let code, keepOnClipboard(code, pasteboard) else { return L("verification.banner.unavailable") }
+        return nil
+    }
+
+    /// On the pasteboard for 45 seconds at most.
+    private func keepOnClipboard(_ code: String, _ pasteboard: NSPasteboard) -> Bool {
+        guard let count = VerificationCodeClipboard.write(code, to: pasteboard) else { return false }
         if pasteboard.name == .general { verificationClipboardCount = count }
         Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(45))
@@ -3520,6 +3531,59 @@ final class AppModel {
                 self?.verificationClipboardCount = nil
             }
         }
+        return true
+    }
+
+    /// Enter on a code banner (EnterCode.swift): type the code into `front`,
+    /// the app in front at the click. Every way it can end posts a banner;
+    /// returned is only the failure Copy code has too, a code that is gone.
+    func enterVerificationCode(
+        emailID: String, front: pid_t?, to pasteboard: NSPasteboard = .general
+    ) async -> String? {
+        let session = sessionGeneration
+        let agreed = enterOffers.takeAsked(emailID)
+        var plan = EnterOutcome.copied(.paste)
+        var target: EnterPlace?
+        // Klorn was relaunched since the banner: ask again where it may go.
+        var sites = enterOffers.sites(for: emailID)
+        if sites == nil { sites = await api.codeEnterSites(emailID: emailID) }
+        guard isCurrent(session), phase == .signedIn else { return nil }
+        if let sites, let front, front != ProcessInfo.processInfo.processIdentifier {
+            if !codeTyper.isAllowed() {
+                if enterOffers.shouldPrompt() { codeTyper.askPermission() }
+                plan = .copied(.permission)
+            } else if let place = await codeTyper.look(at: front) {
+                guard isCurrent(session) else { return nil }
+                switch EnterVerdict.of(place, sites: sites, agreed: agreed) {
+                case .type: target = place
+                case .ask:
+                    enterOffers.ask(emailID, about: place)
+                    pushNotifier.post(EnterOutcome.ask(place.label).banner(emailID: emailID))
+                    return nil
+                case .refuse:
+                    pushNotifier.post(
+                        EnterOutcome.refused(page: place.label, sender: sites.sender ?? "").banner(emailID: emailID))
+                    await api.reportEnterMismatch()
+                    return nil
+                }
+            }
+        }
+        let code = try? await api.verificationCode(emailID: emailID)
+        guard isCurrent(session), phase == .signedIn else { return nil }
+        guard let code else { return L("verification.banner.unavailable") }
+        if let target {
+            plan = switch await codeTyper.type(code, into: target) {
+            case .all: .entered(target.label)
+            case .unsure: .checkIt
+            case .otherPlace: .pageChanged
+            case .stopped(let clear): .copied(clear ? .clearFirst : .paste)
+            }
+            guard isCurrent(session) else { return nil }
+        }
+        if case .copied = plan, !keepOnClipboard(code, pasteboard) {
+            return L("verification.banner.unavailable")
+        }
+        pushNotifier.post(plan.banner(emailID: emailID))
         return nil
     }
 
@@ -3528,6 +3592,7 @@ final class AppModel {
         verificationAlertTask = nil
         verificationWakePending = false
         verificationSeen = [:]
+        enterOffers.reset()
         if let count = verificationClipboardCount {
             VerificationCodeClipboard.clear(.general, ifUnchanged: count)
         }

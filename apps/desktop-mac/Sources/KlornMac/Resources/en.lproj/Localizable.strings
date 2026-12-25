@@ -1465,3 +1465,20 @@
 "sidebar.v2.menu.planUsage" = "Plan & usage";
 "sidebar.v2.menu.help" = "Help";
 "reading.loadFailed" = "Couldn't open this mail.";
+
+/* Enter on a sign-in code banner (EnterCode.swift) */
+"enter.action" = "Enter";
+"enter.banner.body" = "Enter or copy the code from this notification.";
+"enter.thisWindow" = "this window";
+"enter.entered.title" = "Code entered";
+"enter.check.title" = "Check the code";
+"enter.check.body" = "The page moved on before Klorn could check the last digit.";
+"enter.not.title" = "Code not entered";
+"enter.changed.body" = "The page changed before the code was in.";
+"enter.other.body" = "This page is %@, but the code is from %@.";
+"enter.ask.title" = "Enter the code in “%@”?";
+"enter.ask.body" = "Klorn can't tell whether this is the sender's site.";
+"enter.copied.title" = "Code copied";
+"enter.copied.paste" = "Click the field and paste.";
+"enter.copied.clear" = "Clear the field, then paste.";
+"enter.copied.permission" = "Click the field and paste. To have Klorn type it, allow Klorn in System Settings ▸ Privacy & Security ▸ Accessibility.";

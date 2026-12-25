@@ -25,12 +25,13 @@ struct VerificationAlert: Decodable, Sendable {
         return BannerActions.isSafeID(id) && UUID(uuidString: id) != nil ? id : nil
     }
 
-    @MainActor func banner() -> PushBanner {
+    /// `enter`: the server lets Klorn type this code (EnterCode.swift).
+    @MainActor func banner(enter: Bool = false) -> PushBanner {
         PushBanner(
             identifier: Self.prefix + id,
             title: L("verification.banner.title"),
-            body: L("verification.banner.body"),
-            category: .verification)
+            body: L(enter ? "enter.banner.body" : "verification.banner.body"),
+            category: enter ? .verificationEnter : .verification)
     }
 
     /// Suppress the ordinary preview of verification mail as well, including

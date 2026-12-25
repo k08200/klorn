@@ -1465,3 +1465,20 @@
 "sidebar.v2.menu.planUsage" = "요금제 및 사용량";
 "sidebar.v2.menu.help" = "도움말";
 "reading.loadFailed" = "메일을 열지 못했어요.";
+
+/* Enter on a sign-in code banner (EnterCode.swift) */
+"enter.action" = "입력";
+"enter.banner.body" = "이 알림에서 인증번호를 바로 입력하거나 복사할 수 있어요.";
+"enter.thisWindow" = "지금 창";
+"enter.entered.title" = "인증번호를 입력했어요";
+"enter.check.title" = "인증번호를 확인하세요";
+"enter.check.body" = "마지막 숫자를 확인하기 전에 페이지가 넘어갔어요.";
+"enter.not.title" = "인증번호를 입력하지 않았어요";
+"enter.changed.body" = "입력을 마치기 전에 페이지가 바뀌었어요.";
+"enter.other.body" = "지금 페이지는 %@, 인증번호를 보낸 곳은 %@입니다.";
+"enter.ask.title" = "“%@”에 인증번호를 입력할까요?";
+"enter.ask.body" = "보낸 곳의 사이트가 맞는지 Klorn이 확인할 수 없어요.";
+"enter.copied.title" = "인증번호를 복사했어요";
+"enter.copied.paste" = "입력 칸을 누르고 붙여넣으세요.";
+"enter.copied.clear" = "입력 칸을 비운 뒤 붙여넣으세요.";
+"enter.copied.permission" = "입력 칸을 누르고 붙여넣으세요. 자동으로 입력하려면 시스템 설정 ▸ 개인정보 보호 및 보안 ▸ 손쉬운 사용에서 Klorn을 켜세요.";
