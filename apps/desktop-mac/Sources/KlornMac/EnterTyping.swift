@@ -264,12 +264,32 @@ private final class TargetApp {
         return false
     }
 
-    private func pageField(in window: AXUIElement) -> AXUIElement? {
+    /// The focus moves after the field was checked: where does a digit go then?
+    /// To another field of the page ("two"), or to another window (`page`).
+    func gap(_ page: String?) -> Never {
+        guard let first = findField(within: 2), let window = focusedWindow else { print("no field"); exit(1) }
+        if let page {
+            show(page)
+            _ = wait(2) { self.isInFront(page) }
+        } else {
+            guard let second = pageField(in: window, not: first) else { print("no second field"); exit(1) }
+            AXUIElementSetAttributeValue(second, kAXFocusedAttribute as CFString, kCFBooleanTrue)
+            _ = wait(2) { self.hasFocus(second) }
+        }
+        let moved = !hasFocus(first)
+        let written = write("7", into: first)
+        usleep(1_500_000)
+        print("moved=\(moved) accepted=\(written) checked=\(title(of: window)) "
+            + "other=\(page.map(title(showing:)) ?? "-") reads=\(text(first) ?? "nil")")
+        exit(moved ? 0 : 1)
+    }
+
+    private func pageField(in window: AXUIElement, not other: AXUIElement? = nil) -> AXUIElement? {
         var open: [(AXUIElement, Bool)] = [(window, false)]
         for _ in 0..<2000 {
             guard let (at, inPage) = open.popLast() else { return nil }
             let role = value(at, kAXRoleAttribute) as? String
-            if inPage, role == kAXTextFieldRole { return at }
+            if inPage, role == kAXTextFieldRole, other.map({ !CFEqual($0, at) }) ?? true { return at }
             let below = value(at, kAXChildrenAttribute) as? [AXUIElement] ?? []
             open += below.map { ($0, inPage || role == "AXWebArea") }
         }
@@ -378,6 +398,9 @@ enum EnterLiveCheck {
         if arguments.count == 2, arguments[0] == "keyboard" { exit(select(arguments[1]) ? 0 : 1) }
         if arguments.count == 3, arguments[0] == "ready", let pid = pid_t(arguments[1]) {
             exit(TargetApp(pid: pid).prepare(arguments[2]) ? 0 : 1)
+        }
+        if arguments.count >= 2, arguments[0] == "gap", let pid = pid_t(arguments[1]) {
+            TargetApp(pid: pid).gap(arguments.count > 2 ? arguments[2] : nil)
         }
         guard arguments.count >= 2, let pid = pid_t(arguments[0]) else { exit(2) }
         let code = arguments[1]

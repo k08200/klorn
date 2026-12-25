@@ -88,6 +88,23 @@ for browser in "Google Chrome" "Safari"; do
   done
 done
 
+# The focus moves between the check and the writing: only reported.
+for browser in "Google Chrome" "Safari"; do
+  for try in 1 2 3; do
+    open_page "$browser" two
+    ready "$browser" two
+    echo "ok   gap/$browser/same page: $("$bin" --enter-live-check gap "$(target "$browser")" 2>&1)"
+    page=other-$RANDOM
+    new_window "$browser" "http://localhost:8765/?p=$page"
+    sleep 1
+    ready "$browser" $page
+    new_window "$browser" "http://localhost:8765/?p=text&n=$RANDOM"
+    sleep 1
+    ready "$browser" text
+    echo "ok   gap/$browser/other window: $("$bin" --enter-live-check gap "$(target "$browser")" $page 2>&1)"
+  done
+done
+
 # Told to stop midway, as a click on another banner does.
 for browser in "Google Chrome" "Safari"; do
   open_page "$browser" text

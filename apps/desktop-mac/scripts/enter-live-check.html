@@ -7,7 +7,7 @@ const p = new URLSearchParams(location.search).get("p"), r = document.getElement
 const keys = [];
 const show = () => {
   if (r.textContent === "sent") return;
-  const v = [...document.querySelectorAll("input,textarea")].map((i) => i.value).join("");
+  const v = [...document.querySelectorAll("input,textarea")].map((i) => i.value).join(p === "two" ? "/" : "");
   document.title = `KTEST|${p}|v=${v}|k=${keys.join(",")}|`;
 };
 const add = (cls, type) => {
@@ -68,6 +68,8 @@ if (p === "iframe") {
     }
   });
   show();
+} else if (p === "two") {
+  add("", "text"); add("", "text"); show();
 } else {
   const i = add("", ["password", "number", "tel", "search", "textarea"].includes(p) ? p : "text");
   if (p === "filled") i.value = "7";
