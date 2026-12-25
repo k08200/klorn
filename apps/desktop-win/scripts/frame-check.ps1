@@ -124,8 +124,12 @@ $fly = Flyout $before; Shot '02-snap-hover'
 Say 'the button shows the pointer' ((Pixel ($c.r - 88 * $s) ($c.t + 4 * $s)) -ne $base) "$base to $(Pixel ($c.r - 88 * $s) ($c.t + 4 * $s))"
 Say 'Snap Layouts opens on the maximize button' ($fly -match 'XamlExplorerHostIsland') "new windows [$fly]"
 # Take the first place it offers, as a person does.
-$zone = [F]::Deep() | Where-Object { $before -notcontains $_ -and [F]::Cls($_) -eq 'Xaml_WindowedPopupClass' } | ForEach-Object { Rect $_ } | Where-Object { ($_.r - $_.l) -lt 90 } | Sort-Object { $_.t }, { $_.l } | Select-Object -First 1
-if ($zone) { $was = Rect $h; Click (($zone.l + $zone.r) / 2) (($zone.t + $zone.b) / 2); Start-Sleep 1; $now = Rect $h; Shot '02b-snap-taken'; Say 'a place in Snap Layouts takes the window' ("$was" -ne "$now") "$was to $now"; Keys @(0x1B); [void][F]::SetWindowPos($h, 0, 120, 60, 900, 600, 0x4); [void][F]::SetForegroundWindow($h); Start-Sleep 1 }
+$panel = [F]::Deep() | Where-Object { [F]::Cls($_) -eq 'XamlExplorerHostIslandWindow' } | Select-Object -First 1
+if ($panel) {
+  $z = Rect $panel; $was = Rect $h; Click ($z.l + 38 * $s) ($z.t + 50 * $s); Start-Sleep 2; $now = Rect $h; Shot '02b-snap-taken'
+  Say 'the first place in Snap Layouts takes the window' ([math]::Abs($now.l) -lt 24 -and [math]::Abs(($now.r - $now.l) - $work.Width / 2) -lt 40) "$was to $now"
+  Keys @(0x1B); Keys @(0x1B); [void][F]::SetWindowPos($h, 0, 120, 60, 900, 600, 0x4); [void][F]::SetForegroundWindow($h); Start-Sleep 1
+}
 Set-Pointer ($c.l + 300) ($c.b - 50); Start-Sleep 1
 $before = [F]::Deep(); [void][F]::SetForegroundWindow($h); Keys @(0x5B, 0x5A); Start-Sleep 1; $fly = Flyout $before; Shot '03-win-z'; Say 'Win+Z opens Snap Layouts' ($fly -match 'XamlExplorerHostIsland') "new windows [$fly]"; Keys @(0x1B); Start-Sleep 1
 [void][F]::SetForegroundWindow($h)
