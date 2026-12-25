@@ -711,7 +711,12 @@ const HARMLESS_ASKS: ReadonlySet<AskKind> = new Set(["reply", "attend"]);
  *    ask, without the warning: the check also fails for forwarded lists and
  *    small senders, so on its own, or with a "log in" in passing, it is no sign.
  */
-function scamFloor(f: FactsV1, auth: boolean | null, wantsHandover: boolean): PolicyReason | null {
+function scamFloor(
+  f: FactsV1,
+  auth: boolean | null,
+  wantsHandover: boolean,
+  alerts: boolean,
+): PolicyReason | null {
   const transactionAsks = f.transaction?.actionRequired === true;
   if (phishingSuspected(f)) {
     const wantsMore =
@@ -719,6 +724,11 @@ function scamFloor(f: FactsV1, auth: boolean | null, wantsHandover: boolean): Po
     return wantsMore || auth === false ? phishingReason() : null;
   }
   if (auth !== false || !wantsHandover) return null;
+  // v3.6: "new device, sign in to review it" that fails the check is what a
+  // forged account notice looks like, even when it asks for nothing outright.
+  if (alerts && f.risk.length > 0) {
+    return reason("risk", { fact: "risk", params: { risk: f.risk[0], trusted: false } });
+  }
   const index = f.asks.findIndex((a) => a.kind === "pay" || a.kind === "provide");
   if (index < 0) return null;
   const { kind, due, evidence } = f.asks[index];
@@ -735,7 +745,12 @@ function applyFloors(m: Match, input: PolicyInput, rules: PolicyRules): Match {
   }
   if (rules.scamNeverHidden && (m.lane === "SILENT" || m.lane === "INFO")) {
     const { senderAuthenticated, wantsHandover } = input;
-    const why = scamFloor(input.facts, senderAuthenticated ?? null, wantsHandover === true);
+    const why = scamFloor(
+      input.facts,
+      senderAuthenticated ?? null,
+      wantsHandover === true,
+      rules.readsAlerts,
+    );
     if (why) return { lane: "QUEUE", reasons: [why, ...m.reasons], pushCandidate: false };
   }
   // pushMatch already vetoes it; the floor keeps the invariant independent of rule order.

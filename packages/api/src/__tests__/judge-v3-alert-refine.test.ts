@@ -79,6 +79,23 @@ describe("an account notice", () => {
   });
 });
 
+describe("an account notice that fails the sender check", () => {
+  const quiet = { ...base, risk: ["account_change" as const] };
+  const forged = { senderAuthenticated: false, wantsHandover: true };
+
+  it("stays visible when its text wants a login, without the phishing warning", () => {
+    expect(lane(quiet, forged)).toBe("QUEUE");
+    expect(JSON.stringify(decide(quiet, forged).reasons)).not.toContain("phishing");
+    expect(lane(quiet, { ...forged, version: "v3.5" })).toBe("INFO");
+  });
+
+  it("is a record when it wants nothing, passes the check, or is no account notice", () => {
+    expect(lane(quiet, { ...forged, wantsHandover: false })).toBe("INFO");
+    expect(lane(quiet, { ...forged, senderAuthenticated: null })).toBe("INFO");
+    expect(lane(base, forged)).toBe("INFO");
+  });
+});
+
 describe("the fraud suspicion", () => {
   const suspect: FactsV1 = { ...base, risk: ["phishing_suspect"], asks: [ask()] };
   const held = { ...known, ...clean, alert: "held" as const };
