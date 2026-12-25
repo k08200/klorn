@@ -112,6 +112,22 @@ test("a star shows on the row and can be removed from the reader", async ({ page
   await expect(page.getByRole("link", { name: /별표, .*Mark Chen/ })).toBeVisible();
 });
 
+test("Escape closes a sheet from the moment it is on screen", async ({ page }) => {
+  await phone(page, "/mail/email-att-meet-1");
+  await page.evaluate(() => {
+    new MutationObserver((_, watch) => {
+      if (!document.querySelector("[role=dialog]")) return;
+      watch.disconnect();
+      const press = new KeyboardEvent("keydown", { key: "Escape", bubbles: true });
+      document.body.dispatchEvent(press);
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  await page.getByRole("button", { name: "더보기" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "더보기" })).toBeVisible();
+  await expect(page).toHaveURL(/email-att-meet-1/);
+});
+
 test("a refusal puts the mail back and says nothing changed", async ({ page }) => {
   await phone(page, "/mail", "mailboxRefused");
   await (await rowSheet(page)).getByRole("button", { name: /^보관/ }).click();

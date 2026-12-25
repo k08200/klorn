@@ -49,6 +49,9 @@ export function sendPhase(action: {
   result?: string | null;
   outcome?: string;
 }): SendPhase {
+  // A send that ended FAILED may have gone out on an attempt whose answer was
+  // lost. Only the provider's own refusal, stored on a send that ran, proves not.
+  if (action.outcome === "FAILED" && action.status !== "EXECUTED") return "unknown";
   const known = BY_OUTCOME.get(action.outcome ?? "");
   if (known) return known;
   // An older server: say only what the status alone proves.
@@ -65,12 +68,13 @@ export type ApproveProblem = "changed" | "failed" | "unknown";
 /**
  * Only an answer that proves nothing ran is a failure. No answer, a gateway
  * error, an unreadable one, and "already decided" (an earlier approval whose
- * answer was lost) all leave open whether it went through.
+ * answer was lost) all leave open whether it went through; for a mail, so does
+ * a failed attempt, which may have been a retry.
  */
-export function approveProblem(err: unknown): ApproveProblem {
+export function approveProblem(err: unknown, sendsMail: boolean): ApproveProblem {
   if (!isApiError(err)) return "unknown";
   if (err.serverCode === "DRAFT_CHANGED") return "changed";
-  if (err.serverCode === "ACTION_FAILED") return "failed";
+  if (err.serverCode === "ACTION_FAILED") return sendsMail ? "unknown" : "failed";
   const refusedOutright =
     err.status >= 401 && err.status < 500 && err.status !== 408 && err.status !== 409;
   return refusedOutright ? "failed" : "unknown";

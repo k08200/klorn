@@ -34,6 +34,12 @@ describe("sendPhase", () => {
     expect(sendPhase({ status: "EXECUTED", result: null, outcome: "RUNNING" })).toBe("sending");
   });
 
+  it("says failed only for the provider's refusal of a send that ran", () => {
+    const failed = (status: string) => sendPhase({ status, result: "x", outcome: "FAILED" });
+    expect(failed("EXECUTED")).toBe("failed");
+    expect(failed("FAILED")).toBe("unknown");
+  });
+
   it("claims no more than the status proves on an older server", () => {
     const old = (status: string, result: string | null) => sendPhase({ status, result });
     expect(old("PENDING", null)).toBe("pending");
@@ -48,13 +54,13 @@ describe("sendPhase", () => {
 
 describe("approveProblem", () => {
   const http = (status: number, code: string | null = null) =>
-    approveProblem(new ApiError("http", status, "", null, code));
+    approveProblem(new ApiError("http", status, "", null, code), true);
 
   it("is unknown whenever the mail may have gone out", () => {
-    expect(approveProblem(new ApiError("network", 0, "", null))).toBe("unknown");
-    expect(approveProblem(new ApiError("timeout", 0, "", null))).toBe("unknown");
-    expect(approveProblem(new ApiError("parse", 200, "", null))).toBe("unknown");
-    expect(approveProblem(new TypeError("x"))).toBe("unknown");
+    expect(approveProblem(new ApiError("network", 0, "", null), true)).toBe("unknown");
+    expect(approveProblem(new ApiError("timeout", 0, "", null), true)).toBe("unknown");
+    expect(approveProblem(new ApiError("parse", 200, "", null), true)).toBe("unknown");
+    expect(approveProblem(new TypeError("x"), true)).toBe("unknown");
     expect([500, 502, 504, 408].map((s) => http(s))).toEqual(Array(4).fill("unknown"));
     expect(http(500, "SEND_OUTCOME_UNKNOWN")).toBe("unknown");
     expect(http(400, "ACTION_ALREADY_DECIDED")).toBe("unknown");
@@ -62,7 +68,9 @@ describe("approveProblem", () => {
   });
 
   it("is a failure only when the server says nothing ran", () => {
-    expect(http(500, "ACTION_FAILED")).toBe("failed");
+    const failed = new ApiError("http", 500, "", null, "ACTION_FAILED");
+    expect(approveProblem(failed, false)).toBe("failed");
+    expect(approveProblem(failed, true)).toBe("unknown");
     expect([401, 403, 404, 410, 429].map((s) => http(s))).toEqual(Array(5).fill("failed"));
     expect(http(409, "DRAFT_CHANGED")).toBe("changed");
   });

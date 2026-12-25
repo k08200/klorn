@@ -97,7 +97,7 @@ export function useDecisions() {
         void refresh();
         return "done";
       } catch (err) {
-        const end = approveProblem(err);
+        const end = approveProblem(err, model.sendsMail);
         notify(
           t(
             end === "changed"
