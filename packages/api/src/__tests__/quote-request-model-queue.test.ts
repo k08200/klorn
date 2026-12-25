@@ -304,6 +304,32 @@ describe("the quote-request model read", () => {
     expect(modelReadSettled(USER, "bad")).toBe(false);
   });
 
+  it("catches up the next day on a mailbox first opened late in a busy day", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-07T22:00:00Z") });
+    const complete = model(yes);
+    await start(complete);
+    const backlog = many(MAX_READS_PER_DAY + 40);
+    /** One Today load: hands over what is still unread, newest first, as the search does. */
+    const load = async () => {
+      vi.setSystemTime(Date.now() + SEARCH_EVERY_MS);
+      const room = modelReadsWanted(USER);
+      const before = complete.mock.calls.length;
+      const unread = backlog.filter(({ id }) => !modelReadSettled(USER, id)).slice(0, room);
+      queueModelReads(USER, unread);
+      await vi.waitFor(() => expect(complete).toHaveBeenCalledTimes(before + unread.length));
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    };
+    await load();
+    expect(modelReadRequestIds(USER)).toHaveLength(MAX_READS_PER_DAY);
+    await load();
+    expect(complete).toHaveBeenCalledTimes(MAX_READS_PER_DAY);
+
+    vi.setSystemTime(new Date("2026-12-08T08:00:00Z"));
+    await load();
+    expect(modelReadRequestIds(USER)).toHaveLength(backlog.length);
+    expect(complete).toHaveBeenCalledTimes(backlog.length);
+  });
+
   it("does not hold a spent allowance against the mail", async () => {
     const complete = vi.fn(async () => {
       throw Object.assign(new Error("cap"), { name: "DailyCostCapExceededError" });
