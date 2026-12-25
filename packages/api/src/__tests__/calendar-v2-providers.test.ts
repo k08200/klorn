@@ -93,13 +93,14 @@ describe("Google updateEvent", () => {
     });
   });
 
-  it("an older edit still targets primary and sends nothing", async () => {
+  it("an older edit still targets primary and emails no one", async () => {
     const session = googleSessionFromClient({} as never);
     await session.updateEvent("e1", { timeZone: "Asia/Seoul", summary: "x" });
     expect(m.patch).toHaveBeenCalledWith({
       calendarId: "primary",
       eventId: "e1",
       requestBody: { summary: "x" },
+      sendUpdates: "none",
     });
   });
 });
@@ -194,9 +195,17 @@ describe("Google listCalendars / hasEvent / move / delete", () => {
       destination: "team@group",
     });
     await session.deleteEvent("e1", "team@group");
-    expect(m.del).toHaveBeenCalledWith({ calendarId: "team@group", eventId: "e1" });
+    expect(m.del).toHaveBeenCalledWith({
+      calendarId: "team@group",
+      eventId: "e1",
+      sendUpdates: "none",
+    });
     await session.deleteEvent("e2");
-    expect(m.del).toHaveBeenLastCalledWith({ calendarId: "primary", eventId: "e2" });
+    expect(m.del).toHaveBeenLastCalledWith({
+      calendarId: "primary",
+      eventId: "e2",
+      sendUpdates: "none",
+    });
   });
 });
 
