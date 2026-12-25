@@ -2413,6 +2413,7 @@ describe("a deadline whose mail names no hour", () => {
     ["today", "Please reply by today with your estimate.", "07T16:00", "08T00:01"],
     ["오늘", "오늘까지 회신 부탁드립니다.", "07T16:00", "08T00:01"],
     ["tomorrow", "Please reply by tomorrow with your estimate.", "08T16:00", "09T00:01"],
+    ["midnight", "Please reply by midnight with your estimate.", "07T16:00", "08T00:01"],
     // Read as noon: at 15:00 it is not late, for nobody wrote noon.
     ["tomorrow morning", "Please reply by tomorrow morning.", "08T15:00", "09T00:01"],
   ])("by %s: no hour, and late only once the day is over", async (_, body, inTheDay, after) => {
@@ -2424,6 +2425,14 @@ describe("a deadline whose mail names no hour", () => {
     ["5pm", "Please reply by 5pm today.", "07T16:59", "07T17:01"],
     ["noon", "Please reply by noon tomorrow.", "08T11:59", "08T12:01"],
     ["오후 5시", "오늘 오후 5시까지 회신 부탁드립니다.", "07T16:59", "07T17:01"],
+    ["five", "Please reply by five.", "07T16:59", "07T17:01"],
+    ["5시", "오늘 5시까지 회신 부탁드립니다.", "07T16:59", "07T17:01"],
+    [
+      "a weekday in brackets",
+      "12월 8일(화요일) 오후 3시까지 회신 부탁드립니다.",
+      "08T14:59",
+      "08T15:01",
+    ],
     // Another zone's hour is still an hour the sender wrote.
     ["5pm ET", "Please reply by 5pm ET.", "07T13:59", "07T14:01"],
   ])("by %s: a written hour is late at that hour", async (_, body, before, after) => {

@@ -9,7 +9,7 @@
  * (scripts/backfill-commitment-due-at.ts) loads rows and applies the plan.
  */
 
-import { findDuePhrase, resolveDueText } from "./commitment-due.js";
+import { findDuePhrase, findDuePhrases, resolveDueText } from "./commitment-due.js";
 
 export interface DueBackfillRow {
   id: string;
@@ -63,6 +63,39 @@ export function planDueBackfill(row: DueBackfillRow, timeZone: string): DueBackf
   return resolution.status === "resolved"
     ? { ...base, outcome: "resolved", dueAt: resolution.dueAt }
     : { ...base, outcome: resolution.status, dueAt: null };
+}
+
+export interface DueRereadRow extends DueBackfillRow {
+  dueAt: Date;
+}
+
+export interface DueRereadDecision {
+  id: string;
+  userId: string;
+  /** What the row holds now; the write is conditional on it. */
+  from: Date;
+  to: Date;
+  dueText: string;
+}
+
+/**
+ * A second reading of a row that already has a deadline, for wording the rules
+ * have learned since ("11월 20일(금요일) 오후 3시까지" was kept as "11월 20일"
+ * with no hour). Null unless the stored deadline is exactly what the stored
+ * wording says, so a date someone set, or the model gave, is never replaced;
+ * and unless the evidence now holds a longer phrase around that same wording.
+ */
+export function planDueReread(row: DueRereadRow, timeZone: string): DueRereadDecision | null {
+  const { dueText, evidenceText } = row;
+  if (!dueText || !evidenceText) return null;
+  const ctx = { referenceDate: row.sourceReceivedAt ?? row.createdAt, timeZone };
+  const stored = resolveDueText(dueText, ctx);
+  if (stored.status !== "resolved" || stored.dueAt.getTime() !== row.dueAt.getTime()) return null;
+  const phrase = findDuePhrases(evidenceText).find((p) => p !== dueText && p.includes(dueText));
+  if (!phrase) return null;
+  const read = resolveDueText(phrase, ctx);
+  if (read.status !== "resolved" || read.dueAt.getTime() === row.dueAt.getTime()) return null;
+  return { id: row.id, userId: row.userId, from: row.dueAt, to: read.dueAt, dueText: phrase };
 }
 
 /** Aggregate counts only — safe to print from prod (no ids, wording, or text). */

@@ -1,0 +1,2252 @@
+[
+  {
+    "id": "dw-zh-001",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-12-22T19:21",
+    "text": "后天中午12点前告诉我选哪个方案。",
+    "expected": "2026-12-24T12:00",
+    "why": "noon in two days"
+  },
+  {
+    "id": "dw-zh-002",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-10-28T09:05",
+    "text": "报名截止到本周六午夜。",
+    "expected": "2026-10-31T23:59",
+    "why": "midnight of a named day"
+  },
+  {
+    "id": "dw-zh-003",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-11-18T11:20",
+    "text": "月底前请把差旅费的票据交齐。",
+    "expected": "2026-11-30T23:59",
+    "why": "month end"
+  },
+  {
+    "id": "dw-zh-004",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-11-13T15:26",
+    "text": "周日24点前完成线上报名即可。",
+    "expected": "2026-11-15T23:59",
+    "why": "24 o'clock of a named day"
+  },
+  {
+    "id": "dw-zh-005",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-12-16T17:12",
+    "text": "明天0点前请完成切换。",
+    "expected": null,
+    "why": "0 o'clock of a named day is unclear"
+  },
+  {
+    "id": "dw-zh-006",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-12-07T14:03",
+    "text": "訂金請於 12 月 18 日 ( 週五 ) 前匯入。",
+    "expected": "2026-12-18T23:59",
+    "why": "spaced date with half-width brackets"
+  },
+  {
+    "id": "dw-zh-007",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-11-12T14:20",
+    "text": "请在今天下午5点前把修改后的报价单发给我。",
+    "expected": "2026-11-12T17:00",
+    "why": "today 5 pm"
+  },
+  {
+    "id": "dw-zh-008",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-11-11T15:51",
+    "text": "请在本月内处理完考勤异常。",
+    "expected": "2026-11-30T23:59",
+    "why": "within this month"
+  },
+  {
+    "id": "dw-zh-009",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-11-12T09:40",
+    "text": "我对这版方案有三点建议，供参考。",
+    "expected": null,
+    "why": "three points, not an hour"
+  },
+  {
+    "id": "dw-zh-010",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-12-03T23:10",
+    "text": "請於兩小時內回信確認。",
+    "expected": "2026-12-04T01:10",
+    "why": "exact hours crossing midnight"
+  },
+  {
+    "id": "dw-zh-011",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-11-27T09:03",
+    "text": "周五前把清单发我。",
+    "expected": null,
+    "why": "plain weekday equals the received weekday"
+  },
+  {
+    "id": "dw-zh-012",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-12-30T15:37",
+    "text": "请在24小时内确认订单，否则价格不再保留。",
+    "expected": "2026-12-31T15:37",
+    "why": "exact hours from received"
+  },
+  {
+    "id": "dw-zh-013",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-12-09T13:15",
+    "text": "請於本週五下午四點半以前回覆是否出席。",
+    "expected": "2026-12-11T16:30",
+    "why": "half past four this Friday"
+  },
+  {
+    "id": "dw-zh-014",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-12-11T16:00",
+    "text": "盘点结果最晚星期一上午给我。",
+    "expected": "2026-12-14T12:00",
+    "why": "morning with no hour"
+  },
+  {
+    "id": "dw-zh-015",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-12-23T10:50",
+    "text": "前天下午的会议记录我已经存档。",
+    "expected": null,
+    "why": "past day"
+  },
+  {
+    "id": "dw-zh-016",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-10-20T16:16",
+    "text": "两周内请完成整改并书面回复。",
+    "expected": "2026-11-03T23:59",
+    "why": "within two weeks"
+  },
+  {
+    "id": "dw-zh-017",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-10-21T10:31",
+    "text": "下午两点一刻之前请把签到表传给我。",
+    "expected": "2026-10-21T14:15",
+    "why": "quarter past two pm, received day"
+  },
+  {
+    "id": "dw-zh-018",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-11-18T16:22",
+    "text": "每周五我们都会更新库存表。",
+    "expected": null,
+    "why": "recurring day"
+  },
+  {
+    "id": "dw-zh-019",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-10-30T18:07",
+    "text": "这个项目前后花了两天时间。",
+    "expected": null,
+    "why": "duration, 前后 is not a deadline"
+  },
+  {
+    "id": "dw-zh-020",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-11-19T14:30",
+    "text": "今天上午10点前请把名单给我。",
+    "expected": null,
+    "why": "deadline already past"
+  },
+  {
+    "id": "dw-zh-021",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-11-23T14:14",
+    "text": "尾款请在下个月5号之前付清。",
+    "expected": "2026-12-05T23:59",
+    "why": "day of next month"
+  },
+  {
+    "id": "dw-zh-022",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-11-23T10:26",
+    "text": "请在周三或周四前给我答复。",
+    "expected": null,
+    "why": "two possible days"
+  },
+  {
+    "id": "dw-zh-023",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-11-25T14:48",
+    "text": "样品请送到3号楼前台。",
+    "expected": null,
+    "why": "building number and front desk"
+  },
+  {
+    "id": "dw-zh-024",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-10-22T07:35",
+    "text": "请在9点前回复我。",
+    "expected": null,
+    "why": "bare 9 has no am/pm"
+  },
+  {
+    "id": "dw-zh-025",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-12-28T10:44",
+    "text": "请在7天内提交退款申请。",
+    "expected": "2027-01-04T23:59",
+    "why": "within days, over the year end"
+  },
+  {
+    "id": "dw-zh-026",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-12-02T10:08",
+    "text": "这批货三天前就已经发出了，请注意查收。",
+    "expected": null,
+    "why": "three days ago"
+  },
+  {
+    "id": "dw-zh-027",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-11-20T18:55",
+    "text": "下周一早上八点半前需要看到测试报告。",
+    "expected": "2026-11-23T08:30",
+    "why": "morning hour next Monday"
+  },
+  {
+    "id": "dw-zh-028",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-11-17T11:05",
+    "text": "麻烦三点前回个话，我好跟客户交代。",
+    "expected": "2026-11-17T15:00",
+    "why": "bare hour 1-6 is afternoon"
+  },
+  {
+    "id": "dw-zh-029",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-12-15T08:25",
+    "text": "本周内请完成系统密码的更换。",
+    "expected": "2026-12-20T23:59",
+    "why": "this week ends on Sunday"
+  },
+  {
+    "id": "dw-zh-030",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-11-16T10:37",
+    "text": "请于十一月二十五日下午六时前提交竞标资料。",
+    "expected": "2026-11-25T18:00",
+    "why": "Chinese numeral date and hour"
+  },
+  {
+    "id": "dw-zh-031",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-11-30T20:15",
+    "text": "5月份的销量比去年好一些。",
+    "expected": null,
+    "why": "month as a topic"
+  },
+  {
+    "id": "dw-zh-032",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-10-13T22:18",
+    "text": "明晚八点之前把最终版海报发到群里。",
+    "expected": "2026-10-14T20:00",
+    "why": "tomorrow evening at 8"
+  },
+  {
+    "id": "dw-zh-033",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-11-19T08:40",
+    "text": "投标文件递交截止时间为2026年12月4日17:00。",
+    "expected": "2026-12-04T17:00",
+    "why": "full date with 24h time"
+  },
+  {
+    "id": "dw-zh-034",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-12-01T09:17",
+    "text": "上周五寄出的文件您收到了吗？",
+    "expected": null,
+    "why": "past weekday"
+  },
+  {
+    "id": "dw-zh-035",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-11-09T08:55",
+    "text": "附件是本周日程，请查阅。",
+    "expected": null,
+    "why": "this week's schedule, not Sunday"
+  },
+  {
+    "id": "dw-zh-036",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-10-14T13:30",
+    "text": "公司成立十周年，感谢您一直以来的支持。",
+    "expected": null,
+    "why": "anniversary"
+  },
+  {
+    "id": "dw-zh-037",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-11-30T09:30",
+    "text": "各部门预算表请于12月10号前交到我这里，谢谢。",
+    "expected": "2026-12-10T23:59",
+    "why": "date only"
+  },
+  {
+    "id": "dw-zh-038",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-11-06T12:24",
+    "text": "客服热线的服务时间是早上九点到下午六点。",
+    "expected": null,
+    "why": "opening hours"
+  },
+  {
+    "id": "dw-zh-039",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-12-29T10:20",
+    "text": "请在1月8日（星期五）前寄回签好的保密协议。",
+    "expected": "2027-01-08T23:59",
+    "why": "date rolls to next year"
+  },
+  {
+    "id": "dw-zh-040",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-12-17T09:48",
+    "text": "下班前给我个准数。",
+    "expected": "2026-12-17T23:59",
+    "why": "end of business day"
+  },
+  {
+    "id": "dw-zh-041",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-09-23T20:10",
+    "text": "今晚12点前提交都算有效，过后系统会自动关闭。",
+    "expected": "2026-09-23T23:59",
+    "why": "tonight 12 is end of the received day"
+  },
+  {
+    "id": "dw-zh-042",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-11-10T09:12",
+    "text": "合同扫描件请于11月20日（周五）下午3点之前上传到系统。",
+    "expected": "2026-11-20T15:00",
+    "why": "date with bracketed weekday and hour"
+  },
+  {
+    "id": "dw-zh-043",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-11-28T17:05",
+    "text": "大后天上午十点前请把演示稿定下来。",
+    "expected": "2026-12-01T10:00",
+    "why": "three days ahead at 10 am"
+  },
+  {
+    "id": "dw-zh-044",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-11-29T11:58",
+    "text": "三天之内麻烦把盖章件寄出来。",
+    "expected": "2026-12-02T23:59",
+    "why": "within three days"
+  },
+  {
+    "id": "dw-zh-045",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-12-04T15:39",
+    "text": "价格还能再便宜一点吗？",
+    "expected": null,
+    "why": "\"a bit cheaper\""
+  },
+  {
+    "id": "dw-zh-046",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-11-17T15:20",
+    "text": "麻烦早一点把资料发来，我们这边比较急。",
+    "expected": null,
+    "why": "\"a bit earlier\", no deadline"
+  },
+  {
+    "id": "dw-zh-047",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-12-08T11:11",
+    "text": "年底前务必把这笔旧账结清。",
+    "expected": "2026-12-31T23:59",
+    "why": "year end"
+  },
+  {
+    "id": "dw-zh-048",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-11-24T10:02",
+    "text": "发票明细最晚后天下班前给财务。",
+    "expected": "2026-11-26T23:59",
+    "why": "close of work the day after tomorrow"
+  },
+  {
+    "id": "dw-zh-049",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-12-14T09:09",
+    "text": "今天晚上之前把附件补上就可以。",
+    "expected": "2026-12-14T23:59",
+    "why": "evening with no hour"
+  },
+  {
+    "id": "dw-zh-050",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-12-01T18:33",
+    "text": "明早9点前能不能把样品照片传过来？",
+    "expected": "2026-12-02T09:00",
+    "why": "tomorrow morning at 9"
+  },
+  {
+    "id": "dw-zh-051",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-10-15T16:48",
+    "text": "這份問卷請在下週三中午前填妥寄回。",
+    "expected": "2026-10-21T12:00",
+    "why": "noon on Wednesday of next week"
+  },
+  {
+    "id": "dw-zh-052",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-12-10T11:45",
+    "text": "我们的例会一周一次，欢迎旁听。",
+    "expected": null,
+    "why": "once a week, not Monday"
+  },
+  {
+    "id": "dw-zh-053",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-11-26T13:42",
+    "text": "五点半前把会议纪要发我一下。",
+    "expected": "2026-11-26T17:30",
+    "why": "bare half past five"
+  },
+  {
+    "id": "dw-zh-054",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-10-26T09:55",
+    "text": "礼拜四之前把人数报给我就行。",
+    "expected": "2026-10-29T23:59",
+    "why": "plain weekday"
+  },
+  {
+    "id": "dw-zh-055",
+    "set": "dev",
+    "lang": "zh",
+    "received": "2026-11-05T12:50",
+    "text": "请 于 今日 18：00 前 反馈 修改 意见 。",
+    "expected": "2026-11-05T18:00",
+    "why": "full-width colon and spacing"
+  },
+  {
+    "id": "dw-en-001",
+    "set": "dev",
+    "lang": "en",
+    "received": "2026-11-19T09:22",
+    "text": "Please reply within 48 hours to keep the reservation.",
+    "expected": "2026-11-21T09:22",
+    "why": "exact hours"
+  },
+  {
+    "id": "dw-en-002",
+    "set": "dev",
+    "lang": "en",
+    "received": "2026-12-09T11:26",
+    "text": "Would you be able to reduce the price by five?",
+    "expected": null,
+    "why": "amount"
+  },
+  {
+    "id": "dw-en-003",
+    "set": "dev",
+    "lang": "en",
+    "received": "2026-11-18T10:15",
+    "text": "Can you get me the figures by five?",
+    "expected": "2026-11-18T17:00",
+    "why": "bare five is afternoon"
+  },
+  {
+    "id": "dw-en-004",
+    "set": "dev",
+    "lang": "en",
+    "received": "2026-11-26T07:45",
+    "text": "Please get back to me by eight.",
+    "expected": null,
+    "why": "bare 8 has no am/pm"
+  },
+  {
+    "id": "dw-en-005",
+    "set": "dev",
+    "lang": "en",
+    "received": "2026-12-16T14:52",
+    "text": "Please send the inventory by Tuesday or Thursday.",
+    "expected": null,
+    "why": "two possible days"
+  },
+  {
+    "id": "dw-en-006",
+    "set": "dev",
+    "lang": "en",
+    "received": "2026-11-13T10:10",
+    "text": "The Midnight blue fabric is back in stock.",
+    "expected": null,
+    "why": "colour name"
+  },
+  {
+    "id": "dw-en-007",
+    "set": "dev",
+    "lang": "en",
+    "received": "2026-12-10T09:50",
+    "text": "Please send the slides before four thirty.",
+    "expected": "2026-12-10T16:30",
+    "why": "spoken half hour"
+  },
+  {
+    "id": "dw-en-008",
+    "set": "dev",
+    "lang": "en",
+    "received": "2026-12-01T10:29",
+    "text": "Thank you for the samples you sent last Friday.",
+    "expected": null,
+    "why": "past weekday"
+  },
+  {
+    "id": "dw-en-009",
+    "set": "dev",
+    "lang": "en",
+    "received": "2026-11-16T15:55",
+    "text": "The revised quote should be with us by five on Friday.",
+    "expected": "2026-11-20T17:00",
+    "why": "hour before weekday"
+  },
+  {
+    "id": "dw-en-010",
+    "set": "dev",
+    "lang": "en",
+    "received": "2026-11-24T13:28",
+    "text": "I need the draft back by 5 today.",
+    "expected": "2026-11-24T17:00",
+    "why": "bare 5 today"
+  },
+  {
+    "id": "dw-en-011",
+    "set": "dev",
+    "lang": "en",
+    "received": "2026-10-08T12:12",
+    "text": "Please finish the training by the end of the month.",
+    "expected": "2026-10-31T23:59",
+    "why": "month end"
+  },
+  {
+    "id": "dw-en-012",
+    "set": "dev",
+    "lang": "en",
+    "received": "2026-11-12T14:20",
+    "text": "Please upload the signed form by midnight.",
+    "expected": "2026-11-12T23:59",
+    "why": "midnight of the received day"
+  },
+  {
+    "id": "dw-en-013",
+    "set": "dev",
+    "lang": "en",
+    "received": "2026-11-10T13:37",
+    "text": "We enjoyed the midnight snack menu your team proposed.",
+    "expected": null,
+    "why": "adjective use"
+  },
+  {
+    "id": "dw-en-014",
+    "set": "dev",
+    "lang": "en",
+    "received": "2026-10-27T08:33",
+    "text": "Let me have your comments by three o'clock.",
+    "expected": "2026-10-27T15:00",
+    "why": "o'clock form"
+  },
+  {
+    "id": "dw-en-015",
+    "set": "dev",
+    "lang": "en",
+    "received": "2026-11-25T16:31",
+    "text": "We need the signed copy by end of business tomorrow.",
+    "expected": "2026-11-26T23:59",
+    "why": "end of business day"
+  },
+  {
+    "id": "dw-en-016",
+    "set": "dev",
+    "lang": "en",
+    "received": "2026-10-29T16:03",
+    "text": "The proposal was reviewed by five people on our team.",
+    "expected": null,
+    "why": "number of reviewers"
+  },
+  {
+    "id": "dw-en-017",
+    "set": "dev",
+    "lang": "en",
+    "received": "2026-12-29T11:40",
+    "text": "Please pay the deposit by Friday, January 15.",
+    "expected": "2027-01-15T23:59",
+    "why": "weekday and date, coming year"
+  },
+  {
+    "id": "dw-en-018",
+    "set": "dev",
+    "lang": "en",
+    "received": "2026-10-20T11:02",
+    "text": "The portal closes at midnight tonight, so please send your bid before then.",
+    "expected": "2026-10-20T23:59",
+    "why": "midnight tonight"
+  },
+  {
+    "id": "dw-en-019",
+    "set": "dev",
+    "lang": "en",
+    "received": "2026-12-03T15:48",
+    "text": "Our servers restart at midnight every day, so no action is needed.",
+    "expected": null,
+    "why": "recurring event, no deadline"
+  },
+  {
+    "id": "dw-en-020",
+    "set": "dev",
+    "lang": "en",
+    "received": "2026-11-30T18:10",
+    "text": "Submissions must reach us no later than midnight tomorrow.",
+    "expected": "2026-12-01T23:59",
+    "why": "midnight of tomorrow"
+  },
+  {
+    "id": "dw-en-021",
+    "set": "dev",
+    "lang": "en",
+    "received": "2026-12-02T09:35",
+    "text": "We need your vote before midnight on Friday.",
+    "expected": "2026-12-04T23:59",
+    "why": "midnight of a named weekday"
+  },
+  {
+    "id": "dw-en-022",
+    "set": "dev",
+    "lang": "en",
+    "received": "2026-11-04T08:58",
+    "text": "The frame needs a two by four on each side.",
+    "expected": null,
+    "why": "lumber size"
+  },
+  {
+    "id": "dw-en-023",
+    "set": "dev",
+    "lang": "en",
+    "received": "2026-12-21T14:05",
+    "text": "All expense claims are due January 15 (Friday).",
+    "expected": "2027-01-15T23:59",
+    "why": "date with bracketed weekday"
+  },
+  {
+    "id": "dw-en-024",
+    "set": "dev",
+    "lang": "en",
+    "received": "2026-12-08T16:45",
+    "text": "Kindly return the questionnaire by midnight on December 14.",
+    "expected": "2026-12-14T23:59",
+    "why": "midnight of a named date"
+  },
+  {
+    "id": "dw-en-025",
+    "set": "dev",
+    "lang": "en",
+    "received": "2026-12-14T17:20",
+    "text": "Could you confirm the headcount by two tomorrow?",
+    "expected": "2026-12-15T14:00",
+    "why": "bare two tomorrow"
+  },
+  {
+    "id": "dw-ko-001",
+    "set": "dev",
+    "lang": "ko",
+    "received": "2026-12-09T07:50",
+    "text": "9시까지 회신해 주세요.",
+    "expected": null,
+    "why": "bare 9 has no am/pm"
+  },
+  {
+    "id": "dw-ko-002",
+    "set": "dev",
+    "lang": "ko",
+    "received": "2026-11-11T09:27",
+    "text": "매주 금요일에 재고 현황을 공유하고 있습니다.",
+    "expected": null,
+    "why": "recurring day"
+  },
+  {
+    "id": "dw-ko-003",
+    "set": "dev",
+    "lang": "ko",
+    "received": "2026-11-23T12:44",
+    "text": "모레 오후 2시 30분까지 의견 주시면 반영하겠습니다.",
+    "expected": "2026-11-25T14:30",
+    "why": "two days ahead with minutes"
+  },
+  {
+    "id": "dw-ko-004",
+    "set": "dev",
+    "lang": "ko",
+    "received": "2026-10-28T13:13",
+    "text": "지난주 목요일에 보내 주신 자료 잘 받았습니다.",
+    "expected": null,
+    "why": "past day"
+  },
+  {
+    "id": "dw-ko-005",
+    "set": "dev",
+    "lang": "ko",
+    "received": "2026-11-30T17:58",
+    "text": "24시간 이내에 답변 부탁드립니다.",
+    "expected": "2026-12-01T17:58",
+    "why": "exact hours"
+  },
+  {
+    "id": "dw-ko-006",
+    "set": "dev",
+    "lang": "ko",
+    "received": "2026-12-15T08:47",
+    "text": "이번 주까지 비밀번호를 변경해 주세요.",
+    "expected": "2026-12-20T23:59",
+    "why": "this week ends on Sunday"
+  },
+  {
+    "id": "dw-ko-007",
+    "set": "dev",
+    "lang": "ko",
+    "received": "2026-12-17T11:38",
+    "text": "창립 5주년을 진심으로 축하드립니다.",
+    "expected": null,
+    "why": "anniversary"
+  },
+  {
+    "id": "dw-ko-008",
+    "set": "dev",
+    "lang": "ko",
+    "received": "2026-12-02T16:41",
+    "text": "회의 자료는 내일 오전 10시까지 공유해 주시기 바랍니다.",
+    "expected": "2026-12-03T10:00",
+    "why": "tomorrow 10 am"
+  },
+  {
+    "id": "dw-ko-009",
+    "set": "dev",
+    "lang": "ko",
+    "received": "2026-12-03T14:09",
+    "text": "설치 작업에는 총 5시간이 걸렸습니다.",
+    "expected": null,
+    "why": "duration"
+  },
+  {
+    "id": "dw-ko-010",
+    "set": "dev",
+    "lang": "ko",
+    "received": "2026-11-12T14:20",
+    "text": "수정된 견적서를 오늘 5시까지 보내 주세요.",
+    "expected": "2026-11-12T17:00",
+    "why": "bare 5 is afternoon"
+  },
+  {
+    "id": "dw-ko-011",
+    "set": "dev",
+    "lang": "ko",
+    "received": "2026-11-18T15:23",
+    "text": "정산 서류는 이달 말까지 제출 바랍니다.",
+    "expected": "2026-11-30T23:59",
+    "why": "month end"
+  },
+  {
+    "id": "dw-ko-012",
+    "set": "dev",
+    "lang": "ko",
+    "received": "2026-11-25T11:19",
+    "text": "다음 주 수요일 정오까지 샘플을 보내 주십시오.",
+    "expected": "2026-12-02T12:00",
+    "why": "noon on Wednesday of next week"
+  },
+  {
+    "id": "dw-ko-013",
+    "set": "dev",
+    "lang": "ko",
+    "received": "2026-11-24T16:36",
+    "text": "오늘 오전 11시까지 명단을 보내 주세요.",
+    "expected": null,
+    "why": "deadline already past"
+  },
+  {
+    "id": "dw-ko-014",
+    "set": "dev",
+    "lang": "ko",
+    "received": "2026-12-28T10:06",
+    "text": "입금은 1월 8일(금요일)까지 완료해 주세요.",
+    "expected": "2027-01-08T23:59",
+    "why": "coming year with bracketed weekday"
+  },
+  {
+    "id": "dw-ko-015",
+    "set": "dev",
+    "lang": "ko",
+    "received": "2026-11-13T10:55",
+    "text": "저희 매장 영업은 3시에서 5시까지입니다.",
+    "expected": null,
+    "why": "opening hours"
+  },
+  {
+    "id": "dw-ko-016",
+    "set": "dev",
+    "lang": "ko",
+    "received": "2026-11-09T09:14",
+    "text": "계약서 초안은 11월 20일(금) 오후 3시까지 회신 부탁드립니다.",
+    "expected": "2026-11-20T15:00",
+    "why": "short bracketed weekday"
+  },
+  {
+    "id": "dw-ko-017",
+    "set": "dev",
+    "lang": "ko",
+    "received": "2026-11-17T10:32",
+    "text": "신청서는 자정까지 제출하시면 됩니다.",
+    "expected": "2026-11-17T23:59",
+    "why": "midnight of the received day"
+  },
+  {
+    "id": "dw-ko-018",
+    "set": "dev",
+    "lang": "ko",
+    "received": "2026-12-11T18:02",
+    "text": "3일 이내에 서명본을 보내 주세요.",
+    "expected": "2026-12-14T23:59",
+    "why": "within days"
+  },
+  {
+    "id": "dw-ko-019",
+    "set": "dev",
+    "lang": "ko",
+    "received": "2026-10-20T13:05",
+    "text": "금요일까지 참석 여부를 알려 주세요.",
+    "expected": "2026-10-23T23:59",
+    "why": "plain weekday"
+  },
+  {
+    "id": "dw-ko-020",
+    "set": "dev",
+    "lang": "ko",
+    "received": "2026-12-07T09:31",
+    "text": "퇴근 전까지 최종본 한 번만 확인해 주세요.",
+    "expected": "2026-12-07T23:59",
+    "why": "end of business day"
+  },
+  {
+    "id": "dwb-zh-001",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-12-01T22:26",
+    "text": "请在3小时内完成身份验证。",
+    "expected": "2026-12-02T01:26",
+    "why": "exact hours crossing midnight"
+  },
+  {
+    "id": "dwb-zh-002",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-10-30T08:49",
+    "text": "三週內請完成驗收並簽名。",
+    "expected": "2026-11-20T23:59",
+    "why": "within three weeks"
+  },
+  {
+    "id": "dwb-zh-003",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-12-10T10:15",
+    "text": "请于今天下午四点前把审核意见返给我们。",
+    "expected": "2026-12-10T16:00",
+    "why": "today 4 pm in Chinese numerals"
+  },
+  {
+    "id": "dwb-zh-004",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-11-28T19:47",
+    "text": "后天之前把翻译稿校对好。",
+    "expected": "2026-11-30T23:59",
+    "why": "date word only, over month end"
+  },
+  {
+    "id": "dwb-zh-005",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-12-14T10:01",
+    "text": "快递放在前台了，有空去取一下。",
+    "expected": null,
+    "why": "front desk"
+  },
+  {
+    "id": "dwb-zh-006",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-12-22T08:39",
+    "text": "申请表请在2027年1月20日下午2:30之前邮寄或面交。",
+    "expected": "2027-01-20T14:30",
+    "why": "full date with pm colon time"
+  },
+  {
+    "id": "dwb-zh-007",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-12-22T14:38",
+    "text": "昨天晚上八点前后系统出现过短暂中断。",
+    "expected": null,
+    "why": "past time, around"
+  },
+  {
+    "id": "dwb-zh-008",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-11-12T08:07",
+    "text": "這禮拜六前把貨款結清。",
+    "expected": "2026-11-14T23:59",
+    "why": "traditional 禮拜 with 這"
+  },
+  {
+    "id": "dwb-zh-009",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-11-03T09:28",
+    "text": "麻煩在下午3點前把附件重新寄一次。",
+    "expected": "2026-11-03T15:00",
+    "why": "traditional, pm hour, no day"
+  },
+  {
+    "id": "dwb-zh-010",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-12-09T15:57",
+    "text": "15号前请把水电费转过来。",
+    "expected": "2026-12-15T23:59",
+    "why": "day number only"
+  },
+  {
+    "id": "dwb-zh-011",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-12-03T09:15",
+    "text": "请在12月6日0点前完成注销。",
+    "expected": null,
+    "why": "0 o'clock of a named date is unclear"
+  },
+  {
+    "id": "dwb-zh-012",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2027-02-09T10:12",
+    "text": "月末前把库存差异说明补齐。",
+    "expected": "2027-02-28T23:59",
+    "why": "February month end"
+  },
+  {
+    "id": "dwb-zh-013",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-12-25T10:19",
+    "text": "這份文件一式三份，請您過目。",
+    "expected": null,
+    "why": "copies, no deadline"
+  },
+  {
+    "id": "dwb-zh-014",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-11-25T09:34",
+    "text": "请在下月底之前完成供应商资料更新。",
+    "expected": "2026-12-31T23:59",
+    "why": "end of next month"
+  },
+  {
+    "id": "dwb-zh-015",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-11-18T18:14",
+    "text": "快递请赶在星期六中午之前送到前台。",
+    "expected": "2026-11-21T12:00",
+    "why": "deadline is noon on Saturday"
+  },
+  {
+    "id": "dwb-zh-016",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-12-08T09:52",
+    "text": "最迟礼拜五，把装修图纸交给物业。",
+    "expected": "2026-12-11T23:59",
+    "why": "latest-by form with 礼拜"
+  },
+  {
+    "id": "dwb-zh-017",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-10-14T11:16",
+    "text": "今天4：30前请把样册寄出。",
+    "expected": "2026-10-14T16:30",
+    "why": "bare full-width colon time"
+  },
+  {
+    "id": "dwb-zh-018",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-11-21T13:50",
+    "text": "五天内请将退换的商品寄回。",
+    "expected": "2026-11-26T23:59",
+    "why": "within five days"
+  },
+  {
+    "id": "dwb-zh-019",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-10-23T17:49",
+    "text": "下周二上午11点前把排期表定稿。",
+    "expected": "2026-10-27T11:00",
+    "why": "Tuesday of next week"
+  },
+  {
+    "id": "dwb-zh-020",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-11-05T16:28",
+    "text": "一周内请把反馈意见汇总给项目组。",
+    "expected": "2026-11-12T23:59",
+    "why": "within one week"
+  },
+  {
+    "id": "dwb-zh-021",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-12-28T13:35",
+    "text": "本店营业时间为10:00至20:00，欢迎光临。",
+    "expected": null,
+    "why": "opening hours"
+  },
+  {
+    "id": "dwb-zh-022",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-12-07T08:20",
+    "text": "本周一直在下雨，工地进度有些慢。",
+    "expected": null,
+    "why": "\"all this week\", not Monday"
+  },
+  {
+    "id": "dwb-zh-023",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-11-13T09:11",
+    "text": "今天（周五）下午六点以前，把周报交上来。",
+    "expected": "2026-11-13T18:00",
+    "why": "today with matching weekday"
+  },
+  {
+    "id": "dwb-zh-024",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-12-07T13:22",
+    "text": "周三晚上9点前把直播脚本定下来。",
+    "expected": "2026-12-09T21:00",
+    "why": "plain weekday, evening hour"
+  },
+  {
+    "id": "dwb-zh-025",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-12-11T08:31",
+    "text": "正午前请确认午餐份数。",
+    "expected": "2026-12-11T12:00",
+    "why": "noon with no day"
+  },
+  {
+    "id": "dwb-zh-026",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-11-15T10:59",
+    "text": "投票通道午夜关闭，请在此之前完成投票。",
+    "expected": "2026-11-15T23:59",
+    "why": "midnight with no day"
+  },
+  {
+    "id": "dwb-zh-027",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-11-20T10:48",
+    "text": "下星期四前請完成線上課程。",
+    "expected": "2026-11-26T23:59",
+    "why": "Thursday of next week"
+  },
+  {
+    "id": "dwb-zh-028",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-11-16T12:01",
+    "text": "请于2026-11-30 17:00前提交响应文件。",
+    "expected": "2026-11-30T17:00",
+    "why": "ISO date with time"
+  },
+  {
+    "id": "dwb-zh-029",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-10-12T10:23",
+    "text": "大後天中午以前請告知最終數量。",
+    "expected": "2026-10-15T12:00",
+    "why": "noon three days ahead"
+  },
+  {
+    "id": "dwb-zh-030",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-10-19T18:24",
+    "text": "这周三18:30以前请完成签核。",
+    "expected": "2026-10-21T18:30",
+    "why": "this Wednesday with 24h time"
+  },
+  {
+    "id": "dwb-zh-031",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-10-21T09:39",
+    "text": "我们每天下午五点统一发货。",
+    "expected": null,
+    "why": "recurring hour"
+  },
+  {
+    "id": "dwb-zh-032",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-11-10T08:16",
+    "text": "请务必赶在明天下班之前把付款凭证发来。",
+    "expected": "2026-11-11T23:59",
+    "why": "close of work tomorrow"
+  },
+  {
+    "id": "dwb-zh-033",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-11-20T09:06",
+    "text": "本周三前需要您提供开票信息。",
+    "expected": null,
+    "why": "this Wednesday is already past"
+  },
+  {
+    "id": "dwb-zh-034",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-11-30T15:08",
+    "text": "周四零点前请备份好数据。",
+    "expected": null,
+    "why": "0 o'clock of a named day is unclear"
+  },
+  {
+    "id": "dwb-zh-035",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-11-09T07:58",
+    "text": "四十八小时内请给出处理方案。",
+    "expected": "2026-11-11T07:58",
+    "why": "numeral hours"
+  },
+  {
+    "id": "dwb-zh-036",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-12-18T14:55",
+    "text": "下礼拜一早上九点之前，请把新合同放到共享文件夹。",
+    "expected": "2026-12-21T09:00",
+    "why": "next Monday morning"
+  },
+  {
+    "id": "dwb-zh-037",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-10-28T10:53",
+    "text": "整个安装过程大约需要三个小时。",
+    "expected": null,
+    "why": "duration"
+  },
+  {
+    "id": "dwb-zh-038",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-12-26T10:34",
+    "text": "请于10日内办理续费手续。",
+    "expected": "2027-01-05T23:59",
+    "why": "within ten days over the year end"
+  },
+  {
+    "id": "dwb-zh-039",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-12-08T10:42",
+    "text": "请于12月14日或12月16日前回复。",
+    "expected": null,
+    "why": "two possible dates"
+  },
+  {
+    "id": "dwb-zh-040",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-11-19T19:30",
+    "text": "以前的报价单已经作废，请以新版为准。",
+    "expected": null,
+    "why": "\"previous\", no date"
+  },
+  {
+    "id": "dwb-zh-041",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-11-10T17:23",
+    "text": "上星期四的讨论纪要见附件。",
+    "expected": null,
+    "why": "past day"
+  },
+  {
+    "id": "dwb-zh-042",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-12-18T09:37",
+    "text": "我司之前已提交过两次资料。",
+    "expected": null,
+    "why": "\"earlier\", count of times"
+  },
+  {
+    "id": "dwb-zh-043",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-11-24T13:02",
+    "text": "请尽快回复，谢谢。",
+    "expected": null,
+    "why": "urgency with no deadline"
+  },
+  {
+    "id": "dwb-zh-044",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-12-01T13:56",
+    "text": "能不能早点安排发货？",
+    "expected": null,
+    "why": "\"earlier\", no deadline"
+  },
+  {
+    "id": "dwb-zh-045",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-11-18T11:29",
+    "text": "星期三之前把草稿给我。",
+    "expected": null,
+    "why": "plain weekday equals the received weekday"
+  },
+  {
+    "id": "dwb-zh-046",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-11-06T14:33",
+    "text": "这个月20号中午十二点前要拿到批复。",
+    "expected": "2026-11-20T12:00",
+    "why": "day of this month at noon"
+  },
+  {
+    "id": "dwb-zh-047",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-12-02T11:04",
+    "text": "这款产品的合格率达到了99.5点。",
+    "expected": null,
+    "why": "index points"
+  },
+  {
+    "id": "dwb-zh-048",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-12-03T17:31",
+    "text": "这周之内请把旧设备清单整理出来。",
+    "expected": "2026-12-06T23:59",
+    "why": "within this week"
+  },
+  {
+    "id": "dwb-zh-049",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-12-29T13:08",
+    "text": "大后天前给我结果就来得及。",
+    "expected": "2027-01-01T23:59",
+    "why": "three days ahead, over year end"
+  },
+  {
+    "id": "dwb-zh-050",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-11-05T14:59",
+    "text": "目前库存只剩一点了，请知悉。",
+    "expected": null,
+    "why": "\"a little\", not one o'clock"
+  },
+  {
+    "id": "dwb-zh-051",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-11-27T10:05",
+    "text": "保证金请于下月3日前缴纳。",
+    "expected": "2026-12-03T23:59",
+    "why": "day of next month"
+  },
+  {
+    "id": "dwb-zh-052",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-12-16T13:44",
+    "text": "两点半之前给我个答复吧。",
+    "expected": "2026-12-16T14:30",
+    "why": "bare half past two"
+  },
+  {
+    "id": "dwb-zh-053",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-11-03T14:17",
+    "text": "感谢您出席我们的二十周年庆典。",
+    "expected": null,
+    "why": "anniversary"
+  },
+  {
+    "id": "dwb-zh-054",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-11-16T09:44",
+    "text": "两周前提交的申请目前还在审批中。",
+    "expected": null,
+    "why": "two weeks ago"
+  },
+  {
+    "id": "dwb-zh-055",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-11-24T11:07",
+    "text": "请各位在下周内交齐体检报告。",
+    "expected": "2026-12-06T23:59",
+    "why": "within next week ends on Sunday"
+  },
+  {
+    "id": "dwb-zh-056",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-10-13T15:32",
+    "text": "我们五年前就开始合作了。",
+    "expected": null,
+    "why": "years ago"
+  },
+  {
+    "id": "dwb-zh-057",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-10-16T09:18",
+    "text": "請於十月三十日前寄出參展申請。",
+    "expected": "2026-10-30T23:59",
+    "why": "Chinese numeral date"
+  },
+  {
+    "id": "dwb-zh-058",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-11-19T11:36",
+    "text": "授权书原件请在11月27日（星期五）17：30前送达。",
+    "expected": "2026-11-27T17:30",
+    "why": "full-width colon with bracketed weekday"
+  },
+  {
+    "id": "dwb-zh-059",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-11-30T11:42",
+    "text": "十二月八号晚上七点之前把节目单发过来。",
+    "expected": "2026-12-08T19:00",
+    "why": "numeral date with evening hour"
+  },
+  {
+    "id": "dwb-zh-060",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-12-09T16:25",
+    "text": "公司的班车每周一三五发车。",
+    "expected": null,
+    "why": "recurring days"
+  },
+  {
+    "id": "dwb-zh-061",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-12-30T09:25",
+    "text": "請於72小時內補件。",
+    "expected": "2027-01-02T09:25",
+    "why": "hours across the year end"
+  },
+  {
+    "id": "dwb-zh-062",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-12-21T11:33",
+    "text": "本周五收工前把样机还回仓库。",
+    "expected": "2026-12-25T23:59",
+    "why": "close of work this Friday"
+  },
+  {
+    "id": "dwb-zh-063",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-11-23T11:51",
+    "text": "下周日常巡检由新同事负责。",
+    "expected": null,
+    "why": "next week's routine, not Sunday"
+  },
+  {
+    "id": "dwb-zh-064",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-11-17T16:09",
+    "text": "後天下午五點前請提供完整的收件資訊。",
+    "expected": "2026-11-19T17:00",
+    "why": "two days ahead at 5 pm"
+  },
+  {
+    "id": "dwb-zh-065",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-11-25T18:44",
+    "text": "明天8点前请把车开到楼下。",
+    "expected": null,
+    "why": "bare 8 has no am/pm"
+  },
+  {
+    "id": "dwb-zh-066",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-12-17T17:35",
+    "text": "下周五 15:00 截止收稿，请合理安排时间。",
+    "expected": "2026-12-25T15:00",
+    "why": "next Friday with 24h time"
+  },
+  {
+    "id": "dwb-zh-067",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-10-26T13:27",
+    "text": "报名时间为11月2日至11月6日。",
+    "expected": null,
+    "why": "range"
+  },
+  {
+    "id": "dwb-zh-068",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-12-14T16:40",
+    "text": "未使用的优惠额度请于12月31日前申请兑换。",
+    "expected": "2026-12-31T23:59",
+    "why": "last day of year"
+  },
+  {
+    "id": "dwb-zh-069",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-11-26T21:05",
+    "text": "今晚十点前还能改，请抓紧提交。",
+    "expected": "2026-11-26T22:00",
+    "why": "tonight at 10"
+  },
+  {
+    "id": "dwb-zh-070",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-11-11T14:46",
+    "text": "明晚之前把会场布置图给我看一眼。",
+    "expected": "2026-11-12T23:59",
+    "why": "tomorrow evening with no hour"
+  },
+  {
+    "id": "dwb-zh-071",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-11-12T10:27",
+    "text": "关于报价，我想补充两点意见。",
+    "expected": null,
+    "why": "two points"
+  },
+  {
+    "id": "dwb-zh-072",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-10-29T12:20",
+    "text": "參賽作品請於週日午夜前上傳。",
+    "expected": "2026-11-01T23:59",
+    "why": "midnight of a named weekday"
+  },
+  {
+    "id": "dwb-zh-073",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-12-24T15:02",
+    "text": "續約意向請於1月15日（週五）以前告知。",
+    "expected": "2027-01-15T23:59",
+    "why": "date rolls to next year"
+  },
+  {
+    "id": "dwb-zh-074",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-11-02T13:19",
+    "text": "本月底前请归还借用的投影仪。",
+    "expected": "2026-11-30T23:59",
+    "why": "end of this month"
+  },
+  {
+    "id": "dwb-zh-075",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-11-26T12:13",
+    "text": "会议室在5号楼三层，进门请先登记。",
+    "expected": null,
+    "why": "building number"
+  },
+  {
+    "id": "dwb-zh-076",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-12-02T14:27",
+    "text": "明天上午之前我需要拿到最新的物流单号。",
+    "expected": "2026-12-03T12:00",
+    "why": "tomorrow morning with no hour"
+  },
+  {
+    "id": "dwb-zh-077",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-12-15T07:52",
+    "text": "十点前把数据给我。",
+    "expected": null,
+    "why": "bare 10 has no am/pm"
+  },
+  {
+    "id": "dwb-zh-078",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-12-15T10:57",
+    "text": "【重要】工资核对请于今日17:00前完成。",
+    "expected": "2026-12-15T17:00",
+    "why": "today with 24h time"
+  },
+  {
+    "id": "dwb-zh-079",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-12-04T09:41",
+    "text": "活动报名截止时间：12月12日24点。",
+    "expected": "2026-12-12T23:59",
+    "why": "24 o'clock of a named date"
+  },
+  {
+    "id": "dwb-zh-080",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-11-17T16:50",
+    "text": "请在今天下午2点前完成打款。",
+    "expected": null,
+    "why": "deadline already past"
+  },
+  {
+    "id": "dwb-zh-081",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-12-31T16:18",
+    "text": "今晚12点之前完成申报，否则视为放弃。",
+    "expected": "2026-12-31T23:59",
+    "why": "tonight 12 on New Year's Eve"
+  },
+  {
+    "id": "dwb-zh-082",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-11-04T20:36",
+    "text": "明早把钥匙的登记信息发我，别晚于八点。",
+    "expected": "2026-11-05T08:00",
+    "why": "morning and hour stated apart"
+  },
+  {
+    "id": "dwb-zh-083",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-11-29T20:02",
+    "text": "明天5点前把接机名单给司机。",
+    "expected": "2026-11-30T17:00",
+    "why": "bare 5 tomorrow"
+  },
+  {
+    "id": "dwb-zh-084",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-11-23T15:14",
+    "text": "麻烦在星期四下午三点一刻前把车牌号报给我。",
+    "expected": "2026-11-26T15:15",
+    "why": "quarter past with plain weekday"
+  },
+  {
+    "id": "dwb-zh-085",
+    "set": "unseen",
+    "lang": "zh",
+    "received": "2026-10-27T15:43",
+    "text": "收到后麻烦一个小时之内回我。",
+    "expected": "2026-10-27T16:43",
+    "why": "one hour"
+  },
+  {
+    "id": "dwb-en-001",
+    "set": "unseen",
+    "lang": "en",
+    "received": "2026-12-01T20:38",
+    "text": "You have until midnight to accept the offer.",
+    "expected": "2026-12-01T23:59",
+    "why": "until midnight"
+  },
+  {
+    "id": "dwb-en-002",
+    "set": "unseen",
+    "lang": "en",
+    "received": "2026-11-30T07:33",
+    "text": "I need the agenda by nine.",
+    "expected": null,
+    "why": "bare 9 has no am/pm"
+  },
+  {
+    "id": "dwb-en-003",
+    "set": "unseen",
+    "lang": "en",
+    "received": "2026-11-09T16:19",
+    "text": "I'd like the shortlist by five on Wednesday.",
+    "expected": "2026-11-11T17:00",
+    "why": "hour before weekday"
+  },
+  {
+    "id": "dwb-en-004",
+    "set": "unseen",
+    "lang": "en",
+    "received": "2026-11-11T09:58",
+    "text": "Kindly send the audit file by 10 a.m. tomorrow.",
+    "expected": "2026-11-12T10:00",
+    "why": "explicit am"
+  },
+  {
+    "id": "dwb-en-005",
+    "set": "unseen",
+    "lang": "en",
+    "received": "2026-10-19T13:50",
+    "text": "Please book your seat by 5:30 on Thursday.",
+    "expected": "2026-10-22T17:30",
+    "why": "bare colon time with weekday"
+  },
+  {
+    "id": "dwb-en-006",
+    "set": "unseen",
+    "lang": "en",
+    "received": "2026-10-28T10:44",
+    "text": "The courier needs the parcel ready before three thirty.",
+    "expected": "2026-10-28T15:30",
+    "why": "spoken half hour"
+  },
+  {
+    "id": "dwb-en-007",
+    "set": "unseen",
+    "lang": "en",
+    "received": "2026-12-09T19:02",
+    "text": "A midnight launch would be a nice idea for the campaign.",
+    "expected": null,
+    "why": "adjective use, no deadline"
+  },
+  {
+    "id": "dwb-en-008",
+    "set": "unseen",
+    "lang": "en",
+    "received": "2026-12-07T08:12",
+    "text": "We would appreciate your approval by COB today.",
+    "expected": "2026-12-07T23:59",
+    "why": "close of business"
+  },
+  {
+    "id": "dwb-en-009",
+    "set": "unseen",
+    "lang": "en",
+    "received": "2026-12-15T09:20",
+    "text": "Could you turn this around by five?",
+    "expected": "2026-12-15T17:00",
+    "why": "bare five"
+  },
+  {
+    "id": "dwb-en-010",
+    "set": "unseen",
+    "lang": "en",
+    "received": "2026-12-03T12:57",
+    "text": "Please drop your feedback in the folder by six o'clock.",
+    "expected": "2026-12-03T18:00",
+    "why": "o'clock form"
+  },
+  {
+    "id": "dwb-en-011",
+    "set": "unseen",
+    "lang": "en",
+    "received": "2026-12-14T11:59",
+    "text": "The booth is open from January 11 to January 14.",
+    "expected": null,
+    "why": "range"
+  },
+  {
+    "id": "dwb-en-012",
+    "set": "unseen",
+    "lang": "en",
+    "received": "2026-12-10T10:15",
+    "text": "Please have the contract signed by midnight.",
+    "expected": "2026-12-10T23:59",
+    "why": "midnight of the received day"
+  },
+  {
+    "id": "dwb-en-013",
+    "set": "unseen",
+    "lang": "en",
+    "received": "2026-10-30T11:18",
+    "text": "The team worked past midnight to fix the outage.",
+    "expected": null,
+    "why": "past event"
+  },
+  {
+    "id": "dwb-en-014",
+    "set": "unseen",
+    "lang": "en",
+    "received": "2026-11-24T08:29",
+    "text": "We must have your answer by half past two.",
+    "expected": "2026-11-24T14:30",
+    "why": "half past form"
+  },
+  {
+    "id": "dwb-en-015",
+    "set": "unseen",
+    "lang": "en",
+    "received": "2026-11-27T09:25",
+    "text": "Please return the form by Friday.",
+    "expected": null,
+    "why": "plain weekday equals the received weekday"
+  },
+  {
+    "id": "dwb-en-016",
+    "set": "unseen",
+    "lang": "en",
+    "received": "2026-12-30T14:47",
+    "text": "Your renewal form is due by January 13 (Wednesday) at 4 p.m.",
+    "expected": "2027-01-13T16:00",
+    "why": "bracketed weekday with hour"
+  },
+  {
+    "id": "dwb-en-017",
+    "set": "unseen",
+    "lang": "en",
+    "received": "2026-11-26T17:44",
+    "text": "Please respond within three days.",
+    "expected": "2026-11-29T23:59",
+    "why": "within days"
+  },
+  {
+    "id": "dwb-en-018",
+    "set": "unseen",
+    "lang": "en",
+    "received": "2026-11-25T10:50",
+    "text": "We went through the applications one by one.",
+    "expected": null,
+    "why": "idiom"
+  },
+  {
+    "id": "dwb-en-019",
+    "set": "unseen",
+    "lang": "en",
+    "received": "2026-12-04T09:46",
+    "text": "Our Midnight Express delivery option costs a little more.",
+    "expected": null,
+    "why": "product name"
+  },
+  {
+    "id": "dwb-en-020",
+    "set": "unseen",
+    "lang": "en",
+    "received": "2026-11-13T10:03",
+    "text": "The deadline for abstracts is 4 December 2026, 17:00.",
+    "expected": "2026-12-04T17:00",
+    "why": "day-first full date"
+  },
+  {
+    "id": "dwb-en-021",
+    "set": "unseen",
+    "lang": "en",
+    "received": "2026-12-18T10:36",
+    "text": "Please RSVP by Friday, January 22.",
+    "expected": "2027-01-22T23:59",
+    "why": "weekday and date next year"
+  },
+  {
+    "id": "dwb-en-022",
+    "set": "unseen",
+    "lang": "en",
+    "received": "2026-12-16T15:27",
+    "text": "Shipping costs went up by 5% this quarter.",
+    "expected": null,
+    "why": "percentage"
+  },
+  {
+    "id": "dwb-en-023",
+    "set": "unseen",
+    "lang": "en",
+    "received": "2026-11-17T11:33",
+    "text": "Send us the final artwork no later than 12 midnight on Thursday.",
+    "expected": "2026-11-19T23:59",
+    "why": "12 midnight of a named weekday"
+  },
+  {
+    "id": "dwb-en-024",
+    "set": "unseen",
+    "lang": "en",
+    "received": "2026-11-12T13:21",
+    "text": "The brochure looks best printed in midnight black.",
+    "expected": null,
+    "why": "colour name"
+  },
+  {
+    "id": "dwb-en-025",
+    "set": "unseen",
+    "lang": "en",
+    "received": "2026-12-02T12:06",
+    "text": "We ship all orders on Fridays.",
+    "expected": null,
+    "why": "recurring day"
+  },
+  {
+    "id": "dwb-en-026",
+    "set": "unseen",
+    "lang": "en",
+    "received": "2026-12-17T18:03",
+    "text": "Please return the keys by one o'clock tomorrow.",
+    "expected": "2026-12-18T13:00",
+    "why": "bare one tomorrow"
+  },
+  {
+    "id": "dwb-en-027",
+    "set": "unseen",
+    "lang": "en",
+    "received": "2026-11-03T09:07",
+    "text": "Entries close at midnight on Sunday, so please submit yours by then.",
+    "expected": "2026-11-08T23:59",
+    "why": "midnight of a named weekday"
+  },
+  {
+    "id": "dwb-en-028",
+    "set": "unseen",
+    "lang": "en",
+    "received": "2026-11-23T13:42",
+    "text": "Your application must be in before midnight tonight.",
+    "expected": "2026-11-23T23:59",
+    "why": "midnight tonight"
+  },
+  {
+    "id": "dwb-en-029",
+    "set": "unseen",
+    "lang": "en",
+    "received": "2026-11-02T08:40",
+    "text": "The storage room measures three by five metres.",
+    "expected": null,
+    "why": "dimensions"
+  },
+  {
+    "id": "dwb-en-030",
+    "set": "unseen",
+    "lang": "en",
+    "received": "2026-12-11T11:14",
+    "text": "Get the purchase order to me by Monday at three.",
+    "expected": "2026-12-14T15:00",
+    "why": "weekday before spoken hour"
+  },
+  {
+    "id": "dwb-en-031",
+    "set": "unseen",
+    "lang": "en",
+    "received": "2026-11-18T14:35",
+    "text": "The night shift runs from midnight to 6 a.m.",
+    "expected": null,
+    "why": "working hours"
+  },
+  {
+    "id": "dwb-en-032",
+    "set": "unseen",
+    "lang": "en",
+    "received": "2026-11-19T16:54",
+    "text": "Please send the receipts by 2 p.m. today.",
+    "expected": null,
+    "why": "deadline already past"
+  },
+  {
+    "id": "dwb-en-033",
+    "set": "unseen",
+    "lang": "en",
+    "received": "2026-10-22T12:25",
+    "text": "Kindly update your profile by the end of this week.",
+    "expected": "2026-10-25T23:59",
+    "why": "week ends on Sunday"
+  },
+  {
+    "id": "dwb-en-034",
+    "set": "unseen",
+    "lang": "en",
+    "received": "2026-11-29T15:12",
+    "text": "Tomorrow at midnight is the cut-off for early booking, so please register before that.",
+    "expected": "2026-11-30T23:59",
+    "why": "midnight of tomorrow"
+  },
+  {
+    "id": "dwb-en-035",
+    "set": "unseen",
+    "lang": "en",
+    "received": "2026-12-08T13:16",
+    "text": "We are short by two boxes in the latest delivery.",
+    "expected": null,
+    "why": "quantity"
+  },
+  {
+    "id": "dwb-en-036",
+    "set": "unseen",
+    "lang": "en",
+    "received": "2026-10-15T08:51",
+    "text": "Make sure your timesheet is filed by midnight Saturday.",
+    "expected": "2026-10-17T23:59",
+    "why": "midnight followed by weekday"
+  },
+  {
+    "id": "dwb-en-037",
+    "set": "unseen",
+    "lang": "en",
+    "received": "2026-12-29T17:26",
+    "text": "Please settle the balance by midnight on January 5.",
+    "expected": "2027-01-05T23:59",
+    "why": "midnight of a date next year"
+  },
+  {
+    "id": "dwb-en-038",
+    "set": "unseen",
+    "lang": "en",
+    "received": "2026-12-22T16:09",
+    "text": "Can you send the packing list by tomorrow morning?",
+    "expected": "2026-12-23T12:00",
+    "why": "morning with no hour"
+  },
+  {
+    "id": "dwb-en-039",
+    "set": "unseen",
+    "lang": "en",
+    "received": "2026-11-05T14:08",
+    "text": "Any chance of having the invoice by 4?",
+    "expected": "2026-11-05T16:00",
+    "why": "bare digit hour"
+  },
+  {
+    "id": "dwb-en-040",
+    "set": "unseen",
+    "lang": "en",
+    "received": "2026-11-20T15:31",
+    "text": "Please let us know your choice by noon on Tuesday.",
+    "expected": "2026-11-24T12:00",
+    "why": "noon of a weekday"
+  },
+  {
+    "id": "dwb-ko-001",
+    "set": "unseen",
+    "lang": "ko",
+    "received": "2026-10-29T11:52",
+    "text": "늦어도 토요일 정오까지는 확답을 주시면 감사하겠습니다.",
+    "expected": "2026-10-31T12:00",
+    "why": "noon of a weekday"
+  },
+  {
+    "id": "dwb-ko-002",
+    "set": "unseen",
+    "lang": "ko",
+    "received": "2026-11-17T15:58",
+    "text": "오늘 오후 1시까지 답변 부탁드립니다.",
+    "expected": null,
+    "why": "deadline already past"
+  },
+  {
+    "id": "dwb-ko-003",
+    "set": "unseen",
+    "lang": "ko",
+    "received": "2026-12-23T14:56",
+    "text": "참가비는 1월 12일(화)까지 납부해 주세요.",
+    "expected": "2027-01-12T23:59",
+    "why": "short bracketed weekday, next year"
+  },
+  {
+    "id": "dwb-ko-004",
+    "set": "unseen",
+    "lang": "ko",
+    "received": "2026-10-27T12:39",
+    "text": "사흘 전에 보내 드린 메일을 확인하셨나요?",
+    "expected": null,
+    "why": "three days ago"
+  },
+  {
+    "id": "dwb-ko-005",
+    "set": "unseen",
+    "lang": "ko",
+    "received": "2026-12-11T11:47",
+    "text": "금요일까지 최종안을 보내 주세요.",
+    "expected": null,
+    "why": "plain weekday equals the received weekday"
+  },
+  {
+    "id": "dwb-ko-006",
+    "set": "unseen",
+    "lang": "ko",
+    "received": "2026-11-12T09:23",
+    "text": "상담 가능 시간은 오전 10시부터 오후 6시까지입니다.",
+    "expected": null,
+    "why": "service hours"
+  },
+  {
+    "id": "dwb-ko-007",
+    "set": "unseen",
+    "lang": "ko",
+    "received": "2026-12-18T08:35",
+    "text": "다음 주 월요일 오전 9시 전까지 보고서를 올려 주세요.",
+    "expected": "2026-12-21T09:00",
+    "why": "Monday of next week"
+  },
+  {
+    "id": "dwb-ko-008",
+    "set": "unseen",
+    "lang": "ko",
+    "received": "2026-11-20T13:04",
+    "text": "이번 할인은 최대 5만 원까지 적용됩니다.",
+    "expected": null,
+    "why": "amount limit"
+  },
+  {
+    "id": "dwb-ko-009",
+    "set": "unseen",
+    "lang": "ko",
+    "received": "2026-11-19T10:02",
+    "text": "48시간 내로 결제를 완료해 주세요.",
+    "expected": "2026-11-21T10:02",
+    "why": "exact hours"
+  },
+  {
+    "id": "dwb-ko-010",
+    "set": "unseen",
+    "lang": "ko",
+    "received": "2026-10-21T17:11",
+    "text": "내일 오전까지 로고 파일을 전달해 주세요.",
+    "expected": "2026-10-22T12:00",
+    "why": "morning with no hour"
+  },
+  {
+    "id": "dwb-ko-011",
+    "set": "unseen",
+    "lang": "ko",
+    "received": "2026-12-14T13:33",
+    "text": "12월 21일까지 휴가 계획을 등록해 주세요.",
+    "expected": "2026-12-21T23:59",
+    "why": "date only"
+  },
+  {
+    "id": "dwb-ko-012",
+    "set": "unseen",
+    "lang": "ko",
+    "received": "2026-12-10T10:15",
+    "text": "검토 의견은 5시까지 부탁드립니다.",
+    "expected": "2026-12-10T17:00",
+    "why": "bare 5 is afternoon"
+  },
+  {
+    "id": "dwb-ko-013",
+    "set": "unseen",
+    "lang": "ko",
+    "received": "2026-11-24T10:41",
+    "text": "매월 말일에 정산이 진행됩니다.",
+    "expected": null,
+    "why": "recurring day"
+  },
+  {
+    "id": "dwb-ko-014",
+    "set": "unseen",
+    "lang": "ko",
+    "received": "2026-11-10T15:45",
+    "text": "이번 주 목요일 18:00까지 교육을 이수해 주시기 바랍니다.",
+    "expected": "2026-11-12T18:00",
+    "why": "this Thursday with 24h time"
+  },
+  {
+    "id": "dwb-ko-015",
+    "set": "unseen",
+    "lang": "ko",
+    "received": "2026-11-23T18:28",
+    "text": "내일 저녁 7시까지 발표 자료를 수정해 주세요.",
+    "expected": "2026-11-24T19:00",
+    "why": "evening hour"
+  },
+  {
+    "id": "dwb-ko-016",
+    "set": "unseen",
+    "lang": "ko",
+    "received": "2026-11-09T14:12",
+    "text": "수요일이나 목요일까지 회신해 주세요.",
+    "expected": null,
+    "why": "two possible days"
+  },
+  {
+    "id": "dwb-ko-017",
+    "set": "unseen",
+    "lang": "ko",
+    "received": "2026-11-30T12:17",
+    "text": "다음 달 말까지 인증서를 갱신해 주셔야 합니다.",
+    "expected": "2026-12-31T23:59",
+    "why": "end of next month"
+  },
+  {
+    "id": "dwb-ko-018",
+    "set": "unseen",
+    "lang": "ko",
+    "received": "2026-12-01T09:49",
+    "text": "일요일 자정까지 설문에 응답해 주시기 바랍니다.",
+    "expected": "2026-12-06T23:59",
+    "why": "midnight of a named weekday"
+  },
+  {
+    "id": "dwb-ko-019",
+    "set": "unseen",
+    "lang": "ko",
+    "received": "2026-12-03T16:07",
+    "text": "이동하는 데 3시간 정도 소요됩니다.",
+    "expected": null,
+    "why": "duration"
+  },
+  {
+    "id": "dwb-ko-020",
+    "set": "unseen",
+    "lang": "ko",
+    "received": "2026-11-26T19:20",
+    "text": "온라인 접수는 오늘 자정까지 가능하니 서둘러 주세요.",
+    "expected": "2026-11-26T23:59",
+    "why": "midnight today"
+  },
+  {
+    "id": "dwb-ko-021",
+    "set": "unseen",
+    "lang": "ko",
+    "received": "2026-11-04T13:38",
+    "text": "발주서를 내일 3시까지 보내 주시겠어요?",
+    "expected": "2026-11-05T15:00",
+    "why": "bare 3 tomorrow"
+  },
+  {
+    "id": "dwb-ko-022",
+    "set": "unseen",
+    "lang": "ko",
+    "received": "2026-12-16T07:26",
+    "text": "내일 8시까지 자료를 준비해 주세요.",
+    "expected": null,
+    "why": "bare 8 has no am/pm"
+  },
+  {
+    "id": "dwb-ko-023",
+    "set": "unseen",
+    "lang": "ko",
+    "received": "2026-12-08T09:08",
+    "text": "오늘 업무 종료 전까지 재고 수량을 알려 주세요.",
+    "expected": "2026-12-08T23:59",
+    "why": "end of business day"
+  },
+  {
+    "id": "dwb-ko-024",
+    "set": "unseen",
+    "lang": "ko",
+    "received": "2026-11-16T11:24",
+    "text": "입찰 서류는 11월 27일(금요일) 오후 4시까지 접수해 주십시오.",
+    "expected": "2026-11-27T16:00",
+    "why": "bracketed weekday with hour"
+  },
+  {
+    "id": "dwb-ko-025",
+    "set": "unseen",
+    "lang": "ko",
+    "received": "2026-12-28T16:30",
+    "text": "일주일 이내에 반품 상품을 발송해 주세요.",
+    "expected": "2027-01-04T23:59",
+    "why": "within a week over the year end"
+  }
+]

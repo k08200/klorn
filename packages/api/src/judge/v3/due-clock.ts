@@ -130,7 +130,7 @@ function zhClocks(quote: string): Clock[] | undefined {
 /** A clock part of the ledger's rules; null for a vague one ("this afternoon"). */
 function ledgerClock(quote: string, span: Span, text: string, value: unknown): Clock | null {
   const digits = /(\d{1,2})(?::(\d{2}))?/.exec(text);
-  if (!digits && !/noon|정오/i.test(text)) return null;
+  if (!digits && !/noon|정오|\b(?:two|three|four|five|six|one)\b/i.test(text)) return null;
   // The ledger reads "7시" and leaves "반" (half past) behind.
   const half = /시$/.test(text) && /^ ?반(?![가-힣])|^ ?반까지/.test(quote.slice(span.end));
   const extra = half ? 30 : 0;
@@ -184,13 +184,9 @@ function readQuote(quote: string, localReceipt: Date): Reading | null {
   const today = Date.parse(`${dateKey(localReceipt.getTime())}T00:00:00Z`);
   const clocks = [...zh];
   const days = wordDays(quote, today);
-  let from = 0;
   // The receipt is already shifted to the mail's offset, so it is read as UTC.
   for (const part of duePartsOf(quote, { referenceDate: localReceipt, timeZone: "UTC" })) {
-    const start = quote.indexOf(part.text, from);
-    if (start < 0) return null;
-    const span = { start, end: start + part.text.length };
-    from = span.end;
+    const span = { start: part.start, end: part.start + part.text.length };
     if (part.kind === "time") {
       if (zh.some((c) => overlaps(c, span))) continue;
       const clock = ledgerClock(quote, span, part.text, part.value);
