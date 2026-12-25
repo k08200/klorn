@@ -381,8 +381,8 @@ export function mockMailRoute(ctx: MailMockContext): Response | null {
       .filter((v): v is File => typeof v !== "string")
       .map((f) => ({ name: f.name, type: f.type, size: f.size }));
     if (files.length > 10) return json(413, { error: "You can attach at most 10 files." });
-    if (files.reduce((sum, f) => sum + f.size, 0) > 25 * 1024 * 1024) {
-      return json(413, { error: "Attachments exceed the 25 MB total limit." });
+    if (files.reduce((sum, f) => sum + f.size, 0) > 20 * 1024 * 1024) {
+      return json(413, { error: "Attachments exceed the 20 MB total limit." });
     }
     const account = field("linkedInboxAccountId") ?? null;
     state.sent.push({
