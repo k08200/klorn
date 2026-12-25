@@ -1,5 +1,5 @@
 set -uo pipefail
-OLD=d975da641c635ca1fab2bb3b8a5029968cc20653; IMG=ghcr.io/k08200/klorn-api:prod-$OLD
+OLD=c819b27442a3f9cd890d00fb40e7cad857605115; IMG=ghcr.io/k08200/klorn-api:prod-$OLD
 PG=postgres:16@sha256:dd2bf3ce2dc83a81674cf7f217fcfd8a5009a4b325dda5b843bfee82a06cff6f
 bad=0; ok(){ echo "PASS $*"; }; no(){ echo "FAIL $*"; bad=1; }; t(){ local n=$1; shift; if "$@"; then ok "$n"; else no "$n"; fi; }
 envfile(){ cat <<X
