@@ -483,6 +483,9 @@ html.keyboard-open .shell[data-nav="tabs"] .tabbar {
 }
 
 .tab-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   position: absolute;
   top: -5px;
   left: calc(100% - 9px);
@@ -493,9 +496,9 @@ html.keyboard-open .shell[data-nav="tabs"] .tabbar {
   background: var(--state-danger-ink);
   color: #ffffff;
   font-size: calc(var(--type-tab) * var(--tab-text-cap, 1));
-  line-height: 18px;
+  /* No px: Android's text size setting enlarges those too, and the number slid out of the circle. */
+  line-height: 1;
   font-weight: 650;
-  text-align: center;
   font-variant-numeric: tabular-nums;
   /* Separates the badge from the icon and the bar behind it. */
   box-shadow: 0 0 0 2px var(--surface-app);
