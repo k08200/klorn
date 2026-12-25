@@ -3637,9 +3637,9 @@ const en: Record<string, string> = {
   "playground.sender.yes": "Yes",
   "playground.sender.unsure": "Not sure",
   "playground.sender.after.yes":
-    "This result rests on your answer that {address} is a sender you know. The answer stays on this page and is not saved.",
+    "This result rests on your answer that {address} is a sender you know. If the email asks for money, a password or a code, open the service yourself instead of using a link in it.",
   "playground.sender.after.unsure":
-    "The result stays as it is. Klorn does not interrupt you for an alert from a sender it cannot confirm.",
+    "The result stays as it is. When Klorn can't confirm a sender, their email waits instead of interrupting you.",
   "playground.sender.change": "Change my answer",
   "playground.metaRule": "No model needed · {seconds} s",
   "playground.reason.utc": "We couldn't read your time zone, so times are in UTC.",

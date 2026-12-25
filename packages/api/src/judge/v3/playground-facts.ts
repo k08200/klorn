@@ -201,7 +201,7 @@ export async function judgePlaygroundFacts(
       .filter((r) => r.code !== "relationship")
       .map((r) => withEvidenceLocation(r, input.subject));
   const question = isPlaygroundSenderQuestionEnabled()
-    ? senderQuestionFor(input.from, policyInput, decision)
+    ? senderQuestionFor(input, policyInput, decision)
     : null;
   return {
     verdict: {
