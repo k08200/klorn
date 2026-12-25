@@ -75,6 +75,8 @@ export interface ReplyDraft {
   candidateProfile: AttachmentCandidateProfile | null;
   /** Who else gets it (Reply all); absent = the sender alone. */
   recipients?: ReplyRecipients;
+  /** The text Klorn put in; a body that differs from it is the person's own. */
+  filledBody?: string;
 }
 
 // Undo payload is the same wire shape the list page consumes.
@@ -95,6 +97,8 @@ export interface EmailDetail {
   canForward?: boolean;
   /** Who a reply to everyone reaches; absent or null hides Reply all. */
   replyAll?: ReplyAllWire | null;
+  /** Klorn can send from the inbox this mail is in; false = no box to write in. */
+  canReply?: boolean;
   from: string;
   senderEmail?: string | null;
   trust?: TrustScoreData | null;

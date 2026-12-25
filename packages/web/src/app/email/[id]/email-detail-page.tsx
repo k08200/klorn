@@ -84,6 +84,7 @@ import {
 import { formatBytes, ProfileFact, senderName } from "./atoms";
 import { AttachmentAnalysis } from "./attachment-analysis";
 import { replyDraftSendRequest } from "./reply-draft-send";
+import { fillReply, keepReply, keptReply, typedText } from "./reply-text";
 import { EmailActionToolbar, EmailReminderQuickActions, UndoActionBanner } from "./toolbar";
 // Domain types and the reminder option list live in ./types.ts so
 // sibling components (atoms.tsx, toolbar.tsx, future
@@ -105,7 +106,12 @@ import type {
   UndoNotice,
 } from "./types";
 import { EMAIL_REMINDER_OPTIONS } from "./types";
-import { focusReplyEntry, REPLY_INTENT_INPUT_ID, useDetailTriage } from "./use-detail-triage";
+import {
+  focusReplyEntry,
+  REPLY_BODY_ID,
+  REPLY_INTENT_INPUT_ID,
+  useDetailTriage,
+} from "./use-detail-triage";
 
 type EmailQueueKey =
   | "all"
@@ -278,7 +284,7 @@ function EmailDetailView() {
   const [unsubscribeTarget, setUnsubscribeTarget] = useState<SenderRef | null>(null);
   // PR4: More → "Block sender…" confirms in its own sheet (user.senderBlock, v2 reader only).
   const [blockEmailId, setBlockEmailId] = useState<string | null>(null);
-  const reader = useReaderContext(id, mailV2);
+  const reader = useReaderContext(id, mailV2, mailV3);
   const doneFeedback = useDoneFeedback();
   const [email, setEmail] = useState<EmailDetail | null>(null);
   const [nextEmail, setNextEmail] = useState<NextEmailSummary | null>(null);
@@ -291,7 +297,20 @@ function EmailDetailView() {
   const [proGate, setProGate] = useState<"reply" | "summary" | null>(null);
   const [reanalyzing, setReanalyzing] = useState(false);
   const [ocring, setOcring] = useState(false);
-  const [draft, setDraft] = useState<ReplyDraft | null>(null);
+  // What the person wrote or chose; null = untouched. Kept while they read other mail.
+  const [draft, setDraft] = useState<ReplyDraft | null>(() => (id ? keptReply(id) : null));
+  const draftRef = useRef(draft);
+  useEffect(() => {
+    draftRef.current = draft;
+    if (id) keepReply(id, draft);
+  }, [id, draft]);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
   const [draftIntent, setDraftIntent] = useState("");
   const [drafting, setDrafting] = useState(false);
   const [sendingDraft, setSendingDraft] = useState(false);
@@ -518,8 +537,22 @@ function EmailDetailView() {
     }
   };
 
+  /** Their own text is replaced only on a yes. */
+  const mayReplaceText = async (approved: string | null = null) => {
+    const typed = typedText(draftRef.current);
+    if (typed === null || typed === approved) return true;
+    return confirm({
+      title: t("emailDetail.replyDraft.replace.title"),
+      message: t("emailDetail.replyDraft.replace.message"),
+      confirmLabel: t("emailDetail.replyDraft.replace.confirm"),
+      dismissLabel: t("emailDetail.replyDraft.replace.keep"),
+    });
+  };
+
   const generateReplyDraft = async () => {
     if (!id || drafting) return;
+    if (!(await mayReplaceText())) return;
+    const approved = typedText(draftRef.current);
     setDrafting(true);
     setError(null);
     setProGate(null);
@@ -528,8 +561,11 @@ function EmailDetailView() {
         method: "POST",
         body: JSON.stringify({ intent: draftIntent }),
       });
-      // A new text for the same people: Reply all stays chosen.
-      setDraft((open) => ({ ...data, recipients: open?.recipients }));
+      // Gone to another mail: no question about this one over there.
+      if (!mountedRef.current) return;
+      // They may have written on while Klorn was drafting: ask about that text too.
+      if (!(await mayReplaceText(approved))) return;
+      setDraft((open) => fillReply(open, data));
       setGmailDraftUrl(null);
     } catch (err) {
       // Paid-launch B3: the server decides (a stale `entitled` must not keep a
@@ -546,7 +582,7 @@ function EmailDetailView() {
   };
 
   const sendReplyDraft = async () => {
-    if (!email || !draft || sendingDraft) return;
+    if (!id || !email || !draft || sendingDraft) return;
     setSendingDraft(true);
     setError(null);
     setProGate(null);
@@ -561,12 +597,18 @@ function EmailDetailView() {
         method: "POST",
         body: JSON.stringify(request.body),
       });
+      // Sent, even if they have left this mail meanwhile: not offered for sending again.
+      keepReply(id, null);
       // MAIL_V3 undo send: the API held it (202); Undo puts the draft back.
       if (mailV3 && isHeldSend(result)) {
         const sent = draft;
         holdSend(result, {
           subject: sent.subject || null,
-          restore: () => setDraft((open) => open ?? sent),
+          restore: () => {
+            // Also when they have gone to another mail meanwhile.
+            if (!keptReply(id)) keepReply(id, sent);
+            setDraft((open) => open ?? sent);
+          },
         });
       }
       setDraft(null);
@@ -988,12 +1030,12 @@ function EmailDetailView() {
   const openInReader = (emailId: string) => leave(readerLeaveHref(emailId));
   // Reply all: only for a mail the server names other people for (replyAll).
   const replyAll = email?.replyAll ?? null;
+  const emptyReply = email ? { ...replyFromSuggestion(email, ""), candidateProfile: null } : null;
+  // There is always a reply to write in, unless this inbox cannot send at all.
+  const canReply = email?.canReply !== false;
+  const reply = draft ?? (canReply ? emptyReply : null);
   const setReplyRecipients = (recipients: ReplyRecipients) => {
-    if (!email) return;
-    setDraft((open) => ({
-      ...(open ?? { ...replyFromSuggestion(email, ""), candidateProfile: null }),
-      recipients,
-    }));
+    if (emptyReply) setDraft((open) => ({ ...(open ?? emptyReply), recipients }));
   };
   useReaderTriage({
     active: keyboardTriage && mailV2,
@@ -1098,13 +1140,18 @@ function EmailDetailView() {
             mailV3 && email
               ? {
                   onUseReply: (text) => {
-                    setDraft((open) => ({
-                      ...replyFromSuggestion(email, text),
-                      candidateProfile: null,
-                      recipients: open?.recipients,
-                    }));
-                    setGmailDraftUrl(null);
-                    focusReplyEntry();
+                    void mayReplaceText().then((yes) => {
+                      if (yes) {
+                        setDraft((open) =>
+                          fillReply(open, {
+                            ...replyFromSuggestion(email, text),
+                            candidateProfile: null,
+                          }),
+                        );
+                        setGmailDraftUrl(null);
+                      }
+                      focusReplyEntry();
+                    });
                   },
                   // B4: the reader's right-click menu offers "Ask about this".
                   onAskAbout: askAbout ? () => askAbout(askContextForMails([email], t)) : null,
@@ -1144,7 +1191,8 @@ function EmailDetailView() {
                         presets="collapsed"
                         replyAll={replyAll}
                         onRecipientsChange={setReplyRecipients}
-                        draft={draft}
+                        draft={reply}
+                        canSend={canReply}
                         intent={draftIntent}
                         drafting={drafting}
                         sending={sendingDraft}
@@ -1377,7 +1425,8 @@ function EmailDetailView() {
             <ProTrialOffer messageKey="proOffer.replyDrafts" className="mt-5" />
           )}
           <ReplyDraftBox
-            draft={draft}
+            draft={reply}
+            canSend={canReply}
             intent={draftIntent}
             drafting={drafting}
             sending={sendingDraft}
@@ -1873,6 +1922,7 @@ function ReplyDraftBox({
   onDraftChange,
   onSaveGmailDraft,
   onSend,
+  canSend,
   presets = "inline",
   layout = "inline",
   replyAll = null,
@@ -1894,7 +1944,9 @@ function ReplyDraftBox({
    * its state remembered) so the intent field and the draft button lead.
    */
   presets?: "inline" | "collapsed";
+  /** The reply being written; null only where this inbox cannot send. */
   draft: ReplyDraft | null;
+  canSend: boolean;
   intent: string;
   drafting: boolean;
   sending: boolean;
@@ -1931,6 +1983,9 @@ function ReplyDraftBox({
   const recipients = draft?.recipients ?? TO_SENDER;
   const recipientsBlocked =
     draft !== null && recipientsProblem(draft.to, extraRecipients(replyAll, recipients)) !== null;
+  // There is something to save in Gmail once there is text; a Gmail draft holds
+  // the sender alone, so it is not offered for a reply to everyone.
+  const gmailDraftOffered = Boolean(draft?.body.trim()) && !recipients.everyone;
   const selectedCount = selectedAttachmentIds.length;
   const draftAttachmentCount = selectedCount + (includeBriefAttachment ? 1 : 0);
   const workModeOptions = buildWorkModeOptions(t);
@@ -1980,6 +2035,57 @@ function ReplyDraftBox({
     </>
   );
 
+  const saveGmailDraftButton = (
+    <button
+      type="button"
+      onClick={onSaveGmailDraft}
+      disabled={savingGmailDraft || !draft?.to || !draft.subject || !draft.body}
+      className={`ease-strong inline-flex ${actionHeight} items-center rounded-control border border-line bg-surface-panel/70 px-3 text-role-caption font-medium text-ink-mid transition duration-150 hover:bg-surface-panel hover:text-ink active:scale-[0.97] disabled:opacity-50 focus-ring`}
+    >
+      {savingGmailDraft
+        ? t("emailDetail.replyDraft.saving")
+        : draftAttachmentCount > 0
+          ? t("emailDetail.replyDraft.saveGmailDraftWithAttachments", {
+              count: String(draftAttachmentCount),
+            })
+          : t("emailDetail.replyDraft.saveGmailDraft")}
+    </button>
+  );
+
+  // What Klorn's draft should say: under the text, so the first box is the one to write in.
+  const draftWishes = (
+    <div className="border-t border-hairline pt-3">
+      <label
+        htmlFor={REPLY_INTENT_INPUT_ID}
+        className="mb-1 block text-role-caption font-medium text-ink-2"
+      >
+        {t("emailDetail.replyDraft.intentLabel")}
+      </label>
+      <input
+        id={REPLY_INTENT_INPUT_ID}
+        value={intent}
+        onChange={(e) => onIntentChange(e.target.value)}
+        placeholder={t("emailDetail.replyDraft.intentPlaceholder")}
+        className={`mb-3 w-full rounded-control border border-line bg-surface-panel/80 px-3 py-2 pointer-coarse:min-h-11 text-role-caption text-ink-soft placeholder-ink-dim outline-none transition duration-150 ease-out focus:border-accent/50 focus:bg-surface-panel focus:ring-2 focus:ring-accent/15${touchField}`}
+      />
+      {presets === "collapsed" ? (
+        <details
+          open={presetsOpen}
+          onToggle={(event) => setPresetsOpen(event.currentTarget.open)}
+          className="group mb-3"
+        >
+          <summary className="focus-ring inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-control text-role-label text-ink-mid hover:text-ink [&::-webkit-details-marker]:hidden">
+            {t("mailV2.reader.tone")}
+            <FoldChevron />
+          </summary>
+          <div className="pt-2">{presetRows}</div>
+        </details>
+      ) : (
+        presetRows
+      )}
+    </div>
+  );
+
   return (
     <section
       className={
@@ -2000,7 +2106,13 @@ function ReplyDraftBox({
             {t("emailDetail.replyDraft.title")}
           </h2>
           <p className={`text-role-caption text-ink-dim${inSheet ? "" : " mt-1"}`}>
-            {t("emailDetail.replyDraft.subtitle")}
+            {t(
+              !canSend
+                ? "emailDetail.replyDraft.cannotSend"
+                : isFreeUser(replyUser)
+                  ? "proOffer.replyDrafts"
+                  : "emailDetail.replyDraft.subtitle",
+            )}
           </p>
         </div>
         <Button
@@ -2012,45 +2124,11 @@ function ReplyDraftBox({
         >
           {drafting
             ? t("emailDetail.replyDraft.drafting")
-            : draft?.body
+            : draft?.filledBody
               ? t("emailDetail.replyDraft.regenerate")
               : t(draftLabelKey)}
         </Button>
       </div>
-      <input
-        id={REPLY_INTENT_INPUT_ID}
-        value={intent}
-        onChange={(e) => onIntentChange(e.target.value)}
-        aria-label={t("emailDetail.replyDraft.intentLabel")}
-        placeholder={t("emailDetail.replyDraft.intentPlaceholder")}
-        className={`mb-3 w-full rounded-control border border-line bg-surface-panel/80 px-3 py-2 pointer-coarse:min-h-11 text-role-caption text-ink-soft placeholder-ink-dim outline-none transition duration-150 ease-out focus:border-accent/50 focus:bg-surface-panel focus:ring-2 focus:ring-accent/15${touchField}`}
-      />
-      {presets === "collapsed" ? (
-        <details
-          open={presetsOpen}
-          onToggle={(event) => setPresetsOpen(event.currentTarget.open)}
-          className="group mb-3"
-        >
-          <summary className="focus-ring inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-control text-role-label text-ink-mid hover:text-ink [&::-webkit-details-marker]:hidden">
-            {t("mailV2.reader.tone")}
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 16 16"
-              className="size-3.5 transition-transform duration-120 ease-fluid group-open:rotate-180"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="m4 6 4 4 4-4" />
-            </svg>
-          </summary>
-          <div className="pt-2">{presetRows}</div>
-        </details>
-      ) : (
-        presetRows
-      )}
       {replyAll && onRecipientsChange && (
         <ReplyAllFields
           offer={replyAll}
@@ -2085,73 +2163,89 @@ function ReplyDraftBox({
             </label>
           </div>
           <textarea
+            id={REPLY_BODY_ID}
             ref={bodyRef}
+            aria-busy={drafting}
+            placeholder={t("emailDetail.replyDraft.bodyPlaceholder")}
             aria-label={t("emailDetail.replyDraft.bodyLabel")}
             value={draft.body}
             onChange={(e) => onDraftChange({ ...draft, body: e.target.value })}
             rows={7}
-            className={`w-full rounded-control${inSheet ? " resize-none overflow-hidden" : ""} border border-line bg-surface-panel/80 px-3 py-2 text-role-body leading-6 text-ink outline-none transition duration-150 ease-out focus:border-accent/50 focus:bg-surface-panel focus:ring-2 focus:ring-accent/15${touchField}`}
+            className={`w-full rounded-control${inSheet ? " resize-none overflow-hidden" : ""} border border-line bg-surface-panel/80 px-3 py-2 text-role-body leading-6 text-ink placeholder-ink-3 outline-none transition duration-150 ease-out focus:border-accent/50 focus:bg-surface-panel focus:ring-2 focus:ring-accent/15${touchField}`}
           />
-          {attachments.length > 0 && (
-            <div className="space-y-2 rounded-control border border-line-soft bg-surface-raised/70 px-3 py-2">
-              <label className="flex cursor-pointer items-start gap-2 rounded-control border border-state-info-line bg-state-info-bg px-2 py-1.5">
-                <input
-                  type="checkbox"
-                  checked={includeBriefAttachment}
-                  onChange={(e) => onIncludeBriefAttachmentChange(e.target.checked)}
-                  className="mt-0.5 h-3.5 w-3.5 rounded border-line-strong bg-surface-panel text-accent-deep focus:ring-accent focus:ring-offset-white"
-                />
-                <span>
-                  <span className="block text-role-caption font-medium text-accent-deeper">
-                    {t("emailDetail.replyDraft.attachBriefLabel")}
+          {draftWishes}
+          {/* These ticks are for the Gmail draft alone: folded away with its button, so
+              nothing ticked stands next to Send as if it would go along. */}
+          {attachments.length > 0 && gmailDraftOffered && (
+            <details className="group">
+              <summary className="focus-ring inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-control text-role-label text-ink-2 hover:text-ink [&::-webkit-details-marker]:hidden">
+                {t("emailDetail.replyDraft.gmailDraftFold")}
+                <FoldChevron />
+              </summary>
+              <div className="space-y-2 rounded-control border border-hairline bg-surface-raised/70 px-3 py-2">
+                <p className="text-role-caption text-ink-2">
+                  {t("emailDetail.replyDraft.gmailDraftOnly")}
+                </p>
+                <label className="flex cursor-pointer items-start gap-2 rounded-control border border-state-info-line bg-state-info-bg px-2 py-1.5">
+                  <input
+                    type="checkbox"
+                    checked={includeBriefAttachment}
+                    onChange={(e) => onIncludeBriefAttachmentChange(e.target.checked)}
+                    className="mt-0.5 h-3.5 w-3.5 rounded border-line-strong bg-surface-panel text-accent-deep focus:ring-accent focus:ring-offset-white"
+                  />
+                  <span>
+                    <span className="block text-role-caption font-medium text-accent-deeper">
+                      {t("emailDetail.replyDraft.attachBriefLabel")}
+                    </span>
+                    <span className="mt-0.5 block text-role-caption leading-4 text-ink-dim">
+                      {t("emailDetail.replyDraft.attachBriefDescription")}
+                    </span>
                   </span>
-                  <span className="mt-0.5 block text-role-caption leading-4 text-ink-dim">
-                    {t("emailDetail.replyDraft.attachBriefDescription")}
+                </label>
+                <div className="mb-2 flex items-center justify-between gap-3">
+                  <span className="text-role-caption font-medium uppercase tracking-wider text-ink-mid">
+                    {t("emailDetail.replyDraft.saveOriginalAttachments")}
                   </span>
-                </span>
-              </label>
-              <div className="mb-2 flex items-center justify-between gap-3">
-                <span className="text-role-caption font-medium uppercase tracking-wider text-ink-mid">
-                  {t("emailDetail.replyDraft.saveOriginalAttachments")}
-                </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    onSelectedAttachmentIdsChange(
-                      selectedCount === attachments.length
-                        ? []
-                        : attachments.map((attachment) => attachment.id),
-                    )
-                  }
-                  className="text-role-caption font-medium text-ink-dim transition duration-150 hover:text-accent-deeper focus-ring"
-                >
-                  {selectedCount === attachments.length
-                    ? t("emailDetail.replyDraft.clearAll")
-                    : t("emailDetail.replyDraft.selectAll")}
-                </button>
-              </div>
-              <div className="grid gap-1.5 sm:grid-cols-2">
-                {attachments.map((attachment) => (
-                  <label
-                    key={attachment.id}
-                    className="flex min-w-0 cursor-pointer items-center gap-2 rounded-control border border-line bg-surface-panel px-2 py-1.5 transition duration-150 ease-out hover:border-state-info-line"
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onSelectedAttachmentIdsChange(
+                        selectedCount === attachments.length
+                          ? []
+                          : attachments.map((attachment) => attachment.id),
+                      )
+                    }
+                    className="text-role-caption font-medium text-ink-dim transition duration-150 hover:text-accent-deeper focus-ring"
                   >
-                    <input
-                      type="checkbox"
-                      checked={selectedAttachmentIds.includes(attachment.id)}
-                      onChange={() => toggleAttachment(attachment.id)}
-                      className="h-3.5 w-3.5 rounded border-line-strong bg-surface-panel text-accent-deep focus:ring-accent focus:ring-offset-white"
-                    />
-                    <span className="min-w-0 flex-1 truncate text-role-caption text-ink-muted">
-                      {attachment.filename}
-                    </span>
-                    <span className="shrink-0 text-role-caption text-ink-dim">
-                      {formatBytes(attachment.size)}
-                    </span>
-                  </label>
-                ))}
+                    {selectedCount === attachments.length
+                      ? t("emailDetail.replyDraft.clearAll")
+                      : t("emailDetail.replyDraft.selectAll")}
+                  </button>
+                </div>
+                <div className="grid gap-1.5 sm:grid-cols-2">
+                  {attachments.map((attachment) => (
+                    <label
+                      key={attachment.id}
+                      className="flex min-w-0 cursor-pointer items-center gap-2 rounded-control border border-line bg-surface-panel px-2 py-1.5 transition duration-150 ease-out hover:border-state-info-line"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selectedAttachmentIds.includes(attachment.id)}
+                        onChange={() => toggleAttachment(attachment.id)}
+                        className="h-3.5 w-3.5 rounded border-line-strong bg-surface-panel text-accent-deep focus:ring-accent focus:ring-offset-white"
+                      />
+                      <span className="min-w-0 flex-1 truncate text-role-caption text-ink-muted">
+                        {attachment.filename}
+                      </span>
+                      <span className="shrink-0 text-role-caption text-ink-dim">
+                        {formatBytes(attachment.size)}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+                <div className="flex justify-end">{saveGmailDraftButton}</div>
               </div>
-            </div>
+            </details>
           )}
           {/* In the sheet: pinned flush to the bottom edge (-bottom-4 / -mb-4 cancel
               the sheet body's 1rem bottom padding, so no draft text shows below it). */}
@@ -2173,28 +2267,17 @@ function ReplyDraftBox({
                   {t("emailDetail.replyDraft.openGmailDraft")}
                 </a>
               )}
-              {/* A Gmail draft holds the sender alone, so it is not offered for a reply to everyone. */}
-              {!recipients.everyone && (
-                <button
-                  type="button"
-                  onClick={onSaveGmailDraft}
-                  disabled={savingGmailDraft || !draft.to || !draft.subject || !draft.body}
-                  className={`ease-strong inline-flex ${actionHeight} items-center rounded-control border border-line bg-surface-panel/70 px-3 text-role-caption font-medium text-ink-mid transition duration-150 hover:bg-surface-panel hover:text-ink active:scale-[0.97] disabled:opacity-50 focus-ring`}
-                >
-                  {savingGmailDraft
-                    ? t("emailDetail.replyDraft.saving")
-                    : draftAttachmentCount > 0
-                      ? t("emailDetail.replyDraft.saveGmailDraftWithAttachments", {
-                          count: String(draftAttachmentCount),
-                        })
-                      : t("emailDetail.replyDraft.saveGmailDraft")}
-                </button>
-              )}
+              {gmailDraftOffered && attachments.length === 0 && saveGmailDraftButton}
               <button
                 type="button"
                 onClick={onSend}
                 disabled={
-                  sending || recipientsBlocked || !draft.to || !draft.subject || !draft.body
+                  sending ||
+                  !canSend ||
+                  recipientsBlocked ||
+                  !draft.to ||
+                  !draft.subject ||
+                  !draft.body.trim()
                 }
                 className={`glow-primary ease-strong inline-flex ${actionHeight} items-center rounded-control bg-accent-solid px-3.5 text-role-caption font-medium text-accent-solid-ink transition duration-150 hover:bg-accent-solid-hover active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 focus-ring`}
               >
@@ -2206,7 +2289,25 @@ function ReplyDraftBox({
           </div>
         </div>
       )}
+      {!draft && draftWishes}
     </section>
+  );
+}
+
+function FoldChevron() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 16 16"
+      className="size-3.5 transition-transform duration-120 ease-fluid group-open:rotate-180"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="m4 6 4 4 4-4" />
+    </svg>
   );
 }
 
