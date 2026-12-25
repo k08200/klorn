@@ -20,6 +20,7 @@ import { type CompletionOptions, createCompletion, JUDGE_MODEL } from "../../llm
 import { parseAddress, splitAddressList } from "../../mail/email-address.js";
 import type { ProviderCredentials } from "../../providers/index.js";
 import { alertStateFrom, buildAlertPrompt, opensAlertQuestion } from "./alert-refine.js";
+import { readStatedClocks } from "./due-clock.js";
 import {
   applyDeadline,
   asksSomeoneElse,
@@ -50,7 +51,7 @@ import {
   type KindQuestion,
   openKindQuestion,
 } from "./kind-refine.js";
-import { asksAlert, asksDeadline, asksKind, readsWider } from "./policy.js";
+import { asksAlert, asksDeadline, asksKind, readsStatedClock, readsWider } from "./policy.js";
 import {
   deterministicPreFacts,
   MAX_RECIPIENT_HEADER_CHARS,
@@ -423,7 +424,10 @@ export async function extractFacts(
     readsWider(version) ? evidenceStatesTimeWider : undefined,
   );
   const dated = enforceDateWindow(verified.facts, input.receivedAt);
-  const merged = mergeWithPreFacts(dated.facts, pre);
+  const timed = readsStatedClock(version)
+    ? readStatedClocks(dated.facts, input.receivedAt)
+    : dated.facts;
+  const merged = mergeWithPreFacts(timed, pre);
   const issues = [...parsed.issues, ...dated.issues];
   const refine = options.refineDue ?? asksDeadline(version);
   if (!refine) return finish(merged, answer, pre, issues, verified.check);
